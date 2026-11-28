@@ -2439,3 +2439,13 @@ rule, rejected, closed abandoned with the worktree kept, and
 test, with the coordinator's observation of git 2.50.1: a format with
 only the name and object id lists a missing-object ref; any field that
 needs the object makes `for-each-ref` exit 128.
+
+Dogfood-8a3 session `mx0wnkq8-8wp2b8` on the kept worktree (base
+0b3c69d). Implement ($2.39) listed names and object ids only and looked
+up each tree on its own; check 2,083 of 2,083. Review 1: F1 to F5 (a
+broken direct ref deleted by name alone, a commit's tree id lost when
+the tree object is missing, two renamed tests, a native string method,
+two stale descriptions). Correction 1 hit the client's five-hour usage
+limit (`Unclassified`, $0.28, nothing changed); with no retry before 8b,
+the session closed abandoned with the worktree kept, and
+[dogfood-8a4](2026-11-28-dogfood-8a4-task.md) carries the five findings.
