@@ -2420,3 +2420,22 @@ Rejected, closed abandoned with the worktree kept, and
 ruled by the coordinator (no deletion through a symbolic link; resolve
 omitted refs directly; the probe's output accepted only as a known
 format, else the repository's config).
+
+Dogfood-8a2 session `mx0vdlng-1nbwyn` on the kept worktree (base
+6d5e47f). Implement ($3.11), check 2,056 of 2,056. Review 1: F4A, the
+deletion guard checked a different ref root than git uses, and not
+`refs` itself; F4B, `rev-parse` could expand a qualified name
+(coordinator ruling R1); correction 1 ($2.56), check 2,066. Review 2:
+F5A to F5D (a symbolic link then `..` in the root, a missing-object ref
+aborting the listing, an annotated tag's tree, a reflog unlinked through
+a symbolic link under `logs`; ruling R2, fail closed on `..`);
+correction 2 ($2.33); the check failed one F5B test, whose premise
+(git's iterator skips the ref) git 2.50 contradicts. Review 3: F6A, the
+corrector accepted `commondir`'s `../..`, against R2; but `git worktree
+add` writes exactly that in every linked worktree, so the coordinator
+amended R2 and overruled F6A. Corrections exhausted; under the standing
+rule, rejected, closed abandoned with the worktree kept, and
+[dogfood-8a3](2026-11-28-dogfood-8a3-task.md) written for the failing
+test, with the coordinator's observation of git 2.50.1: a format with
+only the name and object id lists a missing-object ref; any field that
+needs the object makes `for-each-ref` exit 128.
