@@ -2376,3 +2376,29 @@ the task: a fixed `commit-tree` identity (B1), an injected keeping
 capability for the made-up harness (B2), `precheckRestore` and
 `applyRestore` (B4), `KeptRefsRemain` for a failed deletion at `close
 --finished` (I8).
+
+Dogfood-8 session `mx0q02ji-fa7vhd` on base ea2db7b. Implement
+($19.92; its sandbox ran no tests); the owner's check failed two
+`attribute-waiver` tests whose fixture opened the session with
+`info/attributes` unreadable, which open's new attribute check now
+refuses (F7, sent with review 1). Review 1: F1, collisions compared
+exactly on a case-insensitive volume (coordinator ruling R1: compare
+case-folded when `core.ignorecase` is true), F2, ref create and delete
+followed symbolic refs, F3, a non-commit ref failed the whole listing,
+F4 to F6 minor; correction 1 ($4.49). The check failed two new tests
+on F3's optional tree, and `status` printed that tree as a raw Option
+object. Review 2: F1, Unicode normalization (R2 supersedes R1: NFC and
+case folding), F2, dangling symbolic refs missing from the listing, F3,
+a race with another git process between the probe and `update-ref`
+(R3: a concurrent writer to `refs/tarlatan/` is outside the threat
+model; F3 overruled as R4), F4 minor; correction 2 ($3.21) with the
+check's two tests and the encoding as F5 and F6; check 2,009 of 2,009.
+Review 3: F1 to F4, edge cases of ignore-file grouping, full case
+folding, reftable listing and a non-ref loose file. Corrections
+exhausted; owner ruling (2026-11-28): a second session that fixes all
+four completely. Rejected, closed abandoned with the worktree kept, and
+[dogfood-8a](2026-11-28-dogfood-8a-task.md) written, its details ruled
+by the coordinator (F3: a listing on a backend other than files
+enumerates dangling refs by a documented interface or is marked
+incomplete; `close --finished` deletes what it lists and does not fail
+on incompleteness alone).
