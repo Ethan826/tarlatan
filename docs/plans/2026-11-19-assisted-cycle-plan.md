@@ -2402,3 +2402,21 @@ by the coordinator (F3: a listing on a backend other than files
 enumerates dangling refs by a documented interface or is marked
 incomplete; `close --finished` deletes what it lists and does not fail
 on incompleteness alone).
+
+Dogfood-8a session `mx0tx9fn-k57n5z` on the kept worktree (base
+6fd3eb2). Implement ($5.13), check 2,028 of 2,028. Review 1: the
+backend probe read merged config (now `git rev-parse
+--show-ref-format`), and no end-to-end reftable close; correction 1
+($1.56), check 2,030. Review 2: a symbolic alias made dangling by the
+close's own deletion order, symbolic refs stored as symlinks, ref names
+with U+2028 or U+2029, the root README; correction 2 ($2.26), check
+2,039 of 2,039. Review 3: F3A, a session ref directory that is a
+symbolic link to `refs/heads` lets `close --finished` delete branches;
+F3B, a symlinked symbolic ref resolving to a commit listed with no
+tree; F3C, git before 2.45 echoes `--show-ref-format`. Corrections
+exhausted; owner ruling (2026-11-28): a third session fixing all three.
+Rejected, closed abandoned with the worktree kept, and
+[dogfood-8a2](2026-11-28-dogfood-8a2-task.md) written, its details
+ruled by the coordinator (no deletion through a symbolic link; resolve
+omitted refs directly; the probe's output accepted only as a known
+format, else the repository's config).
