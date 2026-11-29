@@ -146,7 +146,7 @@ ul {
   padding-left: 1.25rem;
 }
 
-li + li {
+main li + li {
   margin-top: 0.5rem;
 }
 
