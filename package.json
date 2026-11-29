@@ -10,7 +10,7 @@
     "lint": "eslint .",
     "diagram": "bun -e 'import { renderOnion } from \"./docs/diagrams/onion.ts\"; await Bun.write(\"docs/diagrams/onion.svg\", renderOnion())'",
     "test": "bun --bun vitest run",
-    "docs": "typedoc",
+    "docs": "typedoc && cp -R web/. site/",
     "verify": "bun run docs && bun run check && bun run test"
   },
   "dependencies": {
