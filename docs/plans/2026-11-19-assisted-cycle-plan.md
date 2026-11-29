@@ -2573,3 +2573,29 @@ and [its review](2026-11-29-dogfood-8c-task-review.md): a back-up to a
 review restores the tree it was given (its kept start tree); other
 targets restore their kept end tree, and `open` the session's open tree.
 The loop runs under the standing authorizations, as dogfood-8b did.
+
+Owner authorization (2026-11-29, standing, replaces the second-session
+rule of 2026-11-26 now that `rounds grant` runs): when a session's
+corrections run out with only minor findings left, the coordinator
+grants one round (`rounds grant 1`) without asking, at most twice a
+session; beyond that, or with any major finding, it asks the owner.
+
+Dogfood-8c session `mx1dym7m-kjt7d1` on base c4ab6ef, the first whose
+implementer had the vendored skills. Implement ($12.26); the owner's
+check failed one new test that launched without a waiver (sent with
+review 1). Review 1: F1, the worktree check ran before the log-only
+rules; F2, status listed targets without their kept trees; three minor;
+correction 1 ($2.83), check 2,233. Review 2: five minor; correction 2
+($1.41). Review 3: R1, after a back-up to an earlier review the
+findings file still held the later review's findings; two minor; a
+grant (asked); correction 3 ($2.14). Review 4: three minor; a grant
+(asked), and the owner's standing authorization above; correction 4
+($1.37). Review 5: F4, a test-strength gap labeled major; a grant
+(asked); correction 5 ($0.53). Reviews 6 and 7: minor; two grants under
+the standing authorization; corrections 6 and 7 ($0.58, $0.37). Review
+8 had no findings; the owner's check passed, 2,241 of 2,241. The owner
+approved the close and landing; the session closed finished and the
+change was committed as 9a22b1f on `tarlatan/dogfood` and cherry-picked
+onto `assisted`. About $21.50 of Claude usage, the task review (234,618
+tokens) and eight Codex reviews. Slice 3 is complete; next, the
+controlled reviewer environment, then the v0.2.0 release.
