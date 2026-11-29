@@ -70,10 +70,22 @@ export const corrected = (
   script: ClientScript = correctorEdit,
   { waive = false }: { readonly waive?: boolean } = {},
 ) =>
-  Effect.gen(function* () {
-    const findingsFile = yield* ownerFindings(harness)
+  Effect.flatMap(ownerFindings(harness), (findingsFile) => correctedFrom(harness, findingsFile, script, { waive }))
+
+/**
+ * Runs `correct --findings <findingsFile> --attest` with `script` playing
+ * the corrector, the findings file as the test wrote it, adding `--waive`
+ * when the `waive` option is set (off by default).
+ */
+export const correctedFrom = (
+  harness: Harness,
+  findingsFile: string,
+  script: ClientScript = correctorEdit,
+  { waive = false }: { readonly waive?: boolean } = {},
+) =>
+  Effect.suspend(() => {
     harness.client.queue.push(script)
-    return yield* correct(harness.context, { findingsFile, waive, attest: true })
+    return correct(harness.context, { findingsFile, waive, attest: true })
   })
 
 /** Runs `session close --finished --attest`. */

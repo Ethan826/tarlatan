@@ -38,6 +38,7 @@ const emptySession: OpenSession = {
   findings: [],
   overrules: [],
   roundsGranted: [],
+  heldRestore: Option.none(),
 }
 
 /** The open session the log folds to; fails the test when none is open. */

@@ -5,14 +5,14 @@
 // recorded supervisor worktree and a task file are in place. The
 // worktree is made up unless a test asks for a real one; the handoff's
 // git work runs real git through a traced process call.
-import { Array as Arr, Effect, Option } from "effect"
+import { Array as Arr, Effect, MutableRef, Option } from "effect"
 import type { Scope } from "effect"
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { noAttributeAllowance } from "../../src/domain/attributes.ts"
 import { Clients } from "../../src/domain/clients.ts"
 import { BootId } from "../../src/domain/clock.ts"
-import { LogPosition, type WorktreeCreated } from "../../src/domain/events.ts"
+import { LogPosition, type ProjectEvent, type ProjectLog, type WorktreeCreated } from "../../src/domain/events.ts"
 import { ProjectId, Revision } from "../../src/domain/ids.ts"
 import { keptRefName } from "../../src/domain/kept-snapshots.ts"
 import { SnapshotKept } from "../../src/domain/session-events.ts"
@@ -41,7 +41,9 @@ import {
   type SnapshotKeeper,
   snapshotKeeperWith,
 } from "../../src/program/snapshot-keeper.ts"
+import { type Restorer, restorerWith, type RestoreTarget } from "../../src/program/restore.ts"
 import type { StatusContext } from "../../src/program/status-context.ts"
+import { Restored, type RestoreRefused, type RestoreResult } from "../../src/domain/restore.ts"
 import type { GitInvocation } from "../../src/runtime/git.ts"
 import { openLedger } from "../../src/runtime/ledger-sqlite.ts"
 import { openProjectLog } from "../../src/runtime/project-log.ts"
@@ -91,6 +93,10 @@ export interface Harness {
    * injections apply.
    */
   readonly refGitCalls: Array<GitInvocation>
+  /** Every call the made-up worktree's scripted restorer received, in order; empty over a real repository. */
+  readonly restorerCalls: ReadonlyArray<RestorerCall>
+  /** What the scripted restorer answers; a test sets it before the command. */
+  readonly restorerScript: RestorerScript
   /** The ledger without tracing or injection, for the tests' own reads. */
   readonly rawLedger: LedgerStore
   /** What `status` runs over: the same capabilities, with the stores opened read-only. */
@@ -176,6 +182,8 @@ const build = (dir: string, options: HarnessOptions) =>
     const gitCalls: Array<GitInvocation> = []
     const keeperCalls: Array<KeeperCall> = []
     const refGitCalls: Array<GitInvocation> = []
+    const restorerCalls = MutableRef.make<ReadonlyArray<RestorerCall>>([])
+    const restorerScript: RestorerScript = { precheck: Option.none(), results: [] }
     const log = yield* openProjectLog(`${dir}/log.sqlite`, busyMillis)
     const ledger = yield* openLedger(`${dir}/ledger.sqlite`, busyMillis)
     const { worktree, base } = options.repository ? yield* realWorktree(dir) : madeUpWorktree(dir)
@@ -209,6 +217,9 @@ const build = (dir: string, options: HarnessOptions) =>
         keeper: options.repository
           ? snapshotKeeperWith(tracedGit(refGitCalls, inject), noAttributeAllowance)(emptyHome, dir)
           : fakeKeeper(keeperCalls),
+        restorer: options.repository
+          ? restorerWith(tracedGit(refGitCalls, inject), noAttributeAllowance)(emptyHome, dir)
+          : scriptedRestorer(restorerCalls, restorerScript, log),
         newId: Effect.sync(() => {
           ids += 1
           return `id-${String(ids)}`
@@ -231,7 +242,10 @@ const build = (dir: string, options: HarnessOptions) =>
     const status = statusOver(context, Effect.catchTag(ledgerReader.read, "StoreVersionNewer", Effect.die), listing)
     return {
       context, dir, taskFile, trace, shown, client, inject, worktree, base, gitCalls, keeperCalls, refGitCalls,
-      rawLedger: ledger, status,
+      get restorerCalls() {
+        return MutableRef.get(restorerCalls)
+      },
+      restorerScript, rawLedger: ledger, status,
     } satisfies Harness
   })
 
@@ -272,6 +286,64 @@ export const fakeKeeper =
       Effect.sync(() => {
         calls.push({ kind: "removeSessionRefs", sessionId })
         return []
+      }),
+  })
+
+/**
+ * One call the scripted restorer received: which step, the base and the
+ * target, and the last event the log held when the call ran, read from
+ * the log itself, so a test sees whether a request was committed before
+ * the restore (task review finding F3).
+ */
+export interface RestorerCall {
+  readonly kind: "precheck" | "apply"
+  readonly base: Revision
+  readonly target: RestoreTarget
+  readonly lastLogged: Option.Option<ProjectEvent>
+}
+
+/**
+ * What the scripted restorer answers: `precheck` to every pre-check, and
+ * the verdicts of its applies in order, `Restored` once they run out.
+ */
+export interface RestorerScript {
+  precheck: Option.Option<RestoreRefused>
+  results: ReadonlyArray<RestoreResult>
+}
+
+/**
+ * Records `call` in `calls` with the last event `log` holds
+ * now. A log that cannot be read is a broken harness, a defect.
+ */
+const recordCall = (
+  calls: MutableRef.MutableRef<ReadonlyArray<RestorerCall>>,
+  log: ProjectLog,
+  call: Omit<RestorerCall, "lastLogged">,
+) =>
+  Effect.flatMap(Effect.orDie(log.readFrom(LogPosition.make(0))), (logged) =>
+    Effect.sync(() =>
+      MutableRef.update(calls, Arr.append({ ...call, lastLogged: Option.map(Arr.last(logged), (entry) => entry.event) })),
+    ),
+  )
+
+/** The number of applies `calls` holds so far. */
+const appliesIn = (calls: MutableRef.MutableRef<ReadonlyArray<RestorerCall>>) =>
+  Arr.length(Arr.filter(MutableRef.get(calls), (call) => call.kind === "apply"))
+
+/**
+ * The made-up worktree's restorer (dogfood-8b owner ruling 6): it runs no
+ * git, records each call in `calls` with the last event of `log` at that
+ * moment, and answers as `script` says.
+ */
+export const scriptedRestorer =
+  (calls: MutableRef.MutableRef<ReadonlyArray<RestorerCall>>, script: RestorerScript, log: ProjectLog) =>
+  (): Restorer => ({
+    precheck: (base, target) =>
+      Effect.map(recordCall(calls, log, { kind: "precheck", base, target }), () => script.precheck),
+    apply: (base, target) =>
+      Effect.suspend(() => {
+        const result = Option.getOrElse(Arr.get(script.results, appliesIn(calls)), (): RestoreResult => new Restored())
+        return Effect.as(recordCall(calls, log, { kind: "apply", base, target }), result)
       }),
   })
 

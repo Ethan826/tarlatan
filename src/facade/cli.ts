@@ -17,12 +17,14 @@ import {
   SessionClosed,
   SessionOpened,
   StepEndedByOwner,
+  StepRetried,
   WorktreeCreated,
 } from "../domain/events.ts"
 import { AttemptRecorded } from "../program/attempt.ts"
 import { correct } from "../program/correct.ts"
 import { closeFinished, reject } from "../program/handoff.ts"
 import { implement } from "../program/implement.ts"
+import { retry } from "../program/retry.ts"
 import { review } from "../program/review.ts"
 import { grantRounds } from "../program/rounds.ts"
 import { addRuling, overrule } from "../program/rulings.ts"
@@ -123,6 +125,7 @@ const run = (command: Exclude<CliCommand, ShowStatus | EndStep | CloseSession>) 
     Match.tag("RecordRuling", (ruling) => printed(RulingAdded, addRuling(env.context, ruling))),
     Match.tag("OverruleFinding", (finding) => printed(FindingOverruled, overrule(env.context, finding))),
     Match.tag("GrantRoundsCommand", (grant) => printed(RoundsGranted, grantRounds(env.context, grant))),
+    Match.tag("RunRetry", (options) => printed(StepRetried, retry(env.context, options))),
     Match.exhaustive,
   )
 

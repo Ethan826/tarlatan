@@ -179,7 +179,13 @@ describe("foldSession facts", () => {
     expect(sessionOf(implemented).reviewedTree).toEqual(Option.none())
     expect(sessionOf(reviewed).reviewedTree).toEqual(Option.some(treeA))
     const again = [...reviewed, finished(2, new ChangesRequested()), approved(2, Roles.Corrector, treeA)]
-    const second = [...again, intended(3, Roles.Corrector), finished(3, new Success()), approved(3, Roles.Reviewer, treeB)]
+    const second = [
+      ...again,
+      intended(3, Roles.Corrector),
+      finished(3, new Success()),
+      approved(3, Roles.Reviewer, treeB),
+      intended(4, Roles.Reviewer),
+    ]
     expect(sessionOf(again).reviewedTree).toEqual(Option.some(treeA))
     expect(sessionOf(second).reviewedTree).toEqual(Option.some(treeB))
   })

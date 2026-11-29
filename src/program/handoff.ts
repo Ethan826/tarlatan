@@ -28,7 +28,7 @@ import type { OpenSession, SessionFold } from "../domain/session-state.ts"
 import { openSessionOf } from "../features/session-phases.ts"
 import { foldSession } from "../features/session.ts"
 import { applySettle } from "./admission.ts"
-import { ownerChecks, readLog, requireAllowed } from "./command-start.ts"
+import { ownerChecks, readLog, requireAllowed, requireUnheld } from "./command-start.ts"
 import { awaitedHandoff, presumedOnReviewedTree, takeSnapshot } from "./handoff-facts.ts"
 import type { SessionContext } from "./session-context.ts"
 import { waiverExpiries } from "./session.ts"
@@ -79,10 +79,11 @@ export const closeFinished = (context: SessionContext, options: FinishOptions) =
       const { capabilities, settings } = context
       yield* capabilities.lock
       const read = yield* readLog(capabilities.log)
-      yield* applySettle(capabilities.ledger, read.events, settings.project)
       const fold = foldSession(read.events)
       const command = new SessionClose({ how: CloseKinds.Finished })
       const checks = { ...ownerChecks(false, []), attested: options.attest, snapshot: presumedOnReviewedTree(fold.state) }
+      yield* requireUnheld(command, fold.state, checks)
+      yield* applySettle(capabilities.ledger, read.events, settings.project)
       yield* requireAllowed(command, fold.state, checks)
       const session = yield* Effect.fromOption(openSessionOf(fold.state))
       const head = Option.some(yield* capabilities.handoffGit(session.opened.worktree).readHead())

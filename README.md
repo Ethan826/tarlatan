@@ -31,7 +31,7 @@ bun src/facade/main.ts --config <file> correct --findings <file> --waive --attes
 bun src/facade/main.ts --config <file> session close --finished --attest
 ```
 
-`status` reports the session, holds and grants as JSON. Every attempt's start and end tree, and the tree a session opens on, are kept as commits on refs under `refs/tarlatan/<sessionId>/`, which `status` lists; `session close --finished` removes them. In a repository whose ref storage is not files, such as `reftable`, git documents no command that lists a dangling symbolic ref, so one under `refs/tarlatan/` may remain after the close, and `status` reports the listing as incomplete with the reason. Every command and its exits are in [`src/facade/README.md`](src/facade/README.md).
+`status` reports the session, holds and grants as JSON. For an open session it also shows the line: the position, each attempt's parent and whether it is on the current line, superseded, withdrawn or unfinished, and the corrections counted beside the limit. A correction that `retry` withdrew, or that a back-up superseded without `--keep-count`, is not counted. It shows a retry or back-up the session is held by too, with the last result's paths and messages or reason. Every attempt's start and end tree, and the tree a session opens on, are kept as commits on refs under `refs/tarlatan/<sessionId>/`, which `status` lists; `session close --finished` removes them. In a repository whose ref storage is not files, such as `reftable`, git documents no command that lists a dangling symbolic ref, so one under `refs/tarlatan/` may remain after the close, and `status` reports the listing as incomplete with the reason. Every command and its exits are in [`src/facade/README.md`](src/facade/README.md).
 
 ## Design principles
 

@@ -63,8 +63,18 @@ export class GrantRoundsCommand extends Schema.TaggedClass<GrantRoundsCommand>()
   note: Schema.String,
 }) {}
 
+/**
+ * `retry --note <reason> --attest`: the note as given, non-blank, and the
+ * attestation, which the parser requires.
+ */
+export class RunRetry extends Schema.TaggedClass<RunRetry>()("RunRetry", {
+  note: Schema.String,
+  attest: Schema.Boolean,
+}) {}
+
 /** Any command the CLI reads. */
 export type CliCommand =
+  | RunRetry
   | RecordRuling
   | OverruleFinding
   | GrantRoundsCommand

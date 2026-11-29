@@ -3,23 +3,34 @@
 // and, separately, by the first that holds `FindingOverruled`, since
 // v0.1.1 decodes neither; likewise `RoundsGranted` and a `SessionClosed`
 // whose close kind is `unconverged` (dogfood-7) and `SnapshotKept`
-// (dogfood-8), after which v0.1.1's
+// (dogfood-8), and each of the eight retry and back-up events, each
+// appended alone (dogfood-8b), after which v0.1.1's
 // version decision refuses the log as newer instead of misreading the
 // close. A close of another kind leaves the log at 1.
 import { describe, expect, it } from "@effect/vitest"
-import { Effect, Option } from "effect"
+import { Array as Arr, Effect, Option, Schema } from "effect"
 import type { Scope } from "effect"
 import { mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import {
+  BackedUp,
+  BackUpIncomplete,
+  BackUpRequested,
+  BackUpToAttempt,
+  BackUpToOpen,
+  BackUpUnverified,
   FindingOverruled,
   LedgerBound,
   LogPosition,
   type ProjectEvent,
+  RetryIncomplete,
+  RetryRequested,
+  RetryUnverified,
   RoundsGranted,
   RulingAdded,
   SessionClosed,
   SnapshotKept,
+  StepRetried,
 } from "../../src/domain/events.ts"
 import { OpId, Revision, RulingId } from "../../src/domain/ids.ts"
 import { KeptAtOpen } from "../../src/domain/kept-snapshots.ts"
@@ -110,4 +121,35 @@ describe("project log format raise by the rulings' events", () => {
     withLogPath(refusedByV011AfterUnconverged),
   )
   it.effect("leaves a log at 1 with an abandoned close", () => withLogPath(keptByAbandoned))
+})
+
+/** The tree and exclusion digest a restore request names. */
+const restoreTarget = { tree: snapshotKept.tree, excludeDigest: snapshotKept.excludeDigest }
+
+/** The ended attempt a retry names. */
+const endedOpId = OpId.make("op-1")
+
+/** The back-up target of attempt op-2. */
+const toReview = new BackUpToAttempt({ opId: OpId.make("op-2") })
+
+/** One of each retry and back-up event (dogfood-8b), named for the test titles. */
+const restoreEvents: ReadonlyArray<ProjectEvent> = [
+  new RetryRequested({ sessionId, endedOpId, ...restoreTarget, note: "The step stalled." }),
+  new StepRetried({ sessionId, endedOpId }),
+  new RetryIncomplete({ sessionId, endedOpId, paths: ["greeting.txt"], messages: ["busy"] }),
+  new RetryUnverified({ sessionId, endedOpId, reason: "no fresh snapshot" }),
+  new BackUpRequested({ sessionId, target: new BackUpToOpen(), ...restoreTarget, keepCount: true, note: "Back up." }),
+  new BackedUp({ sessionId, target: toReview }),
+  new BackUpIncomplete({ sessionId, target: toReview, paths: ["greeting.txt"], messages: [] }),
+  new BackUpUnverified({ sessionId, target: new BackUpToOpen(), reason: "no fresh snapshot" }),
+]
+
+describe("project log format raise by the retry and back-up events (dogfood-8b)", () => {
+  it("has one event of each of the eight kinds", () => {
+    const kinds = [RetryRequested, StepRetried, RetryIncomplete, RetryUnverified, BackUpRequested, BackedUp, BackUpIncomplete, BackUpUnverified]
+    expect(Arr.map(kinds, (kind) => Arr.length(Arr.filter(restoreEvents, Schema.is(kind))))).toEqual(Arr.replicate(1, 8))
+  })
+  it.effect.each(restoreEvents)("raises a log at 1 to 2 with the append that holds $_tag", (event) =>
+    withLogPath(raisedBy(event)),
+  )
 })

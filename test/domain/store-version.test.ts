@@ -7,13 +7,21 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Option, Record, Result, Schema } from "effect"
 import {
+  BackedUp,
+  BackUpIncomplete,
+  BackUpRequested,
+  BackUpUnverified,
   FindingOverruled,
   FindingsRecorded,
   ProjectEvent,
+  RetryIncomplete,
+  RetryRequested,
+  RetryUnverified,
   RoundsGranted,
   RulingAdded,
   SessionClosed,
   SnapshotKept,
+  StepRetried,
 } from "../../src/domain/events.ts"
 import { CloseKinds, SessionId } from "../../src/domain/session.ts"
 import {
@@ -124,12 +132,26 @@ describe("raisesLogFormat", () => {
     expect(Arr.length(fixtureEvents)).toBe(Arr.length(ProjectEvent.members))
   })
 
-  it("is true for exactly FindingsRecorded, RulingAdded, FindingOverruled, RoundsGranted and SnapshotKept, over every fixture row", () => {
+  it("is true for exactly FindingsRecorded, RulingAdded, FindingOverruled, RoundsGranted, SnapshotKept and the eight retry and back-up events, over every fixture row", () => {
     const isNewFormat = Schema.is(
-      Schema.Union([FindingsRecorded, RulingAdded, FindingOverruled, RoundsGranted, SnapshotKept]),
+      Schema.Union([
+        FindingsRecorded,
+        RulingAdded,
+        FindingOverruled,
+        RoundsGranted,
+        SnapshotKept,
+        RetryRequested,
+        StepRetried,
+        RetryIncomplete,
+        RetryUnverified,
+        BackUpRequested,
+        BackedUp,
+        BackUpIncomplete,
+        BackUpUnverified,
+      ]),
     )
     expect(Arr.map(fixtureEvents, raisesLogFormat)).toEqual(Arr.map(fixtureEvents, (event) => isNewFormat(event)))
-    expect(Arr.length(Arr.filter(fixtureEvents, raisesLogFormat))).toBe(5)
+    expect(Arr.length(Arr.filter(fixtureEvents, raisesLogFormat))).toBe(13)
   })
 
   it("is true for a SessionClosed exactly when its close kind is unconverged, which v0.1.1 does not decode", () => {

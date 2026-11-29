@@ -2,8 +2,8 @@
 // session's opening and close, each attempt's recorded brief and report, the
 // snapshots and handoffs between attempts, the review check, the
 // owner's attestation that a step ended, a usable review's findings, and
-// the owner's rulings, overrules and granted rounds, and the snapshots
-// kept by ref (v0.2.0).
+// the owner's rulings, overrules and granted rounds, the snapshots kept
+// by ref, and the requests and results of retry and back-up (v0.2.0).
 // Re-exported by events.ts, which holds the union.
 import { Schema } from "effect"
 import { Findings } from "./findings.ts"
@@ -162,6 +162,142 @@ export class SnapshotKept extends Schema.TaggedClass<SnapshotKept>()("SnapshotKe
   tree: Revision,
   ref: KeptRef,
   excludeDigest: Sha256,
+}) {}
+
+/**
+ * The owner's reason for a retry or a back-up: text with at least one
+ * character that is not whitespace, so never empty or blank, as a grant's
+ * note (dogfood-8b owner ruling 2).
+ */
+const restoreNote = Schema.String.check(Schema.isPattern(/\S/))
+
+/** A path the restore names, never empty. */
+const restorePaths = Schema.Array(pathText)
+
+/**
+ * `retry` asked to restore session `sessionId`'s worktree to the tree
+ * attempt `endedOpId` started from, `tree`, kept with the digest of
+ * `.git/info/exclude` `excludeDigest` (its `SnapshotKept(KeptAtStart)`),
+ * with the owner's `note` (v0.2.0 design, "Retry"; dogfood-8b owner ruling
+ * 2). Appended after the rules and the restore's pre-check allowed it and
+ * before the restore runs (intent before effect). Until a `StepRetried`
+ * follows, the session is held. v0.1.1 does not decode it, so it raises a
+ * log at format 1 to 2.
+ */
+export class RetryRequested extends Schema.TaggedClass<RetryRequested>()("RetryRequested", {
+  sessionId: SessionId,
+  endedOpId: OpId,
+  tree: Revision,
+  excludeDigest: Sha256,
+  note: restoreNote,
+}) {}
+
+/**
+ * The restore a `RetryRequested` asked for reached its tree exactly: the
+ * ended attempt `endedOpId` is withdrawn, on no line of session
+ * `sessionId`, and the session returns to the state before its `Intended`
+ * (v0.2.0 design, "Retry", claim C5). v0.1.1 does not decode it, so it
+ * raises a log at format 1 to 2.
+ */
+export class StepRetried extends Schema.TaggedClass<StepRetried>()("StepRetried", {
+  sessionId: SessionId,
+  endedOpId: OpId,
+}) {}
+
+/**
+ * The restore of a retry of `endedOpId` ran and the worktree's fresh
+ * snapshot differs from the target at `paths`; `messages` are what each
+ * failed git step printed. Session `sessionId` stays held until a rerun of
+ * `retry` reaches the tree. v0.1.1 does not decode it, so it raises a log
+ * at format 1 to 2.
+ */
+export class RetryIncomplete extends Schema.TaggedClass<RetryIncomplete>()("RetryIncomplete", {
+  sessionId: SessionId,
+  endedOpId: OpId,
+  paths: restorePaths,
+  messages: Schema.Array(Schema.String),
+}) {}
+
+/**
+ * The restore of a retry of `endedOpId` ran and its result could not be
+ * verified (the fresh snapshot could not be taken, or the differing paths
+ * could not be read); `reason` says why (dogfood-8b owner ruling 2, one
+ * unverified event per command). Session `sessionId` stays held. v0.1.1
+ * does not decode it, so it raises a log at format 1 to 2.
+ */
+export class RetryUnverified extends Schema.TaggedClass<RetryUnverified>()("RetryUnverified", {
+  sessionId: SessionId,
+  endedOpId: OpId,
+  reason: Schema.String,
+}) {}
+
+/** A back-up to the session's open: its open tree, and the state `OpenNoAttempt`. */
+export class BackUpToOpen extends Schema.TaggedClass<BackUpToOpen>()("BackUpToOpen", {}) {}
+
+/** A back-up to finished attempt `opId`: its end tree, and the state awaiting its handoff. */
+export class BackUpToAttempt extends Schema.TaggedClass<BackUpToAttempt>()("BackUpToAttempt", { opId: OpId }) {}
+
+/**
+ * Where a back-up returns the session (v0.2.0 design, "Back-up";
+ * dogfood-8b owner ruling 2): the open or one attempt, as tagged classes,
+ * never a string vocabulary.
+ */
+export const BackUpTarget = Schema.Union([BackUpToOpen, BackUpToAttempt])
+/** A back-up's target; see {@link BackUpTarget}. */
+export type BackUpTarget = typeof BackUpTarget.Type
+
+/**
+ * `back-up` asked to restore session `sessionId`'s worktree to `target`'s
+ * kept tree `tree`, kept with the digest of `.git/info/exclude`
+ * `excludeDigest`, with the owner's `note`; `keepCount` is the owner's
+ * `--keep-count`: whether the corrections the back-up supersedes stay
+ * counted toward the limit (owner ruling of 2026-11-25; v0.2.0 design,
+ * "Back-up"). Until a `BackedUp` follows, the session is held. v0.1.1
+ * does not decode it, so it raises a log at format 1 to 2.
+ */
+export class BackUpRequested extends Schema.TaggedClass<BackUpRequested>()("BackUpRequested", {
+  sessionId: SessionId,
+  target: BackUpTarget,
+  tree: Revision,
+  excludeDigest: Sha256,
+  keepCount: Schema.Boolean,
+  note: restoreNote,
+}) {}
+
+/**
+ * The restore a `BackUpRequested` asked for reached its tree exactly:
+ * session `sessionId`'s position moves to `target`, every attempt after it
+ * is superseded, and any rejection is cleared (v0.2.0 design, "Back-up",
+ * claim C6). v0.1.1 does not decode it, so it raises a log at format 1 to
+ * 2.
+ */
+export class BackedUp extends Schema.TaggedClass<BackedUp>()("BackedUp", {
+  sessionId: SessionId,
+  target: BackUpTarget,
+}) {}
+
+/**
+ * The restore of a back-up to `target` ran and the worktree's fresh
+ * snapshot differs from the target at `paths`; `messages` are what each
+ * failed git step printed. Session `sessionId` stays held. v0.1.1 does
+ * not decode it, so it raises a log at format 1 to 2.
+ */
+export class BackUpIncomplete extends Schema.TaggedClass<BackUpIncomplete>()("BackUpIncomplete", {
+  sessionId: SessionId,
+  target: BackUpTarget,
+  paths: restorePaths,
+  messages: Schema.Array(Schema.String),
+}) {}
+
+/**
+ * The restore of a back-up to `target` ran and its result could not be
+ * verified; `reason` says why. Session `sessionId` stays held. v0.1.1
+ * does not decode it, so it raises a log at format 1 to 2.
+ */
+export class BackUpUnverified extends Schema.TaggedClass<BackUpUnverified>()("BackUpUnverified", {
+  sessionId: SessionId,
+  target: BackUpTarget,
+  reason: Schema.String,
 }) {}
 
 /**

@@ -160,6 +160,15 @@ export class GrantRounds extends Schema.TaggedClass<GrantRounds>()("GrantRounds"
   count: RoundCount,
 }) {}
 
+/**
+ * `retry --note <reason> --attest`: restores the worktree to the tree the
+ * one ended attempt of an `Interrupted` session started from and
+ * withdraws that attempt (v0.2.0 design, "Retry"; dogfood-8b). The note
+ * and the attestation are not part of the command; the rules read the
+ * attestation from the checks.
+ */
+export class Retry extends Schema.TaggedClass<Retry>()("Retry", {}) {}
+
 /** Schema for any owner command of the assisted session. */
 export const SessionCommand = Schema.Union([
   Status,
@@ -173,6 +182,7 @@ export const SessionCommand = Schema.Union([
   AddRuling,
   Overrule,
   GrantRounds,
+  Retry,
 ])
 /** Any owner command; see {@link SessionCommand}. */
 export type SessionCommand = typeof SessionCommand.Type

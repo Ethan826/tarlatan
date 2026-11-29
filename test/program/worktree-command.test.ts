@@ -4,12 +4,16 @@
 // `WorktreeCreated`; with one already recorded it refuses and runs
 // nothing. The creation itself is worktreeProgram's, tested elsewhere.
 import { describe, expect, it } from "@effect/vitest"
-import { Effect, Exit, Option, Schema } from "effect"
+import { Array as Arr, Effect, Exit, Option, Schema } from "effect"
 import { mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { LogPosition, type ProjectLog, WorktreeCreated } from "../../src/domain/events.ts"
 import { Revision } from "../../src/domain/ids.ts"
+import { RestoreHeld } from "../../src/features/command-rules.ts"
+import { CommandRefused } from "../../src/program/session-errors.ts"
 import { createRecordedWorktree, WorktreeAlreadyRecorded } from "../../src/program/worktree-command.ts"
+import { interrupted } from "../features/command-fixtures.ts"
+import { retryRequested } from "../features/line-fixtures.ts"
 import type { WorktreeRequest } from "../../src/program/worktree.ts"
 import { openProjectLog } from "../../src/runtime/project-log.ts"
 import { tryLock } from "../../src/runtime/project-lock.ts"
@@ -70,7 +74,29 @@ const refusesSecond = ({ log, dir }: Deps) =>
     expect((yield* log.readFrom(LogPosition.make(0))).length).toBe(1)
   })
 
+/**
+ * While a retry holds the session (dogfood-8b owner ruling 5; task review
+ * finding F3), the command is refused with `RestoreHeld` naming the held
+ * request, not with `WorktreeAlreadyRecorded`, and runs no creation.
+ */
+const refusesWhileHeld = ({ log, dir }: Deps) =>
+  Effect.gen(function* () {
+    const held = [created, ...interrupted, retryRequested(1)]
+    yield* log.append(LogPosition.make(0), held)
+    const { requests, create } = recordingCreate()
+    const exit = yield* Effect.exit(createRecordedWorktree({ log, lock: tryLock(`${dir}/lock.sqlite`), create }, request))
+    const error = Exit.isFailure(exit) ? Exit.findErrorOption(exit) : Option.none()
+    expect(Option.getOrUndefined(error)).toEqual(
+      new CommandRefused({ reasons: [new RestoreHeld({ request: retryRequested(1) })] }),
+    )
+    expect(requests).toEqual([])
+    expect(Arr.map(yield* log.readFrom(LogPosition.make(0)), (entry) => entry.event)).toEqual(held)
+  })
+
 describe("createRecordedWorktree", () => {
   it.effect("creates the worktree and appends WorktreeCreated", () => withLog(createsAndRecords))
   it.effect("refuses when a worktree is already recorded and runs no creation", () => withLog(refusesSecond))
+  it.effect("refuses with RestoreHeld while a retry holds the session, and runs no creation", () =>
+    withLog(refusesWhileHeld),
+  )
 })

@@ -27,6 +27,7 @@ import type { ReadProcesses } from "../runtime/processes.ts"
 import type { StartClient } from "../runtime/spawn.ts"
 import type { StateFiles } from "../runtime/state-files.ts"
 import type { PublishClaudeProfile } from "./claude-profile.ts"
+import type { Restorer } from "./restore.ts"
 import type { SnapshotKeeper } from "./snapshot-keeper.ts"
 
 /**
@@ -146,6 +147,12 @@ export interface SessionCapabilities {
    * keeping of a review's or a correction's start tree.
    */
   readonly keeper: (identity: RecordedGitIdentity) => SnapshotKeeper
+  /**
+   * The restore of a kept tree onto a recorded worktree, its pre-check and
+   * its steps (dogfood-8b owner ruling 6): `retry` runs it, and `back-up`
+   * will.
+   */
+  readonly restorer: (identity: RecordedGitIdentity) => Restorer
   /** A fresh identifier slug for a session, operation, grant or waiver. */
   readonly newId: Effect.Effect<string>
   /** The monotonic clock now; none while no clock mechanism exists (design O11). */

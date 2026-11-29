@@ -15,6 +15,7 @@ import type { ReportRecorded } from "../domain/session-events.ts"
 import { AwaitingHandoff, type OpenSession, type SessionAttempt, type SessionState } from "../domain/session-state.ts"
 import type { SnapshotRefused } from "../domain/snapshot.ts"
 import type { SnapshotCheck } from "../features/command-rules.ts"
+import { onCurrentLine, type SessionLine } from "../features/session-line.ts"
 import { openSessionOf } from "../features/session-phases.ts"
 import type { HandoffFacts } from "./attempt.ts"
 import { fileIntact, recordedText } from "./recorded-files.ts"
@@ -120,9 +121,19 @@ export const handoffTextOf = (context: SessionContext, session: OpenSession, opI
     (report) => recordedText(context, report.handoffPath, report.handoffSha256),
   )
 
-/** The latest finished implementer or corrector attempt: the one a review or a correction follows. */
-export const lastEdit = (session: OpenSession): Option.Option<SessionAttempt> =>
-  Arr.findLast(session.attempts, (attempt) => isFinished(attempt) && attempt.intent.step.role !== Roles.Reviewer)
+/**
+ * The latest finished implementer or corrector attempt on the session's
+ * current line (dogfood-8b owner ruling 4): the one a review or a
+ * correction follows. After a back-up or a retry it follows the line, not
+ * log order, so a superseded or withdrawn edit is never it.
+ */
+export const lastEdit = (session: OpenSession, line: SessionLine): Option.Option<SessionAttempt> => {
+  const isCurrent = onCurrentLine(line)
+  return Arr.findLast(
+    session.attempts,
+    (attempt) => isCurrent(attempt.intent.opId) && isFinished(attempt) && attempt.intent.step.role !== Roles.Reviewer,
+  )
+}
 
 /** Whether an attempt has its `Finished`. */
 const isFinished = (attempt: SessionAttempt): boolean => Option.isSome(attempt.finished)

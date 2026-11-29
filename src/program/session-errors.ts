@@ -3,7 +3,9 @@
 // failure the facade reports; each states what was written before it.
 import { Schema } from "effect"
 import { Client } from "../domain/clients.ts"
+import { RetryIncomplete, RetryUnverified } from "../domain/events.ts"
 import { GrantId } from "../domain/ids.ts"
+import { RestoreRefused } from "../domain/restore.ts"
 import { Refusal } from "../features/command-rules.ts"
 
 /**
@@ -13,6 +15,27 @@ import { Refusal } from "../features/command-rules.ts"
  */
 export class CommandRefused extends Schema.TaggedError<CommandRefused>()("CommandRefused", {
   reasons: Schema.NonEmptyArray(Refusal),
+}) {}
+
+/**
+ * The restore's pre-check refused `retry` (v0.2.0 design, "The restore",
+ * step 1; dogfood-8b owner ruling 7): `refusal` names the check and the
+ * paths to move. Nothing was appended and nothing in the worktree was
+ * touched; the owner moves the paths and runs `retry` again.
+ */
+export class RetryRefused extends Schema.TaggedError<RetryRefused>()("RetryRefused", {
+  refusal: RestoreRefused,
+}) {}
+
+/**
+ * `retry` ran the restore and appended `event`, an incomplete or
+ * unverified result: the session stays held, and the owner fixes the
+ * paths and runs `retry` again or closes `--interrupted` (owner ruling of
+ * 2026-11-29 on review I5). The facade prints it on stderr with exit 1, as
+ * every failure.
+ */
+export class RetryHeld extends Schema.TaggedError<RetryHeld>()("RetryHeld", {
+  event: Schema.Union([RetryIncomplete, RetryUnverified]),
 }) {}
 
 /**

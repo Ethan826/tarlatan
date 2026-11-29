@@ -30,7 +30,7 @@ import { withBriefsIntact } from "./brief-files.ts"
 import { awaitedHandoff, handoffFacts, presumedOnReviewedTree, handoffTextOf, lastEdit, takeSnapshot } from "./handoff-facts.ts"
 import { recordedTask } from "./implement.ts"
 import type { CheckCommandRefused, ProfilePathUnsafe } from "../format/claude-settings.ts"
-import type { StateFileFailed } from "../runtime/state-files.ts"
+import { sha256Of, type StateFileFailed } from "../runtime/state-files.ts"
 import { claudeSettingsPath } from "./claude-profile.ts"
 import type { HandoffGitFailure, SessionContext } from "./session-context.ts"
 import { type FileNotUtf8, FindingsFileUnreadable, type RecordedFileChanged, type TaskFileChanged } from "./session-errors.ts"
@@ -88,7 +88,7 @@ const prepared = (context: SessionContext, options: CorrectOptions, input: Prepa
     const review = yield* Effect.fromOption(awaitedHandoff(input.state))
     const reviewedTree = yield* Effect.fromOption(session.reviewedTree)
     const findings = yield* ownerFindings(context, session, review.opId, options.findingsFile)
-    const edit = yield* Effect.fromOption(lastEdit(session))
+    const edit = yield* Effect.fromOption(lastEdit(session, input.line))
     const { checkCommands } = context.settings
     yield* context.capabilities.publishClaudeProfile(session.opened.worktree, checkCommands)
     const brief = correctBrief({
@@ -121,18 +121,28 @@ const findingsNotUtf8 = "not valid UTF-8"
 const findingsMissing = "no file at this path"
 
 /**
+ * The path of the published copy of findings whose bytes hash to `sha256`:
+ * `<sessionId>.<reviewOpId>.<sha256>.findings.md`. Named by its own hash,
+ * each distinct findings file given for a review keeps its own copy, so a
+ * correction retried with other findings (dogfood-8b) never replaces the
+ * bytes an earlier `HandoffApproved` recorded (task review finding F3).
+ */
+export const findingsCopyPath = (stateDir: string, sessionId: string, reviewOpId: string, sha256: string) =>
+  `${stateDir}/${sessionId}.${reviewOpId}.${sha256}.findings.md`
+
+/**
  * The owner's findings file, read and published in the state directory
- * as `<sessionId>.<reviewOpId>.findings.md`: its text and its SHA-256.
- * A missing file or bytes that are not UTF-8 are `FindingsFileUnreadable`,
- * a refusal; a read that fails for any other reason keeps its own
- * `StateFileFailed`, a failure (review item R01).
+ * at {@link findingsCopyPath}: its text and its SHA-256. A missing file or
+ * bytes that are not UTF-8 are `FindingsFileUnreadable`, a refusal; a read
+ * that fails for any other reason keeps its own `StateFileFailed`, a
+ * failure (review item R01).
  */
 const ownerFindings = (context: SessionContext, session: OpenSession, reviewOpId: string, path: string) =>
   Effect.gen(function* () {
     const { stateFiles } = context.capabilities
     const read = yield* stateFiles.readIfPresent(path)
     const bytes = yield* Effect.fromOption(read, () => new FindingsFileUnreadable({ path, reason: findingsMissing }))
-    const copy = `${context.settings.stateDir}/${session.opened.sessionId}.${reviewOpId}.findings.md`
+    const copy = findingsCopyPath(context.settings.stateDir, session.opened.sessionId, reviewOpId, sha256Of(bytes))
     const sha256 = yield* stateFiles.publish(copy, bytes)
     const text = yield* Effect.mapError(
       strictText(path, bytes),

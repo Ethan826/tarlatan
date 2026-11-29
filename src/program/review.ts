@@ -153,7 +153,7 @@ const prepared = (context: SessionContext, input: PrepareInput) =>
     const { session } = input
     const tree = yield* Effect.map(Effect.fromOption(input.snapshot), (snapshot) => snapshot.tree)
     const awaited = yield* Effect.fromOption(awaitedHandoff(input.state))
-    const edit = yield* Effect.fromOption(lastEdit(session))
+    const edit = yield* Effect.fromOption(lastEdit(session, input.line))
     const base = session.opened.baseRevision
     const brief = reviewBrief({
       task: yield* recordedTask(context, session),

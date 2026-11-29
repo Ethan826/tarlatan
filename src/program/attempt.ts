@@ -3,7 +3,9 @@
 // `ProjectLog.append`, at the position this command last wrote or read,
 // and files are published before the record that names them:
 //
-// 1. Take the lock, read the log, settle, fold, and check every
+// 1. Take the lock, read the log, fold, refuse while a restore holds the
+//    session (from the log alone, before the ledger or any reading can
+//    fail first; dogfood-8b owner finding F1), settle, and check every
 //    prerequisite with the plan's snapshot presumed to pass (for
 //    `correct`, presumed equal to the reviewed tree). A refusal here
 //    stops the command before git stages anything.
@@ -38,6 +40,7 @@ import type { StdoutLine } from "../domain/process.ts"
 import type { Correct, Implement, Review } from "../domain/session.ts"
 import type { OpenSession, SessionFold, SessionState } from "../domain/session-state.ts"
 import type { CommandChecks, SnapshotCheck } from "../features/command-rules.ts"
+import { lineOf, type SessionLine } from "../features/session-line.ts"
 import { openSessionOf } from "../features/session-phases.ts"
 import { foldSession } from "../features/session.ts"
 import type { DecodedAttempt } from "../features/step-outcome.ts"
@@ -46,7 +49,16 @@ import { applySettle, cancelLostRace } from "./admission.ts"
 import { admitStep, type Grant } from "./attempt-admission.ts"
 import { type AttemptFiles, attemptFiles, runClient } from "./attempt-run.ts"
 import { strictText, utf8Bytes } from "./client-output.ts"
-import { holdsNow, type LogRead, pinReading, readLog, requireAllowed, worktreeReading } from "./command-start.ts"
+import {
+  holdsNow,
+  type LogRead,
+  pinReading,
+  presumedChecks,
+  readLog,
+  requireAllowed,
+  requireUnheld,
+  worktreeReading,
+} from "./command-start.ts"
 import type { SessionContext } from "./session-context.ts"
 import { LostRace } from "./session-errors.ts"
 import { type AttemptStop, expiriesBeside, expiringOnRefusal } from "./waiver-expiry.ts"
@@ -62,10 +74,12 @@ export interface HandoffFacts {
   readonly snapshot: Option.Option<SnapshotCheck>
 }
 
-/** What a plan prepares from: the open session, its state and the snapshot taken, if any. */
+/** What a plan prepares from: the open session, its state, its line and the snapshot taken, if any. */
 export interface PrepareInput {
   readonly session: OpenSession
   readonly state: SessionState
+  /** The open session's line (session-line.ts), which the last edit follows. */
+  readonly line: SessionLine
   readonly snapshot: Option.Option<SnapshotCheck>
 }
 
@@ -158,10 +172,12 @@ const launched = <E>(context: SessionContext, plan: LaunchPlan<E>) =>
   Effect.gen(function* () {
     const { capabilities, settings } = context
     const read = yield* readLog(capabilities.log)
-    yield* applySettle(capabilities.ledger, read.events, settings.project)
     const fold = foldSession(read.events)
+    yield* requireUnheld(plan.command, fold.state, presumedChecks(plan.provider, fold.state))
+    yield* applySettle(capabilities.ledger, read.events, settings.project)
     const { allowedNow, holds, session, snapshot } = yield* checkedLaunch(context, plan, read, fold)
-    const prepared = yield* plan.prepare({ session, state: fold.state, snapshot })
+    const line = yield* Effect.fromOption(lineOf(read.events))
+    const prepared = yield* plan.prepare({ session, state: fold.state, line, snapshot })
     const grant = yield* admitStep(context, plan, { read, fold, holds, waiverStep: allowedNow.waiverStep })
     const intent = intentOf(plan, session, prepared, grant)
     const { recorded, text } = yield* publishedBrief(context, session, grant.opId, prepared.brief)
@@ -190,6 +206,7 @@ const checkedLaunch = <E>(context: SessionContext, plan: LaunchPlan<E>, read: Lo
       provider: plan.provider,
       pinMatches: yield* pinReading(context, plan.provider),
       holds,
+      keptStart: Option.none(),
       ...facts,
     }
     yield* requireAllowed(plan.command, fold.state, checks)

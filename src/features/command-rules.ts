@@ -8,6 +8,7 @@
 import { Array as Arr, Match, Number as Num, Option, Schema } from "effect"
 import type { Client } from "../domain/clients.ts"
 import { type Hold, Quota } from "../domain/holds.ts"
+import { BackUpRequested, RetryRequested, type SnapshotKept } from "../domain/events.ts"
 import type { OpId, Revision } from "../domain/ids.ts"
 import {
   type AddRuling,
@@ -23,6 +24,8 @@ import {
   Interrupted,
   OpenNoAttempt,
   type OpenSession,
+  type RestoreRequest,
+  type SessionAttempt,
   type SessionState,
 } from "../domain/session-state.ts"
 import {
@@ -33,10 +36,12 @@ import {
   HeldBy,
   LockNotHeld,
   movedHead,
+  NoKeptStart,
   NotAttested,
   PinMismatch,
   Refusal,
   ReportsNotIntact,
+  RestoreHeld,
   RoundsLimitUnsafe,
   RulingSuperseded,
   RulingUnknown,
@@ -64,7 +69,8 @@ import {
 export {
   LockNotHeld, WrongState, WorktreeCheckFailed, PinMismatch, HeldBy, ReportsNotIntact, NotAttested,
   SnapshotRefused, TreeChanged, CorrectionsExhausted, CorrectionsRemain, RoundsLimitUnsafe, NotIncomplete, WrongGrant, AlreadyAttested,
-  HeadMoved, RulingUnknown, RulingSuperseded, FindingNotRecorded, FindingOverruledAlready, Refusal,
+  HeadMoved, RulingUnknown, RulingSuperseded, FindingNotRecorded, FindingOverruledAlready, RestoreHeld, NoKeptStart,
+  Refusal,
 } from "./command-refusals.ts"
 
 /**
@@ -116,7 +122,9 @@ export interface SnapshotCheck {
  * the command reads none or the worktree check judged the worktree
  * unready); `holds` are the holds in place, with quota holds released by
  * readings already left out; `snapshot` is the snapshot taken for this
- * command, if one was.
+ * command, if one was; `keptStart` is, for `retry`, the log's
+ * `SnapshotKept(KeptAtStart)` of the ended attempt, none when the log has
+ * none or the command is not `retry` (dogfood-8b owner ruling 7).
  */
 export interface CommandChecks {
   readonly lockHeld: boolean
@@ -128,6 +136,7 @@ export interface CommandChecks {
   readonly reportsIntact: boolean
   readonly attested: boolean
   readonly snapshot: Option.Option<SnapshotCheck>
+  readonly keptStart: Option.Option<SnapshotKept>
 }
 
 /**
@@ -162,7 +171,12 @@ type Rule = (state: SessionState, checks: CommandChecks) => ReadonlyArray<Refusa
  * recorded finding, not yet overruled, of a review asking for changes
  * that awaits its handoff (v0.2.0); `rounds grant` in an open session
  * with no incomplete attempt, while the raised limit stays a safe
- * integer. Every command but `status` needs the
+ * integer; `retry` in `Interrupted` with exactly one ended attempt,
+ * attested, with the worktree check passing and the attempt's start tree
+ * kept (dogfood-8b). While a restore holds the session, every command but
+ * `status` is refused with `RestoreHeld`, except the same command again
+ * and one close: `--interrupted` for a held retry, `--abandoned` for a
+ * held back-up (dogfood-8b owner ruling 5). Every command but `status` needs the
  * lock; the launches also need the worktree check, a HEAD on the
  * session's base, the pin and no non-quota hold, and each handoff its
  * reports, attestation and snapshot; `close --finished` also needs the
@@ -183,20 +197,110 @@ export const allowed = (
 const rulesFor = (command: SessionCommand): ReadonlyArray<Rule> =>
   Match.value(command).pipe(
     Match.tag("Status", () => []),
-    Match.tag("SessionOpen", () => [lock, stateIs(noneOpen), worktree, noNonQuotaHold]),
-    Match.tag("Implement", () => [lock, stateIs(Schema.is(OpenNoAttempt)), ...launch]),
-    Match.tag("Review", () => [lock, stateIs(reviewable), ...launch, ...handoff, reviewSnapshot]),
+    Match.tag("SessionOpen", () => [lock, heldFor(command), stateIs(noneOpen), worktree, noNonQuotaHold]),
+    Match.tag("Implement", () => [lock, heldFor(command), stateIs(Schema.is(OpenNoAttempt)), ...launch]),
+    Match.tag("Review", () => [lock, heldFor(command), stateIs(reviewable), ...launch, ...handoff, reviewSnapshot]),
     Match.tag("Correct", () => [
-      lock, stateIs(awaitsCorrection), correctionsLeft, ...launch, ...handoff, onReviewedTree,
+      lock, heldFor(command), stateIs(awaitsCorrection), correctionsLeft, ...launch, ...handoff, onReviewedTree,
     ]),
-    Match.tag("Reject", () => [lock, stateIs(awaitsUsable)]),
-    Match.tag("StepEnded", (ended) => [lock, attestable(ended)]),
-    Match.tag("SessionClose", (close) => [lock, ...closeRules(close)]),
-    Match.tag("AddRuling", (add) => [lock, stateIs(openWithoutIncomplete), supersedable(add)]),
-    Match.tag("Overrule", (overrule) => [lock, stateIs(awaitsCorrection), overrulable(overrule)]),
-    Match.tag("GrantRounds", (grant) => [lock, stateIs(openWithoutIncomplete), exactLimit(grant)]),
+    Match.tag("Reject", () => [lock, heldFor(command), stateIs(awaitsUsable)]),
+    Match.tag("StepEnded", (ended) => [lock, heldFor(command), attestable(ended)]),
+    Match.tag("SessionClose", (close) => [lock, heldFor(command), ...closeRules(close)]),
+    Match.tag("AddRuling", (add) => [lock, heldFor(command), stateIs(openWithoutIncomplete), supersedable(add)]),
+    Match.tag("Overrule", (overrule) => [lock, heldFor(command), stateIs(awaitsCorrection), overrulable(overrule)]),
+    Match.tag("GrantRounds", (grant) => [lock, heldFor(command), stateIs(openWithoutIncomplete), exactLimit(grant)]),
+    Match.tag("Retry", () => [lock, heldFor(command), stateIs(retriable), attest, worktree, startKept]),
     Match.exhaustive,
   )
+
+/** Whether a held request is a retry's. */
+const isRetryRequest = (request: RestoreRequest): boolean => Schema.is(RetryRequested)(request)
+
+/** Whether a held request is a back-up's. */
+const isBackUpRequest = (request: RestoreRequest): boolean => Schema.is(BackUpRequested)(request)
+
+/** Accepts every held request: `status` is never held. */
+const anyRequest = (): boolean => true
+
+/** Accepts no held request. */
+const noRequest = (): boolean => false
+
+/**
+ * The held requests `command` may still run under (dogfood-8b owner
+ * ruling 5): any for `status`; a retry's for `retry` and
+ * `close --interrupted`; a back-up's for `close --abandoned`; none for
+ * every other command.
+ */
+const holdExemption = (command: SessionCommand): ((request: RestoreRequest) => boolean) =>
+  Match.value(command).pipe(
+    Match.tag("Status", () => anyRequest),
+    Match.tag("Retry", () => isRetryRequest),
+    Match.tag("SessionClose", (close) => closeExemption(close)),
+    Match.orElse(() => noRequest),
+  )
+
+/** The held request a close may run under: a retry's for `--interrupted`, a back-up's for `--abandoned`. */
+const closeExemption = (close: SessionClose): ((request: RestoreRequest) => boolean) =>
+  Match.value(close.how).pipe(
+    Match.when(CloseKinds.Interrupted, () => isRetryRequest),
+    Match.when(CloseKinds.Abandoned, () => isBackUpRequest),
+    Match.orElse(() => noRequest),
+  )
+
+/** The rule refusing `command` with `RestoreHeld` while a restore holds the session and does not exempt it. */
+const heldFor =
+  (command: SessionCommand): Rule =>
+  (state) =>
+    holdRefusals(command, state)
+
+/**
+ * The `RestoreHeld` refusing `command` in `state` (dogfood-8b owner
+ * ruling 5): the held request's, unless the hold lets `command` run;
+ * none when no restore holds the session or none is open. Decided from
+ * the log alone, so Program asks it before any observation that could
+ * fail first (owner finding F1).
+ */
+export const holdRefusals = (command: SessionCommand, state: SessionState): ReadonlyArray<RestoreHeld> =>
+  heldRefusals(state, holdExemption(command))
+
+/** The `RestoreHeld` of the request holding the open session, unless `exempt` accepts it. */
+const heldRefusals = (state: SessionState, exempt: (request: RestoreRequest) => boolean): ReadonlyArray<RestoreHeld> =>
+  Option.match(Option.flatMap(openSessionOf(state), (session) => session.heldRestore), {
+    onNone: () => [],
+    onSome: (held) => (exempt(held.request) ? [] : [new RestoreHeld({ request: held.request })]),
+  })
+
+/**
+ * The refusal of a command outside {@link SessionCommand} while a restore
+ * holds the open session (dogfood-8b owner ruling 5): `RestoreHeld`
+ * naming the held request, whatever its kind; nothing when no restore
+ * holds the session or none is open. `worktree create` asks it, so that
+ * it names the hold rather than the worktree already recorded.
+ */
+export const restoreHeld = (state: SessionState): ReadonlyArray<RestoreHeld> => heldRefusals(state, noRequest)
+
+/**
+ * The one ended attempt `retry` withdraws: in `Interrupted` with exactly
+ * one incomplete attempt, which therefore has the owner's
+ * `StepEndedByOwner`; none in any other state.
+ */
+export const retriedAttempt = (state: SessionState): Option.Option<SessionAttempt> =>
+  Schema.is(Interrupted)(state) && Arr.length(state.incomplete) === 1 ? Arr.head(state.incomplete) : Option.none()
+
+/** `retry` runs in `Interrupted` with exactly one ended attempt (dogfood-8b owner ruling 7). */
+const retriable = (state: SessionState): boolean => Option.isSome(retriedAttempt(state))
+
+/**
+ * `retry` needs the ended attempt's start tree kept by ref, as the log's
+ * `SnapshotKept(KeptAtStart)` shows; Program passes it as `keptStart`.
+ * Nothing to judge when there is no attempt to retry, where the state
+ * rule refuses.
+ */
+const startKept: Rule = (state, checks) =>
+  Option.match(retriedAttempt(state), {
+    onNone: () => [],
+    onSome: (attempt) => (Option.isSome(checks.keptStart) ? [] : [new NoKeptStart({ opId: attempt.intent.opId })]),
+  })
 
 /**
  * `review` runs after a usable implement or correct, or again after a

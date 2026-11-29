@@ -265,5 +265,72 @@
     "tree": "cccccccccccccccccccccccccccccccccccccccc",
     "ref": "refs/tarlatan/s-1/op-2/start",
     "excludeDigest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "_tag": "RetryRequested",
+    "sessionId": "s-1",
+    "endedOpId": "op-3",
+    "tree": "cccccccccccccccccccccccccccccccccccccccc",
+    "excludeDigest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "note": "The corrector stalled; run it again."
+  },
+  {
+    "_tag": "StepRetried",
+    "sessionId": "s-1",
+    "endedOpId": "op-3"
+  },
+  {
+    "_tag": "RetryIncomplete",
+    "sessionId": "s-1",
+    "endedOpId": "op-3",
+    "paths": [
+      "src/locked/a.ts"
+    ],
+    "messages": [
+      "git clean -fd exited 1: warning: failed to remove src/locked/a.ts"
+    ]
+  },
+  {
+    "_tag": "RetryUnverified",
+    "sessionId": "s-1",
+    "endedOpId": "op-3",
+    "reason": "the fresh snapshot could not be taken"
+  },
+  {
+    "_tag": "BackUpRequested",
+    "sessionId": "s-1",
+    "target": {
+      "_tag": "BackUpToAttempt",
+      "opId": "op-2"
+    },
+    "tree": "cccccccccccccccccccccccccccccccccccccccc",
+    "excludeDigest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "keepCount": true,
+    "note": "Back to the first review."
+  },
+  {
+    "_tag": "BackedUp",
+    "sessionId": "s-1",
+    "target": {
+      "_tag": "BackUpToOpen"
+    }
+  },
+  {
+    "_tag": "BackUpIncomplete",
+    "sessionId": "s-1",
+    "target": {
+      "_tag": "BackUpToAttempt",
+      "opId": "op-2"
+    },
+    "paths": [],
+    "messages": []
+  },
+  {
+    "_tag": "BackUpUnverified",
+    "sessionId": "s-1",
+    "target": {
+      "_tag": "BackUpToOpen"
+    },
+    "reason": "the differing paths could not be read"
   }
 ]

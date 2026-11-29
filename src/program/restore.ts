@@ -69,6 +69,36 @@ export interface RestoreTarget {
   readonly excludeDigest: Sha256
 }
 
+/**
+ * The restore in one recorded worktree, as the injected capability
+ * `SessionCapabilities.restorer` gives it (dogfood-8b owner ruling 6;
+ * review B1): its pre-check, which touches nothing, and its steps with
+ * their verdict, each against the session's base `base`. Production
+ * builds it with {@link restorerWith}; a test may pass a fake that records
+ * each call and returns a scripted verdict.
+ */
+export interface Restorer {
+  /** The pre-checks: none when the restore may run, or the first refusal. Never fails. */
+  readonly precheck: (base: Revision, target: RestoreTarget) => Effect.Effect<Option.Option<RestoreRefused>>
+  /** The restore's steps and the fresh snapshot's verdict. Never fails. */
+  readonly apply: (base: Revision, target: RestoreTarget) => Effect.Effect<RestoreResult>
+}
+
+/**
+ * The real restorer over the process call `start`, judging attribute
+ * sources under `allowance`, for git's HOME `home` and the state
+ * directory `stateDir`: {@link precheckRestoreWith} and
+ * {@link applyRestoreWith} in the worktree `identity`, as `handoffGit`
+ * and the keeper are built (production.ts).
+ */
+export const restorerWith =
+  (start: StartGit, allowance: AttributeAllowance) =>
+  (home: string, stateDir: string) =>
+  (identity: RecordedGitIdentity): Restorer => ({
+    precheck: (base, target) => precheckRestoreWith(start, allowance)(home)({ worktree: identity, base, stateDir }, target),
+    apply: (base, target) => applyRestoreWith(start, allowance)(home)({ worktree: identity, base, stateDir }, target),
+  })
+
 /** The exit code of `git config --get` for a key that is not set. */
 const unsetExit = 1
 

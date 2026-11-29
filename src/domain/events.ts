@@ -21,12 +21,19 @@ import {
   WaiverExpired,
 } from "./owner-events.ts"
 import {
+  BackedUp,
+  BackUpIncomplete,
+  BackUpRequested,
+  BackUpUnverified,
   BriefRecorded,
   FindingOverruled,
   FindingsRecorded,
   HandoffApproved,
   HandoffRejected,
   ReportRecorded,
+  RetryIncomplete,
+  RetryRequested,
+  RetryUnverified,
   ReviewChecked,
   RoundsGranted,
   RulingAdded,
@@ -35,6 +42,7 @@ import {
   SnapshotKept,
   SnapshotTaken,
   StepEndedByOwner,
+  StepRetried,
 } from "./session-events.ts"
 import { CommitRecorded, Finished, Intended, Launched } from "./step-events.ts"
 import {
@@ -106,6 +114,17 @@ export {
   FindingOverruled,
   RoundsGranted,
   SnapshotKept,
+  RetryRequested,
+  StepRetried,
+  RetryIncomplete,
+  RetryUnverified,
+  BackUpToOpen,
+  BackUpToAttempt,
+  BackUpTarget,
+  BackUpRequested,
+  BackedUp,
+  BackUpIncomplete,
+  BackUpUnverified,
 } from "./session-events.ts"
 
 /** Any project log event. */
@@ -148,6 +167,14 @@ export const ProjectEvent = Schema.Union([
   FindingOverruled,
   RoundsGranted,
   SnapshotKept,
+  RetryRequested,
+  StepRetried,
+  RetryIncomplete,
+  RetryUnverified,
+  BackUpRequested,
+  BackedUp,
+  BackUpIncomplete,
+  BackUpUnverified,
 ])
 /** Any project log event; see {@link ProjectEvent}. */
 export type ProjectEvent = typeof ProjectEvent.Type

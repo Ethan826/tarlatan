@@ -7,7 +7,7 @@ import { Client } from "../domain/clients.ts"
 import { Hold } from "../domain/holds.ts"
 import { GrantId, OpId, Revision, RulingId } from "../domain/ids.ts"
 import type { StepEnded } from "../domain/session.ts"
-import { type SessionAttempt, SessionState } from "../domain/session-state.ts"
+import { RestoreRequest, type SessionAttempt, SessionState } from "../domain/session-state.ts"
 import { openSessionOf } from "./session-phases.ts"
 
 /** The command needs the project's lock, and the caller does not hold it. */
@@ -157,6 +157,24 @@ export class FindingOverruledAlready extends Schema.TaggedClass<FindingOverruled
   { findingId: Schema.String },
 ) {}
 
+/**
+ * The session is held by `request`, a retry or a back-up with no result
+ * or whose last result is incomplete or unverified (v0.2.0 design,
+ * "Back-up"; dogfood-8b owner ruling 5). Only `status`, the same command
+ * again and one close run: `--interrupted` while a retry is held,
+ * `--abandoned` while a back-up is.
+ */
+export class RestoreHeld extends Schema.TaggedClass<RestoreHeld>()("RestoreHeld", {
+  request: RestoreRequest,
+}) {}
+
+/**
+ * `retry` of attempt `opId`, whose start tree the log does not record as
+ * kept (`SnapshotKept(KeptAtStart)`): a session opened under v0.1.x, or an
+ * attempt launched before dogfood-8 (dogfood-8b owner ruling 7).
+ */
+export class NoKeptStart extends Schema.TaggedClass<NoKeptStart>()("NoKeptStart", { opId: OpId }) {}
+
 /** Schema for any reason a command is refused. */
 export const Refusal = Schema.Union([
   LockNotHeld,
@@ -179,6 +197,8 @@ export const Refusal = Schema.Union([
   RulingSuperseded,
   FindingNotRecorded,
   FindingOverruledAlready,
+  RestoreHeld,
+  NoKeptStart,
 ])
 /** Any reason a command is refused; see {@link Refusal}. */
 export type Refusal = typeof Refusal.Type

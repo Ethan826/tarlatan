@@ -3,6 +3,8 @@
 // holds in place, the armed waivers, the pin check of each client, the
 // worktree check, a HEAD that moved from the open session's base (owner
 // ruling of 2026-11-23), the open session's correction limit (v0.2.0),
+// its line with the corrections counted and the restore it is held by,
+// with the result's paths, messages or reason (dogfood-8b),
 // every ref under `refs/tarlatan/` by session with orphans marked, or why
 // that listing was skipped, and the open session's attempts with no kept
 // end tree (dogfood-8), the integrity of each recorded report and brief, the
@@ -20,11 +22,12 @@ import { GrantId, OpId } from "../domain/ids.ts"
 import { SessionKeptRefs } from "../domain/kept-snapshots.ts"
 import { ProcessEvidence } from "../domain/process.ts"
 import { type ReportRecorded, SnapshotKept } from "../domain/session-events.ts"
-import { ArmedWaivers, type SessionAttempt, SessionState } from "../domain/session-state.ts"
+import { ArmedWaivers, HeldRestore, LineReport, type SessionAttempt, SessionState } from "../domain/session-state.ts"
 import { HeadMoved, movedHead } from "../features/command-refusals.ts"
 import { correctionLimit } from "../features/command-rules.ts"
 import { attemptsWithoutEndTree, keptRefsBySession } from "../features/kept-refs.ts"
 import { processEvidence } from "../features/process-evidence.ts"
+import { lineOf, lineReport } from "../features/session-line.ts"
 import { openSessionOf } from "../features/session-phases.ts"
 import { foldSession } from "../features/session.ts"
 import { snapshotCoverage } from "../format/brief.ts"
@@ -165,6 +168,19 @@ export const StatusReport = Schema.Struct({
    * session open. The grants themselves are in the state's `roundsGranted`.
    */
   correctionLimit: Schema.Option(Schema.Int),
+  /**
+   * The open session's line (dogfood-8b): the position, each attempt's
+   * parent and whether it is on the current line, superseded, withdrawn
+   * or unfinished, and the corrections counted beside the limit; none with
+   * no session open.
+   */
+  line: Schema.Option(LineReport),
+  /**
+   * The retry or back-up the open session is held by, with its last
+   * result's paths and messages, or reason, if it has one (dogfood-8b);
+   * none when nothing holds it or no session is open.
+   */
+  heldRestore: Schema.Option(HeldRestore),
   /** Every kept ref by session, orphans marked, or why the listing was skipped (dogfood-8). */
   keptRefs: KeptRefsStatus,
   /**
@@ -212,6 +228,10 @@ export const status = (context: StatusContext) =>
       }),
       headMoved: movedHead(fold.state, worktree.head),
       correctionLimit: Option.map(openSessionOf(fold.state), correctionLimit),
+      line: Option.flatMap(openSessionOf(fold.state), (session) =>
+        Option.map(lineOf(read.events), (line) => lineReport(line, correctionLimit(session))),
+      ),
+      heldRestore: Option.flatMap(openSessionOf(fold.state), (session) => session.heldRestore),
       keptRefs: yield* keptRefsOf(context, read.events),
       noKeptEndTree: Option.match(openSessionOf(fold.state), {
         onNone: () => [],

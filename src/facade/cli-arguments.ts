@@ -16,12 +16,15 @@
 //   ruling add --text <text> [--supersedes <rulingId>]
 //   overrule <findingId> --note <reason>
 //   rounds grant <n> --note <reason>
+//   retry --note <reason> --attest
 //
-// The texts of `ruling add`, `overrule` and `rounds grant` are required
-// and kept as given, line breaks included; one that is empty or only
-// whitespace is a usage error (v0.2.0, dogfood-6b, dogfood-7). The count
-// of `rounds grant` is decimal digits with no sign and no leading zero,
-// a safe integer of at least 1; `--attest` goes only with `--finished`.
+// The texts of `ruling add`, `overrule`, `rounds grant` and `retry` are
+// required and kept as given, line breaks included; one that is empty or
+// only whitespace is a usage error (v0.2.0, dogfood-6b, dogfood-7,
+// dogfood-8b). The count of `rounds grant` is decimal digits with no sign
+// and no leading zero, a safe integer of at least 1; among the closes
+// `--attest` goes only with `--finished`, and `retry` without it is a
+// usage error.
 import { Array as Arr, Option, Record, Result, Schema, String } from "effect"
 import { GrantId, OpId, RulingId, TrancheId } from "../domain/ids.ts"
 import { type CloseKind, CloseKinds, RoundCount } from "../domain/session.ts"
@@ -39,6 +42,7 @@ import {
   RunCorrect,
   RunImplement,
   RunReview,
+  RunRetry,
   ShowStatus,
 } from "./cli-commands.ts"
 
@@ -56,6 +60,7 @@ export {
   RunCorrect,
   RunImplement,
   RunReview,
+  RunRetry,
   ShowStatus,
 } from "./cli-commands.ts"
 
@@ -103,7 +108,7 @@ export const usage =
   "session close --abandoned|--interrupted|--unconverged [--note <text>] | " +
   "session close --finished --attest [--note <text>] | " +
   "ruling add --text <text> [--supersedes <rulingId>] | overrule <findingId> --note <reason> | " +
-  "rounds grant <n> --note <reason>)\n" +
+  "rounds grant <n> --note <reason> | retry --note <reason> --attest)\n" +
   "A launch waits until its client's output closes, and tarlatan never signals a client. If a launch does " +
   "not return after its client exited, a process the client started still holds its output: interrupt " +
   "tarlatan, then run status, step-ended <opId> --grant <grantId>, then session close --interrupted."
@@ -136,6 +141,7 @@ const commands: ReadonlyArray<CommandParser> = [
   [["ruling", "add"], (rest) => Result.flatMap(flagsOf(rest, { valued: ["--text", "--supersedes"], switches: [] }), rulingOf)],
   [["overrule"], (rest) => overruleOf(rest)],
   [["rounds", "grant"], (rest) => roundsGrantOf(rest)],
+  [["retry"], (rest) => Result.flatMap(flagsOf(rest, { valued: ["--note"], switches: ["--attest"] }), retryOf)],
 ]
 
 /** The command the words name, parsed with its own flags. */
@@ -311,6 +317,17 @@ const roundsGrantOf = (rest: ReadonlyArray<string>): Result.Result<CliCommand, U
         ),
       ),
   })
+
+/**
+ * `retry --note <reason> --attest`: the required, non-blank note, and
+ * `--attest`, whose absence is a usage error (dogfood-8b owner ruling 7).
+ */
+const retryOf = (flags: Flags): Result.Result<CliCommand, UsageError> =>
+  Result.flatMap(requiredText(flags, "--note"), (note) =>
+    Arr.contains(flags.switches, "--attest")
+      ? Result.succeed(new RunRetry({ note, attest: true }))
+      : failed("retry needs --attest"),
+  )
 
 /** The count `word` gives, or a usage error naming the word. */
 const roundCountOf = (word: string): Result.Result<number, UsageError> =>

@@ -18,8 +18,9 @@
 // binding, Claude's editing profile, the session's published files and
 // `git-home`, the empty HOME every git command runs with (plan B11b). A
 // handoff's git work runs through the runner pinned to the session's
-// recorded worktree, with the target's attribute allowance, and so does
-// the keeper of snapshots by ref (snapshot-keeper.ts, dogfood-8).
+// recorded worktree, with the target's attribute allowance, and so do
+// the keeper of snapshots by ref (snapshot-keeper.ts, dogfood-8) and the
+// restorer `retry` runs (restore.ts, dogfood-8b).
 import { Clock, Console, Effect, Formatter, Option, Random, Record, Schema } from "effect"
 import type { Scope } from "effect"
 import { type AttributeSourcesRefused, AttributeSourcesUnread } from "../domain/attributes.ts"
@@ -46,6 +47,7 @@ import { publishClaudeProfileWith } from "./claude-profile.ts"
 import { gitHomePath, preparedGitHome } from "./git-home.ts"
 import { handoffGitWith, headWith } from "./handoff-git.ts"
 import { ledgerDirOfTarget, settledTarget } from "./production-target.ts"
+import { restorerWith } from "./restore.ts"
 import { type SessionContext, UnreadAtHead, WorktreeUnready } from "./session-context.ts"
 import { snapshotKeeperWith } from "./snapshot-keeper.ts"
 import { preparedStoreDirectories } from "./store-directory.ts"
@@ -128,6 +130,7 @@ export const production: ProductionFactory = (configPath, environment) =>
         checkWorktree: (recorded, base) => checkedHead({ worktree, home, handoffGit }, recorded, base),
         handoffGit,
         keeper: snapshotKeeperWith(startGit, target.attributeAllowance)(home, stateDir),
+        restorer: restorerWith(startGit, target.attributeAllowance)(home, stateDir),
         newId,
         nowMono: Effect.succeed(Option.none()),
         show: Console.log,

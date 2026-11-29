@@ -16,7 +16,7 @@ import { Roles } from "../domain/roles.ts"
 import type { Revision } from "../domain/ids.ts"
 import type { SessionCommand } from "../domain/session.ts"
 import type { SessionState } from "../domain/session-state.ts"
-import { allowed, Allowed, type CommandChecks } from "../features/command-rules.ts"
+import { allowed, Allowed, type CommandChecks, holdRefusals } from "../features/command-rules.ts"
 import { holdsInPlace, pinMatches } from "../features/launch-facts.ts"
 import type { LedgerSnapshot } from "../domain/ledger.ts"
 import { openSessionOf } from "../features/session-phases.ts"
@@ -29,6 +29,7 @@ import type {
   WorktreeCheckUnrun,
   WorktreeUnready,
 } from "./session-context.ts"
+import { presumedOnReviewedTree, presumedPassing } from "./handoff-facts.ts"
 import { CommandRefused } from "./session-errors.ts"
 
 /** The log as one command read it: every event and the position after the last. */
@@ -172,6 +173,7 @@ export const ownerChecks = (worktreePassed: boolean, holds: CommandChecks["holds
   reportsIntact: true,
   attested: false,
   snapshot: Option.none(),
+  keptStart: Option.none(),
 })
 
 /** Fails with {@link CommandRefused} unless the rules allow `command`. */
@@ -181,6 +183,36 @@ export const requireAllowed = (command: SessionCommand, state: SessionState, che
     ? Effect.succeed(verdict)
     : Effect.fail(new CommandRefused({ reasons: verdict.reasons }))
 }
+
+/**
+ * The checks of `command` with every observation presumed to pass: the
+ * lock held, the worktree check passed, no HEAD read, `provider`'s pin
+ * matching, no hold, the reports intact, the owner's attestation, and a
+ * snapshot that passes the raw checks, on the reviewed tree when a
+ * review was given one. Only {@link requireUnheld} judges with them.
+ */
+export const presumedChecks = (provider: Client, state: SessionState): CommandChecks => ({
+  ...ownerChecks(true, []),
+  provider,
+  attested: true,
+  snapshot: Option.orElse(presumedOnReviewedTree(state), () => presumedPassing(state)),
+})
+
+/**
+ * Refuses `command` while a restore holds the open session and the hold
+ * does not let it run (dogfood-8b owner ruling 5), from the log alone and
+ * so before the command observes anything that could fail first: the
+ * settle step's ledger, the worktree check, the holds, the pin, the
+ * reports, HEAD or a snapshot (owner finding F1). The reasons are the
+ * rules' with `presumed`, so `RestoreHeld` is reported beside what the
+ * log alone refuses. Does nothing when the hold does not refuse
+ * `command`; the command's own checks then decide it.
+ */
+export const requireUnheld = (command: SessionCommand, state: SessionState, presumed: CommandChecks) =>
+  Arr.match(holdRefusals(command, state), {
+    onEmpty: () => Effect.void,
+    onNonEmpty: () => Effect.asVoid(requireAllowed(command, state, presumed)),
+  })
 
 /** A provider's next grant estimate: the implementer's for Claude, the reviewer's for Codex. */
 const estimateOf =

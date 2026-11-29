@@ -4,30 +4,32 @@
 // at a time; an attempt belongs to the session open when its `Intended`
 // was written, and events naming another session are ignored. The fold
 // has no clock input, so nothing changes state but a log event.
-import { Array as Arr, Match, Option } from "effect"
+import { Array as Arr, Match, Option, Schema } from "effect"
 import { Clients } from "../domain/clients.ts"
-import type {
-  FindingOverruled,
-  FindingsRecorded,
-  HandoffApproved,
-  Intended,
-  ProjectEvent,
-  ReportRecorded,
-  RoundsGranted,
-  RulingAdded,
-  SessionClosed,
-  SessionOpened,
+import {
+  BackUpRequested,
+  type FindingOverruled,
+  type FindingsRecorded,
+  type Intended,
+  type ProjectEvent,
+  type ReportRecorded,
+  RetryRequested,
+  type RoundsGranted,
+  type RulingAdded,
+  type SessionClosed,
+  type SessionOpened,
 } from "../domain/events.ts"
 import type { OpId } from "../domain/ids.ts"
-import { Roles } from "../domain/roles.ts"
 import {
   AttemptIncomplete,
   AwaitingHandoff,
+  type HeldResult,
   Interrupted,
   NoSession,
   OpenNoAttempt,
   type OpenSession,
   Rejected,
+  type RestoreRequest,
   type SessionAttempt,
   SessionEnded,
   type SessionFold,
@@ -41,6 +43,14 @@ import {
   launchedBy,
   newAttempt,
 } from "./session-attempts.ts"
+import {
+  correctionsCounted,
+  isWithdrawn,
+  openLine,
+  reviewedTreeOf,
+  type SessionLine,
+  stepLine,
+} from "./session-line.ts"
 import { usable } from "./step-outcome.ts"
 import { armedWaiver } from "./waiver.ts"
 
@@ -50,10 +60,15 @@ interface Running {
   readonly ended: Option.Option<SessionEnded>
 }
 
-/** An open session as the fold builds it, with its latest rejection. */
+/**
+ * An open session as the fold builds it, with its latest rejection and
+ * its line (session-line.ts), from which the position, the corrections
+ * counted and the reviewed tree are read when the fold ends.
+ */
 interface OpenRunning {
   readonly session: OpenSession
   readonly rejected: Option.Option<OpId>
+  readonly line: SessionLine
 }
 
 /**
@@ -64,11 +79,19 @@ interface OpenRunning {
  * every incomplete attempt has it; `Rejected` after the owner's
  * rejection; and `AwaitingHandoff` after the last attempt finished, with
  * its role, outcome and usability. An incomplete attempt outranks a
- * rejection, and a rejection outranks the last finished attempt. The
- * open session also carries its rulings in order with their supersede
- * marks, each usable review's recorded findings, the overruled findings
- * and its grants of correction rounds (v0.2.0); none of these changes
- * the state's tag.
+ * rejection, and a rejection outranks the attempt at the line's
+ * position. The open session also carries its rulings in order with
+ * their supersede marks, each usable review's recorded findings, the
+ * overruled findings, its grants of correction rounds and the restore it
+ * is held by (v0.2.0); none of these changes the state's tag.
+ *
+ * The session's line (session-line.ts; dogfood-8b owner rulings 3 and 4)
+ * decides the rest: the corrections counted, the reviewed tree, and the
+ * attempt awaiting its handoff, which is the attempt at the position, not
+ * the last in the log. An attempt `StepRetried` withdrew is never
+ * incomplete, so after it the state is what it was before that attempt's
+ * `Intended`; a waiver it used stays used. `BackedUp` moves the position
+ * to its target and clears any rejection.
  */
 export const foldSession = (log: ReadonlyArray<ProjectEvent>): SessionFold => ({
   state: stateOf(Arr.reduce(log, initial, step)),
@@ -102,8 +125,10 @@ const openedBy = (opened: SessionOpened): Running => ({
       findings: [],
       overrules: [],
       roundsGranted: [],
+      heldRestore: Option.none(),
     },
     rejected: Option.none(),
+    line: openLine(opened),
   }),
   ended: Option.none(),
 })
@@ -123,8 +148,14 @@ const inOpen = (
   change: (open: OpenRunning) => OpenRunning,
 ): Running => ({ ...running, open: Option.map(running.open, change) })
 
-/** One event's effect on the open session. */
-const openStep = (open: OpenRunning, event: ProjectEvent): OpenRunning =>
+/** One event's effect on the open session and on its line. */
+const openStep = (open: OpenRunning, event: ProjectEvent): OpenRunning => ({
+  ...sessionStep(open, event),
+  line: stepLine(open.line, event),
+})
+
+/** One event's effect on the open session's facts, its rejection and its hold. */
+const sessionStep = (open: OpenRunning, event: ProjectEvent): OpenRunning =>
   Match.value(event).pipe(
     Match.tag("Intended", (intent) => withAttempt(open, intent)),
     Match.tag("BriefRecorded", (brief) =>
@@ -134,9 +165,6 @@ const openStep = (open: OpenRunning, event: ProjectEvent): OpenRunning =>
     Match.tag("Finished", (finish) => updateAttempt(open, finish.opId, finishedBy(finish))),
     Match.tag("StepEndedByOwner", (ended) => updateAttempt(open, ended.opId, attestedBy(ended))),
     Match.tag("ReportRecorded", (report) => inSession(open, report.sessionId, withReport(report))),
-    Match.tag("HandoffApproved", (handoff) =>
-      inSession(open, handoff.sessionId, withHandoff(handoff)),
-    ),
     Match.tag("HandoffRejected", (rejection) =>
       inSession(open, rejection.sessionId, (current) => ({
         ...current,
@@ -147,8 +175,52 @@ const openStep = (open: OpenRunning, event: ProjectEvent): OpenRunning =>
     Match.tag("RulingAdded", (added) => inSession(open, added.sessionId, withRuling(added))),
     Match.tag("FindingOverruled", (overruled) => inSession(open, overruled.sessionId, withOverrule(overruled))),
     Match.tag("RoundsGranted", (granted) => inSession(open, granted.sessionId, withRounds(granted))),
+    Match.tag("RetryRequested", "BackUpRequested", (requested) =>
+      inSession(open, requested.sessionId, heldBy(Option.some({ request: requested, last: Option.none() }))),
+    ),
+    Match.tag("StepRetried", (retried) => inSession(open, retried.sessionId, released(Schema.is(RetryRequested)))),
+    Match.tag("BackedUp", (backedUp) =>
+      inSession(open, backedUp.sessionId, (current) => ({
+        ...released(Schema.is(BackUpRequested))(current),
+        rejected: Option.none(),
+      })),
+    ),
+    Match.tag("RetryIncomplete", "RetryUnverified", (result) =>
+      inSession(open, result.sessionId, stillHeld(Schema.is(RetryRequested), result)),
+    ),
+    Match.tag("BackUpIncomplete", "BackUpUnverified", (result) =>
+      inSession(open, result.sessionId, stillHeld(Schema.is(BackUpRequested), result)),
+    ),
     Match.orElse(() => open),
   )
+
+/** Sets the restore the session is held by. */
+const heldBy =
+  (held: OpenSession["heldRestore"]) =>
+  (open: OpenRunning): OpenRunning => ({ ...open, session: { ...open.session, heldRestore: held } })
+
+/**
+ * A complete restore (`StepRetried` or `BackedUp`) releases the hold of a
+ * request of its own command (`ofCommand`); a hold by the other command
+ * stays.
+ */
+const released =
+  (ofCommand: (request: RestoreRequest) => boolean) =>
+  (open: OpenRunning): OpenRunning =>
+    Option.exists(open.session.heldRestore, (held) => ofCommand(held.request)) ? heldBy(Option.none())(open) : open
+
+/**
+ * An incomplete or unverified result becomes the last result of a held
+ * request of its own command (`ofCommand`), which stays held; with no such
+ * request it changes nothing.
+ */
+const stillHeld =
+  (ofCommand: (request: RestoreRequest) => boolean, result: HeldResult) =>
+  (open: OpenRunning): OpenRunning =>
+    Option.match(Option.filter(open.session.heldRestore, (held) => ofCommand(held.request)), {
+      onNone: () => open,
+      onSome: (held) => heldBy(Option.some({ ...held, last: Option.some(result) }))(open),
+    })
 
 /** Whether `open` is the session `sessionId` names. */
 const names = (open: OpenRunning, sessionId: string): boolean =>
@@ -161,15 +233,10 @@ const inSession = (
   change: (current: OpenRunning) => OpenRunning,
 ): OpenRunning => (names(open, sessionId) ? change(open) : open)
 
-/** Adds an attempt; a corrector's attempt counts as one correction. */
+/** Adds an attempt; the line counts the corrections when the fold ends. */
 const withAttempt = (open: OpenRunning, intent: Intended): OpenRunning => ({
   ...open,
-  session: {
-    ...open.session,
-    attempts: Arr.append(open.session.attempts, newAttempt(intent)),
-    corrections:
-      open.session.corrections + (intent.step.role === Roles.Corrector ? 1 : 0),
-  },
+  session: { ...open.session, attempts: Arr.append(open.session.attempts, newAttempt(intent)) },
 })
 
 /** Applies `change` to the attempt `opId`, leaving the others alone. */
@@ -192,12 +259,6 @@ const withReport = (report: ReportRecorded) => (open: OpenRunning): OpenRunning 
   ...open,
   session: { ...open.session, reports: Arr.append(open.session.reports, report) },
 })
-
-/** A handoff to a reviewer sets the reviewed tree to the tree it gives. */
-const withHandoff = (handoff: HandoffApproved) => (open: OpenRunning): OpenRunning =>
-  handoff.toRole === Roles.Reviewer
-    ? { ...open, session: { ...open.session, reviewedTree: Option.some(handoff.tree) } }
-    : open
 
 /** Keeps a usable review's recorded findings. */
 const withFindings = (recorded: FindingsRecorded) => (open: OpenRunning): OpenRunning => ({
@@ -254,14 +315,26 @@ const stateOf = (running: Running): SessionState =>
     onSome: openState,
   })
 
-/** An open session's state: incomplete, then rejected, then the last attempt. */
+/**
+ * An open session's state: incomplete, then rejected, then the attempt at
+ * the line's position. The session's corrections and reviewed tree are
+ * the line's; a withdrawn attempt is never incomplete.
+ */
 const openState = (open: OpenRunning): SessionState => {
-  const incomplete = Arr.filter(open.session.attempts, isIncomplete)
+  const session: OpenSession = {
+    ...open.session,
+    corrections: correctionsCounted(open.line),
+    reviewedTree: reviewedTreeOf(open.line),
+  }
+  const incomplete = Arr.filter(
+    session.attempts,
+    (attempt) => isIncomplete(attempt) && !isWithdrawn(open.line, attempt.intent.opId),
+  )
   return Arr.isReadonlyArrayNonEmpty(incomplete)
-    ? incompleteState(open.session, incomplete)
+    ? incompleteState(session, incomplete)
     : Option.match(open.rejected, {
-        onSome: (fromOpId) => new Rejected({ session: open.session, fromOpId }),
-        onNone: () => lastAttemptState(open.session),
+        onSome: (fromOpId) => new Rejected({ session, fromOpId }),
+        onNone: () => positionState(session, open.line),
       })
 }
 
@@ -274,10 +347,17 @@ const incompleteState = (
     ? new Interrupted({ session, incomplete })
     : new AttemptIncomplete({ session, incomplete })
 
-/** Awaiting a handoff after the last attempt, or open with no attempt. */
-const lastAttemptState = (session: OpenSession): SessionState =>
+/**
+ * Awaiting a handoff after the attempt at the line's position, or open
+ * with no attempt when the position is the open (dogfood-8b owner ruling
+ * 4: the position, not the last attempt in the log).
+ */
+const positionState = (session: OpenSession, line: SessionLine): SessionState =>
   Option.getOrElse(
-    Option.flatMap(Arr.last(session.attempts), awaitedAfter(session)),
+    Option.flatMap(
+      Option.flatMap(line.position, (opId) => Arr.findFirst(session.attempts, (attempt) => attempt.intent.opId === opId)),
+      awaitedAfter(session),
+    ),
     (): SessionState => new OpenNoAttempt({ session }),
   )
 

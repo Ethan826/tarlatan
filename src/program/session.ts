@@ -16,7 +16,15 @@ import type { SessionFold } from "../domain/session-state.ts"
 import { openSessionOf } from "../features/session-phases.ts"
 import { foldSession } from "../features/session.ts"
 import { applySettle } from "./admission.ts"
-import { holdsNow, ownerChecks, readLog, recordedWorktree, requireAllowed, worktreeReading } from "./command-start.ts"
+import {
+  holdsNow,
+  ownerChecks,
+  readLog,
+  recordedWorktree,
+  requireAllowed,
+  requireUnheld,
+  worktreeReading,
+} from "./command-start.ts"
 import { type SessionCapabilities, type SessionContext, type SessionSettings, WorktreeUnready } from "./session-context.ts"
 
 /** The owner's options for `session open`. */
@@ -77,9 +85,11 @@ export const openSession = (context: SessionContext, options: OpenOptions) =>
       const { capabilities, settings } = context
       yield* capabilities.lock
       const read = yield* readLog(capabilities.log)
+      const { state } = foldSession(read.events)
+      yield* requireUnheld(new SessionOpen(), state, ownerChecks(true, []))
       const worktree = yield* worktreeReading(context, read.events)
       const holds = yield* holdsNow(context, read)
-      yield* requireAllowed(new SessionOpen(), foldSession(read.events).state, ownerChecks(Result.isSuccess(worktree.verdict), holds))
+      yield* requireAllowed(new SessionOpen(), state, ownerChecks(Result.isSuccess(worktree.verdict), holds))
       const head = yield* Effect.mapError(Effect.fromResult(worktree.verdict),(reason) => new WorktreeUnready({ reason }))
       const recorded = yield* Effect.fromOption(recordedWorktree(read.events))
       const sessionId = SessionId.make(yield* capabilities.newId)
@@ -136,9 +146,11 @@ export const closeSession = (context: ExitContext, options: CloseOptions) =>
       const { capabilities, settings } = context
       yield* capabilities.lock
       const read = yield* readLog(capabilities.log)
-      yield* applySettle(capabilities.ledger, read.events, settings.project)
       const fold = foldSession(read.events)
-      yield* requireAllowed(new SessionClose({ how: options.how }), fold.state, ownerChecks(false, []))
+      const command = new SessionClose({ how: options.how })
+      yield* requireUnheld(command, fold.state, ownerChecks(false, []))
+      yield* applySettle(capabilities.ledger, read.events, settings.project)
+      yield* requireAllowed(command, fold.state, ownerChecks(false, []))
       const session = yield* Effect.fromOption(openSessionOf(fold.state))
       const closed = new SessionClosed({
         sessionId: session.opened.sessionId,
