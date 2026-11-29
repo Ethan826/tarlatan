@@ -225,6 +225,42 @@ to state efficiency as a number. Its largest lever is agent-run tests,
 then the owner override (shipping in v0.2.0) and the every-phase check
 mode.
 
+## Version map (proposed 2026-11-29)
+
+The coordinator's mapping of the candidates above to releases, one theme
+each, discussed with the owner on 2026-11-29. v0.2.0's contents are the
+owner's rulings; v0.3.0 and v0.4.0 are proposed, and the owner has not
+yet decided whether agent-run tests move ahead into v0.3.0. v0.5.0 is
+provisional and is planned only after v0.3.0 ships.
+
+| Version | Theme | Contents | Status |
+|---|---|---|---|
+| v0.2.0 | Recovery and owner rulings | On `main`: findings in the log, `ruling add`, `overrule`, re-review, `rounds grant`, `close --unconverged`, snapshots kept by ref, the restore. To land: dogfood-8b (the line, `retry`), dogfood-8c (`back-up`), the controlled reviewer environment. Then the release steps | Owner rulings |
+| v0.2.x | Fixes only | The `ps -A` stall: list only tarlatan's process groups | Proposed |
+| v0.3.0 | Agent-administered tl | The delegation event with the acting principal recorded; owner acts gated on a TTY; a machine output mode with `await`; `tl next`; a `tl check` step with its results attached to the session; a logged owner or coordinator change; per-step cost in `status` | Proposed |
+| v0.4.0 | Better work before and during the session | Agent-run tests (named test files), with their own sandbox design; `tl task review` as a step with its usage recorded; the session-open lint; tasks that state their input domain and reviewers who triage findings against it | Proposed; agent-run tests may move to v0.3.0 |
+| v0.5.0 | Distribution and autonomy | The MCP facade and plugin; pacing policy for Codex; the run loop (B12 to B18) | Provisional |
+
+Why this order: v0.3.0 makes the coordinator pattern the targets and
+tarlatan already use safe and cheap, and it settles what an approval
+means before anything builds on it. v0.4.0 holds the largest cost lever
+(Waxwing's summary item 4), but widening the implementer's sandbox
+deserves its own design and release. The `ps` fix is a bug and does not
+wait for a theme.
+
+v0.5.0 is not plannable yet:
+
+| Candidate | What exists | What it waits on |
+|---|---|---|
+| MCP facade and plugin | The architecture allows a second facade; Codex's discovery (`research/live/codex-discovery-2026-11-29.md`) shows how a plugin ships skills | v0.3.0's delegation model for its tool permissions, and the machine output mode for its tools |
+| Pacing policy for Codex | L2 read Codex's usage windows (2026-11-16) | A design for the windows in the default policy, and data on pacing decisions (every launch is waived today) |
+| The run loop (B12 to B18) | The approved design, revision 6.1 | L4 (crash and restart) waits on B13 to B15; the loop should automate what v0.3.0 and v0.4.0 settle, not the coordinator's present manual rules |
+
+Two signals would move an item earlier: the targets' coordinators asking
+for typed tools (the MCP facade), or the reviewer-environment work
+showing that the pinned Codex model changes review quality materially
+(pacing and model choice for Codex).
+
 ## Staging and releases (owner, 2026-11-24)
 
 Three streams share the owner's attention and the usage windows:
