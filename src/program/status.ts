@@ -3,7 +3,9 @@
 // holds in place, the armed waivers, the pin check of each client, the
 // worktree check, a HEAD that moved from the open session's base (owner
 // ruling of 2026-11-23), the open session's correction limit (v0.2.0),
-// the integrity of each recorded report and brief, the
+// every ref under `refs/tarlatan/` by session with orphans marked, or why
+// that listing was skipped, and the open session's attempts with no kept
+// end tree (dogfood-8), the integrity of each recorded report and brief, the
 // snapshot coverage statement, and the advisory process evidence for
 // every attempt of the open session, finished ones included. It runs
 // over a `StatusContext`, which holds reads only: no lock, no ledger
@@ -12,20 +14,29 @@
 // whatever else is broken.
 import { Array as Arr, Effect, Formatter, Match, Option, Result, Schema } from "effect"
 import { Client, Clients } from "../domain/clients.ts"
-import { Launched } from "../domain/events.ts"
+import { Launched, type ProjectEvent } from "../domain/events.ts"
 import { Hold } from "../domain/holds.ts"
 import { GrantId, OpId } from "../domain/ids.ts"
+import { SessionKeptRefs } from "../domain/kept-snapshots.ts"
 import { ProcessEvidence } from "../domain/process.ts"
-import type { ReportRecorded } from "../domain/session-events.ts"
+import { type ReportRecorded, SnapshotKept } from "../domain/session-events.ts"
 import { ArmedWaivers, type SessionAttempt, SessionState } from "../domain/session-state.ts"
 import { HeadMoved, movedHead } from "../features/command-refusals.ts"
 import { correctionLimit } from "../features/command-rules.ts"
+import { attemptsWithoutEndTree, keptRefsBySession } from "../features/kept-refs.ts"
 import { processEvidence } from "../features/process-evidence.ts"
 import { openSessionOf } from "../features/session-phases.ts"
 import { foldSession } from "../features/session.ts"
 import { snapshotCoverage } from "../format/brief.ts"
 import { decodePs } from "../format/ps.ts"
-import { headedReading, holdsFrom, pinReading, readLog, type WorktreeReading } from "./command-start.ts"
+import {
+  headedReading,
+  holdsFrom,
+  pinReading,
+  readLog,
+  recordedWorktree,
+  type WorktreeReading,
+} from "./command-start.ts"
 import { attemptBriefIntact } from "./brief-files.ts"
 import { fileIntact } from "./recorded-files.ts"
 import type { RecordedFileReader } from "./recorded-files.ts"
@@ -88,6 +99,45 @@ export const BriefIntegrity = Schema.Struct({ opId: OpId, briefIntact: Schema.Bo
 /** One brief's integrity; see {@link BriefIntegrity}. */
 export type BriefIntegrity = typeof BriefIntegrity.Type
 
+/**
+ * Every ref under `refs/tarlatan/` in the recorded worktree's repository,
+ * grouped by session id, each with its commit's tree and marked an orphan
+ * when no `SnapshotKept` in the log names it (dogfood-8 owner ruling 6).
+ */
+export class KeptRefsListed extends Schema.TaggedClass<KeptRefsListed>()("KeptRefsListed", {
+  sessions: Schema.Array(SessionKeptRefs),
+}) {}
+
+/**
+ * The refs status could list, as {@link KeptRefsListed} shows them, from
+ * a listing that may miss a ref; `reason` says why (review 3 F3). In a
+ * repository whose ref storage is not files, such as `reftable`, git
+ * lists no ref that resolves to no object, so a dangling symbolic ref
+ * under `refs/tarlatan/` may be missing here and may remain after a
+ * finished close. Status still answers.
+ */
+export class KeptRefsIncomplete extends Schema.TaggedClass<KeptRefsIncomplete>()("KeptRefsIncomplete", {
+  sessions: Schema.Array(SessionKeptRefs),
+  reason: Schema.String,
+}) {}
+
+/**
+ * The ref listing did not run, or git failed: no worktree is recorded,
+ * git's HOME is refused, or git could not list; `reason` says why. Status
+ * still answers.
+ */
+export class KeptRefsSkipped extends Schema.TaggedClass<KeptRefsSkipped>()("KeptRefsSkipped", {
+  reason: Schema.String,
+}) {}
+
+/**
+ * The kept refs as status read them; see {@link KeptRefsListed},
+ * {@link KeptRefsIncomplete} and {@link KeptRefsSkipped}.
+ */
+export const KeptRefsStatus = Schema.Union([KeptRefsListed, KeptRefsIncomplete, KeptRefsSkipped])
+/** The kept refs as status read them. */
+export type KeptRefsStatus = typeof KeptRefsStatus.Type
+
 /** The startup worktree check: whether it passed, and the HEAD or the reason. */
 export const WorktreeStatus = Schema.Struct({ passed: Schema.Boolean, detail: Schema.String })
 
@@ -115,6 +165,15 @@ export const StatusReport = Schema.Struct({
    * session open. The grants themselves are in the state's `roundsGranted`.
    */
   correctionLimit: Schema.Option(Schema.Int),
+  /** Every kept ref by session, orphans marked, or why the listing was skipped (dogfood-8). */
+  keptRefs: KeptRefsStatus,
+  /**
+   * Every attempt of the open session with no kept end tree, in log
+   * order: one whose end snapshot or its ref failed, one interrupted
+   * before batch F, one the owner attested ended, or one still running;
+   * empty with no session open.
+   */
+  noKeptEndTree: Schema.Array(OpId),
   reports: Schema.Array(ReportIntegrity),
   briefs: Schema.Array(BriefIntegrity),
   evidenceCaveat: Schema.String,
@@ -153,6 +212,11 @@ export const status = (context: StatusContext) =>
       }),
       headMoved: movedHead(fold.state, worktree.head),
       correctionLimit: Option.map(openSessionOf(fold.state), correctionLimit),
+      keptRefs: yield* keptRefsOf(context, read.events),
+      noKeptEndTree: Option.match(openSessionOf(fold.state), {
+        onNone: () => [],
+        onSome: (session) => attemptsWithoutEndTree(session, keptEvents(read.events)),
+      }),
       reports: yield* Effect.forEach(reportsOf(fold.state), (report) => integrityOf(context, report)),
       briefs: yield* Effect.forEach(attemptsOf(fold.state), (attempt) => briefIntegrityOf(context, attempt)),
       evidenceCaveat,
@@ -172,6 +236,35 @@ const unrunCheck = (failure: WorktreeCheckUnrun | UnreadAtHead) =>
       ? { verdict: Result.fail(Formatter.formatJson(failure.unread)), head: Option.some(failure.head) }
       : { verdict: Result.fail(Formatter.formatJson(failure)), head: Option.none() },
   )
+
+/** Every `SnapshotKept` in the log, of every session. */
+const keptEvents = (events: ReadonlyArray<ProjectEvent>): ReadonlyArray<SnapshotKept> =>
+  Arr.filter(events, Schema.is(SnapshotKept))
+
+/**
+ * The kept refs listed in the recorded worktree's repository, grouped and
+ * marked by Features; shown with the reason when the listing may be
+ * incomplete (review 3 F3); skipped with the reason when no worktree is
+ * recorded or the listing fails. Never fails, never writes.
+ */
+const keptRefsOf = (context: StatusContext, events: ReadonlyArray<ProjectEvent>) =>
+  Option.match(recordedWorktree(events), {
+    onNone: () => Effect.succeed<KeptRefsStatus>(new KeptRefsSkipped({ reason: noWorktreeReason })),
+    onSome: (recorded) =>
+      Effect.match(context.capabilities.listKeptRefs(recorded), {
+        onFailure: (unlisted): KeptRefsStatus => new KeptRefsSkipped({ reason: unlisted.reason }),
+        onSuccess: (listing): KeptRefsStatus => {
+          const sessions = keptRefsBySession(listing.entries, keptEvents(events))
+          return Option.match(listing.incomplete, {
+            onNone: () => new KeptRefsListed({ sessions }),
+            onSome: (reason) => new KeptRefsIncomplete({ sessions, reason }),
+          })
+        },
+      }),
+  })
+
+/** Why the ref listing is skipped with no worktree recorded. */
+const noWorktreeReason = "no supervisor worktree is recorded"
 
 /** The incomplete attempts a state carries; none outside an incomplete or interrupted session. */
 const incompleteOf = (state: SessionState): ReadonlyArray<SessionAttempt> =>

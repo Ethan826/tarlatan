@@ -254,5 +254,16 @@
     "sessionId": "s-1",
     "count": 2,
     "note": "The review converges slowly; two more rounds."
+  },
+  {
+    "_tag": "SnapshotKept",
+    "sessionId": "s-1",
+    "point": {
+      "_tag": "KeptAtStart",
+      "opId": "op-2"
+    },
+    "tree": "cccccccccccccccccccccccccccccccccccccccc",
+    "ref": "refs/tarlatan/s-1/op-2/start",
+    "excludeDigest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   }
 ]

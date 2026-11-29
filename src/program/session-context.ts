@@ -27,6 +27,7 @@ import type { ReadProcesses } from "../runtime/processes.ts"
 import type { StartClient } from "../runtime/spawn.ts"
 import type { StateFiles } from "../runtime/state-files.ts"
 import type { PublishClaudeProfile } from "./claude-profile.ts"
+import type { SnapshotKeeper } from "./snapshot-keeper.ts"
 
 /**
  * The startup worktree check (plans B11a to B11d) judged the recorded
@@ -138,6 +139,13 @@ export interface SessionCapabilities {
   readonly checkWorktree: CheckWorktree
   /** The handoff's git work for a session's recorded worktree. */
   readonly handoffGit: (identity: RecordedGitIdentity) => HandoffGit
+  /**
+   * Taking and keeping snapshots by ref, and deleting a session's refs,
+   * for a recorded worktree (dogfood-8 owner ruling 8): at open, at
+   * `implement`'s start, at every end and at `close --finished`, and the
+   * keeping of a review's or a correction's start tree.
+   */
+  readonly keeper: (identity: RecordedGitIdentity) => SnapshotKeeper
   /** A fresh identifier slug for a session, operation, grant or waiver. */
   readonly newId: Effect.Effect<string>
   /** The monotonic clock now; none while no clock mechanism exists (design O11). */

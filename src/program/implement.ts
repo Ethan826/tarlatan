@@ -1,6 +1,9 @@
 // `implement [--waive]` (plan "Slice A1"): the session's first attempt.
 // The launch protocol is attempt.ts; this file is only the implementer's
-// plan: no handoff facts, no snapshot and no consent events, the brief is
+// plan: no handoff facts, no step-2 snapshot and no consent events (its
+// start tree is a new snapshot taken and kept by ref after admission, and
+// a refused one is a typed error the command returns, not a value a rule
+// reads; attempt.ts, dogfood-8), the brief is
 // Format's implementer brief of the session's recorded task file (checked
 // against its hash) and the session's owner rulings, the profile is
 // Claude's editing profile, published for the session's worktree before

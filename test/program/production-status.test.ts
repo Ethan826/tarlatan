@@ -154,12 +154,15 @@ const shownStoreVersions = (layout: Layout) =>
 const logOf = (layout: Layout) => `${layout.state}/log.sqlite`
 
 // A log at 1 beside a ledger at 0, which only a raw value can show: a
-// stamped ledger would read 1.
+// stamped ledger would read 1. Since dogfood-8 `session open` appends
+// `SnapshotKept` and raises the log to 2, so the log is set back to 1
+// after the open.
 const rawVersionsShown = () =>
   withLayout((layout) =>
     Effect.gen(function* () {
       yield* openedSession(layout)
       yield* setVersion(ledgerPath(layout), 0)
+      yield* setVersion(logOf(layout), 1)
       expect(yield* versionOf(logOf(layout))).toBe(1)
       expect(yield* shownStoreVersions(layout)).toStrictEqual({ log: 1, ledger: 0 })
       expect(yield* versionOf(ledgerPath(layout))).toBe(0)
@@ -178,11 +181,13 @@ const shownVersionsAndFindings = (layout: Layout) =>
   )
 
 // v0.2.0 (dogfood-6): a log at 1, not yet raised, and a log at 2 are both
-// read; status shows each raw value and gives no finding for either.
+// read; status shows each raw value and gives no finding for either. The
+// open raises the log to 2 (dogfood-8), so the log at 1 is set after it.
 const logAtOneAndTwoShown = () =>
   withLayout((layout) =>
     Effect.gen(function* () {
       yield* openedSession(layout)
+      yield* setVersion(logOf(layout), 1)
       expect(yield* versionOf(logOf(layout))).toBe(1)
       expect(yield* shownVersionsAndFindings(layout)).toStrictEqual({
         storeVersions: { log: 1, ledger: 1 },
@@ -201,6 +206,7 @@ const noTargetOmitsLedger = () =>
   withLayout((layout) =>
     Effect.gen(function* () {
       yield* openedSession(layout)
+      yield* setVersion(logOf(layout), 1)
       writeFileSync(`${layout.state}/target-binding.json`, "{ damaged")
       expect(yield* shownStoreVersions(layout)).toStrictEqual({ log: 1 })
     }),
@@ -210,10 +216,28 @@ const noLedgerFileOmitsLedger = () =>
   withLayout((layout) =>
     Effect.gen(function* () {
       yield* openedSession(layout)
+      yield* setVersion(logOf(layout), 1)
       Arr.forEach(readdirSync(layout.ledgerDir), (name) => {
         rmSync(`${layout.ledgerDir}/${name}`, { recursive: false, force: false })
       })
       expect(yield* shownStoreVersions(layout)).toStrictEqual({ log: 1 })
+    }),
+  )
+
+// The raised cases beside the ones above (dogfood-8): `session open`
+// appends `SnapshotKept`, which v0.1.1 does not decode, so the first
+// session opened by v0.2.0 raises the log to 2 in its own batch, and
+// status shows 2 with no finding, with and without a ledger file.
+const openRaisesLog = () =>
+  withLayout((layout) =>
+    Effect.gen(function* () {
+      yield* openedSession(layout)
+      expect(yield* versionOf(logOf(layout))).toBe(2)
+      expect(yield* shownVersionsAndFindings(layout)).toStrictEqual({ storeVersions: { log: 2, ledger: 1 }, findings: [] })
+      Arr.forEach(readdirSync(layout.ledgerDir), (name) => {
+        rmSync(`${layout.ledgerDir}/${name}`, { recursive: false, force: false })
+      })
+      expect(yield* shownStoreVersions(layout)).toStrictEqual({ log: 2 })
     }),
   )
 
@@ -256,6 +280,7 @@ describe("status in production: store format versions (dogfood-5)", () => {
   it.effect("shows a log at 1 and a log at 2 as read, with no finding (dogfood-6)", logAtOneAndTwoShown, endToEndMillis)
   it.effect("shows no ledger version when no target is in force", noTargetOmitsLedger, endToEndMillis)
   it.effect("shows no ledger version when no ledger file is found", noLedgerFileOmitsLedger, endToEndMillis)
+  it.effect("shows the log at 2 after the first session open raised it (dogfood-8)", openRaisesLog, endToEndMillis)
 })
 
 describe("status in production", () => {

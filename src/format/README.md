@@ -75,6 +75,20 @@ classDiagram
 
 [`blob-id.ts`](blob-id.ts) holds `blobId`, git's id of a blob: the SHA-1 of the header `blob <size>`, a NUL and the raw bytes, as 40 lowercase hexadecimal digits. A symbolic link's blob is its link text. No conversion is applied, so the id is that of the bytes as they are on disk, which is what the snapshot's raw checks compare with the tree. The digest is injected; Runtime passes the platform's SHA-1, and `test/format/blob-id.test.ts` checks the result against `git hash-object`. `isSha1ObjectFormat` accepts a `rev-parse --show-object-format` run only when it exited 0 and printed exactly `sha1`, so a SHA-256 repository is refused.
 
+[`ref-listing.ts`](ref-listing.ts) holds `decodeRefListing`, the strict decoder for the kept refs as `git for-each-ref` lists them, one line each of the ref's name and its object id, NUL-separated, into Domain's `NamedRef` (dogfood-8). The listing asks for no field that needs the object: git 2.50 lists a ref whose object is missing by name and id, but fails the whole listing with exit 128 when the format holds `%(tree)` (dogfood-8a3 ruling 1). So the keeper looks up each ref's object and tree separately. Output that does not end in a newline, or a line that is not a ref under `refs/tarlatan/` with an object id, makes the whole listing `RefListingUndecodable`, never a shorter one.
+
+[`commit-tree.ts`](commit-tree.ts) holds `decodeCommitTree`, which the keeper no longer uses: it asks `log --format=%T` for the tree id alone, since a raw commit in a legacy encoding is no UTF-8 (dogfood-8a4 re-review 2 F1). It is the strict decoder for the tree id a commit records, from the raw commit `git cat-file commit <oid>` prints, whose first line is `tree <id>` (dogfood-8a4 F2). Git prints the commit without reading its tree, so a commit whose tree object is missing still gives the id. Output whose first line is not `tree` and one object id is `CommitTreeUndecodable`.
+
+[`object-presence.ts`](object-presence.ts) holds `decodeObjectPresence`, the decoder for the exit code of `git cat-file -e <oid>`, the keeper's per-ref lookup (dogfood-8a3 ruling 1). Exit 0 means the object exists and exit 1 means it is missing; the keeper then lists the ref as unresolved and goes on. Any other exit is no answer, and the listing fails with git's stderr.
+
+[`config-bool.ts`](config-bool.ts) holds `decodeConfigBool`, the strict decoder for `git config --type=bool --get`, which prints `true` or `false` on one line; the restore reads `core.ignorecase` with it. Any other output is `ConfigBoolUndecodable`.
+
+[`config-value.ts`](config-value.ts) holds `decodeConfigValue`, the strict decoder for `git config --get` of a string setting, one non-empty value on one newline-terminated line. Any other output is `ConfigValueUndecodable`.
+
+[`ref-format.ts`](ref-format.ts) holds `decodeRefFormat`, the decoder for `git rev-parse --show-ref-format`. Only `files` or `reftable` on one newline-terminated line counts as git's answer. Git 2.43 does not know the option, echoes it and exits 0, so the echo, an unknown name or any other shape decodes to none, and the caller reads the storage from the repository's own config instead (review F3C).
+
+[`commondir-file.ts`](commondir-file.ts) holds `decodeCommonDirFile`, the decoder for a linked worktree's `commondir` file. It drops every trailing newline and carriage return, as git does, and gives the path as written, absolute or relative to the worktree's git directory. An empty file decodes to none. Git 2.50.1 finds the files backend's refs through this file even when `GIT_COMMON_DIR` is set, so the keeper reads it before deleting any ref (review F4A).
+
 [`path-list.ts`](path-list.ts) holds `decodePathList`, the strict decoder for a NUL-terminated path list as `git ls-files -z` prints it, which the snapshot's preflight reads (review finding B08). Each path is kept verbatim, a directory with its trailing slash. Output that does not end in a NUL, or holds an empty path, is `PathListUndecodable`, never a shorter list.
 
 ## Process listing

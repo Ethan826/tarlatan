@@ -14,10 +14,15 @@
 // its attestation, its state or its HEAD stages nothing. With the
 // snapshot on the reviewed tree it appends [`ReviewChecked`,
 // `SessionClosed`] and a `WaiverExpired` for every armed waiver; a
-// changed tree refuses and appends nothing.
-import { Effect, Option } from "effect"
+// changed tree refuses and appends nothing. After its batch it deletes
+// the session's kept refs (dogfood-8); a ref left fails the command with
+// `KeptRefsRemain`, though the close stands. In a repository whose ref
+// storage is not files, a dangling symbolic ref may remain unreported,
+// and status reports the listing as incomplete (review 3 F3).
+import { Array as Arr, Effect, Option } from "effect"
 import { HandoffRejected, ReviewChecked, SessionClosed } from "../domain/events.ts"
 import type { Revision } from "../domain/ids.ts"
+import { KeptRefsRemain } from "../domain/kept-snapshots.ts"
 import { Attestations, CloseKinds, Reject, SessionClose } from "../domain/session.ts"
 import type { OpenSession, SessionFold } from "../domain/session-state.ts"
 import { openSessionOf } from "../features/session-phases.ts"
@@ -87,8 +92,26 @@ export const closeFinished = (context: SessionContext, options: FinishOptions) =
       yield* requireAllowed(command, fold.state, { ...checks, head, snapshot: Option.some(snapshot) })
       const { batch, closed } = yield* finishedBatch(fold, session, snapshot.tree, options.note)
       yield* capabilities.log.append(read.position, batch)
+      yield* removedRefs(context, session)
       return closed
     }),
+  )
+
+/**
+ * After the close's batch, deletes every ref under
+ * `refs/tarlatan/<sessionId>/`, kept and orphan (dogfood-8 owner ruling
+ * 5). The close stands once its batch is committed; refs still there fail
+ * the command with `KeptRefsRemain`, which the CLI prints on stderr with
+ * exit 1, and status lists them under the closed session. A listing that
+ * is only incomplete fails nothing (review 3 F3): in a repository whose
+ * ref storage is not files, such as `reftable`, a dangling symbolic ref
+ * of the session may remain, and status reports the listing as
+ * incomplete (`KeptRefsIncomplete`) with the reason.
+ */
+const removedRefs = (context: SessionContext, session: OpenSession) =>
+  Effect.flatMap(
+    context.capabilities.keeper(session.opened.worktree).removeSessionRefs(session.opened.sessionId),
+    (remaining) => (Arr.isReadonlyArrayNonEmpty(remaining) ? Effect.fail(new KeptRefsRemain({ refs: remaining })) : Effect.void),
   )
 
 /** The close's batch: `ReviewChecked`, `SessionClosed` and the waivers' expiries. */

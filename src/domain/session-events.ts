@@ -2,11 +2,13 @@
 // session's opening and close, each attempt's recorded brief and report, the
 // snapshots and handoffs between attempts, the review check, the
 // owner's attestation that a step ended, a usable review's findings, and
-// the owner's rulings, overrules and granted rounds (v0.2.0).
+// the owner's rulings, overrules and granted rounds, and the snapshots
+// kept by ref (v0.2.0).
 // Re-exported by events.ts, which holds the union.
 import { Schema } from "effect"
 import { Findings } from "./findings.ts"
 import { GrantId, OpId, Revision, RulingId, TrancheId } from "./ids.ts"
+import { KeptPoint, KeptRef } from "./kept-snapshots.ts"
 import { Role } from "./roles.ts"
 import {
   Attestation,
@@ -141,6 +143,26 @@ export class SnapshotTaken extends Schema.TaggedClass<SnapshotTaken>()(
   "SnapshotTaken",
   { sessionId: SessionId, forOpId: OpId, tree: Revision },
 ) {}
+
+/**
+ * Session `sessionId`'s tree `tree` at `point` (the open, an attempt's
+ * start or its end) is kept as a commit on ref `ref`, written before this
+ * record with the old value required absent, so a recorded tree is always
+ * referenced (v0.2.0 design, "What is kept"; dogfood-8 owner ruling 2).
+ * `excludeDigest` is the SHA-256 of `.git/info/exclude` in the common git
+ * directory when the tree was taken, or of the empty input when the file
+ * was absent; a restore refuses when it differs. `SnapshotTaken` keeps its
+ * own meaning. v0.1.1 does not decode it, so it raises a log at format 1
+ * to 2: `session open` appends one, so the first session opened by v0.2.0
+ * raises the log.
+ */
+export class SnapshotKept extends Schema.TaggedClass<SnapshotKept>()("SnapshotKept", {
+  sessionId: SessionId,
+  point: KeptPoint,
+  tree: Revision,
+  ref: KeptRef,
+  excludeDigest: Sha256,
+}) {}
 
 /**
  * The owner approved handing attempt `fromOpId`'s result on to `toRole`

@@ -7,7 +7,9 @@
 // is staged; then the attribute check runs again, the snapshot is taken
 // and the rules check that it equals the reviewed tree, so a stale review
 // refuses and appends nothing. Batch I is [`ReviewChecked`,
-// `HandoffApproved`, `Intended`]. Only the owner's findings file reaches
+// `HandoffApproved`, `Intended`, `BriefRecorded`,
+// `SnapshotKept(KeptAtStart)`], the start tree being that snapshot
+// (dogfood-8). Only the owner's findings file reaches
 // the corrector: it is published in the state directory and its SHA-256
 // is recorded in `HandoffApproved`. The prior handoff in the brief is the
 // last implementer's or corrector's, not the reviewer's, whose final

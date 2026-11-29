@@ -4,9 +4,10 @@
 // batch L, show and keep its output, publish the raw file and the handoff
 // file once the leader exits, publish what the plan derives from the
 // handoff (a review's findings draft), classify the outcome in Features, and
-// append batch F, `Finished` with its `ReportRecorded` and then the
-// plan's `finishedExtras` (a usable review's `FindingsRecorded`), in one
-// batch. The
+// take a fresh snapshot and keep it as the end tree (dogfood-8), and
+// append batch F, `Finished` with its `ReportRecorded`, then the plan's
+// `finishedExtras` (a usable review's `FindingsRecorded`), then
+// `SnapshotKept(KeptAtEnd)` when the end tree was kept, in one batch. The
 // raw output streams into `<raw>.streaming`; the published raw file is a
 // copy made atomically once the leader is done. The handoff's text is
 // strict UTF-8 (review finding R04): a handoff that is not UTF-8 is
@@ -14,6 +15,8 @@
 // it as none.
 import { Array as Arr, Clock, Effect, Option, Result, Stream } from "effect"
 import { Finished, type Intended, Launched, type LogPosition } from "../domain/events.ts"
+import type { OpId } from "../domain/ids.ts"
+import { KeptAtEnd } from "../domain/kept-snapshots.ts"
 import type { StdoutLine, UndecodableLine } from "../domain/process.ts"
 import { ReportRecorded } from "../domain/session-events.ts"
 import type { OpenSession } from "../domain/session-state.ts"
@@ -100,9 +103,29 @@ export const runClient = <E>(context: SessionContext, plan: LaunchPlan<E>, state
       handoffSha256,
     })
     const extras = plan.finishedExtras({ session: state.session, opId, outcome, decoded })
-    yield* capabilities.log.append(position, [finished, report, ...extras])
+    const endKept = yield* keptEnd(context, state.session, opId)
+    yield* capabilities.log.append(position, [finished, report, ...extras, ...Option.toArray(endKept)])
     return outcome
   })
+
+/**
+ * The attempt's end tree: a fresh snapshot from the session's base after
+ * the client exited, kept on `refs/tarlatan/<sessionId>/<opId>/end`
+ * (dogfood-8 owner ruling 3), a review's included, so a worktree that
+ * changed during a review shows as an end tree unlike its start. None
+ * when the snapshot, its attribute checks or the ref write fail: batch F
+ * still records `Finished` and `ReportRecorded`, and status names the
+ * attempt as having no kept end tree. A finished client run is never
+ * left incomplete by a snapshot.
+ */
+const keptEnd = (context: SessionContext, session: OpenSession, opId: OpId) =>
+  Effect.option(
+    context.capabilities.keeper(session.opened.worktree).takeAndKeep({
+      sessionId: session.opened.sessionId,
+      point: new KeptAtEnd({ opId }),
+      base: session.opened.baseRevision,
+    }),
+  )
 
 /** What the owner sees for a stdout line: its text, or a notice when it is not UTF-8. */
 const shown = (line: StdoutLine): string => Result.getOrElse(line, undecodableNotice)

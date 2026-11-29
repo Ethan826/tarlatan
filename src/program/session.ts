@@ -3,12 +3,14 @@
 // rules"): `session open`, `step-ended` and `session close --abandoned |
 // --interrupted | --unconverged`. Each takes the lock, reads the log, asks the command
 // rules, and appends one batch. Open needs the worktree check and no
-// non-quota hold; step-ended and close need neither, so the owner's exits
-// stay open when the worktree or a client is broken. `status` is in
-// status.ts.
+// non-quota hold, and keeps the tree it opens on by ref before its batch
+// (dogfood-8); step-ended and close need neither and run no git, so the
+// owner's exits stay open when the worktree or a client is broken and
+// keep the session's refs. `status` is in status.ts.
 import { Array as Arr, Clock, Effect, Option, Record, Result } from "effect"
 import { Approved, SessionClosed, SessionOpened, StepEndedByOwner, WaiverExpired } from "../domain/events.ts"
 import type { GrantId, OpId, TrancheId } from "../domain/ids.ts"
+import { KeptAtOpen } from "../domain/kept-snapshots.ts"
 import { type CloseKind, SessionClose, SessionId, SessionOpen, StepEnded } from "../domain/session.ts"
 import type { SessionFold } from "../domain/session-state.ts"
 import { openSessionOf } from "../features/session-phases.ts"
@@ -61,8 +63,13 @@ export interface StepEndedOptions {
 /**
  * `session open`: with no session open, the worktree check passing and
  * no non-quota hold, publishes a copy of the task file in the state
- * directory and appends `SessionOpened` and `Approved` for the tranche at
- * the worktree's HEAD in one batch. Returns the `SessionOpened`.
+ * directory, takes a snapshot of the worktree on its HEAD (the base to
+ * be) and keeps it on `refs/tarlatan/<sessionId>/open`, then appends
+ * [`SessionOpened`, `SnapshotKept(KeptAtOpen)`, `Approved`] for the
+ * tranche at that HEAD in one batch (dogfood-8 owner rulings 3 and 4).
+ * A refused snapshot or attribute check, or a failed ref write, fails the
+ * command with its typed error before the batch: nothing is appended.
+ * Returns the `SessionOpened`.
  */
 export const openSession = (context: SessionContext, options: OpenOptions) =>
   Effect.scoped(
@@ -78,16 +85,18 @@ export const openSession = (context: SessionContext, options: OpenOptions) =>
       const sessionId = SessionId.make(yield* capabilities.newId)
       const taskPath = `${settings.stateDir}/${sessionId}.task.md`
       const taskSha256 = yield* capabilities.stateFiles.publish(taskPath, yield* capabilities.stateFiles.read(options.taskFile))
+      const identity = { path: recorded.path, gitDir: recorded.gitDir, commonDir: recorded.commonDir }
+      const kept = yield* capabilities.keeper(identity).takeAndKeep({ sessionId, point: new KeptAtOpen(), base: head })
       const opened = new SessionOpened({
         sessionId,
         tranche: options.tranche,
         taskPath,
         taskSha256,
         baseRevision: head,
-        worktree: { path: recorded.path, gitDir: recorded.gitDir, commonDir: recorded.commonDir },
+        worktree: identity,
       })
       const approved = new Approved({ tranche: options.tranche, revision: head, permits: [], base: Option.none() })
-      yield* capabilities.log.append(read.position, [opened, approved])
+      yield* capabilities.log.append(read.position, [opened, kept, approved])
       return opened
     }),
   )

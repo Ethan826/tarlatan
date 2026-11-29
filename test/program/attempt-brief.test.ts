@@ -41,7 +41,7 @@ const recordsBeforeBatchI = (harness: Harness) =>
     const bytes = readFileSync(brief?.briefPath ?? "")
     expect(sha256Of(bytes)).toBe(brief?.briefSha256)
     expect(Array.from(bytes)).toEqual(yield* receivedBrief(harness))
-    expect(harness.trace.slice(1, 3)).toMatchObject([published("\\.brief\\.md"), logBatch("Intended", "BriefRecorded")])
+    expect(harness.trace.slice(1, 3)).toMatchObject([published("\\.brief\\.md"), logBatch("Intended", "BriefRecorded", "SnapshotKept")])
   })
 
 const survivesRestart = (harness: Harness) =>
@@ -79,6 +79,11 @@ const changedBriefRefuses = (change: (path: string) => void) => (harness: Harnes
     yield* refusedFor(harness, review(harness.context, { waive: true, attest: true }), ["ReportsNotIntact"])
     expect((yield* status(harness.status)).briefs).toEqual([{ opId: brief?.opId, briefIntact: false }])
     expect(harness.gitCalls).toEqual([])
+    expect(harness.keeperCalls).toMatchObject([
+      { kind: "takeAndKeep", request: { point: { _tag: "KeptAtOpen" } } },
+      { kind: "takeAndKeep", request: { point: { _tag: "KeptAtStart", opId: brief?.opId } } },
+      { kind: "takeAndKeep", request: { point: { _tag: "KeptAtEnd", opId: brief?.opId } } },
+    ])
   })
 
 describe("the attempt's brief", () => {

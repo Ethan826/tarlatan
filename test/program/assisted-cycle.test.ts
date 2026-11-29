@@ -41,23 +41,23 @@ import { opened } from "./session-steps.ts"
 
 /** The log's events as tags, one array per batch the cycle wrote. */
 const expectedBatches = [
-  ["SessionOpened", "Approved"],
-  ["Intended", "BriefRecorded"],
+  ["SessionOpened", "SnapshotKept", "Approved"],
+  ["Intended", "BriefRecorded", "SnapshotKept"],
   ["Launched"],
-  ["Finished", "ReportRecorded"],
+  ["Finished", "ReportRecorded", "SnapshotKept"],
   ["HoldCreated"],
   ["Waived"],
-  ["SnapshotTaken", "HandoffApproved", "Intended", "BriefRecorded"],
+  ["SnapshotTaken", "HandoffApproved", "Intended", "BriefRecorded", "SnapshotKept"],
   ["Launched"],
-  ["Finished", "ReportRecorded", "FindingsRecorded"],
-  ["ReviewChecked", "HandoffApproved", "Intended", "BriefRecorded"],
+  ["Finished", "ReportRecorded", "FindingsRecorded", "SnapshotKept"],
+  ["ReviewChecked", "HandoffApproved", "Intended", "BriefRecorded", "SnapshotKept"],
   ["Launched"],
-  ["Finished", "ReportRecorded"],
+  ["Finished", "ReportRecorded", "SnapshotKept"],
   ["HoldCreated"],
   ["Waived"],
-  ["SnapshotTaken", "HandoffApproved", "Intended", "BriefRecorded"],
+  ["SnapshotTaken", "HandoffApproved", "Intended", "BriefRecorded", "SnapshotKept"],
   ["Launched"],
-  ["Finished", "ReportRecorded", "FindingsRecorded"],
+  ["Finished", "ReportRecorded", "FindingsRecorded", "SnapshotKept"],
   ["ReviewChecked", "SessionClosed"],
 ]
 

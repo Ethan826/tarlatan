@@ -4,18 +4,21 @@
 // are checked with the snapshot presumed to pass before anything is
 // staged; then the attribute check runs again and the snapshot is taken
 // and checked. Batch I is [`SnapshotTaken`, `HandoffApproved`,
-// `Intended`]. A review may also run again after a review that asked for
+// `Intended`, `BriefRecorded`, `SnapshotKept(KeptAtStart)`], the start
+// tree being that snapshot (dogfood-8). A review may also run again after a review that asked for
 // changes once one of its findings is overruled (v0.2.0 design, "Closing
 // after overrules"): its first check presumes the reviewed tree, as
 // `correct` does, the snapshot must equal that tree, and batch I is
-// [`SnapshotTaken`, `ReviewChecked`, `HandoffApproved`, `Intended`]. The
+// [`SnapshotTaken`, `ReviewChecked`, `HandoffApproved`, `Intended`, ...]. The
 // brief holds the recorded task, the session's owner rulings, the tree,
 // the base revision, the changed paths from `git diff-tree` through the
 // pinned runner, the last implementer's or corrector's recorded handoff
 // and the coverage statement. Codex's final message is the handoff; its findings block
 // decides the outcome, and when it decodes it is published as the
 // session's findings draft for the owner to edit. A usable review also
-// records its findings in the log: batch F ends with `FindingsRecorded`.
+// records its findings in the log: batch F holds `FindingsRecorded` after
+// `ReportRecorded`, and then, as for every role, the end tree it found,
+// `SnapshotKept(KeptAtEnd)`, when its fresh snapshot was kept.
 import { type Cause, Effect, Option, Result, String } from "effect"
 import { MalformedFindings } from "../domain/findings.ts"
 import { FindingsRecorded, HandoffApproved, type ProjectEvent, ReviewChecked, SnapshotTaken } from "../domain/events.ts"

@@ -32,7 +32,9 @@
 // never made. The git-based worktree check runs as production.ts runs it
 // (`checkedHead`, the attribute check included, batch review B07) only
 // when a target is in force, no layout is refused and the HOME is
-// usable; otherwise status reports why and runs no git command.
+// usable; otherwise status reports why and runs no git command. The
+// read-only listing of kept refs (dogfood-8) runs under the same
+// conditions and is reported as skipped, with the reason, otherwise.
 import { Array as Arr, Effect, Match, Option, Record, Result, Schema } from "effect"
 import type { Scope } from "effect"
 import { GitHomeRefused } from "../domain/git-home.ts"
@@ -69,6 +71,7 @@ import {
   TargetInForce,
   TargetReading,
 } from "./status-target.ts"
+import { type ListKeptRefs, listKeptRefsWith } from "./snapshot-keeper.ts"
 import { worktreeProgramWith } from "./worktree.ts"
 
 /** How long a status read waits for a lock SQLite holds briefly, in milliseconds. */
@@ -173,6 +176,7 @@ export const productionStatus = (
         readClientVersion: readClientVersionWith({ cwd: stateDir, env: clientEnvironment(parentEnvironment) }),
         stateFiles,
         checkWorktree: checkFor(settled, homeJudged, stateDir),
+        listKeptRefs: listFor(settled, homeJudged, home),
         nowMono: Effect.succeed(Option.none()),
       },
       settings: {
@@ -293,9 +297,38 @@ const worktreeCheck = (target: TargetBinding, home: string, stateDir: string): C
   return (recorded, base) => checkedHead({ worktree, home, handoffGit }, recorded, base)
 }
 
+/**
+ * The listing of kept refs status runs (dogfood-8 owner ruling 6), under
+ * the worktree check's conditions: the real one, read-only, when a target
+ * is in force, no layout is refused and git's HOME is usable; otherwise
+ * one that runs nothing and fails with the reason, which status reports
+ * as the listing skipped.
+ */
+const listFor = (settled: StatusTarget, homeJudged: Result.Result<void, GitHomeRefused>, home: string): ListKeptRefs =>
+  Match.value(settled.inForce).pipe(
+    Match.tag("NoTargetInForce", () => skippedListing("no target is in force")),
+    Match.orElse(() =>
+      Arr.isReadonlyArrayNonEmpty(settled.findings)
+        ? skippedListing("a layout is refused")
+        : Result.match(homeJudged, {
+            onSuccess: () => listKeptRefsWith(startGit)(home),
+            onFailure: (refused) => skippedListing(homeRefusedReason(refused)),
+          }),
+    ),
+  )
+
+/** A listing of kept refs that runs nothing and fails with `reason`. */
+const skippedListing =
+  (reason: string): ListKeptRefs =>
+  () =>
+    Effect.fail({ reason: `${reason}; ref listing skipped` })
+
+/** Why git's HOME cannot be used, in words. */
+const homeRefusedReason = (refused: GitHomeRefused): string =>
+  `git's HOME ${refused.path} cannot be used (${refused.reasons.join("; ")})`
+
 /** The worktree check skipped because git's HOME is refused. */
-const homeRefusedCheck = (refused: GitHomeRefused): CheckWorktree =>
-  skippedCheck(`git's HOME ${refused.path} cannot be used (${refused.reasons.join("; ")})`)
+const homeRefusedCheck = (refused: GitHomeRefused): CheckWorktree => skippedCheck(homeRefusedReason(refused))
 
 /** A worktree check that runs nothing and fails with `reason`, so no git command runs. */
 const skippedCheck =

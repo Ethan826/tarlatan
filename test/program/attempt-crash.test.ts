@@ -82,7 +82,7 @@ const afterBatchQ = (harness: Harness) =>
       logBatch("Waived"),
       ledgerRows("Grant"),
       published("brief.md"),
-      logBatch("Intended", "BriefRecorded"),
+      logBatch("Intended", "BriefRecorded", "SnapshotKept"),
     ])
     expect(count(yield* eventsOf(harness), Schema.is(HoldCreated))).toBe(1)
     expect(harness.client.launches.length).toBe(1)
@@ -105,7 +105,7 @@ const afterBatchW = (waive: boolean) => (harness: Harness) =>
     expect(harness.trace).toMatchObject([logBatch("HoldCreated"), logBatch("Waived")])
     harness.trace.length = 0
     yield* implement(harness.context, { waive })
-    expect(harness.trace.slice(0, 3)).toMatchObject([ledgerRows("Grant"), published("brief.md"), logBatch("Intended", "BriefRecorded")])
+    expect(harness.trace.slice(0, 3)).toMatchObject([ledgerRows("Grant"), published("brief.md"), logBatch("Intended", "BriefRecorded", "SnapshotKept")])
     expect(count(yield* eventsOf(harness), Schema.is(Waived))).toBe(1)
     expect(harness.client.launches.length).toBe(1)
   })
@@ -122,7 +122,7 @@ const afterGrant = (harness: Harness) =>
       ledgerRows("GrantCanceled"),
       ledgerRows("Grant"),
       published("brief.md"),
-      logBatch("Intended", "BriefRecorded"),
+      logBatch("Intended", "BriefRecorded", "SnapshotKept"),
     ])
     const canceled = Arr.filter(yield* rowsOf(harness), Schema.is(GrantCanceled))
     expect(canceled.map((row) => row.cause)).toEqual(["orphan"])
@@ -134,7 +134,7 @@ const afterBatchI = (harness: Harness) =>
     yield* opened(harness)
     harness.inject.startFails = true
     failed(yield* Effect.exit(implement(harness.context, { waive: false })))
-    expect(harness.trace).toMatchObject([ledgerRows("Grant"), published("brief.md"), logBatch("Intended", "BriefRecorded")])
+    expect(harness.trace).toMatchObject([ledgerRows("Grant"), published("brief.md"), logBatch("Intended", "BriefRecorded", "SnapshotKept")])
     harness.inject.startFails = false
     yield* refusedRetry(harness)
     expect(harness.client.launches).toEqual([])

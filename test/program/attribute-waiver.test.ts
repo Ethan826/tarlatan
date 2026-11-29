@@ -5,7 +5,10 @@
 // armed waiver stays armed. A source that was read and is refused
 // expires the waiver even when another source could not be read. Both
 // hold at startup, where production's check runs inside the recorded
-// worktree, and in the handoff's candidate check before `review`.
+// worktree, and in the handoff's candidate check before `review`. Since
+// dogfood-8 `session open` keeps a snapshot with its attribute checks, so
+// the startup tests open the session before `info/attributes` turns
+// unreadable, and an open over it fails with nothing appended.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Exit, Option, Schema } from "effect"
 import { chmodSync, mkdirSync, writeFileSync } from "node:fs"
@@ -23,7 +26,7 @@ import { startGit, type StartGit } from "../../src/runtime/git.ts"
 import { emptyHome, git } from "../runtime/git-repo.ts"
 import { afterImplement } from "./handoff-steps.ts"
 import { eventsOf, type Harness, repositoryHarnessMillis, withHarness } from "./session-harness.ts"
-import { append, opened, quotaHold } from "./session-steps.ts"
+import { append, open, opened, quotaHold } from "./session-steps.ts"
 
 const waiverOf: Readonly<Record<Client, WaiverId>> = {
   [Clients.Claude]: WaiverId.make("w-claude"),
@@ -101,17 +104,23 @@ const withUnreadableInfo = <A, E>(harness: Harness, body: Effect.Effect<A, E>) =
   )
 }
 
-/** Opens a session, arms Claude's waiver and runs `implement` with production's startup check. */
-const implementChecked = (harness: Harness) =>
+/**
+ * Opens a session and arms Claude's waiver while `info/attributes` is
+ * still readable, since `session open` keeps a snapshot with its attribute
+ * checks (dogfood-8 owner ruling 3); then runs `prepare`, and `implement`
+ * with production's startup check while `info/attributes` is unreadable.
+ */
+const implementChecked = (harness: Harness, prepare: Effect.Effect<unknown, unknown> = Effect.void) =>
   Effect.gen(function* () {
     yield* opened(harness)
     yield* armed(harness, Clients.Claude)
-    return yield* stopOf(implement(checkedOver(harness), { waive: false }))
+    yield* prepare
+    return yield* withUnreadableInfo(harness, stopOf(implement(checkedOver(harness), { waive: false })))
   })
 
 const startupUnreadKeeps = (harness: Harness) =>
   Effect.gen(function* () {
-    const stop = yield* withUnreadableInfo(harness, implementChecked(harness))
+    const stop = yield* implementChecked(harness)
     expect(stop).toMatchObject({
       _tag: "AttributeSourcesUnread",
       failures: [{ source: AttributeSources.InfoAttributes, reason: AttributeRefusalReasons.ReadFailed }],
@@ -122,11 +131,23 @@ const startupUnreadKeeps = (harness: Harness) =>
 
 const startupRefusalExpires = (harness: Harness) =>
   Effect.gen(function* () {
-    yield* git(harness.worktree.path, "config", "core.attributesFile", `${harness.dir}/attributes`)
-    const stop = yield* withUnreadableInfo(harness, implementChecked(harness))
+    const configured = git(harness.worktree.path, "config", "core.attributesFile", `${harness.dir}/attributes`)
+    const stop = yield* implementChecked(harness, configured)
     expect(stop).toMatchObject({ _tag: "CommandRefused" })
     expect(yield* expiredOf(harness)).toEqual([new WaiverExpired({ waiverId: waiverOf[Clients.Claude] })])
     expect(harness.client.launches.length).toBe(0)
+  })
+
+const openOverUnreadFails = (harness: Harness) =>
+  Effect.gen(function* () {
+    const before = yield* eventsOf(harness)
+    const stop = yield* withUnreadableInfo(harness, stopOf(open(harness)))
+    expect(stop).toMatchObject({
+      _tag: "AttributeSourcesUnread",
+      failures: [{ source: AttributeSources.InfoAttributes, reason: AttributeRefusalReasons.ReadFailed }],
+    })
+    expect(yield* eventsOf(harness)).toEqual(before)
+    expect(yield* git(harness.worktree.path, "for-each-ref", "refs/tarlatan/")).toBe("")
   })
 
 /** Writes an inert nested `.gitattributes` into the worktree and returns its blob's object id. */
@@ -190,6 +211,9 @@ describe("a failed attribute read that is the only reason to stop keeps the waiv
   )
   it.effect("in the candidate check, a cat-file that exits non-zero stops review as unread", () =>
     withHarness({ repository: true }, candidateUnreadKeeps), repositoryHarnessMillis,
+  )
+  it.effect("at session open, an unreadable info/attributes fails the open with nothing appended and no ref", () =>
+    withHarness({ repository: true }, openOverUnreadFails), repositoryHarnessMillis,
   )
 })
 

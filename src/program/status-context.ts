@@ -8,6 +8,7 @@ import type { ProjectLog } from "../domain/events.ts"
 import type { LedgerBusy, LedgerError, LedgerSnapshot } from "../domain/ledger.ts"
 import type { StateFiles } from "../runtime/state-files.ts"
 import type { SessionCapabilities, SessionSettings } from "./session-context.ts"
+import type { ListKeptRefs } from "./snapshot-keeper.ts"
 
 /** The read-only capabilities `status` runs over. */
 export interface StatusCapabilities
@@ -21,6 +22,12 @@ export interface StatusCapabilities
   readonly ledgerRows: Effect.Effect<Option.Option<LedgerSnapshot>, LedgerError | LedgerBusy>
   /** The state files, read only. */
   readonly stateFiles: Pick<StateFiles, "read">
+  /**
+   * Every ref under `refs/tarlatan/` in the recorded worktree's repository,
+   * read only (dogfood-8 owner ruling 6); it fails with the reason when
+   * git cannot run, which status reports as the listing skipped.
+   */
+  readonly listKeptRefs: ListKeptRefs
 }
 
 /** The capabilities and settings `status` runs over. */

@@ -43,6 +43,53 @@ export const supervisor = (dir: string, owner: string) =>
     return { identity, base, state: `${dir}/state` }
   })
 
+/**
+ * A repository at `<dir>/rt` that keeps its refs in a reftable (`git init
+ * --ref-format=reftable`; review 3 F3), with one commit, recorded as its
+ * own worktree: its top level, its git directory and its common
+ * directory, the commit as the base, and `<dir>/state`. Fails when git
+ * did not set `extensions.refStorage` to `reftable`.
+ */
+export const reftableSetting = (dir: string) =>
+  Effect.gen(function* () {
+    yield* git(dir, "init", "--quiet", "--ref-format=reftable", "-b", "main", "rt")
+    const path = `${dir}/rt`
+    yield* git(path, "config", "user.name", "Tarlatan Test")
+    yield* git(path, "config", "user.email", "test@example.invalid")
+    yield* git(path, "commit", "--quiet", "--allow-empty", "-m", "first")
+    const storage = yield* git(path, "config", "--get", "extensions.refStorage")
+    if (storage !== "reftable") return yield* Effect.fail(`extensions.refStorage is ${storage}, not reftable`)
+    const identity = {
+      path: yield* git(path, "rev-parse", "--show-toplevel"),
+      gitDir: yield* git(path, "rev-parse", "--absolute-git-dir"),
+      commonDir: yield* git(path, "rev-parse", "--path-format=absolute", "--git-common-dir"),
+    }
+    const base = Revision.make(yield* git(path, "rev-parse", "HEAD"))
+    mkdirSync(`${dir}/state`)
+    return { identity, base, state: `${dir}/state` } satisfies Setting
+  })
+
+/**
+ * A {@link reftableSetting} whose config disagrees with git about the ref
+ * storage (review 3 F3 re-review): `extensions.worktreeConfig` is on and
+ * the worktree's `config.worktree` sets `extensions.refStorage` to
+ * `files`. Git picks the backend from the repository's own `config` and
+ * still uses the reftable; merged config shows `files`. Fails unless
+ * merged config says `files` and `rev-parse --show-ref-format` says
+ * `reftable`, so the test proves the conflict it relies on.
+ */
+export const reftableWithFilesWorktreeConfig = (dir: string) =>
+  Effect.gen(function* () {
+    const setting = yield* reftableSetting(dir)
+    yield* git(setting.identity.path, "config", "extensions.worktreeConfig", "true")
+    writeFileSync(`${setting.identity.gitDir}/config.worktree`, "[extensions]\n\trefStorage = files\n")
+    const merged = yield* git(setting.identity.path, "config", "--get", "extensions.refStorage")
+    if (merged !== "files") return yield* Effect.fail(`merged extensions.refStorage is ${merged}, not files`)
+    const used = yield* git(setting.identity.path, "rev-parse", "--show-ref-format")
+    if (used !== "reftable") return yield* Effect.fail(`git uses ${used} ref storage, not reftable`)
+    return setting
+  })
+
 /** The snapshot of the setting's worktree through `start`. */
 export const snapshotWith = (start: StartGit) => (setting: Setting) =>
   snapshotProgramWith(start)(emptyHome)(setting.identity)(

@@ -42,8 +42,13 @@ import { makeRepo } from "../runtime/git-repo.ts"
  * again), and the second `status`, whose check the refused layout skips
  * (none); one `ps -A` in the client's start and one in each `status`.
  * Besides those, five client `--version` reads and one fake client
- * launch. Idle duration: 4,565 ms, measured by the coordinator on
- * 2026-11-28 at a load average of about 3. Under load averages of 39 to
+ * launch. Since dogfood-8 the same test makes 94 git starts: `session
+ * open` keeps its tree (16: the two attribute checks, the snapshot,
+ * `symbolic-ref`, `commit-tree` and `update-ref`), `implement` keeps its
+ * start and its end (32), and the first `status` lists the kept refs (one
+ * `for-each-ref`; the second skips it with its worktree check). Idle duration before dogfood-8: 4,565 ms, measured by the
+ * coordinator on 2026-11-28 at a load average of about 3; not yet
+ * measured since. Under load averages of 39 to
  * 145 the slowest test of this kind, production-profile's "configured
  * check commands reach the profile and the brief alike", took
  * 55,242 ms (idle 2,201 ms); that headroom is with the owner.

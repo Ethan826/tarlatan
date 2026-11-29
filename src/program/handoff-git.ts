@@ -42,6 +42,23 @@ export const handoffGitWith =
   }
 
 /**
+ * A snapshot from `base` with the handoff's attribute checks around it:
+ * the attribute check of the base (plan B11c), the snapshot, then the
+ * attribute check of the staged tree, whose own `.gitattributes` are
+ * judged before anything uses it (batch review B07). Every refusal and
+ * failure keeps its own tag; a snapshot the raw checks refuse fails with
+ * its `SnapshotRefused`. The keeper and the restore take snapshots this
+ * way (dogfood-8).
+ */
+export const checkedSnapshot = (git: HandoffGit, base: Revision) =>
+  Effect.gen(function* () {
+    yield* git.checkAttributes(base)
+    const tree = yield* git.snapshot(base)
+    yield* git.checkAttributes(tree)
+    return tree
+  })
+
+/**
  * The HEAD revision of the worktree at `path`: `git rev-parse HEAD` run
  * with `run`, which production pins to the recorded identity (plan B11d),
  * then decoded. A git failure keeps its `GitCommandFailed`, and output

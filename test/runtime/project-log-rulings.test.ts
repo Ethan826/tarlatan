@@ -2,7 +2,8 @@
 // format 1 is raised to 2 by the first append that holds `RulingAdded`,
 // and, separately, by the first that holds `FindingOverruled`, since
 // v0.1.1 decodes neither; likewise `RoundsGranted` and a `SessionClosed`
-// whose close kind is `unconverged` (dogfood-7), after which v0.1.1's
+// whose close kind is `unconverged` (dogfood-7) and `SnapshotKept`
+// (dogfood-8), after which v0.1.1's
 // version decision refuses the log as newer instead of misreading the
 // close. A close of another kind leaves the log at 1.
 import { describe, expect, it } from "@effect/vitest"
@@ -18,9 +19,11 @@ import {
   RoundsGranted,
   RulingAdded,
   SessionClosed,
+  SnapshotKept,
 } from "../../src/domain/events.ts"
-import { OpId, RulingId } from "../../src/domain/ids.ts"
-import { type CloseKind, CloseKinds, SessionId } from "../../src/domain/session.ts"
+import { OpId, Revision, RulingId } from "../../src/domain/ids.ts"
+import { KeptAtOpen } from "../../src/domain/kept-snapshots.ts"
+import { type CloseKind, CloseKinds, SessionId, Sha256 } from "../../src/domain/session.ts"
 import { decideStoreVersion, StoreNewer } from "../../src/domain/store-version.ts"
 import { openProjectLog } from "../../src/runtime/project-log.ts"
 import { versionOf } from "./store-version-fixtures.ts"
@@ -42,6 +45,13 @@ const findingOverruled = new FindingOverruled({
   note: "Out of scope.",
 })
 const roundsGranted = new RoundsGranted({ sessionId, count: 1, note: "One more round." })
+const snapshotKept = new SnapshotKept({
+  sessionId,
+  point: new KeptAtOpen(),
+  tree: Revision.make("a".repeat(40)),
+  ref: "refs/tarlatan/s-1/open",
+  excludeDigest: Sha256.make("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"),
+})
 
 /** The known log version of v0.1.1, which decodes no `unconverged` close. */
 const v011Known = 1
@@ -92,6 +102,9 @@ describe("project log format raise by the rulings' events", () => {
   )
   it.effect("raises a log at 1 to 2 with the append that holds RoundsGranted", () =>
     withLogPath(raisedBy(roundsGranted)),
+  )
+  it.effect("raises a log at 1 to 2 with the append that holds SnapshotKept (dogfood-8)", () =>
+    withLogPath(raisedBy(snapshotKept)),
   )
   it.effect("raises a log at 1 to 2 with an unconverged close, which v0.1.1's decision then refuses as newer", () =>
     withLogPath(refusedByV011AfterUnconverged),

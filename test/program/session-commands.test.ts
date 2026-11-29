@@ -37,7 +37,7 @@ const claudeQuota = new HoldCreated({
 const opensInOneBatch = (harness: Harness) =>
   Effect.gen(function* () {
     const opened = yield* open(harness)
-    expect(harness.trace).toMatchObject([{ kind: "publish" }, logBatch("SessionOpened", "Approved")])
+    expect(harness.trace).toMatchObject([{ kind: "publish" }, logBatch("SessionOpened", "SnapshotKept", "Approved")])
     expect(opened.baseRevision).toBe(head)
     expect(opened.tranche).toBe(tranche)
     expect(opened.worktree).toEqual({

@@ -141,7 +141,7 @@ const reReviewRuns = (harness: Harness) =>
     expect(second.outcome).toEqual(new Success())
     const batchI = Arr.findFirst(harness.trace, (entry) => entry.kind === "log" && Arr.some(entry.items, Schema.is(Intended)))
     expect(Option.getOrUndefined(batchI)).toMatchObject(
-      logBatch("SnapshotTaken", "ReviewChecked", "HandoffApproved", "Intended", "BriefRecorded"),
+      logBatch("SnapshotTaken", "ReviewChecked", "HandoffApproved", "Intended", "BriefRecorded", "SnapshotKept"),
     )
     const sessionId = yield* sessionIdOf(harness)
     expect(yield* lastWhere(harness, Schema.is(SnapshotTaken))).toEqual(

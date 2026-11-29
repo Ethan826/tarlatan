@@ -11,13 +11,16 @@
 //    again and the snapshot (review and correct). The prerequisites are
 //    checked again with the real snapshot.
 // 3. Admission and the waiver step (attempt-admission.ts): batches Q, W.
-// 4. The brief's exact bytes are published (review item B14). Batch I:
-//    the plan's consent events, `Intended`, the `BriefRecorded` naming
-//    the brief, then a `WaiverExpired` for every other armed waiver. A `PositionMoved`
+// 4. The brief's exact bytes are published (review item B14), then the
+//    start tree is kept by ref (snapshot-keeper.ts; dogfood-8): the
+//    step-2 snapshot of a review or a correction, or a new snapshot for
+//    `implement`. Batch I: the plan's consent events, `Intended`, the
+//    `BriefRecorded` naming the brief, `SnapshotKept(KeptAtStart)`, then a
+//    `WaiverExpired` for every other armed waiver. A `PositionMoved`
 //    cancels the grant as a lost race. A refused attempt expires every
 //    armed waiver after its refusal (waiver-expiry.ts).
-// 5-7. Start the client, batch L, publish the files, batch F
-//    (attempt-run.ts).
+// 5-7. Start the client, batch L, publish the files, keep the end tree
+//    when its snapshot succeeds, batch F (attempt-run.ts).
 // 8. Settle again, so the grant is charged at its estimate.
 //
 // A failure at any point stops the command and records nothing more, so
@@ -28,6 +31,7 @@ import { Effect, Option, Result, Schema } from "effect"
 import type { Client } from "../domain/clients.ts"
 import { BriefRecorded, Intended, type ProjectEvent } from "../domain/events.ts"
 import { GrantId, OpId } from "../domain/ids.ts"
+import { KeptAtStart } from "../domain/kept-snapshots.ts"
 import { StepOutcome } from "../domain/outcomes.ts"
 import type { Role } from "../domain/roles.ts"
 import type { StdoutLine } from "../domain/process.ts"
@@ -161,8 +165,9 @@ const launched = <E>(context: SessionContext, plan: LaunchPlan<E>) =>
     const grant = yield* admitStep(context, plan, { read, fold, holds, waiverStep: allowedNow.waiverStep })
     const intent = intentOf(plan, session, prepared, grant)
     const { recorded, text } = yield* publishedBrief(context, session, grant.opId, prepared.brief)
+    const startKept = yield* keptStart(context, session, grant.opId, snapshot)
     const expiries = expiriesBeside(fold.armedWaivers, grant.waiverId)
-    const position = yield* appendIntent(context, grant, [...prepared.consent, intent, recorded, ...expiries])
+    const position = yield* appendIntent(context, grant, [...prepared.consent, intent, recorded, startKept, ...expiries])
     const outcome = yield* runClient(context, plan, { session, intent, brief: text, position })
     yield* settleNow(context)
     return new AttemptRecorded({ opId: intent.opId, grantId: intent.grantId, outcome })
@@ -225,6 +230,30 @@ const publishedBrief = (context: SessionContext, session: OpenSession, opId: OpI
       text: yield* strictText(briefPath, bytes),
     }
   })
+
+/**
+ * The attempt's start tree, kept on `refs/tarlatan/<sessionId>/<opId>/start`
+ * after admission and before batch I (dogfood-8 owner ruling 3): for a
+ * review or a correction, the step-2 snapshot, not a second one; for
+ * `implement`, which took none, a new snapshot from the session's base
+ * with its attribute checks, whose refusal is a typed error the command
+ * returns. A refused snapshot or attribute check, or a failed ref write,
+ * stops the command before batch I, leaving the grant an orphan for the
+ * next settle step, as a failed brief publication does.
+ */
+const keptStart = (
+  context: SessionContext,
+  session: OpenSession,
+  opId: OpId,
+  snapshot: Option.Option<SnapshotCheck>,
+) => {
+  const keeper = context.capabilities.keeper(session.opened.worktree)
+  const request = { sessionId: session.opened.sessionId, point: new KeptAtStart({ opId }), base: session.opened.baseRevision }
+  return Option.match(snapshot, {
+    onNone: () => keeper.takeAndKeep(request),
+    onSome: (taken) => keeper.keep(taken.tree, request),
+  })
+}
 
 /** Appends batch I; a moved log cancels the grant as a lost race (step 4). */
 const appendIntent = (context: SessionContext, grant: Grant, batch: ReadonlyArray<ProjectEvent>) =>

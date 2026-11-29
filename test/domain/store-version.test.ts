@@ -13,6 +13,7 @@ import {
   RoundsGranted,
   RulingAdded,
   SessionClosed,
+  SnapshotKept,
 } from "../../src/domain/events.ts"
 import { CloseKinds, SessionId } from "../../src/domain/session.ts"
 import {
@@ -123,10 +124,12 @@ describe("raisesLogFormat", () => {
     expect(Arr.length(fixtureEvents)).toBe(Arr.length(ProjectEvent.members))
   })
 
-  it("is true for exactly FindingsRecorded, RulingAdded, FindingOverruled and RoundsGranted, over every fixture row", () => {
-    const isNewFormat = Schema.is(Schema.Union([FindingsRecorded, RulingAdded, FindingOverruled, RoundsGranted]))
+  it("is true for exactly FindingsRecorded, RulingAdded, FindingOverruled, RoundsGranted and SnapshotKept, over every fixture row", () => {
+    const isNewFormat = Schema.is(
+      Schema.Union([FindingsRecorded, RulingAdded, FindingOverruled, RoundsGranted, SnapshotKept]),
+    )
     expect(Arr.map(fixtureEvents, raisesLogFormat)).toEqual(Arr.map(fixtureEvents, (event) => isNewFormat(event)))
-    expect(Arr.length(Arr.filter(fixtureEvents, raisesLogFormat))).toBe(4)
+    expect(Arr.length(Arr.filter(fixtureEvents, raisesLogFormat))).toBe(5)
   })
 
   it("is true for a SessionClosed exactly when its close kind is unconverged, which v0.1.1 does not decode", () => {

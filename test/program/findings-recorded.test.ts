@@ -1,6 +1,7 @@
 // A usable review's findings in the log (v0.2.0, dogfood-6; design
 // "Commands and events"): batch F of a review whose outcome is usable
-// ends with `FindingsRecorded`, holding the decoded findings in the
+// holds `FindingsRecorded` before the end tree's `SnapshotKept`
+// (dogfood-8), holding the decoded findings in the
 // reviewer's order. A crashed or unclassified review records none, even
 // when its final message holds a valid, non-empty findings block, and so
 // does a review whose block repeats an id. An implement records none.
@@ -43,8 +44,8 @@ const changesRequestedRecorded = (harness: Harness) =>
     const recorded = yield* reviewed(harness, codexReviewTwoFindings)
     expect(recorded.outcome).toEqual(new ChangesRequested())
     const events = yield* eventsOf(harness)
-    expectEndsWith(events, "Finished", "ReportRecorded", "FindingsRecorded")
-    expect(Arr.last(events)).toEqual(
+    expectEndsWith(events, "Finished", "ReportRecorded", "FindingsRecorded", "SnapshotKept")
+    expect(Arr.last(Arr.dropRight(events, 1))).toEqual(
       Option.some(
         new FindingsRecorded({
           sessionId: yield* sessionIdOf(harness),
@@ -61,8 +62,8 @@ const successRecordsEmpty = (harness: Harness) =>
     const recorded = yield* reviewed(harness, codexReviewClean)
     expect(recorded.outcome).toEqual(new Success())
     const events = yield* eventsOf(harness)
-    expectEndsWith(events, "Finished", "ReportRecorded", "FindingsRecorded")
-    expect(Arr.last(events)).toEqual(
+    expectEndsWith(events, "Finished", "ReportRecorded", "FindingsRecorded", "SnapshotKept")
+    expect(Arr.last(Arr.dropRight(events, 1))).toEqual(
       Option.some(
         new FindingsRecorded({ sessionId: yield* sessionIdOf(harness), reviewOpId: recorded.opId, findings: [] }),
       ),
@@ -74,7 +75,7 @@ const crashedRecordsNone = (harness: Harness) =>
     yield* afterImplement(harness)
     const recorded = yield* reviewed(harness, crashedWithFindings)
     expect(recorded.outcome).toEqual(new Crashed({ signal: "SIGTERM" }))
-    expectEndsWith(yield* eventsOf(harness), "Finished", "ReportRecorded")
+    expectEndsWith(yield* eventsOf(harness), "Finished", "ReportRecorded", "SnapshotKept")
     expect(yield* recordedFindings(harness)).toEqual([])
   })
 
@@ -83,7 +84,7 @@ const unclassifiedRecordsNone = (harness: Harness) =>
     yield* afterImplement(harness)
     const recorded = yield* reviewed(harness, failedWithFindings)
     expect(recorded.outcome).toEqual(new Unclassified())
-    expectEndsWith(yield* eventsOf(harness), "Finished", "ReportRecorded")
+    expectEndsWith(yield* eventsOf(harness), "Finished", "ReportRecorded", "SnapshotKept")
     expect(yield* recordedFindings(harness)).toEqual([])
   })
 
@@ -92,7 +93,7 @@ const repeatedIdRecordsNone = (harness: Harness) =>
     yield* afterImplement(harness)
     const recorded = yield* reviewed(harness, codexReviewRepeatedId)
     expect(recorded.outcome).toEqual(new Unclassified())
-    expectEndsWith(yield* eventsOf(harness), "Finished", "ReportRecorded")
+    expectEndsWith(yield* eventsOf(harness), "Finished", "ReportRecorded", "SnapshotKept")
     expect(yield* recordedFindings(harness)).toEqual([])
   })
 
@@ -101,9 +102,14 @@ const implementRecordsNone = (harness: Harness) =>
     yield* opened(harness)
     const recorded = yield* implemented(harness, claudeSuccess)
     expect(recorded.outcome).toEqual(new Success())
-    expectEndsWith(yield* eventsOf(harness), "Finished", "ReportRecorded")
+    expectEndsWith(yield* eventsOf(harness), "Finished", "ReportRecorded", "SnapshotKept")
     expect(yield* recordedFindings(harness)).toEqual([])
     expect(harness.gitCalls).toEqual([])
+    expect(harness.keeperCalls).toMatchObject([
+      { kind: "takeAndKeep", request: { point: { _tag: "KeptAtOpen" } } },
+      { kind: "takeAndKeep", request: { point: { _tag: "KeptAtStart", opId: recorded.opId } } },
+      { kind: "takeAndKeep", request: { point: { _tag: "KeptAtEnd", opId: recorded.opId } } },
+    ])
   })
 
 describe("FindingsRecorded in batch F", () => {

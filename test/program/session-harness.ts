@@ -13,7 +13,10 @@ import { noAttributeAllowance } from "../../src/domain/attributes.ts"
 import { Clients } from "../../src/domain/clients.ts"
 import { BootId } from "../../src/domain/clock.ts"
 import { LogPosition, type WorktreeCreated } from "../../src/domain/events.ts"
-import { ProjectId, type Revision } from "../../src/domain/ids.ts"
+import { ProjectId, Revision } from "../../src/domain/ids.ts"
+import { keptRefName } from "../../src/domain/kept-snapshots.ts"
+import { SnapshotKept } from "../../src/domain/session-events.ts"
+import { type SessionId, Sha256 } from "../../src/domain/session.ts"
 import {
   type LedgerBusy,
   type LedgerError,
@@ -31,6 +34,13 @@ import { ownerOnly } from "../../src/features/counting.ts"
 import { publishClaudeProfileWith } from "../../src/program/claude-profile.ts"
 import { handoffGitWith } from "../../src/program/handoff-git.ts"
 import { type SessionContext, WorktreeUnready } from "../../src/program/session-context.ts"
+import {
+  type KeepRequest,
+  type ListKeptRefs,
+  listKeptRefsWith,
+  type SnapshotKeeper,
+  snapshotKeeperWith,
+} from "../../src/program/snapshot-keeper.ts"
 import type { StatusContext } from "../../src/program/status-context.ts"
 import type { GitInvocation } from "../../src/runtime/git.ts"
 import { openLedger } from "../../src/runtime/ledger-sqlite.ts"
@@ -73,6 +83,14 @@ export interface Harness {
   readonly base: Revision
   /** Every git command the handoff ran, in order. */
   readonly gitCalls: Array<GitInvocation>
+  /** Every call the made-up worktree's fake keeper received, in order; empty over a real repository. */
+  readonly keeperCalls: Array<KeeperCall>
+  /**
+   * Over a real repository, every git command the real keeper and the
+   * status ref listing ran, in order, apart from `gitCalls`; the same
+   * injections apply.
+   */
+  readonly refGitCalls: Array<GitInvocation>
   /** The ledger without tracing or injection, for the tests' own reads. */
   readonly rawLedger: LedgerStore
   /** What `status` runs over: the same capabilities, with the stores opened read-only. */
@@ -106,23 +124,35 @@ export { type Injections, type TraceEntry, ledgerRows, logBatch, published, star
  * one command after another, and under a load average of 75 to 200 four
  * such tests passed vitest's 5,000 ms default.
  *
- * What it bounds, counted from the code: the longest test of this kind is
- * handoff-refusals' "a third correction is refused", which makes 79 git
- * starts and no `ps` (the harness's process listing is faked). Its
- * harness makes the repository and the worktree with 11 (`init`, two
- * `config`, two commits, `add`, `rev-parse`, `worktree add` and three
- * `rev-parse`); then three reviews and two corrections each run the
- * attribute check of the base (3: `ls-tree`, two `config`; the tree holds
- * no `.gitattributes`, so no `cat-file`), the snapshot (7: `rev-parse
- * --show-object-format`, the preflight's `ls-tree` and `ls-files`,
- * `read-tree`, `add`, `write-tree`, `ls-tree`; the worktree has no
- * subdirectory, so no `check-ignore`) and the candidate's attribute check
- * (3), and each review one `diff-tree` more: 3 × 14 + 2 × 13 = 68. The
- * third correction is refused before any git. Besides those, six fake
- * client launches, which start no process. Idle duration: 1,384 ms,
+ * What it bounds, counted from the code: since dogfood-8 the longest test
+ * of this kind is kept-snapshots' "keep every attempt's start and end and
+ * the open", which makes 236 git starts and no `ps` (the harness's
+ * process listing is faked); handoff-refusals' "a third correction is
+ * refused", the longest before, now makes 222. Its harness makes the
+ * repository and the worktree with 11 (`init`, two `config`, two commits,
+ * `add`, `rev-parse`, `worktree add` and three `rev-parse`). A snapshot
+ * taken and kept by the keeper is 16: the attribute check of the base (3:
+ * `ls-tree`, two `config`; the tree holds no `.gitattributes`, so no
+ * `cat-file`), the snapshot (7: `rev-parse --show-object-format`, the
+ * preflight's `ls-tree` and `ls-files`, `read-tree`, `add`, `write-tree`,
+ * `ls-tree`; the worktree has no subdirectory, so no `check-ignore`), the
+ * candidate's attribute check (3), then `symbolic-ref`, `commit-tree`
+ * and `update-ref` (the digest of `info/exclude` is a file read). So
+ * `session open` makes 16 and `implement` 32 (its start and its end);
+ * each review makes the handoff's 14 (the two attribute checks, the
+ * snapshot and `diff-tree`), the 3 that keep its snapshot as its start
+ * and 16 for its end, 33; each correction 13 + 3 + 16 = 32. Three reviews
+ * and two corrections: 11 + 16 + 32 + 3 × 33 + 2 × 32 = 222; the third
+ * correction is refused before any git. The kept-snapshots test runs the
+ * same commands with a clean third review and no refusal (222), then one
+ * `for-each-ref` and a `git log` for each of its 13 refs. Besides those,
+ * six fake client launches, which start no process. Idle duration before
+ * dogfood-8: 1,384 ms for the 79 starts the longest test made then,
  * measured by the coordinator on 2026-11-28 at a load average of about 3;
- * at most 14,929 ms under load averages of 39 to 145. The same value as
- * `endToEndMillis`, the ceiling (production-harness.ts).
+ * at most 14,929 ms under load averages of 39 to 145. The 236 starts are
+ * not yet measured; in proportion they would take about 45,000 ms under
+ * that load. The same value as `endToEndMillis`, the ceiling
+ * (production-harness.ts).
  */
 export const repositoryHarnessMillis = 60_000
 
@@ -144,6 +174,8 @@ const build = (dir: string, options: HarnessOptions) =>
     const shown: Array<string> = []
     const inject = noInjections()
     const gitCalls: Array<GitInvocation> = []
+    const keeperCalls: Array<KeeperCall> = []
+    const refGitCalls: Array<GitInvocation> = []
     const log = yield* openProjectLog(`${dir}/log.sqlite`, busyMillis)
     const ledger = yield* openLedger(`${dir}/ledger.sqlite`, busyMillis)
     const { worktree, base } = options.repository ? yield* realWorktree(dir) : madeUpWorktree(dir)
@@ -174,6 +206,9 @@ const build = (dir: string, options: HarnessOptions) =>
         checkWorktree: () =>
           options.worktreePasses ? Effect.succeed(base) : Effect.fail(new WorktreeUnready({ reason: "not locked" })),
         handoffGit: handoffGitWith(tracedGit(gitCalls, inject), noAttributeAllowance)(emptyHome, dir),
+        keeper: options.repository
+          ? snapshotKeeperWith(tracedGit(refGitCalls, inject), noAttributeAllowance)(emptyHome, dir)
+          : fakeKeeper(keeperCalls),
         newId: Effect.sync(() => {
           ids += 1
           return `id-${String(ids)}`
@@ -192,16 +227,72 @@ const build = (dir: string, options: HarnessOptions) =>
       },
     }
     const ledgerReader = yield* Effect.flatMap(openLedgerReader(`${dir}/ledger.sqlite`, busyMillis), Effect.fromOption)
-    const status = statusOver(context, Effect.catchTag(ledgerReader.read, "StoreVersionNewer", Effect.die))
+    const listing = options.repository ? listKeptRefsWith(tracedGit(refGitCalls, inject))(emptyHome) : noKeptRefs
+    const status = statusOver(context, Effect.catchTag(ledgerReader.read, "StoreVersionNewer", Effect.die), listing)
     return {
-      context, dir, taskFile, trace, shown, client, inject, worktree, base, gitCalls, rawLedger: ledger, status,
+      context, dir, taskFile, trace, shown, client, inject, worktree, base, gitCalls, keeperCalls, refGitCalls,
+      rawLedger: ledger, status,
     } satisfies Harness
   })
 
-/** A status context over `context`'s reads, with the ledger read by `ledgerRead`. */
+/** One call the fake keeper received. */
+export type KeeperCall =
+  | { readonly kind: "takeAndKeep"; readonly request: KeepRequest }
+  | { readonly kind: "keep"; readonly tree: Revision; readonly request: KeepRequest }
+  | { readonly kind: "removeSessionRefs"; readonly sessionId: SessionId }
+
+/** The tree the fake keeper reports for every snapshot it takes. */
+export const fakeKeptTree = Revision.make("f".repeat(40))
+
+/** The digest the fake keeper reports: the SHA-256 of the empty input. */
+export const emptyDigest = Sha256.make("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")
+
+/** The ref the fake keeper reports when the request's ids cannot form one. */
+const fakeRef = "refs/tarlatan/fake"
+
+/**
+ * The made-up worktree's keeper (dogfood-8 owner ruling 8): it runs no
+ * git, records each call in `calls`, and keeps every tree at the fixed
+ * {@link fakeKeptTree}, on the ref the request names, and removes every ref.
+ */
+export const fakeKeeper =
+  (calls: Array<KeeperCall>) =>
+  (): SnapshotKeeper => ({
+    takeAndKeep: (request) =>
+      Effect.sync(() => {
+        calls.push({ kind: "takeAndKeep", request })
+        return keptAs(fakeKeptTree, request)
+      }),
+    keep: (tree, request) =>
+      Effect.sync(() => {
+        calls.push({ kind: "keep", tree, request })
+        return keptAs(tree, request)
+      }),
+    removeSessionRefs: (sessionId) =>
+      Effect.sync(() => {
+        calls.push({ kind: "removeSessionRefs", sessionId })
+        return []
+      }),
+  })
+
+/** The `SnapshotKept` the fake keeper reports for `tree`. */
+const keptAs = (tree: Revision, request: KeepRequest) =>
+  new SnapshotKept({
+    sessionId: request.sessionId,
+    point: request.point,
+    tree,
+    ref: Option.getOrElse(keptRefName(request.sessionId, request.point), () => fakeRef),
+    excludeDigest: emptyDigest,
+  })
+
+/** The made-up worktree's ref listing: no refs, and no git run. */
+const noKeptRefs: ListKeptRefs = () => Effect.succeed({ entries: [], incomplete: Option.none() })
+
+/** A status context over `context`'s reads, with the ledger read by `ledgerRead` and refs listed by `listKeptRefs`. */
 export const statusOver = (
   context: SessionContext,
   ledgerRead: Effect.Effect<LedgerSnapshot, LedgerError | LedgerBusy>,
+  listKeptRefs: ListKeptRefs,
 ): StatusContext => ({
   capabilities: {
     log: context.capabilities.log,
@@ -211,6 +302,7 @@ export const statusOver = (
     checkWorktree: context.capabilities.checkWorktree,
     nowMono: context.capabilities.nowMono,
     stateFiles: context.capabilities.stateFiles,
+    listKeptRefs,
   },
   settings: context.settings,
 })

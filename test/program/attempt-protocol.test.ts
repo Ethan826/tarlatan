@@ -42,15 +42,20 @@ const exactSequence = (harness: Harness) =>
     expect(harness.trace).toMatchObject([
       ledgerRows("Grant"),
       published("brief.md"),
-      logBatch("Intended", "BriefRecorded"),
+      logBatch("Intended", "BriefRecorded", "SnapshotKept"),
       started,
       logBatch("Launched"),
       published("raw.jsonl"),
       published("handoff.md"),
-      logBatch("Finished", "ReportRecorded"),
+      logBatch("Finished", "ReportRecorded", "SnapshotKept"),
       ledgerRows("Charged"),
     ])
     const [intent] = yield* intendedOf(harness)
+    expect(harness.keeperCalls).toMatchObject([
+      { kind: "takeAndKeep", request: { point: { _tag: "KeptAtOpen" }, base: head } },
+      { kind: "takeAndKeep", request: { point: { _tag: "KeptAtStart", opId: intent?.opId }, base: head } },
+      { kind: "takeAndKeep", request: { point: { _tag: "KeptAtEnd", opId: intent?.opId }, base: head } },
+    ])
     expect(intent).toMatchObject({
       step: { role: Roles.Implementer, round: 0 },
       baseRevision: head,
@@ -97,12 +102,12 @@ const freshWaive = (harness: Harness) =>
       logBatch("Waived"),
       ledgerRows("Grant"),
       published("brief.md"),
-      logBatch("Intended", "BriefRecorded"),
+      logBatch("Intended", "BriefRecorded", "SnapshotKept"),
       started,
       logBatch("Launched"),
       published("raw.jsonl"),
       published("handoff.md"),
-      logBatch("Finished", "ReportRecorded"),
+      logBatch("Finished", "ReportRecorded", "SnapshotKept"),
       ledgerRows("Charged"),
     ])
     const [waived] = yield* waivedOf(harness)
@@ -137,7 +142,7 @@ const retryWaiveAfterQ = (harness: Harness) =>
       logBatch("Waived"),
       ledgerRows("Grant"),
       published("brief.md"),
-      logBatch("Intended", "BriefRecorded"),
+      logBatch("Intended", "BriefRecorded", "SnapshotKept"),
     ])
     expect(Arr.filter(yield* eventsOf(harness), Schema.is(HoldCreated)).length).toBe(1)
   })
@@ -147,7 +152,7 @@ const retryAfterW = (waive: boolean) => (harness: Harness) =>
     yield* opened(harness)
     yield* append(harness, [quotaHold(Clients.Claude), new Waived({ provider: Clients.Claude, waiverId: WaiverId.make("w-armed") })])
     yield* implement(harness.context, { waive })
-    expect(harness.trace.slice(0, 3)).toMatchObject([ledgerRows("Grant"), published("brief.md"), logBatch("Intended", "BriefRecorded")])
+    expect(harness.trace.slice(0, 3)).toMatchObject([ledgerRows("Grant"), published("brief.md"), logBatch("Intended", "BriefRecorded", "SnapshotKept")])
     expect((yield* waivedOf(harness)).length).toBe(1)
     const [intent] = yield* intendedOf(harness)
     expect(intent?.waiverId).toEqual(Option.some(WaiverId.make("w-armed")))
@@ -184,7 +189,7 @@ const releasedByReadings = (harness: Harness) =>
     yield* harness.rawLedger.transact((tx) => tx.append([reading(Windows.FiveHour), reading(Windows.Weekly)]))
     const recorded = yield* implement(harness.context, { waive: false })
     expect(recorded.outcome).toEqual(new Success())
-    expect(harness.trace.slice(0, 3)).toMatchObject([ledgerRows("Grant"), published("brief.md"), logBatch("Intended", "BriefRecorded")])
+    expect(harness.trace.slice(0, 3)).toMatchObject([ledgerRows("Grant"), published("brief.md"), logBatch("Intended", "BriefRecorded", "SnapshotKept")])
     expect((yield* waivedOf(harness)).length).toBe(0)
   })
 
