@@ -178,8 +178,8 @@ probe cost $1.16 against a $0.20 estimate) and `tl init` and
 
 ### Feedback from the targets (2026-11-26 to 28)
 
-Waxwing's log (`~/Desktop/tarlatan-feedback/waxwing.md`, waxwing-2 and
-waxwing-3 on v0.1.1) and durable-effect's items 11 to 19 with its
+Waxwing's log (`~/Desktop/tarlatan-feedback/waxwing.md`, waxwing-2 to
+waxwing-4 on v0.1.1) and durable-effect's items 11 to 22 with its
 coordinator's report standing in for an owner
 (`~/Desktop/tarlatan-feedback/durable-effect.md`) ask for overlapping
 things. Each want, with where it stands:
@@ -198,9 +198,13 @@ things. Each want, with where it stands:
 | Loop-level approval as a feature (approve the plan once, run the loop) | durable-effect report point 1 and 19 | Today a standing owner authorization recorded in each project's plan; a candidate to make a `tl` feature with the run loop |
 | Long checks run by tarlatan between implement and review, results attached | durable-effect 5, 13 and report point 4; Waxwing's 57 to 78 minute verify | Already on this roadmap (A2, the check step); joins the evidence item above |
 | Per-step cost in `status`, and clarity on Claude's repeated result events | Waxwing-2 item 2; durable-effect 19 | New candidate, small |
-| Agent-run tests (named test files) | Waxwing-2 item 2 ($7.62 implement reasoning by hand) | Already on this roadmap ("Agent-run tests") |
+| Agent-run tests (named test files) | Waxwing-2 item 2 ($7.62 implement reasoning by hand); Waxwing-4 item 2 (two corrections on tests only the owner's run saw); dogfood-8 (implementer could not run its tests) | Already on this roadmap ("Agent-run tests") |
 | Check scripts that run every phase and report signal deaths as killed | Waxwing-3 items 4, 5 | The owner's check scripts in `~/.config/tarlatan/`, not tarlatan; noted for the owner |
 | A task review that asks whether the checks a task relies on back the claims made about them | durable-effect owner feedback (de-1) | For the task-review step's brief |
+| Tasks that state their input domain (or threat model), and a review brief that asks the reviewer to class each finding as inside or outside it; findings outside go to the owner as notes, not blockers | durable-effect 21 (de-5: three reviews of inputs no program reaches); dogfood-8 to 8a4 (eight reviews of git states tarlatan never writes, until the owner's fail-closed scope ruling of 2026-11-28) | New candidate, v0.3.0, with the task-review step; until then a scope ruling with `ruling add` |
+| A measured target as a check command for performance tasks (a short benchmark with a threshold) | durable-effect 22 (a ruling cost most of a speed-up; only the owner's timing run caught it) | For the task-review step's brief and the task template |
+| A minor finding after the last correction that does not spend a correction | Waxwing-4 item 3 | Answered by `overrule` and `rounds grant` (v0.2.0) |
+| The owner's reasoning carried to the reviewer, so a settled point is not raised again | durable-effect 20 (de-4's first clean finish put it in a code comment) | Built on `main` (`ruling add`); ships in v0.2.0 |
 
 The ledger-honesty point in durable-effect's report (accepted work
 recorded as abandoned four times) is answered by `overrule` and
