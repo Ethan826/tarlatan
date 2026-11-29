@@ -2529,3 +2529,27 @@ at the apex and `www` as a `CNAME` to `ethan826.github.io`, the parking
 `ALIAS` and wildcard `CNAME` removed). The license is MIT. The GitHub
 description now reads as pre-release; the Pages custom domain and the
 homepage follow once the site is on `main`.
+
+Dogfood-8b session `mx159xi3-budy81` on base c1da02c. Implement
+($13.06); the owner's check failed two tests, sent as findings. Review 1
+(F1 to F5: keep-count recorded for corrections only, generator
+coverage, a findings copy per attempt, a round-number test, the raise
+per event) and the timed-out production retry test (F6); correction 1
+($4.48). Review 2 (F1 to F7: generator coverage and kept starts, the
+retry's order of intent and effect, ref writes, a quadratic report, a
+README, native `push`); correction 2 ($4.66), check 2,165 of 2,165.
+Review 3 (F1 to F5); corrections exhausted; the owner chose `rounds
+grant 1` (the first live grant) over a second session; correction 3
+($3.17). Review 4 (F1, the hold checked after ledger settlement; F2 and
+F3 test fidelity); a second grant; correction 4 ($3.31). Review 5: owner
+rulings F1 (refusal order unspecified; `LedgerBusy` may come before
+`RestoreHeld`) and F2 (`RestoreHeld` is a deliberate refusal and expires
+waivers), both overruled; a third grant for F3; correction 5 ($1.20).
+Review 6: owner ruling F1 (the line's property is production-shaped in
+the events the line and fold read; admission events are outside its
+domain), overruled; a fourth grant for F2; correction 6 ($0.70); check
+2,168 of 2,168. Review 7 hit Codex's usage limit (`Unclassified`); with
+no retry before this release, the session closes abandoned with the
+worktree kept, and [dogfood-8b2](2026-11-29-dogfood-8b2-task.md) carries
+the review, with the owner's rulings recorded again. About $30.58 of
+Claude usage so far.
