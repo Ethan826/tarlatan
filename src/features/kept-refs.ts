@@ -26,6 +26,7 @@ import {
 } from "../domain/kept-snapshots.ts"
 import type { SnapshotKept } from "../domain/session-events.ts"
 import type { OpenSession } from "../domain/session-state.ts"
+import { isKeptAt } from "./kept-trees.ts"
 
 /** The separator between a ref's segments. */
 const segmentSeparator = "/"
@@ -324,14 +325,11 @@ export const keptRefsBySession = (
  * (dogfood-8 owner ruling 6): a finished attempt whose end snapshot or
  * ref failed, an interrupted one whose batch F was never appended, one
  * the owner attested ended, and one still running, which has none yet. A
- * back-up cannot return to the end of any of them.
+ * back-up cannot return to the end of any of them. It asks `isKeptAt`,
+ * the predicate `back-up`'s own lookup asks (dogfood-8c owner ruling 5).
  */
-export const attemptsWithoutEndTree = (session: OpenSession, kept: ReadonlyArray<SnapshotKept>): ReadonlyArray<OpId> => {
-  const ended = Arr.flatMap(kept, (event) =>
-    event.sessionId === session.opened.sessionId && Schema.is(KeptAtEnd)(event.point) ? [event.point.opId] : [],
-  )
-  return Arr.filter(
+export const attemptsWithoutEndTree = (session: OpenSession, kept: ReadonlyArray<SnapshotKept>): ReadonlyArray<OpId> =>
+  Arr.filter(
     Arr.map(session.attempts, (attempt) => attempt.intent.opId),
-    (opId) => !Arr.contains(ended, opId),
+    (opId) => !Arr.some(kept, isKeptAt(session.opened.sessionId, new KeptAtEnd({ opId }))),
   )
-}

@@ -16,8 +16,9 @@
 // Guess to confirm: no recorded evidence yet shows how either client
 // reports a rate limit, a failed login or a denied permission in these
 // events, so `RateLimited`, `AuthFailed` and `PermissionDenied` are never
-// produced here; such an attempt is `Unclassified`, which is close-only
-// like them (decision P11).
+// produced here; such an attempt is `Unclassified`, which is unusable
+// like them (decision P11): the session may not go on from it, and the
+// owner closes the session or backs up past it (dogfood-8c).
 import { Array as Arr, Data, Match, Option, pipe, Result, Schema, String } from "effect"
 import type {
   Findings,
@@ -131,9 +132,11 @@ export const classifyAttempt = (
  * Whether `outcome` lets the session go on after an attempt of `role`
  * (plan "Outcomes and usable attempts"): `Success` for an implementer or
  * corrector; `Success` or `ChangesRequested` for a reviewer. Every other
- * outcome allows only `ruling add`, `rounds grant` and `close --abandoned`
- * (decision P11; `ruling add` since v0.2.0, dogfood-6b; `rounds grant`
- * since dogfood-7).
+ * outcome allows only `ruling add`, `rounds grant`, `back-up` and
+ * `close --abandoned` (decision P11; `ruling add` since v0.2.0,
+ * dogfood-6b; `rounds grant` since dogfood-7; `back-up` since
+ * dogfood-8c, to `open` or another target among the session's back-up
+ * targets, never the unusable attempt itself).
  */
 export const usable = (role: Role, outcome: StepOutcome): boolean =>
   Schema.is(Success)(outcome) ||

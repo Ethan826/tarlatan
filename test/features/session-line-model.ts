@@ -125,13 +125,16 @@ export type Covered = (typeof Coverage)[keyof typeof Coverage]
  * One action the model allows: a name for failure messages, what it
  * covers, its weight among the actions of its group, the attempt it
  * retries if it is a retry (so the test can ask the rules whether
- * `retry` is allowed there), and its effect.
+ * `retry` is allowed there), the back-up request it makes or reruns if it
+ * is a back-up (so the test can ask the same of `back-up`, dogfood-8c),
+ * and its effect.
  */
 export interface ModelAction {
   readonly name: string
   readonly covers: ReadonlyArray<Covered>
   readonly weight: number
   readonly retried: Option.Option<number>
+  readonly backedUp: Option.Option<BackUpRequested>
   readonly apply: (model: Model) => Model
 }
 
@@ -260,9 +263,17 @@ export const keptStartIn = (events: ReadonlyArray<ProjectEvent>, id: OpId): Opti
 export const keptEndIn = (events: ReadonlyArray<ProjectEvent>, id: OpId): Option.Option<SnapshotKept> =>
   lastKept(events, (point) => Schema.is(KeptAtEnd)(point) && point.opId === id)
 
-/** The kept tree a back-up to `target` restores: the open tree, or the attempt's end tree. */
-const keptForTarget = (events: ReadonlyArray<ProjectEvent>, target: BackUpTarget): Option.Option<SnapshotKept> =>
-  Schema.is(BackUpToOpen)(target) ? lastKept(events, Schema.is(KeptAtOpen)) : keptEndIn(events, target.opId)
+/**
+ * The kept tree a back-up to `target` restores, read from the model's log
+ * (dogfood-8c owner ruling 5): the open tree, a review's start (the tree
+ * it was given), or another attempt's end tree.
+ */
+export const keptForTarget = (model: Model, target: BackUpTarget): Option.Option<SnapshotKept> =>
+  Schema.is(BackUpToOpen)(target)
+    ? lastKept(model.events, Schema.is(KeptAtOpen))
+    : Option.exists(attemptWith(model, target.opId), (a) => a.role === Roles.Reviewer)
+      ? keptStartIn(model.events, target.opId)
+      : keptEndIn(model.events, target.opId)
 
 /** How a launched attempt ends, an outcome or none for the owner's end, and its weight. */
 interface Ending {
@@ -388,7 +399,7 @@ const withdrawn = (model: Model, n: number): Model =>
 /** The back-up request to `target`, carrying its kept tree; none when that tree was not kept. */
 const backUpRequestOf = (model: Model, target: BackUpTarget, keepCount: boolean): Option.Option<BackUpRequested> =>
   Option.map(
-    keptForTarget(model.events, target),
+    keptForTarget(model, target),
     (kept) =>
       new BackUpRequested({
         sessionId,
@@ -485,6 +496,7 @@ const launches = (role: Role): ReadonlyArray<ModelAction> =>
     covers: launchCovers(role, ending),
     weight: ending.weight,
     retried: Option.none(),
+    backedUp: Option.none(),
     apply: (model: Model) => launch(model, role, ending),
   }))
 
@@ -508,6 +520,7 @@ const retryAction = (a: ModelAttempt, request: RetryRequested, ending: RestoreEn
   covers: rerun ? [Coverage.RetryRerun, ...retryCovers(a, ending)] : retryCovers(a, ending),
   weight: restoreWeight(ending),
   retried: Option.some(a.n),
+  backedUp: Option.none(),
   apply: (m: Model) => retry(m, request, a.n, ending),
 })
 
@@ -525,6 +538,7 @@ const backUpAction = (model: Model, request: BackUpRequested, ending: RestoreEnd
     : backUpCovers(model, request, ending),
   weight: restoreWeight(ending),
   retried: Option.none(),
+  backedUp: Option.some(request),
   apply: (m: Model) => backUpTo(m, request, ending),
 })
 
@@ -622,6 +636,7 @@ const rejectAction: ModelAction = {
   covers: [Coverage.Rejection],
   weight: 1,
   retried: Option.none(),
+  backedUp: Option.none(),
   apply: (model) =>
     Option.match(model.position, {
       onNone: () => model,
@@ -648,6 +663,7 @@ const grantAction: ModelAction = {
   covers: [],
   weight: 1,
   retried: Option.none(),
+  backedUp: Option.none(),
   apply: (m) => ({ ...logged(m, [new RoundsGranted({ sessionId, count: 1, note: "One more." })]), grants: m.grants + 1 }),
 }
 

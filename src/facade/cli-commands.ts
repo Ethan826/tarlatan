@@ -4,7 +4,7 @@
 // Program refuses a handoff without it.
 import { Schema } from "effect"
 import { GrantId, OpId, RulingId, TrancheId } from "../domain/ids.ts"
-import { CloseKind, RoundCount } from "../domain/session.ts"
+import { BackUpTarget, CloseKind, RoundCount } from "../domain/session.ts"
 
 /** `worktree create`: create and record the supervisor worktree. */
 export class CreateWorktree extends Schema.TaggedClass<CreateWorktree>()("CreateWorktree", {}) {}
@@ -72,8 +72,22 @@ export class RunRetry extends Schema.TaggedClass<RunRetry>()("RunRetry", {
   attest: Schema.Boolean,
 }) {}
 
+/**
+ * `back-up <target> [--keep-count] --note <reason> --attest`: the target,
+ * the open or an attempt's opId, whether `--keep-count` was given, the
+ * note as given, non-blank, and the attestation, which the parser
+ * requires.
+ */
+export class RunBackUp extends Schema.TaggedClass<RunBackUp>()("RunBackUp", {
+  target: BackUpTarget,
+  keepCount: Schema.Boolean,
+  note: Schema.String,
+  attest: Schema.Boolean,
+}) {}
+
 /** Any command the CLI reads. */
 export type CliCommand =
+  | RunBackUp
   | RunRetry
   | RecordRuling
   | OverruleFinding

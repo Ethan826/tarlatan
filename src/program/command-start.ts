@@ -16,7 +16,7 @@ import { Roles } from "../domain/roles.ts"
 import type { Revision } from "../domain/ids.ts"
 import type { SessionCommand } from "../domain/session.ts"
 import type { SessionState } from "../domain/session-state.ts"
-import { allowed, Allowed, type CommandChecks, holdRefusals } from "../features/command-rules.ts"
+import { allowed, Allowed, type CommandChecks, holdRefusals, logRefusals } from "../features/command-rules.ts"
 import { holdsInPlace, pinMatches } from "../features/launch-facts.ts"
 import type { LedgerSnapshot } from "../domain/ledger.ts"
 import { openSessionOf } from "../features/session-phases.ts"
@@ -174,6 +174,7 @@ export const ownerChecks = (worktreePassed: boolean, holds: CommandChecks["holds
   attested: false,
   snapshot: Option.none(),
   keptStart: Option.none(),
+  keptTarget: Option.none(),
 })
 
 /** Fails with {@link CommandRefused} unless the rules allow `command`. */
@@ -210,6 +211,22 @@ export const presumedChecks = (provider: Client, state: SessionState): CommandCh
  */
 export const requireUnheld = (command: SessionCommand, state: SessionState, presumed: CommandChecks) =>
   Arr.match(holdRefusals(command, state), {
+    onEmpty: () => Effect.void,
+    onNonEmpty: () => Effect.asVoid(requireAllowed(command, state, presumed)),
+  })
+
+/**
+ * Refuses `command` when the rules it judges from the log and the
+ * owner's options alone, before its worktree check, already refuse it
+ * (owner findings F1 of dogfood-8c and of its correction): for `back-up`,
+ * the hold, the state, the target and `--attest`, so a check that cannot
+ * run never hides them. The reasons are the rules' with `presumed`, which
+ * must carry the owner's real `attested`; the worktree check cannot change
+ * them once one of those rules refuses. Does nothing otherwise; the
+ * command's own checks then decide it.
+ */
+export const requireFromLog = (command: SessionCommand, state: SessionState, presumed: CommandChecks) =>
+  Arr.match(logRefusals(command, state, presumed), {
     onEmpty: () => Effect.void,
     onNonEmpty: () => Effect.asVoid(requireAllowed(command, state, presumed)),
   })

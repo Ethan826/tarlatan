@@ -8,7 +8,7 @@ import { OpId, Revision, WaiverId } from "./ids.ts"
 import { StepOutcome } from "./outcomes.ts"
 import { Role } from "./roles.ts"
 import { GrantedRounds, OverruledFinding, Ruling } from "./rulings.ts"
-import { CloseKind, SessionId } from "./session.ts"
+import { BackUpTarget, CloseKind, SessionId } from "./session.ts"
 import {
   BackUpIncomplete,
   BackUpRequested,
@@ -78,8 +78,12 @@ export type HeldRestore = typeof HeldRestore.Type
  * usable review's recorded findings, the overruled findings, each
  * named by its review and its finding id together, and the session's
  * grants of correction rounds in log order (`RoundsGranted`; the limit
- * they raise is computed from them, not stored). All are plain arrays
- * and structs, since `status` prints the state encoded.
+ * they raise is computed from them, not stored). `backUpTargets` are the
+ * line's back-up targets (dogfood-8c owner ruling 4): the open, then every
+ * usable finished attempt on the current line, oldest first, listed
+ * whether or not its tree was kept (status's `noKeptBackUpTree` names that
+ * gap). All are plain arrays and structs, since `status` prints the state
+ * encoded.
  */
 export const OpenSession = Schema.Struct({
   opened: SessionOpened,
@@ -92,6 +96,7 @@ export const OpenSession = Schema.Struct({
   overrules: Schema.Array(OverruledFinding),
   roundsGranted: Schema.Array(GrantedRounds),
   heldRestore: Schema.Option(HeldRestore),
+  backUpTargets: Schema.Array(BackUpTarget),
 })
 /** An open session's facts; see {@link OpenSession}. */
 export type OpenSession = typeof OpenSession.Type
@@ -137,10 +142,10 @@ export class Interrupted extends Schema.TaggedClass<Interrupted>()(
  * The last attempt, `opId` in role `role`, finished with `outcome` and
  * waits for the owner's handoff command. `usable` says whether the
  * outcome lets the session go on (plan "Outcomes and usable attempts");
- * an unusable one allows only `ruling add`, `rounds grant` and
- * `close --abandoned` (decision P11; `ruling add` is allowed in every
- * `AwaitingHandoff`, v0.2.0, dogfood-6b, and `rounds grant` likewise,
- * dogfood-7).
+ * an unusable one allows only `ruling add`, `rounds grant`, `back-up` to
+ * an earlier target and `close --abandoned` (decision P11; `ruling add`
+ * is allowed in every `AwaitingHandoff`, v0.2.0, dogfood-6b, `rounds
+ * grant` likewise, dogfood-7, and `back-up` likewise, dogfood-8c).
  */
 export class AwaitingHandoff extends Schema.TaggedClass<AwaitingHandoff>()(
   "AwaitingHandoff",
@@ -155,7 +160,9 @@ export class AwaitingHandoff extends Schema.TaggedClass<AwaitingHandoff>()(
 
 /**
  * The owner rejected attempt `fromOpId`'s handoff; only `ruling add`,
- * `rounds grant` and `close --abandoned` remain.
+ * `rounds grant`, `back-up` and `close --abandoned` remain. A completed
+ * back-up clears the rejection, whether it returns to the rejected
+ * attempt or to an earlier one (dogfood-8c).
  */
 export class Rejected extends Schema.TaggedClass<Rejected>()("Rejected", {
   session: OpenSession,

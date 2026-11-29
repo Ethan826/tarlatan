@@ -207,6 +207,7 @@ const checkedLaunch = <E>(context: SessionContext, plan: LaunchPlan<E>, read: Lo
       pinMatches: yield* pinReading(context, plan.provider),
       holds,
       keptStart: Option.none(),
+      keptTarget: Option.none(),
       ...facts,
     }
     yield* requireAllowed(plan.command, fold.state, checks)

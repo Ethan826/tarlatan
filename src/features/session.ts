@@ -44,6 +44,7 @@ import {
   newAttempt,
 } from "./session-attempts.ts"
 import {
+  backUpTargets,
   correctionsCounted,
   isWithdrawn,
   openLine,
@@ -126,6 +127,7 @@ const openedBy = (opened: SessionOpened): Running => ({
       overrules: [],
       roundsGranted: [],
       heldRestore: Option.none(),
+      backUpTargets: [],
     },
     rejected: Option.none(),
     line: openLine(opened),
@@ -317,14 +319,17 @@ const stateOf = (running: Running): SessionState =>
 
 /**
  * An open session's state: incomplete, then rejected, then the attempt at
- * the line's position. The session's corrections and reviewed tree are
- * the line's; a withdrawn attempt is never incomplete.
+ * the line's position. The session's corrections, reviewed tree and
+ * back-up targets are the line's (dogfood-8c owner ruling 4: the rules
+ * read the targets from the state); a withdrawn attempt is never
+ * incomplete.
  */
 const openState = (open: OpenRunning): SessionState => {
   const session: OpenSession = {
     ...open.session,
     corrections: correctionsCounted(open.line),
     reviewedTree: reviewedTreeOf(open.line),
+    backUpTargets: backUpTargets(open.line),
   }
   const incomplete = Arr.filter(
     session.attempts,

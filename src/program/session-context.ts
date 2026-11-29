@@ -149,8 +149,8 @@ export interface SessionCapabilities {
   readonly keeper: (identity: RecordedGitIdentity) => SnapshotKeeper
   /**
    * The restore of a kept tree onto a recorded worktree, its pre-check and
-   * its steps (dogfood-8b owner ruling 6): `retry` runs it, and `back-up`
-   * will.
+   * its steps (dogfood-8b owner ruling 6): `retry` and `back-up` run it,
+   * in the order they share (restore-command.ts; dogfood-8c).
    */
   readonly restorer: (identity: RecordedGitIdentity) => Restorer
   /** A fresh identifier slug for a session, operation, grant or waiver. */

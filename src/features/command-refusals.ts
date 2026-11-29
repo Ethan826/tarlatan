@@ -6,7 +6,7 @@ import { Array as Arr, Option, Schema } from "effect"
 import { Client } from "../domain/clients.ts"
 import { Hold } from "../domain/holds.ts"
 import { GrantId, OpId, Revision, RulingId } from "../domain/ids.ts"
-import type { StepEnded } from "../domain/session.ts"
+import { BackUpTarget, type StepEnded } from "../domain/session.ts"
 import { RestoreRequest, type SessionAttempt, SessionState } from "../domain/session-state.ts"
 import { openSessionOf } from "./session-phases.ts"
 
@@ -175,6 +175,25 @@ export class RestoreHeld extends Schema.TaggedClass<RestoreHeld>()("RestoreHeld"
  */
 export class NoKeptStart extends Schema.TaggedClass<NoKeptStart>()("NoKeptStart", { opId: OpId }) {}
 
+/**
+ * `back-up` to `target`, which is not one of the open session's back-up
+ * targets (dogfood-8c owner ruling 6; second review, finding 2): a
+ * superseded, withdrawn, unusable or unfinished attempt, or an opId the
+ * session did not launch. Only the open and the usable finished attempts
+ * on the current line are targets.
+ */
+export class NotABackUpTarget extends Schema.TaggedClass<NotABackUpTarget>()("NotABackUpTarget", {
+  target: BackUpTarget,
+}) {}
+
+/**
+ * `back-up` to `target`, whose tree the log does not record as kept
+ * (dogfood-8c owner ruling 6): a session opened under v0.1.x, with no
+ * `SnapshotKept(KeptAtOpen)`; an attempt launched before dogfood-8; or an
+ * end snapshot that was not kept.
+ */
+export class NoKeptTree extends Schema.TaggedClass<NoKeptTree>()("NoKeptTree", { target: BackUpTarget }) {}
+
 /** Schema for any reason a command is refused. */
 export const Refusal = Schema.Union([
   LockNotHeld,
@@ -199,6 +218,8 @@ export const Refusal = Schema.Union([
   FindingOverruledAlready,
   RestoreHeld,
   NoKeptStart,
+  NotABackUpTarget,
+  NoKeptTree,
 ])
 /** Any reason a command is refused; see {@link Refusal}. */
 export type Refusal = typeof Refusal.Type

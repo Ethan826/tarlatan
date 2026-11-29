@@ -12,6 +12,10 @@ import { BackUpRequested, RetryRequested, type SnapshotKept } from "../domain/ev
 import type { OpId, Revision } from "../domain/ids.ts"
 import {
   type AddRuling,
+  type BackUp,
+  type BackUpTarget,
+  BackUpToAttempt,
+  BackUpToOpen,
   CloseKinds,
   type GrantRounds,
   type Overrule,
@@ -37,6 +41,8 @@ import {
   LockNotHeld,
   movedHead,
   NoKeptStart,
+  NoKeptTree,
+  NotABackUpTarget,
   NotAttested,
   PinMismatch,
   Refusal,
@@ -70,7 +76,7 @@ export {
   LockNotHeld, WrongState, WorktreeCheckFailed, PinMismatch, HeldBy, ReportsNotIntact, NotAttested,
   SnapshotRefused, TreeChanged, CorrectionsExhausted, CorrectionsRemain, RoundsLimitUnsafe, NotIncomplete, WrongGrant, AlreadyAttested,
   HeadMoved, RulingUnknown, RulingSuperseded, FindingNotRecorded, FindingOverruledAlready, RestoreHeld, NoKeptStart,
-  Refusal,
+  NotABackUpTarget, NoKeptTree, Refusal,
 } from "./command-refusals.ts"
 
 /**
@@ -124,7 +130,11 @@ export interface SnapshotCheck {
  * readings already left out; `snapshot` is the snapshot taken for this
  * command, if one was; `keptStart` is, for `retry`, the log's
  * `SnapshotKept(KeptAtStart)` of the ended attempt, none when the log has
- * none or the command is not `retry` (dogfood-8b owner ruling 7).
+ * none or the command is not `retry` (dogfood-8b owner ruling 7);
+ * `keptTarget` is, for `back-up`, the open session's `SnapshotKept` of the
+ * tree its target restores (a review's start, another attempt's end, or
+ * the open), none when the log has none or the command is not `back-up`
+ * (dogfood-8c owner ruling 5).
  */
 export interface CommandChecks {
   readonly lockHeld: boolean
@@ -137,6 +147,7 @@ export interface CommandChecks {
   readonly attested: boolean
   readonly snapshot: Option.Option<SnapshotCheck>
   readonly keptStart: Option.Option<SnapshotKept>
+  readonly keptTarget: Option.Option<SnapshotKept>
 }
 
 /**
@@ -173,15 +184,24 @@ type Rule = (state: SessionState, checks: CommandChecks) => ReadonlyArray<Refusa
  * with no incomplete attempt, while the raised limit stays a safe
  * integer; `retry` in `Interrupted` with exactly one ended attempt,
  * attested, with the worktree check passing and the attempt's start tree
- * kept (dogfood-8b). While a restore holds the session, every command but
- * `status` is refused with `RestoreHeld`, except the same command again
- * and one close: `--interrupted` for a held retry, `--abandoned` for a
- * held back-up (dogfood-8b owner ruling 5). Every command but `status` needs the
+ * kept (dogfood-8b); `back-up`, each rule judged only once the one before
+ * it passes, so each refusal stands alone: the lock, no hold but its own,
+ * an open session with no incomplete attempt (`OpenNoAttempt`,
+ * `AwaitingHandoff` or `Rejected`), a target among the session's
+ * `backUpTargets`, `--attest`, the worktree check passing and the
+ * target's tree kept (dogfood-8c owner rulings 6 and 7; the hold right
+ * after the lock, as owner finding R2 of the correction asks, so
+ * `NotAttested` never joins `RestoreHeld`, and the lock in the same chain,
+ * so `LockNotHeld` never joins either, owner finding F6). While a restore holds the session, every
+ * command but `status` is refused with `RestoreHeld`, except the same
+ * command again (for `back-up`, the same target and `keepCount`) and one
+ * close: `--interrupted` for a held retry, `--abandoned` for a held
+ * back-up (dogfood-8b owner ruling 5; dogfood-8c owner ruling 7). Every command but `status` needs the
  * lock; the launches also need the worktree check, a HEAD on the
  * session's base, the pin and no non-quota hold, and each handoff its
  * reports, attestation and snapshot; `close --finished` also needs the
- * HEAD on the base. `ruling add`, `overrule`, `rounds grant` and
- * `close --unconverged` launch nothing and need no HEAD.
+ * HEAD on the base. `ruling add`, `overrule`, `rounds grant`, `retry`,
+ * `back-up` and `close --unconverged` launch nothing and need no HEAD.
  */
 export const allowed = (
   command: SessionCommand,
@@ -210,8 +230,101 @@ const rulesFor = (command: SessionCommand): ReadonlyArray<Rule> =>
     Match.tag("Overrule", (overrule) => [lock, heldFor(command), stateIs(awaitsCorrection), overrulable(overrule)]),
     Match.tag("GrantRounds", (grant) => [lock, heldFor(command), stateIs(openWithoutIncomplete), exactLimit(grant)]),
     Match.tag("Retry", () => [lock, heldFor(command), stateIs(retriable), attest, worktree, startKept]),
+    Match.tag("BackUp", (backUp) => [inTurn([lock, ...backUpBeforeWorktree(backUp), worktree, treeKept(backUp)])]),
     Match.exhaustive,
   )
+
+/**
+ * `back-up`'s rules judged in turn before its worktree check (dogfood-8c
+ * owner ruling 6), each reading only the log or the owner's options: the
+ * hold, the state, the target and then `--attest` (owner finding F1 of
+ * the correction).
+ */
+const backUpBeforeWorktree = (backUp: BackUp): ReadonlyArray<Rule> => [
+  heldFor(backUp),
+  stateIs(openWithoutIncomplete),
+  isBackUpTarget(backUp),
+  attest,
+]
+
+/**
+ * The reasons the rules refuse `command` for in `state` before its
+ * worktree check is judged, from the log and the owner's options alone
+ * (owner findings F1 of dogfood-8c and of its correction): for `back-up`,
+ * the first of its hold, state, target and `--attest` rules to refuse,
+ * which decides the command whatever the check would find, so Program
+ * reports it before running a check that could fail to run. None for
+ * every other command, and none when those rules pass.
+ */
+export const logRefusals = (
+  command: SessionCommand,
+  state: SessionState,
+  checks: CommandChecks,
+): ReadonlyArray<Refusal> =>
+  Match.value(command).pipe(
+    Match.tag("BackUp", (backUp) => inTurn(backUpBeforeWorktree(backUp))(state, checks)),
+    Match.orElse(() => noRefusal),
+  )
+
+/**
+ * The rules judged in turn (dogfood-8c owner ruling 6, review I3): the
+ * reasons of the first rule that refuses, so a later rule is judged only
+ * once every rule before it passes and each refusal stands alone; none
+ * when every rule passes.
+ */
+const inTurn =
+  (rules: ReadonlyArray<Rule>): Rule =>
+  (state, checks) =>
+    Arr.reduce(rules, noRefusal, (found, rule) => (Arr.isReadonlyArrayNonEmpty(found) ? found : rule(state, checks)))
+
+/** No reason to refuse: where {@link inTurn} starts. */
+const noRefusal: ReadonlyArray<Refusal> = []
+
+/** Whether two back-up targets are the same: both the open, or the same attempt. */
+const sameTarget = (one: BackUpTarget, other: BackUpTarget): boolean =>
+  Match.valueTags(one, {
+    BackUpToOpen: () => Schema.is(BackUpToOpen)(other),
+    BackUpToAttempt: (to) => Schema.is(BackUpToAttempt)(other) && other.opId === to.opId,
+  })
+
+/**
+ * `back-up`: the target is one of the open session's back-up targets, the
+ * open or a usable finished attempt on the current line (dogfood-8c owner
+ * rulings 4 and 6), otherwise `NotABackUpTarget`. Nothing to judge with
+ * no session open, where the state rule refuses.
+ */
+const isBackUpTarget =
+  (backUp: BackUp): Rule =>
+  (state) =>
+    Option.match(openSessionOf(state), {
+      onNone: () => [],
+      onSome: (session) =>
+        Arr.some(session.backUpTargets, (target) => sameTarget(target, backUp.target))
+          ? []
+          : [new NotABackUpTarget({ target: backUp.target })],
+    })
+
+/**
+ * `back-up` needs its target's tree kept by ref, as the log's
+ * `SnapshotKept` shows; Program passes it as `keptTarget` (dogfood-8c
+ * owner ruling 5), otherwise `NoKeptTree`.
+ */
+const treeKept =
+  (backUp: BackUp): Rule =>
+  (_state, checks) =>
+    Option.isSome(checks.keptTarget) ? [] : [new NoKeptTree({ target: backUp.target })]
+
+/**
+ * The held request a rerun of `backUp` may run under (dogfood-8c owner
+ * ruling 7): a back-up's with the same target and `keepCount`; its note is
+ * neither compared nor recorded.
+ */
+const sameBackUp =
+  (backUp: BackUp) =>
+  (request: RestoreRequest): boolean =>
+    Schema.is(BackUpRequested)(request) &&
+    sameTarget(request.target, backUp.target) &&
+    request.keepCount === backUp.keepCount
 
 /** Whether a held request is a retry's. */
 const isRetryRequest = (request: RestoreRequest): boolean => Schema.is(RetryRequested)(request)
@@ -228,13 +341,15 @@ const noRequest = (): boolean => false
 /**
  * The held requests `command` may still run under (dogfood-8b owner
  * ruling 5): any for `status`; a retry's for `retry` and
- * `close --interrupted`; a back-up's for `close --abandoned`; none for
- * every other command.
+ * `close --interrupted`; a back-up's for `close --abandoned`, and for
+ * `back-up` only one with the same target and `keepCount` (dogfood-8c
+ * owner ruling 7); none for every other command.
  */
 const holdExemption = (command: SessionCommand): ((request: RestoreRequest) => boolean) =>
   Match.value(command).pipe(
     Match.tag("Status", () => anyRequest),
     Match.tag("Retry", () => isRetryRequest),
+    Match.tag("BackUp", sameBackUp),
     Match.tag("SessionClose", (close) => closeExemption(close)),
     Match.orElse(() => noRequest),
   )

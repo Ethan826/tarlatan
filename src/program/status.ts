@@ -4,7 +4,9 @@
 // worktree check, a HEAD that moved from the open session's base (owner
 // ruling of 2026-11-23), the open session's correction limit (v0.2.0),
 // its line with the corrections counted and the restore it is held by,
-// with the result's paths, messages or reason (dogfood-8b),
+// with the result's paths, messages or reason (dogfood-8b), the back-up
+// targets in the state's `backUpTargets` and those whose restored tree was
+// not kept (dogfood-8c),
 // every ref under `refs/tarlatan/` by session with orphans marked, or why
 // that listing was skipped, and the open session's attempts with no kept
 // end tree (dogfood-8), the integrity of each recorded report and brief, the
@@ -21,11 +23,13 @@ import { Hold } from "../domain/holds.ts"
 import { GrantId, OpId } from "../domain/ids.ts"
 import { SessionKeptRefs } from "../domain/kept-snapshots.ts"
 import { ProcessEvidence } from "../domain/process.ts"
-import { type ReportRecorded, SnapshotKept } from "../domain/session-events.ts"
+import { BackUpTarget } from "../domain/session.ts"
+import type { ReportRecorded } from "../domain/session-events.ts"
 import { ArmedWaivers, HeldRestore, LineReport, type SessionAttempt, SessionState } from "../domain/session-state.ts"
 import { HeadMoved, movedHead } from "../features/command-refusals.ts"
 import { correctionLimit } from "../features/command-rules.ts"
 import { attemptsWithoutEndTree, keptRefsBySession } from "../features/kept-refs.ts"
+import { keptSnapshotsIn, targetsWithoutKeptTree } from "../features/kept-trees.ts"
 import { processEvidence } from "../features/process-evidence.ts"
 import { lineOf, lineReport } from "../features/session-line.ts"
 import { openSessionOf } from "../features/session-phases.ts"
@@ -190,6 +194,15 @@ export const StatusReport = Schema.Struct({
    * empty with no session open.
    */
   noKeptEndTree: Schema.Array(OpId),
+  /**
+   * The open session's back-up targets, among the state's `backUpTargets`,
+   * whose restored tree was not kept, so `back-up` to each is refused with
+   * `NoKeptTree` (dogfood-8c owner rulings 4 and 5, owner finding F2): the
+   * open with no `KeptAtOpen` of this session, a review with no kept start,
+   * an implementation or a correction with no kept end; empty with no
+   * session open.
+   */
+  noKeptBackUpTree: Schema.Array(BackUpTarget),
   reports: Schema.Array(ReportIntegrity),
   briefs: Schema.Array(BriefIntegrity),
   evidenceCaveat: Schema.String,
@@ -235,7 +248,11 @@ export const status = (context: StatusContext) =>
       keptRefs: yield* keptRefsOf(context, read.events),
       noKeptEndTree: Option.match(openSessionOf(fold.state), {
         onNone: () => [],
-        onSome: (session) => attemptsWithoutEndTree(session, keptEvents(read.events)),
+        onSome: (session) => attemptsWithoutEndTree(session, keptSnapshotsIn(read.events)),
+      }),
+      noKeptBackUpTree: Option.match(openSessionOf(fold.state), {
+        onNone: () => [],
+        onSome: (session) => targetsWithoutKeptTree(session, keptSnapshotsIn(read.events)),
       }),
       reports: yield* Effect.forEach(reportsOf(fold.state), (report) => integrityOf(context, report)),
       briefs: yield* Effect.forEach(attemptsOf(fold.state), (attempt) => briefIntegrityOf(context, attempt)),
@@ -257,10 +274,6 @@ const unrunCheck = (failure: WorktreeCheckUnrun | UnreadAtHead) =>
       : { verdict: Result.fail(Formatter.formatJson(failure)), head: Option.none() },
   )
 
-/** Every `SnapshotKept` in the log, of every session. */
-const keptEvents = (events: ReadonlyArray<ProjectEvent>): ReadonlyArray<SnapshotKept> =>
-  Arr.filter(events, Schema.is(SnapshotKept))
-
 /**
  * The kept refs listed in the recorded worktree's repository, grouped and
  * marked by Features; shown with the reason when the listing may be
@@ -274,7 +287,7 @@ const keptRefsOf = (context: StatusContext, events: ReadonlyArray<ProjectEvent>)
       Effect.match(context.capabilities.listKeptRefs(recorded), {
         onFailure: (unlisted): KeptRefsStatus => new KeptRefsSkipped({ reason: unlisted.reason }),
         onSuccess: (listing): KeptRefsStatus => {
-          const sessions = keptRefsBySession(listing.entries, keptEvents(events))
+          const sessions = keptRefsBySession(listing.entries, keptSnapshotsIn(events))
           return Option.match(listing.incomplete, {
             onNone: () => new KeptRefsListed({ sessions }),
             onSome: (reason) => new KeptRefsIncomplete({ sessions, reason }),

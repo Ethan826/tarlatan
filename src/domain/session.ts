@@ -1,6 +1,7 @@
 // The assisted session (plan "Assisted cycle", slices A1 and A2): its
 // identifiers, the ways a session closes, the owner's attestation, the
-// recorded worktree identity and the commands the owner gives. A session
+// recorded worktree identity, the commands the owner gives and a
+// back-up's target, which the command and the events share. A session
 // is one bounded task driven by owner commands; every handoff waits for
 // one. The session's states are in session-state.ts, its log events in
 // session-events.ts.
@@ -103,7 +104,11 @@ export class Implement extends Schema.TaggedClass<Implement>()(
 export class Review extends Schema.TaggedClass<Review>()("Review", {}) {}
 /** `correct`: launches the corrector with the owner's findings file. */
 export class Correct extends Schema.TaggedClass<Correct>()("Correct", {}) {}
-/** `reject`: refuses the awaiting handoff; only `ruling add`, `rounds grant` and `close --abandoned` remain. */
+/**
+ * `reject`: refuses the awaiting handoff; only `ruling add`, `rounds
+ * grant`, `back-up` and `close --abandoned` remain (dogfood-8c: a back-up
+ * clears the rejection).
+ */
 export class Reject extends Schema.TaggedClass<Reject>()("Reject", {}) {}
 /**
  * `step-ended`: the owner attests that attempt `opId`, reserved by grant
@@ -169,6 +174,40 @@ export class GrantRounds extends Schema.TaggedClass<GrantRounds>()("GrantRounds"
  */
 export class Retry extends Schema.TaggedClass<Retry>()("Retry", {}) {}
 
+/** A back-up to the session's open: its open tree, and the state `OpenNoAttempt`. */
+export class BackUpToOpen extends Schema.TaggedClass<BackUpToOpen>()("BackUpToOpen", {}) {}
+
+/**
+ * A back-up to finished attempt `opId`: the tree a review was given, or
+ * the end tree of an implementation or a correction, and the state
+ * awaiting its handoff.
+ */
+export class BackUpToAttempt extends Schema.TaggedClass<BackUpToAttempt>()("BackUpToAttempt", { opId: OpId }) {}
+
+/**
+ * Where a back-up returns the session (v0.2.0 design, "Back-up";
+ * dogfood-8b owner ruling 2): the open or one attempt, as tagged classes,
+ * never a string vocabulary. Defined here, beside the command that names
+ * it, and re-exported by the events (dogfood-8c owner ruling 2), so the
+ * command and the events share it without an import cycle.
+ */
+export const BackUpTarget = Schema.Union([BackUpToOpen, BackUpToAttempt])
+/** A back-up's target; see {@link BackUpTarget}. */
+export type BackUpTarget = typeof BackUpTarget.Type
+
+/**
+ * `back-up <target> [--keep-count] --note <reason> --attest`: restores the
+ * worktree to `target`'s kept tree and returns the session there, as if
+ * the later attempts had not happened (v0.2.0 design, "Back-up";
+ * dogfood-8c). `keepCount` is `--keep-count`: whether the corrections the
+ * back-up supersedes stay counted. The note and the attestation are not
+ * part of the command; the rules read the attestation from the checks.
+ */
+export class BackUp extends Schema.TaggedClass<BackUp>()("BackUp", {
+  target: BackUpTarget,
+  keepCount: Schema.Boolean,
+}) {}
+
 /** Schema for any owner command of the assisted session. */
 export const SessionCommand = Schema.Union([
   Status,
@@ -183,6 +222,7 @@ export const SessionCommand = Schema.Union([
   Overrule,
   GrantRounds,
   Retry,
+  BackUp,
 ])
 /** Any owner command; see {@link SessionCommand}. */
 export type SessionCommand = typeof SessionCommand.Type

@@ -12,6 +12,7 @@ import { KeptPoint, KeptRef } from "./kept-snapshots.ts"
 import { Role } from "./roles.ts"
 import {
   Attestation,
+  BackUpTarget,
   CloseKind,
   GrantNote,
   RecordedGitIdentity,
@@ -231,20 +232,8 @@ export class RetryUnverified extends Schema.TaggedClass<RetryUnverified>()("Retr
   reason: Schema.String,
 }) {}
 
-/** A back-up to the session's open: its open tree, and the state `OpenNoAttempt`. */
-export class BackUpToOpen extends Schema.TaggedClass<BackUpToOpen>()("BackUpToOpen", {}) {}
-
-/** A back-up to finished attempt `opId`: its end tree, and the state awaiting its handoff. */
-export class BackUpToAttempt extends Schema.TaggedClass<BackUpToAttempt>()("BackUpToAttempt", { opId: OpId }) {}
-
-/**
- * Where a back-up returns the session (v0.2.0 design, "Back-up";
- * dogfood-8b owner ruling 2): the open or one attempt, as tagged classes,
- * never a string vocabulary.
- */
-export const BackUpTarget = Schema.Union([BackUpToOpen, BackUpToAttempt])
-/** A back-up's target; see {@link BackUpTarget}. */
-export type BackUpTarget = typeof BackUpTarget.Type
+/** A back-up's target, defined beside the `back-up` command (dogfood-8c owner ruling 2); see session.ts. */
+export { BackUpTarget, BackUpToAttempt, BackUpToOpen } from "./session.ts"
 
 /**
  * `back-up` asked to restore session `sessionId`'s worktree to `target`'s

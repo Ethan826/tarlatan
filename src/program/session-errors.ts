@@ -3,7 +3,7 @@
 // failure the facade reports; each states what was written before it.
 import { Schema } from "effect"
 import { Client } from "../domain/clients.ts"
-import { RetryIncomplete, RetryUnverified } from "../domain/events.ts"
+import { BackUpIncomplete, BackUpUnverified, RetryIncomplete, RetryUnverified } from "../domain/events.ts"
 import { GrantId } from "../domain/ids.ts"
 import { RestoreRefused } from "../domain/restore.ts"
 import { Refusal } from "../features/command-rules.ts"
@@ -36,6 +36,28 @@ export class RetryRefused extends Schema.TaggedError<RetryRefused>()("RetryRefus
  */
 export class RetryHeld extends Schema.TaggedError<RetryHeld>()("RetryHeld", {
   event: Schema.Union([RetryIncomplete, RetryUnverified]),
+}) {}
+
+/**
+ * The restore's pre-check refused `back-up` (v0.2.0 design, "The
+ * restore", step 1; dogfood-8c owner ruling 8): `refusal` names the check
+ * and the paths to move. Nothing was appended and nothing in the worktree
+ * was touched; a held back-up stays held. The owner moves the paths and
+ * runs `back-up` again.
+ */
+export class BackUpRefused extends Schema.TaggedError<BackUpRefused>()("BackUpRefused", {
+  refusal: RestoreRefused,
+}) {}
+
+/**
+ * `back-up` ran the restore and appended `event`, an incomplete or
+ * unverified result: the session stays held, and the owner fixes the
+ * paths and runs the same `back-up` again or closes `--abandoned`
+ * (dogfood-8c owner ruling 9, the owner's ruling for `retry` applied). The
+ * facade prints it on stderr with exit 1, as every failure.
+ */
+export class BackUpHeld extends Schema.TaggedError<BackUpHeld>()("BackUpHeld", {
+  event: Schema.Union([BackUpIncomplete, BackUpUnverified]),
 }) {}
 
 /**

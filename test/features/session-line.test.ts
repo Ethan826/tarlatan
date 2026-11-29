@@ -12,7 +12,7 @@ import { Intended, type ProjectEvent, Waived } from "../../src/domain/events.ts"
 import { type OpId, type Revision, WaiverId } from "../../src/domain/ids.ts"
 import { ChangesRequested, Crashed, Success, Unclassified } from "../../src/domain/outcomes.ts"
 import { type Role, Roles } from "../../src/domain/roles.ts"
-import { CloseKinds, Correct, Implement, Retry, Review, SessionClose } from "../../src/domain/session.ts"
+import { BackUp, CloseKinds, Correct, Implement, Retry, Review, SessionClose } from "../../src/domain/session.ts"
 import {
   AwaitingHandoff,
   OnCurrentLine,
@@ -37,6 +37,7 @@ import {
   type SessionLine,
   supersededAttempts,
 } from "../../src/features/session-line.ts"
+import { backUpKept, keptSnapshotsIn } from "../../src/features/kept-trees.ts"
 import { openSessionOf } from "../../src/features/session-phases.ts"
 import { foldSession } from "../../src/features/session.ts"
 import { decide, good, ok, refusals } from "./command-fixtures.ts"
@@ -61,6 +62,7 @@ import {
   initialModel,
   justRetried,
   keptEndIn,
+  keptForTarget,
   keptStartIn,
   type Model,
   type ModelAction,
@@ -121,6 +123,7 @@ const agreesWithModel = (model: Model) => {
   expect(session.corrections).toBe(Arr.length(model.counted))
   expect(session.reviewedTree).toEqual(model.reviewed)
   expect(backUpTargets(line)).toEqual(modelTargets(model))
+  expect(session.backUpTargets).toEqual(modelTargets(model))
   const expected = modelState(model)
   expect(kindOf(state)).toBe(expected.kind)
   expect(awaitedIn(state)).toEqual(Option.map(expected.awaited, opId))
@@ -247,6 +250,30 @@ const retryAllowed = (step: RunStep) =>
     },
   )
 
+/**
+ * A generated back-up is one the command can append (dogfood-8c task,
+ * "Tests"): the rules allow `back-up` with its target and keep-count in
+ * the log before it, given the kept tree read from that log by the model
+ * (`keptForTarget`), so rules whose targets differ from the line's fail
+ * here; and Features' own lookup of that tree, which Program passes to the
+ * rules, finds the same snapshot. A rerun of a held back-up is checked the
+ * same way.
+ */
+const backUpAllowed = (step: RunStep) =>
+  Option.match(
+    Option.flatMap(step.action, (action) => action.backedUp),
+    {
+      onNone: () => undefined,
+      onSome: (request) => {
+        const log = step.before.events
+        const kept = keptForTarget(step.before, request.target)
+        const command = new BackUp({ target: request.target, keepCount: request.keepCount })
+        expect(decide(command, log, { ...good, keptTarget: kept })).toEqual(ok)
+        expect(backUpKept(sessionIn(log), request.target, keptSnapshotsIn(log))).toEqual(kept)
+      },
+    },
+  )
+
 /** The command that launches `role`. */
 const launchCommandOf = (role: Role) =>
   role === Roles.Implementer ? new Implement() : role === Roles.Reviewer ? new Review() : new Correct()
@@ -347,6 +374,7 @@ const choicesArbitrary = Arbitrary.array(
 const agreesAlong = (steps: ReadonlyArray<RunStep>) => {
   const models = Arr.map(steps, (step) => step.model)
   Arr.forEach(steps, retryAllowed)
+  Arr.forEach(steps, backUpAllowed)
   Arr.forEach(steps, launchFaithful)
   Arr.forEach(models, agreesWithModel)
   Arr.forEach(models, (model, index) =>

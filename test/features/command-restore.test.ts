@@ -3,7 +3,9 @@
 // hand-built in `AwaitingHandoff`, where every command would otherwise
 // run, so each refusal names `RestoreHeld` and not only the state; a held
 // retry in `Interrupted` refuses every command but the rerun and
-// `close --interrupted`, again naming `RestoreHeld`. `retry` is refused
+// `close --interrupted`, again naming `RestoreHeld`, `back-up` among them
+// (dogfood-8c: a held back-up lets only its own rerun, with the same
+// target and keep-count, and `close --abandoned` run). `retry` is refused
 // outside `Interrupted`, with a failing worktree check, without
 // `--attest` and with no kept start tree, each on its own.
 import { describe, expect, it } from "@effect/vitest"
@@ -14,6 +16,7 @@ import { KeptAtStart } from "../../src/domain/kept-snapshots.ts"
 import { Roles } from "../../src/domain/roles.ts"
 import {
   AddRuling,
+  BackUp,
   type CloseKind,
   CloseKinds,
   Correct,
@@ -72,8 +75,11 @@ const keptStart = new SnapshotKept({
   excludeDigest: hash,
 })
 
-/** Every check met, with attempt 1's start tree kept. */
-const withKept: CommandChecks = { ...good, keptStart: Option.some(keptStart) }
+/** Every check met, with attempt 1's start tree kept, and a back-up's target tree kept too. */
+const withKept: CommandChecks = { ...good, keptStart: Option.some(keptStart), keptTarget: Option.some(keptStart) }
+
+/** The rerun of the held back-up of the fixtures: the same target, attempt 1, and the same keep-count. */
+const backUpRerun = new BackUp({ target: toAttempt(1), keepCount: false })
 
 /** Every session command but `status`. */
 const commands: ReadonlyArray<SessionCommand> = [
@@ -87,6 +93,9 @@ const commands: ReadonlyArray<SessionCommand> = [
   new Overrule({ findingId: "F1" }),
   new GrantRounds({ count: 1 }),
   new Retry(),
+  backUpRerun,
+  new BackUp({ target: toAttempt(2), keepCount: false }),
+  new BackUp({ target: toAttempt(1), keepCount: true }),
   new SessionClose({ how: CloseKinds.Finished }),
   new SessionClose({ how: CloseKinds.Unconverged }),
   new SessionClose({ how: CloseKinds.Interrupted }),
@@ -124,10 +133,10 @@ describe("a held back-up", () => {
     })
   })
 
-  it("refuses every command but close --abandoned with RestoreHeld among the reasons", () => {
+  it("refuses every command but the matching rerun and close --abandoned with RestoreHeld among the reasons", () => {
     const held = new RestoreHeld({ request: backUpRequested(toAttempt(1)) })
     Arr.forEach(pairs(Object.values(heldLogs)), ({ log, command }) => {
-      if (isClose(command, CloseKinds.Abandoned)) expect(decide(command, log, withKept)).toEqual(ok)
+      if (isClose(command, CloseKinds.Abandoned) || command === backUpRerun) expect(decide(command, log, withKept)).toEqual(ok)
       else expect(heldReasons(command, log)).toEqual([held])
     })
   })

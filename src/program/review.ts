@@ -20,7 +20,7 @@
 // `ReportRecorded`, and then, as for every role, the end tree it found,
 // `SnapshotKept(KeptAtEnd)`, when its fresh snapshot was kept.
 import { type Cause, Effect, Option, Result, String } from "effect"
-import { MalformedFindings } from "../domain/findings.ts"
+import { type Findings, MalformedFindings } from "../domain/findings.ts"
 import { FindingsRecorded, HandoffApproved, type ProjectEvent, ReviewChecked, SnapshotTaken } from "../domain/events.ts"
 import type { OpId, Revision } from "../domain/ids.ts"
 import { codexReviewArgv } from "../domain/profiles.ts"
@@ -222,8 +222,20 @@ const notUtf8Reason = "the final message is not valid UTF-8"
 const publishDraft = (context: SessionContext, session: OpenSession, handoff: string) =>
   Option.match(Option.flatMap(findingsOf(handoff), Result.getSuccess), {
     onNone: () => Effect.void,
-    onSome: (findings) =>
-      Effect.flatMap(utf8Bytes(renderFindingsDraft(findings)), (bytes) =>
-        Effect.asVoid(context.capabilities.stateFiles.publish(findingsDraftPath(context.settings.stateDir, session), bytes)),
-      ),
+    onSome: (findings) => publishFindingsDraft(context, session, findings),
   })
+
+/**
+ * Publishes `findings`, rendered for the owner to edit, as the session's
+ * draft at {@link findingsDraftPath}, replacing any draft there: a review
+ * whose findings decode publishes its own, and a back-up to a review puts
+ * that review's recorded findings back (v0.2.0 design, "Back-up").
+ */
+export const publishFindingsDraft = (
+  context: SessionContext,
+  session: OpenSession,
+  findings: Findings,
+): Effect.Effect<void, StateFileFailed> =>
+  Effect.flatMap(utf8Bytes(renderFindingsDraft(findings)), (bytes) =>
+    Effect.asVoid(context.capabilities.stateFiles.publish(findingsDraftPath(context.settings.stateDir, session), bytes)),
+  )

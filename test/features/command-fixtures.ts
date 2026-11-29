@@ -52,6 +52,7 @@ export const good: CommandChecks = {
   attested: true,
   snapshot: Option.some({ tree: treeA, passedRawChecks: true }),
   keptStart: Option.none(),
+  keptTarget: Option.none(),
 }
 /** Every observed fact failing; a worktree check that failed read no HEAD. */
 export const broken: CommandChecks = {
@@ -65,6 +66,7 @@ export const broken: CommandChecks = {
   attested: false,
   snapshot: Option.none(),
   keptStart: Option.none(),
+  keptTarget: Option.none(),
 }
 export const codex: CommandChecks = { ...good, provider: Clients.Codex }
 

@@ -10,6 +10,7 @@
 // A1, 2026-11-19): run `bun src/facade/main.ts --config <path> <command>`.
 import { Cause, Console, Effect, Formatter, Match, Option, Result, Schema } from "effect"
 import {
+  BackedUp,
   FindingOverruled,
   HandoffRejected,
   RoundsGranted,
@@ -21,6 +22,7 @@ import {
   WorktreeCreated,
 } from "../domain/events.ts"
 import { AttemptRecorded } from "../program/attempt.ts"
+import { backUp } from "../program/back-up.ts"
 import { correct } from "../program/correct.ts"
 import { closeFinished, reject } from "../program/handoff.ts"
 import { implement } from "../program/implement.ts"
@@ -126,6 +128,7 @@ const run = (command: Exclude<CliCommand, ShowStatus | EndStep | CloseSession>) 
     Match.tag("OverruleFinding", (finding) => printed(FindingOverruled, overrule(env.context, finding))),
     Match.tag("GrantRoundsCommand", (grant) => printed(RoundsGranted, grantRounds(env.context, grant))),
     Match.tag("RunRetry", (options) => printed(StepRetried, retry(env.context, options))),
+    Match.tag("RunBackUp", (options) => printed(BackedUp, backUp(env.context, options))),
     Match.exhaustive,
   )
 

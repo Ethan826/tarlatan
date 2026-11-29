@@ -17,17 +17,25 @@
 //   overrule <findingId> --note <reason>
 //   rounds grant <n> --note <reason>
 //   retry --note <reason> --attest
+//   back-up open|<opId> [--keep-count] --note <reason> --attest
 //
-// The texts of `ruling add`, `overrule`, `rounds grant` and `retry` are
-// required and kept as given, line breaks included; one that is empty or
-// only whitespace is a usage error (v0.2.0, dogfood-6b, dogfood-7,
-// dogfood-8b). The count of `rounds grant` is decimal digits with no sign
-// and no leading zero, a safe integer of at least 1; among the closes
-// `--attest` goes only with `--finished`, and `retry` without it is a
-// usage error.
+// The texts of `ruling add`, `overrule`, `rounds grant`, `retry` and
+// `back-up` are required and kept as given, line breaks included; one that
+// is empty or only whitespace is a usage error (v0.2.0, dogfood-6b,
+// dogfood-7, dogfood-8b, dogfood-8c). The count of `rounds grant` is
+// decimal digits with no sign and no leading zero, a safe integer of at
+// least 1; among the closes `--attest` goes only with `--finished`, and
+// `retry` or `back-up` without it is a usage error.
 import { Array as Arr, Option, Record, Result, Schema, String } from "effect"
 import { GrantId, OpId, RulingId, TrancheId } from "../domain/ids.ts"
-import { type CloseKind, CloseKinds, RoundCount } from "../domain/session.ts"
+import {
+  type BackUpTarget,
+  BackUpToAttempt,
+  BackUpToOpen,
+  type CloseKind,
+  CloseKinds,
+  RoundCount,
+} from "../domain/session.ts"
 import {
   type CliCommand,
   CloseSession,
@@ -39,6 +47,7 @@ import {
   OverruleFinding,
   RecordRuling,
   RejectHandoff,
+  RunBackUp,
   RunCorrect,
   RunImplement,
   RunReview,
@@ -57,6 +66,7 @@ export {
   OverruleFinding,
   RecordRuling,
   RejectHandoff,
+  RunBackUp,
   RunCorrect,
   RunImplement,
   RunReview,
@@ -108,7 +118,8 @@ export const usage =
   "session close --abandoned|--interrupted|--unconverged [--note <text>] | " +
   "session close --finished --attest [--note <text>] | " +
   "ruling add --text <text> [--supersedes <rulingId>] | overrule <findingId> --note <reason> | " +
-  "rounds grant <n> --note <reason> | retry --note <reason> --attest)\n" +
+  "rounds grant <n> --note <reason> | retry --note <reason> --attest | " +
+  "back-up open|<opId> [--keep-count] --note <reason> --attest)\n" +
   "A launch waits until its client's output closes, and tarlatan never signals a client. If a launch does " +
   "not return after its client exited, a process the client started still holds its output: interrupt " +
   "tarlatan, then run status, step-ended <opId> --grant <grantId>, then session close --interrupted."
@@ -142,6 +153,7 @@ const commands: ReadonlyArray<CommandParser> = [
   [["overrule"], (rest) => overruleOf(rest)],
   [["rounds", "grant"], (rest) => roundsGrantOf(rest)],
   [["retry"], (rest) => Result.flatMap(flagsOf(rest, { valued: ["--note"], switches: ["--attest"] }), retryOf)],
+  [["back-up"], (rest) => backUpOf(rest)],
 ]
 
 /** The command the words name, parsed with its own flags. */
@@ -327,6 +339,43 @@ const retryOf = (flags: Flags): Result.Result<CliCommand, UsageError> =>
     Arr.contains(flags.switches, "--attest")
       ? Result.succeed(new RunRetry({ note, attest: true }))
       : failed("retry needs --attest"),
+  )
+
+/** The word that names the session's open as a back-up's target; it never names an attempt. */
+const openTargetWord = "open"
+
+/**
+ * `back-up <target> [--keep-count] --note <reason> --attest` (dogfood-8c
+ * owner ruling 3): the first word is the target, `open` or an operation
+ * id; a missing target, or a first word that starts with `--`, is a usage
+ * error, as for `step-ended`. Then, in any order, the required, non-blank
+ * note and the switches `--keep-count` and `--attest`.
+ */
+const backUpOf = (rest: ReadonlyArray<string>): Result.Result<CliCommand, UsageError> =>
+  Option.match(Option.filter(Arr.head(rest), (word) => !String.startsWith(flagPrefix)(word)), {
+    onNone: () => failed("back-up needs a target: open or an operation id"),
+    onSome: (word) =>
+      Result.flatMap(backUpTargetOf(word), (target) =>
+        Result.flatMap(backUpFlags(Arr.drop(rest, 1)), (flags) => backUpWith(target, flags)),
+      ),
+  })
+
+/** The flags `back-up` reads after its target. */
+const backUpFlags = (args: ReadonlyArray<string>) =>
+  flagsOf(args, { valued: ["--note"], switches: ["--keep-count", "--attest"] })
+
+/** The target `word` names: the open for {@link openTargetWord}, otherwise an operation id, decoded. */
+const backUpTargetOf = (word: string): Result.Result<BackUpTarget, UsageError> =>
+  word === openTargetWord
+    ? Result.succeed(new BackUpToOpen())
+    : Result.map(decoded(OpId, word), (opId) => new BackUpToAttempt({ opId }))
+
+/** `back-up`'s command once its target decoded: the note is required and `--attest` too. */
+const backUpWith = (target: BackUpTarget, flags: Flags): Result.Result<CliCommand, UsageError> =>
+  Result.flatMap(requiredText(flags, "--note"), (note) =>
+    Arr.contains(flags.switches, "--attest")
+      ? Result.succeed(new RunBackUp({ target, keepCount: Arr.contains(flags.switches, "--keep-count"), note, attest: true }))
+      : failed("back-up needs --attest"),
   )
 
 /** The count `word` gives, or a usage error naming the word. */
