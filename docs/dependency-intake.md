@@ -288,9 +288,11 @@ Added 2026-11-15. No new package: both ship inside the pinned `effect`.
   `node_modules` is, by the owner's ruling of 2026-11-29: their quality
   gate is their own repository's (decision-core-architecture keeps
   reviewed prose exceptions there), and the hash pin stops local edits.
-- Unknown: whether Codex, launched by tarlatan as the reviewer, reads
-  `.claude/skills/`; it may read the user's `~/.codex` and
-  `~/.agents/skills` instead. Open with the owner.
+- Codex, launched by tarlatan as the reviewer, does not read
+  `.claude/skills/`; it reads the repository's `.agents/skills` and
+  `.codex/skills`, and the user's `~/.agents/skills` and `~/.codex`
+  (`research/live/codex-discovery-2026-11-29.md`). The reviewer does not
+  see these copies yet.
 - License: MIT, as the source repository.
 
 ## Considered and declined
