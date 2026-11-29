@@ -1,0 +1,17 @@
+{
+  "source": "https://github.com/Ethan826/skills",
+  "commit": "a76e6ef3a33a086e144ca5f8b1d9460efd3ff5bb",
+  "path": "skills/",
+  "files": {
+    "decision-core-architecture/SKILL.md": "1fc12b49303332fecf774b6c9c961bf7ed73bb3344fa85c0186ebcf726fce012",
+    "decision-core-architecture/diagram/onion.svg": "edbeb815fbb8486a3f76a43df9e19f201f7e348ce07829dd3bc940d564a764c7",
+    "decision-core-architecture/diagram/onion.ts": "a1521687711810980746c47d6d612546eaa44111b7205804df8f9e8e12049445",
+    "decision-core-architecture/prose.keep.json": "116e60fe540cba94eaa7e69edba3d4de6ee81cb9dfda0be11e820b41146a5bc3",
+    "effect-v4/SKILL.md": "7e21128b913f66c96a37c9d7fa0dfad76d2f28a5c79e8e8b8c201adff27035c5",
+    "effect-v4/lint/README.md": "68b807a6e164702040ac131f8bd4f19ca6518cc36f1728b841fd936137d21abc",
+    "effect-v4/lint/eslint.rules.js": "947c1b325901c2dc830c20772659ca3df342d3ab39a3629a8565e734ccda0d89",
+    "readable-functional-code/SKILL.md": "37b1c9e3d4aaf3e74366888533149f7f30f223cb0aba2bf31b6fe53e853779eb",
+    "readable-functional-code/tsdoc/tsdoc-gate.ts": "37649ab23c6a124c6f5f598e37570918f28fb574fa279da312e08234ba14aacd",
+    "readable-functional-code/typescript.md": "ff2c5524ef7b5832b8502cae0fdee20bb024eb97464e8d9efebcabc6da0ab662"
+  }
+}

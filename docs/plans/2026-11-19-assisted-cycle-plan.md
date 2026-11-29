@@ -2497,3 +2497,14 @@ stderr, exit 1; one unverified event per command (`RetryUnverified`,
 `BackUpUnverified`); `retry` requires the startup worktree check. Also
 approved: a `tl-coordinator` skill drafted locally for the owner's
 review, and the tl and coordinator fit items on the roadmap.
+
+Owner rulings (2026-11-29): vendored skills are a must for tarlatan's
+own development; `effect-v4`, `readable-functional-code` and
+`decision-core-architecture` are vendored in `.claude/skills/` from the
+skills repository at a76e6ef, pinned by `VENDORED.json` and
+`test/docs/vendored-skills.test.ts` (three mutants: an edited, an added
+and a removed file each fail it), and excluded from the prose gate and
+ESLint as `node_modules` is. A coordinator change, outside a session;
+the dogfood-8b session open meanwhile runs on its own base without them.
+The `tl-coordinator` skill is drafted in the skills repository,
+uncommitted, for the owner's review.

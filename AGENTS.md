@@ -65,7 +65,10 @@ and leaves every decision to the core. Persistent state lives in the shell and p
 pure functions.
 
 Load the skills `effect-v4` and `readable-functional-code` before writing
-or reviewing code in `src/` or `test/`.
+or reviewing code in `src/` or `test/`. Copies of them and of
+`decision-core-architecture` are vendored in `.claude/skills/`, pinned by
+`.claude/skills/VENDORED.json` and its test; refresh them only as
+`docs/dependency-intake.md` describes, never by editing a copy.
 
 - TypeScript with Effect v4 (skill `effect-v4`). Exact pins and a
   committed lockfile once installation is approved.

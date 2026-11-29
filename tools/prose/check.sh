@@ -1,7 +1,8 @@
 #!/bin/sh
 # Prose gate: runs tell_lint.py over every Markdown file the repository tracks
-# or has not yet ignored, except docs/plans/ and the must-fail fixtures under
-# lint-fixtures/prose/. Any blocking finding fails the run. With arguments, it
+# or has not yet ignored, except docs/plans/, the must-fail fixtures under
+# lint-fixtures/prose/ and the vendored skills under .claude/skills/ (pinned
+# by hash in .claude/skills/VENDORED.json and gated in their own repository). Any blocking finding fails the run. With arguments, it
 # checks exactly those files instead (the test uses this on the fixtures).
 # A file may have reviewed exceptions in tools/prose/keep/<path with / as _>.json.
 set -eu
@@ -11,7 +12,7 @@ if [ "$#" -gt 0 ]; then
   files=$(printf '%s\n' "$@")
 else
   files=$(git ls-files --cached --others --exclude-standard -- '*.md' \
-    ':!docs/plans/**' ':!lint-fixtures/prose/**' ':!node_modules/**' | sort -u)
+    ':!docs/plans/**' ':!lint-fixtures/prose/**' ':!node_modules/**' ':!.claude/skills/**' | sort -u)
 fi
 
 if [ -z "$files" ]; then

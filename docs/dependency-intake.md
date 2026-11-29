@@ -259,6 +259,40 @@ Added 2026-11-15. No new package: both ship inside the pinned `effect`.
 - License: SQLite is public domain; Bun is MIT.
 - Pinning: by the Bun version (`bun-version: 1.3.6` in CI).
 
+## Vendored skills: effect-v4, readable-functional-code, decision-core-architecture (2026-11-29)
+
+- Why: tarlatan launches Claude with `--setting-sources project,local`
+  (owner ruling L03), so the owner's user skills never reach the
+  implementer or the corrector. AGENTS.md tells them to load these three
+  skills; without copies in the repository they had only AGENTS.md's
+  summary and the lint. The owner ruled vendoring a must for tarlatan's
+  own development (2026-11-29).
+- Source: the owner's skills repository
+  (github.com/Ethan826/skills), `skills/effect-v4`,
+  `skills/readable-functional-code` and
+  `skills/decision-core-architecture`, at commit
+  a76e6ef3a33a086e144ca5f8b1d9460efd3ff5bb, taken with `git archive`
+  of that commit (not a working tree), copied unchanged into
+  `.claude/skills/`.
+- Footprint: ten text files (Markdown, JSON, an SVG, and the skills'
+  bundled lint config, diagram generator and TSDoc gate). None is
+  imported by `src/` or run by any script.
+- Pinning: `.claude/skills/VENDORED.json` names the source and the full
+  commit and records each file's SHA-256;
+  `test/docs/vendored-skills.test.ts` fails when a file is edited, added
+  or removed (each shown by a mutant on 2026-11-29). To refresh: archive
+  a reviewed commit, replace the directories, rewrite the manifest, and
+  record the new commit here.
+- Gates: `.claude/skills/**` is excluded from the prose gate
+  (`tools/prose/check.sh`) and from ESLint (`eslint.config.js`), as
+  `node_modules` is, by the owner's ruling of 2026-11-29: their quality
+  gate is their own repository's (decision-core-architecture keeps
+  reviewed prose exceptions there), and the hash pin stops local edits.
+- Unknown: whether Codex, launched by tarlatan as the reviewer, reads
+  `.claude/skills/`; it may read the user's `~/.codex` and
+  `~/.agents/skills` instead. Open with the owner.
+- License: MIT, as the source repository.
+
 ## Considered and declined
 
 - oxlint and biome: see above.

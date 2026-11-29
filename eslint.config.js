@@ -3,5 +3,5 @@ import { buildConfig } from "./eslint.rules.js"
 
 export default buildConfig({
   tsconfigRootDir: fileURLToPath(new URL(".", import.meta.url)),
-  ignores: ["lint-fixtures/**", "research/**"],
+  ignores: ["lint-fixtures/**", "research/**", ".claude/skills/**"],
 })
