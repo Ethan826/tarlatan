@@ -2479,3 +2479,21 @@ and cherry-picked onto `assisted`. About $54.55 of Claude usage across
 dogfood-8 to 8a5 (six sessions), the task review (208,117 tokens) and
 sixteen Codex reviews. Slice 3's first half is complete; next,
 dogfood-8b (the session line, `back-up`, `retry`).
+
+## Dogfood-8b (2026-11-29)
+
+Owner instruction (2026-11-28, "Execute please"): run dogfood-8b as
+dogfood-8 ran, under the same standing authorizations. Coordinator
+call: slice 3's second half runs as two cycles, dogfood-8b (every retry
+and back-up event, the line as a pure fold with a reference-model
+property test, the hold, and `retry`) and dogfood-8c (the `back-up`
+command and its status), since smaller tasks converged faster in
+dogfood-8. The task states its input domain (durable-effect item 21).
+
+Owner rulings (2026-11-29) on [the task](2026-11-29-dogfood-8b-task.md)
+and [its review](2026-11-29-dogfood-8b-task-review.md): an incomplete
+or unverified retry appends its event and fails with `RetryHeld` on
+stderr, exit 1; one unverified event per command (`RetryUnverified`,
+`BackUpUnverified`); `retry` requires the startup worktree check. Also
+approved: a `tl-coordinator` skill drafted locally for the owner's
+review, and the tl and coordinator fit items on the roadmap.
