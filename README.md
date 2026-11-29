@@ -2,11 +2,11 @@
 
 ![Two hands over a framed sketch on a dark table: one lifts the corner of the sheet, the other marks it with a red pencil, beside a book bound in tarlatan](docs/artwork/tarlatan.png)
 
-Tarlatan is a small personal supervisor for coding agents. It drives unmodified Claude Code and Codex CLIs through tranches of work on one repository. Within a tranche, one agent implements, a fresh and independent process reviews, and the implementer corrects if the review asks for changes. Then the user approves before the next tranche starts. By default Claude implements and corrects and Codex reviews; the client for each role is configurable.
+Tarlatan is a supervisor for coding agents, in pre-release. It drives unmodified Claude Code and Codex CLIs through tranches of work on one repository. Within a tranche, one agent implements, a fresh and independent process reviews, and the implementer corrects if the review asks for changes. Then the user approves before the next tranche starts. By default Claude implements and corrects and Codex reviews; the client for each role is configurable.
 
 Tarlatan is meant to pace its launches against the user's subscription usage windows, start every step with fresh context, and keep durable checkpoints so a crash or restart does not lose its place.
 
-The [API reference](https://ethan826.github.io/tarlatan/) documents every exported declaration in `src/` from its TSDoc. CI rebuilds it on each push to `main`. For the design in plain words, read [docs/how-it-works.md](docs/how-it-works.md).
+The website, [tarlatan.org](https://tarlatan.org), describes the project and how to try a tagged release. The [API reference](https://tarlatan.org/api/) documents every exported declaration in `src/` from its TSDoc. CI rebuilds both on each push to `main`. For the design in plain words, read [docs/how-it-works.md](docs/how-it-works.md).
 
 ## Status
 
@@ -49,7 +49,7 @@ Imports point inward. Domain imports nothing. Features and Format are the pure c
 
 ## How it works
 
-For sequence diagrams of a tranche and of a launch attempt, the hold states, a plain-words account of pacing, and what exists today, read [docs/how-it-works.md](docs/how-it-works.md). Each `src/` layer has a README linked from there. `bun run docs` builds the [API reference](https://ethan826.github.io/tarlatan/) from the TSDoc in `src/`.
+For sequence diagrams of a tranche and of a launch attempt, the hold states, a plain-words account of pacing, and what exists today, read [docs/how-it-works.md](docs/how-it-works.md). Each `src/` layer has a README linked from there. `bun run docs` builds the [API reference](https://tarlatan.org/api/) from the TSDoc in `src/`.
 
 ## Why not Ralph
 
@@ -77,7 +77,7 @@ Install dependencies with `bun install`. Then:
 bun run check   # tsc, ESLint and the prose check
 bun run test    # vitest run
 bun run diagram # rewrite docs/diagrams/onion.svg
-bun run docs    # build the API reference into site/
+bun run docs    # build the website into site/ and the API reference into site/api/
 ```
 
 `check`, `test` and a warning-free `docs` must pass before a commit.
