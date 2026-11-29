@@ -2599,3 +2599,26 @@ change was committed as 9a22b1f on `tarlatan/dogfood` and cherry-picked
 onto `assisted`. About $21.50 of Claude usage, the task review (234,618
 tokens) and eight Codex reviews. Slice 3 is complete; next, the
 controlled reviewer environment, then the v0.2.0 release.
+
+## Dogfood-9 (2026-11-29)
+
+Coordinator's call at the owner's request: the reviewer's pinned model
+and effort are `gpt-6.2-sol` and `medium`, the values every review so
+far ran with. Owner rulings (2026-11-29) on the task review of
+[the dogfood-9 task](2026-11-29-dogfood-9-task.md): a configured Codex
+pin that differs from the version the review profile was verified on
+(0.170.0) refuses `review` with a typed reason naming both, leaving
+implement and correct unaffected, and status shows it; the provisioned
+Codex home refuses a review when it holds an `AGENTS.md`,
+`AGENTS.override.md`, a `config.toml` or any skills directory, naming
+them, while Codex's own files are allowed (a probe lists them first);
+the home is prepared only in the review path, and status judges it
+read-only; the reviewer's environment drops every `CODEX_*` and
+`OPENAI_*` variable before setting `HOME` and `CODEX_HOME`. Owner ruling
+(2026-11-29) on the login, after Codex's answer (refresh tokens rotate in
+0.170.0; a symbolic link to `auth.json` is supported and tested): the
+reviewer has its own login, made once by the owner into tarlatan's home
+with file storage pinned, so a review never refreshes the owner's own
+grant. The owner authorized a probe of the proposed argv against an
+unreachable endpoint; the coordinator ran it and recorded the results
+in `research/live/codex-discovery-2026-11-29.md`.

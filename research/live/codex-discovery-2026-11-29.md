@@ -65,3 +65,45 @@ prompt with the same homes and overrides.
   which reads `.agents/skills`.
 - A review's instructions and skills can be audited only from the
   rollout, which tarlatan does not record.
+
+## Probe by the coordinator (2026-11-29, owner-authorized)
+
+Codex 0.170.0 (`/opt/homebrew/bin/codex`), run in a scratch git
+repository holding an `AGENTS.md` with a marker, one skill under
+`.claude/skills/`, and `.agents/skills` as a relative link to
+`../.claude/skills`; fresh 0700 `HOME` and `CODEX_HOME`; `CODEX_*` and
+`OPENAI_*` removed; a model provider pointed at a closed local port, so
+no request left the machine and no login was used. The argv was the one
+the dogfood-9 task proposes, with stdin from `/dev/null`:
+
+```
+codex exec --sandbox read-only -c approval_policy="never"
+  -m gpt-6.2-sol -c model_reasoning_effort="medium"
+  --ignore-user-config --ignore-rules -c skills.bundled.enabled=false
+  --disable plugins --disable apps --disable hooks
+  --json --output-last-message <file> -- "-a brief that starts with a dash"
+```
+
+Results:
+
+- Codex accepted every flag after `exec`, started a thread, and retried
+  the closed port until the 90-second timeout stopped it. The stream's
+  first line was `{"type":"thread.started","thread_id":"<id>"}`.
+- The rollout was at
+  `CODEX_HOME/sessions/2026/11/29/rollout-<local time>-<thread id>.jsonl`.
+- In the rollout: the brief verbatim (the `--` worked for a leading
+  dash); `"model":"gpt-6.2-sol"` and `"reasoning_effort":"medium"`; the
+  repository's `AGENTS.md`; a skill catalog with one root, the link's
+  target `.claude/skills`, listing only the probe skill (no user,
+  bundled or system skills); no `node_repl` or `computer-use`. The only
+  MCP text is Codex's built-in resource tools (`list_mcp_resources` and
+  the like), with no server configured.
+- The turn's tools also include Codex's agent tools (`spawn_agent`,
+  `send_message`, `list_agents`, `wait_agent`, `followup_task`,
+  `request_user_input`): open for the owner, outside the dogfood-9 task.
+- Codex created in the fresh `CODEX_HOME`: `installation_id`, SQLite
+  stores (`state`, `logs`, `thread_history`, `memories`, `goals`,
+  `queue`) with their `-wal` and `-shm` files, `sessions/`,
+  `shell_snapshots/`, `thread-writer-locks/`, `tmp/` and a maintenance
+  lock. No `AGENTS.md`, `config.toml` or skills directory. The fresh
+  `HOME` stayed empty.
