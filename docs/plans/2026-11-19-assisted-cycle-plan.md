@@ -2467,3 +2467,15 @@ by a restore); a finding whose only consequence in such a state is
 that refs remain or the listing is skipped or incomplete is filed as a
 follow-up. The ruling is also recorded in the session with `ruling add`
 so the reviewer sees it.
+
+Dogfood-8a5 session `mx13qyss-nku5oo` on the kept worktree (base
+51591fe), with the owner's scope ruling recorded in the session.
+Implement ($0.94) added `--no-walk` and `--encoding=UTF-8` to the
+recorded-tree lookup and moved the malformed-output test to the lookup
+in use; the owner's check passed, 2,099 of 2,099 tests; review 1 had no
+findings. The owner approved the close and landing; the session closed
+finished and the change was committed as 67203ae on `tarlatan/dogfood`
+and cherry-picked onto `assisted`. About $54.55 of Claude usage across
+dogfood-8 to 8a5 (six sessions), the task review (208,117 tokens) and
+sixteen Codex reviews. Slice 3's first half is complete; next,
+dogfood-8b (the session line, `back-up`, `retry`).
