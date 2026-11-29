@@ -2449,3 +2449,21 @@ two stale descriptions). Correction 1 hit the client's five-hour usage
 limit (`Unclassified`, $0.28, nothing changed); with no retry before 8b,
 the session closed abandoned with the worktree kept, and
 [dogfood-8a4](2026-11-28-dogfood-8a4-task.md) carries the five findings.
+
+Dogfood-8a4 session `mx0zuvbs-vc08rh` on the kept worktree (base
+613e04a). Implement ($4.02), check 2,093. Review 1: an alias of a broken
+direct ref left behind, a weakened fixture, two stale comments;
+correction 1 ($1.20), check 2,095. Review 2: reading the raw commit
+failed on a non-UTF-8 message; correction 2 ($1.14), check 2,096 of
+2,096. Review 3: F1, `git log -1` reads the parent; F2,
+`i18n.logOutputEncoding=UTF-16LE`; F3, a test of an unused decoder.
+Corrections exhausted. About $55 of Claude usage across dogfood-8 to
+8a4. Owner ruling (2026-11-28): a sixth session,
+[dogfood-8a5](2026-11-28-dogfood-8a5-task.md), with this scope for the
+kept-ref listing and cleanup: inside `refs/tarlatan/`, a corrupt or
+unusual repository state need only fail closed (refs kept and reported,
+nothing outside the session's namespace deleted, no ignored file lost
+by a restore); a finding whose only consequence in such a state is
+that refs remain or the listing is skipped or incomplete is filed as a
+follow-up. The ruling is also recorded in the session with `ruling add`
+so the reviewer sees it.
