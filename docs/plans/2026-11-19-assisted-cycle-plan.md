@@ -2508,3 +2508,12 @@ ESLint as `node_modules` is. A coordinator change, outside a session;
 the dogfood-8b session open meanwhile runs on its own base without them.
 The `tl-coordinator` skill is drafted in the skills repository,
 uncommitted, for the owner's review.
+
+Owner ruling (2026-11-29): a controlled reviewer environment lands
+before v0.2.0 ships, as one dogfood cycle after dogfood-8c: a
+tarlatan-provisioned `HOME` and `CODEX_HOME` holding only the owner's
+login and a pinned runner configuration (model and effort pinned beside
+the version, chosen by the owner when the task is drafted), the
+isolating flags, no inherited MCP servers, the vendored skills exposed
+at `.agents/skills`, and the rollout's path and digest recorded with each
+review (`research/live/codex-discovery-2026-11-29.md`).
