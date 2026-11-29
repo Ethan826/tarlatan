@@ -2517,3 +2517,6 @@ the version, chosen by the owner when the task is drafted), the
 isolating flags, no inherited MCP servers, the vendored skills exposed
 at `.agents/skills`, and the rollout's path and digest recorded with each
 review (`research/live/codex-discovery-2026-11-29.md`).
+
+Owner ruling (2026-11-29): agent-run tests come soon, in v0.3.0, with
+their own sandbox design (roadmap, "Version map").
