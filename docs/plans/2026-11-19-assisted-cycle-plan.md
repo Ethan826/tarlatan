@@ -2565,3 +2565,11 @@ tests on `assisted`. About $30.90 of Claude usage across 8b and 8b2,
 the task review (208,199 tokens) and eight Codex reviews; four rounds
 granted, the first live use of `rounds grant`. Next: dogfood-8c
 (`back-up`), then the controlled reviewer environment, then v0.2.0.
+
+## Dogfood-8c (2026-11-29)
+
+Owner ruling (2026-11-29) on [the task](2026-11-29-dogfood-8c-task.md)
+and [its review](2026-11-29-dogfood-8c-task-review.md): a back-up to a
+review restores the tree it was given (its kept start tree); other
+targets restore their kept end tree, and `open` the session's open tree.
+The loop runs under the standing authorizations, as dogfood-8b did.
