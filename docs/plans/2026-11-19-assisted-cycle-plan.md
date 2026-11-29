@@ -2553,3 +2553,15 @@ no retry before this release, the session closes abandoned with the
 worktree kept, and [dogfood-8b2](2026-11-29-dogfood-8b2-task.md) carries
 the review, with the owner's rulings recorded again. About $30.58 of
 Claude usage so far.
+
+Dogfood-8b2 session `mx1b0xv9-7i4e8k` on the kept worktree (base
+c1da02c), with the three owner rulings of 8b recorded again. Implement
+($0.32) changed nothing (both checks passed); the owner's check passed,
+2,168 of 2,168 tests; review 1 had no findings. The owner approved the
+close and landing; the session closed finished and the change was
+committed as 29ec134 on `tarlatan/dogfood` and cherry-picked onto
+`assisted` (the README merged cleanly with the website's edits); 2,177
+tests on `assisted`. About $30.90 of Claude usage across 8b and 8b2,
+the task review (208,199 tokens) and eight Codex reviews; four rounds
+granted, the first live use of `rounds grant`. Next: dogfood-8c
+(`back-up`), then the controlled reviewer environment, then v0.2.0.
