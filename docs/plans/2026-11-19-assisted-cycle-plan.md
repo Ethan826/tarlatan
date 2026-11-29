@@ -2520,3 +2520,12 @@ review (`research/live/codex-discovery-2026-11-29.md`).
 
 Owner ruling (2026-11-29): agent-run tests come soon, in v0.3.0, with
 their own sandbox design (roadmap, "Version map").
+
+Owner rulings (2026-11-29): tarlatan pivots from a personal tool to a
+publicly useful one in pre-release, with a website at tarlatan.org (the
+owner's domain on Porkbun; DNS set by the coordinator through Porkbun's
+API with the owner's keys: GitHub Pages' four `A` and four `AAAA` records
+at the apex and `www` as a `CNAME` to `ethan826.github.io`, the parking
+`ALIAS` and wildcard `CNAME` removed). The license is MIT. The GitHub
+description now reads as pre-release; the Pages custom domain and the
+homepage follow once the site is on `main`.
