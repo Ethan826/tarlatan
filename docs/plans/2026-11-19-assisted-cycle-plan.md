@@ -2662,3 +2662,14 @@ message by 30 seconds). Owner instruction (2026-11-30): cut v0.2.0
 durable-effect by messaging their coordinating sessions, which switch
 between sessions and prompt the owner for each target's reviewer login.
 CHANGELOG 0.2.0 and `package.json` 0.2.0.
+
+v0.2.0 tagged at 80efe96 and pushed with the owner's leave; release
+worktree `~/Desktop/tarlatan-release/v0.2.0`, smoke-tested read-only
+against tarlatan's state (log 2, ledger 1, reviewer login present,
+profile verified). The coordinator messaged the Waxwing ("waxwing-ff")
+and durable-effect ("Continuing previous work") sessions with the
+release, the upgrade steps and the reviewer-login steps for their state
+directories; each switches its wrapper between sessions and prompts the
+owner for its login. Next session: start from
+[the checkpoint of 2026-11-30](2026-11-30-checkpoint.md); the next
+tranche is the agent-run tests design (v0.3.0).
