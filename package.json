@@ -14,11 +14,13 @@
     "verify": "bun run docs && bun run check && bun run test"
   },
   "dependencies": {
-    "effect": "4.1.4"
+    "effect": "4.1.4",
+    "picomatch": "4.0.7"
   },
   "devDependencies": {
     "@effect/vitest": "4.1.4",
     "@eslint/js": "9.39.2",
+    "@types/picomatch": "4.0.3",
     "eslint": "9.39.2",
     "eslint-plugin-functional": "9.0.4",
     "typedoc": "0.28.20",

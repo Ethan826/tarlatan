@@ -295,6 +295,33 @@ Added 2026-11-15. No new package: both ship inside the pinned `effect`.
   see these copies yet.
 - License: MIT, as the source repository.
 
+## picomatch 4.0.7 and @types/picomatch 4.0.3 (2026-11-30)
+
+- Why: `tl-test` matches the files an agent names against each test
+  command's configured patterns (agent-run tests design, A12; plan Task
+  1.1). The design names picomatch, with `dot: false`, no braces and no
+  extended globs, as the published matcher.
+- Alternatives considered: a hand-written glob translation (an invented
+  matcher, against "compose published primitives"; the oracle in Task 1.2
+  translates by hand only to judge picomatch); minimatch (differs from
+  picomatch on dot-directories, A12, and pulls in brace-expansion).
+- Footprint: picomatch has no dependencies and was already installed
+  through tinyglobby (vitest), at the same version, so `bun.lock` gains
+  only its direct entry. `@types/picomatch` is dev-only, types only, no
+  dependencies.
+- Fit: imported only by `src/features/test-arguments.ts`, a pure check.
+  Calls pass `windows: false`, so picomatch does not consult
+  `process.platform` (dogfood-10 task review, M1). The lint rule bans only
+  `node:` and `bun` imports in core layers; this is the first package
+  other than `effect` imported there, by the approved plan.
+- Release cycle and maintenance: micromatch organization; 4.x has been
+  stable since 2024. The types come from DefinitelyTyped, 4.0.3
+  (2026-04-03).
+- Security and supply chain: no install scripts in either package (its
+  scripts are lint and tests only).
+- License: MIT (both).
+- Pinning: exact `4.0.7` and `4.0.3`.
+
 ## Considered and declined
 
 - oxlint and biome: see above.

@@ -288,22 +288,24 @@ const lockChildEntrypoint = {
 }
 
 /**
- * The CLI's entrypoint exception (owner ruling on A1, 2026-11-19):
+ * The entrypoint exception (owner ruling on A1, 2026-11-19; extended to
+ * `tl-test`'s entry by owner ruling, 2026-11-30, dogfood-10):
  * `src/facade/main.ts` reads the owner's words, runs `main` and exits
- * with its status, so it may run one Effect, as
+ * with its status, and `src/facade/tl-test.ts` likewise runs one test
+ * command for an agent, so each may run one Effect, as
  * `const status = await Effect.runPromise(...)` at the top level. It
  * may call `Effect.runPromise` and nothing else from the runner ban, and
  * `await` only in that one statement (`entryRunRules`); every other
- * src/ rule holds. Exact path, no glob: the same statement in any other
+ * src/ rule holds. Exact paths, no glob: the same statement in any other
  * file still fails (lint-fixtures/src/facade/other-entry.ts), and so do
  * a second run, another runner, an await of anything else and
- * runPromise taken as a value at this path
- * (lint-fixtures/src/facade/main.ts). Blind spots: `Effect` imported
+ * runPromise taken as a value at either path
+ * (lint-fixtures/src/facade/main.ts, lint-fixtures/src/facade/tl-test.ts). Blind spots: `Effect` imported
  * under another name, and a member read by index (`Effect["runFork"]`),
  * escape here as they do the runner ban everywhere.
  */
 const cliEntrypoint = {
-  file: "src/facade/main.ts",
+  files: ["src/facade/main.ts", "src/facade/tl-test.ts"],
   permitted: ["runPromise"],
 }
 
@@ -468,7 +470,7 @@ export const buildConfig = ({ tsconfigRootDir, ignores = [] }) => defineConfig([
     },
   },
   {
-    files: [cliEntrypoint.file],
+    files: cliEntrypoint.files,
     rules: {
       "no-restricted-syntax": noRestrictedSyntax(
         ...coreGroupsWith(asynchronyExceptAwait, effectBansExcept(cliEntrypoint.permitted)),

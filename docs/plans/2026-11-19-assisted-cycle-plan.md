@@ -2785,3 +2785,39 @@ pushed. Release worktree `~/Desktop/tarlatan-release/v0.2.1` with
 Waxwing and durable-effect sessions; each moves its wrapper to v0.2.1
 between sessions, with no new login. Next: dogfood-10 (`tl-test` on its
 own), per [the plan](2026-11-30-agent-run-tests-plan.md).
+
+## Dogfood-10: `tl-test` on its own (2026-11-30)
+
+After a crash of the coordinator's session (no work lost; the next
+step was this task), the coordinator drafted
+[the task](2026-11-30-dogfood-10-task.md) from slice 1 of the agent-run
+tests plan. A fresh Opus review agent read it read-only (160,765
+tokens; [record](2026-11-30-dogfood-10-task-review.md)): five blocking
+findings, nine important, six minor, all folded into the task.
+
+Owner rulings (2026-11-30), recorded in the task:
+
+- The command's environment is `tl-test`'s own minus `NODE_*` and
+  `BUN_*`, then the launch's `env`, then `TMPDIR`, `TMP`, `TEMP`; so
+  `tl-test.ts` may read `process.env` (task ruling 11, review B1).
+- An interrupted run prints INTERRUPTED and exits 6; `tl-test` does not
+  re-raise the signal, so the only signals it ever sends go to the
+  holder's group (task ruling 8, review B2; this settles the design's
+  "6, after which `tl-test` re-raises").
+- Grace: 1 second after the command ends on its own, 5 seconds at the
+  limit or on interruption (task ruling 6, review I3).
+- A holder that dies before reporting the command's end (the command
+  can kill its own group) is KILLED, naming the holder (task ruling 7,
+  review I2).
+- Approved as proposed: the vocabularies' values (`test-*` outcomes and
+  the refusal reasons, ruling 2); the per-module `process` members for
+  `tl-test.ts`, `test-group.ts` and `test-holder.ts` (ruling 9,
+  review B5); the oracle's bound replacing the design's, which cannot
+  finish (ruling 14, review I4); and the coordinator's preparation.
+
+Coordinator's preparation: `cliEntrypoint` in `eslint.rules.js` admits
+`src/facade/tl-test.ts` with a must-fail fixture (a mutant restoring
+the single path fails `test/lint/fixtures.test.ts`); `picomatch` 4.0.7
+and `@types/picomatch` 4.0.3 exact-pinned, with an intake record; CI
+sets up Node 26.6.0 (`actions/setup-node` v7.1.0 by SHA). The
+closed-name lint change follows the implement step.

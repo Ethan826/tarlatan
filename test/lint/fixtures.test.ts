@@ -142,6 +142,15 @@ const mustFail: Record<string, ReadonlyArray<Expected>> = {
     { ruleId: "no-restricted-syntax", message: "No async function in core code.", line: 12 },
     { ruleId: "no-restricted-syntax", message: "only as the awaited callee", line: 12 },
   ],
+  "src/facade/tl-test.ts": [
+    { ruleId: "no-restricted-syntax", message: "runs one Effect", line: 9 },
+    { ruleId: "no-restricted-syntax", message: "running them", line: 10 },
+    { ruleId: "no-restricted-syntax", message: "only as the awaited callee", line: 11 },
+    { ruleId: "no-restricted-syntax", message: "No await in core code.", line: 12 },
+    { ruleId: "no-restricted-syntax", message: "No Promise in core code.", line: 12 },
+    { ruleId: "no-restricted-syntax", message: "No async function in core code.", line: 13 },
+    { ruleId: "no-restricted-syntax", message: "only as the awaited callee", line: 13 },
+  ],
 }
 
 const clean: ReadonlyArray<string> = [
