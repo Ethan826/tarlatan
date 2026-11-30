@@ -30,6 +30,7 @@ import { openLedger } from "../../src/runtime/ledger-sqlite.ts"
 import { openProjectLog } from "../../src/runtime/project-log.ts"
 import { endToEndMillis } from "../program/production-harness.ts"
 import { plantedCodexLogin } from "../program/codex-home-fixtures.ts"
+import { expectedLoginLine } from "../program/codex-home-fixtures.ts"
 import { reading } from "../program/session-harness.ts"
 import { awaitExit, startChild } from "../runtime/child-process.ts"
 
@@ -121,7 +122,8 @@ const missingStateCreatesNothing = (dir: string) =>
     const before = filesOf(dir)
     expect(yield* main(["--config", config, "status"], noClients)).toBe(0)
     const paths = codexHomePaths(stateDir)
-    expect(yield* Effect.scoped(productionStatus(config, noClients))).toEqual(
+    const outcome = yield* Effect.scoped(productionStatus(config, noClients))
+    expect(outcome).toEqual(
       new StateMissing({
         stateDir,
         logPath: `${stateDir}/log.sqlite`,
@@ -134,6 +136,11 @@ const missingStateCreatesNothing = (dir: string) =>
         codexLogin: new CodexLoginMissing({ path: paths.login, command: codexLoginCommand(paths) }),
       }),
     )
+    expect(outcome).toMatchObject({
+      codexLogin: {
+        command: expectedLoginLine(paths),
+      },
+    })
     expect(readdirSync(stateDir)).toEqual([])
     expect(filesOf(dir)).toEqual(before)
   })

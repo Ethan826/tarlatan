@@ -78,14 +78,27 @@ export const codexHomePaths = (stateDir: string): CodexHomePaths => {
 
 /**
  * The exact line the owner runs once to give the reviewer its own login
- * in `paths` (dogfood-9 owner ruling 5), with file storage pinned as the
- * review argv pins it. Each path is one shell word (finding F1): as it
- * is when it holds no character a shell interprets, single-quoted
- * otherwise, so a state directory with a space or an apostrophe still
- * reaches Codex as one value.
+ * in `paths` (dogfood-9 owner ruling 5), with file storage pinned. Each
+ * path is one shell word (finding F1): as it is when it holds no
+ * character a shell interprets, single-quoted otherwise, so a state
+ * directory with a space or an apostrophe still reaches Codex as one
+ * value.
+ *
+ * The line and the review argv both set `cli_auth_credentials_store` to
+ * the string `file`, in different spellings (dogfood-9b): the argv passes
+ * the TOML string `"file"`, while the line writes `file` bare, so that
+ * its `-c` argument holds no `"`. For a state directory that is valid
+ * Unicode with no apostrophe, `"`, `\` or control character, the whole
+ * line holds none of them either and reads the same when shown as a
+ * JSON string. Other paths may read differently: JSON escapes `"`, `\`,
+ * the C0 controls and an unpaired surrogate, though not U+007F.
+ * Codex is expected to take a `-c` value that is not valid TOML as a
+ * literal string. On 0.170.0 that rests on Waxwing's login, made with
+ * this form and found as a regular file; no probe in this repository
+ * checks the parsing.
  */
 export const codexLoginCommand = (paths: CodexHomePaths): string =>
-  `HOME=${shellWord(paths.home)} CODEX_HOME=${shellWord(paths.codexHome)} codex -c 'cli_auth_credentials_store="file"' login`
+  `HOME=${shellWord(paths.home)} CODEX_HOME=${shellWord(paths.codexHome)} codex -c cli_auth_credentials_store=file login`
 
 /**
  * Makes one directory of the Codex home, mode 0700, or fails with why

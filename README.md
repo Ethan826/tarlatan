@@ -39,10 +39,10 @@ The reviewer runs in a controlled environment. Codex gets a pinned model (`gpt-6
 2. Run that command. It has this form:
 
    ```sh
-   HOME=<stateDir>/codex-home/home CODEX_HOME=<stateDir>/codex-home/codex codex -c 'cli_auth_credentials_store="file"' login
+   HOME=<stateDir>/codex-home/home CODEX_HOME=<stateDir>/codex-home/codex codex -c cli_auth_credentials_store=file login
    ```
 
-   The failure is printed as JSON, which shows each double quote in the command as `\"`, so do not paste the displayed text: the shell would pass the backslashes to Codex. Take the decoded line from JSON, for example from the read-only `status` with `bun src/facade/main.ts --config <file> status | jq -r .codexLogin.command`, or type the form above with the state directory in place of `<stateDir>`, single-quoting a path that holds a space. [`src/facade/README.md`](src/facade/README.md) has the details.
+   The failure is printed as JSON. When the state directory's path is valid Unicode with no apostrophe, `"`, `\` or control character, the displayed command is the line itself and can be pasted as shown. For any other path the displayed text may differ from the line, so take the decoded line from JSON, for example from the read-only `status` with `bun src/facade/main.ts --config <file> status | jq -r .codexLogin.command`. Don't type such a path by hand in single quotes: an apostrophe ends the quoting early. For a path with none of those characters you can also type the form above with the state directory in place of `<stateDir>`. Put each complete path in single quotes, as in `HOME='<stateDir>/codex-home/home'`, so the shell expands nothing in it. [`src/facade/README.md`](src/facade/README.md) has the details.
 
 3. Run `review` again, with `--waive`, which the launch itself still needs under the current pacing policy.
 

@@ -8,6 +8,7 @@ import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Schema } from "effect"
 import { existsSync, rmSync, writeFileSync } from "node:fs"
 import { codexHomePaths, codexLoginCommand } from "../../src/program/codex-home.ts"
+import { expectedLoginLine } from "./codex-home-fixtures.ts"
 import {
   endToEndMillis,
   type Layout,
@@ -61,6 +62,7 @@ const missingHomeNotMade = () =>
         reasons: ["codex-home is missing", "home/ is missing", "codex/ is missing"],
       })
       expect(shown.codexLogin).toEqual({ _tag: "CodexLoginMissing", path: paths.login, command: codexLoginCommand(paths) })
+      expect(shown.codexLogin.command).toBe(expectedLoginLine(paths))
     }),
   )
 

@@ -7,14 +7,18 @@
 // with the login command; tarlatan never logs in.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option, Schema, String } from "effect"
-import { existsSync, lstatSync } from "node:fs"
+import { existsSync, lstatSync, mkdtempSync, realpathSync, rmSync } from "node:fs"
+import { tmpdir } from "node:os"
 import { LogPosition, ReviewRolloutRecorded } from "../../src/domain/events.ts"
 import { codexReviewArgv } from "../../src/domain/profiles.ts"
+import { shellWord } from "../../src/format/shell-word.ts"
 import { codexHomePaths } from "../../src/program/codex-home.ts"
 import { openProjectLog } from "../../src/runtime/project-log.ts"
 import { codexThreadId } from "../fixtures/clients/codex-events.ts"
+import { expectedLoginLine } from "./codex-home-fixtures.ts"
 import {
   cli,
+  configOf,
   endToEndMillis,
   failureTag,
   type Layout,
@@ -23,6 +27,7 @@ import {
   recorded,
   succeeded,
   withLayout,
+  writeConfig,
 } from "./production-harness.ts"
 
 /** How long a test's log read waits for a writer, in milliseconds. */
@@ -73,20 +78,64 @@ const reviewsControlled = () =>
 /** Whether an argv element is the flag before the final message's file. */
 const isLastMessageFlag = (element: string) => element === "--output-last-message"
 
+/** The POSIX temporary directory, whose canonical path needs no shell quoting or JSON escape. */
+const posixTemporary = "/tmp"
+
+/** Whether `path` is one shell word as it is, so the login line writes it bare and JSON leaves it alone. */
+const isPlain = (path: string) => shellWord(path) === path
+
+/**
+ * The canonical temporary directory when its path is plain, otherwise the
+ * canonical `/tmp` (dogfood-9b finding F2): the raw-stderr test needs a
+ * state directory whose login line JSON shows unchanged, whatever `TMPDIR`
+ * holds. Only this test uses it; the shared harness keeps `TMPDIR`.
+ */
+const plainParent = () => {
+  const preferred = realpathSync(tmpdir())
+  return isPlain(preferred) ? preferred : realpathSync(posixTemporary)
+}
+
+/** Runs `use` with a fresh, empty state directory under a plain parent, removed afterwards. */
+const inPlainStateDir = <A, E>(use: (stateDir: string) => Effect.Effect<A, E>) =>
+  Effect.acquireUseRelease(
+    Effect.sync(() => realpathSync(mkdtempSync(`${plainParent()}/tarlatan-plain-state-`))),
+    use,
+    (stateDir) =>
+      Effect.sync(() => {
+        rmSync(stateDir, { recursive: true, force: true })
+      }),
+  )
+
+/** `layout` with its configuration pointed at `stateDir` as the state directory. */
+const withStateDir = (layout: Layout, stateDir: string): Layout => {
+  const moved: Layout = { ...layout, state: stateDir }
+  writeConfig(moved, configOf(moved))
+  return moved
+}
+
 const missingHomeMadeAndLoginAsked = () =>
-  withLayout((layout) =>
-    Effect.gen(function* () {
-      const paths = codexHomePaths(layout.state)
-      yield* openedSessionWithoutHome(layout)
-      yield* succeeded(layout, ["implement", "--waive"])
-      expect(existsSync(paths.root)).toBe(false)
-      const run = yield* cli(layout, ["review", "--waive", "--attest"])
-      expect(run.status).toBe(1)
-      expect(failureTag(run)).toBe("CodexLoginMissing")
-      expect(Arr.join(run.err, "\n")).toContain("cli_auth_credentials_store")
-      expect(recorded(layout, "codex-launches")).toBeUndefined()
-      expect(Arr.map([paths.root, paths.home, paths.codexHome], modeOf)).toEqual([privateMode, privateMode, privateMode])
-    }),
+  withLayout((shared) =>
+    inPlainStateDir((stateDir) =>
+      Effect.gen(function* () {
+        const layout = withStateDir(shared, stateDir)
+        const paths = codexHomePaths(layout.state)
+        expect(Arr.map([paths.home, paths.codexHome], isPlain)).toEqual([true, true])
+        yield* openedSessionWithoutHome(layout)
+        yield* succeeded(layout, ["implement", "--waive"])
+        expect(existsSync(paths.root)).toBe(false)
+        const run = yield* cli(layout, ["review", "--waive", "--attest"])
+        const rawError = Arr.join(run.err, "\n")
+        expect(run.status).toBe(1)
+        expect(failureTag(run)).toBe("CodexLoginMissing")
+        expect(rawError).toContain("cli_auth_credentials_store")
+        expect(rawError).toContain(
+          `HOME=${paths.home} CODEX_HOME=${paths.codexHome} codex -c cli_auth_credentials_store=file login`,
+        )
+        expect(rawError).toContain(JSON.stringify(expectedLoginLine(paths)))
+        expect(recorded(layout, "codex-launches")).toBeUndefined()
+        expect(Arr.map([paths.root, paths.home, paths.codexHome], modeOf)).toEqual([privateMode, privateMode, privateMode])
+      }),
+    ),
   )
 
 /** The permission bits of the entry at `path`, read without following a link. */

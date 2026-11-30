@@ -9,6 +9,7 @@ import { Array as Arr, Effect, Order, Result, Schema, String } from "effect"
 import { chmodSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { CodexHomeRefused } from "../../src/domain/codex-home.ts"
+import { shellWord } from "../../src/format/shell-word.ts"
 import {
   type CodexHomePaths,
   codexHomePaths,
@@ -30,6 +31,15 @@ const modeBits = 0o7777
 
 /** The radix a reason gives a mode in. */
 export const octal = 8
+
+/**
+ * The owner's login line for `paths`, its `-c` argument spelled out so
+ * that any other spelling fails (dogfood-9b). Each path goes through
+ * `shellWord`, so the expectation holds under a `TMPDIR` that needs
+ * quoting (dogfood-9b finding F1).
+ */
+export const expectedLoginLine = (paths: CodexHomePaths): string =>
+  `HOME=${shellWord(paths.home)} CODEX_HOME=${shellWord(paths.codexHome)} codex -c cli_auth_credentials_store=file login`
 
 /** Makes the Codex home under `stateDir`, without a login file, and returns its paths. */
 export const plantedCodexHome = (stateDir: string): CodexHomePaths => {

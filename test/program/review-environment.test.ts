@@ -16,6 +16,7 @@ import { Clients } from "../../src/domain/clients.ts"
 import { CodexHomeRefused, CodexLoginMissing } from "../../src/domain/codex-home.ts"
 import { CodexPinUnverified, codexReviewArgv } from "../../src/domain/profiles.ts"
 import { clientEnvironment } from "../../src/features/client-environment.ts"
+import { shellWord } from "../../src/format/shell-word.ts"
 import { codexHomePaths } from "../../src/program/codex-home.ts"
 import { implement } from "../../src/program/implement.ts"
 import { review } from "../../src/program/review.ts"
@@ -99,7 +100,7 @@ const expectLoginMissing = (harness: Harness, failure: unknown) => {
   expect(Schema.is(CodexLoginMissing)(failure)).toBe(true)
   expect(failure).toMatchObject({
     path: paths.login,
-    command: `HOME=${paths.home} CODEX_HOME=${paths.codexHome} codex -c 'cli_auth_credentials_store="file"' login`,
+    command: `HOME=${shellWord(paths.home)} CODEX_HOME=${shellWord(paths.codexHome)} codex -c cli_auth_credentials_store=file login`,
   })
 }
 

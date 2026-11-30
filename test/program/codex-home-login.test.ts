@@ -11,7 +11,8 @@ import { spawnSync } from "node:child_process"
 import { linkSync, lstatSync, mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs"
 import { type CodexHomeReading, CodexLoginMissing } from "../../src/domain/codex-home.ts"
 import { judgeCodexHome, nothingCreated } from "../../src/features/codex-home.ts"
-import { codexLoginCommand, judgedCodexHome, preparedCodexHome } from "../../src/program/codex-home.ts"
+import { shellWord } from "../../src/format/shell-word.ts"
+import { codexHomePaths, codexLoginCommand, judgedCodexHome, preparedCodexHome } from "../../src/program/codex-home.ts"
 import { localLstat, type Lstat, readCodexHome, readCodexHomeWith } from "../../src/runtime/codex-home.ts"
 import { inStateDir, namesNoPlanted, plantedCodexHome, standInLogin } from "./codex-home-fixtures.ts"
 
@@ -81,8 +82,8 @@ const refusesMissingLogin = (stateDir: string) =>
     expect(failure).toMatchObject({
       path: `${stateDir}/codex-home/codex/auth.json`,
       command:
-        `HOME=${stateDir}/codex-home/home CODEX_HOME=${stateDir}/codex-home/codex ` +
-        `codex -c 'cli_auth_credentials_store="file"' login`,
+        `HOME=${shellWord(`${stateDir}/codex-home/home`)} CODEX_HOME=${shellWord(`${stateDir}/codex-home/codex`)} ` +
+        `codex -c cli_auth_credentials_store=file login`,
     })
   })
 
@@ -142,8 +143,25 @@ const loginCommandQuoted = (parent: string) =>
     const command = Schema.is(CodexLoginMissing)(failure) ? failure.command : ""
     expect(command).toBe(codexLoginCommand(paths))
     expect(shellRun(command)).toBe(
-      `${paths.home}\n${paths.codexHome}\n-c\ncli_auth_credentials_store="file"\nlogin\n`,
+      `${paths.home}\n${paths.codexHome}\n-c\ncli_auth_credentials_store=file\nlogin\n`,
     )
+    expect(showsAsIs(command)).toBe(false)
+  })
+
+/** Whether `line`, shown as a JSON string, is the line itself between double quotes. */
+const showsAsIs = (line: string) => JSON.stringify(line) === `"${line}"`
+
+/** A state directory whose path needs no shell quoting whatever `TMPDIR` is; nothing is made there. */
+const plainStateDir = "/srv/tarlatan/state"
+
+const plainLoginCommandShownAsIs = () =>
+  Effect.sync(() => {
+    const paths = codexHomePaths(plainStateDir)
+    const line = codexLoginCommand(paths)
+    expect(line).toBe(`HOME=${paths.home} CODEX_HOME=${paths.codexHome} codex -c cli_auth_credentials_store=file login`)
+    expect([String.includes('"')(line), String.includes("\\")(line)]).toEqual([false, false])
+    expect(showsAsIs(line)).toBe(true)
+    expect(shellRun(line)).toBe(`${paths.home}\n${paths.codexHome}\n-c\ncli_auth_credentials_store=file\nlogin\n`)
   })
 
 describe("preparedCodexHome", () => {
@@ -156,5 +174,8 @@ describe("preparedCodexHome", () => {
   it.effect("refuses a login hard-linked to the owner's auth.json, as missing", () => inStateDir(refusesHardLinkedLogin))
   it.effect("gives a login command whose paths stay whole under a state directory with a space and an apostrophe", () =>
     inStateDir(loginCommandQuoted),
+  )
+  it.effect("gives, for a plain state directory, the exact login line, with no quote or backslash for JSON to escape", () =>
+    plainLoginCommandShownAsIs(),
   )
 })
