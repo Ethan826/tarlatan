@@ -2649,3 +2649,16 @@ overruled by the owner for a follow-up commit. The owner's check passed,
 as 28ad834. About $40 of Claude usage, the task review (192,819 tokens),
 nine Codex reviews and the coordinator's probe. Next: the owner's
 reviewer login after landing, then the v0.2.0 release.
+
+## Release v0.2.0 (2026-11-30)
+
+The owner signed the reviewer in for tarlatan's own state directory
+(`CodexLoginPresent`); the coordinator made the home's three 0700
+directories as tarlatan would, so the login could precede a session.
+The coordinator set a 3-second timeout on the owner's `cc-status` hooks
+(iTerm2's utility timed out on `UserPromptSubmit`, delaying every
+message by 30 seconds). Owner instruction (2026-11-30): cut v0.2.0
+(leave to push `main` and the tag) and propagate it to Waxwing and
+durable-effect by messaging their coordinating sessions, which switch
+between sessions and prompt the owner for each target's reviewer login.
+CHANGELOG 0.2.0 and `package.json` 0.2.0.

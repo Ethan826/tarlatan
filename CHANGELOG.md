@@ -6,6 +6,51 @@ counts as a breaking change, are in
 Each entry lists changes to on-disk formats, the CLI, the configuration
 and behaviour.
 
+## 0.2.0 (2026-11-30)
+
+Owner rulings that reach every brief, overrule and extra correction
+rounds, snapshots kept by ref with retry and back-up, and a controlled
+environment for the Codex reviewer (dogfood-6 to 9).
+
+- Formats: the project log moves to format 2. A log at 1 opens and is
+  read as before; the first event v0.1.1 cannot read (`FindingsRecorded`,
+  `RulingAdded`, `FindingOverruled`, `RoundsGranted`, an `unconverged`
+  `SessionClosed`, `SnapshotKept`, the retry and back-up request and
+  result events, `ReviewRolloutRecorded` or `ReviewRolloutMissing`)
+  raises it to 2 in that event's transaction, and v0.1.1 then refuses
+  the log with `StoreVersionNewer`. In practice the first `session open`
+  under v0.2.0 raises it. The ledger stays at format 1. Each session's
+  kept trees are commits on refs under `refs/tarlatan/<sessionId>/`,
+  removed by `session close --finished`. The state directory gains
+  `codex-home/` (the reviewer's home and login) and, per review, a
+  private copy of the Codex rollout.
+- CLI: new commands `ruling add`, `overrule`, `rounds grant`,
+  `retry` and `back-up`, and the close kind `session close
+  --unconverged`. `review` may run again after an overrule on the same
+  tree. `review` now refuses with `CodexPinUnverified` when the
+  configured Codex pin is not `codex-cli 0.170.0`, with
+  `CodexHomeRefused` when the reviewer's home is unsafe, and with
+  `CodexLoginMissing`, which names the login command, until the owner
+  has signed the reviewer in once. `status` gains the rulings, overrules,
+  the correction limit, the session line, held restores, kept refs,
+  back-up targets, each review's rollout, the reviewer's home and login,
+  and the review profile.
+- Configuration: unchanged in shape. A Codex pin other than
+  `codex-cli 0.170.0` now refuses `review` only.
+- Behaviour: a usable review records its findings in the log, and every
+  brief includes the session's rulings. A session opened under v0.1.x has
+  no recorded findings and no kept trees, so `overrule`, `retry` and
+  `back-up` refuse there; finish or close such a session before
+  upgrading. The Codex reviewer runs with its own `HOME` and
+  `CODEX_HOME` under the state directory, its own login (file storage),
+  the model `gpt-6.2-sol` at `medium` effort, no user configuration, MCP
+  servers or user skills, and no `CODEX_*` or `OPENAI_*` variables; the
+  repository's skills reach it through `.agents/skills`.
+- Upgrading a target: close any open session under v0.1.x, move the
+  wrapper to the v0.2.0 release worktree, then sign the reviewer in once
+  for that target's state directory with the command `status` prints in
+  `codexLogin.command`.
+
 ## 0.1.1 (2026-11-25)
 
 The store version check (dogfood-5 and 5b), so that a release refuses a
