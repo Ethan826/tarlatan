@@ -49,7 +49,7 @@ const expectedBatches = [
   ["Waived"],
   ["SnapshotTaken", "HandoffApproved", "Intended", "BriefRecorded", "SnapshotKept"],
   ["Launched"],
-  ["Finished", "ReportRecorded", "FindingsRecorded", "SnapshotKept"],
+  ["Finished", "ReportRecorded", "FindingsRecorded", "ReviewRolloutRecorded", "SnapshotKept"],
   ["ReviewChecked", "HandoffApproved", "Intended", "BriefRecorded", "SnapshotKept"],
   ["Launched"],
   ["Finished", "ReportRecorded", "SnapshotKept"],
@@ -57,7 +57,7 @@ const expectedBatches = [
   ["Waived"],
   ["SnapshotTaken", "HandoffApproved", "Intended", "BriefRecorded", "SnapshotKept"],
   ["Launched"],
-  ["Finished", "ReportRecorded", "FindingsRecorded", "SnapshotKept"],
+  ["Finished", "ReportRecorded", "FindingsRecorded", "ReviewRolloutRecorded", "SnapshotKept"],
   ["ReviewChecked", "SessionClosed"],
 ]
 
@@ -120,8 +120,17 @@ const reviewArgv = (input: {
     lastMessageFile: input.lastMessageFile,
   })
 
-/** The final-message file a launch's argv names. */
-const lastMessageOf = (harness: Harness, index: number) => harness.client.launches[index]?.argv.at(-2) ?? ""
+/** The final-message file a launch's argv names: before the `--` that precedes the brief (dogfood-9). */
+const lastMessageOf = (harness: Harness, index: number) =>
+  Option.getOrElse(
+    Option.flatMap(Arr.get(harness.client.launches, index), (launch) =>
+      Arr.get(launch.argv, launch.argv.length - lastMessageFromEnd),
+    ),
+    () => "",
+  )
+
+/** The final-message file's place in a review argv, counted from its end: before `--` and the brief. */
+const lastMessageFromEnd = 3
 
 const recordedBriefs = (harness: Harness) =>
   Effect.gen(function* () {

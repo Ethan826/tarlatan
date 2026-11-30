@@ -332,5 +332,20 @@
       "_tag": "BackUpToOpen"
     },
     "reason": "the differing paths could not be read"
+  },
+  {
+    "_tag": "ReviewRolloutRecorded",
+    "sessionId": "s-1",
+    "opId": "op-2",
+    "threadId": "01a212e5-5268-75a3-a85b-dfc74e647ccd",
+    "sourcePath": "/state/codex-home/codex/sessions/2026/11/29/rollout-2026-11-29T10-23-45-01a212e5-5268-75a3-a85b-dfc74e647ccd.jsonl",
+    "rolloutPath": "/state/s-1.op-2.rollout.jsonl",
+    "rolloutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "_tag": "ReviewRolloutMissing",
+    "sessionId": "s-1",
+    "opId": "op-3",
+    "reason": "the review's stream started no thread"
   }
 ]

@@ -111,6 +111,12 @@ export interface LaunchPlan<E> {
   readonly prepare: (input: PrepareInput) => Effect.Effect<Prepared, E>
   /** The client's argv from the brief and the attempt's files (a fixed profile). */
   readonly argv: (brief: string, files: AttemptFiles) => readonly [string, ...Array<string>]
+  /**
+   * The client's whole environment from tarlatan's own: `clientEnvironment`
+   * for the editing roles (decision P2), and the reviewer's own for a
+   * review (dogfood-9 owner ruling 3).
+   */
+  readonly environment: (parent: Readonly<Record<string, string>>) => Readonly<Record<string, string>>
   /** The handoff bytes once the leader exited, from its files or its output lines; empty when the client gave none. */
   readonly handoff: (files: AttemptFiles, lines: ReadonlyArray<StdoutLine>) => Effect.Effect<Uint8Array, E | StateFileFailed>
   /**
@@ -127,6 +133,23 @@ export interface LaunchPlan<E> {
    * review's `FindingsRecorded`; none for other roles. Pure.
    */
   readonly finishedExtras: (input: FinishedInput) => ReadonlyArray<ProjectEvent>
+  /**
+   * Runs once the leader exited and its files are published, before
+   * batch F, whatever the handoff's encoding (dogfood-9 owner ruling 8),
+   * and returns the events batch F appends after `finishedExtras`: a
+   * review's rollout event; none for other roles. It never fails: what it
+   * could not do is an event, and the attempt's outcome does not depend
+   * on it.
+   */
+  readonly afterExit: (input: ExitInput) => Effect.Effect<ReadonlyArray<ProjectEvent>>
+}
+
+/** What {@link LaunchPlan.afterExit} runs from: the session, the attempt, its files and the leader's output lines. */
+export interface ExitInput {
+  readonly session: OpenSession
+  readonly opId: OpId
+  readonly files: AttemptFiles
+  readonly lines: ReadonlyArray<StdoutLine>
 }
 
 /** What {@link LaunchPlan.finishedExtras} decides from: the session, the attempt, its outcome and its decoded output. */
@@ -139,6 +162,9 @@ export interface FinishedInput {
 
 /** Batch F's extra events for a role that records none (`implement`, `correct`). */
 export const noFinishedExtras = (): ReadonlyArray<ProjectEvent> => []
+
+/** The step after the leader's exit for a role that records nothing then (`implement`, `correct`). */
+export const nothingAfterExit = (): Effect.Effect<ReadonlyArray<ProjectEvent>> => Effect.succeed([])
 
 /** The facts of a command with no handoff: `implement`. */
 export const noHandoffFacts: HandoffFacts = { attested: false, reportsIntact: true, snapshot: Option.none() }

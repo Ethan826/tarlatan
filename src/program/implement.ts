@@ -20,7 +20,8 @@ import type { OpenSession } from "../domain/session-state.ts"
 import { implementBrief } from "../format/brief.ts"
 import type { CheckCommandRefused, ProfilePathUnsafe } from "../format/claude-settings.ts"
 import type { StateFileFailed } from "../runtime/state-files.ts"
-import { type LaunchPlan, noFinishedExtras, noHandoffFacts, runAttempt } from "./attempt.ts"
+import { clientEnvironment } from "../features/client-environment.ts"
+import { type LaunchPlan, noFinishedExtras, noHandoffFacts, nothingAfterExit, runAttempt } from "./attempt.ts"
 import { claudeSettingsPath } from "./claude-profile.ts"
 import { claudeDecoded, claudeHandoff } from "./client-output.ts"
 import { recordedText } from "./recorded-files.ts"
@@ -56,10 +57,12 @@ const implementPlan = (
       return { brief: implementBrief({ task, rulings: session.rulings, checkCommands }), round: 0, consent: [] }
     }),
   argv: (brief) => claudeEditingArgv({ brief, settingsFile: claudeSettingsPath(context.settings.stateDir) }),
+  environment: clientEnvironment,
   handoff: (_files, lines) => claudeHandoff(lines),
   decode: (lines) => ({ client: claudeDecoded(lines), findings: Option.none() }),
   afterHandoff: () => Effect.void,
   finishedExtras: noFinishedExtras,
+  afterExit: nothingAfterExit,
 })
 
 /**

@@ -66,7 +66,8 @@ pure functions.
 
 Load the skills `effect-v4` and `readable-functional-code` before writing
 or reviewing code in `src/` or `test/`. Copies of them and of
-`decision-core-architecture` are vendored in `.claude/skills/`, pinned by
+`decision-core-architecture` are vendored in `.claude/skills/` (Codex reads
+them through the relative link `.agents/skills`), pinned by
 `.claude/skills/VENDORED.json` and its test; refresh them only as
 `docs/dependency-intake.md` describes, never by editing a copy.
 

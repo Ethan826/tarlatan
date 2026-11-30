@@ -6,9 +6,12 @@
 // account/rateLimits/read returns used percent, window length and reset
 // time. The design uses `usedPercent` and `resetsAt` for readings. Every
 // other field is optional because the evidence does not document it; all
-// of it is unverified until live test L2. Unknown extra fields are
-// ignored; other event types fail to decode.
-import { Array as Arr, Schema } from "effect"
+// of it is unverified until live test L2. The one required field is
+// `thread.started`'s `thread_id`, which real raw output carries and the
+// rollout record needs (dogfood-9). Unknown extra fields are ignored;
+// other event types fail to decode.
+import { Array as Arr, Option, Result, Schema } from "effect"
+import { ThreadId } from "../domain/ids.ts"
 import { streamLineWith } from "./stream-line.ts"
 
 /** The wire tags of the Codex events decoded here. */
@@ -22,9 +25,16 @@ export const CodexEventTypes = {
 
 const opaqueObject = Schema.Record(Schema.String, Schema.Unknown)
 
-/** A `thread.started` event. No fields are decoded; the id's field name is unverified. */
+/**
+ * A `thread.started` event with its `thread_id`, which must have Codex's
+ * id shape (Domain's `ThreadId`: a whole lower-case UUID), so nothing
+ * from the stream reaches a path unchecked (dogfood-9 owner ruling 7)
+ * and no fragment of an id passes for one (review D9-REVIEW-12). Real raw output carries it, for example
+ * `{"type":"thread.started","thread_id":"01a212e5-5268-75a3-a85b-dfc74e647ccd"}`.
+ */
 export const CodexThreadStarted = Schema.Struct({
   type: Schema.Literal(CodexEventTypes.ThreadStarted),
+  thread_id: ThreadId,
 })
 /** A `turn.started` event. */
 export const CodexTurnStarted = Schema.Struct({
@@ -119,3 +129,28 @@ export const reportsCompletedTurn = (event: CodexEvent): boolean => event.type =
 
 /** Whether an event reports a failed run: `turn.failed` or `error`. */
 export const reportsFailure = (event: CodexEvent): boolean => Arr.contains(failureTypes, event.type)
+
+/** A JSON line whose `type` is `thread.started`, whatever else it holds. */
+const ThreadStartedTag = Schema.fromJsonString(Schema.Struct({ type: Schema.Literal(CodexEventTypes.ThreadStarted) }))
+
+const isThreadStartedLine = Schema.decodeUnknownOption(ThreadStartedTag)
+const decodeThreadStartedLine = Schema.decodeUnknownResult(Schema.fromJsonString(CodexThreadStarted))
+
+/**
+ * Every `thread.started` event among a review's stdout lines, in order
+ * (dogfood-9 owner ruling 8): its `thread_id`, or why the event does not
+ * decode, naming the line, when the id is missing or is not Codex's id
+ * shape. A line that is not JSON, or is another event, is not one;
+ * classification reads those lines on its own.
+ */
+export const codexThreadStarts = (lines: ReadonlyArray<string>): ReadonlyArray<Result.Result<ThreadId, string>> =>
+  Arr.getSomes(Arr.map(lines, threadStartOf))
+
+/** One line's `thread.started` id or why it does not decode; none for any other line. */
+const threadStartOf = (line: string): Option.Option<Result.Result<ThreadId, string>> =>
+  Option.map(isThreadStartedLine(line), () =>
+    Result.mapBoth(decodeThreadStartedLine(line), {
+      onSuccess: (event) => event.thread_id,
+      onFailure: (issue) => `${issue.message}: ${line}`,
+    }),
+  )

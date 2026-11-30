@@ -35,14 +35,14 @@ export const implementerEdit = editing("Hello, world.\n", "Wrote the greeting.")
 /** Runs `implement` with `script` playing the implementer. */
 export const implemented = (harness: Harness, script: ClientScript = implementerEdit, waive = false) =>
   Effect.gen(function* () {
-    harness.client.queue.push(script)
+    harness.client.enqueue(script)
     return yield* implement(harness.context, { waive })
   })
 
 /** Runs `review --waive --attest` with `script` playing the reviewer. */
 export const reviewed = (harness: Harness, script: ClientScript = codexReviewFindings) =>
   Effect.gen(function* () {
-    harness.client.queue.push(script)
+    harness.client.enqueue(script)
     return yield* review(harness.context, { waive: true, attest: true })
   })
 
@@ -84,7 +84,7 @@ export const correctedFrom = (
   { waive = false }: { readonly waive?: boolean } = {},
 ) =>
   Effect.suspend(() => {
-    harness.client.queue.push(script)
+    harness.client.enqueue(script)
     return correct(harness.context, { findingsFile, waive, attest: true })
   })
 

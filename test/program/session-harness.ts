@@ -2,7 +2,8 @@
 // log, ledger and lock in a temporary directory, real state files, a fake
 // client, and wrappers (session-tracing.ts) that record every write in
 // one ordered trace and can inject a failure at a chosen write. A
-// recorded supervisor worktree and a task file are in place. The
+// recorded supervisor worktree and a task file are in place, and so is
+// the reviewer's Codex home with a stand-in login (dogfood-9). The
 // worktree is made up unless a test asks for a real one; the handoff's
 // git work runs real git through a traced process call.
 import { Array as Arr, Effect, MutableRef, Option } from "effect"
@@ -32,6 +33,9 @@ import { Windows } from "../../src/domain/window.ts"
 import { allocationsInFallback } from "../../src/features/admission.ts"
 import { ownerOnly } from "../../src/features/counting.ts"
 import { publishClaudeProfileWith } from "../../src/program/claude-profile.ts"
+import { codexHomePaths, preparedCodexHome } from "../../src/program/codex-home.ts"
+import { type WalkFiles, walkFiles } from "../../src/runtime/file-walk.ts"
+import { plantedCodexLogin } from "./codex-home-fixtures.ts"
 import { handoffGitWith } from "../../src/program/handoff-git.ts"
 import { type SessionContext, WorktreeUnready } from "../../src/program/session-context.ts"
 import {
@@ -97,6 +101,19 @@ export interface Harness {
   readonly restorerCalls: ReadonlyArray<RestorerCall>
   /** What the scripted restorer answers; a test sets it before the command. */
   readonly restorerScript: RestorerScript
+  /**
+   * Every root the review's walk was asked to list, in order (dogfood-9),
+   * whichever walk answered.
+   */
+  readonly walkedRoots: () => ReadonlyArray<string>
+  /**
+   * The fake walk capability (dogfood-9 owner ruling 8): what answers the
+   * review's walk. By default the real walk over the harness's directory,
+   * where the fake client writes its rollouts under the launch's
+   * `CODEX_HOME`; a test sets `walk` before the command to answer
+   * otherwise, a failure included.
+   */
+  readonly walkScript: WalkScript
   /** The ledger without tracing or injection, for the tests' own reads. */
   readonly rawLedger: LedgerStore
   /** What `status` runs over: the same capabilities, with the stores opened read-only. */
@@ -191,6 +208,9 @@ const build = (dir: string, options: HarnessOptions) =>
     if (options.allowing) yield* ledger.transact((tx) => tx.append([reading(Windows.FiveHour), reading(Windows.Weekly)]))
     const taskFile = `${dir}/task.md`
     writeFileSync(taskFile, "Add a greeting.\n")
+    plantedCodexLogin(dir)
+    const walked = MutableRef.make<ReadonlyArray<string>>([])
+    const walkScript: WalkScript = { walk: walkFiles }
     const client = fakeClient(options.script)
     let ids = 0
     const context: SessionContext = {
@@ -227,6 +247,12 @@ const build = (dir: string, options: HarnessOptions) =>
         nowMono: Effect.succeed(options.allowing ? Option.some(nowMono) : Option.none()),
         show: (line) => Effect.sync(() => shown.push(line)),
         parentEnvironment: { PATH: "/usr/bin", GIT_DIR: "/elsewhere", HOME: "/home/owner" },
+        prepareCodexHome: preparedCodexHome(codexHomePaths(dir)),
+        walkFiles: (root) =>
+          Effect.andThen(
+            Effect.sync(() => MutableRef.update(walked, Arr.append(root))),
+            Effect.suspend(() => walkScript.walk(root)),
+          ),
       },
       settings: {
         project,
@@ -242,12 +268,19 @@ const build = (dir: string, options: HarnessOptions) =>
     const status = statusOver(context, Effect.catchTag(ledgerReader.read, "StoreVersionNewer", Effect.die), listing)
     return {
       context, dir, taskFile, trace, shown, client, inject, worktree, base, gitCalls, keeperCalls, refGitCalls,
+      walkedRoots: () => MutableRef.get(walked),
+      walkScript,
       get restorerCalls() {
         return MutableRef.get(restorerCalls)
       },
       restorerScript, rawLedger: ledger, status,
     } satisfies Harness
   })
+
+/** What the harness's walk answers; a test replaces `walk` before the command. */
+export interface WalkScript {
+  walk: WalkFiles
+}
 
 /** One call the fake keeper received. */
 export type KeeperCall =

@@ -33,6 +33,21 @@ bun src/facade/main.ts --config <file> session close --finished --attest
 
 `status` reports the session, holds and grants as JSON. For an open session it also shows the line: the position, each attempt's parent and whether it is on the current line, superseded, withdrawn or unfinished, and the corrections counted beside the limit. A correction that `retry` withdrew, or that a back-up superseded without `--keep-count`, is not counted. It shows a retry or back-up the session is held by too, with the last result's paths and messages or reason. Every attempt's start and end tree, and the tree a session opens on, are kept as commits on refs under `refs/tarlatan/<sessionId>/`, which `status` lists; `session close --finished` removes them. In a repository whose ref storage is not files, such as `reftable`, git documents no command that lists a dangling symbolic ref, so one under `refs/tarlatan/` may remain after the close, and `status` reports the listing as incomplete with the reason. Every command and its exits are in [`src/facade/README.md`](src/facade/README.md).
 
+The reviewer runs in a controlled environment. Codex gets a pinned model (`gpt-6.2-sol`) and effort (`medium`), no user configuration, no MCP server and no user skills. A configuration an administrator manages for the whole machine is the exception: Codex still loads its instructions or skills with fresh homes, so it is outside tarlatan's control. It runs in a home under the state directory, `<stateDir>/codex-home`, with `HOME` and `CODEX_HOME` pointed there and every `CODEX_*` and `OPENAI_*` variable removed. Each review's Codex rollout, which shows what the review loaded, is copied beside its other files and recorded in the log. The repository's vendored skills reach Codex through `.agents/skills`, a link to `.claude/skills`. The reviewer has its own login, which the owner makes once, in this order:
+
+1. Run a `review` that gets past its rules: an open session with work awaiting review, the verified Codex pin and a waiver. In a fresh state directory it creates `codex-home`, `home/` and `codex/`, each mode 0700, and then stops with `CodexLoginMissing`, which prints the login command with the state directory filled in.
+2. Run that command. It has this form:
+
+   ```sh
+   HOME=<stateDir>/codex-home/home CODEX_HOME=<stateDir>/codex-home/codex codex -c 'cli_auth_credentials_store="file"' login
+   ```
+
+   The failure is printed as JSON, which shows each double quote in the command as `\"`, so do not paste the displayed text: the shell would pass the backslashes to Codex. Take the decoded line from JSON, for example from the read-only `status` with `bun src/facade/main.ts --config <file> status | jq -r .codexLogin.command`, or type the form above with the state directory in place of `<stateDir>`, single-quoting a path that holds a space. [`src/facade/README.md`](src/facade/README.md) has the details.
+
+3. Run `review` again, with a new `--waive`: the refusal in step 1 expired the waiver it was given.
+
+Do not run the command before step 1. The three directories would not exist, and Codex might create them with a mode other than 0700, which the home refuses. `review` refuses to run without the login, and when the configured Codex pin is not the version the review profile was verified on, `codex-cli 0.170.0`. `status` shows the home, the login, the pin check and each review's rollout.
+
 `back-up open|<opId> [--keep-count] --note <reason> --attest` returns the session to an earlier point. The worktree goes back to that point's kept tree. For a review it is the tree the review was given, and that review's findings become the session's findings draft again. For an implementation or a correction it is the tree the attempt left. The later attempts stay in the log as superseded. Their corrections are refunded unless `--keep-count` is given. The owner's rulings stay in force. `status` lists the targets a back-up may name in the state's `backUpTargets`.
 
 ## Design principles

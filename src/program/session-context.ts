@@ -6,6 +6,7 @@ import { Effect, Option, Schema } from "effect"
 import type { Scope } from "effect"
 import { type AttributeSourcesRefused, AttributeSourcesUnread } from "../domain/attributes.ts"
 import type { Client } from "../domain/clients.ts"
+import type { CodexHomeRefused, CodexLoginMissing } from "../domain/codex-home.ts"
 import type { MonoStamp } from "../domain/clock.ts"
 import type { LockHeld, ProjectLog, ProjectLogError, WorktreeCreated } from "../domain/events.ts"
 import { type ProjectId, Revision } from "../domain/ids.ts"
@@ -22,6 +23,7 @@ import type {
 import type { GitCommandFailed, GitOutputUndecodable, PathUnreadable } from "../domain/worktree.ts"
 import type { AdmissionContext } from "../features/admission.ts"
 import type { ReadClientVersion } from "../runtime/client-version.ts"
+import type { WalkFiles } from "../runtime/file-walk.ts"
 import type { GitOutput } from "../runtime/git.ts"
 import type { ReadProcesses } from "../runtime/processes.ts"
 import type { StartClient } from "../runtime/spawn.ts"
@@ -159,8 +161,22 @@ export interface SessionCapabilities {
   readonly nowMono: Effect.Effect<Option.Option<MonoStamp>>
   /** Shows one line of a client's output to the owner as it arrives. */
   readonly show: (line: string) => Effect.Effect<void>
-  /** Tarlatan's own environment; a client gets it minus every `GIT_*` variable (decision P2). */
+  /**
+   * Tarlatan's own environment; a client gets it minus every `GIT_*`
+   * variable (decision P2), and the reviewer also minus every `CODEX_*`
+   * and `OPENAI_*` variable, with its own `HOME` and `CODEX_HOME`
+   * (dogfood-9 owner ruling 3).
+   */
   readonly parentEnvironment: Readonly<Record<string, string>>
+  /**
+   * Prepares the reviewer's Codex home in the state directory and checks
+   * the reviewer's own login there (dogfood-9 owner rulings 4 and 5);
+   * only `review` runs it. Production's is `preparedCodexHome`
+   * (codex-home.ts), run on demand, never when the context is built.
+   */
+  readonly prepareCodexHome: Effect.Effect<void, CodexHomeRefused | CodexLoginMissing>
+  /** Lists every file under a directory tree: a review's walk of the reviewer's sessions tree for its rollout. */
+  readonly walkFiles: WalkFiles
 }
 
 /** The settings a session command reads, from the configuration. */

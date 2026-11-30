@@ -17,16 +17,28 @@
 // decides the outcome, and when it decodes it is published as the
 // session's findings draft for the owner to edit. A usable review also
 // records its findings in the log: batch F holds `FindingsRecorded` after
-// `ReportRecorded`, and then, as for every role, the end tree it found,
+// `ReportRecorded`, then the review's rollout event (review-rollout.ts),
+// and then, as for every role, the end tree it found,
 // `SnapshotKept(KeptAtEnd)`, when its fresh snapshot was kept.
+// The reviewer runs in a controlled environment (dogfood-9): before the
+// rules, the configured Codex pin must be the verified one; once the
+// rules have allowed the review and before admission, the reviewer's
+// Codex home is prepared and it and its own login must pass
+// (codex-home.ts), so a refused command never makes the home; the
+// argv pins the model and effort and leaves out user configuration
+// (profiles.ts); its environment drops `CODEX_*` and `OPENAI_*` and
+// points `HOME` and `CODEX_HOME` into that home.
 import { type Cause, Effect, Option, Result, String } from "effect"
 import { type Findings, MalformedFindings } from "../domain/findings.ts"
 import { FindingsRecorded, HandoffApproved, type ProjectEvent, ReviewChecked, SnapshotTaken } from "../domain/events.ts"
 import type { OpId, Revision } from "../domain/ids.ts"
-import { codexReviewArgv } from "../domain/profiles.ts"
+import type { CodexHomeRefused, CodexLoginMissing } from "../domain/codex-home.ts"
+import { type CodexPinUnverified, codexReviewArgv } from "../domain/profiles.ts"
 import { defaultRoleClients, Roles } from "../domain/roles.ts"
 import { Attestations, Review } from "../domain/session.ts"
 import type { OpenSession, SessionState } from "../domain/session-state.ts"
+import { reviewerEnvironment } from "../features/client-environment.ts"
+import { requireVerifiedPin } from "../features/codex-home.ts"
 import { awaitsReReview } from "../features/session-phases.ts"
 import { reviewBrief, snapshotCoverage } from "../format/brief.ts"
 import { decodeFindingsBlock, renderFindingsDraft } from "../format/findings.ts"
@@ -36,6 +48,8 @@ import { type FinishedInput, type LaunchPlan, type PrepareInput, runAttempt } fr
 import type { AttemptFiles } from "./attempt-run.ts"
 import type { StateFileFailed } from "../runtime/state-files.ts"
 import { codexDecoded, utf8Bytes } from "./client-output.ts"
+import { codexHomePaths } from "./codex-home.ts"
+import { rolloutEvents } from "./review-rollout.ts"
 import { withBriefsIntact } from "./brief-files.ts"
 import {
   awaitedHandoff,
@@ -66,6 +80,9 @@ export type ReviewFailure =
   | FileNotUtf8
   | ChangedPathsUnread
   | StateFileFailed
+  | CodexPinUnverified
+  | CodexHomeRefused
+  | CodexLoginMissing
   | Cause.NoSuchElementError
 
 /** The exit code of a git command that succeeded. */
@@ -89,17 +106,32 @@ const reviewPlan = (context: SessionContext, options: ReviewOptions): LaunchPlan
   provider: defaultRoleClients[Roles.Reviewer],
   waive: options.waive,
   observe: (fold) =>
-    withBriefsIntact(context, fold.state)(
-      handoffFacts(context, fold.state, options.attest, presumedSnapshot(fold.state)),
+    Effect.andThen(
+      pinVerified(context),
+      withBriefsIntact(context, fold.state)(
+        handoffFacts(context, fold.state, options.attest, presumedSnapshot(fold.state)),
+      ),
     ),
   snapshot: (session) => Effect.map(takeSnapshot(context, session), Option.some),
-  prepare: (input) => prepared(context, input),
+  prepare: (input) => Effect.andThen(context.capabilities.prepareCodexHome, prepared(context, input)),
   argv: (brief, files) => codexReviewArgv({ brief, lastMessageFile: files.lastMessage }),
+  environment: (parent) => reviewerEnvironment(parent, codexHomePaths(context.settings.stateDir)),
   handoff: (files) => lastMessage(context, files),
   decode: (lines, handoff) => ({ client: codexDecoded(lines), findings: findingsOfMessage(handoff) }),
   afterHandoff: (session, handoff) => publishDraft(context, session, handoff),
   finishedExtras: findingsRecorded,
+  afterExit: (input) => rolloutEvents(context, input),
 })
+
+/**
+ * The configured Codex pin is the version the review profile was
+ * verified on, else `CodexPinUnverified` (dogfood-9 owner ruling 1). A
+ * pure check, so it runs before the rules and before anything is staged.
+ * The reviewer's Codex home is prepared later, in the plan's `prepare`,
+ * once the rules have allowed the review (finding F10).
+ */
+const pinVerified = (context: SessionContext) =>
+  Effect.fromResult(requireVerifiedPin(context.settings.pins[defaultRoleClients[Roles.Reviewer]]))
 
 /**
  * Batch F's `FindingsRecorded` for a review (v0.2.0 design, "Commands and

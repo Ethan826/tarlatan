@@ -9,7 +9,9 @@
 // not kept (dogfood-8c),
 // every ref under `refs/tarlatan/` by session with orphans marked, or why
 // that listing was skipped, and the open session's attempts with no kept
-// end tree (dogfood-8), the integrity of each recorded report and brief, the
+// end tree (dogfood-8), the integrity of each recorded report and brief,
+// the review profile's pin check and each review's rollout record
+// (dogfood-9, status-review.ts), the
 // snapshot coverage statement, and the advisory process evidence for
 // every attempt of the open session, finished ones included. It runs
 // over a `StatusContext`, which holds reads only: no lock, no ledger
@@ -49,6 +51,12 @@ import { fileIntact } from "./recorded-files.ts"
 import type { RecordedFileReader } from "./recorded-files.ts"
 import { UnreadAtHead, type WorktreeCheckUnrun } from "./session-context.ts"
 import type { StatusContext } from "./status-context.ts"
+import {
+  ReviewProfileStatus,
+  reviewProfileStatus,
+  ReviewRolloutStatus,
+  reviewRolloutStatuses,
+} from "./status-review.ts"
 
 /** What `status` says about process evidence every time it shows some (plan "Process evidence"). */
 export const evidenceCaveat =
@@ -205,6 +213,18 @@ export const StatusReport = Schema.Struct({
   noKeptBackUpTree: Schema.Array(BackUpTarget),
   reports: Schema.Array(ReportIntegrity),
   briefs: Schema.Array(BriefIntegrity),
+  /**
+   * The configured Codex pin beside the version the review profile was
+   * verified on; `review` is refused when they differ (dogfood-9 owner
+   * ruling 1).
+   */
+  reviewProfile: ReviewProfileStatus,
+  /**
+   * Each review of the open session with its rollout: recorded (path and
+   * digest, the copy checked), missing with the reason, or not recorded
+   * (dogfood-9 owner ruling 9); empty with no session open.
+   */
+  rollouts: Schema.Array(ReviewRolloutStatus),
   evidenceCaveat: Schema.String,
   /** What a snapshot covers, the statement every review brief carries (review item M01). */
   coverage: Schema.String,
@@ -256,6 +276,8 @@ export const status = (context: StatusContext) =>
       }),
       reports: yield* Effect.forEach(reportsOf(fold.state), (report) => integrityOf(context, report)),
       briefs: yield* Effect.forEach(attemptsOf(fold.state), (attempt) => briefIntegrityOf(context, attempt)),
+      reviewProfile: reviewProfileStatus(context.settings.pins),
+      rollouts: yield* reviewRolloutStatuses(context, openSessionOf(fold.state), read.events),
       evidenceCaveat,
       coverage: snapshotCoverage,
     } satisfies StatusReport

@@ -216,7 +216,7 @@ const lingeringChild = (harness: Harness) =>
     yield* refusedFor(harness, unattestedReview(harness), ["NotAttested"])
     yield* lingering.ended
     expect(yield* git(harness.worktree.path, "status", "--porcelain")).toContain(lingeringFile)
-    harness.client.queue.push(codexReviewClean)
+    harness.client.enqueue(codexReviewClean)
     yield* attestedReview(harness)
     expect(harness.client.launches).toHaveLength(2)
   })

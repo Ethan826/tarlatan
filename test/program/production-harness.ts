@@ -6,8 +6,14 @@
 // passes as tarlatan's environment: `claude` and `codex` answer
 // `--version` with the pins, record their argv and what they were given,
 // run an optional shell action in their working directory, and print a
-// recorded-shape successful run. No live client runs.
-import { Console, Effect } from "effect"
+// recorded-shape successful run; `codex` also writes its rollout under
+// its `CODEX_HOME`. `openedSession` first gives the state directory the
+// reviewer's Codex home with a stand-in login (dogfood-9), as the owner's
+// one-time login would; a fresh layout has none, so a command refused
+// for its layout leaves the state directory empty (finding F10), and
+// `openedSessionWithoutHome` leaves the home to the test. No live client
+// runs.
+import { Array as Arr, Console, Effect } from "effect"
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { Clients } from "../../src/domain/clients.ts"
@@ -15,9 +21,12 @@ import type { LedgerSnapshot } from "../../src/domain/ledger.ts"
 import { main } from "../../src/facade/cli.ts"
 import { openLedger } from "../../src/runtime/ledger-sqlite.ts"
 import { claudeSuccess } from "../fixtures/clients/claude-success.ts"
-import { codexCompletedLines } from "../fixtures/clients/codex-events.ts"
+import { codexCompletedLines, codexThreadId } from "../fixtures/clients/codex-events.ts"
 import { cleanReviewMessage } from "../fixtures/clients/codex-review-clean.ts"
+import { rolloutDateDirectories, rolloutName, rolloutText } from "../fixtures/clients/fake-client.ts"
 import { makeRepo } from "../runtime/git-repo.ts"
+import { codexHomePaths } from "../../src/program/codex-home.ts"
+import { plantedCodexLogin } from "./codex-home-fixtures.ts"
 
 /**
  * The time budget of one end-to-end test, in milliseconds: every test that
@@ -101,18 +110,27 @@ const fakeClaude = [
   printed(claudeSuccess.lines),
 ].join("\n")
 
+/** The directory under `CODEX_HOME` where the fake `codex` writes its rollout, as Codex does. */
+const rolloutDirectory = `sessions/${Arr.join(rolloutDateDirectories, "/")}`
+
 /**
- * The fake `codex`: writes `$FAKE_MESSAGE`, or else a clean review, to
- * its `--output-last-message` file.
+ * The fake `codex`: records its argv and the environment variables the
+ * reviewer's environment governs, writes `$FAKE_MESSAGE`, or else a clean
+ * review, to its `--output-last-message` file, and writes the rollout of
+ * its thread under `$CODEX_HOME/sessions/...` (dogfood-9).
  */
 const fakeCodex = [
   "#!/bin/sh",
   `if [ "$1" = "--version" ]; then echo '${pins[Clients.Codex]}'; exit 0; fi`,
   'echo ran >> "$FAKE_RECORD/codex-launches"',
+  'printf "%s\\n" "$@" > "$FAKE_RECORD/codex-argv"',
+  'env | grep -E "^(HOME|CODEX_HOME|CODEX_[A-Z_]*|OPENAI_[A-Z_]*)=" | sort > "$FAKE_RECORD/codex-env"',
   'out=""',
   'while [ $# -gt 0 ]; do if [ "$1" = "--output-last-message" ]; then out="$2"; fi; shift; done',
   'if [ -n "$FAKE_MESSAGE" ]; then printf "%s" "$FAKE_MESSAGE" > "$out"; fi',
   `if [ -z "$FAKE_MESSAGE" ]; then cat > "$out" <<'TARLATAN_EOF'\n${cleanReviewMessage}TARLATAN_EOF\nfi`,
+  `mkdir -p "$CODEX_HOME/${rolloutDirectory}"`,
+  `cat > "$CODEX_HOME/${rolloutDirectory}/${rolloutName(codexThreadId)}" <<'TARLATAN_EOF'\n${rolloutText(codexThreadId)}TARLATAN_EOF`,
   printed(codexCompletedLines),
 ].join("\n")
 
@@ -206,12 +224,25 @@ export const succeeded = (layout: Layout, words: ReadonlyArray<string>, options:
     run.status === 0 ? Effect.succeed(run) : Effect.fail(`${words.join(" ")} exited ${String(run.status)}: ${run.err.join("\n")}`),
   )
 
-/** Creates the supervisor worktree and opens a session on the task. */
-export const openedSession = (layout: Layout, options: CliOptions = {}) =>
+/** Creates the supervisor worktree and opens a session on the task; makes no Codex home. */
+export const openedSessionWithoutHome = (layout: Layout, options: CliOptions = {}) =>
   Effect.gen(function* () {
     yield* succeeded(layout, ["worktree", "create"], options)
     yield* succeeded(layout, ["session", "open", "--tranche", "t-1", "--task", layout.taskFile], options)
   })
+
+/**
+ * Gives the layout's state directory the reviewer's Codex home with a
+ * stand-in login, as the owner's one-time login leaves it, unless a home
+ * is already there; then {@link openedSessionWithoutHome}.
+ */
+export const openedSession = (layout: Layout, options: CliOptions = {}) =>
+  Effect.andThen(
+    Effect.sync(() => {
+      if (!existsSync(codexHomePaths(layout.state).root)) plantedCodexLogin(layout.state)
+    }),
+    openedSessionWithoutHome(layout, options),
+  )
 
 /** The error tag a failed run printed: the `_tag` of the JSON on stderr. */
 export const failureTag = (run: CliRun): string => {

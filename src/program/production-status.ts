@@ -10,7 +10,9 @@
 // binding and a refused recorded layout are findings, never refusals, and
 // no binding is recorded. It opens the project log in the configured state
 // directory read-only and only if it is there; a state directory without
-// a log is `StateMissing`, which carries the findings too. It reads the
+// a log is `StateMissing`, which carries the findings too, and the
+// reviewer's pin check, Codex home and login, none of which needs a log
+// (dogfood-9). It reads the
 // log once, and the ledger of the target in force once, each read-only in
 // one deferred transaction, before it builds the status context, so status
 // answers while another process holds the ledger's write lock; a missing
@@ -29,7 +31,8 @@
 // shows the version found and reads the ledger as having no rows.
 //
 // Git's private HOME is judged by B02's rule from a reading alone and
-// never made. The git-based worktree check runs as production.ts runs it
+// never made; so is the reviewer's Codex home, with whether its login
+// file is there, by `lstat` alone (dogfood-9). The git-based worktree check runs as production.ts runs it
 // (`checkedHead`, the attribute check included, batch review B07) only
 // when a target is in force, no layout is refused and the HOME is
 // usable; otherwise status reports why and runs no git command. The
@@ -37,6 +40,7 @@
 // conditions and is reported as skipped, with the reason, otherwise.
 import { Array as Arr, Effect, Match, Option, Record, Result, Schema } from "effect"
 import type { Scope } from "effect"
+import { CodexHomeRefused, CodexLoginMissing } from "../domain/codex-home.ts"
 import { GitHomeRefused } from "../domain/git-home.ts"
 import { type LoggedEvent, LogPosition } from "../domain/events.ts"
 import type { LedgerBusy, LedgerError, LedgerSnapshot } from "../domain/ledger.ts"
@@ -56,12 +60,20 @@ import {
 } from "../domain/store-version.ts"
 import { openLedgerReading, openLogReader, type VersionedRead } from "../runtime/state-read.ts"
 import { stateFiles } from "../runtime/state-files.ts"
+import {
+  type CodexHomeJudged,
+  type CodexHomePaths,
+  codexHomePaths,
+  codexLoginCommand,
+  judgedCodexHome,
+} from "./codex-home.ts"
 import { gitHomePath, judgedGitHome } from "./git-home.ts"
 import { handoffGitWith } from "./handoff-git.ts"
 import { checkedHead, initialEstimates } from "./production.ts"
 import { configuredLayout, readConfiguration } from "./production-target.ts"
 import { type CheckWorktree, WorktreeUnready } from "./session-context.ts"
 import { status, StatusReport } from "./status.ts"
+import { ReviewProfileStatus, reviewProfileStatus } from "./status-review.ts"
 import type { StatusContext } from "./status-context.ts"
 import {
   LedgerVersionInvalid,
@@ -77,16 +89,6 @@ import { worktreeProgramWith } from "./worktree.ts"
 /** How long a status read waits for a lock SQLite holds briefly, in milliseconds. */
 const busyTimeoutMillis = 5_000
 
-/**
- * The state directory has no project log, so there is no state to show;
- * nothing was created. `findings` lists what status found wrong first.
- */
-export class StateMissing extends Schema.TaggedClass<StateMissing>()("StateMissing", {
-  stateDir: Schema.String,
-  logPath: Schema.String,
-  findings: Schema.Array(StatusFinding),
-}) {}
-
 /** Git's HOME at `path` passes B02's checks, so the worktree check may run with it. */
 export class GitHomeUsable extends Schema.TaggedClass<GitHomeUsable>()("GitHomeUsable", {
   path: Schema.String,
@@ -100,6 +102,49 @@ export class GitHomeUsable extends Schema.TaggedClass<GitHomeUsable>()("GitHomeU
 export const GitHomeReading = Schema.Union([GitHomeUsable, GitHomeRefused])
 /** Git's HOME as status judged it; see {@link GitHomeReading}. */
 export type GitHomeReading = typeof GitHomeReading.Type
+
+/** The reviewer's Codex home at `path` passes its checks (dogfood-9 owner ruling 4). */
+export class CodexHomeUsable extends Schema.TaggedClass<CodexHomeUsable>()("CodexHomeUsable", {
+  path: Schema.String,
+}) {}
+
+/**
+ * The reviewer's Codex home as status judged it, without creating it
+ * (dogfood-9 owner ruling 9): usable, or `CodexHomeRefused` with every
+ * reason, a home not yet made included.
+ */
+export const CodexHomeStatus = Schema.Union([CodexHomeUsable, CodexHomeRefused])
+/** The Codex home as status judged it; see {@link CodexHomeStatus}. */
+export type CodexHomeStatus = typeof CodexHomeStatus.Type
+
+/** The reviewer's own login file is at `path` (dogfood-9 owner ruling 5); its contents were not read. */
+export class CodexLoginPresent extends Schema.TaggedClass<CodexLoginPresent>()("CodexLoginPresent", {
+  path: Schema.String,
+}) {}
+
+/**
+ * The reviewer's login as status found it by `lstat` alone: present, or
+ * `CodexLoginMissing` with the command that makes it.
+ */
+export const CodexLoginStatus = Schema.Union([CodexLoginPresent, CodexLoginMissing])
+/** The reviewer's login as status found it; see {@link CodexLoginStatus}. */
+export type CodexLoginStatus = typeof CodexLoginStatus.Type
+
+/**
+ * The state directory has no project log, so there is no state to show;
+ * nothing was created. `findings` lists what status found wrong first.
+ * The reviewer's checks need no log, so they are shown too (dogfood-9
+ * owner rulings 1 and 9): the configured Codex pin beside the verified
+ * version, the Codex home judged without creating it, and the login.
+ */
+export class StateMissing extends Schema.TaggedClass<StateMissing>()("StateMissing", {
+  stateDir: Schema.String,
+  logPath: Schema.String,
+  findings: Schema.Array(StatusFinding),
+  reviewProfile: ReviewProfileStatus,
+  codexHome: CodexHomeStatus,
+  codexLogin: CodexLoginStatus,
+}) {}
 
 /**
  * Each store's format version as status read it from the header, never
@@ -119,7 +164,8 @@ export type StoreVersions = typeof StoreVersions.Type
 
 /**
  * What `status` shows in production: the findings, the binding against
- * the configuration, the target it ran on, git's HOME, the status report
+ * the configuration, the target it ran on, git's HOME, the reviewer's
+ * Codex home and login (dogfood-9), the status report
  * (re-review R03), the check commands the decoded configuration names,
  * in its order (dogfood-3b), and each store's format version (dogfood-5).
  */
@@ -128,6 +174,8 @@ export class ProductionStatusReport extends Schema.TaggedClass<ProductionStatusR
   target: TargetReading,
   inForce: TargetInForce,
   gitHome: GitHomeReading,
+  codexHome: CodexHomeStatus,
+  codexLogin: CodexLoginStatus,
   report: StatusReport,
   checkCommands: Schema.Array(Schema.String),
   storeVersions: StoreVersions,
@@ -161,8 +209,18 @@ export const productionStatus = (
     const { stateDir } = config
     const settled = yield* statusTarget(config, configuredLayout(config, environment))
     const logPath = `${stateDir}/log.sqlite`
+    const codexPaths = codexHomePaths(stateDir)
+    const codexJudged = yield* judgedCodexHome(codexPaths)
     const log = yield* openLogReader(logPath, busyTimeoutMillis)
-    if (Option.isNone(log)) return new StateMissing({ stateDir, logPath, findings: settled.findings })
+    if (Option.isNone(log)) {
+      return new StateMissing({
+        stateDir,
+        logPath,
+        findings: settled.findings,
+        reviewProfile: reviewProfileStatus(config.pins),
+        ...codexHomeShown(codexPaths, codexJudged),
+      })
+    }
     const logRead = yield* log.value.versionedFrom(LogPosition.make(0))
     const home = gitHomePath(stateDir)
     const homeJudged = yield* judgedGitHome(home)
@@ -189,11 +247,29 @@ export const productionStatus = (
       ...settled,
       findings: Arr.appendAll(settled.findings, Option.toArray(ledger.finding)),
       gitHome: Result.match(homeJudged, { onSuccess: () => new GitHomeUsable({ path: home }), onFailure: (refused) => refused }),
+      ...codexHomeShown(codexPaths, codexJudged),
       report: yield* status(context),
       checkCommands: config.checkCommands,
       storeVersions: { log: logRead.version, ledger: ledger.version },
     })
   })
+
+/**
+ * The Codex home and the reviewer's login at `paths` as status shows
+ * them, from the read-only judgment `judged`.
+ */
+const codexHomeShown = (
+  paths: CodexHomePaths,
+  judged: CodexHomeJudged,
+): { readonly codexHome: CodexHomeStatus; readonly codexLogin: CodexLoginStatus } => ({
+  codexHome: Result.match(judged.home, {
+    onSuccess: (): CodexHomeStatus => new CodexHomeUsable({ path: paths.root }),
+    onFailure: (refused): CodexHomeStatus => refused,
+  }),
+  codexLogin: judged.loginPresent
+    ? new CodexLoginPresent({ path: paths.login })
+    : new CodexLoginMissing({ path: paths.login, command: codexLoginCommand(paths) }),
+})
 
 /**
  * The events of `events` after `position`, as the log's `readFrom` gives

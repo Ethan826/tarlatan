@@ -195,7 +195,7 @@ const existingRefFailsReview = (harness: Harness) =>
   Effect.gen(function* () {
     yield* afterImplement(harness)
     const before = yield* eventsOf(harness)
-    harness.client.queue.push(codexReviewFindings)
+    harness.client.enqueue(codexReviewFindings)
     const exit = yield* Effect.exit(review(withRefTaken(harness, Schema.is(KeptAtStart)), { waive: true, attest: true }))
     failsWith(exit, Schema.is(KeptRefFailed))
     const after = yield* eventsOf(harness)

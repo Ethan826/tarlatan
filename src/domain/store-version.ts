@@ -132,9 +132,10 @@ const closeNeedsNewFormat = (closed: SessionClosed): boolean => closed.how === C
  * `FindingOverruled`, `RoundsGranted`, `SnapshotKept`, the eight events
  * of retry and back-up (`RetryRequested`, `StepRetried`,
  * `RetryIncomplete`, `RetryUnverified`, `BackUpRequested`, `BackedUp`,
- * `BackUpIncomplete`, `BackUpUnverified`) and a
+ * `BackUpIncomplete`, `BackUpUnverified`), the two rollout events of a
+ * review (`ReviewRolloutRecorded`, `ReviewRolloutMissing`) and a
  * `SessionClosed` whose close kind is `unconverged` (v0.2.0 design,
- * "Constraints"; dogfood-7, dogfood-8, dogfood-8b). The
+ * "Constraints"; dogfood-7, dogfood-8, dogfood-8b, dogfood-9). The
  * match names every event tag, so a new event fails to compile until it
  * is classified here; a new value of a closed vocabulary inside a
  * v0.1.1 event needs its own case, as the close kind has.
@@ -187,6 +188,8 @@ export const raisesLogFormat = (event: ProjectEvent): boolean =>
     BackedUp: needsNewFormat,
     BackUpIncomplete: needsNewFormat,
     BackUpUnverified: needsNewFormat,
+    ReviewRolloutRecorded: needsNewFormat,
+    ReviewRolloutMissing: needsNewFormat,
   })
 
 /**

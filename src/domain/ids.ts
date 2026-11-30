@@ -77,3 +77,19 @@ export type RulingId = typeof RulingId.Type
 export const ProjectId = slug.pipe(Schema.brand("ProjectId"))
 /** A project identifier; see {@link ProjectId}. */
 export type ProjectId = typeof ProjectId.Type
+
+/**
+ * A Codex thread id as `thread.started.thread_id` carries it (dogfood-9
+ * owner ruling 7): a whole UUID in lower-case hexadecimal, five groups of
+ * 8, 4, 4, 4 and 12 digits joined by hyphens, such as
+ * `01a212e5-5268-75a3-a85b-dfc74e647ccd`. Nothing else is accepted, so no
+ * id from the stream can carry a path separator, a dot or a glob into the
+ * rollout's file name, and no fragment of an id, such as its last group
+ * `dfc74e647ccd`, can select another thread's rollout, whose name ends in
+ * that fragment (review D9-REVIEW-12).
+ */
+export const ThreadId = Schema.String.check(
+  Schema.isPattern(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/),
+).pipe(Schema.brand("ThreadId"))
+/** A Codex thread id; see {@link ThreadId}. */
+export type ThreadId = typeof ThreadId.Type

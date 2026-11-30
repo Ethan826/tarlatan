@@ -4,7 +4,8 @@
 // v0.1.1 decodes neither; likewise `RoundsGranted` and a `SessionClosed`
 // whose close kind is `unconverged` (dogfood-7) and `SnapshotKept`
 // (dogfood-8), and each of the eight retry and back-up events, each
-// appended alone (dogfood-8b), after which v0.1.1's
+// appended alone (dogfood-8b), and each of the two review rollout events
+// (dogfood-9), after which v0.1.1's
 // version decision refuses the log as newer instead of misreading the
 // close. A close of another kind leaves the log at 1.
 import { describe, expect, it } from "@effect/vitest"
@@ -26,13 +27,15 @@ import {
   RetryIncomplete,
   RetryRequested,
   RetryUnverified,
+  ReviewRolloutMissing,
+  ReviewRolloutRecorded,
   RoundsGranted,
   RulingAdded,
   SessionClosed,
   SnapshotKept,
   StepRetried,
 } from "../../src/domain/events.ts"
-import { OpId, Revision, RulingId } from "../../src/domain/ids.ts"
+import { OpId, Revision, RulingId, ThreadId } from "../../src/domain/ids.ts"
 import { KeptAtOpen } from "../../src/domain/kept-snapshots.ts"
 import { type CloseKind, CloseKinds, SessionId, Sha256 } from "../../src/domain/session.ts"
 import { decideStoreVersion, StoreNewer } from "../../src/domain/store-version.ts"
@@ -150,6 +153,29 @@ describe("project log format raise by the retry and back-up events (dogfood-8b)"
     expect(Arr.map(kinds, (kind) => Arr.length(Arr.filter(restoreEvents, Schema.is(kind))))).toEqual(Arr.replicate(1, 8))
   })
   it.effect.each(restoreEvents)("raises a log at 1 to 2 with the append that holds $_tag", (event) =>
+    withLogPath(raisedBy(event)),
+  )
+})
+
+/** One of each review rollout event (dogfood-9), named for the test titles. */
+const rolloutEvents: ReadonlyArray<ProjectEvent> = [
+  new ReviewRolloutRecorded({
+    sessionId,
+    opId: OpId.make("op-2"),
+    threadId: ThreadId.make("01a212e5-5268-75a3-a85b-dfc74e647ccd"),
+    sourcePath: "/state/codex-home/codex/sessions/2026/11/29/rollout-x-01a212e5-5268-75a3-a85b-dfc74e647ccd.jsonl",
+    rolloutPath: "/state/s-1.op-2.rollout.jsonl",
+    rolloutSha256: snapshotKept.excludeDigest,
+  }),
+  new ReviewRolloutMissing({ sessionId, opId: OpId.make("op-2"), reason: "the review's stream started no thread" }),
+]
+
+describe("project log format raise by the review rollout events (dogfood-9)", () => {
+  it("has one event of each of the two kinds", () => {
+    const kinds = [ReviewRolloutRecorded, ReviewRolloutMissing]
+    expect(Arr.map(kinds, (kind) => Arr.length(Arr.filter(rolloutEvents, Schema.is(kind))))).toEqual([1, 1])
+  })
+  it.effect.each(rolloutEvents)("raises a log at 1 to 2 with the append that holds $_tag", (event) =>
     withLogPath(raisedBy(event)),
   )
 })

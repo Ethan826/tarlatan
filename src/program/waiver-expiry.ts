@@ -15,6 +15,8 @@
 import { Array as Arr, type Cause, Effect, Match, Option } from "effect"
 import { constant } from "effect/Function"
 import type { AttributeSourcesRefused, AttributeSourcesUnread } from "../domain/attributes.ts"
+import type { CodexHomeRefused, CodexLoginMissing } from "../domain/codex-home.ts"
+import type { CodexPinUnverified } from "../domain/profiles.ts"
 import { type PositionMoved, type ProjectLogError, WaiverExpired } from "../domain/events.ts"
 import type { WaiverId } from "../domain/ids.ts"
 import type { ExcludeUnreadable, KeptRefFailed, KeptRefNameRefused } from "../domain/kept-snapshots.ts"
@@ -55,6 +57,9 @@ export type AttemptStop =
   | ChangedPathsUnread
   | CheckCommandRefused
   | ClientStartFailed
+  | CodexHomeRefused
+  | CodexLoginMissing
+  | CodexPinUnverified
   | CommandRefused
   | ExcludeUnreadable
   | FileNotUtf8
@@ -99,8 +104,12 @@ const failure = constant(false)
  * recorded file, a file that is not UTF-8, a missing or undecodable
  * findings file, an unsafe profile path, a check command the profile
  * refuses (owner ruling of 2026-11-24), refused attribute sources, the
- * snapshot's refusals, and a kept ref's name refused for an unsafe id
- * (dogfood-8). Attribute sources count as refused when any
+ * snapshot's refusals, a kept ref's name refused for an unsafe id
+ * (dogfood-8), and, for a review, a configured Codex pin other than the
+ * verified one, a refused Codex home and a missing reviewer login
+ * (`CodexPinUnverified`, `CodexHomeRefused`, `CodexLoginMissing`;
+ * dogfood-9, each judged from what was read, a home that could not be
+ * read included, as git's home is). Attribute sources count as refused when any
  * source that was read is refused, even beside one that could not be
  * read. A failure is a store, file, git command or process that did not
  * do its work, after which a retry may succeed with the same consent: a
@@ -124,6 +133,9 @@ export const isRefusal: (stop: AttemptStop) => boolean = Match.type<AttemptStop>
     ChangedPathsUnread: failure,
     CheckCommandRefused: refusal,
     ClientStartFailed: failure,
+    CodexHomeRefused: refusal,
+    CodexLoginMissing: refusal,
+    CodexPinUnverified: refusal,
     CommandRefused: refusal,
     ExcludeUnreadable: failure,
     FileNotUtf8: refusal,

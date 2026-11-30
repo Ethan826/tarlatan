@@ -52,7 +52,7 @@ interface Case {
 
 /** Queues `script` unless a script is already waiting. */
 const queued = (harness: Harness, script: typeof claudeSuccess) => {
-  if (harness.client.queue.length === 0) harness.client.queue.push(script)
+  if (harness.client.queued() === 0) harness.client.enqueue(script)
 }
 
 const reviewCase: Case = {

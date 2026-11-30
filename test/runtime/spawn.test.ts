@@ -259,6 +259,21 @@ const exitFailsWhenRawCloseFails = (dir: string) =>
     expect(readFileSync(`${dir}/raw`, "utf8")).toBe("x\n")
   })
 
+/**
+ * Stdin reads from /dev/null for every client (dogfood-9 owner ruling 2):
+ * `cat` reaches end of input at once and copies nothing, and the
+ * descriptor is the character device /dev/null itself, not a pipe or the
+ * test runner's terminal. An inherited or piped stdin would either hang
+ * `cat` past the budget or fail the device comparison.
+ */
+const stdinIsDevNull = (dir: string) =>
+  Effect.gen(function* () {
+    const script = 'cat; echo "end"; if [ /dev/stdin -ef /dev/null ]; then echo "stdin is /dev/null"; fi'
+    const { lines, exit } = yield* runToEnd(launchIn(dir, ["/bin/sh", "-c", script]))
+    expect(lines).toEqual(["end", "stdin is /dev/null"])
+    expect(exit).toEqual({ code: Option.some(0), signal: Option.none() })
+  })
+
 describe("startClientOver", () => {
   inDirectory("streams every line but fails the exit when the raw file cannot be written", exitFailsWhenRawWriteFails)
   inDirectory("fails the exit when the raw file cannot be closed", exitFailsWhenRawCloseFails)
@@ -269,6 +284,7 @@ describe("startClientWith", () => {
   inDirectory("passes exactly the environment given", passesExactEnvironment)
   inDirectory("passes no GIT_* variable when the environment is the client environment", clientEnvironmentHasNoGit)
   inDirectory("runs in the given directory", runsInDirectory)
+  inDirectory("gives the client /dev/null as stdin", stdinIsDevNull)
   inDirectory("streams stdout lines in order and writes them all to the raw file", streamsInOrderAndRecordsAll)
   inDirectory("appends stdout and stderr to the raw file and streams stdout only", recordsStderrAndAppends)
   inDirectory("reports the exit code", reportsExitCode)

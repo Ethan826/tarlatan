@@ -15,8 +15,10 @@
 // calls one command with the context this returns.
 //
 // The state directory holds `log.sqlite`, `lock.sqlite`, the target
-// binding, Claude's editing profile, the session's published files and
-// `git-home`, the empty HOME every git command runs with (plan B11b). A
+// binding, Claude's editing profile, the session's published files,
+// `git-home`, the empty HOME every git command runs with (plan B11b), and
+// `codex-home`, the reviewer's own home and login (dogfood-9), which only
+// `review` prepares, when it runs, never this construction. A
 // handoff's git work runs through the runner pinned to the session's
 // recorded worktree, with the target's attribute allowance, and so do
 // the keeper of snapshots by ref (snapshot-keeper.ts, dogfood-8) and the
@@ -36,6 +38,7 @@ import { type Role, Roles } from "../domain/roles.ts"
 import type { TarlatanConfig } from "../format/tarlatan-config.ts"
 import { startTimeOf } from "../format/ps.ts"
 import { readClientVersionWith } from "../runtime/client-version.ts"
+import { walkFiles } from "../runtime/file-walk.ts"
 import { pinnedGitWith, startGit } from "../runtime/git.ts"
 import { openLedger } from "../runtime/ledger-sqlite.ts"
 import { readProcesses } from "../runtime/processes.ts"
@@ -44,6 +47,7 @@ import { tryLock } from "../runtime/project-lock.ts"
 import { startClientWith } from "../runtime/spawn.ts"
 import { stateFiles } from "../runtime/state-files.ts"
 import { publishClaudeProfileWith } from "./claude-profile.ts"
+import { codexHomePaths, preparedCodexHome } from "./codex-home.ts"
 import { gitHomePath, preparedGitHome } from "./git-home.ts"
 import { handoffGitWith, headWith } from "./handoff-git.ts"
 import { ledgerDirOfTarget, settledTarget } from "./production-target.ts"
@@ -135,6 +139,8 @@ export const production: ProductionFactory = (configPath, environment) =>
         nowMono: Effect.succeed(Option.none()),
         show: Console.log,
         parentEnvironment,
+        prepareCodexHome: preparedCodexHome(codexHomePaths(stateDir)),
+        walkFiles,
       },
       settings: {
         project: target.projectId,

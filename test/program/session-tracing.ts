@@ -16,6 +16,8 @@ export interface Injections {
   /** Fails the transaction whose append matches, so nothing of it is written. */
   ledgerAppendFails: Option.Option<(rows: ReadonlyArray<LedgerRow>) => boolean>
   publishFails: Option.Option<(path: string) => boolean>
+  /** Fails the first state-file read whose path matches (dogfood-9: a rollout that cannot be read). */
+  readFails: Option.Option<(path: string) => boolean>
   startFails: boolean
   /** Fails the first git command whose args (after the overrides) match, before it runs. */
   gitFails: Option.Option<(args: ReadonlyArray<string>) => boolean>
@@ -26,6 +28,7 @@ export const noInjections = (): Injections => ({
   appendFails: Option.none(),
   ledgerAppendFails: Option.none(),
   publishFails: Option.none(),
+  readFails: Option.none(),
   startFails: false,
   gitFails: Option.none(),
 })
@@ -81,18 +84,28 @@ export const tracedLedger = (store: LedgerStore, trace: Array<TraceEntry>, injec
 })
 
 export const tracedFiles = (trace: Array<TraceEntry>, inject: Injections): StateFiles => ({
-  read: stateFiles.read,
+  read: (path) => {
+    if (Option.exists(inject.readFails, (match) => match(path))) {
+      inject.readFails = Option.none()
+      return Effect.fail(new StateFileFailed({ path, reason: "injected" }))
+    }
+    return stateFiles.read(path)
+  },
   readIfPresent: stateFiles.readIfPresent,
-  publish: (path, bytes) => {
+  publish: tracedPublish(trace, inject, stateFiles.publish),
+  publishPrivate: tracedPublish(trace, inject, stateFiles.publishPrivate),
+})
+
+/** `publish` with an injected failure and a trace entry for each file published. */
+const tracedPublish =
+  (trace: Array<TraceEntry>, inject: Injections, publish: StateFiles["publish"]): StateFiles["publish"] =>
+  (path, bytes) => {
     if (Option.exists(inject.publishFails, (match) => match(path))) {
       inject.publishFails = Option.none()
       return Effect.fail(new StateFileFailed({ path, reason: "injected" }))
     }
-    return Effect.tap(stateFiles.publish(path, bytes), () =>
-      Effect.sync(() => trace.push({ kind: "publish", items: [path] })),
-    )
-  },
-})
+    return Effect.tap(publish(path, bytes), () => Effect.sync(() => trace.push({ kind: "publish", items: [path] })))
+  }
 
 /** The number of `-c` overrides the clean runner puts before every command. */
 const overrideWords = 6

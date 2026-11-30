@@ -173,6 +173,8 @@ declare module "node:fs" {
     isFile(): boolean
     /** The entry's type and permission bits, as st_mode. */
     readonly mode: number
+    /** The number of hard links to the entry, as st_nlink: 1 for a file no other path names. */
+    readonly nlink: number
     /** The numeric id of the entry's owner. */
     readonly uid: number
   }
@@ -204,6 +206,15 @@ declare module "node:fs" {
    * Throws when it cannot.
    */
   export function openSync(path: string, flags: number | "a" | "w" | "r"): number
+  /**
+   * Opens `path` as {@link openSync} does, creating it, when it is
+   * created, with permission bits `mode` less the process umask; an
+   * existing file keeps its mode. With O_CREAT and O_EXCL in numeric
+   * `flags`, it fails with `code` EEXIST when anything is at `path`.
+   */
+  export function openSync(path: string, flags: number | "w", mode: number): number
+  /** Sets the permission bits of the open file descriptor's file to `mode` (fchmod(2)). Throws on failure. */
+  export function fchmodSync(descriptor: number, mode: number): void
   /** The status of an open file descriptor, which cannot be a link. Throws when it cannot be read. */
   export function fstatSync(descriptor: number): {
     /** Whether the descriptor is a regular file. */
@@ -221,6 +232,12 @@ declare module "node:fs" {
     readonly O_NOFOLLOW: number
     /** Do not block when opening, as a FIFO would. */
     readonly O_NONBLOCK: number
+    /** Open for writing only. */
+    readonly O_WRONLY: number
+    /** Create the file when nothing is at the path. */
+    readonly O_CREAT: number
+    /** With O_CREAT, fail with EEXIST when anything is at the path. */
+    readonly O_EXCL: number
   }
   /**
    * Creates a new, empty directory named `prefix` followed by six random

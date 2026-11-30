@@ -23,8 +23,9 @@ import { claudeEditingArgv } from "../domain/profiles.ts"
 import { defaultRoleClients, Roles } from "../domain/roles.ts"
 import { Attestations, Correct } from "../domain/session.ts"
 import type { OpenSession } from "../domain/session-state.ts"
+import { clientEnvironment } from "../features/client-environment.ts"
 import { correctBrief } from "../format/brief.ts"
-import { type LaunchPlan, noFinishedExtras, type PrepareInput, runAttempt } from "./attempt.ts"
+import { type LaunchPlan, noFinishedExtras, nothingAfterExit, type PrepareInput, runAttempt } from "./attempt.ts"
 import { claudeDecoded, claudeHandoff, strictText } from "./client-output.ts"
 import { withBriefsIntact } from "./brief-files.ts"
 import { awaitedHandoff, handoffFacts, presumedOnReviewedTree, handoffTextOf, lastEdit, takeSnapshot } from "./handoff-facts.ts"
@@ -74,10 +75,12 @@ const correctPlan = (context: SessionContext, options: CorrectOptions): LaunchPl
   snapshot: (session) => Effect.map(takeSnapshot(context, session), Option.some),
   prepare: (input) => prepared(context, options, input),
   argv: (brief) => claudeEditingArgv({ brief, settingsFile: claudeSettingsPath(context.settings.stateDir) }),
+  environment: clientEnvironment,
   handoff: (_files, lines) => claudeHandoff(lines),
   decode: (lines) => ({ client: claudeDecoded(lines), findings: Option.none() }),
   afterHandoff: () => Effect.void,
   finishedExtras: noFinishedExtras,
+  afterExit: nothingAfterExit,
 })
 
 /** The brief, round and batch I's consent events, from recorded inputs, the findings file and the snapshot. */

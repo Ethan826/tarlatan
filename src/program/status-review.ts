@@ -1,0 +1,111 @@
+// What `status` shows of the reviewer (dogfood-9 owner rulings 1 and 9):
+// whether the configured Codex pin is the version the review profile was
+// verified on, and, for each review of the open session, its rollout as
+// batch F recorded it: recorded, with the copy's path and digest checked
+// like a report's files; missing, with the reason; or not recorded, for a
+// review before dogfood-9 or one that stopped before batch F. Reads only.
+import { Effect, Match, Option, Schema } from "effect"
+import { Clients } from "../domain/clients.ts"
+import type { ProjectEvent } from "../domain/events.ts"
+import { OpId } from "../domain/ids.ts"
+import { verifiedReviewProfile } from "../domain/profiles.ts"
+import { Sha256 } from "../domain/session.ts"
+import type { OpenSession } from "../domain/session-state.ts"
+import { type ReviewRollout, reviewRollouts, type RolloutEvent } from "../features/review-rollout.ts"
+import { fileIntact, type RecordedFileReader } from "./recorded-files.ts"
+import type { SessionSettings } from "./session-context.ts"
+
+/**
+ * The configured Codex pin beside the version the review profile was
+ * verified on, and whether they are equal; `review` is refused when they
+ * are not (dogfood-9 owner ruling 1).
+ */
+export const ReviewProfileStatus = Schema.Struct({
+  configured: Schema.String,
+  verified: Schema.String,
+  matches: Schema.Boolean,
+})
+/** The review profile's pin check; see {@link ReviewProfileStatus}. */
+export type ReviewProfileStatus = typeof ReviewProfileStatus.Type
+
+/**
+ * The review's rollout was recorded: the copy at `rolloutPath` with
+ * SHA-256 `rolloutSha256`, and whether the copy still reads with that
+ * digest (`intact`), as a report's files are checked.
+ */
+export class RolloutOnRecord extends Schema.TaggedClass<RolloutOnRecord>()("RolloutOnRecord", {
+  rolloutPath: Schema.String,
+  rolloutSha256: Sha256,
+  intact: Schema.Boolean,
+}) {}
+
+/** The review recorded its rollout as missing, with the reason. */
+export class RolloutMissingOnRecord extends Schema.TaggedClass<RolloutMissingOnRecord>()("RolloutMissingOnRecord", {
+  reason: Schema.String,
+}) {}
+
+/**
+ * The review recorded no rollout event: it ran before dogfood-9, or it
+ * stopped before batch F.
+ */
+export class RolloutNotRecorded extends Schema.TaggedClass<RolloutNotRecorded>()("RolloutNotRecorded", {}) {}
+
+/** One review of the open session and its rollout as status shows it. */
+export const ReviewRolloutStatus = Schema.Struct({
+  opId: OpId,
+  rollout: Schema.Union([RolloutOnRecord, RolloutMissingOnRecord, RolloutNotRecorded]),
+})
+/** One review's rollout in a status report; see {@link ReviewRolloutStatus}. */
+export type ReviewRolloutStatus = typeof ReviewRolloutStatus.Type
+
+/** The review profile's pin check against the configured `pins`. */
+export const reviewProfileStatus = (pins: SessionSettings["pins"]): ReviewProfileStatus => ({
+  configured: pins[Clients.Codex],
+  verified: verifiedReviewProfile.codexVersion,
+  matches: pins[Clients.Codex] === verifiedReviewProfile.codexVersion,
+})
+
+/**
+ * Each review of the open session `session` with its rollout, in log
+ * order, a recorded copy checked against its digest; none with no
+ * session open. Never fails.
+ */
+export const reviewRolloutStatuses = (
+  context: RecordedFileReader,
+  session: Option.Option<OpenSession>,
+  events: ReadonlyArray<ProjectEvent>,
+): Effect.Effect<ReadonlyArray<ReviewRolloutStatus>> =>
+  Option.match(session, {
+    onNone: () => Effect.succeed([]),
+    onSome: (open) => Effect.forEach(reviewRollouts(open, events), statusOf(context)),
+  })
+
+/** One review's rollout as status shows it. */
+const statusOf =
+  (context: RecordedFileReader) =>
+  (review: ReviewRollout): Effect.Effect<ReviewRolloutStatus> =>
+    Effect.map(rolloutOf(context, review.recorded), (rollout) => ({ opId: review.opId, rollout }))
+
+/** The rollout event recorded for one review, if any, as status shows it. */
+const rolloutOf = (
+  context: RecordedFileReader,
+  recorded: Option.Option<RolloutEvent>,
+): Effect.Effect<ReviewRolloutStatus["rollout"]> =>
+  Option.match(recorded, {
+    onNone: () => Effect.succeed(new RolloutNotRecorded()),
+    onSome: recordedStatus(context),
+  })
+
+/** A recorded rollout event as status shows it, the copy's digest checked. */
+const recordedStatus =
+  (context: RecordedFileReader) =>
+  (event: RolloutEvent): Effect.Effect<RolloutOnRecord | RolloutMissingOnRecord> =>
+    Match.valueTags(event, {
+      ReviewRolloutRecorded: (recorded) =>
+        Effect.map(
+          fileIntact(context, recorded.rolloutPath, recorded.rolloutSha256),
+          (intact) =>
+            new RolloutOnRecord({ rolloutPath: recorded.rolloutPath, rolloutSha256: recorded.rolloutSha256, intact }),
+        ),
+      ReviewRolloutMissing: (missing) => Effect.succeed(new RolloutMissingOnRecord({ reason: missing.reason })),
+    })

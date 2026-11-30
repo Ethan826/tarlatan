@@ -4,7 +4,7 @@
 // built from a brief and the one file each needs, executable first. No
 // bypass flag appears in either (AGENTS.md), and neither resumes or
 // continues a session: every step starts in a fresh context.
-import type { Array as Arr } from "effect"
+import { type Array as Arr, Schema } from "effect"
 import { Clients } from "./clients.ts"
 
 /** What the editing profile is built from. */
@@ -64,14 +64,38 @@ export const claudeEditingArgv = (input: EditingProfileInput): Arr.NonEmptyReado
 ]
 
 /**
- * Codex's read-only review profile: `codex exec --sandbox read-only -c
- * approval_policy="never" --json --output-last-message <file> <brief>`.
- * The `-c` value is one argument, quotes included, so Codex parses it as
- * the TOML string `"never"`. No bypass flag and no `resume`.
+ * The review profile as the coordinator verified it (dogfood-9 owner
+ * ruling 1; research/live/codex-discovery-2026-11-29.md): the Codex
+ * version it was checked on, `codex-cli 0.170.0`, exactly as `codex
+ * --version` prints it, and the model and reasoning effort the argv pins.
+ * A configured Codex pin other than `codexVersion` refuses `review`
+ * ({@link CodexPinUnverified}); `implement` and `correct` do not read it.
+ */
+export const verifiedReviewProfile = {
+  codexVersion: "codex-cli 0.170.0",
+  model: "gpt-6.2-sol",
+  effort: "medium",
+} as const
+
+/**
+ * Codex's read-only review profile (dogfood-9 owner ruling 2): `codex
+ * exec --sandbox read-only -c approval_policy="never" -m <model> -c
+ * model_reasoning_effort="<effort>" -c cli_auth_credentials_store="file"
+ * --ignore-user-config --ignore-rules -c skills.bundled.enabled=false
+ * --disable plugins --disable apps --disable hooks --json
+ * --output-last-message <file> -- <brief>`, with the model and effort of
+ * {@link verifiedReviewProfile}. Each `-c` value is one argument, quotes
+ * included, so Codex parses `"never"`, `"medium"` and `"file"` as TOML
+ * strings; no element holds shell quotes. File storage of the login lets
+ * tarlatan see whether the reviewer's own login exists. The user
+ * configuration, exec-policy rules, bundled skills, plugins, apps and
+ * hooks are left out; with the home tarlatan provisions, no MCP server
+ * and no user skill loads. No bypass flag and no `resume`.
  *
- * The exact flags are confirmed only by the L3 subset run
- * (research/live/l3-subset/plan.md), which has not run. A brief that
- * starts with `-` would be read as an option.
+ * The `--` ends the options, so a brief that starts with `-` is still
+ * the prompt. The coordinator's probe of 2026-11-29 confirmed that Codex
+ * 0.170.0 accepts this argv and honors the `--`; no live review has run
+ * with it yet.
  */
 export const codexReviewArgv = (input: ReviewProfileInput): Arr.NonEmptyReadonlyArray<string> => [
   Clients.Codex,
@@ -80,8 +104,36 @@ export const codexReviewArgv = (input: ReviewProfileInput): Arr.NonEmptyReadonly
   "read-only",
   "-c",
   'approval_policy="never"',
+  "-m",
+  verifiedReviewProfile.model,
+  "-c",
+  `model_reasoning_effort="${verifiedReviewProfile.effort}"`,
+  "-c",
+  'cli_auth_credentials_store="file"',
+  "--ignore-user-config",
+  "--ignore-rules",
+  "-c",
+  "skills.bundled.enabled=false",
+  "--disable",
+  "plugins",
+  "--disable",
+  "apps",
+  "--disable",
+  "hooks",
   "--json",
   "--output-last-message",
   input.lastMessageFile,
+  "--",
   input.brief,
 ]
+
+/**
+ * The configured Codex pin, `configured`, is not the version the review
+ * profile was verified on, `verified` (dogfood-9 owner ruling 1), so
+ * `review` is refused before anything is staged. `implement` and
+ * `correct` are not affected; `status` shows the mismatch.
+ */
+export class CodexPinUnverified extends Schema.TaggedError<CodexPinUnverified>()("CodexPinUnverified", {
+  configured: Schema.String,
+  verified: Schema.String,
+}) {}

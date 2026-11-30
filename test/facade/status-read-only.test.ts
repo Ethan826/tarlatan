@@ -1,7 +1,8 @@
 // `tarlatan status` creates nothing and writes nothing (review item B11;
 // plan "Commands and their prerequisites": `status` never takes the
 // lock and never writes). Run through the CLI's `main`, as the owner
-// runs it: a missing state is reported as missing and no file appears;
+// runs it: a missing state is reported as missing, with the reviewer's
+// pin check, Codex home and login (dogfood-9), and no file appears;
 // an existing state's files keep their bytes and times; and status
 // answers at once while another process holds the ledger's write lock.
 // PATH names no directory, so no client binary runs for the pin check.
@@ -16,10 +17,19 @@ import { OpId } from "../../src/domain/ids.ts"
 import { Unclassified } from "../../src/domain/outcomes.ts"
 import { Windows } from "../../src/domain/window.ts"
 import { main } from "../../src/facade/cli.ts"
-import { ProductionStatusReport, productionStatus, StateMissing } from "../../src/program/production-status.ts"
+import { CodexHomeRefused, CodexLoginMissing } from "../../src/domain/codex-home.ts"
+import { codexHomePaths, codexLoginCommand } from "../../src/program/codex-home.ts"
+import {
+  CodexHomeUsable,
+  CodexLoginPresent,
+  ProductionStatusReport,
+  productionStatus,
+  StateMissing,
+} from "../../src/program/production-status.ts"
 import { openLedger } from "../../src/runtime/ledger-sqlite.ts"
 import { openProjectLog } from "../../src/runtime/project-log.ts"
 import { endToEndMillis } from "../program/production-harness.ts"
+import { plantedCodexLogin } from "../program/codex-home-fixtures.ts"
 import { reading } from "../program/session-harness.ts"
 import { awaitExit, startChild } from "../runtime/child-process.ts"
 
@@ -35,8 +45,17 @@ const answerWithinMillis = 1_500
 /** How long the stores here wait for a lock, in milliseconds. */
 const busyMillis = 50
 
-/** Writes a configuration file whose state directory is `stateDir`, and returns its path. */
-const configIn = (dir: string, stateDir: string) => {
+/** The Codex version the review profile was verified on, which the configurations here pin by default. */
+const verifiedCodex = "codex-cli 0.170.0"
+
+/** A Codex pin other than the verified one. */
+const unverifiedCodex = "codex-cli 0.171.0"
+
+/**
+ * Writes a configuration file whose state directory is `stateDir` and
+ * whose Codex pin is `codexPin`, and returns its path.
+ */
+const configIn = (dir: string, stateDir: string, codexPin = verifiedCodex) => {
   const path = `${dir}/tarlatan.json`
   const config = {
     projectId: "alpha",
@@ -45,7 +64,7 @@ const configIn = (dir: string, stateDir: string) => {
     supervisor: { path: `${dir}/supervisor`, name: "alpha" },
     ledgerDir: `${dir}/ledger`,
     attributeAllowance: { rootLines: [] },
-    pins: { [Clients.Claude]: "2.1.328 (Claude Code)", [Clients.Codex]: "codex-cli 0.170.0" },
+    pins: { [Clients.Claude]: "2.1.328 (Claude Code)", [Clients.Codex]: codexPin },
   }
   writeFileSync(path, JSON.stringify(config))
   return path
@@ -101,10 +120,41 @@ const missingStateCreatesNothing = (dir: string) =>
     const config = configIn(dir, stateDir)
     const before = filesOf(dir)
     expect(yield* main(["--config", config, "status"], noClients)).toBe(0)
+    const paths = codexHomePaths(stateDir)
     expect(yield* Effect.scoped(productionStatus(config, noClients))).toEqual(
-      new StateMissing({ stateDir, logPath: `${stateDir}/log.sqlite`, findings: [] }),
+      new StateMissing({
+        stateDir,
+        logPath: `${stateDir}/log.sqlite`,
+        findings: [],
+        reviewProfile: { configured: verifiedCodex, verified: verifiedCodex, matches: true },
+        codexHome: new CodexHomeRefused({
+          path: paths.root,
+          reasons: ["codex-home is missing", "home/ is missing", "codex/ is missing"],
+        }),
+        codexLogin: new CodexLoginMissing({ path: paths.login, command: codexLoginCommand(paths) }),
+      }),
     )
     expect(readdirSync(stateDir)).toEqual([])
+    expect(filesOf(dir)).toEqual(before)
+  })
+
+const missingStateShowsReviewer = (dir: string) =>
+  Effect.gen(function* () {
+    const stateDir = `${dir}/state`
+    mkdirSync(stateDir)
+    const paths = plantedCodexLogin(stateDir)
+    const config = configIn(dir, stateDir, unverifiedCodex)
+    const before = filesOf(dir)
+    const outcome = yield* Effect.scoped(productionStatus(config, noClients))
+    expect(outcome).toMatchObject({
+      _tag: "StateMissing",
+      reviewProfile: { configured: unverifiedCodex, verified: verifiedCodex, matches: false },
+    })
+    expect(Schema.is(StateMissing)(outcome) && [outcome.codexHome, outcome.codexLogin]).toEqual([
+      new CodexHomeUsable({ path: paths.root }),
+      new CodexLoginPresent({ path: paths.login }),
+    ])
+    expect(existsSync(`${stateDir}/log.sqlite`)).toBe(false)
     expect(filesOf(dir)).toEqual(before)
   })
 
@@ -159,6 +209,8 @@ const missingSharedLedgerEmpty = (dir: string) =>
 
 describe("tarlatan status", () => {
   it.live("creates no file for a missing state", () => withDirectory(missingStateCreatesNothing), endToEndMillis)
+  it.live("shows the pin mismatch, the Codex home and the login for a missing state, and creates nothing", () =>
+    withDirectory(missingStateShowsReviewer), endToEndMillis)
   it.live("leaves an existing state's files as they were", () => withDirectory(existingStateUnchanged), endToEndMillis)
   it.live("reads the shared ledger in the ledger directory, and leaves it as it was", () =>
     withDirectory(sharedLedgerRead), endToEndMillis,

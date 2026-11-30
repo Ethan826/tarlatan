@@ -7,7 +7,7 @@
 // Re-exported by events.ts, which holds the union.
 import { Schema } from "effect"
 import { Findings } from "./findings.ts"
-import { GrantId, OpId, Revision, RulingId, TrancheId } from "./ids.ts"
+import { GrantId, OpId, Revision, RulingId, ThreadId, TrancheId } from "./ids.ts"
 import { KeptPoint, KeptRef } from "./kept-snapshots.ts"
 import { Role } from "./roles.ts"
 import {
@@ -138,6 +138,40 @@ export class BriefRecorded extends Schema.TaggedClass<BriefRecorded>()(
     briefSha256: Sha256,
   },
 ) {}
+
+/**
+ * Review `opId`'s Codex rollout (dogfood-9 owner ruling 8): the one file
+ * `rollout-*-<threadId>.jsonl` under the reviewer's `CODEX_HOME/sessions`,
+ * found at `sourcePath` for the one thread the review's stream started,
+ * copied to `rolloutPath` in the state directory before this record, with
+ * the copy's SHA-256. The rollout holds what the review loaded: its
+ * instructions, its skill catalog, its model and effort. Appended in batch
+ * F after `Finished`, `ReportRecorded` and any `FindingsRecorded`. v0.1.1
+ * does not decode it, so it raises a log at format 1 to 2.
+ */
+export class ReviewRolloutRecorded extends Schema.TaggedClass<ReviewRolloutRecorded>()("ReviewRolloutRecorded", {
+  sessionId: SessionId,
+  opId: OpId,
+  threadId: ThreadId,
+  sourcePath: pathText,
+  rolloutPath: pathText,
+  rolloutSha256: Sha256,
+}) {}
+
+/**
+ * Review `opId`'s rollout was not recorded; `reason` says why, in free
+ * text (dogfood-9 owner ruling 8): the stream named no thread or more
+ * than one, no matching file or more than one was found, or the file
+ * could not be read or its copy published. The review's outcome and the
+ * command's success are as they would be without it. Appended in batch F
+ * where {@link ReviewRolloutRecorded} would be. v0.1.1 does not decode
+ * it, so it raises a log at format 1 to 2.
+ */
+export class ReviewRolloutMissing extends Schema.TaggedClass<ReviewRolloutMissing>()("ReviewRolloutMissing", {
+  sessionId: SessionId,
+  opId: OpId,
+  reason: Schema.String,
+}) {}
 
 /** The worktree's covered contents as tree `tree`, after attempt `forOpId`. */
 export class SnapshotTaken extends Schema.TaggedClass<SnapshotTaken>()(

@@ -1,12 +1,20 @@
 // Steps 5 to 7 of the write protocol (plan "Write protocol"): start the
 // client with its fixed profile in the supervisor worktree and the
-// parent's environment minus every `GIT_*` variable (decision P2), append
+// environment the plan builds from the parent's (minus every `GIT_*`
+// variable, decision P2; the reviewer's own, dogfood-9), append
 // batch L, show and keep its output, publish the raw file and the handoff
 // file once the leader exits, publish what the plan derives from the
-// handoff (a review's findings draft), classify the outcome in Features, and
-// take a fresh snapshot and keep it as the end tree (dogfood-8), and
-// append batch F, `Finished` with its `ReportRecorded`, then the plan's
-// `finishedExtras` (a usable review's `FindingsRecorded`), then
+// handoff (a review's findings draft), sample the clock for
+// `Finished.endedAt`, take a fresh snapshot and keep it as the end tree
+// (dogfood-8), run the plan's step after the exit (a review's rollout
+// record, dogfood-9; the clock and the end tree are taken first, so a slow
+// walk or copy never moves the recorded end or the ledger's charge, and a
+// worktree edit made while it runs never reaches the end tree, finding
+// D9-REVIEW-18), classify the outcome in Features, and append batch F,
+// `Finished` with its `ReportRecorded`,
+// then the plan's `finishedExtras` (a usable review's
+// `FindingsRecorded`), then the events of the step after the exit (a
+// review's `ReviewRolloutRecorded` or `ReviewRolloutMissing`), then
 // `SnapshotKept(KeptAtEnd)` when the end tree was kept, in one batch. The
 // raw output streams into `<raw>.streaming`; the published raw file is a
 // copy made atomically once the leader is done. The handoff's text is
@@ -20,7 +28,6 @@ import { KeptAtEnd } from "../domain/kept-snapshots.ts"
 import type { StdoutLine, UndecodableLine } from "../domain/process.ts"
 import { ReportRecorded } from "../domain/session-events.ts"
 import type { OpenSession } from "../domain/session-state.ts"
-import { clientEnvironment } from "../features/client-environment.ts"
 import { classifyAttempt } from "../features/step-outcome.ts"
 import type { LaunchPlan } from "./attempt.ts"
 import { strictUtf8 } from "../runtime/strict-utf8.ts"
@@ -38,6 +45,8 @@ export interface AttemptFiles {
   readonly handoff: string
   /** Where a client that writes its final message to a file writes it (Codex). */
   readonly lastMessage: string
+  /** The published copy of a review's Codex rollout, named by `ReviewRolloutRecorded.rolloutPath` (dogfood-9). */
+  readonly rollout: string
 }
 
 /** What steps 5 to 7 run with, from the earlier steps. */
@@ -59,6 +68,7 @@ export const attemptFiles = (stateDir: string, session: OpenSession, opId: strin
     streaming: `${stem}.raw.jsonl.streaming`,
     handoff: `${stem}.handoff.md`,
     lastMessage: `${stem}.last-message.txt`,
+    rollout: `${stem}.rollout.jsonl`,
   }
 }
 
@@ -71,7 +81,7 @@ export const runClient = <E>(context: SessionContext, plan: LaunchPlan<E>, state
     const running = yield* capabilities.startClient({
       argv: plan.argv(state.brief, files),
       cwd: state.session.opened.worktree.path,
-      env: clientEnvironment(capabilities.parentEnvironment),
+      env: plan.environment(capabilities.parentEnvironment),
       rawPath: files.streaming,
     })
     const launched = new Launched({ opId, pgid: running.pgid, leaderStartedAt: running.leaderStartedAt })
@@ -90,9 +100,12 @@ export const runClient = <E>(context: SessionContext, plan: LaunchPlan<E>, state
       onNone: () => Effect.void,
       onSome: (text) => plan.afterHandoff(state.session, text),
     })
+    const endedAt = yield* Clock.currentTimeMillis
+    const endKept = yield* keptEnd(context, state.session, opId)
+    const afterExit = yield* plan.afterExit({ session: state.session, opId, files, lines })
     const decoded = plan.decode(lines, handoffText)
     const outcome = classifyAttempt(plan.role, exit, decoded)
-    const finished = new Finished({ opId, outcome, endedAt: yield* Clock.currentTimeMillis })
+    const finished = new Finished({ opId, outcome, endedAt })
     const report = new ReportRecorded({
       sessionId: state.session.opened.sessionId,
       opId,
@@ -103,8 +116,7 @@ export const runClient = <E>(context: SessionContext, plan: LaunchPlan<E>, state
       handoffSha256,
     })
     const extras = plan.finishedExtras({ session: state.session, opId, outcome, decoded })
-    const endKept = yield* keptEnd(context, state.session, opId)
-    yield* capabilities.log.append(position, [finished, report, ...extras, ...Option.toArray(endKept)])
+    yield* capabilities.log.append(position, [finished, report, ...extras, ...afterExit, ...Option.toArray(endKept)])
     return outcome
   })
 

@@ -55,6 +55,8 @@ import {
   BackedUp,
   BackUpIncomplete,
   BackUpUnverified,
+  ReviewRolloutMissing,
+  ReviewRolloutRecorded,
 } from "../../src/domain/events.ts"
 import { Approval, Drift, Failure, Protected, Quota, Uncertain } from "../../src/domain/holds.ts"
 import { LedgerSeq, OpId, Revision, TrancheId, WaiverId } from "../../src/domain/ids.ts"
@@ -179,7 +181,7 @@ const neutralKinds = [
   ReviewChecked, StepEndedByOwner, SessionClosed, BriefRecorded, FindingsRecorded,
   RulingAdded, FindingOverruled, RoundsGranted, SnapshotKept, RetryRequested,
   StepRetried, RetryIncomplete, RetryUnverified, BackUpRequested, BackedUp,
-  BackUpIncomplete, BackUpUnverified,
+  BackUpIncomplete, BackUpUnverified, ReviewRolloutRecorded, ReviewRolloutMissing,
 ] as const
 const releaseKinds = [Approved, Waived, Released, Adopted, Reconciled, RequestCompleted, ProtectedReleased] as const
 const NeutralEvent = Schema.Union(neutralKinds)

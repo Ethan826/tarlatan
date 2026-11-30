@@ -2,18 +2,20 @@
 // Codex's final-message file, the owner's findings file and the session's
 // recorded task. Bytes that are not UTF-8 never become U+FFFD. A final
 // message that is not UTF-8 makes the review `Unclassified`, and its
-// handoff file keeps the exact bytes; a findings file or task that is not
+// handoff file keeps the exact bytes; its rollout is still recorded in
+// batch F, since the rollout step does not depend on the handoff's
+// encoding (dogfood-9 finding F7); a findings file or task that is not
 // UTF-8 refuses the command before anything launches.
 import { describe, expect, it } from "@effect/vitest"
-import { Array as Arr, Effect, Schema } from "effect"
+import { Array as Arr, Effect, Option, Schema } from "effect"
 import { readFileSync, writeFileSync } from "node:fs"
-import { ReportRecorded, SessionOpened } from "../../src/domain/events.ts"
+import { ReportRecorded, ReviewRolloutRecorded, SessionOpened } from "../../src/domain/events.ts"
 import { Unclassified } from "../../src/domain/outcomes.ts"
 import { correct } from "../../src/program/correct.ts"
 import { implement } from "../../src/program/implement.ts"
 import { FileNotUtf8, FindingsFileUnreadable } from "../../src/program/session-errors.ts"
 import { cleanReviewMessage } from "../fixtures/clients/codex-review-clean.ts"
-import { codexCompletedLines } from "../fixtures/clients/codex-events.ts"
+import { codexCompletedLines, codexThreadId } from "../fixtures/clients/codex-events.ts"
 import { exitedWith, type ClientScript } from "../fixtures/clients/fake-client.ts"
 import { afterFindings, afterImplement, reviewed } from "./handoff-steps.ts"
 import { eventsOf, type Harness, repositoryHarnessMillis, withHarness } from "./session-harness.ts"
@@ -29,14 +31,37 @@ const invalidMessage = (() => {
   return new Uint8Array([...ascii(prose ?? ""), 0xff, ...ascii(`\n\n${block ?? ""}`)])
 })()
 
-/** A completed Codex turn whose final-message file holds {@link invalidMessage}. */
+/** The final-message file a Codex argv names, after {@link lastMessageFlag}. */
+const lastMessageFileOf = (argv: ReadonlyArray<string>) =>
+  Option.getOrElse(
+    Option.flatMap(Arr.findFirstIndex(argv, (element) => element === lastMessageFlag), (flag) => Arr.get(argv, flag + 1)),
+    () => "",
+  )
+
+/**
+ * A completed Codex turn whose final-message file holds
+ * {@link invalidMessage}, and which leaves the rollout of its one thread
+ * in its own sessions tree, so the rollout step has one to record
+ * whatever the handoff's encoding (dogfood-9 owner ruling 8; finding F7).
+ */
 const invalidReview: ClientScript = {
   lines: codexCompletedLines,
   exit: exitedWith(0),
+  rollouts: [codexThreadId],
   alongside: (launch) => {
-    writeFileSync(launch.argv[launch.argv.indexOf(lastMessageFlag) + 1] ?? "", invalidMessage)
+    writeFileSync(lastMessageFileOf(launch.argv), invalidMessage)
   },
 }
+
+/** The events of the command's last log append, batch F, as the harness traced them. */
+const batchFEvents = (harness: Harness) =>
+  Option.getOrElse(
+    Option.map(
+      Arr.findLast(harness.trace, (entry) => entry.kind === "log"),
+      (entry) => entry.items,
+    ),
+    () => [],
+  )
 
 const reviewUnclassified = (harness: Harness) =>
   Effect.gen(function* () {
@@ -44,7 +69,12 @@ const reviewUnclassified = (harness: Harness) =>
     const recorded = yield* reviewed(harness, invalidReview)
     expect(recorded.outcome).toEqual(new Unclassified())
     const report = yield* Effect.fromOption(Arr.last(Arr.filter(yield* eventsOf(harness), Schema.is(ReportRecorded))))
-    expect(Array.from(readFileSync(report.handoffPath))).toEqual(Array.from(invalidMessage))
+    expect(Arr.fromIterable(readFileSync(report.handoffPath))).toEqual(Arr.fromIterable(invalidMessage))
+    const batchF = batchFEvents(harness)
+    expect(batchF[0]).toMatchObject({ _tag: "Finished", opId: recorded.opId })
+    expect(Arr.filter(batchF, Schema.is(ReviewRolloutRecorded))).toMatchObject([
+      { opId: recorded.opId, threadId: codexThreadId },
+    ])
   })
 
 const findingsRefused = (harness: Harness) =>

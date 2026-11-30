@@ -35,6 +35,8 @@ import {
   RetryRequested,
   RetryUnverified,
   ReviewChecked,
+  ReviewRolloutMissing,
+  ReviewRolloutRecorded,
   RoundsGranted,
   RulingAdded,
   SessionClosed,
@@ -125,6 +127,8 @@ export {
   BackedUp,
   BackUpIncomplete,
   BackUpUnverified,
+  ReviewRolloutRecorded,
+  ReviewRolloutMissing,
 } from "./session-events.ts"
 
 /** Any project log event. */
@@ -175,6 +179,8 @@ export const ProjectEvent = Schema.Union([
   BackedUp,
   BackUpIncomplete,
   BackUpUnverified,
+  ReviewRolloutRecorded,
+  ReviewRolloutMissing,
 ])
 /** Any project log event; see {@link ProjectEvent}. */
 export type ProjectEvent = typeof ProjectEvent.Type

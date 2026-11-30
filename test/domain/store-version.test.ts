@@ -17,6 +17,8 @@ import {
   RetryIncomplete,
   RetryRequested,
   RetryUnverified,
+  ReviewRolloutMissing,
+  ReviewRolloutRecorded,
   RoundsGranted,
   RulingAdded,
   SessionClosed,
@@ -132,7 +134,7 @@ describe("raisesLogFormat", () => {
     expect(Arr.length(fixtureEvents)).toBe(Arr.length(ProjectEvent.members))
   })
 
-  it("is true for exactly FindingsRecorded, RulingAdded, FindingOverruled, RoundsGranted, SnapshotKept and the eight retry and back-up events, over every fixture row", () => {
+  it("is true for exactly FindingsRecorded, RulingAdded, FindingOverruled, RoundsGranted, SnapshotKept, the eight retry and back-up events and the two review rollout events, over every fixture row", () => {
     const isNewFormat = Schema.is(
       Schema.Union([
         FindingsRecorded,
@@ -148,10 +150,12 @@ describe("raisesLogFormat", () => {
         BackedUp,
         BackUpIncomplete,
         BackUpUnverified,
+        ReviewRolloutRecorded,
+        ReviewRolloutMissing,
       ]),
     )
     expect(Arr.map(fixtureEvents, raisesLogFormat)).toEqual(Arr.map(fixtureEvents, (event) => isNewFormat(event)))
-    expect(Arr.length(Arr.filter(fixtureEvents, raisesLogFormat))).toBe(13)
+    expect(Arr.length(Arr.filter(fixtureEvents, raisesLogFormat))).toBe(15)
   })
 
   it("is true for a SessionClosed exactly when its close kind is unconverged, which v0.1.1 does not decode", () => {
