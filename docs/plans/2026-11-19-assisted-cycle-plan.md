@@ -2746,3 +2746,13 @@ kill after its parent's SIGKILL both left no process alive (heartbeat
 files read from outside), and local binding is off without the grant.
 Slice 0 is complete; Docker's socket and the keychain helper stay
 INCONCLUSIVE for slice 3, with the owner present.
+
+## Dogfood-9b (2026-11-30)
+
+The v0.2.1 patch, run as a tarlatan cycle (owner, 2026-11-30): the
+printed Codex login line uses `-c cli_auth_credentials_store=file`
+(Waxwing's report). The fresh task review (79,021 tokens) found two
+blocking problems (the claim failed for a path with an apostrophe; the
+stated cause did not match the error) and seven more, all folded into
+[the task](2026-11-30-dogfood-9b-task.md). The owner confirmed the
+task's rulings 1 to 4 (2026-11-30), keeping `shellWord` as it is.
