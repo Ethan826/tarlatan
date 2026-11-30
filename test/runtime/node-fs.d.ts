@@ -71,6 +71,8 @@ declare module "node:fs" {
 declare module "node:os" {
   /** The system's directory for temporary files, under which tests make their own. */
   export function tmpdir(): string
+  /** The operating system's name, such as "darwin" or "linux", for a test that runs on one platform only (ruling R5). */
+  export function platform(): string
 }
 declare module "node:net" {
   /** A server; the snapshot preflight tests use one only to make a Unix socket file. */

@@ -1,8 +1,9 @@
 // The process gate's scanner (plan B11b; owner rulings on A1,
-// 2026-11-19 and 2026-11-20), shared by the gate's two test files:
-// git-process-gate.test.ts, which states the gate's rules and blind spots
-// and scans every module in src/, and process-entry-gate.test.ts, which
-// holds the CLI entry's exception and the ambient-declaration rule.
+// 2026-11-19 and 2026-11-20; dogfood-10 ruling 9), shared by the gate's
+// two test files: git-process-gate.test.ts, which states the gate's rules
+// and blind spots and scans every module in src/, and
+// process-entry-gate.test.ts, which holds the table of modules that may
+// name `process` members and the ambient-declaration rule.
 // Decided on the TypeScript syntax tree, not on text.
 import ts from "typescript"
 
@@ -16,21 +17,48 @@ export const sources = import.meta.glob<string>("../../src/**/*.ts", {
 /** The one module that may start git. */
 export const gitModule = "../../src/runtime/git.ts"
 
-/** The three modules besides git.ts that may start a process (owner ruling on A1, 2026-11-19). */
+/** `tl-test`'s group module (dogfood-10 ruling 9). */
+export const testGroupModule = "../../src/runtime/test-group.ts"
+
+/** `tl-test`'s holder (dogfood-10 ruling 9). */
+export const testHolderModule = "../../src/runtime/test-holder.ts"
+
+/**
+ * The modules besides git.ts that may start a process: the three of the
+ * owner's ruling on A1 (2026-11-19) and `tl-test`'s two (dogfood-10
+ * ruling 9).
+ */
 export const clientStarters = [
   "../../src/runtime/spawn.ts",
   "../../src/runtime/processes.ts",
   "../../src/runtime/client-version.ts",
+  testGroupModule,
+  testHolderModule,
 ]
 
 /**
- * The CLI's entry module (owner ruling on A1, 2026-11-19): the one module
- * that may reference `process`, and only as one of {@link entryMembers}.
+ * The CLI's entry module (owner ruling on A1, 2026-11-19), one of the
+ * modules in {@link entryMembers}.
  */
 export const entryModule = "../../src/facade/main.ts"
 
-/** What the entry module may read or call on `process`. */
-const entryMembers = ["argv", "env", "exit"]
+/** `tl-test`'s entry module (dogfood-10 ruling 9). */
+export const testEntryModule = "../../src/facade/tl-test.ts"
+
+/**
+ * The modules that may reference `process`, each with the members it may
+ * read or call, written as a dotted property access (owner ruling on A1,
+ * 2026-11-19; dogfood-10 ruling 9). Every other module may name none.
+ */
+export const entryMembers: Readonly<Record<string, ReadonlyArray<string>>> = {
+  [entryModule]: ["argv", "env", "exit"],
+  [testEntryModule]: ["argv", "env", "exit"],
+  [testGroupModule]: ["kill", "pid", "on", "off"],
+  [testHolderModule]: ["kill", "pid", "on", "argv", "exit"],
+}
+
+/** The `process` members the module at `path` may use; none for a path the table does not name. */
+const membersAt = (path: string): ReadonlyArray<string> => entryMembers[path] ?? []
 
 /** The calls that start a process and take an options object third. */
 const processCalls = ["execFile", "spawn"]
@@ -107,17 +135,17 @@ const isGlobalReference = (node: ts.Identifier) => {
 }
 
 /**
- * Whether a global reference is `process.argv`, `process.env` or
- * `process.exit`: `process` as the object of a dotted property access
- * naming one of {@link entryMembers}. `process["argv"]`, `process` passed
- * on whole and any other member are not.
+ * Whether a global reference is `process.<member>` for one of `members`:
+ * `process` as the object of a dotted property access naming one of them.
+ * `process["argv"]`, `process` passed on whole and any other member are
+ * not.
  */
-const isEntryMember = (node: ts.Identifier) => {
+const isPermittedMember = (node: ts.Identifier, members: ReadonlyArray<string>) => {
   const parent = node.parent
   return (
     node.text === "process" &&
     ts.isPropertyAccessExpression(parent) &&
-    entryMembers.includes(parent.name.text)
+    members.includes(parent.name.text)
   )
 }
 
@@ -169,22 +197,22 @@ const parseFindings = (text: string): ReadonlyArray<string> =>
 /**
  * What a module does that the gate forbids: a syntax error, a process
  * module imported that `permitted` does not list, a process global
- * referenced (except `process.argv`, `process.env` and `process.exit`
- * when `isEntry`), an `execFile` or `spawn` call without an explicit
- * `env`, or "git" as such a call's program (unless `mayRunGit`).
+ * referenced (except `process.<member>` for one of `members`), an
+ * `execFile` or `spawn` call without an explicit `env`, or "git" as such
+ * a call's program (unless `mayRunGit`).
  */
 export const processFindings = (
   text: string,
   permitted: ReadonlyArray<string>,
   mayRunGit: boolean,
-  isEntry = false,
+  members: ReadonlyArray<string> = [],
 ): ReadonlyArray<string> => [
   ...parseFindings(text),
   ...nodesOf(text).flatMap((node) => [
     ...importedBy(node)
       .filter((name) => processModules.includes(name) && !permitted.includes(name))
       .map((name) => `imports ${name}`),
-    ...(ts.isIdentifier(node) && isGlobalReference(node) && !(isEntry && isEntryMember(node))
+    ...(ts.isIdentifier(node) && isGlobalReference(node) && !isPermittedMember(node, members)
       ? [`references ${node.text}`]
       : []),
     ...(ts.isCallExpression(node) && isProcessCallWithoutEnv(node)
@@ -196,7 +224,7 @@ export const processFindings = (
 
 /** What the module at `path` does that the gate forbids, under that path's own rules. */
 export const findingsAt = (path: string, text: string): ReadonlyArray<string> =>
-  processFindings(text, permittedImports(path), path === gitModule, path === entryModule)
+  processFindings(text, permittedImports(path), path === gitModule, membersAt(path))
 
 /** The number of calls named `name` in a module. */
 export const callsNamed = (name: string, text: string) =>

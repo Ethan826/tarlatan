@@ -6,6 +6,53 @@ counts as a breaking change, are in
 Each entry lists changes to on-disk formats, the CLI, the configuration
 and behaviour.
 
+## Unreleased
+
+The first slice of agent-run tests (v0.3.0's first tranche,
+dogfood-10): `tl-test` on its own.
+
+- Behaviour: a new entry, `node <release>/src/facade/tl-test.ts
+  <launch file> <name> <file>...`, runs one configured test command on
+  the named files. It checks its arguments, runs the command without a
+  shell in its own process group led by a holder, bounds the run by the
+  command's time limit, kills every process left in the group at the
+  end, prints the output's last 60 lines (at most 16 KiB, each prefixed
+  `| `) and one result line last, and exits 0 to 6 for PASSED, FAILED,
+  KILLED, TIMED OUT, REFUSED, DID NOT START and INTERRUPTED. Nothing
+  launches it yet; tests write its launch file by hand.
+- Behaviour: control and format characters in the output's tail print
+  as `?`, and the printed tail stays within 16 KiB. TIMED OUT needs the
+  limit's SIGTERM to have been delivered. After its SIGKILL, `tl-test`
+  waits up to two seconds for the holder's exit, and without it prints
+  `KILLED (the run's group did not end after SIGKILL)`. An interruption
+  during the second of cleanup after an exit gets the full five-second
+  grace. A launch file that is not a regular file, or a command with an
+  empty word, does not start.
+- Behaviour: the holder ignores every catchable signal that would end
+  or stop it, except the fault signals SIGSEGV, SIGBUS, SIGFPE and
+  SIGILL, so a command that signals its own group with any other cannot
+  orphan the group. A fault signal sent to the group kills the holder,
+  and the run ends as KILLED (the run's holder died before reporting).
+  The time limit, the graces and the elapsed time use the monotonic
+  clock. A launch with a file pattern picomatch cannot compile does not
+  start. An exit above 128 shows the platform's signal name, such as
+  SIGXCPU.
+- Behaviour: `tl-test` exits 74, result not delivered, when stdout
+  refuses its text or has not taken the tail and the result line within
+  30 seconds in all. An interruption that arrives before the result line
+  is written, even while stdout is full, prints INTERRUPTED. A command
+  that could not start, whose holder's exit is then never reported, is
+  KILLED (the run's group did not end after SIGKILL). The command's fd 3
+  is `/dev/null`, so it never holds the holder's report channel.
+  Private-use glyphs in the tail print as they are.
+- Formats: a launch file, JSON, `{ worktree, tmpDir, testCommands }`,
+  read only by `tl-test`. The project log, the ledger, the target
+  binding and the state files are unchanged, and so are the CLI and the
+  configuration.
+- Code: `tl-test`'s group module and holder are the only modules that
+  may send a signal, and only to the holder's group, through a guard
+  that refuses group ids 0, 1 and -1 and any id but the holder's pid.
+
 ## 0.2.1 (2026-11-30)
 
 A patch: the Codex login line tarlatan prints without double quotes

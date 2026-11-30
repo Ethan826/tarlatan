@@ -1,9 +1,12 @@
-// Process gate (plan B11b; owner ruling on A1, 2026-11-19): only four
-// modules in src/ can start a process, named by path: `src/runtime/git.ts`
-// (git), `spawn.ts` (clients), `processes.ts` (`ps`) and
-// `client-version.ts` (`<client> --version`). git.ts keeps its B11b
-// policy and may import any of the process modules below; the other three
-// may import `node:child_process` and no other (review B16). Every
+// Process gate (plan B11b; owner ruling on A1, 2026-11-19; dogfood-10
+// ruling 9): only six modules in src/ can start a process, named by path:
+// `src/runtime/git.ts` (git), `spawn.ts` (clients), `processes.ts`
+// (`ps`), `client-version.ts` (`<client> --version`), and, by the owner's
+// ruling for `tl-test` (2026-11-30), `test-group.ts` (the holder of a
+// test run) and `test-holder.ts` (the test command, inside the holder's
+// group). git.ts keeps its B11b policy and may import any of the process
+// modules below; the other five may import `node:child_process` and no
+// other (review B16). Every
 // `execFile` and `spawn` call, in any module, gives an explicit
 // environment, and only git.ts passes "git" as the program, so no
 // production path runs git with the parent's environment or outside the
@@ -17,13 +20,19 @@
 // name of an ambient `declare const` or `declare var` declaration is not
 // a reference (owner ruling, 2026-11-20); every use of it is.
 //
-// One exception (owner ruling on A1, 2026-11-19): `src/facade/main.ts`,
-// the CLI's entry, may reference `process` as `process.argv`,
-// `process.env` and `process.exit`, written as dotted property accesses,
-// and in no other way. It may not reference `Bun` or import a process
-// module. No other file has the exception. Its cases, and the ambient
-// declaration's, are in process-entry-gate.test.ts; the scanner both
-// files use is process-gate-scan.ts.
+// One exception, a table of modules (owner ruling on A1, 2026-11-19;
+// dogfood-10 ruling 9): each may reference `process` only as the members
+// listed for it, written as dotted property accesses. `src/facade/main.ts`,
+// the CLI's entry, and `src/facade/tl-test.ts`, `tl-test`'s, may use
+// `process.argv`, `process.env` and `process.exit`;
+// `src/runtime/test-group.ts` `process.kill`, `pid`, `on` and `off`; and
+// `src/runtime/test-holder.ts` `process.kill`, `pid`, `on`, `argv` and
+// `exit`. So `process.kill` passes in those two Runtime modules only, and
+// `tl-test`'s guard (C14) limits it there to the holder's group. No other
+// file has the exception, and none may reference `Bun`. The table's
+// cases, and the ambient declaration's, are in
+// process-entry-gate.test.ts; the scanner both files use is
+// process-gate-scan.ts.
 //
 // Blind spots: a process started through another module this gate does
 // not name (a native addon, a worker that imports child_process,
@@ -41,18 +50,28 @@
 // path nothing does. The must-fail cases below show what this gate
 // detects.
 import { describe, expect, it } from "@effect/vitest"
-import { callsNamed, findingsAt, gitModule, processFindings, sources } from "./process-gate-scan.ts"
+import {
+  callsNamed,
+  findingsAt,
+  gitModule,
+  processFindings,
+  sources,
+  testGroupModule,
+  testHolderModule,
+} from "./process-gate-scan.ts"
 
 const spawnModule = "../../src/runtime/spawn.ts"
 const processesModule = "../../src/runtime/processes.ts"
 const versionModule = "../../src/runtime/client-version.ts"
 
-describe("only the four process modules start a process, always with an explicit environment", () => {
+describe("only the six process modules start a process, always with an explicit environment", () => {
   it.each([
     [gitModule, 1, 0],
     [spawnModule, 0, 1],
     [processesModule, 1, 0],
     [versionModule, 1, 0],
+    [testGroupModule, 0, 1],
+    [testHolderModule, 0, 1],
   ])("scans %s with its process calls (scan minimum)", (path, execFiles, spawns) => {
     expect(Object.keys(sources).length).toBeGreaterThanOrEqual(40)
     expect(callsNamed("execFile", sources[path] ?? "")).toBe(execFiles)
@@ -121,7 +140,7 @@ describe("process gate must-fail cases", () => {
   })
 
   it.each(
-    [spawnModule, processesModule, versionModule].flatMap((path) => [
+    [spawnModule, processesModule, versionModule, testGroupModule, testHolderModule].flatMap((path) => [
       [path, `import { spawn } from "bun"`, ["imports bun"]],
       [path, `export { spawn } from "bun"`, ["imports bun"]],
       [path, `const cluster = await import("cluster")`, ["imports cluster"]],

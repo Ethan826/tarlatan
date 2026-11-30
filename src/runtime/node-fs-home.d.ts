@@ -18,6 +18,12 @@ declare module "node:fs" {
 declare module "node:os" {
   /** The user the process runs as; `uid` is its numeric user id. */
   export function userInfo(): { readonly uid: number }
+  /**
+   * The platform's constants; `signals` maps each signal's name, such as
+   * SIGXCPU, to its number on this platform, which `tl-test` names an exit
+   * status above 128 by (dogfood-10, review finding F5 of correction 2).
+   */
+  export const constants: { readonly signals: Readonly<Record<string, number>> }
 }
 
 declare module "node:path" {

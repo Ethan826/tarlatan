@@ -14,6 +14,17 @@
 // `node:crypto` and `dirname` from `node:path`. `spawn` takes the whole
 // environment too, and its child type declares no `kill`, so Runtime has
 // no typed way to signal a client (plan "Global constraints").
+// For `tl-test` (dogfood-10 ruling 9): a `spawn` overload for the holder,
+// a new group with a fourth descriptor, its `stdio` and its `exit` event
+// (the confirmation that it is gone), one for a command
+// in the caller's group with stdio ["ignore", fd, fd] and its `exit`
+// event, `node:net`'s `Socket` over the holder's fd 3, the reads of the
+// output file's tail through the descriptor held (`fstatSync`'s size,
+// `readSync`, a lenient `TextDecoder`), `lstatSync` without throwing for
+// a missing entry, `O_RDWR`, and `TextEncoder` for stdout. No child type
+// gains `kill`. Correction 3: a fourth descriptor for the command, its
+// fd 3 on /dev/null (ruling R5), and `Socket` over stdout written with a
+// callback, so the print's deadline can pass (ruling R4(b)).
 declare module "node:child_process" {
   /**
    * The error `execFile` passes when the child did not exit 0. `code` is
@@ -89,6 +100,57 @@ declare module "node:child_process" {
   }
 
   /**
+   * `tl-test`'s end of the holder's fd 3 (dogfood-10 ruling 5): a socket
+   * that carries the request to the holder and its reports back.
+   */
+  export interface ReportChannel {
+    /** Delivers what arrives as UTF-8 text rather than bytes. */
+    setEncoding(encoding: "utf8"): unknown
+    /** Calls `listener` with each chunk of text as it arrives, in order. */
+    on(event: "data", listener: (chunk: string) => void): unknown
+    /**
+     * `error` is emitted on a failure of the socket, and its close
+     * follows; `close` once the socket has closed: the holder is gone.
+     */
+    on(event: "error" | "close", listener: () => void): unknown
+    /** Queues `text` to be sent; false when the buffer is full. */
+    write(text: string): boolean
+  }
+
+  /**
+   * The holder of a test run (dogfood-10 ruling 5), started by the
+   * overload of {@link spawn} with a fourth descriptor. `kill` is absent.
+   */
+  export interface HolderChild {
+    /** The holder's pid, which is its group's id; undefined when it could not be started. */
+    readonly pid: number | undefined
+    /** Its stdio as the parent holds it: nothing for 0 to 2, and fd 3's socket. */
+    readonly stdio: readonly [null, null, null, ReportChannel | null]
+    /** Emitted when the holder could not be started, such as ENOENT for Node's path. */
+    on(event: "error", listener: (error: { readonly message: string }) => void): unknown
+    /**
+     * Emitted once Node has reaped the holder: from then on its pid may be
+     * reused, so its group is never signaled again (review finding F2).
+     */
+    on(event: "exit", listener: () => void): unknown
+  }
+
+  /**
+   * A test command started by the holder inside the holder's own group
+   * (dogfood-10 ruling 5). `kill` is absent.
+   */
+  export interface GroupChild {
+    /** The command's pid; undefined when it could not be started. */
+    readonly pid: number | undefined
+    /** Emitted once the command has started. */
+    on(event: "spawn", listener: () => void): unknown
+    /** Emitted when the command could not be started, such as ENOENT for its program. */
+    on(event: "error", listener: (error: { readonly message: string }) => void): unknown
+    /** Emitted when the command ends: its exit code, or null and the name of the signal that ended it. */
+    on(event: "exit", listener: (code: number | null, signal: string | null) => void): unknown
+  }
+
+  /**
    * Starts `file` with `args` (no shell) in `cwd`. `env` is the child's
    * entire environment, and `file` is resolved on its PATH. With
    * `detached: true` the child is the leader of a new session and process
@@ -105,6 +167,75 @@ declare module "node:child_process" {
       readonly stdio: readonly ["ignore", "pipe", "pipe"]
     },
   ): ChildProcess
+
+  /**
+   * Starts the holder of a test run as the leader of a new session and
+   * process group (`detached`), whose id is its pid (dogfood-10 ruling 5).
+   * Stdin reads from /dev/null, stdout and stderr are the open file
+   * descriptor given twice, and fd 3 is a socket to the parent. `env` is
+   * the holder's entire environment.
+   */
+  export function spawn(
+    file: string,
+    args: ReadonlyArray<string>,
+    options: {
+      readonly cwd: string
+      readonly env: Readonly<Record<string, string>>
+      readonly detached: true
+      readonly stdio: readonly ["ignore", number, number, "pipe"]
+    },
+  ): HolderChild
+
+  /**
+   * Starts a test command inside the caller's own process group (no
+   * `detached`), with stdin from /dev/null and the caller's descriptors
+   * given as its stdout and stderr (dogfood-10 ruling 5). A fourth
+   * descriptor, when given, becomes the command's fd 3 in place of
+   * whatever the caller holds there: the holder gives /dev/null, so its
+   * report channel never reaches the command (the coordinator's ruling R5;
+   * review 3, F4). `env` is the command's entire environment; `file` is
+   * resolved on its PATH.
+   */
+  export function spawn(
+    file: string,
+    args: ReadonlyArray<string>,
+    options: {
+      readonly cwd: string
+      readonly env: Readonly<Record<string, string>>
+      readonly stdio: readonly ["ignore", number, number] | readonly ["ignore", number, number, number]
+    },
+  ): GroupChild
+}
+
+declare module "node:net" {
+  /**
+   * A socket over a descriptor the process inherited: the holder's fd 3
+   * to `tl-test` (dogfood-10 ruling 5). Only the members the holder uses.
+   */
+  export class Socket {
+    /**
+     * Wraps the inherited descriptor `fd`: the holder's fd 3, for reading
+     * and writing, or `tl-test`'s stdout, for writing only (`readable:
+     * false`), as Node wraps its own `process.stdout`, which puts the
+     * descriptor in nonblocking mode and writes from the event loop (the
+     * owner's ruling R4(b)). Throws when `fd` is not a pipe or a socket,
+     * such as a regular file or a terminal.
+     */
+    constructor(options: { readonly fd: number; readonly readable: boolean; readonly writable: true })
+    /** Delivers what arrives as UTF-8 text rather than bytes. */
+    setEncoding(encoding: "utf8"): Socket
+    /** Calls `listener` with each chunk of text as it arrives, in order. */
+    on(event: "data", listener: (chunk: string) => void): Socket
+    /** Emitted on a failure of the socket, and once it has closed, as when `tl-test` died. */
+    on(event: "error" | "close", listener: () => void): Socket
+    /**
+     * Queues `text` to be sent, as UTF-8; false when the buffer is full.
+     * With `callback`, calls it once `text` was written to the
+     * descriptor, with no error, or with the error that stopped it, such
+     * as EPIPE; never while the reader does not drain (ruling R4(b)).
+     */
+    write(text: string, callback?: (error?: { readonly message: string } | null) => void): boolean
+  }
 }
 
 declare module "node:crypto" {
@@ -133,9 +264,19 @@ declare module "node:util" {
    * mark is kept as U+FEFF instead of being dropped.
    */
   export class TextDecoder {
-    constructor(label: "utf-8", options: { readonly fatal: true; readonly ignoreBOM: true })
+    /**
+     * With `fatal: false`, the lenient decoder `tl-test` reads its
+     * output's tail with (dogfood-10 ruling 12): bytes that are not UTF-8
+     * become U+FFFD.
+     */
+    constructor(label: "utf-8", options: { readonly fatal: boolean; readonly ignoreBOM: true })
     /** The text of `bytes`; throws as the constructor's options say. */
     decode(bytes: Uint8Array): string
+  }
+  /** The WHATWG text encoder, for the bytes `tl-test` writes to stdout (dogfood-10 ruling 12). */
+  export class TextEncoder {
+    /** The UTF-8 bytes of `text`. */
+    encode(text: string): Uint8Array
   }
 }
 
@@ -160,6 +301,26 @@ declare module "node:fs" {
   }
   /** The absolute path with every symbolic link resolved; throws when it cannot be resolved. */
   export function realpathSync(path: string): string
+  /**
+   * {@link lstatSync}, returning undefined rather than throwing when
+   * nothing is at `path` (ENOENT); other failures still throw. For
+   * `tl-test`'s path checks (dogfood-10 ruling 4). Declared before the
+   * one-argument form, so a reference to `lstatSync` passed as a value
+   * keeps that form's type.
+   */
+  export function lstatSync(
+    path: string,
+    options: { readonly throwIfNoEntry: false },
+  ):
+    | {
+        /** Whether the entry itself is a symbolic link. */
+        isSymbolicLink(): boolean
+        /** Whether the entry is a directory. */
+        isDirectory(): boolean
+        /** Whether the entry is a regular file. */
+        isFile(): boolean
+      }
+    | undefined
   /**
    * A file's status without following a final symbolic link. Throws as
    * {@link statSync} does.
@@ -221,7 +382,21 @@ declare module "node:fs" {
     isFile(): boolean
     /** The file's type and permission bits, as st_mode. */
     readonly mode: number
+    /** The file's size in bytes, for the tail `tl-test` reads (dogfood-10 ruling 12). */
+    readonly size: number
   }
+  /**
+   * Reads up to `length` bytes of the file at the open descriptor, from
+   * byte `position`, into `buffer` from `offset`, and returns how many
+   * were read: fewer at the end of the file, 0 past it. Throws on failure.
+   */
+  export function readSync(
+    descriptor: number,
+    buffer: Uint8Array,
+    offset: number,
+    length: number,
+    position: number,
+  ): number
   /** Closes a file descriptor that {@link openSync} returned. */
   export function closeSync(descriptor: number): void
   /** The open(2) flags {@link openSync} takes, with the platform's values. */
@@ -234,6 +409,8 @@ declare module "node:fs" {
     readonly O_NONBLOCK: number
     /** Open for writing only. */
     readonly O_WRONLY: number
+    /** Open for reading and writing: `tl-test`'s output file (dogfood-10 ruling 12). */
+    readonly O_RDWR: number
     /** Create the file when nothing is at the path. */
     readonly O_CREAT: number
     /** With O_CREAT, fail with EEXIST when anything is at the path. */

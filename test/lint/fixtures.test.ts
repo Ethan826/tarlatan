@@ -9,6 +9,7 @@ import { AttributeRefusalReasons, AttributeSources, FileKinds, TreeEntryTypes } 
 import { Clients } from "../../src/domain/clients.ts"
 import { Roles } from "../../src/domain/roles.ts"
 import { Attestations, CloseKinds } from "../../src/domain/session.ts"
+import { TestOutcomes, TestRefusalReasons } from "../../src/domain/test-runs.ts"
 import { WorktreeConditions } from "../../src/domain/worktree.ts"
 
 interface Expected {
@@ -32,7 +33,7 @@ const restricted = (
 // fixture line and report there, so dropping one from `closedNames` fails.
 const closedNames = [
   Clients, Roles, WorktreeConditions, TreeEntryTypes, FileKinds, AttributeSources, AttributeRefusalReasons,
-  CloseKinds, Attestations,
+  CloseKinds, Attestations, TestOutcomes, TestRefusalReasons,
 ]
   .flatMap((vocabulary): ReadonlyArray<string> => Object.values(vocabulary))
 const bareNamesText = Object.values(
@@ -240,7 +241,7 @@ const dirtyIn = (linted: Linted): ReadonlyArray<string> =>
 layer(lintedFixtures, { timeout: 120_000 })("lint fixtures", (it) => {
   it("each closed vocabulary name has its own line in the bare-names fixture", () => {
     const lines = closedNames.map(nameLine)
-    expect({ unlisted: lines.filter((line) => line === 0), distinct: new Set(lines).size }).toEqual({ unlisted: [], distinct: 30 })
+    expect({ unlisted: lines.filter((line) => line === 0), distinct: new Set(lines).size }).toEqual({ unlisted: [], distinct: 48 })
   })
   it.effect("every fixture is a listed must-fail or a listed clean control", () =>
     Effect.gen(function* () {

@@ -187,15 +187,18 @@ const closedNames = [
   "revision-gitattributes", "info-attributes", "core-attributes-file", "conditional-include",
   "has-content", "not-regular", "is-configured", "read-failed",
   "finished", "abandoned", "interrupted", "unconverged", "quiescence-and-inspection",
+  "test-passed", "test-failed", "test-killed", "test-timed-out", "test-refused", "test-did-not-start", "test-interrupted",
+  "unknown-command", "no-files", "too-many-files", "not-plain-path", "leading-dash", "no-pattern-match",
+  "not-regular-file", "link-on-path", "outside-worktree", "extra-flag", "no-arguments",
 ]
 const canonicalModules = [
   "src/domain/clients.ts", "src/domain/roles.ts", "src/domain/worktree.ts", "src/domain/attributes.ts",
-  "src/domain/session.ts",
+  "src/domain/session.ts", "src/domain/test-runs.ts",
 ]
 const bareNames = [
   message(
     `Literal[value=/^(${closedNames.join("|")})$/]`,
-    "Bare closed vocabulary string: refer to the named constant (Clients, Roles, WorktreeConditions, TreeEntryTypes, FileKinds, AttributeSources, AttributeRefusalReasons, CloseKinds, Attestations) from src/domain/clients.ts, roles.ts, worktree.ts, attributes.ts or session.ts.",
+    "Bare closed vocabulary string: refer to the named constant (Clients, Roles, WorktreeConditions, TreeEntryTypes, FileKinds, AttributeSources, AttributeRefusalReasons, CloseKinds, Attestations, TestOutcomes, TestRefusalReasons) from src/domain/clients.ts, roles.ts, worktree.ts, attributes.ts, session.ts or test-runs.ts.",
   ),
 ]
 
