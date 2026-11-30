@@ -2773,3 +2773,15 @@ landing; the session closed finished; committed as 011189a with the
 follow-up c2076b7 on `tarlatan/dogfood`, `assisted` fast-forwarded.
 About $3.14 of Claude usage, the task review (79,021 tokens) and four
 Codex reviews. Then CHANGELOG 0.2.1 and `package.json` 0.2.1.
+
+## Release v0.2.1 (2026-11-30)
+
+Linux CI passed on 0f18d51 (`assisted`, pushed with the owner's
+approval of the landing). With the owner's leave, `main` was
+fast-forwarded to 0f18d51 and pushed, and the annotated tag `v0.2.1`
+pushed. Release worktree `~/Desktop/tarlatan-release/v0.2.1` with
+`node_modules`, smoke-tested read-only against tarlatan's state
+(log 2, ledger 1, reviewer login present). The coordinator messaged the
+Waxwing and durable-effect sessions; each moves its wrapper to v0.2.1
+between sessions, with no new login. Next: dogfood-10 (`tl-test` on its
+own), per [the plan](2026-11-30-agent-run-tests-plan.md).
