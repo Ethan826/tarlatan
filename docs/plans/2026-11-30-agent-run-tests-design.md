@@ -274,6 +274,17 @@ the default timeout only when test commands are configured (A10). A
 Bash call run in the background is not bounded by the client's
 timeout; `tl-test`'s own limit still bounds it (A6). A longer run belongs to `tl check`.
 
+**Corrected after probe 1** (`research/live/agent-run-tests-probe-2026-11-30.md`):
+in 2.1.331 the client does not kill a Bash call at its timeout. It moves
+the command to the background, and stops it with SIGTERM after 10
+minutes there. `tl-test`'s own limit is therefore the only bound on a
+run, and the 540-second cap keeps the result in the foreground rather
+than ahead of a kill. The probe also found that the client's sandbox
+lets the agent write `/private/tmp/claude-<uid>/` by default. The
+launcher, the launch file, the temporary directory and the state
+directory must not lie there, and `tl-test` refuses to start if its own
+files do.
+
 ### The profile
 
 `claudeEditingSettings` gains the test commands and the launch's

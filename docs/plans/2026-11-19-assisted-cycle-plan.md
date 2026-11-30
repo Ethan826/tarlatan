@@ -2715,3 +2715,26 @@ failed on its quoted `-c` value (candidate for v0.2.1).
 The owner approved the design note (2026-11-30), including the
 coordinator's calls on A2 and A3. Next: the implementation plan, whose
 first task is the sandbox probe (one Claude launch).
+
+Owner approval (2026-11-30) of
+[the agent-run tests plan](2026-11-30-agent-run-tests-plan.md) and its
+spend (three dogfood cycles, roughly $60 to $120 of Claude usage, about
+600k tokens of task review and 15 to 25 Codex reviews), with the
+coordinator's recommendations: the process gate's list gains exactly
+`src/runtime/test-group.ts` and `src/runtime/test-holder.ts` (Task 1.3),
+the slice 0 probe is authorized (one Claude launch in a scratch
+repository, output in files), and the printed Codex login line is fixed
+as v0.2.1 (pushing its tag needs its own leave).
+
+Slice 0, probe 1 (2026-11-30, pinned 2.1.331, $0.44):
+[results](../../research/live/agent-run-tests-probe-2026-11-30.md).
+PASS: children inherit the sandbox, Node and Bun honor `TMPDIR`,
+granted and ungranted domains, `denyRead` of credential stores, the SSH
+agent socket, compound and prefixed commands refused. New facts: the
+client's Bash timeout moves a command to the background rather than
+killing it (stopped with SIGTERM after 10 minutes), `ps` is denied in
+the sandbox, and `/private/tmp/claude-<uid>/` is writable by default,
+which made the write row and the group-kill rows INCONCLUSIVE (a flaw
+in the coordinator's probe placement). The design's time-cap section
+is corrected. Probe 2 (one more launch, outside that area) needs the
+owner's authorization.
