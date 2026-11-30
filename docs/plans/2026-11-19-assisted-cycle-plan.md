@@ -2622,3 +2622,30 @@ with file storage pinned, so a review never refreshes the owner's own
 grant. The owner authorized a probe of the proposed argv against an
 unreachable endpoint; the coordinator ran it and recorded the results
 in `research/live/codex-discovery-2026-11-29.md`.
+
+Dogfood-9 session `mx2dmnfe-o5ue8p` on base d548b33. Implement ($18.56);
+the implementer's sandbox denied creating the `.agents/skills` link, so
+the coordinator made it (a session ruling); the owner's check failed
+three layout tests (the home made before the layout check). Review 1:
+F1 to F9 (a shell-unsafe login command, links in ancestors, a FIFO as a
+login, special mode bits masked, children made before judging, and
+test gaps); correction 1 ($6.66). Review 2: five findings, among them a
+hard-linked login; the check failed a fixture because Bun 1.3.6's
+`chmod` drops special bits (measured by the coordinator; the fixture
+now spawns `chmod 1700`); correction 2 ($2.83). Review 3: the rollout
+step ran before the clock reading of `endedAt`; an owner grant;
+correction 3 ($1.76). Review 4: D9-REVIEW-7 (a link swapped into the
+home mid-review) overruled by the coordinator as R3 of dogfood-8a
+ruled; a standing grant; correction 4 ($2.29). Review 5: a rollout
+copy readable by other users and a thread-id fragment accepted; the
+coordinator's AGENTS.md edit made `correct` refuse with `TreeChanged`
+until it was undone for the correction and redone before the review;
+an owner grant; correction 5 ($3.50). Review 6: a stale temporary file
+reused; an owner grant; correction 6 ($1.09). Review 7: three minor; a
+standing grant; correction 7 ($2.97). Review 8: one README line; an
+owner grant; correction 8 ($0.35). Review 9: two README inaccuracies,
+overruled by the owner for a follow-up commit. The owner's check passed,
+2,429 of 2,429; the session closed finished; the change was committed
+as 28ad834. About $40 of Claude usage, the task review (192,819 tokens),
+nine Codex reviews and the coordinator's probe. Next: the owner's
+reviewer login after landing, then the v0.2.0 release.
