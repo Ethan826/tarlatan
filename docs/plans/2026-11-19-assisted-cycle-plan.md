@@ -2821,3 +2821,29 @@ the single path fails `test/lint/fixtures.test.ts`); `picomatch` 4.0.7
 and `@types/picomatch` 4.0.3 exact-pinned, with an intake record; CI
 sets up Node 26.6.0 (`actions/setup-node` v7.1.0 by SHA). The
 closed-name lint change follows the implement step.
+
+Dogfood-10 session `mx3ibccd-kpuww6` on base 8f6c70b. Implement
+($16.16; the implementer could run no test, only `check` and `docs`,
+which is the gap this work closes). The owner's check first hung: Bun's
+`realpathSync` blocks on a FIFO (Node's does not), and the path check
+reached it; the coordinator found it by running each file under a cap
+and reported it as C1. The coordinator's closed-name lint change
+(18 names, AGENTS.md count 48) followed the implement step. Review 1:
+eight major, three minor; F8 overruled by the coordinator's ruling R1
+(`O_RDWR`, the task's `O_WRONLY` a drafting error); correction 1
+($10.24). Owner ruling R3: an unconfirmed group end is `KILLED (the
+run's group did not end after SIGKILL)`; the tail keeps printable
+non-ASCII. Review 2: four major, three minor; correction 2 ($6.73).
+Owner ruling R4: exit 74 when the result line is not delivered, one
+30-second bound on stdout, fault signals left at their defaults in the
+holder. Review 3: five major, one minor; coordinator's ruling R5 (the
+command's fd 3 is never the report socket); corrections exhausted, the
+owner granted one round; correction 3 ($4.98). The owner's check then
+failed one scan minimum that R4 made stale; with the owner's leave the
+coordinator lowered it (R6). Review 4: three major, all overruled by
+the owner's ruling R7 (a terminal stdout is outside the domain; the
+outcome is fixed once the result line starts; R5 amended). The owner's
+check passed (2,653 tests, one Linux-only test skipped). Closed
+finished with the owner's approval; committed as 5744cd9, with the R7
+restriction added to the facade README by the coordinator. About $38
+of Claude and four Codex reviews.
