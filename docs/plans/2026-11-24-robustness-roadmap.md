@@ -238,7 +238,7 @@ provisional and is planned only after v0.3.0 ships.
 | v0.2.0 | Recovery and owner rulings | On `main`: findings in the log, `ruling add`, `overrule`, re-review, `rounds grant`, `close --unconverged`, snapshots kept by ref, the restore. To land: dogfood-8b (the line, `retry`), dogfood-8c (`back-up`), the controlled reviewer environment. Then the release steps | Owner rulings |
 | v0.2.x | Fixes only | The `ps -A` stall: list only tarlatan's process groups | Proposed |
 | v0.3.0 | Agent-administered tl, and agent-run tests | Agent-run tests (named test files), with their own sandbox design (owner, 2026-11-29); the delegation event with the acting principal recorded; owner acts gated on a TTY; a machine output mode with `await`; `tl next`; a `tl check` step with its results attached to the session; a logged owner or coordinator change; per-step cost in `status` | Proposed |
-| v0.4.0 | Better work before and during the session | `tl task review` as a step with its usage recorded; the session-open lint; tasks that state their input domain and reviewers who triage findings against it | Proposed |
+| v0.4.0 | Better work before and during the session | `tl task review` as a step with its usage recorded; the session-open lint; tasks that state their input domain and reviewers who triage findings against it; Linux launches for implement and correct, with agent-run tests under bubblewrap probed on a Linux machine (owner, 2026-11-30: v0.4.0 or later) | Proposed |
 | v0.5.0 | Distribution and autonomy | The MCP facade and plugin; pacing policy for Codex; the run loop (B12 to B18) | Provisional |
 
 Why this order: v0.3.0 makes the coordinator pattern the targets and

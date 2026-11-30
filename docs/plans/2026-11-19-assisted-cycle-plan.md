@@ -2673,3 +2673,45 @@ directories; each switches its wrapper between sessions and prompts the
 owner for its login. Next session: start from
 [the checkpoint of 2026-11-30](2026-11-30-checkpoint.md); the next
 tranche is the agent-run tests design (v0.3.0).
+
+## Agent-run tests design (2026-11-30)
+
+The first v0.3.0 tranche. Owner rulings (2026-11-30) in the design
+conversation, written into
+[the design note](2026-11-30-agent-run-tests-design.md): an agent's
+test run is its own feedback, reported in the handoff as its claim,
+never a gate (the owner's check stays the gate, then `tl check`); all
+three targets in the first release, so each target's configuration
+declares test commands that take files, with file patterns and sandbox
+grants, and the exact check commands stay; no network by default, a CLI
+switch allows it; the coordinator may pass the switch, and its guidance
+requires the owner's permission the first time (read by the
+coordinator as the first time a domain or local binding is opened for
+a target); approach B, a runner tarlatan provides (`tl-test`), over
+wildcard permission rules. Next: the builder check and the adversarial
+review, then the owner's approval of the note.
+
+Builder check (one Opus agent, read-only, 84,233 tokens): seven
+questions, five settled by the coordinator in the note. Owner ruling
+(2026-11-30) on question 1, at the coordinator's recommendation:
+`tl-test` may signal the process group it started, and nothing else,
+when its time limit passes and when it is itself interrupted; the
+launch raises the client's default Bash timeout; a `tl-test` killed by
+SIGKILL orphans its group, a stated blind spot until B14/B15. Tarlatan
+itself still never signals.
+Owner ruling (2026-11-30) on question 7: v0.3.0 claims agent-run tests
+on macOS only, with Linux launches named as unverified; Linux launches
+go on the roadmap for v0.4.0 or later (added to the version map).
+Adversarial review: the coordinator's passes (F1 to F7, fixed in the
+design), then one independent Opus agent (102,276 tokens, experiments in
+scratch only), verdict approve with fixes, fifteen findings A1 to A15,
+all accepted and written into the design; the coordinator reproduced
+A1, A5, A7 and A12. Coordinator's calls among the fixes, for the
+owner's check: `writablePaths` as an allowlist of cache roots (A2), and
+`denyRead` of credential stores whenever a network grant is present
+(A3). Waxwing (waxwing-ff) and durable-effect report v0.2.0 in place
+with their reviewer logins; Waxwing's paste of the printed login line
+failed on its quoted `-c` value (candidate for v0.2.1).
+The owner approved the design note (2026-11-30), including the
+coordinator's calls on A2 and A3. Next: the implementation plan, whose
+first task is the sandbox probe (one Claude launch).
