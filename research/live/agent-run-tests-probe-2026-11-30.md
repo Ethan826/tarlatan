@@ -67,12 +67,28 @@ heartbeat file, and the check runs outside the sandbox.
 macOS `mktemp -d` ignores the granted directory, so shell-based test
 helpers that call it will fail. The briefs can say so.
 
-## Probe 2 (needs its own authorization)
+## Probe 2 (2026-11-30)
 
-One more launch, with every scratch directory outside
-`/private/tmp/claude-<uid>/` (under `~/Desktop/tarlatan-runs/`), to
-settle: `allowWrite` grants only the temporary directory (a sibling
-and a stand-in state directory must be denied); the group kill and the
-holder, checked by heartbeat files read from outside; local binding
-with a control run is left to a later probe unless the owner wants it
-now.
+Authorized by the owner the same day. One launch, pinned 2.1.331,
+$0.11. Every scratch directory lay under
+`~/Desktop/tarlatan-runs/agent-tests-probe2/`, outside the client's
+default area. The settings were v0.2.0's profile plus the runner's
+allow rule, `allowWrite` for the temporary directory, and `denyWrite`
+for a stand-in state directory and the runner's directory. No network
+grant and no local binding. The agent ran the four commands one at a
+time. Leftover processes appended a timestamp to a heartbeat file every
+200 ms, and the coordinator read the files from outside the sandbox
+after the launch.
+
+| Design fact | Evidence | Result |
+|---|---|---|
+| `allowWrite` grants the temporary directory and nowhere else | Temp dir writable; sibling with no rule, the stand-in state directory and the runner's directory (both `denyWrite`), and the home directory: EPERM each, and no file appeared. The client's default area, `/private/tmp/claude-501/`, was writable | PASS. The default area is writable without any grant, as probe 1 suggested |
+| `tl-test` can kill a process group inside Seatbelt, including processes left after the leader exits 0 | The leader exited 0 leaving two heartbeating processes; the group was killed 1.5 s later. Both heartbeats' last entries came 39 ms before the kill and none after; no `beat.mjs` process was alive afterward | PASS |
+| The holder kills its group when its parent is killed by SIGKILL | The parent killed itself with SIGKILL; the holder saw its pipe close 8 ms later and killed its group; the child's last heartbeat came 22 ms before that kill and none after; nothing alive afterward | PASS |
+| Local binding is off without the grant | A listener on 127.0.0.1 failed with EPERM (probe 1 showed it succeeds with `allowLocalBinding`) | PASS |
+
+With both probes, every fact the design depends on is settled except
+two left INCONCLUSIVE, neither of which blocks slice 1: Docker's socket
+(Docker was not running) and the keychain credential helper, which was
+not tried because a keychain prompt could appear on the owner's screen.
+Both go to slice 3's task as checks to run with the owner present.

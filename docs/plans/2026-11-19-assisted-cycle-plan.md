@@ -2738,3 +2738,11 @@ which made the write row and the group-kill rows INCONCLUSIVE (a flaw
 in the coordinator's probe placement). The design's time-cap section
 is corrected. Probe 2 (one more launch, outside that area) needs the
 owner's authorization.
+Probe 2 (2026-11-30, authorized by the owner, pinned 2.1.331, $0.11),
+under `~/Desktop/tarlatan-runs/agent-tests-probe2/`: `allowWrite` grants
+only the temporary directory (sibling, stand-in state, runner directory
+and home denied), the group kill after a leader exits 0 and the holder's
+kill after its parent's SIGKILL both left no process alive (heartbeat
+files read from outside), and local binding is off without the grant.
+Slice 0 is complete; Docker's socket and the keychain helper stay
+INCONCLUSIVE for slice 3, with the owner present.
