@@ -162,6 +162,16 @@ Dogfood-5 and 5b built the version check and shipped it as v0.1.1
   (review and correct to exhaustion without per-step approval), which
   removes most of the friction until the run loop exists.
 
+### Feedback from dogfood-9b (2026-11-30)
+
+- The editing sandbox cannot delete a file, so a correction that
+  should remove one leaves it, and the next review flags it again
+  (dogfood-9b review 4). The coordinator's removal changes the reviewed
+  tree, which blocks re-review, so the finding had to be overruled for
+  a follow-up commit. Want: a way for the agent to delete a file inside
+  the worktree under the same protections as `Edit` (with "Read-only
+  text tools" below).
+
 ### Feedback from durable-effect (2026-11-24 and 25)
 
 The durable-effect session's log

@@ -6,6 +6,23 @@ counts as a breaking change, are in
 Each entry lists changes to on-disk formats, the CLI, the configuration
 and behaviour.
 
+## 0.2.1 (2026-11-30)
+
+A patch: the Codex login line tarlatan prints without double quotes
+(dogfood-9b, from Waxwing's switch to 0.2.0).
+
+- Formats: unchanged; so are the CLI and the configuration. A target
+  may take this release between sessions.
+- Behaviour: when the reviewer's login is missing, `CodexLoginMissing`
+  and `status`'s `codexLogin.command` give
+  `codex -c cli_auth_credentials_store=file login`, in place of the
+  quoted `-c 'cli_auth_credentials_store="file"'`. When the state
+  directory's path is free of apostrophes, double quotes, backslashes
+  and control characters, the line as JSON shows it can be pasted as
+  shown; for any
+  other path, take the decoded line from `status | jq -r
+  .codexLogin.command`. The review argv is unchanged.
+
 ## 0.2.0 (2026-11-30)
 
 Owner rulings that reach every brief, overrule and extra correction

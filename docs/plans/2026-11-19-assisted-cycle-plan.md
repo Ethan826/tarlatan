@@ -2756,3 +2756,20 @@ blocking problems (the claim failed for a path with an apostrophe; the
 stated cause did not match the error) and seven more, all folded into
 [the task](2026-11-30-dogfood-9b-task.md). The owner confirmed the
 task's rulings 1 to 4 (2026-11-30), keeping `shellWord` as it is.
+Dogfood-9b session `mx3dgwnq-jkcpgy` on base 9afaa76. Implement
+($1.03); the owner's check passed after every step (2,430 of 2,430).
+Review 1: three minor findings; correction 1 ($0.69). Review 2: four
+minor (test paths under a `TMPDIR` with a space, the hand-typed
+fallback, the JSON-display claim); correction 2 ($0.95). Review 3: three
+minor; the coordinator overruled F1 (a state directory with an unpaired
+UTF-16 surrogate, a documented restriction) as R1, and a standing
+grant; correction 3 ($0.47). Review 4: one minor, an unused fixture the
+corrector could not delete because the editing sandbox cannot remove a
+file. The coordinator removed it, found that re-review runs only on the
+reviewed tree, restored it from the review-4 snapshot ref, superseded
+that ruling (R2) and overruled the finding as R3 for the follow-up
+commit, as dogfood-9's R7 and R8 did. The owner approved the close and
+landing; the session closed finished; committed as 011189a with the
+follow-up c2076b7 on `tarlatan/dogfood`, `assisted` fast-forwarded.
+About $3.14 of Claude usage, the task review (79,021 tokens) and four
+Codex reviews. Then CHANGELOG 0.2.1 and `package.json` 0.2.1.
