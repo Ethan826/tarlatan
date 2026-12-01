@@ -36,6 +36,7 @@ import {
   CloseKinds,
   RoundCount,
 } from "../domain/session.ts"
+import { openTargetWord } from "../format/back-up-command.ts"
 import {
   type CliCommand,
   CloseSession,
@@ -340,9 +341,6 @@ const retryOf = (flags: Flags): Result.Result<CliCommand, UsageError> =>
       ? Result.succeed(new RunRetry({ note, attest: true }))
       : failed("retry needs --attest"),
   )
-
-/** The word that names the session's open as a back-up's target; it never names an attempt. */
-const openTargetWord = "open"
 
 /**
  * `back-up <target> [--keep-count] --note <reason> --attest` (dogfood-8c

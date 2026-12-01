@@ -59,6 +59,10 @@ classDiagram
     CodexRateLimitsResponse "1" o-- "0..2" CodexRateLimitWindow : primary, secondary
 ```
 
+Claude's `result` also decodes `api_error_status`, `api_error_type` and `api_error`, each optional and nullable: an ordinary result of Claude Code 2.1.331 has `"api_error_status": null`, and a run the usage limit cut off has 429, `rate_limit_error` and `usage_limit_reached` (dogfood-13). [`claude-rejected-windows.ts`](claude-rejected-windows.ts) holds `claudeRejectedWindows`, which reads the windows such a run's limit rejected from the stream's lines. Each line is parsed once: `eventEnvelope` in [`stream-line.ts`](stream-line.ts) gives the line's event `type` and parsed value, `claudeStreamEvent` and `codexStreamEvent` read an envelope as `claudeStreamLine` and `codexStreamLine` read a line, and `claudeRejectedWindows` decodes only the chosen event's value from the same envelopes. It takes the last `rate_limit_event` before the last `result` line and lists each window in `unifiedWindows` whose `status` is `rejected`, read without its `utilization`, in `wireWindow` order: `five_hour` is the five-hour window and `seven_day` the weekly one, and other names are ignored. A `rate_limit_event` that does not decode gives no window and is not a malformed line; `claudeStreamLine` still decodes results only.
+
+[`back-up-command.ts`](back-up-command.ts) spells a `back-up` target as the command line does: `openTargetWord` (`open`), which the facade's parser also reads, or the operation id. `backUpCommand` writes `back-up <target> --note <reason> --attest`, and `rateLimitedReport` turns Features' rate-limited attempt, whose target is typed, into the report status shows, with that command as `backUp` (dogfood-13).
+
 `claudeWindowReadings` turns a decoded `rate_limit_event` into one reading per tracked window (five-hour and weekly), in percent and epoch milliseconds. A window without a utilization gives no reading. The shell adds the observation stamps and the ledger `seq` to make an `Observation`. Codex readings wait for the owner's decision on how Codex reset times open periods (O14).
 
 ## Worktree listing

@@ -4,7 +4,9 @@
 // worktree check, a HEAD that moved from the open session's base (owner
 // ruling of 2026-11-23), the open session's correction limit (v0.2.0),
 // its line with the corrections counted and the restore it is held by,
-// with the result's paths, messages or reason (dogfood-8b), the back-up
+// with the result's paths, messages or reason (dogfood-8b), the last
+// attempt when Claude's usage limit cut it off, with the `back-up` that
+// goes on (dogfood-13), the back-up
 // targets in the state's `backUpTargets` and those whose restored tree was
 // not kept (dogfood-8c),
 // every ref under `refs/tarlatan/` by session with orphans marked, or why
@@ -27,15 +29,25 @@ import { SessionKeptRefs } from "../domain/kept-snapshots.ts"
 import { ProcessEvidence } from "../domain/process.ts"
 import { BackUpTarget } from "../domain/session.ts"
 import type { ReportRecorded } from "../domain/session-events.ts"
-import { ArmedWaivers, HeldRestore, LineReport, type SessionAttempt, SessionState } from "../domain/session-state.ts"
+import { RateLimitedReport } from "../domain/rate-limited-attempt.ts"
+import {
+  ArmedWaivers,
+  HeldRestore,
+  LineReport,
+  type OpenSession,
+  type SessionAttempt,
+  SessionState,
+} from "../domain/session-state.ts"
 import { HeadMoved, movedHead } from "../features/command-refusals.ts"
 import { correctionLimit } from "../features/command-rules.ts"
 import { attemptsWithoutEndTree, keptRefsBySession } from "../features/kept-refs.ts"
 import { keptSnapshotsIn, targetsWithoutKeptTree } from "../features/kept-trees.ts"
 import { processEvidence } from "../features/process-evidence.ts"
-import { lineOf, lineReport } from "../features/session-line.ts"
+import { rateLimitedAt } from "../features/rate-limited.ts"
+import { lineOf, lineReport, type SessionLine } from "../features/session-line.ts"
 import { openSessionOf } from "../features/session-phases.ts"
 import { foldSession } from "../features/session.ts"
+import { rateLimitedReport } from "../format/back-up-command.ts"
 import { snapshotCoverage } from "../format/brief.ts"
 import { decodePs } from "../format/ps.ts"
 import {
@@ -193,6 +205,14 @@ export const StatusReport = Schema.Struct({
    * none when nothing holds it or no session is open.
    */
   heldRestore: Schema.Option(HeldRestore),
+  /**
+   * The open session's last attempt when Claude's usage limit cut it off
+   * and the line still stands on it (dogfood-13 owner ruling 4): its
+   * operation, role, rejected windows and the `back-up` command that goes
+   * on; none after any other outcome, a later attempt, a back-up or a
+   * retry, or with no session open.
+   */
+  rateLimited: Schema.Option(RateLimitedReport),
   /** Every kept ref by session, orphans marked, or why the listing was skipped (dogfood-8). */
   keptRefs: KeptRefsStatus,
   /**
@@ -244,6 +264,7 @@ export const status = (context: StatusContext) =>
     const worktree = yield* Effect.catch(headedReading(context, read.events), unrunCheck)
     const listing = yield* Effect.result(context.capabilities.readProcesses())
     const ledger = yield* context.capabilities.ledgerRows
+    const openLine = openSessionLine(fold.state, read.events)
     return {
       state: fold.state,
       ledgerFound: Option.isSome(ledger),
@@ -261,10 +282,9 @@ export const status = (context: StatusContext) =>
       }),
       headMoved: movedHead(fold.state, worktree.head),
       correctionLimit: Option.map(openSessionOf(fold.state), correctionLimit),
-      line: Option.flatMap(openSessionOf(fold.state), (session) =>
-        Option.map(lineOf(read.events), (line) => lineReport(line, correctionLimit(session))),
-      ),
+      line: Option.map(openLine, ({ session, line }) => lineReport(line, correctionLimit(session))),
       heldRestore: Option.flatMap(openSessionOf(fold.state), (session) => session.heldRestore),
+      rateLimited: Option.map(Option.flatMap(openLine, ({ line }) => rateLimitedAt(line)), rateLimitedReport),
       keptRefs: yield* keptRefsOf(context, read.events),
       noKeptEndTree: Option.match(openSessionOf(fold.state), {
         onNone: () => [],
@@ -282,6 +302,19 @@ export const status = (context: StatusContext) =>
       coverage: snapshotCoverage,
     } satisfies StatusReport
   })
+
+/**
+ * The open session with its line, folded once from `events` for both the
+ * line report and the rate-limited attempt (dogfood-13); none when no
+ * session is open or the log holds no line for it.
+ */
+const openSessionLine = (
+  state: SessionState,
+  events: ReadonlyArray<ProjectEvent>,
+): Option.Option<{ readonly session: OpenSession; readonly line: SessionLine }> => {
+  const withLine = (session: OpenSession) => Option.map(lineOf(events), (line) => ({ session, line }))
+  return Option.flatMap(openSessionOf(state), withLine)
+}
 
 /**
  * A worktree check that could not run, as status reports it: not passed,

@@ -1,8 +1,9 @@
-// A Claude run refused by a rate limit. The `rate_limit_event` has the
-// shape live test L1 recorded, with status `rejected`; no rate-limited
-// run has been recorded, so the error result's subtype is constructed,
-// not observed. Classification reads no rate limit from the events yet
-// (step-outcome.ts), so the run is `Unclassified`.
+// A Claude run with a rejected rate-limit event but no usage-limit result:
+// the counterexample to `claude-usage-limit.ts` (dogfood-13). The
+// `rate_limit_event` has the shape live test L1 recorded, with status
+// `rejected`, and the result is an error with no 429, so classification
+// reads no usage-limit cutoff and the run is `Unclassified`: a rejected
+// event alone never makes an attempt `RateLimited`.
 import { exitedWith, type ClientScript } from "./fake-client.ts"
 
 /** A rejected rate-limit event, then an error result, and exit code 1. */

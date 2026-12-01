@@ -13,12 +13,16 @@
 // not an event object, or an outcome-bearing event that did not decode
 // (review item B13). One such line makes the attempt `Unclassified`.
 //
-// Guess to confirm: no recorded evidence yet shows how either client
-// reports a rate limit, a failed login or a denied permission in these
-// events, so `RateLimited`, `AuthFailed` and `PermissionDenied` are never
-// produced here; such an attempt is `Unclassified`, which is unusable
-// like them (decision P11): the session may not go on from it, and the
-// owner closes the session or backs up past it (dogfood-8c).
+// A Claude run cut off by the usage limit is `RateLimited` with the
+// windows the last `rate_limit_event` before its result rejected; the
+// rule is in usage-limit-cutoff.ts (dogfood-13). Codex's report of a
+// limit is outside it: no evidence of it exists, so a Codex attempt keeps
+// the rules below. No evidence yet shows how either
+// client reports a failed login or a denied permission, so `AuthFailed`
+// and `PermissionDenied` are never produced here; such an attempt is
+// `Unclassified`. Each of these is unusable (decision P11): the session
+// may not go on from it, and the owner closes the session or backs up
+// past it (dogfood-8c).
 import { Array as Arr, Data, Match, Option, pipe, Result, Schema, String } from "effect"
 import type {
   Findings,
@@ -29,11 +33,14 @@ import {
   ChangesRequested,
   Crashed,
   MaxTurns,
+  RateLimited,
   Success,
   Unclassified,
   type StepOutcome,
 } from "../domain/outcomes.ts"
 import { type Role, Roles } from "../domain/roles.ts"
+import type { Window } from "../domain/window.ts"
+import { type ClaudeResultFields, isUsageLimitCutoff } from "./usage-limit-cutoff.ts"
 
 /** Claude's `result` subtype for a run that completed. */
 const claudeSuccessSubtype = "success"
@@ -50,20 +57,16 @@ export interface AttemptExit {
   readonly signal: Option.Option<string>
 }
 
-/** The fields of Claude's final `result` event that classification reads. */
-export interface ClaudeResultFields {
-  readonly subtype?: string
-  readonly is_error?: boolean
-}
-
 /**
  * A Claude attempt's decoded stream-json output: its last `result`
- * event, absent when the stream held none, and why each malformed line
- * is malformed.
+ * event, absent when the stream held none, why each malformed line is
+ * malformed, and the windows the last `rate_limit_event` before the last
+ * `result` rejected (empty when none did).
  */
 export class ClaudeDecoded extends Data.TaggedClass("ClaudeDecoded")<{
   readonly result: Option.Option<ClaudeResultFields>
   readonly malformed: ReadonlyArray<string>
+  readonly rejectedWindows: ReadonlyArray<Window>
 }> {}
 
 /**
@@ -106,7 +109,9 @@ const endedWith = (outcome: StepOutcome): ClientVerdict => Option.some(outcome)
  * Classifies one attempt of `role`. A leader ended by a signal is
  * `Crashed` with that signal (an empty signal name is `Unclassified`).
  * Otherwise a malformed stream line makes it `Unclassified`, and then
- * the client's events decide: Claude's `error_max_turns` result
+ * the client's events decide: a Claude result that reports the usage
+ * limit is `RateLimited` with the rejected windows, whatever its subtype
+ * and the exit code; Claude's `error_max_turns` result
  * is `MaxTurns`; a run is clean only with exit code 0 and, for Claude, a
  * `success` result with `is_error` false, or for Codex, a completed turn
  * and no `turn.failed` or `error` event; anything else is `Unclassified`.
@@ -159,15 +164,25 @@ const clientVerdict = (
         Match.exhaustive,
       )
 
-/** Claude: max turns, then a clean success result with exit 0, else unclassified. */
+/**
+ * Claude: a usage-limit cutoff is `RateLimited` with the rejected windows,
+ * whatever the subtype and exit code; then max turns; then a clean
+ * success result with exit 0; else unclassified.
+ */
 const claudeVerdict = (claude: ClaudeDecoded, exit: AttemptExit): ClientVerdict =>
   Option.match(claude.result, {
     onNone: () => endedWith(new Unclassified()),
     onSome: (result) =>
-      result.subtype === claudeMaxTurnsSubtype
-        ? endedWith(new MaxTurns())
-        : cleanIf(isClaudeSuccess(result) && exitedZero(exit)),
+      isUsageLimitCutoff(result)
+        ? endedWith(new RateLimited({ windows: claude.rejectedWindows }))
+        : claudeResultVerdict(result, exit),
   })
+
+/** Claude's verdict from a result that is not a usage-limit cutoff. */
+const claudeResultVerdict = (result: ClaudeResultFields, exit: AttemptExit): ClientVerdict =>
+  result.subtype === claudeMaxTurnsSubtype
+    ? endedWith(new MaxTurns())
+    : cleanIf(isClaudeSuccess(result) && exitedZero(exit))
 
 /** Codex: a completed turn, no failure event and exit 0, else unclassified. */
 const codexVerdict = (codex: CodexDecoded, exit: AttemptExit): ClientVerdict =>

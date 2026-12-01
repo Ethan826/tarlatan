@@ -28,7 +28,7 @@ const exitedWith = (code: number) => ({ code: Option.some(code), signal: Option.
 const killedBy = (signal: string) => ({ code: Option.none<number>(), signal: Option.some(signal) })
 
 const claudeResult = (fields: { subtype?: string; is_error?: boolean }) =>
-  new ClaudeDecoded({ result: Option.some({ type: "result" as const, ...fields }), malformed: [] })
+  new ClaudeDecoded({ result: Option.some({ type: "result" as const, ...fields }), malformed: [], rejectedWindows: [] })
 const claudeSuccess = claudeResult({ subtype: "success", is_error: false })
 const codex = (turnCompleted: boolean, failureReported: boolean, malformed: ReadonlyArray<string> = []) =>
   new CodexDecoded({ turnCompleted, failureReported, malformed })
@@ -62,7 +62,7 @@ describe("classifyAttempt: implementer and corrector", () => {
   })
 
   it("no result event is Unclassified, even with exit 0", () => {
-    const decoded = attempt(new ClaudeDecoded({ result: Option.none(), malformed: [] }))
+    const decoded = attempt(new ClaudeDecoded({ result: Option.none(), malformed: [], rejectedWindows: [] }))
     expect(classifyAttempt(Roles.Implementer, exitedWith(0), decoded)).toEqual(new Unclassified())
   })
 
@@ -146,7 +146,7 @@ describe("classifyAttempt: reviewer", () => {
 
 describe("malformed stream lines", () => {
   it("make a clean Claude success Unclassified", () => {
-    const client = new ClaudeDecoded({ result: claudeSuccess.result, malformed: ["not JSON: {"] })
+    const client = new ClaudeDecoded({ result: claudeSuccess.result, malformed: ["not JSON: {"], rejectedWindows: [] })
     expect(classifyAttempt(Roles.Implementer, exitedWith(0), attempt(client))).toEqual(new Unclassified())
   })
 
@@ -156,7 +156,7 @@ describe("malformed stream lines", () => {
   })
 
   it("leave a signal Crashed", () => {
-    const client = new ClaudeDecoded({ result: claudeSuccess.result, malformed: ["not JSON: {"] })
+    const client = new ClaudeDecoded({ result: claudeSuccess.result, malformed: ["not JSON: {"], rejectedWindows: [] })
     expect(classifyAttempt(Roles.Implementer, killedBy("SIGKILL"), attempt(client))).toEqual(
       new Crashed({ signal: "SIGKILL" }),
     )
@@ -165,7 +165,8 @@ describe("malformed stream lines", () => {
 
 describe("decoded input shapes", () => {
   it("accept the Format decoder's Claude result as it is", () => {
-    const fromClaude = (result: ClaudeResult) => new ClaudeDecoded({ result: Option.some(result), malformed: [] })
+    const fromClaude = (result: ClaudeResult) =>
+      new ClaudeDecoded({ result: Option.some(result), malformed: [], rejectedWindows: [] })
     expect(fromClaude({ type: "result" }).result).toEqual(Option.some({ type: "result" }))
   })
 })
