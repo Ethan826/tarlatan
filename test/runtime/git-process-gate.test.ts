@@ -1,12 +1,16 @@
 // Process gate (plan B11b; owner ruling on A1, 2026-11-19; dogfood-10
-// ruling 9): only six modules in src/ can start a process, named by path:
-// `src/runtime/git.ts` (git), `spawn.ts` (clients), `processes.ts`
-// (`ps`), `client-version.ts` (`<client> --version`), and, by the owner's
-// ruling for `tl-test` (2026-11-30), `test-group.ts` (the holder of a
-// test run) and `test-holder.ts` (the test command, inside the holder's
-// group). git.ts keeps its B11b policy and may import any of the process
-// modules below; the other five may import `node:child_process` and no
-// other (review B16). Every
+// ruling 9; dogfood-11 ruling 8): only seven modules in src/ can start a
+// process, named by path: `src/runtime/git.ts` (git), `spawn.ts`
+// (clients), `processes.ts` (`ps`), `client-version.ts` (`<client>
+// --version`, and Node's), by the owner's ruling for `tl-test`
+// (2026-11-30), `test-group.ts` (the holder of a test run) and
+// `test-holder.ts` (the test command, inside the holder's group), and, by
+// the owner's ruling for dogfood-11 (2026-11-30), `remove-tree.ts`
+// (`/usr/bin/python3`'s `shutil.rmtree` on a launch's temporary
+// directory), whose every process call must also pass `env: {}`, an empty
+// environment. git.ts keeps its B11b policy and may import any of the
+// process modules below; the other six may import `node:child_process`
+// and no other (review B16). Every
 // `execFile` and `spawn` call, in any module, gives an explicit
 // environment, and only git.ts passes "git" as the program, so no
 // production path runs git with the parent's environment or outside the
@@ -55,6 +59,7 @@ import {
   findingsAt,
   gitModule,
   processFindings,
+  removeTreeModule,
   sources,
   testGroupModule,
   testHolderModule,
@@ -64,7 +69,7 @@ const spawnModule = "../../src/runtime/spawn.ts"
 const processesModule = "../../src/runtime/processes.ts"
 const versionModule = "../../src/runtime/client-version.ts"
 
-describe("only the six process modules start a process, always with an explicit environment", () => {
+describe("only the seven process modules start a process, always with an explicit environment", () => {
   it.each([
     [gitModule, 1, 0],
     [spawnModule, 0, 1],
@@ -72,6 +77,7 @@ describe("only the six process modules start a process, always with an explicit 
     [versionModule, 1, 0],
     [testGroupModule, 0, 1],
     [testHolderModule, 0, 1],
+    [removeTreeModule, 0, 1],
   ])("scans %s with its process calls (scan minimum)", (path, execFiles, spawns) => {
     expect(Object.keys(sources).length).toBeGreaterThanOrEqual(40)
     expect(callsNamed("execFile", sources[path] ?? "")).toBe(execFiles)
@@ -139,8 +145,22 @@ describe("process gate must-fail cases", () => {
     expect(findingsAt(path, text)).toEqual([])
   })
 
+  it.each([
+    ["a variable", `execFile(python, args, { cwd, env, encoding: "utf8" }, cb)`],
+    ["an inherited one", `execFile(python, args, { cwd, env: parent, encoding: "utf8" }, cb)`],
+    ["one with a member", `execFile(python, args, { cwd, env: { PATH: "/usr/bin" }, encoding: "utf8" }, cb)`],
+  ])("flags in remove-tree.ts an environment other than {}: %s", (_name, text) => {
+    expect(findingsAt(removeTreeModule, text)).toEqual(["execFile with an environment other than {}"])
+  })
+
+  it("passes in remove-tree.ts a process start like its own, with env: {}", () => {
+    const text = `import { execFile } from "node:child_process"; execFile(python, args, { cwd, env: {}, encoding: "utf8" }, cb)`
+    expect(findingsAt(removeTreeModule, text)).toEqual([])
+    expect(findingsAt(versionModule, `execFile(client, args, { cwd, env: parent }, cb)`)).toEqual([])
+  })
+
   it.each(
-    [spawnModule, processesModule, versionModule, testGroupModule, testHolderModule].flatMap((path) => [
+    [spawnModule, processesModule, versionModule, testGroupModule, testHolderModule, removeTreeModule].flatMap((path) => [
       [path, `import { spawn } from "bun"`, ["imports bun"]],
       [path, `export { spawn } from "bun"`, ["imports bun"]],
       [path, `const cluster = await import("cluster")`, ["imports cluster"]],

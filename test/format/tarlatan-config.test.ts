@@ -151,6 +151,7 @@ describe("decodeTarlatanConfig", () => {
       attributeAllowance: { rootLines: [waxwingRootLine] },
       pins,
       checkCommands: [],
+      testCommands: [],
     })
   })
 

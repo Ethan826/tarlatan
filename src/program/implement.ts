@@ -8,7 +8,11 @@
 // against its hash) and the session's owner rulings, the profile is
 // Claude's editing profile, published for the session's worktree before
 // admission (batch review B03) with the configured check commands, which
-// the brief names too (dogfood-3b), and classification reads Claude's
+// the brief names too (dogfood-3b). With configured test commands
+// (dogfood-11) the launch is checked before admission and the profile,
+// the launch files and the temporary directory follow admission
+// (test-launch.ts, test-launch-admitted.ts); the brief names each command
+// and the environment raises the default Bash timeout. Classification reads Claude's
 // stream-json. The handoff is the final message of Claude's last
 // `result` event, empty when it gave none (plan "Events",
 // `ReportRecorded`).
@@ -20,7 +24,8 @@ import type { OpenSession } from "../domain/session-state.ts"
 import { implementBrief } from "../format/brief.ts"
 import type { CheckCommandRefused, ProfilePathUnsafe } from "../format/claude-settings.ts"
 import type { StateFileFailed } from "../runtime/state-files.ts"
-import { clientEnvironment } from "../features/client-environment.ts"
+import { briefTests, editingEnvironment, preparedEditingLaunch, type TestLaunchFailure } from "./test-launch-admitted.ts"
+import type { TestLaunchRefusal } from "./test-launch.ts"
 import { type LaunchPlan, noFinishedExtras, noHandoffFacts, nothingAfterExit, runAttempt } from "./attempt.ts"
 import { claudeSettingsPath } from "./claude-profile.ts"
 import { claudeDecoded, claudeHandoff } from "./client-output.ts"
@@ -38,11 +43,18 @@ export interface ImplementOptions {
 export const implement = (context: SessionContext, options: ImplementOptions) =>
   runAttempt(context, implementPlan(context, options))
 
+/** Why an implementation stopped in its own steps, before or around the launch. */
+export type ImplementFailure =
+  | TaskFileChanged
+  | FileNotUtf8
+  | ProfilePathUnsafe
+  | CheckCommandRefused
+  | StateFileFailed
+  | TestLaunchRefusal
+  | TestLaunchFailure
+
 /** The implementer's launch plan. */
-const implementPlan = (
-  context: SessionContext,
-  options: ImplementOptions,
-): LaunchPlan<TaskFileChanged | FileNotUtf8 | ProfilePathUnsafe | CheckCommandRefused | StateFileFailed> => ({
+const implementPlan = (context: SessionContext, options: ImplementOptions): LaunchPlan<ImplementFailure> => ({
   command: new Implement(),
   role: Roles.Implementer,
   provider: defaultRoleClients[Roles.Implementer],
@@ -53,11 +65,12 @@ const implementPlan = (
     Effect.gen(function* () {
       const task = yield* recordedTask(context, session)
       const { checkCommands } = context.settings
-      yield* context.capabilities.publishClaudeProfile(session.opened.worktree, checkCommands)
-      return { brief: implementBrief({ task, rulings: session.rulings, checkCommands }), round: 0, consent: [] }
+      const launch = yield* preparedEditingLaunch(context, session)
+      const brief = implementBrief({ task, rulings: session.rulings, checkCommands, ...briefTests(launch) })
+      return { brief, round: 0, consent: [], admitted: launch.admitted }
     }),
   argv: (brief) => claudeEditingArgv({ brief, settingsFile: claudeSettingsPath(context.settings.stateDir) }),
-  environment: clientEnvironment,
+  environment: editingEnvironment(context),
   handoff: (_files, lines) => claudeHandoff(lines),
   decode: (lines) => ({ client: claudeDecoded(lines), findings: Option.none() }),
   afterHandoff: () => Effect.void,

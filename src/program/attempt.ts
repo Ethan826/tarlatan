@@ -13,6 +13,10 @@
 //    again and the snapshot (review and correct). The prerequisites are
 //    checked again with the real snapshot.
 // 3. Admission and the waiver step (attempt-admission.ts): batches Q, W.
+//    Then the plan's post-admission step (dogfood-11 ruling 3): with test
+//    commands, the temporary directory, the launch files and the profile,
+//    which names the directory; every check that can refuse ran before
+//    admission.
 // 4. The brief's exact bytes are published (review item B14), then the
 //    start tree is kept by ref (snapshot-keeper.ts; dogfood-8): the
 //    step-2 snapshot of a review or a correction, or a new snapshot for
@@ -23,7 +27,9 @@
 //    armed waiver after its refusal (waiver-expiry.ts).
 // 5-7. Start the client, batch L, publish the files, keep the end tree
 //    when its snapshot succeeds, batch F (attempt-run.ts).
-// 8. Settle again, so the grant is charged at its estimate.
+// 8. Settle again, so the grant is charged at its estimate. Then the
+//    post-admission step's last part: the temporary directory's removal,
+//    whose failure is a warning, never a failure (dogfood-11 ruling 8).
 //
 // A failure at any point stops the command and records nothing more, so
 // the state left matches the plan's crash table; nothing is replayed.
@@ -83,15 +89,38 @@ export interface PrepareInput {
   readonly snapshot: Option.Option<SnapshotCheck>
 }
 
-/** What a plan prepares once the rules allow it, before admission. */
-export interface Prepared {
+/**
+ * What a plan prepares once the rules allow it, before admission; `E` is
+ * the plan's failure, which its post-admission step may also fail with.
+ */
+export interface Prepared<E> {
   /** The prompt the client receives. */
   readonly brief: string
   /** The correction round (decision P9); 0 for the implementation. */
   readonly round: number
   /** The events written in batch I before `Intended` (the owner's consent). */
   readonly consent: ReadonlyArray<ProjectEvent>
+  /**
+   * What must follow admission, run once the grant's op id `opId` exists
+   * and before the brief is published (dogfood-11 ruling 3): with test
+   * commands, the temporary directory, the launch files and the profile.
+   * Every check that can refuse ran in `prepare`. It returns the step that
+   * runs once the attempt has settled, after batch F and step 8: the
+   * temporary directory's removal. It never runs on a failure or an
+   * interruption. {@link nothingAdmitted} for a launch without test
+   * commands and for a review.
+   */
+  readonly admitted: (opId: OpId) => Effect.Effect<AdmittedLaunch, E>
 }
+
+/** What the post-admission step leaves for after the step has settled. */
+export interface AdmittedLaunch {
+  /** Runs after step 8; never fails, and its warnings go to the owner, not the log. */
+  readonly afterSettled: Effect.Effect<void>
+}
+
+/** The post-admission step of a launch that makes nothing then: nothing runs after the settle step either. */
+export const nothingAdmitted = (): Effect.Effect<AdmittedLaunch> => Effect.succeed({ afterSettled: Effect.void })
 
 /**
  * One launch command: the rules' command, the role and client it
@@ -108,7 +137,7 @@ export interface LaunchPlan<E> {
   /** Step 2, once every prerequisite passed: the snapshot taken, none when the plan takes none. */
   readonly snapshot: (session: OpenSession) => Effect.Effect<Option.Option<SnapshotCheck>, E>
   /** The brief, round and consent events, from recorded files only. */
-  readonly prepare: (input: PrepareInput) => Effect.Effect<Prepared, E>
+  readonly prepare: (input: PrepareInput) => Effect.Effect<Prepared<E>, E>
   /** The client's argv from the brief and the attempt's files (a fixed profile). */
   readonly argv: (brief: string, files: AttemptFiles) => readonly [string, ...Array<string>]
   /**
@@ -205,6 +234,7 @@ const launched = <E>(context: SessionContext, plan: LaunchPlan<E>) =>
     const line = yield* Effect.fromOption(lineOf(read.events))
     const prepared = yield* plan.prepare({ session, state: fold.state, line, snapshot })
     const grant = yield* admitStep(context, plan, { read, fold, holds, waiverStep: allowedNow.waiverStep })
+    const admitted = yield* prepared.admitted(grant.opId)
     const intent = intentOf(plan, session, prepared, grant)
     const { recorded, text } = yield* publishedBrief(context, session, grant.opId, prepared.brief)
     const startKept = yield* keptStart(context, session, grant.opId, snapshot)
@@ -212,6 +242,7 @@ const launched = <E>(context: SessionContext, plan: LaunchPlan<E>) =>
     const position = yield* appendIntent(context, grant, [...prepared.consent, intent, recorded, startKept, ...expiries])
     const outcome = yield* runClient(context, plan, { session, intent, brief: text, position })
     yield* settleNow(context)
+    yield* admitted.afterSettled
     return new AttemptRecorded({ opId: intent.opId, grantId: intent.grantId, outcome })
   })
 
@@ -245,7 +276,7 @@ const checkedLaunch = <E>(context: SessionContext, plan: LaunchPlan<E>, read: Lo
   })
 
 /** The attempt's `Intended`: the session's tranche and base, the grant and any waiver. */
-const intentOf = <E>(plan: LaunchPlan<E>, session: OpenSession, prepared: Prepared, grant: Grant) =>
+const intentOf = <E>(plan: LaunchPlan<E>, session: OpenSession, prepared: Prepared<E>, grant: Grant) =>
   new Intended({
     opId: grant.opId,
     tranche: session.opened.tranche,

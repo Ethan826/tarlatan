@@ -96,7 +96,7 @@ export const claudeEditingSettings = (
     onNone: () =>
       Option.match(checkCommandsRefusal(checkCommands), {
         onNone: () =>
-          Result.succeed(`${Formatter.formatJson(profileFor(identity, checkCommands), { space: jsonIndent })}\n`),
+          Result.succeed(settingsText(profileFor(identity, checkCommands))),
         onSome: ({ command }) => Result.fail(new CheckCommandRefused({ command })),
       }),
     onSome: (path) => Result.fail(new ProfilePathUnsafe({ path })),
@@ -105,6 +105,9 @@ export const claudeEditingSettings = (
 /** Whether the template refuses to bind `path`; see {@link ProfilePathUnsafe}. */
 const isUnsafe = (path: string): boolean => !plainAbsolutePath.test(path)
 
+/** The settings file's text for a profile value: JSON indented by two spaces, with a final newline. */
+export const settingsText = (profile: unknown): string => `${Formatter.formatJson(profile, { space: jsonIndent })}\n`
+
 /**
  * The template's value for one recorded worktree. The sandbox denies
  * writes to the common git directory and the worktree's own git
@@ -112,8 +115,10 @@ const isUnsafe = (path: string): boolean => !plainAbsolutePath.test(path)
  * the sandbox cannot write an object, a ref, a hook or the index (owner
  * ruling of 2026-11-23, dogfood-3a; L3 case C4). Each check command is
  * one exact rule, in configuration order, after the `git diff` rules.
+ * The profile with test commands extends this value
+ * (claude-test-settings.ts; dogfood-11 ruling 5).
  */
-const profileFor = ({ path: worktree, gitDir, commonDir }: RecordedGitIdentity, checkCommands: ReadonlyArray<string>) => ({
+export const profileFor = ({ path: worktree, gitDir, commonDir }: RecordedGitIdentity, checkCommands: ReadonlyArray<string>) => ({
   permissions: {
     defaultMode: "dontAsk",
     disableBypassPermissionsMode: "disable",

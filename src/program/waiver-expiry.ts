@@ -33,7 +33,15 @@ import type {
 import type { GitCommandFailed, GitOutputUndecodable, PathUnreadable } from "../domain/worktree.ts"
 import { foldSession } from "../features/session.ts"
 import { unusedWaivers } from "../features/waiver.ts"
+import type {
+  NodeUnusable,
+  TestLaunchFilesFailed,
+  TestLaunchPathRefused,
+  TestProgramMissing,
+  WritablePathRefused,
+} from "../domain/test-commands.ts"
 import type { CheckCommandRefused, ProfilePathUnsafe } from "../format/claude-settings.ts"
+import type { TestCommandRefused } from "../format/claude-test-settings.ts"
 import type { RawOutputFailed } from "../runtime/spawn.ts"
 import type { StateFileFailed } from "../runtime/state-files.ts"
 import { readLog } from "./command-start.ts"
@@ -87,7 +95,13 @@ export type AttemptStop =
   | SnapshotStepFailed
   | StateFileFailed
   | TaskFileChanged
+  | TestCommandRefused
+  | TestLaunchFilesFailed
+  | TestLaunchPathRefused
+  | TestProgramMissing
+  | NodeUnusable
   | WaiverRefused
+  | WritablePathRefused
 
 /** A deliberate refusal: every armed waiver expires. */
 const refusal = constant(true)
@@ -125,6 +139,16 @@ const failure = constant(false)
  * required is missing, which is a fault, not a decision.
  * `ClientStartFailed` and `RawOutputFailed` come after batch I, which
  * already settled every waiver.
+ *
+ * A launch with test commands (dogfood-11 ruling 9) is refused, before
+ * admission and from what was read, for a program preflight did not find
+ * (`TestProgramMissing`), a refused `writablePaths` entry
+ * (`WritablePathRefused`), a missing or too old Node (`NodeUnusable`), a
+ * path where the agent may write or a refused scratch directory
+ * (`TestLaunchPathRefused`), and, as the profile's second guard, a test
+ * command the decoder would refuse (`TestCommandRefused`). The launch
+ * files it could not make after admission (`TestLaunchFilesFailed`) are a
+ * failure.
  */
 export const isRefusal: (stop: AttemptStop) => boolean = Match.type<AttemptStop>().pipe(
   Match.tagsExhaustive({
@@ -163,7 +187,13 @@ export const isRefusal: (stop: AttemptStop) => boolean = Match.type<AttemptStop>
     SnapshotStepFailed: failure,
     StateFileFailed: failure,
     TaskFileChanged: refusal,
+    TestCommandRefused: refusal,
+    TestLaunchFilesFailed: failure,
+    TestLaunchPathRefused: refusal,
+    TestProgramMissing: refusal,
+    NodeUnusable: refusal,
     WaiverRefused: refusal,
+    WritablePathRefused: refusal,
   }),
 )
 

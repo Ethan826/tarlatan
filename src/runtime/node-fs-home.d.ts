@@ -29,6 +29,33 @@ declare module "node:os" {
 declare module "node:path" {
   /** The last segment of `path`: everything after its last `/`. */
   export function basename(path: string): string
+  /**
+   * `path` as an absolute path, a relative one taken from the process's
+   * working directory. Only `resolve(".")` is used: tarlatan's working
+   * directory, from which a relative `PATH` entry is resolved when Node is
+   * looked for (dogfood-11 ruling 4; correction 3, finding F3).
+   */
+  export function resolve(path: string): string
+}
+
+declare module "node:fs" {
+  /**
+   * Checks that the process may use `path` as `mode` says (access(2)),
+   * following links; throws when it may not or nothing is there. For
+   * preflight's test that a configured program is executable (dogfood-11
+   * ruling 7).
+   */
+  export function accessSync(path: string, mode: number): void
+}
+
+/**
+ * `import.meta` in a Runtime module: its `dirname` locates the running
+ * tarlatan's own files, `tl-test`'s script among them (dogfood-11 ruling
+ * 4).
+ */
+interface ImportMeta {
+  /** The directory of the current module's file. */
+  readonly dirname: string
 }
 
 declare module "node:fs" {

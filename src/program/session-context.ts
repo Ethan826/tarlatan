@@ -22,7 +22,9 @@ import type {
 } from "../domain/snapshot.ts"
 import type { GitCommandFailed, GitOutputUndecodable, PathUnreadable } from "../domain/worktree.ts"
 import type { AdmissionContext } from "../features/admission.ts"
-import type { ReadClientVersion } from "../runtime/client-version.ts"
+import type { ConfiguredTestCommand } from "../domain/test-commands.ts"
+import type { ReadClientVersion, ReadProgramVersion } from "../runtime/client-version.ts"
+import type { RemoveTree } from "../runtime/remove-tree.ts"
 import type { WalkFiles } from "../runtime/file-walk.ts"
 import type { GitOutput } from "../runtime/git.ts"
 import type { ReadProcesses } from "../runtime/processes.ts"
@@ -177,6 +179,51 @@ export interface SessionCapabilities {
   readonly prepareCodexHome: Effect.Effect<void, CodexHomeRefused | CodexLoginMissing>
   /** Lists every file under a directory tree: a review's walk of the reviewer's sessions tree for its rollout. */
   readonly walkFiles: WalkFiles
+  /**
+   * Reads `<node> --version` for a launch with test commands, with every
+   * `NODE_*` and `BUN_*` variable cleared (dogfood-11 ruling 4). Only
+   * `implement` and `correct` with test commands run it; without them no
+   * Node is looked up.
+   */
+  readonly readNodeVersion: ReadProgramVersion
+  /**
+   * Removes a launch's temporary directory, already renamed out of the
+   * sandbox's reach, once the step has settled (dogfood-11 ruling 8).
+   * Production's runs `/usr/bin/python3`'s `shutil.rmtree`
+   * (remove-tree.ts).
+   */
+  readonly removeTree: RemoveTree
+  /**
+   * Shows the owner one warning line on the command's error output: a
+   * temporary directory left in place or not removed (dogfood-11 ruling
+   * 8). Never an event, and never a failure of the step.
+   */
+  readonly warn: (line: string) => Effect.Effect<void>
+}
+
+/**
+ * Where a launch with test commands finds what it does not configure
+ * (dogfood-11 rulings 2 to 4), injected so tests use their own: the home
+ * directory, under which the `writablePaths` cache roots lie; the scratch
+ * directory, `<HOME>/.tarlatan/scratch` in production, where each launch's
+ * temporary directory is made; and the running tarlatan's root, which
+ * holds `src/facade/tl-test.ts` and `node_modules`; and tarlatan's own
+ * working directory, from which a relative `PATH` entry is resolved when
+ * Node is looked for (correction 3, finding F3); and the client's own
+ * default writable area, `/private/tmp/claude-<uid>` in production, whose
+ * device and inode the launch's refusals compare when it exists (owner's
+ * ruling R2, correction 4, finding F1). The first two are none when
+ * `HOME` is unset, which refuses a launch with test commands. The working
+ * directory and the client's area are reads, run only by a launch with
+ * test commands, so a command without them makes neither (C10; correction
+ * 5, finding F3).
+ */
+export interface TestRoots {
+  readonly home: Option.Option<string>
+  readonly scratchRoot: Option.Option<string>
+  readonly tarlatanRoot: string
+  readonly workingDirectory: Effect.Effect<string>
+  readonly clientArea: Effect.Effect<string>
 }
 
 /** The settings a session command reads, from the configuration. */
@@ -195,6 +242,14 @@ export interface SessionSettings {
    * brief, so the two cannot differ (dogfood-3b).
    */
   readonly checkCommands: ReadonlyArray<string>
+  /**
+   * The test commands from the configuration, in its order (dogfood-11):
+   * `implement` and `correct` pass this one list to the launch file, the
+   * profile and the brief. Empty, nothing new is created or looked up.
+   */
+  readonly testCommands: ReadonlyArray<ConfiguredTestCommand>
+  /** The roots of a launch with test commands; see {@link TestRoots}. */
+  readonly testRoots: TestRoots
 }
 
 /** A session command's capabilities and settings. */

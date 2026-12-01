@@ -30,9 +30,13 @@ import type { WorktreeCreated } from "../domain/events.ts"
 import type { Revision } from "../domain/ids.ts"
 import type { TargetBinding } from "../domain/target.ts"
 import type { WorktreeCheckFailed, WorktreeRecordInvalid } from "../domain/worktree.ts"
-import { clientEnvironment } from "../features/client-environment.ts"
+import { clientEnvironment, withoutRuntimeSwitches } from "../features/client-environment.ts"
+import { readVersionWith } from "../runtime/client-version.ts"
+import { removeTreeWith, systemPython } from "../runtime/remove-tree.ts"
+import { runningTarlatanRoot, userId, workingDirectory } from "../runtime/test-launch-files.ts"
 import { allocationsInFallback } from "../features/admission.ts"
 import { ownerOnly } from "../features/counting.ts"
+import { clientAreaOf } from "../features/test-launch.ts"
 import { defaultPolicy } from "../domain/policy.ts"
 import { type Role, Roles } from "../domain/roles.ts"
 import type { TarlatanConfig } from "../format/tarlatan-config.ts"
@@ -52,7 +56,7 @@ import { gitHomePath, preparedGitHome } from "./git-home.ts"
 import { handoffGitWith, headWith } from "./handoff-git.ts"
 import { ledgerDirOfTarget, settledTarget } from "./production-target.ts"
 import { restorerWith } from "./restore.ts"
-import { type SessionContext, UnreadAtHead, WorktreeUnready } from "./session-context.ts"
+import { type SessionContext, type TestRoots, UnreadAtHead, WorktreeUnready } from "./session-context.ts"
 import { snapshotKeeperWith } from "./snapshot-keeper.ts"
 import { preparedStoreDirectories } from "./store-directory.ts"
 import { requireBound, type TargetPolicy } from "./target-binding.ts"
@@ -114,6 +118,28 @@ export type ProductionFactory = (
  * (production-status.ts, production-exits.ts; re-review R02).
  */
 export const production: ProductionFactory = (configPath, environment) =>
+  productionWith({ workingDirectory, userId })(configPath, environment)
+
+/**
+ * The reads only a launch with test commands makes of tarlatan's own
+ * process (dogfood-11 ruling 4, owner's ruling R2): its working directory
+ * and its user id. Injected so a test can show that building production
+ * runs neither (C10; correction 5, finding F3).
+ */
+export interface TestRootReads {
+  readonly workingDirectory: Effect.Effect<string>
+  readonly userId: Effect.Effect<number>
+}
+
+/**
+ * {@link production} with the reads of {@link TestRootReads} given: they
+ * are passed into the context's `testRoots` unrun, so only a launch with
+ * test commands runs them, and building the context, or any command
+ * without test commands, reads neither (C10; correction 5, finding F3).
+ */
+export const productionWith =
+  (reads: TestRootReads): ProductionFactory =>
+  (configPath, environment) =>
   Effect.gen(function* () {
     const { config, target } = yield* settledTarget(boundInPreparedState, configPath, environment)
     const { stateDir } = config
@@ -141,6 +167,9 @@ export const production: ProductionFactory = (configPath, environment) =>
         parentEnvironment,
         prepareCodexHome: preparedCodexHome(codexHomePaths(stateDir)),
         walkFiles,
+        readNodeVersion: readVersionWith({ cwd: stateDir, env: withoutRuntimeSwitches(clientEnvironment(parentEnvironment)) }),
+        removeTree: removeTreeWith(systemPython),
+        warn: Console.error,
       },
       settings: {
         project: target.projectId,
@@ -149,6 +178,8 @@ export const production: ProductionFactory = (configPath, environment) =>
         estimates: initialEstimates,
         admission: { policy: defaultPolicy, retirement: ownerOnly, allocations: allocationsInFallback },
         checkCommands: config.checkCommands,
+        testCommands: config.testCommands,
+        testRoots: testRootsOf(parentEnvironment, reads),
       },
     }
     return { config, target, context, worktree } satisfies Production
@@ -172,6 +203,30 @@ const boundInPreparedState: TargetPolicy = (stateDir, configured) =>
     yield* preparedStoreDirectories([stateDir, ledgerDirOfTarget(configured)])
     return yield* requireBound(stateDir, configured)
   })
+
+/**
+ * The roots of a launch with test commands in production (dogfood-11
+ * rulings 2 to 4): tarlatan's `HOME`, the scratch directory
+ * `<HOME>/.tarlatan/scratch`, both none when `HOME` is unset, the
+ * running tarlatan's own root, from its Runtime module's location, and
+ * its working directory, `reads.workingDirectory` (correction 3, finding
+ * F3), and the client's own area, `/private/tmp/claude-<uid>` (owner's
+ * ruling R2, correction 4, finding F1), the last two as reads left unrun
+ * (correction 5, finding F3).
+ */
+const testRootsOf = (environment: Readonly<Record<string, string>>, reads: TestRootReads): TestRoots => {
+  const home = Record.get(environment, "HOME")
+  return {
+    home,
+    scratchRoot: Option.map(home, (directory) => `${directory}/${scratchUnderHome}`),
+    tarlatanRoot: runningTarlatanRoot,
+    workingDirectory: reads.workingDirectory,
+    clientArea: Effect.map(reads.userId, clientAreaOf),
+  }
+}
+
+/** The scratch directory under `HOME`, where launches make their temporary directories (ruling 3). */
+const scratchUnderHome = ".tarlatan/scratch"
 
 /**
  * A fresh id slug: the wall clock and a random number, each in base 36,

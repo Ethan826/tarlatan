@@ -17,13 +17,16 @@
 // session's owner rulings (v0.2.0). Claude's editing profile is
 // published for the session's worktree before admission (batch review B03)
 // with the configured check commands, which the brief names too (dogfood-3b).
+// With configured test commands the launch is prepared as `implement`
+// prepares it (dogfood-11; test-launch.ts, test-launch-admitted.ts).
 import { type Cause, Effect, Option } from "effect"
 import { HandoffApproved, ReviewChecked } from "../domain/events.ts"
 import { claudeEditingArgv } from "../domain/profiles.ts"
 import { defaultRoleClients, Roles } from "../domain/roles.ts"
 import { Attestations, Correct } from "../domain/session.ts"
 import type { OpenSession } from "../domain/session-state.ts"
-import { clientEnvironment } from "../features/client-environment.ts"
+import { briefTests, editingEnvironment, preparedEditingLaunch, type TestLaunchFailure } from "./test-launch-admitted.ts"
+import type { TestLaunchRefusal } from "./test-launch.ts"
 import { correctBrief } from "../format/brief.ts"
 import { type LaunchPlan, noFinishedExtras, nothingAfterExit, type PrepareInput, runAttempt } from "./attempt.ts"
 import { claudeDecoded, claudeHandoff, strictText } from "./client-output.ts"
@@ -56,6 +59,8 @@ export type CorrectFailure =
   | StateFileFailed
   | ProfilePathUnsafe
   | CheckCommandRefused
+  | TestLaunchRefusal
+  | TestLaunchFailure
   | Cause.NoSuchElementError
 
 /** Runs `correct` (see attempt.ts for the protocol and its failures). */
@@ -75,7 +80,7 @@ const correctPlan = (context: SessionContext, options: CorrectOptions): LaunchPl
   snapshot: (session) => Effect.map(takeSnapshot(context, session), Option.some),
   prepare: (input) => prepared(context, options, input),
   argv: (brief) => claudeEditingArgv({ brief, settingsFile: claudeSettingsPath(context.settings.stateDir) }),
-  environment: clientEnvironment,
+  environment: editingEnvironment(context),
   handoff: (_files, lines) => claudeHandoff(lines),
   decode: (lines) => ({ client: claudeDecoded(lines), findings: Option.none() }),
   afterHandoff: () => Effect.void,
@@ -93,7 +98,7 @@ const prepared = (context: SessionContext, options: CorrectOptions, input: Prepa
     const findings = yield* ownerFindings(context, session, review.opId, options.findingsFile)
     const edit = yield* Effect.fromOption(lastEdit(session, input.line))
     const { checkCommands } = context.settings
-    yield* context.capabilities.publishClaudeProfile(session.opened.worktree, checkCommands)
+    const launch = yield* preparedEditingLaunch(context, session)
     const brief = correctBrief({
       task: yield* recordedTask(context, session),
       rulings: session.rulings,
@@ -101,6 +106,7 @@ const prepared = (context: SessionContext, options: CorrectOptions, input: Prepa
       priorHandoff: yield* handoffTextOf(context, session, edit.intent.opId),
       tree,
       checkCommands,
+      ...briefTests(launch),
     })
     const { sessionId } = session.opened
     const consent = [
@@ -114,7 +120,7 @@ const prepared = (context: SessionContext, options: CorrectOptions, input: Prepa
         attests: Attestations.QuiescenceAndInspection,
       }),
     ]
-    return { brief, round: session.corrections + 1, consent }
+    return { brief, round: session.corrections + 1, consent, admitted: launch.admitted }
   })
 
 /** Why a findings file whose bytes are not UTF-8 is unreadable (review finding R04). */

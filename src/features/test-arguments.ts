@@ -8,6 +8,8 @@
 // a pattern allows (design, "Threat model").
 import { Array as Arr, Option, Predicate, Record, Result, String, pipe } from "effect"
 import picomatch from "picomatch"
+import { beginsWithIgnoringCase } from "../domain/path-containment.ts"
+import { testPatternOptions } from "../domain/test-commands.ts"
 import { TestRefusalReasons, TestRefused, type TestCommandSpec, type TestRun } from "../domain/test-runs.ts"
 
 /** A process environment: variable names to values. */
@@ -29,15 +31,6 @@ const plainComponent = /^[A-Za-z0-9._-]+$/
 /** Components that name a directory itself or its parent, never plain (D1). */
 const relativeComponents: ReadonlyArray<string> = [".", ".."]
 
-/**
- * picomatch's options (A12, dogfood-10 ruling 3): a wildcard never
- * matches a name that begins with a dot, braces and extended globs are
- * plain text, and paths are POSIX paths whatever the platform, since
- * without `windows: false` picomatch reads `process.platform`. Matching
- * is case-sensitive.
- */
-const matchOptions = { dot: false, nobrace: true, noextglob: true, windows: false } as const
-
 /** The index of the first file among the entry's words, after the launch path and the name. */
 const firstFileIndex = 2
 
@@ -53,9 +46,11 @@ const temporaryDirectoryVariables: ReadonlyArray<string> = ["TMPDIR", "TMP", "TE
 /**
  * The client's default writable area on macOS (probe 1): the agent can
  * write there without any grant, so none of `tl-test`'s own files may
- * lie under it (dogfood-10 ruling 10).
+ * lie under it (dogfood-10 ruling 10). A launch also names the user's own
+ * area, this prefix and the uid, to compare by identity (owner's ruling
+ * R2).
  */
-const clientScratchPrefix = "/private/tmp/claude-"
+export const clientScratchPrefix = "/private/tmp/claude-"
 
 /**
  * Checks the words after `tl-test`'s script (C8, D3, A5): the launch
@@ -149,8 +144,9 @@ export const commandEnvironment = (
 /**
  * The role of the first of `realPaths` that lies under the client's
  * default writable area, `/private/tmp/claude-` (probe 1, dogfood-10
- * ruling 10). The paths are real paths, resolved by the caller; the keys
- * name each one's role, such as "the launch file".
+ * ruling 10), compared ignoring letter case (owner's ruling R1). The
+ * paths are real paths, resolved by the caller; the keys name each one's
+ * role, such as "the launch file".
  */
 export const clientScratchRole = (realPaths: Environment): Option.Option<string> =>
   Option.map(Arr.findFirst(Record.toEntries(realPaths), inClientScratch), roleOf)
@@ -193,9 +189,9 @@ const isFlag = (word: string): boolean => pipe(word, String.startsWith(flagMark)
 /** Whether a command is named `name`. */
 const hasName = (name: string) => (spec: TestCommandSpec) => spec.name === name
 
-/** One pattern, compiled with {@link matchOptions}; the error picomatch throws when it cannot. */
+/** One pattern, compiled with Domain's `testPatternOptions`; the error picomatch throws when it cannot. */
 const compiledPattern = (pattern: string): Result.Result<TestPathMatcher, unknown> =>
-  Result.try(() => picomatch(pattern, matchOptions))
+  Result.try(() => picomatch(pattern, testPatternOptions))
 
 /** One pattern's matcher, or one that matches nothing when the pattern cannot be compiled. */
 const totalPattern = (pattern: string): TestPathMatcher => Result.getOrElse(compiledPattern(pattern), () => matchesNothing)
@@ -230,9 +226,13 @@ const namingDirectory =
   (runDirectory: string) =>
   (name: string): readonly [string, string] => [name, runDirectory]
 
-/** Whether a role's real path lies under the client's scratch area. */
+/**
+ * Whether a role's real path lies under the client's scratch area, ignoring
+ * letter case, so `/private/TMP/claude-501` is refused too (owner's ruling
+ * R1, correction 3, finding F1).
+ */
 const inClientScratch = ([, realPath]: readonly [string, string]): boolean =>
-  pipe(realPath, String.startsWith(clientScratchPrefix))
+  beginsWithIgnoringCase(realPath, clientScratchPrefix)
 
 /** The role of a role and path pair. */
 const roleOf = ([role]: readonly [string, string]): string => role

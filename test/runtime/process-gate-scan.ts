@@ -24,9 +24,16 @@ export const testGroupModule = "../../src/runtime/test-group.ts"
 export const testHolderModule = "../../src/runtime/test-holder.ts"
 
 /**
+ * The removal of a launch's temporary directory (dogfood-11 ruling 8): it
+ * runs `/usr/bin/python3` and nothing else, with an empty environment.
+ */
+export const removeTreeModule = "../../src/runtime/remove-tree.ts"
+
+/**
  * The modules besides git.ts that may start a process: the three of the
- * owner's ruling on A1 (2026-11-19) and `tl-test`'s two (dogfood-10
- * ruling 9).
+ * owner's ruling on A1 (2026-11-19), `tl-test`'s two (dogfood-10 ruling
+ * 9) and the removal of a launch's temporary directory (dogfood-11 ruling
+ * 8).
  */
 export const clientStarters = [
   "../../src/runtime/spawn.ts",
@@ -34,6 +41,7 @@ export const clientStarters = [
   "../../src/runtime/client-version.ts",
   testGroupModule,
   testHolderModule,
+  removeTreeModule,
 ]
 
 /**
@@ -222,9 +230,38 @@ export const processFindings = (
   ]),
 ]
 
+/**
+ * Whether a process call's `env` is anything but an empty object literal
+ * (`env: {}`), which the removal module must pass (dogfood-11 ruling 8).
+ * A shorthand `env`, a variable or an object with any member counts.
+ */
+const passesNonEmptyEnvironment = (node: ts.CallExpression) => {
+  const options = node.arguments[2]
+  if (options === undefined || !ts.isObjectLiteralExpression(options)) return true
+  return options.properties.some(
+    (property) =>
+      ts.isShorthandPropertyAssignment(property)
+        ? property.name.text === "env"
+        : ts.isPropertyAssignment(property) &&
+          ts.isIdentifier(property.name) &&
+          property.name.text === "env" &&
+          !(ts.isObjectLiteralExpression(property.initializer) && property.initializer.properties.length === 0),
+  )
+}
+
+/** The removal module's own rule: every process call passes `env: {}` (dogfood-11 ruling 8). */
+const emptyEnvironmentFindings = (text: string): ReadonlyArray<string> =>
+  nodesOf(text).flatMap((node) =>
+    ts.isCallExpression(node) && processCallName(node).length > 0 && passesNonEmptyEnvironment(node)
+      ? processCallName(node).map((name) => `${name} with an environment other than {}`)
+      : [],
+  )
+
 /** What the module at `path` does that the gate forbids, under that path's own rules. */
-export const findingsAt = (path: string, text: string): ReadonlyArray<string> =>
-  processFindings(text, permittedImports(path), path === gitModule, membersAt(path))
+export const findingsAt = (path: string, text: string): ReadonlyArray<string> => [
+  ...processFindings(text, permittedImports(path), path === gitModule, membersAt(path)),
+  ...(path === removeTreeModule ? emptyEnvironmentFindings(text) : []),
+]
 
 /** The number of calls named `name` in a module. */
 export const callsNamed = (name: string, text: string) =>

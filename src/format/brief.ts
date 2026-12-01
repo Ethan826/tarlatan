@@ -17,6 +17,7 @@ import type { Revision } from "../domain/ids.ts"
 import { Roles, type Role } from "../domain/roles.ts"
 import type { Ruling } from "../domain/rulings.ts"
 import type { ChangedPath } from "./name-status.ts"
+import { type TestBrief, testClaimsUnverified, testCommandsParagraphs } from "./test-brief.ts"
 
 /**
  * The snapshot coverage statement (plan "Snapshot identity and raw
@@ -113,6 +114,26 @@ const whatToDo = (instruction: string, checkCommands: ReadonlyArray<string>) =>
     ? `${instruction}${paragraphBreak}${checkCommandsLine(checkCommands)}`
     : instruction
 
+/**
+ * {@link whatToDo}, then, when `tests` is given, a blank line and the
+ * test commands' paragraphs (dogfood-11 ruling 10). Without `tests` it is
+ * {@link whatToDo} byte for byte.
+ */
+const whatToDoWithTests = (instruction: string, checkCommands: ReadonlyArray<string>, tests: TestBrief | undefined) =>
+  Option.match(Option.fromNullishOr(tests), {
+    onNone: () => whatToDo(instruction, checkCommands),
+    onSome: (brief) => `${whatToDo(instruction, checkCommands)}${paragraphBreak}${testCommandsParagraphs(brief)}`,
+  })
+
+/**
+ * The body of "Handoff from the previous step": the handoff, then, when
+ * `testClaims` is true, a blank line and the sentence that every test
+ * statement in it is an unverified claim (A13). Otherwise the handoff
+ * alone, byte for byte.
+ */
+const handoffBody = (handoff: string, testClaims: boolean | undefined) =>
+  testClaims === true ? `${fileText(handoff)}${paragraphBreak}${testClaimsUnverified}` : fileText(handoff)
+
 /** What the rulings section says when the session has no ruling. */
 const noRulings = "None."
 
@@ -155,18 +176,21 @@ const rulingsSection = (rulings: ReadonlyArray<Ruling>) => section("Owner ruling
 /**
  * The implementer's brief: the task file's contents, the session's owner
  * `rulings`, and the instruction, which ends with the check commands
- * line when `checkCommands`, the configured check commands, is non-empty.
+ * line when `checkCommands`, the configured check commands, is non-empty,
+ * and then with the test commands' paragraphs when `tests` is given
+ * (dogfood-11 ruling 10). Without `tests` the brief is v0.2.1's.
  */
 export const implementBrief = (input: {
   readonly task: string
   readonly rulings: ReadonlyArray<Ruling>
   readonly checkCommands: ReadonlyArray<string>
+  readonly tests?: TestBrief
 }): string =>
   brief([
     opening(Roles.Implementer),
     section("Task", fileText(input.task)),
     rulingsSection(input.rulings),
-    section("What to do", whatToDo(implementInstruction, input.checkCommands)),
+    section("What to do", whatToDoWithTests(implementInstruction, input.checkCommands, input.tests)),
   ])
 
 /**
@@ -176,7 +200,10 @@ export const implementBrief = (input: {
  * path quoted as a JSON string so a newline cannot pass for a new entry,
  * and the last handoff. After the task come the session's owner
  * `rulings` and the rule that a ruling settles its point. It ends with
- * the request for findings.
+ * the request for findings. When `testClaims` is true, because the
+ * reviewed attempt's kept launch file exists, the handoff is followed by
+ * the sentence that every test statement in it is the agent's unverified
+ * claim (A13; dogfood-11 ruling 10); otherwise the brief is v0.2.1's.
  */
 export const reviewBrief = (input: {
   readonly task: string
@@ -186,6 +213,7 @@ export const reviewBrief = (input: {
   readonly changedPaths: ReadonlyArray<ChangedPath>
   readonly lastHandoff: string
   readonly coverage: string
+  readonly testClaims?: boolean
 }): string =>
   brief([
     opening(Roles.Reviewer),
@@ -194,7 +222,7 @@ export const reviewBrief = (input: {
     section("Task", fileText(input.task)),
     `${rulingsSection(input.rulings)}${paragraphBreak}${rulingsSettle}`,
     section("Changed paths", changesText(input.changedPaths)),
-    section("Handoff from the previous step", fileText(input.lastHandoff)),
+    section("Handoff from the previous step", handoffBody(input.lastHandoff, input.testClaims)),
     section("Your reply", findingsRequest),
   ])
 
@@ -202,8 +230,9 @@ export const reviewBrief = (input: {
  * The corrector's brief for snapshot `tree`: the task, the session's
  * owner `rulings`, the owner's findings file (the only findings a
  * corrector sees) and the prior handoff, then the instruction, which
- * ends with the check commands line when `checkCommands` is non-empty,
- * as in {@link implementBrief}.
+ * ends with the check commands line when `checkCommands` is non-empty
+ * and with the test commands' paragraphs when `tests` is given, as in
+ * {@link implementBrief}.
  */
 export const correctBrief = (input: {
   readonly task: string
@@ -212,6 +241,7 @@ export const correctBrief = (input: {
   readonly priorHandoff: string
   readonly tree: Revision
   readonly checkCommands: ReadonlyArray<string>
+  readonly tests?: TestBrief
 }): string =>
   brief([
     opening(Roles.Corrector),
@@ -220,7 +250,7 @@ export const correctBrief = (input: {
     rulingsSection(input.rulings),
     section("Findings to address", fileText(input.findingsFile)),
     section("Handoff from the previous step", fileText(input.priorHandoff)),
-    section("What to do", whatToDo(correctInstruction, input.checkCommands)),
+    section("What to do", whatToDoWithTests(correctInstruction, input.checkCommands, input.tests)),
   ])
 
 /** Paragraphs joined by blank lines, ending in one newline. */

@@ -6,7 +6,8 @@
 // as given; git reads only the upper-case names. The reviewer's
 // environment (dogfood-9 owner ruling 3) also drops every `CODEX_*` and
 // `OPENAI_*` variable and points `HOME` and `CODEX_HOME` at the home
-// tarlatan provisions.
+// tarlatan provisions. With test commands, `implement` and `correct` also
+// raise the client's default Bash timeout (dogfood-11 ruling 6).
 import { Array as Arr, Record, String } from "effect"
 
 /** The prefix of the variables git reads from the environment. */
@@ -17,6 +18,18 @@ const gitPrefix = "GIT_"
  * own settings and the OpenAI client's (dogfood-9 owner ruling 3).
  */
 const reviewerDroppedPrefixes = ["CODEX_", "OPENAI_"] as const
+
+/** The client's variable for its default Bash timeout (probe 1, the pinned 2.1.331). */
+const bashDefaultTimeoutVariable = "BASH_DEFAULT_TIMEOUT_MS"
+
+/** The client's variable for its longest Bash timeout, which a launch with test commands drops. */
+const bashMaxTimeoutVariable = "BASH_MAX_TIMEOUT_MS"
+
+/** The default Bash timeout with test commands: the client's maximum, 600 seconds, in milliseconds. */
+const bashDefaultTimeoutMillis = "600000"
+
+/** The prefixes of Node's and Bun's own switches (dogfood-11 ruling 4). */
+const runtimeSwitchPrefixes = ["NODE_", "BUN_"] as const
 
 /** The paths the reviewer's environment points at (dogfood-9 owner ruling 4). */
 export interface ReviewerHomes {
@@ -49,6 +62,32 @@ export const reviewerEnvironment = (
   HOME: homes.home,
   CODEX_HOME: homes.codexHome,
 })
+
+/**
+ * The environment of `implement` and `correct` when test commands are
+ * configured (design "The time cap", probe 1; dogfood-11 ruling 6): the
+ * {@link clientEnvironment} of `parent` without any `BASH_MAX_TIMEOUT_MS`
+ * it holds, so the client's own maximum of 600 seconds applies, and with
+ * `BASH_DEFAULT_TIMEOUT_MS` set to that maximum, so a Bash call without a
+ * timeout stays in the foreground for a whole `tl-test` run. Without test
+ * commands the launch uses {@link clientEnvironment} unchanged, and the
+ * reviewer's environment and the version reads never use this.
+ */
+export const testingEnvironment = (parent: Readonly<Record<string, string>>): Readonly<Record<string, string>> => ({
+  ...Record.remove(clientEnvironment(parent), bashMaxTimeoutVariable),
+  [bashDefaultTimeoutVariable]: bashDefaultTimeoutMillis,
+})
+
+/**
+ * `environment` without any variable whose name starts with `NODE_` or
+ * `BUN_`: the environment Node's version is read with (dogfood-11 ruling
+ * 4), so no inherited `NODE_OPTIONS` loads code into the read.
+ */
+export const withoutRuntimeSwitches = (environment: Readonly<Record<string, string>>): Readonly<Record<string, string>> =>
+  Record.filter(environment, isNotRuntimeSwitch)
+
+/** Whether a variable, by its name, is not one of Node's or Bun's own switches. */
+const isNotRuntimeSwitch = (_value: string, name: string): boolean => !Arr.some(runtimeSwitchPrefixes, isPrefixOf(name))
 
 /** Whether a variable, by its name, is not one of git's. */
 const isNotGitVariable = (_value: string, name: string): boolean => !String.startsWith(gitPrefix)(name)

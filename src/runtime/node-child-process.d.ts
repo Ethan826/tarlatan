@@ -298,6 +298,12 @@ declare module "node:fs" {
      * "a file" rather than as nothing.
      */
     isDirectory(): boolean
+    /**
+     * Whether the entry, after following symbolic links, is a regular
+     * file; false for a FIFO, which stat never opens (dogfood-11, review
+     * finding F4).
+     */
+    isFile(): boolean
   }
   /** The absolute path with every symbolic link resolved; throws when it cannot be resolved. */
   export function realpathSync(path: string): string
@@ -321,6 +327,25 @@ declare module "node:fs" {
         isFile(): boolean
       }
     | undefined
+  /**
+   * A file's status without following a final symbolic link, its device
+   * and inode as exact 64-bit integers (dogfood-11 ruling 8, owner's ruling
+   * R2; correction 5, finding F1): a number would lose an inode's bits
+   * past 2^53. Throws as {@link statSync} does.
+   */
+  export function lstatSync(
+    path: string,
+    options: { readonly bigint: true },
+  ): {
+    /** Whether the entry itself is a symbolic link. */
+    isSymbolicLink(): boolean
+    /** Whether the entry is a directory. */
+    isDirectory(): boolean
+    /** The id of the device holding the entry, as st_dev. */
+    readonly dev: bigint
+    /** The entry's inode number, as st_ino. */
+    readonly ino: bigint
+  }
   /**
    * A file's status without following a final symbolic link. Throws as
    * {@link statSync} does.
@@ -415,6 +440,8 @@ declare module "node:fs" {
     readonly O_CREAT: number
     /** With O_CREAT, fail with EEXIST when anything is at the path. */
     readonly O_EXCL: number
+    /** For `accessSync`: execute permission (dogfood-11 ruling 7). */
+    readonly X_OK: number
   }
   /**
    * Creates a new, empty directory named `prefix` followed by six random

@@ -8,6 +8,64 @@ and behaviour.
 
 ## Unreleased
 
+The second slice of agent-run tests (dogfood-11): test commands in the
+configuration, the profile, the launch and the briefs.
+
+- Configuration: an optional `testCommands` list. Each entry has a
+  `name`, an argv `command`, `files` patterns, `timeLimitSeconds` (1 to
+  540), and optionally `env`, `maxFiles` (default 50) and
+  `writablePaths` under the cache roots. A malformed entry refuses the
+  whole configuration and the reason names it. Absent, the list is
+  empty. Test commands are not part of the target binding.
+- Behaviour: with test commands, `implement` and `correct` refuse to
+  launch, before admission and expiring armed waivers, for a program
+  preflight does not find (`TestProgramMissing`), a refused
+  `writablePaths` entry (`WritablePathRefused`), a missing or too old
+  Node (`NodeUnusable`), a path where the agent may write or a
+  worktree or grant inside tarlatan's root or the state directory, or a
+  worktree under `/private/tmp/claude-`, where `tl-test` would not start
+  (`TestLaunchPathRefused`), or a profile that would be refused
+  (`ProfilePathUnsafe`, `TestCommandRefused`). Node's version is read
+  only after Node's path has passed. Preflight resolves a relative
+  `PATH` entry, such as `node_modules/.bin`, from the worktree; Node's
+  lookup resolves one from tarlatan's working directory, and a Node
+  found in the worktree is refused. Every containment check that refuses
+  compares paths ignoring letter case, so `/Users/o/WT` lies in
+  `/Users/o/wt`. Each check also compares the device and inode of the
+  path and its parents, so `/System/Volumes/Data/Users/o/wt/bin/node`
+  lies in `/Users/o/wt`. Device and inode are read and compared as exact
+  64-bit integers, since two inodes past 2^53 are equal as numbers. The
+  profile's own guard compares them too. A pattern may not begin with
+  `/`, `-` or a wildcard after a leading `./`, and may not hold a brace,
+  `!`, an extended glob or a `..` component; any other pattern that
+  compiles, such as `test/[a+].ts`, is accepted. `git`, `curl` and `env`
+  are refused as programs in any letter case, and with a trailing `/`
+  or `/.`. A scratch level made by another user after the first
+  reading is refused. A malformed `testCommands` entry is named in the
+  refusal. Real paths are resolved
+  with `lstat` and `readlink` alone, so a FIFO swapped into a granted
+  cache directory cannot block the launch. After admission they make a temporary
+  directory under `~/.tarlatan/scratch`, write `<stateDir>/tl-test.sh`,
+  `<stateDir>/tl-test.json` and the kept copy
+  `<stateDir>/<sessionId>.<opId>.tl-test.json`, publish the profile with
+  the launcher's rule, `allowWrite` and extended `denyWrite`, and launch
+  with `BASH_DEFAULT_TIMEOUT_MS=600000` and no `BASH_MAX_TIMEOUT_MS`. A
+  file that cannot be made is `TestLaunchFilesFailed`, a failure. Once
+  the step has settled, the temporary directory is removed with
+  `/usr/bin/python3`'s `shutil.rmtree`. Its output is drained with no
+  limit, so the interpreter is never signaled. A failed or skipped
+  removal is a warning on stderr.
+- Briefs: with test commands, the implement and correct briefs list each
+  command, its patterns, limits and exact call, and the rules of a run.
+  The review brief says every test claim in the handoff is unverified
+  when the reviewed attempt's kept launch file exists; only its presence
+  is read, so a record that cannot be read neither stops nor blocks the
+  review.
+- Without test commands, the profile, the argv, the environment and the
+  briefs are byte for byte v0.2.1's, and nothing new is created or
+  looked up. The project log, the ledger, the binding and the state
+  files are unchanged.
+
 The first slice of agent-run tests (v0.3.0's first tranche,
 dogfood-10): `tl-test` on its own.
 

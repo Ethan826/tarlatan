@@ -7,7 +7,9 @@
 // role reserves the policy's `initialEstimate` (decision P5, batch review
 // B10). It may name check commands, which the editing profile then
 // allows as exact Bash rules (dogfood-3b, check-command.ts); they are not
-// part of the target binding. Decoding is strict: an unknown key, a
+// part of the target binding. It may name test commands, which
+// `implement` and `correct` let `tl-test` run (dogfood-11,
+// test-commands.ts); they are not part of the binding either. Decoding is strict: an unknown key, a
 // relative path, a missing pin, a refused check command or a malformed
 // value refuses the whole file, because a key the decoder ignored could
 // be a setting the owner believes is in force.
@@ -16,7 +18,9 @@ import { ApprovedAttributeAllowance } from "../domain/attributes.ts"
 import { Client } from "../domain/clients.ts"
 import { ProjectId } from "../domain/ids.ts"
 import { withoutByteOrderMark } from "./byte-order-mark.ts"
+import type { ConfiguredTestCommand } from "../domain/test-commands.ts"
 import { checkCommandsRefusal } from "./check-command.ts"
+import { configuredTestCommands, TestCommandsField } from "./test-commands.ts"
 
 /** The configuration file could not be decoded; `reason` says where. */
 export class ConfigUndecodable extends Schema.TaggedError<ConfigUndecodable>()(
@@ -123,6 +127,7 @@ const ConfigFile = Schema.Struct({
   attributeAllowance: ApprovedAttributeAllowance,
   pins: Schema.Record(Client, Pin),
   checkCommands: Schema.optionalKey(CheckCommands),
+  testCommands: Schema.optionalKey(TestCommandsField),
 })
 
 /** The decoded configuration. */
@@ -150,6 +155,13 @@ export interface TarlatanConfig {
    * of the target binding (dogfood-3b).
    */
   readonly checkCommands: ReadonlyArray<string>
+  /**
+   * The test commands `tl-test` may run for `implement` and `correct`, in
+   * the file's order, every default filled in; empty when the key is
+   * absent (dogfood-11 ruling 1). Not part of the target binding: the
+   * kept launch file records what an agent could run (ruling 11).
+   */
+  readonly testCommands: ReadonlyArray<ConfiguredTestCommand>
 }
 
 const decodeFile = Schema.decodeUnknownResult(Schema.fromJsonString(ConfigFile), {
@@ -167,10 +179,14 @@ const decodeFile = Schema.decodeUnknownResult(Schema.fromJsonString(ConfigFile),
 export const decodeTarlatanConfig = (text: string): Result.Result<TarlatanConfig, ConfigUndecodable> =>
   Result.mapBoth(decodeFile(withoutByteOrderMark(text)), {
     onFailure: (error) => new ConfigUndecodable({ reason: String.trim(error.message) }),
-    onSuccess: ({ ledgerDir, checkCommands, ...rest }): TarlatanConfig => ({
+    onSuccess: ({ ledgerDir, checkCommands, testCommands, ...rest }): TarlatanConfig => ({
       ...rest,
       ledgerDir: Option.fromNullishOr(ledgerDir),
       checkCommands: Option.getOrElse(Option.fromNullishOr(checkCommands), (): ReadonlyArray<string> => []),
+      testCommands: Option.match(Option.fromNullishOr(testCommands), {
+        onNone: (): ReadonlyArray<ConfiguredTestCommand> => [],
+        onSome: configuredTestCommands,
+      }),
     }),
   })
 

@@ -190,6 +190,15 @@ describe("the client's scratch area (ruling 10)", () => {
     expect(clientScratchRole(elsewhere)).toEqual(Option.none())
     expect(clientScratchRole({ ...elsewhere, "the worktree": "/private/tmp/claudex/w" })).toEqual(Option.none())
   })
+
+  // Owner's ruling R1 (correction 3, F1): a case-insensitive volume names
+  // the same area in any case; a prefix test with case kept passes these.
+  it.each(["/private/TMP/claude-501/x", "/PRIVATE/tmp/Claude-501/x", "/Private/Tmp/CLAUDE-501/x"])(
+    "refuses %s, the client's area in another case",
+    (path) => {
+      expect(clientScratchRole({ ...elsewhere, "the worktree": path })).toEqual(Option.some("the worktree"))
+    },
+  )
 })
 
 describe("a pattern picomatch cannot compile (F3 of correction 2)", () => {

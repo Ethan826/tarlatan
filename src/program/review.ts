@@ -13,7 +13,9 @@
 // brief holds the recorded task, the session's owner rulings, the tree,
 // the base revision, the changed paths from `git diff-tree` through the
 // pinned runner, the last implementer's or corrector's recorded handoff
-// and the coverage statement. Codex's final message is the handoff; its findings block
+// and the coverage statement, and, when that attempt's kept launch file
+// exists, the sentence that every test claim in its handoff is unverified
+// (dogfood-11 ruling 10). Codex's final message is the handoff; its findings block
 // decides the outcome, and when it decodes it is published as the
 // session's findings draft for the owner to edit. A usable review also
 // records its findings in the log: batch F holds `FindingsRecorded` after
@@ -44,7 +46,9 @@ import { reviewBrief, snapshotCoverage } from "../format/brief.ts"
 import { decodeFindingsBlock, renderFindingsDraft } from "../format/findings.ts"
 import { decodeNameStatus } from "../format/name-status.ts"
 import { usable } from "../features/step-outcome.ts"
-import { type FinishedInput, type LaunchPlan, type PrepareInput, runAttempt } from "./attempt.ts"
+import { type FinishedInput, type LaunchPlan, nothingAdmitted, type PrepareInput, runAttempt } from "./attempt.ts"
+import { keptLaunchPath } from "./test-launch.ts"
+import { entryPresent } from "../runtime/test-launch-files.ts"
 import type { AttemptFiles } from "./attempt-run.ts"
 import type { StateFileFailed } from "../runtime/state-files.ts"
 import { codexDecoded, utf8Bytes } from "./client-output.ts"
@@ -195,6 +199,7 @@ const prepared = (context: SessionContext, input: PrepareInput) =>
       changedPaths: yield* changedPaths(context, session, tree),
       lastHandoff: yield* handoffTextOf(context, session, edit.intent.opId),
       coverage: snapshotCoverage,
+      testClaims: yield* couldRunTests(context, session, edit.intent.opId),
     })
     const { sessionId } = session.opened
     const consent = [
@@ -209,8 +214,20 @@ const prepared = (context: SessionContext, input: PrepareInput) =>
         attests: Attestations.QuiescenceAndInspection,
       }),
     ]
-    return { brief, round: session.corrections, consent }
+    return { brief, round: session.corrections, consent, admitted: nothingAdmitted }
   })
+
+/**
+ * Whether the reviewed attempt `opId` could run tests: its kept launch
+ * file is in the state directory (dogfood-11 ruling 10). The current
+ * configuration does not decide it, since test commands sit outside the
+ * binding and may have changed since the attempt. Only the entry's
+ * presence is read, never its contents, so a record that cannot be read,
+ * or a FIFO in its place, neither stops the review nor blocks it while
+ * the project lock is held (correction 2, finding F4).
+ */
+const couldRunTests = (context: SessionContext, session: OpenSession, opId: OpId) =>
+  entryPresent(keptLaunchPath(context.settings.stateDir, session.opened.sessionId, opId))
 
 /** The paths that differ between the base revision and `tree`, decoded. */
 const changedPaths = (context: SessionContext, session: OpenSession, tree: Revision) =>

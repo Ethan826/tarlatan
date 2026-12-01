@@ -94,7 +94,7 @@ Since dogfood-8b `report` also holds `line` and `heldRestore`. Both are none whe
 
 ## `tl-test`
 
-[`tl-test.ts`](tl-test.ts) is the second entry: the runner an agent calls to run one configured test command on files it names ([the agent-run tests design](../../docs/plans/2026-11-30-agent-run-tests-design.md), "The runner, `tl-test`"; dogfood-10). Nothing launches it yet; dogfood-11 adds the configuration, the profile and the launch. Run it with Node by absolute path, never with Bun, which would load `bunfig.toml` and `.env` from the current directory into it (A5):
+[`tl-test.ts`](tl-test.ts) is the second entry: the runner an agent calls to run one configured test command on files it names ([the agent-run tests design](../../docs/plans/2026-11-30-agent-run-tests-design.md), "The runner, `tl-test`"; dogfood-10). Since dogfood-11, `implement` and `correct` launch it when the configuration names test commands: the agent calls `<stateDir>/tl-test.sh <name> <file>...`, a launcher that unsets every `NODE_*` and `BUN_*` variable and runs Node, by absolute path, on this script and `<stateDir>/tl-test.json`. The profile allows that launcher with arguments and nothing else of `tl-test`. Run it with Node by absolute path, never with Bun, which would load `bunfig.toml` and `.env` from the current directory into it (A5):
 
 ```sh
 node <release>/src/facade/tl-test.ts <launch file> <name> <file>...

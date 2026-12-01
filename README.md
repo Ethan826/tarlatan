@@ -20,7 +20,7 @@ The record of each slice and cycle is in [the assisted-cycle plan](docs/plans/20
 
 ## Running it
 
-Tarlatan reads a JSON configuration naming the project, its target checkout, the supervisor worktree, the state and ledger directories, the pinned client versions and the check commands. One cycle, run from a terminal:
+Tarlatan reads a JSON configuration naming the project, its target checkout, the supervisor worktree, the state and ledger directories, the pinned client versions, the check commands and any test commands. One cycle, run from a terminal:
 
 ```sh
 bun src/facade/main.ts --config <file> worktree create   # once per target
@@ -47,6 +47,42 @@ The reviewer runs in a controlled environment. Codex gets a pinned model (`gpt-6
 3. Run `review` again, with `--waive`, which the launch itself still needs under the current pacing policy.
 
 Do not run the command before step 1. The three directories would not exist, and Codex might create them with a mode other than 0700, which the home refuses. `review` refuses to run without the login, and when the configured Codex pin is not the version the review profile was verified on, `codex-cli 0.170.0`. `status` shows the home, the login, the pin check and each review's rollout.
+
+### Test commands
+
+The configuration may also name test commands, which the implementer and the corrector run on files they choose, through `tl-test`, inside their Bash sandbox. A run is the agent's own feedback and never a gate: the owner's check stays the gate. Each entry looks like this:
+
+```json
+"testCommands": [
+  {
+    "name": "unit",
+    "command": ["bun", "--bun", "vitest", "run"],
+    "files": ["test/**/*.test.ts"],
+    "timeLimitSeconds": 300,
+    "maxFiles": 50,
+    "env": { "FREEZE": "1" },
+    "writablePaths": ["/Users/me/.cache/bun"]
+  }
+]
+```
+
+- `name` is a lowercase letter followed by lowercase letters, digits and hyphens, unique in the list.
+- `command` is an argv array, never a shell line. No word may be empty or hold a space, and each uses only letters, digits and `._/:=@+-`. The program may not be `git`, `curl` or `env`.
+- `files` lists the patterns of files the agent may pass: relative, with no `..`, braces, `!` or extended glob, and not starting with `/`, `-` or a wildcard.
+- `env` may not set `TMPDIR`, `TMP`, `TEMP`, `HOME`, `PATH` or a proxy variable in any case, or a `NODE_*` or `BUN_*` name other than `NODE_USE_ENV_PROXY`.
+- `timeLimitSeconds` is a whole number from 1 to 540. `maxFiles` defaults to 50, and a runner that takes one script, such as plain `node`, sets 1.
+- `writablePaths` must lie strictly under `~/.cache`, `~/Library/Caches` or `~/.bun/install/cache`, both as written and as real paths. The real path must stay under those names under your home directory's real path, so a cache root that is itself a link elsewhere is refused.
+
+A malformed list refuses the whole configuration, and the reason names the entry. Test commands are not part of the target binding. Each launch keeps its launch file, `<stateDir>/<sessionId>.<opId>.tl-test.json`, which records what that agent could run.
+
+With test commands, `implement` and `correct` check before admission that each command's program is an executable file (a relative `PATH` entry such as `node_modules/.bin` is looked up from the worktree), that Node 26 or later is on the `PATH` of tarlatan's environment (a relative entry is looked up from tarlatan's own working directory), and that Node, `tl-test` and tarlatan's own files lie nowhere the agent may write. Node's version is read last, after its path has passed. These checks compare paths ignoring letter case, so on a case-sensitive volume they may refuse a path that was safe. They also compare each path's device and inode, and those of its parents, so another spelling of a directory, such as `/System/Volumes/Data/Users/...` for `/Users/...`, is refused as well. The worktree may not lie inside tarlatan's own checkout, the state directory, or the client's scratch area under `/private/tmp/claude-`, where `tl-test` will not run. After admission they make a fresh temporary directory under `~/.tarlatan/scratch` (mode 0700), write `<stateDir>/tl-test.sh` and `<stateDir>/tl-test.json`, and launch the client with its default Bash timeout raised to 600 seconds. The profile allows `<stateDir>/tl-test.sh` with arguments and lets the sandbox write the temporary directory and the `writablePaths`. Once the step has settled, tarlatan removes the temporary directory with Python's `shutil.rmtree`, after moving it to `~/.tarlatan/scratch/removed/`. A removal that fails or is skipped is one warning line on the command's error output. Without test commands, every byte of the profile, the argv, the environment and the briefs is v0.2.1's.
+
+Restrictions:
+
+- The Bash tool's `PATH` may differ from the client environment's, since the client starts its shell from a snapshot. So preflight can pass a program the agent then cannot start, and the reverse.
+- A step that crashes or is interrupted leaves its temporary directory in `~/.tarlatan/scratch`, named `<sessionId>.<opId>.<unique>`. Nothing removes it later; the owner removes it.
+- Agent-run tests are claimed on macOS only. Linux launches are unverified.
+- Network grants for test runs come in a later slice; a run has no network.
 
 `back-up open|<opId> [--keep-count] --note <reason> --attest` returns the session to an earlier point. The worktree goes back to that point's kept tree. For a review it is the tree the review was given, and that review's findings become the session's findings draft again. For an implementation or a correction it is the tree the attempt left. The later attempts stay in the log as superseded. Their corrections are refunded unless `--keep-count` is given. The owner's rulings stay in force. `status` lists the targets a back-up may name in the state's `backUpTargets`.
 

@@ -8,8 +8,9 @@
 // git work runs real git through a traced process call.
 import { Array as Arr, Effect, MutableRef, Option } from "effect"
 import type { Scope } from "effect"
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir, userInfo } from "node:os"
+import { clientAreaOf } from "../../src/features/test-launch.ts"
 import { noAttributeAllowance } from "../../src/domain/attributes.ts"
 import { Clients } from "../../src/domain/clients.ts"
 import { BootId } from "../../src/domain/clock.ts"
@@ -54,6 +55,8 @@ import { openProjectLog } from "../../src/runtime/project-log.ts"
 import { tryLock } from "../../src/runtime/project-lock.ts"
 import { openLedgerReader } from "../../src/runtime/state-read.ts"
 import { stateFiles } from "../../src/runtime/state-files.ts"
+import { readVersionWith } from "../../src/runtime/client-version.ts"
+import { removeTreeWith, systemPython } from "../../src/runtime/remove-tree.ts"
 import { claudeSuccess } from "../fixtures/clients/claude-success.ts"
 import { type ClientScript, type FakeClient, fakeClient } from "../fixtures/clients/fake-client.ts"
 import { emptyHome } from "../runtime/git-repo.ts"
@@ -67,6 +70,9 @@ import {
   tracedLog,
 } from "./session-tracing.ts"
 import { madeUpHead, madeUpWorktree, realWorktree } from "./session-worktree.ts"
+
+/** This checkout's root, the running tarlatan's own, which holds `src/facade/tl-test.ts`. */
+export const repositoryRoot = realpathSync(`${import.meta.dirname}/../..`)
 
 export const project = ProjectId.make("alpha")
 export const head = madeUpHead
@@ -82,6 +88,8 @@ export interface Harness {
   readonly taskFile: string
   readonly trace: Array<TraceEntry>
   readonly shown: Array<string>
+  /** Every warning line the command gave the owner (dogfood-11 ruling 8), in order. */
+  readonly warned: Array<string>
   readonly client: FakeClient
   readonly inject: Injections
   readonly worktree: WorktreeCreated
@@ -195,6 +203,7 @@ const build = (dir: string, options: HarnessOptions) =>
   Effect.gen(function* () {
     const trace: Array<TraceEntry> = []
     const shown: Array<string> = []
+    const warned: Array<string> = []
     const inject = noInjections()
     const gitCalls: Array<GitInvocation> = []
     const keeperCalls: Array<KeeperCall> = []
@@ -253,6 +262,9 @@ const build = (dir: string, options: HarnessOptions) =>
             Effect.sync(() => MutableRef.update(walked, Arr.append(root))),
             Effect.suspend(() => walkScript.walk(root)),
           ),
+        readNodeVersion: readVersionWith({ cwd: dir, env: { PATH: "/usr/bin:/bin" } }),
+        removeTree: removeTreeWith(systemPython),
+        warn: (line) => Effect.sync(() => warned.push(line)),
       },
       settings: {
         project,
@@ -261,13 +273,21 @@ const build = (dir: string, options: HarnessOptions) =>
         estimates: { [Roles.Implementer]: 15, [Roles.Reviewer]: 15, [Roles.Corrector]: 15 },
         admission: { policy: defaultPolicy, retirement: ownerOnly, allocations: allocationsInFallback },
         checkCommands: [],
+        testCommands: [],
+        testRoots: {
+          home: Option.none(),
+          scratchRoot: Option.none(),
+          tarlatanRoot: repositoryRoot,
+          workingDirectory: Effect.succeed(dir),
+          clientArea: Effect.succeed(clientAreaOf(userInfo().uid)),
+        },
       },
     }
     const ledgerReader = yield* Effect.flatMap(openLedgerReader(`${dir}/ledger.sqlite`, busyMillis), Effect.fromOption)
     const listing = options.repository ? listKeptRefsWith(tracedGit(refGitCalls, inject))(emptyHome) : noKeptRefs
     const status = statusOver(context, Effect.catchTag(ledgerReader.read, "StoreVersionNewer", Effect.die), listing)
     return {
-      context, dir, taskFile, trace, shown, client, inject, worktree, base, gitCalls, keeperCalls, refGitCalls,
+      context, dir, taskFile, trace, shown, warned, client, inject, worktree, base, gitCalls, keeperCalls, refGitCalls,
       walkedRoots: () => MutableRef.get(walked),
       walkScript,
       get restorerCalls() {
