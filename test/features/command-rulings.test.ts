@@ -51,7 +51,7 @@ import { approved, finished, intended, opened, treeA, treeB } from "./session-fi
 
 const addRuling = (supersedes: Option.Option<number> = Option.none()) =>
   new AddRuling({ supersedes: Option.map(supersedes, rulingId) })
-const overrule = (findingId: string) => new Overrule({ findingId })
+const overrule = (findingId: string) => new Overrule({ findingId, reviewOpId: Option.none() })
 const closeFinished = new SessionClose({ how: CloseKinds.Finished })
 
 /** The checks with a snapshot of `tree`, which passed the raw checks. */

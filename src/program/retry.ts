@@ -77,9 +77,10 @@ export const retry = (context: SessionContext, options: RetryOptions) =>
 /**
  * The open session's `SnapshotKept(KeptAtStart)` of the ended attempt in
  * `state`, the latest if more than one; none when there is no attempt to
- * retry or its start was not kept.
+ * retry or its start was not kept. `retry`'s rules read it as `keptStart`,
+ * and `next` reads it for the same verdict (dogfood-14 owner ruling 1).
  */
-const keptStartOf = (events: ReadonlyArray<ProjectEvent>, state: SessionState): Option.Option<SnapshotKept> =>
+export const keptStartOf =(events: ReadonlyArray<ProjectEvent>, state: SessionState): Option.Option<SnapshotKept> =>
   Option.flatMap(Option.product(openSessionOf(state), retriedAttempt(state)), ([session, attempt]) =>
     keptAt(session, new KeptAtStart({ opId: attempt.intent.opId }), keptSnapshotsIn(events)),
   )

@@ -1,0 +1,20 @@
+state: NoSession
+session: none
+last attempt: none
+rounds: none
+awaited review: none
+judged presuming the lock, --attest and a passing snapshot
+implement: refused (WrongState)
+review: refused (WrongState, SnapshotRefused)
+correct: refused (WrongState)
+reject: refused (WrongState)
+step-ended: no incomplete attempt
+session close --finished: refused (WrongState)
+session close --abandoned: refused (WrongState)
+session close --interrupted: refused (WrongState)
+session close --unconverged: refused (WrongState)
+ruling add: refused (WrongState)
+overrule <findingId>: refused (WrongState)
+rounds grant 1: refused (WrongState)
+retry: refused (WrongState)
+back-up open: refused (WrongState)

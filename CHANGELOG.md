@@ -111,6 +111,45 @@ dogfood-10): `tl-test` on its own.
   may send a signal, and only to the holder's group, through a guard
   that refuses group ids 0, 1 and -1 and any id but the holder's pid.
 
+`tl next` and qualified finding ids (dogfood-14).
+
+- CLI: `next [--json]` prints where the session stands and which
+  commands its rules allow now, as text: the session, the last attempt
+  on the current line, the rounds used, the limit with grants and what
+  remains, the awaited review's findings, the handoff and the findings
+  draft when they exist, then one line per command, allowed or refused,
+  judged presuming the lock, `--attest` and a passing snapshot. It is
+  the first command whose default output is not JSON; `--json` prints
+  the report through its schema and goes with `next` only. It reads
+  what `status` reads, never takes the lock and writes nothing. It exits 0 when
+  the report was produced, 1 under the failures `status` exits 1 for,
+  and 2 on a usage error. In the text, a control or format character,
+  or a line or paragraph separator, in a finding id, a severity or a
+  path, or a lone UTF-16 surrogate, prints as `\u{` its code point in
+  hexadecimal `}` (`\u{a}` for a line feed), and a backslash prints
+  doubled, so two different finding ids never print alike, also as UTF-8
+  bytes; `--json` keeps the values. A finding id made of anything but
+  `A-Z a-z 0-9 . _ -`, such as `F"2"`, is marked as holding unprintable
+  characters, and `next` offers no `overrule` argument for it: the owner
+  takes the id from the findings file. The `overrule` line names the
+  first such plain finding id, or the placeholder when there is none. The handoff and
+  draft lines appear only for a regular file, and each state file is
+  read and hashed once per run, with only its digest kept.
+- CLI: `overrule [<reviewOpId>:]<findingId>`. A word holding `:` whose
+  text before the first `:` is an operation id names that review's
+  finding; any other word is a bare id, as before. While a correction is
+  awaited, a qualified id naming another review is refused with
+  `ReviewNotAwaited`, never beside a finding refusal; under a held
+  restore `RestoreHeld` is listed with it, as for every command.
+- Behaviour: the findings draft heads each finding with its qualified
+  id, after a review and after a back-up to a review, so the corrector's
+  brief shows qualified ids too. The reviewer's brief and the recorded
+  `FindingsRecorded` are unchanged.
+- Output: `status` gains `report.awaitedFindings`, each with
+  `qualifiedId`, `severity` and `overruled`; `report.state` is unchanged.
+- Formats: the project log, the ledger, the target binding and the
+  state files are unchanged; no event is added.
+
 ## 0.2.1 (2026-11-30)
 
 A patch: the Codex login line tarlatan prints without double quotes

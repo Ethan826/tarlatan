@@ -3,7 +3,8 @@
 // Program, calls the one Program function the command names, prints the
 // result as JSON on stdout or the failure on stderr, and returns the exit
 // status: 0 on success, 1 when the command failed, 2 on a usage error.
-// It decides nothing.
+// `next` alone prints text by default, rendered by Format, and JSON with
+// `--json` (dogfood-14). It decides nothing.
 //
 // The entry statement that runs `main` with `process.argv` and
 // `process.env` and exits with its status is in main.ts (owner ruling on
@@ -38,7 +39,9 @@ import {
   stepEndedProduction,
 } from "../program/production-exits.ts"
 import { closeSession, openSession, stepEnded } from "../program/session.ts"
-import { productionStatus, StatusOutcome } from "../program/production-status.ts"
+import { productionNext, productionStatus, StatusOutcome } from "../program/production-status.ts"
+import type { NextReport } from "../domain/next.ts"
+import { NextReportJson, renderNext } from "../format/next.ts"
 import { createRecordedWorktree } from "../program/worktree-command.ts"
 import {
   type CliCommand,
@@ -46,6 +49,7 @@ import {
   type EndStep,
   type Invocation,
   parseArguments,
+  type ShowNext,
   type ShowStatus,
   usage,
 } from "./cli-arguments.ts"
@@ -92,6 +96,7 @@ export const main = (
 const executed = (invocation: Invocation, environment: Readonly<Record<string, string | undefined>>) =>
   Match.value(invocation.command).pipe(
     Match.tag("ShowStatus", () => printed(StatusOutcome, productionStatus(invocation.configPath, environment))),
+    Match.tag("ShowNext", (shown) => nextPrinted(shown, productionNext(invocation.configPath, environment))),
     Match.tag("EndStep", (ended) =>
       Effect.flatMap(stepEndedProduction(invocation.configPath, environment), runStepEnded(ended)),
     ),
@@ -109,8 +114,16 @@ const runStepEnded = (ended: EndStep) => (env: StepEndedProduction) =>
 const runClose = (close: CloseSession) => (env: ExitProduction) =>
   printed(SessionClosed, closeSession(env.context, close))
 
+/**
+ * `next`'s report as the owner asked for it: rendered as text, or with
+ * `--json` encoded through its schema and laid out as indented JSON
+ * (dogfood-14 owner ruling 5). The facade only chooses.
+ */
+const nextPrinted = <E, R>(shown: ShowNext, report: Effect.Effect<NextReport, E, R>) =>
+  shown.json ? printed(NextReportJson, report) : Effect.map(report, renderNext)
+
 /** The Program call for one command that runs over `production`, its result printed as JSON. */
-const run = (command: Exclude<CliCommand, ShowStatus | EndStep | CloseSession>) => (env: Production) =>
+const run = (command: Exclude<CliCommand, ShowStatus | ShowNext | EndStep | CloseSession>) => (env: Production) =>
   Match.value(command).pipe(
     Match.tag("CreateWorktree", () =>
       printed(WorktreeCreated, createRecordedWorktree(

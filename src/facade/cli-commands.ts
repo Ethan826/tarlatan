@@ -48,11 +48,19 @@ export class RecordRuling extends Schema.TaggedClass<RecordRuling>()("RecordRuli
   text: Schema.String,
   supersedes: Schema.Option(RulingId),
 }) {}
-/** `overrule <findingId> --note <reason>`: the note as given, non-blank. */
+/**
+ * `overrule [<reviewOpId>:]<findingId> --note <reason>`: the finding id,
+ * the review a qualified id names (none for a bare id, dogfood-14), and
+ * the note as given, non-blank.
+ */
 export class OverruleFinding extends Schema.TaggedClass<OverruleFinding>()("OverruleFinding", {
   findingId: Schema.String,
   note: Schema.String,
+  reviewOpId: Schema.Option(OpId),
 }) {}
+
+/** `next [--json]`: the session's summary and verdicts, as text or, with `--json`, as JSON (dogfood-14). */
+export class ShowNext extends Schema.TaggedClass<ShowNext>()("ShowNext", { json: Schema.Boolean }) {}
 
 /**
  * `rounds grant <n> --note <reason>`: the count, a safe integer of at
@@ -99,6 +107,7 @@ export type CliCommand =
   | RunCorrect
   | RejectHandoff
   | ShowStatus
+  | ShowNext
   | EndStep
   | CloseSession
   | FinishSession

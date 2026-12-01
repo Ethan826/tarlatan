@@ -10,11 +10,12 @@
 //   correct --findings <file> [--waive] --attest
 //   reject [--note <text>]
 //   status
+//   next [--json]
 //   step-ended <opId> --grant <grantId>
 //   session close --abandoned|--interrupted|--unconverged [--note <text>]
 //   session close --finished --attest [--note <text>]
 //   ruling add --text <text> [--supersedes <rulingId>]
-//   overrule <findingId> --note <reason>
+//   overrule [<reviewOpId>:]<findingId> --note <reason>
 //   rounds grant <n> --note <reason>
 //   retry --note <reason> --attest
 //   back-up open|<opId> [--keep-count] --note <reason> --attest
@@ -25,8 +26,10 @@
 // dogfood-7, dogfood-8b, dogfood-8c). The count of `rounds grant` is
 // decimal digits with no sign and no leading zero, a safe integer of at
 // least 1; among the closes `--attest` goes only with `--finished`, and
-// `retry` or `back-up` without it is a usage error.
+// `retry` or `back-up` without it is a usage error. `--json` goes only with
+// `next` (dogfood-14 owner ruling 5).
 import { Array as Arr, Option, Record, Result, Schema, String } from "effect"
+import { type FindingReference, findingReference } from "../domain/findings.ts"
 import { GrantId, OpId, RulingId, TrancheId } from "../domain/ids.ts"
 import {
   type BackUpTarget,
@@ -53,6 +56,7 @@ import {
   RunImplement,
   RunReview,
   RunRetry,
+  ShowNext,
   ShowStatus,
 } from "./cli-commands.ts"
 
@@ -72,6 +76,7 @@ export {
   RunImplement,
   RunReview,
   RunRetry,
+  ShowNext,
   ShowStatus,
 } from "./cli-commands.ts"
 
@@ -115,10 +120,10 @@ const configWords = 2
 export const usage =
   "usage: tarlatan --config <path> (worktree create | session open --tranche <id> --task <path> | " +
   "implement [--waive] | review [--waive] --attest | correct --findings <file> [--waive] --attest | " +
-  "reject [--note <text>] | status | step-ended <opId> --grant <grantId> | " +
+  "reject [--note <text>] | status | next [--json] | step-ended <opId> --grant <grantId> | " +
   "session close --abandoned|--interrupted|--unconverged [--note <text>] | " +
   "session close --finished --attest [--note <text>] | " +
-  "ruling add --text <text> [--supersedes <rulingId>] | overrule <findingId> --note <reason> | " +
+  "ruling add --text <text> [--supersedes <rulingId>] | overrule [<reviewOpId>:]<findingId> --note <reason> | " +
   "rounds grant <n> --note <reason> | retry --note <reason> --attest | " +
   "back-up open|<opId> [--keep-count] --note <reason> --attest)\n" +
   "A launch waits until its client's output closes, and tarlatan never signals a client. If a launch does " +
@@ -149,6 +154,7 @@ const commands: ReadonlyArray<CommandParser> = [
   [["correct"], (rest) => Result.flatMap(flagsOf(rest, { valued: ["--findings"], switches: ["--waive", "--attest"] }), correctOf)],
   [["reject"], (rest) => Result.map(flagsOf(rest, { valued: ["--note"], switches: [] }), rejectOf)],
   [["status"], (rest) => withNoArguments(rest, new ShowStatus())],
+  [["next"], (rest) => Result.map(flagsOf(rest, { valued: [], switches: ["--json"] }), nextOf)],
   [["step-ended"], (rest) => stepEndedOf(rest)],
   [["ruling", "add"], (rest) => Result.flatMap(flagsOf(rest, { valued: ["--text", "--supersedes"], switches: [] }), rulingOf)],
   [["overrule"], (rest) => overruleOf(rest)],
@@ -292,19 +298,27 @@ const supersedesOf = (flags: Flags): Result.Result<Option.Option<RulingId>, Usag
     onSome: (value) => Result.map(decoded(RulingId, value), Option.some),
   })
 
+/** `next`: `--json` or nothing. */
+const nextOf = (flags: Flags) => new ShowNext({ json: Arr.contains(flags.switches, "--json") })
+
 /**
- * `overrule <findingId> --note <reason>`: the first word is always the
- * finding id, any non-empty word, even one that starts with `--` (as
- * `Finding.id` allows); then the required, non-blank note.
+ * `overrule [<reviewOpId>:]<findingId> --note <reason>`: the first word is
+ * always the finding, any non-empty word, even one that starts with `--`
+ * (as `Finding.id` allows), read by `findingReference` as qualified or
+ * bare (dogfood-14 owner ruling 6); a qualified word with nothing after
+ * its colon names no finding. Then the required, non-blank note.
  */
 const overruleOf = (rest: ReadonlyArray<string>): Result.Result<CliCommand, UsageError> =>
-  Option.match(Option.filter(Arr.head(rest), String.isNonEmpty), {
+  Option.match(Option.filter(Option.map(Arr.head(rest), findingReference), namesFinding), {
     onNone: () => failed("overrule needs a finding id"),
-    onSome: (findingId) =>
+    onSome: ({ findingId, reviewOpId }) =>
       Result.flatMap(flagsOf(Arr.drop(rest, 1), { valued: ["--note"], switches: [] }), (flags) =>
-        Result.map(requiredText(flags, "--note"), (note) => new OverruleFinding({ findingId, note })),
+        Result.map(requiredText(flags, "--note"), (note) => new OverruleFinding({ findingId, note, reviewOpId })),
       ),
   })
+
+/** Whether a finding reference names a finding: its finding id is not empty. */
+const namesFinding = (reference: FindingReference) => String.isNonEmpty(reference.findingId)
 
 /**
  * A count of rounds as the owner writes it: decimal digits with no sign,

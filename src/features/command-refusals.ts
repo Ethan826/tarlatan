@@ -151,6 +151,18 @@ export class FindingNotRecorded extends Schema.TaggedClass<FindingNotRecorded>()
   { findingId: Schema.String },
 ) {}
 
+/**
+ * `overrule <reviewOpId>:<findingId>` names review `reviewOpId`, which is
+ * not `awaitedOpId`, the review whose correction the session awaits
+ * (dogfood-14 owner ruling 6). Finding ids restart in each review, so a
+ * finding of an earlier review is never overruled in the awaited one's
+ * name.
+ */
+export class ReviewNotAwaited extends Schema.TaggedClass<ReviewNotAwaited>()("ReviewNotAwaited", {
+  reviewOpId: OpId,
+  awaitedOpId: OpId,
+}) {}
+
 /** Finding `findingId` of the review awaiting its handoff is already overruled. */
 export class FindingOverruledAlready extends Schema.TaggedClass<FindingOverruledAlready>()(
   "FindingOverruledAlready",
@@ -216,6 +228,7 @@ export const Refusal = Schema.Union([
   RulingSuperseded,
   FindingNotRecorded,
   FindingOverruledAlready,
+  ReviewNotAwaited,
   RestoreHeld,
   NoKeptStart,
   NotABackUpTarget,

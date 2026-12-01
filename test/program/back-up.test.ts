@@ -191,7 +191,7 @@ const heldEverywhere = (harness: Harness, implementation: Intended, keepCount: b
     yield* heldObserving(harness, context, implementation, keepCount)
     yield* heldAmong(harness, reject(context, { note: "no" }))
     yield* heldAmong(harness, addRuling(context, { text: "A ruling.", supersedes: Option.none() }))
-    yield* heldAmong(harness, overrule(context, { findingId: "F1", note: "Not a defect." }))
+    yield* heldAmong(harness, overrule(context, { findingId: "F1", note: "Not a defect.", reviewOpId: Option.none() }))
     yield* heldAmong(harness, grantRounds(context, { count: 1, note: "more" }))
     yield* heldAmong(harness, stepEnded(context, { opId: implementation.opId, grantId: implementation.grantId }))
     yield* heldWorktreeCreate(harness)

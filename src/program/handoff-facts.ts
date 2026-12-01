@@ -18,7 +18,7 @@ import type { SnapshotCheck } from "../features/command-rules.ts"
 import { onCurrentLine, type SessionLine } from "../features/session-line.ts"
 import { openSessionOf } from "../features/session-phases.ts"
 import type { HandoffFacts } from "./attempt.ts"
-import { fileIntact, recordedText } from "./recorded-files.ts"
+import { digestsOf, fileIntact, type RecordedDigests, recordedText } from "./recorded-files.ts"
 import type { SessionContext } from "./session-context.ts"
 import { RecordedFileChanged } from "./session-errors.ts"
 
@@ -36,7 +36,7 @@ export const handoffFacts = (
   Effect.map(
     Option.match(openSessionOf(state), {
       onNone: () => Effect.succeed(true),
-      onSome: (session) => reportsIntact(context, session),
+      onSome: (session) => reportsIntact(digestsOf(context), session),
     }),
     (intact): HandoffFacts => ({ attested: attest, reportsIntact: intact, snapshot: presumed }),
   )
@@ -92,15 +92,17 @@ export const awaitedHandoff = (state: SessionState): Option.Option<AwaitingHando
 
 /**
  * Whether every finished attempt of the session has its report recorded
- * for this session, with both files present at their recorded hashes. A
- * report recorded for another session does not count.
+ * for this session, with both files present at their recorded hashes by
+ * `digests`. A report recorded for another session does not count. It
+ * needs only the files' digests, so `next` asks it over the digests
+ * `status` judged (dogfood-14 owner ruling 1, review 3 F3).
  */
-export const reportsIntact = (context: SessionContext, session: OpenSession) =>
+export const reportsIntact = (digests: RecordedDigests, session: OpenSession) =>
   Effect.map(
     Effect.forEach(Arr.filter(session.attempts, isFinished), (attempt) =>
       Option.match(reportOf(session, attempt.intent.opId), {
         onNone: () => Effect.succeed(false),
-        onSome: (report) => reportFilesIntact(context, report),
+        onSome: (report) => reportFilesIntact(digests, report),
       }),
     ),
     Arr.every((intact) => intact),
@@ -139,10 +141,10 @@ export const lastEdit = (session: OpenSession, line: SessionLine): Option.Option
 const isFinished = (attempt: SessionAttempt): boolean => Option.isSome(attempt.finished)
 
 /** Whether both of a report's files are intact. */
-const reportFilesIntact = (context: SessionContext, report: ReportRecorded) =>
+const reportFilesIntact = (digests: RecordedDigests, report: ReportRecorded) =>
   Effect.zipWith(
-    fileIntact(context, report.rawPath, report.rawSha256),
-    fileIntact(context, report.handoffPath, report.handoffSha256),
+    fileIntact(digests, report.rawPath, report.rawSha256),
+    fileIntact(digests, report.handoffPath, report.handoffSha256),
     (raw, handoff) => raw && handoff,
   )
 

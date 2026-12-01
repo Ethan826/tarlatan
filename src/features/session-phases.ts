@@ -10,6 +10,7 @@ import {
   OpenNoAttempt,
   type OpenSession,
   Rejected,
+  type SessionAttempt,
   SessionEnded,
   type SessionState,
 } from "../domain/session-state.ts"
@@ -22,6 +23,17 @@ export const openSessionOf = (
   Match.value(state).pipe(
     Match.tag("NoSession", "SessionEnded", () => Option.none()),
     Match.orElse((open) => Option.some(open.session)),
+  )
+
+/**
+ * The incomplete attempts `state` carries; none outside an incomplete or
+ * interrupted session. `status` lists them and `next` gives each its
+ * `step-ended` line through this one predicate (dogfood-14 owner ruling 1).
+ */
+export const incompleteOf = (state: SessionState): ReadonlyArray<SessionAttempt> =>
+  Match.value(state).pipe(
+    Match.tag("AttemptIncomplete", "Interrupted", (open) => open.incomplete),
+    Match.orElse(() => []),
   )
 
 /** No session is open: none was opened, or the last one closed. */

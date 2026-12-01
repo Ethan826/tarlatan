@@ -11,12 +11,14 @@ import { Array as Arr, Effect, Option, Result, Schema } from "effect"
 import { readFileSync } from "node:fs"
 import {
   HandoffApproved,
+  Intended,
   ReportRecorded,
   SessionClosed,
   SessionOpened,
   SnapshotTaken,
 } from "../../src/domain/events.ts"
-import type { Revision } from "../../src/domain/ids.ts"
+import type { Findings } from "../../src/domain/findings.ts"
+import type { OpId, Revision } from "../../src/domain/ids.ts"
 import { ChangesRequested, Success } from "../../src/domain/outcomes.ts"
 import { claudeEditingArgv, codexReviewArgv } from "../../src/domain/profiles.ts"
 import { Roles } from "../../src/domain/roles.ts"
@@ -184,8 +186,13 @@ const handoffRecords = (harness: Harness) =>
       Option.none(),
     ])
     const decoded = decodeFindingsBlock(findingsReviewMessage)
-    expect(Result.map(decoded, renderFindingsDraft)).toEqual(Result.succeed(text(findingsFileOf(harness))))
-    expect(text(yield* draftPathOf(harness))).toBe(renderFindingsDraft([]))
+    const reviews = Arr.filter(yield* eventsWhere(harness, Schema.is(Intended)), (intent) => intent.step.role === Roles.Reviewer)
+    expect(Arr.length(reviews)).toBe(2)
+    const firstReview = yield* Effect.fromOption(Arr.get(reviews, 0))
+    const secondReview = yield* Effect.fromOption(Arr.get(reviews, 1))
+    const draftOf = (reviewOpId: OpId) => (findings: Findings) => renderFindingsDraft(reviewOpId, findings)
+    expect(Result.map(decoded, draftOf(firstReview.opId))).toEqual(Result.succeed(text(findingsFileOf(harness))))
+    expect(text(yield* draftPathOf(harness))).toBe(renderFindingsDraft(secondReview.opId, []))
   })
 
 // Owner ruling (2026-11-20, R06 follow-up): each cycle test runs a whole

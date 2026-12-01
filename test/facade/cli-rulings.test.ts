@@ -4,7 +4,7 @@
 // error, and so is a `--supersedes` that is not a ruling id.
 import { describe, expect, it } from "@effect/vitest"
 import { Option, Result } from "effect"
-import { RulingId } from "../../src/domain/ids.ts"
+import { OpId, RulingId } from "../../src/domain/ids.ts"
 import { OverruleFinding, parseArguments, RecordRuling, UsageError } from "../../src/facade/cli-arguments.ts"
 
 const config = ["--config", "/etc/tarlatan.json"]
@@ -52,8 +52,30 @@ describe("ruling add", () => {
 describe("overrule", () => {
   it("parses the finding id, then the note as given", () => {
     expect(parsed("overrule", "F2", "--note", "Out of scope.\nSee R1.")).toEqual(
-      Result.succeed(new OverruleFinding({ findingId: "F2", note: "Out of scope.\nSee R1." })),
+      Result.succeed(new OverruleFinding({ findingId: "F2", note: "Out of scope.\nSee R1.", reviewOpId: Option.none() })),
     )
+  })
+
+  it("reads a qualified id as the review's op and the rest, split at the first colon", () => {
+    expect(parsed("overrule", "op-7:F2", "--note", "Why.")).toEqual(
+      Result.succeed(new OverruleFinding({ findingId: "F2", note: "Why.", reviewOpId: Option.some(OpId.make("op-7")) })),
+    )
+    expect(parsed("overrule", "op-7:R2:F1", "--note", "Why.")).toEqual(
+      Result.succeed(new OverruleFinding({ findingId: "R2:F1", note: "Why.", reviewOpId: Option.some(OpId.make("op-7")) })),
+    )
+  })
+
+  it("keeps an id whose text before the first colon is no op id bare", () => {
+    expect(parsed("overrule", ":F1", "--note", "Why.")).toEqual(
+      Result.succeed(new OverruleFinding({ findingId: ":F1", note: "Why.", reviewOpId: Option.none() })),
+    )
+    expect(parsed("overrule", "a b:F1", "--note", "Why.")).toEqual(
+      Result.succeed(new OverruleFinding({ findingId: "a b:F1", note: "Why.", reviewOpId: Option.none() })),
+    )
+  })
+
+  it("refuses a qualified id with nothing after the colon", () => {
+    expect(usageMessage("overrule", "op-7:", "--note", "Why.")).toEqual(Option.some("overrule needs a finding id"))
   })
 
   it("refuses an empty or blank note, and a missing one", () => {
@@ -70,10 +92,10 @@ describe("overrule", () => {
 
   it("takes the first word as the finding id even when it looks like a flag", () => {
     expect(parsed("overrule", "--edge", "--note", "x")).toEqual(
-      Result.succeed(new OverruleFinding({ findingId: "--edge", note: "x" })),
+      Result.succeed(new OverruleFinding({ findingId: "--edge", note: "x", reviewOpId: Option.none() })),
     )
     expect(parsed("overrule", "--note", "--note", "x")).toEqual(
-      Result.succeed(new OverruleFinding({ findingId: "--note", note: "x" })),
+      Result.succeed(new OverruleFinding({ findingId: "--note", note: "x", reviewOpId: Option.none() })),
     )
   })
 })

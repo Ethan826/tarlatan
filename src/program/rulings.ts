@@ -1,6 +1,7 @@
 // The owner's rulings (v0.2.0 design, "Commands and events", "Closing
 // after overrules"): `ruling add --text <t> [--supersedes <id>]` and
-// `overrule <findingId> --note <reason>`. Like `reject`, each takes the
+// `overrule [<reviewOpId>:]<findingId> --note <reason>` (the qualified id
+// since dogfood-14). Like `reject`, each takes the
 // lock, reads the log, asks the command rules and appends one batch; it
 // launches nothing, reads no HEAD and stages nothing. `ruling add`
 // appends [`RulingAdded`]. `overrule` appends [`RulingAdded`,
@@ -9,7 +10,7 @@
 // Ruling ids are `R1`, `R2`, ... in session order, counting both kinds.
 import { Effect, Option } from "effect"
 import { FindingOverruled, RulingAdded } from "../domain/events.ts"
-import type { RulingId } from "../domain/ids.ts"
+import type { OpId, RulingId } from "../domain/ids.ts"
 import { AddRuling, Overrule } from "../domain/session.ts"
 import { nextRulingId, overruleText, recordedFinding } from "../features/rulings.ts"
 import { openSessionOf } from "../features/session-phases.ts"
@@ -30,6 +31,12 @@ export interface AddRulingOptions {
 export interface OverruleOptions {
   /** The finding's id within the review awaiting its handoff. */
   readonly findingId: string
+  /**
+   * The review a qualified id names, `<reviewOpId>:<findingId>`; none for
+   * a bare id (dogfood-14 owner ruling 6). The rules refuse any review but
+   * the awaited one.
+   */
+  readonly reviewOpId: Option.Option<OpId>
   /** `--note`: why the owner overrules it; the CLI refuses an empty or blank one. */
   readonly note: string
 }
@@ -71,7 +78,8 @@ export const overrule = (context: SessionContext, options: OverruleOptions) =>
       yield* capabilities.lock
       const read = yield* readLog(capabilities.log)
       const { state } = foldSession(read.events)
-      yield* requireAllowed(new Overrule({ findingId: options.findingId }), state, ownerChecks(false, []))
+      const command = new Overrule({ findingId: options.findingId, reviewOpId: options.reviewOpId })
+      yield* requireAllowed(command, state, ownerChecks(false, []))
       const review = yield* Effect.fromOption(awaitedHandoff(state))
       const { session } = review
       const finding = yield* Effect.fromOption(recordedFinding(session, review.opId, options.findingId))

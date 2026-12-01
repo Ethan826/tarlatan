@@ -154,8 +154,12 @@ export interface LaunchPlan<E> {
    * finding R04).
    */
   readonly decode: (lines: ReadonlyArray<StdoutLine>, handoff: Option.Option<string>) => DecodedAttempt
-  /** Publishes what follows from the handoff's text, before batch F (a review's findings draft); not run when the handoff is not UTF-8. */
-  readonly afterHandoff: (session: OpenSession, handoff: string) => Effect.Effect<void, E | StateFileFailed>
+  /**
+   * Publishes what follows from attempt `opId`'s handoff text, before
+   * batch F (a review's findings draft, which names the review's op); not
+   * run when the handoff is not UTF-8.
+   */
+  readonly afterHandoff: (session: OpenSession, opId: OpId, handoff: string) => Effect.Effect<void, E | StateFileFailed>
   /**
    * The events batch F appends after `Finished` and `ReportRecorded`, from
    * the attempt's classified outcome and what was decoded: a usable

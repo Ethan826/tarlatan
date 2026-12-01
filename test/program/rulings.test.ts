@@ -42,7 +42,7 @@ const ruling = (harness: Harness, text: string, supersedes: Option.Option<number
 
 /** Runs `overrule <findingId> --note <note>`. */
 const overruled = (harness: Harness, findingId: string, note: string) =>
-  overrule(harness.context, { findingId, note })
+  overrule(harness.context, { findingId, note, reviewOpId: Option.none() })
 
 /** The text of every brief recorded so far, in log order. */
 const briefTexts = (harness: Harness) =>

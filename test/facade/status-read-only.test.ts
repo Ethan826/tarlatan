@@ -7,8 +7,8 @@
 // answers at once while another process holds the ledger's write lock.
 // PATH names no directory, so no client binary runs for the pin check.
 import { describe, expect, it } from "@effect/vitest"
-import { Array as Arr, Clock, Effect, Schema } from "effect"
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs"
+import { Clock, Effect, Schema } from "effect"
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { Clients } from "../../src/domain/clients.ts"
 import { HoldCreated, LogPosition } from "../../src/domain/events.ts"
@@ -33,6 +33,7 @@ import { plantedCodexLogin } from "../program/codex-home-fixtures.ts"
 import { expectedLoginLine } from "../program/codex-home-fixtures.ts"
 import { reading } from "../program/session-harness.ts"
 import { awaitExit, startChild } from "../runtime/child-process.ts"
+import { filesOf } from "./state-snapshot.ts"
 
 /** An environment in which no client binary can be found. */
 const noClients = { PATH: "/nonexistent-tarlatan-path" }
@@ -70,21 +71,6 @@ const configIn = (dir: string, stateDir: string, codexPin = verifiedCodex) => {
   writeFileSync(path, JSON.stringify(config))
   return path
 }
-
-/**
- * Every entry of `dir` with its modification time, and each file's bytes.
- * SQLite's shared-memory index (`-shm`) is listed by name only: every
- * WAL reader records its read mark there (sqlite.org/wal.html), and the
- * owner's ruling on B11 (2026-11-20) allows that one file to change.
- */
-const filesOf = (dir: string) =>
-  Arr.map(readdirSync(dir).sort(), (name) => {
-    const path = `${dir}/${name}`
-    if (name.endsWith("-shm")) return { name }
-    const status = statSync(path, { bigint: false })
-    if (status.isDirectory()) return { name, mtime: status.mtimeMs }
-    return { name, mtime: status.mtimeMs, bytes: Array.from(readFileSync(path)) }
-  })
 
 /**
  * A state directory with a log holding a failure hold, and the shared

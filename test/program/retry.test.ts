@@ -155,7 +155,7 @@ const heldLaunchesAndHandoffs = (harness: Harness) =>
     yield* heldAmong(harness, correct(context, { findingsFile: `${harness.dir}/findings.md`, waive: false, attest: true }))
     yield* heldAmong(harness, reject(context, { note: "no" }))
     yield* heldAmong(harness, addRuling(context, { text: "A ruling.", supersedes: Option.none() }))
-    yield* heldAmong(harness, overrule(context, { findingId: "F1", note: "Not a defect." }))
+    yield* heldAmong(harness, overrule(context, { findingId: "F1", note: "Not a defect.", reviewOpId: Option.none() }))
     yield* heldAmong(harness, closeFinished(context, { note: "", attest: true }))
   })
 

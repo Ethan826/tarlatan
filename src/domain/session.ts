@@ -134,13 +134,16 @@ export class AddRuling extends Schema.TaggedClass<AddRuling>()("AddRuling", {
   supersedes: Schema.Option(RulingId),
 }) {}
 /**
- * `overrule <findingId> --note <reason>`: overrules finding `findingId`
- * of the review awaiting its handoff, which also records a ruling
- * (v0.2.0 design, "Closing after overrules"). The note is not part of
- * the command; the rules read only the finding.
+ * `overrule [<reviewOpId>:]<findingId> --note <reason>`: overrules finding
+ * `findingId` of the review awaiting its handoff, which also records a
+ * ruling (v0.2.0 design, "Closing after overrules"). `reviewOpId` is the
+ * review a qualified id names, none for a bare id (dogfood-14 owner ruling
+ * 6); the rules refuse a review other than the awaited one. The note is
+ * not part of the command; the rules read only the finding and its review.
  */
 export class Overrule extends Schema.TaggedClass<Overrule>()("Overrule", {
   findingId: Schema.String.check(Schema.isNonEmpty()),
+  reviewOpId: Schema.Option(OpId),
 }) {}
 
 /**

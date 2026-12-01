@@ -8,6 +8,7 @@ import {
   MalformedFindings,
   NoFindingsBlock,
 } from "../../src/domain/findings.ts"
+import { OpId } from "../../src/domain/ids.ts"
 import {
   decodeFindingsBlock,
   renderFindingsDraft,
@@ -182,22 +183,24 @@ describe("decodeFindingsBlock", () => {
 })
 
 describe("renderFindingsDraft", () => {
+  const reviewOp = OpId.make("op-review-2")
+
   it("renders one section per finding, with its file when given", () => {
     const findings = Result.getOrElse(
       decodeFindingsBlock(block("json", twoFindings)),
       () => [],
     )
-    expect(renderFindingsDraft(findings)).toBe(
+    expect(renderFindingsDraft(reviewOp, findings)).toBe(
       message(
         "# Findings",
         "",
-        "## F1 (blocking)",
+        "## op-review-2:F1 (blocking)",
         "",
         "File: `src/a.ts`",
         "",
         "Wrong sum.",
         "",
-        "## F2 (minor)",
+        "## op-review-2:F2 (minor)",
         "",
         "Name is unclear.",
         "",
@@ -205,8 +208,19 @@ describe("renderFindingsDraft", () => {
     )
   })
 
+  it("names each finding by the review given, so two reviews' F1 differ", () => {
+    const one = [{ id: "F1", severity: "minor", file: Option.none(), summary: "S." }]
+    expect(renderFindingsDraft(OpId.make("op-a"), one)).toContain("## op-a:F1 (minor)")
+    expect(renderFindingsDraft(OpId.make("op-b"), one)).toContain("## op-b:F1 (minor)")
+  })
+
+  it("keeps a finding id that holds a colon whole after the op", () => {
+    const one = [{ id: "R2:F1", severity: "minor", file: Option.none(), summary: "S." }]
+    expect(renderFindingsDraft(reviewOp, one)).toContain("## op-review-2:R2:F1 (minor)")
+  })
+
   it("says there are no findings for an empty list", () => {
-    expect(renderFindingsDraft([])).toBe(
+    expect(renderFindingsDraft(reviewOp, [])).toBe(
       message("# Findings", "", "No findings.", ""),
     )
   })

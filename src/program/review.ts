@@ -122,7 +122,7 @@ const reviewPlan = (context: SessionContext, options: ReviewOptions): LaunchPlan
   environment: (parent) => reviewerEnvironment(parent, codexHomePaths(context.settings.stateDir)),
   handoff: (files) => lastMessage(context, files),
   decode: (lines, handoff) => ({ client: codexDecoded(lines), findings: findingsOfMessage(handoff) }),
-  afterHandoff: (session, handoff) => publishDraft(context, session, handoff),
+  afterHandoff: (session, opId, handoff) => publishDraft(context, session, opId, handoff),
   finishedExtras: findingsRecorded,
   afterExit: (input) => rolloutEvents(context, input),
 })
@@ -160,9 +160,10 @@ const findingsRecorded = (input: FinishedInput): ReadonlyArray<ProjectEvent> =>
  * The snapshot the first rules check presumes: on the reviewed tree when
  * the review runs again after an overrule, as `correct` presumes, since
  * the rules then compare the snapshot with that tree; otherwise one that
- * passes the raw checks.
+ * passes the raw checks. `next` presumes the same for its `review` verdict
+ * (dogfood-14 owner ruling 2).
  */
-const presumedSnapshot = (state: SessionState) =>
+export const presumedSnapshot =(state: SessionState) =>
   awaitsReReview(state) ? presumedOnReviewedTree(state) : presumedPassing(state)
 
 /**
@@ -267,24 +268,27 @@ const notUtf8Findings = () => Option.some(Result.fail(new MalformedFindings({ re
 /** Why the findings of a final message that is not UTF-8 are malformed. */
 const notUtf8Reason = "the final message is not valid UTF-8"
 
-/** Publishes the findings draft when the final message's findings decode. */
-const publishDraft = (context: SessionContext, session: OpenSession, handoff: string) =>
+/** Publishes review `opId`'s findings draft when the final message's findings decode. */
+const publishDraft = (context: SessionContext, session: OpenSession, opId: OpId, handoff: string) =>
   Option.match(Option.flatMap(findingsOf(handoff), Result.getSuccess), {
     onNone: () => Effect.void,
-    onSome: (findings) => publishFindingsDraft(context, session, findings),
+    onSome: (findings) => publishFindingsDraft(context, session, opId, findings),
   })
 
 /**
- * Publishes `findings`, rendered for the owner to edit, as the session's
- * draft at {@link findingsDraftPath}, replacing any draft there: a review
- * whose findings decode publishes its own, and a back-up to a review puts
- * that review's recorded findings back (v0.2.0 design, "Back-up").
+ * Publishes `findings` of review `reviewOpId`, rendered for the owner to
+ * edit with their qualified ids (dogfood-14 owner ruling 7), as the
+ * session's draft at {@link findingsDraftPath}, replacing any draft there:
+ * a review whose findings decode publishes its own, and a back-up to a
+ * review puts that review's recorded findings back, under its own op
+ * (v0.2.0 design, "Back-up").
  */
 export const publishFindingsDraft = (
   context: SessionContext,
   session: OpenSession,
+  reviewOpId: OpId,
   findings: Findings,
 ): Effect.Effect<void, StateFileFailed> =>
-  Effect.flatMap(utf8Bytes(renderFindingsDraft(findings)), (bytes) =>
+  Effect.flatMap(utf8Bytes(renderFindingsDraft(reviewOpId, findings)), (bytes) =>
     Effect.asVoid(context.capabilities.stateFiles.publish(findingsDraftPath(context.settings.stateDir, session), bytes)),
   )

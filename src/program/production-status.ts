@@ -71,6 +71,9 @@ import { gitHomePath, judgedGitHome } from "./git-home.ts"
 import { handoffGitWith } from "./handoff-git.ts"
 import { checkedHead, initialEstimates } from "./production.ts"
 import { configuredLayout, readConfiguration } from "./production-target.ts"
+import { regularFilePresent } from "../runtime/file-presence.ts"
+import { type NextReport, NextStateMissing } from "../domain/next.ts"
+import { next } from "./next.ts"
 import { type CheckWorktree, WorktreeUnready } from "./session-context.ts"
 import { status, StatusReport } from "./status.ts"
 import { ReviewProfileStatus, reviewProfileStatus } from "./status-review.ts"
@@ -204,6 +207,52 @@ export const productionStatus = (
   configPath: string,
   environment: Readonly<Record<string, string | undefined>>,
 ): Effect.Effect<StatusOutcome, unknown, Scope.Scope> =>
+  Effect.map(statusReads(configPath, environment, status), (read) =>
+    Schema.is(StateMissing)(read) ? read : new ProductionStatusReport({ ...read.shown, report: read.result }),
+  )
+
+/**
+ * Runs `next` in production for the configuration at `configPath`, over
+ * the reads `status` makes there and nothing else (dogfood-14 owner
+ * ruling 1): `NextStateMissing` when the state directory has no log,
+ * otherwise the summary. Whether the handoff and the findings draft are
+ * there is read by `lstat` alone, and only a regular file counts
+ * (`regularFilePresent`; review 2 F3). Fails as {@link productionStatus}
+ * fails.
+ */
+export const productionNext = (
+  configPath: string,
+  environment: Readonly<Record<string, string | undefined>>,
+): Effect.Effect<NextReport, unknown, Scope.Scope> =>
+  Effect.map(
+    statusReads(configPath, environment, (context, stateDir) =>
+      next({ status: context, stateDir, present: regularFilePresent }),
+    ),
+    (read): NextReport =>
+      Schema.is(StateMissing)(read) ? new NextStateMissing({ stateDir: read.stateDir, logPath: read.logPath }) : read.result,
+  )
+
+/** What `status` shows beside its report; see {@link ProductionStatusReport}. */
+type StatusShown = Omit<ProductionStatusReport, "report" | "_tag">
+
+/** What {@link statusReads} built over a log that is there: what status shows beside the report, and `build`'s result. */
+interface StatusRead<A> {
+  readonly shown: StatusShown
+  readonly result: A
+}
+
+/**
+ * The reads `status` makes in production (see the module comment), then
+ * `build` over the status context they make, in the state directory:
+ * `StateMissing` when the log is not there, otherwise what status shows
+ * beside its report and `build`'s result. `status` and `next` both run
+ * through it, so `next` reads exactly what `status` reads.
+ */
+const statusReads = <A, E>(
+  configPath: string,
+  environment: Readonly<Record<string, string | undefined>>,
+  build: (context: StatusContext, stateDir: string) => Effect.Effect<A, E>,
+): Effect.Effect<StateMissing | StatusRead<A>, unknown, Scope.Scope> =>
   Effect.gen(function* () {
     const config = yield* readConfiguration(configPath)
     const { stateDir } = config
@@ -243,15 +292,16 @@ export const productionStatus = (
         admission: { policy: defaultPolicy, retirement: ownerOnly, allocations: allocationsInFallback },
       },
     }
-    return new ProductionStatusReport({
-      ...settled,
+    const shown: StatusShown = {
+      target: settled.target,
+      inForce: settled.inForce,
       findings: Arr.appendAll(settled.findings, Option.toArray(ledger.finding)),
       gitHome: Result.match(homeJudged, { onSuccess: () => new GitHomeUsable({ path: home }), onFailure: (refused) => refused }),
       ...codexHomeShown(codexPaths, codexJudged),
-      report: yield* status(context),
       checkCommands: config.checkCommands,
       storeVersions: { log: logRead.version, ledger: ledger.version },
-    })
+    }
+    return { shown, result: yield* build(context, stateDir) } satisfies StatusRead<A>
   })
 
 /**

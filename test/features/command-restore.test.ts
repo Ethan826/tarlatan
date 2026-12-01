@@ -90,7 +90,7 @@ const commands: ReadonlyArray<SessionCommand> = [
   new Reject(),
   new StepEnded({ opId: opId(1), grantId: GrantId.make("g-1") }),
   new AddRuling({ supersedes: Option.none() }),
-  new Overrule({ findingId: "F1" }),
+  new Overrule({ findingId: "F1", reviewOpId: Option.none() }),
   new GrantRounds({ count: 1 }),
   new Retry(),
   backUpRerun,

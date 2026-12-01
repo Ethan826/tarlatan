@@ -5,22 +5,8 @@
 // prefixes each line `| ` and holds the whole within the byte limit.
 // Split from test-outcome.ts (review finding F11).
 import { Array as Arr, Number, Option, String, pipe } from "effect"
+import { printable } from "../domain/printable.ts"
 import { testLimits } from "../domain/test-runs.ts"
-
-/**
- * Characters an output line may not carry to the terminal (A9, F7; the
- * owner's ruling R3(b)): every control character (Cc: carriage return,
- * escape and the rest of C0, DEL and C1), every format character (Cf,
- * such as the bidirectional overrides and isolates), and the line and
- * paragraph separators (Zl, Zp). Each prints as `?`, so no output can
- * move the cursor over its prefix or a result line. Printable non-ASCII
- * text stays as it is, private-use glyphs such as a prompt's Powerline
- * symbols included (correction 3, F6).
- */
-const unsafeInOutput = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu
-
-/** The character an unsafe one prints as. */
-const replacement = "?"
 
 /** The prefix of each line of output `tl-test` prints, so no output line reads as a verdict (A9). */
 const outputPrefix = "| "
@@ -62,8 +48,13 @@ export const outputTail = (text: string): ReadonlyArray<string> =>
 const withoutFinalEmpty = (lines: Arr.NonEmptyReadonlyArray<string>): ReadonlyArray<string> =>
   String.isEmpty(Arr.lastNonEmpty(lines)) ? Arr.initNonEmpty(lines) : lines
 
-/** One output line with every unsafe character as `?` (F7). */
-const safeLine = (line: string): string => pipe(line, String.replace(unsafeInOutput, replacement))
+/**
+ * One output line with every unsafe character as `?` (F7): each control
+ * or format character and each line or paragraph separator, as
+ * `printable` replaces them, so no output can move the cursor over its
+ * prefix or a result line.
+ */
+const safeLine = (line: string): string => printable(line)
 
 /**
  * The last of `lines` whose printed bytes, prefix and line break

@@ -98,7 +98,7 @@ export const runClient = <E>(context: SessionContext, plan: LaunchPlan<E>, state
     const handoffText = strictUtf8(handoff)
     yield* Option.match(handoffText, {
       onNone: () => Effect.void,
-      onSome: (text) => plan.afterHandoff(state.session, text),
+      onSome: (text) => plan.afterHandoff(state.session, opId, text),
     })
     const endedAt = yield* Clock.currentTimeMillis
     const endKept = yield* keptEnd(context, state.session, opId)

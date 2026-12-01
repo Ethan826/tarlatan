@@ -3,7 +3,7 @@
 // session close-only. These reads check the hash before anything uses
 // the file.
 import { Effect } from "effect"
-import { sha256Of, type StateFiles } from "../runtime/state-files.ts"
+import { sha256Of, type StateFileFailed, type StateFiles } from "../runtime/state-files.ts"
 import { strictText } from "./client-output.ts"
 import type { SessionContext } from "./session-context.ts"
 import { RecordedFileChanged } from "./session-errors.ts"
@@ -13,11 +13,27 @@ export interface RecordedFileReader {
   readonly capabilities: { readonly stateFiles: Pick<StateFiles, "read"> }
 }
 
-/** Whether the file at `path` reads with SHA-256 `sha256`; an unreadable file is not intact. */
-export const fileIntact = (context: RecordedFileReader, path: string, sha256: string) =>
-  Effect.match(context.capabilities.stateFiles.read(path), {
+/**
+ * The SHA-256 of the file at a path, as 64 lower-case hexadecimal digits,
+ * or the failure to read it. The integrity checks judge a recorded file
+ * by this alone, so a reader may keep the digest of a path and never its
+ * bytes (dogfood-14 review 3 F3).
+ */
+export interface RecordedDigests {
+  /** The SHA-256 of the file at `path`; fails when it cannot be read. */
+  readonly digestOf: (path: string) => Effect.Effect<string, StateFileFailed>
+}
+
+/** The digests of the files `context` reads: each file read whole, hashed, and its bytes dropped. */
+export const digestsOf = (context: RecordedFileReader): RecordedDigests => ({
+  digestOf: (path) => Effect.map(context.capabilities.stateFiles.read(path), sha256Of),
+})
+
+/** Whether the file at `path` has SHA-256 `sha256` by `digests`; an unreadable file is not intact. */
+export const fileIntact = (digests: RecordedDigests, path: string, sha256: string) =>
+  Effect.match(digests.digestOf(path), {
     onFailure: () => false,
-    onSuccess: (bytes) => sha256Of(bytes) === sha256,
+    onSuccess: (digest) => digest === sha256,
   })
 
 /**

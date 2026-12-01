@@ -1,0 +1,21 @@
+state: AwaitingHandoff
+session: id-1 tranche t-1
+last attempt: implementer id-2 Crashed unusable
+rounds: 0 used of 2, 2 remaining
+awaited review: none
+handoff: <dir>/id-1.id-2.handoff.md
+judged presuming the lock, --attest and a passing snapshot
+implement: refused (WrongState)
+review: refused (WrongState)
+correct: refused (WrongState, SnapshotRefused)
+reject: refused (WrongState)
+step-ended: no incomplete attempt
+session close --finished: refused (WrongState, SnapshotRefused)
+session close --abandoned: allowed
+session close --interrupted: refused (WrongState)
+session close --unconverged: refused (WrongState, CorrectionsRemain)
+ruling add: allowed
+overrule <findingId>: refused (WrongState)
+rounds grant 1: allowed
+retry: refused (WrongState)
+back-up open: allowed

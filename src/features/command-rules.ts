@@ -48,6 +48,7 @@ import {
   Refusal,
   ReportsNotIntact,
   RestoreHeld,
+  ReviewNotAwaited,
   RoundsLimitUnsafe,
   RulingSuperseded,
   RulingUnknown,
@@ -75,7 +76,8 @@ import {
 export {
   LockNotHeld, WrongState, WorktreeCheckFailed, PinMismatch, HeldBy, ReportsNotIntact, NotAttested,
   SnapshotRefused, TreeChanged, CorrectionsExhausted, CorrectionsRemain, RoundsLimitUnsafe, NotIncomplete, WrongGrant, AlreadyAttested,
-  HeadMoved, RulingUnknown, RulingSuperseded, FindingNotRecorded, FindingOverruledAlready, RestoreHeld, NoKeptStart,
+  HeadMoved, RulingUnknown, RulingSuperseded, FindingNotRecorded, FindingOverruledAlready, ReviewNotAwaited, RestoreHeld,
+  NoKeptStart,
   NotABackUpTarget, NoKeptTree, Refusal,
 } from "./command-refusals.ts"
 
@@ -180,7 +182,8 @@ type Rule = (state: SessionState, checks: CommandChecks) => ReadonlyArray<Refusa
  * `ruling add` in an open session with no incomplete attempt,
  * superseding only a recorded ruling not yet superseded; `overrule` of a
  * recorded finding, not yet overruled, of a review asking for changes
- * that awaits its handoff (v0.2.0); `rounds grant` in an open session
+ * that awaits its handoff (v0.2.0), a qualified id naming that review
+ * (dogfood-14); `rounds grant` in an open session
  * with no incomplete attempt, while the raised limit stays a safe
  * integer; `retry` in `Interrupted` with exactly one ended attempt,
  * attested, with the worktree check passing and the attempt's start tree
@@ -450,16 +453,21 @@ const supersedable =
     })
 
 /**
- * `overrule`: the review awaiting its handoff recorded the finding in its
- * `FindingsRecorded`, and the finding is not already overruled. Judged
- * only while a review that asked for changes awaits its handoff; in any
- * other state the state rule alone refuses.
+ * `overrule`: a qualified id names the review awaiting its handoff, else
+ * `ReviewNotAwaited` alone, naming both reviews (dogfood-14 owner ruling
+ * 6); then that review recorded the finding in its `FindingsRecorded`,
+ * and the finding is not already overruled. Judged only while a review
+ * that asked for changes awaits its handoff; in any other state the state
+ * rule alone refuses, a qualified id included.
  */
 const overrulable =
   (overrule: Overrule): Rule =>
   (state) =>
     Schema.is(AwaitingHandoff)(state) && awaitsCorrection(state)
-      ? findingRefusals(state.session, state.opId, overrule.findingId)
+      ? Option.match(Option.filter(overrule.reviewOpId, (named) => named !== state.opId), {
+          onNone: () => findingRefusals(state.session, state.opId, overrule.findingId),
+          onSome: (named) => [new ReviewNotAwaited({ reviewOpId: named, awaitedOpId: state.opId })],
+        })
       : []
 
 /** Why finding `findingId` of review `reviewOpId` may not be overruled; none when it may. */

@@ -369,7 +369,7 @@ const decidedOnTheTarget = (harness: Harness) =>
     const firstReview = yield* launchedAt(harness, Roles.Reviewer, 0)
     const secondReview = yield* launchedAt(harness, Roles.Reviewer, 1)
     yield* addRuling(harness.context, { text: laterRuling, supersedes: Option.none() })
-    const laterOverrule = yield* overrule(harness.context, { findingId: "F2", note: laterOverruleNote })
+    const laterOverrule = yield* overrule(harness.context, { findingId: "F2", note: laterOverruleNote, reviewOpId: Option.none() })
     expect(laterOverrule).toMatchObject({ reviewOpId: secondReview.opId, findingId: "F2" })
     yield* backedUpTo(harness, toAttemptOf(firstReview))
     expect(readFileSync(draftPath, "utf8")).toBe(firstDraft)
@@ -382,10 +382,10 @@ const decidedOnTheTarget = (harness: Harness) =>
       findingId: "F2",
       rulingId: laterOverrule.rulingId,
     })
-    yield* refusedFor(harness, overrule(harness.context, { findingId: "F2", note: "R1 never said it." }), [
+    yield* refusedFor(harness, overrule(harness.context, { findingId: "F2", note: "R1 never said it.", reviewOpId: Option.none() }), [
       "FindingNotRecorded",
     ])
-    const overruled = yield* overrule(harness.context, { findingId: "F1", note: "A name is not required." })
+    const overruled = yield* overrule(harness.context, { findingId: "F1", note: "A name is not required.", reviewOpId: Option.none() })
     expect(overruled).toMatchObject({ reviewOpId: firstReview.opId, findingId: "F1" })
     writeGreeting(harness, correctedGreeting)
     const findingsFile = yield* ownerFindings(harness)
@@ -465,7 +465,7 @@ const unconvergedOnTheTarget = (harness: Harness) =>
     yield* afterFindings(harness)
     yield* corrected(harness)
     yield* reviewed(harness)
-    yield* overrule(harness.context, { findingId: "F1", note: "Settled for R2." })
+    yield* overrule(harness.context, { findingId: "F1", note: "Settled for R2.", reviewOpId: Option.none() })
     yield* corrected(harness, editing("Hello, Grace.\n", "Named Grace."))
     const firstReview = yield* launchedAt(harness, Roles.Reviewer, 0)
     yield* backedUpTo(harness, toAttemptOf(firstReview), true)

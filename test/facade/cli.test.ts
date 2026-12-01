@@ -17,6 +17,7 @@ import {
   RunCorrect,
   RunImplement,
   RunReview,
+  ShowNext,
   ShowStatus,
   usage,
   UsageError,
@@ -50,6 +51,16 @@ describe("parseArguments", () => {
 
   it("parses status", () => {
     expect(parsed("status")?.command).toEqual(new ShowStatus())
+  })
+
+  it("parses next with and without --json, and refuses --json with any other command", () => {
+    expect(parsed("next")?.command).toEqual(new ShowNext({ json: false }))
+    expect(parsed("next", "--json")?.command).toEqual(new ShowNext({ json: true }))
+    refused(...config, "next", "--json", "--json")
+    refused(...config, "next", "--verbose")
+    refused(...config, "status", "--json")
+    refused(...config, "implement", "--json")
+    refused(...config, "--json", "next")
   })
 
   it("parses step-ended with its grant", () => {
@@ -156,7 +167,7 @@ describe("usage", () => {
 
   it("names ruling add and overrule with their flags", () => {
     expect(usage).toContain("ruling add --text <text> [--supersedes <rulingId>]")
-    expect(usage).toContain("overrule <findingId> --note <reason>")
+    expect(usage).toContain("overrule [<reviewOpId>:]<findingId> --note <reason>")
   })
 
   it("names rounds grant and the unconverged close", () => {

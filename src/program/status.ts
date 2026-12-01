@@ -20,12 +20,13 @@
 // transaction that takes the write lock, and nothing that publishes or
 // appends (review item B11). So it works while another command runs and
 // whatever else is broken.
-import { Array as Arr, Effect, Formatter, Match, Option, Result, Schema } from "effect"
+import { Array as Arr, Effect, Formatter, Option, Result, Schema } from "effect"
 import { Client, Clients } from "../domain/clients.ts"
 import { Launched, type ProjectEvent } from "../domain/events.ts"
 import { Hold } from "../domain/holds.ts"
-import { GrantId, OpId } from "../domain/ids.ts"
+import { GrantId, OpId, type Revision } from "../domain/ids.ts"
 import { SessionKeptRefs } from "../domain/kept-snapshots.ts"
+import { AwaitedFinding, type AwaitedReview } from "../domain/next.ts"
 import { ProcessEvidence } from "../domain/process.ts"
 import { BackUpTarget } from "../domain/session.ts"
 import type { ReportRecorded } from "../domain/session-events.ts"
@@ -42,10 +43,11 @@ import { HeadMoved, movedHead } from "../features/command-refusals.ts"
 import { correctionLimit } from "../features/command-rules.ts"
 import { attemptsWithoutEndTree, keptRefsBySession } from "../features/kept-refs.ts"
 import { keptSnapshotsIn, targetsWithoutKeptTree } from "../features/kept-trees.ts"
+import { awaitedReview, awaitedReviewOf } from "../features/next.ts"
 import { processEvidence } from "../features/process-evidence.ts"
 import { rateLimitedAt } from "../features/rate-limited.ts"
 import { lineOf, lineReport, type SessionLine } from "../features/session-line.ts"
-import { openSessionOf } from "../features/session-phases.ts"
+import { incompleteOf, openSessionOf } from "../features/session-phases.ts"
 import { foldSession } from "../features/session.ts"
 import { rateLimitedReport } from "../format/back-up-command.ts"
 import { snapshotCoverage } from "../format/brief.ts"
@@ -59,8 +61,7 @@ import {
   type WorktreeReading,
 } from "./command-start.ts"
 import { attemptBriefIntact } from "./brief-files.ts"
-import { fileIntact } from "./recorded-files.ts"
-import type { RecordedFileReader } from "./recorded-files.ts"
+import { digestsOf, fileIntact, type RecordedDigests } from "./recorded-files.ts"
 import { UnreadAtHead, type WorktreeCheckUnrun } from "./session-context.ts"
 import type { StatusContext } from "./status-context.ts"
 import {
@@ -213,6 +214,14 @@ export const StatusReport = Schema.Struct({
    * retry, or with no session open.
    */
   rateLimited: Schema.Option(RateLimitedReport),
+  /**
+   * The findings of the awaited review, the review whose correction the
+   * state awaits, else the last review on the current line, each with its
+   * qualified id `<reviewOpId>:<findingId>` (which `overrule` takes), its
+   * severity and whether it is overruled (dogfood-14 owner ruling 7); empty
+   * with no session open, no review on the line, or none recorded.
+   */
+  awaitedFindings: Schema.Array(AwaitedFinding),
   /** Every kept ref by session, orphans marked, or why the listing was skipped (dogfood-8). */
   keptRefs: KeptRefsStatus,
   /**
@@ -253,19 +262,53 @@ export const StatusReport = Schema.Struct({
 export type StatusReport = typeof StatusReport.Type
 
 /**
+ * What one `status` read observed: the report, the log's events it was
+ * built from, the HEAD the worktree check read, if any, which the report
+ * shows only through `headMoved`, the session line folded from those
+ * events, and the awaited review the report's `awaitedFindings` came
+ * from. `next` judges its verdicts and shows its summary from these
+ * (dogfood-14 owner ruling 1), so the line is folded once for both
+ * (review 4 F3).
+ */
+export interface StatusObserved {
+  readonly report: StatusReport
+  readonly events: ReadonlyArray<ProjectEvent>
+  readonly head: Option.Option<Revision>
+  readonly line: Option.Option<SessionLine>
+  readonly awaitedReview: Option.Option<AwaitedReview>
+}
+
+/**
  * Builds the status report (see the module comment) from reads alone.
  * A missing ledger reads as no rows, and `ledgerFound` says so. Fails
  * only when the log or the ledger cannot be read.
  */
-export const status = (context: StatusContext) =>
+export const status = (context: StatusContext) => Effect.map(statusObserved(context), (observed) => observed.report)
+
+/**
+ * {@link status}'s reads and report, with the events and the HEAD it read
+ * beside the report (see {@link StatusObserved}); the same reads, made
+ * once.
+ */
+export const statusObserved = (context: StatusContext) => statusObservedWith(context, digestsOf(context))
+
+/**
+ * {@link statusObserved} with the recorded files judged by `digests`
+ * (dogfood-14 review 3 F3): `next` passes digests it keeps per path, so
+ * the integrity lists here and its own `reportsIntact` and `briefsIntact`
+ * judge one read of each file, and no file's bytes outlive its hashing.
+ */
+export const statusObservedWith = (context: StatusContext, digests: RecordedDigests) =>
   Effect.gen(function* () {
     const read = yield* readLog(context.capabilities.log)
     const fold = foldSession(read.events)
     const worktree = yield* Effect.catch(headedReading(context, read.events), unrunCheck)
     const listing = yield* Effect.result(context.capabilities.readProcesses())
     const ledger = yield* context.capabilities.ledgerRows
-    const openLine = openSessionLine(fold.state, read.events)
-    return {
+    const line = lineOf(read.events)
+    const openLine = openSessionLine(fold.state, line)
+    const awaited = awaitedReviewIn(fold.state, line)
+    const report = {
       state: fold.state,
       ledgerFound: Option.isSome(ledger),
       incomplete: Arr.map(incompleteOf(fold.state), incompleteAttempt),
@@ -285,6 +328,7 @@ export const status = (context: StatusContext) =>
       line: Option.map(openLine, ({ session, line }) => lineReport(line, correctionLimit(session))),
       heldRestore: Option.flatMap(openSessionOf(fold.state), (session) => session.heldRestore),
       rateLimited: Option.map(Option.flatMap(openLine, ({ line }) => rateLimitedAt(line)), rateLimitedReport),
+      awaitedFindings: Option.match(awaited, { onNone: () => [], onSome: (review) => review.findings }),
       keptRefs: yield* keptRefsOf(context, read.events),
       noKeptEndTree: Option.match(openSessionOf(fold.state), {
         onNone: () => [],
@@ -294,14 +338,28 @@ export const status = (context: StatusContext) =>
         onNone: () => [],
         onSome: (session) => targetsWithoutKeptTree(session, keptSnapshotsIn(read.events)),
       }),
-      reports: yield* Effect.forEach(reportsOf(fold.state), (report) => integrityOf(context, report)),
-      briefs: yield* Effect.forEach(attemptsOf(fold.state), (attempt) => briefIntegrityOf(context, attempt)),
+      reports: yield* Effect.forEach(reportsOf(fold.state), (report) => integrityOf(digests, report)),
+      briefs: yield* Effect.forEach(attemptsOf(fold.state), (attempt) => briefIntegrityOf(digests, attempt)),
       reviewProfile: reviewProfileStatus(context.settings.pins),
-      rollouts: yield* reviewRolloutStatuses(context, openSessionOf(fold.state), read.events),
+      rollouts: yield* reviewRolloutStatuses(digests, openSessionOf(fold.state), read.events),
       evidenceCaveat,
       coverage: snapshotCoverage,
     } satisfies StatusReport
+    return { report, events: read.events, head: worktree.head, line, awaitedReview: awaited } satisfies StatusObserved
   })
+
+/**
+ * The awaited review in `state`, the session line being `line`
+ * (dogfood-14 owner rulings 4 and 7): the review `awaitedReviewOf` names,
+ * with each finding as `awaitedReview` shows it; none with no session open
+ * or no review awaited. Status shows its findings as `awaitedFindings` and
+ * `next` shows the whole review, both from this one fold of the line
+ * (review 4 F3).
+ */
+const awaitedReviewIn = (state: SessionState, line: Option.Option<SessionLine>): Option.Option<AwaitedReview> =>
+  Option.map(Option.product(openSessionOf(state), awaitedReviewOf(state, line)), ([session, reviewOpId]) =>
+    awaitedReview(session, reviewOpId),
+  )
 
 /**
  * The open session with its line, folded once from `events` for both the
@@ -310,9 +368,9 @@ export const status = (context: StatusContext) =>
  */
 const openSessionLine = (
   state: SessionState,
-  events: ReadonlyArray<ProjectEvent>,
+  sessionLine: Option.Option<SessionLine>,
 ): Option.Option<{ readonly session: OpenSession; readonly line: SessionLine }> => {
-  const withLine = (session: OpenSession) => Option.map(lineOf(events), (line) => ({ session, line }))
+  const withLine = (session: OpenSession) => Option.map(sessionLine, (line) => ({ session, line }))
   return Option.flatMap(openSessionOf(state), withLine)
 }
 
@@ -354,13 +412,6 @@ const keptRefsOf = (context: StatusContext, events: ReadonlyArray<ProjectEvent>)
 /** Why the ref listing is skipped with no worktree recorded. */
 const noWorktreeReason = "no supervisor worktree is recorded"
 
-/** The incomplete attempts a state carries; none outside an incomplete or interrupted session. */
-const incompleteOf = (state: SessionState): ReadonlyArray<SessionAttempt> =>
-  Match.value(state).pipe(
-    Match.tag("AttemptIncomplete", "Interrupted", (open) => open.incomplete),
-    Match.orElse(() => []),
-  )
-
 /** The open session's recorded reports. */
 const reportsOf = (state: SessionState): ReadonlyArray<ReportRecorded> =>
   Option.match(openSessionOf(state), { onNone: () => [], onSome: (session) => session.reports })
@@ -401,16 +452,16 @@ const attemptsOf = (state: SessionState): ReadonlyArray<SessionAttempt> =>
   Option.match(openSessionOf(state), { onNone: () => [], onSome: (session) => session.attempts })
 
 /** Whether an attempt's brief is recorded and present with its recorded hash. */
-const briefIntegrityOf = (context: RecordedFileReader, attempt: SessionAttempt) =>
+const briefIntegrityOf = (digests: RecordedDigests, attempt: SessionAttempt) =>
   Effect.map(
-    attemptBriefIntact(context, attempt),
+    attemptBriefIntact(digests, attempt),
     (briefIntact): BriefIntegrity => ({ opId: attempt.intent.opId, briefIntact }),
   )
 
 /** Whether a report's two files are present with their recorded hashes. */
-const integrityOf = (context: RecordedFileReader, report: ReportRecorded) =>
+const integrityOf = (digests: RecordedDigests, report: ReportRecorded) =>
   Effect.all({
     opId: Effect.succeed(report.opId),
-    rawIntact: fileIntact(context, report.rawPath, report.rawSha256),
-    handoffIntact: fileIntact(context, report.handoffPath, report.handoffSha256),
+    rawIntact: fileIntact(digests, report.rawPath, report.rawSha256),
+    handoffIntact: fileIntact(digests, report.handoffPath, report.handoffSha256),
   })

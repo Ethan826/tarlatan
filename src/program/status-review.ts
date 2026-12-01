@@ -12,7 +12,7 @@ import { verifiedReviewProfile } from "../domain/profiles.ts"
 import { Sha256 } from "../domain/session.ts"
 import type { OpenSession } from "../domain/session-state.ts"
 import { type ReviewRollout, reviewRollouts, type RolloutEvent } from "../features/review-rollout.ts"
-import { fileIntact, type RecordedFileReader } from "./recorded-files.ts"
+import { fileIntact, type RecordedDigests } from "./recorded-files.ts"
 import type { SessionSettings } from "./session-context.ts"
 
 /**
@@ -71,39 +71,39 @@ export const reviewProfileStatus = (pins: SessionSettings["pins"]): ReviewProfil
  * session open. Never fails.
  */
 export const reviewRolloutStatuses = (
-  context: RecordedFileReader,
+  digests: RecordedDigests,
   session: Option.Option<OpenSession>,
   events: ReadonlyArray<ProjectEvent>,
 ): Effect.Effect<ReadonlyArray<ReviewRolloutStatus>> =>
   Option.match(session, {
     onNone: () => Effect.succeed([]),
-    onSome: (open) => Effect.forEach(reviewRollouts(open, events), statusOf(context)),
+    onSome: (open) => Effect.forEach(reviewRollouts(open, events), statusOf(digests)),
   })
 
 /** One review's rollout as status shows it. */
 const statusOf =
-  (context: RecordedFileReader) =>
+  (digests: RecordedDigests) =>
   (review: ReviewRollout): Effect.Effect<ReviewRolloutStatus> =>
-    Effect.map(rolloutOf(context, review.recorded), (rollout) => ({ opId: review.opId, rollout }))
+    Effect.map(rolloutOf(digests, review.recorded), (rollout) => ({ opId: review.opId, rollout }))
 
 /** The rollout event recorded for one review, if any, as status shows it. */
 const rolloutOf = (
-  context: RecordedFileReader,
+  digests: RecordedDigests,
   recorded: Option.Option<RolloutEvent>,
 ): Effect.Effect<ReviewRolloutStatus["rollout"]> =>
   Option.match(recorded, {
     onNone: () => Effect.succeed(new RolloutNotRecorded()),
-    onSome: recordedStatus(context),
+    onSome: recordedStatus(digests),
   })
 
-/** A recorded rollout event as status shows it, the copy's digest checked. */
+/** A recorded rollout event as status shows it, the copy's digest checked by `digests`. */
 const recordedStatus =
-  (context: RecordedFileReader) =>
+  (digests: RecordedDigests) =>
   (event: RolloutEvent): Effect.Effect<RolloutOnRecord | RolloutMissingOnRecord> =>
     Match.valueTags(event, {
       ReviewRolloutRecorded: (recorded) =>
         Effect.map(
-          fileIntact(context, recorded.rolloutPath, recorded.rolloutSha256),
+          fileIntact(digests, recorded.rolloutPath, recorded.rolloutSha256),
           (intact) =>
             new RolloutOnRecord({ rolloutPath: recorded.rolloutPath, rolloutSha256: recorded.rolloutSha256, intact }),
         ),

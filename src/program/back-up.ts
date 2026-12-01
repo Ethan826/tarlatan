@@ -32,6 +32,7 @@
 // Nothing here launches; a later launch writes new refs under a fresh opId.
 import { Effect, Match, Option, Schema } from "effect"
 import type { Findings } from "../domain/findings.ts"
+import type { OpId } from "../domain/ids.ts"
 import {
   BackedUp,
   BackUpIncomplete,
@@ -89,8 +90,12 @@ export const backUp = (context: SessionContext, options: BackUpOptions) =>
     holding: (event) => new BackUpHeld({ event }),
   })
 
-/** The open session's kept snapshot of the tree a back-up to `target` restores, if it was kept. */
-const keptTargetOf = (
+/**
+ * The open session's kept snapshot of the tree a back-up to `target`
+ * restores, if it was kept: what `back-up`'s rules read as `keptTarget`,
+ * and what `next` reads for the same verdict (dogfood-14 owner ruling 1).
+ */
+export const keptTargetOf = (
   events: ReadonlyArray<ProjectEvent>,
   state: SessionState,
   target: BackUpTarget,
@@ -108,14 +113,20 @@ const keptTargetOf = (
 const republishFindings = (context: SessionContext, session: OpenSession, target: BackUpTarget) =>
   Option.match(targetFindings(session, target), {
     onNone: () => Effect.void,
-    onSome: (findings) => publishFindingsDraft(context, session, findings),
+    onSome: ({ reviewOpId, findings }) => publishFindingsDraft(context, session, reviewOpId, findings),
   })
 
-/** The findings `target` recorded in `session`, when it is a review that recorded them. */
-const targetFindings = (session: OpenSession, target: BackUpTarget): Option.Option<Findings> =>
+/**
+ * The findings `target` recorded in `session` with its op, which the draft
+ * names (dogfood-14 owner ruling 7), when it is a review that recorded them.
+ */
+const targetFindings = (
+  session: OpenSession,
+  target: BackUpTarget,
+): Option.Option<{ readonly reviewOpId: OpId; readonly findings: Findings }> =>
   Match.valueTags(target, {
     BackUpToOpen: () => Option.none(),
-    BackUpToAttempt: (to) => recordedFindings(session, to.opId),
+    BackUpToAttempt: (to) => Option.map(recordedFindings(session, to.opId), (findings) => ({ reviewOpId: to.opId, findings })),
   })
 
 /** The back-up request a held restore is, if it is a back-up's. */

@@ -13,8 +13,10 @@ import {
   Findings,
   MalformedFindings,
   NoFindingsBlock,
+  qualifiedFindingId,
   type Finding,
 } from "../domain/findings.ts"
+import type { OpId } from "../domain/ids.ts"
 
 /** The info string that marks the findings block. */
 const jsonInfo = "json"
@@ -79,13 +81,15 @@ export const decodeFindingsBlock = (
   )
 
 /**
- * The owner's draft findings.md for `findings`: a heading, then for each
- * finding a `## id (severity)` heading, a `File:` line when it names a
- * file, and its summary, separated by blank lines and ending in one
- * newline. An empty list renders as "No findings." under the heading.
+ * The owner's draft findings.md for `findings`, which review `reviewOpId`
+ * recorded: a heading, then for each finding a `## <reviewOpId>:<id>
+ * (severity)` heading, the qualified id `overrule` takes (dogfood-14
+ * owner ruling 7), a `File:` line when it names a file, and its summary,
+ * separated by blank lines and ending in one newline. An empty list
+ * renders as "No findings." under the heading.
  */
-export const renderFindingsDraft = (findings: Findings): string =>
-  `${Array.join([draftHeading, ...draftBody(findings)], paragraphBreak)}\n`
+export const renderFindingsDraft = (reviewOpId: OpId, findings: Findings): string =>
+  `${Array.join([draftHeading, ...draftBody(reviewOpId, findings)], paragraphBreak)}\n`
 
 /** The text of the last json block in `text`, its lines joined. */
 const lastJsonBody = (text: string): Option.Option<string> =>
@@ -230,17 +234,19 @@ const seeId = (scan: IdScan, id: string): IdScan =>
     : { ...scan, seen: HashSet.add(scan.seen, id) }
 
 /** The draft's paragraphs after the heading. */
-const draftBody = (findings: Findings): ReadonlyArray<string> =>
+const draftBody = (reviewOpId: OpId, findings: Findings): ReadonlyArray<string> =>
   Array.isReadonlyArrayNonEmpty(findings)
-    ? Array.flatMap(findings, findingParagraphs)
+    ? Array.flatMap(findings, findingParagraphs(reviewOpId))
     : [noFindings]
 
-/** One finding's heading, its file line when it has a file, its summary. */
-const findingParagraphs = (finding: Finding): ReadonlyArray<string> => [
-  `## ${finding.id} (${finding.severity})`,
-  ...Option.toArray(Option.map(finding.file, fileLine)),
-  finding.summary,
-]
+/** One finding's heading with its qualified id, its file line when it has a file, its summary. */
+const findingParagraphs =
+  (reviewOpId: OpId) =>
+  (finding: Finding): ReadonlyArray<string> => [
+    `## ${qualifiedFindingId(reviewOpId, finding.id)} (${finding.severity})`,
+    ...Option.toArray(Option.map(finding.file, fileLine)),
+    finding.summary,
+  ]
 
 /** The line naming a finding's file, as inline code. */
 const fileLine = (file: string) => `File: \`${file}\``

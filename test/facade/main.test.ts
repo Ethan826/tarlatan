@@ -52,7 +52,7 @@ describe("bun src/facade/main.ts", () => {
     expect({ error: run.error, status: run.status, stdout: run.stdout }).toEqual({ error: undefined, status: 2, stdout: "" })
     expect(run.stderr).toContain("--text is required")
     expect(run.stderr).toContain("ruling add --text <text> [--supersedes <rulingId>]")
-    expect(run.stderr).toContain("overrule <findingId> --note <reason>")
+    expect(run.stderr).toContain("overrule [<reviewOpId>:]<findingId> --note <reason>")
   }, entryMillis)
 
   it("names rounds grant and the unconverged close in the usage it prints", () => {

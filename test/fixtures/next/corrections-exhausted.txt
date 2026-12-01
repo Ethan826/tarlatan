@@ -1,0 +1,29 @@
+state: AwaitingHandoff
+session: id-1 tranche t-1
+last attempt: reviewer id-14 ChangesRequested usable
+rounds: 2 used of 2, 0 remaining
+awaited review: id-14
+finding id-14:F1 major open
+handoff: <dir>/id-1.id-14.handoff.md
+findings draft: <dir>/id-1.findings-draft.md
+judged presuming the lock, --attest and a passing snapshot
+implement: refused (WrongState)
+review: refused (WrongState)
+correct: refused (CorrectionsExhausted)
+reject: allowed
+step-ended: no incomplete attempt
+session close --finished: refused (WrongState)
+session close --abandoned: allowed
+session close --interrupted: refused (WrongState)
+session close --unconverged: allowed
+ruling add: allowed
+overrule id-14:F1: allowed
+rounds grant 1: allowed
+retry: refused (WrongState)
+back-up open: allowed
+back-up id-2: allowed
+back-up id-4: allowed
+back-up id-7: allowed
+back-up id-9: allowed
+back-up id-12: allowed
+back-up id-14: allowed
