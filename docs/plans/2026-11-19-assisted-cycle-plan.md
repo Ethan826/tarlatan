@@ -2989,3 +2989,14 @@ ruling R9 and filed as tech debt. The owner's check passed (3,087
 tests). Closed finished; the coordinator pointed the facade README at
 `--json` for marked ids; committed. About $34 of Claude and five Codex
 reviews.
+
+## Dogfood-15: no output limit that ends in a signal (v0.2.3, 2026-12-01)
+
+The owner approved moving `main` to ee1cd08 and the v0.2.3 fix next.
+The coordinator drafted [the task](2026-12-01-dogfood-15-task.md); a
+fresh Opus review ([record](2026-12-01-dogfood-15-task-review.md),
+99,197 tokens) confirmed by experiment that Bun's `execFile` SIGTERMs a
+child past its default 1 MiB, and that the draft's gate would have
+missed it. Owner rulings: no `execFile` (spawn and drain), bounded reads
+drain and keep the first N bytes, `detached` optional, implement from
+v0.2.2 and forward-port to `main`.
