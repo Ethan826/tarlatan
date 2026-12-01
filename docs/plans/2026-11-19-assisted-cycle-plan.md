@@ -2870,3 +2870,31 @@ temporary directory stays and the leak is stated (I6). Coordinator's
 calls: `NODE_USE_ENV_PROXY` allowed in `env` (I2), an inherited
 `BASH_MAX_TIMEOUT_MS` removed with test commands (I1), the review
 brief's A13 sentence following the attempt's kept launch file (I7).
+
+The owner approved the task and the launch. Session `mx3ygfsx-5rs03b`
+on base 0e98153. Implement ($17.74); the owner's check passed first
+time. Review 1: two blockers (`node --version` run on a candidate before
+its path was judged, so a planted `node` in the worktree could run
+outside the sandbox; a cache root that is itself a link to `~/.claude`)
+and seven others; correction 1 ($4.53). Review 2: six; correction 2
+($4.72), which resolved paths without opening them and so kept their
+written case. Owner ruling R1: every refusing containment check also
+compares paths ignoring case, failing closed. Review 3: R1 not yet built
+and five others; the owner granted a round; correction 3 ($4.48).
+Review 4: the `/System/Volumes/Data` alias defeats text containment
+(same device and inode), and `execFile`'s output limit makes Bun send
+SIGTERM to the removal process; owner ruling R2 (containment by
+filesystem identity, `lstat` of each ancestor, R1 kept as a first layer)
+and a granted round; correction 4 ($5.83). The coordinator's ruling R3
+flipped the process gate's row for `remove-tree.ts` to `spawn`. Review
+5: inode numbers lose precision as JavaScript numbers, and four minor;
+the owner granted one last round for exactly those; correction 5
+($3.06). Its new identity test's fake lookup was wrong (it gave `/` the
+compared identity); the coordinator fixed the fixture (R4; a mutant
+comparing numbers fails it). Review 6: three minor, overruled by the
+owner's ruling R5 and filed as follow-ups (patterns checked by their
+effective meaning, extended globs detected in context, the launch's
+working-directory and user lookups mapped to `TestLaunchPathRefused`).
+The owner's check passed (2,937 tests, one Linux-only skipped). Closed
+finished with the owner's approval; committed as 461f6a5. About $40 of
+Claude and six Codex reviews.

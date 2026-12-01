@@ -272,6 +272,19 @@ for typed tools (the MCP facade), or the reviewer-environment work
 showing that the pinned Codex model changes review quality materially
 (pacing and model choice for Codex).
 
+## Follow-ups from dogfood-11 (owner ruling R5, 2026-12-01)
+
+- Check `testCommands` patterns by their effective meaning: escaped and
+  grouped forms (`\-x`, `(-a|a)`, `\/tmp`) pass the raw-prefix check today;
+  `tl-test`'s file-argument check (D1) still refuses dash-leading arguments.
+- Detect extended-glob syntax in context, so a bracket class or an escape
+  holding those characters is not refused.
+- Map a failed working-directory or user lookup during launch preparation
+  to `TestLaunchPathRefused` instead of a defect.
+- From the targets (2026-11-30): a usage-limit exit recorded as
+  `Unclassified` and counted, with `retry` refused (`WrongState`); Pinnule
+  recovered with `back-up`. Candidate for a v0.2.x fix.
+
 ## Staging and releases (owner, 2026-11-24)
 
 Three streams share the owner's attention and the usage windows:
