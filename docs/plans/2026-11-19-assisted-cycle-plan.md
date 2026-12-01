@@ -2847,3 +2847,26 @@ check passed (2,653 tests, one Linux-only test skipped). Closed
 finished with the owner's approval; committed as 5744cd9, with the R7
 restriction added to the facade README by the coordinator. About $38
 of Claude and four Codex reviews.
+
+## Dogfood-11: test commands, the profile, the launch and the briefs (2026-11-30)
+
+The owner approved landing dogfood-10 and moving `main` to 08511e3, then
+starting dogfood-11. The coordinator drafted
+[the task](2026-11-30-dogfood-11-task.md); a fresh Opus review agent
+([record](2026-11-30-dogfood-11-task-review.md), about 194k tokens)
+found three blocking, nine important and five minor problems. B2
+refuted the coordinator's proposed removal by `/bin/rm -rf` (macOS `rm`
+follows a directory swapped for a link; reproduced 10 of 10 by the
+coordinator).
+
+Owner rulings (2026-11-30): fixed launcher and launch file per state
+directory, the launch file copied per op after admission (B1);
+removal by `/usr/bin/python3 -I` `shutil.rmtree` only when
+`avoids_symlink_attacks` is true, after a rename and a device and inode
+check, from a new process module `src/runtime/remove-tree.ts` joining
+the process gate (B2); Node's version read by `node --version` through
+the generalized version-read module (I3); an interrupted step's
+temporary directory stays and the leak is stated (I6). Coordinator's
+calls: `NODE_USE_ENV_PROXY` allowed in `env` (I2), an inherited
+`BASH_MAX_TIMEOUT_MS` removed with test commands (I1), the review
+brief's A13 sentence following the attempt's kept launch file (I7).
