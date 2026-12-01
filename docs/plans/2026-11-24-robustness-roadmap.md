@@ -247,8 +247,8 @@ provisional and is planned only after v0.3.0 ships.
 |---|---|---|---|
 | v0.2.0 | Recovery and owner rulings | On `main`: findings in the log, `ruling add`, `overrule`, re-review, `rounds grant`, `close --unconverged`, snapshots kept by ref, the restore. To land: dogfood-8b (the line, `retry`), dogfood-8c (`back-up`), the controlled reviewer environment. Then the release steps | Owner rulings |
 | v0.2.x | Fixes only | The `ps -A` stall: list only tarlatan's process groups | Proposed |
-| v0.3.0 | Agent-administered tl, and agent-run tests | Agent-run tests (named test files), with their own sandbox design (owner, 2026-11-29), offline: network grants deferred after probe 3 (owner, 2026-12-01); the delegation event with the acting principal recorded; owner acts gated on a TTY; a machine output mode with `await`; `tl next`; a `tl check` step with its results attached to the session; a logged owner or coordinator change; per-step cost in `status` | Proposed |
-| v0.4.0 | Better work before and during the session | `tl task review` as a step with its usage recorded; the session-open lint; tasks that state their input domain and reviewers who triage findings against it; Linux launches for implement and correct, with agent-run tests under bubblewrap probed on a Linux machine (owner, 2026-11-30: v0.4.0 or later) | Proposed |
+| v0.3.0 | Agent-administered tl, and agent-run tests | `tl task review` (moved from v0.4.0 by the owner, 2026-12-01; next after v0.2.3); Agent-run tests (named test files), with their own sandbox design (owner, 2026-11-29), offline: network grants deferred after probe 3 (owner, 2026-12-01); the delegation event with the acting principal recorded; owner acts gated on a TTY; a machine output mode with `await`; `tl next`; a `tl check` step with its results attached to the session; a logged owner or coordinator change; per-step cost in `status` | Proposed |
+| v0.4.0 | Better work before and during the session | the session-open lint; tasks that state their input domain and reviewers who triage findings against it; Linux launches for implement and correct, with agent-run tests under bubblewrap probed on a Linux machine (owner, 2026-11-30: v0.4.0 or later) | Proposed |
 | v0.5.0 | Distribution and autonomy | The MCP facade and plugin; pacing policy for Codex; the run loop (B12 to B18) | Provisional |
 
 Why this order: v0.3.0 makes the coordinator pattern the targets and
@@ -323,6 +323,32 @@ still show two hostile ids alike. The risk needs a reviewer coaxed into
 recording such ids, and its worst outcome is a logged overrule of the
 wrong finding. Rejecting the ids at recording removes the class; it is a
 recording change, so it belongs with v0.4.0's reviewer triage.
+
+## `tl task review` moves to v0.3.0 (owner, 2026-12-01)
+
+The owner asked for a reviewer of the plan or task before it enters the
+implement loop, above all when Claude drives `tl` and helps draft the
+task. Today the coordinator spawns a fresh Claude agent outside tarlatan,
+and the owner pastes Pinnule's plans into Codex Desktop by hand. Neither
+is independent of the drafter when Claude drafts, recorded in the log,
+or tied to `session open`. Every task review on 2026-11-30 and 2026-12-01
+found blocking problems before code (dogfood-11's `/bin/rm -rf` and op-id
+order, dogfood-13's `null` decoding and replay change, dogfood-14's
+unobservable verdict inputs, dogfood-15's gate that missed its own bug),
+each for 100,000 to 190,000 tokens.
+
+Sketch, for the design: `tl task review <task file>` before `session
+open` launches the reviewer (Codex by default, in the controlled
+read-only environment `review` uses) with a task-review brief (faithful
+to the design and plan, implementable in the sandbox, rulings stated,
+each fact with a separating counterexample, existing tests that break,
+work only the coordinator can do), on the task and the documents it
+cites; records the review, its findings and its usage against the task's
+digest; the owner's answers become rulings the implement brief carries;
+`session open` reports whether the task was reviewed at its current
+digest. Open for the design: the reviewer's client and configuration,
+whether `session open` refuses an unreviewed task, rounds of task
+review, and targets whose plans live outside the repository.
 
 ## Staging and releases (owner, 2026-11-24)
 
