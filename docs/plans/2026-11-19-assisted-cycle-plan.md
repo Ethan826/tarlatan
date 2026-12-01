@@ -2930,3 +2930,23 @@ parts; a fresh Opus review ([record](2026-12-01-dogfood-13-task-review.md),
 and that `back-up` already restores and refunds. Owner rulings: scope
 reduced to classification and `status` (naming the `back-up`), and
 `api_error: "usage_limit_reached"` required.
+
+The owner approved the launch. Session `mx4z6kf8-lctche` on base
+30b9187. Implement ($4.68); the owner's check passed every step. The
+coordinator's ruling R1 read "last attempt" as the line's position.
+Review 1: four minor; correction 1 ($1.21). Review 2: three minor;
+correction 2 ($1.18). Review 3: F1 (fixture values differ from the
+recording) overruled by the coordinator's ruling R2 (only the fields
+classification and status read must match), two minor; a standing grant;
+correction 3 ($0.33). Review 4: two minor (CLI syntax rendered in
+Features; the window reader parsed lines twice); the second standing
+grant; correction 4 ($1.66). Review 5: one minor (a non-numeric
+`api_error_status` drops the handoff text), overruled by the owner's
+ruling R4 and filed as a follow-up. Closed finished with the owner's
+approval; committed as d2acd81. About $9 of Claude and five Codex
+reviews.
+
+Release v0.2.2: `release/0.2` cut from the tag v0.2.1 in the worktree
+`~/Desktop/tarlatan-release/release-0.2`; d2acd81 cherry-picked
+cleanly; CHANGELOG 0.2.2 and `package.json` 0.2.2 committed there; docs,
+check and the full suite passed on the branch (2,500 tests).
