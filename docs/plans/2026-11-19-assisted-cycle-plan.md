@@ -2918,3 +2918,15 @@ which ships agent-run tests offline; the design, the roadmap and this
 record say so, with the residual (a check command or test can read the
 credential and write it into the worktree) and the owner's keychain
 mitigation.
+
+## Dogfood-13: the usage-limit cutoff (v0.2.2, 2026-12-01)
+
+The owner chose the usage-limit fix next, shipped as v0.2.2 from the
+v0.2.1 tag. Root cause: `step-outcome.ts` never produces `RateLimited`
+(no evidence existed), and `retry` runs only in `Interrupted`. The
+coordinator drafted [the task](2026-12-01-dogfood-13-task.md) with four
+parts; a fresh Opus review ([record](2026-12-01-dogfood-13-task-review.md),
+139,908 tokens) showed parts 2 and 3 change how v0.2.1 reads the log,
+and that `back-up` already restores and refunds. Owner rulings: scope
+reduced to classification and `status` (naming the `back-up`), and
+`api_error: "usage_limit_reached"` required.
