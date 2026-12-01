@@ -12,7 +12,7 @@
 // to decode; the shell decides what an undecodable line means.
 import { Array as Arr, Duration, Option, pipe, Record, Schema } from "effect"
 import { type Window, Windows } from "../domain/window.ts"
-import { streamLineWith } from "./stream-line.ts"
+import { streamEventWith, streamLineWith } from "./stream-line.ts"
 
 /** The wire tags of the Claude events decoded here. */
 export const ClaudeEventTypes = {
@@ -31,6 +31,13 @@ const opaqueObject = Schema.Record(Schema.String, Schema.Unknown)
  * L1 kept (research/live/l1-2026-11-16) has no `result` field, so its
  * name is unverified until a live run records it; a run without it gives
  * an empty handoff.
+ *
+ * `api_error_status` (an HTTP status), `api_error_type` and `api_error`
+ * are optional and nullable (dogfood-13 owner ruling 2): an ordinary
+ * result of Claude Code 2.1.331 carries `"api_error_status": null` and no
+ * other `api_error*` field, and a run cut off by the usage limit carries
+ * 429, `rate_limit_error` and `usage_limit_reached`. Absent and `null`
+ * both decode.
  */
 export const ClaudeResult = Schema.Struct({
   type: Schema.Literal(ClaudeEventTypes.Result),
@@ -38,6 +45,9 @@ export const ClaudeResult = Schema.Struct({
   is_error: Schema.optionalKey(Schema.Boolean),
   session_id: Schema.optionalKey(Schema.String),
   result: Schema.optionalKey(Schema.String),
+  api_error_status: Schema.optionalKey(Schema.NullOr(Schema.Int)),
+  api_error_type: Schema.optionalKey(Schema.NullOr(Schema.String)),
+  api_error: Schema.optionalKey(Schema.NullOr(Schema.String)),
 })
 /** A decoded `result` object; see {@link ClaudeResult}. */
 export type ClaudeResult = typeof ClaudeResult.Type
@@ -55,7 +65,13 @@ const ClaudeWireWindows = {
   FiveHour: "five_hour",
   SevenDay: "seven_day",
 } as const
-const wireWindow: ReadonlyArray<readonly [string, Window]> = [
+/**
+ * Each tracked window's wire name in `unifiedWindows` with the window it
+ * is, in the order readings and rejected windows are listed: the
+ * five-hour window, then the weekly one. A wire name not listed here is
+ * never read.
+ */
+export const wireWindow: ReadonlyArray<readonly [string, Window]> = [
   [ClaudeWireWindows.FiveHour, Windows.FiveHour],
   [ClaudeWireWindows.SevenDay, Windows.Weekly],
 ]
@@ -139,6 +155,9 @@ export const decodeClaudeEvent = Schema.decodeUnknownResult(ClaudeEvent)
  * object is passed over; anything else is malformed.
  */
 export const claudeStreamLine = streamLineWith([ClaudeEventTypes.Result], decodeClaudeResult)
+
+/** {@link claudeStreamLine} for a line already parsed as an event envelope; results only, likewise. */
+export const claudeStreamEvent = streamEventWith([ClaudeEventTypes.Result], decodeClaudeResult)
 
 
 const decodeUnifiedWindow = Schema.decodeUnknownOption(ClaudeUnifiedWindow)

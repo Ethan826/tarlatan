@@ -12,7 +12,7 @@
 // other event types fail to decode.
 import { Array as Arr, Option, Result, Schema } from "effect"
 import { ThreadId } from "../domain/ids.ts"
-import { streamLineWith } from "./stream-line.ts"
+import { streamEventWith, streamLineWith } from "./stream-line.ts"
 
 /** The wire tags of the Codex events decoded here. */
 export const CodexEventTypes = {
@@ -120,6 +120,9 @@ const failureTypes: ReadonlyArray<string> = [CodexEventTypes.TurnFailed, CodexEv
  * other event object is passed over; anything else is malformed.
  */
 export const codexStreamLine = streamLineWith(outcomeTypes, decodeCodexEvent)
+
+/** {@link codexStreamLine} for a line already parsed as an event envelope. */
+export const codexStreamEvent = streamEventWith(outcomeTypes, decodeCodexEvent)
 
 /**
  * Whether an event reports a completed turn. Classification receives
