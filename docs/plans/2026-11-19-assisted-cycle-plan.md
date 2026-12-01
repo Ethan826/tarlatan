@@ -2950,3 +2950,11 @@ Release v0.2.2: `release/0.2` cut from the tag v0.2.1 in the worktree
 `~/Desktop/tarlatan-release/release-0.2`; d2acd81 cherry-picked
 cleanly; CHANGELOG 0.2.2 and `package.json` 0.2.2 committed there; docs,
 check and the full suite passed on the branch (2,500 tests).
+Linux CI passed on both branches. With the owner's leave: the annotated
+tag `v0.2.2` on 50b7eb8 pushed, `main` fast-forwarded to 8e5d826 and
+pushed, release worktree `~/Desktop/tarlatan-release/v0.2.2` with
+`node_modules`, smoke-tested read-only against tarlatan's state (log 2,
+login present, `rateLimited` reported). Each target switches its own
+wrapper between sessions (owner); Pinnule was told by message. No
+Waxwing or durable-effect coordinator session was running, so the note
+for them is in `~/Desktop/tarlatan-feedback/RELEASES.md`.
