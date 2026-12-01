@@ -2958,3 +2958,14 @@ login present, `rateLimited` reported). Each target switches its own
 wrapper between sessions (owner); Pinnule was told by message. No
 Waxwing or durable-effect coordinator session was running, so the note
 for them is in `~/Desktop/tarlatan-feedback/RELEASES.md`.
+
+## Dogfood-14: `tl next` and qualified finding ids (2026-12-01)
+
+The owner approved starting `tl next` and session-safe finding ids
+(v0.3.0), ruling: a qualified form `<reviewOpId>:<findingId>` with no
+log change, and plain text by default with `--json`. The coordinator
+drafted [the task](2026-12-01-dogfood-14-task.md); a fresh Opus review
+([record](2026-12-01-dogfood-14-task-review.md), 129,154 tokens) found
+three blocking and seven important problems. Owner rulings: presumed
+lock, `--attest` and snapshot, stated in the output; the first-`:` rule
+for qualified ids; a Domain report with a Format renderer.
