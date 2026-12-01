@@ -2969,3 +2969,23 @@ drafted [the task](2026-12-01-dogfood-14-task.md); a fresh Opus review
 three blocking and seven important problems. Owner rulings: presumed
 lock, `--attest` and snapshot, stated in the output; the first-`:` rule
 for qualified ids; a Domain report with a Format renderer.
+
+The owner approved the launch. Session `mx545kyc-jk18hh` on 902d10d.
+Implement ($14.92). The coordinator's rulings R1 (a stale usage
+expectation) and R2 (`RestoreHeld` alongside under a hold, overruling
+review 1's F2). Correction 1 was cut off by the 5-hour usage limit and
+classified `RateLimited` by v0.2.2; the coordinator's fixes to its slips
+(R4 to R6) were discarded when, with the owner's approval, `back-up` to
+review 1 refunded the round. That back-up first failed: the restore's
+`git ls-files --others --ignored` overflowed `execFile`'s output buffer
+on the worktree's `node_modules` (Node would SIGTERM git at that limit);
+moving `node_modules` aside worked; filed as a v0.2.3 candidate.
+Correction 1 reran ($4.03); reviews 2 to 4 drew a tail of id-display
+findings, settled by the owner's rulings R7 (no copyable argument for an
+id that needed escaping) and R8 (an allowlist, `A-Z a-z 0-9 . _ -`), with
+two owner grants; corrections 2 to 4 ($3.61, $2.10, $3.41). Review 5's
+three findings (hostile recorded ids) were overruled by the owner's
+ruling R9 and filed as tech debt. The owner's check passed (3,087
+tests). Closed finished; the coordinator pointed the facade README at
+`--json` for marked ids; committed. About $34 of Claude and five Codex
+reviews.

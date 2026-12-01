@@ -295,6 +295,35 @@ whether Claude Code's sandbox can deny the Security service's Mach
 lookups, or run agents as a user without the owner's keychain. Until
 then, the residual without network is stated in the design.
 
+## Found in dogfood-14 (2026-12-01)
+
+- **`back-up` and `retry` fail in a worktree with a large ignored tree.**
+  The restore's pre-check runs `git ls-files --others --ignored` through
+  `execFile` with the default output buffer; a copied `node_modules`
+  overflows it ("stdout maxBuffer length exceeded"), so the restore is
+  refused. Worse, Node kills the child with SIGTERM when that limit is
+  hit, which breaks "tarlatan never signals" (the class review 4 of
+  dogfood-11 found in the removal module). Fix: drain git's output
+  without an output limit in `src/runtime/git.ts`, and test a listing
+  larger than the old limit. Candidate for v0.2.3. Workaround: move
+  `node_modules` out of the worktree for the back-up.
+- **`tl-watch` reads only the result's subtype**, so a usage-limit
+  cutoff (`subtype: "success"`, `is_error: true`) shows as "ended
+  success". Fixed in the stopgap script.
+
+## Tech debt: finding ids (owner, 2026-12-01)
+
+Restrict finding ids to `A-Z a-z 0-9 . _ -` when a review is recorded.
+Dogfood-14's reviews kept finding ways a reviewer-recorded id could
+display like another (a newline, shell quoting, a lone surrogate beside
+U+FFFD, the literal `<findingId>`, spaces before the severity). `tl next`
+offers copyable arguments only for ids in that alphabet (R8), and
+`--json` keeps every id exactly, but the text and the findings draft can
+still show two hostile ids alike. The risk needs a reviewer coaxed into
+recording such ids, and its worst outcome is a logged overrule of the
+wrong finding. Rejecting the ids at recording removes the class; it is a
+recording change, so it belongs with v0.4.0's reviewer triage.
+
 ## Staging and releases (owner, 2026-11-24)
 
 Three streams share the owner's attention and the usage windows:
