@@ -343,6 +343,20 @@ This changes the project log's events. v0.3.0 is a minor release, so
 an older release refuses the newer log, as the store version check
 already enforces. The CHANGELOG records it.
 
+**Deferred after probe 3 (owner, 2026-12-01).** Network grants are not
+part of v0.3.0. Probe 3 (`research/live/agent-run-tests-probe-2026-11-30.md`)
+showed that code in the sandbox can obtain the owner's GitHub credential
+from the macOS keychain through `git-credential-osxkeychain`, silently,
+whatever `denyRead` lists, since the keychain is a Mach service.
+With any grant that credential could leave the machine. v0.3.0's
+agent-run tests stay network-free; grants return in a later release once
+a design shows keychain access can be shut off for the sandbox. The
+residual without network: since v0.1.0 a check command has run the
+agent's code, which can read the credential and write it into the
+worktree, where only review stands between it and a push. The owner's
+mitigation is to remove `git-credential-osxkeychain` from the github.com
+item's "Always allow" list, so any read prompts.
+
 ### Briefs and the handoff
 
 The implement and correct briefs list each test command's name, its

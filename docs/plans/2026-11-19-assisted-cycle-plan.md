@@ -2905,3 +2905,16 @@ the identity matched and removal went ahead. The product check is right;
 the fixture was not. The coordinator made the replacement while the
 original still exists, then renamed it into place, so the inodes differ
 on every filesystem.
+
+## Dogfood-12 probe and the deferral of network grants (2026-12-01)
+
+The owner approved moving `main` to d196457 and continuing with
+dogfood-12. Probe 3 (owner present, Docker running, $0.09; recorded in
+the probe note) found Docker's socket unreachable, `denyRead` and the
+grant working, and one FAIL: `git credential fill` for github.com
+returned the owner's credential from the keychain inside the sandbox,
+with no dialog. Owner ruling: network grants are deferred out of v0.3.0,
+which ships agent-run tests offline; the design, the roadmap and this
+record say so, with the residual (a check command or test can read the
+credential and write it into the worktree) and the owner's keychain
+mitigation.

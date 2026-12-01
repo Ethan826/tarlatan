@@ -92,3 +92,33 @@ two left INCONCLUSIVE, neither of which blocks slice 1: Docker's socket
 (Docker was not running) and the keychain credential helper, which was
 not tried because a keychain prompt could appear on the owner's screen.
 Both go to slice 3's task as checks to run with the owner present.
+
+## Probe 3 (2026-12-01): the keychain and Docker's socket, with a grant
+
+Authorized by the owner, who was present to watch for a keychain dialog.
+One launch, pinned 2.1.331, $0.09; scratch under
+`~/Desktop/tarlatan-runs/agent-tests-probe3/`. The settings were probe
+2's plus `network.allowedDomains: ["example.com"]` and the design's
+credential `denyRead` list (`~/.ssh`, `~/.config/gh`, `~/.npmrc`,
+`~/.netrc`, `~/.git-credentials`, `~/.config/git/credentials`,
+`~/.docker`, `~/.aws`, `~/.codex`, tarlatan's Codex home,
+`~/.claude/.credentials.json`). The agent ran one script, which wrote
+only yes or no results to a file the coordinator read from outside the
+sandbox; no credential was printed. Docker Desktop 29.8.1 was running,
+and its socket answered outside the sandbox.
+
+| Design fact | Evidence | Result |
+|---|---|---|
+| Unix sockets (Docker's) stay unreachable | Connect to `/var/run/docker.sock` and `~/.docker/run/docker.sock`: EPERM each | PASS |
+| `denyRead` blocks the credential stores | `~/.docker/config.json` not readable | PASS (as probe 1) |
+| A granted domain is reachable and an ungranted one is not | `example.com` HTTP 200; `iana.org` failed | PASS |
+| Sandboxed `git` cannot reach the keychain credential helper | `git credential fill` for `github.com` (helper `osxkeychain`, set in Xcode's system gitconfig) returned a password, exit 0, with no dialog; `security find-internet-password -s github.com` (no `-w`) found the item | **FAIL** |
+
+The keychain is a system service reached over Mach IPC rather than a file, so
+`denyRead` cannot cover it, and the owner's item already trusts
+`git-credential-osxkeychain`, so no dialog appears. Pointing git at no
+helper would not hold: code run by a test can call the helper directly.
+So any code in the sandbox can obtain the owner's GitHub credential
+today; without network it has nowhere to send it, and with any network
+grant it does. The design's "What a grant really opens (A3)" understated
+this. The finding goes to the owner before slice 3 is drafted.
