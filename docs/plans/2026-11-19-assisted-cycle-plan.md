@@ -2898,3 +2898,10 @@ working-directory and user lookups mapped to `TestLaunchPathRefused`).
 The owner's check passed (2,937 tests, one Linux-only skipped). Closed
 finished with the owner's approval; committed as 461f6a5. About $40 of
 Claude and six Codex reviews.
+Linux CI then failed one test (`test-launch-run.test.ts`, the
+directory replaced before the rename): it deleted the temporary
+directory and recreated it at once, and Linux reused the freed inode, so
+the identity matched and removal went ahead. The product check is right;
+the fixture was not. The coordinator made the replacement while the
+original still exists, then renamed it into place, so the inodes differ
+on every filesystem.

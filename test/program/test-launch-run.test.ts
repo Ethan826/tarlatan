@@ -5,7 +5,7 @@
 // whose version the test answers.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Exit, Option, Result, Schema } from "effect"
-import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs"
+import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs"
 import { Clients } from "../../src/domain/clients.ts"
 import { OpId } from "../../src/domain/ids.ts"
 import { TestLaunch } from "../../src/domain/test-runs.ts"
@@ -165,8 +165,12 @@ const leftWhenReplaced = (harness: Harness) =>
   Effect.gen(function* () {
     const scratch = scratchOf(harness)
     const made = yield* makeTemporaryDirectory(scratch, "s.op.")
+    // The replacement is made while the original still exists, so their
+    // inodes differ on every filesystem (Linux reuses a freed inode at once).
+    const replacement = `${scratch}/replacement`
+    mkdirSync(replacement)
     rmSync(made.path, { recursive: true, force: true })
-    mkdirSync(made.path)
+    renameSync(replacement, made.path)
     yield* removedScratch(harness.context, scratch, made)
     expect(existsSync(made.path)).toBe(true)
     expect(readdirSync(`${scratch}/removed`)).toEqual([])
