@@ -3041,3 +3041,9 @@ the 0.2.2 and 0.2.3 entries (the coordinator).
 [The task](2026-12-01-dogfood-16-task.md) ports d856ad7 by editing, from
 its patch and the v0.2.3 tree; [the review](2026-12-01-dogfood-16-task-review.md)
 found it mostly mechanical, and its findings are folded in.
+The first session (`mx5etud9-g60ms`) stopped at once: the task pointed
+the implementer at the patch and the release tree outside its worktree,
+which the editing profile does not let it read; it quoted the denials
+and changed nothing ($0.18). With the owner's approval it was closed
+abandoned, the patch committed beside the task, and the task pointed at
+it. Lesson: everything a task cites must lie inside the worktree.

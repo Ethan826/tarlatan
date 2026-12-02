@@ -1,0 +1,2003 @@
+commit d856ad75f06ad27b34803b9202a131b55db65416
+Author: Ethan Kent <6303088+Ethan826@users.noreply.github.com>
+Date:   Tue Dec 1 19:06:46 2026 -0500
+
+    fix: no output limit that ends in a signal (dogfood-15)
+    
+    Bun's execFile has a default 1 MiB output limit and SIGTERMs a child
+    that passes it, which broke back-up and retry on a worktree whose
+    ignored files list past 1 MiB (a copied node_modules), and broke the
+    rule that tarlatan never signals. git, ps and version reads now start
+    with spawn and read both pipes to their end; git keeps everything, and
+    ps and version reads keep their first N bytes and report a typed
+    failure past the bound, never signalling the child. execFile is gone
+    from src and its declarations; the process gate fails any import of it,
+    any namespace, dynamic or default binding of node:child_process, and a
+    maxBuffer, timeout, killSignal or spread on a spawn. spawn's detached
+    is optional, so these children stay in tarlatan's process group.
+    
+    Session mx5bbl9n-32m82s: implement, three corrections, four reviews;
+    rulings R1-R3.
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_011m1W7fxAtBM9Wn7Bkoesk6
+
+diff --git a/src/runtime/README.md b/src/runtime/README.md
+index 607436a..6215ff7 100644
+--- a/src/runtime/README.md
++++ b/src/runtime/README.md
+@@ -28,7 +28,7 @@ Tests run on the Bun runtime (`bun --bun vitest run`), so they reach `bun:sqlite
+ 
+ ## Git environment
+ 
+-[`git.ts`](git.ts) holds the clean runner (plan B11b, design "Git environment"). `cleanGit(home)` runs every command with exactly five environment variables: `PATH=/usr/bin:/bin`, `HOME` set to the empty directory the caller passes, `GIT_CONFIG_NOSYSTEM=1`, `GIT_CONFIG_GLOBAL=/dev/null` and `GIT_ATTR_SOURCE` set to git's empty tree. Nothing comes from the parent. Each command starts with `-c core.hooksPath=/dev/null -c core.fsmonitor=false -c commit.gpgsign=false`. So no hook, fsmonitor program, `gpg.program` or filter declared in `.gitattributes` runs, no global or system config is read, and a `GIT_DIR` in the parent cannot pick the repository. `startGit` is the process call beneath it: `execFile` with an explicit environment, on whose PATH Bun resolves `git`. It reads stdout and stderr as raw bytes and decodes each as strict UTF-8 through [`strict-utf8.ts`](strict-utf8.ts), keeping a leading byte order mark (review finding B17). Bytes that are not UTF-8 fail the run with `GitCommandFailed`, git's exit code and `undecodableOutput` as its `stderr`, before any caller checks a path or content. A lossy decoder would turn them into U+FFFD, and a path with such bytes could then collide with a genuine U+FFFD path. This is the only module that runs git. The process gate, `test/runtime/git-process-gate.test.ts`, checks on the syntax tree that only four modules may start a process, named by path: this one, [`spawn.ts`](spawn.ts), [`processes.ts`](processes.ts) and [`client-version.ts`](client-version.ts). It also requires an explicit `env` on every `execFile` and `spawn` call, and lets only this module pass `git` as the program. The repository's own `.git/config` still applies; `--no-verify` comes with a later slice.
++[`git.ts`](git.ts) holds the clean runner (plan B11b, design "Git environment"). `cleanGit(home)` runs every command with exactly five environment variables: `PATH=/usr/bin:/bin`, `HOME` set to the empty directory the caller passes, `GIT_CONFIG_NOSYSTEM=1`, `GIT_CONFIG_GLOBAL=/dev/null` and `GIT_ATTR_SOURCE` set to git's empty tree. Nothing comes from the parent. Each command starts with `-c core.hooksPath=/dev/null -c core.fsmonitor=false -c commit.gpgsign=false`. So no hook, fsmonitor program, `gpg.program` or filter declared in `.gitattributes` runs, no global or system config is read, and a `GIT_DIR` in the parent cannot pick the repository. `startGit` is the process call beneath it: `spawn` with an explicit environment, on whose PATH Bun resolves `git`, in tarlatan's own process group. It reads stdout and stderr to their end through [`child-output.ts`](child-output.ts) and keeps every byte, with no bound, so a listing of a large ignored tree such as `node_modules` comes back whole (dogfood-15). It joins each stream's bytes and decodes them once as strict UTF-8 through [`strict-utf8.ts`](strict-utf8.ts), keeping a leading byte order mark (review finding B17), so a character split across two chunks decodes whole. A git that could not start, or that a signal from another process ended, fails with `GitCommandFailed` and no exit code. Bytes that are not UTF-8 fail the run with `GitCommandFailed`, git's exit code and `undecodableOutput` as its `stderr`, before any caller checks a path or content. A lossy decoder would turn them into U+FFFD, and a path with such bytes could then collide with a genuine U+FFFD path. This is the only module that runs git. The process gate, `test/runtime/git-process-gate.test.ts`, checks on the syntax tree that only four modules may start a process, named by path: this one, [`spawn.ts`](spawn.ts), [`processes.ts`](processes.ts) and [`client-version.ts`](client-version.ts). It also requires an explicit `env` on every `spawn` call, with no spread or computed key in the options, forbids the `maxBuffer`, `timeout` and `killSignal` options, forbids any import or call of `execFile` anywhere in `src/` (dogfood-15), and lets only this module pass `git` as the program. The repository's own `.git/config` still applies; `--no-verify` comes with a later slice.
+ 
+ `pinnedGitWith(start)(home)(identity)` is the pinned runner (plan B11d, design "Supervisor worktree"). It takes a worktree's recorded identity as typed input: `path`, `gitDir` and `commonDir`, the fields of `WorktreeCreated`. Each command runs with the clean runner's five variables plus exactly three: `GIT_DIR=<gitDir>`, `GIT_WORK_TREE=<path>`, `GIT_COMMON_DIR=<commonDir>`. The three overrides and the output and failure rules are the clean runner's. It reads nothing to find these values, so a `.git` file that names another repository, a `commondir` file that names another common directory, a `core.worktree` setting and a parent `GIT_DIR`, `GIT_WORK_TREE` or `GIT_COMMON_DIR` do not move its reads (`test/runtime/git-pinned.test.ts`). Under git 2.50.1 refs are still found through the worktree's `commondir` file, so it does not guard ref reads against that file. A `rev-parse` run through it prints the values it was given, so it cannot verify an identity. The startup attribute check runs through it, and so does the session commands' read of the supervisor worktree's HEAD once that check passes; see the [Program README](../program/README.md).
+ 
+@@ -50,9 +50,11 @@ These reads have a limit (review L02). `lstat`, `readlink` and `O_NOFOLLOW` guar
+ 
+ [`spawn.ts`](spawn.ts) starts a client (`StartClient`) with exactly the `ClientLaunch` it is given. The client inherits nothing and runs as the leader of a new session and process group, so its group id is its pid. Stdin reads from `/dev/null`. Every byte of stdout and stderr is appended to the raw file as it arrives, and stdout is also streamed as lines. [`stdout-lines.ts`](stdout-lines.ts) puts each line together from its bytes across chunk boundaries and only then decodes it as strict UTF-8 (review finding R04). A line whose bytes are not UTF-8 arrives as an `UndecodableLine`, never as text with U+FFFD in it, and a character split across two chunks decodes whole. The split is Effect's `Stream.splitLines` over byte text, one character per byte, which finds the same line ends because `\n` and `\r` never occur inside a multi-byte UTF-8 sequence. Right after spawn it reads the leader's start time once through the injected process listing; that time is none when the read failed. `exit` completes once the leader has exited and its output has closed, and fails with `RawOutputFailed` when the raw file could not be fully written. Nothing here sends a signal: the declared child type has no `kill`, and interrupting a consumer leaves the client running.
+ 
+-[`processes.ts`](processes.ts) reads the process listing, `ps -A -o pid,pgid,lstart,command`, as raw text. It runs `/bin/ps` by absolute path with `LC_ALL=C` as its whole environment, so the layout is the C locale's and nothing from tarlatan's environment reaches it. A failed start, a non-zero exit or a signal fails with `ProcessReadFailed`.
++[`processes.ts`](processes.ts) reads the process listing, `ps -A -o pid,pgid,lstart,command`, as raw text. It runs `/bin/ps` by absolute path with `LC_ALL=C` as its whole environment, so the layout is the C locale's and nothing from tarlatan's environment reaches it. It starts `ps` with `spawn` in tarlatan's process group and reads both pipes to their end through [`child-output.ts`](child-output.ts). It keeps at most `maxListingBytes` (64 MiB) of each. Output past that bound is read to its end and dropped. The listing then fails with `ProcessReadFailed`, whose reason gives the bound and how `ps` ended. `readProcessesAt` takes the bound as its second argument, 64 MiB when none is given, so a test can pass a small one. A failed start, a non-zero exit or a signal fails with `ProcessReadFailed` too.
+ 
+-[`client-version.ts`](client-version.ts) runs `<client> --version` with an explicit environment and directory. The client's name is resolved on that environment's PATH. It returns the output and exit code whatever the exit. It fails with `ClientStartFailed` only when the client could not start or a signal ended it. Features compares the output with the pin.
++[`client-version.ts`](client-version.ts) runs `<client> --version` with an explicit environment and directory. The client's name is resolved on that environment's PATH. It returns the output and exit code whatever the exit. It starts the client with `spawn` in tarlatan's process group and reads both pipes to their end through [`child-output.ts`](child-output.ts). It keeps at most `maxVersionBytes` of each: 1 MiB, the bound `execFile` applied before. `readClientVersionWithin` takes the bound. It fails with `ClientStartFailed` only when the client could not start, printed past the bound, or a signal ended it; past the bound, the reason gives the bound and how the client ended. Features compares the output with the pin.
++
++[`child-output.ts`](child-output.ts) reads a short-lived child to its end for git, `ps` and the version read (dogfood-15). Each of those modules starts its own child and hands it over before any output can arrive. Both pipes are read with `data` handlers until they close; nothing closes or pauses a pipe early, since closing would end the child with SIGPIPE and pausing would leave it blocked. A byte bound limits only what is kept, and nothing here ever signals a child. The part of a chunk that crosses the bound is kept as a copy, so a small bound never holds a much larger chunk's memory until the child closes. The run resolves once, on `close` with the exit code or the signal the child reports, or on `error` when the child could not start, whichever comes first. The output of `ps` and the version read is decoded once, with any invalid bytes replaced, as `execFile` did.
+ 
+ ## State files
+ 
+diff --git a/src/runtime/child-output.ts b/src/runtime/child-output.ts
+new file mode 100644
+index 0000000..25885f0
+--- /dev/null
++++ b/src/runtime/child-output.ts
+@@ -0,0 +1,208 @@
++// Reading a short-lived child to its end (dogfood-15, owner rulings 1 and
++// 3). git, `ps` and the version read each start their child with `spawn`
++// in their own module, the only modules the process gate lets start one,
++// and hand it here before any output can arrive. Both pipes are read to
++// their end with `data` handlers, whatever arrives: nothing closes or
++// pauses a pipe early, since closing would SIGPIPE the child and pausing
++// would leave it blocked on a full pipe. A byte bound only limits what is
++// kept; it never ends the child. The run resolves once, on `close` with
++// the code or signal the child reports, or on `error` when it could not
++// start (Bun may emit `close` after `error`; the later event is ignored).
++// Nothing here sends a signal. This module imports no process module: the
++// child is typed by the members read here.
++import { Bytes, Data, Effect, MutableList, MutableRef, Option, Predicate, Result } from "effect"
++import { TextDecoder } from "node:util"
++
++/** A child's piped stdout or stderr, as far as this module reads it. */
++export interface ChildPipe {
++  /** Calls `listener` with each chunk of bytes as it arrives, in order. */
++  on(event: "data", listener: (chunk: Uint8Array) => void): unknown
++}
++
++/**
++ * A started child, as far as this module reads it: its two pipes, the
++ * `error` emitted when it could not start and the `close` emitted after it
++ * ended and both pipes closed. `spawn`'s child has these members.
++ */
++export interface DrainableChild {
++  readonly stdout: ChildPipe
++  readonly stderr: ChildPipe
++  /** Emitted when the child could not be started. */
++  on(event: "error", listener: (error: { readonly message: string }) => void): unknown
++  /** Emitted after the child ended and both pipes closed: the exit code, or null and the signal's name. */
++  on(event: "close", listener: (code: number | null, signal: string | null) => void): unknown
++}
++
++/** The child could not be started, such as ENOENT for the program or the directory. */
++export class ChildNotStarted extends Data.TaggedError("ChildNotStarted")<{ readonly reason: string }> {}
++
++/** What one pipe delivered: the bytes kept, in order, and how many arrived in all. */
++export interface PipeOutput {
++  /** At most the bound's bytes, in arrival order; every byte without a bound. */
++  readonly kept: Uint8Array
++  /** Every byte that arrived, kept or not. */
++  readonly received: number
++}
++
++/**
++ * A child that ran to its end: its exit code or the signal that ended it,
++ * as `close` reported them, and what each pipe delivered. A signal here
++ * came from another process, since tarlatan sends none.
++ */
++export interface DrainedChild {
++  readonly code: Option.Option<number>
++  readonly signal: Option.Option<string>
++  readonly stdout: PipeOutput
++  readonly stderr: PipeOutput
++}
++
++/**
++ * How many bytes of each pipe to keep: none keeps every byte (git, whose
++ * output is all needed); some keeps the first N of each (`ps` and the
++ * version read, a memory bound).
++ */
++export type KeptBytes = Option.Option<number>
++
++/** How a drained run resumes: with the finished child, or with the start failure. */
++type DrainOutcome = Effect.Effect<DrainedChild, ChildNotStarted>
++
++/** One pipe's chunks so far and its byte counts. */
++interface PipeSink {
++  readonly chunks: MutableList.MutableList<Uint8Array>
++  readonly kept: MutableRef.MutableRef<number>
++  readonly received: MutableRef.MutableRef<number>
++}
++
++/** The pipes of every short-lived child: no input, piped stdout and stderr. */
++export const drainedStdio = ["ignore", "pipe", "pipe"] as const
++
++/** The ending when `close` reports neither an exit code nor a signal, which Bun 1.3.6 does not do. */
++const noEnding = "reported neither an exit code nor a signal"
++
++/** The reason recorded when a thrown value carries no message. */
++const unknownReason = "unknown error"
++
++/**
++ * The WHATWG decoder without `fatal`, which replaces bytes that are not
++ * UTF-8 with U+FFFD, as `execFile`'s "utf8" encoding did, and with
++ * `ignoreBOM`, which keeps a leading byte order mark.
++ */
++const lenientDecoder = new TextDecoder("utf-8", { fatal: false, ignoreBOM: true })
++
++/**
++ * Starts the child `start` returns, attaching every handler in the same
++ * turn, before any output can arrive, and reads both pipes to their end.
++ * Succeeds with {@link DrainedChild} on `close`; fails with
++ * {@link ChildNotStarted} on `error`, or when `start` throws. Resolves
++ * once: whichever of `error` and `close` comes first decides.
++ */
++export const drainChild = (start: () => DrainableChild, keep: KeptBytes) =>
++  Effect.callback<DrainedChild, ChildNotStarted>((resume) => {
++    const once = resumeOnce(resume)
++    Result.match(Result.try({ try: start, catch: notStarted }), {
++      onFailure: (failure) => {
++        once(Effect.fail(failure))
++      },
++      onSuccess: (child) => {
++        drainInto(child, keep, once)
++      },
++    })
++  })
++
++/**
++ * How the child ended, as a phrase that follows the program's name:
++ * "exited with code 5" or "was ended by SIGTERM".
++ */
++export const endingOf = (child: DrainedChild) =>
++  Option.match(child.signal, {
++    onSome: (signal) => `was ended by ${signal}`,
++    onNone: () =>
++      Option.match(child.code, {
++        onSome: (code) => `exited with code ${String(code)}`,
++        onNone: () => noEnding,
++      }),
++  })
++
++/** Whether more of either pipe arrived than was kept. */
++export const overflowed = (child: DrainedChild) =>
++  child.stdout.received > child.stdout.kept.byteLength || child.stderr.received > child.stderr.kept.byteLength
++
++/**
++ * The text of bytes read as UTF-8 in one piece, never chunk by chunk, so
++ * a character split across chunks decodes whole. Invalid bytes become
++ * U+FFFD; a leading byte order mark is kept.
++ */
++export const lenientUtf8 = (bytes: Uint8Array) => lenientDecoder.decode(bytes)
++
++/** A pipe sink with nothing received. */
++const pipeSink = (): PipeSink => ({
++  chunks: MutableList.make(),
++  kept: MutableRef.make(0),
++  received: MutableRef.make(0),
++})
++
++/**
++ * The first `room` bytes of a chunk. The whole chunk when it fits, else a
++ * copy in a fresh `Uint8Array`: a `subarray`, or `slice` on the `Buffer`
++ * chunks `spawn` emits (a view there, not a copy), would share the
++ * chunk's whole allocation, so a small bound could hold a far larger
++ * chunk until `close`.
++ */
++const keptPart = (chunk: Uint8Array, room: number) =>
++  chunk.byteLength <= room ? chunk : new Uint8Array(chunk.subarray(0, Math.max(room, 0)))
++
++/** The `data` handler of one pipe: counts every chunk and keeps what the bound allows. */
++const collect = (sink: PipeSink, keep: KeptBytes) => (chunk: Uint8Array) => {
++  MutableRef.update(sink.received, (count) => count + chunk.byteLength)
++  const part = Option.match(keep, {
++    onNone: () => chunk,
++    onSome: (bound) => keptPart(chunk, bound - MutableRef.get(sink.kept)),
++  })
++  if (part.byteLength === 0) return
++  MutableList.append(sink.chunks, part)
++  MutableRef.update(sink.kept, (count) => count + part.byteLength)
++}
++
++/** A pipe's output: its kept chunks joined once, and its byte count. */
++const outputOf = (sink: PipeSink): PipeOutput => ({
++  kept: Bytes.concat(MutableList.toArray(sink.chunks)),
++  received: MutableRef.get(sink.received),
++})
++
++/** A resume that passes on only the first outcome it is given; `error` and `close` may both fire. */
++const resumeOnce = (resume: (outcome: DrainOutcome) => void) => {
++  const settled = MutableRef.make(false)
++  return (outcome: DrainOutcome) => {
++    if (MutableRef.get(settled)) return
++    MutableRef.set(settled, true)
++    resume(outcome)
++  }
++}
++
++/** Attaches the pipe readers and the `error` and `close` handlers to a just-started child. */
++const drainInto = (child: DrainableChild, keep: KeptBytes, once: (outcome: DrainOutcome) => void) => {
++  const stdout = pipeSink()
++  const stderr = pipeSink()
++  child.stdout.on("data", collect(stdout, keep))
++  child.stderr.on("data", collect(stderr, keep))
++  child.on("error", (error) => {
++    once(Effect.fail(new ChildNotStarted({ reason: error.message })))
++  })
++  child.on("close", (code, signal) => {
++    once(Effect.succeed(drained(code, signal, stdout, stderr)))
++  })
++}
++
++/** The start failure for a `start` that threw, with the thrown value's message. */
++const notStarted = (cause: unknown) =>
++  new ChildNotStarted({
++    reason: Predicate.hasProperty(cause, "message") && Predicate.isString(cause.message) ? cause.message : unknownReason,
++  })
++
++/** The finished child as `close` reported it. */
++const drained = (code: number | null, signal: string | null, stdout: PipeSink, stderr: PipeSink): DrainedChild => ({
++  code: Option.fromNullishOr(code),
++  signal: Option.fromNullishOr(signal),
++  stdout: outputOf(stdout),
++  stderr: outputOf(stderr),
++})
+diff --git a/src/runtime/client-version.ts b/src/runtime/client-version.ts
+index d6a8195..f0357d6 100644
+--- a/src/runtime/client-version.ts
++++ b/src/runtime/client-version.ts
+@@ -3,11 +3,14 @@
+ // environment and directory, nothing inherited. The executable is the
+ // client's name, resolved on the given environment's PATH. The output is
+ // returned raw, whatever the exit code; Format decodes it and Features
+-// compares it with the pin.
+-import { Effect, Option, Predicate } from "effect"
+-import { execFile, type ExecFileError } from "node:child_process"
++// compares it with the pin. Both pipes are read to their end and only a
++// bounded prefix is kept (dogfood-15): output past the bound fails the
++// read, and the client is never signaled.
++import { Effect, Option } from "effect"
++import { spawn } from "node:child_process"
+ import type { Client } from "../domain/clients.ts"
+ import { ClientStartFailed } from "../domain/process.ts"
++import { type DrainedChild, drainChild, drainedStdio, endingOf, lenientUtf8, overflowed } from "./child-output.ts"
+ 
+ /** What a finished version command printed and its exit code. */
+ export interface VersionOutput {
+@@ -18,8 +21,9 @@ export interface VersionOutput {
+ 
+ /**
+  * Reads one client's version. Succeeds with any exit code; fails with
+- * {@link ClientStartFailed} only when the client could not start or a
+- * signal ended it. Program builds it with {@link readClientVersionWith}.
++ * {@link ClientStartFailed} only when the client could not start, printed
++ * more than the bound, or a signal ended it. Program builds it with
++ * {@link readClientVersionWith}.
+  */
+ export type ReadClientVersion = (client: Client) => Effect.Effect<VersionOutput, ClientStartFailed>
+ 
+@@ -33,36 +37,45 @@ export interface VersionContext {
+ /** The argument that asks a client for its version. */
+ export const versionArgs = ["--version"] as const
+ 
+-/** Runs `<client> --version` in `cwd` with exactly `env`, reading output as UTF-8. */
+-export const readClientVersionWith =
++/**
++ * The most bytes of stdout, and of stderr, kept: 1 MiB, the bound
++ * `execFile` applied before dogfood-15, far above a version line. A memory
++ * bound only: more is read and dropped, and the read then fails (owner
++ * ruling 3).
++ */
++export const maxVersionBytes = 1_048_576
++
++/**
++ * Runs `<client> --version` in `cwd` with exactly `env`, keeping at most
++ * `maxBytes` of each stream, read as UTF-8 with any invalid bytes
++ * replaced. A client that prints more than `maxBytes` on either stream
++ * runs to its own end and the read fails with a reason naming the bound.
++ */
++export const readClientVersionWithin =
++  (maxBytes: number) =>
+   ({ cwd, env }: VersionContext): ReadClientVersion =>
+   (client) =>
+-    Effect.callback<VersionOutput, ClientStartFailed>((resume) => {
+-      execFile(client, versionArgs, { cwd, env, encoding: "utf8" }, (error, stdout, stderr) => {
+-        resume(versionOutcome(client, error, stdout, stderr))
+-      })
+-    })
++    Effect.flatMap(
++      Effect.mapError(
++        drainChild(() => spawn(client, versionArgs, { cwd, env, stdio: drainedStdio }), Option.some(maxBytes)),
++        (failure) => notRun(client, failure.reason),
++      ),
++      versionOutcome(client, maxBytes),
++    )
+ 
+-/** An `execFile` result as a {@link VersionOutput}, or a failure when the client did not exit. */
+-const versionOutcome = (client: Client, error: ExecFileError | null, stdout: string, stderr: string) =>
+-  Option.match(exitCodeOf(error), {
+-    onNone: () => Effect.fail(notRun(client, error, stderr)),
+-    onSome: (exitCode) => Effect.succeed({ exitCode, stdout, stderr }),
+-  })
++/** {@link readClientVersionWithin} {@link maxVersionBytes}: the read Program uses. */
++export const readClientVersionWith = readClientVersionWithin(maxVersionBytes)
+ 
+-/** The exit code: 0 with no error, the error's numeric code, or none. */
+-const exitCodeOf = (error: ExecFileError | null): Option.Option<number> =>
+-  Option.match(Option.fromNullishOr(error), {
+-    onNone: () => Option.some(0),
+-    onSome: (failed) => Option.filter(Option.fromNullishOr(failed.code), Predicate.isNumber),
++/** A finished read as a {@link VersionOutput}, or a failure when it passed the bound or did not exit. */
++const versionOutcome = (client: Client, maxBytes: number) => (child: DrainedChild) => {
++  const stderr = lenientUtf8(child.stderr.kept)
++  if (overflowed(child))
++    return Effect.fail(notRun(client, `${client} printed more than the ${String(maxBytes)} bytes kept and ${endingOf(child)}`))
++  return Option.match(child.code, {
++    onNone: () => Effect.fail(notRun(client, `${client} ${endingOf(child)}\n${stderr}`)),
++    onSome: (exitCode) => Effect.succeed({ exitCode, stdout: lenientUtf8(child.stdout.kept), stderr }),
+   })
++}
+ 
+-/** The failure for a client that did not start or was ended by a signal. */
+-const notRun = (client: Client, error: ExecFileError | null, stderr: string) =>
+-  new ClientStartFailed({
+-    argv: [client, ...versionArgs],
+-    reason: Option.match(Option.fromNullishOr(error), {
+-      onNone: () => stderr,
+-      onSome: (failed) => `${failed.message}\n${stderr}`,
+-    }),
+-  })
++/** The failure for a client read that did not run to a usable end. */
++const notRun = (client: Client, reason: string) => new ClientStartFailed({ argv: [client, ...versionArgs], reason })
+diff --git a/src/runtime/git.ts b/src/runtime/git.ts
+index 94689a4..6d5de49 100644
+--- a/src/runtime/git.ts
++++ b/src/runtime/git.ts
+@@ -7,12 +7,14 @@
+ // through `snapshotGitWith`, which adds `GIT_INDEX_FILE` to that (plan A2,
+ // "Snapshot identity and raw checks"). This is the one module that starts a process for git
+ // (`test/runtime/git-process-gate.test.ts`). `--no-verify` is not applied
+-// here. git's stdout and stderr arrive as bytes and are decoded as strict
+-// UTF-8 (review finding B17): bytes that are not UTF-8 fail the run rather
+-// than turning into U+FFFD, which could collide with a genuine U+FFFD path.
++// here. git's stdout and stderr are read to their end, with no bound
++// (dogfood-15), and decoded as strict UTF-8 (review finding B17): bytes
++// that are not UTF-8 fail the run rather than turning into U+FFFD, which
++// could collide with a genuine U+FFFD path.
+ import { Effect, Option } from "effect"
+-import { execFile, type ExecFileError } from "node:child_process"
++import { spawn } from "node:child_process"
+ import { GitCommandFailed } from "../domain/worktree.ts"
++import { type ChildNotStarted, type DrainableChild, type DrainedChild, drainChild, drainedStdio, endingOf, type KeptBytes } from "./child-output.ts"
+ import { strictUtf8 } from "./strict-utf8.ts"
+ 
+ /** What a finished git command printed and its exit code. */
+@@ -60,6 +62,9 @@ export const emptyTree = "4b825dc642cb6eb9a060e54bf8d69288fbe24904"
+  */
+ export const undecodableOutput = "git printed output that is not valid UTF-8"
+ 
++/** Every byte git prints is kept: its output has no bound (dogfood-15, owner ruling 3). */
++const keepEveryByte: KeptBytes = Option.none()
++
+ /**
+  * The `-c` overrides that precede every command: no hooks, no fsmonitor
+  * and no signing program (design "Git environment").
+@@ -85,21 +90,34 @@ export const cleanGitEnvironment = (home: string): Readonly<Record<string, strin
+ })
+ 
+ /**
+- * Starts `git` through `execFile` with exactly the invocation's
+- * environment, reading stdout and stderr as raw bytes and decoding each as
+- * strict UTF-8, a leading byte order mark kept. Bytes that are not UTF-8
+- * in either stream fail the run with {@link GitCommandFailed}, git's exit
+- * code and {@link undecodableOutput}, before any caller sees a path or
+- * content (review finding B17). Bun 1.3.6 resolves `git` on the given
+- * environment's PATH, not the parent's (checked by
++ * Starts `git` through `spawn` with exactly the invocation's environment,
++ * in tarlatan's own process group, and reads stdout and stderr to their
++ * end as raw bytes, keeping every byte, however much git prints
++ * (dogfood-15, owner rulings 1 and 3: no output bound, so nothing ever
++ * signals git). Each stream's bytes are joined, then decoded once as
++ * strict UTF-8, a leading byte order mark kept, so a character split
++ * across chunks decodes whole. Bytes that are not UTF-8 in either stream
++ * fail the run with {@link GitCommandFailed}, git's exit code and
++ * {@link undecodableOutput}, before any caller sees a path or content
++ * (review finding B17). A git that could not start, or that a signal from
++ * another process ended, fails with no exit code. Bun 1.3.6 resolves
++ * `git` on the given environment's PATH, not the parent's (checked by
+  * `test/runtime/git.test.ts`).
+  */
+ export const startGit: StartGit = ({ cwd, args, env }) =>
+-  Effect.callback<GitOutput, GitCommandFailed>((resume) => {
+-    execFile("git", args, { cwd, env, encoding: "buffer" }, (error, stdout, stderr) => {
+-      resume(Effect.flatMap(outcome(args, error, stderr), decodedWith(args, stdout, stderr)))
+-    })
+-  })
++  readGitChild(args, () => spawn("git", args, { cwd, env, stdio: drainedStdio }))
++
++/**
++ * The output adapter of {@link startGit}: reads the git child that `start`
++ * returns to its end, keeping every byte, and turns how it ended into a
++ * {@link GitOutput} or a {@link GitCommandFailed} for `args`, by the rules
++ * of {@link startGit}. Each stream's chunks are joined before the one
++ * strict decode, never decoded chunk by chunk. {@link startGit} passes a
++ * `spawn` of git; a test passes a fake child that delivers chosen chunks,
++ * such as a character split between two of them.
++ */
++export const readGitChild = (args: ReadonlyArray<string>, start: () => DrainableChild) =>
++  Effect.flatMap(Effect.mapError(drainChild(start, keepEveryByte), notStarted(args)), gitOutcome(args))
+ 
+ /**
+  * The clean runner over an injected process call: each command gets the
+@@ -198,16 +216,14 @@ export const snapshotGitWith =
+     return (cwd, args) => start({ cwd, args: [...cleanGitOverrides, ...args], env })
+   }
+ 
+-/** The exit code of an `execFile` result, or a failure when git did not exit. */
+-const outcome = (
+-  args: ReadonlyArray<string>,
+-  error: ExecFileError | null,
+-  stderr: Uint8Array,
+-): Effect.Effect<number, GitCommandFailed> =>
+-  Option.match(exitCodeOf(error), {
+-    onNone: () => Effect.fail(notRun(args, error, diagnostic(stderr))),
+-    onSome: Effect.succeed,
+-  })
++/** The output of a git that exited, or the failure for one a signal ended. */
++const gitOutcome =
++  (args: ReadonlyArray<string>) =>
++  (child: DrainedChild): Effect.Effect<GitOutput, GitCommandFailed> =>
++    Option.match(child.code, {
++      onNone: () => Effect.fail(signaled(args, child)),
++      onSome: decodedWith(args, child.stdout.kept, child.stderr.kept),
++    })
+ 
+ /** The run's output with both streams decoded, or the undecodable failure with git's exit code. */
+ const decodedWith =
+@@ -221,16 +237,14 @@ const decodedWith =
+ /** The stderr of a git that did not exit, or {@link undecodableOutput} when it is not UTF-8. */
+ const diagnostic = (stderr: Uint8Array): string => Option.getOrElse(strictUtf8(stderr), () => undecodableOutput)
+ 
+-/** The exit code: 0 with no error, the error's numeric code, or none. */
+-const exitCodeOf = (error: ExecFileError | null): Option.Option<number> =>
+-  error === null
+-    ? Option.some(0)
+-    : Option.filter(Option.fromNullishOr(error.code), (code) => typeof code === "number")
++/** The failure for a git that could not start: no exit code, and why. */
++const notStarted = (args: ReadonlyArray<string>) => (failure: ChildNotStarted) =>
++  new GitCommandFailed({ args, exitCode: Option.none(), stderr: failure.reason })
+ 
+-/** The failure for a git that did not start or was ended by a signal. */
+-const notRun = (args: ReadonlyArray<string>, error: ExecFileError | null, stderr: string) =>
++/** The failure for a git that a signal ended: how it ended, then its stderr. */
++const signaled = (args: ReadonlyArray<string>, child: DrainedChild) =>
+   new GitCommandFailed({
+     args,
+     exitCode: Option.none(),
+-    stderr: error === null ? stderr : `${error.message}\n${stderr}`,
++    stderr: `git ${endingOf(child)}\n${diagnostic(child.stderr.kept)}`,
+   })
+diff --git a/src/runtime/node-child-process.d.ts b/src/runtime/node-child-process.d.ts
+index 702db10..3b61743 100644
+--- a/src/runtime/node-child-process.d.ts
++++ b/src/runtime/node-child-process.d.ts
+@@ -1,64 +1,21 @@
+ // The project installs no Node type package; this declares the parts of
+ // Bun's Node-compatible `node:child_process` and `node:fs` that the
+-// Runtime layer uses (Bun 1.3.6): `execFile` with a callback, as Node
+-// documents it, `statSync`, `realpathSync`, and `lstatSync` and
++// Runtime layer uses (Bun 1.3.6): `statSync`, `realpathSync`, and `lstatSync` and
+ // `readFileSync` for the attribute check (plan B11c), and for the
+ // snapshot (plan A2) the reads of a worktree entry that never follow a
+ // link, the preflight's directory listing (review finding B08), the
+ // temporary index directory and `node:crypto`'s SHA-1.
+ // git's output is read as raw bytes and decoded with `node:util`'s strict
+-// UTF-8 decoder (review finding B17). `execFile` takes the child's whole
+-// environment, required, so no call inherits the parent's.
++// UTF-8 decoder (review finding B17).
+ // For the assisted cycle (plan A1): `spawn` for a client process, the
+ // file calls of the atomic state-file publish, `createHash` from
+-// `node:crypto` and `dirname` from `node:path`. `spawn` takes the whole
+-// environment too, and its child type declares no `kill`, so Runtime has
+-// no typed way to signal a client (plan "Global constraints").
++// `node:crypto` and `dirname` from `node:path`. Since dogfood-15 `spawn`
++// also starts git, `ps` and the version read, and `execFile` is not
++// declared (owner ruling 1): its output bound signals the child. `spawn`
++// takes the child's whole environment, required, so no call inherits the
++// parent's, and its child type declares no `kill`, so Runtime has no
++// typed way to signal a process (plan "Global constraints").
+ declare module "node:child_process" {
+-  /**
+-   * The error `execFile` passes when the child did not exit 0. `code` is
+-   * the exit code when the child exited, an error name such as "ENOENT"
+-   * when it could not start, and absent or null when a signal ended it.
+-   */
+-  export interface ExecFileError {
+-    readonly code?: number | string | null
+-    readonly message: string
+-  }
+-  /**
+-   * Runs `file` with `args` (no shell) and calls back with its output once
+-   * it ends. `env` is the child's entire environment; `file` is resolved
+-   * on its PATH.
+-   */
+-  export function execFile(
+-    file: string,
+-    args: ReadonlyArray<string>,
+-    options: {
+-      readonly cwd: string
+-      readonly env: Readonly<Record<string, string>>
+-      readonly encoding: "utf8"
+-      /**
+-       * The most bytes of stdout or of stderr kept before the child is
+-       * killed and an error reported; Node's default is 1 MiB.
+-       */
+-      readonly maxBuffer?: number
+-    },
+-    callback: (error: ExecFileError | null, stdout: string, stderr: string) => void,
+-  ): unknown
+-  /**
+-   * {@link execFile} with stdout and stderr as raw bytes, undecoded, so the
+-   * caller chooses how to decode them (review finding B17).
+-   */
+-  export function execFile(
+-    file: string,
+-    args: ReadonlyArray<string>,
+-    options: {
+-      readonly cwd: string
+-      readonly env: Readonly<Record<string, string>>
+-      readonly encoding: "buffer"
+-    },
+-    callback: (error: ExecFileError | null, stdout: Uint8Array, stderr: Uint8Array) => void,
+-  ): unknown
+-
+   /** A child's piped stdout or stderr. */
+   export interface ChildOutput {
+     /** Calls `listener` with each chunk of bytes as it arrives, in order. */
+@@ -92,8 +49,12 @@ declare module "node:child_process" {
+    * Starts `file` with `args` (no shell) in `cwd`. `env` is the child's
+    * entire environment, and `file` is resolved on its PATH. With
+    * `detached: true` the child is the leader of a new session and process
+-   * group, whose id is its pid. Stdin reads from /dev/null; stdout and
++   * group, whose id is its pid, as a client is; without it the child stays
++   * in tarlatan's process group, as git, `ps` and the version read do
++   * (dogfood-15, owner ruling 2). Stdin reads from /dev/null; stdout and
+    * stderr are piped. The child is not killed when the parent exits.
++   * Options such as `timeout`, `killSignal` or `maxBuffer`, which would
++   * signal the child, are not declared, and the process gate forbids them.
+    */
+   export function spawn(
+     file: string,
+@@ -101,7 +62,7 @@ declare module "node:child_process" {
+     options: {
+       readonly cwd: string
+       readonly env: Readonly<Record<string, string>>
+-      readonly detached: true
++      readonly detached?: true
+       readonly stdio: readonly ["ignore", "pipe", "pipe"]
+     },
+   ): ChildProcess
+@@ -129,11 +90,13 @@ declare module "node:util" {
+   /**
+    * The WHATWG text decoder. With `fatal: true` {@link TextDecoder.decode}
+    * throws a TypeError on bytes that are not valid UTF-8 instead of
+-   * replacing them with U+FFFD; with `ignoreBOM: true` a leading byte order
+-   * mark is kept as U+FEFF instead of being dropped.
++   * replacing them with U+FFFD, as it does with `fatal: false` (the
++   * lenient read of `ps` and the version output, dogfood-15); with
++   * `ignoreBOM: true` a leading byte order mark is kept as U+FEFF instead
++   * of being dropped.
+    */
+   export class TextDecoder {
+-    constructor(label: "utf-8", options: { readonly fatal: true; readonly ignoreBOM: true })
++    constructor(label: "utf-8", options: { readonly fatal: boolean; readonly ignoreBOM: true })
+     /** The text of `bytes`; throws as the constructor's options say. */
+     decode(bytes: Uint8Array): string
+   }
+diff --git a/src/runtime/processes.ts b/src/runtime/processes.ts
+index 9ebd915..682ac4e 100644
+--- a/src/runtime/processes.ts
++++ b/src/runtime/processes.ts
+@@ -5,10 +5,13 @@
+ // header are the C locale's and nothing from tarlatan's environment
+ // reaches it. Without `TZ`, start times are in the system's local time,
+ // the same for every reading. When stdout is not a terminal, BSD ps and
+-// procps print the whole command line.
++// procps print the whole command line. Both pipes are read to their end
++// and only a bounded prefix is kept (dogfood-15): a listing past the
++// bound fails, and `ps` is never signaled.
+ import { Effect, Option } from "effect"
+-import { execFile, type ExecFileError } from "node:child_process"
++import { spawn } from "node:child_process"
+ import { ProcessReadFailed } from "../domain/process.ts"
++import { type ChildNotStarted, type DrainedChild, drainChild, drainedStdio, endingOf, lenientUtf8, overflowed } from "./child-output.ts"
+ 
+ /**
+  * Reads the process listing as raw text. Program receives
+@@ -25,37 +28,60 @@ export const processListingEnvironment: Readonly<Record<string, string>> = { LC_
+ /** Where `ps` is on macOS and on Linux. */
+ export const psPath = "/bin/ps"
+ 
++/**
++ * The most bytes of stdout, and of stderr, kept: 64 MiB, far above a busy
++ * machine's listing. A memory bound only: more is read and dropped, and
++ * the listing then fails (dogfood-15, owner ruling 3).
++ */
++export const maxListingBytes = 67_108_864
++
+ /** The directory `ps` runs in; the listing does not depend on it. */
+ const listingDirectory = "/"
+ 
+-/** The most bytes of output kept: 64 MiB, far above a busy machine's listing. */
+-const maxListingBytes = 67_108_864
+-
+ /**
+- * Reads the listing with the `ps` at `ps`. Succeeds with stdout when it
+- * exits 0; fails with {@link ProcessReadFailed}, carrying the error and
+- * stderr, when it cannot start, exits non-zero or is ended by a signal.
++ * Reads the listing with the `ps` at `ps`, keeping at most `maxBytes` of
++ * each stream: {@link maxListingBytes} unless the caller passes a bound,
++ * as a test does with a small one. Succeeds with stdout, read as UTF-8
++ * with any invalid bytes replaced, when `ps` exits 0 within the bound.
++ * Fails with {@link ProcessReadFailed} when it cannot start, prints more
++ * than `maxBytes` on either stream (the reason names the bound; `ps` still
++ * runs to its own end), exits non-zero, or is ended by a signal from
++ * another process.
+  */
+ export const readProcessesAt =
+-  (ps: string): ReadProcesses =>
++  (ps: string, maxBytes: number = maxListingBytes): ReadProcesses =>
+   () =>
+-    Effect.callback<string, ProcessReadFailed>((resume) => {
+-      execFile(
+-        ps,
+-        processListingArgs,
+-        { cwd: listingDirectory, env: processListingEnvironment, encoding: "utf8", maxBuffer: maxListingBytes },
+-        (error, stdout, stderr) => {
+-          resume(listingOutcome(error, stdout, stderr))
+-        },
+-      )
+-    })
++    Effect.flatMap(
++      Effect.mapError(
++        drainChild(
++          () => spawn(ps, processListingArgs, { cwd: listingDirectory, env: processListingEnvironment, stdio: drainedStdio }),
++          Option.some(maxBytes),
++        ),
++        listingNotStarted,
++      ),
++      listingOutcome(maxBytes),
++    )
+ 
+ /** The production listing: {@link readProcessesAt} {@link psPath}. */
+ export const readProcesses: ReadProcesses = readProcessesAt(psPath)
+ 
+-/** Stdout when `ps` exited 0, or the failure with what it reported. */
+-const listingOutcome = (error: ExecFileError | null, stdout: string, stderr: string) =>
+-  Option.match(Option.fromNullishOr(error), {
+-    onNone: () => Effect.succeed(stdout),
+-    onSome: (failed) => Effect.fail(new ProcessReadFailed({ reason: `${failed.message}\n${stderr}` })),
++/** The failure for a `ps` that could not start. */
++const listingNotStarted = (failure: ChildNotStarted) => new ProcessReadFailed({ reason: failure.reason })
++
++/** Stdout when `ps` exited 0 within the bound, or the failure saying why not. */
++const listingOutcome = (maxBytes: number) => (child: DrainedChild) =>
++  Option.match(failureReason(maxBytes, child), {
++    onNone: () => Effect.succeed(lenientUtf8(child.stdout.kept)),
++    onSome: (reason) => Effect.fail(new ProcessReadFailed({ reason: `${reason}\n${lenientUtf8(child.stderr.kept)}` })),
+   })
++
++/**
++ * Why a finished `ps` gives no listing, with how it ended: past the
++ * bound, or anything but exit 0; none when it exited 0 within the bound.
++ */
++const failureReason = (maxBytes: number, child: DrainedChild): Option.Option<string> =>
++  overflowed(child)
++    ? Option.some(`ps printed more than the ${String(maxBytes)} bytes kept and ${endingOf(child)}`)
++    : Option.contains(child.code, 0)
++      ? Option.none()
++      : Option.some(`ps ${endingOf(child)}`)
+diff --git a/test/program/back-up-large-ignored.test.ts b/test/program/back-up-large-ignored.test.ts
+new file mode 100644
+index 0000000..831b4c9
+--- /dev/null
++++ b/test/program/back-up-large-ignored.test.ts
+@@ -0,0 +1,83 @@
++// `back-up` over a worktree with a large ignored tree (dogfood-15). On
++// 2026-12-01 tarlatan's own dogfood-14 `back-up` was refused with
++// `RestoreRefused`: the restore's pre-check lists the ignored files one by
++// one (`ls-files --others --ignored --exclude-standard -z`), and with
++// `node_modules` in the worktree the listing passed `execFile`'s 1 MiB
++// default, which killed git. Here 10,000 ignored files with 100-byte
++// names make that listing about 1.1 MiB, counted from the files on disk
++// rather than through the git runner under test. The back-up runs that
++// listing (the harness records it; the implement step before it does
++// not), restores the open tree and leaves every ignored file in place.
++import { describe, expect, it } from "@effect/vitest"
++import { Effect } from "effect"
++import { mkdirSync, readdirSync, writeFileSync } from "node:fs"
++import { BackUpToOpen } from "../../src/domain/events.ts"
++import { OpenNoAttempt } from "../../src/domain/session-state.ts"
++import { foldSession } from "../../src/features/session.ts"
++import { backUp } from "../../src/program/back-up.ts"
++import { restoreArgs } from "../../src/runtime/snapshot-refs.ts"
++import { afterImplement } from "./handoff-steps.ts"
++import { eventsOf, type Harness, repositoryHarnessMillis, withHarness } from "./session-harness.ts"
++import { commandOf } from "./session-tracing.ts"
++
++/** How many ignored files the worktree holds. */
++const ignoredCount = 10_000
++
++/** The length of each ignored file's name, in bytes. */
++const nameLength = 100
++
++/** The ignored directory, as in a JavaScript target. */
++const ignoredDirectory = "node_modules"
++
++/** `execFile`'s default output bound, which the listing must pass: 1 MiB. */
++const execFileDefaultBytes = 1_048_576
++
++/** The `index`th ignored file's name: the index, zero-padded, filled out to {@link nameLength} bytes. */
++const ignoredName = (index: number) => String(index).padStart(nameLength, "x")
++
++/** Writes `.gitignore` and {@link ignoredCount} empty ignored files into the worktree at `path`. */
++const plantIgnoredTree = (path: string) => {
++  writeFileSync(`${path}/.gitignore`, `${ignoredDirectory}/\n`)
++  mkdirSync(`${path}/${ignoredDirectory}`)
++  for (let index = 0; index < ignoredCount; index += 1) writeFileSync(`${path}/${ignoredDirectory}/${ignoredName(index)}`, "")
++}
++
++/**
++ * The byte length of the restore's ignored listing over the planted tree,
++ * counted from the files on disk, without git: each ignored file is listed
++ * as `node_modules/<name>` and a NUL. Every name is ASCII, so a character
++ * is a byte.
++ */
++const listingBytes = (path: string) =>
++  readdirSync(`${path}/${ignoredDirectory}`).reduce((total, name) => total + `${ignoredDirectory}/${name}`.length + 1, 0)
++
++/** Whether the restore ran its ignored-file listing through the harness's ref runner. */
++const listedIgnoredFiles = (harness: Harness) =>
++  harness.refGitCalls.some((invocation) => commandOf(invocation).join("\0") === restoreArgs.ignoredFiles.join("\0"))
++
++const backUpPastOneMebibyte = (harness: Harness) =>
++  Effect.gen(function* () {
++    const path = harness.worktree.path
++    plantIgnoredTree(path)
++    expect(listingBytes(path)).toBeGreaterThan(execFileDefaultBytes)
++    yield* afterImplement(harness)
++    expect(listedIgnoredFiles(harness)).toBe(false)
++    const result = yield* backUp(harness.context, {
++      target: new BackUpToOpen(),
++      keepCount: false,
++      note: "Back to the open.",
++      attest: true,
++    })
++    expect(listedIgnoredFiles(harness)).toBe(true)
++    expect(result).toMatchObject({ _tag: "BackedUp", target: new BackUpToOpen() })
++    expect(foldSession(yield* eventsOf(harness)).state).toBeInstanceOf(OpenNoAttempt)
++    expect(readdirSync(`${path}/${ignoredDirectory}`)).toHaveLength(ignoredCount)
++  })
++
++describe("back-up over a worktree whose ignored listing passes 1 MiB", () => {
++  it.effect(
++    "passes the restore's pre-check, restores the open tree and keeps every ignored file",
++    () => withHarness({ repository: true }, backUpPastOneMebibyte),
++    repositoryHarnessMillis,
++  )
++})
+diff --git a/test/runtime/child-ending.test.ts b/test/runtime/child-ending.test.ts
+new file mode 100644
+index 0000000..3b8dc99
+--- /dev/null
++++ b/test/runtime/child-ending.test.ts
+@@ -0,0 +1,74 @@
++// How a short-lived child's ending is reported (dogfood-15, owner rulings
++// 1 and 3), split from output-bound.test.ts. A signal the child sends
++// itself, from outside tarlatan, is still reported by git, the `ps`
++// listing and the version read; each test signals nothing, and only its
++// own script signals itself. A start that fails resolves once with each
++// start's failure: `GitCommandFailed` with no exit code for git.
++import { describe, expect, it } from "@effect/vitest"
++import { Effect, Option, Schema } from "effect"
++import { Clients } from "../../src/domain/clients.ts"
++import { ClientStartFailed, ProcessReadFailed } from "../../src/domain/process.ts"
++import { GitCommandFailed } from "../../src/domain/worktree.ts"
++import { readClientVersionWith } from "../../src/runtime/client-version.ts"
++import { startGit } from "../../src/runtime/git.ts"
++import { readProcessesAt } from "../../src/runtime/processes.ts"
++import { binWith, loudMillis, withTemporaryDirectory } from "./loud-child.ts"
++
++/** A script that ends itself with TERM: a signal from outside tarlatan. */
++const selfTerminating = "#!/bin/sh\necho before >&2\nkill -TERM $$\n"
++
++const gitReportsSignal = (dir: string) =>
++  Effect.gen(function* () {
++    const bin = binWith(dir, "git", selfTerminating)
++    const failure = yield* Effect.flip(startGit({ cwd: dir, args: ["status"], env: { PATH: bin } }))
++    expect(failure.exitCode).toEqual(Option.none())
++    expect(failure.stderr).toBe("git was ended by SIGTERM\nbefore\n")
++  })
++
++const listingReportsSignal = (dir: string) =>
++  Effect.gen(function* () {
++    const bin = binWith(dir, "ps", selfTerminating)
++    const failure = yield* Effect.flip(readProcessesAt(`${bin}/ps`)())
++    expect(failure.reason).toBe("ps was ended by SIGTERM\nbefore\n")
++  })
++
++const versionReportsSignal = (dir: string) =>
++  Effect.gen(function* () {
++    const bin = binWith(dir, Clients.Claude, selfTerminating)
++    const failure = yield* Effect.flip(readClientVersionWith({ cwd: dir, env: { PATH: bin } })(Clients.Claude))
++    expect(failure.reason).toBe(`${Clients.Claude} was ended by SIGTERM\nbefore\n`)
++  })
++
++describe("a signal from another process is still reported", () => {
++  it.effect("by startGit, with no exit code", () => withTemporaryDirectory(gitReportsSignal), loudMillis)
++  it.effect("by the listing", () => withTemporaryDirectory(listingReportsSignal), loudMillis)
++  it.effect("by the version read", () => withTemporaryDirectory(versionReportsSignal), loudMillis)
++})
++
++const gitNotStarted = (dir: string) =>
++  Effect.gen(function* () {
++    const failure = yield* Effect.flip(startGit({ cwd: `${dir}/missing`, args: ["status"], env: { PATH: "/usr/bin:/bin" } }))
++    expect(Schema.is(GitCommandFailed)(failure)).toBe(true)
++    expect(failure.exitCode).toEqual(Option.none())
++  })
++
++const listingNotStarted = (dir: string) =>
++  Effect.gen(function* () {
++    const failure = yield* Effect.flip(readProcessesAt(`${dir}/missing/ps`)())
++    expect(Schema.is(ProcessReadFailed)(failure)).toBe(true)
++  })
++
++const versionNotStarted = (dir: string) =>
++  Effect.gen(function* () {
++    const failure = yield* Effect.flip(readClientVersionWith({ cwd: `${dir}/missing`, env: { PATH: "/usr/bin:/bin" } })(Clients.Codex))
++    expect(Schema.is(ClientStartFailed)(failure)).toBe(true)
++    expect(failure.argv).toEqual([Clients.Codex, "--version"])
++  })
++
++describe("a start that fails resolves with the start failure", () => {
++  it.effect("startGit, in a directory that does not exist, with no exit code", () =>
++    withTemporaryDirectory(gitNotStarted), loudMillis)
++  it.effect("the listing, with no program", () => withTemporaryDirectory(listingNotStarted), loudMillis)
++  it.effect("the version read, in a directory that does not exist", () =>
++    withTemporaryDirectory(versionNotStarted), loudMillis)
++})
+diff --git a/test/runtime/child-output.test.ts b/test/runtime/child-output.test.ts
+new file mode 100644
+index 0000000..be89cd1
+--- /dev/null
++++ b/test/runtime/child-output.test.ts
+@@ -0,0 +1,120 @@
++// Reading a child to its end (dogfood-15, owner rulings 1 and 3), over a
++// fake child that plays its events once the last handler, `close`'s, is
++// attached: the run resolves once, on whichever of `error` and `close`
++// comes first; a bound keeps a prefix of each pipe but counts every byte;
++// a start that throws is a start failure, not a defect.
++import { describe, expect, it } from "@effect/vitest"
++import { Effect, Option } from "effect"
++import { Buffer } from "node:buffer"
++import { ChildNotStarted, type DrainableChild, drainChild, endingOf, overflowed } from "../../src/runtime/child-output.ts"
++import { type Played, scriptedChild } from "./scripted-child.ts"
++
++/** `drainChild` over a fake child that plays `events`. */
++const drained = (keep: Option.Option<number>, events: ReadonlyArray<Played>) =>
++  drainChild(() => scriptedChild(events), keep)
++
++/** A start that throws a RangeError, as a bad argument to `spawn` would. */
++const throwingStart = (): DrainableChild => {
++  "".repeat(-1)
++  return scriptedChild([])
++}
++
++const errorFirst = Effect.gen(function* () {
++  const failure = yield* Effect.flip(
++    drained(Option.none(), [["error", { message: "spawn git ENOENT" }], ["close", -2, null]]),
++  )
++  expect(failure).toEqual(new ChildNotStarted({ reason: "spawn git ENOENT" }))
++})
++
++const closeFirst = Effect.gen(function* () {
++  const child = yield* drained(Option.none(), [["close", 3, null], ["error", { message: "late" }]])
++  expect(child.code).toEqual(Option.some(3))
++  expect(endingOf(child)).toBe("exited with code 3")
++})
++
++const everyByte = Effect.gen(function* () {
++  const child = yield* drained(Option.none(), [
++    ["stdout", Uint8Array.from([1, 2])],
++    ["stderr", Uint8Array.from([9])],
++    ["stdout", Uint8Array.from([3])],
++    ["close", 0, null],
++  ])
++  expect(Array.from(child.stdout.kept)).toEqual([1, 2, 3])
++  expect(Array.from(child.stderr.kept)).toEqual([9])
++  expect(overflowed(child)).toBe(false)
++})
++
++const boundedPrefix = Effect.gen(function* () {
++  const child = yield* drained(Option.some(4), [
++    ["stdout", Uint8Array.from([1, 2, 3])],
++    ["stdout", Uint8Array.from([4, 5, 6])],
++    ["stdout", Uint8Array.from([7])],
++    ["stderr", Uint8Array.from([8, 9])],
++    ["close", 5, null],
++  ])
++  expect(Array.from(child.stdout.kept)).toEqual([1, 2, 3, 4])
++  expect(child.stdout.received).toBe(7)
++  expect(Array.from(child.stderr.kept)).toEqual([8, 9])
++  expect(overflowed(child)).toBe(true)
++  expect(child.code).toEqual(Option.some(5))
++})
++
++/** The byte every place of the large chunk holds when delivered. */
++const deliveredByte = 7
++
++/** The size of the large chunk, far past the bound of 4. */
++const largeChunkBytes = 65_536
++
++/**
++ * A child that delivers one large `Buffer` chunk on stdout, as `spawn`
++ * does under Bun 1.3.6, then overwrites that chunk before `close`, as a
++ * reused buffer would be: a kept part that is a view on the chunk, as
++ * `subarray` and `Buffer`'s `slice` both give, rather than a copy, would
++ * read the overwritten bytes.
++ */
++const overwritingChild = (): DrainableChild => {
++  const chunk = Buffer.alloc(largeChunkBytes, deliveredByte)
++  const stdoutListeners: Array<(chunk: Uint8Array) => void> = []
++  return {
++    stdout: {
++      on: (_event, listener) => {
++        stdoutListeners.push(listener)
++      },
++    },
++    stderr: { on: () => undefined },
++    on: (event: "error" | "close", listener: (...values: ReadonlyArray<never>) => void) => {
++      if (event !== "close") return
++      for (const deliver of stdoutListeners) deliver(chunk)
++      chunk.fill(0)
++      Reflect.apply(listener, undefined, [5, null])
++    },
++  }
++}
++
++const boundedCopy = Effect.gen(function* () {
++  const child = yield* drainChild(overwritingChild, Option.some(4))
++  expect(Array.from(child.stdout.kept)).toEqual([7, 7, 7, 7])
++  expect(child.stdout.received).toBe(largeChunkBytes)
++})
++
++const signalReported = Effect.gen(function* () {
++  const child = yield* drained(Option.none(), [["close", null, "SIGTERM"]])
++  expect(child.signal).toEqual(Option.some("SIGTERM"))
++  expect(endingOf(child)).toBe("was ended by SIGTERM")
++})
++
++const throwingStartFails = Effect.gen(function* () {
++  const failure = yield* Effect.flip(drainChild(throwingStart, Option.none()))
++  expect(failure).toBeInstanceOf(ChildNotStarted)
++  expect(failure.reason).not.toBe("unknown error")
++})
++
++describe("drainChild", () => {
++  it.effect("fails once with the start failure when error comes before close", () => errorFirst)
++  it.effect("succeeds once with the exit when close comes before error", () => closeFirst)
++  it.effect("keeps every byte of both pipes, in order, without a bound", () => everyByte)
++  it.effect("keeps the first bytes up to the bound and counts the rest, on each pipe", () => boundedPrefix)
++  it.effect("copies the part of a chunk that crosses the bound rather than holding the whole chunk", () => boundedCopy)
++  it.effect("reports a signal from another process", () => signalReported)
++  it.effect("fails with the start failure when the start throws", () => throwingStartFails)
++})
+diff --git a/test/runtime/git-process-gate.test.ts b/test/runtime/git-process-gate.test.ts
+index d2a2ef7..10c30bf 100644
+--- a/test/runtime/git-process-gate.test.ts
++++ b/test/runtime/git-process-gate.test.ts
+@@ -7,7 +7,20 @@
+ // `execFile` and `spawn` call, in any module, gives an explicit
+ // environment, and only git.ts passes "git" as the program, so no
+ // production path runs git with the parent's environment or outside the
+-// clean runners. Decided on the TypeScript syntax tree, not on text.
++// clean runners. Since dogfood-15 (owner rulings 1 and 4) no module
++// imports or calls `execFile`, whose output bound signals the child, and
++// no process call passes `maxBuffer`, `timeout` or `killSignal`, or holds
++// a spread, a computed key, a getter or a method in its options object,
++// which could carry either past the explicit-environment rule. Since its
++// review (F1), a module may take a process function from
++// `node:child_process` (or `child_process`) only as a named import of
++// `spawn` itself, type-only specifiers aside, and use the name `spawn`
++// only as the callee of a call the gate reads: a namespace, default,
++// aliased or bare import, a re-export, an `import()` or a `require` of
++// that module fails in every module, and so do `x.spawn` and
++// `x["execFile"]`, called or not, and any other use of the name `spawn`
++// (`const run = spawn`, a parameter named `spawn`). Decided on the
++// TypeScript syntax tree, not on text.
+ //
+ // What counts as starting a process or reading the parent environment:
+ // importing, re-exporting, `import()`ing or `require()`ing
+@@ -22,14 +35,21 @@
+ // `process.env` and `process.exit`, written as dotted property accesses,
+ // and in no other way. It may not reference `Bun` or import a process
+ // module. No other file has the exception. Its cases, and the ambient
+-// declaration's, are in process-entry-gate.test.ts; the scanner both
+-// files use is process-gate-scan.ts.
++// declaration's, are in process-entry-gate.test.ts. The must-fail cases of
++// dogfood-15 and its review (`execFile`, the signaling options, options
++// that are not plain properties, the binding forms, a process function
++// reached as a property and other uses of the name `spawn`) are in
++// spawn-gate.test.ts. The scanner every gate file uses is
++// process-gate-scan.ts, with its call rules in process-gate-calls.ts.
+ //
+ // Blind spots: a process started through another module this gate does
+ // not name (a native addon, a worker that imports child_process,
+-// `bun:ffi`), a specifier computed at run time, and an `execFile` or
+-// `spawn` reached through an alias such as `const run = execFile` or a
+-// namespace import (`childProcess.spawn`). The git-program rule sees only
++// `bun:ffi`), and a specifier computed at run time. git.ts keeps its
++// B11b permission for `bun`, `node:cluster` and `cluster`, whose bindings
++// the gate does not restrict: a process function of theirs with another
++// name than `spawn` or `execFile`, such as `spawnSync` or `fork`, is not
++// read for its options there. An `env` passed by name is accepted
++// whatever it holds. The git-program rule sees only
+ // a literal "git" as the first argument: a program held in a variable,
+ // a path such as "/usr/bin/git", or argv chosen at run time (as spawn.ts
+ // and client-version.ts take theirs) escapes it, so a client launch whose
+@@ -49,10 +69,10 @@ const versionModule = "../../src/runtime/client-version.ts"
+ 
+ describe("only the four process modules start a process, always with an explicit environment", () => {
+   it.each([
+-    [gitModule, 1, 0],
++    [gitModule, 0, 1],
+     [spawnModule, 0, 1],
+-    [processesModule, 1, 0],
+-    [versionModule, 1, 0],
++    [processesModule, 0, 1],
++    [versionModule, 0, 1],
+   ])("scans %s with its process calls (scan minimum)", (path, execFiles, spawns) => {
+     expect(Object.keys(sources).length).toBeGreaterThanOrEqual(40)
+     expect(callsNamed("execFile", sources[path] ?? "")).toBe(execFiles)
+@@ -66,13 +86,13 @@ describe("only the four process modules start a process, always with an explicit
+ 
+ describe("process gate must-fail cases", () => {
+   it.each([
+-    ["an import", `import { execFile } from "node:child_process"`, ["imports node:child_process"]],
++    ["an import", `import { execFile } from "node:child_process"`, ["imports node:child_process", "imports execFile"]],
+     ["an unprefixed import", `import { spawn } from "child_process"`, ["imports child_process"]],
+     ["a type-only import", `import type { ChildProcess } from "node:child_process"`, ["imports node:child_process"]],
+     ["a re-export", `export { spawn } from "bun"`, ["imports bun"]],
+     ["a dynamic import", `const cp = await import("node:child_process")`, ["imports node:child_process"]],
+     ["a require", `const cp = require("child_process")`, ["imports child_process"]],
+-    ["the Bun global", `Bun.spawn(["git"])`, ["references Bun"]],
++    ["the Bun global", `Bun.spawn(["git"])`, ["reaches spawn as a property", "references Bun"]],
+     ["the parent environment", `const home = process.env.HOME`, ["references process"]],
+   ])("flags %s outside git.ts", (_name, text, expected) => {
+     expect(processFindings(text, [], false)).toEqual(expected)
+@@ -91,7 +111,7 @@ describe("process gate must-fail cases", () => {
+     ["options without env", `execFile("git", [], { cwd, encoding: "utf8" }, cb)`],
+     ["options passed by name", `execFile("git", [], options, cb)`],
+   ])("flags execFile with %s, even in git.ts", (_name, text) => {
+-    expect(findingsAt(gitModule, text)).toEqual(["execFile without env"])
++    expect(findingsAt(gitModule, text)).toEqual(["calls execFile", "execFile without env"])
+   })
+ 
+   it.each([
+@@ -103,10 +123,10 @@ describe("process gate must-fail cases", () => {
+   })
+ 
+   it.each([
+-    ["execFile", `execFile("git", [], { cwd, env, encoding: "utf8" }, cb)`],
+-    ["spawn", `spawn("git", [], { cwd, env, detached: true, stdio })`],
+-  ])("flags git as the program of %s outside git.ts", (_name, text) => {
+-    expect(findingsAt(spawnModule, text)).toEqual(["runs git outside git.ts"])
++    ["execFile", `execFile("git", [], { cwd, env, encoding: "utf8" }, cb)`, ["calls execFile"]],
++    ["spawn", `spawn("git", [], { cwd, env, detached: true, stdio })`, []],
++  ])("flags git as the program of %s outside git.ts", (_name, text, alsoFound) => {
++    expect(findingsAt(spawnModule, text)).toEqual([...alsoFound, "runs git outside git.ts"])
+   })
+ 
+   it.each([
+@@ -114,8 +134,12 @@ describe("process gate must-fail cases", () => {
+       spawnModule,
+       `import { spawn } from "node:child_process"; const child = spawn(file, args, { cwd, env: launch.env, detached: true })`,
+     ],
+-    [processesModule, `import { execFile } from "node:child_process"; execFile(ps, args, { cwd, env: listing }, cb)`],
+-    [versionModule, `import { execFile } from "node:child_process"; execFile(client, args, { cwd, env }, cb)`],
++    [
++      processesModule,
++      `import { spawn } from "node:child_process"; spawn(ps, args, { cwd, env: listing, stdio: drainedStdio })`,
++    ],
++    [versionModule, `import { spawn } from "node:child_process"; spawn(client, args, { cwd, env, stdio: drainedStdio })`],
++    [gitModule, `import { spawn } from "node:child_process"; spawn("git", args, { cwd, env, stdio: drainedStdio })`],
+   ])("passes a process start like its own in %s", (path, text) => {
+     expect(findingsAt(path, text)).toEqual([])
+   })
+@@ -135,15 +159,21 @@ describe("process gate must-fail cases", () => {
+   it.each([
+     `import { spawn } from "bun"`,
+     `import cluster from "node:cluster"`,
+-    `const cp = require("child_process")`,
++    `import { spawn } from "child_process"`,
+   ])("keeps git.ts's B11b policy, which passes %j", (text) => {
+     expect(findingsAt(gitModule, text)).toEqual([])
+   })
+ 
++  it("lets git.ts require child_process no longer, since review F1 binds it only as a named spawn import", () => {
++    expect(findingsAt(gitModule, `const cp = require("child_process")`)).toEqual([
++      "binds child_process other than as a named spawn import",
++    ])
++  })
++
+   it.each([
+     `import { Effect } from "effect"`,
+     `import { Database } from "bun:sqlite"`,
+-    `const env = { PATH: "/usr/bin:/bin" }; execFile("git", [], { cwd, env, encoding: "utf8" }, cb)`,
++    `const env = { PATH: "/usr/bin:/bin" }; spawn("git", [], { cwd, env, stdio })`,
+     `const value = record.process`,
+   ])("passes %j in git.ts", (text) => {
+     expect(findingsAt(gitModule, text)).toEqual([])
+diff --git a/test/runtime/git-split-output.test.ts b/test/runtime/git-split-output.test.ts
+new file mode 100644
+index 0000000..d3e1904
+--- /dev/null
++++ b/test/runtime/git-split-output.test.ts
+@@ -0,0 +1,84 @@
++// git keeps every byte and decodes them once (dogfood-15, owner ruling 3),
++// split from output-bound.test.ts: its output adapter, fed chosen chunks
++// that split a character, decodes it whole, and a fake git printing about
++// 4 MiB of three-byte characters, which pipe chunks split, decodes exactly.
++// A character that is never completed still gives `undecodableOutput`.
++import { describe, expect, it } from "@effect/vitest"
++import { Effect, Option } from "effect"
++import { writeFileSync } from "node:fs"
++import { GitCommandFailed } from "../../src/domain/worktree.ts"
++import { readGitChild, startGit, undecodableOutput } from "../../src/runtime/git.ts"
++import { binWith, loudMillis, withTemporaryDirectory } from "./loud-child.ts"
++import { type Played, scriptedChild } from "./scripted-child.ts"
++
++/** U+20AC, the euro sign, as its three UTF-8 bytes. */
++const euroBytes = [0xe2, 0x82, 0xac]
++
++/** How many euro signs the large file holds: just over 4 MiB of bytes, so pipe chunks split some of them. */
++const euroCount = 1_398_102
++
++/** Writes `<dir>/large` with `euroCount` euro signs, then `tail`, and a `git` that prints it. */
++const largeFileGit = (dir: string, tail: ReadonlyArray<number>) => {
++  const bytes = new Uint8Array(euroCount * euroBytes.length + tail.length)
++  for (let index = 0; index < euroCount; index += 1) bytes.set(euroBytes, index * euroBytes.length)
++  bytes.set(tail, euroCount * euroBytes.length)
++  writeFileSync(`${dir}/large`, bytes)
++  return binWith(dir, "git", `#!/bin/sh\nexec /bin/cat "${dir}/large"\n`)
++}
++
++const splitCharactersDecode = (dir: string) =>
++  Effect.gen(function* () {
++    const bin = largeFileGit(dir, [])
++    const output = yield* startGit({ cwd: dir, args: [], env: { PATH: bin } })
++    expect(output.exitCode).toBe(0)
++    expect(output.stdout.length).toBe(euroCount)
++    expect(output.stdout).toBe("€".repeat(euroCount))
++  })
++
++const invalidTailRefused = (dir: string) =>
++  Effect.gen(function* () {
++    const bin = largeFileGit(dir, [0xff])
++    const failure = yield* Effect.flip(startGit({ cwd: dir, args: ["show"], env: { PATH: bin } }))
++    expect(failure).toEqual(new GitCommandFailed({ args: ["show"], exitCode: Option.some(0), stderr: undecodableOutput }))
++  })
++
++/** The chunks of a git child that splits U+20AC between three chunks on stdout and two on stderr. */
++const splitEuroChunks: ReadonlyArray<Played> = [
++  ["stdout", Uint8Array.from([0x41, 0xe2])],
++  ["stderr", Uint8Array.from([0xe2, 0x82])],
++  ["stdout", Uint8Array.from([0x82])],
++  ["stderr", Uint8Array.from([0xac])],
++  ["stdout", Uint8Array.from([0xac, 0x42])],
++  ["close", 0, null],
++]
++
++/** A lead byte of U+20AC whose continuation never arrives: the stream ends on "A" instead. */
++const truncatedEuroChunks: ReadonlyArray<Played> = [
++  ["stdout", Uint8Array.from([0xe2])],
++  ["stdout", Uint8Array.from([0x82])],
++  ["stdout", Uint8Array.from([0x41])],
++  ["close", 0, null],
++]
++
++const chosenSplitsDecode = Effect.gen(function* () {
++  const output = yield* readGitChild(["show"], () => scriptedChild(splitEuroChunks))
++  expect(output).toEqual({ exitCode: 0, stdout: "A€B", stderr: "€" })
++})
++
++const chosenTruncationRefused = Effect.gen(function* () {
++  const failure = yield* Effect.flip(readGitChild(["show"], () => scriptedChild(truncatedEuroChunks)))
++  expect(failure).toEqual(new GitCommandFailed({ args: ["show"], exitCode: Option.some(0), stderr: undecodableOutput }))
++})
++
++describe("git's output adapter joins chosen chunks before decoding", () => {
++  it.effect("decodes a character split across chunks on either stream", () => chosenSplitsDecode)
++  it.effect("still refuses a character that is never completed", () => chosenTruncationRefused)
++})
++
++describe("startGit decodes the whole output once", () => {
++  it.effect("decodes about 4 MiB of three-byte characters, split across chunks, exactly", () =>
++    withTemporaryDirectory(splitCharactersDecode), loudMillis)
++
++  it.effect("still refuses about 4 MiB of output ending in a byte that is not UTF-8", () =>
++    withTemporaryDirectory(invalidTailRefused), loudMillis)
++})
+diff --git a/test/runtime/loud-child.ts b/test/runtime/loud-child.ts
+new file mode 100644
+index 0000000..3af3698
+--- /dev/null
++++ b/test/runtime/loud-child.ts
+@@ -0,0 +1,80 @@
++// Test helper for the output bound tests (dogfood-15): a script that
++// prints far past `execFile`'s 1 MiB default on one stream and exits 5,
++// recording to a file a TERM it receives and how its writer ended. A
++// writer killed by SIGPIPE, because a pipe was closed early, records 141
++// (128 + 13). The script runs `head` by absolute path, since a test may
++// give it a PATH holding only its own directory.
++import { Effect } from "effect"
++import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
++import { tmpdir } from "node:os"
++
++/** 4 MiB and one byte: four times `execFile`'s default bound, and not a multiple of a pipe's chunk. */
++export const loudBytes = 4 * 1_048_576 + 1
++
++/** The exit code every loud script ends with. */
++export const loudExit = 5
++
++/** What the record holds after a run in which nothing signaled the script and its writer finished. */
++export const cleanRecord = "writer 0\n"
++
++/** The stream a loud script prints on. */
++export type LoudStream = "stdout" | "stderr"
++
++/**
++ * Runs `use` with a fresh temporary directory, removed afterwards. Every
++ * process its test starts has ended by then, since each start resolves
++ * only on the child's `close`.
++ */
++export const withTemporaryDirectory = <A, E>(use: (dir: string) => Effect.Effect<A, E>) =>
++  Effect.acquireUseRelease(
++    Effect.sync(() => mkdtempSync(`${tmpdir()}/tarlatan-loud-`)),
++    use,
++    (dir) =>
++      Effect.sync(() => {
++        rmSync(dir, { recursive: true, force: true })
++      }),
++  )
++
++/** The record file of the loud script in `dir`. */
++export const recordOf = (dir: string) => `${dir}/record`
++
++/** What the record in `dir` holds; empty when nothing was recorded. */
++export const recorded = (dir: string) => (existsSync(recordOf(dir)) ? readFileSync(recordOf(dir), "utf8") : "")
++
++/**
++ * The text of a script that records a TERM to `record`, writes `bytes`
++ * zero bytes to `stream`, records how the writer ended, and exits
++ * {@link loudExit}.
++ */
++export const loudScript = (record: string, bytes: number, stream: LoudStream) =>
++  [
++    "#!/bin/sh",
++    `trap 'echo TERM >> "${record}"' TERM`,
++    `/usr/bin/head -c ${String(bytes)} /dev/zero${stream === "stderr" ? " >&2" : ""}`,
++    `echo "writer $?" >> "${record}"`,
++    `exit ${String(loudExit)}`,
++    "",
++  ].join("\n")
++
++/** Writes an executable script named `name` with `text` into `<dir>/bin`, and returns `<dir>/bin`. */
++export const binWith = (dir: string, name: string, text: string) => {
++  if (!existsSync(`${dir}/bin`)) mkdirSync(`${dir}/bin`)
++  writeFileSync(`${dir}/bin/${name}`, text)
++  chmodSync(`${dir}/bin/${name}`, 0o755)
++  return `${dir}/bin`
++}
++
++/** Writes the loud script for `stream` as `<dir>/bin/<name>` and returns `<dir>/bin`. */
++export const loudBin = (dir: string, name: string, stream: LoudStream, bytes = loudBytes) =>
++  binWith(dir, name, loudScript(recordOf(dir), bytes, stream))
++
++/**
++ * The time budget, in milliseconds, of every test that starts a loud
++ * script or a fake program (dogfood-6e, owner ruling of 2026-11-27). They
++ * claim nothing about speed. What it bounds: each test starts one `sh`
++ * script, which runs one `head` writing about 4 MiB (64 MiB and one byte
++ * for the listing's production bound), or one `cat` of a file of about
++ * 4 MiB, and no git and no `ps`. Idle duration: not yet measured by the
++ * coordinator.
++ */
++export const loudMillis = 30_000
+diff --git a/test/runtime/node-buffer.d.ts b/test/runtime/node-buffer.d.ts
+new file mode 100644
+index 0000000..eef8b04
+--- /dev/null
++++ b/test/runtime/node-buffer.d.ts
+@@ -0,0 +1,13 @@
++// The project has no Node type package; this declares the one `Buffer`
++// call the bounded-collector test uses (dogfood-15 review 3, F1): `spawn`
++// under Bun 1.3.6 emits `Buffer` chunks, whose `slice` is a view on the
++// chunk's allocation rather than a copy, so the test delivers a real one.
++declare module "node:buffer" {
++  /** A Node byte array: a `Uint8Array` whose `slice` shares its allocation, as `subarray` does. */
++  export type Buffer = Uint8Array<ArrayBuffer>
++  /** The `Buffer` constructor's static side, as far as the tests use it. */
++  export const Buffer: {
++    /** A new buffer of `size` bytes, each set to `fill`. */
++    alloc(size: number, fill: number): Buffer
++  }
++}
+diff --git a/test/runtime/output-bound.test.ts b/test/runtime/output-bound.test.ts
+new file mode 100644
+index 0000000..4d41f4e
+--- /dev/null
++++ b/test/runtime/output-bound.test.ts
+@@ -0,0 +1,130 @@
++// No output limit ends in a signal (dogfood-15, owner rulings 1 and 3).
++// git and the version read each start a script that prints about 4 MiB,
++// four times `execFile`'s 1 MiB default, on stdout or on stderr, and
++// exits 5; `ps` starts one that prints a byte past its 64 MiB production
++// bound, the `maxBuffer` v0.2.2 gave `execFile`. Each start reports the
++// script's own exit, and the script records no TERM and a writer that
++// finished (no SIGPIPE). git keeps every byte. `ps` and the version read
++// keep a bound, and past it, whether the production one or a small one a
++// test passes, fail with their typed error naming the bound, still after
++// the script's own exit. git's decoding of split characters is in
++// git-split-output.test.ts; a signal from another process and a start
++// that fails are in child-ending.test.ts.
++import { describe, expect, it } from "@effect/vitest"
++import { Effect, Schema } from "effect"
++import { Clients } from "../../src/domain/clients.ts"
++import { ClientStartFailed, ProcessReadFailed } from "../../src/domain/process.ts"
++import { readClientVersionWith, readClientVersionWithin } from "../../src/runtime/client-version.ts"
++import { startGit } from "../../src/runtime/git.ts"
++import { maxListingBytes, readProcessesAt } from "../../src/runtime/processes.ts"
++import {
++  cleanRecord,
++  loudBin,
++  loudBytes,
++  loudExit,
++  loudMillis,
++  type LoudStream,
++  recorded,
++  withTemporaryDirectory,
++} from "./loud-child.ts"
++
++/** A bound well below what the loud script prints. */
++const smallBound = 1024
++
++/** A bound above what the loud script prints: 8 MiB. */
++const roomyBound = 8 * 1_048_576
++
++/** The streams a loud script can print on. */
++const streams: ReadonlyArray<LoudStream> = ["stdout", "stderr"]
++
++/** The text a stream printed, from an output with both. */
++const printedOn = (output: { readonly stdout: string; readonly stderr: string }, stream: LoudStream) =>
++  stream === "stdout" ? output.stdout : output.stderr
++
++const gitReportsOwnExit = (stream: LoudStream) => (dir: string) =>
++  Effect.gen(function* () {
++    const bin = loudBin(dir, "git", stream)
++    const output = yield* startGit({ cwd: dir, args: [], env: { PATH: bin } })
++    expect(output.exitCode).toBe(loudExit)
++    expect(printedOn(output, stream)).toBe("\0".repeat(loudBytes))
++    expect(recorded(dir)).toBe(cleanRecord)
++  })
++
++/** One byte past the listing's production bound of 64 MiB, which v0.2.2 passed to `execFile` as `maxBuffer`. */
++const pastListingBound = maxListingBytes + 1
++
++const listingPastProductionBound = (stream: LoudStream) => (dir: string) =>
++  Effect.gen(function* () {
++    expect(maxListingBytes).toBe(67_108_864)
++    const bin = loudBin(dir, "ps", stream, pastListingBound)
++    const failure = yield* Effect.flip(readProcessesAt(`${bin}/ps`)())
++    expect(Schema.is(ProcessReadFailed)(failure)).toBe(true)
++    expect(failure.reason).toContain(
++      `ps printed more than the 67108864 bytes kept and exited with code ${String(loudExit)}`,
++    )
++    expect(recorded(dir)).toBe(cleanRecord)
++  })
++
++const versionReportsOwnExit = (stream: LoudStream) => (dir: string) =>
++  Effect.gen(function* () {
++    const bin = loudBin(dir, Clients.Claude, stream)
++    const output = yield* readClientVersionWithin(roomyBound)({ cwd: dir, env: { PATH: bin } })(Clients.Claude)
++    expect(output.exitCode).toBe(loudExit)
++    expect(printedOn(output, stream)).toBe("\0".repeat(loudBytes))
++    expect(recorded(dir)).toBe(cleanRecord)
++  })
++
++describe.each(streams)("a child printing about 4 MiB on %s runs to its own exit", (stream) => {
++  it.effect("startGit reports exit 5 with every byte, and git recorded no TERM or SIGPIPE", () =>
++    withTemporaryDirectory(gitReportsOwnExit(stream)), loudMillis)
++
++  it.effect("the version read reports exit 5 within its bound, and the client recorded no TERM or SIGPIPE", () =>
++    withTemporaryDirectory(versionReportsOwnExit(stream)), loudMillis)
++})
++
++const listingPastBound = (stream: LoudStream) => (dir: string) =>
++  Effect.gen(function* () {
++    const bin = loudBin(dir, "ps", stream)
++    const failure = yield* Effect.flip(readProcessesAt(`${bin}/ps`, smallBound)())
++    expect(Schema.is(ProcessReadFailed)(failure)).toBe(true)
++    expect(failure.reason).toContain(
++      `ps printed more than the ${String(smallBound)} bytes kept and exited with code ${String(loudExit)}`,
++    )
++    expect(recorded(dir)).toBe(cleanRecord)
++  })
++
++const versionPastBound = (stream: LoudStream) => (dir: string) =>
++  Effect.gen(function* () {
++    const bin = loudBin(dir, Clients.Codex, stream)
++    const read = readClientVersionWithin(smallBound)({ cwd: dir, env: { PATH: bin } })
++    const failure = yield* Effect.flip(read(Clients.Codex))
++    expect(Schema.is(ClientStartFailed)(failure)).toBe(true)
++    expect(failure.reason).toContain(
++      `printed more than the ${String(smallBound)} bytes kept and exited with code ${String(loudExit)}`,
++    )
++    expect(recorded(dir)).toBe(cleanRecord)
++  })
++
++const productionVersionPastBound = (stream: LoudStream) => (dir: string) =>
++  Effect.gen(function* () {
++    const bin = loudBin(dir, Clients.Claude, stream)
++    const failure = yield* Effect.flip(readClientVersionWith({ cwd: dir, env: { PATH: bin } })(Clients.Claude))
++    expect(failure.reason).toContain("printed more than the 1048576 bytes kept and exited with code 5")
++    expect(recorded(dir)).toBe(cleanRecord)
++  })
++
++describe.each(streams)("past its bound on %s, a bounded read fails by name and the child runs to its own exit", (stream) => {
++  it.effect("the listing fails with ProcessReadFailed naming the bound", () =>
++    withTemporaryDirectory(listingPastBound(stream)), loudMillis)
++
++  it.effect("the version read fails with ClientStartFailed naming the bound", () =>
++    withTemporaryDirectory(versionPastBound(stream)), loudMillis)
++})
++
++describe.each(streams)("past its production bound on %s, a bounded read fails by name and the child runs to its own exit", (stream) => {
++  it.effect("the listing's bound is 64 MiB, and a ps printing one byte more fails naming it, with no TERM or SIGPIPE", () =>
++    withTemporaryDirectory(listingPastProductionBound(stream)), loudMillis)
++
++  it.effect("the version read's bound is 1 MiB, and a client past it still exits by its own code", () =>
++    withTemporaryDirectory(productionVersionPastBound(stream)), loudMillis)
++})
+diff --git a/test/runtime/process-gate-calls.ts b/test/runtime/process-gate-calls.ts
+new file mode 100644
+index 0000000..e9d7769
+--- /dev/null
++++ b/test/runtime/process-gate-calls.ts
+@@ -0,0 +1,217 @@
++// The process gate's rules on how a module reaches and calls a process
++// function (plan B11b; dogfood-15, owner rulings 1 and 4, and its review
++// F1), split from process-gate-scan.ts, which combines them with the
++// import policy and the global rules. Each rule reads one syntax-tree node
++// and returns its findings; none reads a module's path.
++import ts from "typescript"
++
++/** The calls that start a process and take an options object third. */
++const processCalls = ["execFile", "spawn"]
++
++/** The string a module specifier or call argument names, if it is a literal. */
++export const literalText = (node: ts.Node | undefined) =>
++  node !== undefined && ts.isStringLiteralLike(node) ? [node.text] : []
++
++/** Module names a node imports, re-exports, `import()`s or `require()`s. */
++export const importedBy = (node: ts.Node): ReadonlyArray<string> => {
++  if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) return literalText(node.moduleSpecifier)
++  if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference))
++    return literalText(node.moduleReference.expression)
++  if (ts.isCallExpression(node)) {
++    const dynamic = node.expression.kind === ts.SyntaxKind.ImportKeyword
++    const required = ts.isIdentifier(node.expression) && node.expression.text === "require"
++    return dynamic || required ? literalText(node.arguments[0]) : []
++  }
++  return []
++}
++
++/** The name of a process call (`execFile` or `spawn`) by identifier, if the call is one. */
++const processCallName = (node: ts.CallExpression): ReadonlyArray<string> =>
++  ts.isIdentifier(node.expression) && processCalls.includes(node.expression.text) ? [node.expression.text] : []
++
++/** Whether a process call's program (first argument) is the literal "git". */
++export const runsGit = (node: ts.CallExpression) =>
++  processCallName(node).length > 0 && literalText(node.arguments[0]).includes("git")
++
++/** The names of an options object's own named properties, written or shorthand. */
++const propertyNames = (options: ts.ObjectLiteralExpression): ReadonlyArray<string> =>
++  options.properties.flatMap((property) =>
++    (ts.isPropertyAssignment(property) || ts.isShorthandPropertyAssignment(property)) &&
++    (ts.isIdentifier(property.name) || ts.isStringLiteral(property.name))
++      ? [property.name.text]
++      : [],
++  )
++
++/** A process call's options object (third argument), when it is written as an object literal. */
++const optionsOf = (node: ts.CallExpression): ReadonlyArray<ts.ObjectLiteralExpression> => {
++  const options = node.arguments[2]
++  return options !== undefined && ts.isObjectLiteralExpression(options) ? [options] : []
++}
++
++/** Whether a process call's options object (third argument) has no `env` property. */
++const isProcessCallWithoutEnv = (node: ts.CallExpression) =>
++  !optionsOf(node).some((options) => propertyNames(options).includes("env"))
++
++/**
++ * The options that bound or time a child and then signal it (dogfood-15,
++ * owner ruling 4): `maxBuffer` kills a child past its output bound,
++ * `timeout` one past its time, and `killSignal` names the signal either
++ * sends. No process start may pass them.
++ */
++const signalingOptions = ["maxBuffer", "timeout", "killSignal"]
++
++/** The signaling options a process call's options object names. */
++const signalingOptionsOf = (node: ts.CallExpression): ReadonlyArray<string> =>
++  optionsOf(node).flatMap((options) => propertyNames(options).filter((name) => signalingOptions.includes(name)))
++
++/**
++ * Whether an options property is a plain one the gate can read: written
++ * (`env: value`) or shorthand (`env`), under a name that is an identifier
++ * or a string literal.
++ */
++const isPlainOption = (property: ts.ObjectLiteralElementLike) =>
++  (ts.isPropertyAssignment(property) || ts.isShorthandPropertyAssignment(property)) &&
++  (ts.isIdentifier(property.name) || ts.isStringLiteral(property.name))
++
++/**
++ * Whether a process call's options object holds anything but plain
++ * properties (dogfood-15, owner ruling 4, and review F1): a spread, a
++ * computed key, a getter, a setter or a method. `{ ...opts, env }` has an
++ * `env` but may carry anything else, a signaling option included, past the
++ * gate, and `{ env, get timeout() { ... } }` names `timeout` where
++ * {@link propertyNames} does not look.
++ */
++const hasOpaqueOption = (node: ts.CallExpression) =>
++  optionsOf(node).some((options) => !options.properties.every(isPlainOption))
++
++/** The process modules a module may bind `spawn` from: `node:child_process` under either name. */
++const childProcessModules = ["node:child_process", "child_process"]
++
++/** Whether an import specifier is a value import of `spawn` under its own name, or a type-only one. */
++const isSpawnOrType = (element: ts.ImportSpecifier) =>
++  element.isTypeOnly || (element.propertyName === undefined && element.name.text === "spawn")
++
++/**
++ * Whether a node binds `node:child_process` in the one form the gate
++ * allows (dogfood-15 review F1, coordinator's note): an import declaration
++ * whose clause is type-only, or holds no default binding and only named
++ * specifiers that are `spawn` itself, unaliased, or type-only.
++ */
++const isNamedSpawnImport = (node: ts.Node) => {
++  if (!ts.isImportDeclaration(node) || node.importClause === undefined) return false
++  const clause = node.importClause
++  if (clause.phaseModifier === ts.SyntaxKind.TypeKeyword) return true
++  return (
++    clause.name === undefined &&
++    clause.namedBindings !== undefined &&
++    ts.isNamedImports(clause.namedBindings) &&
++    clause.namedBindings.elements.every(isSpawnOrType)
++  )
++}
++
++/**
++ * The finding for a node that binds `node:child_process` (or
++ * `child_process`) a module may import, in any other form than
++ * {@link isNamedSpawnImport}: a namespace or default import, an aliased or
++ * other named import, a bare import, a re-export, an `import()` or a
++ * `require`. Every one of them could reach `spawn` or `execFile` where the
++ * gate does not read the call. A module the policy does not let import it
++ * already fails with "imports".
++ */
++export const bindingFindings = (node: ts.Node, permitted: ReadonlyArray<string>): ReadonlyArray<string> =>
++  importedBy(node)
++    .filter((name) => childProcessModules.includes(name) && permitted.includes(name) && !isNamedSpawnImport(node))
++    .map((name) => `binds ${name} other than as a named spawn import`)
++
++/** The process functions a property access or element access may not reach. */
++const processMembers = ["execFile", "spawn"]
++
++/** The member a property or element access names, when it is written out: `x.spawn` or `x["spawn"]`. */
++const memberName = (node: ts.Node): ReadonlyArray<string> => {
++  if (ts.isPropertyAccessExpression(node)) return [node.name.text]
++  if (ts.isElementAccessExpression(node)) return literalText(node.argumentExpression)
++  return []
++}
++
++/**
++ * The finding for `x.spawn`, `x["execFile"]` and the like, called or not
++ * (review F1): a process function reached through an object, such as a
++ * namespace, escapes the options rules, which read only a direct call.
++ */
++export const memberFindings = (node: ts.Node): ReadonlyArray<string> =>
++  memberName(node)
++    .filter((name) => processMembers.includes(name))
++    .map((name) => `reaches ${name} as a property`)
++
++/**
++ * Whether an identifier named `spawn` stands where the gate allows it: as
++ * the callee of a call it reads, as the local name in an import specifier,
++ * in a re-export from another module (which the importing module's own
++ * rules then cover), as a property or member name, or as the name of a
++ * function signature without a body, such as the ambient declaration in
++ * node-child-process.d.ts.
++ */
++const isAllowedSpawnName = (node: ts.Identifier) => {
++  const parent = node.parent
++  if (ts.isCallExpression(parent) && parent.expression === node) return true
++  if (ts.isImportSpecifier(parent) && parent.name === node) return true
++  if (ts.isExportSpecifier(parent) && parent.parent.parent.moduleSpecifier !== undefined) return true
++  if (
++    (ts.isPropertyAccessExpression(parent) ||
++      ts.isPropertySignature(parent) ||
++      ts.isMethodSignature(parent) ||
++      ts.isPropertyAssignment(parent)) &&
++    parent.name === node
++  )
++    return true
++  return ts.isFunctionDeclaration(parent) && parent.name === node && parent.body === undefined
++}
++
++/**
++ * The finding for any other use of the name `spawn` (review F1):
++ * `const run = spawn`, `spawn` passed on, wrapped in parentheses, or a
++ * parameter or local of that name, any of which would carry a call past
++ * the options rules.
++ */
++export const spawnNameFindings = (node: ts.Node): ReadonlyArray<string> =>
++  ts.isIdentifier(node) && node.text === "spawn" && !isAllowedSpawnName(node)
++    ? ["references spawn other than by calling it"]
++    : []
++
++/** The name a binding or import specifier takes from its source, when it is written out. */
++const sourceName = (name: ts.Node | undefined): ReadonlyArray<string> =>
++  name !== undefined && (ts.isIdentifier(name) || ts.isStringLiteral(name)) ? [name.text] : []
++
++/**
++ * Whether a node imports, re-exports or destructures a binding named
++ * `execFile`, under any local name (dogfood-15, owner ruling 1: no module
++ * in src/ uses it): `import { execFile as run }`, `export { execFile }`,
++ * or `const { execFile: run } = await import(...)`.
++ */
++export const importsExecFile = (node: ts.Node) =>
++  (ts.isImportSpecifier(node) || ts.isExportSpecifier(node) || ts.isBindingElement(node)) &&
++  sourceName(node.propertyName ?? node.name).includes("execFile")
++
++/** An expression with any parentheses around it removed: `((execFile))` is `execFile`. */
++const unparenthesized = (node: ts.Expression): ts.Expression =>
++  ts.isParenthesizedExpression(node) ? unparenthesized(node.expression) : node
++
++/**
++ * Whether a call is `execFile(...)`, `<anything>.execFile(...)` or
++ * `<anything>["execFile"](...)`, its callee in parentheses or not
++ * (dogfood-15 review 3, F2): `(execFile)(...)` calls it as surely.
++ */
++const callsExecFile = (node: ts.CallExpression) => {
++  const callee = unparenthesized(node.expression)
++  return (ts.isIdentifier(callee) && callee.text === "execFile") || memberName(callee).includes("execFile")
++}
++
++/** The findings of one call: `execFile` at all, then each rule on a process call's options. */
++export const callFindings = (node: ts.CallExpression): ReadonlyArray<string> => [
++  ...(callsExecFile(node) ? ["calls execFile"] : []),
++  ...processCallName(node).flatMap((name) => [
++    ...(isProcessCallWithoutEnv(node) ? [`${name} without env`] : []),
++    ...signalingOptionsOf(node).map((option) => `${name} with ${option}`),
++    ...(hasOpaqueOption(node) ? [`${name} options with a spread, computed key, getter or method`] : []),
++  ]),
++]
+diff --git a/test/runtime/process-gate-scan.ts b/test/runtime/process-gate-scan.ts
+index 248f30c..582de19 100644
+--- a/test/runtime/process-gate-scan.ts
++++ b/test/runtime/process-gate-scan.ts
+@@ -1,10 +1,22 @@
+ // The process gate's scanner (plan B11b; owner rulings on A1,
+-// 2026-11-19 and 2026-11-20), shared by the gate's two test files:
++// 2026-11-19 and 2026-11-20), shared by the gate's test files:
+ // git-process-gate.test.ts, which states the gate's rules and blind spots
+-// and scans every module in src/, and process-entry-gate.test.ts, which
+-// holds the CLI entry's exception and the ambient-declaration rule.
++// and scans every module in src/, spawn-gate.test.ts, which holds the
++// must-fail cases of dogfood-15 and its review on reaching and calling a
++// process function, and process-entry-gate.test.ts, which holds the CLI
++// entry's exception and the ambient-declaration rule. The rules on how a
++// module reaches and calls a process function are in process-gate-calls.ts.
+ // Decided on the TypeScript syntax tree, not on text.
+ import ts from "typescript"
++import {
++  bindingFindings,
++  callFindings,
++  importedBy,
++  importsExecFile,
++  memberFindings,
++  runsGit,
++  spawnNameFindings,
++} from "./process-gate-calls.ts"
+ 
+ /** Every module in src/, by path relative to this directory, as text. */
+ export const sources = import.meta.glob<string>("../../src/**/*.ts", {
+@@ -32,9 +44,6 @@ export const entryModule = "../../src/facade/main.ts"
+ /** What the entry module may read or call on `process`. */
+ const entryMembers = ["argv", "env", "exit"]
+ 
+-/** The calls that start a process and take an options object third. */
+-const processCalls = ["execFile", "spawn"]
+-
+ const processModules = ["node:child_process", "child_process", "node:cluster", "cluster", "bun"]
+ 
+ /**
+@@ -55,23 +64,6 @@ const permittedImports = (path: string): ReadonlyArray<string> => importPolicy[p
+ 
+ const processGlobals = ["Bun", "process"]
+ 
+-/** The string a module specifier or call argument names, if it is a literal. */
+-const literalText = (node: ts.Node | undefined) =>
+-  node !== undefined && ts.isStringLiteralLike(node) ? [node.text] : []
+-
+-/** Module names a node imports, re-exports, `import()`s or `require()`s. */
+-const importedBy = (node: ts.Node): ReadonlyArray<string> => {
+-  if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) return literalText(node.moduleSpecifier)
+-  if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference))
+-    return literalText(node.moduleReference.expression)
+-  if (ts.isCallExpression(node)) {
+-    const dynamic = node.expression.kind === ts.SyntaxKind.ImportKeyword
+-    const required = ts.isIdentifier(node.expression) && node.expression.text === "require"
+-    return dynamic || required ? literalText(node.arguments[0]) : []
+-  }
+-  return []
+-}
+-
+ /** Whether a variable declaration list is `const` or `var`: not `let`, `using` or `await using`. */
+ const isConstOrVar = (list: ts.VariableDeclarationList) => (list.flags & (ts.NodeFlags.Let | ts.NodeFlags.Using)) === 0
+ 
+@@ -121,26 +113,6 @@ const isEntryMember = (node: ts.Identifier) => {
+   )
+ }
+ 
+-/** The name of a process call (`execFile` or `spawn`) by identifier, if the call is one. */
+-const processCallName = (node: ts.CallExpression): ReadonlyArray<string> =>
+-  ts.isIdentifier(node.expression) && processCalls.includes(node.expression.text) ? [node.expression.text] : []
+-
+-/** Whether a process call's program (first argument) is the literal "git". */
+-const runsGit = (node: ts.CallExpression) =>
+-  processCallName(node).length > 0 && literalText(node.arguments[0]).includes("git")
+-
+-/** Whether a process call's options object (third argument) has no `env` property. */
+-const isProcessCallWithoutEnv = (node: ts.CallExpression) => {
+-  const options = node.arguments[2]
+-  if (options === undefined || !ts.isObjectLiteralExpression(options)) return true
+-  return !options.properties.some(
+-    (property) =>
+-      (ts.isPropertyAssignment(property) || ts.isShorthandPropertyAssignment(property)) &&
+-      ts.isIdentifier(property.name) &&
+-      property.name.text === "env",
+-  )
+-}
+-
+ /** Every node of a parsed module, depth first. */
+ const nodesOf = (text: string): ReadonlyArray<ts.Node> => {
+   const file = ts.createSourceFile("module.ts", text, ts.ScriptTarget.ES2022, true)
+@@ -170,8 +142,12 @@ const parseFindings = (text: string): ReadonlyArray<string> =>
+  * What a module does that the gate forbids: a syntax error, a process
+  * module imported that `permitted` does not list, a process global
+  * referenced (except `process.argv`, `process.env` and `process.exit`
+- * when `isEntry`), an `execFile` or `spawn` call without an explicit
+- * `env`, or "git" as such a call's program (unless `mayRunGit`).
++ * when `isEntry`), a permitted `node:child_process` bound in any form but
++ * a named import of `spawn`, a process function reached as a property, the
++ * name `spawn` used other than as a callee, any import or call of
++ * `execFile`, an `execFile` or `spawn` call without an explicit `env`,
++ * with a signaling option or with anything but plain properties in its
++ * options, or "git" as such a call's program (unless `mayRunGit`).
+  */
+ export const processFindings = (
+   text: string,
+@@ -184,12 +160,14 @@ export const processFindings = (
+     ...importedBy(node)
+       .filter((name) => processModules.includes(name) && !permitted.includes(name))
+       .map((name) => `imports ${name}`),
++    ...bindingFindings(node, permitted),
++    ...memberFindings(node),
++    ...spawnNameFindings(node),
+     ...(ts.isIdentifier(node) && isGlobalReference(node) && !(isEntry && isEntryMember(node))
+       ? [`references ${node.text}`]
+       : []),
+-    ...(ts.isCallExpression(node) && isProcessCallWithoutEnv(node)
+-      ? processCallName(node).map((name) => `${name} without env`)
+-      : []),
++    ...(importsExecFile(node) ? ["imports execFile"] : []),
++    ...(ts.isCallExpression(node) ? callFindings(node) : []),
+     ...(ts.isCallExpression(node) && !mayRunGit && runsGit(node) ? ["runs git outside git.ts"] : []),
+   ]),
+ ]
+diff --git a/test/runtime/scripted-child.ts b/test/runtime/scripted-child.ts
+new file mode 100644
+index 0000000..9f26fbe
+--- /dev/null
++++ b/test/runtime/scripted-child.ts
+@@ -0,0 +1,37 @@
++// A fake child for the readers of child-output.ts (dogfood-15): it plays
++// chosen events, chunks included, once its last handler, `close`'s, is
++// attached, so a test decides exactly how output is split into chunks.
++import type { DrainableChild } from "../../src/runtime/child-output.ts"
++
++type Listener = (...values: ReadonlyArray<never>) => void
++
++/** One event the fake child plays: its name (a pipe's name for `data`) and the values passed. */
++export type Played = readonly [string, ...ReadonlyArray<unknown>]
++
++/** A fake child that records each handler and plays `events`, in order, once `close` has a handler. */
++export const scriptedChild = (events: ReadonlyArray<Played>): DrainableChild => {
++  const handlers = new Map<string, Array<Listener>>()
++  const play = () => {
++    for (const [event, ...values] of events)
++      for (const listener of handlers.get(event) ?? []) Reflect.apply(listener, undefined, values)
++  }
++  const on = (event: string, listener: Listener) => {
++    handlers.set(event, [...(handlers.get(event) ?? []), listener])
++    if (event === "close") play()
++  }
++  return {
++    stdout: {
++      on: (_event, listener) => {
++        on("stdout", listener)
++      },
++    },
++    stderr: {
++      on: (_event, listener) => {
++        on("stderr", listener)
++      },
++    },
++    on: (event: "error" | "close", listener: Listener) => {
++      on(event, listener)
++    },
++  }
++}
+diff --git a/test/runtime/spawn-gate.test.ts b/test/runtime/spawn-gate.test.ts
+new file mode 100644
+index 0000000..74473a0
+--- /dev/null
++++ b/test/runtime/spawn-gate.test.ts
+@@ -0,0 +1,115 @@
++// The process gate's must-fail cases on reaching and calling a process
++// function (dogfood-15, owner rulings 1 and 4, and its review F1), split
++// from git-process-gate.test.ts, which states every rule of the gate and
++// its blind spots. No module imports or calls `execFile`; no `spawn`
++// passes `maxBuffer`, `timeout` or `killSignal`, or holds anything but
++// plain properties in its options object; `node:child_process` is bound
++// only as a named import of `spawn`, no process function is reached as a
++// property, and the name `spawn` is used only as a callee.
++import { describe, expect, it } from "@effect/vitest"
++import { findingsAt, gitModule, processFindings } from "./process-gate-scan.ts"
++
++const spawnModule = "../../src/runtime/spawn.ts"
++const processesModule = "../../src/runtime/processes.ts"
++const versionModule = "../../src/runtime/client-version.ts"
++
++describe("process gate must-fail cases", () => {
++  it.each(
++    [gitModule, spawnModule, processesModule, versionModule, "../../src/runtime/child-output.ts"].flatMap((path) => [
++      [path, `import { execFile } from "node:child_process"`, "imports execFile"],
++      [path, `import { execFile as run } from "node:child_process"`, "imports execFile"],
++      [path, `export { execFile } from "node:child_process"`, "imports execFile"],
++      [path, `execFile(file, args, { cwd, env }, cb)`, "calls execFile"],
++      [path, `(execFile)(file, args, { cwd, env }, cb)`, "calls execFile"],
++      [path, `((execFile))(file, args, { cwd, env }, cb)`, "calls execFile"],
++      [path, `childProcess.execFile(file, args, { cwd, env }, cb)`, "calls execFile"],
++    ]),
++  )("flags execFile in %s, which no module may use: %s", (path, text, expected) => {
++    expect(findingsAt(path, text)).toContain(expected)
++  })
++
++  it.each(["maxBuffer", "timeout", "killSignal"])("flags a spawn with %s, even in a module that may start one", (option) => {
++    const text = `spawn(file, args, { cwd, env, ${option}: bound, stdio })`
++    expect(findingsAt(processesModule, text)).toEqual([`spawn with ${option}`])
++    expect(findingsAt(gitModule, `spawn("git", args, { cwd, env, "${option}": bound, stdio })`)).toEqual([
++      `spawn with ${option}`,
++    ])
++    expect(findingsAt(processesModule, `spawn(file, args, { cwd, env, stdio })`)).toEqual([])
++  })
++
++  it.each([
++    ["a spread before env", `spawn(file, args, { ...opts, env })`],
++    ["a spread after env", `spawn(file, args, { cwd, env, ...opts })`],
++    ["a computed key", `spawn(file, args, { cwd, env, [key]: value })`],
++    ["a getter", `spawn(file, args, { cwd, env, get timeout() { return bound } })`],
++    ["a setter", `spawn(file, args, { cwd, env, set timeout(value) {} })`],
++    ["a method", `spawn(file, args, { cwd, env, killSignal() { return "SIGKILL" } })`],
++    ["a numeric key", `spawn(file, args, { cwd, env, 0: value })`],
++  ])("flags a spawn whose options hold %s, though env is written", (_name, text) => {
++    expect(findingsAt(versionModule, text)).toEqual(["spawn options with a spread, computed key, getter or method"])
++  })
++
++  const binds = "binds node:child_process other than as a named spawn import"
++
++  it.each([
++    [
++      "a namespace call with a spread and a timeout",
++      `import * as childProcess from "node:child_process"; childProcess.spawn(file, args, { ...opts, env, timeout: 1 })`,
++      [binds, "reaches spawn as a property"],
++    ],
++    [
++      "execFile destructured under an alias from an import()",
++      `const { execFile: run } = await import("node:child_process"); run(file, args, { env }, cb)`,
++      ["imports execFile", binds],
++    ],
++    ["a default import", `import childProcess from "node:child_process"`, [binds]],
++    ["a namespace import", `import * as childProcess from "node:child_process"`, [binds]],
++    ["an aliased spawn", `import { spawn as run } from "node:child_process"`, [binds, "references spawn other than by calling it"]],
++    ["another named import", `import { fork } from "node:child_process"`, [binds]],
++    ["spawn beside a default import", `import childProcess, { spawn } from "node:child_process"`, [binds]],
++    ["a bare import", `import "node:child_process"`, [binds]],
++    ["a re-export", `export { spawn } from "node:child_process"`, [binds]],
++    ["a re-export of everything", `export * from "node:child_process"`, [binds]],
++    ["an import()", `const childProcess = await import("node:child_process")`, [binds]],
++    ["a require", `const childProcess = require("node:child_process")`, [binds]],
++    ["an import-equals require", `import childProcess = require("node:child_process")`, [binds]],
++  ])("flags %s in a module that may import node:child_process", (_name, text, expected) => {
++    expect(findingsAt(processesModule, text)).toEqual(expected)
++  })
++
++  it.each([gitModule, spawnModule, processesModule, versionModule])(
++    "flags a namespace import of node:child_process in %s, as in every module that may import it",
++    (path) => {
++      expect(findingsAt(path, `import * as childProcess from "node:child_process"`)).toEqual([binds])
++    },
++  )
++
++  it.each([
++    ["a member call", `childProcess.spawn(file, args, { cwd, env })`, ["reaches spawn as a property"]],
++    ["an element call", `childProcess["spawn"](file, args, { cwd, env })`, ["reaches spawn as a property"]],
++    [
++      "an element call of execFile",
++      `childProcess["execFile"](file, args, { cwd, env }, cb)`,
++      ["calls execFile", "reaches execFile as a property"],
++    ],
++    ["an uncalled member", `const run = childProcess.spawn`, ["reaches spawn as a property"]],
++    [
++      "a direct spawn with a timeout getter",
++      `spawn(file, args, { cwd, env, get timeout() { return 1 } })`,
++      ["spawn options with a spread, computed key, getter or method"],
++    ],
++    ["spawn held under another name", `const run = spawn; run(file, args, { cwd, env, timeout: 1 })`, ["references spawn other than by calling it"]],
++    ["spawn passed on", `start(spawn)`, ["references spawn other than by calling it"]],
++    ["spawn in parentheses", `(spawn)(file, args, { cwd, env })`, ["references spawn other than by calling it"]],
++    ["spawn's own call", `spawn.call(undefined, file, args, { cwd, env, timeout: 1 })`, ["references spawn other than by calling it"]],
++    ["a parameter named spawn", `const start = (spawn: Start) => 0`, ["references spawn other than by calling it"]],
++    ["spawn destructured", `const { spawn } = childProcess`, ["references spawn other than by calling it"]],
++  ])("flags %s, in any module", (_name, text, expected) => {
++    expect(findingsAt(versionModule, text)).toEqual(expected)
++    expect(processFindings(text, [], false)).toEqual(expected)
++  })
++
++  it("passes the same spawn without a spread", () => {
++    expect(findingsAt(versionModule, `spawn(file, args, { cwd, env, stdio })`)).toEqual([])
++  })
++})

@@ -15,11 +15,12 @@ process modules (dogfood-10 and 11): `src/runtime/test-group.ts`,
 `client-version.ts` (`readVersionWith`, a program rather than only a
 client).
 
-The change as released is in
-`~/Desktop/tarlatan-runs/dogfood-15/d856ad7.patch`, and the released
-tree is `~/Desktop/tarlatan-release/v0.2.3` (read-only; read it, do not
-edit it). Port the change onto this worktree (`main`). You may not run
-git to apply it; port it by editing.
+The change as released is
+[`2026-12-01-dogfood-16-d856ad7.patch`](2026-12-01-dogfood-16-d856ad7.patch)
+beside this file (`git show d856ad7`): it holds every new file whole and
+a diff of every changed one. Everything you need is inside this
+worktree; do not read outside it. Port the change onto this worktree
+(`main`) by editing; you may not run git to apply it.
 
 After this task `main` holds the same behaviour and gate as v0.2.3,
 with the gate's rules holding for every process module on `main`.
