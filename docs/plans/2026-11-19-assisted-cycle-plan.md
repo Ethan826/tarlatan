@@ -3000,3 +3000,32 @@ child past its default 1 MiB, and that the draft's gate would have
 missed it. Owner rulings: no `execFile` (spawn and drain), bounded reads
 drain and keep the first N bytes, `detached` optional, implement from
 v0.2.2 and forward-port to `main`.
+
+The owner approved the launch; the supervisor branch was reset to v0.2.2
+(50b7eb8; clean, every commit on `main`). Session `mx5bbl9n-32m82s`.
+Implement ($4.96); the owner's check passed on the v0.2.2 base. Review
+1: two major (the gate missed namespace, getter and aliased dynamic
+forms; the `ps` tests did not pass its 64 MiB bound), three minor;
+correction 1 ($2.55), with the coordinator's note to restrict process
+bindings to a named `spawn` import with a literal options object. The
+coordinator's ruling R1 tightened the existing `Bun.spawn` case's
+expectation. Review 2: three minor; correction 2 ($1.69). Review 3: F1
+(a kept prefix retained its whole chunk) ruled minor in effect by the
+coordinator's R2, two minor; a standing grant; correction 3 ($0.63).
+Review 4: two minor, overruled by the owner's ruling R3. Existing tests
+changed over the session (review 4 F2): `test/runtime/git-process-gate.test.ts`
+(scan minimums `execFile` to `spawn` for git, processes and the version
+read; the positive fixtures rewritten with `spawn`; added `execFile`
+diagnostics; the `Bun.spawn` case under R1; the B11b `require` fixture)
+and `test/runtime/process-gate-scan.ts` (the scanner's new rules). Closed
+finished with the owner's approval; committed as d856ad7 on the v0.2.2
+base; about $10 of Claude and four Codex reviews.
+
+Release v0.2.3 prepared: `release/0.2` fast-forwarded to d856ad7, then
+CHANGELOG 0.2.3 and `package.json` 0.2.3 (d2dd363); docs, check and the
+full suite passed on the branch (2,608 tests); pushed for Linux CI. The
+forward-port to `main` conflicts in five files (the gate, its scanner,
+the `spawn` declarations, `client-version.ts`, the Runtime README),
+since `main` has three more process modules (`test-group.ts`,
+`test-holder.ts`, `remove-tree.ts`) the new rules must also hold for; it
+runs as its own task.
