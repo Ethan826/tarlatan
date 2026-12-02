@@ -1,64 +1,21 @@
 // The project installs no Node type package; this declares the parts of
 // Bun's Node-compatible `node:child_process` and `node:fs` that the
-// Runtime layer uses (Bun 1.3.6): `execFile` with a callback, as Node
-// documents it, `statSync`, `realpathSync`, and `lstatSync` and
+// Runtime layer uses (Bun 1.3.6): `statSync`, `realpathSync`, and `lstatSync` and
 // `readFileSync` for the attribute check (plan B11c), and for the
 // snapshot (plan A2) the reads of a worktree entry that never follow a
 // link, the preflight's directory listing (review finding B08), the
 // temporary index directory and `node:crypto`'s SHA-1.
 // git's output is read as raw bytes and decoded with `node:util`'s strict
-// UTF-8 decoder (review finding B17). `execFile` takes the child's whole
-// environment, required, so no call inherits the parent's.
+// UTF-8 decoder (review finding B17).
 // For the assisted cycle (plan A1): `spawn` for a client process, the
 // file calls of the atomic state-file publish, `createHash` from
-// `node:crypto` and `dirname` from `node:path`. `spawn` takes the whole
-// environment too, and its child type declares no `kill`, so Runtime has
-// no typed way to signal a client (plan "Global constraints").
+// `node:crypto` and `dirname` from `node:path`. Since dogfood-15 `spawn`
+// also starts git, `ps` and the version read, and `execFile` is not
+// declared (owner ruling 1): its output bound signals the child. `spawn`
+// takes the child's whole environment, required, so no call inherits the
+// parent's, and its child type declares no `kill`, so Runtime has no
+// typed way to signal a process (plan "Global constraints").
 declare module "node:child_process" {
-  /**
-   * The error `execFile` passes when the child did not exit 0. `code` is
-   * the exit code when the child exited, an error name such as "ENOENT"
-   * when it could not start, and absent or null when a signal ended it.
-   */
-  export interface ExecFileError {
-    readonly code?: number | string | null
-    readonly message: string
-  }
-  /**
-   * Runs `file` with `args` (no shell) and calls back with its output once
-   * it ends. `env` is the child's entire environment; `file` is resolved
-   * on its PATH.
-   */
-  export function execFile(
-    file: string,
-    args: ReadonlyArray<string>,
-    options: {
-      readonly cwd: string
-      readonly env: Readonly<Record<string, string>>
-      readonly encoding: "utf8"
-      /**
-       * The most bytes of stdout or of stderr kept before the child is
-       * killed and an error reported; Node's default is 1 MiB.
-       */
-      readonly maxBuffer?: number
-    },
-    callback: (error: ExecFileError | null, stdout: string, stderr: string) => void,
-  ): unknown
-  /**
-   * {@link execFile} with stdout and stderr as raw bytes, undecoded, so the
-   * caller chooses how to decode them (review finding B17).
-   */
-  export function execFile(
-    file: string,
-    args: ReadonlyArray<string>,
-    options: {
-      readonly cwd: string
-      readonly env: Readonly<Record<string, string>>
-      readonly encoding: "buffer"
-    },
-    callback: (error: ExecFileError | null, stdout: Uint8Array, stderr: Uint8Array) => void,
-  ): unknown
-
   /** A child's piped stdout or stderr. */
   export interface ChildOutput {
     /** Calls `listener` with each chunk of bytes as it arrives, in order. */
@@ -92,8 +49,12 @@ declare module "node:child_process" {
    * Starts `file` with `args` (no shell) in `cwd`. `env` is the child's
    * entire environment, and `file` is resolved on its PATH. With
    * `detached: true` the child is the leader of a new session and process
-   * group, whose id is its pid. Stdin reads from /dev/null; stdout and
+   * group, whose id is its pid, as a client is; without it the child stays
+   * in tarlatan's process group, as git, `ps` and the version read do
+   * (dogfood-15, owner ruling 2). Stdin reads from /dev/null; stdout and
    * stderr are piped. The child is not killed when the parent exits.
+   * Options such as `timeout`, `killSignal` or `maxBuffer`, which would
+   * signal the child, are not declared, and the process gate forbids them.
    */
   export function spawn(
     file: string,
@@ -101,7 +62,7 @@ declare module "node:child_process" {
     options: {
       readonly cwd: string
       readonly env: Readonly<Record<string, string>>
-      readonly detached: true
+      readonly detached?: true
       readonly stdio: readonly ["ignore", "pipe", "pipe"]
     },
   ): ChildProcess
@@ -129,11 +90,13 @@ declare module "node:util" {
   /**
    * The WHATWG text decoder. With `fatal: true` {@link TextDecoder.decode}
    * throws a TypeError on bytes that are not valid UTF-8 instead of
-   * replacing them with U+FFFD; with `ignoreBOM: true` a leading byte order
-   * mark is kept as U+FEFF instead of being dropped.
+   * replacing them with U+FFFD, as it does with `fatal: false` (the
+   * lenient read of `ps` and the version output, dogfood-15); with
+   * `ignoreBOM: true` a leading byte order mark is kept as U+FEFF instead
+   * of being dropped.
    */
   export class TextDecoder {
-    constructor(label: "utf-8", options: { readonly fatal: true; readonly ignoreBOM: true })
+    constructor(label: "utf-8", options: { readonly fatal: boolean; readonly ignoreBOM: true })
     /** The text of `bytes`; throws as the constructor's options say. */
     decode(bytes: Uint8Array): string
   }

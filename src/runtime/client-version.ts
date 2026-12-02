@@ -3,11 +3,14 @@
 // environment and directory, nothing inherited. The executable is the
 // client's name, resolved on the given environment's PATH. The output is
 // returned raw, whatever the exit code; Format decodes it and Features
-// compares it with the pin.
-import { Effect, Option, Predicate } from "effect"
-import { execFile, type ExecFileError } from "node:child_process"
+// compares it with the pin. Both pipes are read to their end and only a
+// bounded prefix is kept (dogfood-15): output past the bound fails the
+// read, and the client is never signaled.
+import { Effect, Option } from "effect"
+import { spawn } from "node:child_process"
 import type { Client } from "../domain/clients.ts"
 import { ClientStartFailed } from "../domain/process.ts"
+import { type DrainedChild, drainChild, drainedStdio, endingOf, lenientUtf8, overflowed } from "./child-output.ts"
 
 /** What a finished version command printed and its exit code. */
 export interface VersionOutput {
@@ -18,8 +21,9 @@ export interface VersionOutput {
 
 /**
  * Reads one client's version. Succeeds with any exit code; fails with
- * {@link ClientStartFailed} only when the client could not start or a
- * signal ended it. Program builds it with {@link readClientVersionWith}.
+ * {@link ClientStartFailed} only when the client could not start, printed
+ * more than the bound, or a signal ended it. Program builds it with
+ * {@link readClientVersionWith}.
  */
 export type ReadClientVersion = (client: Client) => Effect.Effect<VersionOutput, ClientStartFailed>
 
@@ -33,36 +37,45 @@ export interface VersionContext {
 /** The argument that asks a client for its version. */
 export const versionArgs = ["--version"] as const
 
-/** Runs `<client> --version` in `cwd` with exactly `env`, reading output as UTF-8. */
-export const readClientVersionWith =
+/**
+ * The most bytes of stdout, and of stderr, kept: 1 MiB, the bound
+ * `execFile` applied before dogfood-15, far above a version line. A memory
+ * bound only: more is read and dropped, and the read then fails (owner
+ * ruling 3).
+ */
+export const maxVersionBytes = 1_048_576
+
+/**
+ * Runs `<client> --version` in `cwd` with exactly `env`, keeping at most
+ * `maxBytes` of each stream, read as UTF-8 with any invalid bytes
+ * replaced. A client that prints more than `maxBytes` on either stream
+ * runs to its own end and the read fails with a reason naming the bound.
+ */
+export const readClientVersionWithin =
+  (maxBytes: number) =>
   ({ cwd, env }: VersionContext): ReadClientVersion =>
   (client) =>
-    Effect.callback<VersionOutput, ClientStartFailed>((resume) => {
-      execFile(client, versionArgs, { cwd, env, encoding: "utf8" }, (error, stdout, stderr) => {
-        resume(versionOutcome(client, error, stdout, stderr))
-      })
-    })
+    Effect.flatMap(
+      Effect.mapError(
+        drainChild(() => spawn(client, versionArgs, { cwd, env, stdio: drainedStdio }), Option.some(maxBytes)),
+        (failure) => notRun(client, failure.reason),
+      ),
+      versionOutcome(client, maxBytes),
+    )
 
-/** An `execFile` result as a {@link VersionOutput}, or a failure when the client did not exit. */
-const versionOutcome = (client: Client, error: ExecFileError | null, stdout: string, stderr: string) =>
-  Option.match(exitCodeOf(error), {
-    onNone: () => Effect.fail(notRun(client, error, stderr)),
-    onSome: (exitCode) => Effect.succeed({ exitCode, stdout, stderr }),
-  })
+/** {@link readClientVersionWithin} {@link maxVersionBytes}: the read Program uses. */
+export const readClientVersionWith = readClientVersionWithin(maxVersionBytes)
 
-/** The exit code: 0 with no error, the error's numeric code, or none. */
-const exitCodeOf = (error: ExecFileError | null): Option.Option<number> =>
-  Option.match(Option.fromNullishOr(error), {
-    onNone: () => Option.some(0),
-    onSome: (failed) => Option.filter(Option.fromNullishOr(failed.code), Predicate.isNumber),
+/** A finished read as a {@link VersionOutput}, or a failure when it passed the bound or did not exit. */
+const versionOutcome = (client: Client, maxBytes: number) => (child: DrainedChild) => {
+  const stderr = lenientUtf8(child.stderr.kept)
+  if (overflowed(child))
+    return Effect.fail(notRun(client, `${client} printed more than the ${String(maxBytes)} bytes kept and ${endingOf(child)}`))
+  return Option.match(child.code, {
+    onNone: () => Effect.fail(notRun(client, `${client} ${endingOf(child)}\n${stderr}`)),
+    onSome: (exitCode) => Effect.succeed({ exitCode, stdout: lenientUtf8(child.stdout.kept), stderr }),
   })
+}
 
-/** The failure for a client that did not start or was ended by a signal. */
-const notRun = (client: Client, error: ExecFileError | null, stderr: string) =>
-  new ClientStartFailed({
-    argv: [client, ...versionArgs],
-    reason: Option.match(Option.fromNullishOr(error), {
-      onNone: () => stderr,
-      onSome: (failed) => `${failed.message}\n${stderr}`,
-    }),
-  })
+/** The failure for a client read that did not run to a usable end. */
+const notRun = (client: Client, reason: string) => new ClientStartFailed({ argv: [client, ...versionArgs], reason })
