@@ -8,6 +8,70 @@ and behaviour.
 
 ## Unreleased
 
+The first slice of `tl task review` (dogfood-17): log format levels,
+`task review` and `task status`.
+
+- On-disk format: the project log's known format is now 3. Each event
+  needs a format: 1 for the events v0.1.1 decodes, 2 for the v0.2
+  events, 3 for the three task review events (`TaskReviewIntended`,
+  `TaskReviewLaunched`, `TaskReviewRecorded`). An append raises the log
+  to the highest format its batch needs, only when that is at least 2
+  and above the log's version, inside its transaction; it never lowers
+  one. A v0.2 event never raises a log at 2. The log moves to 3 with
+  the first task review, and v0.2.x then refuses it as newer
+  (`StoreVersionNewer`, found 3), so it never misreads the new events.
+  Until then a log stays readable by v0.2.x.
+- CLI: `task review <task file> [--include <file>]...`. Codex reviews
+  the task file in the read-only environment `review` uses, on the
+  supervisor worktree, with or without a session open, under the
+  project lock for the whole run. It needs neither a grant nor
+  `--waive`, and the session's state stays as it was. The task and each
+  include are resolved to absolute paths with every link followed,
+  one component at a time in file system order, without opening
+  anything, so a `..` after a regular file or a missing directory names
+  no file. Each must be a regular file and is read once through a
+  descriptor that never blocks on a FIFO. The copies, the brief, the
+  raw output, the final message, the handoff, the findings draft and
+  the rollout copy are published as `task-review.<opId>.*` in the state
+  directory, each at mode 0600 whatever the umask, as are the staging
+  files of the raw output and the final message. The record keeps the
+  draft's digest, and always names the final message, empty when Codex
+  wrote none. It never opens the shared ledger or prepares its
+  directory, so a ledger that cannot be read, or a ledger directory
+  that is gone, does not stop it. It
+  refuses, before it creates any state, a path that is not a regular
+  file (`NotARegularFile`), a configured Codex pin other than the
+  verified one (`CodexPinUnverified`) and a state directory with no
+  project log. It refuses, before anything is published or appended,
+  an installed Codex other than the pin, a held restore, a failing
+  worktree check, a non-quota hold, a missing reviewer login
+  (`CodexLoginMissing`, without making the Codex home), a brief longer
+  than one argument may be (`TaskReviewBriefTooLarge`, more than 131071
+  bytes) and a brief holding a NUL (`TaskReviewBriefHasNul`). A Codex
+  home that `review` would refuse, a link at `codex-home` or `codex/`
+  among them, is refused with `CodexHomeRefused` before the login is
+  checked. The intent records the worktree's HEAD and whether the
+  worktree was clean, or the SHA-256 of its uncommitted changes (the
+  tracked diff and each untracked file's name and contents' digest);
+  the brief and `task status` then say "HEAD plus uncommitted changes".
+  A failure to start Codex names the brief's copy in place of the
+  brief, so stderr never quotes the task.
+- CLI: `task status <task file> [--json]`, read-only like `status`: the
+  path's reviews by digest, the current one first, each with its
+  outcome, whether it is usable, its files and their integrity;
+  incomplete reviews with their process group and start time; other
+  paths with the same bytes; a missing file with its history, also when
+  the path is a link whose target was deleted. Task paths are compared
+  with letter case folded, so two spellings of one file share a
+  history; on a case-sensitive volume, two files whose paths differ
+  only in case share one too. Each recorded file is read through a descriptor that never
+  blocks, so one replaced by a FIFO shows as changed. It reads only the
+  configuration, the log and the files, never the shared ledger. With
+  no project log it still shows the path and its current digest, or
+  that the file is absent.
+- CLI: `next` lists `task review <task file>` first, judged with
+  Codex's pin.
+
 The second slice of agent-run tests (dogfood-11): test commands in the
 configuration, the profile, the launch and the briefs.
 

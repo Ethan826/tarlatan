@@ -251,7 +251,7 @@ const lastMessage = (context: SessionContext, files: AttemptFiles) =>
   Effect.map(context.capabilities.stateFiles.readIfPresent(files.lastMessage), Option.getOrElse(() => new Uint8Array()))
 
 /** The findings block of a final message; none when there was no message to read. */
-const findingsOf = (handoff: string) =>
+export const findingsOf = (handoff: string) =>
   String.isEmpty(handoff) ? Option.none() : Option.some(decodeFindingsBlock(handoff))
 
 /**
@@ -259,11 +259,11 @@ const findingsOf = (handoff: string) =>
  * message whose bytes are not UTF-8 has malformed findings, which makes
  * the review `Unclassified` (review finding R04).
  */
-const findingsOfMessage = (handoff: Option.Option<string>) =>
+export const findingsOfMessage = (handoff: Option.Option<string>) =>
   Option.match(handoff, { onNone: notUtf8Findings, onSome: findingsOf })
 
 /** The findings of a final message that is not UTF-8. */
-const notUtf8Findings = () => Option.some(Result.fail(new MalformedFindings({ reason: notUtf8Reason })))
+export const notUtf8Findings = () => Option.some(Result.fail(new MalformedFindings({ reason: notUtf8Reason })))
 
 /** Why the findings of a final message that is not UTF-8 are malformed. */
 const notUtf8Reason = "the final message is not valid UTF-8"

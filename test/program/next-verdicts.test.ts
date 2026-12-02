@@ -69,11 +69,15 @@ const summaryOver = (harness: Harness, context: StatusContext) =>
     Effect.fromOption(Option.liftPredicate(report, Schema.is(NextSummary))),
   )
 
-/** The client `command` launches, as the ruling names it: the role's default for a launch, Claude otherwise. */
+/**
+ * The client `command` launches, as the ruling names it: the role's
+ * default for a launch, the reviewer's for `task review` (dogfood-17 owner
+ * ruling 6), Claude otherwise.
+ */
 const clientOf = (command: SessionCommand): Client =>
   Match.value(command).pipe(
     Match.tag("Implement", () => defaultRoleClients[Roles.Implementer]),
-    Match.tag("Review", () => defaultRoleClients[Roles.Reviewer]),
+    Match.tag("Review", "TaskReview", () => defaultRoleClients[Roles.Reviewer]),
     Match.tag("Correct", () => defaultRoleClients[Roles.Corrector]),
     Match.orElse(() => Clients.Claude),
   )

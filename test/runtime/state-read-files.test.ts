@@ -95,7 +95,7 @@ const ledgerAt = (dir: string) => `${dir}/ledger.sqlite`
 /**
  * A log and a ledger written by this release, then set to `logVersion`
  * and `ledgerVersion` as v0.1.0, v0.1.1 or a newer release would leave
- * them. The stores have their own known versions (the log 2, the ledger
+ * them. The stores have their own known versions (the log 3, the ledger
  * 1), so each gets its own version.
  */
 const storesAt = (dir: string, logVersion: number, ledgerVersion: number) =>
@@ -138,7 +138,7 @@ const newerRefusedUnread = (dir: string) =>
     yield* undecodableStoresAt(dir, knownLogVersion + 1, 2)
     const log = yield* Effect.flip(openLogReader(logAt(dir), busyMillis))
     const ledger = yield* Effect.flip(openLedgerReader(ledgerAt(dir), busyMillis))
-    expect(log).toEqual(new StoreVersionNewer({ path: logAt(dir), found: 3, known: 2 }))
+    expect(log).toEqual(new StoreVersionNewer({ path: logAt(dir), found: 4, known: 3 }))
     expect(ledger).toEqual(new StoreVersionNewer({ path: ledgerAt(dir), found: 2, known: 1 }))
   })
 
@@ -168,7 +168,7 @@ const undecodableStampedRaw = (dir: string, logVersion: number, ledgerVersion: n
 
 /**
  * Review findings F2 and F6: readers opened on stores at 1, then another
- * connection stamps the log 3 and the ledger 2, each newer than its known
+ * connection stamps the log 4 and the ledger 2, each newer than its known
  * version, and gives each a row that would not decode. A read that took
  * its rows before deciding on its own snapshot's version would fail with
  * a decode error; each read fails with `StoreVersionNewer` instead.
@@ -181,7 +181,7 @@ const stampedAfterOpenRefused = (dir: string) =>
     yield* undecodableStampedRaw(dir, knownLogVersion + 1, 2)
     expect([log.version, ledger.version]).toEqual([1, 1])
     expect(yield* Effect.flip(log.readFrom(LogPosition.make(0)))).toEqual(
-      new StoreVersionNewer({ path: logAt(dir), found: 3, known: 2 }),
+      new StoreVersionNewer({ path: logAt(dir), found: 4, known: 3 }),
     )
     expect(yield* Effect.flip(ledger.read)).toEqual(new StoreVersionNewer({ path: ledgerAt(dir), found: 2, known: 1 }))
   })
@@ -250,8 +250,8 @@ const raisedLogRead = (dir: string) =>
         log.append(LogPosition.make(1), [findingsRecorded]),
       ),
     )
-    expect(yield* versionOf(logAt(dir))).toBe(knownLogVersion)
-    const expected = [new LedgerBound({ path: "/ledger/ledger.sqlite" }), findingsRecorded]
+    expect(yield* versionOf(logAt(dir))).toBe(2)
+    const expected =[new LedgerBound({ path: "/ledger/ledger.sqlite" }), findingsRecorded]
     const raisedSinceOpen = yield* atOne.versionedFrom(LogPosition.make(0))
     expect(raisedSinceOpen.version).toBe(2)
     expect(Arr.map(raisedSinceOpen.events, (logged) => logged.event)).toEqual(expected)

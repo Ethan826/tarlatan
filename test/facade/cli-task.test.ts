@@ -1,0 +1,61 @@
+// The parser's `task review` and `task status` (dogfood-17, review I5):
+// the positional task file, a repeated `--include` for `task review` only,
+// in order, and `--json` for `task status` only; anything else is a usage
+// error. The usage text names both commands.
+import { describe, expect, it } from "@effect/vitest"
+import { Result } from "effect"
+import { parseArguments, RunTaskReview, ShowTaskStatus, UsageError, usage } from "../../src/facade/cli-arguments.ts"
+
+const config = ["--config", "/etc/tarlatan.json"]
+
+const parsed = (...words: ReadonlyArray<string>) =>
+  Result.getOrUndefined(parseArguments([...config, ...words]))?.command
+
+const refused = (...words: ReadonlyArray<string>) => {
+  const result = parseArguments([...config, ...words])
+  expect(Result.isFailure(result) && result.failure).toBeInstanceOf(UsageError)
+}
+
+describe("task review", () => {
+  it("parses the task file alone and with repeated includes, in order", () => {
+    expect(parsed("task", "review", "/plans/task.md")).toEqual(new RunTaskReview({ taskFile: "/plans/task.md", includes: [] }))
+    expect(parsed("task", "review", "/plans/task.md", "--include", "/plans/b.md", "--include", "/plans/a.md")).toEqual(
+      new RunTaskReview({ taskFile: "/plans/task.md", includes: ["/plans/b.md", "/plans/a.md"] }),
+    )
+  })
+
+  it("refuses no task file, an include with no file, an unknown argument and --json", () => {
+    refused("task", "review")
+    refused("task", "review", "--include", "/plans/a.md")
+    refused("task", "review", "/plans/task.md", "--include")
+    refused("task", "review", "/plans/task.md", "/plans/other.md")
+    refused("task", "review", "/plans/task.md", "--json")
+  })
+})
+
+describe("task status", () => {
+  it("parses the task file with and without --json", () => {
+    expect(parsed("task", "status", "/plans/task.md")).toEqual(new ShowTaskStatus({ taskFile: "/plans/task.md", json: false }))
+    expect(parsed("task", "status", "/plans/task.md", "--json")).toEqual(
+      new ShowTaskStatus({ taskFile: "/plans/task.md", json: true }),
+    )
+  })
+
+  it("refuses no task file, --include and a second --json", () => {
+    refused("task", "status")
+    refused("task", "status", "/plans/task.md", "--include", "/plans/a.md")
+    refused("task", "status", "/plans/task.md", "--json", "--json")
+  })
+
+  it("refuses --include with any other command", () => {
+    refused("implement", "--include", "/plans/a.md")
+    refused("session", "open", "--tranche", "t-1", "--task", "/plans/task.md", "--include", "/plans/a.md")
+  })
+})
+
+describe("usage", () => {
+  it("names task review and task status", () => {
+    expect(usage).toContain("task review <task file> [--include <file>]...")
+    expect(usage).toContain("task status <task file> [--json]")
+  })
+})

@@ -4,13 +4,13 @@
 // SQLite's `PRAGMA user_version` header field
 // (sqlite.org/pragma.html#pragma_user_version). v0.1.0 never wrote the
 // field, so a store it wrote reads 0 and already has format 1. Each store
-// has its own known version: the ledger 1 and the project log 2. This
-// module holds those versions, the pure decision from a version read to
-// what a store may do with it, the refusal of a store stamped by a newer
-// release, and which log events raise the log from 1 to 2. Runtime reads
-// the pragma and branches on the decision; it never compares versions
-// itself.
-import { Match, Schema } from "effect"
+// has its own known version: the ledger 1 and the project log 3
+// (dogfood-17). This module holds those versions, the pure decision from a
+// version read to what a store may do with it, the refusal of a store
+// stamped by a newer release, the format each log event needs, and the
+// version an append raises the log to. Runtime reads the pragma and
+// branches on the decision; it never compares versions itself.
+import { Array as Arr, Match, Option, Schema } from "effect"
 import type { ProjectEvent } from "./events.ts"
 import { CloseKinds } from "./session.ts"
 import type { SessionClosed } from "./session-events.ts"
@@ -30,12 +30,14 @@ export const firstStoreVersion = 1
 export const knownLedgerVersion = 1
 
 /**
- * The project log's format version this release reads and writes: 2, the
- * format whose events v0.1.1 does not decode. A log at 1 is read as it is
- * and raised to 2 by the first append that holds such an event, in that
- * append's transaction (see {@link raisesLogFormat}).
+ * The project log's format version this release reads and writes: 3, the
+ * format of the task review's events, which v0.2.x does not decode
+ * (dogfood-17). A log at 1 or 2 is read as it is; an append raises it to
+ * the highest format its batch needs, in that append's transaction, and
+ * only when that format is at least 2 and above the log's (see
+ * {@link formatNeeded} and {@link raisedLogVersion}).
  */
-export const knownLogVersion = 2
+export const knownLogVersion = 3
 
 /** The store reads 0: written by v0.1.0, or new; its format is 1, and a writer stamps it 1. */
 export class StoreUnstamped extends Schema.TaggedClass<StoreUnstamped>()("StoreUnstamped", {}) {}
@@ -112,85 +114,126 @@ export const decideStoreVersion = (version: number, known: number): StoreVersion
           ? new StoreCurrent()
           : new StoreNewer({ found: version })
 
-/** An event v0.1.1 decodes, so it leaves the log's format as it is. */
-const keepsFormat = () => false
+/** The log format v0.1.1 decodes. */
+export const v01Format = 1
 
-/** An event v0.1.1 does not decode, so it raises a log at 1 to 2. */
-const needsNewFormat = () => true
+/** The log format v0.2.x decodes and v0.1.1 does not. */
+export const v02Format = 2
+
+/** The log format of the task review's events, which v0.2.x does not decode (dogfood-17). */
+export const taskReviewFormat = 3
+
+/** A log format an event can need: 1 (v0.1), 2 (v0.2) or 3 (the task review, dogfood-17). */
+export type LogFormat = typeof v01Format | typeof v02Format | typeof taskReviewFormat
+
+/** An event v0.1.1 decodes: format 1. */
+const formatOne = (): LogFormat => v01Format
+
+/** An event v0.2.x decodes and v0.1.1 does not: format 2. */
+const formatTwo = (): LogFormat => v02Format
+
+/** An event v0.2.x does not decode: format 3. */
+const formatThree = (): LogFormat => taskReviewFormat
 
 /**
- * A `SessionClosed` raises the log only when its close kind is one v0.1.1
- * does not decode: `unconverged` (dogfood-7). The other kinds keep the
- * format.
+ * A `SessionClosed` needs format 2 only when its close kind is one v0.1.1
+ * does not decode: `unconverged` (dogfood-7). The other kinds need 1.
  */
-const closeNeedsNewFormat = (closed: SessionClosed): boolean => closed.how === CloseKinds.Unconverged
+const closeFormat = (closed: SessionClosed): LogFormat => (closed.how === CloseKinds.Unconverged ? v02Format : v01Format)
 
 /**
- * Whether appending `event` raises a project log at format 1 to
- * {@link knownLogVersion}: true exactly for the events v0.1.1 does not
- * decode, which today are `FindingsRecorded`, `RulingAdded`,
+ * The lowest project log format that holds `event` (design "The log";
+ * dogfood-17 owner ruling 1): 2 exactly for the events v0.1.1 does not
+ * decode, which are `FindingsRecorded`, `RulingAdded`,
  * `FindingOverruled`, `RoundsGranted`, `SnapshotKept`, the eight events
  * of retry and back-up (`RetryRequested`, `StepRetried`,
  * `RetryIncomplete`, `RetryUnverified`, `BackUpRequested`, `BackedUp`,
  * `BackUpIncomplete`, `BackUpUnverified`), the two rollout events of a
  * review (`ReviewRolloutRecorded`, `ReviewRolloutMissing`) and a
  * `SessionClosed` whose close kind is `unconverged` (v0.2.0 design,
- * "Constraints"; dogfood-7, dogfood-8, dogfood-8b, dogfood-9). The
- * match names every event tag, so a new event fails to compile until it
- * is classified here; a new value of a closed vocabulary inside a
- * v0.1.1 event needs its own case, as the close kind has.
+ * "Constraints"; dogfood-7, dogfood-8, dogfood-8b, dogfood-9); 3 for the
+ * task review's three events, which v0.2.x does not decode
+ * (`TaskReviewIntended`, `TaskReviewLaunched`, `TaskReviewRecorded`); 1
+ * for every other event. The match names every event tag, so a new
+ * event fails to compile until it is classified here; a new value of a
+ * closed vocabulary inside an older event needs its own case, as the
+ * close kind has.
  */
-export const raisesLogFormat = (event: ProjectEvent): boolean =>
+export const formatNeeded = (event: ProjectEvent): LogFormat =>
   Match.valueTags(event, {
-    Intended: keepsFormat,
-    Launched: keepsFormat,
-    Finished: keepsFormat,
-    CommitRecorded: keepsFormat,
-    Approved: keepsFormat,
-    PreApproved: keepsFormat,
-    Waived: keepsFormat,
-    Released: keepsFormat,
-    Adopted: keepsFormat,
-    Reconciled: keepsFormat,
-    ReviewQueued: keepsFormat,
-    Unwound: keepsFormat,
-    TrancheEnded: keepsFormat,
-    LedgerBound: keepsFormat,
-    WorktreeIntended: keepsFormat,
-    WorktreeCreated: keepsFormat,
-    Rebased: keepsFormat,
-    BaseRequested: keepsFormat,
-    UnwindRequested: keepsFormat,
-    RestoreRequested: keepsFormat,
-    RequestCompleted: keepsFormat,
-    HoldCreated: keepsFormat,
-    ProtectedReleased: keepsFormat,
-    WaiverExpired: keepsFormat,
-    SessionOpened: keepsFormat,
-    ReportRecorded: keepsFormat,
-    SnapshotTaken: keepsFormat,
-    HandoffApproved: keepsFormat,
-    HandoffRejected: keepsFormat,
-    ReviewChecked: keepsFormat,
-    StepEndedByOwner: keepsFormat,
-    SessionClosed: closeNeedsNewFormat,
-    BriefRecorded: keepsFormat,
-    FindingsRecorded: needsNewFormat,
-    RulingAdded: needsNewFormat,
-    FindingOverruled: needsNewFormat,
-    RoundsGranted: needsNewFormat,
-    SnapshotKept: needsNewFormat,
-    RetryRequested: needsNewFormat,
-    StepRetried: needsNewFormat,
-    RetryIncomplete: needsNewFormat,
-    RetryUnverified: needsNewFormat,
-    BackUpRequested: needsNewFormat,
-    BackedUp: needsNewFormat,
-    BackUpIncomplete: needsNewFormat,
-    BackUpUnverified: needsNewFormat,
-    ReviewRolloutRecorded: needsNewFormat,
-    ReviewRolloutMissing: needsNewFormat,
+    Intended: formatOne,
+    Launched: formatOne,
+    Finished: formatOne,
+    CommitRecorded: formatOne,
+    Approved: formatOne,
+    PreApproved: formatOne,
+    Waived: formatOne,
+    Released: formatOne,
+    Adopted: formatOne,
+    Reconciled: formatOne,
+    ReviewQueued: formatOne,
+    Unwound: formatOne,
+    TrancheEnded: formatOne,
+    LedgerBound: formatOne,
+    WorktreeIntended: formatOne,
+    WorktreeCreated: formatOne,
+    Rebased: formatOne,
+    BaseRequested: formatOne,
+    UnwindRequested: formatOne,
+    RestoreRequested: formatOne,
+    RequestCompleted: formatOne,
+    HoldCreated: formatOne,
+    ProtectedReleased: formatOne,
+    WaiverExpired: formatOne,
+    SessionOpened: formatOne,
+    ReportRecorded: formatOne,
+    SnapshotTaken: formatOne,
+    HandoffApproved: formatOne,
+    HandoffRejected: formatOne,
+    ReviewChecked: formatOne,
+    StepEndedByOwner: formatOne,
+    SessionClosed: closeFormat,
+    BriefRecorded: formatOne,
+    FindingsRecorded: formatTwo,
+    RulingAdded: formatTwo,
+    FindingOverruled: formatTwo,
+    RoundsGranted: formatTwo,
+    SnapshotKept: formatTwo,
+    RetryRequested: formatTwo,
+    StepRetried: formatTwo,
+    RetryIncomplete: formatTwo,
+    RetryUnverified: formatTwo,
+    BackUpRequested: formatTwo,
+    BackedUp: formatTwo,
+    BackUpIncomplete: formatTwo,
+    BackUpUnverified: formatTwo,
+    ReviewRolloutRecorded: formatTwo,
+    ReviewRolloutMissing: formatTwo,
+    TaskReviewIntended: formatThree,
+    TaskReviewLaunched: formatThree,
+    TaskReviewRecorded: formatThree,
   })
+
+/** The highest of two formats. */
+const higherFormat = (one: LogFormat, other: LogFormat): LogFormat => (other > one ? other : one)
+
+/**
+ * The format a batch of `events` needs: the highest {@link formatNeeded}
+ * among them, 1 for an empty batch.
+ */
+export const batchFormat = (events: ReadonlyArray<ProjectEvent>): LogFormat =>
+  Arr.reduce(Arr.map(events, formatNeeded), formatOne(), higherFormat)
+
+/**
+ * The version an append raises a log at `present` to for a batch that
+ * needs format `needed` (dogfood-17 owner ruling 1): `needed` when it is
+ * at least 2 and above `present`, and none otherwise, so a batch of
+ * format 1 leaves a log at 0 or 1 as it is, a v0.2 event never raises a
+ * log at 2, and no append lowers a version. `present` is a version this
+ * release appends to (0 up to {@link knownLogVersion}).
+ */
+export const raisedLogVersion = (present: number, needed: LogFormat): Option.Option<LogFormat> =>
+  needed >= v02Format && needed > present ? Option.some(needed) : Option.none()
 
 /**
  * The reason a store whose version reads `found`, below 0, is refused,

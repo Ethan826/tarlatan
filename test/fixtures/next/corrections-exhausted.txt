@@ -7,6 +7,7 @@ finding id-14:F1 major open
 handoff: <dir>/id-1.id-14.handoff.md
 findings draft: <dir>/id-1.findings-draft.md
 judged presuming the lock, --attest and a passing snapshot
+task review <task file>: allowed
 implement: refused (WrongState)
 review: refused (WrongState)
 correct: refused (CorrectionsExhausted)

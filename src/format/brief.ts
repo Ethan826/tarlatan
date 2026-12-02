@@ -38,8 +38,8 @@ const lineBreak = "\n"
 /** What separates a brief's paragraphs: one blank line. */
 const paragraphBreak = "\n\n"
 
-/** The statement that the agent has no earlier transcript. */
-const freshSession =
+/** The statement that the agent has no earlier transcript; the task-review brief states it too. */
+export const freshSession =
   "You work in a fresh session: you have no transcript of any earlier\n" +
   "session, and everything you need is in this brief."
 
@@ -64,15 +64,18 @@ const changesIntroduction =
 const noChanges = "No path changed between the base revision and the tree."
 
 /**
- * The reviewer's closing request: a final fenced `json` block holding an
- * array of findings in the shape `decodeFindingsBlock` (findings.ts)
- * accepts, with an example in that shape, the rule that each finding's id
- * is distinct (a repeated id makes the block malformed; v0.2.0 design,
- * "Commands and events"), and the rule that an empty array requests no
- * changes (plan "Outcomes and usable attempts").
+ * The findings block format every reviewer is asked for: a final fenced
+ * `json` block holding an array of findings in the shape
+ * `decodeFindingsBlock` (findings.ts) accepts, with an example in that
+ * shape, the rule that each finding's id is distinct (a repeated id makes
+ * the block malformed; v0.2.0 design, "Commands and events"), and the rule
+ * that an empty array requests no changes (plan "Outcomes and usable
+ * attempts"). The review brief and the task-review brief both end with it
+ * (dogfood-17 owner ruling 4); it begins mid-line, after each brief's own
+ * lead sentence.
  */
-const findingsRequest = Array.join([
-  "Review the changes against the task. End your reply with a fenced code",
+export const findingsBlockFormat = Array.join([
+  "End your reply with a fenced code",
   "block tagged json that holds an array of findings. Each finding is an",
   'object with "id", "severity", an optional "file" and "summary", and',
   "every value is a non-empty string. For example:",
@@ -91,6 +94,13 @@ const findingsRequest = Array.join([
   'Each finding\'s "id" must be distinct from every other finding\'s id.',
   "An empty array, [], means you request no changes.",
 ], lineBreak)
+
+/**
+ * The reviewer's closing request: its lead sentence, then the
+ * {@link findingsBlockFormat} on the same line, byte for byte the request
+ * before the format was split out (dogfood-17 owner ruling 4).
+ */
+const findingsRequest = `Review the changes against the task. ${findingsBlockFormat}`
 
 /**
  * The line that ends "What to do" when the configuration names check

@@ -139,8 +139,8 @@ const keptEnd = (context: SessionContext, session: OpenSession, opId: OpId) =>
     }),
   )
 
-/** What the owner sees for a stdout line: its text, or a notice when it is not UTF-8. */
-const shown = (line: StdoutLine): string => Result.getOrElse(line, undecodableNotice)
+/** What the owner sees for a stdout line: its text, or a notice when it is not UTF-8; a task review shows its lines through it too. */
+export const shown =(line: StdoutLine): string => Result.getOrElse(line, undecodableNotice)
 
 /** The notice shown in place of a stdout line that is not UTF-8; the raw file keeps its bytes. */
 const undecodableNotice = (line: UndecodableLine): string =>

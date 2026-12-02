@@ -20,8 +20,12 @@ import {
   SessionOpened,
   StepEndedByOwner,
   StepRetried,
+  TaskReviewRecorded,
   WorktreeCreated,
 } from "../domain/events.ts"
+import type { TaskStatusOutcome } from "../domain/task-review.ts"
+import { renderTaskStatus, TaskStatusJson } from "../format/task-status.ts"
+import { productionTaskReview } from "../program/task-review.ts"
 import { AttemptRecorded } from "../program/attempt.ts"
 import { backUp } from "../program/back-up.ts"
 import { correct } from "../program/correct.ts"
@@ -39,7 +43,12 @@ import {
   stepEndedProduction,
 } from "../program/production-exits.ts"
 import { closeSession, openSession, stepEnded } from "../program/session.ts"
-import { productionNext, productionStatus, StatusOutcome } from "../program/production-status.ts"
+import {
+  productionNext,
+  productionStatus,
+  productionTaskStatus,
+  StatusOutcome,
+} from "../program/production-status.ts"
 import type { NextReport } from "../domain/next.ts"
 import { NextReportJson, renderNext } from "../format/next.ts"
 import { createRecordedWorktree } from "../program/worktree-command.ts"
@@ -49,8 +58,10 @@ import {
   type EndStep,
   type Invocation,
   parseArguments,
+  type RunTaskReview,
   type ShowNext,
   type ShowStatus,
+  type ShowTaskStatus,
   usage,
 } from "./cli-arguments.ts"
 
@@ -89,7 +100,10 @@ export const main = (
  * `step-ended` over `stepEndedProduction`, which opens only the log and
  * the lock, and `session close --abandoned | --interrupted |
  * --unconverged` over
- * `exitProduction`, which also opens the ledger.
+ * `exitProduction`, which also opens the ledger. `task status` reads
+ * only the configuration, the log and the files (correction 1, F7), and
+ * `task review` runs through `productionTaskReview`, which refuses a path
+ * that is not a regular file before it builds `production` (F1).
  * Every other command runs over `production`, which refuses a
  * configuration naming another target.
  */
@@ -97,6 +111,10 @@ const executed = (invocation: Invocation, environment: Readonly<Record<string, s
   Match.value(invocation.command).pipe(
     Match.tag("ShowStatus", () => printed(StatusOutcome, productionStatus(invocation.configPath, environment))),
     Match.tag("ShowNext", (shown) => nextPrinted(shown, productionNext(invocation.configPath, environment))),
+    Match.tag("ShowTaskStatus", (shown) => taskStatusPrinted(shown, productionTaskStatus(invocation.configPath, shown.taskFile))),
+    Match.tag("RunTaskReview", (options) =>
+      printed(TaskReviewRecorded, productionTaskReview(invocation.configPath, environment, options)),
+    ),
     Match.tag("EndStep", (ended) =>
       Effect.flatMap(stepEndedProduction(invocation.configPath, environment), runStepEnded(ended)),
     ),
@@ -122,8 +140,18 @@ const runClose = (close: CloseSession) => (env: ExitProduction) =>
 const nextPrinted = <E, R>(shown: ShowNext, report: Effect.Effect<NextReport, E, R>) =>
   shown.json ? printed(NextReportJson, report) : Effect.map(report, renderNext)
 
+/**
+ * `task status`'s report as the owner asked for it: rendered as text, or
+ * with `--json` encoded through its schema, as `next` prints (dogfood-17
+ * owner ruling 5).
+ */
+const taskStatusPrinted = <E, R>(shown: ShowTaskStatus, report: Effect.Effect<TaskStatusOutcome, E, R>) =>
+  shown.json ? printed(TaskStatusJson, report) : Effect.map(report, renderTaskStatus)
+
 /** The Program call for one command that runs over `production`, its result printed as JSON. */
-const run = (command: Exclude<CliCommand, ShowStatus | ShowNext | EndStep | CloseSession>) => (env: Production) =>
+const run = (
+  command: Exclude<CliCommand, ShowStatus | ShowNext | ShowTaskStatus | RunTaskReview | EndStep | CloseSession>,
+) => (env: Production) =>
   Match.value(command).pipe(
     Match.tag("CreateWorktree", () =>
       printed(WorktreeCreated, createRecordedWorktree(

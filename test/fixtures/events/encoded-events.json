@@ -347,5 +347,71 @@
     "sessionId": "s-1",
     "opId": "op-3",
     "reason": "the review's stream started no thread"
+  },
+  {
+    "_tag": "TaskReviewIntended",
+    "opId": "op-9",
+    "taskPath": "/owner/plans/task.md",
+    "taskCopy": "/state/task-review.op-9.task.md",
+    "taskSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "includes": [
+      {
+        "source": "/owner/plans/design.md",
+        "copy": "/state/task-review.op-9.include-1",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ],
+    "headRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "worktree": {
+      "_tag": "WorktreeUncommitted",
+      "changesSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "client": "codex",
+    "brief": {
+      "path": "/state/task-review.op-9.brief.md",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  {
+    "_tag": "TaskReviewLaunched",
+    "opId": "op-9",
+    "pgid": 4242,
+    "leaderStartedAt": "Wed Nov 19 10:23:45 2026"
+  },
+  {
+    "_tag": "TaskReviewRecorded",
+    "opId": "op-9",
+    "outcome": {
+      "_tag": "ChangesRequested"
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "major",
+        "summary": "The tests table has no counterexample."
+      }
+    ],
+    "rollout": {
+      "_tag": "RolloutMissing",
+      "reason": "the review's stream started no thread"
+    },
+    "files": {
+      "raw": {
+        "path": "/state/task-review.op-9.raw.jsonl",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "handoff": {
+        "path": "/state/task-review.op-9.handoff.md",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "lastMessage": {
+        "path": "/state/task-review.op-9.last-message.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "draft": {
+        "path": "/state/task-review.op-9.findings-draft.md",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
   }
 ]

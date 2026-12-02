@@ -41,6 +41,7 @@ import {
   type SessionCommand,
   SessionClose,
   StepEnded,
+  TaskReview,
 } from "../domain/session.ts"
 import { AwaitingHandoff, type OpenSession, SessionState } from "../domain/session-state.ts"
 import { allowed, type CommandChecks, correctionLimit, Refusal } from "./command-rules.ts"
@@ -60,7 +61,8 @@ export type NextCandidate = SessionCommand | NoIncompleteAttempt
 
 /**
  * The commands `next` lists in `state`, in order (dogfood-14 owner ruling
- * 3): `implement`, `review`, `correct`, `reject`; `step-ended` once per
+ * 3): `task review`, which comes before a session's first step
+ * (dogfood-17 owner ruling 6); `implement`, `review`, `correct`, `reject`; `step-ended` once per
  * incomplete attempt with its grant, or the line saying there is none;
  * `session close` once per close kind; `ruling add` with no
  * `--supersedes`; `overrule` of `overruleTarget`; `rounds grant 1`;
@@ -70,6 +72,7 @@ export type NextCandidate = SessionCommand | NoIncompleteAttempt
  * `awaited` is the awaited review's op, if any (see {@link awaitedReviewOf}).
  */
 export const nextCandidates = (state: SessionState, awaited: Option.Option<OpId>): ReadonlyArray<NextCandidate> => [
+  new TaskReview(),
   new Implement(),
   new Review(),
   new Correct(),

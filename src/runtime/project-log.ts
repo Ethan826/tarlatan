@@ -6,12 +6,13 @@
 // `user_version` header field (dogfood-5): `open` reads it before it opens
 // the file for writing, and again inside a `BEGIN IMMEDIATE` transaction
 // that creates the table and stamps a log at 0 with 1, so every open takes
-// the write lock briefly; a log stamped newer than `knownLogVersion` (2),
+// the write lock briefly; a log stamped newer than `knownLogVersion` (3),
 // or below 0, is refused and left untouched (`openWriter` in `sqlite.ts`).
-// A log at 1 is read and appended to as it is. The one raise (v0.2.0
-// design, "Constraints"): an append holding an event that v0.1.1 does not
-// decode (`raisesLogFormat`) sets a log at 1 to 2 inside its own
-// transaction, so the raise commits and rolls back with the inserts.
+// A log at 1 or 2 is read and appended to as it is. The raise (v0.2.0
+// design, "Constraints"; dogfood-17 owner ruling 1): an append sets the
+// log to the highest format its batch needs (`formatNeeded`) when that is
+// at least 2 and above the log's version, inside its own transaction, so
+// the raise commits and rolls back with the inserts and never lowers it.
 //
 // Domain's busy-wait contract (`ProjectLog`: a write that meets another
 // writer's lock waits up to the configured busy timeout, then fails with
@@ -32,7 +33,7 @@
 // evidence against the Domain contract (dogfood-6f, owner ruling of
 // 2026-11-28).
 import type { Database } from "bun:sqlite"
-import { Array as Arr, Effect, Match, Schema, Semaphore } from "effect"
+import { Array as Arr, Effect, Match, Option, Schema, Semaphore } from "effect"
 import type { Scope } from "effect"
 import {
   type LoggedEvent,
@@ -43,8 +44,10 @@ import {
   ProjectLogError,
 } from "../domain/events.ts"
 import {
+  batchFormat,
   knownLogVersion,
-  raisesLogFormat,
+  type LogFormat,
+  raisedLogVersion,
   type StoreVersionNewer,
 } from "../domain/store-version.ts"
 import {
@@ -122,19 +125,30 @@ const unwritableVersion = (found: number) =>
     reason: `project log format version ${String(found)} is not one this release appends to (it knows ${String(knownLogVersion)})`,
   })
 
-/** Sets the log's `user_version` to {@link knownLogVersion}, inside the caller's transaction. */
-const raised = (db: Database) =>
+/** Sets the log's `user_version` to `version`, the batch's format, inside the caller's transaction. */
+const raised = (db: Database, version: LogFormat) =>
   withDb(() => {
-    db.exec(`PRAGMA user_version = ${String(knownLogVersion)}`)
+    db.exec(`PRAGMA user_version = ${String(version)}`)
+  })
+
+/**
+ * Raises the log read at `present` to the format `events` need when
+ * Domain's {@link raisedLogVersion} says so, and does nothing otherwise.
+ */
+const raisedFor = (db: Database, events: ReadonlyArray<ProjectEvent>, present: number) =>
+  Option.match(raisedLogVersion(present, batchFormat(events)), {
+    onNone: () => Effect.void,
+    onSome: (version) => raised(db, version),
   })
 
 /**
  * The log's version step inside the append's transaction, on the version
- * `read` there: a log at 1, or at 0 (only
- * after a raw reset, treated as 1), is raised to {@link knownLogVersion}
- * when `events` holds one that needs it ({@link raisesLogFormat}) and is
- * left as it is otherwise; a current log is left as it is; a newer or
- * negative one fails the append with {@link unwritableVersion}.
+ * `read` there (dogfood-17 owner ruling 1): a log at 0 (only after a raw
+ * reset), 1, 2 or {@link knownLogVersion} is raised to the highest format
+ * its batch needs ({@link batchFormat}) when that is at least 2 and above
+ * the version read, and is left as it is otherwise, so no append lowers
+ * it; a newer or negative one fails the append with
+ * {@link unwritableVersion}.
  */
 const versionStep = (
   db: Database,
@@ -143,10 +157,7 @@ const versionStep = (
 ): Effect.Effect<void, ProjectLogError> =>
   Match.value(read.decision).pipe(
     Match.withReturnType<Effect.Effect<void, ProjectLogError>>(),
-    Match.tag("StoreUnstamped", "StoreOlderReadable", () =>
-      Arr.some(events, raisesLogFormat) ? raised(db) : Effect.void,
-    ),
-    Match.tag("StoreCurrent", () => Effect.void),
+    Match.tag("StoreUnstamped", "StoreOlderReadable", "StoreCurrent", () => raisedFor(db, events, read.version)),
     Match.tag("StoreNewer", "StoreVersionInvalid", () => Effect.fail(unwritableVersion(read.version))),
     Match.exhaustive,
   )
@@ -264,13 +275,14 @@ export const openProjectLogWith =
  * The open takes the write lock briefly, so it can wait up to
  * `busyTimeoutMillis` and then fail with "project log busy". A log at
  * format version 0 (written by v0.1.0) is stamped 1 and a new one is
- * created at 1; the open never writes 2. A log stamped above
- * `knownLogVersion` (2) by a newer release fails with
+ * created at 1; the open never writes 2 or 3. A log stamped above
+ * `knownLogVersion` (3) by a newer release fails with
  * `StoreVersionNewer`, and one stamped below 0 with `ProjectLogError`;
  * either is left as it was, read and written by nothing. An append raises
- * a log at 1 to 2 when it holds an event that needs the newer format, and
- * fails with `ProjectLogError`, writing nothing, when its transaction
- * reads a version newer than 2 or below 0.
+ * the log to the highest format its batch needs when that is at least 2
+ * and above the log's version (2 for a v0.2 event, 3 for a task review's),
+ * and fails with `ProjectLogError`, writing nothing, when its transaction
+ * reads a version newer than 3 or below 0.
  */
 export const openProjectLog: (
   path: string,

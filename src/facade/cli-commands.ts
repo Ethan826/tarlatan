@@ -93,8 +93,25 @@ export class RunBackUp extends Schema.TaggedClass<RunBackUp>()("RunBackUp", {
   attest: Schema.Boolean,
 }) {}
 
+/**
+ * `task review <task file> [--include <file>]...` (dogfood-17): the task
+ * file and each include as the owner wrote them, in their order.
+ */
+export class RunTaskReview extends Schema.TaggedClass<RunTaskReview>()("RunTaskReview", {
+  taskFile: Schema.String,
+  includes: Schema.Array(Schema.String),
+}) {}
+
+/** `task status <task file> [--json]` (dogfood-17): the task file as written, and whether to print JSON. */
+export class ShowTaskStatus extends Schema.TaggedClass<ShowTaskStatus>()("ShowTaskStatus", {
+  taskFile: Schema.String,
+  json: Schema.Boolean,
+}) {}
+
 /** Any command the CLI reads. */
 export type CliCommand =
+  | RunTaskReview
+  | ShowTaskStatus
   | RunBackUp
   | RunRetry
   | RecordRuling

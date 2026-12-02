@@ -21,8 +21,8 @@
 // It reports each store's format version as the header read in the
 // snapshot its rows came from (`storeVersions`; dogfood-5, owner rulings
 // P5 and P6; review finding F6) and stamps nothing, so 0 means a store
-// v0.1.0 wrote, and a log at 1 shows 1 until an append raises it to 2.
-// Each store is decided against its own known version (the log 2, the
+// v0.1.0 wrote, and a log at 1 shows 1 until an append raises it to 2 or
+// 3. Each store is decided against its own known version (the log 3, the
 // ledger 1). A log stamped newer than that, or below 0,
 // at the open or in the read's snapshot, fails status, since without the
 // log there is nothing to report. The shared ledger can be stamped newer
@@ -71,9 +71,12 @@ import { gitHomePath, judgedGitHome } from "./git-home.ts"
 import { handoffGitWith } from "./handoff-git.ts"
 import { checkedHead, initialEstimates } from "./production.ts"
 import { configuredLayout, readConfiguration } from "./production-target.ts"
-import { regularFilePresent } from "../runtime/file-presence.ts"
+import { inspectPath, regularFilePresent } from "../runtime/file-presence.ts"
+import { readRegularFile } from "../runtime/regular-file-read.ts"
 import { type NextReport, NextStateMissing } from "../domain/next.ts"
+import { type TaskStatusOutcome, TaskStatusStateMissing } from "../domain/task-review.ts"
 import { next } from "./next.ts"
+import { taskStatusOf } from "./task-status.ts"
 import { type CheckWorktree, WorktreeUnready } from "./session-context.ts"
 import { status, StatusReport } from "./status.ts"
 import { ReviewProfileStatus, reviewProfileStatus } from "./status-review.ts"
@@ -231,6 +234,38 @@ export const productionNext = (
     (read): NextReport =>
       Schema.is(StateMissing)(read) ? new NextStateMissing({ stateDir: read.stateDir, logPath: read.logPath }) : read.result,
   )
+
+/**
+ * Runs `task status <task file>` in production for the configuration at
+ * `configPath` (dogfood-17 owner ruling 5; correction 1, finding F7). It
+ * reads only what the report needs: the configuration's state directory,
+ * the project log there, opened read-only only if it is there
+ * (`openLogReader`), the state files and the path inspection `task
+ * review` uses. It reads no ledger, judges no home and runs no git or
+ * client, so a busy, corrupt or unreadable ledger cannot hide the
+ * history. `TaskStatusStateMissing` when the state directory has no log,
+ * holding the report on an empty history, so the path and what is there
+ * now are still shown (correction 2, finding F4); otherwise the report.
+ * Fails when the configuration or the log cannot be
+ * read, the log is stamped newer than this release knows, or the task
+ * path cannot be resolved or read.
+ */
+export const productionTaskStatus = (
+  configPath: string,
+  taskFile: string,
+): Effect.Effect<TaskStatusOutcome, unknown, Scope.Scope> =>
+  Effect.gen(function* () {
+    const { stateDir } = yield* readConfiguration(configPath)
+    const logPath = `${stateDir}/log.sqlite`
+    const log = yield* openLogReader(logPath, busyTimeoutMillis)
+    const events = yield* Option.match(log, {
+      onNone: () => Effect.succeed(Arr.empty<LoggedEvent>()),
+      onSome: (reader) => reader.readFrom(LogPosition.make(0)),
+    })
+    const read = { readFrom: (position: LogPosition) => Effect.succeed(eventsAfter(events, position)) }
+    const report = yield* taskStatusOf({ capabilities: { log: read, readRegularFile, inspectPath } }, taskFile)
+    return Option.isNone(log) ? new TaskStatusStateMissing({ stateDir, logPath, report }) : report
+  })
 
 /** What `status` shows beside its report; see {@link ProductionStatusReport}. */
 type StatusShown = Omit<ProductionStatusReport, "report" | "_tag">

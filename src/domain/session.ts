@@ -211,6 +211,14 @@ export class BackUp extends Schema.TaggedClass<BackUp>()("BackUp", {
   keepCount: Schema.Boolean,
 }) {}
 
+/**
+ * `task review <task file> [--include <file>]...`: Codex reviews a task
+ * file before a session opens, with or without a session open (dogfood-17;
+ * design "The commands"). The rules read no argument of it, so the files
+ * are not part of the command.
+ */
+export class TaskReview extends Schema.TaggedClass<TaskReview>()("TaskReview", {}) {}
+
 /** Schema for any owner command of the assisted session. */
 export const SessionCommand = Schema.Union([
   Status,
@@ -226,6 +234,7 @@ export const SessionCommand = Schema.Union([
   GrantRounds,
   Retry,
   BackUp,
+  TaskReview,
 ])
 /** Any owner command; see {@link SessionCommand}. */
 export type SessionCommand = typeof SessionCommand.Type

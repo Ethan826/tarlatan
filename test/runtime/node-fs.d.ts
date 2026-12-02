@@ -66,6 +66,8 @@ declare module "node:fs" {
     readonly mtimeMs: number
     /** Whether the entry, after following symbolic links, is a directory. */
     isDirectory(): boolean
+    /** Whether the entry, after following symbolic links, is a regular file. */
+    isFile(): boolean
   }
 }
 declare module "node:os" {

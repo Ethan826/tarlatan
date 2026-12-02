@@ -121,11 +121,15 @@ const checksFor = (command: SessionCommand, observed: Observed): CommandChecks =
   }
 }
 
-/** The client a command launches: the role's default client for a launch, Claude for the rest, as `ownerChecks` sets it. */
+/**
+ * The client a command launches: the role's default client for a launch,
+ * the reviewer's (Codex) for `task review` (dogfood-17 owner ruling 6),
+ * Claude for the rest, as `ownerChecks` sets it.
+ */
 const providerOf = (command: SessionCommand): Client =>
   Match.value(command).pipe(
     Match.tag("Implement", () => defaultRoleClients[Roles.Implementer]),
-    Match.tag("Review", () => defaultRoleClients[Roles.Reviewer]),
+    Match.tag("Review", "TaskReview", () => defaultRoleClients[Roles.Reviewer]),
     Match.tag("Correct", () => defaultRoleClients[Roles.Corrector]),
     Match.orElse(() => Clients.Claude),
   )

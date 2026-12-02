@@ -96,6 +96,21 @@ export const judgeCodexHomeBeforeCreation = (
   ]))
 
 /**
+ * {@link judgeCodexHomeBeforeCreation} for a task review's login check,
+ * which creates nothing (dogfood-17 correction 4, finding F4): a missing
+ * `codex-home` passes, so the review goes on to refuse the missing login
+ * with the command that makes it; a `codex-home` that is there is judged
+ * for what already exists, so a link, a foreign owner, a wider mode or a
+ * forbidden entry is refused as `review` refuses it, before any login
+ * command is offered for a location that would be refused.
+ */
+export const judgeCodexHomeBeforeLogin = (
+  path: string,
+  reading: CodexHomeReading,
+): Result.Result<void, CodexHomeRefused> =>
+  Schema.is(HomeAbsent)(reading.root) ? Result.void : judgeCodexHomeBeforeCreation(path, reading, Option.none())
+
+/**
  * The names of the subdirectories Program creates under `codex-home`:
  * `home` and `codex`, in that order, each when nothing is there.
  */

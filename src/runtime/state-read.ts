@@ -5,7 +5,7 @@
 // open reads the store's format version, SQLite's `user_version` header
 // field (dogfood-5), and stamps nothing: a reader exposes the version as
 // read, so 0 means a store v0.1.0 wrote that no writer has opened since.
-// Each store is decided against its own known version (the log 2, the
+// Each store is decided against its own known version (the log 3, the
 // ledger 1). A store stamped newer than that, or below 0, fails the open,
 // so none of its rows is read. Each read of rows runs inside a
 // deferred read transaction, which never takes the write lock, so it is a
@@ -54,7 +54,8 @@ export interface LogReader {
   /**
    * The log's format version as its header read at the open, decoded as an
    * integer: 0 for a log v0.1.0 wrote and no writer has stamped since, 1
-   * for a log not yet raised, 2 for the format this release knows. The
+   * for a log not yet raised, 2 for one a v0.2 event raised, 3 for one a
+   * task review raised, the format this release knows. The
    * reader stamps nothing. Each read decides on the version its own
    * snapshot reads, which another connection may have changed since the
    * open.
@@ -63,7 +64,7 @@ export interface LogReader {
   /**
    * Every event after `position`, in order, read in one deferred
    * transaction whose first statement reads the version and decides on it
-   * (review finding F6). At 0, 1 or 2, each a format this release reads,
+   * (review finding F6). At 0, 1, 2 or 3, each a format this release reads,
    * the events are read.
    * A newer log fails with `StoreVersionNewer` and one below 0 with
    * ProjectLogError (owner ruling P2), and no event is read.
@@ -84,7 +85,7 @@ export interface LogReader {
 
 /** Events read from a log, with the format version their snapshot's header read. */
 export interface VersionedEvents {
-  /** The header's `user_version` as the snapshot read it: 0, 1 or 2. */
+  /** The header's `user_version` as the snapshot read it: 0, 1, 2 or 3. */
   readonly version: number
   /** The events, in order. */
   readonly events: ReadonlyArray<LoggedEvent>
@@ -139,9 +140,9 @@ export interface VersionedRead<A> {
 /**
  * Opens the project log at `path` read-only for the scope, or gives none
  * when no file is there; creates nothing and stamps nothing. A log stamped
- * newer than `knownLogVersion` (2) fails with `StoreVersionNewer`, and one
- * stamped below 0 with `ProjectLogError`, before any event is read; a log
- * at 1 is read as it is.
+ * newer than `knownLogVersion` (3 since dogfood-17) fails with
+ * `StoreVersionNewer`, and one stamped below 0 with `ProjectLogError`,
+ * before any event is read; a log at 1 or 2 is read as it is.
  */
 export const openLogReader = (
   path: string,

@@ -5,7 +5,8 @@
 // folds of it. A step's outcome and a commit's outcome reuse Domain's
 // outcome types, and a hold's creation carries the hold itself.
 // The members live in step-events.ts, owner-events.ts,
-// worktree-events.ts and session-events.ts; this module holds the union,
+// worktree-events.ts, session-events.ts and task-review-events.ts (the
+// task review's, dogfood-17); this module holds the union,
 // positions, errors and the log capability, and re-exports every member
 // so importers see one module.
 import { Schema } from "effect"
@@ -47,6 +48,7 @@ import {
   StepRetried,
 } from "./session-events.ts"
 import { CommitRecorded, Finished, Intended, Launched } from "./step-events.ts"
+import { TaskReviewIntended, TaskReviewLaunched, TaskReviewRecorded } from "./task-review-events.ts"
 import {
   BaseRequested,
   HoldCreated,
@@ -131,6 +133,22 @@ export {
   ReviewRolloutMissing,
 } from "./session-events.ts"
 
+/** The task review's events; see task-review-events.ts. */
+export {
+  RecordedFile,
+  TaskReviewInclude,
+  TaskReviewIntended,
+  WorktreeClean,
+  WorktreeUncommitted,
+  ReviewedWorktree,
+  TaskReviewLaunched,
+  RolloutRecorded,
+  RolloutMissing,
+  TaskReviewRollout,
+  TaskReviewFiles,
+  TaskReviewRecorded,
+} from "./task-review-events.ts"
+
 /** Any project log event. */
 export const ProjectEvent = Schema.Union([
   Intended,
@@ -181,6 +199,9 @@ export const ProjectEvent = Schema.Union([
   BackUpUnverified,
   ReviewRolloutRecorded,
   ReviewRolloutMissing,
+  TaskReviewIntended,
+  TaskReviewLaunched,
+  TaskReviewRecorded,
 ])
 /** Any project log event; see {@link ProjectEvent}. */
 export type ProjectEvent = typeof ProjectEvent.Type

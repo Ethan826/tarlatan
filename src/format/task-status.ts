@@ -1,0 +1,128 @@
+// `task status`'s text and JSON (dogfood-17 owner ruling 5), as `next`
+// renders its report: one item per line in stable wording, every line made
+// reversibly printable, so a path or a reason can neither add a line nor
+// reach the terminal as an escape sequence. `--json` is the report encoded
+// through `TaskStatusJson`, so a script decodes it with the same schema.
+import { Array as Arr, Match, Option, Schema } from "effect"
+import { memberName } from "../domain/member-name.ts"
+import { StepOutcome } from "../domain/outcomes.ts"
+import { reversiblyPrintable } from "../domain/printable.ts"
+import type { Revision } from "../domain/ids.ts"
+import type { ReviewedWorktree, TaskReviewRollout } from "../domain/task-review-events.ts"
+import {
+  type FileIntegrity,
+  type TaskDigestReviews,
+  type TaskReviewDone,
+  type TaskReviewIncomplete,
+  type TaskReviewShown,
+  TaskStatusOutcome,
+  type TaskStatusReport,
+  type TaskStatusStateMissing,
+} from "../domain/task-review.ts"
+
+/** `task status`'s report as JSON: {@link TaskStatusOutcome} through its JSON codec, which decodes what it encodes. */
+export const TaskStatusJson = Schema.toCodecJson(TaskStatusOutcome)
+
+/** The indent of a review's lines under its digest, and of a file's under its review. */
+const indent = "  "
+
+/**
+ * `outcome` as the owner reads it: one item per line, joined by newlines
+ * with none after the last, each line `reversiblyPrintable`. The path and
+ * what is there now; then each digest, the current one first, with the
+ * other paths of the same bytes, and each review with its outcome, whether
+ * it is usable, its findings count, its rollout and each file with
+ * `intact` or `changed or missing`; an incomplete review with its process
+ * group and start time, or that no launch was recorded.
+ */
+export const renderTaskStatus = (outcome: TaskStatusOutcome): string =>
+  Arr.join(
+    Arr.map(
+      Match.valueTags(outcome, { TaskStatusReport: reportLines, TaskStatusStateMissing: missingLines }),
+      reversiblyPrintable,
+    ),
+    "\n",
+  )
+
+/**
+ * The lines for a state directory with no log: the state, then the
+ * report on an empty history, so the path and what is there now are
+ * still shown (correction 2, finding F4).
+ */
+const missingLines = (missing: TaskStatusStateMissing): ReadonlyArray<string> => [
+  `state: missing; no project log at ${missing.logPath}`,
+  `state directory: ${missing.stateDir}`,
+  "reviews: none recorded without a project log",
+  ...reportLines(missing.report),
+]
+
+/** The report's lines. */
+const reportLines = (report: TaskStatusReport): ReadonlyArray<string> => [
+  `task: ${report.taskPath}`,
+  `now: ${Match.valueTags(report.now, { TaskFilePresent: (present) => present.sha256, TaskFileAbsent: () => "absent" })}`,
+  ...Arr.match(report.digests, {
+    onEmpty: () => ["reviews: none"],
+    onNonEmpty: (digests) => Arr.flatMap(digests, digestLines),
+  }),
+]
+
+/** One digest's lines: the digest, the same-bytes paths, then each review or the line saying there is none. */
+const digestLines = (digest: TaskDigestReviews): ReadonlyArray<string> => [
+  `digest ${digest.sha256} ${digest.current ? "current" : "earlier"}`,
+  ...Arr.map(digest.samePaths, (path) => `${indent}same bytes: ${path}`),
+  ...Arr.match(digest.reviews, {
+    onEmpty: () => [`${indent}review: none`],
+    onNonEmpty: (reviews) => Arr.flatMap(reviews, reviewLines),
+  }),
+]
+
+/** One review's lines. */
+const reviewLines = (review: TaskReviewShown): ReadonlyArray<string> =>
+  Match.valueTags(review, { TaskReviewDone: doneLines, TaskReviewIncomplete: incompleteLines })
+
+/** A recorded review: its outcome line, its rollout and its files. */
+const doneLines = (done: TaskReviewDone): ReadonlyArray<string> => [
+  `${indent}review ${done.opId} ${memberName(StepOutcome.members, done.outcome)} ${
+    done.usable ? "usable" : "not usable"
+  } findings ${Option.getOrElse(Option.map(done.findings, String), () => "none")} ${reviewedText(
+    done.headRevision,
+    done.worktree,
+  )}`,
+  `${indent}${indent}rollout: ${rolloutText(done.rollout)}`,
+  ...Arr.map(done.files, fileLine),
+]
+
+/** An incomplete review: its group and start time, or that no launch was recorded, and its files. */
+const incompleteLines = (incomplete: TaskReviewIncomplete): ReadonlyArray<string> => [
+  `${indent}review ${incomplete.opId} incomplete ${Option.getOrElse(
+    Option.map(
+      incomplete.group,
+      (group) =>
+        `group ${String(group.pgid)} started ${Option.getOrElse(group.leaderStartedAt, () => "unknown")}`,
+    ),
+    () => "launch not recorded",
+  )} ${reviewedText(incomplete.headRevision, incomplete.worktree)}`,
+  ...Arr.map(incomplete.files, fileLine),
+]
+
+/**
+ * What the reviewer was given to read (owner ruling R4, F3): `head <rev>`
+ * for a clean worktree, and `head <rev> plus uncommitted changes <digest>`
+ * when the worktree held changes beyond HEAD.
+ */
+const reviewedText = (head: Revision, worktree: ReviewedWorktree): string =>
+  Match.valueTags(worktree, {
+    WorktreeClean: () => `head ${head}`,
+    WorktreeUncommitted: (uncommitted) => `head ${head} plus uncommitted changes ${uncommitted.changesSha256}`,
+  })
+
+/** A rollout record in words. */
+const rolloutText = (rollout: TaskReviewRollout): string =>
+  Match.valueTags(rollout, {
+    RolloutRecorded: (recorded) => `recorded ${recorded.rolloutPath}`,
+    RolloutMissing: (missing) => `missing: ${missing.reason}`,
+  })
+
+/** One file and its integrity. */
+const fileLine = (file: FileIntegrity) =>
+  `${indent}${indent}file ${file.path} ${file.intact ? "intact" : "changed or missing"}`

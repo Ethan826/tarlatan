@@ -56,7 +56,14 @@ import { gitHomePath, preparedGitHome } from "./git-home.ts"
 import { handoffGitWith, headWith } from "./handoff-git.ts"
 import { ledgerDirOfTarget, settledTarget } from "./production-target.ts"
 import { restorerWith } from "./restore.ts"
-import { type SessionContext, type TestRoots, UnreadAtHead, WorktreeUnready } from "./session-context.ts"
+import {
+  type SessionCapabilities,
+  type SessionContext,
+  type SessionSettings,
+  type TestRoots,
+  UnreadAtHead,
+  WorktreeUnready,
+} from "./session-context.ts"
 import { snapshotKeeperWith } from "./snapshot-keeper.ts"
 import { preparedStoreDirectories } from "./store-directory.ts"
 import { requireBound, type TargetPolicy } from "./target-binding.ts"
@@ -141,16 +148,69 @@ export const productionWith =
   (reads: TestRootReads): ProductionFactory =>
   (configPath, environment) =>
   Effect.gen(function* () {
-    const { config, target } = yield* settledTarget(boundInPreparedState, configPath, environment)
+    const built = yield* ledgerlessWith(reads, boundInPreparedState)(configPath, environment)
+    const ledger = yield* openLedger(built.target.ledger, busyTimeoutMillis)
+    const context: SessionContext = { capabilities: { ...built.capabilities, ledger }, settings: built.settings }
+    return { config: built.config, target: built.target, context, worktree: built.worktree } satisfies Production
+  })
+
+/**
+ * Everything {@link production} builds but the owner's shared ledger: the
+ * target settled, git's HOME prepared, the project log opened and every
+ * other capability wired, in {@link production}'s order.
+ */
+export interface LedgerlessProduction {
+  readonly config: TarlatanConfig
+  /** The target in force: the configured one, which the binding records. */
+  readonly target: TargetBinding
+  readonly capabilities: Omit<SessionCapabilities, "ledger">
+  readonly settings: SessionSettings
+  /** The supervisor worktree's creation and check, with the target's allowance. */
+  readonly worktree: WorktreeProgram
+}
+
+/**
+ * {@link production} without opening the owner's shared pacing ledger,
+ * for `task review` (dogfood-17; correction 2, finding F3): a task review
+ * takes no grant and no admission, and its rules refuse only holds the
+ * log keeps, so a busy, corrupt or newer ledger never stops it. Its
+ * target is settled by `boundInStateDirectory`, which neither
+ * judges nor makes the ledger's directory (correction 3, finding F3): a
+ * task review refused for a missing login leaves a removed ledger
+ * directory removed, and a missing parent of the ledger directory does
+ * not refuse it. The target binding is compared, and recorded at first
+ * use, as {@link production} does.
+ */
+export const productionWithoutLedger = (
+  configPath: string,
+  environment: Readonly<Record<string, string | undefined>>,
+): Effect.Effect<LedgerlessProduction, unknown, Scope.Scope> =>
+  ledgerlessWith({ workingDirectory, userId }, boundInStateDirectory)(configPath, environment)
+
+/**
+ * {@link productionWithoutLedger} with the reads of {@link TestRootReads}
+ * given, as {@link productionWith} takes them, and the target settled by
+ * `policy`.
+ */
+const ledgerlessWith =
+  (reads: TestRootReads, policy: TargetPolicy) =>
+  (
+    configPath: string,
+    environment: Readonly<Record<string, string | undefined>>,
+  ): Effect.Effect<LedgerlessProduction, unknown, Scope.Scope> =>
+  Effect.gen(function* () {
+    const { config, target } = yield* settledTarget(policy, configPath, environment)
     const { stateDir } = config
     const home = yield* preparedGitHome(gitHomePath(stateDir))
     const worktree = worktreeProgramWith(startGit, target.attributeAllowance)(home)
     const handoffGit = handoffGitWith(startGit, target.attributeAllowance)(home, stateDir)
     const parentEnvironment = Record.getSomes(Record.map(environment, Option.fromNullishOr))
-    const context: SessionContext = {
+    const built: LedgerlessProduction = {
+      config,
+      target,
+      worktree,
       capabilities: {
         log: yield* openProjectLog(`${stateDir}/log.sqlite`, busyTimeoutMillis),
-        ledger: yield* openLedger(target.ledger, busyTimeoutMillis),
         lock: tryLock(`${stateDir}/lock.sqlite`),
         startClient: startClientWith(readProcesses, startTimeOf),
         readProcesses,
@@ -182,7 +242,7 @@ export const productionWith =
         testRoots: testRootsOf(parentEnvironment, reads),
       },
     }
-    return { config, target, context, worktree } satisfies Production
+    return built
   })
 
 /**
@@ -201,6 +261,19 @@ export const productionWith =
 const boundInPreparedState: TargetPolicy = (stateDir, configured) =>
   Effect.gen(function* () {
     yield* preparedStoreDirectories([stateDir, ledgerDirOfTarget(configured)])
+    return yield* requireBound(stateDir, configured)
+  })
+
+/**
+ * {@link boundInPreparedState} for a command that never opens the ledger,
+ * `task review` (correction 3, finding F3): only the state directory is
+ * judged and made when missing, then the binding is recorded at first
+ * use, or compared again. The ledger's directory is neither judged nor
+ * made, so its absence, or its parent's, changes nothing.
+ */
+const boundInStateDirectory: TargetPolicy = (stateDir, configured) =>
+  Effect.gen(function* () {
+    yield* preparedStoreDirectories([stateDir])
     return yield* requireBound(stateDir, configured)
   })
 

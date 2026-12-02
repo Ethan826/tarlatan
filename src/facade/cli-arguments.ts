@@ -19,6 +19,8 @@
 //   rounds grant <n> --note <reason>
 //   retry --note <reason> --attest
 //   back-up open|<opId> [--keep-count] --note <reason> --attest
+//   task review <task file> [--include <file>]...
+//   task status <task file> [--json]
 //
 // The texts of `ruling add`, `overrule`, `rounds grant`, `retry` and
 // `back-up` are required and kept as given, line breaks included; one that
@@ -56,8 +58,10 @@ import {
   RunImplement,
   RunReview,
   RunRetry,
+  RunTaskReview,
   ShowNext,
   ShowStatus,
+  ShowTaskStatus,
 } from "./cli-commands.ts"
 
 export {
@@ -76,8 +80,10 @@ export {
   RunImplement,
   RunReview,
   RunRetry,
+  RunTaskReview,
   ShowNext,
   ShowStatus,
+  ShowTaskStatus,
 } from "./cli-commands.ts"
 
 /** The words could not be read as a command; `message` says why. */
@@ -125,7 +131,8 @@ export const usage =
   "session close --finished --attest [--note <text>] | " +
   "ruling add --text <text> [--supersedes <rulingId>] | overrule [<reviewOpId>:]<findingId> --note <reason> | " +
   "rounds grant <n> --note <reason> | retry --note <reason> --attest | " +
-  "back-up open|<opId> [--keep-count] --note <reason> --attest)\n" +
+  "back-up open|<opId> [--keep-count] --note <reason> --attest | " +
+  "task review <task file> [--include <file>]... | task status <task file> [--json])\n" +
   "A launch waits until its client's output closes, and tarlatan never signals a client. If a launch does " +
   "not return after its client exited, a process the client started still holds its output: interrupt " +
   "tarlatan, then run status, step-ended <opId> --grant <grantId>, then session close --interrupted."
@@ -161,6 +168,8 @@ const commands: ReadonlyArray<CommandParser> = [
   [["rounds", "grant"], (rest) => roundsGrantOf(rest)],
   [["retry"], (rest) => Result.flatMap(flagsOf(rest, { valued: ["--note"], switches: ["--attest"] }), retryOf)],
   [["back-up"], (rest) => backUpOf(rest)],
+  [["task", "review"], (rest) => taskReviewOf(rest)],
+  [["task", "status"], (rest) => taskStatusOf(rest)],
 ]
 
 /** The command the words name, parsed with its own flags. */
@@ -389,6 +398,53 @@ const backUpWith = (target: BackUpTarget, flags: Flags): Result.Result<CliComman
       ? Result.succeed(new RunBackUp({ target, keepCount: Arr.contains(flags.switches, "--keep-count"), note, attest: true }))
       : failed("back-up needs --attest"),
   )
+
+/** The flag `task review` repeats, once per include file. */
+const includeFlag = "--include"
+
+/** How many words one `--include <file>` takes. */
+const includeWords = 2
+
+/**
+ * `task review <task file> [--include <file>]...` (dogfood-17, review I5):
+ * the first word is the task file, any word not starting with `--`; then
+ * any number of `--include <file>` pairs, in order. Any other word, or
+ * `--include` with no file after it, is a usage error.
+ */
+const taskReviewOf = (rest: ReadonlyArray<string>): Result.Result<CliCommand, UsageError> =>
+  Option.match(Option.filter(Arr.head(rest), (word) => !String.startsWith(flagPrefix)(word)), {
+    onNone: () => failed("task review needs a task file"),
+    onSome: (taskFile) =>
+      Result.map(
+        Result.all(Arr.map(Arr.chunksOf(Arr.drop(rest, 1), includeWords), includeOf)),
+        (includes) => new RunTaskReview({ taskFile, includes }),
+      ),
+  })
+
+/** One `--include <file>` pair: the file, or a usage error for anything else. */
+const includeOf = (pair: ReadonlyArray<string>): Result.Result<string, UsageError> =>
+  Option.match(Option.filter(Arr.get(pair, 1), () => Option.contains(Arr.head(pair), includeFlag)), {
+    onNone: () =>
+      Option.contains(Arr.head(pair), includeFlag)
+        ? failed(`${includeFlag} needs a value`)
+        : failed(`unknown argument: ${Arr.join(pair, " ")}`),
+    onSome: (file) => Result.succeed(file),
+  })
+
+/**
+ * `task status <task file> [--json]` (dogfood-17 owner ruling 5): the
+ * first word is the task file, any word not starting with `--`; then
+ * `--json` or nothing.
+ */
+const taskStatusOf = (rest: ReadonlyArray<string>): Result.Result<CliCommand, UsageError> =>
+  Option.match(Option.filter(Arr.head(rest), (word) => !String.startsWith(flagPrefix)(word)), {
+    onNone: () => failed("task status needs a task file"),
+    onSome: (taskFile) =>
+      Result.map(
+        flagsOf(Arr.drop(rest, 1), { valued: [], switches: ["--json"] }),
+        (flags) => new ShowTaskStatus({ taskFile, json: Arr.contains(flags.switches, "--json") }),
+      ),
+  })
 
 /** The count `word` gives, or a usage error naming the word. */
 const roundCountOf = (word: string): Result.Result<number, UsageError> =>

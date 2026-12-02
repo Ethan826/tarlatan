@@ -15,10 +15,19 @@ import {
   type ProjectLog,
   ProjectLogError,
   Released,
+  TaskReviewIntended,
+  WorktreeClean,
 } from "../../src/domain/events.ts"
+import { Clients } from "../../src/domain/clients.ts"
 import { OpId, Revision } from "../../src/domain/ids.ts"
-import { SessionId } from "../../src/domain/session.ts"
-import { knownLogVersion, StoreVersionNewer } from "../../src/domain/store-version.ts"
+import { SessionId, Sha256 } from "../../src/domain/session.ts"
+import {
+  decideStoreVersion,
+  knownLogVersion,
+  StoreCurrent,
+  StoreNewer,
+  StoreVersionNewer,
+} from "../../src/domain/store-version.ts"
 import { openProjectLog, openProjectLogWith } from "../../src/runtime/project-log.ts"
 import { tryLock } from "../../src/runtime/project-lock.ts"
 import { expectConfiguredBusyTimeout } from "./recording-connect.ts"
@@ -44,6 +53,19 @@ const findingsRecorded = new FindingsRecorded({
     { id: "F1", severity: "major", file: Option.some("src/a.ts"), summary: "Wrong." },
     { id: "F2", severity: "minor", file: Option.none(), summary: "Unclear." },
   ],
+})
+
+/** A task review's intent, an event of log format 3 (dogfood-17). */
+const taskReviewIntended = new TaskReviewIntended({
+  opId: OpId.make("op-9"),
+  taskPath: "/owner/task.md",
+  taskCopy: "/state/task-review.op-9.task.md",
+  taskSha256: Sha256.make("a".repeat(64)),
+  includes: [],
+  headRevision: Revision.make("b".repeat(40)),
+  worktree: new WorktreeClean(),
+  client: Clients.Codex,
+  brief: { path: "/state/task-review.op-9.brief.md", sha256: Sha256.make("c".repeat(64)) },
 })
 
 const removeDir = (dir: string) =>
@@ -143,7 +165,7 @@ const newerLogUntouched = (dir: string) =>
     yield* rollbackStoreAt(path, knownLogVersion + 1)
     const before = readFileSync(path)
     const refused = yield* Effect.flip(openedOnce(path, () => Effect.void))
-    expect(refused).toEqual(new StoreVersionNewer({ path, found: 3, known: 2 }))
+    expect(refused).toEqual(new StoreVersionNewer({ path, found: 4, known: 3 }))
     expect(readFileSync(path)).toEqual(before)
     expect(hasWalFiles(path)).toBe(false)
   })
@@ -159,16 +181,16 @@ const negativeLogUntouched = (dir: string) =>
     expect(hasWalFiles(path)).toBe(false)
   })
 
-// A current log's open commits nothing: the log is seeded at format 2
-// (the known version) by appending `FindingsRecorded`, and another
-// connection's `data_version` is the same before and after the open. The
-// control at the end shows the watch sees a commit: an unconditional
-// `user_version = 2` from another connection, the same version, as a
-// write on open without a condition would run, changes it.
+// A current log's open commits nothing: the log is seeded at format 3
+// (the known version, dogfood-17) by appending `TaskReviewIntended`, and
+// another connection's `data_version` is the same before and after the
+// open. The control at the end shows the watch sees a commit: an
+// unconditional `user_version = 3` from another connection, the same
+// version, as a write on open without a condition would run, changes it.
 const currentLogCommitsNothing = (dir: string) =>
   Effect.gen(function* () {
     const path = logIn(dir)
-    yield* openedOnce(path, (log) => log.append(at(0), [bound, findingsRecorded]))
+    yield* openedOnce(path, (log) => log.append(at(0), [bound, taskReviewIntended]))
     expect(yield* versionOf(path)).toBe(knownLogVersion)
     const dataVersion = yield* dataVersionWatch(path)
     const before = yield* dataVersion
@@ -204,7 +226,7 @@ const olderReadableLogCommitsNothing = (dir: string) =>
 
 /** The message of the append's refusal when its transaction reads `found`. */
 const unwritableReason = (found: number) =>
-  `project log format version ${String(found)} is not one this release appends to (it knows 2)`
+  `project log format version ${String(found)} is not one this release appends to (it knows 3)`
 
 const existingEventsKeepOne = (dir: string) =>
   Effect.gen(function* () {
@@ -266,14 +288,14 @@ const stampedNewerAfterOpen = (dir: string) =>
         yield* log.append(at(0), [bound])
         yield* setVersion(path, knownLogVersion + 1)
         const refused = yield* Effect.flip(log.append(at(1), [released]))
-        expect(refused).toEqual(new ProjectLogError({ reason: unwritableReason(3) }))
+        expect(refused).toEqual(new ProjectLogError({ reason: unwritableReason(4) }))
         const raising = yield* Effect.flip(log.append(at(1), [findingsRecorded]))
-        expect(raising).toEqual(new ProjectLogError({ reason: unwritableReason(3) }))
+        expect(raising).toEqual(new ProjectLogError({ reason: unwritableReason(4) }))
         return yield* eventsOf(log)
       }),
     )
     expect(events).toEqual([[1, bound]])
-    expect(yield* versionOf(path)).toBe(3)
+    expect(yield* versionOf(path)).toBe(4)
   })
 
 const resetToZeroRaised = (dir: string) =>
@@ -301,6 +323,125 @@ const raisedLogReopened = (dir: string) =>
     expect(yield* versionOf(path)).toBe(2)
   })
 
+// The format levels (dogfood-17 owner ruling 1): an append raises the log
+// to the highest format its batch needs, only when that is at least 2 and
+// above the log's version, so a v0.2 event never raises a log at 2 and
+// nothing lowers a log at 3.
+
+/** A log at `version`, made by the release's own writer and then stamped. */
+const logAt = (path: string, version: number) =>
+  Effect.andThen(openedOnce(path, (log) => log.append(at(0), [bound])), setVersion(path, version))
+
+const findingsKeepTwo = (dir: string) =>
+  Effect.gen(function* () {
+    const path = logIn(dir)
+    yield* openedOnce(path, (log) => log.append(at(0), [findingsRecorded]))
+    expect(yield* versionOf(path)).toBe(2)
+    yield* openedOnce(path, (log) => log.append(at(1), [findingsRecorded, released]))
+    expect(yield* versionOf(path)).toBe(2)
+  })
+
+const levelTwoKeepsThree = (dir: string) =>
+  Effect.gen(function* () {
+    const path = logIn(dir)
+    yield* openedOnce(path, (log) => log.append(at(0), [taskReviewIntended]))
+    expect(yield* versionOf(path)).toBe(3)
+    yield* openedOnce(path, (log) => log.append(at(1), [findingsRecorded]))
+    expect(yield* versionOf(path)).toBe(3)
+    yield* openedOnce(path, (log) => log.append(at(2), [bound]))
+    expect(yield* versionOf(path)).toBe(3)
+  })
+
+const taskReviewRaisesFrom = (version: number) => (dir: string) =>
+  Effect.gen(function* () {
+    const path = logIn(dir)
+    yield* logAt(path, version)
+    expect(yield* versionOf(path)).toBe(version)
+    yield* openedOnce(path, (log) => log.append(at(1), [taskReviewIntended]))
+    expect(yield* versionOf(path)).toBe(3)
+  })
+
+const taskReviewRaiseRolledBack = (dir: string) =>
+  Effect.gen(function* () {
+    const path = logIn(dir)
+    yield* logAt(path, 2)
+    const failed = yield* openedOnce(path, (log) =>
+      Effect.andThen(
+        rawExec(path, "CREATE TRIGGER t BEFORE INSERT ON events BEGIN SELECT RAISE(ABORT, 'x'); END"),
+        Effect.flip(log.append(at(1), [taskReviewIntended])),
+      ),
+    )
+    expect(failed).toEqual(new ProjectLogError({ reason: "x" }))
+    expect(yield* versionOf(path)).toBe(2)
+  })
+
+const mixedBatchRaisesToThree = (dir: string) =>
+  Effect.gen(function* () {
+    const path = logIn(dir)
+    yield* openedOnce(path, (log) => log.append(at(0), [bound]))
+    expect(yield* versionOf(path)).toBe(1)
+    yield* openedOnce(path, (log) => log.append(at(1), [findingsRecorded, taskReviewIntended]))
+    expect(yield* versionOf(path)).toBe(3)
+  })
+
+const levelOneKeepsZero = (dir: string) =>
+  Effect.gen(function* () {
+    const path = logIn(dir)
+    yield* openedOnce(path, (log) =>
+      Effect.gen(function* () {
+        yield* log.append(at(0), [bound])
+        yield* setVersion(path, 0)
+        yield* log.append(at(1), [released, adopted])
+      }),
+    )
+    expect(yield* versionOf(path)).toBe(0)
+  })
+
+const movedTaskReviewKeepsTwo = (dir: string) =>
+  Effect.gen(function* () {
+    const path = logIn(dir)
+    yield* logAt(path, 2)
+    const moved = yield* openedOnce(path, (log) => Effect.flip(log.append(at(0), [taskReviewIntended])))
+    expect(moved).toEqual(new PositionMoved({ expected: at(0), actual: at(1) }))
+    expect(yield* versionOf(path)).toBe(2)
+  })
+
+/** v0.2.x's known log version, which its `store-version.ts` decides a log with. */
+const v02Known = 2
+
+const refusedByV02 = (dir: string) =>
+  Effect.gen(function* () {
+    const path = logIn(dir)
+    yield* openedOnce(path, (log) => log.append(at(0), [findingsRecorded]))
+    expect(decideStoreVersion(yield* versionOf(path), v02Known)).toEqual(new StoreCurrent())
+    yield* openedOnce(path, (log) => log.append(at(1), [taskReviewIntended]))
+    expect(decideStoreVersion(yield* versionOf(path), v02Known)).toEqual(new StoreNewer({ found: 3 }))
+  })
+
+describe("project log format levels", () => {
+  it.effect("leaves a log at 2 at 2 when FindingsRecorded is appended", () => withDir(findingsKeepTwo))
+  it.effect("leaves a log at 3 at 3 when a level-2 or level-1 event is appended", () => withDir(levelTwoKeepsThree))
+  it.effect("raises a log at 1 to 3 with the append that holds TaskReviewIntended", () =>
+    withDir(taskReviewRaisesFrom(1)),
+  )
+  it.effect("raises a log at 2 to 3 with the append that holds TaskReviewIntended", () =>
+    withDir(taskReviewRaisesFrom(2)),
+  )
+  it.effect("rolls the raise to 3 back with an insert that fails in the same transaction", () =>
+    withDir(taskReviewRaiseRolledBack),
+  )
+  it.effect("raises a log at 1 to 3 with a batch of a v0.2 event and a level-3 event", () =>
+    withDir(mixedBatchRaisesToThree),
+  )
+  it.effect("leaves a log at 0 at 0 for a batch of level-1 events", () => withDir(levelOneKeepsZero))
+  it.effect("leaves a log at 2 when a task review's append is refused with PositionMoved", () =>
+    withDir(movedTaskReviewKeepsTwo),
+  )
+  it.effect("is refused as newer, found 3, by a reader that knows 2 once a task review raised it", () =>
+    withDir(refusedByV02),
+  )
+})
+
 describe("project log format raise", () => {
   it.effect("leaves a log at 1 after appending only events v0.1.1 decodes", () => withDir(existingEventsKeepOne))
   it.effect("raises a log at 1 to 2 with the append that holds FindingsRecorded", () => withDir(findingsRaiseToTwo))
@@ -308,6 +449,9 @@ describe("project log format raise", () => {
   it.effect("rolls the raise back with an insert that fails in the same transaction", () =>
     withDir(failedInsertKeepsOne),
   )
+  // The title keeps this test's name from before dogfood-17 (correction 1,
+  // finding F11: no existing test is renamed). Its "3" is the version one
+  // above the known one then; the body stamps `knownLogVersion + 1`, now 4.
   it.effect("fails an append with ProjectLogError naming 3 when the log was stamped 3 after the open", () =>
     withDir(stampedNewerAfterOpen),
   )

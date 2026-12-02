@@ -205,6 +205,10 @@ type Rule = (state: SessionState, checks: CommandChecks) => ReadonlyArray<Refusa
  * reports, attestation and snapshot; `close --finished` also needs the
  * HEAD on the base. `ruling add`, `overrule`, `rounds grant`, `retry`,
  * `back-up` and `close --unconverged` launch nothing and need no HEAD.
+ * `task review` (dogfood-17 owner ruling 3) needs, in any state, the
+ * lock, no held restore, the worktree check, the pin of its provider
+ * (Codex) and no non-quota hold; it takes no grant, so its verdict never
+ * goes to the waiver step, and it needs no HEAD on a base.
  */
 export const allowed = (
   command: SessionCommand,
@@ -234,6 +238,7 @@ const rulesFor = (command: SessionCommand): ReadonlyArray<Rule> =>
     Match.tag("GrantRounds", (grant) => [lock, heldFor(command), stateIs(openWithoutIncomplete), exactLimit(grant)]),
     Match.tag("Retry", () => [lock, heldFor(command), stateIs(retriable), attest, worktree, startKept]),
     Match.tag("BackUp", (backUp) => [inTurn([lock, ...backUpBeforeWorktree(backUp), worktree, treeKept(backUp)])]),
+    Match.tag("TaskReview", () => [lock, heldFor(command), worktree, pin, noNonQuotaHold]),
     Match.exhaustive,
   )
 

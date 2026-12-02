@@ -41,6 +41,9 @@ export const NextReportJson = Schema.toCodecJson(NextReport)
 /** What a line says when the report has nothing to show there. */
 const none = "none"
 
+/** The argument `task review` is shown with: the owner names the task file (dogfood-17 owner ruling 6). */
+const placeholderTaskFile = "<task file>"
+
 /**
  * What follows a finding whose id is not made only of A-Z a-z 0-9 . _ -
  * (Domain's `copyableArgument`), or stands in for such an id as an
@@ -175,6 +178,7 @@ const commandWords = (command: SessionCommand): string =>
         BackUpToOpen: () => openTargetWord,
         BackUpToAttempt: (to) => to.opId,
       })}${backUp.keepCount ? " --keep-count" : ""}`,
+    TaskReview: () => `task review ${placeholderTaskFile}`,
   })
 
 /**
