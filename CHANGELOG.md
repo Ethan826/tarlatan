@@ -150,6 +150,42 @@ dogfood-10): `tl-test` on its own.
 - Formats: the project log, the ledger, the target binding and the
   state files are unchanged; no event is added.
 
+## 0.2.3 (2026-12-01)
+
+A patch: `back-up` and `retry` work on a worktree with a large ignored
+tree, and tarlatan never signals a process because of its output size
+(dogfood-15, found in tarlatan's own dogfood-14).
+
+- Formats: unchanged; so are the CLI and the configuration. A target
+  may take this release between sessions, and 0.2.2 reads a 0.2.3 log
+  as 0.2.3 does.
+- Behaviour: git, `ps` and the clients' `--version` reads start with
+  `spawn` and read both pipes to their end. Before, Bun's `execFile`
+  limited output to 1 MiB and sent SIGTERM to a child past it, so a
+  restore whose ignored-file listing passed 1 MiB (a copied
+  `node_modules`, `.spago`) was refused with `RestoreRefused`. git's
+  output has no limit; `ps` and the version reads keep their first
+  bytes up to their bound and report a typed failure past it, without
+  signalling the child. These children stay in tarlatan's process group.
+
+## 0.2.2 (2026-12-01)
+
+A patch: a Claude step cut off by the client's usage limit is named, and
+`status` says how to go on (dogfood-13, from Pinnule's report).
+
+- Formats: unchanged; so are the CLI and the configuration. A target
+  may take this release between sessions, and 0.2.1 reads a log 0.2.2
+  wrote exactly as 0.2.2 does.
+- Behaviour: a Claude result with `is_error`, a 429 `rate_limit_error`
+  and `usage_limit_reached` is `RateLimited`, with the windows the last
+  `rate_limit_event` rejected, instead of `Unclassified`. While the
+  session sits on such an attempt, `status` reports `rateLimited`: the
+  attempt, its windows, and the `back-up <target> --note <reason>
+  --attest` that restores its start and, without `--keep-count`,
+  refunds the round. `retry` and the correction count are unchanged.
+  The `api_error*` fields of a result decode when `null`, as ordinary
+  results have them.
+
 ## 0.2.1 (2026-11-30)
 
 A patch: the Codex login line tarlatan prints without double quotes

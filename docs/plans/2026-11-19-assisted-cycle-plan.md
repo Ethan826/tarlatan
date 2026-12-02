@@ -3029,3 +3029,15 @@ the `spawn` declarations, `client-version.ts`, the Runtime README),
 since `main` has three more process modules (`test-group.ts`,
 `test-holder.ts`, `remove-tree.ts`) the new rules must also hold for; it
 runs as its own task.
+
+Release v0.2.3 (owner's leave): the annotated tag `v0.2.3` on d2dd363
+pushed after Linux CI passed on `release/0.2`; release worktree
+`~/Desktop/tarlatan-release/v0.2.3` smoke-tested read-only; Pinnule told
+by message, the others through `RELEASES.md`. `main`'s CHANGELOG gained
+the 0.2.2 and 0.2.3 entries (the coordinator).
+
+## Dogfood-16: forward-port v0.2.3's fix to `main` (2026-12-01)
+
+[The task](2026-12-01-dogfood-16-task.md) ports d856ad7 by editing, from
+its patch and the v0.2.3 tree; [the review](2026-12-01-dogfood-16-task-review.md)
+found it mostly mechanical, and its findings are folded in.
