@@ -3047,3 +3047,10 @@ which the editing profile does not let it read; it quoted the denials
 and changed nothing ($0.18). With the owner's approval it was closed
 abandoned, the patch committed beside the task, and the task pointed at
 it. Lesson: everything a task cites must lie inside the worktree.
+Second session `mx5f3gc6-bj9sbq` on aaa4e59: implement ($4.51); the
+owner's check passed first time (3,228 tests); review 1: two minor;
+correction 1 ($0.70); review 2: no findings. Closed finished with the
+owner's approval; committed as 19b5624. Owner ruling the same day on
+Pinnule's item 15 (a don't-ask Bash denial of an in-worktree read or
+edit is routing to the file tools; a denial of the effect itself is a
+stop), recorded in the roadmap for the next brief change.

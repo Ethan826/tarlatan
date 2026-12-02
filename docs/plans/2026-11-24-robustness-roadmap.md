@@ -350,6 +350,23 @@ digest. Open for the design: the reviewer's client and configuration,
 whether `session open` refuses an unreviewed task, rounds of task
 review, and targets whose plans live outside the repository.
 
+## Denials in the editing profile (owner ruling, 2026-12-01)
+
+Pinnule's item 15: in don't-ask mode the client denies a Bash command
+such as `cp` or an edit script and points to Read, Edit or Write, and
+agents' baselines ("never reach a denied effect another way") then
+disagree with reviewers on whether using the file tools is a
+workaround. Owner ruling: it is routing within the profile. The
+implement and correct briefs will say that Bash runs only the configured
+commands, that reading and editing files inside the worktree is done
+with Read, Edit and Write, so a Bash denial of such an action means
+"use the file tools", and that a denial of the effect itself (a path
+outside the worktree, a protected path, the purpose of a denied command
+such as `git commit`) is a stop: quote it and stop. The review brief
+says the same. To build with the next brief change (with `tl task
+review`, or sooner as a patch); targets may put the rule in their
+AGENTS.md now.
+
 ## Staging and releases (owner, 2026-11-24)
 
 Three streams share the owner's attention and the usage windows:
