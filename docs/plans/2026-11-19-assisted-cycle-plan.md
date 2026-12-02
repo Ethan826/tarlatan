@@ -3075,3 +3075,24 @@ The owner approved the design and the plan. The coordinator drafted
 three blocking problems. Owner rulings: the rollout inside
 `TaskReviewRecorded`, the review's files with digests, the leader's
 start time recorded.
+The owner approved the launch. Session `mx5hmabz-x4eb0` on 876e6bb.
+Implement ($16.51); the owner's check passed first time (3,303 tests).
+Review 1: seven major, four minor; the coordinator's ruling R1
+overruled F8 (`tl next` does not list `session open`) and prescribed
+the FIFO-safe open; correction 1 ($6.00). The owner's check then hung:
+the shared snapshot helper `filesOf` read a FIFO the new test made; the
+coordinator listed non-regular entries without opening them (R3, with
+an `isFile` declaration). Review 2 hit Codex's usage limit
+(`Unclassified`; filed in the roadmap); with the owner's approval,
+`back-up` to correction 1, R3 reapplied, review 2 rerun: three major,
+two minor; correction 2 ($5.52). Review 3: four major (case-split
+history, a blocking artifact read, the ledger directory created,
+world-readable task copies), one minor; an owner grant; correction 3
+($3.69). Review 4: three major (case fold on case-sensitive volumes,
+the task text in a launch failure, HEAD versus the live worktree), two
+minor; owner rulings R4 (keep and document the fold; record HEAD plus a
+dirty digest) and a grant; correction 4 ($4.53). Review 5: three major
+and one minor in the dirty digest's edge cases, overruled by the owner's
+ruling R5 and filed as follow-ups. The owner's check passed (3,348
+tests). Closed finished; committed as 3ae0f6d. About $40 of Claude and
+six Codex reviews.

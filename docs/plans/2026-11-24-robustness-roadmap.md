@@ -367,6 +367,26 @@ says the same. To build with the next brief change (with `tl task
 review`, or sooner as a patch); targets may put the rule in their
 AGENTS.md now.
 
+## Codex's usage limit is `Unclassified` (found 2026-12-02)
+
+Dogfood-17's review 2 hit Codex's usage limit. Codex 0.170.0's stream
+ends with `{"type":"error","message":"You've hit your usage limit. …
+try again at 10:15 PM."}` and a `turn.failed` carrying the same message,
+and the review was recorded `Unclassified`; v0.2.2 classifies only
+Claude's limit. Wanted: the same treatment for Codex (`RateLimited`, the
+way on named by `status` and `tl next`), from the error event's text,
+since Codex's events carry no structured code here. The way on today is
+`back-up` to the step before the review. Candidate for v0.2.x.
+
+## Follow-ups from dogfood-17 (owner ruling R5, 2026-12-02)
+
+Before or with slice 2 of `tl task review`: hash the tracked diff's raw
+bytes (a non-UTF-8 diff today blocks the review); refuse, before
+publishing, when an untracked file's contents cannot be read (today its
+error text is hashed); anchor the diff to the recorded HEAD and detect a
+move during the observation; keep the task copy's exact text, trailing
+whitespace included, in the brief.
+
 ## Staging and releases (owner, 2026-11-24)
 
 Three streams share the owner's attention and the usage windows:
