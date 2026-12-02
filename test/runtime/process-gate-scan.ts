@@ -1,11 +1,26 @@
 // The process gate's scanner (plan B11b; owner rulings on A1,
 // 2026-11-19 and 2026-11-20; dogfood-10 ruling 9), shared by the gate's
-// two test files: git-process-gate.test.ts, which states the gate's rules
-// and blind spots and scans every module in src/, and
-// process-entry-gate.test.ts, which holds the table of modules that may
-// name `process` members and the ambient-declaration rule.
+// test files: git-process-gate.test.ts, which states the gate's rules
+// and blind spots and scans every module in src/, spawn-gate.test.ts,
+// which holds the must-fail cases of dogfood-15 and its review on reaching
+// and calling a process function, and process-entry-gate.test.ts, which
+// holds the table of modules that may name `process` members and the
+// ambient-declaration rule. The rules on how a module reaches and calls a
+// process function are in process-gate-calls.ts.
 // Decided on the TypeScript syntax tree, not on text.
 import ts from "typescript"
+import {
+  bindingFindings,
+  callFindings,
+  importedBy,
+  importsExecFile,
+  memberFindings,
+  optionNameOf,
+  optionsOf,
+  processCallName,
+  runsGit,
+  spawnNameFindings,
+} from "./process-gate-calls.ts"
 
 /** Every module in src/, by path relative to this directory, as text. */
 export const sources = import.meta.glob<string>("../../src/**/*.ts", {
@@ -68,9 +83,6 @@ export const entryMembers: Readonly<Record<string, ReadonlyArray<string>>> = {
 /** The `process` members the module at `path` may use; none for a path the table does not name. */
 const membersAt = (path: string): ReadonlyArray<string> => entryMembers[path] ?? []
 
-/** The calls that start a process and take an options object third. */
-const processCalls = ["execFile", "spawn"]
-
 const processModules = ["node:child_process", "child_process", "node:cluster", "cluster", "bun"]
 
 /**
@@ -90,23 +102,6 @@ const importPolicy: Readonly<Record<string, ReadonlyArray<string>>> = {
 const permittedImports = (path: string): ReadonlyArray<string> => importPolicy[path] ?? []
 
 const processGlobals = ["Bun", "process"]
-
-/** The string a module specifier or call argument names, if it is a literal. */
-const literalText = (node: ts.Node | undefined) =>
-  node !== undefined && ts.isStringLiteralLike(node) ? [node.text] : []
-
-/** Module names a node imports, re-exports, `import()`s or `require()`s. */
-const importedBy = (node: ts.Node): ReadonlyArray<string> => {
-  if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) return literalText(node.moduleSpecifier)
-  if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference))
-    return literalText(node.moduleReference.expression)
-  if (ts.isCallExpression(node)) {
-    const dynamic = node.expression.kind === ts.SyntaxKind.ImportKeyword
-    const required = ts.isIdentifier(node.expression) && node.expression.text === "require"
-    return dynamic || required ? literalText(node.arguments[0]) : []
-  }
-  return []
-}
 
 /** Whether a variable declaration list is `const` or `var`: not `let`, `using` or `await using`. */
 const isConstOrVar = (list: ts.VariableDeclarationList) => (list.flags & (ts.NodeFlags.Let | ts.NodeFlags.Using)) === 0
@@ -157,26 +152,6 @@ const isPermittedMember = (node: ts.Identifier, members: ReadonlyArray<string>) 
   )
 }
 
-/** The name of a process call (`execFile` or `spawn`) by identifier, if the call is one. */
-const processCallName = (node: ts.CallExpression): ReadonlyArray<string> =>
-  ts.isIdentifier(node.expression) && processCalls.includes(node.expression.text) ? [node.expression.text] : []
-
-/** Whether a process call's program (first argument) is the literal "git". */
-const runsGit = (node: ts.CallExpression) =>
-  processCallName(node).length > 0 && literalText(node.arguments[0]).includes("git")
-
-/** Whether a process call's options object (third argument) has no `env` property. */
-const isProcessCallWithoutEnv = (node: ts.CallExpression) => {
-  const options = node.arguments[2]
-  if (options === undefined || !ts.isObjectLiteralExpression(options)) return true
-  return !options.properties.some(
-    (property) =>
-      (ts.isPropertyAssignment(property) || ts.isShorthandPropertyAssignment(property)) &&
-      ts.isIdentifier(property.name) &&
-      property.name.text === "env",
-  )
-}
-
 /** Every node of a parsed module, depth first. */
 const nodesOf = (text: string): ReadonlyArray<ts.Node> => {
   const file = ts.createSourceFile("module.ts", text, ts.ScriptTarget.ES2022, true)
@@ -205,9 +180,13 @@ const parseFindings = (text: string): ReadonlyArray<string> =>
 /**
  * What a module does that the gate forbids: a syntax error, a process
  * module imported that `permitted` does not list, a process global
- * referenced (except `process.<member>` for one of `members`), an
- * `execFile` or `spawn` call without an explicit `env`, or "git" as such
- * a call's program (unless `mayRunGit`).
+ * referenced (except `process.<member>` for one of `members`), a
+ * permitted `node:child_process` bound in any form but a named import of
+ * `spawn`, a process function reached as a property, the name `spawn` used
+ * other than as a callee, any import or call of `execFile`, an `execFile`
+ * or `spawn` call without an explicit `env`, with a signaling option or
+ * with anything but plain properties in its options, or "git" as such a
+ * call's program (unless `mayRunGit`).
  */
 export const processFindings = (
   text: string,
@@ -220,33 +199,39 @@ export const processFindings = (
     ...importedBy(node)
       .filter((name) => processModules.includes(name) && !permitted.includes(name))
       .map((name) => `imports ${name}`),
+    ...bindingFindings(node, permitted),
+    ...memberFindings(node),
+    ...spawnNameFindings(node),
     ...(ts.isIdentifier(node) && isGlobalReference(node) && !isPermittedMember(node, members)
       ? [`references ${node.text}`]
       : []),
-    ...(ts.isCallExpression(node) && isProcessCallWithoutEnv(node)
-      ? processCallName(node).map((name) => `${name} without env`)
-      : []),
+    ...(importsExecFile(node) ? ["imports execFile"] : []),
+    ...(ts.isCallExpression(node) ? callFindings(node) : []),
     ...(ts.isCallExpression(node) && !mayRunGit && runsGit(node) ? ["runs git outside git.ts"] : []),
   ]),
 ]
 
+/** Whether an options property is `env` with a value other than `{}`: shorthand, a variable, or an object with any member. */
+const isNonEmptyEnvironment = (property: ts.ObjectLiteralElementLike) =>
+  optionNameOf(property).includes("env") &&
+  !(
+    ts.isPropertyAssignment(property) &&
+    ts.isObjectLiteralExpression(property.initializer) &&
+    property.initializer.properties.length === 0
+  )
+
 /**
  * Whether a process call's `env` is anything but an empty object literal
  * (`env: {}`), which the removal module must pass (dogfood-11 ruling 8).
- * A shorthand `env`, a variable or an object with any member counts.
+ * A shorthand `env`, a variable or an object with any member counts. The
+ * name is read as every options rule reads it (process-gate-calls.ts), so
+ * `"env": parent` counts as surely as `env: parent` (dogfood-16, review
+ * I1). Options not written as an object literal count too.
  */
 const passesNonEmptyEnvironment = (node: ts.CallExpression) => {
-  const options = node.arguments[2]
-  if (options === undefined || !ts.isObjectLiteralExpression(options)) return true
-  return options.properties.some(
-    (property) =>
-      ts.isShorthandPropertyAssignment(property)
-        ? property.name.text === "env"
-        : ts.isPropertyAssignment(property) &&
-          ts.isIdentifier(property.name) &&
-          property.name.text === "env" &&
-          !(ts.isObjectLiteralExpression(property.initializer) && property.initializer.properties.length === 0),
-  )
+  const options = optionsOf(node)
+  if (options.length === 0) return true
+  return options.some((written) => written.properties.some(isNonEmptyEnvironment))
 }
 
 /** The removal module's own rule: every process call passes `env: {}` (dogfood-11 ruling 8). */

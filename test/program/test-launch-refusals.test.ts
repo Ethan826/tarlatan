@@ -21,6 +21,8 @@ import { correctBrief, implementBrief } from "../../src/format/brief.ts"
 import { claudeEditingSettings, ProfilePathUnsafe } from "../../src/format/claude-settings.ts"
 import { implement } from "../../src/program/implement.ts"
 import { type AttemptStop, isRefusal } from "../../src/program/waiver-expiry.ts"
+import { maxVersionBytes, readVersionWith } from "../../src/runtime/client-version.ts"
+import { cleanRecord, loudBin, loudExit, loudMillis, recorded } from "../runtime/loud-child.ts"
 import { afterFindings, correctedFrom, eventsWhere, ownerFindings } from "./handoff-steps.ts"
 import { type Harness, repositoryHarnessMillis, withHarness } from "./session-harness.ts"
 import { intendedOf, opened } from "./session-steps.ts"
@@ -217,6 +219,31 @@ const findsRelativeNodeFromWorkingDirectory = (harness: Harness) =>
     refusedWith(harness, exit, expected)
   })
 
+/**
+ * The only Node on PATH prints 4 MiB on stdout to `--version` and exits
+ * 5, read by the production reader within its 1 MiB bound (dogfood-16,
+ * ruling 3): the launch is refused with `NodeUnusable` naming the bound,
+ * no client is launched, and the script ran to its own exit with no TERM
+ * or SIGPIPE. Inside the agent's sandbox the harness lies under
+ * `/private/tmp/claude-`, so that Node is refused before it is run, as in
+ * {@link findsRelativeNodeFromWorkingDirectory}.
+ */
+const refusesNodePastVersionBound = (harness: Harness) =>
+  Effect.gen(function* () {
+    const loud = directory(`${harness.dir}/loud`)
+    const bin = loudBin(loud, "node", "stdout")
+    const version = readVersionWith({ cwd: harness.dir, env: { PATH: "/usr/bin:/bin" } })
+    const exit = yield* implementWith(harness, { path: () => bin, version })
+    const node = realpathSync(`${bin}/node`)
+    const inSandbox = node.startsWith("/private/tmp/claude-")
+    const bound = `${node} printed more than the ${String(maxVersionBytes)} bytes kept and exited with code ${String(loudExit)}`
+    const expected = inSandbox
+      ? new TestLaunchPathRefused({ role: "Node", path: node, reason: "lies in the client's default writable area" })
+      : new NodeUnusable({ reason: `${node} --version did not run: ${bound}` })
+    refusedWith(harness, exit, expected)
+    expect(recorded(loud)).toBe(inSandbox ? "" : cleanRecord)
+  })
+
 /** A Node under a granted cache path is refused before it is run (review finding F1). */
 const refusesNodeInWritablePath = (harness: Harness) =>
   Effect.gen(function* () {
@@ -382,6 +409,11 @@ describe("Node, tl-test.ts and tarlatan's root (ruling 4)", () => {
   )
   it.effect("finds the only Node through a PATH entry relative to tarlatan's working directory (correction 3, F3)", () =>
     withHarness({}, findsRelativeNodeFromWorkingDirectory),
+  )
+  it.effect(
+    "refuses a Node whose version passes the read's bound as NodeUnusable, with no signal and no launch (dogfood-16)",
+    () => withHarness({}, refusesNodePastVersionBound),
+    loudMillis,
   )
   it.effect("refuses a Node under a writable path without running it", () => withHarness({}, refusesNodeInWritablePath))
   it.effect("refuses tl-test.ts, and so tarlatan's root, under the worktree", () => withHarness({}, refusesScriptInWorktree))
