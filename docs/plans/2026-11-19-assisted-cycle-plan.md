@@ -3054,3 +3054,15 @@ owner's approval; committed as 19b5624. Owner ruling the same day on
 Pinnule's item 15 (a don't-ask Bash denial of an in-worktree read or
 edit is routing to the file tools; a denial of the effect itself is a
 stop), recorded in the roadmap for the next brief change.
+
+## `tl task review`: design (2026-12-02)
+
+The owner approved moving `main` to 3ac3959 and designing `tl task
+review` next, ruling: Codex by default, `session open` reports and
+refuses only when configured, task rulings carried into the session,
+the reviewer reads the task and the worktree at HEAD. A fresh Opus
+design review ([record](2026-12-02-task-review-design-review.md))
+found three blocking problems; the owner ruled rulings carry forward by
+path, no pacing, Codex only in v0.3.0, and reviews allowed while a
+session is open. [The design](2026-12-02-task-review-design.md) is
+revised for the owner's approval.
