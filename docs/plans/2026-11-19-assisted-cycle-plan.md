@@ -3066,3 +3066,12 @@ found three blocking problems; the owner ruled rulings carry forward by
 path, no pacing, Codex only in v0.3.0, and reviews allowed while a
 session is open. [The design](2026-12-02-task-review-design.md) is
 revised for the owner's approval.
+
+## Dogfood-17: format levels, `tl task review`, `tl task status` (2026-12-02)
+
+The owner approved the design and the plan. The coordinator drafted
+[the task](2026-12-02-dogfood-17-task.md); a fresh Opus review
+([record](2026-12-02-dogfood-17-task-review.md), 186,327 tokens) found
+three blocking problems. Owner rulings: the rollout inside
+`TaskReviewRecorded`, the review's files with digests, the leader's
+start time recorded.
