@@ -235,6 +235,40 @@ to state efficiency as a number. Its largest lever is agent-run tests,
 then the owner override (shipping in v0.2.0) and the every-phase check
 mode.
 
+### Feedback from Pinnule (2026-11-30 to 12-03)
+
+Pinnule's log (`~/Desktop/tarlatan-feedback/pinnule.md`, from the
+supervising session pinnule-99, on v0.2.1 and v0.2.2) restarts its item
+numbers in its early sections, so items are named here by section: O1 to
+O7 (onboarding, 11-30), I1 (T01 implement), R1 and R2 (T01 reviews), C1
+(T02), L1 (T03's usage-limit correction), S1 and S2 (T03 reviews), the
+11-30 summary's 4 and 5, then 6 to 16, then the dated notes of 12-02 and
+12-03. The coordinator drafted this table on 2026-12-03 from the plans
+and the code on `main` (be609c3); a status saying "candidate" is a
+proposal awaiting the owner, not a ruling.
+
+| Want | Asked by | Status |
+|---|---|---|
+| The probe script takes the release as an argument (or reads the `tl-<project>` wrapper) and times each command itself, since the editing profile denies `time` | O1, O6 | The owner's `~/.config/tarlatan/probe.sh`, not tarlatan; it still names `v0.1.1`. Noted for the owner |
+| Onboarding docs: a fresh worktree's ignored build caches are empty and must be filled once outside the sandbox (and a new dependency cached before its task); the Codex home can be made and signed into at setup; moving the supervisor worktree between sessions (`git merge --ff-only` with no session open); rerunning the tests under a network-denying `sandbox-exec` as a free check before the paid probe | O2, O4, O5, O7 | New candidate, docs only. README and `src/facade/README.md` still say only `review` creates `codex-home`; O4 asks for a `codex-home create` command or that sentence changed |
+| `CheckCommandRefused` suggests wrapping the command in a project script | O3 | New candidate, small; the error carries only the command today. Joins the session-open lint |
+| `implement`'s stdout holds only the result, the client stream going to the raw file | I1 | Joins the machine output mode row (v0.3.0) |
+| The reviewer can run the project's checks: a writable `TMPDIR` and a scratch copy of the snapshot, or the owner's check results stated in the review brief | R1, 7 | New candidate. The second form joins the check-results row (v0.3.0); the first is a change to the controlled reviewer environment and needs its own design |
+| The review brief names the project checks deliberately unavailable to the reviewer (the denylist) | 8 | New candidate, small, a brief change |
+| A convergence threshold: fix these and close unless the next review finds a major on the reference inputs | R2, S2, summary 4 | Answered in part by `overrule` and `rounds grant` (v0.2.0); the rest joins the input-domain and findings-triage rows (v0.4.0) |
+| Earlier steps' evidence reaches later steps: a per-step command log (command, exit, denied or not) taken from the raw stream, and prior handoffs in the correct and review briefs | C1, 9 | New candidate; completes the shared-session-record row with the check-results and owner-change rows |
+| A usage-limit exit classified as its own outcome, refunded, with the way out named | L1 | Built in v0.2.2 (dogfood-13): `RateLimited` with its windows and the `back-up` command in `status`. The refund still takes the owner's `back-up` |
+| The review brief notes commits on the owner's branch since the session's base, so records outside the snapshot are not reported missing | S1, summary 5 | New candidate, a brief change |
+| `QuotaHeld` gives each window's reset time and the way to retry | 6 (repeated at the v0.2.2 switch) | New candidate, small; `QuotaHeld` carries only the provider today. Near the pacing-policy row |
+| Implementers see the tail of long check output (kept by the client, or a fixed `2>&1 \| tail -n N` allowed) | 10 | New candidate; to settle with agent-run tests' sandbox design |
+| A configured check run after each step, its result in the outcome and `status` | 12 | Joins the check-step and check-results rows (v0.3.0) |
+| Finding ids unique in the session; a short status; the findings draft named | 11, 13, 14 | Built on `main` (dogfood-14: qualified finding ids, `tl next`) |
+| Whether a don't-ask Bash denial is routing or a stop | 15 | Owner ruling 2026-12-01 ("Denials in the editing profile" below); to build with the next brief change |
+| A Codex review cut off by its usage limit is `RateLimited` with the reset time | 16 | Candidate for v0.2.x ("Codex's usage limit is `Unclassified`" below), found again in dogfood-17 |
+| The recorded handoff is the step's substantive report, not a short last `result` replying to the agent's own background watchers | 12-02 note (P2-T04 correct 1) | New candidate; joins the "repeated result events" row. Not yet reproduced against tarlatan's handoff extraction |
+| `tl-watch` treats a mid-step `result` (the agent waiting on a background command) as the end of the step | 12-02 note (P2-T04b correct 2) | The stopgap `~/.config/tarlatan/tl-watch`, not tarlatan; same cause as the row above, and the same trap for any await in the machine output mode |
+| The task file names the model for each role (with conditions on the paths a finding touches); tarlatan records it in each step's intent, refuses a launch that differs unless a reason is recorded, and escalates to the stronger model after a cheaper round's findings in the same area | 12-03 proposal (the Pinnule owner) | New proposal, needs a design and the owner's decision. Related: the reviewer's pinned model (controlled reviewer environment) and the pins check (`pinsMatch`) |
+
 ## Version map (proposed 2026-11-29)
 
 The coordinator's mapping of the candidates above to releases, one theme
