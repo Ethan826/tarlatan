@@ -3096,3 +3096,38 @@ and one minor in the dirty digest's edge cases, overruled by the owner's
 ruling R5 and filed as follow-ups. The owner's check passed (3,348
 tests). Closed finished; committed as 3ae0f6d. About $40 of Claude and
 six Codex reviews.
+
+## Slice 2's rulings, dogfood-18a, and the first live task review (2026-12-03)
+
+The owner resumed tarlatan and ruled on four points slice 2's plan left
+open:
+
+1. The four R5 follow-ups of dogfood-17 (the tracked diff hashed by its
+   raw bytes, an unreadable untracked file refused, the diff anchored to
+   the recorded HEAD with a move detected, the task's exact text in the
+   brief) go first, as their own task: dogfood-18a.
+2. `session open` records its task-review check, a format-3 event, only
+   when the task's path has a task review or a task ruling, or
+   `taskReview.required` is set; other opens stay at format 2, so a
+   target not using task review stays readable by v0.2.x.
+3. A task ruling settles a finding through a structured, repeatable
+   `--settles <opId>:<findingId>`, recorded as a field and checked
+   against the review's findings, not by the id appearing in its text.
+4. The implement and correct briefs say that the agent does not delete
+   files: it lists each file to delete in its handoff, and the
+   coordinator deletes it (Pinnule, 2026-12-03: no file tool deletes).
+
+The coordinator drafted [dogfood-18a](2026-12-03-dogfood-18a-task.md)
+and, with the owner's approval of the command, ran the first live
+`tl task review` on it (`task-review.mx8c2b18-ik68s2`). Codex stopped
+at its first command: macOS's `/usr/bin/git` launcher could not write
+its `xcrun_db` cache under `/tmp` in Codex's read-only sandbox, and the
+brief's stop rule ("If a command, a read or any other action is denied,
+quote the denial in your reply and stop") made the warning a stop. It
+returned one finding, `BLOCKED`, and no review of the task; the log
+records it as usable (`ChangesRequested` with a decoded finding), so it
+is noted here as a failed run. The owner approved a coordinator change
+on `main` before the rerun: the stop rule adds that a tool's warning
+that it could not write a temporary or cache file, when the command
+still ran and printed its result, is not a denial. Slice 2's stop half
+for the review brief takes the same wording.
