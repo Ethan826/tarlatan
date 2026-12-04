@@ -11,17 +11,18 @@
 // start (Bun may emit `close` after `error`; the later event is ignored).
 // Nothing here sends a signal. This module imports no process module: the
 // child is typed by the members read here.
-import {
-  Bytes,
-  Data,
-  Effect,
-  MutableList,
-  MutableRef,
-  Option,
-  Predicate,
-  Result,
-} from "effect"
+import { Data, Effect, MutableRef, Option, Predicate, Result } from "effect"
 import { TextDecoder } from "node:util"
+import {
+  type KeptBytes,
+  type PipeOutput,
+  type PipeSink,
+  collect,
+  outputOf,
+  pipeSink,
+} from "./child-pipe.ts"
+
+export type { KeptBytes, PipeOutput } from "./child-pipe.ts"
 
 /** A child's piped stdout or stderr, as far as this module reads it. */
 export interface ChildPipe {
@@ -42,25 +43,23 @@ export interface DrainableChild {
     event: "error",
     listener: (error: { readonly message: string }) => void,
   ): unknown
-  /** Emitted after the child ended and both pipes closed: the exit code, or null and the signal's name. */
+  /**
+   * Emitted after the child ended and both pipes closed: the exit code, or null
+   * and the signal's name.
+   */
   on(
     event: "close",
     listener: (code: number | null, signal: string | null) => void,
   ): unknown
 }
 
-/** The child could not be started, such as ENOENT for the program or the directory. */
+/**
+ * The child could not be started, such as ENOENT for the program or the
+ * directory.
+ */
 export class ChildNotStarted extends Data.TaggedError("ChildNotStarted")<{
   readonly reason: string
 }> {}
-
-/** What one pipe delivered: the bytes kept, in order, and how many arrived in all. */
-export interface PipeOutput {
-  /** At most the bound's bytes, in arrival order; every byte without a bound. */
-  readonly kept: Uint8Array
-  /** Every byte that arrived, kept or not. */
-  readonly received: number
-}
 
 /**
  * A child that ran to its end: its exit code or the signal that ended it,
@@ -75,26 +74,18 @@ export interface DrainedChild {
 }
 
 /**
- * How many bytes of each pipe to keep: none keeps every byte (git, whose
- * output is all needed); some keeps the first N of each (`ps` and the
- * version read, a memory bound).
+ * How a drained run resumes: with the finished child, or with the start
+ * failure.
  */
-export type KeptBytes = Option.Option<number>
-
-/** How a drained run resumes: with the finished child, or with the start failure. */
 type DrainOutcome = Effect.Effect<DrainedChild, ChildNotStarted>
-
-/** One pipe's chunks so far and its byte counts. */
-interface PipeSink {
-  readonly chunks: MutableList.MutableList<Uint8Array>
-  readonly kept: MutableRef.MutableRef<number>
-  readonly received: MutableRef.MutableRef<number>
-}
 
 /** The pipes of every short-lived child: no input, piped stdout and stderr. */
 export const drainedStdio = ["ignore", "pipe", "pipe"] as const
 
-/** The ending when `close` reports neither an exit code nor a signal, which Bun 1.3.6 does not do. */
+/**
+ * The ending when `close` reports neither an exit code nor a signal, which Bun
+ * 1.3.6 does not do.
+ */
 const noEnding = "reported neither an exit code nor a signal"
 
 /** The reason recorded when a thrown value carries no message. */
@@ -156,44 +147,10 @@ export const overflowed = (child: DrainedChild) =>
  */
 export const lenientUtf8 = (bytes: Uint8Array) => lenientDecoder.decode(bytes)
 
-/** A pipe sink with nothing received. */
-const pipeSink = (): PipeSink => ({
-  chunks: MutableList.make(),
-  kept: MutableRef.make(0),
-  received: MutableRef.make(0),
-})
-
 /**
- * The first `room` bytes of a chunk. The whole chunk when it fits, else a
- * copy in a fresh `Uint8Array`: a `subarray`, or `slice` on the `Buffer`
- * chunks `spawn` emits (a view there, not a copy), would share the
- * chunk's whole allocation, so a small bound could hold a far larger
- * chunk until `close`.
+ * A resume that passes on only the first outcome it is given; `error` and
+ * `close` may both fire.
  */
-const keptPart = (chunk: Uint8Array, room: number) =>
-  chunk.byteLength <= room
-    ? chunk
-    : new Uint8Array(chunk.subarray(0, Math.max(room, 0)))
-
-/** The `data` handler of one pipe: counts every chunk and keeps what the bound allows. */
-const collect = (sink: PipeSink, keep: KeptBytes) => (chunk: Uint8Array) => {
-  MutableRef.update(sink.received, (count) => count + chunk.byteLength)
-  const part = Option.match(keep, {
-    onNone: () => chunk,
-    onSome: (bound) => keptPart(chunk, bound - MutableRef.get(sink.kept)),
-  })
-  if (part.byteLength === 0) return
-  MutableList.append(sink.chunks, part)
-  MutableRef.update(sink.kept, (count) => count + part.byteLength)
-}
-
-/** A pipe's output: its kept chunks joined once, and its byte count. */
-const outputOf = (sink: PipeSink): PipeOutput => ({
-  kept: Bytes.concat(MutableList.toArray(sink.chunks)),
-  received: MutableRef.get(sink.received),
-})
-
-/** A resume that passes on only the first outcome it is given; `error` and `close` may both fire. */
 const resumeOnce = (resume: (outcome: DrainOutcome) => void) => {
   const settled = MutableRef.make(false)
   return (outcome: DrainOutcome) => {
@@ -203,7 +160,10 @@ const resumeOnce = (resume: (outcome: DrainOutcome) => void) => {
   }
 }
 
-/** Attaches the pipe readers and the `error` and `close` handlers to a just-started child. */
+/**
+ * Attaches the pipe readers and the `error` and `close` handlers to a
+ * just-started child.
+ */
 const drainInto = (
   child: DrainableChild,
   keep: KeptBytes,
@@ -221,7 +181,9 @@ const drainInto = (
   })
 }
 
-/** The start failure for a `start` that threw, with the thrown value's message. */
+/**
+ * The start failure for a `start` that threw, with the thrown value's message.
+ */
 const notStarted = (cause: unknown) =>
   new ChildNotStarted({
     reason:

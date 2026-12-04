@@ -17,7 +17,10 @@
 // `execPath` to {@link Process} by interface merging and declares no
 // second `process`.
 
-/** The signals `tl-test` handles and the holder ignores (dogfood-10 rulings 5 and 8). */
+/**
+ * The signals `tl-test` handles and the holder ignores (dogfood-10 rulings 5
+ * and 8).
+ */
 type HandledSignal = "SIGTERM" | "SIGINT" | "SIGHUP"
 
 /**
@@ -76,7 +79,14 @@ interface Process {
    * is not permitted. Only `killGroup` in test-group.ts calls it.
    */
   kill(pid: number, signal: "SIGTERM" | "SIGKILL"): true
-  /** Calls `listener` with the signal's name each time `signal` arrives, instead of Node's default action. */
+}
+
+// The signal listeners of `Process`, merged into it.
+interface Process {
+  /**
+   * Calls `listener` with the signal's name each time `signal` arrives, instead
+   * of Node's default action.
+   */
   on(signal: HandledSignal, listener: (signal: string) => void): Process
   /**
    * The holder's form of {@link Process.on}: `listener` runs instead of
@@ -84,7 +94,10 @@ interface Process {
    * the process alive and running through it.
    */
   on(signal: HolderIgnoredSignal, listener: () => void): Process
-  /** Removes a listener {@link Process.on} added; with none left, Node's default action returns. */
+  /**
+   * Removes a listener {@link Process.on} added; with none left, Node's default
+   * action returns.
+   */
   off(signal: HandledSignal, listener: (signal: string) => void): Process
 }
 

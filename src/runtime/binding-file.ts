@@ -21,7 +21,10 @@ import { StateFileFailed } from "./state-files.ts"
 /** The reason recorded when a thrown value carries no message. */
 const unknownReason = "unknown error"
 
-/** The file's bytes, or none when nothing is at `path`; fails on any other read error. */
+/**
+ * The file's bytes, or none when nothing is at `path`; fails on any other read
+ * error.
+ */
 export const readIfPresent = (
   path: string,
 ): Effect.Effect<Option.Option<Uint8Array>, StateFileFailed> =>
@@ -65,7 +68,10 @@ export const createExclusive = (
     ),
   )
 
-/** Links `temporary` to `path`: true when linked, false when `path` already existed. */
+/**
+ * Links `temporary` to `path`: true when linked, false when `path` already
+ * existed.
+ */
 const linked = (temporary: string, path: string) =>
   Effect.catch(
     Effect.try({
@@ -81,7 +87,10 @@ const linked = (temporary: string, path: string) =>
         : Effect.fail(failed(path, cause)),
   )
 
-/** Writes every byte to a new file at `temporary` and flushes it; failures are reported for `path`. */
+/**
+ * Writes every byte to a new file at `temporary` and flushes it; failures are
+ * reported for `path`.
+ */
 const writeFlushed = (path: string, temporary: string, bytes: Uint8Array) =>
   Effect.acquireUseRelease(
     attempt(path, () => openSync(temporary, "w")),
@@ -93,7 +102,9 @@ const writeFlushed = (path: string, temporary: string, bytes: Uint8Array) =>
     closed(path),
   )
 
-/** Opens `target` for reading, runs `use` on it, and closes it on every path. */
+/**
+ * Opens `target` for reading, runs `use` on it, and closes it on every path.
+ */
 const flushed = <A>(
   path: string,
   target: string,
@@ -105,7 +116,10 @@ const flushed = <A>(
     closed(path),
   )
 
-/** Closes a descriptor; a failure to close is logged and ignored, since the data is already flushed. */
+/**
+ * Closes a descriptor; a failure to close is logged and ignored, since the data
+ * is already flushed.
+ */
 const closed = (path: string) => (descriptor: number) =>
   Effect.ignore(
     attempt(path, () => {
@@ -114,7 +128,9 @@ const closed = (path: string) => (descriptor: number) =>
     { log: true },
   )
 
-/** Writes `bytes` from `offset` to the end, repeating while a write is short. */
+/**
+ * Writes `bytes` from `offset` to the end, repeating while a write is short.
+ */
 const writeAll = (
   descriptor: number,
   bytes: Uint8Array,

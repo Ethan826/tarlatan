@@ -74,7 +74,9 @@ export class FinishSession extends Schema.TaggedClass<FinishSession>()(
   },
 ) {}
 
-/** `ruling add --text <t> [--supersedes <id>]`: the text as given, non-blank. */
+/**
+ * `ruling add --text <t> [--supersedes <id>]`: the text as given, non-blank.
+ */
 export class RecordRuling extends Schema.TaggedClass<RecordRuling>()(
   "RecordRuling",
   {
@@ -96,16 +98,21 @@ export class OverruleFinding extends Schema.TaggedClass<OverruleFinding>()(
   },
 ) {}
 
-/** `next [--json]`: the session's summary and verdicts, as text or, with `--json`, as JSON (dogfood-14). */
+/**
+ * `next [--json]`: the session's summary and verdicts, as text or, with
+ * `--json`, as JSON (dogfood-14).
+ */
 export class ShowNext extends Schema.TaggedClass<ShowNext>()("ShowNext", {
   json: Schema.Boolean,
 }) {}
+
+const grantRoundsCommandClass = Schema.TaggedClass<GrantRoundsCommand>()
 
 /**
  * `rounds grant <n> --note <reason>`: the count, a safe integer of at
  * least 1, and the note as given, non-blank.
  */
-export class GrantRoundsCommand extends Schema.TaggedClass<GrantRoundsCommand>()(
+export class GrantRoundsCommand extends grantRoundsCommandClass(
   "GrantRoundsCommand",
   {
     count: RoundCount,
@@ -147,7 +154,10 @@ export class RunTaskReview extends Schema.TaggedClass<RunTaskReview>()(
   },
 ) {}
 
-/** `task status <task file> [--json]` (dogfood-17): the task file as written, and whether to print JSON. */
+/**
+ * `task status <task file> [--json]` (dogfood-17): the task file as written,
+ * and whether to print JSON.
+ */
 export class ShowTaskStatus extends Schema.TaggedClass<ShowTaskStatus>()(
   "ShowTaskStatus",
   {

@@ -14,7 +14,9 @@ declare module "bun:sqlite" {
     /** Runs the statement and discards any rows. */
     run(...params: ReadonlyArray<SqlValue>): void
   }
+}
 
+declare module "bun:sqlite" {
   /** One connection to a SQLite database file. */
   export class Database {
     /**
@@ -33,6 +35,11 @@ declare module "bun:sqlite" {
     close(): void
     /** Whether a transaction is open on this connection. */
     readonly inTransaction: boolean
+  }
+}
+
+declare module "bun:sqlite" {
+  export interface Database {
     /**
      * Calls `sqlite3_file_control` on the main database with operation
      * `op` and the integer `value`; returns SQLite's result code, 0 on

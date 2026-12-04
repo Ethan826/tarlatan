@@ -34,7 +34,10 @@ export const canonicalPathOf = (
 const joinedWith = (path: string) => (parent: string) =>
   `${parent === root ? "" : parent}/${basename(path)}`
 
-/** Whether anything, a dangling link included, is at `path`; fails on any error but ENOENT. */
+/**
+ * Whether anything, a dangling link included, is at `path`; fails on any error
+ * but ENOENT.
+ */
 const entryExists = (path: string): Effect.Effect<boolean, PathUnreadable> =>
   Effect.catch(
     Effect.try({

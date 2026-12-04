@@ -25,7 +25,10 @@ export class DirectoryUnlisted extends Data.TaggedClass("DirectoryUnlisted")<{
   readonly reason: string
 }> {}
 
-/** What {@link listDirectory} found; see {@link DirectoryListed} and {@link DirectoryUnlisted}. */
+/**
+ * What {@link listDirectory} found; see {@link DirectoryListed} and
+ * {@link DirectoryUnlisted}.
+ */
 export type DirectoryReading = DirectoryListed | DirectoryUnlisted
 
 /** The reason recorded when a thrown value carries no message. */
@@ -53,7 +56,10 @@ export const listDirectory = (path: string): Effect.Effect<DirectoryReading> =>
     Effect.succeed,
   )
 
-/** The listing, or {@link DirectoryUnlisted} when a name does not decode; `lstat` failures throw. */
+/**
+ * The listing, or {@link DirectoryUnlisted} when a name does not decode;
+ * `lstat` failures throw.
+ */
 const listingAt = (path: string): DirectoryReading =>
   Option.match(Option.all(Arr.map(readdirSync(path, asBytes), strictUtf8)), {
     onNone: () => new DirectoryUnlisted({ reason: undecodableName }),

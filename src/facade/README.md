@@ -6,7 +6,7 @@ May import: `domain`, `features`, `format`, `program`.
 
 Per the [design](../../docs/plans/2026-11-14-agent-supervisor-design.md) ("Architecture"), this layer is the CLI. It converts input to commands and makes no decisions. It does not import Runtime, so it reaches the shell only through Program.
 
-[`cli-arguments.ts`](cli-arguments.ts) reads the owner's words with `parseArguments`: `--config <path>` first, then one command of slices A1 and A2. [`cli-commands.ts`](cli-commands.ts) holds the commands it returns. Words it cannot read are a `UsageError`. The parser passes `--attest` on as given; Program refuses a handoff without it.
+[`cli-arguments.ts`](cli-arguments.ts) reads the owner's words with `parseArguments`: `--config <path>` first, then one command of slices A1 and A2. [`cli-commands.ts`](cli-commands.ts) holds the commands it returns. Words it cannot read are a `UsageError`. The parsers sit beside it by command group: [`cli-step-arguments.ts`](cli-step-arguments.ts) for the session and step commands, [`cli-owner-arguments.ts`](cli-owner-arguments.ts) for the owner's rulings and recoveries, and [`cli-task-arguments.ts`](cli-task-arguments.ts) for the task commands, all reading flags through [`cli-flags.ts`](cli-flags.ts), which also holds `UsageError`. [`cli.ts`](cli.ts) chooses the construction each command runs over, [`cli-run.ts`](cli-run.ts) holds the Program call of each command that runs over `production`, and [`cli-print.ts`](cli-print.ts) prints a result as JSON or text. The parser passes `--attest` on as given; Program refuses a handoff without it.
 
 - `worktree create`
 - `session open --tranche <id> --task <path>`

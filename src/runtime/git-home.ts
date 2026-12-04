@@ -56,7 +56,10 @@ export const createHome = (path: string): Effect.Effect<void, HomeUnreadable> =>
     catch: (cause) => new HomeUnreadable({ reason: reasonOf(cause) }),
   })
 
-/** The entry at `path`, read without following a link; throws as `lstat` and `readdir` do. */
+/**
+ * The entry at `path`, read without following a link; throws as `lstat` and
+ * `readdir` do.
+ */
 const foundAt = (path: string): HomeFound => {
   const entry = lstatSync(path)
   const listed = entry.isDirectory() && !entry.isSymbolicLink()

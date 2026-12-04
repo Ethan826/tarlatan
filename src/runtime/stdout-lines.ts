@@ -25,7 +25,10 @@ export const stdoutLines = <E>(
 ): Stream.Stream<StdoutLine, E> =>
   chunks.pipe(Stream.map(byteText), Stream.splitLines, Stream.map(decodedLine))
 
-/** The bytes of a chunk as byte text: one character per byte, with the byte's code. */
+/**
+ * The bytes of a chunk as byte text: one character per byte, with the byte's
+ * code.
+ */
 const byteText = (chunk: Uint8Array): string =>
   Array.from(chunk, byteCharacter).join("")
 
@@ -35,7 +38,9 @@ const byteCharacter = (byte: number): string => String.fromCharCode(byte)
 /** The byte whose code a byte-text character has. */
 const characterByte = (character: string): number => character.charCodeAt(0)
 
-/** A line of byte text decoded as strict UTF-8, or an {@link UndecodableLine}. */
+/**
+ * A line of byte text decoded as strict UTF-8, or an {@link UndecodableLine}.
+ */
 const decodedLine = (line: string): StdoutLine => {
   const bytes = Uint8Array.from(line, characterByte)
   return Option.match(strictUtf8(bytes), {

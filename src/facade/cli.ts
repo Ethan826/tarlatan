@@ -1,68 +1,37 @@
-// The CLI (plans "Slice A1" and "Slice A2", facade; decision P3). `main` parses the
-// arguments (cli-arguments.ts), builds the production context in
-// Program, calls the one Program function the command names, prints the
-// result as JSON on stdout or the failure on stderr, and returns the exit
-// status: 0 on success, 1 when the command failed, 2 on a usage error.
-// `next` alone prints text by default, rendered by Format, and JSON with
-// `--json` (dogfood-14). It decides nothing.
+// The CLI (plans "Slice A1" and "Slice A2", facade; decision P3). `main` parses
+// the arguments (cli-arguments.ts), builds the production context in Program,
+// calls the one Program function the command names, prints the result as JSON
+// on stdout or the failure on stderr, and returns the exit status: 0 on
+// success, 1 when the command failed, 2 on a usage error. `next` alone prints
+// text by default, rendered by Format, and JSON with `--json` (dogfood-14). It
+// decides nothing.
 //
 // The entry statement that runs `main` with `process.argv` and
 // `process.env` and exits with its status is in main.ts (owner ruling on
 // A1, 2026-11-19): run `bun src/facade/main.ts --config <path> <command>`.
+import { Console, Effect, Match, Result } from "effect"
 import {
-  Cause,
-  Console,
-  Effect,
-  Formatter,
-  Match,
-  Option,
-  Result,
-  Schema,
-} from "effect"
-import {
-  BackedUp,
-  FindingOverruled,
-  HandoffRejected,
-  RoundsGranted,
-  RulingAdded,
   SessionClosed,
-  SessionOpened,
   StepEndedByOwner,
-  StepRetried,
   TaskReviewRecorded,
   TaskRulingAdded,
-  WorktreeCreated,
 } from "../domain/events.ts"
-import type { TaskStatusOutcome } from "../domain/task-review.ts"
-import { renderTaskStatus, TaskStatusJson } from "../format/task-status.ts"
 import { productionTaskReview } from "../program/task-review.ts"
 import { productionAddTaskRuling } from "../program/task-ruling.ts"
-import { AttemptRecorded } from "../program/attempt.ts"
-import { backUp } from "../program/back-up.ts"
-import { correct } from "../program/correct.ts"
-import { closeFinished, reject } from "../program/handoff.ts"
-import { implement } from "../program/implement.ts"
-import { retry } from "../program/retry.ts"
-import { review } from "../program/review.ts"
-import { grantRounds } from "../program/rounds.ts"
-import { addRuling, overrule } from "../program/rulings.ts"
-import { production, type Production } from "../program/production.ts"
+import { production } from "../program/production.ts"
 import {
   type ExitProduction,
   exitProduction,
   type StepEndedProduction,
   stepEndedProduction,
 } from "../program/production-exits.ts"
-import { closeSession, openSession, stepEnded } from "../program/session.ts"
+import { closeSession, stepEnded } from "../program/session.ts"
 import {
   productionNext,
   productionStatus,
   productionTaskStatus,
   StatusOutcome,
 } from "../program/production-status.ts"
-import type { NextReport } from "../domain/next.ts"
-import { NextReportJson, renderNext } from "../format/next.ts"
-import { createRecordedWorktree } from "../program/worktree-command.ts"
 import {
   type CliCommand,
   type CloseSession,
@@ -76,13 +45,18 @@ import {
   type ShowTaskStatus,
   usage,
 } from "./cli-arguments.ts"
+import {
+  described,
+  nextPrinted,
+  printed,
+  taskStatusPrinted,
+} from "./cli-print.ts"
+import { run } from "./cli-run.ts"
 
 /** The exit status of a command that failed. */
 const failedStatus = 1
 /** The exit status of a usage error. */
 const usageStatus = 2
-/** The indent of printed JSON, in spaces. */
-const jsonIndent = 2
 
 /**
  * Runs the command `argv` names (the owner's words, `--config` first)
@@ -149,6 +123,21 @@ const executed = (
         productionTaskStatus(invocation.configPath, shown.taskFile),
       ),
     ),
+    Match.orElse((command) =>
+      executedWithFiles(invocation, environment, command),
+    ),
+  )
+
+/**
+ * The task commands, each over its own construction (see {@link executed});
+ * the other commands are in {@link executedExit}.
+ */
+const executedWithFiles = (
+  invocation: Invocation,
+  environment: Readonly<Record<string, string | undefined>>,
+  command: Exclude<CliCommand, ShowStatus | ShowNext | ShowTaskStatus>,
+) =>
+  Match.value(command).pipe(
     Match.tag("RunTaskReview", (options) =>
       printed(
         TaskReviewRecorded,
@@ -161,6 +150,23 @@ const executed = (
         productionAddTaskRuling(invocation.configPath, environment, options),
       ),
     ),
+    Match.orElse((rest) => executedExit(invocation, environment, rest)),
+  )
+
+/**
+ * `step-ended` and the owner's closes over their own constructions, which
+ * open only what they need (see {@link executed}); every other command
+ * runs over `production`.
+ */
+const executedExit = (
+  invocation: Invocation,
+  environment: Readonly<Record<string, string | undefined>>,
+  command: Exclude<
+    CliCommand,
+    ShowStatus | ShowNext | ShowTaskStatus | RunTaskReview | RecordTaskRuling
+  >,
+) =>
+  Match.value(command).pipe(
     Match.tag("EndStep", (ended) =>
       Effect.flatMap(
         stepEndedProduction(invocation.configPath, environment),
@@ -173,11 +179,8 @@ const executed = (
         runClose(close),
       ),
     ),
-    Match.orElse((command) =>
-      Effect.flatMap(
-        production(invocation.configPath, environment),
-        run(command),
-      ),
+    Match.orElse((rest) =>
+      Effect.flatMap(production(invocation.configPath, environment), run(rest)),
     ),
   )
 
@@ -185,115 +188,9 @@ const executed = (
 const runStepEnded = (ended: EndStep) => (env: StepEndedProduction) =>
   printed(StepEndedByOwner, stepEnded(env.context, ended))
 
-/** `session close --abandoned | --interrupted | --unconverged` over its context, its result printed as JSON. */
+/**
+ * `session close --abandoned | --interrupted | --unconverged` over its context,
+ * its result printed as JSON.
+ */
 const runClose = (close: CloseSession) => (env: ExitProduction) =>
   printed(SessionClosed, closeSession(env.context, close))
-
-/**
- * `next`'s report as the owner asked for it: rendered as text, or with
- * `--json` encoded through its schema and laid out as indented JSON
- * (dogfood-14 owner ruling 5). The facade only chooses.
- */
-const nextPrinted = <E, R>(
-  shown: ShowNext,
-  report: Effect.Effect<NextReport, E, R>,
-) =>
-  shown.json ? printed(NextReportJson, report) : Effect.map(report, renderNext)
-
-/**
- * `task status`'s report as the owner asked for it: rendered as text, or
- * with `--json` encoded through its schema, as `next` prints (dogfood-17
- * owner ruling 5).
- */
-const taskStatusPrinted = <E, R>(
-  shown: ShowTaskStatus,
-  report: Effect.Effect<TaskStatusOutcome, E, R>,
-) =>
-  shown.json
-    ? printed(TaskStatusJson, report)
-    : Effect.map(report, renderTaskStatus)
-
-/** The Program call for one command that runs over `production`, its result printed as JSON. */
-const run =
-  (
-    command: Exclude<
-      CliCommand,
-      | ShowStatus
-      | ShowNext
-      | ShowTaskStatus
-      | RunTaskReview
-      | RecordTaskRuling
-      | EndStep
-      | CloseSession
-    >,
-  ) =>
-  (env: Production) =>
-    Match.value(command).pipe(
-      Match.tag("CreateWorktree", () =>
-        printed(
-          WorktreeCreated,
-          createRecordedWorktree(
-            {
-              log: env.context.capabilities.log,
-              lock: env.context.capabilities.lock,
-              create: env.worktree.createWorktree,
-            },
-            {
-              ownerCheckout: env.target.ownerCheckout,
-              ...env.target.supervisor,
-              start: Option.none(),
-            },
-          ),
-        ),
-      ),
-      Match.tag("OpenSession", (open) =>
-        printed(SessionOpened, openSession(env.context, open)),
-      ),
-      Match.tag("RunImplement", (options) =>
-        printed(AttemptRecorded, implement(env.context, options)),
-      ),
-      Match.tag("RunReview", (options) =>
-        printed(AttemptRecorded, review(env.context, options)),
-      ),
-      Match.tag("RunCorrect", (options) =>
-        printed(AttemptRecorded, correct(env.context, options)),
-      ),
-      Match.tag("RejectHandoff", (options) =>
-        printed(HandoffRejected, reject(env.context, options)),
-      ),
-      Match.tag("FinishSession", (finish) =>
-        printed(SessionClosed, closeFinished(env.context, finish)),
-      ),
-      Match.tag("RecordRuling", (ruling) =>
-        printed(RulingAdded, addRuling(env.context, ruling)),
-      ),
-      Match.tag("OverruleFinding", (finding) =>
-        printed(FindingOverruled, overrule(env.context, finding)),
-      ),
-      Match.tag("GrantRoundsCommand", (grant) =>
-        printed(RoundsGranted, grantRounds(env.context, grant)),
-      ),
-      Match.tag("RunRetry", (options) =>
-        printed(StepRetried, retry(env.context, options)),
-      ),
-      Match.tag("RunBackUp", (options) =>
-        printed(BackedUp, backUp(env.context, options)),
-      ),
-      Match.exhaustive,
-    )
-
-/** The result of `effect`, encoded by `schema` and laid out as indented JSON. */
-const printed = <A, I, E, R>(
-  schema: Schema.Codec<A, I>,
-  effect: Effect.Effect<A, E, R>,
-) =>
-  Effect.map(Effect.flatMap(effect, Schema.encodeEffect(schema)), (encoded) =>
-    Formatter.formatJson(encoded, { space: jsonIndent }),
-  )
-
-/** A failure as the owner reads it: the error's fields, or the whole cause for a defect. */
-const described = (cause: Cause.Cause<unknown>) =>
-  Option.match(Cause.findErrorOption(cause), {
-    onSome: (error) => Formatter.formatJson(error, { space: jsonIndent }),
-    onNone: () => Cause.pretty(cause),
-  })

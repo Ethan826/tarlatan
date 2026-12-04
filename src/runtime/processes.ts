@@ -27,7 +27,9 @@ import {
  */
 export type ReadProcesses = () => Effect.Effect<string, ProcessReadFailed>
 
-/** The listing's arguments: every process, with pid, group, start and command. */
+/**
+ * The listing's arguments: every process, with pid, group, start and command.
+ */
 export const processListingArgs = [
   "-A",
   "-o",
@@ -88,7 +90,9 @@ export const readProcesses: ReadProcesses = readProcessesAt(psPath)
 const listingNotStarted = (failure: ChildNotStarted) =>
   new ProcessReadFailed({ reason: failure.reason })
 
-/** Stdout when `ps` exited 0 within the bound, or the failure saying why not. */
+/**
+ * Stdout when `ps` exited 0 within the bound, or the failure saying why not.
+ */
 const listingOutcome = (maxBytes: number) => (child: DrainedChild) =>
   Option.match(failureReason(maxBytes, child), {
     onNone: () => Effect.succeed(lenientUtf8(child.stdout.kept)),
@@ -110,7 +114,8 @@ const failureReason = (
 ): Option.Option<string> =>
   overflowed(child)
     ? Option.some(
-        `ps printed more than the ${String(maxBytes)} bytes kept and ${endingOf(child)}`,
+        `ps printed more than the ${String(maxBytes)} bytes kept ` +
+          `and ${endingOf(child)}`,
       )
     : Option.contains(child.code, 0)
       ? Option.none()

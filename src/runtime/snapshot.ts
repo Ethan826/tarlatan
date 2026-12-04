@@ -14,15 +14,20 @@ import { SnapshotIndexFailed } from "../domain/snapshot.ts"
 /** The reason recorded when a thrown value carries no message. */
 const unknownReason = "unknown error"
 
-/**
- * The snapshot's commands, in the order Program runs them. `ls-tree` is
- * recursive with no tree entries, covers the whole tree whatever the
- * directory (`--full-tree`) and is NUL-terminated so a path is printed
- * verbatim.
- */
-export const snapshotArgs = {
+/** The commands that read the object format and stage a tree. */
+const stagingArgs = {
   /** The repository's object format; only SHA-1 is accepted. */
   objectFormat: ["rev-parse", "--show-object-format"],
+  /** Fills the fresh index from the base revision's tree. */
+  readTree: (base: Revision): ReadonlyArray<string> => ["read-tree", base],
+  /** Stages every tracked and untracked file git does not ignore. */
+  addAll: ["add", "-A"],
+  /** Writes the staged index as a tree and prints its id. */
+  writeTree: ["write-tree"],
+} as const
+
+/** The commands that list ignored paths and test one. */
+const ignoredArgs = {
   /**
    * The ignored paths, before anything is staged (review finding B08): an
    * ignored directory is printed once, with a trailing slash. Run with the
@@ -47,13 +52,14 @@ export const snapshotArgs = {
     "--",
     `./${path}`,
   ],
-  /** Fills the fresh index from the base revision's tree. */
-  readTree: (base: Revision): ReadonlyArray<string> => ["read-tree", base],
-  /** Stages every tracked and untracked file git does not ignore. */
-  addAll: ["add", "-A"],
-  /** Writes the staged index as a tree and prints its id. */
-  writeTree: ["write-tree"],
-  /** Lists every blob and gitlink of `tree`, or of the base revision's tree for the preflight. */
+} as const
+
+/** The commands that list a tree and the paths two trees differ in. */
+const treeListingArgs = {
+  /**
+   * Lists every blob and gitlink of `tree`, or of the base revision's tree for
+   * the preflight.
+   */
   listTree: (tree: Revision): ReadonlyArray<string> => [
     "ls-tree",
     "--full-tree",
@@ -74,6 +80,18 @@ export const snapshotArgs = {
     base,
     tree,
   ],
+} as const
+
+/**
+ * The snapshot's commands, in the order Program runs them. `ls-tree` is
+ * recursive with no tree entries, covers the whole tree whatever the
+ * directory (`--full-tree`) and is NUL-terminated so a path is printed
+ * verbatim.
+ */
+export const snapshotArgs = {
+  ...stagingArgs,
+  ...ignoredArgs,
+  ...treeListingArgs,
 } as const
 
 /**

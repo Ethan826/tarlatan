@@ -34,220 +34,41 @@
 // nothing. Another database would supply its own evidence against the
 // Domain contract (dogfood-6f, owner ruling of 2026-11-28).
 import type { Database } from "bun:sqlite"
-import { Array as Arr, Effect, Option, pipe, Schema, Semaphore } from "effect"
+import { Array as Arr, Effect, pipe, Semaphore } from "effect"
 import type { Scope } from "effect"
-import type { GrantId } from "../domain/ids.ts"
-import { LedgerSeq } from "../domain/ids.ts"
 import {
-  Allocation,
-  Charged,
-  Grant,
-  GrantCanceled,
-  GrantSettled,
-  LedgerBusy,
-  LedgerError,
+  type LedgerBusy,
   type LedgerEntry,
-  LedgerRow,
+  LedgerError,
   type LedgerSnapshot,
   type LedgerStore,
   type LedgerTx,
-  PeriodOpened,
-  RateUpdated,
-  ReadingRow,
-  Reserve,
-  Retirement,
-  SpendDown,
-  SpendDownCanceled,
 } from "../domain/ledger.ts"
 import {
   knownLedgerVersion,
   type StoreVersionNewer,
 } from "../domain/store-version.ts"
+import { appendOne } from "./ledger-append.ts"
+import {
+  busyAsError,
+  decodeRow,
+  decodeStored,
+  toFailure,
+  withDb,
+} from "./ledger-codec.ts"
+import { schemaSql, unionSql } from "./ledger-tables.ts"
 import {
   type ConnectSqlite,
   connectSqlite,
-  isSqliteBusy,
   openWriter,
-  sqliteReason,
   transaction,
   type TxConnection,
 } from "./sqlite.ts"
 
-/** The table names (design "Where the ledger lives"). */
-const Tables = {
-  Grants: "grants",
-  Charges: "charges",
-  GrantCancellations: "grantCancellations",
-  Readings: "readings",
-  Periods: "periods",
-  Reserves: "reserves",
-  Allocations: "allocations",
-  SpendDowns: "spendDowns",
-  SpendDownCancellations: "spendDownCancellations",
-  Retirements: "retirements",
-  RateUpdates: "rateUpdates",
-} as const
-type Table = (typeof Tables)[keyof typeof Tables]
-
-/** Which table holds each row kind, tested with the kind's Schema guard. */
-const tableGuards: ReadonlyArray<
-  readonly [(row: LedgerRow) => boolean, Table]
-> = [
-  [Schema.is(Grant), Tables.Grants],
-  [Schema.is(Charged), Tables.Charges],
-  [Schema.is(GrantCanceled), Tables.GrantCancellations],
-  [Schema.is(ReadingRow), Tables.Readings],
-  [Schema.is(PeriodOpened), Tables.Periods],
-  [Schema.is(Reserve), Tables.Reserves],
-  [Schema.is(Allocation), Tables.Allocations],
-  [Schema.is(SpendDown), Tables.SpendDowns],
-  [Schema.is(SpendDownCanceled), Tables.SpendDownCancellations],
-  [Schema.is(Retirement), Tables.Retirements],
-  [Schema.is(RateUpdated), Tables.RateUpdates],
-]
-
-const tables: ReadonlyArray<Table> = Arr.map(tableGuards, ([, table]) => table)
-const settleTables: ReadonlyArray<Table> = [
-  Tables.Charges,
-  Tables.GrantCancellations,
-]
-
-/** The table that holds `row`; every row kind has one. */
-const tableFor = (row: LedgerRow) =>
-  Effect.fromOption(
-    Option.map(
-      Arr.findFirst(tableGuards, ([is]) => is(row)),
-      ([, table]) => table,
-    ),
-    () => new LedgerError({ reason: "a row kind with no table" }),
-  )
-
-/** Maps a thrown SQLite error to LedgerBusy (lock held) or LedgerError. */
-const toFailure = (error: unknown): LedgerBusy | LedgerError =>
-  isSqliteBusy(error)
-    ? new LedgerBusy()
-    : new LedgerError({ reason: sqliteReason(error) })
-
-/** Runs a synchronous SQLite call, mapping a thrown error. */
-const withDb = <A>(use: () => A) => Effect.try({ try: use, catch: toFailure })
-
-/** Turns a lock timeout inside an open transaction into LedgerError. */
-const busyAsError = <A, E>(effect: Effect.Effect<A, E | LedgerBusy>) =>
-  Effect.catchTag(effect, "LedgerBusy", () =>
-    Effect.fail(new LedgerError({ reason: "lock lost inside a transaction" })),
-  )
-
-/** Wraps a Schema failure as LedgerError, keeping its message. */
-const schemaFailure =
-  (context: string) => (issue: { readonly message: string }) =>
-    new LedgerError({ reason: `${context}: ${issue.message}` })
-
-const RowJson = Schema.fromJsonString(LedgerRow)
-const encodeRow = (row: LedgerRow) =>
-  Effect.mapError(Schema.encodeEffect(RowJson)(row), schemaFailure("encode"))
-const decodeRow = (body: unknown) =>
-  Effect.mapError(
-    Schema.decodeUnknownEffect(RowJson)(body),
-    schemaFailure("decode"),
-  )
-
-const StoredRows = Schema.Array(
-  Schema.Struct({ seq: LedgerSeq, body: Schema.String }),
-)
-const decodeStored = (rows: unknown) =>
-  Effect.mapError(
-    Schema.decodeUnknownEffect(StoredRows)(rows),
-    schemaFailure("stored rows"),
-  )
-const LastSeq = Schema.Struct({ last: Schema.Int })
-const decodeLast = (row: unknown) =>
-  Effect.mapError(
-    Schema.decodeUnknownEffect(LastSeq)(row),
-    schemaFailure("ledgerSeq"),
-  )
-
-const tableSql = (table: Table) =>
-  `CREATE TABLE IF NOT EXISTS ${table} (seq INTEGER PRIMARY KEY, body TEXT NOT NULL, grantId TEXT)`
-const uniqueGrantSql = (table: Table) =>
-  `CREATE UNIQUE INDEX IF NOT EXISTS ${table}_grantId ON ${table} (grantId)`
-
-const schemaSql: ReadonlyArray<string> = [
-  "CREATE TABLE IF NOT EXISTS ledgerSeq (id INTEGER PRIMARY KEY CHECK (id = 1), last INTEGER NOT NULL)",
-  "INSERT OR IGNORE INTO ledgerSeq (id, last) VALUES (1, 0)",
-  ...Arr.map(tables, tableSql),
-  ...Arr.map(settleTables, uniqueGrantSql),
-]
-
-const unionSql = `${Arr.join(
-  Arr.map(tables, (table) => `SELECT seq, body FROM ${table}`),
-  " UNION ALL ",
-)} ORDER BY seq`
-
-/** The grant a charge or cancel settles, if the row is one. */
-const settledGrant = (row: LedgerRow): Option.Option<GrantId> =>
-  Schema.is(Charged)(row) || Schema.is(GrantCanceled)(row)
-    ? Option.some(row.grantId)
-    : Option.none()
-
-/** The table of the other settle kind: a charge's opposite is a cancel. */
-const oppositeOf = (table: Table): Table =>
-  table === Tables.Charges ? Tables.GrantCancellations : Tables.Charges
-
-const hasGrant = (db: Database, table: Table, grantId: GrantId) =>
-  withDb(
-    () =>
-      db
-        .query(`SELECT 1 AS found FROM ${table} WHERE grantId = ?`)
-        .get(grantId) !== null,
-  )
-
 /**
- * Whether to write a settle row: skip it if the grant already has one of
- * the same kind; fail if it has the other kind (a grant is settled once).
+ * Every stored row, in seq order, in one statement on `db`; a status read uses
+ * it too.
  */
-const shouldWriteSettle = (db: Database, table: Table, grantId: GrantId) =>
-  Effect.gen(function* () {
-    if (yield* hasGrant(db, oppositeOf(table), grantId))
-      return yield* new GrantSettled({ grantId })
-    return !(yield* hasGrant(db, table, grantId))
-  })
-
-/** The next seq: one past the last one committed. */
-const nextSeq = (db: Database) =>
-  Effect.map(
-    Effect.flatMap(
-      withDb(() => db.query("SELECT last FROM ledgerSeq WHERE id = 1").get()),
-      decodeLast,
-    ),
-    ({ last }) => LedgerSeq.make(last + 1),
-  )
-
-/** Inserts `row` at `seq` and records `seq` as the last one used. */
-const insertAt = (db: Database, table: Table, row: LedgerRow, seq: LedgerSeq) =>
-  Effect.flatMap(encodeRow(row), (body) =>
-    withDb(() => {
-      db.query(
-        `INSERT INTO ${table} (seq, body, grantId) VALUES (?, ?, ?)`,
-      ).run(seq, body, Option.getOrNull(settledGrant(row)))
-      db.query("UPDATE ledgerSeq SET last = ? WHERE id = 1").run(seq)
-    }),
-  )
-
-/** Writes one row at the next seq, or skips a repeated charge or cancel. */
-const appendOne = (db: Database) => (row: LedgerRow) =>
-  Effect.gen(function* () {
-    const table = yield* tableFor(row)
-    const grant = settledGrant(row)
-    const write = Option.isSome(grant)
-      ? yield* shouldWriteSettle(db, table, grant.value)
-      : true
-    if (!write) return Option.none<LedgerSeq>()
-    const seq = yield* nextSeq(db)
-    yield* insertAt(db, table, row, seq)
-    return Option.some(seq)
-  })
-
-/** Every stored row, in seq order, in one statement on `db`; a status read uses it too. */
 export const readAll = (
   db: Database,
 ): Effect.Effect<LedgerSnapshot, LedgerError | LedgerBusy> =>

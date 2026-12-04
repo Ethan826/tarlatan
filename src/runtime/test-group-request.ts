@@ -1,0 +1,51 @@
+// The checks and the encoding that precede a `tl-test` run's holder: the
+// graces within their limits, and the command as the holder's one-line
+// JSON request. They touch no process, so they stand apart from
+// test-group.ts.
+import { Array as Arr, Effect, Schema } from "effect"
+import {
+  HolderRequestJson,
+  TestDidNotStart,
+  testLimits,
+} from "../domain/test-runs.ts"
+import type { GroupStart } from "./test-group-types.ts"
+
+/** Passes when both graces are within 0 to 10 seconds (A14, ruling 6). */
+export const refuseLongGrace = (
+  start: GroupStart,
+): Effect.Effect<void, TestDidNotStart> =>
+  Arr.every(
+    [start.graceAfterExitSeconds, start.graceAtEndSeconds],
+    isAllowedGrace,
+  )
+    ? Effect.void
+    : Effect.fail(
+        new TestDidNotStart({
+          reason: `a grace above ${String(testLimits.maxGraceSeconds)} seconds`,
+        }),
+      )
+
+/** The holder's request as one line of JSON. */
+export const encodedRequest = (
+  start: GroupStart,
+): Effect.Effect<string, TestDidNotStart> =>
+  Effect.mapError(
+    Effect.map(
+      Effect.fromResult(
+        Schema.encodeResult(HolderRequestJson)({
+          argv: start.argv,
+          cwd: start.cwd,
+          env: start.env,
+        }),
+      ),
+      (line) => `${line}\n`,
+    ),
+    () =>
+      new TestDidNotStart({
+        reason: "the command could not be encoded for the holder",
+      }),
+  )
+
+/** Whether a grace in seconds lies within 0 to the most allowed. */
+const isAllowedGrace = (seconds: number): boolean =>
+  seconds >= 0 && seconds <= testLimits.maxGraceSeconds

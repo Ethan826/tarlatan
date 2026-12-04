@@ -48,7 +48,10 @@ const outputDescriptor = 1
 /** The holder's own stderr, the output file too. */
 const errorDescriptor = 2
 
-/** The device the command's fd 3 is opened on, in place of the holder's channel (ruling R5). */
+/**
+ * The device the command's fd 3 is opened on, in place of the holder's channel
+ * (ruling R5).
+ */
 const nullDevice = "/dev/null"
 
 /** The holder's exit status if it is still running after killing its group. */
@@ -76,13 +79,18 @@ const ignore = (signal: HolderIgnoredSignal): void => {
   process.on(signal, ignoreSignal)
 }
 
-/** Kills the holder's whole group, the holder included, through the guard (C14). */
+/**
+ * Kills the holder's whole group, the holder included, through the guard (C14).
+ */
 const killOwnGroup = (): void => {
   killGroup(process.pid, process.pid, "SIGKILL")
   process.exit(failedExit)
 }
 
-/** Sends one report to `tl-test` as a line of JSON; a report that cannot be encoded is dropped. */
+/**
+ * Sends one report to `tl-test` as a line of JSON; a report that cannot be
+ * encoded is dropped.
+ */
 const report = (channel: Socket, sent: HolderReport): void => {
   const line = Schema.encodeResult(HolderReportJson)(sent)
   if (Result.isSuccess(line)) channel.write(`${line.success}\n`)
@@ -94,7 +102,10 @@ const reasonOf = (cause: unknown): string =>
     ? cause.message
     : unknownReason
 
-/** The report for the command's end: its exit status, or the signal that ended it. */
+/**
+ * The report for the command's end: its exit status, or the signal that ended
+ * it.
+ */
 const endReport = (code: number | null, signal: string | null): HolderReport =>
   Option.match(Option.fromNullishOr(code), {
     onSome: (exited) => new CommandExited({ code: exited }),
@@ -157,7 +168,10 @@ const watchCommand = (channel: Socket, command: GroupChild): void => {
   })
 }
 
-/** Acts on the first complete line from `tl-test`: the request, or a could-not-start report. */
+/**
+ * Acts on the first complete line from `tl-test`: the request, or a
+ * could-not-start report.
+ */
 const onRequestLine = (channel: Socket, line: string): void => {
   MutableRef.set(requested, true)
   const request = Schema.decodeUnknownResult(HolderRequestJson)(line)

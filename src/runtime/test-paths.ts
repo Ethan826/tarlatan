@@ -6,22 +6,16 @@
 // first and realpath only on a regular file (Bun's realpath blocks on a
 // FIFO), and the launch file is opened without blocking and read only
 // when it is a regular file. The output file is in test-output.ts.
-import { Array as Arr, Effect, Option, Predicate, String as Str } from "effect"
-import {
-  constants,
-  fstatSync,
-  lstatSync,
-  openSync,
-  readFileSync,
-  realpathSync,
-} from "node:fs"
-import { TextDecoder } from "node:util"
+import { Array as Arr, Effect, Option, String as Str } from "effect"
+import { lstatSync, realpathSync } from "node:fs"
 import {
   TestDidNotStart,
   TestRefusalReasons,
   TestRefused,
 } from "../domain/test-runs.ts"
-import { closeDescriptor } from "./test-output.ts"
+import { reasonOf } from "./test-launch-text.ts"
+
+export { readLaunchText } from "./test-launch-text.ts"
 
 /** What lstat says of one path, without following a link there. */
 export interface PathEntry {
@@ -36,22 +30,22 @@ export interface PathEntry {
  * pass a recording probe to see the order of the calls.
  */
 export interface PathProbe {
-  /** What lstat finds at `path`, without following a link there; none when nothing is there. */
+  /**
+   * What lstat finds at `path`, without following a link there; none when
+   * nothing is there.
+   */
   readonly entryAt: (path: string) => Option.Option<PathEntry>
   /** The real path of `path`; none when it cannot be resolved. */
   readonly realPath: (path: string) => Option.Option<string>
 }
 
-/** The reason recorded when a thrown value carries no message. */
-const unknownReason = "unknown error"
-
 /** The separator of path components. */
 const separator = "/"
 
-/** The launch file's decoder: strict, so bytes that are not UTF-8 make it unreadable. */
-const strictDecoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true })
-
-/** The file system as the file check reads it: `lstatSync` and `realpathSync`, neither throwing. */
+/**
+ * The file system as the file check reads it: `lstatSync` and `realpathSync`,
+ * neither throwing.
+ */
 export const diskProbe: PathProbe = {
   entryAt: (path) =>
     Option.map(
@@ -87,29 +81,6 @@ export const realPathOf = (
         reason: `${role} has no real path (${reasonOf(cause)})`,
       }),
   })
-
-/**
- * The launch file's text, read as UTF-8 through a descriptor opened
- * without blocking and without following a link: a FIFO or anything else
- * that is not a regular file is refused before any read, so it cannot
- * hold `tl-test` (D3, review finding F5). Fails with
- * {@link TestDidNotStart}.
- */
-export const readLaunchText = (
-  path: string,
-): Effect.Effect<string, TestDidNotStart> =>
-  Effect.acquireUseRelease(
-    Effect.try({
-      try: () =>
-        openSync(
-          path,
-          constants.O_RDONLY | constants.O_NONBLOCK | constants.O_NOFOLLOW,
-        ),
-      catch: launchUnreadable,
-    }),
-    launchTextAt,
-    closeDescriptor,
-  )
 
 /**
  * Passes when `relativePath`, a plain path the text checks accepted,
@@ -149,34 +120,6 @@ export const inspectTestFile: (
   relativePath: string,
 ) => Effect.Effect<void, TestRefused> = inspectTestFileWith(diskProbe)
 
-/** The launch file's text through `descriptor`, when fstat finds a regular file. */
-const launchTextAt = (
-  descriptor: number,
-): Effect.Effect<string, TestDidNotStart> =>
-  Effect.flatMap(
-    Effect.try({
-      try: () => fstatSync(descriptor).isFile(),
-      catch: launchUnreadable,
-    }),
-    (isFile) =>
-      isFile
-        ? Effect.try({
-            try: () => strictDecoder.decode(readFileSync(descriptor)),
-            catch: launchUnreadable,
-          })
-        : Effect.fail(
-            new TestDidNotStart({
-              reason: "the launch file is not a regular file",
-            }),
-          ),
-  )
-
-/** The launch file could not be opened or read. */
-const launchUnreadable = (cause: unknown) =>
-  new TestDidNotStart({
-    reason: `the launch file cannot be read (${reasonOf(cause)})`,
-  })
-
 /**
  * Checks one prefix of the path at `path`: nothing there, or anything but
  * a directory before the last component, is `not-regular-file`; a link is
@@ -201,7 +144,10 @@ const prefixCheck = (
             ),
   })
 
-/** Passes when the regular file's real path lies strictly inside the worktree's real path. */
+/**
+ * Passes when the regular file's real path lies strictly inside the worktree's
+ * real path.
+ */
 const containment = (
   probe: PathProbe,
   worktreeRealPath: string,
@@ -218,20 +164,20 @@ const containment = (
           ),
   })
 
-/** `relativePath` under the directory `root`, with one separator between them, also when `root` is `/` (F9). */
+/**
+ * `relativePath` under the directory `root`, with one separator between them,
+ * also when `root` is `/` (F9).
+ */
 const pathUnder = (root: string, relativePath: string): string =>
   `${directoryPrefix(root)}${relativePath}`
 
-/** `root` ending in exactly one separator: `/` stays `/`, any other real path gains one (F9). */
+/**
+ * `root` ending in exactly one separator: `/` stays `/`, any other real path
+ * gains one (F9).
+ */
 const directoryPrefix = (root: string): string =>
   Str.endsWith(separator)(root) ? root : `${root}${separator}`
 
 /** A refusal for `reason` concerning the file the agent named. */
 const refusal = (reason: TestRefused["reason"], relativePath: string) =>
   new TestRefused({ reason, argument: relativePath })
-
-/** A thrown value's message. */
-const reasonOf = (cause: unknown): string =>
-  Predicate.hasProperty(cause, "message") && Predicate.isString(cause.message)
-    ? cause.message
-    : unknownReason

@@ -61,24 +61,39 @@ export const attributeArgs = {
   conditionalIncludes: ["config", "--get-regexp", "^includeif\\."],
 } as const
 
-/** The path git reads repository-wide attributes from: `<commonDir>/info/attributes`. */
+/**
+ * The path git reads repository-wide attributes from:
+ * `<commonDir>/info/attributes`.
+ */
 export const infoAttributesPath = (commonDir: string): string =>
   `${commonDir}/info/attributes`
 
-/** Runs `git ls-tree` over `revision` in `cwd` and returns the run, whatever it exited with. */
+/**
+ * Runs `git ls-tree` over `revision` in `cwd` and returns the run, whatever it
+ * exited with.
+ */
 export const listTreeWith =
   (run: RunGit) => (cwd: string, revision: Revision) =>
     run(cwd, attributeArgs.treeListing(revision))
 
-/** Runs `git cat-file blob <object>` in `cwd` and returns the run, whatever it exited with. */
+/**
+ * Runs `git cat-file blob <object>` in `cwd` and returns the run, whatever it
+ * exited with.
+ */
 export const readBlobWith = (run: RunGit) => (cwd: string, object: Revision) =>
   run(cwd, attributeArgs.blob(object))
 
-/** Runs `git config --get core.attributesFile` in `cwd` and returns the run, whatever it exited with. */
+/**
+ * Runs `git config --get core.attributesFile` in `cwd` and returns the run,
+ * whatever it exited with.
+ */
 export const readAttributesFileSettingWith = (run: RunGit) => (cwd: string) =>
   run(cwd, attributeArgs.attributesFile)
 
-/** Runs `git config --get-regexp '^includeif\.'` in `cwd` and returns the run, whatever it exited with. */
+/**
+ * Runs `git config --get-regexp '^includeif\.'` in `cwd` and returns the run,
+ * whatever it exited with.
+ */
 export const readConditionalIncludesWith = (run: RunGit) => (cwd: string) =>
   run(cwd, attributeArgs.conditionalIncludes)
 

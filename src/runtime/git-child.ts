@@ -31,7 +31,10 @@ import { strictUtf8 } from "./strict-utf8.ts"
  */
 export const undecodableOutput = "git printed output that is not valid UTF-8"
 
-/** Every byte git prints is kept: its output has no bound (dogfood-15, owner ruling 3). */
+/**
+ * Every byte git prints is kept: its output has no bound (dogfood-15, owner
+ * ruling 3).
+ */
 const keepEveryByte: KeptBytes = Option.none()
 
 /**
@@ -61,7 +64,10 @@ export const readGitChildBytes = (
 const drained = (args: ReadonlyArray<string>, start: () => DrainableChild) =>
   Effect.mapError(drainChild(start, keepEveryByte), notStarted(args))
 
-/** The output, by `exited`, of a git that exited; the failure for one a signal ended. */
+/**
+ * The output, by `exited`, of a git that exited; the failure for one a signal
+ * ended.
+ */
 const gitOutcome =
   <Output>(
     args: ReadonlyArray<string>,
@@ -75,7 +81,10 @@ const gitOutcome =
       onSome: exited(child),
     })
 
-/** The run's output with both streams decoded, or the undecodable failure with git's exit code. */
+/**
+ * The run's output with both streams decoded, or the undecodable failure with
+ * git's exit code.
+ */
 const decodedWith =
   (args: ReadonlyArray<string>) =>
   (child: DrainedChild) =>
@@ -91,7 +100,10 @@ const decodedWith =
       },
     )
 
-/** The run's stdout as bytes and its stderr decoded, or the undecodable failure with git's exit code. */
+/**
+ * The run's stdout as bytes and its stderr decoded, or the undecodable failure
+ * with git's exit code.
+ */
 const rawWith =
   (args: ReadonlyArray<string>) =>
   (child: DrainedChild) =>
@@ -102,7 +114,10 @@ const rawWith =
         Effect.succeed({ exitCode, stdout: child.stdout.kept, stderr }),
     })
 
-/** The failure for a git that exited and printed bytes that are not UTF-8 in a decoded stream. */
+/**
+ * The failure for a git that exited and printed bytes that are not UTF-8 in a
+ * decoded stream.
+ */
 const undecodable = (args: ReadonlyArray<string>, exitCode: number) =>
   new GitCommandFailed({
     args,
@@ -110,7 +125,10 @@ const undecodable = (args: ReadonlyArray<string>, exitCode: number) =>
     stderr: undecodableOutput,
   })
 
-/** The stderr of a git that did not exit, or {@link undecodableOutput} when it is not UTF-8. */
+/**
+ * The stderr of a git that did not exit, or {@link undecodableOutput} when it
+ * is not UTF-8.
+ */
 const diagnostic = (stderr: Uint8Array): string =>
   Option.getOrElse(strictUtf8(stderr), () => undecodableOutput)
 

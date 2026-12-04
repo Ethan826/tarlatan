@@ -41,11 +41,16 @@ export interface AddedReads {
   readonly resolvedPath: string
   /** Raw stdout of `rev-parse --show-toplevel` in the new worktree. */
   readonly toplevel: string
-  /** Raw stdout of `rev-parse --symbolic-full-name HEAD` in the new worktree. */
+  /**
+   * Raw stdout of `rev-parse --symbolic-full-name HEAD` in the new worktree.
+   */
   readonly headRef: string
   /** Raw stdout of `rev-parse --absolute-git-dir` in the new worktree. */
   readonly gitDir: string
-  /** Raw stdout of `rev-parse --path-format=absolute --git-common-dir` in the new worktree. */
+  /**
+   * Raw stdout of `rev-parse --path-format=absolute --git-common-dir` in the
+   * new worktree.
+   */
   readonly commonDir: string
 }
 
@@ -165,7 +170,10 @@ const succeeded = (run: RunGit, cwd: string, args: ReadonlyArray<string>) =>
         ),
   )
 
-/** The args of `git worktree add`, with `--` before the positional path and base. */
+/**
+ * The args of `git worktree add`, with `--` before the positional path and
+ * base.
+ */
 const worktreeAddArgs = (addition: WorktreeAddition): ReadonlyArray<string> => [
   "worktree",
   "add",

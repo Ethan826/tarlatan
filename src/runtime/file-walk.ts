@@ -8,7 +8,9 @@
 import { Array as Arr, Effect, Predicate, Schema } from "effect"
 import { lstatSync, readdirSync } from "node:fs"
 
-/** The tree under `root` could not be walked; `reason` is the error's message. */
+/**
+ * The tree under `root` could not be walked; `reason` is the error's message.
+ */
 export class FilesUnwalked extends Schema.TaggedError<FilesUnwalked>()(
   "FilesUnwalked",
   {
@@ -41,7 +43,9 @@ export const walkFiles: WalkFiles = (root) =>
       : Effect.succeed<ReadonlyArray<string>>([]),
   )
 
-/** Whether anything is at `root`; fails when `lstat` fails for another reason. */
+/**
+ * Whether anything is at `root`; fails when `lstat` fails for another reason.
+ */
 const rootPresent = (root: string): Effect.Effect<boolean, FilesUnwalked> =>
   Effect.try({ try: () => lstatSync(root), catch: (cause) => cause }).pipe(
     Effect.as(true),
@@ -72,7 +76,10 @@ const filesIn =
   (name: string): ReadonlyArray<string> =>
     filesAt(`${directory}/${name}`)
 
-/** The regular files at `path`: itself when it is one, those below it when it is a directory that is not a link. */
+/**
+ * The regular files at `path`: itself when it is one, those below it when it is
+ * a directory that is not a link.
+ */
 const filesAt = (path: string): ReadonlyArray<string> => {
   const entry = lstatSync(path)
   if (entry.isDirectory() && !entry.isSymbolicLink()) return filesUnder(path)

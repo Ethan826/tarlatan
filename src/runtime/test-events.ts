@@ -80,7 +80,10 @@ export const monotonicMillis: Effect.Effect<number> = Effect.map(
 /** Fd 3 closed: the holder is gone or going, and no report can follow. */
 export class ChannelClosed extends Data.TaggedClass("ChannelClosed") {}
 
-/** The holder process exited, as Node reported when it reaped it: its group can no longer be signaled. */
+/**
+ * The holder process exited, as Node reported when it reaped it: its group can
+ * no longer be signaled.
+ */
 export class HolderExited extends Data.TaggedClass("HolderExited") {}
 
 /** The holder itself could not be started, for `reason`. */
@@ -116,7 +119,10 @@ export interface GroupHandle {
   readonly signal: (signal: GroupSignal) => Effect.Effect<boolean>
 }
 
-/** When the run started, in {@link monotonicMillis}, its time limit and its two graces, in seconds (ruling 6). */
+/**
+ * When the run started, in {@link monotonicMillis}, its time limit and its two
+ * graces, in seconds (ruling 6).
+ */
 export interface RunTiming {
   readonly startedAt: number
   readonly timeLimitSeconds: number
@@ -124,7 +130,10 @@ export interface RunTiming {
   readonly graceAtEndSeconds: number
 }
 
-/** The lines `chunk` completes after what was pending; the unfinished rest stays pending. */
+/**
+ * The lines `chunk` completes after what was pending; the unfinished rest stays
+ * pending.
+ */
 export const completeLines = (
   pending: MutableRef.MutableRef<string>,
   chunk: string,

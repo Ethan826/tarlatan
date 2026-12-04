@@ -47,7 +47,10 @@ export type ReadRegularFileWithin = (
   maxBytes: number,
 ) => Effect.Effect<Option.Option<Uint8Array>, PathUnreadable | FileTooLarge>
 
-/** Reads every byte of an open descriptor; injected so a test can see whether any read ran. */
+/**
+ * Reads every byte of an open descriptor; injected so a test can see whether
+ * any read ran.
+ */
 export type ReadDescriptor = (descriptor: number) => Uint8Array
 
 /** The reason recorded when a thrown value carries no message. */
@@ -112,7 +115,9 @@ export const readRegularFileWithin =
     )
   }
 
-/** `bytes` when they are at most `maxBytes`, refused on their length otherwise. */
+/**
+ * `bytes` when they are at most `maxBytes`, refused on their length otherwise.
+ */
 const withinCap = (
   bytes: Uint8Array,
   maxBytes: number,
@@ -153,7 +158,10 @@ const withRegularDescriptor = <A>(
         : Effect.fail(unreadable(path, cause)),
   )
 
-/** `regular` of the descriptor when fstat finds a regular file, `notRegular` otherwise. */
+/**
+ * `regular` of the descriptor when fstat finds a regular file, `notRegular`
+ * otherwise.
+ */
 const judged = <A>(
   descriptor: number,
   notRegular: A,
@@ -167,7 +175,10 @@ const judged = <A>(
 const attempt = <A>(call: () => A): Effect.Effect<A, unknown> =>
   Effect.try({ try: call, catch: (cause) => cause })
 
-/** Whether a thrown value is an open's report that no regular file is at the path. */
+/**
+ * Whether a thrown value is an open's report that no regular file is at the
+ * path.
+ */
 const isNotRegular = (cause: unknown): boolean =>
   Predicate.hasProperty(cause, "code") &&
   Predicate.isString(cause.code) &&

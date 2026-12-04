@@ -107,3 +107,21 @@ When the command could not start and the holder's exit is still unreported two s
 ## Target binding file
 
 [`binding-file.ts`](binding-file.ts) reads the target binding when it is present and creates it at most once (batch review B04). Creation writes the bytes to a temporary file of its own, flushes them and links that file to the final name with link(2), which fails when the name exists. The final name therefore holds a complete file or nothing, two first uses cannot both win, and an existing binding is never replaced.
+
+## Module layout
+
+A module over 250 lines is split into modules beside it, and the original keeps exporting every name it exported before.
+
+- Ledger: [`ledger-tables.ts`](ledger-tables.ts) holds the table names and their SQL, [`ledger-codec.ts`](ledger-codec.ts) the error mapping and row codecs, and [`ledger-append.ts`](ledger-append.ts) the append of one row.
+- Project log: [`project-log-codec.ts`](project-log-codec.ts) holds the error mapping and codecs, and [`project-log-append.ts`](project-log-append.ts) the conditional append.
+- SQLite: [`sqlite-transaction.ts`](sqlite-transaction.ts) holds the transaction bracket, [`sqlite-wal.ts`](sqlite-wal.ts) the WAL checks, [`sqlite-version.ts`](sqlite-version.ts) the store version, [`sqlite-store.ts`](sqlite-store.ts) what a store tells the open, and [`sqlite-open.ts`](sqlite-open.ts) the writer's open in the order of ruling P1.
+- Read-only readers: [`state-read-types.ts`](state-read-types.ts) holds the reader shapes, [`state-read-failures.ts`](state-read-failures.ts) the error mappings, [`state-read-open.ts`](state-read-open.ts) the open of a store's file, and [`state-read-snapshot.ts`](state-read-snapshot.ts) one versioned read.
+- State files: [`state-file-failure.ts`](state-file-failure.ts) holds `StateFileFailed`, and [`state-file-publish.ts`](state-file-publish.ts) the atomic publish.
+- Git: [`git-runners.ts`](git-runners.ts) holds the runner shapes, and [`git-environment.ts`](git-environment.ts) the clean, pinned and snapshot environments with their runners; `git.ts` keeps the one `spawn` call.
+- Snapshot refs: [`kept-ref-write-args.ts`](kept-ref-write-args.ts) and [`kept-ref-read-args.ts`](kept-ref-read-args.ts) hold the kept-ref git commands, and [`kept-ref-args.ts`](kept-ref-args.ts) joins them with the restore's into `keptRefArgs` and `restoreArgs`.
+- Clients: [`client-launch.ts`](client-launch.ts) holds the launch shapes, and [`raw-output.ts`](raw-output.ts) the raw output file; `spawn.ts` keeps the `spawn` call.
+- Child output: [`child-pipe.ts`](child-pipe.ts) holds the sink of one pipe.
+- Codex home: [`codex-home-entry.ts`](codex-home-entry.ts) holds the read of one entry.
+- Task paths: [`task-path-resolution.ts`](task-path-resolution.ts) holds the link walk of a task path.
+- Test runs: [`test-group-types.ts`](test-group-types.ts), [`test-group-request.ts`](test-group-request.ts) and [`test-group-channel.ts`](test-group-channel.ts) hold the shapes, the request and the report channel of a run's group, [`test-ending.ts`](test-ending.ts) what a run has learned of its end, [`test-grace.ts`](test-grace.ts) the waits of its end, [`test-stdout.ts`](test-stdout.ts) stdout as a sink, [`test-launch-text.ts`](test-launch-text.ts) the launch file's text, [`launch-path-resolution.ts`](launch-path-resolution.ts) the real-path walk, and [`launch-entry-identity.ts`](launch-entry-identity.ts) an entry's identity.
+- Declarations: [`node-child-process.d.ts`](node-child-process.d.ts), [`node-fs-entries.d.ts`](node-fs-entries.d.ts), [`node-fs-io.d.ts`](node-fs-io.d.ts) and [`node-net-crypto-util-path.d.ts`](node-net-crypto-util-path.d.ts) declare the Node modules the layer uses, each module in several `declare module` blocks that TypeScript merges.

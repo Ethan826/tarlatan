@@ -19,7 +19,10 @@ import {
   StoreDirectoryUnreadable,
 } from "../domain/store-directory.ts"
 
-/** The mode tarlatan creates a store directory with: owner read, write and search. */
+/**
+ * The mode tarlatan creates a store directory with: owner read, write and
+ * search.
+ */
 const privateMode = 0o700
 
 /** The reason recorded when a thrown value carries no message. */
@@ -72,7 +75,9 @@ export const createStoreDirectory = (
     }),
   )
 
-/** The entry at `path`, read without following a link; throws as `lstat` does. */
+/**
+ * The entry at `path`, read without following a link; throws as `lstat` does.
+ */
 const foundAt = (path: string): StoreDirectoryFound => {
   const entry = lstatSync(path)
   return new StoreDirectoryFound({

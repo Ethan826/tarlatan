@@ -90,21 +90,33 @@ export const readVersionWithin =
       versionOutcome(program, maxBytes),
     )
 
-/** {@link readVersionWithin} {@link maxVersionBytes}: the read Program uses for clients and for Node. */
+/**
+ * {@link readVersionWithin} {@link maxVersionBytes}: the read Program uses for
+ * clients and for Node.
+ */
 export const readVersionWith: (context: VersionContext) => ReadProgramVersion =
   readVersionWithin(maxVersionBytes)
 
-/** Runs `<client> --version` in `cwd` with exactly `env`, within {@link maxVersionBytes}: {@link readVersionWith}. */
+/**
+ * Runs `<client> --version` in `cwd` with exactly `env`, within
+ * {@link maxVersionBytes}: {@link readVersionWith}.
+ */
 export const readClientVersionWith: (
   context: VersionContext,
 ) => ReadClientVersion = readVersionWith
 
-/** A client's version read within `maxBytes`: {@link readVersionWithin}, which a test gives a small bound. */
+/**
+ * A client's version read within `maxBytes`: {@link readVersionWithin}, which a
+ * test gives a small bound.
+ */
 export const readClientVersionWithin: (
   maxBytes: number,
 ) => (context: VersionContext) => ReadClientVersion = readVersionWithin
 
-/** A finished read as a {@link VersionOutput}, or a failure when it passed the bound or did not exit. */
+/**
+ * A finished read as a {@link VersionOutput}, or a failure when it passed the
+ * bound or did not exit.
+ */
 const versionOutcome =
   (program: string, maxBytes: number) => (child: DrainedChild) => {
     const stderr = lenientUtf8(child.stderr.kept)
@@ -112,7 +124,8 @@ const versionOutcome =
       return Effect.fail(
         notRun(
           program,
-          `${program} printed more than the ${String(maxBytes)} bytes kept and ${endingOf(child)}`,
+          `${program} printed more than the ${String(maxBytes)} bytes kept ` +
+            `and ${endingOf(child)}`,
         ),
       )
     return Option.match(child.code, {

@@ -36,13 +36,21 @@ export class TreeRemoved extends Schema.TaggedClass<TreeRemoved>()(
   {},
 ) {}
 
-/** Nothing was removed: the interpreter's `rmtree` does not avoid symlink attacks. */
-export class TreeRemovalSkipped extends Schema.TaggedClass<TreeRemovalSkipped>()(
+const treeRemovalSkippedClass = Schema.TaggedClass<TreeRemovalSkipped>()
+
+/**
+ * Nothing was removed: the interpreter's `rmtree` does not avoid symlink
+ * attacks.
+ */
+export class TreeRemovalSkipped extends treeRemovalSkippedClass(
   "TreeRemovalSkipped",
   {},
 ) {}
 
-/** The removal did not finish: the interpreter could not start, or `rmtree` failed, for `reason`. */
+/**
+ * The removal did not finish: the interpreter could not start, or `rmtree`
+ * failed, for `reason`.
+ */
 export class TreeRemovalFailed extends Schema.TaggedClass<TreeRemovalFailed>()(
   "TreeRemovalFailed",
   {
@@ -53,13 +61,19 @@ export class TreeRemovalFailed extends Schema.TaggedClass<TreeRemovalFailed>()(
 /** How one removal ended. */
 export type TreeRemoval = TreeRemoved | TreeRemovalSkipped | TreeRemovalFailed
 
-/** Removes the directory tree at an absolute path; never fails, the outcome says how it ended. */
+/**
+ * Removes the directory tree at an absolute path; never fails, the outcome says
+ * how it ended.
+ */
 export type RemoveTree = (path: string) => Effect.Effect<TreeRemoval>
 
 /** The interpreter production removes with: macOS's own Python 3. */
 export const systemPython = "/usr/bin/python3"
 
-/** The exit code the program ends with when it removed nothing for want of the guarantee. */
+/**
+ * The exit code the program ends with when it removed nothing for want of the
+ * guarantee.
+ */
 export const removalSkippedExit = 3
 
 /**
@@ -113,7 +127,8 @@ export const removeTreeWith =
         resume(
           Effect.succeed(
             new TreeRemovalFailed({
-              reason: `the interpreter did not start: ${oneLine(error.message)}`,
+              reason:
+                "the interpreter did not start: " + oneLine(error.message),
             }),
           ),
         )
@@ -143,7 +158,10 @@ const drained = (
 /** Reads a chunk of stdout and keeps nothing of it. */
 const ignoredChunk = (): void => undefined
 
-/** The kept diagnostics with `chunk` appended, cut at {@link diagnosticLimitBytes}. */
+/**
+ * The kept diagnostics with `chunk` appended, cut at
+ * {@link diagnosticLimitBytes}.
+ */
 const keptPrefix =
   (chunk: Uint8Array) =>
   (kept: Uint8Array): Uint8Array =>
@@ -185,7 +203,10 @@ const removalOf = (
 /** Any run of whitespace, line breaks included. */
 const whitespaceRun = /\s+/g
 
-/** The kept prefix of stderr as text, bytes that are not UTF-8 as U+FFFD, on one line. */
+/**
+ * The kept prefix of stderr as text, bytes that are not UTF-8 as U+FFFD, on one
+ * line.
+ */
 const diagnosticsOf = (
   diagnostics: MutableRef.MutableRef<Uint8Array>,
 ): string =>

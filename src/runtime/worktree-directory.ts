@@ -51,7 +51,9 @@ const withoutIdentity = (stat: PathStat): DirectoryReading => ({
   identity: Option.none(),
 })
 
-/** A directory with both identity commands' results, whatever they exited with. */
+/**
+ * A directory with both identity commands' results, whatever they exited with.
+ */
 const readIdentity = (run: RunGit, path: string, stat: PathStat) =>
   Effect.map(
     Effect.all({

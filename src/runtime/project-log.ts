@@ -33,212 +33,50 @@
 // evidence against the Domain contract (dogfood-6f, owner ruling of
 // 2026-11-28).
 import type { Database } from "bun:sqlite"
-import { Array as Arr, Effect, Match, Option, Schema, Semaphore } from "effect"
+import { Effect, Semaphore } from "effect"
 import type { Scope } from "effect"
 import {
   type LoggedEvent,
-  LogPosition,
-  PositionMoved,
-  ProjectEvent,
+  type LogPosition,
   type ProjectLog,
   ProjectLogError,
 } from "../domain/events.ts"
 import {
-  batchFormat,
   knownLogVersion,
-  type LogFormat,
-  raisedLogVersion,
   type StoreVersionNewer,
 } from "../domain/store-version.ts"
+import { appendTx, connectionOf } from "./project-log-append.ts"
+import {
+  decodeEvent,
+  decodeStored,
+  toError,
+  withDb,
+} from "./project-log-codec.ts"
 import {
   type ConnectSqlite,
   connectSqlite,
-  isSqliteBusy,
   openWriter,
-  readStoreVersion,
-  sqliteReason,
-  type StoreVersionRead,
   transaction,
-  type TxConnection,
 } from "./sqlite.ts"
 
-const toError = (error: unknown) =>
-  new ProjectLogError({
-    reason: isSqliteBusy(error) ? "project log busy" : sqliteReason(error),
-  })
-
-/** Runs a synchronous SQLite call, mapping a thrown error. */
-const withDb = <A>(use: () => A) => Effect.try({ try: use, catch: toError })
-
-const schemaFailure =
-  (context: string) => (issue: { readonly message: string }) =>
-    new ProjectLogError({ reason: `${context}: ${issue.message}` })
-
-const EventJson = Schema.fromJsonString(ProjectEvent)
-const encodeEvent = (event: ProjectEvent) =>
-  Effect.mapError(
-    Schema.encodeEffect(EventJson)(event),
-    schemaFailure("encode"),
-  )
-const decodeEvent = (body: string) =>
-  Effect.mapError(
-    Schema.decodeUnknownEffect(EventJson)(body),
-    schemaFailure("decode"),
-  )
-
-const StoredEvents = Schema.Array(
-  Schema.Struct({ position: LogPosition, body: Schema.String }),
-)
-const decodeStored = (rows: unknown) =>
-  Effect.mapError(
-    Schema.decodeUnknownEffect(StoredEvents)(rows),
-    schemaFailure("stored"),
-  )
-const Last = Schema.Struct({ last: LogPosition })
-const decodeLast = (row: unknown) =>
-  Effect.mapError(
-    Schema.decodeUnknownEffect(Last)(row),
-    schemaFailure("position"),
-  )
-
+/** The statements that create the log's table. */
 const schemaSql: ReadonlyArray<string> = [
-  "CREATE TABLE IF NOT EXISTS events (position INTEGER PRIMARY KEY, body TEXT NOT NULL)",
+  "CREATE TABLE IF NOT EXISTS events " +
+    "(position INTEGER PRIMARY KEY, body TEXT NOT NULL)",
 ]
 
-/** The position of the last event written (0 for an empty log). */
-const lastPosition = (db: Database) =>
-  Effect.map(
-    Effect.flatMap(
-      withDb(() =>
-        db.query("SELECT COALESCE(MAX(position), 0) AS last FROM events").get(),
-      ),
-      decodeLast,
-    ),
-    ({ last }) => last,
-  )
-
-/** Inserts the encoded events after `from` and returns the new position. */
-const insertAfter = (
-  db: Database,
-  from: LogPosition,
-  bodies: ReadonlyArray<string>,
-) =>
-  withDb(() => {
-    Arr.forEach(bodies, (body, offset) => {
-      db.query("INSERT INTO events (position, body) VALUES (?, ?)").run(
-        from + offset + 1,
-        body,
-      )
-    })
-    return LogPosition.make(from + Arr.length(bodies))
-  })
-
-/** Fails with PositionMoved unless the log is at `expected`. */
-const requireAt = (actual: LogPosition, expected: LogPosition) =>
-  actual === expected
-    ? Effect.void
-    : Effect.fail(new PositionMoved({ expected, actual }))
-
 /**
- * The append's refusal when the version its transaction read, `found`, is
- * newer than {@link knownLogVersion} or below 0: another connection
- * stamped the log after this one opened it. Nothing is written.
+ * Every event after `position` on the connection `db`, in order; a status read
+ * uses it too.
  */
-const unwritableVersion = (found: number) =>
-  new ProjectLogError({
-    reason: `project log format version ${String(found)} is not one this release appends to (it knows ${String(knownLogVersion)})`,
-  })
-
-/** Sets the log's `user_version` to `version`, the batch's format, inside the caller's transaction. */
-const raised = (db: Database, version: LogFormat) =>
-  withDb(() => {
-    db.exec(`PRAGMA user_version = ${String(version)}`)
-  })
-
-/**
- * Raises the log read at `present` to the format `events` need when
- * Domain's {@link raisedLogVersion} says so, and does nothing otherwise.
- */
-const raisedFor = (
-  db: Database,
-  events: ReadonlyArray<ProjectEvent>,
-  present: number,
-) =>
-  Option.match(raisedLogVersion(present, batchFormat(events)), {
-    onNone: () => Effect.void,
-    onSome: (version) => raised(db, version),
-  })
-
-/**
- * The log's version step inside the append's transaction, on the version
- * `read` there (dogfood-17 owner ruling 1): a log at 0 (only after a raw
- * reset), 1, 2 or {@link knownLogVersion} is raised to the highest format
- * its batch needs ({@link batchFormat}) when that is at least 2 and above
- * the version read, and is left as it is otherwise, so no append lowers
- * it; a newer or negative one fails the append with
- * {@link unwritableVersion}.
- */
-const versionStep = (
-  db: Database,
-  events: ReadonlyArray<ProjectEvent>,
-  read: StoreVersionRead,
-): Effect.Effect<void, ProjectLogError> =>
-  Match.value(read.decision).pipe(
-    Match.withReturnType<Effect.Effect<void, ProjectLogError>>(),
-    Match.tag("StoreUnstamped", "StoreOlderReadable", "StoreCurrent", () =>
-      raisedFor(db, events, read.version),
-    ),
-    Match.tag("StoreNewer", "StoreVersionInvalid", () =>
-      Effect.fail(unwritableVersion(read.version)),
-    ),
-    Match.exhaustive,
-  )
-
-/**
- * The body of one append's `BEGIN IMMEDIATE` transaction: encodes the
- * events, refuses with `PositionMoved` unless the log is at `expected`,
- * reads the version and takes {@link versionStep} on it (the raise), then
- * inserts. The raise and the inserts commit or roll back together, since
- * `user_version` is on page 1.
- */
-const appendTx = (
-  db: Database,
-  expected: LogPosition,
-  events: ReadonlyArray<ProjectEvent>,
-) =>
-  Effect.gen(function* () {
-    const bodies = yield* Effect.forEach(events, encodeEvent)
-    yield* requireAt(yield* lastPosition(db), expected)
-    yield* versionStep(
-      db,
-      events,
-      yield* readStoreVersion(db, knownLogVersion, toError),
-    )
-    return yield* insertAfter(db, expected, bodies)
-  })
-
-/** The connection's transaction steps, with SQLite errors mapped. */
-const connectionOf = (db: Database): TxConnection<ProjectLogError> => ({
-  begin: withDb(() => {
-    db.exec("BEGIN IMMEDIATE")
-  }),
-  commit: withDb(() => {
-    db.exec("COMMIT")
-  }),
-  rollback: withDb(() => {
-    db.exec("ROLLBACK")
-  }),
-  active: withDb(() => db.inTransaction),
-})
-
-/** Every event after `position` on the connection `db`, in order; a status read uses it too. */
 export const readFromDb = (db: Database, position: LogPosition) =>
   Effect.gen(function* () {
     const rows = yield* Effect.flatMap(
       withDb(() =>
         db
           .query(
-            "SELECT position, body FROM events WHERE position > ? ORDER BY position",
+            "SELECT position, body FROM events WHERE position > ? " +
+              "ORDER BY position",
           )
           .all(position),
       ),

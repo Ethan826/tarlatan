@@ -38,12 +38,18 @@ export class RegularRead extends Data.TaggedClass("RegularRead")<{
   readonly executable: boolean
 }> {}
 
-/** A symbolic link's text as raw bytes, read with `readlink`; the target is not read. */
+/**
+ * A symbolic link's text as raw bytes, read with `readlink`; the target is not
+ * read.
+ */
 export class LinkRead extends Data.TaggedClass("LinkRead")<{
   readonly text: Uint8Array
 }> {}
 
-/** Something that is neither a regular file nor a symbolic link, such as a directory; not read. */
+/**
+ * Something that is neither a regular file nor a symbolic link, such as a
+ * directory; not read.
+ */
 export class OtherRead extends Data.TaggedClass("OtherRead")<object> {}
 
 /** Nothing is at the path (ENOENT or ENOTDIR). */
@@ -77,7 +83,10 @@ const unknownReason = "unknown error"
 /** The error codes that mean nothing is at the path. */
 const absentCodes: ReadonlyArray<string> = ["ENOENT", "ENOTDIR"]
 
-/** The `readlink` option for the link text as bytes, so no decoding can alter it. */
+/**
+ * The `readlink` option for the link text as bytes, so no decoding can alter
+ * it.
+ */
 const asBytes = { encoding: "buffer" } as const
 
 /**
@@ -97,7 +106,10 @@ export const readWorktreeEntryWith =
       Effect.succeed(failedReading(cause)),
     )
 
-/** The reading by the action for the kind `lstat` reports; a thrown value is the failure. */
+/**
+ * The reading by the action for the kind `lstat` reports; a thrown value is the
+ * failure.
+ */
 const readingAt = (
   actionOf: (kind: EntryKind) => EntryAction,
   path: string,

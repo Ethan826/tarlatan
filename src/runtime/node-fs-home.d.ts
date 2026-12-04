@@ -9,9 +9,15 @@ declare module "node:fs" {
    * throws EEXIST.
    */
   export function mkdirSync(path: string, mode: number): void
-  /** Sets the permission bits of `path` to `mode`, following a symbolic link. Throws on failure. */
+  /**
+   * Sets the permission bits of `path` to `mode`, following a symbolic link.
+   * Throws on failure.
+   */
   export function chmodSync(path: string, mode: number): void
-  /** The names in the directory at `path`, without `.` and `..`. Throws when it cannot be read. */
+  /**
+   * The names in the directory at `path`, without `.` and `..`. Throws when it
+   * cannot be read.
+   */
   export function readdirSync(path: string): Array<string>
 }
 
@@ -59,7 +65,10 @@ interface ImportMeta {
 }
 
 declare module "node:fs" {
-  /** Makes `newPath` a second name for the file at `existingPath` (link(2)); throws EEXIST when `newPath` exists. */
+  /**
+   * Makes `newPath` a second name for the file at `existingPath` (link(2));
+   * throws EEXIST when `newPath` exists.
+   */
   export function linkSync(existingPath: string, newPath: string): void
   /** Removes the name `path` (unlink(2)). Throws on failure. */
   export function unlinkSync(path: string): void
