@@ -39,12 +39,16 @@ export const decodeTargetBinding = (
     absoluteLedger,
   )
 
-/** `target` when its ledger path is absolute; otherwise the reason it is refused. */
+/**
+ * `target` when its ledger path is absolute; otherwise the reason it is
+ * refused.
+ */
 const absoluteLedger = (
   target: TargetBinding,
 ): Result.Result<TargetBinding, string> =>
   String.startsWith(root)(target.ledger)
     ? Result.succeed(target)
     : Result.fail(
-        `the ledger path ${Formatter.formatJson(target.ledger)} is not absolute`,
+        `the ledger path ${Formatter.formatJson(target.ledger)} ` +
+          "is not absolute",
       )

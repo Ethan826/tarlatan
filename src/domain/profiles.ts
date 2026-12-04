@@ -11,7 +11,10 @@ import { Clients } from "./clients.ts"
 export interface EditingProfileInput {
   /** The prompt Claude receives. */
   readonly brief: string
-  /** The settings file holding the allow and deny lists and the sandbox settings. */
+  /**
+   * The settings file holding the allow and deny lists and the sandbox
+   * settings.
+   */
   readonly settingsFile: string
 }
 
@@ -35,10 +38,10 @@ export interface ReviewProfileInput {
  *
  * The owner's ruling of 2026-11-20 (L03) settles what else loads.
  * `--setting-sources project,local` leaves out the user's settings,
- * hooks, `~/.claude/CLAUDE.md` and skills; the `--settings` file and managed policy load
- * whatever the flag says. `--strict-mcp-config` with no `--mcp-config`
- * starts no MCP server: none from a project `.mcp.json`, none at user
- * scope and no claude.ai connector. The target repository's project and
+ * hooks, `~/.claude/CLAUDE.md` and skills; the `--settings` file and managed
+ * policy load whatever the flag says. `--strict-mcp-config` with no
+ * `--mcp-config` starts no MCP server: none from a project `.mcp.json`, none at
+ * user scope and no claude.ai connector. The target repository's project and
  * local settings still load.
  *
  * The exact flags are confirmed only by the L3 subset run
@@ -80,6 +83,47 @@ export const verifiedReviewProfile = {
 } as const
 
 /**
+ * The flags that make Codex's sandbox read-only and never ask for approval
+ * (dogfood-9 owner ruling 2).
+ */
+const codexSandboxFlags = [
+  "--sandbox",
+  "read-only",
+  "-c",
+  'approval_policy="never"',
+]
+
+/**
+ * The flags that pin the model, its reasoning effort and file storage of the
+ * login, from {@link verifiedReviewProfile}. Each `-c` value is one argument.
+ */
+const codexModelFlags = [
+  "-m",
+  verifiedReviewProfile.model,
+  "-c",
+  `model_reasoning_effort="${verifiedReviewProfile.effort}"`,
+  "-c",
+  'cli_auth_credentials_store="file"',
+]
+
+/**
+ * The flags that leave out the user configuration, exec-policy rules,
+ * bundled skills, plugins, apps and hooks (dogfood-9 owner ruling 2).
+ */
+const codexIsolationFlags = [
+  "--ignore-user-config",
+  "--ignore-rules",
+  "-c",
+  "skills.bundled.enabled=false",
+  "--disable",
+  "plugins",
+  "--disable",
+  "apps",
+  "--disable",
+  "hooks",
+]
+
+/**
  * Codex's read-only review profile (dogfood-9 owner ruling 2): `codex
  * exec --sandbox read-only -c approval_policy="never" -m <model> -c
  * model_reasoning_effort="<effort>" -c cli_auth_credentials_store="file"
@@ -104,26 +148,9 @@ export const codexReviewArgv = (
 ): Arr.NonEmptyReadonlyArray<string> => [
   Clients.Codex,
   "exec",
-  "--sandbox",
-  "read-only",
-  "-c",
-  'approval_policy="never"',
-  "-m",
-  verifiedReviewProfile.model,
-  "-c",
-  `model_reasoning_effort="${verifiedReviewProfile.effort}"`,
-  "-c",
-  'cli_auth_credentials_store="file"',
-  "--ignore-user-config",
-  "--ignore-rules",
-  "-c",
-  "skills.bundled.enabled=false",
-  "--disable",
-  "plugins",
-  "--disable",
-  "apps",
-  "--disable",
-  "hooks",
+  ...codexSandboxFlags,
+  ...codexModelFlags,
+  ...codexIsolationFlags,
   "--json",
   "--output-last-message",
   input.lastMessageFile,
@@ -131,13 +158,14 @@ export const codexReviewArgv = (
   input.brief,
 ]
 
+const codexPinUnverifiedClass = Schema.TaggedError<CodexPinUnverified>()
 /**
  * The configured Codex pin, `configured`, is not the version the review
  * profile was verified on, `verified` (dogfood-9 owner ruling 1), so
  * `review` is refused before anything is staged. `implement` and
  * `correct` are not affected; `status` shows the mismatch.
  */
-export class CodexPinUnverified extends Schema.TaggedError<CodexPinUnverified>()(
+export class CodexPinUnverified extends codexPinUnverifiedClass(
   "CodexPinUnverified",
   {
     configured: Schema.String,

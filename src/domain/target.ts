@@ -5,7 +5,7 @@
 // is recorded at first use; a later configuration naming the same state
 // directory must name the same target.
 import { Schema } from "effect"
-import { ApprovedAttributeAllowance } from "./attributes.ts"
+import { ApprovedAttributeAllowance } from "./attribute-allowance.ts"
 import { ProjectId } from "./ids.ts"
 
 /** The bound target; see the module comment. */
@@ -33,8 +33,10 @@ export class TargetMismatch extends Schema.TaggedError<TargetMismatch>()(
   },
 ) {}
 
+const targetBindingUnreadableClass =
+  Schema.TaggedError<TargetBindingUnreadable>()
 /** The recorded binding could not be read or decoded; nothing more ran. */
-export class TargetBindingUnreadable extends Schema.TaggedError<TargetBindingUnreadable>()(
+export class TargetBindingUnreadable extends targetBindingUnreadableClass(
   "TargetBindingUnreadable",
   { binding: Schema.String, reason: Schema.String },
 ) {}

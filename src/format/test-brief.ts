@@ -9,7 +9,10 @@
 import { Array as Arr } from "effect"
 import type { TestCommandSpec } from "../domain/test-runs.ts"
 
-/** What the implement and correct briefs say about test commands: the launcher and each command. */
+/**
+ * What the implement and correct briefs say about test commands: the launcher
+ * and each command.
+ */
 export interface TestBrief {
   /** `<stateDir>/tl-test.sh`, the call the profile allows with arguments. */
   readonly launcher: string
@@ -17,7 +20,10 @@ export interface TestBrief {
   readonly commands: ReadonlyArray<TestCommandSpec>
 }
 
-/** The heading the handoff lists the agent's runs under (design "Briefs and the handoff"). */
+/**
+ * The heading the handoff lists the agent's runs under (design "Briefs and the
+ * handoff").
+ */
 export const testRunsHeading =
   "Test runs (the agent's report, unverified by tarlatan)"
 
@@ -27,18 +33,22 @@ export const testRunsHeading =
  * claim, whatever heading it sits under.
  */
 export const testClaimsUnverified =
-  "Every statement in the handoff about tests or their results is the agent's unverified claim, " +
+  "Every statement in the handoff about tests or their results is the " +
+  "agent's unverified claim, " +
   "whatever heading it sits under."
 
 /** The paragraph before the list of commands. */
 const introduction =
-  "You may run these test commands with the Bash tool, through tarlatan's test runner, tl-test:"
+  "You may run these test commands with the Bash tool, through " +
+  "tarlatan's test runner, tl-test:"
 
 /** The rules of a run, one per line (dogfood-11 ruling 10). */
 const runRules = Arr.join(
   [
-    "A run is your own feedback, not a gate, and tl-test's argument check is not a security boundary.",
-    "Read the result line tl-test prints last, not which files ran: the runner decides which tests the files you name select.",
+    "A run is your own feedback, not a gate, and tl-test's argument check " +
+      "is not a security boundary.",
+    "Read the result line tl-test prints last, not which files ran: the " +
+      "runner decides which tests the files you name select.",
     "Give the Bash tool its maximum timeout, 600000 ms.",
     "A command with at most 1 file per run (maxFiles 1) takes one file.",
     "Never start a background service from a test.",
@@ -49,7 +59,8 @@ const runRules = Arr.join(
 
 /** The handoff's instruction for the runs. */
 const handoffInstruction =
-  "In your handoff, list each run (the command's name, the files and the result line) " +
+  "In your handoff, list each run (the command's name, the files and " +
+  "the result line) " +
   `under the heading "${testRunsHeading}".`
 
 /**
@@ -76,7 +87,9 @@ const commandLines = (brief: TestBrief): string =>
  */
 const commandLine = (launcher: string, command: TestCommandSpec): string =>
   `- \`${command.name}\`: files matching ${patternList(command.files)}; ` +
-  `time limit ${String(command.timeLimitSeconds)} s; at most ${String(command.maxFiles)} files per run (maxFiles ${String(command.maxFiles)}). ` +
+  `time limit ${String(command.timeLimitSeconds)} s; ` +
+  `at most ${String(command.maxFiles)} files per run ` +
+  `(maxFiles ${String(command.maxFiles)}). ` +
   `Call: \`${launcher} ${command.name} <file>...\``
 
 /** The patterns, each in backticks, separated by commas. */

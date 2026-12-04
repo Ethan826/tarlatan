@@ -16,7 +16,10 @@ import { Sha256 } from "./session.ts"
 
 const pathText = Schema.String.check(Schema.isNonEmpty())
 
-/** A file tarlatan published in the state directory: its path and the SHA-256 of its bytes. */
+/**
+ * A file tarlatan published in the state directory: its path and the SHA-256 of
+ * its bytes.
+ */
 export const RecordedFile = Schema.Struct({ path: pathText, sha256: Sha256 })
 /** A published file; see {@link RecordedFile}. */
 export type RecordedFile = typeof RecordedFile.Type
@@ -46,6 +49,7 @@ export class WorktreeClean extends Schema.TaggedClass<WorktreeClean>()(
   {},
 ) {}
 
+const worktreeUncommittedClass = Schema.TaggedClass<WorktreeUncommitted>()
 /**
  * `git status` printed something when the task review observed the
  * worktree (owner ruling R4, F3; dogfood-18a rulings 1 and 6):
@@ -61,14 +65,16 @@ export class WorktreeClean extends Schema.TaggedClass<WorktreeClean>()(
  * reviewer reads the live worktree, which Codex reads after the
  * observation, under the project lock.
  */
-export class WorktreeUncommitted extends Schema.TaggedClass<WorktreeUncommitted>()(
+export class WorktreeUncommitted extends worktreeUncommittedClass(
   "WorktreeUncommitted",
   {
     changesSha256: Sha256,
   },
 ) {}
 
-/** What the worktree held beyond HEAD when a task review began; see the members. */
+/**
+ * What the worktree held beyond HEAD when a task review began; see the members.
+ */
 export const ReviewedWorktree = Schema.Union([
   WorktreeClean,
   WorktreeUncommitted,
@@ -76,6 +82,7 @@ export const ReviewedWorktree = Schema.Union([
 /** What the worktree held beyond HEAD; see {@link ReviewedWorktree}. */
 export type ReviewedWorktree = typeof ReviewedWorktree.Type
 
+const taskReviewIntendedClass = Schema.TaggedClass<TaskReviewIntended>()
 /**
  * Task review `opId` is about to launch its reviewer (design "The launch
  * protocol", step 5): the task file at `taskPath` (absolute, every link
@@ -95,7 +102,7 @@ export type ReviewedWorktree = typeof ReviewedWorktree.Type
  * Codex launches afterwards on the live worktree, and HEAD may move
  * between the final check and the launch.
  */
-export class TaskReviewIntended extends Schema.TaggedClass<TaskReviewIntended>()(
+export class TaskReviewIntended extends taskReviewIntendedClass(
   "TaskReviewIntended",
   {
     opId: OpId,
@@ -110,6 +117,7 @@ export class TaskReviewIntended extends Schema.TaggedClass<TaskReviewIntended>()
   },
 ) {}
 
+const taskReviewLaunchedClass = Schema.TaggedClass<TaskReviewLaunched>()
 /**
  * Task review `opId`'s reviewer started as the leader of process group
  * `pgid`, whose start time `ps` printed as `leaderStartedAt` (absent when
@@ -117,7 +125,7 @@ export class TaskReviewIntended extends Schema.TaggedClass<TaskReviewIntended>()
  * M3). An intended review with no record names this group, so an orphan
  * is visible. Needs log format 3.
  */
-export class TaskReviewLaunched extends Schema.TaggedClass<TaskReviewLaunched>()(
+export class TaskReviewLaunched extends taskReviewLaunchedClass(
   "TaskReviewLaunched",
   {
     opId: OpId,
@@ -144,7 +152,9 @@ export class RolloutRecorded extends Schema.TaggedClass<RolloutRecorded>()(
   },
 ) {}
 
-/** A task review's rollout was not recorded; `reason` says why, in free text. */
+/**
+ * A task review's rollout was not recorded; `reason` says why, in free text.
+ */
 export class RolloutMissing extends Schema.TaggedClass<RolloutMissing>()(
   "RolloutMissing",
   {
@@ -176,6 +186,7 @@ export const TaskReviewFiles = Schema.Struct({
 /** A task review's files; see {@link TaskReviewFiles}. */
 export type TaskReviewFiles = typeof TaskReviewFiles.Type
 
+const taskReviewRecordedClass = Schema.TaggedClass<TaskReviewRecorded>()
 /**
  * Task review `opId` ended with `outcome`, classified as a reviewer's
  * (design "The launch protocol", step 8). `findings` is present exactly
@@ -185,7 +196,7 @@ export type TaskReviewFiles = typeof TaskReviewFiles.Type
  * never stands for "none". `rollout` is the rollout found or why not, and
  * `files` the review's published files. Needs log format 3.
  */
-export class TaskReviewRecorded extends Schema.TaggedClass<TaskReviewRecorded>()(
+export class TaskReviewRecorded extends taskReviewRecordedClass(
   "TaskReviewRecorded",
   {
     opId: OpId,

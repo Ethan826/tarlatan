@@ -10,10 +10,10 @@
 // denied, `git status` and `git diff` cannot refresh the index; git skips
 // that silently and still exits 0 with correct output.
 // tarlatan writes it itself; the configuration cannot supply a settings
-// file. A rule's `//` starts an absolute path, and `Edit(path)` governs Edit, Write and NotebookEdit,
-// so writes are allowed by one `Edit(...)` rule (L3 plan, settings table).
-// The sandbox keys come through `--settings` because a `false` from
-// project settings would be ignored (same table).
+// file. A rule's `//` starts an absolute path, and `Edit(path)` governs Edit,
+// Write and NotebookEdit, so writes are allowed by one `Edit(...)` rule (L3
+// plan, settings table). The sandbox keys come through `--settings` because a
+// `false` from project settings would be ignored (same table).
 //
 // The template allows the check commands the owner's configuration names
 // (dogfood-3b; owner rulings of 2026-11-23 and 2026-11-24), each as one
@@ -21,13 +21,13 @@
 // with none named the bytes are those of the template without them. An
 // exact rule limits the command line, not what runs: a command that runs
 // repository code lets the agent run any code inside the Bash sandbox,
-// which is the guard (check-command.ts). User settings and hooks stay out through the argv's
-// `--setting-sources project,local`, and MCP servers through its
-// `--strict-mcp-config` (owner ruling of 2026-11-20, L03; see
-// `claudeEditingArgv`). The template adds `disableClaudeAiConnectors` as
-// a second guard against claude.ai connectors: the 2.1.328 client honors
-// it when any loaded source, `--settings` included, sets it, and then
-// skips fetching the connectors.
+// which is the guard (check-command.ts). User settings and hooks stay out
+// through the argv's `--setting-sources project,local`, and MCP servers through
+// its `--strict-mcp-config` (owner ruling of 2026-11-20, L03; see
+// `claudeEditingArgv`). The template adds `disableClaudeAiConnectors` as a
+// second guard against claude.ai connectors: the 2.1.328 client honors it when
+// any loaded source, `--settings` included, sets it, and then skips fetching
+// the connectors.
 import { Array as Arr, Formatter, Option, Result, Schema } from "effect"
 import type { RecordedGitIdentity } from "../domain/session.ts"
 import { checkCommandsRefusal } from "./check-command.ts"
@@ -46,13 +46,14 @@ export class ProfilePathUnsafe extends Schema.TaggedError<ProfilePathUnsafe>()(
   },
 ) {}
 
+const checkCommandRefusedClass = Schema.TaggedError<CheckCommandRefused>()
 /**
  * A check command the template will not allow: one the configuration
  * decoder would refuse (check-command.ts). Decoding refuses it first;
  * this is the profile's second guard (owner ruling of 2026-11-24). A
  * launch stopped by it is a refusal and expires armed waivers.
  */
-export class CheckCommandRefused extends Schema.TaggedError<CheckCommandRefused>()(
+export class CheckCommandRefused extends checkCommandRefusedClass(
   "CheckCommandRefused",
   {
     command: Schema.String,
@@ -62,10 +63,16 @@ export class CheckCommandRefused extends Schema.TaggedError<CheckCommandRefused>
 /** The indent of the settings file's JSON, in spaces. */
 const jsonIndent = 2
 
-/** An absolute path of plain components: no doubled or trailing slash, no syntax characters. */
+/**
+ * An absolute path of plain components: no doubled or trailing slash, no syntax
+ * characters.
+ */
 const plainAbsolutePath = /^(?:\/[A-Za-z0-9._+-]+)+$/
 
-/** The names the profile protects from writes anywhere in the worktree (design "Protected paths"). */
+/**
+ * The names the profile protects from writes anywhere in the worktree (design
+ * "Protected paths").
+ */
 const protectedNames = [
   "CLAUDE.md",
   "CLAUDE.local.md",
@@ -115,10 +122,15 @@ export const claudeEditingSettings = (
     },
   )
 
-/** Whether the template refuses to bind `path`; see {@link ProfilePathUnsafe}. */
+/**
+ * Whether the template refuses to bind `path`; see {@link ProfilePathUnsafe}.
+ */
 const isUnsafe = (path: string): boolean => !plainAbsolutePath.test(path)
 
-/** The settings file's text for a profile value: JSON indented by two spaces, with a final newline. */
+/**
+ * The settings file's text for a profile value: JSON indented by two spaces,
+ * with a final newline.
+ */
 export const settingsText = (profile: unknown): string =>
   `${Formatter.formatJson(profile, { space: jsonIndent })}\n`
 
@@ -133,52 +145,80 @@ export const settingsText = (profile: unknown): string =>
  * (claude-test-settings.ts; dogfood-11 ruling 5).
  */
 export const profileFor = (
-  { path: worktree, gitDir, commonDir }: RecordedGitIdentity,
+  identity: RecordedGitIdentity,
   checkCommands: ReadonlyArray<string>,
 ) => ({
-  permissions: {
-    defaultMode: "dontAsk",
-    disableBypassPermissionsMode: "disable",
-    allow: [
-      `Read(/${worktree}/**)`,
-      `Edit(/${worktree}/**)`,
-      ...Arr.flatMap(allowedCommands, bareAndWithArguments),
-      ...Arr.map(checkCommands, exactRule),
-    ],
-    deny: [
-      `Edit(/${worktree}/.git)`,
-      ...Arr.map(protectedNames, protectedRuleIn(worktree)),
-      ...Arr.flatMap(deniedCommands, bareAndWithArguments),
-      "WebFetch",
-      "WebSearch",
-    ],
-  },
-  sandbox: {
-    enabled: true,
-    failIfUnavailable: true,
-    allowUnsandboxedCommands: false,
-    autoAllowBashIfSandboxed: false,
-    filesystem: {
-      denyWrite: [
-        `${worktree}/.git`,
-        ...Arr.map(protectedNames, topLevelPathIn(worktree)),
-        commonDir,
-        gitDir,
-      ],
-    },
-    network: { allowedDomains: [] },
-  },
+  permissions: permissionsFor(identity.path, checkCommands),
+  sandbox: sandboxFor(identity),
   autoMemoryEnabled: false,
   disableClaudeAiConnectors: true,
 })
 
-/** The deny rule for a protected name at any depth: a directory's contents, or the file itself. */
+/**
+ * The profile's permissions for a worktree: read and edit inside it, the
+ * allowed commands and each check command as one exact rule, and the
+ * denials of its git directory, the protected names and the denied commands.
+ */
+const permissionsFor = (
+  worktree: string,
+  checkCommands: ReadonlyArray<string>,
+) => ({
+  defaultMode: "dontAsk",
+  disableBypassPermissionsMode: "disable",
+  allow: [
+    `Read(/${worktree}/**)`,
+    `Edit(/${worktree}/**)`,
+    ...Arr.flatMap(allowedCommands, bareAndWithArguments),
+    ...Arr.map(checkCommands, exactRule),
+  ],
+  deny: [
+    `Edit(/${worktree}/.git)`,
+    ...Arr.map(protectedNames, protectedRuleIn(worktree)),
+    ...Arr.flatMap(deniedCommands, bareAndWithArguments),
+    "WebFetch",
+    "WebSearch",
+  ],
+})
+
+/**
+ * The profile's sandbox: on, with no way out, no network, and writes denied
+ * to the worktree's git directory, its protected names, the common git
+ * directory and the worktree's own git directory (owner ruling of
+ * 2026-11-23, dogfood-3a).
+ */
+const sandboxFor = ({
+  path: worktree,
+  gitDir,
+  commonDir,
+}: RecordedGitIdentity) => ({
+  enabled: true,
+  failIfUnavailable: true,
+  allowUnsandboxedCommands: false,
+  autoAllowBashIfSandboxed: false,
+  filesystem: {
+    denyWrite: [
+      `${worktree}/.git`,
+      ...Arr.map(protectedNames, topLevelPathIn(worktree)),
+      commonDir,
+      gitDir,
+    ],
+  },
+  network: { allowedDomains: [] },
+})
+
+/**
+ * The deny rule for a protected name at any depth: a directory's contents, or
+ * the file itself.
+ */
 const protectedRuleIn = (worktree: string) => (name: string) =>
   isProtectedDirectory(name)
     ? `Edit(/${worktree}/**/${name}/**)`
     : `Edit(/${worktree}/**/${name})`
 
-/** A protected name's path at the worktree's top level, for the sandbox's write denials. */
+/**
+ * A protected name's path at the worktree's top level, for the sandbox's write
+ * denials.
+ */
 const topLevelPathIn = (worktree: string) => (name: string) =>
   `${worktree}/${name}`
 
@@ -186,10 +226,14 @@ const topLevelPathIn = (worktree: string) => (name: string) =>
 const isProtectedDirectory = (name: string) =>
   name === ".claude" || name === ".codex"
 
-/** A check command's one Bash rule, exactly as written: no `<command> *` form. */
+/**
+ * A check command's one Bash rule, exactly as written: no `<command> *` form.
+ */
 const exactRule = (command: string) => `Bash(${command})`
 
-/** A command's two Bash rules: the bare command and the command with arguments. */
+/**
+ * A command's two Bash rules: the bare command and the command with arguments.
+ */
 const bareAndWithArguments = (command: string) => [
   `Bash(${command})`,
   `Bash(${command} *)`,

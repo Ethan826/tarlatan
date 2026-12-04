@@ -12,8 +12,9 @@ const trueLine = "true\n"
 /** What git prints for a false setting. */
 const falseLine = "false\n"
 
+const configBoolUndecodableClass = Schema.TaggedError<ConfigBoolUndecodable>()
 /** Output that is not one canonical boolean line, with the reason. */
-export class ConfigBoolUndecodable extends Schema.TaggedError<ConfigBoolUndecodable>()(
+export class ConfigBoolUndecodable extends configBoolUndecodableClass(
   "ConfigBoolUndecodable",
   {
     reason: Schema.String,

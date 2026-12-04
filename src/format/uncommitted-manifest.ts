@@ -10,7 +10,10 @@
 // reviewers saw the same files.
 import { Array as Arr, Formatter } from "effect"
 
-/** One untracked file: its path relative to the worktree, and what was there, as Program describes it. */
+/**
+ * One untracked file: its path relative to the worktree, and what was there, as
+ * Program describes it.
+ */
 export interface UntrackedEntry {
   readonly path: string
   readonly content: string

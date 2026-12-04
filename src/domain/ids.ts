@@ -11,12 +11,17 @@ const slug = Schema.String.check(
   Schema.isPattern(/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/),
 )
 
-/** Identifies a tranche of work. A slug of 1 to 64 characters (guess to confirm). */
+/**
+ * Identifies a tranche of work. A slug of 1 to 64 characters (guess to
+ * confirm).
+ */
 export const TrancheId = slug.pipe(Schema.brand("TrancheId"))
 /** A tranche id; see {@link TrancheId}. */
 export type TrancheId = typeof TrancheId.Type
 
-/** Identifies one operation. A slug of 1 to 64 characters (guess to confirm). */
+/**
+ * Identifies one operation. A slug of 1 to 64 characters (guess to confirm).
+ */
 export const OpId = slug.pipe(Schema.brand("OpId"))
 /** An operation id; see {@link OpId}. */
 export type OpId = typeof OpId.Type
@@ -47,7 +52,9 @@ export const LedgerSeq = positiveInt.pipe(Schema.brand("LedgerSeq"))
 /** A ledger sequence number; see {@link LedgerSeq}. */
 export type LedgerSeq = typeof LedgerSeq.Type
 
-/** Numbers the periods of one provider window, starting at 1 (design "Periods"). */
+/**
+ * Numbers the periods of one provider window, starting at 1 (design "Periods").
+ */
 export const PeriodSeq = positiveInt.pipe(Schema.brand("PeriodSeq"))
 /** A period number; see {@link PeriodSeq}. */
 export type PeriodSeq = typeof PeriodSeq.Type

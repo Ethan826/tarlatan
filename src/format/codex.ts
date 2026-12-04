@@ -29,8 +29,12 @@ const opaqueObject = Schema.Record(Schema.String, Schema.Unknown)
  * A `thread.started` event with its `thread_id`, which must have Codex's
  * id shape (Domain's `ThreadId`: a whole lower-case UUID), so nothing
  * from the stream reaches a path unchecked (dogfood-9 owner ruling 7)
- * and no fragment of an id passes for one (review D9-REVIEW-12). Real raw output carries it, for example
- * `{"type":"thread.started","thread_id":"01a212e5-5268-75a3-a85b-dfc74e647ccd"}`.
+ * and no fragment of an id passes for one (review D9-REVIEW-12). Real raw
+ * output carries it, for example
+ *
+ * ```
+ * {"type":"thread.started","thread_id":"01a212e5-5268-75a3-a85b-dfc74e647ccd"}
+ * ```
  */
 export const CodexThreadStarted = Schema.Struct({
   type: Schema.Literal(CodexEventTypes.ThreadStarted),
@@ -40,7 +44,10 @@ export const CodexThreadStarted = Schema.Struct({
 export const CodexTurnStarted = Schema.Struct({
   type: Schema.Literal(CodexEventTypes.TurnStarted),
 })
-/** A `turn.completed` event. `usage` is optional and opaque; its inner fields are not named. */
+/**
+ * A `turn.completed` event. `usage` is optional and opaque; its inner fields
+ * are not named.
+ */
 export const CodexTurnCompleted = Schema.Struct({
   type: Schema.Literal(CodexEventTypes.TurnCompleted),
   usage: Schema.optionalKey(opaqueObject),
@@ -94,17 +101,25 @@ export const CodexRateLimitsResponse = Schema.Struct({
     }),
   ),
 })
-/** A decoded `account/rateLimits/read` response; see {@link CodexRateLimitsResponse}. */
+/**
+ * A decoded `account/rateLimits/read` response; see
+ * {@link CodexRateLimitsResponse}.
+ */
 export type CodexRateLimitsResponse = typeof CodexRateLimitsResponse.Type
 
-/** Decodes an unknown value as any {@link CodexEvent}; other event types fail. */
+/**
+ * Decodes an unknown value as any {@link CodexEvent}; other event types fail.
+ */
 export const decodeCodexEvent = Schema.decodeUnknownResult(CodexEvent)
 /** Decodes an unknown value as a {@link CodexRateLimitsResponse}. */
 export const decodeCodexRateLimitsResponse = Schema.decodeUnknownResult(
   CodexRateLimitsResponse,
 )
 
-/** The event types that bear a run's outcome: a completed or failed turn, and an error. */
+/**
+ * The event types that bear a run's outcome: a completed or failed turn, and an
+ * error.
+ */
 const outcomeTypes: ReadonlyArray<string> = [
   CodexEventTypes.TurnCompleted,
   CodexEventTypes.TurnFailed,
@@ -160,7 +175,10 @@ export const codexThreadStarts = (
 ): ReadonlyArray<Result.Result<ThreadId, string>> =>
   Arr.getSomes(Arr.map(lines, threadStartOf))
 
-/** One line's `thread.started` id or why it does not decode; none for any other line. */
+/**
+ * One line's `thread.started` id or why it does not decode; none for any other
+ * line.
+ */
 const threadStartOf = (
   line: string,
 ): Option.Option<Result.Result<ThreadId, string>> =>

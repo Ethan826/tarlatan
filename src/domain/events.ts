@@ -7,68 +7,12 @@
 // The members live in step-events.ts, owner-events.ts,
 // worktree-events.ts, session-events.ts, task-review-events.ts (the
 // task review's, dogfood-17) and task-ruling-events.ts (task rulings and
-// `session open`'s task-review check, dogfood-18); this module holds the union,
-// positions, errors and the log capability, and re-exports every member
-// so importers see one module.
+// `session open`'s task-review check, dogfood-18) and the union of them in
+// project-event.ts; this module holds the positions, errors and the log
+// capability, and re-exports every member so importers see one module.
 import { Schema } from "effect"
 import type { Effect } from "effect"
-import {
-  Adopted,
-  Approved,
-  PreApproved,
-  ProtectedReleased,
-  Reconciled,
-  Released,
-  Waived,
-  WaiverExpired,
-} from "./owner-events.ts"
-import {
-  BackedUp,
-  BackUpIncomplete,
-  BackUpRequested,
-  BackUpUnverified,
-  BriefRecorded,
-  FindingOverruled,
-  FindingsRecorded,
-  HandoffApproved,
-  HandoffRejected,
-  ReportRecorded,
-  RetryIncomplete,
-  RetryRequested,
-  RetryUnverified,
-  ReviewChecked,
-  ReviewRolloutMissing,
-  ReviewRolloutRecorded,
-  RoundsGranted,
-  RulingAdded,
-  SessionClosed,
-  SessionOpened,
-  SnapshotKept,
-  SnapshotTaken,
-  StepEndedByOwner,
-  StepRetried,
-} from "./session-events.ts"
-import { CommitRecorded, Finished, Intended, Launched } from "./step-events.ts"
-import {
-  TaskReviewIntended,
-  TaskReviewLaunched,
-  TaskReviewRecorded,
-} from "./task-review-events.ts"
-import { TaskReviewChecked, TaskRulingAdded } from "./task-ruling-events.ts"
-import {
-  BaseRequested,
-  HoldCreated,
-  LedgerBound,
-  Rebased,
-  RequestCompleted,
-  RestoreRequested,
-  ReviewQueued,
-  TrancheEnded,
-  Unwound,
-  UnwindRequested,
-  WorktreeCreated,
-  WorktreeIntended,
-} from "./worktree-events.ts"
+import { ProjectEvent } from "./project-event.ts"
 
 /** The step events; see step-events.ts. */
 export { Intended, Launched, Finished, CommitRecorded } from "./step-events.ts"
@@ -135,7 +79,10 @@ export {
   FromTaskRuling,
 } from "./session-events.ts"
 
-/** The task rulings' events and `session open`'s check; see task-ruling-events.ts. */
+/**
+ * The task rulings' events and `session open`'s check; see
+ * task-ruling-events.ts.
+ */
 export {
   TaskRulingAdded,
   CheckedReview,
@@ -158,64 +105,7 @@ export {
   TaskReviewRecorded,
 } from "./task-review-events.ts"
 
-/** Any project log event. */
-export const ProjectEvent = Schema.Union([
-  Intended,
-  Launched,
-  Finished,
-  CommitRecorded,
-  Approved,
-  PreApproved,
-  Waived,
-  Released,
-  Adopted,
-  Reconciled,
-  ReviewQueued,
-  Unwound,
-  TrancheEnded,
-  LedgerBound,
-  WorktreeIntended,
-  WorktreeCreated,
-  Rebased,
-  BaseRequested,
-  UnwindRequested,
-  RestoreRequested,
-  RequestCompleted,
-  HoldCreated,
-  ProtectedReleased,
-  WaiverExpired,
-  SessionOpened,
-  ReportRecorded,
-  SnapshotTaken,
-  HandoffApproved,
-  HandoffRejected,
-  ReviewChecked,
-  StepEndedByOwner,
-  SessionClosed,
-  BriefRecorded,
-  FindingsRecorded,
-  RulingAdded,
-  FindingOverruled,
-  RoundsGranted,
-  SnapshotKept,
-  RetryRequested,
-  StepRetried,
-  RetryIncomplete,
-  RetryUnverified,
-  BackUpRequested,
-  BackedUp,
-  BackUpIncomplete,
-  BackUpUnverified,
-  ReviewRolloutRecorded,
-  ReviewRolloutMissing,
-  TaskReviewIntended,
-  TaskReviewLaunched,
-  TaskReviewRecorded,
-  TaskRulingAdded,
-  TaskReviewChecked,
-])
-/** Any project log event; see {@link ProjectEvent}. */
-export type ProjectEvent = typeof ProjectEvent.Type
+export { ProjectEvent } from "./project-event.ts"
 
 /**
  * A position in a project log: the number of events written so far. An

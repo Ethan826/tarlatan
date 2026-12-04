@@ -18,19 +18,27 @@ import type {
 import {
   type FileIntegrity,
   type TaskDigestReviews,
+  type TaskFileNow,
   type TaskReviewDone,
+  type TaskReviewGroup,
   type TaskReviewIncomplete,
   type TaskReviewShown,
   TaskStatusOutcome,
   type TaskStatusReport,
   type TaskStatusStateMissing,
-} from "../domain/task-review.ts"
+} from "../domain/task-status.ts"
 import type { TaskRulingShown } from "../domain/task-rulings.ts"
 
-/** `task status`'s report as JSON: {@link TaskStatusOutcome} through its JSON codec, which decodes what it encodes. */
+/**
+ * `task status`'s report as JSON: {@link TaskStatusOutcome} through its JSON
+ * codec, which decodes what it encodes.
+ */
 export const TaskStatusJson = Schema.toCodecJson(TaskStatusOutcome)
 
-/** The indent of a review's lines under its digest, and of a file's under its review. */
+/**
+ * The indent of a review's lines under its digest, and of a file's under its
+ * review.
+ */
 const indent = "  "
 
 /**
@@ -77,7 +85,7 @@ const missingLines = (
 const reportLines = (report: TaskStatusReport): ReadonlyArray<string> => [
   ...printedLines([
     `task: ${report.taskPath}`,
-    `now: ${Match.valueTags(report.now, { TaskFilePresent: (present) => present.sha256, TaskFileAbsent: () => "absent" })}`,
+    `now: ${nowText(report.now)}`,
     ...Arr.match(report.digests, {
       onEmpty: () => ["reviews: none"],
       onNonEmpty: (digests) => Arr.flatMap(digests, digestLines),
@@ -124,7 +132,10 @@ const settlesText = (settles: ReadonlyArray<string>): string =>
     onNonEmpty: (ids) => Arr.join(Arr.map(ids, printableJsonString), ", "),
   })
 
-/** One digest's lines: the digest, the same-bytes paths, then each review or the line saying there is none. */
+/**
+ * One digest's lines: the digest, the same-bytes paths, then each review or the
+ * line saying there is none.
+ */
 const digestLines = (digest: TaskDigestReviews): ReadonlyArray<string> => [
   `digest ${digest.sha256} ${digest.current ? "current" : "earlier"}`,
   ...Arr.map(digest.samePaths, (path) => `${indent}same bytes: ${path}`),
@@ -143,25 +154,22 @@ const reviewLines = (review: TaskReviewShown): ReadonlyArray<string> =>
 
 /** A recorded review: its outcome line, its rollout and its files. */
 const doneLines = (done: TaskReviewDone): ReadonlyArray<string> => [
-  `${indent}review ${done.opId} ${memberName(StepOutcome.members, done.outcome)} ${
-    done.usable ? "usable" : "not usable"
-  } findings ${Option.getOrElse(Option.map(done.findings, String), () => "none")} ${reviewedText(
-    done.headRevision,
-    done.worktree,
-  )}`,
+  doneLine(done),
   `${indent}${indent}rollout: ${rolloutText(done.rollout)}`,
   ...Arr.map(done.files, fileLine),
 ]
 
-/** An incomplete review: its group and start time, or that no launch was recorded, and its files. */
+/**
+ * An incomplete review: its group and start time, or that no launch was
+ * recorded, and its files.
+ */
 const incompleteLines = (
   incomplete: TaskReviewIncomplete,
 ): ReadonlyArray<string> => [
   `${indent}review ${incomplete.opId} incomplete ${Option.getOrElse(
     Option.map(
       incomplete.group,
-      (group) =>
-        `group ${String(group.pgid)} started ${Option.getOrElse(group.leaderStartedAt, () => "unknown")}`,
+      (group) => `group ${String(group.pgid)} started ${startedText(group)}`,
     ),
     () => "launch not recorded",
   )} ${reviewedText(incomplete.headRevision, incomplete.worktree)}`,
@@ -180,6 +188,31 @@ const reviewedText = (head: Revision, worktree: ReviewedWorktree): string =>
       `head ${head} plus uncommitted changes ${uncommitted.changesSha256}`,
   })
 
+/** A recorded review's outcome line: outcome, usability, findings, scope. */
+const doneLine = (done: TaskReviewDone): string =>
+  `${indent}review ${done.opId} ${outcomeName(done)} ` +
+  `${done.usable ? "usable" : "not usable"} findings ${findingsText(done)} ` +
+  reviewedText(done.headRevision, done.worktree)
+
+/** The name of a recorded review's outcome. */
+const outcomeName = (done: TaskReviewDone): string =>
+  memberName(StepOutcome.members, done.outcome)
+
+/** The number of findings a review recorded, or `none`. */
+const findingsText = (done: TaskReviewDone): string =>
+  Option.getOrElse(Option.map(done.findings, String), () => "none")
+
+/** When a review's process group started, or `unknown`. */
+const startedText = (group: TaskReviewGroup): string =>
+  Option.getOrElse(group.leaderStartedAt, () => "unknown")
+
+/** The task file's state now: its digest, or `absent`. */
+const nowText = (now: TaskFileNow): string =>
+  Match.valueTags(now, {
+    TaskFilePresent: (present) => present.sha256,
+    TaskFileAbsent: () => "absent",
+  })
+
 /** A rollout record in words. */
 const rolloutText = (rollout: TaskReviewRollout): string =>
   Match.valueTags(rollout, {
@@ -189,4 +222,8 @@ const rolloutText = (rollout: TaskReviewRollout): string =>
 
 /** One file and its integrity. */
 const fileLine = (file: FileIntegrity) =>
-  `${indent}${indent}file ${file.path} ${file.intact ? "intact" : "changed or missing"}`
+  `${indent}${indent}file ${file.path} ${integrityText(file)}`
+
+/** Whether a file is as recorded, in words. */
+const integrityText = (file: FileIntegrity) =>
+  file.intact ? "intact" : "changed or missing"

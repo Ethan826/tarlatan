@@ -9,7 +9,7 @@ import {
   filesRefStorage,
   type KnownRefStorage,
   reftableRefStorage,
-} from "../domain/kept-snapshots.ts"
+} from "../domain/kept-ref-reading.ts"
 
 /** The byte that ends the format's line. */
 const lineEnd = "\n"

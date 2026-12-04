@@ -5,13 +5,23 @@
 // typed failures of creating and identifying the worktree.
 import { Record, Schema } from "effect"
 import { Revision } from "./ids.ts"
+import { GitText } from "./git-text.ts"
+export { GitText } from "./git-text.ts"
+export {
+  WorktreeBranchExists,
+  WorktreePathExists,
+  WorktreePathNotAbsolute,
+  WorktreeRecordInvalid,
+  WorktreeNotAsCreated,
+  PathUnreadable,
+  FileTooLarge,
+  GitCommandFailed,
+  GitOutputUndecodable,
+} from "./worktree-errors.ts"
 
-/** A non-empty path or ref name as git prints it. */
-export const GitText = Schema.String.check(Schema.isNonEmpty())
-/** A non-empty path or ref name; see {@link GitText}. */
-export type GitText = typeof GitText.Type
-
-/** The prefix of the supervisor's branch: `tarlatan/<name>` (design "Branch"). */
+/**
+ * The prefix of the supervisor's branch: `tarlatan/<name>` (design "Branch").
+ */
 export const supervisorBranchPrefix = "tarlatan/"
 
 /** The prefix git gives a local branch's full ref name. */
@@ -68,12 +78,13 @@ export class IdentityPrinted extends Schema.TaggedClass<IdentityPrinted>()(
   { path: GitText },
 ) {}
 
+const identityNoRepositoryClass = Schema.TaggedClass<IdentityNoRepository>()
 /**
  * An identity `rev-parse` that exited non-zero reporting that git sees no
  * repository at the path, with its exit code and stderr kept for the
  * report. This is a reading of the directory, which Features judges.
  */
-export class IdentityNoRepository extends Schema.TaggedClass<IdentityNoRepository>()(
+export class IdentityNoRepository extends identityNoRepositoryClass(
   "IdentityNoRepository",
   { exitCode: Schema.Int, stderr: Schema.String },
 ) {}
@@ -119,7 +130,10 @@ export const WorktreeDirectory = Schema.Struct({
     Schema.Struct({ gitDir: IdentityRead, commonDir: IdentityRead }),
   ),
 })
-/** What the startup check found at the recorded path; see {@link WorktreeDirectory}. */
+/**
+ * What the startup check found at the recorded path; see
+ * {@link WorktreeDirectory}.
+ */
 export type WorktreeDirectory = typeof WorktreeDirectory.Type
 
 /**
@@ -144,103 +158,17 @@ export const WorktreeCondition = Schema.Literals(
 /** One condition of the startup check. */
 export type WorktreeCondition = typeof WorktreeCondition.Type
 
+const worktreeCheckFailedClass = Schema.TaggedError<WorktreeCheckFailed>()
 /**
  * The startup check failed: `failed` lists every condition that does not
  * hold, in the order of {@link WorktreeConditions}. When the path is not
  * listed, that is the only condition reported. `run` stops and reports.
  */
-export class WorktreeCheckFailed extends Schema.TaggedError<WorktreeCheckFailed>()(
+export class WorktreeCheckFailed extends worktreeCheckFailedClass(
   "WorktreeCheckFailed",
   {
     path: GitText,
     branch: GitText,
     failed: Schema.NonEmptyArray(WorktreeCondition),
   },
-) {}
-
-/** Creation refused: the branch already exists. Nothing is cleaned up. */
-export class WorktreeBranchExists extends Schema.TaggedError<WorktreeBranchExists>()(
-  "WorktreeBranchExists",
-  { branch: GitText },
-) {}
-
-/** Creation refused: something already exists at the path. Nothing is cleaned up. */
-export class WorktreePathExists extends Schema.TaggedError<WorktreePathExists>()(
-  "WorktreePathExists",
-  { path: GitText },
-) {}
-
-/**
- * Creation refused: the requested path is not absolute (owner ruling on
- * R3 of the B11a review). Git would resolve a relative path against the
- * owner's checkout and read one starting with `-` as an option, so the
- * path is checked before any precheck or git command. Nothing is created.
- */
-export class WorktreePathNotAbsolute extends Schema.TaggedError<WorktreePathNotAbsolute>()(
-  "WorktreePathNotAbsolute",
-  { path: Schema.String },
-) {}
-
-/**
- * The startup check was given a recorded worktree with an empty path,
- * branch, git directory or common directory (owner ruling on R4 of the
- * B11a review). `reason` is the schema's message. Nothing was checked.
- */
-export class WorktreeRecordInvalid extends Schema.TaggedError<WorktreeRecordInvalid>()(
-  "WorktreeRecordInvalid",
-  { reason: Schema.String },
-) {}
-
-/**
- * Creation found the new worktree other than requested (owner ruling 1 on
- * B11a): its top level is not the requested path with symlinks resolved,
- * or its HEAD is not `refs/heads/tarlatan/<name>`. `headRef` is what
- * `rev-parse --symbolic-full-name HEAD` printed. The worktree is left in
- * place, locked; nothing is cleaned up.
- */
-export class WorktreeNotAsCreated extends Schema.TaggedError<WorktreeNotAsCreated>()(
-  "WorktreeNotAsCreated",
-  {
-    requestedPath: GitText,
-    toplevel: GitText,
-    expectedRef: GitText,
-    headRef: GitText,
-  },
-) {}
-
-/** A path could not be inspected (stat or realpath failed other than by absence). */
-export class PathUnreadable extends Schema.TaggedError<PathUnreadable>()(
-  "PathUnreadable",
-  { path: GitText, reason: Schema.String },
-) {}
-
-/**
- * The regular file at `path` holds `bytes`, more than the `limit` its
- * reader was given (dogfood-18a, the owner's ruling R6): measured by
- * fstat(2) on the open descriptor before any byte was read, or, for a file
- * that grew after that fstat, on the bytes read.
- */
-export class FileTooLarge extends Schema.TaggedError<FileTooLarge>()(
-  "FileTooLarge",
-  { path: GitText, bytes: Schema.Int, limit: Schema.Int },
-) {}
-
-/**
- * A git command could not run, exited non-zero, or printed bytes that are
- * not valid UTF-8 (review finding B17; `stderr` then names that). `exitCode`
- * is none when git did not start or was ended by a signal.
- */
-export class GitCommandFailed extends Schema.TaggedError<GitCommandFailed>()(
-  "GitCommandFailed",
-  {
-    args: Schema.Array(Schema.String),
-    exitCode: Schema.Option(Schema.Int),
-    stderr: Schema.String,
-  },
-) {}
-
-/** A git command's output did not have the expected shape. */
-export class GitOutputUndecodable extends Schema.TaggedError<GitOutputUndecodable>()(
-  "GitOutputUndecodable",
-  { args: Schema.Array(Schema.String), reason: Schema.String },
 ) {}

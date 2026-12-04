@@ -10,10 +10,16 @@
 // stamped by a newer release, the format each log event needs, and the
 // version an append raises the log to. Runtime reads the pragma and
 // branches on the decision; it never compares versions itself.
-import { Array as Arr, Match, Option, Schema } from "effect"
-import type { ProjectEvent } from "./events.ts"
-import { CloseKinds } from "./session.ts"
-import type { RulingAdded, SessionClosed } from "./session-events.ts"
+import { Schema } from "effect"
+export {
+  v01Format,
+  v02Format,
+  taskReviewFormat,
+  formatNeeded,
+  batchFormat,
+  raisedLogVersion,
+} from "./log-format.ts"
+export type { LogFormat } from "./log-format.ts"
 
 /**
  * The version a store is stamped with when it is unstamped (reads 0) or
@@ -39,26 +45,33 @@ export const knownLedgerVersion = 1
  */
 export const knownLogVersion = 3
 
-/** The store reads 0: written by v0.1.0, or new; its format is 1, and a writer stamps it 1. */
+/**
+ * The store reads 0: written by v0.1.0, or new; its format is 1, and a writer
+ * stamps it 1.
+ */
 export class StoreUnstamped extends Schema.TaggedClass<StoreUnstamped>()(
   "StoreUnstamped",
   {},
 ) {}
 
+const storeOlderReadableClass = Schema.TaggedClass<StoreOlderReadable>()
 /**
  * The store is stamped `found`, from 1 up to, not including, its known
  * version: an older format this release reads as it is. Only the project
  * log can be in this state (at 1); its first event that needs the newer
  * format raises it.
  */
-export class StoreOlderReadable extends Schema.TaggedClass<StoreOlderReadable>()(
+export class StoreOlderReadable extends storeOlderReadableClass(
   "StoreOlderReadable",
   {
     found: Schema.Int,
   },
 ) {}
 
-/** The store is stamped with its known version: this release reads and writes it as it is. */
+/**
+ * The store is stamped with its known version: this release reads and writes it
+ * as it is.
+ */
 export class StoreCurrent extends Schema.TaggedClass<StoreCurrent>()(
   "StoreCurrent",
   {},
@@ -72,13 +85,14 @@ export class StoreNewer extends Schema.TaggedClass<StoreNewer>()("StoreNewer", {
   found: Schema.Int,
 }) {}
 
+const storeVersionInvalidClass = Schema.TaggedClass<StoreVersionInvalid>()
 /**
  * The store is stamped `found`, below 0. `user_version` is a signed
  * 32-bit integer and no tarlatan release writes a negative one (ruling
  * P2), so the store is neither read nor written, and it is not reported
  * as newer.
  */
-export class StoreVersionInvalid extends Schema.TaggedClass<StoreVersionInvalid>()(
+export class StoreVersionInvalid extends storeVersionInvalidClass(
   "StoreVersionInvalid",
   {
     found: Schema.Int,
@@ -123,149 +137,21 @@ export const decideStoreVersion = (
     ? new StoreVersionInvalid({ found: version })
     : version === 0
       ? new StoreUnstamped()
-      : version < known
-        ? new StoreOlderReadable({ found: version })
-        : version === known
-          ? new StoreCurrent()
-          : new StoreNewer({ found: version })
-
-/** The log format v0.1.1 decodes. */
-export const v01Format = 1
-
-/** The log format v0.2.x decodes and v0.1.1 does not. */
-export const v02Format = 2
-
-/** The log format of the task review's events, which v0.2.x does not decode (dogfood-17). */
-export const taskReviewFormat = 3
-
-/** A log format an event can need: 1 (v0.1), 2 (v0.2) or 3 (the task review, dogfood-17). */
-export type LogFormat =
-  typeof v01Format | typeof v02Format | typeof taskReviewFormat
-
-/** An event v0.1.1 decodes: format 1. */
-const formatOne = (): LogFormat => v01Format
-
-/** An event v0.2.x decodes and v0.1.1 does not: format 2. */
-const formatTwo = (): LogFormat => v02Format
-
-/** An event v0.2.x does not decode: format 3. */
-const formatThree = (): LogFormat => taskReviewFormat
+      : decideStamped(version, known)
 
 /**
- * A `SessionClosed` needs format 2 only when its close kind is one v0.1.1
- * does not decode: `unconverged` (dogfood-7). The other kinds need 1.
+ * The decision for a store stamped `version`, at least 1, against its known
+ * version `known`: older and readable, current, or newer.
  */
-const closeFormat = (closed: SessionClosed): LogFormat =>
-  closed.how === CloseKinds.Unconverged ? v02Format : v01Format
-
-/**
- * A `RulingAdded` needs format 3 only when it carries `fromTaskRuling`, a
- * field v0.2.x does not decode (dogfood-18 owner ruling 4); without it,
- * 2, as before, so a session ruling never raises a log at 2.
- */
-const rulingFormat = (added: RulingAdded): LogFormat =>
-  Option.isSome(added.fromTaskRuling) ? taskReviewFormat : v02Format
-
-/**
- * The lowest project log format that holds `event` (design "The log";
- * dogfood-17 owner ruling 1): 2 exactly for the events v0.1.1 does not
- * decode, which are `FindingsRecorded`, a `RulingAdded` without
- * `fromTaskRuling`, `FindingOverruled`, `RoundsGranted`, `SnapshotKept`, the eight events
- * of retry and back-up (`RetryRequested`, `StepRetried`,
- * `RetryIncomplete`, `RetryUnverified`, `BackUpRequested`, `BackedUp`,
- * `BackUpIncomplete`, `BackUpUnverified`), the two rollout events of a
- * review (`ReviewRolloutRecorded`, `ReviewRolloutMissing`) and a
- * `SessionClosed` whose close kind is `unconverged` (v0.2.0 design,
- * "Constraints"; dogfood-7, dogfood-8, dogfood-8b, dogfood-9); 3 for the
- * task review's three events, which v0.2.x does not decode
- * (`TaskReviewIntended`, `TaskReviewLaunched`, `TaskReviewRecorded`), for
- * `TaskRulingAdded`, `TaskReviewChecked` and a `RulingAdded` carrying
- * `fromTaskRuling` (dogfood-18 owner ruling 4); 1 for every other event. The match names every event tag, so a new
- * event fails to compile until it is classified here; a new value of a
- * closed vocabulary inside an older event needs its own case, as the
- * close kind has.
- */
-export const formatNeeded = (event: ProjectEvent): LogFormat =>
-  Match.valueTags(event, {
-    Intended: formatOne,
-    Launched: formatOne,
-    Finished: formatOne,
-    CommitRecorded: formatOne,
-    Approved: formatOne,
-    PreApproved: formatOne,
-    Waived: formatOne,
-    Released: formatOne,
-    Adopted: formatOne,
-    Reconciled: formatOne,
-    ReviewQueued: formatOne,
-    Unwound: formatOne,
-    TrancheEnded: formatOne,
-    LedgerBound: formatOne,
-    WorktreeIntended: formatOne,
-    WorktreeCreated: formatOne,
-    Rebased: formatOne,
-    BaseRequested: formatOne,
-    UnwindRequested: formatOne,
-    RestoreRequested: formatOne,
-    RequestCompleted: formatOne,
-    HoldCreated: formatOne,
-    ProtectedReleased: formatOne,
-    WaiverExpired: formatOne,
-    SessionOpened: formatOne,
-    ReportRecorded: formatOne,
-    SnapshotTaken: formatOne,
-    HandoffApproved: formatOne,
-    HandoffRejected: formatOne,
-    ReviewChecked: formatOne,
-    StepEndedByOwner: formatOne,
-    SessionClosed: closeFormat,
-    BriefRecorded: formatOne,
-    FindingsRecorded: formatTwo,
-    RulingAdded: rulingFormat,
-    FindingOverruled: formatTwo,
-    RoundsGranted: formatTwo,
-    SnapshotKept: formatTwo,
-    RetryRequested: formatTwo,
-    StepRetried: formatTwo,
-    RetryIncomplete: formatTwo,
-    RetryUnverified: formatTwo,
-    BackUpRequested: formatTwo,
-    BackedUp: formatTwo,
-    BackUpIncomplete: formatTwo,
-    BackUpUnverified: formatTwo,
-    ReviewRolloutRecorded: formatTwo,
-    ReviewRolloutMissing: formatTwo,
-    TaskReviewIntended: formatThree,
-    TaskReviewLaunched: formatThree,
-    TaskReviewRecorded: formatThree,
-    TaskRulingAdded: formatThree,
-    TaskReviewChecked: formatThree,
-  })
-
-/** The highest of two formats. */
-const higherFormat = (one: LogFormat, other: LogFormat): LogFormat =>
-  other > one ? other : one
-
-/**
- * The format a batch of `events` needs: the highest {@link formatNeeded}
- * among them, 1 for an empty batch.
- */
-export const batchFormat = (events: ReadonlyArray<ProjectEvent>): LogFormat =>
-  Arr.reduce(Arr.map(events, formatNeeded), formatOne(), higherFormat)
-
-/**
- * The version an append raises a log at `present` to for a batch that
- * needs format `needed` (dogfood-17 owner ruling 1): `needed` when it is
- * at least 2 and above `present`, and none otherwise, so a batch of
- * format 1 leaves a log at 0 or 1 as it is, a v0.2 event never raises a
- * log at 2, and no append lowers a version. `present` is a version this
- * release appends to (0 up to {@link knownLogVersion}).
- */
-export const raisedLogVersion = (
-  present: number,
-  needed: LogFormat,
-): Option.Option<LogFormat> =>
-  needed >= v02Format && needed > present ? Option.some(needed) : Option.none()
+const decideStamped = (
+  version: number,
+  known: number,
+): StoreOlderReadable | StoreCurrent | StoreNewer =>
+  version < known
+    ? new StoreOlderReadable({ found: version })
+    : version === known
+      ? new StoreCurrent()
+      : new StoreNewer({ found: version })
 
 /**
  * The reason a store whose version reads `found`, below 0, is refused,

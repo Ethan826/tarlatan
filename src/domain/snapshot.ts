@@ -11,9 +11,21 @@
 // above a path are resolved as they stand, so a parent swapped for a link
 // by a concurrent writer is not detected (review limit L02).
 import { Schema } from "effect"
-import { FileKind, TreeEntry } from "./attributes.ts"
+import { TreeEntry } from "./attributes.ts"
 import { Revision } from "./ids.ts"
 import { GitText } from "./worktree.ts"
+export {
+  WalkedChild,
+  GitlinkInBase,
+  NestedRepository,
+  SpecialFile,
+  WalkUnreadable,
+  PreflightFinding,
+  SnapshotPreflightRefused,
+  WalkInto,
+  WalkFound,
+  WalkStep,
+} from "./snapshot-preflight.ts"
 
 /** A SHA-1 blob id computed in-process: 40 lowercase hexadecimal digits. */
 export const BlobHex = Schema.String.check(Schema.isPattern(/^[0-9a-f]{40}$/))
@@ -29,13 +41,19 @@ export class ObservedRegular extends Schema.TaggedClass<ObservedRegular>()(
   { path: GitText, executable: Schema.Boolean, blob: BlobHex },
 ) {}
 
-/** A symbolic link at the path, with the blob id of its link text; the target is never read. */
+/**
+ * A symbolic link at the path, with the blob id of its link text; the target is
+ * never read.
+ */
 export class ObservedLink extends Schema.TaggedClass<ObservedLink>()(
   "ObservedLink",
   { path: GitText, blob: BlobHex },
 ) {}
 
-/** Something at the path that is neither a regular file nor a symbolic link, such as a directory. */
+/**
+ * Something at the path that is neither a regular file nor a symbolic link,
+ * such as a directory.
+ */
 export class ObservedOther extends Schema.TaggedClass<ObservedOther>()(
   "ObservedOther",
   { path: GitText },
@@ -47,8 +65,9 @@ export class ObservedAbsent extends Schema.TaggedClass<ObservedAbsent>()(
   { path: GitText },
 ) {}
 
+const observedUnreadableClass = Schema.TaggedClass<ObservedUnreadable>()
 /** The path could not be inspected or read, with the error's message. */
-export class ObservedUnreadable extends Schema.TaggedClass<ObservedUnreadable>()(
+export class ObservedUnreadable extends observedUnreadableClass(
   "ObservedUnreadable",
   { path: GitText, reason: Schema.String },
 ) {}
@@ -92,8 +111,12 @@ export class KindMismatch extends Schema.TaggedClass<KindMismatch>()(
   { entry: TreeEntry, found: ObservedEntry },
 ) {}
 
-/** A regular file whose executable bit, shown here as found, disagrees with the entry's mode. */
-export class ExecutableMismatch extends Schema.TaggedClass<ExecutableMismatch>()(
+const executableMismatchClass = Schema.TaggedClass<ExecutableMismatch>()
+/**
+ * A regular file whose executable bit, shown here as found, disagrees with the
+ * entry's mode.
+ */
+export class ExecutableMismatch extends executableMismatchClass(
   "ExecutableMismatch",
   { entry: TreeEntry, executable: Schema.Boolean },
 ) {}
@@ -119,14 +142,16 @@ export const SnapshotMismatch = Schema.Union([
 /** One tree entry that the bytes on disk do not support. */
 export type SnapshotMismatch = typeof SnapshotMismatch.Type
 
+const snapshotConsistentClass = Schema.TaggedClass<SnapshotConsistent>()
 /** Every entry of the tree matched what is on disk. */
-export class SnapshotConsistent extends Schema.TaggedClass<SnapshotConsistent>()(
+export class SnapshotConsistent extends snapshotConsistentClass(
   "SnapshotConsistent",
   {},
 ) {}
 
+const snapshotInconsistentClass = Schema.TaggedClass<SnapshotInconsistent>()
 /** At least one entry did not match; every mismatch, in tree order. */
-export class SnapshotInconsistent extends Schema.TaggedClass<SnapshotInconsistent>()(
+export class SnapshotInconsistent extends snapshotInconsistentClass(
   "SnapshotInconsistent",
   { mismatches: Schema.Array(SnapshotMismatch) },
 ) {}
@@ -160,18 +185,23 @@ export const ReviewCurrency = Schema.Union([ReviewCurrent, ReviewStale])
 /** Whether a review still applies to the worktree's current tree. */
 export type ReviewCurrency = typeof ReviewCurrency.Type
 
+const objectFormatRefusedClass =
+  Schema.TaggedError<SnapshotObjectFormatRefused>()
 /**
  * The repository's object format is not SHA-1, so in-process blob ids
  * cannot be compared with its objects. Holds the `rev-parse
  * --show-object-format` run's exit code and stdout.
  */
-export class SnapshotObjectFormatRefused extends Schema.TaggedError<SnapshotObjectFormatRefused>()(
+export class SnapshotObjectFormatRefused extends objectFormatRefusedClass(
   "SnapshotObjectFormatRefused",
   { exitCode: Schema.Int, stdout: Schema.String },
 ) {}
 
-/** A snapshot git command exited non-zero or printed what could not be decoded. */
-export class SnapshotStepFailed extends Schema.TaggedError<SnapshotStepFailed>()(
+const snapshotStepFailedClass = Schema.TaggedError<SnapshotStepFailed>()
+/**
+ * A snapshot git command exited non-zero or printed what could not be decoded.
+ */
+export class SnapshotStepFailed extends snapshotStepFailedClass(
   "SnapshotStepFailed",
   {
     args: Schema.Array(Schema.String),
@@ -180,8 +210,9 @@ export class SnapshotStepFailed extends Schema.TaggedError<SnapshotStepFailed>()
   },
 ) {}
 
+const snapshotIndexFailedClass = Schema.TaggedError<SnapshotIndexFailed>()
 /** The temporary index's directory could not be made in the state directory. */
-export class SnapshotIndexFailed extends Schema.TaggedError<SnapshotIndexFailed>()(
+export class SnapshotIndexFailed extends snapshotIndexFailedClass(
   "SnapshotIndexFailed",
   { stateDirectory: Schema.String, reason: Schema.String },
 ) {}
@@ -191,88 +222,3 @@ export class SnapshotRefused extends Schema.TaggedError<SnapshotRefused>()(
   "SnapshotRefused",
   { tree: Revision, mismatches: Schema.Array(SnapshotMismatch) },
 ) {}
-
-/**
- * One entry of a directory as the preflight walk found it with `lstat`,
- * never through a link at the entry: its name, decoded as strict UTF-8,
- * and its kind.
- */
-export const WalkedChild = Schema.Struct({ name: GitText, kind: FileKind })
-/** One entry of a walked directory; see {@link WalkedChild}. */
-export type WalkedChild = typeof WalkedChild.Type
-
-/** The base revision's tree holds a gitlink (mode 160000) at the path. */
-export class GitlinkInBase extends Schema.TaggedClass<GitlinkInBase>()(
-  "GitlinkInBase",
-  { path: GitText },
-) {}
-
-/**
- * A covered directory holds a `.git` entry of any kind, so `add -A` would
- * stage it as a gitlink or skip the files under its git directory.
- */
-export class NestedRepository extends Schema.TaggedClass<NestedRepository>()(
-  "NestedRepository",
-  { path: GitText },
-) {}
-
-/**
- * A covered path is neither a regular file, a directory nor a symbolic
- * link (a FIFO, a socket or a device), which `add -A` silently leaves out.
- */
-export class SpecialFile extends Schema.TaggedClass<SpecialFile>()(
-  "SpecialFile",
-  { path: GitText },
-) {}
-
-/**
- * A covered directory could not be listed, one of its entries could not
- * be inspected, or an entry's name is not valid UTF-8; `.` is the
- * worktree's top level.
- */
-export class WalkUnreadable extends Schema.TaggedClass<WalkUnreadable>()(
-  "WalkUnreadable",
-  { path: GitText, reason: Schema.String },
-) {}
-
-/** One reason the preflight refuses; see {@link PreflightFinding}. */
-export const PreflightFinding = Schema.Union([
-  GitlinkInBase,
-  NestedRepository,
-  SpecialFile,
-  WalkUnreadable,
-])
-/** What the preflight walk found that the snapshot cannot cover exactly. */
-export type PreflightFinding = typeof PreflightFinding.Type
-
-/**
- * The preflight refused the worktree before anything was staged: no
- * `read-tree`, `add` or `write-tree` ran. Lists every finding.
- */
-export class SnapshotPreflightRefused extends Schema.TaggedError<SnapshotPreflightRefused>()(
-  "SnapshotPreflightRefused",
-  { findings: Schema.Array(PreflightFinding) },
-) {}
-
-/**
- * The walk descends into the directory at `path`; when `unlessIgnored`,
- * only after `git check-ignore` says the directory is not ignored.
- */
-export class WalkInto extends Schema.TaggedClass<WalkInto>()("WalkInto", {
-  path: GitText,
-  unlessIgnored: Schema.Boolean,
-}) {}
-
-/**
- * The walk records `finding`; when `unlessIgnored`, only after `git
- * check-ignore` says its path is not ignored.
- */
-export class WalkFound extends Schema.TaggedClass<WalkFound>()("WalkFound", {
-  finding: PreflightFinding,
-  unlessIgnored: Schema.Boolean,
-}) {}
-
-/** One step the walk takes for a listed directory; see {@link WalkStep}. */
-export const WalkStep = Schema.Union([WalkInto, WalkFound])
-/** What the walk does next for one entry of a listed directory. */
-export type WalkStep = typeof WalkStep.Type

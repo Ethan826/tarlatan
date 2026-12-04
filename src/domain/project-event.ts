@@ -1,0 +1,156 @@
+// The union of every project log event, apart from events.ts because it
+// imports each member from its own module.
+import { Schema } from "effect"
+import {
+  Adopted,
+  Approved,
+  PreApproved,
+  ProtectedReleased,
+  Reconciled,
+  Released,
+  Waived,
+  WaiverExpired,
+} from "./owner-events.ts"
+import {
+  BackedUp,
+  BackUpIncomplete,
+  BackUpRequested,
+  BackUpUnverified,
+  RetryIncomplete,
+  RetryRequested,
+  RetryUnverified,
+  SnapshotKept,
+  SnapshotTaken,
+  StepRetried,
+} from "./retry-events.ts"
+import {
+  BriefRecorded,
+  FindingOverruled,
+  FindingsRecorded,
+  ReviewRolloutMissing,
+  ReviewRolloutRecorded,
+  RoundsGranted,
+  RulingAdded,
+} from "./session-review-events.ts"
+import {
+  HandoffApproved,
+  HandoffRejected,
+  ReportRecorded,
+  ReviewChecked,
+  SessionClosed,
+  SessionOpened,
+  StepEndedByOwner,
+} from "./session-events.ts"
+import { CommitRecorded, Finished, Intended, Launched } from "./step-events.ts"
+import {
+  TaskReviewIntended,
+  TaskReviewLaunched,
+  TaskReviewRecorded,
+} from "./task-review-events.ts"
+import { TaskReviewChecked, TaskRulingAdded } from "./task-ruling-events.ts"
+import {
+  BaseRequested,
+  HoldCreated,
+  LedgerBound,
+  Rebased,
+  RequestCompleted,
+  RestoreRequested,
+  ReviewQueued,
+  TrancheEnded,
+  Unwound,
+  UnwindRequested,
+  WorktreeCreated,
+  WorktreeIntended,
+} from "./worktree-events.ts"
+
+/**
+ * The step, owner, worktree, queue and hold events (every v0.1 event
+ * but the session's).
+ */
+const stepAndOwnerEvents = [
+  Intended,
+  Launched,
+  Finished,
+  CommitRecorded,
+  Approved,
+  PreApproved,
+  Waived,
+  Released,
+  Adopted,
+  Reconciled,
+  ReviewQueued,
+  Unwound,
+  TrancheEnded,
+  LedgerBound,
+  WorktreeIntended,
+  WorktreeCreated,
+  Rebased,
+  BaseRequested,
+  UnwindRequested,
+  RestoreRequested,
+  RequestCompleted,
+  HoldCreated,
+  ProtectedReleased,
+  WaiverExpired,
+] as const
+
+/**
+ * The assisted session's v0.1 events.
+ */
+const sessionEvents = [
+  SessionOpened,
+  ReportRecorded,
+  SnapshotTaken,
+  HandoffApproved,
+  HandoffRejected,
+  ReviewChecked,
+  StepEndedByOwner,
+  SessionClosed,
+  BriefRecorded,
+] as const
+
+/**
+ * The session's review, ruling, retry and back-up events (v0.2).
+ */
+const reviewAndRetryEvents = [
+  FindingsRecorded,
+  RulingAdded,
+  FindingOverruled,
+  RoundsGranted,
+  SnapshotKept,
+  RetryRequested,
+  StepRetried,
+  RetryIncomplete,
+  RetryUnverified,
+  BackUpRequested,
+  BackedUp,
+  BackUpIncomplete,
+  BackUpUnverified,
+  ReviewRolloutRecorded,
+  ReviewRolloutMissing,
+] as const
+
+/**
+ * The task review's events, its rulings and `session open`'s check
+ * (dogfood-17, dogfood-18).
+ */
+const taskEvents = [
+  TaskReviewIntended,
+  TaskReviewLaunched,
+  TaskReviewRecorded,
+  TaskRulingAdded,
+  TaskReviewChecked,
+] as const
+
+/**
+ * Any project log event: the members of the four groups above, in the
+ * order the log's format grew.
+ */
+export const ProjectEvent = Schema.Union([
+  ...stepAndOwnerEvents,
+  ...sessionEvents,
+  ...reviewAndRetryEvents,
+  ...taskEvents,
+])
+/** Any project log event; see {@link ProjectEvent}. */
+export type ProjectEvent = typeof ProjectEvent.Type

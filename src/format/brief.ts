@@ -15,17 +15,29 @@
 // Implement and correct end with a "Denials" section and the review brief
 // has "If something is denied" just before "Your reply" (design ruling 7;
 // dogfood-18 owner ruling 6); both texts come from denials.ts.
-import { Array, Formatter, Option, String } from "effect"
+import { Array, Option } from "effect"
 import type { Revision } from "../domain/ids.ts"
 import { Roles, type Role } from "../domain/roles.ts"
 import type { Ruling } from "../domain/rulings.ts"
 import { denialsRule, stopRule } from "./denials.ts"
 import type { ChangedPath } from "./name-status.ts"
+import { type TestBrief, testClaimsUnverified } from "./test-brief.ts"
 import {
-  type TestBrief,
-  testClaimsUnverified,
-  testCommandsParagraphs,
-} from "./test-brief.ts"
+  lineBreak,
+  paragraphBreak,
+  brief,
+  section,
+  fileText,
+  quoted,
+} from "./brief-layout.ts"
+import {
+  implementInstruction,
+  correctInstruction,
+  findingsRequest,
+  whatToDoWithTests,
+} from "./brief-instructions.ts"
+import { rulingsSettle, rulingsSection } from "./brief-rulings.ts"
+export { findingsBlockFormat } from "./brief-instructions.ts"
 
 /**
  * The snapshot coverage statement (plan "Snapshot identity and raw
@@ -37,31 +49,13 @@ export const snapshotCoverage =
   "ignore. It does not cover ignored files, empty directories, anything\n" +
   "outside the working directory, or the git directory."
 
-/** What a brief says in place of a file that is empty. */
-const emptyText = "(empty)"
-
-/** What separates the lines of a paragraph. */
-const lineBreak = "\n"
-
-/** What separates a brief's paragraphs: one blank line. */
-const paragraphBreak = "\n\n"
-
-/** The statement that the agent has no earlier transcript; the task-review brief states it too. */
+/**
+ * The statement that the agent has no earlier transcript; the task-review brief
+ * states it too.
+ */
 export const freshSession =
   "You work in a fresh session: you have no transcript of any earlier\n" +
   "session, and everything you need is in this brief."
-
-/** The implementer's closing instruction. */
-const implementInstruction =
-  "Carry out the task in the working directory. Do not commit. End your\n" +
-  "reply with a short handoff: what you changed, what you left undone, and\n" +
-  "what the reviewer should check."
-
-/** The corrector's closing instruction. */
-const correctInstruction =
-  "Address each finding in the working directory. Do not commit. End your\n" +
-  "reply with a short handoff: what you changed for each finding and what\n" +
-  "you left open."
 
 /** The line before a non-empty list of changed paths. */
 const changesIntroduction =
@@ -70,89 +64,6 @@ const changesIntroduction =
 
 /** What the review brief says when the diff lists nothing. */
 const noChanges = "No path changed between the base revision and the tree."
-
-/**
- * The findings block format every reviewer is asked for: a final fenced
- * `json` block holding an array of findings in the shape
- * `decodeFindingsBlock` (findings.ts) accepts, with an example in that
- * shape, the rule that each finding's id is distinct (a repeated id makes
- * the block malformed; v0.2.0 design, "Commands and events"), and the rule
- * that an empty array requests no changes (plan "Outcomes and usable
- * attempts"). The review brief and the task-review brief both end with it
- * (dogfood-17 owner ruling 4); it begins mid-line, after each brief's own
- * lead sentence.
- */
-export const findingsBlockFormat = Array.join(
-  [
-    "End your reply with a fenced code",
-    "block tagged json that holds an array of findings. Each finding is an",
-    'object with "id", "severity", an optional "file" and "summary", and',
-    "every value is a non-empty string. For example:",
-    "",
-    "```json",
-    "[",
-    "  {",
-    '    "id": "F1",',
-    '    "severity": "major",',
-    '    "file": "src/example.ts",',
-    '    "summary": "What is wrong, and why."',
-    "  }",
-    "]",
-    "```",
-    "",
-    "Each finding's \"id\" must be distinct from every other finding's id.",
-    "An empty array, [], means you request no changes.",
-  ],
-  lineBreak,
-)
-
-/**
- * The reviewer's closing request: its lead sentence, then the
- * {@link findingsBlockFormat} on the same line, byte for byte the request
- * before the format was split out (dogfood-17 owner ruling 4).
- */
-const findingsRequest = `Review the changes against the task. ${findingsBlockFormat}`
-
-/**
- * The line that ends "What to do" when the configuration names check
- * commands (dogfood-3b): the commands in configuration order, each in
- * backticks, on one unwrapped line. The profile allows each as one exact
- * Bash rule; the timeout is in milliseconds.
- */
-const checkCommandsLine = (commands: ReadonlyArray<string>) =>
-  "You may run these check commands with the Bash tool, each exactly as written: " +
-  `${Array.join(
-    Array.map(commands, (command) => `\`${command}\``),
-    ", ",
-  )}. ` +
-  "They run in the Bash sandbox, with no network and the git directories read-only; " +
-  "give the Bash tool a timeout of 600000 ms."
-
-/**
- * The body of "What to do": `instruction`, then a blank line and the
- * check commands line when `checkCommands` is non-empty. With none it is
- * `instruction` alone, byte for byte.
- */
-const whatToDo = (instruction: string, checkCommands: ReadonlyArray<string>) =>
-  Array.isReadonlyArrayNonEmpty(checkCommands)
-    ? `${instruction}${paragraphBreak}${checkCommandsLine(checkCommands)}`
-    : instruction
-
-/**
- * {@link whatToDo}, then, when `tests` is given, a blank line and the
- * test commands' paragraphs (dogfood-11 ruling 10). Without `tests` it is
- * {@link whatToDo} byte for byte.
- */
-const whatToDoWithTests = (
-  instruction: string,
-  checkCommands: ReadonlyArray<string>,
-  tests: TestBrief | undefined,
-) =>
-  Option.match(Option.fromNullishOr(tests), {
-    onNone: () => whatToDo(instruction, checkCommands),
-    onSome: (brief) =>
-      `${whatToDo(instruction, checkCommands)}${paragraphBreak}${testCommandsParagraphs(brief)}`,
-  })
 
 /**
  * The body of "Handoff from the previous step": the handoff, then, when
@@ -164,53 +75,6 @@ const handoffBody = (handoff: string, testClaims: boolean | undefined) =>
   testClaims === true
     ? `${fileText(handoff)}${paragraphBreak}${testClaimsUnverified}`
     : fileText(handoff)
-
-/** What the rulings section says when the session has no ruling. */
-const noRulings = "None."
-
-/**
- * What the review brief's rulings section adds after the rulings, on
- * one unwrapped line, exactly as owner ruling 7 (dogfood-6b) words it
- * (v0.2.0 design, "Briefs").
- */
-const rulingsSettle =
-  "A ruling settles its point. A finding that contradicts a ruling must cite the ruling's id " +
-  "and say why the ruling does not cover the case, or be left out."
-
-/**
- * The marks after a ruling's id: `(supersedes Rn)` when it supersedes
- * one, then `(superseded by Rm)` when a later one superseded it.
- */
-const rulingMarks = (ruling: Ruling) =>
-  Array.join(
-    Array.appendAll(
-      Option.toArray(
-        Option.map(ruling.supersedes, (id) => ` (supersedes ${id})`),
-      ),
-      Option.toArray(
-        Option.map(ruling.supersededBy, (id) => ` (superseded by ${id})`),
-      ),
-    ),
-    "",
-  )
-
-/** One ruling as the briefs list it: `R1: <text>`, with its marks after the id. */
-const rulingEntry = (ruling: Ruling) =>
-  `${ruling.id}${rulingMarks(ruling)}: ${ruling.text}`
-
-/**
- * The body of "Owner rulings" (v0.2.0 design, "Briefs"): every ruling of
- * the session in order, its text as recorded, entries separated by a
- * blank line; `None.` when there is none.
- */
-const rulingsText = (rulings: ReadonlyArray<Ruling>) =>
-  Array.isReadonlyArrayNonEmpty(rulings)
-    ? Array.join(Array.map(rulings, rulingEntry), paragraphBreak)
-    : noRulings
-
-/** The "Owner rulings" section, placed right after the task in every brief. */
-const rulingsSection = (rulings: ReadonlyArray<Ruling>) =>
-  section("Owner rulings", rulingsText(rulings))
 
 /**
  * The implementer's brief: the task file's contents, the session's owner
@@ -306,23 +170,9 @@ export const correctBrief = (input: {
     section("Denials", denialsRule),
   ])
 
-/** Paragraphs joined by blank lines, ending in one newline. */
-const brief = (paragraphs: ReadonlyArray<string>) =>
-  `${Array.join(paragraphs, paragraphBreak)}${lineBreak}`
-
 /** The first paragraph: the role, and that the session is fresh. */
 const opening = (role: Role) =>
   `You are the ${role} for one task in this repository.\n${freshSession}`
-
-/** A second-level heading and its body. */
-const section = (heading: string, body: string) =>
-  `## ${heading}${paragraphBreak}${body}`
-
-/** A file's contents without trailing whitespace, or a mark if empty. */
-const fileText = (contents: string) =>
-  String.isEmpty(String.trimEnd(contents))
-    ? emptyText
-    : String.trimEnd(contents)
 
 /** What the reviewer reviews, against what, and that it changes nothing. */
 const reviewScope = (tree: Revision, base: Revision) =>
@@ -352,6 +202,3 @@ const changeLine = (change: ChangedPath) =>
     onSome: (source) =>
       `- ${change.status} ${quoted(source)} -> ${quoted(change.path)}`,
   })
-
-/** A path as a JSON string. */
-const quoted = (path: string) => Formatter.formatJson(path)

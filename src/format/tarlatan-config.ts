@@ -11,12 +11,12 @@
 // `implement` and `correct` let `tl-test` run (dogfood-11,
 // test-commands.ts); they are not part of the binding either. It may name
 // `taskReview: { client, required }` (dogfood-18), not bound either;
-// absent, the task reviewer is Codex and no review is required. Decoding is strict: an unknown key, a
-// relative path, a missing pin, a refused check command or a malformed
-// value refuses the whole file, because a key the decoder ignored could
-// be a setting the owner believes is in force.
-import { Array as Arr, Option, Predicate, Result, Schema, String } from "effect"
-import { ApprovedAttributeAllowance } from "../domain/attributes.ts"
+// absent, the task reviewer is Codex and no review is required. Decoding is
+// strict: an unknown key, a relative path, a missing pin, a refused check
+// command or a malformed value refuses the whole file, because a key the
+// decoder ignored could be a setting the owner believes is in force.
+import { Option, Result, Schema, String } from "effect"
+import { ApprovedAttributeAllowance } from "../domain/attribute-allowance.ts"
 import { Client } from "../domain/clients.ts"
 import { ProjectId } from "../domain/ids.ts"
 import {
@@ -25,8 +25,8 @@ import {
 } from "../domain/task-rulings.ts"
 import { withoutByteOrderMark } from "./byte-order-mark.ts"
 import type { ConfiguredTestCommand } from "../domain/test-commands.ts"
-import { checkCommandsRefusal } from "./check-command.ts"
 import { configuredTestCommands, TestCommandsField } from "./test-commands.ts"
+import { CheckCommands } from "./check-commands-field.ts"
 
 /** The configuration file could not be decoded; `reason` says where. */
 export class ConfigUndecodable extends Schema.TaggedError<ConfigUndecodable>()(
@@ -59,84 +59,13 @@ export const ledgerFileName = "ledger.sqlite"
 /** The default ledger directory's name under `HOME`. */
 const defaultLedgerName = ".tarlatan"
 
-/** A client version pin: the client's `--version` output, trimmed (decision P4). */
+/**
+ * A client version pin: the client's `--version` output, trimmed (decision P4).
+ */
 const Pin = Schema.String.check(Schema.isNonEmpty())
 
 /** Where the supervisor worktree lives and the name of its branch. */
 const Supervisor = Schema.Struct({ path: AbsolutePath, name: BranchName })
-
-/** The kinds of JSON value that are not strings, each with how a reason names it. */
-const nonStringKinds: ReadonlyArray<
-  readonly [Predicate.Predicate<unknown>, string]
-> = [
-  [Predicate.isNumber, "a number"],
-  [Predicate.isBoolean, "a boolean"],
-  [Predicate.isNull, "null"],
-  [Arr.isArray, "a list"],
-]
-
-/**
- * How a reason names a JSON value that is not a string: by its kind
- * alone, never by its contents, so the reason stays short and cannot fail
- * however large or deep the value is (second correction, finding F2). A
- * JSON value of no other kind is an object.
- */
-const kindOf = (entry: unknown): string =>
-  Option.getOrElse(
-    Option.map(
-      Arr.findFirst(nonStringKinds, ([isKind]) => isKind(entry)),
-      ([, kind]) => kind,
-    ),
-    () => "an object",
-  )
-
-/** Why the entry at `index` is refused, when it is not a string. */
-const nonStringReason = (
-  entry: unknown,
-  index: number,
-): Option.Option<string> =>
-  Predicate.isString(entry)
-    ? Option.none()
-    : Option.some(
-        `the check command at index ${globalThis.String(index)} is ${kindOf(entry)}, not a string`,
-      )
-
-/**
- * Whether every entry is a string, refusing the first that is not with a
- * message that gives its index and kind (owner finding F2). It aborts, so
- * no later check runs.
- */
-const allStrings = Schema.makeFilter(
-  (entries: ReadonlyArray<unknown>) =>
-    Option.match(Arr.findFirst(entries, nonStringReason), {
-      onNone: () => true,
-      onSome: (reason) => reason,
-    }),
-  undefined,
-  true,
-)
-
-/** Narrows a list that {@link allStrings} passed to a list of strings. */
-const isStringList = (
-  entries: ReadonlyArray<unknown>,
-): entries is ReadonlyArray<string> => Arr.every(entries, Predicate.isString)
-
-/**
- * The check commands as written: a list of strings, refused whole when
- * any entry is not a string or is refused (`checkCommandsRefusal`), with
- * a message that names the entry (owner ruling of 2026-11-24).
- */
-const CheckCommands = Schema.Array(Schema.Unknown)
-  .check(allStrings)
-  .pipe(Schema.refine(isStringList))
-  .check(
-    Schema.makeFilter((commands: ReadonlyArray<string>) =>
-      Option.match(checkCommandsRefusal(commands), {
-        onNone: () => true,
-        onSome: (refusal) => refusal.reason,
-      }),
-    ),
-  )
 
 /** The file as written. */
 const ConfigFile = Schema.Struct({
@@ -152,12 +81,14 @@ const ConfigFile = Schema.Struct({
   taskReview: Schema.optionalKey(TaskReviewSetting),
 })
 
-/** The decoded configuration. */
-export interface TarlatanConfig {
+/** Where the project keeps its state, its checkout, its worktree and ledger. */
+export interface ConfigLocations {
   readonly projectId: ProjectId
   /** Holds the project's log and lock and every published state file. */
   readonly stateDir: string
-  /** The owner's checkout, read only when the supervisor worktree is created. */
+  /**
+   * The owner's checkout, read only when the supervisor worktree is created.
+   */
   readonly ownerCheckout: string
   /** The supervisor worktree's path and the `<name>` of `tarlatan/<name>`. */
   readonly supervisor: { readonly path: string; readonly name: string }
@@ -167,10 +98,18 @@ export interface TarlatanConfig {
    * `<HOME>/.tarlatan` (see {@link ledgerDirOf}).
    */
   readonly ledgerDir: Option.Option<string>
+}
+
+/** What the configuration allows and pins about the clients. */
+export interface ConfigClientRules {
   /** No root line, or Waxwing's one line (decision M09, batch review B06). */
   readonly attributeAllowance: ApprovedAttributeAllowance
   /** Each client's pinned `--version` output, trimmed (decision P4). */
   readonly pins: Readonly<Record<Client, string>>
+}
+
+/** The commands and the task review setting the configuration names. */
+export interface ConfigCommands {
   /**
    * The commands Claude's editing profile allows as exact `Bash(...)`
    * rules, in the file's order; empty when the key is absent. Not part
@@ -192,6 +131,10 @@ export interface TarlatanConfig {
    */
   readonly taskReview: TaskReviewSetting
 }
+
+/** The decoded configuration. */
+export interface TarlatanConfig
+  extends ConfigLocations, ConfigClientRules, ConfigCommands {}
 
 const decodeFile = Schema.decodeUnknownResult(
   Schema.fromJsonString(ConfigFile),
@@ -265,12 +208,17 @@ export const ledgerDirOf = (
       }),
   })
 
-/** A default ledger directory, refused unless it is an absolute, normalized path. */
+/**
+ * A default ledger directory, refused unless it is an absolute, normalized
+ * path.
+ */
 const defaultLedgerDir = (path: string) =>
   Result.mapError(
     Schema.decodeUnknownResult(AbsolutePath)(path),
     () =>
       new ConfigUndecodable({
-        reason: `the default ledger directory ${path} is not an absolute, normalized path`,
+        reason:
+          `the default ledger directory ${path} ` +
+          "is not an absolute, normalized path",
       }),
   )

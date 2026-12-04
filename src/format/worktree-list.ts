@@ -69,19 +69,26 @@ const recordsOf = (text: string): ReadonlyArray<ReadonlyArray<string>> =>
     Arr.isReadonlyArrayNonEmpty,
   )
 
-/** Adds one field: an empty field starts a new record, any other joins the last. */
+/**
+ * Adds one field: an empty field starts a new record, any other joins the last.
+ */
 const addField = (records: Records, field: string): Records =>
   String.isEmpty(field)
     ? Arr.append(records, [])
     : Arr.modifyLastNonEmpty(records, Arr.append(field))
 
-/** A record's attributes as a record from name to value; a later duplicate wins. */
+/**
+ * A record's attributes as a record from name to value; a later duplicate wins.
+ */
 const attributesOf = (
   fields: ReadonlyArray<string>,
 ): Record.ReadonlyRecord<string, string> =>
   Record.fromEntries(Arr.map(fields, attributeOf))
 
-/** One attribute split at its first space into a name and a value (empty when absent). */
+/**
+ * One attribute split at its first space into a name and a value (empty when
+ * absent).
+ */
 const attributeOf = (line: string): readonly [string, string] => {
   const [name, ...rest] = String.split(line, attributeSeparator)
   return [name, Arr.join(rest, attributeSeparator)]
@@ -97,7 +104,10 @@ const toEntry = (block: PorcelainBlock): WorktreeEntry => ({
   lock: Option.map(Option.fromNullishOr(block.locked), lockOf),
 })
 
-/** A lock from the `locked` line's value; the empty value is a lock without a reason. */
+/**
+ * A lock from the `locked` line's value; the empty value is a lock without a
+ * reason.
+ */
 const lockOf = (reason: string) => ({
   reason: Option.liftPredicate(reason, String.isNonEmpty),
 })

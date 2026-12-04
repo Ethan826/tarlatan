@@ -27,9 +27,17 @@ const lineEndLength = 1
 /** The header the four columns print, with any column padding. */
 const headerPattern = /^ *PID +PGID +STARTED +COMMAND$/
 
+/** The fixed layout of `ps`'s lstart: `Mon Jan  2 15:04:05 2006`. */
+const lstartLayout =
+  globalThis.String.raw`[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d ` +
+  globalThis.String.raw`\d{2}:\d{2}:\d{2} \d{4}`
+
 /** One row: pid, pgid, lstart in its fixed layout, then a non-empty command. */
-const rowPattern =
-  /^ *(?<pid>\d+) +(?<pgid>\d+) +(?<startedAt>[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d{2}:\d{2}:\d{2} \d{4}) +(?<command>\S.*)$/
+const rowPattern = new RegExp(
+  globalThis.String
+    .raw`^ *(?<pid>\d+) +(?<pgid>\d+) +(?<startedAt>${lstartLayout}) +` +
+    globalThis.String.raw`(?<command>\S.*)$`,
+)
 
 /** A row's captured columns, with the ids decoded from their digits. */
 const RowColumns = Schema.Struct({
@@ -69,10 +77,14 @@ export const startTimeOf = (text: string, pid: number): Option.Option<string> =>
     startOfRow,
   )
 
-/** The text without its final newline, which {@link decodePs} checked is there. */
+/**
+ * The text without its final newline, which {@link decodePs} checked is there.
+ */
 const withoutLineEnd = String.slice(0, -lineEndLength)
 
-/** The header line, then each row; the header must be exactly the four columns. */
+/**
+ * The header line, then each row; the header must be exactly the four columns.
+ */
 const decodeLines = (lines: ReadonlyArray<string>) =>
   Option.match(Arr.head(lines), {
     onNone: () => Result.fail(undecodable("the listing is empty")),

@@ -25,7 +25,10 @@ import type { EventEnvelope } from "./stream-line.ts"
 /** The `status` of a `unifiedWindows` entry whose window refused the run. */
 const rejectedStatus = "rejected"
 
-/** A window entry's status alone, so that a utilization out of range does not hide it. */
+/**
+ * A window entry's status alone, so that a utilization out of range does not
+ * hide it.
+ */
 const WindowStatus = Schema.Struct({ status: Schema.String })
 
 const decodeWindowStatus = Schema.decodeUnknownOption(WindowStatus)
@@ -50,7 +53,10 @@ export const claudeRejectedWindows = (
 /** No rejected window. */
 const noWindows = (): ReadonlyArray<Window> => []
 
-/** The last `rate_limit_event` before the last `result` event; none when either is missing. */
+/**
+ * The last `rate_limit_event` before the last `result` event; none when either
+ * is missing.
+ */
 const lastRateLimitEvent = (
   events: ReadonlyArray<EventEnvelope>,
 ): Option.Option<EventEnvelope> => {
@@ -71,7 +77,10 @@ const isOfType =
   (event: EventEnvelope): boolean =>
     event.type === type
 
-/** The rejected tracked windows of a `rate_limit_event`; none when it does not decode. */
+/**
+ * The rejected tracked windows of a `rate_limit_event`; none when it does not
+ * decode.
+ */
 const rejectedIn = (event: EventEnvelope): ReadonlyArray<Window> => {
   const decoded = Result.getSuccess(decodeClaudeRateLimitEvent(event.value))
   const windows = Option.getOrElse(
@@ -86,7 +95,10 @@ const rejectedIn = (event: EventEnvelope): ReadonlyArray<Window> => {
 /** An empty `unifiedWindows`. */
 const noEntries = (): Record.ReadonlyRecord<string, unknown> => ({})
 
-/** An event's `unifiedWindows`; none when it has no `rate_limit_info` or no windows. */
+/**
+ * An event's `unifiedWindows`; none when it has no `rate_limit_info` or no
+ * windows.
+ */
 const unifiedWindowsOf = (event: ClaudeRateLimitEvent) => {
   const windowsOf = (info: ClaudeRateLimitInfo) =>
     Option.fromNullishOr(info.unifiedWindows)
@@ -96,7 +108,10 @@ const unifiedWindowsOf = (event: ClaudeRateLimitEvent) => {
 /** The window a wire pair names. */
 const windowOf = ([, window]: readonly [string, Window]): Window => window
 
-/** Whether the entry named `wire` is present with status `rejected`, whatever its other fields. */
+/**
+ * Whether the entry named `wire` is present with status `rejected`, whatever
+ * its other fields.
+ */
 const isRejectedIn = (
   windows: Record.ReadonlyRecord<string, unknown>,
   wire: string,

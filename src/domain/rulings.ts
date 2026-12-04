@@ -6,7 +6,7 @@
 // renders the rulings in the briefs.
 import { Schema } from "effect"
 import { OpId, RulingId } from "./ids.ts"
-import { GrantNote, RoundCount } from "./session.ts"
+import { GrantNote, RoundCount } from "./session-commands.ts"
 
 const nonEmpty = Schema.String.check(Schema.isNonEmpty())
 

@@ -6,7 +6,10 @@
 // printable, as `task status` renders, so a finding id can neither add a
 // line nor reach the terminal as an escape sequence.
 import { Array as Arr, Option } from "effect"
-import type { CheckedReview, TaskReviewChecked } from "../domain/events.ts"
+import type {
+  CheckedReview,
+  TaskReviewChecked,
+} from "../domain/task-ruling-events.ts"
 import { memberName } from "../domain/member-name.ts"
 import { StepOutcome } from "../domain/outcomes.ts"
 import { reversiblyPrintable } from "../domain/printable.ts"
@@ -35,13 +38,20 @@ export const taskReviewCheckLines = (
     reversiblyPrintable,
   )
 
-/** The review's line, and the HEAD now when it differs from the reviewed one. */
+/**
+ * The review's line, and the HEAD now when it differs from the reviewed one.
+ */
 const reviewLines = (
   review: CheckedReview,
   check: TaskReviewChecked,
 ): ReadonlyArray<string> => [
-  `task review: ${review.opId} ${memberName(StepOutcome.members, review.outcome)} at HEAD ${review.headRevision}`,
+  `task review: ${review.opId} ${outcomeName(review)} ` +
+    `at HEAD ${review.headRevision}`,
   ...(review.headRevision === check.headNow
     ? []
     : [`HEAD now: ${check.headNow}`]),
 ]
+
+/** The name of a checked review's outcome as the report prints it. */
+const outcomeName = (review: CheckedReview) =>
+  memberName(StepOutcome.members, review.outcome)

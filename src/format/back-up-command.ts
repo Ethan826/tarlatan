@@ -7,9 +7,12 @@ import type {
   RateLimitedAttempt,
   RateLimitedReport,
 } from "../domain/rate-limited-attempt.ts"
-import type { BackUpTarget } from "../domain/session.ts"
+import type { BackUpTarget } from "../domain/session-commands.ts"
 
-/** The word that names the session's open as a back-up's target on the command line; it never names an attempt. */
+/**
+ * The word that names the session's open as a back-up's target on the command
+ * line; it never names an attempt.
+ */
 export const openTargetWord = "open"
 
 /**
@@ -19,7 +22,10 @@ export const openTargetWord = "open"
 export const backUpCommand = (target: BackUpTarget): string =>
   `back-up ${targetWord(target)} --note <reason> --attest`
 
-/** A rate-limited attempt as status shows it: its target rendered as the {@link backUpCommand} to it. */
+/**
+ * A rate-limited attempt as status shows it: its target rendered as the
+ * {@link backUpCommand} to it.
+ */
 export const rateLimitedReport = (
   attempt: RateLimitedAttempt,
 ): RateLimitedReport => ({
@@ -29,7 +35,10 @@ export const rateLimitedReport = (
   backUp: backUpCommand(attempt.target),
 })
 
-/** How the command line names `target`: the open's word, or the attempt's operation id. */
+/**
+ * How the command line names `target`: the open's word, or the attempt's
+ * operation id.
+ */
 const targetWord = (target: BackUpTarget): string =>
   Match.value(target).pipe(
     Match.tag("BackUpToOpen", () => openTargetWord),

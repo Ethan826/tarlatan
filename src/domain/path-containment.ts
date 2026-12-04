@@ -86,7 +86,9 @@ export interface FileIdentity {
  */
 export type IdentityLookup = (path: string) => Option.Option<FileIdentity>
 
-/** Whether two identities name one entry: the same device and the same inode. */
+/**
+ * Whether two identities name one entry: the same device and the same inode.
+ */
 export const sameIdentity =
   (left: FileIdentity) =>
   (right: FileIdentity): boolean =>

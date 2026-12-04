@@ -10,13 +10,14 @@
 // force (dogfood-18 owner ruling 3), the stop rule for a denied effect, the
 // design's five questions, and the findings block format the review brief
 // ends with. The stop rule is the review
-// brief's, from denials.ts. It does no I/O and writes nothing that was not passed in,
-// apart from its own fixed wording.
+// brief's, from denials.ts. It does no I/O and writes nothing that was not
+// passed in, apart from its own fixed wording.
 import { Array, Formatter, Match, String } from "effect"
 import type { Revision } from "../domain/ids.ts"
 import type { ReviewedWorktree } from "../domain/task-review-events.ts"
 import type { TaskRulingAdded } from "../domain/task-ruling-events.ts"
-import { findingsBlockFormat, freshSession } from "./brief.ts"
+import { findingsBlockFormat } from "./brief-instructions.ts"
+import { freshSession } from "./brief.ts"
 import { stopRule } from "./denials.ts"
 
 /** What separates the lines of a paragraph. */
@@ -28,9 +29,13 @@ const paragraphBreak = "\n\n"
 /** What the brief says in place of a task that is empty. */
 const emptyText = "(empty)"
 
-/** The brief's lead sentence (owner ruling 4): who the reviewer is and what it reviews. */
+/**
+ * The brief's lead sentence (owner ruling 4): who the reviewer is and what it
+ * reviews.
+ */
 const lead =
-  "You are the task reviewer: you review one task file before an implementer is given it."
+  "You are the task reviewer: you review one task file before an " +
+  "implementer is given it."
 
 /** The design's five questions (design "The task-review brief"). */
 const questions = Array.join(
@@ -49,9 +54,12 @@ const questions = Array.join(
   lineBreak,
 )
 
-/** The lead of "Your reply", before the findings block format on the same line. */
+/**
+ * The lead of "Your reply", before the findings block format on the same line.
+ */
 const replyLead =
-  "Answer the five questions, each finding citing the file and line it rests on."
+  "Answer the five questions, each finding citing the file and line " +
+  "it rests on."
 
 /**
  * The line before the include copies' paths: they are the drafter's
@@ -62,7 +70,10 @@ const includesIntroduction =
   "These files are the drafter's material: check what they say rather than\n" +
   "trust it. Each include file, by the path of its copy, as a JSON string:"
 
-/** What the brief says when the task review has no include, or the task no ruling in force. */
+/**
+ * What the brief says when the task review has no include, or the task no
+ * ruling in force.
+ */
 const noneText = "None."
 
 /**
@@ -92,9 +103,15 @@ export interface TaskReviewBriefInput {
    * owner's ruling R4, F3).
    */
   readonly headRevision: Revision
-  /** Whether the worktree held changes beyond HEAD when the review's observation ran (owner ruling R4, F3). */
+  /**
+   * Whether the worktree held changes beyond HEAD when the review's observation
+   * ran (owner ruling R4, F3).
+   */
   readonly worktree: ReviewedWorktree
-  /** The task path's rulings in force, in task-ruling order (dogfood-18 owner ruling 3). */
+  /**
+   * The task path's rulings in force, in task-ruling order (dogfood-18 owner
+   * ruling 3).
+   */
   readonly rulings: ReadonlyArray<TaskRulingAdded>
 }
 
@@ -144,12 +161,16 @@ const section = (heading: string, body: string) =>
  */
 const readScope = (head: Revision, worktree: ReviewedWorktree) =>
   "The working directory is the repository's supervisor worktree, which you\n" +
-  "read live, as it is now. Read only inside it and the include files listed\n" +
+  "read live, as it is now. Read only inside it and the include files " +
+  "listed\n" +
   "below, and nothing else. Change nothing.\n" +
   "When this review began, tarlatan observed the worktree at\n" +
   `${observedText(head, worktree)}. It may have changed since.`
 
-/** The observed revision, with the worktree's state then: clean, or HEAD plus uncommitted changes. */
+/**
+ * The observed revision, with the worktree's state then: clean, or HEAD plus
+ * uncommitted changes.
+ */
 const observedText = (head: Revision, worktree: ReviewedWorktree) =>
   Match.valueTags(worktree, {
     WorktreeClean: () => `revision ${head}, clean`,
@@ -164,10 +185,15 @@ const observedText = (head: Revision, worktree: ReviewedWorktree) =>
  */
 const taskText = (task: string) => (String.isEmpty(task) ? emptyText : task)
 
-/** The include copies' paths, one per line, or the statement that there are none. */
+/**
+ * The include copies' paths, one per line, or the statement that there are
+ * none.
+ */
 const includesText = (copies: ReadonlyArray<string>) =>
   Array.isReadonlyArrayNonEmpty(copies)
-    ? `${includesIntroduction}${paragraphBreak}${Array.join(Array.map(copies, includeLine), lineBreak)}`
+    ? includesIntroduction +
+      paragraphBreak +
+      Array.join(Array.map(copies, includeLine), lineBreak)
     : noneText
 
 /** One include copy's line: its path as a JSON string. */
@@ -180,7 +206,9 @@ const includeLine = (copy: string) => `- ${Formatter.formatJson(copy)}`
  */
 const rulingsText = (rulings: ReadonlyArray<TaskRulingAdded>) =>
   Array.isReadonlyArrayNonEmpty(rulings)
-    ? `${rulingsIntroduction}${paragraphBreak}${Array.join(Array.map(rulings, rulingEntry), paragraphBreak)}`
+    ? rulingsIntroduction +
+      paragraphBreak +
+      Array.join(Array.map(rulings, rulingEntry), paragraphBreak)
     : noneText
 
 /**
@@ -189,7 +217,8 @@ const rulingsText = (rulings: ReadonlyArray<TaskRulingAdded>) =>
  * text exactly as recorded on the lines after.
  */
 const rulingEntry = (ruling: TaskRulingAdded) =>
-  `${ruling.rulingId}, made at digest ${ruling.taskSha256}, settles ${settlesText(ruling.settles)}:` +
+  `${ruling.rulingId}, made at digest ${ruling.taskSha256}, ` +
+  `settles ${settlesText(ruling.settles)}:` +
   `${lineBreak}${ruling.text}`
 
 /** The settled ids as JSON strings joined by `, `, or `none`. */

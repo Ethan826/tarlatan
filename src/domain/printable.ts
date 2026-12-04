@@ -1,12 +1,12 @@
 // Text made safe to print to a terminal (A9, F7; the owner's ruling
-// R3(b); dogfood-14 review 2 F1, review 3 F2 and review 5 F1, F2). `tl-test`'s output tail
-// and `next`'s text both print values that came from outside tarlatan (a
-// test's output, a reviewer's finding ids and severities, a path), so
-// both keep the same characters off the terminal. The tail replaces each
+// R3(b); dogfood-14 review 2 F1, review 3 F2 and review 5 F1, F2). `tl-test`'s
+// output tail and `next`'s text both print values that came from outside
+// tarlatan (a test's output, a reviewer's finding ids and severities, a path),
+// so both keep the same characters off the terminal. The tail replaces each
 // with `?`; `next` writes each as an escape that reads back to the one
-// character, since two finding ids must never print alike. Domain holds
-// it because Format and Features both print with it, and Format may
-// import only Domain.
+// character, since two finding ids must never print alike. Domain holds it
+// because Format and Features both print with it, and Format may import only
+// Domain.
 import { Array as Arr, Formatter, Match, Option, String } from "effect"
 
 /**
@@ -34,7 +34,10 @@ const copyableAlphabet = /^[A-Za-z0-9._-]+$/u
 /** The character an unsafe one prints as. */
 export const unsafeReplacement = "?"
 
-/** What starts an escape in {@link reversiblyPrintable}'s text; itself printed doubled. */
+/**
+ * What starts an escape in {@link reversiblyPrintable}'s text; itself printed
+ * doubled.
+ */
 export const escapeMark = "\\"
 
 /** The base of an escaped character's code point. */
@@ -92,7 +95,10 @@ export const printableJsonString = (text: string): string =>
 /** The hexadecimal digits of one JSON `\u` escape. */
 const jsonEscapeDigits = 4
 
-/** One character of a JSON literal, written as `\u` escapes of its code units when it is unsafe. */
+/**
+ * One character of a JSON literal, written as `\u` escapes of its code units
+ * when it is unsafe.
+ */
 const jsonEscaped = (character: string): string =>
   isUnsafe(character)
     ? Arr.join(Arr.map(codeUnitsOf(character), codeUnitEscape), "")
@@ -104,7 +110,11 @@ const codeUnitsOf = (character: string): ReadonlyArray<number> =>
 
 /** One UTF-16 code unit as a JSON escape, `\u007f` for DEL. */
 const codeUnitEscape = (unit: number): string =>
-  `${escapeMark}u${String.padStart(jsonEscapeDigits, "0")(unit.toString(hexadecimal))}`
+  `${escapeMark}u${paddedHex(unit)}`
+
+/** A code unit in hexadecimal, zero-padded to the JSON escape's digits. */
+const paddedHex = (unit: number): string =>
+  String.padStart(jsonEscapeDigits, "0")(unit.toString(hexadecimal))
 
 /** One character as {@link reversiblyPrintable} prints it. */
 const escaped = (character: string): string =>
@@ -119,4 +129,8 @@ const isUnsafe = (character: string): boolean => unsafeCharacter.test(character)
 
 /** One character written as its code point, `\u{1b}` for escape. */
 const codePointEscape = (character: string): string =>
-  `${escapeMark}u{${Option.getOrElse(Option.fromNullishOr(character.codePointAt(0)), () => 0).toString(hexadecimal)}}`
+  `${escapeMark}u{${codePointOf(character).toString(hexadecimal)}}`
+
+/** The code point of a character's first position; 0 for an empty string. */
+const codePointOf = (character: string): number =>
+  Option.getOrElse(Option.fromNullishOr(character.codePointAt(0)), () => 0)

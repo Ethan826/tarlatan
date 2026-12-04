@@ -85,17 +85,21 @@ export class NextAllowed extends Schema.TaggedClass<NextAllowed>()(
   {},
 ) {}
 
+const nextAllowedWithWaiveClass = Schema.TaggedClass<NextAllowedWithWaive>()
 /**
  * The rules allow the launch only through the waiver step: a quota hold
  * of its client is in place, so it runs with `--waive` (dogfood-14 owner
  * ruling 2).
  */
-export class NextAllowedWithWaive extends Schema.TaggedClass<NextAllowedWithWaive>()(
+export class NextAllowedWithWaive extends nextAllowedWithWaiveClass(
   "NextAllowedWithWaive",
   {},
 ) {}
 
-/** The rules refuse the command now; `refusals` are the tags of their reasons, in the rules' order. */
+/**
+ * The rules refuse the command now; `refusals` are the tags of their reasons,
+ * in the rules' order.
+ */
 export class NextRefused extends Schema.TaggedClass<NextRefused>()(
   "NextRefused",
   {
@@ -112,7 +116,10 @@ export const NextVerdict = Schema.Union([
 /** A verdict `next` shows; see {@link NextVerdict}. */
 export type NextVerdict = typeof NextVerdict.Type
 
-/** One command, with the arguments `next` judged it with, and the rules' verdict. */
+/**
+ * One command, with the arguments `next` judged it with, and the rules'
+ * verdict.
+ */
 export class JudgedCommand extends Schema.TaggedClass<JudgedCommand>()(
   "JudgedCommand",
   {
@@ -121,11 +128,12 @@ export class JudgedCommand extends Schema.TaggedClass<JudgedCommand>()(
   },
 ) {}
 
+const noIncompleteAttemptClass = Schema.TaggedClass<NoIncompleteAttempt>()
 /**
  * The `step-ended` line when the session has no incomplete attempt: no
  * operation to name, so no verdict is judged (dogfood-14 owner ruling 3).
  */
-export class NoIncompleteAttempt extends Schema.TaggedClass<NoIncompleteAttempt>()(
+export class NoIncompleteAttempt extends noIncompleteAttemptClass(
   "NoIncompleteAttempt",
   {},
 ) {}

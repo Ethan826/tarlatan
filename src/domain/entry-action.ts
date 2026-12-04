@@ -19,7 +19,9 @@ export class RegularFileKind extends Data.TaggedClass(
 /** A directory. */
 export class DirectoryKind extends Data.TaggedClass("DirectoryKind")<object> {}
 
-/** A FIFO (named pipe), which blocks a reader that opens it without O_NONBLOCK. */
+/**
+ * A FIFO (named pipe), which blocks a reader that opens it without O_NONBLOCK.
+ */
 export class FifoKind extends Data.TaggedClass("FifoKind")<object> {}
 
 /** A Unix domain socket. */
@@ -35,10 +37,16 @@ export class BlockDeviceKind extends Data.TaggedClass(
   "BlockDeviceKind",
 )<object> {}
 
-/** A file type that is none of the others, such as one a platform defines beyond POSIX's. */
+/**
+ * A file type that is none of the others, such as one a platform defines beyond
+ * POSIX's.
+ */
 export class UnknownKind extends Data.TaggedClass("UnknownKind")<object> {}
 
-/** The kind of entry `lstat` reports at a path, decoded by Runtime from its st_mode. */
+/**
+ * The kind of entry `lstat` reports at a path, decoded by Runtime from its
+ * st_mode.
+ */
 export type EntryKind =
   | SymbolicLinkKind
   | RegularFileKind
@@ -49,10 +57,14 @@ export type EntryKind =
   | BlockDeviceKind
   | UnknownKind
 
-/** Read the symbolic link's text with `readlink`; its target is never opened. */
+/**
+ * Read the symbolic link's text with `readlink`; its target is never opened.
+ */
 export class ReadLinkText extends Data.TaggedClass("ReadLinkText")<object> {}
 
-/** Open the regular file with O_NOFOLLOW and read it through that descriptor. */
+/**
+ * Open the regular file with O_NOFOLLOW and read it through that descriptor.
+ */
 export class OpenRegularFile extends Data.TaggedClass(
   "OpenRegularFile",
 )<object> {}

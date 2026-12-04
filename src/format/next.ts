@@ -8,12 +8,10 @@
 // schema. The command words are the parser's spelling (`back-up open`
 // through `openTargetWord`).
 import { Array as Arr, Match, Option, Schema } from "effect"
-import { findingReference, qualifiedFindingId } from "../domain/findings.ts"
+import { qualifiedFindingId } from "../domain/findings.ts"
 import type { OpId } from "../domain/ids.ts"
 import { memberName } from "../domain/member-name.ts"
 import {
-  type AwaitedFinding,
-  type AwaitedReview,
   type LastAttempt,
   type NextLine,
   NextReport,
@@ -28,6 +26,8 @@ import { StepOutcome } from "../domain/outcomes.ts"
 import { copyableArgument, reversiblyPrintable } from "../domain/printable.ts"
 import type { SessionCommand } from "../domain/session.ts"
 import { openTargetWord } from "./back-up-command.ts"
+import { none, unprintableMark, reviewLines } from "./next-findings.ts"
+export { none, unprintableMark } from "./next-findings.ts"
 
 /**
  * The one statement of what every verdict presumes (dogfood-14 owner
@@ -36,11 +36,11 @@ import { openTargetWord } from "./back-up-command.ts"
 export const presumption =
   "judged presuming the lock, --attest and a passing snapshot"
 
-/** `next`'s report as JSON: {@link NextReport} through its JSON codec, which decodes what it encodes. */
+/**
+ * `next`'s report as JSON: {@link NextReport} through its JSON codec, which
+ * decodes what it encodes.
+ */
 export const NextReportJson = Schema.toCodecJson(NextReport)
-
-/** What a line says when the report has nothing to show there. */
-const none = "none"
 
 /**
  * The argument `task review` and `task ruling add --task` are shown with:
@@ -48,17 +48,6 @@ const none = "none"
  * owner ruling 8).
  */
 const placeholderTaskFile = "<task file>"
-
-/**
- * What follows a finding whose id is not made only of A-Z a-z 0-9 . _ -
- * (Domain's `copyableArgument`), or stands in for such an id as an
- * `overrule` argument: the id as shown is for reading only, since typed
- * or pasted back through a shell it could name a different id
- * (dogfood-14 review 4 F1, review 5 F1 and F2, the owner's rulings R7 and
- * R8).
- */
-export const unprintableMark =
-  "(id has unprintable characters; no argument offered: take it from the findings file)"
 
 /**
  * `report` as the owner reads it: one item per line, the lines joined by
@@ -83,7 +72,10 @@ export const renderNext = (report: NextReport): string =>
     "\n",
   )
 
-/** The lines for a state directory with no log: what is missing, and that nothing was judged. */
+/**
+ * The lines for a state directory with no log: what is missing, and that
+ * nothing was judged.
+ */
 const missingLines = (missing: NextStateMissing): ReadonlyArray<string> => [
   `state: missing; no project log at ${missing.logPath}`,
   `state directory: ${missing.stateDir}`,
@@ -117,50 +109,23 @@ const sessionText = (session: NextSession) =>
 
 /** The last attempt: role, operation, outcome and whether it is usable. */
 const attemptText = (attempt: LastAttempt) =>
-  `${attempt.role} ${attempt.opId} ${memberName(StepOutcome.members, attempt.outcome)} ${
+  `${attempt.role} ${attempt.opId} ${outcomeName(attempt.outcome)} ${
     attempt.usable ? "usable" : "unusable"
   }`
 
+/** The name of a step outcome as `next` prints it. */
+const outcomeName = (outcome: StepOutcome) =>
+  memberName(StepOutcome.members, outcome)
+
 /** The rounds: used, limit and remaining. */
 const roundsText = (rounds: NextRounds) =>
-  `${String(rounds.used)} used of ${String(rounds.limit)}, ${String(rounds.remaining)} remaining`
-
-/** The awaited review's line, then one line per finding; one line saying none with no review. */
-const reviewLines = (
-  review: Option.Option<AwaitedReview>,
-): ReadonlyArray<string> =>
-  Option.match(review, {
-    onNone: () => [`awaited review: ${none}`],
-    onSome: (awaited) => [
-      `awaited review: ${awaited.opId}`,
-      ...Arr.map(awaited.findings, findingText),
-    ],
-  })
+  `${String(rounds.used)} used of ${String(rounds.limit)}, ` +
+  `${String(rounds.remaining)} remaining`
 
 /**
- * One finding: its qualified id, severity and whether it is overruled.
- * An id not made only of A-Z a-z 0-9 . _ - is shown escaped for reading
- * and marked with {@link unprintableMark}: no argument is offered for it
- * (the owner's rulings R7 and R8).
+ * One command line: its words and its verdict, or the step-ended line with no
+ * incomplete attempt.
  */
-const findingText = (finding: AwaitedFinding) =>
-  `finding ${finding.qualifiedId} ${finding.severity} ${finding.overruled ? "overruled" : "open"}${
-    copyableQualifiedId(finding.qualifiedId) ? "" : ` ${unprintableMark}`
-  }`
-
-/**
- * Whether qualified id `word` may be offered as an argument: it names a
- * review's op and a finding id that {@link copyableArgument} allows. The op
- * id is of that alphabet already, so only the finding id can fail.
- */
-const copyableQualifiedId = (word: string): boolean => {
-  const reference = findingReference(word)
-  return (
-    Option.isSome(reference.reviewOpId) && copyableArgument(reference.findingId)
-  )
-}
-
-/** One command line: its words and its verdict, or the step-ended line with no incomplete attempt. */
 const lineText = (line: NextLine): string =>
   Match.valueTags(line, {
     JudgedCommand: (judged) =>
@@ -168,7 +133,9 @@ const lineText = (line: NextLine): string =>
     NoIncompleteAttempt: () => "step-ended: no incomplete attempt",
   })
 
-/** A verdict in words; a refusal lists its reasons' tags in the rules' order. */
+/**
+ * A verdict in words; a refusal lists its reasons' tags in the rules' order.
+ */
 const verdictText = (verdict: NextVerdict): string =>
   Match.valueTags(verdict, {
     NextAllowed: () => "allowed",

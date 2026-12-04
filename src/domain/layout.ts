@@ -14,7 +14,9 @@ export const CanonicalLayout = Schema.Struct({
   supervisor: Schema.String,
   ledgerDir: Schema.String,
 })
-/** The canonical paths the layout rules compare; see {@link CanonicalLayout}. */
+/**
+ * The canonical paths the layout rules compare; see {@link CanonicalLayout}.
+ */
 export type CanonicalLayout = typeof CanonicalLayout.Type
 
 /**

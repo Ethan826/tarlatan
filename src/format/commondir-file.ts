@@ -14,7 +14,10 @@ const carriageReturn = "\r"
 /** The length of one line end. */
 const lineEndLength = 1
 
-/** `text` with every trailing newline and carriage return removed, as git reads the file. */
+/**
+ * `text` with every trailing newline and carriage return removed, as git reads
+ * the file.
+ */
 const withoutLineEnds = (text: string): string =>
   String.endsWith(newline)(text) || String.endsWith(carriageReturn)(text)
     ? withoutLineEnds(String.slice(0, -lineEndLength)(text))

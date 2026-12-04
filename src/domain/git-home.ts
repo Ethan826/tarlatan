@@ -24,7 +24,9 @@ export class HomeFound extends Schema.TaggedClass<HomeFound>()("HomeFound", {
   entries: Schema.Int,
 }) {}
 
-/** The path could not be inspected or created; `reason` is the error's message. */
+/**
+ * The path could not be inspected or created; `reason` is the error's message.
+ */
 export class HomeUnreadable extends Schema.TaggedClass<HomeUnreadable>()(
   "HomeUnreadable",
   {

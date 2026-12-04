@@ -7,13 +7,18 @@
 // command as one argument, byte for byte.
 import { String } from "effect"
 
-/** Text that needs no quoting: letters, digits and `_@%+=:,./-`, at least one. */
+/**
+ * Text that needs no quoting: letters, digits and `_@%+=:,./-`, at least one.
+ */
 const plainWord = /^[A-Za-z0-9_@%+=:,./-]+$/u
 
 /** The single quote that opens and closes a quoted word. */
 const singleQuote = "'"
 
-/** An apostrophe inside a quoted word: close the quotes, an escaped quote, open them again. */
+/**
+ * An apostrophe inside a quoted word: close the quotes, an escaped quote, open
+ * them again.
+ */
 const quotedApostrophe = "'\\''"
 
 /**
@@ -24,4 +29,8 @@ const quotedApostrophe = "'\\''"
 export const shellWord = (text: string): string =>
   plainWord.test(text)
     ? text
-    : `${singleQuote}${String.replaceAll(singleQuote, quotedApostrophe)(text)}${singleQuote}`
+    : singleQuote + escapeApostrophes(text) + singleQuote
+
+/** `text` with each apostrophe closed, escaped and reopened. */
+const escapeApostrophes = (text: string): string =>
+  String.replaceAll(singleQuote, quotedApostrophe)(text)

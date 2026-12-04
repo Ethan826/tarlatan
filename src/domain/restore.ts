@@ -52,7 +52,10 @@ export class RestoreUnverified extends Schema.TaggedClass<RestoreUnverified>()(
   },
 ) {}
 
-/** What the restore's steps came to; see {@link Restored}, {@link RestoreIncomplete}, {@link RestoreUnverified}. */
+/**
+ * What the restore's steps came to; see {@link Restored},
+ * {@link RestoreIncomplete}, {@link RestoreUnverified}.
+ */
 export const RestoreResult = Schema.Union([
   Restored,
   RestoreIncomplete,

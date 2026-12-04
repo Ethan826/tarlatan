@@ -69,7 +69,10 @@ export const streamEventWith =
       ? outcomeIn(envelope, decode)
       : Result.succeed(Option.none<A>())
 
-/** An outcome-bearing event decoded with `decode`; a failure's reason names the line. */
+/**
+ * An outcome-bearing event decoded with `decode`; a failure's reason names the
+ * line.
+ */
 const outcomeIn = <A>(
   envelope: EventEnvelope,
   decode: (value: unknown) => Result.Result<A, { readonly message: string }>,

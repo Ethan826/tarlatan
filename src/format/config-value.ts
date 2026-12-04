@@ -10,8 +10,9 @@ const lineEnd = "\n"
 /** The number of lines a single value prints. */
 const oneLine = 1
 
+const configValueUndecodableClass = Schema.TaggedError<ConfigValueUndecodable>()
 /** Output that is not one value on one line, with the reason. */
-export class ConfigValueUndecodable extends Schema.TaggedError<ConfigValueUndecodable>()(
+export class ConfigValueUndecodable extends configValueUndecodableClass(
   "ConfigValueUndecodable",
   {
     reason: Schema.String,
@@ -29,8 +30,9 @@ const undecodable = () =>
 /**
  * Decodes `git config --get`'s stdout into the value: `reftable\n` is
  * `reftable`. Never use it to learn which ref storage git uses: merged
- * config can disagree with git there (review 3 F3 re-review). Empty output, a missing final newline, more than one line,
- * or an empty value fails with {@link ConfigValueUndecodable}.
+ * config can disagree with git there (review 3 F3 re-review). Empty output, a
+ * missing final newline, more than one line, or an empty value fails with
+ * {@link ConfigValueUndecodable}.
  */
 export const decodeConfigValue = (
   output: string,

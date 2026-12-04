@@ -8,19 +8,16 @@
 // (AGENTS.md, "Closed vocabularies"); each decoded entry carries Domain's
 // `TreeEntryTypes` value instead.
 import { Array as Arr, Record, Result, Schema, String } from "effect"
-import type {
-  GitResult,
-  TreeEntry,
-  TreeEntryType,
-  TreeRun,
-} from "../domain/attributes.ts"
+import type { GitResult } from "../domain/tree-reading.ts"
+import type { TreeEntry, TreeRun } from "../domain/attributes.ts"
+import type { TreeEntryType } from "../domain/attributes.ts"
+import { TreeEntries } from "../domain/attributes.ts"
 import {
-  TreeEntries,
   TreeEntryMode,
-  TreeEntryTypes,
   TreeNotListed,
   TreeUndecodable,
-} from "../domain/attributes.ts"
+} from "../domain/tree-reading.ts"
+import { TreeEntryTypes } from "../domain/attributes.ts"
 import { Revision } from "../domain/ids.ts"
 import { GitText } from "../domain/worktree.ts"
 
@@ -99,11 +96,17 @@ export const decodeTreeRun = (run: GitResult): TreeRun =>
 const decodeListing = (text: string) =>
   Result.flatMap(Result.flatMap(decodeListingText(text), recordsOf), entriesOf)
 
-/** The records of NUL-terminated text, each checked against {@link recordPattern}. */
+/**
+ * The records of NUL-terminated text, each checked against
+ * {@link recordPattern}.
+ */
 const recordsOf = (text: string) =>
   decodeRecords(Arr.dropRight(String.split(text, recordEnd), 1))
 
-/** The checked records split into their four fields, decoded, and given Domain's types. */
+/**
+ * The checked records split into their four fields, decoded, and given Domain's
+ * types.
+ */
 const entriesOf = (records: ReadonlyArray<string>) =>
   Result.map(decodeGitRecords(Arr.map(records, fieldsOf)), Arr.map(entryOf))
 
@@ -117,7 +120,10 @@ const fieldsOf = (record: string) => {
   return { mode, type, object, path: Arr.join(path, pathSeparator) }
 }
 
-/** A decoded record as Domain's entry, its git type mapped to {@link TreeEntryTypes}. */
+/**
+ * A decoded record as Domain's entry, its git type mapped to
+ * {@link TreeEntryTypes}.
+ */
 const entryOf = (record: typeof GitRecord.Type): TreeEntry => ({
   ...record,
   type: entryTypes[record.type],

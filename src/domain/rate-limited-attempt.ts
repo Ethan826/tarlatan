@@ -6,7 +6,7 @@
 import { Schema } from "effect"
 import { OpId } from "./ids.ts"
 import { Role } from "./roles.ts"
-import { BackUpTarget } from "./session.ts"
+import { BackUpTarget } from "./session-commands.ts"
 import { Window } from "./window.ts"
 
 /**
@@ -24,7 +24,10 @@ export const RateLimitedAttempt = Schema.Struct({
   target: BackUpTarget,
 })
 
-/** A rate-limited attempt as Features selects it; see {@link RateLimitedAttempt}. */
+/**
+ * A rate-limited attempt as Features selects it; see
+ * {@link RateLimitedAttempt}.
+ */
 export type RateLimitedAttempt = typeof RateLimitedAttempt.Type
 
 /**

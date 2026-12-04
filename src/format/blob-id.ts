@@ -7,9 +7,11 @@
 // this module holds only git's framing and the hex encoding. Checked
 // against `git hash-object` in `test/format/blob-id.test.ts`.
 import { Hex } from "effect/encoding"
-import type { GitResult } from "../domain/attributes.ts"
+import type { GitResult } from "../domain/tree-reading.ts"
 
-/** The digest of the concatenation of `parts`, each string taken as UTF-8 bytes. */
+/**
+ * The digest of the concatenation of `parts`, each string taken as UTF-8 bytes.
+ */
 export type Sha1 = (parts: ReadonlyArray<string | Uint8Array>) => Uint8Array
 
 /** The object type word that begins a blob's header (gitformat-loose). */

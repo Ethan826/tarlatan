@@ -74,7 +74,10 @@ export const ClientExit = Schema.Struct({
 /** How a client's leader ended; see {@link ClientExit}. */
 export type ClientExit = typeof ClientExit.Type
 
-/** A process with the recorded leader's pid is listed with the recorded start time. */
+/**
+ * A process with the recorded leader's pid is listed with the recorded start
+ * time.
+ */
 export class LeaderListed extends Schema.TaggedClass<LeaderListed>()(
   "LeaderListed",
   {},
@@ -105,11 +108,12 @@ export class LeaderIdReused extends Schema.TaggedClass<LeaderIdReused>()(
   },
 ) {}
 
+const leaderStartUnrecordedClass = Schema.TaggedClass<LeaderStartUnrecorded>()
 /**
  * A process with the recorded leader's pid is listed, but no start time
  * was recorded, so whether it is the leader cannot be told.
  */
-export class LeaderStartUnrecorded extends Schema.TaggedClass<LeaderStartUnrecorded>()(
+export class LeaderStartUnrecorded extends leaderStartUnrecordedClass(
   "LeaderStartUnrecorded",
   { startedAt: StartTime },
 ) {}
@@ -177,7 +181,10 @@ export class UndecodableLine extends Schema.TaggedClass<UndecodableLine>()(
   },
 ) {}
 
-/** One line of a client's stdout: its text when its bytes are UTF-8, or an {@link UndecodableLine}. */
+/**
+ * One line of a client's stdout: its text when its bytes are UTF-8, or an
+ * {@link UndecodableLine}.
+ */
 export type StdoutLine = Result.Result<string, UndecodableLine>
 
 /**
@@ -193,7 +200,10 @@ export class ClientStartFailed extends Schema.TaggedError<ClientStartFailed>()(
   },
 ) {}
 
-/** The process listing could not be read: `ps` did not start, exited non-zero or was signaled. */
+/**
+ * The process listing could not be read: `ps` did not start, exited non-zero or
+ * was signaled.
+ */
 export class ProcessReadFailed extends Schema.TaggedError<ProcessReadFailed>()(
   "ProcessReadFailed",
   {
@@ -201,12 +211,14 @@ export class ProcessReadFailed extends Schema.TaggedError<ProcessReadFailed>()(
   },
 ) {}
 
+const processListingUndecodableClass =
+  Schema.TaggedError<ProcessListingUndecodable>()
 /**
  * A process listing did not have the expected shape: a missing final
  * newline, a wrong header, or a row that does not decode. `reason` names
  * the offending line.
  */
-export class ProcessListingUndecodable extends Schema.TaggedError<ProcessListingUndecodable>()(
+export class ProcessListingUndecodable extends processListingUndecodableClass(
   "ProcessListingUndecodable",
   { reason: Schema.String },
 ) {}

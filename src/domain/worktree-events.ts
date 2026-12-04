@@ -36,13 +36,18 @@ export class TrancheEnded extends Schema.TaggedClass<TrancheEnded>()(
   { tranche: TrancheId, end: TrancheEnd },
 ) {}
 
-/** The project is bound to the ledger at `path` (design "Where the ledger lives"). */
+/**
+ * The project is bound to the ledger at `path` (design "Where the ledger
+ * lives").
+ */
 export class LedgerBound extends Schema.TaggedClass<LedgerBound>()(
   "LedgerBound",
   { path: pathText },
 ) {}
 
-/** About to create the supervisor worktree at `path` on `branch` from `base`. */
+/**
+ * About to create the supervisor worktree at `path` on `branch` from `base`.
+ */
 export class WorktreeIntended extends Schema.TaggedClass<WorktreeIntended>()(
   "WorktreeIntended",
   { path: pathText, branch: pathText, base: Revision },

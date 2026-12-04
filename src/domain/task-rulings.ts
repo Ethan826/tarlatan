@@ -25,7 +25,10 @@ export const TaskReviewSetting = Schema.Struct({
 /** The task-review setting; see {@link TaskReviewSetting}. */
 export type TaskReviewSetting = typeof TaskReviewSetting.Type
 
-/** The setting when the configuration names no `taskReview`: Codex, and no review required. */
+/**
+ * The setting when the configuration names no `taskReview`: Codex, and no
+ * review required.
+ */
 export const defaultTaskReviewSetting: TaskReviewSetting = {
   client: Clients.Codex,
   required: false,
@@ -74,12 +77,14 @@ export class TaskRulingUnknown extends Schema.TaggedError<TaskRulingUnknown>()(
   },
 ) {}
 
+const rulingSupersededAlreadyClass =
+  Schema.TaggedError<TaskRulingSupersededAlready>()
 /**
  * `--supersedes` names `rulingId` of the task path `taskPath`, which the
  * later ruling `supersededBy` already superseded (dogfood-18 owner ruling
  * 1): a ruling is superseded once. Nothing was appended.
  */
-export class TaskRulingSupersededAlready extends Schema.TaggedError<TaskRulingSupersededAlready>()(
+export class TaskRulingSupersededAlready extends rulingSupersededAlreadyClass(
   "TaskRulingSupersededAlready",
   {
     taskPath: Schema.String,
@@ -88,6 +93,7 @@ export class TaskRulingSupersededAlready extends Schema.TaggedError<TaskRulingSu
   },
 ) {}
 
+const taskFindingNotRecordedClass = Schema.TaggedError<TaskFindingNotRecorded>()
 /**
  * `--settles` names finding `findingId` of review `reviewOpId`, which is
  * not a decoded finding of a recorded task review of the task path
@@ -95,7 +101,7 @@ export class TaskRulingSupersededAlready extends Schema.TaggedError<TaskRulingSu
  * path has that op id, at any digest, or the review recorded no such
  * finding. Nothing was appended.
  */
-export class TaskFindingNotRecorded extends Schema.TaggedError<TaskFindingNotRecorded>()(
+export class TaskFindingNotRecorded extends taskFindingNotRecordedClass(
   "TaskFindingNotRecorded",
   {
     taskPath: Schema.String,

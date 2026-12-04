@@ -55,7 +55,8 @@ export type ProviderPolicy = typeof ProviderPolicy.Type
  * - `dropTolerancePoints`: a joining reading lower than the period's
  *   highest by more than this is listed as a drop, for display.
  * - `minEstimatePoints`: the floor on every reservation and admission
- *   estimate, the same for every provider and window (O15), so a step that measured 0 still reserves something. It
+ * estimate, the same for every provider and window (O15), so a step that
+ * measured 0 still reserves something. It
  *   is a floor on the estimate, not a bound on what a step uses.
  */
 export const Policy = Schema.Struct({

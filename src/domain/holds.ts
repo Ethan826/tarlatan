@@ -10,9 +10,9 @@ import { Window } from "./window.ts"
 /**
  * The hold reasons, which are also the hold tags. Each hold is keyed by its
  * reason and is removed only by its own release event. A quota hold blocks
- * only its provider's steps; every other hold blocks every launch. Holds for quota,
- * approval, uncertain operations and failures stay distinct, and no timer
- * releases any of them (design "Holds (S7)").
+ * only its provider's steps; every other hold blocks every launch. Holds for
+ * quota, approval, uncertain operations and failures stay distinct, and no
+ * timer releases any of them (design "Holds (S7)").
  */
 export const HoldKinds = {
   Approval: "Approval",
@@ -59,7 +59,10 @@ export class Quota extends Schema.TaggedClass<Quota>()(HoldKinds.Quota, {
   ledgerSeq: LedgerSeq,
 }) {}
 
-/** Created when startup finds operation `opId` unsettled; released by reconciling or abandoning it. */
+/**
+ * Created when startup finds operation `opId` unsettled; released by
+ * reconciling or abandoning it.
+ */
 export class Uncertain extends Schema.TaggedClass<Uncertain>()(
   HoldKinds.Uncertain,
   { opId: OpId },
@@ -91,7 +94,10 @@ const atLeastOne = Schema.makeFilter<ReadonlyArray<string>>(
   (paths) => Arr.isReadonlyArrayNonEmpty(paths) || "at least one path",
 )
 
-/** Created when a protected-digest compare finds changes the tranche does not permit; `paths` lists them, at least one. */
+/**
+ * Created when a protected-digest compare finds changes the tranche does not
+ * permit; `paths` lists them, at least one.
+ */
 export class Protected extends Schema.TaggedClass<Protected>()(
   HoldKinds.Protected,
   { paths: Schema.Array(Schema.String).check(atLeastOne) },

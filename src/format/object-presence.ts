@@ -11,7 +11,10 @@ import { Option } from "effect"
 /** The exit code of `git cat-file -e` for an object that exists. */
 const presentExit = 0
 
-/** The exit code of `git cat-file -e` for a well-formed id whose object is missing. */
+/**
+ * The exit code of `git cat-file -e` for a well-formed id whose object is
+ * missing.
+ */
 const missingExit = 1
 
 /**

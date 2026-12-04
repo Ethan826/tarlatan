@@ -1,0 +1,106 @@
+// What each brief tells the agent to do: the findings block format, the
+// check commands line and the "What to do" body, apart from brief.ts
+// because they are the long fixed wording.
+import { Array, Option } from "effect"
+import { type TestBrief, testCommandsParagraphs } from "./test-brief.ts"
+import { lineBreak, paragraphBreak } from "./brief-layout.ts"
+
+/** The implementer's closing instruction. */
+export const implementInstruction =
+  "Carry out the task in the working directory. Do not commit. End your\n" +
+  "reply with a short handoff: what you changed, what you left undone, and\n" +
+  "what the reviewer should check."
+
+/** The corrector's closing instruction. */
+export const correctInstruction =
+  "Address each finding in the working directory. Do not commit. End your\n" +
+  "reply with a short handoff: what you changed for each finding and what\n" +
+  "you left open."
+
+/**
+ * The findings block format every reviewer is asked for: a final fenced
+ * `json` block holding an array of findings in the shape
+ * `decodeFindingsBlock` (findings.ts) accepts, with an example in that
+ * shape, the rule that each finding's id is distinct (a repeated id makes
+ * the block malformed; v0.2.0 design, "Commands and events"), and the rule
+ * that an empty array requests no changes (plan "Outcomes and usable
+ * attempts"). The review brief and the task-review brief both end with it
+ * (dogfood-17 owner ruling 4); it begins mid-line, after each brief's own
+ * lead sentence.
+ */
+export const findingsBlockFormat = Array.join(
+  [
+    "End your reply with a fenced code",
+    "block tagged json that holds an array of findings. Each finding is an",
+    'object with "id", "severity", an optional "file" and "summary", and',
+    "every value is a non-empty string. For example:",
+    "",
+    "```json",
+    "[",
+    "  {",
+    '    "id": "F1",',
+    '    "severity": "major",',
+    '    "file": "src/example.ts",',
+    '    "summary": "What is wrong, and why."',
+    "  }",
+    "]",
+    "```",
+    "",
+    "Each finding's \"id\" must be distinct from every other finding's id.",
+    "An empty array, [], means you request no changes.",
+  ],
+  lineBreak,
+)
+
+/**
+ * The reviewer's closing request: its lead sentence, then the
+ * {@link findingsBlockFormat} on the same line, byte for byte the request
+ * before the format was split out (dogfood-17 owner ruling 4).
+ */
+export const findingsRequest =
+  "Review the changes against the task. " + findingsBlockFormat
+
+/**
+ * The line that ends "What to do" when the configuration names check
+ * commands (dogfood-3b): the commands in configuration order, each in
+ * backticks, on one unwrapped line. The profile allows each as one exact
+ * Bash rule; the timeout is in milliseconds.
+ */
+const checkCommandsLine = (commands: ReadonlyArray<string>) =>
+  "You may run these check commands with the Bash tool, " +
+  "each exactly as written: " +
+  `${Array.join(
+    Array.map(commands, (command) => `\`${command}\``),
+    ", ",
+  )}. ` +
+  "They run in the Bash sandbox, with no network and the git " +
+  "directories read-only; " +
+  "give the Bash tool a timeout of 600000 ms."
+
+/**
+ * The body of "What to do": `instruction`, then a blank line and the
+ * check commands line when `checkCommands` is non-empty. With none it is
+ * `instruction` alone, byte for byte.
+ */
+const whatToDo = (instruction: string, checkCommands: ReadonlyArray<string>) =>
+  Array.isReadonlyArrayNonEmpty(checkCommands)
+    ? `${instruction}${paragraphBreak}${checkCommandsLine(checkCommands)}`
+    : instruction
+
+/**
+ * `whatToDo`, then, when `tests` is given, a blank line and the
+ * test commands' paragraphs (dogfood-11 ruling 10). Without `tests` it is
+ * `whatToDo` byte for byte.
+ */
+export const whatToDoWithTests = (
+  instruction: string,
+  checkCommands: ReadonlyArray<string>,
+  tests: TestBrief | undefined,
+) =>
+  Option.match(Option.fromNullishOr(tests), {
+    onNone: () => whatToDo(instruction, checkCommands),
+    onSome: (brief) =>
+      whatToDo(instruction, checkCommands) +
+      paragraphBreak +
+      testCommandsParagraphs(brief),
+  })

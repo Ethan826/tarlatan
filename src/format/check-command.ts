@@ -29,7 +29,10 @@ const plainCharacters = /^[A-Za-z0-9 ._/:=@+-]*$/
 const runs = (program: string) => (command: string) =>
   command === program || String.startsWith(`${program} `)(command)
 
-/** Each way a single command is refused, with what the reason says of it, in the order checked. */
+/**
+ * Each way a single command is refused, with what the reason says of it, in the
+ * order checked.
+ */
 const flaws: ReadonlyArray<readonly [(command: string) => boolean, string]> = [
   [String.isEmpty, "is empty"],
   [
@@ -56,7 +59,10 @@ export interface CheckCommandRefusal {
   readonly reason: string
 }
 
-/** The refusal of `command` for `why`, quoting it as a JSON string so an empty entry stays visible. */
+/**
+ * The refusal of `command` for `why`, quoting it as a JSON string so an empty
+ * entry stays visible.
+ */
 const refusalOf = (command: string, why: string): CheckCommandRefusal => ({
   command,
   reason: `the check command ${Formatter.formatJson(command)} ${why}`,

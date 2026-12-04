@@ -130,7 +130,9 @@ export const ClaudeApiRetry = Schema.Struct({
 /** A decoded `api_retry` event; see {@link ClaudeApiRetry}. */
 export type ClaudeApiRetry = typeof ClaudeApiRetry.Type
 
-/** Any Claude event decoded here: a result, a rate-limit event or an api_retry. */
+/**
+ * Any Claude event decoded here: a result, a rate-limit event or an api_retry.
+ */
 export const ClaudeEvent = Schema.Union([
   ClaudeResult,
   ClaudeRateLimitEvent,
@@ -146,7 +148,9 @@ export const decodeClaudeRateLimitEvent =
   Schema.decodeUnknownResult(ClaudeRateLimitEvent)
 /** Decodes an unknown value as a {@link ClaudeApiRetry}. */
 export const decodeClaudeApiRetry = Schema.decodeUnknownResult(ClaudeApiRetry)
-/** Decodes an unknown value as any {@link ClaudeEvent}; other event types fail. */
+/**
+ * Decodes an unknown value as any {@link ClaudeEvent}; other event types fail.
+ */
 export const decodeClaudeEvent = Schema.decodeUnknownResult(ClaudeEvent)
 
 /**
@@ -159,7 +163,10 @@ export const claudeStreamLine = streamLineWith(
   decodeClaudeResult,
 )
 
-/** {@link claudeStreamLine} for a line already parsed as an event envelope; results only, likewise. */
+/**
+ * {@link claudeStreamLine} for a line already parsed as an event envelope;
+ * results only, likewise.
+ */
 export const claudeStreamEvent = streamEventWith(
   [ClaudeEventTypes.Result],
   decodeClaudeResult,

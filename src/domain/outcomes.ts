@@ -94,7 +94,9 @@ export class CommitFailed extends Schema.TaggedClass<CommitFailed>()(
   { error: nonEmpty },
 ) {}
 
-/** How a commit ends: Committed, NothingToCommit, CommitRefused or CommitFailed. */
+/**
+ * How a commit ends: Committed, NothingToCommit, CommitRefused or CommitFailed.
+ */
 export const CommitOutcome = Schema.Union([
   Committed,
   NothingToCommit,
@@ -117,7 +119,10 @@ export class NotConverged extends Schema.TaggedClass<NotConverged>()(
   {},
 ) {}
 
-/** How a tranche ends: passed, abandoned or notConverged (design "Scope", ruling 1). */
+/**
+ * How a tranche ends: passed, abandoned or notConverged (design "Scope", ruling
+ * 1).
+ */
 export const TrancheEnd = Schema.Union([Passed, Abandoned, NotConverged])
 /** How a tranche ends; see {@link TrancheEnd}. */
 export type TrancheEnd = typeof TrancheEnd.Type

@@ -22,12 +22,8 @@
 // (review finding F6). The identity lookup is injected, so this module
 // still reads no file itself. `testProfileRefusal` runs the same guard
 // on what is known before admission (review finding F3).
-import { Array as Arr, Option, Order, Result, Schema } from "effect"
-import {
-  type IdentityLookup,
-  isPlainAbsolutePath,
-  liesInByTextOrIdentity,
-} from "../domain/path-containment.ts"
+import { Option, Result, Schema } from "effect"
+import type { IdentityLookup } from "../domain/path-containment.ts"
 import type { ConfiguredTestCommand } from "../domain/test-commands.ts"
 import type { RecordedGitIdentity } from "../domain/session.ts"
 import {
@@ -38,24 +34,36 @@ import {
   settingsText,
 } from "./claude-settings.ts"
 import { testCommandsRefusal } from "./test-commands.ts"
+import {
+  pathRefusal,
+  boundPaths,
+  planPaths,
+  sortedUnique,
+} from "./claude-test-paths.ts"
 
+const testCommandRefusedClass = Schema.TaggedError<TestCommandRefused>()
 /**
  * A test command the profile will not allow: one the configuration
  * decoder would refuse, with its reason. Decoding refuses it first; this
  * is the profile's second guard (dogfood-11 ruling 5). A refusal.
  */
-export class TestCommandRefused extends Schema.TaggedError<TestCommandRefused>()(
+export class TestCommandRefused extends testCommandRefusedClass(
   "TestCommandRefused",
   {
     reason: Schema.String,
   },
 ) {}
 
-/** What a launch with test commands adds to the profile; every path is a real path. */
+/**
+ * What a launch with test commands adds to the profile; every path is a real
+ * path.
+ */
 export interface TestProfileInput {
   /** The configured test commands, checked again here. */
   readonly testCommands: ReadonlyArray<ConfiguredTestCommand>
-  /** `<stateDir>/tl-test.sh`, the one command the rule allows with arguments. */
+  /**
+   * `<stateDir>/tl-test.sh`, the one command the rule allows with arguments.
+   */
   readonly launcher: string
   /** `<stateDir>/tl-test.json`, which the launcher names. */
   readonly launchFile: string
@@ -162,62 +170,6 @@ const testsRefusal = (
     () => pathRefusal(identity, plan, bound, granted),
   )
 
-/** The first unplain bound path, or the worktree or a granted path inside a denied directory. */
-const pathRefusal = (
-  identity: RecordedGitIdentity,
-  plan: TestProfilePlan,
-  bound: ReadonlyArray<string>,
-  granted: ReadonlyArray<string>,
-): Option.Option<ProfilePathUnsafe> =>
-  Option.map(
-    Option.orElse(Arr.findFirst(bound, isUnplain), () =>
-      Arr.findFirst([identity.path, ...granted], inDeniedDirectory(plan)),
-    ),
-    (path) => new ProfilePathUnsafe({ path }),
-  )
-
-/** Every path the additions bind, in the order the guard reports them. */
-const boundPaths = (tests: TestProfileInput): ReadonlyArray<string> => [
-  tests.launcher,
-  tests.launchFile,
-  tests.stateDir,
-  tests.tarlatanRoot,
-  tests.tmpDir,
-  ...tests.writablePaths,
-]
-
-/** Every path the plan binds, in the guard's order, without the temporary directory. */
-const planPaths = (plan: TestProfilePlan): ReadonlyArray<string> => [
-  plan.launcher,
-  plan.launchFile,
-  plan.stateDir,
-  plan.tarlatanRoot,
-  ...plan.writablePaths,
-]
-
-/**
- * Whether a path the test additions bind is refused: not an absolute path
- * of plain components, or holding a `.` or `..` component, which the
- * v0.2.1 template's own rule would let through (correction 3, finding
- * F4). The template keeps its rule for what it binds itself.
- */
-const isUnplain = (path: string): boolean => !isPlainAbsolutePath(path)
-
-/**
- * Whether `path` is the state directory or tarlatan's root or lies inside
- * one, ignoring letter case (owner's ruling R1) or by the device and inode
- * of it or a parent (owner's ruling R2; correction 5, finding F2), so a
- * spelling through `/System/Volumes/Data` is caught: their `denyWrite`
- * would cover a worktree there, and would win over an `allowWrite` grant
- * there (review finding F6).
- */
-const inDeniedDirectory =
-  (plan: TestProfilePlan) =>
-  (path: string): boolean =>
-    Arr.some([plan.stateDir, plan.tarlatanRoot], (denied) =>
-      liesInByTextOrIdentity(plan.identityOf)(path, denied),
-    )
-
 /** The template's value with the test additions (see the module comment). */
 const testProfileFor = (
   identity: RecordedGitIdentity,
@@ -246,7 +198,3 @@ const testProfileFor = (
     },
   }
 }
-
-/** Paths sorted by code unit and without repeats, so the same grants give the same bytes. */
-const sortedUnique = (paths: ReadonlyArray<string>): ReadonlyArray<string> =>
-  Arr.dedupe(Arr.sort(paths, Order.String))

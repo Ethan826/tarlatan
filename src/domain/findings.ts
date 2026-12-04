@@ -88,7 +88,10 @@ export const findingReference = (word: string): FindingReference =>
     findingId: word,
   }))
 
-/** The qualified reading of `word`, when it holds `:` and its text before the first one is an op id. */
+/**
+ * The qualified reading of `word`, when it holds `:` and its text before the
+ * first one is an op id.
+ */
 const qualifiedReference = (word: string): Option.Option<FindingReference> => {
   const parts = String.split(word, qualifierSeparator)
   const rest = Arr.join(Arr.drop(parts, 1), qualifierSeparator)

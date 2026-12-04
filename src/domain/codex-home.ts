@@ -11,7 +11,10 @@ import { HomeAbsent, HomeUnreadable } from "./git-home.ts"
 /** The name of the reviewer's `HOME` inside the Codex home. */
 export const codexUserHomeName = "home"
 
-/** The name of the reviewer's `CODEX_HOME` inside the Codex home: `codex`, the client's own name. */
+/**
+ * The name of the reviewer's `CODEX_HOME` inside the Codex home: `codex`, the
+ * client's own name.
+ */
 export const codexConfigHomeName = Clients.Codex
 
 /** The login file's name inside `codex/`, where file storage keeps it. */
@@ -36,7 +39,10 @@ export const codexConfigForbidden = [
  */
 export const codexUserForbidden = [".agents", ".codex"] as const
 
-/** `name` under the directory `directory` of the Codex home, as a reason names it. */
+/**
+ * `name` under the directory `directory` of the Codex home, as a reason names
+ * it.
+ */
 const under =
   (directory: string) =>
   (name: string): string =>
@@ -77,13 +83,14 @@ export class CodexEntryFound extends Schema.TaggedClass<CodexEntryFound>()(
   },
 ) {}
 
+const codexEntryUncheckedClass = Schema.TaggedClass<CodexEntryUnchecked>()
 /**
  * The path was not inspected, since a directory above it inside the
  * Codex home is a link, not a directory, or unreadable: `lstat` follows
  * a link above the path, so what it found would belong to the link's
  * target, not to the home (dogfood-9 finding F2).
  */
-export class CodexEntryUnchecked extends Schema.TaggedClass<CodexEntryUnchecked>()(
+export class CodexEntryUnchecked extends codexEntryUncheckedClass(
   "CodexEntryUnchecked",
   {},
 ) {}
@@ -103,13 +110,14 @@ export const CodexEntryReading = Schema.Union([
 /** One reading of a path in the Codex home; see {@link CodexEntryReading}. */
 export type CodexEntryReading = typeof CodexEntryReading.Type
 
+const codexEntryUninspectedClass = Schema.TaggedClass<CodexEntryUninspected>()
 /**
  * A forbidden entry whose presence could not be ruled out: `lstat` of
  * `entry`, relative to the Codex home, failed with something other than
  * "no such file", for example because its directory may not be searched
  * (dogfood-9 finding D9-REVIEW-8). `reason` is the failure's message.
  */
-export class CodexEntryUninspected extends Schema.TaggedClass<CodexEntryUninspected>()(
+export class CodexEntryUninspected extends codexEntryUninspectedClass(
   "CodexEntryUninspected",
   {
     entry: Schema.String,

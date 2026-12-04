@@ -3,26 +3,38 @@
 // says about the current session, as Features folds it. Each open state
 // carries the session's facts; the command rules read the state's tag.
 import { Schema } from "effect"
-import { Client } from "./clients.ts"
-import { OpId, Revision, WaiverId } from "./ids.ts"
+import { OpId, Revision } from "./ids.ts"
 import { StepOutcome } from "./outcomes.ts"
 import { Role } from "./roles.ts"
 import { GrantedRounds, OverruledFinding, Ruling } from "./rulings.ts"
-import { BackUpTarget, CloseKind, SessionId } from "./session.ts"
+import { BackUpTarget } from "./session-commands.ts"
+import { CloseKind, SessionId } from "./session.ts"
 import {
   BackUpIncomplete,
   BackUpRequested,
   BackUpUnverified,
-  BriefRecorded,
-  FindingsRecorded,
-  ReportRecorded,
   RetryIncomplete,
   RetryRequested,
   RetryUnverified,
+} from "./retry-events.ts"
+import { BriefRecorded, FindingsRecorded } from "./session-review-events.ts"
+import {
+  ReportRecorded,
   SessionOpened,
   StepEndedByOwner,
 } from "./session-events.ts"
 import { Finished, Intended, Launched } from "./step-events.ts"
+import { ArmedWaivers } from "./session-line.ts"
+export {
+  ArmedWaivers,
+  OnCurrentLine,
+  Superseded,
+  Withdrawn,
+  Unfinished,
+  LineStanding,
+  LineEntry,
+  LineReport,
+} from "./session-line.ts"
 
 /**
  * One attempt of the session: its `Intended`, and the brief, `Launched`,
@@ -39,12 +51,18 @@ export const SessionAttempt = Schema.Struct({
 /** One attempt; see {@link SessionAttempt}. */
 export type SessionAttempt = typeof SessionAttempt.Type
 
-/** A request to restore the worktree: a retry's or a back-up's (v0.2.0 design, "Retry and back-up"). */
+/**
+ * A request to restore the worktree: a retry's or a back-up's (v0.2.0 design,
+ * "Retry and back-up").
+ */
 export const RestoreRequest = Schema.Union([RetryRequested, BackUpRequested])
 /** A restore request; see {@link RestoreRequest}. */
 export type RestoreRequest = typeof RestoreRequest.Type
 
-/** A restore's result that keeps the session held: incomplete or unverified, of either command. */
+/**
+ * A restore's result that keeps the session held: incomplete or unverified, of
+ * either command.
+ */
 export const HeldResult = Schema.Union([
   RetryIncomplete,
   RetryUnverified,
@@ -186,71 +204,6 @@ export const SessionState = Schema.Union([
 ])
 /** A session state; see {@link SessionState}. */
 export type SessionState = typeof SessionState.Type
-
-/** The waiver armed for each provider, if any (design "Waivers"). */
-export const ArmedWaivers = Schema.Record(Client, Schema.Option(WaiverId))
-/** The attempt is on the session's current line (v0.2.0 design, "The session's line"). */
-export class OnCurrentLine extends Schema.TaggedClass<OnCurrentLine>()(
-  "OnCurrentLine",
-  {},
-) {}
-
-/** The attempt finished and is off the current line: a back-up superseded it. */
-export class Superseded extends Schema.TaggedClass<Superseded>()(
-  "Superseded",
-  {},
-) {}
-
-/** `StepRetried` withdrew the attempt; it is on no line. */
-export class Withdrawn extends Schema.TaggedClass<Withdrawn>()(
-  "Withdrawn",
-  {},
-) {}
-
-/** The attempt has not finished and is not withdrawn: it runs, or the owner ended it. */
-export class Unfinished extends Schema.TaggedClass<Unfinished>()(
-  "Unfinished",
-  {},
-) {}
-
-/** Where an attempt stands on the session's line; see the members. */
-export const LineStanding = Schema.Union([
-  OnCurrentLine,
-  Superseded,
-  Withdrawn,
-  Unfinished,
-])
-/** Where an attempt stands; see {@link LineStanding}. */
-export type LineStanding = typeof LineStanding.Type
-
-/**
- * One attempt as status shows the line (dogfood-8b, "Status"): its
- * operation, its parent (none for the open) and where it stands.
- */
-export const LineEntry = Schema.Struct({
-  opId: OpId,
-  parent: Schema.Option(OpId),
-  standing: LineStanding,
-})
-/** One attempt on the line; see {@link LineEntry}. */
-export type LineEntry = typeof LineEntry.Type
-
-/**
- * The open session's line as status shows it (dogfood-8b, "Status"): the
- * position (none for the open), every attempt in log order with its
- * parent and standing, and the corrections counted beside the limit.
- */
-export const LineReport = Schema.Struct({
-  position: Schema.Option(OpId),
-  attempts: Schema.Array(LineEntry),
-  corrections: Schema.Int,
-  limit: Schema.Int,
-})
-/** The line as status shows it; see {@link LineReport}. */
-export type LineReport = typeof LineReport.Type
-
-/** The armed waivers; see {@link ArmedWaivers}. */
-export type ArmedWaivers = typeof ArmedWaivers.Type
 
 /** The session fold's result: the state and the armed waivers. */
 export const SessionFold = Schema.Struct({

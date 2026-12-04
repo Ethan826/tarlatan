@@ -10,19 +10,24 @@
 // directory, use it or refuse it.
 import { Schema } from "effect"
 
+const storeDirectoryAbsentClass = Schema.TaggedClass<StoreDirectoryAbsent>()
 /**
  * Nothing is at the path. `parentPresent` says whether its parent
  * directory exists, following a link; only then may tarlatan create it.
  */
-export class StoreDirectoryAbsent extends Schema.TaggedClass<StoreDirectoryAbsent>()(
+export class StoreDirectoryAbsent extends storeDirectoryAbsentClass(
   "StoreDirectoryAbsent",
   {
     parentPresent: Schema.Boolean,
   },
 ) {}
 
-/** What `lstat` found at the path: whether it is a symbolic link, and whether it is a directory. */
-export class StoreDirectoryFound extends Schema.TaggedClass<StoreDirectoryFound>()(
+const storeDirectoryFoundClass = Schema.TaggedClass<StoreDirectoryFound>()
+/**
+ * What `lstat` found at the path: whether it is a symbolic link, and whether it
+ * is a directory.
+ */
+export class StoreDirectoryFound extends storeDirectoryFoundClass(
   "StoreDirectoryFound",
   {
     link: Schema.Boolean,
@@ -30,23 +35,33 @@ export class StoreDirectoryFound extends Schema.TaggedClass<StoreDirectoryFound>
   },
 ) {}
 
-/** The path could not be inspected, or `mkdir` failed there; `reason` is the error's message. */
-export class StoreDirectoryUnreadable extends Schema.TaggedClass<StoreDirectoryUnreadable>()(
+const storeDirectoryUnreadableClass =
+  Schema.TaggedClass<StoreDirectoryUnreadable>()
+/**
+ * The path could not be inspected, or `mkdir` failed there; `reason` is the
+ * error's message.
+ */
+export class StoreDirectoryUnreadable extends storeDirectoryUnreadableClass(
   "StoreDirectoryUnreadable",
   { reason: Schema.String },
 ) {}
 
+const storeDirectoryModeUnsetClass =
+  Schema.TaggedClass<StoreDirectoryModeUnset>()
 /**
  * `mkdir` made the directory but `chmod` could not set its mode to 0700,
  * so its mode may be the umask's; `reason` is the error's message. Unlike
  * a failed `mkdir`, this is never settled by reading the path again.
  */
-export class StoreDirectoryModeUnset extends Schema.TaggedClass<StoreDirectoryModeUnset>()(
+export class StoreDirectoryModeUnset extends storeDirectoryModeUnsetClass(
   "StoreDirectoryModeUnset",
   { reason: Schema.String },
 ) {}
 
-/** How creating a store directory failed: at `mkdir`, or at `chmod` after `mkdir` succeeded. */
+/**
+ * How creating a store directory failed: at `mkdir`, or at `chmod` after
+ * `mkdir` succeeded.
+ */
 export type StoreDirectoryCreationFailed =
   StoreDirectoryUnreadable | StoreDirectoryModeUnset
 
@@ -56,16 +71,24 @@ export const StoreDirectoryReading = Schema.Union([
   StoreDirectoryFound,
   StoreDirectoryUnreadable,
 ])
-/** One reading of a store directory's path; see {@link StoreDirectoryReading}. */
+/**
+ * One reading of a store directory's path; see {@link StoreDirectoryReading}.
+ */
 export type StoreDirectoryReading = typeof StoreDirectoryReading.Type
 
-/** Nothing is at the path and its parent exists: tarlatan creates the directory. */
-export class CreateStoreDirectory extends Schema.TaggedClass<CreateStoreDirectory>()(
+const createStoreDirectoryClass = Schema.TaggedClass<CreateStoreDirectory>()
+/**
+ * Nothing is at the path and its parent exists: tarlatan creates the directory.
+ */
+export class CreateStoreDirectory extends createStoreDirectoryClass(
   "CreateStoreDirectory",
   {},
 ) {}
 
-/** A real directory is at the path: tarlatan uses it as it is and never changes its mode. */
+/**
+ * A real directory is at the path: tarlatan uses it as it is and never changes
+ * its mode.
+ */
 export class UseStoreDirectory extends Schema.TaggedClass<UseStoreDirectory>()(
   "UseStoreDirectory",
   {},
@@ -76,19 +99,24 @@ export const StoreDirectoryAction = Schema.Union([
   CreateStoreDirectory,
   UseStoreDirectory,
 ])
-/** What a command does with a store directory; see {@link StoreDirectoryAction}. */
+/**
+ * What a command does with a store directory; see {@link StoreDirectoryAction}.
+ */
 export type StoreDirectoryAction = typeof StoreDirectoryAction.Type
 
+const directoryParentMissingClass =
+  Schema.TaggedError<StoreDirectoryParentMissing>()
 /**
  * The store directory `directory` is missing and so is its parent
  * `parent`. Tarlatan creates only the last component, so nothing was
  * created; the owner makes the parent.
  */
-export class StoreDirectoryParentMissing extends Schema.TaggedError<StoreDirectoryParentMissing>()(
+export class StoreDirectoryParentMissing extends directoryParentMissingClass(
   "StoreDirectoryParentMissing",
   { directory: Schema.String, parent: Schema.String },
 ) {}
 
+const storeDirectoryRefusedClass = Schema.TaggedError<StoreDirectoryRefused>()
 /**
  * The store directory at `directory`, its resolved path, may not be used:
  * it is not a directory, it could not be read or created, its mode could
@@ -97,7 +125,7 @@ export class StoreDirectoryParentMissing extends Schema.TaggedError<StoreDirecto
  * appeared there after the path was resolved. `reason` says which.
  * Nothing that was at the path before was changed.
  */
-export class StoreDirectoryRefused extends Schema.TaggedError<StoreDirectoryRefused>()(
+export class StoreDirectoryRefused extends storeDirectoryRefusedClass(
   "StoreDirectoryRefused",
   {
     directory: Schema.String,

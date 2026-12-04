@@ -16,7 +16,10 @@
 import { Array as Arr, Formatter } from "effect"
 import type { TestLaunch } from "../domain/test-runs.ts"
 
-/** What the launcher runs: Node, `tl-test`'s script and the launch file, each a real, plain absolute path. */
+/**
+ * What the launcher runs: Node, `tl-test`'s script and the launch file, each a
+ * real, plain absolute path.
+ */
 export interface LauncherInput {
   readonly node: string
   readonly script: string
@@ -35,7 +38,9 @@ const jsonIndent = 2
  */
 const unsetRuntimeSwitches =
   "for v in $(/usr/bin/env | /usr/bin/sed -n " +
-  "'s/^\\(NODE_[A-Za-z0-9_]*\\)=.*/\\1/p;s/^\\(BUN_[A-Za-z0-9_]*\\)=.*/\\1/p'); do unset \"$v\"; done"
+  "'s/^\\(NODE_[A-Za-z0-9_]*\\)=.*/\\1/p;" +
+  "s/^\\(BUN_[A-Za-z0-9_]*\\)=.*/\\1/p'); " +
+  'do unset "$v"; done'
 
 /**
  * The launcher's text (dogfood-11 ruling 4): `#!/bin/sh`, `unset IFS` so
@@ -49,7 +54,8 @@ export const testLauncherText = (input: LauncherInput): string =>
       "#!/bin/sh",
       "unset IFS",
       unsetRuntimeSwitches,
-      `exec ${quoted(input.node)} ${quoted(input.script)} ${quoted(input.launchFile)} "$@"`,
+      `exec ${quoted(input.node)} ${quoted(input.script)} ` +
+        `${quoted(input.launchFile)} "$@"`,
       "",
     ],
     "\n",

@@ -38,8 +38,9 @@ const TreeLine = Schema.String.check(Schema.isStartingWith(treeHeader)).pipe(
 
 const decodeTreeLine = Schema.decodeUnknownResult(TreeLine)
 
+const commitTreeUndecodableClass = Schema.TaggedError<CommitTreeUndecodable>()
 /** A raw commit whose tree does not decode, with the reason. */
-export class CommitTreeUndecodable extends Schema.TaggedError<CommitTreeUndecodable>()(
+export class CommitTreeUndecodable extends commitTreeUndecodableClass(
   "CommitTreeUndecodable",
   {
     reason: Schema.String,

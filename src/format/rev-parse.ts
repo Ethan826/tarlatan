@@ -117,7 +117,10 @@ export const decodeIdentityRun = (run: {
       )
     : Result.succeed(exitedRun(run))
 
-/** A non-zero identity run: git's report of no repository, or a read it could not complete. */
+/**
+ * A non-zero identity run: git's report of no repository, or a read it could
+ * not complete.
+ */
 const exitedRun = (run: {
   readonly exitCode: number
   readonly stderr: string

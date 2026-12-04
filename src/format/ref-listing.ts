@@ -13,7 +13,8 @@
 // whole listing undecodable, never a shorter one.
 import { Array as Arr, Result, Schema, String } from "effect"
 import { Revision } from "../domain/ids.ts"
-import { KeptRef, NamedRef } from "../domain/kept-snapshots.ts"
+import { KeptRef } from "../domain/kept-points.ts"
+import { NamedRef } from "../domain/kept-ref-reading.ts"
 
 /** The byte that ends every line. */
 const lineEnd = "\n"
@@ -21,8 +22,9 @@ const lineEnd = "\n"
 /** The byte between a line's fields. */
 const fieldSeparator = "\0"
 
+const refListingUndecodableClass = Schema.TaggedError<RefListingUndecodable>()
 /** A listing that does not decode, with the reason. */
-export class RefListingUndecodable extends Schema.TaggedError<RefListingUndecodable>()(
+export class RefListingUndecodable extends refListingUndecodableClass(
   "RefListingUndecodable",
   {
     reason: Schema.String,

@@ -46,16 +46,20 @@ export const writableCacheRoots = [
   ".bun/install/cache",
 ] as const
 
-/** The oldest Node major version `tl-test` is launched under (plan, "Tech Stack"; dogfood-11 ruling 4). */
+/**
+ * The oldest Node major version `tl-test` is launched under (plan, "Tech
+ * Stack"; dogfood-11 ruling 4).
+ */
 export const minimumNodeMajor = 26
 
+const testProgramMissingClass = Schema.TaggedError<TestProgramMissing>()
 /**
  * Preflight refused the launch (design "Preflight"; dogfood-11 ruling 7):
  * the program of the test command `command`, `program`, is not an
  * executable regular file, as an absolute path, a name on the client's
  * `PATH` or a path relative to the worktree. A refusal: nothing launched.
  */
-export class TestProgramMissing extends Schema.TaggedError<TestProgramMissing>()(
+export class TestProgramMissing extends testProgramMissingClass(
   "TestProgramMissing",
   {
     command: Schema.String,
@@ -63,13 +67,14 @@ export class TestProgramMissing extends Schema.TaggedError<TestProgramMissing>()
   },
 ) {}
 
+const writablePathRefusedClass = Schema.TaggedError<WritablePathRefused>()
 /**
  * A configured `writablePaths` entry, `path`, is refused for `reason`
  * (A2, D4; dogfood-11 ruling 2): it lies outside the cache roots as
  * written or as its real path, is a root itself, or has no real path. A
  * refusal, raised at launch.
  */
-export class WritablePathRefused extends Schema.TaggedError<WritablePathRefused>()(
+export class WritablePathRefused extends writablePathRefusedClass(
   "WritablePathRefused",
   {
     path: Schema.String,
@@ -89,6 +94,7 @@ export class NodeUnusable extends Schema.TaggedError<NodeUnusable>()(
   },
 ) {}
 
+const testLaunchPathRefusedClass = Schema.TaggedError<TestLaunchPathRefused>()
 /**
  * A path the launch depends on, `path` in the role `role` (such as
  * "Node" or "the scratch directory"), is refused for `reason`
@@ -100,7 +106,7 @@ export class NodeUnusable extends Schema.TaggedError<NodeUnusable>()(
  * whose denial would cover it (review finding F6). A refusal: nothing
  * launched.
  */
-export class TestLaunchPathRefused extends Schema.TaggedError<TestLaunchPathRefused>()(
+export class TestLaunchPathRefused extends testLaunchPathRefusedClass(
   "TestLaunchPathRefused",
   {
     role: Schema.String,
@@ -109,6 +115,7 @@ export class TestLaunchPathRefused extends Schema.TaggedError<TestLaunchPathRefu
   },
 ) {}
 
+const testLaunchFilesFailedClass = Schema.TaggedError<TestLaunchFilesFailed>()
 /**
  * The launch's files could not be made after admission (dogfood-11
  * ruling 3): the temporary directory, the launcher, the launch file or
@@ -116,7 +123,7 @@ export class TestLaunchPathRefused extends Schema.TaggedError<TestLaunchPathRefu
  * the grant is left to the next settle step, as a failed brief
  * publication leaves it.
  */
-export class TestLaunchFilesFailed extends Schema.TaggedError<TestLaunchFilesFailed>()(
+export class TestLaunchFilesFailed extends testLaunchFilesFailedClass(
   "TestLaunchFilesFailed",
   {
     path: Schema.String,

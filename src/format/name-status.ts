@@ -40,8 +40,9 @@ export interface ChangedPath {
   readonly path: string
 }
 
+const nameStatusUndecodableClass = Schema.TaggedError<NameStatusUndecodable>()
 /** `git diff-tree --name-status -z` output that does not decode. */
-export class NameStatusUndecodable extends Schema.TaggedError<NameStatusUndecodable>()(
+export class NameStatusUndecodable extends nameStatusUndecodableClass(
   "NameStatusUndecodable",
   { reason: Schema.String },
 ) {}
