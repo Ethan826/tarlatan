@@ -63,21 +63,6 @@ export class UnresolvedRef extends Schema.TaggedClass<UnresolvedRef>()(
 export type KeptRefEntry = ListedRef | UnresolvedRef
 
 /**
- * The ref storage format git uses when `extensions.refStorage` is not
- * set, as `git rev-parse --show-ref-format` names it, and the one format
- * whose refs are loose files beside a `packed-refs` file
- * (gitrepository-layout(5)). Only there can the listing find the refs
- * `for-each-ref` skips (review 3 F3).
- */
-export const filesRefStorage = "files"
-
-/**
- * The ref storage format that keeps refs in a reftable (`git init
- * --ref-format=reftable`), as `git rev-parse --show-ref-format` names it.
- */
-export const reftableRefStorage = "reftable"
-
-/**
  * The ref storage formats git names (gitrepository-layout(5)): only these
  * are read as git's answer to `--show-ref-format` (review F3C).
  */
@@ -125,3 +110,18 @@ export const SessionKeptRefs = Schema.Struct({
 })
 /** One session's refs; see {@link SessionKeptRefs}. */
 export type SessionKeptRefs = typeof SessionKeptRefs.Type
+
+/**
+ * The ref storage format git uses when `extensions.refStorage` is not
+ * set, as `git rev-parse --show-ref-format` names it, and the one format
+ * whose refs are loose files beside a `packed-refs` file
+ * (gitrepository-layout(5)). Only there can the listing find the refs
+ * `for-each-ref` skips (review 3 F3).
+ */
+export const filesRefStorage = "files"
+
+/**
+ * The ref storage format that keeps refs in a reftable (`git init
+ * --ref-format=reftable`), as `git rev-parse --show-ref-format` names it.
+ */
+export const reftableRefStorage = "reftable"

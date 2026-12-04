@@ -29,30 +29,6 @@ export const possibly = (
     ? `, possibly ${signalName(signalNumbers, code - signalExitOffset)}`
     : ""
 
-/**
- * The platform's name for signal number `signal`, the first in
- * `signalNumbers`' order when two names share it, or "signal <n>" when
- * none has it.
- */
-const signalName = (
-  signalNumbers: Record.ReadonlyRecord<string, number>,
-  signal: number,
-): string =>
-  pipe(
-    Arr.findFirst(Record.toEntries(signalNumbers), numbered(signal)),
-    Option.map(nameOf),
-    Option.getOrElse(() => `signal ${signal.toString()}`),
-  )
-
-/** Whether a name and number pair has the number `signal`. */
-const numbered =
-  (signal: number) =>
-  ([, number]: readonly [string, number]): boolean =>
-    number === signal
-
-/** The name of a name and number pair. */
-const nameOf = ([name]: readonly [string, number]): string => name
-
 /** The run's elapsed time in seconds, to one decimal place. */
 export const seconds = (ended: RunEnded): string =>
   (ended.elapsedMillis / millisPerSecond).toFixed(1)
@@ -77,3 +53,27 @@ export const argumentNote = (argument: string): string =>
  */
 export const shown = (text: string): string =>
   pipe(text, String.replace(unprintable, "?"))
+
+/**
+ * The platform's name for signal number `signal`, the first in
+ * `signalNumbers`' order when two names share it, or "signal <n>" when
+ * none has it.
+ */
+const signalName = (
+  signalNumbers: Record.ReadonlyRecord<string, number>,
+  signal: number,
+): string =>
+  pipe(
+    Arr.findFirst(Record.toEntries(signalNumbers), numbered(signal)),
+    Option.map(nameOf),
+    Option.getOrElse(() => `signal ${signal.toString()}`),
+  )
+
+/** Whether a name and number pair has the number `signal`. */
+const numbered =
+  (signal: number) =>
+  ([, number]: readonly [string, number]): boolean =>
+    number === signal
+
+/** The name of a name and number pair. */
+const nameOf = ([name]: readonly [string, number]): string => name

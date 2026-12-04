@@ -10,6 +10,9 @@ import type { StateFileFailed } from "../runtime/state-file-failure.ts"
 import { utf8Bytes } from "./client-output.ts"
 import type { SessionContext } from "./session-context.ts"
 
+/** Why the findings of a final message that is not UTF-8 are malformed. */
+const notUtf8Reason = "the final message is not valid UTF-8"
+
 /**
  * Publishes review `opId`'s findings draft when the final message's findings
  * decode.
@@ -78,6 +81,3 @@ export const findingsOf = (handoff: string) =>
 /** The findings of a final message that is not UTF-8. */
 export const notUtf8Findings = () =>
   Option.some(Result.fail(new MalformedFindings({ reason: notUtf8Reason })))
-
-/** Why the findings of a final message that is not UTF-8 are malformed. */
-const notUtf8Reason = "the final message is not valid UTF-8"

@@ -67,6 +67,12 @@ export interface FinishOptions {
   readonly attest: boolean
 }
 
+/** What `close --finished` reads under the lock: the log and its fold. */
+interface ClosingReads {
+  readonly read: LogRead
+  readonly fold: SessionFold
+}
+
 /**
  * `reject [--note]`: with a usable attempt awaiting its handoff, appends
  * `HandoffRejected` naming that attempt. Returns the `HandoffRejected`.
@@ -116,12 +122,6 @@ export const closeFinished = (
       return closed
     }),
   )
-
-/** What `close --finished` reads under the lock: the log and its fold. */
-interface ClosingReads {
-  readonly read: LogRead
-  readonly fold: SessionFold
-}
 
 /**
  * The close's rules, in order: the hold from the log alone, the settle

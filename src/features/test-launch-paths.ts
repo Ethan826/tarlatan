@@ -11,14 +11,6 @@ import { clientScratchPrefix } from "./test-environment.ts"
 export type RealPathLookup = (path: string) => Option.Option<string>
 
 /**
- * The client's default writable area for the user with id `uid`,
- * `/private/tmp/claude-<uid>` (probe 1): the area whose identity the
- * launch's refusals compare against when it exists (owner's ruling R2).
- */
-export const clientAreaOf = (uid: number): string =>
-  `${clientScratchPrefix}${globalThis.String(uid)}`
-
-/**
  * The real paths a launch checks (dogfood-11 rulings 3 and 4): the files
  * `tl-test` runs from and the directories it must never write, by role,
  * the scratch directory the temporary directories go in, the worktree,
@@ -54,3 +46,11 @@ export interface LaunchPaths {
 
 /** The separator of path components. */
 export const separator = "/"
+
+/**
+ * The client's default writable area for the user with id `uid`,
+ * `/private/tmp/claude-<uid>` (probe 1): the area whose identity the
+ * launch's refusals compare against when it exists (owner's ruling R2).
+ */
+export const clientAreaOf = (uid: number): string =>
+  `${clientScratchPrefix}${globalThis.String(uid)}`

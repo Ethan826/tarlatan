@@ -8,22 +8,6 @@ import { Revision } from "./ids.ts"
 import { GitText } from "./git-text.ts"
 
 /**
- * The prefix of the supervisor's branch: `tarlatan/<name>` (design "Branch").
- */
-export const supervisorBranchPrefix = "tarlatan/"
-
-/** The prefix git gives a local branch's full ref name. */
-export const localBranchRefPrefix = "refs/heads/"
-
-/** The supervisor's branch for a configured `name`: `tarlatan/<name>`. */
-export const supervisorBranch = (name: string): string =>
-  `${supervisorBranchPrefix}${name}`
-
-/** The full ref name of local branch `branch`: `refs/heads/<branch>`. */
-export const localBranchRef = (branch: string): string =>
-  `${localBranchRefPrefix}${branch}`
-
-/**
  * A worktree's lock. `reason` is none when the worktree was locked
  * without one (`locked` alone on its porcelain line).
  */
@@ -66,17 +50,6 @@ export class IdentityPrinted extends Schema.TaggedClass<IdentityPrinted>()(
   { path: GitText },
 ) {}
 
-const identityNoRepositoryClass = Schema.TaggedClass<IdentityNoRepository>()
-/**
- * An identity `rev-parse` that exited non-zero reporting that git sees no
- * repository at the path, with its exit code and stderr kept for the
- * report. This is a reading of the directory, which Features judges.
- */
-export class IdentityNoRepository extends identityNoRepositoryClass(
-  "IdentityNoRepository",
-  { exitCode: Schema.Int, stderr: Schema.String },
-) {}
-
 /**
  * An identity `rev-parse` that exited non-zero for any other reason, such
  * as an I/O error reading a repository (focused re-review finding 1). git
@@ -88,36 +61,11 @@ export class IdentityUnread extends Schema.TaggedClass<IdentityUnread>()(
   "IdentityUnread",
   { exitCode: Schema.Int, stderr: Schema.String },
 ) {}
-
-/**
- * One identity `rev-parse` that git completed (owner ruling on the R2
- * residue, 2026-11-18): the path it printed, or its report that there is
- * no repository. Whether either identifies the recorded worktree is
- * decided in Features.
- */
-export const IdentityRead = Schema.Union([
-  IdentityPrinted,
-  IdentityNoRepository,
-])
 /** One identity `rev-parse` that git completed; see {@link IdentityRead}. */
 export type IdentityRead = typeof IdentityRead.Type
 
 /** One identity `rev-parse` as Format decoded it: completed, or not. */
 export type IdentityRun = IdentityRead | IdentityUnread
-
-/**
- * What the startup check found at the recorded path (owner ruling 5 on
- * B11a, F9, and the ruling on the R2 residue). `stat` is what was there:
- * nothing, a file or a directory. `identity` holds the two identity
- * `rev-parse` results read inside a directory. It is none when the path
- * is not a directory, because the commands are run only inside one.
- */
-export const WorktreeDirectory = Schema.Struct({
-  stat: PathStat,
-  identity: Schema.Option(
-    Schema.Struct({ gitDir: IdentityRead, commonDir: IdentityRead }),
-  ),
-})
 /**
  * What the startup check found at the recorded path; see
  * {@link WorktreeDirectory}.
@@ -146,6 +94,42 @@ export const WorktreeCondition = Schema.Literals(
 /** One condition of the startup check. */
 export type WorktreeCondition = typeof WorktreeCondition.Type
 
+const identityNoRepositoryClass = Schema.TaggedClass<IdentityNoRepository>()
+/**
+ * An identity `rev-parse` that exited non-zero reporting that git sees no
+ * repository at the path, with its exit code and stderr kept for the
+ * report. This is a reading of the directory, which Features judges.
+ */
+export class IdentityNoRepository extends identityNoRepositoryClass(
+  "IdentityNoRepository",
+  { exitCode: Schema.Int, stderr: Schema.String },
+) {}
+
+/**
+ * One identity `rev-parse` that git completed (owner ruling on the R2
+ * residue, 2026-11-18): the path it printed, or its report that there is
+ * no repository. Whether either identifies the recorded worktree is
+ * decided in Features.
+ */
+export const IdentityRead = Schema.Union([
+  IdentityPrinted,
+  IdentityNoRepository,
+])
+
+/**
+ * What the startup check found at the recorded path (owner ruling 5 on
+ * B11a, F9, and the ruling on the R2 residue). `stat` is what was there:
+ * nothing, a file or a directory. `identity` holds the two identity
+ * `rev-parse` results read inside a directory. It is none when the path
+ * is not a directory, because the commands are run only inside one.
+ */
+export const WorktreeDirectory = Schema.Struct({
+  stat: PathStat,
+  identity: Schema.Option(
+    Schema.Struct({ gitDir: IdentityRead, commonDir: IdentityRead }),
+  ),
+})
+
 const worktreeCheckFailedClass = Schema.TaggedError<WorktreeCheckFailed>()
 /**
  * The startup check failed: `failed` lists every condition that does not
@@ -160,3 +144,19 @@ export class WorktreeCheckFailed extends worktreeCheckFailedClass(
     failed: Schema.NonEmptyArray(WorktreeCondition),
   },
 ) {}
+
+/**
+ * The prefix of the supervisor's branch: `tarlatan/<name>` (design "Branch").
+ */
+export const supervisorBranchPrefix = "tarlatan/"
+
+/** The prefix git gives a local branch's full ref name. */
+export const localBranchRefPrefix = "refs/heads/"
+
+/** The supervisor's branch for a configured `name`: `tarlatan/<name>`. */
+export const supervisorBranch = (name: string): string =>
+  `${supervisorBranchPrefix}${name}`
+
+/** The full ref name of local branch `branch`: `refs/heads/<branch>`. */
+export const localBranchRef = (branch: string): string =>
+  `${localBranchRefPrefix}${branch}`

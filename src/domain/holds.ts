@@ -7,6 +7,23 @@ import { LedgerSeq, OpId, Revision, TrancheId } from "./ids.ts"
 import { CommitOutcome, StepOutcome } from "./outcomes.ts"
 import { Window } from "./window.ts"
 
+/** The worktrees a drift hold can name: the supervisor's or the review one. */
+export const WorktreeKinds = {
+  Supervisor: "supervisor",
+  Review: "review",
+} as const
+
+/** Schema for a worktree kind, one of {@link WorktreeKinds}. */
+export const WorktreeKind = Schema.Literals(Record.values(WorktreeKinds))
+/** A worktree kind, one of the values of {@link WorktreeKinds}. */
+export type WorktreeKind = typeof WorktreeKind.Type
+/** Any hold; see {@link Hold}. */
+export type Hold = typeof Hold.Type
+
+const atLeastOne = Schema.makeFilter<ReadonlyArray<string>>(
+  (paths) => Arr.isReadonlyArrayNonEmpty(paths) || "at least one path",
+)
+
 /**
  * The hold reasons, which are also the hold tags. Each hold is keyed by its
  * reason and is removed only by its own release event. A quota hold blocks
@@ -22,17 +39,6 @@ export const HoldKinds = {
   Drift: "Drift",
   Protected: "Protected",
 } as const
-
-/** The worktrees a drift hold can name: the supervisor's or the review one. */
-export const WorktreeKinds = {
-  Supervisor: "supervisor",
-  Review: "review",
-} as const
-
-/** Schema for a worktree kind, one of {@link WorktreeKinds}. */
-export const WorktreeKind = Schema.Literals(Record.values(WorktreeKinds))
-/** A worktree kind, one of the values of {@link WorktreeKinds}. */
-export type WorktreeKind = typeof WorktreeKind.Type
 
 /**
  * Created when a tranche ends (and at first start). Released only by an
@@ -90,10 +96,6 @@ export class Drift extends Schema.TaggedClass<Drift>()(HoldKinds.Drift, {
   dirty: Schema.Boolean,
 }) {}
 
-const atLeastOne = Schema.makeFilter<ReadonlyArray<string>>(
-  (paths) => Arr.isReadonlyArrayNonEmpty(paths) || "at least one path",
-)
-
 /**
  * Created when a protected-digest compare finds changes the tranche does not
  * permit; `paths` lists them, at least one.
@@ -112,5 +114,3 @@ export const Hold = Schema.Union([
   Drift,
   Protected,
 ])
-/** Any hold; see {@link Hold}. */
-export type Hold = typeof Hold.Type

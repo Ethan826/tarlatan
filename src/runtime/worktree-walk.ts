@@ -40,9 +40,6 @@ const undecodableName = "an entry's name is not valid UTF-8"
 /** The `readdir` option for names as bytes, so no decoding can alter them. */
 const asBytes = { encoding: "buffer" } as const
 
-/** Entries in name order. */
-const byName = Order.mapInput(Order.String, (child: WalkedChild) => child.name)
-
 /**
  * Lists the directory at the absolute `path`: each entry's name and its
  * kind by `lstat`. Never fails; a failure is {@link DirectoryUnlisted}.
@@ -55,6 +52,9 @@ export const listDirectory = (path: string): Effect.Effect<DirectoryReading> =>
     }),
     Effect.succeed,
   )
+
+/** Entries in name order. */
+const byName = Order.mapInput(Order.String, (child: WalkedChild) => child.name)
 
 /**
  * The listing, or {@link DirectoryUnlisted} when a name does not decode;

@@ -115,6 +115,16 @@ const closeSwitches = [
   "--attest",
 ]
 
+/**
+ * The owner's exits by their kind flags: the closes that run over
+ * `exitProduction` (see cli.ts). `--finished` is not one of them.
+ */
+const exitKinds: Readonly<Record<string, CloseKind>> = {
+  "--abandoned": CloseKinds.Abandoned,
+  "--interrupted": CloseKinds.Interrupted,
+  "--unconverged": CloseKinds.Unconverged,
+}
+
 /** `session open`: both flags are required. */
 const openOf = (flags: Flags) =>
   Result.flatMap(required(flags, "--tranche"), (tranche) =>
@@ -149,16 +159,6 @@ const closeOf = (flags: Flags) =>
             ),
     },
   )
-
-/**
- * The owner's exits by their kind flags: the closes that run over
- * `exitProduction` (see cli.ts). `--finished` is not one of them.
- */
-const exitKinds: Readonly<Record<string, CloseKind>> = {
-  "--abandoned": CloseKinds.Abandoned,
-  "--interrupted": CloseKinds.Interrupted,
-  "--unconverged": CloseKinds.Unconverged,
-}
 
 /**
  * The close command for one kind flag, with the note and whether `--attest` was

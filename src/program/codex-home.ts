@@ -39,12 +39,6 @@ import { shellWord } from "../format/shell-word.ts"
 import { readCodexHome } from "../runtime/codex-home.ts"
 import { createHome, readHome } from "../runtime/git-home.ts"
 
-/** The name of the Codex home in the state directory. */
-const codexHomeName = "codex-home"
-
-/** The directory under `CODEX_HOME` where Codex writes its rollouts. */
-const sessionsName = "sessions"
-
 /** Every path of the reviewer's Codex home in one state directory. */
 export interface CodexHomePaths extends ReviewerHomes {
   /** `<stateDir>/codex-home` itself. */
@@ -65,6 +59,23 @@ export interface CodexHomeJudged {
    */
   readonly loginPresent: boolean
 }
+
+/**
+ * Makes one directory of the Codex home, mode 0700, or fails with why
+ * not. Production passes Runtime's `createHome`; a test may pass one
+ * that fails as a read-only file system would, whatever the privileges
+ * of the user running it (finding D9-REVIEW-19, as D9-REVIEW-13 injected
+ * `lstat`).
+ */
+export type MakeDirectory = (
+  path: string,
+) => Effect.Effect<void, HomeUnreadable>
+
+/** The name of the Codex home in the state directory. */
+const codexHomeName = "codex-home"
+
+/** The directory under `CODEX_HOME` where Codex writes its rollouts. */
+const sessionsName = "sessions"
 
 /** The Codex home's paths in the state directory `stateDir`. */
 export const codexHomePaths = (stateDir: string): CodexHomePaths => {
@@ -104,17 +115,6 @@ export const codexLoginCommand = (paths: CodexHomePaths): string =>
   `HOME=${shellWord(paths.home)} ` +
   `CODEX_HOME=${shellWord(paths.codexHome)} ` +
   "codex -c cli_auth_credentials_store=file login"
-
-/**
- * Makes one directory of the Codex home, mode 0700, or fails with why
- * not. Production passes Runtime's `createHome`; a test may pass one
- * that fails as a read-only file system would, whatever the privileges
- * of the user running it (finding D9-REVIEW-19, as D9-REVIEW-13 injected
- * `lstat`).
- */
-export type MakeDirectory = (
-  path: string,
-) => Effect.Effect<void, HomeUnreadable>
 
 /**
  * Prepares the Codex home at `paths` (see the module comment), making

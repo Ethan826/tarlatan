@@ -28,18 +28,6 @@ import {
   directoryReasons,
 } from "./codex-home-reasons.ts"
 
-/** The hard-link count of a file that no other path names. */
-const soleLink = 1
-
-/** How each directory of the Codex home is named in a reason. */
-const rootLabel = "codex-home"
-
-/** How `home/` is named in a reason. */
-const homeLabel = `${codexUserHomeName}/`
-
-/** How `codex/` is named in a reason. */
-const codexLabel = `${codexConfigHomeName}/`
-
 /**
  * Why Program could not create each directory of the Codex home it tried
  * to create (finding D9-REVIEW-19): the failure's message, or none when
@@ -53,6 +41,18 @@ export interface CodexHomeCreation {
   readonly home: Option.Option<string>
   readonly codex: Option.Option<string>
 }
+
+/** The hard-link count of a file that no other path names. */
+const soleLink = 1
+
+/** How each directory of the Codex home is named in a reason. */
+const rootLabel = "codex-home"
+
+/** How `home/` is named in a reason. */
+const homeLabel = `${codexUserHomeName}/`
+
+/** How `codex/` is named in a reason. */
+const codexLabel = `${codexConfigHomeName}/`
 
 /**
  * No directory of the Codex home failed to be created: status's judgment, which

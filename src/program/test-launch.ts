@@ -34,9 +34,9 @@ import type {
   CheckCommandRefused,
   ProfilePathUnsafe,
 } from "../format/claude-settings.ts"
+import type { TestProfilePlan } from "../format/claude-test-paths.ts"
 import {
   type TestCommandRefused,
-  type TestProfilePlan,
   testProfileRefusal,
 } from "../format/claude-test-settings.ts"
 import type { TestBrief } from "../format/test-brief.ts"
@@ -141,19 +141,6 @@ export const checkedTestLaunch = (
   })
 
 /**
- * The profile's own refusals on everything but the temporary directory
- * (review finding F3), decided before admission.
- */
-const profileChecked = (context: SessionContext, checked: CheckedTestLaunch) =>
-  failWhenSome(
-    testProfileRefusal(
-      checked.identity,
-      context.settings.checkCommands,
-      profilePlanOf(checked),
-    ),
-  )
-
-/**
  * What the profile binds before admission, for its checks there (ruling
  * 3; review finding F3): the paths and commands {@link CheckedTestLaunch}
  * holds, without the temporary directory, which is made after.
@@ -167,3 +154,16 @@ export const profilePlanOf = (checked: CheckedTestLaunch): TestProfilePlan => ({
   writablePaths: checked.writablePaths,
   identityOf: diskIdentity,
 })
+
+/**
+ * The profile's own refusals on everything but the temporary directory
+ * (review finding F3), decided before admission.
+ */
+const profileChecked = (context: SessionContext, checked: CheckedTestLaunch) =>
+  failWhenSome(
+    testProfileRefusal(
+      checked.identity,
+      context.settings.checkCommands,
+      profilePlanOf(checked),
+    ),
+  )

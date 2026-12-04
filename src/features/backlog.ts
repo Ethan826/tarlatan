@@ -22,9 +22,6 @@ import {
 import { type ProjectEvent } from "../domain/project-event.ts"
 import type { OpId, TrancheId } from "../domain/ids.ts"
 import { implementIntent, anotherStarted } from "./backlog-started.ts"
-
-/** Where an approval came from. */
-export const ApprovalKinds = { Live: "live", Pre: "pre" } as const
 /** An approval's kind, one of {@link ApprovalKinds}. */
 export type ApprovalKind = (typeof ApprovalKinds)[keyof typeof ApprovalKinds]
 
@@ -35,6 +32,82 @@ export interface TrancheApproval {
   readonly kind: ApprovalKind
   readonly stopBefore: boolean
   readonly usedBy: Option.Option<OpId>
+}
+
+/** Where an approval came from. */
+export const ApprovalKinds = { Live: "live", Pre: "pre" } as const
+
+/** Every approval the log records, in order, with what used each. */
+export const approvalsOf = (
+  events: ReadonlyArray<ProjectEvent>,
+): ReadonlyArray<TrancheApproval> =>
+  Arr.reduce(events, Arr.empty<TrancheApproval>(), step)
+
+/**
+ * The backlog: unused pre-approval entries, stop-before ones included, in
+ * order.
+ */
+export const backlogOf = (
+  events: ReadonlyArray<ProjectEvent>,
+): ReadonlyArray<TrancheApproval> =>
+  Arr.filter(
+    approvalsOf(events),
+    (a) => a.kind === ApprovalKinds.Pre && isUnused(a),
+  )
+
+/**
+ * The approval `tranche` would start under: an unused live approval first
+ * (its permits win), else an unused entry without stop-before. None means
+ * the tranche may not start.
+ */
+export const approvalFor = (
+  tranche: TrancheId,
+  events: ReadonlyArray<ProjectEvent>,
+): Option.Option<TrancheApproval> => {
+  const unused = Arr.filter(approvalsOf(events), isUnusedFor(tranche))
+  return Option.orElse(
+    Arr.findFirst(unused, (a) => a.kind === ApprovalKinds.Live),
+    () => Arr.findFirst(unused, (a) => !a.stopBefore),
+  )
+}
+
+/**
+ * Whether `backlog add <tranche>` is accepted: the tranche has no unused
+ * entry, has not started (no approval of it was used), and the backlog
+ * holds fewer than `backlogMax` entries. A tranche has at most one entry
+ * (review finding F9c).
+ */
+export const backlogAddAccepted = (
+  events: ReadonlyArray<ProjectEvent>,
+  tranche: TrancheId,
+  backlogMax: number,
+): boolean => {
+  const backlog = backlogOf(events)
+  const started = Arr.some(
+    approvalsOf(events),
+    (a) => a.tranche === tranche && Option.isSome(a.usedBy),
+  )
+  return (
+    !started &&
+    !Arr.some(backlog, (a) => a.tranche === tranche) &&
+    Arr.length(backlog) < backlogMax
+  )
+}
+
+/**
+ * Whether a passing review of `passed` creates the approval hold: yes,
+ * unless the next tranche is pre-approved without stop-before (the
+ * backlog's head entry) or another tranche has already started.
+ */
+export const approvalHoldOnPass = (
+  events: ReadonlyArray<ProjectEvent>,
+  passed: TrancheId,
+): boolean => {
+  const headIsPlain = Option.exists(
+    Arr.head(backlogOf(events)),
+    (head) => !head.stopBefore,
+  )
+  return !(headIsPlain || anotherStarted(events, passed))
 }
 
 const isUnused = (approval: TrancheApproval) => Option.isNone(approval.usedBy)
@@ -145,77 +218,4 @@ const step = (
         onNone: () => approvals,
       }),
   })
-}
-
-/** Every approval the log records, in order, with what used each. */
-export const approvalsOf = (
-  events: ReadonlyArray<ProjectEvent>,
-): ReadonlyArray<TrancheApproval> =>
-  Arr.reduce(events, Arr.empty<TrancheApproval>(), step)
-
-/**
- * The backlog: unused pre-approval entries, stop-before ones included, in
- * order.
- */
-export const backlogOf = (
-  events: ReadonlyArray<ProjectEvent>,
-): ReadonlyArray<TrancheApproval> =>
-  Arr.filter(
-    approvalsOf(events),
-    (a) => a.kind === ApprovalKinds.Pre && isUnused(a),
-  )
-
-/**
- * The approval `tranche` would start under: an unused live approval first
- * (its permits win), else an unused entry without stop-before. None means
- * the tranche may not start.
- */
-export const approvalFor = (
-  tranche: TrancheId,
-  events: ReadonlyArray<ProjectEvent>,
-): Option.Option<TrancheApproval> => {
-  const unused = Arr.filter(approvalsOf(events), isUnusedFor(tranche))
-  return Option.orElse(
-    Arr.findFirst(unused, (a) => a.kind === ApprovalKinds.Live),
-    () => Arr.findFirst(unused, (a) => !a.stopBefore),
-  )
-}
-
-/**
- * Whether `backlog add <tranche>` is accepted: the tranche has no unused
- * entry, has not started (no approval of it was used), and the backlog
- * holds fewer than `backlogMax` entries. A tranche has at most one entry
- * (review finding F9c).
- */
-export const backlogAddAccepted = (
-  events: ReadonlyArray<ProjectEvent>,
-  tranche: TrancheId,
-  backlogMax: number,
-): boolean => {
-  const backlog = backlogOf(events)
-  const started = Arr.some(
-    approvalsOf(events),
-    (a) => a.tranche === tranche && Option.isSome(a.usedBy),
-  )
-  return (
-    !started &&
-    !Arr.some(backlog, (a) => a.tranche === tranche) &&
-    Arr.length(backlog) < backlogMax
-  )
-}
-
-/**
- * Whether a passing review of `passed` creates the approval hold: yes,
- * unless the next tranche is pre-approved without stop-before (the
- * backlog's head entry) or another tranche has already started.
- */
-export const approvalHoldOnPass = (
-  events: ReadonlyArray<ProjectEvent>,
-  passed: TrancheId,
-): boolean => {
-  const headIsPlain = Option.exists(
-    Arr.head(backlogOf(events)),
-    (head) => !head.stopBefore,
-  )
-  return !(headIsPlain || anotherStarted(events, passed))
 }

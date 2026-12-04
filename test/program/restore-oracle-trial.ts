@@ -108,8 +108,8 @@ export const oracleConcurrency = 4
 
 /**
  * The oracle port's time budget, in milliseconds: the ceiling every test
- * budget shares (`endToEndMillis`, production-harness.ts). What it bounds,
- * counted from the code: 40 trials, four at a time, each with about 51
+ * budget shares (`endToEndMillis`, production-harness-clients.ts). What it
+ * bounds, counted from the code: 40 trials, four at a time, each with about 51
  * git starts: the repository (4), the base (5: `add`, `commit` and three
  * identity `rev-parse`), the target's snapshot (7), the ignored listing,
  * HEAD and `for-each-ref` twice (5), the pre-checks (20: `rev-parse

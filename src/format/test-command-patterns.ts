@@ -4,6 +4,37 @@ import { Array as Arr, Formatter, Option, Result, String, pipe } from "effect"
 import picomatch from "picomatch"
 import { testPatternOptions } from "../domain/test-commands.ts"
 
+/**
+ * What a pattern may not begin with: an absolute path, a flag, or a wildcard
+ * that could match one (D1, F1).
+ */
+const patternStarts: ReadonlyArray<readonly [string, string]> = [
+  ["/", "is absolute"],
+  ["-", "starts with -"],
+  ["*", "starts with a wildcard"],
+  ["?", "starts with a wildcard"],
+  ["[", "starts with a wildcard"],
+]
+
+/** The prefix picomatch removes from a pattern before matching. */
+const currentDirectoryPrefix = "./"
+
+/**
+ * An extended glob: one of picomatch's extglob markers `@`, `+`, `*`, `?`
+ * and `!` before `(`, which ruling 1 refuses though the shared options
+ * read it as plain text. Only this form is refused, so a character class
+ * such as `[a+]` stays accepted (correction 5, finding F5).
+ */
+const extendedGlob = /[@+*?!]\(/
+
+/**
+ * picomatch's options for the compile check: Domain's, with `debug`, so a
+ * pattern whose regular expression is invalid, such as the range
+ * `[z-a]`, throws instead of silently becoming a pattern that never
+ * matches (review finding F5). `debug` only changes that.
+ */
+const compileCheckOptions = { ...testPatternOptions, debug: true } as const
+
 /** No pattern, or a refused one. */
 export const filesFlaw = (
   files: ReadonlyArray<string>,
@@ -44,18 +75,6 @@ const patternWhy = (pattern: string): Option.Option<string> => {
 }
 
 /**
- * What a pattern may not begin with: an absolute path, a flag, or a wildcard
- * that could match one (D1, F1).
- */
-const patternStarts: ReadonlyArray<readonly [string, string]> = [
-  ["/", "is absolute"],
-  ["-", "starts with -"],
-  ["*", "starts with a wildcard"],
-  ["?", "starts with a wildcard"],
-  ["[", "starts with a wildcard"],
-]
-
-/**
  * A pattern with every leading `./` removed, a self tail call: what
  * picomatch matches, since it strips that prefix (correction 4, finding
  * F3). Removing every repeat, not only the first picomatch strips, is the
@@ -67,9 +86,6 @@ const effectivePattern = (pattern: string): string =>
         String.slice(String.length(currentDirectoryPrefix))(pattern),
       )
     : pattern
-
-/** The prefix picomatch removes from a pattern before matching. */
-const currentDirectoryPrefix = "./"
 
 /**
  * A brace, a negation, an extended glob, a `..` component, or a pattern
@@ -86,6 +102,8 @@ const patternBodyWhy = (pattern: string): Option.Option<string> =>
     () => compileWhy(pattern),
   )
 
+// The checks below stay above `bodyRules`, which lists them as the module
+// loads.
 /** Whether a pattern holds `{` or `}`. */
 const hasBrace = (pattern: string): boolean =>
   String.includes("{")(pattern) || String.includes("}")(pattern)
@@ -111,25 +129,9 @@ const bodyRules: ReadonlyArray<
 ]
 
 /**
- * An extended glob: one of picomatch's extglob markers `@`, `+`, `*`, `?`
- * and `!` before `(`, which ruling 1 refuses though the shared options
- * read it as plain text. Only this form is refused, so a character class
- * such as `[a+]` stays accepted (correction 5, finding F5).
- */
-const extendedGlob = /[@+*?!]\(/
-
-/**
  * Why picomatch cannot compile a pattern with Domain's options, if it cannot.
  */
 const compileWhy = (pattern: string): Option.Option<string> =>
   Result.isSuccess(Result.try(() => picomatch(pattern, compileCheckOptions)))
     ? Option.none()
     : Option.some("cannot be compiled")
-
-/**
- * picomatch's options for the compile check: Domain's, with `debug`, so a
- * pattern whose regular expression is invalid, such as the range
- * `[z-a]`, throws instead of silently becoming a pattern that never
- * matches (review finding F5). `debug` only changes that.
- */
-const compileCheckOptions = { ...testPatternOptions, debug: true } as const

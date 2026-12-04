@@ -196,6 +196,8 @@ const onData =
     if (Option.isSome(line)) onRequestLine(channel, line.value)
   }
 
+// The statements from here run as the module loads, in this order: the
+// signals are ignored before the channel opens, so `channel` stays here.
 Arr.forEach(holderIgnoredSignals, ignore)
 const channel = new Socket({
   fd: channelDescriptor,

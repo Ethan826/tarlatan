@@ -23,11 +23,6 @@ import type { OpenSession } from "../domain/session-state.ts"
 import { isKeptAt } from "./kept-trees.ts"
 import { sessionIdOf, pointOfRef } from "./kept-ref-points.ts"
 
-/** Refs in name order, as git sorts its listing. */
-const byRef = Order.mapInput(Order.String, (entry: KeptRefEntry) => entry.ref)
-
-const decodeKeptRef = Schema.decodeUnknownOption(KeptRef)
-
 /**
  * The loose names of `loose` that git did not list in `listed`: the
  * candidates for unresolved refs, which the caller checks as ref names
@@ -124,16 +119,6 @@ export const listingGap = (
   )
 
 /**
- * A ref's commit's tree; none for one that points at no commit or resolves to
- * nothing.
- */
-const treeOf = (entry: KeptRefEntry): Option.Option<Revision> =>
-  Match.valueTags(entry, {
-    ListedRef: (listed) => listed.tree,
-    UnresolvedRef: () => Option.none(),
-  })
-
-/**
  * Every ref grouped by session id, in name order, each marked an orphan
  * when no `SnapshotKept` of `kept`, from the whole log, names it. An
  * unresolved ref shows with no tree.
@@ -181,3 +166,18 @@ export const attemptsWithoutEndTree = (
         isKeptAt(session.opened.sessionId, new KeptAtEnd({ opId })),
       ),
   )
+
+/** Refs in name order, as git sorts its listing. */
+const byRef = Order.mapInput(Order.String, (entry: KeptRefEntry) => entry.ref)
+
+const decodeKeptRef = Schema.decodeUnknownOption(KeptRef)
+
+/**
+ * A ref's commit's tree; none for one that points at no commit or resolves to
+ * nothing.
+ */
+const treeOf = (entry: KeptRefEntry): Option.Option<Revision> =>
+  Match.valueTags(entry, {
+    ListedRef: (listed) => listed.tree,
+    UnresolvedRef: () => Option.none(),
+  })

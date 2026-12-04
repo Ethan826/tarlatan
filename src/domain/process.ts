@@ -108,46 +108,13 @@ export class LeaderIdReused extends Schema.TaggedClass<LeaderIdReused>()(
   },
 ) {}
 
-const leaderStartUnrecordedClass = Schema.TaggedClass<LeaderStartUnrecorded>()
-/**
- * A process with the recorded leader's pid is listed, but no start time
- * was recorded, so whether it is the leader cannot be told.
- */
-export class LeaderStartUnrecorded extends leaderStartUnrecordedClass(
-  "LeaderStartUnrecorded",
-  { startedAt: StartTime },
-) {}
-
 /** No process with the recorded leader's pid is listed. */
 export class LeaderNotListed extends Schema.TaggedClass<LeaderNotListed>()(
   "LeaderNotListed",
   {},
 ) {}
-
-/** What the listing shows about the recorded leader's pid. */
-export const LeaderReading = Schema.Union([
-  LeaderListed,
-  GroupIdReused,
-  LeaderIdReused,
-  LeaderStartUnrecorded,
-  LeaderNotListed,
-])
 /** What the listing shows about the leader; see {@link LeaderReading}. */
 export type LeaderReading = typeof LeaderReading.Type
-
-/**
- * The listing shows something of the recorded process: what it shows
- * about the leader's pid, and the processes whose group is the recorded
- * group, in listing order. A descendant that left the group is not among
- * the members.
- */
-export class ProcessesListed extends Schema.TaggedClass<ProcessesListed>()(
-  "ProcessesListed",
-  {
-    leader: LeaderReading,
-    members: Schema.Array(ProcessRow),
-  },
-) {}
 
 /**
  * The listing shows neither the leader's pid nor any process in the
@@ -158,13 +125,6 @@ export class NothingListed extends Schema.TaggedClass<NothingListed>()(
   "NothingListed",
   {},
 ) {}
-
-/**
- * Advisory process evidence for `status` (plan "Process evidence"). It is
- * evidence, not proof, and never a claim that the client's processes are
- * gone.
- */
-export const ProcessEvidence = Schema.Union([ProcessesListed, NothingListed])
 /** Advisory process evidence; see {@link ProcessEvidence}. */
 export type ProcessEvidence = typeof ProcessEvidence.Type
 
@@ -210,6 +170,46 @@ export class ProcessReadFailed extends Schema.TaggedError<ProcessReadFailed>()(
     reason: Schema.String,
   },
 ) {}
+
+const leaderStartUnrecordedClass = Schema.TaggedClass<LeaderStartUnrecorded>()
+/**
+ * A process with the recorded leader's pid is listed, but no start time
+ * was recorded, so whether it is the leader cannot be told.
+ */
+export class LeaderStartUnrecorded extends leaderStartUnrecordedClass(
+  "LeaderStartUnrecorded",
+  { startedAt: StartTime },
+) {}
+
+/** What the listing shows about the recorded leader's pid. */
+export const LeaderReading = Schema.Union([
+  LeaderListed,
+  GroupIdReused,
+  LeaderIdReused,
+  LeaderStartUnrecorded,
+  LeaderNotListed,
+])
+
+/**
+ * The listing shows something of the recorded process: what it shows
+ * about the leader's pid, and the processes whose group is the recorded
+ * group, in listing order. A descendant that left the group is not among
+ * the members.
+ */
+export class ProcessesListed extends Schema.TaggedClass<ProcessesListed>()(
+  "ProcessesListed",
+  {
+    leader: LeaderReading,
+    members: Schema.Array(ProcessRow),
+  },
+) {}
+
+/**
+ * Advisory process evidence for `status` (plan "Process evidence"). It is
+ * evidence, not proof, and never a claim that the client's processes are
+ * gone.
+ */
+export const ProcessEvidence = Schema.Union([ProcessesListed, NothingListed])
 
 const processListingUndecodableClass =
   Schema.TaggedError<ProcessListingUndecodable>()

@@ -74,6 +74,12 @@ export interface EditingLaunch {
   ) => Effect.Effect<AdmittedLaunch, TestLaunchFailure>
 }
 
+/** An editing launch without test commands. */
+const withoutTests: EditingLaunch = {
+  tests: Option.none(),
+  admitted: nothingAdmitted,
+}
+
 /**
  * The editing client's environment from tarlatan's own, by the configured
  * test commands (ruling 6): `clientEnvironment` without them, as v0.2.1
@@ -128,22 +134,6 @@ export const preparedEditingLaunch = (
         withTests(context, session, checked),
       )
 
-/** An editing launch without test commands. */
-const withoutTests: EditingLaunch = {
-  tests: Option.none(),
-  admitted: nothingAdmitted,
-}
-
-/** An editing launch with the checked test commands. */
-const withTests = (
-  context: SessionContext,
-  session: OpenSession,
-  checked: CheckedTestLaunch,
-): EditingLaunch => ({
-  tests: Option.some(testBriefOf(checked)),
-  admitted: (opId) => admittedTestLaunch(context, session, checked, opId),
-})
-
 /**
  * The post-admission step of a checked launch for the op `opId` (see the
  * module comment): makes the temporary directory, writes both launch
@@ -173,3 +163,13 @@ export const admittedTestLaunch = (
       afterSettled: removedScratch(context, checked.scratchRoot, made),
     } satisfies AdmittedLaunch
   })
+
+/** An editing launch with the checked test commands. */
+const withTests = (
+  context: SessionContext,
+  session: OpenSession,
+  checked: CheckedTestLaunch,
+): EditingLaunch => ({
+  tests: Option.some(testBriefOf(checked)),
+  admitted: (opId) => admittedTestLaunch(context, session, checked, opId),
+})

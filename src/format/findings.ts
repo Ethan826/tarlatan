@@ -19,6 +19,12 @@ import {
 import type { OpId } from "../domain/ids.ts"
 import { lastJsonBody, noBlock } from "./findings-block.ts"
 
+/** A pass over the ids: those seen so far and the first repeated one. */
+interface IdScan {
+  readonly seen: HashSet.HashSet<string>
+  readonly repeated: Option.Option<string>
+}
+
 /** The draft's heading. */
 const draftHeading = "# Findings"
 
@@ -28,9 +34,8 @@ const noFindings = "No findings."
 /** What separates the draft's paragraphs: one blank line. */
 const paragraphBreak = "\n\n"
 
-const decodeFindings = Schema.decodeUnknownResult(
-  Schema.fromJsonString(Findings),
-)
+/** The pass before the first finding: no id seen, none repeated. */
+const emptyIdScan: IdScan = { seen: HashSet.empty(), repeated: Option.none() }
 
 /**
  * Decodes the findings block of a reviewer's final message `text`: the
@@ -63,6 +68,10 @@ export const renderFindingsDraft = (
   findings: Findings,
 ): string =>
   `${Array.join(draftParagraphs(reviewOpId, findings), paragraphBreak)}\n`
+
+const decodeFindings = Schema.decodeUnknownResult(
+  Schema.fromJsonString(Findings),
+)
 
 /** The draft's heading, then the paragraphs of its body. */
 const draftParagraphs = (reviewOpId: OpId, findings: Findings) => [
@@ -102,15 +111,6 @@ const distinctIds = (
         }),
       ),
   })
-
-/** A pass over the ids: those seen so far and the first repeated one. */
-interface IdScan {
-  readonly seen: HashSet.HashSet<string>
-  readonly repeated: Option.Option<string>
-}
-
-/** The pass before the first finding: no id seen, none repeated. */
-const emptyIdScan: IdScan = { seen: HashSet.empty(), repeated: Option.none() }
 
 /**
  * The id of the first finding whose id an earlier finding already has,

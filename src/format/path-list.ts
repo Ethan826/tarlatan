@@ -7,15 +7,15 @@
 // unambiguous.
 import { Array as Arr, Result, Schema, String } from "effect"
 
-/** The byte that ends every path. */
-const pathEnd = "\0"
-
 const pathListUndecodableClass = Schema.TaggedError<PathListUndecodable>()
 /** A path list that does not decode, with the reason. */
 export class PathListUndecodable extends pathListUndecodableClass(
   "PathListUndecodable",
   { reason: Schema.String },
 ) {}
+
+/** The byte that ends every path. */
+const pathEnd = "\0"
 
 /**
  * Decodes NUL-terminated `output` into its paths, in git's order; empty

@@ -2,18 +2,6 @@
 // apart from the Refusal union.
 import { Schema } from "effect"
 
-const correctionsExhaustedClass = Schema.TaggedClass<CorrectionsExhausted>()
-/**
- * The session already launched `corrections` corrections and reached its
- * correction limit, `limit`: `maxCorrections` (decision P9) plus every
- * round the owner granted. `rounds grant` lifts the limit (v0.2.0 design,
- * "The correction limit").
- */
-export class CorrectionsExhausted extends correctionsExhaustedClass(
-  "CorrectionsExhausted",
-  { corrections: Schema.Int, limit: Schema.Int },
-) {}
-
 /**
  * `session close --unconverged` while the session's `corrections` are
  * still below its correction `limit`: a correction may still run, so the
@@ -35,4 +23,16 @@ export class CorrectionsRemain extends Schema.TaggedClass<CorrectionsRemain>()(
 export class RoundsLimitUnsafe extends Schema.TaggedClass<RoundsLimitUnsafe>()(
   "RoundsLimitUnsafe",
   { granted: Schema.Int, count: Schema.Int },
+) {}
+
+const correctionsExhaustedClass = Schema.TaggedClass<CorrectionsExhausted>()
+/**
+ * The session already launched `corrections` corrections and reached its
+ * correction limit, `limit`: `maxCorrections` (decision P9) plus every
+ * round the owner granted. `rounds grant` lifts the limit (v0.2.0 design,
+ * "The correction limit").
+ */
+export class CorrectionsExhausted extends correctionsExhaustedClass(
+  "CorrectionsExhausted",
+  { corrections: Schema.Int, limit: Schema.Int },
 ) {}

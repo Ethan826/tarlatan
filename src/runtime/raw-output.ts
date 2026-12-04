@@ -34,6 +34,9 @@ export const localRawFile: RawFileCalls = {
   close: closeSync,
 }
 
+/** The reason recorded when a thrown value carries no message. */
+export const unknownReason = "unknown error"
+
 /**
  * Appends one chunk to the raw file, unless an earlier write already failed.
  */
@@ -74,6 +77,12 @@ export const recordRawFailure = <A>(
   MutableRef.set(sinks.rawFailure, Option.some(failure))
 }
 
+/** A thrown value's message. */
+export const reasonOf = (cause: unknown): string =>
+  Predicate.hasProperty(cause, "message") && Predicate.isString(cause.message)
+    ? cause.message
+    : unknownReason
+
 /**
  * Writes `bytes` from `offset` to the end, repeating while `writeSync`
  * writes fewer than asked; returns the bytes written. A self tail call,
@@ -92,12 +101,3 @@ const writeAll = (
         offset +
           writeSync(descriptor, bytes, offset, bytes.byteLength - offset),
       )
-
-/** A thrown value's message. */
-export const reasonOf = (cause: unknown): string =>
-  Predicate.hasProperty(cause, "message") && Predicate.isString(cause.message)
-    ? cause.message
-    : unknownReason
-
-/** The reason recorded when a thrown value carries no message. */
-export const unknownReason = "unknown error"

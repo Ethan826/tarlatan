@@ -27,6 +27,9 @@ import type { SessionContext } from "./session-context.ts"
 import { ChangedPathsUnread } from "./session-errors.ts"
 import { keptLaunchPath } from "./test-launch.ts"
 
+/** The exit code of a git command that succeeded. */
+const successExit = 0
+
 /**
  * The brief, round and batch I's consent events, from recorded inputs and
  * the snapshot. The brief's last handoff is the last implementer's or
@@ -170,6 +173,3 @@ const changedPaths = (
       (issue) => new ChangedPathsUnread({ reason: issue.reason }),
     )
   })
-
-/** The exit code of a git command that succeeded. */
-const successExit = 0

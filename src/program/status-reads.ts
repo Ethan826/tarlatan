@@ -65,6 +65,19 @@ interface Settled {
   readonly codexJudged: CodexHomeJudged
 }
 
+/** What one read of the log gave: its events and the version it found. */
+interface LogReadOnce {
+  readonly events: ReadonlyArray<LoggedEvent>
+  readonly version: number
+}
+
+/** What status read of git's HOME and the ledger. */
+interface HomeAndLedger {
+  readonly home: string
+  readonly homeJudged: Result.Result<void, GitHomeRefused>
+  readonly ledger: LedgerTaken
+}
+
 /**
  * The reads `status` makes in production (see the module comment), then
  * `build` over the status context they make, in the state directory:
@@ -84,6 +97,17 @@ export const statusReads = <A, E>(
     const logRead = yield* log.value.versionedFrom(LogPosition.make(0))
     return yield* statusOver(settled, logRead, environment, build)
   })
+
+/**
+ * The events of `events` after `position`, as the log's `readFrom` gives
+ * them; status reads the log once, so the version it reports is the one
+ * of the snapshot its events came from (review finding F6).
+ */
+export const eventsAfter = (
+  events: ReadonlyArray<LoggedEvent>,
+  position: LogPosition,
+): ReadonlyArray<LoggedEvent> =>
+  Arr.filter(events, (entry) => entry.position > position)
 
 /** Decodes the configuration and settles the target and the Codex home. */
 const settledReads = (
@@ -118,12 +142,6 @@ const stateMissing = (settled: Settled) =>
     ...codexHomeShown(settled.codexPaths, settled.codexJudged),
   })
 
-/** What one read of the log gave: its events and the version it found. */
-interface LogReadOnce {
-  readonly events: ReadonlyArray<LoggedEvent>
-  readonly version: number
-}
-
 /** Reads git's HOME and the ledger, then builds the context and runs it. */
 const statusOver = <A, E>(
   settled: Settled,
@@ -144,13 +162,6 @@ const statusOver = <A, E>(
       result: yield* build(context, stateDir),
     } satisfies StatusRead<A>
   })
-
-/** What status read of git's HOME and the ledger. */
-interface HomeAndLedger {
-  readonly home: string
-  readonly homeJudged: Result.Result<void, GitHomeRefused>
-  readonly ledger: LedgerTaken
-}
 
 /** The status context over the one log read and the reads of `taken`. */
 const contextOf = (
@@ -215,14 +226,3 @@ const shownOf = (
   checkCommands: settled.config.checkCommands,
   storeVersions: { log: logRead.version, ledger: taken.ledger.version },
 })
-
-/**
- * The events of `events` after `position`, as the log's `readFrom` gives
- * them; status reads the log once, so the version it reports is the one
- * of the snapshot its events came from (review finding F6).
- */
-export const eventsAfter = (
-  events: ReadonlyArray<LoggedEvent>,
-  position: LogPosition,
-): ReadonlyArray<LoggedEvent> =>
-  Arr.filter(events, (entry) => entry.position > position)

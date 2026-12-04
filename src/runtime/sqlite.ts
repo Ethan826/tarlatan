@@ -21,13 +21,13 @@ export const isSqliteBusy = Schema.is(
   Schema.Struct({ code: Schema.Literal(SqliteCodes.Busy) }),
 )
 
-const messageOf = Schema.decodeUnknownOption(
-  Schema.Struct({ message: Schema.String }),
-)
-
 /** The message of a thrown error, or a fixed text when it has none. */
 export const sqliteReason = (error: unknown): string =>
   Option.match(messageOf(error), {
     onNone: () => "unknown SQLite error",
     onSome: ({ message }) => message,
   })
+
+const messageOf = Schema.decodeUnknownOption(
+  Schema.Struct({ message: Schema.String }),
+)

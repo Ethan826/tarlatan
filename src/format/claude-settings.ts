@@ -123,11 +123,6 @@ export const claudeEditingSettings = (
   )
 
 /**
- * Whether the template refuses to bind `path`; see {@link ProfilePathUnsafe}.
- */
-const isUnsafe = (path: string): boolean => !plainAbsolutePath.test(path)
-
-/**
  * The settings file's text for a profile value: JSON indented by two spaces,
  * with a final newline.
  */
@@ -153,6 +148,11 @@ export const profileFor = (
   autoMemoryEnabled: false,
   disableClaudeAiConnectors: true,
 })
+
+/**
+ * Whether the template refuses to bind `path`; see {@link ProfilePathUnsafe}.
+ */
+const isUnsafe = (path: string): boolean => !plainAbsolutePath.test(path)
 
 /**
  * The profile's permissions for a worktree: read and edit inside it, the

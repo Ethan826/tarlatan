@@ -29,6 +29,17 @@ export const preparedGitHome = (path: string) =>
   })
 
 /**
+ * Judges what is at git's HOME `path` without creating or changing
+ * anything: the reading that `preparedGitHome` judges, for `status`,
+ * which never makes the HOME (review item B11). Absent is refused like
+ * any other unusable reading. Never fails.
+ */
+export const judgedGitHome = (
+  path: string,
+): Effect.Effect<Result.Result<void, GitHomeRefused>> =>
+  Effect.map(readHome(path), (reading) => judgeGitHome(path, reading))
+
+/**
  * Creates the home and reads it again; a creation that left nothing there reads
  * as its failure.
  */
@@ -40,14 +51,3 @@ const createdHome = (path: string) =>
       ? created.failure
       : after
   })
-
-/**
- * Judges what is at git's HOME `path` without creating or changing
- * anything: the reading that `preparedGitHome` judges, for `status`,
- * which never makes the HOME (review item B11). Absent is refused like
- * any other unusable reading. Never fails.
- */
-export const judgedGitHome = (
-  path: string,
-): Effect.Effect<Result.Result<void, GitHomeRefused>> =>
-  Effect.map(readHome(path), (reading) => judgeGitHome(path, reading))

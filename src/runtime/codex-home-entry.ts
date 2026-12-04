@@ -11,6 +11,17 @@ import {
 } from "../domain/codex-home.ts"
 import { HomeAbsent, HomeUnreadable } from "../domain/git-home.ts"
 
+/** What `lstat` reads of one entry. */
+export type Stats = ReturnType<typeof lstatSync>
+
+/**
+ * Reads the entry at a path without following a link at the path, and
+ * fails with what `lstat` throws, whose `code` and `message` are read.
+ * Production passes {@link localLstat}; a test may pass one that fails as
+ * an unprivileged user's would (review D9-REVIEW-13).
+ */
+export type Lstat = (path: string) => Effect.Effect<Stats, unknown>
+
 /** The error code of a path that does not exist. */
 const missingCode = "ENOENT"
 
@@ -23,16 +34,10 @@ const modeBits = 0o7777
 /** The reason recorded when a thrown value carries no message. */
 export const unknownReason = "unknown error"
 
-/** What `lstat` reads of one entry. */
-export type Stats = ReturnType<typeof lstatSync>
-
-/**
- * Reads the entry at a path without following a link at the path, and
- * fails with what `lstat` throws, whose `code` and `message` are read.
- * Production passes {@link localLstat}; a test may pass one that fails as
- * an unprivileged user's would (review D9-REVIEW-13).
- */
-export type Lstat = (path: string) => Effect.Effect<Stats, unknown>
+/** A path not inspected, since a directory above it is not a real one. */
+const unchecked: Effect.Effect<CodexEntryReading> = Effect.succeed(
+  new CodexEntryUnchecked(),
+)
 
 /** The file system's own `lstat`. */
 export const localLstat: Lstat = (path) =>
@@ -77,17 +82,22 @@ export const readUnderWith =
       CodexEntryUnchecked: () => unchecked,
     })
 
-/** A path not inspected, since a directory above it is not a real one. */
-const unchecked: Effect.Effect<CodexEntryReading> = Effect.succeed(
-  new CodexEntryUnchecked(),
-)
-
 /**
  * Whether a reading is a directory whose entries may be inspected: found, real,
  * not a link.
  */
 export const isInspectable = (reading: CodexEntryReading): boolean =>
   Schema.is(CodexEntryFound)(reading) && isRealDirectory(reading)
+
+/** Whether a thrown value is `lstat`'s report that nothing is at the path. */
+export const isMissing = (cause: unknown): boolean =>
+  Predicate.hasProperty(cause, "code") && cause.code === missingCode
+
+/** A thrown value's message. */
+export const reasonOf = (cause: unknown): string =>
+  Predicate.hasProperty(cause, "message") && Predicate.isString(cause.message)
+    ? cause.message
+    : unknownReason
 
 /** Whether a found entry is a directory and not a link. */
 const isRealDirectory = (found: CodexEntryFound): boolean =>
@@ -104,13 +114,3 @@ const foundAt = (entry: Stats): CodexEntryFound =>
     ownerUid: entry.uid,
     userUid: userInfo().uid,
   })
-
-/** Whether a thrown value is `lstat`'s report that nothing is at the path. */
-export const isMissing = (cause: unknown): boolean =>
-  Predicate.hasProperty(cause, "code") && cause.code === missingCode
-
-/** A thrown value's message. */
-export const reasonOf = (cause: unknown): string =>
-  Predicate.hasProperty(cause, "message") && Predicate.isString(cause.message)
-    ? cause.message
-    : unknownReason

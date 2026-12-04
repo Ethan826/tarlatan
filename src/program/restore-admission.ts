@@ -34,6 +34,13 @@ export interface Admitted<Request> {
   readonly request: Request
 }
 
+/** What choosing the request reads: the session, its state, the kept tree. */
+interface Choosing {
+  readonly session: OpenSession
+  readonly state: SessionState
+  readonly kept: Option.Option<SnapshotKept>
+}
+
 /**
  * Steps 1 and 2 under the lock: the log read, the hold and the rules that
  * read the log alone judged from it, then the rules with the worktree
@@ -62,13 +69,6 @@ export const admit = <
     )
     return { read, session, ...chosen } satisfies Admitted<Request>
   })
-
-/** What choosing the request reads: the session, its state, the kept tree. */
-interface Choosing {
-  readonly session: OpenSession
-  readonly state: SessionState
-  readonly kept: Option.Option<SnapshotKept>
-}
 
 /**
  * This command's held request when one holds the session, otherwise, and

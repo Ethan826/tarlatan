@@ -1,5 +1,6 @@
-// The log format a batch needs: `formatNeeded` is 2 for the members that raise
-// it and 1 for the rest, `batchFormat` takes the highest, and
+// The log format a batch needs: `formatNeeded` is 3 for the task review's
+// events, `TaskRulingAdded` and `TaskReviewChecked`, 2 for the members that
+// raise a log to 2 and 1 for the rest, `batchFormat` takes the highest, and
 // `raisedLogVersion` never lowers a log's version.
 // Split from store-version.test.ts; its full header is in
 // store-version.test.ts.

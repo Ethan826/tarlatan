@@ -18,6 +18,13 @@ import {
 } from "./test-ending.ts"
 
 /**
+ * How long `tl-test` waits, after its SIGKILL or the channel's close, for
+ * the holder's exit to be reported before it gives up on a normal verdict
+ * (F2), in seconds. A killed holder is reaped within milliseconds.
+ */
+const holderExitWaitSeconds = 2
+
+/**
  * Takes events until `until`, keeping what they say, and stops early when
  * the holder is gone. The first interruption sends SIGTERM again and
  * moves `until` to at least the grace at the end from its arrival (F3).
@@ -126,10 +133,3 @@ const awaitHolderExit = (
             ),
         }),
       )
-
-/**
- * How long `tl-test` waits, after its SIGKILL or the channel's close, for
- * the holder's exit to be reported before it gives up on a normal verdict
- * (F2), in seconds. A killed holder is reaped within milliseconds.
- */
-const holderExitWaitSeconds = 2

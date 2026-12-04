@@ -39,8 +39,6 @@ export const RecordedWorktree = Schema.Struct({
 /** The recorded worktree; see {@link RecordedWorktree}. */
 export type RecordedWorktree = typeof RecordedWorktree.Type
 
-const decodeRecorded = Schema.decodeUnknownResult(RecordedWorktree)
-
 /**
  * Checks the listing and the directory reading against the recorded
  * worktree. Succeeds with the recorded path's entry when the directory is
@@ -59,6 +57,8 @@ export const checkWorktree = (
   directory: WorktreeDirectory,
 ): Result.Result<WorktreeEntry, WorktreeCheckFailed | WorktreeRecordInvalid> =>
   Result.flatMap(validRecord(recorded), checkRecorded(entries, directory))
+
+const decodeRecorded = Schema.decodeUnknownResult(RecordedWorktree)
 
 /**
  * The recorded worktree when every field is non-empty; a typed refusal

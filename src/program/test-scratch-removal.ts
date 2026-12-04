@@ -14,6 +14,9 @@ import {
 import type { SessionContext } from "./session-context.ts"
 import { removedDirectoryName } from "./test-scratch.ts"
 
+/** Any run of whitespace, line breaks included. */
+const whitespaceRun = /\s+/g
+
 /**
  * Removes a launch's temporary directory `made` once the attempt has
  * settled (ruling 8; see the module comment). Never fails: what it could
@@ -63,9 +66,6 @@ const warnedRemoval =
           `tarlatan: could not remove ${target}: ${failed.reason}`,
         ),
     })
-
-/** Any run of whitespace, line breaks included. */
-const whitespaceRun = /\s+/g
 
 /**
  * The context's warning, given one line: every run of whitespace, a line

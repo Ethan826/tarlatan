@@ -54,6 +54,12 @@ export interface Grant {
   readonly position: LogPosition
 }
 
+/** The fresh ids of this launch. */
+interface Ids {
+  readonly opId: OpId
+  readonly grantId: GrantId
+}
+
 /**
  * Step 3 (see the module comment). Fails with `QuotaHeld` or
  * `WaiverRefused`.
@@ -217,9 +223,3 @@ const admitWith = <E>(
       context.settings.admission,
     )
   })
-
-/** The fresh ids of this launch. */
-interface Ids {
-  readonly opId: OpId
-  readonly grantId: GrantId
-}

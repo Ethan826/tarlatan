@@ -125,39 +125,6 @@ export const AttributeRefusal = Schema.Struct({
 /** One refused source; see {@link AttributeRefusal}. */
 export type AttributeRefusal = typeof AttributeRefusal.Type
 
-const attributeSourcesRefusedClass =
-  Schema.TaggedError<AttributeSourcesRefused>()
-/**
- * The revision or repository has an attribute source that option A or
- * option R refuses (plan B11c): at least one source was read and holds
- * what the rules forbid, so this is a judgment. `refusals` lists every
- * refusal, in source order: the tree in listing and line order, then
- * `info/attributes`, then `core.attributesFile`, then the conditional
- * includes. A source that could not be read is listed too, with reason
- * `read-failed`, so its diagnostic is kept. Creation refuses before
- * `worktree add`; the startup check stops `run`. A launch stopped by it
- * expires every armed waiver (owner ruling on B11c and R01, 2026-11-20).
- */
-export class AttributeSourcesRefused extends attributeSourcesRefusedClass(
-  "AttributeSourcesRefused",
-  { revision: Revision, refusals: Schema.NonEmptyArray(AttributeRefusal) },
-) {}
-
-const attributeSourcesUnreadClass = Schema.TaggedError<AttributeSourcesUnread>()
-/**
- * The attribute check could not read one or more sources, and every
- * source it did read passed (owner ruling on B11c and R01, 2026-11-20).
- * It still stops the operation, since an unread source is never a pass
- * (ruling 4), but nothing was judged: `failures` lists each failed read,
- * every one with reason `read-failed` and its diagnostic as `detail`, in
- * the source order of {@link AttributeSourcesRefused}. A launch stopped by
- * it keeps every armed waiver.
- */
-export class AttributeSourcesUnread extends attributeSourcesUnreadClass(
-  "AttributeSourcesUnread",
-  { revision: Revision, failures: Schema.NonEmptyArray(AttributeRefusal) },
-) {}
-
 /**
  * One record of `git ls-tree -z`: mode, type, object id and the path from
  * the top of the tree, verbatim (with `-z` git does not quote it).
@@ -230,3 +197,36 @@ export const AttributeReading = Schema.Struct({
 })
 /** The attribute check's raw reading; see {@link AttributeReading}. */
 export type AttributeReading = typeof AttributeReading.Type
+
+const attributeSourcesRefusedClass =
+  Schema.TaggedError<AttributeSourcesRefused>()
+/**
+ * The revision or repository has an attribute source that option A or
+ * option R refuses (plan B11c): at least one source was read and holds
+ * what the rules forbid, so this is a judgment. `refusals` lists every
+ * refusal, in source order: the tree in listing and line order, then
+ * `info/attributes`, then `core.attributesFile`, then the conditional
+ * includes. A source that could not be read is listed too, with reason
+ * `read-failed`, so its diagnostic is kept. Creation refuses before
+ * `worktree add`; the startup check stops `run`. A launch stopped by it
+ * expires every armed waiver (owner ruling on B11c and R01, 2026-11-20).
+ */
+export class AttributeSourcesRefused extends attributeSourcesRefusedClass(
+  "AttributeSourcesRefused",
+  { revision: Revision, refusals: Schema.NonEmptyArray(AttributeRefusal) },
+) {}
+
+const attributeSourcesUnreadClass = Schema.TaggedError<AttributeSourcesUnread>()
+/**
+ * The attribute check could not read one or more sources, and every
+ * source it did read passed (owner ruling on B11c and R01, 2026-11-20).
+ * It still stops the operation, since an unread source is never a pass
+ * (ruling 4), but nothing was judged: `failures` lists each failed read,
+ * every one with reason `read-failed` and its diagnostic as `detail`, in
+ * the source order of {@link AttributeSourcesRefused}. A launch stopped by
+ * it keeps every armed waiver.
+ */
+export class AttributeSourcesUnread extends attributeSourcesUnreadClass(
+  "AttributeSourcesUnread",
+  { revision: Revision, failures: Schema.NonEmptyArray(AttributeRefusal) },
+) {}

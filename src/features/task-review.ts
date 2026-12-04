@@ -28,29 +28,6 @@ import {
 } from "./task-review-log.ts"
 
 /**
- * The reviews of one digest of the path, flagged `current` when the file
- * at the path has that digest now, with the other paths that share it.
- */
-const digestOf = (
-  entries: ReadonlyArray<TaskReviewEntry>,
-  taskPath: string,
-  sha256: Sha256,
-  isCurrent: boolean,
-  intact: (file: RecordedFile) => boolean,
-): TaskDigestReviews => ({
-  sha256,
-  current: isCurrent,
-  reviews: Arr.map(
-    Arr.filter(
-      reviewsOfPath(entries, taskPath),
-      (entry) => entry.intended.taskSha256 === sha256,
-    ),
-    (entry) => shown(entry, intact),
-  ),
-  samePaths: samePathsOf(entries, taskPath, sha256),
-})
-
-/**
  * What `task status` reports for `taskPath` (owner ruling 5): what is at
  * the path `now`, and the reviews of each digest recorded for the path,
  * the current one first, shown even with no review, then each earlier one
@@ -86,6 +63,29 @@ export const taskStatus = (
     rulings: rulingsShown(taskRulingsOfPath(events, taskPath)),
   })
 }
+
+/**
+ * The reviews of one digest of the path, flagged `current` when the file
+ * at the path has that digest now, with the other paths that share it.
+ */
+const digestOf = (
+  entries: ReadonlyArray<TaskReviewEntry>,
+  taskPath: string,
+  sha256: Sha256,
+  isCurrent: boolean,
+  intact: (file: RecordedFile) => boolean,
+): TaskDigestReviews => ({
+  sha256,
+  current: isCurrent,
+  reviews: Arr.map(
+    Arr.filter(
+      reviewsOfPath(entries, taskPath),
+      (entry) => entry.intended.taskSha256 === sha256,
+    ),
+    (entry) => shown(entry, intact),
+  ),
+  samePaths: samePathsOf(entries, taskPath, sha256),
+})
 
 /** The current file's digest, none when no regular file is at the path. */
 const currentDigest = (now: TaskFileNow): Option.Option<Sha256> =>

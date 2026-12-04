@@ -10,6 +10,16 @@
 // raise the client's default Bash timeout (dogfood-11 ruling 6).
 import { Array as Arr, Record, String } from "effect"
 
+/**
+ * The paths the reviewer's environment points at (dogfood-9 owner ruling 4).
+ */
+export interface ReviewerHomes {
+  /** The reviewer's `HOME`: `<stateDir>/codex-home/home`. */
+  readonly home: string
+  /** The reviewer's `CODEX_HOME`: `<stateDir>/codex-home/codex`. */
+  readonly codexHome: string
+}
+
 /** The prefix of the variables git reads from the environment. */
 const gitPrefix = "GIT_"
 
@@ -39,16 +49,6 @@ const bashDefaultTimeoutMillis = "600000"
 
 /** The prefixes of Node's and Bun's own switches (dogfood-11 ruling 4). */
 const runtimeSwitchPrefixes = ["NODE_", "BUN_"] as const
-
-/**
- * The paths the reviewer's environment points at (dogfood-9 owner ruling 4).
- */
-export interface ReviewerHomes {
-  /** The reviewer's `HOME`: `<stateDir>/codex-home/home`. */
-  readonly home: string
-  /** The reviewer's `CODEX_HOME`: `<stateDir>/codex-home/codex`. */
-  readonly codexHome: string
-}
 
 /**
  * The parent environment minus every variable whose name starts with

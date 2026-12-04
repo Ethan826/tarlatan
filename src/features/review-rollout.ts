@@ -16,12 +16,6 @@ import type { OpId, ThreadId } from "../domain/ids.ts"
 import { Roles } from "../domain/roles.ts"
 import type { OpenSession, SessionAttempt } from "../domain/session-state.ts"
 
-/** The start of every rollout file's name. */
-const rolloutPrefix = "rollout-"
-
-/** The end of every rollout file's name, after the thread id. */
-const rolloutSuffix = ".jsonl"
-
 /** A review's rollout event, either kind. */
 export type RolloutEvent = ReviewRolloutRecorded | ReviewRolloutMissing
 
@@ -33,6 +27,12 @@ export interface ReviewRollout {
   readonly opId: OpId
   readonly recorded: Option.Option<RolloutEvent>
 }
+
+/** The start of every rollout file's name. */
+const rolloutPrefix = "rollout-"
+
+/** The end of every rollout file's name, after the thread id. */
+const rolloutSuffix = ".jsonl"
 
 /**
  * The one thread a review's stream started, from every `thread.started`

@@ -108,15 +108,6 @@ export const CodexRateLimitsResponse = Schema.Struct({
 export type CodexRateLimitsResponse = typeof CodexRateLimitsResponse.Type
 
 /**
- * Decodes an unknown value as any {@link CodexEvent}; other event types fail.
- */
-export const decodeCodexEvent = Schema.decodeUnknownResult(CodexEvent)
-/** Decodes an unknown value as a {@link CodexRateLimitsResponse}. */
-export const decodeCodexRateLimitsResponse = Schema.decodeUnknownResult(
-  CodexRateLimitsResponse,
-)
-
-/**
  * The event types that bear a run's outcome: a completed or failed turn, and an
  * error.
  */
@@ -131,6 +122,20 @@ const failureTypes: ReadonlyArray<string> = [
   CodexEventTypes.TurnFailed,
   CodexEventTypes.Error,
 ]
+
+/** A JSON line whose `type` is `thread.started`, whatever else it holds. */
+const ThreadStartedTag = Schema.fromJsonString(
+  Schema.Struct({ type: Schema.Literal(CodexEventTypes.ThreadStarted) }),
+)
+
+/**
+ * Decodes an unknown value as any {@link CodexEvent}; other event types fail.
+ */
+export const decodeCodexEvent = Schema.decodeUnknownResult(CodexEvent)
+/** Decodes an unknown value as a {@link CodexRateLimitsResponse}. */
+export const decodeCodexRateLimitsResponse = Schema.decodeUnknownResult(
+  CodexRateLimitsResponse,
+)
 
 /**
  * Reads one `--json` line for classification (review item B13): a
@@ -153,16 +158,6 @@ export const reportsCompletedTurn = (event: CodexEvent): boolean =>
 export const reportsFailure = (event: CodexEvent): boolean =>
   Arr.contains(failureTypes, event.type)
 
-/** A JSON line whose `type` is `thread.started`, whatever else it holds. */
-const ThreadStartedTag = Schema.fromJsonString(
-  Schema.Struct({ type: Schema.Literal(CodexEventTypes.ThreadStarted) }),
-)
-
-const isThreadStartedLine = Schema.decodeUnknownOption(ThreadStartedTag)
-const decodeThreadStartedLine = Schema.decodeUnknownResult(
-  Schema.fromJsonString(CodexThreadStarted),
-)
-
 /**
  * Every `thread.started` event among a review's stdout lines, in order
  * (dogfood-9 owner ruling 8): its `thread_id`, or why the event does not
@@ -174,6 +169,11 @@ export const codexThreadStarts = (
   lines: ReadonlyArray<string>,
 ): ReadonlyArray<Result.Result<ThreadId, string>> =>
   Arr.getSomes(Arr.map(lines, threadStartOf))
+
+const isThreadStartedLine = Schema.decodeUnknownOption(ThreadStartedTag)
+const decodeThreadStartedLine = Schema.decodeUnknownResult(
+  Schema.fromJsonString(CodexThreadStarted),
+)
 
 /**
  * One line's `thread.started` id or why it does not decode; none for any other

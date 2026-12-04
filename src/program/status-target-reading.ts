@@ -35,24 +35,6 @@ export const targetReading = (
   })
 
 /**
- * The recorded target `bound` compared with the configured one, if that could
- * be resolved.
- */
-const comparedWith = (
-  stateDir: string,
-  bound: TargetBinding,
-  configured: Option.Option<TargetBinding>,
-) =>
-  Option.match(configured, {
-    onNone: () => new TargetUncompared({ binding: bindingPath(stateDir) }),
-    onSome: (target) =>
-      Result.match(compareTarget(bindingPath(stateDir), bound, target), {
-        onSuccess: () => new TargetBound({ binding: bindingPath(stateDir) }),
-        onFailure: (mismatch) => mismatch,
-      }),
-  })
-
-/**
  * The recorded target when one is readable and its layout passes; the
  * configured one when none is recorded and the configured layout passes;
  * otherwise none. `recorded` fails when the binding is unreadable or its
@@ -71,6 +53,24 @@ export const inForceOf = (
       onSome: (binding) => new RecordedInForce({ binding }),
       onNone: () => configuredInForce(configured),
     }),
+  })
+
+/**
+ * The recorded target `bound` compared with the configured one, if that could
+ * be resolved.
+ */
+const comparedWith = (
+  stateDir: string,
+  bound: TargetBinding,
+  configured: Option.Option<TargetBinding>,
+) =>
+  Option.match(configured, {
+    onNone: () => new TargetUncompared({ binding: bindingPath(stateDir) }),
+    onSome: (target) =>
+      Result.match(compareTarget(bindingPath(stateDir), bound, target), {
+        onSuccess: () => new TargetBound({ binding: bindingPath(stateDir) }),
+        onFailure: (mismatch) => mismatch,
+      }),
   })
 
 /** The configured target in force, when its layout resolved and passed. */

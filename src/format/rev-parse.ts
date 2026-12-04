@@ -30,27 +30,17 @@ const lineEndLength = 1
 /** An absolute path: non-empty and starting with `/`. */
 const AbsolutePath = GitText.check(Schema.isStartingWith("/"))
 
-/** Removes the final newline, which the check in {@link lineOf} guarantees. */
-const dropLineEnd = String.slice(0, -lineEndLength)
+/** The exit code of a `rev-parse` that printed its value. */
+const successExit = 0
 
-/** Adds the newline back, for the encoding direction. */
-const addLineEnd = (value: string): string => `${value}${lineEnd}`
-
-/** One output line: text ending in a newline, decoded to the text before it. */
-const lineOf = <Value>(value: Schema.Codec<Value, string>) =>
-  Schema.String.check(Schema.isEndingWith(lineEnd)).pipe(
-    Schema.decodeTo(
-      value,
-      SchemaTransformation.transform({
-        decode: dropLineEnd,
-        encode: addLineEnd,
-      }),
-    ),
-  )
-
-const decodeLine = Schema.decodeUnknownResult(lineOf(GitText))
-const decodePathLine = Schema.decodeUnknownResult(lineOf(AbsolutePath))
-const decodeRevisionLine = Schema.decodeUnknownResult(lineOf(Revision))
+/**
+ * How git's diagnostic begins when it finds no repository: discovery that
+ * reached the root or a mount point, and a `.git` file naming a directory
+ * that is not a repository (git's `setup.c`, checked against git 2.50.1).
+ * git runs with no `LANG` or `LC_*` in the clean environment, so the
+ * message is in the C locale, untranslated.
+ */
+const noRepositoryDiagnostic = "fatal: not a git repository"
 
 /**
  * Decodes one value of `rev-parse`, such as `--symbolic-full-name HEAD`:
@@ -80,18 +70,6 @@ export const decodeRevParseRevision = (
   text: string,
 ): Result.Result<Revision, Schema.SchemaError> => decodeRevisionLine(text)
 
-/** The exit code of a `rev-parse` that printed its value. */
-const successExit = 0
-
-/**
- * How git's diagnostic begins when it finds no repository: discovery that
- * reached the root or a mount point, and a `.git` file naming a directory
- * that is not a repository (git's `setup.c`, checked against git 2.50.1).
- * git runs with no `LANG` or `LC_*` in the clean environment, so the
- * message is in the C locale, untranslated.
- */
-const noRepositoryDiagnostic = "fatal: not a git repository"
-
 /**
  * Decodes one identity `rev-parse` run, such as `--absolute-git-dir`
  * inside the recorded path (owner ruling on the R2 residue of the B11a
@@ -116,6 +94,28 @@ export const decodeIdentityRun = (run: {
         (path) => new IdentityPrinted({ path }),
       )
     : Result.succeed(exitedRun(run))
+
+/** Removes the final newline, which the check in {@link lineOf} guarantees. */
+const dropLineEnd = String.slice(0, -lineEndLength)
+
+/** Adds the newline back, for the encoding direction. */
+const addLineEnd = (value: string): string => `${value}${lineEnd}`
+
+/** One output line: text ending in a newline, decoded to the text before it. */
+const lineOf = <Value>(value: Schema.Codec<Value, string>) =>
+  Schema.String.check(Schema.isEndingWith(lineEnd)).pipe(
+    Schema.decodeTo(
+      value,
+      SchemaTransformation.transform({
+        decode: dropLineEnd,
+        encode: addLineEnd,
+      }),
+    ),
+  )
+
+const decodeLine = Schema.decodeUnknownResult(lineOf(GitText))
+const decodePathLine = Schema.decodeUnknownResult(lineOf(AbsolutePath))
+const decodeRevisionLine = Schema.decodeUnknownResult(lineOf(Revision))
 
 /**
  * A non-zero identity run: git's report of no repository, or a read it could

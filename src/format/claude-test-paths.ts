@@ -2,15 +2,48 @@
 // claude-test-settings.ts because they are the path checks, not the profile.
 import { Array as Arr, Option, Order } from "effect"
 import {
+  type IdentityLookup,
   isPlainAbsolutePath,
   liesInByTextOrIdentity,
 } from "../domain/path-containment.ts"
+import type { ConfiguredTestCommand } from "../domain/test-commands.ts"
 import type { RecordedGitIdentity } from "../domain/session.ts"
 import { ProfilePathUnsafe } from "./claude-settings.ts"
-import type {
-  TestProfileInput,
-  TestProfilePlan,
-} from "./claude-test-settings.ts"
+
+/**
+ * What a launch with test commands adds to the profile; every path is a real
+ * path.
+ */
+export interface TestProfileInput {
+  /** The configured test commands, checked again here. */
+  readonly testCommands: ReadonlyArray<ConfiguredTestCommand>
+  /**
+   * `<stateDir>/tl-test.sh`, the one command the rule allows with arguments.
+   */
+  readonly launcher: string
+  /** `<stateDir>/tl-test.json`, which the launcher names. */
+  readonly launchFile: string
+  readonly stateDir: string
+  /** Tarlatan's own root, holding `src/` and `node_modules`. */
+  readonly tarlatanRoot: string
+  /** The launch's fresh temporary directory. */
+  readonly tmpDir: string
+  /** The real paths of the configured `writablePaths`. */
+  readonly writablePaths: ReadonlyArray<string>
+  /**
+   * An entry's device and inode, read with lstat, opening nothing, by
+   * which the guard also decides whether a path lies in a denied directory
+   * (owner's ruling R2; correction 5, finding F2). Not rendered.
+   */
+  readonly identityOf: IdentityLookup
+}
+
+/**
+ * What a launch knows of its profile before admission (dogfood-11 ruling
+ * 3): everything {@link TestProfileInput} holds but the temporary
+ * directory, which is made after admission.
+ */
+export type TestProfilePlan = Omit<TestProfileInput, "tmpDir">
 
 /**
  * The first unplain bound path, or the worktree or a granted path inside a
@@ -52,6 +85,14 @@ export const planPaths = (plan: TestProfilePlan): ReadonlyArray<string> => [
 ]
 
 /**
+ * Paths sorted by code unit and without repeats, so the same grants give the
+ * same bytes.
+ */
+export const sortedUnique = (
+  paths: ReadonlyArray<string>,
+): ReadonlyArray<string> => Arr.dedupe(Arr.sort(paths, Order.String))
+
+/**
  * Whether a path the test additions bind is refused: not an absolute path
  * of plain components, or holding a `.` or `..` component, which the
  * v0.2.1 template's own rule would let through (correction 3, finding
@@ -73,11 +114,3 @@ const inDeniedDirectory =
     Arr.some([plan.stateDir, plan.tarlatanRoot], (denied) =>
       liesInByTextOrIdentity(plan.identityOf)(path, denied),
     )
-
-/**
- * Paths sorted by code unit and without repeats, so the same grants give the
- * same bytes.
- */
-export const sortedUnique = (
-  paths: ReadonlyArray<string>,
-): ReadonlyArray<string> => Arr.dedupe(Arr.sort(paths, Order.String))

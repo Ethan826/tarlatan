@@ -7,6 +7,17 @@ import { LedgerBusy, LedgerError } from "../domain/ledger.ts"
 import { LedgerRow } from "../domain/ledger-rows.ts"
 import { isSqliteBusy, sqliteReason } from "./sqlite.ts"
 
+/** The JSON text of one ledger row. */
+const RowJson = Schema.fromJsonString(LedgerRow)
+
+/** The stored rows: a seq and the JSON body. */
+const StoredRows = Schema.Array(
+  Schema.Struct({ seq: LedgerSeq, body: Schema.String }),
+)
+
+/** The row that holds the last seq. */
+const LastSeq = Schema.Struct({ last: Schema.Int })
+
 /** Maps a thrown SQLite error to LedgerBusy (lock held) or LedgerError. */
 export const toFailure = (error: unknown): LedgerBusy | LedgerError =>
   isSqliteBusy(error)
@@ -52,14 +63,3 @@ export const decodeLast = (row: unknown) =>
 const schemaFailure =
   (context: string) => (issue: { readonly message: string }) =>
     new LedgerError({ reason: `${context}: ${issue.message}` })
-
-/** The JSON text of one ledger row. */
-const RowJson = Schema.fromJsonString(LedgerRow)
-
-/** The stored rows: a seq and the JSON body. */
-const StoredRows = Schema.Array(
-  Schema.Struct({ seq: LedgerSeq, body: Schema.String }),
-)
-
-/** The row that holds the last seq. */
-const LastSeq = Schema.Struct({ last: Schema.Int })

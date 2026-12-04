@@ -65,7 +65,7 @@ export interface WorktreeRequest {
 }
 
 /** The creation half of {@link WorktreeProgram}. */
-export interface WorktreeCreation {
+interface WorktreeCreation {
   /**
    * Creates the supervisor worktree (design "Creation") and returns the
    * fields of `WorktreeCreated`. Fails with `WorktreePathNotAbsolute`
@@ -127,6 +127,38 @@ export const createWorktreeWith = (
   })
 
 /**
+ * The worktree entry points over one process call, one root
+ * `.gitattributes` allowance and one `home`. Creation and the startup
+ * check's listing, `stat` and identity reads run through
+ * `cleanGitWith(start)(home)`; the startup attribute check runs through
+ * `pinnedGitWith(start)(home)` for the recorded worktree (plan B11d). Both
+ * attribute checks judge the root `.gitattributes` under `allowance`
+ * (decision M09, option a). `home` is an empty directory the caller
+ * creates and owns; nothing here checks it.
+ */
+export const worktreeProgramWith =
+  (start: StartGit, allowance: AttributeAllowance) =>
+  (home: string): WorktreeProgram => {
+    const run = cleanGitWith(start)(home)
+    const pinTo = pinnedGitWith(start)(home)
+    return {
+      createWorktree: createWorktreeWith(run, allowance),
+      identifyWorktree: identifyWorktreeWith(run, pinTo, allowance),
+    }
+  }
+
+/**
+ * The production entry points: {@link worktreeProgramWith} over the real
+ * process call, `startGit` (plan B11b), and the empty allowance, so
+ * option A holds unchanged until configuration supplies a target's lines
+ * (decision M09, option a).
+ */
+export const worktreeProgram = worktreeProgramWith(
+  startGit,
+  noAttributeAllowance,
+)
+
+/**
  * The worktree added at `path` on `branch` from `base`, read back and checked:
  * its top level and HEAD ref decoded, the top level compared with the
  * requested path with symlinks resolved and HEAD with the branch
@@ -162,35 +194,3 @@ const addedWorktree = (
       ...identity,
     })
   })
-
-/**
- * The worktree entry points over one process call, one root
- * `.gitattributes` allowance and one `home`. Creation and the startup
- * check's listing, `stat` and identity reads run through
- * `cleanGitWith(start)(home)`; the startup attribute check runs through
- * `pinnedGitWith(start)(home)` for the recorded worktree (plan B11d). Both
- * attribute checks judge the root `.gitattributes` under `allowance`
- * (decision M09, option a). `home` is an empty directory the caller
- * creates and owns; nothing here checks it.
- */
-export const worktreeProgramWith =
-  (start: StartGit, allowance: AttributeAllowance) =>
-  (home: string): WorktreeProgram => {
-    const run = cleanGitWith(start)(home)
-    const pinTo = pinnedGitWith(start)(home)
-    return {
-      createWorktree: createWorktreeWith(run, allowance),
-      identifyWorktree: identifyWorktreeWith(run, pinTo, allowance),
-    }
-  }
-
-/**
- * The production entry points: {@link worktreeProgramWith} over the real
- * process call, `startGit` (plan B11b), and the empty allowance, so
- * option A holds unchanged until configuration supplies a target's lines
- * (decision M09, option a).
- */
-export const worktreeProgram = worktreeProgramWith(
-  startGit,
-  noAttributeAllowance,
-)

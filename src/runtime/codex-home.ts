@@ -37,6 +37,18 @@ import {
 } from "./codex-home-entry.ts"
 
 /**
+ * What `lstat` showed of one forbidden entry: its label when an entry is
+ * there, or why its presence could not be ruled out.
+ */
+type ForbiddenFinding = Result.Result<string, CodexEntryUninspected>
+
+/** A directory of the Codex home, as read, and its path. */
+interface ScannedDirectory {
+  readonly reading: CodexEntryReading
+  readonly path: string
+}
+
+/**
  * What is at the Codex home `root` (see the module comment), every entry
  * read with `lstat`: `root`, then `home/` and `codex/` under it, then the
  * login under `codex/`, and the forbidden entries under `codex/` and
@@ -74,18 +86,6 @@ export const readCodexHomeWith =
  */
 export const readCodexHome: (root: string) => Effect.Effect<CodexHomeReading> =
   readCodexHomeWith(localLstat)
-
-/**
- * What `lstat` showed of one forbidden entry: its label when an entry is
- * there, or why its presence could not be ruled out.
- */
-type ForbiddenFinding = Result.Result<string, CodexEntryUninspected>
-
-/** A directory of the Codex home, as read, and its path. */
-interface ScannedDirectory {
-  readonly reading: CodexEntryReading
-  readonly path: string
-}
 
 /**
  * The forbidden entries under `codex/` and then under `home/`, each looked

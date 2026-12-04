@@ -1,7 +1,8 @@
 // The git command environments (design "Git environment", E7; plans B11b
 // and B11d). Every git command tarlatan runs gets exactly the five
-// variables of {@link cleanGitEnvironment} and nothing from the parent,
-// and the three `-c` overrides come before the command's own args: through
+// variables of {@link runtime/git-environment!cleanGitEnvironment} and
+// nothing from the parent, and the three `-c` overrides come before the
+// command's own args: through
 // `cleanGitWith`, or through `pinnedGitWith`, which adds the recorded
 // `GIT_DIR`, `GIT_WORK_TREE` and `GIT_COMMON_DIR` of one worktree, or
 // through `snapshotGitWith`, which adds `GIT_INDEX_FILE` to that (plan A2,

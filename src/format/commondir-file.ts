@@ -15,15 +15,6 @@ const carriageReturn = "\r"
 const lineEndLength = 1
 
 /**
- * `text` with every trailing newline and carriage return removed, as git reads
- * the file.
- */
-const withoutLineEnds = (text: string): string =>
-  String.endsWith(newline)(text) || String.endsWith(carriageReturn)(text)
-    ? withoutLineEnds(String.slice(0, -lineEndLength)(text))
-    : text
-
-/**
  * Decodes the `commondir` file's text to the path it names, as written:
  * absolute, or relative to the worktree's git directory, which the caller
  * resolves. None when nothing is left after the trailing line ends, which
@@ -33,3 +24,12 @@ export const decodeCommonDirFile = (text: string): Option.Option<string> => {
   const path = withoutLineEnds(text)
   return String.isEmpty(path) ? Option.none() : Option.some(path)
 }
+
+/**
+ * `text` with every trailing newline and carriage return removed, as git reads
+ * the file.
+ */
+const withoutLineEnds = (text: string): string =>
+  String.endsWith(newline)(text) || String.endsWith(carriageReturn)(text)
+    ? withoutLineEnds(String.slice(0, -lineEndLength)(text))
+    : text

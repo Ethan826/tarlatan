@@ -39,12 +39,12 @@ export const roundsGrantedIn = (session: OpenSession): number =>
     Arr.reduce(session.roundsGranted, 0, (sum, granted) => sum + granted.count),
   )
 
-/** `n`, or `Number.MAX_SAFE_INTEGER` if `n` is larger. */
-const saturated = (n: number): number => Num.min(n, Number.MAX_SAFE_INTEGER)
-
 /**
  * Whether the session launched its last allowed correction, counting its
  * grants.
  */
 export const usedEveryCorrection = (session: OpenSession): boolean =>
   session.corrections >= correctionLimit(session)
+
+/** `n`, or `Number.MAX_SAFE_INTEGER` if `n` is larger. */
+const saturated = (n: number): number => Num.min(n, Number.MAX_SAFE_INTEGER)

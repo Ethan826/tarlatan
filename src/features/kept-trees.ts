@@ -20,18 +20,6 @@ import type { SessionId } from "../domain/session.ts"
 import type { BackUpTarget } from "../domain/session-commands.ts"
 import type { OpenSession, SessionAttempt } from "../domain/session-state.ts"
 
-/**
- * Whether two kept points are the same: both the open, or the same end of the
- * same attempt.
- */
-const samePoint = (one: KeptPoint, other: KeptPoint): boolean =>
-  Match.valueTags(one, {
-    KeptAtOpen: () => Schema.is(KeptAtOpen)(other),
-    KeptAtStart: (start) =>
-      Schema.is(KeptAtStart)(other) && other.opId === start.opId,
-    KeptAtEnd: (end) => Schema.is(KeptAtEnd)(other) && other.opId === end.opId,
-  })
-
 /** Every `SnapshotKept` in `events`, of every session, in log order. */
 export const keptSnapshotsIn = (
   events: ReadonlyArray<ProjectEvent>,
@@ -108,6 +96,18 @@ export const targetsWithoutKeptTree = (
   Arr.filter(session.backUpTargets, (target) =>
     Option.isNone(backUpKept(session, target, kept)),
   )
+
+/**
+ * Whether two kept points are the same: both the open, or the same end of the
+ * same attempt.
+ */
+const samePoint = (one: KeptPoint, other: KeptPoint): boolean =>
+  Match.valueTags(one, {
+    KeptAtOpen: () => Schema.is(KeptAtOpen)(other),
+    KeptAtStart: (start) =>
+      Schema.is(KeptAtStart)(other) && other.opId === start.opId,
+    KeptAtEnd: (end) => Schema.is(KeptAtEnd)(other) && other.opId === end.opId,
+  })
 
 /**
  * The point of an attempt a back-up restores: a review's start, any other

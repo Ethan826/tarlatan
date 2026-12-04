@@ -47,6 +47,51 @@ type ReleaseRule = (
   log: ReadonlyArray<LoggedEvent>,
 ) => boolean
 
+/**
+ * The holds the log leaves in place, in creation order. Each is removed
+ * only by its own release event written after it: an approval of the same
+ * tranche and revision, a waiver of the quota hold's provider, a
+ * reconciliation or release of the operation, an adoption (supervisor
+ * drift only) or a completed restore of the same worktree, and
+ * `release-protected`. A quota hold's release by readings is
+ * {@link quotaReleased}.
+ */
+export const holdsOf = (log: ReadonlyArray<LoggedEvent>): ReadonlyArray<Hold> =>
+  Arr.reduce(log, Arr.empty<Hold>(), step(log))
+
+/**
+ * Whether `hold` blocks a launch for `provider`: a quota hold blocks only
+ * its own provider's steps; every other hold blocks every launch.
+ */
+export const blocks = (hold: Hold, provider: Client): boolean =>
+  !Schema.is(Quota)(hold) || hold.provider === provider
+
+/**
+ * Whether readings release quota `hold`: for every window it names, the
+ * newest reading of that window is post-hold, and pacing (with `input`,
+ * the current readings, grants and caps) allows that window. A hold with
+ * no windows is never released this way, only by a waiver; no wall-clock
+ * time, including a passed reset time, releases it.
+ */
+export const quotaReleased = (hold: Quota, input: PaceInput): boolean => {
+  const decision = pace(input)
+  const allows = (window: Window) =>
+    Schema.is(Allow)(decision) || !Arr.contains(decision.windows, window)
+  return (
+    Arr.isReadonlyArrayNonEmpty(hold.windows) &&
+    Arr.every(
+      hold.windows,
+      (window) =>
+        Option.exists(
+          newestOf(input.readings, hold, window),
+          isPostHold(hold),
+        ) && allows(window),
+    )
+  )
+}
+
+// The rules stay above `releaseRules`, which lists them as the module
+// loads.
 /** An approval of the same tranche and revision releases an approval hold. */
 const approvalRule: ReleaseRule = (event, hold) =>
   Schema.is(Approved)(event) &&
@@ -123,25 +168,6 @@ const step =
             !Arr.some(releaseRules, (rule) => rule(logged.event, hold, log)),
         )
 
-/**
- * The holds the log leaves in place, in creation order. Each is removed
- * only by its own release event written after it: an approval of the same
- * tranche and revision, a waiver of the quota hold's provider, a
- * reconciliation or release of the operation, an adoption (supervisor
- * drift only) or a completed restore of the same worktree, and
- * `release-protected`. A quota hold's release by readings is
- * {@link quotaReleased}.
- */
-export const holdsOf = (log: ReadonlyArray<LoggedEvent>): ReadonlyArray<Hold> =>
-  Arr.reduce(log, Arr.empty<Hold>(), step(log))
-
-/**
- * Whether `hold` blocks a launch for `provider`: a quota hold blocks only
- * its own provider's steps; every other hold blocks every launch.
- */
-export const blocks = (hold: Hold, provider: Client): boolean =>
-  !Schema.is(Quota)(hold) || hold.provider === provider
-
 /** The newest reading (by ledger seq) of the hold's provider and `window`. */
 const newestOf = (
   readings: ReadonlyArray<Observation>,
@@ -171,27 +197,3 @@ const isPostHold = (hold: Quota) => (reading: Observation) =>
     ),
     (later) => later,
   )
-
-/**
- * Whether readings release quota `hold`: for every window it names, the
- * newest reading of that window is post-hold, and pacing (with `input`,
- * the current readings, grants and caps) allows that window. A hold with
- * no windows is never released this way, only by a waiver; no wall-clock
- * time, including a passed reset time, releases it.
- */
-export const quotaReleased = (hold: Quota, input: PaceInput): boolean => {
-  const decision = pace(input)
-  const allows = (window: Window) =>
-    Schema.is(Allow)(decision) || !Arr.contains(decision.windows, window)
-  return (
-    Arr.isReadonlyArrayNonEmpty(hold.windows) &&
-    Arr.every(
-      hold.windows,
-      (window) =>
-        Option.exists(
-          newestOf(input.readings, hold, window),
-          isPostHold(hold),
-        ) && allows(window),
-    )
-  )
-}

@@ -8,66 +8,6 @@ import {
   TargetBindingUnreadable,
   TargetMismatch,
 } from "../domain/target.ts"
-
-const configuredLayoutRefusedClass =
-  Schema.TaggedClass<ConfiguredLayoutRefused>()
-
-/**
- * The configured layout breaks a rule, or a path in it cannot be resolved;
- * `reasons` lists each.
- */
-export class ConfiguredLayoutRefused extends configuredLayoutRefusedClass(
-  "ConfiguredLayoutRefused",
-  {
-    reasons: Schema.NonEmptyArray(Schema.String),
-  },
-) {}
-
-const recordedLayoutRefusedClass = Schema.TaggedClass<RecordedLayoutRefused>()
-
-/**
- * The layout of the target recorded in `binding`, checked with the state
- * directory, breaks a rule or cannot be resolved; `reasons` lists each.
- */
-export class RecordedLayoutRefused extends recordedLayoutRefusedClass(
-  "RecordedLayoutRefused",
-  {
-    binding: Schema.String,
-    reasons: Schema.NonEmptyArray(Schema.String),
-  },
-) {}
-
-const ledgerVersionInvalidClass = Schema.TaggedClass<LedgerVersionInvalid>()
-
-/**
- * The ledger at `path` is stamped with format version `found`, below 0,
- * which no tarlatan release writes (owner ruling P2); `reason` says so.
- * Status read none of its rows (owner ruling P6).
- */
-export class LedgerVersionInvalid extends ledgerVersionInvalidClass(
-  "LedgerVersionInvalid",
-  {
-    path: Schema.String,
-    found: Schema.Int,
-    reason: Schema.String,
-  },
-) {}
-
-/**
- * One problem status found, reported and never refused: with the
- * configuration, the binding or a layout, or with the shared ledger's
- * format version. A ledger stamped by a newer release is
- * `StoreVersionNewer`, with its `path`, the version `found` and the one
- * `known`; one stamped below 0 is {@link LedgerVersionInvalid}. Either
- * way status read none of the ledger's rows (owner ruling P6).
- */
-export const StatusFinding = Schema.Union([
-  ConfiguredLayoutRefused,
-  TargetBindingUnreadable,
-  RecordedLayoutRefused,
-  StoreVersionNewer,
-  LedgerVersionInvalid,
-])
 /** One problem status found; see {@link StatusFinding}. */
 export type StatusFinding = typeof StatusFinding.Type
 
@@ -144,3 +84,63 @@ export const TargetInForce = Schema.Union([
 ])
 /** The target status ran on; see {@link TargetInForce}. */
 export type TargetInForce = typeof TargetInForce.Type
+
+const configuredLayoutRefusedClass =
+  Schema.TaggedClass<ConfiguredLayoutRefused>()
+
+/**
+ * The configured layout breaks a rule, or a path in it cannot be resolved;
+ * `reasons` lists each.
+ */
+export class ConfiguredLayoutRefused extends configuredLayoutRefusedClass(
+  "ConfiguredLayoutRefused",
+  {
+    reasons: Schema.NonEmptyArray(Schema.String),
+  },
+) {}
+
+const recordedLayoutRefusedClass = Schema.TaggedClass<RecordedLayoutRefused>()
+
+/**
+ * The layout of the target recorded in `binding`, checked with the state
+ * directory, breaks a rule or cannot be resolved; `reasons` lists each.
+ */
+export class RecordedLayoutRefused extends recordedLayoutRefusedClass(
+  "RecordedLayoutRefused",
+  {
+    binding: Schema.String,
+    reasons: Schema.NonEmptyArray(Schema.String),
+  },
+) {}
+
+const ledgerVersionInvalidClass = Schema.TaggedClass<LedgerVersionInvalid>()
+
+/**
+ * The ledger at `path` is stamped with format version `found`, below 0,
+ * which no tarlatan release writes (owner ruling P2); `reason` says so.
+ * Status read none of its rows (owner ruling P6).
+ */
+export class LedgerVersionInvalid extends ledgerVersionInvalidClass(
+  "LedgerVersionInvalid",
+  {
+    path: Schema.String,
+    found: Schema.Int,
+    reason: Schema.String,
+  },
+) {}
+
+/**
+ * One problem status found, reported and never refused: with the
+ * configuration, the binding or a layout, or with the shared ledger's
+ * format version. A ledger stamped by a newer release is
+ * `StoreVersionNewer`, with its `path`, the version `found` and the one
+ * `known`; one stamped below 0 is {@link LedgerVersionInvalid}. Either
+ * way status read none of the ledger's rows (owner ruling P6).
+ */
+export const StatusFinding = Schema.Union([
+  ConfiguredLayoutRefused,
+  TargetBindingUnreadable,
+  RecordedLayoutRefused,
+  StoreVersionNewer,
+  LedgerVersionInvalid,
+])

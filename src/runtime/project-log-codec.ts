@@ -7,6 +7,17 @@ import { LogPosition, ProjectLogError } from "../domain/events.ts"
 import { ProjectEvent } from "../domain/project-event.ts"
 import { isSqliteBusy, sqliteReason } from "./sqlite.ts"
 
+/** The JSON text of one project event. */
+const EventJson = Schema.fromJsonString(ProjectEvent)
+
+/** The stored rows of events: a position and the JSON body. */
+const StoredEvents = Schema.Array(
+  Schema.Struct({ position: LogPosition, body: Schema.String }),
+)
+
+/** The row that holds the last position. */
+const Last = Schema.Struct({ last: LogPosition })
+
 /** A SQLite failure as the log's error: "project log busy" or its reason. */
 export const toError = (error: unknown) =>
   new ProjectLogError({
@@ -16,14 +27,6 @@ export const toError = (error: unknown) =>
 /** Runs a synchronous SQLite call, mapping a thrown error. */
 export const withDb = <A>(use: () => A) =>
   Effect.try({ try: use, catch: toError })
-
-/** Maps a schema issue to a `ProjectLogError` naming its `context`. */
-const schemaFailure =
-  (context: string) => (issue: { readonly message: string }) =>
-    new ProjectLogError({ reason: `${context}: ${issue.message}` })
-
-/** The JSON text of one project event. */
-const EventJson = Schema.fromJsonString(ProjectEvent)
 
 /** Encodes an event as JSON text, or fails with `ProjectLogError`. */
 export const encodeEvent = (event: ProjectEvent) =>
@@ -39,11 +42,6 @@ export const decodeEvent = (body: string) =>
     schemaFailure("decode"),
   )
 
-/** The stored rows of events: a position and the JSON body. */
-const StoredEvents = Schema.Array(
-  Schema.Struct({ position: LogPosition, body: Schema.String }),
-)
-
 /** Decodes stored rows, or fails with `ProjectLogError`. */
 export const decodeStored = (rows: unknown) =>
   Effect.mapError(
@@ -51,12 +49,14 @@ export const decodeStored = (rows: unknown) =>
     schemaFailure("stored"),
   )
 
-/** The row that holds the last position. */
-const Last = Schema.Struct({ last: LogPosition })
-
 /** Decodes the last-position row, or fails with `ProjectLogError`. */
 export const decodeLast = (row: unknown) =>
   Effect.mapError(
     Schema.decodeUnknownEffect(Last)(row),
     schemaFailure("position"),
   )
+
+/** Maps a schema issue to a `ProjectLogError` naming its `context`. */
+const schemaFailure =
+  (context: string) => (issue: { readonly message: string }) =>
+    new ProjectLogError({ reason: `${context}: ${issue.message}` })

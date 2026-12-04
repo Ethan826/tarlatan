@@ -86,9 +86,9 @@ const handoffRecords = (harness: Harness) =>
 
 // Owner ruling (2026-11-20, R06 follow-up): each cycle test runs a whole
 // cycle on a real repository, so it gets a named, provisional budget, the
-// value of `endToEndMillis` (production-harness.ts). The focused review
-// saw the first test take 5,053 ms under Vitest's 5,000 ms default while
-// docs and check ran beside the suite. Investigate if a run comes close
+// value of `endToEndMillis` (production-harness-clients.ts). The focused
+// review saw the first test take 5,053 ms under Vitest's 5,000 ms default
+// while docs and check ran beside the suite. Investigate if a run comes close
 // to this limit. Since dogfood-6e (owner ruling of 2026-11-27) that
 // budget is the repository harness's `repositoryHarnessMillis`, the same
 // 60,000 ms, which every test over a real repository harness uses.

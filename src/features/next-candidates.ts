@@ -20,6 +20,12 @@ import { incompleteOf, openSessionOf } from "./session-phases.ts"
 import { attemptOf, type SessionLine } from "./session-line-model.ts"
 import { currentLine } from "./session-line-walk.ts"
 
+/**
+ * One command `next` lists: a command to judge, or the `step-ended` line
+ * with no incomplete attempt, which is not judged.
+ */
+export type NextCandidate = SessionCommand | NoIncompleteAttempt
+
 /** The last review on the current line of `line`, if any. */
 export const lastReviewOnLine = (line: SessionLine): Option.Option<OpId> =>
   Arr.findLast(currentLine(line), (opId) =>
@@ -28,12 +34,6 @@ export const lastReviewOnLine = (line: SessionLine): Option.Option<OpId> =>
       (attempt) => attempt.role === Roles.Reviewer,
     ),
   )
-
-/**
- * One command `next` lists: a command to judge, or the `step-ended` line
- * with no incomplete attempt, which is not judged.
- */
-export type NextCandidate = SessionCommand | NoIncompleteAttempt
 
 /**
  * `step-ended` for each incomplete attempt with its grant; the line with none
@@ -86,6 +86,33 @@ export const overruleTarget = (
   )
 
 /**
+ * `back-up` as `next` judges it (owner ruling 3): the held back-up's
+ * target and `keepCount` while one holds the session; otherwise each of
+ * the session's back-up targets, the open first, with `keepCount` false;
+ * the open alone with no session open.
+ */
+export const backUpCandidates = (state: SessionState): ReadonlyArray<BackUp> =>
+  Option.match(openSessionOf(state), {
+    onNone: () => [plainBackUp(new BackUpToOpen())],
+    onSome: (session) =>
+      Option.match(
+        Option.filter(
+          Option.map(session.heldRestore, (held) => held.request),
+          Schema.is(BackUpRequested),
+        ),
+        {
+          onNone: () => Arr.map(session.backUpTargets, plainBackUp),
+          onSome: (request) => [
+            new BackUp({
+              target: request.target,
+              keepCount: request.keepCount,
+            }),
+          ],
+        },
+      ),
+  })
+
+/**
  * Of review `reviewOpId`'s findings whose id may be offered as an
  * argument, the first not overruled, else the first; none with no such
  * finding.
@@ -114,33 +141,6 @@ const offerable = <F extends { readonly id: string }>(
   findings: ReadonlyArray<F>,
 ): ReadonlyArray<F> =>
   Arr.filter(findings, (finding) => copyableArgument(finding.id))
-
-/**
- * `back-up` as `next` judges it (owner ruling 3): the held back-up's
- * target and `keepCount` while one holds the session; otherwise each of
- * the session's back-up targets, the open first, with `keepCount` false;
- * the open alone with no session open.
- */
-export const backUpCandidates = (state: SessionState): ReadonlyArray<BackUp> =>
-  Option.match(openSessionOf(state), {
-    onNone: () => [plainBackUp(new BackUpToOpen())],
-    onSome: (session) =>
-      Option.match(
-        Option.filter(
-          Option.map(session.heldRestore, (held) => held.request),
-          Schema.is(BackUpRequested),
-        ),
-        {
-          onNone: () => Arr.map(session.backUpTargets, plainBackUp),
-          onSome: (request) => [
-            new BackUp({
-              target: request.target,
-              keepCount: request.keepCount,
-            }),
-          ],
-        },
-      ),
-  })
 
 /** A back-up to `target` with `keepCount` false. */
 const plainBackUp = (target: BackUpTarget): BackUp =>

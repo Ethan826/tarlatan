@@ -16,12 +16,6 @@ import type { WorktreeEntry } from "../domain/worktree.ts"
 import { GitText } from "../domain/git-text.ts"
 import { Revision } from "../domain/ids.ts"
 
-/** The separator between an attribute name and its value. */
-const attributeSeparator = " "
-
-/** The byte that ends every attribute, and a record when it follows one. */
-const fieldEnd = "\0"
-
 /**
  * One record's attributes as git prints them. A flag attribute (detached,
  * bare, a reasonless locked) has the empty string as its value.
@@ -36,10 +30,14 @@ const PorcelainBlock = Schema.Struct({
 })
 type PorcelainBlock = typeof PorcelainBlock.Type
 
-const decodeBlocks = Schema.decodeUnknownResult(Schema.Array(PorcelainBlock))
-
 /** Records gathered so far; the last is the one being filled. */
 type Records = Arr.NonEmptyReadonlyArray<ReadonlyArray<string>>
+
+/** The separator between an attribute name and its value. */
+const attributeSeparator = " "
+
+/** The byte that ends every attribute, and a record when it follows one. */
+const fieldEnd = "\0"
 
 /** The fold's start: one empty record. */
 const oneEmptyRecord: Records = [[]]
@@ -57,6 +55,8 @@ export const decodeWorktreeList = (
     decodeBlocks(Arr.map(recordsOf(text), attributesOf)),
     Arr.map(toEntry),
   )
+
+const decodeBlocks = Schema.decodeUnknownResult(Schema.Array(PorcelainBlock))
 
 /**
  * The non-empty records of the listing, each as its attributes. Splitting

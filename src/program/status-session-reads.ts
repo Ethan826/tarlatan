@@ -20,6 +20,9 @@ import {
   type KeptRefsStatus,
 } from "./status-entries.ts"
 
+/** Why the ref listing is skipped with no worktree recorded. */
+const noWorktreeReason = "no supervisor worktree is recorded"
+
 /**
  * The awaited review in `state`, the session line being `line`
  * (dogfood-14 owner rulings 4 and 7): the review `awaitedReviewOf` names,
@@ -117,6 +120,3 @@ export const keptRefsOf = (
         },
       }),
   })
-
-/** Why the ref listing is skipped with no worktree recorded. */
-const noWorktreeReason = "no supervisor worktree is recorded"

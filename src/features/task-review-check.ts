@@ -54,32 +54,6 @@ export interface TaskCheckInput {
 }
 
 /**
- * The `TaskReviewChecked` fact for `input`: the usable `review` if any, and
- * the findings of it that no ruling in `inForce` settles.
- */
-const checkOf = (
-  input: TaskCheckInput,
-  review: Option.Option<RecordedTaskReview>,
-  inForce: ReadonlyArray<TaskRulingAdded>,
-): TaskReviewChecked =>
-  new TaskReviewChecked({
-    sessionId: input.sessionId,
-    taskPath: input.taskPath,
-    taskSha256: input.taskSha256,
-    review: Option.map(review, (found) => ({
-      opId: found.recorded.opId,
-      headRevision: found.entry.intended.headRevision,
-      outcome: found.recorded.outcome,
-    })),
-    headNow: input.headNow,
-    required: input.required,
-    unsettled: Option.getOrElse(
-      Option.map(review, (found) => unsettledOf(found, inForce)),
-      () => [],
-    ),
-  })
-
-/**
  * What `session open` appends for its task (dogfood-18 owner ruling 4):
  * the copies of the task rulings in force, and the check when one is
  * recorded.
@@ -194,6 +168,32 @@ export const taskReviewCheck = (
       )
     : Result.succeed(outcome)
 }
+
+/**
+ * The `TaskReviewChecked` fact for `input`: the usable `review` if any, and
+ * the findings of it that no ruling in `inForce` settles.
+ */
+const checkOf = (
+  input: TaskCheckInput,
+  review: Option.Option<RecordedTaskReview>,
+  inForce: ReadonlyArray<TaskRulingAdded>,
+): TaskReviewChecked =>
+  new TaskReviewChecked({
+    sessionId: input.sessionId,
+    taskPath: input.taskPath,
+    taskSha256: input.taskSha256,
+    review: Option.map(review, (found) => ({
+      opId: found.recorded.opId,
+      headRevision: found.entry.intended.headRevision,
+      outcome: found.recorded.outcome,
+    })),
+    headNow: input.headNow,
+    required: input.required,
+    unsettled: Option.getOrElse(
+      Option.map(review, (found) => unsettledOf(found, inForce)),
+      () => [],
+    ),
+  })
 
 /**
  * The qualified ids of `review`'s findings that no ruling in `inForce`

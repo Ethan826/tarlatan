@@ -114,34 +114,6 @@ export const addTaskRuling = (
   )
 
 /**
- * The `TaskRulingAdded` for the task read as `task`, once `--supersedes`
- * names an earlier ruling of the same path that is not yet retired and each
- * `--settles` names a finding recorded in a review of it.
- */
-const checkedRuling = (
-  events: ReadonlyArray<ProjectEvent>,
-  task: { readonly path: string; readonly bytes: Uint8Array },
-  options: TaskRulingOptions,
-) =>
-  Effect.gen(function* () {
-    const rulings = taskRulingsOfPath(events, task.path)
-    yield* Effect.fromResult(
-      supersedesAllowed(rulings, task.path, options.supersedes),
-    )
-    yield* Effect.fromResult(
-      settledRecorded(events, task.path, options.settles),
-    )
-    return new TaskRulingAdded({
-      rulingId: nextTaskRulingId(rulings),
-      taskPath: task.path,
-      taskSha256: Sha256.make(sha256Of(task.bytes)),
-      text: options.text,
-      supersedes: options.supersedes,
-      settles: settledIds(options.settles),
-    })
-  })
-
-/**
  * `task ruling add` in production for the configuration at `configPath`
  * (`environment` supplies `HOME` for the default ledger directory, whose
  * path the target comparison names; the ledger itself is never opened).
@@ -171,6 +143,34 @@ export const productionAddTaskRuling = (
       },
     }
     return yield* addTaskRuling(context, options)
+  })
+
+/**
+ * The `TaskRulingAdded` for the task read as `task`, once `--supersedes`
+ * names an earlier ruling of the same path that is not yet retired and each
+ * `--settles` names a finding recorded in a review of it.
+ */
+const checkedRuling = (
+  events: ReadonlyArray<ProjectEvent>,
+  task: { readonly path: string; readonly bytes: Uint8Array },
+  options: TaskRulingOptions,
+) =>
+  Effect.gen(function* () {
+    const rulings = taskRulingsOfPath(events, task.path)
+    yield* Effect.fromResult(
+      supersedesAllowed(rulings, task.path, options.supersedes),
+    )
+    yield* Effect.fromResult(
+      settledRecorded(events, task.path, options.settles),
+    )
+    return new TaskRulingAdded({
+      rulingId: nextTaskRulingId(rulings),
+      taskPath: task.path,
+      taskSha256: Sha256.make(sha256Of(task.bytes)),
+      text: options.text,
+      supersedes: options.supersedes,
+      settles: settledIds(options.settles),
+    })
   })
 
 /**

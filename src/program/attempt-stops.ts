@@ -58,12 +58,6 @@ import type {
   WaiverRefused,
 } from "./session-errors.ts"
 
-/** A deliberate refusal: every armed waiver expires. */
-const refusal = constant(true)
-
-/** A failure to read, write or run: no waiver expires. */
-const failure = constant(false)
-
 /**
  * The failures of the command's rules and consents: the rules, quota, a
  * refused `--waive`, a lost race at batch I, and for a review a Codex pin,
@@ -78,17 +72,6 @@ export type RuleStop =
   | QuotaHeld
   | WaiverRefused
 
-/** Each {@link RuleStop} is a refusal. */
-export const ruleDecisions = {
-  CodexHomeRefused: refusal,
-  CodexLoginMissing: refusal,
-  CodexPinUnverified: refusal,
-  CommandRefused: refusal,
-  LostRace: refusal,
-  QuotaHeld: refusal,
-  WaiverRefused: refusal,
-}
-
 /**
  * The failures of the files a launch reads: a recorded file that changed, a
  * file that is not UTF-8, a findings file that is missing or undecodable,
@@ -102,17 +85,6 @@ export type FileStop =
   | RecordedFileChanged
   | StateFileFailed
   | TaskFileChanged
-
-/** The missing or changed files are refusals; an unread one is a failure. */
-export const fileDecisions = {
-  ChangedPathsUnread: failure,
-  FileNotUtf8: refusal,
-  FindingsFileUnreadable: refusal,
-  PathUnreadable: failure,
-  RecordedFileChanged: refusal,
-  StateFileFailed: failure,
-  TaskFileChanged: refusal,
-}
 
 /**
  * The failures of git and of the kept refs: attribute sources, the
@@ -131,6 +103,74 @@ export type GitStop =
   | SnapshotPreflightRefused
   | SnapshotRefused
   | SnapshotStepFailed
+
+/**
+ * The failures of the stores and the processes: the ledger, the log, the
+ * client and its raw output; `NoSuchElementError` arises only when state the
+ * rules required is missing, a fault and not a decision.
+ */
+export type StoreStop =
+  | Cause.NoSuchElementError
+  | ClientStartFailed
+  | GrantSettled
+  | LedgerBusy
+  | LedgerError
+  | PositionMoved
+  | ProjectLogError
+  | RawOutputFailed
+
+/**
+ * The failures of a launch's profile and of a launch with test commands
+ * (dogfood-11 ruling 9): an unsafe profile path, a check or test command
+ * the profile refuses, a program, Node or path refused before admission, and
+ * the launch files it could not make after.
+ */
+export type TestLaunchStop =
+  | CheckCommandRefused
+  | NodeUnusable
+  | ProfilePathUnsafe
+  | TestCommandRefused
+  | TestLaunchFilesFailed
+  | TestLaunchPathRefused
+  | TestProgramMissing
+  | WritablePathRefused
+
+/**
+ * Every typed failure a launch attempt (`implement`, `review`, `correct`) may
+ * stop with under the lock.
+ */
+export type AttemptStop =
+  RuleStop | FileStop | GitStop | StoreStop | TestLaunchStop
+
+// `refusal` and `failure` stay above the decision tables, which call them
+// as the module loads.
+/** A deliberate refusal: every armed waiver expires. */
+const refusal = constant(true)
+
+/** Each {@link RuleStop} is a refusal. */
+export const ruleDecisions = {
+  CodexHomeRefused: refusal,
+  CodexLoginMissing: refusal,
+  CodexPinUnverified: refusal,
+  CommandRefused: refusal,
+  LostRace: refusal,
+  QuotaHeld: refusal,
+  WaiverRefused: refusal,
+}
+
+/** A failure to read, write or run: no waiver expires. */
+const failure = constant(false)
+
+/** The missing or changed files are refusals; an unread one is a failure. */
+export const fileDecisions = {
+  ChangedPathsUnread: failure,
+  FileNotUtf8: refusal,
+  FindingsFileUnreadable: refusal,
+  PathUnreadable: failure,
+  RecordedFileChanged: refusal,
+  StateFileFailed: failure,
+  TaskFileChanged: refusal,
+}
 
 /**
  * Refused attribute sources and the snapshot's refusals, and a kept ref's
@@ -153,21 +193,6 @@ export const gitDecisions = {
 }
 
 /**
- * The failures of the stores and the processes: the ledger, the log, the
- * client and its raw output; `NoSuchElementError` arises only when state the
- * rules required is missing, a fault and not a decision.
- */
-export type StoreStop =
-  | Cause.NoSuchElementError
-  | ClientStartFailed
-  | GrantSettled
-  | LedgerBusy
-  | LedgerError
-  | PositionMoved
-  | ProjectLogError
-  | RawOutputFailed
-
-/**
  * Each {@link StoreStop} is a failure; `ClientStartFailed` and
  * `RawOutputFailed` come after batch I, which already settled every waiver.
  */
@@ -182,22 +207,6 @@ export const storeDecisions = {
   RawOutputFailed: failure,
 }
 
-/**
- * The failures of a launch's profile and of a launch with test commands
- * (dogfood-11 ruling 9): an unsafe profile path, a check or test command
- * the profile refuses, a program, Node or path refused before admission, and
- * the launch files it could not make after.
- */
-export type TestLaunchStop =
-  | CheckCommandRefused
-  | NodeUnusable
-  | ProfilePathUnsafe
-  | TestCommandRefused
-  | TestLaunchFilesFailed
-  | TestLaunchPathRefused
-  | TestProgramMissing
-  | WritablePathRefused
-
 /** Each is a refusal but the launch files made after admission. */
 export const testLaunchDecisions = {
   CheckCommandRefused: refusal,
@@ -209,10 +218,3 @@ export const testLaunchDecisions = {
   TestProgramMissing: refusal,
   WritablePathRefused: refusal,
 }
-
-/**
- * Every typed failure a launch attempt (`implement`, `review`, `correct`) may
- * stop with under the lock.
- */
-export type AttemptStop =
-  RuleStop | FileStop | GitStop | StoreStop | TestLaunchStop

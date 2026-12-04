@@ -31,10 +31,11 @@ import type {
   UndecodableLine,
 } from "../domain/process.ts"
 import type { OpenSession } from "../domain/session-state.ts"
+import type { Sha256 } from "../domain/session.ts"
 import { classifyAttempt } from "../features/step-outcome.ts"
 import { strictUtf8 } from "../runtime/strict-utf8.ts"
 import type { LaunchPlan } from "./launch-plan.ts"
-import { batchF, type Closing, type Published } from "./attempt-batch-f.ts"
+import { type Attempt, batchF } from "./attempt-batch-f.ts"
 import { type AttemptFiles, attemptFiles } from "./attempt-files.ts"
 import type { SessionContext } from "./session-context.ts"
 
@@ -49,6 +50,29 @@ export interface LaunchState {
   readonly brief: string
   /** The log position after batch I. */
   readonly position: LogPosition
+}
+
+/** What publishing the raw and handoff files leaves for batch F. */
+interface Published {
+  readonly rawSha256: Sha256
+  readonly handoffSha256: Sha256
+  readonly handoffText: Option.Option<string>
+}
+
+/** What closing the attempt needs from the earlier steps. */
+interface Closing {
+  readonly files: AttemptFiles
+  readonly lines: ReadonlyArray<StdoutLine>
+  readonly exit: ClientExit
+  readonly position: LogPosition
+  readonly published: Published
+}
+
+/** What the client run leaves: its position, shown lines and exit. */
+interface ClientRun {
+  readonly position: LogPosition
+  readonly lines: ReadonlyArray<StdoutLine>
+  readonly exit: ClientExit
 }
 
 /** Steps 5 to 7; returns the classified outcome once batch F is written. */
@@ -74,12 +98,12 @@ export const runClient = <E>(
     })
   })
 
-/** What the client run leaves: its position, shown lines and exit. */
-interface ClientRun {
-  readonly position: LogPosition
-  readonly lines: ReadonlyArray<StdoutLine>
-  readonly exit: ClientExit
-}
+/**
+ * What the owner sees for a stdout line: its text, or a notice when it is
+ * not UTF-8; a task review shows its lines through it too.
+ */
+export const shown = (line: StdoutLine): string =>
+  Result.getOrElse(line, undecodableNotice)
 
 /** Steps 5 and 6: start the client, append batch L, show lines to the exit. */
 const launchAndShow = <E>(
@@ -157,7 +181,7 @@ const finishAttempt = <E>(
     })
     const decoded = plan.decode(closing.lines, closing.published.handoffText)
     const outcome = classifyAttempt(plan.role, closing.exit, decoded)
-    const events = batchF(plan, state, closing, {
+    const events = batchF(plan, closedAttempt(state, closing), {
       outcome,
       decoded,
       endedAt,
@@ -166,6 +190,14 @@ const finishAttempt = <E>(
     yield* context.capabilities.log.append(closing.position, events)
     return outcome
   })
+
+/** What batch F reads of the attempt that `closing` closes. */
+const closedAttempt = (state: LaunchState, closing: Closing): Attempt => ({
+  session: state.session,
+  opId: state.intent.opId,
+  files: closing.files,
+  digests: closing.published,
+})
 
 /**
  * The attempt's end tree: a fresh snapshot from the session's base after
@@ -185,13 +217,6 @@ const keptEnd = (context: SessionContext, session: OpenSession, opId: OpId) =>
       base: session.opened.baseRevision,
     }),
   )
-
-/**
- * What the owner sees for a stdout line: its text, or a notice when it is
- * not UTF-8; a task review shows its lines through it too.
- */
-export const shown = (line: StdoutLine): string =>
-  Result.getOrElse(line, undecodableNotice)
 
 /**
  * The notice shown in place of a stdout line that is not UTF-8; the raw

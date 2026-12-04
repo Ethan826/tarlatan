@@ -8,27 +8,6 @@ import { SessionKeptRefs } from "../domain/kept-ref-reading.ts"
 import { ProcessEvidence } from "../domain/process.ts"
 
 /**
- * What `status` says about process evidence every time it shows some (plan
- * "Process evidence").
- */
-export const evidenceCaveat =
-  "Advisory evidence, not proof: a listed group may be an unrelated one " +
-  "reusing the id, a descendant that left the group is not listed, and " +
-  "nothing listed does not establish that the client's processes stopped. " +
-  "An attempt with no recorded launch may still have started, since the " +
-  "client is spawned before its launch is recorded. Tarlatan never signals."
-
-const evidenceUnavailableClass = Schema.TaggedClass<EvidenceUnavailable>()
-
-/** The process listing could not be read or decoded; `reason` says why. */
-export class EvidenceUnavailable extends evidenceUnavailableClass(
-  "EvidenceUnavailable",
-  {
-    reason: Schema.String,
-  },
-) {}
-
-/**
  * The attempt has no `Launched` (review item B12). The client is spawned
  * before batch L is appended, so it may have started and may still run:
  * whether it did is unknown, and no process group was recorded to list.
@@ -45,18 +24,6 @@ export class LaunchUnknown extends Schema.TaggedClass<LaunchUnknown>()(
 export const IncompleteAttempt = Schema.Struct({ opId: OpId, grantId: GrantId })
 /** One incomplete attempt in a status report; see {@link IncompleteAttempt}. */
 export type IncompleteAttempt = typeof IncompleteAttempt.Type
-
-/**
- * The advisory evidence for one attempt of the open session, finished or
- * not (review item B12): a leader's normal exit does not show that its
- * descendants stopped, so a finished attempt's group is listed too.
- */
-export const LaunchEvidence = Schema.Struct({
-  opId: OpId,
-  finished: Schema.Boolean,
-  launched: Schema.Option(Launched),
-  evidence: Schema.Union([ProcessEvidence, EvidenceUnavailable, LaunchUnknown]),
-})
 /** One attempt's evidence in a status report; see {@link LaunchEvidence}. */
 export type LaunchEvidence = typeof LaunchEvidence.Type
 
@@ -95,6 +62,42 @@ export class KeptRefsListed extends Schema.TaggedClass<KeptRefsListed>()(
   },
 ) {}
 
+/**
+ * The ref listing did not run, or git failed: no worktree is recorded,
+ * git's HOME is refused, or git could not list; `reason` says why. Status
+ * still answers.
+ */
+export class KeptRefsSkipped extends Schema.TaggedClass<KeptRefsSkipped>()(
+  "KeptRefsSkipped",
+  {
+    reason: Schema.String,
+  },
+) {}
+/** The kept refs as status read them. */
+export type KeptRefsStatus = typeof KeptRefsStatus.Type
+
+const evidenceUnavailableClass = Schema.TaggedClass<EvidenceUnavailable>()
+
+/** The process listing could not be read or decoded; `reason` says why. */
+export class EvidenceUnavailable extends evidenceUnavailableClass(
+  "EvidenceUnavailable",
+  {
+    reason: Schema.String,
+  },
+) {}
+
+/**
+ * The advisory evidence for one attempt of the open session, finished or
+ * not (review item B12): a leader's normal exit does not show that its
+ * descendants stopped, so a finished attempt's group is listed too.
+ */
+export const LaunchEvidence = Schema.Struct({
+  opId: OpId,
+  finished: Schema.Boolean,
+  launched: Schema.Option(Launched),
+  evidence: Schema.Union([ProcessEvidence, EvidenceUnavailable, LaunchUnknown]),
+})
+
 const keptRefsIncompleteClass = Schema.TaggedClass<KeptRefsIncomplete>()
 
 /**
@@ -114,18 +117,6 @@ export class KeptRefsIncomplete extends keptRefsIncompleteClass(
 ) {}
 
 /**
- * The ref listing did not run, or git failed: no worktree is recorded,
- * git's HOME is refused, or git could not list; `reason` says why. Status
- * still answers.
- */
-export class KeptRefsSkipped extends Schema.TaggedClass<KeptRefsSkipped>()(
-  "KeptRefsSkipped",
-  {
-    reason: Schema.String,
-  },
-) {}
-
-/**
  * The kept refs as status read them; see {@link KeptRefsListed},
  * {@link KeptRefsIncomplete} and {@link KeptRefsSkipped}.
  */
@@ -134,8 +125,17 @@ export const KeptRefsStatus = Schema.Union([
   KeptRefsIncomplete,
   KeptRefsSkipped,
 ])
-/** The kept refs as status read them. */
-export type KeptRefsStatus = typeof KeptRefsStatus.Type
+
+/**
+ * What `status` says about process evidence every time it shows some (plan
+ * "Process evidence").
+ */
+export const evidenceCaveat =
+  "Advisory evidence, not proof: a listed group may be an unrelated one " +
+  "reusing the id, a descendant that left the group is not listed, and " +
+  "nothing listed does not establish that the client's processes stopped. " +
+  "An attempt with no recorded launch may still have started, since the " +
+  "client is spawned before its launch is recorded. Tarlatan never signals."
 
 /**
  * The startup worktree check: whether it passed, and the HEAD or the reason.

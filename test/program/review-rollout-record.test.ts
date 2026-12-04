@@ -8,7 +8,8 @@
 // sampled and the end tree kept before the walk, so a slow walk moves
 // neither, and a worktree edit made while it runs is not in the end tree
 // (finding D9-REVIEW-18). The cases recorded missing are in
-// review-rollout-missing.test.ts.
+// review-rollout-missing-walk.test.ts and
+// review-rollout-missing-thread.test.ts.
 
 // A review's rollout record (dogfood-9 owner ruling 8): after Codex
 // exits and before batch F, tarlatan walks the reviewer's own

@@ -48,12 +48,6 @@ export const reviewSnapshot: Rule = (state, checks) =>
     ? onReviewedTree(state, checks)
     : snapshotPasses(state, checks)
 
-/** A snapshot was taken and passed the raw checks. */
-const snapshotPasses: Rule = (_state, checks) =>
-  Option.exists(checks.snapshot, (snapshot) => snapshot.passedRawChecks)
-    ? []
-    : [new SnapshotRefused()]
-
 /**
  * The snapshot passed the raw checks and equals the tree the review was
  * given. With no session open the state rule alone refuses.
@@ -71,15 +65,6 @@ export const onReviewedTree: Rule = (state, checks) =>
       ),
   })
 
-/** Refuses when `current` is not the reviewed tree. */
-const sameTree = (
-  reviewed: Option.Option<Revision>,
-  current: Revision,
-): ReadonlyArray<Refusal> =>
-  Option.contains(reviewed, current)
-    ? []
-    : [new TreeChanged({ reviewed, current })]
-
 /**
  * Refuses once the session has used its corrections, up to its
  * {@link correctionLimit}.
@@ -94,28 +79,6 @@ export const correctionsLeft: Rule = (state) =>
       }),
     ],
   })
-
-/**
- * `close --unconverged`: refuses while the session's corrections are
- * below its {@link correctionLimit}. Nothing to judge with no session
- * open, where the state rule alone refuses.
- */
-const correctionsReached: Rule = (state) =>
-  Option.match(
-    Option.filter(
-      openSessionOf(state),
-      (session) => !usedEveryCorrection(session),
-    ),
-    {
-      onNone: () => [],
-      onSome: (session) => [
-        new CorrectionsRemain({
-          corrections: session.corrections,
-          limit: correctionLimit(session),
-        }),
-      ],
-    },
-  )
 
 /** `step-ended`'s own rule; see `stepEndedRefusals`. */
 export const attestable =
@@ -145,4 +108,41 @@ export const closeRules = (close: SessionClose): ReadonlyArray<Rule> =>
       correctionsReached,
     ]),
     Match.exhaustive,
+  )
+
+/** A snapshot was taken and passed the raw checks. */
+const snapshotPasses: Rule = (_state, checks) =>
+  Option.exists(checks.snapshot, (snapshot) => snapshot.passedRawChecks)
+    ? []
+    : [new SnapshotRefused()]
+
+/** Refuses when `current` is not the reviewed tree. */
+const sameTree = (
+  reviewed: Option.Option<Revision>,
+  current: Revision,
+): ReadonlyArray<Refusal> =>
+  Option.contains(reviewed, current)
+    ? []
+    : [new TreeChanged({ reviewed, current })]
+
+/**
+ * `close --unconverged`: refuses while the session's corrections are
+ * below its {@link correctionLimit}. Nothing to judge with no session
+ * open, where the state rule alone refuses.
+ */
+const correctionsReached: Rule = (state) =>
+  Option.match(
+    Option.filter(
+      openSessionOf(state),
+      (session) => !usedEveryCorrection(session),
+    ),
+    {
+      onNone: () => [],
+      onSome: (session) => [
+        new CorrectionsRemain({
+          corrections: session.corrections,
+          limit: correctionLimit(session),
+        }),
+      ],
+    },
   )

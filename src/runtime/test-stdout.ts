@@ -38,6 +38,16 @@ export type TextSink = (
 ) => Effect.Effect<void, StandardOutputFailed>
 
 /**
+ * One write of the rest of `bytes` from `offset`: how many bytes it took,
+ * or the error `writeSync` threw, whose `code` says whether it is
+ * temporary.
+ */
+export type BytesWrite = (
+  bytes: Uint8Array,
+  offset: number,
+) => Result.Result<number, unknown>
+
+/**
  * The longest `tl-test` waits for stdout to take the whole print, tail and
  * result line together, in seconds (the owner's ruling R4(b)); then it
  * exits 74, the result not delivered.
@@ -65,6 +75,28 @@ export const standardOutputSink: Effect.Effect<TextSink> = Effect.sync(() =>
   ),
 )
 
+/** The descriptor `tl-test` prints to. */
+const standardOutput = 1
+
+/**
+ * A write's temporary errors (a full nonblocking descriptor, a signal), tried
+ * again after a pause; others are permanent.
+ */
+const temporaryWriteErrors: ReadonlyArray<string> = [
+  "EAGAIN",
+  "EWOULDBLOCK",
+  "EINTR",
+]
+
+/**
+ * The pause before a refused write is tried again, in milliseconds; the print's
+ * deadline bounds the wait (R4(b)).
+ */
+const busyPauseMillis = 10
+
+/** Encodes the printed text as UTF-8. */
+const encoder = new TextEncoder()
+
 /**
  * A {@link TextSink} over any {@link BytesWrite}: each piece written with
  * {@link writeThrough}, pausing while the write cannot take bytes yet.
@@ -74,16 +106,6 @@ export const descriptorSink =
   (write: BytesWrite): TextSink =>
   (text) =>
     writeThrough(write, text)
-
-/**
- * One write of the rest of `bytes` from `offset`: how many bytes it took,
- * or the error `writeSync` threw, whose `code` says whether it is
- * temporary.
- */
-export type BytesWrite = (
-  bytes: Uint8Array,
-  offset: number,
-) => Result.Result<number, unknown>
 
 /** `writeSync` to the open `descriptor`, as a {@link BytesWrite}. */
 export const descriptorWrite =
@@ -198,25 +220,3 @@ const isTemporary = (cause: unknown): boolean =>
   Predicate.hasProperty(cause, "code") &&
   Predicate.isString(cause.code) &&
   Arr.contains(temporaryWriteErrors, cause.code)
-
-/** The descriptor `tl-test` prints to. */
-const standardOutput = 1
-
-/**
- * A write's temporary errors (a full nonblocking descriptor, a signal), tried
- * again after a pause; others are permanent.
- */
-const temporaryWriteErrors: ReadonlyArray<string> = [
-  "EAGAIN",
-  "EWOULDBLOCK",
-  "EINTR",
-]
-
-/**
- * The pause before a refused write is tried again, in milliseconds; the print's
- * deadline bounds the wait (R4(b)).
- */
-const busyPauseMillis = 10
-
-/** Encodes the printed text as UTF-8. */
-const encoder = new TextEncoder()

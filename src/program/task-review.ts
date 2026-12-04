@@ -81,6 +81,9 @@ import { launched } from "./task-review-launch.ts"
 import { inspectedInputs } from "./task-review-paths.ts"
 import { publishedReview } from "./task-review-stage.ts"
 
+/** The project log's name in the state directory, as production opens it. */
+const logFileName = "log.sqlite"
+
 /**
  * Runs `task review` (see the module comment) and returns its
  * `TaskReviewRecorded`. Fails with `NotARegularFile`, `PathUnreadable`,
@@ -113,7 +116,7 @@ export const taskReview = (
         intended: ready.intended,
         files: ready.files,
         position,
-        brief: ready.staged.brief,
+        brief: ready.brief,
         worktree: allowed.worktree,
       })
     }),
@@ -212,6 +215,3 @@ const rulesOnEmptyLog = (stateDir: string) =>
       pinMatches: true,
     })
   })
-
-/** The project log's name in the state directory, as production opens it. */
-const logFileName = "log.sqlite"

@@ -19,15 +19,8 @@ import type { TxConnection } from "./sqlite-transaction.ts"
  */
 export type ConnectSqlite = (path: string) => Database
 
-/**
- * The production {@link ConnectSqlite}: `bun:sqlite`'s `Database`, creating the
- * file when missing.
- */
-export const connectSqlite: ConnectSqlite = (path) =>
-  new Database(path, { create: true })
-
 /** Where a store lives and how its writer opens it. */
-export interface StoreLocation {
+interface StoreLocation {
   /** The store's database file. */
   readonly path: string
   /**
@@ -70,6 +63,13 @@ export interface StoreWriter<E> extends StoreLocation {
   /** The connection's transaction steps, with the store's error mapping. */
   readonly connection: (db: Database) => TxConnection<E>
 }
+
+/**
+ * The production {@link ConnectSqlite}: `bun:sqlite`'s `Database`, creating the
+ * file when missing.
+ */
+export const connectSqlite: ConnectSqlite = (path) =>
+  new Database(path, { create: true })
 
 /** Runs a synchronous SQLite call for `store`, mapping a thrown error. */
 export const attempt = <A, E>(store: StoreWriter<E>, use: () => A) =>

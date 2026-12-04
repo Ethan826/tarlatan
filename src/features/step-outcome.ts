@@ -54,12 +54,6 @@ import {
   isUsageLimitCutoff,
 } from "./usage-limit-cutoff.ts"
 
-/** Claude's `result` subtype for a run that completed. */
-const claudeSuccessSubtype = "success"
-
-/** Claude's `result` subtype for a run stopped at its turn limit. */
-const claudeMaxTurnsSubtype = "error_max_turns"
-
 /**
  * How the leader process ended: its exit code, or the signal that ended
  * it. Both are absent when the runtime could read neither.
@@ -113,11 +107,14 @@ export interface DecodedAttempt {
 /** The client's own verdict: it ran cleanly, or this outcome. */
 type ClientVerdict = Option.Option<StepOutcome>
 
+/** Claude's `result` subtype for a run that completed. */
+const claudeSuccessSubtype = "success"
+
+/** Claude's `result` subtype for a run stopped at its turn limit. */
+const claudeMaxTurnsSubtype = "error_max_turns"
+
 /** A clean run: classification goes on to the role's verdict. */
 const clean: ClientVerdict = Option.none()
-
-/** A run that ended with `outcome`, whatever the role. */
-const endedWith = (outcome: StepOutcome): ClientVerdict => Option.some(outcome)
 
 /**
  * Classifies one attempt of `role`. A leader ended by a signal is
@@ -160,6 +157,9 @@ export const classifyAttempt = (
 export const usable = (role: Role, outcome: StepOutcome): boolean =>
   Schema.is(Success)(outcome) ||
   (role === Roles.Reviewer && Schema.is(ChangesRequested)(outcome))
+
+/** A run that ended with `outcome`, whatever the role. */
+const endedWith = (outcome: StepOutcome): ClientVerdict => Option.some(outcome)
 
 /**
  * A signal ends the run as `Crashed`; a signal with no name is unclassified.

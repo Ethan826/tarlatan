@@ -12,6 +12,12 @@ import type {
 } from "../runtime/worktree-entries.ts"
 
 /**
+ * The reason of an {@link UncommittedEntryUnreadable} for an entry that was
+ * gone when read.
+ */
+export const absentReason = "absent"
+
+/**
  * One listed path, relative to the worktree at `root`, read and described for
  * the manifest.
  */
@@ -64,9 +70,3 @@ const modeWord = (regular: RegularRead) =>
 
 /** A link's description: its text's SHA-256; the target is never read. */
 const linkContent = (link: LinkRead) => `link ${sha256Of(link.text)}`
-
-/**
- * The reason of an {@link UncommittedEntryUnreadable} for an entry that was
- * gone when read.
- */
-export const absentReason = "absent"

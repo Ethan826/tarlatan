@@ -30,6 +30,9 @@ import {
   SnapshotInconsistent,
 } from "../domain/snapshot.ts"
 
+/** The observations, looked up by path. */
+type ObservedByPath = HashMap.HashMap<string, ObservedEntry>
+
 /** The mode of a regular, non-executable file (git-ls-tree(1)). */
 const regularMode = "100644"
 
@@ -45,9 +48,6 @@ const acceptedModes: ReadonlyArray<string> = [
   executableMode,
   linkMode,
 ]
-
-/** The observations, looked up by path. */
-type ObservedByPath = HashMap.HashMap<string, ObservedEntry>
 
 /**
  * The raw checks over a staged tree's entries (`ls-tree -r`, so no tree

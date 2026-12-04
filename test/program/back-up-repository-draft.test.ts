@@ -3,7 +3,7 @@
 // writes it; at the limit, `correct` and `close --unconverged` are decided
 // on the target.
 // Split from back-up-repository.test.ts; its full header is in
-// back-up-repository.test.ts.
+// back-up-repository-restore.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option, Schema, String as Str } from "effect"
 import { readFileSync } from "node:fs"

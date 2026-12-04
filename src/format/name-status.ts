@@ -11,23 +11,6 @@
 // it, since the brief shows it to the reviewer as it is.
 import { Array, Formatter, Option, Result, Schema, String, pipe } from "effect"
 
-/** The byte that ends every field. */
-const fieldEnd = "\0"
-
-/**
- * The statuses printed with one path: added, deleted, modified and type
- * changed. `U` (unmerged) cannot occur between two trees and `X` marks a
- * git bug, so both are refused, as is a modification's dissimilarity
- * score, which only `-B` prints and the brief's command does not pass.
- */
-const onePathStatus = /^[ADMT]$/
-
-/**
- * The statuses printed with two paths: a rename or a copy, followed by
- * its similarity score, three digits from 000 to 100.
- */
-const twoPathStatus = /^[RC](?:0[0-9]{2}|100)$/
-
 /**
  * One changed path between the base revision and the tree: the `status`
  * as git printed it (`M`, or `R100` with its score), the `source` path of
@@ -39,13 +22,6 @@ export interface ChangedPath {
   readonly source: Option.Option<string>
   readonly path: string
 }
-
-const nameStatusUndecodableClass = Schema.TaggedError<NameStatusUndecodable>()
-/** `git diff-tree --name-status -z` output that does not decode. */
-export class NameStatusUndecodable extends nameStatusUndecodableClass(
-  "NameStatusUndecodable",
-  { reason: Schema.String },
-) {}
 
 /** A record whose status is read and whose last path is still to come. */
 interface Pending {
@@ -63,6 +39,33 @@ interface Scan {
 /** Every decoder result. */
 type Decoded<A> = Result.Result<A, NameStatusUndecodable>
 
+const nameStatusUndecodableClass = Schema.TaggedError<NameStatusUndecodable>()
+/** `git diff-tree --name-status -z` output that does not decode. */
+export class NameStatusUndecodable extends nameStatusUndecodableClass(
+  "NameStatusUndecodable",
+  { reason: Schema.String },
+) {}
+
+/** The byte that ends every field. */
+const fieldEnd = "\0"
+
+/**
+ * The statuses printed with one path: added, deleted, modified and type
+ * changed. `U` (unmerged) cannot occur between two trees and `X` marks a
+ * git bug, so both are refused, as is a modification's dissimilarity
+ * score, which only `-B` prints and the brief's command does not pass.
+ */
+const onePathStatus = /^[ADMT]$/
+
+/**
+ * The statuses printed with two paths: a rename or a copy, followed by
+ * its similarity score, three digits from 000 to 100.
+ */
+const twoPathStatus = /^[RC](?:0[0-9]{2}|100)$/
+
+/** The scan before the first field. */
+const emptyScan: Scan = { records: [], pending: Option.none() }
+
 /**
  * Decodes the output of `git diff-tree -r --name-status -z` into its
  * changed paths, in git's order. Empty output is no changes. Fails with
@@ -77,9 +80,6 @@ export const decodeNameStatus = (
     Result.flatMap(Array.reduce(Result.succeed(emptyScan), readNext)),
     Result.flatMap(finished),
   )
-
-/** The scan before the first field. */
-const emptyScan: Scan = { records: [], pending: Option.none() }
 
 /** The NUL-terminated fields of `output`; empty output has none. */
 const fieldsOf = (output: string): Decoded<ReadonlyArray<string>> =>

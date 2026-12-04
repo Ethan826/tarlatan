@@ -36,6 +36,15 @@ export interface LogRead {
   readonly events: ReadonlyArray<ProjectEvent>
 }
 
+/**
+ * What {@link holdsFrom} reads besides the log and the ledger: the clocks and
+ * the admission settings.
+ */
+export interface HoldsContext {
+  readonly capabilities: Pick<SessionCapabilities, "nowMono">
+  readonly settings: Pick<SessionSettings, "admission" | "estimates">
+}
+
 /** Reads the whole log; needs only the log's read. */
 export const readLog = (log: Pick<ProjectLog, "readFrom">) =>
   Effect.map(log.readFrom(LogPosition.make(0)), (logged): LogRead => ({
@@ -62,15 +71,6 @@ export const pinReading = (
     onFailure: () => false,
     onSuccess: (output) => pinMatches(context.settings.pins[client], output),
   })
-
-/**
- * What {@link holdsFrom} reads besides the log and the ledger: the clocks and
- * the admission settings.
- */
-export interface HoldsContext {
-  readonly capabilities: Pick<SessionCapabilities, "nowMono">
-  readonly settings: Pick<SessionSettings, "admission" | "estimates">
-}
 
 /**
  * The holds in place now: the log's holds less quota holds that readings

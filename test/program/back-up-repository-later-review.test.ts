@@ -2,7 +2,7 @@
 // `overrule` and `close --unconverged` are decided on R1, not on a later
 // review, and rulings made after R1 stay in force.
 // Split from back-up-repository.test.ts; its full header is in
-// back-up-repository.test.ts.
+// back-up-repository-restore.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option, Schema } from "effect"
 import { existsSync, readFileSync, writeFileSync } from "node:fs"

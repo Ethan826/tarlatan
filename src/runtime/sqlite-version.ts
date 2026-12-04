@@ -23,6 +23,9 @@ export interface StoreVersionRead {
   readonly decision: StoreVersionDecision
 }
 
+/** The `PRAGMA user_version` result row, decoded as a signed integer. */
+const UserVersion = Schema.Struct({ user_version: Schema.Int })
+
 /**
  * Reads `PRAGMA user_version` on `db`, decodes it with a Schema into an
  * integer and asks Domain's `decideStoreVersion` what it allows for a
@@ -109,8 +112,5 @@ const refusalOutcome = (
     ),
     Match.exhaustive,
   )
-
-/** The `PRAGMA user_version` result row, decoded as a signed integer. */
-const UserVersion = Schema.Struct({ user_version: Schema.Int })
 
 const decodeUserVersion = Schema.decodeUnknownEffect(UserVersion)

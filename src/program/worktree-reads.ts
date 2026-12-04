@@ -37,15 +37,6 @@ export const baseOf = (
   })
 
 /**
- * `git rev-parse HEAD` in the owner's checkout (Runtime), decoded as a revision
- * (Format).
- */
-const ownerHead = (run: RunGit, ownerCheckout: string) =>
-  Effect.flatMap(readOwnerHeadWith(run)(ownerCheckout), (text) =>
-    decoded(decodeRevParseRevision, text, revParseArgs.ownerHead),
-  )
-
-/**
  * The owner's common git directory (Runtime), decoded as an absolute path
  * (Format).
  */
@@ -74,6 +65,30 @@ export const identityOf = (raw: {
       revParseArgs.commonDir,
     ),
   })
+
+/**
+ * The raw directory reading with its identity runs decoded, `stat` passed
+ * through.
+ */
+export const directoryOf = (reading: DirectoryReading) =>
+  Effect.map(
+    Effect.transposeOption(Option.map(reading.identity, identityRunsOf)),
+    (identity): WorktreeDirectory => ({ stat: reading.stat, identity }),
+  )
+
+/** Output a decoder refused, as a typed failure naming the command. */
+export const undecodable =
+  (args: ReadonlyArray<string>) => (issue: { readonly message: string }) =>
+    new GitOutputUndecodable({ args, reason: issue.message })
+
+/**
+ * `git rev-parse HEAD` in the owner's checkout (Runtime), decoded as a revision
+ * (Format).
+ */
+const ownerHead = (run: RunGit, ownerCheckout: string) =>
+  Effect.flatMap(readOwnerHeadWith(run)(ownerCheckout), (text) =>
+    decoded(decodeRevParseRevision, text, revParseArgs.ownerHead),
+  )
 
 /** The two identity runs decoded (Format) for Features to judge. */
 const identityRunsOf = (runs: {
@@ -109,18 +124,3 @@ const completedRead = (run: GitOutput, args: ReadonlyArray<string>) =>
           ),
       }),
   )
-
-/**
- * The raw directory reading with its identity runs decoded, `stat` passed
- * through.
- */
-export const directoryOf = (reading: DirectoryReading) =>
-  Effect.map(
-    Effect.transposeOption(Option.map(reading.identity, identityRunsOf)),
-    (identity): WorktreeDirectory => ({ stat: reading.stat, identity }),
-  )
-
-/** Output a decoder refused, as a typed failure naming the command. */
-export const undecodable =
-  (args: ReadonlyArray<string>) => (issue: { readonly message: string }) =>
-    new GitOutputUndecodable({ args, reason: issue.message })

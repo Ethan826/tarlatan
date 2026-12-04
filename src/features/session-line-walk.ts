@@ -19,49 +19,6 @@ interface ChainStep {
 }
 
 /**
- * The chain from `point` back to the open, oldest first, stopping before
- * an attempt it already walked past. The attempts are indexed once, so
- * the walk is linear in its length (task review finding F5).
- */
-const chainFrom = (
-  line: SessionLine,
-  point: Option.Option<OpId>,
-): ReadonlyArray<OpId> => {
-  const parents = parentsOf(line)
-  const link = (step: ChainStep): Option.Option<readonly [OpId, ChainStep]> =>
-    Option.map(
-      Option.filter(step.point, (opId) => !HashSet.has(step.seen, opId)),
-      (opId): readonly [OpId, ChainStep] => [
-        opId,
-        {
-          point: Option.flatten(HashMap.get(parents, opId)),
-          seen: HashSet.add(step.seen, opId),
-        },
-      ],
-    )
-  return Arr.reverse(
-    Arr.unfold<ChainStep, OpId>({ point, seen: HashSet.empty() }, link),
-  )
-}
-
-/**
- * Each attempt's parent by its opId; the first attempt of an opId wins, as
- * {@link attemptOf} finds it.
- */
-const parentsOf = (
-  line: SessionLine,
-): HashMap.HashMap<OpId, Option.Option<OpId>> =>
-  HashMap.fromIterable(
-    Arr.map(
-      Arr.reverse(line.attempts),
-      (attempt): readonly [OpId, Option.Option<OpId>] => [
-        attempt.opId,
-        attempt.parent,
-      ],
-    ),
-  )
-
-/**
  * The current line: the chain of parents from the position back to the
  * open, oldest first; empty when the position is the open. A chain that
  * repeats an attempt, which no log tarlatan writes can make, stops there.
@@ -119,3 +76,46 @@ export const correctionsCounted = (line: SessionLine): number => {
     ),
   )
 }
+
+/**
+ * The chain from `point` back to the open, oldest first, stopping before
+ * an attempt it already walked past. The attempts are indexed once, so
+ * the walk is linear in its length (task review finding F5).
+ */
+const chainFrom = (
+  line: SessionLine,
+  point: Option.Option<OpId>,
+): ReadonlyArray<OpId> => {
+  const parents = parentsOf(line)
+  const link = (step: ChainStep): Option.Option<readonly [OpId, ChainStep]> =>
+    Option.map(
+      Option.filter(step.point, (opId) => !HashSet.has(step.seen, opId)),
+      (opId): readonly [OpId, ChainStep] => [
+        opId,
+        {
+          point: Option.flatten(HashMap.get(parents, opId)),
+          seen: HashSet.add(step.seen, opId),
+        },
+      ],
+    )
+  return Arr.reverse(
+    Arr.unfold<ChainStep, OpId>({ point, seen: HashSet.empty() }, link),
+  )
+}
+
+/**
+ * Each attempt's parent by its opId; the first attempt of an opId wins, as
+ * {@link features/session-line-model!attemptOf} finds it.
+ */
+const parentsOf = (
+  line: SessionLine,
+): HashMap.HashMap<OpId, Option.Option<OpId>> =>
+  HashMap.fromIterable(
+    Arr.map(
+      Arr.reverse(line.attempts),
+      (attempt): readonly [OpId, Option.Option<OpId>] => [
+        attempt.opId,
+        attempt.parent,
+      ],
+    ),
+  )

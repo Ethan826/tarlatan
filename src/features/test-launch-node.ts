@@ -56,6 +56,28 @@ export const nodeCandidates = (
     inDirectory(nodeName),
   )
 
+/**
+ * Node's major version from `<node> --version` (dogfood-11 ruling 4):
+ * accepted when it exited 0 and printed `v<major>.<minor>.<patch>` with a
+ * major of 26 or later; otherwise {@link NodeUnusable}, naming `node`.
+ */
+export const nodeVersionVerdict = (
+  node: string,
+  exitCode: number,
+  stdout: string,
+): Result.Result<number, NodeUnusable> =>
+  Option.match(Option.filter(majorOf(exitCode, stdout), atLeastMinimum), {
+    onNone: () =>
+      Result.fail(
+        new NodeUnusable({
+          reason:
+            `${node} --version printed ${String.trim(stdout)}, ` +
+            `not Node ${globalThis.String(minimumNodeMajor)} or later`,
+        }),
+      ),
+    onSome: Result.succeed,
+  })
+
 /** The entries of a `PATH`, empty ones kept; none when it is unset. */
 const pathEntries = (
   searchPath: Option.Option<string>,
@@ -82,28 +104,6 @@ const fromDirectory =
  * A `PATH` entry as the Bash tool, which starts in the worktree, resolves it.
  */
 const fromWorktree = fromDirectory
-
-/**
- * Node's major version from `<node> --version` (dogfood-11 ruling 4):
- * accepted when it exited 0 and printed `v<major>.<minor>.<patch>` with a
- * major of 26 or later; otherwise {@link NodeUnusable}, naming `node`.
- */
-export const nodeVersionVerdict = (
-  node: string,
-  exitCode: number,
-  stdout: string,
-): Result.Result<number, NodeUnusable> =>
-  Option.match(Option.filter(majorOf(exitCode, stdout), atLeastMinimum), {
-    onNone: () =>
-      Result.fail(
-        new NodeUnusable({
-          reason:
-            `${node} --version printed ${String.trim(stdout)}, ` +
-            `not Node ${globalThis.String(minimumNodeMajor)} or later`,
-        }),
-      ),
-    onSome: Result.succeed,
-  })
 
 /** The major version a successful `--version` printed, if it is Node's form. */
 const majorOf = (exitCode: number, stdout: string): Option.Option<number> =>

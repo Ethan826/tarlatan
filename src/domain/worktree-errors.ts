@@ -3,6 +3,40 @@
 import { Schema } from "effect"
 import { GitText } from "./git-text.ts"
 
+/**
+ * A path could not be inspected (stat or realpath failed other than by
+ * absence).
+ */
+export class PathUnreadable extends Schema.TaggedError<PathUnreadable>()(
+  "PathUnreadable",
+  { path: GitText, reason: Schema.String },
+) {}
+
+/**
+ * The regular file at `path` holds `bytes`, more than the `limit` its
+ * reader was given (dogfood-18a, the owner's ruling R6): measured by
+ * fstat(2) on the open descriptor before any byte was read, or, for a file
+ * that grew after that fstat, on the bytes read.
+ */
+export class FileTooLarge extends Schema.TaggedError<FileTooLarge>()(
+  "FileTooLarge",
+  { path: GitText, bytes: Schema.Int, limit: Schema.Int },
+) {}
+
+/**
+ * A git command could not run, exited non-zero, or printed bytes that are
+ * not valid UTF-8 (review finding B17; `stderr` then names that). `exitCode`
+ * is none when git did not start or was ended by a signal.
+ */
+export class GitCommandFailed extends Schema.TaggedError<GitCommandFailed>()(
+  "GitCommandFailed",
+  {
+    args: Schema.Array(Schema.String),
+    exitCode: Schema.Option(Schema.Int),
+    stderr: Schema.String,
+  },
+) {}
+
 const worktreeBranchExistsClass = Schema.TaggedError<WorktreeBranchExists>()
 /** Creation refused: the branch already exists. Nothing is cleaned up. */
 export class WorktreeBranchExists extends worktreeBranchExistsClass(
@@ -59,40 +93,6 @@ export class WorktreeNotAsCreated extends worktreeNotAsCreatedClass(
     toplevel: GitText,
     expectedRef: GitText,
     headRef: GitText,
-  },
-) {}
-
-/**
- * A path could not be inspected (stat or realpath failed other than by
- * absence).
- */
-export class PathUnreadable extends Schema.TaggedError<PathUnreadable>()(
-  "PathUnreadable",
-  { path: GitText, reason: Schema.String },
-) {}
-
-/**
- * The regular file at `path` holds `bytes`, more than the `limit` its
- * reader was given (dogfood-18a, the owner's ruling R6): measured by
- * fstat(2) on the open descriptor before any byte was read, or, for a file
- * that grew after that fstat, on the bytes read.
- */
-export class FileTooLarge extends Schema.TaggedError<FileTooLarge>()(
-  "FileTooLarge",
-  { path: GitText, bytes: Schema.Int, limit: Schema.Int },
-) {}
-
-/**
- * A git command could not run, exited non-zero, or printed bytes that are
- * not valid UTF-8 (review finding B17; `stderr` then names that). `exitCode`
- * is none when git did not start or was ended by a signal.
- */
-export class GitCommandFailed extends Schema.TaggedError<GitCommandFailed>()(
-  "GitCommandFailed",
-  {
-    args: Schema.Array(Schema.String),
-    exitCode: Schema.Option(Schema.Int),
-    stderr: Schema.String,
   },
 ) {}
 

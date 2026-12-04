@@ -6,7 +6,7 @@ import type { OpId } from "../domain/ids.ts"
  * The files of task review `opId` that exist before its reviewer starts, in
  * the state directory: `<stateDir>/task-review.<opId>.<kind>`.
  */
-export interface TaskReviewInputFiles {
+interface TaskReviewInputFiles {
   readonly opId: OpId
   /**
    * The task's published copy, which the brief's text and `taskSha256` come

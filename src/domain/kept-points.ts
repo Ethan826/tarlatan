@@ -34,20 +34,6 @@ export const KeptPoint = Schema.Union([KeptAtOpen, KeptAtStart, KeptAtEnd])
 export type KeptPoint = typeof KeptPoint.Type
 
 /**
- * The last segment of each kept ref, one per {@link KeptPoint}. The
- * writer names refs with them and status's orphan detection reads them;
- * no other module retypes the strings.
- */
-export const KeptRefSegments = {
-  Open: "open",
-  Start: "start",
-  End: "end",
-} as const
-
-/** The namespace of every kept ref, with its trailing slash. */
-export const keptRefRoot = "refs/tarlatan/"
-
-/**
  * A kept ref's full name: `refs/tarlatan/` and at least one more
  * character, none of them a newline. The ids inside are checked by
  * {@link domain/kept-snapshots!keptRefName} before a ref is written; a name
@@ -63,3 +49,17 @@ export const KeptRef = Schema.String.check(
 )
 /** A kept ref's full name; see {@link KeptRef}. */
 export type KeptRef = typeof KeptRef.Type
+
+/**
+ * The last segment of each kept ref, one per {@link KeptPoint}. The
+ * writer names refs with them and status's orphan detection reads them;
+ * no other module retypes the strings.
+ */
+export const KeptRefSegments = {
+  Open: "open",
+  Start: "start",
+  End: "end",
+} as const
+
+/** The namespace of every kept ref, with its trailing slash. */
+export const keptRefRoot = "refs/tarlatan/"

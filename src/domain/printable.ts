@@ -43,6 +43,9 @@ export const escapeMark = "\\"
 /** The base of an escaped character's code point. */
 const hexadecimal = 16
 
+/** The hexadecimal digits of one JSON `\u` escape. */
+const jsonEscapeDigits = 4
+
 /**
  * `text` with every character that could move the cursor, start a new
  * line or reorder the text (see `unsafeInOutput`) printed as
@@ -91,9 +94,6 @@ export const printableJsonString = (text: string): string =>
     Arr.map(Arr.fromIterable(Formatter.formatJson(text)), jsonEscaped),
     "",
   )
-
-/** The hexadecimal digits of one JSON `\u` escape. */
-const jsonEscapeDigits = 4
 
 /**
  * One character of a JSON literal, written as `\u` escapes of its code units

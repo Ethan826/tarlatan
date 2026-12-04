@@ -6,6 +6,21 @@ import { resolve } from "node:path"
 import { diskResolution } from "./launch-path-resolution.ts"
 
 /**
+ * The most links one resolution follows, as macOS's MAXSYMLINKS; the one
+ * `realPathOfFileOrDirectory` follows too.
+ */
+const maximumLinks = 32
+
+/** The root directory, and the separator of path components. */
+const rootDirectory = "/"
+
+/** The component naming a directory itself. */
+const currentComponent = "."
+
+/** The component naming a directory's parent. */
+const parentComponent = ".."
+
+/**
  * The absolute `path` with every link resolved, opening nothing (owner
  * ruling 7; correction 1, finding F4; correction 2, finding F1). The
  * components are walked in file system order, as realpath(3) walks them:
@@ -135,18 +150,3 @@ const followedLink = (
 /** The absolute path of link-free directories and a last component. */
 const asPath = (components: ReadonlyArray<string>): string =>
   `${rootDirectory}${Arr.join(components, rootDirectory)}`
-
-/**
- * The most links one resolution follows, as macOS's MAXSYMLINKS; the one
- * `realPathOfFileOrDirectory` follows too.
- */
-const maximumLinks = 32
-
-/** The root directory, and the separator of path components. */
-const rootDirectory = "/"
-
-/** The component naming a directory itself. */
-const currentComponent = "."
-
-/** The component naming a directory's parent. */
-const parentComponent = ".."

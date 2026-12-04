@@ -19,23 +19,6 @@ import { Sha256 } from "../domain/session.ts"
 import { attempt, StateFileFailed } from "./state-file-failure.ts"
 
 /**
- * Writes through a temporary file opened as `file` says, flushes and
- * renames, then flushes the directory, then hashes.
- */
-export const publishWith =
-  (file: TemporaryFile) =>
-  (path: string, bytes: Uint8Array): Effect.Effect<Sha256, StateFileFailed> =>
-    Effect.gen(function* () {
-      const temporary = temporaryPathOf(path)
-      yield* writeFlushed(path, temporary, bytes, file)
-      yield* attempt(path, () => {
-        renameSync(temporary, path)
-      })
-      yield* flushDirectoryWith(localDirectory)(path, dirname(path))
-      return yield* digestOf(path, bytes)
-    })
-
-/**
  * How a publish opens its temporary file: `open` creates or truncates it
  * and returns the descriptor, and `prepare` runs on that descriptor before
  * the first byte is written.
@@ -45,6 +28,16 @@ export interface TemporaryFile {
   readonly open: (temporary: string) => number
   /** Runs on the descriptor before the first byte is written. */
   readonly prepare: (descriptor: number) => void
+}
+
+/** The calls a directory flush makes, each throwing on failure. */
+export interface DirectoryCalls {
+  /** Opens `path` for reading and returns the descriptor. */
+  readonly open: (path: string) => number
+  /** Flushes the descriptor's directory entries to storage. */
+  readonly fsync: (descriptor: number) => void
+  /** Closes the descriptor. */
+  readonly close: (descriptor: number) => void
 }
 
 /** A temporary file with the default mode, which the umask decides. */
@@ -76,6 +69,30 @@ export const temporarySuffix = ".tmp"
  */
 export const privateFileMode = 0o600
 
+/** The directory calls over the local file system. */
+const localDirectory: DirectoryCalls = {
+  open: (path) => openSync(path, "r"),
+  fsync: fsyncSync,
+  close: closeSync,
+}
+
+/**
+ * Writes through a temporary file opened as `file` says, flushes and
+ * renames, then flushes the directory, then hashes.
+ */
+export const publishWith =
+  (file: TemporaryFile) =>
+  (path: string, bytes: Uint8Array): Effect.Effect<Sha256, StateFileFailed> =>
+    Effect.gen(function* () {
+      const temporary = temporaryPathOf(path)
+      yield* writeFlushed(path, temporary, bytes, file)
+      yield* attempt(path, () => {
+        renameSync(temporary, path)
+      })
+      yield* flushDirectoryWith(localDirectory)(path, dirname(path))
+      return yield* digestOf(path, bytes)
+    })
+
 /** The temporary path a publish of `path` writes: `<path>.tmp`. */
 export const temporaryPathOf = (path: string): string =>
   `${path}${temporarySuffix}`
@@ -83,16 +100,6 @@ export const temporaryPathOf = (path: string): string =>
 /** The SHA-256 of `bytes` as lower-case hexadecimal. */
 export const sha256Of = (bytes: Uint8Array): string =>
   createHash("sha256").update(bytes).digest("hex")
-
-/** The calls a directory flush makes, each throwing on failure. */
-export interface DirectoryCalls {
-  /** Opens `path` for reading and returns the descriptor. */
-  readonly open: (path: string) => number
-  /** Flushes the descriptor's directory entries to storage. */
-  readonly fsync: (descriptor: number) => void
-  /** Closes the descriptor. */
-  readonly close: (descriptor: number) => void
-}
 
 /**
  * Flushes `directory`'s entries, so a rename inside it is stored; a
@@ -187,10 +194,3 @@ const writeAll = (
         offset +
           writeSync(descriptor, bytes, offset, bytes.byteLength - offset),
       )
-
-/** The directory calls over the local file system. */
-const localDirectory: DirectoryCalls = {
-  open: (path) => openSync(path, "r"),
-  fsync: fsyncSync,
-  close: closeSync,
-}

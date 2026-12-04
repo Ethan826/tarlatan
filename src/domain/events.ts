@@ -5,11 +5,13 @@
 // folds of it. A step's outcome and a commit's outcome reuse Domain's
 // outcome types, and a hold's creation carries the hold itself.
 // The members live in step-events.ts, owner-events.ts,
-// worktree-events.ts, session-events.ts, task-review-events.ts (the
-// task review's, dogfood-17) and task-ruling-events.ts (task rulings and
-// `session open`'s task-review check, dogfood-18) and the union of them in
-// project-event.ts; this module holds the positions, errors and the log
-// capability, and re-exports every member so importers see one module.
+// worktree-events.ts, session-events.ts, session-review-events.ts (the
+// review's records), retry-events.ts (snapshots, retry and back-up),
+// task-review-events.ts (the task review's, dogfood-17) and
+// task-ruling-events.ts (task rulings and `session open`'s task-review
+// check, dogfood-18) and the union of them in project-event.ts; this
+// module holds the positions, errors and the log capability, and
+// re-exports every member so importers see one module.
 import { Schema } from "effect"
 import type { Effect } from "effect"
 import { ProjectEvent } from "./project-event.ts"

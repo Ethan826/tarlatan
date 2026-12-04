@@ -3,7 +3,7 @@
 // it). Each test makes its own repository in a temporary directory;
 // every git command, the tests' own included, runs through the clean
 // runner (plan B11b, R8). The tests that wrap the runner are in
-// `worktree-create-runner.test.ts`.
+// `worktree-create-refusals.test.ts` and `worktree-create-paths.test.ts`.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option, Schema } from "effect"
 import { existsSync, mkdirSync, realpathSync, symlinkSync } from "node:fs"

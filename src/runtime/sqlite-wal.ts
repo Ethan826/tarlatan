@@ -4,6 +4,23 @@
 import { constants, type Database } from "bun:sqlite"
 import { Option, Schema } from "effect"
 
+const JournalMode = Schema.Struct({ journal_mode: Schema.String })
+
+/** The journal mode SQLite's journal-mode pragma reports for WAL. */
+const walMode = "wal"
+
+/** SQLite's numeric result code for success, `SQLITE_OK`. */
+const sqliteOk = 0
+
+/** The value that switches a boolean file control on. */
+const switchedOn = 1
+
+/** The refusal when SQLite keeps another journal mode. */
+const walModeNotTaken = "WAL journal mode did not take effect"
+
+/** The refusal when SQLite will not keep the WAL files on close. */
+const walFilesNotKept = "SQLite refused to keep the WAL files on close"
+
 /**
  * Whether a `PRAGMA journal_mode=WAL` result row reports WAL. SQLite keeps
  * another mode silently where WAL cannot apply (an in-memory database, some
@@ -41,21 +58,4 @@ export const walRefusal = (
 const keptRefusal = (walKept: boolean): Option.Option<string> =>
   walKept ? Option.none() : Option.some(walFilesNotKept)
 
-const JournalMode = Schema.Struct({ journal_mode: Schema.String })
-
 const decodeJournalMode = Schema.decodeUnknownOption(JournalMode)
-
-/** The journal mode SQLite's journal-mode pragma reports for WAL. */
-const walMode = "wal"
-
-/** SQLite's numeric result code for success, `SQLITE_OK`. */
-const sqliteOk = 0
-
-/** The value that switches a boolean file control on. */
-const switchedOn = 1
-
-/** The refusal when SQLite keeps another journal mode. */
-const walModeNotTaken = "WAL journal mode did not take effect"
-
-/** The refusal when SQLite will not keep the WAL files on close. */
-const walFilesNotKept = "SQLite refused to keep the WAL files on close"

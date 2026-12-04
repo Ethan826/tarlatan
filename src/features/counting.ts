@@ -46,6 +46,50 @@ export type RetirementRule = (
 ) => boolean
 
 /**
+ * Choice 1 (provisional): a grant is retired for a window only by a
+ * `Retirement` row of the grant's provider and that window whose
+ * `throughSeq` is at or after the grant's seq.
+ */
+export const ownerOnly: RetirementRule = (view, window, snapshot) =>
+  Arr.some(snapshot.entries, retires(view.grant.provider, window, view.seq))
+
+/** Every grant in the snapshot with its settlement, in seq order. */
+export const grantViews = (
+  snapshot: LedgerSnapshot,
+): ReadonlyArray<GrantView> =>
+  Arr.flatMap(snapshot.entries, (entry): ReadonlyArray<GrantView> =>
+    Schema.is(Grant)(entry.row)
+      ? [
+          {
+            seq: entry.seq,
+            grant: entry.row,
+            charge: chargeOf(snapshot, entry.row.grantId),
+            canceled: isCanceled(snapshot, entry.row.grantId),
+          },
+        ]
+      : [],
+  )
+
+/**
+ * The points of every grant of `provider`, from every project, that counts:
+ * not canceled and not retired by `rule`, per window. Open grants count at
+ * their estimate and charged grants at their charged amount (a window the
+ * charge omits keeps the estimate).
+ */
+export const counting = (
+  snapshot: LedgerSnapshot,
+  provider: Client,
+  rule: RetirementRule,
+): ReadonlyArray<GrantPoints> =>
+  Arr.flatMap(
+    Arr.filter(
+      grantViews(snapshot),
+      (view) => !view.canceled && view.grant.provider === provider,
+    ),
+    countedWindows(snapshot, rule),
+  )
+
+/**
  * Whether `entry` is a retirement of `window` for `provider` covering `seq`.
  */
 const retires =
@@ -55,14 +99,6 @@ const retires =
     entry.row.provider === provider &&
     entry.row.window === window &&
     seq <= entry.row.throughSeq
-
-/**
- * Choice 1 (provisional): a grant is retired for a window only by a
- * `Retirement` row of the grant's provider and that window whose
- * `throughSeq` is at or after the grant's seq.
- */
-export const ownerOnly: RetirementRule = (view, window, snapshot) =>
-  Arr.some(snapshot.entries, retires(view.grant.provider, window, view.seq))
 
 /** The first charge of `grantId` in the snapshot. */
 const chargeOf = (
@@ -81,23 +117,6 @@ const isCanceled = (snapshot: LedgerSnapshot, grantId: GrantId): boolean =>
   Arr.some(
     snapshot.entries,
     (e) => Schema.is(GrantCanceled)(e.row) && e.row.grantId === grantId,
-  )
-
-/** Every grant in the snapshot with its settlement, in seq order. */
-export const grantViews = (
-  snapshot: LedgerSnapshot,
-): ReadonlyArray<GrantView> =>
-  Arr.flatMap(snapshot.entries, (entry): ReadonlyArray<GrantView> =>
-    Schema.is(Grant)(entry.row)
-      ? [
-          {
-            seq: entry.seq,
-            grant: entry.row,
-            charge: chargeOf(snapshot, entry.row.grantId),
-            canceled: isCanceled(snapshot, entry.row.grantId),
-          },
-        ]
-      : [],
   )
 
 /** The points a view counts for one of its windows: charged, else estimated. */
@@ -127,22 +146,3 @@ const countedWindows =
             },
           ],
     )
-
-/**
- * The points of every grant of `provider`, from every project, that counts:
- * not canceled and not retired by `rule`, per window. Open grants count at
- * their estimate and charged grants at their charged amount (a window the
- * charge omits keeps the estimate).
- */
-export const counting = (
-  snapshot: LedgerSnapshot,
-  provider: Client,
-  rule: RetirementRule,
-): ReadonlyArray<GrantPoints> =>
-  Arr.flatMap(
-    Arr.filter(
-      grantViews(snapshot),
-      (view) => !view.canceled && view.grant.provider === provider,
-    ),
-    countedWindows(snapshot, rule),
-  )

@@ -14,11 +14,6 @@ const jsonIndent = 2
 /** The root directory, with which every absolute path starts. */
 const root = "/"
 
-const decodeFile = Schema.decodeUnknownResult(
-  Schema.fromJsonString(TargetBinding),
-  { onExcessProperty: "error" },
-)
-
 /** The file's text for `target`. */
 export const encodeTargetBinding = (target: TargetBinding): string =>
   `${Formatter.formatJson(target, { space: jsonIndent })}\n`
@@ -38,6 +33,11 @@ export const decodeTargetBinding = (
     ),
     absoluteLedger,
   )
+
+const decodeFile = Schema.decodeUnknownResult(
+  Schema.fromJsonString(TargetBinding),
+  { onExcessProperty: "error" },
+)
 
 /**
  * `target` when its ledger path is absolute; otherwise the reason it is

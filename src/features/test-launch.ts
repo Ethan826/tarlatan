@@ -13,6 +13,12 @@ import {
 import { type LaunchPaths } from "./test-launch-paths.ts"
 import { clientScratchRole } from "./test-environment.ts"
 
+/** Why a path in the client's default writable area is refused. */
+const clientAreaReason = "lies in the client's default writable area"
+
+/** The role the worktree's refusals name. */
+const worktreeRole = "the worktree"
+
 /**
  * The first refused path of a launch, if any (dogfood-11 rulings 3 and
  * 4). Each protected path must be a plain absolute path and lie neither in
@@ -111,12 +117,6 @@ const firstReason = (
     Arr.findFirst(rules, ([holds]) => holds()),
     ([, reason]) => reason,
   )
-
-/** Why a path in the client's default writable area is refused. */
-const clientAreaReason = "lies in the client's default writable area"
-
-/** The role the worktree's refusals name. */
-const worktreeRole = "the worktree"
 
 /**
  * The worktree's refusal when its real path lies in the client's default

@@ -25,6 +25,9 @@ import {
   RestoreHeld,
 } from "./command-refusals-restore.ts"
 
+/** No reason to refuse: where {@link inTurn} starts. */
+const noRefusal: ReadonlyArray<Refusal> = []
+
 /**
  * `back-up`'s rules judged in turn before its worktree check (dogfood-8c
  * owner ruling 6), each reading only the log or the owner's options: the
@@ -71,28 +74,6 @@ export const inTurn =
     Arr.reduce(rules, noRefusal, (found, rule) =>
       Arr.isReadonlyArrayNonEmpty(found) ? found : rule(state, checks),
     )
-
-/** No reason to refuse: where {@link inTurn} starts. */
-const noRefusal: ReadonlyArray<Refusal> = []
-
-/**
- * `back-up`: the target is one of the open session's back-up targets, the
- * open or a usable finished attempt on the current line (dogfood-8c owner
- * rulings 4 and 6), otherwise `NotABackUpTarget`. Nothing to judge with
- * no session open, where the state rule refuses.
- */
-const isBackUpTarget =
-  (backUp: BackUp): Rule =>
-  (state) =>
-    Option.match(openSessionOf(state), {
-      onNone: () => [],
-      onSome: (session) =>
-        Arr.some(session.backUpTargets, (target) =>
-          sameTarget(target, backUp.target),
-        )
-          ? []
-          : [new NotABackUpTarget({ target: backUp.target })],
-    })
 
 /**
  * `back-up` needs its target's tree kept by ref, as the log's
@@ -189,3 +170,22 @@ export const startKept: Rule = (state, checks) =>
         ? []
         : [new NoKeptStart({ opId: attempt.intent.opId })],
   })
+
+/**
+ * `back-up`: the target is one of the open session's back-up targets, the
+ * open or a usable finished attempt on the current line (dogfood-8c owner
+ * rulings 4 and 6), otherwise `NotABackUpTarget`. Nothing to judge with
+ * no session open, where the state rule refuses.
+ */
+const isBackUpTarget =
+  (backUp: BackUp): Rule =>
+  (state) =>
+    Option.match(openSessionOf(state), {
+      onNone: () => [],
+      onSome: (session) =>
+        Arr.some(session.backUpTargets, (target) =>
+          sameTarget(target, backUp.target),
+        )
+          ? []
+          : [new NotABackUpTarget({ target: backUp.target })],
+    })

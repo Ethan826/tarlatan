@@ -20,6 +20,24 @@
 // injected; Domain decides on what it returns.
 import { Array as Arr, Option, String, pipe } from "effect"
 
+/**
+ * What lstat(2) says identifies an entry: the device holding it and its
+ * inode (owner's ruling R2), as exact 64-bit values. A JavaScript number
+ * holds integers exactly only up to 2^53, so two inodes that differ past it
+ * would compare equal as numbers (correction 5, finding F1).
+ */
+export interface FileIdentity {
+  readonly device: bigint
+  readonly inode: bigint
+}
+
+/**
+ * The identity of the entry at an absolute path, read with lstat(2), which
+ * neither follows a link at the path nor opens anything; none when nothing
+ * is there or it cannot be read (owner's ruling R2).
+ */
+export type IdentityLookup = (path: string) => Option.Option<FileIdentity>
+
 /** The separator of path components. */
 const separator = "/"
 
@@ -69,24 +87,6 @@ export const beginsWithIgnoringCase = (path: string, prefix: string): boolean =>
   pipe(foldedCase(path), String.startsWith(foldedCase(prefix)))
 
 /**
- * What lstat(2) says identifies an entry: the device holding it and its
- * inode (owner's ruling R2), as exact 64-bit values. A JavaScript number
- * holds integers exactly only up to 2^53, so two inodes that differ past it
- * would compare equal as numbers (correction 5, finding F1).
- */
-export interface FileIdentity {
-  readonly device: bigint
-  readonly inode: bigint
-}
-
-/**
- * The identity of the entry at an absolute path, read with lstat(2), which
- * neither follows a link at the path nor opens anything; none when nothing
- * is there or it cannot be read (owner's ruling R2).
- */
-export type IdentityLookup = (path: string) => Option.Option<FileIdentity>
-
-/**
  * Whether two identities name one entry: the same device and the same inode.
  */
 export const sameIdentity =
@@ -108,10 +108,6 @@ export const selfAndAncestors = (path: string): ReadonlyArray<string> => {
     joinedAbsolute(Arr.dropRight(components, dropped)),
   )
 }
-
-/** The absolute path of `components` under `/`. */
-const joinedAbsolute = (components: ReadonlyArray<string>): string =>
-  `${separator}${Arr.join(components, separator)}`
 
 /**
  * Whether `path` is `area` or lies under it by file system identity
@@ -140,16 +136,6 @@ export const strictlyUnderByIdentity = (
 ): boolean =>
   hasAncestorWith(identityOf, Arr.drop(selfAndAncestors(path), 1), root)
 
-/** Whether any of `paths` that exists has the identity `wanted`. */
-const hasAncestorWith = (
-  identityOf: IdentityLookup,
-  paths: ReadonlyArray<string>,
-  wanted: FileIdentity,
-): boolean =>
-  Arr.some(paths, (path) =>
-    Option.exists(identityOf(path), sameIdentity(wanted)),
-  )
-
 /**
  * The containment of every refusing check of a launch with test commands
  * (owner's rulings R1 and R2): `path` lies in `area` when it does by text
@@ -160,3 +146,17 @@ export const liesInByTextOrIdentity =
   (identityOf: IdentityLookup) =>
   (path: string, area: string): boolean =>
     liesInIgnoringCase(path, area) || liesInByIdentity(identityOf)(path, area)
+
+/** The absolute path of `components` under `/`. */
+const joinedAbsolute = (components: ReadonlyArray<string>): string =>
+  `${separator}${Arr.join(components, separator)}`
+
+/** Whether any of `paths` that exists has the identity `wanted`. */
+const hasAncestorWith = (
+  identityOf: IdentityLookup,
+  paths: ReadonlyArray<string>,
+  wanted: FileIdentity,
+): boolean =>
+  Arr.some(paths, (path) =>
+    Option.exists(identityOf(path), sameIdentity(wanted)),
+  )

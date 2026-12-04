@@ -13,51 +13,12 @@
 import { Schema } from "effect"
 
 /**
- * The version a store is stamped with when it is unstamped (reads 0) or
- * new: format 1, the format v0.1.0 and v0.1.1 wrote. Neither store is
- * ever stamped with a later version; only the log's raise writes one.
- */
-export const firstStoreVersion = 1
-
-/**
- * The usage ledger's format version this release reads and writes. The
- * ledger's format has not changed since v0.1.0, so it stays at 1 and is
- * never raised (v0.2.0 design, "Constraints").
- */
-export const knownLedgerVersion = 1
-
-/**
- * The project log's format version this release reads and writes: 3, the
- * format of the task review's events, which v0.2.x does not decode
- * (dogfood-17). A log at 1 or 2 is read as it is; an append raises it to
- * the highest format its batch needs, in that append's transaction, and
- * only when that format is at least 2 and above the log's (see
- * {@link domain/log-format!formatNeeded} and {@link
- * domain/log-format!raisedLogVersion}).
- */
-export const knownLogVersion = 3
-
-/**
  * The store reads 0: written by v0.1.0, or new; its format is 1, and a writer
  * stamps it 1.
  */
 export class StoreUnstamped extends Schema.TaggedClass<StoreUnstamped>()(
   "StoreUnstamped",
   {},
-) {}
-
-const storeOlderReadableClass = Schema.TaggedClass<StoreOlderReadable>()
-/**
- * The store is stamped `found`, from 1 up to, not including, its known
- * version: an older format this release reads as it is. Only the project
- * log can be in this state (at 1); its first event that needs the newer
- * format raises it.
- */
-export class StoreOlderReadable extends storeOlderReadableClass(
-  "StoreOlderReadable",
-  {
-    found: Schema.Int,
-  },
 ) {}
 
 /**
@@ -76,6 +37,46 @@ export class StoreCurrent extends Schema.TaggedClass<StoreCurrent>()(
 export class StoreNewer extends Schema.TaggedClass<StoreNewer>()("StoreNewer", {
   found: Schema.Int,
 }) {}
+/** What a store's version read allows; see {@link StoreVersionDecision}. */
+export type StoreVersionDecision = typeof StoreVersionDecision.Type
+
+/** The two decisions under which a store is neither read nor written. */
+export type StoreVersionRefusal = StoreNewer | StoreVersionInvalid
+
+/**
+ * The store at `path` is stamped with format version `found`, above the
+ * version `known` this release knows for that store
+ * ({@link knownLedgerVersion} or {@link knownLogVersion}). A newer
+ * release wrote it, so no row was read, no table created and nothing
+ * stamped. A writer usually refuses at its first check, on a read-only
+ * connection, before any read-write connection opens. If a newer release
+ * stamps the store after that check, the writer refuses at its second
+ * check, inside its `BEGIN IMMEDIATE` transaction (owner ruling P1, step
+ * 3). Its read-write connection is then already open in WAL mode, and the
+ * transaction rolls back before the connection closes.
+ */
+export class StoreVersionNewer extends Schema.TaggedError<StoreVersionNewer>()(
+  "StoreVersionNewer",
+  {
+    path: Schema.String,
+    found: Schema.Int,
+    known: Schema.Int,
+  },
+) {}
+
+const storeOlderReadableClass = Schema.TaggedClass<StoreOlderReadable>()
+/**
+ * The store is stamped `found`, from 1 up to, not including, its known
+ * version: an older format this release reads as it is. Only the project
+ * log can be in this state (at 1); its first event that needs the newer
+ * format raises it.
+ */
+export class StoreOlderReadable extends storeOlderReadableClass(
+  "StoreOlderReadable",
+  {
+    found: Schema.Int,
+  },
+) {}
 
 const storeVersionInvalidClass = Schema.TaggedClass<StoreVersionInvalid>()
 /**
@@ -99,11 +100,31 @@ export const StoreVersionDecision = Schema.Union([
   StoreNewer,
   StoreVersionInvalid,
 ])
-/** What a store's version read allows; see {@link StoreVersionDecision}. */
-export type StoreVersionDecision = typeof StoreVersionDecision.Type
 
-/** The two decisions under which a store is neither read nor written. */
-export type StoreVersionRefusal = StoreNewer | StoreVersionInvalid
+/**
+ * The version a store is stamped with when it is unstamped (reads 0) or
+ * new: format 1, the format v0.1.0 and v0.1.1 wrote. Neither store is
+ * ever stamped with a later version; only the log's raise writes one.
+ */
+export const firstStoreVersion = 1
+
+/**
+ * The usage ledger's format version this release reads and writes. The
+ * ledger's format has not changed since v0.1.0, so it stays at 1 and is
+ * never raised (v0.2.0 design, "Constraints").
+ */
+export const knownLedgerVersion = 1
+
+/**
+ * The project log's format version this release reads and writes: 3, the
+ * format of the task review's events, which v0.2.x does not decode
+ * (dogfood-17). A log at 1 or 2 is read as it is; an append raises it to
+ * the highest format its batch needs, in that append's transaction, and
+ * only when that format is at least 2 and above the log's (see
+ * {@link domain/log-format!formatNeeded} and {@link
+ * domain/log-format!raisedLogVersion}).
+ */
+export const knownLogVersion = 3
 
 /**
  * Decides what a store whose `user_version` reads `version` (an integer)
@@ -132,6 +153,14 @@ export const decideStoreVersion = (
       : decideStamped(version, known)
 
 /**
+ * The reason a store whose version reads `found`, below 0, is refused,
+ * carried by the store's own error (`LedgerError` or `ProjectLogError`;
+ * ruling P2).
+ */
+export const invalidVersionReason = (found: number): string =>
+  `store format version ${String(found)} is not one tarlatan writes`
+
+/**
  * The decision for a store stamped `version`, at least 1, against its known
  * version `known`: older and readable, current, or newer.
  */
@@ -144,32 +173,3 @@ const decideStamped = (
     : version === known
       ? new StoreCurrent()
       : new StoreNewer({ found: version })
-
-/**
- * The reason a store whose version reads `found`, below 0, is refused,
- * carried by the store's own error (`LedgerError` or `ProjectLogError`;
- * ruling P2).
- */
-export const invalidVersionReason = (found: number): string =>
-  `store format version ${String(found)} is not one tarlatan writes`
-
-/**
- * The store at `path` is stamped with format version `found`, above the
- * version `known` this release knows for that store
- * ({@link knownLedgerVersion} or {@link knownLogVersion}). A newer
- * release wrote it, so no row was read, no table created and nothing
- * stamped. A writer usually refuses at its first check, on a read-only
- * connection, before any read-write connection opens. If a newer release
- * stamps the store after that check, the writer refuses at its second
- * check, inside its `BEGIN IMMEDIATE` transaction (owner ruling P1, step
- * 3). Its read-write connection is then already open in WAL mode, and the
- * transaction rolls back before the connection closes.
- */
-export class StoreVersionNewer extends Schema.TaggedError<StoreVersionNewer>()(
-  "StoreVersionNewer",
-  {
-    path: Schema.String,
-    found: Schema.Int,
-    known: Schema.Int,
-  },
-) {}

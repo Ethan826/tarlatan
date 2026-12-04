@@ -37,19 +37,6 @@ import { snapshotKeeperWith } from "./snapshot-keeper.ts"
 import { checkedHead } from "./startup-check.ts"
 import { type WorktreeProgram, worktreeProgramWith } from "./worktree.ts"
 
-/** How long a log or ledger write waits for another writer, in milliseconds. */
-export const busyTimeoutMillis = 5_000
-
-/**
- * Every role's grant estimate: the policy's `initialEstimate`, 15 points
- * (decision P5, batch review B10). The configuration cannot change it.
- */
-export const initialEstimates: Readonly<Record<Role, number>> = {
-  [Roles.Implementer]: defaultPolicy.initialEstimate,
-  [Roles.Reviewer]: defaultPolicy.initialEstimate,
-  [Roles.Corrector]: defaultPolicy.initialEstimate,
-}
-
 /** What the capabilities are wired over, once the target is settled. */
 export interface Wiring {
   readonly stateDir: string
@@ -61,6 +48,19 @@ export interface Wiring {
   readonly handoffGit: ReturnType<ReturnType<typeof handoffGitWith>>
   /** Tarlatan's own environment, without its unset entries. */
   readonly parentEnvironment: Readonly<Record<string, string>>
+}
+
+/** How long a log or ledger write waits for another writer, in milliseconds. */
+export const busyTimeoutMillis = 5_000
+
+/**
+ * Every role's grant estimate: the policy's `initialEstimate`, 15 points
+ * (decision P5, batch review B10). The configuration cannot change it.
+ */
+export const initialEstimates: Readonly<Record<Role, number>> = {
+  [Roles.Implementer]: defaultPolicy.initialEstimate,
+  [Roles.Reviewer]: defaultPolicy.initialEstimate,
+  [Roles.Corrector]: defaultPolicy.initialEstimate,
 }
 
 /**
@@ -95,25 +95,6 @@ export const capabilitiesOf = (
   removeTree: removeTreeWith(systemPython),
   warn: (line) => Console.error(line),
   inspectPath,
-})
-
-/** The capabilities that run git: the check, the handoff, keeper, restorer. */
-const gitCapabilities = (
-  wiring: Wiring,
-): Pick<
-  SessionCapabilities,
-  "checkWorktree" | "handoffGit" | "keeper" | "restorer"
-> => ({
-  checkWorktree: (recorded, base) => checkedHead(wiring, recorded, base),
-  handoffGit: wiring.handoffGit,
-  keeper: snapshotKeeperWith(startGit, wiring.target.attributeAllowance)(
-    wiring.home,
-    wiring.stateDir,
-  ),
-  restorer: restorerWith(startGit, wiring.target.attributeAllowance)(
-    wiring.home,
-    wiring.stateDir,
-  ),
 })
 
 /** The settings of every command, from the configuration and the target. */
@@ -154,5 +135,24 @@ export const wiringOf = (
   ),
   parentEnvironment: Record.getSomes(
     Record.map(environment, Option.fromNullishOr),
+  ),
+})
+
+/** The capabilities that run git: the check, the handoff, keeper, restorer. */
+const gitCapabilities = (
+  wiring: Wiring,
+): Pick<
+  SessionCapabilities,
+  "checkWorktree" | "handoffGit" | "keeper" | "restorer"
+> => ({
+  checkWorktree: (recorded, base) => checkedHead(wiring, recorded, base),
+  handoffGit: wiring.handoffGit,
+  keeper: snapshotKeeperWith(startGit, wiring.target.attributeAllowance)(
+    wiring.home,
+    wiring.stateDir,
+  ),
+  restorer: restorerWith(startGit, wiring.target.attributeAllowance)(
+    wiring.home,
+    wiring.stateDir,
   ),
 })

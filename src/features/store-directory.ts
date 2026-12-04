@@ -54,20 +54,6 @@ export const judgeStoreDirectory = (
   })
 
 /**
- * A found entry: a real directory is used; a link or anything else is refused.
- */
-const foundAction =
-  (path: string) =>
-  (
-    found: StoreDirectoryFound,
-  ): Result.Result<StoreDirectoryAction, StoreDirectoryRefused> => {
-    if (found.link) return Result.fail(refused(path, "is a symbolic link"))
-    if (!found.directory)
-      return Result.fail(refused(path, "is not a directory"))
-    return Result.succeed(new UseStoreDirectory())
-  }
-
-/**
  * Judges the store directory at `path` before anything is read from it,
  * without creating it: refuses only an entry that is there and is not a
  * directory, with {@link StoreDirectoryRefused}. Every other reading
@@ -122,6 +108,32 @@ export const judgeCreatedStoreDirectory = (
   })
 
 /**
+ * The parent of the absolute, normalized `path`: everything before its
+ * last `/`, or `/` for a top-level path.
+ */
+export const parentOf = (path: string): string => {
+  const parent = String.slice(
+    0,
+    Option.getOrElse(String.lastIndexOf(root)(path), () => 0),
+  )(path)
+  return String.isEmpty(parent) ? root : parent
+}
+
+/**
+ * A found entry: a real directory is used; a link or anything else is refused.
+ */
+const foundAction =
+  (path: string) =>
+  (
+    found: StoreDirectoryFound,
+  ): Result.Result<StoreDirectoryAction, StoreDirectoryRefused> => {
+    if (found.link) return Result.fail(refused(path, "is a symbolic link"))
+    if (!found.directory)
+      return Result.fail(refused(path, "is not a directory"))
+    return Result.succeed(new UseStoreDirectory())
+  }
+
+/**
  * The reading after a creation: a real directory passes; a path still empty is
  * refused for `stillEmpty`.
  */
@@ -140,15 +152,3 @@ const judgedAfterCreation = (
 /** A refusal of the store directory at `path` for `reason`. */
 const refused = (path: string, reason: string) =>
   new StoreDirectoryRefused({ directory: path, reason })
-
-/**
- * The parent of the absolute, normalized `path`: everything before its
- * last `/`, or `/` for a top-level path.
- */
-export const parentOf = (path: string): string => {
-  const parent = String.slice(
-    0,
-    Option.getOrElse(String.lastIndexOf(root)(path), () => 0),
-  )(path)
-  return String.isEmpty(parent) ? root : parent
-}

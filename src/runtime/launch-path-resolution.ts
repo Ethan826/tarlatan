@@ -8,21 +8,6 @@ import { lstatSync, readlinkSync } from "node:fs"
 import { strictUtf8 } from "./strict-utf8.ts"
 
 /**
- * The most links one resolution follows, as macOS's MAXSYMLINKS; past it the
- * path has no real path (ELOOP).
- */
-const maximumLinks = 32
-
-/** The root directory, and the separator of path components. */
-const rootDirectory = "/"
-
-/** The component naming a directory itself. */
-const currentComponent = "."
-
-/** The component naming a directory's parent. */
-const parentComponent = ".."
-
-/**
  * What lstat(2) finds at a path, without following a link there; all false for
  * a FIFO, a socket or a device.
  */
@@ -52,6 +37,21 @@ export interface PathResolution {
    */
   readonly linkText: (path: string) => Option.Option<string>
 }
+
+/**
+ * The most links one resolution follows, as macOS's MAXSYMLINKS; past it the
+ * path has no real path (ELOOP).
+ */
+const maximumLinks = 32
+
+/** The root directory, and the separator of path components. */
+const rootDirectory = "/"
+
+/** The component naming a directory itself. */
+const currentComponent = "."
+
+/** The component naming a directory's parent. */
+const parentComponent = ".."
 
 /**
  * The file system as {@link resolvedPathWith} reads it: lstat and readlink,

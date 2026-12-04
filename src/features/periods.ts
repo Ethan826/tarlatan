@@ -44,84 +44,7 @@ export interface WindowPeriod {
   readonly earlier: ReadonlyArray<LedgerSeq>
 }
 
-/**
- * A new period numbered `periodSeq`, with `reading` as its only member and
- * highest reading.
- */
-const opened = (periodSeq: PeriodSeq, reading: Observation): WindowPeriod => ({
-  periodSeq,
-  resetsAt: reading.resetsAt,
-  highest: reading.usedPercent,
-  freshest: reading.observedMono,
-  drops: [],
-  earlier: [],
-})
-
-/**
- * The freshest stamp after a reading joins. A reading without a stamp
- * leaves it unchanged. A stamp from a different boot replaces it, on the
- * assumption that a reading later in seq order comes from a newer boot;
- * within a boot the greater micros wins.
- */
-const fresher = (
-  current: Option.Option<MonoStamp>,
-  stamp: Option.Option<MonoStamp>,
-): Option.Option<MonoStamp> =>
-  Option.match(stamp, {
-    onNone: () => current,
-    onSome: (next) =>
-      Option.match(current, {
-        onNone: () => stamp,
-        onSome: (held) =>
-          held.bootId !== next.bootId || next.micros > held.micros
-            ? stamp
-            : current,
-      }),
-  })
-
 type Relation = "later" | "earlier" | "same"
-
-/**
- * How a reading's reset time relates to the period's: "later" or
- * "earlier" when they differ by more than `tolerance` milliseconds,
- * otherwise "same". When either reset time is absent the answer is
- * "same", so the reading joins.
- */
-const relation = (
-  period: WindowPeriod,
-  reading: Observation,
-  tolerance: number,
-): Relation =>
-  Option.match(
-    Option.zipWith(period.resetsAt, reading.resetsAt, (p, r) => r - p),
-    {
-      onNone: () => "same",
-      onSome: (delta) =>
-        delta > tolerance ? "later" : delta < -tolerance ? "earlier" : "same",
-    },
-  )
-
-/**
- * The period after `reading` joins it. The highest reading can only rise.
- * A period without a reset time takes the reading's (implementation plan,
- * Review Focus 1: the design leaves this case open; joining is the
- * cautious choice). A reading lower than the highest by more than
- * `dropTolerancePoints` is listed in `drops`; a usage drop opens nothing.
- */
-const joined = (
-  period: WindowPeriod,
-  reading: Observation,
-  policy: Policy,
-): WindowPeriod => ({
-  ...period,
-  resetsAt: Option.orElse(period.resetsAt, () => reading.resetsAt),
-  highest: Math.max(period.highest, reading.usedPercent),
-  freshest: fresher(period.freshest, reading.observedMono),
-  drops:
-    period.highest - reading.usedPercent > policy.dropTolerancePoints
-      ? Arr.append(period.drops, reading.seq)
-      : period.drops,
-})
 
 /**
  * Folds one reading into the current period of its window (design
@@ -177,3 +100,80 @@ export const currentPeriod = (
     Option.none<WindowPeriod>(),
     (current, reading) => Option.some(ingestReading(current, reading, policy)),
   )
+
+/**
+ * A new period numbered `periodSeq`, with `reading` as its only member and
+ * highest reading.
+ */
+const opened = (periodSeq: PeriodSeq, reading: Observation): WindowPeriod => ({
+  periodSeq,
+  resetsAt: reading.resetsAt,
+  highest: reading.usedPercent,
+  freshest: reading.observedMono,
+  drops: [],
+  earlier: [],
+})
+
+/**
+ * The freshest stamp after a reading joins. A reading without a stamp
+ * leaves it unchanged. A stamp from a different boot replaces it, on the
+ * assumption that a reading later in seq order comes from a newer boot;
+ * within a boot the greater micros wins.
+ */
+const fresher = (
+  current: Option.Option<MonoStamp>,
+  stamp: Option.Option<MonoStamp>,
+): Option.Option<MonoStamp> =>
+  Option.match(stamp, {
+    onNone: () => current,
+    onSome: (next) =>
+      Option.match(current, {
+        onNone: () => stamp,
+        onSome: (held) =>
+          held.bootId !== next.bootId || next.micros > held.micros
+            ? stamp
+            : current,
+      }),
+  })
+
+/**
+ * How a reading's reset time relates to the period's: "later" or
+ * "earlier" when they differ by more than `tolerance` milliseconds,
+ * otherwise "same". When either reset time is absent the answer is
+ * "same", so the reading joins.
+ */
+const relation = (
+  period: WindowPeriod,
+  reading: Observation,
+  tolerance: number,
+): Relation =>
+  Option.match(
+    Option.zipWith(period.resetsAt, reading.resetsAt, (p, r) => r - p),
+    {
+      onNone: () => "same",
+      onSome: (delta) =>
+        delta > tolerance ? "later" : delta < -tolerance ? "earlier" : "same",
+    },
+  )
+
+/**
+ * The period after `reading` joins it. The highest reading can only rise.
+ * A period without a reset time takes the reading's (implementation plan,
+ * Review Focus 1: the design leaves this case open; joining is the
+ * cautious choice). A reading lower than the highest by more than
+ * `dropTolerancePoints` is listed in `drops`; a usage drop opens nothing.
+ */
+const joined = (
+  period: WindowPeriod,
+  reading: Observation,
+  policy: Policy,
+): WindowPeriod => ({
+  ...period,
+  resetsAt: Option.orElse(period.resetsAt, () => reading.resetsAt),
+  highest: Math.max(period.highest, reading.usedPercent),
+  freshest: fresher(period.freshest, reading.observedMono),
+  drops:
+    period.highest - reading.usedPercent > policy.dropTolerancePoints
+      ? Arr.append(period.drops, reading.seq)
+      : period.drops,
+})

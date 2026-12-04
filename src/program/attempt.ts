@@ -77,6 +77,17 @@ export class AttemptRecorded extends Schema.TaggedClass<AttemptRecorded>()(
   },
 ) {}
 
+/** What steps 1 and 2 leave for the rest of the launch. */
+interface Begun {
+  readonly read: LogRead
+  readonly fold: SessionFold
+  readonly line: SessionLine
+  readonly holds: ReadonlyArray<Hold>
+  readonly allowedNow: Effect.Success<ReturnType<typeof requireAllowed>>
+  readonly session: OpenSession
+  readonly snapshot: Option.Option<SnapshotCheck>
+}
+
 /**
  * Runs `plan`'s launch protocol (see the module comment) under the
  * project lock, and returns the attempt's outcome. Fails with
@@ -112,17 +123,6 @@ const launched = <E>(context: SessionContext, plan: LaunchPlan<E>) =>
     })
     return yield* admittedLaunch(context, plan, begun, prepared)
   })
-
-/** What steps 1 and 2 leave for the rest of the launch. */
-interface Begun {
-  readonly read: LogRead
-  readonly fold: SessionFold
-  readonly line: SessionLine
-  readonly holds: ReadonlyArray<Hold>
-  readonly allowedNow: Effect.Success<ReturnType<typeof requireAllowed>>
-  readonly session: OpenSession
-  readonly snapshot: Option.Option<SnapshotCheck>
-}
 
 /** Steps 3 to 8 for a launch the plan has prepared. */
 const admittedLaunch = <E>(

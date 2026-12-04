@@ -5,8 +5,6 @@ import { Record, Schema } from "effect"
 import { Revision } from "./ids.ts"
 import { Window } from "./window.ts"
 
-const nonEmpty = Schema.String.check(Schema.isNonEmpty())
-
 /** The step finished successfully. */
 export class Success extends Schema.TaggedClass<Success>()("Success", {}) {}
 /** The review step asked for changes. */
@@ -35,39 +33,13 @@ export class PermissionDenied extends Schema.TaggedClass<PermissionDenied>()(
 ) {}
 /** The step stopped at its turn limit. */
 export class MaxTurns extends Schema.TaggedClass<MaxTurns>()("MaxTurns", {}) {}
-/** The client process died; `signal` names the signal (never empty). */
-export class Crashed extends Schema.TaggedClass<Crashed>()("Crashed", {
-  signal: nonEmpty,
-}) {}
 /** The step ended in a way none of the other outcomes describes. */
 export class Unclassified extends Schema.TaggedClass<Unclassified>()(
   "Unclassified",
   {},
 ) {}
-
-/**
- * How a step ends: the design's classification under "Operations,
- * checkpoints and recovery" (success, changesRequested, rateLimited,
- * authFailed, permissionDenied, maxTurns, crashed(signal), unclassified).
- */
-export const StepOutcome = Schema.Union([
-  Success,
-  ChangesRequested,
-  RateLimited,
-  AuthFailed,
-  PermissionDenied,
-  MaxTurns,
-  Crashed,
-  Unclassified,
-])
 /** How a step ends; see {@link StepOutcome}. */
 export type StepOutcome = typeof StepOutcome.Type
-
-/** A commit was made at `revision`, changing `changedPaths` (none empty). */
-export class Committed extends Schema.TaggedClass<Committed>()("Committed", {
-  revision: Revision,
-  changedPaths: Schema.Array(nonEmpty),
-}) {}
 /** The step left nothing to commit. */
 export class NothingToCommit extends Schema.TaggedClass<NothingToCommit>()(
   "NothingToCommit",
@@ -88,21 +60,6 @@ export class CommitRefused extends Schema.TaggedClass<CommitRefused>()(
   "CommitRefused",
   { reason: CommitRefusal },
 ) {}
-/** The commit was attempted and failed; `error` describes it (never empty). */
-export class CommitFailed extends Schema.TaggedClass<CommitFailed>()(
-  "CommitFailed",
-  { error: nonEmpty },
-) {}
-
-/**
- * How a commit ends: Committed, NothingToCommit, CommitRefused or CommitFailed.
- */
-export const CommitOutcome = Schema.Union([
-  Committed,
-  NothingToCommit,
-  CommitRefused,
-  CommitFailed,
-])
 /** How a commit ends; see {@link CommitOutcome}. */
 export type CommitOutcome = typeof CommitOutcome.Type
 
@@ -126,3 +83,46 @@ export class NotConverged extends Schema.TaggedClass<NotConverged>()(
 export const TrancheEnd = Schema.Union([Passed, Abandoned, NotConverged])
 /** How a tranche ends; see {@link TrancheEnd}. */
 export type TrancheEnd = typeof TrancheEnd.Type
+
+const nonEmpty = Schema.String.check(Schema.isNonEmpty())
+/** The client process died; `signal` names the signal (never empty). */
+export class Crashed extends Schema.TaggedClass<Crashed>()("Crashed", {
+  signal: nonEmpty,
+}) {}
+
+/**
+ * How a step ends: the design's classification under "Operations,
+ * checkpoints and recovery" (success, changesRequested, rateLimited,
+ * authFailed, permissionDenied, maxTurns, crashed(signal), unclassified).
+ */
+export const StepOutcome = Schema.Union([
+  Success,
+  ChangesRequested,
+  RateLimited,
+  AuthFailed,
+  PermissionDenied,
+  MaxTurns,
+  Crashed,
+  Unclassified,
+])
+
+/** A commit was made at `revision`, changing `changedPaths` (none empty). */
+export class Committed extends Schema.TaggedClass<Committed>()("Committed", {
+  revision: Revision,
+  changedPaths: Schema.Array(nonEmpty),
+}) {}
+/** The commit was attempted and failed; `error` describes it (never empty). */
+export class CommitFailed extends Schema.TaggedClass<CommitFailed>()(
+  "CommitFailed",
+  { error: nonEmpty },
+) {}
+
+/**
+ * How a commit ends: Committed, NothingToCommit, CommitRefused or CommitFailed.
+ */
+export const CommitOutcome = Schema.Union([
+  Committed,
+  NothingToCommit,
+  CommitRefused,
+  CommitFailed,
+])

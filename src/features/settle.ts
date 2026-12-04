@@ -37,6 +37,28 @@ export class CancelOrphan extends Schema.TaggedClass<CancelOrphan>()(
   },
 ) {}
 
+/** One thing the settle step writes to the ledger. */
+export type SettleAction =
+  CancelOrphan | ChargeFromFinished | ChargeFromOwnerEnded
+
+/**
+ * A step that was `Intended`, has not `Finished` and has no owner
+ * attestation that it ended: its grant stays open and keeps counting.
+ * `pgid` is the process group recorded by `Launched`, if one was. The
+ * owner decides what to do; nothing is signaled.
+ */
+export interface InFlight {
+  readonly opId: OpId
+  readonly grantId: GrantId
+  readonly pgid: Option.Option<number>
+}
+
+/** What the owner's `ledger settle` writes and what it leaves open. */
+export interface OwnerSettlement {
+  readonly actions: ReadonlyArray<SettleAction>
+  readonly inFlight: ReadonlyArray<InFlight>
+}
+
 const chargeFromFinishedClass = Schema.TaggedClass<ChargeFromFinished>()
 /** Charge a grant whose step finished, at its estimate. */
 export class ChargeFromFinished extends chargeFromFinishedClass(
@@ -63,9 +85,42 @@ export class ChargeFromOwnerEnded extends chargeFromOwnerEndedClass(
   },
 ) {}
 
-/** One thing the settle step writes to the ledger. */
-export type SettleAction =
-  CancelOrphan | ChargeFromFinished | ChargeFromOwnerEnded
+/**
+ * What the settle step writes for `project`, given its log and the ledger:
+ * cancel each orphan grant and charge each grant whose step finished or
+ * whose end the owner attested.
+ * Grants of other projects, settled grants and grants whose step is still
+ * in flight are left alone. Applying the result and settling again yields
+ * nothing.
+ */
+export const settleActions = (
+  log: ReadonlyArray<ProjectEvent>,
+  snapshot: LedgerSnapshot,
+  project: ProjectId,
+): ReadonlyArray<SettleAction> =>
+  Arr.flatMap(
+    Arr.filter(grantViews(snapshot), isOpenOf(project)),
+    actionFor(log),
+  )
+
+/**
+ * The owner's `ledger settle` for `project` (plan Task B4): the same
+ * cancels and charges as the settle step, plus the steps still in flight,
+ * each with its recorded process group. It signals no process and runs no
+ * git command; their grants stay open until their steps finish or the
+ * owner resolves them.
+ */
+export const ownerSettle = (
+  log: ReadonlyArray<ProjectEvent>,
+  snapshot: LedgerSnapshot,
+  project: ProjectId,
+): OwnerSettlement => ({
+  actions: settleActions(log, snapshot, project),
+  inFlight: Arr.flatMap(
+    Arr.filter(grantViews(snapshot), isOpenOf(project)),
+    inFlightOf(log),
+  ),
+})
 
 /** The `Intended` event that names `view`'s grant, if any. */
 const intendedFor = (log: ReadonlyArray<ProjectEvent>, view: GrantView) =>
@@ -136,42 +191,6 @@ const actionFor =
 const isOpenOf = (project: ProjectId) => (view: GrantView) =>
   view.grant.project === project && !view.canceled && Option.isNone(view.charge)
 
-/**
- * What the settle step writes for `project`, given its log and the ledger:
- * cancel each orphan grant and charge each grant whose step finished or
- * whose end the owner attested.
- * Grants of other projects, settled grants and grants whose step is still
- * in flight are left alone. Applying the result and settling again yields
- * nothing.
- */
-export const settleActions = (
-  log: ReadonlyArray<ProjectEvent>,
-  snapshot: LedgerSnapshot,
-  project: ProjectId,
-): ReadonlyArray<SettleAction> =>
-  Arr.flatMap(
-    Arr.filter(grantViews(snapshot), isOpenOf(project)),
-    actionFor(log),
-  )
-
-/**
- * A step that was `Intended`, has not `Finished` and has no owner
- * attestation that it ended: its grant stays open and keeps counting.
- * `pgid` is the process group recorded by `Launched`, if one was. The
- * owner decides what to do; nothing is signaled.
- */
-export interface InFlight {
-  readonly opId: OpId
-  readonly grantId: GrantId
-  readonly pgid: Option.Option<number>
-}
-
-/** What the owner's `ledger settle` writes and what it leaves open. */
-export interface OwnerSettlement {
-  readonly actions: ReadonlyArray<SettleAction>
-  readonly inFlight: ReadonlyArray<InFlight>
-}
-
 /** The process group `Launched` recorded for `opId`, if any. */
 const pgidOf = (
   log: ReadonlyArray<ProjectEvent>,
@@ -203,22 +222,3 @@ const inFlightOf =
               },
             ],
     })
-
-/**
- * The owner's `ledger settle` for `project` (plan Task B4): the same
- * cancels and charges as the settle step, plus the steps still in flight,
- * each with its recorded process group. It signals no process and runs no
- * git command; their grants stay open until their steps finish or the
- * owner resolves them.
- */
-export const ownerSettle = (
-  log: ReadonlyArray<ProjectEvent>,
-  snapshot: LedgerSnapshot,
-  project: ProjectId,
-): OwnerSettlement => ({
-  actions: settleActions(log, snapshot, project),
-  inFlight: Arr.flatMap(
-    Arr.filter(grantViews(snapshot), isOpenOf(project)),
-    inFlightOf(log),
-  ),
-})

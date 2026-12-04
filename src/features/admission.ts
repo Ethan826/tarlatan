@@ -73,13 +73,6 @@ export type AllocationRule = (
   window: Window,
 ) => boolean
 
-/**
- * Rule 2 while every window is in fallback: allocations are not enforced,
- * so rule 1 alone admits (design "Measurement", fallback). Windows leave
- * fallback only when the rate fit converges (plan Task B17).
- */
-export const allocationsInFallback: AllocationRule = () => true
-
 /** What admission is decided with, wired once in Program. */
 export interface AdmissionContext {
   readonly policy: Policy
@@ -113,6 +106,46 @@ export interface AdmissionDecision {
   readonly verdict: AdmissionVerdict
 }
 
+/**
+ * Rule 2 while every window is in fallback: allocations are not enforced,
+ * so rule 1 alone admits (design "Measurement", fallback). Windows leave
+ * fallback only when the rate fit converges (plan Task B17).
+ */
+export const allocationsInFallback: AllocationRule = () => true
+
+/** Every stored reading as an Observation. */
+export const readingsOf = (
+  snapshot: LedgerSnapshot,
+): ReadonlyArray<Observation> => Arr.flatMap(snapshot.entries, observationOf)
+
+/**
+ * Decides one request against the ledger `snapshot`: the spend-down
+ * cancels to write, and admit, refused by pacing, or refused by rule 2.
+ */
+export const decideAdmission = (
+  snapshot: LedgerSnapshot,
+  request: AdmissionRequest,
+  context: AdmissionContext,
+): AdmissionDecision => {
+  const { policy } = context
+  const readings = readingsOf(snapshot)
+  const periodOf = (window: Window) =>
+    currentPeriod(readings, request.provider, window, policy)
+  const expire = spendDownsToExpire(
+    snapshot,
+    request.provider,
+    periodOf,
+    request.now,
+    policy,
+  )
+  if (Option.exists(request.waiver, (w) => w.provider === request.provider))
+    return { expire, verdict: new Admit({ grant: grantOf(request, policy) }) }
+  return {
+    expire,
+    verdict: verdictOf(snapshot, request, context, readings, periodOf),
+  }
+}
+
 /** A stored reading as an Observation, with the seq it was written at. */
 const observationOf = (entry: LedgerEntry): ReadonlyArray<Observation> =>
   Schema.is(ReadingRow)(entry.row)
@@ -129,11 +162,6 @@ const observationOf = (entry: LedgerEntry): ReadonlyArray<Observation> =>
         },
       ]
     : []
-
-/** Every stored reading as an Observation. */
-export const readingsOf = (
-  snapshot: LedgerSnapshot,
-): ReadonlyArray<Observation> => Arr.flatMap(snapshot.entries, observationOf)
 
 /** The request's estimate for `window`, or the policy's initial estimate. */
 const estimateFor =
@@ -210,32 +238,4 @@ const verdictOf = (
   if (!allocationsAllow(snapshot, request, context, periodOf))
     return new AllocationRefused()
   return new Admit({ grant: grantOf(request, policy) })
-}
-
-/**
- * Decides one request against the ledger `snapshot`: the spend-down
- * cancels to write, and admit, refused by pacing, or refused by rule 2.
- */
-export const decideAdmission = (
-  snapshot: LedgerSnapshot,
-  request: AdmissionRequest,
-  context: AdmissionContext,
-): AdmissionDecision => {
-  const { policy } = context
-  const readings = readingsOf(snapshot)
-  const periodOf = (window: Window) =>
-    currentPeriod(readings, request.provider, window, policy)
-  const expire = spendDownsToExpire(
-    snapshot,
-    request.provider,
-    periodOf,
-    request.now,
-    policy,
-  )
-  if (Option.exists(request.waiver, (w) => w.provider === request.provider))
-    return { expire, verdict: new Admit({ grant: grantOf(request, policy) }) }
-  return {
-    expire,
-    verdict: verdictOf(snapshot, request, context, readings, periodOf),
-  }
 }

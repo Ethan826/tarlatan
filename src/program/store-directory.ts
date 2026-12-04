@@ -51,6 +51,26 @@ export const preparedStoreDirectories = (paths: ReadonlyArray<string>) =>
   )
 
 /**
+ * Checks the store directory at `path` before anything is read from it,
+ * creating nothing: an entry at its resolved path that is not a directory
+ * fails with `StoreDirectoryRefused`, which names that path (owner
+ * finding F2, dogfood-2). A path that cannot be resolved, is missing or
+ * cannot be read passes here, so the command fails later exactly as it
+ * did before; a dangling link still ends in `LayoutRefused`.
+ */
+export const checkedStoreDirectory = (path: string) =>
+  Effect.flatMap(
+    Effect.option(resolvedPath(path)),
+    Option.match({
+      onNone: () => Effect.void,
+      onSome: (resolved) =>
+        Effect.flatMap(readStoreDirectory(resolved), (reading) =>
+          Effect.fromResult(judgeExistingStoreDirectory(resolved, reading)),
+        ),
+    }),
+  )
+
+/**
  * Judges the store directory at `path` after the ones before it:
  * `creating` holds the resolved paths still to be created, and the result
  * adds this one's when it is missing too.
@@ -82,23 +102,3 @@ const createdStoreDirectory = (path: string) =>
       ),
     )
   })
-
-/**
- * Checks the store directory at `path` before anything is read from it,
- * creating nothing: an entry at its resolved path that is not a directory
- * fails with `StoreDirectoryRefused`, which names that path (owner
- * finding F2, dogfood-2). A path that cannot be resolved, is missing or
- * cannot be read passes here, so the command fails later exactly as it
- * did before; a dangling link still ends in `LayoutRefused`.
- */
-export const checkedStoreDirectory = (path: string) =>
-  Effect.flatMap(
-    Effect.option(resolvedPath(path)),
-    Option.match({
-      onNone: () => Effect.void,
-      onSome: (resolved) =>
-        Effect.flatMap(readStoreDirectory(resolved), (reading) =>
-          Effect.fromResult(judgeExistingStoreDirectory(resolved, reading)),
-        ),
-    }),
-  )

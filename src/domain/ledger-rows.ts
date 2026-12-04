@@ -7,6 +7,35 @@ import { GrantId, LedgerSeq, OpId, PeriodSeq, ProjectId } from "./ids.ts"
 import { Observation, wholeWindowPercent } from "./observation.ts"
 import { Window } from "./window.ts"
 
+const points = Schema.Number.check(Schema.isGreaterThanOrEqualTo(0))
+
+/** Points (percentage points of a window) attributed to one window. */
+export const WindowPoints = Schema.Struct({ window: Window, points })
+/** Points for one window; see {@link WindowPoints}. */
+export type WindowPoints = typeof WindowPoints.Type
+
+/**
+ * Why a spend-down ended early: the owner's `spend-down --cancel`, or a
+ * loosening spend-down whose period's reset time tarlatan observed passed.
+ */
+export const SpendDownEndCauses = {
+  Owner: "owner",
+  ResetPassed: "resetPassed",
+} as const
+
+/** Schema for a spend-down end cause, one of {@link SpendDownEndCauses}. */
+export const SpendDownEndCause = Schema.Literals(
+  Record.values(SpendDownEndCauses),
+)
+/** A spend-down end cause; see {@link SpendDownEndCauses}. */
+export type SpendDownEndCause = typeof SpendDownEndCause.Type
+/** Any ledger row; see {@link LedgerRow}. */
+export type LedgerRow = typeof LedgerRow.Type
+const epochMillis = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))
+const percent = Schema.Number.check(
+  Schema.isBetween({ minimum: 0, maximum: wholeWindowPercent }),
+)
+
 /** The ledger's record kinds, which are also the row tags. */
 export const LedgerRowKinds = {
   Grant: "Grant",
@@ -22,16 +51,60 @@ export const LedgerRowKinds = {
   RateUpdated: "RateUpdated",
 } as const
 
-const points = Schema.Number.check(Schema.isGreaterThanOrEqualTo(0))
-const epochMillis = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))
-const percent = Schema.Number.check(
-  Schema.isBetween({ minimum: 0, maximum: wholeWindowPercent }),
-)
+/**
+ * Settles a grant whose step never launched: an orphan (no `Intended`
+ * names it) or a lost compare-and-append race. At most one per grant, and
+ * never for a charged grant. A canceled grant counts nothing.
+ */
+export class GrantCanceled extends Schema.TaggedClass<GrantCanceled>()(
+  LedgerRowKinds.GrantCanceled,
+  { grantId: GrantId, cause: GrantCancelCause },
+) {}
 
-/** Points (percentage points of a window) attributed to one window. */
-export const WindowPoints = Schema.Struct({ window: Window, points })
-/** Points for one window; see {@link WindowPoints}. */
-export type WindowPoints = typeof WindowPoints.Type
+/**
+ * A usage reading as stored: an {@link Observation} without its seq, which
+ * the ledger assigns when the row is written.
+ */
+export class ReadingRow extends Schema.TaggedClass<ReadingRow>()(
+  LedgerRowKinds.ReadingRow,
+  Struct.omit(Observation.fields, ["seq"]),
+) {}
+
+/**
+ * Ends the spend-down written at `spendDownSeq`, for good: once written,
+ * no clock reading brings it back (review finding F5).
+ */
+export class SpendDownCanceled extends Schema.TaggedClass<SpendDownCanceled>()(
+  LedgerRowKinds.SpendDownCanceled,
+  {
+    provider: Client,
+    window: Window,
+    spendDownSeq: LedgerSeq,
+    cause: SpendDownEndCause,
+  },
+) {}
+
+/**
+ * The owner's `ledger retire`: every grant of the provider window written
+ * at or before `throughSeq` stops counting. An attestation, not
+ * independently verified evidence (design "Reconciling readings, grants
+ * and charges").
+ */
+export class Retirement extends Schema.TaggedClass<Retirement>()(
+  LedgerRowKinds.Retirement,
+  { provider: Client, window: Window, throughSeq: LedgerSeq },
+) {}
+
+/** A rate-fit update for a provider window (used by rule 2, Task B17). */
+export class RateUpdated extends Schema.TaggedClass<RateUpdated>()(
+  LedgerRowKinds.RateUpdated,
+  {
+    provider: Client,
+    window: Window,
+    pointsPerToken: points,
+    pairs: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
+  },
+) {}
 
 /**
  * A reservation made at admission: the launch's estimate per window, for
@@ -60,25 +133,6 @@ export class Charged extends Schema.TaggedClass<Charged>()(
     endedAt: epochMillis,
     points: Schema.Array(WindowPoints),
   },
-) {}
-
-/**
- * Settles a grant whose step never launched: an orphan (no `Intended`
- * names it) or a lost compare-and-append race. At most one per grant, and
- * never for a charged grant. A canceled grant counts nothing.
- */
-export class GrantCanceled extends Schema.TaggedClass<GrantCanceled>()(
-  LedgerRowKinds.GrantCanceled,
-  { grantId: GrantId, cause: GrantCancelCause },
-) {}
-
-/**
- * A usage reading as stored: an {@link Observation} without its seq, which
- * the ledger assigns when the row is written.
- */
-export class ReadingRow extends Schema.TaggedClass<ReadingRow>()(
-  LedgerRowKinds.ReadingRow,
-  Struct.omit(Observation.fields, ["seq"]),
 ) {}
 
 /** Records that a reading opened period `periodSeq` of a provider window. */
@@ -118,58 +172,6 @@ export class SpendDown extends Schema.TaggedClass<SpendDown>()(
   },
 ) {}
 
-/**
- * Why a spend-down ended early: the owner's `spend-down --cancel`, or a
- * loosening spend-down whose period's reset time tarlatan observed passed.
- */
-export const SpendDownEndCauses = {
-  Owner: "owner",
-  ResetPassed: "resetPassed",
-} as const
-
-/** Schema for a spend-down end cause, one of {@link SpendDownEndCauses}. */
-export const SpendDownEndCause = Schema.Literals(
-  Record.values(SpendDownEndCauses),
-)
-/** A spend-down end cause; see {@link SpendDownEndCauses}. */
-export type SpendDownEndCause = typeof SpendDownEndCause.Type
-
-/**
- * Ends the spend-down written at `spendDownSeq`, for good: once written,
- * no clock reading brings it back (review finding F5).
- */
-export class SpendDownCanceled extends Schema.TaggedClass<SpendDownCanceled>()(
-  LedgerRowKinds.SpendDownCanceled,
-  {
-    provider: Client,
-    window: Window,
-    spendDownSeq: LedgerSeq,
-    cause: SpendDownEndCause,
-  },
-) {}
-
-/**
- * The owner's `ledger retire`: every grant of the provider window written
- * at or before `throughSeq` stops counting. An attestation, not
- * independently verified evidence (design "Reconciling readings, grants
- * and charges").
- */
-export class Retirement extends Schema.TaggedClass<Retirement>()(
-  LedgerRowKinds.Retirement,
-  { provider: Client, window: Window, throughSeq: LedgerSeq },
-) {}
-
-/** A rate-fit update for a provider window (used by rule 2, Task B17). */
-export class RateUpdated extends Schema.TaggedClass<RateUpdated>()(
-  LedgerRowKinds.RateUpdated,
-  {
-    provider: Client,
-    window: Window,
-    pointsPerToken: points,
-    pairs: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
-  },
-) {}
-
 /** Any ledger row, tagged by its {@link LedgerRowKinds} kind. */
 export const LedgerRow = Schema.Union([
   Grant,
@@ -184,5 +186,3 @@ export const LedgerRow = Schema.Union([
   Retirement,
   RateUpdated,
 ])
-/** Any ledger row; see {@link LedgerRow}. */
-export type LedgerRow = typeof LedgerRow.Type

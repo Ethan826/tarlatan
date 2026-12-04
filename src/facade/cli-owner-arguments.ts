@@ -54,6 +54,15 @@ export const rulingParsers: ReadonlyArray<CommandParser> = [
 ]
 
 /**
+ * A count of rounds as the owner writes it: decimal digits with no sign,
+ * no leading zero and no fraction, read as a safe integer of at least 1.
+ * `02`, `+2`, `2.0` and a number past the safe range are refused.
+ */
+const RoundCountWord = Schema.String.check(
+  Schema.isPattern(/^[1-9][0-9]*$/),
+).pipe(Schema.decodeTo(Schema.NumberFromString), Schema.decodeTo(RoundCount))
+
+/**
  * `ruling add`: `--text` is required and non-blank; `--supersedes`, if given,
  * is a ruling id.
  */
@@ -103,15 +112,6 @@ const overruleOf = (
 /** Whether a finding reference names a finding: its finding id is not empty. */
 const namesFinding = (reference: FindingReference) =>
   String.isNonEmpty(reference.findingId)
-
-/**
- * A count of rounds as the owner writes it: decimal digits with no sign,
- * no leading zero and no fraction, read as a safe integer of at least 1.
- * `02`, `+2`, `2.0` and a number past the safe range are refused.
- */
-const RoundCountWord = Schema.String.check(
-  Schema.isPattern(/^[1-9][0-9]*$/),
-).pipe(Schema.decodeTo(Schema.NumberFromString), Schema.decodeTo(RoundCount))
 
 /**
  * `rounds grant <n> --note <reason>`: the first word is the count (see

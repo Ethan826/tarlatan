@@ -25,7 +25,7 @@ import {
 } from "./state-file-publish.ts"
 
 /** The publishing half of {@link StateFiles}. */
-export interface StatePublishing {
+interface StatePublishing {
   /**
    * Publishes `bytes` atomically at `path` (see the module comment) and
    * returns their SHA-256 as 64 lower-case hexadecimal digits. On failure
@@ -51,7 +51,7 @@ export interface StatePublishing {
 }
 
 /** The reading half of {@link StateFiles}. */
-export interface StateReading {
+interface StateReading {
   /** Reads the whole file at `path` as bytes. */
   readonly read: (path: string) => Effect.Effect<Uint8Array, StateFileFailed>
   /**
@@ -70,12 +70,14 @@ export interface StateReading {
  */
 export interface StateFiles extends StatePublishing, StateReading {}
 
+/** The error code of a path that does not exist. */
+const missingCode = "ENOENT"
+
+// The functions below stay above `stateFiles`, which lists them as the
+// module loads.
 /** Reads the file at `path`. */
 const read = (path: string): Effect.Effect<Uint8Array, StateFileFailed> =>
   attempt(path, () => readFileSync(path))
-
-/** The error code of a path that does not exist. */
-const missingCode = "ENOENT"
 
 /** Whether a thrown value is the file system's "no such file" error. */
 const isMissing = (cause: unknown): boolean =>

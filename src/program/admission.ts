@@ -77,14 +77,6 @@ export const settleRowOf = (action: SettleAction): Charged | GrantCanceled =>
     Match.exhaustive,
   )
 
-/** The charge a settle action writes, at the action's estimate and end time. */
-const chargedFor = (charge: ChargeFromFinished | ChargeFromOwnerEnded) =>
-  new Charged({
-    grantId: charge.grantId,
-    endedAt: charge.endedAt,
-    points: charge.points,
-  })
-
 /**
  * The settle step for `project` in one transaction: reads the ledger,
  * decides with `settleActions` against the project's log, and writes the
@@ -101,3 +93,11 @@ export const applySettle = (
       tx.append(Arr.map(settleActions(log, snapshot, project), settleRowOf)),
     ),
   )
+
+/** The charge a settle action writes, at the action's estimate and end time. */
+const chargedFor = (charge: ChargeFromFinished | ChargeFromOwnerEnded) =>
+  new Charged({
+    grantId: charge.grantId,
+    endedAt: charge.endedAt,
+    points: charge.points,
+  })

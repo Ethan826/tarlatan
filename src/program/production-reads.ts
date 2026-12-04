@@ -6,6 +6,17 @@ import { clientAreaOf } from "../features/test-launch-paths.ts"
 import { runningTarlatanRoot } from "../runtime/test-launch-files.ts"
 import type { TestRoots } from "./session-context.ts"
 
+/**
+ * The reads only a launch with test commands makes of tarlatan's own
+ * process (dogfood-11 ruling 4, owner's ruling R2): its working directory
+ * and its user id. Injected so a test can show that building production
+ * runs neither (C10; correction 5, finding F3).
+ */
+export interface TestRootReads {
+  readonly workingDirectory: Effect.Effect<string>
+  readonly userId: Effect.Effect<number>
+}
+
 /** The radix of the id parts: digits and lower-case letters. */
 const idRadix = 36
 
@@ -24,15 +35,10 @@ export const newId = Effect.gen(function* () {
 })
 
 /**
- * The reads only a launch with test commands makes of tarlatan's own
- * process (dogfood-11 ruling 4, owner's ruling R2): its working directory
- * and its user id. Injected so a test can show that building production
- * runs neither (C10; correction 5, finding F3).
+ * The scratch directory under `HOME`, where launches make their temporary
+ * directories (ruling 3).
  */
-export interface TestRootReads {
-  readonly workingDirectory: Effect.Effect<string>
-  readonly userId: Effect.Effect<number>
-}
+const scratchUnderHome = ".tarlatan/scratch"
 
 /**
  * The roots of a launch with test commands in production (dogfood-11
@@ -60,9 +66,3 @@ export const testRootsOf = (
     clientArea: Effect.map(reads.userId, clientAreaOf),
   }
 }
-
-/**
- * The scratch directory under `HOME`, where launches make their temporary
- * directories (ruling 3).
- */
-const scratchUnderHome = ".tarlatan/scratch"

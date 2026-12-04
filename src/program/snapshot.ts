@@ -58,9 +58,6 @@ export interface SnapshotSite {
   readonly stateDirectory: string
 }
 
-/** git's blob id over the platform SHA-1. */
-const blobOf = blobId(sha1)
-
 /**
  * The snapshot over an injected process call, for `home` and the recorded
  * identity: succeeds with the staged tree's id when every entry passes
@@ -88,6 +85,9 @@ export const snapshotProgramWith =
  * call.
  */
 export const snapshotProgram = snapshotProgramWith(startGit)
+
+/** git's blob id over the platform SHA-1. */
+const blobOf = blobId(sha1)
 
 /**
  * The steps in one temporary index: the format check, the preflight, staging,

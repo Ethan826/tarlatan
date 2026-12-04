@@ -7,6 +7,13 @@ import { CloseKinds } from "./session.ts"
 import type { RulingAdded } from "./session-review-events.ts"
 import type { SessionClosed } from "./session-events.ts"
 
+/**
+ * A log format an event can need: 1 (v0.1), 2 (v0.2) or 3 (the task review,
+ * dogfood-17).
+ */
+export type LogFormat =
+  typeof v01Format | typeof v02Format | typeof taskReviewFormat
+
 /** The log format v0.1.1 decodes. */
 export const v01Format = 1
 
@@ -20,35 +27,56 @@ export const v02Format = 2
 export const taskReviewFormat = 3
 
 /**
- * A log format an event can need: 1 (v0.1), 2 (v0.2) or 3 (the task review,
- * dogfood-17).
+ * The lowest project log format that holds `event` (design "The log";
+ * dogfood-17 owner ruling 1): 2 exactly for the events v0.1.1 does not
+ * decode, which are `FindingsRecorded`, a `RulingAdded` without
+ * `fromTaskRuling`, `FindingOverruled`, `RoundsGranted`, `SnapshotKept`, the
+ * eight events of retry and back-up (`RetryRequested`, `StepRetried`,
+ * `RetryIncomplete`, `RetryUnverified`, `BackUpRequested`, `BackedUp`,
+ * `BackUpIncomplete`, `BackUpUnverified`), the two rollout events of a review
+ * (`ReviewRolloutRecorded`, `ReviewRolloutMissing`) and a `SessionClosed` whose
+ * close kind is `unconverged` (v0.2.0 design, "Constraints"; dogfood-7,
+ * dogfood-8, dogfood-8b, dogfood-9); 3 for the task review's three events,
+ * which v0.2.x does not decode (`TaskReviewIntended`, `TaskReviewLaunched`,
+ * `TaskReviewRecorded`), for `TaskRulingAdded`, `TaskReviewChecked` and a
+ * `RulingAdded` carrying `fromTaskRuling` (dogfood-18 owner ruling 4); 1 for
+ * every other event. The match names every event tag, so a new event fails to
+ * compile until it is classified here; a new value of a closed vocabulary
+ * inside an older event needs its own case, as the close kind has.
  */
-export type LogFormat =
-  typeof v01Format | typeof v02Format | typeof taskReviewFormat
+export const formatNeeded = (event: ProjectEvent): LogFormat =>
+  Match.valueTags(event, {
+    ...formatOneLogEvents,
+    ...formatOneSessionEvents,
+    ...formatTwoEvents,
+    ...formatThreeEvents,
+  })
 
+/**
+ * The format a batch of `events` needs: the highest {@link formatNeeded}
+ * among them, 1 for an empty batch.
+ */
+export const batchFormat = (events: ReadonlyArray<ProjectEvent>): LogFormat =>
+  Arr.reduce(Arr.map(events, formatNeeded), formatOne(), higherFormat)
+
+/**
+ * The version an append raises a log at `present` to for a batch that
+ * needs format `needed` (dogfood-17 owner ruling 1): `needed` when it is
+ * at least 2 and above `present`, and none otherwise, so a batch of
+ * format 1 leaves a log at 0 or 1 as it is, a v0.2 event never raises a
+ * log at 2, and no append lowers a version. `present` is a version this
+ * release appends to (0 up to {@link domain/store-version!knownLogVersion}).
+ */
+export const raisedLogVersion = (
+  present: number,
+  needed: LogFormat,
+): Option.Option<LogFormat> =>
+  needed >= v02Format && needed > present ? Option.some(needed) : Option.none()
+
+// From here each table is built as the module loads from the functions
+// above it, so the functions stay above the tables.
 /** An event v0.1.1 decodes: format 1. */
 const formatOne = (): LogFormat => v01Format
-
-/** An event v0.2.x decodes and v0.1.1 does not: format 2. */
-const formatTwo = (): LogFormat => v02Format
-
-/** An event v0.2.x does not decode: format 3. */
-const formatThree = (): LogFormat => taskReviewFormat
-
-/**
- * A `SessionClosed` needs format 2 only when its close kind is one v0.1.1
- * does not decode: `unconverged` (dogfood-7). The other kinds need 1.
- */
-const closeFormat = (closed: SessionClosed): LogFormat =>
-  closed.how === CloseKinds.Unconverged ? v02Format : v01Format
-
-/**
- * A `RulingAdded` needs format 3 only when it carries `fromTaskRuling`, a
- * field v0.2.x does not decode (dogfood-18 owner ruling 4); without it,
- * 2, as before, so a session ruling never raises a log at 2.
- */
-const rulingFormat = (added: RulingAdded): LogFormat =>
-  Option.isSome(added.fromTaskRuling) ? taskReviewFormat : v02Format
 
 /**
  * The step, owner, worktree, queue and hold events v0.1.1 decodes, each
@@ -81,6 +109,30 @@ const formatOneLogEvents = {
   WaiverExpired: formatOne,
 }
 
+/** An event v0.2.x decodes and v0.1.1 does not: format 2. */
+const formatTwo = (): LogFormat => v02Format
+
+/** An event v0.2.x does not decode: format 3. */
+const formatThree = (): LogFormat => taskReviewFormat
+
+/**
+ * The task review's events, which v0.2.x does not decode (3).
+ */
+const formatThreeEvents = {
+  TaskReviewIntended: formatThree,
+  TaskReviewLaunched: formatThree,
+  TaskReviewRecorded: formatThree,
+  TaskRulingAdded: formatThree,
+  TaskReviewChecked: formatThree,
+}
+
+/**
+ * A `SessionClosed` needs format 2 only when its close kind is one v0.1.1
+ * does not decode: `unconverged` (dogfood-7). The other kinds need 1.
+ */
+const closeFormat = (closed: SessionClosed): LogFormat =>
+  closed.how === CloseKinds.Unconverged ? v02Format : v01Format
+
 /**
  * The session events v0.1.1 decodes, each with the format it needs (1, or 2
  * for a `SessionClosed` whose close kind v0.1.1 does not decode).
@@ -96,6 +148,14 @@ const formatOneSessionEvents = {
   SessionClosed: closeFormat,
   BriefRecorded: formatOne,
 }
+
+/**
+ * A `RulingAdded` needs format 3 only when it carries `fromTaskRuling`, a
+ * field v0.2.x does not decode (dogfood-18 owner ruling 4); without it,
+ * 2, as before, so a session ruling never raises a log at 2.
+ */
+const rulingFormat = (added: RulingAdded): LogFormat =>
+  Option.isSome(added.fromTaskRuling) ? taskReviewFormat : v02Format
 
 /**
  * The events v0.2.x decodes and v0.1.1 does not (2, or 3 for a `RulingAdded`
@@ -119,64 +179,6 @@ const formatTwoEvents = {
   ReviewRolloutMissing: formatTwo,
 }
 
-/**
- * The task review's events, which v0.2.x does not decode (3).
- */
-const formatThreeEvents = {
-  TaskReviewIntended: formatThree,
-  TaskReviewLaunched: formatThree,
-  TaskReviewRecorded: formatThree,
-  TaskRulingAdded: formatThree,
-  TaskReviewChecked: formatThree,
-}
-
-/**
- * The lowest project log format that holds `event` (design "The log";
- * dogfood-17 owner ruling 1): 2 exactly for the events v0.1.1 does not
- * decode, which are `FindingsRecorded`, a `RulingAdded` without
- * `fromTaskRuling`, `FindingOverruled`, `RoundsGranted`, `SnapshotKept`, the
- * eight events of retry and back-up (`RetryRequested`, `StepRetried`,
- * `RetryIncomplete`, `RetryUnverified`, `BackUpRequested`, `BackedUp`,
- * `BackUpIncomplete`, `BackUpUnverified`), the two rollout events of a review
- * (`ReviewRolloutRecorded`, `ReviewRolloutMissing`) and a `SessionClosed` whose
- * close kind is `unconverged` (v0.2.0 design, "Constraints"; dogfood-7,
- * dogfood-8, dogfood-8b, dogfood-9); 3 for the task review's three events,
- * which v0.2.x does not decode (`TaskReviewIntended`, `TaskReviewLaunched`,
- * `TaskReviewRecorded`), for `TaskRulingAdded`, `TaskReviewChecked` and a
- * `RulingAdded` carrying `fromTaskRuling` (dogfood-18 owner ruling 4); 1 for
- * every other event. The match names every event tag, so a new event fails to
- * compile until it is classified here; a new value of a closed vocabulary
- * inside an older event needs its own case, as the close kind has.
- */
-export const formatNeeded = (event: ProjectEvent): LogFormat =>
-  Match.valueTags(event, {
-    ...formatOneLogEvents,
-    ...formatOneSessionEvents,
-    ...formatTwoEvents,
-    ...formatThreeEvents,
-  })
-
 /** The highest of two formats. */
 const higherFormat = (one: LogFormat, other: LogFormat): LogFormat =>
   other > one ? other : one
-
-/**
- * The format a batch of `events` needs: the highest {@link formatNeeded}
- * among them, 1 for an empty batch.
- */
-export const batchFormat = (events: ReadonlyArray<ProjectEvent>): LogFormat =>
-  Arr.reduce(Arr.map(events, formatNeeded), formatOne(), higherFormat)
-
-/**
- * The version an append raises a log at `present` to for a batch that
- * needs format `needed` (dogfood-17 owner ruling 1): `needed` when it is
- * at least 2 and above `present`, and none otherwise, so a batch of
- * format 1 leaves a log at 0 or 1 as it is, a v0.2 event never raises a
- * log at 2, and no append lowers a version. `present` is a version this
- * release appends to (0 up to {@link domain/store-version!knownLogVersion}).
- */
-export const raisedLogVersion = (
-  present: number,
-  needed: LogFormat,
-): Option.Option<LogFormat> =>
-  needed >= v02Format && needed > present ? Option.some(needed) : Option.none()

@@ -4,21 +4,6 @@ import { Schema } from "effect"
 import { SessionId } from "./session.ts"
 import { KeptPoint } from "./kept-points.ts"
 
-const keptRefNameRefusedClass = Schema.TaggedError<KeptRefNameRefused>()
-/**
- * The ref of a kept tree could not be named: an id would form a name
- * `git check-ref-format` might reject (see {@link
- * domain/kept-snapshots!isRefSafeId}). Nothing was written. A refusal under the
- * one-attempt waiver rule.
- */
-export class KeptRefNameRefused extends keptRefNameRefusedClass(
-  "KeptRefNameRefused",
-  {
-    sessionId: SessionId,
-    point: KeptPoint,
-  },
-) {}
-
 /**
  * A git command that keeps a tree or lists or deletes kept refs ran and
  * did not do its work: `commit-tree` or `update-ref` exited non-zero (an
@@ -49,6 +34,34 @@ export class ExcludeUnreadable extends Schema.TaggedError<ExcludeUnreadable>()(
   },
 ) {}
 
+/**
+ * `session close --finished` committed its close, and these refs of the
+ * session are still there: a deletion failed, or the listing did, in
+ * which case `refs` holds the session's prefix. Status lists them under
+ * the closed session; the owner removes them by hand.
+ */
+export class KeptRefsRemain extends Schema.TaggedError<KeptRefsRemain>()(
+  "KeptRefsRemain",
+  {
+    refs: Schema.Array(Schema.String),
+  },
+) {}
+
+const keptRefNameRefusedClass = Schema.TaggedError<KeptRefNameRefused>()
+/**
+ * The ref of a kept tree could not be named: an id would form a name
+ * `git check-ref-format` might reject (see {@link
+ * domain/kept-snapshots!isRefSafeId}). Nothing was written. A refusal under the
+ * one-attempt waiver rule.
+ */
+export class KeptRefNameRefused extends keptRefNameRefusedClass(
+  "KeptRefNameRefused",
+  {
+    sessionId: SessionId,
+    point: KeptPoint,
+  },
+) {}
+
 const looseRefsUnreadableClass = Schema.TaggedError<LooseRefsUnreadable>()
 /**
  * The loose refs under a prefix of `refs/tarlatan/` could not be read
@@ -60,18 +73,5 @@ export class LooseRefsUnreadable extends looseRefsUnreadableClass(
   {
     path: Schema.String,
     reason: Schema.String,
-  },
-) {}
-
-/**
- * `session close --finished` committed its close, and these refs of the
- * session are still there: a deletion failed, or the listing did, in
- * which case `refs` holds the session's prefix. Status lists them under
- * the closed session; the owner removes them by hand.
- */
-export class KeptRefsRemain extends Schema.TaggedError<KeptRefsRemain>()(
-  "KeptRefsRemain",
-  {
-    refs: Schema.Array(Schema.String),
   },
 ) {}

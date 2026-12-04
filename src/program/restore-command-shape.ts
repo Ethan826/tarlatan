@@ -22,7 +22,7 @@ import type { StateFileFailed } from "../runtime/state-file-failure.ts"
  * What a restore command brings for finding and requesting its kept
  * snapshot: where the rules read it, and its own held and fresh request.
  */
-export interface RestoreFinding<Request extends RestoreRequest> {
+interface RestoreFinding<Request extends RestoreRequest> {
   /**
    * The kept snapshot the restore targets, read from the log in `state`; none
    * when it was not kept.
@@ -48,7 +48,7 @@ export interface RestoreFinding<Request extends RestoreRequest> {
 }
 
 /** What a restore command brings for its three result events. */
-export interface RestoreEvents<
+interface RestoreEvents<
   Request extends RestoreRequest,
   Done extends ProjectEvent,
   Held extends ProjectEvent,
@@ -76,7 +76,7 @@ export interface RestoreEvents<
 }
 
 /** What a restore command brings for its two errors. */
-export interface RestoreErrors<Held extends ProjectEvent, Refused, Holding> {
+interface RestoreErrors<Held extends ProjectEvent, Refused, Holding> {
   /**
    * The command's error when the pre-check refuses, such as `RetryRefused` or
    * `BackUpRefused`.

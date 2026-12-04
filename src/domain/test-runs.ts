@@ -53,69 +53,6 @@ export type TestRefusalReason = typeof TestRefusalReason.Type
  * cap").
  */
 const maxTimeLimitSeconds = 540
-/** The longest grace between SIGTERM and SIGKILL, in seconds (A14). */
-const maxGraceSeconds = 10
-/**
- * The grace after the command ended on its own, in seconds (owner ruling 6).
- */
-const graceAfterExitSeconds = 1
-/**
- * The grace at the time limit or on interruption, in seconds (owner ruling 6).
- */
-const graceAtEndSeconds = 5
-/**
- * Files per run when the configuration names no `maxFiles` (coordinator's
- * call).
- */
-const defaultMaxFiles = 50
-/** The most lines of output printed before the result line (design step 6). */
-const tailLines = 60
-/** The most bytes of output printed before the result line: 16 KiB (A9). */
-const tailBytes = 16384
-
-/**
- * The limits of a run, exactly as the plan fixes them (dogfood-10 ruling 2).
- */
-export const testLimits = {
-  maxTimeLimitSeconds,
-  maxGraceSeconds,
-  graceAfterExitSeconds,
-  graceAtEndSeconds,
-  defaultMaxFiles,
-  tailLines,
-  tailBytes,
-} as const
-
-/** KILLED's exit code (design, "The runner"). */
-const killedExitCode = 2
-/** TIMED OUT's exit code. */
-const timedOutExitCode = 3
-/** REFUSED's exit code. */
-const refusedExitCode = 4
-/** DID NOT START's exit code. */
-const didNotStartExitCode = 5
-/** INTERRUPTED's exit code. */
-const interruptedExitCode = 6
-
-/**
- * The exit code of each outcome: 0 to 6 in the table's order (design, "The
- * runner").
- */
-const exitCodes: Record.ReadonlyRecord<TestOutcome, number> = {
-  [TestOutcomes.Passed]: 0,
-  [TestOutcomes.Failed]: 1,
-  [TestOutcomes.Killed]: killedExitCode,
-  [TestOutcomes.TimedOut]: timedOutExitCode,
-  [TestOutcomes.Refused]: refusedExitCode,
-  [TestOutcomes.DidNotStart]: didNotStartExitCode,
-  [TestOutcomes.Interrupted]: interruptedExitCode,
-}
-
-/**
- * The exit code `tl-test` ends with for `outcome`: PASSED 0 to INTERRUPTED 6.
- */
-export const outcomeExitCode = (outcome: TestOutcome): number =>
-  exitCodes[outcome]
 
 /** An absolute path: text starting with `/`. */
 const absolutePath = Schema.String.check(Schema.isStartingWith("/"))
@@ -179,3 +116,66 @@ export class TestRefused extends Data.TaggedError("TestRefused")<{
 export class TestDidNotStart extends Data.TaggedError("TestDidNotStart")<{
   readonly reason: string
 }> {}
+/** The longest grace between SIGTERM and SIGKILL, in seconds (A14). */
+const maxGraceSeconds = 10
+/**
+ * The grace after the command ended on its own, in seconds (owner ruling 6).
+ */
+const graceAfterExitSeconds = 1
+/**
+ * The grace at the time limit or on interruption, in seconds (owner ruling 6).
+ */
+const graceAtEndSeconds = 5
+/**
+ * Files per run when the configuration names no `maxFiles` (coordinator's
+ * call).
+ */
+const defaultMaxFiles = 50
+/** The most lines of output printed before the result line (design step 6). */
+const tailLines = 60
+/** The most bytes of output printed before the result line: 16 KiB (A9). */
+const tailBytes = 16384
+
+/**
+ * The limits of a run, exactly as the plan fixes them (dogfood-10 ruling 2).
+ */
+export const testLimits = {
+  maxTimeLimitSeconds,
+  maxGraceSeconds,
+  graceAfterExitSeconds,
+  graceAtEndSeconds,
+  defaultMaxFiles,
+  tailLines,
+  tailBytes,
+} as const
+
+/** KILLED's exit code (design, "The runner"). */
+const killedExitCode = 2
+/** TIMED OUT's exit code. */
+const timedOutExitCode = 3
+/** REFUSED's exit code. */
+const refusedExitCode = 4
+/** DID NOT START's exit code. */
+const didNotStartExitCode = 5
+/** INTERRUPTED's exit code. */
+const interruptedExitCode = 6
+
+/**
+ * The exit code of each outcome: 0 to 6 in the table's order (design, "The
+ * runner").
+ */
+const exitCodes: Record.ReadonlyRecord<TestOutcome, number> = {
+  [TestOutcomes.Passed]: 0,
+  [TestOutcomes.Failed]: 1,
+  [TestOutcomes.Killed]: killedExitCode,
+  [TestOutcomes.TimedOut]: timedOutExitCode,
+  [TestOutcomes.Refused]: refusedExitCode,
+  [TestOutcomes.DidNotStart]: didNotStartExitCode,
+  [TestOutcomes.Interrupted]: interruptedExitCode,
+}
+
+/**
+ * The exit code `tl-test` ends with for `outcome`: PASSED 0 to INTERRUPTED 6.
+ */
+export const outcomeExitCode = (outcome: TestOutcome): number =>
+  exitCodes[outcome]

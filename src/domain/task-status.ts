@@ -57,6 +57,32 @@ export const TaskReviewGroup = Schema.Struct({
 })
 /** A task review's process group; see {@link TaskReviewGroup}. */
 export type TaskReviewGroup = typeof TaskReviewGroup.Type
+/** One task review as shown; see {@link TaskReviewShown}. */
+export type TaskReviewShown = typeof TaskReviewShown.Type
+/** The reviews of one digest; see {@link TaskDigestReviews}. */
+export type TaskDigestReviews = typeof TaskDigestReviews.Type
+
+/** The task path holds a regular file whose bytes have `sha256`. */
+export class TaskFilePresent extends Schema.TaggedClass<TaskFilePresent>()(
+  "TaskFilePresent",
+  { sha256: Sha256 },
+) {}
+
+/**
+ * No regular file is at the task path: it was moved or deleted, or something
+ * else is there.
+ */
+export class TaskFileAbsent extends Schema.TaggedClass<TaskFileAbsent>()(
+  "TaskFileAbsent",
+  {},
+) {}
+
+/** What is at the task path now; see the members. */
+export const TaskFileNow = Schema.Union([TaskFilePresent, TaskFileAbsent])
+/** What is at the task path now; see {@link TaskFileNow}. */
+export type TaskFileNow = typeof TaskFileNow.Type
+/** What `task status` reports; see {@link TaskStatusOutcome}. */
+export type TaskStatusOutcome = typeof TaskStatusOutcome.Type
 
 const taskReviewIncompleteClass = Schema.TaggedClass<TaskReviewIncomplete>()
 /**
@@ -84,8 +110,6 @@ export const TaskReviewShown = Schema.Union([
   TaskReviewDone,
   TaskReviewIncomplete,
 ])
-/** One task review as shown; see {@link TaskReviewShown}. */
-export type TaskReviewShown = typeof TaskReviewShown.Type
 
 /**
  * The reviews of one digest of the task path's bytes: the digest, whether
@@ -99,28 +123,6 @@ export const TaskDigestReviews = Schema.Struct({
   reviews: Schema.Array(TaskReviewShown),
   samePaths: Schema.Array(Schema.String),
 })
-/** The reviews of one digest; see {@link TaskDigestReviews}. */
-export type TaskDigestReviews = typeof TaskDigestReviews.Type
-
-/** The task path holds a regular file whose bytes have `sha256`. */
-export class TaskFilePresent extends Schema.TaggedClass<TaskFilePresent>()(
-  "TaskFilePresent",
-  { sha256: Sha256 },
-) {}
-
-/**
- * No regular file is at the task path: it was moved or deleted, or something
- * else is there.
- */
-export class TaskFileAbsent extends Schema.TaggedClass<TaskFileAbsent>()(
-  "TaskFileAbsent",
-  {},
-) {}
-
-/** What is at the task path now; see the members. */
-export const TaskFileNow = Schema.Union([TaskFilePresent, TaskFileAbsent])
-/** What is at the task path now; see {@link TaskFileNow}. */
-export type TaskFileNow = typeof TaskFileNow.Type
 
 /**
  * What `task status <task file>` reports (owner ruling 5): the path,
@@ -162,5 +164,3 @@ export const TaskStatusOutcome = Schema.Union([
   TaskStatusReport,
   TaskStatusStateMissing,
 ])
-/** What `task status` reports; see {@link TaskStatusOutcome}. */
-export type TaskStatusOutcome = typeof TaskStatusOutcome.Type

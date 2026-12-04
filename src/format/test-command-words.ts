@@ -3,6 +3,23 @@
 import { Array as Arr, Formatter, Option, String } from "effect"
 import { foldedCase } from "../domain/path-containment.ts"
 
+/** The longest word of a command, in characters, as for a check command. */
+const maxWordLength = 200
+
+/**
+ * A command's name: a lowercase letter, then lowercase letters, digits and
+ * hyphens.
+ */
+const plainName = /^[a-z][a-z0-9-]*$/
+
+/** A command word: the check commands' characters without the space (A15). */
+const plainWord = /^[A-Za-z0-9._/:=@+-]+$/
+
+/**
+ * Program basenames a command may not run: a typo guard, not a boundary (A15).
+ */
+const refusedPrograms: ReadonlyArray<string> = ["git", "curl", "env"]
+
 /**
  * A name that is not a lowercase letter then lowercase letters, digits and
  * hyphens.
@@ -76,20 +93,3 @@ const basenameOf = (path: string): string =>
 /** Whether a path segment names an entry: not empty and not `.`. */
 const isNamedSegment = (segment: string): boolean =>
   String.isNonEmpty(segment) && segment !== "."
-
-/** The longest word of a command, in characters, as for a check command. */
-const maxWordLength = 200
-
-/**
- * A command's name: a lowercase letter, then lowercase letters, digits and
- * hyphens.
- */
-const plainName = /^[a-z][a-z0-9-]*$/
-
-/** A command word: the check commands' characters without the space (A15). */
-const plainWord = /^[A-Za-z0-9._/:=@+-]+$/
-
-/**
- * Program basenames a command may not run: a typo guard, not a boundary (A15).
- */
-const refusedPrograms: ReadonlyArray<string> = ["git", "curl", "env"]

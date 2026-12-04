@@ -8,59 +8,6 @@ import { Array as Arr, Schema } from "effect"
 import { Clients } from "./clients.ts"
 import { HomeAbsent, HomeUnreadable } from "./git-home.ts"
 
-/** The name of the reviewer's `HOME` inside the Codex home. */
-export const codexUserHomeName = "home"
-
-/**
- * The name of the reviewer's `CODEX_HOME` inside the Codex home: `codex`, the
- * client's own name.
- */
-export const codexConfigHomeName = Clients.Codex
-
-/** The login file's name inside `codex/`, where file storage keeps it. */
-export const codexLoginName = "auth.json"
-
-/**
- * The entries directly under `codex/` that may not exist: the global
- * instructions, a user configuration and user skills (dogfood-9 owner
- * ruling 4).
- */
-export const codexConfigForbidden = [
-  "AGENTS.md",
-  "AGENTS.override.md",
-  "config.toml",
-  "skills",
-] as const
-
-/**
- * The entries directly under `home/` that may not exist: anything Codex
- * or the skills catalog would read under `home/.agents` or `home/.codex`
- * (dogfood-9 owner ruling 4).
- */
-export const codexUserForbidden = [".agents", ".codex"] as const
-
-/**
- * `name` under the directory `directory` of the Codex home, as a reason names
- * it.
- */
-const under =
-  (directory: string) =>
-  (name: string): string =>
-    `${directory}/${name}`
-
-/**
- * The forbidden entries, relative to the Codex home, in the order a
- * reading lists them: {@link codexConfigForbidden} under `codex/`, then
- * {@link codexUserForbidden} under `home/`. Any entry at one of these
- * paths, of whatever kind, refuses the home. Codex's own files (its
- * installation id, SQLite stores, `sessions/` and the rest the research
- * note lists) are not among them.
- */
-export const codexHomeForbidden: ReadonlyArray<string> = Arr.appendAll(
-  Arr.map(codexConfigForbidden, under(codexConfigHomeName)),
-  Arr.map(codexUserForbidden, under(codexUserHomeName)),
-)
-
 /**
  * What `lstat` found at one path of the Codex home, read without
  * following a link at the path or above it: its kind (a symbolic link, a
@@ -80,6 +27,40 @@ export class CodexEntryFound extends Schema.TaggedClass<CodexEntryFound>()(
     links: Schema.Int,
     ownerUid: Schema.Int,
     userUid: Schema.Int,
+  },
+) {}
+/** One reading of a path in the Codex home; see {@link CodexEntryReading}. */
+export type CodexEntryReading = typeof CodexEntryReading.Type
+
+/**
+ * The Codex home at `path` may not be used: `codex-home`, `home/` or
+ * `codex/` is missing after tarlatan tried to create it, is a symbolic
+ * link or not a directory, is not owned by tarlatan's user, has a mode
+ * other than exactly 0700, could not be read or was not inspected, or
+ * the home holds an entry of {@link codexHomeForbidden} or one that
+ * could not be ruled out. `reasons` names
+ * each. Nothing at the path was cleared, moved or changed.
+ */
+export class CodexHomeRefused extends Schema.TaggedError<CodexHomeRefused>()(
+  "CodexHomeRefused",
+  {
+    path: Schema.String,
+    reasons: Schema.NonEmptyArray(Schema.String),
+  },
+) {}
+
+/**
+ * The reviewer has no login of its own: `path`, the Codex home's
+ * `codex/auth.json`, is missing, is a symbolic link or is not a regular
+ * file (dogfood-9 owner ruling 5; finding F3). `command` is the exact
+ * line the owner runs once to log the reviewer in, each path in it one
+ * shell word; tarlatan never runs it.
+ */
+export class CodexLoginMissing extends Schema.TaggedError<CodexLoginMissing>()(
+  "CodexLoginMissing",
+  {
+    path: Schema.String,
+    command: Schema.String,
   },
 ) {}
 
@@ -107,8 +88,6 @@ export const CodexEntryReading = Schema.Union([
   HomeUnreadable,
   CodexEntryUnchecked,
 ])
-/** One reading of a path in the Codex home; see {@link CodexEntryReading}. */
-export type CodexEntryReading = typeof CodexEntryReading.Type
 
 const codexEntryUninspectedClass = Schema.TaggedClass<CodexEntryUninspected>()
 /**
@@ -146,34 +125,57 @@ export class CodexHomeReading extends Schema.TaggedClass<CodexHomeReading>()(
   },
 ) {}
 
-/**
- * The Codex home at `path` may not be used: `codex-home`, `home/` or
- * `codex/` is missing after tarlatan tried to create it, is a symbolic
- * link or not a directory, is not owned by tarlatan's user, has a mode
- * other than exactly 0700, could not be read or was not inspected, or
- * the home holds an entry of {@link codexHomeForbidden} or one that
- * could not be ruled out. `reasons` names
- * each. Nothing at the path was cleared, moved or changed.
- */
-export class CodexHomeRefused extends Schema.TaggedError<CodexHomeRefused>()(
-  "CodexHomeRefused",
-  {
-    path: Schema.String,
-    reasons: Schema.NonEmptyArray(Schema.String),
-  },
-) {}
+/** The name of the reviewer's `HOME` inside the Codex home. */
+export const codexUserHomeName = "home"
 
 /**
- * The reviewer has no login of its own: `path`, the Codex home's
- * `codex/auth.json`, is missing, is a symbolic link or is not a regular
- * file (dogfood-9 owner ruling 5; finding F3). `command` is the exact
- * line the owner runs once to log the reviewer in, each path in it one
- * shell word; tarlatan never runs it.
+ * The name of the reviewer's `CODEX_HOME` inside the Codex home: `codex`, the
+ * client's own name.
  */
-export class CodexLoginMissing extends Schema.TaggedError<CodexLoginMissing>()(
-  "CodexLoginMissing",
-  {
-    path: Schema.String,
-    command: Schema.String,
-  },
-) {}
+export const codexConfigHomeName = Clients.Codex
+
+/** The login file's name inside `codex/`, where file storage keeps it. */
+export const codexLoginName = "auth.json"
+
+/**
+ * The entries directly under `codex/` that may not exist: the global
+ * instructions, a user configuration and user skills (dogfood-9 owner
+ * ruling 4).
+ */
+export const codexConfigForbidden = [
+  "AGENTS.md",
+  "AGENTS.override.md",
+  "config.toml",
+  "skills",
+] as const
+
+/**
+ * The entries directly under `home/` that may not exist: anything Codex
+ * or the skills catalog would read under `home/.agents` or `home/.codex`
+ * (dogfood-9 owner ruling 4).
+ */
+export const codexUserForbidden = [".agents", ".codex"] as const
+
+// `under` stays above `codexHomeForbidden`, which calls it as the module
+// loads.
+/**
+ * `name` under the directory `directory` of the Codex home, as a reason names
+ * it.
+ */
+const under =
+  (directory: string) =>
+  (name: string): string =>
+    `${directory}/${name}`
+
+/**
+ * The forbidden entries, relative to the Codex home, in the order a
+ * reading lists them: {@link codexConfigForbidden} under `codex/`, then
+ * {@link codexUserForbidden} under `home/`. Any entry at one of these
+ * paths, of whatever kind, refuses the home. Codex's own files (its
+ * installation id, SQLite stores, `sessions/` and the rest the research
+ * note lists) are not among them.
+ */
+export const codexHomeForbidden: ReadonlyArray<string> = Arr.appendAll(
+  Arr.map(codexConfigForbidden, under(codexConfigHomeName)),
+  Arr.map(codexUserForbidden, under(codexUserHomeName)),
+)

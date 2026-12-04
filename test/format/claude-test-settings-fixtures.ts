@@ -9,7 +9,7 @@ import type { RecordedGitIdentity } from "../../src/domain/session.ts"
 import {
   type TestProfileInput,
   type TestProfilePlan,
-} from "../../src/format/claude-test-settings.ts"
+} from "../../src/format/claude-test-paths.ts"
 
 const worktree = "/Users/o/wt/dogfood"
 

@@ -32,11 +32,6 @@ export interface EventEnvelope {
 /** The one field every event object of either stream has. */
 const EventObject = Schema.Struct({ type: Schema.String })
 
-const decodeJson = Schema.decodeUnknownResult(
-  Schema.fromJsonString(Schema.Unknown),
-)
-const decodeEventObject = Schema.decodeUnknownResult(EventObject)
-
 /**
  * Parses one stream line as an event object; fails, with a reason that
  * names the line, when it is not JSON or not an object with a string
@@ -70,6 +65,24 @@ export const streamEventWith =
       : Result.succeed(Option.none<A>())
 
 /**
+ * Reads one line of a stream whose events of the types in `outcomeTypes`
+ * decode with `decode`: {@link eventEnvelope}, then
+ * {@link streamEventWith}. Each failure's reason names the line.
+ */
+export const streamLineWith =
+  <A>(
+    outcomeTypes: ReadonlyArray<string>,
+    decode: (value: unknown) => Result.Result<A, { readonly message: string }>,
+  ) =>
+  (line: string): StreamLine<A> =>
+    Result.flatMap(eventEnvelope(line), streamEventWith(outcomeTypes, decode))
+
+const decodeJson = Schema.decodeUnknownResult(
+  Schema.fromJsonString(Schema.Unknown),
+)
+const decodeEventObject = Schema.decodeUnknownResult(EventObject)
+
+/**
  * An outcome-bearing event decoded with `decode`; a failure's reason names the
  * line.
  */
@@ -84,19 +97,6 @@ const outcomeIn = <A>(
     Option.some,
   )
 }
-
-/**
- * Reads one line of a stream whose events of the types in `outcomeTypes`
- * decode with `decode`: {@link eventEnvelope}, then
- * {@link streamEventWith}. Each failure's reason names the line.
- */
-export const streamLineWith =
-  <A>(
-    outcomeTypes: ReadonlyArray<string>,
-    decode: (value: unknown) => Result.Result<A, { readonly message: string }>,
-  ) =>
-  (line: string): StreamLine<A> =>
-    Result.flatMap(eventEnvelope(line), streamEventWith(outcomeTypes, decode))
 
 /** A failure's reason followed by the line it is about. */
 const namingLine =

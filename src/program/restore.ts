@@ -78,6 +78,14 @@ export interface Restorer {
   ) => Effect.Effect<RestoreResult>
 }
 
+/** What the unverified result for unreadable paths names. */
+interface UnreadInput {
+  readonly target: Revision
+  readonly fresh: Revision
+  readonly args: ReadonlyArray<string>
+  readonly messages: ReadonlyArray<string>
+}
+
 /**
  * The real restorer over the process call `start`, judging attribute
  * sources under `allowance`, for git's HOME `home` and the state
@@ -201,14 +209,6 @@ const incomplete = (
           })
         : unread(output.stderr),
   })
-}
-
-/** What the unverified result for unreadable paths names. */
-interface UnreadInput {
-  readonly target: Revision
-  readonly fresh: Revision
-  readonly args: ReadonlyArray<string>
-  readonly messages: ReadonlyArray<string>
 }
 
 /** The `RestoreUnverified` for a diff whose paths could not be read. */

@@ -37,27 +37,6 @@ export const checkFor = (
   )
 
 /**
- * The worktree check production gives the other commands, run with the usable
- * HOME `home`.
- */
-const worktreeCheck = (
-  target: TargetBinding,
-  home: string,
-  stateDir: string,
-): CheckWorktree => {
-  const worktree = worktreeProgramWith(
-    startGit,
-    target.attributeAllowance,
-  )(home)
-  const handoffGit = handoffGitWith(startGit, target.attributeAllowance)(
-    home,
-    stateDir,
-  )
-  return (recorded, base) =>
-    checkedHead({ worktree, home, handoffGit }, recorded, base)
-}
-
-/**
  * The listing of kept refs status runs (dogfood-8 owner ruling 6), under
  * the worktree check's conditions: the real one, read-only, when a target
  * is in force, no layout is refused and git's HOME is usable; otherwise
@@ -80,6 +59,27 @@ export const listFor = (
           }),
     ),
   )
+
+/**
+ * The worktree check production gives the other commands, run with the usable
+ * HOME `home`.
+ */
+const worktreeCheck = (
+  target: TargetBinding,
+  home: string,
+  stateDir: string,
+): CheckWorktree => {
+  const worktree = worktreeProgramWith(
+    startGit,
+    target.attributeAllowance,
+  )(home)
+  const handoffGit = handoffGitWith(startGit, target.attributeAllowance)(
+    home,
+    stateDir,
+  )
+  return (recorded, base) =>
+    checkedHead({ worktree, home, handoffGit }, recorded, base)
+}
 
 /** A listing of kept refs that runs nothing and fails with `reason`. */
 const skippedListing =

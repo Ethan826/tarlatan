@@ -11,9 +11,6 @@ import {
 } from "../domain/kept-points.ts"
 import { segmentsOf } from "./kept-ref-paths.ts"
 
-/** Decodes text as an operation id, none when it is not one. */
-const decodeOpId = Schema.decodeUnknownOption(OpId)
-
 /** The segments of an open ref: the session id and `open`. */
 const openDepth = 2
 
@@ -60,6 +57,9 @@ export const pointOfRef = (ref: string): Option.Option<KeptPoint> => {
     attemptPoint,
   )
 }
+
+/** Decodes text as an operation id, none when it is not one. */
+const decodeOpId = Schema.decodeUnknownOption(OpId)
 
 /** An attempt's point from its operation and its last segment. */
 const attemptPoint = ({

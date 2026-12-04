@@ -13,6 +13,33 @@ import type {
 } from "./git-runners.ts"
 
 /**
+ * The git identity recorded for a worktree when it was created: its top
+ * level, its own git directory and the repository's common directory,
+ * each an absolute path. The names match the fields of `WorktreeCreated`,
+ * so the record passes as it is.
+ */
+export interface RecordedGitIdentity {
+  /** The worktree's top level; becomes `GIT_WORK_TREE`. */
+  readonly path: string
+  /** The worktree's own git directory; becomes `GIT_DIR`. */
+  readonly gitDir: string
+  /** The repository's common git directory; becomes `GIT_COMMON_DIR`. */
+  readonly commonDir: string
+}
+
+/**
+ * Builds the runner for one recorded identity. Program receives one from
+ * {@link pinnedGitWith}; a test may inject another.
+ */
+export type PinGit = (identity: RecordedGitIdentity) => RunGit
+
+/**
+ * Builds the snapshot runner for one temporary index file. Program
+ * receives one from {@link snapshotGitWith}; a test may inject another.
+ */
+export type SnapshotGit = (indexFile: string) => RunGit
+
+/**
  * git's empty tree. As `GIT_ATTR_SOURCE` it makes git read
  * `.gitattributes` from an empty tree, so no filter declared there runs
  * (design "Git probes", git 2.50.1).
@@ -60,27 +87,6 @@ export const cleanGitWith =
     overriddenWith(start, cleanGitEnvironment(home))
 
 /**
- * The git identity recorded for a worktree when it was created: its top
- * level, its own git directory and the repository's common directory,
- * each an absolute path. The names match the fields of `WorktreeCreated`,
- * so the record passes as it is.
- */
-export interface RecordedGitIdentity {
-  /** The worktree's top level; becomes `GIT_WORK_TREE`. */
-  readonly path: string
-  /** The worktree's own git directory; becomes `GIT_DIR`. */
-  readonly gitDir: string
-  /** The repository's common git directory; becomes `GIT_COMMON_DIR`. */
-  readonly commonDir: string
-}
-
-/**
- * Builds the runner for one recorded identity. Program receives one from
- * {@link pinnedGitWith}; a test may inject another.
- */
-export type PinGit = (identity: RecordedGitIdentity) => RunGit
-
-/**
  * The environment of a pinned git command (design "Git environment", E7;
  * plan B11d): the five variables of {@link cleanGitEnvironment} and
  * exactly three more, `GIT_DIR`, `GIT_WORK_TREE` and `GIT_COMMON_DIR`,
@@ -126,12 +132,6 @@ export const pinnedGitBytesWith =
   (home: string) =>
   (identity: RecordedGitIdentity): RunGitBytes =>
     overriddenWith(start, pinnedGitEnvironment(home, identity))
-
-/**
- * Builds the snapshot runner for one temporary index file. Program
- * receives one from {@link snapshotGitWith}; a test may inject another.
- */
-export type SnapshotGit = (indexFile: string) => RunGit
 
 /**
  * The snapshot runner over an injected process call (plan "Snapshot

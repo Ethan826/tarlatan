@@ -31,15 +31,11 @@ import { type TreeEntry, TreeEntryTypes } from "../domain/attributes.ts"
  */
 export type PathKey = (path: string) => string
 
-/** The Unicode canonical composition (NFC) of a path. */
-const composed = String.normalize("NFC")
+/** The name of a directory's ignore file. */
+const ignoreFileName = ".gitignore"
 
-/**
- * Normalized paths, for a worktree where case matters: a path's key is
- * its NFC form, so a composed and a decomposed spelling of one name are
- * one path (owner ruling R2).
- */
-export const normalizedPathKey: PathKey = composed
+/** The separator between a path's components. */
+const pathSeparator = "/"
 
 /**
  * Case-folded paths, for a worktree whose `core.ignorecase` is true: a
@@ -54,11 +50,89 @@ export const normalizedPathKey: PathKey = composed
 export const caseFoldedPathKey: PathKey = (path) =>
   composed(String.toLowerCase(String.toUpperCase(composed(path))))
 
-/** The name of a directory's ignore file. */
-const ignoreFileName = ".gitignore"
+/**
+ * The `.gitignore` paths that differ between the worktree's snapshot
+ * `current` and the target `target` (each `ls-tree -r`): every ignore file
+ * of each tree, a `.gitignore` under `key`, compared with the entry at
+ * exactly the same path in the other (review 3 F1), and named when that
+ * entry is absent or another blob or mode. A path is named once, those of
+ * `current` first. Under different rules `git clean -fd` judges "ignored"
+ * by the target's and deletes a file the current rules ignore (the
+ * oracle's run 2). Comparing every path, never one spelling for a whole
+ * equivalence group, keeps an unchanged spelling from hiding a changed one.
+ */
+export const differingIgnoreFiles = (
+  current: ReadonlyArray<TreeEntry>,
+  target: ReadonlyArray<TreeEntry>,
+  key: PathKey,
+): ReadonlyArray<string> =>
+  Arr.dedupe(
+    Arr.appendAll(
+      unmatchedIgnoreFiles(current, target, key),
+      unmatchedIgnoreFiles(target, current, key),
+    ),
+  )
 
-/** The separator between a path's components. */
-const pathSeparator = "/"
+/**
+ * The `.gitignore` paths of `current` or of `target` that share their key
+ * with another, distinct `.gitignore` path of the same tree: an ambiguous
+ * group, which the worktree's volume may hold as one file (review 3 F1).
+ * The restore refuses any, touching nothing: which spelling's rules git
+ * would read cannot be told. A path is named once, those of `current`
+ * first.
+ */
+export const ambiguousIgnoreFiles = (
+  current: ReadonlyArray<TreeEntry>,
+  target: ReadonlyArray<TreeEntry>,
+  key: PathKey,
+): ReadonlyArray<string> =>
+  Arr.dedupe(Arr.appendAll(ambiguousIn(current, key), ambiguousIn(target, key)))
+
+/**
+ * The ignored files that are `.gitignore` files themselves under `key`:
+ * such a file is in no snapshot, so {@link differingIgnoreFiles} cannot
+ * see it.
+ */
+export const selfIgnoredIgnoreFiles = (
+  ignored: ReadonlyArray<string>,
+  key: PathKey,
+): ReadonlyArray<string> =>
+  Arr.filter(ignored, (path) => isIgnoreFile(path, key))
+
+/**
+ * The ignored files of `ignored` that collide with the target `target`
+ * (`ls-tree -r -t`, trees included), paths compared under `key`: the
+ * file's own path is any entry of the target, or a proper ancestor is an
+ * entry that is not a tree. The oracle's `precheck`, which `read-tree
+ * --reset -u` makes necessary: "updates leading to loss of working tree
+ * changes or untracked files or directories will not abort"
+ * (git-read-tree(1)).
+ */
+export const collidingIgnoredFiles = (
+  ignored: ReadonlyArray<string>,
+  target: ReadonlyArray<TreeEntry>,
+  key: PathKey,
+): ReadonlyArray<string> =>
+  Arr.filter(
+    ignored,
+    (path) =>
+      Option.isSome(entryAt(target, path, key)) ||
+      Arr.some(properAncestors(path), (ancestor) =>
+        Arr.some(target, (entry) => isFileAt(entry, ancestor, key)),
+      ),
+  )
+
+// `composed` stays above `normalizedPathKey`, which is built from it as the
+// module loads.
+/** The Unicode canonical composition (NFC) of a path. */
+const composed = String.normalize("NFC")
+
+/**
+ * Normalized paths, for a worktree where case matters: a path's key is
+ * its NFC form, so a composed and a decomposed spelling of one name are
+ * one path (owner ruling R2).
+ */
+export const normalizedPathKey: PathKey = composed
 
 /** A path's last component. */
 const baseName = (path: string): string =>
@@ -113,44 +187,6 @@ const unmatchedIgnoreFiles = (
   )
 
 /**
- * The `.gitignore` paths that differ between the worktree's snapshot
- * `current` and the target `target` (each `ls-tree -r`): every ignore file
- * of each tree, a `.gitignore` under `key`, compared with the entry at
- * exactly the same path in the other (review 3 F1), and named when that
- * entry is absent or another blob or mode. A path is named once, those of
- * `current` first. Under different rules `git clean -fd` judges "ignored"
- * by the target's and deletes a file the current rules ignore (the
- * oracle's run 2). Comparing every path, never one spelling for a whole
- * equivalence group, keeps an unchanged spelling from hiding a changed one.
- */
-export const differingIgnoreFiles = (
-  current: ReadonlyArray<TreeEntry>,
-  target: ReadonlyArray<TreeEntry>,
-  key: PathKey,
-): ReadonlyArray<string> =>
-  Arr.dedupe(
-    Arr.appendAll(
-      unmatchedIgnoreFiles(current, target, key),
-      unmatchedIgnoreFiles(target, current, key),
-    ),
-  )
-
-/**
- * The `.gitignore` paths of `current` or of `target` that share their key
- * with another, distinct `.gitignore` path of the same tree: an ambiguous
- * group, which the worktree's volume may hold as one file (review 3 F1).
- * The restore refuses any, touching nothing: which spelling's rules git
- * would read cannot be told. A path is named once, those of `current`
- * first.
- */
-export const ambiguousIgnoreFiles = (
-  current: ReadonlyArray<TreeEntry>,
-  target: ReadonlyArray<TreeEntry>,
-  key: PathKey,
-): ReadonlyArray<string> =>
-  Arr.dedupe(Arr.appendAll(ambiguousIn(current, key), ambiguousIn(target, key)))
-
-/**
  * The ignore file paths of `entries` whose key another, distinct ignore file
  * path there shares.
  */
@@ -163,17 +199,6 @@ const ambiguousIn = (
     Arr.some(paths, (other) => other !== path && key(other) === key(path)),
   )
 }
-
-/**
- * The ignored files that are `.gitignore` files themselves under `key`:
- * such a file is in no snapshot, so {@link differingIgnoreFiles} cannot
- * see it.
- */
-export const selfIgnoredIgnoreFiles = (
-  ignored: ReadonlyArray<string>,
-  key: PathKey,
-): ReadonlyArray<string> =>
-  Arr.filter(ignored, (path) => isIgnoreFile(path, key))
 
 /** The proper ancestors of `path`: `a` and `a/b` for `a/b/c`. */
 const properAncestors = (path: string): ReadonlyArray<string> =>
@@ -188,29 +213,6 @@ const properAncestors = (path: string): ReadonlyArray<string> =>
  */
 const joinedPath = (prefix: string, part: string): string =>
   String.isEmpty(prefix) ? part : `${prefix}${pathSeparator}${part}`
-
-/**
- * The ignored files of `ignored` that collide with the target `target`
- * (`ls-tree -r -t`, trees included), paths compared under `key`: the
- * file's own path is any entry of the target, or a proper ancestor is an
- * entry that is not a tree. The oracle's `precheck`, which `read-tree
- * --reset -u` makes necessary: "updates leading to loss of working tree
- * changes or untracked files or directories will not abort"
- * (git-read-tree(1)).
- */
-export const collidingIgnoredFiles = (
-  ignored: ReadonlyArray<string>,
-  target: ReadonlyArray<TreeEntry>,
-  key: PathKey,
-): ReadonlyArray<string> =>
-  Arr.filter(
-    ignored,
-    (path) =>
-      Option.isSome(entryAt(target, path, key)) ||
-      Arr.some(properAncestors(path), (ancestor) =>
-        Arr.some(target, (entry) => isFileAt(entry, ancestor, key)),
-      ),
-  )
 
 /**
  * Whether `entry` is not a tree and sits at `path` under `key`. Every

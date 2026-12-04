@@ -54,10 +54,6 @@ export interface ImplementOptions {
   readonly waive: boolean
 }
 
-/** Runs `implement` (see attempt.ts for the protocol and its failures). */
-export const implement = (context: SessionContext, options: ImplementOptions) =>
-  runAttempt(context, implementPlan(context, options))
-
 /**
  * Why an implementation stopped in its own steps, before or around the launch.
  */
@@ -69,6 +65,23 @@ export type ImplementFailure =
   | StateFileFailed
   | TestLaunchRefusal
   | TestLaunchFailure
+
+/** Runs `implement` (see attempt.ts for the protocol and its failures). */
+export const implement = (context: SessionContext, options: ImplementOptions) =>
+  runAttempt(context, implementPlan(context, options))
+
+/**
+ * The session's task file as text, read from its published copy. Fails
+ * with {@link TaskFileChanged} when it is missing or its hash differs
+ * from the record, which leaves the session close-only, and with
+ * `FileNotUtf8` when its bytes are not UTF-8 (review finding R04).
+ */
+export const recordedTask = (context: SessionContext, session: OpenSession) =>
+  Effect.catchTag(
+    recordedText(context, session.opened.taskPath, session.opened.taskSha256),
+    "RecordedFileChanged",
+    () => Effect.fail(new TaskFileChanged({ path: session.opened.taskPath })),
+  )
 
 /** The implementer's launch plan. */
 const implementPlan = (
@@ -112,16 +125,3 @@ const implementPrepared = (context: SessionContext, session: OpenSession) =>
     })
     return { brief, round: 0, consent: [], admitted: launch.admitted }
   })
-
-/**
- * The session's task file as text, read from its published copy. Fails
- * with {@link TaskFileChanged} when it is missing or its hash differs
- * from the record, which leaves the session close-only, and with
- * `FileNotUtf8` when its bytes are not UTF-8 (review finding R04).
- */
-export const recordedTask = (context: SessionContext, session: OpenSession) =>
-  Effect.catchTag(
-    recordedText(context, session.opened.taskPath, session.opened.taskSha256),
-    "RecordedFileChanged",
-    () => Effect.fail(new TaskFileChanged({ path: session.opened.taskPath })),
-  )

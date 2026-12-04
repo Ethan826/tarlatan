@@ -17,6 +17,10 @@ export const rulingsSettle =
   "cite the ruling's id " +
   "and say why the ruling does not cover the case, or be left out."
 
+/** The "Owner rulings" section, placed right after the task in every brief. */
+export const rulingsSection = (rulings: ReadonlyArray<Ruling>) =>
+  section("Owner rulings", rulingsText(rulings))
+
 /**
  * The marks after a ruling's id: `(supersedes Rn)` when it supersedes
  * one, then `(superseded by Rm)` when a later one superseded it.
@@ -49,7 +53,3 @@ const rulingsText = (rulings: ReadonlyArray<Ruling>) =>
   Array.isReadonlyArrayNonEmpty(rulings)
     ? Array.join(Array.map(rulings, rulingEntry), paragraphBreak)
     : noRulings
-
-/** The "Owner rulings" section, placed right after the task in every brief. */
-export const rulingsSection = (rulings: ReadonlyArray<Ruling>) =>
-  section("Owner rulings", rulingsText(rulings))

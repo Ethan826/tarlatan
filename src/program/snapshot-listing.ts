@@ -32,15 +32,6 @@ import {
 import { isRefName, refFormatOf, resolvedByName } from "./snapshot-ref-names.ts"
 
 /**
- * The refs under `prefix`; see {@link listingWith}, whose listing this is.
- */
-export const listedWith = (
-  run: RunGit,
-  identity: RecordedGitIdentity,
-  prefix: string,
-) => Effect.map(listingWith(run, identity, prefix), (read) => read.listing)
-
-/**
  * A listing and whether the repository keeps its refs on the files backend,
  * where refs are loose files.
  */
@@ -48,6 +39,15 @@ export interface ListingRead {
   readonly listing: KeptRefListing
   readonly onFiles: boolean
 }
+
+/**
+ * The refs under `prefix`; see {@link listingWith}, whose listing this is.
+ */
+export const listedWith = (
+  run: RunGit,
+  identity: RecordedGitIdentity,
+  prefix: string,
+) => Effect.map(listingWith(run, identity, prefix), (read) => read.listing)
 
 /**
  * The refs under `prefix`, complete or marked incomplete with the reason
@@ -92,6 +92,40 @@ export const listingWith = (
   })
 
 /**
+ * The entry of one ref `for-each-ref` named with its object id
+ * (dogfood-8a3 ruling 1), by {@link entryOfNamed}: `UnresolvedRef` with
+ * the listed id when the object is missing ({@link objectPresent}), so one
+ * such ref never fails the listing of the others and its deletion checks
+ * that id (dogfood-8a4 F1); otherwise `ListedRef` with the tree its own
+ * commit records ({@link ownCommitTree}).
+ */
+export const lookedUpEntry = (
+  run: RunGit,
+  cwd: string,
+  named: NamedRef,
+): Effect.Effect<KeptRefEntry, KeptRefFailed | GitCommandFailed> =>
+  Effect.map(
+    Effect.flatMap(objectPresent(run, cwd, named.object), (present) =>
+      present
+        ? Effect.map(ownCommitTree(run, cwd, named.object), Option.some)
+        : Effect.succeed(Option.none<Option.Option<Revision>>()),
+    ),
+    (found) => entryOfNamed(named, found),
+  )
+
+/** Why a listing failed, in words. */
+export const unlistedReason = (
+  failure: KeptRefFailed | GitCommandFailed | LooseRefsUnreadable,
+): string =>
+  Match.valueTags(failure, {
+    KeptRefFailed: (failed) =>
+      `${Arr.join(failed.args, " ")}: ${failed.detail}`,
+    GitCommandFailed: (failed) => `git did not run: ${failed.stderr}`,
+    LooseRefsUnreadable: (failed) =>
+      `${failed.path} could not be read: ${failed.reason}`,
+  })
+
+/**
  * The entries of the refs git's own listing of names and object ids gives
  * under `prefix`, each looked up on its own ({@link lookedUpEntry}); a
  * failed run or an undecodable output is `KeptRefFailed`.
@@ -133,38 +167,4 @@ const looseResolved = (
       yield* Effect.forEach(refNames, (name) => resolvedByName(run, cwd, name)),
     )
     return { refNames, resolved }
-  })
-
-/**
- * The entry of one ref `for-each-ref` named with its object id
- * (dogfood-8a3 ruling 1), by {@link entryOfNamed}: `UnresolvedRef` with
- * the listed id when the object is missing ({@link objectPresent}), so one
- * such ref never fails the listing of the others and its deletion checks
- * that id (dogfood-8a4 F1); otherwise `ListedRef` with the tree its own
- * commit records ({@link ownCommitTree}).
- */
-export const lookedUpEntry = (
-  run: RunGit,
-  cwd: string,
-  named: NamedRef,
-): Effect.Effect<KeptRefEntry, KeptRefFailed | GitCommandFailed> =>
-  Effect.map(
-    Effect.flatMap(objectPresent(run, cwd, named.object), (present) =>
-      present
-        ? Effect.map(ownCommitTree(run, cwd, named.object), Option.some)
-        : Effect.succeed(Option.none<Option.Option<Revision>>()),
-    ),
-    (found) => entryOfNamed(named, found),
-  )
-
-/** Why a listing failed, in words. */
-export const unlistedReason = (
-  failure: KeptRefFailed | GitCommandFailed | LooseRefsUnreadable,
-): string =>
-  Match.valueTags(failure, {
-    KeptRefFailed: (failed) =>
-      `${Arr.join(failed.args, " ")}: ${failed.detail}`,
-    GitCommandFailed: (failed) => `git did not run: ${failed.stderr}`,
-    LooseRefsUnreadable: (failed) =>
-      `${failed.path} could not be read: ${failed.reason}`,
   })

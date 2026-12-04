@@ -4,7 +4,7 @@
 // golden that checked some lines only would not pass; and two verdicts
 // carried out, `rounds grant 1` allowed and `overrule` refused outside a
 // correction, which then behave as stated. That every verdict is
-// `allowed`'s is next-verdicts.test.ts.
+// `allowed`'s is next-verdicts-holds.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option, Schema, String as Str } from "effect"
 import { readFileSync } from "node:fs"

@@ -48,6 +48,58 @@ export class WorktreeClean extends Schema.TaggedClass<WorktreeClean>()(
   "WorktreeClean",
   {},
 ) {}
+/** What the worktree held beyond HEAD; see {@link ReviewedWorktree}. */
+export type ReviewedWorktree = typeof ReviewedWorktree.Type
+
+/**
+ * A task review's Codex rollout, found as `review` finds one (dogfood-9
+ * owner ruling 8): the one file of thread `threadId` under the reviewer's
+ * `CODEX_HOME/sessions`, at `sourcePath`, copied to `rolloutPath` in the
+ * state directory with the copy's SHA-256.
+ */
+export class RolloutRecorded extends Schema.TaggedClass<RolloutRecorded>()(
+  "RolloutRecorded",
+  {
+    threadId: ThreadId,
+    sourcePath: pathText,
+    rolloutPath: pathText,
+    rolloutSha256: Sha256,
+  },
+) {}
+
+/**
+ * A task review's rollout was not recorded; `reason` says why, in free text.
+ */
+export class RolloutMissing extends Schema.TaggedClass<RolloutMissing>()(
+  "RolloutMissing",
+  {
+    reason: Schema.String,
+  },
+) {}
+
+/** A task review's rollout record; see the members. */
+export const TaskReviewRollout = Schema.Union([RolloutRecorded, RolloutMissing])
+/** A task review's rollout record; see {@link TaskReviewRollout}. */
+export type TaskReviewRollout = typeof TaskReviewRollout.Type
+
+/**
+ * A task review's files, each published before its record (owner ruling
+ * on review I8): the raw output, the handoff (the final message, empty
+ * when Codex wrote none), the final message's own file as Codex wrote
+ * it, always present and empty when Codex wrote none (correction 3,
+ * finding F5), and the findings draft, present
+ * exactly when the record carries findings (correction 2, finding F5), so
+ * `task status` judges the draft's integrity as it judges every other
+ * file.
+ */
+export const TaskReviewFiles = Schema.Struct({
+  raw: RecordedFile,
+  handoff: RecordedFile,
+  lastMessage: RecordedFile,
+  draft: Schema.OptionFromOptionalKey(RecordedFile),
+})
+/** A task review's files; see {@link TaskReviewFiles}. */
+export type TaskReviewFiles = typeof TaskReviewFiles.Type
 
 const worktreeUncommittedClass = Schema.TaggedClass<WorktreeUncommitted>()
 /**
@@ -79,8 +131,6 @@ export const ReviewedWorktree = Schema.Union([
   WorktreeClean,
   WorktreeUncommitted,
 ])
-/** What the worktree held beyond HEAD; see {@link ReviewedWorktree}. */
-export type ReviewedWorktree = typeof ReviewedWorktree.Type
 
 const taskReviewIntendedClass = Schema.TaggedClass<TaskReviewIntended>()
 /**
@@ -135,56 +185,6 @@ export class TaskReviewLaunched extends taskReviewLaunchedClass(
     ),
   },
 ) {}
-
-/**
- * A task review's Codex rollout, found as `review` finds one (dogfood-9
- * owner ruling 8): the one file of thread `threadId` under the reviewer's
- * `CODEX_HOME/sessions`, at `sourcePath`, copied to `rolloutPath` in the
- * state directory with the copy's SHA-256.
- */
-export class RolloutRecorded extends Schema.TaggedClass<RolloutRecorded>()(
-  "RolloutRecorded",
-  {
-    threadId: ThreadId,
-    sourcePath: pathText,
-    rolloutPath: pathText,
-    rolloutSha256: Sha256,
-  },
-) {}
-
-/**
- * A task review's rollout was not recorded; `reason` says why, in free text.
- */
-export class RolloutMissing extends Schema.TaggedClass<RolloutMissing>()(
-  "RolloutMissing",
-  {
-    reason: Schema.String,
-  },
-) {}
-
-/** A task review's rollout record; see the members. */
-export const TaskReviewRollout = Schema.Union([RolloutRecorded, RolloutMissing])
-/** A task review's rollout record; see {@link TaskReviewRollout}. */
-export type TaskReviewRollout = typeof TaskReviewRollout.Type
-
-/**
- * A task review's files, each published before its record (owner ruling
- * on review I8): the raw output, the handoff (the final message, empty
- * when Codex wrote none), the final message's own file as Codex wrote
- * it, always present and empty when Codex wrote none (correction 3,
- * finding F5), and the findings draft, present
- * exactly when the record carries findings (correction 2, finding F5), so
- * `task status` judges the draft's integrity as it judges every other
- * file.
- */
-export const TaskReviewFiles = Schema.Struct({
-  raw: RecordedFile,
-  handoff: RecordedFile,
-  lastMessage: RecordedFile,
-  draft: Schema.OptionFromOptionalKey(RecordedFile),
-})
-/** A task review's files; see {@link TaskReviewFiles}. */
-export type TaskReviewFiles = typeof TaskReviewFiles.Type
 
 const taskReviewRecordedClass = Schema.TaggedClass<TaskReviewRecorded>()
 /**

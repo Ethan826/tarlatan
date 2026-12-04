@@ -18,6 +18,23 @@ const nonStringKinds: ReadonlyArray<
 ]
 
 /**
+ * Whether every entry is a string, refusing the first that is not with a
+ * message that gives its index and kind (owner finding F2). It aborts, so
+ * no later check runs.
+ */
+const allStrings = Schema.makeFilter(
+  (entries: ReadonlyArray<unknown>) =>
+    Option.match(Arr.findFirst(entries, nonStringReason), {
+      onNone: () => true,
+      onSome: (reason) => reason,
+    }),
+  undefined,
+  true,
+)
+
+// The functions below stay above `CheckCommands`, which is built from them
+// as the module loads.
+/**
  * How a reason names a JSON value that is not a string: by its kind
  * alone, never by its contents, so the reason stays short and cannot fail
  * however large or deep the value is (second correction, finding F2). A
@@ -43,21 +60,6 @@ const nonStringReason = (
         `the check command at index ${globalThis.String(index)} ` +
           `is ${kindOf(entry)}, not a string`,
       )
-
-/**
- * Whether every entry is a string, refusing the first that is not with a
- * message that gives its index and kind (owner finding F2). It aborts, so
- * no later check runs.
- */
-const allStrings = Schema.makeFilter(
-  (entries: ReadonlyArray<unknown>) =>
-    Option.match(Arr.findFirst(entries, nonStringReason), {
-      onNone: () => true,
-      onSome: (reason) => reason,
-    }),
-  undefined,
-  true,
-)
 
 /** Narrows a list that {@link allStrings} passed to a list of strings. */
 const isStringList = (

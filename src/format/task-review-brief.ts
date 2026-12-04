@@ -20,6 +20,30 @@ import { findingsBlockFormat } from "./brief-instructions.ts"
 import { freshSession } from "./brief.ts"
 import { stopRule } from "./denials.ts"
 
+/** What a task review's brief is built from; see {@link taskReviewBrief}. */
+export interface TaskReviewBriefInput {
+  /** The task's text, decoded from the published copy's bytes. */
+  readonly task: string
+  /** The include copies' paths, in the owner's order. */
+  readonly includeCopies: ReadonlyArray<string>
+  /**
+   * The supervisor worktree's HEAD as the task review's observation
+   * checked it; Codex reads the live worktree afterwards (dogfood-18a, the
+   * owner's ruling R4, F3).
+   */
+  readonly headRevision: Revision
+  /**
+   * Whether the worktree held changes beyond HEAD when the review's observation
+   * ran (owner ruling R4, F3).
+   */
+  readonly worktree: ReviewedWorktree
+  /**
+   * The task path's rulings in force, in task-ruling order (dogfood-18 owner
+   * ruling 3).
+   */
+  readonly rulings: ReadonlyArray<TaskRulingAdded>
+}
+
 /** What separates the lines of a paragraph. */
 const lineBreak = "\n"
 
@@ -90,30 +114,6 @@ const rulingsHeading = "Owner's task rulings (not to be reopened)"
 const rulingsIntroduction =
   "These rulings are the owner's, made on this task file. Each settles its\n" +
   "point: do not reopen it, and do not report again a finding it settles."
-
-/** What a task review's brief is built from; see {@link taskReviewBrief}. */
-export interface TaskReviewBriefInput {
-  /** The task's text, decoded from the published copy's bytes. */
-  readonly task: string
-  /** The include copies' paths, in the owner's order. */
-  readonly includeCopies: ReadonlyArray<string>
-  /**
-   * The supervisor worktree's HEAD as the task review's observation
-   * checked it; Codex reads the live worktree afterwards (dogfood-18a, the
-   * owner's ruling R4, F3).
-   */
-  readonly headRevision: Revision
-  /**
-   * Whether the worktree held changes beyond HEAD when the review's observation
-   * ran (owner ruling R4, F3).
-   */
-  readonly worktree: ReviewedWorktree
-  /**
-   * The task path's rulings in force, in task-ruling order (dogfood-18 owner
-   * ruling 3).
-   */
-  readonly rulings: ReadonlyArray<TaskRulingAdded>
-}
 
 /**
  * The task-review brief (dogfood-17 owner ruling 4): the lead sentence and

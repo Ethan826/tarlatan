@@ -32,6 +32,12 @@ import type { RestoreCommand } from "./restore-command-shape.ts"
 import { type Admitted, admit } from "./restore-admission.ts"
 import type { SessionContext } from "./session-context.ts"
 
+/** The log position after the request and the result of the restore. */
+interface Restored<Done, Held> {
+  readonly position: LogPosition
+  readonly result: Result.Result<Done, Held>
+}
+
 /**
  * Runs a restore command in the shared order (see the module comment) and
  * returns its complete result. Fails with `CommandRefused` when the rules
@@ -91,12 +97,6 @@ const restoreAdmitted = <
       result,
     })
   })
-
-/** The log position after the request and the result of the restore. */
-interface Restored<Done, Held> {
-  readonly position: LogPosition
-  readonly result: Result.Result<Done, Held>
-}
 
 /**
  * Publishes what the command publishes once the restore is complete, then

@@ -6,12 +6,6 @@
 // is undecodable.
 import { Result, Schema } from "effect"
 
-/** What git prints for a true setting. */
-const trueLine = "true\n"
-
-/** What git prints for a false setting. */
-const falseLine = "false\n"
-
 const configBoolUndecodableClass = Schema.TaggedError<ConfigBoolUndecodable>()
 /** Output that is not one canonical boolean line, with the reason. */
 export class ConfigBoolUndecodable extends configBoolUndecodableClass(
@@ -20,6 +14,12 @@ export class ConfigBoolUndecodable extends configBoolUndecodableClass(
     reason: Schema.String,
   },
 ) {}
+
+/** What git prints for a true setting. */
+const trueLine = "true\n"
+
+/** What git prints for a false setting. */
+const falseLine = "false\n"
 
 /**
  * Decodes `git config --type=bool --get`'s stdout: `true\n` is true and

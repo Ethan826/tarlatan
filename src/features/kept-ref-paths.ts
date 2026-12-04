@@ -12,21 +12,27 @@ const currentSegment = "."
 /** A path segment that names the parent directory. */
 const parentSegment = ".."
 
+/** The segments of the refs directory's own path: `refs`. */
+const refsDirectoryDepth = 1
+
 /**
- * A path's segments with empty and `.` segments dropped and each `..` removing
- * the one before it.
+ * The directory, relative to the common git directory, that holds the files
+ * backend's reflogs.
  */
-const normalizedSegments = (path: string): ReadonlyArray<string> =>
-  Arr.reduce(
-    String.split(path, segmentSeparator),
-    Arr.empty<string>(),
-    (kept, segment) =>
-      String.isEmpty(segment) || segment === currentSegment
-        ? kept
-        : segment === parentSegment
-          ? Arr.dropRight(kept, 1)
-          : Arr.append(kept, segment),
-  )
+const logsDirectory = "logs"
+
+/**
+ * The text `git worktree add` writes to every linked worktree's
+ * `commondir` file (gitrepository-layout(5)): the common directory as two
+ * levels up from the worktree's git directory `<common>/worktrees/<name>`.
+ */
+export const linkedCommonDirText = "../.."
+
+/**
+ * The directory under the common git directory that holds each linked
+ * worktree's git directory.
+ */
+export const worktreesDirectory = "worktrees"
 
 /**
  * Whether `ref` lies under `prefix`, such as `refs/tarlatan/<sessionId>/`,
@@ -78,15 +84,6 @@ export const guardedDirectoriesOf = (
     ),
   )
 
-/** The segments of the refs directory's own path: `refs`. */
-const refsDirectoryDepth = 1
-
-/**
- * The directory, relative to the common git directory, that holds the files
- * backend's reflogs.
- */
-const logsDirectory = "logs"
-
 /**
  * The directories, relative to the common git directory, that hold the
  * reflogs of `refs` on the files backend, which the close also checks for
@@ -117,12 +114,6 @@ export const hasDotSegment = (path: string): boolean =>
     (segment) => segment === currentSegment || segment === parentSegment,
   )
 
-/** `path` without one trailing slash. */
-const withoutTrailingSlash = (path: string): string =>
-  String.endsWith(segmentSeparator)(path)
-    ? String.slice(0, -String.length(segmentSeparator))(path)
-    : path
-
 /**
  * Whether `path` names the recorded common directory `recorded` as written
  * (review F5A, coordinator ruling R2): neither holds a `.` or `..` segment,
@@ -134,19 +125,6 @@ export const namesAsWritten = (recorded: string, path: string): boolean =>
   !hasDotSegment(recorded) &&
   !hasDotSegment(path) &&
   withoutTrailingSlash(path) === withoutTrailingSlash(recorded)
-
-/**
- * The text `git worktree add` writes to every linked worktree's
- * `commondir` file (gitrepository-layout(5)): the common directory as two
- * levels up from the worktree's git directory `<common>/worktrees/<name>`.
- */
-export const linkedCommonDirText = "../.."
-
-/**
- * The directory under the common git directory that holds each linked
- * worktree's git directory.
- */
-export const worktreesDirectory = "worktrees"
 
 /**
  * Whether `gitDir` is, as written, a linked worktree's git directory
@@ -174,3 +152,25 @@ export const isLinkedGitDirOf = (recorded: string, gitDir: string): boolean => {
 /** A ref's segments after `refs/tarlatan/`. */
 export const segmentsOf = (ref: string): ReadonlyArray<string> =>
   String.split(String.slice(String.length(keptRefRoot))(ref), segmentSeparator)
+
+/**
+ * A path's segments with empty and `.` segments dropped and each `..` removing
+ * the one before it.
+ */
+const normalizedSegments = (path: string): ReadonlyArray<string> =>
+  Arr.reduce(
+    String.split(path, segmentSeparator),
+    Arr.empty<string>(),
+    (kept, segment) =>
+      String.isEmpty(segment) || segment === currentSegment
+        ? kept
+        : segment === parentSegment
+          ? Arr.dropRight(kept, 1)
+          : Arr.append(kept, segment),
+  )
+
+/** `path` without one trailing slash. */
+const withoutTrailingSlash = (path: string): string =>
+  String.endsWith(segmentSeparator)(path)
+    ? String.slice(0, -String.length(segmentSeparator))(path)
+    : path

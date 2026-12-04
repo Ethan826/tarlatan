@@ -28,6 +28,12 @@ const missingCode = "ENOENT"
 const unknownReason = "unknown error"
 
 /**
+ * The file in a linked worktree's git directory that names the common git
+ * directory (gitrepository-layout(5)).
+ */
+const commonDirFile = "commondir"
+
+/**
  * The names of the loose refs under `prefix` (`refs/tarlatan/`, or a session's
  * prefix, each with its trailing slash): every regular file below
  * `<commonDir>/<prefix>`, a lock file left out, named as a ref. `for-each-ref`
@@ -71,28 +77,6 @@ export const readLooseRefNames = (
 }
 
 /**
- * Every loose ref name below `<commonDir>/<prefix>`, depth first; a failed
- * `readdir` or `lstat` throws. A regular file is a loose ref, and so is a
- * symbolic link, which is how the files backend stores a symbolic ref
- * under `core.preferSymlinkRefs` (git-config(1)); it is named, never
- * followed, so a dangling one is found as a dangling textual one is
- * (review 3 F3 re-review).
- */
-const looseNamesUnder = (
-  commonDir: string,
-  prefix: string,
-): ReadonlyArray<string> =>
-  Arr.flatMap(readdirSync(`${commonDir}/${prefix}`), (name) => {
-    const ref = `${prefix}${name}`
-    const stats = lstatSync(`${commonDir}/${ref}`)
-    if (stats.isDirectory()) return looseNamesUnder(commonDir, `${ref}/`)
-    return (stats.isFile() || stats.isSymbolicLink()) &&
-      !String.endsWith(lockSuffix)(name)
-      ? [ref]
-      : []
-  })
-
-/**
  * Whether any of `paths`, each relative to `commonDir`, is a symbolic
  * link, by `lstat`, which never follows one (review F3A): the keeper
  * deletes no ref whose loose location lies below a directory reached
@@ -125,12 +109,6 @@ export const anySymbolicLink = (
     }),
     Arr.some((linked) => linked),
   )
-
-/**
- * The file in a linked worktree's git directory that names the common git
- * directory (gitrepository-layout(5)).
- */
-const commonDirFile = "commondir"
 
 /**
  * The text of the `commondir` file in the worktree's git directory
@@ -188,16 +166,6 @@ export const allPlainDirectories = (
     Arr.every((plain) => plain),
   )
 
-/** Whether a thrown value is the file system's "no such file" error. */
-const isMissing = (cause: unknown): boolean =>
-  Predicate.hasProperty(cause, "code") && cause.code === missingCode
-
-/** A thrown value's message. */
-const reasonOf = (cause: unknown): string =>
-  Predicate.hasProperty(cause, "message") && Predicate.isString(cause.message)
-    ? cause.message
-    : unknownReason
-
 /** The path of `.git/info/exclude` in the common git directory `commonDir`. */
 export const excludePath = (commonDir: string): string =>
   `${commonDir}/info/exclude`
@@ -220,6 +188,38 @@ export const readExcludeDigest = (
     (bytes) => sha256Hex(Option.getOrElse(bytes, () => new Uint8Array())),
   )
 }
+
+/**
+ * Every loose ref name below `<commonDir>/<prefix>`, depth first; a failed
+ * `readdir` or `lstat` throws. A regular file is a loose ref, and so is a
+ * symbolic link, which is how the files backend stores a symbolic ref
+ * under `core.preferSymlinkRefs` (git-config(1)); it is named, never
+ * followed, so a dangling one is found as a dangling textual one is
+ * (review 3 F3 re-review).
+ */
+const looseNamesUnder = (
+  commonDir: string,
+  prefix: string,
+): ReadonlyArray<string> =>
+  Arr.flatMap(readdirSync(`${commonDir}/${prefix}`), (name) => {
+    const ref = `${prefix}${name}`
+    const stats = lstatSync(`${commonDir}/${ref}`)
+    if (stats.isDirectory()) return looseNamesUnder(commonDir, `${ref}/`)
+    return (stats.isFile() || stats.isSymbolicLink()) &&
+      !String.endsWith(lockSuffix)(name)
+      ? [ref]
+      : []
+  })
+
+/** Whether a thrown value is the file system's "no such file" error. */
+const isMissing = (cause: unknown): boolean =>
+  Predicate.hasProperty(cause, "code") && cause.code === missingCode
+
+/** A thrown value's message. */
+const reasonOf = (cause: unknown): string =>
+  Predicate.hasProperty(cause, "message") && Predicate.isString(cause.message)
+    ? cause.message
+    : unknownReason
 
 /**
  * The platform SHA-256 of `bytes`, as 64 lowercase hexadecimal digits (FIPS

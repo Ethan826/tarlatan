@@ -25,13 +25,6 @@ import { ChangesRequested, type StepOutcome } from "../domain/outcomes.ts"
 import { Role, type RoleClients, Roles } from "../domain/roles.ts"
 import { Window } from "../domain/window.ts"
 import { type QueueEntry } from "./review-queue.ts"
-
-/** The kinds of step the scheduler can launch. */
-export const CandidateKinds = {
-  Correction: "correction",
-  Review: "review",
-  Implement: "implement",
-} as const
 /** A candidate's kind, one of {@link CandidateKinds}. */
 export type CandidateKind = (typeof CandidateKinds)[keyof typeof CandidateKinds]
 
@@ -70,12 +63,6 @@ export class RefusedByPacing extends Schema.TaggedClass<RefusedByPacing>()(
     windows: Schema.Array(Window),
   },
 ) {}
-const refusedByAllocationClass = Schema.TaggedClass<RefusedByAllocation>()
-/** Rule 2 (allocations) refuses the candidate. */
-export class RefusedByAllocation extends refusedByAllocationClass(
-  "RefusedByAllocation",
-  {},
-) {}
 /** Admission's verdict on one candidate. */
 export type Verdict = Admits | RefusedByPacing | RefusedByAllocation
 
@@ -88,20 +75,6 @@ export interface ScheduleContext {
   /** Admission's verdict, computed from the ledger without writing. */
   readonly verdict: (candidate: Candidate) => Verdict
 }
-
-/** Launch `candidate`. */
-export class Launch extends Schema.TaggedClass<Launch>()("Launch", {
-  candidate: Schema.Struct({
-    kind: Schema.Literals([
-      CandidateKinds.Correction,
-      CandidateKinds.Review,
-      CandidateKinds.Implement,
-    ]),
-    tranche: TrancheId,
-    role: Role,
-    provider: Client,
-  }),
-}) {}
 /** Create a quota hold for `provider` on `windows`. */
 export class HoldQuota extends Schema.TaggedClass<HoldQuota>()("HoldQuota", {
   provider: Client,
@@ -118,6 +91,65 @@ export class EndNotConverged extends Schema.TaggedClass<EndNotConverged>()(
 ) {}
 /** The scheduler's decision. */
 export type ScheduleDecision = Launch | HoldQuota | Wait | EndNotConverged
+
+/** The kinds of step the scheduler can launch. */
+export const CandidateKinds = {
+  Correction: "correction",
+  Review: "review",
+  Implement: "implement",
+} as const
+
+/** Launch `candidate`. */
+export class Launch extends Schema.TaggedClass<Launch>()("Launch", {
+  candidate: Schema.Struct({
+    kind: Schema.Literals([
+      CandidateKinds.Correction,
+      CandidateKinds.Review,
+      CandidateKinds.Implement,
+    ]),
+    tranche: TrancheId,
+    role: Role,
+    provider: Client,
+  }),
+}) {}
+const refusedByAllocationClass = Schema.TaggedClass<RefusedByAllocation>()
+/** Rule 2 (allocations) refuses the candidate. */
+export class RefusedByAllocation extends refusedByAllocationClass(
+  "RefusedByAllocation",
+  {},
+) {}
+
+/**
+ * The project's next step: wait while a hold blocks every launch; end the
+ * head tranche not converged when its rounds are used up; otherwise order
+ * the candidates and launch, hold or wait as described above.
+ */
+export const schedule = (
+  view: ProjectView,
+  context: ScheduleContext,
+): ScheduleDecision => {
+  if (view.blockedForAll) return new Wait()
+  const head = Arr.head(view.queue)
+  if (Option.isSome(head) && changesRequested(view)) {
+    if (view.correctionRounds >= view.maxCorrectionRounds)
+      return new EndNotConverged({ tranche: head.value.tranche })
+    return pick(
+      [
+        candidate(
+          view,
+          CandidateKinds.Correction,
+          head.value.tranche,
+          Roles.Corrector,
+        ),
+      ],
+      context,
+    )
+  }
+  return pick(
+    Arr.sort(ordinaryCandidates(view), byResetThenReview(context)),
+    context,
+  )
+}
 
 const candidate = (
   view: ProjectView,
@@ -201,37 +233,5 @@ const pick = (
         ),
     ),
     (): ScheduleDecision => new Wait(),
-  )
-}
-
-/**
- * The project's next step: wait while a hold blocks every launch; end the
- * head tranche not converged when its rounds are used up; otherwise order
- * the candidates and launch, hold or wait as described above.
- */
-export const schedule = (
-  view: ProjectView,
-  context: ScheduleContext,
-): ScheduleDecision => {
-  if (view.blockedForAll) return new Wait()
-  const head = Arr.head(view.queue)
-  if (Option.isSome(head) && changesRequested(view)) {
-    if (view.correctionRounds >= view.maxCorrectionRounds)
-      return new EndNotConverged({ tranche: head.value.tranche })
-    return pick(
-      [
-        candidate(
-          view,
-          CandidateKinds.Correction,
-          head.value.tranche,
-          Roles.Corrector,
-        ),
-      ],
-      context,
-    )
-  }
-  return pick(
-    Arr.sort(ordinaryCandidates(view), byResetThenReview(context)),
-    context,
   )
 }

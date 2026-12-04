@@ -14,6 +14,9 @@ export class StateFileFailed extends Schema.TaggedError<StateFileFailed>()(
   },
 ) {}
 
+/** The reason recorded when a thrown value carries no message. */
+const unknownReason = "unknown error"
+
 /** Runs a file call, turning what it throws into {@link StateFileFailed}. */
 export const attempt = <A>(
   path: string,
@@ -29,6 +32,3 @@ export const reasonOf = (cause: unknown): string =>
   Predicate.hasProperty(cause, "message") && Predicate.isString(cause.message)
     ? cause.message
     : unknownReason
-
-/** The reason recorded when a thrown value carries no message. */
-const unknownReason = "unknown error"

@@ -25,6 +25,16 @@ import { recordedWorktree } from "./worktree-reading.ts"
 import { CommandRefused } from "./session-errors.ts"
 import type { WorktreeRequest } from "./worktree.ts"
 
+/** What `worktree create` runs over. */
+export interface WorktreeCommandCapabilities<E> {
+  readonly log: ProjectLog
+  readonly lock: Effect.Effect<void, LockHeld | ProjectLogError, Scope.Scope>
+  /** The creation: production passes `worktreeProgram`'s `createWorktree`. */
+  readonly create: (
+    request: WorktreeRequest,
+  ) => Effect.Effect<WorktreeCreated, E>
+}
+
 const worktreeAlreadyRecordedClass =
   Schema.TaggedError<WorktreeAlreadyRecorded>()
 
@@ -35,16 +45,6 @@ export class WorktreeAlreadyRecorded extends worktreeAlreadyRecordedClass(
   "WorktreeAlreadyRecorded",
   { path: Schema.String },
 ) {}
-
-/** What `worktree create` runs over. */
-export interface WorktreeCommandCapabilities<E> {
-  readonly log: ProjectLog
-  readonly lock: Effect.Effect<void, LockHeld | ProjectLogError, Scope.Scope>
-  /** The creation: production passes `worktreeProgram`'s `createWorktree`. */
-  readonly create: (
-    request: WorktreeRequest,
-  ) => Effect.Effect<WorktreeCreated, E>
-}
 
 /**
  * Creates and records the supervisor worktree (see the module comment).

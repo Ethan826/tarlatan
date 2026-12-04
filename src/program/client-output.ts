@@ -25,6 +25,9 @@ import { ClaudeDecoded, CodexDecoded } from "../features/step-outcome.ts"
 import { strictUtf8 } from "../runtime/strict-utf8.ts"
 import { FileNotUtf8 } from "./session-errors.ts"
 
+/** A stdout line parsed once as an event envelope, or why it is malformed. */
+type ParsedLine = Result.Result<EventEnvelope, string>
+
 /**
  * Claude's stream-json lines as classification reads them: the last
  * `result` event, the malformed lines, and the windows the last
@@ -97,9 +100,6 @@ export const utf8Bytes = (text: string) =>
  */
 export const strictText = (path: string, bytes: Uint8Array) =>
   Effect.fromOption(strictUtf8(bytes), () => new FileNotUtf8({ path }))
-
-/** A stdout line parsed once as an event envelope, or why it is malformed. */
-type ParsedLine = Result.Result<EventEnvelope, string>
 
 /**
  * Each stdout line parsed once; one that is not UTF-8, not JSON or not an event

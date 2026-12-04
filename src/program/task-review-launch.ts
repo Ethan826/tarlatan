@@ -15,6 +15,15 @@ import type { TaskReviewFiles } from "./task-review-files.ts"
 import { recordedTaskReview } from "./task-review-record.ts"
 import type { TaskReviewContext } from "./task-review-context.ts"
 
+/** What steps 6 to 8 run with. */
+export interface LaunchInput {
+  readonly intended: TaskReviewIntended
+  readonly files: TaskReviewFiles
+  readonly position: LogPosition
+  readonly brief: string
+  readonly worktree: string
+}
+
 /**
  * Step 6's launch: the two staging files made empty at mode 0600 first,
  * then Codex in the worktree with the review profile and the reviewer's
@@ -67,15 +76,6 @@ const clientStarted = (context: TaskReviewContext, input: LaunchInput) => {
     rawPath: input.files.streaming,
   })
   return Effect.mapError(started, (failed) => briefRedacted(failed, input))
-}
-
-/** What steps 6 to 8 run with. */
-export interface LaunchInput {
-  readonly intended: TaskReviewIntended
-  readonly files: TaskReviewFiles
-  readonly position: LogPosition
-  readonly brief: string
-  readonly worktree: string
 }
 
 /**

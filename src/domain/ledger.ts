@@ -8,10 +8,6 @@ import { Record, Schema, type Effect } from "effect"
 import { GrantId, LedgerSeq } from "./ids.ts"
 import { LedgerRowKinds, LedgerRow } from "./ledger-rows.ts"
 
-/** The row kinds' names, for building the store's tables. */
-export const ledgerRowKindNames: ReadonlyArray<string> =
-  Record.values(LedgerRowKinds)
-
 /** A stored row with the ledger-wide sequence number it was written at. */
 export interface LedgerEntry {
   readonly seq: LedgerSeq
@@ -95,3 +91,7 @@ export interface LedgerStore {
     body: (tx: LedgerTx) => Effect.Effect<A, E>,
   ) => Effect.Effect<A, E | LedgerBusy | LedgerError>
 }
+
+/** The row kinds' names, for building the store's tables. */
+export const ledgerRowKindNames: ReadonlyArray<string> =
+  Record.values(LedgerRowKinds)

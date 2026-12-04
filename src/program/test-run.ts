@@ -50,6 +50,12 @@ import { type Launched, launchedFrom } from "./test-run-launch.ts"
 import { printRun } from "./test-run-print.ts"
 import type { Printed } from "./test-run-print.ts"
 
+/** Where a run's output goes: its directory and the open output file. */
+interface RunFiles {
+  readonly runDirectory: string
+  readonly output: number
+}
+
 /** The words before the agent's: Node's path and the script's. */
 const leadingWords = 2
 
@@ -145,12 +151,6 @@ const startedRun = (
     })
     return { name: Option.some(run.spec.name), tail, verdict } satisfies Printed
   })
-
-/** Where a run's output goes: its directory and the open output file. */
-interface RunFiles {
-  readonly runDirectory: string
-  readonly output: number
-}
 
 /** Runs the group over the files, within the run's time limit and graces. */
 const groupEnded = (

@@ -16,6 +16,15 @@ import {
 } from "effect"
 import { Revision } from "../domain/ids.ts"
 
+const commitTreeUndecodableClass = Schema.TaggedError<CommitTreeUndecodable>()
+/** A raw commit whose tree does not decode, with the reason. */
+export class CommitTreeUndecodable extends commitTreeUndecodableClass(
+  "CommitTreeUndecodable",
+  {
+    reason: Schema.String,
+  },
+) {}
+
 /** The byte that ends each header line. */
 const lineEnd = "\n"
 
@@ -35,17 +44,6 @@ const TreeLine = Schema.String.check(Schema.isStartingWith(treeHeader)).pipe(
     }),
   ),
 )
-
-const decodeTreeLine = Schema.decodeUnknownResult(TreeLine)
-
-const commitTreeUndecodableClass = Schema.TaggedError<CommitTreeUndecodable>()
-/** A raw commit whose tree does not decode, with the reason. */
-export class CommitTreeUndecodable extends commitTreeUndecodableClass(
-  "CommitTreeUndecodable",
-  {
-    reason: Schema.String,
-  },
-) {}
 
 /**
  * The tree id the raw commit `output` records on its first line, whether
@@ -74,3 +72,5 @@ export const decodeCommitTree = (
         ),
     },
   )
+
+const decodeTreeLine = Schema.decodeUnknownResult(TreeLine)

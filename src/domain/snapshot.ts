@@ -52,22 +52,6 @@ export class ObservedAbsent extends Schema.TaggedClass<ObservedAbsent>()(
   "ObservedAbsent",
   { path: GitText },
 ) {}
-
-const observedUnreadableClass = Schema.TaggedClass<ObservedUnreadable>()
-/** The path could not be inspected or read, with the error's message. */
-export class ObservedUnreadable extends observedUnreadableClass(
-  "ObservedUnreadable",
-  { path: GitText, reason: Schema.String },
-) {}
-
-/** What Runtime found at one tree entry's path; see {@link ObservedEntry}. */
-export const ObservedEntry = Schema.Union([
-  ObservedRegular,
-  ObservedLink,
-  ObservedOther,
-  ObservedAbsent,
-  ObservedUnreadable,
-])
 /**
  * What was on disk at a path, read with `lstat`, never through a link at
  * the path itself; the directories above it are trusted to stay put
@@ -91,25 +75,6 @@ export class EntryNotObserved extends Schema.TaggedClass<EntryNotObserved>()(
 ) {}
 
 /**
- * The path holds the wrong kind: not a regular file for mode 100644 or
- * 100755, not a symbolic link for 120000, or nothing, or unreadable.
- */
-export class KindMismatch extends Schema.TaggedClass<KindMismatch>()(
-  "KindMismatch",
-  { entry: TreeEntry, found: ObservedEntry },
-) {}
-
-const executableMismatchClass = Schema.TaggedClass<ExecutableMismatch>()
-/**
- * A regular file whose executable bit, shown here as found, disagrees with the
- * entry's mode.
- */
-export class ExecutableMismatch extends executableMismatchClass(
-  "ExecutableMismatch",
-  { entry: TreeEntry, executable: Schema.Boolean },
-) {}
-
-/**
  * The blob id of the bytes on disk (a file's content or a link's text),
  * shown here, differs from the entry's object id: git converted the
  * content while staging it, or the path changed after staging.
@@ -118,37 +83,8 @@ export class ContentMismatch extends Schema.TaggedClass<ContentMismatch>()(
   "ContentMismatch",
   { entry: TreeEntry, blob: BlobHex },
 ) {}
-
-/** One failed raw check; see {@link SnapshotMismatch}. */
-export const SnapshotMismatch = Schema.Union([
-  ModeRefused,
-  EntryNotObserved,
-  KindMismatch,
-  ExecutableMismatch,
-  ContentMismatch,
-])
 /** One tree entry that the bytes on disk do not support. */
 export type SnapshotMismatch = typeof SnapshotMismatch.Type
-
-const snapshotConsistentClass = Schema.TaggedClass<SnapshotConsistent>()
-/** Every entry of the tree matched what is on disk. */
-export class SnapshotConsistent extends snapshotConsistentClass(
-  "SnapshotConsistent",
-  {},
-) {}
-
-const snapshotInconsistentClass = Schema.TaggedClass<SnapshotInconsistent>()
-/** At least one entry did not match; every mismatch, in tree order. */
-export class SnapshotInconsistent extends snapshotInconsistentClass(
-  "SnapshotInconsistent",
-  { mismatches: Schema.Array(SnapshotMismatch) },
-) {}
-
-/** The raw checks' verdict on one staged tree; see {@link SnapshotVerdict}. */
-export const SnapshotVerdict = Schema.Union([
-  SnapshotConsistent,
-  SnapshotInconsistent,
-])
 /** Whether the staged tree is exactly what is on disk. */
 export type SnapshotVerdict = typeof SnapshotVerdict.Type
 
@@ -172,6 +108,76 @@ export class ReviewStale extends Schema.TaggedClass<ReviewStale>()(
 export const ReviewCurrency = Schema.Union([ReviewCurrent, ReviewStale])
 /** Whether a review still applies to the worktree's current tree. */
 export type ReviewCurrency = typeof ReviewCurrency.Type
+
+const observedUnreadableClass = Schema.TaggedClass<ObservedUnreadable>()
+/** The path could not be inspected or read, with the error's message. */
+export class ObservedUnreadable extends observedUnreadableClass(
+  "ObservedUnreadable",
+  { path: GitText, reason: Schema.String },
+) {}
+
+/** What Runtime found at one tree entry's path; see {@link ObservedEntry}. */
+export const ObservedEntry = Schema.Union([
+  ObservedRegular,
+  ObservedLink,
+  ObservedOther,
+  ObservedAbsent,
+  ObservedUnreadable,
+])
+
+/**
+ * The path holds the wrong kind: not a regular file for mode 100644 or
+ * 100755, not a symbolic link for 120000, or nothing, or unreadable.
+ */
+export class KindMismatch extends Schema.TaggedClass<KindMismatch>()(
+  "KindMismatch",
+  { entry: TreeEntry, found: ObservedEntry },
+) {}
+
+const executableMismatchClass = Schema.TaggedClass<ExecutableMismatch>()
+/**
+ * A regular file whose executable bit, shown here as found, disagrees with the
+ * entry's mode.
+ */
+export class ExecutableMismatch extends executableMismatchClass(
+  "ExecutableMismatch",
+  { entry: TreeEntry, executable: Schema.Boolean },
+) {}
+
+/** One failed raw check; see {@link SnapshotMismatch}. */
+export const SnapshotMismatch = Schema.Union([
+  ModeRefused,
+  EntryNotObserved,
+  KindMismatch,
+  ExecutableMismatch,
+  ContentMismatch,
+])
+
+/** The staged tree failed the raw checks: the tree id and every mismatch. */
+export class SnapshotRefused extends Schema.TaggedError<SnapshotRefused>()(
+  "SnapshotRefused",
+  { tree: Revision, mismatches: Schema.Array(SnapshotMismatch) },
+) {}
+
+const snapshotConsistentClass = Schema.TaggedClass<SnapshotConsistent>()
+/** Every entry of the tree matched what is on disk. */
+export class SnapshotConsistent extends snapshotConsistentClass(
+  "SnapshotConsistent",
+  {},
+) {}
+
+const snapshotInconsistentClass = Schema.TaggedClass<SnapshotInconsistent>()
+/** At least one entry did not match; every mismatch, in tree order. */
+export class SnapshotInconsistent extends snapshotInconsistentClass(
+  "SnapshotInconsistent",
+  { mismatches: Schema.Array(SnapshotMismatch) },
+) {}
+
+/** The raw checks' verdict on one staged tree; see {@link SnapshotVerdict}. */
+export const SnapshotVerdict = Schema.Union([
+  SnapshotConsistent,
+  SnapshotInconsistent,
+])
 
 const objectFormatRefusedClass =
   Schema.TaggedError<SnapshotObjectFormatRefused>()
@@ -203,10 +209,4 @@ const snapshotIndexFailedClass = Schema.TaggedError<SnapshotIndexFailed>()
 export class SnapshotIndexFailed extends snapshotIndexFailedClass(
   "SnapshotIndexFailed",
   { stateDirectory: Schema.String, reason: Schema.String },
-) {}
-
-/** The staged tree failed the raw checks: the tree id and every mismatch. */
-export class SnapshotRefused extends Schema.TaggedError<SnapshotRefused>()(
-  "SnapshotRefused",
-  { tree: Revision, mismatches: Schema.Array(SnapshotMismatch) },
 ) {}

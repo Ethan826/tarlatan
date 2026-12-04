@@ -20,16 +20,6 @@ import {
 } from "../domain/task-rulings.ts"
 
 /**
- * The order of task ruling ids by their number: a shorter id first, then
- * the same length compared as text, which for digits with no leading zero
- * is numeric order, so `T9` comes before `T10`.
- */
-const byNumber: Order.Order<TaskRulingId> = Order.combine(
-  Order.mapInput(Order.Number, (id: TaskRulingId) => String.length(id)),
-  Order.mapInput(Order.String, (id: TaskRulingId): string => id),
-)
-
-/**
  * Every task ruling of `taskPath` in `events`, in log order, the paths
  * compared with letter case folded, as `reviewsOfPath` compares a task
  * review's (dogfood-18 owner ruling 1): one file named in two letter cases
@@ -166,6 +156,16 @@ export const rulingsShown = (
         text: ruling.text,
       }),
   )
+
+/**
+ * The order of task ruling ids by their number: a shorter id first, then
+ * the same length compared as text, which for digits with no leading zero
+ * is numeric order, so `T9` comes before `T10`.
+ */
+const byNumber: Order.Order<TaskRulingId> = Order.combine(
+  Order.mapInput(Order.Number, (id: TaskRulingId) => String.length(id)),
+  Order.mapInput(Order.String, (id: TaskRulingId): string => id),
+)
 
 /**
  * `rulingId` judged as the target of `--supersedes` among the path's `rulings`.

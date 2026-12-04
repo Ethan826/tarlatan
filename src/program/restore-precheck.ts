@@ -32,6 +32,13 @@ import {
 } from "./restore-site.ts"
 import { listed } from "./snapshot-steps.ts"
 
+/** What the ignore-file pre-checks compare: the git runner, key and tree. */
+interface IgnoreReads {
+  readonly run: RunGit
+  readonly key: PathKey
+  readonly tree: ReturnType<typeof freshTree>
+}
+
 /**
  * The pre-checks over the process call `start`, judging attribute sources
  * under `allowance`, for git's HOME `home` (see the module comment).
@@ -96,13 +103,6 @@ const headAtBase = (run: RunGit, site: RestoreSite) =>
         refused(`HEAD ${head} is not the session's base ${site.base}`),
       )
   })
-
-/** What the ignore-file pre-checks compare: the git runner, key and tree. */
-interface IgnoreReads {
-  readonly run: RunGit
-  readonly key: PathKey
-  readonly tree: ReturnType<typeof freshTree>
-}
 
 /**
  * Pre-check 1 on the `.gitignore` files: no two paths of one tree are one

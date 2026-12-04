@@ -67,7 +67,7 @@ export const nowMono = { bootId: boot, micros: 30 * minuteMicros }
  * at most 14,929 ms under load averages of 39 to 145. The 236 starts are
  * not yet measured; in proportion they would take about 45,000 ms under
  * that load. The same value as `endToEndMillis`, the ceiling
- * (production-harness.ts).
+ * (production-harness-clients.ts).
  */
 export const repositoryHarnessMillis = 60_000
 

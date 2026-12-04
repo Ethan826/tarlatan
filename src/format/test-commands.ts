@@ -57,6 +57,41 @@ export type CheckedTestCommand = WrittenTestCommand & {
   readonly command: readonly [string, ...Array<string>]
 }
 
+/** The field as decoded: commands whose rules passed. */
+export type TestCommandsField = typeof TestCommandsField.Type
+
+/**
+ * The first entry whose shape is malformed, such as a `command` that is a
+ * string, naming it by index and, when it has a string `name`, by name
+ * (correction 3, finding F6), with the decoder's own reason.
+ */
+export const testCommandsShapeRefusal = (
+  entries: ReadonlyArray<unknown>,
+): Option.Option<string> =>
+  Arr.head(Arr.getSomes(Arr.map(entries, shapeRefusal)))
+
+/** The decoded field as configured test commands, every default filled in. */
+export const configuredTestCommands = (
+  entries: TestCommandsField,
+): ReadonlyArray<ConfiguredTestCommand> =>
+  Arr.map(entries, (entry) => ({ ...draftOf(entry), command: entry.command }))
+
+/**
+ * The first refusal of a test command list, naming the entry by index and
+ * name, or none when it passes (dogfood-11 ruling 1). Entries are checked
+ * in order, each field in order: the name, the argv and its program, the
+ * patterns, `env`, the time limit, `maxFiles` and `writablePaths`. Then a
+ * name listed twice is refused.
+ */
+export const testCommandsRefusal = (
+  commands: ReadonlyArray<TestCommandDraft>,
+): Option.Option<string> =>
+  Option.orElse(Arr.head(Arr.getSomes(Arr.map(commands, entryRefusal))), () =>
+    duplicateName(commands),
+  )
+
+// The functions below stay above `TestCommandsField`, which is built from
+// them as the module loads.
 /** Narrows a list the rules passed: every command's argv is non-empty. */
 const haveCommands = (
   entries: ReadonlyArray<WrittenTestCommand>,
@@ -80,34 +115,6 @@ const areWritten = (
   entries: ReadonlyArray<unknown>,
 ): entries is ReadonlyArray<WrittenTestCommand> =>
   Arr.every(entries, Schema.is(WrittenTestCommand))
-
-/**
- * The first entry whose shape is malformed, such as a `command` that is a
- * string, naming it by index and, when it has a string `name`, by name
- * (correction 3, finding F6), with the decoder's own reason.
- */
-export const testCommandsShapeRefusal = (
-  entries: ReadonlyArray<unknown>,
-): Option.Option<string> =>
-  Arr.head(Arr.getSomes(Arr.map(entries, shapeRefusal)))
-
-/**
- * Why the entry at `index` has no written command's shape, naming it, if it has
- * none.
- */
-const shapeRefusal = (entry: unknown, index: number): Option.Option<string> =>
-  Option.map(
-    Result.getFailure(decodeWritten(entry)),
-    (error) =>
-      `the test command at index ${globalThis.String(index)}` +
-      `${nameOf(entry)} is malformed: ${String.trim(error.message)}`,
-  )
-
-/** ` ("name")` for an entry whose `name` is a string; empty otherwise. */
-const nameOf = (entry: unknown): string =>
-  Predicate.hasProperty(entry, "name") && Predicate.isString(entry.name)
-    ? ` (${Formatter.formatJson(entry.name)})`
-    : ""
 
 /**
  * The `testCommands` field of the configuration: a list refused whole,
@@ -135,28 +142,23 @@ export const TestCommandsField = Schema.Array(Schema.Unknown)
   )
   .pipe(Schema.refine(haveCommands))
 
-/** The field as decoded: commands whose rules passed. */
-export type TestCommandsField = typeof TestCommandsField.Type
-
-/** The decoded field as configured test commands, every default filled in. */
-export const configuredTestCommands = (
-  entries: TestCommandsField,
-): ReadonlyArray<ConfiguredTestCommand> =>
-  Arr.map(entries, (entry) => ({ ...draftOf(entry), command: entry.command }))
-
 /**
- * The first refusal of a test command list, naming the entry by index and
- * name, or none when it passes (dogfood-11 ruling 1). Entries are checked
- * in order, each field in order: the name, the argv and its program, the
- * patterns, `env`, the time limit, `maxFiles` and `writablePaths`. Then a
- * name listed twice is refused.
+ * Why the entry at `index` has no written command's shape, naming it, if it has
+ * none.
  */
-export const testCommandsRefusal = (
-  commands: ReadonlyArray<TestCommandDraft>,
-): Option.Option<string> =>
-  Option.orElse(Arr.head(Arr.getSomes(Arr.map(commands, entryRefusal))), () =>
-    duplicateName(commands),
+const shapeRefusal = (entry: unknown, index: number): Option.Option<string> =>
+  Option.map(
+    Result.getFailure(decodeWritten(entry)),
+    (error) =>
+      `the test command at index ${globalThis.String(index)}` +
+      `${nameOf(entry)} is malformed: ${String.trim(error.message)}`,
   )
+
+/** ` ("name")` for an entry whose `name` is a string; empty otherwise. */
+const nameOf = (entry: unknown): string =>
+  Predicate.hasProperty(entry, "name") && Predicate.isString(entry.name)
+    ? ` (${Formatter.formatJson(entry.name)})`
+    : ""
 
 /**
  * A written command with its defaults: `env` `{}`, `maxFiles` 50,

@@ -3,7 +3,7 @@
 // `correct` shows; from a rejected review to the earlier implementation
 // it clears the rejection.
 // Split from back-up-repository.test.ts; its full header is in
-// back-up-repository.test.ts.
+// back-up-repository-restore.test.ts.
 import { atTheLimit } from "./back-up-repository-fixtures.ts"
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"

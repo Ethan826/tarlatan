@@ -18,7 +18,7 @@ import type {
 } from "../domain/store-version.ts"
 
 /** The version a {@link LogReader} read at its open. */
-export interface LogReaderVersion {
+interface LogReaderVersion {
   /**
    * The log's format version as its header read at the open, decoded as an
    * integer: 0 for a log v0.1.0 wrote and no writer has stamped since, 1

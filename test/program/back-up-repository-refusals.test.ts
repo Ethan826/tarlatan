@@ -2,7 +2,7 @@
 // and `close --abandoned` closes with the refs kept; a pre-check refusal
 // appends nothing and leaves the files as they were.
 // Split from back-up-repository.test.ts; its full header is in
-// back-up-repository.test.ts.
+// back-up-repository-restore.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Exit, Option, Schema } from "effect"
 import {

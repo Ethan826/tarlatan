@@ -11,14 +11,6 @@ import { Role } from "./roles.ts"
 import { SessionCommand, SessionId } from "./session.ts"
 
 /**
- * What `next` judges `overrule` with when it has no finding id to offer:
- * the literal placeholder, bare (dogfood-14 owner ruling 3, the owner's
- * ruling R8). Domain holds it because Features judges with it and Format
- * prints it as it is.
- */
-export const placeholderFindingId = "<findingId>"
-
-/**
  * One finding of the awaited review as `next` and `status` show it
  * (dogfood-14 owner rulings 4 and 7): its qualified id,
  * `<reviewOpId>:<findingId>`, which `overrule` takes, its severity as the
@@ -85,6 +77,36 @@ export class NextAllowed extends Schema.TaggedClass<NextAllowed>()(
   {},
 ) {}
 
+/**
+ * The rules refuse the command now; `refusals` are the tags of their reasons,
+ * in the rules' order.
+ */
+export class NextRefused extends Schema.TaggedClass<NextRefused>()(
+  "NextRefused",
+  {
+    refusals: Schema.NonEmptyArray(Schema.String),
+  },
+) {}
+/** A verdict `next` shows; see {@link NextVerdict}. */
+export type NextVerdict = typeof NextVerdict.Type
+/** One line of `next`'s verdicts; see {@link NextLine}. */
+export type NextLine = typeof NextLine.Type
+
+/**
+ * The state directory has no project log, so there is no state to judge
+ * commands in: `next` names the directory and the log it looked for, as
+ * `status` does, and judges nothing.
+ */
+export class NextStateMissing extends Schema.TaggedClass<NextStateMissing>()(
+  "NextStateMissing",
+  {
+    stateDir: Schema.String,
+    logPath: Schema.String,
+  },
+) {}
+/** What `next` reports; see {@link NextReport}. */
+export type NextReport = typeof NextReport.Type
+
 const nextAllowedWithWaiveClass = Schema.TaggedClass<NextAllowedWithWaive>()
 /**
  * The rules allow the launch only through the waiver step: a quota hold
@@ -96,25 +118,12 @@ export class NextAllowedWithWaive extends nextAllowedWithWaiveClass(
   {},
 ) {}
 
-/**
- * The rules refuse the command now; `refusals` are the tags of their reasons,
- * in the rules' order.
- */
-export class NextRefused extends Schema.TaggedClass<NextRefused>()(
-  "NextRefused",
-  {
-    refusals: Schema.NonEmptyArray(Schema.String),
-  },
-) {}
-
 /** A verdict `next` shows; see the members. */
 export const NextVerdict = Schema.Union([
   NextAllowed,
   NextAllowedWithWaive,
   NextRefused,
 ])
-/** A verdict `next` shows; see {@link NextVerdict}. */
-export type NextVerdict = typeof NextVerdict.Type
 
 /**
  * One command, with the arguments `next` judged it with, and the rules'
@@ -140,21 +149,6 @@ export class NoIncompleteAttempt extends noIncompleteAttemptClass(
 
 /** One line of `next`'s verdicts; see the members. */
 export const NextLine = Schema.Union([JudgedCommand, NoIncompleteAttempt])
-/** One line of `next`'s verdicts; see {@link NextLine}. */
-export type NextLine = typeof NextLine.Type
-
-/**
- * The state directory has no project log, so there is no state to judge
- * commands in: `next` names the directory and the log it looked for, as
- * `status` does, and judges nothing.
- */
-export class NextStateMissing extends Schema.TaggedClass<NextStateMissing>()(
-  "NextStateMissing",
-  {
-    stateDir: Schema.String,
-    logPath: Schema.String,
-  },
-) {}
 
 /**
  * Where the session stands and what its rules allow (dogfood-14 owner
@@ -181,5 +175,11 @@ export class NextSummary extends Schema.TaggedClass<NextSummary>()(
 
 /** What `next` reports; see the members. */
 export const NextReport = Schema.Union([NextStateMissing, NextSummary])
-/** What `next` reports; see {@link NextReport}. */
-export type NextReport = typeof NextReport.Type
+
+/**
+ * What `next` judges `overrule` with when it has no finding id to offer:
+ * the literal placeholder, bare (dogfood-14 owner ruling 3, the owner's
+ * ruling R8). Domain holds it because Features judges with it and Format
+ * prints it as it is.
+ */
+export const placeholderFindingId = "<findingId>"

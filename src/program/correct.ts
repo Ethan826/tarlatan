@@ -105,6 +105,15 @@ export type CorrectFailure =
   | TestLaunchFailure
   | Cause.NoSuchElementError
 
+/** What a correction reads before its launch is prepared. */
+interface CorrectionInputs {
+  readonly tree: Revision
+  readonly review: AwaitingHandoff
+  readonly reviewedTree: Revision
+  readonly findings: { readonly text: string; readonly sha256: Sha256 }
+  readonly edit: SessionAttempt
+}
+
 /** Runs `correct` (see attempt.ts for the protocol and its failures). */
 export const correct = (context: SessionContext, options: CorrectOptions) =>
   runAttempt(context, correctPlan(context, options))
@@ -188,15 +197,6 @@ const prepared = (
       admitted: launch.admitted,
     }
   })
-
-/** What a correction reads before its launch is prepared. */
-interface CorrectionInputs {
-  readonly tree: Revision
-  readonly review: AwaitingHandoff
-  readonly reviewedTree: Revision
-  readonly findings: { readonly text: string; readonly sha256: Sha256 }
-  readonly edit: SessionAttempt
-}
 
 /**
  * The snapshot's tree, the awaited review, its reviewed tree, the owner's

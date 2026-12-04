@@ -9,8 +9,6 @@ import { Hold, WorktreeKind } from "./holds.ts"
 import { Revision, TrancheId } from "./ids.ts"
 import { TrancheEnd } from "./outcomes.ts"
 
-const pathText = Schema.String.check(Schema.isNonEmpty())
-
 /**
  * A tranche result waiting for review: implemented from `trancheBase` to
  * `revision` (design "Review queue").
@@ -34,35 +32,6 @@ export class Unwound extends Schema.TaggedClass<Unwound>()("Unwound", {
 export class TrancheEnded extends Schema.TaggedClass<TrancheEnded>()(
   "TrancheEnded",
   { tranche: TrancheId, end: TrancheEnd },
-) {}
-
-/**
- * The project is bound to the ledger at `path` (design "Where the ledger
- * lives").
- */
-export class LedgerBound extends Schema.TaggedClass<LedgerBound>()(
-  "LedgerBound",
-  { path: pathText },
-) {}
-
-/**
- * About to create the supervisor worktree at `path` on `branch` from `base`.
- */
-export class WorktreeIntended extends Schema.TaggedClass<WorktreeIntended>()(
-  "WorktreeIntended",
-  { path: pathText, branch: pathText, base: Revision },
-) {}
-
-/** The supervisor worktree exists, with its resolved git directories. */
-export class WorktreeCreated extends Schema.TaggedClass<WorktreeCreated>()(
-  "WorktreeCreated",
-  {
-    path: pathText,
-    branch: pathText,
-    gitDir: pathText,
-    commonDir: pathText,
-    base: Revision,
-  },
 ) {}
 
 /** The supervisor worktree was moved onto `base`. */
@@ -98,4 +67,35 @@ export class RequestCompleted extends Schema.TaggedClass<RequestCompleted>()(
 export class HoldCreated extends Schema.TaggedClass<HoldCreated>()(
   "HoldCreated",
   { hold: Hold },
+) {}
+
+const pathText = Schema.String.check(Schema.isNonEmpty())
+
+/**
+ * The project is bound to the ledger at `path` (design "Where the ledger
+ * lives").
+ */
+export class LedgerBound extends Schema.TaggedClass<LedgerBound>()(
+  "LedgerBound",
+  { path: pathText },
+) {}
+
+/**
+ * About to create the supervisor worktree at `path` on `branch` from `base`.
+ */
+export class WorktreeIntended extends Schema.TaggedClass<WorktreeIntended>()(
+  "WorktreeIntended",
+  { path: pathText, branch: pathText, base: Revision },
+) {}
+
+/** The supervisor worktree exists, with its resolved git directories. */
+export class WorktreeCreated extends Schema.TaggedClass<WorktreeCreated>()(
+  "WorktreeCreated",
+  {
+    path: pathText,
+    branch: pathText,
+    gitDir: pathText,
+    commonDir: pathText,
+    base: Revision,
+  },
 ) {}

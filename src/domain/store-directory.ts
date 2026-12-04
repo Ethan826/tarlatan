@@ -10,6 +10,30 @@
 // directory, use it or refuse it.
 import { Schema } from "effect"
 
+/**
+ * How creating a store directory failed: at `mkdir`, or at `chmod` after
+ * `mkdir` succeeded.
+ */
+export type StoreDirectoryCreationFailed =
+  StoreDirectoryUnreadable | StoreDirectoryModeUnset
+/**
+ * One reading of a store directory's path; see {@link StoreDirectoryReading}.
+ */
+export type StoreDirectoryReading = typeof StoreDirectoryReading.Type
+
+/**
+ * A real directory is at the path: tarlatan uses it as it is and never changes
+ * its mode.
+ */
+export class UseStoreDirectory extends Schema.TaggedClass<UseStoreDirectory>()(
+  "UseStoreDirectory",
+  {},
+) {}
+/**
+ * What a command does with a store directory; see {@link StoreDirectoryAction}.
+ */
+export type StoreDirectoryAction = typeof StoreDirectoryAction.Type
+
 const storeDirectoryAbsentClass = Schema.TaggedClass<StoreDirectoryAbsent>()
 /**
  * Nothing is at the path. `parentPresent` says whether its parent
@@ -46,6 +70,13 @@ export class StoreDirectoryUnreadable extends storeDirectoryUnreadableClass(
   { reason: Schema.String },
 ) {}
 
+/** One reading of a store directory's path. */
+export const StoreDirectoryReading = Schema.Union([
+  StoreDirectoryAbsent,
+  StoreDirectoryFound,
+  StoreDirectoryUnreadable,
+])
+
 const storeDirectoryModeUnsetClass =
   Schema.TaggedClass<StoreDirectoryModeUnset>()
 /**
@@ -58,24 +89,6 @@ export class StoreDirectoryModeUnset extends storeDirectoryModeUnsetClass(
   { reason: Schema.String },
 ) {}
 
-/**
- * How creating a store directory failed: at `mkdir`, or at `chmod` after
- * `mkdir` succeeded.
- */
-export type StoreDirectoryCreationFailed =
-  StoreDirectoryUnreadable | StoreDirectoryModeUnset
-
-/** One reading of a store directory's path. */
-export const StoreDirectoryReading = Schema.Union([
-  StoreDirectoryAbsent,
-  StoreDirectoryFound,
-  StoreDirectoryUnreadable,
-])
-/**
- * One reading of a store directory's path; see {@link StoreDirectoryReading}.
- */
-export type StoreDirectoryReading = typeof StoreDirectoryReading.Type
-
 const createStoreDirectoryClass = Schema.TaggedClass<CreateStoreDirectory>()
 /**
  * Nothing is at the path and its parent exists: tarlatan creates the directory.
@@ -85,24 +98,11 @@ export class CreateStoreDirectory extends createStoreDirectoryClass(
   {},
 ) {}
 
-/**
- * A real directory is at the path: tarlatan uses it as it is and never changes
- * its mode.
- */
-export class UseStoreDirectory extends Schema.TaggedClass<UseStoreDirectory>()(
-  "UseStoreDirectory",
-  {},
-) {}
-
 /** What a command does with a store directory before it writes there. */
 export const StoreDirectoryAction = Schema.Union([
   CreateStoreDirectory,
   UseStoreDirectory,
 ])
-/**
- * What a command does with a store directory; see {@link StoreDirectoryAction}.
- */
-export type StoreDirectoryAction = typeof StoreDirectoryAction.Type
 
 const directoryParentMissingClass =
   Schema.TaggedError<StoreDirectoryParentMissing>()

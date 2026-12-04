@@ -110,6 +110,8 @@ export const StoreVersions = Schema.Struct({
 })
 /** Each store's format version as status read it; see {@link StoreVersions}. */
 export type StoreVersions = typeof StoreVersions.Type
+/** The outcome of `status`; see {@link StatusOutcome}. */
+export type StatusOutcome = typeof StatusOutcome.Type
 
 const productionStatusReportClass = Schema.TaggedClass<ProductionStatusReport>()
 
@@ -140,8 +142,6 @@ export const StatusOutcome = Schema.Union([
   StateMissing,
   ProductionStatusReport,
 ])
-/** The outcome of `status`; see {@link StatusOutcome}. */
-export type StatusOutcome = typeof StatusOutcome.Type
 
 /**
  * The Codex home and the reviewer's login at `paths` as status shows

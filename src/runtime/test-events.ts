@@ -18,6 +18,59 @@ import {
 import { constants } from "node:os"
 import { type HolderReport, HolderReportJson } from "../domain/test-holder.ts"
 
+/** Fd 3 closed: the holder is gone or going, and no report can follow. */
+export class ChannelClosed extends Data.TaggedClass("ChannelClosed") {}
+
+/**
+ * The holder process exited, as Node reported when it reaped it: its group can
+ * no longer be signaled.
+ */
+export class HolderExited extends Data.TaggedClass("HolderExited") {}
+
+/** The holder itself could not be started, for `reason`. */
+export class HolderUnspawned extends Data.TaggedClass("HolderUnspawned")<{
+  readonly reason: string
+}> {}
+
+/** `tl-test` received `signal`: SIGTERM, SIGINT or SIGHUP (ruling 8). */
+export class InterruptReceived extends Data.TaggedClass("InterruptReceived")<{
+  readonly signal: string
+}> {}
+
+/** What `tl-test` learns while a run is under way, in order of arrival. */
+export type RunEvent =
+  | HolderReport
+  | ChannelClosed
+  | HolderExited
+  | HolderUnspawned
+  | InterruptReceived
+
+/** A signal `tl-test` or the holder may send to the holder's group. */
+export type GroupSignal = "SIGTERM" | "SIGKILL"
+
+/**
+ * A started run as the life cycle sees it: the queue its events arrive
+ * on, and a way to signal its group that is true when the signal was sent
+ * (C14: through the guard, and only while the holder has not exited).
+ */
+export interface GroupHandle {
+  /** The run's events, in order of arrival. */
+  readonly events: Queue.Queue<RunEvent>
+  /** Sends `signal` to the group; true when it was delivered. */
+  readonly signal: (signal: GroupSignal) => Effect.Effect<boolean>
+}
+
+/**
+ * When the run started, in {@link monotonicMillis}, its time limit and its two
+ * graces, in seconds (ruling 6).
+ */
+export interface RunTiming {
+  readonly startedAt: number
+  readonly timeLimitSeconds: number
+  readonly graceAfterExitSeconds: number
+  readonly graceAtEndSeconds: number
+}
+
 /**
  * The platform's signal numbers by name, as Node gives them, in Node's
  * order: what Features names an exit status above 128 by (A11, review
@@ -76,59 +129,6 @@ export const monotonicMillis: Effect.Effect<number> = Effect.map(
   Clock.monotonicTimeNanos,
   (nanos) => Duration.toMillis(Duration.nanos(nanos)),
 )
-
-/** Fd 3 closed: the holder is gone or going, and no report can follow. */
-export class ChannelClosed extends Data.TaggedClass("ChannelClosed") {}
-
-/**
- * The holder process exited, as Node reported when it reaped it: its group can
- * no longer be signaled.
- */
-export class HolderExited extends Data.TaggedClass("HolderExited") {}
-
-/** The holder itself could not be started, for `reason`. */
-export class HolderUnspawned extends Data.TaggedClass("HolderUnspawned")<{
-  readonly reason: string
-}> {}
-
-/** `tl-test` received `signal`: SIGTERM, SIGINT or SIGHUP (ruling 8). */
-export class InterruptReceived extends Data.TaggedClass("InterruptReceived")<{
-  readonly signal: string
-}> {}
-
-/** What `tl-test` learns while a run is under way, in order of arrival. */
-export type RunEvent =
-  | HolderReport
-  | ChannelClosed
-  | HolderExited
-  | HolderUnspawned
-  | InterruptReceived
-
-/** A signal `tl-test` or the holder may send to the holder's group. */
-export type GroupSignal = "SIGTERM" | "SIGKILL"
-
-/**
- * A started run as the life cycle sees it: the queue its events arrive
- * on, and a way to signal its group that is true when the signal was sent
- * (C14: through the guard, and only while the holder has not exited).
- */
-export interface GroupHandle {
-  /** The run's events, in order of arrival. */
-  readonly events: Queue.Queue<RunEvent>
-  /** Sends `signal` to the group; true when it was delivered. */
-  readonly signal: (signal: GroupSignal) => Effect.Effect<boolean>
-}
-
-/**
- * When the run started, in {@link monotonicMillis}, its time limit and its two
- * graces, in seconds (ruling 6).
- */
-export interface RunTiming {
-  readonly startedAt: number
-  readonly timeLimitSeconds: number
-  readonly graceAfterExitSeconds: number
-  readonly graceAtEndSeconds: number
-}
 
 /**
  * The lines `chunk` completes after what was pending; the unfinished rest stays

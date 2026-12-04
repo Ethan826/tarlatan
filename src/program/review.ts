@@ -102,6 +102,16 @@ export type ReviewFailure =
 export const review = (context: SessionContext, options: ReviewOptions) =>
   runAttempt(context, reviewPlan(context, options))
 
+/**
+ * The snapshot the first rules check presumes: on the reviewed tree when
+ * the review runs again after an overrule, as `correct` presumes, since
+ * the rules then compare the snapshot with that tree; otherwise one that
+ * passes the raw checks. `next` presumes the same for its `review` verdict
+ * (dogfood-14 owner ruling 2).
+ */
+export const presumedSnapshot = (state: SessionState) =>
+  awaitsReReview(state) ? presumedOnReviewedTree(state) : presumedPassing(state)
+
 /** The reviewer's launch plan. */
 const reviewPlan = (
   context: SessionContext,
@@ -198,16 +208,6 @@ const findingsRecorded = (input: FinishedInput): ReadonlyArray<ProjectEvent> =>
         ),
       )
     : []
-
-/**
- * The snapshot the first rules check presumes: on the reviewed tree when
- * the review runs again after an overrule, as `correct` presumes, since
- * the rules then compare the snapshot with that tree; otherwise one that
- * passes the raw checks. `next` presumes the same for its `review` verdict
- * (dogfood-14 owner ruling 2).
- */
-export const presumedSnapshot = (state: SessionState) =>
-  awaitsReReview(state) ? presumedOnReviewedTree(state) : presumedPassing(state)
 
 /**
  * Codex's final message, from the file it was told to write; empty only

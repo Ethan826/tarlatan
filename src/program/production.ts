@@ -71,6 +71,23 @@ export type ProductionFactory = (
 ) => Effect.Effect<Production, unknown, Scope.Scope>
 
 /**
+ * Everything {@link production} builds but the owner's shared ledger: the
+ * target settled, git's HOME prepared, the project log opened and every
+ * other capability wired, in {@link production}'s order.
+ */
+export interface LedgerlessProduction {
+  readonly config: TarlatanConfig
+  /** The target in force: the configured one, which the binding records. */
+  readonly target: TargetBinding
+  readonly capabilities: Omit<SessionCapabilities, "ledger">
+  readonly settings: SessionSettings
+  /**
+   * The supervisor worktree's creation and check, with the target's allowance.
+   */
+  readonly worktree: WorktreeProgram
+}
+
+/**
  * The production capabilities of a command that acts on the target:
  * every launch and handoff, `worktree create`, `session open` and
  * `session close --finished`. It records the target binding at first use
@@ -119,23 +136,6 @@ export const productionWith =
         worktree: built.worktree,
       } satisfies Production
     })
-
-/**
- * Everything {@link production} builds but the owner's shared ledger: the
- * target settled, git's HOME prepared, the project log opened and every
- * other capability wired, in {@link production}'s order.
- */
-export interface LedgerlessProduction {
-  readonly config: TarlatanConfig
-  /** The target in force: the configured one, which the binding records. */
-  readonly target: TargetBinding
-  readonly capabilities: Omit<SessionCapabilities, "ledger">
-  readonly settings: SessionSettings
-  /**
-   * The supervisor worktree's creation and check, with the target's allowance.
-   */
-  readonly worktree: WorktreeProgram
-}
 
 /**
  * {@link production} without opening the owner's shared pacing ledger,

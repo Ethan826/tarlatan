@@ -9,6 +9,12 @@ import { type GitOutput, type RunGit } from "../runtime/git-runners.ts"
 import { keptRefArgs } from "../runtime/kept-ref-args.ts"
 import { successExit } from "./snapshot-steps.ts"
 
+/**
+ * The exit code of `git rev-parse --verify --quiet` for a name that resolves to
+ * nothing.
+ */
+const unresolvedExit = 1
+
 /** A ref command that did not do its work. */
 export const refFailed = (
   args: ReadonlyArray<string>,
@@ -83,12 +89,6 @@ export const recordedTree = (run: RunGit, cwd: string, commit: Revision) => {
     ),
   )
 }
-
-/**
- * The exit code of `git rev-parse --verify --quiet` for a name that resolves to
- * nothing.
- */
-const unresolvedExit = 1
 
 /**
  * Runs one `rev-parse --verify --quiet` and decodes the object it prints:

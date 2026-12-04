@@ -39,6 +39,8 @@ export const ProviderPolicy = Schema.Struct({
 })
 /** A provider's paced windows; see {@link ProviderPolicy}. */
 export type ProviderPolicy = typeof ProviderPolicy.Type
+/** The pacing policy; see {@link Policy}. */
+export type Policy = typeof Policy.Type
 
 /**
  * The pacing policy.
@@ -67,8 +69,10 @@ export const Policy = Schema.Struct({
   dropTolerancePoints: percent,
   minEstimatePoints: percent,
 })
-/** The pacing policy; see {@link Policy}. */
-export type Policy = typeof Policy.Type
+/** Default drop tolerance, in points. */
+const dropTolerancePoints = 5
+/** Default floor on every estimate, in points (O15). */
+const minEstimatePoints = 1
 
 /** Default reserve of the five-hour window, in percent. */
 const fiveHourReservePercent = 30
@@ -80,10 +84,6 @@ const freshnessMinutes = 10
 const initialEstimatePoints = 15
 /** Default reset tolerance, in minutes. */
 const resetToleranceMinutes = 5
-/** Default drop tolerance, in points. */
-const dropTolerancePoints = 5
-/** Default floor on every estimate, in points (O15). */
-const minEstimatePoints = 1
 
 /**
  * The default policy. Confirmed by the user on 2026-11-14: reserve 30

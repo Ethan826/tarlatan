@@ -79,6 +79,59 @@ export const readAll = (
     return { entries }
   })
 
+/**
+ * {@link openLedger} with its read-write connection made by `connect`
+ * (`ConnectSqlite` in `sqlite.ts`) instead of the production
+ * `connectSqlite`; everything else, `busy_timeout` included, is set by the
+ * open as in {@link openLedger}. Production uses {@link openLedger}; a test
+ * passes a `connect` that records the connection, to read its busy timeout
+ * after the open (dogfood-6f, owner ruling of 2026-11-28).
+ */
+export const openLedgerWith =
+  (connect: ConnectSqlite) =>
+  (
+    path: string,
+    busyTimeoutMillis: number,
+  ): Effect.Effect<
+    LedgerStore,
+    LedgerError | LedgerBusy | StoreVersionNewer,
+    Scope.Scope
+  > =>
+    Effect.map(
+      Effect.acquireRelease(open(connect, path, busyTimeoutMillis), (db) =>
+        Effect.sync(() => {
+          db.close()
+        }),
+      ),
+      (db) => storeOf(db, Semaphore.makeUnsafe(1)),
+    )
+
+/**
+ * Opens (creating if needed) the ledger at `path` for the scope, in WAL mode
+ * with `busy_timeout` set to `busyTimeoutMillis` on every connection it
+ * makes, and closes it when the scope ends. That is how it meets Domain's
+ * busy-wait contract ({@link LedgerStore}): a write that meets another
+ * writer's lock waits up to `busyTimeoutMillis`, as SQLite documents for
+ * `busy_timeout` (sqlite.org/pragma.html#pragma_busy_timeout,
+ * sqlite.org/c3ref/busy_timeout.html), and then fails with
+ * {@link LedgerBusy} and writes nothing. SQLite's documented behaviour is
+ * the evidence for the wait; no test observes it. The open itself takes
+ * the write lock briefly, so it can wait as long and fail with
+ * {@link LedgerBusy} too. A ledger at
+ * format version 0 (written by v0.1.0) is stamped 1 and a new one is
+ * created at 1. A ledger stamped by a newer release fails with
+ * `StoreVersionNewer`, and one stamped below 0 with {@link LedgerError};
+ * either is left as it was, read and written by nothing.
+ */
+export const openLedger: (
+  path: string,
+  busyTimeoutMillis: number,
+) => Effect.Effect<
+  LedgerStore,
+  LedgerError | LedgerBusy | StoreVersionNewer,
+  Scope.Scope
+> = openLedgerWith(connectSqlite)
+
 const txOf = (db: Database): LedgerTx => ({
   read: busyAsError(readAll(db)),
   append: (rows) =>
@@ -141,56 +194,3 @@ const open = (
     refused: (reason) => new LedgerError({ reason }),
     connection: connectionOf,
   })
-
-/**
- * {@link openLedger} with its read-write connection made by `connect`
- * (`ConnectSqlite` in `sqlite.ts`) instead of the production
- * `connectSqlite`; everything else, `busy_timeout` included, is set by the
- * open as in {@link openLedger}. Production uses {@link openLedger}; a test
- * passes a `connect` that records the connection, to read its busy timeout
- * after the open (dogfood-6f, owner ruling of 2026-11-28).
- */
-export const openLedgerWith =
-  (connect: ConnectSqlite) =>
-  (
-    path: string,
-    busyTimeoutMillis: number,
-  ): Effect.Effect<
-    LedgerStore,
-    LedgerError | LedgerBusy | StoreVersionNewer,
-    Scope.Scope
-  > =>
-    Effect.map(
-      Effect.acquireRelease(open(connect, path, busyTimeoutMillis), (db) =>
-        Effect.sync(() => {
-          db.close()
-        }),
-      ),
-      (db) => storeOf(db, Semaphore.makeUnsafe(1)),
-    )
-
-/**
- * Opens (creating if needed) the ledger at `path` for the scope, in WAL mode
- * with `busy_timeout` set to `busyTimeoutMillis` on every connection it
- * makes, and closes it when the scope ends. That is how it meets Domain's
- * busy-wait contract ({@link LedgerStore}): a write that meets another
- * writer's lock waits up to `busyTimeoutMillis`, as SQLite documents for
- * `busy_timeout` (sqlite.org/pragma.html#pragma_busy_timeout,
- * sqlite.org/c3ref/busy_timeout.html), and then fails with
- * {@link LedgerBusy} and writes nothing. SQLite's documented behaviour is
- * the evidence for the wait; no test observes it. The open itself takes
- * the write lock briefly, so it can wait as long and fail with
- * {@link LedgerBusy} too. A ledger at
- * format version 0 (written by v0.1.0) is stamped 1 and a new one is
- * created at 1. A ledger stamped by a newer release fails with
- * `StoreVersionNewer`, and one stamped below 0 with {@link LedgerError};
- * either is left as it was, read and written by nothing.
- */
-export const openLedger: (
-  path: string,
-  busyTimeoutMillis: number,
-) => Effect.Effect<
-  LedgerStore,
-  LedgerError | LedgerBusy | StoreVersionNewer,
-  Scope.Scope
-> = openLedgerWith(connectSqlite)

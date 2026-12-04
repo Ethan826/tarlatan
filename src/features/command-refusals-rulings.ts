@@ -21,17 +21,6 @@ export class RulingSuperseded extends Schema.TaggedClass<RulingSuperseded>()(
   { rulingId: RulingId },
 ) {}
 
-const findingNotRecordedClass = Schema.TaggedClass<FindingNotRecorded>()
-/**
- * The review awaiting its handoff recorded no finding `findingId`: no
- * such id, or no `FindingsRecorded` at all (a review run before
- * dogfood-6).
- */
-export class FindingNotRecorded extends findingNotRecordedClass(
-  "FindingNotRecorded",
-  { findingId: Schema.String },
-) {}
-
 /**
  * `overrule <reviewOpId>:<findingId>` names review `reviewOpId`, which is
  * not `awaitedOpId`, the review whose correction the session awaits
@@ -45,6 +34,17 @@ export class ReviewNotAwaited extends Schema.TaggedClass<ReviewNotAwaited>()(
     reviewOpId: OpId,
     awaitedOpId: OpId,
   },
+) {}
+
+const findingNotRecordedClass = Schema.TaggedClass<FindingNotRecorded>()
+/**
+ * The review awaiting its handoff recorded no finding `findingId`: no
+ * such id, or no `FindingsRecorded` at all (a review run before
+ * dogfood-6).
+ */
+export class FindingNotRecorded extends findingNotRecordedClass(
+  "FindingNotRecorded",
+  { findingId: Schema.String },
 ) {}
 
 const findingOverruledAlreadyClass =

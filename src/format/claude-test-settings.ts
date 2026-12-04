@@ -23,8 +23,6 @@
 // still reads no file itself. `testProfileRefusal` runs the same guard
 // on what is known before admission (review finding F3).
 import { Option, Result, Schema } from "effect"
-import type { IdentityLookup } from "../domain/path-containment.ts"
-import type { ConfiguredTestCommand } from "../domain/test-commands.ts"
 import type { RecordedGitIdentity } from "../domain/session.ts"
 import {
   type CheckCommandRefused,
@@ -39,6 +37,8 @@ import {
   boundPaths,
   planPaths,
   sortedUnique,
+  type TestProfileInput,
+  type TestProfilePlan,
 } from "./claude-test-paths.ts"
 
 const testCommandRefusedClass = Schema.TaggedError<TestCommandRefused>()
@@ -53,34 +53,6 @@ export class TestCommandRefused extends testCommandRefusedClass(
     reason: Schema.String,
   },
 ) {}
-
-/**
- * What a launch with test commands adds to the profile; every path is a real
- * path.
- */
-export interface TestProfileInput {
-  /** The configured test commands, checked again here. */
-  readonly testCommands: ReadonlyArray<ConfiguredTestCommand>
-  /**
-   * `<stateDir>/tl-test.sh`, the one command the rule allows with arguments.
-   */
-  readonly launcher: string
-  /** `<stateDir>/tl-test.json`, which the launcher names. */
-  readonly launchFile: string
-  readonly stateDir: string
-  /** Tarlatan's own root, holding `src/` and `node_modules`. */
-  readonly tarlatanRoot: string
-  /** The launch's fresh temporary directory. */
-  readonly tmpDir: string
-  /** The real paths of the configured `writablePaths`. */
-  readonly writablePaths: ReadonlyArray<string>
-  /**
-   * An entry's device and inode, read with lstat, opening nothing, by
-   * which the guard also decides whether a path lies in a denied directory
-   * (owner's ruling R2; correction 5, finding F2). Not rendered.
-   */
-  readonly identityOf: IdentityLookup
-}
 
 /**
  * The settings file's text for the recorded worktree `identity`, the
@@ -117,13 +89,6 @@ export const claudeTestSettings = (
       },
     ),
   )
-
-/**
- * What a launch knows of its profile before admission (dogfood-11 ruling
- * 3): everything {@link TestProfileInput} holds but the temporary
- * directory, which is made after admission.
- */
-export type TestProfilePlan = Omit<TestProfileInput, "tmpDir">
 
 /**
  * The refusal {@link claudeTestSettings} would give for every input known

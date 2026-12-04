@@ -23,12 +23,6 @@ import {
 } from "./status-target-kinds.ts"
 
 /**
- * How long a status read waits for a lock SQLite holds briefly, in
- * milliseconds.
- */
-export const busyTimeoutMillis = 5_000
-
-/**
  * What status took from the ledger of the target in force, all from one
  * read (review finding F6): its rows, none when there is no ledger or its
  * version refused it; the format version that read's snapshot found; and
@@ -45,6 +39,12 @@ export interface LedgerTaken {
   /** The finding for a ledger refused for its version (newer, or below 0). */
   readonly finding: Option.Option<StatusFinding>
 }
+
+/**
+ * How long a status read waits for a lock SQLite holds briefly, in
+ * milliseconds.
+ */
+export const busyTimeoutMillis = 5_000
 
 /**
  * No ledger: no target is in force or no ledger file is there, so no rows, no
@@ -69,15 +69,6 @@ export const ledgerOf = (
   )
 
 /**
- * The ledger at `path`, opened read-only for the scope and read once; see
- * {@link LedgerTaken}.
- */
-const ledgerAt = (path: string) =>
-  Effect.map(openLedgerReading(path, busyTimeoutMillis), (opened) =>
-    Option.match(opened, { onNone: () => noLedger, onSome: ledgerTaken(path) }),
-  )
-
-/**
  * What status takes from one read of the ledger at `path`. When the
  * version the read's snapshot found allows reading, its rows and that
  * version. When it refused the ledger, at the open or in the snapshot
@@ -99,6 +90,15 @@ export const ledgerTaken =
         finding: Option.some(versionFinding(path, refusal)),
       }),
     })
+
+/**
+ * The ledger at `path`, opened read-only for the scope and read once; see
+ * {@link LedgerTaken}.
+ */
+const ledgerAt = (path: string) =>
+  Effect.map(openLedgerReading(path, busyTimeoutMillis), (opened) =>
+    Option.match(opened, { onNone: () => noLedger, onSome: ledgerTaken(path) }),
+  )
 
 /**
  * The finding for the ledger at `path` refused for its version: newer, or below

@@ -17,6 +17,9 @@ import { recordStep } from "./session-record-steps.ts"
 import { attemptStep } from "./session-attempt-steps.ts"
 import { stateOf } from "./session-state-of.ts"
 
+/** No session opened yet. */
+const initial: Running = { open: Option.none(), ended: Option.none() }
+
 /**
  * Folds the project log into the current session's state and the armed
  * waiver of each provider. States: `NoSession`; `SessionEnded`;
@@ -46,9 +49,6 @@ export const foldSession = (log: ReadonlyArray<ProjectEvent>): SessionFold => ({
     [Clients.Codex]: armedWaiver(log, Clients.Codex),
   },
 })
-
-/** No session opened yet. */
-const initial: Running = { open: Option.none(), ended: Option.none() }
 
 /**
  * The running state after one event; events outside a session change nothing.

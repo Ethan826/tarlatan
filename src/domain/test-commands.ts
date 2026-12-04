@@ -10,21 +10,6 @@ import { Schema } from "effect"
 import type { TestCommandSpec } from "./test-runs.ts"
 
 /**
- * picomatch's options for the file patterns (A12; dogfood-10 ruling 3,
- * moved here by dogfood-11 ruling 1 so Format and Features share them): a
- * wildcard never matches a name that begins with a dot, braces and
- * extended globs are plain text, and paths are POSIX paths whatever the
- * platform, since without `windows: false` picomatch reads
- * `process.platform`. Matching is case-sensitive.
- */
-export const testPatternOptions = {
-  dot: false,
-  nobrace: true,
-  noextglob: true,
-  windows: false,
-} as const
-
-/**
  * One configured test command (design, "Configuration"): Domain's
  * {@link TestCommandSpec}, which the launch file carries, and the
  * `writablePaths` the launch grants, which it does not. An absent `env` is
@@ -35,22 +20,16 @@ export type ConfiguredTestCommand = TestCommandSpec & {
 }
 
 /**
- * The cache roots under the home directory that a `writablePaths` entry,
- * as written and as its real path, must lie strictly under (A2, D4;
- * dogfood-11 ruling 2): `~/.cache`, `~/Library/Caches` and Bun's
- * `~/.bun/install/cache`. Any other root needs an owner ruling.
+ * No usable Node for `tl-test` (dogfood-11 ruling 4): none on the client
+ * environment's `PATH`, or `<node> --version` did not report version 26 or
+ * later; `reason` says which. A refusal: nothing launched.
  */
-export const writableCacheRoots = [
-  ".cache",
-  "Library/Caches",
-  ".bun/install/cache",
-] as const
-
-/**
- * The oldest Node major version `tl-test` is launched under (plan, "Tech
- * Stack"; dogfood-11 ruling 4).
- */
-export const minimumNodeMajor = 26
+export class NodeUnusable extends Schema.TaggedError<NodeUnusable>()(
+  "NodeUnusable",
+  {
+    reason: Schema.String,
+  },
+) {}
 
 const testProgramMissingClass = Schema.TaggedError<TestProgramMissing>()
 /**
@@ -78,18 +57,6 @@ export class WritablePathRefused extends writablePathRefusedClass(
   "WritablePathRefused",
   {
     path: Schema.String,
-    reason: Schema.String,
-  },
-) {}
-
-/**
- * No usable Node for `tl-test` (dogfood-11 ruling 4): none on the client
- * environment's `PATH`, or `<node> --version` did not report version 26 or
- * later; `reason` says which. A refusal: nothing launched.
- */
-export class NodeUnusable extends Schema.TaggedError<NodeUnusable>()(
-  "NodeUnusable",
-  {
     reason: Schema.String,
   },
 ) {}
@@ -130,3 +97,36 @@ export class TestLaunchFilesFailed extends testLaunchFilesFailedClass(
     reason: Schema.String,
   },
 ) {}
+
+/**
+ * picomatch's options for the file patterns (A12; dogfood-10 ruling 3,
+ * moved here by dogfood-11 ruling 1 so Format and Features share them): a
+ * wildcard never matches a name that begins with a dot, braces and
+ * extended globs are plain text, and paths are POSIX paths whatever the
+ * platform, since without `windows: false` picomatch reads
+ * `process.platform`. Matching is case-sensitive.
+ */
+export const testPatternOptions = {
+  dot: false,
+  nobrace: true,
+  noextglob: true,
+  windows: false,
+} as const
+
+/**
+ * The cache roots under the home directory that a `writablePaths` entry,
+ * as written and as its real path, must lie strictly under (A2, D4;
+ * dogfood-11 ruling 2): `~/.cache`, `~/Library/Caches` and Bun's
+ * `~/.bun/install/cache`. Any other root needs an owner ruling.
+ */
+export const writableCacheRoots = [
+  ".cache",
+  "Library/Caches",
+  ".bun/install/cache",
+] as const
+
+/**
+ * The oldest Node major version `tl-test` is launched under (plan, "Tech
+ * Stack"; dogfood-11 ruling 4).
+ */
+export const minimumNodeMajor = 26

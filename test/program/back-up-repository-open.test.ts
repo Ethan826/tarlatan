@@ -2,7 +2,7 @@
 // `OpenNoAttempt`, also over the files an implementer changed before it
 // crashed.
 // Split from back-up-repository.test.ts; its full header is in
-// back-up-repository.test.ts.
+// back-up-repository-restore.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { existsSync, readFileSync, writeFileSync } from "node:fs"

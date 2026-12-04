@@ -2,9 +2,6 @@
 // fails, apart from attributes.ts because none of them uses its vocabularies.
 import { Schema } from "effect"
 
-/** A tree entry's mode as `git ls-tree` prints it: six octal digits. */
-export const TreeEntryMode = Schema.String.check(Schema.isPattern(/^[0-7]{6}$/))
-
 /** A finished git command's exit code and output, as Runtime returns it. */
 export const GitResult = Schema.Struct({
   exitCode: Schema.Int,
@@ -25,3 +22,6 @@ export class TreeUndecodable extends Schema.TaggedClass<TreeUndecodable>()(
   "TreeUndecodable",
   { reason: Schema.String },
 ) {}
+
+/** A tree entry's mode as `git ls-tree` prints it: six octal digits. */
+export const TreeEntryMode = Schema.String.check(Schema.isPattern(/^[0-7]{6}$/))

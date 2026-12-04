@@ -70,21 +70,6 @@ export const overrulable =
       : []
 
 /**
- * Why finding `findingId` of review `reviewOpId` may not be overruled; none
- * when it may.
- */
-const findingRefusals = (
-  session: OpenSession,
-  reviewOpId: OpId,
-  findingId: string,
-): ReadonlyArray<Refusal> =>
-  Option.isNone(recordedFinding(session, reviewOpId, findingId))
-    ? [new FindingNotRecorded({ findingId })]
-    : isOverruled(session, reviewOpId, findingId)
-      ? [new FindingOverruledAlready({ findingId })]
-      : []
-
-/**
  * `rounds grant`: the raised correction limit, {@link
  * features/correction-limit!maxCorrections} plus the session's granted rounds
  * plus the grant's count, stays within `Number.MAX_SAFE_INTEGER`, so every
@@ -107,3 +92,18 @@ export const exactLimit =
             ]
           : [],
     })
+
+/**
+ * Why finding `findingId` of review `reviewOpId` may not be overruled; none
+ * when it may.
+ */
+const findingRefusals = (
+  session: OpenSession,
+  reviewOpId: OpId,
+  findingId: string,
+): ReadonlyArray<Refusal> =>
+  Option.isNone(recordedFinding(session, reviewOpId, findingId))
+    ? [new FindingNotRecorded({ findingId })]
+    : isOverruled(session, reviewOpId, findingId)
+      ? [new FindingOverruledAlready({ findingId })]
+      : []

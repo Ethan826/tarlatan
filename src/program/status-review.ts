@@ -45,6 +45,8 @@ export class RolloutOnRecord extends Schema.TaggedClass<RolloutOnRecord>()(
     intact: Schema.Boolean,
   },
 ) {}
+/** One review's rollout in a status report; see {@link ReviewRolloutStatus}. */
+export type ReviewRolloutStatus = typeof ReviewRolloutStatus.Type
 
 const rolloutMissingOnRecordClass = Schema.TaggedClass<RolloutMissingOnRecord>()
 
@@ -76,8 +78,6 @@ export const ReviewRolloutStatus = Schema.Struct({
     RolloutNotRecorded,
   ]),
 })
-/** One review's rollout in a status report; see {@link ReviewRolloutStatus}. */
-export type ReviewRolloutStatus = typeof ReviewRolloutStatus.Type
 
 /** The review profile's pin check against the configured `pins`. */
 export const reviewProfileStatus = (

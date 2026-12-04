@@ -15,7 +15,8 @@ import {
 import { isIncomplete } from "./session-attempts.ts"
 import { usable } from "./step-outcome.ts"
 import { type Running, type OpenRunning } from "./session-running.ts"
-import { backUpTargets, reviewedTreeOf } from "./session-line-targets.ts"
+import { backUpTargets } from "./session-line-targets.ts"
+import { reviewedTreeOf } from "./session-line-reviewed.ts"
 import { correctionsCounted } from "./session-line-walk.ts"
 import { isWithdrawn, type SessionLine } from "./session-line-model.ts"
 

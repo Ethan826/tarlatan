@@ -53,30 +53,6 @@ export const ClaudeResult = Schema.Struct({
 export type ClaudeResult = typeof ClaudeResult.Type
 
 /**
- * The final message of a `result` object, which an implementer's or
- * corrector's handoff file holds (plan "Events", `ReportRecorded`);
- * none when the object has no `result` field.
- */
-export const resultText = (result: ClaudeResult): Option.Option<string> =>
-  Option.fromNullishOr(result.result)
-
-// The wire names of the windows tarlatan tracks, and the window each is.
-const ClaudeWireWindows = {
-  FiveHour: "five_hour",
-  SevenDay: "seven_day",
-} as const
-/**
- * Each tracked window's wire name in `unifiedWindows` with the window it
- * is, in the order readings and rejected windows are listed: the
- * five-hour window, then the weekly one. A wire name not listed here is
- * never read.
- */
-export const wireWindow: ReadonlyArray<readonly [string, Window]> = [
-  [ClaudeWireWindows.FiveHour, Windows.FiveHour],
-  [ClaudeWireWindows.SevenDay, Windows.Weekly],
-]
-
-/**
  * One entry of `rate_limit_info.unifiedWindows`, in the shape live test L1
  * observed on 2026-11-16 (research/live/results-2026-11-16.md):
  * `utilization` is a fraction from 0 to 1 and `resetsAt` is in Unix
@@ -141,6 +117,47 @@ export const ClaudeEvent = Schema.Union([
 /** Any decoded Claude event; see {@link ClaudeEvent}. */
 export type ClaudeEvent = typeof ClaudeEvent.Type
 
+/**
+ * One window's reading from a `rate_limit_event`, before the shell adds
+ * the observation stamps and the ledger seq. `usedPercent` is in percent
+ * (0 to 100); `resetsAt` is in epoch milliseconds, `Option.none()` when
+ * the event gave no reset time.
+ */
+export interface ClaudeWindowReading {
+  readonly window: Window
+  readonly usedPercent: number
+  readonly resetsAt: Option.Option<number>
+}
+
+// The wire names of the windows tarlatan tracks, and the window each is.
+const ClaudeWireWindows = {
+  FiveHour: "five_hour",
+  SevenDay: "seven_day",
+} as const
+/**
+ * Each tracked window's wire name in `unifiedWindows` with the window it
+ * is, in the order readings and rejected windows are listed: the
+ * five-hour window, then the weekly one. A wire name not listed here is
+ * never read.
+ */
+export const wireWindow: ReadonlyArray<readonly [string, Window]> = [
+  [ClaudeWireWindows.FiveHour, Windows.FiveHour],
+  [ClaudeWireWindows.SevenDay, Windows.Weekly],
+]
+
+/** Hundredths of a point in a whole fraction (1.0): 100 percent of 100. */
+const hundredthsPerWhole = 10_000
+/** Hundredths of a point in one percentage point. */
+const hundredthsPerPoint = 100
+
+/**
+ * The final message of a `result` object, which an implementer's or
+ * corrector's handoff file holds (plan "Events", `ReportRecorded`);
+ * none when the object has no `result` field.
+ */
+export const resultText = (result: ClaudeResult): Option.Option<string> =>
+  Option.fromNullishOr(result.result)
+
 /** Decodes an unknown value as a {@link ClaudeResult}. */
 export const decodeClaudeResult = Schema.decodeUnknownResult(ClaudeResult)
 /** Decodes an unknown value as a {@link ClaudeRateLimitEvent}. */
@@ -172,24 +189,26 @@ export const claudeStreamEvent = streamEventWith(
   decodeClaudeResult,
 )
 
-const decodeUnifiedWindow = Schema.decodeUnknownOption(ClaudeUnifiedWindow)
-
 /**
- * One window's reading from a `rate_limit_event`, before the shell adds
- * the observation stamps and the ledger seq. `usedPercent` is in percent
- * (0 to 100); `resetsAt` is in epoch milliseconds, `Option.none()` when
- * the event gave no reset time.
+ * The readings a `rate_limit_event` gives for the two windows tarlatan
+ * tracks: `five_hour` (the five-hour window) and `seven_day` (the weekly
+ * window), in that order. Windows are taken one at a time: an untracked
+ * window is never examined, and a tracked window that is malformed or has
+ * no utilization yields no reading without affecting the other. An event
+ * without `rate_limit_info` or `unifiedWindows` gives no readings.
  */
-export interface ClaudeWindowReading {
-  readonly window: Window
-  readonly usedPercent: number
-  readonly resetsAt: Option.Option<number>
+export const claudeWindowReadings = (
+  event: ClaudeRateLimitEvent,
+): ReadonlyArray<ClaudeWindowReading> => {
+  const windows = pipe(
+    Option.fromNullishOr(event.rate_limit_info),
+    Option.flatMap((info) => Option.fromNullishOr(info.unifiedWindows)),
+    Option.getOrElse(() => ({})),
+  )
+  return Arr.getSomes(Arr.map(wireWindow, readingFor(windows)))
 }
 
-/** Hundredths of a point in a whole fraction (1.0): 100 percent of 100. */
-const hundredthsPerWhole = 10_000
-/** Hundredths of a point in one percentage point. */
-const hundredthsPerPoint = 100
+const decodeUnifiedWindow = Schema.decodeUnknownOption(ClaudeUnifiedWindow)
 
 /**
  * Fraction to percent, rounded to a hundredth of a point so that 0.07
@@ -229,22 +248,3 @@ const readingFor =
         ),
       }
     })
-
-/**
- * The readings a `rate_limit_event` gives for the two windows tarlatan
- * tracks: `five_hour` (the five-hour window) and `seven_day` (the weekly
- * window), in that order. Windows are taken one at a time: an untracked
- * window is never examined, and a tracked window that is malformed or has
- * no utilization yields no reading without affecting the other. An event
- * without `rate_limit_info` or `unifiedWindows` gives no readings.
- */
-export const claudeWindowReadings = (
-  event: ClaudeRateLimitEvent,
-): ReadonlyArray<ClaudeWindowReading> => {
-  const windows = pipe(
-    Option.fromNullishOr(event.rate_limit_info),
-    Option.flatMap((info) => Option.fromNullishOr(info.unifiedWindows)),
-    Option.getOrElse(() => ({})),
-  )
-  return Arr.getSomes(Arr.map(wireWindow, readingFor(windows)))
-}

@@ -18,6 +18,9 @@ import {
   SpendDownCanceled,
 } from "../domain/ledger-rows.ts"
 
+/** One of the ledger's table names. */
+export type Table = (typeof Tables)[keyof typeof Tables]
+
 /** The table names (design "Where the ledger lives"). */
 export const Tables = {
   Grants: "grants",
@@ -32,9 +35,6 @@ export const Tables = {
   Retirements: "retirements",
   RateUpdates: "rateUpdates",
 } as const
-
-/** One of the ledger's table names. */
-export type Table = (typeof Tables)[keyof typeof Tables]
 
 /** Which table holds each row kind, tested with the kind's Schema guard. */
 const tableGuards: ReadonlyArray<
@@ -60,6 +60,12 @@ const settleTables: ReadonlyArray<Table> = [
   Tables.GrantCancellations,
 ]
 
+/** The query that reads every stored row of every table in seq order. */
+export const unionSql = `${Arr.join(
+  Arr.map(tables, (table) => `SELECT seq, body FROM ${table}`),
+  " UNION ALL ",
+)} ORDER BY seq`
+
 /** The table that holds `row`; every row kind has one. */
 export const tableFor = (row: LedgerRow) =>
   Effect.fromOption(
@@ -74,6 +80,8 @@ export const tableFor = (row: LedgerRow) =>
 export const oppositeOf = (table: Table): Table =>
   table === Tables.Charges ? Tables.GrantCancellations : Tables.Charges
 
+// `tableSql` and `uniqueGrantSql` stay above `schemaSql`, which calls them
+// as the module loads.
 const tableSql = (table: Table) =>
   `CREATE TABLE IF NOT EXISTS ${table} ` +
   "(seq INTEGER PRIMARY KEY, body TEXT NOT NULL, grantId TEXT)"
@@ -89,9 +97,3 @@ export const schemaSql: ReadonlyArray<string> = [
   ...Arr.map(tables, tableSql),
   ...Arr.map(settleTables, uniqueGrantSql),
 ]
-
-/** The query that reads every stored row of every table in seq order. */
-export const unionSql = `${Arr.join(
-  Arr.map(tables, (table) => `SELECT seq, body FROM ${table}`),
-  " UNION ALL ",
-)} ORDER BY seq`

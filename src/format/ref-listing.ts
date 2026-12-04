@@ -16,12 +16,6 @@ import { Revision } from "../domain/ids.ts"
 import { KeptRef } from "../domain/kept-points.ts"
 import { NamedRef } from "../domain/kept-ref-reading.ts"
 
-/** The byte that ends every line. */
-const lineEnd = "\n"
-
-/** The byte between a line's fields. */
-const fieldSeparator = "\0"
-
 const refListingUndecodableClass = Schema.TaggedError<RefListingUndecodable>()
 /** A listing that does not decode, with the reason. */
 export class RefListingUndecodable extends refListingUndecodableClass(
@@ -31,14 +25,14 @@ export class RefListingUndecodable extends refListingUndecodableClass(
   },
 ) {}
 
+/** The byte that ends every line. */
+const lineEnd = "\n"
+
+/** The byte between a line's fields. */
+const fieldSeparator = "\0"
+
 /** One line's two fields: the name and the object id it holds. */
 const RefLine = Schema.Tuple([KeptRef, Revision])
-
-const decodeLines = Schema.decodeUnknownResult(Schema.Array(RefLine))
-
-/** The named ref of one decoded line. */
-const namedOf = ([ref, object]: typeof RefLine.Type): NamedRef =>
-  new NamedRef({ ref, object })
 
 /**
  * Decodes `for-each-ref`'s stdout into its refs, in git's order (sorted
@@ -69,3 +63,9 @@ export const decodeRefListing = (
           reason: "the output does not end in a newline",
         }),
       )
+
+const decodeLines = Schema.decodeUnknownResult(Schema.Array(RefLine))
+
+/** The named ref of one decoded line. */
+const namedOf = ([ref, object]: typeof RefLine.Type): NamedRef =>
+  new NamedRef({ ref, object })

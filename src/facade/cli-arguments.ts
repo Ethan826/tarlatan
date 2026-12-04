@@ -81,6 +81,15 @@ const configFlag = "--config"
 /** How many words `--config <path>` takes. */
 const configWords = 2
 
+/** The parsers of the commands, by their leading words. */
+const commands: ReadonlyArray<CommandParser> = [
+  ...lifecycleParsers,
+  ...stepParsers,
+  ...outcomeParsers,
+  ...rulingParsers,
+  ...taskParsers,
+]
+
 /**
  * The usage text printed with every usage error: the commands, then the
  * owner's rule for a launch that does not return after its client
@@ -123,15 +132,6 @@ export const parseArguments = (
         })),
     },
   )
-
-/** The parsers of the commands, by their leading words. */
-const commands: ReadonlyArray<CommandParser> = [
-  ...lifecycleParsers,
-  ...stepParsers,
-  ...outcomeParsers,
-  ...rulingParsers,
-  ...taskParsers,
-]
 
 /** The command the words name, parsed with its own flags. */
 const commandOf = (

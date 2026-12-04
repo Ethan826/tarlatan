@@ -49,34 +49,6 @@ export const launchEvidence = (
   }),
 })
 
-/** The evidence for a recorded launch, or why there is none. */
-const evidenceFor = (
-  launch: Launched,
-  listing: Result.Result<string, { readonly reason: string }>,
-) =>
-  Result.match(
-    Result.flatMap(
-      Result.mapError(listing, (failed) => failed.reason),
-      decodedRows,
-    ),
-    {
-      onFailure: (reason) => new EvidenceUnavailable({ reason }),
-      onSuccess: (rows) =>
-        processEvidence(
-          {
-            pid: launch.pgid,
-            pgid: launch.pgid,
-            startedAt: launch.leaderStartedAt,
-          },
-          rows,
-        ),
-    },
-  )
-
-/** The listing's rows, or why it does not decode. */
-const decodedRows = (text: string) =>
-  Result.mapError(decodePs(text), (failed) => failed.reason)
-
 /** The open session's attempts. */
 export const attemptsOf = (
   state: SessionState,
@@ -112,3 +84,31 @@ export const integrityOf = (digests: RecordedDigests, report: ReportRecorded) =>
       report.handoffSha256,
     ),
   })
+
+/** The evidence for a recorded launch, or why there is none. */
+const evidenceFor = (
+  launch: Launched,
+  listing: Result.Result<string, { readonly reason: string }>,
+) =>
+  Result.match(
+    Result.flatMap(
+      Result.mapError(listing, (failed) => failed.reason),
+      decodedRows,
+    ),
+    {
+      onFailure: (reason) => new EvidenceUnavailable({ reason }),
+      onSuccess: (rows) =>
+        processEvidence(
+          {
+            pid: launch.pgid,
+            pgid: launch.pgid,
+            startedAt: launch.leaderStartedAt,
+          },
+          rows,
+        ),
+    },
+  )
+
+/** The listing's rows, or why it does not decode. */
+const decodedRows = (text: string) =>
+  Result.mapError(decodePs(text), (failed) => failed.reason)

@@ -28,9 +28,6 @@ export const AttributeAllowance = Schema.Struct({
  */
 export type AttributeAllowance = typeof AttributeAllowance.Type
 
-/** The allowance that permits no line: option A unchanged. */
-export const noAttributeAllowance: AttributeAllowance = { rootLines: [] }
-
 /** Waxwing's one root line, the only line the owner approved (decision M09). */
 export const waxwingRootLine = "*.wxw linguist-language=Rust"
 
@@ -51,3 +48,6 @@ export const ApprovedAttributeAllowance = Schema.Struct({
  * {@link ApprovedAttributeAllowance}.
  */
 export type ApprovedAttributeAllowance = typeof ApprovedAttributeAllowance.Type
+
+/** The allowance that permits no line: option A unchanged. */
+export const noAttributeAllowance: AttributeAllowance = { rootLines: [] }

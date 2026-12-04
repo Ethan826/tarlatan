@@ -29,6 +29,16 @@ export interface Ending {
   readonly holderExited: boolean
 }
 
+/** Nothing learned yet. */
+export const nothingYet: Ending = {
+  end: Option.none(),
+  endedAt: 0,
+  limitSent: Option.none(),
+  interruption: Option.none(),
+  channelClosed: false,
+  holderExited: false,
+}
+
 /**
  * How the run ended, from what it learned (C7). Without the holder's exit
  * the group may be alive: {@link RunGroupSurvived}. Otherwise the first
@@ -114,13 +124,3 @@ const withoutEnd = (ending: Ending): EndedRun =>
     ),
     (): EndedRun => new RunHolderDied(),
   )
-
-/** Nothing learned yet. */
-export const nothingYet: Ending = {
-  end: Option.none(),
-  endedAt: 0,
-  limitSent: Option.none(),
-  interruption: Option.none(),
-  channelClosed: false,
-  holderExited: false,
-}

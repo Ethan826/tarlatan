@@ -62,11 +62,6 @@ const ListingText = Schema.String.check(
     },
   ),
 )
-
-const decodeListingText = Schema.decodeUnknownResult(ListingText)
-const decodeRecords = Schema.decodeUnknownResult(
-  Schema.Array(Schema.String.check(Schema.isPattern(recordPattern))),
-)
 /** One record's fields with the type as git prints it. */
 const GitRecord = Schema.Struct({
   mode: TreeEntryMode,
@@ -74,8 +69,6 @@ const GitRecord = Schema.Struct({
   object: Revision,
   path: GitText,
 })
-
-const decodeGitRecords = Schema.decodeUnknownResult(Schema.Array(GitRecord))
 
 /**
  * Decodes one `git ls-tree -z` run. Exit 0 decodes stdout into its
@@ -91,6 +84,13 @@ export const decodeTreeRun = (run: GitResult): TreeRun =>
         onSuccess: listed,
       })
     : new TreeNotListed({ exitCode: run.exitCode, stderr: run.stderr })
+
+const decodeListingText = Schema.decodeUnknownResult(ListingText)
+const decodeRecords = Schema.decodeUnknownResult(
+  Schema.Array(Schema.String.check(Schema.isPattern(recordPattern))),
+)
+
+const decodeGitRecords = Schema.decodeUnknownResult(Schema.Array(GitRecord))
 
 /** The listing's entries, or the first schema issue. */
 const decodeListing = (text: string) =>

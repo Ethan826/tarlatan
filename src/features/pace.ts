@@ -68,6 +68,8 @@ export interface PaceInput {
   readonly cap: (window: Window) => number
 }
 
+type Judgment = "allows" | "fails" | "unusable"
+
 /**
  * A window's level in points: the period's highest reading plus the points
  * of every grant in `counting` for `window`. It filters grants by window
@@ -101,6 +103,38 @@ export const defaultCap =
       ),
       { onNone: () => 0, onSome: Struct.get("reservePercent") },
     )
+
+/**
+ * Decides whether tarlatan may launch a step on `provider` (design
+ * "Admission rule", rule 1). It checks exactly the provider's policy
+ * windows (R-P1) and counts only that provider's grants.
+ *
+ * Allow when every window is usable and level + estimate <= cap. Hold when
+ * any usable window fails that test. Otherwise Unknown, which includes a
+ * provider with no policy windows.
+ */
+export const pace = (input: PaceInput): PaceDecision => {
+  const counting = Arr.filter(
+    input.counting,
+    (grant) => grant.provider === input.provider,
+  )
+  const judged = Arr.map(
+    input.policy.providers[input.provider].windows,
+    ({ window }) => ({ window, judgment: judge(input, counting)(window) }),
+  )
+  const notAllowing = Arr.map(
+    Arr.filter(judged, (j) => j.judgment !== "allows"),
+    Struct.get("window"),
+  )
+  if (Arr.some(judged, (j) => j.judgment === "fails"))
+    return new Hold({ windows: notAllowing })
+  if (
+    Arr.isReadonlyArrayEmpty(judged) ||
+    Arr.isReadonlyArrayNonEmpty(notAllowing)
+  )
+    return new Unknown({ windows: notAllowing })
+  return new Allow({})
+}
 
 /**
  * True when both stamps exist, come from the same boot, and
@@ -138,8 +172,6 @@ const isUsable = (input: PaceInput, period: WindowPeriod): boolean =>
     onSome: (resetsAt) => input.now < resetsAt,
   })
 
-type Judgment = "allows" | "fails" | "unusable"
-
 /**
  * Judges one window: "unusable" when it has no current period or the
  * period is not usable; otherwise "allows" when level + estimate <= cap,
@@ -165,35 +197,3 @@ const judge =
         },
       },
     )
-
-/**
- * Decides whether tarlatan may launch a step on `provider` (design
- * "Admission rule", rule 1). It checks exactly the provider's policy
- * windows (R-P1) and counts only that provider's grants.
- *
- * Allow when every window is usable and level + estimate <= cap. Hold when
- * any usable window fails that test. Otherwise Unknown, which includes a
- * provider with no policy windows.
- */
-export const pace = (input: PaceInput): PaceDecision => {
-  const counting = Arr.filter(
-    input.counting,
-    (grant) => grant.provider === input.provider,
-  )
-  const judged = Arr.map(
-    input.policy.providers[input.provider].windows,
-    ({ window }) => ({ window, judgment: judge(input, counting)(window) }),
-  )
-  const notAllowing = Arr.map(
-    Arr.filter(judged, (j) => j.judgment !== "allows"),
-    Struct.get("window"),
-  )
-  if (Arr.some(judged, (j) => j.judgment === "fails"))
-    return new Hold({ windows: notAllowing })
-  if (
-    Arr.isReadonlyArrayEmpty(judged) ||
-    Arr.isReadonlyArrayNonEmpty(notAllowing)
-  )
-    return new Unknown({ windows: notAllowing })
-  return new Allow({})
-}

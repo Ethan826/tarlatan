@@ -32,6 +32,12 @@ export interface TaskReviewEntry {
 }
 
 /**
+ * The NUL byte, which ends a C string and so can be in no argument of a
+ * process.
+ */
+const nulByte = 0
+
+/**
  * The findings a `TaskReviewRecorded` carries (owner ruling 2, as `review`
  * decides its `FindingsRecorded`): the decoded findings when `outcome` is
  * usable for a reviewer (`Success`, with an empty list, or
@@ -64,12 +70,6 @@ export const usableTaskReview = (recorded: TaskReviewRecorded): boolean =>
  * `maxBriefBytes` (owner ruling 3, step 4; Linux's `MAX_ARG_STRLEN`).
  */
 export const briefFits = (bytes: number): boolean => bytes <= maxBriefBytes
-
-/**
- * The NUL byte, which ends a C string and so can be in no argument of a
- * process.
- */
-const nulByte = 0
 
 /**
  * Where the first NUL byte in the brief's UTF-8 `bytes` is, as a byte

@@ -11,6 +11,12 @@
 // catches an owner's typo; it is not a boundary.
 import { Array as Arr, Formatter, Option, String } from "effect"
 
+/** A refused entry of a check command list, and the reason, which names it. */
+export interface CheckCommandRefusal {
+  readonly command: string
+  readonly reason: string
+}
+
 /** The longest check command, in characters. */
 const maxLength = 200
 
@@ -21,6 +27,20 @@ const maxLength = 200
  */
 const plainCharacters = /^[A-Za-z0-9 ._/:=@+-]*$/
 
+/**
+ * The first refusal of a check command list, or none when it passes. An
+ * entry is refused when it is empty, longer than 200 characters, holds a
+ * character other than letters, digits, space and `._/:=@+-`, starts or
+ * ends with a space, holds a doubled space, or is `git` or `curl`, bare
+ * or with arguments; these are checked entry by entry first, and then an
+ * entry listed twice is refused. The reason names the entry.
+ */
+export const checkCommandsRefusal = (
+  commands: ReadonlyArray<string>,
+): Option.Option<CheckCommandRefusal> =>
+  Option.orElse(Arr.findFirst(commands, flawOf), () => firstDuplicate(commands))
+
+// `runs` stays above `flaws`, which is built from it as the module loads.
 /**
  * Whether `command` is the text `program`, or begins with `program` and a
  * space. This compares text only: it does not find the program the shell
@@ -53,12 +73,6 @@ const flaws: ReadonlyArray<readonly [(command: string) => boolean, string]> = [
   [runs("curl"), "runs curl"],
 ]
 
-/** A refused entry of a check command list, and the reason, which names it. */
-export interface CheckCommandRefusal {
-  readonly command: string
-  readonly reason: string
-}
-
 /**
  * The refusal of `command` for `why`, quoting it as a JSON string so an empty
  * entry stays visible.
@@ -85,16 +99,3 @@ const firstDuplicate = (
     ),
     (command) => refusalOf(command, "is listed twice"),
   )
-
-/**
- * The first refusal of a check command list, or none when it passes. An
- * entry is refused when it is empty, longer than 200 characters, holds a
- * character other than letters, digits, space and `._/:=@+-`, starts or
- * ends with a space, holds a doubled space, or is `git` or `curl`, bare
- * or with arguments; these are checked entry by entry first, and then an
- * entry listed twice is refused. The reason names the entry.
- */
-export const checkCommandsRefusal = (
-  commands: ReadonlyArray<string>,
-): Option.Option<CheckCommandRefusal> =>
-  Option.orElse(Arr.findFirst(commands, flawOf), () => firstDuplicate(commands))

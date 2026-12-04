@@ -10,12 +10,6 @@ import {
 import { type ReadUncommitted } from "./worktree-uncommitted.ts"
 
 /**
- * The reviewer's client: Codex, the only task reviewer in v0.3.0 (design ruling
- * 1).
- */
-export const reviewer = defaultRoleClients[Roles.Reviewer]
-
-/**
  * The capabilities a task review runs over: a session command's that it uses,
  * and the path inspection.
  */
@@ -62,3 +56,9 @@ export interface TaskReviewOptions {
   readonly taskFile: string
   readonly includes: ReadonlyArray<string>
 }
+
+/**
+ * The reviewer's client: Codex, the only task reviewer in v0.3.0 (design ruling
+ * 1).
+ */
+export const reviewer = defaultRoleClients[Roles.Reviewer]

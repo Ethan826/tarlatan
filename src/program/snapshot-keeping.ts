@@ -46,6 +46,12 @@ export type KeepFailure =
   KeptRefNameRefused | KeptRefFailed | ExcludeUnreadable | GitCommandFailed
 
 /**
+ * The exit code of `git symbolic-ref --quiet` for a ref that is not symbolic,
+ * or absent.
+ */
+export const notSymbolicExit = 1
+
+/**
  * Keeps `tree`: names the ref (refused when an id is unsafe), requires it
  * not to be a symbolic ref, reads the digest of `info/exclude`, makes the
  * commit, then creates the ref itself with the old value required absent.
@@ -99,12 +105,6 @@ const madeCommit = (
         }),
     )
   })
-
-/**
- * The exit code of `git symbolic-ref --quiet` for a ref that is not symbolic,
- * or absent.
- */
-export const notSymbolicExit = 1
 
 /**
  * Requires `ref` not to be a symbolic ref (review F2): a symbolic ref,

@@ -15,6 +15,17 @@ import type {
 } from "./session-git.ts"
 
 /**
+ * The startup check as a command reads it: its verdict, the HEAD when it
+ * passed or the reason it judged the worktree unready, and the HEAD it
+ * read, which an unready worktree whose attribute sources alone were
+ * refused keeps too (owner finding F2, dogfood-3a round 1).
+ */
+export interface WorktreeReading {
+  readonly verdict: Result.Result<Revision, string>
+  readonly head: Option.Option<Revision>
+}
+
+/**
  * The latest `WorktreeCreated` in the log: the recorded supervisor worktree.
  */
 export const recordedWorktree = (
@@ -71,17 +82,6 @@ export const headedReading = (
         unreadyReading,
       ),
   })
-
-/**
- * The startup check as a command reads it: its verdict, the HEAD when it
- * passed or the reason it judged the worktree unready, and the HEAD it
- * read, which an unready worktree whose attribute sources alone were
- * refused keeps too (owner finding F2, dogfood-3a round 1).
- */
-export interface WorktreeReading {
-  readonly verdict: Result.Result<Revision, string>
-  readonly head: Option.Option<Revision>
-}
 
 /** A check that passed, read as its HEAD. */
 const passedReading = (head: Revision): WorktreeReading => ({

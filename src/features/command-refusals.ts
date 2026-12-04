@@ -39,13 +39,6 @@ export class WrongState extends Schema.TaggedClass<WrongState>()("WrongState", {
   state: SessionState,
 }) {}
 
-const worktreeCheckFailedClass = Schema.TaggedClass<WorktreeCheckFailed>()
-/** The startup worktree check (B11a to B11d) did not pass. */
-export class WorktreeCheckFailed extends worktreeCheckFailedClass(
-  "WorktreeCheckFailed",
-  {},
-) {}
-
 /**
  * The installed version of `provider`, the client to launch, is not the pinned
  * one.
@@ -118,6 +111,15 @@ export class HeadMoved extends Schema.TaggedClass<HeadMoved>()("HeadMoved", {
   base: Revision,
   head: Revision,
 }) {}
+/** Any reason a command is refused; see {@link Refusal}. */
+export type Refusal = typeof Refusal.Type
+
+const worktreeCheckFailedClass = Schema.TaggedClass<WorktreeCheckFailed>()
+/** The startup worktree check (B11a to B11d) did not pass. */
+export class WorktreeCheckFailed extends worktreeCheckFailedClass(
+  "WorktreeCheckFailed",
+  {},
+) {}
 
 /** Schema for any reason a command is refused. */
 export const Refusal = Schema.Union([
@@ -147,8 +149,6 @@ export const Refusal = Schema.Union([
   NotABackUpTarget,
   NoKeptTree,
 ])
-/** Any reason a command is refused; see {@link Refusal}. */
-export type Refusal = typeof Refusal.Type
 
 /**
  * The moved HEAD `head` shows while a session is open in `state`: some

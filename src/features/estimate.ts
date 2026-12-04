@@ -40,6 +40,79 @@ interface Stamped {
   readonly micros: number
 }
 
+/** How many of a role's latest finished steps the estimate looks at (R-P3). */
+const recentSteps = 5
+
+/**
+ * The increase in `usedPercent`, in points, of one provider window across
+ * a step, or `Option.none()` when the step is not measured in that window.
+ *
+ * The reading before is the latest one at or before the step's start; the
+ * reading after is the earliest one at or after its end. "Before" and
+ * "after" compare monotonic stamps from the step's boot, never the wall
+ * clock; ties are broken by ledger seq, the later-ingested reading winning.
+ *
+ * Both readings must be usable, read strictly (owner ruling 2026-11-16):
+ * the reading before at most `freshnessMillis` older than the start, the
+ * reading after at most `freshnessMillis` newer than the end, both bounds
+ * inclusive. Fewer steps are measured, so more fall back to
+ * `initialEstimate`. Both readings must also have a reset time, and the
+ * two must be equal (no reset in between).
+ *
+ * A fall in usage gives 0. A measured 0 stays 0 here; only the estimate
+ * is floored.
+ */
+export const measuredIncrease = (
+  step: StepSpan,
+  readings: ReadonlyArray<Observation>,
+  provider: Client,
+  window: Window,
+  policy: Policy,
+): Option.Option<number> =>
+  Option.gen(function* () {
+    const freshness = policy.freshnessMillis * microsPerMilli
+    const start = step.startMono.micros
+    const end = step.endMono.micros
+    const stamped = stampedIn(readings, provider, window, step)
+    const before = yield* latest(
+      Arr.filter(stamped, within(start - freshness, start)),
+    )
+    const after = yield* earliest(
+      Arr.filter(stamped, within(end, end + freshness)),
+    )
+    const resetBefore = yield* before.resetsAt
+    const resetAfter = yield* after.resetsAt
+    if (resetBefore !== resetAfter) return yield* Option.none()
+    return Math.max(0, after.usedPercent - before.usedPercent)
+  })
+
+/**
+ * The estimate in points for the next step of `role` in a window (R-P3).
+ *
+ * It looks at the role's last five finished steps (the last five of
+ * `finished` with that role, so `finished` must be in finishing order).
+ * If any of them was measured in the window, the estimate is the largest
+ * measured increase; otherwise it is `initialEstimate`. Either way it is
+ * raised to `minEstimatePoints` if lower, because the one-point minimum
+ * applies to admission and reservations alike (O15).
+ */
+export const estimate =
+  (finished: ReadonlyArray<FinishedStep>, role: Role, policy: Policy) =>
+  (window: Window): number => {
+    const lastFive = Arr.takeRight(
+      Arr.filter(finished, (step) => step.role === role),
+      recentSteps,
+    )
+    const unfloored = Arr.match(
+      Arr.getSomes(Arr.map(lastFive, (step) => step.increase(window))),
+      {
+        onEmpty: () => policy.initialEstimate,
+        onNonEmpty: (increases) => Arr.max(increases, Order.Number),
+      },
+    )
+    return Math.max(policy.minEstimatePoints, unfloored)
+  }
+
 /**
  * The readings of `provider` and `window` that have a monotonic stamp
  * from the step's boot, paired with their stamp in microseconds. If the
@@ -93,76 +166,3 @@ const pickBy =
 
 const latest = pickBy((xs) => Arr.max(xs, latestBefore))
 const earliest = pickBy((xs) => Arr.min(xs, earliestAfter))
-
-/**
- * The increase in `usedPercent`, in points, of one provider window across
- * a step, or `Option.none()` when the step is not measured in that window.
- *
- * The reading before is the latest one at or before the step's start; the
- * reading after is the earliest one at or after its end. "Before" and
- * "after" compare monotonic stamps from the step's boot, never the wall
- * clock; ties are broken by ledger seq, the later-ingested reading winning.
- *
- * Both readings must be usable, read strictly (owner ruling 2026-11-16):
- * the reading before at most `freshnessMillis` older than the start, the
- * reading after at most `freshnessMillis` newer than the end, both bounds
- * inclusive. Fewer steps are measured, so more fall back to
- * `initialEstimate`. Both readings must also have a reset time, and the
- * two must be equal (no reset in between).
- *
- * A fall in usage gives 0. A measured 0 stays 0 here; only the estimate
- * is floored.
- */
-export const measuredIncrease = (
-  step: StepSpan,
-  readings: ReadonlyArray<Observation>,
-  provider: Client,
-  window: Window,
-  policy: Policy,
-): Option.Option<number> =>
-  Option.gen(function* () {
-    const freshness = policy.freshnessMillis * microsPerMilli
-    const start = step.startMono.micros
-    const end = step.endMono.micros
-    const stamped = stampedIn(readings, provider, window, step)
-    const before = yield* latest(
-      Arr.filter(stamped, within(start - freshness, start)),
-    )
-    const after = yield* earliest(
-      Arr.filter(stamped, within(end, end + freshness)),
-    )
-    const resetBefore = yield* before.resetsAt
-    const resetAfter = yield* after.resetsAt
-    if (resetBefore !== resetAfter) return yield* Option.none()
-    return Math.max(0, after.usedPercent - before.usedPercent)
-  })
-
-/** How many of a role's latest finished steps the estimate looks at (R-P3). */
-const recentSteps = 5
-
-/**
- * The estimate in points for the next step of `role` in a window (R-P3).
- *
- * It looks at the role's last five finished steps (the last five of
- * `finished` with that role, so `finished` must be in finishing order).
- * If any of them was measured in the window, the estimate is the largest
- * measured increase; otherwise it is `initialEstimate`. Either way it is
- * raised to `minEstimatePoints` if lower, because the one-point minimum
- * applies to admission and reservations alike (O15).
- */
-export const estimate =
-  (finished: ReadonlyArray<FinishedStep>, role: Role, policy: Policy) =>
-  (window: Window): number => {
-    const lastFive = Arr.takeRight(
-      Arr.filter(finished, (step) => step.role === role),
-      recentSteps,
-    )
-    const unfloored = Arr.match(
-      Arr.getSomes(Arr.map(lastFive, (step) => step.increase(window))),
-      {
-        onEmpty: () => policy.initialEstimate,
-        onNonEmpty: (increases) => Arr.max(increases, Order.Number),
-      },
-    )
-    return Math.max(policy.minEstimatePoints, unfloored)
-  }

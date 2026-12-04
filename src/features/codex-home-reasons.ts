@@ -36,17 +36,6 @@ export const presentReasons = (
 ): ReadonlyArray<string> =>
   Schema.is(HomeAbsent)(reading) ? [] : directoryReasons(reading)
 
-/** The reason a forbidden entry refuses the home. */
-const plantedReason = (relative: string): string =>
-  `holds ${relative}, which the reviewer would load`
-
-/**
- * The reason a forbidden entry that could not be inspected refuses the home.
- */
-const uninspectedReason = (uninspected: CodexEntryUninspected): string =>
-  `could not inspect ${uninspected.entry}, ` +
-  `which the reviewer would load if present: ${uninspected.reason}`
-
 /** Every reason one directory reading cannot be used. */
 export const directoryReasons = (
   reading: CodexEntryReading,
@@ -59,6 +48,17 @@ export const directoryReasons = (
     ],
     CodexEntryFound: foundReasons,
   })
+
+/** The reason a forbidden entry refuses the home. */
+const plantedReason = (relative: string): string =>
+  `holds ${relative}, which the reviewer would load`
+
+/**
+ * The reason a forbidden entry that could not be inspected refuses the home.
+ */
+const uninspectedReason = (uninspected: CodexEntryUninspected): string =>
+  `could not inspect ${uninspected.entry}, ` +
+  `which the reviewer would load if present: ${uninspected.reason}`
 
 /** The reasons a found directory cannot be used; its entries are allowed. */
 const foundReasons = (found: CodexEntryFound): ReadonlyArray<string> =>

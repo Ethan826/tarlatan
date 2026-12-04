@@ -26,15 +26,6 @@ export const TaskReviewSetting = Schema.Struct({
 export type TaskReviewSetting = typeof TaskReviewSetting.Type
 
 /**
- * The setting when the configuration names no `taskReview`: Codex, and no
- * review required.
- */
-export const defaultTaskReviewSetting: TaskReviewSetting = {
-  client: Clients.Codex,
-  required: false,
-}
-
-/**
  * One finding a task ruling settles, as `--settles <opId>:<findingId>`
  * names it (dogfood-18 owner ruling 1): the task review's operation and
  * the finding's id, which is never empty and may itself hold `:`.
@@ -47,24 +38,6 @@ export const SettledFinding = Schema.Struct({
 export type SettledFinding = typeof SettledFinding.Type
 
 /**
- * Reads `word` as a `--settles` reference (dogfood-18 owner ruling 1):
- * split at its first `:`, the part before an `OpId` and the rest a
- * non-empty finding id, so `op-1:R2:F1` names `R2:F1` of review `op-1`.
- * None for a bare id such as `F2`, a word with no `:`, a part before the
- * first `:` that is not an op id, and an empty finding id (`op-1:`).
- */
-export const settledFindingOf = (
-  word: string,
-): Option.Option<SettledFinding> => {
-  const reference = findingReference(word)
-  const named = (reviewOpId: OpId): Option.Option<SettledFinding> =>
-    String.isNonEmpty(reference.findingId)
-      ? Option.some({ reviewOpId, findingId: reference.findingId })
-      : Option.none()
-  return Option.flatMap(reference.reviewOpId, named)
-}
-
-/**
  * `--supersedes` names `rulingId`, which no task ruling of the task path
  * `taskPath` has (dogfood-18 owner ruling 1); a ruling of another path
  * does not count. Nothing was appended.
@@ -74,6 +47,37 @@ export class TaskRulingUnknown extends Schema.TaggedError<TaskRulingUnknown>()(
   {
     taskPath: Schema.String,
     rulingId: TaskRulingId,
+  },
+) {}
+
+/**
+ * The configuration sets `taskReview.required` and the task file at
+ * `taskPath` has no usable task review at its digest `taskSha256`
+ * (dogfood-18 owner rulings 4 and 14). `session open` published no task
+ * copy, kept no ref and appended nothing.
+ */
+export class TaskNotReviewed extends Schema.TaggedError<TaskNotReviewed>()(
+  "TaskNotReviewed",
+  {
+    taskPath: Schema.String,
+    taskSha256: Sha256,
+  },
+) {}
+
+/**
+ * One task ruling as `task status` shows it (dogfood-18 owner ruling 11):
+ * its id, the digest the task file had when it was made, the later ruling
+ * that superseded it or none when it is in force, the qualified ids it
+ * settles, and its text exactly as recorded.
+ */
+export class TaskRulingShown extends Schema.TaggedClass<TaskRulingShown>()(
+  "TaskRulingShown",
+  {
+    rulingId: TaskRulingId,
+    taskSha256: Sha256,
+    supersededBy: Schema.Option(TaskRulingId),
+    settles: Schema.Array(Schema.String),
+    text: Schema.String,
   },
 ) {}
 
@@ -111,32 +115,28 @@ export class TaskFindingNotRecorded extends taskFindingNotRecordedClass(
 ) {}
 
 /**
- * The configuration sets `taskReview.required` and the task file at
- * `taskPath` has no usable task review at its digest `taskSha256`
- * (dogfood-18 owner rulings 4 and 14). `session open` published no task
- * copy, kept no ref and appended nothing.
+ * The setting when the configuration names no `taskReview`: Codex, and no
+ * review required.
  */
-export class TaskNotReviewed extends Schema.TaggedError<TaskNotReviewed>()(
-  "TaskNotReviewed",
-  {
-    taskPath: Schema.String,
-    taskSha256: Sha256,
-  },
-) {}
+export const defaultTaskReviewSetting: TaskReviewSetting = {
+  client: Clients.Codex,
+  required: false,
+}
 
 /**
- * One task ruling as `task status` shows it (dogfood-18 owner ruling 11):
- * its id, the digest the task file had when it was made, the later ruling
- * that superseded it or none when it is in force, the qualified ids it
- * settles, and its text exactly as recorded.
+ * Reads `word` as a `--settles` reference (dogfood-18 owner ruling 1):
+ * split at its first `:`, the part before an `OpId` and the rest a
+ * non-empty finding id, so `op-1:R2:F1` names `R2:F1` of review `op-1`.
+ * None for a bare id such as `F2`, a word with no `:`, a part before the
+ * first `:` that is not an op id, and an empty finding id (`op-1:`).
  */
-export class TaskRulingShown extends Schema.TaggedClass<TaskRulingShown>()(
-  "TaskRulingShown",
-  {
-    rulingId: TaskRulingId,
-    taskSha256: Sha256,
-    supersededBy: Schema.Option(TaskRulingId),
-    settles: Schema.Array(Schema.String),
-    text: Schema.String,
-  },
-) {}
+export const settledFindingOf = (
+  word: string,
+): Option.Option<SettledFinding> => {
+  const reference = findingReference(word)
+  const named = (reviewOpId: OpId): Option.Option<SettledFinding> =>
+    String.isNonEmpty(reference.findingId)
+      ? Option.some({ reviewOpId, findingId: reference.findingId })
+      : Option.none()
+  return Option.flatMap(reference.reviewOpId, named)
+}

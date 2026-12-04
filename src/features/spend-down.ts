@@ -31,23 +31,6 @@ export interface PeriodRef {
   readonly resetsAt: Option.Option<number>
 }
 
-/** Whether `snapshot` has a cancel of the spend-down written at `seq`. */
-const isCanceled = (snapshot: LedgerSnapshot, seq: LedgerSeq) =>
-  Arr.some(
-    snapshot.entries,
-    (entry) =>
-      Schema.is(SpendDownCanceled)(entry.row) && entry.row.spendDownSeq === seq,
-  )
-
-/** Whether `spendDown` loosens: its level is above `100 - reserve`. */
-const loosens = (spendDown: SpendDown, policy: Policy) =>
-  spendDown.levelPercent >
-  defaultCap(policy, spendDown.provider)(spendDown.window)
-
-/** Whether a loosening spend-down's period reset time has been reached. */
-const pastReset = (period: PeriodRef, now: number) =>
-  Option.exists(period.resetsAt, (resetsAt) => now >= resetsAt)
-
 /**
  * The spend-down active on `provider`'s `window`: the latest one written
  * for the window's current period, not canceled, and (if it loosens) with
@@ -134,31 +117,6 @@ export const spendDownAccepted = (
 ): boolean => usable && Option.isNone(active)
 
 /**
- * The latest loosening spend-down of `provider` on `window` in the period
- * `current` that is not canceled, once the wall clock has reached the
- * period's reset time; none otherwise.
- */
-const expiredSpendDown = (
-  snapshot: LedgerSnapshot,
-  provider: Client,
-  window: Window,
-  current: PeriodRef,
-  now: number,
-  policy: Policy,
-): Option.Option<LedgerEntry> =>
-  Arr.findLast(
-    snapshot.entries,
-    (entry) =>
-      Schema.is(SpendDown)(entry.row) &&
-      entry.row.provider === provider &&
-      entry.row.window === window &&
-      entry.row.periodSeq === current.periodSeq &&
-      loosens(entry.row, policy) &&
-      pastReset(current, now) &&
-      !isCanceled(snapshot, entry.seq),
-  )
-
-/**
  * The cancel rows to write for `provider`'s loosening spend-downs whose
  * period's reset time the wall clock has reached: each active one, in
  * every policy window, ended with cause `resetPassed`. Written once,
@@ -188,4 +146,46 @@ export const spendDownsToExpire = (
         ],
       },
     ),
+  )
+
+/** Whether `snapshot` has a cancel of the spend-down written at `seq`. */
+const isCanceled = (snapshot: LedgerSnapshot, seq: LedgerSeq) =>
+  Arr.some(
+    snapshot.entries,
+    (entry) =>
+      Schema.is(SpendDownCanceled)(entry.row) && entry.row.spendDownSeq === seq,
+  )
+
+/** Whether `spendDown` loosens: its level is above `100 - reserve`. */
+const loosens = (spendDown: SpendDown, policy: Policy) =>
+  spendDown.levelPercent >
+  defaultCap(policy, spendDown.provider)(spendDown.window)
+
+/** Whether a loosening spend-down's period reset time has been reached. */
+const pastReset = (period: PeriodRef, now: number) =>
+  Option.exists(period.resetsAt, (resetsAt) => now >= resetsAt)
+
+/**
+ * The latest loosening spend-down of `provider` on `window` in the period
+ * `current` that is not canceled, once the wall clock has reached the
+ * period's reset time; none otherwise.
+ */
+const expiredSpendDown = (
+  snapshot: LedgerSnapshot,
+  provider: Client,
+  window: Window,
+  current: PeriodRef,
+  now: number,
+  policy: Policy,
+): Option.Option<LedgerEntry> =>
+  Arr.findLast(
+    snapshot.entries,
+    (entry) =>
+      Schema.is(SpendDown)(entry.row) &&
+      entry.row.provider === provider &&
+      entry.row.window === window &&
+      entry.row.periodSeq === current.periodSeq &&
+      loosens(entry.row, policy) &&
+      pastReset(current, now) &&
+      !isCanceled(snapshot, entry.seq),
   )

@@ -26,31 +26,6 @@ export class Overrule extends Schema.TaggedClass<Overrule>()("Overrule", {
 }) {}
 
 /**
- * A number of correction rounds the owner grants: a safe integer
- * (`Schema.Int` refuses any other) of at least 1 (v0.2.0 design, "The
- * correction limit").
- */
-export const RoundCount = Schema.Int.check(Schema.isGreaterThanOrEqualTo(1))
-
-/**
- * The owner's reason for a grant of rounds: text with at least one
- * character that is not whitespace, so never empty or blank.
- */
-export const GrantNote = Schema.String.check(Schema.isPattern(/\S/))
-
-/**
- * `rounds grant <n> --note <reason>`: raises the open session's
- * correction limit by `count` (v0.2.0 design, "The correction limit"). The
- * note is not part of the command; the rules read only the state.
- */
-export class GrantRounds extends Schema.TaggedClass<GrantRounds>()(
-  "GrantRounds",
-  {
-    count: RoundCount,
-  },
-) {}
-
-/**
  * `retry --note <reason> --attest`: restores the worktree to the tree the
  * one ended attempt of an `Interrupted` session started from and
  * withdraws that attempt (v0.2.0 design, "Retry"; dogfood-8b). The note
@@ -125,3 +100,28 @@ export class AddTaskRuling extends Schema.TaggedClass<AddTaskRuling>()(
   "AddTaskRuling",
   {},
 ) {}
+
+/**
+ * A number of correction rounds the owner grants: a safe integer
+ * (`Schema.Int` refuses any other) of at least 1 (v0.2.0 design, "The
+ * correction limit").
+ */
+export const RoundCount = Schema.Int.check(Schema.isGreaterThanOrEqualTo(1))
+
+/**
+ * `rounds grant <n> --note <reason>`: raises the open session's
+ * correction limit by `count` (v0.2.0 design, "The correction limit"). The
+ * note is not part of the command; the rules read only the state.
+ */
+export class GrantRounds extends Schema.TaggedClass<GrantRounds>()(
+  "GrantRounds",
+  {
+    count: RoundCount,
+  },
+) {}
+
+/**
+ * The owner's reason for a grant of rounds: text with at least one
+ * character that is not whitespace, so never empty or blank.
+ */
+export const GrantNote = Schema.String.check(Schema.isPattern(/\S/))

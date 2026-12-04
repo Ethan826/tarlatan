@@ -65,17 +65,6 @@ const changesIntroduction =
 const noChanges = "No path changed between the base revision and the tree."
 
 /**
- * The body of "Handoff from the previous step": the handoff, then, when
- * `testClaims` is true, a blank line and the sentence that every test
- * statement in it is an unverified claim (A13). Otherwise the handoff
- * alone, byte for byte.
- */
-const handoffBody = (handoff: string, testClaims: boolean | undefined) =>
-  testClaims === true
-    ? `${fileText(handoff)}${paragraphBreak}${testClaimsUnverified}`
-    : fileText(handoff)
-
-/**
  * The implementer's brief: the task file's contents, the session's owner
  * `rulings`, and the instruction, which ends with the check commands
  * line when `checkCommands`, the configured check commands, is non-empty,
@@ -168,6 +157,17 @@ export const correctBrief = (input: {
     ),
     section("Denials", denialsRule),
   ])
+
+/**
+ * The body of "Handoff from the previous step": the handoff, then, when
+ * `testClaims` is true, a blank line and the sentence that every test
+ * statement in it is an unverified claim (A13). Otherwise the handoff
+ * alone, byte for byte.
+ */
+const handoffBody = (handoff: string, testClaims: boolean | undefined) =>
+  testClaims === true
+    ? `${fileText(handoff)}${paragraphBreak}${testClaimsUnverified}`
+    : fileText(handoff)
 
 /** The first paragraph: the role, and that the session is fresh. */
 const opening = (role: Role) =>

@@ -88,42 +88,6 @@ export const readFromDb = (db: Database, position: LogPosition) =>
   })
 
 /**
- * The log over one connection. Appends on the same log queue on a
- * one-permit semaphore, since a connection holds one transaction at a time.
- */
-const logOf = (db: Database, lock: Semaphore.Semaphore): ProjectLog => ({
-  append: (expected, events) =>
-    Semaphore.withPermits(
-      lock,
-      1,
-    )(transaction(connectionOf(db), appendTx(db, expected, events))),
-  readFrom: (position) => readFromDb(db, position),
-})
-
-/**
- * Opens the log's writer connection in the order of ruling P1
- * (`openWriter` in `sqlite.ts`) with the log's error mapping: a lock
- * timeout is `ProjectLogError` ("project log busy"), as are a refused
- * journal mode and a negative format version, and a newer version is
- * `StoreVersionNewer`.
- */
-const open = (
-  connect: ConnectSqlite,
-  path: string,
-  busyTimeoutMillis: number,
-) =>
-  openWriter<ProjectLogError>({
-    path,
-    connect,
-    knownVersion: knownLogVersion,
-    busyTimeoutMillis,
-    schemaSql,
-    failure: toError,
-    refused: (reason) => new ProjectLogError({ reason }),
-    connection: connectionOf,
-  })
-
-/**
  * {@link openProjectLog} with its read-write connection made by `connect`
  * (`ConnectSqlite` in `sqlite.ts`) instead of the production
  * `connectSqlite`; everything else, `busy_timeout` included, is set by the
@@ -181,3 +145,39 @@ export const openProjectLog: (
   ProjectLogError | StoreVersionNewer,
   Scope.Scope
 > = openProjectLogWith(connectSqlite)
+
+/**
+ * The log over one connection. Appends on the same log queue on a
+ * one-permit semaphore, since a connection holds one transaction at a time.
+ */
+const logOf = (db: Database, lock: Semaphore.Semaphore): ProjectLog => ({
+  append: (expected, events) =>
+    Semaphore.withPermits(
+      lock,
+      1,
+    )(transaction(connectionOf(db), appendTx(db, expected, events))),
+  readFrom: (position) => readFromDb(db, position),
+})
+
+/**
+ * Opens the log's writer connection in the order of ruling P1
+ * (`openWriter` in `sqlite.ts`) with the log's error mapping: a lock
+ * timeout is `ProjectLogError` ("project log busy"), as are a refused
+ * journal mode and a negative format version, and a newer version is
+ * `StoreVersionNewer`.
+ */
+const open = (
+  connect: ConnectSqlite,
+  path: string,
+  busyTimeoutMillis: number,
+) =>
+  openWriter<ProjectLogError>({
+    path,
+    connect,
+    knownVersion: knownLogVersion,
+    busyTimeoutMillis,
+    schemaSql,
+    failure: toError,
+    refused: (reason) => new ProjectLogError({ reason }),
+    connection: connectionOf,
+  })

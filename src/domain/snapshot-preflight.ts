@@ -57,17 +57,6 @@ export const PreflightFinding = Schema.Union([
 /** What the preflight walk found that the snapshot cannot cover exactly. */
 export type PreflightFinding = typeof PreflightFinding.Type
 
-const snapshotPreflightRefusedClass =
-  Schema.TaggedError<SnapshotPreflightRefused>()
-/**
- * The preflight refused the worktree before anything was staged: no
- * `read-tree`, `add` or `write-tree` ran. Lists every finding.
- */
-export class SnapshotPreflightRefused extends snapshotPreflightRefusedClass(
-  "SnapshotPreflightRefused",
-  { findings: Schema.Array(PreflightFinding) },
-) {}
-
 /**
  * The walk descends into the directory at `path`; when `unlessIgnored`,
  * only after `git check-ignore` says the directory is not ignored.
@@ -90,3 +79,14 @@ export class WalkFound extends Schema.TaggedClass<WalkFound>()("WalkFound", {
 export const WalkStep = Schema.Union([WalkInto, WalkFound])
 /** What the walk does next for one entry of a listed directory. */
 export type WalkStep = typeof WalkStep.Type
+
+const snapshotPreflightRefusedClass =
+  Schema.TaggedError<SnapshotPreflightRefused>()
+/**
+ * The preflight refused the worktree before anything was staged: no
+ * `read-tree`, `add` or `write-tree` ran. Lists every finding.
+ */
+export class SnapshotPreflightRefused extends snapshotPreflightRefusedClass(
+  "SnapshotPreflightRefused",
+  { findings: Schema.Array(PreflightFinding) },
+) {}

@@ -61,6 +61,24 @@ export const findingsRequest =
   "Review the changes against the task. " + findingsBlockFormat
 
 /**
+ * `whatToDo`, then, when `tests` is given, a blank line and the
+ * test commands' paragraphs (dogfood-11 ruling 10). Without `tests` it is
+ * `whatToDo` byte for byte.
+ */
+export const whatToDoWithTests = (
+  instruction: string,
+  checkCommands: ReadonlyArray<string>,
+  tests: TestBrief | undefined,
+) =>
+  Option.match(Option.fromNullishOr(tests), {
+    onNone: () => whatToDo(instruction, checkCommands),
+    onSome: (brief) =>
+      whatToDo(instruction, checkCommands) +
+      paragraphBreak +
+      testCommandsParagraphs(brief),
+  })
+
+/**
  * The line that ends "What to do" when the configuration names check
  * commands (dogfood-3b): the commands in configuration order, each in
  * backticks, on one unwrapped line. The profile allows each as one exact
@@ -86,21 +104,3 @@ const whatToDo = (instruction: string, checkCommands: ReadonlyArray<string>) =>
   Array.isReadonlyArrayNonEmpty(checkCommands)
     ? `${instruction}${paragraphBreak}${checkCommandsLine(checkCommands)}`
     : instruction
-
-/**
- * `whatToDo`, then, when `tests` is given, a blank line and the
- * test commands' paragraphs (dogfood-11 ruling 10). Without `tests` it is
- * `whatToDo` byte for byte.
- */
-export const whatToDoWithTests = (
-  instruction: string,
-  checkCommands: ReadonlyArray<string>,
-  tests: TestBrief | undefined,
-) =>
-  Option.match(Option.fromNullishOr(tests), {
-    onNone: () => whatToDo(instruction, checkCommands),
-    onSome: (brief) =>
-      whatToDo(instruction, checkCommands) +
-      paragraphBreak +
-      testCommandsParagraphs(brief),
-  })

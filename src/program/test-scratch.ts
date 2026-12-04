@@ -19,6 +19,20 @@ import {
 import { ownedByUser } from "../runtime/launch-entry-identity.ts"
 import { homeUnset, realOf } from "./test-real-paths.ts"
 
+/**
+ * The file system one scratch level is prepared with: the store
+ * directory's reading and creation, and whether an entry is the user's
+ * own. Tests substitute one to lose the `mkdir` race to another user.
+ */
+export interface ScratchLevelFiles {
+  /** What is at a level, read without following a link. */
+  readonly read: typeof readStoreDirectory
+  /** Makes a level, mode 0700; fails when `mkdir` or `chmod` fails. */
+  readonly create: typeof createStoreDirectory
+  /** Whether the entry at a level is the user's own. */
+  readonly owned: typeof ownedByUser
+}
+
 /** The role the scratch directory's refusals name. */
 const scratchRole = "the scratch directory"
 
@@ -27,6 +41,13 @@ const scratchRole = "the scratch directory"
  * 8).
  */
 export const removedDirectoryName = "removed"
+
+/** The disk's scratch-level calls. */
+const diskScratchLevel: ScratchLevelFiles = {
+  read: readStoreDirectory,
+  create: createStoreDirectory,
+  owned: ownedByUser,
+}
 
 /**
  * The scratch directory's real path, after each of its parent, itself
@@ -47,27 +68,6 @@ export const preparedScratchRoot = (scratchRoot: Option.Option<string>) =>
     )
     return yield* realOf(scratchRole, root)
   })
-
-/**
- * The file system one scratch level is prepared with: the store
- * directory's reading and creation, and whether an entry is the user's
- * own. Tests substitute one to lose the `mkdir` race to another user.
- */
-export interface ScratchLevelFiles {
-  /** What is at a level, read without following a link. */
-  readonly read: typeof readStoreDirectory
-  /** Makes a level, mode 0700; fails when `mkdir` or `chmod` fails. */
-  readonly create: typeof createStoreDirectory
-  /** Whether the entry at a level is the user's own. */
-  readonly owned: typeof ownedByUser
-}
-
-/** The disk's scratch-level calls. */
-const diskScratchLevel: ScratchLevelFiles = {
-  read: readStoreDirectory,
-  create: createStoreDirectory,
-  owned: ownedByUser,
-}
 
 /**
  * One level of the scratch directory over `files`: used when it is the

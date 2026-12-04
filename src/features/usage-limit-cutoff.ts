@@ -1,4 +1,17 @@
-// A Claude run cut off by the usage limit (dogfood-13, from two recorded
+/**
+ * The fields of Claude's final `result` event that classification reads.
+ * Features may not import Format, so they are named here; the shape is
+ * that of format/claude.ts `ClaudeResult`, which Program passes as it is.
+ * The `api_error*` fields may be absent or `null` (dogfood-13 owner
+ * ruling 2).
+ */
+export interface ClaudeResultFields {
+  readonly subtype?: string
+  readonly is_error?: boolean
+  readonly api_error_status?: number | null
+  readonly api_error_type?: string | null
+  readonly api_error?: string | null
+} // A Claude run cut off by the usage limit (dogfood-13, from two recorded
 // streams of Claude Code 2.1.331): its final `result` has `is_error` true,
 // `api_error_status` 429, `api_error_type` `rate_limit_error` and
 // `api_error` `usage_limit_reached`, whatever its subtype and the exit
@@ -23,21 +36,6 @@ const usageLimitErrorType = "rate_limit_error"
  * lacks.
  */
 const usageLimitError = "usage_limit_reached"
-
-/**
- * The fields of Claude's final `result` event that classification reads.
- * Features may not import Format, so they are named here; the shape is
- * that of format/claude.ts `ClaudeResult`, which Program passes as it is.
- * The `api_error*` fields may be absent or `null` (dogfood-13 owner
- * ruling 2).
- */
-export interface ClaudeResultFields {
-  readonly subtype?: string
-  readonly is_error?: boolean
-  readonly api_error_status?: number | null
-  readonly api_error_type?: string | null
-  readonly api_error?: string | null
-}
 
 /**
  * Whether `result` says the usage limit cut the run off (dogfood-13 owner

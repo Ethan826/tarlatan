@@ -14,13 +14,6 @@ import type { ArmedWaivers } from "../domain/session-line.ts"
 import { type Hold, Quota } from "../domain/holds.ts"
 import type { WaiverId } from "../domain/ids.ts"
 
-/** Whether `event` ends waiver `waiverId`: uses it or expires it. */
-const ends =
-  (waiverId: WaiverId) =>
-  (event: ProjectEvent): boolean =>
-    (Schema.is(Intended)(event) && Option.contains(event.waiverId, waiverId)) ||
-    (Schema.is(WaiverExpired)(event) && event.waiverId === waiverId)
-
 /**
  * The waiver armed for `provider`, if any: the latest `Waived` of that
  * provider with no later `Intended` naming it and no later
@@ -74,3 +67,10 @@ export const unusedWaivers = (
     Arr.getSomes(Record.values(armed)),
     (waiverId) => !Option.contains(used, waiverId),
   )
+
+/** Whether `event` ends waiver `waiverId`: uses it or expires it. */
+const ends =
+  (waiverId: WaiverId) =>
+  (event: ProjectEvent): boolean =>
+    (Schema.is(Intended)(event) && Option.contains(event.waiverId, waiverId)) ||
+    (Schema.is(WaiverExpired)(event) && event.waiverId === waiverId)

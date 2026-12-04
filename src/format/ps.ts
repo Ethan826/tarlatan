@@ -47,8 +47,6 @@ const RowColumns = Schema.Struct({
   command: Schema.String,
 })
 
-const decodeColumns = Schema.decodeUnknownOption(RowColumns)
-
 /**
  * Decodes a whole listing into its rows, in listing order. A header with
  * no rows decodes to no rows. Fails with {@link ProcessListingUndecodable}
@@ -76,6 +74,8 @@ export const startTimeOf = (text: string, pid: number): Option.Option<string> =>
     ),
     startOfRow,
   )
+
+const decodeColumns = Schema.decodeUnknownOption(RowColumns)
 
 /**
  * The text without its final newline, which {@link decodePs} checked is there.

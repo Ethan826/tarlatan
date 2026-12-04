@@ -24,6 +24,68 @@ import type { LogRead } from "./command-start.ts"
 import { taskReviewFilesOf } from "./task-review-files.ts"
 
 /**
+ * What step 4 starts from: the files step 1 read, the review's files,
+ * the worktree's HEAD and whether it held uncommitted changes.
+ */
+interface StageInput {
+  readonly task: RegularFile
+  readonly includes: ReadonlyArray<RegularFile>
+  readonly files: TaskReviewFiles
+  readonly head: Revision
+  readonly worktree: ReviewedWorktree
+  /**
+   * The task path's rulings in force, which the brief lists (dogfood-18 owner
+   * ruling 3).
+   */
+  readonly rulings: ReadonlyArray<TaskRulingAdded>
+}
+
+/** What step 4 built, before anything is published. */
+interface Staged {
+  readonly input: StageInput
+  readonly briefBytes: Uint8Array
+  /**
+   * The brief as text, decoded from `briefBytes`, so the argv carries exactly
+   * them.
+   */
+  readonly brief: string
+}
+
+/**
+ * Step 4 with its inputs: the review's fresh files named, the brief staged
+ * with the rulings in force on the task's path (dogfood-18 owner
+ * ruling 3), and everything published with the intent that names it.
+ */
+export const publishedReview = (
+  context: TaskReviewContext,
+  read: LogRead,
+  inputs: {
+    readonly task: RegularFile
+    readonly includes: ReadonlyArray<RegularFile>
+  },
+  allowed: {
+    readonly head: Revision
+    readonly uncommitted: ReviewedWorktree
+  },
+) =>
+  Effect.gen(function* () {
+    const { stateDir } = context.settings
+    const files = taskReviewFilesOf(
+      stateDir,
+      OpId.make(yield* context.capabilities.newId),
+    )
+    const staged = yield* stagedReview({
+      ...inputs,
+      files,
+      head: allowed.head,
+      worktree: allowed.uncommitted,
+      rulings: rulingsInForce(taskRulingsOfPath(read.events, inputs.task.path)),
+    })
+    const intended = yield* published(context, staged)
+    return { files, brief: staged.brief, intended }
+  })
+
+/**
  * Step 4's brief, built from the task's bytes as step 1 read them, which
  * are the bytes the copy is published with, and refused with
  * `TaskReviewBriefTooLarge` when it does not fit one argument and with
@@ -62,34 +124,6 @@ const stagedReview = (input: StageInput) =>
   })
 
 /**
- * What step 4 starts from: the files step 1 read, the review's files,
- * the worktree's HEAD and whether it held uncommitted changes.
- */
-export interface StageInput {
-  readonly task: RegularFile
-  readonly includes: ReadonlyArray<RegularFile>
-  readonly files: TaskReviewFiles
-  readonly head: Revision
-  readonly worktree: ReviewedWorktree
-  /**
-   * The task path's rulings in force, which the brief lists (dogfood-18 owner
-   * ruling 3).
-   */
-  readonly rulings: ReadonlyArray<TaskRulingAdded>
-}
-
-/** What step 4 built, before anything is published. */
-export interface Staged {
-  readonly input: StageInput
-  readonly briefBytes: Uint8Array
-  /**
-   * The brief as text, decoded from `briefBytes`, so the argv carries exactly
-   * them.
-   */
-  readonly brief: string
-}
-
-/**
  * Step 4's publications, the copies then the brief, and the
  * `TaskReviewIntended` that names them with their digests. Each holds the
  * task's text or an include's, so each is published at mode 0600 through
@@ -97,7 +131,7 @@ export interface Staged {
  * (correction 3, finding F4): a task file only its owner may read is
  * never copied where another local user can read it.
  */
-export const published = (context: TaskReviewContext, staged: Staged) =>
+const published = (context: TaskReviewContext, staged: Staged) =>
   Effect.gen(function* () {
     const { stateFiles } = context.capabilities
     const { files } = staged.input
@@ -141,37 +175,3 @@ const copiedInclude = (
       sha256,
     }),
   )
-
-/**
- * Step 4 with its inputs: the review's fresh files named, the brief staged
- * with the rulings in force on the task's path (dogfood-18 owner
- * ruling 3), and everything published with the intent that names it.
- */
-export const publishedReview = (
-  context: TaskReviewContext,
-  read: LogRead,
-  inputs: {
-    readonly task: RegularFile
-    readonly includes: ReadonlyArray<RegularFile>
-  },
-  allowed: {
-    readonly head: Revision
-    readonly uncommitted: ReviewedWorktree
-  },
-) =>
-  Effect.gen(function* () {
-    const { stateDir } = context.settings
-    const files = taskReviewFilesOf(
-      stateDir,
-      OpId.make(yield* context.capabilities.newId),
-    )
-    const staged = yield* stagedReview({
-      ...inputs,
-      files,
-      head: allowed.head,
-      worktree: allowed.uncommitted,
-      rulings: rulingsInForce(taskRulingsOfPath(read.events, inputs.task.path)),
-    })
-    const intended = yield* published(context, staged)
-    return { files, staged, intended }
-  })

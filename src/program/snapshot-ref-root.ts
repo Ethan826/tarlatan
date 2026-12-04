@@ -58,6 +58,28 @@ export const atRecordedRefRoot = (run: RunGit, identity: RecordedGitIdentity) =>
   )
 
 /**
+ * Whether the loose location or the reflog of any of `refs` lies below a
+ * symbolic link: from the refs directory itself down to each ref's own
+ * directory (review F3A, F4A), and from the logs directory itself down to
+ * each ref's reflog's directory (review F5D); a directory that cannot be
+ * read counts as one, so the close refuses rather than guess.
+ */
+export const throughSymbolicLink = (
+  commonDir: string,
+  refs: ReadonlyArray<string>,
+) =>
+  Effect.match(
+    anySymbolicLink(
+      commonDir,
+      Arr.appendAll(guardedDirectoriesOf(refs), reflogDirectoriesOf(refs)),
+    ),
+    {
+      onFailure: () => true,
+      onSuccess: (linked) => linked,
+    },
+  )
+
+/**
  * Whether the path `written` in the worktree's `commondir` file names the
  * recorded common directory (review F5A, coordinator ruling R2): as
  * written ({@link namesAsWritten}), with no `.` or `..` segment; or, as
@@ -82,25 +104,3 @@ const commonDirFileNamesRecorded = (
         ])
       : Effect.succeed(false)
     : Effect.succeed(namesAsWritten(identity.commonDir, written))
-
-/**
- * Whether the loose location or the reflog of any of `refs` lies below a
- * symbolic link: from the refs directory itself down to each ref's own
- * directory (review F3A, F4A), and from the logs directory itself down to
- * each ref's reflog's directory (review F5D); a directory that cannot be
- * read counts as one, so the close refuses rather than guess.
- */
-export const throughSymbolicLink = (
-  commonDir: string,
-  refs: ReadonlyArray<string>,
-) =>
-  Effect.match(
-    anySymbolicLink(
-      commonDir,
-      Arr.appendAll(guardedDirectoriesOf(refs), reflogDirectoriesOf(refs)),
-    ),
-    {
-      onFailure: () => true,
-      onSuccess: (linked) => linked,
-    },
-  )

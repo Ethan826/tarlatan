@@ -13,7 +13,7 @@ import {
   targetsWithoutKeptTree,
 } from "../features/kept-trees.ts"
 import { rateLimitedAt } from "../features/rate-limited.ts"
-import { lineReport } from "../features/session-line-targets.ts"
+import { lineReport } from "../features/session-line-report.ts"
 import { type SessionLine } from "../features/session-line-model.ts"
 import { incompleteOf, openSessionOf } from "../features/session-phases.ts"
 import { rateLimitedReport } from "../format/back-up-command.ts"

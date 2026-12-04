@@ -22,14 +22,21 @@ export interface Flags {
   readonly pending: Option.Option<string>
 }
 
-/** The prefix every flag has. */
-export const flagPrefix = "--"
-
 /** A command's leading words and the parser of what follows them. */
 export type CommandParser = readonly [
   ReadonlyArray<string>,
   (rest: ReadonlyArray<string>) => Result.Result<CliCommand, UsageError>,
 ]
+
+/** The prefix every flag has. */
+export const flagPrefix = "--"
+
+/** No flag found yet. */
+const noFlags: Result.Result<Flags, UsageError> = Result.succeed({
+  values: {},
+  switches: [],
+  pending: Option.none(),
+})
 
 /** `command` when nothing follows it. */
 export const withNoArguments = (
@@ -39,13 +46,6 @@ export const withNoArguments = (
   Arr.isReadonlyArrayEmpty(rest)
     ? Result.succeed(command)
     : failed(`unexpected arguments: ${Arr.join(rest, " ")}`)
-
-/** No flag found yet. */
-const noFlags: Result.Result<Flags, UsageError> = Result.succeed({
-  values: {},
-  switches: [],
-  pending: Option.none(),
-})
 
 /**
  * Reads the flags in `args` by `spec`: each at most once, each valued flag with
@@ -64,26 +64,6 @@ export const flagsOf = (
         ? failed(`${flags.pending.value} needs a value`)
         : Result.succeed(flags),
   )
-
-/** The flags after one more word. */
-const withWord = (
-  flags: Flags,
-  word: string,
-  spec: FlagSpec,
-): Result.Result<Flags, UsageError> => {
-  if (Option.isSome(flags.pending))
-    return Result.succeed(valueGiven(flags, flags.pending.value, word))
-  if (Record.has(flags.values, word) || Arr.contains(flags.switches, word))
-    return failed(`${word} is given twice`)
-  if (Arr.contains(spec.valued, word))
-    return Result.succeed({ ...flags, pending: Option.some(word) })
-  if (Arr.contains(spec.switches, word))
-    return Result.succeed({
-      ...flags,
-      switches: Arr.append(flags.switches, word),
-    })
-  return failed(`unknown argument: ${word}`)
-}
 
 /** Records `value` for the pending flag `flag`. */
 export const valueGiven = (
@@ -132,3 +112,23 @@ export const decoded = <A>(
 export const failed = <A = never>(
   message: string,
 ): Result.Result<A, UsageError> => Result.fail(new UsageError({ message }))
+
+/** The flags after one more word. */
+const withWord = (
+  flags: Flags,
+  word: string,
+  spec: FlagSpec,
+): Result.Result<Flags, UsageError> => {
+  if (Option.isSome(flags.pending))
+    return Result.succeed(valueGiven(flags, flags.pending.value, word))
+  if (Record.has(flags.values, word) || Arr.contains(flags.switches, word))
+    return failed(`${word} is given twice`)
+  if (Arr.contains(spec.valued, word))
+    return Result.succeed({ ...flags, pending: Option.some(word) })
+  if (Arr.contains(spec.switches, word))
+    return Result.succeed({
+      ...flags,
+      switches: Arr.append(flags.switches, word),
+    })
+  return failed(`unknown argument: ${word}`)
+}

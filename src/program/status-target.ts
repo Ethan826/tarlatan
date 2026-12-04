@@ -42,6 +42,16 @@ export interface StatusTarget {
   readonly inForce: TargetInForce
 }
 
+/** What status settled about the configured and the recorded targets. */
+interface TargetChecks {
+  readonly configuredUsable: Result.Result<TargetBinding, LayoutRefused>
+  readonly recorded: Result.Result<
+    Option.Option<TargetBinding>,
+    TargetBindingUnreadable
+  >
+  readonly recordedLayout: Result.Result<void, LayoutRefused>
+}
+
 /**
  * Settles the target status runs on for `config`, whose layout as
  * written is `layout`, or why its ledger directory could not be settled
@@ -86,16 +96,6 @@ const resolvedConfigured = (
       resolvedLayout,
     ),
   )
-
-/** What status settled about the configured and the recorded targets. */
-interface TargetChecks {
-  readonly configuredUsable: Result.Result<TargetBinding, LayoutRefused>
-  readonly recorded: Result.Result<
-    Option.Option<TargetBinding>,
-    TargetBindingUnreadable
-  >
-  readonly recordedLayout: Result.Result<void, LayoutRefused>
-}
 
 /**
  * The findings of the checks: the configured layout's refusal, the

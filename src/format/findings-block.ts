@@ -3,18 +3,6 @@
 import { Array, Option, Record, String, pipe } from "effect"
 import { NoFindingsBlock } from "../domain/findings.ts"
 
-/** The info string that marks the findings block. */
-const jsonInfo = "json"
-
-/** An opening backtick fence, with its marker and its info string. */
-const backtickOpening = /^ {0,3}(?<marker>`{3,})(?<info>[^`]*)$/
-
-/** An opening tilde fence, with its marker and its info string. */
-const tildeOpening = /^ {0,3}(?<marker>~{3,})(?<info>.*)$/
-
-/** A line that could close a block: a marker and trailing spaces only. */
-const closingFence = /^ {0,3}(?<marker>`{3,}|~{3,})[ \t]*$/
-
 /** A fence's marker (its run of backticks or tildes) and info string. */
 interface Fence {
   readonly marker: string
@@ -34,6 +22,21 @@ interface Scan {
   readonly lastJson: Option.Option<ReadonlyArray<string>>
 }
 
+/** The info string that marks the findings block. */
+const jsonInfo = "json"
+
+/** An opening backtick fence, with its marker and its info string. */
+const backtickOpening = /^ {0,3}(?<marker>`{3,})(?<info>[^`]*)$/
+
+/** An opening tilde fence, with its marker and its info string. */
+const tildeOpening = /^ {0,3}(?<marker>~{3,})(?<info>.*)$/
+
+/** A line that could close a block: a marker and trailing spaces only. */
+const closingFence = /^ {0,3}(?<marker>`{3,}|~{3,})[ \t]*$/
+
+/** The scan before the first line: no open block, no json body yet. */
+const emptyScan: Scan = { open: Option.none(), lastJson: Option.none() }
+
 /** The text of the last json block in `text`, its lines joined. */
 export const lastJsonBody = (text: string): Option.Option<string> =>
   pipe(
@@ -43,8 +46,8 @@ export const lastJsonBody = (text: string): Option.Option<string> =>
     joinedLastJson,
   )
 
-/** The scan before the first line: no open block, no json body yet. */
-const emptyScan: Scan = { open: Option.none(), lastJson: Option.none() }
+/** The failure for a message with no json block. */
+export const noBlock = () => new NoFindingsBlock()
 
 /** Reads one line: outside a block it may open one, inside it may close. */
 const scanLine = (scan: Scan, line: string): Scan =>
@@ -129,6 +132,3 @@ const fenceOf = (match: RegExpMatchArray): Option.Option<Fence> =>
 /** The text a match captured in the group called `name`. */
 const groupNamed = (name: string) => (match: RegExpMatchArray) =>
   pipe(Option.fromNullishOr(match.groups), Option.flatMap(Record.get(name)))
-
-/** The failure for a message with no json block. */
-export const noBlock = () => new NoFindingsBlock()

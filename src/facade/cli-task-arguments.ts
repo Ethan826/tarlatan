@@ -26,6 +26,15 @@ import {
   UsageError,
 } from "./cli-flags.ts"
 
+/**
+ * `task ruling add`'s flags found so far: the single-valued ones and every
+ * `--settles` value, in order.
+ */
+interface TaskRulingFlags {
+  readonly flags: Flags
+  readonly settles: ReadonlyArray<string>
+}
+
 /** The parsers of `task review`, `task status` and `task ruling add`. */
 export const taskParsers: ReadonlyArray<CommandParser> = [
   [["task", "review"], (rest) => taskReviewOf(rest)],
@@ -38,6 +47,22 @@ const includeFlag = "--include"
 
 /** How many words one `--include <file>` takes. */
 const includeWords = 2
+
+/** The flags of `task ruling add` that take one value, each at most once. */
+const taskRulingSingles = ["--task", "--text", "--supersedes"]
+
+/** The flag of `task ruling add` that may repeat, once per settled finding. */
+const settlesFlag = "--settles"
+
+/** How many words one flag of `task ruling add` takes with its value. */
+const flagWords = 2
+
+/** No flag of `task ruling add` found yet. */
+const noTaskRulingFlags: Result.Result<TaskRulingFlags, UsageError> =
+  Result.succeed({
+    flags: { values: {}, switches: [], pending: Option.none() },
+    settles: [],
+  })
 
 /**
  * `task review <task file> [--include <file>]...` (dogfood-17, review I5):
@@ -111,24 +136,6 @@ const taskStatusOf = (
     },
   )
 
-/** The flags of `task ruling add` that take one value, each at most once. */
-const taskRulingSingles = ["--task", "--text", "--supersedes"]
-
-/** The flag of `task ruling add` that may repeat, once per settled finding. */
-const settlesFlag = "--settles"
-
-/** How many words one flag of `task ruling add` takes with its value. */
-const flagWords = 2
-
-/**
- * `task ruling add`'s flags found so far: the single-valued ones and every
- * `--settles` value, in order.
- */
-interface TaskRulingFlags {
-  readonly flags: Flags
-  readonly settles: ReadonlyArray<string>
-}
-
 /**
  * `task ruling add --task <task file> --text <text> [--supersedes <id>]
  * [--settles <opId>:<findingId>]...` (dogfood-18 owner ruling 1): flags
@@ -147,13 +154,6 @@ const taskRulingOf = (
     ),
     taskRulingFrom,
   )
-
-/** No flag of `task ruling add` found yet. */
-const noTaskRulingFlags: Result.Result<TaskRulingFlags, UsageError> =
-  Result.succeed({
-    flags: { values: {}, switches: [], pending: Option.none() },
-    settles: [],
-  })
 
 /**
  * One flag of `task ruling add` with its value, or a usage error for an unknown

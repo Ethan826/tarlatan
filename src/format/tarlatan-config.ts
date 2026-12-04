@@ -34,6 +34,61 @@ export class ConfigUndecodable extends Schema.TaggedError<ConfigUndecodable>()(
   { reason: Schema.String },
 ) {}
 
+/** Where the project keeps its state, its checkout, its worktree and ledger. */
+interface ConfigLocations {
+  readonly projectId: ProjectId
+  /** Holds the project's log and lock and every published state file. */
+  readonly stateDir: string
+  /**
+   * The owner's checkout, read only when the supervisor worktree is created.
+   */
+  readonly ownerCheckout: string
+  /** The supervisor worktree's path and the `<name>` of `tarlatan/<name>`. */
+  readonly supervisor: { readonly path: string; readonly name: string }
+  /**
+   * The directory of the owner's one ledger, shared by every project
+   * (design "Where the ledger lives"); none means the default,
+   * `<HOME>/.tarlatan` (see {@link ledgerDirOf}).
+   */
+  readonly ledgerDir: Option.Option<string>
+}
+
+/** What the configuration allows and pins about the clients. */
+interface ConfigClientRules {
+  /** No root line, or Waxwing's one line (decision M09, batch review B06). */
+  readonly attributeAllowance: ApprovedAttributeAllowance
+  /** Each client's pinned `--version` output, trimmed (decision P4). */
+  readonly pins: Readonly<Record<Client, string>>
+}
+
+/** The commands and the task review setting the configuration names. */
+interface ConfigCommands {
+  /**
+   * The commands Claude's editing profile allows as exact `Bash(...)`
+   * rules, in the file's order; empty when the key is absent. Not part
+   * of the target binding (dogfood-3b).
+   */
+  readonly checkCommands: ReadonlyArray<string>
+  /**
+   * The test commands `tl-test` may run for `implement` and `correct`, in
+   * the file's order, every default filled in; empty when the key is
+   * absent (dogfood-11 ruling 1). Not part of the target binding: the
+   * kept launch file records what an agent could run (ruling 11).
+   */
+  readonly testCommands: ReadonlyArray<ConfiguredTestCommand>
+  /**
+   * The task reviewer's client, only Codex, and whether `session open`
+   * requires a usable review at the task's digest; Codex and not required
+   * when the key is absent (dogfood-18 owner ruling 5). Not part of the
+   * target binding (design ruling 2).
+   */
+  readonly taskReview: TaskReviewSetting
+}
+
+/** The decoded configuration. */
+export interface TarlatanConfig
+  extends ConfigLocations, ConfigClientRules, ConfigCommands {}
+
 /**
  * An absolute, normalized path: `/` and then one or more components
  * separated by single slashes, none of them `.` or `..`, with no trailing
@@ -80,68 +135,6 @@ const ConfigFile = Schema.Struct({
   testCommands: Schema.optionalKey(TestCommandsField),
   taskReview: Schema.optionalKey(TaskReviewSetting),
 })
-
-/** Where the project keeps its state, its checkout, its worktree and ledger. */
-export interface ConfigLocations {
-  readonly projectId: ProjectId
-  /** Holds the project's log and lock and every published state file. */
-  readonly stateDir: string
-  /**
-   * The owner's checkout, read only when the supervisor worktree is created.
-   */
-  readonly ownerCheckout: string
-  /** The supervisor worktree's path and the `<name>` of `tarlatan/<name>`. */
-  readonly supervisor: { readonly path: string; readonly name: string }
-  /**
-   * The directory of the owner's one ledger, shared by every project
-   * (design "Where the ledger lives"); none means the default,
-   * `<HOME>/.tarlatan` (see {@link ledgerDirOf}).
-   */
-  readonly ledgerDir: Option.Option<string>
-}
-
-/** What the configuration allows and pins about the clients. */
-export interface ConfigClientRules {
-  /** No root line, or Waxwing's one line (decision M09, batch review B06). */
-  readonly attributeAllowance: ApprovedAttributeAllowance
-  /** Each client's pinned `--version` output, trimmed (decision P4). */
-  readonly pins: Readonly<Record<Client, string>>
-}
-
-/** The commands and the task review setting the configuration names. */
-export interface ConfigCommands {
-  /**
-   * The commands Claude's editing profile allows as exact `Bash(...)`
-   * rules, in the file's order; empty when the key is absent. Not part
-   * of the target binding (dogfood-3b).
-   */
-  readonly checkCommands: ReadonlyArray<string>
-  /**
-   * The test commands `tl-test` may run for `implement` and `correct`, in
-   * the file's order, every default filled in; empty when the key is
-   * absent (dogfood-11 ruling 1). Not part of the target binding: the
-   * kept launch file records what an agent could run (ruling 11).
-   */
-  readonly testCommands: ReadonlyArray<ConfiguredTestCommand>
-  /**
-   * The task reviewer's client, only Codex, and whether `session open`
-   * requires a usable review at the task's digest; Codex and not required
-   * when the key is absent (dogfood-18 owner ruling 5). Not part of the
-   * target binding (design ruling 2).
-   */
-  readonly taskReview: TaskReviewSetting
-}
-
-/** The decoded configuration. */
-export interface TarlatanConfig
-  extends ConfigLocations, ConfigClientRules, ConfigCommands {}
-
-const decodeFile = Schema.decodeUnknownResult(
-  Schema.fromJsonString(ConfigFile),
-  {
-    onExcessProperty: "error",
-  },
-)
 
 /**
  * Decodes the configuration file's text. Fails with
@@ -207,6 +200,13 @@ export const ledgerDirOf = (
           defaultLedgerDir(`${directory}/${defaultLedgerName}`),
       }),
   })
+
+const decodeFile = Schema.decodeUnknownResult(
+  Schema.fromJsonString(ConfigFile),
+  {
+    onExcessProperty: "error",
+  },
+)
 
 /**
  * A default ledger directory, refused unless it is an absolute, normalized

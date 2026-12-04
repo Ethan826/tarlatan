@@ -18,6 +18,51 @@ import { LostRace } from "./session-errors.ts"
 import { expiriesBeside } from "./waiver-expiry.ts"
 
 /**
+ * What batch I records beside the grant: the session, the plan's prepared
+ * launch and the snapshot.
+ */
+export interface IntentInput<E> {
+  readonly session: OpenSession
+  readonly fold: SessionFold
+  readonly snapshot: Option.Option<SnapshotCheck>
+  readonly prepared: Prepared<E>
+  readonly grant: Grant
+}
+
+/**
+ * Step 4: publishes the brief, keeps the start tree and appends batch I
+ * (the plan's consent events, `Intended`, `BriefRecorded`,
+ * `SnapshotKept(KeptAtStart)`, then a `WaiverExpired` for every other
+ * armed waiver). Returns what steps 5 to 7 run with.
+ */
+export const recordIntent = <E>(
+  context: SessionContext,
+  plan: LaunchPlan<E>,
+  input: IntentInput<E>,
+) =>
+  Effect.gen(function* () {
+    const intent = intentOf(plan, input.session, input.prepared, input.grant)
+    const published = yield* briefAndStart(context, input)
+    const expiries = expiriesBeside(
+      input.fold.armedWaivers,
+      input.grant.waiverId,
+    )
+    const position = yield* appendIntent(context, input.grant, [
+      ...input.prepared.consent,
+      intent,
+      published.recorded,
+      published.startKept,
+      ...expiries,
+    ])
+    return {
+      session: input.session,
+      intent,
+      brief: published.text,
+      position,
+    } satisfies LaunchState
+  })
+
+/**
  * The attempt's `Intended`: the session's tranche and base, the grant and any
  * waiver.
  */
@@ -111,51 +156,6 @@ const appendIntent = (
         Effect.fail(new LostRace({ grantId: grant.grantId })),
       ),
   )
-
-/**
- * What batch I records beside the grant: the session, the plan's prepared
- * launch and the snapshot.
- */
-export interface IntentInput<E> {
-  readonly session: OpenSession
-  readonly fold: SessionFold
-  readonly snapshot: Option.Option<SnapshotCheck>
-  readonly prepared: Prepared<E>
-  readonly grant: Grant
-}
-
-/**
- * Step 4: publishes the brief, keeps the start tree and appends batch I
- * (the plan's consent events, `Intended`, `BriefRecorded`,
- * `SnapshotKept(KeptAtStart)`, then a `WaiverExpired` for every other
- * armed waiver). Returns what steps 5 to 7 run with.
- */
-export const recordIntent = <E>(
-  context: SessionContext,
-  plan: LaunchPlan<E>,
-  input: IntentInput<E>,
-) =>
-  Effect.gen(function* () {
-    const intent = intentOf(plan, input.session, input.prepared, input.grant)
-    const published = yield* briefAndStart(context, input)
-    const expiries = expiriesBeside(
-      input.fold.armedWaivers,
-      input.grant.waiverId,
-    )
-    const position = yield* appendIntent(context, input.grant, [
-      ...input.prepared.consent,
-      intent,
-      published.recorded,
-      published.startKept,
-      ...expiries,
-    ])
-    return {
-      session: input.session,
-      intent,
-      brief: published.text,
-      position,
-    } satisfies LaunchState
-  })
 
 /** Publishes the brief, then keeps the start tree, both before batch I. */
 const briefAndStart = <E>(context: SessionContext, input: IntentInput<E>) =>

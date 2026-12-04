@@ -36,17 +36,6 @@ export class TreeRemoved extends Schema.TaggedClass<TreeRemoved>()(
   {},
 ) {}
 
-const treeRemovalSkippedClass = Schema.TaggedClass<TreeRemovalSkipped>()
-
-/**
- * Nothing was removed: the interpreter's `rmtree` does not avoid symlink
- * attacks.
- */
-export class TreeRemovalSkipped extends treeRemovalSkippedClass(
-  "TreeRemovalSkipped",
-  {},
-) {}
-
 /**
  * The removal did not finish: the interpreter could not start, or `rmtree`
  * failed, for `reason`.
@@ -66,6 +55,17 @@ export type TreeRemoval = TreeRemoved | TreeRemovalSkipped | TreeRemovalFailed
  * how it ended.
  */
 export type RemoveTree = (path: string) => Effect.Effect<TreeRemoval>
+
+const treeRemovalSkippedClass = Schema.TaggedClass<TreeRemovalSkipped>()
+
+/**
+ * Nothing was removed: the interpreter's `rmtree` does not avoid symlink
+ * attacks.
+ */
+export class TreeRemovalSkipped extends treeRemovalSkippedClass(
+  "TreeRemovalSkipped",
+  {},
+) {}
 
 /** The interpreter production removes with: macOS's own Python 3. */
 export const systemPython = "/usr/bin/python3"
@@ -100,6 +100,9 @@ const rootDirectory = "/"
 
 /** The interpreter's pipes: no input, piped stdout and stderr, both drained. */
 const removalStdio = ["ignore", "pipe", "pipe"] as const
+
+/** Any run of whitespace, line breaks included. */
+const whitespaceRun = /\s+/g
 
 /**
  * Removes trees with `interpreter`: production passes
@@ -199,9 +202,6 @@ const removalOf = (
               reason: `${String(exit)}: ${diagnosticsOf(diagnostics)}`,
             }),
   })
-
-/** Any run of whitespace, line breaks included. */
-const whitespaceRun = /\s+/g
 
 /**
  * The kept prefix of stderr as text, bytes that are not UTF-8 as U+FFFD, on one

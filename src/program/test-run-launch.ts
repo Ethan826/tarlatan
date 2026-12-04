@@ -22,11 +22,6 @@ export interface Launched {
 /** The index of `tl-test`'s script in its argv, after Node's path. */
 const scriptIndex = 1
 
-/** Decodes the launch file's text as JSON (D3). */
-const decodeLaunch = Schema.decodeUnknownEffect(
-  Schema.fromJsonString(TestLaunch),
-)
-
 /**
  * `tl-test`'s own paths and the decoded launch file (D3, C8, ruling 10):
  * the launch file, its temporary directory, its worktree and `tl-test`'s
@@ -60,6 +55,11 @@ export const launchedFrom = (argv: ReadonlyArray<string>, launchPath: string) =>
     })
     return { node, script, worktree, tmpDir, launch } satisfies Launched
   })
+
+/** Decodes the launch file's text as JSON (D3). */
+const decodeLaunch = Schema.decodeUnknownEffect(
+  Schema.fromJsonString(TestLaunch),
+)
 
 /**
  * One word of `tl-test`'s own argv, which Node always gives; DID NOT START if

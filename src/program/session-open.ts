@@ -30,6 +30,14 @@ export interface OpenOptions {
   readonly taskFile: string
 }
 
+/** What the opening batch is made of. */
+interface OpenBatch {
+  readonly opened: SessionOpened
+  readonly kept: ProjectEvent
+  readonly head: Revision
+  readonly reviewed: Effect.Success<ReturnType<typeof taskReviewed>>
+}
+
 /**
  * `session open`: with no session open, the worktree check passing and
  * no non-quota hold, reads the task file once, as `task ruling add` reads
@@ -154,14 +162,6 @@ const publishedTask = (
     )
     return { taskPath, taskSha256 }
   })
-
-/** What the opening batch is made of. */
-interface OpenBatch {
-  readonly opened: SessionOpened
-  readonly kept: ProjectEvent
-  readonly head: Revision
-  readonly reviewed: Effect.Success<ReturnType<typeof taskReviewed>>
-}
 
 /**
  * Appends [`SessionOpened`, the task rulings in force, `TaskReviewChecked`

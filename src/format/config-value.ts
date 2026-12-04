@@ -4,12 +4,6 @@
 // newline-terminated line is undecodable.
 import { Array as Arr, Option, Result, Schema, String } from "effect"
 
-/** The byte that ends the value's line. */
-const lineEnd = "\n"
-
-/** The number of lines a single value prints. */
-const oneLine = 1
-
 const configValueUndecodableClass = Schema.TaggedError<ConfigValueUndecodable>()
 /** Output that is not one value on one line, with the reason. */
 export class ConfigValueUndecodable extends configValueUndecodableClass(
@@ -19,13 +13,11 @@ export class ConfigValueUndecodable extends configValueUndecodableClass(
   },
 ) {}
 
-/** The failure for output of any other shape. */
-const undecodable = () =>
-  Result.fail(
-    new ConfigValueUndecodable({
-      reason: "the output is not one non-empty value on one line",
-    }),
-  )
+/** The byte that ends the value's line. */
+const lineEnd = "\n"
+
+/** The number of lines a single value prints. */
+const oneLine = 1
 
 /**
  * Decodes `git config --get`'s stdout into the value: `reftable\n` is
@@ -45,3 +37,11 @@ export const decodeConfigValue = (
       })
     : undecodable()
 }
+
+/** The failure for output of any other shape. */
+const undecodable = () =>
+  Result.fail(
+    new ConfigValueUndecodable({
+      reason: "the output is not one non-empty value on one line",
+    }),
+  )

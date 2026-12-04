@@ -31,8 +31,6 @@ const rejectedStatus = "rejected"
  */
 const WindowStatus = Schema.Struct({ status: Schema.String })
 
-const decodeWindowStatus = Schema.decodeUnknownOption(WindowStatus)
-
 /**
  * The rejected windows of the last `rate_limit_event` before the last
  * `result` event among `events`, the stream's lines parsed as event
@@ -49,6 +47,8 @@ export const claudeRejectedWindows = (
     onNone: noWindows,
     onSome: rejectedIn,
   })
+
+const decodeWindowStatus = Schema.decodeUnknownOption(WindowStatus)
 
 /** No rejected window. */
 const noWindows = (): ReadonlyArray<Window> => []

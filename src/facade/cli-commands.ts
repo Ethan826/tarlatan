@@ -107,20 +107,6 @@ export class ShowNext extends Schema.TaggedClass<ShowNext>()("ShowNext", {
   json: Schema.Boolean,
 }) {}
 
-const grantRoundsCommandClass = Schema.TaggedClass<GrantRoundsCommand>()
-
-/**
- * `rounds grant <n> --note <reason>`: the count, a safe integer of at
- * least 1, and the note as given, non-blank.
- */
-export class GrantRoundsCommand extends grantRoundsCommandClass(
-  "GrantRoundsCommand",
-  {
-    count: RoundCount,
-    note: Schema.String,
-  },
-) {}
-
 /**
  * `retry --note <reason> --attest`: the note as given, non-blank, and the
  * attestation, which the parser requires.
@@ -204,3 +190,17 @@ export type CliCommand =
   | EndStep
   | CloseSession
   | FinishSession
+
+const grantRoundsCommandClass = Schema.TaggedClass<GrantRoundsCommand>()
+
+/**
+ * `rounds grant <n> --note <reason>`: the count, a safe integer of at
+ * least 1, and the note as given, non-blank.
+ */
+export class GrantRoundsCommand extends grantRoundsCommandClass(
+  "GrantRoundsCommand",
+  {
+    count: RoundCount,
+    note: Schema.String,
+  },
+) {}

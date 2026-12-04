@@ -49,6 +49,15 @@ export interface NextContext {
   readonly present: (path: string) => Effect.Effect<boolean>
 }
 
+/** What `next` read: the observed state, the session and its last attempt. */
+interface NextReads {
+  readonly observed: StatusObserved
+  readonly state: SessionState
+  readonly reportsIntact: boolean
+  readonly session: ReturnType<typeof openSessionOf>
+  readonly last: ReturnType<typeof lastAttemptOnLine>
+}
+
 /**
  * How many paths one `next` keeps digests of: every one, so no file is read
  * twice.
@@ -76,15 +85,6 @@ export const next = (context: NextContext) =>
       last,
     })
   })
-
-/** What `next` read: the observed state, the session and its last attempt. */
-interface NextReads {
-  readonly observed: StatusObserved
-  readonly state: SessionState
-  readonly reportsIntact: boolean
-  readonly session: ReturnType<typeof openSessionOf>
-  readonly last: ReturnType<typeof lastAttemptOnLine>
-}
 
 /** Whether the last handoff and the findings draft are there. */
 const presentFiles = (

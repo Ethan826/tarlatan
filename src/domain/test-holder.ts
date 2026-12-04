@@ -14,8 +14,6 @@ export const HolderRequest = Schema.Struct({
 })
 /** The holder's request; see {@link HolderRequest}. */
 export type HolderRequest = typeof HolderRequest.Type
-/** {@link HolderRequest} as one line of JSON. */
-export const HolderRequestJson = Schema.fromJsonString(HolderRequest)
 
 /** The holder started the command, whose pid is `pid`. */
 export class CommandStarted extends Schema.TaggedClass<CommandStarted>()(
@@ -68,8 +66,6 @@ export const HolderReport = Schema.Union([
 ])
 /** One holder report; see {@link HolderReport}. */
 export type HolderReport = typeof HolderReport.Type
-/** {@link HolderReport} as one line of JSON. */
-export const HolderReportJson = Schema.fromJsonString(HolderReport)
 
 /**
  * The command ended while `tl-test` watched. `limitSignalFirst` is true
@@ -94,17 +90,6 @@ export class RunStoppedAtLimit extends Schema.TaggedClass<RunStoppedAtLimit>()(
   },
 ) {}
 
-const runStoppedForInterruptionClass =
-  Schema.TaggedClass<RunStoppedForInterruption>()
-/**
- * `tl-test` was interrupted by `signal` and killed the group before any end was
- * reported.
- */
-export class RunStoppedForInterruption extends runStoppedForInterruptionClass(
-  "RunStoppedForInterruption",
-  { signal: Schema.String },
-) {}
-
 /**
  * Fd 3 closed with no end report: the holder died first, as when the
  * command kills its own group (C7, dogfood-10 ruling 7).
@@ -123,6 +108,19 @@ export class RunGroupSurvived extends Schema.TaggedClass<RunGroupSurvived>()(
   "RunGroupSurvived",
   {},
 ) {}
+/** How a run came to an end; see {@link EndedRun}. */
+export type EndedRun = typeof EndedRun.Type
+
+const runStoppedForInterruptionClass =
+  Schema.TaggedClass<RunStoppedForInterruption>()
+/**
+ * `tl-test` was interrupted by `signal` and killed the group before any end was
+ * reported.
+ */
+export class RunStoppedForInterruption extends runStoppedForInterruptionClass(
+  "RunStoppedForInterruption",
+  { signal: Schema.String },
+) {}
 
 /** How a run that started came to an end. */
 export const EndedRun = Schema.Union([
@@ -132,5 +130,7 @@ export const EndedRun = Schema.Union([
   RunHolderDied,
   RunGroupSurvived,
 ])
-/** How a run came to an end; see {@link EndedRun}. */
-export type EndedRun = typeof EndedRun.Type
+/** {@link HolderRequest} as one line of JSON. */
+export const HolderRequestJson = Schema.fromJsonString(HolderRequest)
+/** {@link HolderReport} as one line of JSON. */
+export const HolderReportJson = Schema.fromJsonString(HolderReport)

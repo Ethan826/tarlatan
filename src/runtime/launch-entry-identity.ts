@@ -26,6 +26,12 @@ export interface EntryIdentity {
 export const exactIdentity: { readonly bigint: true } = { bigint: true }
 
 /**
+ * The numeric id of the user tarlatan runs as, which names the client's own
+ * writable area (owner's ruling R2).
+ */
+export const userId: Effect.Effect<number> = Effect.sync(() => userInfo().uid)
+
+/**
  * The device and inode of the entry at `path`, read with lstat(2), which
  * neither follows a link at the path nor opens anything, so a FIFO cannot
  * block it; none when nothing is there or it cannot be read. The lookup
@@ -39,12 +45,6 @@ export const diskIdentity: IdentityLookup = (path) =>
     Option.liftThrowable(() => lstatSync(path, exactIdentity))(),
     (entry) => ({ device: entry.dev, inode: entry.ino }),
   )
-
-/**
- * The numeric id of the user tarlatan runs as, which names the client's own
- * writable area (owner's ruling R2).
- */
-export const userId: Effect.Effect<number> = Effect.sync(() => userInfo().uid)
 
 /**
  * The identity of the entry at `path`, read without following a link; none when

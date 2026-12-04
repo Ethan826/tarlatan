@@ -37,14 +37,68 @@ export class SnapshotKept extends Schema.TaggedClass<SnapshotKept>()(
 ) {}
 
 /**
+ * The restore a `RetryRequested` asked for reached its tree exactly: the
+ * ended attempt `endedOpId` is withdrawn, on no line of session
+ * `sessionId`, and the session returns to the state before its `Intended`
+ * (v0.2.0 design, "Retry", claim C5). v0.1.1 does not decode it, so it
+ * raises a log at format 1 to 2.
+ */
+export class StepRetried extends Schema.TaggedClass<StepRetried>()(
+  "StepRetried",
+  {
+    sessionId: SessionId,
+    endedOpId: OpId,
+  },
+) {}
+
+/**
+ * The restore of a retry of `endedOpId` ran and its result could not be
+ * verified (the fresh snapshot could not be taken, or the differing paths
+ * could not be read); `reason` says why (dogfood-8b owner ruling 2, one
+ * unverified event per command). Session `sessionId` stays held. v0.1.1
+ * does not decode it, so it raises a log at format 1 to 2.
+ */
+export class RetryUnverified extends Schema.TaggedClass<RetryUnverified>()(
+  "RetryUnverified",
+  {
+    sessionId: SessionId,
+    endedOpId: OpId,
+    reason: Schema.String,
+  },
+) {}
+
+/**
+ * The restore a `BackUpRequested` asked for reached its tree exactly:
+ * session `sessionId`'s position moves to `target`, every attempt after it
+ * is superseded, and any rejection is cleared (v0.2.0 design, "Back-up",
+ * claim C6). v0.1.1 does not decode it, so it raises a log at format 1 to
+ * 2.
+ */
+export class BackedUp extends Schema.TaggedClass<BackedUp>()("BackedUp", {
+  sessionId: SessionId,
+  target: BackUpTarget,
+}) {}
+
+/**
+ * The restore of a back-up to `target` ran and its result could not be
+ * verified; `reason` says why. Session `sessionId` stays held. v0.1.1
+ * does not decode it, so it raises a log at format 1 to 2.
+ */
+export class BackUpUnverified extends Schema.TaggedClass<BackUpUnverified>()(
+  "BackUpUnverified",
+  {
+    sessionId: SessionId,
+    target: BackUpTarget,
+    reason: Schema.String,
+  },
+) {}
+
+/**
  * The owner's reason for a retry or a back-up: text with at least one
  * character that is not whitespace, so never empty or blank, as a grant's
  * note (dogfood-8b owner ruling 2).
  */
 const restoreNote = Schema.String.check(Schema.isPattern(/\S/))
-
-/** A path the restore names, never empty. */
-const restorePaths = Schema.Array(pathText)
 
 /**
  * `retry` asked to restore session `sessionId`'s worktree to the tree
@@ -64,54 +118,6 @@ export class RetryRequested extends Schema.TaggedClass<RetryRequested>()(
     tree: Revision,
     excludeDigest: Sha256,
     note: restoreNote,
-  },
-) {}
-
-/**
- * The restore a `RetryRequested` asked for reached its tree exactly: the
- * ended attempt `endedOpId` is withdrawn, on no line of session
- * `sessionId`, and the session returns to the state before its `Intended`
- * (v0.2.0 design, "Retry", claim C5). v0.1.1 does not decode it, so it
- * raises a log at format 1 to 2.
- */
-export class StepRetried extends Schema.TaggedClass<StepRetried>()(
-  "StepRetried",
-  {
-    sessionId: SessionId,
-    endedOpId: OpId,
-  },
-) {}
-
-/**
- * The restore of a retry of `endedOpId` ran and the worktree's fresh
- * snapshot differs from the target at `paths`; `messages` are what each
- * failed git step printed. Session `sessionId` stays held until a rerun of
- * `retry` reaches the tree. v0.1.1 does not decode it, so it raises a log
- * at format 1 to 2.
- */
-export class RetryIncomplete extends Schema.TaggedClass<RetryIncomplete>()(
-  "RetryIncomplete",
-  {
-    sessionId: SessionId,
-    endedOpId: OpId,
-    paths: restorePaths,
-    messages: Schema.Array(Schema.String),
-  },
-) {}
-
-/**
- * The restore of a retry of `endedOpId` ran and its result could not be
- * verified (the fresh snapshot could not be taken, or the differing paths
- * could not be read); `reason` says why (dogfood-8b owner ruling 2, one
- * unverified event per command). Session `sessionId` stays held. v0.1.1
- * does not decode it, so it raises a log at format 1 to 2.
- */
-export class RetryUnverified extends Schema.TaggedClass<RetryUnverified>()(
-  "RetryUnverified",
-  {
-    sessionId: SessionId,
-    endedOpId: OpId,
-    reason: Schema.String,
   },
 ) {}
 
@@ -136,17 +142,25 @@ export class BackUpRequested extends Schema.TaggedClass<BackUpRequested>()(
   },
 ) {}
 
+/** A path the restore names, never empty. */
+const restorePaths = Schema.Array(pathText)
+
 /**
- * The restore a `BackUpRequested` asked for reached its tree exactly:
- * session `sessionId`'s position moves to `target`, every attempt after it
- * is superseded, and any rejection is cleared (v0.2.0 design, "Back-up",
- * claim C6). v0.1.1 does not decode it, so it raises a log at format 1 to
- * 2.
+ * The restore of a retry of `endedOpId` ran and the worktree's fresh
+ * snapshot differs from the target at `paths`; `messages` are what each
+ * failed git step printed. Session `sessionId` stays held until a rerun of
+ * `retry` reaches the tree. v0.1.1 does not decode it, so it raises a log
+ * at format 1 to 2.
  */
-export class BackedUp extends Schema.TaggedClass<BackedUp>()("BackedUp", {
-  sessionId: SessionId,
-  target: BackUpTarget,
-}) {}
+export class RetryIncomplete extends Schema.TaggedClass<RetryIncomplete>()(
+  "RetryIncomplete",
+  {
+    sessionId: SessionId,
+    endedOpId: OpId,
+    paths: restorePaths,
+    messages: Schema.Array(Schema.String),
+  },
+) {}
 
 /**
  * The restore of a back-up to `target` ran and the worktree's fresh
@@ -161,19 +175,5 @@ export class BackUpIncomplete extends Schema.TaggedClass<BackUpIncomplete>()(
     target: BackUpTarget,
     paths: restorePaths,
     messages: Schema.Array(Schema.String),
-  },
-) {}
-
-/**
- * The restore of a back-up to `target` ran and its result could not be
- * verified; `reason` says why. Session `sessionId` stays held. v0.1.1
- * does not decode it, so it raises a log at format 1 to 2.
- */
-export class BackUpUnverified extends Schema.TaggedClass<BackUpUnverified>()(
-  "BackUpUnverified",
-  {
-    sessionId: SessionId,
-    target: BackUpTarget,
-    reason: Schema.String,
   },
 ) {}

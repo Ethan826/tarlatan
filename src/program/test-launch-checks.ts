@@ -12,6 +12,17 @@ import { foundNode, preflight } from "./test-programs.ts"
 import { failWhenSome, homeUnset, realOf } from "./test-real-paths.ts"
 import { preparedScratchRoot } from "./test-scratch.ts"
 
+/** The real paths and the writable paths a refusal is decided over. */
+export interface CheckedRoots {
+  readonly node: string
+  readonly script: string
+  readonly tarlatanRoot: string
+  readonly stateDir: string
+  readonly scratchRoot: string
+  readonly worktree: string
+  readonly writablePaths: ReadonlyArray<string>
+}
+
 /** `tl-test`'s script under tarlatan's root (dogfood-10, plan Task 1.4). */
 const testScriptPath = "src/facade/tl-test.ts"
 
@@ -92,17 +103,6 @@ export const realRoots = (
     )
     return { node, script, tarlatanRoot, stateDir, scratchRoot }
   })
-
-/** The real paths and the writable paths a refusal is decided over. */
-export interface CheckedRoots {
-  readonly node: string
-  readonly script: string
-  readonly tarlatanRoot: string
-  readonly stateDir: string
-  readonly scratchRoot: string
-  readonly worktree: string
-  readonly writablePaths: ReadonlyArray<string>
-}
 
 /**
  * The refusal of any of the real paths that lies where the agent may write,

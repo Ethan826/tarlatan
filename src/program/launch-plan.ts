@@ -75,15 +75,8 @@ export interface AdmittedLaunch {
   readonly afterSettled: Effect.Effect<void>
 }
 
-/**
- * The post-admission step of a launch that makes nothing then: nothing runs
- * after the settle step either.
- */
-export const nothingAdmitted = (): Effect.Effect<AdmittedLaunch> =>
-  Effect.succeed({ afterSettled: Effect.void })
-
 /** Who launches what: the rules' command, the role, the client, `--waive`. */
-export interface LaunchIdentity {
+interface LaunchIdentity {
   readonly command: Implement | Review | Correct
   readonly role: Role
   readonly provider: Client
@@ -91,7 +84,7 @@ export interface LaunchIdentity {
 }
 
 /** The steps a plan runs before admission. */
-export interface LaunchBefore<E> {
+interface LaunchBefore<E> {
   /**
    * The handoff facts before the rules; runs after the settle step and stages
    * nothing.
@@ -109,7 +102,7 @@ export interface LaunchBefore<E> {
 }
 
 /** What a plan says about the client's run and its output. */
-export interface LaunchClientRun {
+interface LaunchClientRun {
   /**
    * The client's argv from the brief and the attempt's files (a fixed profile).
    */
@@ -128,7 +121,7 @@ export interface LaunchClientRun {
 }
 
 /** How a plan reads the client's handoff and its decoded output. */
-export interface LaunchHandoff<E> {
+interface LaunchHandoff<E> {
   /**
    * The handoff bytes once the leader exited, from its files or its output
    * lines; empty when the client gave none.
@@ -149,7 +142,7 @@ export interface LaunchHandoff<E> {
 }
 
 /** The steps a plan runs once the leader has exited, up to batch F. */
-export interface LaunchAfter<E> {
+interface LaunchAfter<E> {
   /**
    * Publishes what follows from attempt `opId`'s handoff text, before
    * batch F (a review's findings draft, which names the review's op); not
@@ -214,6 +207,20 @@ export interface FinishedInput {
   readonly decoded: DecodedAttempt
 }
 
+/** The facts of a command with no handoff: `implement`. */
+export const noHandoffFacts: HandoffFacts = {
+  attested: false,
+  reportsIntact: true,
+  snapshot: Option.none(),
+}
+
+/**
+ * The post-admission step of a launch that makes nothing then: nothing runs
+ * after the settle step either.
+ */
+export const nothingAdmitted = (): Effect.Effect<AdmittedLaunch> =>
+  Effect.succeed({ afterSettled: Effect.void })
+
 /**
  * Batch F's extra events for a role that records none (`implement`, `correct`).
  */
@@ -226,10 +233,3 @@ export const noFinishedExtras = (): ReadonlyArray<ProjectEvent> => []
 export const nothingAfterExit = (): Effect.Effect<
   ReadonlyArray<ProjectEvent>
 > => Effect.succeed([])
-
-/** The facts of a command with no handoff: `implement`. */
-export const noHandoffFacts: HandoffFacts = {
-  attested: false,
-  reportsIntact: true,
-  snapshot: Option.none(),
-}

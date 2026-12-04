@@ -16,15 +16,6 @@ import { Schema } from "effect"
 import { Revision } from "./ids.ts"
 
 /**
- * The longest brief a task review launches with, in bytes of UTF-8: Linux
- * limits one argument, the brief included, to `MAX_ARG_STRLEN`, 32 pages
- * of 4 KiB, 131072 bytes, which counts the terminating NUL (design review
- * I8). The brief is one argument of Codex's argv, so it may hold at most
- * 131071 bytes.
- */
-export const maxBriefBytes = 131_071
-
-/**
  * A path a task review names, the task or an include, resolved to
  * `path`, is not a regular file: nothing is there, or a directory, a
  * FIFO, a socket or a device is (owner ruling 3, step 1). Nothing was
@@ -34,6 +25,20 @@ export class NotARegularFile extends Schema.TaggedError<NotARegularFile>()(
   "NotARegularFile",
   {
     path: Schema.String,
+  },
+) {}
+
+/**
+ * The supervisor worktree's HEAD was `recorded` when its observation
+ * began, the revision the worktree check returned, and `now` after the
+ * observation's last read (dogfood-18a ruling 3): the changes recorded may
+ * belong to neither revision. Nothing was published or appended.
+ */
+export class WorktreeHeadMoved extends Schema.TaggedError<WorktreeHeadMoved>()(
+  "WorktreeHeadMoved",
+  {
+    recorded: Revision,
+    now: Revision,
   },
 ) {}
 
@@ -83,15 +88,10 @@ export class UncommittedEntryUnreadable extends uncommittedEntryUnreadableClass(
 ) {}
 
 /**
- * The supervisor worktree's HEAD was `recorded` when its observation
- * began, the revision the worktree check returned, and `now` after the
- * observation's last read (dogfood-18a ruling 3): the changes recorded may
- * belong to neither revision. Nothing was published or appended.
+ * The longest brief a task review launches with, in bytes of UTF-8: Linux
+ * limits one argument, the brief included, to `MAX_ARG_STRLEN`, 32 pages
+ * of 4 KiB, 131072 bytes, which counts the terminating NUL (design review
+ * I8). The brief is one argument of Codex's argv, so it may hold at most
+ * 131071 bytes.
  */
-export class WorktreeHeadMoved extends Schema.TaggedError<WorktreeHeadMoved>()(
-  "WorktreeHeadMoved",
-  {
-    recorded: Revision,
-    now: Revision,
-  },
-) {}
+export const maxBriefBytes = 131_071

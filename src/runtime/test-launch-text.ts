@@ -7,6 +7,15 @@ import { TextDecoder } from "node:util"
 import { TestDidNotStart } from "../domain/test-runs.ts"
 import { closeDescriptor } from "./test-output.ts"
 
+/** The reason recorded when a thrown value carries no message. */
+const unknownReason = "unknown error"
+
+/**
+ * The launch file's decoder: strict, so bytes that are not UTF-8 make it
+ * unreadable.
+ */
+const strictDecoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true })
+
 /**
  * The launch file's text, read as UTF-8 through a descriptor opened
  * without blocking and without following a link: a FIFO or anything else
@@ -65,12 +74,3 @@ const launchUnreadable = (cause: unknown) =>
   new TestDidNotStart({
     reason: `the launch file cannot be read (${reasonOf(cause)})`,
   })
-
-/** The reason recorded when a thrown value carries no message. */
-const unknownReason = "unknown error"
-
-/**
- * The launch file's decoder: strict, so bytes that are not UTF-8 make it
- * unreadable.
- */
-const strictDecoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true })
