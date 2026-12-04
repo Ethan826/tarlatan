@@ -3225,3 +3225,59 @@ the layout and subagents with one whole-tree review for the rest.
 Measured after the reformat (849b02c): 154 modules over 250 lines (60
 in `src/`, 94 in `test/`), 2,808 lines over 80 columns, and the
 per-declaration budgets of `src/` to be measured by the new gate.
+
+## The house-limits cleanup (2026-12-04)
+
+The gate (5842dea, `eslint.limits.rules.js`) measured the tree after
+the reformat: 154 modules over 250 lines, 2,808 lines over 80 columns,
+73 declarations over 30 lines, 15 over 8 local bindings, 4 over decision
+depth 3 and 2 over 8 branches. With the owner's approval (subagents,
+Haiku or Sonnet for ministerial work, one whole-tree review at the end),
+ten Sonnet agents each restructured one disjoint group of files in its
+own worktree; the coordinator integrated them as one commit per group on
+`limits/integrated`, then a final pass pointed every import at its
+defining module and removed the re-exports added to keep the groups
+apart.
+
+What went wrong and how it was caught:
+
+- The harness's isolation worktrees branched from `main`, not from the
+  gate's commit; all ten agents saw the gate missing and stopped before
+  editing. The coordinator created the worktrees itself at 5842dea.
+- Ten full test suites at once drove the load average to 278; agents
+  then ran only their files' tests, and the coordinator ran the full
+  suite once per integration. Several agents wrote results to shared
+  temporary paths; each was given its own.
+- Class headers Prettier cannot break (`class X extends
+  Schema.TaggedClass<X>()(`) got one rule, tested on one class before
+  anyone applied it: a module-private factory, `const xClass =
+  Schema.TaggedClass<X>()`; for 27-character names the factory drops the
+  name's first word. Single-name imports over 80 columns became
+  namespace imports.
+- Scripted test-file names (slugs of describe titles, `-3-and-4`) were
+  renamed for what each file covers.
+- Two agents created `src/program/status-reads.ts`; the second became
+  `status-session-reads.ts`.
+- Three agents tried `git checkout` to undo their own work, outside
+  their briefs; the classifier denied it and each fixed forward by
+  editing.
+- A whole-tree check of comment words (each comment of `src/` and
+  `test/` at 5842dea must appear verbatim in the new tree) found about
+  350 pieces of lost comments, mostly the provenance headers of split
+  test files, which no per-agent check could see. They were restored
+  verbatim; split siblings point to the file holding the full header.
+  Five sentences stay changed because the moves made them false.
+- The final pass's import rewrite moved `noAttributeAllowance`'s import
+  to `domain/attribute-allowance.ts`, where it is defined;
+  `test/program/git-coverage-definition.test.ts` and its
+  counterexamples were updated under the owner's standing rule for test
+  fixes.
+
+Result (4447ca0): `bun run limits` passes on the whole tree and runs in
+`bun run check` with Prettier's format check, so CI enforces it. The
+suite has 3,858 passed and 1 skipped; all 3,539 tests at 5842dea are
+present exactly once by full name, and the 318 new ones are the
+per-module TSDoc and process-gate checks for the 159 new modules. Four
+tests that each failed once under the overloaded machine passed 20 runs
+of 20 on a quiet one. AGENTS.md states the gate, the formatter and the
+class-header pattern. 1,037 files changed.

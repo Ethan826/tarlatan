@@ -449,8 +449,8 @@ refusal tests use only root-level paths, so a basename would pass; the
 CHANGELOG and `regular-file-read.ts` say a file that grows after
 `fstat` is refused, which holds only when the bytes read pass the cap).
 Split `src/program/task-review.ts` (440 lines) under the 250-line
-module limit (R5): its own behavior-preserving task after slice 2
-(owner, 2026-12-04). Tell a completed task review from one that stopped
+module limit (R5): done in the house-limits cleanup of 2026-12-04, with
+every other module of the tree. Tell a completed task review from one that stopped
 early (the first live run returned only a `BLOCKED` finding and counts
 as usable under the approved rule, which the owner kept for slice 2,
 2026-12-04). A typed refusal at `session open` when copied task
