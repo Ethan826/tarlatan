@@ -23,8 +23,14 @@ import { type Cause, Effect, Option } from "effect"
 import { HandoffApproved, ReviewChecked } from "../domain/events.ts"
 import { claudeEditingArgv } from "../domain/profiles.ts"
 import { defaultRoleClients, Roles } from "../domain/roles.ts"
-import { Attestations, Correct } from "../domain/session.ts"
-import type { OpenSession } from "../domain/session-state.ts"
+import { Attestations, Correct, type Sha256 } from "../domain/session.ts"
+import type { Revision } from "../domain/ids.ts"
+import type {
+  AwaitingHandoff,
+  OpenSession,
+  SessionAttempt,
+  SessionFold,
+} from "../domain/session-state.ts"
 import {
   briefTests,
   editingEnvironment,
@@ -40,7 +46,7 @@ import {
   type PrepareInput,
   runAttempt,
 } from "./attempt.ts"
-import { claudeDecoded, claudeHandoff, strictText } from "./client-output.ts"
+import { claudeDecoded, claudeHandoff } from "./client-output.ts"
 import { withBriefsIntact } from "./brief-files.ts"
 import {
   awaitedHandoff,
@@ -55,23 +61,32 @@ import type {
   CheckCommandRefused,
   ProfilePathUnsafe,
 } from "../format/claude-settings.ts"
-import { sha256Of, type StateFileFailed } from "../runtime/state-files.ts"
+import type { StateFileFailed } from "../runtime/state-files.ts"
 import { claudeSettingsPath } from "./claude-profile.ts"
 import type { HandoffGitFailure, SessionContext } from "./session-context.ts"
+import { ownerFindings } from "./findings-file.ts"
 import {
   type FileNotUtf8,
-  FindingsFileUnreadable,
+  type FindingsFileUnreadable,
   type RecordedFileChanged,
   type TaskFileChanged,
 } from "./session-errors.ts"
 
 /** The owner's options for `correct`. */
 export interface CorrectOptions {
-  /** `--findings <file>`: the owner's findings, the only ones the corrector sees. */
+  /**
+   * `--findings <file>`: the owner's findings, the only ones the corrector
+   * sees.
+   */
   readonly findingsFile: string
-  /** `--waive`: the owner consents to waive a Claude quota hold for this launch. */
+  /**
+   * `--waive`: the owner consents to waive a Claude quota hold for this launch.
+   */
   readonly waive: boolean
-  /** `--attest`: quiescence and inspection since the last attempt (decision P12). */
+  /**
+   * `--attest`: quiescence and inspection since the last attempt (decision
+   * P12).
+   */
   readonly attest: boolean
 }
 
@@ -93,16 +108,12 @@ export type CorrectFailure =
 export const correct = (context: SessionContext, options: CorrectOptions) =>
   runAttempt(context, correctPlan(context, options))
 
-/** The corrector's launch plan. */
-const correctPlan = (
-  context: SessionContext,
-  options: CorrectOptions,
-): LaunchPlan<CorrectFailure> => ({
-  command: new Correct(),
-  role: Roles.Corrector,
-  provider: defaultRoleClients[Roles.Corrector],
-  waive: options.waive,
-  observe: (fold) =>
+/**
+ * The handoff facts before the rules: the owner's `--attest`, the reports
+ * and briefs intact, and the snapshot presumed on the reviewed tree.
+ */
+const observedFacts =
+  (context: SessionContext, options: CorrectOptions) => (fold: SessionFold) =>
     withBriefsIntact(
       context,
       fold.state,
@@ -113,7 +124,18 @@ const correctPlan = (
         options.attest,
         presumedOnReviewedTree(fold.state),
       ),
-    ),
+    )
+
+/** The corrector's launch plan. */
+const correctPlan = (
+  context: SessionContext,
+  options: CorrectOptions,
+): LaunchPlan<CorrectFailure> => ({
+  command: new Correct(),
+  role: Roles.Corrector,
+  provider: defaultRoleClients[Roles.Corrector],
+  waive: options.waive,
+  observe: observedFacts(context, options),
   snapshot: (session) =>
     Effect.map(takeSnapshot(context, session), Option.some),
   prepare: (input) => prepared(context, options, input),
@@ -133,8 +155,53 @@ const correctPlan = (
   afterExit: nothingAfterExit,
 })
 
-/** The brief, round and batch I's consent events, from recorded inputs, the findings file and the snapshot. */
+/**
+ * The brief, round and batch I's consent events, from recorded inputs, the
+ * findings file and the snapshot.
+ */
 const prepared = (
+  context: SessionContext,
+  options: CorrectOptions,
+  input: PrepareInput,
+) =>
+  Effect.gen(function* () {
+    const inputs = yield* correctionInputs(context, options, input)
+    const launch = yield* preparedEditingLaunch(context, input.session)
+    const brief = correctBrief({
+      task: yield* recordedTask(context, input.session),
+      rulings: input.session.rulings,
+      findingsFile: inputs.findings.text,
+      priorHandoff: yield* handoffTextOf(
+        context,
+        input.session,
+        inputs.edit.intent.opId,
+      ),
+      tree: inputs.tree,
+      checkCommands: context.settings.checkCommands,
+      ...briefTests(launch),
+    })
+    return {
+      brief,
+      round: input.session.corrections + 1,
+      consent: consentOf(input.session, inputs),
+      admitted: launch.admitted,
+    }
+  })
+
+/** What a correction reads before its launch is prepared. */
+interface CorrectionInputs {
+  readonly tree: Revision
+  readonly review: AwaitingHandoff
+  readonly reviewedTree: Revision
+  readonly findings: { readonly text: string; readonly sha256: Sha256 }
+  readonly edit: SessionAttempt
+}
+
+/**
+ * The snapshot's tree, the awaited review, its reviewed tree, the owner's
+ * findings (published) and the last edit, each refused when missing.
+ */
+const correctionInputs = (
   context: SessionContext,
   options: CorrectOptions,
   input: PrepareInput,
@@ -154,92 +221,25 @@ const prepared = (
       options.findingsFile,
     )
     const edit = yield* Effect.fromOption(lastEdit(session, input.line))
-    const { checkCommands } = context.settings
-    const launch = yield* preparedEditingLaunch(context, session)
-    const brief = correctBrief({
-      task: yield* recordedTask(context, session),
-      rulings: session.rulings,
-      findingsFile: findings.text,
-      priorHandoff: yield* handoffTextOf(context, session, edit.intent.opId),
-      tree,
-      checkCommands,
-      ...briefTests(launch),
-    })
-    const { sessionId } = session.opened
-    const consent = [
-      new ReviewChecked({
-        sessionId,
-        reviewOpId: review.opId,
-        reviewedTree,
-        currentTree: tree,
-      }),
-      new HandoffApproved({
-        sessionId,
-        fromOpId: review.opId,
-        toRole: Roles.Corrector,
-        tree,
-        findingsSha256: Option.some(findings.sha256),
-        attests: Attestations.QuiescenceAndInspection,
-      }),
-    ]
-    return {
-      brief,
-      round: session.corrections + 1,
-      consent,
-      admitted: launch.admitted,
-    }
+    return { tree, review, reviewedTree, findings, edit }
   })
 
-/** Why a findings file whose bytes are not UTF-8 is unreadable (review finding R04). */
-const findingsNotUtf8 = "not valid UTF-8"
+/** Batch I's consent events: the review checked and the handoff approved. */
+const consentOf = (session: OpenSession, inputs: CorrectionInputs) => [
+  new ReviewChecked({
+    sessionId: session.opened.sessionId,
+    reviewOpId: inputs.review.opId,
+    reviewedTree: inputs.reviewedTree,
+    currentTree: inputs.tree,
+  }),
+  new HandoffApproved({
+    sessionId: session.opened.sessionId,
+    fromOpId: inputs.review.opId,
+    toRole: Roles.Corrector,
+    tree: inputs.tree,
+    findingsSha256: Option.some(inputs.findings.sha256),
+    attests: Attestations.QuiescenceAndInspection,
+  }),
+]
 
-/** Why a findings file that is not there is unreadable. */
-const findingsMissing = "no file at this path"
-
-/**
- * The path of the published copy of findings whose bytes hash to `sha256`:
- * `<sessionId>.<reviewOpId>.<sha256>.findings.md`. Named by its own hash,
- * each distinct findings file given for a review keeps its own copy, so a
- * correction retried with other findings (dogfood-8b) never replaces the
- * bytes an earlier `HandoffApproved` recorded (task review finding F3).
- */
-export const findingsCopyPath = (
-  stateDir: string,
-  sessionId: string,
-  reviewOpId: string,
-  sha256: string,
-) => `${stateDir}/${sessionId}.${reviewOpId}.${sha256}.findings.md`
-
-/**
- * The owner's findings file, read and published in the state directory
- * at {@link findingsCopyPath}: its text and its SHA-256. A missing file or
- * bytes that are not UTF-8 are `FindingsFileUnreadable`, a refusal; a read
- * that fails for any other reason keeps its own `StateFileFailed`, a
- * failure (review item R01).
- */
-const ownerFindings = (
-  context: SessionContext,
-  session: OpenSession,
-  reviewOpId: string,
-  path: string,
-) =>
-  Effect.gen(function* () {
-    const { stateFiles } = context.capabilities
-    const read = yield* stateFiles.readIfPresent(path)
-    const bytes = yield* Effect.fromOption(
-      read,
-      () => new FindingsFileUnreadable({ path, reason: findingsMissing }),
-    )
-    const copy = findingsCopyPath(
-      context.settings.stateDir,
-      session.opened.sessionId,
-      reviewOpId,
-      sha256Of(bytes),
-    )
-    const sha256 = yield* stateFiles.publish(copy, bytes)
-    const text = yield* Effect.mapError(
-      strictText(path, bytes),
-      () => new FindingsFileUnreadable({ path, reason: findingsNotUtf8 }),
-    )
-    return { text, sha256 }
-  })
+export { findingsCopyPath } from "./findings-file.ts"

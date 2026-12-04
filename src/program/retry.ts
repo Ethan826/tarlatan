@@ -7,8 +7,9 @@
 //
 // 1. The command rules: a back-up's hold first, from the log alone before
 //    the worktree check can fail (owner finding F1); then the state,
-//    `--attest`, the startup worktree check, and the attempt's `SnapshotKept(KeptAtStart)` read from the
-//    log, whose tree and `info/exclude` digest are the restore's target.
+//    `--attest`, the startup worktree check, and the attempt's
+//    `SnapshotKept(KeptAtStart)` read from the log, whose tree and
+//    `info/exclude` digest are the restore's target.
 // 2. The restore's pre-check; a refusal appends nothing and fails with
 //    `RetryRefused`.
 // 3. `RetryRequested` (intent before effect), unless a retry is already
@@ -50,7 +51,10 @@ type RetryHeldEvent = RetryIncomplete | RetryUnverified
 export interface RetryOptions {
   /** `--note`: why the owner retries; the CLI refuses an empty or blank one. */
   readonly note: string
-  /** `--attest`: quiescence and inspection (decision P12); the CLI refuses `retry` without it. */
+  /**
+   * `--attest`: quiescence and inspection (decision P12); the CLI refuses
+   * `retry` without it.
+   */
   readonly attest: boolean
 }
 
@@ -107,7 +111,10 @@ export const keptStartOf = (
 const heldRetry = (request: RestoreRequest): Option.Option<RetryRequested> =>
   Schema.is(RetryRequested)(request) ? Option.some(request) : Option.none()
 
-/** A fresh request to restore the ended attempt's kept start tree, with the owner's note. */
+/**
+ * A fresh request to restore the ended attempt's kept start tree, with the
+ * owner's note.
+ */
 const requestOf = (
   session: OpenSession,
   state: SessionState,

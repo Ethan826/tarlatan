@@ -23,93 +23,37 @@
 // recorded worktree, with the target's attribute allowance, and so do
 // the keeper of snapshots by ref (snapshot-keeper.ts, dogfood-8) and the
 // restorer `retry` runs (restore.ts, dogfood-8b).
-import {
-  Clock,
-  Console,
-  Effect,
-  Formatter,
-  Option,
-  Random,
-  Record,
-  Schema,
-} from "effect"
+import { Effect } from "effect"
 import type { Scope } from "effect"
-import {
-  type AttributeSourcesRefused,
-  AttributeSourcesUnread,
-} from "../domain/attributes.ts"
-import type { WorktreeCreated } from "../domain/events.ts"
-import type { Revision } from "../domain/ids.ts"
 import type { TargetBinding } from "../domain/target.ts"
-import type {
-  WorktreeCheckFailed,
-  WorktreeRecordInvalid,
-} from "../domain/worktree.ts"
-import {
-  clientEnvironment,
-  withoutRuntimeSwitches,
-} from "../features/client-environment.ts"
-import { readVersionWith } from "../runtime/client-version.ts"
-import { removeTreeWith, systemPython } from "../runtime/remove-tree.ts"
-import {
-  runningTarlatanRoot,
-  userId,
-  workingDirectory,
-} from "../runtime/test-launch-files.ts"
-import { allocationsInFallback } from "../features/admission.ts"
-import { ownerOnly } from "../features/counting.ts"
-import { clientAreaOf } from "../features/test-launch.ts"
-import { defaultPolicy } from "../domain/policy.ts"
-import { type Role, Roles } from "../domain/roles.ts"
 import type { TarlatanConfig } from "../format/tarlatan-config.ts"
-import { startTimeOf } from "../format/ps.ts"
-import { readClientVersionWith } from "../runtime/client-version.ts"
-import { walkFiles } from "../runtime/file-walk.ts"
-import { inspectPath } from "../runtime/file-presence.ts"
-import { pinnedGitWith, startGit } from "../runtime/git.ts"
 import { openLedger } from "../runtime/ledger-sqlite.ts"
-import { readProcesses } from "../runtime/processes.ts"
 import { openProjectLog } from "../runtime/project-log.ts"
-import { tryLock } from "../runtime/project-lock.ts"
-import { startClientWith } from "../runtime/spawn.ts"
-import { stateFiles } from "../runtime/state-files.ts"
-import { publishClaudeProfileWith } from "./claude-profile.ts"
-import { codexHomePaths, preparedCodexHome } from "./codex-home.ts"
+import { userId, workingDirectory } from "../runtime/test-launch-files.ts"
 import { gitHomePath, preparedGitHome } from "./git-home.ts"
-import { handoffGitWith, headWith } from "./handoff-git.ts"
-import { ledgerDirOfTarget, settledTarget } from "./production-target.ts"
-import { restorerWith } from "./restore.ts"
 import {
-  type SessionCapabilities,
-  type SessionContext,
-  type SessionSettings,
-  type TestRoots,
-  UnreadAtHead,
-  WorktreeUnready,
+  busyTimeoutMillis,
+  capabilitiesOf,
+  settingsOf,
+  wiringOf,
+} from "./production-capabilities.ts"
+import type { TestRootReads } from "./production-reads.ts"
+import { ledgerDirOfTarget, settledTarget } from "./production-target.ts"
+import type {
+  SessionCapabilities,
+  SessionContext,
+  SessionSettings,
 } from "./session-context.ts"
-import { snapshotKeeperWith } from "./snapshot-keeper.ts"
 import { preparedStoreDirectories } from "./store-directory.ts"
 import { requireBound, type TargetPolicy } from "./target-binding.ts"
-import { worktreeProgramWith, type WorktreeProgram } from "./worktree.ts"
+import type { WorktreeProgram } from "./worktree.ts"
 
-/** How long a log or ledger write waits for another writer, in milliseconds. */
-export const busyTimeoutMillis = 5_000
-
-/** The radix of the id parts: digits and lower-case letters. */
-const idRadix = 36
-
-/** The random part of an id is below this bound (2^31). */
-const idRandomBound = 2_147_483_648
-
-/**
- * Every role's grant estimate: the policy's `initialEstimate`, 15 points
- * (decision P5, batch review B10). The configuration cannot change it.
- */
-export const initialEstimates: Readonly<Record<Role, number>> = {
-  [Roles.Implementer]: defaultPolicy.initialEstimate,
-  [Roles.Reviewer]: defaultPolicy.initialEstimate,
-  [Roles.Corrector]: defaultPolicy.initialEstimate,
-}
+export {
+  busyTimeoutMillis,
+  initialEstimates,
+} from "./production-capabilities.ts"
+export type { TestRootReads } from "./production-reads.ts"
+export { checkedHead, type StartupGit } from "./startup-check.ts"
 
 /** Everything a command runs with in production. */
 export interface Production {
@@ -117,11 +61,16 @@ export interface Production {
   /** The target in force: the configured one, which the binding records. */
   readonly target: TargetBinding
   readonly context: SessionContext
-  /** The supervisor worktree's creation and check, with the target's allowance. */
+  /**
+   * The supervisor worktree's creation and check, with the target's allowance.
+   */
   readonly worktree: WorktreeProgram
 }
 
-/** The production factory's signature: the configuration file and tarlatan's own environment. */
+/**
+ * The production factory's signature: the configuration file and tarlatan's own
+ * environment.
+ */
 export type ProductionFactory = (
   configPath: string,
   environment: Readonly<Record<string, string | undefined>>,
@@ -149,17 +98,6 @@ export type ProductionFactory = (
  */
 export const production: ProductionFactory = (configPath, environment) =>
   productionWith({ workingDirectory, userId })(configPath, environment)
-
-/**
- * The reads only a launch with test commands makes of tarlatan's own
- * process (dogfood-11 ruling 4, owner's ruling R2): its working directory
- * and its user id. Injected so a test can show that building production
- * runs neither (C10; correction 5, finding F3).
- */
-export interface TestRootReads {
-  readonly workingDirectory: Effect.Effect<string>
-  readonly userId: Effect.Effect<number>
-}
 
 /**
  * {@link production} with the reads of {@link TestRootReads} given: they
@@ -199,7 +137,9 @@ export interface LedgerlessProduction {
   readonly target: TargetBinding
   readonly capabilities: Omit<SessionCapabilities, "ledger">
   readonly settings: SessionSettings
-  /** The supervisor worktree's creation and check, with the target's allowance. */
+  /**
+   * The supervisor worktree's creation and check, with the target's allowance.
+   */
   readonly worktree: WorktreeProgram
 }
 
@@ -236,84 +176,21 @@ const ledgerlessWith =
     environment: Readonly<Record<string, string | undefined>>,
   ): Effect.Effect<LedgerlessProduction, unknown, Scope.Scope> =>
     Effect.gen(function* () {
-      const { config, target } = yield* settledTarget(
-        policy,
-        configPath,
-        environment,
-      )
-      const { stateDir } = config
+      const settled = yield* settledTarget(policy, configPath, environment)
+      const { stateDir } = settled.config
       const home = yield* preparedGitHome(gitHomePath(stateDir))
-      const worktree = worktreeProgramWith(
-        startGit,
-        target.attributeAllowance,
-      )(home)
-      const handoffGit = handoffGitWith(startGit, target.attributeAllowance)(
-        home,
-        stateDir,
+      const wiring = wiringOf(settled.config, settled.target, home, environment)
+      const log = yield* openProjectLog(
+        `${stateDir}/log.sqlite`,
+        busyTimeoutMillis,
       )
-      const parentEnvironment = Record.getSomes(
-        Record.map(environment, Option.fromNullishOr),
-      )
-      const built: LedgerlessProduction = {
-        config,
-        target,
-        worktree,
-        capabilities: {
-          log: yield* openProjectLog(
-            `${stateDir}/log.sqlite`,
-            busyTimeoutMillis,
-          ),
-          lock: tryLock(`${stateDir}/lock.sqlite`),
-          startClient: startClientWith(readProcesses, startTimeOf),
-          readProcesses,
-          readClientVersion: readClientVersionWith({
-            cwd: stateDir,
-            env: clientEnvironment(parentEnvironment),
-          }),
-          stateFiles,
-          publishClaudeProfile: publishClaudeProfileWith(stateFiles, stateDir),
-          checkWorktree: (recorded, base) =>
-            checkedHead({ worktree, home, handoffGit }, recorded, base),
-          handoffGit,
-          keeper: snapshotKeeperWith(startGit, target.attributeAllowance)(
-            home,
-            stateDir,
-          ),
-          restorer: restorerWith(startGit, target.attributeAllowance)(
-            home,
-            stateDir,
-          ),
-          newId,
-          nowMono: Effect.succeed(Option.none()),
-          show: (line) => Console.log(line),
-          parentEnvironment,
-          prepareCodexHome: preparedCodexHome(codexHomePaths(stateDir)),
-          walkFiles,
-          readNodeVersion: readVersionWith({
-            cwd: stateDir,
-            env: withoutRuntimeSwitches(clientEnvironment(parentEnvironment)),
-          }),
-          removeTree: removeTreeWith(systemPython),
-          warn: (line) => Console.error(line),
-          inspectPath,
-        },
-        settings: {
-          project: target.projectId,
-          stateDir,
-          pins: config.pins,
-          estimates: initialEstimates,
-          admission: {
-            policy: defaultPolicy,
-            retirement: ownerOnly,
-            allocations: allocationsInFallback,
-          },
-          checkCommands: config.checkCommands,
-          testCommands: config.testCommands,
-          testRoots: testRootsOf(parentEnvironment, reads),
-          taskReview: config.taskReview,
-        },
+      return {
+        config: settled.config,
+        target: settled.target,
+        worktree: wiring.worktree,
+        capabilities: capabilitiesOf(wiring, log),
+        settings: settingsOf(settled.config, wiring, reads),
       }
-      return built
     })
 
 /**
@@ -347,141 +224,3 @@ const boundInStateDirectory: TargetPolicy = (stateDir, configured) =>
     yield* preparedStoreDirectories([stateDir])
     return yield* requireBound(stateDir, configured)
   })
-
-/**
- * The roots of a launch with test commands in production (dogfood-11
- * rulings 2 to 4): tarlatan's `HOME`, the scratch directory
- * `<HOME>/.tarlatan/scratch`, both none when `HOME` is unset, the
- * running tarlatan's own root, from its Runtime module's location, and
- * its working directory, `reads.workingDirectory` (correction 3, finding
- * F3), and the client's own area, `/private/tmp/claude-<uid>` (owner's
- * ruling R2, correction 4, finding F1), the last two as reads left unrun
- * (correction 5, finding F3).
- */
-const testRootsOf = (
-  environment: Readonly<Record<string, string>>,
-  reads: TestRootReads,
-): TestRoots => {
-  const home = Record.get(environment, "HOME")
-  return {
-    home,
-    scratchRoot: Option.map(
-      home,
-      (directory) => `${directory}/${scratchUnderHome}`,
-    ),
-    tarlatanRoot: runningTarlatanRoot,
-    workingDirectory: reads.workingDirectory,
-    clientArea: Effect.map(reads.userId, clientAreaOf),
-  }
-}
-
-/** The scratch directory under `HOME`, where launches make their temporary directories (ruling 3). */
-const scratchUnderHome = ".tarlatan/scratch"
-
-/**
- * A fresh id slug: the wall clock and a random number, each in base 36,
- * joined by a hyphen. Unique enough for one owner's commands, which run
- * one at a time under the lock.
- */
-const newId = Effect.gen(function* () {
-  const millis = yield* Clock.currentTimeMillis
-  const random = yield* Random.nextIntBetween(0, idRandomBound)
-  return `${millis.toString(idRadix)}-${random.toString(idRadix)}`
-})
-
-/** What the startup check runs over: the worktree entry points, git's HOME and the handoff's git work. */
-export interface StartupGit {
-  /** The worktree entry points, judging attributes under the target's allowance. */
-  readonly worktree: WorktreeProgram
-  /** Git's private HOME, already judged usable. */
-  readonly home: string
-  /** The handoff's git work, whose attribute check judges the base. */
-  readonly handoffGit: ReturnType<ReturnType<typeof handoffGitWith>>
-}
-
-/**
- * The startup check (`identifyWorktree`), then the worktree's HEAD read
- * through the runner pinned to the record (plan B11d) and decoded, then
- * the attribute check on `base`, or on that HEAD when `base` is none
- * (batch review B07). It returns the HEAD and never compares it with
- * `base`: a HEAD that moved from the session's base is the command
- * rules' `HeadMoved` refusal (owner ruling of 2026-11-23, which replaced
- * B07's launch on a moved HEAD), and `status` reports it as a finding.
- * `status` runs the same check (production-status.ts).
- * A judgment that the worktree is unready (`WorktreeCheckFailed`,
- * `WorktreeRecordInvalid`, `AttributeSourcesRefused`) becomes
- * `WorktreeUnready`. When the worktree was identified and only its
- * attribute sources are refused, that `WorktreeUnready` keeps the HEAD
- * read, so the rules and `status` still see a moved HEAD (owner finding
- * F2, dogfood-3a round 1). A check that could not run keeps its own failure
- * (`WorktreeCheckUnrun`, review item R01), and a HEAD that does not decode
- * is `GitOutputUndecodable`. A HEAD read that fails keeps its failure
- * whatever the attribute check found (owner finding F2, round 2). An
- * unread attribute source judges nothing (owner ruling on B11c and R01):
- * after a HEAD read it is `UnreadAtHead`, which every command but `status`
- * turns back into its `AttributeSourcesUnread` (owner finding F3).
- */
-export const checkedHead = (
-  git: StartupGit,
-  recorded: WorktreeCreated,
-  base: Option.Option<Revision>,
-) =>
-  Effect.gen(function* () {
-    const found = yield* identified(git, recorded)
-    const head = yield* headWith(
-      pinnedGitWith(startGit)(git.home)(recorded),
-      recorded.path,
-    )
-    if (Option.isSome(found)) {
-      return yield* besideHead(head)(found.value)
-    }
-    const judged = git
-      .handoffGit(recorded)
-      .checkAttributes(Option.getOrElse(base, () => head))
-    yield* Effect.catchTags(judged, {
-      AttributeSourcesRefused: besideHead(head),
-      AttributeSourcesUnread: besideHead(head),
-    })
-    return head
-  })
-
-/**
- * `identifyWorktree`, with the worktree judged unready when it is not
- * identified. Attribute sources it refused or could not read are returned,
- * so `checkedHead` still reads the HEAD (owner findings F2 and F3).
- */
-const identified = (git: StartupGit, recorded: WorktreeCreated) =>
-  Effect.catchTags(
-    Effect.as(
-      git.worktree.identifyWorktree(recorded),
-      Option.none<AttributeSourcesRefused | AttributeSourcesUnread>(),
-    ),
-    {
-      WorktreeCheckFailed: unready(Option.none()),
-      WorktreeRecordInvalid: unready(Option.none()),
-      AttributeSourcesRefused: (refused) =>
-        Effect.succeed(Option.some(refused)),
-      AttributeSourcesUnread: (unread) => Effect.succeed(Option.some(unread)),
-    },
-  )
-
-/** An attribute check that did not pass after `head` was read: `WorktreeUnready` or `UnreadAtHead`, each with `head`. */
-const besideHead =
-  (head: Revision) =>
-  (
-    found: AttributeSourcesRefused | AttributeSourcesUnread,
-  ): Effect.Effect<never, WorktreeUnready | UnreadAtHead> =>
-    Schema.is(AttributeSourcesUnread)(found)
-      ? Effect.fail(new UnreadAtHead({ unread: found, head }))
-      : unready(Option.some(head))(found)
-
-/** A judgment that the worktree is unready, with the judgment as its reason and the HEAD read, if any. */
-const unready =
-  (head: Option.Option<Revision>) =>
-  (
-    judgment:
-      WorktreeCheckFailed | WorktreeRecordInvalid | AttributeSourcesRefused,
-  ) =>
-    Effect.fail(
-      new WorktreeUnready({ reason: Formatter.formatJson(judgment), head }),
-    )

@@ -12,10 +12,9 @@
 // (dogfood-11) the launch is checked before admission and the profile,
 // the launch files and the temporary directory follow admission
 // (test-launch.ts, test-launch-admitted.ts); the brief names each command
-// and the environment raises the default Bash timeout. Classification reads Claude's
-// stream-json. The handoff is the final message of Claude's last
-// `result` event, empty when it gave none (plan "Events",
-// `ReportRecorded`).
+// and the environment raises the default Bash timeout. Classification reads
+// Claude's stream-json. The handoff is the final message of Claude's last
+// `result` event, empty when it gave none (plan "Events", `ReportRecorded`).
 import { Effect, Option } from "effect"
 import { claudeEditingArgv } from "../domain/profiles.ts"
 import { defaultRoleClients, Roles } from "../domain/roles.ts"
@@ -49,7 +48,9 @@ import { type FileNotUtf8, TaskFileChanged } from "./session-errors.ts"
 
 /** The owner's options for `implement`. */
 export interface ImplementOptions {
-  /** `--waive`: the owner consents to waive a Claude quota hold for this launch. */
+  /**
+   * `--waive`: the owner consents to waive a Claude quota hold for this launch.
+   */
   readonly waive: boolean
 }
 
@@ -57,7 +58,9 @@ export interface ImplementOptions {
 export const implement = (context: SessionContext, options: ImplementOptions) =>
   runAttempt(context, implementPlan(context, options))
 
-/** Why an implementation stopped in its own steps, before or around the launch. */
+/**
+ * Why an implementation stopped in its own steps, before or around the launch.
+ */
 export type ImplementFailure =
   | TaskFileChanged
   | FileNotUtf8
@@ -78,19 +81,7 @@ const implementPlan = (
   waive: options.waive,
   observe: () => Effect.succeed(noHandoffFacts),
   snapshot: () => Effect.succeed(Option.none()),
-  prepare: ({ session }) =>
-    Effect.gen(function* () {
-      const task = yield* recordedTask(context, session)
-      const { checkCommands } = context.settings
-      const launch = yield* preparedEditingLaunch(context, session)
-      const brief = implementBrief({
-        task,
-        rulings: session.rulings,
-        checkCommands,
-        ...briefTests(launch),
-      })
-      return { brief, round: 0, consent: [], admitted: launch.admitted }
-    }),
+  prepare: ({ session }) => implementPrepared(context, session),
   argv: (brief) =>
     claudeEditingArgv({
       brief,
@@ -106,6 +97,21 @@ const implementPlan = (
   finishedExtras: noFinishedExtras,
   afterExit: nothingAfterExit,
 })
+
+/** The implementation's brief, round 0 and no consent events. */
+const implementPrepared = (context: SessionContext, session: OpenSession) =>
+  Effect.gen(function* () {
+    const task = yield* recordedTask(context, session)
+    const { checkCommands } = context.settings
+    const launch = yield* preparedEditingLaunch(context, session)
+    const brief = implementBrief({
+      task,
+      rulings: session.rulings,
+      checkCommands,
+      ...briefTests(launch),
+    })
+    return { brief, round: 0, consent: [], admitted: launch.admitted }
+  })
 
 /**
  * The session's task file as text, read from its published copy. Fails

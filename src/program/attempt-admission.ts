@@ -23,21 +23,30 @@ import {
 import { quotaHoldFor } from "../features/launch-facts.ts"
 import { waiveAccepted } from "../features/waiver.ts"
 import { admit, Admitted } from "./admission.ts"
-import type { LaunchPlan } from "./attempt.ts"
+import type { LaunchPlan } from "./launch-plan.ts"
 import type { LogRead } from "./command-start.ts"
 import type { SessionContext } from "./session-context.ts"
 import { QuotaHeld, WaiverRefused } from "./session-errors.ts"
 
-/** What step 3 reads: the log, its fold, the holds in place, and whether a quota hold blocks. */
+/**
+ * What step 3 reads: the log, its fold, the holds in place, and whether a
+ * quota hold blocks.
+ */
 export interface AdmissionInput {
   readonly read: LogRead
   readonly fold: SessionFold
   readonly holds: ReadonlyArray<Hold>
-  /** A quota hold of the launched provider is in place (`Allowed.waiverStep`). */
+  /**
+   * A quota hold of the launched provider is in place
+   * (`Allowed.waiverStep`).
+   */
   readonly waiverStep: boolean
 }
 
-/** The grant step 3 wrote, the waiver it used, and the log position after batches Q and W. */
+/**
+ * The grant step 3 wrote, the waiver it used, and the log position after
+ * batches Q and W.
+ */
 export interface Grant {
   readonly opId: OpId
   readonly grantId: GrantId
@@ -45,17 +54,17 @@ export interface Grant {
   readonly position: LogPosition
 }
 
-/** Step 3 (see the module comment). Fails with `QuotaHeld` or `WaiverRefused`. */
+/**
+ * Step 3 (see the module comment). Fails with `QuotaHeld` or
+ * `WaiverRefused`.
+ */
 export const admitStep = <E>(
   context: SessionContext,
   plan: LaunchPlan<E>,
   input: AdmissionInput,
 ) =>
   Effect.gen(function* () {
-    const ids = {
-      opId: OpId.make(yield* context.capabilities.newId),
-      grantId: GrantId.make(yield* context.capabilities.newId),
-    }
+    const ids = yield* freshIds(context)
     const armed = input.fold.armedWaivers[plan.provider]
     if (Option.isSome(armed))
       return yield* grantWith(
@@ -78,6 +87,33 @@ export const admitStep = <E>(
     return yield* waiverStep(context, plan, ids, input, input.read.position, [])
   })
 
+/** Draws the fresh ids of this launch from the capability. */
+const freshIds = (context: SessionContext) =>
+  Effect.gen(function* () {
+    return {
+      opId: OpId.make(yield* context.capabilities.newId),
+      grantId: GrantId.make(yield* context.capabilities.newId),
+    }
+  })
+
+/** The quota hold of the launched provider that `refusal` implies. */
+const quotaHoldOf = <E>(
+  context: SessionContext,
+  plan: LaunchPlan<E>,
+  refusal: Refused | AllocationRefused,
+) =>
+  Effect.gen(function* () {
+    const snapshot = yield* context.capabilities.ledger.transact(
+      (tx) => tx.read,
+    )
+    return quotaHoldFor(
+      plan.provider,
+      refusal,
+      snapshot,
+      yield* context.capabilities.nowMono,
+    )
+  })
+
 /** Batch Q after pacing refused, then the waiver step with the new hold. */
 const afterRefusal = <E>(
   context: SessionContext,
@@ -87,15 +123,7 @@ const afterRefusal = <E>(
   refusal: Refused | AllocationRefused,
 ) =>
   Effect.gen(function* () {
-    const snapshot = yield* context.capabilities.ledger.transact(
-      (tx) => tx.read,
-    )
-    const hold = quotaHoldFor(
-      plan.provider,
-      refusal,
-      snapshot,
-      yield* context.capabilities.nowMono,
-    )
+    const hold = yield* quotaHoldOf(context, plan, refusal)
     const created = new HoldCreated({ hold })
     const position = yield* context.capabilities.log.append(
       input.read.position,
@@ -111,7 +139,10 @@ const afterRefusal = <E>(
     )
   })
 
-/** With a quota hold in place: stop without `--waive`; otherwise batch W and the grant. */
+/**
+ * With a quota hold in place: stop without `--waive`; otherwise batch W and
+ * the grant.
+ */
 const waiverStep = <E>(
   context: SessionContext,
   plan: LaunchPlan<E>,
@@ -132,7 +163,10 @@ const waiverStep = <E>(
     return yield* grantWith(context, plan, ids, waiverId, after)
   })
 
-/** Admits with the armed waiver `waiverId`; a waiver for the provider always admits. */
+/**
+ * Admits with the armed waiver `waiverId`; a waiver for the provider always
+ * admits.
+ */
 const grantWith = <E>(
   context: SessionContext,
   plan: LaunchPlan<E>,
@@ -147,6 +181,16 @@ const grantWith = <E>(
     return { ...ids, waiverId: Option.some(waiverId), position } satisfies Grant
   })
 
+/** The points this launch's role is estimated to use in each window. */
+const estimateFor = <E>(context: SessionContext, plan: LaunchPlan<E>) =>
+  Arr.map(
+    context.settings.admission.policy.providers[plan.provider].windows,
+    ({ window }) => ({
+      window,
+      points: context.settings.estimates[plan.role],
+    }),
+  )
+
 /** One admission transaction for this launch. */
 const admitWith = <E>(
   context: SessionContext,
@@ -159,13 +203,7 @@ const admitWith = <E>(
       project: context.settings.project,
       ...ids,
       provider: plan.provider,
-      estimate: Arr.map(
-        context.settings.admission.policy.providers[plan.provider].windows,
-        ({ window }) => ({
-          window,
-          points: context.settings.estimates[plan.role],
-        }),
-      ),
+      estimate: estimateFor(context, plan),
       now: yield* Clock.currentTimeMillis,
       nowMono: yield* context.capabilities.nowMono,
       waiver: Option.map(waiver, (waiverId) => ({

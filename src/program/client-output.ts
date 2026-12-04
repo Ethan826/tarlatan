@@ -101,7 +101,10 @@ export const strictText = (path: string, bytes: Uint8Array) =>
 /** A stdout line parsed once as an event envelope, or why it is malformed. */
 type ParsedLine = Result.Result<EventEnvelope, string>
 
-/** Each stdout line parsed once; one that is not UTF-8, not JSON or not an event object fails with its reason. */
+/**
+ * Each stdout line parsed once; one that is not UTF-8, not JSON or not an event
+ * object fails with its reason.
+ */
 const envelopesOf = (
   lines: ReadonlyArray<StdoutLine>,
 ): ReadonlyArray<ParsedLine> => {
@@ -110,7 +113,10 @@ const envelopesOf = (
   return Arr.map(lines, parsed)
 }
 
-/** Each envelope read: the malformed lines' reasons, and the outcome-bearing events in order. */
+/**
+ * Each envelope read: the malformed lines' reasons, and the outcome-bearing
+ * events in order.
+ */
 const separated = <A>(
   envelopes: ReadonlyArray<ParsedLine>,
   read: (envelope: EventEnvelope) => StreamLine<A>,

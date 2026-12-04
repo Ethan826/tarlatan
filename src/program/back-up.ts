@@ -62,11 +62,19 @@ type BackUpHeldEvent = BackUpIncomplete | BackUpUnverified
 export interface BackUpOptions {
   /** Where to return: the open, or a finished attempt by its opId. */
   readonly target: BackUpTarget
-  /** `--keep-count`: the corrections the back-up supersedes stay counted toward the limit. */
+  /**
+   * `--keep-count`: the corrections the back-up supersedes stay counted toward
+   * the limit.
+   */
   readonly keepCount: boolean
-  /** `--note`: why the owner backs up; the CLI refuses an empty or blank one. */
+  /**
+   * `--note`: why the owner backs up; the CLI refuses an empty or blank one.
+   */
   readonly note: string
-  /** `--attest`: quiescence and inspection (decision P12); the CLI refuses `back-up` without it. */
+  /**
+   * `--attest`: quiescence and inspection (decision P12); the CLI refuses
+   * `back-up` without it.
+   */
   readonly attest: boolean
 }
 
@@ -153,7 +161,10 @@ const targetFindings = (
 const heldBackUp = (request: RestoreRequest): Option.Option<BackUpRequested> =>
   Schema.is(BackUpRequested)(request) ? Option.some(request) : Option.none()
 
-/** A fresh request to restore `kept`, with the owner's target, keep-count and note. */
+/**
+ * A fresh request to restore `kept`, with the owner's target, keep-count and
+ * note.
+ */
 const requestOf = (
   session: OpenSession,
   kept: SnapshotKept,

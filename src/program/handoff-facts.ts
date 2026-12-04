@@ -22,7 +22,7 @@ import type { SnapshotRefused } from "../domain/snapshot.ts"
 import type { SnapshotCheck } from "../features/command-rules.ts"
 import { onCurrentLine, type SessionLine } from "../features/session-line.ts"
 import { openSessionOf } from "../features/session-phases.ts"
-import type { HandoffFacts } from "./attempt.ts"
+import type { HandoffFacts } from "./launch-plan.ts"
 import {
   digestsOf,
   fileIntact,

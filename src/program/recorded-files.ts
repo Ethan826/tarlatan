@@ -28,13 +28,19 @@ export interface RecordedDigests {
   readonly digestOf: (path: string) => Effect.Effect<string, StateFileFailed>
 }
 
-/** The digests of the files `context` reads: each file read whole, hashed, and its bytes dropped. */
+/**
+ * The digests of the files `context` reads: each file read whole, hashed, and
+ * its bytes dropped.
+ */
 export const digestsOf = (context: RecordedFileReader): RecordedDigests => ({
   digestOf: (path) =>
     Effect.map(context.capabilities.stateFiles.read(path), sha256Of),
 })
 
-/** Whether the file at `path` has SHA-256 `sha256` by `digests`; an unreadable file is not intact. */
+/**
+ * Whether the file at `path` has SHA-256 `sha256` by `digests`; an unreadable
+ * file is not intact.
+ */
 export const fileIntact = (
   digests: RecordedDigests,
   path: string,

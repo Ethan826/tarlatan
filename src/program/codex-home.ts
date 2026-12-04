@@ -59,7 +59,10 @@ export interface CodexHomePaths extends ReviewerHomes {
 export interface CodexHomeJudged {
   /** The home's judgment; refused, with every reason, when it is missing. */
   readonly home: Result.Result<void, CodexHomeRefused>
-  /** Whether the reviewer's login file is there, a regular file under a real `codex/`, by `lstat` alone. */
+  /**
+   * Whether the reviewer's login file is there, a regular file under a real
+   * `codex/`, by `lstat` alone.
+   */
   readonly loginPresent: boolean
 }
 
@@ -98,7 +101,9 @@ export const codexHomePaths = (stateDir: string): CodexHomePaths => {
  * checks the parsing.
  */
 export const codexLoginCommand = (paths: CodexHomePaths): string =>
-  `HOME=${shellWord(paths.home)} CODEX_HOME=${shellWord(paths.codexHome)} codex -c cli_auth_credentials_store=file login`
+  `HOME=${shellWord(paths.home)} ` +
+  `CODEX_HOME=${shellWord(paths.codexHome)} ` +
+  "codex -c cli_auth_credentials_store=file login"
 
 /**
  * Makes one directory of the Codex home, mode 0700, or fails with why
@@ -131,18 +136,10 @@ export const preparedCodexHomeWith =
       yield* Effect.fromResult(
         judgeCodexHomeBeforeCreation(paths.root, before, root),
       )
-      const toCreate = directoriesToCreate(before)
-      const home = yield* createdWhenListed(
+      const { home, codex } = yield* createdMissing(
         makeDirectory,
-        toCreate,
         paths.root,
-        codexUserHomeName,
-      )
-      const codex = yield* createdWhenListed(
-        makeDirectory,
-        toCreate,
-        paths.root,
-        codexConfigHomeName,
+        before,
       )
       const after = yield* readCodexHome(paths.root)
       yield* Effect.fromResult(
@@ -156,7 +153,10 @@ export const preparedCodexHomeWith =
       }
     })
 
-/** {@link preparedCodexHomeWith} making directories on the file system with Runtime's `createHome`. */
+/**
+ * {@link preparedCodexHomeWith} making directories on the file system with
+ * Runtime's `createHome`.
+ */
 export const preparedCodexHome = preparedCodexHomeWith(createHome)
 
 /**
@@ -191,6 +191,32 @@ const createdIfAbsent = (
   )
 
 /**
+ * Creates the home and `codex` directories the listing `before` shows
+ * missing, each result the failure's message or none.
+ */
+const createdMissing = (
+  makeDirectory: MakeDirectory,
+  root: string,
+  before: Parameters<typeof directoriesToCreate>[0],
+) =>
+  Effect.gen(function* () {
+    const toCreate = directoriesToCreate(before)
+    const home = yield* createdWhenListed(
+      makeDirectory,
+      toCreate,
+      root,
+      codexUserHomeName,
+    )
+    const codex = yield* createdWhenListed(
+      makeDirectory,
+      toCreate,
+      root,
+      codexConfigHomeName,
+    )
+    return { home, codex }
+  })
+
+/**
  * Creates the subdirectory `name` of `root`, mode 0700, when `toCreate`
  * lists it, and returns why the creation failed, as
  * {@link createdIfAbsent} does.
@@ -205,7 +231,10 @@ const createdWhenListed = (
     ? creationFailure(makeDirectory, `${root}/${name}`)
     : Effect.succeedNone
 
-/** Creates the directory at `path`, mode 0700; succeeds with the failure's message, or none when it was made. */
+/**
+ * Creates the directory at `path`, mode 0700; succeeds with the failure's
+ * message, or none when it was made.
+ */
 const creationFailure = (
   makeDirectory: MakeDirectory,
   path: string,

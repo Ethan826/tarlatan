@@ -7,7 +7,7 @@ import { Array as Arr, Effect, Option } from "effect"
 import type { BriefRecorded } from "../domain/events.ts"
 import type { SessionAttempt, SessionState } from "../domain/session-state.ts"
 import { openSessionOf } from "../features/session-phases.ts"
-import type { HandoffFacts } from "./attempt.ts"
+import type { HandoffFacts } from "./launch-plan.ts"
 import {
   digestsOf,
   fileIntact,
@@ -46,7 +46,10 @@ export const withBriefsIntact =
       }),
     )
 
-/** Whether one attempt's brief is recorded and its file has the recorded hash by `digests`. */
+/**
+ * Whether one attempt's brief is recorded and its file has the recorded hash by
+ * `digests`.
+ */
 export const attemptBriefIntact = (
   digests: RecordedDigests,
   attempt: SessionAttempt,

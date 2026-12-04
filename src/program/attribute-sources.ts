@@ -36,7 +36,10 @@ import {
 } from "../runtime/attribute-sources.ts"
 import type { RunGit } from "../runtime/git.ts"
 
-/** Where the attribute check runs: a directory of the repository and its common directory. */
+/**
+ * Where the attribute check runs: a directory of the repository and its common
+ * directory.
+ */
 export interface AttributeCheckSite {
   /**
    * The directory git runs in, whose context decides which config files
@@ -97,7 +100,10 @@ export const checkAttributeSourcesWith = (
     )
   })
 
-/** The listing decoded, with every `.gitattributes` entry read when the tree was listed. */
+/**
+ * The listing decoded, with every `.gitattributes` entry read when the tree was
+ * listed.
+ */
 const treeReadingOf = (run: RunGit, cwd: string, revision: Revision) =>
   Effect.flatMap(listTreeWith(run)(cwd, revision), (listing) =>
     Match.valueTags(decodeTreeRun(listing), {
@@ -120,7 +126,10 @@ const entriesRead = (
     (files): TreeReading => new TreeListed({ files }),
   )
 
-/** One entry and its `cat-file`, or none for an entry that is not a regular blob. */
+/**
+ * One entry and its `cat-file`, or none for an entry that is not a regular
+ * blob.
+ */
 const entryRead = (run: RunGit, cwd: string) => (entry: TreeEntry) =>
   isRegularBlob(entry)
     ? Effect.map(

@@ -12,14 +12,9 @@
 // presumed passing, on the reviewed tree where the command presumes that;
 // every other check as `status` read it. Features chooses the commands and
 // their arguments and decides the rest (features/next.ts).
-import { Cache, Effect, Match, Option } from "effect"
-import { type Client, Clients } from "../domain/clients.ts"
-import type { ProjectEvent } from "../domain/events.ts"
+import { Cache, Effect, Option } from "effect"
 import { type LastAttempt, NextSummary } from "../domain/next.ts"
-import { defaultRoleClients, Roles } from "../domain/roles.ts"
-import type { SessionCommand } from "../domain/session.ts"
 import type { OpenSession, SessionState } from "../domain/session-state.ts"
-import type { CommandChecks } from "../features/command-rules.ts"
 import {
   judgedLines,
   lastAttemptOnLine,
@@ -28,16 +23,10 @@ import {
   stateName,
 } from "../features/next.ts"
 import { openSessionOf } from "../features/session-phases.ts"
-import { keptTargetOf } from "./back-up.ts"
 import { briefsIntact } from "./brief-files.ts"
-import { presumedChecks } from "./command-start.ts"
-import {
-  presumedOnReviewedTree,
-  reportOf,
-  reportsIntact,
-} from "./handoff-facts.ts"
-import { keptStartOf } from "./retry.ts"
-import { findingsDraftPath, presumedSnapshot } from "./review.ts"
+import { checksFor, type Observed } from "./next-checks.ts"
+import { reportOf, reportsIntact } from "./handoff-facts.ts"
+import { findingsDraftPath } from "./review.ts"
 import { digestsOf, type RecordedDigests } from "./recorded-files.ts"
 import { type StatusObserved, statusObservedWith } from "./status.ts"
 import type { StatusContext } from "./status-context.ts"
@@ -52,19 +41,18 @@ export interface NextContext {
   readonly status: StatusContext
   /** The state directory, which holds the session's findings draft. */
   readonly stateDir: string
-  /** Whether a file is at `path`, read without opening, following or creating anything. */
+  /**
+   * Whether a file is at `path`, read without opening, following or creating
+   * anything.
+   */
   readonly present: (path: string) => Effect.Effect<boolean>
 }
 
-/** How many paths one `next` keeps digests of: every one, so no file is read twice. */
+/**
+ * How many paths one `next` keeps digests of: every one, so no file is read
+ * twice.
+ */
 const everyPath = Number.MAX_SAFE_INTEGER
-
-/** What a verdict reads besides the state and the command: what `status` and the integrity reads observed. */
-interface Observed {
-  readonly status: StatusObserved
-  readonly state: SessionState
-  readonly reportsIntact: boolean
-}
 
 /**
  * Builds `next`'s summary from `status`'s reads (see the module comment).
@@ -78,35 +66,72 @@ export const next = (context: NextContext) =>
     const intact = yield* intactReads(digests, state)
     const session = openSessionOf(state)
     const last = Option.flatMap(observed.line, lastAttemptOnLine)
-    const facts: Observed = { status: observed, state, reportsIntact: intact }
-    return new NextSummary({
-      state: stateName(state),
-      session: Option.map(session, (open) => ({
-        sessionId: open.opened.sessionId,
-        tranche: open.opened.tranche,
-      })),
-      lastAttempt: last,
-      rounds: Option.map(session, nextRounds),
-      awaitedReview: observed.awaitedReview,
-      handoff: yield* presentPath(
-        context,
-        Option.flatMap(Option.product(session, last), handoffPath),
-      ),
-      findingsDraft: yield* presentPath(
-        context,
-        Option.map(session, (open) =>
-          findingsDraftPath(context.stateDir, open),
-        ),
-      ),
-      lines: judgedLines(
-        nextCandidates(
-          state,
-          Option.map(observed.awaitedReview, (review) => review.opId),
-        ),
-        state,
-        (command) => checksFor(command, facts),
-      ),
+    const present = yield* presentFiles(context, session, last)
+    return summaryOf(context, present, {
+      observed,
+      state,
+      reportsIntact: intact,
+      session,
+      last,
     })
+  })
+
+/** What `next` read: the observed state, the session and its last attempt. */
+interface NextReads {
+  readonly observed: StatusObserved
+  readonly state: SessionState
+  readonly reportsIntact: boolean
+  readonly session: ReturnType<typeof openSessionOf>
+  readonly last: ReturnType<typeof lastAttemptOnLine>
+}
+
+/** Whether the last handoff and the findings draft are there. */
+const presentFiles = (
+  context: NextContext,
+  session: NextReads["session"],
+  last: NextReads["last"],
+) =>
+  Effect.gen(function* () {
+    const handoff = yield* presentPath(
+      context,
+      Option.flatMap(Option.product(session, last), handoffPath),
+    )
+    const findingsDraft = yield* presentPath(
+      context,
+      Option.map(session, (open) => findingsDraftPath(context.stateDir, open)),
+    )
+    return { handoff, findingsDraft }
+  })
+
+/** `next`'s summary from what it read and which files are there. */
+const summaryOf = (
+  context: NextContext,
+  present: Effect.Success<ReturnType<typeof presentFiles>>,
+  reads: NextReads,
+) =>
+  new NextSummary({
+    state: stateName(reads.state),
+    session: Option.map(reads.session, (open) => ({
+      sessionId: open.opened.sessionId,
+      tranche: open.opened.tranche,
+    })),
+    lastAttempt: reads.last,
+    rounds: Option.map(reads.session, nextRounds),
+    awaitedReview: reads.observed.awaitedReview,
+    ...present,
+    lines: judgedLines(
+      nextCandidates(
+        reads.state,
+        Option.map(reads.observed.awaitedReview, (review) => review.opId),
+      ),
+      reads.state,
+      (command) =>
+        checksFor(command, {
+          status: reads.observed,
+          state: reads.state,
+          reportsIntact: reads.reportsIntact,
+        } satisfies Observed),
+    ),
   })
 
 /**
@@ -129,82 +154,6 @@ const digestEachOnce = (context: StatusContext) =>
   )
 
 /**
- * The checks of `command` as its own first check builds them (owner
- * ruling 2): `presumedChecks` for the command's client, with the snapshot
- * its first check presumes, and every observation as `status` read it:
- * the worktree check, the HEAD, the client's pin, the holds, the reports
- * and briefs, and, for `retry` and `back-up`, the kept tree the rules read.
- */
-const checksFor = (
-  command: SessionCommand,
-  observed: Observed,
-): CommandChecks => {
-  const provider = providerOf(command)
-  const { report, head, events } = observed.status
-  return {
-    ...presumedChecks(provider, observed.state),
-    snapshot: presumedSnapshotOf(command, observed.state),
-    worktreeCheckPassed: report.worktree.passed,
-    head,
-    pinMatches: report.pinsMatch[provider],
-    holds: report.holds,
-    reportsIntact: observed.reportsIntact,
-    keptStart: keptStartFor(command, events, observed.state),
-    keptTarget: keptTargetFor(command, events, observed.state),
-  }
-}
-
-/**
- * The client a command launches: the role's default client for a launch,
- * the reviewer's (Codex) for `task review` (dogfood-17 owner ruling 6),
- * Claude for the rest, as `ownerChecks` sets it.
- */
-const providerOf = (command: SessionCommand): Client =>
-  Match.value(command).pipe(
-    Match.tag("Implement", () => defaultRoleClients[Roles.Implementer]),
-    Match.tag("Review", "TaskReview", () => defaultRoleClients[Roles.Reviewer]),
-    Match.tag("Correct", () => defaultRoleClients[Roles.Corrector]),
-    Match.orElse(() => Clients.Claude),
-  )
-
-/**
- * The snapshot a command's first check presumes: `review`'s own
- * presumption, the reviewed tree for `correct` and `close --finished`,
- * and `presumedChecks`'s for the rest, which read none.
- */
-const presumedSnapshotOf = (
-  command: SessionCommand,
-  state: SessionState,
-): CommandChecks["snapshot"] =>
-  Match.value(command).pipe(
-    Match.tag("Review", () => presumedSnapshot(state)),
-    Match.tag("Correct", "SessionClose", () => presumedOnReviewedTree(state)),
-    Match.orElse(() => presumedChecks(Clients.Claude, state).snapshot),
-  )
-
-/** `retry`'s kept start, as `retry` reads it; none for any other command. */
-const keptStartFor = (
-  command: SessionCommand,
-  events: ReadonlyArray<ProjectEvent>,
-  state: SessionState,
-) =>
-  Match.value(command).pipe(
-    Match.tag("Retry", () => keptStartOf(events, state)),
-    Match.orElse(() => Option.none()),
-  )
-
-/** `back-up`'s kept target tree, as `back-up` reads it; none for any other command. */
-const keptTargetFor = (
-  command: SessionCommand,
-  events: ReadonlyArray<ProjectEvent>,
-  state: SessionState,
-) =>
-  Match.value(command).pipe(
-    Match.tag("BackUp", (backUp) => keptTargetOf(events, state, backUp.target)),
-    Match.orElse(() => Option.none()),
-  )
-
-/**
  * Whether the open session's reports and briefs are intact, as `review`
  * and `correct` read them: `reportsIntact` and `briefsIntact` over
  * status's file reads; true with no session open, as those commands
@@ -220,7 +169,9 @@ const intactReads = (digests: RecordedDigests, state: SessionState) =>
     (reports, briefs) => reports && briefs,
   )
 
-/** The handoff path of the last attempt on the line, from its recorded report. */
+/**
+ * The handoff path of the last attempt on the line, from its recorded report.
+ */
 const handoffPath = ([session, last]: readonly [OpenSession, LastAttempt]) =>
   Option.map(reportOf(session, last.opId), (report) => report.handoffPath)
 

@@ -100,7 +100,10 @@ export const readConfiguration = (configPath: string) =>
     (text) => Effect.fromResult(decodeTarlatanConfig(text)),
   )
 
-/** The target `config` names, with the canonical paths of its resolved layout `canonical`. */
+/**
+ * The target `config` names, with the canonical paths of its resolved layout
+ * `canonical`.
+ */
 export const targetOf = (
   config: TarlatanConfig,
   canonical: CanonicalLayout,
@@ -224,7 +227,10 @@ export const configuredLayout = (
     }),
   )
 
-/** The configured target of an exit with no binding: only here is the default ledger directory needed. */
+/**
+ * The configured target of an exit with no binding: only here is the default
+ * ledger directory needed.
+ */
 const unboundExitTarget = (
   config: TarlatanConfig,
   environment: Readonly<Record<string, string | undefined>>,

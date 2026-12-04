@@ -28,7 +28,10 @@ export const preparedGitHome = (path: string) =>
     return path
   })
 
-/** Creates the home and reads it again; a creation that left nothing there reads as its failure. */
+/**
+ * Creates the home and reads it again; a creation that left nothing there reads
+ * as its failure.
+ */
 const createdHome = (path: string) =>
   Effect.gen(function* () {
     const created = yield* Effect.result(createHome(path))

@@ -3,17 +3,15 @@
 // log with its position, the recorded supervisor worktree and its check,
 // the version pin, the holds in place, and the rules' verdict. Program
 // only reads here; Features decides.
-import { Array as Arr, Clock, Effect, Option, Result, Schema } from "effect"
+import { Array as Arr, Clock, Effect, Option, Schema } from "effect"
 import { type Client, Clients } from "../domain/clients.ts"
 import {
   type LoggedEvent,
   LogPosition,
   type ProjectEvent,
   type ProjectLog,
-  WorktreeCreated,
 } from "../domain/events.ts"
 import { Roles } from "../domain/roles.ts"
-import type { Revision } from "../domain/ids.ts"
 import type { SessionCommand } from "../domain/session.ts"
 import type { SessionState } from "../domain/session-state.ts"
 import {
@@ -25,20 +23,23 @@ import {
 } from "../features/command-rules.ts"
 import { holdsInPlace, pinMatches } from "../features/launch-facts.ts"
 import type { LedgerSnapshot } from "../domain/ledger.ts"
-import { openSessionOf } from "../features/session-phases.ts"
-import { foldSession } from "../features/session.ts"
 import type {
   SessionCapabilities,
   SessionContext,
   SessionSettings,
-  UnreadAtHead,
-  WorktreeCheckUnrun,
-  WorktreeUnready,
 } from "./session-context.ts"
 import { presumedOnReviewedTree, presumedPassing } from "./handoff-facts.ts"
 import { CommandRefused } from "./session-errors.ts"
+export {
+  headedReading,
+  recordedWorktree,
+  type WorktreeReading,
+  worktreeReading,
+} from "./worktree-reading.ts"
 
-/** The log as one command read it: every event and the position after the last. */
+/**
+ * The log as one command read it: every event and the position after the last.
+ */
 export interface LogRead {
   readonly position: LogPosition
   readonly logged: ReadonlyArray<LoggedEvent>
@@ -56,99 +57,6 @@ export const readLog = (log: Pick<ProjectLog, "readFrom">) =>
     events: Arr.map(logged, (entry) => entry.event),
   }))
 
-/** The latest `WorktreeCreated` in the log: the recorded supervisor worktree. */
-export const recordedWorktree = (
-  events: ReadonlyArray<ProjectEvent>,
-): Option.Option<WorktreeCreated> =>
-  Arr.findLast(events, Schema.is(WorktreeCreated))
-
-/**
- * The startup worktree check on the recorded worktree: its HEAD when it
- * passes, or the reason it judged the worktree unready. The attribute
- * check judges the open session's base, or the worktree's HEAD when no
- * session is open, never the base the worktree was created at (batch
- * review B07). The HEAD is only read here: whether it moved from the
- * session's base is the command rules' `HeadMoved` decision (owner
- * ruling of 2026-11-23). A judgment never fails, so a command that does not need
- * the check still runs; a check that could not run fails with its own
- * `WorktreeCheckUnrun`, never turned into a judgment (review item R01);
- * an `UnreadAtHead` fails with its `AttributeSourcesUnread`.
- */
-export const worktreeReading = (
-  context: {
-    readonly capabilities: Pick<SessionCapabilities, "checkWorktree">
-  },
-  events: ReadonlyArray<ProjectEvent>,
-): Effect.Effect<WorktreeReading, WorktreeCheckUnrun> =>
-  Effect.catchTag(headedReading(context, events), "UnreadAtHead", (failure) =>
-    Effect.fail(failure.unread),
-  )
-
-/**
- * {@link worktreeReading}, with an `UnreadAtHead` kept: `status` reads
- * its HEAD beside the unread attribute source (owner finding F3, dogfood-3a).
- */
-export const headedReading = (
-  context: {
-    readonly capabilities: Pick<SessionCapabilities, "checkWorktree">
-  },
-  events: ReadonlyArray<ProjectEvent>,
-): Effect.Effect<WorktreeReading, WorktreeCheckUnrun | UnreadAtHead> =>
-  Option.match(recordedWorktree(events), {
-    onNone: () =>
-      Effect.succeed(
-        unreadReading(
-          "no supervisor worktree is recorded; run `worktree create`",
-        ),
-      ),
-    onSome: (recorded) =>
-      Effect.catchTag(
-        Effect.map(
-          context.capabilities.checkWorktree(recorded, sessionBase(events)),
-          passedReading,
-        ),
-        "WorktreeUnready",
-        unreadyReading,
-      ),
-  })
-
-/**
- * The startup check as a command reads it: its verdict, the HEAD when it
- * passed or the reason it judged the worktree unready, and the HEAD it
- * read, which an unready worktree whose attribute sources alone were
- * refused keeps too (owner finding F2, dogfood-3a round 1).
- */
-export interface WorktreeReading {
-  readonly verdict: Result.Result<Revision, string>
-  readonly head: Option.Option<Revision>
-}
-
-/** A check that passed, read as its HEAD. */
-const passedReading = (head: Revision): WorktreeReading => ({
-  verdict: Result.succeed(head),
-  head: Option.some(head),
-})
-
-/** A worktree judged unready before any HEAD was read, with `reason`. */
-const unreadReading = (reason: string): WorktreeReading => ({
-  verdict: Result.fail(reason),
-  head: Option.none(),
-})
-
-/** A check that judged the worktree unready, read as its reason and the HEAD it read, if any. */
-const unreadyReading = (unready: WorktreeUnready) =>
-  Effect.succeed<WorktreeReading>({
-    verdict: Result.fail(unready.reason),
-    head: unready.head,
-  })
-
-/** The open session's base revision, if a session is open. */
-const sessionBase = (events: ReadonlyArray<ProjectEvent>) =>
-  Option.map(
-    openSessionOf(foldSession(events).state),
-    (session) => session.opened.baseRevision,
-  )
-
 /**
  * Whether the installed `client` matches its pin. A client that cannot
  * be started does not match.
@@ -165,20 +73,29 @@ export const pinReading = (
     onSuccess: (output) => pinMatches(context.settings.pins[client], output),
   })
 
-/** What {@link holdsFrom} reads besides the log and the ledger: the clocks and the admission settings. */
+/**
+ * What {@link holdsFrom} reads besides the log and the ledger: the clocks and
+ * the admission settings.
+ */
 export interface HoldsContext {
   readonly capabilities: Pick<SessionCapabilities, "nowMono">
   readonly settings: Pick<SessionSettings, "admission" | "estimates">
 }
 
-/** The holds in place now: the log's holds less quota holds that readings release. */
+/**
+ * The holds in place now: the log's holds less quota holds that readings
+ * release.
+ */
 export const holdsNow = (context: SessionContext, read: LogRead) =>
   Effect.flatMap(
     context.capabilities.ledger.transact((tx) => tx.read),
     (snapshot) => holdsFrom(context, read, snapshot),
   )
 
-/** The holds in place now, from the log as read and a ledger snapshot read by the caller. */
+/**
+ * The holds in place now, from the log as read and a ledger snapshot read by
+ * the caller.
+ */
 export const holdsFrom = (
   context: HoldsContext,
   read: LogRead,
@@ -286,7 +203,10 @@ export const requireFromLog = (
     onNonEmpty: () => Effect.asVoid(requireAllowed(command, state, presumed)),
   })
 
-/** A provider's next grant estimate: the implementer's for Claude, the reviewer's for Codex. */
+/**
+ * A provider's next grant estimate: the implementer's for Claude, the
+ * reviewer's for Codex.
+ */
 const estimateOf =
   (settings: Pick<SessionSettings, "estimates">) =>
   (provider: Client): number =>
