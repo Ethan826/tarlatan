@@ -7,7 +7,8 @@
 // review whose block repeats an id. An implement records none.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option, Schema } from "effect"
-import { FindingsRecorded, type ProjectEvent } from "../../src/domain/events.ts"
+import { FindingsRecorded } from "../../src/domain/events.ts"
+import { type ProjectEvent } from "../../src/domain/project-event.ts"
 import {
   ChangesRequested,
   Crashed,
@@ -31,12 +32,9 @@ import {
   reviewed,
   sessionIdOf,
 } from "./handoff-steps.ts"
-import {
-  eventsOf,
-  type Harness,
-  repositoryHarnessMillis,
-  withHarness,
-} from "./session-harness.ts"
+import { eventsOf, withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 import { opened } from "./session-steps.ts"
 
 /**

@@ -1,3 +1,5 @@
+// Shared values of the restore tests: a blob and a file name in its composed
+// and decomposed Unicode forms.
 import { Revision } from "../../src/domain/ids.ts"
 import { type TreeEntry, TreeEntryTypes } from "../../src/domain/attributes.ts"
 

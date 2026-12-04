@@ -8,13 +8,12 @@ import {
 } from "../domain/attributes.ts"
 import type { WorktreeCreated } from "../domain/events.ts"
 import type { Revision } from "../domain/ids.ts"
-import type {
-  WorktreeCheckFailed,
-  WorktreeRecordInvalid,
-} from "../domain/worktree.ts"
-import { pinnedGitWith, startGit } from "../runtime/git.ts"
+import type { WorktreeCheckFailed } from "../domain/worktree.ts"
+import type { WorktreeRecordInvalid } from "../domain/worktree-errors.ts"
+import { startGit } from "../runtime/git.ts"
+import { pinnedGitWith } from "../runtime/git-environment.ts"
 import { handoffGitWith, headWith } from "./handoff-git.ts"
-import { UnreadAtHead, WorktreeUnready } from "./session-context.ts"
+import { UnreadAtHead, WorktreeUnready } from "./session-git.ts"
 import type { WorktreeProgram } from "./worktree.ts"
 
 /**

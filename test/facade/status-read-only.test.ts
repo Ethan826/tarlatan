@@ -1,3 +1,11 @@
+// `tarlatan status` creates nothing and writes nothing (review item B11;
+// plan "Commands and their prerequisites": `status` never takes the
+// lock and never writes). Run through the CLI's `main`, as the owner
+// runs it: a missing state is reported as missing, with the reviewer's
+// pin check, Codex home and login (dogfood-9), and no file appears;
+// an existing state's files keep their bytes and times; and status
+// answers at once while another process holds the ledger's write lock.
+// PATH names no directory, so no client binary runs for the pin check.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
 import { existsSync, mkdirSync, readdirSync } from "node:fs"
@@ -10,13 +18,13 @@ import {
   codexHomePaths,
   codexLoginCommand,
 } from "../../src/program/codex-home.ts"
+import { productionStatus } from "../../src/program/production-status.ts"
 import {
   CodexHomeUsable,
   CodexLoginPresent,
-  productionStatus,
   StateMissing,
-} from "../../src/program/production-status.ts"
-import { endToEndMillis } from "../program/production-harness.ts"
+} from "../../src/program/production-status-report.ts"
+import { endToEndMillis } from "../program/production-harness-clients.ts"
 import { plantedCodexLogin } from "../program/codex-home-fixtures.ts"
 import { expectedLoginLine } from "../program/codex-home-fixtures.ts"
 import { filesOf } from "./state-snapshot.ts"

@@ -3,11 +3,8 @@
 // JSON request. They touch no process, so they stand apart from
 // test-group.ts.
 import { Array as Arr, Effect, Schema } from "effect"
-import {
-  HolderRequestJson,
-  TestDidNotStart,
-  testLimits,
-} from "../domain/test-runs.ts"
+import { TestDidNotStart, testLimits } from "../domain/test-runs.ts"
+import { HolderRequestJson } from "../domain/test-holder.ts"
 import type { GroupStart } from "./test-group-types.ts"
 
 /** Passes when both graces are within 0 to 10 seconds (A14, ruling 6). */

@@ -5,7 +5,7 @@
 // behind.
 import { Effect } from "effect"
 import { type CanonicalLayout, LayoutRefused } from "../domain/layout.ts"
-import type { PathUnreadable } from "../domain/worktree.ts"
+import type { PathUnreadable } from "../domain/worktree-errors.ts"
 import { checkLayout } from "../features/layout.ts"
 import { canonicalPathOf } from "../runtime/canonical-path.ts"
 

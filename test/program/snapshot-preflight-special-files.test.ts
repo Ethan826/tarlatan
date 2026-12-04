@@ -1,10 +1,12 @@
+// The snapshot preflight refuses a FIFO or a socket before staging, and leaves
+// ignored paths alone.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { spawnSync } from "node:child_process"
 import { mkdirSync, rmSync, writeFileSync } from "node:fs"
 import { createServer } from "node:net"
-import { SpecialFile } from "../../src/domain/snapshot.ts"
-import type { GitInvocation } from "../../src/runtime/git.ts"
+import { SpecialFile } from "../../src/domain/snapshot-preflight.ts"
+import type { GitInvocation } from "../../src/runtime/git-runners.ts"
 import { git, repositoryMillis } from "../runtime/git-repo.ts"
 import {
   commandOf,

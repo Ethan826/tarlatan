@@ -1,17 +1,22 @@
+// `tl-test` end to end under Node (dogfood-10, plan Task 1.4), split from
+// tl-test.test.ts (review finding F11): the launch file's failures, a
+// FIFO in its place (F5), a worktree reached through a linked parent, the
+// command's environment, the printed tail with its unsafe characters
+// (F7), and a hostile current directory that Bun would load and Node does
+// not.
 import { describe, expect, it } from "@effect/vitest"
 import { Result, Schema } from "effect"
 import { spawnSync } from "node:child_process"
 import { readFileSync, realpathSync, symlinkSync, writeFileSync } from "node:fs"
+import { scriptOf } from "./tl-test-harness.ts"
+import { baseEnv } from "./tl-test-environment.ts"
 import {
-  baseEnv,
   makeFixture,
-  runBounded,
-  runTlTest,
-  scriptOf,
   unitCommand,
   writeLaunch,
   writeUnder,
-} from "./tl-test-harness.ts"
+} from "./tl-test-fixture.ts"
+import { runBounded, runTlTest } from "./tl-test-running.ts"
 import { fixtureRunning, testMillis } from "./tl-test-launch-fixtures.ts"
 
 /** How long a refusal of a FIFO may take at most, in milliseconds: no wait on

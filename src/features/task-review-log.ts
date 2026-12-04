@@ -11,13 +11,13 @@ import {
 import { sameIgnoringCase } from "../domain/path-containment.ts"
 import { Roles } from "../domain/roles.ts"
 import {
-  type ProjectEvent,
   type RecordedFile,
   RolloutRecorded,
   TaskReviewIntended,
   TaskReviewLaunched,
   TaskReviewRecorded,
 } from "../domain/events.ts"
+import { type ProjectEvent } from "../domain/project-event.ts"
 import { maxBriefBytes } from "../domain/task-review.ts"
 import { type DecodedFindings, usable } from "./step-outcome.ts"
 
@@ -69,7 +69,7 @@ export const briefFits = (bytes: number): boolean => bytes <= maxBriefBytes
  * The NUL byte, which ends a C string and so can be in no argument of a
  * process.
  */
-export const nulByte = 0
+const nulByte = 0
 
 /**
  * Where the first NUL byte in the brief's UTF-8 `bytes` is, as a byte
@@ -164,11 +164,11 @@ export const taskReviewFiles = (
  * property name `includes` for the native array method, and the field's
  * name is the owner's (owner ruling 2).
  */
-export const includesOf = (intended: TaskReviewIntended) =>
+const includesOf = (intended: TaskReviewIntended) =>
   Struct.get(intended, "includes")
 
 /** The files a task review's record names. */
-export const recordFiles = (
+const recordFiles = (
   recorded: TaskReviewRecorded,
 ): ReadonlyArray<RecordedFile> => [
   recorded.files.raw,
@@ -179,7 +179,7 @@ export const recordFiles = (
 ]
 
 /** The rollout copy a record names, when one was recorded. */
-export const rolloutFiles = (
+const rolloutFiles = (
   recorded: TaskReviewRecorded,
 ): ReadonlyArray<RecordedFile> =>
   Schema.is(RolloutRecorded)(recorded.rollout)

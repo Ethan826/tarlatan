@@ -1,3 +1,7 @@
+// Shared steps of the project-log tests: the busy wait, bound, released and
+// adopted events, a findings and a task-review event, a temporary directory,
+// a log read back and a log opened for one scope.
+// Split from project-log.test.ts; its full header is in project-log.test.ts.
 import { Array as Arr, Effect, Option } from "effect"
 import type { Scope } from "effect"
 import { mkdtempSync, rmSync } from "node:fs"

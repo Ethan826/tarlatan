@@ -12,10 +12,9 @@ import {
   readStoreVersion,
   refusalFailure,
   type StoreVersionRead,
-  transaction,
-  type TxConnection,
   usableVersion,
-} from "./sqlite.ts"
+} from "./sqlite-version.ts"
+import { transaction, type TxConnection } from "./sqlite-transaction.ts"
 import type { VersionedRead } from "./state-read-types.ts"
 
 /**

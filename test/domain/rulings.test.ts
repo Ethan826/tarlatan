@@ -5,11 +5,8 @@
 // non-empty string.
 import { describe, expect, it } from "@effect/vitest"
 import { Option, Result, Schema } from "effect"
-import {
-  FindingOverruled,
-  ProjectEvent,
-  RulingAdded,
-} from "../../src/domain/events.ts"
+import { FindingOverruled, RulingAdded } from "../../src/domain/events.ts"
+import { ProjectEvent } from "../../src/domain/project-event.ts"
 import { OpId, RulingId } from "../../src/domain/ids.ts"
 import { SessionId } from "../../src/domain/session.ts"
 

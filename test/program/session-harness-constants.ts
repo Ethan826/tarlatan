@@ -1,9 +1,11 @@
+// Constants of the session harness: the repository root, the project, the head,
+// the client pins, the busy and mono clocks and the first reading.
 import { Option } from "effect"
 import { realpathSync } from "node:fs"
 import { Clients } from "../../src/domain/clients.ts"
 import { BootId } from "../../src/domain/clock.ts"
 import { ProjectId } from "../../src/domain/ids.ts"
-import { ReadingRow } from "../../src/domain/ledger.ts"
+import { ReadingRow } from "../../src/domain/ledger-rows.ts"
 import { Windows } from "../../src/domain/window.ts"
 import { madeUpHead } from "./session-worktree.ts"
 

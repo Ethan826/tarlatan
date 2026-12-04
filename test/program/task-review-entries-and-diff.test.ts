@@ -1,3 +1,7 @@
+// `task review` refuses an untracked entry it cannot record, and names the
+// revision the worktree check returned, not the creation base.
+// Split from task-review-observation.test.ts; its full header is in
+// task-review-head-moved.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Schema } from "effect"
 import { readFileSync } from "node:fs"
@@ -21,7 +25,8 @@ import {
   headAnswer,
   ownArgs,
 } from "./fake-observation.ts"
-import { eventsOf, type Harness, withHarness } from "./session-harness.ts"
+import { eventsOf, withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import {
   refusedBefore,
   reviewContext,

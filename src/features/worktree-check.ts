@@ -15,12 +15,12 @@ import type {
   WorktreeEntry,
 } from "../domain/worktree.ts"
 import {
-  GitText,
   WorktreeCheckFailed,
   WorktreeConditions,
-  WorktreeRecordInvalid,
   localBranchRef,
 } from "../domain/worktree.ts"
+import { GitText } from "../domain/git-text.ts"
+import { WorktreeRecordInvalid } from "../domain/worktree-errors.ts"
 
 /**
  * The recorded worktree, as `WorktreeCreated` holds it: its path,

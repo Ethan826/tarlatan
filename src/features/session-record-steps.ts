@@ -4,11 +4,11 @@ import { Array as Arr, Match, Option } from "effect"
 import type {
   FindingOverruled,
   FindingsRecorded,
-  ProjectEvent,
   ReportRecorded,
   RoundsGranted,
   RulingAdded,
 } from "../domain/events.ts"
+import type { ProjectEvent } from "../domain/project-event.ts"
 import { inSession, type OpenRunning } from "./session-running.ts"
 
 /**
@@ -46,7 +46,7 @@ export const recordStep = (
   )
 
 /** Keeps a recorded report. */
-export const withReport =
+const withReport =
   (report: ReportRecorded) =>
   (open: OpenRunning): OpenRunning => ({
     ...open,
@@ -57,7 +57,7 @@ export const withReport =
   })
 
 /** Keeps a usable review's recorded findings. */
-export const withFindings =
+const withFindings =
   (recorded: FindingsRecorded) =>
   (open: OpenRunning): OpenRunning => ({
     ...open,
@@ -72,7 +72,7 @@ export const withFindings =
  * it supersedes, if any, as superseded by it. A ruling already marked
  * keeps its first mark; the command rules refuse a second supersession.
  */
-export const withRuling =
+const withRuling =
   (added: RulingAdded) =>
   (open: OpenRunning): OpenRunning => ({
     ...open,
@@ -96,7 +96,7 @@ export const withRuling =
   })
 
 /** Keeps an overruled finding, named by its review and its finding id. */
-export const withOverrule =
+const withOverrule =
   (overruled: FindingOverruled) =>
   (open: OpenRunning): OpenRunning => ({
     ...open,
@@ -111,7 +111,7 @@ export const withOverrule =
   })
 
 /** Keeps a grant of correction rounds, its count and its note. */
-export const withRounds =
+const withRounds =
   (granted: RoundsGranted) =>
   (open: OpenRunning): OpenRunning => ({
     ...open,

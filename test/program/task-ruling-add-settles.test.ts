@@ -1,3 +1,5 @@
+// `task ruling add` settles findings of recorded reviews of the path at any
+// digest, and refuses another path.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Schema } from "effect"
 import { FindingsRecorded } from "../../src/domain/events.ts"
@@ -5,12 +7,9 @@ import { afterFindings } from "./handoff-steps.ts"
 import { OpId } from "../../src/domain/ids.ts"
 import { TaskFindingNotRecorded } from "../../src/domain/task-rulings.ts"
 import { digestA } from "../features/task-ruling-fixtures.ts"
-import {
-  eventsOf,
-  type Harness,
-  repositoryHarnessMillis,
-  withHarness,
-} from "./session-harness.ts"
+import { eventsOf, withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 import {
   digestNow,
   refusedUnchanged,

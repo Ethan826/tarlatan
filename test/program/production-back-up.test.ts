@@ -11,13 +11,12 @@ import { chmodSync, existsSync, mkdirSync, writeFileSync } from "node:fs"
 import { BackedUp, BackUpToOpen } from "../../src/domain/events.ts"
 import {
   cli,
-  endToEndMillis,
   failureTag,
-  type Layout,
   openedSession,
   succeeded,
-  withLayout,
-} from "./production-harness.ts"
+} from "./production-harness-run.ts"
+import { endToEndMillis } from "./production-harness-clients.ts"
+import { type Layout, withLayout } from "./production-harness-layout.ts"
 
 /**
  * The part of the printed status this test reads: the open session's back-up

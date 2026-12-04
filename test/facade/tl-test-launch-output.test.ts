@@ -1,3 +1,7 @@
+// What a `tl-test` run prints: the output's tail, a forged result line, control
+// characters, an unwritable stdout and a hostile current directory.
+// Split from tl-test-launch.test.ts; its full header is in
+// tl-test-launch.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Duration, Effect } from "effect"
 import { spawn } from "bun"
@@ -11,12 +15,12 @@ import {
 } from "node:fs"
 import {
   baseEnv,
-  type Fixture,
   node,
   runBoundMillis,
-  runTlTest,
   tlTestScript,
-} from "./tl-test-harness.ts"
+} from "./tl-test-environment.ts"
+import { type Fixture } from "./tl-test-fixture.ts"
+import { runTlTest } from "./tl-test-running.ts"
 import { fixtureRunning, testMillis } from "./tl-test-launch-fixtures.ts"
 
 describe("the printed tail (A9, ruling 12)", () => {

@@ -1,14 +1,13 @@
 // The launch protocol for `implement` (plan "Write protocol", steps 1 and
 // 3 to 8, and "Slice A1", attempt-protocol): every case of the waiver
 // step under refusing pacing. Real log, ledger and lock; no real client.
+// Split from attempt-protocol.test.ts; its full header is in
+// attempt-protocol.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option, Schema } from "effect"
 import { Clients } from "../../src/domain/clients.ts"
-import {
-  HoldCreated,
-  type ProjectEvent,
-  Waived,
-} from "../../src/domain/events.ts"
+import { HoldCreated, Waived } from "../../src/domain/events.ts"
+import { type ProjectEvent } from "../../src/domain/project-event.ts"
 import { Quota } from "../../src/domain/holds.ts"
 import { LedgerSeq, WaiverId } from "../../src/domain/ids.ts"
 import { Success } from "../../src/domain/outcomes.ts"
@@ -17,15 +16,14 @@ import { CommandRefused, QuotaHeld } from "../../src/program/session-errors.ts"
 import { Windows } from "../../src/domain/window.ts"
 import {
   eventsOf,
-  type Harness,
   ledgerRows,
   logBatch,
-  nowMono,
   published,
-  reading,
   started,
   withHarness,
 } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { nowMono, reading } from "./session-harness-constants.ts"
 import {
   append,
   failsWith,

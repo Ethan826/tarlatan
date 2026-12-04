@@ -10,11 +10,11 @@ import {
   Approved,
   Intended,
   PreApproved,
-  type ProjectEvent,
   Reconciled,
   TrancheEnded,
   Unwound,
 } from "../../src/domain/events.ts"
+import { type ProjectEvent } from "../../src/domain/project-event.ts"
 import { GrantId, OpId, Revision, TrancheId } from "../../src/domain/ids.ts"
 import { Passed } from "../../src/domain/outcomes.ts"
 import { type Role, Roles } from "../../src/domain/roles.ts"

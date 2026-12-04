@@ -180,12 +180,3 @@ export const callFindings = (
       : []),
   ]),
 ]
-
-export {
-  literalText,
-  importedBy,
-  processCallName,
-  runsGit,
-  optionNameOf,
-  optionsOf,
-} from "./process-gate-options.ts"

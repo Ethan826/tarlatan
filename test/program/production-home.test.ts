@@ -21,14 +21,9 @@ import {
 } from "node:fs"
 import { git } from "../runtime/git-repo.ts"
 import { commitFile, markerScript } from "./git-hazard-fixtures.ts"
-import {
-  cli,
-  endToEndMillis,
-  failureTag,
-  type Layout,
-  openedSession,
-  withLayout,
-} from "./production-harness.ts"
+import { cli, failureTag, openedSession } from "./production-harness-run.ts"
+import { endToEndMillis } from "./production-harness-clients.ts"
+import { type Layout, withLayout } from "./production-harness-layout.ts"
 
 /** The permission bits of a mode. */
 const permissionBits = 0o777

@@ -2,12 +2,14 @@
 // reason, and `close --finished` succeeds, deleting what it lists and
 // leaving a dangling symbolic ref (review 3 F3), an alias of the open ref
 // that sorts after it included.
+// Split from kept-snapshots.test.ts; its full header is in
+// kept-snapshots-attempts.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Exit, Schema, String } from "effect"
-import { noAttributeAllowance } from "../../src/domain/attributes.ts"
+import { noAttributeAllowance } from "../../src/domain/attribute-allowance.ts"
 import { SessionClosed } from "../../src/domain/events.ts"
 import { Revision } from "../../src/domain/ids.ts"
-import { KeptAtOpen } from "../../src/domain/kept-snapshots.ts"
+import { KeptAtOpen } from "../../src/domain/kept-points.ts"
 import { CloseKinds } from "../../src/domain/session.ts"
 import { closeFinished } from "../../src/program/handoff.ts"
 import type { SessionContext } from "../../src/program/session-context.ts"
@@ -16,16 +18,14 @@ import {
   listKeptRefsWith,
   snapshotKeeperWith,
 } from "../../src/program/snapshot-keeper.ts"
-import { KeptRefsIncomplete, status } from "../../src/program/status.ts"
+import { status } from "../../src/program/status.ts"
+import { KeptRefsIncomplete } from "../../src/program/status-entries.ts"
 import { startGit } from "../../src/runtime/git.ts"
 import { cleanRun, emptyHome, git, withRepo } from "../runtime/git-repo.ts"
 import { afterClean, sessionIdOf } from "./handoff-steps.ts"
-import {
-  eventsOf,
-  type Harness,
-  repositoryHarnessMillis,
-  withHarness,
-} from "./session-harness.ts"
+import { eventsOf, withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 import { reftableSetting } from "./snapshot-setting.ts"
 import { nowhere } from "./kept-snapshots-fixtures.ts"
 

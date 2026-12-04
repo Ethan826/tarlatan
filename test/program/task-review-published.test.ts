@@ -5,18 +5,26 @@
 // again while Codex runs, findings present exactly when the outcome is
 // usable (a Codex usage-limit cutoff is `Unclassified`, with no findings
 // and no draft), and each refusal, a task holding a NUL included, before
-// anything is published or appended (dogfood-17 correction 1). A review while a
-// session is open leaves the session's state and line as they were.
+// anything is published or appended (dogfood-17 correction 1). A review
+// while a session is open leaves the session's state and line as they were.
+
+// `task review` through the Program over the session harness with the fake
+// Codex, on what it publishes: every task review file (the copies, brief, raw
+// output, final message with staging files, handoff, draft and rollout copy)
+// is mode 0600 under umask 022 (dogfood-17 correction 3, finding F4), and a
+// Codex killed before it wrote a final message, with its staging file left or
+// removed, records an empty final message with its digest (finding F5).
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect } from "effect"
 import { chmodSync, lstatSync, readFileSync, rmSync } from "node:fs"
 import { Crashed } from "../../src/domain/outcomes.ts"
 import { Sha256 } from "../../src/domain/session.ts"
-import { sha256Of } from "../../src/runtime/state-files.ts"
+import { sha256Of } from "../../src/runtime/state-file-publish.ts"
 import { codexReviewClean } from "../fixtures/clients/codex-review-clean.ts"
 import * as findings from "../fixtures/clients/codex-review-findings.ts"
 import { type ClientScript, killedBy } from "../fixtures/clients/fake-client.ts"
-import { type Harness, withHarness } from "./session-harness.ts"
+import { withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import { reviewedTask, taskReviewFileNames } from "./task-review-fixtures.ts"
 import { includeIn, lastRecord } from "./task-review-main-fixtures.ts"
 

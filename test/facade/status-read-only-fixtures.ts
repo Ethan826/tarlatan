@@ -1,3 +1,7 @@
+// Shared steps of the read-only `status` tests: a state directory with a
+// verified or absent client, a configuration and an existing ledger and log.
+// Split from status-read-only.test.ts; its full header is in
+// status-read-only.test.ts.
 import { Effect } from "effect"
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
@@ -9,13 +13,13 @@ import { Unclassified } from "../../src/domain/outcomes.ts"
 import { Windows } from "../../src/domain/window.ts"
 import { openLedger } from "../../src/runtime/ledger-sqlite.ts"
 import { openProjectLog } from "../../src/runtime/project-log.ts"
-import { reading } from "../program/session-harness.ts"
+import { reading } from "../program/session-harness-constants.ts"
 
 /** An environment in which no client binary can be found. */
 export const noClients = { PATH: "/nonexistent-tarlatan-path" }
 
 /** How long the stores here wait for a lock, in milliseconds. */
-export const busyMillis = 50
+const busyMillis = 50
 
 /** The Codex version the review profile was verified on, which the
  * configurations here pin by default. */

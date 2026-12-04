@@ -1,3 +1,8 @@
+// Project log format raise: v0.1.1 events leave a log at 1, `FindingsRecorded`
+// raises it to 2, and a refused or failed append rolls the raise back. Also
+// an append after the log was stamped newer or reset to 0 since the open, and
+// the reopening of a log at 2.
+// Split from project-log.test.ts; its full header is in project-log.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { PositionMoved, ProjectLogError } from "../../src/domain/events.ts"

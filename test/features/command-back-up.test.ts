@@ -39,19 +39,19 @@ import {
   retried,
   backUpRequested,
   backUpIncomplete,
-  keptAtEnd,
-} from "./line-fixtures.ts"
+} from "./line-requests.ts"
+import { keptAtEnd } from "./line-kept-trees.ts"
 import { Array as Arr, Option, Schema } from "effect"
-import { type ProjectEvent } from "../../src/domain/events.ts"
-import { type BackUpTarget } from "../../src/domain/session.ts"
+import { type ProjectEvent } from "../../src/domain/project-event.ts"
+import { type BackUpTarget } from "../../src/domain/session-commands.ts"
 import {
   NotABackUpTarget,
   WorktreeCheckFailed,
   NotAttested,
   NoKeptTree,
   RestoreHeld,
-  type CommandChecks,
 } from "../../src/features/command-rules.ts"
+import { type CommandChecks } from "../../src/features/command-checks.ts"
 import { backUpTo, sessionIn } from "./command-back-up-fixtures.ts"
 
 /** Every check met, with the target's tree kept. */

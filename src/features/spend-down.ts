@@ -15,13 +15,12 @@
 import { Array as Arr, Option, Schema } from "effect"
 import type { Client } from "../domain/clients.ts"
 import type { LedgerSeq, PeriodSeq } from "../domain/ids.ts"
+import { type LedgerEntry, type LedgerSnapshot } from "../domain/ledger.ts"
 import {
-  type LedgerEntry,
-  type LedgerSnapshot,
   SpendDown,
   SpendDownCanceled,
   SpendDownEndCauses,
-} from "../domain/ledger.ts"
+} from "../domain/ledger-rows.ts"
 import type { Policy } from "../domain/policy.ts"
 import type { Window } from "../domain/window.ts"
 import { defaultCap } from "./pace.ts"

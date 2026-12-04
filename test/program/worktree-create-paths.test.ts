@@ -1,13 +1,18 @@
+// `createWorktree` over an injected runner: an unsearchable parent fails, a
+// relative or dash-prefixed path is refused before git runs, and an absolute
+// path whose last segment starts with a dash is created.
+// Split from worktree-create-runner.test.ts; its full header is in
+// worktree-create-refusals.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option, Schema } from "effect"
 import { existsSync, mkdirSync, realpathSync } from "node:fs"
-import { noAttributeAllowance } from "../../src/domain/attributes.ts"
+import { noAttributeAllowance } from "../../src/domain/attribute-allowance.ts"
 import {
   PathUnreadable,
   WorktreePathNotAbsolute,
-} from "../../src/domain/worktree.ts"
+} from "../../src/domain/worktree-errors.ts"
 import { createWorktreeWith } from "../../src/program/worktree.ts"
-import type { RunGit } from "../../src/runtime/git.ts"
+import type { RunGit } from "../../src/runtime/git-runners.ts"
 import {
   cleanRun,
   git,

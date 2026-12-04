@@ -7,26 +7,23 @@ import { Array as Arr, Effect, Match, Option } from "effect"
 import {
   LogPosition,
   PositionMoved,
-  type ProjectEvent,
   ProjectLogError,
 } from "../domain/events.ts"
+import { type ProjectEvent } from "../domain/project-event.ts"
+import { knownLogVersion } from "../domain/store-version.ts"
 import {
   batchFormat,
-  knownLogVersion,
   type LogFormat,
   raisedLogVersion,
-} from "../domain/store-version.ts"
+} from "../domain/log-format.ts"
 import {
   decodeLast,
   encodeEvent,
   toError,
   withDb,
 } from "./project-log-codec.ts"
-import {
-  readStoreVersion,
-  type StoreVersionRead,
-  type TxConnection,
-} from "./sqlite.ts"
+import { readStoreVersion, type StoreVersionRead } from "./sqlite-version.ts"
+import { type TxConnection } from "./sqlite-transaction.ts"
 
 /**
  * The body of one append's `BEGIN IMMEDIATE` transaction: encodes the

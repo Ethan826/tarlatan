@@ -3,21 +3,19 @@
 // launch is refused for both and `status` shows both (owner finding F2).
 // `reject` and `session close --abandoned` still run, and `status` reports
 // the moved HEAD as a finding and writes nothing.
+// Split from head-moved.test.ts; its full header is in head-moved.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option } from "effect"
 import { CloseKinds } from "../../src/domain/session.ts"
 import { HeadMoved } from "../../src/features/command-rules.ts"
 import { implement } from "../../src/program/implement.ts"
-import { WorktreeUnready } from "../../src/program/session-context.ts"
+import { WorktreeUnready } from "../../src/program/session-git.ts"
 import { closeSession } from "../../src/program/session.ts"
 import { status } from "../../src/program/status.ts"
 import { afterClean, rejected } from "./handoff-steps.ts"
-import {
-  eventsOf,
-  type Harness,
-  repositoryHarnessMillis,
-  withHarness,
-} from "./session-harness.ts"
+import { eventsOf, withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 import { opened } from "./session-steps.ts"
 import { moved, stopOf, movedHeadOf } from "./head-moved-fixtures.ts"
 

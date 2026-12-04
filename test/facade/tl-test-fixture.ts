@@ -1,5 +1,6 @@
-// Fixtures for the `tl-test` harness: split from tl-test-harness.ts, which
-// re-exports them.
+// Fixtures for the `tl-test` harness: the `Fixture` shape, the usual unit-test
+// command, helpers that write files and launch files, and `makeFixture`, which
+// builds a fixture root with a worktree. Split from tl-test-harness.ts.
 import {
   existsSync,
   mkdirSync,

@@ -1,3 +1,7 @@
+// `reviewBrief`: the golden brief with its rulings section and stop rule, an
+// empty changed-path list and an empty handoff said so, the findings shape the
+// decoder accepts, and no check commands.
+// Split from brief.test.ts; its full header is in brief.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Option, Result, String as Str } from "effect"
 import { reviewBrief } from "../../src/format/brief.ts"

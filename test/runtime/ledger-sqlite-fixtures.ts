@@ -1,20 +1,26 @@
+// Shared steps of the SQLite ledger tests: the busy wait, a grant, a charge and
+// a reading, a removed directory, an append and the rows a store holds.
+// Split from ledger-sqlite.test.ts; its full header is in
+// ledger-sqlite.test.ts.
 import { Array as Arr, Effect, Option } from "effect"
 import { rmSync } from "node:fs"
 import { Clients } from "../../src/domain/clients.ts"
 import { GrantId, OpId, ProjectId } from "../../src/domain/ids.ts"
 import {
+  type LedgerSnapshot,
+  type LedgerStore,
+} from "../../src/domain/ledger.ts"
+import {
   Charged,
   Grant,
   type LedgerRow,
-  type LedgerSnapshot,
-  type LedgerStore,
   ReadingRow,
-} from "../../src/domain/ledger.ts"
+} from "../../src/domain/ledger-rows.ts"
 import { Windows } from "../../src/domain/window.ts"
 
 export const busyMillis = 50
 
-export const fiveHour = [{ window: Windows.FiveHour, points: 15 }]
+const fiveHour = [{ window: Windows.FiveHour, points: 15 }]
 
 export const grant = (id: string) =>
   new Grant({
@@ -47,7 +53,7 @@ export const removeDir = (dir: string) =>
 export const appendIn = (store: LedgerStore, rows: ReadonlyArray<LedgerRow>) =>
   store.transact((tx) => tx.append(rows))
 
-export const rowsIn = (snapshot: LedgerSnapshot) =>
+const rowsIn = (snapshot: LedgerSnapshot) =>
   Arr.map(snapshot.entries, (e) => e.row)
 
 export const rowsOf = (store: LedgerStore) =>

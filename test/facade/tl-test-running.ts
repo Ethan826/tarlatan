@@ -1,5 +1,6 @@
-// Runs of `tl-test` for the harness: split from tl-test-harness.ts, which
-// re-exports them.
+// Runs of `tl-test` for the harness: a bounded synchronous run, a started run
+// that can be signalled and awaited, and the lines of a finished run's output.
+// Split from tl-test-harness.ts.
 import { type Subprocess, spawn } from "bun"
 import { Duration, Effect } from "effect"
 import { spawnSync } from "node:child_process"

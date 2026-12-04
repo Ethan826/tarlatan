@@ -1,14 +1,18 @@
+// Shared steps of the dirty-worktree digest tests: a text encoder and the
+// worktree's own diff.
+// Split from task-review-dirty.test.ts; its full header is in
+// task-review-dirty-records.test.ts.
 import { expect } from "@effect/vitest"
 import { spawnSync } from "node:child_process"
 import { TextEncoder } from "node:util"
-import { pinnedGitEnvironment } from "../../src/runtime/git.ts"
+import { pinnedGitEnvironment } from "../../src/runtime/git-environment.ts"
 import { emptyHome } from "../runtime/git-repo.ts"
-import { type Harness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 
 export const encoder = new TextEncoder()
 
 /** The time this test's own git run may take, in milliseconds. */
-export const ownGitMillis = 30_000
+const ownGitMillis = 30_000
 
 /**
  * This test's own `git diff` of the worktree against `base`, written out
@@ -18,7 +22,7 @@ export const ownGitMillis = 30_000
  * then the net diff of the index and the working tree, binary included,
  * with no rename detection, external driver, text conversion or color.
  */
-export const ownDiffArgs = (base: string) => [
+const ownDiffArgs = (base: string) => [
   "-c",
   "core.hooksPath=/dev/null",
   "-c",

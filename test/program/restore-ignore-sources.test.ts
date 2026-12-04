@@ -1,3 +1,6 @@
+// Restore pre-check 1 refuses, touching nothing, when an ignore source differs
+// from the target: `.gitignore`, `info/exclude` or `core.excludesFile`.
+// Split from restore.test.ts; its full header is in restore-exact.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { existsSync, readFileSync, writeFileSync } from "node:fs"

@@ -8,7 +8,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Option } from "effect"
 import { findingReference } from "../../src/domain/findings.ts"
-import { Overrule } from "../../src/domain/session.ts"
+import { Overrule } from "../../src/domain/session-commands.ts"
 import {
   RestoreHeld,
   ReviewNotAwaited,
@@ -22,7 +22,7 @@ import {
   refusals,
   wrongState,
 } from "./command-fixtures.ts"
-import { backUpRequested, toAttempt } from "./line-fixtures.ts"
+import { backUpRequested, toAttempt } from "./line-requests.ts"
 import { recorded } from "./rulings-fixtures.ts"
 import { opId } from "./session-fixtures.ts"
 

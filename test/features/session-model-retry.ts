@@ -1,15 +1,14 @@
+// The session model's retry step: the launches and endings of a retry, the
+// weight of a restore ending, and the retry and back-up requests.
 import { type Role, Roles } from "../../src/domain/roles.ts"
 import { Array as Arr, Option } from "effect"
+import { admittedLaunch, endedByTheOwner, ended } from "./line-batches.ts"
+import { attemptEndTree, keptAtEnd } from "./line-kept-trees.ts"
 import {
-  admittedLaunch,
-  attemptEndTree,
-  endedByTheOwner,
-  ended,
-  keptAtEnd,
   stepRetried,
   retryIncomplete,
   retryUnverified,
-} from "./line-fixtures.ts"
+} from "./line-requests.ts"
 import type { HeldResult } from "../../src/domain/session-state.ts"
 import { RetryRequested, BackUpRequested } from "../../src/domain/events.ts"
 import { opId, sessionId } from "./session-fixtures.ts"
@@ -131,7 +130,7 @@ export const requested = (
       }
 
 /** The owner's note on a retry. */
-export const retryNote = "Run it again."
+const retryNote = "Run it again."
 
 /** The owner's note on a back-up. */
 export const backUpNote = "Back up."
@@ -184,7 +183,7 @@ export const retry = (
  * `StepRetried`: n is withdrawn, uncounted, and the line returns to where it
  * started.
  */
-export const withdrawn = (model: Model, n: number): Model =>
+const withdrawn = (model: Model, n: number): Model =>
   Option.match(attemptN(model, n), {
     onNone: () => model,
     onSome: (a) => ({

@@ -1,13 +1,16 @@
+// `identifyWorktree` over paths: a deleted directory, an unrelated directory,
+// another repository and a file at the path each report their own identity,
+// and an unsearchable parent fails with `PathUnreadable`.
+// Split from worktree.test.ts; its full header is in
+// worktree-identify-reports.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option, Result, Schema } from "effect"
 import { mkdirSync, rmSync, writeFileSync } from "node:fs"
 import { decodeWorktreeList } from "../../src/format/worktree-list.ts"
 import { listWorktreesWith } from "../../src/runtime/worktree.ts"
 import type { WorktreeCreated } from "../../src/domain/events.ts"
-import {
-  PathUnreadable,
-  WorktreeConditions,
-} from "../../src/domain/worktree.ts"
+import { WorktreeConditions } from "../../src/domain/worktree.ts"
+import { PathUnreadable } from "../../src/domain/worktree-errors.ts"
 import {
   cleanRun,
   git,

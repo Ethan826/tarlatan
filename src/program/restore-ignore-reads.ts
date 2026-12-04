@@ -7,12 +7,9 @@ import type { PathKey } from "../features/restore.ts"
 import { caseFoldedPathKey, normalizedPathKey } from "../features/restore.ts"
 import { decodeConfigBool } from "../format/config-bool.ts"
 import { decodePathList } from "../format/path-list.ts"
-import type { RunGit } from "../runtime/git.ts"
-import {
-  excludePath,
-  readExcludeDigest,
-  restoreArgs,
-} from "../runtime/snapshot-refs.ts"
+import type { RunGit } from "../runtime/git-runners.ts"
+import { excludePath, readExcludeDigest } from "../runtime/snapshot-refs.ts"
+import { restoreArgs } from "../runtime/kept-ref-args.ts"
 import { successExit } from "./snapshot-steps.ts"
 import {
   described,

@@ -10,7 +10,8 @@ import {
   TaskRulingId,
   TrancheId,
 } from "../domain/ids.ts"
-import { BackUpTarget, CloseKind, RoundCount } from "../domain/session.ts"
+import { CloseKind } from "../domain/session.ts"
+import { BackUpTarget, RoundCount } from "../domain/session-commands.ts"
 import { SettledFinding } from "../domain/task-rulings.ts"
 
 /** `worktree create`: create and record the supervisor worktree. */

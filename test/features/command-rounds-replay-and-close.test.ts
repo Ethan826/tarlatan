@@ -1,3 +1,5 @@
+// A log whose grants pass the safe-integer bound still folds and refuses
+// further grants; `close --finished` and `--unconverged` at the limit.
 import { describe, it, expect } from "@effect/vitest"
 import {
   opened,
@@ -32,7 +34,7 @@ import {
   SessionClose,
 } from "../../src/domain/session.ts"
 import { foldSession } from "../../src/features/session.ts"
-import type { ProjectEvent } from "../../src/domain/events.ts"
+import type { ProjectEvent } from "../../src/domain/project-event.ts"
 import {
   awaitsClose,
   awaitsUnconverged,

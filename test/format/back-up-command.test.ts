@@ -10,7 +10,7 @@ import {
   backUpCommand,
   rateLimitedReport,
 } from "../../src/format/back-up-command.ts"
-import { toAttempt, toOpen } from "../features/line-fixtures.ts"
+import { toAttempt, toOpen } from "../features/line-requests.ts"
 import { opId } from "../features/session-fixtures.ts"
 
 describe("backUpCommand", () => {

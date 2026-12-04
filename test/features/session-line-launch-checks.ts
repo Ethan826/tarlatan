@@ -1,4 +1,8 @@
-import { Intended, type ProjectEvent } from "../../src/domain/events.ts"
+// The session-line property's whole run: its size and seed, the generated
+// choices, what the steps cover, and the checks that each step agrees with the
+// model, each launch is as production writes it, and a retry restores.
+import { Intended } from "../../src/domain/events.ts"
+import { type ProjectEvent } from "../../src/domain/project-event.ts"
 import { expect } from "@effect/vitest"
 import { Schema, Option, Array as Arr, Arbitrary } from "effect"
 import { Allowed } from "../../src/features/command-rules.ts"
@@ -7,13 +11,9 @@ import { Roles } from "../../src/domain/roles.ts"
 import { foldSession } from "../../src/features/session.ts"
 import { Clients } from "../../src/domain/clients.ts"
 import { type Revision } from "../../src/domain/ids.ts"
-import {
-  keptStartIn,
-  keptEndIn,
-  type Model,
-  justRetried,
-  type Covered,
-} from "./session-line-model.ts"
+import { keptStartIn, keptEndIn } from "./session-model-launch.ts"
+import { type Model, type Covered } from "./session-model-state.ts"
+import { justRetried } from "./session-model-groups.ts"
 import { opId } from "./session-fixtures.ts"
 import {
   type RunStep,
@@ -33,7 +33,7 @@ import {
 /**
  * The checks of {@link launchFaithful} for one `Intended` that `step` appended.
  */
-export const launchedAsProductionDoes = (step: RunStep, intent: Intended) => {
+const launchedAsProductionDoes = (step: RunStep, intent: Intended) => {
   const log = step.before.events
   const { role, round } = intent.step
   expect(
@@ -69,7 +69,7 @@ export const launchedAsProductionDoes = (step: RunStep, intent: Intended) => {
 /**
  * The tree the attempt `intent` launched kept as its start in `log`, if kept.
  */
-export const launchedTree = (
+const launchedTree = (
   log: ReadonlyArray<ProjectEvent>,
   intent: Intended,
 ): Option.Option<Revision> =>
@@ -80,7 +80,7 @@ export const launchedTree = (
  * launched finished, its kept end is the tree it started on, so a back-up
  * to it restores the tree it reviewed. Other roles are not checked.
  */
-export const reviewKeptReadOnly = (step: RunStep, intent: Intended) =>
+const reviewKeptReadOnly = (step: RunStep, intent: Intended) =>
   Option.match(
     Option.filter(
       keptEndIn(step.model.events, intent.opId),
@@ -97,10 +97,7 @@ export const reviewKeptReadOnly = (step: RunStep, intent: Intended) =>
   )
 
 /** The events of `log` before `event`. */
-export const eventsBefore = (
-  log: ReadonlyArray<ProjectEvent>,
-  event: ProjectEvent,
-) =>
+const eventsBefore = (log: ReadonlyArray<ProjectEvent>, event: ProjectEvent) =>
   Arr.take(
     log,
     Option.getOrElse(
@@ -113,19 +110,19 @@ export const eventsBefore = (
  * The model just before attempt `n` launched: the last with fewer than `n`
  * attempts.
  */
-export const beforeLaunch = (models: ReadonlyArray<Model>, n: number) =>
+const beforeLaunch = (models: ReadonlyArray<Model>, n: number) =>
   Arr.findLast(models, (model) => Arr.length(model.attempts) < n)
 
 /** The largest action choice the generator draws. */
-export const maxChoice = 1_000_000
+const maxChoice = 1_000_000
 
 /**
  * The fewest and the most actions in one generated sequence (the task: at most
  * 24).
  */
-export const minActions = 16
+const minActions = 16
 
-export const maxActions = 24
+const maxActions = 24
 
 /** The property's fixed run: 40 sequences from a fixed seed. */
 export const runs = 40
@@ -146,7 +143,7 @@ export const choicesArbitrary = Arbitrary.array(
  * Checks one generated sequence against the model, and C5 after each retry that
  * restored.
  */
-export const agreesAlong = (steps: ReadonlyArray<RunStep>) => {
+const agreesAlong = (steps: ReadonlyArray<RunStep>) => {
   const models = Arr.map(steps, (step) => step.model)
   Arr.forEach(steps, retryAllowed)
   Arr.forEach(steps, backUpAllowed)
@@ -201,7 +198,7 @@ export const propertyInput = Arbitrary.all({ choices: choicesArbitrary })
  * correction); and a Codex review, which the policy admits only with a
  * waiver, names the waiver its own batch W armed, with none armed before.
  */
-export const launchFaithful = (step: RunStep) => {
+const launchFaithful = (step: RunStep) => {
   Arr.forEach(Arr.filter(appendedBy(step), Schema.is(Intended)), (intent) => {
     launchedAsProductionDoes(step, intent)
   })

@@ -7,24 +7,6 @@
 import { Record, Schema, type Effect } from "effect"
 import { GrantId, LedgerSeq } from "./ids.ts"
 import { LedgerRowKinds, LedgerRow } from "./ledger-rows.ts"
-export {
-  LedgerRowKinds,
-  WindowPoints,
-  Grant,
-  Charged,
-  GrantCanceled,
-  ReadingRow,
-  PeriodOpened,
-  Reserve,
-  Allocation,
-  SpendDown,
-  SpendDownEndCauses,
-  SpendDownEndCause,
-  SpendDownCanceled,
-  Retirement,
-  RateUpdated,
-  LedgerRow,
-} from "./ledger-rows.ts"
 
 /** The row kinds' names, for building the store's tables. */
 export const ledgerRowKindNames: ReadonlyArray<string> =

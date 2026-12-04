@@ -35,7 +35,7 @@ import {
   HolderReportJson,
   type HolderRequest,
   HolderRequestJson,
-} from "../domain/test-runs.ts"
+} from "../domain/test-holder.ts"
 import { holderIgnoredSignals } from "./test-events.ts"
 import { killGroup } from "./test-group.ts"
 

@@ -1,3 +1,6 @@
+// Shared values of the findings tests: a fence, a message, a findings block and
+// two findings.
+// Split from findings.test.ts; its full header is in findings.test.ts.
 export const fence = "```"
 
 /** A message whose text is `lines` joined by newlines. */

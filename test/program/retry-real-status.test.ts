@@ -1,24 +1,24 @@
+// `retry` over a real repository: `status` shows a held retry of a correction
+// after a grant, with the line and the limit.
+// Split from retry.test.ts; its full header is in retry-held-refusals.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Exit, Option, Schema } from "effect"
 import {
   Finished,
   Intended,
-  type ProjectEvent,
   ProjectLogError,
   StepRetried,
 } from "../../src/domain/events.ts"
+import { type ProjectEvent } from "../../src/domain/project-event.ts"
 import { Roles } from "../../src/domain/roles.ts"
-import { OnCurrentLine, Unfinished } from "../../src/domain/session-state.ts"
+import { OnCurrentLine, Unfinished } from "../../src/domain/session-line.ts"
 import { stepEnded } from "../../src/program/session.ts"
 import { grantRounds } from "../../src/program/rounds.ts"
 import { status } from "../../src/program/status.ts"
 import { afterFindings, corrected, correctorEdit } from "./handoff-steps.ts"
-import {
-  eventsOf,
-  type Harness,
-  repositoryHarnessMillis,
-  withHarness,
-} from "./session-harness.ts"
+import { eventsOf, withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 import { failsWith } from "./session-steps.ts"
 import { retried, failAppendOf } from "./retry-fixtures.ts"
 

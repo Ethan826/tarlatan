@@ -1,3 +1,11 @@
+// The editing profile's settings file (batch review B03; owner ruling of
+// 2026-11-20): the fixed template bound to one recorded git identity. The
+// whole template is checked through production in
+// test/program/production-profile.test.ts; here, the path binding, the
+// denials of both git directories (owner ruling of 2026-11-23,
+// dogfood-3a), the paths the template refuses to bind, and the check
+// commands: none leaves today's bytes, each is one exact rule after the
+// `git diff` rules, and a refused one fails (dogfood-3b).
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Result, Schema, String as Str } from "effect"
 import type { RecordedGitIdentity } from "../../src/domain/session.ts"

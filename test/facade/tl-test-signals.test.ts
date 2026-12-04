@@ -16,19 +16,16 @@ import {
   beatTimes,
   beatsAcross,
   faultOwnGroupByParent,
-  finished,
   hang,
   leaveDeafHeartbeat,
   leaveHeartbeat,
   leaveStubbornHeartbeat,
-  makeFixture,
   mark,
-  runTlTest,
   scriptOf,
   signalOwnGroupByParent,
-  startTlTest,
-  writeUnder,
 } from "./tl-test-harness.ts"
+import { finished, runTlTest, startTlTest } from "./tl-test-running.ts"
+import { makeFixture, writeUnder } from "./tl-test-fixture.ts"
 
 /** The bound on each test here, in milliseconds. */
 const testMillis = 60_000

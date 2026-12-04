@@ -22,7 +22,7 @@ import {
   WalkInto,
   type WalkedChild,
   type WalkStep,
-} from "../domain/snapshot.ts"
+} from "../domain/snapshot-preflight.ts"
 
 /** Where the paths the preflight needs to know about stand. */
 export interface Coverage {

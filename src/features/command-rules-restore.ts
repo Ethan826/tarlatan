@@ -1,7 +1,8 @@
 // The rules of the retry and back-up commands and of a held restore: which
 // requests a hold lets through, and which kept trees a restore needs.
 import { Array as Arr, Match, Option, Schema } from "effect"
-import type { BackUp, SessionCommand } from "../domain/session.ts"
+import type { SessionCommand } from "../domain/session.ts"
+import type { BackUp } from "../domain/session-commands.ts"
 import {
   Interrupted,
   type RestoreRequest,
@@ -23,16 +24,6 @@ import {
   NotABackUpTarget,
   RestoreHeld,
 } from "./command-refusals-restore.ts"
-export {
-  sameTarget,
-  sameBackUp,
-  isRetryRequest,
-  isBackUpRequest,
-  anyRequest,
-  noRequest,
-  holdExemption,
-  closeExemption,
-} from "./command-rules-exemptions.ts"
 
 /**
  * `back-up`'s rules judged in turn before its worktree check (dogfood-8c
@@ -82,7 +73,7 @@ export const inTurn =
     )
 
 /** No reason to refuse: where {@link inTurn} starts. */
-export const noRefusal: ReadonlyArray<Refusal> = []
+const noRefusal: ReadonlyArray<Refusal> = []
 
 /**
  * `back-up`: the target is one of the open session's back-up targets, the
@@ -90,7 +81,7 @@ export const noRefusal: ReadonlyArray<Refusal> = []
  * rulings 4 and 6), otherwise `NotABackUpTarget`. Nothing to judge with
  * no session open, where the state rule refuses.
  */
-export const isBackUpTarget =
+const isBackUpTarget =
   (backUp: BackUp): Rule =>
   (state) =>
     Option.match(openSessionOf(state), {

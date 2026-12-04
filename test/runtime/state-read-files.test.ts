@@ -1,3 +1,10 @@
+// The read-only readers create and write no file (review item B11; the
+// owner's ruling of 2026-11-20). A writer opens a store, writes and
+// closes; the store's directory then keeps its entries, its time and
+// every byte through a read, except SQLite's shared-memory index (`-shm`),
+// where every WAL reader records its read mark. This holds only when the
+// writer leaves the WAL and `-shm` files in place on close: otherwise a
+// read-only connection creates both and cannot remove them.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option, Result } from "effect"
 import { readdirSync, readFileSync, statSync } from "node:fs"
@@ -9,7 +16,7 @@ import {
   openLedgerReader,
   openLogReader,
 } from "../../src/runtime/state-read.ts"
-import { reading } from "../program/session-harness.ts"
+import { reading } from "../program/session-harness-constants.ts"
 import {
   busyMillis,
   withDir,

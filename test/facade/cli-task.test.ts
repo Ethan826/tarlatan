@@ -8,9 +8,9 @@ import {
   parseArguments,
   RunTaskReview,
   ShowTaskStatus,
-  UsageError,
   usage,
 } from "../../src/facade/cli-arguments.ts"
+import { UsageError } from "../../src/facade/cli-flags.ts"
 
 const config = ["--config", "/etc/tarlatan.json"]
 

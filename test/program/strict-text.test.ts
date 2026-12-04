@@ -31,12 +31,9 @@ import {
   type ClientScript,
 } from "../fixtures/clients/fake-client.ts"
 import { afterFindings, afterImplement, reviewed } from "./handoff-steps.ts"
-import {
-  eventsOf,
-  type Harness,
-  repositoryHarnessMillis,
-  withHarness,
-} from "./session-harness.ts"
+import { eventsOf, withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 import { failsWith, opened } from "./session-steps.ts"
 
 /** The flag after which Codex's argv names its final-message file. */

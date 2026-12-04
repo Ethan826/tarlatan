@@ -13,15 +13,17 @@ import {
   ProjectId,
 } from "../../src/domain/ids.ts"
 import {
+  type LedgerEntry,
+  type LedgerSnapshot,
+} from "../../src/domain/ledger.ts"
+import {
   Charged,
   Grant,
   GrantCanceled,
-  type LedgerEntry,
   type LedgerRow,
-  type LedgerSnapshot,
   PeriodOpened,
   Retirement,
-} from "../../src/domain/ledger.ts"
+} from "../../src/domain/ledger-rows.ts"
 import { type Window, Windows } from "../../src/domain/window.ts"
 import { counting, ownerOnly } from "../../src/features/counting.ts"
 

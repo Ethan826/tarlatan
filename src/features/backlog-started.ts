@@ -1,12 +1,8 @@
 // Which tranches the log shows as started: the implement intents of the
 // pre-approved backlog and whether another tranche is still running.
 import { Array as Arr, Option, Schema } from "effect"
-import {
-  Intended,
-  type ProjectEvent,
-  TrancheEnded,
-  Unwound,
-} from "../domain/events.ts"
+import { Intended, TrancheEnded, Unwound } from "../domain/events.ts"
+import { type ProjectEvent } from "../domain/project-event.ts"
 import type { TrancheId } from "../domain/ids.ts"
 import { Roles } from "../domain/roles.ts"
 

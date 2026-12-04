@@ -19,17 +19,14 @@ import {
   RecordTaskRuling,
   usage,
 } from "../../src/facade/cli-arguments.ts"
+import { cli, failureTag, succeeded } from "./production-harness-run.ts"
+import { endToEndMillis } from "./production-harness-clients.ts"
+import { type Layout, withLayout } from "./production-harness-layout.ts"
 import {
-  cli,
-  endToEndMillis,
-  failureTag,
-  type Layout,
   ledgerPath,
   ledgerRowsAt,
   loggedEvents,
-  succeeded,
-  withLayout,
-} from "./production-harness.ts"
+} from "./production-harness-ledger.ts"
 
 /** The exit status of a usage error. */
 const usageStatus = 2

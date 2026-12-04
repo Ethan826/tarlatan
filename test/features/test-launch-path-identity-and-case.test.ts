@@ -1,13 +1,16 @@
+// `launchPathRefusal` and `checkWritablePaths` by device and inode and in
+// another letter case: Node under a volume alias is refused, a cache root or
+// a link to one is refused by identity, and other-case spellings are refused.
+// Split from test-launch.test.ts; its full header is in
+// test-launch-cache-roots.test.ts.
 import { it, expect, describe } from "@effect/vitest"
 import {
   type IdentityLookup,
   sameIdentity,
 } from "../../src/domain/path-containment.ts"
 import { Option, Result } from "effect"
-import {
-  launchPathRefusal,
-  checkWritablePaths,
-} from "../../src/features/test-launch.ts"
+import { launchPathRefusal } from "../../src/features/test-launch.ts"
+import { checkWritablePaths } from "../../src/features/test-launch-writable.ts"
 import {
   realpathSync,
   mkdtempSync,
@@ -17,7 +20,7 @@ import {
   symlinkSync,
 } from "node:fs"
 import { tmpdir } from "node:os"
-import { diskIdentity } from "../../src/runtime/test-launch-files.ts"
+import { diskIdentity } from "../../src/runtime/launch-entry-identity.ts"
 import {
   TestLaunchPathRefused,
   WritablePathRefused,

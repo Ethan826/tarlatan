@@ -12,7 +12,8 @@ import { afterAll } from "@effect/vitest"
 import { Effect } from "effect"
 import { chmodSync, mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { cleanGit, type RunGit } from "../../src/runtime/git.ts"
+import { cleanGit } from "../../src/runtime/git.ts"
+import { type RunGit } from "../../src/runtime/git-runners.ts"
 
 /**
  * The empty directory that every clean git run in this test file uses as

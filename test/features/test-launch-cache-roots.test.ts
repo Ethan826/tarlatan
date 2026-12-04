@@ -2,11 +2,13 @@
 // 2, 4, 6 and 7): `writablePaths` against the cache roots as written and
 // as real paths, where a program is looked for, Node's version, the
 // paths a launch refuses, and the client environment with test commands.
+
+// `checkWritablePaths` against the cache roots (dogfood-11 ruling 2): paths
+// under them pass as real paths, and a root itself, other places, links out
+// of a root, links into one and paths with no real path are refused.
 import { describe, it, expect } from "@effect/vitest"
-import {
-  checkWritablePaths,
-  type RealPathLookup,
-} from "../../src/features/test-launch.ts"
+import { checkWritablePaths } from "../../src/features/test-launch-writable.ts"
+import { type RealPathLookup } from "../../src/features/test-launch-paths.ts"
 import { Result, Option } from "effect"
 import { WritablePathRefused } from "../../src/domain/test-commands.ts"
 import {
@@ -18,7 +20,7 @@ import {
 } from "node:fs"
 import { tmpdir } from "node:os"
 import { diskProbe } from "../../src/runtime/test-paths.ts"
-import { diskIdentity } from "../../src/runtime/test-launch-files.ts"
+import { diskIdentity } from "../../src/runtime/launch-entry-identity.ts"
 import { asWritten, byText, home, linking } from "./test-launch-fixtures.ts"
 
 describe("checkWritablePaths (A2, D4; ruling 2)", () => {

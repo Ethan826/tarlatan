@@ -9,7 +9,7 @@ import {
   BackUpToAttempt,
   BackUpToOpen,
   RoundCount,
-} from "../domain/session.ts"
+} from "../domain/session-commands.ts"
 import { openTargetWord } from "../format/back-up-command.ts"
 import {
   type CliCommand,

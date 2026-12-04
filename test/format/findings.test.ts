@@ -1,3 +1,7 @@
+// The reviewer's findings block (plan "Outcomes and usable attempts",
+// "Profiles, environment and briefs"): the last fenced block whose info
+// string is `json` in the final message, decoded as a list of findings,
+// and the owner's draft findings.md rendered from it.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Option, Result, Schema } from "effect"
 import {

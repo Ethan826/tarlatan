@@ -1,13 +1,11 @@
+// The session line across a back-up and a retry: corrections refunded and
+// rejections cleared, a 2,000-attempt chain reported on the current line, and
+// a retried correction counted once, with no waiver re-armed, and its session
+// returned to the state before its launch.
 import { describe, it, expect } from "@effect/vitest"
-import {
-  backUp,
-  toAttempt,
-  toOpen,
-  batchI,
-  endedByTheOwner,
-  retried,
-  attempt,
-} from "./line-fixtures.ts"
+import { backUp, toAttempt, toOpen, retried } from "./line-requests.ts"
+import { batchI } from "./line-kept-trees.ts"
+import { endedByTheOwner, attempt } from "./line-batches.ts"
 import {
   rejected,
   opId,
@@ -16,11 +14,13 @@ import {
   finished,
 } from "./session-fixtures.ts"
 import { Option, Array as Arr, Schema } from "effect"
-import { OpenNoAttempt, OnCurrentLine } from "../../src/domain/session-state.ts"
-import { type ProjectEvent, Intended, Waived } from "../../src/domain/events.ts"
+import { OpenNoAttempt } from "../../src/domain/session-state.ts"
+import { OnCurrentLine } from "../../src/domain/session-line.ts"
+import { Intended, Waived } from "../../src/domain/events.ts"
+import { type ProjectEvent } from "../../src/domain/project-event.ts"
 import { Success } from "../../src/domain/outcomes.ts"
-import { lineReport } from "../../src/features/session-line.ts"
-import { maxCorrections } from "../../src/features/command-rules.ts"
+import { lineReport } from "../../src/features/session-line-targets.ts"
+import { maxCorrections } from "../../src/features/correction-limit.ts"
 import { Roles } from "../../src/domain/roles.ts"
 import { WaiverId } from "../../src/domain/ids.ts"
 import { Clients } from "../../src/domain/clients.ts"
@@ -28,15 +28,17 @@ import { foldSession } from "../../src/features/session.ts"
 import {
   awaitedIn,
   comparable,
-  firstCorrection,
-  firstReview,
   lineIn,
-  longChain,
   rejectedIn,
-  secondReview,
   sessionIn,
   stateIn,
-} from "./session-line-harness.ts"
+} from "./session-line-steps.ts"
+import {
+  firstCorrection,
+  firstReview,
+  longChain,
+  secondReview,
+} from "./session-line-property-run.ts"
 
 describe("back-up's count, rejections and round numbers", () => {
   it(

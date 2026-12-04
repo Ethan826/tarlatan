@@ -1,3 +1,6 @@
+// The `retry` rule: allowed only in Interrupted with one ended attempt, the
+// owner's attestation and a kept start tree, and refused in every other state,
+// check or back-up hold.
 import { describe, it, expect } from "@effect/vitest"
 import {
   decide,
@@ -10,7 +13,7 @@ import {
   good,
   changesAsked,
 } from "./command-fixtures.ts"
-import { Retry } from "../../src/domain/session.ts"
+import { Retry } from "../../src/domain/session-commands.ts"
 import { Array as Arr, Schema } from "effect"
 import {
   WrongState,
@@ -23,7 +26,7 @@ import { intended, endedByOwner, opId } from "./session-fixtures.ts"
 import { Roles } from "../../src/domain/roles.ts"
 import { foldSession } from "../../src/features/session.ts"
 import { Interrupted } from "../../src/domain/session-state.ts"
-import { backUpRequested, toAttempt } from "./line-fixtures.ts"
+import { backUpRequested, toAttempt } from "./line-requests.ts"
 import { withKept } from "./command-restore-fixtures.ts"
 
 describe("retry's rules", () => {

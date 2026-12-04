@@ -69,7 +69,6 @@ export {
   ShowStatus,
   ShowTaskStatus,
 } from "./cli-commands.ts"
-export { UsageError } from "./cli-flags.ts"
 
 /** A parsed invocation: the configuration file and the command. */
 export interface Invocation {
@@ -125,7 +124,7 @@ export const parseArguments = (
     },
   )
 
-/** The parsers of every command, by their leading words, in match order. */
+/** The parsers of the commands, by their leading words. */
 const commands: ReadonlyArray<CommandParser> = [
   ...lifecycleParsers,
   ...stepParsers,

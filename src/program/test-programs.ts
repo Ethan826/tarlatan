@@ -10,7 +10,7 @@ import {
   nodeCandidates,
   nodeVersionVerdict,
   programCandidates,
-} from "../features/test-launch.ts"
+} from "../features/test-launch-node.ts"
 import { isExecutableFile } from "../runtime/test-launch-files.ts"
 import type { SessionContext } from "./session-context.ts"
 import { realOf } from "./test-real-paths.ts"

@@ -19,18 +19,17 @@ import {
   OverruleFinding,
   parseArguments,
 } from "../../src/facade/cli-arguments.ts"
-import { renderNext, unprintableMark } from "../../src/format/next.ts"
+import { renderNext } from "../../src/format/next.ts"
+import { unprintableMark } from "../../src/format/next-findings.ts"
 import { next } from "../../src/program/next.ts"
 import { overrule } from "../../src/program/rulings.ts"
 import { status } from "../../src/program/status.ts"
 import { regularFilePresent } from "../../src/runtime/file-presence.ts"
 import { codexReview } from "../fixtures/clients/codex-events.ts"
 import { afterImplement, eventsWhere, reviewed } from "./handoff-steps.ts"
-import {
-  type Harness,
-  repositoryHarnessMillis,
-  withHarness,
-} from "./session-harness.ts"
+import { withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 import { shellArguments } from "./shell-arguments.ts"
 
 /** A finding id holding a line feed. */

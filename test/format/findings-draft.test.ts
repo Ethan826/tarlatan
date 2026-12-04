@@ -1,3 +1,6 @@
+// `renderFindingsDraft`: one section per finding, named by the review given,
+// with a colon in an id kept whole and an empty list said so.
+// Split from findings.test.ts; its full header is in findings.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Option, Result } from "effect"
 import { OpId } from "../../src/domain/ids.ts"

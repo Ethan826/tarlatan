@@ -1,28 +1,30 @@
+// Shared readings and checks of the attribute-sources tests: tree entries, blob
+// files, the info file and the refusals the check returns.
 import { Revision } from "../../src/domain/ids.ts"
 import type {
   TreeEntry,
-  GitResult,
   TreeReading,
   FileReading,
   AttributeReading,
   AttributeRefusal,
 } from "../../src/domain/attributes.ts"
+import type { GitResult } from "../../src/domain/tree-reading.ts"
 import {
   TreeEntryTypes,
   TreeListed,
   FileAbsent,
-  noAttributeAllowance,
   AttributeSourcesRefused,
   AttributeSourcesUnread,
   AttributeSources,
   AttributeRefusalReasons,
 } from "../../src/domain/attributes.ts"
+import { noAttributeAllowance } from "../../src/domain/attribute-allowance.ts"
 import { Option, Result } from "effect"
 import { checkAttributeSources } from "../../src/features/attribute-sources.ts"
 
 export const revision = Revision.make("a".repeat(40))
 
-export const object = Revision.make("b".repeat(40))
+const object = Revision.make("b".repeat(40))
 
 export const infoPath = "/repo/.git/info/attributes"
 
@@ -48,7 +50,7 @@ export const blobFile = (path: string, content: string) => ({
   blob: Option.some(exited(0, content)),
 })
 
-export const unset = exited(1)
+const unset = exited(1)
 
 export const reading = (parts: {
   readonly tree?: TreeReading

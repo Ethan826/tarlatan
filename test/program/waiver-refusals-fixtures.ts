@@ -1,9 +1,14 @@
+// Shared steps of the waiver-refusal tests: an armed waiver, its expiry and the
+// expiring of one.
+// Split from waiver-refusals.test.ts; its full header is in
+// waiver-refusals-expire.test.ts.
 import { expect } from "@effect/vitest"
 import { Array as Arr, Effect, Schema } from "effect"
 import { type Client, Clients } from "../../src/domain/clients.ts"
 import { Waived, WaiverExpired } from "../../src/domain/events.ts"
 import { WaiverId } from "../../src/domain/ids.ts"
-import { eventsOf, type Harness } from "./session-harness.ts"
+import { eventsOf } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import { append, failsWith, quotaHold } from "./session-steps.ts"
 
 export const waiverOf: Readonly<Record<Client, WaiverId>> = {

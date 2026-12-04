@@ -1,3 +1,7 @@
+// Project log format raise by the retry and back-up events: each of the eight
+// kinds raises a log at 1 to 2.
+// Split from project-log-rulings.test.ts; its full header is in
+// project-log-rulings.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Schema } from "effect"
 import {
@@ -7,12 +11,12 @@ import {
   BackUpToAttempt,
   BackUpToOpen,
   BackUpUnverified,
-  type ProjectEvent,
   RetryIncomplete,
   RetryRequested,
   RetryUnverified,
   StepRetried,
 } from "../../src/domain/events.ts"
+import { type ProjectEvent } from "../../src/domain/project-event.ts"
 import { OpId } from "../../src/domain/ids.ts"
 import {
   sessionId,

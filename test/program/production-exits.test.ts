@@ -10,17 +10,14 @@ import { Effect } from "effect"
 import { readdirSync, writeFileSync } from "node:fs"
 import { setVersion, versionOf } from "../runtime/store-version-fixtures.ts"
 import { implementerEnded, interruptedAttempt } from "./interrupted-attempt.ts"
+import { cli, failureTag, openedSession } from "./production-harness-run.ts"
 import {
-  cli,
   type CliRun,
-  endToEndMillis,
-  failureTag,
   type Layout,
-  ledgerPath,
-  openedSession,
-  recorded,
   withLayout,
-} from "./production-harness.ts"
+} from "./production-harness-layout.ts"
+import { endToEndMillis } from "./production-harness-clients.ts"
+import { ledgerPath, recorded } from "./production-harness-ledger.ts"
 import { treeOf } from "./state-tree.ts"
 
 const homeOf = (layout: Layout) => `${layout.state}/git-home`

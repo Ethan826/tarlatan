@@ -5,7 +5,7 @@
 // and an extra key at either level.
 import { describe, expect, it } from "@effect/vitest"
 import { Result } from "effect"
-import { waxwingRootLine } from "../../src/domain/attributes.ts"
+import { waxwingRootLine } from "../../src/domain/attribute-allowance.ts"
 import { Clients } from "../../src/domain/clients.ts"
 import { decodeTarlatanConfig } from "../../src/format/tarlatan-config.ts"
 

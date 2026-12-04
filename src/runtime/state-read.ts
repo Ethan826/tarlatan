@@ -64,14 +64,6 @@ import type {
   VersionedRead,
 } from "./state-read-types.ts"
 
-export type {
-  LedgerReader,
-  LogReader,
-  ReaderOpening,
-  VersionedEvents,
-  VersionedRead,
-} from "./state-read-types.ts"
-
 /**
  * Opens the project log at `path` read-only for the scope, or gives none
  * when no file is there; creates nothing and stamps nothing. A log stamped

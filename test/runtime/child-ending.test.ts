@@ -11,7 +11,7 @@ import {
   ClientStartFailed,
   ProcessReadFailed,
 } from "../../src/domain/process.ts"
-import { GitCommandFailed } from "../../src/domain/worktree.ts"
+import { GitCommandFailed } from "../../src/domain/worktree-errors.ts"
 import { readClientVersionWith } from "../../src/runtime/client-version.ts"
 import { startGit } from "../../src/runtime/git.ts"
 import { readProcessesAt } from "../../src/runtime/processes.ts"

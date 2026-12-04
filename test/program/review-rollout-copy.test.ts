@@ -1,3 +1,7 @@
+// A review publishes the rollout of its thread and takes no rollout of a thread
+// that exists only in the owner's home.
+// Split from review-rollout.test.ts; its full header is in
+// review-rollout-record.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
 import { chmodSync, lstatSync, mkdirSync, readFileSync } from "node:fs"
@@ -16,11 +20,9 @@ import {
 } from "../fixtures/clients/fake-client.ts"
 import { afterImplement, reviewed, sessionIdOf } from "./handoff-steps.ts"
 import { missingReason, rolloutEvent } from "./review-rollout-fixtures.ts"
-import {
-  type Harness,
-  repositoryHarnessMillis,
-  withHarness,
-} from "./session-harness.ts"
+import { withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 
 /** The permission bits of a file's mode. */
 const permissionBits = 0o777

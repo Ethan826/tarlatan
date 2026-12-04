@@ -1,3 +1,5 @@
+// `taskReviewCheck`: what it records for a path with no review, with only a
+// ruling, or with a review, and when it refuses for lack of a usable review.
 import { describe, it, expect } from "@effect/vitest"
 import { Result, Option } from "effect"
 import {
@@ -14,7 +16,7 @@ import {
   record,
   digestB,
 } from "./task-ruling-fixtures.ts"
-import type { ProjectEvent } from "../../src/domain/events.ts"
+import type { ProjectEvent } from "../../src/domain/project-event.ts"
 import { OpId } from "../../src/domain/ids.ts"
 import { ChangesRequested } from "../../src/domain/outcomes.ts"
 import { TaskNotReviewed } from "../../src/domain/task-rulings.ts"

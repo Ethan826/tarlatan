@@ -4,18 +4,20 @@
 // HEAD read, and `session close --finished`, from its own narrow
 // `git rev-parse HEAD`. A launch's refusal expires the armed waivers as
 // any launch refusal does; a refused close leaves them armed (owner
-// ruling, dogfood-3a round 1).
+// ruling, dogfood-3a round 1). A HEAD read that fails keeps its own
+// failure and the waiver. A worktree judged unready keeps the HEAD it
+// read, so a launch is refused for both and `status` shows both (owner
+// finding F2). `reject` and `session close --abandoned` still run, and
+// `status` reports the moved HEAD as a finding and writes nothing.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { WaiverExpired } from "../../src/domain/events.ts"
 import { implement } from "../../src/program/implement.ts"
 import { attestedClose } from "./handoff-commands.ts"
 import { afterClean } from "./handoff-steps.ts"
-import {
-  type Harness,
-  repositoryHarnessMillis,
-  withHarness,
-} from "./session-harness.ts"
+import { withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 import { opened, refusedFor } from "./session-steps.ts"
 import {
   moved,

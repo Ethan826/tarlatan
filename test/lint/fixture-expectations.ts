@@ -1,4 +1,6 @@
-// Shared by the lint fixture manifests and test (skill gate-integrity).
+// Shared by the lint fixture manifests and test (skill gate-integrity): the
+// `Expected` report shape, `restricted` for native-method reports, and the
+// closed vocabulary names with the bare-names fixture's line lookups.
 import { Clients } from "../../src/domain/clients.ts"
 import { Roles } from "../../src/domain/roles.ts"
 import { WorktreeConditions } from "../../src/domain/worktree.ts"
@@ -44,7 +46,7 @@ export const closedNames = [
   TestRefusalReasons,
 ].flatMap((vocabulary): ReadonlyArray<string> => Object.values(vocabulary))
 
-export const bareNamesText = Object.values(
+const bareNamesText = Object.values(
   import.meta.glob<string>("../../lint-fixtures/src/features/bare-names.ts", {
     query: "?raw",
     import: "default",

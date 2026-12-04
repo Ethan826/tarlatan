@@ -1,5 +1,6 @@
 // `back-up` clears a rejection and leaves an unusable position for the
 // open. Status shows the targets.
+// Split from back-up.test.ts; its full header is in back-up-held.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option, Schema } from "effect"
 import {
@@ -7,7 +8,7 @@ import {
   Intended,
   SnapshotKept,
 } from "../../src/domain/events.ts"
-import { KeptAtOpen } from "../../src/domain/kept-snapshots.ts"
+import { KeptAtOpen } from "../../src/domain/kept-points.ts"
 import {
   AwaitingHandoff,
   OpenNoAttempt,
@@ -18,7 +19,8 @@ import { reject } from "../../src/program/handoff.ts"
 import { status } from "../../src/program/status.ts"
 import { claudeCrash } from "../fixtures/clients/claude-crash.ts"
 import { implemented } from "./handoff-steps.ts"
-import { type Harness, withHarness } from "./session-harness.ts"
+import { withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import { opened, refusedFor } from "./session-steps.ts"
 import {
   backedUpTo,

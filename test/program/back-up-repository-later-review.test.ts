@@ -1,12 +1,15 @@
 // After a back-up to an earlier review R1, the next correction,
 // `overrule` and `close --unconverged` are decided on R1, not on a later
 // review, and rulings made after R1 stay in force.
+// Split from back-up-repository.test.ts; its full header is in
+// back-up-repository.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option, Schema } from "effect"
 import { existsSync, readFileSync, writeFileSync } from "node:fs"
 import { HandoffApproved, ReviewChecked } from "../../src/domain/events.ts"
 import { Roles } from "../../src/domain/roles.ts"
-import { correct, findingsCopyPath } from "../../src/program/correct.ts"
+import { correct } from "../../src/program/correct.ts"
+import { findingsCopyPath } from "../../src/program/findings-file.ts"
 import { addRuling, overrule } from "../../src/program/rulings.ts"
 import * as twoFindings from "../fixtures/clients/codex-review-two-findings.ts"
 import {
@@ -19,12 +22,9 @@ import {
   reviewed,
   sessionIdOf,
 } from "./handoff-steps.ts"
-import {
-  eventsOf,
-  type Harness,
-  repositoryHarnessMillis,
-  withHarness,
-} from "./session-harness.ts"
+import { eventsOf, withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 import { refusedFor } from "./session-steps.ts"
 import {
   implementedGreeting,

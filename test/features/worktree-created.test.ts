@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Result } from "effect"
-import { WorktreeNotAsCreated } from "../../src/domain/worktree.ts"
+import { WorktreeNotAsCreated } from "../../src/domain/worktree-errors.ts"
 import { checkCreated } from "../../src/features/worktree-created.ts"
 
 const requested = {

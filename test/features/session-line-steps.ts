@@ -1,12 +1,15 @@
-import { type ProjectEvent } from "../../src/domain/events.ts"
+// Steps of the session-line property: the line, state and awaited review the
+// log gives, the comparison with the model after each action, the `RunStep`
+// record, and the seeded weighted choice of an action.
+import { type ProjectEvent } from "../../src/domain/project-event.ts"
+import { lineOf } from "../../src/features/session-line.ts"
+import { type SessionLine } from "../../src/features/session-line-model.ts"
 import {
-  type SessionLine,
-  lineOf,
   currentLine,
   supersededAttempts,
   correctionsCounted,
-  backUpTargets,
-} from "../../src/features/session-line.ts"
+} from "../../src/features/session-line-walk.ts"
+import { backUpTargets } from "../../src/features/session-line-targets.ts"
 import { Option, Schema, Match, Array as Arr } from "effect"
 import { expect } from "@effect/vitest"
 import {
@@ -18,15 +21,14 @@ import {
 import { openSessionOf } from "../../src/features/session-phases.ts"
 import { foldSession } from "../../src/features/session.ts"
 import { opId } from "./session-fixtures.ts"
+import { type Model, type ModelAction } from "./session-model-state.ts"
 import {
-  type Model,
   modelCurrent,
   modelSuperseded,
   modelWithdrawn,
   modelTargets,
   modelState,
-  type ModelAction,
-} from "./session-line-model.ts"
+} from "./session-model-launch.ts"
 import { type OpId } from "../../src/domain/ids.ts"
 
 /** The open session's line; the test fails when none is open. */
@@ -55,7 +57,7 @@ export const rejectedIn = (state: SessionState) =>
  * The state's kind, as the model names it, or the tag of a state the model
  * never reaches.
  */
-export const kindOf = (state: SessionState): string =>
+const kindOf = (state: SessionState): string =>
   Match.valueTags(state, {
     NoSession: () => "NoSession",
     SessionEnded: () => "SessionEnded",
@@ -67,7 +69,7 @@ export const kindOf = (state: SessionState): string =>
   })
 
 /** The opIds of model attempt numbers. */
-export const ops = (ns: ReadonlyArray<number>) => Arr.map(ns, opId)
+const ops = (ns: ReadonlyArray<number>) => Arr.map(ns, opId)
 
 /** Compares the line and the fold of the model's log with the model. */
 export const agreesWithModel = (model: Model) => {
@@ -140,13 +142,13 @@ export interface RunStep {
 }
 
 /** The shifts and multipliers of the "lowbias32" 32-bit integer mixer. */
-export const mixShiftHigh = 16
+const mixShiftHigh = 16
 
-export const mixShiftLow = 15
+const mixShiftLow = 15
 
-export const mixFirst = 0x7feb352d
+const mixFirst = 0x7feb352d
 
-export const mixSecond = 0x846ca68b
+const mixSecond = 0x846ca68b
 
 /**
  * The odd constant that sets each step's salt apart (2^32 over the golden

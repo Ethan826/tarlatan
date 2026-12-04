@@ -1,15 +1,36 @@
+// Snapshots kept by ref through the session commands (v0.2.0 design,
+// "What is kept"; dogfood-8 owner rulings 2 to 6), over a real repository:
+// every attempt keeps a start and an end tree and the session one at
+// open, each on its own ref whose commit holds the recorded tree and has
+// the session's base as its parent; no ref is written twice (claim C7);
+// a refused snapshot at open or at implement's start stops the command
+// before its batch, and one at the end leaves batch F without its
+// `KeptAtEnd`; `close --finished` removes the session's refs and the
+// other closes keep them; status lists every ref with orphans marked, a
+// dangling symbolic ref git's own listing skips among them (review 2 F2);
+// a file under the prefix that is no ref aborts neither status nor the
+// close (review 3 F4); and in a reftable repository status shows the
+// listing incomplete with its reason, and `close --finished` succeeds,
+// deleting what it lists and leaving a dangling symbolic ref (review 3 F3),
+// an alias of the open ref that sorts after it included; and a dangling
+// symbolic ref stored as a symbolic link is listed and removed (review 3
+// F3 re-review); a session directory linked to `refs/heads` makes the
+// close delete no branch and report what remains (review F3A); and a ref
+// whose object is missing fails neither status nor the close, which
+// removes it with the healthy refs (dogfood-8a3 ruling 1).
+
+// Snapshots kept by ref for each attempt, a correction, and a review whose
+// worktree changed: the kept points a session records.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option, Schema, String } from "effect"
 import { writeFileSync } from "node:fs"
 import { Intended, SnapshotTaken } from "../../src/domain/events.ts"
-import {
-  KeptAtEnd,
-  KeptAtStart,
-  keptRefName,
-} from "../../src/domain/kept-snapshots.ts"
+import { keptRefName } from "../../src/domain/kept-snapshots.ts"
+import { KeptAtEnd, KeptAtStart } from "../../src/domain/kept-points.ts"
 import { ChangesRequested, Success } from "../../src/domain/outcomes.ts"
 import { Roles } from "../../src/domain/roles.ts"
-import { KeptRefsListed, status } from "../../src/program/status.ts"
+import { status } from "../../src/program/status.ts"
+import { KeptRefsListed } from "../../src/program/status-entries.ts"
 import { codexReviewClean } from "../fixtures/clients/codex-review-clean.ts"
 import * as codexFindings from "../fixtures/clients/codex-review-findings.ts"
 import type { ClientScript } from "../fixtures/clients/fake-client.ts"
@@ -22,12 +43,9 @@ import {
   reviewed,
   sessionIdOf,
 } from "./handoff-steps.ts"
-import {
-  eventsOf,
-  type Harness,
-  repositoryHarnessMillis,
-  withHarness,
-} from "./session-harness.ts"
+import { eventsOf, withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 import {
   keptOf,
   allKeptRefs,

@@ -1,10 +1,12 @@
+// Shared steps of the snapshot-keeper tests: a keeper over a repository, the
+// refs under it, the supervisor branch and symbolic or present refs.
 import { Array as Arr, Effect, Exit, Option, String } from "effect"
 import { lstatSync } from "node:fs"
-import { noAttributeAllowance } from "../../src/domain/attributes.ts"
+import { noAttributeAllowance } from "../../src/domain/attribute-allowance.ts"
 import {
   type KeptRefEntry,
   type KeptRefListing,
-} from "../../src/domain/kept-snapshots.ts"
+} from "../../src/domain/kept-ref-reading.ts"
 import { SessionId } from "../../src/domain/session.ts"
 import { snapshotKeeperWith } from "../../src/program/snapshot-keeper.ts"
 import { startGit } from "../../src/runtime/git.ts"

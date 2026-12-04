@@ -2,6 +2,12 @@
 // (dogfood-8b): the requests and results of retry and back-up, the tree
 // each review is handed, and the batches tarlatan's launches append.
 // Attempt n has opId op-n and grant g-n, as in session-fixtures.ts.
+
+// Shared log events for the session line and the restore hold tests
+// (dogfood-8b): the requests and results of retry and back-up, the trees of
+// each review, the open and each attempt's end, the kept-ref events at open
+// and start, and the batches tarlatan's launches append.
+// Attempt n has opId op-n and grant g-n, as in session-fixtures.ts.
 import { Revision } from "../../src/domain/ids.ts"
 import { String as Str } from "effect"
 import {
@@ -16,19 +22,19 @@ import {
   BackedUp,
   BackUpIncomplete,
   BackUpUnverified,
-  type ProjectEvent,
   SnapshotKept,
 } from "../../src/domain/events.ts"
+import { type ProjectEvent } from "../../src/domain/project-event.ts"
 import { opId, sessionId, treeA, hash, treeB } from "./session-fixtures.ts"
+import { sessionRefPrefix } from "../../src/domain/kept-snapshots.ts"
 import {
-  sessionRefPrefix,
   KeptAtOpen,
   KeptRefSegments,
   KeptAtStart,
-} from "../../src/domain/kept-snapshots.ts"
+} from "../../src/domain/kept-points.ts"
 
 /** The width of a revision in hexadecimal digits. */
-export const revisionDigits = 40
+const revisionDigits = 40
 
 /**
  * The tree review n is handed: n in decimal, padded with zeros to a revision.

@@ -2,7 +2,7 @@
 // commands gives for one that has none or for an unset HOME.
 import { Effect, Option } from "effect"
 import { TestLaunchPathRefused } from "../domain/test-commands.ts"
-import { realPathIfAny } from "../runtime/test-launch-files.ts"
+import { realPathIfAny } from "../runtime/launch-path-resolution.ts"
 
 /** The real path of `path` in the role `role`, or its refusal. */
 export const realOf = (role: string, path: string) =>

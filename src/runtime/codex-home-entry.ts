@@ -12,13 +12,13 @@ import {
 import { HomeAbsent, HomeUnreadable } from "../domain/git-home.ts"
 
 /** The error code of a path that does not exist. */
-export const missingCode = "ENOENT"
+const missingCode = "ENOENT"
 
 /**
  * The mode bits of st_mode: permissions with set-user-id, set-group-id and
  * sticky.
  */
-export const modeBits = 0o7777
+const modeBits = 0o7777
 
 /** The reason recorded when a thrown value carries no message. */
 export const unknownReason = "unknown error"
@@ -78,7 +78,7 @@ export const readUnderWith =
     })
 
 /** A path not inspected, since a directory above it is not a real one. */
-export const unchecked: Effect.Effect<CodexEntryReading> = Effect.succeed(
+const unchecked: Effect.Effect<CodexEntryReading> = Effect.succeed(
   new CodexEntryUnchecked(),
 )
 
@@ -90,11 +90,11 @@ export const isInspectable = (reading: CodexEntryReading): boolean =>
   Schema.is(CodexEntryFound)(reading) && isRealDirectory(reading)
 
 /** Whether a found entry is a directory and not a link. */
-export const isRealDirectory = (found: CodexEntryFound): boolean =>
+const isRealDirectory = (found: CodexEntryFound): boolean =>
   found.directory && !found.link
 
 /** The entry `lstat` read, as a reading. */
-export const foundAt = (entry: Stats): CodexEntryFound =>
+const foundAt = (entry: Stats): CodexEntryFound =>
   new CodexEntryFound({
     link: entry.isSymbolicLink(),
     directory: entry.isDirectory(),

@@ -10,12 +10,12 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Result, Schema } from "effect"
 import { ClientStartFailed } from "../../src/domain/process.ts"
-import { nodeVersionVerdict } from "../../src/features/test-launch.ts"
+import { nodeVersionVerdict } from "../../src/features/test-launch-node.ts"
 import {
   readVersionWith,
   readVersionWithin,
 } from "../../src/runtime/client-version.ts"
-import { node } from "../facade/tl-test-harness.ts"
+import { node } from "../facade/tl-test-environment.ts"
 import {
   cleanRecord,
   loudBin,

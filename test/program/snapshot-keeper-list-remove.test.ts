@@ -1,13 +1,11 @@
+// The snapshot keeper lists every kept ref with its tree and removes exactly
+// the session's, and skips a name holding a newline.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option } from "effect"
 import { existsSync, writeFileSync } from "node:fs"
 import { OpId, Revision } from "../../src/domain/ids.ts"
-import {
-  KeptAtOpen,
-  KeptAtStart,
-  ListedRef,
-  UnresolvedRef,
-} from "../../src/domain/kept-snapshots.ts"
+import { KeptAtOpen, KeptAtStart } from "../../src/domain/kept-points.ts"
+import { ListedRef, UnresolvedRef } from "../../src/domain/kept-ref-reading.ts"
 import { SessionId } from "../../src/domain/session.ts"
 import { listKeptRefsWith } from "../../src/program/snapshot-keeper.ts"
 import { startGit } from "../../src/runtime/git.ts"

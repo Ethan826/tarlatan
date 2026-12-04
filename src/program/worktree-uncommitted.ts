@@ -51,29 +51,27 @@ import {
   WorktreeClean,
   WorktreeUncommitted,
 } from "../domain/task-review-events.ts"
-import { GitCommandFailed, GitOutputUndecodable } from "../domain/worktree.ts"
+import {
+  GitCommandFailed,
+  GitOutputUndecodable,
+} from "../domain/worktree-errors.ts"
 import { decodePathList } from "../format/path-list.ts"
 import { decodeRevParseRevision } from "../format/rev-parse.ts"
 import { uncommittedManifest } from "../format/uncommitted-manifest.ts"
 import {
   pinnedGitBytesWith,
   pinnedGitWith,
+} from "../runtime/git-environment.ts"
+import {
   type RunGit,
   type RunGitBytes,
   type StartGit,
   type StartGitBytes,
-} from "../runtime/git.ts"
-import { sha256Of } from "../runtime/state-files.ts"
+} from "../runtime/git-runners.ts"
+import { sha256Of } from "../runtime/state-file-publish.ts"
 import type { ReadWorktreeEntry } from "../runtime/worktree-entries.ts"
 import { utf8Bytes } from "./client-output.ts"
-export { absentReason } from "./worktree-untracked.ts"
 import { untrackedEntry } from "./worktree-untracked.ts"
-export {
-  uncommittedStatusArgs,
-  untrackedArgs,
-  headCheckArgs,
-  trackedDiffArgs,
-} from "./uncommitted-args.ts"
 import {
   uncommittedStatusArgs,
   untrackedArgs,

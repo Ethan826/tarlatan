@@ -2,7 +2,8 @@
 // start time on Launched, and the shapes the session events refuse.
 import { describe, expect, it } from "@effect/vitest"
 import { Option, Result, Schema } from "effect"
-import { Launched, ProjectEvent } from "../../src/domain/events.ts"
+import { Launched } from "../../src/domain/events.ts"
+import { ProjectEvent } from "../../src/domain/project-event.ts"
 import { OpId } from "../../src/domain/ids.ts"
 import { Roles } from "../../src/domain/roles.ts"
 import { Attestations, CloseKinds } from "../../src/domain/session.ts"

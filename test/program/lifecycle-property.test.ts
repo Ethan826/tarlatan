@@ -11,19 +11,16 @@ import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Match, Schema } from "effect"
 import { mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
-import {
-  Finished,
-  Intended,
-  type ProjectEvent,
-} from "../../src/domain/events.ts"
+import { Finished, Intended } from "../../src/domain/events.ts"
+import { type ProjectEvent } from "../../src/domain/project-event.ts"
 import { ProjectId } from "../../src/domain/ids.ts"
+import { type LedgerStore } from "../../src/domain/ledger.ts"
 import {
   Charged,
   Grant,
   GrantCanceled,
   type LedgerRow,
-  type LedgerStore,
-} from "../../src/domain/ledger.ts"
+} from "../../src/domain/ledger-rows.ts"
 import { Windows } from "../../src/domain/window.ts"
 import {
   admit,

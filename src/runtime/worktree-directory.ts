@@ -8,7 +8,7 @@
 import { Effect, Option } from "effect"
 import type { PathStat } from "../domain/worktree.ts"
 import { statOf } from "./file-paths.ts"
-import type { GitOutput, RunGit } from "./git.ts"
+import type { GitOutput, RunGit } from "./git-runners.ts"
 import { revParseArgs } from "./worktree.ts"
 
 /**

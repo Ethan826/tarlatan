@@ -48,20 +48,22 @@ import {
 import { inspectTestFileWith } from "../../src/runtime/test-paths.ts"
 import { guardedProbe } from "./test-path-probes.ts"
 import {
-  accepted,
-  baseTokens,
   build,
   contents,
   makeFifos,
-  oracleDisk,
-  oracleText,
-  oracleTree,
   plainOf,
   sampleThree,
   secondLevelDirectories,
+} from "./test-paths-oracle.ts"
+import {
+  accepted,
+  baseTokens,
+  oracleDisk,
+  oracleText,
+  oracleTree,
   segmentForms,
   sequences,
-} from "./test-paths-oracle.ts"
+} from "./test-paths-oracle-checks.ts"
 
 /** The seed of the three-level sample, recorded with the input count. */
 const seed = 20261130

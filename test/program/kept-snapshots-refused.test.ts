@@ -3,6 +3,8 @@
 // `KeptAtEnd`; an existing ref fails the review before batch I; status
 // names an interrupted attempt (v0.2.0 design, "What is kept"; dogfood-8
 // owner rulings 2 to 6).
+// Split from kept-snapshots.test.ts; its full header is in
+// kept-snapshots-attempts.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Exit, Option, Schema } from "effect"
 import { Clients } from "../../src/domain/clients.ts"
@@ -14,14 +16,17 @@ import {
   WaiverExpired,
 } from "../../src/domain/events.ts"
 import { WaiverId } from "../../src/domain/ids.ts"
-import { KeptAtStart, KeptRefFailed } from "../../src/domain/kept-snapshots.ts"
-import { Grant } from "../../src/domain/ledger.ts"
+import { KeptAtStart } from "../../src/domain/kept-points.ts"
+import { KeptRefFailed } from "../../src/domain/kept-ref-errors.ts"
+import { Grant } from "../../src/domain/ledger-rows.ts"
 import { ChangesRequested, Success } from "../../src/domain/outcomes.ts"
-import { SnapshotPreflightRefused } from "../../src/domain/snapshot.ts"
+import * as preflight from "../../src/domain/snapshot-preflight.ts"
 import { implement } from "../../src/program/implement.ts"
 import { review } from "../../src/program/review.ts"
-import { openSession, stepEnded } from "../../src/program/session.ts"
-import { KeptRefsListed, status } from "../../src/program/status.ts"
+import { stepEnded } from "../../src/program/session.ts"
+import { openSession } from "../../src/program/session-open.ts"
+import { status } from "../../src/program/status.ts"
+import { KeptRefsListed } from "../../src/program/status-entries.ts"
 import * as codexFindings from "../fixtures/clients/codex-review-findings.ts"
 import { git } from "../runtime/git-repo.ts"
 import {
@@ -30,13 +35,9 @@ import {
   reviewed,
   sessionIdOf,
 } from "./handoff-steps.ts"
-import {
-  eventsOf,
-  type Harness,
-  repositoryHarnessMillis,
-  rowsOf,
-  withHarness,
-} from "./session-harness.ts"
+import { eventsOf, rowsOf, withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 import {
   append,
   failsWith,
@@ -96,7 +97,7 @@ const refusedAtOpen = (harness: Harness) =>
     const exit = yield* Effect.exit(
       openSession(harness.context, { tranche, taskFile: harness.taskFile }),
     )
-    failsWith(exit, Schema.is(SnapshotPreflightRefused))
+    failsWith(exit, Schema.is(preflight.SnapshotPreflightRefused))
     expect(yield* eventsOf(harness)).toEqual(before)
     expect(yield* allKeptRefs(harness)).toEqual([])
   })
@@ -120,7 +121,7 @@ const refusedAtImplementStart = (harness: Harness) =>
     yield* armedWaiver(harness)
     yield* git(harness.worktree.path, "init", "--quiet", "-b", "main", "nested")
     const exit = yield* Effect.exit(implement(harness.context, { waive: true }))
-    failsWith(exit, Schema.is(SnapshotPreflightRefused))
+    failsWith(exit, Schema.is(preflight.SnapshotPreflightRefused))
     const events = yield* eventsOf(harness)
     expect(Arr.filter(events, Schema.is(Intended))).toEqual([])
     expect(Arr.filter(events, Schema.is(WaiverExpired))).toEqual([

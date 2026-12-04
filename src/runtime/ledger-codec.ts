@@ -3,7 +3,8 @@
 // held lock, `LedgerBusy`. The reads and the appends both use them.
 import { Effect, Schema } from "effect"
 import { LedgerSeq } from "../domain/ids.ts"
-import { LedgerBusy, LedgerError, LedgerRow } from "../domain/ledger.ts"
+import { LedgerBusy, LedgerError } from "../domain/ledger.ts"
+import { LedgerRow } from "../domain/ledger-rows.ts"
 import { isSqliteBusy, sqliteReason } from "./sqlite.ts"
 
 /** Maps a thrown SQLite error to LedgerBusy (lock held) or LedgerError. */

@@ -19,14 +19,16 @@ import {
   hang,
   heartbeatSource,
   leaveHeartbeat,
-  makeFixture,
   mark,
-  node,
-  runTlTest,
   scriptOf,
+} from "../facade/tl-test-harness.ts"
+import {
+  makeFixture,
   unitCommand,
   writeUnder,
-} from "../facade/tl-test-harness.ts"
+} from "../facade/tl-test-fixture.ts"
+import { node } from "../facade/tl-test-environment.ts"
+import { runTlTest } from "../facade/tl-test-running.ts"
 
 describe("the guard on every signal (C14)", () => {
   it.each([0, 1, -1, 1.5, Number.NaN])("refuses group id %s", (groupId) => {

@@ -151,15 +151,3 @@ export const plainOf = (
   plainByTokens.set(key, plain)
   return plain
 }
-
-export {
-  accepted,
-  baseTokens,
-  segmentForms,
-  type Entry,
-  sequences,
-  oraclePlainComponent,
-  oracleText,
-  oracleTree,
-  oracleDisk,
-} from "./test-paths-oracle-checks.ts"

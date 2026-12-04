@@ -3,6 +3,14 @@
 // so inside the agent's sandbox these tests are refused before admission;
 // the owner's check runs them. The client is the fake; Node is a stand-in
 // whose version the test answers.
+
+// A launch with test commands that passes every check (dogfood-11 rulings
+// 3, 5, 6, 8 and 10): it writes the launcher, both launch files and the
+// profile after admission and removes the temporary directory after. Every
+// path must lie outside `/private/tmp/claude-`,
+// so inside the agent's sandbox these tests are refused before admission;
+// the owner's check runs them. The client is the fake; Node is a stand-in
+// whose version the test answers.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Result, Schema } from "effect"
 import {
@@ -16,10 +24,12 @@ import { claudeTestSettings } from "../../src/format/claude-test-settings.ts"
 import { implement } from "../../src/program/implement.ts"
 import type { SessionContext } from "../../src/program/session-context.ts"
 import { keptLaunchPath } from "../../src/program/test-launch.ts"
-import { diskIdentity } from "../../src/runtime/test-launch-files.ts"
+import { diskIdentity } from "../../src/runtime/launch-entry-identity.ts"
 import { claudeSuccess } from "../fixtures/clients/claude-success.ts"
 import { sessionIdOf } from "./handoff-steps.ts"
-import { type Harness, repositoryRoot, withHarness } from "./session-harness.ts"
+import { withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { repositoryRoot } from "./session-harness-constants.ts"
 import { firstIntent, opened } from "./session-steps.ts"
 import { realStateDir, testContext } from "./test-launch-fixtures.ts"
 import { DecodedLaunch, launchAt } from "./test-launch-run-fixtures.ts"

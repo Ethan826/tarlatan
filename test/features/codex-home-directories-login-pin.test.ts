@@ -1,3 +1,5 @@
+// The Codex home checks: `directoriesToCreate` names each absent directory,
+// `loginPresent` accepts a regular file only, `requireVerifiedPin` needs a pin.
 import { describe, it, expect } from "@effect/vitest"
 import {
   directoriesToCreate,

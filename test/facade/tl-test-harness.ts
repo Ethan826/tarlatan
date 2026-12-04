@@ -14,29 +14,6 @@
 // started.
 
 export {
-  baseEnv,
-  hardKill,
-  node,
-  runBoundMillis,
-  tlTestScript,
-} from "./tl-test-environment.ts"
-export {
-  makeFixture,
-  unitCommand,
-  writeLaunch,
-  writeUnder,
-  type Fixture,
-} from "./tl-test-fixture.ts"
-export {
-  finished,
-  linesOf,
-  runBounded,
-  runTlTest,
-  startTlTest,
-  type Finished,
-  type Started,
-} from "./tl-test-running.ts"
-export {
   beatHere,
   beatTimes,
   beats,

@@ -1,3 +1,8 @@
+// The log format a batch needs: `formatNeeded` is 2 for the members that raise
+// it and 1 for the rest, `batchFormat` takes the highest, and
+// `raisedLogVersion` never lowers a log's version.
+// Split from store-version.test.ts; its full header is in
+// store-version.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Option, Record, Result, Schema } from "effect"
 import {
@@ -7,7 +12,6 @@ import {
   BackUpUnverified,
   FindingOverruled,
   FindingsRecorded,
-  ProjectEvent,
   RetryIncomplete,
   RetryRequested,
   RetryUnverified,
@@ -25,13 +29,14 @@ import {
   TaskReviewChecked,
   TaskRulingAdded,
 } from "../../src/domain/events.ts"
+import { ProjectEvent } from "../../src/domain/project-event.ts"
 import { OpId } from "../../src/domain/ids.ts"
 import { CloseKinds, SessionId } from "../../src/domain/session.ts"
 import {
   batchFormat,
   formatNeeded,
   raisedLogVersion,
-} from "../../src/domain/store-version.ts"
+} from "../../src/domain/log-format.ts"
 import {
   findingsRecorded,
   taskReviewIntended,

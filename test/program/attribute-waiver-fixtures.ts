@@ -1,16 +1,23 @@
+// Shared steps of the attribute-waiver tests: an armed waiver, its expiry and
+// stop, the handoff check over it, a failing `cat-file`, and a run with an
+// unreadable `info/attributes`.
+// Split from attribute-waiver.test.ts; its full header is in
+// attribute-waiver.test.ts.
 import { Array as Arr, Effect, Exit, Option, Schema } from "effect"
 import { chmodSync, writeFileSync } from "node:fs"
-import { noAttributeAllowance } from "../../src/domain/attributes.ts"
+import { noAttributeAllowance } from "../../src/domain/attribute-allowance.ts"
 import { type Client, Clients } from "../../src/domain/clients.ts"
 import { Waived, WaiverExpired } from "../../src/domain/events.ts"
 import { WaiverId } from "../../src/domain/ids.ts"
 import { handoffGitWith } from "../../src/program/handoff-git.ts"
-import { checkedHead } from "../../src/program/production.ts"
+import { checkedHead } from "../../src/program/startup-check.ts"
 import type { SessionContext } from "../../src/program/session-context.ts"
 import { worktreeProgramWith } from "../../src/program/worktree.ts"
-import { startGit, type StartGit } from "../../src/runtime/git.ts"
+import { startGit } from "../../src/runtime/git.ts"
+import { type StartGit } from "../../src/runtime/git-runners.ts"
 import { emptyHome } from "../runtime/git-repo.ts"
-import { eventsOf, type Harness } from "./session-harness.ts"
+import { eventsOf } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import { append, quotaHold } from "./session-steps.ts"
 
 export const waiverOf: Readonly<Record<Client, WaiverId>> = {

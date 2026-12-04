@@ -1,5 +1,8 @@
 // Shared steps of the assisted-cycle tests: the cycle itself, run once
-// over a real repository with fake clients, and the readers of its log.
+// over a real repository with fake clients, the review argv a launch should
+// have had, and readers of the recorded files and launches.
+// Split from assisted-cycle.test.ts; its full header is in
+// assisted-cycle-batches.test.ts.
 import { expect } from "@effect/vitest"
 import { Array as Arr, Effect, Option } from "effect"
 import { readFileSync } from "node:fs"
@@ -9,7 +12,7 @@ import { codexReviewArgv } from "../../src/domain/profiles.ts"
 import { reviewBrief, snapshotCoverage } from "../../src/format/brief.ts"
 import { codexReviewClean } from "../fixtures/clients/codex-review-clean.ts"
 import { corrected, finished, implemented, reviewed } from "./handoff-steps.ts"
-import { type Harness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import { opened } from "./session-steps.ts"
 
 /** The text of a recorded file. */

@@ -9,11 +9,14 @@ import { Option, Result } from "effect"
 import {
   parseArguments,
   RunBackUp,
-  UsageError,
   usage,
 } from "../../src/facade/cli-arguments.ts"
+import { UsageError } from "../../src/facade/cli-flags.ts"
 import { OpId } from "../../src/domain/ids.ts"
-import { BackUpToAttempt, BackUpToOpen } from "../../src/domain/session.ts"
+import {
+  BackUpToAttempt,
+  BackUpToOpen,
+} from "../../src/domain/session-commands.ts"
 
 const grantHint = new RegExp(
   /status, step-ended <opId> --grant <grantId>,/.source +

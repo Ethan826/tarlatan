@@ -1,14 +1,20 @@
+// `implement`, `step-ended` and `close`: a duplicate `implement` or a changed
+// task file is refused, `step-ended` and `close` refuse a wrong request, and
+// `close` expires an armed waiver, leaves every hold and settles a
+// rate-limited attempt.
+// Split from session-commands.test.ts; its full header is in
+// session-commands-open.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Exit, Option, Schema } from "effect"
 import { writeFileSync } from "node:fs"
 import { Clients } from "../../src/domain/clients.ts"
 import {
   LogPosition,
-  type ProjectEvent,
   StepEndedByOwner,
   Waived,
   WaiverExpired,
 } from "../../src/domain/events.ts"
+import { type ProjectEvent } from "../../src/domain/project-event.ts"
 import { GrantId, OpId, WaiverId } from "../../src/domain/ids.ts"
 import { Unclassified } from "../../src/domain/outcomes.ts"
 import { CloseKinds } from "../../src/domain/session.ts"
@@ -18,12 +24,8 @@ import { closeSession, stepEnded } from "../../src/program/session.ts"
 import { TaskFileChanged } from "../../src/program/session-errors.ts"
 import { claudeCrash } from "../fixtures/clients/claude-crash.ts"
 import { claudeRateLimited } from "../fixtures/clients/claude-rate-limited.ts"
-import {
-  eventsOf,
-  type Harness,
-  logBatch,
-  withHarness,
-} from "./session-harness.ts"
+import { eventsOf, logBatch, withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import {
   append,
   failureHold,

@@ -12,18 +12,16 @@ import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { implementerEnded, interruptedAttempt } from "./interrupted-attempt.ts"
+import { cli, failureTag, openedSession } from "./production-harness-run.ts"
 import {
-  cli,
   type CliRun,
   configOf,
-  endToEndMillis,
-  failureTag,
   type Layout,
-  ledgerPath,
-  openedSession,
   withLayout,
   writeConfig,
-} from "./production-harness.ts"
+} from "./production-harness-layout.ts"
+import { endToEndMillis } from "./production-harness-clients.ts"
+import { ledgerPath } from "./production-harness-ledger.ts"
 
 /**
  * A configuration whose supervisor worktree lies inside the owner's checkout,

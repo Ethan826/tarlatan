@@ -1,12 +1,12 @@
+// The snapshot keeper and ref aliases: removing an alias of the open ref in
+// files and reftable repositories, names with U+2028 or U+2029, and symbolic
+// refs stored as symbolic links, resolved by their exact name.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option } from "effect"
 import { lstatSync } from "node:fs"
 import { Revision } from "../../src/domain/ids.ts"
-import {
-  KeptAtOpen,
-  ListedRef,
-  UnresolvedRef,
-} from "../../src/domain/kept-snapshots.ts"
+import { KeptAtOpen } from "../../src/domain/kept-points.ts"
+import { ListedRef, UnresolvedRef } from "../../src/domain/kept-ref-reading.ts"
 import { listKeptRefsWith } from "../../src/program/snapshot-keeper.ts"
 import { startGit } from "../../src/runtime/git.ts"
 import {

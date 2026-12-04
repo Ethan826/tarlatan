@@ -1,3 +1,9 @@
+// The SQLite ledger's busy wait and format version: the open sets
+// `busy_timeout`; a new ledger is at 1, a ledger at 0 is stamped, a newer one
+// or one below 0 is refused with its bytes untouched, and opening a current
+// ledger commits nothing.
+// Split from ledger-sqlite.test.ts; its full header is in
+// ledger-sqlite.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { mkdtempSync, readFileSync } from "node:fs"

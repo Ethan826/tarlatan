@@ -4,6 +4,8 @@
 // a review or a third one, the states after a reject and an unusable
 // implementation or review, and a leader that exits while its child
 // writes.
+// Split from handoff-refusals.test.ts; its full header is in
+// handoff-refusals-attest.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { writeFileSync } from "node:fs"
@@ -35,11 +37,9 @@ import {
   reviewed,
   stagesNothing,
 } from "./handoff-steps.ts"
-import {
-  type Harness,
-  repositoryHarnessMillis,
-  withHarness,
-} from "./session-harness.ts"
+import { withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 import { opened, refusedFor } from "./session-steps.ts"
 
 const reviewTwice = (harness: Harness) =>

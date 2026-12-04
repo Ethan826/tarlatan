@@ -19,7 +19,7 @@ import {
 } from "../domain/tree-reading.ts"
 import { TreeEntryTypes } from "../domain/attributes.ts"
 import { Revision } from "../domain/ids.ts"
-import { GitText } from "../domain/worktree.ts"
+import { GitText } from "../domain/git-text.ts"
 
 /** The object types as `git ls-tree` prints them (git-ls-tree(1)). */
 const gitTypes = { Blob: "blob", Tree: "tree", Commit: "commit" } as const

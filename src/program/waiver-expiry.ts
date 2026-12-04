@@ -15,7 +15,7 @@
 import { Array as Arr, Effect, Match, Option } from "effect"
 import { WaiverExpired } from "../domain/events.ts"
 import type { WaiverId } from "../domain/ids.ts"
-import type { ArmedWaivers } from "../domain/session-state.ts"
+import type { ArmedWaivers } from "../domain/session-line.ts"
 import { foldSession } from "../features/session.ts"
 import { unusedWaivers } from "../features/waiver.ts"
 import {
@@ -28,7 +28,6 @@ import {
 } from "./attempt-stops.ts"
 import { readLog } from "./command-start.ts"
 import type { SessionContext } from "./session-context.ts"
-export type { AttemptStop } from "./attempt-stops.ts"
 
 /**
  * Whether a failure is a deliberate refusal, which expires every armed

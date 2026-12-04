@@ -1,11 +1,14 @@
+// The snapshot keeper deletes a ref whose object is missing with its listed id
+// as the old value, and a symbolic alias of one.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Ref, String } from "effect"
 import { mkdirSync, writeFileSync } from "node:fs"
-import { noAttributeAllowance } from "../../src/domain/attributes.ts"
+import { noAttributeAllowance } from "../../src/domain/attribute-allowance.ts"
 import { Revision } from "../../src/domain/ids.ts"
-import { KeptAtOpen } from "../../src/domain/kept-snapshots.ts"
+import { KeptAtOpen } from "../../src/domain/kept-points.ts"
 import { snapshotKeeperWith } from "../../src/program/snapshot-keeper.ts"
-import { startGit, type StartGit } from "../../src/runtime/git.ts"
+import { startGit } from "../../src/runtime/git.ts"
+import { type StartGit } from "../../src/runtime/git-runners.ts"
 import { emptyHome, git, repositoryMillis } from "../runtime/git-repo.ts"
 import { inSupervisor, type Setting } from "./snapshot-setting.ts"
 import {

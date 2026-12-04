@@ -1,3 +1,7 @@
+// `correctBrief`: the tree, the task, the owner's findings and the prior
+// handoff, and the What to do paragraph ending with the check commands in
+// order.
+// Split from brief.test.ts; its full header is in brief.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Option, String as Str } from "effect"
 import { correctBrief } from "../../src/format/brief.ts"

@@ -1,17 +1,20 @@
+// Shared steps of the pinned-git tests: a supervisor worktree beside a decoy,
+// the readings of each, and a read through the pinned runner.
+// Split from git-pinned.test.ts; its full header is in git-pinned.test.ts.
 import { Effect } from "effect"
 import { writeFileSync } from "node:fs"
 import { Revision } from "../../src/domain/ids.ts"
+import { startGit } from "../../src/runtime/git.ts"
 import {
   pinnedGitWith,
-  startGit,
   type RecordedGitIdentity,
-  type RunGit,
-} from "../../src/runtime/git.ts"
+} from "../../src/runtime/git-environment.ts"
+import { type RunGit } from "../../src/runtime/git-runners.ts"
 import { addWorktreeWith } from "../../src/runtime/worktree.ts"
 import { cleanRun, emptyHome, git, gitWith, makeRepo } from "./git-repo.ts"
 
 /** The runner under test: the pinned runner over the real process call. */
-export const pinned = pinnedGitWith(startGit)(emptyHome)
+const pinned = pinnedGitWith(startGit)(emptyHome)
 
 /** The supervisor worktree, the decoy repository and the identity recorded
  * before any plant. */

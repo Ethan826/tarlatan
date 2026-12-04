@@ -17,7 +17,7 @@ import {
   encodeTargetBinding,
 } from "../format/target-binding.ts"
 import { createExclusive, readIfPresent } from "../runtime/binding-file.ts"
-import type { StateFileFailed } from "../runtime/state-files.ts"
+import type { StateFileFailed } from "../runtime/state-file-failure.ts"
 import { strictText, utf8Bytes } from "./client-output.ts"
 
 /**

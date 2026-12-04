@@ -7,19 +7,16 @@ import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Schema } from "effect"
 import { mkdirSync } from "node:fs"
 import { Finished, ReportRecorded } from "../../src/domain/events.ts"
-import { StateFileFailed } from "../../src/runtime/state-files.ts"
+import { StateFileFailed } from "../../src/runtime/state-file-failure.ts"
 import { codexCompletedLines } from "../fixtures/clients/codex-events.ts"
 import {
   exitedWith,
   type ClientScript,
 } from "../fixtures/clients/fake-client.ts"
 import { afterImplement, reviewed } from "./handoff-steps.ts"
-import {
-  eventsOf,
-  type Harness,
-  repositoryHarnessMillis,
-  withHarness,
-} from "./session-harness.ts"
+import { eventsOf, withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 
 /** The flag after which Codex's argv names its final-message file. */
 const lastMessageFlag = "--output-last-message"

@@ -6,6 +6,15 @@
 // when the path has no review and no ruling, whatever other paths hold;
 // the task file is read once, whole, and refused when it is not a
 // regular file.
+
+// `session open`'s task rulings and check through the Program (dogfood-18
+// owner rulings 4 and 14): the rulings in force copied as R1..Rn after
+// `SessionOpened`, each with its source's spelling, id and digest, then
+// `TaskReviewChecked`, in one batch; a later session ruling takes the next
+// id and every ruling reaches the implement brief; and with two usable
+// reviews at the digest the check names the one recorded last, whatever
+// the order of their intents. The plain batch and the task file are in
+// session-open-task-batches.test.ts and session-open-task-file.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option, Schema, String as Str } from "effect"
 import { symlinkSync } from "node:fs"
@@ -18,12 +27,8 @@ import {
   intent,
   ruling,
 } from "../features/task-ruling-fixtures.ts"
-import {
-  eventsOf,
-  type Harness,
-  logBatch,
-  withHarness,
-} from "./session-harness.ts"
+import { eventsOf, logBatch, withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import { append } from "./session-steps.ts"
 import { digestNow, resolved } from "./task-ruling-fixtures.ts"
 import { batches, openOn } from "./session-open-task-fixtures.ts"

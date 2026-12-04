@@ -1,12 +1,15 @@
+// `tarlatan status` is read-only: it reads the shared ledger and a missing one
+// without changing the files, and it takes no lock, so it still reports while
+// another process holds the project's write lock.
+// Split from status-read-only.test.ts; its full header is in
+// status-read-only.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Clock, Effect, Schema } from "effect"
 import { existsSync, readdirSync, rmSync } from "node:fs"
 import { main } from "../../src/facade/cli.ts"
-import {
-  ProductionStatusReport,
-  productionStatus,
-} from "../../src/program/production-status.ts"
-import { endToEndMillis } from "../program/production-harness.ts"
+import { productionStatus } from "../../src/program/production-status.ts"
+import * as statusReport from "../../src/program/production-status-report.ts"
+import { endToEndMillis } from "../program/production-harness-clients.ts"
 import { awaitExit, startChild } from "../runtime/child-process.ts"
 import { filesOf } from "./state-snapshot.ts"
 import {
@@ -50,7 +53,8 @@ const sharedLedgerRead = (dir: string) =>
     const before = filesOf(`${dir}/ledger`)
     const outcome = yield* Effect.scoped(productionStatus(config, noClients))
     expect(
-      Schema.is(ProductionStatusReport)(outcome) && outcome.report.ledgerFound,
+      Schema.is(statusReport.ProductionStatusReport)(outcome) &&
+        outcome.report.ledgerFound,
     ).toBe(true)
     expect(existsSync(`${stateDir}/ledger.sqlite`)).toBe(false)
     expect(filesOf(`${dir}/ledger`)).toEqual(before)
@@ -66,7 +70,8 @@ const missingSharedLedgerEmpty = (dir: string) =>
     const before = filesOf(dir)
     const outcome = yield* Effect.scoped(productionStatus(config, noClients))
     expect(
-      Schema.is(ProductionStatusReport)(outcome) && !outcome.report.ledgerFound,
+      Schema.is(statusReport.ProductionStatusReport)(outcome) &&
+        !outcome.report.ledgerFound,
     ).toBe(true)
     expect(readdirSync(`${dir}/ledger`)).toEqual([])
     expect(filesOf(dir)).toEqual(before)

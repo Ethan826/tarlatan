@@ -18,7 +18,10 @@ import {
 } from "effect"
 import { existsSync, mkdirSync, writeFileSync } from "node:fs"
 import type { ClientExit, StdoutLine } from "../../../src/domain/process.ts"
-import type { ClientLaunch, StartClient } from "../../../src/runtime/spawn.ts"
+import type {
+  ClientLaunch,
+  StartClient,
+} from "../../../src/runtime/client-launch.ts"
 
 /** What a scripted client prints and how its leader ends. */
 export interface ClientScript {

@@ -1,3 +1,7 @@
+// The grace after exit and the wall clock: an interruption sends SIGTERM again
+// once, and a clock moved back or forward does not cut the limit short.
+// Split from test-lifecycle.test.ts; its full header is in
+// test-lifecycle.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Fiber, MutableRef } from "effect"
 import { TestClock } from "effect/testing"
@@ -6,7 +10,7 @@ import {
   CommandStarted,
   RunEnded,
   RunStoppedAtLimit,
-} from "../../src/domain/test-runs.ts"
+} from "../../src/domain/test-holder.ts"
 import {
   HolderExited,
   InterruptReceived,

@@ -1,7 +1,9 @@
+// The unsettled findings: a ruling in force settles a finding, a superseded
+// ruling does not, and a ruling matches by qualified id.
 import { describe, it, expect } from "@effect/vitest"
 import { changes, ruling, digestB } from "./task-ruling-fixtures.ts"
 import { Result, Option } from "effect"
-import type { ProjectEvent } from "../../src/domain/events.ts"
+import type { ProjectEvent } from "../../src/domain/project-event.ts"
 import { checkOf } from "./task-review-check-fixtures.ts"
 
 const unsettledOf = (log: ReadonlyArray<ProjectEvent>) =>

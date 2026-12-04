@@ -1,11 +1,14 @@
+// Shared module sources of the spawn gate tests: the processes and version
+// modules and the list of both.
+// Split from spawn-gate.test.ts; its full header is in spawn-gate.test.ts.
 import {
   gitModule,
   removeTreeModule,
   testGroupModule,
   testHolderModule,
-} from "./process-gate-scan.ts"
+} from "./process-gate-modules.ts"
 
-export const spawnModule = "../../src/runtime/spawn.ts"
+const spawnModule = "../../src/runtime/spawn.ts"
 
 export const processesModule = "../../src/runtime/processes.ts"
 

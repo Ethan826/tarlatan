@@ -1,13 +1,16 @@
+// Shared batches of events for the session-line tests that keep trees: the
+// open's, each attempt's batch I and kept end, its brief and round, and the
+// approvals and waivers around them.
 import { Revision, TrancheId, WaiverId } from "../../src/domain/ids.ts"
 import {
   SnapshotKept,
   Approved,
-  type ProjectEvent,
   BriefRecorded,
   Intended,
   SnapshotTaken,
   ReviewChecked,
 } from "../../src/domain/events.ts"
+import { type ProjectEvent } from "../../src/domain/project-event.ts"
 import {
   sessionId,
   opId,
@@ -17,7 +20,7 @@ import {
   intended,
   approved,
 } from "./session-fixtures.ts"
-import { KeptAtEnd, KeptRefSegments } from "../../src/domain/kept-snapshots.ts"
+import { KeptAtEnd, KeptRefSegments } from "../../src/domain/kept-points.ts"
 import { Option } from "effect"
 import { type Role, Roles } from "../../src/domain/roles.ts"
 import { endTree, keptAtOpen, keptRef, reviewTree } from "./line-requests.ts"

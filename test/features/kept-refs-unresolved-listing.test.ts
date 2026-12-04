@@ -1,3 +1,5 @@
+// `withUnresolvedRefs`, `unlistedLooseNames` and `listingGap`: loose refs git
+// did not list are added as unresolved; non-kept names are left out.
 import { describe, it, expect } from "@effect/vitest"
 import { listed } from "./kept-refs-fixtures.ts"
 import {
@@ -5,7 +7,7 @@ import {
   unlistedLooseNames,
   listingGap,
 } from "../../src/features/kept-refs.ts"
-import { UnresolvedRef } from "../../src/domain/kept-snapshots.ts"
+import { UnresolvedRef } from "../../src/domain/kept-ref-reading.ts"
 import { Option } from "effect"
 
 describe("withUnresolvedRefs (review 2 F2)", () => {

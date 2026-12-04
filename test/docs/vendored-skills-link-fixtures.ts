@@ -1,3 +1,5 @@
+// Shared steps of the `.agents/skills` link tests: the link's required target,
+// a checkout arranged with or without it, and the verdict read from it.
 import {
   existsSync,
   readdirSync,
@@ -24,7 +26,7 @@ export const requiredTarget = "../.claude/skills"
  * What `lstat` and `readlink` found: nothing, an entry that is not a link, or a
  * link and its text.
  */
-export type LinkReading =
+type LinkReading =
   | { readonly kind: "absent" }
   | { readonly kind: "not a link" }
   | { readonly kind: "link"; readonly target: string }
@@ -44,7 +46,7 @@ export const readLink = (directory: string, name: string): LinkReading => {
 }
 
 /** Why a reading is not the required link, or "ok". */
-export const linkVerdict = (reading: LinkReading): string => {
+const linkVerdict = (reading: LinkReading): string => {
   if (reading.kind !== "link") return reading.kind
   if (String.startsWith("/")(reading.target)) return "absolute"
   return reading.target === requiredTarget

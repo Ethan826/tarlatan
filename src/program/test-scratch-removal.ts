@@ -4,11 +4,13 @@ import { Effect, Match, Option, Result, String, pipe } from "effect"
 import { basename } from "node:path"
 import type { TreeRemoval } from "../runtime/remove-tree.ts"
 import {
-  type EntryIdentity,
-  entryIdentity,
   type MadeDirectory,
   renameEntry,
 } from "../runtime/test-launch-files.ts"
+import {
+  type EntryIdentity,
+  entryIdentity,
+} from "../runtime/launch-entry-identity.ts"
 import type { SessionContext } from "./session-context.ts"
 import { removedDirectoryName } from "./test-scratch.ts"
 

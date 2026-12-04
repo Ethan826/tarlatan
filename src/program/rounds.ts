@@ -6,7 +6,7 @@
 // then `maxCorrections` plus every grant of the session.
 import { Effect } from "effect"
 import { RoundsGranted } from "../domain/events.ts"
-import { GrantRounds } from "../domain/session.ts"
+import { GrantRounds } from "../domain/session-commands.ts"
 import { openSessionOf } from "../features/session-phases.ts"
 import { foldSession } from "../features/session.ts"
 import { ownerChecks, readLog, requireAllowed } from "./command-start.ts"

@@ -8,14 +8,9 @@ import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Schema } from "effect"
 import { rmSync } from "node:fs"
 import { git } from "../runtime/git-repo.ts"
-import {
-  cli,
-  endToEndMillis,
-  type Layout,
-  openedSession,
-  succeeded,
-  withLayout,
-} from "./production-harness.ts"
+import { cli, openedSession, succeeded } from "./production-harness-run.ts"
+import { endToEndMillis } from "./production-harness-clients.ts"
+import { type Layout, withLayout } from "./production-harness-layout.ts"
 
 /** The part of the printed status these tests read. */
 const Shown = Schema.fromJsonString(

@@ -1,24 +1,25 @@
 // In a reftable repository status shows the listing incomplete with its
 // reason and the refs it could list (review 3 F3).
+// Split from kept-snapshots.test.ts; its full header is in
+// kept-snapshots-attempts.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option, Schema } from "effect"
-import { noAttributeAllowance } from "../../src/domain/attributes.ts"
+import { noAttributeAllowance } from "../../src/domain/attribute-allowance.ts"
 import { Revision } from "../../src/domain/ids.ts"
-import { KeptAtOpen } from "../../src/domain/kept-snapshots.ts"
+import { KeptAtOpen } from "../../src/domain/kept-points.ts"
 import { SessionId } from "../../src/domain/session.ts"
 import {
   type ListKeptRefs,
   listKeptRefsWith,
   snapshotKeeperWith,
 } from "../../src/program/snapshot-keeper.ts"
-import { KeptRefsIncomplete, status } from "../../src/program/status.ts"
+import { status } from "../../src/program/status.ts"
+import { KeptRefsIncomplete } from "../../src/program/status-entries.ts"
 import { startGit } from "../../src/runtime/git.ts"
 import { emptyHome, git, withRepo } from "../runtime/git-repo.ts"
-import {
-  type Harness,
-  repositoryHarnessMillis,
-  withHarness,
-} from "./session-harness.ts"
+import { withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 import { reftableSetting } from "./snapshot-setting.ts"
 import { nowhere } from "./kept-snapshots-fixtures.ts"
 

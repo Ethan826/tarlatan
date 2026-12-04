@@ -1,3 +1,8 @@
+// A task file too large for any brief: refused on its byte count or on `fstat`,
+// never read by `productionTaskReview`, decoded at exactly the limit, and
+// capped for the task alone, not for an include.
+// Split from task-review-brief-text.test.ts; its full header is in
+// task-review-brief-whitespace.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
 import { readFileSync, writeFileSync } from "node:fs"
@@ -8,16 +13,17 @@ import {
 import { FileNotUtf8 } from "../../src/program/session-errors.ts"
 import {
   productionTaskReviewWith,
-  type TaskReviewContext,
   taskReview,
 } from "../../src/program/task-review.ts"
+import type * as taskContext from "../../src/program/task-review-context.ts"
 import {
   type InspectPath,
   inspectPath,
   inspectPathWith,
 } from "../../src/runtime/file-presence.ts"
 import { codexReviewClean } from "../fixtures/clients/codex-review-clean.ts"
-import { type Harness, withHarness } from "./session-harness.ts"
+import { withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import { failsWith } from "./session-steps.ts"
 import {
   refusedBefore,
@@ -73,7 +79,7 @@ const taskAtLimitDecoded = (harness: Harness) =>
 const inspectedBy = (
   harness: Harness,
   inspect: InspectPath,
-): TaskReviewContext => {
+): taskContext.TaskReviewContext => {
   const context = reviewContext(harness)
   return {
     ...context,

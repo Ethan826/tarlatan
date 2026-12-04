@@ -1,7 +1,7 @@
 // Steps 2 and 3 of a task review: the rules and the worktree's state, and
 // the reviewer's Codex home and login, judged before anything is created.
 import { Effect, Result } from "effect"
-import { TaskReview } from "../domain/session.ts"
+import { TaskReview } from "../domain/session-commands.ts"
 import { CodexLoginMissing } from "../domain/codex-home.ts"
 import {
   judgeCodexHomeBeforeLogin,
@@ -17,11 +17,10 @@ import {
   ownerChecks,
   pinReading,
   presumedChecks,
-  recordedWorktree,
   requireAllowed,
   requireUnheld,
-  worktreeReading,
 } from "./command-start.ts"
+import { recordedWorktree, worktreeReading } from "./worktree-reading.ts"
 import { WorktreeUnready } from "./session-git.ts"
 import { reviewer, type TaskReviewContext } from "./task-review-context.ts"
 

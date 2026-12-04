@@ -1,17 +1,19 @@
 // Attribute files through the production composition. The configuration
 // may enable one line only, Waxwing's `*.wxw linguist-language=Rust`, in
 // the root `.gitattributes`, and only for the target it is bound to
-// (batch review B06; owner decision M09).
+// (batch review B06; owner decision M09). After staging, the candidate
+// tree's own `.gitattributes` blobs are judged by the same rule, from
+// their contents, before any client gets the candidate; and the startup
+// check judges the session's base, or the worktree's HEAD before a
+// session, not the base the worktree was created at (batch review B07).
+// A HEAD that moved since the session opened refuses the launch (owner
+// ruling of 2026-11-23).
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { commitAttributes } from "./attribute-fixtures.ts"
-import {
-  cli,
-  endToEndMillis,
-  failureTag,
-  openedSession,
-  withLayout,
-} from "./production-harness.ts"
+import { cli, failureTag, openedSession } from "./production-harness-run.ts"
+import { endToEndMillis } from "./production-harness-clients.ts"
+import { withLayout } from "./production-harness-layout.ts"
 import { waxwingLine, allowing } from "./production-attributes-fixtures.ts"
 
 const configuredLineRefused = (rootLines: ReadonlyArray<string>) => () =>

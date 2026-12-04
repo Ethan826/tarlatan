@@ -4,14 +4,16 @@
 import { Match, Schema } from "effect"
 import { BackUpRequested, RetryRequested } from "../domain/events.ts"
 import {
-  type BackUp,
-  type BackUpTarget,
-  BackUpToAttempt,
-  BackUpToOpen,
   CloseKinds,
   type SessionClose,
   type SessionCommand,
 } from "../domain/session.ts"
+import {
+  type BackUp,
+  type BackUpTarget,
+  BackUpToAttempt,
+  BackUpToOpen,
+} from "../domain/session-commands.ts"
 import type { RestoreRequest } from "../domain/session-state.ts"
 
 /**
@@ -29,7 +31,7 @@ export const sameTarget = (one: BackUpTarget, other: BackUpTarget): boolean =>
  * ruling 7): a back-up's with the same target and `keepCount`; its note is
  * neither compared nor recorded.
  */
-export const sameBackUp =
+const sameBackUp =
   (backUp: BackUp) =>
   (request: RestoreRequest): boolean =>
     Schema.is(BackUpRequested)(request) &&
@@ -37,15 +39,15 @@ export const sameBackUp =
     request.keepCount === backUp.keepCount
 
 /** Whether a held request is a retry's. */
-export const isRetryRequest = (request: RestoreRequest): boolean =>
+const isRetryRequest = (request: RestoreRequest): boolean =>
   Schema.is(RetryRequested)(request)
 
 /** Whether a held request is a back-up's. */
-export const isBackUpRequest = (request: RestoreRequest): boolean =>
+const isBackUpRequest = (request: RestoreRequest): boolean =>
   Schema.is(BackUpRequested)(request)
 
 /** Accepts every held request: `status` is never held. */
-export const anyRequest = (): boolean => true
+const anyRequest = (): boolean => true
 
 /** Accepts no held request. */
 export const noRequest = (): boolean => false
@@ -72,7 +74,7 @@ export const holdExemption = (
  * The held request a close may run under: a retry's for `--interrupted`, a
  * back-up's for `--abandoned`.
  */
-export const closeExemption = (
+const closeExemption = (
   close: SessionClose,
 ): ((request: RestoreRequest) => boolean) =>
   Match.value(close.how).pipe(

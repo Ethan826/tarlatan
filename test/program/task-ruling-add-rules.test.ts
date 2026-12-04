@@ -6,6 +6,13 @@
 // it is refused under a held restore, and with the lock held before it
 // reads the task file. `--settles` names a recorded task review's finding
 // of the path, at any digest, each qualified id recorded once.
+
+// `task ruling add`'s rules through the Program (dogfood-18 owner ruling 1):
+// exactly the lock and no held restore, so it runs with no session and no
+// recorded worktree, with a failing worktree check, a mismatched pin or a
+// hold that is not a restore, and beside an open session or one awaiting a
+// handoff without touching it; it is refused under a held restore, and with
+// the lock held before it reads the task file.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option, Schema } from "effect"
 import { mkdtempSync, rmSync } from "node:fs"
@@ -29,7 +36,8 @@ import {
 } from "../../src/runtime/file-presence.ts"
 import { openProjectLog } from "../../src/runtime/project-log.ts"
 import { tryLock } from "../../src/runtime/project-lock.ts"
-import { eventsOf, type Harness, withHarness } from "./session-harness.ts"
+import { eventsOf, withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import { append, failureHold, opened } from "./session-steps.ts"
 import { refusedUnchanged, ruled } from "./task-ruling-fixtures.ts"
 

@@ -11,20 +11,21 @@ import { describe, expect, it } from "@effect/vitest"
 import { Effect, Record, Schema } from "effect"
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs"
 import { Roles } from "../../src/domain/roles.ts"
-import { Grant } from "../../src/domain/ledger.ts"
+import { Grant } from "../../src/domain/ledger-rows.ts"
 import {
   cli,
-  configOf,
   failureTag,
-  ledgerPath,
-  ledgerRowsAt,
-  type Layout,
   openedSession,
   succeeded,
+} from "./production-harness-run.ts"
+import {
+  configOf,
+  type Layout,
   withLayout,
   writeConfig,
-  endToEndMillis,
-} from "./production-harness.ts"
+} from "./production-harness-layout.ts"
+import { ledgerPath, ledgerRowsAt } from "./production-harness-ledger.ts"
+import { endToEndMillis } from "./production-harness-clients.ts"
 
 /** A review that asks for one change, so `correct` may follow. */
 const oneFinding =

@@ -8,7 +8,10 @@ import { describe, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { mkdirSync, writeFileSync } from "node:fs"
 import { Revision } from "../../src/domain/ids.ts"
-import { GitlinkInBase, NestedRepository } from "../../src/domain/snapshot.ts"
+import {
+  GitlinkInBase,
+  NestedRepository,
+} from "../../src/domain/snapshot-preflight.ts"
 import { git, repositoryMillis } from "../runtime/git-repo.ts"
 import { inSupervisor, type Setting } from "./snapshot-setting.ts"
 import { refusedBeforeStaging } from "./snapshot-preflight-fixtures.ts"

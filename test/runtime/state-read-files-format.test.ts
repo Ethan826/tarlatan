@@ -1,3 +1,8 @@
+// The read-only readers and the store format version: a log is read at 1 and at
+// 2, a store stamped newer after the open is refused with a value, and one
+// stamped from 0 to 1 after the open is read normally.
+// Split from state-read-files.test.ts; its full header is in
+// state-read-files.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option, Result } from "effect"
 import {

@@ -11,38 +11,13 @@ import type { Scope } from "effect"
 import { mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { LogPosition } from "../../src/domain/events.ts"
-import { type LedgerRow } from "../../src/domain/ledger.ts"
+import { type LedgerRow } from "../../src/domain/ledger-rows.ts"
 import {
   type HarnessOptions,
   type Harness,
   defaults,
 } from "./session-harness-types.ts"
 import { build } from "./session-harness-build.ts"
-export {
-  repositoryRoot,
-  project,
-  head,
-  pins,
-  nowMono,
-  repositoryHarnessMillis,
-  reading,
-} from "./session-harness-constants.ts"
-export {
-  type WalkScript,
-  type KeeperCall,
-  fakeKeptTree,
-  emptyDigest,
-  fakeKeeper,
-  type RestorerCall,
-  type RestorerScript,
-  scriptedRestorer,
-} from "./session-harness-fakes.ts"
-export {
-  type Harness,
-  type HarnessOptions,
-  defaults,
-  statusOver,
-} from "./session-harness-types.ts"
 
 export {
   type Injections,

@@ -1,3 +1,5 @@
+// Shared logs of the ruling tests: a review with two findings, both overruled,
+// and a re-review after the overrules.
 import { changesAsked } from "./command-fixtures.ts"
 import { recorded, overruled } from "./rulings-fixtures.ts"
 import { approved, intended, finished } from "./session-fixtures.ts"

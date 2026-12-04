@@ -1,3 +1,9 @@
+// Project log format levels: a log stays at 0, 2 or 3 when an event of that
+// level or below is appended and rises to 3 with a task-review event, even in
+// a mixed batch; the raise rolls back with a failed insert, is not made when
+// the append is refused with `PositionMoved`, and makes a v0.2 reader refuse
+// the log as newer.
+// Split from project-log.test.ts; its full header is in project-log.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { PositionMoved, ProjectLogError } from "../../src/domain/events.ts"

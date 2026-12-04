@@ -8,19 +8,15 @@ import { type Client, Clients } from "../domain/clients.ts"
 import {
   type LoggedEvent,
   LogPosition,
-  type ProjectEvent,
   type ProjectLog,
 } from "../domain/events.ts"
+import { type ProjectEvent } from "../domain/project-event.ts"
 import { Roles } from "../domain/roles.ts"
 import type { SessionCommand } from "../domain/session.ts"
 import type { SessionState } from "../domain/session-state.ts"
-import {
-  allowed,
-  Allowed,
-  type CommandChecks,
-  holdRefusals,
-  logRefusals,
-} from "../features/command-rules.ts"
+import { allowed, Allowed } from "../features/command-rules.ts"
+import { type CommandChecks } from "../features/command-checks.ts"
+import { holdRefusals, logRefusals } from "../features/command-rules-restore.ts"
 import { holdsInPlace, pinMatches } from "../features/launch-facts.ts"
 import type { LedgerSnapshot } from "../domain/ledger.ts"
 import type {
@@ -30,12 +26,6 @@ import type {
 } from "./session-context.ts"
 import { presumedOnReviewedTree, presumedPassing } from "./handoff-facts.ts"
 import { CommandRefused } from "./session-errors.ts"
-export {
-  headedReading,
-  recordedWorktree,
-  type WorktreeReading,
-  worktreeReading,
-} from "./worktree-reading.ts"
 
 /**
  * The log as one command read it: every event and the position after the last.

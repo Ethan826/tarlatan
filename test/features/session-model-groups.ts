@@ -1,6 +1,8 @@
+// The session model's action groups: the groups of actions a run may take next,
+// and whether the last action was a retry.
 import { Array as Arr, Option, Schema } from "effect"
 import { Roles } from "../../src/domain/roles.ts"
-import { maxCorrections } from "../../src/features/command-rules.ts"
+import { maxCorrections } from "../../src/features/correction-limit.ts"
 import { rejected, sessionId } from "./session-fixtures.ts"
 import {
   BackUpRequested,
@@ -50,7 +52,7 @@ export const actionGroupsOf = (model: Model): ReadonlyArray<ActionGroup> =>
  * The attempt awaiting its handoff, none when the state is rejected or at the
  * open.
  */
-export const awaitedAttempt = (model: Model): Option.Option<ModelAttempt> =>
+const awaitedAttempt = (model: Model): Option.Option<ModelAttempt> =>
   model.rejected
     ? Option.none()
     : Option.flatMap(model.position, (n) => attemptN(model, n))
@@ -60,7 +62,7 @@ export const awaitedAttempt = (model: Model): Option.Option<ModelAttempt> =>
  * after a usable change, a correction after a review asking for changes
  * below the limit; none while rejected.
  */
-export const launchesNow = (model: Model): ReadonlyArray<ModelAction> =>
+const launchesNow = (model: Model): ReadonlyArray<ModelAction> =>
   model.rejected
     ? []
     : Option.match(awaitedAttempt(model), {
@@ -69,7 +71,7 @@ export const launchesNow = (model: Model): ReadonlyArray<ModelAction> =>
       })
 
 /** The launches after the awaited attempt `a`. */
-export const launchesAfter = (
+const launchesAfter = (
   model: Model,
   a: ModelAttempt,
 ): ReadonlyArray<ModelAction> =>
@@ -82,18 +84,18 @@ export const launchesAfter = (
         : []
 
 /** `reject` of the awaited attempt when it is usable. */
-export const rejectionsNow = (model: Model): ReadonlyArray<ModelAction> =>
+const rejectionsNow = (model: Model): ReadonlyArray<ModelAction> =>
   Option.exists(awaitedAttempt(model), isUsable) ? [rejectAction] : []
 
 /**
  * Whether a correction may still run: the corrections counted are below the
  * limit.
  */
-export const belowLimit = (model: Model): boolean =>
+const belowLimit = (model: Model): boolean =>
   Arr.length(model.counted) < maxCorrections + model.grants
 
 /** `reject` of the attempt awaiting its handoff. */
-export const rejectAction: ModelAction = {
+const rejectAction: ModelAction = {
   name: "reject",
   covers: [Coverage.Rejection],
   weight: 1,
@@ -107,7 +109,7 @@ export const rejectAction: ModelAction = {
 }
 
 /** The first back-ups by `request`, with each ending. */
-export const firstBackUps = (
+const firstBackUps = (
   model: Model,
   request: BackUpRequested,
 ): ReadonlyArray<ModelAction> =>
@@ -117,7 +119,7 @@ export const firstBackUps = (
  * A back-up to `target` with and without keep-count, with each ending; none
  * when its tree was not kept.
  */
-export const backUpsTo = (
+const backUpsTo = (
   model: Model,
   target: BackUpTarget,
 ): ReadonlyArray<ModelAction> =>
@@ -131,7 +133,7 @@ export const backUpsTo = (
   )
 
 /** `rounds grant 1`. */
-export const grantAction: ModelAction = {
+const grantAction: ModelAction = {
   name: "rounds grant",
   covers: [],
   weight: 1,
@@ -153,13 +155,13 @@ export const justRetried = (model: Model): Option.Option<StepRetried> =>
   Option.filter(Arr.last(model.events), Schema.is(StepRetried))
 
 /** A group of `actions` with `weight`. */
-export const group = (
+const group = (
   weight: number,
   actions: ReadonlyArray<ModelAction>,
 ): ActionGroup => ({ weight, actions })
 
 /** The groups of the state's actions, before the empty ones are left out. */
-export const groupsNow = (model: Model): ReadonlyArray<ActionGroup> =>
+const groupsNow = (model: Model): ReadonlyArray<ActionGroup> =>
   Option.match(model.held, {
     onSome: (held) => [
       group(Weights.restoreGroup, rerunsOf(model, held.request)),

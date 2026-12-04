@@ -3,7 +3,7 @@
 // test/program/production-binding.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Result } from "effect"
-import { waxwingRootLine } from "../../src/domain/attributes.ts"
+import { waxwingRootLine } from "../../src/domain/attribute-allowance.ts"
 import { ProjectId } from "../../src/domain/ids.ts"
 import { type TargetBinding, TargetMismatch } from "../../src/domain/target.ts"
 import { compareTarget } from "../../src/features/target-binding.ts"

@@ -1,7 +1,18 @@
+// The pinned git runner against real repositories (design "Supervisor
+// worktree" and "Git environment", E7; plan B11d). A supervisor worktree
+// is added from the owner's repository and its identity recorded; then a
+// decoy repository is planted where git's own discovery would find it.
+// Each plant has a control through a runner that discovers (the clean
+// runner, or the inherited one for the parent environment) and must reach
+// the decoy, and a pinned run that must still read the recorded worktree.
+// Three reads tell the repositories apart, one per pinned variable: HEAD
+// (the worktree's own git directory, GIT_DIR), a common config key
+// (GIT_COMMON_DIR) and the untracked files (the work tree, GIT_WORK_TREE).
+// None of the reads is a `rev-parse`, and none writes to any repository.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { writeFileSync } from "node:fs"
-import { type RunGit } from "../../src/runtime/git.ts"
+import { type RunGit } from "../../src/runtime/git-runners.ts"
 import { cleanRun, git, repositoryMillis, withRepo } from "./git-repo.ts"
 import {
   type Setting,

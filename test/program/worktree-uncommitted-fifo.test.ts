@@ -1,10 +1,16 @@
+// An untracked FIFO is recorded as other by the production reader, from its
+// `lstat` mode (the owner's ruling R2 on review mx8dflux-faovhs). That it is
+// never opened is the exhaustive test of `entryActionOf`; the ENXIO probe
+// here is a smoke check that cannot see an open and close.
+// Split from worktree-uncommitted.test.ts; its full header is in
+// worktree-uncommitted-observation.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { constants, lstatSync, mkdtempSync, openSync, rmSync } from "node:fs"
 import { spawnSync } from "node:child_process"
 import { tmpdir } from "node:os"
 import { readUncommittedWith } from "../../src/program/worktree-uncommitted.ts"
-import { sha256Of } from "../../src/runtime/state-files.ts"
+import { sha256Of } from "../../src/runtime/state-file-publish.ts"
 import { RecordOther } from "../../src/domain/entry-action.ts"
 import { entryActionOf } from "../../src/features/entry-action.ts"
 import { readWorktreeEntry } from "../../src/program/worktree-entries.ts"

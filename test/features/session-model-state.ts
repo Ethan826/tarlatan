@@ -13,9 +13,11 @@ import { type Role } from "../../src/domain/roles.ts"
 import { Option, Array as Arr } from "effect"
 import { type StepOutcome } from "../../src/domain/outcomes.ts"
 import type { Revision, OpId } from "../../src/domain/ids.ts"
-import { type ProjectEvent, BackUpRequested } from "../../src/domain/events.ts"
+import { BackUpRequested } from "../../src/domain/events.ts"
+import { type ProjectEvent } from "../../src/domain/project-event.ts"
 import type { HeldRestore } from "../../src/domain/session-state.ts"
-import { openBatch, openTree } from "./line-fixtures.ts"
+import { openBatch } from "./line-kept-trees.ts"
+import { openTree } from "./line-requests.ts"
 import { opId } from "./session-fixtures.ts"
 
 /** One attempt in the model. */

@@ -9,7 +9,7 @@
 // script named `git` shows the process call is shared.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option } from "effect"
-import { GitCommandFailed } from "../../src/domain/worktree.ts"
+import { GitCommandFailed } from "../../src/domain/worktree-errors.ts"
 import {
   readGitChild,
   readGitChildBytes,

@@ -1,15 +1,18 @@
+// Shared steps of the back-up tests: a back-up over an implemented session, its
+// note and target, a failing append and the restore steps recorded.
+// Split from back-up.test.ts; its full header is in back-up-held.test.ts.
 import { Array as Arr, Effect, Exit, Option, Schema } from "effect"
 import {
   BackUpToAttempt,
   type BackUpTarget,
   Intended,
-  type ProjectEvent,
   ProjectLogError,
 } from "../../src/domain/events.ts"
+import { type ProjectEvent } from "../../src/domain/project-event.ts"
 import { LedgerBusy } from "../../src/domain/ledger.ts"
 import { RestoreIncomplete } from "../../src/domain/restore.ts"
 import { type SessionState } from "../../src/domain/session-state.ts"
-import { GitCommandFailed } from "../../src/domain/worktree.ts"
+import { GitCommandFailed } from "../../src/domain/worktree-errors.ts"
 import { lineOf } from "../../src/features/session-line.ts"
 import { openSessionOf } from "../../src/features/session-phases.ts"
 import { foldSession } from "../../src/features/session.ts"
@@ -17,7 +20,8 @@ import { backUp } from "../../src/program/back-up.ts"
 import { implement } from "../../src/program/implement.ts"
 import { type SessionContext } from "../../src/program/session-context.ts"
 import { CommandRefused } from "../../src/program/session-errors.ts"
-import { eventsOf, type Harness } from "./session-harness.ts"
+import { eventsOf } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import { opened } from "./session-steps.ts"
 
 /** The note of every first back-up here. */

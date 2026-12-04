@@ -3,18 +3,22 @@
 // for the pipes to close and never signals, so the command does not
 // return while the descendant lives. The owner's way out is to interrupt
 // tarlatan: the attempt is left incomplete, `status` shows it, and
-// `step-ended` and `session close --interrupted` close it.
+// `step-ended` and `session close --interrupted` close it. A real `sh`
+// leader starts a background `sh` that inherits stdout, then exits.
 //
 // The order holds by construction (dogfood-6e, owner ruling 4 of
-// 2026-11-27): before it watches, the test sees, in one listing that `ps`
-// gave and that decoded, the leader gone and the descendant in the
-// leader's process group, so no clock decides whether the command is
-// still waiting. The descendant ends on its own after `waitBoundSeconds`
-// if never released, accepts a release only when a clock read taken after
-// it saw the release file is still before that deadline, so expiry wins
-// once it has passed, and writes in its done marker, at the moment its
-// wait ends, whether the release or the expiry ended it; both tests
-// require the release.
+// 2026-11-27): the descendant sets its deadline, writes its pid to a
+// started marker, then waits, sleeping between checks, for a release file
+// that the test creates only after its watch. Before it watches, the test
+// sees, in one
+// listing that `ps` gave and that decoded, the leader gone and the
+// descendant in the leader's process group, so no clock decides whether
+// the command is still waiting. The descendant ends on its own after
+// `waitBoundSeconds` if never released, accepts a release only when a
+// clock read taken after it saw the release file is still before that
+// deadline, so expiry wins once it has passed, and
+// writes in its done marker, at the moment its wait ends, whether the
+// release or the expiry ended it; both tests require the release.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Duration, Effect, Exit, Fiber, Schema } from "effect"
 import { SessionClosed } from "../../src/domain/events.ts"
@@ -22,7 +26,8 @@ import { CloseKinds } from "../../src/domain/session.ts"
 import { closeSession, stepEnded } from "../../src/program/session.ts"
 import { status } from "../../src/program/status.ts"
 import { clientStartMillis } from "../runtime/client-start.ts"
-import { eventsOf, type Harness, withHarness } from "./session-harness.ts"
+import { eventsOf, withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import { firstIntent } from "./session-steps.ts"
 import { waitBoundSeconds, releasedText } from "./inherited-pipe-paths.ts"
 import {

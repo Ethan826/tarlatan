@@ -7,15 +7,10 @@
 // roots run the injected reads only when asked.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, MutableRef } from "effect"
-import {
-  productionWith,
-  type TestRootReads,
-} from "../../src/program/production.ts"
-import {
-  endToEndMillis,
-  type Layout,
-  withLayout,
-} from "./production-harness.ts"
+import { productionWith } from "../../src/program/production.ts"
+import { type TestRootReads } from "../../src/program/production-reads.ts"
+import { endToEndMillis } from "./production-harness-clients.ts"
+import { type Layout, withLayout } from "./production-harness-layout.ts"
 
 /** The working directory the counting read gives. */
 const counted = "/counted/working/directory"

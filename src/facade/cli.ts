@@ -30,8 +30,8 @@ import {
   productionNext,
   productionStatus,
   productionTaskStatus,
-  StatusOutcome,
 } from "../program/production-status.ts"
+import { StatusOutcome } from "../program/production-status-report.ts"
 import {
   type CliCommand,
   type CloseSession,

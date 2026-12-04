@@ -27,26 +27,6 @@ import {
   CorrectionsRemain,
   RoundsLimitUnsafe,
 } from "./command-refusals-rounds.ts"
-export {
-  CorrectionsExhausted,
-  CorrectionsRemain,
-  RoundsLimitUnsafe,
-} from "./command-refusals-rounds.ts"
-
-export {
-  RestoreHeld,
-  NoKeptStart,
-  NotABackUpTarget,
-  NoKeptTree,
-} from "./command-refusals-restore.ts"
-
-export {
-  RulingUnknown,
-  RulingSuperseded,
-  FindingNotRecorded,
-  ReviewNotAwaited,
-  FindingOverruledAlready,
-} from "./command-refusals-rulings.ts"
 
 /** The command needs the project's lock, and the caller does not hold it. */
 export class LockNotHeld extends Schema.TaggedClass<LockNotHeld>()(

@@ -13,19 +13,19 @@ import {
   PositionMoved,
   LogPosition,
 } from "../../src/domain/events.ts"
-import { Charged, GrantCanceled } from "../../src/domain/ledger.ts"
+import { Charged, GrantCanceled } from "../../src/domain/ledger-rows.ts"
 import { CloseKinds } from "../../src/domain/session.ts"
 import { implement } from "../../src/program/implement.ts"
 import { closeSession } from "../../src/program/session.ts"
 import { LostRace } from "../../src/program/session-errors.ts"
 import {
   eventsOf,
-  type Harness,
   ledgerRows,
   published,
   rowsOf,
   withHarness,
 } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import {
   opened,
   failLogWhen,

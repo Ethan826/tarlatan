@@ -1,3 +1,6 @@
+// Shared steps of the state-file tests: a temporary directory and the bytes
+// `abc` with their SHA-256.
+// Split from state-files.test.ts; its full header is in state-files.test.ts.
 import { Effect } from "effect"
 import { mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"

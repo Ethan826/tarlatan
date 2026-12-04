@@ -16,11 +16,11 @@ import {
   createStoreDirectory,
   readStoreDirectory,
 } from "../runtime/store-directory.ts"
-import { ownedByUser } from "../runtime/test-launch-files.ts"
+import { ownedByUser } from "../runtime/launch-entry-identity.ts"
 import { homeUnset, realOf } from "./test-real-paths.ts"
 
 /** The role the scratch directory's refusals name. */
-export const scratchRole = "the scratch directory"
+const scratchRole = "the scratch directory"
 
 /**
  * The directory under the scratch directory that removal renames into (ruling

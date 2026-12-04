@@ -5,7 +5,7 @@ import { correct } from "../../src/program/correct.ts"
 import { closeFinished } from "../../src/program/handoff.ts"
 import { review } from "../../src/program/review.ts"
 import { ownerFindings } from "./handoff-steps.ts"
-import type { Harness } from "./session-harness.ts"
+import type { Harness } from "./session-harness-types.ts"
 
 /** `review --waive` without `--attest`. */
 export const unattestedReview = (harness: Harness) =>

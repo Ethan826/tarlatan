@@ -57,31 +57,24 @@
 // A failure to start Codex names the brief's copy in place of the brief,
 // which holds the task's text (owner ruling R4, F2).
 import { Effect, Option } from "effect"
-import { TaskReview } from "../domain/session.ts"
+import { TaskReview } from "../domain/session-commands.ts"
 import { maxBriefBytes } from "../domain/task-review.ts"
 import { requireVerifiedPin } from "../features/codex-home.ts"
 import { foldSession } from "../features/session.ts"
 import { type InspectPath, inspectPath } from "../runtime/file-presence.ts"
 import { startGit, startGitBytes } from "../runtime/git.ts"
-import { entryPresent } from "../runtime/test-launch-files.ts"
+import { entryPresent } from "../runtime/launch-entry-identity.ts"
 import { ownerChecks, readLog, requireAllowed } from "./command-start.ts"
 import { productionWithoutLedger } from "./production.ts"
 import { readConfiguration } from "./production-target.ts"
 import { gitHomePath } from "./git-home.ts"
 import { readWorktreeEntry } from "./worktree-entries.ts"
 import { readUncommittedWith } from "./worktree-uncommitted.ts"
-export type {
-  TaskReviewCapabilities,
-  TaskReviewContext,
-  TaskReviewOptions,
-} from "./task-review-context.ts"
 import { reviewer } from "./task-review-context.ts"
 import type {
   TaskReviewContext,
   TaskReviewOptions,
 } from "./task-review-context.ts"
-export { taskFileOf } from "./task-review-paths.ts"
-export type { RegularFile } from "./task-review-paths.ts"
 import { regularFile, taskFileOf } from "./task-review-paths.ts"
 import { allowedOn, requireLogin } from "./task-review-checks.ts"
 import { launched } from "./task-review-launch.ts"

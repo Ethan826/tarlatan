@@ -6,23 +6,20 @@ import type { LedgerSnapshot } from "../domain/ledger.ts"
 import type { AwaitedReview } from "../domain/next.ts"
 import type { SessionFold } from "../domain/session-state.ts"
 import { movedHead } from "../features/command-refusals.ts"
-import { correctionLimit } from "../features/command-rules.ts"
+import { correctionLimit } from "../features/correction-limit.ts"
 import { attemptsWithoutEndTree } from "../features/kept-refs.ts"
 import {
   keptSnapshotsIn,
   targetsWithoutKeptTree,
 } from "../features/kept-trees.ts"
 import { rateLimitedAt } from "../features/rate-limited.ts"
-import { lineReport, type SessionLine } from "../features/session-line.ts"
+import { lineReport } from "../features/session-line-targets.ts"
+import { type SessionLine } from "../features/session-line-model.ts"
 import { incompleteOf, openSessionOf } from "../features/session-phases.ts"
 import { rateLimitedReport } from "../format/back-up-command.ts"
 import { snapshotCoverage } from "../format/brief.ts"
-import {
-  holdsFrom,
-  type LogRead,
-  pinReading,
-  type WorktreeReading,
-} from "./command-start.ts"
+import { holdsFrom, type LogRead, pinReading } from "./command-start.ts"
+import { type WorktreeReading } from "./worktree-reading.ts"
 import type { RecordedDigests } from "./recorded-files.ts"
 import type { StatusContext } from "./status-context.ts"
 import {

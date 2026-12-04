@@ -6,11 +6,8 @@
 // rulings in force; and the rulings as `task status` shows them. Pure;
 // Program reads the log and passes its events in.
 import { Array as Arr, Option, Order, Result, Schema, String } from "effect"
-import {
-  RulingAdded,
-  TaskRulingAdded,
-  type ProjectEvent,
-} from "../domain/events.ts"
+import { RulingAdded, TaskRulingAdded } from "../domain/events.ts"
+import { type ProjectEvent } from "../domain/project-event.ts"
 import { qualifiedFindingId } from "../domain/findings.ts"
 import { RulingId, TaskRulingId } from "../domain/ids.ts"
 import { sameIgnoringCase } from "../domain/path-containment.ts"

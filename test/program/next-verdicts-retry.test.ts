@@ -1,6 +1,8 @@
 // Every verdict `next` reports is the command rules' own (dogfood-14
 // owner ruling 2), after an owner-ended attempt: `retry` with and without
 // a kept start.
+// Split from next-verdicts.test.ts; its full header is in
+// next-verdicts-holds.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Exit, Option, Schema } from "effect"
 import { Clients } from "../../src/domain/clients.ts"
@@ -13,12 +15,13 @@ import {
 import { GrantId, OpId } from "../../src/domain/ids.ts"
 import { NextAllowed, NextRefused } from "../../src/domain/next.ts"
 import { Roles } from "../../src/domain/roles.ts"
-import { Retry } from "../../src/domain/session.ts"
+import { Retry } from "../../src/domain/session-commands.ts"
 import { implement } from "../../src/program/implement.ts"
 import { keptStartOf } from "../../src/program/retry.ts"
 import { stepEnded } from "../../src/program/session.ts"
 import { statusObserved } from "../../src/program/status.ts"
-import { eventsOf, type Harness, withHarness } from "./session-harness.ts"
+import { eventsOf, withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import { append, opened, tranche } from "./session-steps.ts"
 import { verdictsAreAllowed } from "./next-verdicts-fixtures.ts"
 import { verdictOf } from "./next-verdicts-steps.ts"

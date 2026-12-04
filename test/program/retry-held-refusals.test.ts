@@ -12,6 +12,14 @@
 // ignored file, moves neither HEAD nor the base, and returns the session
 // to the state before the attempt, whose relaunch writes new refs under a
 // fresh opId; a real pre-check refusal leaves the files as they were.
+
+// `retry --note <reason> --attest` through the Program (v0.2.0 design,
+// "Retry", "The restore"; dogfood-8b owner rulings 5 to 7). Over the
+// made-up worktree the restorer is scripted: an incomplete or unverified
+// restore appends its result, holds the session and fails with
+// `RetryHeld`; while held every command but `status` and `close
+// --interrupted` is refused with `RestoreHeld` and its other reasons, and
+// `status` shows the held restore.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option, Schema } from "effect"
 import {
@@ -32,12 +40,8 @@ import { RetryHeld } from "../../src/program/session-errors.ts"
 import { closeSession, stepEnded } from "../../src/program/session.ts"
 import { grantRounds } from "../../src/program/rounds.ts"
 import { status } from "../../src/program/status.ts"
-import {
-  eventsOf,
-  type Harness,
-  logBatch,
-  withHarness,
-} from "./session-harness.ts"
+import { eventsOf, logBatch, withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import { failsWith, refusedFor } from "./session-steps.ts"
 import {
   retried,

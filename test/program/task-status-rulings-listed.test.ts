@@ -12,7 +12,7 @@ import { Array as Arr, Effect, Option, Schema } from "effect"
 import { rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { basename, dirname } from "node:path"
 import { TaskRulingId } from "../../src/domain/ids.ts"
-import type { TaskStatusReport } from "../../src/domain/task-review.ts"
+import type { TaskStatusReport } from "../../src/domain/task-status.ts"
 import { TaskRulingShown } from "../../src/domain/task-rulings.ts"
 import {
   renderTaskStatus,
@@ -20,7 +20,8 @@ import {
 } from "../../src/format/task-status.ts"
 import { taskStatusOf } from "../../src/program/task-status.ts"
 import { digestA, digestB, ruling } from "../features/task-ruling-fixtures.ts"
-import { type Harness, withHarness } from "./session-harness.ts"
+import { withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import { append } from "./session-steps.ts"
 import { statusContext } from "./task-review-fixtures.ts"
 import { digestNow, resolved, seededReview } from "./task-ruling-fixtures.ts"

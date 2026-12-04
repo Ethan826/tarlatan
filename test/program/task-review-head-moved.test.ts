@@ -6,6 +6,14 @@
 // that cannot be read or is gone each refuse the review before anything
 // is published, appended or launched. The diff names the revision the
 // worktree check returned, not the worktree's creation base.
+
+// A task review's observation of the worktree, through the Program over
+// the session harness with a fake git and a fake entry reader
+// (dogfood-18a rulings 2 and 3): HEAD is read again after the
+// observation's last read, and a HEAD that moved (after the last untracked
+// entry, the listing of a dirty worktree or the status of a clean one), a
+// `rev-parse` that fails or prints something other than a revision each
+// refuse the review before anything is published, appended or launched.
 import { describe, it } from "@effect/vitest"
 import { Option, Result, Schema } from "effect"
 import { Revision } from "../../src/domain/ids.ts"
@@ -13,12 +21,10 @@ import { WorktreeHeadMoved } from "../../src/domain/task-review.ts"
 import {
   GitCommandFailed,
   GitOutputUndecodable,
-} from "../../src/domain/worktree.ts"
+} from "../../src/domain/worktree-errors.ts"
 import { decodeRevParseRevision } from "../../src/format/rev-parse.ts"
-import {
-  headCheckArgs,
-  readUncommittedWith,
-} from "../../src/program/worktree-uncommitted.ts"
+import { readUncommittedWith } from "../../src/program/worktree-uncommitted.ts"
+import { headCheckArgs } from "../../src/program/uncommitted-args.ts"
 import { codexReviewClean } from "../fixtures/clients/codex-review-clean.ts"
 import {
   dirtyStatus,
@@ -28,7 +34,8 @@ import {
   headAnswer,
   printed,
 } from "./fake-observation.ts"
-import { type Harness, withHarness } from "./session-harness.ts"
+import { withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import { refusedBefore, reviewedTask } from "./task-review-fixtures.ts"
 import { home, plain } from "./task-review-observation-fixtures.ts"
 

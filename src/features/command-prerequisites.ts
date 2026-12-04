@@ -19,7 +19,7 @@ import { blocks } from "./holds.ts"
 import { type CommandChecks, type Rule } from "./command-checks.ts"
 
 /** A rule that holds when `fact` does, and otherwise refuses with `reason`. */
-export const requires =
+const requires =
   (
     fact: (checks: CommandChecks) => boolean,
     reason: (checks: CommandChecks) => Refusal,
@@ -46,7 +46,7 @@ export const pin = requires(
 )
 
 /** Requires that: the reports of the last attempt are intact. */
-export const reports = requires(
+const reports = requires(
   (checks) => checks.reportsIntact,
   () => new ReportsNotIntact(),
 )
@@ -67,7 +67,7 @@ export const noNonQuotaHold: Rule = (_state, checks) =>
 /**
  * Refuses with each hold that blocks the provider, except its own quota hold.
  */
-export const launchHolds: Rule = (_state, checks) =>
+const launchHolds: Rule = (_state, checks) =>
   Arr.map(
     Arr.filter(
       checks.holds,
@@ -77,7 +77,7 @@ export const launchHolds: Rule = (_state, checks) =>
   )
 
 /** The refusal naming one blocking hold. */
-export const heldBy = (hold: Hold): Refusal => new HeldBy({ hold })
+const heldBy = (hold: Hold): Refusal => new HeldBy({ hold })
 
 /**
  * Refuses a HEAD that was read and is not the open session's base (owner

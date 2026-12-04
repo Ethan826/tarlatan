@@ -8,7 +8,7 @@
 import { Effect, Predicate } from "effect"
 import { lstatSync, realpathSync } from "node:fs"
 import { basename, dirname } from "node:path"
-import { PathUnreadable } from "../domain/worktree.ts"
+import { PathUnreadable } from "../domain/worktree-errors.ts"
 
 /** The reason recorded when a thrown value carries no message. */
 const unknownReason = "unknown error"

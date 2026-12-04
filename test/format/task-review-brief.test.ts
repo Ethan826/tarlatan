@@ -7,7 +7,7 @@ import { describe, expect, it } from "@effect/vitest"
 import { WorktreeClean, WorktreeUncommitted } from "../../src/domain/events.ts"
 import { Revision } from "../../src/domain/ids.ts"
 import { Sha256 } from "../../src/domain/session.ts"
-import { findingsBlockFormat } from "../../src/format/brief.ts"
+import { findingsBlockFormat } from "../../src/format/brief-instructions.ts"
 import { taskReviewBrief } from "../../src/format/task-review-brief.ts"
 
 const head = Revision.make("a".repeat(40))

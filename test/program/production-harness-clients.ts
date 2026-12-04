@@ -1,6 +1,23 @@
+// Test harness for the production composition (plan "Injected
+// capabilities"; batch review B02 to B10): a disposable layout with an
+// owner repository, a state directory, a ledger directory and a
+// configuration file, and the CLI's `main` run over it exactly as the
+// entry runs it. The clients are fake executables on the PATH the test
+// passes as tarlatan's environment: `claude` and `codex` answer
+// `--version` with the pins, record their argv and what they were given,
+// run an optional shell action in their working directory, and print a
+// recorded-shape successful run; `codex` also writes its rollout under
+// its `CODEX_HOME`. `openedSession` first gives the state directory the
+// reviewer's Codex home with a stand-in login (dogfood-9), as the owner's
+// one-time login would; a fresh layout has none, so a command refused
+// for its layout leaves the state directory empty (finding F10), and
+// `openedSessionWithoutHome` leaves the home to the test. No live client
+// runs.
+
 // The fake clients of the production harness: `claude` and `codex`
 // executables that answer `--version` with the pins, record their argv and
-// what they were given, and print a recorded-shape successful run.
+// what they were given, and print a recorded-shape successful run; and the
+// end-to-end time budget `endToEndMillis`.
 import { Array as Arr } from "effect"
 import { chmodSync, writeFileSync } from "node:fs"
 import { Clients } from "../../src/domain/clients.ts"
@@ -15,7 +32,13 @@ import {
   rolloutName,
   rolloutText,
 } from "../fixtures/clients/fake-client.ts"
-import { executableMode, printed } from "./production-harness-layout.ts"
+
+/** Owner read, write and execute; group and others read and execute. */
+export const executableMode = 0o755
+
+/** A heredoc body that prints `lines`, one per line. */
+export const printed = (lines: ReadonlyArray<string>) =>
+  `cat <<'TARLATAN_EOF'\n${lines.join("\n")}\nTARLATAN_EOF\n`
 
 /**
  * The time budget of one end-to-end test, in milliseconds: every test that

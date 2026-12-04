@@ -14,7 +14,7 @@ import { describe, it, expect } from "@effect/vitest"
 import { limitOf, sessionOf } from "./command-rounds-fixtures.ts"
 import { opened } from "./session-fixtures.ts"
 import { Option } from "effect"
-import { maxCorrections } from "../../src/features/command-rules.ts"
+import { maxCorrections } from "../../src/features/correction-limit.ts"
 import { granted } from "./rulings-fixtures.ts"
 
 describe("correctionLimit", () => {

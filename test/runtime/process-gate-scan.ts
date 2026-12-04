@@ -12,15 +12,17 @@ import ts from "typescript"
 import {
   bindingFindings,
   callFindings,
-  importedBy,
   importsExecFile,
   memberFindings,
+  spawnNameFindings,
+} from "./process-gate-calls.ts"
+import {
+  importedBy,
   optionNameOf,
   optionsOf,
   processCallName,
   runsGit,
-  spawnNameFindings,
-} from "./process-gate-calls.ts"
+} from "./process-gate-options.ts"
 import {
   gitModule,
   removeTreeModule,
@@ -230,15 +232,3 @@ export const callsNamed = (name: string, text: string) =>
       ts.isIdentifier(node.expression) &&
       node.expression.text === name,
   ).length
-
-export {
-  sources,
-  gitModule,
-  testGroupModule,
-  testHolderModule,
-  removeTreeModule,
-  clientStarters,
-  entryModule,
-  testEntryModule,
-  entryMembers,
-} from "./process-gate-modules.ts"

@@ -1,15 +1,16 @@
 // The reads status makes of the log: the awaited review, the task review
 // check, the open line, an unrun worktree check and the kept refs.
 import { Array as Arr, Effect, Formatter, Option, Result, Schema } from "effect"
-import { type ProjectEvent, TaskReviewChecked } from "../domain/events.ts"
+import { TaskReviewChecked } from "../domain/events.ts"
+import { type ProjectEvent } from "../domain/project-event.ts"
 import { type AwaitedReview } from "../domain/next.ts"
 import { type OpenSession, SessionState } from "../domain/session-state.ts"
 import { keptRefsBySession } from "../features/kept-refs.ts"
 import { keptSnapshotsIn } from "../features/kept-trees.ts"
 import { awaitedReview, awaitedReviewOf } from "../features/next.ts"
-import { type SessionLine } from "../features/session-line.ts"
+import { type SessionLine } from "../features/session-line-model.ts"
 import { openSessionOf } from "../features/session-phases.ts"
-import { recordedWorktree, type WorktreeReading } from "./command-start.ts"
+import { recordedWorktree, type WorktreeReading } from "./worktree-reading.ts"
 import { UnreadAtHead, type WorktreeCheckUnrun } from "./session-git.ts"
 import type { StatusContext } from "./status-context.ts"
 import {

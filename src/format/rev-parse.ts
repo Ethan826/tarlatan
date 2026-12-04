@@ -14,12 +14,12 @@ import {
 } from "effect"
 import { Revision } from "../domain/ids.ts"
 import {
-  GitText,
   IdentityNoRepository,
   IdentityPrinted,
   type IdentityRun,
   IdentityUnread,
 } from "../domain/worktree.ts"
+import { GitText } from "../domain/git-text.ts"
 
 /** The newline git prints after each value. */
 const lineEnd = "\n"

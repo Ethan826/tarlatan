@@ -1,8 +1,10 @@
+// Builds the session harness: wires the real log, ledger and lock, state files,
+// the fake client and the traced wrappers into one session context.
 import { Array as Arr, Effect, MutableRef, Option } from "effect"
 import { writeFileSync } from "node:fs"
 import { userInfo } from "node:os"
-import { clientAreaOf } from "../../src/features/test-launch.ts"
-import { noAttributeAllowance } from "../../src/domain/attributes.ts"
+import { clientAreaOf } from "../../src/features/test-launch-paths.ts"
+import { noAttributeAllowance } from "../../src/domain/attribute-allowance.ts"
 import { Clients } from "../../src/domain/clients.ts"
 import { LogPosition } from "../../src/domain/events.ts"
 import { ClientStartFailed } from "../../src/domain/process.ts"
@@ -21,16 +23,14 @@ import { inspectPath } from "../../src/runtime/file-presence.ts"
 import { defaultTaskReviewSetting } from "../../src/domain/task-rulings.ts"
 import { plantedCodexLogin } from "./codex-home-fixtures.ts"
 import { handoffGitWith } from "../../src/program/handoff-git.ts"
-import {
-  type SessionContext,
-  WorktreeUnready,
-} from "../../src/program/session-context.ts"
+import { type SessionContext } from "../../src/program/session-context.ts"
+import { WorktreeUnready } from "../../src/program/session-git.ts"
 import {
   listKeptRefsWith,
   snapshotKeeperWith,
 } from "../../src/program/snapshot-keeper.ts"
 import { restorerWith } from "../../src/program/restore.ts"
-import type { GitInvocation } from "../../src/runtime/git.ts"
+import type { GitInvocation } from "../../src/runtime/git-runners.ts"
 import { openLedger } from "../../src/runtime/ledger-sqlite.ts"
 import { openProjectLog } from "../../src/runtime/project-log.ts"
 import { tryLock } from "../../src/runtime/project-lock.ts"

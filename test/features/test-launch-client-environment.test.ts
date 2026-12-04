@@ -1,3 +1,7 @@
+// The client environment with test commands: it adds `BASH_DEFAULT_TIMEOUT_MS`
+// and drops an inherited value, and leaves the other launches alone.
+// Split from test-launch.test.ts; its full header is in
+// test-launch-cache-roots.test.ts.
 import { describe, it, expect } from "@effect/vitest"
 import {
   testingEnvironment,

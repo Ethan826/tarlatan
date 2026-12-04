@@ -6,10 +6,10 @@ import { Array as Arr, Option } from "effect"
 import {
   FindingOverruled,
   FindingsRecorded,
-  type ProjectEvent,
   RoundsGranted,
   RulingAdded,
 } from "../../src/domain/events.ts"
+import { type ProjectEvent } from "../../src/domain/project-event.ts"
 import type { Finding } from "../../src/domain/findings.ts"
 import { RulingId } from "../../src/domain/ids.ts"
 import type { SessionId } from "../../src/domain/session.ts"

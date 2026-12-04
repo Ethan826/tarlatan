@@ -29,7 +29,8 @@ import type { TargetBinding } from "../domain/target.ts"
 import type { TarlatanConfig } from "../format/tarlatan-config.ts"
 import { openLedger } from "../runtime/ledger-sqlite.ts"
 import { openProjectLog } from "../runtime/project-log.ts"
-import { userId, workingDirectory } from "../runtime/test-launch-files.ts"
+import { workingDirectory } from "../runtime/test-launch-files.ts"
+import { userId } from "../runtime/launch-entry-identity.ts"
 import { gitHomePath, preparedGitHome } from "./git-home.ts"
 import {
   busyTimeoutMillis,
@@ -47,13 +48,6 @@ import type {
 import { preparedStoreDirectories } from "./store-directory.ts"
 import { requireBound, type TargetPolicy } from "./target-binding.ts"
 import type { WorktreeProgram } from "./worktree.ts"
-
-export {
-  busyTimeoutMillis,
-  initialEstimates,
-} from "./production-capabilities.ts"
-export type { TestRootReads } from "./production-reads.ts"
-export { checkedHead, type StartupGit } from "./startup-check.ts"
 
 /** Everything a command runs with in production. */
 export interface Production {

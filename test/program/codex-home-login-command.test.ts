@@ -1,6 +1,9 @@
 // The reviewer's login command (dogfood-9 owner ruling 5) survives a state
-// directory with a space and an apostrophe. Each test runs in its own
-// temporary state directory.
+// directory with a space and an apostrophe, and for a plain state directory
+// it is the exact login line with nothing for JSON to escape. Each test runs
+// in its own temporary state directory.
+// Split from codex-home-login.test.ts; its full header is in
+// codex-home-login.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Schema, String } from "effect"
 import { spawnSync } from "node:child_process"

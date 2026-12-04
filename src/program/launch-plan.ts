@@ -3,7 +3,7 @@
 import { Effect, Option } from "effect"
 import type { Client } from "../domain/clients.ts"
 import type { OpId } from "../domain/ids.ts"
-import type { ProjectEvent } from "../domain/events.ts"
+import type { ProjectEvent } from "../domain/project-event.ts"
 import type { StepOutcome } from "../domain/outcomes.ts"
 import type { StdoutLine } from "../domain/process.ts"
 import type { Role } from "../domain/roles.ts"
@@ -13,10 +13,10 @@ import type {
   SessionFold,
   SessionState,
 } from "../domain/session-state.ts"
-import type { SnapshotCheck } from "../features/command-rules.ts"
-import type { SessionLine } from "../features/session-line.ts"
+import type { SnapshotCheck } from "../features/command-checks.ts"
+import type { SessionLine } from "../features/session-line-model.ts"
 import type { DecodedAttempt } from "../features/step-outcome.ts"
-import type { StateFileFailed } from "../runtime/state-files.ts"
+import type { StateFileFailed } from "../runtime/state-file-failure.ts"
 import type { AttemptFiles } from "./attempt-files.ts"
 
 /**
@@ -193,8 +193,8 @@ export interface LaunchPlan<E>
     LaunchAfter<E> {}
 
 /**
- * What {@link LaunchAfter.afterExit} runs from: the session, the attempt, its
- * files and the leader's output lines.
+ * What {@link program/launch-plan!LaunchPlan.afterExit} runs from: the
+ * session, the attempt, its files and the leader's output lines.
  */
 export interface ExitInput {
   readonly session: OpenSession
@@ -204,8 +204,8 @@ export interface ExitInput {
 }
 
 /**
- * What {@link LaunchAfter.finishedExtras} decides from: the session, the
- * attempt, its outcome and its decoded output.
+ * What {@link program/launch-plan!LaunchPlan.finishedExtras} decides from: the
+ * session, the attempt, its outcome and its decoded output.
  */
 export interface FinishedInput {
   readonly session: OpenSession

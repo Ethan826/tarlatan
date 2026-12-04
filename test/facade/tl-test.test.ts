@@ -1,10 +1,15 @@
+// `tl-test` end to end under Node (dogfood-10, plan Task 1.4): each
+// outcome through src/facade/tl-test.ts with its exit code and its printed
+// line, and the entry's refusals before the launch file is read. The
+// launch file, the command's environment, the printed tail and a hostile
+// current directory are in tl-test-launch.test.ts; TIMED OUT is in
+// test/runtime/test-group.test.ts and INTERRUPTED in
+// tl-test-signals.test.ts, each through the same entry.
 import { describe, expect, it } from "@effect/vitest"
-import {
-  killOwnGroupByParent,
-  node,
-  runTlTest,
-  unitCommand,
-} from "./tl-test-harness.ts"
+import { killOwnGroupByParent } from "./tl-test-harness.ts"
+import { node } from "./tl-test-environment.ts"
+import { runTlTest } from "./tl-test-running.ts"
+import { unitCommand } from "./tl-test-fixture.ts"
 import { fixtureRunning, testMillis } from "./tl-test-fixtures.ts"
 
 describe("each outcome, with its exit code", () => {

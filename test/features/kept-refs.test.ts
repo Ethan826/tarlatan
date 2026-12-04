@@ -4,15 +4,15 @@
 // names it, and every attempt of the open session with no kept end tree,
 // finished, interrupted or attested ended by the owner (review F4).
 import { describe, it, expect } from "@effect/vitest"
-import { pointOfRef, keptRefsBySession } from "../../src/features/kept-refs.ts"
+import { keptRefsBySession } from "../../src/features/kept-refs.ts"
+import { pointOfRef } from "../../src/features/kept-ref-points.ts"
 import { Option } from "effect"
 import {
   KeptAtOpen,
   KeptAtStart,
   KeptAtEnd,
-  ListedRef,
-  UnresolvedRef,
-} from "../../src/domain/kept-snapshots.ts"
+} from "../../src/domain/kept-points.ts"
+import { ListedRef, UnresolvedRef } from "../../src/domain/kept-ref-reading.ts"
 import { OpId } from "../../src/domain/ids.ts"
 import { opId, sessionId } from "./session-fixtures.ts"
 import { kept, listed, otherSession, tree } from "./kept-refs-fixtures.ts"

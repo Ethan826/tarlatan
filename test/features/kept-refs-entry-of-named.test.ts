@@ -1,6 +1,8 @@
+// `entryOfNamed`: decodes each listed line into its ref, object and tree,
+// including names with U+2028 and refs whose object is missing.
 import { describe, it, expect } from "@effect/vitest"
 import { Option, Result, Array as Arr } from "effect"
-import { ListedRef, UnresolvedRef } from "../../src/domain/kept-snapshots.ts"
+import { ListedRef, UnresolvedRef } from "../../src/domain/kept-ref-reading.ts"
 import { Revision } from "../../src/domain/ids.ts"
 import { decodeRefListing } from "../../src/format/ref-listing.ts"
 import { entryOfNamed } from "../../src/features/kept-refs.ts"

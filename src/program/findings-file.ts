@@ -2,7 +2,7 @@
 // its own hash, and the text and digest the correction records.
 import { Effect } from "effect"
 import type { OpenSession } from "../domain/session-state.ts"
-import { sha256Of } from "../runtime/state-files.ts"
+import { sha256Of } from "../runtime/state-file-publish.ts"
 import { strictText } from "./client-output.ts"
 import type { SessionContext } from "./session-context.ts"
 import { FindingsFileUnreadable } from "./session-errors.ts"

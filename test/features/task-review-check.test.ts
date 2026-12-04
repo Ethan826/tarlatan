@@ -6,7 +6,7 @@
 // recorded only when the path has a review or a ruling, or one is
 // required; and `required` refuses only when no usable review is there.
 import { describe, it, expect } from "@effect/vitest"
-import { usableTaskReview } from "../../src/features/task-review.ts"
+import { usableTaskReview } from "../../src/features/task-review-log.ts"
 import {
   record,
   intent,
@@ -25,7 +25,7 @@ import {
 } from "../../src/domain/outcomes.ts"
 import { Option, Array as Arr } from "effect"
 import { OpId } from "../../src/domain/ids.ts"
-import type { ProjectEvent } from "../../src/domain/events.ts"
+import type { ProjectEvent } from "../../src/domain/project-event.ts"
 import { latestUsableReview } from "../../src/features/task-review-check.ts"
 
 const reviewOpOf = (log: ReadonlyArray<ProjectEvent>) =>

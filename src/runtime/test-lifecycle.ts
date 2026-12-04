@@ -12,12 +12,12 @@
 // kept for the classification (F1). Every deadline, grace and elapsed time
 // is monotonic, so no wall-clock change moves them (F2 of correction 2).
 import { Effect, Match, Option } from "effect"
+import { TestDidNotStart } from "../domain/test-runs.ts"
 import {
   type CommandEnd,
   type EndedRun,
   RunGroupSurvived,
-  TestDidNotStart,
-} from "../domain/test-runs.ts"
+} from "../domain/test-holder.ts"
 import {
   type GroupHandle,
   monotonicMillis,

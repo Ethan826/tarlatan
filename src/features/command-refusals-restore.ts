@@ -2,7 +2,7 @@
 // holds the session: one tagged reason each, apart from the Refusal union.
 import { Schema } from "effect"
 import { OpId } from "../domain/ids.ts"
-import { BackUpTarget } from "../domain/session.ts"
+import { BackUpTarget } from "../domain/session-commands.ts"
 import { RestoreRequest } from "../domain/session-state.ts"
 
 /**

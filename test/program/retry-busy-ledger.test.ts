@@ -1,3 +1,6 @@
+// `retry` over a scripted restorer: the hold is reported before a busy ledger
+// or a failing worktree check.
+// Split from retry.test.ts; its full header is in retry-held-refusals.test.ts.
 import { describe, it } from "@effect/vitest"
 import { Effect, Option, Schema } from "effect"
 import { CloseKinds } from "../../src/domain/session.ts"
@@ -6,10 +9,12 @@ import { closeFinished } from "../../src/program/handoff.ts"
 import { implement } from "../../src/program/implement.ts"
 import { review } from "../../src/program/review.ts"
 import { RetryHeld } from "../../src/program/session-errors.ts"
-import { closeSession, openSession } from "../../src/program/session.ts"
+import { closeSession } from "../../src/program/session.ts"
+import { openSession } from "../../src/program/session-open.ts"
 import { LedgerBusy } from "../../src/domain/ledger.ts"
-import { GitCommandFailed } from "../../src/domain/worktree.ts"
-import { type Harness, withHarness } from "./session-harness.ts"
+import { GitCommandFailed } from "../../src/domain/worktree-errors.ts"
+import { withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import { failsWith, tranche } from "./session-steps.ts"
 import {
   retried,

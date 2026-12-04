@@ -6,12 +6,8 @@
 // entries. The bound is 1 by default (2 allowed per project): an implement
 // step may launch only while the queue length plus one is within it.
 import { Array as Arr, Schema } from "effect"
-import {
-  type ProjectEvent,
-  ReviewQueued,
-  TrancheEnded,
-  Unwound,
-} from "../domain/events.ts"
+import { ReviewQueued, TrancheEnded, Unwound } from "../domain/events.ts"
+import { type ProjectEvent } from "../domain/project-event.ts"
 import type { Revision, TrancheId } from "../domain/ids.ts"
 import {
   Abandoned,

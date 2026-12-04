@@ -1,9 +1,12 @@
+// The snapshot keeper lists a commit whose tree object is missing, one stored
+// in ISO-8859-1 and one whose parent is missing, by the tree id it records.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option, String } from "effect"
 import { Hex } from "effect/encoding"
 import { writeFileSync } from "node:fs"
 import { Revision } from "../../src/domain/ids.ts"
-import { KeptAtOpen, ListedRef } from "../../src/domain/kept-snapshots.ts"
+import { KeptAtOpen } from "../../src/domain/kept-points.ts"
+import { ListedRef } from "../../src/domain/kept-ref-reading.ts"
 import { listKeptRefsWith } from "../../src/program/snapshot-keeper.ts"
 import { startGit } from "../../src/runtime/git.ts"
 import {

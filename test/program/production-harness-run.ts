@@ -1,5 +1,7 @@
 // The CLI's `main` run over a layout exactly as the entry runs it, and the
 // session opened through it.
+// Split from production-harness.ts; its full header is in
+// production-harness-clients.ts.
 import { Console, Effect } from "effect"
 import { existsSync } from "node:fs"
 import { main } from "../../src/facade/cli.ts"

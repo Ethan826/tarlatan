@@ -1,3 +1,7 @@
+// `startClientWith` failures: a missing executable, a missing directory or an
+// unwritable raw file fails the start, and the start time is read through the
+// injected listing, or left unread when the listing fails.
+// Split from spawn.test.ts; its full header is in spawn.test.ts.
 import { describe, expect } from "@effect/vitest"
 import { Effect, Option, Result, Schema } from "effect"
 import {

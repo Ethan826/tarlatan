@@ -1,3 +1,8 @@
+// `review` again after an overrule, through Program: it runs on the reviewed
+// tree and keeps the round (after an implement and after a correction), is
+// refused before an overrule, and briefs the superseded overrule ruling.
+// Split from rulings.test.ts; its full header is in
+// rulings-add-overrule.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option, Schema } from "effect"
 import { readFileSync, writeFileSync } from "node:fs"
@@ -22,12 +27,9 @@ import {
   reviewed,
   sessionIdOf,
 } from "./handoff-steps.ts"
-import {
-  type Harness,
-  logBatch,
-  repositoryHarnessMillis,
-  withHarness,
-} from "./session-harness.ts"
+import { logBatch, withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 import { refusedFor } from "./session-steps.ts"
 import { ruling, overruled, lastWhere } from "./rulings-fixtures.ts"
 

@@ -1,9 +1,10 @@
 // The reviewer's own login on disk (dogfood-9 owner ruling 5): review
 // requires a regular file no other path names, which a link, a FIFO or a
-// hard link to the owner's login does not satisfy. A forbidden entry under
-// `codex/` whose `lstat` fails with anything but ENOENT is named as
-// uninspected, never as held (finding D9-REVIEW-8). Each test runs in its
-// own temporary state directory.
+// hard link to the owner's login does not satisfy, and the login command
+// survives a state directory with a space and an apostrophe. A forbidden
+// entry under `codex/` whose `lstat` fails with anything but ENOENT is
+// named as uninspected, never as held (finding D9-REVIEW-8). Each test
+// runs in its own temporary state directory.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, MutableRef, Result, String } from "effect"
 import { spawnSync } from "node:child_process"
@@ -29,11 +30,10 @@ import {
   preparedCodexHome,
 } from "../../src/program/codex-home.ts"
 import {
-  localLstat,
-  type Lstat,
   readCodexHome,
   readCodexHomeWith,
 } from "../../src/runtime/codex-home.ts"
+import { localLstat, type Lstat } from "../../src/runtime/codex-home-entry.ts"
 import {
   inStateDir,
   namesNoPlanted,

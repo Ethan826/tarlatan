@@ -1,5 +1,7 @@
 // The steps of the inherited-pipe tests: polling, the process listing
 // that `ps` gives, the release and the readers of the done marker.
+// Split from inherited-pipe.test.ts; its full header is in
+// inherited-pipe.test.ts.
 import { expect } from "@effect/vitest"
 import {
   Array as Arr,
@@ -16,8 +18,8 @@ import type { ProcessRow } from "../../src/domain/process.ts"
 import { decodePs } from "../../src/format/ps.ts"
 import { implement } from "../../src/program/implement.ts"
 import { readProcesses } from "../../src/runtime/processes.ts"
-import type { RunningClient } from "../../src/runtime/spawn.ts"
-import { type Harness } from "./session-harness.ts"
+import type { RunningClient } from "../../src/runtime/client-launch.ts"
+import { type Harness } from "./session-harness-types.ts"
 import { opened } from "./session-steps.ts"
 import {
   watchMillis,

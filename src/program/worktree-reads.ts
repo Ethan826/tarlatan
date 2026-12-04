@@ -3,13 +3,16 @@
 import { Effect, Match, Option, Result } from "effect"
 import type { Revision } from "../domain/ids.ts"
 import type { IdentityRead, WorktreeDirectory } from "../domain/worktree.ts"
-import { GitCommandFailed, GitOutputUndecodable } from "../domain/worktree.ts"
+import {
+  GitCommandFailed,
+  GitOutputUndecodable,
+} from "../domain/worktree-errors.ts"
 import {
   decodeIdentityRun,
   decodeRevParsePath,
   decodeRevParseRevision,
 } from "../format/rev-parse.ts"
-import { type GitOutput, type RunGit } from "../runtime/git.ts"
+import { type GitOutput, type RunGit } from "../runtime/git-runners.ts"
 import {
   readOwnerCommonDirWith,
   readOwnerHeadWith,

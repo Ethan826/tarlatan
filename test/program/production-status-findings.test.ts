@@ -11,15 +11,14 @@ import { describe, expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
 import { readFileSync, writeFileSync } from "node:fs"
 import { implementerEnded, interruptedAttempt } from "./interrupted-attempt.ts"
+import { cli, openedSession } from "./production-harness-run.ts"
 import {
-  cli,
   configOf,
-  endToEndMillis,
   type Layout,
-  openedSession,
   withLayout,
   writeConfig,
-} from "./production-harness.ts"
+} from "./production-harness-layout.ts"
+import { endToEndMillis } from "./production-harness-clients.ts"
 import { treeOf } from "./state-tree.ts"
 
 const bindingOf = (layout: Layout) => `${layout.state}/target-binding.json`

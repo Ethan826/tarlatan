@@ -12,14 +12,13 @@ import {
   codexLoginCommand,
 } from "../../src/program/codex-home.ts"
 import { expectedLoginLine } from "./codex-home-fixtures.ts"
+import { endToEndMillis } from "./production-harness-clients.ts"
+import { type Layout, withLayout } from "./production-harness-layout.ts"
 import {
-  endToEndMillis,
-  type Layout,
   openedSession,
   openedSessionWithoutHome,
   succeeded,
-  withLayout,
-} from "./production-harness.ts"
+} from "./production-harness-run.ts"
 import { treeOf } from "./state-tree.ts"
 
 /** The part of the printed report these tests read. */

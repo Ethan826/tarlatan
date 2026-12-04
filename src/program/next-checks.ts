@@ -3,17 +3,17 @@
 // verdicts need them.
 import { Match, Option } from "effect"
 import { type Client, Clients } from "../domain/clients.ts"
-import type { ProjectEvent } from "../domain/events.ts"
+import type { ProjectEvent } from "../domain/project-event.ts"
 import { defaultRoleClients, Roles } from "../domain/roles.ts"
 import type { SessionCommand } from "../domain/session.ts"
 import type { SessionState } from "../domain/session-state.ts"
-import type { CommandChecks } from "../features/command-rules.ts"
+import type { CommandChecks } from "../features/command-checks.ts"
 import { keptTargetOf } from "./back-up.ts"
 import { presumedChecks } from "./command-start.ts"
 import { presumedOnReviewedTree } from "./handoff-facts.ts"
 import { keptStartOf } from "./retry.ts"
 import { presumedSnapshot } from "./review.ts"
-import type { StatusObserved } from "./status.ts"
+import type { StatusObserved } from "./status-report.ts"
 
 /**
  * What a verdict reads besides the state and the command: what `status` and the

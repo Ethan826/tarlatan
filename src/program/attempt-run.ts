@@ -24,7 +24,7 @@
 import { Array as Arr, Clock, Effect, Option, Result, Stream } from "effect"
 import { type Intended, Launched, type LogPosition } from "../domain/events.ts"
 import type { OpId } from "../domain/ids.ts"
-import { KeptAtEnd } from "../domain/kept-snapshots.ts"
+import { KeptAtEnd } from "../domain/kept-points.ts"
 import type {
   ClientExit,
   StdoutLine,
@@ -200,5 +200,3 @@ export const shown = (line: StdoutLine): string =>
 const undecodableNotice = (line: UndecodableLine): string =>
   `[tarlatan: a line of ${String(line.byteLength)} bytes is not valid ` +
   "UTF-8; the raw file keeps it]"
-
-export { type AttemptFiles, attemptFiles } from "./attempt-files.ts"

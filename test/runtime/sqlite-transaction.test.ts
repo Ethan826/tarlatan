@@ -4,7 +4,7 @@
 // cannot be produced on demand.
 import { describe, expect, it } from "@effect/vitest"
 import { Deferred, Effect, Exit, Fiber, Ref } from "effect"
-import { transaction } from "../../src/runtime/sqlite.ts"
+import { transaction } from "../../src/runtime/sqlite-transaction.ts"
 import { openLedger } from "../../src/runtime/ledger-sqlite.ts"
 
 type Call = "begin" | "commit" | "rollback"

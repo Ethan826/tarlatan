@@ -1,4 +1,5 @@
-import { RunEnded, CommandExited } from "../../src/domain/test-runs.ts"
+// Shared values of the test-outcome tests: the POSIX signals and an exit.
+import { RunEnded, CommandExited } from "../../src/domain/test-holder.ts"
 
 /**
  * A platform's signal numbers by name, as Node's `os.constants.signals`

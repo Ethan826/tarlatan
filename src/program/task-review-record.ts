@@ -19,20 +19,15 @@ import {
 import type { Findings } from "../domain/findings.ts"
 import { Roles } from "../domain/roles.ts"
 import { classifyAttempt } from "../features/step-outcome.ts"
-import { recordedFindings } from "../features/task-review.ts"
+import { recordedFindings } from "../features/task-review-log.ts"
 import { renderFindingsDraft } from "../format/findings.ts"
-import type { RunningClient } from "../runtime/spawn.ts"
+import type { RunningClient } from "../runtime/client-launch.ts"
 import { strictUtf8 } from "../runtime/strict-utf8.ts"
 import { shown } from "./attempt-run.ts"
 import { codexDecoded, utf8Bytes } from "./client-output.ts"
 import { findingsOfMessage } from "./review-findings.ts"
 import { type FoundRollout, foundRollout } from "./review-rollout.ts"
 import type { SessionCapabilities, SessionSettings } from "./session-context.ts"
-export { taskReviewFilesOf } from "./task-review-files.ts"
-export type {
-  TaskReviewInputFiles,
-  TaskReviewFiles,
-} from "./task-review-files.ts"
 import type { TaskReviewFiles } from "./task-review-files.ts"
 
 /**

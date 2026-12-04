@@ -1,18 +1,16 @@
 // A moved HEAD in the session commands (owner ruling of 2026-11-23,
 // dogfood-3a). A HEAD read that fails keeps its own failure and the
 // waiver.
+// Split from head-moved.test.ts; its full header is in head-moved.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option } from "effect"
-import { GitOutputUndecodable } from "../../src/domain/worktree.ts"
+import { GitOutputUndecodable } from "../../src/domain/worktree-errors.ts"
 import { implement } from "../../src/program/implement.ts"
 import { attestedClose } from "./handoff-commands.ts"
 import { afterClean } from "./handoff-steps.ts"
-import {
-  eventsOf,
-  type Harness,
-  repositoryHarnessMillis,
-  withHarness,
-} from "./session-harness.ts"
+import { eventsOf, withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 import { opened } from "./session-steps.ts"
 import { armed, expiredOf, stopOf } from "./head-moved-fixtures.ts"
 

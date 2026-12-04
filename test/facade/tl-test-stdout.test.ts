@@ -11,15 +11,15 @@ import { Duration, Effect, Result } from "effect"
 import { spawn } from "bun"
 import { spawnSync } from "node:child_process"
 import { closeSync, constants, openSync, writeSync } from "node:fs"
-import { printDeadlineSeconds } from "../../src/runtime/test-output.ts"
+import { printDeadlineSeconds } from "../../src/runtime/test-stdout.ts"
+import { scriptOf } from "./tl-test-harness.ts"
 import {
   baseEnv,
-  makeFixture,
   node,
   runBoundMillis,
-  scriptOf,
   tlTestScript,
-} from "./tl-test-harness.ts"
+} from "./tl-test-environment.ts"
+import { makeFixture } from "./tl-test-fixture.ts"
 
 /** The bound on the test, in milliseconds: the deadline, the run and room to
  * spare. */

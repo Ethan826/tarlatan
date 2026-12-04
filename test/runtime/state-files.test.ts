@@ -1,8 +1,13 @@
+// State files (plan "Injected capabilities"): publish writes
+// `<path>.tmp`, flushes it, renames it over `path` and returns the
+// SHA-256 of the bytes, so the final name only ever holds a complete
+// file. Read returns the bytes.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import type { Sha256 } from "../../src/domain/session.ts"
-import { StateFileFailed, stateFiles } from "../../src/runtime/state-files.ts"
+import { stateFiles } from "../../src/runtime/state-files.ts"
+import { StateFileFailed } from "../../src/runtime/state-file-failure.ts"
 import {
   withTemporaryDirectory,
   abc,

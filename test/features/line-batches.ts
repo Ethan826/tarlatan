@@ -1,12 +1,14 @@
+// Shared batches of events for the session-line tests: launches, reviews with
+// findings, ended attempts and hand-offs.
 import { type Role, Roles } from "../../src/domain/roles.ts"
 import {
   Intended,
-  type ProjectEvent,
   HoldCreated,
   Waived,
   SnapshotTaken,
   ReviewChecked,
 } from "../../src/domain/events.ts"
+import { type ProjectEvent } from "../../src/domain/project-event.ts"
 import {
   opId,
   base,
@@ -60,7 +62,7 @@ export const launchIntent = (n: number, role: Role, counted: number) =>
  * review without a waiver, so pacing appends a quota hold of Codex and
  * `--waive` the `Waived` that releases it (`src/program/attempt-admission.ts`).
  */
-export const reviewAdmission = (n: number): ReadonlyArray<ProjectEvent> => [
+const reviewAdmission = (n: number): ReadonlyArray<ProjectEvent> => [
   new HoldCreated({
     hold: new Quota({
       provider: Clients.Codex,

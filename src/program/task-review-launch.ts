@@ -9,7 +9,7 @@ import {
 import { codexReviewArgv } from "../domain/profiles.ts"
 import { ClientStartFailed } from "../domain/process.ts"
 import { reviewerEnvironment } from "../features/client-environment.ts"
-import { withoutBrief } from "../features/task-review.ts"
+import { withoutBrief } from "../features/task-review-log.ts"
 import { codexHomePaths } from "./codex-home.ts"
 import type { TaskReviewFiles } from "./task-review-files.ts"
 import { recordedTaskReview } from "./task-review-record.ts"

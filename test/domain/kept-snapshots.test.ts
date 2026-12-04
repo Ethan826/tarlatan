@@ -6,11 +6,8 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Option, Result, Schema } from "effect"
 import { Revision } from "../../src/domain/ids.ts"
-import {
-  KeptAtOpen,
-  KeptRef,
-  KeptRefReading,
-} from "../../src/domain/kept-snapshots.ts"
+import { KeptAtOpen, KeptRef } from "../../src/domain/kept-points.ts"
+import { KeptRefReading } from "../../src/domain/kept-ref-reading.ts"
 
 const encode = Schema.encodeUnknownResult(KeptRefReading)
 const decode = Schema.decodeUnknownResult(KeptRefReading)

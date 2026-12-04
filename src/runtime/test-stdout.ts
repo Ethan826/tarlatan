@@ -16,6 +16,7 @@ import {
 import { writeSync } from "node:fs"
 import { Socket } from "node:net"
 import { TextEncoder } from "node:util"
+import { reasonOf } from "./thrown-reason.ts"
 
 /**
  * Stdout could not take the printed text: a write failed for `reason`, other
@@ -219,12 +220,3 @@ const busyPauseMillis = 10
 
 /** Encodes the printed text as UTF-8. */
 const encoder = new TextEncoder()
-
-/** The reason recorded when a thrown value carries no message. */
-const unknownReason = "unknown error"
-
-/** A thrown value's message. */
-const reasonOf = (cause: unknown): string =>
-  Predicate.hasProperty(cause, "message") && Predicate.isString(cause.message)
-    ? cause.message
-    : unknownReason

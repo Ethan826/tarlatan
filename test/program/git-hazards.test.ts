@@ -14,7 +14,7 @@ import {
   AttributeRefusalReasons,
   AttributeSources,
 } from "../../src/domain/attributes.ts"
-import type { RunGit } from "../../src/runtime/git.ts"
+import type { RunGit } from "../../src/runtime/git-runners.ts"
 import {
   cleanRun,
   emptyCommitWith,

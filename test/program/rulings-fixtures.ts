@@ -1,9 +1,13 @@
+// Shared steps of the ruling tests: a ruling id, a ruling, an overrule and the
+// last event of a kind.
+// Split from rulings.test.ts; its full header is in
+// rulings-add-overrule.test.ts.
 import { Array as Arr, Effect, Option } from "effect"
-import { type ProjectEvent } from "../../src/domain/events.ts"
+import { type ProjectEvent } from "../../src/domain/project-event.ts"
 import { RulingId } from "../../src/domain/ids.ts"
 import { addRuling, overrule } from "../../src/program/rulings.ts"
 import { eventsWhere } from "./handoff-steps.ts"
-import { type Harness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 
 export const id = (n: number) => RulingId.make(`R${String(n)}`)
 

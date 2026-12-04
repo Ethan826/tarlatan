@@ -26,7 +26,7 @@ import {
   retryIncomplete,
   retryUnverified,
   stepRetried,
-} from "./line-fixtures.ts"
+} from "./line-requests.ts"
 import { Array as Arr, Option, Schema } from "effect"
 import { foldSession } from "../../src/features/session.ts"
 import {
@@ -38,26 +38,28 @@ import { RestoreHeld } from "../../src/features/command-rules.ts"
 import {
   CloseKinds,
   Review,
-  Retry,
   Implement,
-  BackUp,
   type SessionCommand,
   SessionOpen,
   Correct,
   Reject,
   StepEnded,
+  SessionClose,
+  type CloseKind,
+} from "../../src/domain/session.ts"
+import {
+  Retry,
+  BackUp,
   AddRuling,
   Overrule,
   GrantRounds,
-  SessionClose,
   TaskReview,
   AddTaskRuling,
-  type CloseKind,
-} from "../../src/domain/session.ts"
+} from "../../src/domain/session-commands.ts"
 import { opId } from "./session-fixtures.ts"
 import { openSessionOf } from "../../src/features/session-phases.ts"
 import { GrantId } from "../../src/domain/ids.ts"
-import { type ProjectEvent } from "../../src/domain/events.ts"
+import { type ProjectEvent } from "../../src/domain/project-event.ts"
 import { withKept } from "./command-restore-fixtures.ts"
 
 /**

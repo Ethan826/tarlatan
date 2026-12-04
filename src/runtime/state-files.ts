@@ -24,16 +24,6 @@ import {
   sharedTemporary,
 } from "./state-file-publish.ts"
 
-export { StateFileFailed } from "./state-file-failure.ts"
-export {
-  type DirectoryCalls,
-  flushDirectoryWith,
-  privateFileMode,
-  sha256Of,
-  temporaryPathOf,
-  temporarySuffix,
-} from "./state-file-publish.ts"
-
 /** The publishing half of {@link StateFiles}. */
 export interface StatePublishing {
   /**

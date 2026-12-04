@@ -1,3 +1,5 @@
+// `implement` with test commands keeps its launch files: the temporary
+// directory is left when the attempt kept it, and is fresh per launch.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Exit } from "effect"
 import { existsSync, lstatSync, realpathSync } from "node:fs"
@@ -11,9 +13,10 @@ import {
   keptLaunchPath,
 } from "../../src/program/test-launch.ts"
 import { admittedTestLaunch } from "../../src/program/test-launch-admitted.ts"
-import type { ClientLaunch } from "../../src/runtime/spawn.ts"
+import type { ClientLaunch } from "../../src/runtime/client-launch.ts"
 import { sessionIdOf } from "./handoff-steps.ts"
-import { eventsOf, type Harness, withHarness } from "./session-harness.ts"
+import { eventsOf, withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import { firstIntent, opened } from "./session-steps.ts"
 import { realStateDir, testContext } from "./test-launch-fixtures.ts"
 import { launchAt } from "./test-launch-run-fixtures.ts"

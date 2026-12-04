@@ -30,7 +30,7 @@ import {
   someFindingOverruled,
 } from "../../src/features/rulings.ts"
 import type { OpenSession } from "../../src/domain/session-state.ts"
-import type { ProjectEvent } from "../../src/domain/events.ts"
+import type { ProjectEvent } from "../../src/domain/project-event.ts"
 import { openSessionOf } from "../../src/features/session-phases.ts"
 import { foldSession } from "../../src/features/session.ts"
 import { bothOverruled, reReviewed, twoFindings } from "./rulings-logs.ts"

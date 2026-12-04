@@ -1,3 +1,10 @@
+// `session open`'s task-review check through the CLI (dogfood-18): a
+// configuration with `taskReview.required` reaches the command, so after
+// startup finished the refusal leaves the log, the state files and the
+// refs as they were, and changing only `taskReview` is no target mismatch.
+// `status` shows the open session's own recorded check, every field as
+// recorded, unchanged by a later review or ruling, and none for a later
+// session that recorded none.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Formatter, Option, Schema } from "effect"
 import { readdirSync, writeFileSync } from "node:fs"
@@ -5,17 +12,15 @@ import { TaskReviewChecked } from "../../src/domain/events.ts"
 import { Clients } from "../../src/domain/clients.ts"
 import { ChangesRequested } from "../../src/domain/outcomes.ts"
 import { emptyCommit, git } from "../runtime/git-repo.ts"
+import { cli, failureTag, succeeded } from "./production-harness-run.ts"
 import {
-  cli,
   configOf,
-  endToEndMillis,
-  failureTag,
   type Layout,
-  loggedEvents,
-  succeeded,
   withLayout,
   writeConfig,
-} from "./production-harness.ts"
+} from "./production-harness-layout.ts"
+import { endToEndMillis } from "./production-harness-clients.ts"
+import { loggedEvents } from "./production-harness-ledger.ts"
 import {
   twoFindings,
   openWords,

@@ -5,12 +5,12 @@
 // the three `-c` overrides before the command's own args.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option } from "effect"
-import { GitCommandFailed } from "../../src/domain/worktree.ts"
+import { GitCommandFailed } from "../../src/domain/worktree-errors.ts"
+import { snapshotGitWith } from "../../src/runtime/git-environment.ts"
 import {
-  snapshotGitWith,
   type GitInvocation,
   type StartGit,
-} from "../../src/runtime/git.ts"
+} from "../../src/runtime/git-runners.ts"
 
 /** A process call that records each invocation and reports exit 0 with no
  * output. */

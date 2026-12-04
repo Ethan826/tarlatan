@@ -10,17 +10,15 @@ import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { readFileSync, rmSync } from "node:fs"
 import { implementerEnded, interruptedAttempt } from "./interrupted-attempt.ts"
+import { cli, failureTag, openedSession } from "./production-harness-run.ts"
 import {
-  cli,
   type CliRun,
   configOf,
-  endToEndMillis,
-  failureTag,
   type Layout,
-  openedSession,
   withLayout,
   writeConfig,
-} from "./production-harness.ts"
+} from "./production-harness-layout.ts"
+import { endToEndMillis } from "./production-harness-clients.ts"
 
 /**
  * Rewrites the layout's configuration without `ledgerDir`, so its default would

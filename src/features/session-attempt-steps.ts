@@ -1,7 +1,8 @@
 // How an attempt's events change the open session: its intent adds it and
 // each later event updates it.
 import { Array as Arr, Match } from "effect"
-import type { Intended, ProjectEvent } from "../domain/events.ts"
+import type { Intended } from "../domain/events.ts"
+import type { ProjectEvent } from "../domain/project-event.ts"
 import type { OpId } from "../domain/ids.ts"
 import type { SessionAttempt } from "../domain/session-state.ts"
 import {
@@ -42,10 +43,7 @@ export const attemptStep = (
   )
 
 /** Adds an attempt; the line counts the corrections when the fold ends. */
-export const withAttempt = (
-  open: OpenRunning,
-  intent: Intended,
-): OpenRunning => ({
+const withAttempt = (open: OpenRunning, intent: Intended): OpenRunning => ({
   ...open,
   session: {
     ...open.session,
@@ -54,7 +52,7 @@ export const withAttempt = (
 })
 
 /** Applies `change` to the attempt `opId`, leaving the others alone. */
-export const updateAttempt = (
+const updateAttempt = (
   open: OpenRunning,
   opId: OpId,
   change: (attempt: SessionAttempt) => SessionAttempt,

@@ -5,12 +5,14 @@ import type { Revision } from "../domain/ids.ts"
 import {
   type KeptRefEntry,
   type KeptRefListing,
+  type NamedRef,
+} from "../domain/kept-ref-reading.ts"
+import {
   KeptRefFailed,
   type LooseRefsUnreadable,
-  type NamedRef,
-} from "../domain/kept-snapshots.ts"
+} from "../domain/kept-ref-errors.ts"
 import { type RecordedGitIdentity } from "../domain/session.ts"
-import type { GitCommandFailed } from "../domain/worktree.ts"
+import type { GitCommandFailed } from "../domain/worktree-errors.ts"
 import {
   entryOfNamed,
   listingGap,
@@ -18,8 +20,9 @@ import {
   withUnresolvedRefs,
 } from "../features/kept-refs.ts"
 import { decodeRefListing } from "../format/ref-listing.ts"
-import { type RunGit } from "../runtime/git.ts"
-import { keptRefArgs, readLooseRefNames } from "../runtime/snapshot-refs.ts"
+import { type RunGit } from "../runtime/git-runners.ts"
+import { readLooseRefNames } from "../runtime/snapshot-refs.ts"
+import { keptRefArgs } from "../runtime/kept-ref-args.ts"
 import {
   objectPresent,
   ownCommitTree,

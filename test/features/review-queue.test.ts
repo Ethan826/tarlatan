@@ -2,12 +2,8 @@
 // the project log; bound 1 by default, 2 allowed per project.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr } from "effect"
-import {
-  type ProjectEvent,
-  ReviewQueued,
-  TrancheEnded,
-  Unwound,
-} from "../../src/domain/events.ts"
+import { ReviewQueued, TrancheEnded, Unwound } from "../../src/domain/events.ts"
+import { type ProjectEvent } from "../../src/domain/project-event.ts"
 import { Revision, TrancheId } from "../../src/domain/ids.ts"
 import {
   Abandoned,

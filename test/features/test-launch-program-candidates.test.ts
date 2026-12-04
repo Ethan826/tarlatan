@@ -1,3 +1,8 @@
+// `checkWritablePaths`, `programCandidates`, `nodeCandidates` and
+// `nodeVersionVerdict`: where a program or Node is looked for, relative and
+// empty PATH entries included, and which Node versions are accepted.
+// Split from test-launch.test.ts; its full header is in
+// test-launch-cache-roots.test.ts.
 import { it, expect, describe } from "@effect/vitest"
 import {
   realpathSync,
@@ -7,14 +12,14 @@ import {
   rmSync,
 } from "node:fs"
 import { tmpdir } from "node:os"
+import { checkWritablePaths } from "../../src/features/test-launch-writable.ts"
 import {
-  checkWritablePaths,
   programCandidates,
   nodeCandidates,
   nodeVersionVerdict,
-} from "../../src/features/test-launch.ts"
+} from "../../src/features/test-launch-node.ts"
 import { diskProbe } from "../../src/runtime/test-paths.ts"
-import { diskIdentity } from "../../src/runtime/test-launch-files.ts"
+import { diskIdentity } from "../../src/runtime/launch-entry-identity.ts"
 import { Result, Option } from "effect"
 import {
   WritablePathRefused,

@@ -1,3 +1,9 @@
+// `task review` outcomes: a usage-limit cutoff, a crash or a review with no
+// findings block is Unclassified, a clean review is Success with a draft, a
+// stream that started no thread records the rollout missing, and an
+// unreadable shared ledger does not stop the review.
+// Split from task-review.test.ts; its full header is in
+// task-review-published.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option, Schema } from "effect"
 import { readFileSync } from "node:fs"
@@ -22,7 +28,8 @@ import {
   exitedWith,
   killedBy,
 } from "../fixtures/clients/fake-client.ts"
-import { type Harness, withHarness } from "./session-harness.ts"
+import { withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import {
   cleanWorktree,
   reviewedTask,

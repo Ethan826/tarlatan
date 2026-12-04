@@ -12,8 +12,8 @@ import {
   AttributeRefusalReasons,
   AttributeSources,
   AttributeSourcesRefused,
-  noAttributeAllowance,
 } from "../../src/domain/attributes.ts"
+import { noAttributeAllowance } from "../../src/domain/attribute-allowance.ts"
 import { Clients } from "../../src/domain/clients.ts"
 import {
   Waived,
@@ -24,18 +24,18 @@ import { Revision, WaiverId } from "../../src/domain/ids.ts"
 import { HeadMoved } from "../../src/features/command-rules.ts"
 import { handoffGitWith } from "../../src/program/handoff-git.ts"
 import { implement } from "../../src/program/implement.ts"
-import { checkedHead, type StartupGit } from "../../src/program/production.ts"
-import type { CheckWorktree } from "../../src/program/session-context.ts"
+import {
+  checkedHead,
+  type StartupGit,
+} from "../../src/program/startup-check.ts"
+import type { CheckWorktree } from "../../src/program/session-git.ts"
 import { status } from "../../src/program/status.ts"
 import { worktreeProgramWith } from "../../src/program/worktree.ts"
 import { startGit } from "../../src/runtime/git.ts"
 import { emptyCommit, emptyHome, git } from "../runtime/git-repo.ts"
-import {
-  eventsOf,
-  type Harness,
-  repositoryHarnessMillis,
-  withHarness,
-} from "./session-harness.ts"
+import { eventsOf, withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 import { append, opened, quotaHold } from "./session-steps.ts"
 
 /** The Claude waiver these tests arm. */

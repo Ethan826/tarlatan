@@ -79,7 +79,7 @@ export const recordRawFailure = <A>(
  * writes fewer than asked; returns the bytes written. A self tail call,
  * which Bun runs without growing the stack.
  */
-export const writeAll = (
+const writeAll = (
   descriptor: number,
   bytes: Uint8Array,
   offset: number,

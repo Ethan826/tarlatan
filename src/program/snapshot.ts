@@ -29,14 +29,16 @@ import {
 import { judgeSnapshot } from "../features/snapshot.ts"
 import { blobId, isSha1ObjectFormat } from "../format/blob-id.ts"
 import { decodeRevParseRevision } from "../format/rev-parse.ts"
+import { startGit } from "../runtime/git.ts"
 import {
   snapshotGitWith,
-  startGit,
-  type GitOutput,
   type RecordedGitIdentity,
+} from "../runtime/git-environment.ts"
+import {
+  type GitOutput,
   type RunGit,
   type StartGit,
-} from "../runtime/git.ts"
+} from "../runtime/git-runners.ts"
 import { sha1, snapshotArgs, withTemporaryIndex } from "../runtime/snapshot.ts"
 import type { WorktreeEntryReading } from "../runtime/worktree-entries.ts"
 import { preflight } from "./snapshot-preflight.ts"

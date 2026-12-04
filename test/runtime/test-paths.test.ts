@@ -1,9 +1,15 @@
+// The files of a `tl-test` run on disk (C1, A9; dogfood-10 rulings 4 and
+// 12): links anywhere on a file's path are refused, inside or outside the
+// worktree, a FIFO and a directory are not regular files and the FIFO is
+// never opened (opening it would hang this test), and the output file's
+// opener refuses a planted link or FIFO without touching what is there.
+// Each refusal has the same tree with real entries beside it, accepted.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { mkdirSync, symlinkSync } from "node:fs"
 import { TestRefusalReasons } from "../../src/domain/test-runs.ts"
 import { inspectTestFileWith } from "../../src/runtime/test-paths.ts"
-import { writeUnder } from "../facade/tl-test-harness.ts"
+import { writeUnder } from "../facade/tl-test-fixture.ts"
 import { recordingProbe } from "./test-path-probes.ts"
 import {
   makeRoot,

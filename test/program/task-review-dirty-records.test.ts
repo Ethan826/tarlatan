@@ -7,6 +7,14 @@
 // link's text and not its target's contents, and the bytes of a binary
 // edit, each edit's digest being that of a manifest built by hand from
 // this test's own `git diff --binary`, which carries the binary patch.
+
+// A task review of a real worktree with uncommitted changes (dogfood-18a
+// rulings 1 and 2): a tracked file holding a Latin-1 byte no longer
+// refuses the review, and the digest is the SHA-256 of the manifest this
+// test builds by hand from its own `git diff`; an untracked file the
+// reader cannot open refuses the review before anything is published,
+// appended or launched. How the digest follows an execute bit, a link
+// or a binary edit is in task-review-dirty-digest.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Schema } from "effect"
 import { chmodSync, readFileSync, writeFileSync } from "node:fs"
@@ -16,14 +24,11 @@ import {
 } from "../../src/domain/events.ts"
 import { Sha256 } from "../../src/domain/session.ts"
 import { UncommittedEntryUnreadable } from "../../src/domain/task-review.ts"
-import { sha256Of } from "../../src/runtime/state-files.ts"
+import { sha256Of } from "../../src/runtime/state-file-publish.ts"
 import { codexReviewClean } from "../fixtures/clients/codex-review-clean.ts"
-import {
-  eventsOf,
-  type Harness,
-  repositoryHarnessMillis,
-  withHarness,
-} from "./session-harness.ts"
+import { eventsOf, withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 import {
   realUncommitted,
   refusedBefore,

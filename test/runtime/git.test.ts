@@ -13,14 +13,13 @@ import {
   writeFileSync,
 } from "node:fs"
 import { tmpdir } from "node:os"
-import { GitCommandFailed } from "../../src/domain/worktree.ts"
+import { GitCommandFailed } from "../../src/domain/worktree-errors.ts"
+import { startGit } from "../../src/runtime/git.ts"
 import {
   cleanGitWith,
   pinnedGitWith,
-  startGit,
-  type GitInvocation,
-  type StartGit,
-} from "../../src/runtime/git.ts"
+} from "../../src/runtime/git-environment.ts"
+import type * as gitRunners from "../../src/runtime/git-runners.ts"
 
 /** Runs `use` with a fresh temporary directory, removed afterwards. */
 const withTemporaryDirectory = <A, E>(
@@ -105,7 +104,7 @@ const notFoundOnGivenPath = (dir: string) =>
 /** A process call that records each invocation and reports exit 0 with no
  * output. */
 const recordingStart =
-  (calls: Array<GitInvocation>): StartGit =>
+  (calls: Array<gitRunners.GitInvocation>): gitRunners.StartGit =>
   (invocation) =>
     Effect.sync(() => {
       calls.push(invocation)
@@ -149,7 +148,7 @@ describe("cleanGitWith", () => {
       "home",
     () =>
       Effect.gen(function* () {
-        const calls: Array<GitInvocation> = []
+        const calls: Array<gitRunners.GitInvocation> = []
         yield* cleanGitWith(recordingStart(calls))("/injected/home")("/repo", [
           "status",
           "--porcelain",
@@ -166,7 +165,7 @@ describe("cleanGitWith", () => {
 
   it.effect("passes the process call's output through unchanged", () =>
     Effect.gen(function* () {
-      const start: StartGit = () =>
+      const start: gitRunners.StartGit = () =>
         Effect.succeed({ exitCode: 3, stdout: "out\n", stderr: "err\n" })
       const output = yield* cleanGitWith(start)("/injected/home")("/repo", [
         "status",
@@ -190,7 +189,7 @@ describe("pinnedGitWith", () => {
       "recorded ones",
     () =>
       Effect.gen(function* () {
-        const calls: Array<GitInvocation> = []
+        const calls: Array<gitRunners.GitInvocation> = []
         const run = pinnedGitWith(recordingStart(calls))("/injected/home")(
           recorded,
         )
@@ -220,7 +219,7 @@ describe("pinnedGitWith", () => {
 
   it.effect("passes the process call's output through unchanged", () =>
     Effect.gen(function* () {
-      const start: StartGit = () =>
+      const start: gitRunners.StartGit = () =>
         Effect.succeed({ exitCode: 3, stdout: "out\n", stderr: "err\n" })
       const output = yield* pinnedGitWith(start)("/injected/home")(recorded)(
         "/state/worktree",
@@ -237,7 +236,7 @@ describe("pinnedGitWith", () => {
         exitCode: Option.none(),
         stderr: "killed\n",
       })
-      const start: StartGit = () => Effect.fail(failure)
+      const start: gitRunners.StartGit = () => Effect.fail(failure)
       const refused = yield* Effect.flip(
         pinnedGitWith(start)("/injected/home")(recorded)("/state/worktree", [
           "status",

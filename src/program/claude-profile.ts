@@ -16,7 +16,8 @@ import {
   claudeEditingSettings,
   type ProfilePathUnsafe,
 } from "../format/claude-settings.ts"
-import type { StateFileFailed, StateFiles } from "../runtime/state-files.ts"
+import type { StateFiles } from "../runtime/state-files.ts"
+import type { StateFileFailed } from "../runtime/state-file-failure.ts"
 import { utf8Bytes } from "./client-output.ts"
 
 /**

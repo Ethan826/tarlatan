@@ -4,12 +4,13 @@
 // review's rollout event and the reason it records the rollout missing.
 import { Array as Arr, Effect, Option, Schema } from "effect"
 import {
-  type ProjectEvent,
   ReviewRolloutMissing,
   ReviewRolloutRecorded,
 } from "../../src/domain/events.ts"
+import { type ProjectEvent } from "../../src/domain/project-event.ts"
 import { codexCompletedLines } from "../fixtures/clients/codex-events.ts"
-import { eventsOf, type Harness } from "./session-harness.ts"
+import { eventsOf } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 
 /** A second thread id in Codex's shape. */
 export const otherThreadId = "01a212e5-5268-75a3-a85b-000000000000"

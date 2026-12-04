@@ -5,8 +5,10 @@
 // counts.
 import { describe, expect, it } from "@effect/vitest"
 import { Result, Schema } from "effect"
-import { ProjectEvent, RoundsGranted } from "../../src/domain/events.ts"
-import { GrantRounds, SessionId } from "../../src/domain/session.ts"
+import { RoundsGranted } from "../../src/domain/events.ts"
+import { ProjectEvent } from "../../src/domain/project-event.ts"
+import { SessionId } from "../../src/domain/session.ts"
+import { GrantRounds } from "../../src/domain/session-commands.ts"
 
 const decode = Schema.decodeUnknownResult(ProjectEvent)
 const encode = Schema.encodeUnknownResult(ProjectEvent)

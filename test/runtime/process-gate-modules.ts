@@ -1,5 +1,7 @@
-// The process gate's tables of modules and their permitted imports, split from
-// process-gate-scan.ts, which re-exports every name this file had there.
+// The process gate's tables, split from process-gate-scan.ts, which re-exports
+// every name this file had there: the source text of every module in src/, the
+// modules that may start a process, the `process` members each may use and
+// the process modules each may import.
 
 /** Every module in src/, by path relative to this directory, as text. */
 export const sources = import.meta.glob<string>("../../src/**/*.ts", {

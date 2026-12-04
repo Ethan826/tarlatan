@@ -1,3 +1,6 @@
+// `checkAttributeSources` on `info/attributes` and the configuration: content,
+// another kind, `core.attributesFile` or a conditional include refuses, an
+// unreadable source is unread, and every refusal is listed in source order.
 import { describe, it, expect } from "@effect/vitest"
 import type {
   AttributeRefusal,

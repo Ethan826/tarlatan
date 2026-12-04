@@ -21,11 +21,11 @@ import {
   liesInByIdentity,
   sameIdentity,
 } from "../../src/domain/path-containment.ts"
+import { makeTemporaryDirectory } from "../../src/runtime/test-launch-files.ts"
 import {
   diskIdentity,
   entryIdentity,
-  makeTemporaryDirectory,
-} from "../../src/runtime/test-launch-files.ts"
+} from "../../src/runtime/launch-entry-identity.ts"
 
 /** Two inodes past 2^53 that differ by one, so equal once rounded to a number.
  * */

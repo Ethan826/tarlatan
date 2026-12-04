@@ -1,3 +1,6 @@
+// `retry` reruns over a scripted restorer: the rerun appends one result, a
+// crash after the request is redone, and an unappendable request holds nothing.
+// Split from retry.test.ts; its full header is in retry-held-refusals.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option, Schema } from "effect"
 import {
@@ -10,12 +13,8 @@ import { Interrupted, OpenNoAttempt } from "../../src/domain/session-state.ts"
 import { foldSession } from "../../src/features/session.ts"
 import { RetryHeld } from "../../src/program/session-errors.ts"
 import { status } from "../../src/program/status.ts"
-import {
-  eventsOf,
-  type Harness,
-  logBatch,
-  withHarness,
-} from "./session-harness.ts"
+import { eventsOf, logBatch, withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import { failsWith, refusedFor } from "./session-steps.ts"
 import {
   retried,

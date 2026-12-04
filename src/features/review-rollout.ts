@@ -8,10 +8,10 @@
 // or that it recorded neither.
 import { Array as Arr, Option, Result, Schema, String } from "effect"
 import {
-  type ProjectEvent,
   ReviewRolloutMissing,
   ReviewRolloutRecorded,
 } from "../domain/events.ts"
+import { type ProjectEvent } from "../domain/project-event.ts"
 import type { OpId, ThreadId } from "../domain/ids.ts"
 import { Roles } from "../domain/roles.ts"
 import type { OpenSession, SessionAttempt } from "../domain/session-state.ts"

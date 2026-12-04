@@ -6,11 +6,8 @@
 // has no clock input, so nothing changes state but a log event.
 import { Array as Arr, Match, Option } from "effect"
 import { Clients } from "../domain/clients.ts"
-import {
-  type ProjectEvent,
-  type SessionClosed,
-  type SessionOpened,
-} from "../domain/events.ts"
+import { type SessionClosed, type SessionOpened } from "../domain/events.ts"
+import { type ProjectEvent } from "../domain/project-event.ts"
 import { SessionEnded, type SessionFold } from "../domain/session-state.ts"
 import { openLine, stepLine } from "./session-line.ts"
 import { armedWaiver } from "./waiver.ts"

@@ -1,20 +1,20 @@
+// Fakes of the session harness: a scripted file walk, a fake snapshot keeper
+// with its calls, and a scripted restorer.
 import { Array as Arr, Effect, MutableRef, Option } from "effect"
-import {
-  LogPosition,
-  type ProjectEvent,
-  type ProjectLog,
-} from "../../src/domain/events.ts"
+import { LogPosition, type ProjectLog } from "../../src/domain/events.ts"
+import { type ProjectEvent } from "../../src/domain/project-event.ts"
 import { Revision } from "../../src/domain/ids.ts"
 import { keptRefName } from "../../src/domain/kept-snapshots.ts"
-import { SnapshotKept } from "../../src/domain/session-events.ts"
+import { SnapshotKept } from "../../src/domain/retry-events.ts"
 import { type SessionId, Sha256 } from "../../src/domain/session.ts"
 import { type WalkFiles } from "../../src/runtime/file-walk.ts"
 import {
-  type KeepRequest,
   type ListKeptRefs,
   type SnapshotKeeper,
 } from "../../src/program/snapshot-keeper.ts"
-import { type Restorer, type RestoreTarget } from "../../src/program/restore.ts"
+import { type KeepRequest } from "../../src/program/snapshot-keeping.ts"
+import { type Restorer } from "../../src/program/restore.ts"
+import { type RestoreTarget } from "../../src/program/restore-site.ts"
 import {
   Restored,
   type RestoreRefused,

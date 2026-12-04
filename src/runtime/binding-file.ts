@@ -16,7 +16,7 @@ import {
   writeSync,
 } from "node:fs"
 import { dirname } from "node:path"
-import { StateFileFailed } from "./state-files.ts"
+import { StateFileFailed } from "./state-file-failure.ts"
 
 /** The reason recorded when a thrown value carries no message. */
 const unknownReason = "unknown error"

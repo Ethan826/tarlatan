@@ -16,26 +16,24 @@ import { tmpdir } from "node:os"
 import {
   LedgerBound,
   LogPosition,
-  ProjectEvent,
   ProjectLogError,
   RulingAdded,
   TaskReviewChecked,
   TaskRulingAdded,
 } from "../../src/domain/events.ts"
+import { ProjectEvent } from "../../src/domain/project-event.ts"
 import { Revision, RulingId, TaskRulingId } from "../../src/domain/ids.ts"
 import { SessionId, Sha256 } from "../../src/domain/session.ts"
 import {
   decideStoreVersion,
-  formatNeeded,
   StoreNewer,
   StoreVersionNewer,
 } from "../../src/domain/store-version.ts"
+import { formatNeeded } from "../../src/domain/log-format.ts"
 import { openProjectLog } from "../../src/runtime/project-log.ts"
-import {
-  connectSqlite,
-  openWriter,
-  sqliteReason,
-} from "../../src/runtime/sqlite.ts"
+import { sqliteReason } from "../../src/runtime/sqlite.ts"
+import { connectSqlite } from "../../src/runtime/sqlite-store.ts"
+import { openWriter } from "../../src/runtime/sqlite-open.ts"
 import { versionOf } from "./store-version-fixtures.ts"
 
 const busyMillis = 50

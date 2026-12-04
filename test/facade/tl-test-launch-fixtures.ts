@@ -1,9 +1,9 @@
-import {
-  type Fixture,
-  makeFixture,
-  scriptOf,
-  unitCommand,
-} from "./tl-test-harness.ts"
+// Shared steps of the `tl-test` launch tests: a fixture whose one test file
+// runs a given body, and the bound on each test.
+// Split from tl-test-launch.test.ts; its full header is in
+// tl-test-launch.test.ts.
+import { scriptOf } from "./tl-test-harness.ts"
+import { type Fixture, makeFixture, unitCommand } from "./tl-test-fixture.ts"
 
 /** A fixture whose one test file, `t/a.test.mjs`, has `body` after the usual
  * imports. */

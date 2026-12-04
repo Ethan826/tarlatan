@@ -1,6 +1,8 @@
 // Every verdict `next` reports is the command rules' own (dogfood-14
 // owner ruling 2), with a back-up target whose tree was or was not kept,
 // and with a held back-up.
+// Split from next-verdicts.test.ts; its full header is in
+// next-verdicts-holds.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option } from "effect"
 import { Clients } from "../../src/domain/clients.ts"
@@ -9,11 +11,15 @@ import { GrantId, OpId } from "../../src/domain/ids.ts"
 import { Success } from "../../src/domain/outcomes.ts"
 import { RestoreIncomplete } from "../../src/domain/restore.ts"
 import { Roles } from "../../src/domain/roles.ts"
-import { BackUpToAttempt, BackUpToOpen } from "../../src/domain/session.ts"
+import {
+  BackUpToAttempt,
+  BackUpToOpen,
+} from "../../src/domain/session-commands.ts"
 import { backUp } from "../../src/program/back-up.ts"
 import { implement } from "../../src/program/implement.ts"
 import { statusObserved } from "../../src/program/status.ts"
-import { type Harness, withHarness } from "./session-harness.ts"
+import { withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import { append, opened, tranche } from "./session-steps.ts"
 import { verdictsAreAllowed } from "./next-verdicts-fixtures.ts"
 import { verdictOf, refusalsOf, backUpTo } from "./next-verdicts-steps.ts"

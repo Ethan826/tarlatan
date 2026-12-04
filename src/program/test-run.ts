@@ -23,33 +23,30 @@ import {
 import {
   checkEntryArguments,
   checkTestArguments,
-  commandEnvironment,
   type EntryArguments,
-  type Environment,
 } from "../features/test-arguments.ts"
+import {
+  commandEnvironment,
+  type Environment,
+} from "../features/test-environment.ts"
 import {
   classifyRun,
   didNotStartVerdict,
   refusedVerdict,
 } from "../features/test-outcome.ts"
 import { platformSignalNumbers } from "../runtime/test-events.ts"
-import {
-  type RunWatch,
-  runTestGroup,
-  watchInterruptions,
-} from "../runtime/test-group.ts"
+import { runTestGroup, watchInterruptions } from "../runtime/test-group.ts"
+import { type RunWatch } from "../runtime/test-group-types.ts"
 import {
   closeDescriptor,
   makeRunDirectory,
   openOutputFile,
   outputFileName,
   readOutputTail,
-  standardOutputSink,
 } from "../runtime/test-output.ts"
+import { standardOutputSink } from "../runtime/test-stdout.ts"
 import { inspectTestFile } from "../runtime/test-paths.ts"
 import { type Launched, launchedFrom } from "./test-run-launch.ts"
-export { printRun } from "./test-run-print.ts"
-export type { Printed } from "./test-run-print.ts"
 import { printRun } from "./test-run-print.ts"
 import type { Printed } from "./test-run-print.ts"
 

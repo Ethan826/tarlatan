@@ -1,18 +1,25 @@
+// Shared steps of the kept-snapshot tests: the refs kept under a session, their
+// commits and points, a keeper that finds a ref already taken, and a
+// repository nested in the worktree.
+// Split from kept-snapshots.test.ts; its full header is in
+// kept-snapshots-attempts.test.ts.
 import { Array as Arr, Effect, Match, Schema, String } from "effect"
 import { mkdirSync, writeFileSync } from "node:fs"
 import {
   Finished,
-  type ProjectEvent,
   ReportRecorded,
   SnapshotKept,
 } from "../../src/domain/events.ts"
-import { keptRefName, type KeptPoint } from "../../src/domain/kept-snapshots.ts"
+import { type ProjectEvent } from "../../src/domain/project-event.ts"
+import { keptRefName } from "../../src/domain/kept-snapshots.ts"
+import { type KeptPoint } from "../../src/domain/kept-points.ts"
 import type { ClientScript } from "../fixtures/clients/fake-client.ts"
 import { editing } from "./handoff-steps.ts"
 import type { SessionContext } from "../../src/program/session-context.ts"
-import { type KeepRequest } from "../../src/program/snapshot-keeper.ts"
+import { type KeepRequest } from "../../src/program/snapshot-keeping.ts"
 import { git } from "../runtime/git-repo.ts"
-import { eventsOf, type Harness } from "./session-harness.ts"
+import { eventsOf } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 
 /** The `SnapshotKept` events in the log, in order. */
 export const keptOf = (harness: Harness) =>

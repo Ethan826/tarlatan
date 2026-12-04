@@ -3,14 +3,17 @@
 // changed and the reports intact. `next` also hashes each state file once
 // (review 2 F4): a report replaced after its first read cannot give
 // `status`'s integrity list and the verdicts two answers.
+// Split from next-verdicts.test.ts; its full header is in
+// next-verdicts-holds.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Match, Option, Schema } from "effect"
 import { readdirSync, writeFileSync } from "node:fs"
 import { JudgedCommand, NextAllowed } from "../../src/domain/next.ts"
 import { implement } from "../../src/program/implement.ts"
-import { WorktreeUnready } from "../../src/program/session-context.ts"
+import { WorktreeUnready } from "../../src/program/session-git.ts"
 import { statusObserved } from "../../src/program/status.ts"
-import { type Harness, withHarness } from "./session-harness.ts"
+import { withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import { opened } from "./session-steps.ts"
 import { summaryOver, verdictsAreAllowed } from "./next-verdicts-fixtures.ts"
 import { varied, changesAVerdict, refusalsOf } from "./next-verdicts-steps.ts"

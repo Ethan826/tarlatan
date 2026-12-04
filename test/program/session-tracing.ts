@@ -6,26 +6,20 @@ import { expect } from "@effect/vitest"
 import { Effect, Option } from "effect"
 import type {
   PositionMoved,
-  ProjectEvent,
   ProjectLog,
   ProjectLogError,
 } from "../../src/domain/events.ts"
-import {
-  LedgerError,
-  type LedgerRow,
-  type LedgerStore,
-} from "../../src/domain/ledger.ts"
-import { GitCommandFailed } from "../../src/domain/worktree.ts"
+import type { ProjectEvent } from "../../src/domain/project-event.ts"
+import { LedgerError, type LedgerStore } from "../../src/domain/ledger.ts"
+import { type LedgerRow } from "../../src/domain/ledger-rows.ts"
+import { GitCommandFailed } from "../../src/domain/worktree-errors.ts"
+import { startGit } from "../../src/runtime/git.ts"
 import {
   type GitInvocation,
-  startGit,
   type StartGit,
-} from "../../src/runtime/git.ts"
-import {
-  type StateFiles,
-  StateFileFailed,
-  stateFiles,
-} from "../../src/runtime/state-files.ts"
+} from "../../src/runtime/git-runners.ts"
+import { type StateFiles, stateFiles } from "../../src/runtime/state-files.ts"
+import { StateFileFailed } from "../../src/runtime/state-file-failure.ts"
 
 /** Failures a test injects; each fires on the first write it matches, once. */
 export interface Injections {

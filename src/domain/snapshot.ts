@@ -13,19 +13,7 @@
 import { Schema } from "effect"
 import { TreeEntry } from "./attributes.ts"
 import { Revision } from "./ids.ts"
-import { GitText } from "./worktree.ts"
-export {
-  WalkedChild,
-  GitlinkInBase,
-  NestedRepository,
-  SpecialFile,
-  WalkUnreadable,
-  PreflightFinding,
-  SnapshotPreflightRefused,
-  WalkInto,
-  WalkFound,
-  WalkStep,
-} from "./snapshot-preflight.ts"
+import { GitText } from "./git-text.ts"
 
 /** A SHA-1 blob id computed in-process: 40 lowercase hexadecimal digits. */
 export const BlobHex = Schema.String.check(Schema.isPattern(/^[0-9a-f]{40}$/))

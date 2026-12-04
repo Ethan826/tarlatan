@@ -7,7 +7,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { existsSync, mkdirSync, writeFileSync } from "node:fs"
-import type { RunGit } from "../../src/runtime/git.ts"
+import type { RunGit } from "../../src/runtime/git-runners.ts"
 import { revParseArgs } from "../../src/runtime/worktree.ts"
 import {
   cleanRun,

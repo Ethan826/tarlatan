@@ -1,3 +1,7 @@
+// The reviewer's launch environment: `HOME` and `CODEX_HOME` set for the
+// reviewer from a parent without them, and the ruling-2 launch.
+// Split from review-environment.test.ts; its full header is in
+// review-environment-refusals.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option } from "effect"
 import { codexReviewArgv } from "../../src/domain/profiles.ts"
@@ -13,11 +17,9 @@ import {
   reviewed,
   sessionIdOf,
 } from "./handoff-steps.ts"
-import {
-  type Harness,
-  repositoryHarnessMillis,
-  withHarness,
-} from "./session-harness.ts"
+import { withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 import { opened } from "./session-steps.ts"
 
 /**

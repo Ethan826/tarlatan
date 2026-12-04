@@ -9,18 +9,16 @@ import { Array as Arr, Effect, Exit, Schema, String as Str } from "effect"
 import { readdirSync } from "node:fs"
 import { Clients } from "../../src/domain/clients.ts"
 import {
-  type ProjectEvent,
   TaskReviewIntended,
   TaskReviewLaunched,
   TaskReviewRecorded,
   Waived,
   WorktreeClean,
 } from "../../src/domain/events.ts"
+import { type ProjectEvent } from "../../src/domain/project-event.ts"
 import { WaiverId } from "../../src/domain/ids.ts"
-import {
-  type TaskReviewContext,
-  taskReview,
-} from "../../src/program/task-review.ts"
+import { taskReview } from "../../src/program/task-review.ts"
+import type * as taskContext from "../../src/program/task-review-context.ts"
 import type { TaskStatusContext } from "../../src/program/task-status.ts"
 import {
   type ReadUncommitted,
@@ -32,7 +30,8 @@ import { readRegularFile } from "../../src/runtime/regular-file-read.ts"
 import { readWorktreeEntry } from "../../src/program/worktree-entries.ts"
 import { emptyHome } from "../runtime/git-repo.ts"
 import type { ClientScript } from "../fixtures/clients/fake-client.ts"
-import { eventsOf, type Harness } from "./session-harness.ts"
+import { eventsOf } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import { append, failsWith } from "./session-steps.ts"
 
 /**
@@ -61,7 +60,7 @@ export const realUncommitted: ReadUncommitted = readUncommittedWith(
 export const reviewContext = (
   harness: Harness,
   readUncommitted: ReadUncommitted = cleanWorktree,
-): TaskReviewContext => ({
+): taskContext.TaskReviewContext => ({
   capabilities: {
     ...harness.context.capabilities,
     inspectPath,

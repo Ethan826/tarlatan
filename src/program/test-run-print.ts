@@ -8,7 +8,7 @@ import {
   unlessInterrupted,
   unprintedExitCode,
 } from "../features/test-outcome.ts"
-import { printDeadlineSeconds, type TextSink } from "../runtime/test-output.ts"
+import { printDeadlineSeconds, type TextSink } from "../runtime/test-stdout.ts"
 
 /**
  * What `tl-test` prints: the name it gives, the output's tail, and the

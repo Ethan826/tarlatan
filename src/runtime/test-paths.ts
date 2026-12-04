@@ -15,8 +15,6 @@ import {
 } from "../domain/test-runs.ts"
 import { reasonOf } from "./test-launch-text.ts"
 
-export { readLaunchText } from "./test-launch-text.ts"
-
 /** What lstat says of one path, without following a link there. */
 export interface PathEntry {
   readonly link: boolean

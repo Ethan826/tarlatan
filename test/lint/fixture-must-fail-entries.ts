@@ -1,3 +1,5 @@
+// The lint fixtures' must-fail table for the entry files: the rules and
+// messages each fixture under `src/facade` must raise, by line.
 import { type Expected } from "./fixture-expectations.ts"
 
 export const mustFailEntries: Record<string, ReadonlyArray<Expected>> = {

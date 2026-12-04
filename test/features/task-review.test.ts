@@ -8,7 +8,7 @@
 // printed failure names the brief's copy in place of the brief (F2).
 import { describe, it, expect } from "@effect/vitest"
 import { Option, Result } from "effect"
-import { recordedFindings } from "../../src/features/task-review.ts"
+import { recordedFindings } from "../../src/features/task-review-log.ts"
 import {
   RateLimited,
   Crashed,

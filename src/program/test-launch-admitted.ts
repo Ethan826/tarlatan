@@ -35,8 +35,8 @@ import type {
 } from "../format/claude-settings.ts"
 import type { TestCommandRefused } from "../format/claude-test-settings.ts"
 import type { TestBrief } from "../format/test-brief.ts"
-import type { StateFileFailed } from "../runtime/state-files.ts"
-import { type AdmittedLaunch, nothingAdmitted } from "./attempt.ts"
+import type { StateFileFailed } from "../runtime/state-file-failure.ts"
+import { type AdmittedLaunch, nothingAdmitted } from "./launch-plan.ts"
 import type { SessionContext } from "./session-context.ts"
 import {
   type CheckedTestLaunch,
@@ -44,7 +44,6 @@ import {
   testBriefOf,
   type TestLaunchRefusal,
 } from "./test-launch.ts"
-export { removedScratch } from "./test-scratch-removal.ts"
 import { removedScratch } from "./test-scratch-removal.ts"
 import { launchFilesWritten, profilePublished } from "./test-launch-writing.ts"
 

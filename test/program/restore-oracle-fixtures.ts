@@ -1,3 +1,5 @@
+// Shared steps of the restore oracle: the grammar of generated states, writing
+// a state, and the ignored and kept files it reports.
 import { expect } from "@effect/vitest"
 import { Array as Arr, Effect, Schema } from "effect"
 import {
@@ -25,14 +27,10 @@ import { top } from "./restore-fixtures.ts"
 /**
  * A plain path's kind: 0 absent, 1 v1, 2 v2, 3 executable v1, 4 a link to `a`.
  */
-export const PlainKind = Schema.Int.check(
-  Schema.isBetween({ minimum: 0, maximum: 4 }),
-)
+const PlainKind = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 4 }))
 
 /** `e`'s kind: 0 absent, 1 a file, 2 a directory holding `e/z`. */
-export const EKind = Schema.Int.check(
-  Schema.isBetween({ minimum: 0, maximum: 2 }),
-)
+const EKind = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 2 }))
 
 /** One state of the grammar. */
 export const GrammarState = Schema.Struct({
@@ -51,7 +49,7 @@ export const GrammarState = Schema.Struct({
 export type GrammarState = typeof GrammarState.Type
 
 /** Writes one plain path of `kind` under `root`. */
-export const writePlain = (root: string, path: string, kind: number) => {
+const writePlain = (root: string, path: string, kind: number) => {
   const full = `${root}/${path}`
   const parent = path.includes("/")
     ? `${root}/${path.split("/")[0] ?? ""}`
@@ -109,14 +107,14 @@ export const ignoredFiles = (setting: Setting) =>
   )
 
 /** The paths of a NUL-separated listing. */
-export const listedPaths = (text: string): ReadonlyArray<string> =>
+const listedPaths = (text: string): ReadonlyArray<string> =>
   text.split("\0").filter((path) => path !== "")
 
 /**
  * The regular file at `path` under `root` with its text, or nothing when it is
  * not one.
  */
-export const regularFileAt = (
+const regularFileAt = (
   root: string,
   path: string,
 ): ReadonlyArray<{ readonly path: string; readonly text: string }> => {

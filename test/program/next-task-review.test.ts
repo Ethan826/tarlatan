@@ -15,14 +15,16 @@ import {
   NextSummary,
 } from "../../src/domain/next.ts"
 import { RestoreIncomplete } from "../../src/domain/restore.ts"
-import { Implement, TaskReview } from "../../src/domain/session.ts"
+import { Implement } from "../../src/domain/session.ts"
+import { TaskReview } from "../../src/domain/session-commands.ts"
 import { renderNext } from "../../src/format/next.ts"
 import { backUp } from "../../src/program/back-up.ts"
 import { implement } from "../../src/program/implement.ts"
 import { next } from "../../src/program/next.ts"
 import type { StatusContext } from "../../src/program/status-context.ts"
 import { regularFilePresent } from "../../src/runtime/file-presence.ts"
-import { type Harness, withHarness } from "./session-harness.ts"
+import { withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import { opened } from "./session-steps.ts"
 
 /** `next`'s summary over `context`. */

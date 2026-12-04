@@ -9,15 +9,17 @@ import { utf8Bytes } from "../../src/program/client-output.ts"
 import { implementerEnded, interruptedAttempt } from "./interrupted-attempt.ts"
 import {
   cli,
-  type CliRun,
-  configOf,
-  endToEndMillis,
   failureTag,
-  type Layout,
   openedSession,
   succeeded,
+} from "./production-harness-run.ts"
+import {
+  type CliRun,
+  configOf,
+  type Layout,
   withLayout,
-} from "./production-harness.ts"
+} from "./production-harness-layout.ts"
+import { endToEndMillis } from "./production-harness-clients.ts"
 
 /** The UTF-8 byte order mark: EF BB BF. */
 const markBytes = [0xef, 0xbb, 0xbf]

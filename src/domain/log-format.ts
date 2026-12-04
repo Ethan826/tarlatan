@@ -173,7 +173,7 @@ export const batchFormat = (events: ReadonlyArray<ProjectEvent>): LogFormat =>
  * at least 2 and above `present`, and none otherwise, so a batch of
  * format 1 leaves a log at 0 or 1 as it is, a v0.2 event never raises a
  * log at 2, and no append lowers a version. `present` is a version this
- * release appends to (0 up to `knownLogVersion`).
+ * release appends to (0 up to {@link domain/store-version!knownLogVersion}).
  */
 export const raisedLogVersion = (
   present: number,

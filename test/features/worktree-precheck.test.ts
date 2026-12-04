@@ -9,7 +9,7 @@ import {
   WorktreeBranchExists,
   WorktreePathExists,
   WorktreePathNotAbsolute,
-} from "../../src/domain/worktree.ts"
+} from "../../src/domain/worktree-errors.ts"
 import {
   refuseExistingBranch,
   refuseExistingPath,

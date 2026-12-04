@@ -1,8 +1,27 @@
+// `back-up` over a real repository (v0.2.0 design, "Back-up", "The restore";
+// dogfood-8c owner rulings 1, 5 to 9). A back-up to an implementation restores
+// its kept end tree exactly, keeps an ignored file, moves neither HEAD nor the
+// base, and a later launch writes new refs under a fresh opId; one to a
+// correction restores its kept end tree, not its start; one to a review
+// restores the tree it was given even when the reviewer changed the worktree,
+// and `correct` runs on it; `back-up open` restores the open tree, also over
+// the files an implementer changed before it crashed. A back-up to a review
+// puts that review's findings draft back for the owner; when that write fails,
+// the session stays held and the rerun writes it. A back-up from a rejected
+// review to the earlier implementation clears the rejection. A back-up refunds
+// the corrections it supersedes, or keeps them counted with `--keep-count`,
+// which the next `correct` shows. After a back-up to an earlier review R1, the
+// next correction, `overrule` and `close --unconverged` are decided on R1, not
+// on a later review, and rulings made after R1 stay in force. An unremovable
+// path holds the session, moves nothing, shows in status, and `close
+// --abandoned` closes with the refs kept; a pre-check refusal appends nothing
+// and leaves the files as they were.
 // A back-up over a real repository to an implementation restores its kept
 // end tree exactly, keeps an ignored file, moves neither HEAD nor the
 // base, and a later launch writes new refs under a fresh opId; one to a
 // review restores the tree it was given even when the reviewer changed
-// the worktree; `back-up open` restores the open tree, also over the files
+// the worktree; one to a correction restores its kept end tree, not its
+// start; `back-up open` restores the open tree, also over the files
 // an implementer changed before it crashed (v0.2.0 design, "Back-up", "The
 // restore"; dogfood-8c owner rulings 1, 5 to 9).
 import { describe, expect, it } from "@effect/vitest"
@@ -15,17 +34,13 @@ import {
   String as Str,
 } from "effect"
 import { existsSync, readFileSync, writeFileSync } from "node:fs"
-import { BackUpToOpen, Intended } from "../../src/domain/events.ts"
+import { Intended } from "../../src/domain/events.ts"
 import { Revision } from "../../src/domain/ids.ts"
 import { Success } from "../../src/domain/outcomes.ts"
 import { Roles } from "../../src/domain/roles.ts"
-import {
-  AwaitingHandoff,
-  OpenNoAttempt,
-} from "../../src/domain/session-state.ts"
+import { AwaitingHandoff } from "../../src/domain/session-state.ts"
 import { foldSession } from "../../src/features/session.ts"
 import { correct } from "../../src/program/correct.ts"
-import { claudeCrash } from "../fixtures/clients/claude-crash.ts"
 import * as codexFindings from "../fixtures/clients/codex-review-findings.ts"
 import { git } from "../runtime/git-repo.ts"
 import {
@@ -33,17 +48,13 @@ import {
   afterImplement,
   corrected,
   eventsWhere,
-  implemented,
   ownerFindings,
   reviewed,
 } from "./handoff-steps.ts"
-import {
-  eventsOf,
-  type Harness,
-  repositoryHarnessMillis,
-  withHarness,
-} from "./session-harness.ts"
-import { opened, refusedFor } from "./session-steps.ts"
+import { eventsOf, withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { repositoryHarnessMillis } from "./session-harness-constants.ts"
+import { refusedFor } from "./session-steps.ts"
 import {
   ignoreRules,
   implementedGreeting,
@@ -145,73 +156,6 @@ const restoresReviewedTree = (harness: Harness) =>
     expect(correction.outcome).toEqual(new Success())
   })
 
-const restoresOpenTree = (harness: Harness) =>
-  Effect.gen(function* () {
-    const path = harness.worktree.path
-    writeFileSync(`${path}/draft.txt`, "the owner's draft\n")
-    yield* afterImplement(harness)
-    expect(greeting(harness)).toBe(implementedGreeting)
-    const open = yield* keptOf(harness, "open")
-    yield* backedUpTo(harness, new BackUpToOpen())
-    expect(yield* snapshotNow(harness)).toBe(open.tree)
-    expect(greeting(harness)).toBe("Hello.\n")
-    expect(readFileSync(`${path}/draft.txt`, "utf8")).toBe(
-      "the owner's draft\n",
-    )
-    expect(Revision.make(yield* git(path, "rev-parse", "HEAD"))).toBe(
-      harness.base,
-    )
-    expect(foldSession(yield* eventsOf(harness)).state).toBeInstanceOf(
-      OpenNoAttempt,
-    )
-  })
-
-/** The text the crashing implementer leaves half written in `greeting.txt`. */
-const halfWrittenGreeting = "Half written.\n"
-
-/**
- * An implementer that rewrites `greeting.txt` and adds a file, then is killed
- * before any result.
- */
-const crashAfterEditing = {
-  ...claudeCrash,
-  alongside: (launch: { readonly cwd: string }) => {
-    writeFileSync(`${launch.cwd}/greeting.txt`, halfWrittenGreeting)
-    writeFileSync(`${launch.cwd}/scratch.txt`, "left behind\n")
-  },
-}
-
-const restoresOpenAfterCrash = (harness: Harness) =>
-  Effect.gen(function* () {
-    const path = harness.worktree.path
-    yield* opened(harness)
-    const open = yield* keptOf(harness, "open")
-    yield* Effect.exit(implemented(harness, crashAfterEditing))
-    const crashed = yield* launchedAt(harness, Roles.Implementer, 0)
-    const crashedState = foldSession(yield* eventsOf(harness)).state
-    expect(crashedState).toMatchObject({
-      _tag: "AwaitingHandoff",
-      opId: crashed.opId,
-      usable: false,
-    })
-    expect(greeting(harness)).toBe(halfWrittenGreeting)
-    expect(yield* snapshotNow(harness)).not.toBe(open.tree)
-    const result = yield* backedUpTo(harness, new BackUpToOpen())
-    expect(result).toMatchObject({
-      _tag: "BackedUp",
-      target: new BackUpToOpen(),
-    })
-    expect(yield* snapshotNow(harness)).toBe(open.tree)
-    expect(greeting(harness)).toBe("Hello.\n")
-    expect(existsSync(`${path}/scratch.txt`)).toBe(false)
-    expect(Revision.make(yield* git(path, "rev-parse", "HEAD"))).toBe(
-      harness.base,
-    )
-    expect(foldSession(yield* eventsOf(harness)).state).toBeInstanceOf(
-      OpenNoAttempt,
-    )
-  })
-
 describe("back-up over a real repository", () => {
   it.effect(
     "to an implementation restores its kept end tree exactly, keeps " +
@@ -229,17 +173,6 @@ describe("back-up over a real repository", () => {
     "to a review restores the tree it was given though the reviewer " +
       "changed the worktree, and correct then runs",
     () => withHarness({ repository: true }, restoresReviewedTree),
-    repositoryHarnessMillis,
-  )
-  it.effect(
-    "to the open restores the open tree and returns to OpenNoAttempt",
-    () => withHarness({ repository: true }, restoresOpenTree),
-    repositoryHarnessMillis,
-  )
-  it.effect(
-    "to the open from a crashed implement restores the open tree over the " +
-      "files the implementer left",
-    () => withHarness({ repository: true }, restoresOpenAfterCrash),
     repositoryHarnessMillis,
   )
 })

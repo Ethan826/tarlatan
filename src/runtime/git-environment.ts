@@ -3,7 +3,7 @@
 // that adds an index file, with the runners built over an injected start.
 // It starts no process; git.ts holds the one `spawn` call.
 import type { Effect } from "effect"
-import type { GitCommandFailed } from "../domain/worktree.ts"
+import type { GitCommandFailed } from "../domain/worktree-errors.ts"
 import type {
   GitInvocation,
   RunGit,
@@ -157,7 +157,7 @@ export const snapshotGitWith =
  * A runner over `start` that puts the clean overrides before each command's
  * args and runs it with `env`.
  */
-export const overriddenWith =
+const overriddenWith =
   <Output>(
     start: (
       invocation: GitInvocation,

@@ -1,3 +1,5 @@
+// The `TaskReview` command's rules: allowed in any state and never through the
+// waiver step, refused without the lock, a passing check or a pin.
 import { describe, it, expect } from "@effect/vitest"
 import { foldSession } from "../../src/features/session.ts"
 import {
@@ -8,7 +10,7 @@ import {
 } from "../../src/features/command-rules.ts"
 import { Schema, Array as Arr } from "effect"
 import { memberName } from "../../src/domain/member-name.ts"
-import { TaskReview } from "../../src/domain/session.ts"
+import { TaskReview } from "../../src/domain/session-commands.ts"
 import {
   codex,
   implemented,

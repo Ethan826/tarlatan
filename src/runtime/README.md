@@ -110,7 +110,7 @@ When the command could not start and the holder's exit is still unreported two s
 
 ## Module layout
 
-A module over 250 lines is split into modules beside it, and the original keeps exporting every name it exported before.
+A module over 250 lines is split into modules beside it, and each name is imported from the module that defines it.
 
 - Ledger: [`ledger-tables.ts`](ledger-tables.ts) holds the table names and their SQL, [`ledger-codec.ts`](ledger-codec.ts) the error mapping and row codecs, and [`ledger-append.ts`](ledger-append.ts) the append of one row.
 - Project log: [`project-log-codec.ts`](project-log-codec.ts) holds the error mapping and codecs, and [`project-log-append.ts`](project-log-append.ts) the conditional append.
@@ -124,4 +124,5 @@ A module over 250 lines is split into modules beside it, and the original keeps 
 - Codex home: [`codex-home-entry.ts`](codex-home-entry.ts) holds the read of one entry.
 - Task paths: [`task-path-resolution.ts`](task-path-resolution.ts) holds the link walk of a task path.
 - Test runs: [`test-group-types.ts`](test-group-types.ts), [`test-group-request.ts`](test-group-request.ts) and [`test-group-channel.ts`](test-group-channel.ts) hold the shapes, the request and the report channel of a run's group, [`test-ending.ts`](test-ending.ts) what a run has learned of its end, [`test-grace.ts`](test-grace.ts) the waits of its end, [`test-stdout.ts`](test-stdout.ts) stdout as a sink, [`test-launch-text.ts`](test-launch-text.ts) the launch file's text, [`launch-path-resolution.ts`](launch-path-resolution.ts) the real-path walk, and [`launch-entry-identity.ts`](launch-entry-identity.ts) an entry's identity.
+- Thrown values: [`thrown-reason.ts`](thrown-reason.ts) holds `reasonOf`, the message of a thrown value, which the `tl-test` output modules share.
 - Declarations: [`node-child-process.d.ts`](node-child-process.d.ts), [`node-fs-entries.d.ts`](node-fs-entries.d.ts), [`node-fs-io.d.ts`](node-fs-io.d.ts) and [`node-net-crypto-util-path.d.ts`](node-net-crypto-util-path.d.ts) declare the Node modules the layer uses, each module in several `declare module` blocks that TypeScript merges.

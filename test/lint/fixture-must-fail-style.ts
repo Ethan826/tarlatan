@@ -1,3 +1,6 @@
+// The lint fixtures' must-fail table for style rules: magic numbers, nested
+// callbacks, JSON, async, `Schema.decode`, layer imports, `Schema.Literal`,
+// bare closed-vocabulary names and running Effects in tests, by fixture.
 import {
   type Expected,
   bareName,

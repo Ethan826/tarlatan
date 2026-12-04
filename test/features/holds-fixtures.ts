@@ -1,10 +1,12 @@
+// Shared events of the hold tests: each kind of hold, its creation and release,
+// and the revision and head they carry.
 import { Revision, TrancheId, LedgerSeq, OpId } from "../../src/domain/ids.ts"
 import {
-  ProjectEvent,
   type LoggedEvent,
   LogPosition,
   HoldCreated,
 } from "../../src/domain/events.ts"
+import { ProjectEvent } from "../../src/domain/project-event.ts"
 import { Array as Arr, Option } from "effect"
 import { holdsOf } from "../../src/features/holds.ts"
 import {
@@ -24,7 +26,7 @@ export const rev = Revision.make("a".repeat(40))
 
 export const head = Revision.make("b".repeat(40))
 
-export const logged = (
+const logged = (
   events: ReadonlyArray<ProjectEvent>,
 ): ReadonlyArray<LoggedEvent> =>
   Arr.map(events, (event, i) => ({ position: LogPosition.make(i + 1), event }))

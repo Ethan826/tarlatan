@@ -12,7 +12,7 @@ import { SessionId, Sha256 } from "../../src/domain/session.ts"
 import {
   TaskFilePresent,
   TaskStatusReport,
-} from "../../src/domain/task-review.ts"
+} from "../../src/domain/task-status.ts"
 import { TaskRulingShown } from "../../src/domain/task-rulings.ts"
 import { taskReviewCheckLines } from "../../src/format/task-review-check.ts"
 import { renderTaskStatus } from "../../src/format/task-status.ts"

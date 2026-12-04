@@ -1,7 +1,9 @@
 // In one assisted cycle (plan "Slice A2", assisted-cycle) the review
-// snapshots the implementer's and the corrector's trees; the owner's
-// findings file is the first review's draft, copied as it is, and the
-// second review, which finds nothing, drafts an empty list.
+// snapshots the implementer's and the corrector's trees; each handoff records
+// its role, attestation and findings hash; the owner's findings file is the
+// first review's draft, and the second review drafts an empty list.
+// Split from assisted-cycle.test.ts; its full header is in
+// assisted-cycle-batches.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option, Result, Schema } from "effect"
 import { readFileSync } from "node:fs"
@@ -18,15 +20,13 @@ import {
   decodeFindingsBlock,
   renderFindingsDraft,
 } from "../../src/format/findings.ts"
-import { sha256Of } from "../../src/runtime/state-files.ts"
+import { sha256Of } from "../../src/runtime/state-file-publish.ts"
 import * as codexFindings from "../fixtures/clients/codex-review-findings.ts"
 import { git } from "../runtime/git-repo.ts"
 import { draftPathOf, eventsWhere, findingsFileOf } from "./handoff-steps.ts"
-import {
-  type Harness,
-  repositoryHarnessMillis,
-  withHarness,
-} from "./session-harness.ts"
+import { withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 import { text, cycle } from "./assisted-cycle-fixtures.ts"
 
 const snapshotTrees = (harness: Harness) =>
@@ -84,6 +84,14 @@ const handoffRecords = (harness: Harness) =>
     )
   })
 
+// Owner ruling (2026-11-20, R06 follow-up): each cycle test runs a whole
+// cycle on a real repository, so it gets a named, provisional budget, the
+// value of `endToEndMillis` (production-harness.ts). The focused review
+// saw the first test take 5,053 ms under Vitest's 5,000 ms default while
+// docs and check ran beside the suite. Investigate if a run comes close
+// to this limit. Since dogfood-6e (owner ruling of 2026-11-27) that
+// budget is the repository harness's `repositoryHarnessMillis`, the same
+// 60,000 ms, which every test over a real repository harness uses.
 describe("the assisted cycle with fake clients over a real repository", () => {
   it.effect(
     "reviews the snapshot trees of the implementer's and the corrector's edits",

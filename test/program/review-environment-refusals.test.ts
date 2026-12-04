@@ -9,6 +9,15 @@
 // F10). Each refusal has its own typed failure, launches nothing and
 // appends nothing; implement still launches under the mismatched pin. A
 // review the rules refuse never makes the Codex home.
+
+// The reviewer's controlled environment (dogfood-9 owner rulings 1 to 5):
+// before the rules and before anything is staged, a configured Codex pin
+// other than the verified one refuses the review; once the rules allow it
+// and before admission, a contaminated Codex home and a missing or linked
+// reviewer login each refuse it (finding F10). Each refusal has its own
+// typed failure, launches nothing and appends nothing; implement still
+// launches under the mismatched pin. A review the rules refuse never makes
+// the Codex home.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Exit, Option, Schema } from "effect"
 import { existsSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
@@ -26,13 +35,9 @@ import type { SessionContext } from "../../src/program/session-context.ts"
 import { claudeSuccess } from "../fixtures/clients/claude-success.ts"
 import { codexReviewClean } from "../fixtures/clients/codex-review-clean.ts"
 import { afterImplement } from "./handoff-steps.ts"
-import {
-  eventsOf,
-  type Harness,
-  pins,
-  repositoryHarnessMillis,
-  withHarness,
-} from "./session-harness.ts"
+import { eventsOf, withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { pins, repositoryHarnessMillis } from "./session-harness-constants.ts"
 import { failsWith, opened, refusedFor } from "./session-steps.ts"
 
 /** A Codex version the review profile was not verified on. */

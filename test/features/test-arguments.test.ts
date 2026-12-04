@@ -8,8 +8,8 @@ import {
   compileTestPatterns,
   testFileRefusal,
   checkEntryArguments,
-  commandEnvironment,
 } from "../../src/features/test-arguments.ts"
+import { commandEnvironment } from "../../src/features/test-environment.ts"
 import { TestRefusalReasons } from "../../src/domain/test-runs.ts"
 import { Result, Option } from "effect"
 import { reasonOf, spec } from "./test-arguments-fixtures.ts"

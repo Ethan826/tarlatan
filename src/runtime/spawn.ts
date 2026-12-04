@@ -39,16 +39,6 @@ import {
 } from "./raw-output.ts"
 import { stdoutLines } from "./stdout-lines.ts"
 
-export type {
-  ClientLaunch,
-  RawFileCalls,
-  ReadStartTime,
-  RunningClient,
-  StartClient,
-} from "./client-launch.ts"
-export { RawOutputFailed } from "./client-launch.ts"
-export { localRawFile } from "./raw-output.ts"
-
 /** The pipes of a started client: no input, piped stdout and stderr. */
 const clientStdio = ["ignore", "pipe", "pipe"] as const
 

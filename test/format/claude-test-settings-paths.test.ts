@@ -1,3 +1,8 @@
+// `claudeTestSettings` refuses a grant a denial would cover, also when it is
+// written in another case or through the Data volume (by device and inode),
+// and a path with a dot component; the template's own rule is left untouched.
+// Split from claude-test-settings.test.ts; its full header is in
+// claude-test-settings.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Option, Result } from "effect"
 import type { RecordedGitIdentity } from "../../src/domain/session.ts"

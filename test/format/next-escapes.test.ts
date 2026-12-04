@@ -1,3 +1,7 @@
+// `renderNext` with unsafe characters: a lone surrogate and U+FFFD print
+// differently, the next tests' sources are ASCII, a missing state's paths are
+// printed safely, and `--json` keeps the original values.
+// Split from next.test.ts; its full header is in next.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option, Schema, String as Str } from "effect"
 import { readFileSync } from "node:fs"

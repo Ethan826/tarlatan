@@ -1,8 +1,8 @@
+// `rounds grant` at the safe-integer bound: the largest grant that keeps the
+// limit exact is allowed, and any larger one is refused.
 import { describe, it, expect } from "@effect/vitest"
-import {
-  maxCorrections,
-  RoundsLimitUnsafe,
-} from "../../src/features/command-rules.ts"
+import { RoundsLimitUnsafe } from "../../src/features/command-rules.ts"
+import { maxCorrections } from "../../src/features/correction-limit.ts"
 import { decide, ok, refusals, twiceCorrected } from "./command-fixtures.ts"
 import { grant, limitOf } from "./command-rounds-fixtures.ts"
 import { opened, closed } from "./session-fixtures.ts"

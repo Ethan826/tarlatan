@@ -13,7 +13,7 @@ import {
   RunGroupSurvived,
   RunStoppedForInterruption,
   type EndedRun,
-} from "../../src/domain/test-runs.ts"
+} from "../../src/domain/test-holder.ts"
 import { Option } from "effect"
 import { classifyRun } from "../../src/features/test-outcome.ts"
 import { exited, posixSignals } from "./test-outcome-fixtures.ts"

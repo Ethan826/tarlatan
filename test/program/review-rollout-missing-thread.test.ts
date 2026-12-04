@@ -1,3 +1,7 @@
+// A review records its rollout missing when the stream names two threads, a
+// thread id holds a separator, or its copy cannot be published.
+// Split from review-rollout-missing.test.ts; its full header is in
+// review-rollout-missing-walk.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option, String } from "effect"
 import { existsSync } from "node:fs"
@@ -14,12 +18,9 @@ import {
   otherThreadId,
   withStarts,
 } from "./review-rollout-fixtures.ts"
-import {
-  type Harness,
-  logBatch,
-  repositoryHarnessMillis,
-  withHarness,
-} from "./session-harness.ts"
+import { logBatch, withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 
 const twoThreadsMissing = (harness: Harness) =>
   Effect.gen(function* () {

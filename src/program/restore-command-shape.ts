@@ -2,7 +2,8 @@
 // finds its kept snapshot, its result events and its errors. Apart from
 // the order itself, which only runs them.
 import type { Effect, Option } from "effect"
-import type { ProjectEvent, SnapshotKept } from "../domain/events.ts"
+import type { SnapshotKept } from "../domain/events.ts"
+import type { ProjectEvent } from "../domain/project-event.ts"
 import type {
   RestoreIncomplete,
   RestoreRefused,
@@ -14,8 +15,8 @@ import type {
   RestoreRequest,
   SessionState,
 } from "../domain/session-state.ts"
-import type { CommandChecks } from "../features/command-rules.ts"
-import type { StateFileFailed } from "../runtime/state-files.ts"
+import type { CommandChecks } from "../features/command-checks.ts"
+import type { StateFileFailed } from "../runtime/state-file-failure.ts"
 
 /**
  * What a restore command brings for finding and requesting its kept

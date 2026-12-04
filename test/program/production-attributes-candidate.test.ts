@@ -5,6 +5,8 @@
 // session, not the base the worktree was created at (batch review B07). A
 // HEAD that moved since the session opened refuses the launch (owner
 // ruling of 2026-11-23).
+// Split from production-attributes.test.ts; its full header is in
+// production-attributes.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Schema } from "effect"
 import { existsSync, writeFileSync } from "node:fs"
@@ -13,14 +15,13 @@ import { commitAttributes } from "./attribute-fixtures.ts"
 import { commitFile, markerScript } from "./git-hazard-fixtures.ts"
 import {
   cli,
-  endToEndMillis,
   failureTag,
-  type Layout,
   openedSession,
-  recorded,
   succeeded,
-  withLayout,
-} from "./production-harness.ts"
+} from "./production-harness-run.ts"
+import { endToEndMillis } from "./production-harness-clients.ts"
+import { type Layout, withLayout } from "./production-harness-layout.ts"
+import { recorded } from "./production-harness-ledger.ts"
 import { waxwingLine, allowing } from "./production-attributes-fixtures.ts"
 
 /**

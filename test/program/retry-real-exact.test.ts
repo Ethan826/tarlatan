@@ -1,3 +1,6 @@
+// `retry` over a real repository: it restores the ended attempt exactly, and a
+// pre-check refusal appends nothing and leaves the files as they were.
+// Split from retry.test.ts; its full header is in retry-held-refusals.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import {
   Array as Arr,
@@ -10,25 +13,22 @@ import {
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import {
   Intended,
-  type ProjectEvent,
   RetryRequested,
   SnapshotKept,
 } from "../../src/domain/events.ts"
+import { type ProjectEvent } from "../../src/domain/project-event.ts"
 import { OpId, Revision } from "../../src/domain/ids.ts"
-import { KeptAtStart } from "../../src/domain/kept-snapshots.ts"
+import { KeptAtStart } from "../../src/domain/kept-points.ts"
 import { OpenNoAttempt } from "../../src/domain/session-state.ts"
 import { foldSession } from "../../src/features/session.ts"
 import { RetryRefused } from "../../src/program/session-errors.ts"
-import type { GitInvocation } from "../../src/runtime/git.ts"
+import type { GitInvocation } from "../../src/runtime/git-runners.ts"
 import { git } from "../runtime/git-repo.ts"
 import { commandOf } from "./session-tracing.ts"
 import { implemented } from "./handoff-steps.ts"
-import {
-  eventsOf,
-  type Harness,
-  repositoryHarnessMillis,
-  withHarness,
-} from "./session-harness.ts"
+import { eventsOf, withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 import { failsWith } from "./session-steps.ts"
 import { retried, endedImplement, failureOf } from "./retry-fixtures.ts"
 

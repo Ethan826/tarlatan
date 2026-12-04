@@ -8,7 +8,7 @@
 import { Database } from "bun:sqlite"
 import { Effect, Schema } from "effect"
 import { existsSync } from "node:fs"
-import { keepWalFiles } from "../../src/runtime/sqlite.ts"
+import { keepWalFiles } from "../../src/runtime/sqlite-wal.ts"
 
 /** Runs `use` on a fresh raw connection to `path` that keeps the WAL files,
  * then closes it. */

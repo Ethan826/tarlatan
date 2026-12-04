@@ -1,7 +1,9 @@
 // The state and the target are judged from the log before a worktree
 // check that cannot run (owner finding F1); a back-up or rerun without
-// `--attest` is refused; the rerun appends no request and one result; a
-// crash after `BackUpRequested` is redone.
+// `--attest` is refused; the rerun appends no request and one result, and a
+// rerun with a blank note restores the held request; a crash after
+// `BackUpRequested` is redone.
+// Split from back-up.test.ts; its full header is in back-up-held.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option, Schema } from "effect"
 import {
@@ -14,16 +16,12 @@ import {
 } from "../../src/domain/events.ts"
 import { OpId } from "../../src/domain/ids.ts"
 import { OpenNoAttempt } from "../../src/domain/session-state.ts"
-import { GitCommandFailed } from "../../src/domain/worktree.ts"
+import { GitCommandFailed } from "../../src/domain/worktree-errors.ts"
 import { foldSession } from "../../src/features/session.ts"
 import { backUp } from "../../src/program/back-up.ts"
 import { BackUpHeld } from "../../src/program/session-errors.ts"
-import {
-  eventsOf,
-  type Harness,
-  logBatch,
-  withHarness,
-} from "./session-harness.ts"
+import { eventsOf, logBatch, withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import { failsWith, opened, refusedFor } from "./session-steps.ts"
 import {
   firstNote,

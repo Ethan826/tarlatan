@@ -1,3 +1,7 @@
+// Shared steps of the test-lifecycle tests: the signals sent, a started run,
+// arrivals and the signals delivered.
+// Split from test-lifecycle.test.ts; its full header is in
+// test-lifecycle.test.ts.
 import { Clock, Effect, MutableRef, Queue } from "effect"
 import { TestClock } from "effect/testing"
 import {
@@ -9,7 +13,7 @@ import { superviseRun } from "../../src/runtime/test-lifecycle.ts"
 
 /** The run's timing: a 2-second limit, a 1-second grace after exit and a
  * 5-second grace at the end. */
-export const timing = {
+const timing = {
   startedAt: 0,
   timeLimitSeconds: 2,
   graceAfterExitSeconds: 1,
@@ -56,14 +60,14 @@ export const started = (
   })
 
 /** Nanoseconds in a millisecond. */
-export const nanosPerMilli = 1_000_000n
+const nanosPerMilli = 1_000_000n
 
 /**
  * The test clock with its wall-clock readings moved by `wall`
  * milliseconds, set at will, as when the system clock is corrected; its
  * monotonic time and its sleeps are the test clock's (F2 of correction 2).
  */
-export const wallShifted = (
+const wallShifted = (
   clock: Clock.Clock,
   wall: MutableRef.MutableRef<number>,
 ): Clock.Clock => {

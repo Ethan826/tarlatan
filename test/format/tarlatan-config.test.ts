@@ -1,6 +1,12 @@
+// The configuration file decoder (plan "Slice A1", Format
+// `tarlatan-config.ts`; decisions P4 and P5): strict JSON, every path
+// absolute, both client pins present, unknown keys refused, and no
+// per-role grant estimate (decision P5, batch review B10). Check commands
+// are optional, and a malformed one refuses the file with a reason that
+// names it (dogfood-3b; owner ruling of 2026-11-24).
 import { describe, expect, it } from "@effect/vitest"
 import { Option, Result } from "effect"
-import { waxwingRootLine } from "../../src/domain/attributes.ts"
+import { waxwingRootLine } from "../../src/domain/attribute-allowance.ts"
 import { Clients } from "../../src/domain/clients.ts"
 import { Roles } from "../../src/domain/roles.ts"
 import {

@@ -1,3 +1,5 @@
+// Shared values of the worktree-check tests: a recorded identity, directory
+// stats and listings, and the failures a read can report.
 import { Option, Result } from "effect"
 import {
   IdentityNoRepository,

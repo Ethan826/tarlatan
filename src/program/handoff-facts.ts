@@ -19,8 +19,9 @@ import {
   type SessionState,
 } from "../domain/session-state.ts"
 import type { SnapshotRefused } from "../domain/snapshot.ts"
-import type { SnapshotCheck } from "../features/command-rules.ts"
-import { onCurrentLine, type SessionLine } from "../features/session-line.ts"
+import type { SnapshotCheck } from "../features/command-checks.ts"
+import { onCurrentLine } from "../features/session-line-walk.ts"
+import { type SessionLine } from "../features/session-line-model.ts"
 import { openSessionOf } from "../features/session-phases.ts"
 import type { HandoffFacts } from "./launch-plan.ts"
 import {

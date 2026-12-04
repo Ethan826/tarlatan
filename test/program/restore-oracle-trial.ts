@@ -1,3 +1,6 @@
+// The restore oracle's trial (`oracleTrial`: restore one generated state onto
+// another and check the outcome) and its bounds: the runs, seed, shrinks,
+// concurrency and time a generated trial gets.
 import { expect } from "@effect/vitest"
 import { Effect, Option, Schema } from "effect"
 import { mkdirSync } from "node:fs"
@@ -28,7 +31,7 @@ import {
  * The repository at `<dir>/owner` itself as the worktree, with its base
  * committed from `base`.
  */
-export const oracleSetting = (dir: string, owner: string, base: GrammarState) =>
+const oracleSetting = (dir: string, owner: string, base: GrammarState) =>
   Effect.gen(function* () {
     writeState(owner, base, false)
     yield* git(owner, "add", "-A")

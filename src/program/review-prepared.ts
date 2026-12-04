@@ -7,7 +7,7 @@ import {
   ReviewChecked,
   SnapshotTaken,
 } from "../domain/events.ts"
-import type { ProjectEvent } from "../domain/events.ts"
+import type { ProjectEvent } from "../domain/project-event.ts"
 import type { OpId, Revision } from "../domain/ids.ts"
 import { Roles } from "../domain/roles.ts"
 import { Attestations } from "../domain/session.ts"
@@ -15,8 +15,12 @@ import type { OpenSession, SessionState } from "../domain/session-state.ts"
 import { awaitsReReview } from "../features/session-phases.ts"
 import { reviewBrief, snapshotCoverage } from "../format/brief.ts"
 import { decodeNameStatus } from "../format/name-status.ts"
-import { entryPresent } from "../runtime/test-launch-files.ts"
-import { type PrepareInput, type Prepared, nothingAdmitted } from "./attempt.ts"
+import { entryPresent } from "../runtime/launch-entry-identity.ts"
+import {
+  type PrepareInput,
+  type Prepared,
+  nothingAdmitted,
+} from "./launch-plan.ts"
 import { awaitedHandoff, handoffTextOf, lastEdit } from "./handoff-facts.ts"
 import { recordedTask } from "./implement.ts"
 import type { SessionContext } from "./session-context.ts"

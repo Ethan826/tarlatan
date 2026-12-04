@@ -1,3 +1,5 @@
+// Malformed stream lines and decoded input shapes leave a clean Claude or Codex
+// run Unclassified, and a signal Crashed; `usable` for each role and outcome.
 import { describe, it, expect } from "@effect/vitest"
 import {
   ClaudeDecoded,

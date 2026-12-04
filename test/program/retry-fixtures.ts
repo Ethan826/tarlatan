@@ -1,12 +1,17 @@
+// Shared steps of the `retry` tests: a retried and an ended implement, a
+// failing append, the restore steps recorded, an incomplete restore, event
+// readers, and `heldAmong`, which checks that a command is refused with
+// `RestoreHeld` while a retry is held.
+// Split from retry.test.ts; its full header is in retry-held-refusals.test.ts.
 import { expect } from "@effect/vitest"
 import { Array as Arr, Effect, Exit, Option, Schema } from "effect"
 import {
   Finished,
   Intended,
-  type ProjectEvent,
   ProjectLogError,
   RetryRequested,
 } from "../../src/domain/events.ts"
+import { type ProjectEvent } from "../../src/domain/project-event.ts"
 import { RestoreIncomplete } from "../../src/domain/restore.ts"
 import { Interrupted } from "../../src/domain/session-state.ts"
 import { RestoreHeld } from "../../src/features/command-rules.ts"
@@ -15,7 +20,8 @@ import { implement } from "../../src/program/implement.ts"
 import { retry } from "../../src/program/retry.ts"
 import { CommandRefused } from "../../src/program/session-errors.ts"
 import { stepEnded } from "../../src/program/session.ts"
-import { eventsOf, type Harness } from "./session-harness.ts"
+import { eventsOf } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import { failsWith, opened } from "./session-steps.ts"
 
 /** The owner's `retry` with a note and `--attest`. */

@@ -1,25 +1,26 @@
+// The tree a back-up restores and the targets it offers: a kept tree per
+// attempt, none for an attempt the session did not launch, and the open's own;
+// and the rules that judge a back-up from the log alone: hold, state, target.
 import { describe, it, expect } from "@effect/vitest"
-import { SessionId, CloseKinds, BackUp } from "../../src/domain/session.ts"
+import { SessionId, CloseKinds } from "../../src/domain/session.ts"
+import { BackUp } from "../../src/domain/session-commands.ts"
 import {
   keptAtStart,
   keptAtOpen,
-  keptAtEnd,
   toAttempt,
   toOpen,
   backUpRequested,
   backUpIncomplete,
-} from "./line-fixtures.ts"
+} from "./line-requests.ts"
+import { keptAtEnd } from "./line-kept-trees.ts"
 import { treeA, opened, opId } from "./session-fixtures.ts"
-import {
-  SnapshotKept,
-  SessionClosed,
-  type ProjectEvent,
-} from "../../src/domain/events.ts"
+import { SnapshotKept, SessionClosed } from "../../src/domain/events.ts"
+import { type ProjectEvent } from "../../src/domain/project-event.ts"
 import {
   KeptAtOpen,
   KeptAtStart,
   KeptAtEnd,
-} from "../../src/domain/kept-snapshots.ts"
+} from "../../src/domain/kept-points.ts"
 import { Option, Array as Arr, Schema } from "effect"
 import {
   changesAsked,
@@ -36,12 +37,12 @@ import {
 } from "../../src/features/kept-trees.ts"
 import { attemptsWithoutEndTree } from "../../src/features/kept-refs.ts"
 import {
-  type CommandChecks,
-  logRefusals,
   NotABackUpTarget,
   RestoreHeld,
   NotAttested,
 } from "../../src/features/command-rules.ts"
+import { type CommandChecks } from "../../src/features/command-checks.ts"
+import { logRefusals } from "../../src/features/command-rules-restore.ts"
 import { foldSession } from "../../src/features/session.ts"
 import { backUpTo, sessionIn } from "./command-back-up-fixtures.ts"
 

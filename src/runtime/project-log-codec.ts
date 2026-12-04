@@ -3,7 +3,8 @@
 // failure a `ProjectLogError`. The append and the read both use them, so
 // they stand apart from the open in project-log.ts.
 import { Effect, Schema } from "effect"
-import { LogPosition, ProjectEvent, ProjectLogError } from "../domain/events.ts"
+import { LogPosition, ProjectLogError } from "../domain/events.ts"
+import { ProjectEvent } from "../domain/project-event.ts"
 import { isSqliteBusy, sqliteReason } from "./sqlite.ts"
 
 /** A SQLite failure as the log's error: "project log busy" or its reason. */
@@ -17,12 +18,12 @@ export const withDb = <A>(use: () => A) =>
   Effect.try({ try: use, catch: toError })
 
 /** Maps a schema issue to a `ProjectLogError` naming its `context`. */
-export const schemaFailure =
+const schemaFailure =
   (context: string) => (issue: { readonly message: string }) =>
     new ProjectLogError({ reason: `${context}: ${issue.message}` })
 
 /** The JSON text of one project event. */
-export const EventJson = Schema.fromJsonString(ProjectEvent)
+const EventJson = Schema.fromJsonString(ProjectEvent)
 
 /** Encodes an event as JSON text, or fails with `ProjectLogError`. */
 export const encodeEvent = (event: ProjectEvent) =>
@@ -39,7 +40,7 @@ export const decodeEvent = (body: string) =>
   )
 
 /** The stored rows of events: a position and the JSON body. */
-export const StoredEvents = Schema.Array(
+const StoredEvents = Schema.Array(
   Schema.Struct({ position: LogPosition, body: Schema.String }),
 )
 
@@ -51,7 +52,7 @@ export const decodeStored = (rows: unknown) =>
   )
 
 /** The row that holds the last position. */
-export const Last = Schema.Struct({ last: LogPosition })
+const Last = Schema.Struct({ last: LogPosition })
 
 /** Decodes the last-position row, or fails with `ProjectLogError`. */
 export const decodeLast = (row: unknown) =>

@@ -1,7 +1,27 @@
+// `next`'s text with values tarlatan does not control (dogfood-14 review 2
+// F1, review 3 F2, review 4 F1, review 5 F1 to F3): a reviewer's finding id
+// holding a line break, another finding id that is the literal text a lossy
+// replacement would print for it, a third that is the literal text the
+// escape prints for the first, one holding shell quotes (`F"2"`), one
+// holding a lone surrogate and one holding U+FFFD, which UTF-8 output would
+// print alike, a plain `F2`, a severity holding an escape sequence, and a
+// path holding a line separator, a bidirectional override and a backslash.
+// Each unsafe character prints as `\u{` its code point `}` and a backslash
+// prints doubled, so the text keeps one item per line, sends no escape
+// sequence, and reads back to each value: the finding ids print
+// differently, also as UTF-8 bytes. Only an id made of A-Z a-z 0-9 . _ - is
+// offered as an `overrule` argument; every other is marked (the owner's
+// rulings R7 and R8), and the offered word reaches a shell's argv as it is.
+// `--json` keeps the values as they were. A renderer that interpolated the
+// values as they are fails the line count and the character checks; one
+// that replaced them with `?` prints two ids alike; one that offered an id
+// by whether it prints fails the overrule lines and the shell check. The
+// unsafe characters are written as escapes, so this file is ASCII (R4).
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, String as Str } from "effect"
 import { reversiblyPrintable } from "../../src/domain/printable.ts"
-import { renderNext, unprintableMark } from "../../src/format/next.ts"
+import { renderNext } from "../../src/format/next.ts"
+import { unprintableMark } from "../../src/format/next-findings.ts"
 import { shellArguments } from "../program/shell-arguments.ts"
 import {
   quotedId,

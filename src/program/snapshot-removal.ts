@@ -2,14 +2,12 @@
 // recorded one and no directory above it is a symbolic link.
 import { Array as Arr, Effect, Match, Option } from "effect"
 import type { Revision } from "../domain/ids.ts"
-import {
-  type KeptRefEntry,
-  sessionRefPrefix,
-} from "../domain/kept-snapshots.ts"
+import { sessionRefPrefix } from "../domain/kept-snapshots.ts"
+import { type KeptRefEntry } from "../domain/kept-ref-reading.ts"
 import { type RecordedGitIdentity, type SessionId } from "../domain/session.ts"
-import { liesUnder } from "../features/kept-refs.ts"
-import { type RunGit } from "../runtime/git.ts"
-import { keptRefArgs } from "../runtime/snapshot-refs.ts"
+import { liesUnder } from "../features/kept-ref-paths.ts"
+import { type RunGit } from "../runtime/git-runners.ts"
+import { keptRefArgs } from "../runtime/kept-ref-args.ts"
 import { successExit } from "./snapshot-steps.ts"
 import { refFailed } from "./snapshot-ref-reads.ts"
 import { notSymbolicExit } from "./snapshot-keeping.ts"
@@ -45,7 +43,8 @@ export interface SessionRefRemoval {
 /**
  * Deletes every ref of the session the listing finds and returns those
  * still there; an incomplete listing deletes what it lists (see
- * {@link SessionRefRemoval.removeSessionRefs}). No deletion goes through a
+ * {@link program/snapshot-keeper!SnapshotKeeper.removeSessionRefs}). No
+ * deletion goes through a
  * symbolic link (review F3A): git follows a linked directory both when it
  * lists the prefix and when `update-ref --no-deref` deletes, so a session
  * directory linked to `refs/heads` would list, and delete, branches.

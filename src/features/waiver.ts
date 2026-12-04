@@ -8,13 +8,9 @@
 // its grant at its estimate.
 import { Array as Arr, Option, Record, Schema } from "effect"
 import { type Client, Clients } from "../domain/clients.ts"
-import {
-  Intended,
-  type ProjectEvent,
-  Waived,
-  WaiverExpired,
-} from "../domain/events.ts"
-import type { ArmedWaivers } from "../domain/session-state.ts"
+import { Intended, Waived, WaiverExpired } from "../domain/events.ts"
+import { type ProjectEvent } from "../domain/project-event.ts"
+import type { ArmedWaivers } from "../domain/session-line.ts"
 import { type Hold, Quota } from "../domain/holds.ts"
 import type { WaiverId } from "../domain/ids.ts"
 

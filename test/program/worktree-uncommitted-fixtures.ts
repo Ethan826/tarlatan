@@ -1,8 +1,12 @@
+// Shared steps of the uncommitted-worktree tests: a home, the checked head, the
+// creation base, an identity and the digest of a manifest.
+// Split from worktree-uncommitted.test.ts; its full header is in
+// worktree-uncommitted-observation.test.ts.
 import { TextEncoder } from "node:util"
 import { Revision } from "../../src/domain/ids.ts"
 import { WorktreeUncommitted } from "../../src/domain/task-review-events.ts"
 import { Sha256 } from "../../src/domain/session.ts"
-import { sha256Of } from "../../src/runtime/state-files.ts"
+import { sha256Of } from "../../src/runtime/state-file-publish.ts"
 
 export const home = "/tmp/empty-git-home"
 

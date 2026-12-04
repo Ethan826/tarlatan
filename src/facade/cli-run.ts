@@ -24,7 +24,7 @@ import { retry } from "../program/retry.ts"
 import { review } from "../program/review.ts"
 import { grantRounds } from "../program/rounds.ts"
 import { addRuling, overrule } from "../program/rulings.ts"
-import { openSession } from "../program/session.ts"
+import { openSession } from "../program/session-open.ts"
 import { createRecordedWorktree } from "../program/worktree-command.ts"
 import type {
   CreateWorktree,

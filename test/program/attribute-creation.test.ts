@@ -1,8 +1,10 @@
 // Creation refuses attribute sources before `git worktree add` (plan
 // B11c, option A, owner rulings 2 to 4 of 2026-11-19). Each case plants a
 // source in a disposable owner repository and creates through the
-// production entry points; a nested `.gitattributes` with content and one
-// that is a symbolic link are refused too.
+// production entry points. Where a marker filter is planted, the refused
+// creation must not write the marker, and a control that runs `git
+// worktree add` through the same clean runner without the check must
+// write it, which shows the hazard is real under the clean environment.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option } from "effect"
 import { mkdirSync, symlinkSync, writeFileSync } from "node:fs"

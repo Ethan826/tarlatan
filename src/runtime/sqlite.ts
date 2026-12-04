@@ -13,22 +13,6 @@
 // one.
 import { Option, Schema } from "effect"
 
-export { openWriter } from "./sqlite-open.ts"
-export {
-  type ConnectSqlite,
-  type StoreWriter,
-  busyTimeoutOf,
-  connectSqlite,
-} from "./sqlite-store.ts"
-export { type TxConnection, transaction } from "./sqlite-transaction.ts"
-export {
-  type StoreVersionRead,
-  readStoreVersion,
-  refusalFailure,
-  usableVersion,
-} from "./sqlite-version.ts"
-export { isWal, keepWalFiles, walRefusal } from "./sqlite-wal.ts"
-
 /** SQLite's result code for a lock held past `busy_timeout`. */
 const SqliteCodes = { Busy: "SQLITE_BUSY" } as const
 

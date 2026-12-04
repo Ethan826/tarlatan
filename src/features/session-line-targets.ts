@@ -15,7 +15,7 @@ import {
   Superseded,
   Unfinished,
   Withdrawn,
-} from "../domain/session-state.ts"
+} from "../domain/session-line.ts"
 import { usable } from "./step-outcome.ts"
 import {
   type LineAttempt,
@@ -34,7 +34,7 @@ import {
  * The latest unfinished review launched from the position that is not
  * withdrawn.
  */
-export const launchedReview = (line: SessionLine): Option.Option<LineAttempt> =>
+const launchedReview = (line: SessionLine): Option.Option<LineAttempt> =>
   Arr.findLast(
     line.attempts,
     (attempt) =>
@@ -48,7 +48,7 @@ export const launchedReview = (line: SessionLine): Option.Option<LineAttempt> =>
  * Whether two points of the line are the same: both the open, or the same
  * attempt.
  */
-export const samePoint = (
+const samePoint = (
   one: Option.Option<OpId>,
   other: Option.Option<OpId>,
 ): boolean =>
@@ -103,7 +103,7 @@ export const reviewedTreeOf = (line: SessionLine): Option.Option<Revision> =>
  * Where one attempt stands: withdrawn, unfinished, on the current line
  * (`isCurrent`, computed once for the report), or superseded.
  */
-export const standingOf = (
+const standingOf = (
   line: SessionLine,
   isCurrent: (opId: OpId) => boolean,
   attempt: LineAttempt,
@@ -117,7 +117,7 @@ export const standingOf = (
         : new Superseded()
 
 /** Whether a finished attempt's outcome lets the session go on from it. */
-export const isUsable = (attempt: LineAttempt): boolean =>
+const isUsable = (attempt: LineAttempt): boolean =>
   Option.exists(attempt.outcome, (outcome) => usable(attempt.role, outcome))
 
 /**

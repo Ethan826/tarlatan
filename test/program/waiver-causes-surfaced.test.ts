@@ -7,17 +7,15 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option } from "effect"
 import { Clients } from "../../src/domain/clients.ts"
-import { GitCommandFailed } from "../../src/domain/worktree.ts"
+import { GitCommandFailed } from "../../src/domain/worktree-errors.ts"
 import { correct } from "../../src/program/correct.ts"
 import { implement } from "../../src/program/implement.ts"
 import { type SessionContext } from "../../src/program/session-context.ts"
-import { StateFileFailed } from "../../src/runtime/state-files.ts"
+import { StateFileFailed } from "../../src/runtime/state-file-failure.ts"
 import { afterFindings } from "./handoff-steps.ts"
-import {
-  type Harness,
-  repositoryHarnessMillis,
-  withHarness,
-} from "./session-harness.ts"
+import { withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 import { opened } from "./session-steps.ts"
 import {
   armed,

@@ -1,9 +1,11 @@
 // Shared steps of the production editing-profile tests: the expected
-// profile and the git directories it protects.
+// profile and the git directories it protects, where it is published, and an
+// `implement` run over a file planted at that path.
 import { Array as Arr, Effect } from "effect"
 import { writeFileSync } from "node:fs"
 import { git } from "../runtime/git-repo.ts"
-import { type Layout, openedSession, succeeded } from "./production-harness.ts"
+import { type Layout } from "./production-harness-layout.ts"
+import { openedSession, succeeded } from "./production-harness-run.ts"
 
 /**
  * The protected names the profile denies writing at the worktree's top level

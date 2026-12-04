@@ -23,16 +23,11 @@
 //    incomplete or unverified one's, after which the command fails with
 //    its held error.
 import { Effect, Match, Option, Result } from "effect"
-import type { LogPosition, ProjectEvent } from "../domain/events.ts"
+import type { LogPosition } from "../domain/events.ts"
+import type { ProjectEvent } from "../domain/project-event.ts"
 import type { RestoreResult } from "../domain/restore.ts"
 import type { RestoreRequest } from "../domain/session-state.ts"
-import type { RestoreTarget } from "./restore.ts"
-export type {
-  RestoreCommand,
-  RestoreErrors,
-  RestoreEvents,
-  RestoreFinding,
-} from "./restore-command-shape.ts"
+import type { RestoreTarget } from "./restore-site.ts"
 import type { RestoreCommand } from "./restore-command-shape.ts"
 import { type Admitted, admit } from "./restore-admission.ts"
 import type { SessionContext } from "./session-context.ts"

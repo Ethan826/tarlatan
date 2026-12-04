@@ -1,5 +1,13 @@
 // Crash points of `review` and `correct` (plan "Slice A2",
 // handoff-crash; "Write protocol", the crash table): a failure injected
+// after the snapshot's staging, batch W, the grant, batch I, batch L and
+// batch F leaves the state the table names, the next command the table
+// allows works, and no retry launches a client twice. A refused retry
+// stages nothing, and the settle step cancels an orphan grant before the
+// retry takes its own.
+
+// Crash points of `review` and `correct` (plan "Slice A2",
+// handoff-crash; "Write protocol", the crash table): a failure injected
 // after the snapshot's staging, batch W and the grant leaves the state the
 // table names, the next command the table allows works, and no retry
 // launches a client twice. A refused retry stages nothing, and the settle
@@ -7,15 +15,11 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option, Schema } from "effect"
 import { Intended, SnapshotTaken, Waived } from "../../src/domain/events.ts"
-import { Grant, GrantCanceled } from "../../src/domain/ledger.ts"
+import { Grant, GrantCanceled } from "../../src/domain/ledger-rows.ts"
 import { commandOfCall } from "./handoff-steps.ts"
-import {
-  type Harness,
-  ledgerRows,
-  repositoryHarnessMillis,
-  rowsOf,
-  withHarness,
-} from "./session-harness.ts"
+import { ledgerRows, rowsOf, withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 import {
   type Case,
   reviewCase,

@@ -6,7 +6,7 @@ import { Effect, Match } from "effect"
 import type { Revision } from "../domain/ids.ts"
 import { SnapshotStepFailed } from "../domain/snapshot.ts"
 import { decodeTreeRun } from "../format/tree-listing.ts"
-import type { GitOutput, RunGit } from "../runtime/git.ts"
+import type { GitOutput, RunGit } from "../runtime/git-runners.ts"
 import { snapshotArgs } from "../runtime/snapshot.ts"
 
 /** The exit code of a git command that succeeded. */

@@ -1,14 +1,17 @@
+// Shared steps of the waiver-cause tests: an armed waiver, its expiry and stop,
+// a task copy and a check.
 import { Array as Arr, Effect, Exit, Option, Schema } from "effect"
 import { type Client, Clients } from "../../src/domain/clients.ts"
 import {
-  type ProjectEvent,
   SessionOpened,
   Waived,
   WaiverExpired,
 } from "../../src/domain/events.ts"
+import { type ProjectEvent } from "../../src/domain/project-event.ts"
 import { WaiverId } from "../../src/domain/ids.ts"
 import { type SessionContext } from "../../src/program/session-context.ts"
-import { eventsOf, type Harness } from "./session-harness.ts"
+import { eventsOf } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import { append, quotaHold } from "./session-steps.ts"
 
 export const waiverOf: Readonly<Record<Client, WaiverId>> = {

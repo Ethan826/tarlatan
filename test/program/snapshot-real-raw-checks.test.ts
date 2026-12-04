@@ -1,15 +1,20 @@
+// The snapshot's raw checks against real repositories: CRLF conversion, an
+// executable-bit change, `core.fileMode=false`, links, a nested repository
+// with a commit and a repository whose object format is not SHA-1.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Match, Schema } from "effect"
 import { chmodSync, mkdirSync, symlinkSync, writeFileSync } from "node:fs"
 import { Revision } from "../../src/domain/ids.ts"
 import {
   ContentMismatch,
-  NestedRepository,
   SnapshotObjectFormatRefused,
-  SnapshotPreflightRefused,
   SnapshotRefused,
   type SnapshotMismatch,
 } from "../../src/domain/snapshot.ts"
+import {
+  NestedRepository,
+  SnapshotPreflightRefused,
+} from "../../src/domain/snapshot-preflight.ts"
 import { git, repositoryMillis, withRepo } from "../runtime/git-repo.ts"
 import { inSupervisor, snapshot, type Setting } from "./snapshot-setting.ts"
 import { listing } from "./snapshot-real-fixtures.ts"

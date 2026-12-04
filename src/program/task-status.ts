@@ -18,16 +18,16 @@ import {
   TaskFileAbsent,
   type TaskFileNow,
   TaskFilePresent,
-} from "../domain/task-review.ts"
+} from "../domain/task-status.ts"
+import { taskStatus } from "../features/task-review.ts"
 import {
   reviewsOfPath,
   taskReviewFiles,
   taskReviewsIn,
-  taskStatus,
-} from "../features/task-review.ts"
+} from "../features/task-review-log.ts"
 import type { InspectPath } from "../runtime/file-presence.ts"
 import type { ReadRegularFile } from "../runtime/regular-file-read.ts"
-import { sha256Of } from "../runtime/state-files.ts"
+import { sha256Of } from "../runtime/state-file-publish.ts"
 import { readLog } from "./command-start.ts"
 
 /**

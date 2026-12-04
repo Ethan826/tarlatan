@@ -1,3 +1,5 @@
+// `settledRecorded`: accepts a finding of a recorded review of the path at an
+// earlier digest, and refuses another path.
 import { describe, it, expect } from "@effect/vitest"
 import { OpId } from "../../src/domain/ids.ts"
 import {

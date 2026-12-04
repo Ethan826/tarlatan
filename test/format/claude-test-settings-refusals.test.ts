@@ -1,3 +1,8 @@
+// `claudeTestSettings` and `testProfileRefusal`: refusals before admission (an
+// aliased worktree, an unplain writable path, a refused test or check command),
+// an invalid pattern range, and the whole profile when identities show nothing.
+// Split from claude-test-settings.test.ts; its full header is in
+// claude-test-settings.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Formatter, Option, Result } from "effect"
 import type { RecordedGitIdentity } from "../../src/domain/session.ts"

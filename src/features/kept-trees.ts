@@ -7,15 +7,17 @@
 // `noKeptBackUpTree`, so they cannot disagree on which snapshot counts.
 // Pure.
 import { Array as Arr, Match, Option, Schema } from "effect"
-import { type ProjectEvent, SnapshotKept } from "../domain/events.ts"
+import { SnapshotKept } from "../domain/events.ts"
+import { type ProjectEvent } from "../domain/project-event.ts"
 import {
   KeptAtEnd,
   KeptAtOpen,
   KeptAtStart,
   type KeptPoint,
-} from "../domain/kept-snapshots.ts"
+} from "../domain/kept-points.ts"
 import { Roles } from "../domain/roles.ts"
-import type { BackUpTarget, SessionId } from "../domain/session.ts"
+import type { SessionId } from "../domain/session.ts"
+import type { BackUpTarget } from "../domain/session-commands.ts"
 import type { OpenSession, SessionAttempt } from "../domain/session-state.ts"
 
 /**

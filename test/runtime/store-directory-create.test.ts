@@ -1,3 +1,9 @@
+// Creating a store directory: mode 0700 under any umask, an existing directory
+// used as it is, and a missing parent or a file at the path refused by name.
+// A symbolic link to a directory is followed, one to a file is refused, and a
+// dangling one is left to `LayoutRefused`.
+// Split from store-directory.test.ts; its full header is in
+// store-directory.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import {

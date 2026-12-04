@@ -18,9 +18,10 @@ import type {
   WorktreeCreated,
 } from "../domain/events.ts"
 import type { SessionState } from "../domain/session-state.ts"
-import { restoreHeld } from "../features/command-rules.ts"
+import { restoreHeld } from "../features/command-rules-restore.ts"
 import { foldSession } from "../features/session.ts"
-import { readLog, recordedWorktree } from "./command-start.ts"
+import { readLog } from "./command-start.ts"
+import { recordedWorktree } from "./worktree-reading.ts"
 import { CommandRefused } from "./session-errors.ts"
 import type { WorktreeRequest } from "./worktree.ts"
 

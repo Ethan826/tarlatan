@@ -20,7 +20,8 @@ import {
 } from "effect"
 import type { Scope } from "effect"
 import { type HolderChild, type ReportChannel, spawn } from "node:child_process"
-import { type EndedRun, TestDidNotStart } from "../domain/test-runs.ts"
+import { TestDidNotStart } from "../domain/test-runs.ts"
+import { type EndedRun } from "../domain/test-holder.ts"
 import {
   type GroupHandle,
   type GroupSignal,
@@ -38,8 +39,6 @@ import {
 import { encodedRequest, refuseLongGrace } from "./test-group-request.ts"
 import type { GroupStart, RunWatch, StartedHolder } from "./test-group-types.ts"
 import { superviseRun } from "./test-lifecycle.ts"
-
-export type { GroupStart, RunWatch } from "./test-group-types.ts"
 
 /** The signals that interrupt `tl-test` (design ruling 7). */
 type InterruptSignal = "SIGTERM" | "SIGINT" | "SIGHUP"

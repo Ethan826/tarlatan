@@ -57,13 +57,9 @@ import {
   withDb,
 } from "./ledger-codec.ts"
 import { schemaSql, unionSql } from "./ledger-tables.ts"
-import {
-  type ConnectSqlite,
-  connectSqlite,
-  openWriter,
-  transaction,
-  type TxConnection,
-} from "./sqlite.ts"
+import { type ConnectSqlite, connectSqlite } from "./sqlite-store.ts"
+import { openWriter } from "./sqlite-open.ts"
+import { transaction, type TxConnection } from "./sqlite-transaction.ts"
 
 /**
  * Every stored row, in seq order, in one statement on `db`; a status read uses

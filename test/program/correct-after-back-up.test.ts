@@ -23,8 +23,8 @@ import {
   SnapshotKept,
 } from "../../src/domain/events.ts"
 import { type Role, Roles } from "../../src/domain/roles.ts"
-import { findingsCopyPath } from "../../src/program/correct.ts"
-import { sha256Of } from "../../src/runtime/state-files.ts"
+import { findingsCopyPath } from "../../src/program/findings-file.ts"
+import { sha256Of } from "../../src/runtime/state-file-publish.ts"
 import {
   afterFindings,
   corrected,
@@ -36,11 +36,9 @@ import {
   reviewed,
   sessionIdOf,
 } from "./handoff-steps.ts"
-import {
-  type Harness,
-  repositoryHarnessMillis,
-  withHarness,
-} from "./session-harness.ts"
+import { withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 import { append } from "./session-steps.ts"
 
 /**

@@ -1,3 +1,5 @@
+// The project log's compare-and-append and the project lock, against real
+// files in a temporary directory.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Exit } from "effect"
 import type { Scope } from "effect"

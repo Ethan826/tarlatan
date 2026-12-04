@@ -28,23 +28,6 @@ import { TextEncoder } from "node:util"
 import { TestLaunchFilesFailed } from "../domain/test-commands.ts"
 import { exactIdentity } from "./launch-entry-identity.ts"
 
-export {
-  type EntryIdentity,
-  diskIdentity,
-  entryIdentity,
-  entryPresent,
-  ownedByUser,
-  userId,
-} from "./launch-entry-identity.ts"
-export {
-  type EntryKind,
-  type PathResolution,
-  diskResolution,
-  realPathIfAny,
-  realPathOfFileOrDirectory,
-  resolvedPathWith,
-} from "./launch-path-resolution.ts"
-
 /**
  * A launch's temporary directory as made: its path and the exact device and
  * inode it was made with (ruling 8; finding F1).

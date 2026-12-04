@@ -1,3 +1,7 @@
+// `parseArguments` refusals: an unknown command, a missing findings file, a
+// misplaced `--attest`, a missing, repeated or valueless flag, a `close` with
+// no or two kinds, and an identifier that is not a slug or a trailing argument.
+// Split from cli.test.ts; its full header is in cli.test.ts.
 import { describe, it } from "@effect/vitest"
 import { config, refused } from "./cli-fixtures.ts"
 

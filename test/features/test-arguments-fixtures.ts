@@ -1,3 +1,5 @@
+// Shared steps of the test-arguments tests: a test command's spec and the
+// reason a refusal gives.
 import { type TestCommandSpec } from "../../src/domain/test-runs.ts"
 import { Result } from "effect"
 

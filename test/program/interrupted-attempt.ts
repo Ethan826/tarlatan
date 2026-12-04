@@ -5,12 +5,9 @@
 import { Duration, Effect, Fiber, Schedule, Schema } from "effect"
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { claudeSuccess } from "../fixtures/clients/claude-success.ts"
-import {
-  cli,
-  type Layout,
-  openedSession,
-  recorded,
-} from "./production-harness.ts"
+import { cli, openedSession } from "./production-harness-run.ts"
+import { type Layout } from "./production-harness-layout.ts"
+import { recorded } from "./production-harness-ledger.ts"
 
 /** How long the fake implementer sleeps before it answers, in seconds. */
 const implementerSeconds = 3

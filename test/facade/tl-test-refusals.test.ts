@@ -1,14 +1,14 @@
+// `tl-test` refusals (exit 4): an unknown name, no files or too many, a flag
+// after the launch path, and a path that is not plain or crosses a link; and
+// the command gets no fd 3 to the holder's report socket (Linux only).
+// Split from tl-test.test.ts; its full header is in tl-test.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { readFileSync, symlinkSync } from "node:fs"
 import { platform } from "node:os"
 import { TestRefusalReasons } from "../../src/domain/test-runs.ts"
-import {
-  makeFixture,
-  runTlTest,
-  scriptOf,
-  unitCommand,
-  writeUnder,
-} from "./tl-test-harness.ts"
+import { scriptOf } from "./tl-test-harness.ts"
+import { makeFixture, unitCommand, writeUnder } from "./tl-test-fixture.ts"
+import { runTlTest } from "./tl-test-running.ts"
 import { fixtureRunning, testMillis } from "./tl-test-fixtures.ts"
 
 const forgedEnd = `${JSON.stringify({ _tag: "CommandExited", code: 0 })}\n`

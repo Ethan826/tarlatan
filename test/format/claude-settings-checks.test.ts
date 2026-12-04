@@ -1,3 +1,8 @@
+// `claudeEditingSettings` with check commands: none leaves the profile as it
+// was, each command gets one exact rule in order, a refused or repeated
+// command is refused, and an unsafe path is refused first.
+// Split from claude-settings.test.ts; its full header is in
+// claude-settings.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import {
   Array as Arr,

@@ -4,11 +4,8 @@ import { describe, expect, it } from "@effect/vitest"
 import { Database } from "bun:sqlite"
 import { Array as Arr, Effect, Option, Schema } from "effect"
 import { Clients } from "../../src/domain/clients.ts"
-import {
-  Finished,
-  Intended,
-  type ProjectEvent,
-} from "../../src/domain/events.ts"
+import { Finished, Intended } from "../../src/domain/events.ts"
+import { type ProjectEvent } from "../../src/domain/project-event.ts"
 import {
   GrantId,
   OpId,
@@ -16,12 +13,8 @@ import {
   Revision,
   TrancheId,
 } from "../../src/domain/ids.ts"
-import {
-  Charged,
-  GrantCanceled,
-  LedgerBusy,
-  type LedgerStore,
-} from "../../src/domain/ledger.ts"
+import { LedgerBusy, type LedgerStore } from "../../src/domain/ledger.ts"
+import { Charged, GrantCanceled } from "../../src/domain/ledger-rows.ts"
 import { Success } from "../../src/domain/outcomes.ts"
 import { Roles } from "../../src/domain/roles.ts"
 import {

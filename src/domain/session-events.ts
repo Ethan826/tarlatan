@@ -16,28 +16,6 @@ import {
   Sha256,
 } from "./session.ts"
 import { pathText, epochMillis } from "./session-event-fields.ts"
-export {
-  FindingsRecorded,
-  FromTaskRuling,
-  RulingAdded,
-  FindingOverruled,
-  RoundsGranted,
-  BriefRecorded,
-  ReviewRolloutRecorded,
-  ReviewRolloutMissing,
-} from "./session-review-events.ts"
-export {
-  SnapshotTaken,
-  SnapshotKept,
-  RetryRequested,
-  StepRetried,
-  RetryIncomplete,
-  RetryUnverified,
-  BackUpRequested,
-  BackedUp,
-  BackUpIncomplete,
-  BackUpUnverified,
-} from "./retry-events.ts"
 
 /**
  * A session opened for tranche `tranche` on the task file `taskPath`
@@ -76,9 +54,13 @@ export class ReportRecorded extends Schema.TaggedClass<ReportRecorded>()(
 
 /**
  * A back-up's target, defined beside the `back-up` command (dogfood-8c owner
- * ruling 2); see session.ts.
+ * ruling 2); see session-commands.ts.
  */
-export { BackUpTarget, BackUpToAttempt, BackUpToOpen } from "./session.ts"
+export {
+  BackUpTarget,
+  BackUpToAttempt,
+  BackUpToOpen,
+} from "./session-commands.ts"
 
 /**
  * The owner approved handing attempt `fromOpId`'s result on to `toRole`

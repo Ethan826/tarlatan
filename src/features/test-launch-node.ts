@@ -5,13 +5,13 @@ import { minimumNodeMajor, NodeUnusable } from "../domain/test-commands.ts"
 import { separator } from "./test-launch-paths.ts"
 
 /** The separator of PATH's directories. */
-export const pathListSeparator = ":"
+const pathListSeparator = ":"
 
 /** Node's `--version` output: `v<major>.<minor>.<patch>`. */
-export const nodeVersionLine = /^v([0-9]+)\.[0-9]+\.[0-9]+$/
+const nodeVersionLine = /^v([0-9]+)\.[0-9]+\.[0-9]+$/
 
 /** The program `tl-test` runs under. */
-export const nodeName = "node"
+const nodeName = "node"
 
 /**
  * Where a configured program may be found, in order (design "Preflight";
@@ -44,8 +44,8 @@ export const programCandidates = (
  * as `tools/bin` resolved from tarlatan's own working directory,
  * `workingDirectory`, and an empty entry naming that directory
  * (correction 3, finding F3). The Node found is refused, before its
- * version is read, wherever `launchPathRefusal` refuses a protected
- * path, the worktree among them.
+ * version is read, wherever {@link features/test-launch!launchPathRefusal}
+ * refuses a protected path, the worktree among them.
  */
 export const nodeCandidates = (
   searchPath: Option.Option<string>,
@@ -57,7 +57,7 @@ export const nodeCandidates = (
   )
 
 /** The entries of a `PATH`, empty ones kept; none when it is unset. */
-export const pathEntries = (
+const pathEntries = (
   searchPath: Option.Option<string>,
 ): ReadonlyArray<string> =>
   Option.match(searchPath, {
@@ -69,7 +69,7 @@ export const pathEntries = (
  * A `PATH` entry as a directory: absolute as it is, relative from `directory`,
  * empty as `directory`.
  */
-export const fromDirectory =
+const fromDirectory =
   (directory: string) =>
   (entry: string): string =>
     isAbsolute(entry)
@@ -81,7 +81,7 @@ export const fromDirectory =
 /**
  * A `PATH` entry as the Bash tool, which starts in the worktree, resolves it.
  */
-export const fromWorktree = fromDirectory
+const fromWorktree = fromDirectory
 
 /**
  * Node's major version from `<node> --version` (dogfood-11 ruling 4):
@@ -106,10 +106,7 @@ export const nodeVersionVerdict = (
   })
 
 /** The major version a successful `--version` printed, if it is Node's form. */
-export const majorOf = (
-  exitCode: number,
-  stdout: string,
-): Option.Option<number> =>
+const majorOf = (exitCode: number, stdout: string): Option.Option<number> =>
   exitCode === 0
     ? Option.flatMap(
         Option.fromNullishOr(nodeVersionLine.exec(String.trim(stdout))),
@@ -119,13 +116,12 @@ export const majorOf = (
     : Option.none()
 
 /** Whether a major version is at least {@link minimumNodeMajor}. */
-export const atLeastMinimum = (major: number): boolean =>
-  major >= minimumNodeMajor
+const atLeastMinimum = (major: number): boolean => major >= minimumNodeMajor
 
 /** `program` in the directory `directory`. */
-export const inDirectory = (program: string) => (directory: string) =>
+const inDirectory = (program: string) => (directory: string) =>
   `${directory}/${program}`
 
 /** Whether a path is absolute. */
-export const isAbsolute = (path: string): boolean =>
+const isAbsolute = (path: string): boolean =>
   pipe(path, String.startsWith(separator))

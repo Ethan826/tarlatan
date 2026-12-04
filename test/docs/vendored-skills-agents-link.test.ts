@@ -1,3 +1,5 @@
+// The `.agents/skills` link: it must point at the vendored skills directory,
+// and the check must fail for a missing, wrong or broken link.
 import { describe, it, expect } from "@effect/vitest"
 import { mkdirSync } from "node:fs"
 import { Effect } from "effect"

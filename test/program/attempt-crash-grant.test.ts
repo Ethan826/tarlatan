@@ -6,17 +6,17 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Schema } from "effect"
 import { Finished, Intended, Launched } from "../../src/domain/events.ts"
-import { GrantCanceled } from "../../src/domain/ledger.ts"
+import { GrantCanceled } from "../../src/domain/ledger-rows.ts"
 import { implement } from "../../src/program/implement.ts"
 import {
   eventsOf,
-  type Harness,
   ledgerRows,
   logBatch,
   published,
   rowsOf,
   withHarness,
 } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import {
   opened,
   failLogWhen,

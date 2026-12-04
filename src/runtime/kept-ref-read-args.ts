@@ -20,9 +20,10 @@ export const refStorageArgs = {
    * `commonDir`, never merged config (git-config(1), `--file`): exit 0 with
    * the value when it is set, 1 when it is not, which means the files
    * backend. Read only when git does not answer
-   * `keptRefArgs.refFormat`, as git 2.43 does not, echoing the
-   * argument instead (review F3C). The repository's own config is where
-   * git picks the backend; a worktree's `config.worktree` cannot change it.
+   * {@link runtime/kept-ref-args!keptRefArgs.refFormat}, as git 2.43 does not,
+   * echoing the argument instead (review F3C). The repository's own config is
+   * where git picks the backend; a worktree's `config.worktree` cannot change
+   * it.
    */
   configuredRefStorage: (commonDir: string): ReadonlyArray<string> => [
     "config",
@@ -53,7 +54,8 @@ export const refLookupArgs = {
   /**
    * The object the exact ref `ref` resolves to, its full id on one line
    * (git-show-ref(1), `--verify --hash`), read after
-   * `keptRefArgs.refExists` says it resolves (review F4B).
+   * {@link runtime/kept-ref-args!keptRefArgs.refExists} says it resolves
+   * (review F4B).
    */
   refObject: (ref: string): ReadonlyArray<string> => [
     "show-ref",
@@ -80,10 +82,10 @@ export const existenceArgs = {
    * Whether the exact ref `ref` exists as stored, whatever it points at
    * (git-show-ref(1), `--exists`, git 2.43 and later): exit 0 when it
    * does, 2 when it is missing, 1 on any other error. Asked only when
-   * `keptRefArgs.refExists` fails otherwise than "does not
-   * resolve", as it does with exit 128 for a ref whose object is missing:
-   * a ref that exists then is unresolved, and the listing goes on (review
-   * F5B).
+   * {@link runtime/kept-ref-args!keptRefArgs.refExists} fails otherwise than
+   * "does not resolve", as it does with exit 128 for a ref whose object is
+   * missing: a ref that exists then is unresolved, and the listing goes on
+   * (review F5B).
    */
   refStored: (ref: string): ReadonlyArray<string> => [
     "show-ref",

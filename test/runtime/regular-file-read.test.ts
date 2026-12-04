@@ -16,7 +16,7 @@ import {
   writeFileSync,
 } from "node:fs"
 import { tmpdir } from "node:os"
-import { FileTooLarge } from "../../src/domain/worktree.ts"
+import { FileTooLarge } from "../../src/domain/worktree-errors.ts"
 import {
   inspectPath,
   inspectPathWith,

@@ -1,3 +1,6 @@
+// Fixed runs of the session-line property: the coverage of a fixed run, the
+// kinds of action it misses, fixed logs of an implementation and its reviews
+// and corrections, and a long chain of attempts.
 import {
   Effect,
   MutableHashSet,
@@ -6,8 +9,9 @@ import {
   Record as Rec,
   Option,
 } from "effect"
-import { type Covered, Coverage } from "./session-line-model.ts"
-import { openBatch, attempt } from "./line-fixtures.ts"
+import { type Covered, Coverage } from "./session-model-state.ts"
+import { openBatch } from "./line-kept-trees.ts"
+import { attempt } from "./line-batches.ts"
 import { Roles } from "../../src/domain/roles.ts"
 import { Success, ChangesRequested } from "../../src/domain/outcomes.ts"
 import {
@@ -43,7 +47,7 @@ export const missingFrom = (covered: MutableHashSet.MutableHashSet<Covered>) =>
  * A property that adds what each sequence's actions cover to `covered`, and
  * always holds.
  */
-export const recordingInto =
+const recordingInto =
   (covered: MutableHashSet.MutableHashSet<Covered>) =>
   ({ choices }: { readonly choices: ReadonlyArray<number> }) => {
     Arr.forEach(coveredBy(run(choices)), (kind) =>
@@ -72,7 +76,7 @@ export const secondReview = [
   ...attempt(4, Roles.Reviewer, Option.some(3), new ChangesRequested()),
 ]
 
-export const secondCorrection = [
+const secondCorrection = [
   ...secondReview,
   ...attempt(5, Roles.Corrector, Option.some(4), new Success()),
 ]

@@ -5,7 +5,8 @@
 // this check ties that record to the worktree that was asked for. Pure;
 // Program runs git and the decoders.
 import { Result } from "effect"
-import { WorktreeNotAsCreated, localBranchRef } from "../domain/worktree.ts"
+import { localBranchRef } from "../domain/worktree.ts"
+import { WorktreeNotAsCreated } from "../domain/worktree-errors.ts"
 
 /** What creation asked for. */
 export interface RequestedWorktree {

@@ -1,5 +1,8 @@
-// The process gate's rules on an options object and a call's imports, split
-// from process-gate-calls.ts, which re-exports every name this file had there.
+// The process gate's syntax rules, split from process-gate-calls.ts, which
+// re-exports every name this file had there: the modules a node imports, the
+// process calls and whether one runs git, and the properties of a call's
+// options object (`env`, the signaling options, and spreads or computed keys
+// the gate cannot read).
 
 import ts from "typescript"
 

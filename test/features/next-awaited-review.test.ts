@@ -1,3 +1,6 @@
+// The review the session awaits and the last attempt as `next` shows them:
+// which review is awaited, each finding with its qualified id, severity and
+// whether it was overruled, and the last attempt's outcome and usability.
 import { describe, it, expect } from "@effect/vitest"
 import {
   awaitedReviewOf,
@@ -16,9 +19,9 @@ import {
 import { lineOf } from "../../src/features/session-line.ts"
 import { Option } from "effect"
 import { opId } from "./session-fixtures.ts"
-import { backUp, toAttempt } from "./line-fixtures.ts"
+import { backUp, toAttempt } from "./line-requests.ts"
 import { recorded, overruled } from "./rulings-fixtures.ts"
-import type { ProjectEvent } from "../../src/domain/events.ts"
+import type { ProjectEvent } from "../../src/domain/project-event.ts"
 import { Roles } from "../../src/domain/roles.ts"
 import {
   Success,

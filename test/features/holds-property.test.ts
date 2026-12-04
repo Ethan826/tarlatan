@@ -1,7 +1,8 @@
+// `holdsOf` as a property: every event kind is a hold creation, a release or
+// neutral, and events that release nothing never change the hold set.
 import { describe, it, expect } from "@effect/vitest"
 import {
   HoldCreated,
-  ProjectEvent,
   Intended,
   Launched,
   Finished,
@@ -55,6 +56,7 @@ import {
   RequestCompleted,
   ProtectedReleased,
 } from "../../src/domain/events.ts"
+import { ProjectEvent } from "../../src/domain/project-event.ts"
 import { Schema, Array as Arr } from "effect"
 import {
   held,

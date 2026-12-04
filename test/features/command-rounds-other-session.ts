@@ -1,5 +1,7 @@
+// Shared steps of the `rounds grant` tests: a second session in the same log,
+// whose grants must not count in the first.
 import { SessionId } from "../../src/domain/session.ts"
-import type { ProjectEvent } from "../../src/domain/events.ts"
+import type { ProjectEvent } from "../../src/domain/project-event.ts"
 import { opened, intended, finished } from "./session-fixtures.ts"
 import { Success, ChangesRequested } from "../../src/domain/outcomes.ts"
 import { Roles } from "../../src/domain/roles.ts"

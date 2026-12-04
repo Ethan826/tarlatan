@@ -1,3 +1,8 @@
+// `inspectTestFile` and `openOutputFile` and links: a real path that only
+// shares the worktree's text, a missing file and a linked parent are refused,
+// and `openOutputFile` refuses a planted link, dangling link or FIFO and reads
+// back a bounded tail of a fresh file.
+// Split from test-paths.test.ts; its full header is in test-paths.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Exit } from "effect"
 import {
@@ -15,7 +20,7 @@ import {
   readOutputTail,
 } from "../../src/runtime/test-output.ts"
 import { inspectTestFileWith } from "../../src/runtime/test-paths.ts"
-import { writeUnder } from "../facade/tl-test-harness.ts"
+import { writeUnder } from "../facade/tl-test-fixture.ts"
 import {
   makeRoot,
   makeFifo,

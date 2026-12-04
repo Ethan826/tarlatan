@@ -1,6 +1,7 @@
 // `back-up` is refused in `Interrupted`, with a failing worktree check, to
 // an attempt that is not a target and to a tree that was not kept, each
 // alone.
+// Split from back-up.test.ts; its full header is in back-up-held.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Exit, Option, Schema } from "effect"
 import {
@@ -14,24 +15,19 @@ import {
 } from "../../src/domain/events.ts"
 import { Clients } from "../../src/domain/clients.ts"
 import { GrantId, OpId } from "../../src/domain/ids.ts"
-import { KeptAtOpen } from "../../src/domain/kept-snapshots.ts"
+import { KeptAtOpen } from "../../src/domain/kept-points.ts"
 import { Success } from "../../src/domain/outcomes.ts"
 import { Roles } from "../../src/domain/roles.ts"
 import { CloseKinds, SessionId, Sha256 } from "../../src/domain/session.ts"
 import { Interrupted, OpenNoAttempt } from "../../src/domain/session-state.ts"
 import { openSessionOf } from "../../src/features/session-phases.ts"
-import {
-  type SessionContext,
-  WorktreeUnready,
-} from "../../src/program/session-context.ts"
+import { type SessionContext } from "../../src/program/session-context.ts"
+import { WorktreeUnready } from "../../src/program/session-git.ts"
 import { stepEnded } from "../../src/program/session.ts"
 import { status } from "../../src/program/status.ts"
-import {
-  emptyDigest,
-  fakeKeptTree,
-  type Harness,
-  withHarness,
-} from "./session-harness.ts"
+import { withHarness } from "./session-harness.ts"
+import { emptyDigest, fakeKeptTree } from "./session-harness-fakes.ts"
+import { type Harness } from "./session-harness-types.ts"
 import { append, opened, refusedFor, tranche } from "./session-steps.ts"
 import {
   backUpOver,

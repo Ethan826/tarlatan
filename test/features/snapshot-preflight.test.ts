@@ -18,7 +18,7 @@ import {
   SpecialFile,
   WalkFound,
   WalkInto,
-} from "../../src/domain/snapshot.ts"
+} from "../../src/domain/snapshot-preflight.ts"
 import {
   baseGitlinks,
   coverageOf,

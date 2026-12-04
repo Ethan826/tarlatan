@@ -1,3 +1,6 @@
+// `nextCandidates`: every command in order, one `step-ended` per incomplete
+// attempt, the overrule of the awaited review, only well-formed ids, and the
+// back-up targets or the held back-up alone.
 import { describe, it, expect } from "@effect/vitest"
 import {
   CloseKinds,
@@ -6,6 +9,9 @@ import {
   Review,
   Correct,
   Reject,
+  StepEnded,
+} from "../../src/domain/session.ts"
+import {
   Overrule,
   AddRuling,
   GrantRounds,
@@ -13,8 +19,7 @@ import {
   BackUp,
   TaskReview,
   AddTaskRuling,
-  StepEnded,
-} from "../../src/domain/session.ts"
+} from "../../src/domain/session-commands.ts"
 import { Option, Schema } from "effect"
 import {
   placeholderFindingId,
@@ -26,12 +31,12 @@ import {
   toAttempt,
   backUpRequested,
   backUpIncomplete,
-} from "./line-fixtures.ts"
+} from "./line-requests.ts"
 import { implementing, changesAsked, implemented } from "./command-fixtures.ts"
 import { opId, grantId } from "./session-fixtures.ts"
 import { recorded, overruled } from "./rulings-fixtures.ts"
 import { lineOf } from "../../src/features/session-line.ts"
-import type { ProjectEvent } from "../../src/domain/events.ts"
+import type { ProjectEvent } from "../../src/domain/project-event.ts"
 import { stateOf } from "./next-fixtures.ts"
 
 describe("nextCandidates", () => {

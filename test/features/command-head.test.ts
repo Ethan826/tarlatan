@@ -8,7 +8,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Option, String as Str } from "effect"
 import { Revision } from "../../src/domain/ids.ts"
-import type { ProjectEvent } from "../../src/domain/events.ts"
+import type { ProjectEvent } from "../../src/domain/project-event.ts"
 import {
   CloseKinds,
   Correct,
@@ -20,10 +20,8 @@ import {
   Status,
   StepEnded,
 } from "../../src/domain/session.ts"
-import {
-  type CommandChecks,
-  HeadMoved,
-} from "../../src/features/command-rules.ts"
+import { HeadMoved } from "../../src/features/command-rules.ts"
+import { type CommandChecks } from "../../src/features/command-checks.ts"
 import { movedHead } from "../../src/features/command-refusals.ts"
 import { foldSession } from "../../src/features/session.ts"
 import { base, grantId, opened, opId } from "./session-fixtures.ts"

@@ -1,3 +1,6 @@
+// `collidingIgnoredFiles`: an ignored file collides when its path is an entry
+// of the target, lies below a link the target holds, or shares a path key;
+// and the path keys themselves: Unicode normalization and case folding.
 import { describe, it, expect } from "@effect/vitest"
 import {
   collidingIgnoredFiles,

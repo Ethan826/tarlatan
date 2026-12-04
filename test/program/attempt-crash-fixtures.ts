@@ -1,25 +1,24 @@
-// Shared steps of the `implement` crash-point tests: the failing log and
-// ledger writes and the readers of the session.
+// Shared steps of the `implement` crash-point tests: opening the session,
+// the failing log and ledger writes, the refused retry, and the owner's way
+// out by step-ended and `close --interrupted`.
 import { expect } from "@effect/vitest"
 import { Array as Arr, Effect, Exit, Option, Schema } from "effect"
 import {
   Intended,
   PositionMoved,
-  type ProjectEvent,
   ProjectLogError,
   StepEndedByOwner,
 } from "../../src/domain/events.ts"
+import { type ProjectEvent } from "../../src/domain/project-event.ts"
 import { TrancheId } from "../../src/domain/ids.ts"
-import { Charged, type LedgerRow } from "../../src/domain/ledger.ts"
+import { Charged, type LedgerRow } from "../../src/domain/ledger-rows.ts"
 import { CloseKinds } from "../../src/domain/session.ts"
 import { implement } from "../../src/program/implement.ts"
-import {
-  closeSession,
-  openSession,
-  stepEnded,
-} from "../../src/program/session.ts"
+import { closeSession, stepEnded } from "../../src/program/session.ts"
+import { openSession } from "../../src/program/session-open.ts"
 import { CommandRefused } from "../../src/program/session-errors.ts"
-import { eventsOf, type Harness, rowsOf } from "./session-harness.ts"
+import { eventsOf, rowsOf } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 
 const tranche = TrancheId.make("t-1")
 

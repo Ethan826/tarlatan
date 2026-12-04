@@ -5,12 +5,12 @@ import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Schema } from "effect"
 import { Clients } from "../../src/domain/clients.ts"
 import { PeriodSeq } from "../../src/domain/ids.ts"
+import { type LedgerStore } from "../../src/domain/ledger.ts"
 import {
   Grant,
-  type LedgerStore,
   SpendDown,
   SpendDownCanceled,
-} from "../../src/domain/ledger.ts"
+} from "../../src/domain/ledger-rows.ts"
 import { Windows } from "../../src/domain/window.ts"
 import { Refused } from "../../src/features/admission.ts"
 import { admit, Admitted } from "../../src/program/admission.ts"

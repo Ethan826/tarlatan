@@ -1,3 +1,7 @@
+// The `testCommands` field of the configuration (dogfood-11 ruling 1;
+// design "Configuration"): every malformed entry refuses the whole list
+// with a reason that names the entry by index and name, and one valid
+// entry of each shape decodes with its defaults filled in.
 import { describe, expect, it } from "@effect/vitest"
 import { Formatter, Result } from "effect"
 import { entry, decodedCommands, reasonFor } from "./test-commands-fixtures.ts"

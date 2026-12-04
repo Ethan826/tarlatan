@@ -32,7 +32,8 @@
 // (profiles.ts); its environment drops `CODEX_*` and `OPENAI_*` and
 // points `HOME` and `CODEX_HOME` into that home.
 import { type Cause, Effect, Option, Result } from "effect"
-import { FindingsRecorded, type ProjectEvent } from "../domain/events.ts"
+import { FindingsRecorded } from "../domain/events.ts"
+import { type ProjectEvent } from "../domain/project-event.ts"
 import type {
   CodexHomeRefused,
   CodexLoginMissing,
@@ -46,9 +47,10 @@ import { reviewerEnvironment } from "../features/client-environment.ts"
 import { requireVerifiedPin } from "../features/codex-home.ts"
 import { awaitsReReview } from "../features/session-phases.ts"
 import { usable } from "../features/step-outcome.ts"
-import { type FinishedInput, type LaunchPlan, runAttempt } from "./attempt.ts"
-import type { AttemptFiles } from "./attempt-run.ts"
-import type { StateFileFailed } from "../runtime/state-files.ts"
+import { runAttempt } from "./attempt.ts"
+import { type FinishedInput, type LaunchPlan } from "./launch-plan.ts"
+import type { AttemptFiles } from "./attempt-files.ts"
+import type { StateFileFailed } from "../runtime/state-file-failure.ts"
 import { codexDecoded } from "./client-output.ts"
 import { codexHomePaths } from "./codex-home.ts"
 import { rolloutEvents } from "./review-rollout.ts"
@@ -67,13 +69,6 @@ import {
   type RecordedFileChanged,
   type TaskFileChanged,
 } from "./session-errors.ts"
-export {
-  publishFindingsDraft,
-  findingsDraftPath,
-  findingsOfMessage,
-  findingsOf,
-  notUtf8Findings,
-} from "./review-findings.ts"
 import { publishDraft, findingsOfMessage } from "./review-findings.ts"
 import { prepared } from "./review-prepared.ts"
 

@@ -31,8 +31,8 @@ import { OpId, Revision } from "../../src/domain/ids.ts"
 import { Sha256 } from "../../src/domain/session.ts"
 import { main } from "../../src/facade/cli.ts"
 import { openProjectLog } from "../../src/runtime/project-log.ts"
-import { sha256Of } from "../../src/runtime/state-files.ts"
-import { capturing } from "../program/production-harness.ts"
+import { sha256Of } from "../../src/runtime/state-file-publish.ts"
+import { capturing } from "../program/production-harness-run.ts"
 import { filesOf } from "./state-snapshot.ts"
 
 /** An environment in which no client binary can be found. */

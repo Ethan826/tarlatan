@@ -19,14 +19,13 @@ import { Array as Arr, Option, Schema } from "effect"
 import type { Client } from "../domain/clients.ts"
 import type { MonoStamp } from "../domain/clock.ts"
 import type { GrantId, OpId, ProjectId, WaiverId } from "../domain/ids.ts"
+import { type LedgerEntry, type LedgerSnapshot } from "../domain/ledger.ts"
 import {
   Grant,
-  type LedgerEntry,
-  type LedgerSnapshot,
   ReadingRow,
   type SpendDownCanceled,
   type WindowPoints,
-} from "../domain/ledger.ts"
+} from "../domain/ledger-rows.ts"
 import type { Observation } from "../domain/observation.ts"
 import type { Policy } from "../domain/policy.ts"
 import type { Window } from "../domain/window.ts"
@@ -193,11 +192,12 @@ const verdictOf = (
   snapshot: LedgerSnapshot,
   request: AdmissionRequest,
   context: AdmissionContext,
+  readings: ReadonlyArray<Observation>,
   periodOf: (window: Window) => Option.Option<PeriodRef>,
 ): AdmissionVerdict => {
   const { policy } = context
   const decision = pace({
-    readings: readingsOf(snapshot),
+    readings,
     now: request.now,
     nowMono: request.nowMono,
     policy,
@@ -222,8 +222,9 @@ export const decideAdmission = (
   context: AdmissionContext,
 ): AdmissionDecision => {
   const { policy } = context
+  const readings = readingsOf(snapshot)
   const periodOf = (window: Window) =>
-    currentPeriod(readingsOf(snapshot), request.provider, window, policy)
+    currentPeriod(readings, request.provider, window, policy)
   const expire = spendDownsToExpire(
     snapshot,
     request.provider,
@@ -233,5 +234,8 @@ export const decideAdmission = (
   )
   if (Option.exists(request.waiver, (w) => w.provider === request.provider))
     return { expire, verdict: new Admit({ grant: grantOf(request, policy) }) }
-  return { expire, verdict: verdictOf(snapshot, request, context, periodOf) }
+  return {
+    expire,
+    verdict: verdictOf(snapshot, request, context, readings, periodOf),
+  }
 }

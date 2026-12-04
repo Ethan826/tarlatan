@@ -3,6 +3,14 @@
 // worktrees, Runtime reads the directory, Format decodes and Features
 // decides. Each test makes its own repository and worktree, and every git
 // command runs through the clean runner (plan B11b).
+
+// The startup check end to end (design "Supervisor worktree", "Startup
+// check"; plan B11a and owner rulings 4 and 5 on it): git lists the
+// worktrees, Runtime reads the directory, Format decodes and Features
+// decides. It passes for the created worktree, including one whose path has
+// a newline, and reports an unlocked worktree, a switched branch, a detached
+// HEAD and a retired path. Each test makes its own repository and worktree,
+// and every git command runs through the clean runner (plan B11b).
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option } from "effect"
 import { WorktreeConditions } from "../../src/domain/worktree.ts"

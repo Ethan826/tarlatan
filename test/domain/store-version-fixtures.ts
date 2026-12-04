@@ -1,3 +1,7 @@
+// Shared events of the store-version format tests: one `FindingsRecorded` and
+// one `TaskReviewIntended`, the members that raise a log's format.
+// Split from store-version.test.ts; its full header is in
+// store-version.test.ts.
 import {
   FindingsRecorded,
   TaskReviewIntended,

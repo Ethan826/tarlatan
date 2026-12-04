@@ -6,23 +6,25 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Option, Result, Schema } from "effect"
 import type {
-  AttributeAllowance,
   AttributeReading,
   AttributeRefusal,
   FileReading,
 } from "../../src/domain/attributes.ts"
 import {
-  AttributeAllowance as AllowanceSchema,
   AttributeRefusalReasons,
   AttributeSources,
   AttributeSourcesRefused,
   FileAbsent,
   FileFound,
   FileKinds,
-  noAttributeAllowance,
   TreeEntryTypes,
   TreeListed,
 } from "../../src/domain/attributes.ts"
+import {
+  type AttributeAllowance,
+  AttributeAllowance as AllowanceSchema,
+  noAttributeAllowance,
+} from "../../src/domain/attribute-allowance.ts"
 import { Revision } from "../../src/domain/ids.ts"
 import { checkAttributeSources } from "../../src/features/attribute-sources.ts"
 

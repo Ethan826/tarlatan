@@ -12,7 +12,7 @@ import { Revision } from "../../src/domain/ids.ts"
 import {
   WorktreeBranchExists,
   WorktreePathExists,
-} from "../../src/domain/worktree.ts"
+} from "../../src/domain/worktree-errors.ts"
 import { worktreeProgram } from "../../src/program/worktree.ts"
 import {
   emptyCommit,

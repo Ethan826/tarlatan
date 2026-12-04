@@ -17,7 +17,7 @@ import {
   writeFileSync,
 } from "node:fs"
 import { userInfo } from "node:os"
-import { clientAreaOf } from "../../src/features/test-launch.ts"
+import { clientAreaOf } from "../../src/features/test-launch-paths.ts"
 import type { ConfiguredTestCommand } from "../../src/domain/test-commands.ts"
 import type { ReadProgramVersion } from "../../src/runtime/client-version.ts"
 import { stateFiles } from "../../src/runtime/state-files.ts"
@@ -28,7 +28,8 @@ import {
 } from "../../src/program/codex-home.ts"
 import type { SessionContext } from "../../src/program/session-context.ts"
 import { plantedCodexLogin } from "./codex-home-fixtures.ts"
-import { type Harness, repositoryRoot } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { repositoryRoot } from "./session-harness-constants.ts"
 
 /** One test command: plain `/bin/sh` on one `t/*.sh` file, nothing writable. */
 export const shCommand = (

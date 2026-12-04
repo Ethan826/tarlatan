@@ -1,3 +1,6 @@
+// The lint fixtures' must-fail table for restricted syntax: the native array,
+// string, object, Set and Map members, comparisons with null or undefined,
+// `??`, `?.`, casts, throw, try, loops, `let` and mutation, by fixture.
 import { type Expected, restricted } from "./fixture-expectations.ts"
 
 export const mustFailSyntax: Record<string, ReadonlyArray<Expected>> = {

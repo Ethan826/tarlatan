@@ -1,7 +1,8 @@
 // The pre-checks of a restore, in order, touching nothing: the first
 // refusal stops them (design step 1; pre-checks 1 and 2).
 import { Array as Arr, Effect, Match, Option } from "effect"
-import type { AttributeAllowance, TreeEntry } from "../domain/attributes.ts"
+import type { TreeEntry } from "../domain/attributes.ts"
+import type { AttributeAllowance } from "../domain/attribute-allowance.ts"
 import type { Revision } from "../domain/ids.ts"
 import type { RestoreRefused } from "../domain/restore.ts"
 import {
@@ -12,8 +13,9 @@ import {
   selfIgnoredIgnoreFiles,
 } from "../features/restore.ts"
 import { decodeTreeRun } from "../format/tree-listing.ts"
-import { pinnedGitWith, type RunGit, type StartGit } from "../runtime/git.ts"
-import { restoreArgs } from "../runtime/snapshot-refs.ts"
+import { pinnedGitWith } from "../runtime/git-environment.ts"
+import { type RunGit, type StartGit } from "../runtime/git-runners.ts"
+import { restoreArgs } from "../runtime/kept-ref-args.ts"
 import { headWith } from "./handoff-git.ts"
 import {
   excludeUnchanged,

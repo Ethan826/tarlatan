@@ -1,3 +1,6 @@
+// The test verdicts other than pass or fail (refusal, DID NOT START,
+// INTERRUPTED) with a forged argument kept on one line, and the printed tail:
+// its 60-line limit, its control-character escaping and its 16 KiB bound.
 import { describe, it, expect } from "@effect/vitest"
 import { TestRefused, TestRefusalReasons } from "../../src/domain/test-runs.ts"
 import {

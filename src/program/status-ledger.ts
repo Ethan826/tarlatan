@@ -14,12 +14,13 @@ import {
   StoreVersionNewer,
   type StoreVersionRefusal,
 } from "../domain/store-version.ts"
-import { openLedgerReading, type VersionedRead } from "../runtime/state-read.ts"
+import { openLedgerReading } from "../runtime/state-read.ts"
+import { type VersionedRead } from "../runtime/state-read-types.ts"
 import {
   LedgerVersionInvalid,
   type StatusFinding,
   type TargetInForce,
-} from "./status-target.ts"
+} from "./status-target-kinds.ts"
 
 /**
  * How long a status read waits for a lock SQLite holds briefly, in

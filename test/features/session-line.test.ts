@@ -7,16 +7,8 @@
 // are named cases, each with the counterexample its row names.
 import { describe, it, expect } from "@effect/vitest"
 import { Effect, Option } from "effect"
-import {
-  backUp,
-  toAttempt,
-  reviewTree,
-  attempt,
-  toOpen,
-  askedFinding,
-  reReviewBatchI,
-  ended,
-} from "./line-fixtures.ts"
+import { backUp, toAttempt, reviewTree, toOpen } from "./line-requests.ts"
+import { attempt, askedFinding, reReviewBatchI, ended } from "./line-batches.ts"
 import { type Revision } from "../../src/domain/ids.ts"
 import { good, decide, ok, refusals } from "./command-fixtures.ts"
 import {
@@ -36,25 +28,24 @@ import {
   Unclassified,
   Crashed,
 } from "../../src/domain/outcomes.ts"
-import {
-  supersededAttempts,
-  backUpTargets,
-} from "../../src/features/session-line.ts"
+import { supersededAttempts } from "../../src/features/session-line-walk.ts"
+import { backUpTargets } from "../../src/features/session-line-targets.ts"
 import { opId } from "./session-fixtures.ts"
 import { overruled } from "./rulings-fixtures.ts"
 import {
   checkedRun,
   choicesArbitrary,
+  runs,
+  seed,
+} from "./session-line-launch-checks.ts"
+import {
   coverageOfFixedRun,
   firstReview,
-  lineIn,
   missingFrom,
-  runs,
   secondReview,
-  seed,
-  sessionIn,
   thirdReview,
-} from "./session-line-harness.ts"
+} from "./session-line-property-run.ts"
+import { lineIn, sessionIn } from "./session-line-steps.ts"
 
 describe("the session line against a reference model", () => {
   it.prop(

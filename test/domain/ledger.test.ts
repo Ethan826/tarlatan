@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Result, Schema } from "effect"
 import { Clients } from "../../src/domain/clients.ts"
-import { LedgerRow, LedgerRowKinds } from "../../src/domain/ledger.ts"
+import { LedgerRow, LedgerRowKinds } from "../../src/domain/ledger-rows.ts"
 import { Windows } from "../../src/domain/window.ts"
 
 const rows = [

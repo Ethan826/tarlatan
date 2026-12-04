@@ -16,7 +16,6 @@ import {
   Approved,
   HoldCreated,
   type LoggedEvent,
-  type ProjectEvent,
   ProtectedReleased,
   Reconciled,
   Released,
@@ -24,6 +23,7 @@ import {
   RestoreRequested,
   Waived,
 } from "../domain/events.ts"
+import { type ProjectEvent } from "../domain/project-event.ts"
 import {
   Approval,
   Drift,

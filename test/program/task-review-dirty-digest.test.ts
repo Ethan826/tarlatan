@@ -1,14 +1,16 @@
+// The digest of a real worktree with changes: it changes with an execute bit, a
+// retargeted link or an edited binary, and not with equal contents.
+// Split from task-review-dirty.test.ts; its full header is in
+// task-review-dirty-records.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option, Schema } from "effect"
 import { chmodSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { WorktreeUncommitted } from "../../src/domain/events.ts"
 import { Sha256 } from "../../src/domain/session.ts"
-import { sha256Of } from "../../src/runtime/state-files.ts"
-import {
-  type Harness,
-  repositoryHarnessMillis,
-  withHarness,
-} from "./session-harness.ts"
+import { sha256Of } from "../../src/runtime/state-file-publish.ts"
+import { withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 import { realUncommitted } from "./task-review-fixtures.ts"
 import { encoder, ownDiff } from "./task-review-dirty-fixtures.ts"
 

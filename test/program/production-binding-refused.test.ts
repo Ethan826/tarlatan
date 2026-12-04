@@ -3,20 +3,21 @@
 // state directory with any of the recorded values changed is refused
 // before any store, launch or git command, while `status` and `session
 // close` stay reachable and act on the recorded target.
+// Split from production-binding.test.ts; its full header is in
+// production-binding.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { existsSync } from "node:fs"
 import { git } from "../runtime/git-repo.ts"
 import {
   cli,
-  endToEndMillis,
   failureTag,
   openedSession,
-  recorded,
   succeeded,
-  withLayout,
-  writeConfig,
-} from "./production-harness.ts"
+} from "./production-harness-run.ts"
+import { endToEndMillis } from "./production-harness-clients.ts"
+import { recorded } from "./production-harness-ledger.ts"
+import { withLayout, writeConfig } from "./production-harness-layout.ts"
 import {
   type Change,
   otherTarget,

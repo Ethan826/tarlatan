@@ -6,18 +6,18 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
 import { HoldCreated, Waived } from "../../src/domain/events.ts"
-import { Grant } from "../../src/domain/ledger.ts"
+import { Grant } from "../../src/domain/ledger-rows.ts"
 import { CloseKinds } from "../../src/domain/session.ts"
 import { implement } from "../../src/program/implement.ts"
 import { closeSession } from "../../src/program/session.ts"
 import {
   eventsOf,
-  type Harness,
   ledgerRows,
   logBatch,
   published,
   withHarness,
 } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import {
   opened,
   failLogWhen,

@@ -1,3 +1,7 @@
+// Shared values of the `next` rendering tests: ids with unsafe characters,
+// a review op, a severity and a handoff, a summary of them, and `holdsNoUnsafe`
+// to check that a text has none left.
+// Split from next.test.ts; its full header is in next.test.ts.
 import { Array as Arr, Option, String as Str } from "effect"
 import { OpId, TrancheId } from "../../src/domain/ids.ts"
 import {
@@ -7,25 +11,26 @@ import {
 } from "../../src/domain/next.ts"
 import { Success } from "../../src/domain/outcomes.ts"
 import { Roles } from "../../src/domain/roles.ts"
-import { Overrule, SessionId } from "../../src/domain/session.ts"
+import { SessionId } from "../../src/domain/session.ts"
+import { Overrule } from "../../src/domain/session-commands.ts"
 
 export const escape = "\u{1b}"
 
-export const lineSeparator = "\u{2028}"
+const lineSeparator = "\u{2028}"
 
-export const rightToLeftOverride = "\u{202e}"
+const rightToLeftOverride = "\u{202e}"
 
-export const loneSurrogate = "\u{d800}"
+const loneSurrogate = "\u{d800}"
 
-export const replacementCharacter = "\u{fffd}"
+const replacementCharacter = "\u{fffd}"
 
 export const reviewOp = OpId.make("op-4")
 
 export const brokenId = "F1\ninjected: allowed"
 
-export const lookalikeId = "F1?injected: allowed"
+const lookalikeId = "F1?injected: allowed"
 
-export const escapeLookalikeId = "F1\\u{a}injected: allowed"
+const escapeLookalikeId = "F1\\u{a}injected: allowed"
 
 export const quotedId = 'F"2"'
 
@@ -33,7 +38,7 @@ export const surrogateId = `F${loneSurrogate}`
 
 export const replacementId = `F${replacementCharacter}`
 
-export const plainId = "F2"
+const plainId = "F2"
 
 export const severity = `${escape}[31mmajor${escape}[0m`
 
@@ -52,7 +57,7 @@ export const findingIds = [
 ]
 
 /** `overrule` of finding `findingId` of the review, judged allowed. */
-export const overruleLine = (findingId: string) =>
+const overruleLine = (findingId: string) =>
   new JudgedCommand({
     command: new Overrule({ findingId, reviewOpId: Option.some(reviewOp) }),
     verdict: new NextAllowed(),

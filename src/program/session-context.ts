@@ -26,19 +26,11 @@ import type {
 import type { RemoveTree } from "../runtime/remove-tree.ts"
 import type { WalkFiles } from "../runtime/file-walk.ts"
 import type { ReadProcesses } from "../runtime/processes.ts"
-import type { StartClient } from "../runtime/spawn.ts"
+import type { StartClient } from "../runtime/client-launch.ts"
 import type { StateFiles } from "../runtime/state-files.ts"
 import type { PublishClaudeProfile } from "./claude-profile.ts"
 import type { Restorer } from "./restore.ts"
 import type { SnapshotKeeper } from "./snapshot-keeper.ts"
-export { WorktreeUnready, UnreadAtHead } from "./session-git.ts"
-export type {
-  WorktreeCheckUnrun,
-  CheckWorktree,
-  SnapshotFailure,
-  HandoffGitFailure,
-  HandoffGit,
-} from "./session-git.ts"
 import type { CheckWorktree, HandoffGit } from "./session-git.ts"
 
 /**

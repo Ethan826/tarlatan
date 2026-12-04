@@ -1,3 +1,6 @@
+// Shared steps of the test-path tests: a root, a FIFO, an inspected file, a
+// model probe and a directory or regular file.
+// Split from test-paths.test.ts; its full header is in test-paths.test.ts.
 import { expect } from "@effect/vitest"
 import { Effect, Option, Result } from "effect"
 import { spawnSync } from "node:child_process"

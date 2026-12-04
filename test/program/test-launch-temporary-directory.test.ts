@@ -1,11 +1,14 @@
+// The launch's temporary directory: left with a warning when its identity
+// changed, otherwise removed, with one warning line per failure.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { existsSync, mkdirSync, readdirSync, renameSync, rmSync } from "node:fs"
-import { removedScratch } from "../../src/program/test-launch-admitted.ts"
+import { removedScratch } from "../../src/program/test-scratch-removal.ts"
 import { makeTemporaryDirectory } from "../../src/runtime/test-launch-files.ts"
 import { TreeRemovalFailed } from "../../src/runtime/remove-tree.ts"
 import { basename } from "node:path"
-import { type Harness, withHarness } from "./session-harness.ts"
+import { withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 
 /**
  * A scratch directory with its `removed` directory under the harness's

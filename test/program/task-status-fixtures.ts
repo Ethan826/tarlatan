@@ -1,10 +1,14 @@
+// Shared steps of the `task status` tests: a digest, the status of a path and
+// the reviews of a path.
+// Split from task-status.test.ts; its full header is in
+// task-status-reviews.test.ts.
 import { Array as Arr } from "effect"
 import { readFileSync } from "node:fs"
 import { Sha256 } from "../../src/domain/session.ts"
-import { type TaskStatusReport } from "../../src/domain/task-review.ts"
+import { type TaskStatusReport } from "../../src/domain/task-status.ts"
 import { taskStatusOf } from "../../src/program/task-status.ts"
-import { sha256Of } from "../../src/runtime/state-files.ts"
-import { type Harness } from "./session-harness.ts"
+import { sha256Of } from "../../src/runtime/state-file-publish.ts"
+import { type Harness } from "./session-harness-types.ts"
 import { statusContext } from "./task-review-fixtures.ts"
 
 /** The digest of `path`'s bytes now. */

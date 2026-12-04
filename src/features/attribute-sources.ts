@@ -16,14 +16,12 @@
 // reads the sources through Runtime.
 import { Array as Arr, Match, Option, Result, String } from "effect"
 import {
-  type AttributeAllowance,
   type AttributeReading,
   type AttributeRefusal,
   type AttributeRefusalReason,
   type AttributesEntryRead,
   type AttributeSource,
   type FileReading,
-  type GitResult,
   type TreeEntry,
   type TreeReading,
   AttributeRefusalReasons,
@@ -33,6 +31,8 @@ import {
   FileKinds,
   TreeEntryTypes,
 } from "../domain/attributes.ts"
+import { type AttributeAllowance } from "../domain/attribute-allowance.ts"
+import { type GitResult } from "../domain/tree-reading.ts"
 import type { Revision } from "../domain/ids.ts"
 import {
   refusal,

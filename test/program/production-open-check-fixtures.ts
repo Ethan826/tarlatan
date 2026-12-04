@@ -1,9 +1,15 @@
+// Shared steps of the `session open` check tests: a review message with two
+// findings, the words of `session open`, a worktree with the reviewer's login,
+// a `task review` run and its recorded event, the worktree's HEAD, and a
+// session opened with its printed output checked.
 import { expect } from "@effect/vitest"
 import { Array as Arr, Effect, Schema } from "effect"
 import { SessionOpened, TaskReviewRecorded } from "../../src/domain/events.ts"
 import { git } from "../runtime/git-repo.ts"
 import { plantedCodexLogin } from "./codex-home-fixtures.ts"
-import { type Layout, loggedEvents, succeeded } from "./production-harness.ts"
+import { type Layout } from "./production-harness-layout.ts"
+import { loggedEvents } from "./production-harness-ledger.ts"
+import { succeeded } from "./production-harness-run.ts"
 
 /** A review's final message asking for changes, with findings F1 and F2. */
 export const twoFindings =
@@ -52,7 +58,7 @@ export const headOf = (layout: Layout) =>
  * `SessionOpened` as the CLI prints it, written out from the recorded event's
  * fields.
  */
-export const printedOpen = (opened: SessionOpened) =>
+const printedOpen = (opened: SessionOpened) =>
   [
     "{",
     '  "_tag": "SessionOpened",',

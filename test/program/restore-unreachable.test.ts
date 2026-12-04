@@ -1,3 +1,9 @@
+// The restore's HEAD pre-check and the results of its steps: a HEAD that is
+// not the base is refused; an unremovable file gives `RestoreIncomplete`; a
+// differing tree whose paths cannot be read, a setting that refuses the
+// fresh snapshot, and a failed step beside a snapshot that cannot be taken
+// give `RestoreUnverified`; and the steps are idempotent (C4).
+// Split from restore.test.ts; its full header is in restore-exact.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
 import {
@@ -7,17 +13,16 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs"
-import { noAttributeAllowance } from "../../src/domain/attributes.ts"
+import { noAttributeAllowance } from "../../src/domain/attribute-allowance.ts"
 import {
   Restored,
   RestoreIncomplete,
   RestoreUnverified,
 } from "../../src/domain/restore.ts"
-import {
-  applyRestoreWith,
-  type RestoreTarget,
-} from "../../src/program/restore.ts"
-import { startGit, type StartGit } from "../../src/runtime/git.ts"
+import { applyRestoreWith } from "../../src/program/restore.ts"
+import { type RestoreTarget } from "../../src/program/restore-site.ts"
+import { startGit } from "../../src/runtime/git.ts"
+import { type StartGit } from "../../src/runtime/git-runners.ts"
 import {
   emptyCommit,
   emptyHome,

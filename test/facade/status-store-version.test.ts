@@ -25,8 +25,9 @@ import { Windows } from "../../src/domain/window.ts"
 import { main } from "../../src/facade/cli.ts"
 import { openLedger } from "../../src/runtime/ledger-sqlite.ts"
 import { openProjectLog } from "../../src/runtime/project-log.ts"
-import { capturing, endToEndMillis } from "../program/production-harness.ts"
-import { reading } from "../program/session-harness.ts"
+import { capturing } from "../program/production-harness-run.ts"
+import { endToEndMillis } from "../program/production-harness-clients.ts"
+import { reading } from "../program/session-harness-constants.ts"
 import { treeOf } from "../program/state-tree.ts"
 import {
   rawExec,

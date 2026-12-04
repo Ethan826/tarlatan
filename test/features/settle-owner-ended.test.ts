@@ -5,14 +5,10 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr } from "effect"
 import { Clients } from "../../src/domain/clients.ts"
-import type { ProjectEvent } from "../../src/domain/events.ts"
+import type { ProjectEvent } from "../../src/domain/project-event.ts"
 import { LedgerSeq, OpId, ProjectId } from "../../src/domain/ids.ts"
-import {
-  Charged,
-  Grant,
-  type LedgerEntry,
-  type LedgerRow,
-} from "../../src/domain/ledger.ts"
+import { type LedgerEntry } from "../../src/domain/ledger.ts"
+import { Charged, Grant, type LedgerRow } from "../../src/domain/ledger-rows.ts"
 import { Success } from "../../src/domain/outcomes.ts"
 import { Windows } from "../../src/domain/window.ts"
 import {

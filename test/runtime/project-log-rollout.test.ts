@@ -1,10 +1,14 @@
+// Project log format raise by the review rollout events: each of the two kinds
+// raises a log at 1 to 2.
+// Split from project-log-rulings.test.ts; its full header is in
+// project-log-rulings.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Schema } from "effect"
 import {
-  type ProjectEvent,
   ReviewRolloutMissing,
   ReviewRolloutRecorded,
 } from "../../src/domain/events.ts"
+import { type ProjectEvent } from "../../src/domain/project-event.ts"
 import { OpId, ThreadId } from "../../src/domain/ids.ts"
 import {
   sessionId,

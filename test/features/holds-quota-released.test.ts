@@ -1,3 +1,6 @@
+// `quotaReleased`: a reading releases a quota hold only when taken after the
+// hold, ingested after it, from the same boot, and in the held window; never
+// without a monotonic stamp, and not by the wall clock passing the reset time.
 import { describe, it, expect } from "@effect/vitest"
 import { bootA, reading, t0, stamp, inputFor, bootB } from "./fixtures.ts"
 import { Windows } from "../../src/domain/window.ts"

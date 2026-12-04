@@ -1,8 +1,10 @@
+// Restore pre-checks compare paths in Unicode canonical composition: a
+// decomposed name collides with its composed form, and ambiguous paths refuse.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { readFileSync, rmSync } from "node:fs"
 import { Revision } from "../../src/domain/ids.ts"
-import { type RestoreTarget } from "../../src/program/restore.ts"
+import { type RestoreTarget } from "../../src/program/restore-site.ts"
 import { git, repositoryMillis } from "../runtime/git-repo.ts"
 import { type Setting } from "./snapshot-setting.ts"
 import {

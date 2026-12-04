@@ -19,15 +19,13 @@
 // read (dogfood-18a, the owner's ruling R6).
 import { Effect, Option } from "effect"
 import { lstatSync, readFileSync } from "node:fs"
-import type { FileTooLarge, PathUnreadable } from "../domain/worktree.ts"
+import type { FileTooLarge, PathUnreadable } from "../domain/worktree-errors.ts"
 import {
   type ReadDescriptor,
   readRegularFileThrough,
   readRegularFileWithin,
 } from "./regular-file-read.ts"
 import { absoluteAsWritten, resolvedTaskPath } from "./task-path-resolution.ts"
-
-export { resolvedTaskPath } from "./task-path-resolution.ts"
 
 /**
  * A path as a task review records it: absolute, every link resolved, and

@@ -7,14 +7,13 @@ import type { OpId } from "../domain/ids.ts"
 import { copyableArgument } from "../domain/printable.ts"
 import { NoIncompleteAttempt, placeholderFindingId } from "../domain/next.ts"
 import { Roles } from "../domain/roles.ts"
+import { type SessionCommand, StepEnded } from "../domain/session.ts"
 import {
   BackUp,
   type BackUpTarget,
   BackUpToOpen,
   Overrule,
-  type SessionCommand,
-  StepEnded,
-} from "../domain/session.ts"
+} from "../domain/session-commands.ts"
 import { type OpenSession, SessionState } from "../domain/session-state.ts"
 import { isOverruled, recordedFindings } from "./rulings.ts"
 import { incompleteOf, openSessionOf } from "./session-phases.ts"
@@ -91,7 +90,7 @@ export const overruleTarget = (
  * argument, the first not overruled, else the first; none with no such
  * finding.
  */
-export const firstFindingId = (
+const firstFindingId = (
   session: OpenSession,
   reviewOpId: OpId,
 ): Option.Option<string> =>
@@ -111,7 +110,7 @@ export const firstFindingId = (
  * The findings whose id `next` may offer as an `overrule` argument
  * (`copyableArgument`).
  */
-export const offerable = <F extends { readonly id: string }>(
+const offerable = <F extends { readonly id: string }>(
   findings: ReadonlyArray<F>,
 ): ReadonlyArray<F> =>
   Arr.filter(findings, (finding) => copyableArgument(finding.id))
@@ -144,5 +143,5 @@ export const backUpCandidates = (state: SessionState): ReadonlyArray<BackUp> =>
   })
 
 /** A back-up to `target` with `keepCount` false. */
-export const plainBackUp = (target: BackUpTarget): BackUp =>
+const plainBackUp = (target: BackUpTarget): BackUp =>
   new BackUp({ target, keepCount: false })

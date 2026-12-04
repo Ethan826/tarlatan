@@ -1,3 +1,6 @@
+// Shared steps of the moved-HEAD tests: a waiver, its expiry and stop, and a
+// worktree whose HEAD has moved.
+// Split from head-moved.test.ts; its full header is in head-moved.test.ts.
 import {
   Array as Arr,
   Effect,
@@ -11,7 +14,8 @@ import { Waived, WaiverExpired } from "../../src/domain/events.ts"
 import { Revision, WaiverId } from "../../src/domain/ids.ts"
 import { type SessionContext } from "../../src/program/session-context.ts"
 import { emptyCommit, git } from "../runtime/git-repo.ts"
-import { eventsOf, type Harness } from "./session-harness.ts"
+import { eventsOf } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import { append, quotaHold } from "./session-steps.ts"
 
 /** A HEAD that is not the harness's base. */

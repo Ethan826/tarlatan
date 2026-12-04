@@ -24,12 +24,8 @@ import {
   Revision,
   TrancheId,
 } from "../../src/domain/ids.ts"
-import {
-  Charged,
-  Grant,
-  GrantCanceled,
-  type LedgerStore,
-} from "../../src/domain/ledger.ts"
+import { type LedgerStore } from "../../src/domain/ledger.ts"
+import { Charged, Grant, GrantCanceled } from "../../src/domain/ledger-rows.ts"
 import { Success } from "../../src/domain/outcomes.ts"
 import { Roles } from "../../src/domain/roles.ts"
 import { Windows } from "../../src/domain/window.ts"

@@ -1,3 +1,6 @@
+// Restore pre-check 2 refuses, touching nothing, an ignored file that collides
+// with the target, also in another letter case under `core.ignorecase`.
+// Split from restore.test.ts; its full header is in restore-exact.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"

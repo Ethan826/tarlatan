@@ -1,3 +1,7 @@
+// Shared values of the Claude settings tests: a worktree, its git and common
+// directories, an identity and the settings shape.
+// Split from claude-settings.test.ts; its full header is in
+// claude-settings.test.ts.
 import { Schema } from "effect"
 import type { RecordedGitIdentity } from "../../src/domain/session.ts"
 

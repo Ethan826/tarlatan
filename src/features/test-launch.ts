@@ -12,16 +12,6 @@ import {
 } from "../domain/path-containment.ts"
 import { type LaunchPaths } from "./test-launch-paths.ts"
 import { clientScratchRole } from "./test-environment.ts"
-export {
-  programCandidates,
-  nodeCandidates,
-  nodeVersionVerdict,
-} from "./test-launch-node.ts"
-
-export { checkWritablePaths } from "./test-launch-writable.ts"
-
-export { clientAreaOf } from "./test-launch-paths.ts"
-export type { RealPathLookup, LaunchPaths } from "./test-launch-paths.ts"
 
 /**
  * The first refused path of a launch, if any (dogfood-11 rulings 3 and

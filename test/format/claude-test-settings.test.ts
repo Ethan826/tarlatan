@@ -1,3 +1,7 @@
+// The editing profile with test commands (dogfood-11 ruling 5; design
+// "The profile"): the whole rendered settings object, written out, so a
+// rule added, dropped or moved fails; the second guard; and the
+// two-argument template left as it was.
 import { describe, expect, it } from "@effect/vitest"
 import { Formatter, Option, Result } from "effect"
 import type { RecordedGitIdentity } from "../../src/domain/session.ts"

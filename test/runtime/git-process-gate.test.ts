@@ -1,14 +1,89 @@
+// Process gate (plan B11b; owner ruling on A1, 2026-11-19; dogfood-10
+// ruling 9; dogfood-11 ruling 8): only seven modules in src/ can start a
+// process, named by path: `src/runtime/git.ts` (git), `spawn.ts`
+// (clients), `processes.ts` (`ps`), `client-version.ts` (`<client>
+// --version`, and Node's), by the owner's ruling for `tl-test`
+// (2026-11-30), `test-group.ts` (the holder of a test run) and
+// `test-holder.ts` (the test command, inside the holder's group), and, by
+// the owner's ruling for dogfood-11 (2026-11-30), `remove-tree.ts`
+// (`/usr/bin/python3`'s `shutil.rmtree` on a launch's temporary
+// directory), whose every process call must also pass `env: {}`, an empty
+// environment. git.ts keeps its B11b policy and may import any of the
+// process modules below; the other six may import `node:child_process`
+// and no other (review B16). Every
+// `execFile` and `spawn` call, in any module, gives an explicit
+// environment, and only git.ts passes "git" as the program, so no
+// production path runs git with the parent's environment or outside the
+// clean runners. Since dogfood-15 (owner rulings 1 and 4; on `main`
+// since dogfood-16) no module imports or calls `execFile`, whose output
+// bound signals the child, and no process call passes `maxBuffer`,
+// `timeout` or `killSignal`, or holds a spread, a computed key, a getter
+// or a method in its options object, which could carry either past the
+// explicit-environment rule. Since its review (F1), a module may take a
+// process function from `node:child_process` (or `child_process`) only as
+// a named import of `spawn` itself, type-only specifiers aside, and use
+// the name `spawn` only as the callee of a call the gate reads: a
+// namespace, default, aliased or bare import, a re-export, an `import()`
+// or a `require` of that module fails in every module, and so do
+// `x.spawn` and `x["execFile"]`, called or not, and any other use of the
+// name `spawn` (`const run = spawn`, a parameter named `spawn`). Every
+// options rule reads a property's name as an identifier or a string
+// literal, remove-tree.ts's empty environment included (dogfood-16).
+// Decided on the TypeScript syntax tree, not on text.
+//
+// What counts as starting a process or reading the parent environment:
+// importing, re-exporting, `import()`ing or `require()`ing
+// `node:child_process`, `child_process`, `node:cluster` or `bun`; any
+// reference to the `Bun` or `process` globals. A module with a syntax
+// error fails outright, since its tree may not show all its code. The
+// name of an ambient `declare const` or `declare var` declaration is not
+// a reference (owner ruling, 2026-11-20); every use of it is.
+//
+// One exception, a table of modules (owner ruling on A1, 2026-11-19;
+// dogfood-10 ruling 9): each may reference `process` only as the members
+// listed for it, written as dotted property accesses. `src/facade/main.ts`,
+// the CLI's entry, and `src/facade/tl-test.ts`, `tl-test`'s, may use
+// `process.argv`, `process.env` and `process.exit`;
+// `src/runtime/test-group.ts` `process.kill`, `pid`, `on` and `off`; and
+// `src/runtime/test-holder.ts` `process.kill`, `pid`, `on`, `argv` and
+// `exit`. So `process.kill` passes in those two Runtime modules only, and
+// `tl-test`'s guard (C14) limits it there to the holder's group. No other
+// file has the exception, and none may reference `Bun`. The table's
+// cases, and the ambient declaration's, are in
+// process-entry-gate.test.ts. The must-fail cases of dogfood-15 and its
+// review (`execFile`, the signaling options, options that are not plain
+// properties, the binding forms, a process function reached as a property
+// and other uses of the name `spawn`) are in spawn-gate.test.ts. The
+// scanner every gate file uses is process-gate-scan.ts, with its call
+// rules in process-gate-calls.ts.
+//
+// Blind spots: a process started through another module this gate does
+// not name (a native addon, a worker that imports child_process,
+// `bun:ffi`), and a specifier computed at run time. git.ts keeps its
+// B11b permission for `bun`, `node:cluster` and `cluster`, whose bindings
+// the gate does not restrict: a process function of theirs with another
+// name than `spawn` or `execFile`, such as `spawnSync` or `fork`, is not
+// read for its options there. An `env` passed by name is accepted
+// whatever it holds, except in remove-tree.ts. The git-program rule sees only
+// a literal "git" as the first argument: a program held in a variable,
+// a path such as "/usr/bin/git", or argv chosen at run time (as spawn.ts
+// and client-version.ts take theirs) escapes it, so a client launch whose
+// argv starts with git is not caught here. It also cannot see a
+// module that imports `startGit` from git.ts and passes it an environment
+// other than the clean one. On the paths that creation and the startup
+// check take, `test/program/git-coverage.test.ts` catches that, because
+// the bypassed command drops out of its recorded sequence; on any other
+// path nothing does. The must-fail cases below show what this gate
+// detects.
 import { describe, expect, it } from "@effect/vitest"
+import { callsNamed, findingsAt, processFindings } from "./process-gate-scan.ts"
 import {
-  callsNamed,
-  findingsAt,
   gitModule,
-  processFindings,
   removeTreeModule,
   sources,
   testGroupModule,
   testHolderModule,
-} from "./process-gate-scan.ts"
+} from "./process-gate-modules.ts"
 import {
   spawnModule,
   processesModule,

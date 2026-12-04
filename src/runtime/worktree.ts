@@ -10,9 +10,10 @@
 // B11b). The owner's checkout is only read.
 import { Effect, Option } from "effect"
 import type { Revision } from "../domain/ids.ts"
-import { GitCommandFailed, localBranchRef } from "../domain/worktree.ts"
+import { localBranchRef } from "../domain/worktree.ts"
+import { GitCommandFailed } from "../domain/worktree-errors.ts"
 import { realpathOf } from "./file-paths.ts"
-import type { GitOutput, RunGit } from "./git.ts"
+import type { GitOutput, RunGit } from "./git-runners.ts"
 
 /** What `git worktree add` is asked to make. */
 export interface WorktreeAddition {

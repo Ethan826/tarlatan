@@ -7,8 +7,9 @@ import { KeptPoint } from "./kept-points.ts"
 const keptRefNameRefusedClass = Schema.TaggedError<KeptRefNameRefused>()
 /**
  * The ref of a kept tree could not be named: an id would form a name
- * `git check-ref-format` might reject (see `isRefSafeId`). Nothing
- * was written. A refusal under the one-attempt waiver rule.
+ * `git check-ref-format` might reject (see {@link
+ * domain/kept-snapshots!isRefSafeId}). Nothing was written. A refusal under the
+ * one-attempt waiver rule.
  */
 export class KeptRefNameRefused extends keptRefNameRefusedClass(
   "KeptRefNameRefused",

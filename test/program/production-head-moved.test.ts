@@ -12,14 +12,13 @@ import { existsSync, mkdirSync } from "node:fs"
 import { emptyCommit, git } from "../runtime/git-repo.ts"
 import {
   cli,
-  endToEndMillis,
   failureTag,
-  type Layout,
   openedSession,
-  recorded,
   succeeded,
-  withLayout,
-} from "./production-harness.ts"
+} from "./production-harness-run.ts"
+import { endToEndMillis } from "./production-harness-clients.ts"
+import { type Layout, withLayout } from "./production-harness-layout.ts"
+import { recorded } from "./production-harness-ledger.ts"
 import { treeOf } from "./state-tree.ts"
 
 /**

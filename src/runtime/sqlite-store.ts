@@ -9,12 +9,12 @@ import type { TxConnection } from "./sqlite-transaction.ts"
 /**
  * Opens a read-write SQLite connection to the database file at `path`,
  * creating the file when it is missing, and nothing more: it sets no
- * pragma. A store's writer open (`openWriter`) makes its read-write
- * connection through one of these and then sets `busy_timeout` itself, so
- * the value a connection carries is the open's doing, not this function's.
- * Production passes {@link connectSqlite}; a test passes one that calls it
- * and records the connection, so it can read the connection's busy timeout
- * ({@link busyTimeoutOf}) after a production open (dogfood-6f, owner
+ * pragma. A store's writer open ({@link runtime/sqlite-open!openWriter}) makes
+ * its read-write connection through one of these and then sets `busy_timeout`
+ * itself, so the value a connection carries is the open's doing, not this
+ * function's. Production passes {@link connectSqlite}; a test passes one that
+ * calls it and records the connection, so it can read the connection's busy
+ * timeout ({@link busyTimeoutOf}) after a production open (dogfood-6f, owner
  * ruling of 2026-11-28).
  */
 export type ConnectSqlite = (path: string) => Database
@@ -48,8 +48,8 @@ export interface StoreLocation {
 }
 
 /**
- * What `openWriter` needs to know about one store, its own error mapping
- * included.
+ * What {@link runtime/sqlite-open!openWriter} needs to know about one store,
+ * its own error mapping included.
  */
 export interface StoreWriter<E> extends StoreLocation {
   /**

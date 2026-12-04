@@ -1,3 +1,6 @@
+// `stateFiles.publishPrivate`: never writes into a stale temporary file a
+// reader holds, and publishes at mode 0600 whatever the directory or old file.
+// Split from state-files.test.ts; its full header is in state-files.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import {
@@ -10,11 +13,9 @@ import {
   writeFileSync,
 } from "node:fs"
 import type { Sha256 } from "../../src/domain/session.ts"
-import {
-  privateFileMode,
-  StateFileFailed,
-  stateFiles,
-} from "../../src/runtime/state-files.ts"
+import { stateFiles } from "../../src/runtime/state-files.ts"
+import { privateFileMode } from "../../src/runtime/state-file-publish.ts"
+import { StateFileFailed } from "../../src/runtime/state-file-failure.ts"
 import {
   withTemporaryDirectory,
   abc,

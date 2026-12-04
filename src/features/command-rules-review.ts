@@ -29,12 +29,6 @@ import {
   CorrectionsExhausted,
   CorrectionsRemain,
 } from "./command-refusals-rounds.ts"
-export {
-  supersedable,
-  overrulable,
-  findingRefusals,
-  exactLimit,
-} from "./command-rules-rulings.ts"
 
 /**
  * `review` runs after a usable implement or correct, or again after a
@@ -55,7 +49,7 @@ export const reviewSnapshot: Rule = (state, checks) =>
     : snapshotPasses(state, checks)
 
 /** A snapshot was taken and passed the raw checks. */
-export const snapshotPasses: Rule = (_state, checks) =>
+const snapshotPasses: Rule = (_state, checks) =>
   Option.exists(checks.snapshot, (snapshot) => snapshot.passedRawChecks)
     ? []
     : [new SnapshotRefused()]
@@ -78,7 +72,7 @@ export const onReviewedTree: Rule = (state, checks) =>
   })
 
 /** Refuses when `current` is not the reviewed tree. */
-export const sameTree = (
+const sameTree = (
   reviewed: Option.Option<Revision>,
   current: Revision,
 ): ReadonlyArray<Refusal> =>
@@ -106,7 +100,7 @@ export const correctionsLeft: Rule = (state) =>
  * below its {@link correctionLimit}. Nothing to judge with no session
  * open, where the state rule alone refuses.
  */
-export const correctionsReached: Rule = (state) =>
+const correctionsReached: Rule = (state) =>
   Option.match(
     Option.filter(
       openSessionOf(state),

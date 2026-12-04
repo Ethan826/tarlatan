@@ -1,3 +1,8 @@
+// `launchPathRefusal` by case: a program, scratch directory, worktree or
+// writable path written in another case than the area it lies in is still
+// refused, as on a case-insensitive volume.
+// Split from test-launch.test.ts; its full header is in
+// test-launch-cache-roots.test.ts.
 import { describe, it, expect } from "@effect/vitest"
 import { launchPathRefusal } from "../../src/features/test-launch.ts"
 import { Option } from "effect"

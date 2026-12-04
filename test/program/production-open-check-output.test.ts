@@ -12,7 +12,9 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { emptyCommit } from "../runtime/git-repo.ts"
-import { endToEndMillis, succeeded, withLayout } from "./production-harness.ts"
+import { endToEndMillis } from "./production-harness-clients.ts"
+import { succeeded } from "./production-harness-run.ts"
+import { withLayout } from "./production-harness-layout.ts"
 import {
   twoFindings,
   prepared,

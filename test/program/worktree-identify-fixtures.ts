@@ -1,3 +1,8 @@
+// Shared steps of the `createWorktree` and `identifyWorktree` tests: the
+// worktree program over an empty home, the creation time, a created worktree
+// and a failure with a given cause.
+// Split from worktree.test.ts; its full header is in
+// worktree-identify-reports.test.ts.
 import { Option } from "effect"
 import type { WorktreeCreated } from "../../src/domain/events.ts"
 import { WorktreeCheckFailed } from "../../src/domain/worktree.ts"

@@ -47,37 +47,43 @@ export {
   HoldCreated,
 } from "./worktree-events.ts"
 
-/** The assisted session's events; see session-events.ts. */
+/** The assisted session's events; see session-events.ts and its siblings. */
 export {
   SessionOpened,
-  BriefRecorded,
   ReportRecorded,
-  SnapshotTaken,
   HandoffApproved,
   HandoffRejected,
   ReviewChecked,
   StepEndedByOwner,
   SessionClosed,
+} from "./session-events.ts"
+export {
+  BriefRecorded,
   FindingsRecorded,
   RulingAdded,
   FindingOverruled,
   RoundsGranted,
+  ReviewRolloutRecorded,
+  ReviewRolloutMissing,
+  FromTaskRuling,
+} from "./session-review-events.ts"
+export {
+  SnapshotTaken,
   SnapshotKept,
   RetryRequested,
   StepRetried,
   RetryIncomplete,
   RetryUnverified,
-  BackUpToOpen,
-  BackUpToAttempt,
-  BackUpTarget,
   BackUpRequested,
   BackedUp,
   BackUpIncomplete,
   BackUpUnverified,
-  ReviewRolloutRecorded,
-  ReviewRolloutMissing,
-  FromTaskRuling,
-} from "./session-events.ts"
+} from "./retry-events.ts"
+export {
+  BackUpToOpen,
+  BackUpToAttempt,
+  BackUpTarget,
+} from "./session-commands.ts"
 
 /**
  * The task rulings' events and `session open`'s check; see
@@ -104,8 +110,6 @@ export {
   TaskReviewFiles,
   TaskReviewRecorded,
 } from "./task-review-events.ts"
-
-export { ProjectEvent } from "./project-event.ts"
 
 /**
  * A position in a project log: the number of events written so far. An

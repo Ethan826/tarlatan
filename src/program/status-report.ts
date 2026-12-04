@@ -2,20 +2,17 @@
 // stands apart because every renderer and `next` name its fields.
 import { Option, Schema } from "effect"
 import { Client } from "../domain/clients.ts"
-import { type ProjectEvent, TaskReviewChecked } from "../domain/events.ts"
+import { TaskReviewChecked } from "../domain/events.ts"
+import { type ProjectEvent } from "../domain/project-event.ts"
 import { Hold } from "../domain/holds.ts"
 import { OpId, type Revision } from "../domain/ids.ts"
 import { AwaitedFinding, type AwaitedReview } from "../domain/next.ts"
-import { BackUpTarget } from "../domain/session.ts"
+import { BackUpTarget } from "../domain/session-commands.ts"
 import { RateLimitedReport } from "../domain/rate-limited-attempt.ts"
-import {
-  ArmedWaivers,
-  HeldRestore,
-  LineReport,
-  SessionState,
-} from "../domain/session-state.ts"
+import { HeldRestore, SessionState } from "../domain/session-state.ts"
+import { ArmedWaivers, LineReport } from "../domain/session-line.ts"
 import { HeadMoved } from "../features/command-refusals.ts"
-import { type SessionLine } from "../features/session-line.ts"
+import { type SessionLine } from "../features/session-line-model.ts"
 import { ReviewProfileStatus, ReviewRolloutStatus } from "./status-review.ts"
 import {
   BriefIntegrity,

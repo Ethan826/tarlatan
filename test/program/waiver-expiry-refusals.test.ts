@@ -1,3 +1,7 @@
+// Waiver expiry on refusals: an attempt that does not launch the provider, a
+// refused `--waive` with Codex, and refusals with no armed waiver.
+// Split from waiver-expiry.test.ts; its full header is in
+// waiver-expiry-attempts.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option, Schema } from "effect"
 import { Clients } from "../../src/domain/clients.ts"
@@ -11,12 +15,8 @@ import {
   WaiverRefused,
 } from "../../src/program/session-errors.ts"
 import { closeSession } from "../../src/program/session.ts"
-import {
-  eventsOf,
-  type Harness,
-  logBatch,
-  withHarness,
-} from "./session-harness.ts"
+import { eventsOf, logBatch, withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import {
   append,
   failsWith,

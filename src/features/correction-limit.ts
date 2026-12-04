@@ -40,8 +40,7 @@ export const roundsGrantedIn = (session: OpenSession): number =>
   )
 
 /** `n`, or `Number.MAX_SAFE_INTEGER` if `n` is larger. */
-export const saturated = (n: number): number =>
-  Num.min(n, Number.MAX_SAFE_INTEGER)
+const saturated = (n: number): number => Num.min(n, Number.MAX_SAFE_INTEGER)
 
 /**
  * Whether the session launched its last allowed correction, counting its

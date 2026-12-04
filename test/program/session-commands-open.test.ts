@@ -2,18 +2,21 @@
 // "Close rules", "Settlement for owner-ended steps", "Slice A1",
 // session-commands): open, a duplicate implement, step-ended and its
 // refusals, and close and its rules. `status` is in session-status.test.ts.
+
+// The owner's session commands (plan "Commands and their prerequisites",
+// "Close rules", "Settlement for owner-ended steps", "Slice A1",
+// session-commands): `session open`, its one batch and its refusals.
+// `implement`, `step-ended` and `close` are in
+// session-commands-implement-close.test.ts; `status` is in
+// session-status.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option, Schema } from "effect"
 import { readFileSync } from "node:fs"
 import { Approved, SessionOpened } from "../../src/domain/events.ts"
-import { sha256Of } from "../../src/runtime/state-files.ts"
-import {
-  eventsOf,
-  type Harness,
-  head,
-  logBatch,
-  withHarness,
-} from "./session-harness.ts"
+import { sha256Of } from "../../src/runtime/state-file-publish.ts"
+import { eventsOf, logBatch, withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { head } from "./session-harness-constants.ts"
 import {
   append,
   failureHold,

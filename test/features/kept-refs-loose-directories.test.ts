@@ -1,8 +1,10 @@
+// `looseDirectoriesOf` and `guardedDirectoriesOf`: the directories from
+// `refs/tarlatan` down to each ref that the close must check.
 import { describe, it, expect } from "@effect/vitest"
 import {
   looseDirectoriesOf,
   guardedDirectoriesOf,
-} from "../../src/features/kept-refs.ts"
+} from "../../src/features/kept-ref-paths.ts"
 
 describe("looseDirectoriesOf (review F3A)", () => {
   it(

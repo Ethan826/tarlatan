@@ -2,7 +2,7 @@
 // roots a test launch may use and the fresh ids; apart from the wiring so
 // a test can inject the reads.
 import { Clock, Effect, Option, Random, Record } from "effect"
-import { clientAreaOf } from "../features/test-launch.ts"
+import { clientAreaOf } from "../features/test-launch-paths.ts"
 import { runningTarlatanRoot } from "../runtime/test-launch-files.ts"
 import type { TestRoots } from "./session-context.ts"
 

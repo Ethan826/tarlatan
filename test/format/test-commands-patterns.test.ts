@@ -1,3 +1,8 @@
+// `testCommands` programs and patterns: a program with a trailing slash or dot
+// is refused, a character class is accepted, extended globs and an uncompilable
+// range are refused, and a bad entry or unknown key refuses the list, named.
+// Split from test-commands.test.ts; its full header is in
+// test-commands.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Formatter, Option, Result } from "effect"
 import picomatch from "picomatch"

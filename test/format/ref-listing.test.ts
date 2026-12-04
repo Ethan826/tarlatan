@@ -15,7 +15,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Result, String } from "effect"
 import { Revision } from "../../src/domain/ids.ts"
-import { NamedRef } from "../../src/domain/kept-snapshots.ts"
+import { NamedRef } from "../../src/domain/kept-ref-reading.ts"
 import { decodeCommitTree } from "../../src/format/commit-tree.ts"
 import { decodeRefListing } from "../../src/format/ref-listing.ts"
 import { decodeRevParseRevision } from "../../src/format/rev-parse.ts"

@@ -1,6 +1,11 @@
+// `decodeTarlatanConfig` check commands: kept in order, and each malformed,
+// repeated or non-string command (a deeply nested list, `1e400`) refused with
+// a short reason naming it.
+// Split from tarlatan-config.test.ts; its full header is in
+// tarlatan-config.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Formatter, Result, String } from "effect"
-import { waxwingRootLine } from "../../src/domain/attributes.ts"
+import { waxwingRootLine } from "../../src/domain/attribute-allowance.ts"
 import { decodeTarlatanConfig } from "../../src/format/tarlatan-config.ts"
 import { pins, file, decoded } from "./tarlatan-config-fixtures.ts"
 

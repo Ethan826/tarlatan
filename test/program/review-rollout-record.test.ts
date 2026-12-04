@@ -9,6 +9,19 @@
 // neither, and a worktree edit made while it runs is not in the end tree
 // (finding D9-REVIEW-18). The cases recorded missing are in
 // review-rollout-missing.test.ts.
+
+// A review's rollout record (dogfood-9 owner ruling 8): after Codex
+// exits and before batch F, tarlatan walks the reviewer's own
+// `CODEX_HOME/sessions` for `rollout-*-<thread id>.jsonl`, publishes a
+// copy beside the attempt's files at 0600 and records
+// `ReviewRolloutRecorded` with the copy's digest, in batch F's order. A
+// rollout only in the owner's `~/.codex`, which tarlatan's environment
+// names as `HOME` and `CODEX_HOME`, is not taken. `Finished.endedAt` is
+// sampled and the end tree kept before the walk, so a slow walk moves
+// neither, and a worktree edit made while it runs is not in the end tree
+// (finding D9-REVIEW-18). The cases recorded missing are in
+// review-rollout-missing-thread.test.ts and
+// review-rollout-missing-walk.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Clock, Effect, MutableRef, Option, Schema } from "effect"
 import { TestClock } from "effect/testing"
@@ -19,25 +32,21 @@ import {
   KeptAtEnd,
   KeptAtStart,
   type KeptPoint,
-} from "../../src/domain/kept-snapshots.ts"
+} from "../../src/domain/kept-points.ts"
 import { ChangesRequested } from "../../src/domain/outcomes.ts"
 import { Sha256 } from "../../src/domain/session.ts"
-import { SnapshotKept } from "../../src/domain/session-events.ts"
+import { SnapshotKept } from "../../src/domain/retry-events.ts"
 import { codexHomePaths } from "../../src/program/codex-home.ts"
 import { walkFiles } from "../../src/runtime/file-walk.ts"
-import { sha256Of } from "../../src/runtime/state-files.ts"
+import { sha256Of } from "../../src/runtime/state-file-publish.ts"
 import { codexThreadId } from "../fixtures/clients/codex-events.ts"
 import * as findings from "../fixtures/clients/codex-review-findings.ts"
 import { rolloutName, rolloutText } from "../fixtures/clients/fake-client.ts"
 import { afterImplement, reviewed, sessionIdOf } from "./handoff-steps.ts"
 import { batchF, rolloutEvent } from "./review-rollout-fixtures.ts"
-import {
-  eventsOf,
-  type Harness,
-  logBatch,
-  repositoryHarnessMillis,
-  withHarness,
-} from "./session-harness.ts"
+import { eventsOf, logBatch, withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 
 const recordsTheRollout = (harness: Harness) =>
   Effect.gen(function* () {

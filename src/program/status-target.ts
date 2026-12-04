@@ -21,22 +21,6 @@ import type {
 import { resolvedLayout } from "./layout.ts"
 import { checkedTargetLayout, targetOf } from "./production-target.ts"
 import { bindingPath, recordedTarget } from "./target-binding.ts"
-export {
-  ConfiguredLayoutRefused,
-  RecordedLayoutRefused,
-  LedgerVersionInvalid,
-  TargetUnbound,
-  TargetBound,
-  TargetUncompared,
-  RecordedInForce,
-  ConfiguredInForce,
-  NoTargetInForce,
-} from "./status-target-kinds.ts"
-export {
-  StatusFinding,
-  TargetReading,
-  TargetInForce,
-} from "./status-target-kinds.ts"
 import {
   ConfiguredLayoutRefused,
   RecordedLayoutRefused,

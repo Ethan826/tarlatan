@@ -13,36 +13,6 @@ import {
   keptRefRoot,
   KeptRef,
 } from "./kept-points.ts"
-export {
-  KeptAtOpen,
-  KeptAtStart,
-  KeptAtEnd,
-  KeptPoint,
-  KeptRefSegments,
-  keptRefRoot,
-  KeptRef,
-} from "./kept-points.ts"
-export {
-  NamedRef,
-  ListedRef,
-  UnresolvedRef,
-  filesRefStorage,
-  reftableRefStorage,
-  KeptRefReading,
-  SessionKeptRefs,
-} from "./kept-ref-reading.ts"
-export type {
-  KeptRefEntry,
-  KnownRefStorage,
-  KeptRefListing,
-} from "./kept-ref-reading.ts"
-export {
-  KeptRefNameRefused,
-  KeptRefFailed,
-  ExcludeUnreadable,
-  LooseRefsUnreadable,
-  KeptRefsRemain,
-} from "./kept-ref-errors.ts"
 
 /**
  * An id that is safe as one ref segment: a letter or digit, then letters,

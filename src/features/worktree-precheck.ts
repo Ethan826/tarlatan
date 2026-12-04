@@ -12,7 +12,7 @@ import {
   WorktreeBranchExists,
   WorktreePathExists,
   WorktreePathNotAbsolute,
-} from "../domain/worktree.ts"
+} from "../domain/worktree-errors.ts"
 
 /** What `rev-parse --verify --quiet refs/heads/<branch>` reported. */
 export interface BranchProbe {

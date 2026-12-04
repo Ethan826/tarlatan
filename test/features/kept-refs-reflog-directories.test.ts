@@ -1,14 +1,17 @@
+// `reflogDirectoriesOf`, `namesAsWritten`, `isLinkedGitDirOf` and
+// `resolvedLooseRef`: the reflog directories to check, names as written, a
+// linked git directory, and a loose ref git resolved by name.
 import { describe, it, expect } from "@effect/vitest"
+import { resolvedLooseRef } from "../../src/features/kept-refs.ts"
 import {
   reflogDirectoriesOf,
   namesAsWritten,
   hasDotSegment,
   linkedCommonDirText,
   isLinkedGitDirOf,
-  resolvedLooseRef,
-} from "../../src/features/kept-refs.ts"
+} from "../../src/features/kept-ref-paths.ts"
 import { Option } from "effect"
-import { ListedRef } from "../../src/domain/kept-snapshots.ts"
+import { ListedRef } from "../../src/domain/kept-ref-reading.ts"
 import { commit, tree } from "./kept-refs-fixtures.ts"
 
 describe("reflogDirectoriesOf (review F5D)", () => {

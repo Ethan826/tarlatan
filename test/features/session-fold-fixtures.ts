@@ -1,4 +1,6 @@
-import { type ProjectEvent } from "../../src/domain/events.ts"
+// Shared steps of the session-fold tests: the state and the session a log folds
+// to, with an implemented and a reviewed attempt.
+import { type ProjectEvent } from "../../src/domain/project-event.ts"
 import { foldSession } from "../../src/features/session.ts"
 import { Option } from "effect"
 import { openSessionOf } from "../../src/features/session-phases.ts"

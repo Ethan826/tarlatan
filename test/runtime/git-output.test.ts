@@ -6,16 +6,16 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option } from "effect"
 import { writeFileSync } from "node:fs"
-import { noAttributeAllowance } from "../../src/domain/attributes.ts"
+import { noAttributeAllowance } from "../../src/domain/attribute-allowance.ts"
 import { Revision } from "../../src/domain/ids.ts"
-import { GitCommandFailed } from "../../src/domain/worktree.ts"
+import { GitCommandFailed } from "../../src/domain/worktree-errors.ts"
 import * as attributeSources from "../../src/program/attribute-sources.ts"
 import { undecodableOutput } from "../../src/runtime/git-child.ts"
+import { startGit } from "../../src/runtime/git.ts"
 import {
   cleanGitOverrides,
   cleanGitWith,
-  startGit,
-} from "../../src/runtime/git.ts"
+} from "../../src/runtime/git-environment.ts"
 import {
   cleanRun,
   emptyHome,

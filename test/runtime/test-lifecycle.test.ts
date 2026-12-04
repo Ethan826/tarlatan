@@ -1,14 +1,19 @@
+// The life cycle of a run (A1, C7, C14; dogfood-10 rulings 6 to 8; review
+// findings F1 to F3), driven by hand: events go on the queue at chosen
+// times of the test clock, and the handle records each signal with the
+// time it was sent and answers whether it was delivered. No process is
+// started or signaled here.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Fiber, MutableRef, Option } from "effect"
 import { TestClock } from "effect/testing"
+import { TestDidNotStart } from "../../src/domain/test-runs.ts"
 import {
   CommandExited,
   CommandUnstarted,
   RunEnded,
   RunGroupSurvived,
   RunStoppedAtLimit,
-  TestDidNotStart,
-} from "../../src/domain/test-runs.ts"
+} from "../../src/domain/test-holder.ts"
 import { classifyRun } from "../../src/features/test-outcome.ts"
 import {
   ChannelClosed,

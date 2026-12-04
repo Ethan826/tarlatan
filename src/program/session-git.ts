@@ -12,16 +12,16 @@ import { Revision } from "../domain/ids.ts"
 import type {
   SnapshotIndexFailed,
   SnapshotObjectFormatRefused,
-  SnapshotPreflightRefused,
   SnapshotRefused,
   SnapshotStepFailed,
 } from "../domain/snapshot.ts"
+import type { SnapshotPreflightRefused } from "../domain/snapshot-preflight.ts"
 import type {
   GitCommandFailed,
   GitOutputUndecodable,
   PathUnreadable,
-} from "../domain/worktree.ts"
-import type { GitOutput } from "../runtime/git.ts"
+} from "../domain/worktree-errors.ts"
+import type { GitOutput } from "../runtime/git-runners.ts"
 
 /**
  * The startup worktree check (plans B11a to B11d) judged the recorded

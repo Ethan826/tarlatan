@@ -12,11 +12,8 @@ import { lstatSync, readdirSync, readFileSync } from "node:fs"
 import {
   ExcludeUnreadable,
   LooseRefsUnreadable,
-} from "../domain/kept-snapshots.ts"
+} from "../domain/kept-ref-errors.ts"
 import { stateFiles } from "./state-files.ts"
-
-export { keptRefArgs, restoreArgs } from "./kept-ref-args.ts"
-export { zeroOid } from "./kept-ref-write-args.ts"
 
 /**
  * The suffix of a lock file git writes beside a ref; never a ref itself (`git

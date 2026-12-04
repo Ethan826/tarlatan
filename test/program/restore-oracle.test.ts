@@ -1,3 +1,5 @@
+// The restore oracle, ported as a bounded generated test: the restore matches
+// the oracle over generated repositories.
 import { describe, it } from "@effect/vitest"
 import { GrammarState } from "./restore-oracle-fixtures.ts"
 import {

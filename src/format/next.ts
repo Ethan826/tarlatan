@@ -27,7 +27,6 @@ import { copyableArgument, reversiblyPrintable } from "../domain/printable.ts"
 import type { SessionCommand } from "../domain/session.ts"
 import { openTargetWord } from "./back-up-command.ts"
 import { none, unprintableMark, reviewLines } from "./next-findings.ts"
-export { none, unprintableMark } from "./next-findings.ts"
 
 /**
  * The one statement of what every verdict presumes (dogfood-14 owner

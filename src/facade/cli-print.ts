@@ -4,7 +4,7 @@
 // cli-run.ts print the same way.
 import { Cause, Effect, Formatter, Option, Schema } from "effect"
 import type { NextReport } from "../domain/next.ts"
-import type { TaskStatusOutcome } from "../domain/task-review.ts"
+import type { TaskStatusOutcome } from "../domain/task-status.ts"
 import { NextReportJson, renderNext } from "../format/next.ts"
 import { renderTaskStatus, TaskStatusJson } from "../format/task-status.ts"
 import type { ShowNext, ShowTaskStatus } from "./cli-arguments.ts"

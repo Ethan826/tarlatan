@@ -1,7 +1,9 @@
+// A snapshot leaves the repository as it was: the worktree is kept, and staging
+// uses a fresh index file in the state directory.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { existsSync, readFileSync, writeFileSync } from "node:fs"
-import type { GitInvocation } from "../../src/runtime/git.ts"
+import type { GitInvocation } from "../../src/runtime/git-runners.ts"
 import { git, repositoryMillis } from "../runtime/git-repo.ts"
 import {
   commandOf,

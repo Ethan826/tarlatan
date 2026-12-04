@@ -14,7 +14,7 @@ import { TestLaunchPathRefused } from "../../src/domain/test-commands.ts"
 import {
   preparedLevelWith,
   type ScratchLevelFiles,
-} from "../../src/program/test-launch.ts"
+} from "../../src/program/test-scratch.ts"
 
 const path = "/Users/o/.tarlatan/scratch"
 

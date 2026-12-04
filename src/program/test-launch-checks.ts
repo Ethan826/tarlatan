@@ -3,14 +3,10 @@
 // refusal of any path where the agent may write.
 import { Array as Arr, Effect, Record } from "effect"
 import type { RecordedGitIdentity } from "../domain/session.ts"
-import {
-  checkWritablePaths,
-  launchPathRefusal,
-} from "../features/test-launch.ts"
-import {
-  diskIdentity,
-  realPathOfFileOrDirectory,
-} from "../runtime/test-launch-files.ts"
+import { launchPathRefusal } from "../features/test-launch.ts"
+import { checkWritablePaths } from "../features/test-launch-writable.ts"
+import { diskIdentity } from "../runtime/launch-entry-identity.ts"
+import { realPathOfFileOrDirectory } from "../runtime/launch-path-resolution.ts"
 import type { SessionContext } from "./session-context.ts"
 import { foundNode, preflight } from "./test-programs.ts"
 import { failWhenSome, homeUnset, realOf } from "./test-real-paths.ts"

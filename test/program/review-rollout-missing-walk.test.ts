@@ -6,6 +6,16 @@
 // outcome and the command's success stay as they were. Batch F holds
 // `Finished`, `ReportRecorded`, `FindingsRecorded`, the rollout event and
 // `SnapshotKept(KeptAtEnd)`, in that order.
+
+// A review's rollout recorded missing (dogfood-9 owner ruling 8): a
+// sessions walk that failed, a rollout that cannot be read (the harness's
+// scriptable walk and injections), two matching files, or a stream that
+// started no thread records `ReviewRolloutMissing` with the reason, and
+// the review's outcome and the command's success stay as they were. Batch
+// F holds `Finished`, `ReportRecorded`, `FindingsRecorded`, the rollout
+// event and `SnapshotKept(KeptAtEnd)`, in that order. Two threads, an id
+// that does not decode and a copy that cannot be published are in
+// review-rollout-missing-thread.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option, Schema, String } from "effect"
 import { mkdirSync, writeFileSync } from "node:fs"
@@ -22,13 +32,9 @@ import {
 } from "../fixtures/clients/fake-client.ts"
 import { afterImplement, reviewed } from "./handoff-steps.ts"
 import { batchF, missingReason, withStarts } from "./review-rollout-fixtures.ts"
-import {
-  eventsOf,
-  type Harness,
-  logBatch,
-  repositoryHarnessMillis,
-  withHarness,
-} from "./session-harness.ts"
+import { eventsOf, logBatch, withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 
 /**
  * A clean review that leaves two rollouts of its thread in its own sessions

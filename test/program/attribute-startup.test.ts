@@ -15,10 +15,11 @@ import {
   AttributeRefusalReasons as Reasons,
   AttributeSources as Sources,
   FileKinds,
-  noAttributeAllowance,
 } from "../../src/domain/attributes.ts"
+import { noAttributeAllowance } from "../../src/domain/attribute-allowance.ts"
 import { worktreeProgramWith } from "../../src/program/worktree.ts"
-import { startGit, type StartGit } from "../../src/runtime/git.ts"
+import { startGit } from "../../src/runtime/git.ts"
+import { type StartGit } from "../../src/runtime/git-runners.ts"
 import { emptyHome, repositoryMillis, withRepo } from "../runtime/git-repo.ts"
 import { createWorktree, request } from "./git-hazard-fixtures.ts"
 import {

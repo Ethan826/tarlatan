@@ -9,12 +9,9 @@ import { Array as Arr, Effect, Schema } from "effect"
 import { existsSync, writeFileSync } from "node:fs"
 import { StepRetried } from "../../src/domain/events.ts"
 import { implementerEnded, interruptedAttempt } from "./interrupted-attempt.ts"
-import {
-  cli,
-  endToEndMillis,
-  succeeded,
-  withLayout,
-} from "./production-harness.ts"
+import { cli, succeeded } from "./production-harness-run.ts"
+import { endToEndMillis } from "./production-harness-clients.ts"
+import { withLayout } from "./production-harness-layout.ts"
 
 /** The `StepRetried` the CLI printed. */
 const printedRetried = (out: ReadonlyArray<string>) =>

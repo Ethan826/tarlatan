@@ -17,21 +17,21 @@ import type {
   ExcludeUnreadable,
   KeptRefFailed,
   KeptRefNameRefused,
-} from "../domain/kept-snapshots.ts"
+} from "../domain/kept-ref-errors.ts"
 import type { GrantSettled, LedgerBusy, LedgerError } from "../domain/ledger.ts"
 import type { ClientStartFailed } from "../domain/process.ts"
 import type {
   SnapshotIndexFailed,
   SnapshotObjectFormatRefused,
-  SnapshotPreflightRefused,
   SnapshotRefused,
   SnapshotStepFailed,
 } from "../domain/snapshot.ts"
+import type { SnapshotPreflightRefused } from "../domain/snapshot-preflight.ts"
 import type {
   GitCommandFailed,
   GitOutputUndecodable,
   PathUnreadable,
-} from "../domain/worktree.ts"
+} from "../domain/worktree-errors.ts"
 import type {
   NodeUnusable,
   TestLaunchFilesFailed,
@@ -44,8 +44,8 @@ import type {
   ProfilePathUnsafe,
 } from "../format/claude-settings.ts"
 import type { TestCommandRefused } from "../format/claude-test-settings.ts"
-import type { RawOutputFailed } from "../runtime/spawn.ts"
-import type { StateFileFailed } from "../runtime/state-files.ts"
+import type { RawOutputFailed } from "../runtime/client-launch.ts"
+import type { StateFileFailed } from "../runtime/state-file-failure.ts"
 import type {
   ChangedPathsUnread,
   CommandRefused,

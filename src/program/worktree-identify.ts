@@ -3,10 +3,11 @@
 import { directoryOf, undecodable } from "./worktree-reads.ts"
 import { Effect, Result } from "effect"
 import { WorktreeCreated } from "../domain/events.ts"
-import { type AttributeAllowance } from "../domain/attributes.ts"
+import { type AttributeAllowance } from "../domain/attribute-allowance.ts"
 import { checkWorktree } from "../features/worktree-check.ts"
 import { decodeWorktreeList } from "../format/worktree-list.ts"
-import { type PinGit, type RunGit } from "../runtime/git.ts"
+import { type PinGit } from "../runtime/git-environment.ts"
+import { type RunGit } from "../runtime/git-runners.ts"
 import { listWorktreesWith, worktreeListArgs } from "../runtime/worktree.ts"
 import { readDirectoryWith } from "../runtime/worktree-directory.ts"
 import { checkAttributeSourcesWith } from "./attribute-sources.ts"
@@ -35,7 +36,8 @@ export interface WorktreeCheck {
 }
 
 /**
- * {@link WorktreeCheck.identifyWorktree} over an injected clean runner
+ * {@link program/worktree!WorktreeProgram.identifyWorktree} over an injected
+ * clean runner
  * `run`, pinned runner builder `pinTo` and root `.gitattributes`
  * `allowance` (decision M09). Lists the worktrees from the
  * recorded common directory through `run`, so the check runs even when

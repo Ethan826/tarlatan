@@ -14,15 +14,14 @@ import { Array as Arr, Option, Schema } from "effect"
 import type { Client } from "../domain/clients.ts"
 import type { GrantPoints } from "../domain/grant.ts"
 import type { GrantId, LedgerSeq } from "../domain/ids.ts"
+import { type LedgerEntry, type LedgerSnapshot } from "../domain/ledger.ts"
 import {
   Charged,
   Grant,
   GrantCanceled,
-  type LedgerEntry,
-  type LedgerSnapshot,
   Retirement,
   type WindowPoints,
-} from "../domain/ledger.ts"
+} from "../domain/ledger-rows.ts"
 import type { Window } from "../domain/window.ts"
 
 /**

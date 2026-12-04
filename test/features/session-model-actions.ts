@@ -1,3 +1,5 @@
+// The session model's actions: launches, back-ups, reruns of a retried attempt
+// and retries, as events the line property appends.
 import { type Role } from "../../src/domain/roles.ts"
 import { Array as Arr, Option, Schema } from "effect"
 import {
@@ -44,7 +46,7 @@ export const launches = (role: Role): ReadonlyArray<ModelAction> =>
   }))
 
 /** What a retry of `a` ending with `ending` covers, besides its rerun. */
-export const retryCovers = (
+const retryCovers = (
   a: ModelAttempt,
   ending: RestoreEnding,
 ): ReadonlyArray<Covered> =>
@@ -58,7 +60,7 @@ export const retryCovers = (
  * What a back-up by `request` ending with `ending` covers in `model`, besides
  * its rerun.
  */
-export const backUpCovers = (
+const backUpCovers = (
   model: Model,
   request: BackUpRequested,
   ending: RestoreEnding,
@@ -72,7 +74,7 @@ export const backUpCovers = (
     : []
 
 /** The retry of `a` by `request` ending with `ending`, first or `rerun`. */
-export const retryAction = (
+const retryAction = (
   a: ModelAttempt,
   request: RetryRequested,
   ending: RestoreEnding,
@@ -89,7 +91,7 @@ export const retryAction = (
 })
 
 /** The name of a back-up action. */
-export const backUpName = (
+const backUpName = (
   request: BackUpRequested,
   ending: RestoreEnding,
   rerun: boolean,
@@ -125,7 +127,7 @@ export const backUpAction = (
 /**
  * The rerun of a held retry, which names the same request, with each ending.
  */
-export const retryReruns = (
+const retryReruns = (
   model: Model,
   request: RetryRequested,
 ): ReadonlyArray<ModelAction> =>
@@ -139,7 +141,7 @@ export const retryReruns = (
  * The rerun of a held back-up, which names the same target and keep-count, with
  * each ending.
  */
-export const backUpReruns = (
+const backUpReruns = (
   model: Model,
   request: BackUpRequested,
 ): ReadonlyArray<ModelAction> =>

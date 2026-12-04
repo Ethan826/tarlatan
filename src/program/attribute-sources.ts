@@ -13,11 +13,11 @@
 // M09, option a).
 import { Array as Arr, Effect, Match, Option } from "effect"
 import type {
-  AttributeAllowance,
   AttributesEntryRead,
   TreeEntry,
   TreeReading,
 } from "../domain/attributes.ts"
+import type { AttributeAllowance } from "../domain/attribute-allowance.ts"
 import { TreeListed } from "../domain/attributes.ts"
 import type { Revision } from "../domain/ids.ts"
 import {
@@ -34,7 +34,7 @@ import {
   readConditionalIncludesWith,
   readFileAt,
 } from "../runtime/attribute-sources.ts"
-import type { RunGit } from "../runtime/git.ts"
+import type { RunGit } from "../runtime/git-runners.ts"
 
 /**
  * Where the attribute check runs: a directory of the repository and its common

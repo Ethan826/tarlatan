@@ -2,7 +2,7 @@
 // snapshot.ts because it reads the tree before any snapshot exists.
 import { Schema } from "effect"
 import { FileKind } from "./attributes.ts"
-import { GitText } from "./worktree.ts"
+import { GitText } from "./git-text.ts"
 
 /**
  * One entry of a directory as the preflight walk found it with `lstat`,

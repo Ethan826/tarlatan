@@ -1,3 +1,7 @@
+// `session open` appends the events batch of the task-review check: the check
+// when a path has a review, and the plain open otherwise.
+// Split from session-open-task.test.ts; its full header is in
+// session-open-task-rulings.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option, Schema } from "effect"
 import { writeFileSync } from "node:fs"
@@ -7,12 +11,8 @@ import { addRuling } from "../../src/program/rulings.ts"
 import { closeSession } from "../../src/program/session.ts"
 import { versionOf } from "../runtime/store-version-fixtures.ts"
 import { intent, ruling } from "../features/task-ruling-fixtures.ts"
-import {
-  eventsOf,
-  type Harness,
-  logBatch,
-  withHarness,
-} from "./session-harness.ts"
+import { eventsOf, logBatch, withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import { append } from "./session-steps.ts"
 import { digestNow, resolved } from "./task-ruling-fixtures.ts"
 import { batches, openOn } from "./session-open-task-fixtures.ts"

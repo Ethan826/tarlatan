@@ -2,7 +2,8 @@
 // the rules judged from the log, then the rules with the worktree check,
 // and the request the restore will run for.
 import { Effect, Option, Result } from "effect"
-import type { ProjectEvent, SnapshotKept } from "../domain/events.ts"
+import type { SnapshotKept } from "../domain/events.ts"
+import type { ProjectEvent } from "../domain/project-event.ts"
 import type {
   OpenSession,
   RestoreRequest,
@@ -17,8 +18,8 @@ import {
   requireAllowed,
   requireFromLog,
   requireUnheld,
-  worktreeReading,
 } from "./command-start.ts"
+import { worktreeReading } from "./worktree-reading.ts"
 import type { RestoreCommand } from "./restore-command-shape.ts"
 import type { SessionContext } from "./session-context.ts"
 

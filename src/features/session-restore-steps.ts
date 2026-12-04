@@ -1,11 +1,8 @@
 // How the restore events change the open session: a held retry or back-up,
 // its release and its last result.
 import { Match, Option, Schema } from "effect"
-import {
-  BackUpRequested,
-  type ProjectEvent,
-  RetryRequested,
-} from "../domain/events.ts"
+import { BackUpRequested, RetryRequested } from "../domain/events.ts"
+import { type ProjectEvent } from "../domain/project-event.ts"
 import type {
   HeldResult,
   OpenSession,
@@ -76,7 +73,7 @@ const resultStep = (open: OpenRunning, event: ProjectEvent): OpenRunning =>
   )
 
 /** Sets the restore the session is held by. */
-export const heldBy =
+const heldBy =
   (held: OpenSession["heldRestore"]) =>
   (open: OpenRunning): OpenRunning => ({
     ...open,
@@ -88,7 +85,7 @@ export const heldBy =
  * request of its own command (`ofCommand`); a hold by the other command
  * stays.
  */
-export const released =
+const released =
   (ofCommand: (request: RestoreRequest) => boolean) =>
   (open: OpenRunning): OpenRunning =>
     Option.exists(open.session.heldRestore, (held) => ofCommand(held.request))
@@ -100,7 +97,7 @@ export const released =
  * request of its own command (`ofCommand`), which stays held; with no such
  * request it changes nothing.
  */
-export const stillHeld =
+const stillHeld =
   (ofCommand: (request: RestoreRequest) => boolean, result: HeldResult) =>
   (open: OpenRunning): OpenRunning =>
     Option.match(

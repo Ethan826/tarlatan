@@ -4,14 +4,10 @@
 // to do, and writes what it returns (owner ruling 2026-11-17). Admission is
 // pacing over tarlatan's own records, not a provider-usage guarantee.
 import { Array as Arr, Effect, Match, Schema } from "effect"
-import type { ProjectEvent } from "../domain/events.ts"
+import type { ProjectEvent } from "../domain/project-event.ts"
 import { GrantId, LedgerSeq, type ProjectId } from "../domain/ids.ts"
-import {
-  Charged,
-  GrantCanceled,
-  LedgerError,
-  type LedgerStore,
-} from "../domain/ledger.ts"
+import { LedgerError, type LedgerStore } from "../domain/ledger.ts"
+import { Charged, GrantCanceled } from "../domain/ledger-rows.ts"
 import {
   Admit,
   type AdmissionContext,

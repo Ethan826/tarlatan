@@ -20,16 +20,17 @@ import { implement } from "../../src/program/implement.ts"
 import { review } from "../../src/program/review.ts"
 import { status } from "../../src/program/status.ts"
 import { openProjectLog } from "../../src/runtime/project-log.ts"
-import { sha256Of, StateFileFailed } from "../../src/runtime/state-files.ts"
+import { sha256Of } from "../../src/runtime/state-file-publish.ts"
+import { StateFileFailed } from "../../src/runtime/state-file-failure.ts"
 import { claudeSuccess } from "../fixtures/clients/claude-success.ts"
 import { implemented } from "./handoff-steps.ts"
 import {
   eventsOf,
-  type Harness,
   logBatch,
   published,
   withHarness,
 } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import { failsWith, opened, refusedFor } from "./session-steps.ts"
 
 /** The index of the brief in Claude's editing argv: `claude -p <brief> ...`. */

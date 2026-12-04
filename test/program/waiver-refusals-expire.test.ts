@@ -3,17 +3,24 @@
 // deliberate refusal stops before `Intended` expires every armed waiver:
 // a changed task file, a task that is not UTF-8, an unreadable findings
 // file, an unsafe profile path, a refused check command, refused attribute
-// sources and a snapshot preflight refusal, as well as the rules' own refusals.
-// A storage failure or a crash expires nothing, so the retry after batch W
-// still launches with its waiver.
+// sources and a snapshot preflight refusal, as well as the rules' own
+// refusals. A storage failure or a crash expires nothing, so the retry after
+// batch W still launches with its waiver.
+
+// The one-attempt waiver rule against kinds of stop (design "Waivers";
+// review items B15 and R01). A launch attempt that a deliberate refusal
+// stops before `Intended` expires every armed waiver: a changed task file,
+// a task that is not UTF-8, an unreadable findings file, `* text` attribute
+// sources and a snapshot preflight refusal.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option, Schema } from "effect"
 import { spawnSync } from "node:child_process"
 import { writeFileSync } from "node:fs"
 import { AttributeSourcesRefused } from "../../src/domain/attributes.ts"
 import { Clients } from "../../src/domain/clients.ts"
-import { type ProjectEvent, SessionOpened } from "../../src/domain/events.ts"
-import { SnapshotPreflightRefused } from "../../src/domain/snapshot.ts"
+import { SessionOpened } from "../../src/domain/events.ts"
+import { type ProjectEvent } from "../../src/domain/project-event.ts"
+import * as preflight from "../../src/domain/snapshot-preflight.ts"
 import { correct } from "../../src/program/correct.ts"
 import { implement } from "../../src/program/implement.ts"
 import { review } from "../../src/program/review.ts"
@@ -23,12 +30,9 @@ import {
   TaskFileChanged,
 } from "../../src/program/session-errors.ts"
 import { afterFindings, afterImplement } from "./handoff-steps.ts"
-import {
-  eventsOf,
-  type Harness,
-  repositoryHarnessMillis,
-  withHarness,
-} from "./session-harness.ts"
+import { eventsOf, withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 import { opened } from "./session-steps.ts"
 import { armed, expiresWaiver } from "./waiver-refusals-fixtures.ts"
 
@@ -102,7 +106,7 @@ const preflightRefused = (harness: Harness) =>
       harness,
       Clients.Codex,
       reviewNow(harness),
-      Schema.is(SnapshotPreflightRefused),
+      Schema.is(preflight.SnapshotPreflightRefused),
     )
   })
 

@@ -3,15 +3,14 @@
 // alike, and a refused check command fails the configuration's decoding.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
+import { cli, failureTag } from "./production-harness-run.ts"
 import {
-  cli,
   configOf,
-  failureTag,
-  recorded,
   withLayout,
   writeConfig,
-  endToEndMillis,
-} from "./production-harness.ts"
+} from "./production-harness-layout.ts"
+import { recorded } from "./production-harness-ledger.ts"
+import { endToEndMillis } from "./production-harness-clients.ts"
 import {
   gitDirectoriesOf,
   expectedProfile,

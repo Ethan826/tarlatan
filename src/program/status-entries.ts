@@ -4,7 +4,7 @@
 import { Schema } from "effect"
 import { Launched } from "../domain/events.ts"
 import { GrantId, OpId } from "../domain/ids.ts"
-import { SessionKeptRefs } from "../domain/kept-snapshots.ts"
+import { SessionKeptRefs } from "../domain/kept-ref-reading.ts"
 import { ProcessEvidence } from "../domain/process.ts"
 
 /**

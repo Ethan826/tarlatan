@@ -11,16 +11,15 @@
 // 2026-11-20), so src/facade/process.d.ts may declare the global; every
 // use of the name, in that file or any other, still counts.
 import { describe, expect, it } from "@effect/vitest"
+import { findingsAt, processFindings } from "./process-gate-scan.ts"
 import {
   entryMembers,
   entryModule,
-  findingsAt,
-  processFindings,
   sources,
   testEntryModule,
   testGroupModule,
   testHolderModule,
-} from "./process-gate-scan.ts"
+} from "./process-gate-modules.ts"
 
 describe("the entry module's process members (owner ruling on A1)", () => {
   const entry =

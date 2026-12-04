@@ -1,3 +1,6 @@
+// The correction limit raised by grants: grants add to it, a grant between
+// corrections counts, and a grant of one session or naming another does not
+// count in the open one.
 import { describe, it, expect } from "@effect/vitest"
 import {
   throughFourCorrections,
@@ -8,10 +11,8 @@ import {
 import { granted } from "./rulings-fixtures.ts"
 import { decide, ok, refusals, twiceCorrected } from "./command-fixtures.ts"
 import { Correct, CloseKinds } from "../../src/domain/session.ts"
-import {
-  CorrectionsExhausted,
-  maxCorrections,
-} from "../../src/features/command-rules.ts"
+import { CorrectionsExhausted } from "../../src/features/command-rules.ts"
+import { maxCorrections } from "../../src/features/correction-limit.ts"
 import { closed } from "./session-fixtures.ts"
 import { Option, Array as Arr, Schema } from "effect"
 import { otherSession, secondSession } from "./command-rounds-other-session.ts"

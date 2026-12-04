@@ -12,16 +12,16 @@
 // fails with no exit code, how it ended and its stderr. This module
 // starts no process: it imports no process module.
 import { Effect, Option } from "effect"
-import { GitCommandFailed } from "../domain/worktree.ts"
+import { GitCommandFailed } from "../domain/worktree-errors.ts"
 import {
   type ChildNotStarted,
   type DrainableChild,
   type DrainedChild,
   drainChild,
   endingOf,
-  type KeptBytes,
 } from "./child-output.ts"
-import type { GitBytesOutput, GitOutput } from "./git.ts"
+import { type KeptBytes } from "./child-pipe.ts"
+import type { GitBytesOutput, GitOutput } from "./git-runners.ts"
 import { strictUtf8 } from "./strict-utf8.ts"
 
 /**

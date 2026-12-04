@@ -6,18 +6,6 @@
 import { Record, Schema } from "effect"
 import { Revision } from "./ids.ts"
 import { GitText } from "./git-text.ts"
-export { GitText } from "./git-text.ts"
-export {
-  WorktreeBranchExists,
-  WorktreePathExists,
-  WorktreePathNotAbsolute,
-  WorktreeRecordInvalid,
-  WorktreeNotAsCreated,
-  PathUnreadable,
-  FileTooLarge,
-  GitCommandFailed,
-  GitOutputUndecodable,
-} from "./worktree-errors.ts"
 
 /**
  * The prefix of the supervisor's branch: `tarlatan/<name>` (design "Branch").
@@ -64,7 +52,7 @@ export type WorktreeEntry = typeof WorktreeEntry.Type
  * the B11a review): none when nothing is there (ENOENT or ENOTDIR), and
  * otherwise whether it is a directory, so a file and a directory stay
  * distinct. A permission or other I/O failure is not a reading; Runtime
- * reports it as {@link PathUnreadable}.
+ * reports it as {@link domain/worktree-errors!PathUnreadable}.
  */
 export const PathStat = Schema.Option(
   Schema.Struct({ directory: Schema.Boolean }),
@@ -93,8 +81,8 @@ export class IdentityNoRepository extends identityNoRepositoryClass(
  * An identity `rev-parse` that exited non-zero for any other reason, such
  * as an I/O error reading a repository (focused re-review finding 1). git
  * could not complete the read, so nothing about the directory is known:
- * Program reports it as {@link GitCommandFailed} with git's diagnostic,
- * never as a judgment (review item R01).
+ * Program reports it as {@link domain/worktree-errors!GitCommandFailed} with
+ * git's diagnostic, never as a judgment (review item R01).
  */
 export class IdentityUnread extends Schema.TaggedClass<IdentityUnread>()(
   "IdentityUnread",

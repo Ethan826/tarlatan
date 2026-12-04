@@ -5,6 +5,14 @@
 // is measured on the brief with the whitespace kept, in bytes. A task file
 // whose own bytes exceed the limit cannot fit any brief and is refused on
 // the size fstat reports, before any byte is read (the owner's ruling R6).
+
+// The task's exact text in a task review's brief, through the Program
+// (dogfood-18a ruling 4): trailing whitespace and a lone byte order mark
+// reach the published brief, which is the launched argument and whose
+// recorded digest is the SHA-256 of its bytes; and the 131071-byte limit
+// is measured on the brief with the whitespace kept, in bytes: a brief of
+// exactly that size is reviewed and one byte more is refused. A task file
+// too large for any brief is in task-review-brief-too-large.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option, Schema } from "effect"
 import { readFileSync, writeFileSync } from "node:fs"
@@ -12,9 +20,10 @@ import { TextDecoder, TextEncoder } from "node:util"
 import { TaskReviewIntended, WorktreeClean } from "../../src/domain/events.ts"
 import { TaskReviewBriefTooLarge } from "../../src/domain/task-review.ts"
 import { taskReviewBrief } from "../../src/format/task-review-brief.ts"
-import { sha256Of } from "../../src/runtime/state-files.ts"
+import { sha256Of } from "../../src/runtime/state-file-publish.ts"
 import { codexReviewClean } from "../fixtures/clients/codex-review-clean.ts"
-import { eventsOf, type Harness, withHarness } from "./session-harness.ts"
+import { eventsOf, withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import { refusedBefore, reviewedTask } from "./task-review-fixtures.ts"
 
 const encoder = new TextEncoder()

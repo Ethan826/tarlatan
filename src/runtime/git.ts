@@ -18,29 +18,6 @@ import { cleanGitWith } from "./git-environment.ts"
 import { readGitChild, readGitChildBytes } from "./git-child.ts"
 import type { GitInvocation, StartGit, StartGitBytes } from "./git-runners.ts"
 
-export {
-  type PinGit,
-  type RecordedGitIdentity,
-  type SnapshotGit,
-  cleanGitEnvironment,
-  cleanGitOverrides,
-  cleanGitWith,
-  emptyTree,
-  pinnedGitBytesWith,
-  pinnedGitEnvironment,
-  pinnedGitWith,
-  snapshotGitWith,
-} from "./git-environment.ts"
-export type {
-  GitBytesOutput,
-  GitInvocation,
-  GitOutput,
-  RunGit,
-  RunGitBytes,
-  StartGit,
-  StartGitBytes,
-} from "./git-runners.ts"
-
 /**
  * Starts `git` with exactly the invocation's environment, in tarlatan's
  * own process group, and reads stdout and stderr to their end as raw
@@ -49,12 +26,11 @@ export type {
  * stream's bytes are joined, then decoded once as strict UTF-8, a leading
  * byte order mark kept, so a character split across chunks decodes whole
  * (`readGitChild`). Bytes that are not UTF-8 in either stream fail the run
- * with `GitCommandFailed`, git's exit code and `undecodableOutput`,
- * before any caller sees a path or content (review finding B17). A git
- * that could not start, or that a signal from another process ended,
- * fails with no exit code. Bun 1.3.6 resolves `git` on the given
- * environment's PATH, not the parent's (checked by
- * `test/runtime/git.test.ts`).
+ * with {@link domain/worktree-errors!GitCommandFailed}, git's exit code and
+ * `undecodableOutput`, before any caller sees a path or content (review finding
+ * B17). A git that could not start, or that a signal from another process
+ * ended, fails with no exit code. Bun 1.3.6 resolves `git` on the given
+ * environment's PATH, not the parent's (checked by `test/runtime/git.test.ts`).
  */
 export const startGit: StartGit = (invocation) =>
   readGitChild(invocation.args, gitChild(invocation))

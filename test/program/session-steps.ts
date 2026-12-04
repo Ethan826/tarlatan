@@ -8,15 +8,16 @@ import {
   HoldCreated,
   Intended,
   LogPosition,
-  type ProjectEvent,
   Waived,
 } from "../../src/domain/events.ts"
+import { type ProjectEvent } from "../../src/domain/project-event.ts"
 import { Failure, Quota } from "../../src/domain/holds.ts"
 import { LedgerSeq, OpId, TrancheId } from "../../src/domain/ids.ts"
 import { Unclassified } from "../../src/domain/outcomes.ts"
-import { openSession } from "../../src/program/session.ts"
+import { openSession } from "../../src/program/session-open.ts"
 import { CommandRefused } from "../../src/program/session-errors.ts"
-import { eventsOf, type Harness } from "./session-harness.ts"
+import { eventsOf } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 
 export const tranche = TrancheId.make("t-1")
 

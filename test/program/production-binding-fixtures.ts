@@ -1,9 +1,12 @@
 // Shared steps of the production target-binding tests: the other
-// owner's target, supervisor, project, policy and ledger.
+// owner's target, supervisor, project, policy and ledger, and the commands
+// that act on the target.
+// Split from production-binding.test.ts; its full header is in
+// production-binding.test.ts.
 import { Effect } from "effect"
 import { mkdirSync } from "node:fs"
 import { makeRepo } from "../runtime/git-repo.ts"
-import { configOf, type Layout } from "./production-harness.ts"
+import { configOf, type Layout } from "./production-harness-layout.ts"
 
 /**
  * One change to the configuration, made in a copy that keeps the state

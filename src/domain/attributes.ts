@@ -13,27 +13,13 @@
 // exact lines in the root `.gitattributes` only (owner decision M09, option a).
 import { Record, Schema } from "effect"
 import { Revision } from "./ids.ts"
-import { GitText } from "./worktree.ts"
+import { GitText } from "./git-text.ts"
 import {
   TreeEntryMode,
   GitResult,
   TreeNotListed,
   TreeUndecodable,
 } from "./tree-reading.ts"
-export {
-  TreeEntryMode,
-  GitResult,
-  TreeNotListed,
-  TreeUndecodable,
-} from "./tree-reading.ts"
-
-export {
-  AllowedAttributeLine,
-  AttributeAllowance,
-  noAttributeAllowance,
-  waxwingRootLine,
-  ApprovedAttributeAllowance,
-} from "./attribute-allowance.ts"
 
 /**
  * The object types of a tree entry (git-ls-tree(1)). The values are

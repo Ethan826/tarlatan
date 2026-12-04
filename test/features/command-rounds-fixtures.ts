@@ -1,11 +1,11 @@
-import { GrantRounds } from "../../src/domain/session.ts"
+// Shared steps of the `rounds grant` tests: grants, a moved HEAD, the rounds
+// after a correction and the limit a session folds to.
+import { GrantRounds } from "../../src/domain/session-commands.ts"
 import { Revision } from "../../src/domain/ids.ts"
 import { String as Str, Option } from "effect"
-import {
-  type CommandChecks,
-  correctionLimit,
-} from "../../src/features/command-rules.ts"
-import type { ProjectEvent } from "../../src/domain/events.ts"
+import { type CommandChecks } from "../../src/features/command-checks.ts"
+import { correctionLimit } from "../../src/features/correction-limit.ts"
+import type { ProjectEvent } from "../../src/domain/project-event.ts"
 import { approved, intended, finished } from "./session-fixtures.ts"
 import { Roles } from "../../src/domain/roles.ts"
 import { Success, ChangesRequested } from "../../src/domain/outcomes.ts"

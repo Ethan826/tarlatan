@@ -12,16 +12,14 @@ import { describe, expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
 import { existsSync, mkdirSync, readdirSync, symlinkSync } from "node:fs"
 import { git } from "../runtime/git-repo.ts"
+import { cli, failureTag, succeeded } from "./production-harness-run.ts"
 import {
-  cli,
   configOf,
-  endToEndMillis,
-  failureTag,
   type Layout,
-  succeeded,
   withLayout,
   writeConfig,
-} from "./production-harness.ts"
+} from "./production-harness-layout.ts"
+import { endToEndMillis } from "./production-harness-clients.ts"
 
 /**
  * What the owner's checkout holds: its top-level names and git's status,

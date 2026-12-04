@@ -12,7 +12,7 @@ import {
   TaskReviewBriefTooLarge,
   maxBriefBytes,
 } from "../domain/task-review.ts"
-import { briefFits, briefNulOffset } from "../features/task-review.ts"
+import { briefFits, briefNulOffset } from "../features/task-review-log.ts"
 import { taskReviewBrief } from "../format/task-review-brief.ts"
 import { strictText, utf8Bytes } from "./client-output.ts"
 import type { TaskReviewFiles } from "./task-review-files.ts"
@@ -32,7 +32,7 @@ import { taskReviewFilesOf } from "./task-review-files.ts"
  * was refused in step 1, unread (the owner's ruling R6). Nothing is
  * published yet.
  */
-export const stagedReview = (input: StageInput) =>
+const stagedReview = (input: StageInput) =>
   Effect.gen(function* () {
     const text = taskReviewBrief({
       task: yield* strictText(input.task.path, input.task.bytes),

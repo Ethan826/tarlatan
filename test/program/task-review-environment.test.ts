@@ -1,3 +1,7 @@
+// `task review` environment: it runs with a session open, prints a start
+// failure with the brief redacted, and refuses a linked Codex home.
+// Split from task-review.test.ts; its full header is in
+// task-review-published.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Formatter, Schema } from "effect"
 import {
@@ -18,7 +22,8 @@ import {
 } from "../../src/program/codex-home.ts"
 import { implement } from "../../src/program/implement.ts"
 import { codexReviewClean } from "../fixtures/clients/codex-review-clean.ts"
-import { eventsOf, type Harness, withHarness } from "./session-harness.ts"
+import { eventsOf, withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import { opened } from "./session-steps.ts"
 import { refusedBefore, reviewedTask } from "./task-review-fixtures.ts"
 

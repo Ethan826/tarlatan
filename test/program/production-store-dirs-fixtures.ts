@@ -1,8 +1,14 @@
+// Shared steps of the store-directory tests: private mode checks, fresh
+// directories and a configuration naming them.
 import { lstatSync } from "node:fs"
-import { configOf, type Layout, writeConfig } from "./production-harness.ts"
+import {
+  configOf,
+  type Layout,
+  writeConfig,
+} from "./production-harness-layout.ts"
 
 /** The permission bits of st_mode. */
-export const permissionBits = 0o777
+const permissionBits = 0o777
 
 /** The mode tarlatan creates a store directory with. */
 export const privateMode = 0o700

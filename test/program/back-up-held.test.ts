@@ -1,3 +1,21 @@
+// `back-up <target> [--keep-count] --note <reason> --attest` through the
+// Program over the made-up worktree, whose restorer is scripted (v0.2.0
+// design, "Back-up", "The restore"; dogfood-8c owner rulings 6 to 9). An
+// incomplete or unverified restore appends its result, moves nothing in
+// the session and fails with `BackUpHeld`; while held, every command but
+// the matching rerun and `close --abandoned` is refused with `RestoreHeld`
+// through its own Program entry point, before a busy ledger or a worktree
+// check that cannot run, and `close --abandoned` closes; the rerun appends
+// no request and one result; a crash after `BackUpRequested` is redone;
+// a pre-check refusal appends nothing, on the first run and on a rerun.
+// The state and the target are judged from the log before a worktree
+// check that cannot run (owner finding F1), and `worktree create` is
+// among the entry points the hold refuses (owner finding F3).
+// `back-up` is refused in `Interrupted`, with a failing worktree check, to
+// an attempt that is not a target and to a tree that was not kept, each
+// alone; it clears a rejection and leaves an unusable position for the
+// open. Status shows the targets and a held back-up.
+
 // An incomplete or unverified restore appends its result, moves nothing in
 // the session and fails with `BackUpHeld`; while held, every command but
 // the matching rerun and `close --abandoned` is refused with `RestoreHeld`
@@ -21,14 +39,9 @@ import { backUp } from "../../src/program/back-up.ts"
 import { BackUpHeld } from "../../src/program/session-errors.ts"
 import { closeSession } from "../../src/program/session.ts"
 import { status } from "../../src/program/status.ts"
-import {
-  emptyDigest,
-  eventsOf,
-  fakeKeptTree,
-  type Harness,
-  logBatch,
-  withHarness,
-} from "./session-harness.ts"
+import { eventsOf, logBatch, withHarness } from "./session-harness.ts"
+import { emptyDigest, fakeKeptTree } from "./session-harness-fakes.ts"
+import { type Harness } from "./session-harness-types.ts"
 import { failsWith, refusedFor } from "./session-steps.ts"
 import {
   firstNote,

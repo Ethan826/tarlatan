@@ -4,6 +4,13 @@
 // the task was edited, another path with the same bytes, a report edited
 // after it was recorded as an integrity failure, and a missing current file
 // with its history. The text names each of them.
+
+// `task status` (dogfood-17 owner ruling 5) through the Program over the
+// session harness: a dangling task alias followed to the path its review
+// recorded, a usable review, an `Unclassified` one shown as not usable, an
+// incomplete one with its process group and start time, and the current
+// digest first, then an earlier one after the task was edited, with another
+// path of the same bytes.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option, Schema } from "effect"
 import {
@@ -19,12 +26,13 @@ import {
   TaskFilePresent,
   TaskReviewDone,
   TaskReviewIncomplete,
-} from "../../src/domain/task-review.ts"
+} from "../../src/domain/task-status.ts"
 import { renderTaskStatus } from "../../src/format/task-status.ts"
 import { codexReview } from "../fixtures/clients/codex-events.ts"
 import { codexReviewClean } from "../fixtures/clients/codex-review-clean.ts"
 import { fakePid, fakeStartedAt } from "../fixtures/clients/fake-client.ts"
-import { type Harness, withHarness } from "./session-harness.ts"
+import { withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import { reviewedTask } from "./task-review-fixtures.ts"
 import { digestOf, statusOf, reviewsOf } from "./task-status-fixtures.ts"
 

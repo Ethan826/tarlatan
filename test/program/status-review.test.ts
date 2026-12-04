@@ -24,9 +24,11 @@ import {
   RolloutNotRecorded,
   RolloutOnRecord,
 } from "../../src/program/status-review.ts"
-import { sha256Of } from "../../src/runtime/state-files.ts"
+import { sha256Of } from "../../src/runtime/state-file-publish.ts"
 import { sessionIdOf } from "./handoff-steps.ts"
-import { type Harness, head, pins, withHarness } from "./session-harness.ts"
+import { withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { head, pins } from "./session-harness-constants.ts"
 import { append, opened, tranche } from "./session-steps.ts"
 
 /** A review attempt `n` of the open session, finished with a success. */

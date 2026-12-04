@@ -11,17 +11,14 @@ import { Clients } from "../../src/domain/clients.ts"
 import { Finished, ProjectLogError, Waived } from "../../src/domain/events.ts"
 import { WaiverId } from "../../src/domain/ids.ts"
 import { implement } from "../../src/program/implement.ts"
-import { evidenceCaveat, status } from "../../src/program/status.ts"
+import { status } from "../../src/program/status.ts"
+import { evidenceCaveat } from "../../src/program/status-entries.ts"
 import { tryLock } from "../../src/runtime/project-lock.ts"
 import { claudeCrash } from "../fixtures/clients/claude-crash.ts"
 import { fakePid, fakeStartedAt } from "../fixtures/clients/fake-client.ts"
-import {
-  eventsOf,
-  type Harness,
-  head,
-  rowsOf,
-  withHarness,
-} from "./session-harness.ts"
+import { eventsOf, rowsOf, withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { head } from "./session-harness-constants.ts"
 import { append, failureHold, firstIntent, open } from "./session-steps.ts"
 
 const launchedIncomplete = (harness: Harness) =>

@@ -11,7 +11,7 @@
 import { Array as Arr, Option, Schema } from "effect"
 import { RateLimited } from "../domain/outcomes.ts"
 import type { RateLimitedAttempt } from "../domain/rate-limited-attempt.ts"
-import { BackUpToOpen, type BackUpTarget } from "../domain/session.ts"
+import { BackUpToOpen, type BackUpTarget } from "../domain/session-commands.ts"
 import { backUpTargets } from "./session-line-targets.ts"
 import { type LineAttempt, type SessionLine } from "./session-line-model.ts"
 

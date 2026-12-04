@@ -3,7 +3,7 @@
 // checks failing.
 import { Option, Schema } from "effect"
 import { type Client, Clients } from "../../src/domain/clients.ts"
-import type { ProjectEvent } from "../../src/domain/events.ts"
+import type { ProjectEvent } from "../../src/domain/project-event.ts"
 import { Approval, Failure, Quota } from "../../src/domain/holds.ts"
 import { LedgerSeq, Revision, TrancheId } from "../../src/domain/ids.ts"
 import {
@@ -17,7 +17,6 @@ import { CloseKinds, type SessionCommand } from "../../src/domain/session.ts"
 import {
   allowed,
   Allowed,
-  type CommandChecks,
   LockNotHeld,
   NotAttested,
   Refused,
@@ -25,6 +24,7 @@ import {
   WorktreeCheckFailed,
   WrongState,
 } from "../../src/features/command-rules.ts"
+import { type CommandChecks } from "../../src/features/command-checks.ts"
 import { foldSession } from "../../src/features/session.ts"
 import {
   approved,

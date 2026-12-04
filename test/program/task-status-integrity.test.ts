@@ -1,3 +1,8 @@
+// `task status` integrity: a report or draft edited, removed or replaced by a
+// FIFO after its record shows as changed, a missing task file as absent, and
+// task paths that differ in letter case only share one history.
+// Split from task-status.test.ts; its full header is in
+// task-status-reviews.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option, Schema } from "effect"
 import { spawnSync } from "node:child_process"
@@ -6,10 +11,11 @@ import {
   TaskFileAbsent,
   TaskReviewDone,
   type TaskStatusReport,
-} from "../../src/domain/task-review.ts"
+} from "../../src/domain/task-status.ts"
 import { renderTaskStatus } from "../../src/format/task-status.ts"
 import { codexReviewClean } from "../fixtures/clients/codex-review-clean.ts"
-import { type Harness, withHarness } from "./session-harness.ts"
+import { withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import { reviewedTask } from "./task-review-fixtures.ts"
 import { digestOf, statusOf, reviewsOf } from "./task-status-fixtures.ts"
 

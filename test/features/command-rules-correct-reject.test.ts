@@ -1,3 +1,6 @@
+// The `correct` and `reject` rules: `correct` only after a review that asked
+// for changes, with every launch check and a changed snapshot, and not a third
+// time; `reject` only while a usable attempt awaits its handoff.
 import { describe, it, expect } from "@effect/vitest"
 import {
   allowedIn,

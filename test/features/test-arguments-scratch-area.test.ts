@@ -1,10 +1,12 @@
+// Test arguments and the client's scratch area: paths elsewhere pass, the
+// scratch area is refused, and a pattern picomatch cannot compile is refused.
 import { describe, it, expect } from "@effect/vitest"
 import {
-  clientScratchRole,
   uncompilablePattern,
   checkTestArguments,
   compileTestPatterns,
 } from "../../src/features/test-arguments.ts"
+import { clientScratchRole } from "../../src/features/test-environment.ts"
 import { Option } from "effect"
 import { TestRefusalReasons } from "../../src/domain/test-runs.ts"
 import { reasonOf, spec } from "./test-arguments-fixtures.ts"

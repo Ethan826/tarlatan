@@ -10,16 +10,18 @@ import { Effect } from "effect"
 import { readFileSync, writeFileSync } from "node:fs"
 import {
   cli,
-  configOf,
   failureTag,
-  type Layout,
   openedSession,
-  recorded,
   succeeded,
+} from "./production-harness-run.ts"
+import {
+  configOf,
+  type Layout,
   withLayout,
   writeConfig,
-  endToEndMillis,
-} from "./production-harness.ts"
+} from "./production-harness-layout.ts"
+import { recorded } from "./production-harness-ledger.ts"
+import { endToEndMillis } from "./production-harness-clients.ts"
 import {
   gitDirectoriesOf,
   expectedProfile,

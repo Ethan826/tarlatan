@@ -2,11 +2,11 @@
 // requiring its exit, and finding an object, its commit's tree and a tree id.
 import { Effect, Option } from "effect"
 import type { Revision } from "../domain/ids.ts"
-import { KeptRefFailed } from "../domain/kept-snapshots.ts"
+import { KeptRefFailed } from "../domain/kept-ref-errors.ts"
 import { decodeObjectPresence } from "../format/object-presence.ts"
 import { decodeRevParseRevision } from "../format/rev-parse.ts"
-import { type GitOutput, type RunGit } from "../runtime/git.ts"
-import { keptRefArgs } from "../runtime/snapshot-refs.ts"
+import { type GitOutput, type RunGit } from "../runtime/git-runners.ts"
+import { keptRefArgs } from "../runtime/kept-ref-args.ts"
 import { successExit } from "./snapshot-steps.ts"
 
 /** A ref command that did not do its work. */

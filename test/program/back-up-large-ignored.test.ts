@@ -15,14 +15,11 @@ import { BackUpToOpen } from "../../src/domain/events.ts"
 import { OpenNoAttempt } from "../../src/domain/session-state.ts"
 import { foldSession } from "../../src/features/session.ts"
 import { backUp } from "../../src/program/back-up.ts"
-import { restoreArgs } from "../../src/runtime/snapshot-refs.ts"
+import { restoreArgs } from "../../src/runtime/kept-ref-args.ts"
 import { afterImplement } from "./handoff-steps.ts"
-import {
-  eventsOf,
-  type Harness,
-  repositoryHarnessMillis,
-  withHarness,
-} from "./session-harness.ts"
+import { eventsOf, withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 import { commandOf } from "./session-tracing.ts"
 
 /** How many ignored files the worktree holds. */

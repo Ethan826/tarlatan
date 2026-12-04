@@ -38,10 +38,10 @@ import {
   BackUpIncomplete,
   BackUpRequested,
   BackUpUnverified,
-  type ProjectEvent,
   type SnapshotKept,
 } from "../domain/events.ts"
-import { BackUp, type BackUpTarget } from "../domain/session.ts"
+import { type ProjectEvent } from "../domain/project-event.ts"
+import { BackUp, type BackUpTarget } from "../domain/session-commands.ts"
 import type {
   OpenSession,
   RestoreRequest,
@@ -51,7 +51,7 @@ import { backUpKept, keptSnapshotsIn } from "../features/kept-trees.ts"
 import { recordedFindings } from "../features/rulings.ts"
 import { openSessionOf } from "../features/session-phases.ts"
 import { runRestore } from "./restore-command.ts"
-import { publishFindingsDraft } from "./review.ts"
+import { publishFindingsDraft } from "./review-findings.ts"
 import type { SessionContext } from "./session-context.ts"
 import { BackUpHeld, BackUpRefused } from "./session-errors.ts"
 

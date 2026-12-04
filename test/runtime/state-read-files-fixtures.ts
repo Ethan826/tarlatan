@@ -1,3 +1,7 @@
+// Shared steps of the read-only reader tests: the busy wait, a directory, a
+// written log and ledger and the stores at a path.
+// Split from state-read-files.test.ts; its full header is in
+// state-read-files.test.ts.
 import { Effect } from "effect"
 import type { Scope } from "effect"
 import { mkdtempSync, rmSync } from "node:fs"
@@ -6,7 +10,7 @@ import { LedgerBound, LogPosition } from "../../src/domain/events.ts"
 import { Windows } from "../../src/domain/window.ts"
 import { openLedger } from "../../src/runtime/ledger-sqlite.ts"
 import { openProjectLog } from "../../src/runtime/project-log.ts"
-import { reading } from "../program/session-harness.ts"
+import { reading } from "../program/session-harness-constants.ts"
 import { setVersion } from "./store-version-fixtures.ts"
 
 export const busyMillis = 50

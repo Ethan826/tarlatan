@@ -24,17 +24,19 @@ import { codexThreadId } from "../fixtures/clients/codex-events.ts"
 import { expectedLoginLine } from "./codex-home-fixtures.ts"
 import {
   cli,
-  configOf,
-  endToEndMillis,
   failureTag,
-  type Layout,
   openedSession,
   openedSessionWithoutHome,
-  recorded,
   succeeded,
+} from "./production-harness-run.ts"
+import {
+  configOf,
+  type Layout,
   withLayout,
   writeConfig,
-} from "./production-harness.ts"
+} from "./production-harness-layout.ts"
+import { endToEndMillis } from "./production-harness-clients.ts"
+import { recorded } from "./production-harness-ledger.ts"
 
 /** How long a test's log read waits for a writer, in milliseconds. */
 const busyMillis = 1_000

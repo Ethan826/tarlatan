@@ -7,6 +7,15 @@
 // batch, a re-review's batch I and brief (after an implement and after a
 // correction), and an overrule that stands after its ruling is
 // superseded.
+
+// `ruling add`, `overrule` and the re-review through the Program (v0.2.0
+// design, "Commands and events", "Closing after overrules", "Briefs";
+// dogfood-6b), over the handoff harness with a real worktree: ids count
+// every ruling, the overrule's ruling quotes the finding and the note,
+// every brief kind lists the rulings with their marks, the recorded
+// brief hash covers them, `overrule` appends its two events in one
+// batch, and an overrule that stands after its ruling is superseded. The
+// re-review is in rulings-review-again.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option, Schema } from "effect"
 import { readFileSync } from "node:fs"
@@ -28,13 +37,9 @@ import {
   reviewed,
   sessionIdOf,
 } from "./handoff-steps.ts"
-import {
-  eventsOf,
-  type Harness,
-  logBatch,
-  repositoryHarnessMillis,
-  withHarness,
-} from "./session-harness.ts"
+import { eventsOf, logBatch, withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 import { opened, refusedFor } from "./session-steps.ts"
 import { id, ruling, overruled, lastWhere } from "./rulings-fixtures.ts"
 

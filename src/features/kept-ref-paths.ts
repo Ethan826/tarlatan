@@ -1,22 +1,22 @@
 // The directories and paths a kept ref may live under: pure path text work
 // on refs and git directories, apart from judging the listed refs.
 import { Array as Arr, String } from "effect"
-import { keptRefRoot } from "../domain/kept-snapshots.ts"
+import { keptRefRoot } from "../domain/kept-points.ts"
 
 /** The separator between a ref's segments. */
-export const segmentSeparator = "/"
+const segmentSeparator = "/"
 
 /** A path segment that names its own directory. */
-export const currentSegment = "."
+const currentSegment = "."
 
 /** A path segment that names the parent directory. */
-export const parentSegment = ".."
+const parentSegment = ".."
 
 /**
  * A path's segments with empty and `.` segments dropped and each `..` removing
  * the one before it.
  */
-export const normalizedSegments = (path: string): ReadonlyArray<string> =>
+const normalizedSegments = (path: string): ReadonlyArray<string> =>
   Arr.reduce(
     String.split(path, segmentSeparator),
     Arr.empty<string>(),
@@ -79,13 +79,13 @@ export const guardedDirectoriesOf = (
   )
 
 /** The segments of the refs directory's own path: `refs`. */
-export const refsDirectoryDepth = 1
+const refsDirectoryDepth = 1
 
 /**
  * The directory, relative to the common git directory, that holds the files
  * backend's reflogs.
  */
-export const logsDirectory = "logs"
+const logsDirectory = "logs"
 
 /**
  * The directories, relative to the common git directory, that hold the
@@ -118,7 +118,7 @@ export const hasDotSegment = (path: string): boolean =>
   )
 
 /** `path` without one trailing slash. */
-export const withoutTrailingSlash = (path: string): string =>
+const withoutTrailingSlash = (path: string): string =>
   String.endsWith(segmentSeparator)(path)
     ? String.slice(0, -String.length(segmentSeparator))(path)
     : path

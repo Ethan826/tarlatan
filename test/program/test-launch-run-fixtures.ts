@@ -1,3 +1,7 @@
+// Shared steps of the test-launch run tests: the schema decoding a launch file
+// and a launch file read at a path.
+// Split from test-launch-run.test.ts; its full header is in
+// test-launch-writes.test.ts.
 import { Schema } from "effect"
 import { readFileSync } from "node:fs"
 import { TestLaunch } from "../../src/domain/test-runs.ts"

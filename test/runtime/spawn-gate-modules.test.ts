@@ -1,3 +1,8 @@
+// The process gate's must-fail cases for modules: a namespace or default
+// import, an aliased destructuring or a `require` of `node:child_process`, and
+// `spawn` reached as a property, held, passed on or given options with a
+// spread, computed key, getter or method.
+// Split from spawn-gate.test.ts; its full header is in spawn-gate.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { findingsAt, processFindings } from "./process-gate-scan.ts"
 import {

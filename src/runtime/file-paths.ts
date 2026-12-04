@@ -5,7 +5,8 @@
 // ENOENT or ENOTDIR becomes a typed failure carrying its message.
 import { Array as Arr, Effect, Option, Predicate } from "effect"
 import { realpathSync, statSync } from "node:fs"
-import { PathUnreadable, type PathStat } from "../domain/worktree.ts"
+import { type PathStat } from "../domain/worktree.ts"
+import { PathUnreadable } from "../domain/worktree-errors.ts"
 
 /** The reason recorded when a thrown value carries no message. */
 const unknownReason = "unknown error"

@@ -7,12 +7,12 @@
 import { Effect } from "effect"
 import { TextDecoder, TextEncoder } from "node:util"
 import type { Revision } from "../../src/domain/ids.ts"
+import { cleanGitOverrides } from "../../src/runtime/git-environment.ts"
 import {
-  cleanGitOverrides,
   type GitInvocation,
   type StartGit,
   type StartGitBytes,
-} from "../../src/runtime/git.ts"
+} from "../../src/runtime/git-runners.ts"
 import type {
   ReadWorktreeEntry,
   WorktreeEntryReading,

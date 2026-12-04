@@ -3,6 +3,8 @@
 // `review`: a cat-file that exits non-zero stops the review as unread and
 // keeps the armed waiver, and `* text` beside a blob that could not be
 // read expires it.
+// Split from attribute-waiver.test.ts; its full header is in
+// attribute-waiver.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option } from "effect"
 import { mkdirSync, writeFileSync } from "node:fs"
@@ -15,11 +17,9 @@ import { WaiverExpired } from "../../src/domain/events.ts"
 import { review } from "../../src/program/review.ts"
 import { git } from "../runtime/git-repo.ts"
 import { afterImplement } from "./handoff-steps.ts"
-import {
-  type Harness,
-  repositoryHarnessMillis,
-  withHarness,
-} from "./session-harness.ts"
+import { withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 import {
   waiverOf,
   catFileDiagnostic,

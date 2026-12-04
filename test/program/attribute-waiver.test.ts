@@ -1,13 +1,14 @@
 // The attribute check against the one-attempt waiver rule (owner ruling
-// on B11c and R01, 2026-11-20), at startup, where production's check runs
-// inside the recorded worktree. An attribute source that cannot be read
-// still stops the launch; when the failed read is the only reason to stop,
-// the stop keeps git's or the file system's diagnostic and every armed
-// waiver stays armed. A source that was read and is refused expires the
-// waiver even when another source could not be read. Since dogfood-8
-// `session open` keeps a snapshot with its attribute checks, so the tests
-// open the session before `info/attributes` turns unreadable, and an open
-// over it fails with nothing appended.
+// on B11c and R01, 2026-11-20). An attribute source that cannot be read
+// still stops the launch. When the failed read is the only reason to
+// stop, the stop keeps git's or the file system's diagnostic and every
+// armed waiver stays armed. A source that was read and is refused
+// expires the waiver even when another source could not be read. Both
+// hold at startup, where production's check runs inside the recorded
+// worktree, and in the handoff's candidate check before `review`. Since
+// dogfood-8 `session open` keeps a snapshot with its attribute checks, so
+// the startup tests open the session before `info/attributes` turns
+// unreadable, and an open over it fails with nothing appended.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import {
@@ -18,12 +19,9 @@ import { Clients } from "../../src/domain/clients.ts"
 import { WaiverExpired } from "../../src/domain/events.ts"
 import { implement } from "../../src/program/implement.ts"
 import { git } from "../runtime/git-repo.ts"
-import {
-  eventsOf,
-  type Harness,
-  repositoryHarnessMillis,
-  withHarness,
-} from "./session-harness.ts"
+import { eventsOf, withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 import { open, opened } from "./session-steps.ts"
 import {
   waiverOf,

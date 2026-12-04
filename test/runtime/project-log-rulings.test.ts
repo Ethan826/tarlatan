@@ -1,3 +1,13 @@
+// The log raise for the owner's rulings (v0.2.0, dogfood-6b): a log at
+// format 1 is raised to 2 by the first append that holds `RulingAdded`,
+// and, separately, by the first that holds `FindingOverruled`, since
+// v0.1.1 decodes neither; likewise `RoundsGranted` and a `SessionClosed`
+// whose close kind is `unconverged` (dogfood-7) and `SnapshotKept`
+// (dogfood-8), and each of the eight retry and back-up events, each
+// appended alone (dogfood-8b), and each of the two review rollout events
+// (dogfood-9), after which v0.1.1's
+// version decision refuses the log as newer instead of misreading the
+// close. A close of another kind leaves the log at 1.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option } from "effect"
 import {

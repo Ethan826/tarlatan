@@ -1,3 +1,6 @@
+// The session model's reading of its log: which attempts are corrections,
+// current, superseded or withdrawn, usable, and the state and targets the
+// model expects; the kept trees read from the log; and the `Ending` type.
 import { Roles } from "../../src/domain/roles.ts"
 import { Option, Array as Arr, Schema } from "effect"
 import {
@@ -7,17 +10,17 @@ import {
 } from "../../src/domain/outcomes.ts"
 import {
   type BackUpTarget,
-  type ProjectEvent,
   SnapshotKept,
   BackUpToOpen,
 } from "../../src/domain/events.ts"
-import { toOpen, toAttempt } from "./line-fixtures.ts"
+import { type ProjectEvent } from "../../src/domain/project-event.ts"
+import { toOpen, toAttempt } from "./line-requests.ts"
 import {
   type KeptPoint,
   KeptAtStart,
   KeptAtEnd,
   KeptAtOpen,
-} from "../../src/domain/kept-snapshots.ts"
+} from "../../src/domain/kept-points.ts"
 import type { OpId } from "../../src/domain/ids.ts"
 import {
   type Model,
@@ -128,7 +131,7 @@ export const logged = (
 })
 
 /** The latest `SnapshotKept` in `events` whose point `isPoint` accepts. */
-export const lastKept = (
+const lastKept = (
   events: ReadonlyArray<ProjectEvent>,
   isPoint: (point: KeptPoint) => boolean,
 ) =>

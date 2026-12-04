@@ -1,13 +1,17 @@
+// The snapshot keeper over the recorded-tree command: an ordinary kept commit
+// lists and removes, and malformed output fails the listing.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option } from "effect"
-import { noAttributeAllowance } from "../../src/domain/attributes.ts"
+import { noAttributeAllowance } from "../../src/domain/attribute-allowance.ts"
 import { Revision } from "../../src/domain/ids.ts"
-import { KeptAtOpen, ListedRef } from "../../src/domain/kept-snapshots.ts"
+import { KeptAtOpen } from "../../src/domain/kept-points.ts"
+import { ListedRef } from "../../src/domain/kept-ref-reading.ts"
 import {
   listKeptRefsWith,
   snapshotKeeperWith,
 } from "../../src/program/snapshot-keeper.ts"
-import { startGit, type StartGit } from "../../src/runtime/git.ts"
+import { startGit } from "../../src/runtime/git.ts"
+import { type StartGit } from "../../src/runtime/git-runners.ts"
 import { emptyHome, git, repositoryMillis } from "../runtime/git-repo.ts"
 import { inSupervisor, type Setting } from "./snapshot-setting.ts"
 import {

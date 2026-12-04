@@ -1,9 +1,14 @@
+// `task status` quotes each settled id, so one id holding a space differs from
+// two ids.
+// Split from task-status-rulings.test.ts; its full header is in
+// task-status-rulings-listed.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { renderTaskStatus } from "../../src/format/task-status.ts"
 import { taskStatusOf } from "../../src/program/task-status.ts"
 import { ruling } from "../features/task-ruling-fixtures.ts"
-import { type Harness, withHarness } from "./session-harness.ts"
+import { withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import { append } from "./session-steps.ts"
 import { statusContext } from "./task-review-fixtures.ts"
 import { resolved } from "./task-ruling-fixtures.ts"

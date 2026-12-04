@@ -22,8 +22,6 @@ import {
   pipeSink,
 } from "./child-pipe.ts"
 
-export type { KeptBytes, PipeOutput } from "./child-pipe.ts"
-
 /** A child's piped stdout or stderr, as far as this module reads it. */
 export interface ChildPipe {
   /** Calls `listener` with each chunk of bytes as it arrives, in order. */

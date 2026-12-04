@@ -1,3 +1,7 @@
+// Shared values of the test-settings tests: identities, state and install
+// directories, the data-volume spelling, test plans and the expected profile.
+// Split from claude-test-settings.test.ts; its full header is in
+// claude-test-settings.test.ts.
 import { Option } from "effect"
 import type { IdentityLookup } from "../../src/domain/path-containment.ts"
 import type { ConfiguredTestCommand } from "../../src/domain/test-commands.ts"
@@ -7,11 +11,11 @@ import {
   type TestProfilePlan,
 } from "../../src/format/claude-test-settings.ts"
 
-export const worktree = "/Users/o/wt/dogfood"
+const worktree = "/Users/o/wt/dogfood"
 
-export const gitDir = "/Users/o/repo/.git/worktrees/dogfood"
+const gitDir = "/Users/o/repo/.git/worktrees/dogfood"
 
-export const commonDir = "/Users/o/repo/.git"
+const commonDir = "/Users/o/repo/.git"
 
 export const identity: RecordedGitIdentity = {
   path: worktree,
@@ -21,19 +25,19 @@ export const identity: RecordedGitIdentity = {
 
 export const stateDir = "/Users/o/state"
 
-export const launcher = `${stateDir}/tl-test.sh`
+const launcher = `${stateDir}/tl-test.sh`
 
-export const launchFile = `${stateDir}/tl-test.json`
+const launchFile = `${stateDir}/tl-test.json`
 
 export const tarlatanRoot = "/Users/o/tarlatan-release/v0.3.0"
 
-export const tmpDir = "/Users/o/.tarlatan/scratch/s-1.op-2.Ab3xYz"
+const tmpDir = "/Users/o/.tarlatan/scratch/s-1.op-2.Ab3xYz"
 
-export const bunCache = "/Users/o/.cache/bun"
+const bunCache = "/Users/o/.cache/bun"
 
 /** An identity lookup in which nothing exists: only text decides, as before
  * ruling R2 reached the guard. */
-export const noIdentity: IdentityLookup = () => Option.none()
+const noIdentity: IdentityLookup = () => Option.none()
 
 /** The macOS Data volume's prefix, under which `/Users/o` is also
  * `/System/Volumes/Data/Users/o`. */
@@ -41,14 +45,14 @@ export const dataVolume = "/System/Volumes/Data"
 
 /** Every ordinary spelling an identity was handed out for, its position the
  * inode. */
-export const spellings: Array<string> = []
+const spellings: Array<string> = []
 
 /** A path without the Data volume's prefix. */
-export const ordinary = (path: string): string =>
+const ordinary = (path: string): string =>
   path.startsWith(`${dataVolume}/`) ? path.slice(dataVolume.length) : path
 
 /** The inode of an ordinary spelling, handed out on first use. */
-export const inodeOf = (spelling: string): number => {
+const inodeOf = (spelling: string): number => {
   if (!spellings.includes(spelling)) spellings.push(spelling)
   return spellings.indexOf(spelling)
 }

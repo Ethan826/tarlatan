@@ -20,7 +20,7 @@ import {
   type BytesWrite,
   descriptorWrite,
   writeThrough,
-} from "../../src/runtime/test-output.ts"
+} from "../../src/runtime/test-stdout.ts"
 
 /** The printed text every test writes: a tail line and a result line. */
 const printed = "| line\ntl-test unit: PASSED in 0.1s\n"

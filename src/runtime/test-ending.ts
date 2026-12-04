@@ -11,7 +11,7 @@ import {
   RunHolderDied,
   RunStoppedAtLimit,
   RunStoppedForInterruption,
-} from "../domain/test-runs.ts"
+} from "../domain/test-holder.ts"
 import type { RunEvent, RunTiming } from "./test-events.ts"
 
 /**

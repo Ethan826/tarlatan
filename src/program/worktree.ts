@@ -15,7 +15,7 @@ import { WorktreeCreated } from "../domain/events.ts"
 import {
   noAttributeAllowance,
   type AttributeAllowance,
-} from "../domain/attributes.ts"
+} from "../domain/attribute-allowance.ts"
 import type { Revision } from "../domain/ids.ts"
 import { supervisorBranch } from "../domain/worktree.ts"
 import { checkCreated } from "../features/worktree-created.ts"
@@ -26,13 +26,9 @@ import {
 } from "../features/worktree-precheck.ts"
 import { decodeRevParseLine, decodeRevParsePath } from "../format/rev-parse.ts"
 import { statOf } from "../runtime/file-paths.ts"
-import {
-  cleanGitWith,
-  pinnedGitWith,
-  startGit,
-  type RunGit,
-  type StartGit,
-} from "../runtime/git.ts"
+import { startGit } from "../runtime/git.ts"
+import { cleanGitWith, pinnedGitWith } from "../runtime/git-environment.ts"
+import { type RunGit, type StartGit } from "../runtime/git-runners.ts"
 import {
   addWorktreeWith,
   probeBranchWith,
@@ -46,12 +42,10 @@ import {
   identityOf,
   ownerCommonDir,
 } from "./worktree-reads.ts"
-export { identifyWorktreeWith } from "./worktree-identify.ts"
 import {
   identifyWorktreeWith,
   type WorktreeCheck,
 } from "./worktree-identify.ts"
-export type { WorktreeCheck } from "./worktree-identify.ts"
 
 /** What creating the supervisor worktree needs (design "Creation"). */
 export interface WorktreeRequest {

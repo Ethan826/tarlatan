@@ -23,21 +23,21 @@
 // with a fresh opId and fresh refs.
 import { Effect, Option, Schema } from "effect"
 import {
-  type ProjectEvent,
   RetryIncomplete,
   RetryRequested,
   RetryUnverified,
   type SnapshotKept,
   StepRetried,
 } from "../domain/events.ts"
-import { KeptAtStart } from "../domain/kept-snapshots.ts"
-import { Retry } from "../domain/session.ts"
+import { type ProjectEvent } from "../domain/project-event.ts"
+import { KeptAtStart } from "../domain/kept-points.ts"
+import { Retry } from "../domain/session-commands.ts"
 import type {
   OpenSession,
   RestoreRequest,
   SessionState,
 } from "../domain/session-state.ts"
-import { retriedAttempt } from "../features/command-rules.ts"
+import { retriedAttempt } from "../features/command-rules-restore.ts"
 import { keptAt, keptSnapshotsIn } from "../features/kept-trees.ts"
 import { openSessionOf } from "../features/session-phases.ts"
 import { runRestore } from "./restore-command.ts"

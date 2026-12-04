@@ -6,9 +6,9 @@ import { Option, Result } from "effect"
 import {
   parseArguments,
   RunRetry,
-  UsageError,
   usage,
 } from "../../src/facade/cli-arguments.ts"
+import { UsageError } from "../../src/facade/cli-flags.ts"
 
 const grantHint = new RegExp(
   /status, step-ended <opId> --grant <grantId>,/.source +

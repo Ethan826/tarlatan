@@ -1,10 +1,8 @@
+// Shared steps of the ruling-rule tests: adding a ruling, overruling a finding,
+// closing a session as finished, and reviews with one or two findings.
 import { Option } from "effect"
-import {
-  AddRuling,
-  Overrule,
-  SessionClose,
-  CloseKinds,
-} from "../../src/domain/session.ts"
+import { SessionClose, CloseKinds } from "../../src/domain/session.ts"
+import { AddRuling, Overrule } from "../../src/domain/session-commands.ts"
 import { rulingId, recorded, overruled } from "./rulings-fixtures.ts"
 import { changesAsked } from "./command-fixtures.ts"
 

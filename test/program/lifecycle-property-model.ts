@@ -3,11 +3,8 @@
 import { Array as Arr, Effect, Option, Schema } from "effect"
 import { Clients } from "../../src/domain/clients.ts"
 import { BootId } from "../../src/domain/clock.ts"
-import {
-  Finished,
-  Intended,
-  type ProjectEvent,
-} from "../../src/domain/events.ts"
+import { Finished, Intended } from "../../src/domain/events.ts"
+import { type ProjectEvent } from "../../src/domain/project-event.ts"
 import {
   GrantId,
   OpId,
@@ -15,13 +12,13 @@ import {
   Revision,
   TrancheId,
 } from "../../src/domain/ids.ts"
+import { type LedgerStore } from "../../src/domain/ledger.ts"
 import {
   Charged,
   GrantCanceled,
   type LedgerRow,
-  type LedgerStore,
   ReadingRow,
-} from "../../src/domain/ledger.ts"
+} from "../../src/domain/ledger-rows.ts"
 import { Success } from "../../src/domain/outcomes.ts"
 import { defaultPolicy } from "../../src/domain/policy.ts"
 import { Roles } from "../../src/domain/roles.ts"
@@ -59,7 +56,7 @@ const estimate = [
 
 const Step = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 4 }))
 
-export const Project = Schema.Literals(projects)
+const Project = Schema.Literals(projects)
 
 export const Op = Schema.Union([
   Schema.TaggedStruct("Admit", { n: Step, project: Project }),

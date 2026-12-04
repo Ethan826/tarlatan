@@ -1,12 +1,14 @@
 // A pre-check refusal appends nothing and runs no restore, on the first
 // run and on a rerun, where the request stays held.
+// Split from back-up.test.ts; its full header is in back-up-held.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option, Schema } from "effect"
 import { BackUpRequested, BackUpToOpen } from "../../src/domain/events.ts"
 import { RestoreRefused } from "../../src/domain/restore.ts"
 import { BackUpHeld, BackUpRefused } from "../../src/program/session-errors.ts"
 import { status } from "../../src/program/status.ts"
-import { eventsOf, type Harness, withHarness } from "./session-harness.ts"
+import { eventsOf, withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import { failsWith } from "./session-steps.ts"
 import {
   backedUpTo,

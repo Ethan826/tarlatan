@@ -1,3 +1,9 @@
+// The state and ledger directories in production (dogfood-2): a ledger
+// directory directly inside a missing state directory is made after it and
+// one two levels below is refused (owner ruling F12); a file at the state
+// path is refused, also by an owner exit before it reads the binding (owner
+// finding F2); a symbolic link to a directory is followed and a dangling
+// one stays `LayoutRefused`; `status` creates neither directory.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect } from "effect"
 import {
@@ -8,14 +14,9 @@ import {
   symlinkSync,
   writeFileSync,
 } from "node:fs"
-import {
-  cli,
-  endToEndMillis,
-  failureTag,
-  type Layout,
-  succeeded,
-  withLayout,
-} from "./production-harness.ts"
+import { cli, failureTag, succeeded } from "./production-harness-run.ts"
+import { endToEndMillis } from "./production-harness-clients.ts"
+import { type Layout, withLayout } from "./production-harness-layout.ts"
 import {
   privateMode,
   modeOf,

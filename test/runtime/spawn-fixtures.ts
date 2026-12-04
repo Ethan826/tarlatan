@@ -1,3 +1,6 @@
+// Shared steps of the `startClientWith` tests: a temporary directory, a launch,
+// the texts of a run, and a release the client waits for.
+// Split from spawn.test.ts; its full header is in spawn.test.ts.
 import { it } from "@effect/vitest"
 import { Effect, Result, Stream } from "effect"
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
@@ -6,7 +9,7 @@ import { type StdoutLine } from "../../src/domain/process.ts"
 import {
   type ClientLaunch,
   type RunningClient,
-} from "../../src/runtime/spawn.ts"
+} from "../../src/runtime/client-launch.ts"
 import {
   boundedReleaseLoop,
   clientStartMillis,
@@ -42,7 +45,7 @@ export const inDirectory = (
  */
 export const startClient = startClientWithoutListing
 
-export const plainEnvironment = { PATH: "/usr/bin:/bin" }
+const plainEnvironment = { PATH: "/usr/bin:/bin" }
 
 /** A launch of `argv` in `dir` with the plain environment, raw output at
  * `<dir>/raw`. */
@@ -75,7 +78,7 @@ export const runToEnd = (launch: ClientLaunch) =>
 export const waitForRelease = boundedReleaseLoop(clientStartMillis)
 
 /** The release file of a test in `dir`. */
-export const releaseIn = (dir: string) => `${dir}/release`
+const releaseIn = (dir: string) => `${dir}/release`
 
 /**
  * Runs `use` with the release file of `dir`, and creates that file

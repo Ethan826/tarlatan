@@ -10,9 +10,11 @@ import {
   FileKinds,
   AttributeSources,
   AttributeRefusalReasons,
+} from "../../src/domain/attributes.ts"
+import {
   TreeNotListed,
   TreeUndecodable,
-} from "../../src/domain/attributes.ts"
+} from "../../src/domain/tree-reading.ts"
 import { Result, Option } from "effect"
 import {
   blobFile,

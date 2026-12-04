@@ -7,12 +7,12 @@ import { Effect } from "effect"
 import { chmodSync, mkdirSync, symlinkSync, writeFileSync } from "node:fs"
 import { Revision } from "../../src/domain/ids.ts"
 import { snapshotProgramWith } from "../../src/program/snapshot.ts"
+import { startGit } from "../../src/runtime/git.ts"
 import {
-  startGit,
   type GitInvocation,
-  type RecordedGitIdentity,
   type StartGit,
-} from "../../src/runtime/git.ts"
+} from "../../src/runtime/git-runners.ts"
+import { type RecordedGitIdentity } from "../../src/runtime/git-environment.ts"
 import { addWorktreeWith } from "../../src/runtime/worktree.ts"
 import { cleanRun, emptyHome, git, withRepo } from "../runtime/git-repo.ts"
 

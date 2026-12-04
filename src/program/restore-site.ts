@@ -2,11 +2,11 @@
 // how a refusal and a failure read, and the fresh snapshot both the
 // pre-checks and the steps take.
 import { Formatter } from "effect"
-import type { AttributeAllowance } from "../domain/attributes.ts"
+import type { AttributeAllowance } from "../domain/attribute-allowance.ts"
 import type { Revision } from "../domain/ids.ts"
 import { RestoreRefused } from "../domain/restore.ts"
 import type { RecordedGitIdentity, Sha256 } from "../domain/session.ts"
-import type { StartGit } from "../runtime/git.ts"
+import type { StartGit } from "../runtime/git-runners.ts"
 import { checkedSnapshot, handoffGitWith } from "./handoff-git.ts"
 
 /**

@@ -2,22 +2,26 @@
 // B04, and B09 for the ledger): at first use tarlatan records the project
 // id, the owner's checkout, the supervisor worktree's path and branch
 // name, the ledger and the attribute allowance, canonical, in the state
-// directory; the same paths named through links are the same target, and
-// a damaged binding is refused and kept as it is.
+// directory. A configuration that later names the same state directory
+// with any of these changed is refused before any store, launch or git
+// command, while `status` and `session close` stay reachable and act on
+// the recorded target.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { readFileSync, symlinkSync, writeFileSync } from "node:fs"
 import {
   cli,
-  configOf,
-  endToEndMillis,
   failureTag,
   openedSession,
-  recorded,
   succeeded,
+} from "./production-harness-run.ts"
+import {
+  configOf,
   withLayout,
   writeConfig,
-} from "./production-harness.ts"
+} from "./production-harness-layout.ts"
+import { endToEndMillis } from "./production-harness-clients.ts"
+import { recorded } from "./production-harness-ledger.ts"
 
 const recordedAtFirstUse = () =>
   withLayout((layout) =>

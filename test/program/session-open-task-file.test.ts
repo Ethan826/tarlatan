@@ -1,3 +1,8 @@
+// `session open` reads the task file once and whole, even one larger than the
+// task review reads, and a missing path or a directory refuses without
+// appending, publishing or keeping anything.
+// Split from session-open-task.test.ts; its full header is in
+// session-open-task-rulings.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option, Schema } from "effect"
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
@@ -5,14 +10,15 @@ import { TextEncoder } from "node:util"
 import { SessionOpened, TaskReviewChecked } from "../../src/domain/events.ts"
 import { Sha256 } from "../../src/domain/session.ts"
 import { maxBriefBytes, NotARegularFile } from "../../src/domain/task-review.ts"
-import { openSession } from "../../src/program/session.ts"
+import { openSession } from "../../src/program/session-open.ts"
 import {
   type InspectPath,
   inspectPath,
 } from "../../src/runtime/file-presence.ts"
-import { sha256Of } from "../../src/runtime/state-files.ts"
+import { sha256Of } from "../../src/runtime/state-file-publish.ts"
 import { ruling } from "../features/task-ruling-fixtures.ts"
-import { eventsOf, type Harness, withHarness } from "./session-harness.ts"
+import { eventsOf, withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import { append, tranche } from "./session-steps.ts"
 import { refusedUnchanged, resolved } from "./task-ruling-fixtures.ts"
 import { openOn } from "./session-open-task-fixtures.ts"

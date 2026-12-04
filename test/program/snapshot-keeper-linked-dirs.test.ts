@@ -1,3 +1,5 @@
+// The snapshot keeper deletes nothing through a linked directory: a link at the
+// session's directory, the refs directory or the `commondir` file.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, String } from "effect"
 import {
@@ -8,7 +10,7 @@ import {
   symlinkSync,
   writeFileSync,
 } from "node:fs"
-import { KeptAtOpen } from "../../src/domain/kept-snapshots.ts"
+import { KeptAtOpen } from "../../src/domain/kept-points.ts"
 import { listKeptRefsWith } from "../../src/program/snapshot-keeper.ts"
 import { startGit } from "../../src/runtime/git.ts"
 import { emptyHome, git, repositoryMillis } from "../runtime/git-repo.ts"

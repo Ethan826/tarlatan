@@ -18,13 +18,13 @@ import {
   writeFileSync,
 } from "node:fs"
 import { tmpdir } from "node:os"
+import { isExecutableFile } from "../../src/runtime/test-launch-files.ts"
 import {
   diskResolution,
-  isExecutableFile,
   type PathResolution,
   realPathIfAny,
   resolvedPathWith,
-} from "../../src/runtime/test-launch-files.ts"
+} from "../../src/runtime/launch-path-resolution.ts"
 
 /** The bound on each test here, in milliseconds: a check that opened the FIFO
  * would block past it. */

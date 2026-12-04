@@ -1,3 +1,7 @@
+// Shared steps of the restore tests: the pre-check and apply over a repository,
+// ignore rules, the restore site and target, link bytes, fingerprints and
+// the check that a refusal touches nothing, and a helper to write files.
+// Split from restore.test.ts; its full header is in restore-exact.test.ts.
 import { expect } from "@effect/vitest"
 import { Array as Arr, Effect, String as Str } from "effect"
 import {
@@ -9,15 +13,15 @@ import {
   readlinkSync,
   writeFileSync,
 } from "node:fs"
-import { noAttributeAllowance } from "../../src/domain/attributes.ts"
+import { noAttributeAllowance } from "../../src/domain/attribute-allowance.ts"
 import { RestoreRefused } from "../../src/domain/restore.ts"
 import { Sha256 } from "../../src/domain/session.ts"
+import { applyRestoreWith } from "../../src/program/restore.ts"
+import { precheckRestoreWith } from "../../src/program/restore-precheck.ts"
 import {
-  applyRestoreWith,
-  precheckRestoreWith,
   type RestoreSite,
   type RestoreTarget,
-} from "../../src/program/restore.ts"
+} from "../../src/program/restore-site.ts"
 import { startGit } from "../../src/runtime/git.ts"
 import { readExcludeDigest } from "../../src/runtime/snapshot-refs.ts"
 import { emptyHome, git, withRepo } from "../runtime/git-repo.ts"
@@ -80,7 +84,7 @@ export const inSetting =
     )
 
 /** The names in the directory at `path`, in order. */
-export const sortedNames = (path: string): ReadonlyArray<string> => {
+const sortedNames = (path: string): ReadonlyArray<string> => {
   const names: ReadonlyArray<string> = readdirSync(path)
   return Arr.sort(names, Str.Order)
 }
@@ -93,7 +97,7 @@ export const linkBytes = (full: string) =>
  * Every entry under `root`, `.git` left out, as `path kind mode content`, in
  * name order; links are not followed.
  */
-export const walk = (root: string, relative: string): ReadonlyArray<string> =>
+const walk = (root: string, relative: string): ReadonlyArray<string> =>
   Arr.flatMap(
     sortedNames(relative === "" ? root : `${root}/${relative}`),
     (name) => {

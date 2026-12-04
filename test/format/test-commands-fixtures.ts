@@ -1,3 +1,7 @@
+// Shared values of the test-commands tests: the client pins, an entry, the
+// decoded commands and the reason a refusal gives.
+// Split from test-commands.test.ts; its full header is in
+// test-commands.test.ts.
 import { expect } from "@effect/vitest"
 import { Formatter, Result } from "effect"
 import { Clients } from "../../src/domain/clients.ts"
@@ -8,7 +12,7 @@ export const pins = {
   [Clients.Codex]: "codex-cli 0.170.0",
 }
 
-export const file = (testCommands?: unknown) => ({
+const file = (testCommands?: unknown) => ({
   projectId: "tarlatan",
   stateDir: "/state",
   ownerCheckout: "/owner",

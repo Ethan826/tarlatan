@@ -1,9 +1,15 @@
+// Shared steps of the waiver-expiry tests: a Codex waiver, armed now and in a
+// session.
+// Split from waiver-expiry.test.ts; its full header is in
+// waiver-expiry-attempts.test.ts.
 import { Effect } from "effect"
 import { Clients } from "../../src/domain/clients.ts"
-import { type ProjectEvent, Waived } from "../../src/domain/events.ts"
+import { Waived } from "../../src/domain/events.ts"
+import { type ProjectEvent } from "../../src/domain/project-event.ts"
 import { WaiverId } from "../../src/domain/ids.ts"
 import { foldSession } from "../../src/features/session.ts"
-import { eventsOf, type Harness } from "./session-harness.ts"
+import { eventsOf } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import { append, opened, quotaHold } from "./session-steps.ts"
 
 export const codexWaiver = WaiverId.make("w-codex")

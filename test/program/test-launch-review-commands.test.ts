@@ -1,3 +1,5 @@
+// `review` and `correct` with test commands: the review brief, a configuration
+// that lost its commands after the attempt, and one that gained them.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option } from "effect"
 import { readFileSync, writeFileSync } from "node:fs"
@@ -6,7 +8,7 @@ import { reviewerEnvironment } from "../../src/features/client-environment.ts"
 import { testClaimsUnverified } from "../../src/format/test-brief.ts"
 import { codexHomePaths } from "../../src/program/codex-home.ts"
 import { implement } from "../../src/program/implement.ts"
-import type { ClientLaunch } from "../../src/runtime/spawn.ts"
+import type { ClientLaunch } from "../../src/runtime/client-launch.ts"
 import {
   afterImplement,
   correctedFrom,
@@ -14,11 +16,9 @@ import {
   reviewed,
   sessionIdOf,
 } from "./handoff-steps.ts"
-import {
-  type Harness,
-  repositoryHarnessMillis,
-  withHarness,
-} from "./session-harness.ts"
+import { withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 import { opened } from "./session-steps.ts"
 import { testStateDir, withTestCommands } from "./test-launch-fixtures.ts"
 

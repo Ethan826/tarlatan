@@ -24,7 +24,8 @@
 import { Effect } from "effect"
 import { lineOf } from "../features/session-line.ts"
 import { foldSession } from "../features/session.ts"
-import { headedReading, readLog } from "./command-start.ts"
+import { readLog } from "./command-start.ts"
+import { headedReading } from "./worktree-reading.ts"
 import { digestsOf, type RecordedDigests } from "./recorded-files.ts"
 import type { StatusContext } from "./status-context.ts"
 import {
@@ -41,23 +42,6 @@ import {
   unrunCheck,
 } from "./status-session-reads.ts"
 import { type StatusObserved, StatusReport } from "./status-report.ts"
-
-export { StatusReport } from "./status-report.ts"
-export type { StatusObserved } from "./status-report.ts"
-export {
-  evidenceCaveat,
-  EvidenceUnavailable,
-  LaunchUnknown,
-  IncompleteAttempt,
-  LaunchEvidence,
-  ReportIntegrity,
-  BriefIntegrity,
-  KeptRefsListed,
-  KeptRefsIncomplete,
-  KeptRefsSkipped,
-  KeptRefsStatus,
-  WorktreeStatus,
-} from "./status-entries.ts"
 
 /**
  * Builds the status report (see the module comment) from reads alone.

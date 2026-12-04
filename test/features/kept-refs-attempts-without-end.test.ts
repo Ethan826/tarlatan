@@ -1,5 +1,8 @@
+// `attemptsWithoutEndTree` names finished attempts with no kept end tree, and
+// those the owner attested ended; `liesUnder` tells whether a ref name sits
+// below the session's prefix.
 import { describe, it, expect } from "@effect/vitest"
-import { type ProjectEvent } from "../../src/domain/events.ts"
+import { type ProjectEvent } from "../../src/domain/project-event.ts"
 import {
   opened,
   intended,
@@ -12,14 +15,12 @@ import {
 } from "./session-fixtures.ts"
 import { Success } from "../../src/domain/outcomes.ts"
 import { kept, otherSession } from "./kept-refs-fixtures.ts"
-import { KeptAtEnd, KeptAtStart } from "../../src/domain/kept-snapshots.ts"
+import { KeptAtEnd, KeptAtStart } from "../../src/domain/kept-points.ts"
 import { Effect } from "effect"
 import { openSessionOf } from "../../src/features/session-phases.ts"
 import { foldSession } from "../../src/features/session.ts"
-import {
-  attemptsWithoutEndTree,
-  liesUnder,
-} from "../../src/features/kept-refs.ts"
+import { attemptsWithoutEndTree } from "../../src/features/kept-refs.ts"
+import { liesUnder } from "../../src/features/kept-ref-paths.ts"
 
 describe("attemptsWithoutEndTree", () => {
   /** Two finished attempts, then `last` for attempt 3. */

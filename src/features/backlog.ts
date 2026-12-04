@@ -15,11 +15,11 @@ import {
   Approved,
   Intended,
   PreApproved,
-  type ProjectEvent,
   Reconciled,
   Reconciliations,
   Unwound,
 } from "../domain/events.ts"
+import { type ProjectEvent } from "../domain/project-event.ts"
 import type { OpId, TrancheId } from "../domain/ids.ts"
 import { implementIntent, anotherStarted } from "./backlog-started.ts"
 

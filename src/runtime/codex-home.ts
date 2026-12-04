@@ -36,8 +36,6 @@ import {
   reasonOf,
 } from "./codex-home-entry.ts"
 
-export { type Lstat, type Stats, localLstat } from "./codex-home-entry.ts"
-
 /**
  * What is at the Codex home `root` (see the module comment), every entry
  * read with `lstat`: `root`, then `home/` and `codex/` under it, then the

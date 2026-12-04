@@ -1,3 +1,5 @@
+// Shared values of the step-outcome tests: exits and signals, and Claude and
+// Codex result streams.
 import { Option } from "effect"
 import {
   ClaudeDecoded,

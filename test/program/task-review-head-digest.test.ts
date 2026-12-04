@@ -1,3 +1,7 @@
+// `task review` of a worktree with uncommitted changes records HEAD plus the
+// digest of the changes.
+// Split from task-review.test.ts; its full header is in
+// task-review-published.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option, Schema } from "effect"
 import { readFileSync, writeFileSync } from "node:fs"
@@ -7,16 +11,13 @@ import {
   WorktreeClean,
   WorktreeUncommitted,
 } from "../../src/domain/events.ts"
-import { TaskFilePresent } from "../../src/domain/task-review.ts"
+import { TaskFilePresent } from "../../src/domain/task-status.ts"
 import { taskStatus } from "../../src/features/task-review.ts"
 import { renderTaskStatus } from "../../src/format/task-status.ts"
 import { codexReviewClean } from "../fixtures/clients/codex-review-clean.ts"
-import {
-  eventsOf,
-  type Harness,
-  repositoryHarnessMillis,
-  withHarness,
-} from "./session-harness.ts"
+import { eventsOf, withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 import { realUncommitted, reviewedTask } from "./task-review-fixtures.ts"
 
 /**

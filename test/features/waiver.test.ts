@@ -8,10 +8,10 @@ import { type Client, Clients } from "../../src/domain/clients.ts"
 import {
   HoldCreated,
   Intended,
-  type ProjectEvent,
   Waived,
   WaiverExpired,
 } from "../../src/domain/events.ts"
+import { type ProjectEvent } from "../../src/domain/project-event.ts"
 import { Failure, Quota } from "../../src/domain/holds.ts"
 import {
   GrantId,

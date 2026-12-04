@@ -13,7 +13,7 @@ import {
  * One step of the walk from a point back to the open: the point reached and the
  * attempts walked past.
  */
-export interface ChainStep {
+interface ChainStep {
   readonly point: Option.Option<OpId>
   readonly seen: HashSet.HashSet<OpId>
 }
@@ -23,7 +23,7 @@ export interface ChainStep {
  * an attempt it already walked past. The attempts are indexed once, so
  * the walk is linear in its length (task review finding F5).
  */
-export const chainFrom = (
+const chainFrom = (
   line: SessionLine,
   point: Option.Option<OpId>,
 ): ReadonlyArray<OpId> => {
@@ -46,9 +46,9 @@ export const chainFrom = (
 
 /**
  * Each attempt's parent by its opId; the first attempt of an opId wins, as
- * `attemptOf` finds it.
+ * {@link attemptOf} finds it.
  */
-export const parentsOf = (
+const parentsOf = (
   line: SessionLine,
 ): HashMap.HashMap<OpId, Option.Option<OpId>> =>
   HashMap.fromIterable(

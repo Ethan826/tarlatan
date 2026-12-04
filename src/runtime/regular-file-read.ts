@@ -24,7 +24,7 @@ import {
   openSync,
   readFileSync,
 } from "node:fs"
-import { FileTooLarge, PathUnreadable } from "../domain/worktree.ts"
+import { FileTooLarge, PathUnreadable } from "../domain/worktree-errors.ts"
 
 /**
  * Reads the regular file at `path` through one descriptor that never

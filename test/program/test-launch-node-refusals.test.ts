@@ -1,3 +1,6 @@
+// A test launch refuses when no Node is on the client environment or one is
+// found in the worktree, including by its `/System/Volumes/Data` spelling or
+// through a relative PATH entry.
 import { describe, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { existsSync, realpathSync } from "node:fs"
@@ -5,7 +8,8 @@ import {
   NodeUnusable,
   TestLaunchPathRefused,
 } from "../../src/domain/test-commands.ts"
-import { type Harness, withHarness } from "./session-harness.ts"
+import { withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import { directory, executable, neverCalled } from "./test-launch-fixtures.ts"
 import { implementWith, refusedWith } from "./test-launch-refusals-fixtures.ts"
 

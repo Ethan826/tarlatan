@@ -1,3 +1,6 @@
+// The session model's back-up: the request it makes, the back-up itself and
+// whether it supersedes a correction, and the endings a launch may have with
+// their names and what a launch covers.
 import { Option, Array as Arr, Schema, Formatter } from "effect"
 import {
   type BackUpTarget,
@@ -9,7 +12,7 @@ import {
   backedUp,
   backUpIncomplete,
   backUpUnverified,
-} from "./line-fixtures.ts"
+} from "./line-requests.ts"
 import { type Role, Roles } from "../../src/domain/roles.ts"
 import {
   Success,
@@ -95,10 +98,7 @@ export const backUpTo = (
 }
 
 /** The model's point a back-up target names. */
-export const pointOf = (
-  model: Model,
-  target: BackUpTarget,
-): Option.Option<number> =>
+const pointOf = (model: Model, target: BackUpTarget): Option.Option<number> =>
   Schema.is(BackUpToOpen)(target)
     ? Option.none()
     : Option.map(attemptWith(model, target.opId), (a) => a.n)
@@ -107,7 +107,7 @@ export const pointOf = (
  * The attempts on the current line after `target`, which a back-up to it
  * supersedes.
  */
-export const supersededBy = (
+const supersededBy = (
   model: Model,
   target: BackUpTarget,
 ): ReadonlyArray<number> => {
@@ -130,7 +130,7 @@ export const supersedesCorrection = (
  * The position moves to the target, the rejection clears, and the
  * reviewed tree is the one the model had when the target finished.
  */
-export const movedTo = (
+const movedTo = (
   model: Model,
   target: BackUpTarget,
   keepCount: boolean,

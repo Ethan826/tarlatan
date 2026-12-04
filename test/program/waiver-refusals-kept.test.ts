@@ -1,3 +1,10 @@
+// The one-attempt waiver rule against kinds of stop (design "Waivers";
+// review items B15 and R01): an unsafe profile path or a refused check
+// command, deliberate refusals before `Intended`, expire every armed
+// waiver, while a failed brief publication or a crash expires nothing, so
+// the retry still launches with its waiver.
+// Split from waiver-refusals.test.ts; its full header is in
+// waiver-refusals-expire.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Exit, Option, Schema } from "effect"
 import { Clients } from "../../src/domain/clients.ts"
@@ -7,8 +14,9 @@ import {
   ProfilePathUnsafe,
 } from "../../src/format/claude-settings.ts"
 import { implement } from "../../src/program/implement.ts"
-import { StateFileFailed } from "../../src/runtime/state-files.ts"
-import { type Harness, withHarness } from "./session-harness.ts"
+import { StateFileFailed } from "../../src/runtime/state-file-failure.ts"
+import { withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import { failsWith, intendedOf, opened } from "./session-steps.ts"
 import {
   waiverOf,

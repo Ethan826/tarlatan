@@ -14,12 +14,12 @@ import {
   writeFileSync,
 } from "node:fs"
 import { tmpdir } from "node:os"
+import { stateFiles } from "../../src/runtime/state-files.ts"
 import {
   type DirectoryCalls,
   flushDirectoryWith,
-  StateFileFailed,
-  stateFiles,
-} from "../../src/runtime/state-files.ts"
+} from "../../src/runtime/state-file-publish.ts"
+import { StateFileFailed } from "../../src/runtime/state-file-failure.ts"
 
 const descriptor = 9
 

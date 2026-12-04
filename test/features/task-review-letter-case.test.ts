@@ -1,16 +1,15 @@
+// The task review across letter case: paths that differ only in case share one
+// history; `withoutBrief` and `briefFits` bound the brief.
 import { describe, it, expect } from "@effect/vitest"
 import { Sha256 } from "../../src/domain/session.ts"
+import { maxBriefBytes } from "../../src/domain/task-review.ts"
 import {
   type TaskDigestReviews,
   TaskFilePresent,
-  maxBriefBytes,
-} from "../../src/domain/task-review.ts"
+} from "../../src/domain/task-status.ts"
 import { Array as Arr } from "effect"
-import {
-  taskStatus,
-  withoutBrief,
-  briefFits,
-} from "../../src/features/task-review.ts"
+import { taskStatus } from "../../src/features/task-review.ts"
+import { withoutBrief, briefFits } from "../../src/features/task-review-log.ts"
 import { TaskReviewIntended, WorktreeClean } from "../../src/domain/events.ts"
 import { OpId, Revision } from "../../src/domain/ids.ts"
 import { Clients } from "../../src/domain/clients.ts"

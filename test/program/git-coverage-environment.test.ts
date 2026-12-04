@@ -5,10 +5,12 @@
 // `info/attributes` and a repository `core.attributesFile`, so the probe
 // uses git's default attributes file under the injected HOME, which the
 // clean environment leaves in force and the attribute check does not read.
+// Split from git-coverage.test.ts; its full header is in
+// git-coverage-definition.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option } from "effect"
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
-import { noAttributeAllowance } from "../../src/domain/attributes.ts"
+import { noAttributeAllowance } from "../../src/domain/attribute-allowance.ts"
 import {
   worktreeProgram,
   worktreeProgramWith,

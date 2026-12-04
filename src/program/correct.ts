@@ -39,13 +39,13 @@ import {
 } from "./test-launch-admitted.ts"
 import type { TestLaunchRefusal } from "./test-launch.ts"
 import { correctBrief } from "../format/brief.ts"
+import { runAttempt } from "./attempt.ts"
 import {
   type LaunchPlan,
   noFinishedExtras,
   nothingAfterExit,
   type PrepareInput,
-  runAttempt,
-} from "./attempt.ts"
+} from "./launch-plan.ts"
 import { claudeDecoded, claudeHandoff } from "./client-output.ts"
 import { withBriefsIntact } from "./brief-files.ts"
 import {
@@ -61,9 +61,10 @@ import type {
   CheckCommandRefused,
   ProfilePathUnsafe,
 } from "../format/claude-settings.ts"
-import type { StateFileFailed } from "../runtime/state-files.ts"
+import type { StateFileFailed } from "../runtime/state-file-failure.ts"
 import { claudeSettingsPath } from "./claude-profile.ts"
-import type { HandoffGitFailure, SessionContext } from "./session-context.ts"
+import type { SessionContext } from "./session-context.ts"
+import type { HandoffGitFailure } from "./session-git.ts"
 import { ownerFindings } from "./findings-file.ts"
 import {
   type FileNotUtf8,
@@ -241,5 +242,3 @@ const consentOf = (session: OpenSession, inputs: CorrectionInputs) => [
     attests: Attestations.QuiescenceAndInspection,
   }),
 ]
-
-export { findingsCopyPath } from "./findings-file.ts"

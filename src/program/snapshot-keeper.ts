@@ -33,20 +33,20 @@
 // down, or outside the session's prefix, nor at all unless git's ref root
 // is the recorded common directory as written (review F3A, F4A, F5A, F5D).
 import { Effect } from "effect"
-import type { AttributeAllowance } from "../domain/attributes.ts"
+import type { AttributeAllowance } from "../domain/attribute-allowance.ts"
 import type { Revision } from "../domain/ids.ts"
-import { type KeptRefListing, keptRefRoot } from "../domain/kept-snapshots.ts"
-import { SnapshotKept } from "../domain/session-events.ts"
+import { type KeptRefListing } from "../domain/kept-ref-reading.ts"
+import { keptRefRoot } from "../domain/kept-points.ts"
+import { SnapshotKept } from "../domain/retry-events.ts"
 import { type RecordedGitIdentity } from "../domain/session.ts"
-import { pinnedGitWith, type StartGit } from "../runtime/git.ts"
+import { pinnedGitWith } from "../runtime/git-environment.ts"
+import { type StartGit } from "../runtime/git-runners.ts"
 import { checkedSnapshot, handoffGitWith } from "./handoff-git.ts"
 import type { HandoffGitFailure } from "./session-git.ts"
 import type { KeepFailure, KeepRequest } from "./snapshot-keeping.ts"
 import { keepWith } from "./snapshot-keeping.ts"
-export type { KeepFailure, KeepRequest } from "./snapshot-keeping.ts"
 import { listedWith, unlistedReason } from "./snapshot-listing.ts"
 import { removedWith, type SessionRefRemoval } from "./snapshot-removal.ts"
-export type { SessionRefRemoval } from "./snapshot-removal.ts"
 
 /**
  * Why a snapshot was not taken and kept: the attribute checks, the snapshot

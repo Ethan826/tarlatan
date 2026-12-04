@@ -1,3 +1,7 @@
+// `startClientWith` output and exit: stdout streams in order, both streams are
+// appended to the raw file, the exit code or signal is reported, and nothing
+// is signaled when the consumer is interrupted.
+// Split from spawn.test.ts; its full header is in spawn.test.ts.
 import { describe, expect } from "@effect/vitest"
 import { Effect, Fiber, Option, Stream } from "effect"
 import { existsSync, readFileSync, writeFileSync } from "node:fs"

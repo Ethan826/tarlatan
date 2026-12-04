@@ -21,11 +21,9 @@ import {
   eventsWhere,
   reviewed,
 } from "./handoff-steps.ts"
-import {
-  type Harness,
-  repositoryHarnessMillis,
-  withHarness,
-} from "./session-harness.ts"
+import { withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 import { refusedFor } from "./session-steps.ts"
 
 /** The reviews the log intends, in order. */

@@ -1,6 +1,12 @@
+// The pinned runner against an inherited `GIT_DIR`, `GIT_WORK_TREE` and
+// `GIT_COMMON_DIR`: it reads the recorded worktree, not a decoy, and its child
+// process gets the three recorded values and no parent-only variable. Each
+// case has an inherited-environment control that is fooled.
+// Split from git-pinned.test.ts; its full header is in git-pinned.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
-import { startGit, type RunGit } from "../../src/runtime/git.ts"
+import { startGit } from "../../src/runtime/git.ts"
+import { type RunGit } from "../../src/runtime/git-runners.ts"
 import { gitWith, repositoryMillis, withRepo } from "./git-repo.ts"
 import { withParentEnvironment } from "./parent-environment.ts"
 import {

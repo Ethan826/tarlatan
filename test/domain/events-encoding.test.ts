@@ -4,7 +4,7 @@
 // row looks like, or a member left out of the union, fails here.
 import { describe, expect, it } from "@effect/vitest"
 import { Result, Schema } from "effect"
-import { ProjectEvent } from "../../src/domain/events.ts"
+import { ProjectEvent } from "../../src/domain/project-event.ts"
 
 /** The fixture's text, read as raw bytes so the comparison is exact. */
 const fixtureText =

@@ -1,13 +1,16 @@
+// `task review` takes the brief and the digest from the copy when Codex edits
+// the task file.
+// Split from task-review.test.ts; its full header is in
+// task-review-published.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option, Schema } from "effect"
 import { readFileSync, writeFileSync } from "node:fs"
 import { TaskReviewIntended } from "../../src/domain/events.ts"
-import {
-  type TaskReviewContext,
-  taskReview,
-} from "../../src/program/task-review.ts"
+import { taskReview } from "../../src/program/task-review.ts"
+import type * as taskContext from "../../src/program/task-review-context.ts"
 import { codexReviewClean } from "../fixtures/clients/codex-review-clean.ts"
-import { eventsOf, type Harness, withHarness } from "./session-harness.ts"
+import { eventsOf, withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import { reviewContext } from "./task-review-fixtures.ts"
 import { digestOf, taskText } from "./task-review-main-fixtures.ts"
 
@@ -17,7 +20,10 @@ import { digestOf, taskText } from "./task-review-main-fixtures.ts"
  * published (correction 1, finding F6): a review that published the copy
  * and then read the original again to build its brief would take `text`.
  */
-const editedAtCopy = (harness: Harness, text: string): TaskReviewContext => {
+const editedAtCopy = (
+  harness: Harness,
+  text: string,
+): taskContext.TaskReviewContext => {
   const context = reviewContext(harness)
   const { stateFiles } = context.capabilities
   const editing =

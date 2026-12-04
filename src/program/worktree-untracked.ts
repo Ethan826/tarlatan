@@ -3,7 +3,7 @@
 import { Effect, Match } from "effect"
 import { UncommittedEntryUnreadable } from "../domain/task-review.ts"
 import { type UntrackedEntry } from "../format/uncommitted-manifest.ts"
-import { sha256Of } from "../runtime/state-files.ts"
+import { sha256Of } from "../runtime/state-file-publish.ts"
 import type {
   LinkRead,
   ReadWorktreeEntry,

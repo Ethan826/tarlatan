@@ -1,15 +1,17 @@
 // Shared steps of the `review` and `correct` crash-point tests: the two
 // cases, the failing log and ledger writes and the readers of the session.
+// Split from handoff-crash.test.ts; its full header is in
+// handoff-crash-writes.test.ts.
 import { expect } from "@effect/vitest"
 import { Array as Arr, Effect, Exit, Option, Schema } from "effect"
 import {
   Intended,
-  type ProjectEvent,
   ProjectLogError,
   StepEndedByOwner,
 } from "../../src/domain/events.ts"
+import { type ProjectEvent } from "../../src/domain/project-event.ts"
 import { Clients } from "../../src/domain/clients.ts"
-import { Charged, type LedgerRow } from "../../src/domain/ledger.ts"
+import { Charged, type LedgerRow } from "../../src/domain/ledger-rows.ts"
 import { CloseKinds } from "../../src/domain/session.ts"
 import { correct } from "../../src/program/correct.ts"
 import { review } from "../../src/program/review.ts"
@@ -18,7 +20,8 @@ import { CommandRefused } from "../../src/program/session-errors.ts"
 import { claudeSuccess } from "../fixtures/clients/claude-success.ts"
 import * as codexFindings from "../fixtures/clients/codex-review-findings.ts"
 import { afterImplement, ownerFindings, reviewed } from "./handoff-steps.ts"
-import { eventsOf, type Harness, rowsOf } from "./session-harness.ts"
+import { eventsOf, rowsOf } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import { append, quotaHold } from "./session-steps.ts"
 
 /**

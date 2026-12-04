@@ -10,15 +10,17 @@ import { readFileSync, renameSync, writeFileSync } from "node:fs"
 import { utf8Bytes } from "../../src/program/client-output.ts"
 import {
   cli,
-  type CliRun,
-  configOf,
-  endToEndMillis,
   failureTag,
-  type Layout,
   openedSession,
   succeeded,
+} from "./production-harness-run.ts"
+import {
+  type CliRun,
+  configOf,
+  type Layout,
   withLayout,
-} from "./production-harness.ts"
+} from "./production-harness-layout.ts"
+import { endToEndMillis } from "./production-harness-clients.ts"
 
 /** Stands for the byte FF until the text is encoded. */
 const marker = "@FF@"

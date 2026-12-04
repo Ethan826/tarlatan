@@ -11,16 +11,21 @@
 // inside a missing state directory is made after it; one two levels below
 // is refused (owner ruling F12, dogfood-2). `status` creates neither and
 // still reports `StateMissing`.
+
+// The state and ledger directories through the production composition
+// (dogfood-1 finding): a command that writes state creates a missing
+// state directory before it records the binding and a missing ledger
+// directory before it opens the ledger, each one directory with mode 0700,
+// when the parent exists. A missing parent is refused with the path named
+// and nothing created, and both directories are judged before either is
+// made, for `worktree create` and an owner close (owner finding F7,
+// dogfood-2).
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect } from "effect"
 import { existsSync } from "node:fs"
-import {
-  cli,
-  endToEndMillis,
-  failureTag,
-  succeeded,
-  withLayout,
-} from "./production-harness.ts"
+import { cli, failureTag, succeeded } from "./production-harness-run.ts"
+import { endToEndMillis } from "./production-harness-clients.ts"
+import { withLayout } from "./production-harness-layout.ts"
 import {
   privateMode,
   modeOf,

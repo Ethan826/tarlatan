@@ -10,13 +10,9 @@ import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Formatter, Option, Schema } from "effect"
 import { RoundsGranted } from "../../src/domain/events.ts"
 import { GrantedRounds } from "../../src/domain/rulings.ts"
-import {
-  cli,
-  type CliRun,
-  endToEndMillis,
-  succeeded,
-  withLayout,
-} from "./production-harness.ts"
+import { cli, succeeded } from "./production-harness-run.ts"
+import { type CliRun, withLayout } from "./production-harness-layout.ts"
+import { endToEndMillis } from "./production-harness-clients.ts"
 
 /** The indent of the JSON the CLI prints, in spaces. */
 const jsonIndent = 2

@@ -1,3 +1,5 @@
+// The `overrule` rule for a recorded finding and `close --finished` after
+// overrules: what it needs, and the reviews and findings it refuses.
 import { describe, it, expect } from "@effect/vitest"
 import {
   decide,

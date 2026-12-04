@@ -20,7 +20,7 @@ import {
   WorktreeAlreadyRecorded,
 } from "../../src/program/worktree-command.ts"
 import { interrupted } from "../features/command-fixtures.ts"
-import { retryRequested } from "../features/line-fixtures.ts"
+import { retryRequested } from "../features/line-requests.ts"
 import type { WorktreeRequest } from "../../src/program/worktree.ts"
 import { openProjectLog } from "../../src/runtime/project-log.ts"
 import { tryLock } from "../../src/runtime/project-lock.ts"

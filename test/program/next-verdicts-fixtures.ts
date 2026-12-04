@@ -1,5 +1,7 @@
 // Shared steps of the `next` verdict tests: each verdict is the command
 // rules' own, built from the checks `status` read.
+// Split from next-verdicts.test.ts; its full header is in
+// next-verdicts-holds.test.ts.
 import { expect } from "@effect/vitest"
 import { Array as Arr, Effect, Match, Option, Schema } from "effect"
 import { type Client, Clients } from "../../src/domain/clients.ts"
@@ -17,11 +19,8 @@ import {
 import { defaultRoleClients, Roles } from "../../src/domain/roles.ts"
 import { type SessionCommand, StepEnded } from "../../src/domain/session.ts"
 import type { SessionState } from "../../src/domain/session-state.ts"
-import {
-  allowed,
-  type CommandChecks,
-  Refusal,
-} from "../../src/features/command-rules.ts"
+import { allowed, Refusal } from "../../src/features/command-rules.ts"
+import { type CommandChecks } from "../../src/features/command-checks.ts"
 import { openSessionOf } from "../../src/features/session-phases.ts"
 import { keptTargetOf } from "../../src/program/back-up.ts"
 import { briefsIntact } from "../../src/program/brief-files.ts"
@@ -34,13 +33,11 @@ import { next } from "../../src/program/next.ts"
 import { digestsOf } from "../../src/program/recorded-files.ts"
 import { keptStartOf } from "../../src/program/retry.ts"
 import { presumedSnapshot } from "../../src/program/review.ts"
-import {
-  type StatusObserved,
-  statusObserved,
-} from "../../src/program/status.ts"
+import { statusObserved } from "../../src/program/status.ts"
+import { type StatusObserved } from "../../src/program/status-report.ts"
 import type { StatusContext } from "../../src/program/status-context.ts"
 import { regularFilePresent } from "../../src/runtime/file-presence.ts"
-import { type Harness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 
 /** A HEAD other than the one the harness's worktree check reads. */
 export const movedHead = Revision.make("a".repeat(40))

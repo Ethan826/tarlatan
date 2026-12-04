@@ -2,20 +2,23 @@
 // them; status lists every ref with orphans marked, a dangling symbolic
 // ref git's own listing skips among them (review 2 F2); a file under the
 // prefix that is no ref aborts neither status nor the close (review 3 F4).
+// Split from kept-snapshots.test.ts; its full header is in
+// kept-snapshots-attempts.test.ts.
 import { nowhere } from "./kept-snapshots-fixtures.ts"
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Exit, Option, Schema, String } from "effect"
 import { existsSync, writeFileSync } from "node:fs"
 import { SessionClosed } from "../../src/domain/events.ts"
 import { OpId } from "../../src/domain/ids.ts"
-import { KeptAtEnd, KeptRefsRemain } from "../../src/domain/kept-snapshots.ts"
+import { KeptAtEnd } from "../../src/domain/kept-points.ts"
+import { KeptRefsRemain } from "../../src/domain/kept-ref-errors.ts"
 import { CloseKinds } from "../../src/domain/session.ts"
 import { closeSession } from "../../src/program/session.ts"
+import { status } from "../../src/program/status.ts"
 import {
   KeptRefsListed,
   KeptRefsSkipped,
-  status,
-} from "../../src/program/status.ts"
+} from "../../src/program/status-entries.ts"
 import { cleanRun, git } from "../runtime/git-repo.ts"
 import {
   afterClean,
@@ -23,12 +26,9 @@ import {
   finished,
   sessionIdOf,
 } from "./handoff-steps.ts"
-import {
-  eventsOf,
-  type Harness,
-  repositoryHarnessMillis,
-  withHarness,
-} from "./session-harness.ts"
+import { eventsOf, withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 import { failsWith } from "./session-steps.ts"
 import { keptOf, refsUnder, allKeptRefs } from "./kept-snapshots-fixtures.ts"
 

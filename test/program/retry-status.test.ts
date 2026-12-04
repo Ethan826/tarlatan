@@ -1,3 +1,6 @@
+// `retry` over a scripted restorer: `status` shows the line, the corrections
+// with the limit and a held retry.
+// Split from retry.test.ts; its full header is in retry-held-refusals.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option, Schema } from "effect"
 import {
@@ -5,10 +8,11 @@ import {
   OnCurrentLine,
   Unfinished,
   Withdrawn,
-} from "../../src/domain/session-state.ts"
+} from "../../src/domain/session-line.ts"
 import { RetryHeld } from "../../src/program/session-errors.ts"
 import { status } from "../../src/program/status.ts"
-import { type Harness, withHarness } from "./session-harness.ts"
+import { withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import { failsWith } from "./session-steps.ts"
 import {
   retried,

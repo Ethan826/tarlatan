@@ -8,23 +8,21 @@
 // becomes `WorktreeUnready` and expires the waiver.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Exit, Option, Schema } from "effect"
-import { noAttributeAllowance } from "../../src/domain/attributes.ts"
+import { noAttributeAllowance } from "../../src/domain/attribute-allowance.ts"
 import { Clients } from "../../src/domain/clients.ts"
 import { Waived, WaiverExpired } from "../../src/domain/events.ts"
 import { WaiverId } from "../../src/domain/ids.ts"
 import { handoffGitWith } from "../../src/program/handoff-git.ts"
 import { implement } from "../../src/program/implement.ts"
-import { checkedHead } from "../../src/program/production.ts"
+import { checkedHead } from "../../src/program/startup-check.ts"
 import type { SessionContext } from "../../src/program/session-context.ts"
 import { worktreeProgramWith } from "../../src/program/worktree.ts"
-import { startGit, type StartGit } from "../../src/runtime/git.ts"
+import { startGit } from "../../src/runtime/git.ts"
+import { type StartGit } from "../../src/runtime/git-runners.ts"
 import { emptyHome } from "../runtime/git-repo.ts"
-import {
-  eventsOf,
-  type Harness,
-  repositoryHarnessMillis,
-  withHarness,
-} from "./session-harness.ts"
+import { eventsOf, withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 import { append, opened, quotaHold } from "./session-steps.ts"
 
 /** The armed waiver. */

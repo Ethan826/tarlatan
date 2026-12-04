@@ -1,3 +1,5 @@
+// Shared steps of the remove-tree tests: the time bound, a removal, a root with
+// a sentinel, a planted tree and a failure's reason.
 import { Schema } from "effect"
 import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
@@ -9,10 +11,10 @@ import {
 } from "../../src/runtime/remove-tree.ts"
 
 /** Directories in a tree, each with {@link filesPerDirectory} files. */
-export const directoriesPerTree = 10
+const directoriesPerTree = 10
 
 /** Files in each directory of a tree. */
-export const filesPerDirectory = 25
+const filesPerDirectory = 25
 
 /** The bound on each test here, in milliseconds. */
 export const testMillis = 120_000

@@ -19,7 +19,7 @@ import {
 } from "./command-fixtures.ts"
 import { Option } from "effect"
 import { granted } from "./rulings-fixtures.ts"
-import { backUp, toAttempt } from "./line-fixtures.ts"
+import { backUp, toAttempt } from "./line-requests.ts"
 import {
   nextVerdict,
   refusalTag,
@@ -38,7 +38,7 @@ import {
   CorrectionsExhausted,
   WrongState,
 } from "../../src/features/command-rules.ts"
-import type { ProjectEvent } from "../../src/domain/events.ts"
+import type { ProjectEvent } from "../../src/domain/project-event.ts"
 import { openSessionOf } from "../../src/features/session-phases.ts"
 import { stateOf } from "./next-fixtures.ts"
 

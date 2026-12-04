@@ -3,7 +3,8 @@
 // a later start with another ledger path stops and reports, so a project
 // cannot move to another ledger unnoticed.
 import { Array as Arr, Option, Result, Schema } from "effect"
-import { type ProjectEvent, LedgerBound } from "../domain/events.ts"
+import { LedgerBound } from "../domain/events.ts"
+import { type ProjectEvent } from "../domain/project-event.ts"
 
 /** The configured ledger differs from the one the project is bound to. */
 export class LedgerMoved extends Schema.TaggedError<LedgerMoved>()(

@@ -1,3 +1,9 @@
+// `task review` refusals: a task text holding a NUL, no reviewer login, no
+// Codex home, a configured pin that is not the verified one or an installed
+// Codex that is not the pin, a held restore, a missing task file, an include
+// that is a directory or a FIFO, and a brief longer than one argument.
+// Split from task-review.test.ts; its full header is in
+// task-review-published.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Schema } from "effect"
 import {
@@ -26,7 +32,8 @@ import { implement } from "../../src/program/implement.ts"
 import { CommandRefused } from "../../src/program/session-errors.ts"
 import { taskReview } from "../../src/program/task-review.ts"
 import { codexReviewClean } from "../fixtures/clients/codex-review-clean.ts"
-import { type Harness, withHarness } from "./session-harness.ts"
+import { withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import { opened } from "./session-steps.ts"
 import {
   refusedBefore,

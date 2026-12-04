@@ -33,7 +33,7 @@ export const stateOf = (running: Running): SessionState =>
  * read the targets from the state); a withdrawn attempt is never
  * incomplete.
  */
-export const openState = (open: OpenRunning): SessionState => {
+const openState = (open: OpenRunning): SessionState => {
   const session: OpenSession = {
     ...open.session,
     corrections: correctionsCounted(open.line),
@@ -54,7 +54,7 @@ export const openState = (open: OpenRunning): SessionState => {
 }
 
 /** Interrupted when the owner attested every incomplete attempt. */
-export const incompleteState = (
+const incompleteState = (
   session: OpenSession,
   incomplete: ReadonlyArray<SessionAttempt>,
 ): SessionState =>
@@ -67,10 +67,7 @@ export const incompleteState = (
  * with no attempt when the position is the open (dogfood-8b owner ruling
  * 4: the position, not the last attempt in the log).
  */
-export const positionState = (
-  session: OpenSession,
-  line: SessionLine,
-): SessionState =>
+const positionState = (session: OpenSession, line: SessionLine): SessionState =>
   Option.getOrElse(
     Option.flatMap(
       Option.flatMap(line.position, (opId) =>
@@ -85,15 +82,14 @@ export const positionState = (
   )
 
 /** The handoff awaited after a finished attempt. */
-export const awaitedAfter =
-  (session: OpenSession) => (attempt: SessionAttempt) =>
-    Option.map(attempt.finished, (finish) => {
-      const role = attempt.intent.step.role
-      return new AwaitingHandoff({
-        session,
-        opId: attempt.intent.opId,
-        role,
-        outcome: finish.outcome,
-        usable: usable(role, finish.outcome),
-      })
+const awaitedAfter = (session: OpenSession) => (attempt: SessionAttempt) =>
+  Option.map(attempt.finished, (finish) => {
+    const role = attempt.intent.step.role
+    return new AwaitingHandoff({
+      session,
+      opId: attempt.intent.opId,
+      role,
+      outcome: finish.outcome,
+      usable: usable(role, finish.outcome),
     })
+  })

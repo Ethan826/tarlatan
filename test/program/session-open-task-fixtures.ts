@@ -1,6 +1,10 @@
+// Shared steps of the `session open` task tests: the events batches and an open
+// over a given task.
+// Split from session-open-task.test.ts; its full header is in
+// session-open-task-rulings.test.ts.
 import { Array as Arr, Effect } from "effect"
-import { openSession } from "../../src/program/session.ts"
-import { type Harness } from "./session-harness.ts"
+import { openSession } from "../../src/program/session-open.ts"
+import { type Harness } from "./session-harness-types.ts"
 import { tranche } from "./session-steps.ts"
 
 /** The tags of the log batches the command appended, in order. */

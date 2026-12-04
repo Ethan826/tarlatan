@@ -6,7 +6,7 @@
 import { expect } from "@effect/vitest"
 import { Effect, Exit, Option } from "effect"
 import { readFileSync, realpathSync } from "node:fs"
-import type { ProjectEvent } from "../../src/domain/events.ts"
+import type { ProjectEvent } from "../../src/domain/project-event.ts"
 import { ChangesRequested } from "../../src/domain/outcomes.ts"
 import { Sha256 } from "../../src/domain/session.ts"
 import {
@@ -18,9 +18,10 @@ import {
   type InspectPath,
   inspectPath,
 } from "../../src/runtime/file-presence.ts"
-import { sha256Of } from "../../src/runtime/state-files.ts"
+import { sha256Of } from "../../src/runtime/state-file-publish.ts"
 import { intent, record } from "../features/task-ruling-fixtures.ts"
-import { eventsOf, type Harness } from "./session-harness.ts"
+import { eventsOf } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import { append, failsWith } from "./session-steps.ts"
 
 /**

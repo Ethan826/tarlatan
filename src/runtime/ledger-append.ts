@@ -6,12 +6,12 @@ import type { Database } from "bun:sqlite"
 import { Effect, Option, Schema } from "effect"
 import type { GrantId } from "../domain/ids.ts"
 import { LedgerSeq } from "../domain/ids.ts"
+import { GrantSettled } from "../domain/ledger.ts"
 import {
   Charged,
   GrantCanceled,
-  GrantSettled,
   type LedgerRow,
-} from "../domain/ledger.ts"
+} from "../domain/ledger-rows.ts"
 import { decodeLast, encodeRow, withDb } from "./ledger-codec.ts"
 import { type Table, oppositeOf, tableFor } from "./ledger-tables.ts"
 

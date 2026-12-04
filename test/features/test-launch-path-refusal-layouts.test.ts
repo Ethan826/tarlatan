@@ -1,3 +1,8 @@
+// `launchPathRefusal` by layout: a valid layout passes; Node, tl-test's script,
+// tarlatan's root, the scratch directory, the worktree and a writable path
+// placed where a denial would cover them are refused, as is an unplain Node.
+// Split from test-launch.test.ts; its full header is in
+// test-launch-cache-roots.test.ts.
 import { describe, it, expect } from "@effect/vitest"
 import { launchPathRefusal } from "../../src/features/test-launch.ts"
 import { Option } from "effect"

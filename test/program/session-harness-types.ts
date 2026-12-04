@@ -1,3 +1,5 @@
+// Types of the session harness: its options and defaults, the harness itself
+// and the status read over it.
 import { Effect, Option } from "effect"
 import { Clients } from "../../src/domain/clients.ts"
 import { type WorktreeCreated } from "../../src/domain/events.ts"
@@ -11,7 +13,7 @@ import {
 import { type SessionContext } from "../../src/program/session-context.ts"
 import { type ListKeptRefs } from "../../src/program/snapshot-keeper.ts"
 import type { StatusContext } from "../../src/program/status-context.ts"
-import type { GitInvocation } from "../../src/runtime/git.ts"
+import type { GitInvocation } from "../../src/runtime/git-runners.ts"
 import { claudeSuccess } from "../fixtures/clients/claude-success.ts"
 import {
   type ClientScript,

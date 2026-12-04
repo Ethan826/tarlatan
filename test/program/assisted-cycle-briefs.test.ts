@@ -1,5 +1,7 @@
 // In one assisted cycle (plan "Slice A2", assisted-cycle) each brief is
 // built from recorded inputs only.
+// Split from assisted-cycle.test.ts; its full header is in
+// assisted-cycle-batches.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
 import {
@@ -12,11 +14,9 @@ import { Roles } from "../../src/domain/roles.ts"
 import { correctBrief, implementBrief } from "../../src/format/brief.ts"
 import * as codexFindings from "../fixtures/clients/codex-review-findings.ts"
 import { eventsWhere, findingsFileOf } from "./handoff-steps.ts"
-import {
-  type Harness,
-  repositoryHarnessMillis,
-  withHarness,
-} from "./session-harness.ts"
+import { withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 import {
   text,
   first,
@@ -81,6 +81,14 @@ const recordedBriefs = (harness: Harness) =>
     ])
   })
 
+// Owner ruling (2026-11-20, R06 follow-up): each cycle test runs a whole
+// cycle on a real repository, so it gets a named, provisional budget, the
+// value of `endToEndMillis` (production-harness.ts). The focused review
+// saw the first test take 5,053 ms under Vitest's 5,000 ms default while
+// docs and check ran beside the suite. Investigate if a run comes close
+// to this limit. Since dogfood-6e (owner ruling of 2026-11-27) that
+// budget is the repository harness's `repositoryHarnessMillis`, the same
+// 60,000 ms, which every test over a real repository harness uses.
 describe("the assisted cycle with fake clients over a real repository", () => {
   it.effect(
     "gives each client a brief built only from recorded inputs",

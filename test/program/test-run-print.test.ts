@@ -10,12 +10,12 @@ import { Duration, Effect, Fiber, MutableRef, Option, Result } from "effect"
 import { TestClock } from "effect/testing"
 import { TextDecoder } from "node:util"
 import { TestOutcomes } from "../../src/domain/test-runs.ts"
-import { type Printed, printRun } from "../../src/program/test-run.ts"
+import { type Printed, printRun } from "../../src/program/test-run-print.ts"
 import {
   type BytesWrite,
   descriptorSink,
   type TextSink,
-} from "../../src/runtime/test-output.ts"
+} from "../../src/runtime/test-stdout.ts"
 
 /** A PASSED run with one line of output, as the run left it. */
 const passedRun: Printed = {

@@ -1,10 +1,37 @@
+// Every git command the Program entry points run gets the clean
+// environment and the three overrides (plan B11b), and the startup
+// attribute check's commands also get the recorded worktree's GIT_DIR,
+// GIT_WORK_TREE and GIT_COMMON_DIR (plan B11d). The production entry
+// points are `worktreeProgramWith(startGit, noAttributeAllowance)`. The
+// first test drives that
+// same factory over a recording process call, which passes each
+// invocation on to the real one, so creation and the startup check run
+// against a real repository while every invocation is kept. The second
+// observes the production `worktreeProgram` itself: a smudge filter that
+// `$HOME/.config/git/attributes` declares is `/usr/bin/env`, so the
+// checked-out file holds the environment git ran with. It must match the
+// factory over the real `startGit`, so production passes `startGit` and
+// nothing else. B11c refuses `info/attributes` and a repository
+// `core.attributesFile`, so the probe uses git's default attributes file
+// under the injected HOME, which the clean environment leaves in force
+// and the attribute check does not read.
+// No git command of the startup check runs a program git could report
+// its environment through, so the third test pins the production
+// definition on the syntax tree: `worktreeProgram` is exactly
+// `worktreeProgramWith(startGit, noAttributeAllowance)`, with `startGit`
+// from `runtime/git.ts` and `noAttributeAllowance` from
+// `domain/attributes.ts` (decision M09: production passes the empty
+// allowance).
+
 // No git command of the startup check runs a program git could report
 // its environment through, so these tests pin the production definition on
 // the syntax tree: `worktreeProgram` is exactly
 // `worktreeProgramWith(startGit, noAttributeAllowance)`, with `startGit`
 // from `runtime/git.ts` and `noAttributeAllowance` from
-// `domain/attributes.ts` (decision M09: production passes the empty
-// allowance).
+// `domain/attribute-allowance.ts`, the module that defines it (decision
+// M09: production passes the empty allowance). A second test feeds the
+// check a wrapped `startGit`, a hand-built program and another allowance,
+// and it refuses each.
 import { describe, expect, it } from "@effect/vitest"
 import ts from "typescript"
 
@@ -84,7 +111,7 @@ describe("Program's git commands", () => {
       expect(productionDefinition(programSource)).toEqual({
         initializers: [productionInitializer],
         startGitSources: ['"../runtime/git.ts"'],
-        allowanceSources: ['"../domain/attributes.ts"'],
+        allowanceSources: ['"../domain/attribute-allowance.ts"'],
       })
     },
   )
@@ -94,7 +121,7 @@ describe("Program's git commands", () => {
     () => {
       const imports =
         `import { startGit } from "../runtime/git.ts"\nimport { ` +
-        `noAttributeAllowance } from "../domain/attributes.ts"\n`
+        `noAttributeAllowance } from "../domain/attribute-allowance.ts"\n`
       const wrapped =
         `${imports}export const worktreeProgram = worktreeProgramWith((i) => ` +
         `startGit(i), noAttributeAllowance)`
@@ -127,7 +154,7 @@ describe("Program's git commands", () => {
       ])
       expect(
         productionDefinition(allowanceElsewhere).allowanceSources,
-      ).not.toEqual(['"../domain/attributes.ts"'])
+      ).not.toEqual(['"../domain/attribute-allowance.ts"'])
     },
   )
 })

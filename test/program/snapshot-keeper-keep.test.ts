@@ -47,14 +47,16 @@ import { Array as Arr, Effect, Schema } from "effect"
 import { createHash } from "node:crypto"
 import { existsSync, readFileSync } from "node:fs"
 import { OpId } from "../../src/domain/ids.ts"
+import { isRefSafeId } from "../../src/domain/kept-snapshots.ts"
 import {
-  isRefSafeId,
   KeptAtEnd,
   KeptAtOpen,
   KeptAtStart,
+} from "../../src/domain/kept-points.ts"
+import {
   KeptRefFailed,
   KeptRefNameRefused,
-} from "../../src/domain/kept-snapshots.ts"
+} from "../../src/domain/kept-ref-errors.ts"
 import { SessionId } from "../../src/domain/session.ts"
 import { excludePath } from "../../src/runtime/snapshot-refs.ts"
 import {

@@ -3,6 +3,8 @@
 // the attestation and every other prerequisite pass, and each refusal
 // appends nothing. Here: a write during review or after a clean review,
 // a report of another session and a report whose bytes changed.
+// Split from handoff-refusals.test.ts; its full header is in
+// handoff-refusals-attest.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option } from "effect"
 import { writeFileSync } from "node:fs"
@@ -24,12 +26,9 @@ import {
   implemented,
   sessionIdOf,
 } from "./handoff-steps.ts"
-import {
-  type Harness,
-  head,
-  repositoryHarnessMillis,
-  withHarness,
-} from "./session-harness.ts"
+import { withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { head, repositoryHarnessMillis } from "./session-harness-constants.ts"
 import { append, opened, refusedFor, tranche } from "./session-steps.ts"
 
 const writeDuringReview = (harness: Harness) =>

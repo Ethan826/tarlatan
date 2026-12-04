@@ -4,12 +4,11 @@
 // shape makes the run undecodable, which the attribute check refuses
 // (plan B11c, R5's lesson).
 import { describe, expect, it } from "@effect/vitest"
+import { TreeEntries, TreeEntryTypes } from "../../src/domain/attributes.ts"
 import {
-  TreeEntries,
-  TreeEntryTypes,
   TreeNotListed,
   TreeUndecodable,
-} from "../../src/domain/attributes.ts"
+} from "../../src/domain/tree-reading.ts"
 import { Revision } from "../../src/domain/ids.ts"
 import { decodeTreeRun } from "../../src/format/tree-listing.ts"
 

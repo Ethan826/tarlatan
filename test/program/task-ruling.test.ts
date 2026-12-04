@@ -18,7 +18,8 @@ import {
   TaskRulingUnknown,
 } from "../../src/domain/task-rulings.ts"
 import type { InspectPath } from "../../src/runtime/file-presence.ts"
-import { eventsOf, type Harness, withHarness } from "./session-harness.ts"
+import { eventsOf, withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import {
   digestNow,
   refusedUnchanged,

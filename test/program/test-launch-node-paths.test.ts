@@ -1,3 +1,6 @@
+// Finding Node for a test launch: through a PATH entry relative to tarlatan,
+// refusing a version that passes the read's bound as `NodeUnusable`,
+// refusing one under a writable path and refusing `tl-test.ts` itself.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { realpathSync, writeFileSync } from "node:fs"
@@ -16,7 +19,8 @@ import {
   loudMillis,
   recorded,
 } from "../runtime/loud-child.ts"
-import { type Harness, withHarness } from "./session-harness.ts"
+import { withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import {
   directory,
   executable,

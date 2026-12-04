@@ -5,18 +5,21 @@
 // refused) and git's private HOME as B02 judges it. It never makes that
 // HOME: when the HOME is missing or fails B02's checks, status says so and
 // skips the git-based worktree check instead of running git with it.
+
+// `status`'s ledger finding when the ledger is stamped with a newer store
+// version between its open and its read (review finding F6): the finding
+// is `StoreVersionNewer` with the version found and no rows, because the
+// read decides on the stamp it sees, not the open's.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option } from "effect"
 import { StoreVersionNewer } from "../../src/domain/store-version.ts"
-import { ledgerTaken } from "../../src/program/production-status.ts"
+import { ledgerTaken } from "../../src/program/status-ledger.ts"
 import { openLedgerReader } from "../../src/runtime/state-read.ts"
 import { rawExec, setVersion } from "../runtime/store-version-fixtures.ts"
-import {
-  endToEndMillis,
-  ledgerPath,
-  openedSession,
-  withLayout,
-} from "./production-harness.ts"
+import { endToEndMillis } from "./production-harness-clients.ts"
+import { ledgerPath } from "./production-harness-ledger.ts"
+import { openedSession } from "./production-harness-run.ts"
+import { withLayout } from "./production-harness-layout.ts"
 
 /** How long the test's ledger reader waits for a lock, in milliseconds. */
 const readerBusyMillis = 1_000

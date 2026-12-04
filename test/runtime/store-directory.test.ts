@@ -1,3 +1,11 @@
+// A store directory on disk (dogfood-1 finding): Runtime reads what is at
+// the path without following a link and creates one directory with mode
+// 0700 whatever the umask; Program (preparedStoreDirectory) resolves the
+// path, creates a missing directory whose parent exists, uses an existing
+// directory as it is, follows a symbolic link to a directory (owner
+// ruling, dogfood-2), and refuses a missing parent or a file. A refusal
+// names the path and creates nothing. A dangling link cannot be resolved
+// and stays `LayoutRefused`. Run on real temporary directories.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import {

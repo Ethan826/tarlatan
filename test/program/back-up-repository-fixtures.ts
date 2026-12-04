@@ -8,16 +8,16 @@ import {
   type BackUpTarget,
   BriefRecorded,
   Intended,
-  type ProjectEvent,
   SnapshotKept,
 } from "../../src/domain/events.ts"
+import { type ProjectEvent } from "../../src/domain/project-event.ts"
 import { type OpId, Revision } from "../../src/domain/ids.ts"
 import {
   KeptAtEnd,
   KeptAtOpen,
   KeptAtStart,
   type KeptPoint,
-} from "../../src/domain/kept-snapshots.ts"
+} from "../../src/domain/kept-points.ts"
 import { type Role, Roles } from "../../src/domain/roles.ts"
 import {
   AwaitingHandoff,
@@ -27,7 +27,7 @@ import { lineOf } from "../../src/features/session-line.ts"
 import { openSessionOf } from "../../src/features/session-phases.ts"
 import { foldSession } from "../../src/features/session.ts"
 import { backUp } from "../../src/program/back-up.ts"
-import type { GitInvocation } from "../../src/runtime/git.ts"
+import type { GitInvocation } from "../../src/runtime/git-runners.ts"
 import { git } from "../runtime/git-repo.ts"
 import {
   afterFindings,
@@ -36,7 +36,8 @@ import {
   eventsWhere,
   reviewed,
 } from "./handoff-steps.ts"
-import { eventsOf, type Harness } from "./session-harness.ts"
+import { eventsOf } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import { commandOf } from "./session-tracing.ts"
 
 /** The ignore rules the worktree holds, untracked, before the session opens. */

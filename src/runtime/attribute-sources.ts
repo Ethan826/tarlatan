@@ -17,7 +17,7 @@ import {
   FileUnreadable,
 } from "../domain/attributes.ts"
 import type { Revision } from "../domain/ids.ts"
-import type { RunGit } from "./git.ts"
+import type { RunGit } from "./git-runners.ts"
 
 /** What `lstat` returns, as far as the kind of entry. */
 type EntryStatus = ReturnType<typeof lstatSync>

@@ -6,7 +6,7 @@
 // none. Format's `back-up-command.ts` spells the target as the command.
 import { describe, expect, it } from "@effect/vitest"
 import { Option } from "effect"
-import type { ProjectEvent } from "../../src/domain/events.ts"
+import type { ProjectEvent } from "../../src/domain/project-event.ts"
 import {
   ChangesRequested,
   RateLimited,
@@ -17,7 +17,7 @@ import { Roles } from "../../src/domain/roles.ts"
 import { Windows } from "../../src/domain/window.ts"
 import { rateLimitedAt } from "../../src/features/rate-limited.ts"
 import { lineOf } from "../../src/features/session-line.ts"
-import { backUp, toAttempt, toOpen } from "./line-fixtures.ts"
+import { backUp, toAttempt, toOpen } from "./line-requests.ts"
 import { finished, intended, opened, opId } from "./session-fixtures.ts"
 
 /** What `rateLimitedAt` reports for the session these events open. */

@@ -3,11 +3,9 @@
 // session close-only. These reads check the hash before anything uses
 // the file.
 import { Effect } from "effect"
-import {
-  sha256Of,
-  type StateFileFailed,
-  type StateFiles,
-} from "../runtime/state-files.ts"
+import { type StateFiles } from "../runtime/state-files.ts"
+import { sha256Of } from "../runtime/state-file-publish.ts"
+import { type StateFileFailed } from "../runtime/state-file-failure.ts"
 import { strictText } from "./client-output.ts"
 import type { SessionContext } from "./session-context.ts"
 import { RecordedFileChanged } from "./session-errors.ts"

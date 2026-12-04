@@ -14,20 +14,6 @@
 // schema.
 import { Schema } from "effect"
 import { Revision } from "./ids.ts"
-export {
-  FileIntegrity,
-  TaskReviewDone,
-  TaskReviewGroup,
-  TaskReviewIncomplete,
-  TaskReviewShown,
-  TaskDigestReviews,
-  TaskFilePresent,
-  TaskFileAbsent,
-  TaskFileNow,
-  TaskStatusReport,
-  TaskStatusStateMissing,
-  TaskStatusOutcome,
-} from "./task-status.ts"
 
 /**
  * The longest brief a task review launches with, in bytes of UTF-8: Linux

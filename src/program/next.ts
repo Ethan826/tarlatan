@@ -26,9 +26,10 @@ import { openSessionOf } from "../features/session-phases.ts"
 import { briefsIntact } from "./brief-files.ts"
 import { checksFor, type Observed } from "./next-checks.ts"
 import { reportOf, reportsIntact } from "./handoff-facts.ts"
-import { findingsDraftPath } from "./review.ts"
+import { findingsDraftPath } from "./review-findings.ts"
 import { digestsOf, type RecordedDigests } from "./recorded-files.ts"
-import { type StatusObserved, statusObservedWith } from "./status.ts"
+import { statusObservedWith } from "./status.ts"
+import { type StatusObserved } from "./status-report.ts"
 import type { StatusContext } from "./status-context.ts"
 
 /**

@@ -11,13 +11,13 @@ export type Environment = Record.ReadonlyRecord<string, string>
  * Prefixes of variables the command never inherits: Node's and Bun's own
  * switches (ruling 11).
  */
-export const runtimeSwitchPrefixes: ReadonlyArray<string> = ["NODE_", "BUN_"]
+const runtimeSwitchPrefixes: ReadonlyArray<string> = ["NODE_", "BUN_"]
 
 /**
  * The variables that name the temporary directory; each names the run's
  * directory (A9, ruling 12).
  */
-export const temporaryDirectoryVariables: ReadonlyArray<string> = [
+const temporaryDirectoryVariables: ReadonlyArray<string> = [
   "TMPDIR",
   "TMP",
   "TEMP",
@@ -69,11 +69,11 @@ export const clientScratchRole = (
 /**
  * Whether a variable reaches the command: not a Node or Bun switch (ruling 11).
  */
-export const isInheritable = (_value: string, name: string): boolean =>
+const isInheritable = (_value: string, name: string): boolean =>
   !Arr.some(runtimeSwitchPrefixes, beginsWith(name))
 
 /** The entry that sets the variable `name` to the run's directory. */
-export const namingDirectory =
+const namingDirectory =
   (runDirectory: string) =>
   (name: string): readonly [string, string] => [name, runDirectory]
 
@@ -82,14 +82,12 @@ export const namingDirectory =
  * letter case, so `/private/TMP/claude-501` is refused too (owner's ruling
  * R1, correction 3, finding F1).
  */
-export const inClientScratch = ([, realPath]: readonly [
-  string,
-  string,
-]): boolean => beginsWithIgnoringCase(realPath, clientScratchPrefix)
+const inClientScratch = ([, realPath]: readonly [string, string]): boolean =>
+  beginsWithIgnoringCase(realPath, clientScratchPrefix)
 
 /** The role of a role and path pair. */
-export const roleOf = ([role]: readonly [string, string]): string => role
+const roleOf = ([role]: readonly [string, string]): string => role
 
 /** Whether `name` begins with `prefix`. */
-export const beginsWith = (name: string) => (prefix: string) =>
+const beginsWith = (name: string) => (prefix: string) =>
   pipe(name, String.startsWith(prefix))

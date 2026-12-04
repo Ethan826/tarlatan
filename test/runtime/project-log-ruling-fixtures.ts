@@ -1,3 +1,8 @@
+// Shared steps of the project-log ruling tests: the busy wait, a session id, a
+// bound event, a kept snapshot, a log path and the version an append raises
+// a log to.
+// Split from project-log-rulings.test.ts; its full header is in
+// project-log-rulings.test.ts.
 import { expect } from "@effect/vitest"
 import { Effect } from "effect"
 import type { Scope } from "effect"
@@ -6,11 +11,11 @@ import { tmpdir } from "node:os"
 import {
   LedgerBound,
   LogPosition,
-  type ProjectEvent,
   SnapshotKept,
 } from "../../src/domain/events.ts"
+import { type ProjectEvent } from "../../src/domain/project-event.ts"
 import { Revision } from "../../src/domain/ids.ts"
-import { KeptAtOpen } from "../../src/domain/kept-snapshots.ts"
+import { KeptAtOpen } from "../../src/domain/kept-points.ts"
 import { SessionId, Sha256 } from "../../src/domain/session.ts"
 import { openProjectLog } from "../../src/runtime/project-log.ts"
 import { versionOf } from "./store-version-fixtures.ts"

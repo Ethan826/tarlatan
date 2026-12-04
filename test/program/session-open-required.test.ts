@@ -7,10 +7,8 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option, Schema } from "effect"
 import { readdirSync, writeFileSync } from "node:fs"
-import {
-  type ProjectEvent,
-  TaskReviewChecked,
-} from "../../src/domain/events.ts"
+import { TaskReviewChecked } from "../../src/domain/events.ts"
+import { type ProjectEvent } from "../../src/domain/project-event.ts"
 import { OpId } from "../../src/domain/ids.ts"
 import {
   ChangesRequested,
@@ -19,14 +17,15 @@ import {
 } from "../../src/domain/outcomes.ts"
 import { Clients } from "../../src/domain/clients.ts"
 import { TaskNotReviewed } from "../../src/domain/task-rulings.ts"
-import { openSession } from "../../src/program/session.ts"
+import { openSession } from "../../src/program/session-open.ts"
 import {
   digestA,
   headA,
   intent,
   record,
 } from "../features/task-ruling-fixtures.ts"
-import { eventsOf, type Harness, withHarness } from "./session-harness.ts"
+import { eventsOf, withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import { append, failsWith, tranche } from "./session-steps.ts"
 import { digestNow, resolved } from "./task-ruling-fixtures.ts"
 

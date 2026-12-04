@@ -6,7 +6,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option } from "effect"
 import { writeFileSync } from "node:fs"
-import { GitCommandFailed } from "../../src/domain/worktree.ts"
+import { GitCommandFailed } from "../../src/domain/worktree-errors.ts"
 import { readGitChild, undecodableOutput } from "../../src/runtime/git-child.ts"
 import { startGit } from "../../src/runtime/git.ts"
 import { binWith, loudMillis, withTemporaryDirectory } from "./loud-child.ts"

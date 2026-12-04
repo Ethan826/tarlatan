@@ -1,5 +1,10 @@
+// Shared values of the test-launch tests: a home, linked and aliased paths,
+// paths as written, identity lookups (by text, none), and the paths of a
+// valid launch.
+// Split from test-launch.test.ts; its full header is in
+// test-launch-cache-roots.test.ts.
 import { Record, Option } from "effect"
-import { type RealPathLookup } from "../../src/features/test-launch.ts"
+import { type RealPathLookup } from "../../src/features/test-launch-paths.ts"
 import { type IdentityLookup } from "../../src/domain/path-containment.ts"
 
 export const home = "/Users/o"
@@ -18,10 +23,10 @@ export const asWritten = linking({})
  * Every text an identity was handed out for, its index the inode: one text, one
  * identity.
  */
-export const identified: Array<string> = []
+const identified: Array<string> = []
 
 /** The inode of a text, handed out on first use. */
-export const inodeOf = (text: string): number => {
+const inodeOf = (text: string): number => {
   const found = identified.indexOf(text)
   if (found >= 0) return found
   identified.push(text)

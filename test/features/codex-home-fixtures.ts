@@ -1,3 +1,5 @@
+// Shared values of the Codex home tests: a usable home reading, a file entry
+// and a good login.
 import { CodexEntryFound } from "../../src/domain/codex-home.ts"
 
 /**

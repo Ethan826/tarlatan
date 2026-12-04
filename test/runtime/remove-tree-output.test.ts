@@ -1,3 +1,8 @@
+// The removal program past `execFile`'s old output limit: it is not signaled,
+// keeps a bounded prefix of a failure, and reports a missing interpreter. Also
+// an interpreter without the symlink-attack guarantee (ruling 8), which
+// removes nothing and reports it skipped, against the real one.
+// Split from remove-tree.test.ts; its full header is in remove-tree.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import {

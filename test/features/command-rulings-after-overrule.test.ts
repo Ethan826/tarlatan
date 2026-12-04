@@ -1,3 +1,7 @@
+// `review` again and `correct` after an overrule: `review` is allowed on the
+// reviewed tree and, after an edit, on any tree that passes; it is refused on a
+// changed tree or without an overrule; `correct` stays allowed after a partial
+// overrule.
 import { describe, it, expect } from "@effect/vitest"
 import {
   decide,

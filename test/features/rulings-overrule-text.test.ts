@@ -1,8 +1,10 @@
+// `overruleText` quotes the finding, and `awaitsClose` and `awaitsReReview`
+// follow the awaited review, not an earlier one with the same finding.
 import { describe, it, expect } from "@effect/vitest"
 import { overruleText } from "../../src/features/rulings.ts"
 import { opId } from "./session-fixtures.ts"
 import { finding, overruled, recorded } from "./rulings-fixtures.ts"
-import type { ProjectEvent } from "../../src/domain/events.ts"
+import type { ProjectEvent } from "../../src/domain/project-event.ts"
 import { foldSession } from "../../src/features/session.ts"
 import {
   awaitsClose,

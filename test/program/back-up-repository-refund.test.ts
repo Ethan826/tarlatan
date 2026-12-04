@@ -2,6 +2,8 @@
 // supersedes, or keeps them counted with `--keep-count`, which the next
 // `correct` shows; from a rejected review to the earlier implementation
 // it clears the rejection.
+// Split from back-up-repository.test.ts; its full header is in
+// back-up-repository.test.ts.
 import { atTheLimit } from "./back-up-repository-fixtures.ts"
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
@@ -18,12 +20,9 @@ import {
   rejected,
   reviewed,
 } from "./handoff-steps.ts"
-import {
-  eventsOf,
-  type Harness,
-  repositoryHarnessMillis,
-  withHarness,
-} from "./session-harness.ts"
+import { eventsOf, withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 import { refusedFor } from "./session-steps.ts"
 import {
   implementedGreeting,

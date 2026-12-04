@@ -1,3 +1,7 @@
+// Shared steps of the store-directory tests: a described directory and a run
+// inside a temporary one.
+// Split from store-directory.test.ts; its full header is in
+// store-directory.test.ts.
 import { Effect, Match } from "effect"
 import { mkdtempSync, realpathSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"

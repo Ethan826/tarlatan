@@ -1,5 +1,6 @@
-// Shared steps of the attribute-config tests: the planted configuration
-// and the branch the \`includeIf\` conditions name.
+// Shared steps of the attribute-config tests: the `Plant` step type, the
+// attributes file the marker filter reads, and the `includeIf` condition that
+// names the supervisor's branches.
 import { Effect } from "effect"
 import { writeFileSync } from "node:fs"
 import { markerDeclaration } from "./attribute-fixtures.ts"

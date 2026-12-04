@@ -6,7 +6,7 @@
 // review before dogfood-9 or one that stopped before batch F. Reads only.
 import { Effect, Match, Option, Schema } from "effect"
 import { Clients } from "../domain/clients.ts"
-import type { ProjectEvent } from "../domain/events.ts"
+import type { ProjectEvent } from "../domain/project-event.ts"
 import { OpId } from "../domain/ids.ts"
 import { verifiedReviewProfile } from "../domain/profiles.ts"
 import { Sha256 } from "../domain/session.ts"

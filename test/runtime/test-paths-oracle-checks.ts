@@ -1,5 +1,7 @@
 // The path oracle's inputs and its three references, split from
-// test-paths-oracle.ts, which re-exports every name this file had there.
+// test-paths-oracle.ts: the tokens, pattern forms and tree models it
+// enumerates, and the hand-written reasons for refusing an argument on its
+// text, in a tree's model and on disk.
 
 import { lstatSync, realpathSync } from "node:fs"
 import { TestRefusalReasons } from "../../src/domain/test-runs.ts"

@@ -7,12 +7,12 @@
 // the log and the task file and passes in what it found.
 import { Array as Arr, Option, Result, Schema } from "effect"
 import {
-  type ProjectEvent,
   type RulingAdded,
   TaskReviewChecked,
   TaskReviewRecorded,
   type TaskRulingAdded,
 } from "../domain/events.ts"
+import { type ProjectEvent } from "../domain/project-event.ts"
 import { qualifiedFindingId } from "../domain/findings.ts"
 import type { Revision } from "../domain/ids.ts"
 import type { SessionId, Sha256 } from "../domain/session.ts"

@@ -15,13 +15,14 @@ import {
   NextVerdict,
 } from "../../src/domain/next.ts"
 import { RestoreIncomplete } from "../../src/domain/restore.ts"
-import { AddTaskRuling, TaskReview } from "../../src/domain/session.ts"
+import { AddTaskRuling, TaskReview } from "../../src/domain/session-commands.ts"
 import { NextReportJson, renderNext } from "../../src/format/next.ts"
 import { backUp } from "../../src/program/back-up.ts"
 import { implement } from "../../src/program/implement.ts"
 import { next } from "../../src/program/next.ts"
 import { regularFilePresent } from "../../src/runtime/file-presence.ts"
-import { type Harness, withHarness } from "./session-harness.ts"
+import { withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import { append, failureHold, opened } from "./session-steps.ts"
 
 /** `next`'s summary over the harness. */

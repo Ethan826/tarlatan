@@ -40,11 +40,9 @@ import {
   testProfileRefusal,
 } from "../format/claude-test-settings.ts"
 import type { TestBrief } from "../format/test-brief.ts"
-import { diskIdentity } from "../runtime/test-launch-files.ts"
+import { diskIdentity } from "../runtime/launch-entry-identity.ts"
 import type { SessionContext } from "./session-context.ts"
 import { failWhenSome } from "./test-real-paths.ts"
-export { removedDirectoryName, preparedLevelWith } from "./test-scratch.ts"
-export type { ScratchLevelFiles } from "./test-scratch.ts"
 import { nodeVersionChecked } from "./test-programs.ts"
 import {
   pathsChecked,

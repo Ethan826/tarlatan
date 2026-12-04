@@ -10,33 +10,18 @@ import { Array as Arr, Match, Option, Order, Record, Schema } from "effect"
 import { OpId, type Revision } from "../domain/ids.ts"
 import {
   filesRefStorage,
-  KeptAtEnd,
-  KeptRef,
   type KeptRefEntry,
   type KeptRefReading,
-  keptRefRoot,
   ListedRef,
   type NamedRef,
   type SessionKeptRefs,
   UnresolvedRef,
-} from "../domain/kept-snapshots.ts"
-import type { SnapshotKept } from "../domain/session-events.ts"
+} from "../domain/kept-ref-reading.ts"
+import { KeptAtEnd, KeptRef, keptRefRoot } from "../domain/kept-points.ts"
+import type { SnapshotKept } from "../domain/retry-events.ts"
 import type { OpenSession } from "../domain/session-state.ts"
 import { isKeptAt } from "./kept-trees.ts"
 import { sessionIdOf, pointOfRef } from "./kept-ref-points.ts"
-export { pointOfRef } from "./kept-ref-points.ts"
-
-export {
-  liesUnder,
-  looseDirectoriesOf,
-  guardedDirectoriesOf,
-  reflogDirectoriesOf,
-  hasDotSegment,
-  namesAsWritten,
-  linkedCommonDirText,
-  worktreesDirectory,
-  isLinkedGitDirOf,
-} from "./kept-ref-paths.ts"
 
 /** Refs in name order, as git sorts its listing. */
 const byRef = Order.mapInput(Order.String, (entry: KeptRefEntry) => entry.ref)

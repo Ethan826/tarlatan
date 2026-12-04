@@ -1,9 +1,14 @@
+// Shared steps of the `task review` tests: a digest, the task text, an include
+// and the last record.
+// Split from task-review.test.ts; its full header is in
+// task-review-published.test.ts.
 import { Array as Arr, Effect, Schema } from "effect"
 import { readFileSync, writeFileSync } from "node:fs"
 import { TaskReviewRecorded } from "../../src/domain/events.ts"
 import { Sha256 } from "../../src/domain/session.ts"
-import { sha256Of } from "../../src/runtime/state-files.ts"
-import { eventsOf, type Harness } from "./session-harness.ts"
+import { sha256Of } from "../../src/runtime/state-file-publish.ts"
+import { eventsOf } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 
 /** The digest of `path`'s bytes now. */
 export const digestOf = (path: string) =>

@@ -29,8 +29,6 @@ import {
   type SessionCapabilities,
   type SessionSettings,
 } from "./session-context.ts"
-export { openSession } from "./session-open.ts"
-export type { OpenOptions } from "./session-open.ts"
 
 /** The owner's options for `session close`. */
 export interface CloseOptions {

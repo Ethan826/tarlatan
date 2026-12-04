@@ -2,12 +2,13 @@
 // resolved to real paths none of which may lie in the client's scratch area.
 import { Array as Arr, Effect, Option, Schema } from "effect"
 import { TestDidNotStart, TestLaunch } from "../domain/test-runs.ts"
+import { uncompilablePattern } from "../features/test-arguments.ts"
 import {
   clientScratchRole,
   type Environment,
-  uncompilablePattern,
-} from "../features/test-arguments.ts"
-import { readLaunchText, realPathOf } from "../runtime/test-paths.ts"
+} from "../features/test-environment.ts"
+import { realPathOf } from "../runtime/test-paths.ts"
+import { readLaunchText } from "../runtime/test-launch-text.ts"
 
 /** `tl-test`'s own files and the decoded launch, every path real. */
 export interface Launched {

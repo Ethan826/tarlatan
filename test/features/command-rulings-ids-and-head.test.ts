@@ -1,3 +1,6 @@
+// Finding ids per review, superseding the ruling an overrule added, and a moved
+// HEAD: each re-review's findings are overruled on their own, and a moved HEAD
+// does not refuse `ruling add` or `overrule`.
 import { describe, it, expect } from "@effect/vitest"
 import {
   decide,
@@ -9,12 +12,10 @@ import {
 } from "./command-fixtures.ts"
 import { overruled, ruled, recorded } from "./rulings-fixtures.ts"
 import { Option, String as Str } from "effect"
-import {
-  FindingOverruledAlready,
-  type CommandChecks,
-} from "../../src/features/command-rules.ts"
+import { FindingOverruledAlready } from "../../src/features/command-rules.ts"
+import { type CommandChecks } from "../../src/features/command-checks.ts"
 import { type SessionCommand } from "../../src/domain/session.ts"
-import type { ProjectEvent } from "../../src/domain/events.ts"
+import type { ProjectEvent } from "../../src/domain/project-event.ts"
 import { Revision } from "../../src/domain/ids.ts"
 import { approved, intended, finished } from "./session-fixtures.ts"
 import { Roles } from "../../src/domain/roles.ts"

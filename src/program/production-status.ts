@@ -45,7 +45,7 @@ import { type NextReport, NextStateMissing } from "../domain/next.ts"
 import {
   type TaskStatusOutcome,
   TaskStatusStateMissing,
-} from "../domain/task-review.ts"
+} from "../domain/task-status.ts"
 import { inspectPath, regularFilePresent } from "../runtime/file-presence.ts"
 import { readRegularFile } from "../runtime/regular-file-read.ts"
 import { openLogReader } from "../runtime/state-read.ts"
@@ -60,20 +60,6 @@ import { status } from "./status.ts"
 import { busyTimeoutMillis } from "./status-ledger.ts"
 import { eventsAfter, statusReads } from "./status-reads.ts"
 import { taskStatusOf } from "./task-status.ts"
-
-export {
-  CodexHomeStatus,
-  CodexHomeUsable,
-  CodexLoginPresent,
-  CodexLoginStatus,
-  GitHomeReading,
-  GitHomeUsable,
-  ProductionStatusReport,
-  StateMissing,
-  StatusOutcome,
-  StoreVersions,
-} from "./production-status-report.ts"
-export { type LedgerTaken, ledgerTaken } from "./status-ledger.ts"
 
 /**
  * Runs `status` in production for the configuration at `configPath`;

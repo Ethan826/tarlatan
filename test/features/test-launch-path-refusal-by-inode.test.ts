@@ -1,3 +1,7 @@
+// `launchPathRefusal` by device and inode: paths that name the same entry are
+// refused whatever their spelling.
+// Split from test-launch.test.ts; its full header is in
+// test-launch-cache-roots.test.ts.
 import { describe, it, expect } from "@effect/vitest"
 import { launchPathRefusal } from "../../src/features/test-launch.ts"
 import { Option } from "effect"

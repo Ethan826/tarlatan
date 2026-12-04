@@ -1,21 +1,21 @@
 // The words of a result line: the lead, the printable argument, the elapsed
 // seconds and the signal names, apart from choosing the verdict they go in.
 import { Array as Arr, Option, Record, String, pipe } from "effect"
-import type { RunEnded } from "../domain/test-runs.ts"
+import type { RunEnded } from "../domain/test-holder.ts"
 
 /**
  * Milliseconds in a second, for the elapsed time printed to one decimal place.
  */
-export const millisPerSecond = 1000
+const millisPerSecond = 1000
 
 /** A shell's exit status for a death by signal n is 128 plus n (A11). */
-export const signalExitOffset = 128
+const signalExitOffset = 128
 
 /**
  * Characters shown as they are in a result line: printable ASCII; anything else
  * prints as `?`.
  */
-export const unprintable = /[^ -~]/gu
+const unprintable = /[^ -~]/gu
 
 /**
  * ", possibly SIGKILL" and the like for an exit status above 128; nothing
@@ -34,7 +34,7 @@ export const possibly = (
  * `signalNumbers`' order when two names share it, or "signal <n>" when
  * none has it.
  */
-export const signalName = (
+const signalName = (
   signalNumbers: Record.ReadonlyRecord<string, number>,
   signal: number,
 ): string =>
@@ -45,13 +45,13 @@ export const signalName = (
   )
 
 /** Whether a name and number pair has the number `signal`. */
-export const numbered =
+const numbered =
   (signal: number) =>
   ([, number]: readonly [string, number]): boolean =>
     number === signal
 
 /** The name of a name and number pair. */
-export const nameOf = ([name]: readonly [string, number]): string => name
+const nameOf = ([name]: readonly [string, number]): string => name
 
 /** The run's elapsed time in seconds, to one decimal place. */
 export const seconds = (ended: RunEnded): string =>

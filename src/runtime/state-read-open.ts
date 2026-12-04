@@ -6,7 +6,11 @@ import { Effect, Option, Result } from "effect"
 import type { Scope } from "effect"
 import { existsSync } from "node:fs"
 import type { StoreVersionNewer } from "../domain/store-version.ts"
-import { readStoreVersion, refusalFailure, usableVersion } from "./sqlite.ts"
+import {
+  readStoreVersion,
+  refusalFailure,
+  usableVersion,
+} from "./sqlite-version.ts"
 import type { ReaderOpening } from "./state-read-types.ts"
 
 /**

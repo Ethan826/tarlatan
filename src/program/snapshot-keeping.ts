@@ -2,24 +2,24 @@
 // ref created with its old value required absent.
 import { Effect } from "effect"
 import type { Revision } from "../domain/ids.ts"
+import { keptCommitMessage, keptRefName } from "../domain/kept-snapshots.ts"
 import {
   type ExcludeUnreadable,
-  type KeptPoint,
   KeptRefFailed,
   KeptRefNameRefused,
-  keptCommitMessage,
-  keptRefName,
-} from "../domain/kept-snapshots.ts"
-import { SnapshotKept } from "../domain/session-events.ts"
+} from "../domain/kept-ref-errors.ts"
+import { type KeptPoint } from "../domain/kept-points.ts"
+import { SnapshotKept } from "../domain/retry-events.ts"
 import {
   type RecordedGitIdentity,
   type SessionId,
   Sha256,
 } from "../domain/session.ts"
-import type { GitCommandFailed } from "../domain/worktree.ts"
+import type { GitCommandFailed } from "../domain/worktree-errors.ts"
 import { decodeRevParseRevision } from "../format/rev-parse.ts"
-import { type RunGit } from "../runtime/git.ts"
-import { keptRefArgs, readExcludeDigest } from "../runtime/snapshot-refs.ts"
+import { type RunGit } from "../runtime/git-runners.ts"
+import { readExcludeDigest } from "../runtime/snapshot-refs.ts"
+import { keptRefArgs } from "../runtime/kept-ref-args.ts"
 import { successExit } from "./snapshot-steps.ts"
 import { refFailed, succeeded } from "./snapshot-ref-reads.ts"
 

@@ -1,3 +1,7 @@
+// Shared inputs of the brief tests: a tree, a base, the fresh-session line,
+// check commands, the no-rulings and denials sections, `insertedBefore` for
+// golden briefs, and a review input.
+// Split from brief.test.ts; its full header is in brief.test.ts.
 import { Array as Arr, Option, String as Str } from "effect"
 import { Revision } from "../../src/domain/ids.ts"
 import { snapshotCoverage } from "../../src/format/brief.ts"
@@ -13,11 +17,7 @@ export const single = (status: string, path: string): ChangedPath => ({
   path,
 })
 
-export const moved = (
-  status: string,
-  source: string,
-  path: string,
-): ChangedPath => ({
+const moved = (status: string, source: string, path: string): ChangedPath => ({
   status,
   source: Option.some(source),
   path,
@@ -46,7 +46,7 @@ export const noRulingsLines = ["## Owner rulings", "", "None.", ""]
  * correct briefs (its ruling 6), written out here, so a change of the
  * text in Format fails this test.
  */
-export const denialsSection =
+const denialsSection =
   "## Denials\n\n" +
   "Bash runs only the commands named above. Read and edit files inside\n" +
   "the working directory with the Read, Edit and Write tools: when Bash\n" +

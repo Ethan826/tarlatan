@@ -4,12 +4,8 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Option, Schema } from "effect"
 import { Clients } from "../../src/domain/clients.ts"
-import {
-  Finished,
-  Intended,
-  Launched,
-  type ProjectEvent,
-} from "../../src/domain/events.ts"
+import { Finished, Intended, Launched } from "../../src/domain/events.ts"
+import { type ProjectEvent } from "../../src/domain/project-event.ts"
 import {
   GrantId,
   LedgerSeq,
@@ -19,13 +15,15 @@ import {
   TrancheId,
 } from "../../src/domain/ids.ts"
 import {
+  type LedgerEntry,
+  type LedgerSnapshot,
+} from "../../src/domain/ledger.ts"
+import {
   Charged,
   Grant,
   GrantCanceled,
-  type LedgerEntry,
   type LedgerRow,
-  type LedgerSnapshot,
-} from "../../src/domain/ledger.ts"
+} from "../../src/domain/ledger-rows.ts"
 import { Success } from "../../src/domain/outcomes.ts"
 import { Roles } from "../../src/domain/roles.ts"
 import { Windows } from "../../src/domain/window.ts"

@@ -1,5 +1,7 @@
 // The disposable layout of the production harness: an owner repository, a
 // state directory, a ledger directory and a configuration file.
+// Split from production-harness.ts; its full header is in
+// production-harness-clients.ts.
 import { Effect } from "effect"
 import {
   mkdirSync,
@@ -40,13 +42,6 @@ export interface CliRun {
 
 /** How long a test's ledger read waits for a writer, in milliseconds. */
 export const ledgerBusyMillis = 1_000
-
-/** Owner read, write and execute; group and others read and execute. */
-export const executableMode = 0o755
-
-/** A heredoc body that prints `lines`, one per line. */
-export const printed = (lines: ReadonlyArray<string>) =>
-  `cat <<'TARLATAN_EOF'\n${lines.join("\n")}\nTARLATAN_EOF\n`
 
 /**
  * A fresh layout under a canonical temporary directory, with the owner

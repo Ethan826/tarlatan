@@ -9,16 +9,16 @@ import {
   namesAsWritten,
   reflogDirectoriesOf,
   worktreesDirectory,
-} from "../features/kept-refs.ts"
+} from "../features/kept-ref-paths.ts"
 import { decodeCommonDirFile } from "../format/commondir-file.ts"
 import { decodeRevParsePath } from "../format/rev-parse.ts"
-import { type RunGit } from "../runtime/git.ts"
+import { type RunGit } from "../runtime/git-runners.ts"
 import {
   allPlainDirectories,
   anySymbolicLink,
-  keptRefArgs,
   readCommonDirFile,
 } from "../runtime/snapshot-refs.ts"
+import { keptRefArgs } from "../runtime/kept-ref-args.ts"
 import { refFailed, succeeded } from "./snapshot-ref-reads.ts"
 
 /**
@@ -27,7 +27,7 @@ import { refFailed, succeeded } from "./snapshot-ref-reads.ts"
  * is never emulated: what git reports for `rev-parse --git-common-dir`
  * under the pinned environment must name the recorded common directory as
  * written ({@link namesAsWritten}), and so must the worktree's
- * `commondir` file ({@link commonDirFileNamesRecorded}), or its git
+ * `commondir` file (`commonDirFileNamesRecorded`), or its git
  * directory when it has none. Git 2.50.1 takes the files backend's ref
  * root from that file despite `GIT_COMMON_DIR`, and `rev-parse` reports
  * the pinned value, so the file is read too. Anything that cannot be read
@@ -70,7 +70,7 @@ export const atRecordedRefRoot = (run: RunGit, identity: RecordedGitIdentity) =>
  * refusing it would refuse every linked worktree. No other relative text
  * is accepted.
  */
-export const commonDirFileNamesRecorded = (
+const commonDirFileNamesRecorded = (
   identity: RecordedGitIdentity,
   written: string,
 ) =>

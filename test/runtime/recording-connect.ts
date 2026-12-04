@@ -13,7 +13,7 @@ import {
   busyTimeoutOf,
   type ConnectSqlite,
   connectSqlite,
-} from "../../src/runtime/sqlite.ts"
+} from "../../src/runtime/sqlite-store.ts"
 
 /** Two busy timeouts, in milliseconds, that differ, so a hard-coded value fails
  * one of them. */

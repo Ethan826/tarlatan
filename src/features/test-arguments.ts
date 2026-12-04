@@ -15,12 +15,6 @@ import {
   type TestCommandSpec,
   type TestRun,
 } from "../domain/test-runs.ts"
-export {
-  clientScratchPrefix,
-  commandEnvironment,
-  clientScratchRole,
-} from "./test-environment.ts"
-export type { Environment } from "./test-environment.ts"
 
 /**
  * The entry's words, once checked: the launch file's path, the command's name

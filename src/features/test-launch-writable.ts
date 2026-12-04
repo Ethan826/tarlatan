@@ -18,7 +18,7 @@ import { type RealPathLookup, separator } from "./test-launch-paths.ts"
  * The cache roots under the home directory's real path, by text and by
  * identity, and the lookups.
  */
-export interface RealRoots {
+interface RealRoots {
   readonly realRoots: ReadonlyArray<string>
   readonly rootIdentities: ReadonlyArray<FileIdentity>
   readonly realPath: RealPathLookup
@@ -68,11 +68,11 @@ export const checkWritablePaths = (
 }
 
 /** The cache roots, by name, under the directory `home`. */
-export const rootsUnder = (home: string): ReadonlyArray<string> =>
+const rootsUnder = (home: string): ReadonlyArray<string> =>
   Arr.map(writableCacheRoots, (root) => `${home}/${root}`)
 
 /** One `writablePaths` entry against the roots as written and as real paths. */
-export const checkedWritablePath = (
+const checkedWritablePath = (
   path: string,
   roots: ReadonlyArray<string>,
   real: RealRoots,
@@ -98,7 +98,7 @@ export const checkedWritablePath = (
  * A real path strictly under a root's real path by text, then by identity
  * (owner's ruling R2), or the refusal of the entry `path`.
  */
-export const realUnderRoots = (
+const realUnderRoots = (
   path: string,
   resolved: string,
   real: RealRoots,
@@ -126,7 +126,7 @@ export const realUnderRoots = (
  * Why a real path fails the allowlist by identity, if it does: it is a
  * cache root itself, or none of its parents is one (owner's ruling R2).
  */
-export const identityWhy = (
+const identityWhy = (
   resolved: string,
   real: RealRoots,
 ): Option.Option<string> =>
@@ -143,9 +143,9 @@ export const identityWhy = (
         )
 
 /** The refusal of the `writablePaths` entry `path` for `reason`. */
-export const writableRefused = (path: string, reason: string) =>
+const writableRefused = (path: string, reason: string) =>
   new WritablePathRefused({ path, reason })
 
 /** Whether `path` lies strictly under the directory `root`. */
-export const isStrictlyUnder = (path: string, root: string): boolean =>
+const isStrictlyUnder = (path: string, root: string): boolean =>
   pipe(path, String.startsWith(`${root}${separator}`))

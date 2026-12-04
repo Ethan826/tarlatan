@@ -1,3 +1,7 @@
+// The read-only readers and the store format version: stores at 0 are exposed
+// as 0, and a newer store or one below 0 is refused before any row is read.
+// Split from state-read-files.test.ts; its full header is in
+// state-read-files.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { ProjectLogError } from "../../src/domain/events.ts"

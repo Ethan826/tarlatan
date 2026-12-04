@@ -1,14 +1,12 @@
+// The snapshot keeper and symbolic refs: it removes the session's own, never
+// the branch it names, fails to keep on one, and lists a dangling one.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option } from "effect"
 import { lstatSync, mkdirSync, symlinkSync } from "node:fs"
 import { OpId, Revision } from "../../src/domain/ids.ts"
-import {
-  KeptAtOpen,
-  KeptAtStart,
-  KeptRefFailed,
-  ListedRef,
-  UnresolvedRef,
-} from "../../src/domain/kept-snapshots.ts"
+import { KeptAtOpen, KeptAtStart } from "../../src/domain/kept-points.ts"
+import { KeptRefFailed } from "../../src/domain/kept-ref-errors.ts"
+import { ListedRef, UnresolvedRef } from "../../src/domain/kept-ref-reading.ts"
 import { listKeptRefsWith } from "../../src/program/snapshot-keeper.ts"
 import { startGit } from "../../src/runtime/git.ts"
 import { emptyHome, git, repositoryMillis } from "../runtime/git-repo.ts"

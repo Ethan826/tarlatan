@@ -1,3 +1,6 @@
+// `task review` records intent, launch and record in order, with every field.
+// Split from task-review.test.ts; its full header is in
+// task-review-published.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option } from "effect"
 import { readFileSync, realpathSync } from "node:fs"
@@ -25,12 +28,12 @@ import {
 } from "../fixtures/clients/fake-client.ts"
 import {
   eventsOf,
-  type Harness,
   logBatch,
   published,
   started,
   withHarness,
 } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import { reviewedTask, taskReviewEvents } from "./task-review-fixtures.ts"
 import { digestOf, taskText, includeIn } from "./task-review-main-fixtures.ts"
 

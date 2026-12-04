@@ -5,7 +5,7 @@
 // sink the printed text is written to, piece by piece, within one
 // deadline (the owner's ruling R4(b)). Split from test-paths.ts and
 // test-group.ts (review finding F11).
-import { Effect, Predicate } from "effect"
+import { Effect } from "effect"
 import {
   closeSync,
   constants,
@@ -16,20 +16,7 @@ import {
 } from "node:fs"
 import { TextDecoder } from "node:util"
 import { TestDidNotStart, testLimits } from "../domain/test-runs.ts"
-
-export {
-  type BytesWrite,
-  type TextSink,
-  StandardOutputFailed,
-  descriptorSink,
-  descriptorWrite,
-  printDeadlineSeconds,
-  standardOutputSink,
-  writeThrough,
-} from "./test-stdout.ts"
-
-/** The reason recorded when a thrown value carries no message. */
-const unknownReason = "unknown error"
+import { reasonOf } from "./thrown-reason.ts"
 
 /** The name of the output file inside the run's directory. */
 export const outputFileName = "output"
@@ -154,9 +141,3 @@ const readFrom = (
     ? offset
     : readFrom(descriptor, bytes, offset + read, position + read)
 }
-
-/** A thrown value's message. */
-const reasonOf = (cause: unknown): string =>
-  Predicate.hasProperty(cause, "message") && Predicate.isString(cause.message)
-    ? cause.message
-    : unknownReason

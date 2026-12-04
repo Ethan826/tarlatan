@@ -1,10 +1,13 @@
+// `checkWorktree` reports: a file at the path, a failed identity command, the
+// directory with the listing's other failures, a path that is not listed, and
+// an empty recorded path or branch refused with a typed failure.
 import { describe, it, expect } from "@effect/vitest"
 import { Option, Result, Schema } from "effect"
 import {
   WorktreeConditions,
   IdentityPrinted,
-  WorktreeRecordInvalid,
 } from "../../src/domain/worktree.ts"
+import { WorktreeRecordInvalid } from "../../src/domain/worktree-errors.ts"
 import { checkWorktree } from "../../src/features/worktree-check.ts"
 import {
   check,

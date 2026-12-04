@@ -4,23 +4,6 @@
 // file `tl-test` reads, the holder's protocol and how a run ended. Features
 // decides; Runtime runs the group; this module names what both share.
 import { Data, Record, Schema } from "effect"
-export {
-  HolderRequest,
-  HolderRequestJson,
-  CommandStarted,
-  CommandExited,
-  CommandSignaled,
-  CommandUnstarted,
-  CommandEnd,
-  HolderReport,
-  HolderReportJson,
-  RunEnded,
-  RunStoppedAtLimit,
-  RunStoppedForInterruption,
-  RunHolderDied,
-  RunGroupSurvived,
-  EndedRun,
-} from "./test-holder.ts"
 
 /**
  * The outcomes of one `tl-test` run, as the design's table names them

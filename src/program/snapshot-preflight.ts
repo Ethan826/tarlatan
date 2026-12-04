@@ -10,14 +10,14 @@
 // no concurrent writer changes the worktree while it runs.
 import { Array as Arr, Effect, Match } from "effect"
 import type { Revision } from "../domain/ids.ts"
+import { type SnapshotStepFailed } from "../domain/snapshot.ts"
 import {
   SnapshotPreflightRefused,
   WalkUnreadable,
   type PreflightFinding,
-  type SnapshotStepFailed,
   type WalkStep,
-} from "../domain/snapshot.ts"
-import type { GitCommandFailed } from "../domain/worktree.ts"
+} from "../domain/snapshot-preflight.ts"
+import type { GitCommandFailed } from "../domain/worktree-errors.ts"
 import {
   baseGitlinks,
   coverageOf,
@@ -27,7 +27,7 @@ import {
   type Coverage,
 } from "../features/snapshot-preflight.ts"
 import { decodePathList } from "../format/path-list.ts"
-import type { RunGit } from "../runtime/git.ts"
+import type { RunGit } from "../runtime/git-runners.ts"
 import { snapshotArgs } from "../runtime/snapshot.ts"
 import { listDirectory } from "../runtime/worktree-walk.ts"
 import { listed, stepFailed, succeeded } from "./snapshot-steps.ts"

@@ -1,8 +1,11 @@
-// The readers of what a production run recorded: the log's events and the
-// ledger's rows.
+// The readers of what a production run recorded: what the fake clients
+// wrote, the log's events and the ledger's rows.
+// Split from production-harness.ts; its full header is in
+// production-harness-clients.ts.
 import { Array as Arr, Effect } from "effect"
 import { existsSync, readFileSync } from "node:fs"
-import { LogPosition, type ProjectEvent } from "../../src/domain/events.ts"
+import { LogPosition } from "../../src/domain/events.ts"
+import { type ProjectEvent } from "../../src/domain/project-event.ts"
 import type { LedgerSnapshot } from "../../src/domain/ledger.ts"
 import { openLedger } from "../../src/runtime/ledger-sqlite.ts"
 import { openProjectLog } from "../../src/runtime/project-log.ts"

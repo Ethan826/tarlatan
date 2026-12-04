@@ -25,16 +25,6 @@ import {
 } from "./session-events.ts"
 import { Finished, Intended, Launched } from "./step-events.ts"
 import { ArmedWaivers } from "./session-line.ts"
-export {
-  ArmedWaivers,
-  OnCurrentLine,
-  Superseded,
-  Withdrawn,
-  Unfinished,
-  LineStanding,
-  LineEntry,
-  LineReport,
-} from "./session-line.ts"
 
 /**
  * One attempt of the session: its `Intended`, and the brief, `Launched`,

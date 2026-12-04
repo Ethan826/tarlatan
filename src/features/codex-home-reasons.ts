@@ -37,13 +37,13 @@ export const presentReasons = (
   Schema.is(HomeAbsent)(reading) ? [] : directoryReasons(reading)
 
 /** The reason a forbidden entry refuses the home. */
-export const plantedReason = (relative: string): string =>
+const plantedReason = (relative: string): string =>
   `holds ${relative}, which the reviewer would load`
 
 /**
  * The reason a forbidden entry that could not be inspected refuses the home.
  */
-export const uninspectedReason = (uninspected: CodexEntryUninspected): string =>
+const uninspectedReason = (uninspected: CodexEntryUninspected): string =>
   `could not inspect ${uninspected.entry}, ` +
   `which the reviewer would load if present: ${uninspected.reason}`
 
@@ -61,7 +61,7 @@ export const directoryReasons = (
   })
 
 /** The reasons a found directory cannot be used; its entries are allowed. */
-export const foundReasons = (found: CodexEntryFound): ReadonlyArray<string> =>
+const foundReasons = (found: CodexEntryFound): ReadonlyArray<string> =>
   Arr.flatten([
     found.link ? ["is a symbolic link"] : [],
     !found.link && !found.directory ? ["is not a directory"] : [],

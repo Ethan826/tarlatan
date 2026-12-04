@@ -2,7 +2,7 @@
 // that runs one command and the starter that runs one invocation. git.ts
 // and git-environment.ts build runners of these shapes.
 import type { Effect } from "effect"
-import type { GitCommandFailed } from "../domain/worktree.ts"
+import type { GitCommandFailed } from "../domain/worktree-errors.ts"
 
 /** What a finished git command printed and its exit code. */
 export interface GitOutput {
@@ -25,7 +25,8 @@ export interface GitBytesOutput {
  * Runs git with `args` in directory `cwd`. Succeeds with any exit code; fails
  * with {@link GitCommandFailed} only when git could not start, a signal ended
  * it, or it printed bytes that are not UTF-8. Production builds it with
- * `cleanGit`; a test injects one to see or alter the commands.
+ * {@link runtime/git!cleanGit}; a test injects one to see or alter the
+ * commands.
  */
 export type RunGit = (
   cwd: string,

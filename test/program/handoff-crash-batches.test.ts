@@ -3,18 +3,17 @@
 // after batch I, batch L and batch F leaves the state the table names, the
 // next command the table allows works, and no retry launches a client
 // twice.
+// Split from handoff-crash.test.ts; its full header is in
+// handoff-crash-writes.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
 import { Finished, Intended, Launched } from "../../src/domain/events.ts"
-import { Charged } from "../../src/domain/ledger.ts"
+import { Charged } from "../../src/domain/ledger-rows.ts"
 import { CloseKinds } from "../../src/domain/session.ts"
 import { closeSession } from "../../src/program/session.ts"
-import {
-  type Harness,
-  repositoryHarnessMillis,
-  rowsOf,
-  withHarness,
-} from "./session-harness.ts"
+import { rowsOf, withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 import {
   type Case,
   reviewCase,

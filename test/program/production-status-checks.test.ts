@@ -1,3 +1,9 @@
+// `status` in production: the configured check commands in order, a missing or
+// failing git home reported without making one, the worktree check with a
+// usable one, and a mismatched configuration reported while the recorded
+// target is used.
+// Split from production-status.test.ts; its full header is in
+// production-status-p6-finding.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Schema } from "effect"
 import {
@@ -9,13 +15,12 @@ import {
 } from "node:fs"
 import {
   configOf,
-  endToEndMillis,
   type Layout,
-  openedSession,
-  succeeded,
   withLayout,
   writeConfig,
-} from "./production-harness.ts"
+} from "./production-harness-layout.ts"
+import { endToEndMillis } from "./production-harness-clients.ts"
+import { openedSession, succeeded } from "./production-harness-run.ts"
 import { treeOf } from "./state-tree.ts"
 
 const homeOf = (layout: Layout) => `${layout.state}/git-home`

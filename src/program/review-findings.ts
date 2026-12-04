@@ -6,7 +6,7 @@ import { type Findings, MalformedFindings } from "../domain/findings.ts"
 import type { OpId } from "../domain/ids.ts"
 import type { OpenSession } from "../domain/session-state.ts"
 import { decodeFindingsBlock, renderFindingsDraft } from "../format/findings.ts"
-import type { StateFileFailed } from "../runtime/state-files.ts"
+import type { StateFileFailed } from "../runtime/state-file-failure.ts"
 import { utf8Bytes } from "./client-output.ts"
 import type { SessionContext } from "./session-context.ts"
 

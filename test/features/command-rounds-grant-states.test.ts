@@ -1,3 +1,6 @@
+// `rounds grant` by state: allowed in every open state with no incomplete
+// attempt, refused with no session, a closed one, an incomplete attempt or
+// Interrupted, and it needs only the lock and is not refused by a moved HEAD.
 import { describe, it, expect } from "@effect/vitest"
 import {
   allowedIn,

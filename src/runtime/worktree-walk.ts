@@ -9,7 +9,7 @@
 import { Array as Arr, Data, Effect, Option, Order, Predicate } from "effect"
 import { lstatSync, readdirSync } from "node:fs"
 import { FileKinds, type FileKind } from "../domain/attributes.ts"
-import type { WalkedChild } from "../domain/snapshot.ts"
+import type { WalkedChild } from "../domain/snapshot-preflight.ts"
 import { strictUtf8 } from "./strict-utf8.ts"
 
 /** The directory's entries, sorted by name. */

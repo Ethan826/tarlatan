@@ -1,3 +1,7 @@
+// `retry` refusals over a scripted restorer: a pre-check refusal, outside
+// Interrupted, without `--attest`, with a failing worktree check or with no
+// kept start tree.
+// Split from retry.test.ts; its full header is in retry-held-refusals.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option, Schema } from "effect"
 import { Intended, StepEndedByOwner } from "../../src/domain/events.ts"
@@ -6,9 +10,10 @@ import { RestoreRefused } from "../../src/domain/restore.ts"
 import { Roles } from "../../src/domain/roles.ts"
 import { Clients } from "../../src/domain/clients.ts"
 import { retry } from "../../src/program/retry.ts"
-import { WorktreeUnready } from "../../src/program/session-context.ts"
+import { WorktreeUnready } from "../../src/program/session-git.ts"
 import { RetryRefused } from "../../src/program/session-errors.ts"
-import { eventsOf, type Harness, withHarness } from "./session-harness.ts"
+import { eventsOf, withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import {
   append,
   failsWith,

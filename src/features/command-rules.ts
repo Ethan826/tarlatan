@@ -13,18 +13,7 @@ import { type CommandChecks } from "./command-checks.ts"
 import { isLaunch, quotaHeld } from "./command-prerequisites.ts"
 import { rulesFor } from "./command-rules-matrix.ts"
 
-export {
-  logRefusals,
-  holdRefusals,
-  restoreHeld,
-  retriedAttempt,
-} from "./command-rules-restore.ts"
-
-export type { SnapshotCheck, CommandChecks } from "./command-checks.ts"
-
-export { maxCorrections, correctionLimit } from "./correction-limit.ts"
-
-/** The refusal reasons; see command-refusals.ts. */
+/** The refusal reasons; see command-refusals.ts and its siblings. */
 export {
   LockNotHeld,
   WrongState,
@@ -35,24 +24,30 @@ export {
   NotAttested,
   SnapshotRefused,
   TreeChanged,
-  CorrectionsExhausted,
-  CorrectionsRemain,
-  RoundsLimitUnsafe,
   NotIncomplete,
   WrongGrant,
   AlreadyAttested,
   HeadMoved,
+  Refusal,
+} from "./command-refusals.ts"
+export {
+  CorrectionsExhausted,
+  CorrectionsRemain,
+  RoundsLimitUnsafe,
+} from "./command-refusals-rounds.ts"
+export {
   RulingUnknown,
   RulingSuperseded,
   FindingNotRecorded,
   FindingOverruledAlready,
   ReviewNotAwaited,
+} from "./command-refusals-rulings.ts"
+export {
   RestoreHeld,
   NoKeptStart,
   NotABackUpTarget,
   NoKeptTree,
-  Refusal,
-} from "./command-refusals.ts"
+} from "./command-refusals-restore.ts"
 
 /**
  * The command may run. `waiverStep` is true when a quota hold of the
@@ -75,7 +70,7 @@ export class Refused extends Schema.TaggedClass<Refused>()("Refused", {
  * correct, or again on the reviewed tree after a review asking for
  * changes once one of its findings is overruled; `correct` after a
  * review asking for changes, up to the session's
- * {@link correctionLimit};
+ * {@link features/correction-limit!correctionLimit};
  * `reject` while a usable attempt awaits its handoff; `step-ended` for
  * an incomplete attempt and its grant, once; `close` by the close rules;
  * `ruling add` in an open session with no incomplete attempt,

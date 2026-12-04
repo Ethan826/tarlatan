@@ -1,3 +1,6 @@
+// Writable paths at launch: a link under `~/.cache` or an unplain real path
+// refuses, and every check before admission is a refusal while the launch
+// files after it fail.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { existsSync, readdirSync, realpathSync, symlinkSync } from "node:fs"
@@ -11,7 +14,8 @@ import {
 import { TestCommandRefused } from "../../src/format/claude-test-settings.ts"
 import { ProfilePathUnsafe } from "../../src/format/claude-settings.ts"
 import { isRefusal } from "../../src/program/waiver-expiry.ts"
-import { type Harness, withHarness } from "./session-harness.ts"
+import { withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import { intendedOf } from "./session-steps.ts"
 import {
   directory,

@@ -21,11 +21,12 @@ import {
   Finished,
   Intended,
   Launched,
-  type ProjectEvent,
   StepEndedByOwner,
 } from "../domain/events.ts"
+import { type ProjectEvent } from "../domain/project-event.ts"
 import { GrantId, type OpId, type ProjectId } from "../domain/ids.ts"
-import { type LedgerSnapshot, WindowPoints } from "../domain/ledger.ts"
+import { type LedgerSnapshot } from "../domain/ledger.ts"
+import { WindowPoints } from "../domain/ledger-rows.ts"
 import { grantViews, type GrantView } from "./counting.ts"
 
 /** Cancel an orphan grant: no `Intended` in the log names it. */

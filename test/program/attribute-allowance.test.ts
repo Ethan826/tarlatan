@@ -11,7 +11,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option } from "effect"
 import { mkdirSync } from "node:fs"
-import type { AttributeAllowance } from "../../src/domain/attributes.ts"
+import * as allowance from "../../src/domain/attribute-allowance.ts"
 import {
   AttributeRefusalReasons as Reasons,
   AttributeSources as Sources,
@@ -52,7 +52,7 @@ const waxwingFile =
 /** The blob id of Waxwing's root `.gitattributes` as committed in Waxwing. */
 const waxwingBlob = "097bbbbdd32547b25108626ed0046c35793ef7f9"
 
-const allowWaxwing: AttributeAllowance = { rootLines: [waxwingLine] }
+const allowWaxwing: allowance.AttributeAllowance = { rootLines: [waxwingLine] }
 
 /** The entry points over the real process call with Waxwing's line allowed. */
 const allowing = worktreeProgramWith(startGit, allowWaxwing)(emptyHome)

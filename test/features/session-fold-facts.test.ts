@@ -1,3 +1,6 @@
+// The facts `foldSession` reads from a log: corrections counted per corrector,
+// the reviewed tree from the latest handoff, each attempt's report, attempts
+// in log order, and the armed waiver of each provider.
 import { describe, it, expect } from "@effect/vitest"
 import {
   finished,

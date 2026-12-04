@@ -6,11 +6,8 @@
 import { Array as Arr, Option, Schema } from "effect"
 import { sameIgnoringCase } from "../domain/path-containment.ts"
 import type { Sha256 } from "../domain/session.ts"
-import {
-  type ProjectEvent,
-  type RecordedFile,
-  TaskReviewRecorded,
-} from "../domain/events.ts"
+import { type RecordedFile, TaskReviewRecorded } from "../domain/events.ts"
+import { type ProjectEvent } from "../domain/project-event.ts"
 import {
   type FileIntegrity,
   type TaskDigestReviews,
@@ -20,7 +17,7 @@ import {
   TaskFilePresent,
   type TaskFileNow,
   TaskStatusReport,
-} from "../domain/task-review.ts"
+} from "../domain/task-status.ts"
 import { rulingsShown, taskRulingsOfPath } from "./task-rulings.ts"
 import {
   type TaskReviewEntry,
@@ -29,17 +26,6 @@ import {
   reviewsOfPath,
   taskReviewFiles,
 } from "./task-review-log.ts"
-export {
-  recordedFindings,
-  usableTaskReview,
-  briefFits,
-  briefNulOffset,
-  withoutBrief,
-  taskReviewsIn,
-  reviewsOfPath,
-  taskReviewFiles,
-} from "./task-review-log.ts"
-export type { TaskReviewEntry } from "./task-review-log.ts"
 
 /**
  * The reviews of one digest of the path, flagged `current` when the file

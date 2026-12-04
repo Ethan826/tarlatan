@@ -11,15 +11,6 @@
 // version an append raises the log to. Runtime reads the pragma and
 // branches on the decision; it never compares versions itself.
 import { Schema } from "effect"
-export {
-  v01Format,
-  v02Format,
-  taskReviewFormat,
-  formatNeeded,
-  batchFormat,
-  raisedLogVersion,
-} from "./log-format.ts"
-export type { LogFormat } from "./log-format.ts"
 
 /**
  * The version a store is stamped with when it is unstamped (reads 0) or
@@ -41,7 +32,8 @@ export const knownLedgerVersion = 1
  * (dogfood-17). A log at 1 or 2 is read as it is; an append raises it to
  * the highest format its batch needs, in that append's transaction, and
  * only when that format is at least 2 and above the log's (see
- * {@link formatNeeded} and {@link raisedLogVersion}).
+ * {@link domain/log-format!formatNeeded} and {@link
+ * domain/log-format!raisedLogVersion}).
  */
 export const knownLogVersion = 3
 

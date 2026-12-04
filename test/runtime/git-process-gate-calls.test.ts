@@ -1,11 +1,18 @@
+// The git process gate's cases for calls: in `remove-tree.ts` a spawn with an
+// environment other than `{}` is flagged and one with `env: {}` passes; the
+// process modules may import only `node:child_process`, so `bun`, `cluster`
+// and a `require` of `child_process` are flagged; and `git.ts` keeps its own
+// policy, binding `child_process` only as a named spawn import.
+// Split from git-process-gate.test.ts; its full header is in
+// git-process-gate.test.ts.
 import { describe, expect, it } from "@effect/vitest"
+import { findingsAt } from "./process-gate-scan.ts"
 import {
-  findingsAt,
   gitModule,
   removeTreeModule,
   testGroupModule,
   testHolderModule,
-} from "./process-gate-scan.ts"
+} from "./process-gate-modules.ts"
 import {
   spawnModule,
   processesModule,

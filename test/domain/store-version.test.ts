@@ -1,9 +1,15 @@
+// The store format version decision (dogfood-5, owner rulings P2 and
+// P3; v0.2.0, dogfood-6): total over every 32-bit `user_version`, decided
+// per store against its own known version (the ledger 1, the log 3 since
+// dogfood-17), and no outcome lowers a version, since only a store that
+// read 0 is stamped. The format each event needs is checked over every row
+// of the golden encoding fixture; v0.2.x's decision (known version 2)
+// refuses a log a task review raised.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Schema } from "effect"
 import {
   decideStoreVersion,
   firstStoreVersion,
-  formatNeeded,
   invalidVersionReason,
   knownLedgerVersion,
   knownLogVersion,
@@ -13,6 +19,7 @@ import {
   StoreUnstamped,
   StoreVersionInvalid,
 } from "../../src/domain/store-version.ts"
+import { formatNeeded } from "../../src/domain/log-format.ts"
 import {
   findingsRecorded,
   taskReviewIntended,

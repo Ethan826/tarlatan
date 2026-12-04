@@ -2,15 +2,16 @@
 // whether a name is a valid ref name, and the repository's ref storage.
 import { Effect, Option } from "effect"
 import type { Revision } from "../domain/ids.ts"
-import { KeptRefFailed, type ListedRef } from "../domain/kept-snapshots.ts"
+import { KeptRefFailed } from "../domain/kept-ref-errors.ts"
+import { type ListedRef } from "../domain/kept-ref-reading.ts"
 import { type RecordedGitIdentity } from "../domain/session.ts"
-import type { GitCommandFailed } from "../domain/worktree.ts"
+import type { GitCommandFailed } from "../domain/worktree-errors.ts"
 import { resolvedLooseRef } from "../features/kept-refs.ts"
 import { decodeConfigValue } from "../format/config-value.ts"
 import { decodeRefFormat } from "../format/ref-format.ts"
 import { decodeRevParseRevision } from "../format/rev-parse.ts"
-import { type RunGit } from "../runtime/git.ts"
-import { keptRefArgs } from "../runtime/snapshot-refs.ts"
+import { type RunGit } from "../runtime/git-runners.ts"
+import { keptRefArgs } from "../runtime/kept-ref-args.ts"
 import { successExit } from "./snapshot-steps.ts"
 import {
   recordedTree,
@@ -144,7 +145,7 @@ const invalidNameExit = 1
  * that git ignores when it picks the backend. Only one known format on
  * one line counts as git's answer ({@link decodeRefFormat}): git 2.43
  * echoes the unknown option and exits 0, and then the format is read from
- * the repository's own config ({@link configuredStorage}). A failed run is
+ * the repository's own config (`configuredStorage`). A failed run is
  * `KeptRefFailed`, so the listing fails rather than pass as complete.
  */
 export const refFormatOf = (
@@ -169,10 +170,7 @@ const unsetExit = 1
  * the files backend. Any other exit, or a value that is not one non-empty
  * line, is `KeptRefFailed`.
  */
-export const configuredStorage = (
-  run: RunGit,
-  identity: RecordedGitIdentity,
-) => {
+const configuredStorage = (run: RunGit, identity: RecordedGitIdentity) => {
   const args = keptRefArgs.configuredRefStorage(identity.commonDir)
   return Effect.flatMap(run(identity.path, args), (output) =>
     output.exitCode === unsetExit

@@ -5,6 +5,8 @@
 // without the check must write it, which shows the hazard is real under
 // the clean environment. Passing cases create the worktree and pass the
 // startup check.
+// Split from attribute-creation.test.ts; its full header is in
+// attribute-creation.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { writeFileSync } from "node:fs"

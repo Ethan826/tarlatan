@@ -1,4 +1,10 @@
 // The handoff commands' refusals (plan "Slice A2", handoff-refusals;
+// "Commands and their prerequisites"; "Quiescence, inspection and
+// snapshots"). Each refusal appends nothing. A command refused for its
+// prerequisites runs no git command and writes no git object: staging
+// happens only after the attestation and every other prerequisite pass.
+
+// The handoff commands' refusals (plan "Slice A2", handoff-refusals;
 // "Commands and their prerequisites"): a command refused for its
 // prerequisites runs no git command and writes no git object, and each
 // refusal appends nothing. Here: `review`, `correct` and `close
@@ -20,11 +26,9 @@ import {
   afterImplement,
   stagesNothing,
 } from "./handoff-steps.ts"
-import {
-  type Harness,
-  repositoryHarnessMillis,
-  withHarness,
-} from "./session-harness.ts"
+import { withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 import { refusedFor } from "./session-steps.ts"
 
 const noAttestReview = (harness: Harness) =>

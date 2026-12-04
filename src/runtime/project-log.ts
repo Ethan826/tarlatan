@@ -52,12 +52,9 @@ import {
   toError,
   withDb,
 } from "./project-log-codec.ts"
-import {
-  type ConnectSqlite,
-  connectSqlite,
-  openWriter,
-  transaction,
-} from "./sqlite.ts"
+import { type ConnectSqlite, connectSqlite } from "./sqlite-store.ts"
+import { openWriter } from "./sqlite-open.ts"
+import { transaction } from "./sqlite-transaction.ts"
 
 /** The statements that create the log's table. */
 const schemaSql: ReadonlyArray<string> = [

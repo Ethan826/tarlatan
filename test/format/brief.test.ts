@@ -1,3 +1,9 @@
+// The briefs each client receives (plan "Profiles, environment and
+// briefs", "Snapshot identity and raw checks"): exact text built only
+// from the recorded inputs passed in. Dogfood-18 (its ruling 6) adds the
+// "Denials" section after "What to do" in the implement and correct
+// briefs and the stop rule before "Your reply" in the review brief; the
+// goldens below add exactly those and keep every other byte pinned.
 import { describe, expect, it } from "@effect/vitest"
 import { Option, String as Str } from "effect"
 import {

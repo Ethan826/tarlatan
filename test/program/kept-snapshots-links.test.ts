@@ -3,6 +3,8 @@
 // makes the close delete no branch and report what remains (review F3A);
 // and a ref whose object is missing fails neither status nor the close,
 // which removes it with the healthy refs (dogfood-8a3 ruling 1).
+// Split from kept-snapshots.test.ts; its full header is in
+// kept-snapshots-attempts.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Exit, Option, Schema, String } from "effect"
 import {
@@ -15,17 +17,16 @@ import {
 } from "node:fs"
 import { SessionClosed } from "../../src/domain/events.ts"
 import { OpId } from "../../src/domain/ids.ts"
-import { KeptAtEnd, KeptRefsRemain } from "../../src/domain/kept-snapshots.ts"
+import { KeptAtEnd } from "../../src/domain/kept-points.ts"
+import { KeptRefsRemain } from "../../src/domain/kept-ref-errors.ts"
 import { CloseKinds } from "../../src/domain/session.ts"
-import { KeptRefsListed, status } from "../../src/program/status.ts"
+import { status } from "../../src/program/status.ts"
+import { KeptRefsListed } from "../../src/program/status-entries.ts"
 import { git } from "../runtime/git-repo.ts"
 import { afterClean, finished, sessionIdOf } from "./handoff-steps.ts"
-import {
-  eventsOf,
-  type Harness,
-  repositoryHarnessMillis,
-  withHarness,
-} from "./session-harness.ts"
+import { eventsOf, withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 import { refsUnder, allKeptRefs } from "./kept-snapshots-fixtures.ts"
 import { nowhere } from "./kept-snapshots-fixtures.ts"
 

@@ -13,7 +13,7 @@
 // verbatim. A NUL cannot occur in a path, so the split is unambiguous.
 import { Array as Arr, Option, Record, Result, Schema, String } from "effect"
 import type { WorktreeEntry } from "../domain/worktree.ts"
-import { GitText } from "../domain/worktree.ts"
+import { GitText } from "../domain/git-text.ts"
 import { Revision } from "../domain/ids.ts"
 
 /** The separator between an attribute name and its value. */

@@ -1,23 +1,22 @@
 // The launch protocol for `implement` (plan "Write protocol", steps 1 and
 // 3 to 8, and "Slice A1", attempt-protocol): the exact order of writes
-// with a fake client. Real log, ledger and lock; no real client.
+// with a fake client, then every case of the waiver step under refusing
+// pacing. Real log, ledger and lock; no real client.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option, Schema } from "effect"
 import { readFileSync } from "node:fs"
 import { Clients } from "../../src/domain/clients.ts"
 import { Finished, ReportRecorded } from "../../src/domain/events.ts"
-import { Grant } from "../../src/domain/ledger.ts"
+import { Grant } from "../../src/domain/ledger-rows.ts"
 import { Success } from "../../src/domain/outcomes.ts"
 import { claudeEditingArgv } from "../../src/domain/profiles.ts"
 import { Roles } from "../../src/domain/roles.ts"
 import { implementBrief } from "../../src/format/brief.ts"
 import { implement } from "../../src/program/implement.ts"
-import { sha256Of } from "../../src/runtime/state-files.ts"
+import { sha256Of } from "../../src/runtime/state-file-publish.ts"
 import { claudeSuccess } from "../fixtures/clients/claude-success.ts"
 import {
   eventsOf,
-  type Harness,
-  head,
   ledgerRows,
   logBatch,
   published,
@@ -25,6 +24,8 @@ import {
   started,
   withHarness,
 } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { head } from "./session-harness-constants.ts"
 import { intendedOf, opened } from "./session-steps.ts"
 
 const exactSequence = (harness: Harness) =>

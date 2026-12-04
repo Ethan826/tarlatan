@@ -1,5 +1,7 @@
-import { type BackUpTarget, BackUp } from "../../src/domain/session.ts"
-import { type ProjectEvent } from "../../src/domain/events.ts"
+// Shared steps of the back-up rule tests: a back-up command to a target and the
+// session it runs in.
+import { type BackUpTarget, BackUp } from "../../src/domain/session-commands.ts"
+import { type ProjectEvent } from "../../src/domain/project-event.ts"
 import { Option } from "effect"
 import { openSessionOf } from "../../src/features/session-phases.ts"
 import { foldSession } from "../../src/features/session.ts"

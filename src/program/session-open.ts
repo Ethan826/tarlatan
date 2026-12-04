@@ -1,24 +1,24 @@
 // The owner's `session open`: the one session command that reads the task
 // file, runs git and keeps a ref, so its steps stand apart from the exits.
 import { Array as Arr, Effect, Option, Result } from "effect"
-import { Approved, type ProjectEvent, SessionOpened } from "../domain/events.ts"
+import { Approved, SessionOpened } from "../domain/events.ts"
+import { type ProjectEvent } from "../domain/project-event.ts"
 import type { Revision, TrancheId } from "../domain/ids.ts"
-import { KeptAtOpen } from "../domain/kept-snapshots.ts"
+import { KeptAtOpen } from "../domain/kept-points.ts"
 import { SessionId, SessionOpen, Sha256 } from "../domain/session.ts"
 import { foldSession } from "../features/session.ts"
 import { taskReviewCheck } from "../features/task-review-check.ts"
 import { taskReviewCheckLines } from "../format/task-review-check.ts"
-import { sha256Of } from "../runtime/state-files.ts"
+import { sha256Of } from "../runtime/state-file-publish.ts"
 import {
   type LogRead,
   holdsNow,
   ownerChecks,
   readLog,
-  recordedWorktree,
   requireAllowed,
   requireUnheld,
-  worktreeReading,
 } from "./command-start.ts"
+import { recordedWorktree, worktreeReading } from "./worktree-reading.ts"
 import { type SessionContext } from "./session-context.ts"
 import { WorktreeUnready } from "./session-git.ts"
 import { taskFileOf } from "./task-review-paths.ts"

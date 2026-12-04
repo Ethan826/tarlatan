@@ -25,7 +25,7 @@ import {
   SessionClosed,
 } from "../domain/events.ts"
 import type { Revision } from "../domain/ids.ts"
-import { KeptRefsRemain } from "../domain/kept-snapshots.ts"
+import { KeptRefsRemain } from "../domain/kept-ref-errors.ts"
 import {
   Attestations,
   CloseKinds,

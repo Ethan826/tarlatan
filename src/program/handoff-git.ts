@@ -6,16 +6,17 @@
 // recorded identity (plan B11d). The snapshot also points
 // `GIT_INDEX_FILE` at a fresh temporary index in the state directory.
 import { Effect, Result } from "effect"
-import type { AttributeAllowance } from "../domain/attributes.ts"
+import type { AttributeAllowance } from "../domain/attribute-allowance.ts"
 import type { Revision } from "../domain/ids.ts"
 import type { RecordedGitIdentity } from "../domain/session.ts"
-import { GitOutputUndecodable } from "../domain/worktree.ts"
+import { GitOutputUndecodable } from "../domain/worktree-errors.ts"
 import { decodeRevParseRevision } from "../format/rev-parse.ts"
-import { pinnedGitWith, type RunGit, type StartGit } from "../runtime/git.ts"
+import { pinnedGitWith } from "../runtime/git-environment.ts"
+import { type RunGit, type StartGit } from "../runtime/git-runners.ts"
 import { snapshotArgs } from "../runtime/snapshot.ts"
 import { readOwnerHeadWith, revParseArgs } from "../runtime/worktree.ts"
 import { checkAttributeSourcesWith } from "./attribute-sources.ts"
-import type { HandoffGit } from "./session-context.ts"
+import type { HandoffGit } from "./session-git.ts"
 import { snapshotProgramWith } from "./snapshot.ts"
 
 /**

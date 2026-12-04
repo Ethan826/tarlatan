@@ -14,16 +14,18 @@ import { Array as Arr, Effect, Schema, String } from "effect"
 import { existsSync, readFileSync, writeFileSync } from "node:fs"
 import {
   cli,
-  configOf,
-  endToEndMillis,
   failureTag,
-  type Layout,
-  ledgerPath,
   openedSession,
   succeeded,
+} from "./production-harness-run.ts"
+import {
+  configOf,
+  type Layout,
   withLayout,
   writeConfig,
-} from "./production-harness.ts"
+} from "./production-harness-layout.ts"
+import { endToEndMillis } from "./production-harness-clients.ts"
+import { ledgerPath } from "./production-harness-ledger.ts"
 
 /** The binding file of `layout`'s state directory. */
 const bindingOf = (layout: Layout) => `${layout.state}/target-binding.json`

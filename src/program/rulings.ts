@@ -11,7 +11,7 @@
 import { Effect, Option } from "effect"
 import { FindingOverruled, RulingAdded } from "../domain/events.ts"
 import type { OpId, RulingId } from "../domain/ids.ts"
-import { AddRuling, Overrule } from "../domain/session.ts"
+import { AddRuling, Overrule } from "../domain/session-commands.ts"
 import type { SessionState } from "../domain/session-state.ts"
 import {
   nextRulingId,

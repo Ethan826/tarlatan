@@ -1,5 +1,8 @@
-// Shared steps of the attribute-creation tests: a planted attribute
-// source and the creation that must refuse it.
+// Shared steps of the attribute-creation tests: the `Plant` step type, the
+// creation that must be refused, and the control that adds a worktree
+// through the clean runner with no check.
+// Split from attribute-creation.test.ts; its full header is in
+// attribute-creation.test.ts.
 import { Effect } from "effect"
 import { Revision } from "../../src/domain/ids.ts"
 import { addWorktreeWith } from "../../src/runtime/worktree.ts"

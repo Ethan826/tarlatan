@@ -1,3 +1,7 @@
+// The CLI's argument parsing (plan "Slice A1" and "Slice A2", facade):
+// the commands of both slices, each mapped to one Program call. Parsing
+// only; nothing runs, and the facade decides nothing: `--attest` is read
+// as given and Program refuses a handoff without it.
 import { describe, expect, it } from "@effect/vitest"
 import { Result } from "effect"
 import { GrantId, OpId, TrancheId } from "../../src/domain/ids.ts"

@@ -1,3 +1,5 @@
+// A judgment that the worktree or a file is unusable (a refused worktree check,
+// a missing task copy or findings file) expires the waiver.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { unlinkSync } from "node:fs"
@@ -5,13 +7,11 @@ import { type Client, Clients } from "../../src/domain/clients.ts"
 import { WaiverExpired } from "../../src/domain/events.ts"
 import { correct } from "../../src/program/correct.ts"
 import { implement } from "../../src/program/implement.ts"
-import { WorktreeUnready } from "../../src/program/session-context.ts"
+import { WorktreeUnready } from "../../src/program/session-git.ts"
 import { afterFindings } from "./handoff-steps.ts"
-import {
-  type Harness,
-  repositoryHarnessMillis,
-  withHarness,
-} from "./session-harness.ts"
+import { withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 import { opened } from "./session-steps.ts"
 import {
   waiverOf,

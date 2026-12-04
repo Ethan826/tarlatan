@@ -1,27 +1,23 @@
+// Checks of one step of the session-line property: the steps a choice sequence
+// runs, whether a retry or a back-up is allowed, and the launch's checks.
 import {
   type Model,
   type ModelAction,
-  actionGroupsOf,
   initialModel,
-  keptStartIn,
-  keptForTarget,
-} from "./session-line-model.ts"
+} from "./session-model-state.ts"
+import { actionGroupsOf } from "./session-model-groups.ts"
+import { keptStartIn, keptForTarget } from "./session-model-launch.ts"
 import { Option, Array as Arr } from "effect"
 import { expect } from "@effect/vitest"
 import { good, decide, ok } from "./command-fixtures.ts"
 import { opId } from "./session-fixtures.ts"
-import {
-  Retry,
-  BackUp,
-  Implement,
-  Review,
-  Correct,
-} from "../../src/domain/session.ts"
+import { Implement, Review, Correct } from "../../src/domain/session.ts"
+import { Retry, BackUp } from "../../src/domain/session-commands.ts"
 import { backUpKept, keptSnapshotsIn } from "../../src/features/kept-trees.ts"
 import { type Role, Roles } from "../../src/domain/roles.ts"
 import { type Revision } from "../../src/domain/ids.ts"
 import { Intended } from "../../src/domain/events.ts"
-import { type CommandChecks } from "../../src/features/command-rules.ts"
+import { type CommandChecks } from "../../src/features/command-checks.ts"
 import {
   type RunStep,
   mixed,
@@ -35,10 +31,7 @@ import {
  * of the log so far, is hashed into a roll that picks a group by weight,
  * and the hash of that roll picks an action of the group by weight.
  */
-export const chosen = (
-  model: Model,
-  choice: number,
-): Option.Option<ModelAction> => {
+const chosen = (model: Model, choice: number): Option.Option<ModelAction> => {
   const roll = mixed(choice + Math.imul(Arr.length(model.events), stepSalt))
   return Option.flatMap(
     pickWeighted(actionGroupsOf(model), (it) => it.weight, roll),
@@ -48,7 +41,7 @@ export const chosen = (
 }
 
 /** The step from `previous`'s model that `choice` picks. */
-export const stepFrom = (previous: RunStep, choice: number): RunStep => {
+const stepFrom = (previous: RunStep, choice: number): RunStep => {
   const before = previous.model
   const action = chosen(before, choice)
   return {

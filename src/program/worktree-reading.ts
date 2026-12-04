@@ -2,16 +2,17 @@
 // its verdict and its HEAD; apart from the other reads of a command start
 // because only the worktree commands and `status` need these parts.
 import { Array as Arr, Effect, Option, Result, Schema } from "effect"
-import { WorktreeCreated, type ProjectEvent } from "../domain/events.ts"
+import { WorktreeCreated } from "../domain/events.ts"
+import { type ProjectEvent } from "../domain/project-event.ts"
 import type { Revision } from "../domain/ids.ts"
 import { openSessionOf } from "../features/session-phases.ts"
 import { foldSession } from "../features/session.ts"
+import type { SessionCapabilities } from "./session-context.ts"
 import type {
-  SessionCapabilities,
   UnreadAtHead,
   WorktreeCheckUnrun,
   WorktreeUnready,
-} from "./session-context.ts"
+} from "./session-git.ts"
 
 /**
  * The latest `WorktreeCreated` in the log: the recorded supervisor worktree.

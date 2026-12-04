@@ -1,4 +1,8 @@
-import { waxwingRootLine } from "../../src/domain/attributes.ts"
+// Shared values of the configuration tests: the client pins, a configuration
+// file and its decoding.
+// Split from tarlatan-config.test.ts; its full header is in
+// tarlatan-config.test.ts.
+import { waxwingRootLine } from "../../src/domain/attribute-allowance.ts"
 import { Clients } from "../../src/domain/clients.ts"
 import { decodeTarlatanConfig } from "../../src/format/tarlatan-config.ts"
 

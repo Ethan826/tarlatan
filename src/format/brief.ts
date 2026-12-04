@@ -37,7 +37,6 @@ import {
   whatToDoWithTests,
 } from "./brief-instructions.ts"
 import { rulingsSettle, rulingsSection } from "./brief-rulings.ts"
-export { findingsBlockFormat } from "./brief-instructions.ts"
 
 /**
  * The snapshot coverage statement (plan "Snapshot identity and raw

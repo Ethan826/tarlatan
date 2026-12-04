@@ -29,19 +29,21 @@ import {
   NoIncompleteAttempt,
 } from "../domain/next.ts"
 import {
-  AddRuling,
-  AddTaskRuling,
   CloseKinds,
   Correct,
-  GrantRounds,
   Implement,
   Reject,
-  Retry,
   Review,
   type SessionCommand,
   SessionClose,
-  TaskReview,
 } from "../domain/session.ts"
+import {
+  AddRuling,
+  AddTaskRuling,
+  GrantRounds,
+  Retry,
+  TaskReview,
+} from "../domain/session-commands.ts"
 import {
   AwaitingHandoff,
   type OpenSession,
@@ -63,7 +65,6 @@ import { correctionLimit } from "./correction-limit.ts"
 import { Refusal } from "./command-refusals.ts"
 import { attemptOf, type SessionLine } from "./session-line-model.ts"
 import { currentLine } from "./session-line-walk.ts"
-export type { NextCandidate } from "./next-candidates.ts"
 
 /** The rounds `next` judges `rounds grant` with (owner ruling 3). */
 const grantedForVerdict = 1

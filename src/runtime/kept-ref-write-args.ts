@@ -9,7 +9,7 @@ import type { Revision } from "../domain/ids.ts"
  * arguments (dogfood-8 review B1): production git reads no global config,
  * and a target's own config may set none, or set `user.useConfigOnly`.
  */
-export const keptIdentity = [
+const keptIdentity = [
   "-c",
   "user.name=tarlatan",
   "-c",
@@ -17,7 +17,7 @@ export const keptIdentity = [
 ] as const
 
 /** The hexadecimal digits of a SHA-1 object id. */
-export const sha1HexDigits = 40
+const sha1HexDigits = 40
 
 /**
  * The all-zero object id of a SHA-1 repository. As `update-ref`'s old
@@ -34,7 +34,7 @@ export const zeroOid = "0".repeat(sha1HexDigits)
  * ref's object is missing, and lists that ref by name and id otherwise
  * (dogfood-8a3 ruling 1).
  */
-export const listingFormat = "--format=%(refname)%00%(objectname)"
+const listingFormat = "--format=%(refname)%00%(objectname)"
 
 /** The command that makes a commit. */
 export const commitArgs = {
@@ -63,10 +63,11 @@ export const guardArgs = {
   /**
    * Whether `ref` is a symbolic ref, dangling or not: exit 0 printing its
    * target when it is, 1 when it is not (absent, or a plain ref). The
-   * keeper refuses a symbolic ref before `keptRefArgs.createRef`:
-   * with `--no-deref`, git checks the zero old value against what the
-   * symbolic ref resolves to, and one that resolves to nothing passes and
-   * is overwritten, though the named ref was not absent (review F2).
+   * keeper refuses a symbolic ref before {@link
+   * runtime/kept-ref-args!keptRefArgs.createRef}: with `--no-deref`, git checks
+   * the zero old value against what the symbolic ref resolves to, and one that
+   * resolves to nothing passes and is overwritten, though the named ref was not
+   * absent (review F2).
    */
   symbolicTarget: (ref: string): ReadonlyArray<string> => [
     "symbolic-ref",
@@ -132,13 +133,13 @@ export const createArgs = {
 export const deleteArgs = {
   /**
    * Deletes `ref` itself when it still points at `oid`, under the fixed
-   * identity as `keptRefArgs.createRef`. `--no-deref` deletes a
-   * symbolic ref and not the ref it names: `for-each-ref` lists a symbolic
-   * ref with the object it resolves to, which would otherwise pass the
-   * old-value check and delete, say, the supervisor branch (review F2).
-   * A ref git listed whose object is missing is deleted this way too, with
-   * the id it was listed with: git compares the id the ref holds and never
-   * reads the object (dogfood-8a4 F1).
+   * identity as {@link runtime/kept-ref-args!keptRefArgs.createRef}.
+   * `--no-deref` deletes a symbolic ref and not the ref it names:
+   * `for-each-ref` lists a symbolic ref with the object it resolves to, which
+   * would otherwise pass the old-value check and delete, say, the supervisor
+   * branch (review F2). A ref git listed whose object is missing is deleted
+   * this way too, with the id it was listed with: git compares the id the ref
+   * holds and never reads the object (dogfood-8a4 F1).
    */
   deleteRef: (ref: string, oid: Revision): ReadonlyArray<string> => [
     ...keptIdentity,
@@ -155,7 +156,8 @@ export const unresolvedArgs = {
   /**
    * Lists every ref under `prefix`: its name and its object id,
    * NUL-separated, one per line; the object may be missing (dogfood-8a3
-   * ruling 1), which `keptRefArgs.objectExists` tells.
+   * ruling 1), which {@link runtime/kept-ref-args!keptRefArgs.objectExists}
+   * tells.
    */
   listRefs: (prefix: string): ReadonlyArray<string> => [
     "for-each-ref",

@@ -6,16 +6,18 @@
 // test drives that same factory over a recording process call, which
 // passes each invocation on to the real one, so creation and the startup
 // check run against a real repository while every invocation is kept.
+// Split from git-coverage.test.ts; its full header is in
+// git-coverage-definition.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option } from "effect"
 import { writeFileSync } from "node:fs"
-import { noAttributeAllowance } from "../../src/domain/attributes.ts"
+import { noAttributeAllowance } from "../../src/domain/attribute-allowance.ts"
 import { worktreeProgramWith } from "../../src/program/worktree.ts"
+import { startGit } from "../../src/runtime/git.ts"
 import {
-  startGit,
   type GitInvocation,
   type StartGit,
-} from "../../src/runtime/git.ts"
+} from "../../src/runtime/git-runners.ts"
 import {
   emptyHome,
   git,

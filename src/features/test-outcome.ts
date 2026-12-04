@@ -6,13 +6,12 @@
 // tail test-tail.ts renders.
 import { Array as Arr, Match, Option, Record } from "effect"
 import {
-  type EndedRun,
-  type RunEnded,
   type TestOutcome,
   TestOutcomes,
   type TestRefused,
   outcomeExitCode,
 } from "../domain/test-runs.ts"
+import { type EndedRun, type RunEnded } from "../domain/test-holder.ts"
 import { outputTail } from "./test-tail.ts"
 import {
   possibly,

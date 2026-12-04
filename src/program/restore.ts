@@ -30,7 +30,7 @@
 // `applyRestore` again on any intermediate worktree reaches the same
 // result (claim C4).
 import { Array as Arr, Effect, Option, Result } from "effect"
-import type { AttributeAllowance } from "../domain/attributes.ts"
+import type { AttributeAllowance } from "../domain/attribute-allowance.ts"
 import type { Revision } from "../domain/ids.ts"
 import {
   Restored,
@@ -41,8 +41,9 @@ import {
 } from "../domain/restore.ts"
 import type { RecordedGitIdentity } from "../domain/session.ts"
 import { decodeNameStatus } from "../format/name-status.ts"
-import { pinnedGitWith, type RunGit, type StartGit } from "../runtime/git.ts"
-import { restoreArgs } from "../runtime/snapshot-refs.ts"
+import { pinnedGitWith } from "../runtime/git-environment.ts"
+import { type RunGit, type StartGit } from "../runtime/git-runners.ts"
+import { restoreArgs } from "../runtime/kept-ref-args.ts"
 import { snapshotArgs } from "../runtime/snapshot.ts"
 import { precheckRestoreWith } from "./restore-precheck.ts"
 import {
@@ -52,9 +53,6 @@ import {
   type RestoreTarget,
 } from "./restore-site.ts"
 import { successExit } from "./snapshot-steps.ts"
-
-export { precheckRestoreWith } from "./restore-precheck.ts"
-export type { RestoreSite, RestoreTarget } from "./restore-site.ts"
 
 /**
  * The restore in one recorded worktree, as the injected capability

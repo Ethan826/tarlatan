@@ -1,3 +1,5 @@
+// The SQLite ledger store against real database files in a temporary
+// directory: seq order, rollback, the settle rules and the write lock.
 import { describe, expect, it } from "@effect/vitest"
 import { Database } from "bun:sqlite"
 import { Array as Arr, Effect, Exit, Order } from "effect"
@@ -6,14 +8,13 @@ import { tmpdir } from "node:os"
 import { Clients } from "../../src/domain/clients.ts"
 import { GrantId } from "../../src/domain/ids.ts"
 import {
-  GrantCanceled,
   GrantSettled,
   LedgerBusy,
   type LedgerSnapshot,
   type LedgerStore,
   type LedgerTx,
-  Reserve,
 } from "../../src/domain/ledger.ts"
+import { GrantCanceled, Reserve } from "../../src/domain/ledger-rows.ts"
 import { Windows } from "../../src/domain/window.ts"
 import { openLedger } from "../../src/runtime/ledger-sqlite.ts"
 import {

@@ -5,22 +5,26 @@
 // and an attempt that is refused, for quota or any other reason, expires
 // every armed waiver after its refusal. The retry after batch W still
 // uses its own armed waiver, and close expires what is left.
+
+// The one-attempt waiver rule (design "Waivers"; review item B15): a
+// waiver is armed until the next launch attempt, which uses it when it
+// launches the waived provider's step and otherwise expires it. So an
+// attempt that launches Claude expires Codex's armed waiver in batch I,
+// and an attempt that is refused, for quota or any other reason, expires
+// every armed waiver after its refusal, a refused `--waive` included.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option, Schema } from "effect"
 import { Clients } from "../../src/domain/clients.ts"
-import { type ProjectEvent, WaiverExpired } from "../../src/domain/events.ts"
+import { WaiverExpired } from "../../src/domain/events.ts"
+import { type ProjectEvent } from "../../src/domain/project-event.ts"
 import { implement } from "../../src/program/implement.ts"
 import {
   CommandRefused,
   QuotaHeld,
   WaiverRefused,
 } from "../../src/program/session-errors.ts"
-import {
-  eventsOf,
-  type Harness,
-  logBatch,
-  withHarness,
-} from "./session-harness.ts"
+import { eventsOf, logBatch, withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import { failsWith, failureHold, intendedOf } from "./session-steps.ts"
 import {
   codexWaiver,

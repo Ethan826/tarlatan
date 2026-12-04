@@ -1,15 +1,17 @@
+// `status` in production reports the store format versions: the log's and the
+// ledger's, as read, with no finding for a log at 1 or 2, no ledger version
+// when no target is in force or no ledger file exists, and the log at 2 once
+// `session open` has raised it.
+// Split from production-status.test.ts; its full header is in
+// production-status-p6-finding.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Schema } from "effect"
 import { readdirSync, rmSync, writeFileSync } from "node:fs"
 import { setVersion, versionOf } from "../runtime/store-version-fixtures.ts"
-import {
-  endToEndMillis,
-  type Layout,
-  ledgerPath,
-  openedSession,
-  succeeded,
-  withLayout,
-} from "./production-harness.ts"
+import { endToEndMillis } from "./production-harness-clients.ts"
+import { type Layout, withLayout } from "./production-harness-layout.ts"
+import { ledgerPath } from "./production-harness-ledger.ts"
+import { openedSession, succeeded } from "./production-harness-run.ts"
 
 /**
  * The store versions status printed, kept as printed so a missing key stays

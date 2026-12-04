@@ -1,11 +1,12 @@
 // Batch I of the write protocol (step 4): the brief's bytes, the start
 // tree and the `Intended` event, written together before the client runs.
 import { Effect, Option } from "effect"
-import { BriefRecorded, Intended, type ProjectEvent } from "../domain/events.ts"
+import { BriefRecorded, Intended } from "../domain/events.ts"
+import { type ProjectEvent } from "../domain/project-event.ts"
 import type { OpId } from "../domain/ids.ts"
-import { KeptAtStart } from "../domain/kept-snapshots.ts"
+import { KeptAtStart } from "../domain/kept-points.ts"
 import type { OpenSession, SessionFold } from "../domain/session-state.ts"
-import type { SnapshotCheck } from "../features/command-rules.ts"
+import type { SnapshotCheck } from "../features/command-checks.ts"
 import { cancelLostRace } from "./admission.ts"
 import type { Grant } from "./attempt-admission.ts"
 import { attemptFiles } from "./attempt-files.ts"

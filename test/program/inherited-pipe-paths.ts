@@ -1,8 +1,12 @@
+// Shared steps of the inherited-pipe tests: the watch and poll times, the
+// marker paths of a descendant that holds the pipe, and the script it runs.
+// Split from inherited-pipe.test.ts; its full header is in
+// inherited-pipe.test.ts.
 import { Array as Arr, Effect } from "effect"
 import type { SessionContext } from "../../src/program/session-context.ts"
-import type { RunningClient } from "../../src/runtime/spawn.ts"
+import type { RunningClient } from "../../src/runtime/client-launch.ts"
 import { startRealClient } from "../runtime/client-start.ts"
-import { type Harness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 
 /**
  * How long the command is watched after the leader exited, to see that it still

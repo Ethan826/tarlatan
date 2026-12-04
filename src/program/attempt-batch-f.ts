@@ -1,11 +1,8 @@
 // Batch F: the events that close an attempt, built from what the run
 // published; pure, so it stands apart from the steps that run the client.
 import type { Option } from "effect"
-import {
-  Finished,
-  type LogPosition,
-  type ProjectEvent,
-} from "../domain/events.ts"
+import { Finished, type LogPosition } from "../domain/events.ts"
+import { type ProjectEvent } from "../domain/project-event.ts"
 import type { StepOutcome } from "../domain/outcomes.ts"
 import type { ClientExit, StdoutLine } from "../domain/process.ts"
 import { ReportRecorded } from "../domain/session-events.ts"

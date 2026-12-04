@@ -24,17 +24,17 @@ import { codexHomePaths } from "../../src/program/codex-home.ts"
 import { plantedCodexLogin } from "../program/codex-home-fixtures.ts"
 import {
   cli,
-  configOf,
-  endToEndMillis,
   failureTag,
-  type Layout,
-  ledgerPath,
-  pins,
-  recorded,
   succeeded,
+} from "../program/production-harness-run.ts"
+import {
+  configOf,
+  type Layout,
   withLayout,
   writeConfig,
-} from "../program/production-harness.ts"
+} from "../program/production-harness-layout.ts"
+import { endToEndMillis, pins } from "../program/production-harness-clients.ts"
+import { ledgerPath, recorded } from "../program/production-harness-ledger.ts"
 import { filesOf } from "./state-snapshot.ts"
 
 /** The exit status of a command that failed. */

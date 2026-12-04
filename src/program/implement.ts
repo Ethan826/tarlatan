@@ -25,7 +25,7 @@ import type {
   CheckCommandRefused,
   ProfilePathUnsafe,
 } from "../format/claude-settings.ts"
-import type { StateFileFailed } from "../runtime/state-files.ts"
+import type { StateFileFailed } from "../runtime/state-file-failure.ts"
 import {
   briefTests,
   editingEnvironment,
@@ -33,13 +33,13 @@ import {
   type TestLaunchFailure,
 } from "./test-launch-admitted.ts"
 import type { TestLaunchRefusal } from "./test-launch.ts"
+import { runAttempt } from "./attempt.ts"
 import {
   type LaunchPlan,
   noFinishedExtras,
   noHandoffFacts,
   nothingAfterExit,
-  runAttempt,
-} from "./attempt.ts"
+} from "./launch-plan.ts"
 import { claudeSettingsPath } from "./claude-profile.ts"
 import { claudeDecoded, claudeHandoff } from "./client-output.ts"
 import { recordedText } from "./recorded-files.ts"

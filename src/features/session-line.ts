@@ -21,11 +21,11 @@ import {
   type HandoffApproved,
   type Intended,
   type Finished,
-  type ProjectEvent,
   SessionClosed,
   SessionOpened,
   type StepRetried,
 } from "../domain/events.ts"
+import { type ProjectEvent } from "../domain/project-event.ts"
 import type { OpId, Revision } from "../domain/ids.ts"
 import { Roles } from "../domain/roles.ts"
 import {
@@ -35,21 +35,6 @@ import {
   isWithdrawn,
 } from "./session-line-model.ts"
 import { supersededAttempts } from "./session-line-walk.ts"
-export {
-  backUpTargets,
-  reviewedTreeOf,
-  lineReport,
-} from "./session-line-targets.ts"
-
-export {
-  currentLine,
-  onCurrentLine,
-  supersededAttempts,
-  correctionsCounted,
-} from "./session-line-walk.ts"
-
-export { attemptOf, isWithdrawn } from "./session-line-model.ts"
-export type { LineAttempt, SessionLine } from "./session-line-model.ts"
 
 /** The line of a session just opened: no attempt, the position at the open. */
 export const openLine = (opened: SessionOpened): SessionLine => ({

@@ -12,13 +12,12 @@ import { Effect, Schema } from "effect"
 import { readFileSync, rmSync } from "node:fs"
 import {
   configOf,
-  endToEndMillis,
   type Layout,
-  openedSession,
-  succeeded,
   withLayout,
   writeConfig,
-} from "./production-harness.ts"
+} from "./production-harness-layout.ts"
+import { endToEndMillis } from "./production-harness-clients.ts"
+import { openedSession, succeeded } from "./production-harness-run.ts"
 import { treeOf } from "./state-tree.ts"
 
 /**

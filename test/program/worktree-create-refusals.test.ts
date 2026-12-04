@@ -3,16 +3,25 @@
 // on it): each test wraps the clean runner (plan B11b, R8) to alter one
 // command's output, to act just before one command runs, or to record the
 // commands. Each test makes its own repository in a temporary directory.
+
+// Creating the supervisor worktree with an injected runner (design
+// "Supervisor worktree", "Creation"; plan B11a and owner rulings 1 and 3
+// on it): each test wraps the clean runner (plan B11b, R8) to alter one
+// command's output, to act just before one command runs, or to record the
+// commands. Creation fails when the top level is not the requested path or
+// HEAD is not `refs/heads/tarlatan/<name>`, and keeps git's args, exit code
+// and stderr when a race defeats the branch precheck. Each test makes its
+// own repository in a temporary directory.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option, Schema } from "effect"
 import { existsSync, realpathSync } from "node:fs"
-import { noAttributeAllowance } from "../../src/domain/attributes.ts"
+import { noAttributeAllowance } from "../../src/domain/attribute-allowance.ts"
 import {
   GitCommandFailed,
   WorktreeNotAsCreated,
-} from "../../src/domain/worktree.ts"
+} from "../../src/domain/worktree-errors.ts"
 import { createWorktreeWith } from "../../src/program/worktree.ts"
-import type { GitOutput, RunGit } from "../../src/runtime/git.ts"
+import type { GitOutput, RunGit } from "../../src/runtime/git-runners.ts"
 import { revParseArgs } from "../../src/runtime/worktree.ts"
 import { cleanRun, repositoryMillis, withRepo } from "../runtime/git-repo.ts"
 import { request } from "./worktree-create-runner-fixtures.ts"

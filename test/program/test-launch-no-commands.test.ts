@@ -1,3 +1,5 @@
+// A launch without test commands creates and looks up nothing new, and gives
+// the same brief, profile and environment as v0.2.1.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option, Result, Schema } from "effect"
 import { existsSync, readdirSync, readFileSync } from "node:fs"
@@ -13,11 +15,9 @@ import {
   eventsWhere,
   ownerFindings,
 } from "./handoff-steps.ts"
-import {
-  type Harness,
-  repositoryHarnessMillis,
-  withHarness,
-} from "./session-harness.ts"
+import { withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 import { opened } from "./session-steps.ts"
 import { neverCalled } from "./test-launch-fixtures.ts"
 import {

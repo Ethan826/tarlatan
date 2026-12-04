@@ -1,3 +1,7 @@
+// The project log's format version: a new log at 1, a log at 0 stamped, and a
+// newer log or one below 0 refused with its bytes untouched. Opening a log
+// at the known version or at 1 commits nothing, checked with `data_version`.
+// Split from project-log.test.ts; its full header is in project-log.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { readFileSync } from "node:fs"

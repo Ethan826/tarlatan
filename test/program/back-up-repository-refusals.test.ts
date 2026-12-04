@@ -1,6 +1,8 @@
 // An unremovable path holds the session, moves nothing, shows in status,
 // and `close --abandoned` closes with the refs kept; a pre-check refusal
 // appends nothing and leaves the files as they were.
+// Split from back-up-repository.test.ts; its full header is in
+// back-up-repository.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Exit, Option, Schema } from "effect"
 import {
@@ -23,12 +25,9 @@ import { BackUpHeld, BackUpRefused } from "../../src/program/session-errors.ts"
 import { closeSession } from "../../src/program/session.ts"
 import { status } from "../../src/program/status.ts"
 import { afterFindings, afterImplement, corrected } from "./handoff-steps.ts"
-import {
-  eventsOf,
-  type Harness,
-  repositoryHarnessMillis,
-  withHarness,
-} from "./session-harness.ts"
+import { eventsOf, withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 import { failsWith } from "./session-steps.ts"
 import {
   implementedGreeting,

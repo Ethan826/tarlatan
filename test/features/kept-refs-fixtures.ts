@@ -1,6 +1,9 @@
+// Shared values of the kept-ref tests: trees, commits, the kept points of a
+// session and another's, and listed refs.
 import { Revision } from "../../src/domain/ids.ts"
 import { SessionId } from "../../src/domain/session.ts"
-import { type KeptPoint, ListedRef } from "../../src/domain/kept-snapshots.ts"
+import { type KeptPoint } from "../../src/domain/kept-points.ts"
+import { ListedRef } from "../../src/domain/kept-ref-reading.ts"
 import { SnapshotKept } from "../../src/domain/events.ts"
 import { hash } from "./session-fixtures.ts"
 import { Option } from "effect"

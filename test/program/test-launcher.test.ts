@@ -27,14 +27,14 @@ import {
   testLaunchText,
 } from "../../src/format/test-launcher.ts"
 import { writeLauncher } from "../../src/runtime/test-launch-files.ts"
+import { scriptOf } from "../facade/tl-test-harness.ts"
 import {
   baseEnv,
   node,
   runBoundMillis,
-  scriptOf,
   tlTestScript,
-  unitCommand,
-} from "../facade/tl-test-harness.ts"
+} from "../facade/tl-test-environment.ts"
+import { unitCommand } from "../facade/tl-test-fixture.ts"
 
 /** The bound on each test here, in milliseconds. */
 const testMillis = 60_000

@@ -43,7 +43,7 @@ export const transaction = <A, E, EB>(
   )
 
 /** Rolls back if a transaction is still open; reports a failed ROLLBACK. */
-export const rollbackIfActive = <E>(conn: TxConnection<E>) =>
+const rollbackIfActive = <E>(conn: TxConnection<E>) =>
   Effect.flatMap(conn.active, (active) =>
     active ? conn.rollback : Effect.void,
   )

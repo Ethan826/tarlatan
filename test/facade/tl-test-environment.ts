@@ -1,5 +1,6 @@
-// The pieces of the `tl-test` harness that name Node and the environment:
-// split from tl-test-harness.ts, which re-exports them.
+// The environment of the `tl-test` harness: the bound on a run, the signal that
+// kills one, the path of `tl-test`'s entry, the Node binary and the base
+// environment its runs use. Split from tl-test-harness.ts.
 import { spawnSync } from "node:child_process"
 import { existsSync, realpathSync } from "node:fs"
 

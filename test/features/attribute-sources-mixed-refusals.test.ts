@@ -1,13 +1,15 @@
+// `checkAttributeSources` when a read failed beside another refusal: every
+// diagnostic is kept, in source order.
 import { describe, it, expect } from "@effect/vitest"
 import {
   TreeListed,
   FileUnreadable,
   AttributeSources,
   AttributeRefusalReasons,
-  TreeNotListed,
   FileFound,
   FileKinds,
 } from "../../src/domain/attributes.ts"
+import { TreeNotListed } from "../../src/domain/tree-reading.ts"
 import { Option } from "effect"
 import {
   blobFile,

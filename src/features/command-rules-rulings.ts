@@ -2,7 +2,11 @@
 // finding or a grant must show, apart from the review and close rules.
 import { Option, Schema } from "effect"
 import type { OpId } from "../domain/ids.ts"
-import type { AddRuling, GrantRounds, Overrule } from "../domain/session.ts"
+import type {
+  AddRuling,
+  GrantRounds,
+  Overrule,
+} from "../domain/session-commands.ts"
 import { AwaitingHandoff, type OpenSession } from "../domain/session-state.ts"
 import { Refusal } from "./command-refusals.ts"
 import { isOverruled, recordedFinding, rulingOf } from "./rulings.ts"
@@ -69,7 +73,7 @@ export const overrulable =
  * Why finding `findingId` of review `reviewOpId` may not be overruled; none
  * when it may.
  */
-export const findingRefusals = (
+const findingRefusals = (
   session: OpenSession,
   reviewOpId: OpId,
   findingId: string,
@@ -81,12 +85,12 @@ export const findingRefusals = (
       : []
 
 /**
- * `rounds grant`: the raised correction limit, `maxCorrections`
- * plus the session's granted rounds plus the grant's count, stays within
- * `Number.MAX_SAFE_INTEGER`, so every limit the log can fold to is exact.
- * It compares the count with the room left, a difference of safe
- * integers, so the comparison is exact too. Nothing to judge with no
- * session open, where the state rule refuses.
+ * `rounds grant`: the raised correction limit, {@link
+ * features/correction-limit!maxCorrections} plus the session's granted rounds
+ * plus the grant's count, stays within `Number.MAX_SAFE_INTEGER`, so every
+ * limit the log can fold to is exact. It compares the count with the room left,
+ * a difference of safe integers, so the comparison is exact too. Nothing to
+ * judge with no session open, where the state rule refuses.
  */
 export const exactLimit =
   (grant: GrantRounds): Rule =>

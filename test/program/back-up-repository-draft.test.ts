@@ -2,6 +2,8 @@
 // owner; when that write fails, the session stays held and the rerun
 // writes it; at the limit, `correct` and `close --unconverged` are decided
 // on the target.
+// Split from back-up-repository.test.ts; its full header is in
+// back-up-repository.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option, Schema, String as Str } from "effect"
 import { readFileSync } from "node:fs"
@@ -17,7 +19,7 @@ import { backUp } from "../../src/program/back-up.ts"
 import { correct } from "../../src/program/correct.ts"
 import { overrule } from "../../src/program/rulings.ts"
 import { closeSession } from "../../src/program/session.ts"
-import { StateFileFailed } from "../../src/runtime/state-files.ts"
+import { StateFileFailed } from "../../src/runtime/state-file-failure.ts"
 import * as twoFindings from "../fixtures/clients/codex-review-two-findings.ts"
 import {
   afterFindings,
@@ -27,12 +29,9 @@ import {
   ownerFindings,
   reviewed,
 } from "./handoff-steps.ts"
-import {
-  eventsOf,
-  type Harness,
-  repositoryHarnessMillis,
-  withHarness,
-} from "./session-harness.ts"
+import { eventsOf, withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 import { failsWith, refusedFor } from "./session-steps.ts"
 import {
   backedUpTo,

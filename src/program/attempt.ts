@@ -40,8 +40,12 @@ import { GrantId, OpId } from "../domain/ids.ts"
 import { StepOutcome } from "../domain/outcomes.ts"
 import type { Hold } from "../domain/holds.ts"
 import type { OpenSession, SessionFold } from "../domain/session-state.ts"
-import type { CommandChecks, SnapshotCheck } from "../features/command-rules.ts"
-import { lineOf, type SessionLine } from "../features/session-line.ts"
+import type {
+  CommandChecks,
+  SnapshotCheck,
+} from "../features/command-checks.ts"
+import { lineOf } from "../features/session-line.ts"
+import { type SessionLine } from "../features/session-line-model.ts"
 import { openSessionOf } from "../features/session-phases.ts"
 import { foldSession } from "../features/session.ts"
 import { applySettle } from "./admission.ts"
@@ -56,28 +60,12 @@ import {
   readLog,
   requireAllowed,
   requireUnheld,
-  worktreeReading,
 } from "./command-start.ts"
+import { worktreeReading } from "./worktree-reading.ts"
 import type { LaunchPlan, Prepared } from "./launch-plan.ts"
 import type { SessionContext } from "./session-context.ts"
-import { type AttemptStop, expiringOnRefusal } from "./waiver-expiry.ts"
-
-export type {
-  AdmittedLaunch,
-  ExitInput,
-  FinishedInput,
-  HandoffFacts,
-  LaunchPlan,
-  PrepareInput,
-  Prepared,
-} from "./launch-plan.ts"
-export {
-  noFinishedExtras,
-  noHandoffFacts,
-  nothingAdmitted,
-  nothingAfterExit,
-} from "./launch-plan.ts"
-export { type AttemptFiles, attemptFiles } from "./attempt-files.ts"
+import { expiringOnRefusal } from "./waiver-expiry.ts"
+import { type AttemptStop } from "./attempt-stops.ts"
 
 /** The attempt ran to batch F and the settle step after it. */
 export class AttemptRecorded extends Schema.TaggedClass<AttemptRecorded>()(

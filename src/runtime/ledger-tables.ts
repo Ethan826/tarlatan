@@ -2,12 +2,12 @@
 // the SQL that creates them and reads them back as one union. It stands
 // apart from the connection and the transaction in ledger-sqlite.ts.
 import { Array as Arr, Effect, Option, Schema } from "effect"
+import { LedgerError } from "../domain/ledger.ts"
 import {
   Allocation,
   Charged,
   Grant,
   GrantCanceled,
-  LedgerError,
   type LedgerRow,
   PeriodOpened,
   RateUpdated,
@@ -16,7 +16,7 @@ import {
   Retirement,
   SpendDown,
   SpendDownCanceled,
-} from "../domain/ledger.ts"
+} from "../domain/ledger-rows.ts"
 
 /** The table names (design "Where the ledger lives"). */
 export const Tables = {

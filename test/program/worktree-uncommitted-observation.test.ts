@@ -8,21 +8,29 @@
 // reader. That it is never opened is the exhaustive test of
 // `entryActionOf` (the owner's ruling R2 on review mx8dflux-faovhs); the
 // ENXIO probe here is a smoke check that cannot see an open and close.
+
+// The observation of what a worktree holds beyond HEAD (dogfood-18a
+// rulings 1, 3 and 5), over a fake git: the tracked diff is hashed by its
+// raw bytes, so two diffs one byte apart that a lenient decode would make
+// equal give different digests; every command runs through the pinned
+// runner, the diff against the revision the worktree check returned; and a
+// clean worktree runs `status` and then `rev-parse` and nothing else. The
+// FIFO case is in worktree-uncommitted-fifo.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { WorktreeClean } from "../../src/domain/task-review-events.ts"
+import { readUncommittedWith } from "../../src/program/worktree-uncommitted.ts"
 import {
   headCheckArgs,
-  readUncommittedWith,
   uncommittedStatusArgs,
   untrackedArgs,
-} from "../../src/program/worktree-uncommitted.ts"
+} from "../../src/program/uncommitted-args.ts"
 import {
   type GitInvocation,
-  pinnedGitWith,
   type StartGit,
-} from "../../src/runtime/git.ts"
-import { sha256Of } from "../../src/runtime/state-files.ts"
+} from "../../src/runtime/git-runners.ts"
+import { pinnedGitWith } from "../../src/runtime/git-environment.ts"
+import { sha256Of } from "../../src/runtime/state-file-publish.ts"
 import { RegularRead } from "../../src/runtime/worktree-entries.ts"
 import {
   dirtyStatus,

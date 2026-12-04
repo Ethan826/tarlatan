@@ -91,8 +91,9 @@ export const diskResolution: PathResolution = {
  * gives none. Names keep the case they were written in, and a firmlink
  * such as macOS's `/System/Volumes/Data` is a directory, so its spelling
  * is kept too: a real path names an entry but is not the only spelling of
- * it, and every refusing containment also compares `diskIdentity`
- * (owner's ruling R2, correction 4, finding F1). Never throws.
+ * it, and every refusing containment also compares {@link
+ * runtime/launch-entry-identity!diskIdentity} (owner's ruling R2, correction 4,
+ * finding F1). Never throws.
  */
 export const resolvedPathWith =
   (resolution: PathResolution) =>

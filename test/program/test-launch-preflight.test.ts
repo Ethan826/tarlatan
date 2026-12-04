@@ -3,6 +3,13 @@
 // classified as a refusal, with nothing launched; and a launch without
 // test commands, which creates and looks up nothing new and gives the
 // client v0.2.1's settings bytes, argv and environment.
+
+// What a launch with test commands refuses before admission (dogfood-11
+// rulings 2, 4, 7 and 9; design "Preflight"): a program that is missing, not
+// executable, a directory or found only from tarlatan's own directory is
+// refused by `implement` and `correct` with `TestProgramMissing`, starting
+// nothing, while a program that is there, or a bare one found through a
+// relative PATH entry from the worktree, passes and reaches Node's check.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option } from "effect"
 import { existsSync, realpathSync, writeFileSync } from "node:fs"
@@ -12,11 +19,9 @@ import {
 } from "../../src/domain/test-commands.ts"
 import { isRefusal } from "../../src/program/waiver-expiry.ts"
 import { afterFindings, correctedFrom, ownerFindings } from "./handoff-steps.ts"
-import {
-  type Harness,
-  repositoryHarnessMillis,
-  withHarness,
-} from "./session-harness.ts"
+import { withHarness } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
+import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 import {
   directory,
   executable,

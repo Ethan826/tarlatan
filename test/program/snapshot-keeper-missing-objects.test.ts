@@ -1,12 +1,11 @@
+// The snapshot keeper lists a ref whose object is missing as unresolved beside
+// a kept ref, and a symbolic link ref to an annotated tag.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option, String } from "effect"
 import { lstatSync, mkdirSync, writeFileSync } from "node:fs"
 import { Revision } from "../../src/domain/ids.ts"
-import {
-  KeptAtOpen,
-  ListedRef,
-  UnresolvedRef,
-} from "../../src/domain/kept-snapshots.ts"
+import { KeptAtOpen } from "../../src/domain/kept-points.ts"
+import { ListedRef, UnresolvedRef } from "../../src/domain/kept-ref-reading.ts"
 import { listKeptRefsWith } from "../../src/program/snapshot-keeper.ts"
 import { startGit } from "../../src/runtime/git.ts"
 import {

@@ -1,5 +1,6 @@
 // The hold steps of the `back-up` tests: every entry point a held
 // back-up refuses, with the observations it must not reach.
+// Split from back-up.test.ts; its full header is in back-up-held.test.ts.
 import { expect } from "@effect/vitest"
 import { Array as Arr, Effect, Option, Schema } from "effect"
 import {
@@ -18,14 +19,12 @@ import { grantRounds } from "../../src/program/rounds.ts"
 import { addRuling, overrule } from "../../src/program/rulings.ts"
 import { type SessionContext } from "../../src/program/session-context.ts"
 import { CommandRefused } from "../../src/program/session-errors.ts"
-import {
-  closeSession,
-  openSession,
-  stepEnded,
-} from "../../src/program/session.ts"
+import { closeSession, stepEnded } from "../../src/program/session.ts"
+import { openSession } from "../../src/program/session-open.ts"
 import type { WorktreeRequest } from "../../src/program/worktree.ts"
 import { createRecordedWorktree } from "../../src/program/worktree-command.ts"
-import { eventsOf, type Harness } from "./session-harness.ts"
+import { eventsOf } from "./session-harness.ts"
+import { type Harness } from "./session-harness-types.ts"
 import { failsWith, tranche } from "./session-steps.ts"
 import {
   backUpOver,

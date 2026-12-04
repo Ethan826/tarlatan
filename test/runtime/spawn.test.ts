@@ -1,14 +1,19 @@
+// Starting a client (plan "Injected capabilities", `StartClient`): a real
+// child in a new process group, with exactly the environment given,
+// stdout streamed as lines, every byte of output appended to the raw
+// file, the leader's start time read once, and the exit reported. Every
+// child here ends on its own (by finishing, by a release file, or by
+// signaling itself), and every test waits for its exit. Tarlatan never
+// signals.
 import { describe, expect } from "@effect/vitest"
 import { Effect, Option, Schema, Stream } from "effect"
 import { readFileSync, realpathSync } from "node:fs"
 import { clientEnvironment } from "../../src/features/client-environment.ts"
 import { decodePs, startTimeOf } from "../../src/format/ps.ts"
 import { readProcesses } from "../../src/runtime/processes.ts"
-import {
-  localRawFile,
-  RawOutputFailed,
-  startClientOver,
-} from "../../src/runtime/spawn.ts"
+import { startClientOver } from "../../src/runtime/spawn.ts"
+import { localRawFile } from "../../src/runtime/raw-output.ts"
+import { RawOutputFailed } from "../../src/runtime/client-launch.ts"
 import { noListing, startRealClient } from "./client-start.ts"
 import {
   inDirectory,

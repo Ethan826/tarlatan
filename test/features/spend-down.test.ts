@@ -5,13 +5,13 @@ import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Option } from "effect"
 import { Clients } from "../../src/domain/clients.ts"
 import { LedgerSeq, PeriodSeq } from "../../src/domain/ids.ts"
+import { type LedgerEntry } from "../../src/domain/ledger.ts"
 import {
-  type LedgerEntry,
   type LedgerRow,
   SpendDown,
   SpendDownCanceled,
   SpendDownEndCauses,
-} from "../../src/domain/ledger.ts"
+} from "../../src/domain/ledger-rows.ts"
 import { defaultPolicy } from "../../src/domain/policy.ts"
 import { Windows } from "../../src/domain/window.ts"
 import {

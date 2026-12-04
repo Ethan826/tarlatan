@@ -6,9 +6,13 @@ import { CodexHomeRefused, CodexLoginMissing } from "../domain/codex-home.ts"
 import { GitHomeRefused } from "../domain/git-home.ts"
 import type { CodexHomeJudged, CodexHomePaths } from "./codex-home.ts"
 import { codexLoginCommand } from "./codex-home.ts"
-import { StatusReport } from "./status.ts"
+import { StatusReport } from "./status-report.ts"
 import { ReviewProfileStatus } from "./status-review.ts"
-import { StatusFinding, TargetInForce, TargetReading } from "./status-target.ts"
+import {
+  StatusFinding,
+  TargetInForce,
+  TargetReading,
+} from "./status-target-kinds.ts"
 
 /**
  * Git's HOME at `path` passes B02's checks, so the worktree check may run with

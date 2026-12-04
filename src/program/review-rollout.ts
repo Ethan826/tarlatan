@@ -13,18 +13,18 @@
 // home is searched, so a rollout in the owner's `~/.codex` is never taken.
 import { Array as Arr, Effect, Result } from "effect"
 import {
-  type ProjectEvent,
   ReviewRolloutMissing,
   ReviewRolloutRecorded,
 } from "../domain/events.ts"
+import { type ProjectEvent } from "../domain/project-event.ts"
 import type { ThreadId } from "../domain/ids.ts"
 import type { StdoutLine } from "../domain/process.ts"
 import type { Sha256 } from "../domain/session.ts"
 import { singleRollout, singleThread } from "../features/review-rollout.ts"
 import { codexThreadStarts } from "../format/codex.ts"
 import type { FilesUnwalked } from "../runtime/file-walk.ts"
-import type { StateFileFailed } from "../runtime/state-files.ts"
-import type { ExitInput } from "./attempt.ts"
+import type { StateFileFailed } from "../runtime/state-file-failure.ts"
+import type { ExitInput } from "./launch-plan.ts"
 import { codexHomePaths } from "./codex-home.ts"
 import type {
   SessionCapabilities,

@@ -11,14 +11,9 @@ import { FindingOverruled, RulingAdded } from "../../src/domain/events.ts"
 import { OpId, RulingId } from "../../src/domain/ids.ts"
 import { OverruledFinding, Ruling } from "../../src/domain/rulings.ts"
 import * as twoFindings from "../fixtures/clients/codex-review-two-findings.ts"
-import {
-  cli,
-  type CliRun,
-  endToEndMillis,
-  openedSession,
-  succeeded,
-  withLayout,
-} from "./production-harness.ts"
+import { cli, openedSession, succeeded } from "./production-harness-run.ts"
+import { type CliRun, withLayout } from "./production-harness-layout.ts"
+import { endToEndMillis } from "./production-harness-clients.ts"
 
 const id = (n: number) => RulingId.make(`R${String(n)}`)
 
