@@ -10,6 +10,10 @@
 //    a link, checked with fstat to be a regular file and read through that
 //    descriptor (`InspectPath`), so a FIFO is never read; a refusal
 //    publishes and appends nothing. Every later step uses these bytes.
+//    The task's path is read with a cap of one argument's limit, since
+//    every brief holds the whole task: a larger task file is refused with
+//    `TaskReviewBriefTooLarge` on the size fstat reports, before any byte
+//    is read (dogfood-18a, the owner's ruling R6).
 //    In production the paths are also inspected before the context is
 //    built, so a refusal creates no state either (correction 1, F1), and
 //    so are the configured pin and, with no log, the rules (correction 2,
@@ -19,14 +23,17 @@
 //    restore, the worktree check, the installed Codex against its pin, no
 //    non-quota hold. The holds are the log's; the shared ledger is never
 //    opened or read (correction 2, F3). Then whether the worktree is
-//    clean, or the digest of its uncommitted changes, which the intent
-//    records and the brief names (owner ruling R4, F3;
-//    worktree-uncommitted.ts): the reviewer reads the live worktree.
+//    clean, or the digest of its uncommitted changes against the revision
+//    the worktree check returned, which the intent records and the brief
+//    names, with HEAD read again after the observation's last read (owner
+//    ruling R4, F3; dogfood-18a; worktree-uncommitted.ts): the reviewer
+//    reads the live worktree, and Codex launches after the observation.
 // 3. A Codex home that is there must pass `review`'s judgment and the
 //    reviewer's login must be in it, both judged without creating
 //    anything (correction 2, F2; correction 4, F4); then the home is
 //    prepared.
-// 4. The brief is built from the task's bytes and refused when it is too
+// 4. The brief is built from the task's bytes, holding the task's text
+//    exactly as decoded (dogfood-18a ruling 4), and refused when it is too
 //    long for one argument or holds a NUL, which no argument can carry; then
 //    the copies (`task-review.<opId>.task.md`, `.include-<n>`) and the
 //    brief (`.brief.md`) are published, flat in the state directory, at
@@ -73,10 +80,9 @@ import { foldSession } from "../features/session.ts"
 import { briefFits, briefNulOffset, withoutBrief } from "../features/task-review.ts"
 import { taskReviewBrief } from "../format/task-review-brief.ts"
 import { readCodexHome } from "../runtime/codex-home.ts"
-import { type InspectPath, inspectPath } from "../runtime/file-presence.ts"
-import { startGit } from "../runtime/git.ts"
+import { type InspectedPath, type InspectPath, inspectPath } from "../runtime/file-presence.ts"
+import { startGit, startGitBytes } from "../runtime/git.ts"
 import { entryPresent } from "../runtime/test-launch-files.ts"
-import { readWorktreeEntry } from "../runtime/worktree-entries.ts"
 import { strictText, utf8Bytes } from "./client-output.ts"
 import { codexHomePaths, codexLoginCommand } from "./codex-home.ts"
 import {
@@ -95,6 +101,7 @@ import { readConfiguration } from "./production-target.ts"
 import { type SessionCapabilities, type SessionSettings, WorktreeUnready } from "./session-context.ts"
 import { gitHomePath } from "./git-home.ts"
 import { recordedTaskReview, type TaskReviewFiles, taskReviewFilesOf } from "./task-review-record.ts"
+import { readWorktreeEntry } from "./worktree-entries.ts"
 import { type ReadUncommitted, readUncommittedWith } from "./worktree-uncommitted.ts"
 
 /** The capabilities a task review runs over: a session command's that it uses, and the path inspection. */
@@ -138,7 +145,8 @@ const reviewer = defaultRoleClients[Roles.Reviewer]
  * Runs `task review` (see the module comment) and returns its
  * `TaskReviewRecorded`. Fails with `NotARegularFile`, `PathUnreadable`,
  * `CodexPinUnverified`, `CommandRefused`, `GitCommandFailed`,
- * `GitOutputUndecodable`, `CodexHomeRefused`,
+ * `GitOutputUndecodable`, `UncommittedEntryUnreadable`,
+ * `WorktreeHeadMoved`, `CodexHomeRefused`,
  * `CodexLoginMissing`, `FileNotUtf8`, `TaskReviewBriefTooLarge` or
  * `TaskReviewBriefHasNul` before
  * anything is published or appended, and with any capability's failure,
@@ -148,9 +156,9 @@ export const taskReview = (context: TaskReviewContext, options: TaskReviewOption
   Effect.scoped(
     Effect.gen(function* () {
       yield* context.capabilities.lock
-      const task = yield* regularFile(context.capabilities.inspectPath, options.taskFile)
+      const task = yield* taskFileOf(context.capabilities.inspectPath, options.taskFile)
       const includes = yield* Effect.forEach(options.includes, (include) =>
-        regularFile(context.capabilities.inspectPath, include),
+        regularFile(context.capabilities.inspectPath(include)),
       )
       const read = yield* readLog(context.capabilities.log)
       const allowed = yield* allowedOn(context, read)
@@ -188,11 +196,21 @@ export const productionTaskReview = (
   configPath: string,
   environment: Readonly<Record<string, string | undefined>>,
   options: TaskReviewOptions,
-) =>
+) => productionTaskReviewWith(inspectPath)(configPath, environment, options)
+
+/**
+ * {@link productionTaskReview} with its path inspection `inspect`, used
+ * both before the context is built and by {@link taskReview}, so a test
+ * can see that the check before anything is built inspects the task with
+ * the cap and never reads an oversized task (finding F1 of review
+ * mx8f6qdx-g884kb).
+ */
+export const productionTaskReviewWith =
+  (inspect: InspectPath) =>
+  (configPath: string, environment: Readonly<Record<string, string | undefined>>, options: TaskReviewOptions) =>
   Effect.gen(function* () {
-    yield* Effect.forEach([options.taskFile, ...options.includes], (path) => regularFile(inspectPath, path), {
-      discard: true,
-    })
+    yield* taskFileOf(inspect, options.taskFile)
+    yield* Effect.forEach(options.includes, (path) => regularFile(inspect(path)), { discard: true })
     const { pins, stateDir } = yield* readConfiguration(configPath)
     yield* Effect.fromResult(requireVerifiedPin(pins[reviewer]))
     if (!(yield* entryPresent(`${stateDir}/${logFileName}`))) {
@@ -200,9 +218,11 @@ export const productionTaskReview = (
       yield* requireAllowed(new TaskReview(), state, { ...ownerChecks(false, []), provider: reviewer, pinMatches: true })
     }
     const built = yield* productionWithoutLedger(configPath, environment)
-    const readUncommitted = readUncommittedWith(startGit, readWorktreeEntry)(gitHomePath(built.settings.stateDir))
+    const readUncommitted = readUncommittedWith(startGit, startGitBytes, readWorktreeEntry)(
+      gitHomePath(built.settings.stateDir),
+    )
     return yield* taskReview(
-      { capabilities: { ...built.capabilities, inspectPath, readUncommitted }, settings: built.settings },
+      { capabilities: { ...built.capabilities, inspectPath: inspect, readUncommitted }, settings: built.settings },
       options,
     )
   })
@@ -242,12 +262,12 @@ interface RegularFile {
 
 /**
  * Step 1: the path made absolute and resolved, with the bytes of the
- * regular file there, read once (coordinator's ruling R1);
- * `NotARegularFile` otherwise. Every later step uses these bytes, so the
- * path is never opened again.
+ * regular file there, read once (coordinator's ruling R1), as
+ * `inspected` found them; `NotARegularFile` otherwise. Every later step
+ * uses these bytes, so the path is never opened again.
  */
-const regularFile = (inspect: InspectPath, path: string) =>
-  Effect.flatMap(inspect(path), (found) =>
+const regularFile = <E>(inspected: Effect.Effect<InspectedPath, E>) =>
+  Effect.flatMap(inspected, (found) =>
     Option.match(found.bytes, {
       onNone: () => Effect.fail(new NotARegularFile({ path: found.path })),
       onSome: (bytes): Effect.Effect<RegularFile> => Effect.succeed({ path: found.path, bytes }),
@@ -255,9 +275,25 @@ const regularFile = (inspect: InspectPath, path: string) =>
   )
 
 /**
+ * Step 1 for the task's path: {@link regularFile} read with the cap
+ * {@link maxBriefBytes}, since every brief holds the whole task (the
+ * owner's ruling R6 on review mx8eleha-9lq3ss, F1). A larger task file is
+ * refused with `TaskReviewBriefTooLarge` on the size fstat reports,
+ * before any byte is read, decoded or published; include paths and
+ * `task status` read without a cap.
+ */
+const taskFileOf = (inspect: InspectPath, path: string) =>
+  regularFile(
+    Effect.catchTag(inspect(path, maxBriefBytes), "FileTooLarge", (tooLarge) =>
+      Effect.fail(new TaskReviewBriefTooLarge({ bytes: tooLarge.bytes, limit: tooLarge.limit })),
+    ),
+  )
+
+/**
  * Step 2: the configured pin, then the rules of `TaskReview` on the log as
  * read; the worktree's HEAD and path once they allow it, and what it holds
- * beyond HEAD (owner ruling R4, F3). The holds are
+ * beyond that HEAD, the revision the worktree check returned (owner ruling
+ * R4, F3; dogfood-18a ruling 3). The holds are
  * the log's own (`holdsOf`), with no quota release by ledger readings:
  * the rules refuse only a hold that is not a quota hold, and the ledger
  * can release only quota holds, so the ledger is never read and a busy or
@@ -280,7 +316,7 @@ const allowedOn = (context: TaskReviewContext, read: LogRead) =>
     yield* requireAllowed(command, state, checks)
     const head = yield* Effect.mapError(Effect.fromResult(worktree.verdict), (reason) => new WorktreeUnready({ reason }))
     const recorded = yield* Effect.fromOption(recordedWorktree(read.events))
-    const uncommitted = yield* context.capabilities.readUncommitted(recorded)
+    const uncommitted = yield* context.capabilities.readUncommitted(recorded, head)
     return { head, worktree: recorded.path, uncommitted }
   })
 
@@ -309,7 +345,9 @@ interface Staged {
  * are the bytes the copy is published with, and refused with
  * `TaskReviewBriefTooLarge` when it does not fit one argument and with
  * `TaskReviewBriefHasNul` when it holds a NUL, which no argument can
- * carry (correction 1, finding F3). Nothing is published yet.
+ * carry (correction 1, finding F3). A task file too large for any brief
+ * was refused in step 1, unread (the owner's ruling R6). Nothing is
+ * published yet.
  */
 const stagedReview = (input: StageInput) =>
   Effect.gen(function* () {

@@ -76,6 +76,41 @@ The first slice of `tl task review` (dogfood-17): log format levels,
   that the file is absent.
 - CLI: `next` lists `task review <task file>` first, judged with
   Codex's pin.
+- Task review's worktree record (dogfood-18a). The digest of a dirty
+  worktree is now the SHA-256 of one JSON object:
+  `{"diffSha256": <d>, "untracked": [[<path>, <description>], ...]}`.
+  `<d>` is the lowercase hexadecimal SHA-256 of the bytes that the
+  tracked diff printed, never decoded. The diff is
+  `git diff --binary --no-renames --no-ext-diff --no-textconv --no-color <head>`
+  with a final `--` argument, where `<head>` is the revision the
+  worktree check returned. Each untracked path git listed is described
+  in git's order as `file plain <sha256>`, `file executable <sha256>`,
+  `link <sha256 of the link text>` or `other`. The digest differs from
+  the first slice's for the same changes. A tracked diff with bytes that
+  are not UTF-8 no longer refuses the review; a path that is not UTF-8
+  still does.
+- Task review refuses, before anything is published or appended, an
+  untracked entry it cannot record (`UncommittedEntryUnreadable`, with
+  the path relative to the worktree and `absent` or the reader's
+  reason). It also refuses a HEAD that is no longer the checked
+  revision after the observation's last read (`WorktreeHeadMoved`, with
+  both revisions). `WorktreeClean` means `git status` printed nothing;
+  neither record proves two reviewers saw the same files.
+- The task-review brief holds the task's text exactly as decoded, with
+  its trailing whitespace and final newlines. Only a task of zero bytes
+  is shown as `(empty)`. The 131071-byte limit is measured on that
+  brief. The other briefs do not change. A task file whose own bytes
+  exceed that limit cannot fit any brief: it is refused with
+  `TaskReviewBriefTooLarge` on the size `fstat` reports on its open
+  descriptor, before any byte is read, so a task file whose size on the
+  open descriptor already exceeds the limit is never read. A file within
+  the limit is read; one that grows after that check is read whole and
+  then refused on the bytes read. Include files and `task status` read files of
+  any size, as before.
+- The task-review brief tells the reviewer that it reads the live
+  worktree, and names the revision and whether the worktree was clean
+  as what tarlatan observed when the review began, which the worktree
+  may no longer match.
 
 The second slice of agent-run tests (dogfood-11): test commands in the
 configuration, the profile, the launch and the briefs.

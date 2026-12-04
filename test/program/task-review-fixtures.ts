@@ -1,27 +1,33 @@
 // Test helper: what the task review's Program tests share (dogfood-17): the
 // task review's context over the session harness with the production path
 // inspection, `task status`'s context over the same reads, the files a
-// review leaves in the state directory, and the task review's events in
-// the log.
-import { Array as Arr, Effect, Schema, String as Str } from "effect"
+// review leaves in the state directory, the task review's events in the
+// log, and the assertion that a review was refused before it published,
+// appended or launched anything.
+import { expect } from "@effect/vitest"
+import { Array as Arr, Effect, Exit, Schema, String as Str } from "effect"
 import { readdirSync } from "node:fs"
+import { Clients } from "../../src/domain/clients.ts"
 import {
   type ProjectEvent,
   TaskReviewIntended,
   TaskReviewLaunched,
   TaskReviewRecorded,
+  Waived,
   WorktreeClean,
 } from "../../src/domain/events.ts"
+import { WaiverId } from "../../src/domain/ids.ts"
 import { type TaskReviewContext, taskReview } from "../../src/program/task-review.ts"
 import type { TaskStatusContext } from "../../src/program/task-status.ts"
 import { type ReadUncommitted, readUncommittedWith } from "../../src/program/worktree-uncommitted.ts"
 import { inspectPath } from "../../src/runtime/file-presence.ts"
-import { startGit } from "../../src/runtime/git.ts"
+import { startGit, startGitBytes } from "../../src/runtime/git.ts"
 import { readRegularFile } from "../../src/runtime/regular-file-read.ts"
-import { readWorktreeEntry } from "../../src/runtime/worktree-entries.ts"
+import { readWorktreeEntry } from "../../src/program/worktree-entries.ts"
 import { emptyHome } from "../runtime/git-repo.ts"
 import type { ClientScript } from "../fixtures/clients/fake-client.ts"
 import { eventsOf, type Harness } from "./session-harness.ts"
+import { append, failsWith } from "./session-steps.ts"
 
 /**
  * A reading of the worktree that runs no git and finds it clean: the
@@ -31,7 +37,7 @@ import { eventsOf, type Harness } from "./session-harness.ts"
 export const cleanWorktree: ReadUncommitted = () => Effect.succeed(new WorktreeClean())
 
 /** The production reading of what the worktree holds beyond HEAD, run with the test's empty git home. */
-export const realUncommitted: ReadUncommitted = readUncommittedWith(startGit, readWorktreeEntry)(emptyHome)
+export const realUncommitted: ReadUncommitted = readUncommittedWith(startGit, startGitBytes, readWorktreeEntry)(emptyHome)
 
 /**
  * The task review's context over `harness`: its capabilities and settings,
@@ -75,3 +81,22 @@ const isTaskReviewEvent = (event: ProjectEvent) =>
 
 /** The task review events in the log, in order. */
 export const taskReviewEvents = (harness: Harness) => Effect.map(eventsOf(harness), Arr.filter(isTaskReviewEvent))
+
+/**
+ * Asserts that `run` fails with an error `guard` accepts and leaves the
+ * log, the state directory's task review files and the trace's
+ * publications as they were, a Codex waiver armed before it included,
+ * and launches nothing.
+ */
+export const refusedBefore = (harness: Harness, run: Effect.Effect<unknown, unknown>, guard: (error: unknown) => boolean) =>
+  Effect.gen(function* () {
+    yield* append(harness, [new Waived({ provider: Clients.Codex, waiverId: WaiverId.make("w-armed") })])
+    const before = yield* eventsOf(harness)
+    const exit = yield* Effect.exit(run)
+    expect(Exit.isFailure(exit)).toBe(true)
+    failsWith(exit, guard)
+    expect(yield* eventsOf(harness)).toEqual(before)
+    expect(taskReviewFileNames(harness)).toEqual([])
+    expect(Arr.filter(harness.trace, (entry) => entry.kind === "publish" || entry.kind === "log")).toEqual([])
+    expect(harness.client.launches).toEqual([])
+  })

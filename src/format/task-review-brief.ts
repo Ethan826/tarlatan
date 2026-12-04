@@ -1,8 +1,12 @@
 // The brief of a task review (dogfood-17 owner ruling 4; design "The
 // task-review brief"): its own lead sentence, where the reviewer may read
-// (only the working directory, the supervisor worktree, and the include
-// copies), the stop rule for a denied effect, the design's five
-// questions, the task's text from the copy tarlatan published, the
+// (only the working directory, the live supervisor worktree, and the
+// include copies) and what tarlatan observed of that worktree when the
+// review began, its HEAD and whether it was clean, named as an
+// observation the worktree may no longer match (the owner's ruling R6 on
+// review mx8eleha-9lq3ss, F2), the stop rule for a denied effect, the design's five
+// questions, the task's text from the copy tarlatan published, exactly as
+// decoded (dogfood-18a ruling 4), the
 // include copies' paths, and the findings block format the review brief
 // ends with. It does no I/O and writes nothing that was not passed in,
 // apart from its own fixed wording.
@@ -70,19 +74,25 @@ export interface TaskReviewBriefInput {
   readonly task: string
   /** The include copies' paths, in the owner's order. */
   readonly includeCopies: ReadonlyArray<string>
-  /** The supervisor worktree's HEAD, which the working directory holds. */
+  /**
+   * The supervisor worktree's HEAD as the task review's observation
+   * checked it; Codex reads the live worktree afterwards (dogfood-18a, the
+   * owner's ruling R4, F3).
+   */
   readonly headRevision: Revision
-  /** Whether the worktree held changes beyond HEAD when the review began (owner ruling R4, F3). */
+  /** Whether the worktree held changes beyond HEAD when the review's observation ran (owner ruling R4, F3). */
   readonly worktree: ReviewedWorktree
 }
 
 /**
  * The task-review brief (dogfood-17 owner ruling 4): the lead sentence and
  * the fresh-session statement; where the reviewer may read, which is the
- * working directory, the supervisor worktree at `headRevision` (named as
- * HEAD plus uncommitted changes when `worktree` held any), and the
- * include copies, and nothing else; the stop rule; the five questions;
- * the task's text, without trailing whitespace, or `(empty)`; each include
+ * working directory, the live supervisor worktree, and the include
+ * copies, and nothing else, followed by what tarlatan observed when the
+ * review began: `headRevision`, clean or HEAD plus uncommitted changes as
+ * `worktree` says, which the worktree may no longer match; the stop rule; the five questions;
+ * the task's text exactly as decoded, trailing whitespace included, or
+ * `(empty)` for a task of zero bytes (dogfood-18a ruling 4); each include
  * copy's path as a JSON string, so a newline cannot pass for another
  * entry, or `None.`; and the reply, which ends with the
  * {@link findingsBlockFormat}. Paragraphs are joined by blank lines and the
@@ -106,24 +116,32 @@ export const taskReviewBrief = (input: TaskReviewBriefInput): string =>
 const section = (heading: string, body: string) => `## ${heading}${paragraphBreak}${body}`
 
 /**
- * Where the reviewer reads: the worktree at `head`, or at `head` plus
- * uncommitted changes when it held any (owner ruling R4, F3), and the
- * include copies, read-only.
+ * Where the reviewer reads: the live worktree, as it is when read, and the
+ * include copies, read-only; then what tarlatan observed when the review
+ * began, `head` clean or `head` plus uncommitted changes (owner ruling R4,
+ * F3), which the worktree may no longer match (the owner's ruling R6 on
+ * review mx8eleha-9lq3ss, F2).
  */
 const readScope = (head: Revision, worktree: ReviewedWorktree) =>
-  `The working directory is the repository's supervisor worktree at\n` +
-  `${worktreeText(head, worktree)}. Read only inside it and the include files listed\n` +
-  "below, and nothing else. Change nothing."
+  "The working directory is the repository's supervisor worktree, which you\n" +
+  "read live, as it is now. Read only inside it and the include files listed\n" +
+  "below, and nothing else. Change nothing.\n" +
+  "When this review began, tarlatan observed the worktree at\n" +
+  `${observedText(head, worktree)}. It may have changed since.`
 
-/** The worktree's revision, with the uncommitted changes named when it held any. */
-const worktreeText = (head: Revision, worktree: ReviewedWorktree) =>
+/** The observed revision, with the worktree's state then: clean, or HEAD plus uncommitted changes. */
+const observedText = (head: Revision, worktree: ReviewedWorktree) =>
   Match.valueTags(worktree, {
-    WorktreeClean: () => `revision ${head}`,
+    WorktreeClean: () => `revision ${head}, clean`,
     WorktreeUncommitted: () => `revision ${head}, HEAD plus uncommitted changes`,
   })
 
-/** The task's text without trailing whitespace, or a mark if empty. */
-const taskText = (task: string) => (String.isEmpty(String.trimEnd(task)) ? emptyText : String.trimEnd(task))
+/**
+ * The task's text exactly as decoded, trailing whitespace, final newlines
+ * and a byte order mark kept, so the reviewer reads the bytes the copy
+ * holds (dogfood-18a ruling 4); only a task of zero bytes is `(empty)`.
+ */
+const taskText = (task: string) => (String.isEmpty(task) ? emptyText : task)
 
 /** The include copies' paths, one per line, or the statement that there are none. */
 const includesText = (copies: ReadonlyArray<string>) =>

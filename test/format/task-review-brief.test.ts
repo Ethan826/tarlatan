@@ -27,10 +27,24 @@ describe("taskReviewBrief", () => {
     expect(brief).toContain("You work in a fresh session")
   })
 
-  it("restricts reading to the worktree at its HEAD and the include files, and carries the stop rule", () => {
-    expect(brief).toContain(`supervisor worktree at\nrevision ${head}. Read only inside it and the include files listed`)
+  // The owner's ruling R6 on review mx8eleha-9lq3ss, F2: the reviewer reads
+  // the live worktree, and the revision and clean state are named as what
+  // tarlatan observed when the review began, not as the checkout now.
+  it("restricts reading to the live worktree and the include files, and carries the stop rule", () => {
+    expect(brief).toContain(
+      "## Where you read\n\nThe working directory is the repository's supervisor worktree, which you\n" +
+        "read live, as it is now. Read only inside it and the include files listed\n" +
+        "below, and nothing else. Change nothing.\n",
+    )
     expect(brief).toContain("quote the denial\nin your reply and stop.")
     expect(brief).not.toContain("uncommitted")
+  })
+
+  it("names the revision and the clean state as observed when the review began", () => {
+    expect(brief).toContain(
+      `When this review began, tarlatan observed the worktree at\nrevision ${head}, clean. It may have changed since.\n\n`,
+    )
+    expect(brief).not.toContain("supervisor worktree at\nrevision")
   })
 
   it("says a tool's failed temporary or cache write, with the command's result printed, is not a denial (owner, 2026-12-03)", () => {
@@ -51,7 +65,10 @@ describe("taskReviewBrief", () => {
       headRevision: head,
       worktree: new WorktreeUncommitted({ changesSha256: Sha256.make("d".repeat(64)) }),
     })
-    expect(dirty).toContain(`supervisor worktree at\nrevision ${head}, HEAD plus uncommitted changes. Read only inside it`)
+    expect(dirty).toContain(
+      "When this review began, tarlatan observed the worktree at\n" +
+        `revision ${head}, HEAD plus uncommitted changes. It may have changed since.`,
+    )
   })
 
   it("asks the five questions in order", () => {
@@ -61,13 +78,13 @@ describe("taskReviewBrief", () => {
     expect([...starts.map(at)].sort((a, b) => a - b)).toEqual(starts.map(at))
   })
 
-  it("embeds the task without trailing whitespace and names each include copy as a JSON string", () => {
-    expect(brief).toContain("## Task\n\n# Task\n\nAdd a greeting.\n\n## Include files")
+  it("embeds the task with its trailing whitespace and names each include copy as a JSON string", () => {
+    expect(brief).toContain("## Task\n\n# Task\n\nAdd a greeting.\n\n\n\n## Include files")
     expect(brief).toContain('- "/state/task-review.op-1.include-1"\n- "/state/task-review.op-1.include-2"')
   })
 
   it("says None. with no include, and (empty) for an empty task", () => {
-    const bare = taskReviewBrief({ task: " \n", includeCopies: [], headRevision: head, worktree: new WorktreeClean() })
+    const bare = taskReviewBrief({ task: "", includeCopies: [], headRevision: head, worktree: new WorktreeClean() })
     expect(bare).toContain("## Task\n\n(empty)\n\n")
     expect(bare).toContain("## Include files\n\nNone.\n\n")
   })

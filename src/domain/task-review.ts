@@ -1,8 +1,10 @@
 // What a task review refuses with and what `tl task status` reports
 // (dogfood-17 owner rulings 3 and 5). A task review refuses, before it
 // publishes or appends anything, a task or include path that is not a
-// regular file, a brief too long for one argument, and a brief holding a
-// NUL, which no argument can carry. `task status`
+// regular file, a brief too long for one argument, a brief holding a
+// NUL, which no argument can carry, an untracked entry of the worktree it
+// cannot record, and a HEAD that moved while the worktree was observed
+// (dogfood-18a). `task status`
 // reports, for a task path, every review recorded against each digest the
 // path's bytes had, the current digest first: complete reviews with their
 // outcome, whether it is usable, their files and whether each is intact,
@@ -38,7 +40,11 @@ export class NotARegularFile extends Schema.TaggedError<NotARegularFile>()("NotA
 /**
  * The task review's brief is `bytes` long in UTF-8, more than the
  * `limit` ({@link maxBriefBytes}) one argument may hold (owner ruling 3,
- * step 4). Nothing was published or appended.
+ * step 4). When the task file's own bytes already exceed the limit,
+ * `bytes` is the task file's size as fstat reported it on the open
+ * descriptor, before any byte was read or decoded (dogfood-18a, the
+ * owner's ruling R6 on review mx8eleha-9lq3ss, F1). Nothing was published
+ * or appended.
  */
 export class TaskReviewBriefTooLarge extends Schema.TaggedError<TaskReviewBriefTooLarge>()(
   "TaskReviewBriefTooLarge",
@@ -56,15 +62,41 @@ export class TaskReviewBriefHasNul extends Schema.TaggedError<TaskReviewBriefHas
   offset: Schema.Int,
 }) {}
 
+/**
+ * An untracked entry that git listed in the supervisor worktree could not
+ * be recorded by its contents (dogfood-18a ruling 2): `path` is relative
+ * to the worktree, as git listed it; `reason` is `absent` when nothing was
+ * there by the time it was read, and the entry reader's reason otherwise.
+ * Nothing was published or appended.
+ */
+export class UncommittedEntryUnreadable extends Schema.TaggedError<UncommittedEntryUnreadable>()(
+  "UncommittedEntryUnreadable",
+  { path: Schema.String, reason: Schema.String },
+) {}
+
+/**
+ * The supervisor worktree's HEAD was `recorded` when its observation
+ * began, the revision the worktree check returned, and `now` after the
+ * observation's last read (dogfood-18a ruling 3): the changes recorded may
+ * belong to neither revision. Nothing was published or appended.
+ */
+export class WorktreeHeadMoved extends Schema.TaggedError<WorktreeHeadMoved>()("WorktreeHeadMoved", {
+  recorded: Revision,
+  now: Revision,
+}) {}
+
 /** One file a task review published, and whether it is there with its recorded SHA-256. */
 export const FileIntegrity = Schema.Struct({ path: Schema.String, intact: Schema.Boolean })
 /** One file's integrity; see {@link FileIntegrity}. */
 export type FileIntegrity = typeof FileIntegrity.Type
 
 /**
- * A task review with its record: its operation, the copy and HEAD it
- * reviewed, whether the worktree held HEAD alone or HEAD plus uncommitted
- * changes (owner ruling R4, F3), its outcome and whether that outcome is usable for a reviewer
+ * A task review with its record: its operation, the copy it reviewed,
+ * the revision checked during the worktree observation and whether the
+ * worktree then held that revision alone or it plus uncommitted changes
+ * (owner ruling R4, F3), as `TaskReviewIntended` records them; not a
+ * record of the HEAD Codex read, since Codex launches afterwards on the
+ * live worktree. Then its outcome and whether that outcome is usable for a reviewer
  * (`Success` or `ChangesRequested`), how many findings it recorded (none
  * when it recorded no findings), its rollout record, and each of its
  * files with its integrity: the task copy, each include copy, the brief,

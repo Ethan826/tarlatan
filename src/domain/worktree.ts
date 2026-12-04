@@ -195,6 +195,17 @@ export class PathUnreadable extends Schema.TaggedError<PathUnreadable>()(
 ) {}
 
 /**
+ * The regular file at `path` holds `bytes`, more than the `limit` its
+ * reader was given (dogfood-18a, the owner's ruling R6): measured by
+ * fstat(2) on the open descriptor before any byte was read, or, for a file
+ * that grew after that fstat, on the bytes read.
+ */
+export class FileTooLarge extends Schema.TaggedError<FileTooLarge>()(
+  "FileTooLarge",
+  { path: GitText, bytes: Schema.Int, limit: Schema.Int },
+) {}
+
+/**
  * A git command could not run, exited non-zero, or printed bytes that are
  * not valid UTF-8 (review finding B17; `stderr` then names that). `exitCode`
  * is none when git did not start or was ended by a signal.

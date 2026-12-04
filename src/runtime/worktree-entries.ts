@@ -1,6 +1,11 @@
 // What is on disk at one entry of the snapshot's tree (plan A2, "Snapshot
-// identity and raw checks"). `lstat` decides the kind without following a
-// link at the path itself: a symbolic link gives its link text through
+// identity and raw checks"). `lstat` reads the kind without following a
+// link at the path itself, `entryKindOf` decodes it here in Runtime (the
+// owner's ruling R4 on review mx8e5h5t-2yddoz, F2), and the action for
+// that kind comes from the decision injected (Features' `entryActionOf`;
+// dogfood-18a, the owner's ruling R2 on review mx8dflux-faovhs), which
+// this adapter carries out
+// and does not make: a symbolic link gives its link text through
 // `readlink`, and its target is never opened or inspected; a regular file
 // is opened with O_NOFOLLOW, so a link swapped in at the final component
 // after the `lstat` fails rather than being followed, and its bytes and
@@ -14,8 +19,10 @@
 // staging and these reads would redirect them. These observations assume
 // the assisted rung's quiescence, with no concurrent writer in the
 // worktree; they do not defend against one.
-import { Array as Arr, Data, Effect, Predicate } from "effect"
+import { Array as Arr, Data, Effect, Match, Predicate } from "effect"
 import { closeSync, constants, fstatSync, lstatSync, openSync, readFileSync, readlinkSync } from "node:fs"
+import type { EntryAction, EntryKind } from "../domain/entry-action.ts"
+import { entryKindOf } from "./entry-kind.ts"
 
 /** A regular file's raw bytes and whether its owner-execute bit is set. */
 export class RegularRead extends Data.TaggedClass("RegularRead")<{
@@ -59,18 +66,30 @@ const absentCodes: ReadonlyArray<string> = ["ENOENT", "ENOTDIR"]
 const asBytes = { encoding: "buffer" } as const
 
 /**
- * The production {@link ReadWorktreeEntry}: `lstat`, then `readlink` for a
- * link, an O_NOFOLLOW read for a regular file, and nothing for any other
- * kind. Each guards the final component only.
+ * The {@link ReadWorktreeEntry} that runs `lstat`, decodes its result
+ * into an {@link EntryKind} (`entryKindOf`, the owner's ruling R4 on
+ * review mx8e5h5t-2yddoz, F2) and carries out the action `actionOf` gives
+ * for that kind: `readlink` for `ReadLinkText`, an O_NOFOLLOW read for
+ * `OpenRegularFile` and nothing for `RecordOther` (dogfood-18a, the
+ * owner's ruling R2 on review mx8dflux-faovhs). Features' `entryActionOf`
+ * decides; this adapter holds no decision of its own beyond the `fstat`
+ * re-check after the open. Each guards the final component only.
  */
-export const readWorktreeEntry: ReadWorktreeEntry = (path) =>
-  Effect.catch(readingAt(path), (cause) => Effect.succeed(failedReading(cause)))
+export const readWorktreeEntryWith =
+  (actionOf: (kind: EntryKind) => EntryAction): ReadWorktreeEntry =>
+  (path) =>
+    Effect.catch(readingAt(actionOf, path), (cause) => Effect.succeed(failedReading(cause)))
 
-/** The reading by the kind `lstat` reports; a thrown value is the failure. */
-const readingAt = (path: string): Effect.Effect<WorktreeEntryReading, unknown> =>
-  Effect.flatMap(attempt(() => lstatSync(path)), (stats) => {
-    if (stats.isSymbolicLink()) return attempt(() => new LinkRead({ text: readlinkSync(path, asBytes) }))
-    return stats.isFile() ? regularAt(path) : Effect.succeed(new OtherRead())
+/** The reading by the action for the kind `lstat` reports; a thrown value is the failure. */
+const readingAt = (actionOf: (kind: EntryKind) => EntryAction, path: string): Effect.Effect<WorktreeEntryReading, unknown> =>
+  Effect.flatMap(attempt(() => lstatSync(path)), (stats) => carriedOut(path, actionOf(entryKindOf(stats.mode))))
+
+/** Carries out `action` at `path`; only `OpenRegularFile` opens anything. */
+const carriedOut = (path: string, action: EntryAction): Effect.Effect<WorktreeEntryReading, unknown> =>
+  Match.valueTags(action, {
+    ReadLinkText: () => attempt((): WorktreeEntryReading => new LinkRead({ text: readlinkSync(path, asBytes) })),
+    OpenRegularFile: () => regularAt(path),
+    RecordOther: () => Effect.succeed(new OtherRead()),
   })
 
 /** A regular file read through one O_NOFOLLOW descriptor, closed afterwards. */

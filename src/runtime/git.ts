@@ -5,22 +5,30 @@
 // `cleanGitWith`, or through `pinnedGitWith`, which adds the recorded
 // `GIT_DIR`, `GIT_WORK_TREE` and `GIT_COMMON_DIR` of one worktree, or
 // through `snapshotGitWith`, which adds `GIT_INDEX_FILE` to that (plan A2,
-// "Snapshot identity and raw checks"). This is the one module that starts a process for git
-// (`test/runtime/git-process-gate.test.ts`). `--no-verify` is not applied
-// here. git's stdout and stderr are read to their end, with no bound
-// (dogfood-15), and decoded as strict UTF-8 (review finding B17): bytes
-// that are not UTF-8 fail the run rather than turning into U+FFFD, which
-// could collide with a genuine U+FFFD path.
-import { Effect, Option } from "effect"
+// "Snapshot identity and raw checks"). This is the one module that starts
+// a process for git (`test/runtime/git-process-gate.test.ts`), through one
+// `spawn` call that the text and raw runners share. `--no-verify` is not
+// applied here. git-child.ts reads the output to its end, with no bound
+// (dogfood-15): the text runner decodes it as strict UTF-8 (review finding
+// B17), never as U+FFFD, which could collide with a genuine U+FFFD path;
+// the raw runner keeps stdout as bytes (dogfood-18a ruling 1).
+import type { Effect } from "effect"
 import { spawn } from "node:child_process"
-import { GitCommandFailed } from "../domain/worktree.ts"
-import { type ChildNotStarted, type DrainableChild, type DrainedChild, drainChild, drainedStdio, endingOf, type KeptBytes } from "./child-output.ts"
-import { strictUtf8 } from "./strict-utf8.ts"
+import type { GitCommandFailed } from "../domain/worktree.ts"
+import { type DrainableChild, drainedStdio } from "./child-output.ts"
+import { readGitChild, readGitChildBytes } from "./git-child.ts"
 
 /** What a finished git command printed and its exit code. */
 export interface GitOutput {
   readonly exitCode: number
   readonly stdout: string
+  readonly stderr: string
+}
+
+/** What a finished git command printed, stdout as raw bytes and stderr decoded, and its exit code. */
+export interface GitBytesOutput {
+  readonly exitCode: number
+  readonly stdout: Uint8Array
   readonly stderr: string
 }
 
@@ -50,20 +58,22 @@ export interface GitInvocation {
 export type StartGit = (invocation: GitInvocation) => Effect.Effect<GitOutput, GitCommandFailed>
 
 /**
+ * Runs git with `args` in directory `cwd` and returns stdout as the bytes
+ * git printed (dogfood-18a ruling 1). Succeeds with any exit code; fails
+ * with {@link GitCommandFailed} only when git could not start, a signal
+ * ended it, or its stderr is not UTF-8, exactly as {@link RunGit} does.
+ */
+export type RunGitBytes = (cwd: string, args: ReadonlyArray<string>) => Effect.Effect<GitBytesOutput, GitCommandFailed>
+
+/** Starts git for one {@link GitInvocation}, with the success and failure rules of {@link RunGitBytes}. */
+export type StartGitBytes = (invocation: GitInvocation) => Effect.Effect<GitBytesOutput, GitCommandFailed>
+
+/**
  * git's empty tree. As `GIT_ATTR_SOURCE` it makes git read
  * `.gitattributes` from an empty tree, so no filter declared there runs
  * (design "Git probes", git 2.50.1).
  */
 export const emptyTree = "4b825dc642cb6eb9a060e54bf8d69288fbe24904"
-
-/**
- * The `stderr` of the {@link GitCommandFailed} for a run that printed
- * bytes which are not UTF-8 (review finding B17).
- */
-export const undecodableOutput = "git printed output that is not valid UTF-8"
-
-/** Every byte git prints is kept: its output has no bound (dogfood-15, owner ruling 3). */
-const keepEveryByte: KeptBytes = Option.none()
 
 /**
  * The `-c` overrides that precede every command: no hooks, no fsmonitor
@@ -90,34 +100,29 @@ export const cleanGitEnvironment = (home: string): Readonly<Record<string, strin
 })
 
 /**
- * Starts `git` through `spawn` with exactly the invocation's environment,
- * in tarlatan's own process group, and reads stdout and stderr to their
- * end as raw bytes, keeping every byte, however much git prints
- * (dogfood-15, owner rulings 1 and 3: no output bound, so nothing ever
- * signals git). Each stream's bytes are joined, then decoded once as
- * strict UTF-8, a leading byte order mark kept, so a character split
- * across chunks decodes whole. Bytes that are not UTF-8 in either stream
- * fail the run with {@link GitCommandFailed}, git's exit code and
- * {@link undecodableOutput}, before any caller sees a path or content
- * (review finding B17). A git that could not start, or that a signal from
- * another process ended, fails with no exit code. Bun 1.3.6 resolves
- * `git` on the given environment's PATH, not the parent's (checked by
+ * Starts `git` with exactly the invocation's environment, in tarlatan's
+ * own process group, and reads stdout and stderr to their end as raw
+ * bytes, keeping every byte, however much git prints (dogfood-15, owner
+ * rulings 1 and 3: no output bound, so nothing ever signals git). Each
+ * stream's bytes are joined, then decoded once as strict UTF-8, a leading
+ * byte order mark kept, so a character split across chunks decodes whole
+ * (`readGitChild`). Bytes that are not UTF-8 in either stream fail the run
+ * with {@link GitCommandFailed}, git's exit code and `undecodableOutput`,
+ * before any caller sees a path or content (review finding B17). A git
+ * that could not start, or that a signal from another process ended,
+ * fails with no exit code. Bun 1.3.6 resolves `git` on the given
+ * environment's PATH, not the parent's (checked by
  * `test/runtime/git.test.ts`).
  */
-export const startGit: StartGit = ({ cwd, args, env }) =>
-  readGitChild(args, () => spawn("git", args, { cwd, env, stdio: drainedStdio }))
+export const startGit: StartGit = (invocation) => readGitChild(invocation.args, gitChild(invocation))
 
 /**
- * The output adapter of {@link startGit}: reads the git child that `start`
- * returns to its end, keeping every byte, and turns how it ended into a
- * {@link GitOutput} or a {@link GitCommandFailed} for `args`, by the rules
- * of {@link startGit}. Each stream's chunks are joined before the one
- * strict decode, never decoded chunk by chunk. {@link startGit} passes a
- * `spawn` of git; a test passes a fake child that delivers chosen chunks,
- * such as a character split between two of them.
+ * Starts `git` as {@link startGit} does, through the same process call,
+ * and returns stdout as the bytes git printed, never decoded
+ * (`readGitChildBytes`; dogfood-18a ruling 1). Only stderr is decoded,
+ * and every failure is the one {@link startGit} reports.
  */
-export const readGitChild = (args: ReadonlyArray<string>, start: () => DrainableChild) =>
-  Effect.flatMap(Effect.mapError(drainChild(start, keepEveryByte), notStarted(args)), gitOutcome(args))
+export const startGitBytes: StartGitBytes = (invocation) => readGitChildBytes(invocation.args, gitChild(invocation))
 
 /**
  * The clean runner over an injected process call: each command gets the
@@ -125,10 +130,10 @@ export const readGitChild = (args: ReadonlyArray<string>, start: () => Drainable
  * {@link cleanGitEnvironment} for `home`. `home` is an empty directory
  * the caller provides; this runner neither chooses nor checks it.
  */
-export const cleanGitWith = (start: StartGit) => (home: string): RunGit => {
-  const env = cleanGitEnvironment(home)
-  return (cwd, args) => start({ cwd, args: [...cleanGitOverrides, ...args], env })
-}
+export const cleanGitWith =
+  (start: StartGit) =>
+  (home: string): RunGit =>
+    overriddenWith(start, cleanGitEnvironment(home))
 
 /** The production git runner: {@link cleanGitWith} over {@link startGit}. */
 export const cleanGit = cleanGitWith(startGit)
@@ -186,10 +191,20 @@ export const pinnedGitEnvironment = (
 export const pinnedGitWith =
   (start: StartGit) =>
   (home: string): PinGit =>
-  (identity) => {
-    const env = pinnedGitEnvironment(home, identity)
-    return (cwd, args) => start({ cwd, args: [...cleanGitOverrides, ...args], env })
-  }
+  (identity) =>
+    overriddenWith(start, pinnedGitEnvironment(home, identity))
+
+/**
+ * The pinned runner of raw output over an injected process call
+ * (dogfood-18a ruling 1): the same environment and overrides as
+ * {@link pinnedGitWith} for `home` and the identity, with stdout returned
+ * as bytes; a tracked diff is hashed as git printed it.
+ */
+export const pinnedGitBytesWith =
+  (start: StartGitBytes) =>
+  (home: string) =>
+  (identity: RecordedGitIdentity): RunGitBytes =>
+    overriddenWith(start, pinnedGitEnvironment(home, identity))
 
 /**
  * Builds the snapshot runner for one temporary index file. Program
@@ -211,40 +226,24 @@ export const snapshotGitWith =
   (start: StartGit) =>
   (home: string) =>
   (identity: RecordedGitIdentity): SnapshotGit =>
-  (indexFile) => {
-    const env = { ...pinnedGitEnvironment(home, identity), GIT_INDEX_FILE: indexFile }
-    return (cwd, args) => start({ cwd, args: [...cleanGitOverrides, ...args], env })
-  }
+  (indexFile) =>
+    overriddenWith(start, { ...pinnedGitEnvironment(home, identity), GIT_INDEX_FILE: indexFile })
 
-/** The output of a git that exited, or the failure for one a signal ended. */
-const gitOutcome =
-  (args: ReadonlyArray<string>) =>
-  (child: DrainedChild): Effect.Effect<GitOutput, GitCommandFailed> =>
-    Option.match(child.code, {
-      onNone: () => Effect.fail(signaled(args, child)),
-      onSome: decodedWith(args, child.stdout.kept, child.stderr.kept),
-    })
+/**
+ * The one process call for git, shared by {@link startGit} and
+ * {@link startGitBytes}: `spawn` with exactly the invocation's
+ * environment, no input, and both output pipes drained.
+ */
+const gitChild =
+  ({ cwd, args, env }: GitInvocation) =>
+  (): DrainableChild =>
+    spawn("git", args, { cwd, env, stdio: drainedStdio })
 
-/** The run's output with both streams decoded, or the undecodable failure with git's exit code. */
-const decodedWith =
-  (args: ReadonlyArray<string>, stdout: Uint8Array, stderr: Uint8Array) =>
-  (exitCode: number): Effect.Effect<GitOutput, GitCommandFailed> =>
-    Option.match(Option.all({ stdout: strictUtf8(stdout), stderr: strictUtf8(stderr) }), {
-      onNone: () => Effect.fail(new GitCommandFailed({ args, exitCode: Option.some(exitCode), stderr: undecodableOutput })),
-      onSome: (streams) => Effect.succeed({ exitCode, ...streams }),
-    })
-
-/** The stderr of a git that did not exit, or {@link undecodableOutput} when it is not UTF-8. */
-const diagnostic = (stderr: Uint8Array): string => Option.getOrElse(strictUtf8(stderr), () => undecodableOutput)
-
-/** The failure for a git that could not start: no exit code, and why. */
-const notStarted = (args: ReadonlyArray<string>) => (failure: ChildNotStarted) =>
-  new GitCommandFailed({ args, exitCode: Option.none(), stderr: failure.reason })
-
-/** The failure for a git that a signal ended: how it ended, then its stderr. */
-const signaled = (args: ReadonlyArray<string>, child: DrainedChild) =>
-  new GitCommandFailed({
-    args,
-    exitCode: Option.none(),
-    stderr: `git ${endingOf(child)}\n${diagnostic(child.stderr.kept)}`,
-  })
+/** A runner over `start` that puts the clean overrides before each command's args and runs it with `env`. */
+const overriddenWith =
+  <Output>(
+    start: (invocation: GitInvocation) => Effect.Effect<Output, GitCommandFailed>,
+    env: Readonly<Record<string, string>>,
+  ) =>
+  (cwd: string, args: ReadonlyArray<string>) =>
+    start({ cwd, args: [...cleanGitOverrides, ...args], env })

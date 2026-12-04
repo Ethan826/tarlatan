@@ -31,8 +31,9 @@ import { blobId, isSha1ObjectFormat } from "../format/blob-id.ts"
 import { decodeRevParseRevision } from "../format/rev-parse.ts"
 import { snapshotGitWith, startGit, type GitOutput, type RecordedGitIdentity, type RunGit, type StartGit } from "../runtime/git.ts"
 import { sha1, snapshotArgs, withTemporaryIndex } from "../runtime/snapshot.ts"
-import { readWorktreeEntry, type WorktreeEntryReading } from "../runtime/worktree-entries.ts"
+import type { WorktreeEntryReading } from "../runtime/worktree-entries.ts"
 import { preflight } from "./snapshot-preflight.ts"
+import { readWorktreeEntry } from "./worktree-entries.ts"
 import { listed, stepFailed, succeeded } from "./snapshot-steps.ts"
 
 /** Where a snapshot is taken. */

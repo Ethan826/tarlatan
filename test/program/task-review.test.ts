@@ -8,7 +8,7 @@
 // anything is published or appended (dogfood-17 correction 1). A review while a session is open leaves the session's state
 // and line as they were.
 import { describe, expect, it } from "@effect/vitest"
-import { Array as Arr, Effect, Exit, Formatter, Option, Schema } from "effect"
+import { Array as Arr, Effect, Formatter, Option, Schema } from "effect"
 import {
   chmodSync,
   existsSync,
@@ -29,7 +29,6 @@ import {
   TaskReviewIntended,
   TaskReviewLaunched,
   TaskReviewRecorded,
-  Waived,
   type ReviewedWorktree,
   WorktreeClean,
   WorktreeUncommitted,
@@ -42,7 +41,7 @@ import { taskStatus } from "../../src/features/task-review.ts"
 import { renderTaskStatus } from "../../src/format/task-status.ts"
 import { CodexPinUnverified } from "../../src/domain/profiles.ts"
 import { qualifiedFindingId } from "../../src/domain/findings.ts"
-import { ThreadId, WaiverId } from "../../src/domain/ids.ts"
+import { ThreadId } from "../../src/domain/ids.ts"
 import { LedgerBusy, type LedgerStore } from "../../src/domain/ledger.ts"
 import { ChangesRequested, Crashed, Success, Unclassified } from "../../src/domain/outcomes.ts"
 import { RestoreIncomplete } from "../../src/domain/restore.ts"
@@ -80,10 +79,11 @@ import {
   started,
   withHarness,
 } from "./session-harness.ts"
-import { append, failsWith, opened } from "./session-steps.ts"
+import { opened } from "./session-steps.ts"
 import {
   cleanWorktree,
   realUncommitted,
+  refusedBefore,
   reviewContext,
   reviewedTask,
   taskReviewEvents,
@@ -164,7 +164,7 @@ const recordsInOrder = (harness: Harness) =>
     expect(readFileSync(`${stem}.handoff.md`, "utf8")).toBe(findingsReviewMessage)
     expect(readFileSync(`${stem}.findings-draft.md`, "utf8")).toContain(qualifiedFindingId(opId, "F1"))
     const brief = readFileSync(`${stem}.brief.md`, "utf8")
-    expect(brief).toContain(`## Task\n\nAdd a greeting.\n\n`)
+    expect(brief).toContain(`## Task\n\n${taskText}\n\n## Include files`)
     expect(brief).toContain(`- ${JSON.stringify(`${stem}.include-1`)}`)
     expect(brief).not.toContain(include)
     expect(Arr.last(harness.client.launches[0]?.argv ?? [])).toEqual(Option.some(brief))
@@ -434,24 +434,6 @@ describe("task review", () => {
   it.effect("runs when the shared ledger cannot be read", () => withHarness({}, busyLedgerIgnored))
 })
 
-/**
- * Asserts that `run` fails with an error `guard` accepts and leaves the
- * log, the state directory's task review files and the trace's
- * publications as they were, a Codex waiver armed before it included.
- */
-const refusedBefore = (harness: Harness, run: Effect.Effect<unknown, unknown>, guard: (error: unknown) => boolean) =>
-  Effect.gen(function* () {
-    yield* append(harness, [new Waived({ provider: Clients.Codex, waiverId: WaiverId.make("w-armed") })])
-    const before = yield* eventsOf(harness)
-    const exit = yield* Effect.exit(run)
-    expect(Exit.isFailure(exit)).toBe(true)
-    failsWith(exit, guard)
-    expect(yield* eventsOf(harness)).toEqual(before)
-    expect(taskReviewFileNames(harness)).toEqual([])
-    expect(Arr.filter(harness.trace, (entry) => entry.kind === "publish" || entry.kind === "log")).toEqual([])
-    expect(harness.client.launches).toEqual([])
-  })
-
 /** The reasons of a `CommandRefused` are exactly `tags`. */
 const refusedWith = (tags: ReadonlyArray<string>) => (error: unknown) =>
   Schema.is(CommandRefused)(error) &&
@@ -651,13 +633,13 @@ const changesDigest = (reading: ReviewedWorktree) =>
 const dirtyWorktree = (harness: Harness) =>
   Effect.gen(function* () {
     const { path } = harness.worktree
-    expect(yield* realUncommitted(harness.worktree)).toEqual(new WorktreeClean())
+    expect(yield* realUncommitted(harness.worktree, harness.base)).toEqual(new WorktreeClean())
     writeFileSync(`${path}/greeting.txt`, "Hello, world.\n")
-    const edited = changesDigest(yield* realUncommitted(harness.worktree))
+    const edited = changesDigest(yield* realUncommitted(harness.worktree, harness.base))
     writeFileSync(`${path}/notes.txt`, "One.\n")
-    const untracked = changesDigest(yield* realUncommitted(harness.worktree))
+    const untracked = changesDigest(yield* realUncommitted(harness.worktree, harness.base))
     writeFileSync(`${path}/notes.txt`, "Two.\n")
-    const untrackedEdited = changesDigest(yield* realUncommitted(harness.worktree))
+    const untrackedEdited = changesDigest(yield* realUncommitted(harness.worktree, harness.base))
     const digests = Arr.getSomes([edited, untracked, untrackedEdited])
     expect(Arr.length(Arr.dedupe(digests))).toBe(3)
     yield* reviewedTask(harness, codexReviewClean, harness.taskFile, [], realUncommitted)

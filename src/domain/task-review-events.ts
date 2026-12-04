@@ -31,20 +31,28 @@ export const TaskReviewInclude = Schema.Struct({ source: pathText, copy: pathTex
 export type TaskReviewInclude = typeof TaskReviewInclude.Type
 
 /**
- * The worktree held exactly HEAD when the task review began: `git status`
- * listed nothing, no tracked change and no untracked file (owner ruling
- * R4, F3).
+ * `git status` printed nothing when the task review observed the worktree
+ * (owner ruling R4, F3; dogfood-18a ruling 6). That is all it means: a
+ * change git does not report at all, such as a `skip-worktree` or
+ * `assume-unchanged` entry, is not seen, and it does not prove two
+ * reviewers saw the same files.
  */
 export class WorktreeClean extends Schema.TaggedClass<WorktreeClean>()("WorktreeClean", {}) {}
 
 /**
- * The worktree held HEAD plus uncommitted changes when the task review
- * began (owner ruling R4, F3): `changesSha256` is the SHA-256 of a
- * manifest of those changes, the tracked diff against HEAD and each
- * untracked file's name with its contents' digest, so two reviews with
- * the same HEAD and the same digest saw the same files. The reviewer
- * reads the live worktree, so the digest is of the state when the review
- * began, under the project lock.
+ * `git status` printed something when the task review observed the
+ * worktree (owner ruling R4, F3; dogfood-18a rulings 1 and 6):
+ * `changesSha256` is the SHA-256 of a manifest holding the SHA-256 of the
+ * raw net tracked diff against the checked HEAD and each untracked path
+ * git listed with its recorded description. Equal digests mean equal
+ * manifests: the same raw net diff and the same listed untracked paths,
+ * each with the same description. They do not prove two reviewers saw the
+ * same files: changes git does not report, a change `status` reports that
+ * the net diff omits (a staged change edited back to HEAD), entries git
+ * does not list, the kind and contents of special entries (each recorded
+ * as `other`) and files written while they are read are not covered. The
+ * reviewer reads the live worktree, which Codex reads after the
+ * observation, under the project lock.
  */
 export class WorktreeUncommitted extends Schema.TaggedClass<WorktreeUncommitted>()("WorktreeUncommitted", {
   changesSha256: Sha256,
@@ -59,12 +67,20 @@ export type ReviewedWorktree = typeof ReviewedWorktree.Type
  * Task review `opId` is about to launch its reviewer (design "The launch
  * protocol", step 5): the task file at `taskPath` (absolute, every link
  * resolved) published as `taskCopy`, whose bytes hash to `taskSha256`;
- * each include in the owner's order; the worktree's HEAD the review runs
- * on and whether the worktree was clean, or the digest of its uncommitted
- * changes (owner ruling R4, F3); the reviewer's `client`; and the brief,
- * published before this record. The digest is the copy's, so an edit of
- * the task file after the copy changes neither it nor the brief. Needs
- * log format 3.
+ * each include in the owner's order; `headRevision` and whether the
+ * worktree was clean, or the digest of its uncommitted changes (owner
+ * ruling R4, F3); the reviewer's `client`; and the brief, published
+ * before this record. The digest is the copy's, so an edit of the task
+ * file after the copy changes neither it nor the brief. Needs log
+ * format 3.
+ *
+ * `headRevision` is the revision checked during the observation: the one
+ * the worktree check returned, which the observation's tracked diff names
+ * and which was still HEAD when it read HEAD again after its last read
+ * (dogfood-18a rulings 3 and 6; the owner's ruling R4 on review
+ * mx8e5h5t-2yddoz, F3). It is not a record of the HEAD Codex reads:
+ * Codex launches afterwards on the live worktree, and HEAD may move
+ * between the final check and the launch.
  */
 export class TaskReviewIntended extends Schema.TaggedClass<TaskReviewIntended>()("TaskReviewIntended", {
   opId: OpId,

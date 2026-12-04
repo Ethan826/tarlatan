@@ -13,12 +13,15 @@
 // (correction 2, finding F1), then opened once with
 // O_RDONLY | O_NONBLOCK | O_NOFOLLOW, checked with fstat(2) and read
 // through that one descriptor, so a FIFO swapped in at any moment can
-// neither block the read nor be read.
+// neither block the read nor be read. A task review passes the task's path
+// a byte cap, which `task status` and include paths do not: a larger file
+// fails with `FileTooLarge` on the size fstat reports, before any byte is
+// read (dogfood-18a, the owner's ruling R6).
 import { Array as Arr, Effect, Option, String as Str } from "effect"
-import { lstatSync } from "node:fs"
+import { lstatSync, readFileSync } from "node:fs"
 import { resolve } from "node:path"
-import type { PathUnreadable } from "../domain/worktree.ts"
-import { readRegularFile } from "./regular-file-read.ts"
+import type { FileTooLarge, PathUnreadable } from "../domain/worktree.ts"
+import { type ReadDescriptor, readRegularFileThrough, readRegularFileWithin } from "./regular-file-read.ts"
 import { diskResolution } from "./test-launch-files.ts"
 
 /**
@@ -37,9 +40,15 @@ export interface InspectedPath {
  * then read only when a descriptor opened on it is a regular file, so a
  * FIFO, a directory or a missing file is reported and never read. Fails
  * with `PathUnreadable` when the resolved path cannot be opened for any
- * reason but that no regular file is there.
+ * reason but that no regular file is there. Given `maxBytes`, fails with
+ * `FileTooLarge` when the regular file there holds more, judged on the
+ * size fstat reports before any byte is read (the owner's ruling R6);
+ * without it, a file of any size is read.
  */
-export type InspectPath = (path: string) => Effect.Effect<InspectedPath, PathUnreadable>
+export type InspectPath = (
+  path: string,
+  maxBytes?: number,
+) => Effect.Effect<InspectedPath, PathUnreadable | FileTooLarge>
 
 /** The most links one resolution follows, as macOS's MAXSYMLINKS; the one `realPathOfFileOrDirectory` follows too. */
 const maximumLinks = 32
@@ -78,11 +87,25 @@ export const regularFilePresent = (path: string): Effect.Effect<boolean> =>
  * in, the descriptor is checked with fstat(2), and only a regular file is
  * read, through that descriptor.
  */
-export const inspectPath: InspectPath = (path) =>
-  Effect.suspend(() => {
-    const resolved = resolvedTaskPath(absoluteAsWritten(path))
-    return Effect.map(readRegularFile(resolved), (bytes) => ({ path: resolved, bytes }))
-  })
+export const inspectPath: InspectPath = (path, maxBytes) => inspectPathWith(readFileSync)(path, maxBytes)
+
+/**
+ * {@link inspectPath} with every read through `readDescriptor`, so a
+ * test can see that a file over `maxBytes` is never read (the owner's
+ * ruling R6) and see any uncapped read; a read without a cap is
+ * `readRegularFile`'s, as before.
+ */
+export const inspectPathWith =
+  (readDescriptor: ReadDescriptor): InspectPath =>
+  (path, maxBytes) =>
+    Effect.suspend(() => {
+      const resolved = resolvedTaskPath(absoluteAsWritten(path))
+      const read =
+        maxBytes === undefined
+          ? readRegularFileThrough(readDescriptor)(resolved)
+          : readRegularFileWithin(readDescriptor)(resolved, maxBytes)
+      return Effect.map(read, (bytes) => ({ path: resolved, bytes }))
+    })
 
 /**
  * The absolute `path` with every link resolved, opening nothing (owner

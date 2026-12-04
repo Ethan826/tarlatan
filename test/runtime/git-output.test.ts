@@ -10,7 +10,8 @@ import { noAttributeAllowance } from "../../src/domain/attributes.ts"
 import { Revision } from "../../src/domain/ids.ts"
 import { GitCommandFailed } from "../../src/domain/worktree.ts"
 import { checkAttributeSourcesWith } from "../../src/program/attribute-sources.ts"
-import { cleanGitOverrides, cleanGitWith, startGit, undecodableOutput } from "../../src/runtime/git.ts"
+import { undecodableOutput } from "../../src/runtime/git-child.ts"
+import { cleanGitOverrides, cleanGitWith, startGit } from "../../src/runtime/git.ts"
 import { cleanRun, emptyHome, git, repositoryMillis, withRepo } from "./git-repo.ts"
 
 /** git's id of the empty blob. */
