@@ -3281,3 +3281,12 @@ per-module TSDoc and process-gate checks for the 159 new modules. Four
 tests that each failed once under the overloaded machine passed 20 runs
 of 20 on a quiet one. AGENTS.md states the gate, the formatter and the
 class-header pattern. 1,037 files changed.
+
+The owner had one Codex review spent on what the checks cannot see
+(design quality first, then Program's failure-path order), run read-only
+in the reviewer environment. It found no behavior change and eight minor
+design findings; a Sonnet agent fixed each at every instance (8157504),
+including 210 modules reordered to rule 8 and two import cycles. The
+suite then had 3,862 passed and 1 skipped, every test at 5842dea present
+once; the comment check lists the five exceptions above and five
+comments corrected because they named moved files or modules.
