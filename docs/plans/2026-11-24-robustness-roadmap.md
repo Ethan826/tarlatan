@@ -270,6 +270,11 @@ proposal awaiting the owner, not a ruling.
 | The project's formatter, style gate and slow tests run inside a step (`purs-tidy`, `node scripts/style.mjs`, `npm run test:slow`); without them steps hand off code that fails `npm run check` | 12-03 report (P2-T04b and earlier) | Configuration, not tarlatan: `checkCommands` lists only `check`, `test` and `denylist`. Pinnule told (2026-12-03) it may add exact commands between sessions with the owner shown the diff, and wrap globbed or redirecting commands in project scripts (see O3) |
 | Deleting files inside the worktree from a step | 12-03 report | New candidate: the item-15 ruling routes `cp` and edits to the file tools, but no file tool deletes, so deletions fall to the supervisor |
 | A client-made `.claude/.cc-writes` directory in the worktree makes a project gate fail with EPERM | 12-03 report | Unconfirmed; Pinnule asked for when it appears and the full error. Then decide between the profile and the project's gate |
+| A way to try `task review` without leaving v0.2.x: a dry run, a review recorded outside the target's log, or a documented upgrade path between tranches | 17 (12-03, a hand-run Codex review of P2-T04d's task on v0.2.3) | New candidate; the first task review moves the log to format 3, which v0.2.x refuses. For the v0.3.0 release notes at least |
+| A configured pre-send check on every brief (the project's private denylist), refusing the launch when it fails | 18 | New candidate; today the supervisor scans briefs by hand. Applies to every role's brief, not only task review |
+| Owner-side work committed before `session open` (P2-T04d's font build): whether the task review comes before or after it, and whether a HEAD change makes the review stale | 19 | For slice 2's `session open` output, which prints the reviewed HEAD beside the current one; the design does not yet call a review stale on a HEAD change |
+| Include files labeled in the task-review brief as the drafter's claims to check, not established facts | 20 | New candidate, small; a wording change to the task-review brief, for slice 2 |
+| A reviewer that can run the project's checks, against today's read-only one | 21 (a data point for R1 and item 7) | Joins the R1/7 row; Pinnule adds the run's outcome |
 | The task file names the model for each role (with conditions on the paths a finding touches); tarlatan records it in each step's intent, refuses a launch that differs unless a reason is recorded, and escalates to the stronger model after a cheaper round's findings in the same area | 12-03 proposal (the Pinnule owner) | New proposal, needs a design and the owner's decision. Related: the reviewer's pinned model (controlled reviewer environment) and the pins check (`pinsMatch`) |
 
 ### Feedback from fourth-out (2026-12-03)
@@ -434,6 +439,19 @@ publishing, when an untracked file's contents cannot be read (today its
 error text is hashed); anchor the diff to the recorded HEAD and detect a
 move during the observation; keep the task copy's exact text, trailing
 whitespace included, in the brief.
+
+## Follow-ups from dogfood-18a (owner, 2026-12-03)
+
+With slice 2 or before it: review 6's overruled findings (the pinned
+invocation test builds its expected diff arguments with production's
+`trackedDiffArgs`, so dropping `--no-ext-diff` goes unseen; the
+refusal tests use only root-level paths, so a basename would pass; the
+CHANGELOG and `regular-file-read.ts` say a file that grows after
+`fstat` is refused, which holds only when the bytes read pass the cap).
+Split `src/program/task-review.ts` (440 lines) under the 250-line
+module limit (R5). The live data point for Pinnule's two-`result`
+report: correction 3's stream ended with a $0.0087 `result` after the
+$2.62 one; tarlatan's handoff was still the real report.
 
 ## Staging and releases (owner, 2026-11-24)
 

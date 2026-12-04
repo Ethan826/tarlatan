@@ -3131,3 +3131,40 @@ on `main` before the rerun: the stop rule adds that a tool's warning
 that it could not write a temporary or cache file, when the command
 still ran and printed its result, is not a denial. Slice 2's stop half
 for the review brief takes the same wording.
+
+## Dogfood-18a: the task review's worktree record and task text (2026-12-03)
+
+After the stop-rule fix (861b2da), `tl task review` reviewed the task
+three times: `mx8cc8gp-6fl4et` (11 findings, one blocking: the task's
+git rule forbade the git the check commands run), `mx8ckq6b-4bnm9d`
+(8 findings, one blocking: no command could run the red tests). The
+owner ruled: HEAD checked again on both paths; coverage described, not
+widened; test evidence as in dogfood-17 (the implementer cannot run
+Vitest; the owner's check runs the suite). The owner approved the
+launch. Session `mx8cvs02-d3c45v` on 73174a1.
+
+Implement ($5.67); the owner's check passed first time (3,382 tests).
+Review 1: one major (the FIFO never-opened test could not see an
+open-and-close), three minor; owner rulings R1 (overrule F4: the
+project never adopted the 80-column limit) and R2 (split the entry
+reader's kind-to-action decision into a pure Features function; the
+production reader was already correct); correction 1 ($2.02). Review
+2: one minor (the binary-edit test); correction 2 ($0.34). Review 3:
+one major (a task decoded before its size check), two minor; an owner
+grant and R3, superseded by R4 (the coordinator's text named the wrong
+review); correction 3 ($2.63; its stream held two `result` events,
+$2.62 and $0.0087, Pinnule's pattern, the handoff still the real
+report). Review 4: one major (R4's read-then-refuse fallback still read
+a huge file), three minor; owner rulings R5 (overrule F4:
+`task-review.ts` was 421 lines before this task) and R6 (`fstat` before
+any read, an optional byte cap on the shared reader); a grant;
+correction 4 ($2.39). Review 5: one major (the size tests bypassed the
+entry point's early inspection), two minor; a grant; correction 5
+($0.77). The owner's check then failed on one assertion correction 5
+wrote (`reader.reads` empty after an uncapped read that reads once);
+with the owner's approval the coordinator changed that line (R7). The
+owner's check passed (3,407 tests). Review 6: three minor findings
+(test arguments built with production's helper, refusal paths only at
+the worktree root, the grows-after-`fstat` wording), overruled by the
+owner and filed. Closed finished; committed as 1311994. About $14 of
+Claude and six Codex reviews, plus three task reviews.
