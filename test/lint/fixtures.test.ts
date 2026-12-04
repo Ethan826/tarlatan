@@ -2,329 +2,18 @@
 // has a must-fail fixture under lint-fixtures/ that has to produce the named
 // rule, and the clean controls have to pass. A fixture missing from the
 // manifest fails the test, so a new fixture cannot sit unchecked.
-import { expect, layer } from "@effect/vitest"
-import { Context, Effect, Layer } from "effect"
+import { layer, expect } from "@effect/vitest"
+import { Effect, Context, Layer } from "effect"
 import { ESLint } from "eslint"
-import {
-  AttributeRefusalReasons,
-  AttributeSources,
-  FileKinds,
-  TreeEntryTypes,
-} from "../../src/domain/attributes.ts"
-import { Clients } from "../../src/domain/clients.ts"
-import { Roles } from "../../src/domain/roles.ts"
-import { Attestations, CloseKinds } from "../../src/domain/session.ts"
-import { TestOutcomes, TestRefusalReasons } from "../../src/domain/test-runs.ts"
-import { WorktreeConditions } from "../../src/domain/worktree.ts"
+import { type Expected, closedNames, nameLine } from "./fixture-expectations.ts"
+import { mustFailEntries } from "./fixture-must-fail-entries.ts"
+import { mustFailStyle } from "./fixture-must-fail-style.ts"
+import { mustFailSyntax } from "./fixture-must-fail-syntax.ts"
 
-interface Expected {
-  readonly ruleId: string
-  readonly message?: string
-  readonly line?: number // where one file holds several cases
-}
-
-// Each native method must be reported by name, so dropping one from the
-// rule's list fails this test. The lists are written out here on purpose,
-// apart from eslint.rules.js.
-const restricted = (methods: ReadonlyArray<string>): ReadonlyArray<Expected> =>
-  methods.map((method) => ({
-    ruleId: "no-restricted-properties",
-    message: `'${method}' is restricted`,
-  }))
-
-// R7: each closed name, from Domain apart from eslint.rules.js, has its own
-// fixture line and report there, so dropping one from `closedNames` fails.
-const closedNames = [
-  Clients,
-  Roles,
-  WorktreeConditions,
-  TreeEntryTypes,
-  FileKinds,
-  AttributeSources,
-  AttributeRefusalReasons,
-  CloseKinds,
-  Attestations,
-  TestOutcomes,
-  TestRefusalReasons,
-].flatMap((vocabulary): ReadonlyArray<string> => Object.values(vocabulary))
-const bareNamesText = Object.values(
-  import.meta.glob<string>("../../lint-fixtures/src/features/bare-names.ts", {
-    query: "?raw",
-    import: "default",
-    eager: true,
-  }),
-).join("")
-/** The 1-based line of the bare-names fixture holding `fragment`, or 0 when none does. */
-const fixtureLine = (fragment: string) =>
-  bareNamesText.split("\n").findIndex((line) => line.includes(fragment)) + 1
-/** The line that spells `name` as a value: `export const nameNN = "<name>"`. */
-const nameLine = (name: string) => fixtureLine(`= "${name}"`)
-const bareName = (line: number): Expected => ({
-  ruleId: "no-restricted-syntax",
-  message: "closed vocabulary",
-  line,
-})
 const mustFail: Record<string, ReadonlyArray<Expected>> = {
-  "src/domain/native-array-iterate.ts": restricted([
-    "map",
-    "filter",
-    "some",
-    "every",
-    "find",
-    "findIndex",
-    "findLast",
-    "findLastIndex",
-    "reduce",
-    "reduceRight",
-    "flatMap",
-    "flat",
-    "forEach",
-  ]),
-  "src/features/native-array-access.ts": restricted([
-    "includes",
-    "indexOf",
-    "lastIndexOf",
-    "slice",
-    "concat",
-    "join",
-    "sort",
-    "toSorted",
-    "reverse",
-    "toReversed",
-    "at",
-    "fill",
-    "splice",
-    "toSpliced",
-  ]),
-  "src/format/native-string.ts": restricted([
-    "split",
-    "trim",
-    "trimStart",
-    "trimEnd",
-    "toLowerCase",
-    "toUpperCase",
-    "startsWith",
-    "endsWith",
-    "replace",
-    "replaceAll",
-    "padStart",
-    "padEnd",
-    "substring",
-    "charAt",
-    "repeat",
-    "localeCompare",
-    "normalize",
-  ]),
-  "src/domain/native-object.ts": [
-    { ruleId: "no-restricted-properties", message: "'Object.keys'" },
-    { ruleId: "no-restricted-properties", message: "'Object.entries'" },
-  ],
-  "src/domain/native-evasions.ts": restricted(["map", "filter"]),
-  "src/domain/native-set.ts": [
-    { ruleId: "no-restricted-syntax", message: "Native Set and Map" },
-  ],
-  "src/domain/eq-undefined.ts": [
-    { ruleId: "no-restricted-syntax", message: "Comparing with undefined" },
-  ],
-  "src/domain/ne-undefined.ts": [
-    { ruleId: "no-restricted-syntax", message: "Comparing with undefined" },
-  ],
-  "src/domain/eq-null.ts": [
-    { ruleId: "no-restricted-syntax", message: "Comparing with null" },
-  ],
-  "src/domain/ne-null.ts": [
-    { ruleId: "no-restricted-syntax", message: "Comparing with null" },
-  ],
-  "src/domain/loose-null.ts": [
-    { ruleId: "no-restricted-syntax", message: "Comparing with null" },
-  ],
-  "src/domain/typeof-undefined.ts": [
-    { ruleId: "no-restricted-syntax", message: "typeof comparisons" },
-  ],
-  "src/domain/nullish-coalesce.ts": [
-    { ruleId: "no-restricted-syntax", message: "?? on a nullable" },
-  ],
-  "src/features/optional-chain.ts": [
-    { ruleId: "no-restricted-syntax", message: "Optional chaining" },
-  ],
-  "src/domain/cast.ts": [
-    { ruleId: "@typescript-eslint/consistent-type-assertions" },
-  ],
-  "src/domain/nonnull.ts": [
-    { ruleId: "@typescript-eslint/no-non-null-assertion" },
-  ],
-  "src/domain/throw.ts": [
-    { ruleId: "functional/no-throw-statements" },
-    { ruleId: "no-restricted-syntax", message: "throw" },
-  ],
-  "src/domain/try.ts": [
-    { ruleId: "no-restricted-syntax", message: "try/catch" },
-  ],
-  "src/domain/loop.ts": [
-    { ruleId: "functional/no-loop-statements" },
-    { ruleId: "no-restricted-syntax", message: "for...of" },
-  ],
-  "src/domain/while.ts": [{ ruleId: "functional/no-loop-statements" }],
-  "src/domain/let.ts": [{ ruleId: "functional/no-let" }],
-  "src/domain/mutate.ts": [{ ruleId: "functional/immutable-data" }],
-  "src/domain/magic-numbers.ts": [
-    {
-      ruleId: "@typescript-eslint/no-magic-numbers",
-      message: "No magic number: 3",
-    },
-    {
-      ruleId: "@typescript-eslint/no-magic-numbers",
-      message: "No magic number: 10",
-    },
-    {
-      ruleId: "@typescript-eslint/no-magic-numbers",
-      message: "No magic number: 60_000",
-    },
-  ],
-  "src/domain/nested-callbacks.ts": [
-    {
-      ruleId: "max-nested-callbacks",
-      message: "Too many nested callbacks (4)",
-    },
-  ],
-  "src/domain/parse.ts": [{ ruleId: "no-restricted-syntax", message: "JSON" }],
-  "src/features/async.ts": [
-    { ruleId: "no-restricted-syntax", message: "async" },
-    { ruleId: "no-restricted-syntax", message: "await" },
-    { ruleId: "no-restricted-syntax", message: "Promise" },
-  ],
-  "src/features/schema-decode.ts": [
-    { ruleId: "no-restricted-syntax", message: "Schema.decode" },
-  ],
-  "src/features/schema-sync.ts": [
-    { ruleId: "no-restricted-syntax", message: "Schema.decode" },
-  ],
-  "src/features/run.ts": [
-    { ruleId: "no-restricted-syntax", message: "running them" },
-  ],
-  "src/features/function-style.ts": [{ ruleId: "func-style" }],
-  "src/domain/import-up.ts": [
-    {
-      ruleId: "no-restricted-imports",
-      message: "domain may import only nothing",
-    },
-  ],
-  "src/domain/import-node.ts": [
-    { ruleId: "no-restricted-imports", message: "effect and nothing else" },
-  ],
-  "src/features/import-format.ts": [
-    {
-      ruleId: "no-restricted-imports",
-      message: "features may import only domain",
-    },
-  ],
-  "src/format/import-features.ts": [
-    {
-      ruleId: "no-restricted-imports",
-      message: "format may import only domain",
-    },
-  ],
-  "src/runtime/import-format.ts": [
-    {
-      ruleId: "no-restricted-imports",
-      message: "runtime may import only domain",
-    },
-  ],
-  "src/facade/import-runtime.ts": [
-    { ruleId: "no-restricted-imports", message: "facade may import only" },
-  ],
-  "src/domain/literals-inline-array.ts": [
-    { ruleId: "no-restricted-syntax", message: "Schema.Literals" },
-  ],
-  "src/format/literal-inline.ts": [
-    { ruleId: "no-restricted-syntax", message: "Schema.Literal takes" },
-  ],
-  "src/features/bare-names.ts": [
-    ...closedNames.map((name) => bareName(nameLine(name))),
-    bareName(fixtureLine("export type Reviewer")),
-  ],
-  "test/bare-names.ts": [
-    { ruleId: "no-restricted-syntax", message: "closed vocabulary" },
-  ],
-  "test/cast.ts": [{ ruleId: "@typescript-eslint/consistent-type-assertions" }],
-  "test/schema-decode.ts": [
-    { ruleId: "no-restricted-syntax", message: "Schema.decode" },
-  ],
-  "test/run-sync.ts": [
-    { ruleId: "no-restricted-syntax", message: "running them" },
-  ],
-  "test/runtime/fixtures/other-child.ts": [
-    { ruleId: "no-restricted-syntax", message: "running them" },
-  ],
-  "test/runtime/fixtures/hold-lock.ts": [
-    { ruleId: "no-restricted-syntax", message: "running them" },
-  ],
-  "src/facade/other-entry.ts": [
-    {
-      ruleId: "no-restricted-syntax",
-      message: "No await in core code.",
-      line: 8,
-    },
-    { ruleId: "no-restricted-syntax", message: "running them", line: 8 },
-  ],
-  "src/facade/main.ts": [
-    { ruleId: "no-restricted-syntax", message: "runs one Effect", line: 8 },
-    { ruleId: "no-restricted-syntax", message: "running them", line: 9 },
-    {
-      ruleId: "no-restricted-syntax",
-      message: "only as the awaited callee",
-      line: 10,
-    },
-    {
-      ruleId: "no-restricted-syntax",
-      message: "No await in core code.",
-      line: 11,
-    },
-    {
-      ruleId: "no-restricted-syntax",
-      message: "No Promise in core code.",
-      line: 11,
-    },
-    {
-      ruleId: "no-restricted-syntax",
-      message: "No async function in core code.",
-      line: 12,
-    },
-    {
-      ruleId: "no-restricted-syntax",
-      message: "only as the awaited callee",
-      line: 12,
-    },
-  ],
-  "src/facade/tl-test.ts": [
-    { ruleId: "no-restricted-syntax", message: "runs one Effect", line: 9 },
-    { ruleId: "no-restricted-syntax", message: "running them", line: 10 },
-    {
-      ruleId: "no-restricted-syntax",
-      message: "only as the awaited callee",
-      line: 11,
-    },
-    {
-      ruleId: "no-restricted-syntax",
-      message: "No await in core code.",
-      line: 12,
-    },
-    {
-      ruleId: "no-restricted-syntax",
-      message: "No Promise in core code.",
-      line: 12,
-    },
-    {
-      ruleId: "no-restricted-syntax",
-      message: "No async function in core code.",
-      line: 13,
-    },
-    {
-      ruleId: "no-restricted-syntax",
-      message: "only as the awaited callee",
-      line: 13,
-    },
-  ],
+  ...mustFailSyntax,
+  ...mustFailStyle,
+  ...mustFailEntries,
 }
 
 const clean: ReadonlyArray<string> = [
@@ -343,6 +32,7 @@ const clean: ReadonlyArray<string> = [
 
 // vitest runs from the repository root; no @types/node is installed.
 declare const process: { cwd: () => string }
+
 const fixtureRoot = `${process.cwd()}/lint-fixtures`
 
 class LintFailed extends Error {}
@@ -394,7 +84,8 @@ const missingIn = (linted: Linted): ReadonlyArray<string> =>
       isReported(linted[file], want)
         ? []
         : [
-            `${file}:${String(want.line ?? "")} ${want.ruleId} ${want.message ?? ""}`,
+            `${file}:${String(want.line ?? "")} ` +
+              `${want.ruleId} ${want.message ?? ""}`,
           ],
     ),
   )
@@ -420,18 +111,23 @@ const dirtyIn = (linted: Linted): ReadonlyArray<string> =>
       ? [`${file}: not linted`]
       : result.messages.map(
           (found) =>
-            `${file}:${String(found.line)}: ${found.ruleId ?? "parse"}: ${found.message}`,
+            `${file}:${String(found.line)}: ` +
+            `${found.ruleId ?? "parse"}: ${found.message}`,
         )
   })
 
 layer(lintedFixtures, { timeout: 120_000 })("lint fixtures", (it) => {
-  it("each closed vocabulary name has its own line in the bare-names fixture", () => {
-    const lines = closedNames.map(nameLine)
-    expect({
-      unlisted: lines.filter((line) => line === 0),
-      distinct: new Set(lines).size,
-    }).toEqual({ unlisted: [], distinct: 48 })
-  })
+  it(
+    "each closed vocabulary name has its own line in the bare-names " +
+      "fixture",
+    () => {
+      const lines = closedNames.map(nameLine)
+      expect({
+        unlisted: lines.filter((line) => line === 0),
+        distinct: new Set(lines).size,
+      }).toEqual({ unlisted: [], distinct: 48 })
+    },
+  )
   it.effect(
     "every fixture is a listed must-fail or a listed clean control",
     () =>

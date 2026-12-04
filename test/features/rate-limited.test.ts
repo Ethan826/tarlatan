@@ -53,22 +53,25 @@ describe("rateLimitedAt", () => {
     )
   })
 
-  it("reports a rate-limited review with a back-up to the implementation", () => {
-    expect(
-      reportFor([
-        ...implemented,
-        intended(2, Roles.Reviewer),
-        finished(2, weekly),
-      ]),
-    ).toEqual(
-      Option.some({
-        opId: opId(2),
-        role: Roles.Reviewer,
-        windows: [Windows.Weekly],
-        target: toAttempt(1),
-      }),
-    )
-  })
+  it(
+    "reports a rate-limited review with " + "a back-up to the implementation",
+    () => {
+      expect(
+        reportFor([
+          ...implemented,
+          intended(2, Roles.Reviewer),
+          finished(2, weekly),
+        ]),
+      ).toEqual(
+        Option.some({
+          opId: opId(2),
+          role: Roles.Reviewer,
+          windows: [Windows.Weekly],
+          target: toAttempt(1),
+        }),
+      )
+    },
+  )
 
   it("reports a rate-limited correction with a back-up to the review", () => {
     expect(
@@ -96,51 +99,63 @@ describe("rateLimitedAt", () => {
     },
   )
 
-  it("reports none when the last attempt is a review that asked for changes", () => {
-    expect(reportFor(reviewed)).toEqual(Option.none())
-  })
+  it(
+    "reports none when the last attempt is a review that asked for " +
+      "changes",
+    () => {
+      expect(reportFor(reviewed)).toEqual(Option.none())
+    },
+  )
 
-  it("reports none when a later attempt succeeded after a rate-limited one was backed up", () => {
-    const cutOff = [
-      ...implemented,
-      intended(2, Roles.Reviewer),
-      finished(2, fiveHour),
-      ...backUp(toAttempt(1)),
-    ]
-    expect(
-      reportFor([
-        ...cutOff,
-        intended(3, Roles.Reviewer),
-        finished(3, new ChangesRequested()),
-      ]),
-    ).toEqual(Option.none())
-  })
+  it(
+    "reports none when a later attempt succeeded after a rate-limited " +
+      "one was backed up",
+    () => {
+      const cutOff = [
+        ...implemented,
+        intended(2, Roles.Reviewer),
+        finished(2, fiveHour),
+        ...backUp(toAttempt(1)),
+      ]
+      expect(
+        reportFor([
+          ...cutOff,
+          intended(3, Roles.Reviewer),
+          finished(3, new ChangesRequested()),
+        ]),
+      ).toEqual(Option.none())
+    },
+  )
 
-  it("reports none once a later attempt is intended on the rate-limited one, with no back-up between", () => {
-    const cutOff = [
-      ...implemented,
-      intended(2, Roles.Reviewer),
-      finished(2, fiveHour),
-    ]
-    expect(reportFor(cutOff)).toEqual(
-      Option.some({
-        opId: opId(2),
-        role: Roles.Reviewer,
-        windows: [Windows.FiveHour],
-        target: toAttempt(1),
-      }),
-    )
-    expect(reportFor([...cutOff, intended(3, Roles.Corrector)])).toEqual(
-      Option.none(),
-    )
-    expect(
-      reportFor([
-        ...cutOff,
-        intended(3, Roles.Corrector),
-        finished(3, new Success()),
-      ]),
-    ).toEqual(Option.none())
-  })
+  it(
+    "reports none once a later attempt is intended on the rate-limited " +
+      "one, with no back-up between",
+    () => {
+      const cutOff = [
+        ...implemented,
+        intended(2, Roles.Reviewer),
+        finished(2, fiveHour),
+      ]
+      expect(reportFor(cutOff)).toEqual(
+        Option.some({
+          opId: opId(2),
+          role: Roles.Reviewer,
+          windows: [Windows.FiveHour],
+          target: toAttempt(1),
+        }),
+      )
+      expect(reportFor([...cutOff, intended(3, Roles.Corrector)])).toEqual(
+        Option.none(),
+      )
+      expect(
+        reportFor([
+          ...cutOff,
+          intended(3, Roles.Corrector),
+          finished(3, new Success()),
+        ]),
+      ).toEqual(Option.none())
+    },
+  )
 
   it("reports none while the last attempt is unfinished", () => {
     expect(reportFor([...reviewed, intended(3, Roles.Corrector)])).toEqual(

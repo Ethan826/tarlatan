@@ -44,16 +44,20 @@ const unrelated = row(77, 77, started)
 const leftGroup = row(503, 503, later)
 
 describe("processEvidence", () => {
-  it("lists the leader with the recorded start and every member of its group", () => {
-    expect(
-      processEvidence(recorded, [unrelated, leader, child, grandchild]),
-    ).toEqual(
-      new ProcessesListed({
-        leader: new LeaderListed(),
-        members: [leader, child, grandchild],
-      }),
-    )
-  })
+  it(
+    "lists the leader with the recorded start and every member of its " +
+      "group",
+    () => {
+      expect(
+        processEvidence(recorded, [unrelated, leader, child, grandchild]),
+      ).toEqual(
+        new ProcessesListed({
+          leader: new LeaderListed(),
+          members: [leader, child, grandchild],
+        }),
+      )
+    },
+  )
 
   it("lists members when the leader is not listed", () => {
     expect(processEvidence(recorded, [unrelated, child])).toEqual(
@@ -61,15 +65,19 @@ describe("processEvidence", () => {
     )
   })
 
-  it("marks a reused group id when the group's leader has another start time", () => {
-    const newLeader = row(500, 500, later)
-    expect(processEvidence(recorded, [newLeader, child])).toEqual(
-      new ProcessesListed({
-        leader: new GroupIdReused({ startedAt: later }),
-        members: [newLeader, child],
-      }),
-    )
-  })
+  it(
+    "marks a reused group id when the group's leader has another start " +
+      "time",
+    () => {
+      const newLeader = row(500, 500, later)
+      expect(processEvidence(recorded, [newLeader, child])).toEqual(
+        new ProcessesListed({
+          leader: new GroupIdReused({ startedAt: later }),
+          members: [newLeader, child],
+        }),
+      )
+    },
+  )
 
   it("marks a reused leader pid outside the group", () => {
     const reused = row(500, 42, later)

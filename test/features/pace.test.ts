@@ -86,24 +86,27 @@ describe("pace, revision 6.1", () => {
     )
   })
 
-  it("never lets another provider's readings stand in (same window names)", () => {
-    const codex = both(0, 0).map((r) => ({ ...r, provider: Clients.Codex }))
-    // Only Codex readings: Claude has no period, so Unknown.
-    expect(pace(inputFor(codex))).toEqual(
-      new Unknown({ windows: [Windows.FiveHour, Windows.Weekly] }),
-    )
-    // A fresh low Codex reading with a later reset time does not open a
-    // Claude period or lower Claude's highest reading.
-    const later = reading({
-      seq: 9,
-      usedPercent: 0,
-      resetsAt: t0 + 20 * hour,
-      mono: stamp(990_000),
-    })
-    expect(
-      pace(inputFor([...both(65, 0), { ...later, provider: Clients.Codex }])),
-    ).toEqual(new Hold({ windows: [Windows.FiveHour] }))
-  })
+  it(
+    "never lets another provider's " + "readings stand in (same window names)",
+    () => {
+      const codex = both(0, 0).map((r) => ({ ...r, provider: Clients.Codex }))
+      // Only Codex readings: Claude has no period, so Unknown.
+      expect(pace(inputFor(codex))).toEqual(
+        new Unknown({ windows: [Windows.FiveHour, Windows.Weekly] }),
+      )
+      // A fresh low Codex reading with a later reset time does not open a
+      // Claude period or lower Claude's highest reading.
+      const later = reading({
+        seq: 9,
+        usedPercent: 0,
+        resetsAt: t0 + 20 * hour,
+        mono: stamp(990_000),
+      })
+      expect(
+        pace(inputFor([...both(65, 0), { ...later, provider: Clients.Codex }])),
+      ).toEqual(new Hold({ windows: [Windows.FiveHour] }))
+    },
+  )
 
   it("applies the one-point estimate floor at admission (O15)", () => {
     expect(pace(inputFor(both(70, 0), { estimate: () => 0 }))).toEqual(

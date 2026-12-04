@@ -61,28 +61,37 @@ describe("singleThread", () => {
     )
   })
 
-  it("refuses a thread.started that did not decode, even beside a good one", () => {
-    expect(
-      singleThread([Result.succeed(threadA), Result.fail("bad id: line")]),
-    ).toEqual(
-      Result.fail("a thread.started event does not decode: bad id: line"),
-    )
-  })
+  it(
+    "refuses a thread.started that did " + "not decode, even beside a good one",
+    () => {
+      expect(
+        singleThread([Result.succeed(threadA), Result.fail("bad id: line")]),
+      ).toEqual(
+        Result.fail("a thread.started event does not decode: bad id: line"),
+      )
+    },
+  )
 })
 
 describe("singleRollout", () => {
-  const match = `${sessions}/2026/11/29/rollout-2026-11-29T10-23-45-${threadA}.jsonl`
+  const match =
+    `${sessions}/2026/11/29/` + `rollout-2026-11-29T10-23-45-${threadA}.jsonl`
 
-  it("is the one file whose name is rollout-*-<id>.jsonl, in any date directory", () => {
-    const paths = [
-      `${sessions}/2026/11/28/rollout-2026-11-28T23-59-59-${threadB}.jsonl`,
-      match,
-      `${sessions}/2026/11/29/notes-${threadA}.jsonl`,
-      `${sessions}/2026/11/29/rollout-2026-11-29T10-23-45-${threadA}.jsonl.tmp`,
-      `${sessions}/2026/11/29/rollout-${threadA}.jsonl`,
-    ]
-    expect(singleRollout(paths, threadA)).toEqual(Result.succeed(match))
-  })
+  it(
+    "is the one file whose name is rollout-*-<id>.jsonl, in any date " +
+      "directory",
+    () => {
+      const paths = [
+        `${sessions}/2026/11/28/rollout-2026-11-28T23-59-59-${threadB}.jsonl`,
+        match,
+        `${sessions}/2026/11/29/notes-${threadA}.jsonl`,
+        `${sessions}/2026/11/29/` +
+          `rollout-2026-11-29T10-23-45-${threadA}.jsonl.tmp`,
+        `${sessions}/2026/11/29/rollout-${threadA}.jsonl`,
+      ]
+      expect(singleRollout(paths, threadA)).toEqual(Result.succeed(match))
+    },
+  )
 
   it("refuses when no file matches", () => {
     expect(
@@ -97,19 +106,24 @@ describe("singleRollout", () => {
   })
 
   it("refuses two matching files, naming both", () => {
-    const other = `${sessions}/2026/11/30/rollout-2026-11-30T00-00-01-${threadA}.jsonl`
+    const other =
+      `${sessions}/2026/11/30/` + `rollout-2026-11-30T00-00-01-${threadA}.jsonl`
     expect(singleRollout([match, other], threadA)).toEqual(
       Result.fail(`2 rollouts of thread ${threadA}: ${match}, ${other}`),
     )
   })
 
-  it("does not take a file named for an id that only ends with the thread's id", () => {
-    expect(
-      Result.isFailure(
-        singleRollout([`${sessions}/rollout-x-ff${threadA}.jsonl`], threadA),
-      ),
-    ).toBe(true)
-  })
+  it(
+    "does not take a file named for an id that only ends with the " +
+      "thread's id",
+    () => {
+      expect(
+        Result.isFailure(
+          singleRollout([`${sessions}/rollout-x-ff${threadA}.jsonl`], threadA),
+        ),
+      ).toBe(true)
+    },
+  )
 })
 
 describe("reviewRollouts", () => {
@@ -145,15 +159,19 @@ describe("reviewRollouts", () => {
     elsewhere,
   ]
 
-  it("lists each review with its recorded, missing or absent rollout event, and no other role", () => {
-    const rollouts = Option.match(openSessionOf(foldSession(events).state), {
-      onNone: () => [],
-      onSome: (session) => reviewRollouts(session, events),
-    })
-    expect(rollouts).toEqual([
-      { opId: opId(2), recorded: Option.some(recorded) },
-      { opId: opId(3), recorded: Option.some(missing) },
-      { opId: opId(4), recorded: Option.none() },
-    ])
-  })
+  it(
+    "lists each review with its recorded, missing or absent rollout " +
+      "event, and no other role",
+    () => {
+      const rollouts = Option.match(openSessionOf(foldSession(events).state), {
+        onNone: () => [],
+        onSome: (session) => reviewRollouts(session, events),
+      })
+      expect(rollouts).toEqual([
+        { opId: opId(2), recorded: Option.some(recorded) },
+        { opId: opId(3), recorded: Option.some(missing) },
+        { opId: opId(4), recorded: Option.none() },
+      ])
+    },
+  )
 })

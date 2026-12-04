@@ -24,9 +24,15 @@ import type { ClientLaunch, StartClient } from "../../../src/runtime/spawn.ts"
 export interface ClientScript {
   readonly lines: ReadonlyArray<string>
   readonly exit: ClientExit
-  /** The final message a Codex client writes to its `--output-last-message` file. */
+  /**
+   * The final message a Codex client writes to its `--output-last-message`
+   * file.
+   */
   readonly lastMessage?: string
-  /** What the client does in its working directory while it runs, such as an edit. */
+  /**
+   * What the client does in its working directory while it runs, such as an
+   * edit.
+   */
   readonly alongside?: (launch: ClientLaunch) => void
   /**
    * The thread ids whose rollout a Codex client writes under its launch's
@@ -36,18 +42,31 @@ export interface ClientScript {
   readonly rollouts?: ReadonlyArray<string>
 }
 
-/** The date directories the fake writes rollouts under, as Codex names them in local time. */
+/**
+ * The date directories the fake writes rollouts under, as Codex names them in
+ * local time.
+ */
 export const rolloutDateDirectories = ["2026", "11", "29"] as const
 
-/** The rollout file name Codex gives thread `threadId`: `rollout-<local time>-<thread id>.jsonl`. */
+/**
+ * The rollout file name Codex gives thread `threadId`:
+ * `rollout-<local time>-<thread id>.jsonl`.
+ */
 export const rolloutName = (threadId: string) =>
   `rollout-2026-11-29T10-23-45-${threadId}.jsonl`
 
-/** The rollout text the fake writes for thread `threadId`: one session line naming it. */
+/**
+ * The rollout text the fake writes for thread `threadId`: one session line
+ * naming it.
+ */
 export const rolloutText = (threadId: string) =>
-  `{"type":"session_meta","payload":{"id":"${threadId}","model":"gpt-6.2-sol","reasoning_effort":"medium"}}\n`
+  `{"type":"session_meta","payload":{"id":"${threadId}",` +
+  `"model":"gpt-6.2-sol","reasoning_effort":"medium"}}\n`
 
-/** Writes thread `threadId`'s rollout under the sessions directory of `codexHome`, making the date directories. */
+/**
+ * Writes thread `threadId`'s rollout under the sessions directory of
+ * `codexHome`, making the date directories.
+ */
 export const writeRollout = (codexHome: string, threadId: string) => {
   const directory = Arr.reduce(
     Arr.prepend(rolloutDateDirectories, "sessions"),
@@ -79,7 +98,10 @@ export const fakeStartedAt = "Wed Nov 19 10:23:45 2026"
 export interface FakeClient {
   readonly start: StartClient
   readonly launches: Array<ClientLaunch>
-  /** Queues `scripts` after those already queued, in order; each plays at one launch. */
+  /**
+   * Queues `scripts` after those already queued, in order; each plays at one
+   * launch.
+   */
   readonly enqueue: (...scripts: ReadonlyArray<ClientScript>) => void
   /** Drops every queued script, so the fake's own script plays next. */
   readonly clearQueue: () => void
@@ -124,7 +146,9 @@ export const fakeClient = (script: ClientScript): FakeClient => {
   return { start, launches, enqueue, clearQueue, queued }
 }
 
-/** Writes a script's final message where the launch's argv says, if it has one. */
+/**
+ * Writes a script's final message where the launch's argv says, if it has one.
+ */
 const writeLastMessage = (launch: ClientLaunch, script: ClientScript) => {
   const index = launch.argv.indexOf(lastMessageFlag)
   const path = launch.argv[index + 1]
@@ -132,7 +156,9 @@ const writeLastMessage = (launch: ClientLaunch, script: ClientScript) => {
     writeFileSync(path, script.lastMessage)
 }
 
-/** Writes a script's rollouts under the launch's `CODEX_HOME`, if it has one. */
+/**
+ * Writes a script's rollouts under the launch's `CODEX_HOME`, if it has one.
+ */
 const writeRollouts = (launch: ClientLaunch, script: ClientScript) => {
   const codexHome = launch.env.CODEX_HOME
   if (codexHome !== undefined)
@@ -141,7 +167,10 @@ const writeRollouts = (launch: ClientLaunch, script: ClientScript) => {
     )
 }
 
-/** A scripted line as the starter streams it: text, since the script holds only text. */
+/**
+ * A scripted line as the starter streams it: text, since the script holds only
+ * text.
+ */
 const asStdoutLine = (line: string): StdoutLine => Result.succeed(line)
 
 /** A leader that exited with `code`. */

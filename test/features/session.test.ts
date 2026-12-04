@@ -2,67 +2,44 @@
 // "Outcomes and usable attempts"): every state the log can leave a
 // session in, the correction count, the reviewed tree and the armed
 // waivers.
-import { describe, expect, it } from "@effect/vitest"
-import { Option, Schema } from "effect"
-import { Clients } from "../../src/domain/clients.ts"
-import { Intended, type ProjectEvent } from "../../src/domain/events.ts"
-import { WaiverId } from "../../src/domain/ids.ts"
+import { describe, it, expect } from "@effect/vitest"
 import {
-  ChangesRequested,
-  Crashed,
-  Success,
-  Unclassified,
-} from "../../src/domain/outcomes.ts"
-import { Roles } from "../../src/domain/roles.ts"
-import { CloseKinds, SessionId } from "../../src/domain/session.ts"
-import {
-  AttemptIncomplete,
-  AwaitingHandoff,
-  Interrupted,
   NoSession,
-  OpenNoAttempt,
-  Rejected,
   SessionEnded,
+  OpenNoAttempt,
+  AttemptIncomplete,
+  Interrupted,
+  AwaitingHandoff,
+  Rejected,
 } from "../../src/domain/session-state.ts"
-import { foldSession } from "../../src/features/session.ts"
 import { openSessionOf } from "../../src/features/session-phases.ts"
+import { Option, Schema } from "effect"
 import {
-  approved,
-  closed,
-  endedByOwner,
-  finished,
-  grantId,
+  sessionId,
+  opened,
   intended,
   launched,
-  opened,
   opId,
+  endedByOwner,
+  grantId,
+  finished,
   rejected,
-  reported,
-  sessionId,
-  treeA,
-  treeB,
-  waived,
+  closed,
 } from "./session-fixtures.ts"
-
-const stateOf = (log: ReadonlyArray<ProjectEvent>) => foldSession(log).state
-
-/** The open session's facts; the test fails when no session is open. */
-const sessionOf = (log: ReadonlyArray<ProjectEvent>) =>
-  Option.getOrElse(openSessionOf(stateOf(log)), () =>
-    expect.unreachable("no open session"),
-  )
-
-const implemented = [
-  opened(),
-  intended(1),
-  launched(1),
-  finished(1, new Success()),
-]
-const reviewed = [
-  ...implemented,
-  approved(1, Roles.Reviewer),
-  intended(2, Roles.Reviewer),
-]
+import { CloseKinds, SessionId } from "../../src/domain/session.ts"
+import { Roles } from "../../src/domain/roles.ts"
+import {
+  Success,
+  Crashed,
+  ChangesRequested,
+  Unclassified,
+} from "../../src/domain/outcomes.ts"
+import {
+  implemented,
+  reviewed,
+  sessionOf,
+  stateOf,
+} from "./session-fold-fixtures.ts"
 
 describe("foldSession states", () => {
   it("is NoSession for an empty log", () => {
@@ -200,77 +177,5 @@ describe("foldSession scope", () => {
   it("does not complete an attempt with another attempt's Finished", () => {
     const state = stateOf([opened(), intended(1), finished(2, new Success())])
     expect(state).toBeInstanceOf(AttemptIncomplete)
-  })
-})
-
-describe("foldSession facts", () => {
-  it("counts each corrector Intended as one correction", () => {
-    const corrected = [
-      ...reviewed,
-      finished(2, new ChangesRequested()),
-      approved(2, Roles.Corrector),
-      intended(3, Roles.Corrector),
-      finished(3, new Success()),
-      approved(3, Roles.Reviewer, treeB),
-      intended(4, Roles.Reviewer),
-      finished(4, new ChangesRequested()),
-      approved(4, Roles.Corrector, treeB),
-      intended(5, Roles.Corrector),
-    ]
-    expect(sessionOf(corrected).corrections).toBe(2)
-    expect(sessionOf(reviewed).corrections).toBe(0)
-  })
-
-  it("takes the reviewed tree from the latest handoff to a reviewer", () => {
-    expect(sessionOf(implemented).reviewedTree).toEqual(Option.none())
-    expect(sessionOf(reviewed).reviewedTree).toEqual(Option.some(treeA))
-    const again = [
-      ...reviewed,
-      finished(2, new ChangesRequested()),
-      approved(2, Roles.Corrector, treeA),
-    ]
-    const second = [
-      ...again,
-      intended(3, Roles.Corrector),
-      finished(3, new Success()),
-      approved(3, Roles.Reviewer, treeB),
-      intended(4, Roles.Reviewer),
-    ]
-    expect(sessionOf(again).reviewedTree).toEqual(Option.some(treeA))
-    expect(sessionOf(second).reviewedTree).toEqual(Option.some(treeB))
-  })
-
-  it("keeps each attempt's recorded report", () => {
-    expect(sessionOf([...implemented, reported(1)]).reports).toEqual([
-      reported(1),
-    ])
-  })
-
-  it("lists attempts in log order", () => {
-    expect(
-      sessionOf(reviewed).attempts.map((attempt) => attempt.intent),
-    ).toEqual([intended(1), intended(2, Roles.Reviewer)])
-  })
-
-  it("reports the armed waiver of each provider", () => {
-    const plain = intended(1)
-    const used = new Intended({
-      opId: plain.opId,
-      tranche: plain.tranche,
-      step: plain.step,
-      baseRevision: plain.baseRevision,
-      grantId: plain.grantId,
-      client: plain.client,
-      waiverId: Option.some(WaiverId.make("w-1")),
-    })
-    expect(foldSession([waived(Clients.Codex)]).armedWaivers).toEqual({
-      [Clients.Claude]: Option.none(),
-      [Clients.Codex]: Option.some(WaiverId.make("w-1")),
-    })
-    expect(
-      foldSession([opened(), waived(Clients.Claude), used]).armedWaivers[
-        Clients.Claude
-      ],
-    ).toEqual(Option.none())
   })
 })

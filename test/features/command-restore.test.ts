@@ -8,94 +8,62 @@
 // target and keep-count, and `close --abandoned` run). `retry` is refused
 // outside `Interrupted`, with a failing worktree check, without
 // `--attest` and with no kept start tree, each on its own.
-import { describe, expect, it } from "@effect/vitest"
+import { describe, it, expect } from "@effect/vitest"
+import {
+  changesAsked,
+  decide,
+  ok,
+  interrupted,
+  refusals,
+} from "./command-fixtures.ts"
+import {
+  backUpRequested,
+  toAttempt,
+  backUpIncomplete,
+  backUpUnverified,
+  backedUp,
+  retryRequested,
+  retryIncomplete,
+  retryUnverified,
+  stepRetried,
+} from "./line-fixtures.ts"
 import { Array as Arr, Option, Schema } from "effect"
-import { type ProjectEvent, SnapshotKept } from "../../src/domain/events.ts"
-import { GrantId } from "../../src/domain/ids.ts"
-import { KeptAtStart } from "../../src/domain/kept-snapshots.ts"
-import { Roles } from "../../src/domain/roles.ts"
-import {
-  AddRuling,
-  AddTaskRuling,
-  BackUp,
-  type CloseKind,
-  CloseKinds,
-  Correct,
-  GrantRounds,
-  Implement,
-  Overrule,
-  Reject,
-  Retry,
-  Review,
-  SessionClose,
-  type SessionCommand,
-  SessionOpen,
-  StepEnded,
-  TaskReview,
-} from "../../src/domain/session.ts"
-import {
-  type CommandChecks,
-  NoKeptStart,
-  NotAttested,
-  RestoreHeld,
-  WorktreeCheckFailed,
-  WrongState,
-} from "../../src/features/command-rules.ts"
+import { foldSession } from "../../src/features/session.ts"
 import {
   AwaitingHandoff,
   Interrupted,
   OpenNoAttempt,
 } from "../../src/domain/session-state.ts"
+import { RestoreHeld } from "../../src/features/command-rules.ts"
+import {
+  CloseKinds,
+  Review,
+  Retry,
+  Implement,
+  BackUp,
+  type SessionCommand,
+  SessionOpen,
+  Correct,
+  Reject,
+  StepEnded,
+  AddRuling,
+  Overrule,
+  GrantRounds,
+  SessionClose,
+  TaskReview,
+  AddTaskRuling,
+  type CloseKind,
+} from "../../src/domain/session.ts"
+import { opId } from "./session-fixtures.ts"
 import { openSessionOf } from "../../src/features/session-phases.ts"
-import { foldSession } from "../../src/features/session.ts"
-import {
-  changesAsked,
-  decide,
-  good,
-  implemented,
-  interrupted,
-  ok,
-  refusals,
-  states,
-  wrongState,
-} from "./command-fixtures.ts"
-import {
-  backedUp,
-  backUpIncomplete,
-  backUpRequested,
-  backUpUnverified,
-  retryIncomplete,
-  retryRequested,
-  retryUnverified,
-  stepRetried,
-  toAttempt,
-} from "./line-fixtures.ts"
-import {
-  endedByOwner,
-  hash,
-  intended,
-  opId,
-  sessionId,
-  treeA,
-} from "./session-fixtures.ts"
+import { GrantId } from "../../src/domain/ids.ts"
+import { type ProjectEvent } from "../../src/domain/events.ts"
+import { withKept } from "./command-restore-fixtures.ts"
 
-/** The start tree of attempt 1, kept by ref. */
-const keptStart = new SnapshotKept({
-  sessionId,
-  point: new KeptAtStart({ opId: opId(1) }),
-  tree: treeA,
-  ref: "refs/tarlatan/s-1/op-1/start",
-  excludeDigest: hash,
-})
-
-/** Every check met, with attempt 1's start tree kept, and a back-up's target tree kept too. */
-const withKept: CommandChecks = {
-  ...good,
-  keptStart: Option.some(keptStart),
-  keptTarget: Option.some(keptStart),
-}
-
-/** The rerun of the held back-up of the fixtures: the same target, attempt 1, and the same keep-count. */
+/**
+ * The rerun of the held back-up of the fixtures: the same target, attempt 1,
+ * and the same keep-count.
+ */
 const backUpRerun = new BackUp({ target: toAttempt(1), keepCount: false })
 
 /** Every session command but `status`. */
@@ -156,23 +124,30 @@ describe("a held back-up", () => {
     ],
   }
 
-  it("keeps the state AwaitingHandoff and holds the session by its request", () => {
-    Arr.forEach(Object.values(heldLogs), (log) => {
-      expect(foldSession(log).state).toBeInstanceOf(AwaitingHandoff)
-      expect(heldRequest(log)).toEqual(
-        Option.some(backUpRequested(toAttempt(1))),
-      )
-    })
-  })
+  it(
+    "keeps the state AwaitingHandoff and " + "holds the session by its request",
+    () => {
+      Arr.forEach(Object.values(heldLogs), (log) => {
+        expect(foldSession(log).state).toBeInstanceOf(AwaitingHandoff)
+        expect(heldRequest(log)).toEqual(
+          Option.some(backUpRequested(toAttempt(1))),
+        )
+      })
+    },
+  )
 
-  it("refuses every command but the matching rerun and close --abandoned with RestoreHeld among the reasons", () => {
-    const held = new RestoreHeld({ request: backUpRequested(toAttempt(1)) })
-    Arr.forEach(pairs(Object.values(heldLogs)), ({ log, command }) => {
-      if (isClose(command, CloseKinds.Abandoned) || command === backUpRerun)
-        expect(decide(command, log, withKept)).toEqual(ok)
-      else expect(heldReasons(command, log)).toEqual([held])
-    })
-  })
+  it(
+    "refuses every command but the matching rerun and close --abandoned " +
+      "with RestoreHeld among the reasons",
+    () => {
+      const held = new RestoreHeld({ request: backUpRequested(toAttempt(1)) })
+      Arr.forEach(pairs(Object.values(heldLogs)), ({ log, command }) => {
+        if (isClose(command, CloseKinds.Abandoned) || command === backUpRerun)
+          expect(decide(command, log, withKept)).toEqual(ok)
+        else expect(heldReasons(command, log)).toEqual([held])
+      })
+    },
+  )
 
   it("is released by BackedUp, which returns the session to the target", () => {
     const log = [...heldLogs.incomplete, backedUp(toAttempt(1))]
@@ -192,86 +167,49 @@ describe("a held retry", () => {
     unverified: [...interrupted, retryRequested(1), retryUnverified(1)],
   }
 
-  it("keeps the state Interrupted and holds the session by its request with its last result", () => {
-    expect(foldSession(heldLogs.incomplete).state).toBeInstanceOf(Interrupted)
-    expect(
-      Option.flatMap(
-        openSessionOf(foldSession(heldLogs.incomplete).state),
-        (session) => session.heldRestore,
-      ),
-    ).toEqual(
-      Option.some({
-        request: retryRequested(1),
-        last: Option.some(retryIncomplete(1)),
-      }),
-    )
-  })
+  it(
+    "keeps the state Interrupted and holds the session by its request " +
+      "with its last result",
+    () => {
+      expect(foldSession(heldLogs.incomplete).state).toBeInstanceOf(Interrupted)
+      expect(
+        Option.flatMap(
+          openSessionOf(foldSession(heldLogs.incomplete).state),
+          (session) => session.heldRestore,
+        ),
+      ).toEqual(
+        Option.some({
+          request: retryRequested(1),
+          last: Option.some(retryIncomplete(1)),
+        }),
+      )
+    },
+  )
 
-  it("allows only the rerun and close --interrupted; every other command names RestoreHeld, close --abandoned too", () => {
-    const held = new RestoreHeld({ request: retryRequested(1) })
-    Arr.forEach(pairs(Object.values(heldLogs)), ({ log, command }) => {
-      if (Schema.is(Retry)(command) || isClose(command, CloseKinds.Interrupted))
-        expect(decide(command, log, withKept)).toEqual(ok)
-      else expect(heldReasons(command, log)).toEqual([held])
-    })
-  })
+  it(
+    "allows only the rerun and close --interrupted; every other command " +
+      "names RestoreHeld, close --abandoned too",
+    () => {
+      const held = new RestoreHeld({ request: retryRequested(1) })
+      Arr.forEach(pairs(Object.values(heldLogs)), ({ log, command }) => {
+        if (
+          Schema.is(Retry)(command) ||
+          isClose(command, CloseKinds.Interrupted)
+        )
+          expect(decide(command, log, withKept)).toEqual(ok)
+        else expect(heldReasons(command, log)).toEqual([held])
+      })
+    },
+  )
 
-  it("is released by StepRetried, after which the session is open with no attempt and implement runs", () => {
-    const released = [...heldLogs.incomplete, stepRetried(1)]
-    expect(heldRequest(released)).toEqual(Option.none())
-    expect(foldSession(released).state).toBeInstanceOf(OpenNoAttempt)
-    expect(decide(new Implement(), released)).toEqual(ok)
-  })
-})
-
-describe("retry's rules", () => {
-  it("is allowed in Interrupted with one ended attempt, attested, the worktree check passing and its start tree kept", () => {
-    expect(decide(new Retry(), interrupted, withKept)).toEqual(ok)
-  })
-
-  it("is refused in every other state of the matrix", () => {
-    Arr.forEach(Object.entries(states), ([name, log]) => {
-      if (name !== "owner-ended")
-        expect(
-          Arr.some(refusals(new Retry(), log, withKept), Schema.is(WrongState)),
-        ).toBe(true)
-    })
-    expect(refusals(new Retry(), implemented, withKept)).toEqual([
-      wrongState(implemented),
-    ])
-  })
-
-  it("is refused with two ended attempts", () => {
-    const twoEnded = [
-      ...interrupted,
-      intended(2, Roles.Reviewer),
-      endedByOwner(2),
-    ]
-    expect(foldSession(twoEnded).state).toBeInstanceOf(Interrupted)
-    expect(refusals(new Retry(), twoEnded, withKept)).toEqual([
-      wrongState(twoEnded),
-    ])
-  })
-
-  it("is refused with a failing worktree check, without --attest, and with no kept start tree, each alone", () => {
-    expect(
-      refusals(new Retry(), interrupted, {
-        ...withKept,
-        worktreeCheckPassed: false,
-      }),
-    ).toEqual([new WorktreeCheckFailed()])
-    expect(
-      refusals(new Retry(), interrupted, { ...withKept, attested: false }),
-    ).toEqual([new NotAttested()])
-    expect(refusals(new Retry(), interrupted, good)).toEqual([
-      new NoKeptStart({ opId: opId(1) }),
-    ])
-  })
-
-  it("is refused while a back-up holds the session", () => {
-    const held = [...changesAsked, backUpRequested(toAttempt(1))]
-    expect(refusals(new Retry(), held, withKept)).toContainEqual(
-      new RestoreHeld({ request: backUpRequested(toAttempt(1)) }),
-    )
-  })
+  it(
+    "is released by StepRetried, after which the session is open with no " +
+      "attempt and implement runs",
+    () => {
+      const released = [...heldLogs.incomplete, stepRetried(1)]
+      expect(heldRequest(released)).toEqual(Option.none())
+      expect(foldSession(released).state).toBeInstanceOf(OpenNoAttempt)
+      expect(decide(new Implement(), released)).toEqual(ok)
+    },
+  )
 })

@@ -38,29 +38,40 @@ const overruleOf = (word: string) => {
 const twoFindings = [...changesAsked, recorded(2, ["F1", "F2"])]
 
 describe("overrule with a qualified id", () => {
-  it("overrules a finding of the awaited review named by its op, as the bare id does", () => {
-    expect(decide(overruleOf("op-2:F2"), twoFindings)).toEqual(ok)
-    expect(decide(overruleOf("F2"), twoFindings)).toEqual(ok)
-  })
+  it(
+    "overrules a finding of the awaited review named by its op, as the " +
+      "bare id does",
+    () => {
+      expect(decide(overruleOf("op-2:F2"), twoFindings)).toEqual(ok)
+      expect(decide(overruleOf("F2"), twoFindings)).toEqual(ok)
+    },
+  )
 
-  it("refuses another review's op with ReviewNotAwaited alone, naming both reviews", () => {
-    const refused = [
-      new ReviewNotAwaited({ reviewOpId: opId(1), awaitedOpId: opId(2) }),
-    ]
-    expect(refusals(overruleOf("op-1:F2"), twoFindings)).toEqual(refused)
-    expect(refusals(overruleOf("op-1:F9"), twoFindings)).toEqual(refused)
-    expect(refusals(overruleOf("op-1:F2"), twoFindings)).not.toEqual(
-      refusals(overruleOf("op-2:F2"), twoFindings),
-    )
-  })
+  it(
+    "refuses another review's op with ReviewNotAwaited alone, naming " +
+      "both reviews",
+    () => {
+      const refused = [
+        new ReviewNotAwaited({ reviewOpId: opId(1), awaitedOpId: opId(2) }),
+      ]
+      expect(refusals(overruleOf("op-1:F2"), twoFindings)).toEqual(refused)
+      expect(refusals(overruleOf("op-1:F9"), twoFindings)).toEqual(refused)
+      expect(refusals(overruleOf("op-1:F2"), twoFindings)).not.toEqual(
+        refusals(overruleOf("op-2:F2"), twoFindings),
+      )
+    },
+  )
 
-  it("overrules a finding whose own id holds a colon by its qualified id", () => {
-    const colon = [...changesAsked, recorded(2, ["R2:F1"])]
-    expect(overruleOf("op-2:R2:F1")).toEqual(
-      new Overrule({ findingId: "R2:F1", reviewOpId: Option.some(opId(2)) }),
-    )
-    expect(decide(overruleOf("op-2:R2:F1"), colon)).toEqual(ok)
-  })
+  it(
+    "overrules a finding whose own id " + "holds a colon by its qualified id",
+    () => {
+      const colon = [...changesAsked, recorded(2, ["R2:F1"])]
+      expect(overruleOf("op-2:R2:F1")).toEqual(
+        new Overrule({ findingId: "R2:F1", reviewOpId: Option.some(opId(2)) }),
+      )
+      expect(decide(overruleOf("op-2:R2:F1"), colon)).toEqual(ok)
+    },
+  )
 
   it("gets WrongState alone outside a correction, qualified or not", () => {
     expect(refusals(overruleOf("op-1:F1"), implemented)).toEqual([
@@ -92,16 +103,19 @@ describe("overrule with a qualified id under a held back-up", () => {
     expect(refusals(overruleOf("F2"), heldAwaiting)).toEqual([held])
   })
 
-  it("lists RestoreHeld beside ReviewNotAwaited, and no finding refusal", () => {
-    const reasons = refusals(overruleOf("op-1:F9"), heldAwaiting)
-    expect(reasons).toHaveLength(2)
-    expect(reasons).toEqual(
-      expect.arrayContaining([
-        held,
-        new ReviewNotAwaited({ reviewOpId: opId(1), awaitedOpId: opId(2) }),
-      ]),
-    )
-  })
+  it(
+    "lists RestoreHeld beside " + "ReviewNotAwaited, and no finding refusal",
+    () => {
+      const reasons = refusals(overruleOf("op-1:F9"), heldAwaiting)
+      expect(reasons).toHaveLength(2)
+      expect(reasons).toEqual(
+        expect.arrayContaining([
+          held,
+          new ReviewNotAwaited({ reviewOpId: opId(1), awaitedOpId: opId(2) }),
+        ]),
+      )
+    },
+  )
 
   it("lists RestoreHeld beside WrongState outside a correction", () => {
     const reasons = refusals(overruleOf("op-1:F1"), heldImplemented)

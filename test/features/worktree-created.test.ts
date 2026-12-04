@@ -23,9 +23,13 @@ const notAsCreated = (toplevel: string, headRef: string) =>
   )
 
 describe("checkCreated", () => {
-  it("passes when the top level is the resolved path and HEAD is the branch", () => {
-    expect(checkCreated(requested, found)).toEqual(Result.void)
-  })
+  it(
+    "passes when the top level is the resolved path and HEAD is the " +
+      "branch",
+    () => {
+      expect(checkCreated(requested, found)).toEqual(Result.void)
+    },
+  )
 
   it("fails on another top level", () => {
     const other = { ...found, toplevel: "/private/state" }

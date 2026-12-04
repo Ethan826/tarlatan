@@ -5,7 +5,8 @@ import { codexReview } from "./codex-events.ts"
 /** The review's final message, with one finding about `greeting.txt`. */
 export const findingsReviewMessage =
   "One problem.\n\n```json\n" +
-  '[{"id": "F1", "severity": "major", "file": "greeting.txt", "summary": "The greeting lacks a name."}]\n' +
+  '[{"id": "F1", "severity": "major", "file": "greeting.txt", ' +
+  '"summary": "The greeting lacks a name."}]\n' +
   "```\n"
 
 /** A review with one finding: `ChangesRequested`. */

@@ -83,7 +83,8 @@ const classDiagrams = (markdown: string): ReadonlyArray<string> =>
 const arrow = String.raw`(?:<\|--|\*--|o--|-->|<--|\.\.>|<\.\.|\.\.\|>|--|\.\.)`
 const declared = /^\s*class\s+([A-Za-z_]\w*)/gm
 const related = new RegExp(
-  String.raw`^\s*([A-Za-z_]\w*)\s+(?:"[^"]*"\s+)?${arrow}\s+(?:"[^"]*"\s+)?([A-Za-z_]\w*)`,
+  String.raw`^\s*([A-Za-z_]\w*)\s+(?:"[^"]*"\s+)?${arrow}` +
+    String.raw`\s+(?:"[^"]*"\s+)?([A-Za-z_]\w*)`,
   "gm",
 )
 
@@ -163,7 +164,8 @@ describe("the drift checks detect what they cover", () => {
   it("reads type-only, class, const and list exports", () => {
     expect(
       exportedNames(
-        "export type T = 1\nexport class C {}\nexport const k = 1\nconst z = 1\nexport { z }",
+        "export type T = 1\nexport class C {}\nexport const k = " +
+          "1\nconst z = 1\nexport { z }",
       ),
     ).toEqual(["T", "C", "k", "z"])
   })

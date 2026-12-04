@@ -1,44 +1,18 @@
 // `tl-test`'s checks on text (design step 1; D1, F1, A12; dogfood-10
 // rulings 3, 10 and 11). Each fact has a nearby input that must pass, so a
 // check that refuses everything fails here too.
-import { describe, expect, it } from "@effect/vitest"
-import { Option, Result } from "effect"
+import { describe, it, expect } from "@effect/vitest"
 import {
-  type TestCommandSpec,
-  TestRefusalReasons,
-} from "../../src/domain/test-runs.ts"
-import {
-  checkEntryArguments,
   checkTestArguments,
-  clientScratchRole,
-  commandEnvironment,
-  compileTestPatterns,
   isPlainTestPath,
+  compileTestPatterns,
   testFileRefusal,
-  uncompilablePattern,
+  checkEntryArguments,
+  commandEnvironment,
 } from "../../src/features/test-arguments.ts"
-
-const spec = (overrides: Partial<TestCommandSpec> = {}): TestCommandSpec => ({
-  name: "unit",
-  command: ["bun", "--bun", "vitest", "run"],
-  files: ["test/**/*.test.ts"],
-  env: {},
-  timeLimitSeconds: 60,
-  maxFiles: 3,
-  ...overrides,
-})
-
-/** The refusal's reason and argument, or "accepted". */
-const reasonOf = (
-  result: Result.Result<
-    unknown,
-    { readonly reason: string; readonly argument: string }
-  >,
-) =>
-  Result.match(result, {
-    onSuccess: () => "accepted",
-    onFailure: (refused) => `${refused.reason} ${refused.argument}`,
-  })
+import { TestRefusalReasons } from "../../src/domain/test-runs.ts"
+import { Result, Option } from "effect"
+import { reasonOf, spec } from "./test-arguments-fixtures.ts"
 
 describe("the name and the count of files", () => {
   it("refuses an unknown name with the name", () => {
@@ -103,11 +77,17 @@ describe("plain paths (D1)", () => {
 describe("a leading dash (F1)", () => {
   const topLevel = spec({ files: ["*.test.mjs"] })
 
-  it("refuses --import=x.test.mjs against *.test.mjs as leading-dash, before the plain-path check", () => {
-    expect(
-      reasonOf(checkTestArguments([topLevel], "unit", ["--import=x.test.mjs"])),
-    ).toBe(`${TestRefusalReasons.LeadingDash} --import=x.test.mjs`)
-  })
+  it(
+    "refuses --import=x.test.mjs against *.test.mjs as leading-dash, " +
+      "before the plain-path check",
+    () => {
+      expect(
+        reasonOf(
+          checkTestArguments([topLevel], "unit", ["--import=x.test.mjs"]),
+        ),
+      ).toBe(`${TestRefusalReasons.LeadingDash} --import=x.test.mjs`)
+    },
+  )
 
   it("refuses -x.test.mjs, which is plain, as leading-dash", () => {
     expect(
@@ -169,11 +149,15 @@ describe("the entry's words (C8, D3)", () => {
     )
   })
 
-  it("accepts a launch path beginning with a dash, which only the launcher writes", () => {
-    expect(Result.isSuccess(checkEntryArguments(["-l.json", "unit"]))).toBe(
-      true,
-    )
-  })
+  it(
+    "accepts a launch path beginning with a dash, which only the " +
+      "launcher writes",
+    () => {
+      expect(Result.isSuccess(checkEntryArguments(["-l.json", "unit"]))).toBe(
+        true,
+      )
+    },
+  )
 
   it.each([[[]], [["/l.json"]]])("refuses %j as no-arguments", (words) => {
     expect(reasonOf(checkEntryArguments(words))).toBe(
@@ -193,17 +177,21 @@ describe("the command's environment (ruling 11)", () => {
     TMPDIR: "/elsewhere",
   }
 
-  it("keeps PATH, HOME and the proxy, drops NODE_* and BUN_*, adds env, and names the run's directory", () => {
-    expect(commandEnvironment(parent, { FREEZE: "1" }, "/t/run")).toEqual({
-      PATH: "/usr/bin:/bin",
-      HOME: "/Users/someone",
-      HTTPS_PROXY: "http://localhost:3128",
-      FREEZE: "1",
-      TMPDIR: "/t/run",
-      TMP: "/t/run",
-      TEMP: "/t/run",
-    })
-  })
+  it(
+    "keeps PATH, HOME and the proxy, drops NODE_* and BUN_*, adds env, " +
+      "and names the run's directory",
+    () => {
+      expect(commandEnvironment(parent, { FREEZE: "1" }, "/t/run")).toEqual({
+        PATH: "/usr/bin:/bin",
+        HOME: "/Users/someone",
+        HTTPS_PROXY: "http://localhost:3128",
+        FREEZE: "1",
+        TMPDIR: "/t/run",
+        TMP: "/t/run",
+        TEMP: "/t/run",
+      })
+    },
+  )
 
   it("lets the launch's env set a Node switch the parent's could not", () => {
     expect(commandEnvironment({}, { NODE_USE_ENV_PROXY: "1" }, "/r")).toEqual({
@@ -212,80 +200,5 @@ describe("the command's environment (ruling 11)", () => {
       TMP: "/r",
       TEMP: "/r",
     })
-  })
-})
-
-describe("the client's scratch area (ruling 10)", () => {
-  const elsewhere = {
-    "the launch file": "/Users/someone/state/launch.json",
-    "the temporary directory": "/Users/someone/scratch/t",
-    "the worktree": "/Users/someone/w",
-    "tl-test's script": "/Users/someone/release/src/facade/tl-test.ts",
-  }
-
-  it.each(Object.keys(elsewhere))(
-    "refuses %s under /private/tmp/claude-501/",
-    (role) => {
-      expect(
-        clientScratchRole({
-          ...elsewhere,
-          [role]: "/private/tmp/claude-501/x",
-        }),
-      ).toEqual(Option.some(role))
-    },
-  )
-
-  it("accepts paths elsewhere, /private/tmp/claudex/ among them", () => {
-    expect(clientScratchRole(elsewhere)).toEqual(Option.none())
-    expect(
-      clientScratchRole({
-        ...elsewhere,
-        "the worktree": "/private/tmp/claudex/w",
-      }),
-    ).toEqual(Option.none())
-  })
-
-  // Owner's ruling R1 (correction 3, F1): a case-insensitive volume names
-  // the same area in any case; a prefix test with case kept passes these.
-  it.each([
-    "/private/TMP/claude-501/x",
-    "/PRIVATE/tmp/Claude-501/x",
-    "/Private/Tmp/CLAUDE-501/x",
-  ])("refuses %s, the client's area in another case", (path) => {
-    expect(clientScratchRole({ ...elsewhere, "the worktree": path })).toEqual(
-      Option.some("the worktree"),
-    )
-  })
-})
-
-describe("a pattern picomatch cannot compile (F3 of correction 2)", () => {
-  /** picomatch's longest pattern, 65,536 characters, and one character more. */
-  const longest = "a".repeat(65536)
-  const tooLong = "a".repeat(65537)
-
-  it("names the command of a pattern one character past picomatch's limit", () => {
-    const found = uncompilablePattern([
-      spec(),
-      spec({ name: "long", files: ["t/*.test.ts", tooLong] }),
-    ])
-    expect(Option.isSome(found)).toBe(true)
-    expect(Option.getOrElse(found, () => "")).toMatch(
-      /^a file pattern of long cannot be compiled \(.+\)$/,
-    )
-  })
-
-  it("accepts a pattern of exactly picomatch's limit, and ordinary patterns", () => {
-    expect(
-      uncompilablePattern([spec(), spec({ name: "long", files: [longest] })]),
-    ).toEqual(Option.none())
-  })
-
-  it("keeps the checks total: an uncompilable pattern matches nothing instead of throwing", () => {
-    expect(
-      reasonOf(
-        checkTestArguments([spec({ files: [tooLong] })], "unit", ["a.test.ts"]),
-      ),
-    ).toBe(`${TestRefusalReasons.NoPatternMatch} a.test.ts`)
-    expect(compileTestPatterns([tooLong, "*.test.ts"])("a.test.ts")).toBe(true)
   })
 })

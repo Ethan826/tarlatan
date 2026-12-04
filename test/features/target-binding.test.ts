@@ -41,25 +41,30 @@ describe("compareTarget", () => {
           binding,
           differences: [
             'projectId: recorded "alpha", configured "beta"',
-            'attributeAllowance: recorded {"rootLines":[]}, configured {"rootLines":["*.wxw linguist-language=Rust"]}',
+            'attributeAllowance: recorded {"rootLines":[]}, configured ' +
+              '{"rootLines":["*.wxw linguist-language=Rust"]}',
           ],
         }),
       ),
     )
   })
 
-  it("compares the supervisor's path and name, the owner's checkout and the ledger", () => {
-    for (const configured of [
-      { ...recorded, ownerCheckout: "/o/other" },
-      { ...recorded, supervisor: { path: "/o/elsewhere", name: "t" } },
-      { ...recorded, supervisor: { path: "/o/state/worktree", name: "u" } },
-      { ...recorded, ledger: "/o/ledger2/ledger.sqlite" },
-    ]) {
-      expect(
-        Result.isFailure(compareTarget(binding, recorded, configured)),
-      ).toBe(true)
-    }
-  })
+  it(
+    "compares the supervisor's path and name, the owner's checkout and " +
+      "the ledger",
+    () => {
+      for (const configured of [
+        { ...recorded, ownerCheckout: "/o/other" },
+        { ...recorded, supervisor: { path: "/o/elsewhere", name: "t" } },
+        { ...recorded, supervisor: { path: "/o/state/worktree", name: "u" } },
+        { ...recorded, ledger: "/o/ledger2/ledger.sqlite" },
+      ]) {
+        expect(
+          Result.isFailure(compareTarget(binding, recorded, configured)),
+        ).toBe(true)
+      }
+    },
+  )
 })
 
 describe("the binding file", () => {
@@ -70,17 +75,21 @@ describe("the binding file", () => {
     expect(Result.isFailure(decodeTargetBinding('{"extra": 1}'))).toBe(true)
   })
 
-  it("refuses a ledger path that is not absolute, saying so (owner finding F11)", () => {
-    for (const ledger of ["usage.sqlite", "ledger/ledger.sqlite", ""]) {
-      expect(
-        decodeTargetBinding(encodeTargetBinding({ ...recorded, ledger })),
-      ).toEqual(
-        Result.fail(
-          `the ledger path ${JSON.stringify(ledger)} is not absolute`,
-        ),
-      )
-    }
-  })
+  it(
+    "refuses a ledger path that is not absolute, saying so (owner " +
+      "finding F11)",
+    () => {
+      for (const ledger of ["usage.sqlite", "ledger/ledger.sqlite", ""]) {
+        expect(
+          decodeTargetBinding(encodeTargetBinding({ ...recorded, ledger })),
+        ).toEqual(
+          Result.fail(
+            `the ledger path ${JSON.stringify(ledger)} is not absolute`,
+          ),
+        )
+      }
+    },
+  )
 
   it("accepts an absolute ledger path, the top level included", () => {
     const topLevel = { ...recorded, ledger: "/ledger.sqlite" }

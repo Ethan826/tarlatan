@@ -1,0 +1,192 @@
+import { describe, it, expect } from "@effect/vitest"
+import { SessionId, CloseKinds, BackUp } from "../../src/domain/session.ts"
+import {
+  keptAtStart,
+  keptAtOpen,
+  keptAtEnd,
+  toAttempt,
+  toOpen,
+  backUpRequested,
+  backUpIncomplete,
+} from "./line-fixtures.ts"
+import { treeA, opened, opId } from "./session-fixtures.ts"
+import {
+  SnapshotKept,
+  SessionClosed,
+  type ProjectEvent,
+} from "../../src/domain/events.ts"
+import {
+  KeptAtOpen,
+  KeptAtStart,
+  KeptAtEnd,
+} from "../../src/domain/kept-snapshots.ts"
+import { Option, Array as Arr, Schema } from "effect"
+import {
+  changesAsked,
+  implemented,
+  good,
+  interrupted,
+  wrongState,
+  corrected,
+} from "./command-fixtures.ts"
+import {
+  backUpPoint,
+  backUpKept,
+  targetsWithoutKeptTree,
+} from "../../src/features/kept-trees.ts"
+import { attemptsWithoutEndTree } from "../../src/features/kept-refs.ts"
+import {
+  type CommandChecks,
+  logRefusals,
+  NotABackUpTarget,
+  RestoreHeld,
+  NotAttested,
+} from "../../src/features/command-rules.ts"
+import { foldSession } from "../../src/features/session.ts"
+import { backUpTo, sessionIn } from "./command-back-up-fixtures.ts"
+
+describe("the tree a back-up restores", () => {
+  const otherSession = SessionId.make("s-0")
+  const reviewStart = keptAtStart(2, treeA)
+  const log = [
+    opened(otherSession),
+    new SnapshotKept({
+      sessionId: otherSession,
+      point: new KeptAtOpen(),
+      tree: keptAtOpen.tree,
+      ref: "refs/tarlatan/s-0/open",
+      excludeDigest: keptAtOpen.excludeDigest,
+    }),
+    new SessionClosed({
+      sessionId: otherSession,
+      how: CloseKinds.Abandoned,
+      note: "",
+      attests: Option.none(),
+    }),
+    ...changesAsked,
+    keptAtEnd(1),
+    reviewStart,
+    keptAtEnd(2, treeA),
+  ]
+  const kept = Arr.filter(log, Schema.is(SnapshotKept))
+
+  it(
+    "is a review's start, an implementation's end and the open session's " +
+      "open",
+    () => {
+      const session = sessionIn(log)
+      expect(backUpPoint(session, toAttempt(2))).toEqual(
+        Option.some(new KeptAtStart({ opId: opId(2) })),
+      )
+      expect(backUpPoint(session, toAttempt(1))).toEqual(
+        Option.some(new KeptAtEnd({ opId: opId(1) })),
+      )
+      expect(backUpPoint(session, toOpen)).toEqual(
+        Option.some(new KeptAtOpen()),
+      )
+      expect(backUpKept(session, toAttempt(2), kept)).toEqual(
+        Option.some(reviewStart),
+      )
+      expect(backUpKept(session, toAttempt(1), kept)).toEqual(
+        Option.some(keptAtEnd(1)),
+      )
+    },
+  )
+
+  it("is none for the open when only another session kept one", () => {
+    expect(backUpKept(sessionIn(log), toOpen, kept)).toEqual(Option.none())
+    expect(backUpKept(sessionIn(log), toOpen, [...kept, keptAtOpen])).toEqual(
+      Option.some(keptAtOpen),
+    )
+  })
+
+  it("is listed as a target even when its tree was not kept", () => {
+    expect(sessionIn(implemented).backUpTargets).toEqual([toOpen, toAttempt(1)])
+    expect(backUpKept(sessionIn(implemented), toAttempt(1), [])).toEqual(
+      Option.none(),
+    )
+  })
+
+  it("is no point for an attempt the session did not launch", () => {
+    expect(backUpPoint(sessionIn(log), toAttempt(9))).toEqual(Option.none())
+  })
+
+  it(
+    "is named when not kept by the targets status lists, apart from the " +
+      "attempts with no kept end (owner finding F2)",
+    () => {
+      const session = sessionIn(log)
+      const startOnly = Arr.dropRight(kept, 1)
+      expect(attemptsWithoutEndTree(session, startOnly)).toEqual([opId(2)])
+      expect(targetsWithoutKeptTree(session, startOnly)).toEqual([toOpen])
+      expect(
+        targetsWithoutKeptTree(session, [...startOnly, keptAtOpen]),
+      ).toEqual([])
+      expect(
+        targetsWithoutKeptTree(session, [keptAtEnd(1), keptAtEnd(2, treeA)]),
+      ).toEqual([toOpen, toAttempt(2)])
+    },
+  )
+})
+
+describe("back-up's rules from the log alone (owner finding F1)", () => {
+  /** The reasons `backUp` is refused for from `log` alone, with `checks`. */
+  const fromLog = (
+    backUp: BackUp,
+    log: ReadonlyArray<ProjectEvent>,
+    checks: CommandChecks,
+  ) => logRefusals(backUp, foldSession(log).state, checks)
+
+  it(
+    "are the hold, the state and the target, the first that refuses, " +
+      "whatever the checks",
+    () => {
+      const unrun = { ...good, worktreeCheckPassed: false, attested: false }
+      expect(fromLog(backUpTo(toOpen), interrupted, unrun)).toEqual([
+        wrongState(interrupted),
+      ])
+      expect(fromLog(backUpTo(toAttempt(9)), corrected, unrun)).toEqual([
+        new NotABackUpTarget({ target: toAttempt(9) }),
+      ])
+      const held = [
+        ...changesAsked,
+        backUpRequested(toAttempt(1)),
+        backUpIncomplete(toAttempt(1)),
+      ]
+      expect(fromLog(backUpTo(toOpen), held, unrun)).toEqual([
+        new RestoreHeld({ request: backUpRequested(toAttempt(1)) }),
+      ])
+    },
+  )
+
+  it(
+    "judge --attest once the hold, the state and the target pass, before " +
+      "the worktree check (correction F1)",
+    () => {
+      const unattested = {
+        ...good,
+        worktreeCheckPassed: false,
+        attested: false,
+      }
+      expect(fromLog(backUpTo(toAttempt(1)), implemented, unattested)).toEqual([
+        new NotAttested(),
+      ])
+      const held = [
+        ...implemented,
+        backUpRequested(toAttempt(1)),
+        backUpIncomplete(toAttempt(1)),
+      ]
+      expect(fromLog(backUpTo(toAttempt(1)), held, unattested)).toEqual([
+        new NotAttested(),
+      ])
+    },
+  )
+
+  it(
+    "refuse nothing once they pass, leaving the worktree check and the " +
+      "kept tree to the rules",
+    () => {
+      expect(fromLog(backUpTo(toAttempt(1)), implemented, good)).toEqual([])
+    },
+  )
+})

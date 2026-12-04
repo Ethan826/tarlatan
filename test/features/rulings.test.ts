@@ -3,51 +3,42 @@
 // and 5): rulings in session order with both supersede marks, findings
 // and overrules named by review and finding id together, events of
 // another session ignored.
-import { describe, expect, it } from "@effect/vitest"
-import { Option } from "effect"
-import type { ProjectEvent } from "../../src/domain/events.ts"
+import { describe, it, expect } from "@effect/vitest"
+import { opened, opId } from "./session-fixtures.ts"
 import {
-  FindingOverruled,
-  FindingsRecorded,
-  RulingAdded,
-} from "../../src/domain/events.ts"
-import { ChangesRequested } from "../../src/domain/outcomes.ts"
-import { Roles } from "../../src/domain/roles.ts"
-import { SessionId } from "../../src/domain/session.ts"
-import type { OpenSession } from "../../src/domain/session-state.ts"
-import {
-  everyFindingOverruled,
-  isOverruled,
-  nextRulingId,
-  overruleText,
-  recordedFinding,
-  recordedFindings,
-  rulingOf,
-  someFindingOverruled,
-} from "../../src/features/rulings.ts"
-import {
-  awaitsClose,
-  awaitsReReview,
-  openSessionOf,
-} from "../../src/features/session-phases.ts"
-import { foldSession } from "../../src/features/session.ts"
-import { changesAsked, implemented, reviewClean } from "./command-fixtures.ts"
-import {
-  finding,
-  overruled,
-  recorded,
   ruled,
   rulingId,
+  recorded,
+  finding,
+  overruled,
 } from "./rulings-fixtures.ts"
+import { Option } from "effect"
+import { SessionId } from "../../src/domain/session.ts"
 import {
-  approved,
-  finished,
-  intended,
-  opened,
-  opId,
-} from "./session-fixtures.ts"
+  RulingAdded,
+  FindingsRecorded,
+  FindingOverruled,
+} from "../../src/domain/events.ts"
+import { changesAsked, reviewClean } from "./command-fixtures.ts"
+import {
+  nextRulingId,
+  rulingOf,
+  recordedFindings,
+  recordedFinding,
+  isOverruled,
+  everyFindingOverruled,
+  someFindingOverruled,
+} from "../../src/features/rulings.ts"
+import type { OpenSession } from "../../src/domain/session-state.ts"
+import type { ProjectEvent } from "../../src/domain/events.ts"
+import { openSessionOf } from "../../src/features/session-phases.ts"
+import { foldSession } from "../../src/features/session.ts"
+import { bothOverruled, reReviewed, twoFindings } from "./rulings-logs.ts"
 
-/** An open session with nothing in it, returned only after `sessionOf` has already failed the test. */
+/**
+ * An open session with nothing in it, returned only after `sessionOf` has
+ * already failed the test.
+ */
 const emptySession: OpenSession = {
   opened: opened(),
   attempts: [],
@@ -68,13 +59,6 @@ const sessionOf = (log: ReadonlyArray<ProjectEvent>): OpenSession => {
   expect(Option.isSome(session)).toBe(true)
   return Option.getOrElse(session, () => emptySession)
 }
-
-const twoFindings = [...changesAsked, recorded(2, ["F1", "F2"])]
-const bothOverruled = [
-  ...twoFindings,
-  ...overruled(2, "F1", 1),
-  ...overruled(2, "F2", 2),
-]
 
 describe("the fold's rulings", () => {
   it("starts an open session with no ruling, finding or overrule", () => {
@@ -213,30 +197,25 @@ describe("rulingOf", () => {
 })
 
 describe("recordedFindings and recordedFinding", () => {
-  it("read a review's findings by its opId, and none for a review that recorded none", () => {
-    const session = sessionOf(twoFindings)
-    expect(recordedFindings(session, opId(2))).toEqual(
-      Option.some([finding("F1"), finding("F2")]),
-    )
-    expect(recordedFindings(session, opId(1))).toEqual(Option.none())
-    expect(recordedFinding(session, opId(2), "F2")).toEqual(
-      Option.some(finding("F2")),
-    )
-    expect(recordedFinding(session, opId(2), "F3")).toEqual(Option.none())
-    expect(recordedFindings(sessionOf(changesAsked), opId(2))).toEqual(
-      Option.none(),
-    )
-  })
+  it(
+    "read a review's findings by its opId, and none for a review that " +
+      "recorded none",
+    () => {
+      const session = sessionOf(twoFindings)
+      expect(recordedFindings(session, opId(2))).toEqual(
+        Option.some([finding("F1"), finding("F2")]),
+      )
+      expect(recordedFindings(session, opId(1))).toEqual(Option.none())
+      expect(recordedFinding(session, opId(2), "F2")).toEqual(
+        Option.some(finding("F2")),
+      )
+      expect(recordedFinding(session, opId(2), "F3")).toEqual(Option.none())
+      expect(recordedFindings(sessionOf(changesAsked), opId(2))).toEqual(
+        Option.none(),
+      )
+    },
+  )
 })
-
-/** Review A (op-2) with F1 and F2 fully overruled, then a re-review B (op-3) reporting F1 again. */
-const reReviewed = [
-  ...bothOverruled,
-  approved(2, Roles.Reviewer),
-  intended(3, Roles.Reviewer),
-  finished(3, new ChangesRequested()),
-  recorded(3, ["F1"]),
-]
 
 describe("isOverruled, everyFindingOverruled and someFindingOverruled", () => {
   it("name a finding by its review and its id together", () => {
@@ -265,47 +244,5 @@ describe("isOverruled, everyFindingOverruled and someFindingOverruled", () => {
     const session = sessionOf([...bothOverruled, ruled(3, Option.some(1))])
     expect(isOverruled(session, opId(2), "F1")).toBe(true)
     expect(everyFindingOverruled(session, opId(2))).toBe(true)
-  })
-})
-
-describe("overruleText", () => {
-  it("quotes the finding's id, its review, the note and the finding's summary exactly", () => {
-    expect(overruleText(opId(2), finding("F1"), "It is intended.")).toBe(
-      "Finding F1 of review op-2 is overruled: It is intended. (the finding: The summary of F1.)",
-    )
-  })
-})
-
-describe("awaitsClose and awaitsReReview", () => {
-  const stateOf = (log: ReadonlyArray<ProjectEvent>) => foldSession(log).state
-
-  it("awaitsClose holds after a clean review and after every finding is overruled, not after one", () => {
-    expect(awaitsClose(stateOf(reviewClean))).toBe(true)
-    expect(awaitsClose(stateOf(bothOverruled))).toBe(true)
-    expect(
-      awaitsClose(stateOf([...twoFindings, ...overruled(2, "F1", 1)])),
-    ).toBe(false)
-    expect(awaitsClose(stateOf(twoFindings))).toBe(false)
-    expect(awaitsClose(stateOf(changesAsked))).toBe(false)
-    expect(awaitsClose(stateOf(implemented))).toBe(false)
-  })
-
-  it("awaitsReReview holds after one overrule of a review that asked for changes, and not before", () => {
-    expect(
-      awaitsReReview(stateOf([...twoFindings, ...overruled(2, "F1", 1)])),
-    ).toBe(true)
-    expect(awaitsReReview(stateOf(twoFindings))).toBe(false)
-    expect(awaitsReReview(stateOf([...reviewClean, recorded(2, [])]))).toBe(
-      false,
-    )
-    expect(awaitsReReview(stateOf(implemented))).toBe(false)
-  })
-
-  it("follow the awaited review, not an earlier one with the same finding ids", () => {
-    expect(awaitsClose(stateOf(reReviewed))).toBe(false)
-    expect(awaitsReReview(stateOf(reReviewed))).toBe(false)
-    expect(
-      awaitsClose(stateOf([...reReviewed, ...overruled(3, "F1", 3)])),
-    ).toBe(true)
   })
 })

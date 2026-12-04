@@ -7,7 +7,9 @@
 interface HTMLRewriterElement {
   /** The element's name in lower case, such as "a" or "img". */
   readonly tagName: string
-  /** The attribute's value as written in the source, or null when it is absent. */
+  /**
+   * The attribute's value as written in the source, or null when it is absent.
+   */
   getAttribute(name: string): string | null
 }
 

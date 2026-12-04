@@ -52,9 +52,13 @@ const kindOf = (result: ReturnType<typeof schedule>) =>
   Schema.is(Launch)(result) ? result.candidate.kind : result
 
 describe("schedule: candidates and order", () => {
-  it("orders by provider reset time: Claude's implement step before Codex's review", () => {
-    expect(kindOf(schedule(view(), context()))).toBe(CandidateKinds.Implement)
-  })
+  it(
+    "orders by provider reset time: Claude's implement step before " +
+      "Codex's review",
+    () => {
+      expect(kindOf(schedule(view(), context()))).toBe(CandidateKinds.Implement)
+    },
+  )
 
   it("puts a provider with no known reset time last", () => {
     const ctx = context({
@@ -69,54 +73,71 @@ describe("schedule: candidates and order", () => {
     expect(kindOf(schedule(view(), ctx))).toBe(CandidateKinds.Review)
   })
 
-  it("makes the correction the only candidate when the last review requested changes and rounds remain", () => {
-    const v = view({
-      headLastReview: Option.some(new ChangesRequested()),
-      correctionRounds: 1,
-    })
-    expect(kindOf(schedule(v, context()))).toBe(CandidateKinds.Correction)
-  })
+  it(
+    "makes the correction the only candidate when the last review " +
+      "requested changes and rounds remain",
+    () => {
+      const v = view({
+        headLastReview: Option.some(new ChangesRequested()),
+        correctionRounds: 1,
+      })
+      expect(kindOf(schedule(v, context()))).toBe(CandidateKinds.Correction)
+    },
+  )
 
-  it("ends not converged when the rounds are used up (maxCorrectionRounds 2)", () => {
-    const v = view({
-      headLastReview: Option.some(new ChangesRequested()),
-      correctionRounds: 2,
-    })
-    expect(schedule(v, context())).toEqual(new EndNotConverged({ tranche: t1 }))
-  })
-
-  it("offers no implement step when the next tranche is not approved or the bound is full", () => {
-    const ctx = context({ resetTimeOf: () => Option.some(100) })
-    const only = (v: ProjectView) =>
-      kindOf(
-        schedule(
-          v,
-          context({
-            ...ctx,
-            verdict: (c: Candidate) =>
-              c.kind === CandidateKinds.Review
-                ? new RefusedByAllocation()
-                : new Admits(),
-          }),
-        ),
+  it(
+    "ends not converged when the rounds are used up (maxCorrectionRounds " +
+      "2)",
+    () => {
+      const v = view({
+        headLastReview: Option.some(new ChangesRequested()),
+        correctionRounds: 2,
+      })
+      expect(schedule(v, context())).toEqual(
+        new EndNotConverged({ tranche: t1 }),
       )
-    expect(only(view({ nextApproved: false }))).toEqual(new Wait())
-    expect(only(view({ implementAllowed: false }))).toEqual(new Wait())
-  })
+    },
+  )
 
-  it("reviews after a passing review only when the queue still has a head", () => {
-    expect(
-      kindOf(
-        schedule(
-          view({
-            headLastReview: Option.some(new Success()),
-            nextTranche: Option.none(),
-          }),
-          context(),
+  it(
+    "offers no implement step when the next tranche is not approved or " +
+      "the bound is full",
+    () => {
+      const ctx = context({ resetTimeOf: () => Option.some(100) })
+      const only = (v: ProjectView) =>
+        kindOf(
+          schedule(
+            v,
+            context({
+              ...ctx,
+              verdict: (c: Candidate) =>
+                c.kind === CandidateKinds.Review
+                  ? new RefusedByAllocation()
+                  : new Admits(),
+            }),
+          ),
+        )
+      expect(only(view({ nextApproved: false }))).toEqual(new Wait())
+      expect(only(view({ implementAllowed: false }))).toEqual(new Wait())
+    },
+  )
+
+  it(
+    "reviews after a passing review only " + "when the queue still has a head",
+    () => {
+      expect(
+        kindOf(
+          schedule(
+            view({
+              headLastReview: Option.some(new Success()),
+              nextTranche: Option.none(),
+            }),
+            context(),
+          ),
         ),
-      ),
-    ).toBe(CandidateKinds.Review)
-  })
+      ).toBe(CandidateKinds.Review)
+    },
+  )
 })
 
 describe("schedule: holds and refusals", () => {
@@ -131,32 +152,43 @@ describe("schedule: holds and refusals", () => {
     expect(kindOf(schedule(view(), ctx))).toBe(CandidateKinds.Review)
   })
 
-  it("creates at most one quota hold, for the first candidate refused by rule 1", () => {
-    const ctx = context({
-      verdict: (c) =>
-        new RefusedByPacing({
-          windows:
-            c.provider === Clients.Claude
-              ? [Windows.FiveHour]
-              : [Windows.Weekly],
+  it(
+    "creates at most one quota hold, for the first candidate refused by " +
+      "rule 1",
+    () => {
+      const ctx = context({
+        verdict: (c) =>
+          new RefusedByPacing({
+            windows:
+              c.provider === Clients.Claude
+                ? [Windows.FiveHour]
+                : [Windows.Weekly],
+          }),
+      })
+      expect(schedule(view(), ctx)).toEqual(
+        new HoldQuota({
+          provider: Clients.Claude,
+          windows: [Windows.FiveHour],
         }),
-    })
-    expect(schedule(view(), ctx)).toEqual(
-      new HoldQuota({ provider: Clients.Claude, windows: [Windows.FiveHour] }),
-    )
-  })
+      )
+    },
+  )
 
-  it("holds for the first rule-1 refusal even after an earlier rule-2 refusal", () => {
-    const ctx = context({
-      verdict: (c) =>
-        c.kind === CandidateKinds.Implement
-          ? new RefusedByAllocation()
-          : new RefusedByPacing({ windows: [Windows.Weekly] }),
-    })
-    expect(schedule(view(), ctx)).toEqual(
-      new HoldQuota({ provider: Clients.Codex, windows: [Windows.Weekly] }),
-    )
-  })
+  it(
+    "holds for the first rule-1 refusal even after an earlier rule-2 " +
+      "refusal",
+    () => {
+      const ctx = context({
+        verdict: (c) =>
+          c.kind === CandidateKinds.Implement
+            ? new RefusedByAllocation()
+            : new RefusedByPacing({ windows: [Windows.Weekly] }),
+      })
+      expect(schedule(view(), ctx)).toEqual(
+        new HoldQuota({ provider: Clients.Codex, windows: [Windows.Weekly] }),
+      )
+    },
+  )
 
   it("creates no hold for rule-2 refusals; it waits", () => {
     expect(

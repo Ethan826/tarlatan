@@ -97,20 +97,23 @@ describe("settleActions for an owner-ended step", () => {
     expect(settle([intended(1), endedByOwner(1, grantId(2))])).toEqual([])
   })
 
-  it("charges from Finished, not the attestation, when the step finished", () => {
-    const log = [
-      intended(1),
-      finished(1, new Success(), 500),
-      endedByOwner(1, grantId(1), 900),
-    ]
-    expect(settle(log)).toEqual([
-      new ChargeFromFinished({
-        grantId: grantId(1),
-        endedAt: 500,
-        points: estimate,
-      }),
-    ])
-  })
+  it(
+    "charges from Finished, not the " + "attestation, when the step finished",
+    () => {
+      const log = [
+        intended(1),
+        finished(1, new Success(), 500),
+        endedByOwner(1, grantId(1), 900),
+      ]
+      expect(settle(log)).toEqual([
+        new ChargeFromFinished({
+          grantId: grantId(1),
+          endedAt: 500,
+          points: estimate,
+        }),
+      ])
+    },
+  )
 
   it("leaves a step with no attestation open", () => {
     expect(settle([intended(1), launched(1)])).toEqual([])

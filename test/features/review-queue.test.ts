@@ -84,22 +84,35 @@ describe("implementAllowed", () => {
 
 describe("unwindTargets", () => {
   const two = queueOf([queued("t-1", "a"), queued("t-2", "b")])
-  it("on a change request at the head, unwinds exactly the tranches above it", () => {
-    expect(unwindTargets(two, new ChangesRequested())).toEqual([
-      TrancheId.make("t-2"),
-    ])
-  })
-  it("also unwinds the tranches above the head when it ends not converged or abandoned", () => {
-    expect(unwindTargets(two, new NotConverged())).toEqual([
-      TrancheId.make("t-2"),
-    ])
-    expect(unwindTargets(two, new Abandoned())).toEqual([TrancheId.make("t-2")])
-  })
+  it(
+    "on a change request at the head, unwinds exactly the tranches above " +
+      "it",
+    () => {
+      expect(unwindTargets(two, new ChangesRequested())).toEqual([
+        TrancheId.make("t-2"),
+      ])
+    },
+  )
+  it(
+    "also unwinds the tranches above the head when it ends not converged " +
+      "or abandoned",
+    () => {
+      expect(unwindTargets(two, new NotConverged())).toEqual([
+        TrancheId.make("t-2"),
+      ])
+      expect(unwindTargets(two, new Abandoned())).toEqual([
+        TrancheId.make("t-2"),
+      ])
+    },
+  )
 
-  it("unwinds nothing on any other outcome, or with nothing above the head", () => {
-    expect(unwindTargets(two, new Success())).toEqual([])
-    expect(
-      unwindTargets(queueOf([queued("t-1", "a")]), new ChangesRequested()),
-    ).toEqual([])
-  })
+  it(
+    "unwinds nothing on any other outcome, " + "or with nothing above the head",
+    () => {
+      expect(unwindTargets(two, new Success())).toEqual([])
+      expect(
+        unwindTargets(queueOf([queued("t-1", "a")]), new ChangesRequested()),
+      ).toEqual([])
+    },
+  )
 })

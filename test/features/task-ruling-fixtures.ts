@@ -22,7 +22,9 @@ import {
 } from "../../src/domain/outcomes.ts"
 import { Sha256 } from "../../src/domain/session.ts"
 
-/** The task path most tests use, and the same file named in another letter case. */
+/**
+ * The task path most tests use, and the same file named in another letter case.
+ */
 export const taskPath = "/owner/tasks/task.md"
 export const taskPathUpper = "/owner/tasks/TASK.md"
 
@@ -75,7 +77,10 @@ export const intent = ({
     brief: { path: `/state/task-review.${op}.brief.md`, sha256: fileDigest },
   })
 
-/** Task review `op`'s record with `outcome` and `findings` (none for no decoded findings). */
+/**
+ * Task review `op`'s record with `outcome` and `findings` (none for no decoded
+ * findings).
+ */
 export const record = (
   op: string,
   outcome: StepOutcome,
@@ -100,7 +105,10 @@ export const record = (
     },
   })
 
-/** A complete review asking for changes with findings `ids`: its intent then its record. */
+/**
+ * A complete review asking for changes with findings `ids`: its intent then
+ * its record.
+ */
 export const changes = (spec: ReviewSpec, ids: ReadonlyArray<string>) => [
   intent(spec),
   record(spec.op, new ChangesRequested(), Option.some(ids)),

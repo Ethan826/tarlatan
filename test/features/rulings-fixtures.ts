@@ -15,7 +15,10 @@ import { RulingId } from "../../src/domain/ids.ts"
 import type { SessionId } from "../../src/domain/session.ts"
 import { opId, sessionId } from "./session-fixtures.ts"
 
-/** The owner's grant of `count` more correction rounds to session `id` (dogfood-7). */
+/**
+ * The owner's grant of `count` more correction rounds to session `id`
+ * (dogfood-7).
+ */
 export const granted = (count: number, id: SessionId = sessionId) =>
   new RoundsGranted({ sessionId: id, count, note: `${String(count)} more.` })
 

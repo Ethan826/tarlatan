@@ -54,7 +54,10 @@ const withMovedHead = (checks: CommandChecks): CommandChecks => ({
 /** The refusal naming the fixtures' base and the moved HEAD. */
 const headMoved = new HeadMoved({ base, head: moved })
 
-/** One command in a state where every other prerequisite holds, with the checks it is decided with. */
+/**
+ * One command in a state where every other prerequisite holds, with the checks
+ * it is decided with.
+ */
 interface Case {
   readonly name: string
   readonly command: SessionCommand
@@ -108,7 +111,10 @@ const exitCases: ReadonlyArray<Case> = [
   { name: "status", command: new Status(), log: implemented, checks: good },
 ]
 
-/** The case is allowed with HEAD on the base, and refused for the moved HEAD alone. */
+/**
+ * The case is allowed with HEAD on the base, and refused for the moved HEAD
+ * alone.
+ */
 const refusesMovedHead = (testCase: Case) => () => {
   expect(decide(testCase.command, testCase.log, testCase.checks)).toEqual(ok)
   expect(
@@ -150,11 +156,15 @@ describe("a moved HEAD", () => {
 })
 
 describe("movedHead", () => {
-  it("is the refusal while a session is open and the HEAD read differs from its base", () => {
-    expect(
-      movedHead(foldSession(implemented).state, Option.some(moved)),
-    ).toEqual(Option.some(headMoved))
-  })
+  it(
+    "is the refusal while a session is open and the HEAD read differs " +
+      "from its base",
+    () => {
+      expect(
+        movedHead(foldSession(implemented).state, Option.some(moved)),
+      ).toEqual(Option.some(headMoved))
+    },
+  )
 
   it("is none on the base, with no HEAD read, or with no session open", () => {
     expect(

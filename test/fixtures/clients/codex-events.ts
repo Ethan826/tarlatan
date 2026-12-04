@@ -15,7 +15,8 @@ export const codexCompletedLines: ReadonlyArray<string> = [
   threadStartedLine(codexThreadId),
   '{"type": "turn.started"}',
   '{"item_type": "agent_message", "type": "item.completed"}',
-  '{"type": "turn.completed", "usage": {"input_tokens": 22308, "output_tokens": 5}}',
+  '{"type": "turn.completed", "usage": {"input_tokens": 22308, ' +
+    '"output_tokens": 5}}',
 ]
 
 /**

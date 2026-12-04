@@ -67,22 +67,25 @@ describe("currentPeriod examples", () => {
     ).toEqual(Option.some([1, 30, [2]]))
   })
 
-  it("opens the next period only on a later reset time beyond tolerance", () => {
-    const within = fold([
-      reading(1, 40, Option.some(t0)),
-      reading(2, 5, Option.some(t0 + tolerance)),
-    ])
-    expect(Option.map(within, (p) => [p.periodSeq, p.highest])).toEqual(
-      Option.some([1, 40]),
-    )
-    const beyond = fold([
-      reading(1, 40, Option.some(t0)),
-      reading(2, 5, Option.some(t0 + tolerance + 1)),
-    ])
-    expect(Option.map(beyond, (p) => [p.periodSeq, p.highest])).toEqual(
-      Option.some([2, 5]),
-    )
-  })
+  it(
+    "opens the next period only on a " + "later reset time beyond tolerance",
+    () => {
+      const within = fold([
+        reading(1, 40, Option.some(t0)),
+        reading(2, 5, Option.some(t0 + tolerance)),
+      ])
+      expect(Option.map(within, (p) => [p.periodSeq, p.highest])).toEqual(
+        Option.some([1, 40]),
+      )
+      const beyond = fold([
+        reading(1, 40, Option.some(t0)),
+        reading(2, 5, Option.some(t0 + tolerance + 1)),
+      ])
+      expect(Option.map(beyond, (p) => [p.periodSeq, p.highest])).toEqual(
+        Option.some([2, 5]),
+      )
+    },
+  )
 
   it("sets an earlier period's reading aside", () => {
     const period = fold([

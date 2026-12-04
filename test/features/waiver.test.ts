@@ -63,11 +63,15 @@ describe("armedWaiver", () => {
     )
   })
 
-  it("stays armed across an Intended that does not name it (another provider's step)", () => {
-    expect(armed([waived(), intendedWith(Option.none())])).toEqual(
-      Option.some(w1),
-    )
-  })
+  it(
+    "stays armed across an Intended that does not name it (another " +
+      "provider's step)",
+    () => {
+      expect(armed([waived(), intendedWith(Option.none())])).toEqual(
+        Option.some(w1),
+      )
+    },
+  )
 
   it("expires on any refused attempt", () => {
     expect(armed([waived(), new WaiverExpired({ waiverId: w1 })])).toEqual(
@@ -107,9 +111,13 @@ describe("waiveAccepted", () => {
     ).toBe(true)
   })
 
-  it("ignores holds already created into the log (a HoldCreated is not a live hold)", () => {
-    expect(
-      waiveAccepted([], [new HoldCreated({ hold: quota() })], Clients.Claude),
-    ).toBe(false)
-  })
+  it(
+    "ignores holds already created into the log (a HoldCreated is not a " +
+      "live hold)",
+    () => {
+      expect(
+        waiveAccepted([], [new HoldCreated({ hold: quota() })], Clients.Claude),
+      ).toBe(false)
+    },
+  )
 })

@@ -26,7 +26,10 @@ import {
 
 const path = "/home/owner/tarlatan-state"
 
-/** A verdict as a comparable value: the action, or the refusal's kind and fields. */
+/**
+ * A verdict as a comparable value: the action, or the refusal's kind and
+ * fields.
+ */
 const verdict = (reading: StoreDirectoryReading) =>
   Result.match(judgeStoreDirectory(path, reading), {
     onSuccess: (action) => [
@@ -57,30 +60,38 @@ describe("judgeStoreDirectory", () => {
     )
   })
 
-  it("creates a missing directory whose missing parent the same command creates first", () => {
-    const absent = new StoreDirectoryAbsent({ parentPresent: false })
-    const action = Result.map(
-      judgeStoreDirectory(path, absent, ["/home/owner"]),
-      Schema.is(CreateStoreDirectory),
-    )
-    expect(action).toEqual(Result.succeed(true))
-    expect(
-      Result.isFailure(judgeStoreDirectory(path, absent, ["/home/other"])),
-    ).toBe(true)
-  })
+  it(
+    "creates a missing directory whose missing parent the same command " +
+      "creates first",
+    () => {
+      const absent = new StoreDirectoryAbsent({ parentPresent: false })
+      const action = Result.map(
+        judgeStoreDirectory(path, absent, ["/home/owner"]),
+        Schema.is(CreateStoreDirectory),
+      )
+      expect(action).toEqual(Result.succeed(true))
+      expect(
+        Result.isFailure(judgeStoreDirectory(path, absent, ["/home/other"])),
+      ).toBe(true)
+    },
+  )
 
-  it("refuses a symbolic link, a file and an unreadable path, naming the path", () => {
-    const tag = "refused"
-    expect(
-      verdict(new StoreDirectoryFound({ link: true, directory: false })),
-    ).toEqual([tag, path, "is a symbolic link"])
-    expect(
-      verdict(new StoreDirectoryFound({ link: false, directory: false })),
-    ).toEqual([tag, path, "is not a directory"])
-    expect(verdict(new StoreDirectoryUnreadable({ reason: "EACCES" }))).toEqual(
-      [tag, path, "unreadable: EACCES"],
-    )
-  })
+  it(
+    "refuses a symbolic link, a file and an unreadable path, naming the " +
+      "path",
+    () => {
+      const tag = "refused"
+      expect(
+        verdict(new StoreDirectoryFound({ link: true, directory: false })),
+      ).toEqual([tag, path, "is a symbolic link"])
+      expect(
+        verdict(new StoreDirectoryFound({ link: false, directory: false })),
+      ).toEqual([tag, path, "is not a directory"])
+      expect(
+        verdict(new StoreDirectoryUnreadable({ reason: "EACCES" })),
+      ).toEqual([tag, path, "unreadable: EACCES"])
+    },
+  )
 })
 
 /** A directory read after a creation. */
@@ -89,7 +100,10 @@ const madeDirectory = new StoreDirectoryFound({ link: false, directory: true })
 /** Nothing read after a creation. */
 const stillAbsent = new StoreDirectoryAbsent({ parentPresent: true })
 
-/** A judged creation as a comparable value: passed, or the refusal's kind and fields. */
+/**
+ * A judged creation as a comparable value: passed, or the refusal's kind and
+ * fields.
+ */
 const afterCreation = (
   created: Result.Result<void, StoreDirectoryCreationFailed>,
   reading: StoreDirectoryReading,
@@ -111,14 +125,20 @@ describe("judgeCreatedStoreDirectory", () => {
     expect(Result.isFailure(still)).toBe(true)
   })
 
-  it("refuses a directory whose mode could not be set after mkdir, whatever the reading", () => {
-    const unset = Result.fail(new StoreDirectoryModeUnset({ reason: "EPERM" }))
-    expect(afterCreation(unset, madeDirectory)).toEqual([
-      "refused",
-      path,
-      "mode 0700 could not be set: EPERM",
-    ])
-  })
+  it(
+    "refuses a directory whose mode could not be set after mkdir, " +
+      "whatever the reading",
+    () => {
+      const unset = Result.fail(
+        new StoreDirectoryModeUnset({ reason: "EPERM" }),
+      )
+      expect(afterCreation(unset, madeDirectory)).toEqual([
+        "refused",
+        path,
+        "mode 0700 could not be set: EPERM",
+      ])
+    },
+  )
 
   it("passes a directory another command made first, when mkdir failed", () => {
     const exists = Result.fail(
@@ -127,16 +147,19 @@ describe("judgeCreatedStoreDirectory", () => {
     expect(afterCreation(exists, madeDirectory)).toEqual(["passed"])
   })
 
-  it("refuses a path still empty after a failed mkdir, with the failure", () => {
-    const denied = Result.fail(
-      new StoreDirectoryUnreadable({ reason: "EACCES" }),
-    )
-    expect(afterCreation(denied, stillAbsent)).toEqual([
-      "refused",
-      path,
-      "could not be created: EACCES",
-    ])
-  })
+  it(
+    "refuses a path still empty after " + "a failed mkdir, with the failure",
+    () => {
+      const denied = Result.fail(
+        new StoreDirectoryUnreadable({ reason: "EACCES" }),
+      )
+      expect(afterCreation(denied, stillAbsent)).toEqual([
+        "refused",
+        path,
+        "could not be created: EACCES",
+      ])
+    },
+  )
 })
 
 /** A check before the binding is read, as a comparable value. */

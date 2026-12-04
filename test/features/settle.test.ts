@@ -89,15 +89,19 @@ describe("settleActions", () => {
     ])
   })
 
-  it("charges at the estimate a grant whose step Finished, with its endedAt", () => {
-    expect(settle([intended(1), finished(1, 700)], [grant(1)])).toEqual([
-      new ChargeFromFinished({
-        grantId: GrantId.make("g-1"),
-        endedAt: 700,
-        points: estimate,
-      }),
-    ])
-  })
+  it(
+    "charges at the estimate a grant whose step Finished, with its " +
+      "endedAt",
+    () => {
+      expect(settle([intended(1), finished(1, 700)], [grant(1)])).toEqual([
+        new ChargeFromFinished({
+          grantId: GrantId.make("g-1"),
+          endedAt: 700,
+          points: estimate,
+        }),
+      ])
+    },
+  )
 
   it("leaves open a grant whose step was Intended but has not Finished", () => {
     expect(settle([intended(1)], [grant(1)])).toEqual([])
@@ -169,7 +173,8 @@ const matchesTheRule = (states: ReadonlyArray<GrantState>) => {
 
 describe("settleActions property", () => {
   it.prop(
-    "cancels exactly the unsettled grants with no Intended, charges exactly the finished ones",
+    "cancels exactly the unsettled grants with no Intended, charges " +
+      "exactly the finished ones",
     { states: Schema.Array(GrantState).check(Schema.isMaxLength(6)) },
     ({ states }) => matchesTheRule(states),
     { arbitrary: { runs: 500 } },
@@ -177,28 +182,31 @@ describe("settleActions property", () => {
 })
 
 describe("ownerSettle", () => {
-  it("lists in-flight steps with their recorded pgid and settles the rest", () => {
-    const launched = new Launched({
-      opId: OpId.make("op-2"),
-      pgid: 4242,
-      leaderStartedAt: Option.none(),
-    })
-    const result = ownerSettle(
-      [intended(1), finished(1), intended(2), launched, intended(3)],
-      snapshotOf([grant(1), grant(2), grant(3), grant(4)]),
-      alpha,
-    )
-    expect(result.actions).toEqual([
-      new ChargeFromFinished({
-        grantId: GrantId.make("g-1"),
-        endedAt: 500,
-        points: estimate,
-      }),
-      new CancelOrphan({ grantId: GrantId.make("g-4") }),
-    ])
-    expect(result.inFlight).toEqual([
-      { opId: "op-2", grantId: "g-2", pgid: Option.some(4242) },
-      { opId: "op-3", grantId: "g-3", pgid: Option.none() },
-    ])
-  })
+  it(
+    "lists in-flight steps with their " + "recorded pgid and settles the rest",
+    () => {
+      const launched = new Launched({
+        opId: OpId.make("op-2"),
+        pgid: 4242,
+        leaderStartedAt: Option.none(),
+      })
+      const result = ownerSettle(
+        [intended(1), finished(1), intended(2), launched, intended(3)],
+        snapshotOf([grant(1), grant(2), grant(3), grant(4)]),
+        alpha,
+      )
+      expect(result.actions).toEqual([
+        new ChargeFromFinished({
+          grantId: GrantId.make("g-1"),
+          endedAt: 500,
+          points: estimate,
+        }),
+        new CancelOrphan({ grantId: GrantId.make("g-4") }),
+      ])
+      expect(result.inFlight).toEqual([
+        { opId: "op-2", grantId: "g-2", pgid: Option.some(4242) },
+        { opId: "op-3", grantId: "g-3", pgid: Option.none() },
+      ])
+    },
+  )
 })

@@ -50,19 +50,28 @@ describe("judgeGitHome", () => {
     ])
   })
 
-  it("refuses a link, a file and a directory with entries, naming every reason", () => {
-    expect(
-      reasons(
-        new HomeFound({ ...usable, link: true, directory: false, mode: 0o755 }),
-      ),
-    ).toEqual(["is a symbolic link", "has mode 755, not 700"])
-    expect(reasons(new HomeFound({ ...usable, directory: false }))).toEqual([
-      "is not a directory",
-    ])
-    expect(reasons(new HomeFound({ ...usable, entries: 2 }))).toEqual([
-      "is not empty (2 entries)",
-    ])
-  })
+  it(
+    "refuses a link, a file and a directory with entries, naming every " +
+      "reason",
+    () => {
+      expect(
+        reasons(
+          new HomeFound({
+            ...usable,
+            link: true,
+            directory: false,
+            mode: 0o755,
+          }),
+        ),
+      ).toEqual(["is a symbolic link", "has mode 755, not 700"])
+      expect(reasons(new HomeFound({ ...usable, directory: false }))).toEqual([
+        "is not a directory",
+      ])
+      expect(reasons(new HomeFound({ ...usable, entries: 2 }))).toEqual([
+        "is not empty (2 entries)",
+      ])
+    },
+  )
 
   it("refuses nothing at the path and an unreadable one", () => {
     expect(reasons(new HomeAbsent())).toEqual(["nothing is at the path"])

@@ -63,26 +63,37 @@ const reasonsBeforeCreation = (
   })
 
 describe("judgeCodexHome with a failed creation", () => {
-  it("names the failure after the reason of the directory still missing, and only there", () => {
-    const reading = new CodexHomeReading({ ...good, codex: new HomeAbsent() })
-    expect(
-      reasons(reading, { ...nothingCreated, codex: Option.some(readOnly) }),
-    ).toEqual(["codex/ is missing", `codex/ could not be created: ${readOnly}`])
-    expect(reasons(reading, nothingCreated)).toEqual(["codex/ is missing"])
-  })
+  it(
+    "names the failure after the reason of the directory still missing, " +
+      "and only there",
+    () => {
+      const reading = new CodexHomeReading({ ...good, codex: new HomeAbsent() })
+      expect(
+        reasons(reading, { ...nothingCreated, codex: Option.some(readOnly) }),
+      ).toEqual([
+        "codex/ is missing",
+        `codex/ could not be created: ${readOnly}`,
+      ])
+      expect(reasons(reading, nothingCreated)).toEqual(["codex/ is missing"])
+    },
+  )
 
-  it("names the failure after the reasons of a directory that is there but unusable", () => {
-    const reading = new CodexHomeReading({
-      ...good,
-      home: new CodexEntryFound({ ...usable, mode: 0o755 }),
-    })
-    expect(
-      reasons(reading, { ...nothingCreated, home: Option.some(readOnly) }),
-    ).toEqual([
-      "home/ has mode 755, not 700",
-      `home/ could not be created: ${readOnly}`,
-    ])
-  })
+  it(
+    "names the failure after the reasons of a directory that is there " +
+      "but unusable",
+    () => {
+      const reading = new CodexHomeReading({
+        ...good,
+        home: new CodexEntryFound({ ...usable, mode: 0o755 }),
+      })
+      expect(
+        reasons(reading, { ...nothingCreated, home: Option.some(readOnly) }),
+      ).toEqual([
+        "home/ has mode 755, not 700",
+        `home/ could not be created: ${readOnly}`,
+      ])
+    },
+  )
 
   it("adds nothing for a failure beside a directory that is now usable", () => {
     const failedEverywhere = {
@@ -96,15 +107,18 @@ describe("judgeCodexHome with a failed creation", () => {
   })
 })
 
-describe("judgeCodexHomeBeforeCreation with a failed creation of codex-home", () => {
-  it("names the failure after codex-home's reason", () => {
-    const reading = new CodexHomeReading({ ...good, root: new HomeAbsent() })
-    expect(reasonsBeforeCreation(reading, Option.some(denied))).toEqual([
-      "codex-home is missing",
-      `codex-home could not be created: ${denied}`,
-    ])
-    expect(
-      reasonsBeforeCreation(new CodexHomeReading(good), Option.some(denied)),
-    ).toEqual([])
-  })
-})
+describe(
+  "judgeCodexHomeBeforeCreation with " + "a failed creation of codex-home",
+  () => {
+    it("names the failure after codex-home's reason", () => {
+      const reading = new CodexHomeReading({ ...good, root: new HomeAbsent() })
+      expect(reasonsBeforeCreation(reading, Option.some(denied))).toEqual([
+        "codex-home is missing",
+        `codex-home could not be created: ${denied}`,
+      ])
+      expect(
+        reasonsBeforeCreation(new CodexHomeReading(good), Option.some(denied)),
+      ).toEqual([])
+    })
+  },
+)

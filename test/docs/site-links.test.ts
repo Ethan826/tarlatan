@@ -28,7 +28,10 @@ import { readdirSync, readFileSync, statSync } from "node:fs"
 /** The website's source directory, from the repository root. */
 const webRoot = `${import.meta.dirname}/../../web`
 
-/** The directory TypeDoc writes inside the built site; links under it count as present. */
+/**
+ * The directory TypeDoc writes inside the built site; links under it count as
+ * present.
+ */
 const apiDirectory = "api"
 
 /** What a directory link resolves to. */
@@ -52,7 +55,10 @@ const pageNames = (): ReadonlyArray<string> =>
     (name) => name.endsWith(".html") && !isDirectory(`${webRoot}/${name}`),
   )
 
-/** Every `href` and `src` value on the page's elements, in document order, read by the parser. */
+/**
+ * Every `href` and `src` value on the page's elements, in document order, read
+ * by the parser.
+ */
 export const linksIn = (html: string): ReadonlyArray<string> => {
   const found: Array<string> = []
   new HTMLRewriter()
@@ -70,7 +76,10 @@ export const linksIn = (html: string): ReadonlyArray<string> => {
   return found
 }
 
-/** Whether a link leaves the site: it has a scheme, names a host, or only names a fragment of this page. */
+/**
+ * Whether a link leaves the site: it has a scheme, names a host, or only names
+ * a fragment of this page.
+ */
 const isExternalOrFragment = (link: string): boolean =>
   /^[a-z][a-z0-9+.-]*:/i.test(link) ||
   link.startsWith("//") ||
@@ -80,7 +89,10 @@ const isExternalOrFragment = (link: string): boolean =>
 /** The path part of a link, without its query or fragment. */
 const pathPart = (link: string): string => link.replace(/[?#].*$/, "")
 
-/** One step of normalizing a path: `.` is dropped, `..` removes a segment, or stays when there is none. */
+/**
+ * One step of normalizing a path: `.` is dropped, `..` removes a segment, or
+ * stays when there is none.
+ */
 const step = (
   segments: ReadonlyArray<string>,
   segment: string,
@@ -112,7 +124,9 @@ export const targetOf = (link: string): Option.Option<string> => {
 const isPresent = (target: string, present: ReadonlyArray<string>): boolean =>
   present.includes(target) || target.startsWith(`${apiDirectory}/`)
 
-/** Each relative link on the page whose target is not present, as `page: link`. */
+/**
+ * Each relative link on the page whose target is not present, as `page: link`.
+ */
 export const brokenLinks = (
   page: string,
   html: string,
@@ -136,22 +150,30 @@ describe("website links", () => {
     expect(pages).toContain(indexPage)
   })
 
-  it("every relative link and image in web/*.html names a file in web/ or a path under api/", () => {
-    const present = filesUnder("")
-    const pages = pageNames()
-    const scanned = Arr.reduce(
-      pages,
-      0,
-      (total, page) =>
-        total + relativeCount(readFileSync(`${webRoot}/${page}`, "utf8")),
-    )
-    expect(scanned).toBeGreaterThanOrEqual(3)
-    expect(
-      Arr.flatMap(pages, (page) =>
-        brokenLinks(page, readFileSync(`${webRoot}/${page}`, "utf8"), present),
-      ),
-    ).toEqual([])
-  })
+  it(
+    "every relative link and image in web/*.html names a file in web/ or " +
+      "a path under api/",
+    () => {
+      const present = filesUnder("")
+      const pages = pageNames()
+      const scanned = Arr.reduce(
+        pages,
+        0,
+        (total, page) =>
+          total + relativeCount(readFileSync(`${webRoot}/${page}`, "utf8")),
+      )
+      expect(scanned).toBeGreaterThanOrEqual(3)
+      expect(
+        Arr.flatMap(pages, (page) =>
+          brokenLinks(
+            page,
+            readFileSync(`${webRoot}/${page}`, "utf8"),
+            present,
+          ),
+        ),
+      ).toEqual([])
+    },
+  )
 })
 
 describe("the link check detects what it covers", () => {
@@ -162,45 +184,61 @@ describe("the link check detects what it covers", () => {
     "guide/index.html",
   ]
   const page = (body: string): string =>
-    `<!doctype html><html><head><link rel="stylesheet" href="style.css"></head><body>${body}</body></html>`
+    `<!doctype html><html><head><link rel="stylesheet" href="style.css">` +
+    `</head><body>${body}</body></html>`
 
   it("passes present files, api/ paths, external links and fragments", () => {
     expect(
       brokenLinks(
         "index.html",
         page(
-          '<img src="art/tarlatan.png" alt=""><a href="api/">a</a><a href="api/modules.html#x">b</a><a href="https://example.org/x">c</a><a href="#how">d</a><a href="mailto:a@example.org">e</a><a href="./guide/?q=1">f</a>',
+          '<img src="art/tarlatan.png" alt=""><a href="api/">a</a><a ' +
+            'href="api/modules.html#x">b</a><a ' +
+            'href="https://example.org/x">c</a><a href="#how">d</a><a ' +
+            'href="mailto:a@example.org">e</a><a ' +
+            'href="./guide/?q=1">f</a>',
         ),
         present,
       ),
     ).toEqual([])
   })
 
-  it("flags a missing page, a missing image, a climb out of web/ and a directory with no index", () => {
-    expect(
-      brokenLinks(
-        "index.html",
-        page(
-          '<a href="missing.html">a</a><img src="art/gone.png" alt=""><a href="../README.md">b</a><a href="art/">c</a><script src="app.js"></script>',
+  it(
+    "flags a missing page, a missing image, a climb out of web/ and a " +
+      "directory with no index",
+    () => {
+      expect(
+        brokenLinks(
+          "index.html",
+          page(
+            '<a href="missing.html">a</a><img src="art/gone.png" ' +
+              'alt=""><a href="../README.md">b</a><a ' +
+              'href="art/">c</a><script src="app.js"></script>',
+          ),
+          present,
         ),
-        present,
-      ),
-    ).toEqual([
-      "index.html: missing.html",
-      "index.html: art/gone.png",
-      "index.html: ../README.md",
-      "index.html: art/",
-      "index.html: app.js",
-    ])
-  })
+      ).toEqual([
+        "index.html: missing.html",
+        "index.html: art/gone.png",
+        "index.html: ../README.md",
+        "index.html: art/",
+        "index.html: app.js",
+      ])
+    },
+  )
 
-  it("reads attributes, not text: a link in a comment or a script is not one", () => {
-    expect(
-      linksIn(
-        '<!-- <a href="gone.html"> --><script>const s = "<img src=gone.png>"</script><p>href="gone.css"</p>',
-      ),
-    ).toEqual([])
-  })
+  it(
+    "reads attributes, not text: a link in a comment or a script is not " +
+      "one",
+    () => {
+      expect(
+        linksIn(
+          '<!-- <a href="gone.html"> --><script>const s = "<img ' +
+            'src=gone.png>"</script><p>href="gone.css"</p>',
+        ),
+      ).toEqual([])
+    },
+  )
 
   it("resolves dot segments", () => {
     expect(targetOf("./a/../style.css")).toEqual(Option.some("style.css"))

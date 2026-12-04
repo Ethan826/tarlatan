@@ -1,53 +1,34 @@
 // Attempt classification (plan "Outcomes and usable attempts", AC6;
 // design E6): from the leader's exit and the decoded client events only,
 // and a reviewer's verdict from its decoded findings block.
-import { describe, expect, it } from "@effect/vitest"
+import { describe, it, expect } from "@effect/vitest"
+import { Roles, type Role } from "../../src/domain/roles.ts"
+import {
+  classifyAttempt,
+  ClaudeDecoded,
+  type DecodedAttempt,
+} from "../../src/features/step-outcome.ts"
+import {
+  Success,
+  Crashed,
+  Unclassified,
+  MaxTurns,
+  ChangesRequested,
+} from "../../src/domain/outcomes.ts"
 import { Option, Result } from "effect"
 import {
-  MalformedFindings,
   NoFindingsBlock,
+  MalformedFindings,
 } from "../../src/domain/findings.ts"
 import {
-  AuthFailed,
-  ChangesRequested,
-  Crashed,
-  MaxTurns,
-  PermissionDenied,
-  RateLimited,
-  Success,
-  Unclassified,
-} from "../../src/domain/outcomes.ts"
-import { type Role, Roles } from "../../src/domain/roles.ts"
-import type { ClaudeResult } from "../../src/format/claude.ts"
-import {
-  ClaudeDecoded,
-  classifyAttempt,
-  CodexDecoded,
-  type DecodedAttempt,
-  usable,
-} from "../../src/features/step-outcome.ts"
+  attempt,
+  claudeResult,
+  claudeSuccess,
+  codex,
+  exitedWith,
+  killedBy,
+} from "./step-outcome-fixtures.ts"
 
-const exitedWith = (code: number) => ({
-  code: Option.some(code),
-  signal: Option.none<string>(),
-})
-const killedBy = (signal: string) => ({
-  code: Option.none<number>(),
-  signal: Option.some(signal),
-})
-
-const claudeResult = (fields: { subtype?: string; is_error?: boolean }) =>
-  new ClaudeDecoded({
-    result: Option.some({ type: "result" as const, ...fields }),
-    malformed: [],
-    rejectedWindows: [],
-  })
-const claudeSuccess = claudeResult({ subtype: "success", is_error: false })
-const codex = (
-  turnCompleted: boolean,
-  failureReported: boolean,
-  malformed: ReadonlyArray<string> = [],
-) => new CodexDecoded({ turnCompleted, failureReported, malformed })
 const codexClean = codex(true, false)
 
 const finding = {
@@ -56,10 +37,7 @@ const finding = {
   file: Option.none(),
   summary: "Broken.",
 }
-const attempt = (
-  client: DecodedAttempt["client"],
-  findings: DecodedAttempt["findings"] = Option.none(),
-): DecodedAttempt => ({ client, findings })
+
 const review = (findings: DecodedAttempt["findings"]) =>
   attempt(codexClean, findings)
 
@@ -234,83 +212,5 @@ describe("classifyAttempt: reviewer", () => {
     expect(classifyAttempt(Roles.Reviewer, exitedWith(0), decoded)).toEqual(
       new ChangesRequested(),
     )
-  })
-})
-
-describe("malformed stream lines", () => {
-  it("make a clean Claude success Unclassified", () => {
-    const client = new ClaudeDecoded({
-      result: claudeSuccess.result,
-      malformed: ["not JSON: {"],
-      rejectedWindows: [],
-    })
-    expect(
-      classifyAttempt(Roles.Implementer, exitedWith(0), attempt(client)),
-    ).toEqual(new Unclassified())
-  })
-
-  it("make a clean Codex review Unclassified", () => {
-    const decoded = attempt(
-      codex(true, false, ["malformed error event"]),
-      Option.some(Result.succeed([])),
-    )
-    expect(classifyAttempt(Roles.Reviewer, exitedWith(0), decoded)).toEqual(
-      new Unclassified(),
-    )
-  })
-
-  it("leave a signal Crashed", () => {
-    const client = new ClaudeDecoded({
-      result: claudeSuccess.result,
-      malformed: ["not JSON: {"],
-      rejectedWindows: [],
-    })
-    expect(
-      classifyAttempt(Roles.Implementer, killedBy("SIGKILL"), attempt(client)),
-    ).toEqual(new Crashed({ signal: "SIGKILL" }))
-  })
-})
-
-describe("decoded input shapes", () => {
-  it("accept the Format decoder's Claude result as it is", () => {
-    const fromClaude = (result: ClaudeResult) =>
-      new ClaudeDecoded({
-        result: Option.some(result),
-        malformed: [],
-        rejectedWindows: [],
-      })
-    expect(fromClaude({ type: "result" }).result).toEqual(
-      Option.some({ type: "result" }),
-    )
-  })
-})
-
-describe("usable", () => {
-  const unusable = [
-    new RateLimited({ windows: [] }),
-    new AuthFailed(),
-    new PermissionDenied(),
-    new MaxTurns(),
-    new Crashed({ signal: "SIGKILL" }),
-    new Unclassified(),
-  ]
-
-  it.each([Roles.Implementer, Roles.Corrector])(
-    "%s: only Success is usable",
-    (role: Role) => {
-      expect(usable(role, new Success())).toBe(true)
-      expect(usable(role, new ChangesRequested())).toBe(false)
-      unusable.forEach((outcome) => {
-        expect(usable(role, outcome)).toBe(false)
-      })
-    },
-  )
-
-  it("reviewer: Success and ChangesRequested are usable", () => {
-    expect(usable(Roles.Reviewer, new Success())).toBe(true)
-    expect(usable(Roles.Reviewer, new ChangesRequested())).toBe(true)
-    unusable.forEach((outcome) => {
-      expect(usable(Roles.Reviewer, outcome)).toBe(false)
-    })
   })
 })

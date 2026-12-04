@@ -74,26 +74,34 @@ describe("approvalFor", () => {
     )
   })
 
-  it("is armed again after Reconciled(discard) of that implement step or an unwind", () => {
-    const discard = new Reconciled({
-      opId: OpId.make("op-1"),
-      resolution: "discard",
-    })
-    const unwound = new Unwound({ tranches: [t(2)], atHead: rev, target: rev })
-    expect(permitsFor(2, [pre(2), intend(2, "op-1"), discard])).toEqual(
-      Option.some([]),
-    )
-    expect(permitsFor(2, [live(2), intend(2, "op-1"), unwound])).toEqual(
-      Option.some([]),
-    )
-    const accept = new Reconciled({
-      opId: OpId.make("op-1"),
-      resolution: "accept",
-    })
-    expect(approvalFor(t(2), [pre(2), intend(2, "op-1"), accept])).toEqual(
-      Option.none(),
-    )
-  })
+  it(
+    "is armed again after Reconciled(discard) of that implement step or " +
+      "an unwind",
+    () => {
+      const discard = new Reconciled({
+        opId: OpId.make("op-1"),
+        resolution: "discard",
+      })
+      const unwound = new Unwound({
+        tranches: [t(2)],
+        atHead: rev,
+        target: rev,
+      })
+      expect(permitsFor(2, [pre(2), intend(2, "op-1"), discard])).toEqual(
+        Option.some([]),
+      )
+      expect(permitsFor(2, [live(2), intend(2, "op-1"), unwound])).toEqual(
+        Option.some([]),
+      )
+      const accept = new Reconciled({
+        opId: OpId.make("op-1"),
+        resolution: "accept",
+      })
+      expect(approvalFor(t(2), [pre(2), intend(2, "op-1"), accept])).toEqual(
+        Option.none(),
+      )
+    },
+  )
 
   it("re-arms a stop-before entry as a plain entry after an unwind", () => {
     const unwound = new Unwound({ tranches: [t(2)], atHead: rev, target: rev })
@@ -104,40 +112,58 @@ describe("approvalFor", () => {
 })
 
 describe("backlogAddAccepted", () => {
-  it("holds at most backlogMax entries, one per tranche, stop-before included", () => {
-    const three = [pre(2), pre(3, true), pre(4)]
-    expect(backlogAddAccepted(three, t(5), 3)).toBe(false)
-    expect(backlogAddAccepted([pre(2)], t(2), 3)).toBe(false)
-    expect(backlogAddAccepted([pre(2), pre(3)], t(4), 3)).toBe(true)
-    expect(Arr.length(backlogOf([...three, intend(2, "op-1")]))).toBe(2)
-  })
+  it(
+    "holds at most backlogMax entries, one per tranche, stop-before " +
+      "included",
+    () => {
+      const three = [pre(2), pre(3, true), pre(4)]
+      expect(backlogAddAccepted(three, t(5), 3)).toBe(false)
+      expect(backlogAddAccepted([pre(2)], t(2), 3)).toBe(false)
+      expect(backlogAddAccepted([pre(2), pre(3)], t(4), 3)).toBe(true)
+      expect(Arr.length(backlogOf([...three, intend(2, "op-1")]))).toBe(2)
+    },
+  )
 
-  it("refuses a second entry for a tranche whose approval was used (it has started)", () => {
-    expect(backlogAddAccepted([pre(2), intend(2, "op-1")], t(2), 3)).toBe(false)
-    expect(backlogAddAccepted([live(2), intend(2, "op-1")], t(2), 3)).toBe(
-      false,
-    )
-  })
+  it(
+    "refuses a second entry for a tranche whose approval was used (it " +
+      "has started)",
+    () => {
+      expect(backlogAddAccepted([pre(2), intend(2, "op-1")], t(2), 3)).toBe(
+        false,
+      )
+      expect(backlogAddAccepted([live(2), intend(2, "op-1")], t(2), 3)).toBe(
+        false,
+      )
+    },
+  )
 })
 
 describe("approvalHoldOnPass", () => {
   const passed = new TrancheEnded({ tranche: t(1), end: new Passed() })
-  it("creates the approval hold when the next tranche is neither pre-approved nor started", () => {
-    expect(approvalHoldOnPass([intend(1, "op-1"), passed], t(1))).toBe(true)
-    expect(
-      approvalHoldOnPass([pre(2, true), intend(1, "op-1"), passed], t(1)),
-    ).toBe(true)
-  })
+  it(
+    "creates the approval hold when the next tranche is neither " +
+      "pre-approved nor started",
+    () => {
+      expect(approvalHoldOnPass([intend(1, "op-1"), passed], t(1))).toBe(true)
+      expect(
+        approvalHoldOnPass([pre(2, true), intend(1, "op-1"), passed], t(1)),
+      ).toBe(true)
+    },
+  )
 
-  it("creates none when the next tranche is pre-approved or already started", () => {
-    expect(approvalHoldOnPass([pre(2), intend(1, "op-1"), passed], t(1))).toBe(
-      false,
-    )
-    expect(
-      approvalHoldOnPass(
-        [live(2), intend(1, "op-1"), intend(2, "op-2"), passed],
-        t(1),
-      ),
-    ).toBe(false)
-  })
+  it(
+    "creates none when the next tranche is pre-approved or already " +
+      "started",
+    () => {
+      expect(
+        approvalHoldOnPass([pre(2), intend(1, "op-1"), passed], t(1)),
+      ).toBe(false)
+      expect(
+        approvalHoldOnPass(
+          [live(2), intend(1, "op-1"), intend(2, "op-2"), passed],
+          t(1),
+        ),
+      ).toBe(false)
+    },
+  )
 })

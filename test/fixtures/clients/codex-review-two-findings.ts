@@ -13,8 +13,10 @@ import { codexReview } from "./codex-events.ts"
 export const twoFindingsReviewMessage =
   "Two problems.\n\n```json\n" +
   "[\n" +
-  '  {"id": "F2", "severity": "major", "file": "greeting.txt", "summary": "The greeting lacks a name."},\n' +
-  '  {"id": "F1", "severity": "minor", "summary": "The task asks for a period at the end."}\n' +
+  '  {"id": "F2", "severity": "major", "file": "greeting.txt", ' +
+  '"summary": "The greeting lacks a name."},\n' +
+  '  {"id": "F1", "severity": "minor", "summary": "The task asks for a ' +
+  'period at the end."}\n' +
   "]\n" +
   "```\n"
 
@@ -25,8 +27,10 @@ export const codexReviewTwoFindings = codexReview(twoFindingsReviewMessage)
 export const repeatedIdReviewMessage =
   "Two problems.\n\n```json\n" +
   "[\n" +
-  '  {"id": "F1", "severity": "major", "file": "greeting.txt", "summary": "The greeting lacks a name."},\n' +
-  '  {"id": "F1", "severity": "minor", "summary": "The task asks for a period at the end."}\n' +
+  '  {"id": "F1", "severity": "major", "file": "greeting.txt", ' +
+  '"summary": "The greeting lacks a name."},\n' +
+  '  {"id": "F1", "severity": "minor", "summary": "The task asks for a ' +
+  'period at the end."}\n' +
   "]\n" +
   "```\n"
 

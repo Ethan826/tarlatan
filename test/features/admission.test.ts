@@ -88,32 +88,38 @@ describe("decideAdmission: spend-down cap and expiry", () => {
     expect(result.expire).toEqual([])
   })
 
-  it("expires it once the reset time is reached and uses the default cap", () => {
-    const result = decide([...base, spendDown(Windows.FiveHour, 90)], reset)
-    expect(result.expire).toEqual([
-      new SpendDownCanceled({
+  it(
+    "expires it once the reset time is " + "reached and uses the default cap",
+    () => {
+      const result = decide([...base, spendDown(Windows.FiveHour, 90)], reset)
+      expect(result.expire).toEqual([
+        new SpendDownCanceled({
+          provider: Clients.Claude,
+          window: Windows.FiveHour,
+          spendDownSeq: LedgerSeq.make(3),
+          cause: SpendDownEndCauses.ResetPassed,
+        }),
+      ])
+      expect(Schema.is(Refused)(result.verdict)).toBe(true)
+    },
+  )
+
+  it(
+    "never brings an expired spend-down " + "back when the clock is set back",
+    () => {
+      const expired = new SpendDownCanceled({
         provider: Clients.Claude,
         window: Windows.FiveHour,
         spendDownSeq: LedgerSeq.make(3),
         cause: SpendDownEndCauses.ResetPassed,
-      }),
-    ])
-    expect(Schema.is(Refused)(result.verdict)).toBe(true)
-  })
-
-  it("never brings an expired spend-down back when the clock is set back", () => {
-    const expired = new SpendDownCanceled({
-      provider: Clients.Claude,
-      window: Windows.FiveHour,
-      spendDownSeq: LedgerSeq.make(3),
-      cause: SpendDownEndCauses.ResetPassed,
-    })
-    const result = decide(
-      [...base, spendDown(Windows.FiveHour, 90), expired],
-      reset - 1_000,
-    )
-    expect(Schema.is(Refused)(result.verdict)).toBe(true)
-  })
+      })
+      const result = decide(
+        [...base, spendDown(Windows.FiveHour, 90), expired],
+        reset - 1_000,
+      )
+      expect(Schema.is(Refused)(result.verdict)).toBe(true)
+    },
+  )
 })
 
 describe("decideAdmission: rule 2 per window", () => {

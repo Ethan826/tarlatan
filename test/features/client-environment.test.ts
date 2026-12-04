@@ -53,25 +53,29 @@ describe("reviewerEnvironment", () => {
     codexHome: "/state/codex-home/codex",
   }
 
-  it("drops CODEX_*, OPENAI_* and GIT_* and replaces the parent's HOME and CODEX_HOME", () => {
-    const parent = {
-      PATH: "/usr/bin:/bin",
-      HOME: "/home/owner",
-      CODEX_HOME: "/home/owner/.codex",
-      CODEX_API_KEY: "codex-key",
-      CODEX_: "bare prefix",
-      OPENAI_API_KEY: "openai-key",
-      OPENAI_BASE_URL: "https://example.invalid",
-      GIT_DIR: "/repo/.git",
-      LANG: "en_US.UTF-8",
-    }
-    expect(reviewerEnvironment(parent, homes)).toEqual({
-      PATH: "/usr/bin:/bin",
-      LANG: "en_US.UTF-8",
-      HOME: "/state/codex-home/home",
-      CODEX_HOME: "/state/codex-home/codex",
-    })
-  })
+  it(
+    "drops CODEX_*, OPENAI_* and GIT_* and replaces the parent's HOME " +
+      "and CODEX_HOME",
+    () => {
+      const parent = {
+        PATH: "/usr/bin:/bin",
+        HOME: "/home/owner",
+        CODEX_HOME: "/home/owner/.codex",
+        CODEX_API_KEY: "codex-key",
+        CODEX_: "bare prefix",
+        OPENAI_API_KEY: "openai-key",
+        OPENAI_BASE_URL: "https://example.invalid",
+        GIT_DIR: "/repo/.git",
+        LANG: "en_US.UTF-8",
+      }
+      expect(reviewerEnvironment(parent, homes)).toEqual({
+        PATH: "/usr/bin:/bin",
+        LANG: "en_US.UTF-8",
+        HOME: "/state/codex-home/home",
+        CODEX_HOME: "/state/codex-home/codex",
+      })
+    },
+  )
 
   it("sets HOME and CODEX_HOME when the parent has neither", () => {
     expect(reviewerEnvironment({ PATH: "/usr/bin" }, homes)).toEqual({
@@ -88,33 +92,41 @@ describe("reviewerEnvironment", () => {
     })
   })
 
-  it("keeps names that only contain the prefixes or differ in case, with their values exactly", () => {
-    const kept = {
-      MY_CODEX_HOME: "/x",
-      codex_home: "/y",
-      openai_api_key: "z",
-      OPENAI: "w",
-      CODEX: "v",
-      EMPTY: "",
-    }
-    expect(reviewerEnvironment(kept, homes)).toEqual({
-      ...kept,
-      HOME: homes.home,
-      CODEX_HOME: homes.codexHome,
-    })
-  })
+  it(
+    "keeps names that only contain the prefixes or differ in case, with " +
+      "their values exactly",
+    () => {
+      const kept = {
+        MY_CODEX_HOME: "/x",
+        codex_home: "/y",
+        openai_api_key: "z",
+        OPENAI: "w",
+        CODEX: "v",
+        EMPTY: "",
+      }
+      expect(reviewerEnvironment(kept, homes)).toEqual({
+        ...kept,
+        HOME: homes.home,
+        CODEX_HOME: homes.codexHome,
+      })
+    },
+  )
 
-  it("leaves the implementer's environment as it was: HOME and CODEX_* pass through clientEnvironment", () => {
-    const parent = {
-      HOME: "/home/owner",
-      CODEX_HOME: "/home/owner/.codex",
-      OPENAI_API_KEY: "k",
-      GIT_DIR: "/g",
-    }
-    expect(clientEnvironment(parent)).toEqual({
-      HOME: "/home/owner",
-      CODEX_HOME: "/home/owner/.codex",
-      OPENAI_API_KEY: "k",
-    })
-  })
+  it(
+    "leaves the implementer's environment as it was: HOME and CODEX_* " +
+      "pass through clientEnvironment",
+    () => {
+      const parent = {
+        HOME: "/home/owner",
+        CODEX_HOME: "/home/owner/.codex",
+        OPENAI_API_KEY: "k",
+        GIT_DIR: "/g",
+      }
+      expect(clientEnvironment(parent)).toEqual({
+        HOME: "/home/owner",
+        CODEX_HOME: "/home/owner/.codex",
+        OPENAI_API_KEY: "k",
+      })
+    },
+  )
 })

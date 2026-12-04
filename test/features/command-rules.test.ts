@@ -2,47 +2,41 @@
 // "Commands and their prerequisites", AC1, and its close rules): each
 // command checks only its own prerequisites, so the owner's exits stay
 // reachable when the worktree, a client or a file is broken.
-import { describe, expect, it } from "@effect/vitest"
-import { Option } from "effect"
-import { Clients } from "../../src/domain/clients.ts"
+import { describe, it, expect } from "@effect/vitest"
 import {
-  Correct,
-  Implement,
-  Reject,
-  Review,
-  SessionOpen,
+  states,
+  decide,
+  broken,
+  ok,
+  allowedIn,
+  refusals,
+  wrongState,
+  good,
+  lockNotHeld,
+  worktreeFailed,
+  approval,
+  failure,
+  quota,
+  viaWaiver,
+  codex,
+  implemented,
+  notAttested,
+  snapshotRefused,
+} from "./command-fixtures.ts"
+import {
   Status,
+  SessionOpen,
+  Implement,
+  Review,
 } from "../../src/domain/session.ts"
+import { opened, treeB } from "./session-fixtures.ts"
 import {
-  CorrectionsExhausted,
   HeldBy,
   PinMismatch,
   ReportsNotIntact,
-  TreeChanged,
 } from "../../src/features/command-rules.ts"
-import { opened, treeA, treeB } from "./session-fixtures.ts"
-import {
-  quota,
-  approval,
-  failure,
-  good,
-  broken,
-  codex,
-  implemented,
-  changesAsked,
-  twiceCorrected,
-  states,
-  decide,
-  ok,
-  viaWaiver,
-  refusals,
-  wrongState,
-  lockNotHeld,
-  worktreeFailed,
-  notAttested,
-  snapshotRefused,
-  allowedIn,
-} from "./command-fixtures.ts"
+import { Clients } from "../../src/domain/clients.ts"
+import { Option } from "effect"
 
 describe("status", () => {
   it("is allowed in every state, with every check failing and no lock", () => {
@@ -158,25 +152,29 @@ describe("review", () => {
     ])
   })
 
-  it("needs every launch check, intact reports, the attestation and a passing snapshot", () => {
-    expect(
-      refusals(new Review(), implemented, {
-        ...broken,
-        provider: Clients.Codex,
-        holds: [approval],
-      }),
-    ).toEqual([
-      worktreeFailed,
-      new PinMismatch({ provider: Clients.Codex }),
-      new HeldBy({ hold: approval }),
-      new ReportsNotIntact(),
-      notAttested,
-      snapshotRefused,
-    ])
-    expect(
-      refusals(new Review(), implemented, { ...codex, lockHeld: false }),
-    ).toEqual([lockNotHeld])
-  })
+  it(
+    "needs every launch check, intact reports, the attestation and a " +
+      "passing snapshot",
+    () => {
+      expect(
+        refusals(new Review(), implemented, {
+          ...broken,
+          provider: Clients.Codex,
+          holds: [approval],
+        }),
+      ).toEqual([
+        worktreeFailed,
+        new PinMismatch({ provider: Clients.Codex }),
+        new HeldBy({ hold: approval }),
+        new ReportsNotIntact(),
+        notAttested,
+        snapshotRefused,
+      ])
+      expect(
+        refusals(new Review(), implemented, { ...codex, lockHeld: false }),
+      ).toEqual([lockNotHeld])
+    },
+  )
 
   it("refuses a snapshot that failed the raw checks", () => {
     const failed = {
@@ -209,77 +207,5 @@ describe("review", () => {
         holds: [quota(Clients.Claude)],
       }),
     ).toEqual(ok)
-  })
-})
-
-describe("correct", () => {
-  it("is allowed only after a review that asked for changes", () => {
-    expect(allowedIn(new Correct())).toEqual(["review with changes"])
-  })
-
-  it("needs every launch check, intact reports, the attestation and a snapshot", () => {
-    expect(
-      refusals(new Correct(), changesAsked, { ...broken, holds: [failure] }),
-    ).toEqual([
-      worktreeFailed,
-      new PinMismatch({ provider: Clients.Claude }),
-      new HeldBy({ hold: failure }),
-      new ReportsNotIntact(),
-      notAttested,
-      snapshotRefused,
-    ])
-    expect(
-      refusals(new Correct(), changesAsked, { ...good, lockHeld: false }),
-    ).toEqual([lockNotHeld])
-    expect(
-      decide(new Correct(), changesAsked, {
-        ...good,
-        holds: [quota(Clients.Claude)],
-      }),
-    ).toEqual(viaWaiver)
-  })
-
-  it("refuses when the snapshot differs from the reviewed tree", () => {
-    const moved = {
-      ...good,
-      snapshot: Option.some({ tree: treeB, passedRawChecks: true }),
-    }
-    expect(refusals(new Correct(), changesAsked, moved)).toEqual([
-      new TreeChanged({ reviewed: Option.some(treeA), current: treeB }),
-    ])
-  })
-
-  it("refuses a snapshot equal to the reviewed tree that failed the raw checks", () => {
-    const failed = {
-      ...good,
-      snapshot: Option.some({ tree: treeA, passedRawChecks: false }),
-    }
-    expect(refusals(new Correct(), changesAsked, failed)).toEqual([
-      snapshotRefused,
-    ])
-  })
-
-  it("refuses a third correction", () => {
-    expect(refusals(new Correct(), twiceCorrected)).toEqual([
-      new CorrectionsExhausted({ corrections: 2, limit: 2 }),
-    ])
-  })
-})
-
-describe("reject", () => {
-  it("is allowed only while a usable attempt awaits its handoff", () => {
-    expect(allowedIn(new Reject())).toEqual([
-      "usable implement",
-      "review with changes",
-      "clean review",
-      "usable correct",
-    ])
-  })
-
-  it("needs the lock and nothing else", () => {
-    expect(
-      refusals(new Reject(), implemented, { ...good, lockHeld: false }),
-    ).toEqual([lockNotHeld])
-    expect(decide(new Reject(), implemented, broken)).toEqual(ok)
   })
 })

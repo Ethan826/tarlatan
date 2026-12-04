@@ -109,42 +109,49 @@ describe("judgeSnapshot", () => {
     )
   })
 
-  it("refuses a link where the tree has a file, and a file where it has a link", () => {
-    const file = entry("f", "100644")
-    const symbolic = entry("l", "120000")
-    const found = [link("f"), regular("l")]
-    expect(judgeSnapshot([file, symbolic], found)).toEqual(
-      new SnapshotInconsistent({
-        mismatches: [
-          new KindMismatch({ entry: file, found: link("f") }),
-          new KindMismatch({ entry: symbolic, found: regular("l") }),
-        ],
-      }),
-    )
-  })
+  it(
+    "refuses a link where the tree has a file, and a file where it has a " +
+      "link",
+    () => {
+      const file = entry("f", "100644")
+      const symbolic = entry("l", "120000")
+      const found = [link("f"), regular("l")]
+      expect(judgeSnapshot([file, symbolic], found)).toEqual(
+        new SnapshotInconsistent({
+          mismatches: [
+            new KindMismatch({ entry: file, found: link("f") }),
+            new KindMismatch({ entry: symbolic, found: regular("l") }),
+          ],
+        }),
+      )
+    },
+  )
 
-  it("refuses another kind on disk, nothing on disk and an unreadable path", () => {
-    const directory = entry("d", "100644")
-    const gone = entry("gone", "100644")
-    const locked = entry("locked", "120000")
-    const other = new ObservedOther({ path: "d" })
-    const absent = new ObservedAbsent({ path: "gone" })
-    const unreadable = new ObservedUnreadable({
-      path: "locked",
-      reason: "EACCES",
-    })
-    expect(
-      judgeSnapshot([directory, gone, locked], [other, absent, unreadable]),
-    ).toEqual(
-      new SnapshotInconsistent({
-        mismatches: [
-          new KindMismatch({ entry: directory, found: other }),
-          new KindMismatch({ entry: gone, found: absent }),
-          new KindMismatch({ entry: locked, found: unreadable }),
-        ],
-      }),
-    )
-  })
+  it(
+    "refuses another kind on disk, nothing " + "on disk and an unreadable path",
+    () => {
+      const directory = entry("d", "100644")
+      const gone = entry("gone", "100644")
+      const locked = entry("locked", "120000")
+      const other = new ObservedOther({ path: "d" })
+      const absent = new ObservedAbsent({ path: "gone" })
+      const unreadable = new ObservedUnreadable({
+        path: "locked",
+        reason: "EACCES",
+      })
+      expect(
+        judgeSnapshot([directory, gone, locked], [other, absent, unreadable]),
+      ).toEqual(
+        new SnapshotInconsistent({
+          mismatches: [
+            new KindMismatch({ entry: directory, found: other }),
+            new KindMismatch({ entry: gone, found: absent }),
+            new KindMismatch({ entry: locked, found: unreadable }),
+          ],
+        }),
+      )
+    },
+  )
 
   it("refuses a gitlink and any other mode whatever is on disk", () => {
     const gitlink = entry("sub", "160000", blobA, TreeEntryTypes.Commit)
@@ -178,45 +185,51 @@ describe("judgeSnapshot", () => {
     )
   })
 
-  it("lists every mismatch in tree order, keeping the matching entries out", () => {
-    const changed = entry("b", "100644")
-    const replaced = entry("d", "120000")
-    const entries = [
-      entry("a", "100644"),
-      changed,
-      entry("c", "100755"),
-      replaced,
-    ]
-    const found = [
-      regular("d", false, blobB),
-      regular("c", true),
-      regular("b", false, blobB),
-      regular("a"),
-    ]
-    expect(judgeSnapshot(entries, found)).toEqual(
-      new SnapshotInconsistent({
-        mismatches: [
-          new ContentMismatch({ entry: changed, blob: blobB }),
-          new KindMismatch({
-            entry: replaced,
-            found: regular("d", false, blobB),
-          }),
-        ],
-      }),
-    )
-  })
+  it(
+    "lists every mismatch in tree order, " + "keeping the matching entries out",
+    () => {
+      const changed = entry("b", "100644")
+      const replaced = entry("d", "120000")
+      const entries = [
+        entry("a", "100644"),
+        changed,
+        entry("c", "100755"),
+        replaced,
+      ]
+      const found = [
+        regular("d", false, blobB),
+        regular("c", true),
+        regular("b", false, blobB),
+        regular("a"),
+      ]
+      expect(judgeSnapshot(entries, found)).toEqual(
+        new SnapshotInconsistent({
+          mismatches: [
+            new ContentMismatch({ entry: changed, blob: blobB }),
+            new KindMismatch({
+              entry: replaced,
+              found: regular("d", false, blobB),
+            }),
+          ],
+        }),
+      )
+    },
+  )
 
-  it("reports both an executable bit and a content mismatch on one file", () => {
-    const tree = entry("a", "100644")
-    expect(judgeSnapshot([tree], [regular("a", true, blobB)])).toEqual(
-      new SnapshotInconsistent({
-        mismatches: [
-          new ExecutableMismatch({ entry: tree, executable: true }),
-          new ContentMismatch({ entry: tree, blob: blobB }),
-        ],
-      }),
-    )
-  })
+  it(
+    "reports both an executable bit " + "and a content mismatch on one file",
+    () => {
+      const tree = entry("a", "100644")
+      expect(judgeSnapshot([tree], [regular("a", true, blobB)])).toEqual(
+        new SnapshotInconsistent({
+          mismatches: [
+            new ExecutableMismatch({ entry: tree, executable: true }),
+            new ContentMismatch({ entry: tree, blob: blobB }),
+          ],
+        }),
+      )
+    },
+  )
 })
 
 describe("reviewCurrent", () => {

@@ -1,0 +1,69 @@
+// Shared by the lint fixture manifests and test (skill gate-integrity).
+import { Clients } from "../../src/domain/clients.ts"
+import { Roles } from "../../src/domain/roles.ts"
+import { WorktreeConditions } from "../../src/domain/worktree.ts"
+import {
+  TreeEntryTypes,
+  FileKinds,
+  AttributeSources,
+  AttributeRefusalReasons,
+} from "../../src/domain/attributes.ts"
+import { CloseKinds, Attestations } from "../../src/domain/session.ts"
+import { TestOutcomes, TestRefusalReasons } from "../../src/domain/test-runs.ts"
+
+export interface Expected {
+  readonly ruleId: string
+  readonly message?: string
+  readonly line?: number // where one file holds several cases
+}
+
+// Each native method must be reported by name, so dropping one from the
+// rule's list fails this test. The lists are written out here on purpose,
+// apart from eslint.rules.js.
+export const restricted = (
+  methods: ReadonlyArray<string>,
+): ReadonlyArray<Expected> =>
+  methods.map((method) => ({
+    ruleId: "no-restricted-properties",
+    message: `'${method}' is restricted`,
+  }))
+
+// R7: each closed name, from Domain apart from eslint.rules.js, has its own
+// fixture line and report there, so dropping one from `closedNames` fails.
+export const closedNames = [
+  Clients,
+  Roles,
+  WorktreeConditions,
+  TreeEntryTypes,
+  FileKinds,
+  AttributeSources,
+  AttributeRefusalReasons,
+  CloseKinds,
+  Attestations,
+  TestOutcomes,
+  TestRefusalReasons,
+].flatMap((vocabulary): ReadonlyArray<string> => Object.values(vocabulary))
+
+export const bareNamesText = Object.values(
+  import.meta.glob<string>("../../lint-fixtures/src/features/bare-names.ts", {
+    query: "?raw",
+    import: "default",
+    eager: true,
+  }),
+).join("")
+
+/**
+ * The 1-based line of the bare-names fixture holding `fragment`, or 0 when
+ * none does.
+ */
+export const fixtureLine = (fragment: string) =>
+  bareNamesText.split("\n").findIndex((line) => line.includes(fragment)) + 1
+
+/** The line that spells `name` as a value: `export const nameNN = "<name>"`. */
+export const nameLine = (name: string) => fixtureLine(`= "${name}"`)
+
+export const bareName = (line: number): Expected => ({
+  ruleId: "no-restricted-syntax",
+  message: "closed vocabulary",
+  line,
+})

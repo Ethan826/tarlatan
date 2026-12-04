@@ -30,9 +30,13 @@ describe("isWithin", () => {
 })
 
 describe("checkLayout", () => {
-  it("passes the design's layout: the worktree inside the state directory, everything outside the owner's checkout", () => {
-    expect(checkLayout(approved)).toEqual(Result.void)
-  })
+  it(
+    "passes the design's layout: the worktree inside the state " +
+      "directory, everything outside the owner's checkout",
+    () => {
+      expect(checkLayout(approved)).toEqual(Result.void)
+    },
+  )
 
   it("passes a sibling whose name only starts with the owner's", () => {
     expect(
@@ -53,23 +57,33 @@ describe("checkLayout", () => {
         ledgerDir: "/home/o/repo/s/wt/l",
       }),
     ).toEqual([
-      "the state directory is inside the owner's checkout: /home/o/repo/s is within /home/o/repo",
-      "the supervisor worktree is inside the owner's checkout: /home/o/repo/s/wt is within /home/o/repo",
-      "the ledger directory is inside the supervisor worktree: /home/o/repo/s/wt/l is within /home/o/repo/s/wt",
+      "the state directory is inside the owner's checkout: " +
+        "/home/o/repo/s is within /home/o/repo",
+      "the supervisor worktree is inside the owner's checkout: " +
+        "/home/o/repo/s/wt is within /home/o/repo",
+      "the ledger directory is inside the supervisor worktree: " +
+        "/home/o/repo/s/wt/l is within /home/o/repo/s/wt",
     ])
   })
 
-  it("refuses the owner's checkout inside the worktree and the state directory at the worktree", () => {
-    expect(checkLayout({ ...approved, supervisor: "/home/o" })).toEqual(
-      Result.fail(
-        new LayoutRefused({
-          reasons: [
-            "the owner's checkout is inside the supervisor worktree: /home/o/repo is within /home/o",
-            "the state directory is inside the supervisor worktree: /home/o/state is within /home/o",
-            "the ledger directory is inside the supervisor worktree: /home/o/.tarlatan is within /home/o",
-          ],
-        }),
-      ),
-    )
-  })
+  it(
+    "refuses the owner's checkout inside the worktree and the state " +
+      "directory at the worktree",
+    () => {
+      expect(checkLayout({ ...approved, supervisor: "/home/o" })).toEqual(
+        Result.fail(
+          new LayoutRefused({
+            reasons: [
+              "the owner's checkout is inside the supervisor worktree: " +
+                "/home/o/repo is within /home/o",
+              "the state directory is inside the supervisor worktree: " +
+                "/home/o/state is within /home/o",
+              "the ledger directory is inside the supervisor worktree: " +
+                "/home/o/.tarlatan is within /home/o",
+            ],
+          }),
+        ),
+      )
+    },
+  )
 })

@@ -56,7 +56,10 @@ export const failure = new Failure({
   outcome: new Unclassified(),
 })
 
-/** Every prerequisite met: HEAD is the session's base, the review handed out treeA and the snapshot is treeA. */
+/**
+ * Every prerequisite met: HEAD is the session's base, the review handed out
+ * treeA and the snapshot is treeA.
+ */
 export const good: CommandChecks = {
   lockHeld: true,
   worktreeCheckPassed: true,

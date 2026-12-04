@@ -78,9 +78,12 @@ describe("activeSpendDown", () => {
     expect(active([spendDown(90)], period(2))).toEqual(Option.none())
   })
 
-  it("ends a loosening one when the clock passes the period's reset time", () => {
-    expect(active([spendDown(90)], period(1), reset)).toEqual(Option.none())
-  })
+  it(
+    "ends a loosening one when the clock " + "passes the period's reset time",
+    () => {
+      expect(active([spendDown(90)], period(1), reset)).toEqual(Option.none())
+    },
+  )
 
   it("never ends a tightening one on the clock", () => {
     expect(active([spendDown(50)], period(1), reset + 1_000_000)).toEqual(
@@ -163,15 +166,23 @@ describe("spendDownsToExpire", () => {
     cause: SpendDownEndCauses.ResetPassed,
   })
 
-  it("expires an active loosening spend-down once the reset time has passed", () => {
-    expect(expire([spendDown(90)], reset)).toEqual([expired])
-  })
+  it(
+    "expires an active loosening spend-down once the reset time has " +
+      "passed",
+    () => {
+      expect(expire([spendDown(90)], reset)).toEqual([expired])
+    },
+  )
 
-  it("expires nothing before the reset time, nothing tightening, nothing already canceled", () => {
-    expect(expire([spendDown(90)], reset - 1)).toEqual([])
-    expect(expire([spendDown(50)], reset + 1)).toEqual([])
-    expect(expire([spendDown(90), cancel(1)], reset + 1)).toEqual([])
-  })
+  it(
+    "expires nothing before the reset time, nothing tightening, nothing " +
+      "already canceled",
+    () => {
+      expect(expire([spendDown(90)], reset - 1)).toEqual([])
+      expect(expire([spendDown(50)], reset + 1)).toEqual([])
+      expect(expire([spendDown(90), cancel(1)], reset + 1)).toEqual([])
+    },
+  )
 
   it("keeps an expired spend-down ended when the clock is set back", () => {
     expect(active([spendDown(90), expired], period(1), reset - 1_000)).toEqual(

@@ -13,15 +13,21 @@ import type { ClientScript } from "./fake-client.ts"
 export const lingeringFile = "lingering.txt"
 
 /** The child's script: five appends, then it exits. */
-const childScript = `for line in 1 2 3 4 5; do echo "$line" >> ${lingeringFile}; sleep 0.1; done`
+const childScript =
+  `for line in 1 2 3 4 5; do echo "$line" >> ${lingeringFile}; ` +
+  "sleep 0.1; done"
 
-/** A lingering-child client, and an effect that ends once its child has ended. */
+/**
+ * A lingering-child client, and an effect that ends once its child has ended.
+ */
 export interface LingeringChild {
   readonly script: ClientScript
   readonly ended: Effect.Effect<unknown>
 }
 
-/** A successful Claude run that leaves a child writing in its working directory. */
+/**
+ * A successful Claude run that leaves a child writing in its working directory.
+ */
 export const claudeLingeringChild = (): LingeringChild => {
   const children: Array<Effect.Effect<undefined>> = []
   const script: ClientScript = {

@@ -81,17 +81,20 @@ const pointsOf = (snapshot: LedgerSnapshot, window: Window) =>
   )
 
 describe("counting under the owner-only retirement rule (choice 1)", () => {
-  it("counts an open grant at its estimate and a charged one at its charge", () => {
-    const snapshot = snapshotOf([
-      grant("g-1", 15),
-      grant("g-2", 15),
-      charged("g-2", 9),
-    ])
-    expect(pointsOf(snapshot, Windows.FiveHour)).toEqual([
-      ["g-1", 15],
-      ["g-2", 9],
-    ])
-  })
+  it(
+    "counts an open grant at its estimate " + "and a charged one at its charge",
+    () => {
+      const snapshot = snapshotOf([
+        grant("g-1", 15),
+        grant("g-2", 15),
+        charged("g-2", 9),
+      ])
+      expect(pointsOf(snapshot, Windows.FiveHour)).toEqual([
+        ["g-1", 15],
+        ["g-2", 9],
+      ])
+    },
+  )
 
   it("counts nothing for a canceled grant", () => {
     const canceled = new GrantCanceled({
@@ -125,18 +128,22 @@ describe("counting under the owner-only retirement rule (choice 1)", () => {
     ])
   })
 
-  it("retires only grants of the retired window written at or before throughSeq", () => {
-    const snapshot = snapshotOf([
-      grant("g-1", 15),
-      grant("g-2", 15),
-      retire(Windows.FiveHour, 1),
-    ])
-    expect(pointsOf(snapshot, Windows.FiveHour)).toEqual([["g-2", 15]])
-    expect(pointsOf(snapshot, Windows.Weekly)).toEqual([
-      ["g-1", 15],
-      ["g-2", 15],
-    ])
-  })
+  it(
+    "retires only grants of the retired window written at or before " +
+      "throughSeq",
+    () => {
+      const snapshot = snapshotOf([
+        grant("g-1", 15),
+        grant("g-2", 15),
+        retire(Windows.FiveHour, 1),
+      ])
+      expect(pointsOf(snapshot, Windows.FiveHour)).toEqual([["g-2", 15]])
+      expect(pointsOf(snapshot, Windows.Weekly)).toEqual([
+        ["g-1", 15],
+        ["g-2", 15],
+      ])
+    },
+  )
 })
 
 // Generated ledgers: grants, charges, cancels and retirements in any order.
@@ -192,7 +199,8 @@ const dropsOnlyWhenRetired = (steps: ReadonlyArray<Step>): boolean => {
 
 describe("counting properties", () => {
   it.prop(
-    "under ownerOnly, a non-canceled grant drops out only with a Retirement covering it",
+    "under ownerOnly, a non-canceled grant drops out only with a " +
+      "Retirement covering it",
     { steps: Schema.Array(Step).check(Schema.isMaxLength(12)) },
     ({ steps }) => dropsOnlyWhenRetired(steps),
     { arbitrary: { runs: 500 } },

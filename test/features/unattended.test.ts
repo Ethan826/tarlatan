@@ -151,7 +151,8 @@ const decideAt = (
 
 describe("timers only tighten (C16)", () => {
   it.prop(
-    "advancing the wall and monotonic clocks never turns Hold or Unknown into Allow",
+    "advancing the wall and monotonic clocks never turns Hold or " +
+      "Unknown into Allow",
     { g: Gen },
     ({ g }: { g: Gen }) => {
       const before = decideAt(g, 0, 0)

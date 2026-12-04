@@ -65,7 +65,8 @@ const installed = (): Readonly<Record<string, Tags>> =>
 const recordedModules: Readonly<Record<string, Tags>> = recorded.modules
 
 const advice =
-  "Update docs/stability-watch.json and the effect/workflow and effect/cluster " +
+  "Update docs/stability-watch.json and the effect/workflow and " +
+  "effect/cluster " +
   "entry in docs/dependency-intake.md, and tell the owner: their decision to " +
   "build on these modules was made while they were unstable."
 
@@ -154,7 +155,8 @@ describe("the watch detects what it covers", () => {
   it("reads tags from the first doc block only", () => {
     expect(
       moduleTags(
-        "/**\n * x\n * @stability stable\n * @since 4.2.0\n */\n/** @stability unstable */",
+        "/**\n * x\n * @stability stable\n * @since 4.2.0\n */\n/** " +
+          "@stability unstable */",
       ),
     ).toEqual({ stability: "stable", since: "4.2.0" })
     expect(moduleTags("import x\n/** @stability stable */").stability).toBe(

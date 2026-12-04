@@ -45,10 +45,13 @@ describe("step-ended", () => {
   const ended = (n: number, grant = grantId(n)) =>
     new StepEnded({ opId: opId(n), grantId: grant })
 
-  it("is allowed for an incomplete attempt and its grant, launched or not", () => {
-    expect(decide(ended(1), implementing)).toEqual(ok)
-    expect(decide(ended(1), [...implementing, launched(1)])).toEqual(ok)
-  })
+  it(
+    "is allowed for an incomplete attempt " + "and its grant, launched or not",
+    () => {
+      expect(decide(ended(1), implementing)).toEqual(ok)
+      expect(decide(ended(1), [...implementing, launched(1)])).toEqual(ok)
+    },
+  )
 
   it("needs the lock and nothing else", () => {
     expect(
@@ -87,63 +90,90 @@ describe("step-ended", () => {
 describe("session close", () => {
   const close = (how: SessionClose["how"]) => new SessionClose({ how })
 
-  it("--abandoned: any open session with no incomplete attempt, including one with no attempt", () => {
-    expect(allowedIn(close(CloseKinds.Abandoned))).toEqual([
-      "open, no attempt",
-      "usable implement",
-      "unusable implement",
-      "review with changes",
-      "clean review",
-      "unclassified review",
-      "usable correct",
-      "rejected",
-    ])
-  })
+  it(
+    "--abandoned: any open session with no incomplete attempt, including " +
+      "one with no attempt",
+    () => {
+      expect(allowedIn(close(CloseKinds.Abandoned))).toEqual([
+        "open, no attempt",
+        "usable implement",
+        "unusable implement",
+        "review with changes",
+        "clean review",
+        "unclassified review",
+        "usable correct",
+        "rejected",
+      ])
+    },
+  )
 
-  it("--abandoned with a failed worktree check, a version mismatch, a missing report and holds", () => {
-    expect(decide(close(CloseKinds.Abandoned), implemented, broken)).toEqual(ok)
-    expect(decide(close(CloseKinds.Abandoned), [opened()], broken)).toEqual(ok)
-  })
+  it(
+    "--abandoned with a failed worktree check, a version mismatch, a " +
+      "missing report and holds",
+    () => {
+      expect(decide(close(CloseKinds.Abandoned), implemented, broken)).toEqual(
+        ok,
+      )
+      expect(decide(close(CloseKinds.Abandoned), [opened()], broken)).toEqual(
+        ok,
+      )
+    },
+  )
 
-  it("--interrupted: only once every incomplete attempt has the owner's attestation", () => {
-    expect(allowedIn(close(CloseKinds.Interrupted))).toEqual(["owner-ended"])
-    expect(refusals(close(CloseKinds.Interrupted), implementing)).toEqual([
-      wrongState(implementing),
-    ])
-    expect(decide(close(CloseKinds.Interrupted), interrupted, broken)).toEqual(
-      ok,
-    )
-  })
+  it(
+    "--interrupted: only once every incomplete attempt has the owner's " +
+      "attestation",
+    () => {
+      expect(allowedIn(close(CloseKinds.Interrupted))).toEqual(["owner-ended"])
+      expect(refusals(close(CloseKinds.Interrupted), implementing)).toEqual([
+        wrongState(implementing),
+      ])
+      expect(
+        decide(close(CloseKinds.Interrupted), interrupted, broken),
+      ).toEqual(ok)
+    },
+  )
 
-  it("--finished: a clean usable review, attested, on the reviewed tree", () => {
-    expect(allowedIn(close(CloseKinds.Finished))).toEqual(["clean review"])
-    const failing = {
-      ...good,
-      attested: false,
-      snapshot: Option.some({ tree: treeB, passedRawChecks: true }),
-    }
-    expect(refusals(close(CloseKinds.Finished), reviewClean, failing)).toEqual([
-      notAttested,
-      new TreeChanged({ reviewed: Option.some(treeA), current: treeB }),
-    ])
-    expect(
-      refusals(close(CloseKinds.Finished), reviewClean, {
+  it(
+    "--finished: a clean usable review, " + "attested, on the reviewed tree",
+    () => {
+      expect(allowedIn(close(CloseKinds.Finished))).toEqual(["clean review"])
+      const failing = {
         ...good,
-        snapshot: Option.none(),
-      }),
-    ).toEqual([snapshotRefused])
-  })
+        attested: false,
+        snapshot: Option.some({ tree: treeB, passedRawChecks: true }),
+      }
+      expect(
+        refusals(close(CloseKinds.Finished), reviewClean, failing),
+      ).toEqual([
+        notAttested,
+        new TreeChanged({ reviewed: Option.some(treeA), current: treeB }),
+      ])
+      expect(
+        refusals(close(CloseKinds.Finished), reviewClean, {
+          ...good,
+          snapshot: Option.none(),
+        }),
+      ).toEqual([snapshotRefused])
+    },
+  )
 
-  it("--finished does not need the worktree check, a pin, reports or hold-free state", () => {
-    const others = {
-      ...good,
-      worktreeCheckPassed: false,
-      pinMatches: false,
-      reportsIntact: false,
-      holds: [approval],
-    }
-    expect(decide(close(CloseKinds.Finished), reviewClean, others)).toEqual(ok)
-  })
+  it(
+    "--finished does not need the worktree check, a pin, reports or " +
+      "hold-free state",
+    () => {
+      const others = {
+        ...good,
+        worktreeCheckPassed: false,
+        pinMatches: false,
+        reportsIntact: false,
+        holds: [approval],
+      }
+      expect(decide(close(CloseKinds.Finished), reviewClean, others)).toEqual(
+        ok,
+      )
+    },
+  )
 
   it("every kind needs the lock and an open session", () => {
     Object.values(CloseKinds).forEach((how) => {

@@ -18,11 +18,14 @@ describe("checkLedgerBinding", () => {
     )
   })
 
-  it("stops startup when the configured ledger differs from the bound one", () => {
-    expect(checkLedgerBinding([bound("/l/a.sqlite")], "/l/b.sqlite")).toEqual(
-      Result.fail(
-        new LedgerMoved({ bound: "/l/a.sqlite", configured: "/l/b.sqlite" }),
-      ),
-    )
-  })
+  it(
+    "stops startup when the configured " + "ledger differs from the bound one",
+    () => {
+      expect(checkLedgerBinding([bound("/l/a.sqlite")], "/l/b.sqlite")).toEqual(
+        Result.fail(
+          new LedgerMoved({ bound: "/l/a.sqlite", configured: "/l/b.sqlite" }),
+        ),
+      )
+    },
+  )
 })

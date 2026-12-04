@@ -78,17 +78,29 @@ describe("walkSteps at the top level", () => {
     ).toEqual([new WalkInto({ path: "src", unlessIgnored: false })])
   })
 
-  it("descends into a directory git lists as ignored only if git says it is not ignored", () => {
-    expect(
-      walkSteps(coverage, rootDirectory, [child("logs", FileKinds.Directory)]),
-    ).toEqual([new WalkInto({ path: "logs", unlessIgnored: true })])
-  })
+  it(
+    "descends into a directory git lists as ignored only if git says it " +
+      "is not ignored",
+    () => {
+      expect(
+        walkSteps(coverage, rootDirectory, [
+          child("logs", FileKinds.Directory),
+        ]),
+      ).toEqual([new WalkInto({ path: "logs", unlessIgnored: true })])
+    },
+  )
 
-  it("descends into an ignored directory that holds a base path without asking git", () => {
-    expect(
-      walkSteps(coverage, rootDirectory, [child("build", FileKinds.Directory)]),
-    ).toEqual([new WalkInto({ path: "build", unlessIgnored: false })])
-  })
+  it(
+    "descends into an ignored directory that holds a base path without " +
+      "asking git",
+    () => {
+      expect(
+        walkSteps(coverage, rootDirectory, [
+          child("build", FileKinds.Directory),
+        ]),
+      ).toEqual([new WalkInto({ path: "build", unlessIgnored: false })])
+    },
+  )
 
   it("records a special file unless git says it is ignored", () => {
     expect(
@@ -101,46 +113,58 @@ describe("walkSteps at the top level", () => {
     ])
   })
 
-  it("records a special file at a base path whatever git's ignore rules say", () => {
-    expect(
-      walkSteps(coverage, rootDirectory, [child("a.txt", FileKinds.Other)]),
-    ).toEqual([
-      new WalkFound({
-        finding: new SpecialFile({ path: "a.txt" }),
-        unlessIgnored: false,
-      }),
-    ])
-  })
+  it(
+    "records a special file at a base path whatever git's ignore rules " +
+      "say",
+    () => {
+      expect(
+        walkSteps(coverage, rootDirectory, [child("a.txt", FileKinds.Other)]),
+      ).toEqual([
+        new WalkFound({
+          finding: new SpecialFile({ path: "a.txt" }),
+          unlessIgnored: false,
+        }),
+      ])
+    },
+  )
 })
 
 describe("walkSteps below the top level", () => {
   const coverage = coverageOf([entry("tracked/file.txt")], [])
 
-  it("records a directory holding .git as a nested repository and does not descend", () => {
-    const steps = walkSteps(coverage, "vendor/lib", [
-      child(".git", FileKinds.Directory),
-      child("src", FileKinds.Directory),
-    ])
-    expect(steps).toEqual([
-      new WalkFound({
-        finding: new NestedRepository({ path: "vendor/lib" }),
-        unlessIgnored: true,
-      }),
-    ])
-  })
+  it(
+    "records a directory holding .git as a nested repository and does " +
+      "not descend",
+    () => {
+      const steps = walkSteps(coverage, "vendor/lib", [
+        child(".git", FileKinds.Directory),
+        child("src", FileKinds.Directory),
+      ])
+      expect(steps).toEqual([
+        new WalkFound({
+          finding: new NestedRepository({ path: "vendor/lib" }),
+          unlessIgnored: true,
+        }),
+      ])
+    },
+  )
 
-  it("records a nested repository at a directory above a base path without asking git", () => {
-    const steps = walkSteps(coverage, "tracked", [
-      child(".git", FileKinds.File),
-      child("file.txt", FileKinds.File),
-    ])
-    expect(steps).toEqual([
-      new WalkFound({
-        finding: new NestedRepository({ path: "tracked" }),
-        unlessIgnored: false,
-      }),
-    ])
-  })
+  it(
+    "records a nested repository at a directory above a base path " +
+      "without asking git",
+    () => {
+      const steps = walkSteps(coverage, "tracked", [
+        child(".git", FileKinds.File),
+        child("file.txt", FileKinds.File),
+      ])
+      expect(steps).toEqual([
+        new WalkFound({
+          finding: new NestedRepository({ path: "tracked" }),
+          unlessIgnored: false,
+        }),
+      ])
+    },
+  )
 
   it("joins a child's name to its directory's path", () => {
     expect(

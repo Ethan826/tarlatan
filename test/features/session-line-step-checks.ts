@@ -1,0 +1,152 @@
+import {
+  type Model,
+  type ModelAction,
+  actionGroupsOf,
+  initialModel,
+  keptStartIn,
+  keptForTarget,
+} from "./session-line-model.ts"
+import { Option, Array as Arr } from "effect"
+import { expect } from "@effect/vitest"
+import { good, decide, ok } from "./command-fixtures.ts"
+import { opId } from "./session-fixtures.ts"
+import {
+  Retry,
+  BackUp,
+  Implement,
+  Review,
+  Correct,
+} from "../../src/domain/session.ts"
+import { backUpKept, keptSnapshotsIn } from "../../src/features/kept-trees.ts"
+import { type Role, Roles } from "../../src/domain/roles.ts"
+import { type Revision } from "../../src/domain/ids.ts"
+import { Intended } from "../../src/domain/events.ts"
+import { type CommandChecks } from "../../src/features/command-rules.ts"
+import {
+  type RunStep,
+  mixed,
+  pickWeighted,
+  sessionIn,
+  stepSalt,
+} from "./session-line-steps.ts"
+
+/**
+ * The action `choice` picks in `model`: the choice, salted with the length
+ * of the log so far, is hashed into a roll that picks a group by weight,
+ * and the hash of that roll picks an action of the group by weight.
+ */
+export const chosen = (
+  model: Model,
+  choice: number,
+): Option.Option<ModelAction> => {
+  const roll = mixed(choice + Math.imul(Arr.length(model.events), stepSalt))
+  return Option.flatMap(
+    pickWeighted(actionGroupsOf(model), (it) => it.weight, roll),
+    (picked) =>
+      pickWeighted(picked.actions, (action) => action.weight, mixed(roll)),
+  )
+}
+
+/** The step from `previous`'s model that `choice` picks. */
+export const stepFrom = (previous: RunStep, choice: number): RunStep => {
+  const before = previous.model
+  const action = chosen(before, choice)
+  return {
+    before,
+    action,
+    model: Option.match(action, {
+      onNone: () => before,
+      onSome: (picked) => picked.apply(before),
+    }),
+  }
+}
+
+/**
+ * The steps after each choice, starting from the open session; each choice
+ * picks among the model's actions.
+ */
+export const run = (choices: ReadonlyArray<number>): ReadonlyArray<RunStep> =>
+  Arr.scan(
+    choices,
+    { before: initialModel, action: Option.none(), model: initialModel },
+    stepFrom,
+  )
+
+/**
+ * A generated retry is one the command can append (task review finding
+ * F2): the rules allow `retry` in the log before it, given the attempt's
+ * `SnapshotKept(KeptAtStart)` read from that log, so a sequence the
+ * command would refuse with `NoKeptStart` fails here.
+ */
+export const retryAllowed = (step: RunStep) =>
+  Option.match(
+    Option.flatMap(step.action, (action) => action.retried),
+    {
+      onNone: () => undefined,
+      onSome: (n) => {
+        const checks = {
+          ...good,
+          keptStart: keptStartIn(step.before.events, opId(n)),
+        }
+        expect(decide(new Retry(), step.before.events, checks)).toEqual(ok)
+      },
+    },
+  )
+
+/**
+ * A generated back-up is one the command can append (dogfood-8c task,
+ * "Tests"): the rules allow `back-up` with its target and keep-count in
+ * the log before it, given the kept tree read from that log by the model
+ * (`keptForTarget`), so rules whose targets differ from the line's fail
+ * here; and Features' own lookup of that tree, which Program passes to the
+ * rules, finds the same snapshot. A rerun of a held back-up is checked the
+ * same way.
+ */
+export const backUpAllowed = (step: RunStep) =>
+  Option.match(
+    Option.flatMap(step.action, (action) => action.backedUp),
+    {
+      onNone: () => undefined,
+      onSome: (request) => {
+        const log = step.before.events
+        const kept = keptForTarget(step.before, request.target)
+        const command = new BackUp({
+          target: request.target,
+          keepCount: request.keepCount,
+        })
+        expect(decide(command, log, { ...good, keptTarget: kept })).toEqual(ok)
+        expect(
+          backUpKept(sessionIn(log), request.target, keptSnapshotsIn(log)),
+        ).toEqual(kept)
+      },
+    },
+  )
+
+/** The command that launches `role`. */
+export const launchCommandOf = (role: Role) =>
+  role === Roles.Implementer
+    ? new Implement()
+    : role === Roles.Reviewer
+      ? new Review()
+      : new Correct()
+
+/** The events `step`'s action appended. */
+export const appendedBy = (step: RunStep) =>
+  Arr.drop(step.model.events, Arr.length(step.before.events))
+
+/**
+ * The checks a launch on `worktree` passes, as Program observes them:
+ * every prerequisite met, the launched provider, and a snapshot of the
+ * model's work tree that passes the raw checks. The snapshot is the work
+ * tree's, not the reviewed tree (owner finding F3), so a correction after
+ * a back-up to a review whose kept end differs from the tree it reviewed
+ * is refused with `TreeChanged` and fails here.
+ */
+export const launchChecks = (
+  worktree: Revision,
+  intent: Intended,
+): CommandChecks => ({
+  ...good,
+  provider: intent.client,
+  snapshot: Option.some({ tree: worktree, passedRawChecks: true }),
+})
