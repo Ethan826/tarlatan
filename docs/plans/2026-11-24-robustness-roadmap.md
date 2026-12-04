@@ -449,7 +449,11 @@ refusal tests use only root-level paths, so a basename would pass; the
 CHANGELOG and `regular-file-read.ts` say a file that grows after
 `fstat` is refused, which holds only when the bytes read pass the cap).
 Split `src/program/task-review.ts` (440 lines) under the 250-line
-module limit (R5). The live data point for Pinnule's two-`result`
+module limit (R5): its own behavior-preserving task after slice 2
+(owner, 2026-12-04). Tell a completed task review from one that stopped
+early (the first live run returned only a `BLOCKED` finding and counts
+as usable under the approved rule, which the owner kept for slice 2,
+2026-12-04). The live data point for Pinnule's two-`result`
 report: correction 3's stream ended with a $0.0087 `result` after the
 $2.62 one; tarlatan's handoff was still the real report.
 

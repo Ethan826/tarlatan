@@ -8,8 +8,9 @@ on [the design](2026-12-02-task-review-design.md) and
 rulings of 2026-12-03 recorded in
 [the assisted-cycle plan](2026-11-19-assisted-cycle-plan.md) ("Slice 2's
 rulings, dogfood-18a, and the first live task review"). Read all four
-first; they are inside this worktree. Slice 1 (dogfood-17) and
-dogfood-18a are on `main`: `tl task review`, `tl task status`, the log
+first; they are inside this worktree. This task was reviewed with `tl task review`
+(`task-review.mx8xy7w8-odjf5w`); the owner's answers of 2026-12-04 are
+rulings 11 to 14. Slice 1 (dogfood-17) and dogfood-18a are on `main`: `tl task review`, `tl task status`, the log
 format levels, the worktree observation.
 
 After this task an owner can record rulings on a task file before any
@@ -33,8 +34,11 @@ The design's rulings 1 to 7 hold. Slice-specific:
 
 1. **`tl task ruling add --task <file> --text <text> [--supersedes <id>] [--settles <opId>:<findingId>]...`**
    (design "The commands"; owner, 2026-12-03, ruling 3). Under the
-   project lock; allowed with or without an open session, refused under
-   a held restore (as `task review`'s rules do). The task path is
+   project lock. Its rules are exactly: the lock, and no held restore.
+   It needs no worktree check, no client pin, no hold check and no
+   session state: it is allowed with no session, with one open, and
+   with a session awaiting a handoff, and it never touches the session
+   (it is not the session's `ruling add`). The task path is
    resolved and read as `task review` resolves and reads it
    (`taskFileOf`'s path resolution, no byte cap), and must be a regular
    file. Appends one `TaskRulingAdded { rulingId, taskPath, taskSha256,
@@ -47,8 +51,13 @@ The design's rulings 1 to 7 hold. Slice-specific:
    `--supersedes` naming no ruling of the path, or one already
    superseded; a `--settles` id whose review is not a recorded
    `TaskReviewRecorded` of the path (any digest) or whose finding id is
-   not among that review's decoded findings. `settles` is a list of
-   qualified ids, each recorded once, in the owner's order.
+   not among that review's decoded findings, or a reference that does
+   not parse as `<opId>:<findingId>` (split at the first `:`, so a
+   finding id may itself hold `:`). `settles` is a list of qualified
+   ids, each recorded once at its first position (`F2, F1, F2` records
+   `F2, F1`). The CLI refuses a missing `--task` or `--text`, a repeated
+   `--task`, `--text` or `--supersedes`, and a `--supersedes` that is
+   not a `TaskRulingId`, as usage errors (status 2).
 2. **Rulings in force.** A task ruling is in force until a later ruling
    of the same path supersedes it. A finding is settled when a ruling
    in force cites it in `settles`.
@@ -79,23 +88,36 @@ The design's rulings 1 to 7 hold. Slice-specific:
      the log stays at its format. `review` is the latest usable review
      at the session's digest (`TaskReviewRecorded` with `Success`, or
      `ChangesRequested` with decoded findings; design "The commands"),
-     with its op id, its recorded HEAD and outcome, or none; `headNow`
-     is the HEAD the session opens on; `unsettled` the qualified ids of
-     that review's findings no ruling in force settles;
+     with its op id, its recorded HEAD and outcome, or none (when
+     several usable reviews share the digest, the one recorded last; an
+     incomplete or unusable review never counts, nor one of another
+     path with the same bytes); `headNow` is the HEAD the session opens
+     on; `unsettled` the qualified ids of that review's findings no
+     ruling in force settles, matched by qualified id, never by bare
+     finding id;
    - with `taskReview.required` and no usable review at the digest,
-     refuses with `TaskNotReviewed { taskPath, taskSha256 }` before
-     anything is published, kept or appended;
+     refuses with `TaskNotReviewed { taskPath, taskSha256 }`, exit
+     status 1 as every failed command, before session open publishes
+     the task copy, keeps a ref or appends (ruling 14: the guarantee
+     covers session open's own effects, not the startup that may
+     create the state directory or stamp a store first). A usable
+     review with unsettled findings, or recorded at another HEAD,
+     satisfies it;
    - prints its result on stdout exactly as today (`SessionOpened`),
-     and the check as lines on the command's error output: the review
-     used or none, the reviewed HEAD and `headNow` when they differ,
-     each unsettled finding. A HEAD change does not make a review
+     byte for byte, and, when it appended `TaskReviewChecked`, the
+     check as lines on the command's error output: the review used or
+     `no usable review`, the reviewed HEAD and `headNow` only when they
+     differ, each unsettled finding's qualified id. When it appended no
+     check it prints nothing more. A HEAD change does not make a review
      stale (Pinnule item 19): the design records both and the owner
      judges.
 5. **Configuration**: an optional `taskReview: { client, required }`,
    `client` only `codex` (from `Clients`, not a retyped string), `required`
-   a boolean; absent means Codex and not required. The strict decoder
-   refuses any other key. CHANGELOG: v0.2.x refuses a configuration
-   naming it.
+   a boolean, both keys required when `taskReview` is present; absent
+   means Codex and not required. The strict decoder refuses any other
+   key, at either level, and `null`. It is not bound in the target
+   binding (design ruling 2), like the test commands. CHANGELOG: v0.2.x
+   refuses a configuration naming it.
 6. **Briefs** (design ruling 7; owner, 2026-12-03, ruling 4). The
    implement and correct briefs gain one section after "What to do",
    in this wording:
@@ -111,15 +133,16 @@ The design's rulings 1 to 7 hold. Slice-specific:
    > write a temporary or cache file, when the command still ran and
    > printed its result, is not a denial: note it and continue. Do not
    > delete files: list each file to delete in your handoff, and the
-   > owner deletes it.
+   > coordinator deletes it.
 
    The review brief gains the stop half only (a reviewer has no file
    tools to be routed to): a section "If something is denied", just
    before "Your reply", holding the task-review brief's stop rule byte
    for byte (`stopRule`, `src/format/task-review-brief.ts`), moved to
    one exported constant both briefs use.
-7. **`status`** reports, for the open session, its `TaskReviewChecked`
-   (as recorded), or that none was recorded.
+7. **`status`** reports, for the open session, its own
+   `TaskReviewChecked` as recorded at open (never recomputed, never
+   another session's), or that none was recorded.
 8. **`tl next`** lists `task ruling add` after `task review`, allowed
    with no session and with one open, refused under a held restore.
 9. **Dogfood-18a's follow-ups** (roadmap "Follow-ups from dogfood-18a"):
@@ -129,30 +152,50 @@ The design's rulings 1 to 7 hold. Slice-specific:
    asserts the directory prefix in `UncommittedEntryUnreadable.path`;
    the CHANGELOG and `src/runtime/regular-file-read.ts` say a file that
    grows after `fstat` is refused only when the bytes read pass the cap.
-   Splitting `src/program/task-review.ts` is not part of this task.
+   Splitting `src/program/task-review.ts` is not part of this task
+   (ruling 12).
 10. **Module length.** New modules stay under 250 lines; put
     `task ruling add` in its own Program module, not in `task-review.ts`.
+11. **`tl task status`** (design "The commands"; owner, 2026-12-04)
+    lists the path's task rulings beside its reviews, in text and JSON:
+    each with its id, the digest it was made at, `in force` or
+    `superseded by T<n>`, the findings it settles and its text, in id
+    order, under the same case-folded path identity.
+12. **The split of `task-review.ts` is its own task after this one**
+    (owner, 2026-12-04), behavior-preserving; the roadmap row records
+    the deferral.
+13. **The usable-review rule stays as approved** (owner, 2026-12-04):
+    `Success`, or `ChangesRequested` with decoded findings, counts, even
+    a review that stopped early with a single blocker finding. Telling a
+    completed review from an early stop is a filed follow-up.
+14. **Two deviations from the design's text are confirmed** (owner,
+    2026-12-04): only rulings in force are copied, so no `supersedes` is
+    translated, and the provenance field is `fromTaskRuling.taskPath`
+    (the design says `path`). `TaskNotReviewed`'s no-write guarantee is
+    session open's own (ruling 4).
 
 ### Tests (each fact with a counterexample it must not pass)
 
 | Fact | Counterexample |
 |---|---|
-| `task ruling add` on a path with no ruling records `T1` with the resolved path and the file's current digest; a second gives `T2`; a ruling of the same file named through a link, a relative path or other letter case continues the same count. | Ids per session; the path as typed. |
-| `--supersedes T1` retires T1: a later brief and `session open` see T2 only; superseding T1 again, or a T9 that does not exist, or a ruling of another path, is refused with nothing appended. | Superseding by id without the path. |
-| `--settles <opId>:F2` is recorded when that review of the path recorded F2; refused for an op id that is not a task review of the path, for a session review's op id, and for F9 that the review did not record. | Accepting any well-formed id. |
-| A ruling is added while a session is open and leaves the session's state, line and rulings unchanged; refused under a held restore. | — |
-| The task-review brief lists T2 (in force) and not T1 (superseded), each with its digest and settled ids, and says `None.` with no ruling; the include files are labeled as the drafter's material. | Listing every ruling. |
-| `session open` on a path with rulings T1 (superseded), T2, T3 appends `SessionOpened`, `RulingAdded` R1 (from T2) and R2 (from T3) with `fromTaskRuling`, `TaskReviewChecked`, then the existing kept snapshot and `Approved`, in one batch; a later `ruling add` in the session gets R3; the implement brief lists R1 and R2. | Copying superseded rulings; ids restarting. |
-| A `RulingAdded` with `fromTaskRuling` raises a log at 2 to 3; one without it leaves a log at 2; a v0.2-knowing reader (`knownVersion: 2`) refuses the raised log as newer. | A per-tag level for `RulingAdded`. |
-| `session open` with no review and no ruling of the path and `required` false appends exactly today's batch and leaves a log at 2 at 2. | Always appending `TaskReviewChecked`. |
-| With `required` true and no usable review at the digest (none; only an `Unclassified` one; a usable one at an earlier digest), `session open` fails with `TaskNotReviewed`, publishes nothing, keeps no ref, appends nothing; with a usable review at the digest it opens. | Any review of the path counting. |
-| `TaskReviewChecked` names the latest usable review at the digest, its recorded HEAD, the opening HEAD, and exactly the findings no ruling in force settles (a finding settled only by a superseded ruling is unsettled). | Settling by a superseded ruling; settling by the id in the text. |
-| The check's lines go to the error output and stdout is `SessionOpened` byte for byte as before. | — |
-| The configuration decodes `taskReview` with `client` `codex` and a boolean `required`, defaults when absent, and refuses another client, a non-boolean, and an extra key. | A lenient decoder. |
-| The implement and correct briefs carry the Denials section's exact text after "What to do"; the review brief and the task-review brief carry the same stop rule from one constant. | Two copies of the text. |
-| `status` shows the open session's recorded check, and none for a session opened without one. | — |
-| `tl next` lists `task ruling add` allowed with no session and with one open, refused under a held restore. | — |
-| Dogfood-18a's follow-ups: the expected diff arguments are written out in the test; a nested path's prefix is kept in the refusal. | Building the expectation with `trackedDiffArgs`; a basename. |
+| `task ruling add` records `T1` with the resolved path and the file's current digest; a second gives `T2`. A second path with identical bytes gets its own `T1`. Editing the first file between adds records each ruling at the digest current then. A relative path and a link spelling of the first file continue its count (each tested on its own), and so does another letter case. | A project-wide counter; numbering by digest; a cached digest; the path as typed. |
+| `--supersedes T1` retires T1. Each of: superseding T1 again, a T9 that does not exist, a T1 that exists only for another path, is refused with nothing appended, and the next id issued afterwards is still the one it would have been. | A global lookup; allowing a second supersession; counting only rulings in force for the next id. |
+| `--settles` is recorded for a recorded review of the path at the current or an earlier digest. Refused: a recorded review of another path with the same finding id, a same-path intent with no record, a session review's op id, a finding id the review did not record, a bare `F2`, and `x`; a finding id holding `:` is accepted when recorded. `F2, F1, F2` records `F2, F1`. | Accepting any well-formed id; matching by bare id. |
+| With a session open, and with one awaiting a handoff, `task ruling add` appends one `TaskRulingAdded`, and the folded session state, line and session rulings are equal before and after; under a held restore it fails with the restore's refusal and appends nothing; while the lock is held it fails with `LockHeld`. | Routing through the session's `ruling add`; skipping the restore check. |
+| The parser refuses a missing `--task` or `--text`, a repeated single-valued flag and a malformed `TaskRulingId`, and accepts repeated `--settles`. A missing task path and a directory are refused by both `task ruling add` and `session open` (no FIFO is opened in these tests). A task file larger than the task-review cap is accepted by both and read in full. | A capped read. |
+| The task-review brief lists T2 (in force, made before an edit of the task, so at an earlier digest) with its full text, its digest and its settled ids, under the owner heading that says not to reopen them, and not T1 (superseded); `None.` with no ruling; the include files carry the drafter's-material label. Through Program: a ruling whose text alone makes the brief too large, and one holding a NUL, refuse the review with nothing published, appended or launched. | Listing every ruling; checking the brief before the rulings are added. |
+| `session open` on a path with T1 (superseded), T2 and T3 appends exactly one batch: `SessionOpened`, `RulingAdded` R1 (from T2) and R2 (from T3), `TaskReviewChecked`, then the kept snapshot and `Approved`. Each copy's text is the ruling's, `supersedes` none, and `fromTaskRuling` the source's `taskPath`, `rulingId` and `taskSha256` (T2 made at an earlier digest; the session opened through a link spelling). A session `ruling add` then gets R3, and the implement brief lists R1 to R3. | Copying superseded rulings; provenance filled from the new session; ids restarting. |
+| An append of only a `RulingAdded` with `fromTaskRuling` raises a log at 2 to 3; one without it leaves a log at 2; `formatNeeded` is 3 for `TaskRulingAdded` and for `TaskReviewChecked`, each alone; a `RulingAdded` without the field encodes with no `fromTaskRuling` key; a v0.2-knowing reader (`knownVersion: 2`) refuses the raised log. | A per-tag level for `RulingAdded`; a test whose batch also holds a format-3 event. |
+| `session open` appends exactly today's batch, and a log at 2 stays at 2, when the path has no review and no ruling and `required` is false, even when another path has both. It appends `TaskReviewChecked` when the path's only history is one task ruling, and when it is one incomplete review. | Always appending; a project-wide history check; a check triggered only by usable reviews. |
+| With `required` true, `session open` fails with `TaskNotReviewed` (status 1, through the CLI), publishing no task copy, keeping no ref and appending nothing, when the digest has: no review; only an incomplete intent; only an `Unclassified` record; only a `ChangesRequested` record with no decoded findings; a usable review only at an earlier digest; a usable review only of another path with the same bytes. It opens with a `Success` review, and with a `ChangesRequested` review that has an unsettled finding and another HEAD. A production CLI test with a configuration file holding `required: true` shows the setting reaches the command. | Any review of the path counting; digest-only matching; requiring clean findings or the same HEAD; the setting dropped in wiring. |
+| `TaskReviewChecked` names the later-recorded of two usable reviews at the digest, not a newer unusable one or a newer one at another digest. With two reviews sharing a bare finding id F1 and a ruling in force settling only the other review's F1, this review's F1 is unsettled; a finding settled only by a superseded ruling is unsettled. | The first or last record taken blindly; settling by bare id or by a superseded ruling. |
+| Through the CLI: stdout is `SessionOpened`'s JSON byte for byte as before; stderr names the review and both HEADs when they differ, one HEAD when they agree, `no usable review` when there is none, and each unsettled qualified id; with no check appended, stderr is empty. | A wrapper or extra line on stdout; a missing unsettled id; the same HEAD shown twice. |
+| The configuration decodes `taskReview` with `client` `codex` and a boolean `required`, defaults when absent, and refuses `{}`, each missing nested key, `null`, another client, a non-boolean, an extra top-level key and an extra nested key. | A lenient decoder. |
+| The implement and correct briefs carry the Denials section's exact text after "What to do", with the test-command paragraphs where `test/format/test-brief.test.ts` expects them relative to it; the review brief carries the stop rule just before "Your reply", with the unverified-claims sentence still after the handoff; the task-review brief's stop rule is the same exported constant (a structural test imports it and finds it in both briefs). | Two copies of the text. |
+| `task status` lists T1 `superseded by T2`, T2 `in force`, each with its digest, settled ids and text, in text and JSON, for any spelling of the path. | Listing reviews only. |
+| `status` shows the open session's own recorded check, unchanged after a new task review or ruling of the path is recorded; a later session opened without a check shows none, though an earlier session recorded one. | Recomputing; the last check in the log. |
+| `tl next` lists `task ruling add` right after `task review`, in text and JSON, allowed with no session and with one open, refused under a held restore. | An unconditional "allowed"; session-only eligibility; the wrong position. |
+| Dogfood-18a's follow-ups: the expected diff argv is written out in the test, `--no-ext-diff` included; the refusal of a nested untracked path keeps its whole relative path; the growth wording in both files matches the post-read cap check. | Building the expectation with `trackedDiffArgs`; a basename. |
 
 ### Steps
 
@@ -168,9 +211,10 @@ The design's rulings 1 to 7 hold. Slice-specific:
    `src/facade/cli-arguments.ts`, `cli-commands.ts`, `cli.ts`, and their
    tests, with `test/program/session-harness.ts`,
    `production-harness.ts` and `task-review-fixtures.ts`.
-3. Test-first: write each test before the code it covers. Run
-   `bun run docs` and `bun run check`, the session's check commands; you
-   cannot run Vitest, and the owner runs the full suite after each step.
+3. Test-first: write each test before the code it covers; you will not
+   see it fail, because you cannot run Vitest. Run `bun run docs` and
+   `bun run check`, the session's check commands. The owner runs the
+   full suite after your step ends, before any review.
    Put new cases in focused test files under 250 lines.
 4. Documentation: the Domain, Features, Format, Program and facade
    READMEs (the command, the events, the format level of `RulingAdded`
@@ -186,8 +230,19 @@ The design's rulings 1 to 7 hold. Slice-specific:
   `brief-rulings.test.ts`, `test/program/attempt-brief.test.ts`); the
   task-review brief tests (the rulings and include sections);
   `test/domain/store-version.test.ts` (`RulingAdded`'s level); the
-  `tl next` goldens in `test/fixtures/next/`; the configuration
-  decoder's tests; the encoded-events fixture.
+  `tl next` goldens in `test/fixtures/next/`, `test/features/next.test.ts`'s
+  candidate arrays and `test/program/next-task-review.test.ts`'s
+  adjacency of `implement` after `task review`; the configuration
+  decoder's tests; `test/features/holds.test.ts`'s event partition (both
+  new events are neutral); the held-restore command matrix, which gains
+  the new command and the missing `TaskReview`;
+  `test/format/test-brief.test.ts` (the test-command paragraphs and the
+  reviewer's claims sentence with the new sections in place); the
+  encoded-events fixture and `test/domain/events-encoding.test.ts` (one
+  row per new tag; the existing `RulingAdded` row kept as it is, the
+  variant with `fromTaskRuling` tested on its own); `task status`'s
+  goldens. The typecheck covers `src` and `test`, and the docs build
+  fails on any TypeDoc warning.
 - TSDoc on every export; Effect modules in new code; no casts,
   lint-disable comments or non-null assertions; no changes to lint
   configuration, check scripts, `package.json`, `bun.lock` or CI. A new
