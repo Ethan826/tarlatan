@@ -3209,3 +3209,19 @@ coordinator took ruling 16's README pass (one sentence made exact). The
 owner's check passed (3,525 tests). Closed finished; committed as
 e6fbeb8. About $31 of Claude and five Codex reviews, plus two task
 reviews.
+
+## Correction: readable-functional-code's limits hold here (2026-12-04)
+
+The coordinator told the owner twice that the skill's 80-column and
+250-line limits were not adopted in tarlatan, because no lint enforced
+them and much of the tree broke them. That was wrong: AGENTS.md
+requires loading `readable-functional-code` for all of `src/` and
+`test/`, and `eslint.rules.js` already enforces its nesting depth.
+Dogfood-18a's ruling R1 overruled review 1's F4 (80 columns) on that
+false premise, and R5 rested in part on it; both findings were correct.
+The owner ordered the tree brought fully into line at once, with no
+baseline and no exemption list (2026-12-04), and chose Prettier for
+the layout and subagents with one whole-tree review for the rest.
+Measured after the reformat (849b02c): 154 modules over 250 lines (60
+in `src/`, 94 in `test/`), 2,808 lines over 80 columns, and the
+per-declaration budgets of `src/` to be measured by the new gate.
