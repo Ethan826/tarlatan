@@ -54,7 +54,10 @@ const message = (selector, text) => ({ selector, message: text })
 
 const loops = [
   message("ForStatement", "Use Array.map / filter / Effect.forEach, not for."),
-  message("ForInStatement", "Use Record.keys / Record.toEntries, not for...in."),
+  message(
+    "ForInStatement",
+    "Use Record.keys / Record.toEntries, not for...in.",
+  ),
   message("ForOfStatement", "Use Array.map / Effect.forEach, not for...of."),
   message("WhileStatement", "Use a combinator or recursion, not while."),
   message("DoWhileStatement", "Use a combinator or recursion, not do...while."),
@@ -95,21 +98,40 @@ const failures = [
 /** The asynchrony bans other than the ban on `await`. */
 const asynchronyExceptAwait = [
   message("NewExpression[callee.name='Promise']", "No Promise in core code."),
-  message("MemberExpression[object.name='Promise']", "No Promise in core code."),
-  message("TSTypeReference[typeName.name='Promise']", "No Promise in core code."),
+  message(
+    "MemberExpression[object.name='Promise']",
+    "No Promise in core code.",
+  ),
+  message(
+    "TSTypeReference[typeName.name='Promise']",
+    "No Promise in core code.",
+  ),
   message("FunctionDeclaration[async=true]", "No async function in core code."),
   message("FunctionExpression[async=true]", "No async function in core code."),
-  message("ArrowFunctionExpression[async=true]", "No async function in core code."),
+  message(
+    "ArrowFunctionExpression[async=true]",
+    "No async function in core code.",
+  ),
 ]
 
-const asynchrony = [...asynchronyExceptAwait, message("AwaitExpression", "No await in core code.")]
+const asynchrony = [
+  ...asynchronyExceptAwait,
+  message("AwaitExpression", "No await in core code."),
+]
 
 const throwingSchema =
   "decode|decodeSync|decodeUnknownSync|encodeSync|encodeUnknownSync|" +
   "decodePromise|decodeUnknownPromise|encodePromise|encodeUnknownPromise|asserts"
 
 /** The Effect members that run an Effect, plus Effect.promise. */
-const effectRunners = ["runSync", "runPromise", "runFork", "runSyncExit", "runPromiseExit", "promise"]
+const effectRunners = [
+  "runSync",
+  "runPromise",
+  "runFork",
+  "runSyncExit",
+  "runPromiseExit",
+  "promise",
+]
 
 /**
  * The effect bans, with the runners in `permitted` left out. Only the
@@ -133,7 +155,10 @@ const effectBansExcept = (permitted) => [
 const effectBans = effectBansExcept([])
 
 const parsing = [
-  message("MemberExpression[object.name='JSON']", "JSON.parse and JSON.stringify throw; use Schema.fromJsonString."),
+  message(
+    "MemberExpression[object.name='JSON']",
+    "JSON.parse and JSON.stringify throw; use Schema.fromJsonString.",
+  ),
 ]
 
 const nullish = [
@@ -180,20 +205,62 @@ const literalSchemas = [
 
 // Closed vocabularies whose canonical modules are listed in canonicalModules.
 const closedNames = [
-  "claude", "codex", "implementer", "reviewer", "corrector",
-  "path-listed", "directory-present", "git-identity", "on-branch", "is-locked",
-  "blob-entry", "tree-entry", "commit-entry",
-  "regular-file", "directory-kind", "symbolic-link", "other-kind",
-  "revision-gitattributes", "info-attributes", "core-attributes-file", "conditional-include",
-  "has-content", "not-regular", "is-configured", "read-failed",
-  "finished", "abandoned", "interrupted", "unconverged", "quiescence-and-inspection",
-  "test-passed", "test-failed", "test-killed", "test-timed-out", "test-refused", "test-did-not-start", "test-interrupted",
-  "unknown-command", "no-files", "too-many-files", "not-plain-path", "leading-dash", "no-pattern-match",
-  "not-regular-file", "link-on-path", "outside-worktree", "extra-flag", "no-arguments",
+  "claude",
+  "codex",
+  "implementer",
+  "reviewer",
+  "corrector",
+  "path-listed",
+  "directory-present",
+  "git-identity",
+  "on-branch",
+  "is-locked",
+  "blob-entry",
+  "tree-entry",
+  "commit-entry",
+  "regular-file",
+  "directory-kind",
+  "symbolic-link",
+  "other-kind",
+  "revision-gitattributes",
+  "info-attributes",
+  "core-attributes-file",
+  "conditional-include",
+  "has-content",
+  "not-regular",
+  "is-configured",
+  "read-failed",
+  "finished",
+  "abandoned",
+  "interrupted",
+  "unconverged",
+  "quiescence-and-inspection",
+  "test-passed",
+  "test-failed",
+  "test-killed",
+  "test-timed-out",
+  "test-refused",
+  "test-did-not-start",
+  "test-interrupted",
+  "unknown-command",
+  "no-files",
+  "too-many-files",
+  "not-plain-path",
+  "leading-dash",
+  "no-pattern-match",
+  "not-regular-file",
+  "link-on-path",
+  "outside-worktree",
+  "extra-flag",
+  "no-arguments",
 ]
 const canonicalModules = [
-  "src/domain/clients.ts", "src/domain/roles.ts", "src/domain/worktree.ts", "src/domain/attributes.ts",
-  "src/domain/session.ts", "src/domain/test-runs.ts",
+  "src/domain/clients.ts",
+  "src/domain/roles.ts",
+  "src/domain/worktree.ts",
+  "src/domain/attributes.ts",
+  "src/domain/session.ts",
+  "src/domain/test-runs.ts",
 ]
 const bareNames = [
   message(
@@ -208,44 +275,202 @@ const noRestrictedSyntax = (...groups) => ["error", ...groups.flat()]
 // base imports them under. Members of these are Effect functions, not
 // native methods.
 const effectModules = [
-  "Arbitrary", "Array", "BigDecimal", "BigInt", "Boolean", "Brand", "Bytes",
-  "ByteSize", "Cache", "Cause", "Channel", "ChannelSchema", "Chunk", "Clock",
-  "Combiner", "Config", "ConfigProvider", "Console", "Context", "Cron", "Data",
-  "DateTime", "Deferred", "Differ", "Duration", "Effect", "Effectable",
-  "Equal", "Equivalence", "ErrorReporter", "ExecutionPlan", "Exit", "Fiber",
-  "FiberHandle", "FiberMap", "FiberSet", "FileSystem", "Filter", "Formatter",
-  "Function", "Glob", "Graph", "Hash", "HashMap", "HashRing", "HashSet", "HKT",
-  "Inspectable", "Iterable", "JsonPatch", "JsonPointer", "JsonSchema", "Latch",
-  "Layer", "LayerMap", "LayerRef", "Logger", "LogLevel", "ManagedRuntime",
-  "Match", "Metric", "MutableHashMap", "MutableHashSet", "MutableList",
-  "MutableRef", "Newtype", "NonEmptyIterable", "Number", "Optic", "Option",
-  "Order", "Ordering", "PartitionedSemaphore", "Path", "Pipeable",
-  "PlatformError", "Pool", "Predicate", "PrimaryKey", "PubSub", "Pull", "Queue",
-  "Random", "Rational", "RcMap", "RcRef", "Record", "Redactable", "Redacted",
-  "Reducer", "Ref", "References", "RegExp", "Request", "RequestResolver",
-  "Resource", "Result", "Runtime", "Schedule", "Scheduler", "Schema",
-  "SchemaAST", "SchemaGetter", "SchemaIssue", "SchemaParser",
-  "SchemaRepresentation", "SchemaTransformation", "Scope", "ScopedCache",
-  "ScopedRef", "Semaphore", "SemVer", "SemVerRange", "Sink", "StandardSchema",
-  "Stdio", "Stream", "String", "Struct", "SubscriptionRef", "Symbol",
-  "SynchronizedRef", "Take", "Terminal", "TextDiff", "Tracer", "Trie", "Tuple",
-  "TxChunk", "TxDeferred", "TxHashMap", "TxHashSet", "TxPriorityQueue",
-  "TxPubSub", "TxQueue", "TxReentrantLock", "TxRef", "TxSemaphore",
-  "TxSubscriptionRef", "Types", "UndefinedOr", "Unify", "Utils", "Version",
+  "Arbitrary",
+  "Array",
+  "BigDecimal",
+  "BigInt",
+  "Boolean",
+  "Brand",
+  "Bytes",
+  "ByteSize",
+  "Cache",
+  "Cause",
+  "Channel",
+  "ChannelSchema",
+  "Chunk",
+  "Clock",
+  "Combiner",
+  "Config",
+  "ConfigProvider",
+  "Console",
+  "Context",
+  "Cron",
+  "Data",
+  "DateTime",
+  "Deferred",
+  "Differ",
+  "Duration",
+  "Effect",
+  "Effectable",
+  "Equal",
+  "Equivalence",
+  "ErrorReporter",
+  "ExecutionPlan",
+  "Exit",
+  "Fiber",
+  "FiberHandle",
+  "FiberMap",
+  "FiberSet",
+  "FileSystem",
+  "Filter",
+  "Formatter",
+  "Function",
+  "Glob",
+  "Graph",
+  "Hash",
+  "HashMap",
+  "HashRing",
+  "HashSet",
+  "HKT",
+  "Inspectable",
+  "Iterable",
+  "JsonPatch",
+  "JsonPointer",
+  "JsonSchema",
+  "Latch",
+  "Layer",
+  "LayerMap",
+  "LayerRef",
+  "Logger",
+  "LogLevel",
+  "ManagedRuntime",
+  "Match",
+  "Metric",
+  "MutableHashMap",
+  "MutableHashSet",
+  "MutableList",
+  "MutableRef",
+  "Newtype",
+  "NonEmptyIterable",
+  "Number",
+  "Optic",
+  "Option",
+  "Order",
+  "Ordering",
+  "PartitionedSemaphore",
+  "Path",
+  "Pipeable",
+  "PlatformError",
+  "Pool",
+  "Predicate",
+  "PrimaryKey",
+  "PubSub",
+  "Pull",
+  "Queue",
+  "Random",
+  "Rational",
+  "RcMap",
+  "RcRef",
+  "Record",
+  "Redactable",
+  "Redacted",
+  "Reducer",
+  "Ref",
+  "References",
+  "RegExp",
+  "Request",
+  "RequestResolver",
+  "Resource",
+  "Result",
+  "Runtime",
+  "Schedule",
+  "Scheduler",
+  "Schema",
+  "SchemaAST",
+  "SchemaGetter",
+  "SchemaIssue",
+  "SchemaParser",
+  "SchemaRepresentation",
+  "SchemaTransformation",
+  "Scope",
+  "ScopedCache",
+  "ScopedRef",
+  "Semaphore",
+  "SemVer",
+  "SemVerRange",
+  "Sink",
+  "StandardSchema",
+  "Stdio",
+  "Stream",
+  "String",
+  "Struct",
+  "SubscriptionRef",
+  "Symbol",
+  "SynchronizedRef",
+  "Take",
+  "Terminal",
+  "TextDiff",
+  "Tracer",
+  "Trie",
+  "Tuple",
+  "TxChunk",
+  "TxDeferred",
+  "TxHashMap",
+  "TxHashSet",
+  "TxPriorityQueue",
+  "TxPubSub",
+  "TxQueue",
+  "TxReentrantLock",
+  "TxRef",
+  "TxSemaphore",
+  "TxSubscriptionRef",
+  "Types",
+  "UndefinedOr",
+  "Unify",
+  "Utils",
+  "Version",
   // aliases
-  "Arr", "S",
+  "Arr",
+  "S",
 ]
 
 const nativeArrayMethods = [
-  "map", "filter", "some", "every", "find", "findIndex", "findLast",
-  "findLastIndex", "reduce", "reduceRight", "flatMap", "flat", "forEach",
-  "includes", "indexOf", "lastIndexOf", "slice", "concat", "join", "sort",
-  "toSorted", "reverse", "toReversed", "at", "fill", "splice", "toSpliced",
+  "map",
+  "filter",
+  "some",
+  "every",
+  "find",
+  "findIndex",
+  "findLast",
+  "findLastIndex",
+  "reduce",
+  "reduceRight",
+  "flatMap",
+  "flat",
+  "forEach",
+  "includes",
+  "indexOf",
+  "lastIndexOf",
+  "slice",
+  "concat",
+  "join",
+  "sort",
+  "toSorted",
+  "reverse",
+  "toReversed",
+  "at",
+  "fill",
+  "splice",
+  "toSpliced",
 ]
 const nativeStringMethods = [
-  "split", "trim", "trimStart", "trimEnd", "toLowerCase", "toUpperCase",
-  "startsWith", "endsWith", "replace", "replaceAll", "padStart", "padEnd",
-  "substring", "charAt", "repeat", "localeCompare", "normalize",
+  "split",
+  "trim",
+  "trimStart",
+  "trimEnd",
+  "toLowerCase",
+  "toUpperCase",
+  "startsWith",
+  "endsWith",
+  "replace",
+  "replaceAll",
+  "padStart",
+  "padEnd",
+  "substring",
+  "charAt",
+  "repeat",
+  "localeCompare",
+  "normalize",
 ]
 
 const nativeMethods = [
@@ -257,7 +482,8 @@ const nativeMethods = [
   ...nativeStringMethods.map((property) => ({
     property,
     allowObjects: effectModules,
-    message: "Native string method; use the String module (String.split, String.trim, ...).",
+    message:
+      "Native string method; use the String module (String.split, String.trim, ...).",
   })),
   {
     object: "Object",
@@ -267,7 +493,14 @@ const nativeMethods = [
 
 /** The syntax groups core code keeps, with a given asynchrony group and set of effect bans. */
 const coreGroupsWith = (asynchronyGroup, bans) => [
-  loops, collections, failures, asynchronyGroup, bans, parsing, literalSchemas, bareNames,
+  loops,
+  collections,
+  failures,
+  asynchronyGroup,
+  bans,
+  parsing,
+  literalSchemas,
+  bareNames,
 ]
 const coreGroups = coreGroupsWith(asynchrony, effectBans)
 /** The syntax groups tests keep, with a given set of effect bans. */
@@ -339,11 +572,19 @@ const entryRunRules = [
 const throwingImports = {
   name: "effect/Schema",
   importNames: throwingSchema.split("|"),
-  message: "Throwing or v3 Schema functions are banned; see the Schema.decode rule.",
+  message:
+    "Throwing or v3 Schema functions are banned; see the Schema.decode rule.",
 }
 
 // Layer edges (decision-core-architecture): who may import whom.
-export const layers = ["domain", "features", "format", "runtime", "program", "facade"]
+export const layers = [
+  "domain",
+  "features",
+  "format",
+  "runtime",
+  "program",
+  "facade",
+]
 export const mayImport = {
   domain: [],
   features: ["domain"],
@@ -359,12 +600,19 @@ const importRule = (layer) => [
     patterns: [
       {
         group: layers
-          .filter((other) => other !== layer && !mayImport[layer].includes(other))
+          .filter(
+            (other) => other !== layer && !mayImport[layer].includes(other),
+          )
           .flatMap((other) => [`**/${other}`, `**/${other}/**`]),
         message: `${layer} may import only ${mayImport[layer].join(", ") || "nothing"} from the other layers.`,
       },
       ...(["domain", "features", "format"].includes(layer)
-        ? [{ group: ["node:*", "bun", "bun:*"], message: "Core layers import effect and nothing else." }]
+        ? [
+            {
+              group: ["node:*", "bun", "bun:*"],
+              message: "Core layers import effect and nothing else.",
+            },
+          ]
         : []),
     ],
   },
@@ -372,113 +620,138 @@ const importRule = (layer) => [
 
 const immutableData = ["error", { ignoreClasses: true }]
 
-export const buildConfig = ({ tsconfigRootDir, ignores = [] }) => defineConfig([
-  { ignores: ["node_modules/**", "dist/**", ...ignores] },
-  {
-    files: ["**/*.ts"],
-    extends: [
-      js.configs.recommended,
-      ...tseslint.configs.strictTypeChecked,
-      ...tseslint.configs.stylisticTypeChecked,
-    ],
-    languageOptions: {
-      parserOptions: { project: ["./tsconfig.json"], tsconfigRootDir },
-    },
-    plugins: { functional },
-    rules: {
-      "@typescript-eslint/consistent-type-assertions": ["error", { assertionStyle: "never" }],
-      "@typescript-eslint/no-non-null-assertion": "error",
-      "@typescript-eslint/array-type": ["error", { default: "generic", readonly: "generic" }],
-      "func-style": ["error", "expression"],
-      "prefer-arrow-callback": "error",
-      "no-restricted-syntax": noRestrictedSyntax(...coreGroups),
-      "functional/no-loop-statements": "error",
-      "functional/no-throw-statements": "error",
-      "functional/no-let": "error",
-      "functional/immutable-data": immutableData,
-      // readable-functional-code: nesting depth at most 3. Counts function
-      // expressions passed as call arguments only; nested blocks, ternaries
-      // and callbacks reached through a named helper escape.
-      "max-nested-callbacks": ["error", 3],
-    },
-  },
-  {
-    // Numbers other than 0 and 1 are named constants, and durations are
-    // Effect Durations (effect-v4, "Durations and named numbers"). A literal
-    // may stand only as the whole initializer of a `const`, so
-    // `Duration.minutes(10)` is flagged and `const freshnessMinutes = 10` is
-    // the place for it. detectObjects checks object property values, such
-    // as a default policy's fields. test/ is out of scope: a test's numbers
-    // are example data read beside the assertion they feed, and naming
-    // each would move the example away from what it shows. Blind spots: a
-    // number built from a string (`Number("10")`) or read from data escapes;
-    // so does a named const whose name says nothing.
-    files: ["src/**/*.ts"],
-    rules: {
-      "@typescript-eslint/no-magic-numbers": [
-        "error",
-        {
-          ignore: [0, 1],
-          detectObjects: true,
-          enforceConst: true,
-          ignoreEnums: false,
-          ignoreNumericLiteralTypes: false,
-          ignoreReadonlyClassProperties: false,
-          ignoreTypeIndexes: false,
-        },
+export const buildConfig = ({ tsconfigRootDir, ignores = [] }) =>
+  defineConfig([
+    { ignores: ["node_modules/**", "dist/**", ...ignores] },
+    {
+      files: ["**/*.ts"],
+      extends: [
+        js.configs.recommended,
+        ...tseslint.configs.strictTypeChecked,
+        ...tseslint.configs.stylisticTypeChecked,
       ],
+      languageOptions: {
+        parserOptions: { project: ["./tsconfig.json"], tsconfigRootDir },
+      },
+      plugins: { functional },
+      rules: {
+        "@typescript-eslint/consistent-type-assertions": [
+          "error",
+          { assertionStyle: "never" },
+        ],
+        "@typescript-eslint/no-non-null-assertion": "error",
+        "@typescript-eslint/array-type": [
+          "error",
+          { default: "generic", readonly: "generic" },
+        ],
+        "func-style": ["error", "expression"],
+        "prefer-arrow-callback": "error",
+        "no-restricted-syntax": noRestrictedSyntax(...coreGroups),
+        "functional/no-loop-statements": "error",
+        "functional/no-throw-statements": "error",
+        "functional/no-let": "error",
+        "functional/immutable-data": immutableData,
+        // readable-functional-code: nesting depth at most 3. Counts function
+        // expressions passed as call arguments only; nested blocks, ternaries
+        // and callbacks reached through a named helper escape.
+        "max-nested-callbacks": ["error", 3],
+      },
     },
-  },
-  ...layers.map((layer) => ({
-    files: [`src/${layer}/**/*.ts`],
-    rules: { "no-restricted-imports": importRule(layer) },
-  })),
-  {
-    // Core layers also ban native collection and string methods and
-    // null or undefined checks (effect-v4, "Reach for the combinator").
-    files: ["src/domain/**/*.ts", "src/features/**/*.ts", "src/format/**/*.ts"],
-    rules: {
-      "no-restricted-syntax": noRestrictedSyntax(...coreGroups, nullish, nativeCollections),
-      "no-restricted-properties": ["error", ...nativeMethods],
+    {
+      // Numbers other than 0 and 1 are named constants, and durations are
+      // Effect Durations (effect-v4, "Durations and named numbers"). A literal
+      // may stand only as the whole initializer of a `const`, so
+      // `Duration.minutes(10)` is flagged and `const freshnessMinutes = 10` is
+      // the place for it. detectObjects checks object property values, such
+      // as a default policy's fields. test/ is out of scope: a test's numbers
+      // are example data read beside the assertion they feed, and naming
+      // each would move the example away from what it shows. Blind spots: a
+      // number built from a string (`Number("10")`) or read from data escapes;
+      // so does a named const whose name says nothing.
+      files: ["src/**/*.ts"],
+      rules: {
+        "@typescript-eslint/no-magic-numbers": [
+          "error",
+          {
+            ignore: [0, 1],
+            detectObjects: true,
+            enforceConst: true,
+            ignoreEnums: false,
+            ignoreNumericLiteralTypes: false,
+            ignoreReadonlyClassProperties: false,
+            ignoreTypeIndexes: false,
+          },
+        ],
+      },
     },
-  },
-  {
-    // The canonical modules may spell the names, once.
-    files: canonicalModules,
-    rules: {
-      "no-restricted-syntax": noRestrictedSyntax(
-        loops, collections, failures, asynchrony, effectBans, parsing, literalSchemas,
-        nullish, nativeCollections,
-      ),
+    ...layers.map((layer) => ({
+      files: [`src/${layer}/**/*.ts`],
+      rules: { "no-restricted-imports": importRule(layer) },
+    })),
+    {
+      // Core layers also ban native collection and string methods and
+      // null or undefined checks (effect-v4, "Reach for the combinator").
+      files: [
+        "src/domain/**/*.ts",
+        "src/features/**/*.ts",
+        "src/format/**/*.ts",
+      ],
+      rules: {
+        "no-restricted-syntax": noRestrictedSyntax(
+          ...coreGroups,
+          nullish,
+          nativeCollections,
+        ),
+        "no-restricted-properties": ["error", ...nativeMethods],
+      },
     },
-  },
-  {
-    // Tests relax the loop, mutation and parsing rules, and the core-only
-    // native-method and null-check bans, and nothing else.
-    files: ["test/**/*.ts"],
-    rules: {
-      "no-restricted-syntax": noRestrictedSyntax(...testGroups),
-      "no-restricted-imports": ["error", { paths: [throwingImports] }],
-      "functional/no-loop-statements": "off",
-      "functional/no-let": "off",
-      "functional/immutable-data": "off",
+    {
+      // The canonical modules may spell the names, once.
+      files: canonicalModules,
+      rules: {
+        "no-restricted-syntax": noRestrictedSyntax(
+          loops,
+          collections,
+          failures,
+          asynchrony,
+          effectBans,
+          parsing,
+          literalSchemas,
+          nullish,
+          nativeCollections,
+        ),
+      },
     },
-  },
-  {
-    files: [lockChildEntrypoint.file],
-    rules: {
-      "no-restricted-syntax": noRestrictedSyntax(
-        ...testGroupsWith(effectBansExcept(lockChildEntrypoint.permitted)),
-      ),
+    {
+      // Tests relax the loop, mutation and parsing rules, and the core-only
+      // native-method and null-check bans, and nothing else.
+      files: ["test/**/*.ts"],
+      rules: {
+        "no-restricted-syntax": noRestrictedSyntax(...testGroups),
+        "no-restricted-imports": ["error", { paths: [throwingImports] }],
+        "functional/no-loop-statements": "off",
+        "functional/no-let": "off",
+        "functional/immutable-data": "off",
+      },
     },
-  },
-  {
-    files: cliEntrypoint.files,
-    rules: {
-      "no-restricted-syntax": noRestrictedSyntax(
-        ...coreGroupsWith(asynchronyExceptAwait, effectBansExcept(cliEntrypoint.permitted)),
-        entryRunRules,
-      ),
+    {
+      files: [lockChildEntrypoint.file],
+      rules: {
+        "no-restricted-syntax": noRestrictedSyntax(
+          ...testGroupsWith(effectBansExcept(lockChildEntrypoint.permitted)),
+        ),
+      },
     },
-  },
-])
+    {
+      files: cliEntrypoint.files,
+      rules: {
+        "no-restricted-syntax": noRestrictedSyntax(
+          ...coreGroupsWith(
+            asynchronyExceptAwait,
+            effectBansExcept(cliEntrypoint.permitted),
+          ),
+          entryRunRules,
+        ),
+      },
+    },
+  ])

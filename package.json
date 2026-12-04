@@ -12,8 +12,9 @@
     "test": "bun --bun vitest run",
     "docs": "typedoc && cp -R web/. site/",
     "verify": "bun run docs && bun run check && bun run test",
-    "format": "prettier --write 'src/**/*.ts' 'test/**/*.ts'",
-    "format:check": "prettier --check 'src/**/*.ts' 'test/**/*.ts'"
+    "format": "prettier --write 'src/**/*.ts' 'test/**/*.ts' 'docs/**/*.ts' '*.js' 'lint-fixtures/**/eslint.config.js'",
+    "format:check": "prettier --check 'src/**/*.ts' 'test/**/*.ts' 'docs/**/*.ts' '*.js' 'lint-fixtures/**/eslint.config.js'",
+    "limits": "eslint --config eslint.limits.config.js ."
   },
   "dependencies": {
     "effect": "4.1.4",

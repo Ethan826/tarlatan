@@ -19,14 +19,58 @@ interface Layer {
 // Rings from the center outward. A ring with two layers is split into
 // a left and a right half.
 export const rings: ReadonlyArray<ReadonlyArray<Layer>> = [
-  [{ dir: "domain", name: "Domain", note: "types and policy", planned: false, imports: [] }],
   [
-    { dir: "format", name: "Format", note: "decoders", planned: false, imports: ["Domain"] },
-    { dir: "features", name: "Features", note: "decisions", planned: false, imports: ["Domain"] },
+    {
+      dir: "domain",
+      name: "Domain",
+      note: "types and policy",
+      planned: false,
+      imports: [],
+    },
   ],
-  [{ dir: "runtime", name: "Runtime", note: "Effect services", planned: true, imports: ["Domain"] }],
-  [{ dir: "program", name: "Program", note: "wiring", planned: true, imports: ["Domain", "Features", "Format", "Runtime"] }],
-  [{ dir: "facade", name: "Facade", note: "CLI", planned: true, imports: ["Domain", "Features", "Format", "Program"] }],
+  [
+    {
+      dir: "format",
+      name: "Format",
+      note: "decoders",
+      planned: false,
+      imports: ["Domain"],
+    },
+    {
+      dir: "features",
+      name: "Features",
+      note: "decisions",
+      planned: false,
+      imports: ["Domain"],
+    },
+  ],
+  [
+    {
+      dir: "runtime",
+      name: "Runtime",
+      note: "Effect services",
+      planned: true,
+      imports: ["Domain"],
+    },
+  ],
+  [
+    {
+      dir: "program",
+      name: "Program",
+      note: "wiring",
+      planned: true,
+      imports: ["Domain", "Features", "Format", "Runtime"],
+    },
+  ],
+  [
+    {
+      dir: "facade",
+      name: "Facade",
+      note: "CLI",
+      planned: true,
+      imports: ["Domain", "Features", "Format", "Program"],
+    },
+  ],
 ]
 
 const caption: ReadonlyArray<string> = [
@@ -49,7 +93,8 @@ const legendX = 660
 
 const outermost = Arr.length(rings) - 1
 const radiusOf = (ring: number): number => radii[ring] ?? outerRadius
-const innerRadiusOf = (ring: number): number => (ring === 0 ? 0 : radiusOf(ring - 1))
+const innerRadiusOf = (ring: number): number =>
+  ring === 0 ? 0 : radiusOf(ring - 1)
 
 const style = `
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #1f2328; }
@@ -93,8 +138,12 @@ const ringLabels = (ring: number): ReadonlyArray<string> => {
   const layers = rings[ring] ?? []
   const mid = (radiusOf(ring) + innerRadiusOf(ring)) / 2
   return Arr.length(layers) === 1
-    ? layers.map((layer) => label(cx, ring === 0 ? cy - 8 : cy - mid - 6, layer))
-    : layers.map((layer, i) => label(cx + (i === 0 ? -mid : mid), cy - 8, layer))
+    ? layers.map((layer) =>
+        label(cx, ring === 0 ? cy - 8 : cy - mid - 6, layer),
+      )
+    : layers.map((layer, i) =>
+        label(cx + (i === 0 ? -mid : mid), cy - 8, layer),
+      )
 }
 
 const divider = (ring: number): string =>
@@ -112,7 +161,10 @@ const arrow = (): string => {
 }
 
 // Outermost layer first.
-const flat = rings.reduceRight<ReadonlyArray<Layer>>((acc, ring) => [...acc, ...ring], [])
+const flat = rings.reduceRight<ReadonlyArray<Layer>>(
+  (acc, ring) => [...acc, ...ring],
+  [],
+)
 
 const legend = (): ReadonlyArray<string> => {
   const entries = flat.flatMap((layer, i) => {
@@ -124,7 +176,8 @@ const legend = (): ReadonlyArray<string> => {
   })
   const captionY = 40 + Arr.length(flat) * 52 + 24
   const lines = caption.map(
-    (line, i) => `<text class="small" x="${num(legendX)}" y="${num(captionY + i * 17)}">${line}</text>`,
+    (line, i) =>
+      `<text class="small" x="${num(legendX)}" y="${num(captionY + i * 17)}">${line}</text>`,
   )
   return [...entries, ...lines]
 }
