@@ -139,7 +139,8 @@ describe("createRecordedWorktree", () => {
     () => withLog(refusesSecond),
   )
   it.effect(
-    "refuses with RestoreHeld while a retry holds the session, and runs no creation",
+    "refuses with RestoreHeld while a retry holds the session, and runs " +
+      "no creation",
     () => withLog(refusesWhileHeld),
   )
 })

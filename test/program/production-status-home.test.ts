@@ -5,7 +5,8 @@
 // a binding recorded it runs on the recorded target and reads that
 // target's ledger; with none it shows the log and chooses no ledger. As
 // for any finding, it runs no git command, so the worktree check is
-// skipped. It writes nothing either way. The test CLI's environment has no HOME.
+// skipped. It writes nothing either way. The test CLI's environment has no
+// HOME.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
 import { readFileSync, rmSync } from "node:fs"
@@ -20,11 +21,15 @@ import {
 } from "./production-harness.ts"
 import { treeOf } from "./state-tree.ts"
 
-/** The finding for the configured ledger directory that cannot be resolved without HOME. */
+/**
+ * The finding for the configured ledger directory that cannot be resolved
+ * without HOME.
+ */
 const ledgerUnresolved = {
   _tag: "ConfiguredLayoutRefused",
   reasons: [
-    "cannot resolve the ledger directory: ledgerDir is not set and HOME is unset",
+    "cannot resolve the ledger directory: ledgerDir is not set and HOME " +
+      "is unset",
   ],
 }
 
@@ -43,13 +48,19 @@ const Shown = Schema.Struct({
   }),
 })
 
-/** The state and ledger directories as they are now, but `-shm` (owner ruling on B11; state-tree.ts). */
+/**
+ * The state and ledger directories as they are now, but `-shm` (owner ruling on
+ * B11; state-tree.ts).
+ */
 const stateTree = (layout: Layout) => [
   treeOf(layout.state),
   treeOf(layout.ledgerDir),
 ]
 
-/** Rewrites the layout's configuration without `ledgerDir`, so its default would need HOME. */
+/**
+ * Rewrites the layout's configuration without `ledgerDir`, so its default would
+ * need HOME.
+ */
 const withoutLedgerDir = (layout: Layout) => {
   const path = writeConfig(layout, configOf(layout, { ledgerDir: undefined }))
   expect(readFileSync(path, "utf8")).not.toContain("ledgerDir")

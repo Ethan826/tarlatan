@@ -44,10 +44,12 @@ const listedInForce = (harness: Harness) =>
     const brief = readFileSync(intended.brief.path, "utf8")
     expect(intended.taskSha256).not.toBe(before)
     expect(brief).toContain(
-      `T2, made at digest ${before}, settles "op-1:F2":\nIn force.\nSecond line.\n\n## If something is denied`,
+      `T2, made at digest ${before}, settles "op-1:F2":\nIn force.\n` +
+        `Second line.\n\n## If something is denied`,
     )
     expect(brief).toContain(
-      "## Owner's task rulings (not to be reopened)\n\nThese rulings are the owner's",
+      "## Owner's task rulings (not to be reopened)\n\nThese rulings are " +
+        "the owner's",
     )
     expect(brief).not.toContain("Superseded text.")
     expect(brief).not.toContain("T1,")
@@ -87,15 +89,18 @@ const nulInRuling = (harness: Harness) =>
 
 describe("the task review's brief and the task's rulings", () => {
   it.effect(
-    "lists the ruling in force at its earlier digest, with its settled ids and text, and not the superseded one",
+    "lists the ruling in force at its earlier digest, with its settled " +
+      "ids and text, and not the superseded one",
     () => withHarness({}, listedInForce),
   )
   it.effect(
-    "refuses a brief made too large by a ruling's text, before publishing or launching",
+    "refuses a brief made too large by a ruling's text, before " +
+      "publishing or launching",
     () => withHarness({}, tooLargeByRuling),
   )
   it.effect(
-    "refuses a brief holding a NUL from a ruling, before publishing or launching",
+    "refuses a brief holding a NUL from a ruling, before publishing or " +
+      "launching",
     () => withHarness({}, nulInRuling),
   )
 })

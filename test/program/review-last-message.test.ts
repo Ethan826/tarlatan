@@ -30,7 +30,10 @@ const noMessage: ClientScript = {
   exit: exitedWith(0),
 }
 
-/** A completed Codex turn that leaves a directory where its final message should be. */
+/**
+ * A completed Codex turn that leaves a directory where its final message should
+ * be.
+ */
 const unreadableMessage: ClientScript = {
   ...noMessage,
   alongside: (launch) => {

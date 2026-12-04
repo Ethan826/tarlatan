@@ -107,7 +107,8 @@ const grantedThenClosed = (harness: Harness) =>
 
 describe("rounds grant and close --unconverged through the Program", () => {
   it.effect(
-    "refuse the close below the limit, lift the limit by a grant, and close unconverged at it",
+    "refuse the close below the limit, lift the limit by a grant, and " +
+      "close unconverged at it",
     () => withHarness({ repository: true }, grantedThenClosed),
     repositoryHarnessMillis,
   )

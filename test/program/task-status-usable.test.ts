@@ -59,7 +59,8 @@ const changesWithoutFindings = (harness: Harness) =>
 
 describe("task status's usable reviews", () => {
   it.effect(
-    "shows a ChangesRequested record with no decoded findings as not usable, one with findings as usable",
+    "shows a ChangesRequested record with no decoded findings as not " +
+      "usable, one with findings as usable",
     () => withHarness({}, changesWithoutFindings),
   )
 })

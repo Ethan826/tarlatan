@@ -35,7 +35,10 @@ const unstartable: StartGit = (invocation) =>
     }),
   )
 
-/** Production's startup check over `start`, with git's HOME `emptyHome` and published files under `dir`. */
+/**
+ * Production's startup check over `start`, with git's HOME `emptyHome` and
+ * published files under `dir`.
+ */
 const startupCheck = (start: StartGit, dir: string) => ({
   worktree: worktreeProgramWith(start, noAttributeAllowance)(emptyHome),
   home: emptyHome,
@@ -132,20 +135,23 @@ const statusReportsFailure = (harness: Harness) =>
     expect(report.worktree.detail).toContain("GitCommandFailed")
   })
 
-describe("the startup worktree check keeps a failure apart from a judgment", () => {
-  it.effect(
-    "git that cannot start surfaces as GitCommandFailed",
-    gitUnstartable,
-  )
-  it.effect(
-    "a recorded path git does not list is judged WorktreeUnready",
-    worktreeNotListed,
-    repositoryMillis,
-  )
-  it.effect("session open stops with the check's own failure", () =>
-    withHarness({}, openStopsWithFailure),
-  )
-  it.effect("status reports the check's failure and still answers", () =>
-    withHarness({}, statusReportsFailure),
-  )
-})
+describe(
+  "the startup worktree check keeps a " + "failure apart from a judgment",
+  () => {
+    it.effect(
+      "git that cannot start surfaces as GitCommandFailed",
+      gitUnstartable,
+    )
+    it.effect(
+      "a recorded path git does not list is judged WorktreeUnready",
+      worktreeNotListed,
+      repositoryMillis,
+    )
+    it.effect("session open stops with the check's own failure", () =>
+      withHarness({}, openStopsWithFailure),
+    )
+    it.effect("status reports the check's failure and still answers", () =>
+      withHarness({}, statusReportsFailure),
+    )
+  },
+)

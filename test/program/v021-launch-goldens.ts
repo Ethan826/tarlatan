@@ -16,11 +16,17 @@ export interface BoundIdentity {
   readonly commonDir: string
 }
 
-/** v0.2.1's editing settings file for `identity` with no check commands, byte for byte. */
+/**
+ * v0.2.1's editing settings file for `identity` with no check commands, byte
+ * for byte.
+ */
 export const v021Settings = (identity: BoundIdentity): string =>
   `${Formatter.formatJson(v021Profile(identity), { space: 2 })}\n`
 
-/** v0.2.1's editing argv for `brief` and the settings file `settingsFile`, executable first. */
+/**
+ * v0.2.1's editing argv for `brief` and the settings file `settingsFile`,
+ * executable first.
+ */
 export const v021EditingArgv = (
   brief: string,
   settingsFile: string,
@@ -48,8 +54,9 @@ export const v021EditingArgv = (
  * to every implement brief (its ruling 6); the settings, argv and
  * environment stay v0.2.1's.
  */
-export const v021ImplementBrief = `You are the implementer for one task in this repository.
-You work in a fresh session: you have no transcript of any earlier
+export const v021ImplementBrief =
+  "You are the implementer for one task in this repository.\n" +
+  `You work in a fresh session: you have no transcript of any earlier
 session, and everything you need is in this brief.
 
 ## Task
@@ -80,10 +87,15 @@ delete files: list each file to delete in your handoff, and the
 coordinator deletes it.
 `
 
-/** v0.2.1's client environment for the harness's parent environment, `PATH=/usr/bin` and `HOME=/home/owner`. */
+/**
+ * v0.2.1's client environment for the harness's parent environment,
+ * `PATH=/usr/bin` and `HOME=/home/owner`.
+ */
 export const v021ClientEnvironment = { PATH: "/usr/bin", HOME: "/home/owner" }
 
-/** v0.2.1's editing profile for `identity` with no check commands, as an object. */
+/**
+ * v0.2.1's editing profile for `identity` with no check commands, as an object.
+ */
 const v021Profile = ({ path, gitDir, commonDir }: BoundIdentity) => ({
   permissions: {
     defaultMode: "dontAsk",

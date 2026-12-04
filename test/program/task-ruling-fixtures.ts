@@ -23,7 +23,10 @@ import { intent, record } from "../features/task-ruling-fixtures.ts"
 import { eventsOf, type Harness } from "./session-harness.ts"
 import { append, failsWith } from "./session-steps.ts"
 
-/** `task ruling add`'s context over `harness`'s log and lock, the path read by `inspect`. */
+/**
+ * `task ruling add`'s context over `harness`'s log and lock, the path read by
+ * `inspect`.
+ */
 export const rulingContext = (
   harness: Harness,
   inspect: InspectPath = inspectPath,
@@ -35,7 +38,10 @@ export const rulingContext = (
   },
 })
 
-/** Adds a ruling on the harness's task, with `options` over the defaults: text `Rule.`, no supersedes, no settles. */
+/**
+ * Adds a ruling on the harness's task, with `options` over the defaults: text
+ * `Rule.`, no supersedes, no settles.
+ */
 export const ruled = (
   harness: Harness,
   options: Partial<TaskRulingOptions> = {},
@@ -56,7 +62,10 @@ export const resolved = (path: string) => realpathSync(path)
 export const digestNow = (path: string) =>
   Sha256.make(sha256Of(readFileSync(path)))
 
-/** Asserts that `run` fails with an error `guard` accepts and leaves the log as it was. */
+/**
+ * Asserts that `run` fails with an error `guard` accepts and leaves the log as
+ * it was.
+ */
 export const refusedUnchanged = (
   harness: Harness,
   run: Effect.Effect<unknown, unknown>,
@@ -70,7 +79,10 @@ export const refusedUnchanged = (
     expect(yield* eventsOf(harness)).toEqual(before)
   })
 
-/** Appends a complete task review `op` of `path` at `digest` asking for changes with findings `ids`. */
+/**
+ * Appends a complete task review `op` of `path` at `digest` asking for changes
+ * with findings `ids`.
+ */
 export const seededReview = (
   harness: Harness,
   op: string,

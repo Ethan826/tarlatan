@@ -42,7 +42,9 @@ import { failsWith, opened } from "./session-steps.ts"
 /** The flag after which Codex's argv names its final-message file. */
 const lastMessageFlag = "--output-last-message"
 
-/** The clean review's final message with the byte FF before its findings block. */
+/**
+ * The clean review's final message with the byte FF before its findings block.
+ */
 const invalidMessage = (() => {
   const ascii = (text: string) =>
     Array.from(text, (character) => character.charCodeAt(0))
@@ -79,7 +81,10 @@ const invalidReview: ClientScript = {
   },
 }
 
-/** The events of the command's last log append, batch F, as the harness traced them. */
+/**
+ * The events of the command's last log append, batch F, as the harness traced
+ * them.
+ */
 const batchFEvents = (harness: Harness) =>
   Option.getOrElse(
     Option.map(
@@ -139,7 +144,8 @@ const taskRefused = (harness: Harness) =>
 
 describe("text from file bytes in a launch command", () => {
   it.effect(
-    "a final message that is not UTF-8 makes the review Unclassified and keeps its bytes",
+    "a final message that is not UTF-8 makes the review Unclassified and " +
+      "keeps its bytes",
     () => withHarness({ repository: true }, reviewUnclassified),
     repositoryHarnessMillis,
   )

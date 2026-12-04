@@ -57,7 +57,10 @@ const perPathIds = (harness: Harness) =>
     ])
   })
 
-/** `path`, absolute, written relative to the working directory: up to the root, then down to it. */
+/**
+ * `path`, absolute, written relative to the working directory: up to the root,
+ * then down to it.
+ */
 const relativeToHere = (path: string) =>
   `${"../".repeat(
     resolve(".")
@@ -173,7 +176,8 @@ const notRegularRefused = (harness: Harness) =>
 
 describe("task ruling add's ids and paths", () => {
   it.effect(
-    "numbers per resolved path at each add's digest, a second path with the same bytes from T1",
+    "numbers per resolved path at each add's digest, a second path with " +
+      "the same bytes from T1",
     () => withHarness({}, perPathIds),
   )
   it.effect("continues the count through a relative path", () =>
@@ -183,14 +187,16 @@ describe("task ruling add's ids and paths", () => {
     withHarness({}, linkContinues),
   )
   it.effect(
-    "continues the count through another letter case, each ruling keeping its spelling",
+    "continues the count through another letter case, each ruling " +
+      "keeping its spelling",
     () => withHarness({}, letterCaseContinues),
   )
 })
 
 describe("task ruling add's --supersedes", () => {
   it.effect(
-    "retires a ruling once; a second supersession and an unknown id are refused and the next id is unchanged",
+    "retires a ruling once; a second supersession and an unknown id are " +
+      "refused and the next id is unchanged",
     () => withHarness({}, supersedesWithinPath),
   )
   it.effect("refuses a T1 that exists only for another path", () =>

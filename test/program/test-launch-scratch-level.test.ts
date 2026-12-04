@@ -114,7 +114,8 @@ describe("a scratch level whose mkdir loses a race (correction 3, F2)", () => {
   )
 
   it.effect(
-    "checks the owner of a directory found at the first reading, without making one",
+    "checks the owner of a directory found at the first reading, without " +
+      "making one",
     () =>
       Effect.gen(function* () {
         const calls: Calls = []

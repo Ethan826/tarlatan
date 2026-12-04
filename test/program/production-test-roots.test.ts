@@ -58,7 +58,8 @@ const builtWithoutReading = (layout: Layout) =>
 
 describe("production's test roots (finding F3)", () => {
   it.effect(
-    "building production without test commands reads neither the working directory nor the user id",
+    "building production without test commands reads neither the working " +
+      "directory nor the user id",
     () => withLayout(builtWithoutReading),
     endToEndMillis,
   )

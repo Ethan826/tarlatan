@@ -43,7 +43,10 @@ const requiring = (harness: Harness) => ({
 const openRequired = (harness: Harness) =>
   openSession(requiring(harness), { tranche, taskFile: harness.taskFile })
 
-/** A review `op` of the harness's task, at `digest` (the current one by default) or of `path`. */
+/**
+ * A review `op` of the harness's task, at `digest` (the current one by default)
+ * or of `path`.
+ */
 const reviewOf = (
   harness: Harness,
   op: string,
@@ -55,7 +58,9 @@ const reviewOf = (
     digest: options.digest ?? digestNow(harness.taskFile),
   })
 
-/** The seeds under which a required review is missing, each refused on its own. */
+/**
+ * The seeds under which a required review is missing, each refused on its own.
+ */
 const missing: ReadonlyArray<
   readonly [string, (harness: Harness) => ReadonlyArray<ProjectEvent>]
 > = [
@@ -161,7 +166,8 @@ describe("session open with a review required", () => {
     withHarness({}, satisfiedBy(new Success(), [])),
   )
   it.effect(
-    "opens with a ChangesRequested review with an unsettled finding at another HEAD",
+    "opens with a ChangesRequested review with an unsettled finding at " +
+      "another HEAD",
     () => withHarness({}, satisfiedBy(new ChangesRequested(), ["F1"])),
   )
   it.effect(

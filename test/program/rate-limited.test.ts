@@ -38,7 +38,10 @@ import {
 } from "./session-harness.ts"
 import { append, opened, tranche } from "./session-steps.ts"
 
-/** The text the implementer leaves in `greeting.txt`, which the review was handed. */
+/**
+ * The text the implementer leaves in `greeting.txt`, which the review was
+ * handed.
+ */
 const implementedGreeting = "Hello, world.\n"
 
 /** A cut-off corrector that had already half-edited `greeting.txt`. */
@@ -53,7 +56,10 @@ const cutOffCorrector: ClientScript = {
 const greeting = (harness: Harness) =>
   readFileSync(`${harness.worktree.path}/greeting.txt`, "utf8")
 
-/** The `index`th attempt launched in `role`, from 0; the test fails when there is none. */
+/**
+ * The `index`th attempt launched in `role`, from 0; the test fails when there
+ * is none.
+ */
 const launchedAt = (harness: Harness, role: Role, index: number) =>
   Effect.flatMap(eventsWhere(harness, Schema.is(Intended)), (intents) =>
     Effect.fromOption(
@@ -90,10 +96,16 @@ const implementationCutOff = (harness: Harness) =>
     )
   })
 
-/** The reviewer attempt seeded as cut off: weekly and five-hour windows rejected. */
+/**
+ * The reviewer attempt seeded as cut off: weekly and five-hour windows
+ * rejected.
+ */
 const cutOffReviewId = OpId.make("op-review-cut-off")
 
-/** Implements, then seeds a reviewer attempt that finished `RateLimited`; status names it with a back-up to the implementation. */
+/**
+ * Implements, then seeds a reviewer attempt that finished `RateLimited`; status
+ * names it with a back-up to the implementation.
+ */
 const reviewCutOff = (harness: Harness) =>
   Effect.gen(function* () {
     yield* afterImplement(harness)
@@ -126,7 +138,10 @@ const reviewCutOff = (harness: Harness) =>
     )
   })
 
-/** Implements, reviews with findings and runs a correction the usage limit cuts off; returns the review. */
+/**
+ * Implements, reviews with findings and runs a correction the usage limit cuts
+ * off; returns the review.
+ */
 const correctionCutOff = (harness: Harness) =>
   Effect.gen(function* () {
     yield* afterFindings(harness)
@@ -149,7 +164,10 @@ const correctionCutOff = (harness: Harness) =>
     return review
   })
 
-/** The owner's back-up to `review`, as status named it, with `--keep-count` when `keepCount`. */
+/**
+ * The owner's back-up to `review`, as status named it, with `--keep-count` when
+ * `keepCount`.
+ */
 const backedUpToReview = (
   harness: Harness,
   review: Intended,
@@ -188,22 +206,26 @@ const successReportsNone = (harness: Harness) =>
 
 describe("a launch cut off by the usage limit", () => {
   it.effect(
-    "an implementation is RateLimited, and status names it with a back-up to the open",
+    "an implementation is RateLimited, and status names it with a " +
+      "back-up to the open",
     () => withHarness({ repository: true }, implementationCutOff),
     repositoryHarnessMillis,
   )
   it.effect(
-    "status names a review recorded RateLimited with a back-up to the implementation",
+    "status names a review recorded RateLimited with a back-up to the " +
+      "implementation",
     () => withHarness({ repository: true }, reviewCutOff),
     repositoryHarnessMillis,
   )
   it.effect(
-    "a correction is RateLimited, and the back-up status names restores the review's tree and refunds it",
+    "a correction is RateLimited, and the back-up status names restores " +
+      "the review's tree and refunds it",
     () => withHarness({ repository: true }, backUpRefunds),
     repositoryHarnessMillis,
   )
   it.effect(
-    "with --keep-count the back-up still restores the tree and keeps the correction counted",
+    "with --keep-count the back-up still restores the tree and keeps the " +
+      "correction counted",
     () => withHarness({ repository: true }, keepCountStillCounts),
     repositoryHarnessMillis,
   )

@@ -32,7 +32,10 @@ export const madeUpWorktree = (dir: string): RecordedSetting => ({
   base: madeUpHead,
 })
 
-/** A real worktree at `<dir>/worktree`, added from `<dir>/owner` at a commit holding `greeting.txt`. */
+/**
+ * A real worktree at `<dir>/worktree`, added from `<dir>/owner` at a commit
+ * holding `greeting.txt`.
+ */
 export const realWorktree = (dir: string) =>
   Effect.gen(function* () {
     yield* makeRepo(dir, "owner")

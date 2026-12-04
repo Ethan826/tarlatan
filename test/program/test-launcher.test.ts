@@ -39,7 +39,10 @@ import {
 /** The bound on each test here, in milliseconds. */
 const testMillis = 60_000
 
-/** A fresh layout: a state directory with the launcher and launch file, a worktree with one test, a temporary directory. */
+/**
+ * A fresh layout: a state directory with the launcher and launch file, a
+ * worktree with one test, a temporary directory.
+ */
 const layout = () => {
   const root = realpathSync(mkdtempSync(`${tmpdir()}/tarlatan-launcher-`))
   const paths = {
@@ -59,7 +62,8 @@ const layout = () => {
   writeFileSync(`${paths.worktree}/t/a.test.mjs`, scriptOf("process.exit(0);"))
   writeFileSync(
     paths.hostile,
-    `import { writeFileSync } from "node:fs"\nwriteFileSync(${JSON.stringify(paths.marker)}, "loaded")\n`,
+    `import { writeFileSync } from "node:fs"\n` +
+      `writeFileSync(${JSON.stringify(paths.marker)}, "loaded")\n`,
   )
   writeFileSync(
     paths.launchFile,
@@ -80,7 +84,10 @@ const layout = () => {
 const insideClientArea = (root: string): boolean =>
   root.startsWith("/private/tmp/claude-")
 
-/** The result line tl-test prints when the launch file lies in the client's area. */
+/**
+ * The result line tl-test prints when the launch file lies in the client's
+ * area.
+ */
 const sandboxedResult =
   /^tl-test unit: DID NOT START: .*client's default writable area/
 
@@ -99,87 +106,100 @@ const writtenLauncher = (paths: ReturnType<typeof layout>) =>
   )
 
 describe("the launcher's text (ruling 4)", () => {
-  it("unsets NODE_* and BUN_* with absolute helpers, then execs Node on tl-test and the launch file", () => {
-    expect(
-      testLauncherText({
-        node: "/opt/n/bin/node",
-        script: "/r/src/facade/tl-test.ts",
-        launchFile: "/s/tl-test.json",
-      }),
-    ).toBe(
-      [
-        "#!/bin/sh",
-        "unset IFS",
-        "for v in $(/usr/bin/env | /usr/bin/sed -n 's/^\\(NODE_[A-Za-z0-9_]*\\)=.*/\\1/p;s/^\\(BUN_[A-Za-z0-9_]*\\)=.*/\\1/p'); do unset \"$v\"; done",
-        `exec '/opt/n/bin/node' '/r/src/facade/tl-test.ts' '/s/tl-test.json' "$@"`,
-        "",
-      ].join("\n"),
-    )
-  })
-})
-
-describe("the launcher keeps an inherited NODE_OPTIONS out of tl-test (Review Focus 2)", () => {
-  it.effect(
-    "does not load a hostile --import module",
-    () =>
-      Effect.gen(function* () {
-        const paths = layout()
-        yield* writtenLauncher(paths)
-        expect(lstatSync(paths.launcher).mode & 0o777).toBe(0o500)
-        const env = {
-          ...baseEnv,
-          NODE_OPTIONS: `--import=${paths.hostile}`,
-          BUN_OPTIONS: "--hot",
-        }
-        const run = spawnSync(paths.launcher, ["unit", "t/a.test.mjs"], {
-          cwd: paths.root,
-          env,
-          encoding: "utf8",
-          timeout: runBoundMillis,
-        })
-        // The same invocation reached tl-test's result line, so Node started
-        // and ran past where `--import` would have loaded the module
-        // (correction 3, F5): a launcher that failed to start, or exited
-        // early with NODE_OPTIONS set, has no such line.
-        expect(run.stdout.trimEnd().split("\n").at(-1)).toMatch(
-          insideClientArea(paths.root)
-            ? sandboxedResult
-            : /^tl-test unit: PASSED in /,
-        )
-        expect(run.status).toBe(
-          insideClientArea(paths.root) ? didNotStartStatus : 0,
-        )
-        expect(existsSync(paths.marker)).toBe(false)
-        rmSync(paths.root, { recursive: true, force: true })
-      }),
-    testMillis,
-  )
-
   it(
-    "is loaded by the same node tl-test.ts run without the launcher, which shows the fixture works",
+    "unsets NODE_* and BUN_* with absolute helpers, then execs Node on " +
+      "tl-test and the launch file",
     () => {
-      const paths = layout()
-      const env = { ...baseEnv, NODE_OPTIONS: `--import=${paths.hostile}` }
-      spawnSync(
-        node.path,
-        [tlTestScript, paths.launchFile, "unit", "t/a.test.mjs"],
-        {
-          cwd: paths.root,
-          env,
-          encoding: "utf8",
-          timeout: runBoundMillis,
-        },
+      expect(
+        testLauncherText({
+          node: "/opt/n/bin/node",
+          script: "/r/src/facade/tl-test.ts",
+          launchFile: "/s/tl-test.json",
+        }),
+      ).toBe(
+        [
+          "#!/bin/sh",
+          "unset IFS",
+          "for v in $(/usr/bin/env | /usr/bin/sed -n 's/" +
+            "^\\(NODE_[A-Za-z0-9_]*\\)=.*/\\1/p;s/" +
+            '^\\(BUN_[A-Za-z0-9_]*\\)=.*/\\1/p\'); do unset "$v"; done',
+          `exec '/opt/n/bin/node' '/r/src/facade/tl-test.ts' '/s/` +
+            `tl-test.json' "$@"`,
+          "",
+        ].join("\n"),
       )
-      expect(existsSync(paths.marker)).toBe(true)
-      rmSync(paths.root, { recursive: true, force: true })
     },
-    testMillis,
   )
 })
+
+describe(
+  "the launcher keeps an inherited NODE_OPTIONS out of tl-test (Review " +
+    "Focus 2)",
+  () => {
+    it.effect(
+      "does not load a hostile --import module",
+      () =>
+        Effect.gen(function* () {
+          const paths = layout()
+          yield* writtenLauncher(paths)
+          expect(lstatSync(paths.launcher).mode & 0o777).toBe(0o500)
+          const env = {
+            ...baseEnv,
+            NODE_OPTIONS: `--import=${paths.hostile}`,
+            BUN_OPTIONS: "--hot",
+          }
+          const run = spawnSync(paths.launcher, ["unit", "t/a.test.mjs"], {
+            cwd: paths.root,
+            env,
+            encoding: "utf8",
+            timeout: runBoundMillis,
+          })
+          // The same invocation reached tl-test's result line, so Node started
+          // and ran past where `--import` would have loaded the module
+          // (correction 3, F5): a launcher that failed to start, or exited
+          // early with NODE_OPTIONS set, has no such line.
+          expect(run.stdout.trimEnd().split("\n").at(-1)).toMatch(
+            insideClientArea(paths.root)
+              ? sandboxedResult
+              : /^tl-test unit: PASSED in /,
+          )
+          expect(run.status).toBe(
+            insideClientArea(paths.root) ? didNotStartStatus : 0,
+          )
+          expect(existsSync(paths.marker)).toBe(false)
+          rmSync(paths.root, { recursive: true, force: true })
+        }),
+      testMillis,
+    )
+
+    it(
+      "is loaded by the same node tl-test.ts run without the launcher, " +
+        "which shows the fixture works",
+      () => {
+        const paths = layout()
+        const env = { ...baseEnv, NODE_OPTIONS: `--import=${paths.hostile}` }
+        spawnSync(
+          node.path,
+          [tlTestScript, paths.launchFile, "unit", "t/a.test.mjs"],
+          {
+            cwd: paths.root,
+            env,
+            encoding: "utf8",
+            timeout: runBoundMillis,
+          },
+        )
+        expect(existsSync(paths.marker)).toBe(true)
+        rmSync(paths.root, { recursive: true, force: true })
+      },
+      testMillis,
+    )
+  },
+)
 
 describe("end to end (owner's check: outside /private/tmp/claude-)", () => {
   it.effect(
-    "the written launcher, Node and tl-test give PASSED for a trivial command, and the launch file decodes as TestLaunch",
+    "the written launcher, Node and tl-test give PASSED for a trivial " +
+      "command, and the launch file decodes as TestLaunch",
     () =>
       Effect.gen(function* () {
         const paths = layout()

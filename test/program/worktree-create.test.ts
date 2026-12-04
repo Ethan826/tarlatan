@@ -53,7 +53,8 @@ const createdOnBranchLocked = (dir: string, owner: string) =>
     expect(created.gitDir).toBe(`${commonDir}/worktrees/worktree`)
     const listing = yield* git(owner, "worktree", "list", "--porcelain")
     expect(listing).toContain(
-      `worktree ${top}\nHEAD ${base}\nbranch refs/heads/tarlatan/t\nlocked tarlatan`,
+      `worktree ${top}\nHEAD ${base}\nbranch refs/heads/tarlatan/t\n` +
+        `locked tarlatan`,
     )
     expect(yield* git(created.path, "symbolic-ref", "HEAD")).toBe(
       "refs/heads/tarlatan/t",

@@ -49,7 +49,10 @@ const reviewAttempt = (n: number) => [
 
 const threadId = ThreadId.make("01a212e5-5268-75a3-a85b-dfc74e647ccd")
 
-/** Three reviews: one with its rollout recorded at `copy`, one recorded missing, one with no rollout event. */
+/**
+ * Three reviews: one with its rollout recorded at `copy`, one recorded missing,
+ * one with no rollout event.
+ */
 const threeReviews = (harness: Harness, copy: string) =>
   Effect.gen(function* () {
     yield* opened(harness)
@@ -61,7 +64,9 @@ const threeReviews = (harness: Harness, copy: string) =>
         sessionId,
         opId: OpId.make("op-r1"),
         threadId,
-        sourcePath: `${harness.dir}/codex-home/codex/sessions/2026/11/29/rollout-x-${threadId}.jsonl`,
+        sourcePath:
+          `${harness.dir}/codex-home/codex/sessions/2026/11/29/` +
+          `rollout-x-${threadId}.jsonl`,
         rolloutPath: copy,
         rolloutSha256: Sha256.make(sha256Of(readFileSync(copy))),
       }),
@@ -142,7 +147,8 @@ const pinShown = (harness: Harness) =>
 
 describe("status of the reviewer", () => {
   it.effect(
-    "shows each review's rollout recorded, missing with its reason, or not recorded",
+    "shows each review's rollout recorded, missing with its reason, or " +
+      "not recorded",
     () => withHarness({}, showsEachKind),
   )
   it.effect("shows a rollout copy edited after recording as not intact", () =>

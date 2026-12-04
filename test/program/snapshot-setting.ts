@@ -16,7 +16,10 @@ import {
 import { addWorktreeWith } from "../../src/runtime/worktree.ts"
 import { cleanRun, emptyHome, git, withRepo } from "../runtime/git-repo.ts"
 
-/** The supervisor worktree's recorded identity, the base it was created at, and the state directory. */
+/**
+ * The supervisor worktree's recorded identity, the base it was created at, and
+ * the state directory.
+ */
 export interface Setting {
   readonly identity: RecordedGitIdentity
   readonly base: Revision
@@ -162,7 +165,10 @@ export const recordingStart =
       startGit(invocation),
     )
 
-/** The git command of a recorded invocation, after the six override args: its first two words. */
+/**
+ * The git command of a recorded invocation, after the six override args: its
+ * first two words.
+ */
 export const commandOf = (call: GitInvocation) => call.args.slice(6, 8)
 
 /** A test over a fresh supervisor worktree. */

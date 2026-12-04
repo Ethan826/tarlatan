@@ -18,7 +18,10 @@ export const otherThreadId = "01a212e5-5268-75a3-a85b-000000000000"
 export const withStarts = (starts: ReadonlyArray<string>) =>
   Arr.appendAll(starts, Arr.drop(codexCompletedLines, 1))
 
-/** Batch F's tags as the harness traced them: the last log append of the command. */
+/**
+ * Batch F's tags as the harness traced them: the last log append of the
+ * command.
+ */
 export const batchF = (harness: Harness) =>
   Option.getOrUndefined(
     Arr.findLast(harness.trace, (entry) => entry.kind === "log"),
@@ -29,13 +32,18 @@ const isRolloutEvent = (event: ProjectEvent) =>
   Schema.is(ReviewRolloutRecorded)(event) ||
   Schema.is(ReviewRolloutMissing)(event)
 
-/** The rollout event of the last review, which the test requires to be there. */
+/**
+ * The rollout event of the last review, which the test requires to be there.
+ */
 export const rolloutEvent = (harness: Harness) =>
   Effect.flatMap(eventsOf(harness), (events) =>
     Effect.fromOption(Arr.findLast(events, isRolloutEvent)),
   )
 
-/** The reason of the last review's `ReviewRolloutMissing`, or a marker no test expects when it recorded the rollout. */
+/**
+ * The reason of the last review's `ReviewRolloutMissing`, or a marker no test
+ * expects when it recorded the rollout.
+ */
 export const missingReason = (harness: Harness) =>
   Effect.map(rolloutEvent(harness), (event) =>
     Schema.is(ReviewRolloutMissing)(event) ? event.reason : "<recorded>",

@@ -50,7 +50,10 @@ export const versionAnswering =
   () =>
     Effect.succeed({ exitCode: 0, stdout, stderr: "" })
 
-/** A version read that dies if called: a test that passes with it shows no process was started. */
+/**
+ * A version read that dies if called: a test that passes with it shows no
+ * process was started.
+ */
 export const neverCalled: ReadProgramVersion = () =>
   Effect.die("the version read was called")
 
@@ -67,7 +70,9 @@ export const executable = (path: string, body = "exit 0\n") => {
   return path
 }
 
-/** The paths a test-commands context uses, all under the harness's directory. */
+/**
+ * The paths a test-commands context uses, all under the harness's directory.
+ */
 export interface TestLayout {
   readonly home: string
   readonly scratchRoot: string
@@ -80,18 +85,27 @@ export interface TestLayout {
 export interface TestOptions {
   readonly commands?: ReadonlyArray<ConfiguredTestCommand>
   readonly version?: ReadProgramVersion
-  /** PATH of tarlatan's environment; the stand-in `node`'s directory first by default. */
+  /**
+   * PATH of tarlatan's environment; the stand-in `node`'s directory first by
+   * default.
+   */
   readonly path?: (layout: TestLayout) => string
   readonly tarlatanRoot?: string
   /** Extra variables of tarlatan's environment. */
   readonly environment?: Readonly<Record<string, string>>
   /** The state directory; {@link testStateDir} by default. */
   readonly stateDir?: string
-  /** Tarlatan's working directory, from which a relative PATH entry is resolved for Node; the harness's directory by default. */
+  /**
+   * Tarlatan's working directory, from which a relative PATH entry is resolved
+   * for Node; the harness's directory by default.
+   */
   readonly workingDirectory?: string
 }
 
-/** The layout under `harness.dir`, made on disk: home, its cache, a `bin` with `node`, the worktree's directory. */
+/**
+ * The layout under `harness.dir`, made on disk: home, its cache, a `bin` with
+ * `node`, the worktree's directory.
+ */
 export const testLayout = (harness: Harness): TestLayout => {
   const home = directory(`${harness.dir}/home`)
   directory(`${home}/.cache`)
@@ -121,7 +135,10 @@ export const testStateDir = (harness: Harness): string => {
   return state
 }
 
-/** The harness's context with test commands, the layout's roots and its own state directory. */
+/**
+ * The harness's context with test commands, the layout's roots and its own
+ * state directory.
+ */
 export const testContext = (
   harness: Harness,
   options: TestOptions = {},
@@ -170,6 +187,9 @@ export const withTestCommands = (
   context: testContext(harness, options),
 })
 
-/** The real path of the test-commands state directory, where the launcher and the launch file go. */
+/**
+ * The real path of the test-commands state directory, where the launcher and
+ * the launch file go.
+ */
 export const realStateDir = (harness: Harness) =>
   realpathSync(testStateDir(harness))

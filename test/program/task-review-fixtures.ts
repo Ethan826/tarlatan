@@ -43,7 +43,10 @@ import { append, failsWith } from "./session-steps.ts"
 export const cleanWorktree: ReadUncommitted = () =>
   Effect.succeed(new WorktreeClean())
 
-/** The production reading of what the worktree holds beyond HEAD, run with the test's empty git home. */
+/**
+ * The production reading of what the worktree holds beyond HEAD, run with the
+ * test's empty git home.
+ */
 export const realUncommitted: ReadUncommitted = readUncommittedWith(
   startGit,
   startGitBytes,
@@ -67,7 +70,10 @@ export const reviewContext = (
   settings: harness.context.settings,
 })
 
-/** `task status`'s context over `harness`'s log, with the production `readRegularFile` and `inspectPath`. */
+/**
+ * `task status`'s context over `harness`'s log, with the production
+ * `readRegularFile` and `inspectPath`.
+ */
 export const statusContext = (harness: Harness): TaskStatusContext => ({
   capabilities: {
     log: harness.context.capabilities.log,
@@ -76,7 +82,10 @@ export const statusContext = (harness: Harness): TaskStatusContext => ({
   },
 })
 
-/** Runs `task review` on `taskFile` with `includes`, Codex playing `script`, the worktree read by `readUncommitted`. */
+/**
+ * Runs `task review` on `taskFile` with `includes`, Codex playing `script`, the
+ * worktree read by `readUncommitted`.
+ */
 export const reviewedTask = (
   harness: Harness,
   script: ClientScript,

@@ -34,13 +34,21 @@ export interface Injections {
       events: ReadonlyArray<ProjectEvent>,
     ) => Option.Option<PositionMoved | ProjectLogError>
   >
-  /** Fails the transaction whose append matches, so nothing of it is written. */
+  /**
+   * Fails the transaction whose append matches, so nothing of it is written.
+   */
   ledgerAppendFails: Option.Option<(rows: ReadonlyArray<LedgerRow>) => boolean>
   publishFails: Option.Option<(path: string) => boolean>
-  /** Fails the first state-file read whose path matches (dogfood-9: a rollout that cannot be read). */
+  /**
+   * Fails the first state-file read whose path matches (dogfood-9: a rollout
+   * that cannot be read).
+   */
   readFails: Option.Option<(path: string) => boolean>
   startFails: boolean
-  /** Fails the first git command whose args (after the overrides) match, before it runs. */
+  /**
+   * Fails the first git command whose args (after the overrides) match, before
+   * it runs.
+   */
   gitFails: Option.Option<(args: ReadonlyArray<string>) => boolean>
 }
 
@@ -65,12 +73,17 @@ export const logBatch = (...tags: ReadonlyArray<string>) => ({
   kind: "log",
   items: tags.map((tag) => ({ _tag: tag })),
 })
-/** The expected trace entry for ledger rows of these tags, written in one append. */
+/**
+ * The expected trace entry for ledger rows of these tags, written in one
+ * append.
+ */
 export const ledgerRows = (...tags: ReadonlyArray<string>) => ({
   kind: "ledger",
   items: tags.map((tag) => ({ _tag: tag })),
 })
-/** The expected trace entry for publishing a file whose name ends with `suffix`. */
+/**
+ * The expected trace entry for publishing a file whose name ends with `suffix`.
+ */
 export const published = (suffix: string) => ({
   kind: "publish",
   items: [expect.stringMatching(new RegExp(`${suffix}$`))],
@@ -136,7 +149,9 @@ export const tracedFiles = (
   publishPrivate: tracedPublish(trace, inject, stateFiles.publishPrivate),
 })
 
-/** `publish` with an injected failure and a trace entry for each file published. */
+/**
+ * `publish` with an injected failure and a trace entry for each file published.
+ */
 const tracedPublish =
   (
     trace: Array<TraceEntry>,
@@ -160,7 +175,10 @@ const overrideWords = 6
 export const commandOf = (invocation: GitInvocation) =>
   invocation.args.slice(overrideWords)
 
-/** The real process call, recording each invocation in `calls` and failing an injected one. */
+/**
+ * The real process call, recording each invocation in `calls` and failing an
+ * injected one.
+ */
 export const tracedGit =
   (calls: Array<GitInvocation>, inject: Injections): StartGit =>
   (invocation) => {

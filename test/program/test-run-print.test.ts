@@ -70,7 +70,8 @@ const fullUntilDrained = (drained: MutableRef.MutableRef<boolean>) => {
 
 describe("the print's one deadline (R4(b), F1 of correction 3)", () => {
   it.effect(
-    "gives 74 once stdout has taken nothing for 30 seconds, and not a moment before",
+    "gives 74 once stdout has taken nothing for 30 seconds, and not a " +
+      "moment before",
     () =>
       Effect.gen(function* () {
         const fiber = yield* Effect.forkChild(
@@ -107,7 +108,8 @@ describe("the print's one deadline (R4(b), F1 of correction 3)", () => {
   )
 
   it.effect(
-    "gives the outcome's code, the tail first and the result line last, when stdout takes them",
+    "gives the outcome's code, the tail first and the result line last, " +
+      "when stdout takes them",
     () =>
       Effect.gen(function* () {
         const recording = recordingSink()
@@ -122,42 +124,48 @@ describe("the print's one deadline (R4(b), F1 of correction 3)", () => {
   )
 })
 
-describe("an interruption while stdout is full (rulings 7 and 8, F3 of correction 3)", () => {
-  it.effect(
-    "prints INTERRUPTED and gives 6 when the signal came while the tail waited, before the result line",
-    () =>
-      Effect.gen(function* () {
-        const drained = MutableRef.make(false)
-        const pipe = fullUntilDrained(drained)
-        const received = notInterrupted()
-        const fiber = yield* Effect.forkChild(
-          printRun(descriptorSink(pipe.write), passedRun, received),
-        )
-        yield* TestClock.adjust(100)
-        expect(MutableRef.get(pipe.taken)).toBe("")
-        MutableRef.set(received, Option.some("SIGTERM"))
-        MutableRef.set(drained, true)
-        yield* TestClock.adjust(100)
-        expect(yield* Fiber.join(fiber)).toBe(6)
-        expect(MutableRef.get(pipe.taken)).toBe(
-          "| ok\ntl-test unit: INTERRUPTED (signal SIGTERM)\n",
-        )
-      }),
-  )
+describe(
+  "an interruption while stdout is full (rulings 7 and 8, F3 of correction " +
+    "3)",
+  () => {
+    it.effect(
+      "prints INTERRUPTED and gives 6 when the signal came while the tail " +
+        "waited, before the result line",
+      () =>
+        Effect.gen(function* () {
+          const drained = MutableRef.make(false)
+          const pipe = fullUntilDrained(drained)
+          const received = notInterrupted()
+          const fiber = yield* Effect.forkChild(
+            printRun(descriptorSink(pipe.write), passedRun, received),
+          )
+          yield* TestClock.adjust(100)
+          expect(MutableRef.get(pipe.taken)).toBe("")
+          MutableRef.set(received, Option.some("SIGTERM"))
+          MutableRef.set(drained, true)
+          yield* TestClock.adjust(100)
+          expect(yield* Fiber.join(fiber)).toBe(6)
+          expect(MutableRef.get(pipe.taken)).toBe(
+            "| ok\ntl-test unit: INTERRUPTED (signal SIGTERM)\n",
+          )
+        }),
+    )
 
-  it.effect(
-    "keeps the run's verdict when the signal comes only after the result line was printed",
-    () =>
-      Effect.gen(function* () {
-        const recording = recordingSink()
-        const received = notInterrupted()
-        const code = yield* printRun(recording.sink, passedRun, received)
-        MutableRef.set(received, Option.some("SIGTERM"))
-        expect(code).toBe(0)
-        expect(MutableRef.get(recording.taken)).toEqual([
-          "| ok\n",
-          "tl-test unit: PASSED in 0.1s\n",
-        ])
-      }),
-  )
-})
+    it.effect(
+      "keeps the run's verdict when the signal comes only after the result " +
+        "line was printed",
+      () =>
+        Effect.gen(function* () {
+          const recording = recordingSink()
+          const received = notInterrupted()
+          const code = yield* printRun(recording.sink, passedRun, received)
+          MutableRef.set(received, Option.some("SIGTERM"))
+          expect(code).toBe(0)
+          expect(MutableRef.get(recording.taken)).toEqual([
+            "| ok\n",
+            "tl-test unit: PASSED in 0.1s\n",
+          ])
+        }),
+    )
+  },
+)

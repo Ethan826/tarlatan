@@ -31,7 +31,10 @@ export const opened = (harness: Harness) =>
     harness.trace.length = 0
   })
 
-/** Appends `events` at the log's end as one batch, then forgets the trace so far. */
+/**
+ * Appends `events` at the log's end as one batch, then forgets the trace so
+ * far.
+ */
 export const append = (harness: Harness, events: ReadonlyArray<ProjectEvent>) =>
   Effect.gen(function* () {
     const position = Arr.length(yield* eventsOf(harness))
@@ -87,7 +90,10 @@ export const failsWith = (
   expect(Option.exists(error, guard)).toBe(true)
 }
 
-/** Asserts that `effect` fails with `CommandRefused` naming exactly these reasons, appending nothing. */
+/**
+ * Asserts that `effect` fails with `CommandRefused` naming exactly these
+ * reasons, appending nothing.
+ */
 export const refusedFor = (
   harness: Harness,
   effect: Effect.Effect<unknown, unknown>,

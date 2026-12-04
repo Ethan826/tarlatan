@@ -118,7 +118,8 @@ describe("status and the reviewer's Codex home", () => {
     endToEndMillis,
   )
   it.effect(
-    "shows a missing home refused and the login missing with its command, and makes neither",
+    "shows a missing home refused and the login missing with its " +
+      "command, and makes neither",
     missingHomeNotMade,
     endToEndMillis,
   )

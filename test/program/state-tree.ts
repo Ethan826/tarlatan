@@ -8,7 +8,10 @@
 import { Array as Arr } from "effect"
 import { readdirSync, readFileSync, statSync } from "node:fs"
 
-/** The one exception the owner's B11 ruling allows: SQLite's `-shm` coordination file. */
+/**
+ * The one exception the owner's B11 ruling allows: SQLite's `-shm` coordination
+ * file.
+ */
 export const sqliteCoordinationSuffix = "-shm"
 
 /**

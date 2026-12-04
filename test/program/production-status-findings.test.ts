@@ -24,7 +24,10 @@ import { treeOf } from "./state-tree.ts"
 
 const bindingOf = (layout: Layout) => `${layout.state}/target-binding.json`
 
-/** The part of the printed report these tests read; the findings and target readings are compared as printed. */
+/**
+ * The part of the printed report these tests read; the findings and target
+ * readings are compared as printed.
+ */
 const Shown = Schema.Struct({
   findings: Schema.Array(Schema.Unknown),
   target: Schema.Unknown,
@@ -148,7 +151,8 @@ const recordedLayoutReported = () =>
 
 describe("status in production under a broken target or layout", () => {
   it.live(
-    "a refused configured layout is a finding beside the session, its attempts and their evidence",
+    "a refused configured layout is a finding beside the session, its " +
+      "attempts and their evidence",
     configuredLayoutReported,
     endToEndMillis,
   )

@@ -165,7 +165,10 @@ const pathRefusals = () =>
     }),
   )
 
-/** Runs `words`, which must fail with `NotARegularFile` and status 1, leaving both logs as they were before it. */
+/**
+ * Runs `words`, which must fail with `NotARegularFile` and status 1, leaving
+ * both logs as they were before it.
+ */
 const refusedAlone = (layout: Layout) => (words: ReadonlyArray<string>) =>
   Effect.gen(function* () {
     const before = yield* bothLogs(layout)
@@ -180,7 +183,8 @@ const refusedAlone = (layout: Layout) => (words: ReadonlyArray<string>) =>
 
 describe("task ruling add through the CLI", () => {
   it.effect(
-    "adds with a ledger that is not a database and a git home every git command refuses",
+    "adds with a ledger that is not a database and a git home every git " +
+      "command refuses",
     addedPastLedgerAndHome,
     endToEndMillis,
   )
@@ -195,44 +199,50 @@ describe("task ruling add through the CLI", () => {
     endToEndMillis,
   )
   it.effect(
-    "exits 1 for a missing path and a directory, as session open does, with both logs unchanged by each",
+    "exits 1 for a missing path and a directory, as session open does, " +
+      "with both logs unchanged by each",
     pathRefusals,
     endToEndMillis,
   )
 
-  it("parses repeated --settles in order, a finding id holding a colon whole, and is listed in the usage", () => {
-    const parsed = parseArguments([
-      "--config",
-      "/c.json",
-      "task",
-      "ruling",
-      "add",
-      "--settles",
-      "op-1:F2",
-      "--task",
-      "t.md",
-      "--text",
-      "Rule.",
-      "--settles",
-      "op-1:R2:F1",
-      "--supersedes",
-      "T1",
-    ])
-    expect(Result.map(parsed, (invocation) => invocation.command)).toEqual(
-      Result.succeed(
-        new RecordTaskRuling({
-          taskFile: "t.md",
-          text: "Rule.",
-          supersedes: Option.some(TaskRulingId.make("T1")),
-          settles: [
-            { reviewOpId: OpId.make("op-1"), findingId: "F2" },
-            { reviewOpId: OpId.make("op-1"), findingId: "R2:F1" },
-          ],
-        }),
-      ),
-    )
-    expect(usage).toContain(
-      "task ruling add --task <task file> --text <text> [--supersedes <rulingId>] [--settles <opId>:<findingId>]...",
-    )
-  })
+  it(
+    "parses repeated --settles in order, a finding id holding a colon " +
+      "whole, and is listed in the usage",
+    () => {
+      const parsed = parseArguments([
+        "--config",
+        "/c.json",
+        "task",
+        "ruling",
+        "add",
+        "--settles",
+        "op-1:F2",
+        "--task",
+        "t.md",
+        "--text",
+        "Rule.",
+        "--settles",
+        "op-1:R2:F1",
+        "--supersedes",
+        "T1",
+      ])
+      expect(Result.map(parsed, (invocation) => invocation.command)).toEqual(
+        Result.succeed(
+          new RecordTaskRuling({
+            taskFile: "t.md",
+            text: "Rule.",
+            supersedes: Option.some(TaskRulingId.make("T1")),
+            settles: [
+              { reviewOpId: OpId.make("op-1"), findingId: "F2" },
+              { reviewOpId: OpId.make("op-1"), findingId: "R2:F1" },
+            ],
+          }),
+        ),
+      )
+      expect(usage).toContain(
+        "task ruling add --task <task file> --text <text> [--supersedes " +
+          "<rulingId>] [--settles <opId>:<findingId>]...",
+      )
+    },
+  )
 })
