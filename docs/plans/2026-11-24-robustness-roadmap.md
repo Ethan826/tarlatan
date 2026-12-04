@@ -453,7 +453,9 @@ module limit (R5): its own behavior-preserving task after slice 2
 (owner, 2026-12-04). Tell a completed task review from one that stopped
 early (the first live run returned only a `BLOCKED` finding and counts
 as usable under the approved rule, which the owner kept for slice 2,
-2026-12-04). The live data point for Pinnule's two-`result`
+2026-12-04). A typed refusal at `session open` when copied task
+rulings would make a brief too large for one argument (today the
+launch fails; owner, 2026-12-04). The live data point for Pinnule's two-`result`
 report: correction 3's stream ended with a $0.0087 `result` after the
 $2.62 one; tarlatan's handoff was still the real report.
 

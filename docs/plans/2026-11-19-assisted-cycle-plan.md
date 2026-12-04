@@ -3168,3 +3168,19 @@ owner's check passed (3,407 tests). Review 6: three minor findings
 the worktree root, the grows-after-`fstat` wording), overruled by the
 owner and filed. Closed finished; committed as 1311994. About $14 of
 Claude and six Codex reviews, plus three task reviews.
+
+## Dogfood-18: the task and its two task reviews (2026-12-04)
+
+The owner approved drafting slice 2 after dogfood-18a landed (`main` =
+88190e3). [The task](2026-12-04-dogfood-18-task.md) was reviewed twice
+with `tl task review`: `mx8xy7w8-odjf5w` (11 findings, 7 major) and
+`mx8z64so-yp0oup` (10 findings, 5 major). Owner rulings, recorded in
+the task as 11 to 16: `tl task status` lists task rulings in this
+slice; the split of `task-review.ts` is its own task after this one;
+the usable-review rule stays as approved (an early stop with one
+blocker finding counts; filed); only rulings in force are copied and
+the provenance field is `fromTaskRuling.taskPath`; `TaskNotReviewed`'s
+no-write guarantee is session open's own; blank task-ruling text is a
+usage error; an oversized brief from copied rulings keeps today's
+launch failure (filed); the coordinator takes the README humanizer
+pass. The owner chose to go to the launch after the second review.
