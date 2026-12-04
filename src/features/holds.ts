@@ -38,7 +38,9 @@ import type { Observation } from "../domain/observation.ts"
 import type { Window } from "../domain/window.ts"
 import { Allow, pace, type PaceInput } from "./pace.ts"
 
-/** Whether `event` releases `hold`, given the whole log (for request lookups). */
+/**
+ * Whether `event` releases `hold`, given the whole log (for request lookups).
+ */
 type ReleaseRule = (
   event: ProjectEvent,
   hold: Hold,

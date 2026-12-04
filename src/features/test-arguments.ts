@@ -6,17 +6,8 @@
 // the refusal of the client's own scratch area are decided here too.
 // None of this is a boundary: the agent can still put any code in a file
 // a pattern allows (design, "Threat model").
-import {
-  Array as Arr,
-  Option,
-  Predicate,
-  Record,
-  Result,
-  String,
-  pipe,
-} from "effect"
+import { Array as Arr, Option, Predicate, Result, String, pipe } from "effect"
 import picomatch from "picomatch"
-import { beginsWithIgnoringCase } from "../domain/path-containment.ts"
 import { testPatternOptions } from "../domain/test-commands.ts"
 import {
   TestRefusalReasons,
@@ -24,11 +15,17 @@ import {
   type TestCommandSpec,
   type TestRun,
 } from "../domain/test-runs.ts"
+export {
+  clientScratchPrefix,
+  commandEnvironment,
+  clientScratchRole,
+} from "./test-environment.ts"
+export type { Environment } from "./test-environment.ts"
 
-/** A process environment: variable names to values. */
-export type Environment = Record.ReadonlyRecord<string, string>
-
-/** The entry's words, once checked: the launch file's path, the command's name and the files. */
+/**
+ * The entry's words, once checked: the launch file's path, the command's name
+ * and the files.
+ */
 export interface EntryArguments {
   readonly launchPath: string
   readonly name: string
@@ -44,30 +41,14 @@ const plainComponent = /^[A-Za-z0-9._-]+$/
 /** Components that name a directory itself or its parent, never plain (D1). */
 const relativeComponents: ReadonlyArray<string> = [".", ".."]
 
-/** The index of the first file among the entry's words, after the launch path and the name. */
+/**
+ * The index of the first file among the entry's words, after the launch path
+ * and the name.
+ */
 const firstFileIndex = 2
 
 /** What marks a word as a flag: its first character (D1, F1). */
 const flagMark = "-"
-
-/** Prefixes of variables the command never inherits: Node's and Bun's own switches (ruling 11). */
-const runtimeSwitchPrefixes: ReadonlyArray<string> = ["NODE_", "BUN_"]
-
-/** The variables that name the temporary directory; each names the run's directory (A9, ruling 12). */
-const temporaryDirectoryVariables: ReadonlyArray<string> = [
-  "TMPDIR",
-  "TMP",
-  "TEMP",
-]
-
-/**
- * The client's default writable area on macOS (probe 1): the agent can
- * write there without any grant, so none of `tl-test`'s own files may
- * lie under it (dogfood-10 ruling 10). A launch also names the user's own
- * area, this prefix and the uid, to compare by identity (owner's ruling
- * R2).
- */
-export const clientScratchPrefix = "/private/tmp/claude-"
 
 /**
  * Checks the words after `tl-test`'s script (C8, D3, A5): the launch
@@ -151,40 +132,9 @@ export const testFileRefusal = (
         : Option.some(refused(TestRefusalReasons.NoPatternMatch, file))
 
 /**
- * The command's whole environment (design, "Network reach"; dogfood-10
- * ruling 11): `tl-test`'s own less every `NODE_*` and `BUN_*` variable,
- * then the launch's `env`, then `TMPDIR`, `TMP` and `TEMP` naming the
- * run's directory. `PATH`, `HOME` and the sandbox's proxy variables pass
- * through.
+ * Reads the launch path, the name and the files once no word after the launch
+ * path is a flag.
  */
-export const commandEnvironment = (
-  inherited: Environment,
-  added: Environment,
-  runDirectory: string,
-): Environment => ({
-  ...Record.filter(inherited, isInheritable),
-  ...added,
-  ...Record.fromEntries(
-    Arr.map(temporaryDirectoryVariables, namingDirectory(runDirectory)),
-  ),
-})
-
-/**
- * The role of the first of `realPaths` that lies under the client's
- * default writable area, `/private/tmp/claude-` (probe 1, dogfood-10
- * ruling 10), compared ignoring letter case (owner's ruling R1). The
- * paths are real paths, resolved by the caller; the keys name each one's
- * role, such as "the launch file".
- */
-export const clientScratchRole = (
-  realPaths: Environment,
-): Option.Option<string> =>
-  Option.map(
-    Arr.findFirst(Record.toEntries(realPaths), inClientScratch),
-    roleOf,
-  )
-
-/** Reads the launch path, the name and the files once no word after the launch path is a flag. */
 const entryOf = (
   words: ReadonlyArray<string>,
 ): Result.Result<EntryArguments, TestRefused> =>
@@ -241,20 +191,29 @@ const isFlag = (word: string): boolean =>
 /** Whether a command is named `name`. */
 const hasName = (name: string) => (spec: TestCommandSpec) => spec.name === name
 
-/** One pattern, compiled with Domain's `testPatternOptions`; the error picomatch throws when it cannot. */
+/**
+ * One pattern, compiled with Domain's `testPatternOptions`; the error picomatch
+ * throws when it cannot.
+ */
 const compiledPattern = (
   pattern: string,
 ): Result.Result<TestPathMatcher, unknown> =>
   Result.try(() => picomatch(pattern, testPatternOptions))
 
-/** One pattern's matcher, or one that matches nothing when the pattern cannot be compiled. */
+/**
+ * One pattern's matcher, or one that matches nothing when the pattern cannot be
+ * compiled.
+ */
 const totalPattern = (pattern: string): TestPathMatcher =>
   Result.getOrElse(compiledPattern(pattern), () => matchesNothing)
 
 /** The matcher of a pattern that cannot be compiled: no path matches it. */
 const matchesNothing: TestPathMatcher = () => false
 
-/** Why each of one command's patterns that cannot be compiled fails, naming the command. */
+/**
+ * Why each of one command's patterns that cannot be compiled fails, naming the
+ * command.
+ */
 const compileFailures = (spec: TestCommandSpec): ReadonlyArray<string> =>
   Arr.getSomes(Arr.map(spec.files, compileFailure(spec.name)))
 
@@ -278,29 +237,5 @@ const messageOf = (cause: unknown): string =>
 const isPlainComponent = (component: string): boolean =>
   plainComponent.test(component) && !Arr.contains(relativeComponents, component)
 
-/** Whether a variable reaches the command: not a Node or Bun switch (ruling 11). */
-const isInheritable = (_value: string, name: string): boolean =>
-  !Arr.some(runtimeSwitchPrefixes, beginsWith(name))
-
-/** The entry that sets the variable `name` to the run's directory. */
-const namingDirectory =
-  (runDirectory: string) =>
-  (name: string): readonly [string, string] => [name, runDirectory]
-
-/**
- * Whether a role's real path lies under the client's scratch area, ignoring
- * letter case, so `/private/TMP/claude-501` is refused too (owner's ruling
- * R1, correction 3, finding F1).
- */
-const inClientScratch = ([, realPath]: readonly [string, string]): boolean =>
-  beginsWithIgnoringCase(realPath, clientScratchPrefix)
-
-/** The role of a role and path pair. */
-const roleOf = ([role]: readonly [string, string]): string => role
-
 /** Whether a compiled pattern matches `path`. */
 const matching = (path: string) => (matches: TestPathMatcher) => matches(path)
-
-/** Whether `name` begins with `prefix`. */
-const beginsWith = (name: string) => (prefix: string) =>
-  pipe(name, String.startsWith(prefix))

@@ -92,7 +92,9 @@ export class CodexDecoded extends Data.TaggedClass("CodexDecoded")<{
   readonly malformed: ReadonlyArray<string>
 }> {}
 
-/** The findings block decoded from a final message, or why it did not decode. */
+/**
+ * The findings block decoded from a final message, or why it did not decode.
+ */
 export type DecodedFindings = Result.Result<
   Findings,
   NoFindingsBlock | MalformedFindings
@@ -159,11 +161,16 @@ export const usable = (role: Role, outcome: StepOutcome): boolean =>
   Schema.is(Success)(outcome) ||
   (role === Roles.Reviewer && Schema.is(ChangesRequested)(outcome))
 
-/** A signal ends the run as `Crashed`; a signal with no name is unclassified. */
+/**
+ * A signal ends the run as `Crashed`; a signal with no name is unclassified.
+ */
 const crashedBy = (signal: string): StepOutcome =>
   String.isEmpty(signal) ? new Unclassified() : new Crashed({ signal })
 
-/** The client's verdict from its decoded events and the exit code; any malformed line is unclassified. */
+/**
+ * The client's verdict from its decoded events and the exit code; any malformed
+ * line is unclassified.
+ */
 const clientVerdict = (
   client: ClaudeDecoded | CodexDecoded,
   exit: AttemptExit,
@@ -224,7 +231,10 @@ const roleVerdict = (
 ): StepOutcome =>
   role === Roles.Reviewer ? reviewVerdict(findings) : new Success()
 
-/** No findings is Success, some is ChangesRequested, none decoded is Unclassified. */
+/**
+ * No findings is Success, some is ChangesRequested, none decoded is
+ * Unclassified.
+ */
 const reviewVerdict = (findings: Option.Option<DecodedFindings>): StepOutcome =>
   Option.match(findings, {
     onNone: () => new Unclassified(),

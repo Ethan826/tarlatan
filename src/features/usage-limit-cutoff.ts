@@ -9,13 +9,19 @@
 // outside this: no evidence of it exists, so a Codex attempt keeps
 // today's classification.
 
-/** The HTTP status of Claude's `result` for a run the usage limit cut off: Too Many Requests. */
+/**
+ * The HTTP status of Claude's `result` for a run the usage limit cut off: Too
+ * Many Requests.
+ */
 const usageLimitStatus = 429
 
 /** Claude's `api_error_type` for a run the usage limit cut off. */
 const usageLimitErrorType = "rate_limit_error"
 
-/** Claude's `api_error` for a run the usage limit cut off, which a transient 429 lacks. */
+/**
+ * Claude's `api_error` for a run the usage limit cut off, which a transient 429
+ * lacks.
+ */
 const usageLimitError = "usage_limit_reached"
 
 /**

@@ -13,10 +13,8 @@ import {
   Schema,
 } from "effect"
 import { qualifiedFindingId } from "../domain/findings.ts"
-import { BackUpRequested } from "../domain/events.ts"
 import type { OpId } from "../domain/ids.ts"
 import { memberName } from "../domain/member-name.ts"
-import { copyableArgument } from "../domain/printable.ts"
 import {
   type AwaitedFinding,
   type AwaitedReview,
@@ -29,26 +27,19 @@ import {
   type NextRounds,
   type NextVerdict,
   NoIncompleteAttempt,
-  placeholderFindingId,
 } from "../domain/next.ts"
-import { Roles } from "../domain/roles.ts"
 import {
   AddRuling,
   AddTaskRuling,
-  BackUp,
-  type BackUpTarget,
-  BackUpToOpen,
   CloseKinds,
   Correct,
   GrantRounds,
   Implement,
-  Overrule,
   Reject,
   Retry,
   Review,
   type SessionCommand,
   SessionClose,
-  StepEnded,
   TaskReview,
 } from "../domain/session.ts"
 import {
@@ -56,29 +47,26 @@ import {
   type OpenSession,
   SessionState,
 } from "../domain/session-state.ts"
-import {
-  allowed,
-  type CommandChecks,
-  correctionLimit,
-  Refusal,
-} from "./command-rules.ts"
+import { allowed } from "./command-rules.ts"
 import { isOverruled, recordedFindings } from "./rulings.ts"
-import { attemptOf, currentLine, type SessionLine } from "./session-line.ts"
-import {
-  awaitsCorrection,
-  incompleteOf,
-  openSessionOf,
-} from "./session-phases.ts"
+import { awaitsCorrection } from "./session-phases.ts"
 import { usable } from "./step-outcome.ts"
+import {
+  backUpCandidates,
+  lastReviewOnLine,
+  overruleTarget,
+  stepEndedCandidates,
+} from "./next-candidates.ts"
+import { type NextCandidate } from "./next-candidates.ts"
+import { type CommandChecks } from "./command-checks.ts"
+import { correctionLimit } from "./correction-limit.ts"
+import { Refusal } from "./command-refusals.ts"
+import { attemptOf, type SessionLine } from "./session-line-model.ts"
+import { currentLine } from "./session-line-walk.ts"
+export type { NextCandidate } from "./next-candidates.ts"
 
 /** The rounds `next` judges `rounds grant` with (owner ruling 3). */
 const grantedForVerdict = 1
-
-/**
- * One command `next` lists: a command to judge, or the `step-ended` line
- * with no incomplete attempt, which is not judged.
- */
-export type NextCandidate = SessionCommand | NoIncompleteAttempt
 
 /**
  * The commands `next` lists in `state`, in order (dogfood-14 owner ruling
@@ -217,124 +205,15 @@ export const nextRounds = (session: OpenSession): NextRounds => {
   }
 }
 
-/** The name of the session state `state`: its member's identifier, which is its tag. */
+/**
+ * The name of the session state `state`: its member's identifier, which is its
+ * tag.
+ */
 export const stateName = (state: SessionState): string =>
   memberName(SessionState.members, state)
 
-/** The name of one refusal reason: its member's identifier, which is its tag. */
+/**
+ * The name of one refusal reason: its member's identifier, which is its tag.
+ */
 export const refusalTag = (refusal: Refusal): string =>
   memberName(Refusal.members, refusal)
-
-/** The last review on the current line of `line`, if any. */
-const lastReviewOnLine = (line: SessionLine): Option.Option<OpId> =>
-  Arr.findLast(currentLine(line), (opId) =>
-    Option.exists(
-      attemptOf(line, opId),
-      (attempt) => attempt.role === Roles.Reviewer,
-    ),
-  )
-
-/** `step-ended` for each incomplete attempt with its grant; the line with none when there is none. */
-const stepEndedCandidates = (
-  state: SessionState,
-): ReadonlyArray<NextCandidate> =>
-  Arr.match(incompleteOf(state), {
-    onEmpty: (): ReadonlyArray<NextCandidate> => [new NoIncompleteAttempt()],
-    onNonEmpty: (incomplete) =>
-      Arr.map(
-        incomplete,
-        (attempt) =>
-          new StepEnded({
-            opId: attempt.intent.opId,
-            grantId: attempt.intent.grantId,
-          }),
-      ),
-  })
-
-/**
- * `overrule` as `next` judges it (owner ruling 3, the owner's rulings R7
- * and R8): of the awaited review's findings whose id is made only of
- * A-Z a-z 0-9 . _ - (`copyableArgument`), the first not overruled, else
- * the first, qualified by the review's op; the literal placeholder
- * `<findingId>`, bare, when no review is awaited or it recorded no such
- * finding. Any other id is never offered as an argument, since a shell,
- * an encoding or the escaped form could turn it into a different id.
- */
-const overruleTarget = (
-  state: SessionState,
-  awaited: Option.Option<OpId>,
-): Overrule =>
-  Option.getOrElse(
-    Option.flatMap(
-      Option.product(openSessionOf(state), awaited),
-      ([session, reviewOpId]) =>
-        Option.map(
-          firstFindingId(session, reviewOpId),
-          (findingId) =>
-            new Overrule({ findingId, reviewOpId: Option.some(reviewOpId) }),
-        ),
-    ),
-    () =>
-      new Overrule({
-        findingId: placeholderFindingId,
-        reviewOpId: Option.none(),
-      }),
-  )
-
-/**
- * Of review `reviewOpId`'s findings whose id may be offered as an
- * argument, the first not overruled, else the first; none with no such
- * finding.
- */
-const firstFindingId = (
-  session: OpenSession,
-  reviewOpId: OpId,
-): Option.Option<string> =>
-  Option.flatMap(
-    Option.map(recordedFindings(session, reviewOpId), offerable),
-    (findings) =>
-      Option.orElse(
-        Arr.findFirst(
-          findings,
-          (finding) => !isOverruled(session, reviewOpId, finding.id),
-        ),
-        () => Arr.head(findings),
-      ).pipe(Option.map((finding) => finding.id)),
-  )
-
-/** The findings whose id `next` may offer as an `overrule` argument (`copyableArgument`). */
-const offerable = <F extends { readonly id: string }>(
-  findings: ReadonlyArray<F>,
-): ReadonlyArray<F> =>
-  Arr.filter(findings, (finding) => copyableArgument(finding.id))
-
-/**
- * `back-up` as `next` judges it (owner ruling 3): the held back-up's
- * target and `keepCount` while one holds the session; otherwise each of
- * the session's back-up targets, the open first, with `keepCount` false;
- * the open alone with no session open.
- */
-const backUpCandidates = (state: SessionState): ReadonlyArray<BackUp> =>
-  Option.match(openSessionOf(state), {
-    onNone: () => [plainBackUp(new BackUpToOpen())],
-    onSome: (session) =>
-      Option.match(
-        Option.filter(
-          Option.map(session.heldRestore, (held) => held.request),
-          Schema.is(BackUpRequested),
-        ),
-        {
-          onNone: () => Arr.map(session.backUpTargets, plainBackUp),
-          onSome: (request) => [
-            new BackUp({
-              target: request.target,
-              keepCount: request.keepCount,
-            }),
-          ],
-        },
-      ),
-  })
-
-/** A back-up to `target` with `keepCount` false. */
-const plainBackUp = (target: BackUpTarget): BackUp =>
-  new BackUp({ target, keepCount: false })

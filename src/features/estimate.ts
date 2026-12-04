@@ -28,7 +28,10 @@ export interface StepSpan {
  */
 export interface FinishedStep {
   readonly role: Role
-  /** The step's measured increase in points for a window, or none when the step is unmeasured there. */
+  /**
+   * The step's measured increase in points for a window, or none when the step
+   * is unmeasured there.
+   */
   readonly increase: (window: Window) => Option.Option<number>
 }
 
@@ -69,13 +72,18 @@ const bySeq = Order.mapInput(Order.Number, (s: Stamped) => s.reading.seq)
 const latestBefore = Order.combine(byMicros, bySeq)
 const earliestAfter = Order.combine(byMicros, Order.flip(bySeq))
 
-/** True when the stamp lies in `[from, to]` microseconds, both ends inclusive. */
+/**
+ * True when the stamp lies in `[from, to]` microseconds, both ends inclusive.
+ */
 const within =
   (from: number, to: number) =>
   (s: Stamped): boolean =>
     s.micros >= from && s.micros <= to
 
-/** The reading `pick` chooses from a non-empty list; `Option.none()` for an empty one. */
+/**
+ * The reading `pick` chooses from a non-empty list; `Option.none()` for an
+ * empty one.
+ */
 const pickBy =
   (pick: (xs: Arr.NonEmptyReadonlyArray<Stamped>) => Stamped) =>
   (xs: ReadonlyArray<Stamped>): Option.Option<Observation> =>

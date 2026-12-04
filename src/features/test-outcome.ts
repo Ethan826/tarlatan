@@ -4,7 +4,7 @@
 // bytes, already decoded; this module chooses the outcome, writes the
 // result line exactly as the design's table has it, and puts it after the
 // tail test-tail.ts renders.
-import { Array as Arr, Match, Option, Record, String, pipe } from "effect"
+import { Array as Arr, Match, Option, Record } from "effect"
 import {
   type EndedRun,
   type RunEnded,
@@ -14,8 +14,18 @@ import {
   outcomeExitCode,
 } from "../domain/test-runs.ts"
 import { outputTail } from "./test-tail.ts"
+import {
+  possibly,
+  seconds,
+  lead,
+  argumentNote,
+  shown,
+} from "./test-verdict-text.ts"
 
-/** A run's verdict: its outcome, the result line `tl-test` prints last, and its exit code. */
+/**
+ * A run's verdict: its outcome, the result line `tl-test` prints last, and its
+ * exit code.
+ */
 export interface TestVerdict {
   readonly outcome: TestOutcome
   readonly line: string
@@ -48,15 +58,6 @@ export interface RunToClassify {
  */
 export const unprintedExitCode = 74
 
-/** Milliseconds in a second, for the elapsed time printed to one decimal place. */
-const millisPerSecond = 1000
-
-/** A shell's exit status for a death by signal n is 128 plus n (A11). */
-const signalExitOffset = 128
-
-/** Characters shown as they are in a result line: printable ASCII; anything else prints as `?`. */
-const unprintable = /[^ -~]/gu
-
 /**
  * Chooses a run's outcome (C7, dogfood-10 ruling 7). INTERRUPTED comes
  * first, whatever else happened. TIMED OUT when `tl-test`'s limit SIGTERM
@@ -73,7 +74,9 @@ export const classifyRun = (input: RunToClassify): TestVerdict =>
     onNone: () => endedVerdict(input),
   })
 
-/** The REFUSED verdict: the reason's value and the argument it concerns, exit 4. */
+/**
+ * The REFUSED verdict: the reason's value and the argument it concerns, exit 4.
+ */
 export const refusedVerdict = (
   name: Option.Option<string>,
   refused: TestRefused,
@@ -93,7 +96,10 @@ export const didNotStartVerdict = (
     `${lead(name)} DID NOT START: ${shown(reason)}`,
   )
 
-/** The INTERRUPTED verdict naming the signal `tl-test` received, exit 6 (A6, dogfood-10 ruling 8). */
+/**
+ * The INTERRUPTED verdict naming the signal `tl-test` received, exit 6 (A6,
+ * dogfood-10 ruling 8).
+ */
 export const interruptedVerdict = (
   name: Option.Option<string>,
   signal: string,
@@ -134,14 +140,20 @@ export const printedText = (tail: string, result: TestVerdict): string =>
 export const printedTail = (tail: string): string =>
   Arr.join(Arr.map(outputTail(tail), lineWithBreak), "")
 
-/** The last part of what `tl-test` prints: the result line and its line break (A9). */
+/**
+ * The last part of what `tl-test` prints: the result line and its line break
+ * (A9).
+ */
 export const printedLine = (result: TestVerdict): string =>
   lineWithBreak(result.line)
 
 /** A printed line with its line break. */
 const lineWithBreak = (line: string): string => `${line}\n`
 
-/** The interruption: the signal `tl-test` received, or the one its run was stopped for. */
+/**
+ * The interruption: the signal `tl-test` received, or the one its run was
+ * stopped for.
+ */
 const interruptionOf = (input: RunToClassify): Option.Option<string> =>
   Option.orElse(input.interruption, () =>
     Match.valueTags(input.run, {
@@ -166,7 +178,8 @@ const endedVerdict = (input: RunToClassify): TestVerdict =>
     RunGroupSurvived: () =>
       verdict(
         TestOutcomes.Killed,
-        `${lead(Option.some(input.name))} KILLED (the run's group did not end after SIGKILL)`,
+        `${lead(Option.some(input.name))} KILLED ` +
+          "(the run's group did not end after SIGKILL)",
       ),
   })
 
@@ -174,14 +187,16 @@ const endedVerdict = (input: RunToClassify): TestVerdict =>
 const holderDied = (name: string): TestVerdict =>
   verdict(
     TestOutcomes.Killed,
-    `${lead(Option.some(name))} KILLED (the run's holder died before reporting)`,
+    `${lead(Option.some(name))} KILLED ` +
+      "(the run's holder died before reporting)",
   )
 
 /** TIMED OUT after the command's limit, exit 3. */
 const timedOut = (input: RunToClassify): TestVerdict =>
   verdict(
     TestOutcomes.TimedOut,
-    `${lead(Option.some(input.name))} TIMED OUT after ${input.timeLimitSeconds.toString()}s`,
+    `${lead(Option.some(input.name))} TIMED OUT after ` +
+      `${input.timeLimitSeconds.toString()}s`,
   )
 
 /** PASSED, FAILED or KILLED from how the command itself ended. */
@@ -197,11 +212,15 @@ const commandVerdict = (input: RunToClassify, ended: RunEnded): TestVerdict =>
     CommandSignaled: (signaled) =>
       verdict(
         TestOutcomes.Killed,
-        `${lead(Option.some(input.name))} KILLED (signal ${shown(signaled.signal)})`,
+        `${lead(Option.some(input.name))} KILLED ` +
+          `(signal ${shown(signaled.signal)})`,
       ),
   })
 
-/** FAILED with the exit status, noting the signal it may stand for above 128 (A11). */
+/**
+ * FAILED with the exit status, noting the signal it may stand for above 128
+ * (A11).
+ */
 const failed = (
   input: RunToClassify,
   code: number,
@@ -209,60 +228,10 @@ const failed = (
 ): TestVerdict =>
   verdict(
     TestOutcomes.Failed,
-    `${lead(Option.some(input.name))} FAILED (exit ${code.toString()}${possibly(input.signalNumbers, code)}) in ${seconds(ended)}s`,
+    `${lead(Option.some(input.name))} FAILED ` +
+      `(exit ${code.toString()}${possibly(input.signalNumbers, code)}) ` +
+      `in ${seconds(ended)}s`,
   )
-
-/** ", possibly SIGKILL" and the like for an exit status above 128; nothing otherwise. */
-const possibly = (
-  signalNumbers: Record.ReadonlyRecord<string, number>,
-  code: number,
-): string =>
-  code > signalExitOffset
-    ? `, possibly ${signalName(signalNumbers, code - signalExitOffset)}`
-    : ""
-
-/**
- * The platform's name for signal number `signal`, the first in
- * `signalNumbers`' order when two names share it, or "signal <n>" when
- * none has it.
- */
-const signalName = (
-  signalNumbers: Record.ReadonlyRecord<string, number>,
-  signal: number,
-): string =>
-  pipe(
-    Arr.findFirst(Record.toEntries(signalNumbers), numbered(signal)),
-    Option.map(nameOf),
-    Option.getOrElse(() => `signal ${signal.toString()}`),
-  )
-
-/** Whether a name and number pair has the number `signal`. */
-const numbered =
-  (signal: number) =>
-  ([, number]: readonly [string, number]): boolean =>
-    number === signal
-
-/** The name of a name and number pair. */
-const nameOf = ([name]: readonly [string, number]): string => name
-
-/** The run's elapsed time in seconds, to one decimal place. */
-const seconds = (ended: RunEnded): string =>
-  (ended.elapsedMillis / millisPerSecond).toFixed(1)
-
-/** The words a result line begins with: `tl-test <name>:`, or `tl-test:` when no name was given. */
-const lead = (name: Option.Option<string>): string =>
-  Option.match(name, {
-    onNone: () => "tl-test:",
-    onSome: (given) => `tl-test ${shown(given)}:`,
-  })
-
-/** ": <argument>" for a refusal that concerns one; nothing otherwise. */
-const argumentNote = (argument: string): string =>
-  String.isEmpty(argument) ? "" : `: ${shown(argument)}`
-
-/** Text as a result line shows it, every character outside printable ASCII as `?`, so it stays one line. */
-const shown = (text: string): string =>
-  pipe(text, String.replace(unprintable, "?"))
 
 /** A verdict for `outcome` with its line and its exit code. */
 const verdict = (outcome: TestOutcome, line: string): TestVerdict => ({

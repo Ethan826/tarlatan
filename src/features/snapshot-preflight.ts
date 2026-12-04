@@ -26,9 +26,15 @@ import {
 
 /** Where the paths the preflight needs to know about stand. */
 export interface Coverage {
-  /** Every base path and every directory above one: covered whatever the ignore rules say. */
+  /**
+   * Every base path and every directory above one: covered whatever the ignore
+   * rules say.
+   */
   readonly kept: HashSet.HashSet<string>
-  /** The directories `ls-files --ignored --directory` printed, without their trailing slash. */
+  /**
+   * The directories `ls-files --ignored --directory` printed, without their
+   * trailing slash.
+   */
   readonly listedIgnored: HashSet.HashSet<string>
 }
 
@@ -59,7 +65,9 @@ export const coverageOf = (
   ),
 })
 
-/** Every gitlink (mode 160000, a commit entry) of the base tree, in tree order. */
+/**
+ * Every gitlink (mode 160000, a commit entry) of the base tree, in tree order.
+ */
 export const baseGitlinks = (
   base: ReadonlyArray<TreeEntry>,
 ): ReadonlyArray<GitlinkInBase> =>
@@ -116,7 +124,10 @@ const stepFor =
       : []
   }
 
-/** Whether a subdirectory must be checked with git: listed as ignored and not kept. */
+/**
+ * Whether a subdirectory must be checked with git: listed as ignored and not
+ * kept.
+ */
 const mayBeIgnored = (coverage: Coverage, path: string): boolean =>
   HashSet.has(coverage.listedIgnored, path) && !isKept(coverage, path)
 
@@ -134,10 +145,15 @@ const isNestedRepository = (
 /** Whether the child is named `.git`. */
 const isGitEntryChild = (child: WalkedChild): boolean => child.name === gitEntry
 
-/** Whether the child is not named `.git`; at the top level that is the worktree's own. */
+/**
+ * Whether the child is not named `.git`; at the top level that is the
+ * worktree's own.
+ */
 const isNotGitEntry = (child: WalkedChild): boolean => !isGitEntryChild(child)
 
-/** A path and every directory above it: `a/b/c` gives `a`, `a/b` and `a/b/c`. */
+/**
+ * A path and every directory above it: `a/b/c` gives `a`, `a/b` and `a/b/c`.
+ */
 const pathAndAncestors = (entry: TreeEntry): ReadonlyArray<string> =>
   Arr.map(
     String.split(entry.path, separator),

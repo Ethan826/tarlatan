@@ -68,7 +68,10 @@ const baseName = (path: string): string =>
 const isIgnoreFile = (path: string, key: PathKey): boolean =>
   key(baseName(path)) === key(ignoreFileName)
 
-/** Whether two entries are the same object at the same mode and exactly the same path. */
+/**
+ * Whether two entries are the same object at the same mode and exactly the same
+ * path.
+ */
 const sameEntry = (left: TreeEntry, right: TreeEntry): boolean =>
   left.path === right.path &&
   left.mode === right.mode &&
@@ -147,7 +150,10 @@ export const ambiguousIgnoreFiles = (
 ): ReadonlyArray<string> =>
   Arr.dedupe(Arr.appendAll(ambiguousIn(current, key), ambiguousIn(target, key)))
 
-/** The ignore file paths of `entries` whose key another, distinct ignore file path there shares. */
+/**
+ * The ignore file paths of `entries` whose key another, distinct ignore file
+ * path there shares.
+ */
 const ambiguousIn = (
   entries: ReadonlyArray<TreeEntry>,
   key: PathKey,
@@ -176,7 +182,10 @@ const properAncestors = (path: string): ReadonlyArray<string> =>
     1,
   )
 
-/** `prefix` with one more component; the first component alone when `prefix` is empty. */
+/**
+ * `prefix` with one more component; the first component alone when `prefix` is
+ * empty.
+ */
 const joinedPath = (prefix: string, part: string): string =>
   String.isEmpty(prefix) ? part : `${prefix}${pathSeparator}${part}`
 

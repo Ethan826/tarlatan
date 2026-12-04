@@ -1,0 +1,200 @@
+// The rules of the retry and back-up commands and of a held restore: which
+// requests a hold lets through, and which kept trees a restore needs.
+import { Array as Arr, Match, Option, Schema } from "effect"
+import type { BackUp, SessionCommand } from "../domain/session.ts"
+import {
+  Interrupted,
+  type RestoreRequest,
+  type SessionAttempt,
+  type SessionState,
+} from "../domain/session-state.ts"
+import { Refusal } from "./command-refusals.ts"
+import { openSessionOf, openWithoutIncomplete } from "./session-phases.ts"
+import { type CommandChecks, type Rule } from "./command-checks.ts"
+import { attest, stateIs } from "./command-prerequisites.ts"
+import {
+  sameTarget,
+  noRequest,
+  holdExemption,
+} from "./command-rules-exemptions.ts"
+import {
+  NoKeptStart,
+  NoKeptTree,
+  NotABackUpTarget,
+  RestoreHeld,
+} from "./command-refusals-restore.ts"
+export {
+  sameTarget,
+  sameBackUp,
+  isRetryRequest,
+  isBackUpRequest,
+  anyRequest,
+  noRequest,
+  holdExemption,
+  closeExemption,
+} from "./command-rules-exemptions.ts"
+
+/**
+ * `back-up`'s rules judged in turn before its worktree check (dogfood-8c
+ * owner ruling 6), each reading only the log or the owner's options: the
+ * hold, the state, the target and then `--attest` (owner finding F1 of
+ * the correction).
+ */
+export const backUpBeforeWorktree = (backUp: BackUp): ReadonlyArray<Rule> => [
+  heldFor(backUp),
+  stateIs(openWithoutIncomplete),
+  isBackUpTarget(backUp),
+  attest,
+]
+
+/**
+ * The reasons the rules refuse `command` for in `state` before its
+ * worktree check is judged, from the log and the owner's options alone
+ * (owner findings F1 of dogfood-8c and of its correction): for `back-up`,
+ * the first of its hold, state, target and `--attest` rules to refuse,
+ * which decides the command whatever the check would find, so Program
+ * reports it before running a check that could fail to run. None for
+ * every other command, and none when those rules pass.
+ */
+export const logRefusals = (
+  command: SessionCommand,
+  state: SessionState,
+  checks: CommandChecks,
+): ReadonlyArray<Refusal> =>
+  Match.value(command).pipe(
+    Match.tag("BackUp", (backUp) =>
+      inTurn(backUpBeforeWorktree(backUp))(state, checks),
+    ),
+    Match.orElse(() => noRefusal),
+  )
+
+/**
+ * The rules judged in turn (dogfood-8c owner ruling 6, review I3): the
+ * reasons of the first rule that refuses, so a later rule is judged only
+ * once every rule before it passes and each refusal stands alone; none
+ * when every rule passes.
+ */
+export const inTurn =
+  (rules: ReadonlyArray<Rule>): Rule =>
+  (state, checks) =>
+    Arr.reduce(rules, noRefusal, (found, rule) =>
+      Arr.isReadonlyArrayNonEmpty(found) ? found : rule(state, checks),
+    )
+
+/** No reason to refuse: where {@link inTurn} starts. */
+export const noRefusal: ReadonlyArray<Refusal> = []
+
+/**
+ * `back-up`: the target is one of the open session's back-up targets, the
+ * open or a usable finished attempt on the current line (dogfood-8c owner
+ * rulings 4 and 6), otherwise `NotABackUpTarget`. Nothing to judge with
+ * no session open, where the state rule refuses.
+ */
+export const isBackUpTarget =
+  (backUp: BackUp): Rule =>
+  (state) =>
+    Option.match(openSessionOf(state), {
+      onNone: () => [],
+      onSome: (session) =>
+        Arr.some(session.backUpTargets, (target) =>
+          sameTarget(target, backUp.target),
+        )
+          ? []
+          : [new NotABackUpTarget({ target: backUp.target })],
+    })
+
+/**
+ * `back-up` needs its target's tree kept by ref, as the log's
+ * `SnapshotKept` shows; Program passes it as `keptTarget` (dogfood-8c
+ * owner ruling 5), otherwise `NoKeptTree`.
+ */
+export const treeKept =
+  (backUp: BackUp): Rule =>
+  (_state, checks) =>
+    Option.isSome(checks.keptTarget)
+      ? []
+      : [new NoKeptTree({ target: backUp.target })]
+
+/**
+ * The rule refusing `command` with `RestoreHeld` while a restore holds the
+ * session and does not exempt it.
+ */
+export const heldFor =
+  (command: SessionCommand): Rule =>
+  (state) =>
+    holdRefusals(command, state)
+
+/**
+ * The `RestoreHeld` refusing `command` in `state` (dogfood-8b owner
+ * ruling 5): the held request's, unless the hold lets `command` run;
+ * none when no restore holds the session or none is open. Decided from
+ * the log alone, so Program asks it before any observation that could
+ * fail first (owner finding F1).
+ */
+export const holdRefusals = (
+  command: SessionCommand,
+  state: SessionState,
+): ReadonlyArray<RestoreHeld> => heldRefusals(state, holdExemption(command))
+
+/**
+ * The `RestoreHeld` of the request holding the open session, unless `exempt`
+ * accepts it.
+ */
+export const heldRefusals = (
+  state: SessionState,
+  exempt: (request: RestoreRequest) => boolean,
+): ReadonlyArray<RestoreHeld> =>
+  Option.match(
+    Option.flatMap(openSessionOf(state), (session) => session.heldRestore),
+    {
+      onNone: () => [],
+      onSome: (held) =>
+        exempt(held.request)
+          ? []
+          : [new RestoreHeld({ request: held.request })],
+    },
+  )
+
+/**
+ * The refusal of a command outside {@link SessionCommand} while a restore
+ * holds the open session (dogfood-8b owner ruling 5): `RestoreHeld`
+ * naming the held request, whatever its kind; nothing when no restore
+ * holds the session or none is open. `worktree create` asks it, so that
+ * it names the hold rather than the worktree already recorded.
+ */
+export const restoreHeld = (state: SessionState): ReadonlyArray<RestoreHeld> =>
+  heldRefusals(state, noRequest)
+
+/**
+ * The one ended attempt `retry` withdraws: in `Interrupted` with exactly
+ * one incomplete attempt, which therefore has the owner's
+ * `StepEndedByOwner`; none in any other state.
+ */
+export const retriedAttempt = (
+  state: SessionState,
+): Option.Option<SessionAttempt> =>
+  Schema.is(Interrupted)(state) && Arr.length(state.incomplete) === 1
+    ? Arr.head(state.incomplete)
+    : Option.none()
+
+/**
+ * `retry` runs in `Interrupted` with exactly one ended attempt (dogfood-8b
+ * owner ruling 7).
+ */
+export const retriable = (state: SessionState): boolean =>
+  Option.isSome(retriedAttempt(state))
+
+/**
+ * `retry` needs the ended attempt's start tree kept by ref, as the log's
+ * `SnapshotKept(KeptAtStart)` shows; Program passes it as `keptStart`.
+ * Nothing to judge when there is no attempt to retry, where the state
+ * rule refuses.
+ */
+export const startKept: Rule = (state, checks) =>
+  Option.match(retriedAttempt(state), {
+    onNone: () => [],
+    onSome: (attempt) =>
+      Option.isSome(checks.keptStart)
+        ? []
+        : [new NoKeptStart({ opId: attempt.intent.opId })],
+  })

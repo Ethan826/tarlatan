@@ -58,11 +58,16 @@ export interface AdmissionRequest {
   readonly now: number
   /** The monotonic clock now; none until a clock mechanism exists (O11). */
   readonly nowMono: Option.Option<MonoStamp>
-  /** The armed waiver (`armedWaiver`), if any; it applies only to its provider. */
+  /**
+   * The armed waiver (`armedWaiver`), if any; it applies only to its provider.
+   */
   readonly waiver: Option.Option<ArmedWaiver>
 }
 
-/** Rule 2 (allocations) for one window: whether the request fits its project's share. */
+/**
+ * Rule 2 (allocations) for one window: whether the request fits its project's
+ * share.
+ */
 export type AllocationRule = (
   snapshot: LedgerSnapshot,
   request: AdmissionRequest,
@@ -181,6 +186,33 @@ const allocationsAllow = (
   )
 
 /**
+ * The verdict of pacing (rule 1), then of allocations (rule 2), for a
+ * request without a waiver; the first to refuse decides.
+ */
+const verdictOf = (
+  snapshot: LedgerSnapshot,
+  request: AdmissionRequest,
+  context: AdmissionContext,
+  periodOf: (window: Window) => Option.Option<PeriodRef>,
+): AdmissionVerdict => {
+  const { policy } = context
+  const decision = pace({
+    readings: readingsOf(snapshot),
+    now: request.now,
+    nowMono: request.nowMono,
+    policy,
+    provider: request.provider,
+    estimate: estimateFor(request, policy),
+    counting: counting(snapshot, request.provider, context.retirement),
+    cap: capFor(snapshot, request.provider, periodOf, request.now, policy),
+  })
+  if (!Schema.is(Allow)(decision)) return new Refused({ decision })
+  if (!allocationsAllow(snapshot, request, context, periodOf))
+    return new AllocationRefused()
+  return new Admit({ grant: grantOf(request, policy) })
+}
+
+/**
  * Decides one request against the ledger `snapshot`: the spend-down
  * cancels to write, and admit, refused by pacing, or refused by rule 2.
  */
@@ -190,9 +222,8 @@ export const decideAdmission = (
   context: AdmissionContext,
 ): AdmissionDecision => {
   const { policy } = context
-  const readings = readingsOf(snapshot)
   const periodOf = (window: Window) =>
-    currentPeriod(readings, request.provider, window, policy)
+    currentPeriod(readingsOf(snapshot), request.provider, window, policy)
   const expire = spendDownsToExpire(
     snapshot,
     request.provider,
@@ -200,22 +231,7 @@ export const decideAdmission = (
     request.now,
     policy,
   )
-  const admit = new Admit({ grant: grantOf(request, policy) })
   if (Option.exists(request.waiver, (w) => w.provider === request.provider))
-    return { expire, verdict: admit }
-  const decision = pace({
-    readings,
-    now: request.now,
-    nowMono: request.nowMono,
-    policy,
-    provider: request.provider,
-    estimate: estimateFor(request, policy),
-    counting: counting(snapshot, request.provider, context.retirement),
-    cap: capFor(snapshot, request.provider, periodOf, request.now, policy),
-  })
-  if (!Schema.is(Allow)(decision))
-    return { expire, verdict: new Refused({ decision }) }
-  if (!allocationsAllow(snapshot, request, context, periodOf))
-    return { expire, verdict: new AllocationRefused() }
-  return { expire, verdict: admit }
+    return { expire, verdict: new Admit({ grant: grantOf(request, policy) }) }
+  return { expire, verdict: verdictOf(snapshot, request, context, periodOf) }
 }

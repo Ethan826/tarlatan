@@ -18,11 +18,10 @@ import {
   type ProjectEvent,
   Reconciled,
   Reconciliations,
-  TrancheEnded,
   Unwound,
 } from "../domain/events.ts"
 import type { OpId, TrancheId } from "../domain/ids.ts"
-import { Roles } from "../domain/roles.ts"
+import { implementIntent, anotherStarted } from "./backlog-started.ts"
 
 /** Where an approval came from. */
 export const ApprovalKinds = { Live: "live", Pre: "pre" } as const
@@ -41,12 +40,6 @@ export interface TrancheApproval {
 const isUnused = (approval: TrancheApproval) => Option.isNone(approval.usedBy)
 const isUnusedFor = (tranche: TrancheId) => (approval: TrancheApproval) =>
   approval.tranche === tranche && isUnused(approval)
-
-/** An implement step's Intended, if `event` is one. */
-const implementIntent = (event: ProjectEvent): Option.Option<Intended> =>
-  Schema.is(Intended)(event) && event.step.role === Roles.Implementer
-    ? Option.some(event)
-    : Option.none()
 
 /** Marks the approval an implement step starts under as used by it. */
 const useFor = (
@@ -160,7 +153,10 @@ export const approvalsOf = (
 ): ReadonlyArray<TrancheApproval> =>
   Arr.reduce(events, Arr.empty<TrancheApproval>(), step)
 
-/** The backlog: unused pre-approval entries, stop-before ones included, in order. */
+/**
+ * The backlog: unused pre-approval entries, stop-before ones included, in
+ * order.
+ */
 export const backlogOf = (
   events: ReadonlyArray<ProjectEvent>,
 ): ReadonlyArray<TrancheApproval> =>
@@ -207,27 +203,6 @@ export const backlogAddAccepted = (
     Arr.length(backlog) < backlogMax
   )
 }
-
-/** Whether a tranche other than `passed` has started and not ended or unwound. */
-const anotherStarted = (
-  events: ReadonlyArray<ProjectEvent>,
-  passed: TrancheId,
-) =>
-  Arr.some(events, (event, index) =>
-    Option.exists(
-      implementIntent(event),
-      (intent) =>
-        intent.tranche !== passed &&
-        !Arr.some(
-          Arr.drop(events, index + 1),
-          (later) =>
-            (Schema.is(TrancheEnded)(later) &&
-              later.tranche === intent.tranche) ||
-            (Schema.is(Unwound)(later) &&
-              Arr.contains(later.tranches, intent.tranche)),
-        ),
-    ),
-  )
 
 /**
  * Whether a passing review of `passed` creates the approval hold: yes,

@@ -25,7 +25,10 @@ const rolloutSuffix = ".jsonl"
 /** A review's rollout event, either kind. */
 export type RolloutEvent = ReviewRolloutRecorded | ReviewRolloutMissing
 
-/** One review of the open session and the rollout event batch F recorded for it, if any. */
+/**
+ * One review of the open session and the rollout event batch F recorded for it,
+ * if any.
+ */
 export interface ReviewRollout {
   readonly opId: OpId
   readonly recorded: Option.Option<RolloutEvent>
@@ -64,13 +67,15 @@ export const singleRollout = (
   Arr.match(Arr.filter(paths, isRolloutOf(threadId)), {
     onEmpty: () =>
       Result.fail(
-        `no rollout-*-${threadId}.jsonl is under the reviewer's sessions directory`,
+        `no rollout-*-${threadId}.jsonl is under the reviewer's ` +
+          "sessions directory",
       ),
     onNonEmpty: (found) =>
       Arr.isReadonlyArrayEmpty(Arr.tailNonEmpty(found))
         ? Result.succeed(Arr.headNonEmpty(found))
         : Result.fail(
-            `${globalThis.String(Arr.length(found))} rollouts of thread ${threadId}: ${Arr.join(found, ", ")}`,
+            `${globalThis.String(Arr.length(found))} rollouts of thread ` +
+              `${threadId}: ${Arr.join(found, ", ")}`,
           ),
   })
 
@@ -105,7 +110,9 @@ const oneId = (ids: ReadonlyArray<ThreadId>): Result.Result<ThreadId, string> =>
       Arr.isReadonlyArrayEmpty(Arr.tailNonEmpty(found))
         ? Result.succeed(Arr.headNonEmpty(found))
         : Result.fail(
-            `the review's stream started ${globalThis.String(Arr.length(found))} threads: ${Arr.join(found, ", ")}`,
+            `the review's stream started ` +
+              `${globalThis.String(Arr.length(found))} threads: ` +
+              Arr.join(found, ", "),
           ),
   })
 

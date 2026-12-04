@@ -170,7 +170,9 @@ export const rulingsShown = (
       }),
   )
 
-/** `rulingId` judged as the target of `--supersedes` among the path's `rulings`. */
+/**
+ * `rulingId` judged as the target of `--supersedes` among the path's `rulings`.
+ */
 const supersedable = (
   rulings: ReadonlyArray<TaskRulingAdded>,
   taskPath: string,

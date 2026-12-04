@@ -40,15 +40,31 @@ const reasonsOf = (reading: HomeReading): ReadonlyArray<string> =>
 /** The reasons a found entry cannot be used. */
 const foundReasons = (found: HomeFound): ReadonlyArray<string> =>
   Arr.flatten([
+    typeReasons(found),
+    ownerReasons(found),
+    modeReasons(found),
+    contentReasons(found),
+  ])
+
+/** The reasons the entry is not a real directory: a link, or another type. */
+const typeReasons = (found: HomeFound): ReadonlyArray<string> =>
+  Arr.flatten([
     found.link ? ["is a symbolic link"] : [],
     !found.link && !found.directory ? ["is not a directory"] : [],
-    found.ownerUid === found.userUid
-      ? []
-      : [`is owned by uid ${String(found.ownerUid)}, not tarlatan's`],
-    found.mode === privateHomeMode
-      ? []
-      : [`has mode ${found.mode.toString(octal)}, not 700`],
-    found.entries === 0
-      ? []
-      : [`is not empty (${String(found.entries)} entries)`],
   ])
+
+/** The reason the entry is owned by someone other than tarlatan's user. */
+const ownerReasons = (found: HomeFound): ReadonlyArray<string> =>
+  found.ownerUid === found.userUid
+    ? []
+    : [`is owned by uid ${String(found.ownerUid)}, not tarlatan's`]
+
+/** The reason the entry's mode is not exactly 700. */
+const modeReasons = (found: HomeFound): ReadonlyArray<string> =>
+  found.mode === privateHomeMode
+    ? []
+    : [`has mode ${found.mode.toString(octal)}, not 700`]
+
+/** The reason the directory is not empty. */
+const contentReasons = (found: HomeFound): ReadonlyArray<string> =>
+  found.entries === 0 ? [] : [`is not empty (${String(found.entries)} entries)`]

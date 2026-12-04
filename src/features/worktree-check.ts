@@ -60,7 +60,10 @@ export const checkWorktree = (
 ): Result.Result<WorktreeEntry, WorktreeCheckFailed | WorktreeRecordInvalid> =>
   Result.flatMap(validRecord(recorded), checkRecorded(entries, directory))
 
-/** The recorded worktree when every field is non-empty; a typed refusal otherwise. */
+/**
+ * The recorded worktree when every field is non-empty; a typed refusal
+ * otherwise.
+ */
 const validRecord = (
   recorded: RecordedWorktree,
 ): Result.Result<RecordedWorktree, WorktreeRecordInvalid> =>
@@ -70,7 +73,10 @@ const validRecord = (
 const invalidRecord = (issue: { readonly message: string }) =>
   new WorktreeRecordInvalid({ reason: issue.message })
 
-/** Finds the recorded path's entry and checks it; a missing path is reported alone. */
+/**
+ * Finds the recorded path's entry and checks it; a missing path is reported
+ * alone.
+ */
 const checkRecorded =
   (entries: ReadonlyArray<WorktreeEntry>, directory: WorktreeDirectory) =>
   (
@@ -126,7 +132,10 @@ const directoryFailures = (
 const isDirectoryStat = (found: { readonly directory: boolean }): boolean =>
   found.directory
 
-/** Whether both identity commands printed exactly the recorded git and common directories. */
+/**
+ * Whether both identity commands printed exactly the recorded git and common
+ * directories.
+ */
 const hasIdentity = (
   recorded: RecordedWorktree,
   directory: WorktreeDirectory,
@@ -145,7 +154,10 @@ const printed = (read: IdentityRead, expected: string): boolean =>
     IdentityNoRepository: () => false,
   })
 
-/** The listed entry's branch and lock conditions that do not hold, in vocabulary order. */
+/**
+ * The listed entry's branch and lock conditions that do not hold, in vocabulary
+ * order.
+ */
 const failedConditions = (
   recorded: RecordedWorktree,
   entry: WorktreeEntry,

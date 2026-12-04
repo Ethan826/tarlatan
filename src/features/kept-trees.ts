@@ -18,7 +18,10 @@ import { Roles } from "../domain/roles.ts"
 import type { BackUpTarget, SessionId } from "../domain/session.ts"
 import type { OpenSession, SessionAttempt } from "../domain/session-state.ts"
 
-/** Whether two kept points are the same: both the open, or the same end of the same attempt. */
+/**
+ * Whether two kept points are the same: both the open, or the same end of the
+ * same attempt.
+ */
 const samePoint = (one: KeptPoint, other: KeptPoint): boolean =>
   Match.valueTags(one, {
     KeptAtOpen: () => Schema.is(KeptAtOpen)(other),
@@ -104,7 +107,10 @@ export const targetsWithoutKeptTree = (
     Option.isNone(backUpKept(session, target, kept)),
   )
 
-/** The point of an attempt a back-up restores: a review's start, any other attempt's end. */
+/**
+ * The point of an attempt a back-up restores: a review's start, any other
+ * attempt's end.
+ */
 const restoredPointOf = (attempt: SessionAttempt): KeptPoint =>
   attempt.intent.step.role === Roles.Reviewer
     ? new KeptAtStart({ opId: attempt.intent.opId })

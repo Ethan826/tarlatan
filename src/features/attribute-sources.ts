@@ -9,24 +9,23 @@
 // failed read alone stops the check as unread rather than refused, so a
 // launch it stops keeps its waiver; any refusal of a source that was read
 // makes the whole result a refusal, which lists the failed reads too
-// (owner ruling on B11c and R01, 2026-11-20). The one exception is the per-target allowance of owner decision
+// (owner ruling on B11c and R01, 2026-11-20). The one exception is the
+// per-target allowance of owner decision
 // M09 (option a): a line of the root `.gitattributes` passes when it equals
 // an allowed line once its terminator is removed. Pure and total; Program
 // reads the sources through Runtime.
 import { Array as Arr, Match, Option, Result, String } from "effect"
-import type {
-  AttributeAllowance,
-  AttributeReading,
-  AttributeRefusal,
-  AttributeRefusalReason,
-  AttributesEntryRead,
-  AttributeSource,
-  FileReading,
-  GitResult,
-  TreeEntry,
-  TreeReading,
-} from "../domain/attributes.ts"
 import {
+  type AttributeAllowance,
+  type AttributeReading,
+  type AttributeRefusal,
+  type AttributeRefusalReason,
+  type AttributesEntryRead,
+  type AttributeSource,
+  type FileReading,
+  type GitResult,
+  type TreeEntry,
+  type TreeReading,
   AttributeRefusalReasons,
   AttributeSources,
   AttributeSourcesRefused,
@@ -35,24 +34,21 @@ import {
   TreeEntryTypes,
 } from "../domain/attributes.ts"
 import type { Revision } from "../domain/ids.ts"
-
-/** The file name git reads attributes from in a tree. */
-const attributesFileName = ".gitattributes"
+import {
+  refusal,
+  configRefusal,
+  treeFailure,
+  entryFailure,
+  exitDetail,
+} from "./attribute-refusals.ts"
+import {
+  attributesFileName,
+  allowedIn,
+  blobRefusals,
+} from "./attribute-lines.ts"
 
 /** The separator between path components in a tree path. */
 const pathSeparator = "/"
-
-/** The separator git splits an attributes file into lines at. */
-const lineSeparator = "\n"
-
-/** The mark that starts a comment line. */
-const commentMark = "#"
-
-/** A blank line: only spaces and tabs, then at most one CR at its end. */
-const blankLine = /^[ \t]*\r?$/
-
-/** The CR of a `\r\n` terminator, left at the end of a line split at `\n`. */
-const terminatorCarriageReturn = /\r$/
 
 /** The modes of a regular blob: a file, and an executable file. */
 const regularBlobModes: ReadonlyArray<string> = ["100644", "100755"]
@@ -62,9 +58,6 @@ const regularBlobModes: ReadonlyArray<string> = ["100644", "100755"]
  * printed, and nothing matched.
  */
 const configExits = { printed: 0, unset: 1 } as const
-
-/** `git cat-file`'s exit code when it printed the blob. */
-const blobPrinted = 0
 
 /** The detail of a regular blob that Program did not read. */
 const notRead = "not read"
@@ -107,7 +100,10 @@ export const checkAttributeSources = (
     onNonEmpty: (refusals) => Result.fail(stopOf(reading.revision, refusals)),
   })
 
-/** A refusal when any refused source was read; unread when every refusal is a failed read. */
+/**
+ * A refusal when any refused source was read; unread when every refusal is a
+ * failed read.
+ */
 const stopOf = (
   revision: Revision,
   refusals: Arr.NonEmptyReadonlyArray<AttributeRefusal>,
@@ -116,11 +112,16 @@ const stopOf = (
     ? new AttributeSourcesUnread({ revision, failures: refusals })
     : new AttributeSourcesRefused({ revision, refusals })
 
-/** Whether a refusal records a read that failed rather than what a read found. */
+/**
+ * Whether a refusal records a read that failed rather than what a read found.
+ */
 const isReadFailure = (refusal: AttributeRefusal): boolean =>
   refusal.reason === AttributeRefusalReasons.ReadFailed
 
-/** Every refusal of the reading: tree, `info/attributes`, the setting, then conditional includes. */
+/**
+ * Every refusal of the reading: tree, `info/attributes`, the setting, then
+ * conditional includes.
+ */
 const refusalsOf = (
   reading: AttributeReading,
   allowance: AttributeAllowance,
@@ -135,7 +136,9 @@ const refusalsOf = (
     ),
   ])
 
-/** The tree's refusals: each entry's, or one read failure for the whole tree. */
+/**
+ * The tree's refusals: each entry's, or one read failure for the whole tree.
+ */
 const treeRefusals = (
   tree: TreeReading,
   allowance: AttributeAllowance,
@@ -168,65 +171,6 @@ const entryRefusals =
             `${file.entry.mode} ${file.entry.type}`,
           ),
         ]
-
-/** The lines an entry may hold besides blank and comment lines: the allowance's in the root file, none elsewhere. */
-const allowedIn = (
-  entry: TreeEntry,
-  allowance: AttributeAllowance,
-): ReadonlyArray<string> =>
-  entry.path === attributesFileName ? allowance.rootLines : []
-
-/** A read blob's refusals: a failed `cat-file`, or each line with content that is not allowed. */
-const blobRefusals =
-  (entry: TreeEntry, allowed: ReadonlyArray<string>) =>
-  (blob: GitResult): ReadonlyArray<AttributeRefusal> =>
-    blob.exitCode === blobPrinted
-      ? linesRefusals(
-          entry.path,
-          allowed,
-          String.split(blob.stdout, lineSeparator),
-        )
-      : [
-          entryFailure(
-            entry,
-            AttributeRefusalReasons.ReadFailed,
-            exitDetail(blob),
-          ),
-        ]
-
-/** The refusals of a blob's lines, split at `\n`: every line but the last ended with a `\n`. */
-const linesRefusals = (
-  path: string,
-  allowed: ReadonlyArray<string>,
-  lines: ReadonlyArray<string>,
-) => {
-  const lastIndex = Arr.length(lines) - 1
-  const lineRefusals = (
-    line: string,
-    index: number,
-  ): ReadonlyArray<AttributeRefusal> =>
-    isInert(line) ||
-    Arr.contains(allowed, withoutTerminator(line, index < lastIndex))
-      ? []
-      : [
-          refusal(
-            AttributeSources.Tree,
-            AttributeRefusalReasons.Content,
-            Option.some(path),
-            Option.some(index + 1),
-            line,
-          ),
-        ]
-  return Arr.flatMap(lines, lineRefusals)
-}
-
-/** A line split at `\n` without its terminator: a terminated line loses one final CR, a last line nothing. */
-const withoutTerminator = (line: string, terminated: boolean): string =>
-  terminated ? String.replace(terminatorCarriageReturn, "")(line) : line
-
-/** Whether a line declares nothing under option A: blank, or a comment from its first character. */
-const isInert = (line: string): boolean =>
-  blankLine.test(line) || String.startsWith(commentMark)(line)
 
 /** `info/attributes`'s refusals: none when absent or an empty regular file. */
 const infoRefusals = (
@@ -274,49 +218,3 @@ const configRefusals = (
         ),
       ]
 }
-
-/** A refusal of a config read, which has no path or line. */
-const configRefusal = (
-  source: AttributeSource,
-  reason: AttributeRefusalReason,
-  detail: string,
-) => refusal(source, reason, Option.none(), Option.none(), detail)
-
-/** A read failure of the whole tree. */
-const treeFailure = (detail: string) =>
-  refusal(
-    AttributeSources.Tree,
-    AttributeRefusalReasons.ReadFailed,
-    Option.none(),
-    Option.none(),
-    detail,
-  )
-
-/** A refusal of one tree entry, which has no line. */
-const entryFailure = (
-  entry: TreeEntry,
-  reason: AttributeRefusalReason,
-  detail: string,
-) =>
-  refusal(
-    AttributeSources.Tree,
-    reason,
-    Option.some(entry.path),
-    Option.none(),
-    detail,
-  )
-
-/** A failed command's exit code and stderr, for a refusal's detail. */
-const exitDetail = (run: {
-  readonly exitCode: number
-  readonly stderr: string
-}) => `exit ${globalThis.String(run.exitCode)}: ${run.stderr}`
-
-/** One refusal. */
-const refusal = (
-  source: AttributeRefusal["source"],
-  reason: AttributeRefusalReason,
-  path: Option.Option<string>,
-  line: Option.Option<number>,
-  detail: string,
-): AttributeRefusal => ({ source, reason, path, line, detail })

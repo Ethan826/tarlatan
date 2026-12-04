@@ -116,4 +116,5 @@ export const overruleText = (
   finding: Finding,
   note: string,
 ): string =>
-  `Finding ${finding.id} of review ${reviewOpId} is overruled: ${note} (the finding: ${finding.summary})`
+  `Finding ${finding.id} of review ${reviewOpId} is overruled: ` +
+  `${note} (the finding: ${finding.summary})`

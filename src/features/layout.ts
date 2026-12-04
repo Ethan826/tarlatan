@@ -7,7 +7,9 @@
 import { Array as Arr, Result, String } from "effect"
 import { type CanonicalLayout, LayoutRefused } from "../domain/layout.ts"
 
-/** One rule: a path that must lie outside a directory, and how the reason reads. */
+/**
+ * One rule: a path that must lie outside a directory, and how the reason reads.
+ */
 interface OutsideRule {
   readonly inner: keyof CanonicalLayout
   readonly outer: keyof CanonicalLayout
@@ -65,12 +67,15 @@ export const isWithin = (path: string, directory: string): boolean =>
     String.endsWith("/")(directory) ? directory : `${directory}/`,
   )(path)
 
-/** A rule's reason with both paths when the layout breaks it, nothing otherwise. */
+/**
+ * A rule's reason with both paths when the layout breaks it, nothing otherwise.
+ */
 const brokenRule =
   (layout: CanonicalLayout) =>
   (rule: OutsideRule): ReadonlyArray<string> =>
     isWithin(layout[rule.inner], layout[rule.outer])
       ? [
-          `${rule.reason}: ${layout[rule.inner]} is within ${layout[rule.outer]}`,
+          `${rule.reason}: ${layout[rule.inner]} is within ` +
+            layout[rule.outer],
         ]
       : []

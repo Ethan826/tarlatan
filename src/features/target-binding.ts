@@ -6,7 +6,10 @@
 import { Array as Arr, Formatter, Result } from "effect"
 import { type TargetBinding, TargetMismatch } from "../domain/target.ts"
 
-/** One bound field: its name and its value as JSON text, so lists compare by content. */
+/**
+ * One bound field: its name and its value as JSON text, so lists compare by
+ * content.
+ */
 interface BoundField {
   readonly name: string
   readonly value: (target: TargetBinding) => string
@@ -53,12 +56,15 @@ export const compareTarget = (
       Result.fail(new TargetMismatch({ binding, differences })),
   })
 
-/** A field's difference, recorded value first, or nothing when the two agree. */
+/**
+ * A field's difference, recorded value first, or nothing when the two agree.
+ */
 const differenceIn =
   (recorded: TargetBinding, configured: TargetBinding) =>
   (field: BoundField) =>
     field.value(recorded) === field.value(configured)
       ? []
       : [
-          `${field.name}: recorded ${field.value(recorded)}, configured ${field.value(configured)}`,
+          `${field.name}: recorded ${field.value(recorded)}, ` +
+            `configured ${field.value(configured)}`,
         ]

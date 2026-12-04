@@ -4,73 +4,21 @@
 // at a time; an attempt belongs to the session open when its `Intended`
 // was written, and events naming another session are ignored. The fold
 // has no clock input, so nothing changes state but a log event.
-import { Array as Arr, Match, Option, Schema } from "effect"
+import { Array as Arr, Match, Option } from "effect"
 import { Clients } from "../domain/clients.ts"
 import {
-  BackUpRequested,
-  type FindingOverruled,
-  type FindingsRecorded,
-  type Intended,
   type ProjectEvent,
-  type ReportRecorded,
-  RetryRequested,
-  type RoundsGranted,
-  type RulingAdded,
   type SessionClosed,
   type SessionOpened,
 } from "../domain/events.ts"
-import type { OpId } from "../domain/ids.ts"
-import {
-  AttemptIncomplete,
-  AwaitingHandoff,
-  type HeldResult,
-  Interrupted,
-  NoSession,
-  OpenNoAttempt,
-  type OpenSession,
-  Rejected,
-  type RestoreRequest,
-  type SessionAttempt,
-  SessionEnded,
-  type SessionFold,
-  type SessionState,
-} from "../domain/session-state.ts"
-import {
-  attestedBy,
-  briefBy,
-  finishedBy,
-  isIncomplete,
-  launchedBy,
-  newAttempt,
-} from "./session-attempts.ts"
-import {
-  backUpTargets,
-  correctionsCounted,
-  isWithdrawn,
-  openLine,
-  reviewedTreeOf,
-  type SessionLine,
-  stepLine,
-} from "./session-line.ts"
-import { usable } from "./step-outcome.ts"
+import { SessionEnded, type SessionFold } from "../domain/session-state.ts"
+import { openLine, stepLine } from "./session-line.ts"
 import { armedWaiver } from "./waiver.ts"
-
-/** The fold's running state: the open session, or the last one's end. */
-interface Running {
-  readonly open: Option.Option<OpenRunning>
-  readonly ended: Option.Option<SessionEnded>
-}
-
-/**
- * An open session as the fold builds it, with its latest rejection and
- * its line (session-line.ts), from which the position, the corrections
- * counted and the reviewed tree are read when the fold ends.
- */
-interface OpenRunning {
-  readonly session: OpenSession
-  readonly rejected: Option.Option<OpId>
-  readonly line: SessionLine
-}
+import { type Running, type OpenRunning, names } from "./session-running.ts"
+import { restoreStep } from "./session-restore-steps.ts"
+import { recordStep } from "./session-record-steps.ts"
+import { attemptStep } from "./session-attempt-steps.ts"
+import { stateOf } from "./session-state-of.ts"
 
 /**
  * Folds the project log into the current session's state and the armed
@@ -105,7 +53,9 @@ export const foldSession = (log: ReadonlyArray<ProjectEvent>): SessionFold => ({
 /** No session opened yet. */
 const initial: Running = { open: Option.none(), ended: Option.none() }
 
-/** The running state after one event; events outside a session change nothing. */
+/**
+ * The running state after one event; events outside a session change nothing.
+ */
 const step = (running: Running, event: ProjectEvent): Running =>
   Match.value(event).pipe(
     Match.tag("SessionOpened", openedBy),
@@ -158,302 +108,10 @@ const openStep = (open: OpenRunning, event: ProjectEvent): OpenRunning => ({
   line: stepLine(open.line, event),
 })
 
-/** One event's effect on the open session's facts, its rejection and its hold. */
+/**
+ * One event's effect on the open session's facts, its rejection and its
+ * hold: the attempt, record and restore steps in turn, each of which
+ * changes nothing for an event that is not its own.
+ */
 const sessionStep = (open: OpenRunning, event: ProjectEvent): OpenRunning =>
-  Match.value(event).pipe(
-    Match.tag("Intended", (intent) => withAttempt(open, intent)),
-    Match.tag("BriefRecorded", (brief) =>
-      inSession(open, brief.sessionId, (current) =>
-        updateAttempt(current, brief.opId, briefBy(brief)),
-      ),
-    ),
-    Match.tag("Launched", (launch) =>
-      updateAttempt(open, launch.opId, launchedBy(launch)),
-    ),
-    Match.tag("Finished", (finish) =>
-      updateAttempt(open, finish.opId, finishedBy(finish)),
-    ),
-    Match.tag("StepEndedByOwner", (ended) =>
-      updateAttempt(open, ended.opId, attestedBy(ended)),
-    ),
-    Match.tag("ReportRecorded", (report) =>
-      inSession(open, report.sessionId, withReport(report)),
-    ),
-    Match.tag("HandoffRejected", (rejection) =>
-      inSession(open, rejection.sessionId, (current) => ({
-        ...current,
-        rejected: Option.some(rejection.fromOpId),
-      })),
-    ),
-    Match.tag("FindingsRecorded", (recorded) =>
-      inSession(open, recorded.sessionId, withFindings(recorded)),
-    ),
-    Match.tag("RulingAdded", (added) =>
-      inSession(open, added.sessionId, withRuling(added)),
-    ),
-    Match.tag("FindingOverruled", (overruled) =>
-      inSession(open, overruled.sessionId, withOverrule(overruled)),
-    ),
-    Match.tag("RoundsGranted", (granted) =>
-      inSession(open, granted.sessionId, withRounds(granted)),
-    ),
-    Match.tag("RetryRequested", "BackUpRequested", (requested) =>
-      inSession(
-        open,
-        requested.sessionId,
-        heldBy(Option.some({ request: requested, last: Option.none() })),
-      ),
-    ),
-    Match.tag("StepRetried", (retried) =>
-      inSession(open, retried.sessionId, released(Schema.is(RetryRequested))),
-    ),
-    Match.tag("BackedUp", (backedUp) =>
-      inSession(open, backedUp.sessionId, (current) => ({
-        ...released(Schema.is(BackUpRequested))(current),
-        rejected: Option.none(),
-      })),
-    ),
-    Match.tag("RetryIncomplete", "RetryUnverified", (result) =>
-      inSession(
-        open,
-        result.sessionId,
-        stillHeld(Schema.is(RetryRequested), result),
-      ),
-    ),
-    Match.tag("BackUpIncomplete", "BackUpUnverified", (result) =>
-      inSession(
-        open,
-        result.sessionId,
-        stillHeld(Schema.is(BackUpRequested), result),
-      ),
-    ),
-    Match.orElse(() => open),
-  )
-
-/** Sets the restore the session is held by. */
-const heldBy =
-  (held: OpenSession["heldRestore"]) =>
-  (open: OpenRunning): OpenRunning => ({
-    ...open,
-    session: { ...open.session, heldRestore: held },
-  })
-
-/**
- * A complete restore (`StepRetried` or `BackedUp`) releases the hold of a
- * request of its own command (`ofCommand`); a hold by the other command
- * stays.
- */
-const released =
-  (ofCommand: (request: RestoreRequest) => boolean) =>
-  (open: OpenRunning): OpenRunning =>
-    Option.exists(open.session.heldRestore, (held) => ofCommand(held.request))
-      ? heldBy(Option.none())(open)
-      : open
-
-/**
- * An incomplete or unverified result becomes the last result of a held
- * request of its own command (`ofCommand`), which stays held; with no such
- * request it changes nothing.
- */
-const stillHeld =
-  (ofCommand: (request: RestoreRequest) => boolean, result: HeldResult) =>
-  (open: OpenRunning): OpenRunning =>
-    Option.match(
-      Option.filter(open.session.heldRestore, (held) =>
-        ofCommand(held.request),
-      ),
-      {
-        onNone: () => open,
-        onSome: (held) =>
-          heldBy(Option.some({ ...held, last: Option.some(result) }))(open),
-      },
-    )
-
-/** Whether `open` is the session `sessionId` names. */
-const names = (open: OpenRunning, sessionId: string): boolean =>
-  open.session.opened.sessionId === sessionId
-
-/** Applies `change` only when the event names the open session. */
-const inSession = (
-  open: OpenRunning,
-  sessionId: string,
-  change: (current: OpenRunning) => OpenRunning,
-): OpenRunning => (names(open, sessionId) ? change(open) : open)
-
-/** Adds an attempt; the line counts the corrections when the fold ends. */
-const withAttempt = (open: OpenRunning, intent: Intended): OpenRunning => ({
-  ...open,
-  session: {
-    ...open.session,
-    attempts: Arr.append(open.session.attempts, newAttempt(intent)),
-  },
-})
-
-/** Applies `change` to the attempt `opId`, leaving the others alone. */
-const updateAttempt = (
-  open: OpenRunning,
-  opId: OpId,
-  change: (attempt: SessionAttempt) => SessionAttempt,
-): OpenRunning => ({
-  ...open,
-  session: {
-    ...open.session,
-    attempts: Arr.map(open.session.attempts, (attempt) =>
-      attempt.intent.opId === opId ? change(attempt) : attempt,
-    ),
-  },
-})
-
-/** Keeps a recorded report. */
-const withReport =
-  (report: ReportRecorded) =>
-  (open: OpenRunning): OpenRunning => ({
-    ...open,
-    session: {
-      ...open.session,
-      reports: Arr.append(open.session.reports, report),
-    },
-  })
-
-/** Keeps a usable review's recorded findings. */
-const withFindings =
-  (recorded: FindingsRecorded) =>
-  (open: OpenRunning): OpenRunning => ({
-    ...open,
-    session: {
-      ...open.session,
-      findings: Arr.append(open.session.findings, recorded),
-    },
-  })
-
-/**
- * Adds a ruling at the end of the session's rulings, and marks the ruling
- * it supersedes, if any, as superseded by it. A ruling already marked
- * keeps its first mark; the command rules refuse a second supersession.
- */
-const withRuling =
-  (added: RulingAdded) =>
-  (open: OpenRunning): OpenRunning => ({
-    ...open,
-    session: {
-      ...open.session,
-      rulings: Arr.append(
-        Arr.map(open.session.rulings, (ruling) =>
-          Option.contains(added.supersedes, ruling.id) &&
-          Option.isNone(ruling.supersededBy)
-            ? { ...ruling, supersededBy: Option.some(added.rulingId) }
-            : ruling,
-        ),
-        {
-          id: added.rulingId,
-          text: added.text,
-          supersedes: added.supersedes,
-          supersededBy: Option.none(),
-        },
-      ),
-    },
-  })
-
-/** Keeps an overruled finding, named by its review and its finding id. */
-const withOverrule =
-  (overruled: FindingOverruled) =>
-  (open: OpenRunning): OpenRunning => ({
-    ...open,
-    session: {
-      ...open.session,
-      overrules: Arr.append(open.session.overrules, {
-        reviewOpId: overruled.reviewOpId,
-        findingId: overruled.findingId,
-        rulingId: overruled.rulingId,
-      }),
-    },
-  })
-
-/** Keeps a grant of correction rounds, its count and its note. */
-const withRounds =
-  (granted: RoundsGranted) =>
-  (open: OpenRunning): OpenRunning => ({
-    ...open,
-    session: {
-      ...open.session,
-      roundsGranted: Arr.append(open.session.roundsGranted, {
-        count: granted.count,
-        note: granted.note,
-      }),
-    },
-  })
-
-/** The state the running fold ends in. */
-const stateOf = (running: Running): SessionState =>
-  Option.match(running.open, {
-    onNone: () => Option.getOrElse(running.ended, () => new NoSession()),
-    onSome: openState,
-  })
-
-/**
- * An open session's state: incomplete, then rejected, then the attempt at
- * the line's position. The session's corrections, reviewed tree and
- * back-up targets are the line's (dogfood-8c owner ruling 4: the rules
- * read the targets from the state); a withdrawn attempt is never
- * incomplete.
- */
-const openState = (open: OpenRunning): SessionState => {
-  const session: OpenSession = {
-    ...open.session,
-    corrections: correctionsCounted(open.line),
-    reviewedTree: reviewedTreeOf(open.line),
-    backUpTargets: backUpTargets(open.line),
-  }
-  const incomplete = Arr.filter(
-    session.attempts,
-    (attempt) =>
-      isIncomplete(attempt) && !isWithdrawn(open.line, attempt.intent.opId),
-  )
-  return Arr.isReadonlyArrayNonEmpty(incomplete)
-    ? incompleteState(session, incomplete)
-    : Option.match(open.rejected, {
-        onSome: (fromOpId) => new Rejected({ session, fromOpId }),
-        onNone: () => positionState(session, open.line),
-      })
-}
-
-/** Interrupted when the owner attested every incomplete attempt. */
-const incompleteState = (
-  session: OpenSession,
-  incomplete: ReadonlyArray<SessionAttempt>,
-): SessionState =>
-  Arr.every(incomplete, (attempt) => Option.isSome(attempt.endedByOwner))
-    ? new Interrupted({ session, incomplete })
-    : new AttemptIncomplete({ session, incomplete })
-
-/**
- * Awaiting a handoff after the attempt at the line's position, or open
- * with no attempt when the position is the open (dogfood-8b owner ruling
- * 4: the position, not the last attempt in the log).
- */
-const positionState = (session: OpenSession, line: SessionLine): SessionState =>
-  Option.getOrElse(
-    Option.flatMap(
-      Option.flatMap(line.position, (opId) =>
-        Arr.findFirst(
-          session.attempts,
-          (attempt) => attempt.intent.opId === opId,
-        ),
-      ),
-      awaitedAfter(session),
-    ),
-    (): SessionState => new OpenNoAttempt({ session }),
-  )
-
-/** The handoff awaited after a finished attempt. */
-const awaitedAfter = (session: OpenSession) => (attempt: SessionAttempt) =>
-  Option.map(attempt.finished, (finish) => {
-    const role = attempt.intent.step.role
-    return new AwaitingHandoff({
-      session,
-      opId: attempt.intent.opId,
-      role,
-      outcome: finish.outcome,
-      usable: usable(role, finish.outcome),
-    })
-  })
+  restoreStep(recordStep(attemptStep(open, event), event), event)

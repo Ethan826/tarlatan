@@ -87,7 +87,10 @@ const keyedByPath = (
   found: ObservedEntry,
 ): readonly [string, ObservedEntry] => [found.path, found]
 
-/** One entry's mismatches: a refused mode, a missing observation, or the checks for its kind. */
+/**
+ * One entry's mismatches: a refused mode, a missing observation, or the checks
+ * for its kind.
+ */
 const mismatchesOf =
   (byPath: ObservedByPath) =>
   (entry: TreeEntry): ReadonlyArray<SnapshotMismatch> =>
@@ -122,7 +125,10 @@ const linkChecks = (
     Match.orElse(() => [new KindMismatch({ entry, found })]),
   )
 
-/** A file entry: a regular file with the mode's executable bit and the entry's blob id. */
+/**
+ * A file entry: a regular file with the mode's executable bit and the entry's
+ * blob id.
+ */
 const regularChecks = (
   entry: TreeEntry,
   found: ObservedEntry,
@@ -135,7 +141,9 @@ const regularChecks = (
     Match.orElse(() => [new KindMismatch({ entry, found })]),
   )
 
-/** A mismatch when the file's executable bit disagrees with the entry's mode. */
+/**
+ * A mismatch when the file's executable bit disagrees with the entry's mode.
+ */
 const executableChecks = (
   entry: TreeEntry,
   executable: boolean,

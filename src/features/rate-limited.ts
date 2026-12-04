@@ -12,11 +12,8 @@ import { Array as Arr, Option, Schema } from "effect"
 import { RateLimited } from "../domain/outcomes.ts"
 import type { RateLimitedAttempt } from "../domain/rate-limited-attempt.ts"
 import { BackUpToOpen, type BackUpTarget } from "../domain/session.ts"
-import {
-  backUpTargets,
-  type LineAttempt,
-  type SessionLine,
-} from "./session-line.ts"
+import { backUpTargets } from "./session-line-targets.ts"
+import { type LineAttempt, type SessionLine } from "./session-line-model.ts"
 
 /**
  * The rate-limited attempt status reports for `line`: its last attempt
@@ -41,7 +38,10 @@ const standsOn =
   (attempt: LineAttempt): boolean =>
     Option.contains(line.position, attempt.opId)
 
-/** The report for `attempt` when its outcome is `RateLimited`; none for any other outcome or none yet. */
+/**
+ * The report for `attempt` when its outcome is `RateLimited`; none for any
+ * other outcome or none yet.
+ */
 const rateLimitedReport = (
   line: SessionLine,
   attempt: LineAttempt,
@@ -58,6 +58,9 @@ const rateLimitedReport = (
   )
 }
 
-/** The line's latest back-up target: the last usable attempt on the current line, or the open. */
+/**
+ * The line's latest back-up target: the last usable attempt on the current
+ * line, or the open.
+ */
 const latestTarget = (line: SessionLine): BackUpTarget =>
   Option.getOrElse(Arr.last(backUpTargets(line)), () => new BackUpToOpen())

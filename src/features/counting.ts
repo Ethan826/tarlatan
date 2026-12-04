@@ -46,7 +46,9 @@ export type RetirementRule = (
   snapshot: LedgerSnapshot,
 ) => boolean
 
-/** Whether `entry` is a retirement of `window` for `provider` covering `seq`. */
+/**
+ * Whether `entry` is a retirement of `window` for `provider` covering `seq`.
+ */
 const retires =
   (provider: Client, window: Window, seq: LedgerSeq) =>
   (entry: LedgerEntry): boolean =>

@@ -8,12 +8,11 @@
 // are allowed. Program judges what exists before it creates anything
 // (finding F5), creates only the missing subdirectories this judgment
 // names, and then asks again; nothing that exists is cleared or moved.
-import { Array as Arr, Match, Option, Result, Schema } from "effect"
+import { Array as Arr, Option, Result, Schema } from "effect"
 import {
   codexConfigHomeName,
   CodexEntryFound,
   type CodexEntryReading,
-  type CodexEntryUninspected,
   type CodexHomeReading,
   CodexHomeRefused,
   codexUserHomeName,
@@ -23,10 +22,11 @@ import {
   CodexPinUnverified,
   verifiedReviewProfile,
 } from "../domain/profiles.ts"
-import { privateHomeMode } from "./git-home.ts"
-
-/** The radix of a mode as the owner reads it. */
-const octal = 8
+import {
+  entryReasons,
+  presentReasons,
+  directoryReasons,
+} from "./codex-home-reasons.ts"
 
 /** The hard-link count of a file that no other path names. */
 const soleLink = 1
@@ -54,7 +54,10 @@ export interface CodexHomeCreation {
   readonly codex: Option.Option<string>
 }
 
-/** No directory of the Codex home failed to be created: status's judgment, which creates nothing. */
+/**
+ * No directory of the Codex home failed to be created: status's judgment, which
+ * creates nothing.
+ */
 export const nothingCreated: CodexHomeCreation = {
   root: Option.none(),
   home: Option.none(),
@@ -223,50 +226,3 @@ const prefixedWith =
   (label: string) =>
   (reason: string): string =>
     `${label} ${reason}`
-
-/**
- * The reasons the home's entries refuse it: each forbidden entry found,
- * then each whose presence could not be ruled out, naming the failure
- * (finding D9-REVIEW-8).
- */
-const entryReasons = (reading: CodexHomeReading): ReadonlyArray<string> =>
-  Arr.appendAll(
-    Arr.map(reading.planted, plantedReason),
-    Arr.map(reading.uninspected, uninspectedReason),
-  )
-
-/** The reason a forbidden entry refuses the home. */
-const plantedReason = (relative: string): string =>
-  `holds ${relative}, which the reviewer would load`
-
-/** The reason a forbidden entry that could not be inspected refuses the home. */
-const uninspectedReason = (uninspected: CodexEntryUninspected): string =>
-  `could not inspect ${uninspected.entry}, which the reviewer would load if present: ${uninspected.reason}`
-
-/** The reasons a directory that may still be created cannot be used: none when it is absent. */
-const presentReasons = (reading: CodexEntryReading): ReadonlyArray<string> =>
-  Schema.is(HomeAbsent)(reading) ? [] : directoryReasons(reading)
-
-/** Every reason one directory reading cannot be used. */
-const directoryReasons = (reading: CodexEntryReading): ReadonlyArray<string> =>
-  Match.valueTags(reading, {
-    HomeAbsent: () => ["is missing"],
-    HomeUnreadable: (failed) => [`is unreadable: ${failed.reason}`],
-    CodexEntryUnchecked: () => [
-      "was not inspected, since the directory above it is not a real one",
-    ],
-    CodexEntryFound: foundReasons,
-  })
-
-/** The reasons a found directory cannot be used; its entries are allowed. */
-const foundReasons = (found: CodexEntryFound): ReadonlyArray<string> =>
-  Arr.flatten([
-    found.link ? ["is a symbolic link"] : [],
-    !found.link && !found.directory ? ["is not a directory"] : [],
-    found.ownerUid === found.userUid
-      ? []
-      : [`is owned by uid ${String(found.ownerUid)}, not tarlatan's`],
-    found.mode === privateHomeMode
-      ? []
-      : [`has mode ${found.mode.toString(octal)}, not 700`],
-  ])

@@ -36,8 +36,9 @@ export class CancelOrphan extends Schema.TaggedClass<CancelOrphan>()(
   },
 ) {}
 
+const chargeFromFinishedClass = Schema.TaggedClass<ChargeFromFinished>()
 /** Charge a grant whose step finished, at its estimate. */
-export class ChargeFromFinished extends Schema.TaggedClass<ChargeFromFinished>()(
+export class ChargeFromFinished extends chargeFromFinishedClass(
   "ChargeFromFinished",
   {
     grantId: GrantId,
@@ -46,12 +47,13 @@ export class ChargeFromFinished extends Schema.TaggedClass<ChargeFromFinished>()
   },
 ) {}
 
+const chargeFromOwnerEndedClass = Schema.TaggedClass<ChargeFromOwnerEnded>()
 /**
  * Charge a grant whose step the owner attested as ended, at its estimate,
  * with the attestation's `endedAt`. No `Finished` or outcome is
  * written for the step.
  */
-export class ChargeFromOwnerEnded extends Schema.TaggedClass<ChargeFromOwnerEnded>()(
+export class ChargeFromOwnerEnded extends chargeFromOwnerEndedClass(
   "ChargeFromOwnerEnded",
   {
     grantId: GrantId,
@@ -91,7 +93,10 @@ const ownerEndedOf = (
     (ended) => ended.opId === opId && ended.grantId === grantId,
   )
 
-/** The charge for a step with no `Finished`: only once the owner attested its end. */
+/**
+ * The charge for a step with no `Finished`: only once the owner attested its
+ * end.
+ */
 const ownerEndedCharge = (
   log: ReadonlyArray<ProjectEvent>,
   view: GrantView,

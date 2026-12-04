@@ -44,7 +44,10 @@ export interface WindowPeriod {
   readonly earlier: ReadonlyArray<LedgerSeq>
 }
 
-/** A new period numbered `periodSeq`, with `reading` as its only member and highest reading. */
+/**
+ * A new period numbered `periodSeq`, with `reading` as its only member and
+ * highest reading.
+ */
 const opened = (periodSeq: PeriodSeq, reading: Observation): WindowPeriod => ({
   periodSeq,
   resetsAt: reading.resetsAt,

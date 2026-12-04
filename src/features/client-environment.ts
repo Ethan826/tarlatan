@@ -19,19 +19,30 @@ const gitPrefix = "GIT_"
  */
 const reviewerDroppedPrefixes = ["CODEX_", "OPENAI_"] as const
 
-/** The client's variable for its default Bash timeout (probe 1, the pinned 2.1.331). */
+/**
+ * The client's variable for its default Bash timeout (probe 1, the pinned
+ * 2.1.331).
+ */
 const bashDefaultTimeoutVariable = "BASH_DEFAULT_TIMEOUT_MS"
 
-/** The client's variable for its longest Bash timeout, which a launch with test commands drops. */
+/**
+ * The client's variable for its longest Bash timeout, which a launch with test
+ * commands drops.
+ */
 const bashMaxTimeoutVariable = "BASH_MAX_TIMEOUT_MS"
 
-/** The default Bash timeout with test commands: the client's maximum, 600 seconds, in milliseconds. */
+/**
+ * The default Bash timeout with test commands: the client's maximum, 600
+ * seconds, in milliseconds.
+ */
 const bashDefaultTimeoutMillis = "600000"
 
 /** The prefixes of Node's and Bun's own switches (dogfood-11 ruling 4). */
 const runtimeSwitchPrefixes = ["NODE_", "BUN_"] as const
 
-/** The paths the reviewer's environment points at (dogfood-9 owner ruling 4). */
+/**
+ * The paths the reviewer's environment points at (dogfood-9 owner ruling 4).
+ */
 export interface ReviewerHomes {
   /** The reviewer's `HOME`: `<stateDir>/codex-home/home`. */
   readonly home: string
@@ -91,7 +102,9 @@ export const withoutRuntimeSwitches = (
 ): Readonly<Record<string, string>> =>
   Record.filter(environment, isNotRuntimeSwitch)
 
-/** Whether a variable, by its name, is not one of Node's or Bun's own switches. */
+/**
+ * Whether a variable, by its name, is not one of Node's or Bun's own switches.
+ */
 const isNotRuntimeSwitch = (_value: string, name: string): boolean =>
   !Arr.some(runtimeSwitchPrefixes, isPrefixOf(name))
 
@@ -99,7 +112,9 @@ const isNotRuntimeSwitch = (_value: string, name: string): boolean =>
 const isNotGitVariable = (_value: string, name: string): boolean =>
   !String.startsWith(gitPrefix)(name)
 
-/** Whether a variable, by its name, is neither Codex's nor the OpenAI client's. */
+/**
+ * Whether a variable, by its name, is neither Codex's nor the OpenAI client's.
+ */
 const isNotCodexVariable = (_value: string, name: string): boolean =>
   !Arr.some(reviewerDroppedPrefixes, isPrefixOf(name))
 

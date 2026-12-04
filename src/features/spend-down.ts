@@ -16,6 +16,7 @@ import { Array as Arr, Option, Schema } from "effect"
 import type { Client } from "../domain/clients.ts"
 import type { LedgerSeq, PeriodSeq } from "../domain/ids.ts"
 import {
+  type LedgerEntry,
   type LedgerSnapshot,
   SpendDown,
   SpendDownCanceled,
@@ -108,7 +109,9 @@ export const capFor =
       },
     )
 
-/** Whether rule 2 is skipped for the window: only under a loosening spend-down. */
+/**
+ * Whether rule 2 is skipped for the window: only under a loosening spend-down.
+ */
 export const skipsAllocations = (
   snapshot: LedgerSnapshot,
   provider: Client,
@@ -132,6 +135,31 @@ export const spendDownAccepted = (
 ): boolean => usable && Option.isNone(active)
 
 /**
+ * The latest loosening spend-down of `provider` on `window` in the period
+ * `current` that is not canceled, once the wall clock has reached the
+ * period's reset time; none otherwise.
+ */
+const expiredSpendDown = (
+  snapshot: LedgerSnapshot,
+  provider: Client,
+  window: Window,
+  current: PeriodRef,
+  now: number,
+  policy: Policy,
+): Option.Option<LedgerEntry> =>
+  Arr.findLast(
+    snapshot.entries,
+    (entry) =>
+      Schema.is(SpendDown)(entry.row) &&
+      entry.row.provider === provider &&
+      entry.row.window === window &&
+      entry.row.periodSeq === current.periodSeq &&
+      loosens(entry.row, policy) &&
+      pastReset(current, now) &&
+      !isCanceled(snapshot, entry.seq),
+  )
+
+/**
  * The cancel rows to write for `provider`'s loosening spend-downs whose
  * period's reset time the wall clock has reached: each active one, in
  * every policy window, ended with cause `resetPassed`. Written once,
@@ -147,17 +175,7 @@ export const spendDownsToExpire = (
   Arr.flatMap(policy.providers[provider].windows, ({ window }) =>
     Option.match(
       Option.flatMap(periodOf(window), (current) =>
-        Arr.findLast(
-          snapshot.entries,
-          (entry) =>
-            Schema.is(SpendDown)(entry.row) &&
-            entry.row.provider === provider &&
-            entry.row.window === window &&
-            entry.row.periodSeq === current.periodSeq &&
-            loosens(entry.row, policy) &&
-            pastReset(current, now) &&
-            !isCanceled(snapshot, entry.seq),
-        ),
+        expiredSpendDown(snapshot, provider, window, current, now, policy),
       ),
       {
         onNone: () => [],

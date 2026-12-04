@@ -22,17 +22,17 @@ import {
   TaskNotReviewed,
 } from "../domain/task-rulings.ts"
 import {
-  reviewsOfPath,
-  type TaskReviewEntry,
-  taskReviewsIn,
-  usableTaskReview,
-} from "./task-review.ts"
-import {
   copiedRulings,
   rulingsInForce,
   settledByRulings,
   taskRulingsOfPath,
 } from "./task-rulings.ts"
+import {
+  reviewsOfPath,
+  type TaskReviewEntry,
+  taskReviewsIn,
+  usableTaskReview,
+} from "./task-review-log.ts"
 
 /** A task review with its record: what a check or a `--settles` reads of it. */
 export interface RecordedTaskReview {
@@ -52,6 +52,32 @@ export interface TaskCheckInput {
   /** The configuration's `taskReview.required`. */
   readonly required: boolean
 }
+
+/**
+ * The `TaskReviewChecked` fact for `input`: the usable `review` if any, and
+ * the findings of it that no ruling in `inForce` settles.
+ */
+const checkOf = (
+  input: TaskCheckInput,
+  review: Option.Option<RecordedTaskReview>,
+  inForce: ReadonlyArray<TaskRulingAdded>,
+): TaskReviewChecked =>
+  new TaskReviewChecked({
+    sessionId: input.sessionId,
+    taskPath: input.taskPath,
+    taskSha256: input.taskSha256,
+    review: Option.map(review, (found) => ({
+      opId: found.recorded.opId,
+      headRevision: found.entry.intended.headRevision,
+      outcome: found.recorded.outcome,
+    })),
+    headNow: input.headNow,
+    required: input.required,
+    unsettled: Option.getOrElse(
+      Option.map(review, (found) => unsettledOf(found, inForce)),
+      () => [],
+    ),
+  })
 
 /**
  * What `session open` appends for its task (dogfood-18 owner ruling 4):
@@ -154,22 +180,7 @@ export const taskReviewCheck = (
     Arr.isReadonlyArrayNonEmpty(
       reviewsOfPath(taskReviewsIn(events), input.taskPath),
     ) || Arr.isReadonlyArrayNonEmpty(taskRulingsOfPath(events, input.taskPath))
-  const check = new TaskReviewChecked({
-    sessionId: input.sessionId,
-    taskPath: input.taskPath,
-    taskSha256: input.taskSha256,
-    review: Option.map(review, (found) => ({
-      opId: found.recorded.opId,
-      headRevision: found.entry.intended.headRevision,
-      outcome: found.recorded.outcome,
-    })),
-    headNow: input.headNow,
-    required: input.required,
-    unsettled: Option.getOrElse(
-      Option.map(review, (found) => unsettledOf(found, inForce)),
-      () => [],
-    ),
-  })
+  const check = checkOf(input, review, inForce)
   const outcome: TaskCheckOutcome = {
     copies: copiedRulings(inForce, input.sessionId),
     check: hasHistory || input.required ? Option.some(check) : Option.none(),

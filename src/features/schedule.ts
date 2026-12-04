@@ -24,7 +24,7 @@ import { TrancheId } from "../domain/ids.ts"
 import { ChangesRequested, type StepOutcome } from "../domain/outcomes.ts"
 import { Role, type RoleClients, Roles } from "../domain/roles.ts"
 import { Window } from "../domain/window.ts"
-import type { QueueEntry } from "./review-queue.ts"
+import { type QueueEntry } from "./review-queue.ts"
 
 /** The kinds of step the scheduler can launch. */
 export const CandidateKinds = {
@@ -70,8 +70,9 @@ export class RefusedByPacing extends Schema.TaggedClass<RefusedByPacing>()(
     windows: Schema.Array(Window),
   },
 ) {}
+const refusedByAllocationClass = Schema.TaggedClass<RefusedByAllocation>()
 /** Rule 2 (allocations) refuses the candidate. */
-export class RefusedByAllocation extends Schema.TaggedClass<RefusedByAllocation>()(
+export class RefusedByAllocation extends refusedByAllocationClass(
   "RefusedByAllocation",
   {},
 ) {}

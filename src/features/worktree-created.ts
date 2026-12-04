@@ -19,7 +19,9 @@ export interface RequestedWorktree {
 export interface FoundWorktree {
   /** `rev-parse --show-toplevel`, symlinks resolved by git. */
   readonly toplevel: string
-  /** `rev-parse --symbolic-full-name HEAD`: a full ref, or `HEAD` when detached. */
+  /**
+   * `rev-parse --symbolic-full-name HEAD`: a full ref, or `HEAD` when detached.
+   */
   readonly headRef: string
 }
 

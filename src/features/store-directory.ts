@@ -53,7 +53,9 @@ export const judgeStoreDirectory = (
     StoreDirectoryFound: foundAction(path),
   })
 
-/** A found entry: a real directory is used; a link or anything else is refused. */
+/**
+ * A found entry: a real directory is used; a link or anything else is refused.
+ */
 const foundAction =
   (path: string) =>
   (
@@ -119,7 +121,10 @@ export const judgeCreatedStoreDirectory = (
       }),
   })
 
-/** The reading after a creation: a real directory passes; a path still empty is refused for `stillEmpty`. */
+/**
+ * The reading after a creation: a real directory passes; a path still empty is
+ * refused for `stillEmpty`.
+ */
 const judgedAfterCreation = (
   path: string,
   reading: StoreDirectoryReading,

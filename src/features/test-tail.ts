@@ -8,10 +8,16 @@ import { Array as Arr, Number, Option, String, pipe } from "effect"
 import { printable } from "../domain/printable.ts"
 import { testLimits } from "../domain/test-runs.ts"
 
-/** The prefix of each line of output `tl-test` prints, so no output line reads as a verdict (A9). */
+/**
+ * The prefix of each line of output `tl-test` prints, so no output line reads
+ * as a verdict (A9).
+ */
 const outputPrefix = "| "
 
-/** What each printed output line adds to its text, in bytes: the prefix and the line break, both ASCII. */
+/**
+ * What each printed output line adds to its text, in bytes: the prefix and the
+ * line break, both ASCII.
+ */
 const lineOverheadBytes = String.length(outputPrefix) + 1
 
 /** The first code point UTF-8 writes in two bytes. */
@@ -89,7 +95,10 @@ const withinBytes =
     )
   }
 
-/** The end of `line` that fits `budget` bytes of UTF-8, cut between characters; empty when none fits. */
+/**
+ * The end of `line` that fits `budget` bytes of UTF-8, cut between characters;
+ * empty when none fits.
+ */
 const lastBytes = (line: string, budget: number): string => {
   const characters = Arr.fromIterable(line)
   const count = countWithin(
@@ -115,7 +124,10 @@ const addCost = (total: number, cost: number): number => total + cost
 const byteLength = (text: string): number =>
   Number.sumAll(Arr.map(Arr.fromIterable(text), characterBytes))
 
-/** The bytes of one character in UTF-8: one, plus one for each start its code point reaches. */
+/**
+ * The bytes of one character in UTF-8: one, plus one for each start its code
+ * point reaches.
+ */
 const characterBytes = (character: string): number =>
   pipe(
     String.codePointAt(0)(character),
