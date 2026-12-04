@@ -459,6 +459,22 @@ launch fails; owner, 2026-12-04). The live data point for Pinnule's two-`result`
 report: correction 3's stream ended with a $0.0087 `result` after the
 $2.62 one; tarlatan's handoff was still the real report.
 
+## Follow-ups from dogfood-18 (owner, 2026-12-04)
+
+- `task ruling add` resolves the configured ledger directory while
+  comparing the target binding, so a ledger directory whose ancestor
+  lost search permission stops it (review 4, F1). Decide between
+  comparing the binding and running on the recorded target as
+  `step-ended` does.
+- `tl next` on a brand-new configuration with no project log reports
+  `NextStateMissing` instead of listing `task ruling add`, which can
+  create the log (review 5, F1).
+- The CLI test of `session open`'s stderr checks one unsettled id;
+  check both in the case with two (review 5, F2).
+- Production capabilities passed point-free to `Effect.forEach` receive
+  the index too; `warn` and `show` now take exactly one line (R1). A
+  lint or review rule for other variadic functions used as callbacks.
+
 ## Staging and releases (owner, 2026-11-24)
 
 Three streams share the owner's attention and the usage windows:

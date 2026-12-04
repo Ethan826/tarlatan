@@ -3184,3 +3184,28 @@ no-write guarantee is session open's own; blank task-ruling text is a
 usage error; an oversized brief from copied rulings keeps today's
 launch failure (filed); the coordinator takes the README humanizer
 pass. The owner chose to go to the launch after the second review.
+
+The owner approved the launch. Session `mx8zcllg-59aw3n` on f5a502f.
+Implement ($24.53). The owner's check failed three CLI tests: each
+stderr line of the new check ended in its index, because production's
+`warn` was `Console.error` itself and `Effect.forEach` passed the index;
+with the owner's approval the coordinator made `warn` and `show` print
+exactly one line (R1); the check passed (3,519 tests). Review 1: one
+major (the task-review brief put the denial section before the rulings,
+against ruling 3), six minor; correction 1 ($3.85). The check failed on
+a stale assertion of the old unquoted settled ids; coordinator fix with
+the owner's approval (R2). Review 2: five minor; correction 2 ($1.38).
+Review 3: three minor (a doubled escape in `task status`'s settled ids,
+two tests); a standing grant; correction 3 ($0.91). The check failed on
+a test assertion that contradicted the next line; coordinator fix (R3),
+and the owner made such one-line test fixes standing (recorded, then
+reported). Review 4: one major (`task ruling add`'s narrow path still
+resolves the configured ledger directory while comparing the target
+binding), two minor; the owner overruled the major and filed it; the
+second standing grant; correction 4 ($0.43). Review 5: two minor (`tl
+next` on a brand-new configuration with no log; a CLI test of two
+unsettled ids on stderr), overruled by the owner and filed. The
+coordinator took ruling 16's README pass (one sentence made exact). The
+owner's check passed (3,525 tests). Closed finished; committed as
+e6fbeb8. About $31 of Claude and five Codex reviews, plus two task
+reviews.
