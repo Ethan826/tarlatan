@@ -19,33 +19,39 @@ const tree = "a1dffc7a64c0b2d395484bf452e9aeb1da3a18f2"
 const exited0 = (stdout: string) => ({ exitCode: 0, stdout, stderr: "" })
 
 describe("decodeTreeRun", () => {
-  it("decodes each NUL-terminated record, with tabs, spaces and newlines in the path kept", () => {
-    const stdout = `100644 blob ${blob}\ta b\tc\nd\x00040000 tree ${tree}\tsub\x00160000 commit ${blob}\tmod\x00`
-    expect(decodeTreeRun(exited0(stdout))).toEqual(
-      new TreeEntries({
-        entries: [
-          {
-            mode: "100644",
-            type: TreeEntryTypes.Blob,
-            object: Revision.make(blob),
-            path: "a b\tc\nd",
-          },
-          {
-            mode: "040000",
-            type: TreeEntryTypes.Tree,
-            object: Revision.make(tree),
-            path: "sub",
-          },
-          {
-            mode: "160000",
-            type: TreeEntryTypes.Commit,
-            object: Revision.make(blob),
-            path: "mod",
-          },
-        ],
-      }),
-    )
-  })
+  it(
+    "decodes each NUL-terminated record, with tabs, spaces and newlines in " +
+      "the path kept",
+    () => {
+      const stdout =
+        `100644 blob ${blob}\ta b\tc\nd\x00040000 tree ` +
+        `${tree}\tsub\x00160000 commit ${blob}\tmod\x00`
+      expect(decodeTreeRun(exited0(stdout))).toEqual(
+        new TreeEntries({
+          entries: [
+            {
+              mode: "100644",
+              type: TreeEntryTypes.Blob,
+              object: Revision.make(blob),
+              path: "a b\tc\nd",
+            },
+            {
+              mode: "040000",
+              type: TreeEntryTypes.Tree,
+              object: Revision.make(tree),
+              path: "sub",
+            },
+            {
+              mode: "160000",
+              type: TreeEntryTypes.Commit,
+              object: Revision.make(blob),
+              path: "mod",
+            },
+          ],
+        }),
+      )
+    },
+  )
 
   it("decodes empty output as no entries", () => {
     expect(decodeTreeRun(exited0(""))).toEqual(new TreeEntries({ entries: [] }))
@@ -67,7 +73,8 @@ describe("decodeTreeRun", () => {
     "a missing final NUL": `100644 blob ${blob}\ta`,
     "an empty record": `100644 blob ${blob}\ta\x00\x00`,
     "an unknown type": `100644 blobby ${blob}\ta\x00`,
-    "tarlatan's own name for a type, which git never prints": `100644 ${TreeEntryTypes.Blob} ${blob}\ta\x00`,
+    ["tarlatan's own name for a type, " + "which git never prints"]:
+      `100644 ${TreeEntryTypes.Blob} ${blob}\ta\x00`,
     "a short mode": `10644 blob ${blob}\ta\x00`,
     "a non-octal mode": `100648 blob ${blob}\ta\x00`,
     "a short object id": `100644 blob ${blob.slice(1)}\ta\x00`,

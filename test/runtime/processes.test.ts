@@ -43,7 +43,8 @@ const withTemporaryDirectory = <A, E>(
  */
 const listingMillis = 15_000
 
-/** A shell loop that runs until the file named by its first argument exists, or ends on its own after this file's time budget. */
+/** A shell loop that runs until the file named by its first argument exists, or
+ * ends on its own after this file's time budget. */
 const waitForRelease = boundedReleaseLoop(listingMillis)
 
 /** Writes an executable script at `path`. */

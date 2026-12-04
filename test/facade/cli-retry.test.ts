@@ -10,6 +10,11 @@ import {
   usage,
 } from "../../src/facade/cli-arguments.ts"
 
+const grantHint = new RegExp(
+  /status, step-ended <opId> --grant <grantId>,/.source +
+    / then session close --interrupted/.source,
+)
+
 const config = ["--config", "/etc/tarlatan.json"]
 
 const parsed = (...words: ReadonlyArray<string>) =>
@@ -71,10 +76,12 @@ describe("retry", () => {
     ).toBe(true)
   })
 
-  it("is named in the usage text, beside the owner's rule for a launch that does not return", () => {
-    expect(usage).toContain("retry --note <reason> --attest")
-    expect(usage).toMatch(
-      /status, step-ended <opId> --grant <grantId>, then session close --interrupted/,
-    )
-  })
+  it(
+    "is named in the usage text, beside the owner's rule for a launch that " +
+      "does not return",
+    () => {
+      expect(usage).toContain("retry --note <reason> --attest")
+      expect(usage).toMatch(grantHint)
+    },
+  )
 })

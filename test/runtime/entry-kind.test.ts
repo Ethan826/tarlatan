@@ -66,7 +66,8 @@ const expectedKind = (fileType: number): EntryKind =>
 const isPosixFileType = (fileType: number) =>
   posixKinds.some(([bits]) => bits === fileType)
 
-/** Checks that `fileType` decodes to its expected kind with no other bits, a file's usual ones and all of them. */
+/** Checks that `fileType` decodes to its expected kind with no other bits, a
+ * file's usual ones and all of them. */
 const expectDecodedWithAnyOtherBits = (fileType: number) => {
   for (const bits of [0, 0o644, everyOtherBit]) {
     expect(entryKindOf(fileType | bits)).toEqual(expectedKind(fileType))

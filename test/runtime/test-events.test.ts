@@ -43,7 +43,8 @@ const endingSignals = [
 /** The holder's list, read as names. */
 const ignored: ReadonlyArray<string> = holderIgnoredSignals
 
-/** Signals no process can catch, and those whose default action leaves a process running. */
+/** Signals no process can catch, and those whose default action leaves a
+ * process running. */
 const neverIgnored = [
   "SIGKILL",
   "SIGSTOP",
@@ -54,7 +55,8 @@ const neverIgnored = [
   "SIGINFO",
 ]
 
-/** The fault signals, which keep their default action in the holder (the owner's ruling R4(c)). */
+/** The fault signals, which keep their default action in the holder (the
+ * owner's ruling R4(c)). */
 const faultSignals = ["SIGSEGV", "SIGBUS", "SIGFPE", "SIGILL"]
 
 describe("the platform's signal numbers (F5 of correction 2)", () => {
@@ -66,23 +68,35 @@ describe("the platform's signal numbers (F5 of correction 2)", () => {
 })
 
 describe("the signals the holder ignores (F1 of correction 2)", () => {
-  it("cover every catchable signal of this platform that would end or stop it", () => {
-    const present = endingSignals.filter(
-      (signal) => signal in platformSignalNumbers,
-    )
-    expect(present.length).toBeGreaterThanOrEqual(15)
-    expect(present.filter((signal) => !ignored.includes(signal))).toEqual([])
-  })
+  it(
+    "cover every catchable signal of this platform that would end or stop " +
+      "it",
+    () => {
+      const present = endingSignals.filter(
+        (signal) => signal in platformSignalNumbers,
+      )
+      expect(present.length).toBeGreaterThanOrEqual(15)
+      expect(present.filter((signal) => !ignored.includes(signal))).toEqual([])
+    },
+  )
 
-  it("leave out the signals no process can catch and those that leave it running", () => {
-    expect(ignored.filter((signal) => neverIgnored.includes(signal))).toEqual(
-      [],
-    )
-  })
+  it(
+    "leave out the signals no process can catch and those that leave it " +
+      "running",
+    () => {
+      expect(ignored.filter((signal) => neverIgnored.includes(signal))).toEqual(
+        [],
+      )
+    },
+  )
 
-  it("leave the fault signals at their default action (R4(c), F2 of correction 3)", () => {
-    expect(ignored.filter((signal) => faultSignals.includes(signal))).toEqual(
-      [],
-    )
-  })
+  it(
+    "leave the fault signals at their default action (R4(c), F2 of " +
+      "correction 3)",
+    () => {
+      expect(ignored.filter((signal) => faultSignals.includes(signal))).toEqual(
+        [],
+      )
+    },
+  )
 })

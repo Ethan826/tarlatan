@@ -59,11 +59,14 @@ const correctInput = {
 
 /** Every fact ruling 10 requires in the implement and correct briefs. */
 const requiredFacts = [
-  "`unit`: files matching `test/**/*.test.ts`, `lint-fixtures/**/*.test.ts`; time limit 120 s; at most 50 files per run (maxFiles 50).",
+  "`unit`: files matching `test/**/*.test.ts`, `lint-fixtures/**/*.test.ts`; " +
+    "time limit 120 s; at most 50 files per run (maxFiles 50).",
   `Call: \`${launcher} unit <file>...\``,
-  "`script`: files matching `test/*.test.mjs`; time limit 60 s; at most 1 files per run (maxFiles 1).",
+  "`script`: files matching `test/*.test.mjs`; time limit 60 s; at most 1 " +
+    "files per run (maxFiles 1).",
   `Call: \`${launcher} script <file>...\``,
-  "A run is your own feedback, not a gate, and tl-test's argument check is not a security boundary.",
+  "A run is your own feedback, not a gate, and tl-test's argument check is " +
+    "not a security boundary.",
   "Read the result line tl-test prints last, not which files ran",
   "Give the Bash tool its maximum timeout, 600000 ms.",
   "(maxFiles 1) takes one file.",
@@ -113,26 +116,31 @@ describe("the briefs with test commands (dogfood-11 ruling 10)", () => {
     },
   )
 
-  it("the review brief carries the unverified-claims sentence only when asked", () => {
-    const input = {
-      task: "T.\n",
-      rulings: [],
-      tree,
-      baseRevision: base,
-      changedPaths: [],
-      lastHandoff: "Ran the tests: all PASSED.",
-      coverage: snapshotCoverage,
-    }
-    const plain = reviewBrief(input)
-    expect(reviewBrief({ ...input, testClaims: false })).toBe(plain)
-    expect(plain).not.toContain(testClaimsUnverified)
-    const claimed = reviewBrief({ ...input, testClaims: true })
-    expect(claimed).toContain(
-      `Ran the tests: all PASSED.\n\n${testClaimsUnverified}\n\n## If something is denied\n`,
-    )
-    expect(claimed.indexOf(testClaimsUnverified)).toBeLessThan(
-      claimed.indexOf("## Your reply"),
-    )
-    expect(claimed.replace(`\n\n${testClaimsUnverified}`, "")).toBe(plain)
-  })
+  it(
+    "the review brief carries the unverified-claims sentence only when " +
+      "asked",
+    () => {
+      const input = {
+        task: "T.\n",
+        rulings: [],
+        tree,
+        baseRevision: base,
+        changedPaths: [],
+        lastHandoff: "Ran the tests: all PASSED.",
+        coverage: snapshotCoverage,
+      }
+      const plain = reviewBrief(input)
+      expect(reviewBrief({ ...input, testClaims: false })).toBe(plain)
+      expect(plain).not.toContain(testClaimsUnverified)
+      const claimed = reviewBrief({ ...input, testClaims: true })
+      expect(claimed).toContain(
+        `Ran the tests: all PASSED.\n\n${testClaimsUnverified}\n\n## If ` +
+          `something is denied\n`,
+      )
+      expect(claimed.indexOf(testClaimsUnverified)).toBeLessThan(
+        claimed.indexOf("## Your reply"),
+      )
+      expect(claimed.replace(`\n\n${testClaimsUnverified}`, "")).toBe(plain)
+    },
+  )
 })

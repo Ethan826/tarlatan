@@ -20,7 +20,8 @@ const tree = Revision.make("4b825dc642cb6eb9a060e54bf8d69288fbee4904")
 const base = Revision.make("78981922613b2afb6025042ff6bd878ac1994e85")
 const id = (n: number) => RulingId.make(`R${String(n)}`)
 
-/** R1 superseded by R3; R2 plain, over two lines; R3 superseding R1 and superseded by R4; R4 superseding R3. */
+/** R1 superseded by R3; R2 plain, over two lines; R3 superseding R1 and
+ * superseded by R4; R4 superseding R3. */
 const rulings: ReadonlyArray<Ruling> = [
   {
     id: id(1),
@@ -48,7 +49,8 @@ const rulings: ReadonlyArray<Ruling> = [
   },
 ]
 
-/** The section every brief gives for `rulings`, between the task and the next section. */
+/** The section every brief gives for `rulings`, between the task and the next
+ * section. */
 const section =
   "## Owner rulings\n\n" +
   "R1 (superseded by R3): Keep the greeting short.\n\n" +
@@ -57,7 +59,8 @@ const section =
   "R4 (supersedes R3): Two sentences at most."
 
 const settles =
-  "A ruling settles its point. A finding that contradicts a ruling must cite the ruling's id " +
+  "A ruling settles its point. A finding that contradicts a ruling must cite " +
+  "the ruling's id " +
   "and say why the ruling does not cover the case, or be left out."
 
 const implement = implementBrief({
@@ -84,54 +87,75 @@ const correct = correctBrief({
 })
 
 describe("the Owner rulings section", () => {
-  it("in the implement brief, lists every ruling with its marks right after the task", () => {
-    expect(implement).toContain(
-      `## Task\n\nAdd a greeting.\n\n${section}\n\n## What to do\n`,
-    )
-  })
+  it(
+    "in the implement brief, lists every ruling with its marks right after " +
+      "the task",
+    () => {
+      expect(implement).toContain(
+        `## Task\n\nAdd a greeting.\n\n${section}\n\n## What to do\n`,
+      )
+    },
+  )
 
-  it("in the review brief, lists every ruling, then the sentence that a ruling settles its point", () => {
-    expect(review).toContain(
-      `## Task\n\nAdd a greeting.\n\n${section}\n\n${settles}\n\n## Changed paths\n`,
-    )
-  })
+  it(
+    "in the review brief, lists every ruling, then the sentence that a " +
+      "ruling settles its point",
+    () => {
+      expect(review).toContain(
+        `## Task\n\nAdd a greeting.\n\n${section}\n\n${settles}\n\n## ` +
+          `Changed paths\n`,
+      )
+    },
+  )
 
-  it("in the correct brief, lists every ruling with its marks right after the task", () => {
-    expect(correct).toContain(
-      `## Task\n\nAdd a greeting.\n\n${section}\n\n## Findings to address\n`,
-    )
-  })
+  it(
+    "in the correct brief, lists every ruling with its marks right after " +
+      "the task",
+    () => {
+      expect(correct).toContain(
+        `## Task\n\nAdd a greeting.\n\n${section}\n\n## Findings to address\n`,
+      )
+    },
+  )
 
-  it("says None. in every brief when there is no ruling, and the review brief still adds the sentence", () => {
-    const none = "## Owner rulings\n\nNone.\n\n"
-    expect(
-      implementBrief({ task: "T.\n", rulings: [], checkCommands: [] }),
-    ).toContain(`${none}## What to do`)
-    expect(
-      reviewBrief({
-        task: "T.\n",
-        rulings: [],
-        tree,
-        baseRevision: base,
-        changedPaths: [],
-        lastHandoff: "",
-        coverage: snapshotCoverage,
-      }),
-    ).toContain(`${none}${settles}\n\n## Changed paths`)
-    expect(
-      correctBrief({
-        task: "T.\n",
-        rulings: [],
-        findingsFile: "F.\n",
-        priorHandoff: "",
-        tree,
-        checkCommands: [],
-      }),
-    ).toContain(`${none}## Findings to address`)
-  })
+  it(
+    "says None. in every brief when there is no ruling, and the review " +
+      "brief still adds the sentence",
+    () => {
+      const none = "## Owner rulings\n\nNone.\n\n"
+      expect(
+        implementBrief({ task: "T.\n", rulings: [], checkCommands: [] }),
+      ).toContain(`${none}## What to do`)
+      expect(
+        reviewBrief({
+          task: "T.\n",
+          rulings: [],
+          tree,
+          baseRevision: base,
+          changedPaths: [],
+          lastHandoff: "",
+          coverage: snapshotCoverage,
+        }),
+      ).toContain(`${none}${settles}\n\n## Changed paths`)
+      expect(
+        correctBrief({
+          task: "T.\n",
+          rulings: [],
+          findingsFile: "F.\n",
+          priorHandoff: "",
+          tree,
+          checkCommands: [],
+        }),
+      ).toContain(`${none}## Findings to address`)
+    },
+  )
 
-  it("the implement and correct briefs carry no sentence about findings and rulings", () => {
-    expect(implement).not.toContain(settles)
-    expect(correct).not.toContain(settles)
-  })
+  it(
+    "the implement and correct briefs carry no sentence about findings and " +
+      "rulings",
+    () => {
+      expect(implement).not.toContain(settles)
+      expect(correct).not.toContain(settles)
+    },
+  )
 })

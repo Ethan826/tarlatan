@@ -46,16 +46,19 @@ describe("ruling add", () => {
     ).toEqual(Result.succeed(superseding))
   })
 
-  it("keeps the text as given, line breaks and surrounding spaces included", () => {
-    expect(parsed("ruling", "add", "--text", "  First.\nSecond.\n")).toEqual(
-      Result.succeed(
-        new RecordRuling({
-          text: "  First.\nSecond.\n",
-          supersedes: Option.none(),
-        }),
-      ),
-    )
-  })
+  it(
+    "keeps the text as given, line breaks and surrounding spaces " + "included",
+    () => {
+      expect(parsed("ruling", "add", "--text", "  First.\nSecond.\n")).toEqual(
+        Result.succeed(
+          new RecordRuling({
+            text: "  First.\nSecond.\n",
+            supersedes: Option.none(),
+          }),
+        ),
+      )
+    },
+  )
 
   it("refuses an empty or blank text, and a missing one", () => {
     expect(usageMessage("ruling", "add", "--text", "")).toEqual(
@@ -69,24 +72,27 @@ describe("ruling add", () => {
     )
   })
 
-  it("refuses a --supersedes that is not a ruling id, and an unknown flag", () => {
-    expect(
-      Option.isSome(
-        usageMessage("ruling", "add", "--text", "T.", "--supersedes", "F1"),
-      ),
-    ).toBe(true)
-    expect(
-      Option.isSome(
-        usageMessage("ruling", "add", "--text", "T.", "--supersedes", "R0"),
-      ),
-    ).toBe(true)
-    expect(
-      Option.isSome(
-        usageMessage("ruling", "add", "--text", "T.", "--note", "x"),
-      ),
-    ).toBe(true)
-    expect(Option.isSome(usageMessage("ruling", "--text", "T."))).toBe(true)
-  })
+  it(
+    "refuses a --supersedes that is not a ruling id, and an unknown " + "flag",
+    () => {
+      expect(
+        Option.isSome(
+          usageMessage("ruling", "add", "--text", "T.", "--supersedes", "F1"),
+        ),
+      ).toBe(true)
+      expect(
+        Option.isSome(
+          usageMessage("ruling", "add", "--text", "T.", "--supersedes", "R0"),
+        ),
+      ).toBe(true)
+      expect(
+        Option.isSome(
+          usageMessage("ruling", "add", "--text", "T.", "--note", "x"),
+        ),
+      ).toBe(true)
+      expect(Option.isSome(usageMessage("ruling", "--text", "T."))).toBe(true)
+    },
+  )
 })
 
 describe("overrule", () => {
@@ -104,26 +110,30 @@ describe("overrule", () => {
     )
   })
 
-  it("reads a qualified id as the review's op and the rest, split at the first colon", () => {
-    expect(parsed("overrule", "op-7:F2", "--note", "Why.")).toEqual(
-      Result.succeed(
-        new OverruleFinding({
-          findingId: "F2",
-          note: "Why.",
-          reviewOpId: Option.some(OpId.make("op-7")),
-        }),
-      ),
-    )
-    expect(parsed("overrule", "op-7:R2:F1", "--note", "Why.")).toEqual(
-      Result.succeed(
-        new OverruleFinding({
-          findingId: "R2:F1",
-          note: "Why.",
-          reviewOpId: Option.some(OpId.make("op-7")),
-        }),
-      ),
-    )
-  })
+  it(
+    "reads a qualified id as the review's op and the rest, split at the " +
+      "first colon",
+    () => {
+      expect(parsed("overrule", "op-7:F2", "--note", "Why.")).toEqual(
+        Result.succeed(
+          new OverruleFinding({
+            findingId: "F2",
+            note: "Why.",
+            reviewOpId: Option.some(OpId.make("op-7")),
+          }),
+        ),
+      )
+      expect(parsed("overrule", "op-7:R2:F1", "--note", "Why.")).toEqual(
+        Result.succeed(
+          new OverruleFinding({
+            findingId: "R2:F1",
+            note: "Why.",
+            reviewOpId: Option.some(OpId.make("op-7")),
+          }),
+        ),
+      )
+    },
+  )
 
   it("keeps an id whose text before the first colon is no op id bare", () => {
     expect(parsed("overrule", ":F1", "--note", "Why.")).toEqual(
@@ -176,24 +186,28 @@ describe("overrule", () => {
     )
   })
 
-  it("takes the first word as the finding id even when it looks like a flag", () => {
-    expect(parsed("overrule", "--edge", "--note", "x")).toEqual(
-      Result.succeed(
-        new OverruleFinding({
-          findingId: "--edge",
-          note: "x",
-          reviewOpId: Option.none(),
-        }),
-      ),
-    )
-    expect(parsed("overrule", "--note", "--note", "x")).toEqual(
-      Result.succeed(
-        new OverruleFinding({
-          findingId: "--note",
-          note: "x",
-          reviewOpId: Option.none(),
-        }),
-      ),
-    )
-  })
+  it(
+    "takes the first word as the finding id even when it looks like a " +
+      "flag",
+    () => {
+      expect(parsed("overrule", "--edge", "--note", "x")).toEqual(
+        Result.succeed(
+          new OverruleFinding({
+            findingId: "--edge",
+            note: "x",
+            reviewOpId: Option.none(),
+          }),
+        ),
+      )
+      expect(parsed("overrule", "--note", "--note", "x")).toEqual(
+        Result.succeed(
+          new OverruleFinding({
+            findingId: "--note",
+            note: "x",
+            reviewOpId: Option.none(),
+          }),
+        ),
+      )
+    },
+  )
 })

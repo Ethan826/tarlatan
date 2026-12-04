@@ -52,7 +52,8 @@ const uuidLength = 36
 /** One character past a whole UUID. */
 const tooLongThreadId = uuidLength + 1
 
-/** The longest thread id the decoder accepted before review D9-REVIEW-12, in characters. */
+/** The longest thread id the decoder accepted before review D9-REVIEW-12, in
+ * characters. */
 const formerLongestThreadId = 64
 
 /** `count` hexadecimal digits `a`. */
@@ -118,28 +119,36 @@ describe("thread.started's thread_id", () => {
 describe("codexThreadStarts", () => {
   const id = "01a212e5-5268-75a3-a85b-dfc74e647ccd"
 
-  it("reads the id of every thread.started line, in order, and passes over every other line", () => {
-    const lines = [
-      `{"type":"thread.started","thread_id":"${id}"}`,
-      '{"type": "turn.started"}',
-      "not JSON",
-      '{"type": "turn.completed"}',
-      `{"type": "thread.started", "thread_id": "${id}"}`,
-    ]
-    expect(codexThreadStarts(lines)).toEqual([
-      Result.succeed(id),
-      Result.succeed(id),
-    ])
-  })
+  it(
+    "reads the id of every thread.started line, in order, and passes over " +
+      "every other line",
+    () => {
+      const lines = [
+        `{"type":"thread.started","thread_id":"${id}"}`,
+        '{"type": "turn.started"}',
+        "not JSON",
+        '{"type": "turn.completed"}',
+        `{"type": "thread.started", "thread_id": "${id}"}`,
+      ]
+      expect(codexThreadStarts(lines)).toEqual([
+        Result.succeed(id),
+        Result.succeed(id),
+      ])
+    },
+  )
 
-  it("reports a thread.started line whose id holds a path separator, naming the line", () => {
-    const line = '{"type":"thread.started","thread_id":"../../owner/.codex"}'
-    const [read] = codexThreadStarts([line])
-    expect(read !== undefined && Result.isFailure(read)).toBe(true)
-    expect(
-      read !== undefined && Result.isFailure(read) ? read.failure : "",
-    ).toContain(line)
-  })
+  it(
+    "reports a thread.started line whose id holds a path separator, naming " +
+      "the line",
+    () => {
+      const line = '{"type":"thread.started","thread_id":"../../owner/.codex"}'
+      const [read] = codexThreadStarts([line])
+      expect(read !== undefined && Result.isFailure(read)).toBe(true)
+      expect(
+        read !== undefined && Result.isFailure(read) ? read.failure : "",
+      ).toContain(line)
+    },
+  )
 
   it("reports a thread.started line without an id", () => {
     const [read] = codexThreadStarts(['{"type":"thread.started"}'])

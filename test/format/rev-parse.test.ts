@@ -91,8 +91,12 @@ describe("decodeRevParseRevision", () => {
  * review at 3b72efc, finding 1).
  */
 const xcrunThenNoRepository = [
-  "git: error: couldn't create cache file '/var/folders/2c/7nrm0sn57qs8jjnj2_2w99v80000gn/T/xcrun_db-SrGNuVNA' (errno=Operation not permitted)",
-  "git: error: couldn't create cache file '/var/folders/2c/7nrm0sn57qs8jjnj2_2w99v80000gn/T/xcrun_db-9iAWEeKB' (errno=Operation not permitted)",
+  "git: error: couldn't create cache file " +
+    "'/var/folders/2c/7nrm0sn57qs8jjnj2_2w99v80000gn/T/xcrun_db-SrGNuVNA' " +
+    "(errno=Operation not permitted)",
+  "git: error: couldn't create cache file " +
+    "'/var/folders/2c/7nrm0sn57qs8jjnj2_2w99v80000gn/T/xcrun_db-9iAWEeKB' " +
+    "(errno=Operation not permitted)",
   "fatal: not a git repository (or any of the parent directories): .git",
   "",
 ].join("\n")
@@ -105,21 +109,24 @@ describe("decodeIdentityRun", () => {
     )
   })
 
-  it("keeps a no-repository exit's code and stderr, and ignores its stdout", () => {
-    const run = {
-      exitCode: 128,
-      stdout: "ignored\n",
-      stderr: "fatal: not a git repository\n",
-    }
-    expect(decodeIdentityRun(run)).toEqual(
-      Result.succeed(
-        new IdentityNoRepository({
-          exitCode: 128,
-          stderr: "fatal: not a git repository\n",
-        }),
-      ),
-    )
-  })
+  it(
+    "keeps a no-repository exit's code and stderr, and ignores its " + "stdout",
+    () => {
+      const run = {
+        exitCode: 128,
+        stdout: "ignored\n",
+        stderr: "fatal: not a git repository\n",
+      }
+      expect(decodeIdentityRun(run)).toEqual(
+        Result.succeed(
+          new IdentityNoRepository({
+            exitCode: 128,
+            stderr: "fatal: not a git repository\n",
+          }),
+        ),
+      )
+    },
+  )
 
   it.each([
     "fatal: not a git repository (or any of the parent directories): .git\n",
@@ -144,33 +151,44 @@ describe("decodeIdentityRun", () => {
     },
   )
 
-  it("reads the no-repository diagnostic after Apple Git's xcrun lines as no repository, keeping all of stderr", () => {
-    expect(
-      decodeIdentityRun({
-        exitCode: 128,
-        stdout: "",
-        stderr: xcrunThenNoRepository,
-      }),
-    ).toEqual(
-      Result.succeed(
-        new IdentityNoRepository({
+  it(
+    "reads the no-repository diagnostic after Apple Git's xcrun lines as no " +
+      "repository, keeping all of stderr",
+    () => {
+      expect(
+        decodeIdentityRun({
           exitCode: 128,
+          stdout: "",
           stderr: xcrunThenNoRepository,
         }),
-      ),
-    )
-  })
+      ).toEqual(
+        Result.succeed(
+          new IdentityNoRepository({
+            exitCode: 128,
+            stderr: xcrunThenNoRepository,
+          }),
+        ),
+      )
+    },
+  )
 
-  it("reads the no-repository diagnostic after a warning line as no repository", () => {
-    const stderr =
-      "warning: unable to access '/tmp': Permission denied\nfatal: not a git repository: /gone/.git\n"
-    expect(decodeIdentityRun({ exitCode: 128, stdout: "", stderr })).toEqual(
-      Result.succeed(new IdentityNoRepository({ exitCode: 128, stderr })),
-    )
-  })
+  it(
+    "reads the no-repository diagnostic after a warning line as no " +
+      "repository",
+    () => {
+      const stderr =
+        "warning: unable to access '/tmp': Permission denied\nfatal: not a " +
+        "git " +
+        "repository: /gone/.git\n"
+      expect(decodeIdentityRun({ exitCode: 128, stdout: "", stderr })).toEqual(
+        Result.succeed(new IdentityNoRepository({ exitCode: 128, stderr })),
+      )
+    },
+  )
 
   it.each([
-    "fatal: not a git repository\nfatal: unable to read git directory: Input/output error\n",
+    "fatal: not a git repository\nfatal: unable to read git directory: " +
+      "Input/output error\n",
     "warning: x\nerror: fatal: not a git repository\n",
     "warning: x\n  fatal: not a git repository\n",
     "warning: x\nfatal: not a git repository\n\n",

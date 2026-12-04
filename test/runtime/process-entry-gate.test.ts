@@ -23,18 +23,28 @@ import {
 } from "./process-gate-scan.ts"
 
 describe("the entry module's process members (owner ruling on A1)", () => {
-  const entry = `const code = await run(main(process.argv.slice(2), process.env)); process.exit(code)`
+  const entry =
+    `const code = await run(main(process.argv.slice(2), ` +
+    `process.env)); process.exit(code)`
 
-  it("scans the entry module, which reads process.argv and process.env and calls process.exit", () => {
-    const text = sources[entryModule] ?? ""
-    expect(text).toContain("process.argv")
-    expect(text).toContain("process.env")
-    expect(text).toContain("process.exit")
-  })
+  it(
+    "scans the entry module, which reads process.argv and process.env and " +
+      "calls process.exit",
+    () => {
+      const text = sources[entryModule] ?? ""
+      expect(text).toContain("process.argv")
+      expect(text).toContain("process.env")
+      expect(text).toContain("process.exit")
+    },
+  )
 
-  it("passes process.argv, process.env and process.exit in the entry module", () => {
-    expect(findingsAt(entryModule, entry)).toEqual([])
-  })
+  it(
+    "passes process.argv, process.env and process.exit in the entry " +
+      "module",
+    () => {
+      expect(findingsAt(entryModule, entry)).toEqual([])
+    },
+  )
 
   it("flags the same three members in any other module", () => {
     expect(processFindings(entry, [], false, [])).toEqual([
@@ -65,71 +75,78 @@ describe("the entry module's process members (owner ruling on A1)", () => {
   })
 })
 
-describe("tl-test's modules and their process members (dogfood-10 ruling 9)", () => {
-  it("lists exactly the four modules with their members", () => {
-    expect(entryMembers).toEqual({
-      [entryModule]: ["argv", "env", "exit"],
-      [testEntryModule]: ["argv", "env", "exit"],
-      [testGroupModule]: ["kill", "pid", "on", "off"],
-      [testHolderModule]: ["kill", "pid", "on", "argv", "exit"],
+describe(
+  "tl-test's modules and their process members (dogfood-10 ruling " + "9)",
+  () => {
+    it("lists exactly the four modules with their members", () => {
+      expect(entryMembers).toEqual({
+        [entryModule]: ["argv", "env", "exit"],
+        [testEntryModule]: ["argv", "env", "exit"],
+        [testGroupModule]: ["kill", "pid", "on", "off"],
+        [testHolderModule]: ["kill", "pid", "on", "argv", "exit"],
+      })
     })
-  })
 
-  it.each([
-    [testEntryModule, "process.argv", "process.env", "process.exit"],
-    [testGroupModule, "process.kill", "process.on", "process.off"],
-    [testHolderModule, "process.pid", "process.on", "process.exit"],
-  ])("scans %s, which uses its members", (path, ...members) => {
-    const text = sources[path] ?? ""
-    expect(members.filter((member) => !text.includes(member))).toEqual([])
-    expect(findingsAt(path, text)).toEqual([])
-  })
+    it.each([
+      [testEntryModule, "process.argv", "process.env", "process.exit"],
+      [testGroupModule, "process.kill", "process.on", "process.off"],
+      [testHolderModule, "process.pid", "process.on", "process.exit"],
+    ])("scans %s, which uses its members", (path, ...members) => {
+      const text = sources[path] ?? ""
+      expect(members.filter((member) => !text.includes(member))).toEqual([])
+      expect(findingsAt(path, text)).toEqual([])
+    })
 
-  it.each([
-    [
-      testEntryModule,
-      `process.exit(process.argv.length + Object.keys(process.env).length)`,
-    ],
-    [
-      testGroupModule,
-      `process.kill(-group, "SIGKILL"); process.on("SIGTERM", f); process.off("SIGTERM", f); process.pid`,
-    ],
-    [
-      testHolderModule,
-      `process.kill(-process.pid, "SIGKILL"); process.on("SIGTERM", f); process.exit(process.argv.length)`,
-    ],
-  ])("passes the members of %s there", (path, text) => {
-    expect(findingsAt(path, text)).toEqual([])
-  })
+    it.each([
+      [
+        testEntryModule,
+        `process.exit(process.argv.length + Object.keys(process.env).length)`,
+      ],
+      [
+        testGroupModule,
+        `process.kill(-group, "SIGKILL"); process.on("SIGTERM", f); ` +
+          `process.off("SIGTERM", f); process.pid`,
+      ],
+      [
+        testHolderModule,
+        `process.kill(-process.pid, "SIGKILL"); process.on("SIGTERM", f); ` +
+          `process.exit(process.argv.length)`,
+      ],
+    ])("passes the members of %s there", (path, text) => {
+      expect(findingsAt(path, text)).toEqual([])
+    })
 
-  it.each([
-    ["src/runtime/spawn.ts", "../../src/runtime/spawn.ts"],
-    ["the CLI's entry", entryModule],
-    ["tl-test's entry", testEntryModule],
-    ["a module the table does not name", "../../src/program/test-run.ts"],
-  ])("flags process.kill in %s", (_name, path) => {
-    expect(findingsAt(path, `process.kill(-group, "SIGKILL")`)).toEqual([
-      "references process",
-    ])
-  })
+    it.each([
+      ["src/runtime/spawn.ts", "../../src/runtime/spawn.ts"],
+      ["the CLI's entry", entryModule],
+      ["tl-test's entry", testEntryModule],
+      ["a module the table does not name", "../../src/program/test-run.ts"],
+    ])("flags process.kill in %s", (_name, path) => {
+      expect(findingsAt(path, `process.kill(-group, "SIGKILL")`)).toEqual([
+        "references process",
+      ])
+    })
 
-  it.each([entryModule, testEntryModule, testGroupModule, testHolderModule])(
-    "flags process.cwd in %s",
-    (path) => {
-      expect(findingsAt(path, `process.cwd()`)).toEqual(["references process"])
-    },
-  )
+    it.each([entryModule, testEntryModule, testGroupModule, testHolderModule])(
+      "flags process.cwd in %s",
+      (path) => {
+        expect(findingsAt(path, `process.cwd()`)).toEqual([
+          "references process",
+        ])
+      },
+    )
 
-  it.each([
-    [testGroupModule, `process.exit(1)`],
-    [testGroupModule, `process.argv`],
-    [testHolderModule, `process.off("SIGTERM", f)`],
-    [testHolderModule, `process.env.PATH`],
-    [testEntryModule, `process.on("SIGTERM", f)`],
-  ])("flags in %s a member outside its list: %s", (path, text) => {
-    expect(findingsAt(path, text)).toEqual(["references process"])
-  })
-})
+    it.each([
+      [testGroupModule, `process.exit(1)`],
+      [testGroupModule, `process.argv`],
+      [testHolderModule, `process.off("SIGTERM", f)`],
+      [testHolderModule, `process.env.PATH`],
+      [testEntryModule, `process.on("SIGTERM", f)`],
+    ])("flags in %s a member outside its list: %s", (path, text) => {
+      expect(findingsAt(path, text)).toEqual(["references process"])
+    })
+  },
+)
 
 describe("an ambient declaration of process (owner ruling, 2026-11-20)", () => {
   const declared = `declare const process: Process;`

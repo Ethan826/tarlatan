@@ -25,7 +25,8 @@ import {
 /** The printed text every test writes: a tail line and a result line. */
 const printed = "| line\ntl-test unit: PASSED in 0.1s\n"
 
-/** How long the stand-in pipe stays full, in milliseconds: far longer than a thousand immediate retries take. */
+/** How long the stand-in pipe stays full, in milliseconds: far longer than a
+ * thousand immediate retries take. */
 const fullMillis = 300
 
 /** A write's failure as `writeSync` reports it, carrying `code`. */
@@ -73,7 +74,8 @@ const textOf = (taken: ReadonlyArray<number>) =>
 
 describe("writing the printed text (F4 of correction 2)", () => {
   it.live(
-    "waits out a full pipe and then writes every byte, in order, in short writes",
+    "waits out a full pipe and then writes every byte, in order, in short " +
+      "writes",
     () =>
       Effect.gen(function* () {
         const pipe = fullPipe(3)
@@ -115,7 +117,8 @@ describe("writing the printed text (F4 of correction 2)", () => {
   )
 
   it.live(
-    "fails on a real descriptor that cannot be written, and succeeds on one that can",
+    "fails on a real descriptor that cannot be written, and succeeds on one " +
+      "that can",
     () =>
       Effect.gen(function* () {
         const file = `${mkdtempSync(`${tmpdir()}/tl-test-output-`)}/file`

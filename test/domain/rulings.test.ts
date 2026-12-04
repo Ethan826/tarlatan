@@ -39,15 +39,19 @@ describe("RulingId", () => {
     expect(decodeId("R1000")).toEqual(Result.succeed("R1000"))
   })
 
-  it("refuses zero, a leading zero, a sign, a lowercase r, no digits and other text", () => {
-    expect(Result.isFailure(decodeId("R0"))).toBe(true)
-    expect(Result.isFailure(decodeId("R01"))).toBe(true)
-    expect(Result.isFailure(decodeId("R-1"))).toBe(true)
-    expect(Result.isFailure(decodeId("r1"))).toBe(true)
-    expect(Result.isFailure(decodeId("R"))).toBe(true)
-    expect(Result.isFailure(decodeId("R1 "))).toBe(true)
-    expect(Result.isFailure(decodeId("F1"))).toBe(true)
-  })
+  it(
+    "refuses zero, a leading zero, a sign, a lowercase r, no digits and " +
+      "other text",
+    () => {
+      expect(Result.isFailure(decodeId("R0"))).toBe(true)
+      expect(Result.isFailure(decodeId("R01"))).toBe(true)
+      expect(Result.isFailure(decodeId("R-1"))).toBe(true)
+      expect(Result.isFailure(decodeId("r1"))).toBe(true)
+      expect(Result.isFailure(decodeId("R"))).toBe(true)
+      expect(Result.isFailure(decodeId("R1 "))).toBe(true)
+      expect(Result.isFailure(decodeId("F1"))).toBe(true)
+    },
+  )
 })
 
 describe("RulingAdded", () => {
@@ -55,9 +59,12 @@ describe("RulingAdded", () => {
     expect(decodeEvent(plainRow)).toEqual(Result.succeed(plainRuling))
   })
 
-  it("encodes a ruling that supersedes nothing without the supersedes key", () => {
-    expect(encodeEvent(plainRuling)).toEqual(Result.succeed(plainRow))
-  })
+  it(
+    "encodes a ruling that supersedes nothing without the supersedes " + "key",
+    () => {
+      expect(encodeEvent(plainRuling)).toEqual(Result.succeed(plainRow))
+    },
+  )
 
   it("refuses an empty text", () => {
     expect(Result.isFailure(decodeEvent({ ...plainRow, text: "" }))).toBe(true)

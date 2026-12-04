@@ -21,13 +21,15 @@ import {
   tlTestScript,
 } from "./tl-test-harness.ts"
 
-/** The bound on the test, in milliseconds: the deadline, the run and room to spare. */
+/** The bound on the test, in milliseconds: the deadline, the run and room to
+ * spare. */
 const testMillis = 120_000
 
 /** The print's deadline in milliseconds. */
 const deadlineMillis = printDeadlineSeconds * 1000
 
-/** How long past the deadline `tl-test` may take to exit, the run's own second of grace included, in milliseconds. */
+/** How long past the deadline `tl-test` may take to exit, the run's own second
+ * of grace included, in milliseconds. */
 const slackMillis = 15_000
 
 /** Whether a thrown value is a write that would block. */

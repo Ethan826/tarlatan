@@ -81,7 +81,8 @@ const checked = new TaskReviewChecked({
   unsettled: [],
 })
 
-/** Runs `use` with the path of a log in a fresh temporary directory, removed afterwards. */
+/** Runs `use` with the path of a log in a fresh temporary directory, removed
+ * afterwards. */
 const withLogPath = <A, E>(
   use: (path: string) => Effect.Effect<A, E, Scope.Scope>,
 ) => {
@@ -94,7 +95,8 @@ const withLogPath = <A, E>(
   )
 }
 
-/** A log raised to 2 by a session ruling, then `next` appended alone; the version after it. */
+/** A log raised to 2 by a session ruling, then `next` appended alone; the
+ * version after it. */
 const versionAfter = (path: string, next: ProjectEvent) =>
   Effect.gen(function* () {
     const log = yield* openProjectLog(path, busyMillis)
@@ -104,7 +106,8 @@ const versionAfter = (path: string, next: ProjectEvent) =>
     return { log, version: yield* versionOf(path) }
   })
 
-/** Runs a SQLite statement for the v0.2.x open below, mapping a thrown error as the log does. */
+/** Runs a SQLite statement for the v0.2.x open below, mapping a thrown error as
+ * the log does. */
 const v02Exec = (db: Database, sql: string) =>
   Effect.try({
     try: () => {
@@ -126,7 +129,8 @@ const openedAsV02 = (path: string) =>
     knownVersion: v02Known,
     busyTimeoutMillis: busyMillis,
     schemaSql: [
-      "CREATE TABLE IF NOT EXISTS events (position INTEGER PRIMARY KEY, body TEXT NOT NULL)",
+      "CREATE TABLE IF NOT EXISTS events (position INTEGER PRIMARY KEY, body " +
+        "TEXT NOT NULL)",
     ],
     failure: (error) => new ProjectLogError({ reason: sqliteReason(error) }),
     refused: (reason) => new ProjectLogError({ reason }),
@@ -173,7 +177,8 @@ const keptBySessionRuling = (path: string) =>
 
 describe("the format of a RulingAdded with fromTaskRuling", () => {
   it.effect(
-    "raises a log at 2 to 3 when appended alone, which v0.2.x's decision refuses as newer",
+    "raises a log at 2 to 3 when appended alone, which v0.2.x's decision " +
+      "refuses as newer",
     () => withLogPath(raisedByCopy),
   )
   it.effect(
@@ -181,28 +186,39 @@ describe("the format of a RulingAdded with fromTaskRuling", () => {
     () => withLogPath(keptBySessionRuling),
   )
 
-  it("is 3 with the field and 2 without it; TaskRulingAdded and TaskReviewChecked are each 3", () => {
-    expect(formatNeeded(ruling(1, true))).toBe(3)
-    expect(formatNeeded(ruling(1, false))).toBe(2)
-    expect(formatNeeded(taskRuling)).toBe(3)
-    expect(formatNeeded(checked)).toBe(3)
-  })
+  it(
+    "is 3 with the field and 2 without it; TaskRulingAdded and " +
+      "TaskReviewChecked are each 3",
+    () => {
+      expect(formatNeeded(ruling(1, true))).toBe(3)
+      expect(formatNeeded(ruling(1, false))).toBe(2)
+      expect(formatNeeded(taskRuling)).toBe(3)
+      expect(formatNeeded(checked)).toBe(3)
+    },
+  )
 
-  it("encodes a RulingAdded without the field with no fromTaskRuling key, and one with it in full", () => {
-    const encoded = (event: ProjectEvent) =>
-      Result.map(Schema.encodeUnknownResult(ProjectEvent)(event), (value) =>
-        JSON.stringify(value),
+  it(
+    "encodes a RulingAdded without the field with no fromTaskRuling key, " +
+      "and one with it in full",
+    () => {
+      const encoded = (event: ProjectEvent) =>
+        Result.map(Schema.encodeUnknownResult(ProjectEvent)(event), (value) =>
+          JSON.stringify(value),
+        )
+      expect(encoded(ruling(1, false))).toEqual(
+        Result.succeed(
+          '{"_tag":"RulingAdded","sessionId":"s-1","rulingId":"R1",' +
+            '"text":"Keep the greeting in English."}',
+        ),
       )
-    expect(encoded(ruling(1, false))).toEqual(
-      Result.succeed(
-        '{"_tag":"RulingAdded","sessionId":"s-1","rulingId":"R1","text":"Keep the greeting in English."}',
-      ),
-    )
-    expect(encoded(ruling(2, true))).toEqual(
-      Result.succeed(
-        '{"_tag":"RulingAdded","sessionId":"s-1","rulingId":"R2","text":"Keep the greeting in English.",' +
-          `"fromTaskRuling":{"taskPath":"/owner/Task.md","rulingId":"T2","taskSha256":"${digest}"}}`,
-      ),
-    )
-  })
+      expect(encoded(ruling(2, true))).toEqual(
+        Result.succeed(
+          '{"_tag":"RulingAdded","sessionId":"s-1","rulingId":"R2",' +
+            '"text":"Keep the greeting in English.",' +
+            `"fromTaskRuling":{"taskPath":"/owner/Task.md","rulingId":"T2",` +
+            `"taskSha256":"${digest}"}}`,
+        ),
+      )
+    },
+  )
 })

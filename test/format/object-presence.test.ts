@@ -6,7 +6,8 @@ import { describe, expect, it } from "@effect/vitest"
 import { Option } from "effect"
 import { decodeObjectPresence } from "../../src/format/object-presence.ts"
 
-/** The exit code git uses when it dies, as `cat-file -e` does on a name it cannot parse. */
+/** The exit code git uses when it dies, as `cat-file -e` does on a name it
+ * cannot parse. */
 const fatalExit = 128
 
 /** An exit code git's `cat-file -e` does not give. */

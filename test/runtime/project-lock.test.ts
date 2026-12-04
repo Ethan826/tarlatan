@@ -72,7 +72,8 @@ describe("project lock across processes", () => {
   )
 
   it.live(
-    "refuses while a child holds it and is acquired after the child releases it, the child still running",
+    "refuses while a child holds it and is acquired after the child releases " +
+      "it, the child still running",
     () => withDir(refusedThenAcquiredAfterRelease),
     childMillis,
   )

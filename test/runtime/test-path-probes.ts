@@ -8,7 +8,8 @@
 import { Option } from "effect"
 import { diskProbe, type PathProbe } from "../../src/runtime/test-paths.ts"
 
-/** A guarded probe and the paths its realpath was asked for that were not regular files. */
+/** A guarded probe and the paths its realpath was asked for that were not
+ * regular files. */
 export interface GuardedProbe {
   readonly probe: PathProbe
   readonly violations: Array<string>

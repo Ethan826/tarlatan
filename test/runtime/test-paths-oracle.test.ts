@@ -69,7 +69,8 @@ const seed = 20261130
 /** How many three-level trees the sample holds (ruling 14: at least 500). */
 const sampledTrees = 500
 
-/** A check's result as the oracle words it: "accepted" or the refusal's reason. */
+/** A check's result as the oracle words it: "accepted" or the refusal's reason.
+ * */
 const reasonFrom = (
   result: Result.Result<void, { readonly reason: string }>,
 ) => (Result.isSuccess(result) ? accepted : result.failure.reason)
@@ -110,30 +111,39 @@ const builtTrees = () => {
 }
 
 describe("the path oracle (ruling 14)", () => {
-  it("agrees with the text checks on every argument and pattern: 584 patterns times 2800 arguments", () => {
-    const argumentsOf = sequences(baseTokens, 4, "")
-    const patterns = sequences(segmentForms, 3, "/")
-    let inputs = 0
-    const disagreements: Array<string> = []
-    for (const pattern of patterns) {
-      const matcher = compileTestPatterns([pattern])
-      for (const argument of argumentsOf) {
-        inputs += 1
-        const checked = testFileRefusal(matcher, argument)
-        const reason = Option.isSome(checked) ? checked.value.reason : accepted
-        const expected = oracleText(argument, pattern)
-        if (reason !== expected && disagreements.length < shownDisagreements)
-          disagreements.push(
-            `${pattern} ${JSON.stringify(argument)}: checks ${reason}, oracle ${expected}`,
-          )
+  it(
+    "agrees with the text checks on every argument and pattern: 584 " +
+      "patterns times 2800 arguments",
+    () => {
+      const argumentsOf = sequences(baseTokens, 4, "")
+      const patterns = sequences(segmentForms, 3, "/")
+      let inputs = 0
+      const disagreements: Array<string> = []
+      for (const pattern of patterns) {
+        const matcher = compileTestPatterns([pattern])
+        for (const argument of argumentsOf) {
+          inputs += 1
+          const checked = testFileRefusal(matcher, argument)
+          const reason = Option.isSome(checked)
+            ? checked.value.reason
+            : accepted
+          const expected = oracleText(argument, pattern)
+          if (reason !== expected && disagreements.length < shownDisagreements)
+            disagreements.push(
+              `${pattern} ${JSON.stringify(argument)}: checks ${reason}, ` +
+                `oracle ${expected}`,
+            )
+        }
       }
-    }
-    expect(inputs).toBe(584 * 2800)
-    expect(disagreements).toEqual([])
-  }, 600_000)
+      expect(inputs).toBe(584 * 2800)
+      expect(disagreements).toEqual([])
+    },
+    600_000,
+  )
 
   it.effect(
-    `agrees with inspectTestFile on every tree and plain argument (seed ${String(seed)}, ${String(sampledTrees)} sampled)`,
+    `agrees with inspectTestFile on every tree and plain argument (seed ` +
+      `${String(seed)}, ${String(sampledTrees)} sampled)`,
     () =>
       Effect.gen(function* () {
         const trees = builtTrees()
@@ -161,7 +171,8 @@ describe("the path oracle (ruling 14)", () => {
             const disk = oracleDisk(tree.root, argument)
             if (reason !== model || disk !== model)
               note(
-                `${tree.root} ${argument}: checks ${reason}, model ${model}, disk ${disk}`,
+                `${tree.root} ${argument}: checks ${reason}, model ${model}, ` +
+                  `disk ${disk}`,
               )
             if (model !== accepted) continue
             linkedInputs += 1
@@ -172,13 +183,16 @@ describe("the path oracle (ruling 14)", () => {
               linkedDisk !== TestRefusalReasons.OutsideWorktree
             )
               note(
-                `${tree.linkedRoot} ${argument}: checks ${linked}, disk ${linkedDisk}, expected outside-worktree`,
+                `${tree.linkedRoot} ${argument}: checks ${linked}, disk ` +
+                  `${linkedDisk}, expected outside-worktree`,
               )
           }
         }
         yield* Console.log(
-          `path oracle, tree part: seed ${String(seed)}, ${String(trees.length)} trees, ` +
-            `${String(inputs)} inputs, ${String(linkedInputs)} more through a linked root`,
+          `path oracle, tree part: seed ${String(seed)}, ` +
+            `${String(trees.length)} trees, ` +
+            `${String(inputs)} inputs, ${String(linkedInputs)} more through ` +
+            `a linked root`,
         )
         expect(inputs).toBeGreaterThan(trees.length)
         expect(linkedInputs).toBeGreaterThan(0)

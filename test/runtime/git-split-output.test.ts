@@ -15,10 +15,12 @@ import { type Played, scriptedChild } from "./scripted-child.ts"
 /** U+20AC, the euro sign, as its three UTF-8 bytes. */
 const euroBytes = [0xe2, 0x82, 0xac]
 
-/** How many euro signs the large file holds: just over 4 MiB of bytes, so pipe chunks split some of them. */
+/** How many euro signs the large file holds: just over 4 MiB of bytes, so pipe
+ * chunks split some of them. */
 const euroCount = 1_398_102
 
-/** Writes `<dir>/large` with `euroCount` euro signs, then `tail`, and a `git` that prints it. */
+/** Writes `<dir>/large` with `euroCount` euro signs, then `tail`, and a `git`
+ * that prints it. */
 const largeFileGit = (dir: string, tail: ReadonlyArray<number>) => {
   const bytes = new Uint8Array(euroCount * euroBytes.length + tail.length)
   for (let index = 0; index < euroCount; index += 1)
@@ -52,7 +54,8 @@ const invalidTailRefused = (dir: string) =>
     )
   })
 
-/** The chunks of a git child that splits U+20AC between three chunks on stdout and two on stderr. */
+/** The chunks of a git child that splits U+20AC between three chunks on stdout
+ * and two on stderr. */
 const splitEuroChunks: ReadonlyArray<Played> = [
   ["stdout", Uint8Array.from([0x41, 0xe2])],
   ["stderr", Uint8Array.from([0xe2, 0x82])],
@@ -62,7 +65,8 @@ const splitEuroChunks: ReadonlyArray<Played> = [
   ["close", 0, null],
 ]
 
-/** A lead byte of U+20AC whose continuation never arrives: the stream ends on "A" instead. */
+/** A lead byte of U+20AC whose continuation never arrives: the stream ends on
+ * "A" instead. */
 const truncatedEuroChunks: ReadonlyArray<Played> = [
   ["stdout", Uint8Array.from([0xe2])],
   ["stdout", Uint8Array.from([0x82])],
@@ -103,7 +107,8 @@ describe("git's output adapter joins chosen chunks before decoding", () => {
 
 describe("startGit decodes the whole output once", () => {
   it.effect(
-    "decodes about 4 MiB of three-byte characters, split across chunks, exactly",
+    "decodes about 4 MiB of three-byte characters, split across chunks, " +
+      "exactly",
     () => withTemporaryDirectory(splitCharactersDecode),
     loudMillis,
   )

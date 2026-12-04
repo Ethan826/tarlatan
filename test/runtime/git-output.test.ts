@@ -9,7 +9,7 @@ import { writeFileSync } from "node:fs"
 import { noAttributeAllowance } from "../../src/domain/attributes.ts"
 import { Revision } from "../../src/domain/ids.ts"
 import { GitCommandFailed } from "../../src/domain/worktree.ts"
-import { checkAttributeSourcesWith } from "../../src/program/attribute-sources.ts"
+import * as attributeSources from "../../src/program/attribute-sources.ts"
 import { undecodableOutput } from "../../src/runtime/git-child.ts"
 import {
   cleanGitOverrides,
@@ -44,7 +44,8 @@ const ascii = (text: string) =>
 const idBytes = (hex: string) =>
   Uint8Array.from(hex.match(/../g) ?? [], (pair) => Number.parseInt(pair, 16))
 
-/** One raw tree record: `100644 <name>\0<20-byte id>`, the name given as bytes. */
+/** One raw tree record: `100644 <name>\0<20-byte id>`, the name given as bytes.
+ * */
 const treeRecord = (name: ReadonlyArray<number>) => [
   ...ascii("100644 "),
   ...name,
@@ -52,7 +53,8 @@ const treeRecord = (name: ReadonlyArray<number>) => [
   ...idBytes(emptyBlob),
 ]
 
-/** Writes `bytes` as an object of `type` in the repository at `repo` and returns its id. */
+/** Writes `bytes` as an object of `type` in the repository at `repo` and
+ * returns its id. */
 const writeObject = (
   repo: string,
   type: string,
@@ -71,7 +73,8 @@ const writeObject = (
     )
   })
 
-/** Writes a tree whose entries are the empty blob under each name, names in byte order. */
+/** Writes a tree whose entries are the empty blob under each name, names in
+ * byte order. */
 const writeTree = (repo: string, names: ReadonlyArray<ReadonlyArray<number>>) =>
   Effect.gen(function* () {
     writeFileSync(`${repo}/empty.raw`, "")
@@ -86,7 +89,8 @@ const run = cleanGitWith(startGit)(emptyHome)
 const refusalOf = (repo: string, args: ReadonlyArray<string>) =>
   Effect.flip(run(repo, args))
 
-/** The failure for a run of `args` that exited 0 but printed bytes that are not UTF-8. */
+/** The failure for a run of `args` that exited 0 but printed bytes that are not
+ * UTF-8. */
 const undecodable = (args: ReadonlyArray<string>) =>
   new GitCommandFailed({
     args: [...cleanGitOverrides, ...args],
@@ -94,7 +98,8 @@ const undecodable = (args: ReadonlyArray<string>) =>
     stderr: undecodableOutput,
   })
 
-/** Asserts that the failure is the undecodable-output one for `args`, keeping git's exit code. */
+/** Asserts that the failure is the undecodable-output one for `args`, keeping
+ * git's exit code. */
 const expectUndecodable = (refused: unknown, args: ReadonlyArray<string>) => {
   expect(refused).toEqual(undecodable(args))
 }
@@ -132,7 +137,8 @@ const invalidContentRefused = (_dir: string, repo: string) =>
     expectUndecodable(yield* refusalOf(repo, args), args)
   })
 
-/** Attribute content with a genuine U+FFFD and a leading byte order mark: kept exactly. */
+/** Attribute content with a genuine U+FFFD and a leading byte order mark: kept
+ * exactly. */
 const replacementContentKept = (_dir: string, repo: string) =>
   Effect.gen(function* () {
     const text = [
@@ -161,7 +167,10 @@ const attributeCheckStops = (_dir: string, repo: string) =>
     yield* git(repo, "commit", "--quiet", "-m", "attributes")
     const revision = Revision.make(yield* git(repo, "rev-parse", "HEAD"))
     const blob = yield* git(repo, "rev-parse", "HEAD:.gitattributes")
-    const check = checkAttributeSourcesWith(cleanRun, noAttributeAllowance)
+    const check = attributeSources.checkAttributeSourcesWith(
+      cleanRun,
+      noAttributeAllowance,
+    )
     const refused = yield* Effect.flip(
       check({ cwd: repo, commonDir: `${repo}/.git` }, revision),
     )
@@ -196,7 +205,8 @@ describe("blob content from git is not decoded lossily", () => {
   )
 
   it.effect(
-    "keeps attribute content with a genuine U+FFFD and a leading byte order mark exactly",
+    "keeps attribute content with a genuine U+FFFD and a leading byte order " +
+      "mark exactly",
     () => withRepo(replacementContentKept),
     repositoryMillis,
   )

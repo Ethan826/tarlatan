@@ -9,7 +9,8 @@ declare module "bun" {
   /** A running child process started by {@link spawn}. */
   export interface Subprocess {
     readonly pid: number
-    /** (A Promise in Bun.) Resolves with the exit code once the child has exited and been reaped. */
+    /** (A Promise in Bun.) Resolves with the exit code once the child has
+     * exited and been reaped. */
     readonly exited: PromiseLike<number>
     /** The exit code, or null while running or when ended by a signal. */
     readonly exitCode: number | null

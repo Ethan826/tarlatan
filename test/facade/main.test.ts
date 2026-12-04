@@ -26,7 +26,8 @@ const entry = `${import.meta.dirname}/../../src/facade/main.ts`
  */
 const entryMillis = 30_000
 
-/** Runs the entry with `args` under the Bun running this test, and returns its exit status and output. */
+/** Runs the entry with `args` under the Bun running this test, and returns its
+ * exit status and output. */
 const runEntry = (...args: ReadonlyArray<string>) => {
   const result = spawnSync(process.execPath, [entry, ...args], {
     encoding: "utf8",

@@ -52,19 +52,22 @@ describe("LedgerRow", () => {
     expect(Result.flatMap(decode(row), encode)).toEqual(Result.succeed(row))
   })
 
-  it("rejects a charge with negative points and an unknown cancel cause", () => {
-    expect(
-      Result.isFailure(
-        decode({
-          ...rows[1],
-          points: [{ window: Windows.FiveHour, points: -1 }],
-        }),
-      ),
-    ).toBe(true)
-    expect(Result.isFailure(decode({ ...rows[2], cause: "timeout" }))).toBe(
-      true,
-    )
-  })
+  it(
+    "rejects a charge with negative points and an unknown cancel " + "cause",
+    () => {
+      expect(
+        Result.isFailure(
+          decode({
+            ...rows[1],
+            points: [{ window: Windows.FiveHour, points: -1 }],
+          }),
+        ),
+      ).toBe(true)
+      expect(Result.isFailure(decode({ ...rows[2], cause: "timeout" }))).toBe(
+        true,
+      )
+    },
+  )
 
   it("names every row kind once", () => {
     expect(new Set(Object.values(LedgerRowKinds)).size).toBe(

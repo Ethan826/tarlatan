@@ -1,6 +1,7 @@
 // The task-review brief's task rulings and include label (dogfood-18
 // owner ruling 3; Pinnule item 20): after "Include files" and before "If
-// something is denied", the rulings in force, each with its id, the digest it was made
+// something is denied", the rulings in force, each with its id, the digest it
+// was made
 // at, its settled ids and its full text, under a heading saying they are
 // the owner's and not to be reopened, or `None.`; the include files are
 // labeled as the drafter's material, to check rather than to trust.
@@ -48,7 +49,8 @@ const briefWith = (
 /** The heading of the rulings section, saying they are not to be reopened. */
 const heading = "## Owner's task rulings (not to be reopened)"
 
-/** The rulings section for T2 and T3, written out here, up to the denial section after it. */
+/** The rulings section for T2 and T3, written out here, up to the denial
+ * section after it. */
 const rulingsSection =
   `${heading}\n\n` +
   "These rulings are the owner's, made on this task file. Each settles its\n" +
@@ -59,34 +61,56 @@ const rulingsSection =
   "Keep the split for later.\n\n## If something is denied\n\n"
 
 describe("the task-review brief's task rulings", () => {
-  it("lists the rulings in force after Include files and before If something is denied, each with its digest, settled ids and text", () => {
-    expect(briefWith([t2, t3])).toContain(
-      `## Include files\n\nNone.\n\n${rulingsSection}`,
-    )
-  })
+  it(
+    "lists the rulings in force after Include files and before If something " +
+      "is denied, each with its digest, settled ids and text",
+    () => {
+      expect(briefWith([t2, t3])).toContain(
+        `## Include files\n\nNone.\n\n${rulingsSection}`,
+      )
+    },
+  )
 
-  it("says None. under the heading, which still says not to reopen them, when no ruling is in force", () => {
-    expect(briefWith([])).toContain(
-      `## Include files\n\nNone.\n\n${heading}\n\nNone.\n\n## If something is denied\n\n`,
-    )
-  })
+  it(
+    "says None. under the heading, which still says not to reopen them, " +
+      "when no ruling is in force",
+    () => {
+      expect(briefWith([])).toContain(
+        `## Include files\n\nNone.\n\n${heading}\n\nNone.\n\n## If something ` +
+          `is denied\n\n`,
+      )
+    },
+  )
 
-  it("keeps the task directly before Include files and the stop rule directly before the questions", () => {
-    const brief = briefWith([t2])
-    expect(brief).toContain("## Task\n\nAdd a greeting.\n\n\n## Include files")
-    expect(brief).toContain(
-      "in your reply and continue.\n\n## Questions\n\n1. Can the implementer",
-    )
-    expect(brief).toContain(
-      "5. What needs the owner's decision rather than a change to the text?\n\n## Your reply",
-    )
-  })
+  it(
+    "keeps the task directly before Include files and the stop rule " +
+      "directly before the questions",
+    () => {
+      const brief = briefWith([t2])
+      expect(brief).toContain(
+        "## Task\n\nAdd a greeting.\n\n\n## Include files",
+      )
+      expect(brief).toContain(
+        "in your reply and continue.\n\n## Questions\n\n1. Can the implementer",
+      )
+      expect(brief).toContain(
+        "5. What needs the owner's decision rather than a change to the " +
+          "text?\n\n## Your reply",
+      )
+    },
+  )
 
-  it("labels the include files as the drafter's material, to check rather than to trust", () => {
-    expect(briefWith([], ["/state/task-review.op-1.include-1"])).toContain(
-      "## Include files\n\nThese files are the drafter's material: check what they say rather than\n" +
-        "trust it. Each include file, by the path of its copy, as a JSON string:\n\n" +
-        '- "/state/task-review.op-1.include-1"\n\n',
-    )
-  })
+  it(
+    "labels the include files as the drafter's material, to check rather " +
+      "than to trust",
+    () => {
+      expect(briefWith([], ["/state/task-review.op-1.include-1"])).toContain(
+        "## Include files\n\nThese files are the drafter's material: check " +
+          "what they say rather than\n" +
+          "trust it. Each include file, by the path of its copy, as a JSON " +
+          "string:\n\n" +
+          '- "/state/task-review.op-1.include-1"\n\n',
+      )
+    },
+  )
 })

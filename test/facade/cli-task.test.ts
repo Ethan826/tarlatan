@@ -45,13 +45,17 @@ describe("task review", () => {
     )
   })
 
-  it("refuses no task file, an include with no file, an unknown argument and --json", () => {
-    refused("task", "review")
-    refused("task", "review", "--include", "/plans/a.md")
-    refused("task", "review", "/plans/task.md", "--include")
-    refused("task", "review", "/plans/task.md", "/plans/other.md")
-    refused("task", "review", "/plans/task.md", "--json")
-  })
+  it(
+    "refuses no task file, an include with no file, an unknown argument and " +
+      "--json",
+    () => {
+      refused("task", "review")
+      refused("task", "review", "--include", "/plans/a.md")
+      refused("task", "review", "/plans/task.md", "--include")
+      refused("task", "review", "/plans/task.md", "/plans/other.md")
+      refused("task", "review", "/plans/task.md", "--json")
+    },
+  )
 })
 
 describe("task status", () => {

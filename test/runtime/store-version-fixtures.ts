@@ -10,7 +10,8 @@ import { Effect, Schema } from "effect"
 import { existsSync } from "node:fs"
 import { keepWalFiles } from "../../src/runtime/sqlite.ts"
 
-/** Runs `use` on a fresh raw connection to `path` that keeps the WAL files, then closes it. */
+/** Runs `use` on a fresh raw connection to `path` that keeps the WAL files,
+ * then closes it. */
 const withRaw = <A>(path: string, use: (db: Database) => A): A => {
   const db = new Database(path, { create: true })
   keepWalFiles(db)

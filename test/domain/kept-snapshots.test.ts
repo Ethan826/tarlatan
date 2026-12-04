@@ -54,13 +54,17 @@ describe("KeptRef", () => {
     )
   })
 
-  it("refuses a name that holds a newline anywhere, or sits outside the namespace", () => {
-    expect(Result.isFailure(decodeRef("refs/tarlatan/s-1/bad\nname"))).toBe(
-      true,
-    )
-    expect(Result.isFailure(decodeRef("refs/tarlatan/s-1/open\n"))).toBe(true)
-    expect(Result.isFailure(decodeRef("refs/tarlatan/\n"))).toBe(true)
-    expect(Result.isFailure(decodeRef("refs/tarlatan/"))).toBe(true)
-    expect(Result.isFailure(decodeRef("refs/heads/main"))).toBe(true)
-  })
+  it(
+    "refuses a name that holds a newline anywhere, or sits outside the " +
+      "namespace",
+    () => {
+      expect(Result.isFailure(decodeRef("refs/tarlatan/s-1/bad\nname"))).toBe(
+        true,
+      )
+      expect(Result.isFailure(decodeRef("refs/tarlatan/s-1/open\n"))).toBe(true)
+      expect(Result.isFailure(decodeRef("refs/tarlatan/\n"))).toBe(true)
+      expect(Result.isFailure(decodeRef("refs/tarlatan/"))).toBe(true)
+      expect(Result.isFailure(decodeRef("refs/heads/main"))).toBe(true)
+    },
+  )
 })

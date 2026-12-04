@@ -57,7 +57,8 @@ const textFixture = (name: string, text: string) => () =>
 /** Whether a byte is outside ASCII, so a lone one is not UTF-8. */
 const isHighByte = (byte: number) => byte >= 0x80
 
-/** A git bundle of `main` holds a NUL and high bytes; compares the two ids on it. */
+/** A git bundle of `main` holds a NUL and high bytes; compares the two ids on
+ * it. */
 const bundleFixture = (dir: string, owner: string) =>
   Effect.gen(function* () {
     yield* git(

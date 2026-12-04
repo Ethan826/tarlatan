@@ -20,7 +20,8 @@ import { taskReviewBrief } from "../../src/format/task-review-brief.ts"
 const tree = Revision.make("a".repeat(40))
 const base = Revision.make("b".repeat(40))
 
-/** The section in the owner's wording (dogfood-18 ruling 6), written out here. */
+/** The section in the owner's wording (dogfood-18 ruling 6), written out here.
+ * */
 const denials =
   "## Denials\n\n" +
   "Bash runs only the commands named above. Read and edit files inside\n" +
@@ -34,7 +35,8 @@ const denials =
   "delete files: list each file to delete in your handoff, and the\n" +
   "coordinator deletes it.\n"
 
-/** The stop rule's section as the task-review brief has carried it since 2026-12-03. */
+/** The stop rule's section as the task-review brief has carried it since
+ * 2026-12-03. */
 const stopSection =
   "## If something is denied\n\n" +
   "If a command, a read or any other action is denied, quote the denial\n" +
@@ -73,7 +75,8 @@ const taskReview = taskReviewBrief({
   rulings: [],
 })
 
-/** The module specifiers `source` imports, read from its import declarations. */
+/** The module specifiers `source` imports, read from its import declarations.
+ * */
 const importsOf = (source: string): ReadonlyArray<string> =>
   ts
     .createSourceFile("module.ts", source, ts.ScriptTarget.ES2022, true)
@@ -112,34 +115,49 @@ const sources = import.meta.glob<string>(
 const source = (name: string) => sources[`../../src/format/${name}.ts`] ?? ""
 
 describe("the briefs' denial rules", () => {
-  it("ends the implement and correct briefs with the Denials section, right after What to do", () => {
-    expect(
-      implement.endsWith(
-        `\`bun run verify\`. They run in the Bash sandbox, with no network and the git directories read-only; give the Bash tool a timeout of 600000 ms.\n\n${denials}`,
-      ),
-    ).toBe(true)
-    expect(correct.endsWith(`you left open.\n\n${denials}`)).toBe(true)
-  })
+  it(
+    "ends the implement and correct briefs with the Denials section, right " +
+      "after What to do",
+    () => {
+      expect(
+        implement.endsWith(
+          `\`bun run verify\`. They run in the Bash sandbox, with no network ` +
+            `and the git directories read-only; give the Bash tool a timeout ` +
+            `of 600000 ms.\n\n${denials}`,
+        ),
+      ).toBe(true)
+      expect(correct.endsWith(`you left open.\n\n${denials}`)).toBe(true)
+    },
+  )
 
-  it("puts the stop rule in the review brief just before Your reply, byte for byte the task-review brief's", () => {
-    expect(review).toContain(
-      `Handoff from the previous step\n\n(empty)\n\n${stopSection}## Your reply\n`,
-    )
-    expect(taskReview).toContain(stopSection)
-    expect(review).not.toContain("## Denials")
-  })
+  it(
+    "puts the stop rule in the review brief just before Your reply, byte " +
+      "for byte the task-review brief's",
+    () => {
+      expect(review).toContain(
+        `Handoff from the previous step\n\n(empty)\n\n${stopSection}## Your ` +
+          `reply\n`,
+      )
+      expect(taskReview).toContain(stopSection)
+      expect(review).not.toContain("## Denials")
+    },
+  )
 
-  it("takes the stop rule in both briefs from denials.ts, which imports neither brief", () => {
-    expect(namesFrom(source("brief"), "./denials.ts")).toContain("stopRule")
-    expect(namesFrom(source("task-review-brief"), "./denials.ts")).toEqual([
-      "stopRule",
-    ])
-    expect(importsOf(source("denials"))).toEqual([])
-    expect(source("task-review-brief")).not.toContain(
-      "If a command, a read or any other action is denied",
-    )
-    expect(source("brief")).not.toContain(
-      "If a command, a read or any other action is denied",
-    )
-  })
+  it(
+    "takes the stop rule in both briefs from denials.ts, which imports " +
+      "neither brief",
+    () => {
+      expect(namesFrom(source("brief"), "./denials.ts")).toContain("stopRule")
+      expect(namesFrom(source("task-review-brief"), "./denials.ts")).toEqual([
+        "stopRule",
+      ])
+      expect(importsOf(source("denials"))).toEqual([])
+      expect(source("task-review-brief")).not.toContain(
+        "If a command, a read or any other action is denied",
+      )
+      expect(source("brief")).not.toContain(
+        "If a command, a read or any other action is denied",
+      )
+    },
+  )
 })

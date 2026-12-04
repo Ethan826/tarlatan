@@ -61,7 +61,8 @@ const gitReportsOwnExit = (stream: LoudStream) => (dir: string) =>
     expect(recorded(dir)).toBe(cleanRecord)
   })
 
-/** One byte past the listing's production bound of 64 MiB, which v0.2.2 passed to `execFile` as `maxBuffer`. */
+/** One byte past the listing's production bound of 64 MiB, which v0.2.2 passed
+ * to `execFile` as `maxBuffer`. */
 const pastListingBound = maxListingBytes + 1
 
 const listingPastProductionBound = (stream: LoudStream) => (dir: string) =>
@@ -71,7 +72,8 @@ const listingPastProductionBound = (stream: LoudStream) => (dir: string) =>
     const failure = yield* Effect.flip(readProcessesAt(`${bin}/ps`)())
     expect(Schema.is(ProcessReadFailed)(failure)).toBe(true)
     expect(failure.reason).toContain(
-      `ps printed more than the 67108864 bytes kept and exited with code ${String(loudExit)}`,
+      `ps printed more than the 67108864 bytes kept and exited with code ` +
+        String(loudExit),
     )
     expect(recorded(dir)).toBe(cleanRecord)
   })
@@ -92,13 +94,15 @@ describe.each(streams)(
   "a child printing about 4 MiB on %s runs to its own exit",
   (stream) => {
     it.effect(
-      "startGit reports exit 5 with every byte, and git recorded no TERM or SIGPIPE",
+      "startGit reports exit 5 with every byte, and git recorded no TERM or " +
+        "SIGPIPE",
       () => withTemporaryDirectory(gitReportsOwnExit(stream)),
       loudMillis,
     )
 
     it.effect(
-      "the version read reports exit 5 within its bound, and the client recorded no TERM or SIGPIPE",
+      "the version read reports exit 5 within its bound, and the client " +
+        "recorded no TERM or SIGPIPE",
       () => withTemporaryDirectory(versionReportsOwnExit(stream)),
       loudMillis,
     )
@@ -113,7 +117,8 @@ const listingPastBound = (stream: LoudStream) => (dir: string) =>
     )
     expect(Schema.is(ProcessReadFailed)(failure)).toBe(true)
     expect(failure.reason).toContain(
-      `ps printed more than the ${String(smallBound)} bytes kept and exited with code ${String(loudExit)}`,
+      `ps printed more than the ${String(smallBound)} bytes kept and exited ` +
+        `with code ${String(loudExit)}`,
     )
     expect(recorded(dir)).toBe(cleanRecord)
   })
@@ -128,7 +133,8 @@ const versionPastBound = (stream: LoudStream) => (dir: string) =>
     const failure = yield* Effect.flip(read(Clients.Codex))
     expect(Schema.is(ClientStartFailed)(failure)).toBe(true)
     expect(failure.reason).toContain(
-      `printed more than the ${String(smallBound)} bytes kept and exited with code ${String(loudExit)}`,
+      `printed more than the ${String(smallBound)} bytes kept and exited ` +
+        `with code ${String(loudExit)}`,
     )
     expect(recorded(dir)).toBe(cleanRecord)
   })
@@ -146,7 +152,8 @@ const productionVersionPastBound = (stream: LoudStream) => (dir: string) =>
   })
 
 describe.each(streams)(
-  "past its bound on %s, a bounded read fails by name and the child runs to its own exit",
+  "past its bound on %s, a bounded read fails by name and the child runs to " +
+    "its own exit",
   (stream) => {
     it.effect(
       "the listing fails with ProcessReadFailed naming the bound",
@@ -163,16 +170,19 @@ describe.each(streams)(
 )
 
 describe.each(streams)(
-  "past its production bound on %s, a bounded read fails by name and the child runs to its own exit",
+  "past its production bound on %s, a bounded read fails by name and the " +
+    "child runs to its own exit",
   (stream) => {
     it.effect(
-      "the listing's bound is 64 MiB, and a ps printing one byte more fails naming it, with no TERM or SIGPIPE",
+      "the listing's bound is 64 MiB, and a ps printing one byte more fails " +
+        "naming it, with no TERM or SIGPIPE",
       () => withTemporaryDirectory(listingPastProductionBound(stream)),
       loudMillis,
     )
 
     it.effect(
-      "the version read's bound is 1 MiB, and a client past it still exits by its own code",
+      "the version read's bound is 1 MiB, and a client past it still exits " +
+        "by its own code",
       () => withTemporaryDirectory(productionVersionPastBound(stream)),
       loudMillis,
     )

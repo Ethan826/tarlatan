@@ -43,7 +43,8 @@ const withTemporaryDirectory = <A, E>(
  */
 const versionReadMillis = 15_000
 
-/** Writes `<dir>/bin/<name>` as a script with `body` and returns `<dir>/bin`. */
+/** Writes `<dir>/bin/<name>` as a script with `body` and returns `<dir>/bin`.
+ * */
 const fakeClient = (dir: string, name: string, body: string) => {
   mkdirSync(`${dir}/bin`)
   writeFileSync(`${dir}/bin/${name}`, `#!/bin/sh\n${body}\n`)
@@ -110,7 +111,8 @@ const failsWhenSignaled = (dir: string) =>
 
 describe("readClientVersionWith", () => {
   it.effect(
-    "runs `<client> --version` in the directory with exactly the given environment",
+    "runs `<client> --version` in the directory with exactly the given " +
+      "environment",
     () => withTemporaryDirectory(reportsOutputAndEnvironment),
     versionReadMillis,
   )

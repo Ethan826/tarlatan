@@ -142,7 +142,8 @@ describe("drainChild", () => {
     () => boundedPrefix,
   )
   it.effect(
-    "copies the part of a chunk that crosses the bound rather than holding the whole chunk",
+    "copies the part of a chunk that crosses the bound rather than holding " +
+      "the whole chunk",
     () => boundedCopy,
   )
   it.effect("reports a signal from another process", () => signalReported)

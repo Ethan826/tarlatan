@@ -7,7 +7,8 @@ import { startTimeOf } from "../../src/format/ps.ts"
 import { readProcesses } from "../../src/runtime/processes.ts"
 import { startClientWith } from "../../src/runtime/spawn.ts"
 
-/** The real client starter: each start spawns the client, then runs one `ps -A` for its start time. */
+/** The real client starter: each start spawns the client, then runs one `ps -A`
+ * for its start time. */
 export const startRealClient = startClientWith(readProcesses, startTimeOf)
 
 /**

@@ -1,72 +1,39 @@
-// The SQLite ledger store against real database files in a temporary
-// directory: seq order, rollback, the settle rules and the write lock.
 import { describe, expect, it } from "@effect/vitest"
 import { Database } from "bun:sqlite"
-import { Array as Arr, Effect, Exit, Option, Order } from "effect"
-import { mkdtempSync, readFileSync, rmSync } from "node:fs"
+import { Array as Arr, Effect, Exit, Order } from "effect"
+import { mkdtempSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { Clients } from "../../src/domain/clients.ts"
-import { GrantId, OpId, ProjectId } from "../../src/domain/ids.ts"
+import { GrantId } from "../../src/domain/ids.ts"
 import {
-  Charged,
-  Grant,
   GrantCanceled,
   GrantSettled,
   LedgerBusy,
-  LedgerError,
-  type LedgerRow,
   type LedgerSnapshot,
   type LedgerStore,
   type LedgerTx,
-  ReadingRow,
   Reserve,
 } from "../../src/domain/ledger.ts"
-import { StoreVersionNewer } from "../../src/domain/store-version.ts"
 import { Windows } from "../../src/domain/window.ts"
-import { openLedger, openLedgerWith } from "../../src/runtime/ledger-sqlite.ts"
-import { expectConfiguredBusyTimeout } from "./recording-connect.ts"
+import { openLedger } from "../../src/runtime/ledger-sqlite.ts"
 import {
-  dataVersionWatch,
-  hasWalFiles,
-  rollbackStoreAt,
-  setVersion,
-  versionOf,
-} from "./store-version-fixtures.ts"
+  busyMillis,
+  grant,
+  charged,
+  reading,
+  removeDir,
+  appendIn,
+  rowsOf,
+} from "./ledger-sqlite-fixtures.ts"
 
-const busyMillis = 50
-const fiveHour = [{ window: Windows.FiveHour, points: 15 }]
-const grant = (id: string) =>
-  new Grant({
-    grantId: GrantId.make(id),
-    project: ProjectId.make("alpha"),
-    opId: OpId.make(`op-${id}`),
-    provider: Clients.Claude,
-    points: fiveHour,
-    issuedAt: 1_000,
-  })
-const charged = (id: string) =>
-  new Charged({ grantId: GrantId.make(id), endedAt: 2_000, points: fiveHour })
 const canceled = (id: string) =>
   new GrantCanceled({ grantId: GrantId.make(id), cause: "orphan" })
-const reading = new ReadingRow({
-  provider: Clients.Claude,
-  window: Windows.FiveHour,
-  usedPercent: 10,
-  resetsAt: Option.some(9_000),
-  observedAt: 1_500,
-  observedMono: Option.none(),
-  source: "claudeRateLimitEvent",
-})
+
 const reserve = new Reserve({
   provider: Clients.Claude,
   window: Windows.Weekly,
   reservePercent: 40,
 })
-
-const removeDir = (dir: string) =>
-  Effect.sync(() => {
-    rmSync(dir, { recursive: true, force: true })
-  })
 
 // Runs `use` against a ledger in a fresh temporary directory.
 const withLedger = <A, E>(
@@ -97,17 +64,14 @@ const holdWriteLock = (path: string) =>
       }),
   )
 
-const appendIn = (store: LedgerStore, rows: ReadonlyArray<LedgerRow>) =>
-  store.transact((tx) => tx.append(rows))
 const seqsIn = (snapshot: LedgerSnapshot) =>
   Arr.map(snapshot.entries, (e) => e.seq)
-const rowsIn = (snapshot: LedgerSnapshot) =>
-  Arr.map(snapshot.entries, (e) => e.row)
+
 const seqsOf = (store: LedgerStore) =>
   store.transact((tx) => Effect.map(tx.read, seqsIn))
-const rowsOf = (store: LedgerStore) =>
-  store.transact((tx) => Effect.map(tx.read, rowsIn))
+
 const abandon = () => Effect.fail("abandon" as const)
+
 const appendThenAbandon = (tx: LedgerTx) =>
   Effect.flatMap(tx.append([grant("g-1")]), abandon)
 
@@ -211,122 +175,6 @@ const overlappingTransactionsSerialize = (store: LedgerStore) =>
     expect(yield* rowsOf(store)).toHaveLength(2)
   })
 
-/**
- * The busy-wait contract (Domain's `LedgerStore`; dogfood-6f, owner
- * ruling of 2026-11-28): the adapter meets it by setting SQLite's
- * `busy_timeout` to the configured value, and SQLite's documented
- * behaviour is the evidence for the wait. This checks the adapter's half:
- * the connection the production open (`openLedgerWith`, which `openLedger`
- * is with the real connect function) makes carries each configured value.
- * It replaces the timing test "waits within busy_timeout for another
- * process's write lock, then writes".
- */
-const busyTimeoutConfigured = (dir: string) =>
-  expectConfiguredBusyTimeout(openLedgerWith, `${dir}/ledger.sqlite`)
-
-const withDir = <A, E>(use: (dir: string) => Effect.Effect<A, E>) => {
-  const dir = mkdtempSync(`${tmpdir()}/tarlatan-ledger-`)
-  return Effect.ensuring(use(dir), removeDir(dir))
-}
-
-describe("SQLite ledger store busy-wait contract", () => {
-  it.effect(
-    "opens its connection with busy_timeout set to the configured value",
-    () => withDir(busyTimeoutConfigured),
-  )
-})
-
-// The ledger's format version (dogfood-5, owner rulings P1 and P2).
-const ledgerIn = (dir: string) => `${dir}/ledger.sqlite`
-
-/** Opens the ledger at `path` for a scope of its own and runs `use` on it. */
-const openedOnce = <A, E>(
-  path: string,
-  use: (store: LedgerStore) => Effect.Effect<A, E>,
-) => Effect.scoped(Effect.flatMap(openLedger(path, busyMillis), use))
-
-const newLedgerAtOne = (dir: string) =>
-  Effect.gen(function* () {
-    yield* openedOnce(ledgerIn(dir), () => Effect.void)
-    expect(yield* versionOf(ledgerIn(dir))).toBe(1)
-  })
-
-const unstampedLedgerStamped = (dir: string) =>
-  Effect.gen(function* () {
-    const path = ledgerIn(dir)
-    yield* openedOnce(path, (store) =>
-      appendIn(store, [grant("g-1"), reading, charged("g-1")]),
-    )
-    yield* setVersion(path, 0)
-    expect(yield* versionOf(path)).toBe(0)
-    const rows = yield* openedOnce(path, rowsOf)
-    expect(yield* versionOf(path)).toBe(1)
-    expect(rows).toEqual([grant("g-1"), reading, charged("g-1")])
-  })
-
-const newerLedgerUntouched = (dir: string) =>
-  Effect.gen(function* () {
-    const path = ledgerIn(dir)
-    yield* rollbackStoreAt(path, 2)
-    const before = readFileSync(path)
-    const refused = yield* Effect.flip(openedOnce(path, () => Effect.void))
-    expect(refused).toEqual(new StoreVersionNewer({ path, found: 2, known: 1 }))
-    expect(readFileSync(path)).toEqual(before)
-    expect(hasWalFiles(path)).toBe(false)
-  })
-
-const negativeLedgerUntouched = (dir: string) =>
-  Effect.gen(function* () {
-    const path = ledgerIn(dir)
-    yield* rollbackStoreAt(path, -1)
-    const before = readFileSync(path)
-    const refused = yield* Effect.flip(openedOnce(path, () => Effect.void))
-    expect(refused).toEqual(
-      new LedgerError({
-        reason: "store format version -1 is not one tarlatan writes",
-      }),
-    )
-    expect(readFileSync(path)).toEqual(before)
-    expect(hasWalFiles(path)).toBe(false)
-  })
-
-// A current ledger's open commits nothing: another connection's
-// `data_version` is the same before and after it. The control at the end
-// shows the watch sees a commit: an unconditional `user_version = 1`
-// from another connection, as a stamp without the condition would run,
-// changes it.
-const currentLedgerCommitsNothing = (dir: string) =>
-  Effect.scoped(
-    Effect.gen(function* () {
-      const path = ledgerIn(dir)
-      yield* openedOnce(path, (store) => appendIn(store, [grant("g-1")]))
-      const dataVersion = yield* dataVersionWatch(path)
-      const before = yield* dataVersion
-      yield* openedOnce(path, () => Effect.void)
-      expect(yield* dataVersion).toBe(before)
-      yield* setVersion(path, 1)
-      expect(yield* dataVersion).not.toBe(before)
-    }),
-  )
-
-describe("SQLite ledger store format version", () => {
-  it.effect("creates a new ledger at version 1", () => withDir(newLedgerAtOne))
-  it.effect("stamps a ledger at 0 with 1 and keeps every row", () =>
-    withDir(unstampedLedgerStamped),
-  )
-  it.effect(
-    "refuses a newer ledger with StoreVersionNewer and leaves its bytes and no WAL files",
-    () => withDir(newerLedgerUntouched),
-  )
-  it.effect(
-    "refuses a ledger below 0 with LedgerError and leaves its bytes and no WAL files",
-    () => withDir(negativeLedgerUntouched),
-  )
-  it.effect("commits nothing when it opens a current ledger", () =>
-    withDir(currentLedgerCommitsNothing),
-  )
-})
-
 describe("SQLite ledger store", () => {
   it.effect("assigns gap-free seqs ordered across tables", () =>
     withLedger(gapFreeAcrossTables),
@@ -348,7 +196,8 @@ describe("SQLite ledger store", () => {
     withLedger(cancelAfterChargeRefused),
   )
   it.effect(
-    "returns LedgerBusy with nothing written while another connection holds the lock",
+    "returns LedgerBusy with nothing written while another connection holds " +
+      "the lock",
     () => withLedger(busyWhileLocked),
   )
   it.effect("continues seqs from another connection's commits", () =>

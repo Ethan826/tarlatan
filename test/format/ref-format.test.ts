@@ -12,15 +12,23 @@ describe("decodeRefFormat", () => {
     expect(decodeRefFormat("reftable\n")).toEqual(Option.some("reftable"))
   })
 
-  it("decodes the echoed --show-ref-format of a git that does not know the option to none", () => {
-    expect(decodeRefFormat("--show-ref-format\n")).toEqual(Option.none())
-  })
+  it(
+    "decodes the echoed --show-ref-format of a git that does not know the " +
+      "option to none",
+    () => {
+      expect(decodeRefFormat("--show-ref-format\n")).toEqual(Option.none())
+    },
+  )
 
-  it("decodes an unknown name, a missing newline, a second line or nothing to none", () => {
-    expect(decodeRefFormat("packed\n")).toEqual(Option.none())
-    expect(decodeRefFormat("files")).toEqual(Option.none())
-    expect(decodeRefFormat("files\nfiles\n")).toEqual(Option.none())
-    expect(decodeRefFormat(" files\n")).toEqual(Option.none())
-    expect(decodeRefFormat("")).toEqual(Option.none())
-  })
+  it(
+    "decodes an unknown name, a missing newline, a second line or nothing " +
+      "to none",
+    () => {
+      expect(decodeRefFormat("packed\n")).toEqual(Option.none())
+      expect(decodeRefFormat("files")).toEqual(Option.none())
+      expect(decodeRefFormat("files\nfiles\n")).toEqual(Option.none())
+      expect(decodeRefFormat(" files\n")).toEqual(Option.none())
+      expect(decodeRefFormat("")).toEqual(Option.none())
+    },
+  )
 })

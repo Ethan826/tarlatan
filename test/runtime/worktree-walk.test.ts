@@ -91,7 +91,8 @@ const unlistedWhenUnsearchable = (dir: string) =>
 
 describe("listDirectory", () => {
   it.effect(
-    "names each entry with its kind, links and FIFOs not followed, sorted by name",
+    "names each entry with its kind, links and FIFOs not followed, sorted by " +
+      "name",
     () => withTemporaryDirectory(listsEveryKind),
     fifoMillis,
   )

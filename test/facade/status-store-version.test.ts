@@ -40,7 +40,8 @@ const noClients = { PATH: "/nonexistent-tarlatan-path" }
 /** How long the stores here wait for a lock, in milliseconds. */
 const busyMillis = 50
 
-/** Writes a configuration file whose state directory is `stateDir`, and returns its path. */
+/** Writes a configuration file whose state directory is `stateDir`, and returns
+ * its path. */
 const configIn = (dir: string, stateDir: string) => {
   const path = `${dir}/tarlatan.json`
   const config = {
@@ -82,7 +83,8 @@ const stateWithNewerLedger = (dir: string, ledger: string) =>
     )
     yield* rawExec(
       ledger,
-      "INSERT INTO readings (seq, body, grantId) VALUES (99, 'not a row', NULL)",
+      "INSERT INTO readings (seq, body, grantId) VALUES (99, 'not a row', " +
+        "NULL)",
     )
     yield* setVersion(ledger, 2)
   })
@@ -146,7 +148,8 @@ const withDirectory = <A, E, R>(use: (dir: string) => Effect.Effect<A, E, R>) =>
 
 describe("tarlatan status over a ledger stamped by a newer release", () => {
   it.live(
-    "reports it as a finding, reads none of its rows, exits 0 and leaves it as it was",
+    "reports it as a finding, reads none of its rows, exits 0 and leaves it " +
+      "as it was",
     () => withDirectory(newerLedgerReported),
     endToEndMillis,
   )

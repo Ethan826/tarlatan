@@ -5,7 +5,8 @@ import { describe, expect, it } from "@effect/vitest"
 import { spawnSync } from "node:child_process"
 import { shellWord } from "../../src/format/shell-word.ts"
 
-/** What `/bin/sh` prints for `word` with `printf '%s\n'`: the argument it received, then a newline. */
+/** What `/bin/sh` prints for `word` with `printf '%s\n'`: the argument it
+ * received, then a newline. */
 const echoed = (word: string) =>
   spawnSync("/bin/sh", ["-c", `printf '%s\\n' ${word}`], { encoding: "utf8" })
     .stdout

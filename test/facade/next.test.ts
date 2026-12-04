@@ -48,7 +48,8 @@ const failedStatus = 1
 /** The escape character, which no line of the text may hold. */
 const escape = String.fromCharCode(27)
 
-/** Writes a configuration file whose state directory is `<dir>/state`, and returns its path. */
+/** Writes a configuration file whose state directory is `<dir>/state`, and
+ * returns its path. */
 const configIn = (dir: string) => {
   const path = `${dir}/tarlatan.json`
   const config = {
@@ -67,7 +68,8 @@ const configIn = (dir: string) => {
   return path
 }
 
-/** A state directory whose log holds a failure hold, and the shared ledger with two readings. */
+/** A state directory whose log holds a failure hold, and the shared ledger with
+ * two readings. */
 const existingState = (dir: string) =>
   Effect.scoped(
     Effect.gen(function* () {
@@ -213,17 +215,20 @@ describe("tarlatan next", () => {
     endToEndMillis,
   )
   it.live(
-    "prints the missing state's text with the state directory absent, and leaves it absent",
+    "prints the missing state's text with the state directory absent, and " +
+      "leaves it absent",
     () => withDirectory(absentStateDirectory),
     endToEndMillis,
   )
   it.live(
-    "leaves an existing state's files and the ledger's as they were, for text and --json",
+    "leaves an existing state's files and the ledger's as they were, for " +
+      "text and --json",
     () => withDirectory(existingStateUnchanged),
     endToEndMillis,
   )
   it.live(
-    "prints --json that decodes through NextReport and renders to the same text, with no escape character",
+    "prints --json that decodes through NextReport and renders to the same " +
+      "text, with no escape character",
     () => withDirectory(jsonDecodes),
     endToEndMillis,
   )

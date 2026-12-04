@@ -16,13 +16,15 @@ import {
 } from "node:fs"
 import { tmpdir } from "node:os"
 
-/** 4 MiB and one byte: four times `execFile`'s default bound, and not a multiple of a pipe's chunk. */
+/** 4 MiB and one byte: four times `execFile`'s default bound, and not a
+ * multiple of a pipe's chunk. */
 export const loudBytes = 4 * 1_048_576 + 1
 
 /** The exit code every loud script ends with. */
 export const loudExit = 5
 
-/** What the record holds after a run in which nothing signaled the script and its writer finished. */
+/** What the record holds after a run in which nothing signaled the script and
+ * its writer finished. */
 export const cleanRecord = "writer 0\n"
 
 /** The stream a loud script prints on. */
@@ -61,13 +63,15 @@ export const loudScript = (record: string, bytes: number, stream: LoudStream) =>
   [
     "#!/bin/sh",
     `trap 'echo TERM >> "${record}"' TERM`,
-    `/usr/bin/head -c ${String(bytes)} /dev/zero${stream === "stderr" ? " >&2" : ""}`,
+    `/usr/bin/head -c ${String(bytes)} ` +
+      `/dev/zero${stream === "stderr" ? " >&2" : ""}`,
     `echo "writer $?" >> "${record}"`,
     `exit ${String(loudExit)}`,
     "",
   ].join("\n")
 
-/** Writes an executable script named `name` with `text` into `<dir>/bin`, and returns `<dir>/bin`. */
+/** Writes an executable script named `name` with `text` into `<dir>/bin`, and
+ * returns `<dir>/bin`. */
 export const binWith = (dir: string, name: string, text: string) => {
   if (!existsSync(`${dir}/bin`)) mkdirSync(`${dir}/bin`)
   writeFileSync(`${dir}/bin/${name}`, text)
@@ -75,7 +79,8 @@ export const binWith = (dir: string, name: string, text: string) => {
   return `${dir}/bin`
 }
 
-/** Writes the loud script for `stream` as `<dir>/bin/<name>` and returns `<dir>/bin`. */
+/** Writes the loud script for `stream` as `<dir>/bin/<name>` and returns
+ * `<dir>/bin`. */
 export const loudBin = (
   dir: string,
   name: string,

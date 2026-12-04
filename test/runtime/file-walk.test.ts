@@ -73,7 +73,8 @@ const fileRootListed = (dir: string) =>
 
 describe("walkFiles", () => {
   it.effect(
-    "lists every regular file at every depth, and passes over links to files and to directories",
+    "lists every regular file at every depth, and passes over links to files " +
+      "and to directories",
     () => inDirectory(listsEveryDepth),
   )
   it.effect("lists nothing when nothing is at the root", () =>

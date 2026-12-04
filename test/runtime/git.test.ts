@@ -102,7 +102,8 @@ const notFoundOnGivenPath = (dir: string) =>
     expect(refused.args).toEqual(["--version"])
   })
 
-/** A process call that records each invocation and reports exit 0 with no output. */
+/** A process call that records each invocation and reports exit 0 with no
+ * output. */
 const recordingStart =
   (calls: Array<GitInvocation>): StartGit =>
   (invocation) =>
@@ -144,7 +145,8 @@ describe("startGit", () => {
 
 describe("cleanGitWith", () => {
   it.effect(
-    "runs each command with exactly the clean environment and the injected home",
+    "runs each command with exactly the clean environment and the injected " +
+      "home",
     () =>
       Effect.gen(function* () {
         const calls: Array<GitInvocation> = []
@@ -174,7 +176,8 @@ describe("cleanGitWith", () => {
   )
 })
 
-/** A recorded identity whose three values differ from each other and from every clean value. */
+/** A recorded identity whose three values differ from each other and from every
+ * clean value. */
 const recorded = {
   path: "/state/worktree",
   gitDir: "/owner/.git/worktrees/worktree",
@@ -183,7 +186,8 @@ const recorded = {
 
 describe("pinnedGitWith", () => {
   it.effect(
-    "runs each command with exactly the five clean variables and the three recorded ones",
+    "runs each command with exactly the five clean variables and the three " +
+      "recorded ones",
     () =>
       Effect.gen(function* () {
         const calls: Array<GitInvocation> = []

@@ -41,7 +41,8 @@ export const blockFor = (millis: number) => {
 /** The interval between a child's checks for its go file, in milliseconds. */
 const goCheckMillis = 10
 
-/** The file whose existence tells a child that the parent saw what it waits for: `<ready>.go`. */
+/** The file whose existence tells a child that the parent saw what it waits
+ * for: `<ready>.go`. */
 export const goFileOf = (ready: string) => `${ready}.go`
 
 /**

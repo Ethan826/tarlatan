@@ -12,7 +12,8 @@ import {
   type StartGit,
 } from "../../src/runtime/git.ts"
 
-/** A process call that records each invocation and reports exit 0 with no output. */
+/** A process call that records each invocation and reports exit 0 with no
+ * output. */
 const recordingStart =
   (calls: Array<GitInvocation>): StartGit =>
   (invocation) =>
@@ -30,7 +31,8 @@ const overrides = [
   "commit.gpgsign=false",
 ]
 
-/** A recorded identity whose three values differ from each other and from every clean value. */
+/** A recorded identity whose three values differ from each other and from every
+ * clean value. */
 const recorded = {
   path: "/state/worktree",
   gitDir: "/owner/.git/worktrees/worktree",
@@ -43,7 +45,8 @@ const argsOf = (call: GitInvocation) => call.args
 
 describe("snapshotGitWith", () => {
   it.effect(
-    "runs each command with exactly nine variables, the pinned eight and GIT_INDEX_FILE",
+    "runs each command with exactly nine variables, the pinned eight and " +
+      "GIT_INDEX_FILE",
     () =>
       Effect.gen(function* () {
         const calls: Array<GitInvocation> = []

@@ -34,45 +34,56 @@ const refused = (taskReview: unknown) =>
   Result.isFailure(taskReviewOf(file({ taskReview })))
 
 describe("the configuration's taskReview", () => {
-  it("decodes Codex with either boolean, and defaults to Codex and not required when absent", () => {
-    expect(
-      taskReviewOf(
-        file({ taskReview: { client: Clients.Codex, required: true } }),
-      ),
-    ).toEqual(Result.succeed({ client: Clients.Codex, required: true }))
-    expect(
-      taskReviewOf(
-        file({ taskReview: { client: Clients.Codex, required: false } }),
-      ),
-    ).toEqual(Result.succeed({ client: Clients.Codex, required: false }))
-    expect(taskReviewOf(file())).toEqual(
-      Result.succeed({ client: Clients.Codex, required: false }),
-    )
-  })
-
-  it("refuses {}, each missing key, null, another client and a non-boolean", () => {
-    expect(refused({})).toBe(true)
-    expect(refused({ client: Clients.Codex })).toBe(true)
-    expect(refused({ required: true })).toBe(true)
-    expect(refused(null)).toBe(true)
-    expect(refused({ client: Clients.Claude, required: true })).toBe(true)
-    expect(refused({ client: Clients.Codex, required: "true" })).toBe(true)
-    expect(refused({ client: Clients.Codex, required: 1 })).toBe(true)
-  })
-
-  it("refuses an extra key inside it, and an extra key at the top level beside it", () => {
-    expect(refused({ client: Clients.Codex, required: true, pace: true })).toBe(
-      true,
-    )
-    expect(
-      Result.isFailure(
+  it(
+    "decodes Codex with either boolean, and defaults to Codex and not " +
+      "required when absent",
+    () => {
+      expect(
         taskReviewOf(
-          file({
-            taskReview: { client: Clients.Codex, required: true },
-            taskReviews: {},
-          }),
+          file({ taskReview: { client: Clients.Codex, required: true } }),
         ),
-      ),
-    ).toBe(true)
-  })
+      ).toEqual(Result.succeed({ client: Clients.Codex, required: true }))
+      expect(
+        taskReviewOf(
+          file({ taskReview: { client: Clients.Codex, required: false } }),
+        ),
+      ).toEqual(Result.succeed({ client: Clients.Codex, required: false }))
+      expect(taskReviewOf(file())).toEqual(
+        Result.succeed({ client: Clients.Codex, required: false }),
+      )
+    },
+  )
+
+  it(
+    "refuses {}, each missing key, null, another client and a " + "non-boolean",
+    () => {
+      expect(refused({})).toBe(true)
+      expect(refused({ client: Clients.Codex })).toBe(true)
+      expect(refused({ required: true })).toBe(true)
+      expect(refused(null)).toBe(true)
+      expect(refused({ client: Clients.Claude, required: true })).toBe(true)
+      expect(refused({ client: Clients.Codex, required: "true" })).toBe(true)
+      expect(refused({ client: Clients.Codex, required: 1 })).toBe(true)
+    },
+  )
+
+  it(
+    "refuses an extra key inside it, and an extra key at the top level " +
+      "beside it",
+    () => {
+      expect(
+        refused({ client: Clients.Codex, required: true, pace: true }),
+      ).toBe(true)
+      expect(
+        Result.isFailure(
+          taskReviewOf(
+            file({
+              taskReview: { client: Clients.Codex, required: true },
+              taskReviews: {},
+            }),
+          ),
+        ),
+      ).toBe(true)
+    },
+  )
 })

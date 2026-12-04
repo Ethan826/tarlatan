@@ -15,10 +15,12 @@ import {
   connectSqlite,
 } from "../../src/runtime/sqlite.ts"
 
-/** Two busy timeouts, in milliseconds, that differ, so a hard-coded value fails one of them. */
+/** Two busy timeouts, in milliseconds, that differ, so a hard-coded value fails
+ * one of them. */
 export const configuredBusyMillis = [1_234, 4_321] as const
 
-/** A connect function that calls `connectSqlite` and records the last connection it returned. */
+/** A connect function that calls `connectSqlite` and records the last
+ * connection it returned. */
 const recordingConnect = () => {
   const recorded = MutableRef.make(Option.none<Database>())
   const connect: ConnectSqlite = (path) => {

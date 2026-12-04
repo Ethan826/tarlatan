@@ -27,10 +27,12 @@ import {
   makeTemporaryDirectory,
 } from "../../src/runtime/test-launch-files.ts"
 
-/** Two inodes past 2^53 that differ by one, so equal once rounded to a number. */
+/** Two inodes past 2^53 that differ by one, so equal once rounded to a number.
+ * */
 const largeInode = 2n ** 60n
 
-/** Two distinct files on one macOS system volume whose inodes are equal as numbers (the finding's host). */
+/** Two distinct files on one macOS system volume whose inodes are equal as
+ * numbers (the finding's host). */
 const systemPair: readonly [string, string] = [
   "/usr/bin/cpan",
   "/usr/bin/bzip2recover",
@@ -43,16 +45,20 @@ const exactOf = (path: string): FileIdentity => {
 }
 
 describe("identities compared exactly (finding F1)", () => {
-  it("tells apart two inodes on one device that a number would round to one", () => {
-    expect(Number(largeInode)).toBe(Number(largeInode + 1n))
-    const left = { device: 1n, inode: largeInode }
-    const right = { device: 1n, inode: largeInode + 1n }
-    expect(sameIdentity(left)(right)).toBe(false)
-    const other = { device: 1n, inode: 7n }
-    const lookup = (path: string) =>
-      Option.some(path === "/a" ? left : path === "/b" ? right : other)
-    expect(liesInByIdentity(lookup)("/a", "/b")).toBe(false)
-  })
+  it(
+    "tells apart two inodes on one device that a number would round to " +
+      "one",
+    () => {
+      expect(Number(largeInode)).toBe(Number(largeInode + 1n))
+      const left = { device: 1n, inode: largeInode }
+      const right = { device: 1n, inode: largeInode + 1n }
+      expect(sameIdentity(left)(right)).toBe(false)
+      const other = { device: 1n, inode: 7n }
+      const lookup = (path: string) =>
+        Option.some(path === "/a" ? left : path === "/b" ? right : other)
+      expect(liesInByIdentity(lookup)("/a", "/b")).toBe(false)
+    },
+  )
 
   it("reads a path's device and inode as lstat's exact bigint values", () => {
     const root = realpathSync(mkdtempSync(`${tmpdir()}/tarlatan-identity-`))
@@ -72,7 +78,8 @@ describe("identities compared exactly (finding F1)", () => {
   })
 
   it.effect(
-    "records the temporary directory's exact identity and reads it back the same way for the check before removal",
+    "records the temporary directory's exact identity and reads it back the " +
+      "same way for the check before removal",
     () =>
       Effect.gen(function* () {
         const root = realpathSync(mkdtempSync(`${tmpdir()}/tarlatan-identity-`))

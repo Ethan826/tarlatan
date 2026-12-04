@@ -44,18 +44,22 @@ describe("backUpCommand", () => {
 })
 
 describe("rateLimitedReport", () => {
-  it("keeps the attempt's operation, role and windows, and spells its target as the command", () => {
-    const attempt = {
-      opId: opId(2),
-      role: Roles.Reviewer,
-      windows: [Windows.FiveHour],
-      target: toAttempt(1),
-    }
-    expect(rateLimitedReport(attempt)).toEqual({
-      opId: opId(2),
-      role: Roles.Reviewer,
-      windows: [Windows.FiveHour],
-      backUp: "back-up op-1 --note <reason> --attest",
-    })
-  })
+  it(
+    "keeps the attempt's operation, role and windows, and spells its target " +
+      "as the command",
+    () => {
+      const attempt = {
+        opId: opId(2),
+        role: Roles.Reviewer,
+        windows: [Windows.FiveHour],
+        target: toAttempt(1),
+      }
+      expect(rateLimitedReport(attempt)).toEqual({
+        opId: opId(2),
+        role: Roles.Reviewer,
+        windows: [Windows.FiveHour],
+        backUp: "back-up op-1 --note <reason> --attest",
+      })
+    },
+  )
 })

@@ -10,11 +10,15 @@ import {
 } from "../../src/format/path-list.ts"
 
 describe("decodePathList", () => {
-  it("decodes each path verbatim, in git's order, with a directory's trailing slash kept", () => {
-    expect(decodePathList("build/\0a b\tc\nd\0ign.txt\0")).toEqual(
-      Result.succeed(["build/", "a b\tc\nd", "ign.txt"]),
-    )
-  })
+  it(
+    "decodes each path verbatim, in git's order, with a directory's " +
+      "trailing slash kept",
+    () => {
+      expect(decodePathList("build/\0a b\tc\nd\0ign.txt\0")).toEqual(
+        Result.succeed(["build/", "a b\tc\nd", "ign.txt"]),
+      )
+    },
+  )
 
   it("decodes empty output as no paths", () => {
     expect(decodePathList("")).toEqual(Result.succeed([]))

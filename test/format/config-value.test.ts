@@ -11,10 +11,14 @@ describe("decodeConfigValue", () => {
     expect(decodeConfigValue("files\n")).toEqual(Result.succeed("files"))
   })
 
-  it("refuses a missing newline, two lines, an empty value and empty output", () => {
-    expect(Result.isFailure(decodeConfigValue("reftable"))).toBe(true)
-    expect(Result.isFailure(decodeConfigValue("a\nb\n"))).toBe(true)
-    expect(Result.isFailure(decodeConfigValue("\n"))).toBe(true)
-    expect(Result.isFailure(decodeConfigValue(""))).toBe(true)
-  })
+  it(
+    "refuses a missing newline, two lines, an empty value and empty " +
+      "output",
+    () => {
+      expect(Result.isFailure(decodeConfigValue("reftable"))).toBe(true)
+      expect(Result.isFailure(decodeConfigValue("a\nb\n"))).toBe(true)
+      expect(Result.isFailure(decodeConfigValue("\n"))).toBe(true)
+      expect(Result.isFailure(decodeConfigValue(""))).toBe(true)
+    },
+  )
 })

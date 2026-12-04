@@ -1,0 +1,181 @@
+import { describe, expect, it } from "@effect/vitest"
+import { Array as Arr, Option, Record, Result, Schema } from "effect"
+import {
+  BackedUp,
+  BackUpIncomplete,
+  BackUpRequested,
+  BackUpUnverified,
+  FindingOverruled,
+  FindingsRecorded,
+  ProjectEvent,
+  RetryIncomplete,
+  RetryRequested,
+  RetryUnverified,
+  Released,
+  ReviewRolloutMissing,
+  ReviewRolloutRecorded,
+  RoundsGranted,
+  RulingAdded,
+  SessionClosed,
+  SnapshotKept,
+  StepRetried,
+  TaskReviewIntended,
+  TaskReviewLaunched,
+  TaskReviewRecorded,
+  TaskReviewChecked,
+  TaskRulingAdded,
+} from "../../src/domain/events.ts"
+import { OpId } from "../../src/domain/ids.ts"
+import { CloseKinds, SessionId } from "../../src/domain/session.ts"
+import {
+  batchFormat,
+  formatNeeded,
+  raisedLogVersion,
+} from "../../src/domain/store-version.ts"
+import {
+  findingsRecorded,
+  taskReviewIntended,
+} from "./store-version-fixtures.ts"
+
+/** The fixture's text: one encoded row of every ProjectEvent member. */
+const fixtureText = Option.getOrElse(
+  Arr.head(
+    Record.values(
+      import.meta.glob<string>("../fixtures/events/encoded-events.json", {
+        query: "?raw",
+        import: "default",
+        eager: true,
+      }),
+    ),
+  ),
+  () => "",
+)
+
+/** Every fixture row decoded as a ProjectEvent; empty when the fixture does not
+ * decode. */
+const fixtureEvents = Result.getOrElse(
+  Schema.decodeUnknownResult(Schema.fromJsonString(Schema.Array(ProjectEvent)))(
+    fixtureText,
+  ),
+  () => [],
+)
+
+describe("formatNeeded", () => {
+  it("reads one event of every ProjectEvent member from the fixture", () => {
+    expect(Arr.length(fixtureEvents)).toBe(Arr.length(ProjectEvent.members))
+  })
+
+  it(
+    "is 2 for exactly FindingsRecorded, RulingAdded without fromTaskRuling, " +
+      "FindingOverruled, RoundsGranted, SnapshotKept, the eight retry and " +
+      "back-up events and the two review rollout events, 3 for the three " +
+      "task review events, TaskRulingAdded and TaskReviewChecked, and 1 for " +
+      "the rest, over every fixture row",
+    () => {
+      const isTaskReview = Schema.is(
+        Schema.Union([
+          TaskReviewIntended,
+          TaskReviewLaunched,
+          TaskReviewRecorded,
+          TaskRulingAdded,
+          TaskReviewChecked,
+        ]),
+      )
+      const isNewFormat = Schema.is(
+        Schema.Union([
+          FindingsRecorded,
+          RulingAdded,
+          FindingOverruled,
+          RoundsGranted,
+          SnapshotKept,
+          RetryRequested,
+          StepRetried,
+          RetryIncomplete,
+          RetryUnverified,
+          BackUpRequested,
+          BackedUp,
+          BackUpIncomplete,
+          BackUpUnverified,
+          ReviewRolloutRecorded,
+          ReviewRolloutMissing,
+        ]),
+      )
+      const expectedFormat = (event: ProjectEvent) =>
+        isTaskReview(event) ? 3 : isNewFormat(event) ? 2 : 1
+      expect(Arr.map(fixtureEvents, formatNeeded)).toEqual(
+        Arr.map(fixtureEvents, expectedFormat),
+      )
+      expect(
+        Arr.length(
+          Arr.filter(fixtureEvents, (event) => formatNeeded(event) === 2),
+        ),
+      ).toBe(15)
+      expect(
+        Arr.length(
+          Arr.filter(fixtureEvents, (event) => formatNeeded(event) === 3),
+        ),
+      ).toBe(5)
+    },
+  )
+
+  it(
+    "is 2 for a SessionClosed exactly when its close kind is unconverged, " +
+      "which v0.1.1 does not decode, and 1 otherwise",
+    () => {
+      const formatOf = (how: (typeof CloseKinds)[keyof typeof CloseKinds]) =>
+        formatNeeded(
+          new SessionClosed({
+            sessionId: SessionId.make("s-1"),
+            how,
+            note: "closed",
+            attests: Option.none(),
+          }),
+        )
+      const raisingKinds = Arr.filter(
+        Record.values(CloseKinds),
+        (how) => formatOf(how) === 2,
+      )
+      expect(raisingKinds).toEqual([CloseKinds.Unconverged])
+      expect(
+        Arr.filter(Record.values(CloseKinds), (how) => formatOf(how) === 1),
+      ).toHaveLength(3)
+    },
+  )
+})
+
+describe("batchFormat and raisedLogVersion", () => {
+  const released = new Released({ opId: OpId.make("op-1") })
+
+  it(
+    "is the highest format in the batch, and 1 for a batch of v0.1 events " +
+      "or none",
+    () => {
+      expect(batchFormat([])).toBe(1)
+      expect(batchFormat([released])).toBe(1)
+      expect(batchFormat([released, findingsRecorded])).toBe(2)
+      expect(
+        batchFormat([findingsRecorded, taskReviewIntended, released]),
+      ).toBe(3)
+    },
+  )
+
+  it(
+    "raises to the batch's format only when it is at least 2 and above the " +
+      "log's version",
+    () => {
+      expect(raisedLogVersion(0, 1)).toEqual(Option.none())
+      expect(raisedLogVersion(1, 1)).toEqual(Option.none())
+      expect(raisedLogVersion(0, 2)).toEqual(Option.some(2))
+      expect(raisedLogVersion(1, 2)).toEqual(Option.some(2))
+      expect(raisedLogVersion(2, 2)).toEqual(Option.none())
+      expect(raisedLogVersion(1, 3)).toEqual(Option.some(3))
+      expect(raisedLogVersion(2, 3)).toEqual(Option.some(3))
+    },
+  )
+
+  it("never lowers a version: a log at 3 stays at 3 for every format", () => {
+    expect(raisedLogVersion(3, 1)).toEqual(Option.none())
+    expect(raisedLogVersion(3, 2)).toEqual(Option.none())
+    expect(raisedLogVersion(3, 3)).toEqual(Option.none())
+  })
+})

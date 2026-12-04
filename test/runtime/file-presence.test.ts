@@ -46,7 +46,8 @@ describe("regularFilePresent", () => {
   )
 
   it.effect(
-    "is false for a directory, a link, a path through a file and a missing path",
+    "is false for a directory, a link, a path through a file and a missing " +
+      "path",
     () =>
       Effect.gen(function* () {
         const root = fixture()
@@ -68,7 +69,8 @@ describe("regularFilePresent", () => {
 // path its text reaches, which a resolution that stopped at the link
 // itself fails.
 describe("inspectPath", () => {
-  /** `fixture()` with its real path, a FIFO and a link to it, and links whose targets are missing. */
+  /** `fixture()` with its real path, a FIFO and a link to it, and links whose
+   * targets are missing. */
   const inspected = () => {
     const root = realpathSync(fixture())
     expect(

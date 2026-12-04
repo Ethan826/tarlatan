@@ -9,7 +9,8 @@ import { decodePs, startTimeOf } from "../../src/format/ps.ts"
 const header = "  PID  PGID STARTED                      COMMAND\n"
 const launchd = "    1     1 Wed Sep 30 11:32:26 2026     /sbin/launchd\n"
 const mail =
-  "  282   282 Wed Nov 18 13:37:37 2026     /System/Applications/Mail.app/Contents/MacOS/Mail\n"
+  "  282   282 Wed Nov 18 13:37:37 2026 " +
+  "    /System/Applications/Mail.app/Contents/MacOS/Mail\n"
 const spaced =
   " 2846  2846 Fri Oct  9 14:06:29 2026     /bin/sh -c echo  two  spaces\n"
 const linuxHeader = "    PID    PGID                  STARTED COMMAND\n"
@@ -37,18 +38,21 @@ describe("decodePs", () => {
     )
   })
 
-  it("keeps a padded day in the start time and spaces inside the command", () => {
-    expect(decodePs(`${header}${spaced}`)).toEqual(
-      Result.succeed([
-        {
-          pid: 2846,
-          pgid: 2846,
-          startedAt: "Fri Oct  9 14:06:29 2026",
-          command: "/bin/sh -c echo  two  spaces",
-        },
-      ]),
-    )
-  })
+  it(
+    "keeps a padded day in the start time and spaces inside the " + "command",
+    () => {
+      expect(decodePs(`${header}${spaced}`)).toEqual(
+        Result.succeed([
+          {
+            pid: 2846,
+            pgid: 2846,
+            startedAt: "Fri Oct  9 14:06:29 2026",
+            command: "/bin/sh -c echo  two  spaces",
+          },
+        ]),
+      )
+    },
+  )
 
   it("decodes procps's header and columns", () => {
     expect(decodePs(`${linuxHeader}${linuxRow}`)).toEqual(

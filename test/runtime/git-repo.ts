@@ -55,7 +55,8 @@ export const repositoryMillis = 30_000
 /** The production clean runner over {@link emptyHome}. */
 export const cleanRun: RunGit = cleanGit(emptyHome)
 
-/** Runs git through `run` in `cwd` and returns its trimmed stdout; a non-zero exit is a test failure. */
+/** Runs git through `run` in `cwd` and returns its trimmed stdout; a non-zero
+ * exit is a test failure. */
 export const gitWith =
   (run: RunGit) =>
   (cwd: string, ...args: ReadonlyArray<string>) =>
@@ -63,7 +64,8 @@ export const gitWith =
       output.exitCode === 0
         ? Effect.succeed(output.stdout.trim())
         : Effect.fail(
-            `git ${args.join(" ")} exited ${String(output.exitCode)}: ${output.stderr}`,
+            `git ${args.join(" ")} exited ${String(output.exitCode)}: ` +
+              output.stderr,
           ),
     )
 

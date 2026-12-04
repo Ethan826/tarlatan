@@ -19,7 +19,8 @@ import { startGit, startGitBytes } from "../../src/runtime/git.ts"
 import { binWith, loudMillis, withTemporaryDirectory } from "./loud-child.ts"
 import { type Played, scriptedChild } from "./scripted-child.ts"
 
-/** Stdout splits U+20AC between two chunks and ends with 0xFF; stderr splits U+20AC too. */
+/** Stdout splits U+20AC between two chunks and ends with 0xFF; stderr splits
+ * U+20AC too. */
 const rawChunks: ReadonlyArray<Played> = [
   ["stdout", Uint8Array.from([0x41, 0xe2, 0x82])],
   ["stderr", Uint8Array.from([0xe2])],
@@ -77,7 +78,8 @@ const signaledUndecodable: ReadonlyArray<Played> = [
   ["close", null, "SIGKILL"],
 ]
 
-/** Both runners' failures for one script: the text runner's, then the raw runner's. */
+/** Both runners' failures for one script: the text runner's, then the raw
+ * runner's. */
 const failures = (events: ReadonlyArray<Played>) =>
   Effect.all([
     Effect.flip(readGitChild(["diff"], () => scriptedChild(events))),
@@ -123,12 +125,14 @@ describe("the raw git output adapter", () => {
     () => nonZeroKeepsStdout,
   )
   it.effect(
-    "fails exactly as the text adapter does for bad stderr, no start and a signal",
+    "fails exactly as the text adapter does for bad stderr, no start and a " +
+      "signal",
     () => sameFailures,
   )
 })
 
-/** A `git` script that prints the bytes "caf", 0xE9 and a newline, then exits 1. */
+/** A `git` script that prints the bytes "caf", 0xE9 and a newline, then exits
+ * 1. */
 const latinGit = (dir: string) =>
   binWith(dir, "git", "#!/bin/sh\nprintf 'caf\\351\\n'\nexit 1\n")
 

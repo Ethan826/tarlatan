@@ -15,14 +15,16 @@ import { writeFileSync } from "node:fs"
 import { tryLock } from "../../../src/runtime/project-lock.ts"
 import { awaitGo, blockForever, withArgs } from "./child-args.ts"
 
-/** Holds until the go file comes within `millis` milliseconds, whether it came; or until killed when `millis` is 0. */
+/** Holds until the go file comes within `millis` milliseconds, whether it came;
+ * or until killed when `millis` is 0. */
 const hold = (ready: string, millis: number): boolean => {
   if (millis > 0) return awaitGo(ready, millis)
   blockForever()
   return false
 }
 
-/** Takes the lock, signals ready and holds; the scope's end releases it. Whether the go file came. */
+/** Takes the lock, signals ready and holds; the scope's end releases it.
+ * Whether the go file came. */
 const holdLock = (lockPath: string, ready: string, millis: number) =>
   Effect.scoped(
     Effect.andThen(

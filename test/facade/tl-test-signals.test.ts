@@ -33,7 +33,8 @@ import {
 /** The bound on each test here, in milliseconds. */
 const testMillis = 60_000
 
-/** A fixture whose command beats itself and through a child, marks that it started, and hangs. */
+/** A fixture whose command beats itself and through a child, marks that it
+ * started, and hangs. */
 const hangingFixture = () => {
   const fixture = makeFixture({})
   const paths = {
@@ -45,13 +46,15 @@ const hangingFixture = () => {
     fixture.worktree,
     "t/a.test.mjs",
     scriptOf(
-      `${beatHere(paths.beat)}\n${leaveHeartbeat(paths.childBeat)}\n${mark(paths.started)}\n${hang}\n`,
+      `${beatHere(paths.beat)}\n${leaveHeartbeat(paths.childBeat)}\n` +
+        `${mark(paths.started)}\n${hang}\n`,
     ),
   )
   return { fixture, ...paths }
 }
 
-/** Waits, bounded, until the command has started and both heartbeats have beaten at least once. */
+/** Waits, bounded, until the command has started and both heartbeats have
+ * beaten at least once. */
 const waitForBeats = (hanging: ReturnType<typeof hangingFixture>) =>
   Effect.andThen(
     waitForFile(hanging.started),
@@ -67,7 +70,8 @@ const expectStopped = (files: ReadonlyArray<string>) =>
     }),
   )
 
-/** Starts a hanging run, sends `signal` to `tl-test` once the command started, and checks the end. */
+/** Starts a hanging run, sends `signal` to `tl-test` once the command started,
+ * and checks the end. */
 const interruptedBy = (signal: "SIGTERM" | "SIGINT" | "SIGHUP") =>
   Effect.scoped(
     Effect.gen(function* () {
@@ -127,14 +131,17 @@ describe("tl-test interrupted (ruling 8)", () => {
   )
 
   it.live(
-    "gives a process that ignores SIGTERM the full 5-second grace from an interruption during that cleanup (F3)",
+    "gives a process that ignores SIGTERM the full 5-second grace from an " +
+      "interruption during that cleanup (F3)",
     () =>
       Effect.scoped(
         Effect.gen(function* () {
           const fixture = makeFixture({})
           const exiting = `${fixture.marks}/exiting`
           const beat = `${fixture.marks}/stubborn-beat`
-          const exitLater = `setTimeout(() => { ${mark(exiting)} process.exit(0); }, 1000);`
+          const exitLater =
+            `setTimeout(() => { ${mark(exiting)} ` +
+            `process.exit(0); }, 1000);`
           writeUnder(
             fixture.worktree,
             "t/a.test.mjs",
@@ -161,7 +168,8 @@ describe("tl-test interrupted (ruling 8)", () => {
 
 describe("a command that signals its own group (F1 of correction 2)", () => {
   it.live(
-    "cannot end the holder short of SIGKILL: the run passes and the member that survived the signals is cleaned up",
+    "cannot end the holder short of SIGKILL: the run passes and the member " +
+      "that survived the signals is cleaned up",
     () =>
       Effect.gen(function* () {
         const fixture = makeFixture({})
@@ -171,7 +179,8 @@ describe("a command that signals its own group (F1 of correction 2)", () => {
           fixture.worktree,
           "t/a.test.mjs",
           scriptOf(
-            `${leaveDeafHeartbeat(beat)}\n${signalOwnGroupByParent(beat, sent)}`,
+            `${leaveDeafHeartbeat(beat)}\n` +
+              signalOwnGroupByParent(beat, sent),
           ),
         )
         const run = runTlTest(fixture, ["unit", "t/a.test.mjs"])
@@ -185,25 +194,30 @@ describe("a command that signals its own group (F1 of correction 2)", () => {
   )
 })
 
-describe("a command that sends a fault signal to its own group (R4(c), F2 of correction 3)", () => {
-  it(
-    "kills the holder, which keeps the fault signals' default: KILLED, the holder named, exit 2",
-    () => {
-      const fixture = makeFixture({})
-      writeUnder(
-        fixture.worktree,
-        "t/a.test.mjs",
-        scriptOf(faultOwnGroupByParent),
-      )
-      const run = runTlTest(fixture, ["unit", "t/a.test.mjs"])
-      expect(run.last).toBe(
-        "tl-test unit: KILLED (the run's holder died before reporting)",
-      )
-      expect(run.status).toBe(2)
-    },
-    testMillis,
-  )
-})
+describe(
+  "a command that sends a fault signal to its own group (R4(c), F2 of " +
+    "correction 3)",
+  () => {
+    it(
+      "kills the holder, which keeps the fault signals' default: KILLED, the " +
+        "holder named, exit 2",
+      () => {
+        const fixture = makeFixture({})
+        writeUnder(
+          fixture.worktree,
+          "t/a.test.mjs",
+          scriptOf(faultOwnGroupByParent),
+        )
+        const run = runTlTest(fixture, ["unit", "t/a.test.mjs"])
+        expect(run.last).toBe(
+          "tl-test unit: KILLED (the run's holder died before reporting)",
+        )
+        expect(run.status).toBe(2)
+      },
+      testMillis,
+    )
+  },
+)
 
 describe("tl-test killed by SIGKILL (design step 4)", () => {
   it.live(

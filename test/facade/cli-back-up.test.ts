@@ -15,6 +15,11 @@ import {
 import { OpId } from "../../src/domain/ids.ts"
 import { BackUpToAttempt, BackUpToOpen } from "../../src/domain/session.ts"
 
+const grantHint = new RegExp(
+  /status, step-ended <opId> --grant <grantId>,/.source +
+    / then session close --interrupted/.source,
+)
+
 const config = ["--config", "/etc/tarlatan.json"]
 
 const parsed = (...words: ReadonlyArray<string>) =>
@@ -31,32 +36,42 @@ const usageMessage = (...words: ReadonlyArray<string>) =>
   })
 
 describe("back-up", () => {
-  it("parses open as the open, with the note as given and the switches in any order", () => {
-    expect(
-      parsed("back-up", "open", "--note", " Start over.\nAgain. ", "--attest"),
-    ).toEqual(
-      Result.succeed(
-        new RunBackUp({
-          target: new BackUpToOpen(),
-          keepCount: false,
-          note: " Start over.\nAgain. ",
-          attest: true,
-        }),
-      ),
-    )
-    expect(
-      parsed("back-up", "open", "--attest", "--keep-count", "--note", "x"),
-    ).toEqual(
-      Result.succeed(
-        new RunBackUp({
-          target: new BackUpToOpen(),
-          keepCount: true,
-          note: "x",
-          attest: true,
-        }),
-      ),
-    )
-  })
+  it(
+    "parses open as the open, with the note as given and the switches in " +
+      "any order",
+    () => {
+      expect(
+        parsed(
+          "back-up",
+          "open",
+          "--note",
+          " Start over.\nAgain. ",
+          "--attest",
+        ),
+      ).toEqual(
+        Result.succeed(
+          new RunBackUp({
+            target: new BackUpToOpen(),
+            keepCount: false,
+            note: " Start over.\nAgain. ",
+            attest: true,
+          }),
+        ),
+      )
+      expect(
+        parsed("back-up", "open", "--attest", "--keep-count", "--note", "x"),
+      ).toEqual(
+        Result.succeed(
+          new RunBackUp({
+            target: new BackUpToOpen(),
+            keepCount: true,
+            note: "x",
+            attest: true,
+          }),
+        ),
+      )
+    },
+  )
 
   it("parses any other first word as an operation id", () => {
     expect(
@@ -145,13 +160,15 @@ describe("back-up", () => {
     ).toBe(true)
   })
 
-  it("is named in the usage text, beside retry and the owner's rule for a launch that does not return", () => {
-    expect(usage).toContain(
-      "back-up open|<opId> [--keep-count] --note <reason> --attest",
-    )
-    expect(usage).toContain("retry --note <reason> --attest")
-    expect(usage).toMatch(
-      /status, step-ended <opId> --grant <grantId>, then session close --interrupted/,
-    )
-  })
+  it(
+    "is named in the usage text, beside retry and the owner's rule for a " +
+      "launch that does not return",
+    () => {
+      expect(usage).toContain(
+        "back-up open|<opId> [--keep-count] --note <reason> --attest",
+      )
+      expect(usage).toContain("retry --note <reason> --attest")
+      expect(usage).toMatch(grantHint)
+    },
+  )
 })

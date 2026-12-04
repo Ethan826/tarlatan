@@ -39,7 +39,8 @@ const fixture = () => {
   return root
 }
 
-/** A descriptor reader that records each descriptor it is asked to read and reads it whole. */
+/** A descriptor reader that records each descriptor it is asked to read and
+ * reads it whole. */
 const recordingReader = () => {
   const reads: Array<number> = []
   const read = (descriptor: number) => {
@@ -49,7 +50,8 @@ const recordingReader = () => {
   return { reads, read }
 }
 
-/** Whether `exit` failed with `FileTooLarge` for `path` with `bytes` over `limit`. */
+/** Whether `exit` failed with `FileTooLarge` for `path` with `bytes` over
+ * `limit`. */
 const failedTooLarge = (
   exit: Exit.Exit<unknown, unknown>,
   path: string,

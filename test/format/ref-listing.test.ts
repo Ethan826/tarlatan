@@ -32,7 +32,9 @@ describe("decodeRefListing", () => {
   })
 
   it("decodes each line into its ref and object, in git's order", () => {
-    const output = `refs/tarlatan/s-1/op-1/end\0${commit}\nrefs/tarlatan/s-1/open\0${tree}\n`
+    const output =
+      `refs/tarlatan/s-1/op-1/end\0${commit}\n` +
+      `refs/tarlatan/s-1/open\0${tree}\n`
     expect(decodeRefListing(output)).toEqual(
       Result.succeed([
         new NamedRef({ ref: "refs/tarlatan/s-1/op-1/end", object: commit }),
@@ -41,29 +43,42 @@ describe("decodeRefListing", () => {
     )
   })
 
-  it("decodes a ref whose object is missing like any other, beside a kept commit (dogfood-8a3)", () => {
-    const missing = Revision.make(String.repeat(objectIdLength)("1"))
-    const output = `refs/tarlatan/s-1/op-8/end\0${missing}\nrefs/tarlatan/s-1/open\0${commit}\n`
-    expect(decodeRefListing(output)).toEqual(
-      Result.succeed([
-        new NamedRef({ ref: "refs/tarlatan/s-1/op-8/end", object: missing }),
-        new NamedRef({ ref: "refs/tarlatan/s-1/open", object: commit }),
-      ]),
-    )
-  })
+  it(
+    "decodes a ref whose object is missing like any other, beside a kept " +
+      "commit (dogfood-8a3)",
+    () => {
+      const missing = Revision.make(String.repeat(objectIdLength)("1"))
+      const output =
+        `refs/tarlatan/s-1/op-8/end\0${missing}\n` +
+        `refs/tarlatan/s-1/open\0${commit}\n`
+      expect(decodeRefListing(output)).toEqual(
+        Result.succeed([
+          new NamedRef({ ref: "refs/tarlatan/s-1/op-8/end", object: missing }),
+          new NamedRef({ ref: "refs/tarlatan/s-1/open", object: commit }),
+        ]),
+      )
+    },
+  )
 
-  it("decodes a name git accepts that holds U+2028 or U+2029, beside the others (review 3 F4 re-review)", () => {
-    const lineSeparator = "refs/tarlatan/s-1/line sep"
-    const paragraphSeparator = "refs/tarlatan/s-1/para sep"
-    const output = `${lineSeparator}\0${commit}\nrefs/tarlatan/s-1/open\0${commit}\n${paragraphSeparator}\0${commit}\n`
-    expect(decodeRefListing(output)).toEqual(
-      Result.succeed([
-        new NamedRef({ ref: lineSeparator, object: commit }),
-        new NamedRef({ ref: "refs/tarlatan/s-1/open", object: commit }),
-        new NamedRef({ ref: paragraphSeparator, object: commit }),
-      ]),
-    )
-  })
+  it(
+    "decodes a name git accepts that holds U+2028 or U+2029, beside the " +
+      "others (review 3 F4 re-review)",
+    () => {
+      const lineSeparator = "refs/tarlatan/s-1/line sep"
+      const paragraphSeparator = "refs/tarlatan/s-1/para sep"
+      const output =
+        `${lineSeparator}\0${commit}\n` +
+        `refs/tarlatan/s-1/open\0${commit}\n` +
+        `${paragraphSeparator}\0${commit}\n`
+      expect(decodeRefListing(output)).toEqual(
+        Result.succeed([
+          new NamedRef({ ref: lineSeparator, object: commit }),
+          new NamedRef({ ref: "refs/tarlatan/s-1/open", object: commit }),
+          new NamedRef({ ref: paragraphSeparator, object: commit }),
+        ]),
+      )
+    },
+  )
 
   it("refuses a listing that does not end in a newline", () => {
     expect(
@@ -71,36 +86,42 @@ describe("decodeRefListing", () => {
     ).toBe(true)
   })
 
-  it("refuses a ref outside the namespace, a bad object or tree id, and a short or empty line", () => {
-    expect(
-      Result.isFailure(decodeRefListing(`refs/heads/main\0${commit}\n`)),
-    ).toBe(true)
-    expect(
-      Result.isFailure(decodeRefListing(`refs/tarlatan/s-1/open\0\n`)),
-    ).toBe(true)
-    expect(
-      Result.isFailure(decodeRefListing(`refs/tarlatan/s-1/open\0xyz\n`)),
-    ).toBe(true)
-    expect(
-      Result.isFailure(decodeRefListing(`refs/tarlatan/s-1/open\0\0${tree}\n`)),
-    ).toBe(true)
-    expect(
-      Result.isFailure(
-        decodeRefListing(`refs/tarlatan/s-1/open\0${commit}\0xyz\n`),
-      ),
-    ).toBe(true)
-    expect(
-      Result.isFailure(decodeCommitTree(`tree xyz\nparent ${commit}\n`)),
-    ).toBe(true)
-    expect(Result.isFailure(decodeRevParseRevision("tree xyz\n"))).toBe(true)
-    expect(Result.isFailure(decodeRevParseRevision("xyz\n"))).toBe(true)
-    expect(Result.isFailure(decodeRefListing(`refs/tarlatan/s-1/open\n`))).toBe(
-      true,
-    )
-    expect(
-      Result.isFailure(
-        decodeRefListing(`refs/tarlatan/s-1/open\0${commit}\n\n`),
-      ),
-    ).toBe(true)
-  })
+  it(
+    "refuses a ref outside the namespace, a bad object or tree id, and a " +
+      "short or empty line",
+    () => {
+      expect(
+        Result.isFailure(decodeRefListing(`refs/heads/main\0${commit}\n`)),
+      ).toBe(true)
+      expect(
+        Result.isFailure(decodeRefListing(`refs/tarlatan/s-1/open\0\n`)),
+      ).toBe(true)
+      expect(
+        Result.isFailure(decodeRefListing(`refs/tarlatan/s-1/open\0xyz\n`)),
+      ).toBe(true)
+      expect(
+        Result.isFailure(
+          decodeRefListing(`refs/tarlatan/s-1/open\0\0${tree}\n`),
+        ),
+      ).toBe(true)
+      expect(
+        Result.isFailure(
+          decodeRefListing(`refs/tarlatan/s-1/open\0${commit}\0xyz\n`),
+        ),
+      ).toBe(true)
+      expect(
+        Result.isFailure(decodeCommitTree(`tree xyz\nparent ${commit}\n`)),
+      ).toBe(true)
+      expect(Result.isFailure(decodeRevParseRevision("tree xyz\n"))).toBe(true)
+      expect(Result.isFailure(decodeRevParseRevision("xyz\n"))).toBe(true)
+      expect(
+        Result.isFailure(decodeRefListing(`refs/tarlatan/s-1/open\n`)),
+      ).toBe(true)
+      expect(
+        Result.isFailure(
+          decodeRefListing(`refs/tarlatan/s-1/open\0${commit}\n\n`),
+        ),
+      ).toBe(true)
+    },
+  )
 })

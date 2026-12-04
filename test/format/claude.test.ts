@@ -35,9 +35,14 @@ describe("Claude result object (--output-format json)", () => {
     })
   })
 
-  it("decodes a result that carries only its type (every field optional)", () => {
-    expect(Result.isSuccess(decodeClaudeResult({ type: "result" }))).toBe(true)
-  })
+  it(
+    "decodes a result that carries only its type (every field " + "optional)",
+    () => {
+      expect(Result.isSuccess(decodeClaudeResult({ type: "result" }))).toBe(
+        true,
+      )
+    },
+  )
 
   it("rejects a result with a non-boolean is_error", () => {
     const bad = { ...resultFixture, is_error: "yes" }
@@ -72,16 +77,19 @@ describe("Claude result object (--output-format json)", () => {
 })
 
 describe("Claude stream-json events", () => {
-  it("decodes rate_limit_event and keeps unknown rate_limit_info fields", () => {
-    expect(Result.isSuccess(decodeClaudeRateLimitEvent(rateLimitFixture))).toBe(
-      true,
-    )
-    expect(
-      Result.isSuccess(
-        decodeClaudeRateLimitEvent({ type: "rate_limit_event" }),
-      ),
-    ).toBe(true)
-  })
+  it(
+    "decodes rate_limit_event and keeps unknown rate_limit_info " + "fields",
+    () => {
+      expect(
+        Result.isSuccess(decodeClaudeRateLimitEvent(rateLimitFixture)),
+      ).toBe(true)
+      expect(
+        Result.isSuccess(
+          decodeClaudeRateLimitEvent({ type: "rate_limit_event" }),
+        ),
+      ).toBe(true)
+    },
+  )
 
   it("rejects rate_limit_event whose rate_limit_info is not an object", () => {
     const bad = { type: "rate_limit_event", rate_limit_info: "soon" }

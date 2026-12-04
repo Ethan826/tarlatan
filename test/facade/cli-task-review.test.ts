@@ -40,14 +40,16 @@ import { filesOf } from "./state-snapshot.ts"
 /** The exit status of a command that failed. */
 const failedStatus = 1
 
-/** `layout` with neither its state directory nor its ledger directory, as before the first command. */
+/** `layout` with neither its state directory nor its ledger directory, as
+ * before the first command. */
 const fresh = (layout: Layout) => {
   rmSync(layout.state, { recursive: true, force: false })
   rmSync(layout.ledgerDir, { recursive: true, force: false })
   return layout
 }
 
-/** Asserts that `words` fail with `tag` on a fresh layout and leave its root as it was, with no state or ledger directory. */
+/** Asserts that `words` fail with `tag` on a fresh layout and leave its root as
+ * it was, with no state or ledger directory. */
 const refusedFresh = (
   layout: Layout,
   words: ReadonlyArray<string>,
@@ -110,7 +112,8 @@ const missingLoginMakesNoHome = () =>
     }),
   )
 
-/** Text that is no SQLite database, long enough that SQLite reads its header and refuses it. */
+/** Text that is no SQLite database, long enough that SQLite reads its header
+ * and refuses it. */
 const notADatabase =
   "this is not a database, only text long enough to be read as one\n"
 
@@ -200,7 +203,8 @@ describe("task review through the CLI (dogfood-17 correction 2)", () => {
     endToEndMillis,
   )
   it.effect(
-    "refuses a missing login on an initialized worktree and makes no Codex home",
+    "refuses a missing login on an initialized worktree and makes no Codex " +
+      "home",
     missingLoginMakesNoHome,
     endToEndMillis,
   )

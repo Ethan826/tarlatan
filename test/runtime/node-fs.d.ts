@@ -29,7 +29,8 @@ declare module "node:fs" {
    * must exist.
    */
   export function writeFileSync(path: string, data: string | Uint8Array): void
-  /** Reads the whole file at `path` as UTF-8 text; throws when it cannot be read. */
+  /** Reads the whole file at `path` as UTF-8 text; throws when it cannot be
+   * read. */
   export function readFileSync(path: string, encoding: "utf8"): string
   /**
    * Creates a symbolic link at `path` that points to `target`. `target` is
@@ -52,7 +53,8 @@ declare module "node:fs" {
     path: string,
     options: { readonly recursive: boolean; readonly force: boolean },
   ): void
-  /** The names of the entries in the directory at `path`, without `.` and `..`. */
+  /** The names of the entries in the directory at `path`, without `.` and `..`.
+   * */
   export function readdirSync(path: string): Array<string>
   /**
    * A file's status, following symbolic links, with its modification time
@@ -71,15 +73,19 @@ declare module "node:fs" {
   }
 }
 declare module "node:os" {
-  /** The system's directory for temporary files, under which tests make their own. */
+  /** The system's directory for temporary files, under which tests make their
+   * own. */
   export function tmpdir(): string
-  /** The operating system's name, such as "darwin" or "linux", for a test that runs on one platform only (ruling R5). */
+  /** The operating system's name, such as "darwin" or "linux", for a test that
+   * runs on one platform only (ruling R5). */
   export function platform(): string
 }
 declare module "node:net" {
-  /** A server; the snapshot preflight tests use one only to make a Unix socket file. */
+  /** A server; the snapshot preflight tests use one only to make a Unix socket
+   * file. */
   export interface Server {
-    /** Listens on the Unix socket at `path`, creating the socket file, then calls `ready`. */
+    /** Listens on the Unix socket at `path`, creating the socket file, then
+     * calls `ready`. */
     listen(path: string, ready: () => void): unknown
     /** Stops listening, removes the socket file, then calls `closed`. */
     close(closed: () => void): unknown

@@ -86,12 +86,16 @@ describe("the group, end to end under Node (C5)", () => {
   })
 
   it.live(
-    "passes a command that exits 0 leaving a heartbeat in its group, and the heartbeat stops by the return",
+    "passes a command that exits 0 leaving a heartbeat in its group, and the " +
+      "heartbeat stops by the return",
     () =>
       Effect.gen(function* () {
         const fixture = makeFixture({})
         const beat = `${fixture.marks}/beat`
-        const ignoring = `spawn(process.execPath, ["-e", ${JSON.stringify(heartbeatSource(beat))}], { stdio: "ignore" }).unref();`
+        const ignoring =
+          `spawn(process.execPath, ["-e", ` +
+          `${JSON.stringify(heartbeatSource(beat))}], ` +
+          `{ stdio: "ignore" }).unref();`
         const script = scriptOf(
           `${ignoring}\nsetTimeout(() => process.exit(0), 500);\n`,
         )
@@ -107,7 +111,8 @@ describe("the group, end to end under Node (C5)", () => {
   )
 
   it.live(
-    "kills a grandchild that sleeps with stdout inherited after the command exits",
+    "kills a grandchild that sleeps with stdout inherited after the command " +
+      "exits",
     () =>
       Effect.gen(function* () {
         const fixture = makeFixture({})
@@ -115,7 +120,8 @@ describe("the group, end to end under Node (C5)", () => {
         writeTestFile(
           fixture.worktree,
           scriptOf(
-            `${leaveHeartbeat(beat)}\nsetTimeout(() => process.exit(0), 500);\n`,
+            `${leaveHeartbeat(beat)}\nsetTimeout(() => process.exit(0), ` +
+              `500);\n`,
           ),
         )
         const run = runTlTest(fixture, ["unit", "t/a.test.mjs"])
@@ -128,7 +134,8 @@ describe("the group, end to end under Node (C5)", () => {
   )
 
   it.live(
-    "times out a command that hangs past a 2-second limit, within the limit, the grace and 2 s",
+    "times out a command that hangs past a 2-second limit, within the limit, " +
+      "the grace and 2 s",
     () =>
       Effect.gen(function* () {
         const fixture = makeFixture({}, [unitCommand({ timeLimitSeconds: 2 })])
@@ -155,7 +162,8 @@ describe("the group, end to end under Node (C5)", () => {
   )
 
   it.live(
-    "times out a command that ignores SIGTERM, whose heartbeat goes on through the grace and then stops",
+    "times out a command that ignores SIGTERM, whose heartbeat goes on " +
+      "through the grace and then stops",
     () =>
       Effect.gen(function* () {
         const fixture = makeFixture({}, [unitCommand({ timeLimitSeconds: 2 })])
@@ -184,23 +192,30 @@ describe("the group, end to end under Node (C5)", () => {
     60_000,
   )
 
-  it("returns without waiting for a grandchild in a new session that holds the output open (the blind spot)", () => {
-    const fixture = makeFixture({})
-    const done = `${fixture.marks}/escaped-done`
-    const escaped = `setTimeout(() => require("node:fs").writeFileSync(${JSON.stringify(done)}, "1"), 6000);`
-    const start =
-      `spawn(process.execPath, ["-e", ${JSON.stringify(escaped)}], ` +
-      `{ detached: true, stdio: ["ignore", "inherit", "inherit"] }).unref();`
-    writeTestFile(
-      fixture.worktree,
-      scriptOf(`${start}\nconsole.log("left");\n`),
-    )
-    const run = runTlTest(fixture, ["unit", "t/a.test.mjs"])
-    expect(run.last).toMatch(/^tl-test unit: PASSED in /)
-    expect(run.lines).toContain("| left")
-    expect(run.elapsedMillis).toBeLessThan(5000)
-    expect(existsSync(done)).toBe(false)
-  }, 60_000)
+  it(
+    "returns without waiting for a grandchild in a new session that holds " +
+      "the output open (the blind spot)",
+    () => {
+      const fixture = makeFixture({})
+      const done = `${fixture.marks}/escaped-done`
+      const escaped =
+        `setTimeout(() => ` +
+        `require("node:fs").writeFileSync(${JSON.stringify(done)}, "1"), 6000);`
+      const start =
+        `spawn(process.execPath, ["-e", ${JSON.stringify(escaped)}], ` +
+        `{ detached: true, stdio: ["ignore", "inherit", "inherit"] }).unref();`
+      writeTestFile(
+        fixture.worktree,
+        scriptOf(`${start}\nconsole.log("left");\n`),
+      )
+      const run = runTlTest(fixture, ["unit", "t/a.test.mjs"])
+      expect(run.last).toMatch(/^tl-test unit: PASSED in /)
+      expect(run.lines).toContain("| left")
+      expect(run.elapsedMillis).toBeLessThan(5000)
+      expect(existsSync(done)).toBe(false)
+    },
+    60_000,
+  )
 })
 
 /** Writes the fixture's one test file, `t/a.test.mjs`. */

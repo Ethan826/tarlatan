@@ -79,16 +79,19 @@ describe("git worktree list --porcelain -z", () => {
     )
   })
 
-  it("decodes a detached entry with no branch and ignores unknown lines", () => {
-    expect(decoded(listing)[4]).toEqual({
-      path: "/state/detached",
-      head: Option.some(head),
-      branch: Option.none(),
-      detached: true,
-      bare: false,
-      lock: Option.none(),
-    })
-  })
+  it(
+    "decodes a detached entry with no branch and ignores unknown " + "lines",
+    () => {
+      expect(decoded(listing)[4]).toEqual({
+        path: "/state/detached",
+        head: Option.some(head),
+        branch: Option.none(),
+        detached: true,
+        bare: false,
+        lock: Option.none(),
+      })
+    },
+  )
 
   it("decodes five entries and no empty ones", () => {
     expect(decoded(listing)).toHaveLength(5)
@@ -141,7 +144,8 @@ describe("git worktree list --porcelain -z", () => {
   })
 
   it("splits records only at an empty field", () => {
-    const two = `${record(["worktree /a", "bare"])}${record(["worktree /b", "bare"])}`
+    const two =
+      record(["worktree /a", "bare"]) + record(["worktree /b", "bare"])
     expect(decoded(two).map((entry) => entry.path)).toEqual(["/a", "/b"])
   })
 })

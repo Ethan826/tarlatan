@@ -54,7 +54,8 @@ const programPastBound = (stream: LoudStream) => (dir: string) =>
     expect(Schema.is(ClientStartFailed)(failure)).toBe(true)
     expect(failure.argv).toEqual([program, "--version"])
     expect(failure.reason).toBe(
-      `${program} printed more than the ${String(smallBound)} bytes kept and exited with code ${String(loudExit)}`,
+      `${program} printed more than the ${String(smallBound)} bytes kept and ` +
+        `exited with code ${String(loudExit)}`,
     )
     expect(recorded(dir)).toBe(cleanRecord)
   })
@@ -90,7 +91,8 @@ describe.each(streams)(
   "the version read of a program by path past a small bound on %s",
   (stream) => {
     it.effect(
-      "fails typed, with the program's argv, after the program's own exit and no signal",
+      "fails typed, with the program's argv, after the program's own exit " +
+        "and no signal",
       () => withTemporaryDirectory(programPastBound(stream)),
       loudMillis,
     )

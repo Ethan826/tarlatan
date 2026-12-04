@@ -35,22 +35,25 @@ const withWindows = (unifiedWindows: unknown) => ({
 })
 
 describe("Claude rate_limit_event readings", () => {
-  it("reads both windows, as percentages with reset times in milliseconds", () => {
-    expect(readingsOf(observed)).toEqual(
-      Result.succeed([
-        {
-          window: Windows.FiveHour,
-          usedPercent: 5,
-          resetsAt: Option.some(1794872400_000),
-        },
-        {
-          window: Windows.Weekly,
-          usedPercent: 23,
-          resetsAt: Option.some(1795244400_000),
-        },
-      ]),
-    )
-  })
+  it(
+    "reads both windows, as percentages with reset times in " + "milliseconds",
+    () => {
+      expect(readingsOf(observed)).toEqual(
+        Result.succeed([
+          {
+            window: Windows.FiveHour,
+            usedPercent: 5,
+            resetsAt: Option.some(1794872400_000),
+          },
+          {
+            window: Windows.Weekly,
+            usedPercent: 23,
+            resetsAt: Option.some(1795244400_000),
+          },
+        ]),
+      )
+    },
+  )
 
   it("keeps fractions without float noise", () => {
     expect(

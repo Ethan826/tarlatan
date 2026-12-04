@@ -67,48 +67,56 @@ describe("claudeEditingArgv", () => {
 })
 
 describe("codexReviewArgv", () => {
-  it("is exactly the read-only review profile's argv of owner ruling 2 (dogfood-9), executable first, brief last", () => {
-    expect(codex).toEqual([
-      Clients.Codex,
-      "exec",
-      "--sandbox",
-      "read-only",
-      "-c",
-      'approval_policy="never"',
-      "-m",
-      "gpt-6.2-sol",
-      "-c",
-      'model_reasoning_effort="medium"',
-      "-c",
-      'cli_auth_credentials_store="file"',
-      "--ignore-user-config",
-      "--ignore-rules",
-      "-c",
-      "skills.bundled.enabled=false",
-      "--disable",
-      "plugins",
-      "--disable",
-      "apps",
-      "--disable",
-      "hooks",
-      "--json",
-      "--output-last-message",
-      "/state/op-1.last.txt",
-      "--",
-      brief,
-    ])
-  })
+  it(
+    "is exactly the read-only review profile's argv of owner ruling 2 " +
+      "(dogfood-9), executable first, brief last",
+    () => {
+      expect(codex).toEqual([
+        Clients.Codex,
+        "exec",
+        "--sandbox",
+        "read-only",
+        "-c",
+        'approval_policy="never"',
+        "-m",
+        "gpt-6.2-sol",
+        "-c",
+        'model_reasoning_effort="medium"',
+        "-c",
+        'cli_auth_credentials_store="file"',
+        "--ignore-user-config",
+        "--ignore-rules",
+        "-c",
+        "skills.bundled.enabled=false",
+        "--disable",
+        "plugins",
+        "--disable",
+        "apps",
+        "--disable",
+        "hooks",
+        "--json",
+        "--output-last-message",
+        "/state/op-1.last.txt",
+        "--",
+        brief,
+      ])
+    },
+  )
 
-  it("puts -- immediately before a brief that starts with a dash, which stays one element, unchanged", () => {
-    const dashBrief = "-a brief that starts with a dash"
-    const argv = codexReviewArgv({
-      brief: dashBrief,
-      lastMessageFile: "/state/op-1.last.txt",
-    })
-    expect(Arr.takeRight(argv, 2)).toEqual(["--", dashBrief])
-    expect(Arr.filter(argv, (arg) => arg === "--")).toEqual(["--"])
-    expect(Arr.filter(argv, (arg) => arg === dashBrief)).toEqual([dashBrief])
-  })
+  it(
+    "puts -- immediately before a brief that starts with a dash, which " +
+      "stays one element, unchanged",
+    () => {
+      const dashBrief = "-a brief that starts with a dash"
+      const argv = codexReviewArgv({
+        brief: dashBrief,
+        lastMessageFile: "/state/op-1.last.txt",
+      })
+      expect(Arr.takeRight(argv, 2)).toEqual(["--", dashBrief])
+      expect(Arr.filter(argv, (arg) => arg === "--")).toEqual(["--"])
+      expect(Arr.filter(argv, (arg) => arg === dashBrief)).toEqual([dashBrief])
+    },
+  )
 
   it("holds no element with shell quotes around it", () => {
     expect(
@@ -125,11 +133,15 @@ describe("codexReviewArgv", () => {
 })
 
 describe("verifiedReviewProfile", () => {
-  it("is the version, model and effort the coordinator verified (owner ruling 1, dogfood-9)", () => {
-    expect(verifiedReviewProfile).toEqual({
-      codexVersion: "codex-cli 0.170.0",
-      model: "gpt-6.2-sol",
-      effort: "medium",
-    })
-  })
+  it(
+    "is the version, model and effort the coordinator verified (owner " +
+      "ruling 1, dogfood-9)",
+    () => {
+      expect(verifiedReviewProfile).toEqual({
+        codexVersion: "codex-cli 0.170.0",
+        model: "gpt-6.2-sol",
+        effort: "medium",
+      })
+    },
+  )
 })

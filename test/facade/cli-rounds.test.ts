@@ -131,7 +131,8 @@ describe("session close --unconverged", () => {
     Arr.forEach(["--abandoned", "--interrupted", "--finished"], (other) => {
       expect(usageMessage("session", "close", "--unconverged", other)).toEqual(
         Option.some(
-          "session close takes one of --abandoned, --interrupted, --unconverged and --finished",
+          "session close takes one of --abandoned, --interrupted, " +
+            "--unconverged and --finished",
         ),
       )
     })

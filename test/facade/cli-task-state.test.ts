@@ -44,7 +44,8 @@ const busyMillis = 50
 /** The exit status of a command that failed. */
 const failedStatus = 1
 
-/** Writes a configuration whose state directory is `<dir>/state` and ledger directory `<dir>/ledger`; returns its path. */
+/** Writes a configuration whose state directory is `<dir>/state` and ledger
+ * directory `<dir>/ledger`; returns its path. */
 const configIn = (dir: string) => {
   const path = `${dir}/tarlatan.json`
   const config = {

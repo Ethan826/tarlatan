@@ -25,15 +25,19 @@ describe("the outcomes and their exit codes", () => {
     ]).toEqual([0, 1, 2, 3, 4, 5, 6])
   })
 
-  it("keeps every outcome and refusal value distinct from each other and from the session's names", () => {
-    const values = [
-      ...Object.values(TestOutcomes),
-      ...Object.values(TestRefusalReasons),
-      ...Object.values(CloseKinds),
-      ...Object.values(Attestations),
-    ]
-    expect(new Set(values).size).toBe(values.length)
-  })
+  it(
+    "keeps every outcome and refusal value distinct from each other and " +
+      "from the session's names",
+    () => {
+      const values = [
+        ...Object.values(TestOutcomes),
+        ...Object.values(TestRefusalReasons),
+        ...Object.values(CloseKinds),
+        ...Object.values(Attestations),
+      ]
+      expect(new Set(values).size).toBe(values.length)
+    },
+  )
 })
 
 describe("the limits (dogfood-10 ruling 2)", () => {

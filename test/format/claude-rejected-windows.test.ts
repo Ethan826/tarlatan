@@ -11,7 +11,7 @@ import {
   claudeStreamLine,
   decodeClaudeResult,
 } from "../../src/format/claude.ts"
-import { claudeRejectedWindows as rejectedWindowsOf } from "../../src/format/claude-rejected-windows.ts"
+import * as windows from "../../src/format/claude-rejected-windows.ts"
 import { eventEnvelope } from "../../src/format/stream-line.ts"
 import {
   claudeUsageLimit,
@@ -20,9 +20,10 @@ import {
   usageLimitResult,
 } from "../fixtures/clients/claude-usage-limit.ts"
 
-/** The rejected windows of these stream lines, each parsed once as an event envelope; a line that does not parse is left out. */
+/** The rejected windows of these stream lines, each parsed once as an event
+ * envelope; a line that does not parse is left out. */
 const claudeRejectedWindows = (lines: ReadonlyArray<string>) =>
-  rejectedWindowsOf(
+  windows.claudeRejectedWindows(
     Arr.getSomes(
       Arr.map(lines, (line) => Result.getSuccess(eventEnvelope(line))),
     ),
@@ -146,13 +147,17 @@ describe("claudeRejectedWindows", () => {
     ])
   })
 
-  it("gives no window for a last event that does not decode, and the line stays well formed", () => {
-    const undecodable = '{"type": "rate_limit_event", "rate_limit_info": 7}'
-    expect(
-      claudeRejectedWindows([usageLimitEvent, undecodable, usageLimitResult]),
-    ).toEqual([])
-    expect(Result.isSuccess(claudeStreamLine(undecodable))).toBe(true)
-  })
+  it(
+    "gives no window for a last event that does not decode, and the line " +
+      "stays well formed",
+    () => {
+      const undecodable = '{"type": "rate_limit_event", "rate_limit_info": 7}'
+      expect(
+        claudeRejectedWindows([usageLimitEvent, undecodable, usageLimitResult]),
+      ).toEqual([])
+      expect(Result.isSuccess(claudeStreamLine(undecodable))).toBe(true)
+    },
+  )
 
   it("counts a result line that does not decode as the last result", () => {
     expect(

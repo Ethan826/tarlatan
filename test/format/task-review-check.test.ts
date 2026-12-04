@@ -43,15 +43,19 @@ const check = (
   })
 
 describe("taskReviewCheckLines", () => {
-  it("names the review with its HEAD once when the HEADs agree, and each unsettled id", () => {
-    expect(
-      taskReviewCheckLines(check(true, headA, ["op-2:F1", "op-2:F3"])),
-    ).toEqual([
-      `task review: op-2 ChangesRequested at HEAD ${headA}`,
-      "unsettled: op-2:F1",
-      "unsettled: op-2:F3",
-    ])
-  })
+  it(
+    "names the review with its HEAD once when the HEADs agree, and each " +
+      "unsettled id",
+    () => {
+      expect(
+        taskReviewCheckLines(check(true, headA, ["op-2:F1", "op-2:F3"])),
+      ).toEqual([
+        `task review: op-2 ChangesRequested at HEAD ${headA}`,
+        "unsettled: op-2:F1",
+        "unsettled: op-2:F3",
+      ])
+    },
+  )
 
   it("adds the HEAD now when it differs from the reviewed one", () => {
     expect(taskReviewCheckLines(check(true, headB, []))).toEqual([
@@ -105,36 +109,43 @@ describe("task status's rulings", () => {
       ]),
     )
     expect(text).toContain(
-      `ruling T1 digest ${digest} superseded by T2\n  settles: none\n  text: First.\n` +
-        `ruling T2 digest ${digest} in force\n  settles: "op-2:F1"\n  text: Two\\u{a}lines.`,
+      `ruling T1 digest ${digest} superseded by T2\n  settles: none\n  text: ` +
+        `First.\n` +
+        `ruling T2 digest ${digest} in force\n  settles: "op-2:F1"\n  text: ` +
+        `Two\\u{a}lines.`,
     )
   })
 
-  it("prints each settled id as a JSON string that reads back to the id, with no unsafe character", () => {
-    const ids = [
-      'op-2:F"1',
-      "op-2:F\\1",
-      "op-2:F\n1",
-      "op-2:F\u001b1",
-      "op-2:F\u007f1",
-      "op-2:F‮1",
-      "op-2:F 1",
-      "op-2:F\u{e0001}1",
-    ]
-    const text = renderTaskStatus(
-      report([shown(1, Option.none(), ids, "Text.")]),
-    )
-    const settlesLine = text
-      .split("\n")
-      .find((line) => line.startsWith("  settles: "))
-    const listed = (settlesLine ?? "").slice("  settles: ".length)
-    const parsed: unknown = JSON.parse(`[${listed}]`)
-    expect(parsed).toEqual(ids)
-    expect(listed).not.toMatch(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}]/u)
-    expect(listed).toContain(
-      String.raw`"op-2:F\"1", "op-2:F\\1", "op-2:F\n1", "op-2:F\u001b1", "op-2:F\u007f1"`,
-    )
-  })
+  it(
+    "prints each settled id as a JSON string that reads back to the id, " +
+      "with no unsafe character",
+    () => {
+      const ids = [
+        'op-2:F"1',
+        "op-2:F\\1",
+        "op-2:F\n1",
+        "op-2:F\u001b1",
+        "op-2:F\u007f1",
+        "op-2:F‮1",
+        "op-2:F 1",
+        "op-2:F\u{e0001}1",
+      ]
+      const text = renderTaskStatus(
+        report([shown(1, Option.none(), ids, "Text.")]),
+      )
+      const settlesLine = text
+        .split("\n")
+        .find((line) => line.startsWith("  settles: "))
+      const listed = (settlesLine ?? "").slice("  settles: ".length)
+      const parsed: unknown = JSON.parse(`[${listed}]`)
+      expect(parsed).toEqual(ids)
+      expect(listed).not.toMatch(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}]/u)
+      expect(listed).toContain(
+        String.raw`"op-2:F\"1", "op-2:F\\1", "op-2:F\n1", "op-2:F\u001b1", ` +
+          String.raw`"op-2:F\u007f1"`,
+      )
+    },
+  )
 
   it("says rulings: none when the path has none", () => {
     expect(renderTaskStatus(report([]))).toContain("\nrulings: none")
