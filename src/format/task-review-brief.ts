@@ -26,11 +26,17 @@ const lead = "You are the task reviewer: you review one task file before an impl
 /**
  * The stop rule of a reviewer (design ruling 7, the stop half; review
  * M5): a reviewer has no file tools to be routed to, so a denial is a
- * stop.
+ * stop. A tool's failed temporary or cache write, when the command still
+ * ran and printed its result, is not a denial (owner, 2026-12-03): the
+ * first live task review stopped on macOS git's `xcrun_db` cache warning
+ * under Codex's read-only sandbox.
  */
 const stopRule =
   "If a command, a read or any other action is denied, quote the denial\n" +
-  "in your reply and stop. Do not reach the same effect another way."
+  "in your reply and stop. Do not reach the same effect another way.\n" +
+  "A warning that a tool could not write a temporary or cache file, when\n" +
+  "the command still ran and printed its result, is not a denial: note it\n" +
+  "in your reply and continue."
 
 /** The design's five questions (design "The task-review brief"). */
 const questions = Array.join(

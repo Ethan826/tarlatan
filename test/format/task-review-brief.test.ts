@@ -33,6 +33,17 @@ describe("taskReviewBrief", () => {
     expect(brief).not.toContain("uncommitted")
   })
 
+  it("says a tool's failed temporary or cache write, with the command's result printed, is not a denial (owner, 2026-12-03)", () => {
+    expect(brief).toContain(
+      "## If something is denied\n\n" +
+        "If a command, a read or any other action is denied, quote the denial\n" +
+        "in your reply and stop. Do not reach the same effect another way.\n" +
+        "A warning that a tool could not write a temporary or cache file, when\n" +
+        "the command still ran and printed its result, is not a denial: note it\n" +
+        "in your reply and continue.\n\n## Questions",
+    )
+  })
+
   it("names HEAD plus uncommitted changes when the worktree held any (owner ruling R4, F3)", () => {
     const dirty = taskReviewBrief({
       task: "Add a greeting.\n",

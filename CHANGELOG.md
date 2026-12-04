@@ -56,6 +56,11 @@ The first slice of `tl task review` (dogfood-17): log format levels,
   the brief and `task status` then say "HEAD plus uncommitted changes".
   A failure to start Codex names the brief's copy in place of the
   brief, so stderr never quotes the task.
+- The task-review brief's stop rule says that a tool's warning that it
+  could not write a temporary or cache file, when the command still ran
+  and printed its result, is not a denial: the reviewer notes it and
+  continues. The first live task review stopped on macOS git's
+  `xcrun_db` cache warning under Codex's read-only sandbox.
 - CLI: `task status <task file> [--json]`, read-only like `status`: the
   path's reviews by digest, the current one first, each with its
   outcome, whether it is usable, its files and their integrity;
