@@ -11,8 +11,11 @@ carries the task. Read [the design](2026-12-02-task-review-design.md),
 [the plan](2026-12-02-task-review-plan.md) and the dogfood-17 record in
 [the assisted-cycle plan](2026-11-19-assisted-cycle-plan.md) ("Dogfood-17")
 first; they are inside this worktree. This task was reviewed with
-`tl task review` (runs `task-review.mx8cc8gp-6fl4et` and the one after
-this revision); the owner's answers are rulings 5 and 6 below.
+`tl task review` (runs `task-review.mx8cc8gp-6fl4et` and
+`task-review.mx8ckq6b-4bnm9d`); the owner's answers are rulings 5 to 7
+below. The dogfood-17 record (R4) and the 2026-12-03 record amend the
+design where it lists HEAD alone in the intent and omits the
+observation from the launch protocol.
 
 The code is `src/program/worktree-uncommitted.ts` (the observation),
 `src/format/uncommitted-manifest.ts` (the manifest), `src/runtime/git.ts`
@@ -30,14 +33,21 @@ cannot be read; files removed between the listing and the read). Git
 commands run by the owner in that worktree while a task review starts.
 Task files whose bytes decode as UTF-8, of any size, a NUL included.
 
-What the digest does not cover (ruling 6; state it, do not fix it):
-changes git does not report (a `skip-worktree` or `assume-unchanged`
-entry, a staged change edited back to HEAD in the working tree, which
-`status` shows and the net diff does not), entries git does not list,
-and files written while they are read. Two equal digests mean git
-reported the same net diff and listed the same untracked entries with
-the same contents when each was read; they do not prove two reviewers
-saw the same files.
+What the record does not cover (ruling 6; state it, do not fix it):
+changes git does not report at all (a `skip-worktree` or
+`assume-unchanged` entry); a change `status` reports that the net diff
+omits (a staged change edited back to HEAD in the working tree: the
+worktree is recorded dirty, with a digest that does not show it);
+entries git does not list; the kind and contents of special entries
+(each is recorded as `other`); and files written while they are read.
+Equal digests mean equal manifests: the same raw net diff and the same
+listed untracked paths, each with the same recorded description.
+`WorktreeClean` means `git status` printed nothing. Neither proves two
+reviewers saw the same files. The final HEAD read covers the
+observation only; Codex launches afterwards, on the live worktree.
+Git's path output (`status`, the untracked listing) is still decoded
+as strict UTF-8, so a path that is not UTF-8 still refuses the review;
+only the tracked diff is read as bytes.
 
 ### Owner rulings for this task (do not reopen)
 
@@ -69,8 +79,10 @@ changes, one digest of them.
 2. **An untracked file is recorded by its contents or the review is
    refused** (F2). When a listed untracked path reads as
    `EntryUnreadable` or `EntryAbsent`, the task review fails with a new
-   typed error, `UncommittedEntryUnreadable { path, reason }` (`absent`
-   for a missing one, the reader's reason otherwise), before it
+   typed error, `UncommittedEntryUnreadable { path, reason }`: `path`
+   relative to the worktree, as git listed it and as the manifest
+   records it; `reason` `absent` for a missing one, the reader's reason
+   exactly otherwise. It fails before it
    publishes or appends anything. A regular file stays its bytes'
    SHA-256 and executable bit, a link its text's SHA-256, and any other
    kind `other`, as today.
@@ -84,8 +96,10 @@ changes, one digest of them.
    both decoded `Revision`s, when it is not that revision; nothing is
    published or appended. A `rev-parse` that exits non-zero fails with
    `GitCommandFailed`, and output that does not decode as a revision
-   with the existing `rev-parse` decoder's failure
-   (`src/format/rev-parse.ts`). Blind spot, to state in the module
+   (`decodeRevParseRevision`, `src/format/rev-parse.ts:58`) with
+   `GitOutputUndecodable { args, reason }`, the command's arguments and
+   the decoder's message, as `src/program/handoff-git.ts:71-76` maps
+   it. Blind spot, to state in the module
    comment: a HEAD moved and moved back during the observation is not
    seen, nor is an index or file change that leaves HEAD as it was.
 4. **The task's exact text in the brief** (F4). The task section of the
@@ -105,26 +119,32 @@ changes, one digest of them.
    without blocking, refused by `fstat`) stays. Git may not list a
    FIFO; that is in the input domain's "does not cover".
 6. **Coverage is described, not widened** (F4; owner, 2026-12-03).
-   Correct the comment on `WorktreeUncommitted`
-   (`src/domain/task-review-events.ts:40-46`) and the module comments
-   to the input domain's statement above.
+   Correct the comments on `WorktreeClean` and `WorktreeUncommitted`
+   (`src/domain/task-review-events.ts:33-55`), the Domain README where
+   it describes them, and the module comments to the input domain's
+   statement above.
+7. **Test evidence as in dogfood-17** (owner, 2026-12-03). The
+   implementer writes each test before its code but cannot run Vitest:
+   the session's check commands are `bun run docs` and `bun run check`.
+   The owner runs the full suite after each step, and each reviewer
+   judges by reading whether a test fails on its counterexample.
 
 ### Tests (each fact with a counterexample it must not pass)
 
 | Fact | Counterexample |
 |---|---|
-| A worktree whose tracked text file holds the byte 0xE9 is reviewed, and the intent's digest equals the SHA-256 of a manifest the test builds itself from the raw bytes of the same `git diff` run in the test. | A refusal (today's behavior). |
-| Two injected diffs identical except for one non-UTF-8 byte give different digests. | Decoding leniently (U+FFFD) before hashing. |
-| The raw runner returns git's stdout byte for byte, a multibyte character split across two chunks and a non-UTF-8 byte included; a non-zero exit returns its stdout and exit code; stderr that is not UTF-8, a git that could not start and a signal fail as `startGit`'s do (fake children, as `test/runtime/git-split-output.test.ts` builds them). | Decoding and re-encoding stdout. |
-| The diff runs through the pinned runner: the recorded invocation has the pinned environment, the clean overrides, and the revision the worktree check returned. The test gives the worktree's creation base and its checked HEAD different revisions. | `HEAD`, or the creation base, in the argv. |
-| An untracked file of mode 000 (the suite runs as a non-root user, as `test/runtime/git-repo.ts` relies on) fails with `UncommittedEntryUnreadable` naming its path and a reason; an injected reader returning `EntryAbsent` fails with reason `absent`; in both, nothing is published and nothing appended (the existing no-write assertions). | Hashing the failure, or refusing after `TaskReviewIntended`. |
-| A listing injected with a real FIFO's path, over the production entry reader, gives the manifest entry `other`, and the test finishes. | An entry omitted from the manifest. |
-| HEAD moved during a dirty observation: an injected runner answers `rev-parse` with the recorded revision until the last entry is read, then with another; the review fails with `WorktreeHeadMoved` carrying both, after the reads, nothing published or appended. The same for a clean worktree, the move after `git status`. | A HEAD check before `status` only, or none on the clean path. |
-| A clean worktree records `WorktreeClean`, and the observation's whole argv trace is `status`, then `rev-parse`. | Running the dirty path's commands and discarding them. |
-| Only the owner-execute bit of an untracked file changes: the digest changes. A link retargeted to a file with the same contents: the digest changes. Only the link's target file's contents change: the link's entry does not. A tracked binary file edited: the digest changes. | Hashing contents only, or following links. |
-| A task copy ending in spaces and two newlines appears in the brief byte for byte, followed by `\n\n## Include files`; a zero-byte copy shows `(empty)`; a copy of only whitespace shows that whitespace. In Program, the published brief equals the launched argument, and its recorded digest is the SHA-256 of the published bytes. | `trimEnd`. |
-| A task whose trimmed brief fits in 131071 bytes and whose brief with its trailing whitespace does not is refused with `TaskReviewBriefTooLarge`. | Measuring the trimmed text. |
-| The implement, review and correct briefs are unchanged (`test/format/brief.test.ts`: its `implementBrief`, `reviewBrief` and `correctBrief` blocks at lines 82, 203 and 249, with the goldens they compare, pass unchanged). | — |
+| A worktree whose tracked text file holds the byte 0xE9 and one untracked file is reviewed, and the intent's digest equals the SHA-256 of a manifest the test builds itself: the diff's bytes from its own `git diff` run (Node's `spawnSync` with no encoding, as test code may, asserting they contain 0xE9), and the JSON written by hand with the untracked `[path, content]` pair. | A refusal (today's behavior); hashing the diff alone; a manifest of the wrong shape. |
+| Two injected diffs identical except for one byte, 0xFE in one and 0xFF in the other, give different digests. | Decoding leniently (both become U+FFFD) before hashing. |
+| The raw runner returns git's stdout byte for byte, a multibyte character split across two chunks and a non-UTF-8 byte included, and decodes a stderr whose character is split across chunks; a non-zero exit returns its stdout and exit code; stderr that is not UTF-8, a git that could not start and a signal fail with the same full `GitCommandFailed` payloads `startGit` gives (fake children, as `test/runtime/git-split-output.test.ts` builds them). | Decoding and re-encoding stdout; dropping stdout on a non-zero exit; ignoring undecodable stderr; losing a failure's diagnostics. |
+| The diff and the final `rev-parse` run through the pinned runner: each recorded invocation's whole environment, working directory and argv equal what `pinnedGitWith` gives for the recorded identity, with the clean overrides and, for the diff, the revision the worktree check returned. The test gives the worktree's creation base and its checked HEAD different revisions. | `HEAD` or the creation base in the argv; an unpinned runner; an extra variable or a missing override. |
+| An untracked file of mode 000 (the suite runs as a non-root user, as `test/runtime/git-repo.ts` relies on) fails with `UncommittedEntryUnreadable` naming its relative path; an injected reader returning `EntryUnreadable` with a distinctive reason fails with exactly that reason; one returning `EntryAbsent` fails with reason `absent`; in each, nothing is published, nothing appended and nothing launched (the existing assertions on publications, the whole log and launches). | Hashing the failure; a generic reason; refusing after `TaskReviewIntended`. |
+| A listing injected with a real FIFO's path, over the production entry reader, gives the manifest entry `other`, the FIFO is never opened (a writer opened on it without blocking finds no reader: `ENXIO`), and the test finishes. | An entry omitted from the manifest; opening the FIFO without blocking and then recording `other`. |
+| HEAD moved during a dirty observation with two untracked entries: an injected runner answers `rev-parse` with the recorded revision until the second entry is read, then with another; the review fails with `WorktreeHeadMoved` carrying both revisions, nothing published, appended or launched. The same for a dirty worktree with no untracked entry, and for a clean one, the move after `git status`. A `rev-parse` exiting non-zero fails with `GitCommandFailed`, and one printing a line that is not a revision with `GitOutputUndecodable`, each with nothing published, appended or launched. | A HEAD check before `status` or before the last entry; none on the clean path. |
+| A clean worktree records `WorktreeClean`, and the observation's whole argv trace, captured at the observation's own runner, is `status`, then `rev-parse`. | Running the dirty path's commands and discarding them. |
+| Only the owner-execute bit of an untracked file changes: the digest changes. A link retargeted to a file with the same contents: the digest changes. Only the link's target file's contents change: the link's manifest entry is the same. Two different edits of one tracked binary file against the same base: the digests differ. | Hashing contents only; following links; a diff without `--binary`, which prints only that the binary file differs. |
+| A task copy ending in spaces and two newlines appears in the brief byte for byte, followed by `\n\n## Include files`; a zero-byte copy shows `(empty)`; a copy of only whitespace shows that whitespace; a copy of only a byte order mark shows that mark, not `(empty)`. In Program, the published brief equals the launched argument, and its recorded digest is the SHA-256 of the published bytes, computed by the test. | `trimEnd`; a decoder that drops the mark. |
+| A task with multibyte characters whose brief is exactly 131071 bytes is reviewed and one whose brief is 131072 bytes is refused with `TaskReviewBriefTooLarge`, where the trailing whitespace is what crosses the limit; the existing NUL refusal test still passes. | Measuring the trimmed text; counting characters; an off-by-one limit. |
+| The implement, review and correct briefs are unchanged, for a task with trailing whitespace (`test/format/brief.test.ts`: its `implementBrief`, `reviewBrief` and `correctBrief` blocks at lines 82, 203 and 249, with the goldens they compare, pass unchanged). | Changing the shared `fileText` so they keep trailing whitespace too. |
 
 ### Steps
 
@@ -137,12 +157,11 @@ changes, one digest of them.
    `test/format/task-review-brief.test.ts`, `test/runtime/git.test.ts`,
    `test/runtime/git-split-output.test.ts`,
    `test/runtime/git-process-gate.test.ts`).
-3. Test-first: write each test and see it fail for the expected reason
-   before the code. Run `bun run docs` and `bun run check`, the check
-   commands the session configures. The full suite (`bun run test`)
-   needs writable temporary directories and child processes the
-   editing sandbox may refuse; the owner runs it after the step. Report
-   which tests you saw fail first and which you could not run.
+3. Test-first (ruling 7): write each test before the code it covers.
+   Run `bun run docs` and `bun run check`, the session's check
+   commands; you cannot run Vitest, and the owner runs the full suite
+   after the step. Put new cases in focused test files; the 250-line
+   limit applies to tests as well.
 4. Documentation: the Program and Runtime READMEs where they describe
    the observation and the runner; the Format README's manifest
    (`src/format/README.md:114`, now `{ diffSha256, untracked }`);
@@ -151,7 +170,12 @@ changes, one digest of them.
 ### Rules
 
 - Do not delete, skip or loosen any existing test or assertion; list
-  each existing test you changed and why. Expected:
+  each existing test you changed and why. Expected: `realUncommitted`
+  (`test/program/task-review-fixtures.ts:34`) and the existing
+  dirty-worktree tests that use it (`test/program/task-review.test.ts:639-700`,
+  `dirtyWorktree` and the block "task review of a worktree with
+  uncommitted changes"), which now pass the checked revision; `test/runtime/git-split-output.test.ts`'s import of
+  `readGitChild` if it moves;
   `test/format/task-review-brief.test.ts:64` (the task section now
   keeps trailing whitespace) and `:69`, which uses `" \n"` for
   `(empty)`: keep that title with a zero-byte fixture and add the
@@ -178,5 +202,5 @@ changes, one digest of them.
 `bun run docs` and `bun run check` pass, the owner's `bun run test`
 passes, and every fact above has a test that fails on its
 counterexample. The handoff lists every file changed, the new runner
-and errors, each existing test changed and why, the tests seen failing
-first, and anything you were unsure about.
+and errors, each existing test changed and why, and anything you were
+unsure about.
