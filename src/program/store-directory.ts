@@ -9,8 +9,8 @@
 // with mode 0700 and reads again, and Features judges the creation and
 // that reading, as git's HOME is prepared (git-home.ts). A command judges
 // all its store directories before it creates any (owner finding F7,
-// dogfood-2). An existing directory is used as it is. `status` never calls this: it creates
-// nothing.
+// dogfood-2). An existing directory is used as it is. `status` never calls
+// this: it creates nothing.
 import { Effect, Option, Schema } from "effect"
 import { UseStoreDirectory } from "../domain/store-directory.ts"
 import {
@@ -67,7 +67,10 @@ const judgedStoreDirectory = (creating: ReadonlyArray<string>, path: string) =>
       : [...creating, resolved]
   })
 
-/** Creates the store directory at the resolved `path`, then judges the creation and the path again. */
+/**
+ * Creates the store directory at the resolved `path`, then judges the creation
+ * and the path again.
+ */
 const createdStoreDirectory = (path: string) =>
   Effect.gen(function* () {
     const created = yield* Effect.result(createStoreDirectory(path))

@@ -6,11 +6,11 @@
 // the attempt's other files and records `ReviewRolloutRecorded` with the
 // copy's digest. The copy is published at mode 0600 (review
 // D9-REVIEW-11), so a state directory at 0755 does not show other local
-// users the transcript the 0700 home protects. No thread, more than one, no matching file, more than
-// one, or a walk, read or publish that failed is recorded as
-// `ReviewRolloutMissing` with the reason; the command does not fail and
-// the review's outcome does not change. Only the reviewer's own home is
-// searched, so a rollout in the owner's `~/.codex` is never taken.
+// users the transcript the 0700 home protects. No thread, more than one, no
+// matching file, more than one, or a walk, read or publish that failed is
+// recorded as `ReviewRolloutMissing` with the reason; the command does not
+// fail and the review's outcome does not change. Only the reviewer's own
+// home is searched, so a rollout in the owner's `~/.codex` is never taken.
 import { Array as Arr, Effect, Result } from "effect"
 import {
   type ProjectEvent,
@@ -32,14 +32,20 @@ import type {
   SessionSettings,
 } from "./session-context.ts"
 
-/** A rollout found and copied: its thread, the file it was found at, and the SHA-256 of its published copy. */
+/**
+ * A rollout found and copied: its thread, the file it was found at, and the
+ * SHA-256 of its published copy.
+ */
 export interface FoundRollout {
   readonly threadId: ThreadId
   readonly sourcePath: string
   readonly rolloutSha256: Sha256
 }
 
-/** What finding a rollout reads and writes: the state files, the walk and the state directory. */
+/**
+ * What finding a rollout reads and writes: the state files, the walk and the
+ * state directory.
+ */
 export interface RolloutContext {
   readonly capabilities: Pick<SessionCapabilities, "stateFiles" | "walkFiles">
   readonly settings: Pick<SessionSettings, "stateDir">

@@ -5,18 +5,19 @@
 // staged; then the attribute check runs again and the snapshot is taken
 // and checked. Batch I is [`SnapshotTaken`, `HandoffApproved`,
 // `Intended`, `BriefRecorded`, `SnapshotKept(KeptAtStart)`], the start
-// tree being that snapshot (dogfood-8). A review may also run again after a review that asked for
-// changes once one of its findings is overruled (v0.2.0 design, "Closing
-// after overrules"): its first check presumes the reviewed tree, as
-// `correct` does, the snapshot must equal that tree, and batch I is
-// [`SnapshotTaken`, `ReviewChecked`, `HandoffApproved`, `Intended`, ...]. The
+// tree being that snapshot (dogfood-8). A review may also run again after a
+// review that asked for changes once one of its findings is overruled (v0.2.0
+// design, "Closing after overrules"): its first check presumes the reviewed
+// tree, as `correct` does, the snapshot must equal that tree, and batch I
+// is [`SnapshotTaken`, `ReviewChecked`, `HandoffApproved`, `Intended`, ...].
+// The
 // brief holds the recorded task, the session's owner rulings, the tree,
 // the base revision, the changed paths from `git diff-tree` through the
 // pinned runner, the last implementer's or corrector's recorded handoff
 // and the coverage statement, and, when that attempt's kept launch file
 // exists, the sentence that every test claim in its handoff is unverified
-// (dogfood-11 ruling 10). Codex's final message is the handoff; its findings block
-// decides the outcome, and when it decodes it is published as the
+// (dogfood-11 ruling 10). Codex's final message is the handoff; its findings
+// block decides the outcome, and when it decodes it is published as the
 // session's findings draft for the owner to edit. A usable review also
 // records its findings in the log: batch F holds `FindingsRecorded` after
 // `ReportRecorded`, then the review's rollout event (review-rollout.ts),
@@ -30,69 +31,62 @@
 // argv pins the model and effort and leaves out user configuration
 // (profiles.ts); its environment drops `CODEX_*` and `OPENAI_*` and
 // points `HOME` and `CODEX_HOME` into that home.
-import { type Cause, Effect, Option, Result, String } from "effect"
-import { type Findings, MalformedFindings } from "../domain/findings.ts"
-import {
-  FindingsRecorded,
-  HandoffApproved,
-  type ProjectEvent,
-  ReviewChecked,
-  SnapshotTaken,
-} from "../domain/events.ts"
-import type { OpId, Revision } from "../domain/ids.ts"
+import { type Cause, Effect, Option, Result } from "effect"
+import { FindingsRecorded, type ProjectEvent } from "../domain/events.ts"
 import type {
   CodexHomeRefused,
   CodexLoginMissing,
 } from "../domain/codex-home.ts"
 import { type CodexPinUnverified, codexReviewArgv } from "../domain/profiles.ts"
 import { defaultRoleClients, Roles } from "../domain/roles.ts"
-import { Attestations, Review } from "../domain/session.ts"
-import type { OpenSession, SessionState } from "../domain/session-state.ts"
+import { Review } from "../domain/session.ts"
+import type { SessionFold, SessionState } from "../domain/session-state.ts"
+import type { StdoutLine } from "../domain/process.ts"
 import { reviewerEnvironment } from "../features/client-environment.ts"
 import { requireVerifiedPin } from "../features/codex-home.ts"
 import { awaitsReReview } from "../features/session-phases.ts"
-import { reviewBrief, snapshotCoverage } from "../format/brief.ts"
-import { decodeFindingsBlock, renderFindingsDraft } from "../format/findings.ts"
-import { decodeNameStatus } from "../format/name-status.ts"
 import { usable } from "../features/step-outcome.ts"
-import {
-  type FinishedInput,
-  type LaunchPlan,
-  nothingAdmitted,
-  type PrepareInput,
-  runAttempt,
-} from "./attempt.ts"
-import { keptLaunchPath } from "./test-launch.ts"
-import { entryPresent } from "../runtime/test-launch-files.ts"
+import { type FinishedInput, type LaunchPlan, runAttempt } from "./attempt.ts"
 import type { AttemptFiles } from "./attempt-run.ts"
 import type { StateFileFailed } from "../runtime/state-files.ts"
-import { codexDecoded, utf8Bytes } from "./client-output.ts"
+import { codexDecoded } from "./client-output.ts"
 import { codexHomePaths } from "./codex-home.ts"
 import { rolloutEvents } from "./review-rollout.ts"
 import { withBriefsIntact } from "./brief-files.ts"
 import {
-  awaitedHandoff,
   handoffFacts,
-  handoffTextOf,
-  lastEdit,
   presumedOnReviewedTree,
   presumedPassing,
   takeSnapshot,
 } from "./handoff-facts.ts"
-import { recordedTask } from "./implement.ts"
-import type { HandoffGitFailure, SessionContext } from "./session-context.ts"
+import type { SessionContext } from "./session-context.ts"
+import type { HandoffGitFailure } from "./session-git.ts"
 import {
   ChangedPathsUnread,
   type FileNotUtf8,
   type RecordedFileChanged,
   type TaskFileChanged,
 } from "./session-errors.ts"
+export {
+  publishFindingsDraft,
+  findingsDraftPath,
+  findingsOfMessage,
+  findingsOf,
+  notUtf8Findings,
+} from "./review-findings.ts"
+import { publishDraft, findingsOfMessage } from "./review-findings.ts"
+import { prepared } from "./review-prepared.ts"
 
 /** The owner's options for `review`. */
 export interface ReviewOptions {
-  /** `--waive`: the owner consents to waive a Codex quota hold for this launch. */
+  /**
+   * `--waive`: the owner consents to waive a Codex quota hold for this launch.
+   */
   readonly waive: boolean
-  /** `--attest`: quiescence and inspection since the last attempt (decision P12). */
+  /**
+   * `--attest`: quiescence and inspection since the last attempt (decision
+   * P12).
+   */
   readonly attest: boolean
 }
 
@@ -109,19 +103,9 @@ export type ReviewFailure =
   | CodexLoginMissing
   | Cause.NoSuchElementError
 
-/** The exit code of a git command that succeeded. */
-const successExit = 0
-
 /** Runs `review` (see attempt.ts for the protocol and its failures). */
 export const review = (context: SessionContext, options: ReviewOptions) =>
   runAttempt(context, reviewPlan(context, options))
-
-/**
- * The session's findings draft, which each review that decodes its
- * findings publishes: `<stateDir>/<sessionId>.findings-draft.md`.
- */
-export const findingsDraftPath = (stateDir: string, session: OpenSession) =>
-  `${stateDir}/${session.opened.sessionId}.findings-draft.md`
 
 /** The reviewer's launch plan. */
 const reviewPlan = (
@@ -132,7 +116,33 @@ const reviewPlan = (
   role: Roles.Reviewer,
   provider: defaultRoleClients[Roles.Reviewer],
   waive: options.waive,
-  observe: (fold) =>
+  observe: observedBefore(context, options),
+  snapshot: (session) =>
+    Effect.map(takeSnapshot(context, session), Option.some),
+  prepare: (input) =>
+    Effect.andThen(
+      context.capabilities.prepareCodexHome,
+      prepared(context, input),
+    ),
+  argv: (brief, files) =>
+    codexReviewArgv({ brief, lastMessageFile: files.lastMessage }),
+  environment: (parent) =>
+    reviewerEnvironment(parent, codexHomePaths(context.settings.stateDir)),
+  handoff: (files) => lastMessage(context, files),
+  decode: decodedReview,
+  afterHandoff: (session, opId, handoff) =>
+    publishDraft(context, session, opId, handoff),
+  finishedExtras: findingsRecorded,
+  afterExit: (input) => rolloutEvents(context, input),
+})
+
+/**
+ * What a review observes before the rules: the pin is verified, the briefs
+ * on record are intact, and the handoff's facts are read with the snapshot
+ * presumed (see {@link presumedSnapshot}).
+ */
+const observedBefore =
+  (context: SessionContext, options: ReviewOptions) => (fold: SessionFold) =>
     Effect.andThen(
       pinVerified(context),
       withBriefsIntact(
@@ -146,27 +156,15 @@ const reviewPlan = (
           presumedSnapshot(fold.state),
         ),
       ),
-    ),
-  snapshot: (session) =>
-    Effect.map(takeSnapshot(context, session), Option.some),
-  prepare: (input) =>
-    Effect.andThen(
-      context.capabilities.prepareCodexHome,
-      prepared(context, input),
-    ),
-  argv: (brief, files) =>
-    codexReviewArgv({ brief, lastMessageFile: files.lastMessage }),
-  environment: (parent) =>
-    reviewerEnvironment(parent, codexHomePaths(context.settings.stateDir)),
-  handoff: (files) => lastMessage(context, files),
-  decode: (lines, handoff) => ({
-    client: codexDecoded(lines),
-    findings: findingsOfMessage(handoff),
-  }),
-  afterHandoff: (session, opId, handoff) =>
-    publishDraft(context, session, opId, handoff),
-  finishedExtras: findingsRecorded,
-  afterExit: (input) => rolloutEvents(context, input),
+    )
+
+/** What a review's exit decodes: the client's lines and the findings block. */
+const decodedReview = (
+  lines: ReadonlyArray<StdoutLine>,
+  handoff: Option.Option<string>,
+) => ({
+  client: codexDecoded(lines),
+  findings: findingsOfMessage(handoff),
 })
 
 /**
@@ -217,114 +215,6 @@ export const presumedSnapshot = (state: SessionState) =>
   awaitsReReview(state) ? presumedOnReviewedTree(state) : presumedPassing(state)
 
 /**
- * Batch I's `ReviewChecked` when the review runs again after an
- * overrule: the reviewed tree against the fresh snapshot `tree`, as
- * `correct` and `close --finished` append it. None after an edit.
- */
-const reReviewCheck = (
-  session: OpenSession,
-  state: SessionState,
-  reviewOpId: OpId,
-  tree: Revision,
-) =>
-  awaitsReReview(state)
-    ? Effect.map(
-        Effect.fromOption(session.reviewedTree),
-        (reviewedTree): ReadonlyArray<ProjectEvent> => [
-          new ReviewChecked({
-            sessionId: session.opened.sessionId,
-            reviewOpId,
-            reviewedTree,
-            currentTree: tree,
-          }),
-        ],
-      )
-    : Effect.succeed<ReadonlyArray<ProjectEvent>>([])
-
-/**
- * The brief, round and batch I's consent events, from recorded inputs and
- * the snapshot. The brief's last handoff is the last implementer's or
- * corrector's, which after an edit is the attempt awaiting review, and
- * after an overrule is the edit the earlier review saw, never a
- * reviewer's message. The round stays the session's corrections.
- */
-const prepared = (context: SessionContext, input: PrepareInput) =>
-  Effect.gen(function* () {
-    const { session } = input
-    const tree = yield* Effect.map(
-      Effect.fromOption(input.snapshot),
-      (snapshot) => snapshot.tree,
-    )
-    const awaited = yield* Effect.fromOption(awaitedHandoff(input.state))
-    const edit = yield* Effect.fromOption(lastEdit(session, input.line))
-    const base = session.opened.baseRevision
-    const brief = reviewBrief({
-      task: yield* recordedTask(context, session),
-      rulings: session.rulings,
-      tree,
-      baseRevision: base,
-      changedPaths: yield* changedPaths(context, session, tree),
-      lastHandoff: yield* handoffTextOf(context, session, edit.intent.opId),
-      coverage: snapshotCoverage,
-      testClaims: yield* couldRunTests(context, session, edit.intent.opId),
-    })
-    const { sessionId } = session.opened
-    const consent = [
-      new SnapshotTaken({ sessionId, forOpId: awaited.opId, tree }),
-      ...(yield* reReviewCheck(session, input.state, awaited.opId, tree)),
-      new HandoffApproved({
-        sessionId,
-        fromOpId: awaited.opId,
-        toRole: Roles.Reviewer,
-        tree,
-        findingsSha256: Option.none(),
-        attests: Attestations.QuiescenceAndInspection,
-      }),
-    ]
-    return {
-      brief,
-      round: session.corrections,
-      consent,
-      admitted: nothingAdmitted,
-    }
-  })
-
-/**
- * Whether the reviewed attempt `opId` could run tests: its kept launch
- * file is in the state directory (dogfood-11 ruling 10). The current
- * configuration does not decide it, since test commands sit outside the
- * binding and may have changed since the attempt. Only the entry's
- * presence is read, never its contents, so a record that cannot be read,
- * or a FIFO in its place, neither stops the review nor blocks it while
- * the project lock is held (correction 2, finding F4).
- */
-const couldRunTests = (
-  context: SessionContext,
-  session: OpenSession,
-  opId: OpId,
-) =>
-  entryPresent(
-    keptLaunchPath(context.settings.stateDir, session.opened.sessionId, opId),
-  )
-
-/** The paths that differ between the base revision and `tree`, decoded. */
-const changedPaths = (
-  context: SessionContext,
-  session: OpenSession,
-  tree: Revision,
-) =>
-  Effect.gen(function* () {
-    const git = context.capabilities.handoffGit(session.opened.worktree)
-    const output = yield* git.changedPaths(session.opened.baseRevision, tree)
-    if (output.exitCode !== successExit)
-      return yield* new ChangedPathsUnread({ reason: output.stderr })
-    return yield* Effect.mapError(
-      Effect.fromResult(decodeNameStatus(output.stdout)),
-      (issue) => new ChangedPathsUnread({ reason: issue.reason }),
-    )
-  })
-
-/**
  * Codex's final message, from the file it was told to write; empty only
  * when no file is there (review item M02). A file present but unreadable
  * fails the command before batch F.
@@ -333,63 +223,4 @@ const lastMessage = (context: SessionContext, files: AttemptFiles) =>
   Effect.map(
     context.capabilities.stateFiles.readIfPresent(files.lastMessage),
     Option.getOrElse(() => new Uint8Array()),
-  )
-
-/** The findings block of a final message; none when there was no message to read. */
-export const findingsOf = (handoff: string) =>
-  String.isEmpty(handoff)
-    ? Option.none()
-    : Option.some(decodeFindingsBlock(handoff))
-
-/**
- * The findings block of a final message that may not be UTF-8: a final
- * message whose bytes are not UTF-8 has malformed findings, which makes
- * the review `Unclassified` (review finding R04).
- */
-export const findingsOfMessage = (handoff: Option.Option<string>) =>
-  Option.match(handoff, { onNone: notUtf8Findings, onSome: findingsOf })
-
-/** The findings of a final message that is not UTF-8. */
-export const notUtf8Findings = () =>
-  Option.some(Result.fail(new MalformedFindings({ reason: notUtf8Reason })))
-
-/** Why the findings of a final message that is not UTF-8 are malformed. */
-const notUtf8Reason = "the final message is not valid UTF-8"
-
-/** Publishes review `opId`'s findings draft when the final message's findings decode. */
-const publishDraft = (
-  context: SessionContext,
-  session: OpenSession,
-  opId: OpId,
-  handoff: string,
-) =>
-  Option.match(Option.flatMap(findingsOf(handoff), Result.getSuccess), {
-    onNone: () => Effect.void,
-    onSome: (findings) =>
-      publishFindingsDraft(context, session, opId, findings),
-  })
-
-/**
- * Publishes `findings` of review `reviewOpId`, rendered for the owner to
- * edit with their qualified ids (dogfood-14 owner ruling 7), as the
- * session's draft at {@link findingsDraftPath}, replacing any draft there:
- * a review whose findings decode publishes its own, and a back-up to a
- * review puts that review's recorded findings back, under its own op
- * (v0.2.0 design, "Back-up").
- */
-export const publishFindingsDraft = (
-  context: SessionContext,
-  session: OpenSession,
-  reviewOpId: OpId,
-  findings: Findings,
-): Effect.Effect<void, StateFileFailed> =>
-  Effect.flatMap(
-    utf8Bytes(renderFindingsDraft(reviewOpId, findings)),
-    (bytes) =>
-      Effect.asVoid(
-        context.capabilities.stateFiles.publish(
-          findingsDraftPath(context.settings.stateDir, session),
-          bytes,
-        ),
-      ),
   )

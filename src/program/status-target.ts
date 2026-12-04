@@ -4,21 +4,16 @@
 // that breaks a rule or cannot be resolved, the default ledger directory
 // among its paths when HOME is unset (follow-up review at 3b72efc, finding
 // 4), a binding that cannot be read or decoded, and a recorded target
-// whose layout breaks a rule are each a finding. Status then runs on the recorded target when a binding is
-// recorded, readable and its layout passes; on the configured target when
-// none is recorded and the configured layout passes; and otherwise on no
-// target, without guessing a replacement. Everything here reads only.
-import { Array as Arr, Effect, Option, Result, Schema } from "effect"
+// whose layout breaks a rule are each a finding. Status then runs on the
+// recorded target when a binding is recorded, readable and its layout passes;
+// on the configured target when none is recorded and the configured layout
+// passes; and otherwise on no target, without guessing a replacement.
+// Everything here reads only.
+import { Array as Arr, Effect, Option, Result } from "effect"
 import { constant } from "effect/Function"
 import { type CanonicalLayout, LayoutRefused } from "../domain/layout.ts"
-import { StoreVersionNewer } from "../domain/store-version.ts"
-import {
-  TargetBinding,
-  TargetBindingUnreadable,
-  TargetMismatch,
-} from "../domain/target.ts"
+import { TargetBinding, TargetBindingUnreadable } from "../domain/target.ts"
 import { checkLayout } from "../features/layout.ts"
-import { compareTarget } from "../features/target-binding.ts"
 import type {
   ConfigUndecodable,
   TarlatanConfig,
@@ -26,134 +21,37 @@ import type {
 import { resolvedLayout } from "./layout.ts"
 import { checkedTargetLayout, targetOf } from "./production-target.ts"
 import { bindingPath, recordedTarget } from "./target-binding.ts"
-
-/** The configured layout breaks a rule, or a path in it cannot be resolved; `reasons` lists each. */
-export class ConfiguredLayoutRefused extends Schema.TaggedClass<ConfiguredLayoutRefused>()(
-  "ConfiguredLayoutRefused",
-  {
-    reasons: Schema.NonEmptyArray(Schema.String),
-  },
-) {}
-
-/**
- * The layout of the target recorded in `binding`, checked with the state
- * directory, breaks a rule or cannot be resolved; `reasons` lists each.
- */
-export class RecordedLayoutRefused extends Schema.TaggedClass<RecordedLayoutRefused>()(
-  "RecordedLayoutRefused",
-  {
-    binding: Schema.String,
-    reasons: Schema.NonEmptyArray(Schema.String),
-  },
-) {}
-
-/**
- * The ledger at `path` is stamped with format version `found`, below 0,
- * which no tarlatan release writes (owner ruling P2); `reason` says so.
- * Status read none of its rows (owner ruling P6).
- */
-export class LedgerVersionInvalid extends Schema.TaggedClass<LedgerVersionInvalid>()(
-  "LedgerVersionInvalid",
-  {
-    path: Schema.String,
-    found: Schema.Int,
-    reason: Schema.String,
-  },
-) {}
-
-/**
- * One problem status found, reported and never refused: with the
- * configuration, the binding or a layout, or with the shared ledger's
- * format version. A ledger stamped by a newer release is
- * `StoreVersionNewer`, with its `path`, the version `found` and the one
- * `known`; one stamped below 0 is {@link LedgerVersionInvalid}. Either
- * way status read none of the ledger's rows (owner ruling P6).
- */
-export const StatusFinding = Schema.Union([
+export {
   ConfiguredLayoutRefused,
-  TargetBindingUnreadable,
   RecordedLayoutRefused,
-  StoreVersionNewer,
   LedgerVersionInvalid,
-])
-/** One problem status found; see {@link StatusFinding}. */
-export type StatusFinding = typeof StatusFinding.Type
-
-/** No target binding is recorded in the state directory. */
-export class TargetUnbound extends Schema.TaggedClass<TargetUnbound>()(
-  "TargetUnbound",
-  {},
-) {}
-
-/** The configuration names the target recorded in `binding`. */
-export class TargetBound extends Schema.TaggedClass<TargetBound>()(
-  "TargetBound",
-  {
-    binding: Schema.String,
-  },
-) {}
-
-/**
- * A binding file is at `binding`, but it could not be compared with the
- * configuration: the binding is unreadable, or a configured path cannot
- * be resolved. The findings say which.
- */
-export class TargetUncompared extends Schema.TaggedClass<TargetUncompared>()(
-  "TargetUncompared",
-  {
-    binding: Schema.String,
-  },
-) {}
-
-/**
- * The state directory's binding against the configuration (batch review
- * B04): none, agreeing, a `TargetMismatch` listing each difference, or not
- * compared.
- */
-export const TargetReading = Schema.Union([
   TargetUnbound,
   TargetBound,
-  TargetMismatch,
   TargetUncompared,
-])
-/** The binding against the configuration; see {@link TargetReading}. */
-export type TargetReading = typeof TargetReading.Type
-
-/** Status ran on the recorded target `binding`. */
-export class RecordedInForce extends Schema.TaggedClass<RecordedInForce>()(
-  "RecordedInForce",
-  {
-    binding: TargetBinding,
-  },
-) {}
-
-/** No binding is recorded, so status ran on the configured target `binding`. */
-export class ConfiguredInForce extends Schema.TaggedClass<ConfiguredInForce>()(
-  "ConfiguredInForce",
-  {
-    binding: TargetBinding,
-  },
-) {}
-
-/**
- * Status ran on no target: the findings say why. It read no ledger, so
- * the report's holds come from the log alone, and it ran no git command.
- */
-export class NoTargetInForce extends Schema.TaggedClass<NoTargetInForce>()(
-  "NoTargetInForce",
-  {},
-) {}
-
-/** The target status ran on; see the module comment. */
-export const TargetInForce = Schema.Union([
   RecordedInForce,
   ConfiguredInForce,
   NoTargetInForce,
-])
-/** The target status ran on; see {@link TargetInForce}. */
-export type TargetInForce = typeof TargetInForce.Type
+} from "./status-target-kinds.ts"
+export {
+  StatusFinding,
+  TargetReading,
+  TargetInForce,
+} from "./status-target-kinds.ts"
+import {
+  ConfiguredLayoutRefused,
+  RecordedLayoutRefused,
+} from "./status-target-kinds.ts"
+import type {
+  StatusFinding,
+  TargetReading,
+  TargetInForce,
+} from "./status-target-kinds.ts"
+import { targetReading, inForceOf } from "./status-target-reading.ts"
 
-/** What status settled before reading the state: the findings, the binding's reading and the target in force. */
+/**
+ * What status settled before reading the state: the findings, the binding's
+ * reading and the target in force.
+ */
 export interface StatusTarget {
   readonly findings: ReadonlyArray<StatusFinding>
   readonly target: TargetReading
@@ -171,12 +69,7 @@ export const statusTarget = (
 ): Effect.Effect<StatusTarget> =>
   Effect.gen(function* () {
     const { stateDir } = config
-    const resolved = yield* Effect.result(
-      Effect.flatMap(
-        Effect.fromResult(Result.mapError(layout, ledgerUnresolved)),
-        resolvedLayout,
-      ),
-    )
+    const resolved = yield* resolvedConfigured(layout)
     const configured = Result.map(resolved, (canonical) =>
       targetOf(config, canonical),
     )
@@ -186,14 +79,11 @@ export const statusTarget = (
       layoutChecked(stateDir, Result.getOrElse(recorded, noBinding)),
     )
     return {
-      findings: Arr.getSomes([
-        Option.map(Result.getFailure(configuredUsable), configuredRefused),
-        Result.getFailure(recorded),
-        Option.map(
-          Result.getFailure(recordedLayout),
-          recordedRefused(stateDir),
-        ),
-      ]),
+      findings: findingsOf(stateDir, {
+        configuredUsable,
+        recorded,
+        recordedLayout,
+      }),
       target: targetReading(stateDir, recorded, Result.getSuccess(configured)),
       inForce: inForceOf(
         Result.flatMap(recorded, keptIfPassed(recordedLayout)),
@@ -201,6 +91,44 @@ export const statusTarget = (
       ),
     }
   })
+
+/** The configured layout resolved, or the reason it could not be. */
+const resolvedConfigured = (
+  layout: Result.Result<CanonicalLayout, ConfigUndecodable>,
+) =>
+  Effect.result(
+    Effect.flatMap(
+      Effect.fromResult(Result.mapError(layout, ledgerUnresolved)),
+      resolvedLayout,
+    ),
+  )
+
+/** What status settled about the configured and the recorded targets. */
+interface TargetChecks {
+  readonly configuredUsable: Result.Result<TargetBinding, LayoutRefused>
+  readonly recorded: Result.Result<
+    Option.Option<TargetBinding>,
+    TargetBindingUnreadable
+  >
+  readonly recordedLayout: Result.Result<void, LayoutRefused>
+}
+
+/**
+ * The findings of the checks: the configured layout's refusal, the
+ * binding's unreadability and the recorded layout's refusal, in that order.
+ */
+const findingsOf = (
+  stateDir: string,
+  checks: TargetChecks,
+): ReadonlyArray<StatusFinding> =>
+  Arr.getSomes([
+    Option.map(Result.getFailure(checks.configuredUsable), configuredRefused),
+    Result.getFailure(checks.recorded),
+    Option.map(
+      Result.getFailure(checks.recordedLayout),
+      recordedRefused(stateDir),
+    ),
+  ])
 
 /**
  * A configured ledger directory that could not be settled, such as the
@@ -214,17 +142,26 @@ const ledgerUnresolved = (undecodable: ConfigUndecodable): LayoutRefused =>
 /** No binding to check, for a binding that could not be read. */
 const noBinding = (): Option.Option<TargetBinding> => Option.none()
 
-/** The configured target, when its resolved layout `canonical` passes the layout rules. */
+/**
+ * The configured target, when its resolved layout `canonical` passes the layout
+ * rules.
+ */
 const usableTarget = (config: TarlatanConfig) => (canonical: CanonicalLayout) =>
   Result.map(checkLayout(canonical), constant(targetOf(config, canonical)))
 
-/** `value`, when the layout check `checked` passed; otherwise the check's refusal. */
+/**
+ * `value`, when the layout check `checked` passed; otherwise the check's
+ * refusal.
+ */
 const keptIfPassed =
   (checked: Result.Result<void, LayoutRefused>) =>
   <A>(value: A): Result.Result<A, LayoutRefused> =>
     Result.map(checked, constant(value))
 
-/** The layout of the recorded target `bound`, if any, checked with `stateDir`; nothing to check passes. */
+/**
+ * The layout of the recorded target `bound`, if any, checked with `stateDir`;
+ * nothing to check passes.
+ */
 const layoutChecked = (stateDir: string, bound: Option.Option<TargetBinding>) =>
   Option.match(bound, {
     onNone: () => Effect.void,
@@ -243,66 +180,3 @@ const recordedRefused =
       binding: bindingPath(stateDir),
       reasons: refused.reasons,
     })
-
-/** The binding against the configured target, when both could be read. */
-const targetReading = (
-  stateDir: string,
-  recorded: Result.Result<
-    Option.Option<TargetBinding>,
-    TargetBindingUnreadable
-  >,
-  configured: Option.Option<TargetBinding>,
-): TargetReading =>
-  Result.match(recorded, {
-    onFailure: (unreadable) =>
-      new TargetUncompared({ binding: unreadable.binding }),
-    onSuccess: Option.match({
-      onNone: () => new TargetUnbound(),
-      onSome: (bound) => comparedWith(stateDir, bound, configured),
-    }),
-  })
-
-/** The recorded target `bound` compared with the configured one, if that could be resolved. */
-const comparedWith = (
-  stateDir: string,
-  bound: TargetBinding,
-  configured: Option.Option<TargetBinding>,
-) =>
-  Option.match(configured, {
-    onNone: () => new TargetUncompared({ binding: bindingPath(stateDir) }),
-    onSome: (target) =>
-      Result.match(compareTarget(bindingPath(stateDir), bound, target), {
-        onSuccess: () => new TargetBound({ binding: bindingPath(stateDir) }),
-        onFailure: (mismatch) => mismatch,
-      }),
-  })
-
-/**
- * The recorded target when one is readable and its layout passes; the
- * configured one when none is recorded and the configured layout passes;
- * otherwise none. `recorded` fails when the binding is unreadable or its
- * layout is refused.
- */
-const inForceOf = (
-  recorded: Result.Result<
-    Option.Option<TargetBinding>,
-    TargetBindingUnreadable | LayoutRefused
-  >,
-  configured: Result.Result<TargetBinding, LayoutRefused>,
-): TargetInForce =>
-  Result.match(recorded, {
-    onFailure: () => new NoTargetInForce(),
-    onSuccess: Option.match({
-      onSome: (binding) => new RecordedInForce({ binding }),
-      onNone: () => configuredInForce(configured),
-    }),
-  })
-
-/** The configured target in force, when its layout resolved and passed. */
-const configuredInForce = (
-  configured: Result.Result<TargetBinding, LayoutRefused>,
-): TargetInForce =>
-  Result.match(configured, {
-    onFailure: () => new NoTargetInForce(),
-    onSuccess: (binding) => new ConfiguredInForce({ binding }),
-  })

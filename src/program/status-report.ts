@@ -1,0 +1,180 @@
+// The status report's schema and what one status read observed; the report
+// stands apart because every renderer and `next` name its fields.
+import { Option, Schema } from "effect"
+import { Client } from "../domain/clients.ts"
+import { type ProjectEvent, TaskReviewChecked } from "../domain/events.ts"
+import { Hold } from "../domain/holds.ts"
+import { OpId, type Revision } from "../domain/ids.ts"
+import { AwaitedFinding, type AwaitedReview } from "../domain/next.ts"
+import { BackUpTarget } from "../domain/session.ts"
+import { RateLimitedReport } from "../domain/rate-limited-attempt.ts"
+import {
+  ArmedWaivers,
+  HeldRestore,
+  LineReport,
+  SessionState,
+} from "../domain/session-state.ts"
+import { HeadMoved } from "../features/command-refusals.ts"
+import { type SessionLine } from "../features/session-line.ts"
+import { ReviewProfileStatus, ReviewRolloutStatus } from "./status-review.ts"
+import {
+  BriefIntegrity,
+  IncompleteAttempt,
+  KeptRefsStatus,
+  LaunchEvidence,
+  ReportIntegrity,
+  WorktreeStatus,
+} from "./status-entries.ts"
+
+/** The report's fields about the session, its ledger, holds and pins. */
+const sessionFields = {
+  state: SessionState,
+  /**
+   * Whether a ledger file was found; without one the ledger reads as no rows.
+   */
+  ledgerFound: Schema.Boolean,
+  incomplete: Schema.Array(IncompleteAttempt),
+  launches: Schema.Array(LaunchEvidence),
+  holds: Schema.Array(Hold),
+  armedWaivers: ArmedWaivers,
+  pinsMatch: Schema.Record(Client, Schema.Boolean),
+}
+
+/** The report's fields about the startup worktree check. */
+const worktreeFields = {
+  worktree: WorktreeStatus,
+  /**
+   * The finding that the worktree's HEAD moved from the open session's
+   * base, which refuses the launches and `close --finished` (owner ruling
+   * of 2026-11-23); none on the base, with no session open, or when the
+   * worktree check read no HEAD.
+   */
+  headMoved: Schema.Option(HeadMoved),
+}
+
+/** The report's fields about the open session's line and its limit. */
+const lineFields = {
+  /**
+   * The open session's correction limit, `maxCorrections` plus its grants
+   * of rounds (v0.2.0 design, "The correction limit"); none with no
+   * session open. The grants themselves are in the state's `roundsGranted`.
+   */
+  correctionLimit: Schema.Option(Schema.Int),
+  /**
+   * The open session's line (dogfood-8b): the position, each attempt's
+   * parent and whether it is on the current line, superseded, withdrawn
+   * or unfinished, and the corrections counted beside the limit; none with
+   * no session open.
+   */
+  line: Schema.Option(LineReport),
+  /**
+   * The retry or back-up the open session is held by, with its last
+   * result's paths and messages, or reason, if it has one (dogfood-8b);
+   * none when nothing holds it or no session is open.
+   */
+  heldRestore: Schema.Option(HeldRestore),
+}
+
+/** The report's fields about what goes on after the line's last attempt. */
+const followFields = {
+  /**
+   * The open session's last attempt when Claude's usage limit cut it off
+   * and the line still stands on it (dogfood-13 owner ruling 4): its
+   * operation, role, rejected windows and the `back-up` command that goes
+   * on; none after any other outcome, a later attempt, a back-up or a
+   * retry, or with no session open.
+   */
+  rateLimited: Schema.Option(RateLimitedReport),
+  /**
+   * The findings of the awaited review, the review whose correction the
+   * state awaits, else the last review on the current line, each with its
+   * qualified id `<reviewOpId>:<findingId>` (which `overrule` takes), its
+   * severity and whether it is overruled (dogfood-14 owner ruling 7); empty
+   * with no session open, no review on the line, or none recorded.
+   */
+  awaitedFindings: Schema.Array(AwaitedFinding),
+}
+
+/** The report's fields about kept refs and the integrity of recorded files. */
+const recordFields = {
+  /**
+   * Every kept ref by session, orphans marked, or why the listing was skipped
+   * (dogfood-8).
+   */
+  keptRefs: KeptRefsStatus,
+  /**
+   * Every attempt of the open session with no kept end tree, in log
+   * order: one whose end snapshot or its ref failed, one interrupted
+   * before batch F, one the owner attested ended, or one still running;
+   * empty with no session open.
+   */
+  noKeptEndTree: Schema.Array(OpId),
+  /**
+   * The open session's back-up targets, among the state's `backUpTargets`,
+   * whose restored tree was not kept, so `back-up` to each is refused with
+   * `NoKeptTree` (dogfood-8c owner rulings 4 and 5, owner finding F2): the
+   * open with no `KeptAtOpen` of this session, a review with no kept start,
+   * an implementation or a correction with no kept end; empty with no
+   * session open.
+   */
+  noKeptBackUpTree: Schema.Array(BackUpTarget),
+  reports: Schema.Array(ReportIntegrity),
+  briefs: Schema.Array(BriefIntegrity),
+}
+
+/** The report's fields about the review and the standing statements. */
+const reviewFields = {
+  /**
+   * The configured Codex pin beside the version the review profile was
+   * verified on; `review` is refused when they differ (dogfood-9 owner
+   * ruling 1).
+   */
+  reviewProfile: ReviewProfileStatus,
+  /**
+   * Each review of the open session with its rollout: recorded (path and
+   * digest, the copy checked), missing with the reason, or not recorded
+   * (dogfood-9 owner ruling 9); empty with no session open.
+   */
+  rollouts: Schema.Array(ReviewRolloutStatus),
+  /**
+   * The open session's own `TaskReviewChecked`, as `session open` recorded
+   * it, never recomputed and never another session's (dogfood-18 owner
+   * ruling 7); none when the open recorded none or no session is open.
+   */
+  taskReviewCheck: Schema.Option(TaskReviewChecked),
+  evidenceCaveat: Schema.String,
+  /**
+   * What a snapshot covers, the statement every review brief carries (review
+   * item M01).
+   */
+  coverage: Schema.String,
+}
+
+/** Everything `status` shows. */
+export const StatusReport = Schema.Struct({
+  ...sessionFields,
+  ...worktreeFields,
+  ...lineFields,
+  ...followFields,
+  ...recordFields,
+  ...reviewFields,
+})
+/** A status report; see {@link StatusReport}. */
+export type StatusReport = typeof StatusReport.Type
+
+/**
+ * What one `status` read observed: the report, the log's events it was
+ * built from, the HEAD the worktree check read, if any, which the report
+ * shows only through `headMoved`, the session line folded from those
+ * events, and the awaited review the report's `awaitedFindings` came
+ * from. `next` judges its verdicts and shows its summary from these
+ * (dogfood-14 owner ruling 1), so the line is folded once for both
+ * (review 4 F3).
+ */
+export interface StatusObserved {
+  readonly report: StatusReport
+  readonly events: ReadonlyArray<ProjectEvent>
+  readonly head: Option.Option<Revision>
+  readonly line: Option.Option<SessionLine>
+  readonly awaitedReview: Option.Option<AwaitedReview>
+}

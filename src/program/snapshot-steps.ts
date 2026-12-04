@@ -12,7 +12,9 @@ import { snapshotArgs } from "../runtime/snapshot.ts"
 /** The exit code of a git command that succeeded. */
 export const successExit = 0
 
-/** Runs one command in `cwd` and requires exit 0; any other exit fails the step. */
+/**
+ * Runs one command in `cwd` and requires exit 0; any other exit fails the step.
+ */
 export const succeeded = (
   run: RunGit,
   cwd: string,

@@ -39,7 +39,7 @@
 // back during the observation, nor an index or file change that leaves
 // HEAD as it was, and it covers the observation only: Codex launches
 // afterwards, on the live worktree.
-import { Effect, Match, Option, Result, String } from "effect"
+import { Effect, Option, Result, String } from "effect"
 import type { Revision } from "../domain/ids.ts"
 import { type RecordedGitIdentity, Sha256 } from "../domain/session.ts"
 import {
@@ -54,10 +54,7 @@ import {
 import { GitCommandFailed, GitOutputUndecodable } from "../domain/worktree.ts"
 import { decodePathList } from "../format/path-list.ts"
 import { decodeRevParseRevision } from "../format/rev-parse.ts"
-import {
-  uncommittedManifest,
-  type UntrackedEntry,
-} from "../format/uncommitted-manifest.ts"
+import { uncommittedManifest } from "../format/uncommitted-manifest.ts"
 import {
   pinnedGitBytesWith,
   pinnedGitWith,
@@ -67,13 +64,22 @@ import {
   type StartGitBytes,
 } from "../runtime/git.ts"
 import { sha256Of } from "../runtime/state-files.ts"
-import type {
-  LinkRead,
-  ReadWorktreeEntry,
-  RegularRead,
-  WorktreeEntryReading,
-} from "../runtime/worktree-entries.ts"
+import type { ReadWorktreeEntry } from "../runtime/worktree-entries.ts"
 import { utf8Bytes } from "./client-output.ts"
+export { absentReason } from "./worktree-untracked.ts"
+import { untrackedEntry } from "./worktree-untracked.ts"
+export {
+  uncommittedStatusArgs,
+  untrackedArgs,
+  headCheckArgs,
+  trackedDiffArgs,
+} from "./uncommitted-args.ts"
+import {
+  uncommittedStatusArgs,
+  untrackedArgs,
+  headCheckArgs,
+  trackedDiffArgs,
+} from "./uncommitted-args.ts"
 
 /**
  * Reads what the worktree with the recorded `identity` holds beyond
@@ -91,60 +97,15 @@ export type ReadUncommitted = (
   | WorktreeHeadMoved
 >
 
-/** The worktree's two runners, text and raw, pinned to one identity, and the directory they run in. */
+/**
+ * The worktree's two runners, text and raw, pinned to one identity, and the
+ * directory they run in.
+ */
 interface PinnedRuns {
   readonly text: RunGit
   readonly bytes: RunGitBytes
   readonly path: string
 }
-
-/** Git's global option that keeps a read-only command from taking the index lock or rewriting the index. */
-const noOptionalLocks = "--no-optional-locks"
-
-/** The reason of an {@link UncommittedEntryUnreadable} for an entry that was gone when read. */
-export const absentReason = "absent"
-
-/** Step 1's command: every change, each untracked file listed by itself. */
-export const uncommittedStatusArgs: ReadonlyArray<string> = [
-  noOptionalLocks,
-  "status",
-  "--porcelain=v1",
-  "-z",
-  "--untracked-files=all",
-]
-
-/** Step 2's untracked files, as status counts them: not ignored, each file by itself. */
-export const untrackedArgs: ReadonlyArray<string> = [
-  noOptionalLocks,
-  "ls-files",
-  "-z",
-  "--others",
-  "--exclude-standard",
-]
-
-/** Step 3's command: the revision HEAD names now. */
-export const headCheckArgs: ReadonlyArray<string> = [
-  "rev-parse",
-  "--verify",
-  "HEAD",
-]
-
-/**
- * Step 2's tracked diff against `head`, the revision the worktree check
- * returned, never `HEAD` (dogfood-18a ruling 3): the index's and the
- * working tree's changes together, binary included.
- */
-export const trackedDiffArgs = (head: Revision): ReadonlyArray<string> => [
-  noOptionalLocks,
-  "diff",
-  "--binary",
-  "--no-renames",
-  "--no-ext-diff",
-  "--no-textconv",
-  "--no-color",
-  head,
-  "--",
-]
 
 /**
  * The production reader over the process calls `start` and `startBytes`
@@ -174,7 +135,10 @@ export const readUncommittedWith =
     })
   }
 
-/** Step 2: the digest of the tracked diff's bytes and the untracked entries' manifest. */
+/**
+ * Step 2: the digest of the tracked diff's bytes and the untracked entries'
+ * manifest.
+ */
 const changesOf = (
   runs: PinnedRuns,
   readEntry: ReadWorktreeEntry,
@@ -198,7 +162,10 @@ const changesOf = (
     })
   })
 
-/** Step 3: HEAD read again after the last read; {@link WorktreeHeadMoved} when it is not `recorded`. */
+/**
+ * Step 3: HEAD read again after the last read; {@link WorktreeHeadMoved} when
+ * it is not `recorded`.
+ */
 const headUnmoved = (runs: PinnedRuns, recorded: Revision) =>
   Effect.gen(function* () {
     const text = yield* succeeded(runs.text, runs.path, headCheckArgs)
@@ -243,50 +210,9 @@ const succeeded = <Stdout>(
 const untrackedUndecodable = (issue: { readonly reason: string }) =>
   new GitOutputUndecodable({ args: untrackedArgs, reason: issue.reason })
 
-/** A HEAD read that does not decode as a revision, naming the command and the decoder's message. */
+/**
+ * A HEAD read that does not decode as a revision, naming the command and the
+ * decoder's message.
+ */
 const headUndecodable = (issue: { readonly message: string }) =>
   new GitOutputUndecodable({ args: headCheckArgs, reason: issue.message })
-
-/** One listed path, relative to the worktree at `root`, read and described for the manifest. */
-const untrackedEntry =
-  (readEntry: ReadWorktreeEntry, root: string) => (path: string) =>
-    Effect.map(
-      Effect.flatMap(readEntry(`${root}/${path}`), contentOf(path)),
-      (content): UntrackedEntry => ({
-        path,
-        content,
-      }),
-    )
-
-/**
- * An untracked entry's contents in the manifest (dogfood-18a rulings 2
- * and 5): a regular file by its bytes' SHA-256 and whether its owner may
- * execute it, a link by its text's SHA-256, anything else by its kind,
- * `other`. An entry gone or unreadable is not recorded: the review fails
- * with {@link UncommittedEntryUnreadable}, `absent` or the reader's reason.
- */
-const contentOf =
-  (path: string) =>
-  (
-    reading: WorktreeEntryReading,
-  ): Effect.Effect<string, UncommittedEntryUnreadable> =>
-    Match.valueTags(reading, {
-      RegularRead: (regular) => Effect.succeed(regularContent(regular)),
-      LinkRead: (link) => Effect.succeed(linkContent(link)),
-      OtherRead: () => Effect.succeed("other"),
-      EntryAbsent: () =>
-        Effect.fail(
-          new UncommittedEntryUnreadable({ path, reason: absentReason }),
-        ),
-      EntryUnreadable: (unreadable) =>
-        Effect.fail(
-          new UncommittedEntryUnreadable({ path, reason: unreadable.reason }),
-        ),
-    })
-
-/** A regular file's description: its mode, plain or executable, and its bytes' SHA-256. */
-const regularContent = (regular: RegularRead) =>
-  `file ${regular.executable ? "executable" : "plain"} ${sha256Of(regular.bytes)}`
-
-/** A link's description: its text's SHA-256; the target is never read. */
-const linkContent = (link: LinkRead) => `link ${sha256Of(link.text)}`

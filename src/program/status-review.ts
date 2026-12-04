@@ -46,19 +46,23 @@ export class RolloutOnRecord extends Schema.TaggedClass<RolloutOnRecord>()(
   },
 ) {}
 
+const rolloutMissingOnRecordClass = Schema.TaggedClass<RolloutMissingOnRecord>()
+
 /** The review recorded its rollout as missing, with the reason. */
-export class RolloutMissingOnRecord extends Schema.TaggedClass<RolloutMissingOnRecord>()(
+export class RolloutMissingOnRecord extends rolloutMissingOnRecordClass(
   "RolloutMissingOnRecord",
   {
     reason: Schema.String,
   },
 ) {}
 
+const rolloutNotRecordedClass = Schema.TaggedClass<RolloutNotRecorded>()
+
 /**
  * The review recorded no rollout event: it ran before dogfood-9, or it
  * stopped before batch F.
  */
-export class RolloutNotRecorded extends Schema.TaggedClass<RolloutNotRecorded>()(
+export class RolloutNotRecorded extends rolloutNotRecordedClass(
   "RolloutNotRecorded",
   {},
 ) {}
@@ -119,7 +123,10 @@ const rolloutOf = (
     onSome: recordedStatus(digests),
   })
 
-/** A recorded rollout event as status shows it, the copy's digest checked by `digests`. */
+/**
+ * A recorded rollout event as status shows it, the copy's digest checked by
+ * `digests`.
+ */
 const recordedStatus =
   (digests: RecordedDigests) =>
   (

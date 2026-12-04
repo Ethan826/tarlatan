@@ -4,10 +4,10 @@
 // This command is a deviation from plan "Slice A1", whose boundary does
 // not name it. Under the lock it refuses with `RestoreHeld` while a
 // restore holds the open session (dogfood-8b owner ruling 5), and when
-// the log already records a worktree, so creation runs at most once; otherwise it creates, then
-// appends `WorktreeCreated`. It writes no `WorktreeIntended` and does no
-// recovery: a crash between the add and the append leaves a worktree the
-// log does not record, which the next run's creation refuses as an
+// the log already records a worktree, so creation runs at most once; otherwise
+// it creates, then appends `WorktreeCreated`. It writes no `WorktreeIntended`
+// and does no recovery: a crash between the add and the append leaves a
+// worktree the log does not record, which the next run's creation refuses as an
 // existing branch or path and the owner resolves.
 import { Array as Arr, Effect, Option, Schema } from "effect"
 import type { Scope } from "effect"
@@ -24,8 +24,13 @@ import { readLog, recordedWorktree } from "./command-start.ts"
 import { CommandRefused } from "./session-errors.ts"
 import type { WorktreeRequest } from "./worktree.ts"
 
-/** The log already records a supervisor worktree at `path`; nothing was created. */
-export class WorktreeAlreadyRecorded extends Schema.TaggedError<WorktreeAlreadyRecorded>()(
+const worktreeAlreadyRecordedClass =
+  Schema.TaggedError<WorktreeAlreadyRecorded>()
+
+/**
+ * The log already records a supervisor worktree at `path`; nothing was created.
+ */
+export class WorktreeAlreadyRecorded extends worktreeAlreadyRecordedClass(
   "WorktreeAlreadyRecorded",
   { path: Schema.String },
 ) {}

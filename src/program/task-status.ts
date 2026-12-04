@@ -30,7 +30,10 @@ import type { ReadRegularFile } from "../runtime/regular-file-read.ts"
 import { sha256Of } from "../runtime/state-files.ts"
 import { readLog } from "./command-start.ts"
 
-/** What `task status` reads: the log, recorded files by a read that never blocks, and the path inspection; nothing that writes. */
+/**
+ * What `task status` reads: the log, recorded files by a read that never
+ * blocks, and the path inspection; nothing that writes.
+ */
 export interface TaskStatusContext {
   readonly capabilities: {
     readonly log: Pick<ProjectLog, "readFrom">
@@ -84,7 +87,10 @@ const regularIntact = (readRegular: ReadRegularFile, file: RecordedFile) =>
       Option.exists(bytes, (found) => sha256Of(found) === file.sha256),
   })
 
-/** Whether `file` was judged intact: the same path with the same recorded digest. */
+/**
+ * Whether `file` was judged intact: the same path with the same recorded
+ * digest.
+ */
 const intactIn = (judged: ReadonlyArray<JudgedFile>) => (file: RecordedFile) =>
   Arr.some(
     judged,

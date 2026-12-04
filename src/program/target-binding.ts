@@ -20,7 +20,10 @@ import { createExclusive, readIfPresent } from "../runtime/binding-file.ts"
 import type { StateFileFailed } from "../runtime/state-files.ts"
 import { strictText, utf8Bytes } from "./client-output.ts"
 
-/** How a command settles its target from the recorded and the configured binding. */
+/**
+ * How a command settles its target from the recorded and the configured
+ * binding.
+ */
 export type TargetPolicy = (
   stateDir: string,
   configured: TargetBinding,
@@ -118,6 +121,8 @@ const recordedOnce = (stateDir: string, configured: TargetBinding) =>
 const fileFailed = (path: string) => (failure: StateFileFailed) =>
   new TargetBindingUnreadable({ binding: path, reason: failure.reason })
 
-/** A binding at `path` that does not decode; `reason` is the decoder's message. */
+/**
+ * A binding at `path` that does not decode; `reason` is the decoder's message.
+ */
 const undecodable = (path: string) => (reason: string) =>
   new TargetBindingUnreadable({ binding: path, reason })

@@ -14,9 +14,14 @@ import type { SessionContext } from "./session-context.ts"
 
 /** The owner's options for `rounds grant`. */
 export interface GrantRoundsOptions {
-  /** `<n>`: how many more corrections, a safe integer of at least 1; the CLI refuses any other. */
+  /**
+   * `<n>`: how many more corrections, a safe integer of at least 1; the CLI
+   * refuses any other.
+   */
   readonly count: number
-  /** `--note`: why the owner grants them; the CLI refuses an empty or blank one. */
+  /**
+   * `--note`: why the owner grants them; the CLI refuses an empty or blank one.
+   */
   readonly note: string
 }
 

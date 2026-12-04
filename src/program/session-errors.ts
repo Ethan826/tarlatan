@@ -126,25 +126,35 @@ export class FileNotUtf8 extends Schema.TaggedError<FileNotUtf8>()(
   },
 ) {}
 
-/** The project log names no supervisor worktree: run `worktree create` first. */
-export class NoWorktreeRecorded extends Schema.TaggedError<NoWorktreeRecorded>()(
+const noWorktreeRecordedClass = Schema.TaggedError<NoWorktreeRecorded>()
+
+/**
+ * The project log names no supervisor worktree: run `worktree create` first.
+ */
+export class NoWorktreeRecorded extends noWorktreeRecordedClass(
   "NoWorktreeRecorded",
   {},
 ) {}
+
+const recordedFileChangedClass = Schema.TaggedError<RecordedFileChanged>()
 
 /**
  * A file the log records, at `path`, is missing or its hash no longer
  * matches the record; the session is close-only.
  */
-export class RecordedFileChanged extends Schema.TaggedError<RecordedFileChanged>()(
+export class RecordedFileChanged extends recordedFileChangedClass(
   "RecordedFileChanged",
   {
     path: Schema.String,
   },
 ) {}
 
-/** The owner's findings file at `path` could not be read; nothing was recorded. */
-export class FindingsFileUnreadable extends Schema.TaggedError<FindingsFileUnreadable>()(
+const findingsFileUnreadableClass = Schema.TaggedError<FindingsFileUnreadable>()
+
+/**
+ * The owner's findings file at `path` could not be read; nothing was recorded.
+ */
+export class FindingsFileUnreadable extends findingsFileUnreadableClass(
   "FindingsFileUnreadable",
   {
     path: Schema.String,
@@ -152,12 +162,14 @@ export class FindingsFileUnreadable extends Schema.TaggedError<FindingsFileUnrea
   },
 ) {}
 
+const changedPathsUnreadClass = Schema.TaggedError<ChangedPathsUnread>()
+
 /**
  * `git diff-tree` for the review brief's changed paths exited non-zero
  * or printed what does not decode; `reason` says which. The snapshot's
  * objects may be staged; nothing was recorded.
  */
-export class ChangedPathsUnread extends Schema.TaggedError<ChangedPathsUnread>()(
+export class ChangedPathsUnread extends changedPathsUnreadClass(
   "ChangedPathsUnread",
   {
     reason: Schema.String,

@@ -12,6 +12,7 @@ import { Effect, Option } from "effect"
 import { FindingOverruled, RulingAdded } from "../domain/events.ts"
 import type { OpId, RulingId } from "../domain/ids.ts"
 import { AddRuling, Overrule } from "../domain/session.ts"
+import type { SessionState } from "../domain/session-state.ts"
 import {
   nextRulingId,
   overruleText,
@@ -25,7 +26,10 @@ import type { SessionContext } from "./session-context.ts"
 
 /** The owner's options for `ruling add`. */
 export interface AddRulingOptions {
-  /** `--text`: the ruling, kept as given, line breaks included; the CLI refuses an empty or blank one. */
+  /**
+   * `--text`: the ruling, kept as given, line breaks included; the CLI refuses
+   * an empty or blank one.
+   */
   readonly text: string
   /** `--supersedes`: the earlier ruling this one replaces, if any. */
   readonly supersedes: Option.Option<RulingId>
@@ -41,7 +45,10 @@ export interface OverruleOptions {
    * the awaited one.
    */
   readonly reviewOpId: Option.Option<OpId>
-  /** `--note`: why the owner overrules it; the CLI refuses an empty or blank one. */
+  /**
+   * `--note`: why the owner overrules it; the CLI refuses an empty or blank
+   * one.
+   */
   readonly note: string
 }
 
@@ -91,27 +98,38 @@ export const overrule = (context: SessionContext, options: OverruleOptions) =>
         reviewOpId: options.reviewOpId,
       })
       yield* requireAllowed(command, state, ownerChecks(false, []))
-      const review = yield* Effect.fromOption(awaitedHandoff(state))
-      const { session } = review
-      const finding = yield* Effect.fromOption(
-        recordedFinding(session, review.opId, options.findingId),
-      )
-      const rulingId = nextRulingId(session)
-      const { sessionId } = session.opened
-      const ruling = new RulingAdded({
-        sessionId,
-        rulingId,
-        text: overruleText(review.opId, finding, options.note),
-        supersedes: Option.none(),
-      })
-      const overruled = new FindingOverruled({
-        sessionId,
-        reviewOpId: review.opId,
-        findingId: finding.id,
-        rulingId,
-        note: options.note,
-      })
+      const { ruling, overruled } = yield* overruleEvents(state, options)
       yield* capabilities.log.append(read.position, [ruling, overruled])
       return overruled
     }),
   )
+
+/**
+ * The two events of an overrule: a `RulingAdded` with the owner's note and
+ * the `FindingOverruled` that cites it, for the finding recorded in the
+ * review awaiting its handoff in `state`.
+ */
+const overruleEvents = (state: SessionState, options: OverruleOptions) =>
+  Effect.gen(function* () {
+    const review = yield* Effect.fromOption(awaitedHandoff(state))
+    const { session } = review
+    const finding = yield* Effect.fromOption(
+      recordedFinding(session, review.opId, options.findingId),
+    )
+    const rulingId = nextRulingId(session)
+    const { sessionId } = session.opened
+    const ruling = new RulingAdded({
+      sessionId,
+      rulingId,
+      text: overruleText(review.opId, finding, options.note),
+      supersedes: Option.none(),
+    })
+    const overruled = new FindingOverruled({
+      sessionId,
+      reviewOpId: review.opId,
+      findingId: finding.id,
+      rulingId,
+      note: options.note,
+    })
+    return { ruling, overruled }
+  })

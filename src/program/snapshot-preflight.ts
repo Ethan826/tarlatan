@@ -32,7 +32,10 @@ import { snapshotArgs } from "../runtime/snapshot.ts"
 import { listDirectory } from "../runtime/worktree-walk.ts"
 import { listed, stepFailed, succeeded } from "./snapshot-steps.ts"
 
-/** What a git step of the preflight can fail with: an unexpected exit or output, or git not running. */
+/**
+ * What a git step of the preflight can fail with: an unexpected exit or output,
+ * or git not running.
+ */
 export type WalkFailure = SnapshotStepFailed | GitCommandFailed
 
 /** `git check-ignore`'s exit code for a path it ignores. */
@@ -100,7 +103,10 @@ const walkFrom =
       }),
     )
 
-/** One step: walk into a directory or keep a finding, after asking git where Features says to. */
+/**
+ * One step: walk into a directory or keep a finding, after asking git where
+ * Features says to.
+ */
 const takeStep =
   (run: RunGit, cwd: string, coverage: Coverage) =>
   (
@@ -136,7 +142,10 @@ const unlessIgnored = (
       )
     : then
 
-/** Whether git ignores `path`: exit 0 yes, exit 1 no, any other exit fails the step. */
+/**
+ * Whether git ignores `path`: exit 0 yes, exit 1 no, any other exit fails the
+ * step.
+ */
 const isIgnored = (run: RunGit, cwd: string, path: string) =>
   Effect.flatMap(run(cwd, snapshotArgs.checkIgnore(path)), (output) => {
     if (output.exitCode === ignoredExit) return Effect.succeed(true)

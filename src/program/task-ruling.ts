@@ -18,7 +18,7 @@
 // does not stop it.
 import { Effect, Option } from "effect"
 import type { Scope } from "effect"
-import { TaskRulingAdded } from "../domain/events.ts"
+import { type ProjectEvent, TaskRulingAdded } from "../domain/events.ts"
 import type { TaskRulingId } from "../domain/ids.ts"
 import { AddTaskRuling, Sha256 } from "../domain/session.ts"
 import type { SettledFinding } from "../domain/task-rulings.ts"
@@ -40,9 +40,12 @@ import { settledTarget } from "./production-target.ts"
 import type { SessionCapabilities } from "./session-context.ts"
 import { preparedStoreDirectory } from "./store-directory.ts"
 import type { TargetPolicy } from "./target-binding.ts"
-import { taskFileOf } from "./task-review.ts"
+import { taskFileOf } from "./task-review-paths.ts"
 
-/** What `task ruling add` runs over: the log, the lock and the task path's inspection, and nothing else. */
+/**
+ * What `task ruling add` runs over: the log, the lock and the task path's
+ * inspection, and nothing else.
+ */
 export interface TaskRulingContext {
   readonly capabilities: Pick<
     SessionCapabilities,
@@ -54,11 +57,20 @@ export interface TaskRulingContext {
 export interface TaskRulingOptions {
   /** `--task`: the task file as the owner wrote it. */
   readonly taskFile: string
-  /** `--text`: the ruling, kept exactly as given; the CLI refuses an empty or blank one. */
+  /**
+   * `--text`: the ruling, kept exactly as given; the CLI refuses an empty or
+   * blank one.
+   */
   readonly text: string
-  /** `--supersedes`: the earlier ruling of the same path this one retires, if any. */
+  /**
+   * `--supersedes`: the earlier ruling of the same path this one retires, if
+   * any.
+   */
   readonly supersedes: Option.Option<TaskRulingId>
-  /** Each `--settles <opId>:<findingId>`, in the owner's order, repeats included. */
+  /**
+   * Each `--settles <opId>:<findingId>`, in the owner's order, repeats
+   * included.
+   */
   readonly settles: ReadonlyArray<SettledFinding>
 }
 
@@ -93,25 +105,39 @@ export const addTaskRuling = (
         options.taskFile,
         Option.none(),
       )
-      const rulings = taskRulingsOfPath(read.events, task.path)
-      yield* Effect.fromResult(
-        supersedesAllowed(rulings, task.path, options.supersedes),
-      )
-      yield* Effect.fromResult(
-        settledRecorded(read.events, task.path, options.settles),
-      )
-      const added = new TaskRulingAdded({
-        rulingId: nextTaskRulingId(rulings),
-        taskPath: task.path,
-        taskSha256: Sha256.make(sha256Of(task.bytes)),
-        text: options.text,
-        supersedes: options.supersedes,
-        settles: settledIds(options.settles),
-      })
+      const added = yield* checkedRuling(read.events, task, options)
       yield* capabilities.log.append(read.position, [added])
       return added
     }),
   )
+
+/**
+ * The `TaskRulingAdded` for the task read as `task`, once `--supersedes`
+ * names an earlier ruling of the same path that is not yet retired and each
+ * `--settles` names a finding recorded in a review of it.
+ */
+const checkedRuling = (
+  events: ReadonlyArray<ProjectEvent>,
+  task: { readonly path: string; readonly bytes: Uint8Array },
+  options: TaskRulingOptions,
+) =>
+  Effect.gen(function* () {
+    const rulings = taskRulingsOfPath(events, task.path)
+    yield* Effect.fromResult(
+      supersedesAllowed(rulings, task.path, options.supersedes),
+    )
+    yield* Effect.fromResult(
+      settledRecorded(events, task.path, options.settles),
+    )
+    return new TaskRulingAdded({
+      rulingId: nextTaskRulingId(rulings),
+      taskPath: task.path,
+      taskSha256: Sha256.make(sha256Of(task.bytes)),
+      text: options.text,
+      supersedes: options.supersedes,
+      settles: settledIds(options.settles),
+    })
+  })
 
 /**
  * `task ruling add` in production for the configuration at `configPath`

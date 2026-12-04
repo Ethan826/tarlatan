@@ -45,9 +45,14 @@ import { listed, stepFailed, succeeded } from "./snapshot-steps.ts"
 
 /** Where a snapshot is taken. */
 export interface SnapshotSite {
-  /** The supervisor worktree's top level, where git runs and entries are read. */
+  /**
+   * The supervisor worktree's top level, where git runs and entries are read.
+   */
   readonly worktree: string
-  /** Tarlatan's state directory, which holds the temporary index while the snapshot runs. */
+  /**
+   * Tarlatan's state directory, which holds the temporary index while the
+   * snapshot runs.
+   */
   readonly stateDirectory: string
 }
 
@@ -76,10 +81,16 @@ export const snapshotProgramWith =
       )
     })
 
-/** The production snapshot: {@link snapshotProgramWith} over the real process call. */
+/**
+ * The production snapshot: {@link snapshotProgramWith} over the real process
+ * call.
+ */
 export const snapshotProgram = snapshotProgramWith(startGit)
 
-/** The steps in one temporary index: the format check, the preflight, staging, listing, reading and judging. */
+/**
+ * The steps in one temporary index: the format check, the preflight, staging,
+ * listing, reading and judging.
+ */
 const staged = Effect.fn("stageSnapshot")(function* (
   run: RunGit,
   cwd: string,
@@ -113,7 +124,10 @@ const decodedTree = (output: GitOutput) =>
 const observe = (cwd: string) => (entry: TreeEntry) =>
   Effect.map(readWorktreeEntry(`${cwd}/${entry.path}`), observedAs(entry.path))
 
-/** Runtime's reading as Domain's observation, with the blob id of a file's bytes or a link's text. */
+/**
+ * Runtime's reading as Domain's observation, with the blob id of a file's bytes
+ * or a link's text.
+ */
 const observedAs =
   (path: string) =>
   (reading: WorktreeEntryReading): ObservedEntry =>

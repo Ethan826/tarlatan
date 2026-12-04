@@ -1,0 +1,89 @@
+// Removing a launch's temporary directory once its attempt has settled:
+// renamed out of the sandbox's reach, removed, and a warning line when not.
+import { Effect, Match, Option, Result, String, pipe } from "effect"
+import { basename } from "node:path"
+import type { TreeRemoval } from "../runtime/remove-tree.ts"
+import {
+  type EntryIdentity,
+  entryIdentity,
+  type MadeDirectory,
+  renameEntry,
+} from "../runtime/test-launch-files.ts"
+import type { SessionContext } from "./session-context.ts"
+import { removedDirectoryName } from "./test-scratch.ts"
+
+/**
+ * Removes a launch's temporary directory `made` once the attempt has
+ * settled (ruling 8; see the module comment). Never fails: what it could
+ * not do is one warning line.
+ */
+export const removedScratch = (
+  context: SessionContext,
+  scratchRoot: string,
+  made: MadeDirectory,
+): Effect.Effect<void> =>
+  Effect.gen(function* () {
+    const { removeTree } = context.capabilities
+    const warn = oneLineWarning(context)
+    const now = yield* entryIdentity(made.path)
+    if (!Option.exists(now, isSameDirectory(made))) {
+      return yield* warn(
+        `tarlatan: left ${made.path} in place: ` +
+          "it is not the directory this launch made",
+      )
+    }
+    const removed = `${scratchRoot}/${removedDirectoryName}`
+    const target = `${removed}/${basename(made.path)}`
+    const renamed = yield* Effect.result(renameEntry(made.path, target))
+    return yield* Result.match(renamed, {
+      onFailure: (failed) =>
+        warn(
+          `tarlatan: left ${made.path} in place: ` +
+            `it could not be moved aside (${failed.reason})`,
+        ),
+      onSuccess: () =>
+        Effect.flatMap(removeTree(target), warnedRemoval(context, target)),
+    })
+  })
+
+/** The warning, if any, for how the removal of `target` ended. */
+const warnedRemoval =
+  (context: SessionContext, target: string) => (removal: TreeRemoval) =>
+    Match.valueTags(removal, {
+      TreeRemoved: () => Effect.void,
+      TreeRemovalSkipped: () =>
+        oneLineWarning(context)(
+          `tarlatan: left ${target}: this Python's shutil.rmtree ` +
+            "does not avoid symlink attacks",
+        ),
+      TreeRemovalFailed: (failed) =>
+        oneLineWarning(context)(
+          `tarlatan: could not remove ${target}: ${failed.reason}`,
+        ),
+    })
+
+/** Any run of whitespace, line breaks included. */
+const whitespaceRun = /\s+/g
+
+/**
+ * The context's warning, given one line: every run of whitespace, a line
+ * break included, becomes one space, so a removal's warning is one line on
+ * the command's error output whatever a reason holds (ruling 8; review
+ * finding F7).
+ */
+const oneLineWarning = (context: SessionContext) => (line: string) =>
+  context.capabilities.warn(
+    pipe(line, String.replace(whitespaceRun, " "), String.trim),
+  )
+
+/**
+ * Whether an entry is still the directory `made`: the same device and inode, a
+ * directory and not a link.
+ */
+const isSameDirectory =
+  (made: MadeDirectory) =>
+  (entry: EntryIdentity): boolean =>
+    entry.device === made.device &&
+    entry.inode === made.inode &&
+    entry.directory &&
+    !entry.link

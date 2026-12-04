@@ -12,123 +12,23 @@
 // launch whose error type holds a failure outside `AttemptStop` does not
 // compile, and neither does a match that leaves a tag of `AttemptStop`
 // out, so a new failure cannot slip past the rule unclassified.
-import { Array as Arr, type Cause, Effect, Match, Option } from "effect"
-import { constant } from "effect/Function"
-import type {
-  AttributeSourcesRefused,
-  AttributeSourcesUnread,
-} from "../domain/attributes.ts"
-import type {
-  CodexHomeRefused,
-  CodexLoginMissing,
-} from "../domain/codex-home.ts"
-import type { CodexPinUnverified } from "../domain/profiles.ts"
-import {
-  type PositionMoved,
-  type ProjectLogError,
-  WaiverExpired,
-} from "../domain/events.ts"
+import { Array as Arr, Effect, Match, Option } from "effect"
+import { WaiverExpired } from "../domain/events.ts"
 import type { WaiverId } from "../domain/ids.ts"
-import type {
-  ExcludeUnreadable,
-  KeptRefFailed,
-  KeptRefNameRefused,
-} from "../domain/kept-snapshots.ts"
-import type { GrantSettled, LedgerBusy, LedgerError } from "../domain/ledger.ts"
-import type { ClientStartFailed } from "../domain/process.ts"
 import type { ArmedWaivers } from "../domain/session-state.ts"
-import type {
-  SnapshotIndexFailed,
-  SnapshotObjectFormatRefused,
-  SnapshotPreflightRefused,
-  SnapshotRefused,
-  SnapshotStepFailed,
-} from "../domain/snapshot.ts"
-import type {
-  GitCommandFailed,
-  GitOutputUndecodable,
-  PathUnreadable,
-} from "../domain/worktree.ts"
 import { foldSession } from "../features/session.ts"
 import { unusedWaivers } from "../features/waiver.ts"
-import type {
-  NodeUnusable,
-  TestLaunchFilesFailed,
-  TestLaunchPathRefused,
-  TestProgramMissing,
-  WritablePathRefused,
-} from "../domain/test-commands.ts"
-import type {
-  CheckCommandRefused,
-  ProfilePathUnsafe,
-} from "../format/claude-settings.ts"
-import type { TestCommandRefused } from "../format/claude-test-settings.ts"
-import type { RawOutputFailed } from "../runtime/spawn.ts"
-import type { StateFileFailed } from "../runtime/state-files.ts"
+import {
+  type AttemptStop,
+  fileDecisions,
+  gitDecisions,
+  ruleDecisions,
+  storeDecisions,
+  testLaunchDecisions,
+} from "./attempt-stops.ts"
 import { readLog } from "./command-start.ts"
 import type { SessionContext } from "./session-context.ts"
-import type {
-  ChangedPathsUnread,
-  CommandRefused,
-  FileNotUtf8,
-  FindingsFileUnreadable,
-  LostRace,
-  QuotaHeld,
-  RecordedFileChanged,
-  TaskFileChanged,
-  WaiverRefused,
-} from "./session-errors.ts"
-
-/** Every typed failure a launch attempt (`implement`, `review`, `correct`) may stop with under the lock. */
-export type AttemptStop =
-  | AttributeSourcesRefused
-  | AttributeSourcesUnread
-  | ChangedPathsUnread
-  | CheckCommandRefused
-  | ClientStartFailed
-  | CodexHomeRefused
-  | CodexLoginMissing
-  | CodexPinUnverified
-  | CommandRefused
-  | ExcludeUnreadable
-  | FileNotUtf8
-  | FindingsFileUnreadable
-  | GitCommandFailed
-  | GitOutputUndecodable
-  | GrantSettled
-  | KeptRefFailed
-  | KeptRefNameRefused
-  | LedgerBusy
-  | LedgerError
-  | LostRace
-  | Cause.NoSuchElementError
-  | PathUnreadable
-  | PositionMoved
-  | ProfilePathUnsafe
-  | ProjectLogError
-  | QuotaHeld
-  | RawOutputFailed
-  | RecordedFileChanged
-  | SnapshotIndexFailed
-  | SnapshotObjectFormatRefused
-  | SnapshotPreflightRefused
-  | SnapshotRefused
-  | SnapshotStepFailed
-  | StateFileFailed
-  | TaskFileChanged
-  | TestCommandRefused
-  | TestLaunchFilesFailed
-  | TestLaunchPathRefused
-  | TestProgramMissing
-  | NodeUnusable
-  | WaiverRefused
-  | WritablePathRefused
-
-/** A deliberate refusal: every armed waiver expires. */
-const refusal = constant(true)
-
-/** A failure to read, write or run: no waiver expires. */
-const failure = constant(false)
+export type { AttemptStop } from "./attempt-stops.ts"
 
 /**
  * Whether a failure is a deliberate refusal, which expires every armed
@@ -174,48 +74,11 @@ const failure = constant(false)
 export const isRefusal: (stop: AttemptStop) => boolean =
   Match.type<AttemptStop>().pipe(
     Match.tagsExhaustive({
-      AttributeSourcesRefused: refusal,
-      AttributeSourcesUnread: failure,
-      ChangedPathsUnread: failure,
-      CheckCommandRefused: refusal,
-      ClientStartFailed: failure,
-      CodexHomeRefused: refusal,
-      CodexLoginMissing: refusal,
-      CodexPinUnverified: refusal,
-      CommandRefused: refusal,
-      ExcludeUnreadable: failure,
-      FileNotUtf8: refusal,
-      FindingsFileUnreadable: refusal,
-      GitCommandFailed: failure,
-      GitOutputUndecodable: failure,
-      GrantSettled: failure,
-      KeptRefFailed: failure,
-      KeptRefNameRefused: refusal,
-      LedgerBusy: failure,
-      LedgerError: failure,
-      LostRace: refusal,
-      NoSuchElementError: failure,
-      PathUnreadable: failure,
-      PositionMoved: failure,
-      ProfilePathUnsafe: refusal,
-      ProjectLogError: failure,
-      QuotaHeld: refusal,
-      RawOutputFailed: failure,
-      RecordedFileChanged: refusal,
-      SnapshotIndexFailed: failure,
-      SnapshotObjectFormatRefused: refusal,
-      SnapshotPreflightRefused: refusal,
-      SnapshotRefused: refusal,
-      SnapshotStepFailed: failure,
-      StateFileFailed: failure,
-      TaskFileChanged: refusal,
-      TestCommandRefused: refusal,
-      TestLaunchFilesFailed: failure,
-      TestLaunchPathRefused: refusal,
-      TestProgramMissing: refusal,
-      NodeUnusable: refusal,
-      WaiverRefused: refusal,
-      WritablePathRefused: refusal,
+      ...ruleDecisions,
+      ...fileDecisions,
+      ...gitDecisions,
+      ...storeDecisions,
+      ...testLaunchDecisions,
     }),
   )
 
