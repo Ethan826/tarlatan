@@ -10,7 +10,13 @@
 // A command containing a newline therefore fails the listing too. A
 // process group of 0 decodes: procps lists Linux kernel threads there.
 import { Array as Arr, Option, Result, Schema, String } from "effect"
-import { ProcessGroupId, ProcessId, ProcessListingUndecodable, StartTime, type ProcessRow } from "../domain/process.ts"
+import {
+  ProcessGroupId,
+  ProcessId,
+  ProcessListingUndecodable,
+  StartTime,
+  type ProcessRow,
+} from "../domain/process.ts"
 
 /** The newline that ends every line of the listing. */
 const lineEnd = "\n"
@@ -41,7 +47,9 @@ const decodeColumns = Schema.decodeUnknownOption(RowColumns)
  * naming the first line that does not decode, or when the text does not
  * end in a newline or does not start with the header.
  */
-export const decodePs = (text: string): Result.Result<ReadonlyArray<ProcessRow>, ProcessListingUndecodable> =>
+export const decodePs = (
+  text: string,
+): Result.Result<ReadonlyArray<ProcessRow>, ProcessListingUndecodable> =>
   String.endsWith(lineEnd)(text)
     ? decodeLines(String.split(withoutLineEnd(text), lineEnd))
     : Result.fail(undecodable("the listing does not end in a newline"))
@@ -53,7 +61,13 @@ export const decodePs = (text: string): Result.Result<ReadonlyArray<ProcessRow>,
  * is recorded as none.
  */
 export const startTimeOf = (text: string, pid: number): Option.Option<string> =>
-  Option.map(Option.flatMap(Result.getSuccess(decodePs(text)), Arr.findFirst(hasPid(pid))), startOfRow)
+  Option.map(
+    Option.flatMap(
+      Result.getSuccess(decodePs(text)),
+      Arr.findFirst(hasPid(pid)),
+    ),
+    startOfRow,
+  )
 
 /** The text without its final newline, which {@link decodePs} checked is there. */
 const withoutLineEnd = String.slice(0, -lineEndLength)
@@ -69,9 +83,14 @@ const decodeLines = (lines: ReadonlyArray<string>) =>
   })
 
 /** One row, or the failure that names it. */
-const decodeRow = (line: string): Result.Result<ProcessRow, ProcessListingUndecodable> =>
+const decodeRow = (
+  line: string,
+): Result.Result<ProcessRow, ProcessListingUndecodable> =>
   Result.fromOption(
-    Option.flatMap(Option.flatMap(String.match(rowPattern)(line), groupsOf), decodeColumns),
+    Option.flatMap(
+      Option.flatMap(String.match(rowPattern)(line), groupsOf),
+      decodeColumns,
+    ),
     () => undecodable(`undecodable row: ${line}`),
   )
 
@@ -88,4 +107,5 @@ const hasPid =
 const startOfRow = (row: ProcessRow): string => row.startedAt
 
 /** The failure for a listing that does not decode. */
-const undecodable = (reason: string) => new ProcessListingUndecodable({ reason })
+const undecodable = (reason: string) =>
+  new ProcessListingUndecodable({ reason })

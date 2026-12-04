@@ -12,15 +12,7 @@ import {
   Unknown,
 } from "../../src/features/pace.ts"
 import { currentPeriod } from "../../src/features/periods.ts"
-import {
-  bootB,
-  grant,
-  hour,
-  inputFor,
-  reading,
-  stamp,
-  t0,
-} from "./fixtures.ts"
+import { bootB, grant, hour, inputFor, reading, stamp, t0 } from "./fixtures.ts"
 
 const fresh = stamp(1_000_000 - 60_000_000) // one minute before nowMono
 const both = (fiveHour: number, weekly: number, mono = fresh) => [
@@ -54,9 +46,9 @@ describe("pace, revision 6.1", () => {
     ]
     // 10 + 45 + 15 = 70 <= 70; the Codex grant is not Claude's.
     expect(pace(inputFor(both(10, 0), { counting }))).toEqual(new Allow({}))
-    expect(
-      pace(inputFor(both(11, 0), { counting })),
-    ).toEqual(new Hold({ windows: [Windows.FiveHour] }))
+    expect(pace(inputFor(both(11, 0), { counting }))).toEqual(
+      new Hold({ windows: [Windows.FiveHour] }),
+    )
   })
 
   it("is Unknown for every window without a monotonic clock (O11)", () => {
@@ -102,17 +94,24 @@ describe("pace, revision 6.1", () => {
     )
     // A fresh low Codex reading with a later reset time does not open a
     // Claude period or lower Claude's highest reading.
-    const later = reading({ seq: 9, usedPercent: 0, resetsAt: t0 + 20 * hour, mono: stamp(990_000) })
-    expect(pace(inputFor([...both(65, 0), { ...later, provider: Clients.Codex }]))).toEqual(
-      new Hold({ windows: [Windows.FiveHour] }),
-    )
+    const later = reading({
+      seq: 9,
+      usedPercent: 0,
+      resetsAt: t0 + 20 * hour,
+      mono: stamp(990_000),
+    })
+    expect(
+      pace(inputFor([...both(65, 0), { ...later, provider: Clients.Codex }])),
+    ).toEqual(new Hold({ windows: [Windows.FiveHour] }))
   })
 
   it("applies the one-point estimate floor at admission (O15)", () => {
     expect(pace(inputFor(both(70, 0), { estimate: () => 0 }))).toEqual(
       new Hold({ windows: [Windows.FiveHour] }),
     )
-    expect(pace(inputFor(both(69, 0), { estimate: () => 0 }))).toEqual(new Allow({}))
+    expect(pace(inputFor(both(69, 0), { estimate: () => 0 }))).toEqual(
+      new Allow({}),
+    )
   })
 
   it("is Unknown for a provider with no policy windows", () => {
@@ -128,9 +127,18 @@ describe("pace, revision 6.1", () => {
 
   it("levels a period as its highest plus the window's grant points", () => {
     const counted = Option.map(
-      currentPeriod(both(20, 0), Clients.Claude, Windows.FiveHour, defaultPolicy),
+      currentPeriod(
+        both(20, 0),
+        Clients.Claude,
+        Windows.FiveHour,
+        defaultPolicy,
+      ),
       (p) =>
-      level(p, [grant(1, Windows.FiveHour, 5), grant(2, Windows.Weekly, 7)], Windows.FiveHour),
+        level(
+          p,
+          [grant(1, Windows.FiveHour, 5), grant(2, Windows.Weekly, 7)],
+          Windows.FiveHour,
+        ),
     )
     expect(counted).toEqual(Option.some(25))
   })

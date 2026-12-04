@@ -13,10 +13,19 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
 import { Clients } from "../../src/domain/clients.ts"
-import { ClientStartFailed, ProcessReadFailed } from "../../src/domain/process.ts"
-import { readClientVersionWith, readClientVersionWithin } from "../../src/runtime/client-version.ts"
+import {
+  ClientStartFailed,
+  ProcessReadFailed,
+} from "../../src/domain/process.ts"
+import {
+  readClientVersionWith,
+  readClientVersionWithin,
+} from "../../src/runtime/client-version.ts"
 import { startGit } from "../../src/runtime/git.ts"
-import { maxListingBytes, readProcessesAt } from "../../src/runtime/processes.ts"
+import {
+  maxListingBytes,
+  readProcessesAt,
+} from "../../src/runtime/processes.ts"
 import {
   cleanRecord,
   loudBin,
@@ -38,8 +47,10 @@ const roomyBound = 8 * 1_048_576
 const streams: ReadonlyArray<LoudStream> = ["stdout", "stderr"]
 
 /** The text a stream printed, from an output with both. */
-const printedOn = (output: { readonly stdout: string; readonly stderr: string }, stream: LoudStream) =>
-  stream === "stdout" ? output.stdout : output.stderr
+const printedOn = (
+  output: { readonly stdout: string; readonly stderr: string },
+  stream: LoudStream,
+) => (stream === "stdout" ? output.stdout : output.stderr)
 
 const gitReportsOwnExit = (stream: LoudStream) => (dir: string) =>
   Effect.gen(function* () {
@@ -68,24 +79,38 @@ const listingPastProductionBound = (stream: LoudStream) => (dir: string) =>
 const versionReportsOwnExit = (stream: LoudStream) => (dir: string) =>
   Effect.gen(function* () {
     const bin = loudBin(dir, Clients.Claude, stream)
-    const output = yield* readClientVersionWithin(roomyBound)({ cwd: dir, env: { PATH: bin } })(Clients.Claude)
+    const output = yield* readClientVersionWithin(roomyBound)({
+      cwd: dir,
+      env: { PATH: bin },
+    })(Clients.Claude)
     expect(output.exitCode).toBe(loudExit)
     expect(printedOn(output, stream)).toBe("\0".repeat(loudBytes))
     expect(recorded(dir)).toBe(cleanRecord)
   })
 
-describe.each(streams)("a child printing about 4 MiB on %s runs to its own exit", (stream) => {
-  it.effect("startGit reports exit 5 with every byte, and git recorded no TERM or SIGPIPE", () =>
-    withTemporaryDirectory(gitReportsOwnExit(stream)), loudMillis)
+describe.each(streams)(
+  "a child printing about 4 MiB on %s runs to its own exit",
+  (stream) => {
+    it.effect(
+      "startGit reports exit 5 with every byte, and git recorded no TERM or SIGPIPE",
+      () => withTemporaryDirectory(gitReportsOwnExit(stream)),
+      loudMillis,
+    )
 
-  it.effect("the version read reports exit 5 within its bound, and the client recorded no TERM or SIGPIPE", () =>
-    withTemporaryDirectory(versionReportsOwnExit(stream)), loudMillis)
-})
+    it.effect(
+      "the version read reports exit 5 within its bound, and the client recorded no TERM or SIGPIPE",
+      () => withTemporaryDirectory(versionReportsOwnExit(stream)),
+      loudMillis,
+    )
+  },
+)
 
 const listingPastBound = (stream: LoudStream) => (dir: string) =>
   Effect.gen(function* () {
     const bin = loudBin(dir, "ps", stream)
-    const failure = yield* Effect.flip(readProcessesAt(`${bin}/ps`, smallBound)())
+    const failure = yield* Effect.flip(
+      readProcessesAt(`${bin}/ps`, smallBound)(),
+    )
     expect(Schema.is(ProcessReadFailed)(failure)).toBe(true)
     expect(failure.reason).toContain(
       `ps printed more than the ${String(smallBound)} bytes kept and exited with code ${String(loudExit)}`,
@@ -96,7 +121,10 @@ const listingPastBound = (stream: LoudStream) => (dir: string) =>
 const versionPastBound = (stream: LoudStream) => (dir: string) =>
   Effect.gen(function* () {
     const bin = loudBin(dir, Clients.Codex, stream)
-    const read = readClientVersionWithin(smallBound)({ cwd: dir, env: { PATH: bin } })
+    const read = readClientVersionWithin(smallBound)({
+      cwd: dir,
+      env: { PATH: bin },
+    })
     const failure = yield* Effect.flip(read(Clients.Codex))
     expect(Schema.is(ClientStartFailed)(failure)).toBe(true)
     expect(failure.reason).toContain(
@@ -108,23 +136,45 @@ const versionPastBound = (stream: LoudStream) => (dir: string) =>
 const productionVersionPastBound = (stream: LoudStream) => (dir: string) =>
   Effect.gen(function* () {
     const bin = loudBin(dir, Clients.Claude, stream)
-    const failure = yield* Effect.flip(readClientVersionWith({ cwd: dir, env: { PATH: bin } })(Clients.Claude))
-    expect(failure.reason).toContain("printed more than the 1048576 bytes kept and exited with code 5")
+    const failure = yield* Effect.flip(
+      readClientVersionWith({ cwd: dir, env: { PATH: bin } })(Clients.Claude),
+    )
+    expect(failure.reason).toContain(
+      "printed more than the 1048576 bytes kept and exited with code 5",
+    )
     expect(recorded(dir)).toBe(cleanRecord)
   })
 
-describe.each(streams)("past its bound on %s, a bounded read fails by name and the child runs to its own exit", (stream) => {
-  it.effect("the listing fails with ProcessReadFailed naming the bound", () =>
-    withTemporaryDirectory(listingPastBound(stream)), loudMillis)
+describe.each(streams)(
+  "past its bound on %s, a bounded read fails by name and the child runs to its own exit",
+  (stream) => {
+    it.effect(
+      "the listing fails with ProcessReadFailed naming the bound",
+      () => withTemporaryDirectory(listingPastBound(stream)),
+      loudMillis,
+    )
 
-  it.effect("the version read fails with ClientStartFailed naming the bound", () =>
-    withTemporaryDirectory(versionPastBound(stream)), loudMillis)
-})
+    it.effect(
+      "the version read fails with ClientStartFailed naming the bound",
+      () => withTemporaryDirectory(versionPastBound(stream)),
+      loudMillis,
+    )
+  },
+)
 
-describe.each(streams)("past its production bound on %s, a bounded read fails by name and the child runs to its own exit", (stream) => {
-  it.effect("the listing's bound is 64 MiB, and a ps printing one byte more fails naming it, with no TERM or SIGPIPE", () =>
-    withTemporaryDirectory(listingPastProductionBound(stream)), loudMillis)
+describe.each(streams)(
+  "past its production bound on %s, a bounded read fails by name and the child runs to its own exit",
+  (stream) => {
+    it.effect(
+      "the listing's bound is 64 MiB, and a ps printing one byte more fails naming it, with no TERM or SIGPIPE",
+      () => withTemporaryDirectory(listingPastProductionBound(stream)),
+      loudMillis,
+    )
 
-  it.effect("the version read's bound is 1 MiB, and a client past it still exits by its own code", () =>
-    withTemporaryDirectory(productionVersionPastBound(stream)), loudMillis)
-})
+    it.effect(
+      "the version read's bound is 1 MiB, and a client past it still exits by its own code",
+      () => withTemporaryDirectory(productionVersionPastBound(stream)),
+      loudMillis,
+    )
+  },
+)

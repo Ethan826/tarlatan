@@ -29,9 +29,12 @@ import { type LedgerSnapshot, WindowPoints } from "../domain/ledger.ts"
 import { grantViews, type GrantView } from "./counting.ts"
 
 /** Cancel an orphan grant: no `Intended` in the log names it. */
-export class CancelOrphan extends Schema.TaggedClass<CancelOrphan>()("CancelOrphan", {
-  grantId: GrantId,
-}) {}
+export class CancelOrphan extends Schema.TaggedClass<CancelOrphan>()(
+  "CancelOrphan",
+  {
+    grantId: GrantId,
+  },
+) {}
 
 /** Charge a grant whose step finished, at its estimate. */
 export class ChargeFromFinished extends Schema.TaggedClass<ChargeFromFinished>()(
@@ -58,7 +61,8 @@ export class ChargeFromOwnerEnded extends Schema.TaggedClass<ChargeFromOwnerEnde
 ) {}
 
 /** One thing the settle step writes to the ledger. */
-export type SettleAction = CancelOrphan | ChargeFromFinished | ChargeFromOwnerEnded
+export type SettleAction =
+  CancelOrphan | ChargeFromFinished | ChargeFromOwnerEnded
 
 /** The `Intended` event that names `view`'s grant, if any. */
 const intendedFor = (log: ReadonlyArray<ProjectEvent>, view: GrantView) =>
@@ -75,20 +79,32 @@ const finishedOf = (log: ReadonlyArray<ProjectEvent>, opId: OpId) =>
   )
 
 /** The first attestation that step `opId`, reserved by `grantId`, ended. */
-const ownerEndedOf = (log: ReadonlyArray<ProjectEvent>, opId: OpId, grantId: GrantId) =>
+const ownerEndedOf = (
+  log: ReadonlyArray<ProjectEvent>,
+  opId: OpId,
+  grantId: GrantId,
+) =>
   Arr.findFirst(
-    Arr.flatMap(log, (event) => (Schema.is(StepEndedByOwner)(event) ? [event] : [])),
+    Arr.flatMap(log, (event) =>
+      Schema.is(StepEndedByOwner)(event) ? [event] : [],
+    ),
     (ended) => ended.opId === opId && ended.grantId === grantId,
   )
 
 /** The charge for a step with no `Finished`: only once the owner attested its end. */
-const ownerEndedCharge = (log: ReadonlyArray<ProjectEvent>, view: GrantView, opId: OpId) =>
-  Arr.map(Option.toArray(ownerEndedOf(log, opId, view.grant.grantId)), (ended) =>
-    new ChargeFromOwnerEnded({
-      grantId: view.grant.grantId,
-      endedAt: ended.endedAt,
-      points: view.grant.points,
-    }),
+const ownerEndedCharge = (
+  log: ReadonlyArray<ProjectEvent>,
+  view: GrantView,
+  opId: OpId,
+) =>
+  Arr.map(
+    Option.toArray(ownerEndedOf(log, opId, view.grant.grantId)),
+    (ended) =>
+      new ChargeFromOwnerEnded({
+        grantId: view.grant.grantId,
+        endedAt: ended.endedAt,
+        points: view.grant.points,
+      }),
   )
 
 /** The action for one open grant of the project, if it can be settled now. */
@@ -127,7 +143,10 @@ export const settleActions = (
   snapshot: LedgerSnapshot,
   project: ProjectId,
 ): ReadonlyArray<SettleAction> =>
-  Arr.flatMap(Arr.filter(grantViews(snapshot), isOpenOf(project)), actionFor(log))
+  Arr.flatMap(
+    Arr.filter(grantViews(snapshot), isOpenOf(project)),
+    actionFor(log),
+  )
 
 /**
  * A step that was `Intended`, has not `Finished` and has no owner
@@ -148,7 +167,10 @@ export interface OwnerSettlement {
 }
 
 /** The process group `Launched` recorded for `opId`, if any. */
-const pgidOf = (log: ReadonlyArray<ProjectEvent>, opId: OpId): Option.Option<number> =>
+const pgidOf = (
+  log: ReadonlyArray<ProjectEvent>,
+  opId: OpId,
+): Option.Option<number> =>
   Option.map(
     Arr.findFirst(
       Arr.flatMap(log, (event) => (Schema.is(Launched)(event) ? [event] : [])),
@@ -167,7 +189,13 @@ const inFlightOf =
         Option.isSome(finishedOf(log, intent.opId)) ||
         Option.isSome(ownerEndedOf(log, intent.opId, view.grant.grantId))
           ? []
-          : [{ opId: intent.opId, grantId: view.grant.grantId, pgid: pgidOf(log, intent.opId) }],
+          : [
+              {
+                opId: intent.opId,
+                grantId: view.grant.grantId,
+                pgid: pgidOf(log, intent.opId),
+              },
+            ],
     })
 
 /**
@@ -183,5 +211,8 @@ export const ownerSettle = (
   project: ProjectId,
 ): OwnerSettlement => ({
   actions: settleActions(log, snapshot, project),
-  inFlight: Arr.flatMap(Arr.filter(grantViews(snapshot), isOpenOf(project)), inFlightOf(log)),
+  inFlight: Arr.flatMap(
+    Arr.filter(grantViews(snapshot), isOpenOf(project)),
+    inFlightOf(log),
+  ),
 })

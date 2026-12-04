@@ -9,9 +9,27 @@ import type { Scope } from "effect"
 import { mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { Clients } from "../../src/domain/clients.ts"
-import { Finished, Intended, Launched, LockHeld, LogPosition, type ProjectLog } from "../../src/domain/events.ts"
-import { GrantId, OpId, ProjectId, Revision, TrancheId } from "../../src/domain/ids.ts"
-import { Charged, Grant, GrantCanceled, type LedgerStore } from "../../src/domain/ledger.ts"
+import {
+  Finished,
+  Intended,
+  Launched,
+  LockHeld,
+  LogPosition,
+  type ProjectLog,
+} from "../../src/domain/events.ts"
+import {
+  GrantId,
+  OpId,
+  ProjectId,
+  Revision,
+  TrancheId,
+} from "../../src/domain/ids.ts"
+import {
+  Charged,
+  Grant,
+  GrantCanceled,
+  type LedgerStore,
+} from "../../src/domain/ledger.ts"
 import { Success } from "../../src/domain/outcomes.ts"
 import { Roles } from "../../src/domain/roles.ts"
 import { Windows } from "../../src/domain/window.ts"
@@ -59,47 +77,82 @@ const openAll = (dir: string) =>
     const store = yield* openLedger(`${dir}/ledger.sqlite`, busyMillis)
     return { lockPath: `${dir}/project.lock`, log, store }
   })
-const withFiles = <A, E>(use: (files: Files) => Effect.Effect<A, E, Scope.Scope>) => {
+const withFiles = <A, E>(
+  use: (files: Files) => Effect.Effect<A, E, Scope.Scope>,
+) => {
   const dir = mkdtempSync(`${tmpdir()}/tarlatan-settle-`)
-  return Effect.ensuring(Effect.scoped(Effect.flatMap(openAll(dir), use)), removeDir(dir))
+  return Effect.ensuring(
+    Effect.scoped(Effect.flatMap(openAll(dir), use)),
+    removeDir(dir),
+  )
 }
 const seed = (files: Files) =>
   Effect.gen(function* () {
-    yield* files.store.transact((tx) => tx.append([grant(1), grant(2), grant(3)]))
+    yield* files.store.transact((tx) =>
+      tx.append([grant(1), grant(2), grant(3)]),
+    )
     yield* files.log.append(LogPosition.make(0), [
       intended(1),
-      new Finished({ opId: OpId.make("op-1"), outcome: new Success(), endedAt: 900 }),
+      new Finished({
+        opId: OpId.make("op-1"),
+        outcome: new Success(),
+        endedAt: 900,
+      }),
       intended(2),
-      new Launched({ opId: OpId.make("op-2"), pgid: 777, leaderStartedAt: Option.none() }),
+      new Launched({
+        opId: OpId.make("op-2"),
+        pgid: 777,
+        leaderStartedAt: Option.none(),
+      }),
     ])
   })
 const rowsOf = (store: LedgerStore) =>
-  store.transact((tx) => Effect.map(tx.read, (s) => Arr.map(s.entries, (e) => e.row)))
+  store.transact((tx) =>
+    Effect.map(tx.read, (s) => Arr.map(s.entries, (e) => e.row)),
+  )
 
 const settlesAndLists = (files: Files) =>
   Effect.gen(function* () {
     yield* seed(files)
-    const inFlight = yield* ledgerSettle(files.lockPath, files.log, files.store, alpha)
-    expect(inFlight).toEqual([{ opId: "op-2", grantId: "g-2", pgid: Option.some(777) }])
+    const inFlight = yield* ledgerSettle(
+      files.lockPath,
+      files.log,
+      files.store,
+      alpha,
+    )
+    expect(inFlight).toEqual([
+      { opId: "op-2", grantId: "g-2", pgid: Option.some(777) },
+    ])
     const rows = yield* rowsOf(files.store)
-    expect(Arr.map(Arr.filter(rows, Schema.is(Charged)), (c) => [c.grantId, c.endedAt])).toEqual([["g-1", 900]])
-    expect(Arr.map(Arr.filter(rows, Schema.is(GrantCanceled)), (c) => c.grantId)).toEqual(["g-3"])
+    expect(
+      Arr.map(Arr.filter(rows, Schema.is(Charged)), (c) => [
+        c.grantId,
+        c.endedAt,
+      ]),
+    ).toEqual([["g-1", 900]])
+    expect(
+      Arr.map(Arr.filter(rows, Schema.is(GrantCanceled)), (c) => c.grantId),
+    ).toEqual(["g-3"])
   })
 
 const refusedWhileLocked = (files: Files) =>
   Effect.gen(function* () {
     yield* seed(files)
     yield* tryLock(files.lockPath)
-    const refused = yield* Effect.flip(ledgerSettle(files.lockPath, files.log, files.store, alpha))
+    const refused = yield* Effect.flip(
+      ledgerSettle(files.lockPath, files.log, files.store, alpha),
+    )
     expect(refused).toEqual(new LockHeld({ path: files.lockPath }))
     expect(Arr.length(yield* rowsOf(files.store))).toBe(3)
   })
 
 describe("ledger settle", () => {
-  it.effect("settles orphans and finished steps and lists in-flight ones with their pgid", () =>
-    withFiles(settlesAndLists),
+  it.effect(
+    "settles orphans and finished steps and lists in-flight ones with their pgid",
+    () => withFiles(settlesAndLists),
   )
-  it.effect("is refused, writing nothing, while another holder has the project lock", () =>
-    withFiles(refusedWhileLocked),
+  it.effect(
+    "is refused, writing nothing, while another holder has the project lock",
+    () => withFiles(refusedWhileLocked),
   )
 })

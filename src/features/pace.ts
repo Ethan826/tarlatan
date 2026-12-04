@@ -143,20 +143,22 @@ type Judgment = "allows" | "fails" | "unusable"
 const judge =
   (input: PaceInput, counting: ReadonlyArray<GrantPoints>) =>
   (window: Window): Judgment =>
-    Option.match(currentPeriod(input.readings, input.provider, window, input.policy), {
-      onNone: () => "unusable",
-      onSome: (period) => {
-        if (!isUsable(input, period)) return "unusable"
-        const estimate = Math.max(
-          input.policy.minEstimatePoints,
-          input.estimate(window),
-        )
-        return level(period, counting, window) + estimate <=
-          input.cap(window)
-          ? "allows"
-          : "fails"
+    Option.match(
+      currentPeriod(input.readings, input.provider, window, input.policy),
+      {
+        onNone: () => "unusable",
+        onSome: (period) => {
+          if (!isUsable(input, period)) return "unusable"
+          const estimate = Math.max(
+            input.policy.minEstimatePoints,
+            input.estimate(window),
+          )
+          return level(period, counting, window) + estimate <= input.cap(window)
+            ? "allows"
+            : "fails"
+        },
       },
-    })
+    )
 
 /**
  * Decides whether tarlatan may launch a step on `provider` (design

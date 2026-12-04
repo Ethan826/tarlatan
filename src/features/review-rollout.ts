@@ -7,7 +7,11 @@
 // review of the open session, which of the two events batch F recorded,
 // or that it recorded neither.
 import { Array as Arr, Option, Result, Schema, String } from "effect"
-import { type ProjectEvent, ReviewRolloutMissing, ReviewRolloutRecorded } from "../domain/events.ts"
+import {
+  type ProjectEvent,
+  ReviewRolloutMissing,
+  ReviewRolloutRecorded,
+} from "../domain/events.ts"
 import type { OpId, ThreadId } from "../domain/ids.ts"
 import { Roles } from "../domain/roles.ts"
 import type { OpenSession, SessionAttempt } from "../domain/session-state.ts"
@@ -39,7 +43,10 @@ export const singleThread = (
 ): Result.Result<ThreadId, string> => {
   const [ids, refused] = Arr.separate(started)
   return Arr.match(refused, {
-    onNonEmpty: (reasons) => Result.fail(`a thread.started event does not decode: ${Arr.headNonEmpty(reasons)}`),
+    onNonEmpty: (reasons) =>
+      Result.fail(
+        `a thread.started event does not decode: ${Arr.headNonEmpty(reasons)}`,
+      ),
     onEmpty: () => oneId(Arr.dedupe(ids)),
   })
 }
@@ -50,13 +57,21 @@ export const singleThread = (
  * `rollout-<anything>-<threadId>.jsonl`. Fails with the reason when there
  * is none or more than one.
  */
-export const singleRollout = (paths: ReadonlyArray<string>, threadId: ThreadId): Result.Result<string, string> =>
+export const singleRollout = (
+  paths: ReadonlyArray<string>,
+  threadId: ThreadId,
+): Result.Result<string, string> =>
   Arr.match(Arr.filter(paths, isRolloutOf(threadId)), {
-    onEmpty: () => Result.fail(`no rollout-*-${threadId}.jsonl is under the reviewer's sessions directory`),
+    onEmpty: () =>
+      Result.fail(
+        `no rollout-*-${threadId}.jsonl is under the reviewer's sessions directory`,
+      ),
     onNonEmpty: (found) =>
       Arr.isReadonlyArrayEmpty(Arr.tailNonEmpty(found))
         ? Result.succeed(Arr.headNonEmpty(found))
-        : Result.fail(`${globalThis.String(Arr.length(found))} rollouts of thread ${threadId}: ${Arr.join(found, ", ")}`),
+        : Result.fail(
+            `${globalThis.String(Arr.length(found))} rollouts of thread ${threadId}: ${Arr.join(found, ", ")}`,
+          ),
   })
 
 /**
@@ -64,11 +79,20 @@ export const singleRollout = (paths: ReadonlyArray<string>, threadId: ThreadId):
  * event `events` holds for it in that session; none for a review before
  * dogfood-9 or one that stopped before batch F.
  */
-export const reviewRollouts = (session: OpenSession, events: ReadonlyArray<ProjectEvent>): ReadonlyArray<ReviewRollout> => {
-  const recorded = Arr.filter(events, isRolloutOfSession(session.opened.sessionId))
+export const reviewRollouts = (
+  session: OpenSession,
+  events: ReadonlyArray<ProjectEvent>,
+): ReadonlyArray<ReviewRollout> => {
+  const recorded = Arr.filter(
+    events,
+    isRolloutOfSession(session.opened.sessionId),
+  )
   const rolloutFor = (attempt: SessionAttempt): ReviewRollout => ({
     opId: attempt.intent.opId,
-    recorded: Arr.findLast(recorded, (event) => event.opId === attempt.intent.opId),
+    recorded: Arr.findLast(
+      recorded,
+      (event) => event.opId === attempt.intent.opId,
+    ),
   })
   return Arr.map(Arr.filter(session.attempts, isReview), rolloutFor)
 }
@@ -80,7 +104,9 @@ const oneId = (ids: ReadonlyArray<ThreadId>): Result.Result<ThreadId, string> =>
     onNonEmpty: (found) =>
       Arr.isReadonlyArrayEmpty(Arr.tailNonEmpty(found))
         ? Result.succeed(Arr.headNonEmpty(found))
-        : Result.fail(`the review's stream started ${globalThis.String(Arr.length(found))} threads: ${Arr.join(found, ", ")}`),
+        : Result.fail(
+            `the review's stream started ${globalThis.String(Arr.length(found))} threads: ${Arr.join(found, ", ")}`,
+          ),
   })
 
 /** Whether a path's last segment names a rollout of `threadId`. */
@@ -100,7 +126,10 @@ const isRolloutOf =
 const isRolloutOfSession =
   (sessionId: string) =>
   (event: ProjectEvent): event is RolloutEvent =>
-    (Schema.is(ReviewRolloutRecorded)(event) || Schema.is(ReviewRolloutMissing)(event)) && event.sessionId === sessionId
+    (Schema.is(ReviewRolloutRecorded)(event) ||
+      Schema.is(ReviewRolloutMissing)(event)) &&
+    event.sessionId === sessionId
 
 /** Whether an attempt is a review. */
-const isReview = (attempt: SessionAttempt): boolean => attempt.intent.step.role === Roles.Reviewer
+const isReview = (attempt: SessionAttempt): boolean =>
+  attempt.intent.step.role === Roles.Reviewer

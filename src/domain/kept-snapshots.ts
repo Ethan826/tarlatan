@@ -10,13 +10,21 @@ import { OpId, Revision } from "./ids.ts"
 import { SessionId } from "./session.ts"
 
 /** The tree the session opened on, kept by `session open` (the base to be, with any uncommitted work). */
-export class KeptAtOpen extends Schema.TaggedClass<KeptAtOpen>()("KeptAtOpen", {}) {}
+export class KeptAtOpen extends Schema.TaggedClass<KeptAtOpen>()(
+  "KeptAtOpen",
+  {},
+) {}
 
 /** The tree attempt `opId` started from, kept after its admission and before its batch I. */
-export class KeptAtStart extends Schema.TaggedClass<KeptAtStart>()("KeptAtStart", { opId: OpId }) {}
+export class KeptAtStart extends Schema.TaggedClass<KeptAtStart>()(
+  "KeptAtStart",
+  { opId: OpId },
+) {}
 
 /** The tree attempt `opId` left when its client exited, kept before its batch F. */
-export class KeptAtEnd extends Schema.TaggedClass<KeptAtEnd>()("KeptAtEnd", { opId: OpId }) {}
+export class KeptAtEnd extends Schema.TaggedClass<KeptAtEnd>()("KeptAtEnd", {
+  opId: OpId,
+}) {}
 
 /** Where in a session a tree was kept; see {@link KeptPoint}. */
 export const KeptPoint = Schema.Union([KeptAtOpen, KeptAtStart, KeptAtEnd])
@@ -48,7 +56,9 @@ export const keptRefRoot = "refs/tarlatan/"
  * refuse (review 3 F4 re-review), so no name git accepts is dropped from
  * a listing or fails it.
  */
-export const KeptRef = Schema.String.check(Schema.isPattern(/^refs\/tarlatan\/[^\n]+$/))
+export const KeptRef = Schema.String.check(
+  Schema.isPattern(/^refs\/tarlatan\/[^\n]+$/),
+)
 /** A kept ref's full name; see {@link KeptRef}. */
 export type KeptRef = typeof KeptRef.Type
 
@@ -73,7 +83,8 @@ const refSafeId = /^[A-Za-z0-9][A-Za-z0-9_-]*$/
 export const isRefSafeId = (id: string): boolean => refSafeId.test(id)
 
 /** The prefix of every kept ref of session `sessionId`, with its trailing slash. */
-export const sessionRefPrefix = (sessionId: SessionId): string => `${keptRefRoot}${sessionId}/`
+export const sessionRefPrefix = (sessionId: SessionId): string =>
+  `${keptRefRoot}${sessionId}/`
 
 /** The path of a point under the session prefix: `open`, `<opId>/start` or `<opId>/end`. */
 const pointPath = (point: KeptPoint): string =>
@@ -97,7 +108,10 @@ const idsOf = (sessionId: SessionId, point: KeptPoint): ReadonlyArray<string> =>
  * `.../<opId>/end`. None when an id fails the {@link isRefSafeId} rule,
  * so nothing that `git check-ref-format` would reject is ever written.
  */
-export const keptRefName = (sessionId: SessionId, point: KeptPoint): Option.Option<KeptRef> =>
+export const keptRefName = (
+  sessionId: SessionId,
+  point: KeptPoint,
+): Option.Option<KeptRef> =>
   Arr.every(idsOf(sessionId, point), isRefSafeId)
     ? Option.some(`${sessionRefPrefix(sessionId)}${pointPath(point)}`)
     : Option.none()
@@ -106,11 +120,16 @@ export const keptRefName = (sessionId: SessionId, point: KeptPoint): Option.Opti
  * The commit message of a kept tree: the session, the point and, for an
  * attempt, its operation, one per line.
  */
-export const keptCommitMessage = (sessionId: SessionId, point: KeptPoint): string =>
+export const keptCommitMessage = (
+  sessionId: SessionId,
+  point: KeptPoint,
+): string =>
   Match.valueTags(point, {
     KeptAtOpen: () => `tarlatan: session ${sessionId}, kept at open`,
-    KeptAtStart: (start) => `tarlatan: session ${sessionId}, op ${start.opId}, kept at start`,
-    KeptAtEnd: (end) => `tarlatan: session ${sessionId}, op ${end.opId}, kept at end`,
+    KeptAtStart: (start) =>
+      `tarlatan: session ${sessionId}, op ${start.opId}, kept at start`,
+    KeptAtEnd: (end) =>
+      `tarlatan: session ${sessionId}, op ${end.opId}, kept at end`,
   })
 
 /**
@@ -155,10 +174,15 @@ export class ListedRef extends Schema.TaggedClass<ListedRef>()("ListedRef", {
  * for, such as a dangling symbolic ref, which the close deletes itself
  * with no old value. Status shows it either way.
  */
-export class UnresolvedRef extends Schema.TaggedClass<UnresolvedRef>()("UnresolvedRef", {
-  ref: KeptRef,
-  object: Schema.Option(Revision).pipe(Schema.withConstructorDefault(Effect.succeed(Option.none()))),
-}) {}
+export class UnresolvedRef extends Schema.TaggedClass<UnresolvedRef>()(
+  "UnresolvedRef",
+  {
+    ref: KeptRef,
+    object: Schema.Option(Revision).pipe(
+      Schema.withConstructorDefault(Effect.succeed(Option.none())),
+    ),
+  },
+) {}
 
 /** One ref under `refs/tarlatan/`: listed by git, or found unresolved by its file. */
 export type KeptRefEntry = ListedRef | UnresolvedRef
@@ -229,10 +253,13 @@ export type SessionKeptRefs = typeof SessionKeptRefs.Type
  * `git check-ref-format` might reject (see {@link isRefSafeId}). Nothing
  * was written. A refusal under the one-attempt waiver rule.
  */
-export class KeptRefNameRefused extends Schema.TaggedError<KeptRefNameRefused>()("KeptRefNameRefused", {
-  sessionId: SessionId,
-  point: KeptPoint,
-}) {}
+export class KeptRefNameRefused extends Schema.TaggedError<KeptRefNameRefused>()(
+  "KeptRefNameRefused",
+  {
+    sessionId: SessionId,
+    point: KeptPoint,
+  },
+) {}
 
 /**
  * A git command that keeps a tree or lists or deletes kept refs ran and
@@ -242,31 +269,40 @@ export class KeptRefNameRefused extends Schema.TaggedError<KeptRefNameRefused>()
  * stderr or the decoding issue. A failure under the one-attempt waiver
  * rule.
  */
-export class KeptRefFailed extends Schema.TaggedError<KeptRefFailed>()("KeptRefFailed", {
-  args: Schema.Array(Schema.String),
-  exitCode: Schema.Int,
-  detail: Schema.String,
-}) {}
+export class KeptRefFailed extends Schema.TaggedError<KeptRefFailed>()(
+  "KeptRefFailed",
+  {
+    args: Schema.Array(Schema.String),
+    exitCode: Schema.Int,
+    detail: Schema.String,
+  },
+) {}
 
 /**
  * `.git/info/exclude` in the common git directory exists and could not be
  * read, so its digest is unknown. A failure under the one-attempt waiver
  * rule.
  */
-export class ExcludeUnreadable extends Schema.TaggedError<ExcludeUnreadable>()("ExcludeUnreadable", {
-  path: Schema.String,
-  reason: Schema.String,
-}) {}
+export class ExcludeUnreadable extends Schema.TaggedError<ExcludeUnreadable>()(
+  "ExcludeUnreadable",
+  {
+    path: Schema.String,
+    reason: Schema.String,
+  },
+) {}
 
 /**
  * The loose refs under a prefix of `refs/tarlatan/` could not be read
  * from the common git directory: a directory or file there exists and
  * could not be read. `path` is the directory read.
  */
-export class LooseRefsUnreadable extends Schema.TaggedError<LooseRefsUnreadable>()("LooseRefsUnreadable", {
-  path: Schema.String,
-  reason: Schema.String,
-}) {}
+export class LooseRefsUnreadable extends Schema.TaggedError<LooseRefsUnreadable>()(
+  "LooseRefsUnreadable",
+  {
+    path: Schema.String,
+    reason: Schema.String,
+  },
+) {}
 
 /**
  * `session close --finished` committed its close, and these refs of the
@@ -274,6 +310,9 @@ export class LooseRefsUnreadable extends Schema.TaggedError<LooseRefsUnreadable>
  * which case `refs` holds the session's prefix. Status lists them under
  * the closed session; the owner removes them by hand.
  */
-export class KeptRefsRemain extends Schema.TaggedError<KeptRefsRemain>()("KeptRefsRemain", {
-  refs: Schema.Array(Schema.String),
-}) {}
+export class KeptRefsRemain extends Schema.TaggedError<KeptRefsRemain>()(
+  "KeptRefsRemain",
+  {
+    refs: Schema.Array(Schema.String),
+  },
+) {}

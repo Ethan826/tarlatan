@@ -10,12 +10,31 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Result, Schema } from "effect"
 import { spawnSync } from "node:child_process"
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs"
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs"
 import { tmpdir } from "node:os"
 import { TestLaunch } from "../../src/domain/test-runs.ts"
-import { testLauncherText, testLaunchText } from "../../src/format/test-launcher.ts"
+import {
+  testLauncherText,
+  testLaunchText,
+} from "../../src/format/test-launcher.ts"
 import { writeLauncher } from "../../src/runtime/test-launch-files.ts"
-import { baseEnv, node, runBoundMillis, scriptOf, tlTestScript, unitCommand } from "../facade/tl-test-harness.ts"
+import {
+  baseEnv,
+  node,
+  runBoundMillis,
+  scriptOf,
+  tlTestScript,
+  unitCommand,
+} from "../facade/tl-test-harness.ts"
 
 /** The bound on each test here, in milliseconds. */
 const testMillis = 60_000
@@ -38,10 +57,17 @@ const layout = () => {
   mkdirSync(`${paths.worktree}/t`)
   mkdirSync(paths.tmpDir)
   writeFileSync(`${paths.worktree}/t/a.test.mjs`, scriptOf("process.exit(0);"))
-  writeFileSync(paths.hostile, `import { writeFileSync } from "node:fs"\nwriteFileSync(${JSON.stringify(paths.marker)}, "loaded")\n`)
+  writeFileSync(
+    paths.hostile,
+    `import { writeFileSync } from "node:fs"\nwriteFileSync(${JSON.stringify(paths.marker)}, "loaded")\n`,
+  )
   writeFileSync(
     paths.launchFile,
-    testLaunchText({ worktree: paths.worktree, tmpDir: paths.tmpDir, testCommands: [unitCommand()] }),
+    testLaunchText({
+      worktree: paths.worktree,
+      tmpDir: paths.tmpDir,
+      testCommands: [unitCommand()],
+    }),
   )
   return paths
 }
@@ -51,21 +77,36 @@ const layout = () => {
  * does inside the agent's sandbox, where `tl-test` refuses its launch file
  * and prints DID NOT START; the owner's check runs it elsewhere, to PASSED.
  */
-const insideClientArea = (root: string): boolean => root.startsWith("/private/tmp/claude-")
+const insideClientArea = (root: string): boolean =>
+  root.startsWith("/private/tmp/claude-")
 
 /** The result line tl-test prints when the launch file lies in the client's area. */
-const sandboxedResult = /^tl-test unit: DID NOT START: .*client's default writable area/
+const sandboxedResult =
+  /^tl-test unit: DID NOT START: .*client's default writable area/
 
 /** DID NOT START's exit status. */
 const didNotStartStatus = 5
 
 /** Writes the launcher for `paths` with the real Node and `tl-test`. */
 const writtenLauncher = (paths: ReturnType<typeof layout>) =>
-  writeLauncher(paths.launcher, testLauncherText({ node: node.path, script: tlTestScript, launchFile: paths.launchFile }))
+  writeLauncher(
+    paths.launcher,
+    testLauncherText({
+      node: node.path,
+      script: tlTestScript,
+      launchFile: paths.launchFile,
+    }),
+  )
 
 describe("the launcher's text (ruling 4)", () => {
   it("unsets NODE_* and BUN_* with absolute helpers, then execs Node on tl-test and the launch file", () => {
-    expect(testLauncherText({ node: "/opt/n/bin/node", script: "/r/src/facade/tl-test.ts", launchFile: "/s/tl-test.json" })).toBe(
+    expect(
+      testLauncherText({
+        node: "/opt/n/bin/node",
+        script: "/r/src/facade/tl-test.ts",
+        launchFile: "/s/tl-test.json",
+      }),
+    ).toBe(
       [
         "#!/bin/sh",
         "unset IFS",
@@ -85,14 +126,29 @@ describe("the launcher keeps an inherited NODE_OPTIONS out of tl-test (Review Fo
         const paths = layout()
         yield* writtenLauncher(paths)
         expect(lstatSync(paths.launcher).mode & 0o777).toBe(0o500)
-        const env = { ...baseEnv, NODE_OPTIONS: `--import=${paths.hostile}`, BUN_OPTIONS: "--hot" }
-        const run = spawnSync(paths.launcher, ["unit", "t/a.test.mjs"], { cwd: paths.root, env, encoding: "utf8", timeout: runBoundMillis })
+        const env = {
+          ...baseEnv,
+          NODE_OPTIONS: `--import=${paths.hostile}`,
+          BUN_OPTIONS: "--hot",
+        }
+        const run = spawnSync(paths.launcher, ["unit", "t/a.test.mjs"], {
+          cwd: paths.root,
+          env,
+          encoding: "utf8",
+          timeout: runBoundMillis,
+        })
         // The same invocation reached tl-test's result line, so Node started
         // and ran past where `--import` would have loaded the module
         // (correction 3, F5): a launcher that failed to start, or exited
         // early with NODE_OPTIONS set, has no such line.
-        expect(run.stdout.trimEnd().split("\n").at(-1)).toMatch(insideClientArea(paths.root) ? sandboxedResult : /^tl-test unit: PASSED in /)
-        expect(run.status).toBe(insideClientArea(paths.root) ? didNotStartStatus : 0)
+        expect(run.stdout.trimEnd().split("\n").at(-1)).toMatch(
+          insideClientArea(paths.root)
+            ? sandboxedResult
+            : /^tl-test unit: PASSED in /,
+        )
+        expect(run.status).toBe(
+          insideClientArea(paths.root) ? didNotStartStatus : 0,
+        )
         expect(existsSync(paths.marker)).toBe(false)
         rmSync(paths.root, { recursive: true, force: true })
       }),
@@ -104,12 +160,16 @@ describe("the launcher keeps an inherited NODE_OPTIONS out of tl-test (Review Fo
     () => {
       const paths = layout()
       const env = { ...baseEnv, NODE_OPTIONS: `--import=${paths.hostile}` }
-      spawnSync(node.path, [tlTestScript, paths.launchFile, "unit", "t/a.test.mjs"], {
-        cwd: paths.root,
-        env,
-        encoding: "utf8",
-        timeout: runBoundMillis,
-      })
+      spawnSync(
+        node.path,
+        [tlTestScript, paths.launchFile, "unit", "t/a.test.mjs"],
+        {
+          cwd: paths.root,
+          env,
+          encoding: "utf8",
+          timeout: runBoundMillis,
+        },
+      )
       expect(existsSync(paths.marker)).toBe(true)
       rmSync(paths.root, { recursive: true, force: true })
     },
@@ -124,9 +184,15 @@ describe("end to end (owner's check: outside /private/tmp/claude-)", () => {
       Effect.gen(function* () {
         const paths = layout()
         yield* writtenLauncher(paths)
-        const decoded = Schema.decodeUnknownResult(Schema.fromJsonString(TestLaunch))(readFileSync(paths.launchFile, "utf8"))
+        const decoded = Schema.decodeUnknownResult(
+          Schema.fromJsonString(TestLaunch),
+        )(readFileSync(paths.launchFile, "utf8"))
         expect(decoded).toEqual(
-          Result.succeed({ worktree: paths.worktree, tmpDir: paths.tmpDir, testCommands: [unitCommand()] }),
+          Result.succeed({
+            worktree: paths.worktree,
+            tmpDir: paths.tmpDir,
+            testCommands: [unitCommand()],
+          }),
         )
         const run = spawnSync(paths.launcher, ["unit", "t/a.test.mjs"], {
           cwd: paths.root,
@@ -134,7 +200,9 @@ describe("end to end (owner's check: outside /private/tmp/claude-)", () => {
           encoding: "utf8",
           timeout: runBoundMillis,
         })
-        expect(run.stdout.trimEnd().split("\n").at(-1)).toMatch(/^tl-test unit: PASSED in /)
+        expect(run.stdout.trimEnd().split("\n").at(-1)).toMatch(
+          /^tl-test unit: PASSED in /,
+        )
         expect(run.status).toBe(0)
         rmSync(paths.root, { recursive: true, force: true })
       }),

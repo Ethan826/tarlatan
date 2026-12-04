@@ -45,4 +45,5 @@ export const isSha1ObjectFormat = (run: GitResult): boolean =>
   run.exitCode === successExit && run.stdout === sha1Format
 
 /** A blob's object header for `size` bytes. */
-const header = (size: number): string => `${blobType} ${size.toString()}${headerEnd}`
+const header = (size: number): string =>
+  `${blobType} ${size.toString()}${headerEnd}`

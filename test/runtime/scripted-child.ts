@@ -9,11 +9,14 @@ type Listener = (...values: ReadonlyArray<never>) => void
 export type Played = readonly [string, ...ReadonlyArray<unknown>]
 
 /** A fake child that records each handler and plays `events`, in order, once `close` has a handler. */
-export const scriptedChild = (events: ReadonlyArray<Played>): DrainableChild => {
+export const scriptedChild = (
+  events: ReadonlyArray<Played>,
+): DrainableChild => {
   const handlers = new Map<string, Array<Listener>>()
   const play = () => {
     for (const [event, ...values] of events)
-      for (const listener of handlers.get(event) ?? []) Reflect.apply(listener, undefined, values)
+      for (const listener of handlers.get(event) ?? [])
+        Reflect.apply(listener, undefined, values)
   }
   const on = (event: string, listener: Listener) => {
     handlers.set(event, [...(handlers.get(event) ?? []), listener])

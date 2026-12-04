@@ -27,7 +27,10 @@ export const ledgerSettle = (
   Effect.scoped(
     Effect.gen(function* () {
       yield* tryLock(lockPath)
-      const events = Arr.map(yield* log.readFrom(LogPosition.make(0)), (logged) => logged.event)
+      const events = Arr.map(
+        yield* log.readFrom(LogPosition.make(0)),
+        (logged) => logged.event,
+      )
       return yield* store.transact((tx) =>
         Effect.gen(function* () {
           const settlement = ownerSettle(events, yield* tx.read, project)

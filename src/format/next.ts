@@ -33,7 +33,8 @@ import { openTargetWord } from "./back-up-command.ts"
  * The one statement of what every verdict presumes (dogfood-14 owner
  * ruling 2): the checks `next` cannot make without running the command.
  */
-export const presumption = "judged presuming the lock, --attest and a passing snapshot"
+export const presumption =
+  "judged presuming the lock, --attest and a passing snapshot"
 
 /** `next`'s report as JSON: {@link NextReport} through its JSON codec, which decodes what it encodes. */
 export const NextReportJson = Schema.toCodecJson(NextReport)
@@ -56,7 +57,8 @@ const placeholderTaskFile = "<task file>"
  * (dogfood-14 review 4 F1, review 5 F1 and F2, the owner's rulings R7 and
  * R8).
  */
-export const unprintableMark = "(id has unprintable characters; no argument offered: take it from the findings file)"
+export const unprintableMark =
+  "(id has unprintable characters; no argument offered: take it from the findings file)"
 
 /**
  * `report` as the owner reads it: one item per line, the lines joined by
@@ -72,7 +74,10 @@ export const unprintableMark = "(id has unprintable characters; no argument offe
 export const renderNext = (report: NextReport): string =>
   Arr.join(
     Arr.map(
-      Match.valueTags(report, { NextStateMissing: missingLines, NextSummary: summaryLines }),
+      Match.valueTags(report, {
+        NextStateMissing: missingLines,
+        NextSummary: summaryLines,
+      }),
       reversiblyPrintable,
     ),
     "\n",
@@ -93,17 +98,22 @@ const summaryLines = (summary: NextSummary): ReadonlyArray<string> => [
   `rounds: ${shown(summary.rounds, roundsText)}`,
   ...reviewLines(summary.awaitedReview),
   ...Option.toArray(Option.map(summary.handoff, (path) => `handoff: ${path}`)),
-  ...Option.toArray(Option.map(summary.findingsDraft, (path) => `findings draft: ${path}`)),
+  ...Option.toArray(
+    Option.map(summary.findingsDraft, (path) => `findings draft: ${path}`),
+  ),
   presumption,
   ...Arr.map(summary.lines, lineText),
 ]
 
 /** `value` rendered by `render`, or {@link none}. */
-const shown = <A>(value: Option.Option<A>, render: (present: A) => string): string =>
-  Option.getOrElse(Option.map(value, render), () => none)
+const shown = <A>(
+  value: Option.Option<A>,
+  render: (present: A) => string,
+): string => Option.getOrElse(Option.map(value, render), () => none)
 
 /** The open session: its id and tranche. */
-const sessionText = (session: NextSession) => `${session.sessionId} tranche ${session.tranche}`
+const sessionText = (session: NextSession) =>
+  `${session.sessionId} tranche ${session.tranche}`
 
 /** The last attempt: role, operation, outcome and whether it is usable. */
 const attemptText = (attempt: LastAttempt) =>
@@ -116,10 +126,15 @@ const roundsText = (rounds: NextRounds) =>
   `${String(rounds.used)} used of ${String(rounds.limit)}, ${String(rounds.remaining)} remaining`
 
 /** The awaited review's line, then one line per finding; one line saying none with no review. */
-const reviewLines = (review: Option.Option<AwaitedReview>): ReadonlyArray<string> =>
+const reviewLines = (
+  review: Option.Option<AwaitedReview>,
+): ReadonlyArray<string> =>
   Option.match(review, {
     onNone: () => [`awaited review: ${none}`],
-    onSome: (awaited) => [`awaited review: ${awaited.opId}`, ...Arr.map(awaited.findings, findingText)],
+    onSome: (awaited) => [
+      `awaited review: ${awaited.opId}`,
+      ...Arr.map(awaited.findings, findingText),
+    ],
   })
 
 /**
@@ -140,13 +155,16 @@ const findingText = (finding: AwaitedFinding) =>
  */
 const copyableQualifiedId = (word: string): boolean => {
   const reference = findingReference(word)
-  return Option.isSome(reference.reviewOpId) && copyableArgument(reference.findingId)
+  return (
+    Option.isSome(reference.reviewOpId) && copyableArgument(reference.findingId)
+  )
 }
 
 /** One command line: its words and its verdict, or the step-ended line with no incomplete attempt. */
 const lineText = (line: NextLine): string =>
   Match.valueTags(line, {
-    JudgedCommand: (judged) => `${commandWords(judged.command)}: ${verdictText(judged.verdict)}`,
+    JudgedCommand: (judged) =>
+      `${commandWords(judged.command)}: ${verdictText(judged.verdict)}`,
     NoIncompleteAttempt: () => "step-ended: no incomplete attempt",
   })
 
@@ -173,8 +191,13 @@ const commandWords = (command: SessionCommand): string =>
     Reject: () => "reject",
     StepEnded: (ended) => `step-ended ${ended.opId} --grant ${ended.grantId}`,
     SessionClose: (close) => `session close --${close.how}`,
-    AddRuling: (add) => `ruling add${Option.getOrElse(Option.map(add.supersedes, (id) => ` --supersedes ${id}`), () => "")}`,
-    Overrule: (overrule) => `overrule ${overruleWord(overrule.reviewOpId, overrule.findingId)}`,
+    AddRuling: (add) =>
+      `ruling add${Option.getOrElse(
+        Option.map(add.supersedes, (id) => ` --supersedes ${id}`),
+        () => "",
+      )}`,
+    Overrule: (overrule) =>
+      `overrule ${overruleWord(overrule.reviewOpId, overrule.findingId)}`,
     GrantRounds: (grant) => `rounds grant ${String(grant.count)}`,
     Retry: () => "retry",
     BackUp: (backUp) =>
@@ -194,8 +217,17 @@ const commandWords = (command: SessionCommand): string =>
  * rulings R7 and R8). Features offers only such ids, so this guards a
  * report built elsewhere.
  */
-const overruleWord = (reviewOpId: Option.Option<OpId>, findingId: string): string =>
+const overruleWord = (
+  reviewOpId: Option.Option<OpId>,
+  findingId: string,
+): string =>
   Option.match(reviewOpId, {
-    onNone: () => (findingId === placeholderFindingId || copyableArgument(findingId) ? findingId : unprintableMark),
-    onSome: (opId) => (copyableArgument(findingId) ? qualifiedFindingId(opId, findingId) : unprintableMark),
+    onNone: () =>
+      findingId === placeholderFindingId || copyableArgument(findingId)
+        ? findingId
+        : unprintableMark,
+    onSome: (opId) =>
+      copyableArgument(findingId)
+        ? qualifiedFindingId(opId, findingId)
+        : unprintableMark,
   })

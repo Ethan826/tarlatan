@@ -13,8 +13,24 @@
 // still reports `StateMissing`.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect } from "effect"
-import { chmodSync, existsSync, lstatSync, mkdirSync, symlinkSync, writeFileSync } from "node:fs"
-import { cli, configOf, endToEndMillis, failureTag, type Layout, succeeded, withLayout, writeConfig } from "./production-harness.ts"
+import {
+  chmodSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs"
+import {
+  cli,
+  configOf,
+  endToEndMillis,
+  failureTag,
+  type Layout,
+  succeeded,
+  withLayout,
+  writeConfig,
+} from "./production-harness.ts"
 
 /** The permission bits of st_mode. */
 const permissionBits = 0o777
@@ -26,11 +42,18 @@ const privateMode = 0o700
 const modeOf = (path: string) => lstatSync(path).mode & permissionBits
 
 /** A state and a ledger directory that do not exist yet, whose parent (the layout's root) does. */
-const freshDirectories = (layout: Layout) => ({ state: `${layout.root}/new-state`, ledger: `${layout.root}/new-ledger` })
+const freshDirectories = (layout: Layout) => ({
+  state: `${layout.root}/new-state`,
+  ledger: `${layout.root}/new-ledger`,
+})
 
 /** Writes a configuration naming `state` and `ledger` and returns its path. */
 const configNaming = (layout: Layout, state: string, ledger: string) =>
-  writeConfig(layout, configOf(layout, { stateDir: state, ledgerDir: ledger }), `${layout.root}/fresh.json`)
+  writeConfig(
+    layout,
+    configOf(layout, { stateDir: state, ledgerDir: ledger }),
+    `${layout.root}/fresh.json`,
+  )
 
 const createdOnFirstUse = () =>
   withLayout((layout) =>
@@ -50,8 +73,13 @@ const missingParentRefused = () =>
   withLayout((layout) =>
     Effect.gen(function* () {
       const state = `${layout.root}/absent/state`
-      const run = yield* cli(layout, ["worktree", "create"], { config: configNaming(layout, state, layout.ledgerDir) })
-      expect([run.status, failureTag(run)]).toEqual([1, "StoreDirectoryParentMissing"])
+      const run = yield* cli(layout, ["worktree", "create"], {
+        config: configNaming(layout, state, layout.ledgerDir),
+      })
+      expect([run.status, failureTag(run)]).toEqual([
+        1,
+        "StoreDirectoryParentMissing",
+      ])
       expect(Arr.join(run.err, "\n")).toContain(state)
       expect(existsSync(`${layout.root}/absent`)).toBe(false)
       expect(existsSync(layout.supervisor)).toBe(false)
@@ -62,8 +90,13 @@ const missingLedgerParentRefused = () =>
   withLayout((layout) =>
     Effect.gen(function* () {
       const ledger = `${layout.root}/absent/ledger`
-      const run = yield* cli(layout, ["worktree", "create"], { config: configNaming(layout, layout.state, ledger) })
-      expect([run.status, failureTag(run)]).toEqual([1, "StoreDirectoryParentMissing"])
+      const run = yield* cli(layout, ["worktree", "create"], {
+        config: configNaming(layout, layout.state, ledger),
+      })
+      expect([run.status, failureTag(run)]).toEqual([
+        1,
+        "StoreDirectoryParentMissing",
+      ])
       expect(Arr.join(run.err, "\n")).toContain(ledger)
       expect(existsSync(`${layout.root}/absent`)).toBe(false)
       expect(existsSync(layout.supervisor)).toBe(false)
@@ -83,8 +116,13 @@ const ledgerJudgedFirst = (words: ReadonlyArray<string>) => () =>
     Effect.gen(function* () {
       const state = `${layout.root}/new-state`
       const ledger = `${layout.root}/absent/ledger`
-      const run = yield* cli(layout, words, { config: configNaming(layout, state, ledger) })
-      expect([run.status, failureTag(run)]).toEqual([1, "StoreDirectoryParentMissing"])
+      const run = yield* cli(layout, words, {
+        config: configNaming(layout, state, ledger),
+      })
+      expect([run.status, failureTag(run)]).toEqual([
+        1,
+        "StoreDirectoryParentMissing",
+      ])
       expect(Arr.join(run.err, "\n")).toContain(ledger)
       expect(existsSync(state)).toBe(false)
       expect(existsSync(`${state}/target-binding.json`)).toBe(false)
@@ -103,7 +141,9 @@ const nestedBothCreated = () =>
     Effect.gen(function* () {
       const state = `${layout.root}/new-state`
       const ledger = `${state}/ledger`
-      yield* succeeded(layout, ["worktree", "create"], { config: configNaming(layout, state, ledger) })
+      yield* succeeded(layout, ["worktree", "create"], {
+        config: configNaming(layout, state, ledger),
+      })
       expect(modeOf(state)).toBe(privateMode)
       expect(modeOf(ledger)).toBe(privateMode)
       expect(existsSync(`${ledger}/ledger.sqlite`)).toBe(true)
@@ -120,8 +160,13 @@ const nestedTwoLevelsRefused = () =>
     Effect.gen(function* () {
       const state = `${layout.root}/new-state`
       const ledger = `${state}/sub/ledger`
-      const run = yield* cli(layout, ["worktree", "create"], { config: configNaming(layout, state, ledger) })
-      expect([run.status, failureTag(run)]).toEqual([1, "StoreDirectoryParentMissing"])
+      const run = yield* cli(layout, ["worktree", "create"], {
+        config: configNaming(layout, state, ledger),
+      })
+      expect([run.status, failureTag(run)]).toEqual([
+        1,
+        "StoreDirectoryParentMissing",
+      ])
       expect(Arr.join(run.err, "\n")).toContain(ledger)
       expect(existsSync(state)).toBe(false)
       expect(existsSync(layout.supervisor)).toBe(false)
@@ -134,8 +179,13 @@ const stateRefused = (plant: (layout: Layout, state: string) => void) => () =>
     Effect.gen(function* () {
       const state = `${layout.root}/new-state`
       plant(layout, state)
-      const run = yield* cli(layout, ["worktree", "create"], { config: configNaming(layout, state, layout.ledgerDir) })
-      expect([run.status, failureTag(run)]).toEqual([1, "StoreDirectoryRefused"])
+      const run = yield* cli(layout, ["worktree", "create"], {
+        config: configNaming(layout, state, layout.ledgerDir),
+      })
+      expect([run.status, failureTag(run)]).toEqual([
+        1,
+        "StoreDirectoryRefused",
+      ])
       expect(Arr.join(run.err, "\n")).toContain(state)
       expect(existsSync(layout.supervisor)).toBe(false)
     }),
@@ -155,9 +205,13 @@ const linkFollowed = () =>
       mkdirSync(`${layout.root}/elsewhere`)
       chmodSync(`${layout.root}/elsewhere`, openMode)
       symlinkSync(`${layout.root}/elsewhere`, state)
-      yield* succeeded(layout, ["worktree", "create"], { config: configNaming(layout, state, layout.ledgerDir) })
+      yield* succeeded(layout, ["worktree", "create"], {
+        config: configNaming(layout, state, layout.ledgerDir),
+      })
       expect(lstatSync(state).isSymbolicLink()).toBe(true)
-      expect(existsSync(`${layout.root}/elsewhere/target-binding.json`)).toBe(true)
+      expect(existsSync(`${layout.root}/elsewhere/target-binding.json`)).toBe(
+        true,
+      )
       expect(modeOf(`${layout.root}/elsewhere`)).toBe(openMode)
     }),
   )
@@ -167,7 +221,9 @@ const danglingLinkRefused = () =>
     Effect.gen(function* () {
       const state = `${layout.root}/new-state`
       symlinkSync(`${layout.root}/not-yet`, state)
-      const run = yield* cli(layout, ["worktree", "create"], { config: configNaming(layout, state, layout.ledgerDir) })
+      const run = yield* cli(layout, ["worktree", "create"], {
+        config: configNaming(layout, state, layout.ledgerDir),
+      })
       expect([run.status, failureTag(run)]).toEqual([1, "LayoutRefused"])
       expect(existsSync(`${layout.root}/not-yet`)).toBe(false)
       expect(existsSync(layout.supervisor)).toBe(false)
@@ -180,8 +236,13 @@ const fileRefusedByExit = () =>
       const state = `${layout.root}/new-state`
       writeFileSync(state, "")
       const config = configNaming(layout, state, layout.ledgerDir)
-      const run = yield* cli(layout, ["session", "close", "--abandoned"], { config })
-      expect([run.status, failureTag(run)]).toEqual([1, "StoreDirectoryRefused"])
+      const run = yield* cli(layout, ["session", "close", "--abandoned"], {
+        config,
+      })
+      expect([run.status, failureTag(run)]).toEqual([
+        1,
+        "StoreDirectoryRefused",
+      ])
       expect(Arr.join(run.err, "\n")).toContain(state)
       expect(lstatSync(state).isFile()).toBe(true)
     }),
@@ -191,7 +252,9 @@ const statusCreatesNeither = () =>
   withLayout((layout) =>
     Effect.gen(function* () {
       const { state, ledger } = freshDirectories(layout)
-      const run = yield* cli(layout, ["status"], { config: configNaming(layout, state, ledger) })
+      const run = yield* cli(layout, ["status"], {
+        config: configNaming(layout, state, ledger),
+      })
       expect(run.status).toBe(0)
       expect(Arr.join(run.out, "\n")).toContain("StateMissing")
       expect(existsSync(state)).toBe(false)
@@ -200,9 +263,21 @@ const statusCreatesNeither = () =>
   )
 
 describe("the state and ledger directories in production", () => {
-  it.effect("worktree create makes a missing state and ledger directory, mode 0700", createdOnFirstUse, endToEndMillis)
-  it.effect("a state directory whose parent is missing is refused, nothing created", missingParentRefused, endToEndMillis)
-  it.effect("a ledger directory whose parent is missing is refused, nothing created", missingLedgerParentRefused, endToEndMillis)
+  it.effect(
+    "worktree create makes a missing state and ledger directory, mode 0700",
+    createdOnFirstUse,
+    endToEndMillis,
+  )
+  it.effect(
+    "a state directory whose parent is missing is refused, nothing created",
+    missingParentRefused,
+    endToEndMillis,
+  )
+  it.effect(
+    "a ledger directory whose parent is missing is refused, nothing created",
+    missingLedgerParentRefused,
+    endToEndMillis,
+  )
   it.effect(
     "worktree create judges the ledger directory before it makes the state directory",
     ledgerJudgedFirst(["worktree", "create"]),
@@ -213,11 +288,39 @@ describe("the state and ledger directories in production", () => {
     ledgerJudgedFirst(["session", "close", "--abandoned"]),
     endToEndMillis,
   )
-  it.effect("a ledger directory directly inside a missing state directory: both made, mode 0700", nestedBothCreated, endToEndMillis)
-  it.effect("a ledger directory two levels below a missing state directory is refused", nestedTwoLevelsRefused, endToEndMillis)
-  it.effect("a file at the state directory's path is refused", stateRefused(fileAtState), endToEndMillis)
-  it.effect("a symbolic link to a directory is followed and that directory used as it is", linkFollowed, endToEndMillis)
-  it.effect("a dangling symbolic link at the state directory's path stays LayoutRefused", danglingLinkRefused, endToEndMillis)
-  it.effect("an owner exit refuses a file at the state directory's path before the binding", fileRefusedByExit, endToEndMillis)
-  it.effect("status creates neither directory and reports the state missing", statusCreatesNeither, endToEndMillis)
+  it.effect(
+    "a ledger directory directly inside a missing state directory: both made, mode 0700",
+    nestedBothCreated,
+    endToEndMillis,
+  )
+  it.effect(
+    "a ledger directory two levels below a missing state directory is refused",
+    nestedTwoLevelsRefused,
+    endToEndMillis,
+  )
+  it.effect(
+    "a file at the state directory's path is refused",
+    stateRefused(fileAtState),
+    endToEndMillis,
+  )
+  it.effect(
+    "a symbolic link to a directory is followed and that directory used as it is",
+    linkFollowed,
+    endToEndMillis,
+  )
+  it.effect(
+    "a dangling symbolic link at the state directory's path stays LayoutRefused",
+    danglingLinkRefused,
+    endToEndMillis,
+  )
+  it.effect(
+    "an owner exit refuses a file at the state directory's path before the binding",
+    fileRefusedByExit,
+    endToEndMillis,
+  )
+  it.effect(
+    "status creates neither directory and reports the state missing",
+    statusCreatesNeither,
+    endToEndMillis,
+  )
 })

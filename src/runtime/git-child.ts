@@ -13,7 +13,14 @@
 // starts no process: it imports no process module.
 import { Effect, Option } from "effect"
 import { GitCommandFailed } from "../domain/worktree.ts"
-import { type ChildNotStarted, type DrainableChild, type DrainedChild, drainChild, endingOf, type KeptBytes } from "./child-output.ts"
+import {
+  type ChildNotStarted,
+  type DrainableChild,
+  type DrainedChild,
+  drainChild,
+  endingOf,
+  type KeptBytes,
+} from "./child-output.ts"
 import type { GitBytesOutput, GitOutput } from "./git.ts"
 import { strictUtf8 } from "./strict-utf8.ts"
 
@@ -34,8 +41,10 @@ const keepEveryByte: KeptBytes = Option.none()
  * a `spawn` of git; a test passes a fake child that delivers chosen
  * chunks, such as a character split between two of them.
  */
-export const readGitChild = (args: ReadonlyArray<string>, start: () => DrainableChild) =>
-  Effect.flatMap(drained(args, start), gitOutcome(args, decodedWith(args)))
+export const readGitChild = (
+  args: ReadonlyArray<string>,
+  start: () => DrainableChild,
+) => Effect.flatMap(drained(args, start), gitOutcome(args, decodedWith(args)))
 
 /**
  * The raw adapter of `startGitBytes` (dogfood-18a ruling 1): as
@@ -43,8 +52,10 @@ export const readGitChild = (args: ReadonlyArray<string>, start: () => Drainable
  * joined and never decoded, and only stderr is decoded. A non-zero exit
  * returns its stdout and exit code, as the text adapter does.
  */
-export const readGitChildBytes = (args: ReadonlyArray<string>, start: () => DrainableChild) =>
-  Effect.flatMap(drained(args, start), gitOutcome(args, rawWith(args)))
+export const readGitChildBytes = (
+  args: ReadonlyArray<string>,
+  start: () => DrainableChild,
+) => Effect.flatMap(drained(args, start), gitOutcome(args, rawWith(args)))
 
 /** The child read to its end, or the failure for one that could not start. */
 const drained = (args: ReadonlyArray<string>, start: () => DrainableChild) =>
@@ -54,7 +65,9 @@ const drained = (args: ReadonlyArray<string>, start: () => DrainableChild) =>
 const gitOutcome =
   <Output>(
     args: ReadonlyArray<string>,
-    exited: (child: DrainedChild) => (exitCode: number) => Effect.Effect<Output, GitCommandFailed>,
+    exited: (
+      child: DrainedChild,
+    ) => (exitCode: number) => Effect.Effect<Output, GitCommandFailed>,
   ) =>
   (child: DrainedChild): Effect.Effect<Output, GitCommandFailed> =>
     Option.match(child.code, {
@@ -67,10 +80,16 @@ const decodedWith =
   (args: ReadonlyArray<string>) =>
   (child: DrainedChild) =>
   (exitCode: number): Effect.Effect<GitOutput, GitCommandFailed> =>
-    Option.match(Option.all({ stdout: strictUtf8(child.stdout.kept), stderr: strictUtf8(child.stderr.kept) }), {
-      onNone: () => Effect.fail(undecodable(args, exitCode)),
-      onSome: (streams) => Effect.succeed({ exitCode, ...streams }),
-    })
+    Option.match(
+      Option.all({
+        stdout: strictUtf8(child.stdout.kept),
+        stderr: strictUtf8(child.stderr.kept),
+      }),
+      {
+        onNone: () => Effect.fail(undecodable(args, exitCode)),
+        onSome: (streams) => Effect.succeed({ exitCode, ...streams }),
+      },
+    )
 
 /** The run's stdout as bytes and its stderr decoded, or the undecodable failure with git's exit code. */
 const rawWith =
@@ -79,19 +98,30 @@ const rawWith =
   (exitCode: number): Effect.Effect<GitBytesOutput, GitCommandFailed> =>
     Option.match(strictUtf8(child.stderr.kept), {
       onNone: () => Effect.fail(undecodable(args, exitCode)),
-      onSome: (stderr) => Effect.succeed({ exitCode, stdout: child.stdout.kept, stderr }),
+      onSome: (stderr) =>
+        Effect.succeed({ exitCode, stdout: child.stdout.kept, stderr }),
     })
 
 /** The failure for a git that exited and printed bytes that are not UTF-8 in a decoded stream. */
 const undecodable = (args: ReadonlyArray<string>, exitCode: number) =>
-  new GitCommandFailed({ args, exitCode: Option.some(exitCode), stderr: undecodableOutput })
+  new GitCommandFailed({
+    args,
+    exitCode: Option.some(exitCode),
+    stderr: undecodableOutput,
+  })
 
 /** The stderr of a git that did not exit, or {@link undecodableOutput} when it is not UTF-8. */
-const diagnostic = (stderr: Uint8Array): string => Option.getOrElse(strictUtf8(stderr), () => undecodableOutput)
+const diagnostic = (stderr: Uint8Array): string =>
+  Option.getOrElse(strictUtf8(stderr), () => undecodableOutput)
 
 /** The failure for a git that could not start: no exit code, and why. */
-const notStarted = (args: ReadonlyArray<string>) => (failure: ChildNotStarted) =>
-  new GitCommandFailed({ args, exitCode: Option.none(), stderr: failure.reason })
+const notStarted =
+  (args: ReadonlyArray<string>) => (failure: ChildNotStarted) =>
+    new GitCommandFailed({
+      args,
+      exitCode: Option.none(),
+      stderr: failure.reason,
+    })
 
 /** The failure for a git that a signal ended: how it ended, then its stderr. */
 const signaled = (args: ReadonlyArray<string>, child: DrainedChild) =>

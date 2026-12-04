@@ -12,7 +12,14 @@ import { Effect, Option } from "effect"
 import { spawn } from "node:child_process"
 import type { Client } from "../domain/clients.ts"
 import { ClientStartFailed } from "../domain/process.ts"
-import { type DrainedChild, drainChild, drainedStdio, endingOf, lenientUtf8, overflowed } from "./child-output.ts"
+import {
+  type DrainedChild,
+  drainChild,
+  drainedStdio,
+  endingOf,
+  lenientUtf8,
+  overflowed,
+} from "./child-output.ts"
 
 /** What a finished version command printed and its exit code. */
 export interface VersionOutput {
@@ -27,7 +34,9 @@ export interface VersionOutput {
  * more than the bound, or a signal ended it. Program builds it with
  * {@link readClientVersionWith}.
  */
-export type ReadClientVersion = (client: Client) => Effect.Effect<VersionOutput, ClientStartFailed>
+export type ReadClientVersion = (
+  client: Client,
+) => Effect.Effect<VersionOutput, ClientStartFailed>
 
 /**
  * Reads one program's version, `<program> --version`, as
@@ -36,7 +45,9 @@ export type ReadClientVersion = (client: Client) => Effect.Effect<VersionOutput,
  * variable cleared from the environment it is built with. `program` is an
  * absolute path or a name on that environment's PATH.
  */
-export type ReadProgramVersion = (program: string) => Effect.Effect<VersionOutput, ClientStartFailed>
+export type ReadProgramVersion = (
+  program: string,
+) => Effect.Effect<VersionOutput, ClientStartFailed>
 
 /** Where and with what environment the version command runs. */
 export interface VersionContext {
@@ -70,32 +81,54 @@ export const readVersionWithin =
   (program) =>
     Effect.flatMap(
       Effect.mapError(
-        drainChild(() => spawn(program, versionArgs, { cwd, env, stdio: drainedStdio }), Option.some(maxBytes)),
+        drainChild(
+          () => spawn(program, versionArgs, { cwd, env, stdio: drainedStdio }),
+          Option.some(maxBytes),
+        ),
         (failure) => notRun(program, failure.reason),
       ),
       versionOutcome(program, maxBytes),
     )
 
 /** {@link readVersionWithin} {@link maxVersionBytes}: the read Program uses for clients and for Node. */
-export const readVersionWith: (context: VersionContext) => ReadProgramVersion = readVersionWithin(maxVersionBytes)
+export const readVersionWith: (context: VersionContext) => ReadProgramVersion =
+  readVersionWithin(maxVersionBytes)
 
 /** Runs `<client> --version` in `cwd` with exactly `env`, within {@link maxVersionBytes}: {@link readVersionWith}. */
-export const readClientVersionWith: (context: VersionContext) => ReadClientVersion = readVersionWith
+export const readClientVersionWith: (
+  context: VersionContext,
+) => ReadClientVersion = readVersionWith
 
 /** A client's version read within `maxBytes`: {@link readVersionWithin}, which a test gives a small bound. */
-export const readClientVersionWithin: (maxBytes: number) => (context: VersionContext) => ReadClientVersion =
-  readVersionWithin
+export const readClientVersionWithin: (
+  maxBytes: number,
+) => (context: VersionContext) => ReadClientVersion = readVersionWithin
 
 /** A finished read as a {@link VersionOutput}, or a failure when it passed the bound or did not exit. */
-const versionOutcome = (program: string, maxBytes: number) => (child: DrainedChild) => {
-  const stderr = lenientUtf8(child.stderr.kept)
-  if (overflowed(child))
-    return Effect.fail(notRun(program, `${program} printed more than the ${String(maxBytes)} bytes kept and ${endingOf(child)}`))
-  return Option.match(child.code, {
-    onNone: () => Effect.fail(notRun(program, `${program} ${endingOf(child)}\n${stderr}`)),
-    onSome: (exitCode) => Effect.succeed({ exitCode, stdout: lenientUtf8(child.stdout.kept), stderr }),
-  })
-}
+const versionOutcome =
+  (program: string, maxBytes: number) => (child: DrainedChild) => {
+    const stderr = lenientUtf8(child.stderr.kept)
+    if (overflowed(child))
+      return Effect.fail(
+        notRun(
+          program,
+          `${program} printed more than the ${String(maxBytes)} bytes kept and ${endingOf(child)}`,
+        ),
+      )
+    return Option.match(child.code, {
+      onNone: () =>
+        Effect.fail(
+          notRun(program, `${program} ${endingOf(child)}\n${stderr}`),
+        ),
+      onSome: (exitCode) =>
+        Effect.succeed({
+          exitCode,
+          stdout: lenientUtf8(child.stdout.kept),
+          stderr,
+        }),
+    })
+  }
 
 /** The failure for a version read that did not run to a usable end. */
-const notRun = (program: string, reason: string) => new ClientStartFailed({ argv: [program, ...versionArgs], reason })
+const notRun = (program: string, reason: string) =>
+  new ClientStartFailed({ argv: [program, ...versionArgs], reason })

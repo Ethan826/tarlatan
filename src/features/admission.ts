@@ -33,7 +33,12 @@ import type { Window } from "../domain/window.ts"
 import { counting, type RetirementRule } from "./counting.ts"
 import { Allow, Hold, pace, Unknown } from "./pace.ts"
 import { currentPeriod } from "./periods.ts"
-import { capFor, type PeriodRef, skipsAllocations, spendDownsToExpire } from "./spend-down.ts"
+import {
+  capFor,
+  type PeriodRef,
+  skipsAllocations,
+  spendDownsToExpire,
+} from "./spend-down.ts"
 
 /** A waiver armed in the project log, and the provider it was given for. */
 export interface ArmedWaiver {
@@ -80,7 +85,9 @@ export interface AdmissionContext {
 }
 
 /** Admit the request: write `grant`. */
-export class Admit extends Schema.TaggedClass<Admit>()("Admit", { grant: Grant }) {}
+export class Admit extends Schema.TaggedClass<Admit>()("Admit", {
+  grant: Grant,
+}) {}
 
 /** Pacing refused the request; `decision` is its Hold or Unknown. */
 export class Refused extends Schema.TaggedClass<Refused>()("Refused", {
@@ -120,8 +127,9 @@ const observationOf = (entry: LedgerEntry): ReadonlyArray<Observation> =>
     : []
 
 /** Every stored reading as an Observation. */
-export const readingsOf = (snapshot: LedgerSnapshot): ReadonlyArray<Observation> =>
-  Arr.flatMap(snapshot.entries, observationOf)
+export const readingsOf = (
+  snapshot: LedgerSnapshot,
+): ReadonlyArray<Observation> => Arr.flatMap(snapshot.entries, observationOf)
 
 /** The request's estimate for `window`, or the policy's initial estimate. */
 const estimateFor =
@@ -142,10 +150,13 @@ const grantOf = (request: AdmissionRequest, policy: Policy) =>
     project: request.project,
     opId: request.opId,
     provider: request.provider,
-    points: Arr.map(policy.providers[request.provider].windows, ({ window }) => ({
-      window,
-      points: estimateFor(request, policy)(window),
-    })),
+    points: Arr.map(
+      policy.providers[request.provider].windows,
+      ({ window }) => ({
+        window,
+        points: estimateFor(request, policy)(window),
+      }),
+    ),
     issuedAt: request.now,
   })
 
@@ -159,8 +170,14 @@ const allocationsAllow = (
   Arr.every(
     context.policy.providers[request.provider].windows,
     ({ window }) =>
-      skipsAllocations(snapshot, request.provider, window, periodOf(window), request.now, context.policy) ||
-      context.allocations(snapshot, request, window),
+      skipsAllocations(
+        snapshot,
+        request.provider,
+        window,
+        periodOf(window),
+        request.now,
+        context.policy,
+      ) || context.allocations(snapshot, request, window),
   )
 
 /**
@@ -174,8 +191,15 @@ export const decideAdmission = (
 ): AdmissionDecision => {
   const { policy } = context
   const readings = readingsOf(snapshot)
-  const periodOf = (window: Window) => currentPeriod(readings, request.provider, window, policy)
-  const expire = spendDownsToExpire(snapshot, request.provider, periodOf, request.now, policy)
+  const periodOf = (window: Window) =>
+    currentPeriod(readings, request.provider, window, policy)
+  const expire = spendDownsToExpire(
+    snapshot,
+    request.provider,
+    periodOf,
+    request.now,
+    policy,
+  )
   const admit = new Admit({ grant: grantOf(request, policy) })
   if (Option.exists(request.waiver, (w) => w.provider === request.provider))
     return { expire, verdict: admit }
@@ -189,7 +213,8 @@ export const decideAdmission = (
     counting: counting(snapshot, request.provider, context.retirement),
     cap: capFor(snapshot, request.provider, periodOf, request.now, policy),
   })
-  if (!Schema.is(Allow)(decision)) return { expire, verdict: new Refused({ decision }) }
+  if (!Schema.is(Allow)(decision))
+    return { expire, verdict: new Refused({ decision }) }
   if (!allocationsAllow(snapshot, request, context, periodOf))
     return { expire, verdict: new AllocationRefused() }
   return { expire, verdict: admit }

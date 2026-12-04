@@ -11,4 +11,12 @@ import { spawnSync } from "node:child_process"
  * it unquoted: `printf '%s\n' <word>`, one argument per output line.
  */
 export const shellArguments = (word: string): ReadonlyArray<string> =>
-  Arr.dropRight(Str.split(spawnSync("/bin/sh", ["-c", `printf '%s\\n' ${word}`], { encoding: "utf8" }).stdout, "\n"), 1)
+  Arr.dropRight(
+    Str.split(
+      spawnSync("/bin/sh", ["-c", `printf '%s\\n' ${word}`], {
+        encoding: "utf8",
+      }).stdout,
+      "\n",
+    ),
+    1,
+  )

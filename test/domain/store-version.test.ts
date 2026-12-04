@@ -79,7 +79,10 @@ const taskReviewIntended = new TaskReviewIntended({
   headRevision: Revision.make("b".repeat(40)),
   worktree: new WorktreeClean(),
   client: Clients.Codex,
-  brief: { path: "/state/task-review.op-9.brief.md", sha256: Sha256.make("c".repeat(64)) },
+  brief: {
+    path: "/state/task-review.op-9.brief.md",
+    sha256: Sha256.make("c".repeat(64)),
+  },
 })
 
 /** The fixture's text: one encoded row of every ProjectEvent member. */
@@ -98,7 +101,9 @@ const fixtureText = Option.getOrElse(
 
 /** Every fixture row decoded as a ProjectEvent; empty when the fixture does not decode. */
 const fixtureEvents = Result.getOrElse(
-  Schema.decodeUnknownResult(Schema.fromJsonString(Schema.Array(ProjectEvent)))(fixtureText),
+  Schema.decodeUnknownResult(Schema.fromJsonString(Schema.Array(ProjectEvent)))(
+    fixtureText,
+  ),
   () => [],
 )
 
@@ -114,61 +119,95 @@ describe("decideStoreVersion", () => {
   })
 
   it("decides 0 as unstamped, the one outcome a writer stamps", () => {
-    expect(decideStoreVersion(0, knownLedgerVersion)).toEqual(new StoreUnstamped())
+    expect(decideStoreVersion(0, knownLedgerVersion)).toEqual(
+      new StoreUnstamped(),
+    )
   })
 
   it("decides 1 as current for the ledger and older readable for the log", () => {
-    expect(decideStoreVersion(1, knownLedgerVersion)).toEqual(new StoreCurrent())
-    expect(decideStoreVersion(1, knownLogVersion)).toEqual(new StoreOlderReadable({ found: 1 }))
+    expect(decideStoreVersion(1, knownLedgerVersion)).toEqual(
+      new StoreCurrent(),
+    )
+    expect(decideStoreVersion(1, knownLogVersion)).toEqual(
+      new StoreOlderReadable({ found: 1 }),
+    )
   })
 
   it("decides 2 as newer for the ledger and current for the log", () => {
-    expect(decideStoreVersion(2, knownLedgerVersion)).toEqual(new StoreNewer({ found: 2 }))
+    expect(decideStoreVersion(2, knownLedgerVersion)).toEqual(
+      new StoreNewer({ found: 2 }),
+    )
     expect(decideStoreVersion(2, v02Known)).toEqual(new StoreCurrent())
   })
 
   it("decides 2 as older readable and 3 as current for the log since dogfood-17", () => {
-    expect(decideStoreVersion(2, knownLogVersion)).toEqual(new StoreOlderReadable({ found: 2 }))
+    expect(decideStoreVersion(2, knownLogVersion)).toEqual(
+      new StoreOlderReadable({ found: 2 }),
+    )
     expect(decideStoreVersion(3, knownLogVersion)).toEqual(new StoreCurrent())
   })
 
   it("decides 0 as unstamped and -1 as invalid for both stores", () => {
     expect(decideStoreVersion(0, knownLogVersion)).toEqual(new StoreUnstamped())
-    expect(decideStoreVersion(-1, knownLedgerVersion)).toEqual(new StoreVersionInvalid({ found: -1 }))
-    expect(decideStoreVersion(-1, knownLogVersion)).toEqual(new StoreVersionInvalid({ found: -1 }))
+    expect(decideStoreVersion(-1, knownLedgerVersion)).toEqual(
+      new StoreVersionInvalid({ found: -1 }),
+    )
+    expect(decideStoreVersion(-1, knownLogVersion)).toEqual(
+      new StoreVersionInvalid({ found: -1 }),
+    )
   })
 
   it("decides 3 as newer for the log", () => {
-    expect(decideStoreVersion(3, v02Known)).toEqual(new StoreNewer({ found: 3 }))
+    expect(decideStoreVersion(3, v02Known)).toEqual(
+      new StoreNewer({ found: 3 }),
+    )
   })
 
   it("decides 4 as newer for the log since dogfood-17", () => {
-    expect(decideStoreVersion(4, knownLogVersion)).toEqual(new StoreNewer({ found: 4 }))
+    expect(decideStoreVersion(4, knownLogVersion)).toEqual(
+      new StoreNewer({ found: 4 }),
+    )
   })
 
   it("refuses a raised log under v0.1.1's decision", () => {
-    expect(decideStoreVersion(2, v011Known)).toEqual(new StoreNewer({ found: 2 }))
+    expect(decideStoreVersion(2, v011Known)).toEqual(
+      new StoreNewer({ found: 2 }),
+    )
   })
 
   it("refuses a log a task review raised under v0.2.x's decision, and reads a log at 2 there", () => {
-    expect(decideStoreVersion(formatNeeded(taskReviewIntended), v02Known)).toEqual(new StoreNewer({ found: 3 }))
-    expect(decideStoreVersion(formatNeeded(findingsRecorded), v02Known)).toEqual(new StoreCurrent())
+    expect(
+      decideStoreVersion(formatNeeded(taskReviewIntended), v02Known),
+    ).toEqual(new StoreNewer({ found: 3 }))
+    expect(
+      decideStoreVersion(formatNeeded(findingsRecorded), v02Known),
+    ).toEqual(new StoreCurrent())
   })
 
   it("decides 2 and the 32-bit maximum as newer, with the version found", () => {
-    expect(decideStoreVersion(2, knownLedgerVersion)).toEqual(new StoreNewer({ found: 2 }))
-    expect(decideStoreVersion(int32Max, knownLedgerVersion)).toEqual(new StoreNewer({ found: int32Max }))
+    expect(decideStoreVersion(2, knownLedgerVersion)).toEqual(
+      new StoreNewer({ found: 2 }),
+    )
+    expect(decideStoreVersion(int32Max, knownLedgerVersion)).toEqual(
+      new StoreNewer({ found: int32Max }),
+    )
   })
 
   it("decides -1 and the 32-bit minimum as invalid, not newer, with the version found", () => {
-    expect(decideStoreVersion(-1, knownLedgerVersion)).toEqual(new StoreVersionInvalid({ found: -1 }))
-    expect(decideStoreVersion(int32Min, knownLedgerVersion)).toEqual(new StoreVersionInvalid({ found: int32Min }))
+    expect(decideStoreVersion(-1, knownLedgerVersion)).toEqual(
+      new StoreVersionInvalid({ found: -1 }),
+    )
+    expect(decideStoreVersion(int32Min, knownLedgerVersion)).toEqual(
+      new StoreVersionInvalid({ found: int32Min }),
+    )
   })
 
   it("stamps only a store that read 0, so no decision lowers a version", () => {
     const versions = [int32Min, -1, 0, 1, 2, int32Max]
     const stamped = Arr.filter(versions, (version) =>
-      Schema.is(StoreUnstamped)(decideStoreVersion(version, knownLedgerVersion)),
+      Schema.is(StoreUnstamped)(
+        decideStoreVersion(version, knownLedgerVersion),
+      ),
     )
     expect(stamped).toEqual([0])
     const stampedLog = Arr.filter(versions, (version) =>
@@ -178,7 +217,9 @@ describe("decideStoreVersion", () => {
   })
 
   it("gives ruling P2's reason for a negative version", () => {
-    expect(invalidVersionReason(-1)).toBe("store format version -1 is not one tarlatan writes")
+    expect(invalidVersionReason(-1)).toBe(
+      "store format version -1 is not one tarlatan writes",
+    )
   })
 })
 
@@ -189,7 +230,13 @@ describe("formatNeeded", () => {
 
   it("is 2 for exactly FindingsRecorded, RulingAdded without fromTaskRuling, FindingOverruled, RoundsGranted, SnapshotKept, the eight retry and back-up events and the two review rollout events, 3 for the three task review events, TaskRulingAdded and TaskReviewChecked, and 1 for the rest, over every fixture row", () => {
     const isTaskReview = Schema.is(
-      Schema.Union([TaskReviewIntended, TaskReviewLaunched, TaskReviewRecorded, TaskRulingAdded, TaskReviewChecked]),
+      Schema.Union([
+        TaskReviewIntended,
+        TaskReviewLaunched,
+        TaskReviewRecorded,
+        TaskRulingAdded,
+        TaskReviewChecked,
+      ]),
     )
     const isNewFormat = Schema.is(
       Schema.Union([
@@ -210,18 +257,41 @@ describe("formatNeeded", () => {
         ReviewRolloutMissing,
       ]),
     )
-    const expectedFormat = (event: ProjectEvent) => (isTaskReview(event) ? 3 : isNewFormat(event) ? 2 : 1)
-    expect(Arr.map(fixtureEvents, formatNeeded)).toEqual(Arr.map(fixtureEvents, expectedFormat))
-    expect(Arr.length(Arr.filter(fixtureEvents, (event) => formatNeeded(event) === 2))).toBe(15)
-    expect(Arr.length(Arr.filter(fixtureEvents, (event) => formatNeeded(event) === 3))).toBe(5)
+    const expectedFormat = (event: ProjectEvent) =>
+      isTaskReview(event) ? 3 : isNewFormat(event) ? 2 : 1
+    expect(Arr.map(fixtureEvents, formatNeeded)).toEqual(
+      Arr.map(fixtureEvents, expectedFormat),
+    )
+    expect(
+      Arr.length(
+        Arr.filter(fixtureEvents, (event) => formatNeeded(event) === 2),
+      ),
+    ).toBe(15)
+    expect(
+      Arr.length(
+        Arr.filter(fixtureEvents, (event) => formatNeeded(event) === 3),
+      ),
+    ).toBe(5)
   })
 
   it("is 2 for a SessionClosed exactly when its close kind is unconverged, which v0.1.1 does not decode, and 1 otherwise", () => {
     const formatOf = (how: (typeof CloseKinds)[keyof typeof CloseKinds]) =>
-      formatNeeded(new SessionClosed({ sessionId: SessionId.make("s-1"), how, note: "closed", attests: Option.none() }))
-    const raisingKinds = Arr.filter(Record.values(CloseKinds), (how) => formatOf(how) === 2)
+      formatNeeded(
+        new SessionClosed({
+          sessionId: SessionId.make("s-1"),
+          how,
+          note: "closed",
+          attests: Option.none(),
+        }),
+      )
+    const raisingKinds = Arr.filter(
+      Record.values(CloseKinds),
+      (how) => formatOf(how) === 2,
+    )
     expect(raisingKinds).toEqual([CloseKinds.Unconverged])
-    expect(Arr.filter(Record.values(CloseKinds), (how) => formatOf(how) === 1)).toHaveLength(3)
+    expect(
+      Arr.filter(Record.values(CloseKinds), (how) => formatOf(how) === 1),
+    ).toHaveLength(3)
   })
 })
 
@@ -232,7 +302,9 @@ describe("batchFormat and raisedLogVersion", () => {
     expect(batchFormat([])).toBe(1)
     expect(batchFormat([released])).toBe(1)
     expect(batchFormat([released, findingsRecorded])).toBe(2)
-    expect(batchFormat([findingsRecorded, taskReviewIntended, released])).toBe(3)
+    expect(batchFormat([findingsRecorded, taskReviewIntended, released])).toBe(
+      3,
+    )
   })
 
   it("raises to the batch's format only when it is at least 2 and above the log's version", () => {

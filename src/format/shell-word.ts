@@ -22,4 +22,6 @@ const quotedApostrophe = "'\\''"
  * escaped. The empty text is `''`.
  */
 export const shellWord = (text: string): string =>
-  plainWord.test(text) ? text : `${singleQuote}${String.replaceAll(singleQuote, quotedApostrophe)(text)}${singleQuote}`
+  plainWord.test(text)
+    ? text
+    : `${singleQuote}${String.replaceAll(singleQuote, quotedApostrophe)(text)}${singleQuote}`

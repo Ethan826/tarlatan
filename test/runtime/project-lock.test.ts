@@ -13,7 +13,14 @@ import { existsSync, mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { LockHeld } from "../../src/domain/events.ts"
 import { tryLock } from "../../src/runtime/project-lock.ts"
-import { awaitExit, childMillis, letGo, startChild, waitBoundMillis, waitForFile } from "./child-process.ts"
+import {
+  awaitExit,
+  childMillis,
+  letGo,
+  startChild,
+  waitBoundMillis,
+  waitForFile,
+} from "./child-process.ts"
 
 const withDir = <A, E>(use: (dir: string) => Effect.Effect<A, E>) =>
   Effect.acquireUseRelease(
@@ -44,7 +51,9 @@ const refusedThenAcquiredAfterRelease = (dir: string) =>
     Effect.gen(function* () {
       const lockPath = `${dir}/project.lock`
       const ready = `${dir}/ready`
-      const child = yield* startChild("hold-lock.ts", lockPath, ready, [String(waitBoundMillis)])
+      const child = yield* startChild("hold-lock.ts", lockPath, ready, [
+        String(waitBoundMillis),
+      ])
       const refused = yield* Effect.exit(Effect.scoped(tryLock(lockPath)))
       expect(refused).toEqual(Exit.fail(new LockHeld({ path: lockPath })))
       expect(existsSync(`${ready}.released`)).toBe(false)
@@ -56,11 +65,15 @@ const refusedThenAcquiredAfterRelease = (dir: string) =>
   )
 
 describe("project lock across processes", () => {
-  it.live("refuses while a child holds it and is acquired after the child is killed", () =>
-    withDir(refusedThenAcquiredAfterKill), childMillis,
+  it.live(
+    "refuses while a child holds it and is acquired after the child is killed",
+    () => withDir(refusedThenAcquiredAfterKill),
+    childMillis,
   )
 
-  it.live("refuses while a child holds it and is acquired after the child releases it, the child still running", () =>
-    withDir(refusedThenAcquiredAfterRelease), childMillis,
+  it.live(
+    "refuses while a child holds it and is acquired after the child releases it, the child still running",
+    () => withDir(refusedThenAcquiredAfterRelease),
+    childMillis,
   )
 })

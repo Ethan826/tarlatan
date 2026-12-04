@@ -14,7 +14,16 @@
 // `openedSessionWithoutHome` leaves the home to the test. No live client
 // runs.
 import { Array as Arr, Console, Effect } from "effect"
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs"
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs"
 import { tmpdir } from "node:os"
 import { Clients } from "../../src/domain/clients.ts"
 import { LogPosition, type ProjectEvent } from "../../src/domain/events.ts"
@@ -23,9 +32,16 @@ import { main } from "../../src/facade/cli.ts"
 import { openLedger } from "../../src/runtime/ledger-sqlite.ts"
 import { openProjectLog } from "../../src/runtime/project-log.ts"
 import { claudeSuccess } from "../fixtures/clients/claude-success.ts"
-import { codexCompletedLines, codexThreadId } from "../fixtures/clients/codex-events.ts"
+import {
+  codexCompletedLines,
+  codexThreadId,
+} from "../fixtures/clients/codex-events.ts"
 import { cleanReviewMessage } from "../fixtures/clients/codex-review-clean.ts"
-import { rolloutDateDirectories, rolloutName, rolloutText } from "../fixtures/clients/fake-client.ts"
+import {
+  rolloutDateDirectories,
+  rolloutName,
+  rolloutText,
+} from "../fixtures/clients/fake-client.ts"
 import { makeRepo } from "../runtime/git-repo.ts"
 import { codexHomePaths } from "../../src/program/codex-home.ts"
 import { plantedCodexLogin } from "./codex-home-fixtures.ts"
@@ -67,7 +83,10 @@ import { plantedCodexLogin } from "./codex-home-fixtures.ts"
 export const endToEndMillis = 60_000
 
 /** The pins the fake clients print. */
-export const pins = { [Clients.Claude]: "2.1.328 (Claude Code)", [Clients.Codex]: "codex-cli 0.170.0" }
+export const pins = {
+  [Clients.Claude]: "2.1.328 (Claude Code)",
+  [Clients.Codex]: "codex-cli 0.170.0",
+}
 
 /** Where everything of one test lives; every path is canonical. */
 export interface Layout {
@@ -97,7 +116,8 @@ const ledgerBusyMillis = 1_000
 const executableMode = 0o755
 
 /** A heredoc body that prints `lines`, one per line. */
-const printed = (lines: ReadonlyArray<string>) => `cat <<'TARLATAN_EOF'\n${lines.join("\n")}\nTARLATAN_EOF\n`
+const printed = (lines: ReadonlyArray<string>) =>
+  `cat <<'TARLATAN_EOF'\n${lines.join("\n")}\nTARLATAN_EOF\n`
 
 /** The fake `claude`: records argv and the bytes of the `--settings` file, then succeeds. */
 const fakeClaude = [
@@ -155,7 +175,13 @@ const makeLayout = Effect.gen(function* () {
     configPath: `${root}/config.json`,
     taskFile: `${root}/task.md`,
   }
-  for (const directory of [layout.state, layout.ledgerDir, layout.bin, layout.record]) mkdirSync(directory)
+  for (const directory of [
+    layout.state,
+    layout.ledgerDir,
+    layout.bin,
+    layout.record,
+  ])
+    mkdirSync(directory)
   script(`${layout.bin}/claude`, fakeClaude)
   script(`${layout.bin}/codex`, fakeCodex)
   writeFileSync(layout.taskFile, "Add a greeting.\n")
@@ -165,7 +191,9 @@ const makeLayout = Effect.gen(function* () {
 })
 
 /** Runs `use` over a fresh layout and removes it afterwards. */
-export const withLayout = <A, E>(use: (layout: Layout) => Effect.Effect<A, E>) =>
+export const withLayout = <A, E>(
+  use: (layout: Layout) => Effect.Effect<A, E>,
+) =>
   Effect.acquireUseRelease(makeLayout, use, (layout) =>
     Effect.sync(() => {
       rmSync(layout.root, { recursive: true, force: true })
@@ -173,7 +201,10 @@ export const withLayout = <A, E>(use: (layout: Layout) => Effect.Effect<A, E>) =
   )
 
 /** The configuration of `layout`, with `overrides` replacing top-level keys. */
-export const configOf = (layout: Layout, overrides: Record<string, unknown> = {}): Record<string, unknown> => ({
+export const configOf = (
+  layout: Layout,
+  overrides: Record<string, unknown> = {},
+): Record<string, unknown> => ({
   projectId: "alpha",
   stateDir: layout.state,
   ownerCheckout: layout.owner,
@@ -185,7 +216,11 @@ export const configOf = (layout: Layout, overrides: Record<string, unknown> = {}
 })
 
 /** Writes `config` as the JSON file at `path` (the layout's own by default). */
-export const writeConfig = (layout: Layout, config: Record<string, unknown>, path = layout.configPath) => {
+export const writeConfig = (
+  layout: Layout,
+  config: Record<string, unknown>,
+  path = layout.configPath,
+) => {
   writeFileSync(path, JSON.stringify(config))
   return path
 }
@@ -200,37 +235,83 @@ export interface CliOptions {
 const ignored = () => undefined
 
 /** A console that keeps `log` lines in `out` and `error` lines in `err`. */
-export const capturing = (out: Array<string>, err: Array<string>): Console.Console => ({
-  assert: ignored, clear: ignored, count: ignored, countReset: ignored, debug: ignored, dir: ignored,
-  dirxml: ignored, group: ignored, groupCollapsed: ignored, groupEnd: ignored, info: ignored,
-  table: ignored, time: ignored, timeEnd: ignored, timeLog: ignored, trace: ignored, warn: ignored,
-  log: (...args: ReadonlyArray<unknown>) => out.push(args.map(String).join(" ")),
-  error: (...args: ReadonlyArray<unknown>) => err.push(args.map(String).join(" ")),
+export const capturing = (
+  out: Array<string>,
+  err: Array<string>,
+): Console.Console => ({
+  assert: ignored,
+  clear: ignored,
+  count: ignored,
+  countReset: ignored,
+  debug: ignored,
+  dir: ignored,
+  dirxml: ignored,
+  group: ignored,
+  groupCollapsed: ignored,
+  groupEnd: ignored,
+  info: ignored,
+  table: ignored,
+  time: ignored,
+  timeEnd: ignored,
+  timeLog: ignored,
+  trace: ignored,
+  warn: ignored,
+  log: (...args: ReadonlyArray<unknown>) =>
+    out.push(args.map(String).join(" ")),
+  error: (...args: ReadonlyArray<unknown>) =>
+    err.push(args.map(String).join(" ")),
 })
 
 /** Runs `main` with `--config` and `words`, tarlatan's environment holding the fakes' PATH. */
-export const cli = (layout: Layout, words: ReadonlyArray<string>, options: CliOptions = {}) =>
+export const cli = (
+  layout: Layout,
+  words: ReadonlyArray<string>,
+  options: CliOptions = {},
+) =>
   Effect.gen(function* () {
     const out: Array<string> = []
     const err: Array<string> = []
     const console = capturing(out, err)
-    const environment = { PATH: `${layout.bin}:/usr/bin:/bin`, FAKE_RECORD: layout.record, ...options.env }
+    const environment = {
+      PATH: `${layout.bin}:/usr/bin:/bin`,
+      FAKE_RECORD: layout.record,
+      ...options.env,
+    }
     const argv = ["--config", options.config ?? layout.configPath, ...words]
-    const status = yield* Effect.provideService(main(argv, environment), Console.Console, console)
+    const status = yield* Effect.provideService(
+      main(argv, environment),
+      Console.Console,
+      console,
+    )
     return { status, out, err } satisfies CliRun
   })
 
 /** Runs `words` and fails the test unless the command exits 0. */
-export const succeeded = (layout: Layout, words: ReadonlyArray<string>, options: CliOptions = {}) =>
+export const succeeded = (
+  layout: Layout,
+  words: ReadonlyArray<string>,
+  options: CliOptions = {},
+) =>
   Effect.flatMap(cli(layout, words, options), (run) =>
-    run.status === 0 ? Effect.succeed(run) : Effect.fail(`${words.join(" ")} exited ${String(run.status)}: ${run.err.join("\n")}`),
+    run.status === 0
+      ? Effect.succeed(run)
+      : Effect.fail(
+          `${words.join(" ")} exited ${String(run.status)}: ${run.err.join("\n")}`,
+        ),
   )
 
 /** Creates the supervisor worktree and opens a session on the task; makes no Codex home. */
-export const openedSessionWithoutHome = (layout: Layout, options: CliOptions = {}) =>
+export const openedSessionWithoutHome = (
+  layout: Layout,
+  options: CliOptions = {},
+) =>
   Effect.gen(function* () {
     yield* succeeded(layout, ["worktree", "create"], options)
-    yield* succeeded(layout, ["session", "open", "--tranche", "t-1", "--task", layout.taskFile], options)
+    yield* succeeded(
+      layout,
+      ["session", "open", "--tranche", "t-1", "--task", layout.taskFile],
+      options,
+    )
   })
 
 /**
@@ -241,7 +322,8 @@ export const openedSessionWithoutHome = (layout: Layout, options: CliOptions = {
 export const openedSession = (layout: Layout, options: CliOptions = {}) =>
   Effect.andThen(
     Effect.sync(() => {
-      if (!existsSync(codexHomePaths(layout.state).root)) plantedCodexLogin(layout.state)
+      if (!existsSync(codexHomePaths(layout.state).root))
+        plantedCodexLogin(layout.state)
     }),
     openedSessionWithoutHome(layout, options),
   )
@@ -255,23 +337,34 @@ export const failureTag = (run: CliRun): string => {
 
 /** What a fake client recorded under `name`, or undefined when it recorded nothing. */
 export const recorded = (layout: Layout, name: string): string | undefined =>
-  existsSync(`${layout.record}/${name}`) ? readFileSync(`${layout.record}/${name}`, "utf8") : undefined
+  existsSync(`${layout.record}/${name}`)
+    ? readFileSync(`${layout.record}/${name}`, "utf8")
+    : undefined
 
 /** Every event in the layout's project log, in order; none when there is no log (dogfood-18). */
-export const loggedEvents = (layout: Layout): Effect.Effect<ReadonlyArray<ProjectEvent>, unknown> =>
+export const loggedEvents = (
+  layout: Layout,
+): Effect.Effect<ReadonlyArray<ProjectEvent>, unknown> =>
   existsSync(`${layout.state}/log.sqlite`)
     ? Effect.scoped(
-        Effect.flatMap(openProjectLog(`${layout.state}/log.sqlite`, ledgerBusyMillis), (log) =>
-          Effect.map(log.readFrom(LogPosition.make(0)), Arr.map((entry) => entry.event)),
+        Effect.flatMap(
+          openProjectLog(`${layout.state}/log.sqlite`, ledgerBusyMillis),
+          (log) =>
+            Effect.map(
+              log.readFrom(LogPosition.make(0)),
+              Arr.map((entry) => entry.event),
+            ),
         ),
       )
     : Effect.succeed([])
 
 /** The ledger file production opens for `layout`. */
-export const ledgerPath = (layout: Layout) => `${layout.ledgerDir}/ledger.sqlite`
+export const ledgerPath = (layout: Layout) =>
+  `${layout.ledgerDir}/ledger.sqlite`
 
 /** The rows of a ledger snapshot, in seq order. */
-const rowsOf = (snapshot: LedgerSnapshot) => snapshot.entries.map((entry) => entry.row)
+const rowsOf = (snapshot: LedgerSnapshot) =>
+  snapshot.entries.map((entry) => entry.row)
 
 /** Every row of the ledger at `path`, in seq order. */
 export const ledgerRowsAt = (path: string) =>

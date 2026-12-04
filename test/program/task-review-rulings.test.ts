@@ -9,7 +9,11 @@ import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Schema } from "effect"
 import { readFileSync, writeFileSync } from "node:fs"
 import { TaskReviewIntended } from "../../src/domain/events.ts"
-import { maxBriefBytes, TaskReviewBriefHasNul, TaskReviewBriefTooLarge } from "../../src/domain/task-review.ts"
+import {
+  maxBriefBytes,
+  TaskReviewBriefHasNul,
+  TaskReviewBriefTooLarge,
+} from "../../src/domain/task-review.ts"
 import { codexReviewClean } from "../fixtures/clients/codex-review-clean.ts"
 import { ruling } from "../features/task-ruling-fixtures.ts"
 import { eventsOf, type Harness, withHarness } from "./session-harness.ts"
@@ -23,39 +27,75 @@ const listedInForce = (harness: Harness) =>
     const before = digestNow(harness.taskFile)
     yield* append(harness, [
       ruling({ id: 1, path, digest: before, text: "Superseded text." }),
-      ruling({ id: 2, path, digest: before, supersedes: 1, settles: ["op-1:F2"], text: "In force.\nSecond line." }),
+      ruling({
+        id: 2,
+        path,
+        digest: before,
+        supersedes: 1,
+        settles: ["op-1:F2"],
+        text: "In force.\nSecond line.",
+      }),
     ])
     writeFileSync(harness.taskFile, "Add a greeting, edited.\n")
     yield* reviewedTask(harness, codexReviewClean)
-    const intended = yield* Effect.fromOption(Arr.findFirst(yield* eventsOf(harness), Schema.is(TaskReviewIntended)))
+    const intended = yield* Effect.fromOption(
+      Arr.findFirst(yield* eventsOf(harness), Schema.is(TaskReviewIntended)),
+    )
     const brief = readFileSync(intended.brief.path, "utf8")
     expect(intended.taskSha256).not.toBe(before)
     expect(brief).toContain(
       `T2, made at digest ${before}, settles "op-1:F2":\nIn force.\nSecond line.\n\n## If something is denied`,
     )
-    expect(brief).toContain("## Owner's task rulings (not to be reopened)\n\nThese rulings are the owner's")
+    expect(brief).toContain(
+      "## Owner's task rulings (not to be reopened)\n\nThese rulings are the owner's",
+    )
     expect(brief).not.toContain("Superseded text.")
     expect(brief).not.toContain("T1,")
   })
 
 const tooLargeByRuling = (harness: Harness) =>
   Effect.gen(function* () {
-    yield* append(harness, [ruling({ id: 1, path: resolved(harness.taskFile), text: "x".repeat(maxBriefBytes) })])
-    yield* refusedBefore(harness, reviewedTask(harness, codexReviewClean), Schema.is(TaskReviewBriefTooLarge))
+    yield* append(harness, [
+      ruling({
+        id: 1,
+        path: resolved(harness.taskFile),
+        text: "x".repeat(maxBriefBytes),
+      }),
+    ])
+    yield* refusedBefore(
+      harness,
+      reviewedTask(harness, codexReviewClean),
+      Schema.is(TaskReviewBriefTooLarge),
+    )
   })
 
 const nulInRuling = (harness: Harness) =>
   Effect.gen(function* () {
-    yield* append(harness, [ruling({ id: 1, path: resolved(harness.taskFile), text: "Before\u0000after." })])
-    yield* refusedBefore(harness, reviewedTask(harness, codexReviewClean), Schema.is(TaskReviewBriefHasNul))
+    yield* append(harness, [
+      ruling({
+        id: 1,
+        path: resolved(harness.taskFile),
+        text: "Before\u0000after.",
+      }),
+    ])
+    yield* refusedBefore(
+      harness,
+      reviewedTask(harness, codexReviewClean),
+      Schema.is(TaskReviewBriefHasNul),
+    )
   })
 
 describe("the task review's brief and the task's rulings", () => {
-  it.effect("lists the ruling in force at its earlier digest, with its settled ids and text, and not the superseded one", () =>
-    withHarness({}, listedInForce),
+  it.effect(
+    "lists the ruling in force at its earlier digest, with its settled ids and text, and not the superseded one",
+    () => withHarness({}, listedInForce),
   )
-  it.effect("refuses a brief made too large by a ruling's text, before publishing or launching", () =>
-    withHarness({}, tooLargeByRuling),
+  it.effect(
+    "refuses a brief made too large by a ruling's text, before publishing or launching",
+    () => withHarness({}, tooLargeByRuling),
   )
-  it.effect("refuses a brief holding a NUL from a ruling, before publishing or launching", () => withHarness({}, nulInRuling))
+  it.effect(
+    "refuses a brief holding a NUL from a ruling, before publishing or launching",
+    () => withHarness({}, nulInRuling),
+  )
 })

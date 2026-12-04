@@ -31,7 +31,10 @@ describe("each outcome, with its exit code", () => {
   it(
     "passes a command that exits 0",
     () => {
-      const run = runTlTest(fixtureRunning("process.exit(0);"), ["unit", "t/a.test.mjs"])
+      const run = runTlTest(fixtureRunning("process.exit(0);"), [
+        "unit",
+        "t/a.test.mjs",
+      ])
       expect(run.last).toMatch(/^tl-test unit: PASSED in \d+\.\ds$/)
       expect(run.status).toBe(0)
     },
@@ -41,7 +44,10 @@ describe("each outcome, with its exit code", () => {
   it(
     "fails a command that exits 3",
     () => {
-      const run = runTlTest(fixtureRunning("process.exit(3);"), ["unit", "t/a.test.mjs"])
+      const run = runTlTest(fixtureRunning("process.exit(3);"), [
+        "unit",
+        "t/a.test.mjs",
+      ])
       expect(run.last).toMatch(/^tl-test unit: FAILED \(exit 3\) in \d+\.\ds$/)
       expect(run.status).toBe(1)
     },
@@ -51,10 +57,18 @@ describe("each outcome, with its exit code", () => {
   it(
     "fails exit 137 noting SIGKILL, and exit 1 with no note",
     () => {
-      const high = runTlTest(fixtureRunning("process.exit(137);"), ["unit", "t/a.test.mjs"])
-      expect(high.last).toMatch(/^tl-test unit: FAILED \(exit 137, possibly SIGKILL\) in /)
+      const high = runTlTest(fixtureRunning("process.exit(137);"), [
+        "unit",
+        "t/a.test.mjs",
+      ])
+      expect(high.last).toMatch(
+        /^tl-test unit: FAILED \(exit 137, possibly SIGKILL\) in /,
+      )
       expect(high.status).toBe(1)
-      const low = runTlTest(fixtureRunning("process.exit(1);"), ["unit", "t/a.test.mjs"])
+      const low = runTlTest(fixtureRunning("process.exit(1);"), [
+        "unit",
+        "t/a.test.mjs",
+      ])
       expect(low.last).toMatch(/^tl-test unit: FAILED \(exit 1\) in /)
     },
     testMillis,
@@ -64,7 +78,9 @@ describe("each outcome, with its exit code", () => {
     "kills a command that sends itself SIGTERM, naming the signal",
     () => {
       const run = runTlTest(
-        fixtureRunning(`process.kill(process.pid, "SIGTERM"); setInterval(() => {}, 1000);`),
+        fixtureRunning(
+          `process.kill(process.pid, "SIGTERM"); setInterval(() => {}, 1000);`,
+        ),
         ["unit", "t/a.test.mjs"],
       )
       expect(run.last).toBe("tl-test unit: KILLED (signal SIGTERM)")
@@ -76,8 +92,13 @@ describe("each outcome, with its exit code", () => {
   it(
     "kills a command that kills its own group with SIGKILL, naming the holder",
     () => {
-      const run = runTlTest(fixtureRunning(killOwnGroupByParent), ["unit", "t/a.test.mjs"])
-      expect(run.last).toBe("tl-test unit: KILLED (the run's holder died before reporting)")
+      const run = runTlTest(fixtureRunning(killOwnGroupByParent), [
+        "unit",
+        "t/a.test.mjs",
+      ])
+      expect(run.last).toBe(
+        "tl-test unit: KILLED (the run's holder died before reporting)",
+      )
       expect(run.status).toBe(2)
     },
     testMillis,
@@ -87,7 +108,9 @@ describe("each outcome, with its exit code", () => {
     "kills a command that kills only itself with SIGKILL, naming the signal",
     () => {
       const run = runTlTest(
-        fixtureRunning(`process.kill(process.pid, "SIGKILL"); setInterval(() => {}, 1000);`),
+        fixtureRunning(
+          `process.kill(process.pid, "SIGKILL"); setInterval(() => {}, 1000);`,
+        ),
         ["unit", "t/a.test.mjs"],
       )
       expect(run.last).toBe("tl-test unit: KILLED (signal SIGKILL)")
@@ -99,9 +122,14 @@ describe("each outcome, with its exit code", () => {
   it(
     "does not start a command whose program does not exist",
     () => {
-      const fixture = fixtureRunning("", unitCommand({ command: ["/nonexistent/tl-test-program"] }))
+      const fixture = fixtureRunning(
+        "",
+        unitCommand({ command: ["/nonexistent/tl-test-program"] }),
+      )
       const run = runTlTest(fixture, ["unit", "t/a.test.mjs"])
-      expect(run.last).toMatch(/^tl-test unit: DID NOT START: the command could not start \(/)
+      expect(run.last).toMatch(
+        /^tl-test unit: DID NOT START: the command could not start \(/,
+      )
       expect(run.status).toBe(5)
     },
     testMillis,
@@ -110,9 +138,14 @@ describe("each outcome, with its exit code", () => {
   it(
     "does not start a command whose argv Node's spawn throws on at once, rather than lose the holder (F4)",
     () => {
-      const fixture = fixtureRunning("", unitCommand({ command: [node.path, "a\u0000b"] }))
+      const fixture = fixtureRunning(
+        "",
+        unitCommand({ command: [node.path, "a\u0000b"] }),
+      )
       const run = runTlTest(fixture, ["unit", "t/a.test.mjs"])
-      expect(run.last).toMatch(/^tl-test unit: DID NOT START: the command could not start \(/)
+      expect(run.last).toMatch(
+        /^tl-test unit: DID NOT START: the command could not start \(/,
+      )
       expect(run.status).toBe(5)
     },
     testMillis,
@@ -121,8 +154,13 @@ describe("each outcome, with its exit code", () => {
   it(
     "does not start a launch whose command has an empty program (F4)",
     () => {
-      const run = runTlTest(fixtureRunning("", unitCommand({ command: [""] })), ["unit", "t/a.test.mjs"])
-      expect(run.last).toBe("tl-test unit: DID NOT START: the launch file is not a valid launch file")
+      const run = runTlTest(
+        fixtureRunning("", unitCommand({ command: [""] })),
+        ["unit", "t/a.test.mjs"],
+      )
+      expect(run.last).toBe(
+        "tl-test unit: DID NOT START: the launch file is not a valid launch file",
+      )
       expect(run.status).toBe(5)
     },
     testMillis,
@@ -152,7 +190,11 @@ describe("the holder's channel kept from the command (R5, F4 of correction 3)", 
     () => {
       const fixture = fixtureRunning("")
       const marker = `${fixture.marks}/fd-3`
-      writeUnder(fixture.worktree, "t/a.test.mjs", scriptOf(forgingReport(marker)))
+      writeUnder(
+        fixture.worktree,
+        "t/a.test.mjs",
+        scriptOf(forgingReport(marker)),
+      )
       const run = runTlTest(fixture, ["unit", "t/a.test.mjs"])
       expect(readFileSync(marker, "utf8")).not.toBe("socket")
       expect(run.last).toMatch(/^tl-test unit: FAILED \(exit 1\) in /)
@@ -163,7 +205,8 @@ describe("the holder's channel kept from the command (R5, F4 of correction 3)", 
 })
 
 describe("refusals (exit 4)", () => {
-  const fixture = () => fixtureRunning("process.exit(0);", unitCommand({ maxFiles: 2 }))
+  const fixture = () =>
+    fixtureRunning("process.exit(0);", unitCommand({ maxFiles: 2 }))
 
   it(
     "refuses an unknown name, no files and more than maxFiles, and accepts exactly maxFiles",
@@ -174,9 +217,18 @@ describe("refusals (exit 4)", () => {
       expect(runTlTest(made, ["other", "t/a.test.mjs"]).last).toBe(
         `tl-test other: REFUSED: ${TestRefusalReasons.UnknownCommand}: other`,
       )
-      expect(runTlTest(made, ["unit"]).last).toBe(`tl-test unit: REFUSED: ${TestRefusalReasons.NoFiles}`)
-      const tooMany = runTlTest(made, ["unit", "t/a.test.mjs", "t/b.test.mjs", "t/c.test.mjs"])
-      expect(tooMany.last).toBe(`tl-test unit: REFUSED: ${TestRefusalReasons.TooManyFiles}: t/c.test.mjs`)
+      expect(runTlTest(made, ["unit"]).last).toBe(
+        `tl-test unit: REFUSED: ${TestRefusalReasons.NoFiles}`,
+      )
+      const tooMany = runTlTest(made, [
+        "unit",
+        "t/a.test.mjs",
+        "t/b.test.mjs",
+        "t/c.test.mjs",
+      ])
+      expect(tooMany.last).toBe(
+        `tl-test unit: REFUSED: ${TestRefusalReasons.TooManyFiles}: t/c.test.mjs`,
+      )
       expect(tooMany.status).toBe(4)
       const exactly = runTlTest(made, ["unit", "t/a.test.mjs", "t/b.test.mjs"])
       expect(exactly.status).toBe(0)
@@ -188,7 +240,9 @@ describe("refusals (exit 4)", () => {
     "refuses no arguments at all",
     () => {
       const run = runTlTest(fixture(), [])
-      expect(run.last).toBe(`tl-test: REFUSED: ${TestRefusalReasons.NoArguments}`)
+      expect(run.last).toBe(
+        `tl-test: REFUSED: ${TestRefusalReasons.NoArguments}`,
+      )
       expect(run.status).toBe(4)
     },
     testMillis,
@@ -199,7 +253,9 @@ describe("refusals (exit 4)", () => {
     () => {
       const missing = { ...fixture(), launch: "/nonexistent/launch.json" }
       const run = runTlTest(missing, ["unit", "--import=x.test.mjs"])
-      expect(run.last).toBe(`tl-test: REFUSED: ${TestRefusalReasons.ExtraFlag}: --import=x.test.mjs`)
+      expect(run.last).toBe(
+        `tl-test: REFUSED: ${TestRefusalReasons.ExtraFlag}: --import=x.test.mjs`,
+      )
       expect(run.status).toBe(4)
     },
     testMillis,
@@ -209,10 +265,16 @@ describe("refusals (exit 4)", () => {
     "refuses a path that is not plain and a link on the path, and runs test/-x.test.mjs",
     () => {
       const made = makeFixture(
-        { "t/-x.test.mjs": scriptOf("process.exit(0);"), "t/real.test.mjs": "" },
+        {
+          "t/-x.test.mjs": scriptOf("process.exit(0);"),
+          "t/real.test.mjs": "",
+        },
         [unitCommand({ files: ["t/**/*.test.mjs"] })],
       )
-      symlinkSync(`${made.worktree}/t/real.test.mjs`, `${made.worktree}/t/l.test.mjs`)
+      symlinkSync(
+        `${made.worktree}/t/real.test.mjs`,
+        `${made.worktree}/t/l.test.mjs`,
+      )
       expect(runTlTest(made, ["unit", "t//real.test.mjs"]).last).toBe(
         `tl-test unit: REFUSED: ${TestRefusalReasons.NotPlainPath}: t//real.test.mjs`,
       )

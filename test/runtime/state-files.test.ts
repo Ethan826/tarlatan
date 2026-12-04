@@ -18,10 +18,16 @@ import {
 } from "node:fs"
 import { tmpdir } from "node:os"
 import type { Sha256 } from "../../src/domain/session.ts"
-import { privateFileMode, StateFileFailed, stateFiles } from "../../src/runtime/state-files.ts"
+import {
+  privateFileMode,
+  StateFileFailed,
+  stateFiles,
+} from "../../src/runtime/state-files.ts"
 
 /** Runs `use` with a fresh temporary directory, removed afterwards. */
-const withTemporaryDirectory = <A, E>(use: (dir: string) => Effect.Effect<A, E>) =>
+const withTemporaryDirectory = <A, E>(
+  use: (dir: string) => Effect.Effect<A, E>,
+) =>
   Effect.acquireUseRelease(
     Effect.sync(() => mkdtempSync(`${tmpdir()}/tarlatan-state-`)),
     use,
@@ -33,10 +39,12 @@ const withTemporaryDirectory = <A, E>(use: (dir: string) => Effect.Effect<A, E>)
 
 /** "abc" and its SHA-256 (FIPS 180-2, appendix B.1). */
 const abc = Uint8Array.from([0x61, 0x62, 0x63])
-const abcSha256 = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+const abcSha256 =
+  "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
 
 /** The SHA-256 of no bytes. */
-const emptySha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+const emptySha256 =
+  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 
 /** Every byte value once, then 1 MiB of 0x5a: binary and larger than one pipe buffer. */
 const large = new Uint8Array(256 + (1 << 20)).fill(0x5a)
@@ -52,7 +60,9 @@ const publishesUnderFinalName = (dir: string) =>
 
 const publishesEmpty = (dir: string) =>
   Effect.gen(function* () {
-    expect(yield* stateFiles.publish(`${dir}/empty`, new Uint8Array(0))).toBe(emptySha256)
+    expect(yield* stateFiles.publish(`${dir}/empty`, new Uint8Array(0))).toBe(
+      emptySha256,
+    )
     expect(readFileSync(`${dir}/empty`, "utf8")).toBe("")
   })
 
@@ -93,7 +103,9 @@ const failsWhenRenameCannotReplace = (dir: string) =>
 
 const failsWithoutDirectory = (dir: string) =>
   Effect.gen(function* () {
-    const failure = yield* Effect.flip(stateFiles.publish(`${dir}/missing/state`, abc))
+    const failure = yield* Effect.flip(
+      stateFiles.publish(`${dir}/missing/state`, abc),
+    )
     expect(Schema.is(StateFileFailed)(failure)).toBe(true)
   })
 
@@ -114,22 +126,32 @@ const readFailsOnMissing = (dir: string) =>
 const largeRoundTripMillis = 30_000
 
 describe("stateFiles.publish", () => {
-  it.effect("writes the bytes under the final name and returns their SHA-256", () =>
-    withTemporaryDirectory(publishesUnderFinalName),
+  it.effect(
+    "writes the bytes under the final name and returns their SHA-256",
+    () => withTemporaryDirectory(publishesUnderFinalName),
   )
-  it.effect("publishes an empty file", () => withTemporaryDirectory(publishesEmpty))
-  it.effect("writes every byte of a large binary file, and read returns them", () =>
-    withTemporaryDirectory(roundTripsLarge), largeRoundTripMillis)
+  it.effect("publishes an empty file", () =>
+    withTemporaryDirectory(publishesEmpty),
+  )
+  it.effect(
+    "writes every byte of a large binary file, and read returns them",
+    () => withTemporaryDirectory(roundTripsLarge),
+    largeRoundTripMillis,
+  )
   it.effect("replaces an earlier file and a stale temporary file", () =>
     withTemporaryDirectory(replacesEarlierAndStale),
   )
-  it.effect("leaves the final name untouched when the temporary file cannot be written", () =>
-    withTemporaryDirectory(keepsFinalWhenTemporaryFails),
+  it.effect(
+    "leaves the final name untouched when the temporary file cannot be written",
+    () => withTemporaryDirectory(keepsFinalWhenTemporaryFails),
   )
-  it.effect("fails, and publishes nothing, when the rename cannot replace the final name", () =>
-    withTemporaryDirectory(failsWhenRenameCannotReplace),
+  it.effect(
+    "fails, and publishes nothing, when the rename cannot replace the final name",
+    () => withTemporaryDirectory(failsWhenRenameCannotReplace),
   )
-  it.effect("fails when the directory does not exist", () => withTemporaryDirectory(failsWithoutDirectory))
+  it.effect("fails when the directory does not exist", () =>
+    withTemporaryDirectory(failsWithoutDirectory),
+  )
 })
 
 // A private publish (dogfood-9 review D9-REVIEW-11): the copy of a
@@ -154,7 +176,9 @@ const modeOf = (path: string) => lstatSync(path).mode & permissionBits
 const privateUnderOpenDirectory = (dir: string) =>
   Effect.gen(function* () {
     chmodSync(dir, openDirectory)
-    expect(yield* stateFiles.publishPrivate(`${dir}/rollout.jsonl`, abc)).toBe(abcSha256)
+    expect(yield* stateFiles.publishPrivate(`${dir}/rollout.jsonl`, abc)).toBe(
+      abcSha256,
+    )
     expect(readFileSync(`${dir}/rollout.jsonl`, "utf8")).toBe("abc")
     expect(modeOf(`${dir}/rollout.jsonl`)).toBe(privateFileMode)
     expect(existsSync(`${dir}/rollout.jsonl.tmp`)).toBe(false)
@@ -194,7 +218,10 @@ const staleBytes = Uint8Array.from([0x6f, 0x6c, 0x64])
  */
 const readThroughStaleDescriptor = (
   final: string,
-  publish: (path: string, bytes: Uint8Array) => Effect.Effect<Sha256, StateFileFailed>,
+  publish: (
+    path: string,
+    bytes: Uint8Array,
+  ) => Effect.Effect<Sha256, StateFileFailed>,
 ) =>
   Effect.acquireUseRelease(
     Effect.sync(() => {
@@ -216,7 +243,10 @@ const readThroughStaleDescriptor = (
 const privateHidesFromStaleReader = (dir: string) =>
   Effect.gen(function* () {
     chmodSync(dir, openDirectory)
-    const seen = yield* readThroughStaleDescriptor(`${dir}/rollout.jsonl`, stateFiles.publishPrivate)
+    const seen = yield* readThroughStaleDescriptor(
+      `${dir}/rollout.jsonl`,
+      stateFiles.publishPrivate,
+    )
     expect(seen).toEqual(staleBytes)
     expect(readFileSync(`${dir}/rollout.jsonl`, "utf8")).toBe("abc")
     expect(modeOf(`${dir}/rollout.jsonl`)).toBe(privateFileMode)
@@ -224,26 +254,36 @@ const privateHidesFromStaleReader = (dir: string) =>
 
 const sharedShowsStaleReader = (dir: string) =>
   Effect.gen(function* () {
-    const seen = yield* readThroughStaleDescriptor(`${dir}/state`, stateFiles.publish)
+    const seen = yield* readThroughStaleDescriptor(
+      `${dir}/state`,
+      stateFiles.publish,
+    )
     expect(seen).toEqual(abc)
   })
 
 describe("stateFiles.publishPrivate", () => {
-  it.effect("never writes the new bytes into a stale temporary file a reader holds open", () =>
-    withTemporaryDirectory(privateHidesFromStaleReader),
+  it.effect(
+    "never writes the new bytes into a stale temporary file a reader holds open",
+    () => withTemporaryDirectory(privateHidesFromStaleReader),
   )
-  it.effect("control: the shared publish rewrites the stale file that reader holds open", () =>
-    withTemporaryDirectory(sharedShowsStaleReader),
+  it.effect(
+    "control: the shared publish rewrites the stale file that reader holds open",
+    () => withTemporaryDirectory(sharedShowsStaleReader),
   )
-  it.effect("publishes at mode 0600 in a 0755 directory", () => withTemporaryDirectory(privateUnderOpenDirectory))
+  it.effect("publishes at mode 0600 in a 0755 directory", () =>
+    withTemporaryDirectory(privateUnderOpenDirectory),
+  )
   it.effect("publishes at mode 0600 over a stale temporary file at 0644", () =>
     withTemporaryDirectory(privateOverStaleTemporary),
   )
-  it.effect("control: the shared publish over the same stale file keeps 0644", () =>
-    withTemporaryDirectory(sharedKeepsStaleMode),
+  it.effect(
+    "control: the shared publish over the same stale file keeps 0644",
+    () => withTemporaryDirectory(sharedKeepsStaleMode),
   )
 })
 
 describe("stateFiles.read", () => {
-  it.effect("fails on a missing file", () => withTemporaryDirectory(readFailsOnMissing))
+  it.effect("fails on a missing file", () =>
+    withTemporaryDirectory(readFailsOnMissing),
+  )
 })

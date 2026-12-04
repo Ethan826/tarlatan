@@ -64,9 +64,9 @@ export type GrantId = typeof GrantId.Type
  * counts every `RulingAdded` of the session, the rulings an `overrule`
  * adds included.
  */
-export const RulingId = Schema.String.check(Schema.isPattern(/^R[1-9][0-9]*$/)).pipe(
-  Schema.brand("RulingId"),
-)
+export const RulingId = Schema.String.check(
+  Schema.isPattern(/^R[1-9][0-9]*$/),
+).pipe(Schema.brand("RulingId"))
 /** A ruling id; see {@link RulingId}. */
 export type RulingId = typeof RulingId.Type
 
@@ -89,7 +89,9 @@ export type ProjectId = typeof ProjectId.Type
  * that fragment (review D9-REVIEW-12).
  */
 export const ThreadId = Schema.String.check(
-  Schema.isPattern(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/),
+  Schema.isPattern(
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
+  ),
 ).pipe(Schema.brand("ThreadId"))
 /** A Codex thread id; see {@link ThreadId}. */
 export type ThreadId = typeof ThreadId.Type
@@ -101,8 +103,8 @@ export type ThreadId = typeof ThreadId.Type
  * `TaskRulingAdded` of the path, superseded ones included, so it never
  * names a session's ruling, whose ids start with `R`.
  */
-export const TaskRulingId = Schema.String.check(Schema.isPattern(/^T[1-9][0-9]*$/)).pipe(
-  Schema.brand("TaskRulingId"),
-)
+export const TaskRulingId = Schema.String.check(
+  Schema.isPattern(/^T[1-9][0-9]*$/),
+).pipe(Schema.brand("TaskRulingId"))
 /** A task ruling id; see {@link TaskRulingId}. */
 export type TaskRulingId = typeof TaskRulingId.Type

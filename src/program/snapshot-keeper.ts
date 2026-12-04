@@ -51,7 +51,11 @@ import {
   sessionRefPrefix,
 } from "../domain/kept-snapshots.ts"
 import { SnapshotKept } from "../domain/session-events.ts"
-import { type RecordedGitIdentity, type SessionId, Sha256 } from "../domain/session.ts"
+import {
+  type RecordedGitIdentity,
+  type SessionId,
+  Sha256,
+} from "../domain/session.ts"
 import type { GitCommandFailed } from "../domain/worktree.ts"
 import {
   entryOfNamed,
@@ -72,8 +76,16 @@ import { decodeConfigValue } from "../format/config-value.ts"
 import { decodeObjectPresence } from "../format/object-presence.ts"
 import { decodeRefFormat } from "../format/ref-format.ts"
 import { decodeRefListing } from "../format/ref-listing.ts"
-import { decodeRevParsePath, decodeRevParseRevision } from "../format/rev-parse.ts"
-import { type GitOutput, pinnedGitWith, type RunGit, type StartGit } from "../runtime/git.ts"
+import {
+  decodeRevParsePath,
+  decodeRevParseRevision,
+} from "../format/rev-parse.ts"
+import {
+  type GitOutput,
+  pinnedGitWith,
+  type RunGit,
+  type StartGit,
+} from "../runtime/git.ts"
 import {
   allPlainDirectories,
   anySymbolicLink,
@@ -100,7 +112,8 @@ export interface KeepRequest {
  * among the causes, an unreadable `info/exclude`, or git not starting
  * (failures).
  */
-export type KeepFailure = KeptRefNameRefused | KeptRefFailed | ExcludeUnreadable | GitCommandFailed
+export type KeepFailure =
+  KeptRefNameRefused | KeptRefFailed | ExcludeUnreadable | GitCommandFailed
 
 /** Why a snapshot was not taken and kept: the attribute checks, the snapshot itself, or the keeping. */
 export type TakeAndKeepFailure = HandoffGitFailure | KeepFailure
@@ -113,9 +126,14 @@ export interface SnapshotKeeper {
    * staged tree) and keeps it. A snapshot the raw checks refuse fails with
    * its `SnapshotRefused`; nothing is kept then.
    */
-  readonly takeAndKeep: (request: KeepRequest) => Effect.Effect<SnapshotKept, TakeAndKeepFailure>
+  readonly takeAndKeep: (
+    request: KeepRequest,
+  ) => Effect.Effect<SnapshotKept, TakeAndKeepFailure>
   /** Keeps `tree`, already taken, on the request's ref. */
-  readonly keep: (tree: Revision, request: KeepRequest) => Effect.Effect<SnapshotKept, KeepFailure>
+  readonly keep: (
+    tree: Revision,
+    request: KeepRequest,
+  ) => Effect.Effect<SnapshotKept, KeepFailure>
   /**
    * Deletes every ref under `refs/tarlatan/<sessionId>/` that the listing
    * finds, each with `update-ref --no-deref -d <ref> <oid>`, a ref git
@@ -135,7 +153,9 @@ export interface SnapshotKeeper {
    * to a listed ref, or from `logs` down to its reflog, is a symbolic
    * link; every listed ref is then returned (review F3A, F4A, F5D).
    */
-  readonly removeSessionRefs: (sessionId: SessionId) => Effect.Effect<ReadonlyArray<string>>
+  readonly removeSessionRefs: (
+    sessionId: SessionId,
+  ) => Effect.Effect<ReadonlyArray<string>>
 }
 
 /** Every ref under `refs/tarlatan/` could not be listed; `reason` says why. */
@@ -154,7 +174,9 @@ export interface KeptRefsUnlisted {
  * (review 3 F3). Fails with the reason when git cannot run, its output
  * does not decode, or the loose refs cannot be read.
  */
-export type ListKeptRefs = (identity: RecordedGitIdentity) => Effect.Effect<KeptRefListing, KeptRefsUnlisted>
+export type ListKeptRefs = (
+  identity: RecordedGitIdentity,
+) => Effect.Effect<KeptRefListing, KeptRefsUnlisted>
 
 /**
  * The production keeper over the process call `start`, judging the root
@@ -169,7 +191,10 @@ export const snapshotKeeperWith =
     const git = handoffGitWith(start, allowance)(home, stateDir)(identity)
     const keep = keepWith(run, identity)
     return {
-      takeAndKeep: (request) => Effect.flatMap(checkedSnapshot(git, request.base), (tree) => keep(tree, request)),
+      takeAndKeep: (request) =>
+        Effect.flatMap(checkedSnapshot(git, request.base), (tree) =>
+          keep(tree, request),
+        ),
       keep,
       removeSessionRefs: (sessionId) => removedWith(run, identity, sessionId),
     }
@@ -180,9 +205,12 @@ export const listKeptRefsWith =
   (start: StartGit) =>
   (home: string): ListKeptRefs =>
   (identity) =>
-    Effect.mapError(listedWith(pinnedGitWith(start)(home)(identity), identity, keptRefRoot), (failure) => ({
-      reason: unlistedReason(failure),
-    }))
+    Effect.mapError(
+      listedWith(pinnedGitWith(start)(home)(identity), identity, keptRefRoot),
+      (failure) => ({
+        reason: unlistedReason(failure),
+      }),
+    )
 
 /**
  * Keeps `tree`: names the ref (refused when an id is unsafe), requires it
@@ -191,19 +219,33 @@ export const listKeptRefsWith =
  */
 const keepWith =
   (run: RunGit, identity: RecordedGitIdentity) =>
-  (tree: Revision, request: KeepRequest): Effect.Effect<SnapshotKept, KeepFailure> =>
+  (
+    tree: Revision,
+    request: KeepRequest,
+  ): Effect.Effect<SnapshotKept, KeepFailure> =>
     Effect.gen(function* () {
       const { sessionId, point } = request
       const ref = yield* Effect.fromOption(keptRefName(sessionId, point)).pipe(
         Effect.mapError(() => new KeptRefNameRefused({ sessionId, point })),
       )
       yield* notSymbolic(run, identity.path, ref)
-      const excludeDigest = Sha256.make(yield* readExcludeDigest(identity.commonDir))
-      const commitArgs = keptRefArgs.commitTree(tree, request.base, keptCommitMessage(sessionId, point))
+      const excludeDigest = Sha256.make(
+        yield* readExcludeDigest(identity.commonDir),
+      )
+      const commitArgs = keptRefArgs.commitTree(
+        tree,
+        request.base,
+        keptCommitMessage(sessionId, point),
+      )
       const made = yield* succeeded(run, identity.path, commitArgs)
       const commit = yield* Effect.mapError(
         Effect.fromResult(decodeRevParseRevision(made.stdout)),
-        (issue) => new KeptRefFailed({ args: commitArgs, exitCode: made.exitCode, detail: issue.message }),
+        (issue) =>
+          new KeptRefFailed({
+            args: commitArgs,
+            exitCode: made.exitCode,
+            detail: issue.message,
+          }),
       )
       yield* succeeded(run, identity.path, keptRefArgs.createRef(ref, commit))
       return new SnapshotKept({ sessionId, point, tree, ref, excludeDigest })
@@ -224,7 +266,13 @@ const notSymbolic = (run: RunGit, cwd: string, ref: string) => {
     output.exitCode === notSymbolicExit
       ? Effect.void
       : Effect.fail(
-          refFailed(args, output, output.exitCode === successExit ? `${ref} is a symbolic ref to ${output.stdout}` : output.stderr),
+          refFailed(
+            args,
+            output,
+            output.exitCode === successExit
+              ? `${ref} is a symbolic ref to ${output.stdout}`
+              : output.stderr,
+          ),
         ),
   )
 }
@@ -232,18 +280,26 @@ const notSymbolic = (run: RunGit, cwd: string, ref: string) => {
 /** Runs one command and requires exit 0; any other exit is `KeptRefFailed` with git's stderr. */
 const succeeded = (run: RunGit, cwd: string, args: ReadonlyArray<string>) =>
   Effect.flatMap(run(cwd, args), (output) =>
-    output.exitCode === successExit ? Effect.succeed(output) : Effect.fail(refFailed(args, output, output.stderr)),
+    output.exitCode === successExit
+      ? Effect.succeed(output)
+      : Effect.fail(refFailed(args, output, output.stderr)),
   )
 
 /** A ref command that did not do its work. */
-const refFailed = (args: ReadonlyArray<string>, output: GitOutput, detail: string) =>
-  new KeptRefFailed({ args, exitCode: output.exitCode, detail })
+const refFailed = (
+  args: ReadonlyArray<string>,
+  output: GitOutput,
+  detail: string,
+) => new KeptRefFailed({ args, exitCode: output.exitCode, detail })
 
 /**
  * The refs under `prefix`; see {@link listingWith}, whose listing this is.
  */
-const listedWith = (run: RunGit, identity: RecordedGitIdentity, prefix: string) =>
-  Effect.map(listingWith(run, identity, prefix), (read) => read.listing)
+const listedWith = (
+  run: RunGit,
+  identity: RecordedGitIdentity,
+  prefix: string,
+) => Effect.map(listingWith(run, identity, prefix), (read) => read.listing)
 
 /** A listing and whether the repository keeps its refs on the files backend, where refs are loose files. */
 interface ListingRead {
@@ -270,20 +326,39 @@ interface ListingRead {
  * `KeptRefFailed`, git not starting keeps its `GitCommandFailed`, and
  * loose refs that cannot be read are `LooseRefsUnreadable`.
  */
-const listingWith = (run: RunGit, identity: RecordedGitIdentity, prefix: string) =>
+const listingWith = (
+  run: RunGit,
+  identity: RecordedGitIdentity,
+  prefix: string,
+) =>
   Effect.gen(function* () {
     const incomplete = listingGap(yield* refFormatOf(run, identity))
     const onFiles = Option.isNone(incomplete)
-    const loose = onFiles ? yield* readLooseRefNames(identity.commonDir, prefix) : []
+    const loose = onFiles
+      ? yield* readLooseRefNames(identity.commonDir, prefix)
+      : []
     const args = keptRefArgs.listRefs(prefix)
     const output = yield* succeeded(run, identity.path, args)
-    const named = yield* Effect.mapError(Effect.fromResult(decodeRefListing(output.stdout)), (issue) =>
-      refFailed(args, output, issue.reason),
+    const named = yield* Effect.mapError(
+      Effect.fromResult(decodeRefListing(output.stdout)),
+      (issue) => refFailed(args, output, issue.reason),
     )
-    const listed = yield* Effect.forEach(named, (entry) => lookedUpEntry(run, identity.path, entry))
-    const refNames = yield* Effect.filter(unlistedLooseNames(listed, loose), (name) => isRefName(run, identity.path, name))
-    const resolved = Arr.getSomes(yield* Effect.forEach(refNames, (name) => resolvedByName(run, identity.path, name)))
-    const listing = { entries: withUnresolvedRefs(Arr.appendAll(listed, resolved), refNames), incomplete } satisfies KeptRefListing
+    const listed = yield* Effect.forEach(named, (entry) =>
+      lookedUpEntry(run, identity.path, entry),
+    )
+    const refNames = yield* Effect.filter(
+      unlistedLooseNames(listed, loose),
+      (name) => isRefName(run, identity.path, name),
+    )
+    const resolved = Arr.getSomes(
+      yield* Effect.forEach(refNames, (name) =>
+        resolvedByName(run, identity.path, name),
+      ),
+    )
+    const listing = {
+      entries: withUnresolvedRefs(Arr.appendAll(listed, resolved), refNames),
+      incomplete,
+    } satisfies KeptRefListing
     return { listing, onFiles } satisfies ListingRead
   })
 
@@ -295,10 +370,16 @@ const listingWith = (run: RunGit, identity: RecordedGitIdentity, prefix: string)
  * that id (dogfood-8a4 F1); otherwise `ListedRef` with the tree its own
  * commit records ({@link ownCommitTree}).
  */
-const lookedUpEntry = (run: RunGit, cwd: string, named: NamedRef): Effect.Effect<KeptRefEntry, KeptRefFailed | GitCommandFailed> =>
+const lookedUpEntry = (
+  run: RunGit,
+  cwd: string,
+  named: NamedRef,
+): Effect.Effect<KeptRefEntry, KeptRefFailed | GitCommandFailed> =>
   Effect.map(
     Effect.flatMap(objectPresent(run, cwd, named.object), (present) =>
-      present ? Effect.map(ownCommitTree(run, cwd, named.object), Option.some) : Effect.succeed(Option.none<Option.Option<Revision>>()),
+      present
+        ? Effect.map(ownCommitTree(run, cwd, named.object), Option.some)
+        : Effect.succeed(Option.none<Option.Option<Revision>>()),
     ),
     (found) => entryOfNamed(named, found),
   )
@@ -328,10 +409,12 @@ const objectPresent = (run: RunGit, cwd: string, object: Revision) => {
  * commit whose tree object is missing keeps it (dogfood-8a4 F2).
  */
 const ownCommitTree = (run: RunGit, cwd: string, object: Revision) =>
-  Effect.flatMap(verified(run, cwd, keptRefArgs.resolveCommit(object)), (commit) =>
-    Option.exists(commit, (id) => id === object)
-      ? Effect.map(recordedTree(run, cwd, object), Option.some)
-      : Effect.succeed(Option.none<Revision>()),
+  Effect.flatMap(
+    verified(run, cwd, keptRefArgs.resolveCommit(object)),
+    (commit) =>
+      Option.exists(commit, (id) => id === object)
+        ? Effect.map(recordedTree(run, cwd, object), Option.some)
+        : Effect.succeed(Option.none<Revision>()),
   )
 
 /**
@@ -347,7 +430,10 @@ const ownCommitTree = (run: RunGit, cwd: string, object: Revision) =>
 const recordedTree = (run: RunGit, cwd: string, commit: Revision) => {
   const args = keptRefArgs.recordedTree(commit)
   return Effect.flatMap(succeeded(run, cwd, args), (output) =>
-    Effect.mapError(Effect.fromResult(decodeRevParseRevision(output.stdout)), (issue) => refFailed(args, output, issue.message)),
+    Effect.mapError(
+      Effect.fromResult(decodeRevParseRevision(output.stdout)),
+      (issue) => refFailed(args, output, issue.message),
+    ),
   )
 }
 
@@ -364,10 +450,13 @@ const verified = (run: RunGit, cwd: string, args: ReadonlyArray<string>) =>
     output.exitCode === unresolvedExit
       ? Effect.succeed(Option.none<Revision>())
       : output.exitCode === successExit
-        ? Effect.mapBoth(Effect.fromResult(decodeRevParseRevision(output.stdout)), {
-            onFailure: (issue) => refFailed(args, output, issue.message),
-            onSuccess: (object) => Option.some(object),
-          })
+        ? Effect.mapBoth(
+            Effect.fromResult(decodeRevParseRevision(output.stdout)),
+            {
+              onFailure: (issue) => refFailed(args, output, issue.message),
+              onSuccess: (object) => Option.some(object),
+            },
+          )
         : Effect.fail(refFailed(args, output, output.stderr)),
   )
 
@@ -389,7 +478,12 @@ const exactObject = (run: RunGit, cwd: string, name: string) => {
       ? Effect.succeed(Option.none<Revision>())
       : output.exitCode === successExit
         ? Effect.map(objectOf(run, cwd, name), Option.some)
-        : storedButUnresolved(run, cwd, name, refFailed(args, output, output.stderr)),
+        : storedButUnresolved(
+            run,
+            cwd,
+            name,
+            refFailed(args, output, output.stderr),
+          ),
   )
 }
 
@@ -397,7 +491,10 @@ const exactObject = (run: RunGit, cwd: string, name: string) => {
 const objectOf = (run: RunGit, cwd: string, name: string) => {
   const args = keptRefArgs.refObject(name)
   return Effect.flatMap(succeeded(run, cwd, args), (output) =>
-    Effect.mapError(Effect.fromResult(decodeRevParseRevision(output.stdout)), (issue) => refFailed(args, output, issue.message)),
+    Effect.mapError(
+      Effect.fromResult(decodeRevParseRevision(output.stdout)),
+      (issue) => refFailed(args, output, issue.message),
+    ),
   )
 }
 
@@ -415,9 +512,16 @@ const storedExit = 0
  * unresolved (none) and the listing goes on. Any other answer keeps the
  * failure `failed`, so the listing fails rather than guess.
  */
-const storedButUnresolved = (run: RunGit, cwd: string, name: string, failed: KeptRefFailed) =>
+const storedButUnresolved = (
+  run: RunGit,
+  cwd: string,
+  name: string,
+  failed: KeptRefFailed,
+) =>
   Effect.flatMap(run(cwd, keptRefArgs.refStored(name)), (output) =>
-    output.exitCode === storedExit ? Effect.succeed(Option.none<Revision>()) : Effect.fail(failed),
+    output.exitCode === storedExit
+      ? Effect.succeed(Option.none<Revision>())
+      : Effect.fail(failed),
   )
 
 /**
@@ -432,8 +536,14 @@ const resolvedByName = (run: RunGit, cwd: string, name: string) =>
   Effect.gen(function* () {
     const object = yield* exactObject(run, cwd, name)
     if (Option.isNone(object)) return Option.none<ListedRef>()
-    const commit = yield* verified(run, cwd, keptRefArgs.resolveCommit(object.value))
-    const tree = Option.isSome(commit) ? Option.some(yield* recordedTree(run, cwd, commit.value)) : Option.none<Revision>()
+    const commit = yield* verified(
+      run,
+      cwd,
+      keptRefArgs.resolveCommit(object.value),
+    )
+    const tree = Option.isSome(commit)
+      ? Option.some(yield* recordedTree(run, cwd, commit.value))
+      : Option.none<Revision>()
     return resolvedLooseRef(name, object.value, tree)
   })
 
@@ -451,7 +561,10 @@ const invalidNameExit = 1
  * the repository's own config ({@link configuredStorage}). A failed run is
  * `KeptRefFailed`, so the listing fails rather than pass as complete.
  */
-const refFormatOf = (run: RunGit, identity: RecordedGitIdentity): Effect.Effect<Option.Option<string>, KeptRefFailed | GitCommandFailed> => {
+const refFormatOf = (
+  run: RunGit,
+  identity: RecordedGitIdentity,
+): Effect.Effect<Option.Option<string>, KeptRefFailed | GitCommandFailed> => {
   const args = keptRefArgs.refFormat
   return Effect.flatMap(succeeded(run, identity.path, args), (output) =>
     Option.match(decodeRefFormat(output.stdout), {
@@ -503,11 +616,15 @@ const isRefName = (run: RunGit, cwd: string, name: string) => {
 }
 
 /** Why a listing failed, in words. */
-const unlistedReason = (failure: KeptRefFailed | GitCommandFailed | LooseRefsUnreadable): string =>
+const unlistedReason = (
+  failure: KeptRefFailed | GitCommandFailed | LooseRefsUnreadable,
+): string =>
   Match.valueTags(failure, {
-    KeptRefFailed: (failed) => `${Arr.join(failed.args, " ")}: ${failed.detail}`,
+    KeptRefFailed: (failed) =>
+      `${Arr.join(failed.args, " ")}: ${failed.detail}`,
     GitCommandFailed: (failed) => `git did not run: ${failed.stderr}`,
-    LooseRefsUnreadable: (failed) => `${failed.path} could not be read: ${failed.reason}`,
+    LooseRefsUnreadable: (failed) =>
+      `${failed.path} could not be read: ${failed.reason}`,
   })
 
 /**
@@ -528,18 +645,33 @@ const unlistedReason = (failure: KeptRefFailed | GitCommandFailed | LooseRefsUnr
  * the prefix after normalization ({@link liesUnder}) is never deleted and
  * is returned too.
  */
-const removedWith = (run: RunGit, identity: RecordedGitIdentity, sessionId: SessionId) => {
+const removedWith = (
+  run: RunGit,
+  identity: RecordedGitIdentity,
+  sessionId: SessionId,
+) => {
   const prefix = sessionRefPrefix(sessionId)
   return Effect.matchEffect(listingWith(run, identity, prefix), {
     onFailure: () => Effect.succeed([prefix]),
     onSuccess: ({ listing, onFiles }) =>
       Effect.gen(function* () {
         const listedRefs = Arr.map(listing.entries, (entry) => entry.ref)
-        if (!(yield* atRecordedRefRoot(run, identity))) return Arr.isArrayNonEmpty(listedRefs) ? listedRefs : [prefix]
-        if (onFiles && (yield* throughSymbolicLink(identity.commonDir, listedRefs))) return listedRefs
-        const inside = Arr.filter(listing.entries, (entry) => liesUnder(prefix, entry.ref))
+        if (!(yield* atRecordedRefRoot(run, identity)))
+          return Arr.isArrayNonEmpty(listedRefs) ? listedRefs : [prefix]
+        if (
+          onFiles &&
+          (yield* throughSymbolicLink(identity.commonDir, listedRefs))
+        )
+          return listedRefs
+        const inside = Arr.filter(listing.entries, (entry) =>
+          liesUnder(prefix, entry.ref),
+        )
         const outside = Arr.filter(listedRefs, (ref) => !liesUnder(prefix, ref))
-        const failed = Arr.getSomes(yield* Effect.forEach(inside, (entry) => deleted(run, identity, entry)))
+        const failed = Arr.getSomes(
+          yield* Effect.forEach(inside, (entry) =>
+            deleted(run, identity, entry),
+          ),
+        )
         return Arr.appendAll(failed, outside)
       }),
   })
@@ -563,12 +695,14 @@ const atRecordedRefRoot = (run: RunGit, identity: RecordedGitIdentity) =>
     Effect.gen(function* () {
       const args = keptRefArgs.commonDir
       const output = yield* succeeded(run, identity.path, args)
-      const reported = yield* Effect.mapError(Effect.fromResult(decodeRevParsePath(output.stdout)), (issue) =>
-        refFailed(args, output, issue.message),
+      const reported = yield* Effect.mapError(
+        Effect.fromResult(decodeRevParsePath(output.stdout)),
+        (issue) => refFailed(args, output, issue.message),
       )
       if (!namesAsWritten(identity.commonDir, reported)) return false
       return yield* Option.match(yield* readCommonDirFile(identity.gitDir), {
-        onNone: () => Effect.succeed(namesAsWritten(identity.commonDir, identity.gitDir)),
+        onNone: () =>
+          Effect.succeed(namesAsWritten(identity.commonDir, identity.gitDir)),
         onSome: (text) =>
           Option.match(decodeCommonDirFile(text), {
             onNone: () => Effect.succeed(false),
@@ -592,10 +726,16 @@ const atRecordedRefRoot = (run: RunGit, identity: RecordedGitIdentity) =>
  * refusing it would refuse every linked worktree. No other relative text
  * is accepted.
  */
-const commonDirFileNamesRecorded = (identity: RecordedGitIdentity, written: string) =>
+const commonDirFileNamesRecorded = (
+  identity: RecordedGitIdentity,
+  written: string,
+) =>
   written === linkedCommonDirText
     ? isLinkedGitDirOf(identity.commonDir, identity.gitDir)
-      ? allPlainDirectories([`${identity.commonDir}/${worktreesDirectory}`, identity.gitDir])
+      ? allPlainDirectories([
+          `${identity.commonDir}/${worktreesDirectory}`,
+          identity.gitDir,
+        ])
       : Effect.succeed(false)
     : Effect.succeed(namesAsWritten(identity.commonDir, written))
 
@@ -607,10 +747,16 @@ const commonDirFileNamesRecorded = (identity: RecordedGitIdentity, written: stri
  * read counts as one, so the close refuses rather than guess.
  */
 const throughSymbolicLink = (commonDir: string, refs: ReadonlyArray<string>) =>
-  Effect.match(anySymbolicLink(commonDir, Arr.appendAll(guardedDirectoriesOf(refs), reflogDirectoriesOf(refs))), {
-    onFailure: () => true,
-    onSuccess: (linked) => linked,
-  })
+  Effect.match(
+    anySymbolicLink(
+      commonDir,
+      Arr.appendAll(guardedDirectoriesOf(refs), reflogDirectoriesOf(refs)),
+    ),
+    {
+      onFailure: () => true,
+      onSuccess: (linked) => linked,
+    },
+  )
 
 /**
  * Deletes one ref itself, a symbolic ref included and never the ref it
@@ -619,12 +765,21 @@ const throughSymbolicLink = (commonDir: string, refs: ReadonlyArray<string>) =>
  * unresolved one with no id, with no old value. Its name when the
  * deletion failed, none when it is gone.
  */
-const deleted = (run: RunGit, identity: RecordedGitIdentity, entry: KeptRefEntry) =>
+const deleted = (
+  run: RunGit,
+  identity: RecordedGitIdentity,
+  entry: KeptRefEntry,
+) =>
   Effect.match(
-    Effect.flatMap(deletionArgs(run, identity.path, entry), (args) => run(identity.path, args)),
+    Effect.flatMap(deletionArgs(run, identity.path, entry), (args) =>
+      run(identity.path, args),
+    ),
     {
       onFailure: () => Option.some(entry.ref),
-      onSuccess: (output) => (output.exitCode === successExit ? Option.none() : Option.some(entry.ref)),
+      onSuccess: (output) =>
+        output.exitCode === successExit
+          ? Option.none()
+          : Option.some(entry.ref),
     },
   )
 
@@ -648,11 +803,13 @@ const deleted = (run: RunGit, identity: RecordedGitIdentity, entry: KeptRefEntry
  */
 const deletionArgs = (run: RunGit, cwd: string, entry: KeptRefEntry) =>
   Match.valueTags(entry, {
-    ListedRef: (listed) => checkedDeletionArgs(run, cwd, listed.ref, listed.object),
+    ListedRef: (listed) =>
+      checkedDeletionArgs(run, cwd, listed.ref, listed.object),
     UnresolvedRef: (unresolved) =>
       Option.match(unresolved.object, {
         onNone: () => Effect.succeed(keptRefArgs.deleteItself(unresolved.ref)),
-        onSome: (object) => checkedDeletionArgs(run, cwd, unresolved.ref, object),
+        onSome: (object) =>
+          checkedDeletionArgs(run, cwd, unresolved.ref, object),
       }),
   })
 
@@ -667,7 +824,12 @@ const deletionArgs = (run: RunGit, cwd: string, entry: KeptRefEntry) =>
  * refuses any old value for it. Any other exit of `symbolic-ref` fails the
  * deletion.
  */
-const checkedDeletionArgs = (run: RunGit, cwd: string, ref: string, object: Revision) => {
+const checkedDeletionArgs = (
+  run: RunGit,
+  cwd: string,
+  ref: string,
+  object: Revision,
+) => {
   const args = keptRefArgs.symbolicTarget(ref)
   return Effect.flatMap(run(cwd, args), (output) =>
     output.exitCode === successExit

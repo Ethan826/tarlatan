@@ -8,7 +8,8 @@ import { ownerFindings } from "./handoff-steps.ts"
 import type { Harness } from "./session-harness.ts"
 
 /** `review --waive` without `--attest`. */
-export const unattestedReview = (harness: Harness) => review(harness.context, { waive: true, attest: false })
+export const unattestedReview = (harness: Harness) =>
+  review(harness.context, { waive: true, attest: false })
 
 /** `correct` of the owner's findings without `--attest`. */
 export const unattestedCorrect = (harness: Harness) =>
@@ -17,7 +18,8 @@ export const unattestedCorrect = (harness: Harness) =>
   )
 
 /** `review --waive --attest`. */
-export const attestedReview = (harness: Harness) => review(harness.context, { waive: true, attest: true })
+export const attestedReview = (harness: Harness) =>
+  review(harness.context, { waive: true, attest: true })
 
 /** `correct --attest` of the owner's findings. */
 export const attestedCorrect = (harness: Harness) =>
@@ -26,4 +28,5 @@ export const attestedCorrect = (harness: Harness) =>
   )
 
 /** `session close --finished --attest`. */
-export const attestedClose = (harness: Harness) => closeFinished(harness.context, { note: "", attest: true })
+export const attestedClose = (harness: Harness) =>
+  closeFinished(harness.context, { note: "", attest: true })

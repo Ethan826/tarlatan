@@ -12,17 +12,41 @@
 // M09, option a).
 import { Effect, Match, Option, Result } from "effect"
 import { WorktreeCreated } from "../domain/events.ts"
-import { noAttributeAllowance, type AttributeAllowance } from "../domain/attributes.ts"
+import {
+  noAttributeAllowance,
+  type AttributeAllowance,
+} from "../domain/attributes.ts"
 import type { Revision } from "../domain/ids.ts"
 import type { IdentityRead, WorktreeDirectory } from "../domain/worktree.ts"
-import { GitCommandFailed, GitOutputUndecodable, supervisorBranch } from "../domain/worktree.ts"
+import {
+  GitCommandFailed,
+  GitOutputUndecodable,
+  supervisorBranch,
+} from "../domain/worktree.ts"
 import { checkWorktree } from "../features/worktree-check.ts"
 import { checkCreated } from "../features/worktree-created.ts"
-import { refuseExistingBranch, refuseExistingPath, requireAbsolute } from "../features/worktree-precheck.ts"
-import { decodeIdentityRun, decodeRevParseLine, decodeRevParsePath, decodeRevParseRevision } from "../format/rev-parse.ts"
+import {
+  refuseExistingBranch,
+  refuseExistingPath,
+  requireAbsolute,
+} from "../features/worktree-precheck.ts"
+import {
+  decodeIdentityRun,
+  decodeRevParseLine,
+  decodeRevParsePath,
+  decodeRevParseRevision,
+} from "../format/rev-parse.ts"
 import { decodeWorktreeList } from "../format/worktree-list.ts"
 import { statOf } from "../runtime/file-paths.ts"
-import { cleanGitWith, pinnedGitWith, startGit, type GitOutput, type PinGit, type RunGit, type StartGit } from "../runtime/git.ts"
+import {
+  cleanGitWith,
+  pinnedGitWith,
+  startGit,
+  type GitOutput,
+  type PinGit,
+  type RunGit,
+  type StartGit,
+} from "../runtime/git.ts"
 import {
   addWorktreeWith,
   listWorktreesWith,
@@ -33,7 +57,10 @@ import {
   revParseArgs,
   worktreeListArgs,
 } from "../runtime/worktree.ts"
-import { readDirectoryWith, type DirectoryReading } from "../runtime/worktree-directory.ts"
+import {
+  readDirectoryWith,
+  type DirectoryReading,
+} from "../runtime/worktree-directory.ts"
 import { checkAttributeSourcesWith } from "./attribute-sources.ts"
 
 /** What creating the supervisor worktree needs (design "Creation"). */
@@ -95,7 +122,9 @@ export interface WorktreeProgram {
 }
 
 /** A decoder of one command's output, as Format provides them. */
-type OutputDecoder<Value> = (text: string) => Result.Result<Value, { readonly message: string }>
+type OutputDecoder<Value> = (
+  text: string,
+) => Result.Result<Value, { readonly message: string }>
 
 /**
  * {@link WorktreeProgram.createWorktree} over an injected git runner and
@@ -109,25 +138,42 @@ type OutputDecoder<Value> = (text: string) => Result.Result<Value, { readonly me
  * (Features). The recorded `path` is git's top level, the form `git
  * worktree list` prints.
  */
-export const createWorktreeWith = (run: RunGit, allowance: AttributeAllowance) =>
+export const createWorktreeWith = (
+  run: RunGit,
+  allowance: AttributeAllowance,
+) =>
   Effect.fn("createWorktree")(function* (request: WorktreeRequest) {
     const path = yield* Effect.fromResult(requireAbsolute(request.path))
     const branch = supervisorBranch(request.name)
     const base = yield* baseOf(run, request)
     const commonDir = yield* ownerCommonDir(run, request.ownerCheckout)
-    yield* checkAttributeSourcesWith(run, allowance)({ cwd: request.ownerCheckout, commonDir }, base)
+    yield* checkAttributeSourcesWith(run, allowance)(
+      { cwd: request.ownerCheckout, commonDir },
+      base,
+    )
     const probe = yield* probeBranchWith(run)(request.ownerCheckout, branch)
     yield* Effect.fromResult(refuseExistingBranch(branch, probe))
     yield* Effect.fromResult(refuseExistingPath(path, yield* statOf(path)))
     yield* addWorktreeWith(run)(request.ownerCheckout, { branch, path, base })
     const added = yield* readAddedWith(run)(path)
     const found = yield* Effect.all({
-      toplevel: decoded(decodeRevParsePath, added.toplevel, revParseArgs.toplevel),
+      toplevel: decoded(
+        decodeRevParsePath,
+        added.toplevel,
+        revParseArgs.toplevel,
+      ),
       headRef: decoded(decodeRevParseLine, added.headRef, revParseArgs.headRef),
     })
-    yield* Effect.fromResult(checkCreated({ resolvedPath: added.resolvedPath, branch }, found))
+    yield* Effect.fromResult(
+      checkCreated({ resolvedPath: added.resolvedPath, branch }, found),
+    )
     const identity = yield* identityOf(added)
-    return new WorktreeCreated({ path: found.toplevel, branch, base, ...identity })
+    return new WorktreeCreated({
+      path: found.toplevel,
+      branch,
+      base,
+      ...identity,
+    })
   })
 
 /**
@@ -143,7 +189,11 @@ export const createWorktreeWith = (run: RunGit, allowance: AttributeAllowance) =
  * `commonDir` (plan B11d) and runs in the supervisor worktree, so its
  * `config.worktree` applies, against the recorded base.
  */
-export const identifyWorktreeWith = (run: RunGit, pinTo: PinGit, allowance: AttributeAllowance) =>
+export const identifyWorktreeWith = (
+  run: RunGit,
+  pinTo: PinGit,
+  allowance: AttributeAllowance,
+) =>
   Effect.fn("identifyWorktree")(function* (worktree: WorktreeCreated) {
     const text = yield* listWorktreesWith(run)(worktree.commonDir)
     const entries = yield* Effect.fromResult(
@@ -151,9 +201,14 @@ export const identifyWorktreeWith = (run: RunGit, pinTo: PinGit, allowance: Attr
     )
     const reading = yield* readDirectoryWith(run)(worktree.path)
     const directory = yield* directoryOf(reading)
-    const entry = yield* Effect.fromResult(checkWorktree(worktree, entries, directory))
+    const entry = yield* Effect.fromResult(
+      checkWorktree(worktree, entries, directory),
+    )
     const site = { cwd: worktree.path, commonDir: worktree.commonDir }
-    yield* checkAttributeSourcesWith(pinTo(worktree), allowance)(site, worktree.base)
+    yield* checkAttributeSourcesWith(pinTo(worktree), allowance)(
+      site,
+      worktree.base,
+    )
     return entry
   })
 
@@ -184,7 +239,10 @@ export const worktreeProgramWith =
  * option A holds unchanged until configuration supplies a target's lines
  * (decision M09, option a).
  */
-export const worktreeProgram = worktreeProgramWith(startGit, noAttributeAllowance)
+export const worktreeProgram = worktreeProgramWith(
+  startGit,
+  noAttributeAllowance,
+)
 
 /** The start revision, or the owner's `rev-parse HEAD` read and decoded. */
 const baseOf = (run: RunGit, request: WorktreeRequest) =>
@@ -206,18 +264,31 @@ const ownerCommonDir = (run: RunGit, ownerCheckout: string) =>
   )
 
 /** One raw read decoded, or the typed failure naming its command. */
-const decoded = <Value>(decode: OutputDecoder<Value>, text: string, args: ReadonlyArray<string>) =>
-  Effect.fromResult(Result.mapError(decode(text), undecodable(args)))
+const decoded = <Value>(
+  decode: OutputDecoder<Value>,
+  text: string,
+  args: ReadonlyArray<string>,
+) => Effect.fromResult(Result.mapError(decode(text), undecodable(args)))
 
 /** The two identity reads decoded as absolute paths. */
-const identityOf = (raw: { readonly gitDir: string; readonly commonDir: string }) =>
+const identityOf = (raw: {
+  readonly gitDir: string
+  readonly commonDir: string
+}) =>
   Effect.all({
     gitDir: decoded(decodeRevParsePath, raw.gitDir, revParseArgs.gitDir),
-    commonDir: decoded(decodeRevParsePath, raw.commonDir, revParseArgs.commonDir),
+    commonDir: decoded(
+      decodeRevParsePath,
+      raw.commonDir,
+      revParseArgs.commonDir,
+    ),
   })
 
 /** The two identity runs decoded (Format) for Features to judge. */
-const identityRunsOf = (runs: { readonly gitDir: GitOutput; readonly commonDir: GitOutput }) =>
+const identityRunsOf = (runs: {
+  readonly gitDir: GitOutput
+  readonly commonDir: GitOutput
+}) =>
   Effect.all({
     gitDir: completedRead(runs.gitDir, revParseArgs.gitDir),
     commonDir: completedRead(runs.commonDir, revParseArgs.commonDir),
@@ -230,13 +301,21 @@ const identityRunsOf = (runs: { readonly gitDir: GitOutput; readonly commonDir: 
  */
 const completedRead = (run: GitOutput, args: ReadonlyArray<string>) =>
   Effect.flatMap(
-    Effect.fromResult(Result.mapError(decodeIdentityRun(run), undecodable(args))),
+    Effect.fromResult(
+      Result.mapError(decodeIdentityRun(run), undecodable(args)),
+    ),
     (read): Effect.Effect<IdentityRead, GitCommandFailed> =>
       Match.valueTags(read, {
         IdentityPrinted: Effect.succeed,
         IdentityNoRepository: Effect.succeed,
         IdentityUnread: (unread) =>
-          Effect.fail(new GitCommandFailed({ args, exitCode: Option.some(unread.exitCode), stderr: unread.stderr })),
+          Effect.fail(
+            new GitCommandFailed({
+              args,
+              exitCode: Option.some(unread.exitCode),
+              stderr: unread.stderr,
+            }),
+          ),
       }),
   )
 
@@ -248,5 +327,6 @@ const directoryOf = (reading: DirectoryReading) =>
   )
 
 /** Output a decoder refused, as a typed failure naming the command. */
-const undecodable = (args: ReadonlyArray<string>) => (issue: { readonly message: string }) =>
-  new GitOutputUndecodable({ args, reason: issue.message })
+const undecodable =
+  (args: ReadonlyArray<string>) => (issue: { readonly message: string }) =>
+    new GitOutputUndecodable({ args, reason: issue.message })

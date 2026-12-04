@@ -35,12 +35,14 @@ export interface PeriodRef {
 const isCanceled = (snapshot: LedgerSnapshot, seq: LedgerSeq) =>
   Arr.some(
     snapshot.entries,
-    (entry) => Schema.is(SpendDownCanceled)(entry.row) && entry.row.spendDownSeq === seq,
+    (entry) =>
+      Schema.is(SpendDownCanceled)(entry.row) && entry.row.spendDownSeq === seq,
   )
 
 /** Whether `spendDown` loosens: its level is above `100 - reserve`. */
 const loosens = (spendDown: SpendDown, policy: Policy) =>
-  spendDown.levelPercent > defaultCap(policy, spendDown.provider)(spendDown.window)
+  spendDown.levelPercent >
+  defaultCap(policy, spendDown.provider)(spendDown.window)
 
 /** Whether a loosening spend-down's period reset time has been reached. */
 const pastReset = (period: PeriodRef, now: number) =>
@@ -91,10 +93,20 @@ export const capFor =
     policy: Policy,
   ) =>
   (window: Window): number =>
-    Option.match(activeSpendDown(snapshot, provider, window, periodOf(window), now, policy), {
-      onNone: () => defaultCap(policy, provider)(window),
-      onSome: (spendDown) => spendDown.levelPercent,
-    })
+    Option.match(
+      activeSpendDown(
+        snapshot,
+        provider,
+        window,
+        periodOf(window),
+        now,
+        policy,
+      ),
+      {
+        onNone: () => defaultCap(policy, provider)(window),
+        onSome: (spendDown) => spendDown.levelPercent,
+      },
+    )
 
 /** Whether rule 2 is skipped for the window: only under a loosening spend-down. */
 export const skipsAllocations = (
@@ -105,8 +117,9 @@ export const skipsAllocations = (
   now: number,
   policy: Policy,
 ): boolean =>
-  Option.exists(activeSpendDown(snapshot, provider, window, period, now, policy), (spendDown) =>
-    loosens(spendDown, policy),
+  Option.exists(
+    activeSpendDown(snapshot, provider, window, period, now, policy),
+    (spendDown) => loosens(spendDown, policy),
   )
 
 /**

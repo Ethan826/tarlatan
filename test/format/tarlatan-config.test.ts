@@ -9,9 +9,17 @@ import { Array as Arr, Formatter, Option, Result, String } from "effect"
 import { waxwingRootLine } from "../../src/domain/attributes.ts"
 import { Clients } from "../../src/domain/clients.ts"
 import { Roles } from "../../src/domain/roles.ts"
-import { ConfigUndecodable, decodeTarlatanConfig, type TarlatanConfig, ledgerDirOf } from "../../src/format/tarlatan-config.ts"
+import {
+  ConfigUndecodable,
+  decodeTarlatanConfig,
+  type TarlatanConfig,
+  ledgerDirOf,
+} from "../../src/format/tarlatan-config.ts"
 
-const pins = { [Clients.Claude]: "2.1.328 (Claude Code)", [Clients.Codex]: "codex-cli 0.170.0" }
+const pins = {
+  [Clients.Claude]: "2.1.328 (Claude Code)",
+  [Clients.Codex]: "codex-cli 0.170.0",
+}
 
 const file = (overrides: Record<string, unknown> = {}) => ({
   projectId: "tarlatan",
@@ -37,10 +45,19 @@ const refused = (value: unknown) => {
 }
 
 /** A command of `length` letters. */
-const commandOf = (length: number) => Arr.join(Arr.makeBy(length, () => "a"), "")
+const commandOf = (length: number) =>
+  Arr.join(
+    Arr.makeBy(length, () => "a"),
+    "",
+  )
 
 /** Valid check commands, using every character the rule allows. */
-const validCommands = ["bun run verify", "bun run test -- test/a_b.ts", "make check PORT=8080 user@host:/x+y", commandOf(200)]
+const validCommands = [
+  "bun run verify",
+  "bun run test -- test/a_b.ts",
+  "make check PORT=8080 user@host:/x+y",
+  commandOf(200),
+]
 
 /** Each entry the decoder refuses on its own (dogfood-3b). */
 const malformedCommands = [
@@ -60,17 +77,28 @@ const malformedCommands = [
 ]
 
 const keepsCheckCommands = () => {
-  expect(Result.map(decoded(file({ checkCommands: validCommands })), (config) => config.checkCommands)).toEqual(
-    Result.succeed(validCommands),
+  expect(
+    Result.map(
+      decoded(file({ checkCommands: validCommands })),
+      (config) => config.checkCommands,
+    ),
+  ).toEqual(Result.succeed(validCommands))
+  expect(
+    Result.map(
+      decoded(file({ checkCommands: [] })),
+      (config) => config.checkCommands,
+    ),
+  ).toEqual(Result.succeed([]))
+  expect(Result.map(decoded(file()), (config) => config.checkCommands)).toEqual(
+    Result.succeed([]),
   )
-  expect(Result.map(decoded(file({ checkCommands: [] })), (config) => config.checkCommands)).toEqual(Result.succeed([]))
-  expect(Result.map(decoded(file()), (config) => config.checkCommands)).toEqual(Result.succeed([]))
 }
 
 /** Requires that decoding with `commands` fails with `ConfigUndecodable` whose reason names `named`. */
 const refusedNaming = (commands: ReadonlyArray<string>, named: string) => {
   const reason = Result.match(decoded(file({ checkCommands: commands })), {
-    onSuccess: () => expect.unreachable(`${Formatter.formatJson(named)} decodes`),
+    onSuccess: () =>
+      expect.unreachable(`${Formatter.formatJson(named)} decodes`),
     onFailure: (failure) => failure.reason,
   })
   expect(reason).toContain(`the check command ${Formatter.formatJson(named)} `)
@@ -83,11 +111,18 @@ const refusesEachMalformedCommand = () => {
 }
 
 const refusesDuplicateCommand = () => {
-  refusedNaming(["bun run verify", "bun run test", "bun run verify"], "bun run verify")
+  refusedNaming(
+    ["bun run verify", "bun run test", "bun run verify"],
+    "bun run verify",
+  )
 }
 
 /** `text` repeated `count` times. */
-const repeated = (text: string, count: number) => Arr.join(Arr.makeBy(count, () => text), "")
+const repeated = (text: string, count: number) =>
+  Arr.join(
+    Arr.makeBy(count, () => text),
+    "",
+  )
 
 /**
  * The configuration file's text with the check commands `bun run verify`
@@ -110,7 +145,9 @@ const refusedAsKind = (entry: string, kind: string) => {
     onSuccess: () => expect.unreachable(`the entry of kind ${kind} decodes`),
     onFailure: (failure) => failure.reason,
   })
-  expect(reason).toContain(`the check command at index 1 is ${kind}, not a string`)
+  expect(reason).toContain(
+    `the check command at index 1 is ${kind}, not a string`,
+  )
   expect(String.length(reason)).toBeLessThan(400)
 }
 
@@ -156,42 +193,91 @@ describe("decodeTarlatanConfig", () => {
     })
   })
 
-  it("keeps the configured check commands in order, and none when the key is absent", keepsCheckCommands)
+  it(
+    "keeps the configured check commands in order, and none when the key is absent",
+    keepsCheckCommands,
+  )
 
-  it("refuses each malformed check command, with a reason that names it", refusesEachMalformedCommand)
+  it(
+    "refuses each malformed check command, with a reason that names it",
+    refusesEachMalformedCommand,
+  )
 
   it("refuses a check command listed twice, naming it", refusesDuplicateCommand)
 
-  it("refuses a check command that is not a string, naming its index and kind", refusesNonStringCommand)
+  it(
+    "refuses a check command that is not a string, naming its index and kind",
+    refusesNonStringCommand,
+  )
 
-  it("refuses a deeply nested check command by index and kind, with a short reason", refusesDeeplyNestedCommand)
+  it(
+    "refuses a deeply nested check command by index and kind, with a short reason",
+    refusesDeeplyNestedCommand,
+  )
 
-  it("refuses the check command 1e400 as a number, naming its index", refusesOverflowingNumberCommand)
+  it(
+    "refuses the check command 1e400 as a number, naming its index",
+    refusesOverflowingNumberCommand,
+  )
 
   it("keeps a configured ledger directory and refuses a relative or unnormalized one", () => {
-    expect(Result.map(decoded(file({ ledgerDir: "/ledger" })), (config) => config.ledgerDir)).toEqual(
-      Result.succeed(Option.some("/ledger")),
-    )
+    expect(
+      Result.map(
+        decoded(file({ ledgerDir: "/ledger" })),
+        (config) => config.ledgerDir,
+      ),
+    ).toEqual(Result.succeed(Option.some("/ledger")))
     refused(file({ ledgerDir: "ledger" }))
     refused(file({ ledgerDir: "/a/../ledger" }))
   })
 
   it("refuses estimates: every role reserves the policy's initialEstimate (P5, B10)", () => {
-    refused(file({ estimates: { [Roles.Implementer]: 15, [Roles.Reviewer]: 15, [Roles.Corrector]: 15 } }))
-    refused(file({ estimates: { [Roles.Implementer]: 0, [Roles.Reviewer]: 0, [Roles.Corrector]: 0 } }))
+    refused(
+      file({
+        estimates: {
+          [Roles.Implementer]: 15,
+          [Roles.Reviewer]: 15,
+          [Roles.Corrector]: 15,
+        },
+      }),
+    )
+    refused(
+      file({
+        estimates: {
+          [Roles.Implementer]: 0,
+          [Roles.Reviewer]: 0,
+          [Roles.Corrector]: 0,
+        },
+      }),
+    )
   })
 
   it("puts the ledger in the configured directory, else in <HOME>/.tarlatan", () => {
     const decodedConfig = (value: unknown): TarlatanConfig =>
-      Result.getOrElse(decoded(value), () => expect.unreachable("the file decodes"))
-    expect(ledgerDirOf(decodedConfig(file({ ledgerDir: "/ledger" })), Option.some("/home/o"))).toEqual(Result.succeed("/ledger"))
-    expect(ledgerDirOf(decodedConfig(file()), Option.some("/home/o"))).toEqual(Result.succeed("/home/o/.tarlatan"))
-    expect(Result.isFailure(ledgerDirOf(decodedConfig(file()), Option.none()))).toBe(true)
-    expect(Result.isFailure(ledgerDirOf(decodedConfig(file()), Option.some("home")))).toBe(true)
+      Result.getOrElse(decoded(value), () =>
+        expect.unreachable("the file decodes"),
+      )
+    expect(
+      ledgerDirOf(
+        decodedConfig(file({ ledgerDir: "/ledger" })),
+        Option.some("/home/o"),
+      ),
+    ).toEqual(Result.succeed("/ledger"))
+    expect(ledgerDirOf(decodedConfig(file()), Option.some("/home/o"))).toEqual(
+      Result.succeed("/home/o/.tarlatan"),
+    )
+    expect(
+      Result.isFailure(ledgerDirOf(decodedConfig(file()), Option.none())),
+    ).toBe(true)
+    expect(
+      Result.isFailure(ledgerDirOf(decodedConfig(file()), Option.some("home"))),
+    ).toBe(true)
   })
 
   it("refuses text that is not JSON", () => {
-    expect(Result.isFailure(decodeTarlatanConfig("{ projectId: tarlatan"))).toBe(true)
+    expect(
+      Result.isFailure(decodeTarlatanConfig("{ projectId: tarlatan")),
+    ).toBe(true)
   })
 
   it("refuses an unknown key at the top level", () => {
@@ -224,14 +310,23 @@ describe("decodeTarlatanConfig", () => {
     refused(file({ attributeAllowance: { rootLines: ["* text=auto"] } }))
     refused(file({ attributeAllowance: { rootLines: ["*.txt filter=evil"] } }))
     refused(file({ attributeAllowance: { rootLines: ["[attr]binary -diff"] } }))
-    refused(file({ attributeAllowance: { rootLines: [waxwingRootLine, waxwingRootLine] } }))
-    refused(file({ attributeAllowance: { rootLines: [`${waxwingRootLine} `] } }))
+    refused(
+      file({
+        attributeAllowance: { rootLines: [waxwingRootLine, waxwingRootLine] },
+      }),
+    )
+    refused(
+      file({ attributeAllowance: { rootLines: [`${waxwingRootLine} `] } }),
+    )
   })
 
   it("keeps no allowance line", () => {
-    expect(Result.map(decoded(file({ attributeAllowance: { rootLines: [] } })), (config) => config.attributeAllowance)).toEqual(
-      Result.succeed({ rootLines: [] }),
-    )
+    expect(
+      Result.map(
+        decoded(file({ attributeAllowance: { rootLines: [] } })),
+        (config) => config.attributeAllowance,
+      ),
+    ).toEqual(Result.succeed({ rootLines: [] }))
   })
 
   it("refuses a missing required key", () => {

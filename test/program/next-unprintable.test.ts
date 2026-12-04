@@ -15,7 +15,10 @@ import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option, Schema, String as Str } from "effect"
 import { Intended } from "../../src/domain/events.ts"
 import { Roles } from "../../src/domain/roles.ts"
-import { OverruleFinding, parseArguments } from "../../src/facade/cli-arguments.ts"
+import {
+  OverruleFinding,
+  parseArguments,
+} from "../../src/facade/cli-arguments.ts"
 import { renderNext, unprintableMark } from "../../src/format/next.ts"
 import { next } from "../../src/program/next.ts"
 import { overrule } from "../../src/program/rulings.ts"
@@ -23,7 +26,11 @@ import { status } from "../../src/program/status.ts"
 import { regularFilePresent } from "../../src/runtime/file-presence.ts"
 import { codexReview } from "../fixtures/clients/codex-events.ts"
 import { afterImplement, eventsWhere, reviewed } from "./handoff-steps.ts"
-import { type Harness, repositoryHarnessMillis, withHarness } from "./session-harness.ts"
+import {
+  type Harness,
+  repositoryHarnessMillis,
+  withHarness,
+} from "./session-harness.ts"
 import { shellArguments } from "./shell-arguments.ts"
 
 /** A finding id holding a line feed. */
@@ -45,12 +52,25 @@ const replacementId = "F\u{fffd}"
 const plainId = "F2"
 
 /** Every id the review records, in its order. */
-const findingIds = [brokenId, escapedLookalikeId, quotedId, surrogateId, replacementId, plainId]
+const findingIds = [
+  brokenId,
+  escapedLookalikeId,
+  quotedId,
+  surrogateId,
+  replacementId,
+  plainId,
+]
 
 /** A review whose findings block records the ids, in that order. */
 const findingsReview = codexReview(
   "Six problems.\n\n```json\n" +
-    JSON.stringify(Arr.map(findingIds, (id) => ({ id, severity: "minor", summary: "About one id." }))) +
+    JSON.stringify(
+      Arr.map(findingIds, (id) => ({
+        id,
+        severity: "minor",
+        summary: "About one id.",
+      })),
+    ) +
     "\n```\n",
 )
 
@@ -60,44 +80,100 @@ const overruleWord = "overrule "
 /** The `overrule` arguments `text` offers: the word of each `overrule` line that is not the unprintable mark. */
 const offeredArguments = (text: string): ReadonlyArray<string> =>
   Arr.map(
-    Arr.filter(Str.split(text, "\n"), (line) => Str.startsWith(overruleWord)(line) && !Str.includes(unprintableMark)(line)),
+    Arr.filter(
+      Str.split(text, "\n"),
+      (line) =>
+        Str.startsWith(overruleWord)(line) &&
+        !Str.includes(unprintableMark)(line),
+    ),
     (line) => line.slice(overruleWord.length, line.lastIndexOf(": ")),
   )
 
 /** `overrule <words> --note <note>` through the CLI's parser, as the owner's shell hands it the words. */
 const parsedOverrule = (words: ReadonlyArray<string>) =>
   Effect.flatMap(
-    Effect.fromResult(parseArguments(["--config", "/etc/tarlatan.json", "overrule", ...words, "--note", "Not a defect."])),
-    (invocation) => Effect.fromOption(Option.liftPredicate(invocation.command, Schema.is(OverruleFinding))),
+    Effect.fromResult(
+      parseArguments([
+        "--config",
+        "/etc/tarlatan.json",
+        "overrule",
+        ...words,
+        "--note",
+        "Not a defect.",
+      ]),
+    ),
+    (invocation) =>
+      Effect.fromOption(
+        Option.liftPredicate(invocation.command, Schema.is(OverruleFinding)),
+      ),
   )
 
 const onlyPlainIdOffered = (harness: Harness) =>
   Effect.gen(function* () {
     yield* afterImplement(harness)
     yield* reviewed(harness, findingsReview)
-    const reviews = Arr.filter(yield* eventsWhere(harness, Schema.is(Intended)), (intent) => intent.step.role === Roles.Reviewer)
+    const reviews = Arr.filter(
+      yield* eventsWhere(harness, Schema.is(Intended)),
+      (intent) => intent.step.role === Roles.Reviewer,
+    )
     const reviewOp = (yield* Effect.fromOption(Arr.last(reviews))).opId
-    const text = renderNext(yield* next({ status: harness.status, stateDir: harness.dir, present: regularFilePresent }))
+    const text = renderNext(
+      yield* next({
+        status: harness.status,
+        stateDir: harness.dir,
+        present: regularFilePresent,
+      }),
+    )
     const lines = Str.split(text, "\n")
-    expect(lines).toContain(`finding ${reviewOp}:F1\\u{a} minor open ${unprintableMark}`)
-    expect(lines).toContain(`finding ${reviewOp}:F1\\\\u{a} minor open ${unprintableMark}`)
-    expect(lines).toContain(`finding ${reviewOp}:F"2" minor open ${unprintableMark}`)
-    expect(lines).toContain(`finding ${reviewOp}:F\\u{d800} minor open ${unprintableMark}`)
-    expect(lines).toContain(`finding ${reviewOp}:${replacementId} minor open ${unprintableMark}`)
+    expect(lines).toContain(
+      `finding ${reviewOp}:F1\\u{a} minor open ${unprintableMark}`,
+    )
+    expect(lines).toContain(
+      `finding ${reviewOp}:F1\\\\u{a} minor open ${unprintableMark}`,
+    )
+    expect(lines).toContain(
+      `finding ${reviewOp}:F"2" minor open ${unprintableMark}`,
+    )
+    expect(lines).toContain(
+      `finding ${reviewOp}:F\\u{d800} minor open ${unprintableMark}`,
+    )
+    expect(lines).toContain(
+      `finding ${reviewOp}:${replacementId} minor open ${unprintableMark}`,
+    )
     expect(lines).toContain(`finding ${reviewOp}:F2 minor open`)
     const offered = offeredArguments(text)
     expect(offered).toEqual([`${reviewOp}:F2`])
-    const commands = yield* Effect.forEach(offered, (word) => parsedOverrule(shellArguments(word)))
-    expect(Arr.map(commands, (command) => [command.reviewOpId, command.findingId])).toEqual([[Option.some(reviewOp), plainId]])
+    const commands = yield* Effect.forEach(offered, (word) =>
+      parsedOverrule(shellArguments(word)),
+    )
+    expect(
+      Arr.map(commands, (command) => [command.reviewOpId, command.findingId]),
+    ).toEqual([[Option.some(reviewOp), plainId]])
     yield* Effect.forEach(commands, (command) =>
-      overrule(harness.context, { findingId: command.findingId, note: command.note, reviewOpId: command.reviewOpId }),
+      overrule(harness.context, {
+        findingId: command.findingId,
+        note: command.note,
+        reviewOpId: command.reviewOpId,
+      }),
     )
     const shown = (yield* status(harness.status)).awaitedFindings
-    expect(Arr.map(shown, (finding) => finding.qualifiedId)).toEqual(Arr.map(findingIds, (id) => `${reviewOp}:${id}`))
-    expect(Arr.map(shown, (finding) => finding.overruled)).toEqual([false, false, false, false, false, true])
+    expect(Arr.map(shown, (finding) => finding.qualifiedId)).toEqual(
+      Arr.map(findingIds, (id) => `${reviewOp}:${id}`),
+    )
+    expect(Arr.map(shown, (finding) => finding.overruled)).toEqual([
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+    ])
   })
 
 describe("next with finding ids outside the copyable alphabet", () => {
-  it.effect("offers only the plain id as an overrule argument, and the shell and parser select only it", () =>
-    withHarness({ repository: true }, onlyPlainIdOffered), repositoryHarnessMillis)
+  it.effect(
+    "offers only the plain id as an overrule argument, and the shell and parser select only it",
+    () => withHarness({ repository: true }, onlyPlainIdOffered),
+    repositoryHarnessMillis,
+  )
 })

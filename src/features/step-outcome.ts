@@ -23,7 +23,16 @@
 // `Unclassified`. Each of these is unusable (decision P11): the session
 // may not go on from it, and the owner closes the session or backs up
 // past it (dogfood-8c).
-import { Array as Arr, Data, Match, Option, pipe, Result, Schema, String } from "effect"
+import {
+  Array as Arr,
+  Data,
+  Match,
+  Option,
+  pipe,
+  Result,
+  Schema,
+  String,
+} from "effect"
 import type {
   Findings,
   MalformedFindings,
@@ -40,7 +49,10 @@ import {
 } from "../domain/outcomes.ts"
 import { type Role, Roles } from "../domain/roles.ts"
 import type { Window } from "../domain/window.ts"
-import { type ClaudeResultFields, isUsageLimitCutoff } from "./usage-limit-cutoff.ts"
+import {
+  type ClaudeResultFields,
+  isUsageLimitCutoff,
+} from "./usage-limit-cutoff.ts"
 
 /** Claude's `result` subtype for a run that completed. */
 const claudeSuccessSubtype = "success"
@@ -169,7 +181,10 @@ const clientVerdict = (
  * whatever the subtype and exit code; then max turns; then a clean
  * success result with exit 0; else unclassified.
  */
-const claudeVerdict = (claude: ClaudeDecoded, exit: AttemptExit): ClientVerdict =>
+const claudeVerdict = (
+  claude: ClaudeDecoded,
+  exit: AttemptExit,
+): ClientVerdict =>
   Option.match(claude.result, {
     onNone: () => endedWith(new Unclassified()),
     onSome: (result) =>
@@ -179,7 +194,10 @@ const claudeVerdict = (claude: ClaudeDecoded, exit: AttemptExit): ClientVerdict 
   })
 
 /** Claude's verdict from a result that is not a usage-limit cutoff. */
-const claudeResultVerdict = (result: ClaudeResultFields, exit: AttemptExit): ClientVerdict =>
+const claudeResultVerdict = (
+  result: ClaudeResultFields,
+  exit: AttemptExit,
+): ClientVerdict =>
   result.subtype === claudeMaxTurnsSubtype
     ? endedWith(new MaxTurns())
     : cleanIf(isClaudeSuccess(result) && exitedZero(exit))

@@ -16,7 +16,15 @@
 // make it fail as an unprivileged user's would whatever the privileges
 // of the user running it (finding D9-REVIEW-13). Nothing here removes, empties, moves
 // or changes an existing entry, and the login file is never opened.
-import { Array as Arr, Effect, Match, Option, Predicate, Result, Schema } from "effect"
+import {
+  Array as Arr,
+  Effect,
+  Match,
+  Option,
+  Predicate,
+  Result,
+  Schema,
+} from "effect"
 import { lstatSync } from "node:fs"
 import { userInfo } from "node:os"
 import {
@@ -54,7 +62,8 @@ export type Stats = ReturnType<typeof lstatSync>
 export type Lstat = (path: string) => Effect.Effect<Stats, unknown>
 
 /** The file system's own `lstat`. */
-export const localLstat: Lstat = (path) => Effect.try({ try: () => lstatSync(path), catch: (cause) => cause })
+export const localLstat: Lstat = (path) =>
+  Effect.try({ try: () => lstatSync(path), catch: (cause) => cause })
 
 /**
  * What is at the Codex home `root` (see the module comment), every entry
@@ -75,8 +84,18 @@ export const readCodexHomeWith =
       const home = yield* readUnder(rootReading, homePath)
       const codex = yield* readUnder(rootReading, codexPath)
       const forbidden = Arr.appendAll(
-        yield* forbiddenUnder(codex, codexPath, codexConfigHomeName, codexConfigForbidden),
-        yield* forbiddenUnder(home, homePath, codexUserHomeName, codexUserForbidden),
+        yield* forbiddenUnder(
+          codex,
+          codexPath,
+          codexConfigHomeName,
+          codexConfigForbidden,
+        ),
+        yield* forbiddenUnder(
+          home,
+          homePath,
+          codexUserHomeName,
+          codexUserForbidden,
+        ),
       )
       return new CodexHomeReading({
         root: rootReading,
@@ -89,7 +108,8 @@ export const readCodexHomeWith =
     })
 
 /** What is at the Codex home `root`, read with the file system's own `lstat`; see {@link readCodexHomeWith}. */
-export const readCodexHome: (root: string) => Effect.Effect<CodexHomeReading> = readCodexHomeWith(localLstat)
+export const readCodexHome: (root: string) => Effect.Effect<CodexHomeReading> =
+  readCodexHomeWith(localLstat)
 
 /**
  * What `lstat` showed of one forbidden entry: its label when an entry is
@@ -101,12 +121,23 @@ type ForbiddenFinding = Result.Result<string, CodexEntryUninspected>
  * What is at `path`, read with `lstat`: nothing (ENOENT), the entry, or
  * {@link HomeUnreadable} for any other error. Never fails.
  */
-const readEntry = (lstat: Lstat, path: string): Effect.Effect<CodexEntryReading> =>
+const readEntry = (
+  lstat: Lstat,
+  path: string,
+): Effect.Effect<CodexEntryReading> =>
   Effect.catch(
     Effect.flatMap(lstat(path), (entry) =>
-      Effect.try({ try: (): CodexEntryReading => foundAt(entry), catch: (cause) => cause }),
+      Effect.try({
+        try: (): CodexEntryReading => foundAt(entry),
+        catch: (cause) => cause,
+      }),
     ),
-    (cause) => Effect.succeed(isMissing(cause) ? new HomeAbsent() : new HomeUnreadable({ reason: reasonOf(cause) })),
+    (cause) =>
+      Effect.succeed(
+        isMissing(cause)
+          ? new HomeAbsent()
+          : new HomeUnreadable({ reason: reasonOf(cause) }),
+      ),
   )
 
 /**
@@ -118,14 +149,17 @@ const readUnderWith =
   (lstat: Lstat) =>
   (parent: CodexEntryReading, path: string): Effect.Effect<CodexEntryReading> =>
     Match.valueTags(parent, {
-      CodexEntryFound: (found) => (isRealDirectory(found) ? readEntry(lstat, path) : unchecked),
+      CodexEntryFound: (found) =>
+        isRealDirectory(found) ? readEntry(lstat, path) : unchecked,
       HomeAbsent: () => Effect.succeed<CodexEntryReading>(new HomeAbsent()),
       HomeUnreadable: () => unchecked,
       CodexEntryUnchecked: () => unchecked,
     })
 
 /** A path not inspected, since a directory above it is not a real one. */
-const unchecked: Effect.Effect<CodexEntryReading> = Effect.succeed(new CodexEntryUnchecked())
+const unchecked: Effect.Effect<CodexEntryReading> = Effect.succeed(
+  new CodexEntryUnchecked(),
+)
 
 /**
  * What is known of the forbidden `names` in the directory at `path`,
@@ -143,7 +177,10 @@ const forbiddenUnderWith =
     names: ReadonlyArray<string>,
   ): Effect.Effect<ReadonlyArray<ForbiddenFinding>> =>
     isInspectable(parent)
-      ? Effect.map(Effect.forEach(names, findingIn(lstat, path, label)), Arr.getSomes)
+      ? Effect.map(
+          Effect.forEach(names, findingIn(lstat, path, label)),
+          Arr.getSomes,
+        )
       : Effect.succeed([])
 
 /** Whether a reading is a directory whose entries may be inspected: found, real, not a link. */
@@ -151,7 +188,8 @@ const isInspectable = (reading: CodexEntryReading): boolean =>
   Schema.is(CodexEntryFound)(reading) && isRealDirectory(reading)
 
 /** Whether a found entry is a directory and not a link. */
-const isRealDirectory = (found: CodexEntryFound): boolean => found.directory && !found.link
+const isRealDirectory = (found: CodexEntryFound): boolean =>
+  found.directory && !found.link
 
 /** `name` with the directory's label in front. */
 const prefixedWith =
@@ -170,12 +208,24 @@ const findingIn =
   (name: string): Effect.Effect<Option.Option<ForbiddenFinding>> =>
     Effect.match(lstat(`${path}/${name}`), {
       onSuccess: () => Option.some(Result.succeed(prefixedWith(label)(name))),
-      onFailure: (cause) => (isMissing(cause) ? Option.none() : Option.some(uninspectedAs(label, name, cause))),
+      onFailure: (cause) =>
+        isMissing(cause)
+          ? Option.none()
+          : Option.some(uninspectedAs(label, name, cause)),
     })
 
 /** The finding for `label/name`, whose `lstat` failed with `cause`. */
-const uninspectedAs = (label: string, name: string, cause: unknown): ForbiddenFinding =>
-  Result.fail(new CodexEntryUninspected({ entry: prefixedWith(label)(name), reason: reasonOf(cause) }))
+const uninspectedAs = (
+  label: string,
+  name: string,
+  cause: unknown,
+): ForbiddenFinding =>
+  Result.fail(
+    new CodexEntryUninspected({
+      entry: prefixedWith(label)(name),
+      reason: reasonOf(cause),
+    }),
+  )
 
 /** The entry `lstat` read, as a reading. */
 const foundAt = (entry: Stats): CodexEntryFound =>
@@ -190,8 +240,11 @@ const foundAt = (entry: Stats): CodexEntryFound =>
   })
 
 /** Whether a thrown value is `lstat`'s report that nothing is at the path. */
-const isMissing = (cause: unknown): boolean => Predicate.hasProperty(cause, "code") && cause.code === missingCode
+const isMissing = (cause: unknown): boolean =>
+  Predicate.hasProperty(cause, "code") && cause.code === missingCode
 
 /** A thrown value's message. */
 const reasonOf = (cause: unknown): string =>
-  Predicate.hasProperty(cause, "message") && Predicate.isString(cause.message) ? cause.message : unknownReason
+  Predicate.hasProperty(cause, "message") && Predicate.isString(cause.message)
+    ? cause.message
+    : unknownReason

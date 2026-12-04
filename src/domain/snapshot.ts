@@ -36,10 +36,16 @@ export class ObservedLink extends Schema.TaggedClass<ObservedLink>()(
 ) {}
 
 /** Something at the path that is neither a regular file nor a symbolic link, such as a directory. */
-export class ObservedOther extends Schema.TaggedClass<ObservedOther>()("ObservedOther", { path: GitText }) {}
+export class ObservedOther extends Schema.TaggedClass<ObservedOther>()(
+  "ObservedOther",
+  { path: GitText },
+) {}
 
 /** Nothing at the path (ENOENT or ENOTDIR). */
-export class ObservedAbsent extends Schema.TaggedClass<ObservedAbsent>()("ObservedAbsent", { path: GitText }) {}
+export class ObservedAbsent extends Schema.TaggedClass<ObservedAbsent>()(
+  "ObservedAbsent",
+  { path: GitText },
+) {}
 
 /** The path could not be inspected or read, with the error's message. */
 export class ObservedUnreadable extends Schema.TaggedClass<ObservedUnreadable>()(
@@ -48,7 +54,13 @@ export class ObservedUnreadable extends Schema.TaggedClass<ObservedUnreadable>()
 ) {}
 
 /** What Runtime found at one tree entry's path; see {@link ObservedEntry}. */
-export const ObservedEntry = Schema.Union([ObservedRegular, ObservedLink, ObservedOther, ObservedAbsent, ObservedUnreadable])
+export const ObservedEntry = Schema.Union([
+  ObservedRegular,
+  ObservedLink,
+  ObservedOther,
+  ObservedAbsent,
+  ObservedUnreadable,
+])
 /**
  * What was on disk at a path, read with `lstat`, never through a link at
  * the path itself; the directories above it are trusted to stay put
@@ -60,7 +72,10 @@ export type ObservedEntry = typeof ObservedEntry.Type
  * The entry's mode is not one the raw checks accept: a gitlink (160000),
  * or anything other than a blob of mode 100644, 100755 or 120000 (M14).
  */
-export class ModeRefused extends Schema.TaggedClass<ModeRefused>()("ModeRefused", { entry: TreeEntry }) {}
+export class ModeRefused extends Schema.TaggedClass<ModeRefused>()(
+  "ModeRefused",
+  { entry: TreeEntry },
+) {}
 
 /** No observation was given for the entry's path. */
 export class EntryNotObserved extends Schema.TaggedClass<EntryNotObserved>()(
@@ -94,12 +109,21 @@ export class ContentMismatch extends Schema.TaggedClass<ContentMismatch>()(
 ) {}
 
 /** One failed raw check; see {@link SnapshotMismatch}. */
-export const SnapshotMismatch = Schema.Union([ModeRefused, EntryNotObserved, KindMismatch, ExecutableMismatch, ContentMismatch])
+export const SnapshotMismatch = Schema.Union([
+  ModeRefused,
+  EntryNotObserved,
+  KindMismatch,
+  ExecutableMismatch,
+  ContentMismatch,
+])
 /** One tree entry that the bytes on disk do not support. */
 export type SnapshotMismatch = typeof SnapshotMismatch.Type
 
 /** Every entry of the tree matched what is on disk. */
-export class SnapshotConsistent extends Schema.TaggedClass<SnapshotConsistent>()("SnapshotConsistent", {}) {}
+export class SnapshotConsistent extends Schema.TaggedClass<SnapshotConsistent>()(
+  "SnapshotConsistent",
+  {},
+) {}
 
 /** At least one entry did not match; every mismatch, in tree order. */
 export class SnapshotInconsistent extends Schema.TaggedClass<SnapshotInconsistent>()(
@@ -108,12 +132,18 @@ export class SnapshotInconsistent extends Schema.TaggedClass<SnapshotInconsisten
 ) {}
 
 /** The raw checks' verdict on one staged tree; see {@link SnapshotVerdict}. */
-export const SnapshotVerdict = Schema.Union([SnapshotConsistent, SnapshotInconsistent])
+export const SnapshotVerdict = Schema.Union([
+  SnapshotConsistent,
+  SnapshotInconsistent,
+])
 /** Whether the staged tree is exactly what is on disk. */
 export type SnapshotVerdict = typeof SnapshotVerdict.Type
 
 /** The fresh snapshot is the tree that was reviewed. */
-export class ReviewCurrent extends Schema.TaggedClass<ReviewCurrent>()("ReviewCurrent", { tree: Revision }) {}
+export class ReviewCurrent extends Schema.TaggedClass<ReviewCurrent>()(
+  "ReviewCurrent",
+  { tree: Revision },
+) {}
 
 /**
  * The fresh snapshot differs from the reviewed tree, so the review is
@@ -143,7 +173,11 @@ export class SnapshotObjectFormatRefused extends Schema.TaggedError<SnapshotObje
 /** A snapshot git command exited non-zero or printed what could not be decoded. */
 export class SnapshotStepFailed extends Schema.TaggedError<SnapshotStepFailed>()(
   "SnapshotStepFailed",
-  { args: Schema.Array(Schema.String), exitCode: Schema.Int, detail: Schema.String },
+  {
+    args: Schema.Array(Schema.String),
+    exitCode: Schema.Int,
+    detail: Schema.String,
+  },
 ) {}
 
 /** The temporary index's directory could not be made in the state directory. */
@@ -168,7 +202,10 @@ export const WalkedChild = Schema.Struct({ name: GitText, kind: FileKind })
 export type WalkedChild = typeof WalkedChild.Type
 
 /** The base revision's tree holds a gitlink (mode 160000) at the path. */
-export class GitlinkInBase extends Schema.TaggedClass<GitlinkInBase>()("GitlinkInBase", { path: GitText }) {}
+export class GitlinkInBase extends Schema.TaggedClass<GitlinkInBase>()(
+  "GitlinkInBase",
+  { path: GitText },
+) {}
 
 /**
  * A covered directory holds a `.git` entry of any kind, so `add -A` would
@@ -183,7 +220,10 @@ export class NestedRepository extends Schema.TaggedClass<NestedRepository>()(
  * A covered path is neither a regular file, a directory nor a symbolic
  * link (a FIFO, a socket or a device), which `add -A` silently leaves out.
  */
-export class SpecialFile extends Schema.TaggedClass<SpecialFile>()("SpecialFile", { path: GitText }) {}
+export class SpecialFile extends Schema.TaggedClass<SpecialFile>()(
+  "SpecialFile",
+  { path: GitText },
+) {}
 
 /**
  * A covered directory could not be listed, one of its entries could not
@@ -196,7 +236,12 @@ export class WalkUnreadable extends Schema.TaggedClass<WalkUnreadable>()(
 ) {}
 
 /** One reason the preflight refuses; see {@link PreflightFinding}. */
-export const PreflightFinding = Schema.Union([GitlinkInBase, NestedRepository, SpecialFile, WalkUnreadable])
+export const PreflightFinding = Schema.Union([
+  GitlinkInBase,
+  NestedRepository,
+  SpecialFile,
+  WalkUnreadable,
+])
 /** What the preflight walk found that the snapshot cannot cover exactly. */
 export type PreflightFinding = typeof PreflightFinding.Type
 
@@ -213,19 +258,19 @@ export class SnapshotPreflightRefused extends Schema.TaggedError<SnapshotPreflig
  * The walk descends into the directory at `path`; when `unlessIgnored`,
  * only after `git check-ignore` says the directory is not ignored.
  */
-export class WalkInto extends Schema.TaggedClass<WalkInto>()(
-  "WalkInto",
-  { path: GitText, unlessIgnored: Schema.Boolean },
-) {}
+export class WalkInto extends Schema.TaggedClass<WalkInto>()("WalkInto", {
+  path: GitText,
+  unlessIgnored: Schema.Boolean,
+}) {}
 
 /**
  * The walk records `finding`; when `unlessIgnored`, only after `git
  * check-ignore` says its path is not ignored.
  */
-export class WalkFound extends Schema.TaggedClass<WalkFound>()(
-  "WalkFound",
-  { finding: PreflightFinding, unlessIgnored: Schema.Boolean },
-) {}
+export class WalkFound extends Schema.TaggedClass<WalkFound>()("WalkFound", {
+  finding: PreflightFinding,
+  unlessIgnored: Schema.Boolean,
+}) {}
 
 /** One step the walk takes for a listed directory; see {@link WalkStep}. */
 export const WalkStep = Schema.Union([WalkInto, WalkFound])

@@ -21,13 +21,19 @@ export class PathListUndecodable extends Schema.TaggedError<PathListUndecodable>
  * output is no paths. Fails with {@link PathListUndecodable} when the
  * output does not end in a NUL or holds an empty path.
  */
-export const decodePathList = (output: string): Result.Result<ReadonlyArray<string>, PathListUndecodable> =>
+export const decodePathList = (
+  output: string,
+): Result.Result<ReadonlyArray<string>, PathListUndecodable> =>
   String.isEmpty(output) || String.endsWith(pathEnd)(output)
     ? nonEmptyPaths(Arr.dropRight(String.split(output, pathEnd), 1))
-    : Result.fail(new PathListUndecodable({ reason: "the output does not end in a NUL" }))
+    : Result.fail(
+        new PathListUndecodable({ reason: "the output does not end in a NUL" }),
+      )
 
 /** The paths when none is empty. */
-const nonEmptyPaths = (paths: ReadonlyArray<string>): Result.Result<ReadonlyArray<string>, PathListUndecodable> =>
+const nonEmptyPaths = (
+  paths: ReadonlyArray<string>,
+): Result.Result<ReadonlyArray<string>, PathListUndecodable> =>
   Arr.some(paths, String.isEmpty)
     ? Result.fail(new PathListUndecodable({ reason: "a path is empty" }))
     : Result.succeed(paths)

@@ -32,7 +32,13 @@
 import { Array as Arr, Effect, Formatter, Match, Option, Result } from "effect"
 import type { AttributeAllowance, TreeEntry } from "../domain/attributes.ts"
 import type { Revision } from "../domain/ids.ts"
-import { Restored, RestoreIncomplete, RestoreRefused, type RestoreResult, RestoreUnverified } from "../domain/restore.ts"
+import {
+  Restored,
+  RestoreIncomplete,
+  RestoreRefused,
+  type RestoreResult,
+  RestoreUnverified,
+} from "../domain/restore.ts"
 import type { RecordedGitIdentity, Sha256 } from "../domain/session.ts"
 import {
   ambiguousIgnoreFiles,
@@ -48,7 +54,11 @@ import { decodeNameStatus } from "../format/name-status.ts"
 import { decodePathList } from "../format/path-list.ts"
 import { decodeTreeRun } from "../format/tree-listing.ts"
 import { pinnedGitWith, type RunGit, type StartGit } from "../runtime/git.ts"
-import { excludePath, readExcludeDigest, restoreArgs } from "../runtime/snapshot-refs.ts"
+import {
+  excludePath,
+  readExcludeDigest,
+  restoreArgs,
+} from "../runtime/snapshot-refs.ts"
 import { snapshotArgs } from "../runtime/snapshot.ts"
 import { checkedSnapshot, handoffGitWith, headWith } from "./handoff-git.ts"
 import { listed, successExit } from "./snapshot-steps.ts"
@@ -79,9 +89,15 @@ export interface RestoreTarget {
  */
 export interface Restorer {
   /** The pre-checks: none when the restore may run, or the first refusal. Never fails. */
-  readonly precheck: (base: Revision, target: RestoreTarget) => Effect.Effect<Option.Option<RestoreRefused>>
+  readonly precheck: (
+    base: Revision,
+    target: RestoreTarget,
+  ) => Effect.Effect<Option.Option<RestoreRefused>>
   /** The restore's steps and the fresh snapshot's verdict. Never fails. */
-  readonly apply: (base: Revision, target: RestoreTarget) => Effect.Effect<RestoreResult>
+  readonly apply: (
+    base: Revision,
+    target: RestoreTarget,
+  ) => Effect.Effect<RestoreResult>
 }
 
 /**
@@ -95,8 +111,16 @@ export const restorerWith =
   (start: StartGit, allowance: AttributeAllowance) =>
   (home: string, stateDir: string) =>
   (identity: RecordedGitIdentity): Restorer => ({
-    precheck: (base, target) => precheckRestoreWith(start, allowance)(home)({ worktree: identity, base, stateDir }, target),
-    apply: (base, target) => applyRestoreWith(start, allowance)(home)({ worktree: identity, base, stateDir }, target),
+    precheck: (base, target) =>
+      precheckRestoreWith(start, allowance)(home)(
+        { worktree: identity, base, stateDir },
+        target,
+      ),
+    apply: (base, target) =>
+      applyRestoreWith(start, allowance)(home)(
+        { worktree: identity, base, stateDir },
+        target,
+      ),
   })
 
 /** The exit code of `git config --get` for a key that is not set. */
@@ -109,7 +133,8 @@ const excludeName = ".git/info/exclude"
 const excludesFileKey = "core.excludesFile"
 
 /** A refusal with `why` and the paths to move. */
-const refused = (why: string, paths: ReadonlyArray<string> = []) => new RestoreRefused({ paths, why })
+const refused = (why: string, paths: ReadonlyArray<string> = []) =>
+  new RestoreRefused({ paths, why })
 
 /** A failure as words: its fields as JSON. */
 const described = (failure: unknown): string => Formatter.formatJson(failure)
@@ -123,7 +148,10 @@ const described = (failure: unknown): string => Formatter.formatJson(failure)
 export const precheckRestoreWith =
   (start: StartGit, allowance: AttributeAllowance) =>
   (home: string) =>
-  (site: RestoreSite, target: RestoreTarget): Effect.Effect<Option.Option<RestoreRefused>> =>
+  (
+    site: RestoreSite,
+    target: RestoreTarget,
+  ): Effect.Effect<Option.Option<RestoreRefused>> =>
     Effect.match(prechecked(start, allowance, home, site, target), {
       onFailure: (refusal) => Option.some(refusal),
       onSuccess: () => Option.none<RestoreRefused>(),
@@ -141,13 +169,25 @@ export const applyRestoreWith =
     Effect.gen(function* () {
       const run = pinnedGitWith(start)(home)(site.worktree)
       const cwd = site.worktree.path
-      const steps = [restoreArgs.readTreeReset(target.tree), restoreArgs.clean, restoreArgs.readTreeHead]
-      const messages = Arr.getSomes(yield* Effect.forEach(steps, (args) => stepMessage(run, cwd, args)))
-      return yield* Effect.matchEffect(freshTree(start, allowance, home, site), {
-        onFailure: (failure) => Effect.succeed<RestoreResult>(unverified(failure, messages)),
-        onSuccess: (tree) =>
-          tree === target.tree ? Effect.succeed<RestoreResult>(new Restored()) : incomplete(run, cwd, target.tree, tree, messages),
-      })
+      const steps = [
+        restoreArgs.readTreeReset(target.tree),
+        restoreArgs.clean,
+        restoreArgs.readTreeHead,
+      ]
+      const messages = Arr.getSomes(
+        yield* Effect.forEach(steps, (args) => stepMessage(run, cwd, args)),
+      )
+      return yield* Effect.matchEffect(
+        freshTree(start, allowance, home, site),
+        {
+          onFailure: (failure) =>
+            Effect.succeed<RestoreResult>(unverified(failure, messages)),
+          onSuccess: (tree) =>
+            tree === target.tree
+              ? Effect.succeed<RestoreResult>(new Restored())
+              : incomplete(run, cwd, target.tree, tree, messages),
+        },
+      )
     })
 
 /**
@@ -155,21 +195,45 @@ export const applyRestoreWith =
  * reason holds the snapshot's failure, then every failed step's message
  * (review 2 F4). Only a verified exact restore drops the messages.
  */
-const unverified = (failure: unknown, messages: ReadonlyArray<string>): RestoreResult =>
+const unverified = (
+  failure: unknown,
+  messages: ReadonlyArray<string>,
+): RestoreResult =>
   new RestoreUnverified({
-    reason: Arr.join([`the fresh snapshot could not be taken: ${described(failure)}`, ...messages], "; "),
+    reason: Arr.join(
+      [
+        `the fresh snapshot could not be taken: ${described(failure)}`,
+        ...messages,
+      ],
+      "; ",
+    ),
   })
 
 /** Every pre-check in order; the first refusal fails with its `RestoreRefused`. */
-const prechecked = (start: StartGit, allowance: AttributeAllowance, home: string, site: RestoreSite, target: RestoreTarget) =>
+const prechecked = (
+  start: StartGit,
+  allowance: AttributeAllowance,
+  home: string,
+  site: RestoreSite,
+  target: RestoreTarget,
+) =>
   Effect.gen(function* () {
     const run = pinnedGitWith(start)(home)(site.worktree)
     const cwd = site.worktree.path
-    const head = yield* Effect.mapError(headWith(run, cwd), (failure) => refused(`HEAD could not be read: ${described(failure)}`))
-    if (head !== site.base) return yield* Effect.fail(refused(`HEAD ${head} is not the session's base ${site.base}`))
+    const head = yield* Effect.mapError(headWith(run, cwd), (failure) =>
+      refused(`HEAD could not be read: ${described(failure)}`),
+    )
+    if (head !== site.base)
+      return yield* Effect.fail(
+        refused(`HEAD ${head} is not the session's base ${site.base}`),
+      )
     const key = yield* pathKeyOf(run, cwd)
-    const current = yield* Effect.mapError(freshTree(start, allowance, home, site), (failure) =>
-      refused(`the worktree's snapshot could not be taken: ${described(failure)}`),
+    const current = yield* Effect.mapError(
+      freshTree(start, allowance, home, site),
+      (failure) =>
+        refused(
+          `the worktree's snapshot could not be taken: ${described(failure)}`,
+        ),
     )
     const currentEntries = yield* blobsOf(run, cwd, current)
     const targetEntries = yield* blobsOf(run, cwd, target.tree)
@@ -177,13 +241,22 @@ const prechecked = (start: StartGit, allowance: AttributeAllowance, home: string
       ambiguousIgnoreFiles(currentEntries, targetEntries, key),
       "two .gitignore paths of one tree are the same path under the worktree's path equivalence",
     )
-    yield* refusedFor(differingIgnoreFiles(currentEntries, targetEntries, key), "a .gitignore differs between the worktree and the target")
+    yield* refusedFor(
+      differingIgnoreFiles(currentEntries, targetEntries, key),
+      "a .gitignore differs between the worktree and the target",
+    )
     yield* excludeUnchanged(site, target)
     const ignored = yield* ignoredFiles(run, cwd)
-    yield* refusedFor(selfIgnoredIgnoreFiles(ignored, key), "a .gitignore in the worktree is itself ignored")
+    yield* refusedFor(
+      selfIgnoredIgnoreFiles(ignored, key),
+      "a .gitignore in the worktree is itself ignored",
+    )
     yield* noExcludesFile(run, cwd)
     const targetAll = yield* allEntriesOf(run, cwd, target.tree)
-    yield* refusedFor(collidingIgnoredFiles(ignored, targetAll, key), "an ignored file collides with the target")
+    yield* refusedFor(
+      collidingIgnoredFiles(ignored, targetAll, key),
+      "an ignored file collides with the target",
+    )
   })
 
 /**
@@ -195,42 +268,71 @@ const prechecked = (start: StartGit, allowance: AttributeAllowance, home: string
  */
 const pathKeyOf = (run: RunGit, cwd: string) =>
   Effect.flatMap(
-    Effect.mapError(run(cwd, restoreArgs.ignoreCase), (failure) => refused(`core.ignorecase could not be read: ${described(failure)}`)),
+    Effect.mapError(run(cwd, restoreArgs.ignoreCase), (failure) =>
+      refused(`core.ignorecase could not be read: ${described(failure)}`),
+    ),
     (output): Effect.Effect<PathKey, RestoreRefused> =>
       output.exitCode === unsetExit
         ? Effect.succeed(normalizedPathKey)
         : output.exitCode === successExit
           ? Result.match(decodeConfigBool(output.stdout), {
-              onFailure: (issue) => Effect.fail(refused(`core.ignorecase could not be read: ${issue.reason}`)),
-              onSuccess: (folds) => Effect.succeed(folds ? caseFoldedPathKey : normalizedPathKey),
+              onFailure: (issue) =>
+                Effect.fail(
+                  refused(`core.ignorecase could not be read: ${issue.reason}`),
+                ),
+              onSuccess: (folds) =>
+                Effect.succeed(folds ? caseFoldedPathKey : normalizedPathKey),
             })
-          : Effect.fail(refused(`core.ignorecase could not be read: ${output.stderr}`)),
+          : Effect.fail(
+              refused(`core.ignorecase could not be read: ${output.stderr}`),
+            ),
   )
 
 /** A refusal with `why` when `paths` is not empty. */
 const refusedFor = (paths: ReadonlyArray<string>, why: string) =>
-  Arr.isReadonlyArrayNonEmpty(paths) ? Effect.fail(refused(why, paths)) : Effect.void
+  Arr.isReadonlyArrayNonEmpty(paths)
+    ? Effect.fail(refused(why, paths))
+    : Effect.void
 
 /**
  * A fresh snapshot of the worktree from the base, with the handoff's
  * attribute checks around it.
  */
-const freshTree = (start: StartGit, allowance: AttributeAllowance, home: string, site: RestoreSite) =>
-  checkedSnapshot(handoffGitWith(start, allowance)(home, site.stateDir)(site.worktree), site.base)
+const freshTree = (
+  start: StartGit,
+  allowance: AttributeAllowance,
+  home: string,
+  site: RestoreSite,
+) =>
+  checkedSnapshot(
+    handoffGitWith(start, allowance)(home, site.stateDir)(site.worktree),
+    site.base,
+  )
 
 /** Every blob and gitlink of `tree` (`ls-tree -r`); a failed listing refuses. */
 const blobsOf = (run: RunGit, cwd: string, tree: Revision) =>
-  Effect.mapError(listed(run, cwd, tree), (failure) => refused(`tree ${tree} could not be listed: ${described(failure)}`))
+  Effect.mapError(listed(run, cwd, tree), (failure) =>
+    refused(`tree ${tree} could not be listed: ${described(failure)}`),
+  )
 
 /** Every entry of `tree`, trees included (`ls-tree -r -t`); a failed or undecodable listing refuses. */
 const allEntriesOf = (run: RunGit, cwd: string, tree: Revision) =>
   Effect.flatMap(
-    Effect.mapError(run(cwd, restoreArgs.listAll(tree)), (failure) => refused(`tree ${tree} could not be listed: ${described(failure)}`)),
+    Effect.mapError(run(cwd, restoreArgs.listAll(tree)), (failure) =>
+      refused(`tree ${tree} could not be listed: ${described(failure)}`),
+    ),
     (output) =>
       Match.valueTags(decodeTreeRun(output), {
-        TreeEntries: (decoded) => Effect.succeed<ReadonlyArray<TreeEntry>>(decoded.entries),
-        TreeNotListed: (failed) => Effect.fail(refused(`tree ${tree} could not be listed: ${failed.stderr}`)),
-        TreeUndecodable: (failed) => Effect.fail(refused(`tree ${tree} could not be listed: ${failed.reason}`)),
+        TreeEntries: (decoded) =>
+          Effect.succeed<ReadonlyArray<TreeEntry>>(decoded.entries),
+        TreeNotListed: (failed) =>
+          Effect.fail(
+            refused(`tree ${tree} could not be listed: ${failed.stderr}`),
+          ),
+        TreeUndecodable: (failed) =>
+          Effect.fail(
+            refused(`tree ${tree} could not be listed: ${failed.reason}`),
+          ),
       }),
   )
 
@@ -238,24 +340,38 @@ const allEntriesOf = (run: RunGit, cwd: string, tree: Revision) =>
 const excludeUnchanged = (site: RestoreSite, target: RestoreTarget) =>
   Effect.flatMap(
     Effect.mapError(readExcludeDigest(site.worktree.commonDir), (failure) =>
-      refused(`${excludePath(site.worktree.commonDir)} could not be read: ${failure.reason}`, [excludeName]),
+      refused(
+        `${excludePath(site.worktree.commonDir)} could not be read: ${failure.reason}`,
+        [excludeName],
+      ),
     ),
     (digest) =>
       digest === target.excludeDigest
         ? Effect.void
-        : Effect.fail(refused("the digest of .git/info/exclude differs from the target's", [excludeName])),
+        : Effect.fail(
+            refused(
+              "the digest of .git/info/exclude differs from the target's",
+              [excludeName],
+            ),
+          ),
   )
 
 /** The ignored untracked files, each listed by itself; a failed or undecodable listing refuses. */
 const ignoredFiles = (run: RunGit, cwd: string) =>
   Effect.flatMap(
-    Effect.mapError(run(cwd, restoreArgs.ignoredFiles), (failure) => refused(`ignored files could not be listed: ${described(failure)}`)),
+    Effect.mapError(run(cwd, restoreArgs.ignoredFiles), (failure) =>
+      refused(`ignored files could not be listed: ${described(failure)}`),
+    ),
     (output) =>
       output.exitCode === successExit
-        ? Effect.mapError(Effect.fromResult(decodePathList(output.stdout)), (issue) =>
-            refused(`ignored files could not be listed: ${issue.reason}`),
+        ? Effect.mapError(
+            Effect.fromResult(decodePathList(output.stdout)),
+            (issue) =>
+              refused(`ignored files could not be listed: ${issue.reason}`),
           )
-        : Effect.fail(refused(`ignored files could not be listed: ${output.stderr}`)),
+        : Effect.fail(
+            refused(`ignored files could not be listed: ${output.stderr}`),
+          ),
   )
 
 /**
@@ -265,23 +381,34 @@ const ignoredFiles = (run: RunGit, cwd: string) =>
  */
 const noExcludesFile = (run: RunGit, cwd: string) =>
   Effect.flatMap(
-    Effect.mapError(run(cwd, restoreArgs.excludesFile), (failure) => refused(`the config could not be read: ${described(failure)}`)),
+    Effect.mapError(run(cwd, restoreArgs.excludesFile), (failure) =>
+      refused(`the config could not be read: ${described(failure)}`),
+    ),
     (output) =>
       output.exitCode === unsetExit
         ? Effect.void
         : output.exitCode === successExit
-          ? Effect.fail(refused("the repository's config sets core.excludesFile", [excludesFileKey]))
-          : Effect.fail(refused(`the config could not be read: ${output.stderr}`)),
+          ? Effect.fail(
+              refused("the repository's config sets core.excludesFile", [
+                excludesFileKey,
+              ]),
+            )
+          : Effect.fail(
+              refused(`the config could not be read: ${output.stderr}`),
+            ),
   )
 
 /** Runs one step; what it printed when it failed or could not run, none when it exited 0. */
 const stepMessage = (run: RunGit, cwd: string, args: ReadonlyArray<string>) =>
   Effect.match(run(cwd, args), {
-    onFailure: (failure) => Option.some(`git ${Arr.join(args, " ")}: ${failure.stderr}`),
+    onFailure: (failure) =>
+      Option.some(`git ${Arr.join(args, " ")}: ${failure.stderr}`),
     onSuccess: (output) =>
       output.exitCode === successExit
         ? Option.none()
-        : Option.some(`git ${Arr.join(args, " ")} exited ${String(output.exitCode)}: ${output.stderr}`),
+        : Option.some(
+            `git ${Arr.join(args, " ")} exited ${String(output.exitCode)}: ${output.stderr}`,
+          ),
   })
 
 /**
@@ -292,7 +419,13 @@ const stepMessage = (run: RunGit, cwd: string, args: ReadonlyArray<string>) =>
  * requires it to name. Its reason holds both trees, the diff's diagnostic
  * and the steps' messages.
  */
-const incomplete = (run: RunGit, cwd: string, target: Revision, fresh: Revision, messages: ReadonlyArray<string>) => {
+const incomplete = (
+  run: RunGit,
+  cwd: string,
+  target: Revision,
+  fresh: Revision,
+  messages: ReadonlyArray<string>,
+) => {
   const args = snapshotArgs.changedPaths(target, fresh)
   const unread = (reason: string): RestoreResult =>
     new RestoreUnverified({
@@ -311,7 +444,11 @@ const incomplete = (run: RunGit, cwd: string, target: Revision, fresh: Revision,
       output.exitCode === successExit
         ? Result.match(decodeNameStatus(output.stdout), {
             onFailure: (issue) => unread(issue.reason),
-            onSuccess: (changed) => new RestoreIncomplete({ paths: Arr.map(changed, (entry) => entry.path), messages }),
+            onSuccess: (changed) =>
+              new RestoreIncomplete({
+                paths: Arr.map(changed, (entry) => entry.path),
+                messages,
+              }),
           })
         : unread(output.stderr),
   })

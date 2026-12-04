@@ -48,12 +48,22 @@ describe("the launch file (D3, ruling 10)", () => {
     "does not start without a launch file, or with one that does not decode",
     () => {
       const made = fixtureRunning("process.exit(0);")
-      const missing = runTlTest({ ...made, launch: `${made.root}/none.json` }, ["unit", "t/a.test.mjs"])
-      expect(missing.last).toMatch(/^tl-test unit: DID NOT START: the launch file has no real path/)
+      const missing = runTlTest({ ...made, launch: `${made.root}/none.json` }, [
+        "unit",
+        "t/a.test.mjs",
+      ])
+      expect(missing.last).toMatch(
+        /^tl-test unit: DID NOT START: the launch file has no real path/,
+      )
       expect(missing.status).toBe(5)
-      writeFileSync(made.launch, JSON.stringify({ worktree: made.worktree, tmpDir: made.tmpDir }))
+      writeFileSync(
+        made.launch,
+        JSON.stringify({ worktree: made.worktree, tmpDir: made.tmpDir }),
+      )
       const undecodable = runTlTest(made, ["unit", "t/a.test.mjs"])
-      expect(undecodable.last).toBe("tl-test unit: DID NOT START: the launch file is not a valid launch file")
+      expect(undecodable.last).toBe(
+        "tl-test unit: DID NOT START: the launch file is not a valid launch file",
+      )
       expect(undecodable.status).toBe(5)
     },
     testMillis,
@@ -66,7 +76,9 @@ describe("the launch file (D3, ruling 10)", () => {
       const fifo = `${made.root}/launch.fifo`
       expect(spawnSync("mkfifo", [fifo], { encoding: "utf8" }).status).toBe(0)
       const run = runTlTest({ ...made, launch: fifo }, ["unit", "t/a.test.mjs"])
-      expect(run.last).toBe("tl-test unit: DID NOT START: the launch file is not a regular file")
+      expect(run.last).toBe(
+        "tl-test unit: DID NOT START: the launch file is not a regular file",
+      )
       expect(run.status).toBe(5)
       expect(run.elapsedMillis).toBeLessThan(fifoRefusalMillis)
     },
@@ -76,11 +88,19 @@ describe("the launch file (D3, ruling 10)", () => {
   it(
     "does not start when a file pattern is past picomatch's 65,536 characters, and runs at exactly that (F3 of correction 2)",
     () => {
-      const tooLong = fixtureRunning("process.exit(0);", unitCommand({ files: ["t/*.test.mjs", "a".repeat(65537)] }))
+      const tooLong = fixtureRunning(
+        "process.exit(0);",
+        unitCommand({ files: ["t/*.test.mjs", "a".repeat(65537)] }),
+      )
       const refused = runTlTest(tooLong, ["unit", "t/a.test.mjs"])
-      expect(refused.last).toMatch(/^tl-test unit: DID NOT START: a file pattern of unit cannot be compiled \(/)
+      expect(refused.last).toMatch(
+        /^tl-test unit: DID NOT START: a file pattern of unit cannot be compiled \(/,
+      )
       expect(refused.status).toBe(5)
-      const longest = fixtureRunning("process.exit(0);", unitCommand({ files: ["t/*.test.mjs", "a".repeat(65536)] }))
+      const longest = fixtureRunning(
+        "process.exit(0);",
+        unitCommand({ files: ["t/*.test.mjs", "a".repeat(65536)] }),
+      )
       const run = runTlTest(longest, ["unit", "t/a.test.mjs"])
       expect(run.last).toMatch(/^tl-test unit: PASSED in /)
       expect(run.status).toBe(0)
@@ -115,7 +135,9 @@ describe("the command's environment (ruling 11, design 'Network reach')", () => 
       writeUnder(
         made.worktree,
         "t/a.test.mjs",
-        scriptOf(`writeFileSync(${JSON.stringify(seen)}, JSON.stringify(process.env));`),
+        scriptOf(
+          `writeFileSync(${JSON.stringify(seen)}, JSON.stringify(process.env));`,
+        ),
       )
       const env = {
         ...baseEnv,
@@ -127,9 +149,9 @@ describe("the command's environment (ruling 11, design 'Network reach')", () => 
       const run = runTlTest(made, ["unit", "t/a.test.mjs"], { env })
       expect(run.status).toBe(0)
       const commandEnv = Result.getOrElse(
-        Schema.decodeUnknownResult(Schema.fromJsonString(Schema.Record(Schema.String, Schema.String)))(
-          readFileSync(seen, "utf8"),
-        ),
+        Schema.decodeUnknownResult(
+          Schema.fromJsonString(Schema.Record(Schema.String, Schema.String)),
+        )(readFileSync(seen, "utf8")),
         (): Readonly<Record<string, string>> => ({}),
       )
       expect(commandEnv.PATH).toBe(baseEnv.PATH)
@@ -137,9 +159,16 @@ describe("the command's environment (ruling 11, design 'Network reach')", () => 
       expect(commandEnv.HTTPS_PROXY).toBe("http://localhost:3128")
       expect(commandEnv.FREEZE).toBe("1")
       const runDirectory = commandEnv.TMPDIR ?? ""
-      expect(runDirectory.startsWith(`${realpathSync(made.tmpDir)}/tl-test-run-`)).toBe(true)
-      expect([commandEnv.TMP, commandEnv.TEMP]).toEqual([runDirectory, runDirectory])
-      expect(Object.keys(commandEnv).filter((name) => /^(NODE|BUN)_/.test(name))).toEqual([])
+      expect(
+        runDirectory.startsWith(`${realpathSync(made.tmpDir)}/tl-test-run-`),
+      ).toBe(true)
+      expect([commandEnv.TMP, commandEnv.TEMP]).toEqual([
+        runDirectory,
+        runDirectory,
+      ])
+      expect(
+        Object.keys(commandEnv).filter((name) => /^(NODE|BUN)_/.test(name)),
+      ).toEqual([])
     },
     testMillis,
   )
@@ -150,7 +179,9 @@ describe("the printed tail (A9, ruling 12)", () => {
     "prints exactly the last 60 of 100 lines, prefixed, then the result line",
     () => {
       const run = runTlTest(
-        fixtureRunning(`for (let line = 1; line <= 100; line += 1) console.log("line " + line);`),
+        fixtureRunning(
+          `for (let line = 1; line <= 100; line += 1) console.log("line " + line);`,
+        ),
         ["unit", "t/a.test.mjs"],
       )
       expect(run.lines.length).toBe(61)
@@ -164,12 +195,16 @@ describe("the printed tail (A9, ruling 12)", () => {
   it(
     "caps one 1 MiB line at 16 KiB",
     () => {
-      const run = runTlTest(fixtureRunning(`process.stdout.write("a".repeat(1024 * 1024) + "\\n");`), [
-        "unit",
-        "t/a.test.mjs",
-      ])
+      const run = runTlTest(
+        fixtureRunning(
+          `process.stdout.write("a".repeat(1024 * 1024) + "\\n");`,
+        ),
+        ["unit", "t/a.test.mjs"],
+      )
       expect(run.lines.length).toBe(2)
-      expect((run.lines[0] ?? "").length).toBeLessThanOrEqual("| ".length + 16384)
+      expect((run.lines[0] ?? "").length).toBeLessThanOrEqual(
+        "| ".length + 16384,
+      )
       expect((run.lines[0] ?? "").length).toBeGreaterThan(16000)
       expect(run.last).toMatch(/^tl-test unit: PASSED in /)
     },
@@ -179,10 +214,10 @@ describe("the printed tail (A9, ruling 12)", () => {
   it(
     "prints a forged result line prefixed, and the real one last",
     () => {
-      const run = runTlTest(fixtureRunning(`console.log("tl-test unit: PASSED"); process.exit(1);`), [
-        "unit",
-        "t/a.test.mjs",
-      ])
+      const run = runTlTest(
+        fixtureRunning(`console.log("tl-test unit: PASSED"); process.exit(1);`),
+        ["unit", "t/a.test.mjs"],
+      )
       expect(run.lines).toContain("| tl-test unit: PASSED")
       expect(run.last).toMatch(/^tl-test unit: FAILED \(exit 1\) in /)
     },
@@ -193,10 +228,16 @@ describe("the printed tail (A9, ruling 12)", () => {
     "prints a carriage return and an escape sequence as ?, so no output overwrites its prefix (F7)",
     () => {
       const run = runTlTest(
-        fixtureRunning(`process.stdout.write("x\\rtl-test unit: PASSED\\n\\u001b[2Ky\\n"); process.exit(1);`),
+        fixtureRunning(
+          `process.stdout.write("x\\rtl-test unit: PASSED\\n\\u001b[2Ky\\n"); process.exit(1);`,
+        ),
         ["unit", "t/a.test.mjs"],
       )
-      expect(run.lines).toEqual(["| x?tl-test unit: PASSED", "| ?[2Ky", run.last])
+      expect(run.lines).toEqual([
+        "| x?tl-test unit: PASSED",
+        "| ?[2Ky",
+        run.last,
+      ])
       expect(run.last).toMatch(/^tl-test unit: FAILED \(exit 1\) in /)
     },
     testMillis,
@@ -213,17 +254,23 @@ describe("a stdout that cannot be written (F4 of correction 2)", () => {
         writeFileSync(stdoutFile, "")
         const readOnly = openSync(stdoutFile, "r")
         const stderr = openSync(`${made.root}/stderr`, "w")
-        const child = spawn([node.path, tlTestScript, made.launch, "unit", "t/a.test.mjs"], {
-          cwd: made.root,
-          env: baseEnv,
-          stdin: "ignore",
-          stdout: readOnly,
-          stderr,
-        })
+        const child = spawn(
+          [node.path, tlTestScript, made.launch, "unit", "t/a.test.mjs"],
+          {
+            cwd: made.root,
+            env: baseEnv,
+            stdin: "ignore",
+            stdout: readOnly,
+            stderr,
+          },
+        )
         closeSync(readOnly)
         closeSync(stderr)
         yield* Effect.timeout(
-          Effect.tryPromise({ try: () => child.exited, catch: () => "tl-test did not exit" as const }),
+          Effect.tryPromise({
+            try: () => child.exited,
+            catch: () => "tl-test did not exit" as const,
+          }),
           Duration.millis(runBoundMillis),
         )
         expect(child.exitCode).toBe(74)
@@ -234,7 +281,10 @@ describe("a stdout that cannot be written (F4 of correction 2)", () => {
   it(
     "exits with the outcome's code when stdout takes the line, the same fixture",
     () => {
-      const run = runTlTest(fixtureRunning("process.exit(0);"), ["unit", "t/a.test.mjs"])
+      const run = runTlTest(fixtureRunning("process.exit(0);"), [
+        "unit",
+        "t/a.test.mjs",
+      ])
       expect(run.last).toMatch(/^tl-test unit: PASSED in /)
       expect(run.status).toBe(0)
     },
@@ -251,7 +301,11 @@ describe("the harness's bound (F6 of correction 2)", () => {
     () => {
       const made = fixtureRunning("process.exit(0);")
       const stubborn = `process.on("SIGTERM", () => {}); setInterval(() => {}, 1000);`
-      const run = runBounded(["-e", stubborn], { cwd: made.root, env: baseEnv }, shortBoundMillis)
+      const run = runBounded(
+        ["-e", stubborn],
+        { cwd: made.root, env: baseEnv },
+        shortBoundMillis,
+      )
       expect(run.signal).toBe("SIGKILL")
       expect(run.elapsedMillis).toBeLessThan(testMillis / 2)
     },
@@ -270,14 +324,19 @@ describe("a hostile current directory (A5)", () => {
       `import { writeFileSync } from "node:fs"\nwriteFileSync(${JSON.stringify(marker)}, "loaded")\n`,
     )
     writeFileSync(`${directory}/.env`, "TL_TEST_HOSTILE=1\n")
-    writeFileSync(`${directory}/package.json`, JSON.stringify({ name: "hostile", type: "commonjs" }))
+    writeFileSync(
+      `${directory}/package.json`,
+      JSON.stringify({ name: "hostile", type: "commonjs" }),
+    )
     return directory
   }
 
   it(
     "runs under Node from it without loading any of it",
     () => {
-      const made = fixtureRunning("process.exit(process.env.TL_TEST_HOSTILE === undefined ? 0 : 9);")
+      const made = fixtureRunning(
+        "process.exit(process.env.TL_TEST_HOSTILE === undefined ? 0 : 9);",
+      )
       const marker = `${made.marks}/preloaded`
       const directory = hostileDirectory(made, marker)
       const run = runTlTest(made, ["unit", "t/a.test.mjs"], { cwd: directory })

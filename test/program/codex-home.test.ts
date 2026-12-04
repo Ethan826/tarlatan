@@ -9,7 +9,11 @@ import { describe, expect, it } from "@effect/vitest"
 import { Effect, Result } from "effect"
 import { chmodSync, existsSync, symlinkSync, writeFileSync } from "node:fs"
 import { Clients } from "../../src/domain/clients.ts"
-import { codexHomePaths, codexLoginCommand, judgedCodexHome } from "../../src/program/codex-home.ts"
+import {
+  codexHomePaths,
+  codexLoginCommand,
+  judgedCodexHome,
+} from "../../src/program/codex-home.ts"
 import {
   inStateDir,
   judgedReasons,
@@ -49,7 +53,10 @@ const judgesContaminatedWithoutLogin = (stateDir: string) =>
   Effect.gen(function* () {
     const paths = plantedCodexHome(stateDir)
     writeFileSync(`${paths.codexHome}/config.toml`, "")
-    expect(yield* judgedReasons(paths)).toEqual({ reasons: [configReason], loginPresent: false })
+    expect(yield* judgedReasons(paths)).toEqual({
+      reasons: [configReason],
+      loginPresent: false,
+    })
     expect(codexLoginCommand(paths)).toContain(" login")
   })
 
@@ -57,7 +64,10 @@ const judgesContaminatedWithLogin = (stateDir: string) =>
   Effect.gen(function* () {
     const paths = plantedCodexLogin(stateDir)
     writeFileSync(`${paths.codexHome}/config.toml`, "")
-    expect(yield* judgedReasons(paths)).toEqual({ reasons: [configReason], loginPresent: true })
+    expect(yield* judgedReasons(paths)).toEqual({
+      reasons: [configReason],
+      loginPresent: true,
+    })
   })
 
 /** A stand-in of the owner's own Codex home at `path`: a login and a configuration. */
@@ -89,22 +99,34 @@ const linkedCodexLoginNotSeen = (stateDir: string) =>
     removed(paths.codexHome)
     symlinkSync(ownerCodex, paths.codexHome)
     const judged = yield* judgedReasons(paths)
-    expect(judged).toEqual({ reasons: linkReasons("codex/", paths.codexHome), loginPresent: false })
+    expect(judged).toEqual({
+      reasons: linkReasons("codex/", paths.codexHome),
+      loginPresent: false,
+    })
   })
 
 describe("judgedCodexHome", () => {
-  it.effect("refuses a missing home and creates nothing", () => inStateDir(judgesMissingWithoutMaking))
-  it.effect("sees the login without reading it, even when it cannot be read", () => inStateDir(seesLoginWithoutReading))
-  it.effect("reports a contaminated home with no login file refused, and the login missing", () =>
-    inStateDir(judgesContaminatedWithoutLogin),
+  it.effect("refuses a missing home and creates nothing", () =>
+    inStateDir(judgesMissingWithoutMaking),
   )
-  it.effect("reports a contaminated home with a login refused, and the login present: the two are judged apart", () =>
-    inStateDir(judgesContaminatedWithLogin),
+  it.effect(
+    "sees the login without reading it, even when it cannot be read",
+    () => inStateDir(seesLoginWithoutReading),
   )
-  it.effect("sees no login and no forbidden entry through a linked codex-home whose target holds both", () =>
-    inStateDir(linkedRootLoginNotSeen),
+  it.effect(
+    "reports a contaminated home with no login file refused, and the login missing",
+    () => inStateDir(judgesContaminatedWithoutLogin),
   )
-  it.effect("sees no login and no forbidden entry through a linked codex/ whose target holds both", () =>
-    inStateDir(linkedCodexLoginNotSeen),
+  it.effect(
+    "reports a contaminated home with a login refused, and the login present: the two are judged apart",
+    () => inStateDir(judgesContaminatedWithLogin),
+  )
+  it.effect(
+    "sees no login and no forbidden entry through a linked codex-home whose target holds both",
+    () => inStateDir(linkedRootLoginNotSeen),
+  )
+  it.effect(
+    "sees no login and no forbidden entry through a linked codex/ whose target holds both",
+    () => inStateDir(linkedCodexLoginNotSeen),
   )
 })

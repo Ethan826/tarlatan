@@ -9,7 +9,10 @@ import { waxwingRootLine } from "../../src/domain/attributes.ts"
 import { Clients } from "../../src/domain/clients.ts"
 import { decodeTarlatanConfig } from "../../src/format/tarlatan-config.ts"
 
-const pins = { [Clients.Claude]: "2.1.328 (Claude Code)", [Clients.Codex]: "codex-cli 0.170.0" }
+const pins = {
+  [Clients.Claude]: "2.1.328 (Claude Code)",
+  [Clients.Codex]: "codex-cli 0.170.0",
+}
 
 const file = (overrides: Record<string, unknown> = {}) => ({
   projectId: "tarlatan",
@@ -22,19 +25,29 @@ const file = (overrides: Record<string, unknown> = {}) => ({
 })
 
 const taskReviewOf = (value: unknown) =>
-  Result.map(decodeTarlatanConfig(JSON.stringify(value)), (config) => config.taskReview)
+  Result.map(
+    decodeTarlatanConfig(JSON.stringify(value)),
+    (config) => config.taskReview,
+  )
 
-const refused = (taskReview: unknown) => Result.isFailure(taskReviewOf(file({ taskReview })))
+const refused = (taskReview: unknown) =>
+  Result.isFailure(taskReviewOf(file({ taskReview })))
 
 describe("the configuration's taskReview", () => {
   it("decodes Codex with either boolean, and defaults to Codex and not required when absent", () => {
-    expect(taskReviewOf(file({ taskReview: { client: Clients.Codex, required: true } }))).toEqual(
-      Result.succeed({ client: Clients.Codex, required: true }),
-    )
-    expect(taskReviewOf(file({ taskReview: { client: Clients.Codex, required: false } }))).toEqual(
+    expect(
+      taskReviewOf(
+        file({ taskReview: { client: Clients.Codex, required: true } }),
+      ),
+    ).toEqual(Result.succeed({ client: Clients.Codex, required: true }))
+    expect(
+      taskReviewOf(
+        file({ taskReview: { client: Clients.Codex, required: false } }),
+      ),
+    ).toEqual(Result.succeed({ client: Clients.Codex, required: false }))
+    expect(taskReviewOf(file())).toEqual(
       Result.succeed({ client: Clients.Codex, required: false }),
     )
-    expect(taskReviewOf(file())).toEqual(Result.succeed({ client: Clients.Codex, required: false }))
   })
 
   it("refuses {}, each missing key, null, another client and a non-boolean", () => {
@@ -48,9 +61,18 @@ describe("the configuration's taskReview", () => {
   })
 
   it("refuses an extra key inside it, and an extra key at the top level beside it", () => {
-    expect(refused({ client: Clients.Codex, required: true, pace: true })).toBe(true)
-    expect(Result.isFailure(taskReviewOf(file({ taskReview: { client: Clients.Codex, required: true }, taskReviews: {} })))).toBe(
+    expect(refused({ client: Clients.Codex, required: true, pace: true })).toBe(
       true,
     )
+    expect(
+      Result.isFailure(
+        taskReviewOf(
+          file({
+            taskReview: { client: Clients.Codex, required: true },
+            taskReviews: {},
+          }),
+        ),
+      ),
+    ).toBe(true)
   })
 })

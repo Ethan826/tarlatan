@@ -5,15 +5,37 @@
 // first, and every other error result stays `Unclassified`.
 import { describe, expect, it } from "@effect/vitest"
 import { Option } from "effect"
-import { Crashed, RateLimited, Success, Unclassified } from "../../src/domain/outcomes.ts"
+import {
+  Crashed,
+  RateLimited,
+  Success,
+  Unclassified,
+} from "../../src/domain/outcomes.ts"
 import { type Role, Roles } from "../../src/domain/roles.ts"
 import { Windows } from "../../src/domain/window.ts"
-import { ClaudeDecoded, classifyAttempt, CodexDecoded, type DecodedAttempt } from "../../src/features/step-outcome.ts"
-import { type ClaudeResultFields, isUsageLimitCutoff } from "../../src/features/usage-limit-cutoff.ts"
+import {
+  ClaudeDecoded,
+  classifyAttempt,
+  CodexDecoded,
+  type DecodedAttempt,
+} from "../../src/features/step-outcome.ts"
+import {
+  type ClaudeResultFields,
+  isUsageLimitCutoff,
+} from "../../src/features/usage-limit-cutoff.ts"
 
-const exitedWith = (code: number) => ({ code: Option.some(code), signal: Option.none<string>() })
-const killedBy = (signal: string) => ({ code: Option.none<number>(), signal: Option.some(signal) })
-const attempt = (client: DecodedAttempt["client"]): DecodedAttempt => ({ client, findings: Option.none() })
+const exitedWith = (code: number) => ({
+  code: Option.some(code),
+  signal: Option.none<string>(),
+})
+const killedBy = (signal: string) => ({
+  code: Option.none<number>(),
+  signal: Option.some(signal),
+})
+const attempt = (client: DecodedAttempt["client"]): DecodedAttempt => ({
+  client,
+  findings: Option.none(),
+})
 const codex = (turnCompleted: boolean, failureReported: boolean) =>
   new CodexDecoded({ turnCompleted, failureReported, malformed: [] })
 const claudeSuccess = new ClaudeDecoded({
@@ -30,7 +52,10 @@ describe("a usage-limit cutoff (dogfood-13)", () => {
     api_error_type: "rate_limit_error",
     api_error: "usage_limit_reached",
   }
-  const cutoff = (fields: Partial<ClaudeResultFields> = {}, rejectedWindows = [Windows.FiveHour]) =>
+  const cutoff = (
+    fields: Partial<ClaudeResultFields> = {},
+    rejectedWindows = [Windows.FiveHour],
+  ) =>
     new ClaudeDecoded({
       result: Option.some({ ...cutoffFields, ...fields }),
       malformed: [],
@@ -50,15 +75,23 @@ describe("a usage-limit cutoff (dogfood-13)", () => {
   )
 
   it("is RateLimited whatever the subtype, max turns included", () => {
-    expect(classifyAttempt(Roles.Implementer, exitedWith(1), attempt(cutoff({ subtype: "error_max_turns" })))).toEqual(
-      new RateLimited({ windows: [Windows.FiveHour] }),
-    )
+    expect(
+      classifyAttempt(
+        Roles.Implementer,
+        exitedWith(1),
+        attempt(cutoff({ subtype: "error_max_turns" })),
+      ),
+    ).toEqual(new RateLimited({ windows: [Windows.FiveHour] }))
   })
 
   it("is RateLimited with no windows when the last event rejected none", () => {
-    expect(classifyAttempt(Roles.Implementer, exitedWith(1), attempt(cutoff({}, [])))).toEqual(
-      new RateLimited({ windows: [] }),
-    )
+    expect(
+      classifyAttempt(
+        Roles.Implementer,
+        exitedWith(1),
+        attempt(cutoff({}, [])),
+      ),
+    ).toEqual(new RateLimited({ windows: [] }))
   })
 
   it.each([
@@ -69,7 +102,13 @@ describe("a usage-limit cutoff (dogfood-13)", () => {
     { api_error_type: "api_error" },
     { is_error: false },
   ])("is Unclassified when one field differs: %o", (fields) => {
-    expect(classifyAttempt(Roles.Implementer, exitedWith(1), attempt(cutoff(fields)))).toEqual(new Unclassified())
+    expect(
+      classifyAttempt(
+        Roles.Implementer,
+        exitedWith(1),
+        attempt(cutoff(fields)),
+      ),
+    ).toEqual(new Unclassified())
   })
 
   it("is not read from the rejected windows alone", () => {
@@ -78,13 +117,19 @@ describe("a usage-limit cutoff (dogfood-13)", () => {
       malformed: [],
       rejectedWindows: [Windows.FiveHour],
     })
-    expect(classifyAttempt(Roles.Implementer, exitedWith(0), attempt(success))).toEqual(new Success())
+    expect(
+      classifyAttempt(Roles.Implementer, exitedWith(0), attempt(success)),
+    ).toEqual(new Success())
   })
 
   it("yields to a signal, which is Crashed", () => {
-    expect(classifyAttempt(Roles.Implementer, killedBy("SIGTERM"), attempt(cutoff()))).toEqual(
-      new Crashed({ signal: "SIGTERM" }),
-    )
+    expect(
+      classifyAttempt(
+        Roles.Implementer,
+        killedBy("SIGTERM"),
+        attempt(cutoff()),
+      ),
+    ).toEqual(new Crashed({ signal: "SIGTERM" }))
   })
 
   it("yields to a malformed line, which is Unclassified", () => {
@@ -93,11 +138,19 @@ describe("a usage-limit cutoff (dogfood-13)", () => {
       malformed: ["not JSON: {"],
       rejectedWindows: [Windows.FiveHour],
     })
-    expect(classifyAttempt(Roles.Implementer, exitedWith(1), attempt(client))).toEqual(new Unclassified())
+    expect(
+      classifyAttempt(Roles.Implementer, exitedWith(1), attempt(client)),
+    ).toEqual(new Unclassified())
   })
 
   it("is never produced for Codex", () => {
-    expect(classifyAttempt(Roles.Implementer, exitedWith(1), attempt(codex(false, true)))).toEqual(new Unclassified())
+    expect(
+      classifyAttempt(
+        Roles.Implementer,
+        exitedWith(1),
+        attempt(codex(false, true)),
+      ),
+    ).toEqual(new Unclassified())
   })
 })
 

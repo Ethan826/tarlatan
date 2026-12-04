@@ -76,14 +76,26 @@ import {
 import { CodexLoginMissing } from "../domain/codex-home.ts"
 import { ClientStartFailed } from "../domain/process.ts"
 import { reviewerEnvironment } from "../features/client-environment.ts"
-import { judgeCodexHomeBeforeLogin, loginPresent, requireVerifiedPin } from "../features/codex-home.ts"
+import {
+  judgeCodexHomeBeforeLogin,
+  loginPresent,
+  requireVerifiedPin,
+} from "../features/codex-home.ts"
 import { holdsOf } from "../features/holds.ts"
 import { foldSession } from "../features/session.ts"
-import { briefFits, briefNulOffset, withoutBrief } from "../features/task-review.ts"
+import {
+  briefFits,
+  briefNulOffset,
+  withoutBrief,
+} from "../features/task-review.ts"
 import { rulingsInForce, taskRulingsOfPath } from "../features/task-rulings.ts"
 import { taskReviewBrief } from "../format/task-review-brief.ts"
 import { readCodexHome } from "../runtime/codex-home.ts"
-import { type InspectedPath, type InspectPath, inspectPath } from "../runtime/file-presence.ts"
+import {
+  type InspectedPath,
+  type InspectPath,
+  inspectPath,
+} from "../runtime/file-presence.ts"
 import { startGit, startGitBytes } from "../runtime/git.ts"
 import { entryPresent } from "../runtime/test-launch-files.ts"
 import { strictText, utf8Bytes } from "./client-output.ts"
@@ -101,28 +113,38 @@ import {
 } from "./command-start.ts"
 import { productionWithoutLedger } from "./production.ts"
 import { readConfiguration } from "./production-target.ts"
-import { type SessionCapabilities, type SessionSettings, WorktreeUnready } from "./session-context.ts"
+import {
+  type SessionCapabilities,
+  type SessionSettings,
+  WorktreeUnready,
+} from "./session-context.ts"
 import { gitHomePath } from "./git-home.ts"
-import { recordedTaskReview, type TaskReviewFiles, taskReviewFilesOf } from "./task-review-record.ts"
+import {
+  recordedTaskReview,
+  type TaskReviewFiles,
+  taskReviewFilesOf,
+} from "./task-review-record.ts"
 import { readWorktreeEntry } from "./worktree-entries.ts"
-import { type ReadUncommitted, readUncommittedWith } from "./worktree-uncommitted.ts"
+import {
+  type ReadUncommitted,
+  readUncommittedWith,
+} from "./worktree-uncommitted.ts"
 
 /** The capabilities a task review runs over: a session command's that it uses, and the path inspection. */
-export interface TaskReviewCapabilities
-  extends Pick<
-    SessionCapabilities,
-    | "log"
-    | "lock"
-    | "startClient"
-    | "readClientVersion"
-    | "stateFiles"
-    | "checkWorktree"
-    | "newId"
-    | "show"
-    | "parentEnvironment"
-    | "prepareCodexHome"
-    | "walkFiles"
-  > {
+export interface TaskReviewCapabilities extends Pick<
+  SessionCapabilities,
+  | "log"
+  | "lock"
+  | "startClient"
+  | "readClientVersion"
+  | "stateFiles"
+  | "checkWorktree"
+  | "newId"
+  | "show"
+  | "parentEnvironment"
+  | "prepareCodexHome"
+  | "walkFiles"
+> {
   /** Makes a path absolute, resolves it and says whether a regular file is there (step 1). */
   readonly inspectPath: InspectPath
   /** Whether the worktree is clean, or the digest of its uncommitted changes (step 2; owner ruling R4, F3). */
@@ -155,11 +177,18 @@ const reviewer = defaultRoleClients[Roles.Reviewer]
  * anything is published or appended, and with any capability's failure,
  * after which nothing more is written.
  */
-export const taskReview = (context: TaskReviewContext, options: TaskReviewOptions) =>
+export const taskReview = (
+  context: TaskReviewContext,
+  options: TaskReviewOptions,
+) =>
   Effect.scoped(
     Effect.gen(function* () {
       yield* context.capabilities.lock
-      const task = yield* taskFileOf(context.capabilities.inspectPath, options.taskFile, Option.some(maxBriefBytes))
+      const task = yield* taskFileOf(
+        context.capabilities.inspectPath,
+        options.taskFile,
+        Option.some(maxBriefBytes),
+      )
       const includes = yield* Effect.forEach(options.includes, (include) =>
         regularFile(context.capabilities.inspectPath(include)),
       )
@@ -167,12 +196,30 @@ export const taskReview = (context: TaskReviewContext, options: TaskReviewOption
       const allowed = yield* allowedOn(context, read)
       yield* requireLogin(context.settings.stateDir)
       yield* context.capabilities.prepareCodexHome
-      const files = taskReviewFilesOf(context.settings.stateDir, OpId.make(yield* context.capabilities.newId))
+      const files = taskReviewFilesOf(
+        context.settings.stateDir,
+        OpId.make(yield* context.capabilities.newId),
+      )
       const rulings = rulingsInForce(taskRulingsOfPath(read.events, task.path))
-      const staged = yield* stagedReview({ task, includes, files, head: allowed.head, worktree: allowed.uncommitted, rulings })
+      const staged = yield* stagedReview({
+        task,
+        includes,
+        files,
+        head: allowed.head,
+        worktree: allowed.uncommitted,
+        rulings,
+      })
       const intended = yield* published(context, staged)
-      const position = yield* context.capabilities.log.append(read.position, [intended])
-      return yield* launched(context, { intended, files, position, brief: staged.brief, worktree: allowed.worktree })
+      const position = yield* context.capabilities.log.append(read.position, [
+        intended,
+      ])
+      return yield* launched(context, {
+        intended,
+        files,
+        position,
+        brief: staged.brief,
+        worktree: allowed.worktree,
+      })
     }),
   )
 
@@ -211,25 +258,46 @@ export const productionTaskReview = (
  */
 export const productionTaskReviewWith =
   (inspect: InspectPath) =>
-  (configPath: string, environment: Readonly<Record<string, string | undefined>>, options: TaskReviewOptions) =>
-  Effect.gen(function* () {
-    yield* taskFileOf(inspect, options.taskFile, Option.some(maxBriefBytes))
-    yield* Effect.forEach(options.includes, (path) => regularFile(inspect(path)), { discard: true })
-    const { pins, stateDir } = yield* readConfiguration(configPath)
-    yield* Effect.fromResult(requireVerifiedPin(pins[reviewer]))
-    if (!(yield* entryPresent(`${stateDir}/${logFileName}`))) {
-      const { state } = foldSession([])
-      yield* requireAllowed(new TaskReview(), state, { ...ownerChecks(false, []), provider: reviewer, pinMatches: true })
-    }
-    const built = yield* productionWithoutLedger(configPath, environment)
-    const readUncommitted = readUncommittedWith(startGit, startGitBytes, readWorktreeEntry)(
-      gitHomePath(built.settings.stateDir),
-    )
-    return yield* taskReview(
-      { capabilities: { ...built.capabilities, inspectPath: inspect, readUncommitted }, settings: built.settings },
-      options,
-    )
-  })
+  (
+    configPath: string,
+    environment: Readonly<Record<string, string | undefined>>,
+    options: TaskReviewOptions,
+  ) =>
+    Effect.gen(function* () {
+      yield* taskFileOf(inspect, options.taskFile, Option.some(maxBriefBytes))
+      yield* Effect.forEach(
+        options.includes,
+        (path) => regularFile(inspect(path)),
+        { discard: true },
+      )
+      const { pins, stateDir } = yield* readConfiguration(configPath)
+      yield* Effect.fromResult(requireVerifiedPin(pins[reviewer]))
+      if (!(yield* entryPresent(`${stateDir}/${logFileName}`))) {
+        const { state } = foldSession([])
+        yield* requireAllowed(new TaskReview(), state, {
+          ...ownerChecks(false, []),
+          provider: reviewer,
+          pinMatches: true,
+        })
+      }
+      const built = yield* productionWithoutLedger(configPath, environment)
+      const readUncommitted = readUncommittedWith(
+        startGit,
+        startGitBytes,
+        readWorktreeEntry,
+      )(gitHomePath(built.settings.stateDir))
+      return yield* taskReview(
+        {
+          capabilities: {
+            ...built.capabilities,
+            inspectPath: inspect,
+            readUncommitted,
+          },
+          settings: built.settings,
+        },
+        options,
+      )
+    })
 
 /** The project log's name in the state directory, as production opens it. */
 const logFileName = "log.sqlite"
@@ -253,7 +321,10 @@ const requireLogin = (stateDir: string) => {
     const reading = yield* readCodexHome(paths.root)
     yield* Effect.fromResult(judgeCodexHomeBeforeLogin(paths.root, reading))
     if (!loginPresent(reading.login)) {
-      return yield* new CodexLoginMissing({ path: paths.login, command: codexLoginCommand(paths) })
+      return yield* new CodexLoginMissing({
+        path: paths.login,
+        command: codexLoginCommand(paths),
+      })
     }
   })
 }
@@ -274,7 +345,8 @@ const regularFile = <E>(inspected: Effect.Effect<InspectedPath, E>) =>
   Effect.flatMap(inspected, (found) =>
     Option.match(found.bytes, {
       onNone: () => Effect.fail(new NotARegularFile({ path: found.path })),
-      onSome: (bytes): Effect.Effect<RegularFile> => Effect.succeed({ path: found.path, bytes }),
+      onSome: (bytes): Effect.Effect<RegularFile> =>
+        Effect.succeed({ path: found.path, bytes }),
     }),
   )
 
@@ -289,10 +361,22 @@ const regularFile = <E>(inspected: Effect.Effect<InspectedPath, E>) =>
  * none and read a task file of any size (dogfood-18 owner rulings 1 and
  * 4); include paths and `task status` read without a cap too.
  */
-export const taskFileOf = (inspect: InspectPath, path: string, maxBytes: Option.Option<number>) =>
+export const taskFileOf = (
+  inspect: InspectPath,
+  path: string,
+  maxBytes: Option.Option<number>,
+) =>
   regularFile(
-    Effect.catchTag(inspect(path, Option.getOrUndefined(maxBytes)), "FileTooLarge", (tooLarge) =>
-      Effect.fail(new TaskReviewBriefTooLarge({ bytes: tooLarge.bytes, limit: tooLarge.limit })),
+    Effect.catchTag(
+      inspect(path, Option.getOrUndefined(maxBytes)),
+      "FileTooLarge",
+      (tooLarge) =>
+        Effect.fail(
+          new TaskReviewBriefTooLarge({
+            bytes: tooLarge.bytes,
+            limit: tooLarge.limit,
+          }),
+        ),
     ),
   )
 
@@ -309,7 +393,9 @@ export const taskFileOf = (inspect: InspectPath, path: string, maxBytes: Option.
  */
 const allowedOn = (context: TaskReviewContext, read: LogRead) =>
   Effect.gen(function* () {
-    yield* Effect.fromResult(requireVerifiedPin(context.settings.pins[reviewer]))
+    yield* Effect.fromResult(
+      requireVerifiedPin(context.settings.pins[reviewer]),
+    )
     const { state } = foldSession(read.events)
     const command = new TaskReview()
     yield* requireUnheld(command, state, presumedChecks(reviewer, state))
@@ -321,9 +407,15 @@ const allowedOn = (context: TaskReviewContext, read: LogRead) =>
       pinMatches,
     }
     yield* requireAllowed(command, state, checks)
-    const head = yield* Effect.mapError(Effect.fromResult(worktree.verdict), (reason) => new WorktreeUnready({ reason }))
+    const head = yield* Effect.mapError(
+      Effect.fromResult(worktree.verdict),
+      (reason) => new WorktreeUnready({ reason }),
+    )
     const recorded = yield* Effect.fromOption(recordedWorktree(read.events))
-    const uncommitted = yield* context.capabilities.readUncommitted(recorded, head)
+    const uncommitted = yield* context.capabilities.readUncommitted(
+      recorded,
+      head,
+    )
     return { head, worktree: recorded.path, uncommitted }
   })
 
@@ -362,18 +454,26 @@ const stagedReview = (input: StageInput) =>
   Effect.gen(function* () {
     const text = taskReviewBrief({
       task: yield* strictText(input.task.path, input.task.bytes),
-      includeCopies: Arr.map(input.includes, (_include, index) => input.files.include(index)),
+      includeCopies: Arr.map(input.includes, (_include, index) =>
+        input.files.include(index),
+      ),
       headRevision: input.head,
       worktree: input.worktree,
       rulings: input.rulings,
     })
     const briefBytes = yield* utf8Bytes(text)
     if (!briefFits(briefBytes.byteLength)) {
-      return yield* new TaskReviewBriefTooLarge({ bytes: briefBytes.byteLength, limit: maxBriefBytes })
+      return yield* new TaskReviewBriefTooLarge({
+        bytes: briefBytes.byteLength,
+        limit: maxBriefBytes,
+      })
     }
     const nul = briefNulOffset(briefBytes)
     if (Option.isSome(nul)) {
-      return yield* new TaskReviewBriefHasNul({ taskPath: input.task.path, offset: nul.value })
+      return yield* new TaskReviewBriefHasNul({
+        taskPath: input.task.path,
+        offset: nul.value,
+      })
     }
     const brief = yield* strictText(input.files.brief, briefBytes)
     return { input, briefBytes, brief } satisfies Staged
@@ -391,15 +491,27 @@ const published = (context: TaskReviewContext, staged: Staged) =>
   Effect.gen(function* () {
     const { stateFiles } = context.capabilities
     const { files } = staged.input
-    const taskSha256 = yield* stateFiles.publishPrivate(files.task, staged.input.task.bytes)
+    const taskSha256 = yield* stateFiles.publishPrivate(
+      files.task,
+      staged.input.task.bytes,
+    )
     const publishInclude = (include: RegularFile, index: number) =>
-      Effect.map(stateFiles.publishPrivate(files.include(index), include.bytes), (sha256) => ({
-        source: include.path,
-        copy: files.include(index),
-        sha256,
-      }))
-    const includes = yield* Effect.forEach(staged.input.includes, publishInclude)
-    const briefSha256 = yield* stateFiles.publishPrivate(files.brief, staged.briefBytes)
+      Effect.map(
+        stateFiles.publishPrivate(files.include(index), include.bytes),
+        (sha256) => ({
+          source: include.path,
+          copy: files.include(index),
+          sha256,
+        }),
+      )
+    const includes = yield* Effect.forEach(
+      staged.input.includes,
+      publishInclude,
+    )
+    const briefSha256 = yield* stateFiles.publishPrivate(
+      files.brief,
+      staged.briefBytes,
+    )
     return new TaskReviewIntended({
       opId: files.opId,
       taskPath: staged.input.task.path,
@@ -441,19 +553,31 @@ const launched = (context: TaskReviewContext, input: LaunchInput) =>
       { discard: true },
     )
     const started = capabilities.startClient({
-      argv: codexReviewArgv({ brief: input.brief, lastMessageFile: input.files.lastMessageStaging }),
+      argv: codexReviewArgv({
+        brief: input.brief,
+        lastMessageFile: input.files.lastMessageStaging,
+      }),
       cwd: input.worktree,
-      env: reviewerEnvironment(capabilities.parentEnvironment, codexHomePaths(settings.stateDir)),
+      env: reviewerEnvironment(
+        capabilities.parentEnvironment,
+        codexHomePaths(settings.stateDir),
+      ),
       rawPath: input.files.streaming,
     })
-    const running = yield* Effect.mapError(started, (failed) => briefRedacted(failed, input))
+    const running = yield* Effect.mapError(started, (failed) =>
+      briefRedacted(failed, input),
+    )
     const launch = new TaskReviewLaunched({
       opId: input.files.opId,
       pgid: running.pgid,
       leaderStartedAt: running.leaderStartedAt,
     })
     const position = yield* capabilities.log.append(input.position, [launch])
-    return yield* recordedTaskReview(context, { running, files: input.files, position })
+    return yield* recordedTaskReview(context, {
+      running,
+      files: input.files,
+      position,
+    })
   })
 
 /**
@@ -464,6 +588,10 @@ const launched = (context: TaskReviewContext, input: LaunchInput) =>
  * other arguments and the reason's diagnostic are kept.
  */
 const briefRedacted = (failed: ClientStartFailed, input: LaunchInput) => {
-  const redacted = (text: string) => withoutBrief(text, input.brief, input.files.brief)
-  return new ClientStartFailed({ argv: Arr.map(failed.argv, redacted), reason: redacted(failed.reason) })
+  const redacted = (text: string) =>
+    withoutBrief(text, input.brief, input.files.brief)
+  return new ClientStartFailed({
+    argv: Arr.map(failed.argv, redacted),
+    reason: redacted(failed.reason),
+  })
 }

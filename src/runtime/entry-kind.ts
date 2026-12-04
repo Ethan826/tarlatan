@@ -65,6 +65,12 @@ const fileTypes: ReadonlyArray<FileType> = [
  * bits name, otherwise `UnknownKind`. Total over every number.
  */
 export const entryKindOf = (mode: number): EntryKind => {
-  const named = Arr.findFirst(fileTypes, (fileType) => fileType.bits === (mode & fileTypeMask))
-  return Option.getOrElse(Option.map(named, (fileType) => fileType.kind), () => new UnknownKind())
+  const named = Arr.findFirst(
+    fileTypes,
+    (fileType) => fileType.bits === (mode & fileTypeMask),
+  )
+  return Option.getOrElse(
+    Option.map(named, (fileType) => fileType.kind),
+    () => new UnknownKind(),
+  )
 }

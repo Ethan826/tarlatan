@@ -34,22 +34,34 @@ export const judgeStoreDirectory = (
   path: string,
   reading: StoreDirectoryReading,
   creating: ReadonlyArray<string> = [],
-): Result.Result<StoreDirectoryAction, StoreDirectoryParentMissing | StoreDirectoryRefused> =>
+): Result.Result<
+  StoreDirectoryAction,
+  StoreDirectoryParentMissing | StoreDirectoryRefused
+> =>
   Match.valueTags(reading, {
     StoreDirectoryAbsent: (absent) =>
       absent.parentPresent || Arr.contains(creating, parentOf(path))
         ? Result.succeed(new CreateStoreDirectory())
-        : Result.fail(new StoreDirectoryParentMissing({ directory: path, parent: parentOf(path) })),
-    StoreDirectoryUnreadable: (failed) => Result.fail(refused(path, `unreadable: ${failed.reason}`)),
+        : Result.fail(
+            new StoreDirectoryParentMissing({
+              directory: path,
+              parent: parentOf(path),
+            }),
+          ),
+    StoreDirectoryUnreadable: (failed) =>
+      Result.fail(refused(path, `unreadable: ${failed.reason}`)),
     StoreDirectoryFound: foundAction(path),
   })
 
 /** A found entry: a real directory is used; a link or anything else is refused. */
 const foundAction =
   (path: string) =>
-  (found: StoreDirectoryFound): Result.Result<StoreDirectoryAction, StoreDirectoryRefused> => {
+  (
+    found: StoreDirectoryFound,
+  ): Result.Result<StoreDirectoryAction, StoreDirectoryRefused> => {
     if (found.link) return Result.fail(refused(path, "is a symbolic link"))
-    if (!found.directory) return Result.fail(refused(path, "is not a directory"))
+    if (!found.directory)
+      return Result.fail(refused(path, "is not a directory"))
     return Result.succeed(new UseStoreDirectory())
   }
 
@@ -67,7 +79,8 @@ export const judgeExistingStoreDirectory = (
   Match.valueTags(reading, {
     StoreDirectoryAbsent: () => Result.void,
     StoreDirectoryUnreadable: () => Result.void,
-    StoreDirectoryFound: (found) => Result.flatMap(foundAction(path)(found), () => Result.void),
+    StoreDirectoryFound: (found) =>
+      Result.flatMap(foundAction(path)(found), () => Result.void),
   })
 
 /**
@@ -85,11 +98,24 @@ export const judgeCreatedStoreDirectory = (
   reading: StoreDirectoryReading,
 ): Result.Result<void, StoreDirectoryParentMissing | StoreDirectoryRefused> =>
   Result.match(created, {
-    onSuccess: () => judgedAfterCreation(path, reading, "nothing is at the path after tarlatan created it"),
+    onSuccess: () =>
+      judgedAfterCreation(
+        path,
+        reading,
+        "nothing is at the path after tarlatan created it",
+      ),
     onFailure: (failed) =>
       Match.valueTags(failed, {
-        StoreDirectoryModeUnset: (unset) => Result.fail(refused(path, `mode 0700 could not be set: ${unset.reason}`)),
-        StoreDirectoryUnreadable: (unmade) => judgedAfterCreation(path, reading, `could not be created: ${unmade.reason}`),
+        StoreDirectoryModeUnset: (unset) =>
+          Result.fail(
+            refused(path, `mode 0700 could not be set: ${unset.reason}`),
+          ),
+        StoreDirectoryUnreadable: (unmade) =>
+          judgedAfterCreation(
+            path,
+            reading,
+            `could not be created: ${unmade.reason}`,
+          ),
       }),
   })
 
@@ -107,13 +133,17 @@ const judgedAfterCreation = (
   )
 
 /** A refusal of the store directory at `path` for `reason`. */
-const refused = (path: string, reason: string) => new StoreDirectoryRefused({ directory: path, reason })
+const refused = (path: string, reason: string) =>
+  new StoreDirectoryRefused({ directory: path, reason })
 
 /**
  * The parent of the absolute, normalized `path`: everything before its
  * last `/`, or `/` for a top-level path.
  */
 export const parentOf = (path: string): string => {
-  const parent = String.slice(0, Option.getOrElse(String.lastIndexOf(root)(path), () => 0))(path)
+  const parent = String.slice(
+    0,
+    Option.getOrElse(String.lastIndexOf(root)(path), () => 0),
+  )(path)
   return String.isEmpty(parent) ? root : parent
 }

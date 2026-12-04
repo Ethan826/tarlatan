@@ -33,8 +33,17 @@ const t3 = new TaskRulingAdded({
   settles: [],
 })
 
-const briefWith = (rulings: ReadonlyArray<TaskRulingAdded>, includeCopies: ReadonlyArray<string> = []) =>
-  taskReviewBrief({ task: "Add a greeting.\n", includeCopies, headRevision: head, worktree: new WorktreeClean(), rulings })
+const briefWith = (
+  rulings: ReadonlyArray<TaskRulingAdded>,
+  includeCopies: ReadonlyArray<string> = [],
+) =>
+  taskReviewBrief({
+    task: "Add a greeting.\n",
+    includeCopies,
+    headRevision: head,
+    worktree: new WorktreeClean(),
+    rulings,
+  })
 
 /** The heading of the rulings section, saying they are not to be reopened. */
 const heading = "## Owner's task rulings (not to be reopened)"
@@ -51,18 +60,26 @@ const rulingsSection =
 
 describe("the task-review brief's task rulings", () => {
   it("lists the rulings in force after Include files and before If something is denied, each with its digest, settled ids and text", () => {
-    expect(briefWith([t2, t3])).toContain(`## Include files\n\nNone.\n\n${rulingsSection}`)
+    expect(briefWith([t2, t3])).toContain(
+      `## Include files\n\nNone.\n\n${rulingsSection}`,
+    )
   })
 
   it("says None. under the heading, which still says not to reopen them, when no ruling is in force", () => {
-    expect(briefWith([])).toContain(`## Include files\n\nNone.\n\n${heading}\n\nNone.\n\n## If something is denied\n\n`)
+    expect(briefWith([])).toContain(
+      `## Include files\n\nNone.\n\n${heading}\n\nNone.\n\n## If something is denied\n\n`,
+    )
   })
 
   it("keeps the task directly before Include files and the stop rule directly before the questions", () => {
     const brief = briefWith([t2])
     expect(brief).toContain("## Task\n\nAdd a greeting.\n\n\n## Include files")
-    expect(brief).toContain("in your reply and continue.\n\n## Questions\n\n1. Can the implementer")
-    expect(brief).toContain("5. What needs the owner's decision rather than a change to the text?\n\n## Your reply")
+    expect(brief).toContain(
+      "in your reply and continue.\n\n## Questions\n\n1. Can the implementer",
+    )
+    expect(brief).toContain(
+      "5. What needs the owner's decision rather than a change to the text?\n\n## Your reply",
+    )
   })
 
   it("labels the include files as the drafter's material, to check rather than to trust", () => {

@@ -8,10 +8,23 @@
 // owner's exits stay open when the worktree or a client is broken and
 // keep the session's refs. `status` is in status.ts.
 import { Array as Arr, Clock, Effect, Option, Record, Result } from "effect"
-import { Approved, SessionClosed, SessionOpened, StepEndedByOwner, WaiverExpired } from "../domain/events.ts"
+import {
+  Approved,
+  SessionClosed,
+  SessionOpened,
+  StepEndedByOwner,
+  WaiverExpired,
+} from "../domain/events.ts"
 import type { GrantId, OpId, TrancheId } from "../domain/ids.ts"
 import { KeptAtOpen } from "../domain/kept-snapshots.ts"
-import { type CloseKind, SessionClose, SessionId, SessionOpen, Sha256, StepEnded } from "../domain/session.ts"
+import {
+  type CloseKind,
+  SessionClose,
+  SessionId,
+  SessionOpen,
+  Sha256,
+  StepEnded,
+} from "../domain/session.ts"
 import type { SessionFold } from "../domain/session-state.ts"
 import { openSessionOf } from "../features/session-phases.ts"
 import { foldSession } from "../features/session.ts"
@@ -28,7 +41,12 @@ import {
   requireUnheld,
   worktreeReading,
 } from "./command-start.ts"
-import { type SessionCapabilities, type SessionContext, type SessionSettings, WorktreeUnready } from "./session-context.ts"
+import {
+  type SessionCapabilities,
+  type SessionContext,
+  type SessionSettings,
+  WorktreeUnready,
+} from "./session-context.ts"
 import { taskFileOf } from "./task-review.ts"
 
 /** The owner's options for `session open`. */
@@ -101,10 +119,21 @@ export const openSession = (context: SessionContext, options: OpenOptions) =>
       yield* requireUnheld(new SessionOpen(), state, ownerChecks(true, []))
       const worktree = yield* worktreeReading(context, read.events)
       const holds = yield* holdsNow(context, read)
-      yield* requireAllowed(new SessionOpen(), state, ownerChecks(Result.isSuccess(worktree.verdict), holds))
-      const head = yield* Effect.mapError(Effect.fromResult(worktree.verdict),(reason) => new WorktreeUnready({ reason }))
+      yield* requireAllowed(
+        new SessionOpen(),
+        state,
+        ownerChecks(Result.isSuccess(worktree.verdict), holds),
+      )
+      const head = yield* Effect.mapError(
+        Effect.fromResult(worktree.verdict),
+        (reason) => new WorktreeUnready({ reason }),
+      )
       const recorded = yield* Effect.fromOption(recordedWorktree(read.events))
-      const task = yield* taskFileOf(capabilities.inspectPath, options.taskFile, Option.none())
+      const task = yield* taskFileOf(
+        capabilities.inspectPath,
+        options.taskFile,
+        Option.none(),
+      )
       const sessionId = SessionId.make(yield* capabilities.newId)
       const checked = yield* Effect.fromResult(
         taskReviewCheck(read.events, {
@@ -116,9 +145,18 @@ export const openSession = (context: SessionContext, options: OpenOptions) =>
         }),
       )
       const taskPath = `${settings.stateDir}/${sessionId}.task.md`
-      const taskSha256 = yield* capabilities.stateFiles.publish(taskPath, task.bytes)
-      const identity = { path: recorded.path, gitDir: recorded.gitDir, commonDir: recorded.commonDir }
-      const kept = yield* capabilities.keeper(identity).takeAndKeep({ sessionId, point: new KeptAtOpen(), base: head })
+      const taskSha256 = yield* capabilities.stateFiles.publish(
+        taskPath,
+        task.bytes,
+      )
+      const identity = {
+        path: recorded.path,
+        gitDir: recorded.gitDir,
+        commonDir: recorded.commonDir,
+      }
+      const kept = yield* capabilities
+        .keeper(identity)
+        .takeAndKeep({ sessionId, point: new KeptAtOpen(), base: head })
       const opened = new SessionOpened({
         sessionId,
         tranche: options.tranche,
@@ -127,10 +165,25 @@ export const openSession = (context: SessionContext, options: OpenOptions) =>
         baseRevision: head,
         worktree: identity,
       })
-      const approved = new Approved({ tranche: options.tranche, revision: head, permits: [], base: Option.none() })
+      const approved = new Approved({
+        tranche: options.tranche,
+        revision: head,
+        permits: [],
+        base: Option.none(),
+      })
       const check = Option.toArray(checked.check)
-      yield* capabilities.log.append(read.position, [opened, ...checked.copies, ...check, kept, approved])
-      yield* Effect.forEach(Arr.flatMap(check, taskReviewCheckLines), capabilities.warn, { discard: true })
+      yield* capabilities.log.append(read.position, [
+        opened,
+        ...checked.copies,
+        ...check,
+        kept,
+        approved,
+      ])
+      yield* Effect.forEach(
+        Arr.flatMap(check, taskReviewCheckLines),
+        capabilities.warn,
+        { discard: true },
+      )
       return opened
     }),
   )
@@ -143,16 +196,30 @@ export const openSession = (context: SessionContext, options: OpenOptions) =>
  * operation and the grant are taken from `options`, so the facade's
  * tagged command can be passed as it is.
  */
-export const stepEnded = (context: StepEndedContext, options: StepEndedOptions) =>
+export const stepEnded = (
+  context: StepEndedContext,
+  options: StepEndedOptions,
+) =>
   Effect.scoped(
     Effect.gen(function* () {
       const { capabilities } = context
       yield* capabilities.lock
       const read = yield* readLog(capabilities.log)
-      const command = new StepEnded({ opId: options.opId, grantId: options.grantId })
-      yield* requireAllowed(command, foldSession(read.events).state, ownerChecks(false, []))
+      const command = new StepEnded({
+        opId: options.opId,
+        grantId: options.grantId,
+      })
+      yield* requireAllowed(
+        command,
+        foldSession(read.events).state,
+        ownerChecks(false, []),
+      )
       const endedAt = yield* Clock.currentTimeMillis
-      const ended = new StepEndedByOwner({ opId: options.opId, grantId: options.grantId, endedAt })
+      const ended = new StepEndedByOwner({
+        opId: options.opId,
+        grantId: options.grantId,
+        endedAt,
+      })
       yield* capabilities.log.append(read.position, [ended])
       return ended
     }),
@@ -182,11 +249,19 @@ export const closeSession = (context: ExitContext, options: CloseOptions) =>
         note: options.note,
         attests: Option.none(),
       })
-      yield* capabilities.log.append(read.position, [closed, ...waiverExpiries(fold)])
+      yield* capabilities.log.append(read.position, [
+        closed,
+        ...waiverExpiries(fold),
+      ])
       return closed
     }),
   )
 
 /** A `WaiverExpired` for every armed waiver, which every close appends (plan "Close rules"). */
-export const waiverExpiries = (fold: SessionFold): ReadonlyArray<WaiverExpired> =>
-  Arr.map(Arr.getSomes(Record.values(fold.armedWaivers)), (waiverId) => new WaiverExpired({ waiverId }))
+export const waiverExpiries = (
+  fold: SessionFold,
+): ReadonlyArray<WaiverExpired> =>
+  Arr.map(
+    Arr.getSomes(Record.values(fold.armedWaivers)),
+    (waiverId) => new WaiverExpired({ waiverId }),
+  )

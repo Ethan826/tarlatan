@@ -17,7 +17,12 @@ import { foldSession } from "../../src/features/session.ts"
 import { backUp } from "../../src/program/back-up.ts"
 import { restoreArgs } from "../../src/runtime/snapshot-refs.ts"
 import { afterImplement } from "./handoff-steps.ts"
-import { eventsOf, type Harness, repositoryHarnessMillis, withHarness } from "./session-harness.ts"
+import {
+  eventsOf,
+  type Harness,
+  repositoryHarnessMillis,
+  withHarness,
+} from "./session-harness.ts"
 import { commandOf } from "./session-tracing.ts"
 
 /** How many ignored files the worktree holds. */
@@ -39,7 +44,8 @@ const ignoredName = (index: number) => String(index).padStart(nameLength, "x")
 const plantIgnoredTree = (path: string) => {
   writeFileSync(`${path}/.gitignore`, `${ignoredDirectory}/\n`)
   mkdirSync(`${path}/${ignoredDirectory}`)
-  for (let index = 0; index < ignoredCount; index += 1) writeFileSync(`${path}/${ignoredDirectory}/${ignoredName(index)}`, "")
+  for (let index = 0; index < ignoredCount; index += 1)
+    writeFileSync(`${path}/${ignoredDirectory}/${ignoredName(index)}`, "")
 }
 
 /**
@@ -49,11 +55,17 @@ const plantIgnoredTree = (path: string) => {
  * is a byte.
  */
 const listingBytes = (path: string) =>
-  readdirSync(`${path}/${ignoredDirectory}`).reduce((total, name) => total + `${ignoredDirectory}/${name}`.length + 1, 0)
+  readdirSync(`${path}/${ignoredDirectory}`).reduce(
+    (total, name) => total + `${ignoredDirectory}/${name}`.length + 1,
+    0,
+  )
 
 /** Whether the restore ran its ignored-file listing through the harness's ref runner. */
 const listedIgnoredFiles = (harness: Harness) =>
-  harness.refGitCalls.some((invocation) => commandOf(invocation).join("\0") === restoreArgs.ignoredFiles.join("\0"))
+  harness.refGitCalls.some(
+    (invocation) =>
+      commandOf(invocation).join("\0") === restoreArgs.ignoredFiles.join("\0"),
+  )
 
 const backUpPastOneMebibyte = (harness: Harness) =>
   Effect.gen(function* () {
@@ -69,9 +81,16 @@ const backUpPastOneMebibyte = (harness: Harness) =>
       attest: true,
     })
     expect(listedIgnoredFiles(harness)).toBe(true)
-    expect(result).toMatchObject({ _tag: "BackedUp", target: new BackUpToOpen() })
-    expect(foldSession(yield* eventsOf(harness)).state).toBeInstanceOf(OpenNoAttempt)
-    expect(readdirSync(`${path}/${ignoredDirectory}`)).toHaveLength(ignoredCount)
+    expect(result).toMatchObject({
+      _tag: "BackedUp",
+      target: new BackUpToOpen(),
+    })
+    expect(foldSession(yield* eventsOf(harness)).state).toBeInstanceOf(
+      OpenNoAttempt,
+    )
+    expect(readdirSync(`${path}/${ignoredDirectory}`)).toHaveLength(
+      ignoredCount,
+    )
   })
 
 describe("back-up over a worktree whose ignored listing passes 1 MiB", () => {

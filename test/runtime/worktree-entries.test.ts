@@ -10,7 +10,10 @@ import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { TextEncoder } from "node:util"
 import { OpenRegularFile, RecordOther } from "../../src/domain/entry-action.ts"
-import { OtherRead, readWorktreeEntryWith } from "../../src/runtime/worktree-entries.ts"
+import {
+  OtherRead,
+  readWorktreeEntryWith,
+} from "../../src/runtime/worktree-entries.ts"
 
 const actionAlways = (action: OpenRegularFile | RecordOther) => () => action
 
@@ -19,16 +22,18 @@ const actionFollowed = (dir: string) =>
     const file = `${dir}/secret.txt`
     writeFileSync(file, "Hidden.\n")
     chmodSync(file, 0o000)
-    expect(yield* readWorktreeEntryWith(actionAlways(new RecordOther()))(file)).toEqual(new OtherRead())
+    expect(
+      yield* readWorktreeEntryWith(actionAlways(new RecordOther()))(file),
+    ).toEqual(new OtherRead())
     chmodSync(file, 0o644)
-    const opened = yield* readWorktreeEntryWith(actionAlways(new OpenRegularFile()))(file)
+    const opened = yield* readWorktreeEntryWith(
+      actionAlways(new OpenRegularFile()),
+    )(file)
     const bytes = Match.value(opened).pipe(
       Match.tag("RegularRead", (read) => Array.from(read.bytes)),
       Match.orElse(() => []),
     )
-    expect(bytes).toEqual(
-      Array.from(new TextEncoder().encode("Hidden.\n")),
-    )
+    expect(bytes).toEqual(Array.from(new TextEncoder().encode("Hidden.\n")))
   })
 
 /** Runs `use` with a fresh temporary directory, removed afterwards. */
@@ -43,5 +48,7 @@ const withDirectory = <A, E>(use: (dir: string) => Effect.Effect<A, E>) =>
   )
 
 describe("the worktree entry reader's adapter", () => {
-  it.effect("carries out the action it is given for the decoded kind", () => withDirectory(actionFollowed))
+  it.effect("carries out the action it is given for the decoded kind", () =>
+    withDirectory(actionFollowed),
+  )
 })

@@ -9,7 +9,11 @@ import type { Database } from "bun:sqlite"
 import { expect } from "@effect/vitest"
 import { Effect, MutableRef, Option } from "effect"
 import type { Scope } from "effect"
-import { busyTimeoutOf, type ConnectSqlite, connectSqlite } from "../../src/runtime/sqlite.ts"
+import {
+  busyTimeoutOf,
+  type ConnectSqlite,
+  connectSqlite,
+} from "../../src/runtime/sqlite.ts"
 
 /** Two busy timeouts, in milliseconds, that differ, so a hard-coded value fails one of them. */
 export const configuredBusyMillis = [1_234, 4_321] as const
@@ -22,7 +26,10 @@ const recordingConnect = () => {
     MutableRef.set(recorded, Option.some(db))
     return db
   }
-  return { connect, last: Effect.suspend(() => Effect.fromOption(MutableRef.get(recorded))) }
+  return {
+    connect,
+    last: Effect.suspend(() => Effect.fromOption(MutableRef.get(recorded))),
+  }
 }
 
 /**
@@ -31,7 +38,12 @@ const recordingConnect = () => {
  * to carry that busy timeout.
  */
 export const expectConfiguredBusyTimeout = <A, E>(
-  openWith: (connect: ConnectSqlite) => (path: string, busyTimeoutMillis: number) => Effect.Effect<A, E, Scope.Scope>,
+  openWith: (
+    connect: ConnectSqlite,
+  ) => (
+    path: string,
+    busyTimeoutMillis: number,
+  ) => Effect.Effect<A, E, Scope.Scope>,
   path: string,
 ) =>
   Effect.forEach(configuredBusyMillis, (millis) =>

@@ -9,18 +9,30 @@ import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Schema } from "effect"
 import { chmodSync, existsSync, mkdirSync, writeFileSync } from "node:fs"
 import { BackedUp, BackUpToOpen } from "../../src/domain/events.ts"
-import { cli, endToEndMillis, failureTag, type Layout, openedSession, succeeded, withLayout } from "./production-harness.ts"
+import {
+  cli,
+  endToEndMillis,
+  failureTag,
+  type Layout,
+  openedSession,
+  succeeded,
+  withLayout,
+} from "./production-harness.ts"
 
 /** The part of the printed status this test reads: the open session's back-up targets. */
 const Shown = Schema.Struct({
   report: Schema.Struct({
-    state: Schema.Struct({ session: Schema.Struct({ backUpTargets: Schema.Array(Schema.Unknown) }) }),
+    state: Schema.Struct({
+      session: Schema.Struct({ backUpTargets: Schema.Array(Schema.Unknown) }),
+    }),
   }),
 })
 
 /** The `BackedUp` the CLI printed. */
 const printedBackedUp = (out: ReadonlyArray<string>) =>
-  Schema.decodeUnknownEffect(Schema.fromJsonString(BackedUp))(Arr.join(out, "\n"))
+  Schema.decodeUnknownEffect(Schema.fromJsonString(BackedUp))(
+    Arr.join(out, "\n"),
+  )
 
 /** The directory the restore cannot empty while its mode leaves no write permission. */
 const lockedOf = (layout: Layout) => `${layout.supervisor}/ro`
@@ -37,8 +49,13 @@ const backUpRestores = (layout: Layout) =>
     yield* openedSession(layout)
     yield* succeeded(layout, ["implement", "--waive"])
     const shown = yield* succeeded(layout, ["status"])
-    const decoded = yield* Schema.decodeUnknownEffect(Schema.fromJsonString(Shown))(Arr.join(shown.out, "\n"))
-    expect(decoded.report.state.session.backUpTargets).toMatchObject([{ _tag: "BackUpToOpen" }, { _tag: "BackUpToAttempt" }])
+    const decoded = yield* Schema.decodeUnknownEffect(
+      Schema.fromJsonString(Shown),
+    )(Arr.join(shown.out, "\n"))
+    expect(decoded.report.state.session.backUpTargets).toMatchObject([
+      { _tag: "BackUpToOpen" },
+      { _tag: "BackUpToAttempt" },
+    ])
     writeFileSync(`${layout.supervisor}/stray.txt`, "left after the open\n")
     const usage = yield* cli(layout, backUpOpen)
     expect(usage.status).toBe(2)
@@ -50,7 +67,10 @@ const backUpRestores = (layout: Layout) =>
     expect(failureTag(held)).toBe("BackUpHeld")
     chmodSync(lockedOf(layout), writableMode)
     const run = yield* succeeded(layout, [...backUpOpen, "--attest"])
-    expect(yield* printedBackedUp(run.out)).toMatchObject({ _tag: "BackedUp", target: new BackUpToOpen() })
+    expect(yield* printedBackedUp(run.out)).toMatchObject({
+      _tag: "BackedUp",
+      target: new BackUpToOpen(),
+    })
     expect(existsSync(`${layout.supervisor}/stray.txt`)).toBe(false)
     expect(existsSync(`${lockedOf(layout)}/new.txt`)).toBe(false)
   })
@@ -61,7 +81,8 @@ const backUpThroughTheCli = () =>
     Effect.ensuring(
       backUpRestores(layout),
       Effect.sync(() => {
-        if (existsSync(lockedOf(layout))) chmodSync(lockedOf(layout), writableMode)
+        if (existsSync(lockedOf(layout)))
+          chmodSync(lockedOf(layout), writableMode)
       }),
     ),
   )

@@ -4,13 +4,38 @@ import { describe, expect, it } from "@effect/vitest"
 import { Database } from "bun:sqlite"
 import { Array as Arr, Effect, Option, Schema } from "effect"
 import { Clients } from "../../src/domain/clients.ts"
-import { Finished, Intended, type ProjectEvent } from "../../src/domain/events.ts"
-import { GrantId, OpId, ProjectId, Revision, TrancheId } from "../../src/domain/ids.ts"
-import { Charged, GrantCanceled, LedgerBusy, type LedgerStore } from "../../src/domain/ledger.ts"
+import {
+  Finished,
+  Intended,
+  type ProjectEvent,
+} from "../../src/domain/events.ts"
+import {
+  GrantId,
+  OpId,
+  ProjectId,
+  Revision,
+  TrancheId,
+} from "../../src/domain/ids.ts"
+import {
+  Charged,
+  GrantCanceled,
+  LedgerBusy,
+  type LedgerStore,
+} from "../../src/domain/ledger.ts"
 import { Success } from "../../src/domain/outcomes.ts"
 import { Roles } from "../../src/domain/roles.ts"
-import { admit, applySettle, cancelLostRace } from "../../src/program/admission.ts"
-import { context, request, rowsOf, seedReadings, withLedger } from "./admission-fixtures.ts"
+import {
+  admit,
+  applySettle,
+  cancelLostRace,
+} from "../../src/program/admission.ts"
+import {
+  context,
+  request,
+  rowsOf,
+  seedReadings,
+  withLedger,
+} from "./admission-fixtures.ts"
 
 const intended = (n: number) =>
   new Intended({
@@ -23,7 +48,11 @@ const intended = (n: number) =>
     waiverId: Option.none(),
   })
 const finished = (n: number) =>
-  new Finished({ opId: OpId.make(`op-${String(n)}`), outcome: new Success(), endedAt: 700 })
+  new Finished({
+    opId: OpId.make(`op-${String(n)}`),
+    outcome: new Success(),
+    endedAt: 700,
+  })
 
 const holdWriteLock = (path: string) =>
   Effect.acquireRelease(
@@ -53,15 +82,22 @@ const settleLifecycle = (store: LedgerStore) =>
   Effect.gen(function* () {
     yield* seedReadings(store, 0)
     yield* Effect.forEach([1, 2, 3], (n) => admit(store, request(n), context))
-    const log: ReadonlyArray<ProjectEvent> = [intended(2), finished(2), intended(3)]
+    const log: ReadonlyArray<ProjectEvent> = [
+      intended(2),
+      finished(2),
+      intended(3),
+    ]
     yield* applySettle(store, log, ProjectId.make("alpha"))
     const rows = yield* rowsOf(store)
     expect(Arr.filter(rows, Schema.is(GrantCanceled))).toEqual([
       new GrantCanceled({ grantId: GrantId.make("g-1"), cause: "orphan" }),
     ])
-    expect(Arr.map(Arr.filter(rows, Schema.is(Charged)), (c) => [c.grantId, c.endedAt])).toEqual([
-      ["g-2", 700],
-    ])
+    expect(
+      Arr.map(Arr.filter(rows, Schema.is(Charged)), (c) => [
+        c.grantId,
+        c.endedAt,
+      ]),
+    ).toEqual([["g-2", 700]])
     const before = Arr.length(rows)
     yield* applySettle(store, log, ProjectId.make("alpha"))
     expect(Arr.length(yield* rowsOf(store))).toBe(before)
@@ -82,9 +118,12 @@ const settleBusyWritesNothing = (store: LedgerStore, path: string) =>
   })
 
 describe("grant lifecycle", () => {
-  it.effect("cancels a lost race at once", () => withLedger(lostRaceCanceledAtOnce))
-  it.effect("settles orphans and finished steps once, leaving in-flight grants open", () =>
-    withLedger(settleLifecycle),
+  it.effect("cancels a lost race at once", () =>
+    withLedger(lostRaceCanceledAtOnce),
+  )
+  it.effect(
+    "settles orphans and finished steps once, leaving in-flight grants open",
+    () => withLedger(settleLifecycle),
   )
   it.effect("writes nothing when the settle cannot get the lock", () =>
     withLedger(settleBusyWritesNothing),

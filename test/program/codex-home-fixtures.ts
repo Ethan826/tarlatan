@@ -6,7 +6,15 @@
 // tests of the home share: a fresh state directory per test, the modes
 // and names they read back, and the reasons a refusal or status gives.
 import { Array as Arr, Effect, Order, Result, Schema, String } from "effect"
-import { chmodSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs"
+import {
+  chmodSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs"
 import { tmpdir } from "node:os"
 import { CodexHomeRefused } from "../../src/domain/codex-home.ts"
 import { shellWord } from "../../src/format/shell-word.ts"
@@ -59,7 +67,9 @@ export const plantedCodexLogin = (stateDir: string): CodexHomePaths => {
 }
 
 /** Runs `use` with a fresh state directory, removed afterwards. */
-export const inStateDir = <A, E>(use: (stateDir: string) => Effect.Effect<A, E>) =>
+export const inStateDir = <A, E>(
+  use: (stateDir: string) => Effect.Effect<A, E>,
+) =>
   Effect.acquireUseRelease(
     Effect.sync(() => mkdtempSync(`${tmpdir()}/tarlatan-codex-home-`)),
     use,
@@ -91,18 +101,24 @@ export const linkReasons = (label: string, path: string) => [
 ]
 
 /** The names in the directory at `path`, sorted. */
-export const namesIn = (path: string) => Arr.sort(readdirSync(path), Order.String)
+export const namesIn = (path: string) =>
+  Arr.sort(readdirSync(path), Order.String)
 
 /** The reasons of a refused home, or a marker no test expects when the failure is another. */
 export const refusalOf = (paths: CodexHomePaths) =>
   Effect.map(Effect.flip(preparedCodexHome(paths)), (failure) =>
-    Schema.is(CodexHomeRefused)(failure) ? failure.reasons : ["<not CodexHomeRefused>"],
+    Schema.is(CodexHomeRefused)(failure)
+      ? failure.reasons
+      : ["<not CodexHomeRefused>"],
   )
 
 /** The reasons status's judgment refuses the home with; none when it passes. */
 export const judgedReasons = (paths: CodexHomePaths) =>
   Effect.map(judgedCodexHome(paths), (judged) => ({
-    reasons: Result.match(judged.home, { onSuccess: () => [], onFailure: (refused) => refused.reasons }),
+    reasons: Result.match(judged.home, {
+      onSuccess: () => [],
+      onFailure: (refused) => refused.reasons,
+    }),
     loginPresent: judged.loginPresent,
   }))
 
@@ -113,4 +129,5 @@ export const privateDirectory = (path: string) => {
 }
 
 /** Whether no reason names a forbidden entry, which only a link's target holds in these tests. */
-export const namesNoPlanted = (reasons: ReadonlyArray<string>) => !Arr.some(reasons, String.startsWith("holds "))
+export const namesNoPlanted = (reasons: ReadonlyArray<string>) =>
+  !Arr.some(reasons, String.startsWith("holds "))

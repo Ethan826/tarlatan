@@ -4,14 +4,23 @@
 // scripts named after the client in a temporary directory.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
-import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs"
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs"
 import { tmpdir } from "node:os"
 import { Clients } from "../../src/domain/clients.ts"
 import { ClientStartFailed } from "../../src/domain/process.ts"
 import { readClientVersionWith } from "../../src/runtime/client-version.ts"
 
 /** Runs `use` with a fresh temporary directory, removed afterwards. */
-const withTemporaryDirectory = <A, E>(use: (dir: string) => Effect.Effect<A, E>) =>
+const withTemporaryDirectory = <A, E>(
+  use: (dir: string) => Effect.Effect<A, E>,
+) =>
   Effect.acquireUseRelease(
     Effect.sync(() => mkdtempSync(`${tmpdir()}/tarlatan-version-`)),
     use,
@@ -44,8 +53,15 @@ const fakeClient = (dir: string, name: string, body: string) => {
 
 const reportsOutputAndEnvironment = (dir: string) =>
   Effect.gen(function* () {
-    const bin = fakeClient(dir, Clients.Claude, 'echo "$@" "$(/bin/pwd)"\nexec /usr/bin/env -u PWD -u SHLVL')
-    const output = yield* readClientVersionWith({ cwd: dir, env: { PATH: bin, ONLY: "this" } })(Clients.Claude)
+    const bin = fakeClient(
+      dir,
+      Clients.Claude,
+      'echo "$@" "$(/bin/pwd)"\nexec /usr/bin/env -u PWD -u SHLVL',
+    )
+    const output = yield* readClientVersionWith({
+      cwd: dir,
+      env: { PATH: bin, ONLY: "this" },
+    })(Clients.Claude)
     expect(output.exitCode).toBe(0)
     const [first, ...variables] = output.stdout.split("\n")
     expect(first).toBe(`--version ${realpathSync(dir)}`)
@@ -55,8 +71,16 @@ const reportsOutputAndEnvironment = (dir: string) =>
 
 const keepsNonZeroExit = (dir: string) =>
   Effect.gen(function* () {
-    const bin = fakeClient(dir, Clients.Codex, "echo codex-cli 0.1\necho warning >&2\nexit 2")
-    expect(yield* readClientVersionWith({ cwd: dir, env: { PATH: bin } })(Clients.Codex)).toEqual({
+    const bin = fakeClient(
+      dir,
+      Clients.Codex,
+      "echo codex-cli 0.1\necho warning >&2\nexit 2",
+    )
+    expect(
+      yield* readClientVersionWith({ cwd: dir, env: { PATH: bin } })(
+        Clients.Codex,
+      ),
+    ).toEqual({
       exitCode: 2,
       stdout: "codex-cli 0.1\n",
       stderr: "warning\n",
@@ -66,7 +90,10 @@ const keepsNonZeroExit = (dir: string) =>
 const failsWhenNotOnPath = (dir: string) =>
   Effect.gen(function* () {
     mkdirSync(`${dir}/empty`)
-    const read = readClientVersionWith({ cwd: dir, env: { PATH: `${dir}/empty` } })
+    const read = readClientVersionWith({
+      cwd: dir,
+      env: { PATH: `${dir}/empty` },
+    })
     const failure = yield* Effect.flip(read(Clients.Claude))
     expect(Schema.is(ClientStartFailed)(failure)).toBe(true)
     expect(failure.argv).toEqual([Clients.Claude, "--version"])
@@ -75,18 +102,31 @@ const failsWhenNotOnPath = (dir: string) =>
 const failsWhenSignaled = (dir: string) =>
   Effect.gen(function* () {
     const bin = fakeClient(dir, Clients.Claude, "kill -TERM $$")
-    const failure = yield* Effect.flip(readClientVersionWith({ cwd: dir, env: { PATH: bin } })(Clients.Claude))
+    const failure = yield* Effect.flip(
+      readClientVersionWith({ cwd: dir, env: { PATH: bin } })(Clients.Claude),
+    )
     expect(Schema.is(ClientStartFailed)(failure)).toBe(true)
   })
 
 describe("readClientVersionWith", () => {
-  it.effect("runs `<client> --version` in the directory with exactly the given environment", () =>
-    withTemporaryDirectory(reportsOutputAndEnvironment), versionReadMillis,
+  it.effect(
+    "runs `<client> --version` in the directory with exactly the given environment",
+    () => withTemporaryDirectory(reportsOutputAndEnvironment),
+    versionReadMillis,
   )
-  it.effect("returns a non-zero exit with its output", () =>
-    withTemporaryDirectory(keepsNonZeroExit), versionReadMillis)
-  it.effect("fails when the client is not on the given PATH", () =>
-    withTemporaryDirectory(failsWhenNotOnPath), versionReadMillis)
-  it.effect("fails when a signal ends the client", () =>
-    withTemporaryDirectory(failsWhenSignaled), versionReadMillis)
+  it.effect(
+    "returns a non-zero exit with its output",
+    () => withTemporaryDirectory(keepsNonZeroExit),
+    versionReadMillis,
+  )
+  it.effect(
+    "fails when the client is not on the given PATH",
+    () => withTemporaryDirectory(failsWhenNotOnPath),
+    versionReadMillis,
+  )
+  it.effect(
+    "fails when a signal ends the client",
+    () => withTemporaryDirectory(failsWhenSignaled),
+    versionReadMillis,
+  )
 })

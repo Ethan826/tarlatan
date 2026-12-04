@@ -11,7 +11,11 @@ import { OpId } from "../domain/ids.ts"
 import { verifiedReviewProfile } from "../domain/profiles.ts"
 import { Sha256 } from "../domain/session.ts"
 import type { OpenSession } from "../domain/session-state.ts"
-import { type ReviewRollout, reviewRollouts, type RolloutEvent } from "../features/review-rollout.ts"
+import {
+  type ReviewRollout,
+  reviewRollouts,
+  type RolloutEvent,
+} from "../features/review-rollout.ts"
 import { fileIntact, type RecordedDigests } from "./recorded-files.ts"
 import type { SessionSettings } from "./session-context.ts"
 
@@ -33,33 +37,48 @@ export type ReviewProfileStatus = typeof ReviewProfileStatus.Type
  * SHA-256 `rolloutSha256`, and whether the copy still reads with that
  * digest (`intact`), as a report's files are checked.
  */
-export class RolloutOnRecord extends Schema.TaggedClass<RolloutOnRecord>()("RolloutOnRecord", {
-  rolloutPath: Schema.String,
-  rolloutSha256: Sha256,
-  intact: Schema.Boolean,
-}) {}
+export class RolloutOnRecord extends Schema.TaggedClass<RolloutOnRecord>()(
+  "RolloutOnRecord",
+  {
+    rolloutPath: Schema.String,
+    rolloutSha256: Sha256,
+    intact: Schema.Boolean,
+  },
+) {}
 
 /** The review recorded its rollout as missing, with the reason. */
-export class RolloutMissingOnRecord extends Schema.TaggedClass<RolloutMissingOnRecord>()("RolloutMissingOnRecord", {
-  reason: Schema.String,
-}) {}
+export class RolloutMissingOnRecord extends Schema.TaggedClass<RolloutMissingOnRecord>()(
+  "RolloutMissingOnRecord",
+  {
+    reason: Schema.String,
+  },
+) {}
 
 /**
  * The review recorded no rollout event: it ran before dogfood-9, or it
  * stopped before batch F.
  */
-export class RolloutNotRecorded extends Schema.TaggedClass<RolloutNotRecorded>()("RolloutNotRecorded", {}) {}
+export class RolloutNotRecorded extends Schema.TaggedClass<RolloutNotRecorded>()(
+  "RolloutNotRecorded",
+  {},
+) {}
 
 /** One review of the open session and its rollout as status shows it. */
 export const ReviewRolloutStatus = Schema.Struct({
   opId: OpId,
-  rollout: Schema.Union([RolloutOnRecord, RolloutMissingOnRecord, RolloutNotRecorded]),
+  rollout: Schema.Union([
+    RolloutOnRecord,
+    RolloutMissingOnRecord,
+    RolloutNotRecorded,
+  ]),
 })
 /** One review's rollout in a status report; see {@link ReviewRolloutStatus}. */
 export type ReviewRolloutStatus = typeof ReviewRolloutStatus.Type
 
 /** The review profile's pin check against the configured `pins`. */
-export const reviewProfileStatus = (pins: SessionSettings["pins"]): ReviewProfileStatus => ({
+export const reviewProfileStatus = (
+  pins: SessionSettings["pins"],
+): ReviewProfileStatus => ({
   configured: pins[Clients.Codex],
   verified: verifiedReviewProfile.codexVersion,
   matches: pins[Clients.Codex] === verifiedReviewProfile.codexVersion,
@@ -77,14 +96,18 @@ export const reviewRolloutStatuses = (
 ): Effect.Effect<ReadonlyArray<ReviewRolloutStatus>> =>
   Option.match(session, {
     onNone: () => Effect.succeed([]),
-    onSome: (open) => Effect.forEach(reviewRollouts(open, events), statusOf(digests)),
+    onSome: (open) =>
+      Effect.forEach(reviewRollouts(open, events), statusOf(digests)),
   })
 
 /** One review's rollout as status shows it. */
 const statusOf =
   (digests: RecordedDigests) =>
   (review: ReviewRollout): Effect.Effect<ReviewRolloutStatus> =>
-    Effect.map(rolloutOf(digests, review.recorded), (rollout) => ({ opId: review.opId, rollout }))
+    Effect.map(rolloutOf(digests, review.recorded), (rollout) => ({
+      opId: review.opId,
+      rollout,
+    }))
 
 /** The rollout event recorded for one review, if any, as status shows it. */
 const rolloutOf = (
@@ -99,13 +122,20 @@ const rolloutOf = (
 /** A recorded rollout event as status shows it, the copy's digest checked by `digests`. */
 const recordedStatus =
   (digests: RecordedDigests) =>
-  (event: RolloutEvent): Effect.Effect<RolloutOnRecord | RolloutMissingOnRecord> =>
+  (
+    event: RolloutEvent,
+  ): Effect.Effect<RolloutOnRecord | RolloutMissingOnRecord> =>
     Match.valueTags(event, {
       ReviewRolloutRecorded: (recorded) =>
         Effect.map(
           fileIntact(digests, recorded.rolloutPath, recorded.rolloutSha256),
           (intact) =>
-            new RolloutOnRecord({ rolloutPath: recorded.rolloutPath, rolloutSha256: recorded.rolloutSha256, intact }),
+            new RolloutOnRecord({
+              rolloutPath: recorded.rolloutPath,
+              rolloutSha256: recorded.rolloutSha256,
+              intact,
+            }),
         ),
-      ReviewRolloutMissing: (missing) => Effect.succeed(new RolloutMissingOnRecord({ reason: missing.reason })),
+      ReviewRolloutMissing: (missing) =>
+        Effect.succeed(new RolloutMissingOnRecord({ reason: missing.reason })),
     })

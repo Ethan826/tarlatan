@@ -13,5 +13,7 @@ import { main } from "./cli.ts"
 /** The words before the owner's: the runtime and this script's path. */
 const leadingWords = 2
 
-const status = await Effect.runPromise(main(Arr.drop(process.argv, leadingWords), process.env))
+const status = await Effect.runPromise(
+  main(Arr.drop(process.argv, leadingWords), process.env),
+)
 process.exit(status)

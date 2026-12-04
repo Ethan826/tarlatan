@@ -6,7 +6,15 @@
 // whether the listing is complete for the repository's ref storage
 // (review 3 F3); and the attempts of the open session with no kept end
 // tree, finished or not. Pure.
-import { Array as Arr, Match, Option, Order, Record, Schema, String } from "effect"
+import {
+  Array as Arr,
+  Match,
+  Option,
+  Order,
+  Record,
+  Schema,
+  String,
+} from "effect"
 import { OpId, type Revision } from "../domain/ids.ts"
 import {
   filesRefStorage,
@@ -50,7 +58,8 @@ const segmentsOf = (ref: string): ReadonlyArray<string> =>
   String.split(String.slice(String.length(keptRefRoot))(ref), segmentSeparator)
 
 /** The session id a ref sits under: its first segment after `refs/tarlatan/`. */
-const sessionIdOf = (ref: string): string => Option.getOrElse(Arr.head(segmentsOf(ref)), () => "")
+const sessionIdOf = (ref: string): string =>
+  Option.getOrElse(Arr.head(segmentsOf(ref)), () => "")
 
 /**
  * The point a ref's name reads as, by the writer's segments
@@ -67,13 +76,22 @@ export const pointOfRef = (ref: string): Option.Option<KeptPoint> => {
   }
   if (Arr.length(segments) !== attemptDepth) return Option.none()
   return Option.flatMap(
-    Option.all({ opId: Option.flatMap(Arr.get(segments, secondIndex), decodeOpId), last: Arr.get(segments, thirdIndex) }),
+    Option.all({
+      opId: Option.flatMap(Arr.get(segments, secondIndex), decodeOpId),
+      last: Arr.get(segments, thirdIndex),
+    }),
     attemptPoint,
   )
 }
 
 /** An attempt's point from its operation and its last segment. */
-const attemptPoint = ({ opId, last }: { readonly opId: OpId; readonly last: string }): Option.Option<KeptPoint> =>
+const attemptPoint = ({
+  opId,
+  last,
+}: {
+  readonly opId: OpId
+  readonly last: string
+}): Option.Option<KeptPoint> =>
   last === KeptRefSegments.Start
     ? Option.some(new KeptAtStart({ opId }))
     : last === KeptRefSegments.End
@@ -92,7 +110,10 @@ const decodeKeptRef = Schema.decodeUnknownOption(KeptRef)
  * counts as listed whether its object exists or not (dogfood-8a3 ruling
  * 1).
  */
-export const unlistedLooseNames = (listed: ReadonlyArray<KeptRefEntry>, loose: ReadonlyArray<string>): ReadonlyArray<string> => {
+export const unlistedLooseNames = (
+  listed: ReadonlyArray<KeptRefEntry>,
+  loose: ReadonlyArray<string>,
+): ReadonlyArray<string> => {
   const names = Arr.map(listed, (entry) => entry.ref)
   return Arr.filter(loose, (ref) => !Arr.contains(names, ref))
 }
@@ -114,7 +135,9 @@ export const withUnresolvedRefs = (
   loose: ReadonlyArray<string>,
 ): ReadonlyArray<KeptRefEntry> => {
   const unresolved = Arr.map(
-    Arr.getSomes(Arr.map(unlistedLooseNames(listed, loose), (name) => decodeKeptRef(name))),
+    Arr.getSomes(
+      Arr.map(unlistedLooseNames(listed, loose), (name) => decodeKeptRef(name)),
+    ),
     (ref) => new UnresolvedRef({ ref }),
   )
   return Arr.sort(Arr.appendAll(listed, unresolved), byRef)
@@ -125,7 +148,11 @@ export const withUnresolvedRefs = (
  * by name (review F3B): pointing at `object`, with `tree` when that object
  * is a commit. None when `name` is no kept ref's name.
  */
-export const resolvedLooseRef = (name: string, object: Revision, tree: Option.Option<Revision>): Option.Option<ListedRef> =>
+export const resolvedLooseRef = (
+  name: string,
+  object: Revision,
+  tree: Option.Option<Revision>,
+): Option.Option<ListedRef> =>
   Option.map(decodeKeptRef(name), (ref) => new ListedRef({ ref, object, tree }))
 
 /**
@@ -138,10 +165,15 @@ export const resolvedLooseRef = (name: string, object: Revision, tree: Option.Op
  * blob or a tag (dogfood-8 owner rulings 5 and 6), and the ref is a
  * {@link ListedRef}.
  */
-export const entryOfNamed = (named: NamedRef, found: Option.Option<Option.Option<Revision>>): KeptRefEntry =>
+export const entryOfNamed = (
+  named: NamedRef,
+  found: Option.Option<Option.Option<Revision>>,
+): KeptRefEntry =>
   Option.match(found, {
-    onNone: () => new UnresolvedRef({ ref: named.ref, object: Option.some(named.object) }),
-    onSome: (tree) => new ListedRef({ ref: named.ref, object: named.object, tree }),
+    onNone: () =>
+      new UnresolvedRef({ ref: named.ref, object: Option.some(named.object) }),
+    onSome: (tree) =>
+      new ListedRef({ ref: named.ref, object: named.object, tree }),
   })
 
 /** A path segment that names its own directory. */
@@ -152,12 +184,15 @@ const parentSegment = ".."
 
 /** A path's segments with empty and `.` segments dropped and each `..` removing the one before it. */
 const normalizedSegments = (path: string): ReadonlyArray<string> =>
-  Arr.reduce(String.split(path, segmentSeparator), Arr.empty<string>(), (kept, segment) =>
-    String.isEmpty(segment) || segment === currentSegment
-      ? kept
-      : segment === parentSegment
-        ? Arr.dropRight(kept, 1)
-        : Arr.append(kept, segment),
+  Arr.reduce(
+    String.split(path, segmentSeparator),
+    Arr.empty<string>(),
+    (kept, segment) =>
+      String.isEmpty(segment) || segment === currentSegment
+        ? kept
+        : segment === parentSegment
+          ? Arr.dropRight(kept, 1)
+          : Arr.append(kept, segment),
   )
 
 /**
@@ -172,7 +207,8 @@ export const liesUnder = (prefix: string, ref: string): boolean => {
   const segments = normalizedSegments(ref)
   return (
     Arr.length(segments) > Arr.length(base) &&
-    Arr.join(Arr.take(segments, Arr.length(base)), segmentSeparator) === Arr.join(base, segmentSeparator)
+    Arr.join(Arr.take(segments, Arr.length(base)), segmentSeparator) ===
+      Arr.join(base, segmentSeparator)
   )
 }
 
@@ -199,8 +235,15 @@ export const looseDirectoriesOf = (ref: string): ReadonlyArray<string> => {
  * F4A): the refs directory itself, the first segment of `refs/tarlatan/`,
  * then {@link looseDirectoriesOf} each ref, each directory once, in order.
  */
-export const guardedDirectoriesOf = (refs: ReadonlyArray<string>): ReadonlyArray<string> =>
-  Arr.dedupe(Arr.appendAll(Arr.take(normalizedSegments(keptRefRoot), refsDirectoryDepth), Arr.flatMap(refs, looseDirectoriesOf)))
+export const guardedDirectoriesOf = (
+  refs: ReadonlyArray<string>,
+): ReadonlyArray<string> =>
+  Arr.dedupe(
+    Arr.appendAll(
+      Arr.take(normalizedSegments(keptRefRoot), refsDirectoryDepth),
+      Arr.flatMap(refs, looseDirectoriesOf),
+    ),
+  )
 
 /** The segments of the refs directory's own path: `refs`. */
 const refsDirectoryDepth = 1
@@ -217,19 +260,29 @@ const logsDirectory = "logs"
  * each of {@link guardedDirectoriesOf}: for `refs/tarlatan/s-1/open`,
  * `logs`, `logs/refs`, `logs/refs/tarlatan` and `logs/refs/tarlatan/s-1`.
  */
-export const reflogDirectoriesOf = (refs: ReadonlyArray<string>): ReadonlyArray<string> =>
+export const reflogDirectoriesOf = (
+  refs: ReadonlyArray<string>,
+): ReadonlyArray<string> =>
   Arr.prepend(
-    Arr.map(guardedDirectoriesOf(refs), (directory) => `${logsDirectory}${segmentSeparator}${directory}`),
+    Arr.map(
+      guardedDirectoriesOf(refs),
+      (directory) => `${logsDirectory}${segmentSeparator}${directory}`,
+    ),
     logsDirectory,
   )
 
 /** Whether `path` holds a `.` or `..` segment, which git would resolve against the file system. */
 export const hasDotSegment = (path: string): boolean =>
-  Arr.some(String.split(path, segmentSeparator), (segment) => segment === currentSegment || segment === parentSegment)
+  Arr.some(
+    String.split(path, segmentSeparator),
+    (segment) => segment === currentSegment || segment === parentSegment,
+  )
 
 /** `path` without one trailing slash. */
 const withoutTrailingSlash = (path: string): string =>
-  String.endsWith(segmentSeparator)(path) ? String.slice(0, -String.length(segmentSeparator))(path) : path
+  String.endsWith(segmentSeparator)(path)
+    ? String.slice(0, -String.length(segmentSeparator))(path)
+    : path
 
 /**
  * Whether `path` names the recorded common directory `recorded` as written
@@ -239,7 +292,9 @@ const withoutTrailingSlash = (path: string): string =>
  * rest on resolving one is no match and the close deletes nothing.
  */
 export const namesAsWritten = (recorded: string, path: string): boolean =>
-  !hasDotSegment(recorded) && !hasDotSegment(path) && withoutTrailingSlash(path) === withoutTrailingSlash(recorded)
+  !hasDotSegment(recorded) &&
+  !hasDotSegment(path) &&
+  withoutTrailingSlash(path) === withoutTrailingSlash(recorded)
 
 /**
  * The text `git worktree add` writes to every linked worktree's
@@ -283,7 +338,9 @@ export const isLinkedGitDirOf = (recorded: string, gitDir: string): boolean => {
  * `for-each-ref` and `show-ref` skip it, and `symbolic-ref` and `show-ref
  * --exists` need its name. So a dangling symbolic ref may be missing.
  */
-export const listingGap = (storage: Option.Option<string>): Option.Option<string> =>
+export const listingGap = (
+  storage: Option.Option<string>,
+): Option.Option<string> =>
   Option.map(
     Option.filter(storage, (name) => name !== filesRefStorage),
     (name) =>
@@ -313,10 +370,15 @@ export const keptRefsBySession = (
     point: pointOfRef(entry.ref),
     orphan: !Arr.contains(recorded, entry.ref),
   }))
-  return Arr.map(Record.toEntries(Arr.groupBy(readings, (reading) => sessionIdOf(reading.ref))), ([sessionId, refs]) => ({
-    sessionId,
-    refs,
-  }))
+  return Arr.map(
+    Record.toEntries(
+      Arr.groupBy(readings, (reading) => sessionIdOf(reading.ref)),
+    ),
+    ([sessionId, refs]) => ({
+      sessionId,
+      refs,
+    }),
+  )
 }
 
 /**
@@ -328,8 +390,15 @@ export const keptRefsBySession = (
  * back-up cannot return to the end of any of them. It asks `isKeptAt`,
  * the predicate `back-up`'s own lookup asks (dogfood-8c owner ruling 5).
  */
-export const attemptsWithoutEndTree = (session: OpenSession, kept: ReadonlyArray<SnapshotKept>): ReadonlyArray<OpId> =>
+export const attemptsWithoutEndTree = (
+  session: OpenSession,
+  kept: ReadonlyArray<SnapshotKept>,
+): ReadonlyArray<OpId> =>
   Arr.filter(
     Arr.map(session.attempts, (attempt) => attempt.intent.opId),
-    (opId) => !Arr.some(kept, isKeptAt(session.opened.sessionId, new KeptAtEnd({ opId }))),
+    (opId) =>
+      !Arr.some(
+        kept,
+        isKeptAt(session.opened.sessionId, new KeptAtEnd({ opId })),
+      ),
   )

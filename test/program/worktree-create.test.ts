@@ -9,9 +9,18 @@ import { Effect, Option, Schema } from "effect"
 import { existsSync, mkdirSync, realpathSync, symlinkSync } from "node:fs"
 import { WorktreeCreated } from "../../src/domain/events.ts"
 import { Revision } from "../../src/domain/ids.ts"
-import { WorktreeBranchExists, WorktreePathExists } from "../../src/domain/worktree.ts"
+import {
+  WorktreeBranchExists,
+  WorktreePathExists,
+} from "../../src/domain/worktree.ts"
 import { worktreeProgram } from "../../src/program/worktree.ts"
-import { emptyCommit, emptyHome, git, repositoryMillis, withRepo } from "../runtime/git-repo.ts"
+import {
+  emptyCommit,
+  emptyHome,
+  git,
+  repositoryMillis,
+  withRepo,
+} from "../runtime/git-repo.ts"
 
 /** The production entry points over this file's empty home. */
 const { createWorktree, identifyWorktree } = worktreeProgram(emptyHome)
@@ -46,7 +55,9 @@ const createdOnBranchLocked = (dir: string, owner: string) =>
     expect(listing).toContain(
       `worktree ${top}\nHEAD ${base}\nbranch refs/heads/tarlatan/t\nlocked tarlatan`,
     )
-    expect(yield* git(created.path, "symbolic-ref", "HEAD")).toBe("refs/heads/tarlatan/t")
+    expect(yield* git(created.path, "symbolic-ref", "HEAD")).toBe(
+      "refs/heads/tarlatan/t",
+    )
   })
 
 const startsFromGivenRevision = (dir: string, owner: string) =>
@@ -66,7 +77,9 @@ const startsFromGivenRevision = (dir: string, owner: string) =>
 const existingBranchRefused = (dir: string, owner: string) =>
   Effect.gen(function* () {
     yield* git(owner, "branch", "tarlatan/t")
-    const refused = yield* Effect.flip(createWorktree(request(owner, `${dir}/worktree`)))
+    const refused = yield* Effect.flip(
+      createWorktree(request(owner, `${dir}/worktree`)),
+    )
     expect(refused).toEqual(new WorktreeBranchExists({ branch: "tarlatan/t" }))
     expect(existsSync(`${dir}/worktree`)).toBe(false)
   })
@@ -97,37 +110,69 @@ const createdWithNewline = (dir: string, owner: string) =>
     const created = yield* createWorktree(request(owner, path))
     expect(created.path).toBe(realpathSync(path))
     expect(created.path).toContain("\n")
-    expect(created.gitDir).toBe(yield* git(path, "rev-parse", "--absolute-git-dir"))
-    expect(created.commonDir).toBe(yield* git(owner, "rev-parse", "--absolute-git-dir"))
-    expect(yield* git(path, "symbolic-ref", "HEAD")).toBe("refs/heads/tarlatan/t")
+    expect(created.gitDir).toBe(
+      yield* git(path, "rev-parse", "--absolute-git-dir"),
+    )
+    expect(created.commonDir).toBe(
+      yield* git(owner, "rev-parse", "--absolute-git-dir"),
+    )
+    expect(yield* git(path, "symbolic-ref", "HEAD")).toBe(
+      "refs/heads/tarlatan/t",
+    )
   })
 
 const createdThroughSymlink = (dir: string, owner: string) =>
   Effect.gen(function* () {
     mkdirSync(`${dir}/real`)
     symlinkSync(`${dir}/real`, `${dir}/link`)
-    const created = yield* createWorktree(request(owner, `${dir}/link/worktree`))
+    const created = yield* createWorktree(
+      request(owner, `${dir}/link/worktree`),
+    )
     expect(created.path).toBe(realpathSync(`${dir}/real/worktree`))
     const entry = yield* identifyWorktree(created)
     expect(entry.path).toBe(created.path)
   })
 
 describe("createWorktree", () => {
-  it.effect("returns the created fields; the worktree is on its branch, locked", () =>
-    withRepo(createdOnBranchLocked), repositoryMillis)
+  it.effect(
+    "returns the created fields; the worktree is on its branch, locked",
+    () => withRepo(createdOnBranchLocked),
+    repositoryMillis,
+  )
 
-  it.effect("starts from a given start revision instead of the owner's HEAD", () =>
-    withRepo(startsFromGivenRevision), repositoryMillis)
+  it.effect(
+    "starts from a given start revision instead of the owner's HEAD",
+    () => withRepo(startsFromGivenRevision),
+    repositoryMillis,
+  )
 
-  it.effect("refuses an existing branch and creates no path", () => withRepo(existingBranchRefused), repositoryMillis)
+  it.effect(
+    "refuses an existing branch and creates no path",
+    () => withRepo(existingBranchRefused),
+    repositoryMillis,
+  )
 
-  it.effect("refuses an existing path, even an empty directory, and creates no branch", () =>
-    withRepo(existingPathRefused), repositoryMillis)
+  it.effect(
+    "refuses an existing path, even an empty directory, and creates no branch",
+    () => withRepo(existingPathRefused),
+    repositoryMillis,
+  )
 
-  it.effect("leaves the owner's checkout unchanged", () => withRepo(ownerUnchanged), repositoryMillis)
+  it.effect(
+    "leaves the owner's checkout unchanged",
+    () => withRepo(ownerUnchanged),
+    repositoryMillis,
+  )
 
-  it.effect("creates a worktree whose path contains a newline", () => withRepo(createdWithNewline), repositoryMillis)
+  it.effect(
+    "creates a worktree whose path contains a newline",
+    () => withRepo(createdWithNewline),
+    repositoryMillis,
+  )
 
-  it.effect("records the path with symlinks resolved, and it passes the startup check", () =>
-    withRepo(createdThroughSymlink), repositoryMillis)
+  it.effect(
+    "records the path with symlinks resolved, and it passes the startup check",
+    () => withRepo(createdThroughSymlink),
+    repositoryMillis,
+  )
 })

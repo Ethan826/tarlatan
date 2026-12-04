@@ -34,7 +34,10 @@ import {
   WorktreeUncommitted,
 } from "../../src/domain/events.ts"
 import { Clients } from "../../src/domain/clients.ts"
-import { CodexHomeRefused, CodexLoginMissing } from "../../src/domain/codex-home.ts"
+import {
+  CodexHomeRefused,
+  CodexLoginMissing,
+} from "../../src/domain/codex-home.ts"
 import { ClientStartFailed } from "../../src/domain/process.ts"
 import { TaskFilePresent } from "../../src/domain/task-review.ts"
 import { taskStatus } from "../../src/features/task-review.ts"
@@ -43,25 +46,47 @@ import { CodexPinUnverified } from "../../src/domain/profiles.ts"
 import { qualifiedFindingId } from "../../src/domain/findings.ts"
 import { ThreadId } from "../../src/domain/ids.ts"
 import { LedgerBusy, type LedgerStore } from "../../src/domain/ledger.ts"
-import { ChangesRequested, Crashed, Success, Unclassified } from "../../src/domain/outcomes.ts"
+import {
+  ChangesRequested,
+  Crashed,
+  Success,
+  Unclassified,
+} from "../../src/domain/outcomes.ts"
 import { RestoreIncomplete } from "../../src/domain/restore.ts"
 import { Sha256 } from "../../src/domain/session.ts"
-import { NotARegularFile, TaskReviewBriefHasNul, TaskReviewBriefTooLarge } from "../../src/domain/task-review.ts"
+import {
+  NotARegularFile,
+  TaskReviewBriefHasNul,
+  TaskReviewBriefTooLarge,
+} from "../../src/domain/task-review.ts"
 import { memberName } from "../../src/domain/member-name.ts"
 import { Refusal } from "../../src/features/command-rules.ts"
 import { lineOf } from "../../src/features/session-line.ts"
 import { foldSession } from "../../src/features/session.ts"
 import { backUp } from "../../src/program/back-up.ts"
-import { type CodexHomePaths, codexHomePaths } from "../../src/program/codex-home.ts"
+import {
+  type CodexHomePaths,
+  codexHomePaths,
+} from "../../src/program/codex-home.ts"
 import { implement } from "../../src/program/implement.ts"
 import type { SessionContext } from "../../src/program/session-context.ts"
 import { CommandRefused } from "../../src/program/session-errors.ts"
-import { type TaskReviewContext, taskReview } from "../../src/program/task-review.ts"
+import {
+  type TaskReviewContext,
+  taskReview,
+} from "../../src/program/task-review.ts"
 import { inspectPath } from "../../src/runtime/file-presence.ts"
 import { sha256Of } from "../../src/runtime/state-files.ts"
-import { codexReview, codexThreadId, threadStartedLine } from "../fixtures/clients/codex-events.ts"
+import {
+  codexReview,
+  codexThreadId,
+  threadStartedLine,
+} from "../fixtures/clients/codex-events.ts"
 import { codexReviewClean } from "../fixtures/clients/codex-review-clean.ts"
-import { codexReviewFindings, findingsReviewMessage } from "../fixtures/clients/codex-review-findings.ts"
+import {
+  codexReviewFindings,
+  findingsReviewMessage,
+} from "../fixtures/clients/codex-review-findings.ts"
 import {
   type ClientScript,
   exitedWith,
@@ -106,7 +131,12 @@ const includeIn = (harness: Harness, name: string, text: string) => {
 const recordsInOrder = (harness: Harness) =>
   Effect.gen(function* () {
     const include = includeIn(harness, "design.md", "The design.\n")
-    const recorded = yield* reviewedTask(harness, codexReviewFindings, harness.taskFile, [include])
+    const recorded = yield* reviewedTask(
+      harness,
+      codexReviewFindings,
+      harness.taskFile,
+      [include],
+    )
     const { opId } = recorded
     const stem = `${harness.dir}/task-review.${opId}`
     expect(harness.trace).toMatchObject([
@@ -132,18 +162,36 @@ const recordsInOrder = (harness: Harness) =>
         taskPath: realpathSync(harness.taskFile),
         taskCopy: `${stem}.task.md`,
         taskSha256: digestOf(`${stem}.task.md`),
-        includes: [{ source: realpathSync(include), copy: `${stem}.include-1`, sha256: digestOf(`${stem}.include-1`) }],
+        includes: [
+          {
+            source: realpathSync(include),
+            copy: `${stem}.include-1`,
+            sha256: digestOf(`${stem}.include-1`),
+          },
+        ],
         headRevision: harness.base,
         worktree: new WorktreeClean(),
         client: Clients.Codex,
-        brief: { path: `${stem}.brief.md`, sha256: digestOf(`${stem}.brief.md`) },
+        brief: {
+          path: `${stem}.brief.md`,
+          sha256: digestOf(`${stem}.brief.md`),
+        },
       }),
-      new TaskReviewLaunched({ opId, pgid: fakePid, leaderStartedAt: Option.some(fakeStartedAt) }),
+      new TaskReviewLaunched({
+        opId,
+        pgid: fakePid,
+        leaderStartedAt: Option.some(fakeStartedAt),
+      }),
       new TaskReviewRecorded({
         opId,
         outcome: new ChangesRequested(),
         findings: Option.some([
-          { id: "F1", severity: "major", file: Option.some("greeting.txt"), summary: "The greeting lacks a name." },
+          {
+            id: "F1",
+            severity: "major",
+            file: Option.some("greeting.txt"),
+            summary: "The greeting lacks a name.",
+          },
         ]),
         rollout: new RolloutRecorded({
           threadId: ThreadId.make(codexThreadId),
@@ -152,24 +200,44 @@ const recordsInOrder = (harness: Harness) =>
           rolloutSha256: digestOf(`${stem}.rollout.jsonl`),
         }),
         files: {
-          raw: { path: `${stem}.raw.jsonl`, sha256: digestOf(`${stem}.raw.jsonl`) },
-          handoff: { path: `${stem}.handoff.md`, sha256: digestOf(`${stem}.handoff.md`) },
-          lastMessage: { path: `${stem}.last-message.txt`, sha256: digestOf(`${stem}.last-message.txt`) },
-          draft: Option.some({ path: `${stem}.findings-draft.md`, sha256: digestOf(`${stem}.findings-draft.md`) }),
+          raw: {
+            path: `${stem}.raw.jsonl`,
+            sha256: digestOf(`${stem}.raw.jsonl`),
+          },
+          handoff: {
+            path: `${stem}.handoff.md`,
+            sha256: digestOf(`${stem}.handoff.md`),
+          },
+          lastMessage: {
+            path: `${stem}.last-message.txt`,
+            sha256: digestOf(`${stem}.last-message.txt`),
+          },
+          draft: Option.some({
+            path: `${stem}.findings-draft.md`,
+            sha256: digestOf(`${stem}.findings-draft.md`),
+          }),
         },
       }),
     ])
     expect(Option.some(recorded)).toEqual(Arr.last(yield* eventsOf(harness)))
     expect(readFileSync(`${stem}.task.md`, "utf8")).toBe(taskText)
-    expect(readFileSync(`${stem}.handoff.md`, "utf8")).toBe(findingsReviewMessage)
-    expect(readFileSync(`${stem}.findings-draft.md`, "utf8")).toContain(qualifiedFindingId(opId, "F1"))
+    expect(readFileSync(`${stem}.handoff.md`, "utf8")).toBe(
+      findingsReviewMessage,
+    )
+    expect(readFileSync(`${stem}.findings-draft.md`, "utf8")).toContain(
+      qualifiedFindingId(opId, "F1"),
+    )
     const brief = readFileSync(`${stem}.brief.md`, "utf8")
     expect(brief).toContain(`## Task\n\n${taskText}\n\n## Include files`)
     expect(brief).toContain(`- ${JSON.stringify(`${stem}.include-1`)}`)
     expect(brief).not.toContain(include)
-    expect(Arr.last(harness.client.launches[0]?.argv ?? [])).toEqual(Option.some(brief))
+    expect(Arr.last(harness.client.launches[0]?.argv ?? [])).toEqual(
+      Option.some(brief),
+    )
     expect(harness.client.launches[0]?.cwd).toBe(harness.worktree.path)
-    expect(harness.client.launches[0]?.env.CODEX_HOME).toBe(codexHomePaths(harness.dir).codexHome)
+    expect(harness.client.launches[0]?.env.CODEX_HOME).toBe(
+      codexHomePaths(harness.dir).codexHome,
+    )
   })
 
 /**
@@ -189,8 +257,15 @@ const editedAtCopy = (harness: Harness, text: string): TaskReviewContext => {
           if (path.endsWith(".task.md")) writeFileSync(harness.taskFile, text)
         }),
       )
-  const edited = { ...stateFiles, publish: editing(stateFiles.publish), publishPrivate: editing(stateFiles.publishPrivate) }
-  return { ...context, capabilities: { ...context.capabilities, stateFiles: edited } }
+  const edited = {
+    ...stateFiles,
+    publish: editing(stateFiles.publish),
+    publishPrivate: editing(stateFiles.publishPrivate),
+  }
+  return {
+    ...context,
+    capabilities: { ...context.capabilities, stateFiles: edited },
+  }
 }
 
 const copyNotOriginal = (harness: Harness) =>
@@ -202,32 +277,49 @@ const copyNotOriginal = (harness: Harness) =>
       },
     }
     harness.client.enqueue(editing)
-    const recorded = yield* taskReview(editedAtCopy(harness, "Edited at the copy.\n"), {
-      taskFile: harness.taskFile,
-      includes: [],
-    })
+    const recorded = yield* taskReview(
+      editedAtCopy(harness, "Edited at the copy.\n"),
+      {
+        taskFile: harness.taskFile,
+        includes: [],
+      },
+    )
     const stem = `${harness.dir}/task-review.${recorded.opId}`
-    const intended = yield* Effect.fromOption(Arr.findFirst(yield* eventsOf(harness), Schema.is(TaskReviewIntended)))
-    expect(readFileSync(harness.taskFile, "utf8")).toBe("Edited while the review ran.\n")
+    const intended = yield* Effect.fromOption(
+      Arr.findFirst(yield* eventsOf(harness), Schema.is(TaskReviewIntended)),
+    )
+    expect(readFileSync(harness.taskFile, "utf8")).toBe(
+      "Edited while the review ran.\n",
+    )
     expect(readFileSync(`${stem}.task.md`, "utf8")).toBe(taskText)
     expect(intended.taskSha256).toBe(digestOf(`${stem}.task.md`))
     expect(intended.taskSha256).not.toBe(digestOf(harness.taskFile))
     const brief = readFileSync(`${stem}.brief.md`, "utf8")
     expect(brief).toContain("Add a greeting.")
     expect(brief).not.toContain("Edited")
-    expect(Arr.last(harness.client.launches[0]?.argv ?? [])).toEqual(Option.some(brief))
+    expect(Arr.last(harness.client.launches[0]?.argv ?? [])).toEqual(
+      Option.some(brief),
+    )
   })
 
 /** The last task review record in the log. */
 const lastRecord = (harness: Harness) =>
-  Effect.flatMap(eventsOf(harness), (events) => Effect.fromOption(Arr.findLast(events, Schema.is(TaskReviewRecorded))))
+  Effect.flatMap(eventsOf(harness), (events) =>
+    Effect.fromOption(Arr.findLast(events, Schema.is(TaskReviewRecorded))),
+  )
 
 /** Whether the state directory holds a findings draft of a task review. */
-const hasDraft = (harness: Harness) => Arr.some(taskReviewFileNames(harness), (name) => name.endsWith(".findings-draft.md"))
+const hasDraft = (harness: Harness) =>
+  Arr.some(taskReviewFileNames(harness), (name) =>
+    name.endsWith(".findings-draft.md"),
+  )
 
 const crashedRecordsNoFindings = (harness: Harness) =>
   Effect.gen(function* () {
-    yield* reviewedTask(harness, { ...codexReviewFindings, exit: killedBy("SIGKILL") })
+    yield* reviewedTask(harness, {
+      ...codexReviewFindings,
+      exit: killedBy("SIGKILL"),
+    })
     const recorded = yield* lastRecord(harness)
     expect(recorded.outcome).toEqual(new Crashed({ signal: "SIGKILL" }))
     expect(recorded.findings).toEqual(Option.none())
@@ -262,12 +354,17 @@ const cutoffRecordsNoFindings = (harness: Harness) =>
     expect(recorded.findings).toEqual(Option.none())
     expect(hasDraft(harness)).toBe(false)
     expect(recorded.files.draft).toEqual(Option.none())
-    expect(readFileSync(recorded.files.handoff.path, "utf8")).toBe(findingsReviewMessage)
+    expect(readFileSync(recorded.files.handoff.path, "utf8")).toBe(
+      findingsReviewMessage,
+    )
   })
 
 const noBlockRecordsNoFindings = (harness: Harness) =>
   Effect.gen(function* () {
-    yield* reviewedTask(harness, codexReview("The task reads well, and I give no block.\n"))
+    yield* reviewedTask(
+      harness,
+      codexReview("The task reads well, and I give no block.\n"),
+    )
     const recorded = yield* lastRecord(harness)
     expect(recorded.outcome).toEqual(new Unclassified())
     expect(recorded.findings).toEqual(Option.none())
@@ -282,12 +379,18 @@ const cleanRecordsEmptyList = (harness: Harness) =>
     expect(recorded.findings).toEqual(Option.some([]))
     expect(hasDraft(harness)).toBe(true)
     expect(Option.map(recorded.files.draft, (draft) => draft.sha256)).toEqual(
-      Option.some(digestOf(`${harness.dir}/task-review.${recorded.opId}.findings-draft.md`)),
+      Option.some(
+        digestOf(
+          `${harness.dir}/task-review.${recorded.opId}.findings-draft.md`,
+        ),
+      ),
     )
   })
 
 /** A ledger whose every transaction fails as a busy ledger does. */
-const busyLedger: LedgerStore = { transact: () => Effect.fail(new LedgerBusy()) }
+const busyLedger: LedgerStore = {
+  transact: () => Effect.fail(new LedgerBusy()),
+}
 
 /**
  * Correction 2, finding F3: the `TaskReview` rules refuse no quota hold
@@ -304,7 +407,14 @@ const busyLedgerIgnored = (harness: Harness) =>
     }
     harness.client.enqueue(codexReviewClean)
     const recorded = yield* taskReview(
-      { capabilities: { ...broken.capabilities, inspectPath, readUncommitted: cleanWorktree }, settings: broken.settings },
+      {
+        capabilities: {
+          ...broken.capabilities,
+          inspectPath,
+          readUncommitted: cleanWorktree,
+        },
+        settings: broken.settings,
+      },
       { taskFile: harness.taskFile, includes: [] },
     )
     expect(recorded.outcome).toEqual(new Success())
@@ -312,7 +422,10 @@ const busyLedgerIgnored = (harness: Harness) =>
 
 const noThreadRecordsMissing = (harness: Harness) =>
   Effect.gen(function* () {
-    yield* reviewedTask(harness, { ...codexReviewClean, lines: Arr.drop(codexReviewClean.lines, 1) })
+    yield* reviewedTask(harness, {
+      ...codexReviewClean,
+      lines: Arr.drop(codexReviewClean.lines, 1),
+    })
     const recorded = yield* lastRecord(harness)
     expect(Schema.is(RolloutMissing)(recorded.rollout)).toBe(true)
     expect(recorded.outcome).toEqual(new Success())
@@ -375,14 +488,20 @@ const privateFiles = (harness: Harness) =>
         "task.md",
       ].map((kind) => `${stem}.${kind}`),
     )
-    expect(Arr.filter(names, (name) => modeOf(`${harness.dir}/${name}`) !== ownerOnly)).toEqual([])
+    expect(
+      Arr.filter(
+        names,
+        (name) => modeOf(`${harness.dir}/${name}`) !== ownerOnly,
+      ),
+    ).toEqual([])
   })
 
 /** A state directory's mode that lets every local user list and search it. */
 const openDirectoryMode = 0o755
 
 /** The argument of the fake Codex's argv after `--output-last-message`: where it writes its final message. */
-const stagingOf = (argv: ReadonlyArray<string>) => argv[argv.indexOf("--output-last-message") + 1] ?? ""
+const stagingOf = (argv: ReadonlyArray<string>) =>
+  argv[argv.indexOf("--output-last-message") + 1] ?? ""
 
 /**
  * Correction 3, finding F5: Codex killed before it wrote a final message,
@@ -396,53 +515,85 @@ const crashWithoutMessage = (removeStaging: boolean) => (harness: Harness) =>
       lines: codexReviewClean.lines,
       exit: killedBy("SIGKILL"),
       alongside: (launch) => {
-        if (removeStaging) rmSync(stagingOf(launch.argv), { recursive: false, force: false })
+        if (removeStaging)
+          rmSync(stagingOf(launch.argv), { recursive: false, force: false })
       },
     }
     const recorded = yield* reviewedTask(harness, silent)
     const path = `${harness.dir}/task-review.${recorded.opId}.last-message.txt`
     expect(recorded.outcome).toEqual(new Crashed({ signal: "SIGKILL" }))
-    expect(recorded.files.lastMessage).toEqual({ path, sha256: Sha256.make(sha256Of(new Uint8Array())) })
+    expect(recorded.files.lastMessage).toEqual({
+      path,
+      sha256: Sha256.make(sha256Of(new Uint8Array())),
+    })
     expect(readFileSync(path, "utf8")).toBe("")
     expect(readFileSync(recorded.files.handoff.path, "utf8")).toBe("")
     expect(yield* lastRecord(harness)).toEqual(recorded)
   })
 
 describe("task review", () => {
-  it.effect("publishes every task review file at mode 0600 under umask 022", () => withHarness({}, privateFiles))
-  it.effect("records an empty final message when Codex crashes before writing one", () =>
-    withHarness({}, crashWithoutMessage(false)),
+  it.effect(
+    "publishes every task review file at mode 0600 under umask 022",
+    () => withHarness({}, privateFiles),
   )
-  it.effect("records an empty final message when Codex crashes after removing its staging file", () =>
-    withHarness({}, crashWithoutMessage(true)),
+  it.effect(
+    "records an empty final message when Codex crashes before writing one",
+    () => withHarness({}, crashWithoutMessage(false)),
   )
-  it.effect("records intent, launch and record in order, with every field, the draft and the brief", () =>
-    withHarness({}, recordsInOrder),
+  it.effect(
+    "records an empty final message when Codex crashes after removing its staging file",
+    () => withHarness({}, crashWithoutMessage(true)),
   )
-  it.effect("takes the brief and the digest from the copy when Codex edits the task file", () =>
-    withHarness({}, copyNotOriginal),
+  it.effect(
+    "records intent, launch and record in order, with every field, the draft and the brief",
+    () => withHarness({}, recordsInOrder),
   )
-  it.effect("records a Codex usage-limit cutoff as Unclassified, findings absent and no draft", () =>
-    withHarness({}, cutoffRecordsNoFindings),
+  it.effect(
+    "takes the brief and the digest from the copy when Codex edits the task file",
+    () => withHarness({}, copyNotOriginal),
   )
-  it.effect("records a crashed review with findings absent and no draft", () => withHarness({}, crashedRecordsNoFindings))
-  it.effect("records a review with no findings block as Unclassified, findings absent and no draft", () =>
-    withHarness({}, noBlockRecordsNoFindings),
+  it.effect(
+    "records a Codex usage-limit cutoff as Unclassified, findings absent and no draft",
+    () => withHarness({}, cutoffRecordsNoFindings),
   )
-  it.effect("records a clean review as Success with an empty list and a draft", () => withHarness({}, cleanRecordsEmptyList))
-  it.effect("records the rollout missing when the stream started no thread", () => withHarness({}, noThreadRecordsMissing))
-  it.effect("runs when the shared ledger cannot be read", () => withHarness({}, busyLedgerIgnored))
+  it.effect("records a crashed review with findings absent and no draft", () =>
+    withHarness({}, crashedRecordsNoFindings),
+  )
+  it.effect(
+    "records a review with no findings block as Unclassified, findings absent and no draft",
+    () => withHarness({}, noBlockRecordsNoFindings),
+  )
+  it.effect(
+    "records a clean review as Success with an empty list and a draft",
+    () => withHarness({}, cleanRecordsEmptyList),
+  )
+  it.effect(
+    "records the rollout missing when the stream started no thread",
+    () => withHarness({}, noThreadRecordsMissing),
+  )
+  it.effect("runs when the shared ledger cannot be read", () =>
+    withHarness({}, busyLedgerIgnored),
+  )
 })
 
 /** The reasons of a `CommandRefused` are exactly `tags`. */
 const refusedWith = (tags: ReadonlyArray<string>) => (error: unknown) =>
   Schema.is(CommandRefused)(error) &&
-  Arr.map(error.reasons, (reason) => memberName(Refusal.members, reason)).join(",") === tags.join(",")
+  Arr.map(error.reasons, (reason) => memberName(Refusal.members, reason)).join(
+    ",",
+  ) === tags.join(",")
 
 const noLogin = (harness: Harness) =>
   Effect.suspend(() => {
-    rmSync(codexHomePaths(harness.dir).login, { recursive: false, force: false })
-    return refusedBefore(harness, reviewedTask(harness, codexReviewClean), Schema.is(CodexLoginMissing))
+    rmSync(codexHomePaths(harness.dir).login, {
+      recursive: false,
+      force: false,
+    })
+    return refusedBefore(
+      harness,
+      reviewedTask(harness, codexReviewClean),
+      Schema.is(CodexLoginMissing),
+    )
   })
 
 /**
@@ -455,14 +606,28 @@ const noLoginNoHome = (harness: Harness) =>
   Effect.gen(function* () {
     const { root } = codexHomePaths(harness.dir)
     rmSync(root, { recursive: true, force: false })
-    yield* refusedBefore(harness, reviewedTask(harness, codexReviewClean), Schema.is(CodexLoginMissing))
+    yield* refusedBefore(
+      harness,
+      reviewedTask(harness, codexReviewClean),
+      Schema.is(CodexLoginMissing),
+    )
     expect(existsSync(root)).toBe(false)
   })
 
 const pinUnverified = (harness: Harness) => {
   const context = reviewContext(harness)
-  const unverified = { ...context, settings: { ...context.settings, pins: { ...context.settings.pins, [Clients.Codex]: "codex-cli 0.1.0" } } }
-  return refusedBefore(harness, taskReview(unverified, { taskFile: harness.taskFile, includes: [] }), Schema.is(CodexPinUnverified))
+  const unverified = {
+    ...context,
+    settings: {
+      ...context.settings,
+      pins: { ...context.settings.pins, [Clients.Codex]: "codex-cli 0.1.0" },
+    },
+  }
+  return refusedBefore(
+    harness,
+    taskReview(unverified, { taskFile: harness.taskFile, includes: [] }),
+    Schema.is(CodexPinUnverified),
+  )
 }
 
 const installedNotPinned = (harness: Harness) => {
@@ -473,33 +638,60 @@ const installedNotPinned = (harness: Harness) => {
       ...context.capabilities,
       readClientVersion: (client: (typeof Clients)[keyof typeof Clients]) =>
         client === Clients.Codex
-          ? Effect.succeed({ exitCode: 0, stdout: "codex-cli 0.0.1\n", stderr: "" })
+          ? Effect.succeed({
+              exitCode: 0,
+              stdout: "codex-cli 0.0.1\n",
+              stderr: "",
+            })
           : context.capabilities.readClientVersion(client),
     },
   }
-  return refusedBefore(harness, taskReview(other, { taskFile: harness.taskFile, includes: [] }), refusedWith(["PinMismatch"]))
+  return refusedBefore(
+    harness,
+    taskReview(other, { taskFile: harness.taskFile, includes: [] }),
+    refusedWith(["PinMismatch"]),
+  )
 }
 
 const heldRestore = (harness: Harness) =>
   Effect.gen(function* () {
     yield* opened(harness)
     yield* implement(harness.context, { waive: false })
-    harness.restorerScript.results = [new RestoreIncomplete({ paths: ["greeting.txt"], messages: ["busy"] })]
-    yield* Effect.exit(backUp(harness.context, { target: new BackUpToOpen(), keepCount: true, note: "Back.", attest: true }))
+    harness.restorerScript.results = [
+      new RestoreIncomplete({ paths: ["greeting.txt"], messages: ["busy"] }),
+    ]
+    yield* Effect.exit(
+      backUp(harness.context, {
+        target: new BackUpToOpen(),
+        keepCount: true,
+        note: "Back.",
+        attest: true,
+      }),
+    )
     harness.trace.length = 0
     harness.client.launches.length = 0
-    yield* refusedBefore(harness, reviewedTask(harness, codexReviewClean), refusedWith(["RestoreHeld"]))
+    yield* refusedBefore(
+      harness,
+      reviewedTask(harness, codexReviewClean),
+      refusedWith(["RestoreHeld"]),
+    )
   })
 
 const missingTask = (harness: Harness) =>
-  refusedBefore(harness, reviewedTask(harness, codexReviewClean, `${harness.dir}/absent.md`), Schema.is(NotARegularFile))
+  refusedBefore(
+    harness,
+    reviewedTask(harness, codexReviewClean, `${harness.dir}/absent.md`),
+    Schema.is(NotARegularFile),
+  )
 
 const directoryInclude = (harness: Harness) =>
   Effect.suspend(() => {
     mkdirSync(`${harness.dir}/plans`)
     return refusedBefore(
       harness,
-      reviewedTask(harness, codexReviewClean, harness.taskFile, [`${harness.dir}/plans`]),
+      reviewedTask(harness, codexReviewClean, harness.taskFile, [
+        `${harness.dir}/plans`,
+      ]),
       Schema.is(NotARegularFile),
     )
   })
@@ -507,11 +699,15 @@ const directoryInclude = (harness: Harness) =>
 const fifoInclude = (harness: Harness) =>
   Effect.suspend(() => {
     const fifo = `${harness.dir}/fifo`
-    expect(spawnSync("/usr/bin/mkfifo", [fifo], { encoding: "utf8" }).status).toBe(0)
+    expect(
+      spawnSync("/usr/bin/mkfifo", [fifo], { encoding: "utf8" }).status,
+    ).toBe(0)
     return refusedBefore(
       harness,
       reviewedTask(harness, codexReviewClean, harness.taskFile, [fifo]),
-      (error) => Schema.is(NotARegularFile)(error) && error.path === `${realpathSync(harness.dir)}/fifo`,
+      (error) =>
+        Schema.is(NotARegularFile)(error) &&
+        error.path === `${realpathSync(harness.dir)}/fifo`,
     )
   })
 
@@ -521,7 +717,11 @@ const longTaskBytes = 140_000
 const briefTooLarge = (harness: Harness) =>
   Effect.suspend(() => {
     writeFileSync(harness.taskFile, "a".repeat(longTaskBytes))
-    return refusedBefore(harness, reviewedTask(harness, codexReviewClean), Schema.is(TaskReviewBriefTooLarge))
+    return refusedBefore(
+      harness,
+      reviewedTask(harness, codexReviewClean),
+      Schema.is(TaskReviewBriefTooLarge),
+    )
   })
 
 /** A task whose text holds a NUL, which no argument of a process can carry (correction 1, finding F3). */
@@ -531,21 +731,40 @@ const nulInTask = (harness: Harness) =>
     return refusedBefore(
       harness,
       reviewedTask(harness, codexReviewClean),
-      (error) => Schema.is(TaskReviewBriefHasNul)(error) && error.taskPath === realpathSync(harness.taskFile),
+      (error) =>
+        Schema.is(TaskReviewBriefHasNul)(error) &&
+        error.taskPath === realpathSync(harness.taskFile),
     )
   })
 
 describe("task review refusals", () => {
-  it.effect("refuses a task whose text holds a NUL", () => withHarness({}, nulInTask))
-  it.effect("refuses without the reviewer's Codex login", () => withHarness({}, noLogin))
-  it.effect("refuses without a Codex home and makes none", () => withHarness({}, noLoginNoHome))
-  it.effect("refuses when the configured Codex pin is not the verified one", () => withHarness({}, pinUnverified))
-  it.effect("refuses when the installed Codex is not the configured pin", () => withHarness({}, installedNotPinned))
+  it.effect("refuses a task whose text holds a NUL", () =>
+    withHarness({}, nulInTask),
+  )
+  it.effect("refuses without the reviewer's Codex login", () =>
+    withHarness({}, noLogin),
+  )
+  it.effect("refuses without a Codex home and makes none", () =>
+    withHarness({}, noLoginNoHome),
+  )
+  it.effect(
+    "refuses when the configured Codex pin is not the verified one",
+    () => withHarness({}, pinUnverified),
+  )
+  it.effect("refuses when the installed Codex is not the configured pin", () =>
+    withHarness({}, installedNotPinned),
+  )
   it.effect("refuses under a held restore", () => withHarness({}, heldRestore))
   it.effect("refuses a missing task file", () => withHarness({}, missingTask))
-  it.effect("refuses an include that is a directory", () => withHarness({}, directoryInclude))
-  it.effect("refuses a FIFO include without opening it", () => withHarness({}, fifoInclude))
-  it.effect("refuses a brief longer than one argument may be", () => withHarness({}, briefTooLarge))
+  it.effect("refuses an include that is a directory", () =>
+    withHarness({}, directoryInclude),
+  )
+  it.effect("refuses a FIFO include without opening it", () =>
+    withHarness({}, fifoInclude),
+  )
+  it.effect("refuses a brief longer than one argument may be", () =>
+    withHarness({}, briefTooLarge),
+  )
 })
 
 const sessionUnchanged = (harness: Harness) =>
@@ -561,7 +780,9 @@ const sessionUnchanged = (harness: Harness) =>
   })
 
 describe("task review with a session open", () => {
-  it.effect("runs and leaves the session's state and line unchanged", () => withHarness({}, sessionUnchanged))
+  it.effect("runs and leaves the session's state and line unchanged", () =>
+    withHarness({}, sessionUnchanged),
+  )
 })
 
 /** A line of a private task, which no printed failure may quote. */
@@ -579,20 +800,26 @@ const startFailureRedacted = (harness: Harness) =>
     harness.inject.startFails = true
     const failed = yield* Effect.flip(reviewedTask(harness, codexReviewClean))
     harness.inject.startFails = false
-    const intended = yield* Effect.fromOption(Arr.findFirst(yield* eventsOf(harness), Schema.is(TaskReviewIntended)))
+    const intended = yield* Effect.fromOption(
+      Arr.findFirst(yield* eventsOf(harness), Schema.is(TaskReviewIntended)),
+    )
     const printed = Formatter.formatJson(failed, { space: 2 })
     expect(Schema.is(ClientStartFailed)(failed)).toBe(true)
     expect(printed).not.toContain(privateLine)
     expect(printed).not.toContain("You are the task reviewer")
     expect(printed).toContain("injected")
     expect(printed).toContain("--output-last-message")
-    expect(Schema.is(ClientStartFailed)(failed) && Arr.contains(failed.argv, `<brief: ${intended.brief.path}>`)).toBe(true)
+    expect(
+      Schema.is(ClientStartFailed)(failed) &&
+        Arr.contains(failed.argv, `<brief: ${intended.brief.path}>`),
+    ).toBe(true)
     expect(readFileSync(intended.brief.path, "utf8")).toContain(privateLine)
   })
 
 describe("task review start failure", () => {
-  it.effect("prints the failure with the brief redacted and the diagnostic kept", () =>
-    withHarness({}, startFailureRedacted),
+  it.effect(
+    "prints the failure with the brief redacted and the diagnostic kept",
+    () => withHarness({}, startFailureRedacted),
   )
 })
 
@@ -603,24 +830,41 @@ describe("task review start failure", () => {
  * login, which it does not inspect through a link, offered the login
  * command for the linked location with `CodexLoginMissing` instead.
  */
-const linkedHome = (pick: (paths: CodexHomePaths) => string) => (harness: Harness) =>
-  Effect.gen(function* () {
-    const linked = pick(codexHomePaths(harness.dir))
-    const moved = `${harness.dir}/moved-home-directory`
-    renameSync(linked, moved)
-    symlinkSync(moved, linked)
-    yield* refusedBefore(harness, reviewedTask(harness, codexReviewClean), Schema.is(CodexHomeRefused))
-    expect(lstatSync(linked).isSymbolicLink()).toBe(true)
-  })
+const linkedHome =
+  (pick: (paths: CodexHomePaths) => string) => (harness: Harness) =>
+    Effect.gen(function* () {
+      const linked = pick(codexHomePaths(harness.dir))
+      const moved = `${harness.dir}/moved-home-directory`
+      renameSync(linked, moved)
+      symlinkSync(moved, linked)
+      yield* refusedBefore(
+        harness,
+        reviewedTask(harness, codexReviewClean),
+        Schema.is(CodexHomeRefused),
+      )
+      expect(lstatSync(linked).isSymbolicLink()).toBe(true)
+    })
 
 describe("task review of a linked Codex home", () => {
-  it.effect("refuses a link at codex-home as review does", () => withHarness({}, linkedHome((paths) => paths.root)))
-  it.effect("refuses a link at codex/ as review does", () => withHarness({}, linkedHome((paths) => paths.codexHome)))
+  it.effect("refuses a link at codex-home as review does", () =>
+    withHarness(
+      {},
+      linkedHome((paths) => paths.root),
+    ),
+  )
+  it.effect("refuses a link at codex/ as review does", () =>
+    withHarness(
+      {},
+      linkedHome((paths) => paths.codexHome),
+    ),
+  )
 })
 
 /** The digest a reading records for uncommitted changes, or none for a clean worktree. */
 const changesDigest = (reading: ReviewedWorktree) =>
-  Schema.is(WorktreeUncommitted)(reading) ? Option.some(reading.changesSha256) : Option.none()
+  Schema.is(WorktreeUncommitted)(reading)
+    ? Option.some(reading.changesSha256)
+    : Option.none()
 
 /**
  * Owner ruling R4, F3, over a real worktree: clean, it reads as clean; a
@@ -633,30 +877,54 @@ const changesDigest = (reading: ReviewedWorktree) =>
 const dirtyWorktree = (harness: Harness) =>
   Effect.gen(function* () {
     const { path } = harness.worktree
-    expect(yield* realUncommitted(harness.worktree, harness.base)).toEqual(new WorktreeClean())
+    expect(yield* realUncommitted(harness.worktree, harness.base)).toEqual(
+      new WorktreeClean(),
+    )
     writeFileSync(`${path}/greeting.txt`, "Hello, world.\n")
-    const edited = changesDigest(yield* realUncommitted(harness.worktree, harness.base))
+    const edited = changesDigest(
+      yield* realUncommitted(harness.worktree, harness.base),
+    )
     writeFileSync(`${path}/notes.txt`, "One.\n")
-    const untracked = changesDigest(yield* realUncommitted(harness.worktree, harness.base))
+    const untracked = changesDigest(
+      yield* realUncommitted(harness.worktree, harness.base),
+    )
     writeFileSync(`${path}/notes.txt`, "Two.\n")
-    const untrackedEdited = changesDigest(yield* realUncommitted(harness.worktree, harness.base))
+    const untrackedEdited = changesDigest(
+      yield* realUncommitted(harness.worktree, harness.base),
+    )
     const digests = Arr.getSomes([edited, untracked, untrackedEdited])
     expect(Arr.length(Arr.dedupe(digests))).toBe(3)
-    yield* reviewedTask(harness, codexReviewClean, harness.taskFile, [], realUncommitted)
+    yield* reviewedTask(
+      harness,
+      codexReviewClean,
+      harness.taskFile,
+      [],
+      realUncommitted,
+    )
     const events = yield* eventsOf(harness)
-    const intended = yield* Effect.fromOption(Arr.findFirst(events, Schema.is(TaskReviewIntended)))
+    const intended = yield* Effect.fromOption(
+      Arr.findFirst(events, Schema.is(TaskReviewIntended)),
+    )
     expect(intended.headRevision).toBe(harness.base)
     expect(changesDigest(intended.worktree)).toEqual(untrackedEdited)
     expect(readFileSync(intended.brief.path, "utf8")).toContain(
       `revision ${harness.base}, HEAD plus uncommitted changes.`,
     )
-    const report = taskStatus(events, intended.taskPath, new TaskFilePresent({ sha256: intended.taskSha256 }), () => true)
+    const report = taskStatus(
+      events,
+      intended.taskPath,
+      new TaskFilePresent({ sha256: intended.taskSha256 }),
+      () => true,
+    )
     expect(renderTaskStatus(report)).toContain(
       `head ${harness.base} plus uncommitted changes ${Option.getOrElse(untrackedEdited, () => "")}`,
     )
   })
 
 describe("task review of a worktree with uncommitted changes", () => {
-  it.effect("records HEAD plus the digest of its uncommitted changes", () =>
-    withHarness({ repository: true }, dirtyWorktree), repositoryHarnessMillis)
+  it.effect(
+    "records HEAD plus the digest of its uncommitted changes",
+    () => withHarness({ repository: true }, dirtyWorktree),
+    repositoryHarnessMillis,
+  )
 })

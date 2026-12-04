@@ -3,7 +3,10 @@
 // operation id. The facade's parser reads the same word for the open, so
 // the spelling status writes and the spelling the parser reads are one.
 import { Match } from "effect"
-import type { RateLimitedAttempt, RateLimitedReport } from "../domain/rate-limited-attempt.ts"
+import type {
+  RateLimitedAttempt,
+  RateLimitedReport,
+} from "../domain/rate-limited-attempt.ts"
 import type { BackUpTarget } from "../domain/session.ts"
 
 /** The word that names the session's open as a back-up's target on the command line; it never names an attempt. */
@@ -17,7 +20,9 @@ export const backUpCommand = (target: BackUpTarget): string =>
   `back-up ${targetWord(target)} --note <reason> --attest`
 
 /** A rate-limited attempt as status shows it: its target rendered as the {@link backUpCommand} to it. */
-export const rateLimitedReport = (attempt: RateLimitedAttempt): RateLimitedReport => ({
+export const rateLimitedReport = (
+  attempt: RateLimitedAttempt,
+): RateLimitedReport => ({
   opId: attempt.opId,
   role: attempt.role,
   windows: attempt.windows,

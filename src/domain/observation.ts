@@ -14,7 +14,9 @@ export const ObservationSources = {
 } as const
 
 /** Schema for a reading source, one of {@link ObservationSources}. */
-export const ObservationSource = Schema.Literals(Record.values(ObservationSources))
+export const ObservationSource = Schema.Literals(
+  Record.values(ObservationSources),
+)
 /** A reading source, one of the values of {@link ObservationSources}. */
 export type ObservationSource = typeof ObservationSource.Type
 

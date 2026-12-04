@@ -30,7 +30,9 @@ describe("roles", () => {
   it("requires a client for every role", () => {
     const decode = Schema.decodeUnknownResult(RoleClients)
     expect(Result.isSuccess(decode(defaultRoleClients))).toBe(true)
-    expect(Result.isFailure(decode({ [Roles.Implementer]: Clients.Claude }))).toBe(true)
+    expect(
+      Result.isFailure(decode({ [Roles.Implementer]: Clients.Claude })),
+    ).toBe(true)
     expect(
       Result.isFailure(decode({ ...defaultRoleClients, reviewer: "x" })),
     ).toBe(true)
@@ -44,9 +46,15 @@ describe("roles", () => {
 
   it("a step is a role and a non-negative round", () => {
     const decode = Schema.decodeUnknownResult(Step)
-    expect(Result.isSuccess(decode({ role: Roles.Corrector, round: 1 }))).toBe(true)
-    expect(Result.isFailure(decode({ role: Roles.Corrector, round: -1 }))).toBe(true)
-    expect(Result.isFailure(decode({ role: Roles.Corrector, round: 1.5 }))).toBe(true)
+    expect(Result.isSuccess(decode({ role: Roles.Corrector, round: 1 }))).toBe(
+      true,
+    )
+    expect(Result.isFailure(decode({ role: Roles.Corrector, round: -1 }))).toBe(
+      true,
+    )
+    expect(
+      Result.isFailure(decode({ role: Roles.Corrector, round: 1.5 })),
+    ).toBe(true)
     expect(Result.isFailure(decode({ role: "nobody", round: 0 }))).toBe(true)
   })
 })

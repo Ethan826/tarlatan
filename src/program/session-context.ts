@@ -4,11 +4,22 @@
 // in production.ts; a test passes its own, such as a fake `StartClient`.
 import { Effect, Option, Schema } from "effect"
 import type { Scope } from "effect"
-import { type AttributeSourcesRefused, AttributeSourcesUnread } from "../domain/attributes.ts"
+import {
+  type AttributeSourcesRefused,
+  AttributeSourcesUnread,
+} from "../domain/attributes.ts"
 import type { Client } from "../domain/clients.ts"
-import type { CodexHomeRefused, CodexLoginMissing } from "../domain/codex-home.ts"
+import type {
+  CodexHomeRefused,
+  CodexLoginMissing,
+} from "../domain/codex-home.ts"
 import type { MonoStamp } from "../domain/clock.ts"
-import type { LockHeld, ProjectLog, ProjectLogError, WorktreeCreated } from "../domain/events.ts"
+import type {
+  LockHeld,
+  ProjectLog,
+  ProjectLogError,
+  WorktreeCreated,
+} from "../domain/events.ts"
 import { type ProjectId, Revision } from "../domain/ids.ts"
 import type { LedgerStore } from "../domain/ledger.ts"
 import type { Role } from "../domain/roles.ts"
@@ -20,12 +31,19 @@ import type {
   SnapshotRefused,
   SnapshotStepFailed,
 } from "../domain/snapshot.ts"
-import type { GitCommandFailed, GitOutputUndecodable, PathUnreadable } from "../domain/worktree.ts"
+import type {
+  GitCommandFailed,
+  GitOutputUndecodable,
+  PathUnreadable,
+} from "../domain/worktree.ts"
 import type { AdmissionContext } from "../features/admission.ts"
 import type { ConfiguredTestCommand } from "../domain/test-commands.ts"
 import type { TaskReviewSetting } from "../domain/task-rulings.ts"
 import type { InspectPath } from "../runtime/file-presence.ts"
-import type { ReadClientVersion, ReadProgramVersion } from "../runtime/client-version.ts"
+import type {
+  ReadClientVersion,
+  ReadProgramVersion,
+} from "../runtime/client-version.ts"
 import type { RemoveTree } from "../runtime/remove-tree.ts"
 import type { WalkFiles } from "../runtime/file-walk.ts"
 import type { GitOutput } from "../runtime/git.ts"
@@ -45,10 +63,15 @@ import type { SnapshotKeeper } from "./snapshot-keeper.ts"
  * finding F2, dogfood-3a round 1). It is none by default. A check that
  * could not run is a {@link WorktreeCheckUnrun} instead (review item R01).
  */
-export class WorktreeUnready extends Schema.TaggedError<WorktreeUnready>()("WorktreeUnready", {
-  reason: Schema.String,
-  head: Schema.Option(Revision).pipe(Schema.withConstructorDefault(Effect.succeed(Option.none()))),
-}) {}
+export class WorktreeUnready extends Schema.TaggedError<WorktreeUnready>()(
+  "WorktreeUnready",
+  {
+    reason: Schema.String,
+    head: Schema.Option(Revision).pipe(
+      Schema.withConstructorDefault(Effect.succeed(Option.none())),
+    ),
+  },
+) {}
 
 /**
  * The startup worktree check could not run: a git command failed or
@@ -59,7 +82,11 @@ export class WorktreeUnready extends Schema.TaggedError<WorktreeUnready>()("Work
  * every armed waiver (review item R01; owner ruling on B11c and R01,
  * 2026-11-20).
  */
-export type WorktreeCheckUnrun = AttributeSourcesUnread | GitCommandFailed | GitOutputUndecodable | PathUnreadable
+export type WorktreeCheckUnrun =
+  | AttributeSourcesUnread
+  | GitCommandFailed
+  | GitOutputUndecodable
+  | PathUnreadable
 
 /**
  * The startup check read the worktree's HEAD and then could not read an
@@ -67,10 +94,13 @@ export type WorktreeCheckUnrun = AttributeSourcesUnread | GitCommandFailed | Git
  * still reports a moved HEAD (owner finding F3, dogfood-3a round 2). Every
  * other command stops with `unread` itself, so a launch keeps its waivers.
  */
-export class UnreadAtHead extends Schema.TaggedError<UnreadAtHead>()("UnreadAtHead", {
-  unread: AttributeSourcesUnread,
-  head: Revision,
-}) {}
+export class UnreadAtHead extends Schema.TaggedError<UnreadAtHead>()(
+  "UnreadAtHead",
+  {
+    unread: AttributeSourcesUnread,
+    head: Revision,
+  },
+) {}
 
 /**
  * Runs the startup worktree check on the recorded supervisor worktree and
@@ -85,7 +115,10 @@ export class UnreadAtHead extends Schema.TaggedError<UnreadAtHead>()("UnreadAtHe
 export type CheckWorktree = (
   recorded: WorktreeCreated,
   base: Option.Option<Revision>,
-) => Effect.Effect<Revision, WorktreeUnready | WorktreeCheckUnrun | UnreadAtHead>
+) => Effect.Effect<
+  Revision,
+  WorktreeUnready | WorktreeCheckUnrun | UnreadAtHead
+>
 
 /**
  * Why a snapshot was not taken: refused before staging
@@ -101,7 +134,8 @@ export type SnapshotFailure =
   | GitCommandFailed
 
 /** Why the handoff's attribute check or snapshot stopped a command. */
-export type HandoffGitFailure = AttributeSourcesRefused | AttributeSourcesUnread | SnapshotFailure
+export type HandoffGitFailure =
+  AttributeSourcesRefused | AttributeSourcesUnread | SnapshotFailure
 
 /**
  * The git work of a handoff (plan "Write protocol", step 2; "Snapshot
@@ -116,7 +150,10 @@ export interface HandoffGit {
    * attribute check (owner ruling of 2026-11-23, for `close --finished`).
    * A failed or undecodable read keeps its own failure.
    */
-  readonly readHead: () => Effect.Effect<Revision, GitCommandFailed | GitOutputUndecodable>
+  readonly readHead: () => Effect.Effect<
+    Revision,
+    GitCommandFailed | GitOutputUndecodable
+  >
   /**
    * The attribute-source check (plan B11c) again, against `base`: refused
    * when a source that was read is refused, unread when the only reason
@@ -124,11 +161,19 @@ export interface HandoffGit {
    */
   readonly checkAttributes: (
     base: Revision,
-  ) => Effect.Effect<void, AttributeSourcesRefused | AttributeSourcesUnread | GitCommandFailed>
+  ) => Effect.Effect<
+    void,
+    AttributeSourcesRefused | AttributeSourcesUnread | GitCommandFailed
+  >
   /** The snapshot from `base`: its tree when every entry passes the raw checks. */
-  readonly snapshot: (base: Revision) => Effect.Effect<Revision, SnapshotFailure>
+  readonly snapshot: (
+    base: Revision,
+  ) => Effect.Effect<Revision, SnapshotFailure>
   /** The raw run of `git diff-tree -r -z --name-status <base> <tree>`. */
-  readonly changedPaths: (base: Revision, tree: Revision) => Effect.Effect<GitOutput, GitCommandFailed>
+  readonly changedPaths: (
+    base: Revision,
+    tree: Revision,
+  ) => Effect.Effect<GitOutput, GitCommandFailed>
 }
 
 /** The capabilities a session command runs over. */
@@ -178,7 +223,10 @@ export interface SessionCapabilities {
    * only `review` runs it. Production's is `preparedCodexHome`
    * (codex-home.ts), run on demand, never when the context is built.
    */
-  readonly prepareCodexHome: Effect.Effect<void, CodexHomeRefused | CodexLoginMissing>
+  readonly prepareCodexHome: Effect.Effect<
+    void,
+    CodexHomeRefused | CodexLoginMissing
+  >
   /** Lists every file under a directory tree: a review's walk of the reviewer's sessions tree for its rollout. */
   readonly walkFiles: WalkFiles
   /**

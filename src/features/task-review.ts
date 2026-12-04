@@ -5,7 +5,11 @@
 // the files and passes in what it found.
 import { Array as Arr, Option, Result, Schema, String, Struct } from "effect"
 import type { Findings } from "../domain/findings.ts"
-import { ChangesRequested, type StepOutcome, Success } from "../domain/outcomes.ts"
+import {
+  ChangesRequested,
+  type StepOutcome,
+  Success,
+} from "../domain/outcomes.ts"
 import { sameIgnoringCase } from "../domain/path-containment.ts"
 import { Roles } from "../domain/roles.ts"
 import type { Sha256 } from "../domain/session.ts"
@@ -50,7 +54,9 @@ export const recordedFindings = (
   outcome: StepOutcome,
   decoded: Option.Option<DecodedFindings>,
 ): Option.Option<Findings> =>
-  usable(Roles.Reviewer, outcome) ? Option.flatMap(decoded, Result.getSuccess) : Option.none()
+  usable(Roles.Reviewer, outcome)
+    ? Option.flatMap(decoded, Result.getSuccess)
+    : Option.none()
 
 /**
  * Whether a recorded task review is usable (design "The commands", review
@@ -61,7 +67,8 @@ export const recordedFindings = (
  */
 export const usableTaskReview = (recorded: TaskReviewRecorded): boolean =>
   Schema.is(Success)(recorded.outcome) ||
-  (Schema.is(ChangesRequested)(recorded.outcome) && Option.isSome(recorded.findings))
+  (Schema.is(ChangesRequested)(recorded.outcome) &&
+    Option.isSome(recorded.findings))
 
 /**
  * Whether a brief of `bytes` bytes of UTF-8 fits one argument: at most
@@ -78,7 +85,9 @@ const nulByte = 0
  * of Codex's argv (correction 1, finding F3), so the task review refuses
  * it before publishing. In UTF-8 a 0 byte is only ever the NUL character.
  */
-export const briefNulOffset = (bytes: Iterable<number>): Option.Option<number> =>
+export const briefNulOffset = (
+  bytes: Iterable<number>,
+): Option.Option<number> =>
   Arr.findFirstIndex(bytes, (byte) => byte === nulByte)
 
 /**
@@ -90,17 +99,28 @@ export const briefNulOffset = (bytes: Iterable<number>): Option.Option<number> =
  * text is split on the brief and joined, so nothing in the path is read
  * as a replacement pattern.
  */
-export const withoutBrief = (text: string, brief: string, briefPath: string): string =>
-  Arr.join(String.split(text, brief), `<brief: ${briefPath}>`)
+export const withoutBrief = (
+  text: string,
+  brief: string,
+  briefPath: string,
+): string => Arr.join(String.split(text, brief), `<brief: ${briefPath}>`)
 
 /** Every task review in `events`, in the order of their intents, each with its launch and record if any. */
-export const taskReviewsIn = (events: ReadonlyArray<ProjectEvent>): ReadonlyArray<TaskReviewEntry> => {
+export const taskReviewsIn = (
+  events: ReadonlyArray<ProjectEvent>,
+): ReadonlyArray<TaskReviewEntry> => {
   const launches = Arr.filter(events, Schema.is(TaskReviewLaunched))
   const records = Arr.filter(events, Schema.is(TaskReviewRecorded))
   const entryOf = (intended: TaskReviewIntended): TaskReviewEntry => ({
     intended,
-    launched: Arr.findFirst(launches, (launched) => launched.opId === intended.opId),
-    recorded: Arr.findFirst(records, (recorded) => recorded.opId === intended.opId),
+    launched: Arr.findFirst(
+      launches,
+      (launched) => launched.opId === intended.opId,
+    ),
+    recorded: Arr.findFirst(
+      records,
+      (recorded) => recorded.opId === intended.opId,
+    ),
   })
   return Arr.map(Arr.filter(events, Schema.is(TaskReviewIntended)), entryOf)
 }
@@ -120,7 +140,10 @@ export const taskReviewsIn = (events: ReadonlyArray<ProjectEvent>): ReadonlyArra
 export const reviewsOfPath = (
   entries: ReadonlyArray<TaskReviewEntry>,
   taskPath: string,
-): ReadonlyArray<TaskReviewEntry> => Arr.filter(entries, (entry) => sameIgnoringCase(entry.intended.taskPath, taskPath))
+): ReadonlyArray<TaskReviewEntry> =>
+  Arr.filter(entries, (entry) =>
+    sameIgnoringCase(entry.intended.taskPath, taskPath),
+  )
 
 /**
  * Every file task review `entry` published, each with its recorded
@@ -129,9 +152,14 @@ export const reviewsOfPath = (
  * message, the findings draft when one was published
  * (correction 2, finding F5) and the rollout copy when one was recorded.
  */
-export const taskReviewFiles = (entry: TaskReviewEntry): ReadonlyArray<RecordedFile> => [
+export const taskReviewFiles = (
+  entry: TaskReviewEntry,
+): ReadonlyArray<RecordedFile> => [
   { path: entry.intended.taskCopy, sha256: entry.intended.taskSha256 },
-  ...Arr.map(includesOf(entry.intended), (include): RecordedFile => ({ path: include.copy, sha256: include.sha256 })),
+  ...Arr.map(includesOf(entry.intended), (include): RecordedFile => ({
+    path: include.copy,
+    sha256: include.sha256,
+  })),
   entry.intended.brief,
   ...Option.getOrElse(Option.map(entry.recorded, recordFiles), () => []),
 ]
@@ -169,7 +197,9 @@ export const taskStatus = (
     taskPath,
     now,
     digests: [
-      ...Option.toArray(Option.map(current, (sha256) => digestOf(sha256, true))),
+      ...Option.toArray(
+        Option.map(current, (sha256) => digestOf(sha256, true)),
+      ),
       ...Arr.map(earlier, (sha256) => digestOf(sha256, false)),
     ],
     rulings: rulingsShown(taskRulingsOfPath(events, taskPath)),
@@ -181,10 +211,13 @@ export const taskStatus = (
  * property name `includes` for the native array method, and the field's
  * name is the owner's (owner ruling 2).
  */
-const includesOf = (intended: TaskReviewIntended) => Struct.get(intended, "includes")
+const includesOf = (intended: TaskReviewIntended) =>
+  Struct.get(intended, "includes")
 
 /** The files a task review's record names. */
-const recordFiles = (recorded: TaskReviewRecorded): ReadonlyArray<RecordedFile> => [
+const recordFiles = (
+  recorded: TaskReviewRecorded,
+): ReadonlyArray<RecordedFile> => [
   recorded.files.raw,
   recorded.files.handoff,
   recorded.files.lastMessage,
@@ -193,9 +226,16 @@ const recordFiles = (recorded: TaskReviewRecorded): ReadonlyArray<RecordedFile> 
 ]
 
 /** The rollout copy a record names, when one was recorded. */
-const rolloutFiles = (recorded: TaskReviewRecorded): ReadonlyArray<RecordedFile> =>
+const rolloutFiles = (
+  recorded: TaskReviewRecorded,
+): ReadonlyArray<RecordedFile> =>
   Schema.is(RolloutRecorded)(recorded.rollout)
-    ? [{ path: recorded.rollout.rolloutPath, sha256: recorded.rollout.rolloutSha256 }]
+    ? [
+        {
+          path: recorded.rollout.rolloutPath,
+          sha256: recorded.rollout.rolloutSha256,
+        },
+      ]
     : []
 
 /** The current file's digest, none when no regular file is at the path. */
@@ -203,8 +243,14 @@ const currentDigest = (now: TaskFileNow): Option.Option<Sha256> =>
   Schema.is(TaskFilePresent)(now) ? Option.some(now.sha256) : Option.none()
 
 /** One review as shown: with its record when it has one, incomplete otherwise. */
-const shown = (entry: TaskReviewEntry, intact: (file: RecordedFile) => boolean): TaskReviewShown => {
-  const files = Arr.map(taskReviewFiles(entry), (file): FileIntegrity => ({ path: file.path, intact: intact(file) }))
+const shown = (
+  entry: TaskReviewEntry,
+  intact: (file: RecordedFile) => boolean,
+): TaskReviewShown => {
+  const files = Arr.map(taskReviewFiles(entry), (file): FileIntegrity => ({
+    path: file.path,
+    intact: intact(file),
+  }))
   const { opId, taskCopy, headRevision, worktree } = entry.intended
   return Option.match(entry.recorded, {
     onNone: () =>
@@ -227,7 +273,9 @@ const shown = (entry: TaskReviewEntry, intact: (file: RecordedFile) => boolean):
         worktree,
         outcome: recorded.outcome,
         usable: usableTaskReview(recorded),
-        findings: Option.map(recorded.findings, (findings) => Arr.length(findings)),
+        findings: Option.map(recorded.findings, (findings) =>
+          Arr.length(findings),
+        ),
         rollout: recorded.rollout,
         files,
       }),
@@ -239,12 +287,18 @@ const shown = (entry: TaskReviewEntry, intact: (file: RecordedFile) => boolean):
  * once in its first recorded spelling, in log order; paths are compared
  * with letter case folded, as {@link reviewsOfPath} compares them.
  */
-const samePathsOf = (entries: ReadonlyArray<TaskReviewEntry>, taskPath: string, sha256: string) =>
+const samePathsOf = (
+  entries: ReadonlyArray<TaskReviewEntry>,
+  taskPath: string,
+  sha256: string,
+) =>
   Arr.dedupeWith(
     Arr.map(
       Arr.filter(
         entries,
-        (entry) => entry.intended.taskSha256 === sha256 && !sameIgnoringCase(entry.intended.taskPath, taskPath),
+        (entry) =>
+          entry.intended.taskSha256 === sha256 &&
+          !sameIgnoringCase(entry.intended.taskPath, taskPath),
       ),
       (entry) => entry.intended.taskPath,
     ),

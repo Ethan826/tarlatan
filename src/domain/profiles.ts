@@ -45,7 +45,9 @@ export interface ReviewProfileInput {
  * (research/live/l3-subset/plan.md), which has not run. A brief that
  * starts with `-` would be read as an option.
  */
-export const claudeEditingArgv = (input: EditingProfileInput): Arr.NonEmptyReadonlyArray<string> => [
+export const claudeEditingArgv = (
+  input: EditingProfileInput,
+): Arr.NonEmptyReadonlyArray<string> => [
   Clients.Claude,
   "-p",
   input.brief,
@@ -97,7 +99,9 @@ export const verifiedReviewProfile = {
  * 0.170.0 accepts this argv and honors the `--`; no live review has run
  * with it yet.
  */
-export const codexReviewArgv = (input: ReviewProfileInput): Arr.NonEmptyReadonlyArray<string> => [
+export const codexReviewArgv = (
+  input: ReviewProfileInput,
+): Arr.NonEmptyReadonlyArray<string> => [
   Clients.Codex,
   "exec",
   "--sandbox",
@@ -133,7 +137,10 @@ export const codexReviewArgv = (input: ReviewProfileInput): Arr.NonEmptyReadonly
  * `review` is refused before anything is staged. `implement` and
  * `correct` are not affected; `status` shows the mismatch.
  */
-export class CodexPinUnverified extends Schema.TaggedError<CodexPinUnverified>()("CodexPinUnverified", {
-  configured: Schema.String,
-  verified: Schema.String,
-}) {}
+export class CodexPinUnverified extends Schema.TaggedError<CodexPinUnverified>()(
+  "CodexPinUnverified",
+  {
+    configured: Schema.String,
+    verified: Schema.String,
+  },
+) {}

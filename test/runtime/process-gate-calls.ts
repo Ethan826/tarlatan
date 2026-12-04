@@ -14,24 +14,35 @@ export const literalText = (node: ts.Node | undefined) =>
 
 /** Module names a node imports, re-exports, `import()`s or `require()`s. */
 export const importedBy = (node: ts.Node): ReadonlyArray<string> => {
-  if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) return literalText(node.moduleSpecifier)
-  if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference))
+  if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node))
+    return literalText(node.moduleSpecifier)
+  if (
+    ts.isImportEqualsDeclaration(node) &&
+    ts.isExternalModuleReference(node.moduleReference)
+  )
     return literalText(node.moduleReference.expression)
   if (ts.isCallExpression(node)) {
     const dynamic = node.expression.kind === ts.SyntaxKind.ImportKeyword
-    const required = ts.isIdentifier(node.expression) && node.expression.text === "require"
+    const required =
+      ts.isIdentifier(node.expression) && node.expression.text === "require"
     return dynamic || required ? literalText(node.arguments[0]) : []
   }
   return []
 }
 
 /** The name of a process call (`execFile` or `spawn`) by identifier, if the call is one. */
-export const processCallName = (node: ts.CallExpression): ReadonlyArray<string> =>
-  ts.isIdentifier(node.expression) && processCalls.includes(node.expression.text) ? [node.expression.text] : []
+export const processCallName = (
+  node: ts.CallExpression,
+): ReadonlyArray<string> =>
+  ts.isIdentifier(node.expression) &&
+  processCalls.includes(node.expression.text)
+    ? [node.expression.text]
+    : []
 
 /** Whether a process call's program (first argument) is the literal "git". */
 export const runsGit = (node: ts.CallExpression) =>
-  processCallName(node).length > 0 && literalText(node.arguments[0]).includes("git")
+  processCallName(node).length > 0 &&
+  literalText(node.arguments[0]).includes("git")
 
 /**
  * The name of an options property, written (`env: value`) or shorthand
@@ -40,20 +51,28 @@ export const runsGit = (node: ts.CallExpression) =>
  * remove-tree.ts's empty environment included (dogfood-16, review I1),
  * reads names this way.
  */
-export const optionNameOf = (property: ts.ObjectLiteralElementLike): ReadonlyArray<string> =>
-  (ts.isPropertyAssignment(property) || ts.isShorthandPropertyAssignment(property)) &&
+export const optionNameOf = (
+  property: ts.ObjectLiteralElementLike,
+): ReadonlyArray<string> =>
+  (ts.isPropertyAssignment(property) ||
+    ts.isShorthandPropertyAssignment(property)) &&
   (ts.isIdentifier(property.name) || ts.isStringLiteral(property.name))
     ? [property.name.text]
     : []
 
 /** The names of an options object's own named properties, written or shorthand. */
-const propertyNames = (options: ts.ObjectLiteralExpression): ReadonlyArray<string> =>
-  options.properties.flatMap(optionNameOf)
+const propertyNames = (
+  options: ts.ObjectLiteralExpression,
+): ReadonlyArray<string> => options.properties.flatMap(optionNameOf)
 
 /** A process call's options object (third argument), when it is written as an object literal. */
-export const optionsOf = (node: ts.CallExpression): ReadonlyArray<ts.ObjectLiteralExpression> => {
+export const optionsOf = (
+  node: ts.CallExpression,
+): ReadonlyArray<ts.ObjectLiteralExpression> => {
   const options = node.arguments[2]
-  return options !== undefined && ts.isObjectLiteralExpression(options) ? [options] : []
+  return options !== undefined && ts.isObjectLiteralExpression(options)
+    ? [options]
+    : []
 }
 
 /** Whether a process call's options object (third argument) has no `env` property. */
@@ -70,14 +89,17 @@ const signalingOptions = ["maxBuffer", "timeout", "killSignal"]
 
 /** The signaling options a process call's options object names. */
 const signalingOptionsOf = (node: ts.CallExpression): ReadonlyArray<string> =>
-  optionsOf(node).flatMap((options) => propertyNames(options).filter((name) => signalingOptions.includes(name)))
+  optionsOf(node).flatMap((options) =>
+    propertyNames(options).filter((name) => signalingOptions.includes(name)),
+  )
 
 /**
  * Whether an options property is a plain one the gate can read: written
  * (`env: value`) or shorthand (`env`), under a name that is an identifier
  * or a string literal.
  */
-const isPlainOption = (property: ts.ObjectLiteralElementLike) => optionNameOf(property).length > 0
+const isPlainOption = (property: ts.ObjectLiteralElementLike) =>
+  optionNameOf(property).length > 0
 
 /**
  * Whether a process call's options object holds anything but plain
@@ -95,7 +117,8 @@ const childProcessModules = ["node:child_process", "child_process"]
 
 /** Whether an import specifier is a value import of `spawn` under its own name, or a type-only one. */
 const isSpawnOrType = (element: ts.ImportSpecifier) =>
-  element.isTypeOnly || (element.propertyName === undefined && element.name.text === "spawn")
+  element.isTypeOnly ||
+  (element.propertyName === undefined && element.name.text === "spawn")
 
 /**
  * Whether a node binds `node:child_process` in the one form the gate
@@ -104,7 +127,8 @@ const isSpawnOrType = (element: ts.ImportSpecifier) =>
  * specifiers that are `spawn` itself, unaliased, or type-only.
  */
 const isNamedSpawnImport = (node: ts.Node) => {
-  if (!ts.isImportDeclaration(node) || node.importClause === undefined) return false
+  if (!ts.isImportDeclaration(node) || node.importClause === undefined)
+    return false
   const clause = node.importClause
   if (clause.phaseModifier === ts.SyntaxKind.TypeKeyword) return true
   return (
@@ -124,9 +148,17 @@ const isNamedSpawnImport = (node: ts.Node) => {
  * gate does not read the call. A module the policy does not let import it
  * already fails with "imports".
  */
-export const bindingFindings = (node: ts.Node, permitted: ReadonlyArray<string>): ReadonlyArray<string> =>
+export const bindingFindings = (
+  node: ts.Node,
+  permitted: ReadonlyArray<string>,
+): ReadonlyArray<string> =>
   importedBy(node)
-    .filter((name) => childProcessModules.includes(name) && permitted.includes(name) && !isNamedSpawnImport(node))
+    .filter(
+      (name) =>
+        childProcessModules.includes(name) &&
+        permitted.includes(name) &&
+        !isNamedSpawnImport(node),
+    )
     .map((name) => `binds ${name} other than as a named spawn import`)
 
 /** The process functions a property access or element access may not reach. */
@@ -135,7 +167,8 @@ const processMembers = ["execFile", "spawn"]
 /** The member a property or element access names, when it is written out: `x.spawn` or `x["spawn"]`. */
 const memberName = (node: ts.Node): ReadonlyArray<string> => {
   if (ts.isPropertyAccessExpression(node)) return [node.name.text]
-  if (ts.isElementAccessExpression(node)) return literalText(node.argumentExpression)
+  if (ts.isElementAccessExpression(node))
+    return literalText(node.argumentExpression)
   return []
 }
 
@@ -161,7 +194,11 @@ const isAllowedSpawnName = (node: ts.Identifier) => {
   const parent = node.parent
   if (ts.isCallExpression(parent) && parent.expression === node) return true
   if (ts.isImportSpecifier(parent) && parent.name === node) return true
-  if (ts.isExportSpecifier(parent) && parent.parent.parent.moduleSpecifier !== undefined) return true
+  if (
+    ts.isExportSpecifier(parent) &&
+    parent.parent.parent.moduleSpecifier !== undefined
+  )
+    return true
   if (
     (ts.isPropertyAccessExpression(parent) ||
       ts.isPropertySignature(parent) ||
@@ -170,7 +207,11 @@ const isAllowedSpawnName = (node: ts.Identifier) => {
     parent.name === node
   )
     return true
-  return ts.isFunctionDeclaration(parent) && parent.name === node && parent.body === undefined
+  return (
+    ts.isFunctionDeclaration(parent) &&
+    parent.name === node &&
+    parent.body === undefined
+  )
 }
 
 /**
@@ -186,7 +227,9 @@ export const spawnNameFindings = (node: ts.Node): ReadonlyArray<string> =>
 
 /** The name a binding or import specifier takes from its source, when it is written out. */
 const sourceName = (name: ts.Node | undefined): ReadonlyArray<string> =>
-  name !== undefined && (ts.isIdentifier(name) || ts.isStringLiteral(name)) ? [name.text] : []
+  name !== undefined && (ts.isIdentifier(name) || ts.isStringLiteral(name))
+    ? [name.text]
+    : []
 
 /**
  * Whether a node imports, re-exports or destructures a binding named
@@ -195,7 +238,9 @@ const sourceName = (name: ts.Node | undefined): ReadonlyArray<string> =>
  * or `const { execFile: run } = await import(...)`.
  */
 export const importsExecFile = (node: ts.Node) =>
-  (ts.isImportSpecifier(node) || ts.isExportSpecifier(node) || ts.isBindingElement(node)) &&
+  (ts.isImportSpecifier(node) ||
+    ts.isExportSpecifier(node) ||
+    ts.isBindingElement(node)) &&
   sourceName(node.propertyName ?? node.name).includes("execFile")
 
 /** An expression with any parentheses around it removed: `((execFile))` is `execFile`. */
@@ -209,15 +254,22 @@ const unparenthesized = (node: ts.Expression): ts.Expression =>
  */
 const callsExecFile = (node: ts.CallExpression) => {
   const callee = unparenthesized(node.expression)
-  return (ts.isIdentifier(callee) && callee.text === "execFile") || memberName(callee).includes("execFile")
+  return (
+    (ts.isIdentifier(callee) && callee.text === "execFile") ||
+    memberName(callee).includes("execFile")
+  )
 }
 
 /** The findings of one call: `execFile` at all, then each rule on a process call's options. */
-export const callFindings = (node: ts.CallExpression): ReadonlyArray<string> => [
+export const callFindings = (
+  node: ts.CallExpression,
+): ReadonlyArray<string> => [
   ...(callsExecFile(node) ? ["calls execFile"] : []),
   ...processCallName(node).flatMap((name) => [
     ...(isProcessCallWithoutEnv(node) ? [`${name} without env`] : []),
     ...signalingOptionsOf(node).map((option) => `${name} with ${option}`),
-    ...(hasOpaqueOption(node) ? [`${name} options with a spread, computed key, getter or method`] : []),
+    ...(hasOpaqueOption(node)
+      ? [`${name} options with a spread, computed key, getter or method`]
+      : []),
   ]),
 ]

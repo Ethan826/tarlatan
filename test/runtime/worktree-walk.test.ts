@@ -5,14 +5,26 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Match } from "effect"
 import { spawnSync } from "node:child_process"
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
+import {
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs"
 import { tmpdir } from "node:os"
 import { FileKinds } from "../../src/domain/attributes.ts"
-import { DirectoryListed, listDirectory, type DirectoryReading } from "../../src/runtime/worktree-walk.ts"
+import {
+  DirectoryListed,
+  listDirectory,
+  type DirectoryReading,
+} from "../../src/runtime/worktree-walk.ts"
 import { withUnsearchable } from "./git-repo.ts"
 
 /** Runs `use` with a fresh temporary directory, removed afterwards. */
-const withTemporaryDirectory = <A, E>(use: (dir: string) => Effect.Effect<A, E>) =>
+const withTemporaryDirectory = <A, E>(
+  use: (dir: string) => Effect.Effect<A, E>,
+) =>
   Effect.acquireUseRelease(
     Effect.sync(() => mkdtempSync(`${tmpdir()}/tarlatan-walk-`)),
     use,
@@ -41,7 +53,10 @@ const listsEveryKind = (dir: string) =>
     writeFileSync(`${dir}/b.txt`, "b\n")
     symlinkSync("sub", `${dir}/a-link`)
     symlinkSync("missing", `${dir}/dangling`)
-    expect(spawnSync("/usr/bin/mkfifo", [`${dir}/pipe`], { encoding: "utf8" }).status).toBe(0)
+    expect(
+      spawnSync("/usr/bin/mkfifo", [`${dir}/pipe`], { encoding: "utf8" })
+        .status,
+    ).toBe(0)
     const listed = yield* listDirectory(dir)
     expect(listed).toEqual(
       new DirectoryListed({
@@ -67,14 +82,22 @@ const reasonOf = (reading: DirectoryReading) =>
 const unlistedWhenUnsearchable = (dir: string) =>
   Effect.gen(function* () {
     mkdirSync(`${dir}/sealed`)
-    const listed = yield* withUnsearchable(`${dir}/sealed`, listDirectory(`${dir}/sealed`))
+    const listed = yield* withUnsearchable(
+      `${dir}/sealed`,
+      listDirectory(`${dir}/sealed`),
+    )
     expect(reasonOf(listed)).toContain("EACCES")
   })
 
 describe("listDirectory", () => {
-  it.effect("names each entry with its kind, links and FIFOs not followed, sorted by name", () =>
-    withTemporaryDirectory(listsEveryKind), fifoMillis)
+  it.effect(
+    "names each entry with its kind, links and FIFOs not followed, sorted by name",
+    () => withTemporaryDirectory(listsEveryKind),
+    fifoMillis,
+  )
 
-  it.effect("reports a directory it cannot list as unlisted with the reason", () =>
-    withTemporaryDirectory(unlistedWhenUnsearchable))
+  it.effect(
+    "reports a directory it cannot list as unlisted with the reason",
+    () => withTemporaryDirectory(unlistedWhenUnsearchable),
+  )
 })

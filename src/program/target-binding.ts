@@ -7,15 +7,24 @@
 // instead of the configured one (production-status.ts, `exitTarget` in
 // production-target.ts), and they never record a binding.
 import { Effect, Option, Random } from "effect"
-import { type TargetBinding, TargetBindingUnreadable } from "../domain/target.ts"
+import {
+  type TargetBinding,
+  TargetBindingUnreadable,
+} from "../domain/target.ts"
 import { compareTarget } from "../features/target-binding.ts"
-import { decodeTargetBinding, encodeTargetBinding } from "../format/target-binding.ts"
+import {
+  decodeTargetBinding,
+  encodeTargetBinding,
+} from "../format/target-binding.ts"
 import { createExclusive, readIfPresent } from "../runtime/binding-file.ts"
 import type { StateFileFailed } from "../runtime/state-files.ts"
 import { strictText, utf8Bytes } from "./client-output.ts"
 
 /** How a command settles its target from the recorded and the configured binding. */
-export type TargetPolicy = (stateDir: string, configured: TargetBinding) => Effect.Effect<TargetBinding, unknown>
+export type TargetPolicy = (
+  stateDir: string,
+  configured: TargetBinding,
+) => Effect.Effect<TargetBinding, unknown>
 
 /** The random part of a temporary file's name is below this bound (2^31). */
 const nonceBound = 2_147_483_648
@@ -24,7 +33,8 @@ const nonceBound = 2_147_483_648
 const bindingNotUtf8 = "not valid UTF-8"
 
 /** Where the binding lives in the state directory `stateDir`. */
-export const bindingPath = (stateDir: string): string => `${stateDir}/target-binding.json`
+export const bindingPath = (stateDir: string): string =>
+  `${stateDir}/target-binding.json`
 
 /**
  * For a command that acts on the target: the configured target, after
@@ -35,8 +45,12 @@ export const bindingPath = (stateDir: string): string => `${stateDir}/target-bin
 export const requireBound: TargetPolicy = (stateDir, configured) =>
   Effect.gen(function* () {
     const recorded = yield* recordedTarget(stateDir)
-    const target = Option.isSome(recorded) ? recorded.value : yield* recordedOnce(stateDir, configured)
-    yield* Effect.fromResult(compareTarget(bindingPath(stateDir), target, configured))
+    const target = Option.isSome(recorded)
+      ? recorded.value
+      : yield* recordedOnce(stateDir, configured)
+    yield* Effect.fromResult(
+      compareTarget(bindingPath(stateDir), target, configured),
+    )
     return configured
   })
 
@@ -54,7 +68,10 @@ export const matchedRecord = (stateDir: string, configured: TargetBinding) =>
     recordedTarget(stateDir),
     Option.match({
       onNone: () => Effect.void,
-      onSome: (recorded) => Effect.fromResult(compareTarget(bindingPath(stateDir), recorded, configured)),
+      onSome: (recorded) =>
+        Effect.fromResult(
+          compareTarget(bindingPath(stateDir), recorded, configured),
+        ),
     }),
   )
 
@@ -69,8 +86,15 @@ export const recordedTarget = (stateDir: string) =>
     const path = bindingPath(stateDir)
     const bytes = yield* Effect.mapError(readIfPresent(path), fileFailed(path))
     if (Option.isNone(bytes)) return Option.none<TargetBinding>()
-    const text = yield* Effect.mapError(strictText(path, bytes.value), () => undecodable(path)(bindingNotUtf8))
-    return Option.some(yield* Effect.mapError(Effect.fromResult(decodeTargetBinding(text)), undecodable(path)))
+    const text = yield* Effect.mapError(strictText(path, bytes.value), () =>
+      undecodable(path)(bindingNotUtf8),
+    )
+    return Option.some(
+      yield* Effect.mapError(
+        Effect.fromResult(decodeTargetBinding(text)),
+        undecodable(path),
+      ),
+    )
   })
 
 /**
@@ -82,7 +106,10 @@ const recordedOnce = (stateDir: string, configured: TargetBinding) =>
     const path = bindingPath(stateDir)
     const nonce = yield* Random.nextIntBetween(0, nonceBound)
     const bytes = yield* utf8Bytes(encodeTargetBinding(configured))
-    const created = yield* Effect.mapError(createExclusive(path, `${path}.${String(nonce)}.tmp`, bytes), fileFailed(path))
+    const created = yield* Effect.mapError(
+      createExclusive(path, `${path}.${String(nonce)}.tmp`, bytes),
+      fileFailed(path),
+    )
     if (created) return configured
     return yield* Effect.flatMap(recordedTarget(stateDir), Effect.fromOption)
   })
@@ -92,4 +119,5 @@ const fileFailed = (path: string) => (failure: StateFileFailed) =>
   new TargetBindingUnreadable({ binding: path, reason: failure.reason })
 
 /** A binding at `path` that does not decode; `reason` is the decoder's message. */
-const undecodable = (path: string) => (reason: string) => new TargetBindingUnreadable({ binding: path, reason })
+const undecodable = (path: string) => (reason: string) =>
+  new TargetBindingUnreadable({ binding: path, reason })

@@ -10,7 +10,10 @@ import { testPatternOptions } from "../../src/domain/test-commands.ts"
 import { decodeTarlatanConfig } from "../../src/format/tarlatan-config.ts"
 import { testCommandsRefusal } from "../../src/format/test-commands.ts"
 
-const pins = { [Clients.Claude]: "2.1.331 (Claude Code)", [Clients.Codex]: "codex-cli 0.170.0" }
+const pins = {
+  [Clients.Claude]: "2.1.331 (Claude Code)",
+  [Clients.Codex]: "codex-cli 0.170.0",
+}
 
 const file = (testCommands?: unknown) => ({
   projectId: "tarlatan",
@@ -32,12 +35,16 @@ const entry = (overrides: Record<string, unknown> = {}) => ({
 })
 
 const decodedCommands = (testCommands: unknown) =>
-  Result.map(decodeTarlatanConfig(JSON.stringify(file(testCommands))), (config) => config.testCommands)
+  Result.map(
+    decodeTarlatanConfig(JSON.stringify(file(testCommands))),
+    (config) => config.testCommands,
+  )
 
 /** The reason decoding gives; the test fails when the list decodes. */
 const reasonFor = (testCommands: unknown): string =>
   Result.match(decodeTarlatanConfig(JSON.stringify(file(testCommands))), {
-    onSuccess: () => expect.unreachable(`${Formatter.formatJson(testCommands)} decodes`),
+    onSuccess: () =>
+      expect.unreachable(`${Formatter.formatJson(testCommands)} decodes`),
     onFailure: (failure) => failure.reason,
   })
 
@@ -45,7 +52,9 @@ const reasonFor = (testCommands: unknown): string =>
 const refusesSecond = (bad: Record<string, unknown>) => {
   const name = typeof bad.name === "string" ? bad.name : "unit-b"
   const reason = reasonFor([entry(), entry({ name: "unit-b", ...bad })])
-  expect(reason).toContain(`the test command at index 1 (${Formatter.formatJson(name)}) `)
+  expect(reason).toContain(
+    `the test command at index 1 (${Formatter.formatJson(name)}) `,
+  )
 }
 
 describe("testCommands in the configuration (dogfood-11 ruling 1)", () => {
@@ -81,14 +90,21 @@ describe("testCommands in the configuration (dogfood-11 ruling 1)", () => {
     })
     expect(decodedCommands([entry({ timeLimitSeconds: 1 }), full])).toEqual(
       Result.succeed([
-        { ...entry({ timeLimitSeconds: 1 }), env: {}, maxFiles: 50, writablePaths: [] },
+        {
+          ...entry({ timeLimitSeconds: 1 }),
+          env: {},
+          maxFiles: 50,
+          writablePaths: [],
+        },
         { ...full },
       ]),
     )
   })
 
   it("refuses a name listed twice, naming it", () => {
-    expect(reasonFor([entry(), entry({ files: ["t/*.ts"] })])).toContain('the test command "unit" is listed twice')
+    expect(reasonFor([entry(), entry({ files: ["t/*.ts"] })])).toContain(
+      'the test command "unit" is listed twice',
+    )
   })
 
   it.each([
@@ -109,7 +125,10 @@ describe("testCommands in the configuration (dogfood-11 ruling 1)", () => {
     ["env setting no_proxy", { env: { no_proxy: "x" } }],
     ["env setting NODE_OPTIONS", { env: { NODE_OPTIONS: "--import=x" } }],
     ["env setting BUN_X", { env: { BUN_X: "1" } }],
-    ["env setting node_use_env_proxy in lower case", { env: { node_use_env_proxy: "1" } }],
+    [
+      "env setting node_use_env_proxy in lower case",
+      { env: { node_use_env_proxy: "1" } },
+    ],
     ["env with a value holding a space", { env: { FREEZE: "a b" } }],
     ["timeLimitSeconds 0", { timeLimitSeconds: 0 }],
     ["timeLimitSeconds 541", { timeLimitSeconds: 541 }],
@@ -126,7 +145,10 @@ describe("testCommands in the configuration (dogfood-11 ruling 1)", () => {
     ["a pattern holding an extended glob", { files: ["test/@(a).ts"] }],
     ["a pattern holding the invalid range [z-a]", { files: ["t/[z-a].ts"] }],
     ["a relative writable path", { writablePaths: ["cache"] }],
-    ["a writable path with ..", { writablePaths: ["/Users/o/.cache/../.claude"] }],
+    [
+      "a writable path with ..",
+      { writablePaths: ["/Users/o/.cache/../.claude"] },
+    ],
   ])("refuses the whole list for %s, naming the entry", (_name, bad) => {
     refusesSecond(bad)
   })
@@ -141,15 +163,27 @@ describe("testCommands in the configuration (dogfood-11 ruling 1)", () => {
     [".//x.ts", "is absolute"],
     ["./?x.ts", "starts with a wildcard"],
     ["./", "is empty"],
-  ])("refuses the pattern %j, judged as picomatch matches it (correction 4, F3)", (pattern, why) => {
-    expect(reasonFor([entry(), entry({ name: "unit-b", files: [pattern] })])).toContain(
-      `the test command at index 1 ("unit-b") has the file pattern ${Formatter.formatJson(pattern)}, which ${why}`,
-    )
-  })
+  ])(
+    "refuses the pattern %j, judged as picomatch matches it (correction 4, F3)",
+    (pattern, why) => {
+      expect(
+        reasonFor([entry(), entry({ name: "unit-b", files: [pattern] })]),
+      ).toContain(
+        `the test command at index 1 ("unit-b") has the file pattern ${Formatter.formatJson(pattern)}, which ${why}`,
+      )
+    },
+  )
 
   it("accepts ./test/*.ts, whose effective pattern begins with a plain name (correction 4, F3)", () => {
     expect(decodedCommands([entry({ files: ["./test/*.ts"] })])).toEqual(
-      Result.succeed([{ ...entry({ files: ["./test/*.ts"] }), env: {}, maxFiles: 50, writablePaths: [] }]),
+      Result.succeed([
+        {
+          ...entry({ files: ["./test/*.ts"] }),
+          env: {},
+          maxFiles: 50,
+          writablePaths: [],
+        },
+      ]),
     )
   })
 
@@ -157,13 +191,22 @@ describe("testCommands in the configuration (dogfood-11 ruling 1)", () => {
   it.each([["/usr/bin/GIT"], ["Git"], ["CURL"], ["/usr/bin/Env"]])(
     "refuses the program %s in any letter case (correction 4, F4)",
     (program) => {
-      const reason = reasonFor([entry(), entry({ name: "unit-b", command: [program, "x"] })])
-      expect(reason).toContain(`the test command at index 1 ("unit-b") runs ${program.split("/").at(-1) ?? program}`)
+      const reason = reasonFor([
+        entry(),
+        entry({ name: "unit-b", command: [program, "x"] }),
+      ])
+      expect(reason).toContain(
+        `the test command at index 1 ("unit-b") runs ${program.split("/").at(-1) ?? program}`,
+      )
     },
   )
 
   it("accepts a program whose name only contains git, as gitleaks (correction 4, F4)", () => {
-    expect(Result.isSuccess(decodedCommands([entry({ command: ["/usr/local/bin/gitleaks", "x"] })]))).toBe(true)
+    expect(
+      Result.isSuccess(
+        decodedCommands([entry({ command: ["/usr/local/bin/gitleaks", "x"] })]),
+      ),
+    ).toBe(true)
   })
 
   // Correction 5, F4: the last segment of these is empty or `.`, so the
@@ -173,61 +216,110 @@ describe("testCommands in the configuration (dogfood-11 ruling 1)", () => {
     ["CURL//", "CURL"],
     ["git/.", "git"],
     ["/usr/bin/env/./", "env"],
-  ])("refuses the program %s, whose basename is %s (correction 5, F4)", (program, name) => {
-    const reason = reasonFor([entry(), entry({ name: "unit-b", command: [program, "x"] })])
-    expect(reason).toContain(`the test command at index 1 ("unit-b") runs ${name}`)
-    const draft = { ...entry(), env: {}, maxFiles: 50, writablePaths: [] }
-    expect(testCommandsRefusal([{ ...draft, command: [program] }])).toEqual(
-      Option.some(`the test command at index 0 ("unit") runs ${name}`),
-    )
-  })
+  ])(
+    "refuses the program %s, whose basename is %s (correction 5, F4)",
+    (program, name) => {
+      const reason = reasonFor([
+        entry(),
+        entry({ name: "unit-b", command: [program, "x"] }),
+      ])
+      expect(reason).toContain(
+        `the test command at index 1 ("unit-b") runs ${name}`,
+      )
+      const draft = { ...entry(), env: {}, maxFiles: 50, writablePaths: [] }
+      expect(testCommandsRefusal([{ ...draft, command: [program] }])).toEqual(
+        Option.some(`the test command at index 0 ("unit") runs ${name}`),
+      )
+    },
+  )
 
   // Correction 5, F5: a character class with a character outside the old
   // allowlist meets every rule of ruling 1 and compiles; it was refused.
   it("accepts test/[a+].ts, which compiles with the shared options and matches test/a.ts (correction 5, F5)", () => {
     expect(decodedCommands([entry({ files: ["test/[a+].ts"] })])).toEqual(
-      Result.succeed([{ ...entry({ files: ["test/[a+].ts"] }), env: {}, maxFiles: 50, writablePaths: [] }]),
+      Result.succeed([
+        {
+          ...entry({ files: ["test/[a+].ts"] }),
+          env: {},
+          maxFiles: 50,
+          writablePaths: [],
+        },
+      ]),
     )
-    expect(picomatch("test/[a+].ts", testPatternOptions)("test/a.ts")).toBe(true)
+    expect(picomatch("test/[a+].ts", testPatternOptions)("test/a.ts")).toBe(
+      true,
+    )
   })
 
-  it.each([["test/+(a).ts"], ["test/*(a).ts"], ["test/?(a).ts"], ["test/@(a).ts"]])(
-    "still refuses the extended glob %s (correction 5, F5)",
-    (pattern) => {
-      expect(reasonFor([entry(), entry({ name: "unit-b", files: [pattern] })])).toContain(
-        `the test command at index 1 ("unit-b") has the file pattern ${Formatter.formatJson(pattern)}, which holds an extended glob`,
-      )
-    },
-  )
+  it.each([
+    ["test/+(a).ts"],
+    ["test/*(a).ts"],
+    ["test/?(a).ts"],
+    ["test/@(a).ts"],
+  ])("still refuses the extended glob %s (correction 5, F5)", (pattern) => {
+    expect(
+      reasonFor([entry(), entry({ name: "unit-b", files: [pattern] })]),
+    ).toContain(
+      `the test command at index 1 ("unit-b") has the file pattern ${Formatter.formatJson(pattern)}, which holds an extended glob`,
+    )
+  })
 
   it("accepts nothing from a list with one good and one bad entry", () => {
-    expect(Result.isFailure(decodedCommands([entry(), entry({ name: "two", timeLimitSeconds: 0 })]))).toBe(true)
+    expect(
+      Result.isFailure(
+        decodedCommands([entry(), entry({ name: "two", timeLimitSeconds: 0 })]),
+      ),
+    ).toBe(true)
   })
 
   it("refuses an unknown key inside an entry", () => {
-    expect(Result.isFailure(decodedCommands([entry({ grants: ["x"] })]))).toBe(true)
+    expect(Result.isFailure(decodedCommands([entry({ grants: ["x"] })]))).toBe(
+      true,
+    )
   })
 
   // Correction 3, F6: a malformed shape names the entry as the semantic
   // rules do. Before, these were refused only as `Expected array` at a
   // path, with no name.
   it.each([
-    ["a string command", { name: "lint-tests", command: "bun test" }, "lint-tests", "command"],
-    ["a numeric file pattern", { name: "unit-b", files: [3] }, "unit-b", "files"],
-    ["a string time limit", { name: "unit-b", timeLimitSeconds: "60" }, "unit-b", "timeLimitSeconds"],
+    [
+      "a string command",
+      { name: "lint-tests", command: "bun test" },
+      "lint-tests",
+      "command",
+    ],
+    [
+      "a numeric file pattern",
+      { name: "unit-b", files: [3] },
+      "unit-b",
+      "files",
+    ],
+    [
+      "a string time limit",
+      { name: "unit-b", timeLimitSeconds: "60" },
+      "unit-b",
+      "timeLimitSeconds",
+    ],
     ["an unknown key", { name: "unit-b", grants: ["x"] }, "unit-b", "grants"],
   ])("refuses an entry with %s, naming it", (_shape, bad, name, field) => {
     const reason = reasonFor([entry(), entry(bad)])
-    expect(reason).toContain(`the test command at index 1 (${Formatter.formatJson(name)}) is malformed: `)
+    expect(reason).toContain(
+      `the test command at index 1 (${Formatter.formatJson(name)}) is malformed: `,
+    )
     expect(reason).toContain(field)
   })
 
   it.each([
     ["no name", { command: ["bun"], files: ["t/*.ts"], timeLimitSeconds: 60 }],
-    ["a numeric name", { name: 7, command: ["bun"], files: ["t/*.ts"], timeLimitSeconds: 60 }],
+    [
+      "a numeric name",
+      { name: 7, command: ["bun"], files: ["t/*.ts"], timeLimitSeconds: 60 },
+    ],
     ["not an object", "bun test"],
   ])("refuses an entry with %s by index alone", (_shape, bad) => {
-    expect(reasonFor([entry(), bad])).toContain("the test command at index 1 is malformed: ")
+    expect(reasonFor([entry(), bad])).toContain(
+      "the test command at index 1 is malformed: ",
+    )
   })
 
   it("is the same rule the profile's second guard applies", () => {
@@ -244,10 +336,19 @@ describe("testCommands in the configuration (dogfood-11 ruling 1)", () => {
     )
     const draft = { ...entry(), env: {}, maxFiles: 50, writablePaths: [] }
     expect(testCommandsRefusal([{ ...draft, files: ["t/[z-a].ts"] }])).toEqual(
-      Option.some('the test command at index 0 ("unit") has the file pattern "t/[z-a].ts", which cannot be compiled'),
+      Option.some(
+        'the test command at index 0 ("unit") has the file pattern "t/[z-a].ts", which cannot be compiled',
+      ),
     )
     expect(decodedCommands([entry({ files: ["t/[a-z].ts"] })])).toEqual(
-      Result.succeed([{ ...entry({ files: ["t/[a-z].ts"] }), env: {}, maxFiles: 50, writablePaths: [] }]),
+      Result.succeed([
+        {
+          ...entry({ files: ["t/[a-z].ts"] }),
+          env: {},
+          maxFiles: 50,
+          writablePaths: [],
+        },
+      ]),
     )
   })
 })

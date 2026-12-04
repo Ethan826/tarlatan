@@ -11,8 +11,18 @@ import { Revision } from "../../src/domain/ids.ts"
 import { GitCommandFailed } from "../../src/domain/worktree.ts"
 import { checkAttributeSourcesWith } from "../../src/program/attribute-sources.ts"
 import { undecodableOutput } from "../../src/runtime/git-child.ts"
-import { cleanGitOverrides, cleanGitWith, startGit } from "../../src/runtime/git.ts"
-import { cleanRun, emptyHome, git, repositoryMillis, withRepo } from "./git-repo.ts"
+import {
+  cleanGitOverrides,
+  cleanGitWith,
+  startGit,
+} from "../../src/runtime/git.ts"
+import {
+  cleanRun,
+  emptyHome,
+  git,
+  repositoryMillis,
+  withRepo,
+} from "./git-repo.ts"
 
 /** git's id of the empty blob. */
 const emptyBlob = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
@@ -27,10 +37,12 @@ const replacementBytes = [0xef, 0xbf, 0xbd]
 const byteOrderMark = [0xef, 0xbb, 0xbf]
 
 /** The bytes of ASCII text. */
-const ascii = (text: string) => Array.from(text, (character) => character.charCodeAt(0))
+const ascii = (text: string) =>
+  Array.from(text, (character) => character.charCodeAt(0))
 
 /** The bytes of a hexadecimal object id. */
-const idBytes = (hex: string) => Uint8Array.from(hex.match(/../g) ?? [], (pair) => Number.parseInt(pair, 16))
+const idBytes = (hex: string) =>
+  Uint8Array.from(hex.match(/../g) ?? [], (pair) => Number.parseInt(pair, 16))
 
 /** One raw tree record: `100644 <name>\0<20-byte id>`, the name given as bytes. */
 const treeRecord = (name: ReadonlyArray<number>) => [
@@ -41,10 +53,22 @@ const treeRecord = (name: ReadonlyArray<number>) => [
 ]
 
 /** Writes `bytes` as an object of `type` in the repository at `repo` and returns its id. */
-const writeObject = (repo: string, type: string, bytes: ReadonlyArray<number>) =>
+const writeObject = (
+  repo: string,
+  type: string,
+  bytes: ReadonlyArray<number>,
+) =>
   Effect.gen(function* () {
     writeFileSync(`${repo}/object.raw`, Uint8Array.from(bytes))
-    return yield* git(repo, "hash-object", "-t", type, "-w", "--literally", "object.raw")
+    return yield* git(
+      repo,
+      "hash-object",
+      "-t",
+      type,
+      "-w",
+      "--literally",
+      "object.raw",
+    )
   })
 
 /** Writes a tree whose entries are the empty blob under each name, names in byte order. */
@@ -59,11 +83,16 @@ const writeTree = (repo: string, names: ReadonlyArray<ReadonlyArray<number>>) =>
 const run = cleanGitWith(startGit)(emptyHome)
 
 /** The failure of one run in `repo`; the test fails if it succeeds. */
-const refusalOf = (repo: string, args: ReadonlyArray<string>) => Effect.flip(run(repo, args))
+const refusalOf = (repo: string, args: ReadonlyArray<string>) =>
+  Effect.flip(run(repo, args))
 
 /** The failure for a run of `args` that exited 0 but printed bytes that are not UTF-8. */
 const undecodable = (args: ReadonlyArray<string>) =>
-  new GitCommandFailed({ args: [...cleanGitOverrides, ...args], exitCode: Option.some(0), stderr: undecodableOutput })
+  new GitCommandFailed({
+    args: [...cleanGitOverrides, ...args],
+    exitCode: Option.some(0),
+    stderr: undecodableOutput,
+  })
 
 /** Asserts that the failure is the undecodable-output one for `args`, keeping git's exit code. */
 const expectUndecodable = (refused: unknown, args: ReadonlyArray<string>) => {
@@ -106,7 +135,12 @@ const invalidContentRefused = (_dir: string, repo: string) =>
 /** Attribute content with a genuine U+FFFD and a leading byte order mark: kept exactly. */
 const replacementContentKept = (_dir: string, repo: string) =>
   Effect.gen(function* () {
-    const text = [...byteOrderMark, ...ascii("* text "), ...replacementBytes, 0x0a]
+    const text = [
+      ...byteOrderMark,
+      ...ascii("* text "),
+      ...replacementBytes,
+      0x0a,
+    ]
     const blob = yield* writeObject(repo, "blob", text)
     const output = yield* run(repo, ["cat-file", "blob", blob])
     expect(output.stdout).toBe("\uFEFF* text \uFFFD\n")
@@ -119,32 +153,57 @@ const replacementContentKept = (_dir: string, repo: string) =>
  */
 const attributeCheckStops = (_dir: string, repo: string) =>
   Effect.gen(function* () {
-    writeFileSync(`${repo}/.gitattributes`, Uint8Array.from([...ascii("* text"), invalidByte, 0x0a]))
+    writeFileSync(
+      `${repo}/.gitattributes`,
+      Uint8Array.from([...ascii("* text"), invalidByte, 0x0a]),
+    )
     yield* git(repo, "add", ".gitattributes")
     yield* git(repo, "commit", "--quiet", "-m", "attributes")
     const revision = Revision.make(yield* git(repo, "rev-parse", "HEAD"))
     const blob = yield* git(repo, "rev-parse", "HEAD:.gitattributes")
     const check = checkAttributeSourcesWith(cleanRun, noAttributeAllowance)
-    const refused = yield* Effect.flip(check({ cwd: repo, commonDir: `${repo}/.git` }, revision))
+    const refused = yield* Effect.flip(
+      check({ cwd: repo, commonDir: `${repo}/.git` }, revision),
+    )
     expectUndecodable(refused, ["cat-file", "blob", blob])
   })
 
 describe("path names from git are not decoded lossily", () => {
-  it.effect("refuses a listing where an invalid name sits beside a genuine U+FFFD name", () =>
-    withRepo(mixedListingRefused), repositoryMillis)
+  it.effect(
+    "refuses a listing where an invalid name sits beside a genuine U+FFFD name",
+    () => withRepo(mixedListingRefused),
+    repositoryMillis,
+  )
 
-  it.effect("refuses a listing whose only name is invalid, so it cannot pass as U+FFFD", () =>
-    withRepo(invalidListingRefused), repositoryMillis)
+  it.effect(
+    "refuses a listing whose only name is invalid, so it cannot pass as U+FFFD",
+    () => withRepo(invalidListingRefused),
+    repositoryMillis,
+  )
 
-  it.effect("keeps a genuine U+FFFD name exactly", () => withRepo(replacementListingKept), repositoryMillis)
+  it.effect(
+    "keeps a genuine U+FFFD name exactly",
+    () => withRepo(replacementListingKept),
+    repositoryMillis,
+  )
 })
 
 describe("blob content from git is not decoded lossily", () => {
-  it.effect("refuses attribute content holding an invalid byte", () => withRepo(invalidContentRefused), repositoryMillis)
+  it.effect(
+    "refuses attribute content holding an invalid byte",
+    () => withRepo(invalidContentRefused),
+    repositoryMillis,
+  )
 
-  it.effect("keeps attribute content with a genuine U+FFFD and a leading byte order mark exactly", () =>
-    withRepo(replacementContentKept), repositoryMillis)
+  it.effect(
+    "keeps attribute content with a genuine U+FFFD and a leading byte order mark exactly",
+    () => withRepo(replacementContentKept),
+    repositoryMillis,
+  )
 
-  it.effect("stops the attribute check at a .gitattributes holding an invalid byte", () =>
-    withRepo(attributeCheckStops), repositoryMillis)
+  it.effect(
+    "stops the attribute check at a .gitattributes holding an invalid byte",
+    () => withRepo(attributeCheckStops),
+    repositoryMillis,
+  )
 })

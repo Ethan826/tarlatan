@@ -2,7 +2,10 @@
 // decision P2): the parent's environment with every variable whose name
 // starts with `GIT_` removed, and nothing else changed.
 import { describe, expect, it } from "@effect/vitest"
-import { clientEnvironment, reviewerEnvironment } from "../../src/features/client-environment.ts"
+import {
+  clientEnvironment,
+  reviewerEnvironment,
+} from "../../src/features/client-environment.ts"
 
 describe("clientEnvironment", () => {
   it("removes every variable whose name starts with GIT_", () => {
@@ -19,12 +22,20 @@ describe("clientEnvironment", () => {
   })
 
   it("keeps a variable that only contains GIT_ or differs in case", () => {
-    const parent = { MY_GIT_DIR: "/x", git_dir: "/y", GITHUB_TOKEN: "z", GIT: "w" }
+    const parent = {
+      MY_GIT_DIR: "/x",
+      git_dir: "/y",
+      GITHUB_TOKEN: "z",
+      GIT: "w",
+    }
     expect(clientEnvironment(parent)).toEqual(parent)
   })
 
   it("keeps values exactly, including empty ones", () => {
-    expect(clientEnvironment({ EMPTY: "", SPACED: " a b " })).toEqual({ EMPTY: "", SPACED: " a b " })
+    expect(clientEnvironment({ EMPTY: "", SPACED: " a b " })).toEqual({
+      EMPTY: "",
+      SPACED: " a b ",
+    })
   })
 
   it("is empty for an empty parent", () => {
@@ -37,7 +48,10 @@ describe("clientEnvironment", () => {
 // CODEX_HOME set to the provisioned paths whether or not the parent had
 // them, and nothing else changed.
 describe("reviewerEnvironment", () => {
-  const homes = { home: "/state/codex-home/home", codexHome: "/state/codex-home/codex" }
+  const homes = {
+    home: "/state/codex-home/home",
+    codexHome: "/state/codex-home/codex",
+  }
 
   it("drops CODEX_*, OPENAI_* and GIT_* and replaces the parent's HOME and CODEX_HOME", () => {
     const parent = {
@@ -68,16 +82,39 @@ describe("reviewerEnvironment", () => {
   })
 
   it("sets both from an empty parent", () => {
-    expect(reviewerEnvironment({}, homes)).toEqual({ HOME: homes.home, CODEX_HOME: homes.codexHome })
+    expect(reviewerEnvironment({}, homes)).toEqual({
+      HOME: homes.home,
+      CODEX_HOME: homes.codexHome,
+    })
   })
 
   it("keeps names that only contain the prefixes or differ in case, with their values exactly", () => {
-    const kept = { MY_CODEX_HOME: "/x", codex_home: "/y", openai_api_key: "z", OPENAI: "w", CODEX: "v", EMPTY: "" }
-    expect(reviewerEnvironment(kept, homes)).toEqual({ ...kept, HOME: homes.home, CODEX_HOME: homes.codexHome })
+    const kept = {
+      MY_CODEX_HOME: "/x",
+      codex_home: "/y",
+      openai_api_key: "z",
+      OPENAI: "w",
+      CODEX: "v",
+      EMPTY: "",
+    }
+    expect(reviewerEnvironment(kept, homes)).toEqual({
+      ...kept,
+      HOME: homes.home,
+      CODEX_HOME: homes.codexHome,
+    })
   })
 
   it("leaves the implementer's environment as it was: HOME and CODEX_* pass through clientEnvironment", () => {
-    const parent = { HOME: "/home/owner", CODEX_HOME: "/home/owner/.codex", OPENAI_API_KEY: "k", GIT_DIR: "/g" }
-    expect(clientEnvironment(parent)).toEqual({ HOME: "/home/owner", CODEX_HOME: "/home/owner/.codex", OPENAI_API_KEY: "k" })
+    const parent = {
+      HOME: "/home/owner",
+      CODEX_HOME: "/home/owner/.codex",
+      OPENAI_API_KEY: "k",
+      GIT_DIR: "/g",
+    }
+    expect(clientEnvironment(parent)).toEqual({
+      HOME: "/home/owner",
+      CODEX_HOME: "/home/owner/.codex",
+      OPENAI_API_KEY: "k",
+    })
   })
 })

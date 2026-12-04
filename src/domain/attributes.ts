@@ -20,7 +20,11 @@ import { GitText } from "./worktree.ts"
  * tarlatan's own, distinct from the words git prints, which only the
  * tree-listing decoder knows and maps to these.
  */
-export const TreeEntryTypes = { Blob: "blob-entry", Tree: "tree-entry", Commit: "commit-entry" } as const
+export const TreeEntryTypes = {
+  Blob: "blob-entry",
+  Tree: "tree-entry",
+  Commit: "commit-entry",
+} as const
 /** One tree entry type; see {@link TreeEntryTypes}. */
 export const TreeEntryType = Schema.Literals(Record.values(TreeEntryTypes))
 /** One tree entry type. */
@@ -82,18 +86,25 @@ export class TreeUndecodable extends Schema.TaggedClass<TreeUndecodable>()(
 ) {}
 
 /** Every `.gitattributes` entry of a listed tree, with what was read of each. */
-export class TreeListed extends Schema.TaggedClass<TreeListed>()(
-  "TreeListed",
-  { files: Schema.Array(AttributesEntryRead) },
-) {}
+export class TreeListed extends Schema.TaggedClass<TreeListed>()("TreeListed", {
+  files: Schema.Array(AttributesEntryRead),
+}) {}
 
 /** One `git ls-tree` run as Format decodes it; see {@link TreeRun}. */
-export const TreeRun = Schema.Union([TreeEntries, TreeNotListed, TreeUndecodable])
+export const TreeRun = Schema.Union([
+  TreeEntries,
+  TreeNotListed,
+  TreeUndecodable,
+])
 /** One decoded `git ls-tree` run: its entries, or why there are none. */
 export type TreeRun = typeof TreeRun.Type
 
 /** The revision's tree as Features judges it; see {@link TreeReading}. */
-export const TreeReading = Schema.Union([TreeListed, TreeNotListed, TreeUndecodable])
+export const TreeReading = Schema.Union([
+  TreeListed,
+  TreeNotListed,
+  TreeUndecodable,
+])
 /** The revision's `.gitattributes` entries read, or why the tree was not. */
 export type TreeReading = typeof TreeReading.Type
 
@@ -110,16 +121,19 @@ export const FileKind = Schema.Literals(Record.values(FileKinds))
 export type FileKind = typeof FileKind.Type
 
 /** Nothing is at the path (ENOENT or ENOTDIR). */
-export class FileAbsent extends Schema.TaggedClass<FileAbsent>()("FileAbsent", {}) {}
+export class FileAbsent extends Schema.TaggedClass<FileAbsent>()(
+  "FileAbsent",
+  {},
+) {}
 
 /**
  * Something is at the path. `content` is the text of a regular file and
  * empty for any other kind, which is not read.
  */
-export class FileFound extends Schema.TaggedClass<FileFound>()(
-  "FileFound",
-  { kind: FileKind, content: Schema.String },
-) {}
+export class FileFound extends Schema.TaggedClass<FileFound>()("FileFound", {
+  kind: FileKind,
+  content: Schema.String,
+}) {}
 
 /** The path could not be inspected or read, with the error's message. */
 export class FileUnreadable extends Schema.TaggedClass<FileUnreadable>()(
@@ -154,7 +168,9 @@ export type AttributeReading = typeof AttributeReading.Type
  * since a line is compared after its terminator is removed and a line
  * that held either could never match.
  */
-export const AllowedAttributeLine = Schema.String.check(Schema.isPattern(/^[^\r\n]*$/))
+export const AllowedAttributeLine = Schema.String.check(
+  Schema.isPattern(/^[^\r\n]*$/),
+)
 
 /**
  * Exact lines a target may keep in the revision's root `.gitattributes`
@@ -164,7 +180,9 @@ export const AllowedAttributeLine = Schema.String.check(Schema.isPattern(/^[^\r\
  * applies to a nested `.gitattributes`, `info/attributes`, the setting or
  * a conditional include.
  */
-export const AttributeAllowance = Schema.Struct({ rootLines: Schema.Array(AllowedAttributeLine) })
+export const AttributeAllowance = Schema.Struct({
+  rootLines: Schema.Array(AllowedAttributeLine),
+})
 /** Exact lines allowed in the root `.gitattributes`; see {@link AttributeAllowance}. */
 export type AttributeAllowance = typeof AttributeAllowance.Type
 
@@ -181,7 +199,10 @@ export const waxwingRootLine = "*.wxw linguist-language=Rust"
  * target binding keeps it to the state directory it was bound with.
  */
 export const ApprovedAttributeAllowance = Schema.Struct({
-  rootLines: Schema.Union([Schema.Tuple([]), Schema.Tuple([Schema.Literal(waxwingRootLine)])]),
+  rootLines: Schema.Union([
+    Schema.Tuple([]),
+    Schema.Tuple([Schema.Literal(waxwingRootLine)]),
+  ]),
 })
 /** An allowance a configuration may name; see {@link ApprovedAttributeAllowance}. */
 export type ApprovedAttributeAllowance = typeof ApprovedAttributeAllowance.Type
@@ -215,7 +236,9 @@ export const AttributeRefusalReasons = {
   ReadFailed: "read-failed",
 } as const
 /** One refusal reason; see {@link AttributeRefusalReasons}. */
-export const AttributeRefusalReason = Schema.Literals(Record.values(AttributeRefusalReasons))
+export const AttributeRefusalReason = Schema.Literals(
+  Record.values(AttributeRefusalReasons),
+)
 /** One refusal reason. */
 export type AttributeRefusalReason = typeof AttributeRefusalReason.Type
 

@@ -20,10 +20,21 @@
 // removed by `shutil.rmtree` (remove-tree.ts). A removal that fails or is
 // skipped is one warning line on the command's error output, never an
 // event and never a failure of the step.
-import { Array as Arr, Effect, Match, Option, Result, String, pipe } from "effect"
+import {
+  Array as Arr,
+  Effect,
+  Match,
+  Option,
+  Result,
+  String,
+  pipe,
+} from "effect"
 import { basename } from "node:path"
 import type { OpId } from "../domain/ids.ts"
-import { type ConfiguredTestCommand, TestLaunchFilesFailed } from "../domain/test-commands.ts"
+import {
+  type ConfiguredTestCommand,
+  TestLaunchFilesFailed,
+} from "../domain/test-commands.ts"
 import type { TestCommandSpec } from "../domain/test-runs.ts"
 import type { OpenSession } from "../domain/session-state.ts"
 import { claudeTestSettings } from "../format/claude-test-settings.ts"
@@ -37,8 +48,14 @@ import {
   renameEntry,
   writeLauncher,
 } from "../runtime/test-launch-files.ts"
-import { clientEnvironment, testingEnvironment } from "../features/client-environment.ts"
-import type { CheckCommandRefused, ProfilePathUnsafe } from "../format/claude-settings.ts"
+import {
+  clientEnvironment,
+  testingEnvironment,
+} from "../features/client-environment.ts"
+import type {
+  CheckCommandRefused,
+  ProfilePathUnsafe,
+} from "../format/claude-settings.ts"
 import type { TestCommandRefused } from "../format/claude-test-settings.ts"
 import type { TestBrief } from "../format/test-brief.ts"
 import type { StateFileFailed } from "../runtime/state-files.ts"
@@ -71,7 +88,9 @@ export interface EditingLaunch {
   /** What the brief says of the test commands; none without them, so the brief is v0.2.1's. */
   readonly tests: Option.Option<TestBrief>
   /** The post-admission step; makes nothing without test commands. */
-  readonly admitted: (opId: OpId) => Effect.Effect<AdmittedLaunch, TestLaunchFailure>
+  readonly admitted: (
+    opId: OpId,
+  ) => Effect.Effect<AdmittedLaunch, TestLaunchFailure>
 }
 
 /**
@@ -82,12 +101,21 @@ export interface EditingLaunch {
  */
 export const editingEnvironment = (
   context: SessionContext,
-): ((parent: Readonly<Record<string, string>>) => Readonly<Record<string, string>>) =>
-  Arr.isReadonlyArrayEmpty(context.settings.testCommands) ? clientEnvironment : testingEnvironment
+): ((
+  parent: Readonly<Record<string, string>>,
+) => Readonly<Record<string, string>>) =>
+  Arr.isReadonlyArrayEmpty(context.settings.testCommands)
+    ? clientEnvironment
+    : testingEnvironment
 
 /** The brief's `tests` input: absent without test commands, so the brief is v0.2.1's byte for byte. */
-export const briefTests = (launch: EditingLaunch): { readonly tests?: TestBrief } =>
-  Option.match(launch.tests, { onNone: () => ({}), onSome: (tests) => ({ tests }) })
+export const briefTests = (
+  launch: EditingLaunch,
+): { readonly tests?: TestBrief } =>
+  Option.match(launch.tests, {
+    onNone: () => ({}),
+    onSome: (tests) => ({ tests }),
+  })
 
 /**
  * The editing launch's preparation before admission. Without test
@@ -100,16 +128,34 @@ export const briefTests = (launch: EditingLaunch): { readonly tests?: TestBrief 
 export const preparedEditingLaunch = (
   context: SessionContext,
   session: OpenSession,
-): Effect.Effect<EditingLaunch, TestLaunchRefusal | ProfilePathUnsafe | CheckCommandRefused | StateFileFailed> =>
+): Effect.Effect<
+  EditingLaunch,
+  TestLaunchRefusal | ProfilePathUnsafe | CheckCommandRefused | StateFileFailed
+> =>
   Arr.isReadonlyArrayEmpty(context.settings.testCommands)
-    ? Effect.as(context.capabilities.publishClaudeProfile(session.opened.worktree, context.settings.checkCommands), withoutTests)
-    : Effect.map(checkedTestLaunch(context, session), (checked) => withTests(context, session, checked))
+    ? Effect.as(
+        context.capabilities.publishClaudeProfile(
+          session.opened.worktree,
+          context.settings.checkCommands,
+        ),
+        withoutTests,
+      )
+    : Effect.map(checkedTestLaunch(context, session), (checked) =>
+        withTests(context, session, checked),
+      )
 
 /** An editing launch without test commands. */
-const withoutTests: EditingLaunch = { tests: Option.none(), admitted: nothingAdmitted }
+const withoutTests: EditingLaunch = {
+  tests: Option.none(),
+  admitted: nothingAdmitted,
+}
 
 /** An editing launch with the checked test commands. */
-const withTests = (context: SessionContext, session: OpenSession, checked: CheckedTestLaunch): EditingLaunch => ({
+const withTests = (
+  context: SessionContext,
+  session: OpenSession,
+  checked: CheckedTestLaunch,
+): EditingLaunch => ({
   tests: Option.some(testBriefOf(checked)),
   admitted: (opId) => admittedTestLaunch(context, session, checked, opId),
 })
@@ -121,22 +167,53 @@ const withTests = (context: SessionContext, session: OpenSession, checked: Check
  * the attempt has settled. Fails with `TestLaunchFilesFailed` for a file
  * it could not make, and as `claudeTestSettings` fails.
  */
-export const admittedTestLaunch = (context: SessionContext, session: OpenSession, checked: CheckedTestLaunch, opId: OpId) =>
+export const admittedTestLaunch = (
+  context: SessionContext,
+  session: OpenSession,
+  checked: CheckedTestLaunch,
+  opId: OpId,
+) =>
   Effect.gen(function* () {
     const { sessionId } = session.opened
-    const made = yield* makeTemporaryDirectory(checked.scratchRoot, `${sessionId}.${opId}.`)
+    const made = yield* makeTemporaryDirectory(
+      checked.scratchRoot,
+      `${sessionId}.${opId}.`,
+    )
     const launchFile = testLaunchFilePath(checked.stateDir)
-    const launch = testLaunchText({ worktree: checked.identity.path, tmpDir: made.path, testCommands: Arr.map(checked.testCommands, specOf) })
+    const launch = testLaunchText({
+      worktree: checked.identity.path,
+      tmpDir: made.path,
+      testCommands: Arr.map(checked.testCommands, specOf),
+    })
     const bytes = yield* utf8Bytes(launch)
     yield* publishedLaunch(context, launchFile, bytes)
-    yield* publishedLaunch(context, keptLaunchPath(checked.stateDir, sessionId, opId), bytes)
-    const launcher = testLauncherPath(checked.stateDir)
-    yield* writeLauncher(launcher, testLauncherText({ node: checked.node, script: checked.script, launchFile }))
-    const settings = yield* Effect.fromResult(
-      claudeTestSettings(checked.identity, context.settings.checkCommands, { ...profilePlanOf(checked), tmpDir: made.path }),
+    yield* publishedLaunch(
+      context,
+      keptLaunchPath(checked.stateDir, sessionId, opId),
+      bytes,
     )
-    yield* context.capabilities.stateFiles.publish(claudeSettingsPath(context.settings.stateDir), yield* utf8Bytes(settings))
-    return { afterSettled: removedScratch(context, checked.scratchRoot, made) } satisfies AdmittedLaunch
+    const launcher = testLauncherPath(checked.stateDir)
+    yield* writeLauncher(
+      launcher,
+      testLauncherText({
+        node: checked.node,
+        script: checked.script,
+        launchFile,
+      }),
+    )
+    const settings = yield* Effect.fromResult(
+      claudeTestSettings(checked.identity, context.settings.checkCommands, {
+        ...profilePlanOf(checked),
+        tmpDir: made.path,
+      }),
+    )
+    yield* context.capabilities.stateFiles.publish(
+      claudeSettingsPath(context.settings.stateDir),
+      yield* utf8Bytes(settings),
+    )
+    return {
+      afterSettled: removedScratch(context, checked.scratchRoot, made),
+    } satisfies AdmittedLaunch
   })
 
 /**
@@ -144,31 +221,46 @@ export const admittedTestLaunch = (context: SessionContext, session: OpenSession
  * settled (ruling 8; see the module comment). Never fails: what it could
  * not do is one warning line.
  */
-export const removedScratch = (context: SessionContext, scratchRoot: string, made: MadeDirectory): Effect.Effect<void> =>
+export const removedScratch = (
+  context: SessionContext,
+  scratchRoot: string,
+  made: MadeDirectory,
+): Effect.Effect<void> =>
   Effect.gen(function* () {
     const { removeTree } = context.capabilities
     const warn = oneLineWarning(context)
     const now = yield* entryIdentity(made.path)
     if (!Option.exists(now, isSameDirectory(made))) {
-      return yield* warn(`tarlatan: left ${made.path} in place: it is not the directory this launch made`)
+      return yield* warn(
+        `tarlatan: left ${made.path} in place: it is not the directory this launch made`,
+      )
     }
     const target = `${scratchRoot}/${removedDirectoryName}/${basename(made.path)}`
     const renamed = yield* Effect.result(renameEntry(made.path, target))
     return yield* Result.match(renamed, {
       onFailure: (failed) =>
-        warn(`tarlatan: left ${made.path} in place: it could not be moved aside (${failed.reason})`),
-      onSuccess: () => Effect.flatMap(removeTree(target), warnedRemoval(context, target)),
+        warn(
+          `tarlatan: left ${made.path} in place: it could not be moved aside (${failed.reason})`,
+        ),
+      onSuccess: () =>
+        Effect.flatMap(removeTree(target), warnedRemoval(context, target)),
     })
   })
 
 /** The warning, if any, for how the removal of `target` ended. */
-const warnedRemoval = (context: SessionContext, target: string) => (removal: TreeRemoval) =>
-  Match.valueTags(removal, {
-    TreeRemoved: () => Effect.void,
-    TreeRemovalSkipped: () =>
-      oneLineWarning(context)(`tarlatan: left ${target}: this Python's shutil.rmtree does not avoid symlink attacks`),
-    TreeRemovalFailed: (failed) => oneLineWarning(context)(`tarlatan: could not remove ${target}: ${failed.reason}`),
-  })
+const warnedRemoval =
+  (context: SessionContext, target: string) => (removal: TreeRemoval) =>
+    Match.valueTags(removal, {
+      TreeRemoved: () => Effect.void,
+      TreeRemovalSkipped: () =>
+        oneLineWarning(context)(
+          `tarlatan: left ${target}: this Python's shutil.rmtree does not avoid symlink attacks`,
+        ),
+      TreeRemovalFailed: (failed) =>
+        oneLineWarning(context)(
+          `tarlatan: could not remove ${target}: ${failed.reason}`,
+        ),
+    })
 
 /** Any run of whitespace, line breaks included. */
 const whitespaceRun = /\s+/g
@@ -180,13 +272,18 @@ const whitespaceRun = /\s+/g
  * finding F7).
  */
 const oneLineWarning = (context: SessionContext) => (line: string) =>
-  context.capabilities.warn(pipe(line, String.replace(whitespaceRun, " "), String.trim))
+  context.capabilities.warn(
+    pipe(line, String.replace(whitespaceRun, " "), String.trim),
+  )
 
 /** Whether an entry is still the directory `made`: the same device and inode, a directory and not a link. */
 const isSameDirectory =
   (made: MadeDirectory) =>
   (entry: EntryIdentity): boolean =>
-    entry.device === made.device && entry.inode === made.inode && entry.directory && !entry.link
+    entry.device === made.device &&
+    entry.inode === made.inode &&
+    entry.directory &&
+    !entry.link
 
 /** A configured command as the launch file holds it: Domain's spec, without `writablePaths`. */
 const specOf = (command: ConfiguredTestCommand): TestCommandSpec => ({
@@ -199,7 +296,11 @@ const specOf = (command: ConfiguredTestCommand): TestCommandSpec => ({
 })
 
 /** Publishes a launch file at `path`; a failure is `TestLaunchFilesFailed`. */
-const publishedLaunch = (context: SessionContext, path: string, bytes: Uint8Array) =>
+const publishedLaunch = (
+  context: SessionContext,
+  path: string,
+  bytes: Uint8Array,
+) =>
   Effect.mapError(
     context.capabilities.stateFiles.publish(path, bytes),
     (failed) => new TestLaunchFilesFailed({ path, reason: failed.reason }),

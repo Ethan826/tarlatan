@@ -9,20 +9,31 @@
 // system's temporary directory is, so the launches that pass every check
 // run in the owner's check, not inside the agent's sandbox.
 import { Effect, Option } from "effect"
-import { chmodSync, existsSync, mkdirSync, realpathSync, writeFileSync } from "node:fs"
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  realpathSync,
+  writeFileSync,
+} from "node:fs"
 import { userInfo } from "node:os"
 import { clientAreaOf } from "../../src/features/test-launch.ts"
 import type { ConfiguredTestCommand } from "../../src/domain/test-commands.ts"
 import type { ReadProgramVersion } from "../../src/runtime/client-version.ts"
 import { stateFiles } from "../../src/runtime/state-files.ts"
 import { publishClaudeProfileWith } from "../../src/program/claude-profile.ts"
-import { codexHomePaths, preparedCodexHome } from "../../src/program/codex-home.ts"
+import {
+  codexHomePaths,
+  preparedCodexHome,
+} from "../../src/program/codex-home.ts"
 import type { SessionContext } from "../../src/program/session-context.ts"
 import { plantedCodexLogin } from "./codex-home-fixtures.ts"
 import { type Harness, repositoryRoot } from "./session-harness.ts"
 
 /** One test command: plain `/bin/sh` on one `t/*.sh` file, nothing writable. */
-export const shCommand = (overrides: Partial<ConfiguredTestCommand> = {}): ConfiguredTestCommand => ({
+export const shCommand = (
+  overrides: Partial<ConfiguredTestCommand> = {},
+): ConfiguredTestCommand => ({
   name: "unit",
   command: ["/bin/sh"],
   files: ["t/*.sh"],
@@ -40,7 +51,8 @@ export const versionAnswering =
     Effect.succeed({ exitCode: 0, stdout, stderr: "" })
 
 /** A version read that dies if called: a test that passes with it shows no process was started. */
-export const neverCalled: ReadProgramVersion = () => Effect.die("the version read was called")
+export const neverCalled: ReadProgramVersion = () =>
+  Effect.die("the version read was called")
 
 /** Makes `path` a directory unless something is there. */
 export const directory = (path: string) => {
@@ -86,7 +98,12 @@ export const testLayout = (harness: Harness): TestLayout => {
   directory(`${home}/.cache/bun`)
   const bin = directory(`${harness.dir}/bin`)
   executable(`${bin}/node`)
-  return { home, scratchRoot: `${home}/.tarlatan/scratch`, bin, worktree: directory(harness.worktree.path) }
+  return {
+    home,
+    scratchRoot: `${home}/.tarlatan/scratch`,
+    bin,
+    worktree: directory(harness.worktree.path),
+  }
 }
 
 /**
@@ -105,14 +122,24 @@ export const testStateDir = (harness: Harness): string => {
 }
 
 /** The harness's context with test commands, the layout's roots and its own state directory. */
-export const testContext = (harness: Harness, options: TestOptions = {}): SessionContext => {
+export const testContext = (
+  harness: Harness,
+  options: TestOptions = {},
+): SessionContext => {
   const layout = testLayout(harness)
-  const path = options.path === undefined ? `${layout.bin}:/usr/bin:/bin` : options.path(layout)
+  const path =
+    options.path === undefined
+      ? `${layout.bin}:/usr/bin:/bin`
+      : options.path(layout)
   const stateDir = options.stateDir ?? testStateDir(harness)
   return {
     capabilities: {
       ...harness.context.capabilities,
-      parentEnvironment: { PATH: path, HOME: layout.home, ...options.environment },
+      parentEnvironment: {
+        PATH: path,
+        HOME: layout.home,
+        ...options.environment,
+      },
       readNodeVersion: options.version ?? versionAnswering("v26.6.0\n"),
       publishClaudeProfile: publishClaudeProfileWith(stateFiles, stateDir),
       prepareCodexHome: preparedCodexHome(codexHomePaths(stateDir)),
@@ -125,7 +152,9 @@ export const testContext = (harness: Harness, options: TestOptions = {}): Sessio
         home: Option.some(layout.home),
         scratchRoot: Option.some(layout.scratchRoot),
         tarlatanRoot: options.tarlatanRoot ?? repositoryRoot,
-        workingDirectory: Effect.succeed(options.workingDirectory ?? harness.dir),
+        workingDirectory: Effect.succeed(
+          options.workingDirectory ?? harness.dir,
+        ),
         clientArea: Effect.succeed(clientAreaOf(userInfo().uid)),
       },
     },
@@ -133,10 +162,14 @@ export const testContext = (harness: Harness, options: TestOptions = {}): Sessio
 }
 
 /** The harness with its context replaced by {@link testContext}. */
-export const withTestCommands = (harness: Harness, options: TestOptions = {}): Harness => ({
+export const withTestCommands = (
+  harness: Harness,
+  options: TestOptions = {},
+): Harness => ({
   ...harness,
   context: testContext(harness, options),
 })
 
 /** The real path of the test-commands state directory, where the launcher and the launch file go. */
-export const realStateDir = (harness: Harness) => realpathSync(testStateDir(harness))
+export const realStateDir = (harness: Harness) =>
+  realpathSync(testStateDir(harness))

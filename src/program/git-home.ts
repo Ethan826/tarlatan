@@ -21,7 +21,9 @@ export const gitHomePath = (stateDir: string): string => `${stateDir}/git-home`
 export const preparedGitHome = (path: string) =>
   Effect.gen(function* () {
     const first = yield* readHome(path)
-    const reading = Schema.is(HomeAbsent)(first) ? yield* createdHome(path) : first
+    const reading = Schema.is(HomeAbsent)(first)
+      ? yield* createdHome(path)
+      : first
     yield* Effect.fromResult(judgeGitHome(path, reading))
     return path
   })
@@ -31,7 +33,9 @@ const createdHome = (path: string) =>
   Effect.gen(function* () {
     const created = yield* Effect.result(createHome(path))
     const after = yield* readHome(path)
-    return Schema.is(HomeAbsent)(after) && Result.isFailure(created) ? created.failure : after
+    return Schema.is(HomeAbsent)(after) && Result.isFailure(created)
+      ? created.failure
+      : after
   })
 
 /**
@@ -40,5 +44,7 @@ const createdHome = (path: string) =>
  * which never makes the HOME (review item B11). Absent is refused like
  * any other unusable reading. Never fails.
  */
-export const judgedGitHome = (path: string): Effect.Effect<Result.Result<void, GitHomeRefused>> =>
+export const judgedGitHome = (
+  path: string,
+): Effect.Effect<Result.Result<void, GitHomeRefused>> =>
   Effect.map(readHome(path), (reading) => judgeGitHome(path, reading))

@@ -46,7 +46,8 @@ const hexadecimal = 16
  * {@link unsafeReplacement}, so a value can neither add a line nor
  * send an escape sequence.
  */
-export const printable = (text: string): string => String.replace(unsafeInOutput, unsafeReplacement)(text)
+export const printable = (text: string): string =>
+  String.replace(unsafeInOutput, unsafeReplacement)(text)
 
 /**
  * `text` with the same characters kept off the terminal as
@@ -58,7 +59,8 @@ export const printable = (text: string): string => String.replace(unsafeInOutput
  * line feed (printed `F1\u{a}`) and a literal `F1?` (printed `F1?`) never
  * print as one finding id. Text with neither prints as it is.
  */
-export const reversiblyPrintable = (text: string): string => Arr.join(Arr.map(Arr.fromIterable(text), escaped), "")
+export const reversiblyPrintable = (text: string): string =>
+  Arr.join(Arr.map(Arr.fromIterable(text), escaped), "")
 
 /**
  * Whether `next` may offer finding id `text` as an `overrule` argument
@@ -69,7 +71,8 @@ export const reversiblyPrintable = (text: string): string => Arr.join(Arr.map(Ar
  * `F2` and a lone surrogate as U+FFFD (dogfood-14 review 5 F1, F2). Every
  * other id is shown escaped for reading and marked, with no argument.
  */
-export const copyableArgument = (text: string): boolean => copyableAlphabet.test(text)
+export const copyableArgument = (text: string): boolean =>
+  copyableAlphabet.test(text)
 
 /**
  * `text` as a JSON string literal that is safe to print as it is: the
@@ -81,14 +84,19 @@ export const copyableArgument = (text: string): boolean => copyableAlphabet.test
  * which would double its escapes (finding F1 of review mx91kr17-de631f).
  */
 export const printableJsonString = (text: string): string =>
-  Arr.join(Arr.map(Arr.fromIterable(Formatter.formatJson(text)), jsonEscaped), "")
+  Arr.join(
+    Arr.map(Arr.fromIterable(Formatter.formatJson(text)), jsonEscaped),
+    "",
+  )
 
 /** The hexadecimal digits of one JSON `\u` escape. */
 const jsonEscapeDigits = 4
 
 /** One character of a JSON literal, written as `\u` escapes of its code units when it is unsafe. */
 const jsonEscaped = (character: string): string =>
-  isUnsafe(character) ? Arr.join(Arr.map(codeUnitsOf(character), codeUnitEscape), "") : character
+  isUnsafe(character)
+    ? Arr.join(Arr.map(codeUnitsOf(character), codeUnitEscape), "")
+    : character
 
 /** The UTF-16 code units of one character. */
 const codeUnitsOf = (character: string): ReadonlyArray<number> =>

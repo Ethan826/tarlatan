@@ -5,13 +5,20 @@
 // format name on exactly one line; anything else, an echoed argument or an
 // unknown name, decodes to none, which means the probe is unsupported.
 import { Array as Arr, Option } from "effect"
-import { filesRefStorage, type KnownRefStorage, reftableRefStorage } from "../domain/kept-snapshots.ts"
+import {
+  filesRefStorage,
+  type KnownRefStorage,
+  reftableRefStorage,
+} from "../domain/kept-snapshots.ts"
 
 /** The byte that ends the format's line. */
 const lineEnd = "\n"
 
 /** The formats git can answer with. */
-const knownStorages: ReadonlyArray<KnownRefStorage> = [filesRefStorage, reftableRefStorage]
+const knownStorages: ReadonlyArray<KnownRefStorage> = [
+  filesRefStorage,
+  reftableRefStorage,
+]
 
 /**
  * Decodes `--show-ref-format`'s stdout: `files\n` is `files` and
@@ -20,5 +27,7 @@ const knownStorages: ReadonlyArray<KnownRefStorage> = [filesRefStorage, reftable
  * unknown name, a missing newline or a second line, is none: the caller
  * then learns the storage another way.
  */
-export const decodeRefFormat = (output: string): Option.Option<KnownRefStorage> =>
+export const decodeRefFormat = (
+  output: string,
+): Option.Option<KnownRefStorage> =>
   Arr.findFirst(knownStorages, (name) => output === `${name}${lineEnd}`)

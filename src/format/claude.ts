@@ -154,11 +154,16 @@ export const decodeClaudeEvent = Schema.decodeUnknownResult(ClaudeEvent)
  * `result` event must decode as a {@link ClaudeResult}; any other event
  * object is passed over; anything else is malformed.
  */
-export const claudeStreamLine = streamLineWith([ClaudeEventTypes.Result], decodeClaudeResult)
+export const claudeStreamLine = streamLineWith(
+  [ClaudeEventTypes.Result],
+  decodeClaudeResult,
+)
 
 /** {@link claudeStreamLine} for a line already parsed as an event envelope; results only, likewise. */
-export const claudeStreamEvent = streamEventWith([ClaudeEventTypes.Result], decodeClaudeResult)
-
+export const claudeStreamEvent = streamEventWith(
+  [ClaudeEventTypes.Result],
+  decodeClaudeResult,
+)
 
 const decodeUnifiedWindow = Schema.decodeUnknownOption(ClaudeUnifiedWindow)
 
@@ -198,7 +203,10 @@ const secondsToMillis = (seconds: number): number =>
  */
 const readingFor =
   (windows: Record.ReadonlyRecord<string, unknown>) =>
-  ([wire, window]: readonly [string, Window]): Option.Option<ClaudeWindowReading> =>
+  ([wire, window]: readonly [
+    string,
+    Window,
+  ]): Option.Option<ClaudeWindowReading> =>
     Option.gen(function* () {
       const entry = yield* pipe(
         Record.get(windows, wire),

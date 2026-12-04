@@ -6,7 +6,12 @@
 import { Array as Arr, Effect, Predicate } from "effect"
 import { chmodSync, lstatSync, mkdirSync, readdirSync } from "node:fs"
 import { userInfo } from "node:os"
-import { HomeAbsent, HomeFound, type HomeReading, HomeUnreadable } from "../domain/git-home.ts"
+import {
+  HomeAbsent,
+  HomeFound,
+  type HomeReading,
+  HomeUnreadable,
+} from "../domain/git-home.ts"
 
 /** The mode tarlatan creates the home with: owner read, write and search. */
 const privateMode = 0o700
@@ -25,8 +30,16 @@ const unknownReason = "unknown error"
  */
 export const readHome = (path: string): Effect.Effect<HomeReading> =>
   Effect.catch(
-    Effect.try({ try: (): HomeReading => foundAt(path), catch: (cause) => cause }),
-    (cause) => Effect.succeed(isMissing(cause) ? new HomeAbsent() : new HomeUnreadable({ reason: reasonOf(cause) })),
+    Effect.try({
+      try: (): HomeReading => foundAt(path),
+      catch: (cause) => cause,
+    }),
+    (cause) =>
+      Effect.succeed(
+        isMissing(cause)
+          ? new HomeAbsent()
+          : new HomeUnreadable({ reason: reasonOf(cause) }),
+      ),
   )
 
 /**
@@ -63,4 +76,6 @@ const isMissing = (cause: unknown): boolean =>
 
 /** A thrown value's message. */
 const reasonOf = (cause: unknown): string =>
-  Predicate.hasProperty(cause, "message") && Predicate.isString(cause.message) ? cause.message : unknownReason
+  Predicate.hasProperty(cause, "message") && Predicate.isString(cause.message)
+    ? cause.message
+    : unknownReason

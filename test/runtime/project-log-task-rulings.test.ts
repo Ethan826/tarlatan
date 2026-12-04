@@ -24,9 +24,18 @@ import {
 } from "../../src/domain/events.ts"
 import { Revision, RulingId, TaskRulingId } from "../../src/domain/ids.ts"
 import { SessionId, Sha256 } from "../../src/domain/session.ts"
-import { decideStoreVersion, formatNeeded, StoreNewer, StoreVersionNewer } from "../../src/domain/store-version.ts"
+import {
+  decideStoreVersion,
+  formatNeeded,
+  StoreNewer,
+  StoreVersionNewer,
+} from "../../src/domain/store-version.ts"
 import { openProjectLog } from "../../src/runtime/project-log.ts"
-import { connectSqlite, openWriter, sqliteReason } from "../../src/runtime/sqlite.ts"
+import {
+  connectSqlite,
+  openWriter,
+  sqliteReason,
+} from "../../src/runtime/sqlite.ts"
 import { versionOf } from "./store-version-fixtures.ts"
 
 const busyMillis = 50
@@ -45,7 +54,11 @@ const ruling = (n: number, copied: boolean) =>
     text: "Keep the greeting in English.",
     supersedes: Option.none(),
     fromTaskRuling: copied
-      ? Option.some({ taskPath: "/owner/Task.md", rulingId: TaskRulingId.make("T2"), taskSha256: digest })
+      ? Option.some({
+          taskPath: "/owner/Task.md",
+          rulingId: TaskRulingId.make("T2"),
+          taskSha256: digest,
+        })
       : Option.none(),
   })
 
@@ -69,7 +82,9 @@ const checked = new TaskReviewChecked({
 })
 
 /** Runs `use` with the path of a log in a fresh temporary directory, removed afterwards. */
-const withLogPath = <A, E>(use: (path: string) => Effect.Effect<A, E, Scope.Scope>) => {
+const withLogPath = <A, E>(
+  use: (path: string) => Effect.Effect<A, E, Scope.Scope>,
+) => {
   const dir = mkdtempSync(`${tmpdir()}/tarlatan-log-`)
   return Effect.ensuring(
     Effect.scoped(use(`${dir}/log.sqlite`)),
@@ -110,7 +125,9 @@ const openedAsV02 = (path: string) =>
     connect: connectSqlite,
     knownVersion: v02Known,
     busyTimeoutMillis: busyMillis,
-    schemaSql: ["CREATE TABLE IF NOT EXISTS events (position INTEGER PRIMARY KEY, body TEXT NOT NULL)"],
+    schemaSql: [
+      "CREATE TABLE IF NOT EXISTS events (position INTEGER PRIMARY KEY, body TEXT NOT NULL)",
+    ],
     failure: (error) => new ProjectLogError({ reason: sqliteReason(error) }),
     refused: (reason) => new ProjectLogError({ reason }),
     connection: (db) => ({
@@ -125,16 +142,27 @@ const raisedByCopy = (path: string) =>
   Effect.gen(function* () {
     const { log, version } = yield* versionAfter(path, ruling(2, true))
     expect(version).toBe(3)
-    expect(decideStoreVersion(version, v02Known)).toEqual(new StoreNewer({ found: 3 }))
+    expect(decideStoreVersion(version, v02Known)).toEqual(
+      new StoreNewer({ found: 3 }),
+    )
     const before = readFileSync(path)
-    expect(yield* Effect.flip(openedAsV02(path))).toEqual(new StoreVersionNewer({ path, found: 3, known: v02Known }))
+    expect(yield* Effect.flip(openedAsV02(path))).toEqual(
+      new StoreVersionNewer({ path, found: 3, known: v02Known }),
+    )
     expect(readFileSync(path)).toEqual(before)
     expect(yield* versionOf(path)).toBe(3)
-    const events = Arr.map(yield* log.readFrom(LogPosition.make(0)), (entry) => entry.event)
+    const events = Arr.map(
+      yield* log.readFrom(LogPosition.make(0)),
+      (entry) => entry.event,
+    )
     const copied = Arr.filter(events, Schema.is(RulingAdded))
     expect(Arr.map(copied, (each) => each.fromTaskRuling)).toEqual([
       Option.none(),
-      Option.some({ taskPath: "/owner/Task.md", rulingId: TaskRulingId.make("T2"), taskSha256: digest }),
+      Option.some({
+        taskPath: "/owner/Task.md",
+        rulingId: TaskRulingId.make("T2"),
+        taskSha256: digest,
+      }),
     ])
   })
 
@@ -144,10 +172,14 @@ const keptBySessionRuling = (path: string) =>
   })
 
 describe("the format of a RulingAdded with fromTaskRuling", () => {
-  it.effect("raises a log at 2 to 3 when appended alone, which v0.2.x's decision refuses as newer", () =>
-    withLogPath(raisedByCopy),
+  it.effect(
+    "raises a log at 2 to 3 when appended alone, which v0.2.x's decision refuses as newer",
+    () => withLogPath(raisedByCopy),
   )
-  it.effect("leaves a log at 2 for a RulingAdded without it, appended alone", () => withLogPath(keptBySessionRuling))
+  it.effect(
+    "leaves a log at 2 for a RulingAdded without it, appended alone",
+    () => withLogPath(keptBySessionRuling),
+  )
 
   it("is 3 with the field and 2 without it; TaskRulingAdded and TaskReviewChecked are each 3", () => {
     expect(formatNeeded(ruling(1, true))).toBe(3)
@@ -158,9 +190,13 @@ describe("the format of a RulingAdded with fromTaskRuling", () => {
 
   it("encodes a RulingAdded without the field with no fromTaskRuling key, and one with it in full", () => {
     const encoded = (event: ProjectEvent) =>
-      Result.map(Schema.encodeUnknownResult(ProjectEvent)(event), (value) => JSON.stringify(value))
+      Result.map(Schema.encodeUnknownResult(ProjectEvent)(event), (value) =>
+        JSON.stringify(value),
+      )
     expect(encoded(ruling(1, false))).toEqual(
-      Result.succeed('{"_tag":"RulingAdded","sessionId":"s-1","rulingId":"R1","text":"Keep the greeting in English."}'),
+      Result.succeed(
+        '{"_tag":"RulingAdded","sessionId":"s-1","rulingId":"R1","text":"Keep the greeting in English."}',
+      ),
     )
     expect(encoded(ruling(2, true))).toEqual(
       Result.succeed(

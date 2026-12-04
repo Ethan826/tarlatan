@@ -34,7 +34,9 @@ export class Intended extends Schema.TaggedClass<Intended>()("Intended", {
 export class Launched extends Schema.TaggedClass<Launched>()("Launched", {
   opId: OpId,
   pgid: Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)),
-  leaderStartedAt: Schema.OptionFromOptionalKey(Schema.String.check(Schema.isNonEmpty())),
+  leaderStartedAt: Schema.OptionFromOptionalKey(
+    Schema.String.check(Schema.isNonEmpty()),
+  ),
 }) {}
 
 /** The step's process ended at `endedAt` (wall clock) with `outcome`. */

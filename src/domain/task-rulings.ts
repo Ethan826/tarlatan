@@ -26,14 +26,20 @@ export const TaskReviewSetting = Schema.Struct({
 export type TaskReviewSetting = typeof TaskReviewSetting.Type
 
 /** The setting when the configuration names no `taskReview`: Codex, and no review required. */
-export const defaultTaskReviewSetting: TaskReviewSetting = { client: Clients.Codex, required: false }
+export const defaultTaskReviewSetting: TaskReviewSetting = {
+  client: Clients.Codex,
+  required: false,
+}
 
 /**
  * One finding a task ruling settles, as `--settles <opId>:<findingId>`
  * names it (dogfood-18 owner ruling 1): the task review's operation and
  * the finding's id, which is never empty and may itself hold `:`.
  */
-export const SettledFinding = Schema.Struct({ reviewOpId: OpId, findingId: nonEmpty })
+export const SettledFinding = Schema.Struct({
+  reviewOpId: OpId,
+  findingId: nonEmpty,
+})
 /** A finding a task ruling settles; see {@link SettledFinding}. */
 export type SettledFinding = typeof SettledFinding.Type
 
@@ -44,10 +50,14 @@ export type SettledFinding = typeof SettledFinding.Type
  * None for a bare id such as `F2`, a word with no `:`, a part before the
  * first `:` that is not an op id, and an empty finding id (`op-1:`).
  */
-export const settledFindingOf = (word: string): Option.Option<SettledFinding> => {
+export const settledFindingOf = (
+  word: string,
+): Option.Option<SettledFinding> => {
   const reference = findingReference(word)
   const named = (reviewOpId: OpId): Option.Option<SettledFinding> =>
-    String.isNonEmpty(reference.findingId) ? Option.some({ reviewOpId, findingId: reference.findingId }) : Option.none()
+    String.isNonEmpty(reference.findingId)
+      ? Option.some({ reviewOpId, findingId: reference.findingId })
+      : Option.none()
   return Option.flatMap(reference.reviewOpId, named)
 }
 
@@ -56,10 +66,13 @@ export const settledFindingOf = (word: string): Option.Option<SettledFinding> =>
  * `taskPath` has (dogfood-18 owner ruling 1); a ruling of another path
  * does not count. Nothing was appended.
  */
-export class TaskRulingUnknown extends Schema.TaggedError<TaskRulingUnknown>()("TaskRulingUnknown", {
-  taskPath: Schema.String,
-  rulingId: TaskRulingId,
-}) {}
+export class TaskRulingUnknown extends Schema.TaggedError<TaskRulingUnknown>()(
+  "TaskRulingUnknown",
+  {
+    taskPath: Schema.String,
+    rulingId: TaskRulingId,
+  },
+) {}
 
 /**
  * `--supersedes` names `rulingId` of the task path `taskPath`, which the
@@ -68,7 +81,11 @@ export class TaskRulingUnknown extends Schema.TaggedError<TaskRulingUnknown>()("
  */
 export class TaskRulingSupersededAlready extends Schema.TaggedError<TaskRulingSupersededAlready>()(
   "TaskRulingSupersededAlready",
-  { taskPath: Schema.String, rulingId: TaskRulingId, supersededBy: TaskRulingId },
+  {
+    taskPath: Schema.String,
+    rulingId: TaskRulingId,
+    supersededBy: TaskRulingId,
+  },
 ) {}
 
 /**
@@ -78,11 +95,14 @@ export class TaskRulingSupersededAlready extends Schema.TaggedError<TaskRulingSu
  * path has that op id, at any digest, or the review recorded no such
  * finding. Nothing was appended.
  */
-export class TaskFindingNotRecorded extends Schema.TaggedError<TaskFindingNotRecorded>()("TaskFindingNotRecorded", {
-  taskPath: Schema.String,
-  reviewOpId: OpId,
-  findingId: Schema.String,
-}) {}
+export class TaskFindingNotRecorded extends Schema.TaggedError<TaskFindingNotRecorded>()(
+  "TaskFindingNotRecorded",
+  {
+    taskPath: Schema.String,
+    reviewOpId: OpId,
+    findingId: Schema.String,
+  },
+) {}
 
 /**
  * The configuration sets `taskReview.required` and the task file at
@@ -90,10 +110,13 @@ export class TaskFindingNotRecorded extends Schema.TaggedError<TaskFindingNotRec
  * (dogfood-18 owner rulings 4 and 14). `session open` published no task
  * copy, kept no ref and appended nothing.
  */
-export class TaskNotReviewed extends Schema.TaggedError<TaskNotReviewed>()("TaskNotReviewed", {
-  taskPath: Schema.String,
-  taskSha256: Sha256,
-}) {}
+export class TaskNotReviewed extends Schema.TaggedError<TaskNotReviewed>()(
+  "TaskNotReviewed",
+  {
+    taskPath: Schema.String,
+    taskSha256: Sha256,
+  },
+) {}
 
 /**
  * One task ruling as `task status` shows it (dogfood-18 owner ruling 11):
@@ -101,10 +124,13 @@ export class TaskNotReviewed extends Schema.TaggedError<TaskNotReviewed>()("Task
  * that superseded it or none when it is in force, the qualified ids it
  * settles, and its text exactly as recorded.
  */
-export class TaskRulingShown extends Schema.TaggedClass<TaskRulingShown>()("TaskRulingShown", {
-  rulingId: TaskRulingId,
-  taskSha256: Sha256,
-  supersededBy: Schema.Option(TaskRulingId),
-  settles: Schema.Array(Schema.String),
-  text: Schema.String,
-}) {}
+export class TaskRulingShown extends Schema.TaggedClass<TaskRulingShown>()(
+  "TaskRulingShown",
+  {
+    rulingId: TaskRulingId,
+    taskSha256: Sha256,
+    supersededBy: Schema.Option(TaskRulingId),
+    settles: Schema.Array(Schema.String),
+    text: Schema.String,
+  },
+) {}

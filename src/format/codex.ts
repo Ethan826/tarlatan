@@ -112,7 +112,10 @@ const outcomeTypes: ReadonlyArray<string> = [
 ]
 
 /** The event types that report a failed run. */
-const failureTypes: ReadonlyArray<string> = [CodexEventTypes.TurnFailed, CodexEventTypes.Error]
+const failureTypes: ReadonlyArray<string> = [
+  CodexEventTypes.TurnFailed,
+  CodexEventTypes.Error,
+]
 
 /**
  * Reads one `--json` line for classification (review item B13): a
@@ -128,16 +131,22 @@ export const codexStreamEvent = streamEventWith(outcomeTypes, decodeCodexEvent)
  * Whether an event reports a completed turn. Classification receives
  * this answer, not the wire tag (review item M05).
  */
-export const reportsCompletedTurn = (event: CodexEvent): boolean => event.type === CodexEventTypes.TurnCompleted
+export const reportsCompletedTurn = (event: CodexEvent): boolean =>
+  event.type === CodexEventTypes.TurnCompleted
 
 /** Whether an event reports a failed run: `turn.failed` or `error`. */
-export const reportsFailure = (event: CodexEvent): boolean => Arr.contains(failureTypes, event.type)
+export const reportsFailure = (event: CodexEvent): boolean =>
+  Arr.contains(failureTypes, event.type)
 
 /** A JSON line whose `type` is `thread.started`, whatever else it holds. */
-const ThreadStartedTag = Schema.fromJsonString(Schema.Struct({ type: Schema.Literal(CodexEventTypes.ThreadStarted) }))
+const ThreadStartedTag = Schema.fromJsonString(
+  Schema.Struct({ type: Schema.Literal(CodexEventTypes.ThreadStarted) }),
+)
 
 const isThreadStartedLine = Schema.decodeUnknownOption(ThreadStartedTag)
-const decodeThreadStartedLine = Schema.decodeUnknownResult(Schema.fromJsonString(CodexThreadStarted))
+const decodeThreadStartedLine = Schema.decodeUnknownResult(
+  Schema.fromJsonString(CodexThreadStarted),
+)
 
 /**
  * Every `thread.started` event among a review's stdout lines, in order
@@ -146,11 +155,15 @@ const decodeThreadStartedLine = Schema.decodeUnknownResult(Schema.fromJsonString
  * shape. A line that is not JSON, or is another event, is not one;
  * classification reads those lines on its own.
  */
-export const codexThreadStarts = (lines: ReadonlyArray<string>): ReadonlyArray<Result.Result<ThreadId, string>> =>
+export const codexThreadStarts = (
+  lines: ReadonlyArray<string>,
+): ReadonlyArray<Result.Result<ThreadId, string>> =>
   Arr.getSomes(Arr.map(lines, threadStartOf))
 
 /** One line's `thread.started` id or why it does not decode; none for any other line. */
-const threadStartOf = (line: string): Option.Option<Result.Result<ThreadId, string>> =>
+const threadStartOf = (
+  line: string,
+): Option.Option<Result.Result<ThreadId, string>> =>
   Option.map(isThreadStartedLine(line), () =>
     Result.mapBoth(decodeThreadStartedLine(line), {
       onSuccess: (event) => event.thread_id,

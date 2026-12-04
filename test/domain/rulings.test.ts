@@ -5,7 +5,11 @@
 // non-empty string.
 import { describe, expect, it } from "@effect/vitest"
 import { Option, Result, Schema } from "effect"
-import { FindingOverruled, ProjectEvent, RulingAdded } from "../../src/domain/events.ts"
+import {
+  FindingOverruled,
+  ProjectEvent,
+  RulingAdded,
+} from "../../src/domain/events.ts"
 import { OpId, RulingId } from "../../src/domain/ids.ts"
 import { SessionId } from "../../src/domain/session.ts"
 
@@ -14,7 +18,12 @@ const decodeEvent = Schema.decodeUnknownResult(ProjectEvent)
 const encodeEvent = Schema.encodeUnknownResult(ProjectEvent)
 
 /** A `RulingAdded` row as the log holds it, with no `supersedes` key. */
-const plainRow = { _tag: "RulingAdded", sessionId: "s-1", rulingId: "R1", text: "Keep it short." }
+const plainRow = {
+  _tag: "RulingAdded",
+  sessionId: "s-1",
+  rulingId: "R1",
+  text: "Keep it short.",
+}
 
 const plainRuling = new RulingAdded({
   sessionId: SessionId.make("s-1"),

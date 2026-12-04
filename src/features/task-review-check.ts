@@ -16,9 +16,23 @@ import {
 import { qualifiedFindingId } from "../domain/findings.ts"
 import type { Revision } from "../domain/ids.ts"
 import type { SessionId, Sha256 } from "../domain/session.ts"
-import { type SettledFinding, TaskFindingNotRecorded, TaskNotReviewed } from "../domain/task-rulings.ts"
-import { reviewsOfPath, type TaskReviewEntry, taskReviewsIn, usableTaskReview } from "./task-review.ts"
-import { copiedRulings, rulingsInForce, settledByRulings, taskRulingsOfPath } from "./task-rulings.ts"
+import {
+  type SettledFinding,
+  TaskFindingNotRecorded,
+  TaskNotReviewed,
+} from "../domain/task-rulings.ts"
+import {
+  reviewsOfPath,
+  type TaskReviewEntry,
+  taskReviewsIn,
+  usableTaskReview,
+} from "./task-review.ts"
+import {
+  copiedRulings,
+  rulingsInForce,
+  settledByRulings,
+  taskRulingsOfPath,
+} from "./task-rulings.ts"
 
 /** A task review with its record: what a check or a `--settles` reads of it. */
 export interface RecordedTaskReview {
@@ -64,7 +78,9 @@ export const recordedReviewsOfPath = (
       Arr.findFirst(entries, (entry) => entry.intended.opId === recorded.opId),
       (entry): RecordedTaskReview => ({ entry, recorded }),
     )
-  return Arr.getSomes(Arr.map(Arr.filter(events, Schema.is(TaskReviewRecorded)), reviewOf))
+  return Arr.getSomes(
+    Arr.map(Arr.filter(events, Schema.is(TaskReviewRecorded)), reviewOf),
+  )
 }
 
 /**
@@ -86,13 +102,16 @@ export const settledRecorded = (
       (review) =>
         review.recorded.opId === finding.reviewOpId &&
         usableTaskReview(review.recorded) &&
-        Option.exists(review.recorded.findings, (findings) => Arr.some(findings, (each) => each.id === finding.findingId)),
+        Option.exists(review.recorded.findings, (findings) =>
+          Arr.some(findings, (each) => each.id === finding.findingId),
+        ),
     )
   return Option.match(
     Arr.findFirst(settled, (finding) => !recordedFinding(finding)),
     {
       onNone: () => Result.void,
-      onSome: (finding) => Result.fail(new TaskFindingNotRecorded({ taskPath, ...finding })),
+      onSome: (finding) =>
+        Result.fail(new TaskFindingNotRecorded({ taskPath, ...finding })),
     },
   )
 }
@@ -111,7 +130,9 @@ export const latestUsableReview = (
 ): Option.Option<RecordedTaskReview> =>
   Arr.findLast(
     recordedReviewsOfPath(events, taskPath),
-    (review) => review.entry.intended.taskSha256 === taskSha256 && usableTaskReview(review.recorded),
+    (review) =>
+      review.entry.intended.taskSha256 === taskSha256 &&
+      usableTaskReview(review.recorded),
   )
 
 /**
@@ -130,8 +151,9 @@ export const taskReviewCheck = (
   const inForce = rulingsInForce(taskRulingsOfPath(events, input.taskPath))
   const review = latestUsableReview(events, input.taskPath, input.taskSha256)
   const hasHistory =
-    Arr.isReadonlyArrayNonEmpty(reviewsOfPath(taskReviewsIn(events), input.taskPath)) ||
-    Arr.isReadonlyArrayNonEmpty(taskRulingsOfPath(events, input.taskPath))
+    Arr.isReadonlyArrayNonEmpty(
+      reviewsOfPath(taskReviewsIn(events), input.taskPath),
+    ) || Arr.isReadonlyArrayNonEmpty(taskRulingsOfPath(events, input.taskPath))
   const check = new TaskReviewChecked({
     sessionId: input.sessionId,
     taskPath: input.taskPath,
@@ -143,14 +165,22 @@ export const taskReviewCheck = (
     })),
     headNow: input.headNow,
     required: input.required,
-    unsettled: Option.getOrElse(Option.map(review, (found) => unsettledOf(found, inForce)), () => []),
+    unsettled: Option.getOrElse(
+      Option.map(review, (found) => unsettledOf(found, inForce)),
+      () => [],
+    ),
   })
   const outcome: TaskCheckOutcome = {
     copies: copiedRulings(inForce, input.sessionId),
     check: hasHistory || input.required ? Option.some(check) : Option.none(),
   }
   return input.required && Option.isNone(review)
-    ? Result.fail(new TaskNotReviewed({ taskPath: input.taskPath, taskSha256: input.taskSha256 }))
+    ? Result.fail(
+        new TaskNotReviewed({
+          taskPath: input.taskPath,
+          taskSha256: input.taskSha256,
+        }),
+      )
     : Result.succeed(outcome)
 }
 
@@ -160,10 +190,14 @@ export const taskReviewCheck = (
  * ruling settling another review's finding of the same bare id, or one
  * that names the finding only in its text, leaves it unsettled.
  */
-const unsettledOf = (review: RecordedTaskReview, inForce: ReadonlyArray<TaskRulingAdded>): ReadonlyArray<string> => {
+const unsettledOf = (
+  review: RecordedTaskReview,
+  inForce: ReadonlyArray<TaskRulingAdded>,
+): ReadonlyArray<string> => {
   const settled = settledByRulings(inForce)
-  const qualified = Arr.map(Option.getOrElse(review.recorded.findings, () => []), (finding) =>
-    qualifiedFindingId(review.recorded.opId, finding.id),
+  const qualified = Arr.map(
+    Option.getOrElse(review.recorded.findings, () => []),
+    (finding) => qualifiedFindingId(review.recorded.opId, finding.id),
   )
   return Arr.filter(qualified, (id) => !Arr.contains(settled, id))
 }

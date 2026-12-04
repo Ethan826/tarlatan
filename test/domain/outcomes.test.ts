@@ -6,10 +6,8 @@ import {
   TrancheEnd,
 } from "../../src/domain/outcomes.ts"
 
-const accepts = (
-  schema: Schema.ConstraintDecoder<unknown>,
-  input: unknown,
-) => Result.isSuccess(Schema.decodeUnknownResult(schema)(input))
+const accepts = (schema: Schema.ConstraintDecoder<unknown>, input: unknown) =>
+  Result.isSuccess(Schema.decodeUnknownResult(schema)(input))
 
 describe("StepOutcome", () => {
   it.each([
@@ -60,7 +58,11 @@ describe("CommitOutcome", () => {
 
   it("rejects a bad revision, an unknown reason and an empty error", () => {
     expect(
-      accepts(CommitOutcome, { _tag: "Committed", revision: "HEAD", changedPaths: [] }),
+      accepts(CommitOutcome, {
+        _tag: "Committed",
+        revision: "HEAD",
+        changedPaths: [],
+      }),
     ).toBe(false)
     expect(
       accepts(CommitOutcome, { _tag: "CommitRefused", reason: "tired" }),

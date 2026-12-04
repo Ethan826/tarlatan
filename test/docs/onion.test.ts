@@ -8,7 +8,8 @@ import { mayImport } from "../../eslint.rules.js"
 import committed from "../../docs/diagrams/onion.svg?raw"
 import { renderOnion, rings } from "../../docs/diagrams/onion.ts"
 
-const sorted = (xs: ReadonlyArray<string>): ReadonlyArray<string> => Arr.sort(Order.String)(xs)
+const sorted = (xs: ReadonlyArray<string>): ReadonlyArray<string> =>
+  Arr.sort(Order.String)(xs)
 
 describe("onion diagram", () => {
   it("committed SVG is byte-identical to the generator output", () => {
@@ -26,7 +27,8 @@ describe("onion diagram", () => {
   it("lists the same imports per layer as the lint layer table", () => {
     const layers = rings.flat()
     const dirOf = (name: string): string =>
-      layers.find((layer) => layer.name === name)?.dir ?? `no layer named ${name}`
+      layers.find((layer) => layer.name === name)?.dir ??
+      `no layer named ${name}`
     const drawn = Object.fromEntries(
       layers.map((layer) => [layer.dir, sorted(layer.imports.map(dirOf))]),
     )

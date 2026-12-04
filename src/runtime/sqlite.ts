@@ -12,7 +12,15 @@
 // version; only the project log's raise (`project-log.ts`) writes a later
 // one.
 import { constants, Database } from "bun:sqlite"
-import { Array as Arr, Effect, Exit, Match, Option, Result, Schema } from "effect"
+import {
+  Array as Arr,
+  Effect,
+  Exit,
+  Match,
+  Option,
+  Result,
+  Schema,
+} from "effect"
 import { existsSync } from "node:fs"
 import {
   decideStoreVersion,
@@ -43,7 +51,9 @@ export const isSqliteBusy = Schema.is(
   Schema.Struct({ code: Schema.Literal(SqliteCodes.Busy) }),
 )
 
-const messageOf = Schema.decodeUnknownOption(Schema.Struct({ message: Schema.String }))
+const messageOf = Schema.decodeUnknownOption(
+  Schema.Struct({ message: Schema.String }),
+)
 
 /** The message of a thrown error, or a fixed text when it has none. */
 export const sqliteReason = (error: unknown): string =>
@@ -63,7 +73,9 @@ export interface TxConnection<E> {
 
 /** Rolls back if a transaction is still open; reports a failed ROLLBACK. */
 const rollbackIfActive = <E>(conn: TxConnection<E>) =>
-  Effect.flatMap(conn.active, (active) => (active ? conn.rollback : Effect.void))
+  Effect.flatMap(conn.active, (active) =>
+    active ? conn.rollback : Effect.void,
+  )
 
 /**
  * Runs `body` inside one write transaction and never leaves it open
@@ -128,10 +140,11 @@ export const keepWalFiles = (db: Database): boolean =>
  * WAL (`mode` is the `PRAGMA journal_mode=WAL` row) and SQLite agreed to
  * keep the WAL files ({@link keepWalFiles}), otherwise the reason.
  */
-export const walRefusal = (mode: unknown, walKept: boolean): Option.Option<string> =>
-  isWal(mode)
-    ? keptRefusal(walKept)
-    : Option.some(walModeNotTaken)
+export const walRefusal = (
+  mode: unknown,
+  walKept: boolean,
+): Option.Option<string> =>
+  isWal(mode) ? keptRefusal(walKept) : Option.some(walModeNotTaken)
 
 /** None when SQLite keeps the WAL files, otherwise the refusal. */
 const keptRefusal = (walKept: boolean): Option.Option<string> =>
@@ -164,7 +177,10 @@ export const readStoreVersion = <E>(
   failure: (error: unknown) => E,
 ): Effect.Effect<StoreVersionRead, E> =>
   Effect.flatMap(
-    Effect.try({ try: () => db.query("PRAGMA user_version").get(), catch: failure }),
+    Effect.try({
+      try: () => db.query("PRAGMA user_version").get(),
+      catch: failure,
+    }),
     (row) =>
       Effect.map(
         Effect.mapError(decodeUserVersion(row), failure),
@@ -180,10 +196,17 @@ export const readStoreVersion = <E>(
  * older readable or current store may, and a newer or negative one is
  * refused with its decision.
  */
-export const usableVersion = (decision: StoreVersionDecision): Result.Result<void, StoreVersionRefusal> =>
+export const usableVersion = (
+  decision: StoreVersionDecision,
+): Result.Result<void, StoreVersionRefusal> =>
   Match.value(decision).pipe(
     Match.withReturnType<Result.Result<void, StoreVersionRefusal>>(),
-    Match.tag("StoreUnstamped", "StoreOlderReadable", "StoreCurrent", () => Result.void),
+    Match.tag(
+      "StoreUnstamped",
+      "StoreOlderReadable",
+      "StoreCurrent",
+      () => Result.void,
+    ),
     Match.tag("StoreNewer", (newer) => Result.fail(newer)),
     Match.tag("StoreVersionInvalid", (invalid) => Result.fail(invalid)),
     Match.exhaustive,
@@ -215,13 +238,22 @@ const refusalOutcome = (
 ): Result.Result<StoreVersionNewer, string> =>
   Match.value(refusal).pipe(
     Match.withReturnType<Result.Result<StoreVersionNewer, string>>(),
-    Match.tag("StoreNewer", (newer) => Result.succeed(new StoreVersionNewer({ path, found: newer.found, known }))),
-    Match.tag("StoreVersionInvalid", (invalid) => Result.fail(invalidVersionReason(invalid.found))),
+    Match.tag("StoreNewer", (newer) =>
+      Result.succeed(
+        new StoreVersionNewer({ path, found: newer.found, known }),
+      ),
+    ),
+    Match.tag("StoreVersionInvalid", (invalid) =>
+      Result.fail(invalidVersionReason(invalid.found)),
+    ),
     Match.exhaustive,
   )
 
 /** Succeeds when `decision` lets `store` be used; otherwise fails as {@link refusalFailure} says. */
-const requireUsable = <E>(store: StoreWriter<E>, decision: StoreVersionDecision) =>
+const requireUsable = <E>(
+  store: StoreWriter<E>,
+  decision: StoreVersionDecision,
+) =>
   Effect.mapError(
     Effect.fromResult(usableVersion(decision)),
     refusalFailure(store.path, store.knownVersion, store.refused),
@@ -241,7 +273,8 @@ const requireUsable = <E>(store: StoreWriter<E>, decision: StoreVersionDecision)
 export type ConnectSqlite = (path: string) => Database
 
 /** The production {@link ConnectSqlite}: `bun:sqlite`'s `Database`, creating the file when missing. */
-export const connectSqlite: ConnectSqlite = (path) => new Database(path, { create: true })
+export const connectSqlite: ConnectSqlite = (path) =>
+  new Database(path, { create: true })
 
 /** What {@link openWriter} needs to know about one store, its own error mapping included. */
 export interface StoreWriter<E> {
@@ -268,7 +301,8 @@ export interface StoreWriter<E> {
 }
 
 /** Runs a synchronous SQLite call for `store`, mapping a thrown error. */
-const attempt = <A, E>(store: StoreWriter<E>, use: () => A) => Effect.try({ try: use, catch: store.failure })
+const attempt = <A, E>(store: StoreWriter<E>, use: () => A) =>
+  Effect.try({ try: use, catch: store.failure })
 
 /** Closes `db`. */
 const closed = (db: Database) =>
@@ -277,7 +311,9 @@ const closed = (db: Database) =>
   })
 
 /** The row `PRAGMA busy_timeout` returns: the connection's busy timeout, in milliseconds. */
-const decodeBusyTimeout = Schema.decodeUnknownEffect(Schema.Struct({ timeout: Schema.Int }))
+const decodeBusyTimeout = Schema.decodeUnknownEffect(
+  Schema.Struct({ timeout: Schema.Int }),
+)
 
 /**
  * The busy timeout, in milliseconds, configured on the open connection
@@ -288,10 +324,16 @@ const decodeBusyTimeout = Schema.decodeUnknownEffect(Schema.Struct({ timeout: Sc
  * to check the value the stores' busy-wait contract rests on (dogfood-6f,
  * owner ruling of 2026-11-28).
  */
-export const busyTimeoutOf = <E>(db: Database, failure: (error: unknown) => E): Effect.Effect<number, E> =>
+export const busyTimeoutOf = <E>(
+  db: Database,
+  failure: (error: unknown) => E,
+): Effect.Effect<number, E> =>
   Effect.map(
     Effect.flatMap(
-      Effect.try({ try: () => db.query("PRAGMA busy_timeout").get(), catch: failure }),
+      Effect.try({
+        try: () => db.query("PRAGMA busy_timeout").get(),
+        catch: failure,
+      }),
       (row) => Effect.mapError(decodeBusyTimeout(row), failure),
     ),
     ({ timeout }) => timeout,
@@ -307,7 +349,10 @@ const timed = <E>(store: StoreWriter<E>, db: Database) =>
 const timedVersion =
   <E>(store: StoreWriter<E>) =>
   (db: Database) =>
-    Effect.andThen(timed(store, db), readStoreVersion(db, store.knownVersion, store.failure))
+    Effect.andThen(
+      timed(store, db),
+      readStoreVersion(db, store.knownVersion, store.failure),
+    )
 
 /**
  * Ruling P1, step 1: when the store's file exists, reads its version on a
@@ -404,7 +449,10 @@ const preparedOrClosed =
   (db: Database) =>
     Effect.as(
       Effect.onExit(
-        Effect.andThen(walTaken(store, db), transaction(store.connection(db), preparedInTransaction(store, db))),
+        Effect.andThen(
+          walTaken(store, db),
+          transaction(store.connection(db), preparedInTransaction(store, db)),
+        ),
         (exit) => (Exit.isFailure(exit) ? closed(db) : Effect.void),
       ),
       db,
@@ -423,8 +471,13 @@ const preparedOrClosed =
  * `failure` maps SQLITE_BUSY. The connection is closed on any failure; on
  * success the caller owns it.
  */
-export const openWriter = <E>(store: StoreWriter<E>): Effect.Effect<Database, E | StoreVersionNewer> =>
+export const openWriter = <E>(
+  store: StoreWriter<E>,
+): Effect.Effect<Database, E | StoreVersionNewer> =>
   Effect.andThen(
     checkedBeforeWrite(store),
-    Effect.flatMap(attempt(store, () => store.connect(store.path)), preparedOrClosed(store)),
+    Effect.flatMap(
+      attempt(store, () => store.connect(store.path)),
+      preparedOrClosed(store),
+    ),
   )

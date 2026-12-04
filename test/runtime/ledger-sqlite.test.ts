@@ -25,7 +25,13 @@ import { StoreVersionNewer } from "../../src/domain/store-version.ts"
 import { Windows } from "../../src/domain/window.ts"
 import { openLedger, openLedgerWith } from "../../src/runtime/ledger-sqlite.ts"
 import { expectConfiguredBusyTimeout } from "./recording-connect.ts"
-import { dataVersionWatch, hasWalFiles, rollbackStoreAt, setVersion, versionOf } from "./store-version-fixtures.ts"
+import {
+  dataVersionWatch,
+  hasWalFiles,
+  rollbackStoreAt,
+  setVersion,
+  versionOf,
+} from "./store-version-fixtures.ts"
 
 const busyMillis = 50
 const fiveHour = [{ window: Windows.FiveHour, points: 15 }]
@@ -63,11 +69,15 @@ const removeDir = (dir: string) =>
   })
 
 // Runs `use` against a ledger in a fresh temporary directory.
-const withLedger = <A, E>(use: (store: LedgerStore, path: string) => Effect.Effect<A, E>) => {
+const withLedger = <A, E>(
+  use: (store: LedgerStore, path: string) => Effect.Effect<A, E>,
+) => {
   const dir = mkdtempSync(`${tmpdir()}/tarlatan-ledger-`)
   const path = `${dir}/ledger.sqlite`
   return Effect.ensuring(
-    Effect.scoped(Effect.flatMap(openLedger(path, busyMillis), (store) => use(store, path))),
+    Effect.scoped(
+      Effect.flatMap(openLedger(path, busyMillis), (store) => use(store, path)),
+    ),
     removeDir(dir),
   )
 }
@@ -89,12 +99,17 @@ const holdWriteLock = (path: string) =>
 
 const appendIn = (store: LedgerStore, rows: ReadonlyArray<LedgerRow>) =>
   store.transact((tx) => tx.append(rows))
-const seqsIn = (snapshot: LedgerSnapshot) => Arr.map(snapshot.entries, (e) => e.seq)
-const rowsIn = (snapshot: LedgerSnapshot) => Arr.map(snapshot.entries, (e) => e.row)
-const seqsOf = (store: LedgerStore) => store.transact((tx) => Effect.map(tx.read, seqsIn))
-const rowsOf = (store: LedgerStore) => store.transact((tx) => Effect.map(tx.read, rowsIn))
+const seqsIn = (snapshot: LedgerSnapshot) =>
+  Arr.map(snapshot.entries, (e) => e.seq)
+const rowsIn = (snapshot: LedgerSnapshot) =>
+  Arr.map(snapshot.entries, (e) => e.row)
+const seqsOf = (store: LedgerStore) =>
+  store.transact((tx) => Effect.map(tx.read, seqsIn))
+const rowsOf = (store: LedgerStore) =>
+  store.transact((tx) => Effect.map(tx.read, rowsIn))
 const abandon = () => Effect.fail("abandon" as const)
-const appendThenAbandon = (tx: LedgerTx) => Effect.flatMap(tx.append([grant("g-1")]), abandon)
+const appendThenAbandon = (tx: LedgerTx) =>
+  Effect.flatMap(tx.append([grant("g-1")]), abandon)
 
 const gapFreeAcrossTables = (store: LedgerStore) =>
   Effect.gen(function* () {
@@ -102,7 +117,12 @@ const gapFreeAcrossTables = (store: LedgerStore) =>
     const second = yield* appendIn(store, [reserve, charged("g-1")])
     expect([...first, ...second]).toEqual([1, 2, 3, 4])
     expect(yield* seqsOf(store)).toEqual([1, 2, 3, 4])
-    expect(yield* rowsOf(store)).toEqual([grant("g-1"), reading, reserve, charged("g-1")])
+    expect(yield* rowsOf(store)).toEqual([
+      grant("g-1"),
+      reading,
+      reserve,
+      charged("g-1"),
+    ])
   })
 
 const rollbackLeavesNoGap = (store: LedgerStore) =>
@@ -123,7 +143,9 @@ const secondChargeSkipped = (store: LedgerStore) =>
 const chargeAfterCancelRefused = (store: LedgerStore) =>
   Effect.gen(function* () {
     yield* appendIn(store, [grant("g-1"), canceled("g-1")])
-    const refused = yield* Effect.flip(appendIn(store, [reading, charged("g-1")]))
+    const refused = yield* Effect.flip(
+      appendIn(store, [reading, charged("g-1")]),
+    )
     expect(refused).toEqual(new GrantSettled({ grantId: GrantId.make("g-1") }))
     expect(yield* seqsOf(store)).toEqual([1, 2])
   })
@@ -133,7 +155,9 @@ const chargeAfterCancelRefused = (store: LedgerStore) =>
 const failedBatchWritesNothing = (store: LedgerStore) =>
   Effect.gen(function* () {
     yield* appendIn(store, [grant("g-1"), canceled("g-1")])
-    const refused = yield* Effect.flip(appendIn(store, [grant("g-2"), charged("g-1")]))
+    const refused = yield* Effect.flip(
+      appendIn(store, [grant("g-2"), charged("g-1")]),
+    )
     expect(refused).toEqual(new GrantSettled({ grantId: GrantId.make("g-1") }))
     expect(yield* rowsOf(store)).toEqual([grant("g-1"), canceled("g-1")])
     expect(yield* appendIn(store, [reading])).toEqual([3])
@@ -149,7 +173,9 @@ const cancelAfterChargeRefused = (store: LedgerStore) =>
 const busyWhileLocked = (store: LedgerStore, path: string) =>
   Effect.gen(function* () {
     const result = yield* Effect.scoped(
-      Effect.flatMap(holdWriteLock(path), () => Effect.flip(appendIn(store, [grant("g-1")]))),
+      Effect.flatMap(holdWriteLock(path), () =>
+        Effect.flip(appendIn(store, [grant("g-1")])),
+      ),
     )
     expect(result).toEqual(new LedgerBusy())
     expect(yield* seqsOf(store)).toEqual([])
@@ -159,7 +185,9 @@ const secondConnectionContinues = (store: LedgerStore, path: string) =>
   Effect.gen(function* () {
     yield* appendIn(store, [grant("g-1")])
     const other = yield* Effect.scoped(
-      Effect.flatMap(openLedger(path, busyMillis), (second) => appendIn(second, [grant("g-2")])),
+      Effect.flatMap(openLedger(path, busyMillis), (second) =>
+        appendIn(second, [grant("g-2")]),
+      ),
     )
     expect(other).toEqual([2])
     expect(yield* seqsOf(store)).toEqual([1, 2])
@@ -167,13 +195,18 @@ const secondConnectionContinues = (store: LedgerStore, path: string) =>
 
 // Two transactions on one store whose bodies yield, run concurrently.
 const appendAfterYield = (store: LedgerStore, id: string) =>
-  store.transact((tx) => Effect.flatMap(Effect.yieldNow, () => tx.append([grant(id)])))
+  store.transact((tx) =>
+    Effect.flatMap(Effect.yieldNow, () => tx.append([grant(id)])),
+  )
 
 const overlappingTransactionsSerialize = (store: LedgerStore) =>
   Effect.gen(function* () {
-    const results = yield* Effect.all([appendAfterYield(store, "g-1"), appendAfterYield(store, "g-2")], {
-      concurrency: 2,
-    })
+    const results = yield* Effect.all(
+      [appendAfterYield(store, "g-1"), appendAfterYield(store, "g-2")],
+      {
+        concurrency: 2,
+      },
+    )
     expect(Arr.sort(Arr.flatten(results), Order.Number)).toEqual([1, 2])
     expect(yield* rowsOf(store)).toHaveLength(2)
   })
@@ -188,7 +221,8 @@ const overlappingTransactionsSerialize = (store: LedgerStore) =>
  * It replaces the timing test "waits within busy_timeout for another
  * process's write lock, then writes".
  */
-const busyTimeoutConfigured = (dir: string) => expectConfiguredBusyTimeout(openLedgerWith, `${dir}/ledger.sqlite`)
+const busyTimeoutConfigured = (dir: string) =>
+  expectConfiguredBusyTimeout(openLedgerWith, `${dir}/ledger.sqlite`)
 
 const withDir = <A, E>(use: (dir: string) => Effect.Effect<A, E>) => {
   const dir = mkdtempSync(`${tmpdir()}/tarlatan-ledger-`)
@@ -196,8 +230,9 @@ const withDir = <A, E>(use: (dir: string) => Effect.Effect<A, E>) => {
 }
 
 describe("SQLite ledger store busy-wait contract", () => {
-  it.effect("opens its connection with busy_timeout set to the configured value", () =>
-    withDir(busyTimeoutConfigured),
+  it.effect(
+    "opens its connection with busy_timeout set to the configured value",
+    () => withDir(busyTimeoutConfigured),
   )
 })
 
@@ -205,8 +240,10 @@ describe("SQLite ledger store busy-wait contract", () => {
 const ledgerIn = (dir: string) => `${dir}/ledger.sqlite`
 
 /** Opens the ledger at `path` for a scope of its own and runs `use` on it. */
-const openedOnce = <A, E>(path: string, use: (store: LedgerStore) => Effect.Effect<A, E>) =>
-  Effect.scoped(Effect.flatMap(openLedger(path, busyMillis), use))
+const openedOnce = <A, E>(
+  path: string,
+  use: (store: LedgerStore) => Effect.Effect<A, E>,
+) => Effect.scoped(Effect.flatMap(openLedger(path, busyMillis), use))
 
 const newLedgerAtOne = (dir: string) =>
   Effect.gen(function* () {
@@ -217,7 +254,9 @@ const newLedgerAtOne = (dir: string) =>
 const unstampedLedgerStamped = (dir: string) =>
   Effect.gen(function* () {
     const path = ledgerIn(dir)
-    yield* openedOnce(path, (store) => appendIn(store, [grant("g-1"), reading, charged("g-1")]))
+    yield* openedOnce(path, (store) =>
+      appendIn(store, [grant("g-1"), reading, charged("g-1")]),
+    )
     yield* setVersion(path, 0)
     expect(yield* versionOf(path)).toBe(0)
     const rows = yield* openedOnce(path, rowsOf)
@@ -242,7 +281,11 @@ const negativeLedgerUntouched = (dir: string) =>
     yield* rollbackStoreAt(path, -1)
     const before = readFileSync(path)
     const refused = yield* Effect.flip(openedOnce(path, () => Effect.void))
-    expect(refused).toEqual(new LedgerError({ reason: "store format version -1 is not one tarlatan writes" }))
+    expect(refused).toEqual(
+      new LedgerError({
+        reason: "store format version -1 is not one tarlatan writes",
+      }),
+    )
     expect(readFileSync(path)).toEqual(before)
     expect(hasWalFiles(path)).toBe(false)
   })
@@ -268,31 +311,45 @@ const currentLedgerCommitsNothing = (dir: string) =>
 
 describe("SQLite ledger store format version", () => {
   it.effect("creates a new ledger at version 1", () => withDir(newLedgerAtOne))
-  it.effect("stamps a ledger at 0 with 1 and keeps every row", () => withDir(unstampedLedgerStamped))
-  it.effect("refuses a newer ledger with StoreVersionNewer and leaves its bytes and no WAL files", () =>
-    withDir(newerLedgerUntouched),
+  it.effect("stamps a ledger at 0 with 1 and keeps every row", () =>
+    withDir(unstampedLedgerStamped),
   )
-  it.effect("refuses a ledger below 0 with LedgerError and leaves its bytes and no WAL files", () =>
-    withDir(negativeLedgerUntouched),
+  it.effect(
+    "refuses a newer ledger with StoreVersionNewer and leaves its bytes and no WAL files",
+    () => withDir(newerLedgerUntouched),
   )
-  it.effect("commits nothing when it opens a current ledger", () => withDir(currentLedgerCommitsNothing))
+  it.effect(
+    "refuses a ledger below 0 with LedgerError and leaves its bytes and no WAL files",
+    () => withDir(negativeLedgerUntouched),
+  )
+  it.effect("commits nothing when it opens a current ledger", () =>
+    withDir(currentLedgerCommitsNothing),
+  )
 })
 
 describe("SQLite ledger store", () => {
-  it.effect("assigns gap-free seqs ordered across tables", () => withLedger(gapFreeAcrossTables))
+  it.effect("assigns gap-free seqs ordered across tables", () =>
+    withLedger(gapFreeAcrossTables),
+  )
   it.effect("rolls back a failed transaction with no row and no gap", () =>
     withLedger(rollbackLeavesNoGap),
   )
-  it.effect("skips a second charge of a grant", () => withLedger(secondChargeSkipped))
+  it.effect("skips a second charge of a grant", () =>
+    withLedger(secondChargeSkipped),
+  )
   it.effect("refuses a charge after a cancel and writes nothing", () =>
     withLedger(chargeAfterCancelRefused),
   )
-  it.effect("writes no row of a batch whose second row is refused, the first included", () =>
-    withLedger(failedBatchWritesNothing),
+  it.effect(
+    "writes no row of a batch whose second row is refused, the first included",
+    () => withLedger(failedBatchWritesNothing),
   )
-  it.effect("refuses a cancel after a charge", () => withLedger(cancelAfterChargeRefused))
-  it.effect("returns LedgerBusy with nothing written while another connection holds the lock", () =>
-    withLedger(busyWhileLocked),
+  it.effect("refuses a cancel after a charge", () =>
+    withLedger(cancelAfterChargeRefused),
+  )
+  it.effect(
+    "returns LedgerBusy with nothing written while another connection holds the lock",
+    () => withLedger(busyWhileLocked),
   )
   it.effect("continues seqs from another connection's commits", () =>
     withLedger(secondConnectionContinues),

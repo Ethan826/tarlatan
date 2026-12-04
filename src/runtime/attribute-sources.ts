@@ -10,7 +10,12 @@
 import { Array as Arr, Effect, Predicate } from "effect"
 import { lstatSync, readFileSync } from "node:fs"
 import type { FileKind, FileReading } from "../domain/attributes.ts"
-import { FileAbsent, FileFound, FileKinds, FileUnreadable } from "../domain/attributes.ts"
+import {
+  FileAbsent,
+  FileFound,
+  FileKinds,
+  FileUnreadable,
+} from "../domain/attributes.ts"
 import type { Revision } from "../domain/ids.ts"
 import type { RunGit } from "./git.ts"
 
@@ -31,9 +36,20 @@ const absentCodes: ReadonlyArray<string> = ["ENOENT", "ENOTDIR"]
  */
 export const attributeArgs = {
   /** The listing of `revision`'s whole tree. */
-  treeListing: (revision: Revision): ReadonlyArray<string> => ["ls-tree", "--full-tree", "-r", "-t", "-z", revision],
+  treeListing: (revision: Revision): ReadonlyArray<string> => [
+    "ls-tree",
+    "--full-tree",
+    "-r",
+    "-t",
+    "-z",
+    revision,
+  ],
   /** The content of blob `object`, which `cat-file` prints unconverted. */
-  blob: (object: Revision): ReadonlyArray<string> => ["cat-file", "blob", object],
+  blob: (object: Revision): ReadonlyArray<string> => [
+    "cat-file",
+    "blob",
+    object,
+  ],
   /** The repository's setting; exit 1 means unset. */
   attributesFile: ["config", "--get", "core.attributesFile"],
   /**
@@ -46,17 +62,21 @@ export const attributeArgs = {
 } as const
 
 /** The path git reads repository-wide attributes from: `<commonDir>/info/attributes`. */
-export const infoAttributesPath = (commonDir: string): string => `${commonDir}/info/attributes`
+export const infoAttributesPath = (commonDir: string): string =>
+  `${commonDir}/info/attributes`
 
 /** Runs `git ls-tree` over `revision` in `cwd` and returns the run, whatever it exited with. */
-export const listTreeWith = (run: RunGit) => (cwd: string, revision: Revision) =>
-  run(cwd, attributeArgs.treeListing(revision))
+export const listTreeWith =
+  (run: RunGit) => (cwd: string, revision: Revision) =>
+    run(cwd, attributeArgs.treeListing(revision))
 
 /** Runs `git cat-file blob <object>` in `cwd` and returns the run, whatever it exited with. */
-export const readBlobWith = (run: RunGit) => (cwd: string, object: Revision) => run(cwd, attributeArgs.blob(object))
+export const readBlobWith = (run: RunGit) => (cwd: string, object: Revision) =>
+  run(cwd, attributeArgs.blob(object))
 
 /** Runs `git config --get core.attributesFile` in `cwd` and returns the run, whatever it exited with. */
-export const readAttributesFileSettingWith = (run: RunGit) => (cwd: string) => run(cwd, attributeArgs.attributesFile)
+export const readAttributesFileSettingWith = (run: RunGit) => (cwd: string) =>
+  run(cwd, attributeArgs.attributesFile)
 
 /** Runs `git config --get-regexp '^includeif\.'` in `cwd` and returns the run, whatever it exited with. */
 export const readConditionalIncludesWith = (run: RunGit) => (cwd: string) =>
@@ -70,18 +90,26 @@ export const readConditionalIncludesWith = (run: RunGit) => (cwd: string) =>
  */
 export const readFileAt = (path: string): Effect.Effect<FileReading> =>
   Effect.catch(
-    Effect.try({ try: () => found(path, lstatSync(path)), catch: (cause) => cause }),
+    Effect.try({
+      try: () => found(path, lstatSync(path)),
+      catch: (cause) => cause,
+    }),
     (cause) => Effect.succeed(failedReading(cause)),
   )
 
 /** A thrown value as the reading: absence, or the failure's message. */
 const failedReading = (cause: unknown): FileReading =>
-  isAbsence(cause) ? new FileAbsent() : new FileUnreadable({ reason: reasonOf(cause) })
+  isAbsence(cause)
+    ? new FileAbsent()
+    : new FileUnreadable({ reason: reasonOf(cause) })
 
 /** What `lstat` found, with a regular file's text read. */
 const found = (path: string, stats: EntryStatus): FileReading => {
   const kind = kindOf(stats)
-  return new FileFound({ kind, content: kind === FileKinds.File ? readFileSync(path, "utf8") : "" })
+  return new FileFound({
+    kind,
+    content: kind === FileKinds.File ? readFileSync(path, "utf8") : "",
+  })
 }
 
 /** The kind of what `lstat` found. */
@@ -93,8 +121,12 @@ const kindOf = (stats: EntryStatus): FileKind => {
 
 /** Whether a thrown value is `lstat`'s report that nothing is at the path. */
 const isAbsence = (cause: unknown): boolean =>
-  Predicate.hasProperty(cause, "code") && Predicate.isString(cause.code) && Arr.contains(absentCodes, cause.code)
+  Predicate.hasProperty(cause, "code") &&
+  Predicate.isString(cause.code) &&
+  Arr.contains(absentCodes, cause.code)
 
 /** A thrown value's message, for the reading. */
 const reasonOf = (cause: unknown): string =>
-  Predicate.hasProperty(cause, "message") && Predicate.isString(cause.message) ? cause.message : unknownReason
+  Predicate.hasProperty(cause, "message") && Predicate.isString(cause.message)
+    ? cause.message
+    : unknownReason

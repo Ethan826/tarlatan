@@ -7,7 +7,8 @@ import { exitedWith, type ClientScript } from "./fake-client.ts"
 export const codexThreadId = "01a212e5-5268-75a3-a85b-dfc74e647ccd"
 
 /** The `thread.started` line of thread `threadId`. */
-export const threadStartedLine = (threadId: string) => `{"type": "thread.started", "thread_id": "${threadId}"}`
+export const threadStartedLine = (threadId: string) =>
+  `{"type": "thread.started", "thread_id": "${threadId}"}`
 
 /** The recorded-shape events of a completed turn. */
 export const codexCompletedLines: ReadonlyArray<string> = [

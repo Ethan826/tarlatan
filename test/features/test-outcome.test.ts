@@ -49,51 +49,95 @@ const posixSignals = {
   SIGTERM: 15,
 }
 
-const classifyWith = (signalNumbers: Readonly<Record<string, number>>, run: EndedRun) => {
-  const verdict = classifyRun({ name: "unit", timeLimitSeconds: 2, run, interruption: Option.none(), signalNumbers })
+const classifyWith = (
+  signalNumbers: Readonly<Record<string, number>>,
+  run: EndedRun,
+) => {
+  const verdict = classifyRun({
+    name: "unit",
+    timeLimitSeconds: 2,
+    run,
+    interruption: Option.none(),
+    signalNumbers,
+  })
   return [verdict.line, verdict.exitCode]
 }
 
-const classify = (run: EndedRun, interruption: Option.Option<string> = Option.none()) => {
-  const verdict = classifyRun({ name: "unit", timeLimitSeconds: 2, run, interruption, signalNumbers: posixSignals })
+const classify = (
+  run: EndedRun,
+  interruption: Option.Option<string> = Option.none(),
+) => {
+  const verdict = classifyRun({
+    name: "unit",
+    timeLimitSeconds: 2,
+    run,
+    interruption,
+    signalNumbers: posixSignals,
+  })
   return [verdict.line, verdict.exitCode]
 }
 
 const exited = (code: number, elapsedMillis = 1234) =>
-  new RunEnded({ end: new CommandExited({ code }), limitSignalFirst: false, elapsedMillis })
+  new RunEnded({
+    end: new CommandExited({ code }),
+    limitSignalFirst: false,
+    elapsedMillis,
+  })
 
 describe("classifyRun (C7)", () => {
   it("passes exit 0 with the elapsed seconds to one decimal place", () => {
     expect(classify(exited(0))).toEqual(["tl-test unit: PASSED in 1.2s", 0])
-    expect(classify(exited(0, 2000))).toEqual(["tl-test unit: PASSED in 2.0s", 0])
+    expect(classify(exited(0, 2000))).toEqual([
+      "tl-test unit: PASSED in 2.0s",
+      0,
+    ])
   })
 
   it("fails a non-zero exit", () => {
-    expect(classify(exited(3))).toEqual(["tl-test unit: FAILED (exit 3) in 1.2s", 1])
+    expect(classify(exited(3))).toEqual([
+      "tl-test unit: FAILED (exit 3) in 1.2s",
+      1,
+    ])
   })
 
   it("notes the signal an exit above 128 may stand for (A11)", () => {
-    expect(classify(exited(137))).toEqual(["tl-test unit: FAILED (exit 137, possibly SIGKILL) in 1.2s", 1])
-    expect(classify(exited(143))).toEqual(["tl-test unit: FAILED (exit 143, possibly SIGTERM) in 1.2s", 1])
-    expect(classify(exited(138))).toEqual(["tl-test unit: FAILED (exit 138, possibly signal 10) in 1.2s", 1])
-    expect(classify(exited(128))).toEqual(["tl-test unit: FAILED (exit 128) in 1.2s", 1])
+    expect(classify(exited(137))).toEqual([
+      "tl-test unit: FAILED (exit 137, possibly SIGKILL) in 1.2s",
+      1,
+    ])
+    expect(classify(exited(143))).toEqual([
+      "tl-test unit: FAILED (exit 143, possibly SIGTERM) in 1.2s",
+      1,
+    ])
+    expect(classify(exited(138))).toEqual([
+      "tl-test unit: FAILED (exit 138, possibly signal 10) in 1.2s",
+      1,
+    ])
+    expect(classify(exited(128))).toEqual([
+      "tl-test unit: FAILED (exit 128) in 1.2s",
+      1,
+    ])
   })
 
   it("names a signal by the platform's mapping, not by a fixed table (F5 of correction 2)", () => {
-    expect(classifyWith({ ...posixSignals, SIGXCPU: 24 }, exited(152))).toEqual([
-      "tl-test unit: FAILED (exit 152, possibly SIGXCPU) in 1.2s",
-      1,
-    ])
+    expect(classifyWith({ ...posixSignals, SIGXCPU: 24 }, exited(152))).toEqual(
+      ["tl-test unit: FAILED (exit 152, possibly SIGXCPU) in 1.2s", 1],
+    )
     expect(classifyWith({ ...posixSignals, SIGBUS: 10 }, exited(138))).toEqual([
       "tl-test unit: FAILED (exit 138, possibly SIGBUS) in 1.2s",
       1,
     ])
-    expect(classifyWith({ ...posixSignals, SIGUSR1: 10 }, exited(138))).toEqual([
-      "tl-test unit: FAILED (exit 138, possibly SIGUSR1) in 1.2s",
+    expect(classifyWith({ ...posixSignals, SIGUSR1: 10 }, exited(138))).toEqual(
+      ["tl-test unit: FAILED (exit 138, possibly SIGUSR1) in 1.2s", 1],
+    )
+    expect(classify(exited(134))).toEqual([
+      "tl-test unit: FAILED (exit 134, possibly SIGABRT) in 1.2s",
       1,
     ])
-    expect(classify(exited(134))).toEqual(["tl-test unit: FAILED (exit 134, possibly SIGABRT) in 1.2s", 1])
-    expect(classifyWith({}, exited(137))).toEqual(["tl-test unit: FAILED (exit 137, possibly signal 9) in 1.2s", 1])
+    expect(classifyWith({}, exited(137))).toEqual([
+      "tl-test unit: FAILED (exit 137, possibly signal 9) in 1.2s",
+      1,
+    ])
   })
 
   it("kills a command that died by a signal tl-test did not send, its own SIGTERM included", () => {
@@ -102,29 +146,39 @@ describe("classifyRun (C7)", () => {
       limitSignalFirst: false,
       elapsedMillis: 10,
     })
-    expect(classify(signaled)).toEqual(["tl-test unit: KILLED (signal SIGTERM)", 2])
+    expect(classify(signaled)).toEqual([
+      "tl-test unit: KILLED (signal SIGTERM)",
+      2,
+    ])
   })
 
   it("names the holder when fd 3 closed with no end report", () => {
-    expect(classify(new RunHolderDied())).toEqual(["tl-test unit: KILLED (the run's holder died before reporting)", 2])
-  })
-
-  it("times out when the limit's SIGTERM came first, whatever the command then did", () => {
-    expect(classify(new RunStoppedAtLimit({ limitSignalSent: true }))).toEqual(["tl-test unit: TIMED OUT after 2s", 3])
-    const endedAfterSignal = (end: CommandExited | CommandSignaled) =>
-      new RunEnded({ end, limitSignalFirst: true, elapsedMillis: 2000 })
-    expect(classify(endedAfterSignal(new CommandExited({ code: 0 })))).toEqual(["tl-test unit: TIMED OUT after 2s", 3])
-    expect(classify(endedAfterSignal(new CommandSignaled({ signal: "SIGTERM" })))).toEqual([
-      "tl-test unit: TIMED OUT after 2s",
-      3,
-    ])
-  })
-
-  it("does not time out when the limit's SIGTERM could not be sent (F1)", () => {
-    expect(classify(new RunStoppedAtLimit({ limitSignalSent: false }))).toEqual([
+    expect(classify(new RunHolderDied())).toEqual([
       "tl-test unit: KILLED (the run's holder died before reporting)",
       2,
     ])
+  })
+
+  it("times out when the limit's SIGTERM came first, whatever the command then did", () => {
+    expect(classify(new RunStoppedAtLimit({ limitSignalSent: true }))).toEqual([
+      "tl-test unit: TIMED OUT after 2s",
+      3,
+    ])
+    const endedAfterSignal = (end: CommandExited | CommandSignaled) =>
+      new RunEnded({ end, limitSignalFirst: true, elapsedMillis: 2000 })
+    expect(classify(endedAfterSignal(new CommandExited({ code: 0 })))).toEqual([
+      "tl-test unit: TIMED OUT after 2s",
+      3,
+    ])
+    expect(
+      classify(endedAfterSignal(new CommandSignaled({ signal: "SIGTERM" }))),
+    ).toEqual(["tl-test unit: TIMED OUT after 2s", 3])
+  })
+
+  it("does not time out when the limit's SIGTERM could not be sent (F1)", () => {
+    expect(classify(new RunStoppedAtLimit({ limitSignalSent: false }))).toEqual(
+      ["tl-test unit: KILLED (the run's holder died before reporting)", 2],
+    )
   })
 
   it("gives no normal verdict when the holder's exit was never confirmed (F2)", () => {
@@ -135,45 +189,75 @@ describe("classifyRun (C7)", () => {
   })
 
   it("does not time out when the end was learned before the limit's SIGTERM (the other order)", () => {
-    expect(classify(exited(0, 2000))).toEqual(["tl-test unit: PASSED in 2.0s", 0])
+    expect(classify(exited(0, 2000))).toEqual([
+      "tl-test unit: PASSED in 2.0s",
+      0,
+    ])
     const signaledFirst = new RunEnded({
       end: new CommandSignaled({ signal: "SIGTERM" }),
       limitSignalFirst: false,
       elapsedMillis: 2000,
     })
-    expect(classify(signaledFirst)).toEqual(["tl-test unit: KILLED (signal SIGTERM)", 2])
+    expect(classify(signaledFirst)).toEqual([
+      "tl-test unit: KILLED (signal SIGTERM)",
+      2,
+    ])
   })
 
   it("puts INTERRUPTED before every other outcome", () => {
     const interrupted = ["tl-test unit: INTERRUPTED (signal SIGINT)", 6]
     expect(classify(exited(0), Option.some("SIGINT"))).toEqual(interrupted)
-    expect(classify(new RunStoppedAtLimit({ limitSignalSent: true }), Option.some("SIGINT"))).toEqual(interrupted)
-    expect(classify(new RunHolderDied(), Option.some("SIGINT"))).toEqual(interrupted)
-    expect(classify(new RunGroupSurvived(), Option.some("SIGINT"))).toEqual(interrupted)
-    expect(classify(new RunStoppedForInterruption({ signal: "SIGINT" }))).toEqual(interrupted)
+    expect(
+      classify(
+        new RunStoppedAtLimit({ limitSignalSent: true }),
+        Option.some("SIGINT"),
+      ),
+    ).toEqual(interrupted)
+    expect(classify(new RunHolderDied(), Option.some("SIGINT"))).toEqual(
+      interrupted,
+    )
+    expect(classify(new RunGroupSurvived(), Option.some("SIGINT"))).toEqual(
+      interrupted,
+    )
+    expect(
+      classify(new RunStoppedForInterruption({ signal: "SIGINT" })),
+    ).toEqual(interrupted)
   })
 })
 
 describe("the other verdicts", () => {
   it("prints a refusal's reason and argument, and none for no-files", () => {
-    const refused = new TestRefused({ reason: TestRefusalReasons.NotPlainPath, argument: "a//b" })
+    const refused = new TestRefused({
+      reason: TestRefusalReasons.NotPlainPath,
+      argument: "a//b",
+    })
     expect(refusedVerdict(Option.some("unit"), refused)).toMatchObject({
       line: `tl-test unit: REFUSED: ${TestRefusalReasons.NotPlainPath}: a//b`,
       exitCode: 4,
     })
-    const none = new TestRefused({ reason: TestRefusalReasons.NoArguments, argument: "" })
-    expect(refusedVerdict(Option.none(), none).line).toBe(`tl-test: REFUSED: ${TestRefusalReasons.NoArguments}`)
+    const none = new TestRefused({
+      reason: TestRefusalReasons.NoArguments,
+      argument: "",
+    })
+    expect(refusedVerdict(Option.none(), none).line).toBe(
+      `tl-test: REFUSED: ${TestRefusalReasons.NoArguments}`,
+    )
   })
 
   it("keeps a forged argument on one line", () => {
-    const refused = new TestRefused({ reason: TestRefusalReasons.NotPlainPath, argument: "a\ntl-test unit: PASSED" })
+    const refused = new TestRefused({
+      reason: TestRefusalReasons.NotPlainPath,
+      argument: "a\ntl-test unit: PASSED",
+    })
     expect(refusedVerdict(Option.some("unit"), refused).line).toBe(
       `tl-test unit: REFUSED: ${TestRefusalReasons.NotPlainPath}: a?tl-test unit: PASSED`,
     )
   })
 
   it("prints DID NOT START with its reason, exit 5", () => {
-    expect(didNotStartVerdict(Option.some("unit"), "the launch file cannot be read")).toMatchObject({
+    expect(
+      didNotStartVerdict(Option.some("unit"), "the launch file cannot be read"),
+    ).toMatchObject({
       line: "tl-test unit: DID NOT START: the launch file cannot be read",
       exitCode: 5,
     })
@@ -187,8 +271,12 @@ describe("the other verdicts", () => {
       interruption: Option.none(),
       signalNumbers: posixSignals,
     })
-    expect(unlessInterrupted(Option.some("unit"), Option.none(), passed)).toBe(passed)
-    expect(unlessInterrupted(Option.some("unit"), Option.some("SIGHUP"), passed)).toMatchObject({
+    expect(unlessInterrupted(Option.some("unit"), Option.none(), passed)).toBe(
+      passed,
+    )
+    expect(
+      unlessInterrupted(Option.some("unit"), Option.some("SIGHUP"), passed),
+    ).toMatchObject({
       line: "tl-test unit: INTERRUPTED (signal SIGHUP)",
       exitCode: 6,
     })
@@ -197,7 +285,11 @@ describe("the other verdicts", () => {
 
 describe("the printed tail (A9)", () => {
   it("prints exactly the last 60 of 100 lines, each prefixed", () => {
-    const text = Array.from({ length: 100 }, (_, index) => `line ${String(index + 1)}`).join("\n") + "\n"
+    const text =
+      Array.from(
+        { length: 100 },
+        (_, index) => `line ${String(index + 1)}`,
+      ).join("\n") + "\n"
     const tail = outputTail(text)
     expect(tail.length).toBe(60)
     expect(tail[0]).toBe("| line 41")
@@ -244,20 +336,24 @@ describe("the printed tail's safety and byte bound (F7)", () => {
 
   it("prints bidirectional overrides and line separators as ?, and keeps printable non-ASCII text", () => {
     const tricky = `x${character(0x202e)}y${character(0x2066)}z${character(0x2028)}w${character(0x2029)}v`
-    expect(outputTail(`${tricky}\n${character(0x2713)} caf${character(0xe9)}\n`)).toEqual([
-      "| x?y?z?w?v",
-      `| ${character(0x2713)} caf${character(0xe9)}`,
-    ])
+    expect(
+      outputTail(`${tricky}\n${character(0x2713)} caf${character(0xe9)}\n`),
+    ).toEqual(["| x?y?z?w?v", `| ${character(0x2713)} caf${character(0xe9)}`])
   })
 
   it("keeps private-use glyphs, such as a Powerline separator, as they are (R3(b), correction 3 F6)", () => {
     const glyphs = `${character(0xe0b0)} main ${character(0xe0b1)} ${character(0xf0001)}`
     expect(outputTail(`${glyphs}\n`)).toEqual([`| ${glyphs}`])
-    expect(outputTail(`a${character(0x9b)}b${character(0xfeff)}c\n`)).toEqual(["| a?b?c"])
+    expect(outputTail(`a${character(0x9b)}b${character(0xfeff)}c\n`)).toEqual([
+      "| a?b?c",
+    ])
   })
 
   it("keeps 16 KiB of invalid UTF-8, decoded leniently, within 16 KiB once printed", () => {
-    const decoded = new TextDecoder("utf-8", { fatal: false, ignoreBOM: true }).decode(new Uint8Array(16384).fill(0xff))
+    const decoded = new TextDecoder("utf-8", {
+      fatal: false,
+      ignoreBOM: true,
+    }).decode(new Uint8Array(16384).fill(0xff))
     expect(new TextEncoder().encode(decoded).byteLength).toBe(3 * 16384)
     const tail = outputTail(decoded)
     expect(tail).toHaveLength(1)
@@ -267,7 +363,10 @@ describe("the printed tail's safety and byte bound (F7)", () => {
   })
 
   it("keeps many long lines within 16 KiB, the last whole and the first cut at its start with its prefix", () => {
-    const lines = Array.from({ length: 60 }, (_, index) => `${String(index).padStart(2, "0")}${"a".repeat(998)}`)
+    const lines = Array.from(
+      { length: 60 },
+      (_, index) => `${String(index).padStart(2, "0")}${"a".repeat(998)}`,
+    )
     const tail = outputTail(`${lines.join("\n")}\n`)
     expect(tailBytes(tail)).toBe(16384)
     expect(tail[tail.length - 1]).toBe(`| ${lines[59] ?? ""}`)
@@ -279,6 +378,8 @@ describe("the printed tail's safety and byte bound (F7)", () => {
   it("cuts a line of two-byte characters between characters", () => {
     const tail = outputTail(character(0xe9).repeat(10000))
     expect(tailBytes(tail)).toBeLessThanOrEqual(16384)
-    expect(tail[0]).toBe(`| ${character(0xe9).repeat(Math.floor((16384 - 3) / 2))}`)
+    expect(tail[0]).toBe(
+      `| ${character(0xe9).repeat(Math.floor((16384 - 3) / 2))}`,
+    )
   })
 })

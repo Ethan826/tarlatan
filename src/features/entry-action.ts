@@ -6,7 +6,13 @@
 // `lstat`'s st_mode, never the raw mode (the owner's ruling R4 on review
 // mx8e5h5t-2yddoz, F2). Pure and total over every kind.
 import { Match } from "effect"
-import { type EntryKind, OpenRegularFile, ReadLinkText, RecordOther, type EntryAction } from "../domain/entry-action.ts"
+import {
+  type EntryKind,
+  OpenRegularFile,
+  ReadLinkText,
+  RecordOther,
+  type EntryAction,
+} from "../domain/entry-action.ts"
 
 /** The action for every kind that is neither a link nor a regular file. */
 const recordOther = (): EntryAction => new RecordOther()

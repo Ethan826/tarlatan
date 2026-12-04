@@ -33,7 +33,9 @@ const oneFinding =
 /** The points of every grant in the ledger, per grant. */
 const grantPoints = (layout: Layout) =>
   Effect.map(ledgerRowsAt(ledgerPath(layout)), (rows) =>
-    rows.filter(Schema.is(Grant)).map((grant) => grant.points.map((each) => each.points)),
+    rows
+      .filter(Schema.is(Grant))
+      .map((grant) => grant.points.map((each) => each.points)),
   )
 
 const everyRoleAtFifteen = () =>
@@ -41,10 +43,18 @@ const everyRoleAtFifteen = () =>
     Effect.gen(function* () {
       yield* openedSession(layout)
       yield* succeeded(layout, ["implement", "--waive"])
-      yield* succeeded(layout, ["review", "--waive", "--attest"], { env: { FAKE_MESSAGE: oneFinding } })
+      yield* succeeded(layout, ["review", "--waive", "--attest"], {
+        env: { FAKE_MESSAGE: oneFinding },
+      })
       const findings = `${layout.root}/findings.md`
       writeFileSync(findings, "Fix it.\n")
-      yield* succeeded(layout, ["correct", "--findings", findings, "--waive", "--attest"])
+      yield* succeeded(layout, [
+        "correct",
+        "--findings",
+        findings,
+        "--waive",
+        "--attest",
+      ])
       expect(yield* grantPoints(layout)).toEqual([[15, 15], [], [15, 15]])
     }),
   )
@@ -52,7 +62,11 @@ const everyRoleAtFifteen = () =>
 const estimatesRefused = () =>
   withLayout((layout) =>
     Effect.gen(function* () {
-      const estimates = { [Roles.Implementer]: 0, [Roles.Reviewer]: 0, [Roles.Corrector]: 0 }
+      const estimates = {
+        [Roles.Implementer]: 0,
+        [Roles.Reviewer]: 0,
+        [Roles.Corrector]: 0,
+      }
       writeConfig(layout, configOf(layout, { estimates }))
       const run = yield* cli(layout, ["worktree", "create"])
       expect([run.status, failureTag(run)]).toEqual([1, "ConfigUndecodable"])
@@ -75,7 +89,9 @@ const secondProject = (layout: Layout) => {
 
 /** The project of every grant in the ledger, in seq order. */
 const grantProjects = (layout: Layout) =>
-  Effect.map(ledgerRowsAt(ledgerPath(layout)), (rows) => rows.filter(Schema.is(Grant)).map((grant) => grant.project))
+  Effect.map(ledgerRowsAt(ledgerPath(layout)), (rows) =>
+    rows.filter(Schema.is(Grant)).map((grant) => grant.project),
+  )
 
 const sharedLedger = () =>
   withLayout((layout) =>
@@ -86,8 +102,13 @@ const sharedLedger = () =>
       yield* succeeded(layout, ["implement", "--waive"])
       yield* succeeded(layout, ["implement", "--waive"], { config })
       expect(yield* grantProjects(layout)).toEqual(["alpha", "beta"])
-      expect(readdirSync(layout.state).filter(isStore).sort()).toEqual(["lock.sqlite", "log.sqlite"])
-      expect(readdirSync(`${layout.root}/state-b`).filter(isStore).sort()).toEqual(["lock.sqlite", "log.sqlite"])
+      expect(readdirSync(layout.state).filter(isStore).sort()).toEqual([
+        "lock.sqlite",
+        "log.sqlite",
+      ])
+      expect(
+        readdirSync(`${layout.root}/state-b`).filter(isStore).sort(),
+      ).toEqual(["lock.sqlite", "log.sqlite"])
     }),
   )
 
@@ -102,18 +123,41 @@ const defaultLedgerDir = () =>
       mkdirSync(`${home}/.tarlatan`)
       writeConfig(layout, Record.remove(configOf(layout), "ledgerDir"))
       yield* openedSession(layout, { env: { HOME: home } })
-      yield* succeeded(layout, ["implement", "--waive"], { env: { HOME: home } })
-      expect(yield* Effect.map(ledgerRowsAt(`${home}/.tarlatan/ledger.sqlite`), (rows) => rows.filter(Schema.is(Grant)).length)).toBe(1)
+      yield* succeeded(layout, ["implement", "--waive"], {
+        env: { HOME: home },
+      })
+      expect(
+        yield* Effect.map(
+          ledgerRowsAt(`${home}/.tarlatan/ledger.sqlite`),
+          (rows) => rows.filter(Schema.is(Grant)).length,
+        ),
+      ).toBe(1)
       expect(existsSync(ledgerPath(layout))).toBe(false)
     }),
   )
 
 describe("the shared ledger in production", () => {
-  it.effect("two projects' state directories share one ledger and keep their own log and lock", sharedLedger, endToEndMillis)
-  it.effect("without ledgerDir, the ledger is ~/.tarlatan/ledger.sqlite", defaultLedgerDir, endToEndMillis)
+  it.effect(
+    "two projects' state directories share one ledger and keep their own log and lock",
+    sharedLedger,
+    endToEndMillis,
+  )
+  it.effect(
+    "without ledgerDir, the ledger is ~/.tarlatan/ledger.sqlite",
+    defaultLedgerDir,
+    endToEndMillis,
+  )
 })
 
 describe("grant estimates in production", () => {
-  it.effect("implement and correct reserve 15 points in each Claude window; review in none", everyRoleAtFifteen, endToEndMillis)
-  it.effect("a configuration naming estimates is refused", estimatesRefused, endToEndMillis)
+  it.effect(
+    "implement and correct reserve 15 points in each Claude window; review in none",
+    everyRoleAtFifteen,
+    endToEndMillis,
+  )
+  it.effect(
+    "a configuration naming estimates is refused",
+    estimatesRefused,
+    endToEndMillis,
+  )
 })

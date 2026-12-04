@@ -20,11 +20,14 @@ import { strictUtf8 } from "./strict-utf8.ts"
  * UTF-8 once it is whole; a line that is not UTF-8 is an
  * {@link UndecodableLine}. A last line with no end is still a line.
  */
-export const stdoutLines = <E>(chunks: Stream.Stream<Uint8Array, E>): Stream.Stream<StdoutLine, E> =>
+export const stdoutLines = <E>(
+  chunks: Stream.Stream<Uint8Array, E>,
+): Stream.Stream<StdoutLine, E> =>
   chunks.pipe(Stream.map(byteText), Stream.splitLines, Stream.map(decodedLine))
 
 /** The bytes of a chunk as byte text: one character per byte, with the byte's code. */
-const byteText = (chunk: Uint8Array): string => Array.from(chunk, byteCharacter).join("")
+const byteText = (chunk: Uint8Array): string =>
+  Array.from(chunk, byteCharacter).join("")
 
 /** The character whose code is `byte`. */
 const byteCharacter = (byte: number): string => String.fromCharCode(byte)
@@ -36,7 +39,8 @@ const characterByte = (character: string): number => character.charCodeAt(0)
 const decodedLine = (line: string): StdoutLine => {
   const bytes = Uint8Array.from(line, characterByte)
   return Option.match(strictUtf8(bytes), {
-    onNone: () => Result.fail(new UndecodableLine({ byteLength: bytes.byteLength })),
+    onNone: () =>
+      Result.fail(new UndecodableLine({ byteLength: bytes.byteLength })),
     onSome: Result.succeed,
   })
 }

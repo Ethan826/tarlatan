@@ -8,7 +8,15 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { spawnSync } from "node:child_process"
-import { chmodSync, existsSync, lstatSync, mkdirSync, readdirSync, symlinkSync, writeFileSync } from "node:fs"
+import {
+  chmodSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readdirSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs"
 import { Clients } from "../../src/domain/clients.ts"
 import { codexHomePaths } from "../../src/program/codex-home.ts"
 import {
@@ -45,7 +53,10 @@ const stickyPrivateMode = "1700"
  * which macOS refuses when the directory's group is not the user's.
  */
 const withStickyBit = (path: string) => {
-  expect(spawnSync("/bin/chmod", [stickyPrivateMode, path], { encoding: "utf8" }).status).toBe(0)
+  expect(
+    spawnSync("/bin/chmod", [stickyPrivateMode, path], { encoding: "utf8" })
+      .status,
+  ).toBe(0)
   return fullModeOf(path)
 }
 
@@ -58,7 +69,9 @@ const refusesLinkedCodex = (stateDir: string) =>
     writeFileSync(`${ownerCodex}/auth.json`, standInLogin)
     removed(paths.codexHome)
     symlinkSync(ownerCodex, paths.codexHome)
-    expect(yield* refusalOf(paths)).toEqual(linkReasons("codex/", paths.codexHome))
+    expect(yield* refusalOf(paths)).toEqual(
+      linkReasons("codex/", paths.codexHome),
+    )
     expect(lstatSync(paths.codexHome).isSymbolicLink()).toBe(true)
     expect(namesIn(ownerCodex)).toEqual(["auth.json", "config.toml"])
   })
@@ -100,7 +113,9 @@ const refusesSpecialBit = (stateDir: string) =>
     expect(mode).not.toBe(privateMode)
     expect(mode).toBe(privateMode | stickyBit)
     expect(modeOf(paths.codexHome)).toBe(privateMode)
-    expect(yield* refusalOf(paths)).toEqual([`codex/ has mode ${mode.toString(octal)}, not 700`])
+    expect(yield* refusalOf(paths)).toEqual([
+      `codex/ has mode ${mode.toString(octal)}, not 700`,
+    ])
     expect(fullModeOf(paths.codexHome)).toBe(mode)
   })
 
@@ -113,45 +128,68 @@ const refusesUnsafeBesideMissing = (stateDir: string) =>
     removed(paths.codexHome)
     symlinkSync(ownerCodex, paths.codexHome)
     removed(paths.home)
-    expect(yield* refusalOf(paths)).toEqual(linkReasons("codex/", paths.codexHome))
+    expect(yield* refusalOf(paths)).toEqual(
+      linkReasons("codex/", paths.codexHome),
+    )
     expect(existsSync(paths.home)).toBe(false)
     expect(namesIn(paths.root)).toEqual([Clients.Codex])
     expect(namesIn(ownerCodex)).toEqual(["auth.json"])
   })
 
 /** A home holding the forbidden entry `planted`, a directory or a file, is refused and the entry stays. */
-const refusesPlanted = (planted: string, directory: boolean) => (stateDir: string) =>
-  Effect.gen(function* () {
-    const paths = plantedCodexLogin(stateDir)
-    const path = `${paths.root}/${planted}`
-    if (directory) mkdirSync(path)
-    else writeFileSync(path, "planted\n")
-    expect(yield* refusalOf(paths)).toEqual([`holds ${planted}, which the reviewer would load`])
-    expect(existsSync(path)).toBe(true)
-  })
+const refusesPlanted =
+  (planted: string, directory: boolean) => (stateDir: string) =>
+    Effect.gen(function* () {
+      const paths = plantedCodexLogin(stateDir)
+      const path = `${paths.root}/${planted}`
+      if (directory) mkdirSync(path)
+      else writeFileSync(path, "planted\n")
+      expect(yield* refusalOf(paths)).toEqual([
+        `holds ${planted}, which the reviewer would load`,
+      ])
+      expect(existsSync(path)).toBe(true)
+    })
 
 const refusesPlantedUserSkill = (stateDir: string) =>
   Effect.gen(function* () {
     const paths = plantedCodexLogin(stateDir)
     const skill = `${paths.home}/.agents/skills/user-skill`
-    for (const path of [`${paths.home}/.agents`, `${paths.home}/.agents/skills`, skill]) mkdirSync(path)
+    for (const path of [
+      `${paths.home}/.agents`,
+      `${paths.home}/.agents/skills`,
+      skill,
+    ])
+      mkdirSync(path)
     writeFileSync(`${skill}/SKILL.md`, "---\nname: user-skill\n---\n")
-    expect(yield* refusalOf(paths)).toEqual(["holds home/.agents, which the reviewer would load"])
+    expect(yield* refusalOf(paths)).toEqual([
+      "holds home/.agents, which the reviewer would load",
+    ])
     expect(existsSync(`${skill}/SKILL.md`)).toBe(true)
   })
 
 describe("preparedCodexHome", () => {
-  it.effect("refuses a codex/ linked to the owner's ~/.codex, naming nothing in its target, and touches neither", () =>
-    inStateDir(refusesLinkedCodex),
+  it.effect(
+    "refuses a codex/ linked to the owner's ~/.codex, naming nothing in its target, and touches neither",
+    () => inStateDir(refusesLinkedCodex),
   )
-  it.effect("refuses a linked home/ and looks for nothing in its target", () => inStateDir(refusesLinkedHome))
-  it.effect("refuses a linked codex-home and creates nothing in its target", () => inStateDir(refusesLinkedRoot))
-  it.effect("refuses a subdirectory at 0755 and leaves its mode as it was", () => inStateDir(refusesOpenMode))
-  it.effect("refuses a subdirectory at 0700 with a special bit, whose permission bits alone read 0700", () =>
-    inStateDir(refusesSpecialBit),
+  it.effect("refuses a linked home/ and looks for nothing in its target", () =>
+    inStateDir(refusesLinkedHome),
   )
-  it.effect("refuses a linked codex/ beside a missing home/ without creating home/", () =>
-    inStateDir(refusesUnsafeBesideMissing),
+  it.effect(
+    "refuses a linked codex-home and creates nothing in its target",
+    () => inStateDir(refusesLinkedRoot),
+  )
+  it.effect(
+    "refuses a subdirectory at 0755 and leaves its mode as it was",
+    () => inStateDir(refusesOpenMode),
+  )
+  it.effect(
+    "refuses a subdirectory at 0700 with a special bit, whose permission bits alone read 0700",
+    () => inStateDir(refusesSpecialBit),
+  )
+  it.effect(
+    "refuses a linked codex/ beside a missing home/ without creating home/",
+    () => inStateDir(refusesUnsafeBesideMissing),
   )
   it.effect.each([
     { planted: "codex/AGENTS.md", directory: false },
@@ -160,8 +198,11 @@ describe("preparedCodexHome", () => {
     { planted: "codex/skills", directory: true },
     { planted: "home/.agents", directory: true },
     { planted: "home/.codex", directory: true },
-  ])("refuses a home holding $planted and leaves it there", ({ planted, directory }) =>
-    inStateDir(refusesPlanted(planted, directory)),
+  ])(
+    "refuses a home holding $planted and leaves it there",
+    ({ planted, directory }) => inStateDir(refusesPlanted(planted, directory)),
   )
-  it.effect("refuses a planted home/.agents/skills/ skill", () => inStateDir(refusesPlantedUserSkill))
+  it.effect("refuses a planted home/.agents/skills/ skill", () =>
+    inStateDir(refusesPlantedUserSkill),
+  )
 })

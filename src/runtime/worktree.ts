@@ -59,7 +59,12 @@ const endOfOptions = "--"
  * The listing command for the startup check: porcelain, NUL-terminated
  * (owner ruling 4 on B11a), so a path holding a newline stays one value.
  */
-export const worktreeListArgs = ["worktree", "list", "--porcelain", "-z"] as const
+export const worktreeListArgs = [
+  "worktree",
+  "list",
+  "--porcelain",
+  "-z",
+] as const
 
 /**
  * The single-value `rev-parse` reads, one command each so no value is
@@ -80,7 +85,10 @@ export const revParseArgs = {
  * refs/heads/<branch>`, which exits 0 when the ref exists and 1 when not.
  */
 export const branchProbeArgs = (branch: string): ReadonlyArray<string> => [
-  "rev-parse", "--verify", "--quiet", localBranchRef(branch),
+  "rev-parse",
+  "--verify",
+  "--quiet",
+  localBranchRef(branch),
 ]
 
 /** The raw stdout of `git rev-parse HEAD` in the owner's checkout. */
@@ -92,17 +100,22 @@ export const readOwnerHeadWith = (run: RunGit) => (ownerCheckout: string) =>
  * in the owner's checkout, where the attribute check reads
  * `info/attributes` before the worktree exists (plan B11c).
  */
-export const readOwnerCommonDirWith = (run: RunGit) => (ownerCheckout: string) =>
-  succeeded(run, ownerCheckout, revParseArgs.commonDir)
+export const readOwnerCommonDirWith =
+  (run: RunGit) => (ownerCheckout: string) =>
+    succeeded(run, ownerCheckout, revParseArgs.commonDir)
 
 /**
  * Runs the branch probe ({@link branchProbeArgs}) in the owner's checkout
  * and reports its output and exit code, whatever the exit code.
  */
-export const probeBranchWith = (run: RunGit) => (ownerCheckout: string, branch: string) => {
-  const args = branchProbeArgs(branch)
-  return Effect.map(run(ownerCheckout, args), (output): GitRun => ({ args, ...output }))
-}
+export const probeBranchWith =
+  (run: RunGit) => (ownerCheckout: string, branch: string) => {
+    const args = branchProbeArgs(branch)
+    return Effect.map(run(ownerCheckout, args), (output): GitRun => ({
+      args,
+      ...output,
+    }))
+  }
 
 /**
  * Runs `git worktree add --lock --reason tarlatan -b <branch> -- <path>
@@ -111,8 +124,9 @@ export const probeBranchWith = (run: RunGit) => (ownerCheckout: string, branch: 
  * exit fails with {@link GitCommandFailed} keeping args, exit code and
  * stderr. Nothing is checked first and nothing is cleaned up.
  */
-export const addWorktreeWith = (run: RunGit) => (ownerCheckout: string, addition: WorktreeAddition) =>
-  Effect.asVoid(succeeded(run, ownerCheckout, worktreeAddArgs(addition)))
+export const addWorktreeWith =
+  (run: RunGit) => (ownerCheckout: string, addition: WorktreeAddition) =>
+    Effect.asVoid(succeeded(run, ownerCheckout, worktreeAddArgs(addition)))
 
 /**
  * Takes the raw reads of {@link AddedReads} at `path`: its `realpath`,
@@ -143,12 +157,24 @@ const succeeded = (run: RunGit, cwd: string, args: ReadonlyArray<string>) =>
     output.exitCode === 0
       ? Effect.succeed(output.stdout)
       : Effect.fail(
-          new GitCommandFailed({ args, exitCode: Option.some(output.exitCode), stderr: output.stderr }),
+          new GitCommandFailed({
+            args,
+            exitCode: Option.some(output.exitCode),
+            stderr: output.stderr,
+          }),
         ),
   )
 
 /** The args of `git worktree add`, with `--` before the positional path and base. */
 const worktreeAddArgs = (addition: WorktreeAddition): ReadonlyArray<string> => [
-  "worktree", "add", "--lock", "--reason", lockReason, "-b", addition.branch,
-  endOfOptions, addition.path, addition.base,
+  "worktree",
+  "add",
+  "--lock",
+  "--reason",
+  lockReason,
+  "-b",
+  addition.branch,
+  endOfOptions,
+  addition.path,
+  addition.base,
 ]

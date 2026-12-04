@@ -26,14 +26,21 @@ export interface GrantRoundsOptions {
  * note the event's schema refuses fails as a defect when the event is
  * built, before anything is appended.
  */
-export const grantRounds = (context: SessionContext, options: GrantRoundsOptions) =>
+export const grantRounds = (
+  context: SessionContext,
+  options: GrantRoundsOptions,
+) =>
   Effect.scoped(
     Effect.gen(function* () {
       const { capabilities } = context
       yield* capabilities.lock
       const read = yield* readLog(capabilities.log)
       const { state } = foldSession(read.events)
-      yield* requireAllowed(new GrantRounds({ count: options.count }), state, ownerChecks(false, []))
+      yield* requireAllowed(
+        new GrantRounds({ count: options.count }),
+        state,
+        ownerChecks(false, []),
+      )
       const session = yield* Effect.fromOption(openSessionOf(state))
       const granted = new RoundsGranted({
         sessionId: session.opened.sessionId,

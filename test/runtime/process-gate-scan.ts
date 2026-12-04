@@ -81,9 +81,16 @@ export const entryMembers: Readonly<Record<string, ReadonlyArray<string>>> = {
 }
 
 /** The `process` members the module at `path` may use; none for a path the table does not name. */
-const membersAt = (path: string): ReadonlyArray<string> => entryMembers[path] ?? []
+const membersAt = (path: string): ReadonlyArray<string> =>
+  entryMembers[path] ?? []
 
-const processModules = ["node:child_process", "child_process", "node:cluster", "cluster", "bun"]
+const processModules = [
+  "node:child_process",
+  "child_process",
+  "node:cluster",
+  "cluster",
+  "bun",
+]
 
 /**
  * The process modules each module may import, by path. git.ts keeps the
@@ -95,16 +102,20 @@ const processModules = ["node:child_process", "child_process", "node:cluster", "
  */
 const importPolicy: Readonly<Record<string, ReadonlyArray<string>>> = {
   [gitModule]: processModules,
-  ...Object.fromEntries(clientStarters.map((path) => [path, ["node:child_process"]])),
+  ...Object.fromEntries(
+    clientStarters.map((path) => [path, ["node:child_process"]]),
+  ),
 }
 
 /** The process modules the module at `path` may import; none for a path the policy does not name. */
-const permittedImports = (path: string): ReadonlyArray<string> => importPolicy[path] ?? []
+const permittedImports = (path: string): ReadonlyArray<string> =>
+  importPolicy[path] ?? []
 
 const processGlobals = ["Bun", "process"]
 
 /** Whether a variable declaration list is `const` or `var`: not `let`, `using` or `await using`. */
-const isConstOrVar = (list: ts.VariableDeclarationList) => (list.flags & (ts.NodeFlags.Let | ts.NodeFlags.Using)) === 0
+const isConstOrVar = (list: ts.VariableDeclarationList) =>
+  (list.flags & (ts.NodeFlags.Let | ts.NodeFlags.Using)) === 0
 
 /**
  * Whether an identifier is the name of an ambient `declare const` or
@@ -116,23 +127,28 @@ const isConstOrVar = (list: ts.VariableDeclarationList) => (list.flags & (ts.Nod
  */
 const isAmbientDeclarationName = (node: ts.Identifier) => {
   const declaration = node.parent
-  if (!ts.isVariableDeclaration(declaration) || declaration.name !== node) return false
+  if (!ts.isVariableDeclaration(declaration) || declaration.name !== node)
+    return false
   const list = declaration.parent
   const statement = list.parent
   return (
     ts.isVariableDeclarationList(list) &&
     isConstOrVar(list) &&
     ts.isVariableStatement(statement) &&
-    (statement.modifiers ?? []).some((modifier) => modifier.kind === ts.SyntaxKind.DeclareKeyword)
+    (statement.modifiers ?? []).some(
+      (modifier) => modifier.kind === ts.SyntaxKind.DeclareKeyword,
+    )
   )
 }
 
 /** Whether an identifier is a reference to a global, not a property name or declaration. */
 const isGlobalReference = (node: ts.Identifier) => {
   const parent = node.parent
-  if (ts.isPropertyAccessExpression(parent) && parent.name === node) return false
+  if (ts.isPropertyAccessExpression(parent) && parent.name === node)
+    return false
   if (ts.isPropertyAssignment(parent) && parent.name === node) return false
-  if (ts.isImportSpecifier(parent) || ts.isPropertySignature(parent)) return false
+  if (ts.isImportSpecifier(parent) || ts.isPropertySignature(parent))
+    return false
   if (isAmbientDeclarationName(node)) return false
   return processGlobals.includes(node.text)
 }
@@ -143,7 +159,10 @@ const isGlobalReference = (node: ts.Identifier) => {
  * `process["argv"]`, `process` passed on whole and any other member are
  * not.
  */
-const isPermittedMember = (node: ts.Identifier, members: ReadonlyArray<string>) => {
+const isPermittedMember = (
+  node: ts.Identifier,
+  members: ReadonlyArray<string>,
+) => {
   const parent = node.parent
   return (
     node.text === "process" &&
@@ -154,7 +173,12 @@ const isPermittedMember = (node: ts.Identifier, members: ReadonlyArray<string>) 
 
 /** Every node of a parsed module, depth first. */
 const nodesOf = (text: string): ReadonlyArray<ts.Node> => {
-  const file = ts.createSourceFile("module.ts", text, ts.ScriptTarget.ES2022, true)
+  const file = ts.createSourceFile(
+    "module.ts",
+    text,
+    ts.ScriptTarget.ES2022,
+    true,
+  )
   const found: Array<ts.Node> = []
   const visit = (node: ts.Node): void => {
     found.push(node)
@@ -173,9 +197,15 @@ const parseFindings = (text: string): ReadonlyArray<string> =>
   (
     ts.transpileModule(text, {
       reportDiagnostics: true,
-      compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
+      compilerOptions: {
+        target: ts.ScriptTarget.ES2022,
+        module: ts.ModuleKind.ESNext,
+      },
     }).diagnostics ?? []
-  ).map((diagnostic) => `does not parse: ${ts.flattenDiagnosticMessageText(diagnostic.messageText, " ")}`)
+  ).map(
+    (diagnostic) =>
+      `does not parse: ${ts.flattenDiagnosticMessageText(diagnostic.messageText, " ")}`,
+  )
 
 /**
  * What a module does that the gate forbids: a syntax error, a process
@@ -197,17 +227,23 @@ export const processFindings = (
   ...parseFindings(text),
   ...nodesOf(text).flatMap((node) => [
     ...importedBy(node)
-      .filter((name) => processModules.includes(name) && !permitted.includes(name))
+      .filter(
+        (name) => processModules.includes(name) && !permitted.includes(name),
+      )
       .map((name) => `imports ${name}`),
     ...bindingFindings(node, permitted),
     ...memberFindings(node),
     ...spawnNameFindings(node),
-    ...(ts.isIdentifier(node) && isGlobalReference(node) && !isPermittedMember(node, members)
+    ...(ts.isIdentifier(node) &&
+    isGlobalReference(node) &&
+    !isPermittedMember(node, members)
       ? [`references ${node.text}`]
       : []),
     ...(importsExecFile(node) ? ["imports execFile"] : []),
     ...(ts.isCallExpression(node) ? callFindings(node) : []),
-    ...(ts.isCallExpression(node) && !mayRunGit && runsGit(node) ? ["runs git outside git.ts"] : []),
+    ...(ts.isCallExpression(node) && !mayRunGit && runsGit(node)
+      ? ["runs git outside git.ts"]
+      : []),
   ]),
 ]
 
@@ -231,25 +267,42 @@ const isNonEmptyEnvironment = (property: ts.ObjectLiteralElementLike) =>
 const passesNonEmptyEnvironment = (node: ts.CallExpression) => {
   const options = optionsOf(node)
   if (options.length === 0) return true
-  return options.some((written) => written.properties.some(isNonEmptyEnvironment))
+  return options.some((written) =>
+    written.properties.some(isNonEmptyEnvironment),
+  )
 }
 
 /** The removal module's own rule: every process call passes `env: {}` (dogfood-11 ruling 8). */
 const emptyEnvironmentFindings = (text: string): ReadonlyArray<string> =>
   nodesOf(text).flatMap((node) =>
-    ts.isCallExpression(node) && processCallName(node).length > 0 && passesNonEmptyEnvironment(node)
-      ? processCallName(node).map((name) => `${name} with an environment other than {}`)
+    ts.isCallExpression(node) &&
+    processCallName(node).length > 0 &&
+    passesNonEmptyEnvironment(node)
+      ? processCallName(node).map(
+          (name) => `${name} with an environment other than {}`,
+        )
       : [],
   )
 
 /** What the module at `path` does that the gate forbids, under that path's own rules. */
-export const findingsAt = (path: string, text: string): ReadonlyArray<string> => [
-  ...processFindings(text, permittedImports(path), path === gitModule, membersAt(path)),
+export const findingsAt = (
+  path: string,
+  text: string,
+): ReadonlyArray<string> => [
+  ...processFindings(
+    text,
+    permittedImports(path),
+    path === gitModule,
+    membersAt(path),
+  ),
   ...(path === removeTreeModule ? emptyEnvironmentFindings(text) : []),
 ]
 
 /** The number of calls named `name` in a module. */
 export const callsNamed = (name: string, text: string) =>
   nodesOf(text).filter(
-    (node) => ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === name,
+    (node) =>
+      ts.isCallExpression(node) &&
+      ts.isIdentifier(node.expression) &&
+      node.expression.text === name,
   ).length

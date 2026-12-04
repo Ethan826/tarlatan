@@ -5,7 +5,14 @@
 // client v0.2.1's settings bytes, argv and environment.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Exit, Option, Result, Schema } from "effect"
-import { existsSync, readdirSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from "node:fs"
+import {
+  existsSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs"
 import { SnapshotTaken } from "../../src/domain/events.ts"
 import { claudeEditingArgv } from "../../src/domain/profiles.ts"
 import {
@@ -18,13 +25,34 @@ import {
 import { TestCommandRefused } from "../../src/format/claude-test-settings.ts"
 import { clientEnvironment } from "../../src/features/client-environment.ts"
 import { correctBrief, implementBrief } from "../../src/format/brief.ts"
-import { claudeEditingSettings, ProfilePathUnsafe } from "../../src/format/claude-settings.ts"
+import {
+  claudeEditingSettings,
+  ProfilePathUnsafe,
+} from "../../src/format/claude-settings.ts"
 import { implement } from "../../src/program/implement.ts"
 import { type AttemptStop, isRefusal } from "../../src/program/waiver-expiry.ts"
-import { maxVersionBytes, readVersionWith } from "../../src/runtime/client-version.ts"
-import { cleanRecord, loudBin, loudExit, loudMillis, recorded } from "../runtime/loud-child.ts"
-import { afterFindings, correctedFrom, eventsWhere, ownerFindings } from "./handoff-steps.ts"
-import { type Harness, repositoryHarnessMillis, withHarness } from "./session-harness.ts"
+import {
+  maxVersionBytes,
+  readVersionWith,
+} from "../../src/runtime/client-version.ts"
+import {
+  cleanRecord,
+  loudBin,
+  loudExit,
+  loudMillis,
+  recorded,
+} from "../runtime/loud-child.ts"
+import {
+  afterFindings,
+  correctedFrom,
+  eventsWhere,
+  ownerFindings,
+} from "./handoff-steps.ts"
+import {
+  type Harness,
+  repositoryHarnessMillis,
+  withHarness,
+} from "./session-harness.ts"
 import { intendedOf, opened } from "./session-steps.ts"
 import {
   directory,
@@ -38,21 +66,34 @@ import {
   versionAnswering,
   withTestCommands,
 } from "./test-launch-fixtures.ts"
-import { v021ClientEnvironment, v021EditingArgv, v021ImplementBrief, v021Settings } from "./v021-launch-goldens.ts"
+import {
+  v021ClientEnvironment,
+  v021EditingArgv,
+  v021ImplementBrief,
+  v021Settings,
+} from "./v021-launch-goldens.ts"
 
 /** Runs `implement` over the harness with test commands, and returns how it ended. */
 const implementWith = (harness: Harness, options: TestOptions) =>
   Effect.gen(function* () {
     yield* opened(harness)
-    return yield* Effect.exit(implement(testContext(harness, options), { waive: false }))
+    return yield* Effect.exit(
+      implement(testContext(harness, options), { waive: false }),
+    )
   })
 
 /** The typed failure an exit holds, if any. */
-const failureOf = (exit: Exit.Exit<unknown, unknown>): Option.Option<unknown> =>
+const failureOf = (
+  exit: Exit.Exit<unknown, unknown>,
+): Option.Option<unknown> =>
   Exit.isFailure(exit) ? Exit.findErrorOption(exit) : Option.none()
 
 /** Requires that `exit` failed with exactly `expected`, that it is a refusal, and that no client was launched. */
-const refusedWith = (harness: Harness, exit: Exit.Exit<unknown, unknown>, expected: AttemptStop) => {
+const refusedWith = (
+  harness: Harness,
+  exit: Exit.Exit<unknown, unknown>,
+  expected: AttemptStop,
+) => {
   expect(failureOf(exit)).toEqual(Option.some(expected))
   expect(isRefusal(expected)).toBe(true)
   expect(harness.client.launches).toEqual([])
@@ -68,7 +109,9 @@ const plantedScript = (root: string) => {
 }
 
 /** A program that names no file, a file that is not executable, a directory, and a path found only from tarlatan's own directory. */
-const missingPrograms: ReadonlyArray<readonly [string, (dir: string) => string]> = [
+const missingPrograms: ReadonlyArray<
+  readonly [string, (dir: string) => string]
+> = [
   ["a program on no PATH directory", () => "no-such-program-tarlatan"],
   [
     "a file that is not executable",
@@ -78,30 +121,55 @@ const missingPrograms: ReadonlyArray<readonly [string, (dir: string) => string]>
     },
   ],
   ["a directory", (dir) => directory(`${dir}/a-directory`)],
-  ["a relative program found only from tarlatan's own directory", () => "node_modules/.bin/tsc"],
+  [
+    "a relative program found only from tarlatan's own directory",
+    () => "node_modules/.bin/tsc",
+  ],
 ]
 
 /** `implement` with one command whose program `programOf` gives is refused before any process starts. */
-const refusesProgram = (programOf: (dir: string) => string) => (harness: Harness) =>
-  Effect.gen(function* () {
-    const program = programOf(harness.dir)
-    const exit = yield* implementWith(harness, { commands: [shCommand({ command: [program] })], version: neverCalled })
-    refusedWith(harness, exit, new TestProgramMissing({ command: "unit", program }))
-  })
+const refusesProgram =
+  (programOf: (dir: string) => string) => (harness: Harness) =>
+    Effect.gen(function* () {
+      const program = programOf(harness.dir)
+      const exit = yield* implementWith(harness, {
+        commands: [shCommand({ command: [program] })],
+        version: neverCalled,
+      })
+      refusedWith(
+        harness,
+        exit,
+        new TestProgramMissing({ command: "unit", program }),
+      )
+    })
 
 const passesPresentPrograms = (harness: Harness) =>
   Effect.gen(function* () {
     directory(harness.worktree.path)
     directory(`${harness.worktree.path}/bin`)
     executable(`${harness.worktree.path}/bin/run`)
-    const commands = [shCommand(), shCommand({ name: "local", command: ["bin/run"] }), shCommand({ name: "named", command: ["sh"] })]
-    const exit = yield* implementWith(harness, { commands, version: versionAnswering("v25.9.0\n") })
+    const commands = [
+      shCommand(),
+      shCommand({ name: "local", command: ["bin/run"] }),
+      shCommand({ name: "named", command: ["sh"] }),
+    ]
+    const exit = yield* implementWith(harness, {
+      commands,
+      version: versionAnswering("v25.9.0\n"),
+    })
     const node = realpathSync(`${harness.dir}/bin/node`)
-    refusedWith(harness, exit, new NodeUnusable({ reason: `${node} --version printed v25.9.0, not Node 26 or later` }))
+    refusedWith(
+      harness,
+      exit,
+      new NodeUnusable({
+        reason: `${node} --version printed v25.9.0, not Node 26 or later`,
+      }),
+    )
   })
 
 /** A PATH whose first entry is relative, `node_modules/.bin`, before the stand-in `node`'s directory. */
-const relativeFirstPath = (layout: TestLayout) => `node_modules/.bin:${layout.bin}:/usr/bin:/bin`
+const relativeFirstPath = (layout: TestLayout) =>
+  `node_modules/.bin:${layout.bin}:/usr/bin:/bin`
 
 /**
  * A bare program found through a relative PATH entry resolved from the
@@ -110,12 +178,24 @@ const relativeFirstPath = (layout: TestLayout) => `node_modules/.bin:${layout.bi
  */
 const passesRelativePathEntry = (harness: Harness) =>
   Effect.gen(function* () {
-    const binDirectory = directory(`${directory(`${directory(harness.worktree.path)}/node_modules`)}/.bin`)
+    const binDirectory = directory(
+      `${directory(`${directory(harness.worktree.path)}/node_modules`)}/.bin`,
+    )
     executable(`${binDirectory}/vitest`)
     const commands = [shCommand({ command: ["vitest"] })]
-    const exit = yield* implementWith(harness, { commands, path: relativeFirstPath, version: versionAnswering("v25.9.0\n") })
+    const exit = yield* implementWith(harness, {
+      commands,
+      path: relativeFirstPath,
+      version: versionAnswering("v25.9.0\n"),
+    })
     const node = realpathSync(`${harness.dir}/bin/node`)
-    refusedWith(harness, exit, new NodeUnusable({ reason: `${node} --version printed v25.9.0, not Node 26 or later` }))
+    refusedWith(
+      harness,
+      exit,
+      new NodeUnusable({
+        reason: `${node} --version printed v25.9.0, not Node 26 or later`,
+      }),
+    )
   })
 
 /**
@@ -127,29 +207,50 @@ const refusesRelativePathEntryFromTarlatan = (harness: Harness) =>
   Effect.gen(function* () {
     expect(existsSync("node_modules/.bin/tsc")).toBe(true)
     const commands = [shCommand({ command: ["tsc"] })]
-    const exit = yield* implementWith(harness, { commands, path: relativeFirstPath, version: neverCalled })
-    refusedWith(harness, exit, new TestProgramMissing({ command: "unit", program: "tsc" }))
+    const exit = yield* implementWith(harness, {
+      commands,
+      path: relativeFirstPath,
+      version: neverCalled,
+    })
+    refusedWith(
+      harness,
+      exit,
+      new TestProgramMissing({ command: "unit", program: "tsc" }),
+    )
   })
 
 /** `correct` with one command whose program `programOf` gives is refused before any process starts (review finding F9). */
-const refusesCorrect = (programOf: (dir: string) => string) => (harness: Harness) =>
-  Effect.gen(function* () {
-    yield* afterFindings(harness)
-    const findings = yield* ownerFindings(harness)
-    const launches = harness.client.launches.length
-    const program = programOf(harness.dir)
-    const tested = withTestCommands(harness, { commands: [shCommand({ command: [program] })], version: neverCalled })
-    const exit = yield* Effect.exit(correctedFrom(tested, findings))
-    const expected = new TestProgramMissing({ command: "unit", program })
-    expect(failureOf(exit)).toEqual(Option.some(expected))
-    expect(isRefusal(expected)).toBe(true)
-    expect(harness.client.launches.length).toBe(launches)
-  })
+const refusesCorrect =
+  (programOf: (dir: string) => string) => (harness: Harness) =>
+    Effect.gen(function* () {
+      yield* afterFindings(harness)
+      const findings = yield* ownerFindings(harness)
+      const launches = harness.client.launches.length
+      const program = programOf(harness.dir)
+      const tested = withTestCommands(harness, {
+        commands: [shCommand({ command: [program] })],
+        version: neverCalled,
+      })
+      const exit = yield* Effect.exit(correctedFrom(tested, findings))
+      const expected = new TestProgramMissing({ command: "unit", program })
+      expect(failureOf(exit)).toEqual(Option.some(expected))
+      expect(isRefusal(expected)).toBe(true)
+      expect(harness.client.launches.length).toBe(launches)
+    })
 
 const refusesNoNode = (harness: Harness) =>
   Effect.gen(function* () {
-    const exit = yield* implementWith(harness, { path: () => "/nonexistent-tarlatan", version: neverCalled })
-    refusedWith(harness, exit, new NodeUnusable({ reason: "no node is on the client environment's PATH" }))
+    const exit = yield* implementWith(harness, {
+      path: () => "/nonexistent-tarlatan",
+      version: neverCalled,
+    })
+    refusedWith(
+      harness,
+      exit,
+      new NodeUnusable({
+        reason: "no node is on the client environment's PATH",
+      }),
+    )
   })
 
 /** A Node under the worktree is refused before it is run: the version read dies if called (review finding F1). */
@@ -157,9 +258,20 @@ const refusesNodeInWorktree = (harness: Harness) =>
   Effect.gen(function* () {
     const worktreeBin = directory(`${directory(harness.worktree.path)}/bin`)
     executable(`${worktreeBin}/node`)
-    const exit = yield* implementWith(harness, { path: () => worktreeBin, version: neverCalled })
+    const exit = yield* implementWith(harness, {
+      path: () => worktreeBin,
+      version: neverCalled,
+    })
     const path = realpathSync(`${worktreeBin}/node`)
-    refusedWith(harness, exit, new TestLaunchPathRefused({ role: "Node", path, reason: "lies in the worktree" }))
+    refusedWith(
+      harness,
+      exit,
+      new TestLaunchPathRefused({
+        role: "Node",
+        path,
+        reason: "lies in the worktree",
+      }),
+    )
   })
 
 /** macOS's alias of the root volume's firmlinked directories. */
@@ -174,13 +286,24 @@ const dataVolume = "/System/Volumes/Data"
  */
 const refusesNodeInWorktreeByDataAlias = (harness: Harness) =>
   Effect.gen(function* () {
-    const worktreeBin = realpathSync(directory(`${directory(harness.worktree.path)}/bin`))
+    const worktreeBin = realpathSync(
+      directory(`${directory(harness.worktree.path)}/bin`),
+    )
     executable(`${worktreeBin}/node`)
     const aliasBin = `${dataVolume}${worktreeBin}`
-    const exit = yield* implementWith(harness, { path: () => aliasBin, version: neverCalled })
+    const exit = yield* implementWith(harness, {
+      path: () => aliasBin,
+      version: neverCalled,
+    })
     const expected = existsSync(`${aliasBin}/node`)
-      ? new TestLaunchPathRefused({ role: "Node", path: `${aliasBin}/node`, reason: "lies in the worktree" })
-      : new NodeUnusable({ reason: "no node is on the client environment's PATH" })
+      ? new TestLaunchPathRefused({
+          role: "Node",
+          path: `${aliasBin}/node`,
+          reason: "lies in the worktree",
+        })
+      : new NodeUnusable({
+          reason: "no node is on the client environment's PATH",
+        })
     refusedWith(harness, exit, expected)
   })
 
@@ -193,9 +316,21 @@ const refusesRelativeNodeInWorktree = (harness: Harness) =>
   Effect.gen(function* () {
     const worktree = directory(harness.worktree.path)
     executable(`${directory(`${worktree}/bin`)}/node`)
-    const exit = yield* implementWith(harness, { path: () => "bin", workingDirectory: worktree, version: neverCalled })
+    const exit = yield* implementWith(harness, {
+      path: () => "bin",
+      workingDirectory: worktree,
+      version: neverCalled,
+    })
     const path = realpathSync(`${worktree}/bin/node`)
-    refusedWith(harness, exit, new TestLaunchPathRefused({ role: "Node", path, reason: "lies in the worktree" }))
+    refusedWith(
+      harness,
+      exit,
+      new TestLaunchPathRefused({
+        role: "Node",
+        path,
+        reason: "lies in the worktree",
+      }),
+    )
   })
 
 /**
@@ -211,11 +346,21 @@ const findsRelativeNodeFromWorkingDirectory = (harness: Harness) =>
   Effect.gen(function* () {
     const cwd = directory(`${harness.dir}/cwd`)
     executable(`${directory(`${directory(`${cwd}/tools`)}/bin`)}/node`)
-    const exit = yield* implementWith(harness, { path: () => "tools/bin", workingDirectory: cwd, version: versionAnswering("v25.0.0\n") })
+    const exit = yield* implementWith(harness, {
+      path: () => "tools/bin",
+      workingDirectory: cwd,
+      version: versionAnswering("v25.0.0\n"),
+    })
     const node = realpathSync(`${cwd}/tools/bin/node`)
     const expected = node.startsWith("/private/tmp/claude-")
-      ? new TestLaunchPathRefused({ role: "Node", path: node, reason: "lies in the client's default writable area" })
-      : new NodeUnusable({ reason: `${node} --version printed v25.0.0, not Node 26 or later` })
+      ? new TestLaunchPathRefused({
+          role: "Node",
+          path: node,
+          reason: "lies in the client's default writable area",
+        })
+      : new NodeUnusable({
+          reason: `${node} --version printed v25.0.0, not Node 26 or later`,
+        })
     refusedWith(harness, exit, expected)
   })
 
@@ -232,13 +377,20 @@ const refusesNodePastVersionBound = (harness: Harness) =>
   Effect.gen(function* () {
     const loud = directory(`${harness.dir}/loud`)
     const bin = loudBin(loud, "node", "stdout")
-    const version = readVersionWith({ cwd: harness.dir, env: { PATH: "/usr/bin:/bin" } })
+    const version = readVersionWith({
+      cwd: harness.dir,
+      env: { PATH: "/usr/bin:/bin" },
+    })
     const exit = yield* implementWith(harness, { path: () => bin, version })
     const node = realpathSync(`${bin}/node`)
     const inSandbox = node.startsWith("/private/tmp/claude-")
     const bound = `${node} printed more than the ${String(maxVersionBytes)} bytes kept and exited with code ${String(loudExit)}`
     const expected = inSandbox
-      ? new TestLaunchPathRefused({ role: "Node", path: node, reason: "lies in the client's default writable area" })
+      ? new TestLaunchPathRefused({
+          role: "Node",
+          path: node,
+          reason: "lies in the client's default writable area",
+        })
       : new NodeUnusable({ reason: `${node} --version did not run: ${bound}` })
     refusedWith(harness, exit, expected)
     expect(recorded(loud)).toBe(inSandbox ? "" : cleanRecord)
@@ -252,17 +404,40 @@ const refusesNodeInWritablePath = (harness: Harness) =>
     const cacheBin = directory(`${home}/.cache/bin`)
     executable(`${cacheBin}/node`)
     const commands = [shCommand({ writablePaths: [cacheBin] })]
-    const exit = yield* implementWith(harness, { commands, path: () => cacheBin, version: neverCalled })
+    const exit = yield* implementWith(harness, {
+      commands,
+      path: () => cacheBin,
+      version: neverCalled,
+    })
     const path = realpathSync(`${cacheBin}/node`)
-    refusedWith(harness, exit, new TestLaunchPathRefused({ role: "Node", path, reason: "lies in a path the sandbox may write" }))
+    refusedWith(
+      harness,
+      exit,
+      new TestLaunchPathRefused({
+        role: "Node",
+        path,
+        reason: "lies in a path the sandbox may write",
+      }),
+    )
   })
 
 const refusesScriptInWorktree = (harness: Harness) =>
   Effect.gen(function* () {
     const root = `${directory(harness.worktree.path)}/tl`
     const script = plantedScript(root)
-    const exit = yield* implementWith(harness, { tarlatanRoot: root, version: neverCalled })
-    refusedWith(harness, exit, new TestLaunchPathRefused({ role: "tl-test's script", path: script, reason: "lies in the worktree" }))
+    const exit = yield* implementWith(harness, {
+      tarlatanRoot: root,
+      version: neverCalled,
+    })
+    refusedWith(
+      harness,
+      exit,
+      new TestLaunchPathRefused({
+        role: "tl-test's script",
+        path: script,
+        reason: "lies in the worktree",
+      }),
+    )
   })
 
 const refusesLinkedCache = (harness: Harness) =>
@@ -272,9 +447,16 @@ const refusesLinkedCache = (harness: Harness) =>
     directory(`${home}/.claude`)
     symlinkSync(`${home}/.claude`, `${home}/.cache/hooks`)
     const commands = [shCommand({ writablePaths: [`${home}/.cache/hooks`] })]
-    const exit = yield* implementWith(harness, { commands, version: neverCalled })
+    const exit = yield* implementWith(harness, {
+      commands,
+      version: neverCalled,
+    })
     const reason = `has the real path ${realpathSync(`${home}/.claude`)}, which does not lie strictly under a cache root`
-    refusedWith(harness, exit, new WritablePathRefused({ path: `${home}/.cache/hooks`, reason }))
+    refusedWith(
+      harness,
+      exit,
+      new WritablePathRefused({ path: `${home}/.cache/hooks`, reason }),
+    )
   })
 
 /**
@@ -290,8 +472,15 @@ const refusesUnplainRealPathBeforeAdmission = (harness: Harness) =>
     directory(`${home}/.cache/b u n`)
     symlinkSync(`${home}/.cache/b u n`, `${home}/.cache/bun-link`)
     const commands = [shCommand({ writablePaths: [`${home}/.cache/bun-link`] })]
-    const exit = yield* implementWith(harness, { commands, version: neverCalled })
-    refusedWith(harness, exit, new ProfilePathUnsafe({ path: realpathSync(`${home}/.cache/b u n`) }))
+    const exit = yield* implementWith(harness, {
+      commands,
+      version: neverCalled,
+    })
+    refusedWith(
+      harness,
+      exit,
+      new ProfilePathUnsafe({ path: realpathSync(`${home}/.cache/b u n`) }),
+    )
     expect(yield* intendedOf(harness)).toEqual([])
     const state = testStateDir(harness)
     expect(existsSync(`${state}/tl-test.sh`)).toBe(false)
@@ -302,7 +491,13 @@ const refusesUnplainRealPathBeforeAdmission = (harness: Harness) =>
 /** The harness with a version read that dies if called: a launch without test commands looks up no Node. */
 const withoutNode = (harness: Harness): Harness => ({
   ...harness,
-  context: { ...harness.context, capabilities: { ...harness.context.capabilities, readNodeVersion: neverCalled } },
+  context: {
+    ...harness.context,
+    capabilities: {
+      ...harness.context.capabilities,
+      readNodeVersion: neverCalled,
+    },
+  },
 })
 
 /** Requires that no launcher, launch file or test-commands home was made, and that the settings file is v0.2.1's bytes. */
@@ -310,9 +505,17 @@ const nothingNewAndV021Settings = (harness: Harness) => {
   expect(existsSync(`${harness.dir}/tl-test.sh`)).toBe(false)
   expect(existsSync(`${harness.dir}/tl-test.json`)).toBe(false)
   expect(existsSync(`${harness.dir}/home`)).toBe(false)
-  expect(readdirSync(harness.dir).filter((name) => name.endsWith(".tl-test.json"))).toEqual([])
-  const identity = { path: harness.worktree.path, gitDir: harness.worktree.gitDir, commonDir: harness.worktree.commonDir }
-  expect(readFileSync(`${harness.dir}/claude-settings.json`, "utf8")).toBe(v021Settings(identity))
+  expect(
+    readdirSync(harness.dir).filter((name) => name.endsWith(".tl-test.json")),
+  ).toEqual([])
+  const identity = {
+    path: harness.worktree.path,
+    gitDir: harness.worktree.gitDir,
+    commonDir: harness.worktree.commonDir,
+  }
+  expect(readFileSync(`${harness.dir}/claude-settings.json`, "utf8")).toBe(
+    v021Settings(identity),
+  )
 }
 
 /**
@@ -326,15 +529,31 @@ const unchangedWithout = (harness: Harness) =>
     yield* opened(harness)
     yield* implement(withoutNode(harness).context, { waive: false })
     nothingNewAndV021Settings(harness)
-    const identity = { path: harness.worktree.path, gitDir: harness.worktree.gitDir, commonDir: harness.worktree.commonDir }
-    expect(Result.succeed(readFileSync(`${harness.dir}/claude-settings.json`, "utf8"))).toEqual(claudeEditingSettings(identity, []))
+    const identity = {
+      path: harness.worktree.path,
+      gitDir: harness.worktree.gitDir,
+      commonDir: harness.worktree.commonDir,
+    }
+    expect(
+      Result.succeed(
+        readFileSync(`${harness.dir}/claude-settings.json`, "utf8"),
+      ),
+    ).toEqual(claudeEditingSettings(identity, []))
     const [launch] = harness.client.launches
     const settingsFile = `${harness.dir}/claude-settings.json`
-    expect(launch?.argv).toEqual(v021EditingArgv(v021ImplementBrief, settingsFile))
+    expect(launch?.argv).toEqual(
+      v021EditingArgv(v021ImplementBrief, settingsFile),
+    )
     expect(launch?.env).toEqual(v021ClientEnvironment)
-    const brief = implementBrief({ task: "Add a greeting.\n", rulings: [], checkCommands: [] })
+    const brief = implementBrief({
+      task: "Add a greeting.\n",
+      rulings: [],
+      checkCommands: [],
+    })
     expect(launch?.argv).toEqual(claudeEditingArgv({ brief, settingsFile }))
-    expect(launch?.env).toEqual(clientEnvironment(harness.context.capabilities.parentEnvironment))
+    expect(launch?.env).toEqual(
+      clientEnvironment(harness.context.capabilities.parentEnvironment),
+    )
     expect(harness.warned).toEqual([])
   })
 
@@ -348,11 +567,21 @@ const unchangedWithout = (harness: Harness) =>
  */
 const unchangedCorrectWithout = (plain: Harness) =>
   Effect.gen(function* () {
-    const inherited = { PATH: "/usr/bin", HOME: "/home/owner", BASH_MAX_TIMEOUT_MS: "1000" }
+    const inherited = {
+      PATH: "/usr/bin",
+      HOME: "/home/owner",
+      BASH_MAX_TIMEOUT_MS: "1000",
+    }
     const base = withoutNode(plain)
     const harness = {
       ...base,
-      context: { ...base.context, capabilities: { ...base.context.capabilities, parentEnvironment: inherited } },
+      context: {
+        ...base.context,
+        capabilities: {
+          ...base.context.capabilities,
+          parentEnvironment: inherited,
+        },
+      },
     }
     yield* afterFindings(harness)
     const findingsFile = yield* ownerFindings(harness)
@@ -370,80 +599,113 @@ const unchangedCorrectWithout = (plain: Harness) =>
       checkCommands: [],
     })
     const corrector = harness.client.launches[2]
-    expect(corrector?.argv).toEqual(v021EditingArgv(brief, `${harness.dir}/claude-settings.json`))
+    expect(corrector?.argv).toEqual(
+      v021EditingArgv(brief, `${harness.dir}/claude-settings.json`),
+    )
     expect(corrector?.env).toEqual(inherited)
     expect(harness.warned).toEqual([])
   })
 
 describe("preflight (design 'Preflight'; ruling 7)", () => {
-  it.effect.each(missingPrograms)("refuses implement for %s, starting no process", ([, programOf]) =>
-    withHarness({}, refusesProgram(programOf)),
+  it.effect.each(missingPrograms)(
+    "refuses implement for %s, starting no process",
+    ([, programOf]) => withHarness({}, refusesProgram(programOf)),
   )
 
-  it.effect("passes programs that are there, a relative one from the worktree included, and reaches Node's check", () =>
-    withHarness({}, passesPresentPrograms),
+  it.effect(
+    "passes programs that are there, a relative one from the worktree included, and reaches Node's check",
+    () => withHarness({}, passesPresentPrograms),
   )
 
-  it.effect("finds a bare program through a relative PATH entry from the worktree (correction 2, F3)", () =>
-    withHarness({}, passesRelativePathEntry),
+  it.effect(
+    "finds a bare program through a relative PATH entry from the worktree (correction 2, F3)",
+    () => withHarness({}, passesRelativePathEntry),
   )
 
-  it.effect("refuses a bare program a relative PATH entry finds only from tarlatan's own directory (correction 2, F3)", () =>
-    withHarness({}, refusesRelativePathEntryFromTarlatan),
+  it.effect(
+    "refuses a bare program a relative PATH entry finds only from tarlatan's own directory (correction 2, F3)",
+    () => withHarness({}, refusesRelativePathEntryFromTarlatan),
   )
 
   it.effect.each(missingPrograms)(
     "refuses correct for %s, starting no process",
-    ([, programOf]) => withHarness({ repository: true }, refusesCorrect(programOf)),
+    ([, programOf]) =>
+      withHarness({ repository: true }, refusesCorrect(programOf)),
     repositoryHarnessMillis,
   )
 })
 
 describe("Node, tl-test.ts and tarlatan's root (ruling 4)", () => {
-  it.effect("refuses when no node is on the client environment's PATH", () => withHarness({}, refusesNoNode))
-  it.effect("refuses a Node under the worktree without running it", () => withHarness({}, refusesNodeInWorktree))
-  it.effect("refuses a Node under the worktree's /System/Volumes/Data spelling without running it (correction 4, F1)", () =>
-    withHarness({}, refusesNodeInWorktreeByDataAlias),
+  it.effect("refuses when no node is on the client environment's PATH", () =>
+    withHarness({}, refusesNoNode),
   )
-  it.effect("refuses a Node a relative PATH entry finds in the worktree, without running it (correction 3, F3)", () =>
-    withHarness({}, refusesRelativeNodeInWorktree),
+  it.effect("refuses a Node under the worktree without running it", () =>
+    withHarness({}, refusesNodeInWorktree),
   )
-  it.effect("finds the only Node through a PATH entry relative to tarlatan's working directory (correction 3, F3)", () =>
-    withHarness({}, findsRelativeNodeFromWorkingDirectory),
+  it.effect(
+    "refuses a Node under the worktree's /System/Volumes/Data spelling without running it (correction 4, F1)",
+    () => withHarness({}, refusesNodeInWorktreeByDataAlias),
+  )
+  it.effect(
+    "refuses a Node a relative PATH entry finds in the worktree, without running it (correction 3, F3)",
+    () => withHarness({}, refusesRelativeNodeInWorktree),
+  )
+  it.effect(
+    "finds the only Node through a PATH entry relative to tarlatan's working directory (correction 3, F3)",
+    () => withHarness({}, findsRelativeNodeFromWorkingDirectory),
   )
   it.effect(
     "refuses a Node whose version passes the read's bound as NodeUnusable, with no signal and no launch (dogfood-16)",
     () => withHarness({}, refusesNodePastVersionBound),
     loudMillis,
   )
-  it.effect("refuses a Node under a writable path without running it", () => withHarness({}, refusesNodeInWritablePath))
-  it.effect("refuses tl-test.ts, and so tarlatan's root, under the worktree", () => withHarness({}, refusesScriptInWorktree))
+  it.effect("refuses a Node under a writable path without running it", () =>
+    withHarness({}, refusesNodeInWritablePath),
+  )
+  it.effect(
+    "refuses tl-test.ts, and so tarlatan's root, under the worktree",
+    () => withHarness({}, refusesScriptInWorktree),
+  )
 })
 
 describe("writablePaths at launch (ruling 2)", () => {
-  it.effect("refuses a link under ~/.cache to ~/.claude", () => withHarness({}, refusesLinkedCache))
+  it.effect("refuses a link under ~/.cache to ~/.claude", () =>
+    withHarness({}, refusesLinkedCache),
+  )
 })
 
 describe("the profile's checks before admission (ruling 3; review finding F3)", () => {
-  it.effect("refuses a writable path whose real path is unplain, admitting nothing and making no file", () =>
-    withHarness({}, refusesUnplainRealPathBeforeAdmission),
+  it.effect(
+    "refuses a writable path whose real path is unplain, admitting nothing and making no file",
+    () => withHarness({}, refusesUnplainRealPathBeforeAdmission),
   )
 })
 
 describe("the new typed errors' classes (ruling 9)", () => {
   it("classifies every check before admission as a refusal, and the launch files after it as a failure", () => {
-    expect(isRefusal(new TestProgramMissing({ command: "unit", program: "x" }))).toBe(true)
-    expect(isRefusal(new WritablePathRefused({ path: "/x", reason: "r" }))).toBe(true)
+    expect(
+      isRefusal(new TestProgramMissing({ command: "unit", program: "x" })),
+    ).toBe(true)
+    expect(
+      isRefusal(new WritablePathRefused({ path: "/x", reason: "r" })),
+    ).toBe(true)
     expect(isRefusal(new NodeUnusable({ reason: "r" }))).toBe(true)
-    expect(isRefusal(new TestLaunchPathRefused({ role: "Node", path: "/x", reason: "r" }))).toBe(true)
+    expect(
+      isRefusal(
+        new TestLaunchPathRefused({ role: "Node", path: "/x", reason: "r" }),
+      ),
+    ).toBe(true)
     expect(isRefusal(new TestCommandRefused({ reason: "r" }))).toBe(true)
-    expect(isRefusal(new TestLaunchFilesFailed({ path: "/x", reason: "r" }))).toBe(false)
+    expect(
+      isRefusal(new TestLaunchFilesFailed({ path: "/x", reason: "r" })),
+    ).toBe(false)
   })
 })
 
 describe("without test commands (C10)", () => {
-  it.effect("creates and looks up nothing new, and gives v0.2.1's settings bytes, argv and environment", () =>
-    withHarness({}, unchangedWithout),
+  it.effect(
+    "creates and looks up nothing new, and gives v0.2.1's settings bytes, argv and environment",
+    () => withHarness({}, unchangedWithout),
   )
 
   it.effect(

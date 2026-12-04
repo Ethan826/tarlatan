@@ -12,7 +12,11 @@ import { Effect, Option } from "effect"
 import { FindingOverruled, RulingAdded } from "../domain/events.ts"
 import type { OpId, RulingId } from "../domain/ids.ts"
 import { AddRuling, Overrule } from "../domain/session.ts"
-import { nextRulingId, overruleText, recordedFinding } from "../features/rulings.ts"
+import {
+  nextRulingId,
+  overruleText,
+  recordedFinding,
+} from "../features/rulings.ts"
 import { openSessionOf } from "../features/session-phases.ts"
 import { foldSession } from "../features/session.ts"
 import { ownerChecks, readLog, requireAllowed } from "./command-start.ts"
@@ -52,7 +56,11 @@ export const addRuling = (context: SessionContext, options: AddRulingOptions) =>
       yield* capabilities.lock
       const read = yield* readLog(capabilities.log)
       const { state } = foldSession(read.events)
-      yield* requireAllowed(new AddRuling({ supersedes: options.supersedes }), state, ownerChecks(false, []))
+      yield* requireAllowed(
+        new AddRuling({ supersedes: options.supersedes }),
+        state,
+        ownerChecks(false, []),
+      )
       const session = yield* Effect.fromOption(openSessionOf(state))
       const added = new RulingAdded({
         sessionId: session.opened.sessionId,
@@ -78,11 +86,16 @@ export const overrule = (context: SessionContext, options: OverruleOptions) =>
       yield* capabilities.lock
       const read = yield* readLog(capabilities.log)
       const { state } = foldSession(read.events)
-      const command = new Overrule({ findingId: options.findingId, reviewOpId: options.reviewOpId })
+      const command = new Overrule({
+        findingId: options.findingId,
+        reviewOpId: options.reviewOpId,
+      })
       yield* requireAllowed(command, state, ownerChecks(false, []))
       const review = yield* Effect.fromOption(awaitedHandoff(state))
       const { session } = review
-      const finding = yield* Effect.fromOption(recordedFinding(session, review.opId, options.findingId))
+      const finding = yield* Effect.fromOption(
+        recordedFinding(session, review.opId, options.findingId),
+      )
       const rulingId = nextRulingId(session)
       const { sessionId } = session.opened
       const ruling = new RulingAdded({

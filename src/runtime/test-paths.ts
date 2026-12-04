@@ -7,9 +7,20 @@
 // FIFO), and the launch file is opened without blocking and read only
 // when it is a regular file. The output file is in test-output.ts.
 import { Array as Arr, Effect, Option, Predicate, String as Str } from "effect"
-import { constants, fstatSync, lstatSync, openSync, readFileSync, realpathSync } from "node:fs"
+import {
+  constants,
+  fstatSync,
+  lstatSync,
+  openSync,
+  readFileSync,
+  realpathSync,
+} from "node:fs"
 import { TextDecoder } from "node:util"
-import { TestDidNotStart, TestRefusalReasons, TestRefused } from "../domain/test-runs.ts"
+import {
+  TestDidNotStart,
+  TestRefusalReasons,
+  TestRefused,
+} from "../domain/test-runs.ts"
 import { closeDescriptor } from "./test-output.ts"
 
 /** What lstat says of one path, without following a link there. */
@@ -44,8 +55,17 @@ const strictDecoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true })
 export const diskProbe: PathProbe = {
   entryAt: (path) =>
     Option.map(
-      Option.flatMap(Option.liftThrowable(() => lstatSync(path, { throwIfNoEntry: false }))(), Option.fromNullishOr),
-      (stats) => ({ link: stats.isSymbolicLink(), directory: stats.isDirectory(), file: stats.isFile() }),
+      Option.flatMap(
+        Option.liftThrowable(() =>
+          lstatSync(path, { throwIfNoEntry: false }),
+        )(),
+        Option.fromNullishOr,
+      ),
+      (stats) => ({
+        link: stats.isSymbolicLink(),
+        directory: stats.isDirectory(),
+        file: stats.isFile(),
+      }),
     ),
   realPath: (path) => Option.liftThrowable(() => realpathSync(path))(),
 }
@@ -56,10 +76,16 @@ export const diskProbe: PathProbe = {
  * Program computes the worktree's once, so a worktree under a linked
  * parent is accepted (C1, ruling 4).
  */
-export const realPathOf = (path: string, role: string): Effect.Effect<string, TestDidNotStart> =>
+export const realPathOf = (
+  path: string,
+  role: string,
+): Effect.Effect<string, TestDidNotStart> =>
   Effect.try({
     try: () => realpathSync(path),
-    catch: (cause) => new TestDidNotStart({ reason: `${role} has no real path (${reasonOf(cause)})` }),
+    catch: (cause) =>
+      new TestDidNotStart({
+        reason: `${role} has no real path (${reasonOf(cause)})`,
+      }),
   })
 
 /**
@@ -69,10 +95,16 @@ export const realPathOf = (path: string, role: string): Effect.Effect<string, Te
  * hold `tl-test` (D3, review finding F5). Fails with
  * {@link TestDidNotStart}.
  */
-export const readLaunchText = (path: string): Effect.Effect<string, TestDidNotStart> =>
+export const readLaunchText = (
+  path: string,
+): Effect.Effect<string, TestDidNotStart> =>
   Effect.acquireUseRelease(
     Effect.try({
-      try: () => openSync(path, constants.O_RDONLY | constants.O_NONBLOCK | constants.O_NOFOLLOW),
+      try: () =>
+        openSync(
+          path,
+          constants.O_RDONLY | constants.O_NONBLOCK | constants.O_NOFOLLOW,
+        ),
       catch: launchUnreadable,
     }),
     launchTextAt,
@@ -92,10 +124,17 @@ export const readLaunchText = (path: string): Effect.Effect<string, TestDidNotSt
  */
 export const inspectTestFileWith =
   (probe: PathProbe) =>
-  (worktreeRealPath: string, relativePath: string): Effect.Effect<void, TestRefused> => {
+  (
+    worktreeRealPath: string,
+    relativePath: string,
+  ): Effect.Effect<void, TestRefused> => {
     const components = Str.split(relativePath, separator)
     const lastIndex = Arr.length(components) - 1
-    const prefixAt = (index: number) => pathUnder(worktreeRealPath, Arr.join(Arr.take(components, index + 1), separator))
+    const prefixAt = (index: number) =>
+      pathUnder(
+        worktreeRealPath,
+        Arr.join(Arr.take(components, index + 1), separator),
+      )
     const checkPrefix = (_component: string, index: number) =>
       prefixCheck(probe, prefixAt(index), relativePath, index === lastIndex)
     return Effect.andThen(
@@ -105,20 +144,38 @@ export const inspectTestFileWith =
   }
 
 /** {@link inspectTestFileWith} on the disk: what `tl-test` runs. */
-export const inspectTestFile: (worktreeRealPath: string, relativePath: string) => Effect.Effect<void, TestRefused> =
-  inspectTestFileWith(diskProbe)
+export const inspectTestFile: (
+  worktreeRealPath: string,
+  relativePath: string,
+) => Effect.Effect<void, TestRefused> = inspectTestFileWith(diskProbe)
 
 /** The launch file's text through `descriptor`, when fstat finds a regular file. */
-const launchTextAt = (descriptor: number): Effect.Effect<string, TestDidNotStart> =>
-  Effect.flatMap(Effect.try({ try: () => fstatSync(descriptor).isFile(), catch: launchUnreadable }), (isFile) =>
-    isFile
-      ? Effect.try({ try: () => strictDecoder.decode(readFileSync(descriptor)), catch: launchUnreadable })
-      : Effect.fail(new TestDidNotStart({ reason: "the launch file is not a regular file" })),
+const launchTextAt = (
+  descriptor: number,
+): Effect.Effect<string, TestDidNotStart> =>
+  Effect.flatMap(
+    Effect.try({
+      try: () => fstatSync(descriptor).isFile(),
+      catch: launchUnreadable,
+    }),
+    (isFile) =>
+      isFile
+        ? Effect.try({
+            try: () => strictDecoder.decode(readFileSync(descriptor)),
+            catch: launchUnreadable,
+          })
+        : Effect.fail(
+            new TestDidNotStart({
+              reason: "the launch file is not a regular file",
+            }),
+          ),
   )
 
 /** The launch file could not be opened or read. */
 const launchUnreadable = (cause: unknown) =>
-  new TestDidNotStart({ reason: `the launch file cannot be read (${reasonOf(cause)})` })
+  new TestDidNotStart({
+    reason: `the launch file cannot be read (${reasonOf(cause)})`,
+  })
 
 /**
  * Checks one prefix of the path at `path`: nothing there, or anything but
@@ -132,30 +189,42 @@ const prefixCheck = (
   isLast: boolean,
 ): Effect.Effect<void, TestRefused> =>
   Option.match(probe.entryAt(path), {
-    onNone: () => Effect.fail(refusal(TestRefusalReasons.NotRegularFile, relativePath)),
+    onNone: () =>
+      Effect.fail(refusal(TestRefusalReasons.NotRegularFile, relativePath)),
     onSome: (entry) =>
       entry.link
         ? Effect.fail(refusal(TestRefusalReasons.LinkOnPath, relativePath))
         : (isLast ? entry.file : entry.directory)
           ? Effect.void
-          : Effect.fail(refusal(TestRefusalReasons.NotRegularFile, relativePath)),
+          : Effect.fail(
+              refusal(TestRefusalReasons.NotRegularFile, relativePath),
+            ),
   })
 
 /** Passes when the regular file's real path lies strictly inside the worktree's real path. */
-const containment = (probe: PathProbe, worktreeRealPath: string, relativePath: string): Effect.Effect<void, TestRefused> =>
+const containment = (
+  probe: PathProbe,
+  worktreeRealPath: string,
+  relativePath: string,
+): Effect.Effect<void, TestRefused> =>
   Option.match(probe.realPath(pathUnder(worktreeRealPath, relativePath)), {
-    onNone: () => Effect.fail(refusal(TestRefusalReasons.NotRegularFile, relativePath)),
+    onNone: () =>
+      Effect.fail(refusal(TestRefusalReasons.NotRegularFile, relativePath)),
     onSome: (realPath) =>
       Str.startsWith(directoryPrefix(worktreeRealPath))(realPath)
         ? Effect.void
-        : Effect.fail(refusal(TestRefusalReasons.OutsideWorktree, relativePath)),
+        : Effect.fail(
+            refusal(TestRefusalReasons.OutsideWorktree, relativePath),
+          ),
   })
 
 /** `relativePath` under the directory `root`, with one separator between them, also when `root` is `/` (F9). */
-const pathUnder = (root: string, relativePath: string): string => `${directoryPrefix(root)}${relativePath}`
+const pathUnder = (root: string, relativePath: string): string =>
+  `${directoryPrefix(root)}${relativePath}`
 
 /** `root` ending in exactly one separator: `/` stays `/`, any other real path gains one (F9). */
-const directoryPrefix = (root: string): string => (Str.endsWith(separator)(root) ? root : `${root}${separator}`)
+const directoryPrefix = (root: string): string =>
+  Str.endsWith(separator)(root) ? root : `${root}${separator}`
 
 /** A refusal for `reason` concerning the file the agent named. */
 const refusal = (reason: TestRefused["reason"], relativePath: string) =>
@@ -163,4 +232,6 @@ const refusal = (reason: TestRefused["reason"], relativePath: string) =>
 
 /** A thrown value's message. */
 const reasonOf = (cause: unknown): string =>
-  Predicate.hasProperty(cause, "message") && Predicate.isString(cause.message) ? cause.message : unknownReason
+  Predicate.hasProperty(cause, "message") && Predicate.isString(cause.message)
+    ? cause.message
+    : unknownReason

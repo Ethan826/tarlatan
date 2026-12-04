@@ -13,7 +13,8 @@ import { decodeWorktreeList } from "../../src/format/worktree-list.ts"
 const head = "065520b4b20208064890d33a402c12fb5bac9e47"
 
 /** NUL-terminated attribute lines, then the NUL that ends the record. */
-const record = (lines: ReadonlyArray<string>) => `${lines.map((line) => `${line}\0`).join("")}\0`
+const record = (lines: ReadonlyArray<string>) =>
+  `${lines.map((line) => `${line}\0`).join("")}\0`
 
 const listing = [
   "worktree /repo/owner",
@@ -67,7 +68,9 @@ describe("git worktree list --porcelain -z", () => {
   })
 
   it("decodes a locked entry without a reason", () => {
-    expect(decoded(listing)[2]?.lock).toEqual(Option.some({ reason: Option.none() }))
+    expect(decoded(listing)[2]?.lock).toEqual(
+      Option.some({ reason: Option.none() }),
+    )
   })
 
   it("keeps the whole reason when it has spaces", () => {
@@ -109,23 +112,32 @@ describe("git worktree list --porcelain -z", () => {
   })
 
   it("fails on an entry without a worktree line", () => {
-    expect(Result.isFailure(decodeWorktreeList(record([`HEAD ${head}`])))).toBe(true)
+    expect(Result.isFailure(decodeWorktreeList(record([`HEAD ${head}`])))).toBe(
+      true,
+    )
   })
 
   it("fails on a HEAD that is not an object id", () => {
-    expect(Result.isFailure(decodeWorktreeList(record(["worktree /a", "HEAD abc"])))).toBe(true)
+    expect(
+      Result.isFailure(decodeWorktreeList(record(["worktree /a", "HEAD abc"]))),
+    ).toBe(true)
   })
 
   it("keeps a newline, a space and quotes in a path verbatim", () => {
     const path = '/state/work "tree"\nline'
-    expect(decoded(record([`worktree ${path}`, `HEAD ${head}`, "detached"]))[0]?.path).toBe(path)
+    expect(
+      decoded(record([`worktree ${path}`, `HEAD ${head}`, "detached"]))[0]
+        ?.path,
+    ).toBe(path)
   })
 
   it("keeps a lock reason with quotes and a tab verbatim", () => {
     const reason = 'say "hi"\ttab'
-    expect(decoded(record(["worktree /a", `HEAD ${head}`, "detached", `locked ${reason}`]))[0]?.lock).toEqual(
-      Option.some({ reason: Option.some(reason) }),
-    )
+    expect(
+      decoded(
+        record(["worktree /a", `HEAD ${head}`, "detached", `locked ${reason}`]),
+      )[0]?.lock,
+    ).toEqual(Option.some({ reason: Option.some(reason) }))
   })
 
   it("splits records only at an empty field", () => {

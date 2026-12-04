@@ -4,7 +4,14 @@
 // current line and the rounds. Pure; Program observes the checks the way
 // each command's own first check does and passes them in, so no verdict
 // here is a second table beside `allowed`.
-import { Array as Arr, Match, Number as Num, Option, Record, Schema } from "effect"
+import {
+  Array as Arr,
+  Match,
+  Number as Num,
+  Option,
+  Record,
+  Schema,
+} from "effect"
 import { qualifiedFindingId } from "../domain/findings.ts"
 import { BackUpRequested } from "../domain/events.ts"
 import type { OpId } from "../domain/ids.ts"
@@ -44,11 +51,24 @@ import {
   StepEnded,
   TaskReview,
 } from "../domain/session.ts"
-import { AwaitingHandoff, type OpenSession, SessionState } from "../domain/session-state.ts"
-import { allowed, type CommandChecks, correctionLimit, Refusal } from "./command-rules.ts"
+import {
+  AwaitingHandoff,
+  type OpenSession,
+  SessionState,
+} from "../domain/session-state.ts"
+import {
+  allowed,
+  type CommandChecks,
+  correctionLimit,
+  Refusal,
+} from "./command-rules.ts"
 import { isOverruled, recordedFindings } from "./rulings.ts"
 import { attemptOf, currentLine, type SessionLine } from "./session-line.ts"
-import { awaitsCorrection, incompleteOf, openSessionOf } from "./session-phases.ts"
+import {
+  awaitsCorrection,
+  incompleteOf,
+  openSessionOf,
+} from "./session-phases.ts"
 import { usable } from "./step-outcome.ts"
 
 /** The rounds `next` judges `rounds grant` with (owner ruling 3). */
@@ -73,7 +93,10 @@ export type NextCandidate = SessionCommand | NoIncompleteAttempt
  * first) with `keepCount` false, or the open alone with no session.
  * `awaited` is the awaited review's op, if any (see {@link awaitedReviewOf}).
  */
-export const nextCandidates = (state: SessionState, awaited: Option.Option<OpId>): ReadonlyArray<NextCandidate> => [
+export const nextCandidates = (
+  state: SessionState,
+  awaited: Option.Option<OpId>,
+): ReadonlyArray<NextCandidate> => [
   new TaskReview(),
   new AddTaskRuling(),
   new Implement(),
@@ -95,10 +118,16 @@ export const nextCandidates = (state: SessionState, awaited: Option.Option<OpId>
  * allowed with `--waive` when it runs only through the waiver step, or
  * refused with the tags of its reasons in the rules' order.
  */
-export const nextVerdict = (command: SessionCommand, state: SessionState, checks: CommandChecks): NextVerdict =>
+export const nextVerdict = (
+  command: SessionCommand,
+  state: SessionState,
+  checks: CommandChecks,
+): NextVerdict =>
   Match.valueTags(allowed(command, state, checks), {
-    Allowed: (verdict): NextVerdict => (verdict.waiverStep ? new NextAllowedWithWaive() : new NextAllowed()),
-    Refused: (refused): NextVerdict => new NextRefused({ refusals: Arr.map(refused.reasons, refusalTag) }),
+    Allowed: (verdict): NextVerdict =>
+      verdict.waiverStep ? new NextAllowedWithWaive() : new NextAllowed(),
+    Refused: (refused): NextVerdict =>
+      new NextRefused({ refusals: Arr.map(refused.reasons, refusalTag) }),
   })
 
 /**
@@ -114,7 +143,10 @@ export const judgedLines = (
   Arr.map(candidates, (candidate): NextLine =>
     Schema.is(NoIncompleteAttempt)(candidate)
       ? candidate
-      : new JudgedCommand({ command: candidate, verdict: nextVerdict(candidate, state, checksOf(candidate)) }),
+      : new JudgedCommand({
+          command: candidate,
+          verdict: nextVerdict(candidate, state, checksOf(candidate)),
+        }),
   )
 
 /**
@@ -122,7 +154,10 @@ export const judgedLines = (
  * `state` awaits, else the last review on the current line of `line`;
  * none when neither is there.
  */
-export const awaitedReviewOf = (state: SessionState, line: Option.Option<SessionLine>): Option.Option<OpId> =>
+export const awaitedReviewOf = (
+  state: SessionState,
+  line: Option.Option<SessionLine>,
+): Option.Option<OpId> =>
   Schema.is(AwaitingHandoff)(state) && awaitsCorrection(state)
     ? Option.some(state.opId)
     : Option.flatMap(line, lastReviewOnLine)
@@ -132,13 +167,19 @@ export const awaitedReviewOf = (state: SessionState, line: Option.Option<Session
  * reviewer's order, each with its qualified id, severity and whether it is
  * overruled; no findings when it recorded none.
  */
-export const awaitedReview = (session: OpenSession, reviewOpId: OpId): AwaitedReview => ({
+export const awaitedReview = (
+  session: OpenSession,
+  reviewOpId: OpId,
+): AwaitedReview => ({
   opId: reviewOpId,
-  findings: Arr.map(Option.getOrElse(recordedFindings(session, reviewOpId), () => []), (finding): AwaitedFinding => ({
-    qualifiedId: qualifiedFindingId(reviewOpId, finding.id),
-    severity: finding.severity,
-    overruled: isOverruled(session, reviewOpId, finding.id),
-  })),
+  findings: Arr.map(
+    Option.getOrElse(recordedFindings(session, reviewOpId), () => []),
+    (finding): AwaitedFinding => ({
+      qualifiedId: qualifiedFindingId(reviewOpId, finding.id),
+      severity: finding.severity,
+      overruled: isOverruled(session, reviewOpId, finding.id),
+    }),
+  ),
 })
 
 /**
@@ -146,14 +187,20 @@ export const awaitedReview = (session: OpenSession, reviewOpId: OpId): AwaitedRe
  * the line's position, with its role, outcome and whether the outcome is
  * usable; none at the open.
  */
-export const lastAttemptOnLine = (line: SessionLine): Option.Option<LastAttempt> =>
-  Option.flatMap(Option.flatMap(Arr.last(currentLine(line)), (opId) => attemptOf(line, opId)), (attempt) =>
-    Option.map(attempt.outcome, (outcome) => ({
-      role: attempt.role,
-      opId: attempt.opId,
-      outcome,
-      usable: usable(attempt.role, outcome),
-    })),
+export const lastAttemptOnLine = (
+  line: SessionLine,
+): Option.Option<LastAttempt> =>
+  Option.flatMap(
+    Option.flatMap(Arr.last(currentLine(line)), (opId) =>
+      attemptOf(line, opId),
+    ),
+    (attempt) =>
+      Option.map(attempt.outcome, (outcome) => ({
+        role: attempt.role,
+        opId: attempt.opId,
+        outcome,
+        usable: usable(attempt.role, outcome),
+      })),
   )
 
 /**
@@ -163,25 +210,45 @@ export const lastAttemptOnLine = (line: SessionLine): Option.Option<LastAttempt>
  */
 export const nextRounds = (session: OpenSession): NextRounds => {
   const limit = correctionLimit(session)
-  return { used: session.corrections, limit, remaining: Num.max(0, limit - session.corrections) }
+  return {
+    used: session.corrections,
+    limit,
+    remaining: Num.max(0, limit - session.corrections),
+  }
 }
 
 /** The name of the session state `state`: its member's identifier, which is its tag. */
-export const stateName = (state: SessionState): string => memberName(SessionState.members, state)
+export const stateName = (state: SessionState): string =>
+  memberName(SessionState.members, state)
 
 /** The name of one refusal reason: its member's identifier, which is its tag. */
-export const refusalTag = (refusal: Refusal): string => memberName(Refusal.members, refusal)
+export const refusalTag = (refusal: Refusal): string =>
+  memberName(Refusal.members, refusal)
 
 /** The last review on the current line of `line`, if any. */
 const lastReviewOnLine = (line: SessionLine): Option.Option<OpId> =>
-  Arr.findLast(currentLine(line), (opId) => Option.exists(attemptOf(line, opId), (attempt) => attempt.role === Roles.Reviewer))
+  Arr.findLast(currentLine(line), (opId) =>
+    Option.exists(
+      attemptOf(line, opId),
+      (attempt) => attempt.role === Roles.Reviewer,
+    ),
+  )
 
 /** `step-ended` for each incomplete attempt with its grant; the line with none when there is none. */
-const stepEndedCandidates = (state: SessionState): ReadonlyArray<NextCandidate> =>
+const stepEndedCandidates = (
+  state: SessionState,
+): ReadonlyArray<NextCandidate> =>
   Arr.match(incompleteOf(state), {
     onEmpty: (): ReadonlyArray<NextCandidate> => [new NoIncompleteAttempt()],
     onNonEmpty: (incomplete) =>
-      Arr.map(incomplete, (attempt) => new StepEnded({ opId: attempt.intent.opId, grantId: attempt.intent.grantId })),
+      Arr.map(
+        incomplete,
+        (attempt) =>
+          new StepEnded({
+            opId: attempt.intent.opId,
+            grantId: attempt.intent.grantId,
+          }),
+      ),
   })
 
 /**
@@ -193,14 +260,25 @@ const stepEndedCandidates = (state: SessionState): ReadonlyArray<NextCandidate> 
  * finding. Any other id is never offered as an argument, since a shell,
  * an encoding or the escaped form could turn it into a different id.
  */
-const overruleTarget = (state: SessionState, awaited: Option.Option<OpId>): Overrule =>
+const overruleTarget = (
+  state: SessionState,
+  awaited: Option.Option<OpId>,
+): Overrule =>
   Option.getOrElse(
-    Option.flatMap(Option.product(openSessionOf(state), awaited), ([session, reviewOpId]) =>
-      Option.map(firstFindingId(session, reviewOpId), (findingId) =>
-        new Overrule({ findingId, reviewOpId: Option.some(reviewOpId) }),
-      ),
+    Option.flatMap(
+      Option.product(openSessionOf(state), awaited),
+      ([session, reviewOpId]) =>
+        Option.map(
+          firstFindingId(session, reviewOpId),
+          (findingId) =>
+            new Overrule({ findingId, reviewOpId: Option.some(reviewOpId) }),
+        ),
     ),
-    () => new Overrule({ findingId: placeholderFindingId, reviewOpId: Option.none() }),
+    () =>
+      new Overrule({
+        findingId: placeholderFindingId,
+        reviewOpId: Option.none(),
+      }),
   )
 
 /**
@@ -208,16 +286,26 @@ const overruleTarget = (state: SessionState, awaited: Option.Option<OpId>): Over
  * argument, the first not overruled, else the first; none with no such
  * finding.
  */
-const firstFindingId = (session: OpenSession, reviewOpId: OpId): Option.Option<string> =>
-  Option.flatMap(Option.map(recordedFindings(session, reviewOpId), offerable), (findings) =>
-    Option.orElse(
-      Arr.findFirst(findings, (finding) => !isOverruled(session, reviewOpId, finding.id)),
-      () => Arr.head(findings),
-    ).pipe(Option.map((finding) => finding.id)),
+const firstFindingId = (
+  session: OpenSession,
+  reviewOpId: OpId,
+): Option.Option<string> =>
+  Option.flatMap(
+    Option.map(recordedFindings(session, reviewOpId), offerable),
+    (findings) =>
+      Option.orElse(
+        Arr.findFirst(
+          findings,
+          (finding) => !isOverruled(session, reviewOpId, finding.id),
+        ),
+        () => Arr.head(findings),
+      ).pipe(Option.map((finding) => finding.id)),
   )
 
 /** The findings whose id `next` may offer as an `overrule` argument (`copyableArgument`). */
-const offerable = <F extends { readonly id: string }>(findings: ReadonlyArray<F>): ReadonlyArray<F> =>
+const offerable = <F extends { readonly id: string }>(
+  findings: ReadonlyArray<F>,
+): ReadonlyArray<F> =>
   Arr.filter(findings, (finding) => copyableArgument(finding.id))
 
 /**
@@ -230,11 +318,23 @@ const backUpCandidates = (state: SessionState): ReadonlyArray<BackUp> =>
   Option.match(openSessionOf(state), {
     onNone: () => [plainBackUp(new BackUpToOpen())],
     onSome: (session) =>
-      Option.match(Option.filter(Option.map(session.heldRestore, (held) => held.request), Schema.is(BackUpRequested)), {
-        onNone: () => Arr.map(session.backUpTargets, plainBackUp),
-        onSome: (request) => [new BackUp({ target: request.target, keepCount: request.keepCount })],
-      }),
+      Option.match(
+        Option.filter(
+          Option.map(session.heldRestore, (held) => held.request),
+          Schema.is(BackUpRequested),
+        ),
+        {
+          onNone: () => Arr.map(session.backUpTargets, plainBackUp),
+          onSome: (request) => [
+            new BackUp({
+              target: request.target,
+              keepCount: request.keepCount,
+            }),
+          ],
+        },
+      ),
   })
 
 /** A back-up to `target` with `keepCount` false. */
-const plainBackUp = (target: BackUpTarget): BackUp => new BackUp({ target, keepCount: false })
+const plainBackUp = (target: BackUpTarget): BackUp =>
+  new BackUp({ target, keepCount: false })

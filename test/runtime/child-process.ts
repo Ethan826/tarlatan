@@ -54,7 +54,10 @@ export const childMillis = 30_000
 /** Waits, bounded, for the child to exit and be reaped. */
 export const awaitExit = (child: Subprocess) =>
   Effect.timeout(
-    Effect.tryPromise({ try: () => child.exited, catch: () => "child exit failed" as const }),
+    Effect.tryPromise({
+      try: () => child.exited,
+      catch: () => "child exit failed" as const,
+    }),
     exitTimeout,
   )
 
@@ -62,7 +65,8 @@ const killAndReap = (child: Subprocess) =>
   Effect.ignore(
     Effect.andThen(
       Effect.sync(() => {
-        if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL")
+        if (child.exitCode === null && child.signalCode === null)
+          child.kill("SIGKILL")
       }),
       awaitExit(child),
     ),
@@ -75,8 +79,9 @@ const killAndReap = (child: Subprocess) =>
 export const waitForFile = (path: string) =>
   Effect.timeout(
     Effect.retry(
-      Effect.flatMap(Effect.sync(() => existsSync(path)), (found) =>
-        found ? Effect.void : Effect.fail("not ready" as const),
+      Effect.flatMap(
+        Effect.sync(() => existsSync(path)),
+        (found) => (found ? Effect.void : Effect.fail("not ready" as const)),
       ),
       readyPoll,
     ),
@@ -98,11 +103,20 @@ export const startChild = (
   Effect.tap(
     Effect.acquireRelease(
       Effect.sync(() =>
-        spawn([process.execPath, `${import.meta.dirname}/fixtures/${fixture}`, target, ready, ...rest], {
-          stdin: "ignore",
-          stdout: "inherit",
-          stderr: "inherit",
-        }),
+        spawn(
+          [
+            process.execPath,
+            `${import.meta.dirname}/fixtures/${fixture}`,
+            target,
+            ready,
+            ...rest,
+          ],
+          {
+            stdin: "ignore",
+            stdout: "inherit",
+            stderr: "inherit",
+          },
+        ),
       ),
       killAndReap,
     ),

@@ -22,7 +22,11 @@ import { digestNow, resolved } from "./task-ruling-fixtures.ts"
  * finding, and op-3 clean.
  */
 const seeded = (harness: Harness) => {
-  const spec = (op: string) => ({ op, path: resolved(harness.taskFile), digest: digestNow(harness.taskFile) })
+  const spec = (op: string) => ({
+    op,
+    path: resolved(harness.taskFile),
+    digest: digestNow(harness.taskFile),
+  })
   return append(harness, [
     intent(spec("op-1")),
     record("op-1", new ChangesRequested(), Option.none()),
@@ -46,13 +50,16 @@ const changesWithoutFindings = (harness: Harness) =>
       ["op-3", true],
     ])
     const text = renderTaskStatus(report)
-    expect(text).toContain("review op-1 ChangesRequested not usable findings none")
+    expect(text).toContain(
+      "review op-1 ChangesRequested not usable findings none",
+    )
     expect(text).toContain("review op-2 ChangesRequested usable findings 1")
     expect(text).toContain("review op-3 Success usable findings 0")
   })
 
 describe("task status's usable reviews", () => {
-  it.effect("shows a ChangesRequested record with no decoded findings as not usable, one with findings as usable", () =>
-    withHarness({}, changesWithoutFindings),
+  it.effect(
+    "shows a ChangesRequested record with no decoded findings as not usable, one with findings as usable",
+    () => withHarness({}, changesWithoutFindings),
   )
 })

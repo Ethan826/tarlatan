@@ -75,26 +75,35 @@ export const ClientExit = Schema.Struct({
 export type ClientExit = typeof ClientExit.Type
 
 /** A process with the recorded leader's pid is listed with the recorded start time. */
-export class LeaderListed extends Schema.TaggedClass<LeaderListed>()("LeaderListed", {}) {}
+export class LeaderListed extends Schema.TaggedClass<LeaderListed>()(
+  "LeaderListed",
+  {},
+) {}
 
 /**
  * A process with the recorded leader's pid, in the recorded group, is
  * listed with a different start time: the group id may now belong to an
  * unrelated group, and so may the listed members.
  */
-export class GroupIdReused extends Schema.TaggedClass<GroupIdReused>()("GroupIdReused", {
-  startedAt: StartTime,
-}) {}
+export class GroupIdReused extends Schema.TaggedClass<GroupIdReused>()(
+  "GroupIdReused",
+  {
+    startedAt: StartTime,
+  },
+) {}
 
 /**
  * A process with the recorded leader's pid, outside the recorded group, is
  * listed with a different start time: the pid may now belong to an
  * unrelated process.
  */
-export class LeaderIdReused extends Schema.TaggedClass<LeaderIdReused>()("LeaderIdReused", {
-  startedAt: StartTime,
-  pgid: ProcessGroupId,
-}) {}
+export class LeaderIdReused extends Schema.TaggedClass<LeaderIdReused>()(
+  "LeaderIdReused",
+  {
+    startedAt: StartTime,
+    pgid: ProcessGroupId,
+  },
+) {}
 
 /**
  * A process with the recorded leader's pid is listed, but no start time
@@ -106,7 +115,10 @@ export class LeaderStartUnrecorded extends Schema.TaggedClass<LeaderStartUnrecor
 ) {}
 
 /** No process with the recorded leader's pid is listed. */
-export class LeaderNotListed extends Schema.TaggedClass<LeaderNotListed>()("LeaderNotListed", {}) {}
+export class LeaderNotListed extends Schema.TaggedClass<LeaderNotListed>()(
+  "LeaderNotListed",
+  {},
+) {}
 
 /** What the listing shows about the recorded leader's pid. */
 export const LeaderReading = Schema.Union([
@@ -125,17 +137,23 @@ export type LeaderReading = typeof LeaderReading.Type
  * group, in listing order. A descendant that left the group is not among
  * the members.
  */
-export class ProcessesListed extends Schema.TaggedClass<ProcessesListed>()("ProcessesListed", {
-  leader: LeaderReading,
-  members: Schema.Array(ProcessRow),
-}) {}
+export class ProcessesListed extends Schema.TaggedClass<ProcessesListed>()(
+  "ProcessesListed",
+  {
+    leader: LeaderReading,
+    members: Schema.Array(ProcessRow),
+  },
+) {}
 
 /**
  * The listing shows neither the leader's pid nor any process in the
  * recorded group. This is not evidence of cleanup: a descendant that left
  * the group is not listed here.
  */
-export class NothingListed extends Schema.TaggedClass<NothingListed>()("NothingListed", {}) {}
+export class NothingListed extends Schema.TaggedClass<NothingListed>()(
+  "NothingListed",
+  {},
+) {}
 
 /**
  * Advisory process evidence for `status` (plan "Process evidence"). It is
@@ -152,9 +170,12 @@ export type ProcessEvidence = typeof ProcessEvidence.Type
  * guessed, so classification counts it malformed; the raw file keeps
  * the bytes.
  */
-export class UndecodableLine extends Schema.TaggedClass<UndecodableLine>()("UndecodableLine", {
-  byteLength: Schema.Int,
-}) {}
+export class UndecodableLine extends Schema.TaggedClass<UndecodableLine>()(
+  "UndecodableLine",
+  {
+    byteLength: Schema.Int,
+  },
+) {}
 
 /** One line of a client's stdout: its text when its bytes are UTF-8, or an {@link UndecodableLine}. */
 export type StdoutLine = Result.Result<string, UndecodableLine>
@@ -164,15 +185,21 @@ export type StdoutLine = Result.Result<string, UndecodableLine>
  * found, or the start failed otherwise. Also the failure of a version
  * read that did not run or was ended by a signal.
  */
-export class ClientStartFailed extends Schema.TaggedError<ClientStartFailed>()("ClientStartFailed", {
-  argv: Schema.Array(Schema.String),
-  reason: Schema.String,
-}) {}
+export class ClientStartFailed extends Schema.TaggedError<ClientStartFailed>()(
+  "ClientStartFailed",
+  {
+    argv: Schema.Array(Schema.String),
+    reason: Schema.String,
+  },
+) {}
 
 /** The process listing could not be read: `ps` did not start, exited non-zero or was signaled. */
-export class ProcessReadFailed extends Schema.TaggedError<ProcessReadFailed>()("ProcessReadFailed", {
-  reason: Schema.String,
-}) {}
+export class ProcessReadFailed extends Schema.TaggedError<ProcessReadFailed>()(
+  "ProcessReadFailed",
+  {
+    reason: Schema.String,
+  },
+) {}
 
 /**
  * A process listing did not have the expected shape: a missing final

@@ -25,14 +25,17 @@ const nonEmptyText = Schema.String.check(Schema.isNonEmpty())
  * ruling of the same path supersedes it. Appended by `task ruling add`,
  * outside any session. Needs log format 3.
  */
-export class TaskRulingAdded extends Schema.TaggedClass<TaskRulingAdded>()("TaskRulingAdded", {
-  rulingId: TaskRulingId,
-  taskPath: pathText,
-  taskSha256: Sha256,
-  text: nonEmptyText,
-  supersedes: Schema.OptionFromOptionalKey(TaskRulingId),
-  settles: Schema.Array(nonEmptyText),
-}) {}
+export class TaskRulingAdded extends Schema.TaggedClass<TaskRulingAdded>()(
+  "TaskRulingAdded",
+  {
+    rulingId: TaskRulingId,
+    taskPath: pathText,
+    taskSha256: Sha256,
+    text: nonEmptyText,
+    supersedes: Schema.OptionFromOptionalKey(TaskRulingId),
+    settles: Schema.Array(nonEmptyText),
+  },
+) {}
 
 /**
  * The task review `session open` used (dogfood-18 owner ruling 4): its
@@ -60,12 +63,15 @@ export type CheckedReview = typeof CheckedReview.Type
  * or a review is required, so other opens stay at their format. Needs log
  * format 3.
  */
-export class TaskReviewChecked extends Schema.TaggedClass<TaskReviewChecked>()("TaskReviewChecked", {
-  sessionId: SessionId,
-  taskPath: pathText,
-  taskSha256: Sha256,
-  review: Schema.OptionFromOptionalKey(CheckedReview),
-  headNow: Revision,
-  required: Schema.Boolean,
-  unsettled: Schema.Array(nonEmptyText),
-}) {}
+export class TaskReviewChecked extends Schema.TaggedClass<TaskReviewChecked>()(
+  "TaskReviewChecked",
+  {
+    sessionId: SessionId,
+    taskPath: pathText,
+    taskSha256: Sha256,
+    review: Schema.OptionFromOptionalKey(CheckedReview),
+    headNow: Revision,
+    required: Schema.Boolean,
+    unsettled: Schema.Array(nonEmptyText),
+  },
+) {}

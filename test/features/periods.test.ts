@@ -6,10 +6,7 @@ import { LedgerSeq } from "../../src/domain/ids.ts"
 import type { Observation } from "../../src/domain/observation.ts"
 import { defaultPolicy } from "../../src/domain/policy.ts"
 import { Windows } from "../../src/domain/window.ts"
-import {
-  currentPeriod,
-  type WindowPeriod,
-} from "../../src/features/periods.ts"
+import { currentPeriod, type WindowPeriod } from "../../src/features/periods.ts"
 
 const hour = 3_600_000
 const tolerance = defaultPolicy.resetToleranceMillis
@@ -31,20 +28,28 @@ const reading = (
   source: "claudeRateLimitEvent",
 })
 
-const fold = (readings: ReadonlyArray<Observation>): Option.Option<WindowPeriod> =>
+const fold = (
+  readings: ReadonlyArray<Observation>,
+): Option.Option<WindowPeriod> =>
   currentPeriod(readings, Clients.Claude, Windows.FiveHour, defaultPolicy)
 
 const t0 = 10 * hour
 
 describe("currentPeriod examples", () => {
   it("keeps only the named provider's readings of the named window", () => {
-    const codex = { ...reading(2, 5, Option.some(t0 + 5 * hour)), provider: Clients.Codex }
-    const weekly = { ...reading(3, 90, Option.some(t0)), window: Windows.Weekly }
+    const codex = {
+      ...reading(2, 5, Option.some(t0 + 5 * hour)),
+      provider: Clients.Codex,
+    }
+    const weekly = {
+      ...reading(3, 90, Option.some(t0)),
+      window: Windows.Weekly,
+    }
     expect(
-      Option.map(fold([reading(1, 40, Option.some(t0)), codex, weekly]), (p) => [
-        p.periodSeq,
-        p.highest,
-      ]),
+      Option.map(
+        fold([reading(1, 40, Option.some(t0)), codex, weekly]),
+        (p) => [p.periodSeq, p.highest],
+      ),
     ).toEqual(Option.some([1, 40]))
   })
 
@@ -57,9 +62,9 @@ describe("currentPeriod examples", () => {
       reading(1, 30, Option.some(t0)),
       reading(2, 10, Option.some(t0)),
     ])
-    expect(Option.map(period, (p) => [p.periodSeq, p.highest, p.drops])).toEqual(
-      Option.some([1, 30, [2]]),
-    )
+    expect(
+      Option.map(period, (p) => [p.periodSeq, p.highest, p.drops]),
+    ).toEqual(Option.some([1, 30, [2]]))
   })
 
   it("opens the next period only on a later reset time beyond tolerance", () => {
@@ -113,7 +118,9 @@ describe("currentPeriod examples", () => {
 // chosen from a few hours around t0 (or none), and an optional stamp.
 const Generated = Schema.Array(
   Schema.Struct({
-    usedPercent: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 100 })),
+    usedPercent: Schema.Int.check(
+      Schema.isBetween({ minimum: 0, maximum: 100 }),
+    ),
     resetHour: Schema.Int.check(Schema.isBetween({ minimum: -1, maximum: 3 })),
     micros: Schema.Int.check(Schema.isBetween({ minimum: -1, maximum: 50 })),
   }),
@@ -146,8 +153,9 @@ describe("currentPeriod properties (C16)", () => {
     { generated: Generated },
     ({ generated }) => {
       const steps = Arr.getSomes(prefixes(build(generated)))
-      return Arr.every(Arr.zip(steps, Arr.drop(steps, 1)), ([a, b]) =>
-        a.periodSeq !== b.periodSeq || b.highest >= a.highest,
+      return Arr.every(
+        Arr.zip(steps, Arr.drop(steps, 1)),
+        ([a, b]) => a.periodSeq !== b.periodSeq || b.highest >= a.highest,
       )
     },
     runs,
@@ -184,13 +192,16 @@ describe("currentPeriod properties (C16)", () => {
     { generated: Generated },
     ({ generated }) => {
       const steps = Arr.getSomes(prefixes(build(generated)))
-      return Arr.every(Arr.zip(steps, Arr.drop(steps, 1)), ([a, b]) =>
-        Arr.length(b.earlier) <= Arr.length(a.earlier) ||
-        (b.periodSeq === a.periodSeq &&
-          b.highest === a.highest &&
-          Option.makeEquivalence(
-            (x: { micros: number }, y: { micros: number }) => x.micros === y.micros,
-          )(a.freshest, b.freshest)),
+      return Arr.every(
+        Arr.zip(steps, Arr.drop(steps, 1)),
+        ([a, b]) =>
+          Arr.length(b.earlier) <= Arr.length(a.earlier) ||
+          (b.periodSeq === a.periodSeq &&
+            b.highest === a.highest &&
+            Option.makeEquivalence(
+              (x: { micros: number }, y: { micros: number }) =>
+                x.micros === y.micros,
+            )(a.freshest, b.freshest)),
       )
     },
     runs,

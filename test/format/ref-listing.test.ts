@@ -66,19 +66,41 @@ describe("decodeRefListing", () => {
   })
 
   it("refuses a listing that does not end in a newline", () => {
-    expect(Result.isFailure(decodeRefListing(`refs/tarlatan/s-1/open\0${commit}`))).toBe(true)
+    expect(
+      Result.isFailure(decodeRefListing(`refs/tarlatan/s-1/open\0${commit}`)),
+    ).toBe(true)
   })
 
   it("refuses a ref outside the namespace, a bad object or tree id, and a short or empty line", () => {
-    expect(Result.isFailure(decodeRefListing(`refs/heads/main\0${commit}\n`))).toBe(true)
-    expect(Result.isFailure(decodeRefListing(`refs/tarlatan/s-1/open\0\n`))).toBe(true)
-    expect(Result.isFailure(decodeRefListing(`refs/tarlatan/s-1/open\0xyz\n`))).toBe(true)
-    expect(Result.isFailure(decodeRefListing(`refs/tarlatan/s-1/open\0\0${tree}\n`))).toBe(true)
-    expect(Result.isFailure(decodeRefListing(`refs/tarlatan/s-1/open\0${commit}\0xyz\n`))).toBe(true)
-    expect(Result.isFailure(decodeCommitTree(`tree xyz\nparent ${commit}\n`))).toBe(true)
+    expect(
+      Result.isFailure(decodeRefListing(`refs/heads/main\0${commit}\n`)),
+    ).toBe(true)
+    expect(
+      Result.isFailure(decodeRefListing(`refs/tarlatan/s-1/open\0\n`)),
+    ).toBe(true)
+    expect(
+      Result.isFailure(decodeRefListing(`refs/tarlatan/s-1/open\0xyz\n`)),
+    ).toBe(true)
+    expect(
+      Result.isFailure(decodeRefListing(`refs/tarlatan/s-1/open\0\0${tree}\n`)),
+    ).toBe(true)
+    expect(
+      Result.isFailure(
+        decodeRefListing(`refs/tarlatan/s-1/open\0${commit}\0xyz\n`),
+      ),
+    ).toBe(true)
+    expect(
+      Result.isFailure(decodeCommitTree(`tree xyz\nparent ${commit}\n`)),
+    ).toBe(true)
     expect(Result.isFailure(decodeRevParseRevision("tree xyz\n"))).toBe(true)
     expect(Result.isFailure(decodeRevParseRevision("xyz\n"))).toBe(true)
-    expect(Result.isFailure(decodeRefListing(`refs/tarlatan/s-1/open\n`))).toBe(true)
-    expect(Result.isFailure(decodeRefListing(`refs/tarlatan/s-1/open\0${commit}\n\n`))).toBe(true)
+    expect(Result.isFailure(decodeRefListing(`refs/tarlatan/s-1/open\n`))).toBe(
+      true,
+    )
+    expect(
+      Result.isFailure(
+        decodeRefListing(`refs/tarlatan/s-1/open\0${commit}\n\n`),
+      ),
+    ).toBe(true)
   })
 })

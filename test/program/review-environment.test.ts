@@ -13,8 +13,14 @@ import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Exit, Option, Schema } from "effect"
 import { existsSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { Clients } from "../../src/domain/clients.ts"
-import { CodexHomeRefused, CodexLoginMissing } from "../../src/domain/codex-home.ts"
-import { CodexPinUnverified, codexReviewArgv } from "../../src/domain/profiles.ts"
+import {
+  CodexHomeRefused,
+  CodexLoginMissing,
+} from "../../src/domain/codex-home.ts"
+import {
+  CodexPinUnverified,
+  codexReviewArgv,
+} from "../../src/domain/profiles.ts"
 import { clientEnvironment } from "../../src/features/client-environment.ts"
 import { shellWord } from "../../src/format/shell-word.ts"
 import { codexHomePaths } from "../../src/program/codex-home.ts"
@@ -23,8 +29,19 @@ import { review } from "../../src/program/review.ts"
 import type { SessionContext } from "../../src/program/session-context.ts"
 import { claudeSuccess } from "../fixtures/clients/claude-success.ts"
 import { codexReviewClean } from "../fixtures/clients/codex-review-clean.ts"
-import { afterImplement, implementerEdit, reviewed, sessionIdOf } from "./handoff-steps.ts"
-import { eventsOf, type Harness, pins, repositoryHarnessMillis, withHarness } from "./session-harness.ts"
+import {
+  afterImplement,
+  implementerEdit,
+  reviewed,
+  sessionIdOf,
+} from "./handoff-steps.ts"
+import {
+  eventsOf,
+  type Harness,
+  pins,
+  repositoryHarnessMillis,
+  withHarness,
+} from "./session-harness.ts"
 import { failsWith, opened, refusedFor } from "./session-steps.ts"
 
 /** A Codex version the review profile was not verified on. */
@@ -45,18 +62,28 @@ const ownerEnvironment = {
 /** The harness's context with the configured Codex pin `pin`. */
 const withCodexPin = (harness: Harness, pin: string): SessionContext => ({
   ...harness.context,
-  settings: { ...harness.context.settings, pins: { ...pins, [Clients.Codex]: pin } },
+  settings: {
+    ...harness.context.settings,
+    pins: { ...pins, [Clients.Codex]: pin },
+  },
 })
 
 /** The harness's context with tarlatan's environment `parent`. */
-const withParent = (harness: Harness, parent: Readonly<Record<string, string>>): SessionContext => ({
+const withParent = (
+  harness: Harness,
+  parent: Readonly<Record<string, string>>,
+): SessionContext => ({
   ...harness.context,
   capabilities: { ...harness.context.capabilities, parentEnvironment: parent },
 })
 
 /** The failure `effect` stopped with; the test requires that it failed. */
 const failureOf = <E>(effect: Effect.Effect<unknown, E>) =>
-  Effect.map(Effect.exit(effect), (exit) => (Exit.isFailure(exit) ? Option.getOrUndefined(Exit.findErrorOption(exit)) : undefined))
+  Effect.map(Effect.exit(effect), (exit) =>
+    Exit.isFailure(exit)
+      ? Option.getOrUndefined(Exit.findErrorOption(exit))
+      : undefined,
+  )
 
 /**
  * Runs `review --waive --attest` over `context`, the clean review queued,
@@ -67,7 +94,9 @@ const refusedReview = (harness: Harness, context: SessionContext) =>
     const before = yield* eventsOf(harness)
     const launches = harness.client.launches.length
     harness.client.enqueue(codexReviewClean)
-    const failure = yield* failureOf(review(context, { waive: true, attest: true }))
+    const failure = yield* failureOf(
+      review(context, { waive: true, attest: true }),
+    )
     harness.client.clearQueue()
     expect(yield* eventsOf(harness)).toEqual(before)
     expect(harness.client.launches.length).toBe(launches)
@@ -91,7 +120,10 @@ const pinRefusesReviewOnly = (harness: Harness) =>
     expect(harness.client.launches.length).toBe(1)
     const failure = yield* refusedBeforeRules(harness, context)
     expect(Schema.is(CodexPinUnverified)(failure)).toBe(true)
-    expect(failure).toMatchObject({ configured: otherPin, verified: "codex-cli 0.170.0" })
+    expect(failure).toMatchObject({
+      configured: otherPin,
+      verified: "codex-cli 0.170.0",
+    })
   })
 
 /** Expects `failure` to be `CodexLoginMissing` naming the harness's login path and the exact login command. */
@@ -130,7 +162,10 @@ const contaminatedHomeRefuses = (harness: Harness) =>
     writeFileSync(`${paths.codexHome}/AGENTS.md`, "Global instructions.\n")
     const failure = yield* refusedReview(harness, harness.context)
     expect(Schema.is(CodexHomeRefused)(failure)).toBe(true)
-    expect(failure).toMatchObject({ path: paths.root, reasons: ["holds codex/AGENTS.md, which the reviewer would load"] })
+    expect(failure).toMatchObject({
+      path: paths.root,
+      reasons: ["holds codex/AGENTS.md, which the reviewer would load"],
+    })
   })
 
 const rulesRefusalMakesNoHome = (harness: Harness) =>
@@ -138,7 +173,11 @@ const rulesRefusalMakesNoHome = (harness: Harness) =>
     const paths = codexHomePaths(harness.dir)
     yield* afterImplement(harness)
     rmSync(paths.root, { recursive: true, force: false })
-    yield* refusedFor(harness, review(harness.context, { waive: true, attest: false }), ["NotAttested"])
+    yield* refusedFor(
+      harness,
+      review(harness.context, { waive: true, attest: false }),
+      ["NotAttested"],
+    )
     expect(existsSync(paths.root)).toBe(false)
     expect(harness.client.launches).toHaveLength(1)
   })
@@ -154,18 +193,33 @@ const launchesControlled = (harness: Harness) =>
     const recorded = yield* review(context, { waive: true, attest: true })
     const [implementLaunch, reviewLaunch] = harness.client.launches
     expect(implementLaunch?.env).toEqual(clientEnvironment(ownerEnvironment))
-    expect(implementLaunch?.env).toMatchObject({ HOME: "/home/owner", CODEX_HOME: "/home/owner/.codex" })
+    expect(implementLaunch?.env).toMatchObject({
+      HOME: "/home/owner",
+      CODEX_HOME: "/home/owner/.codex",
+    })
     expect(reviewLaunch?.env).toEqual({
       PATH: "/usr/bin",
       LANG: "en_US.UTF-8",
       HOME: `${harness.dir}/codex-home/home`,
       CODEX_HOME: `${harness.dir}/codex-home/codex`,
     })
-    expect(reviewLaunch?.env).toEqual({ PATH: "/usr/bin", LANG: "en_US.UTF-8", HOME: paths.home, CODEX_HOME: paths.codexHome })
+    expect(reviewLaunch?.env).toEqual({
+      PATH: "/usr/bin",
+      LANG: "en_US.UTF-8",
+      HOME: paths.home,
+      CODEX_HOME: paths.codexHome,
+    })
     const sessionId = yield* sessionIdOf(harness)
-    const brief = Option.getOrElse(Option.flatMap(Option.fromNullishOr(reviewLaunch), (launch) => Arr.last(launch.argv)), () => "")
+    const brief = Option.getOrElse(
+      Option.flatMap(Option.fromNullishOr(reviewLaunch), (launch) =>
+        Arr.last(launch.argv),
+      ),
+      () => "",
+    )
     const lastMessageFile = `${harness.dir}/${sessionId}.${recorded.opId}.last-message.txt`
-    expect(reviewLaunch?.argv).toEqual(codexReviewArgv({ brief, lastMessageFile }))
+    expect(reviewLaunch?.argv).toEqual(
+      codexReviewArgv({ brief, lastMessageFile }),
+    )
     expect(Arr.takeRight(reviewLaunch?.argv ?? [], 2)).toEqual(["--", brief])
   })
 
@@ -182,40 +236,63 @@ const defaultParentReview = (harness: Harness) =>
   })
 
 describe("the reviewer's controlled environment", () => {
-  it.effect("refuses review, and only review, when the configured Codex pin is not the verified one", () =>
-    withHarness({}, pinRefusesReviewOnly),
+  it.effect(
+    "refuses review, and only review, when the configured Codex pin is not the verified one",
+    () => withHarness({}, pinRefusesReviewOnly),
   )
-  it.effect("refuses review with the login command when the reviewer's login is missing", () =>
-    withHarness({ repository: true }, missingLoginRefuses), repositoryHarnessMillis,
+  it.effect(
+    "refuses review with the login command when the reviewer's login is missing",
+    () => withHarness({ repository: true }, missingLoginRefuses),
+    repositoryHarnessMillis,
   )
-  it.effect("refuses review when the reviewer's login is a link to the owner's", () =>
-    withHarness({ repository: true }, linkedLoginRefuses), repositoryHarnessMillis,
+  it.effect(
+    "refuses review when the reviewer's login is a link to the owner's",
+    () => withHarness({ repository: true }, linkedLoginRefuses),
+    repositoryHarnessMillis,
   )
-  it.effect("refuses review when the Codex home holds a global AGENTS.md", () =>
-    withHarness({ repository: true }, contaminatedHomeRefuses), repositoryHarnessMillis,
+  it.effect(
+    "refuses review when the Codex home holds a global AGENTS.md",
+    () => withHarness({ repository: true }, contaminatedHomeRefuses),
+    repositoryHarnessMillis,
   )
-  it.effect("makes no Codex home for a review the rules refuse", () =>
-    withHarness({ repository: true }, rulesRefusalMakesNoHome), repositoryHarnessMillis,
+  it.effect(
+    "makes no Codex home for a review the rules refuse",
+    () => withHarness({ repository: true }, rulesRefusalMakesNoHome),
+    repositoryHarnessMillis,
   )
-  it.effect("launches the reviewer with ruling 2's argv and its own environment, and implement with the client environment", () =>
-    withHarness({ repository: true }, launchesControlled), repositoryHarnessMillis,
+  it.effect(
+    "launches the reviewer with ruling 2's argv and its own environment, and implement with the client environment",
+    () => withHarness({ repository: true }, launchesControlled),
+    repositoryHarnessMillis,
   )
-  it.effect("sets HOME and CODEX_HOME for the reviewer from a parent without CODEX_HOME", () =>
-    withHarness({ repository: true }, defaultParentReview), repositoryHarnessMillis,
+  it.effect(
+    "sets HOME and CODEX_HOME for the reviewer from a parent without CODEX_HOME",
+    () => withHarness({ repository: true }, defaultParentReview),
+    repositoryHarnessMillis,
   )
 })
 
 const failsWithLoginMissing = (harness: Harness) =>
   Effect.gen(function* () {
     yield* afterImplement(harness)
-    rmSync(codexHomePaths(harness.dir).login, { recursive: false, force: false })
+    rmSync(codexHomePaths(harness.dir).login, {
+      recursive: false,
+      force: false,
+    })
     harness.client.enqueue(codexReviewClean)
-    failsWith(yield* Effect.exit(review(harness.context, { waive: true, attest: true })), Schema.is(CodexLoginMissing))
+    failsWith(
+      yield* Effect.exit(
+        review(harness.context, { waive: true, attest: true }),
+      ),
+      Schema.is(CodexLoginMissing),
+    )
   })
 
 /** A refusal is checked with `failsWith` too, the guard the other refusal tests use. */
 describe("failsWith over a reviewer refusal", () => {
-  it.effect("sees CodexLoginMissing as the failure", () =>
-    withHarness({ repository: true }, failsWithLoginMissing), repositoryHarnessMillis,
+  it.effect(
+    "sees CodexLoginMissing as the failure",
+    () => withHarness({ repository: true }, failsWithLoginMissing),
+    repositoryHarnessMillis,
   )
 })

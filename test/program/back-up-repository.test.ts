@@ -18,8 +18,22 @@
 // `close --abandoned` closes with the refs kept; a pre-check refusal
 // appends nothing and leaves the files as they were.
 import { describe, expect, it } from "@effect/vitest"
-import { Array as Arr, Effect, Exit, Option, Order, Schema, String as Str } from "effect"
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
+import {
+  Array as Arr,
+  Effect,
+  Exit,
+  Option,
+  Order,
+  Schema,
+  String as Str,
+} from "effect"
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs"
 import {
   BackedUp,
   BackUpIncomplete,
@@ -36,11 +50,20 @@ import {
   SnapshotKept,
 } from "../../src/domain/events.ts"
 import { type OpId, Revision } from "../../src/domain/ids.ts"
-import { KeptAtEnd, KeptAtOpen, KeptAtStart, type KeptPoint } from "../../src/domain/kept-snapshots.ts"
+import {
+  KeptAtEnd,
+  KeptAtOpen,
+  KeptAtStart,
+  type KeptPoint,
+} from "../../src/domain/kept-snapshots.ts"
 import { Success } from "../../src/domain/outcomes.ts"
 import { type Role, Roles } from "../../src/domain/roles.ts"
 import { CloseKinds } from "../../src/domain/session.ts"
-import { AwaitingHandoff, OpenNoAttempt, type OpenSession } from "../../src/domain/session-state.ts"
+import {
+  AwaitingHandoff,
+  OpenNoAttempt,
+  type OpenSession,
+} from "../../src/domain/session-state.ts"
 import { lineOf } from "../../src/features/session-line.ts"
 import { openSessionOf } from "../../src/features/session-phases.ts"
 import { foldSession } from "../../src/features/session.ts"
@@ -71,7 +94,12 @@ import {
   reviewed,
   sessionIdOf,
 } from "./handoff-steps.ts"
-import { eventsOf, type Harness, repositoryHarnessMillis, withHarness } from "./session-harness.ts"
+import {
+  eventsOf,
+  type Harness,
+  repositoryHarnessMillis,
+  withHarness,
+} from "./session-harness.ts"
 import { commandOf } from "./session-tracing.ts"
 import { failsWith, opened, refusedFor } from "./session-steps.ts"
 
@@ -85,8 +113,17 @@ const implementedGreeting = "Hello, world.\n"
 const correctedGreeting = "Hello, Ada.\n"
 
 /** The owner's `back-up` to `target`, with `--attest` and, when asked, `--keep-count`. */
-const backedUpTo = (harness: Harness, target: BackUpTarget, keepCount = false) =>
-  backUp(harness.context, { target, keepCount, note: "Back to a known point.", attest: true })
+const backedUpTo = (
+  harness: Harness,
+  target: BackUpTarget,
+  keepCount = false,
+) =>
+  backUp(harness.context, {
+    target,
+    keepCount,
+    note: "Back to a known point.",
+    attest: true,
+  })
 
 /** The attempts launched in `role`, in log order. */
 const launchedAs = (harness: Harness, role: Role) =>
@@ -96,13 +133,20 @@ const launchedAs = (harness: Harness, role: Role) =>
 
 /** The `index`th attempt launched in `role`, from 0; the test fails when there is none. */
 const launchedAt = (harness: Harness, role: Role, index: number) =>
-  Effect.flatMap(launchedAs(harness, role), (intents) => Effect.fromOption(Arr.get(intents, index)))
+  Effect.flatMap(launchedAs(harness, role), (intents) =>
+    Effect.fromOption(Arr.get(intents, index)),
+  )
 
 /** The back-up target of the attempt `intent` launched. */
-const toAttemptOf = (intent: Intended) => new BackUpToAttempt({ opId: intent.opId })
+const toAttemptOf = (intent: Intended) =>
+  new BackUpToAttempt({ opId: intent.opId })
 
 /** Whether two kept points are the same, read by the test itself. */
-const isPoint = (point: KeptPoint, wanted: "open" | "start" | "end", opId: Option.Option<OpId>) =>
+const isPoint = (
+  point: KeptPoint,
+  wanted: "open" | "start" | "end",
+  opId: Option.Option<OpId>,
+) =>
   wanted === "open"
     ? Schema.is(KeptAtOpen)(point)
     : wanted === "start"
@@ -110,25 +154,36 @@ const isPoint = (point: KeptPoint, wanted: "open" | "start" | "end", opId: Optio
       : Schema.is(KeptAtEnd)(point) && Option.contains(opId, point.opId)
 
 /** The `SnapshotKept` of `wanted` (of attempt `opId` for a start or an end) in the log; the test fails when there is none. */
-const keptOf = (harness: Harness, wanted: "open" | "start" | "end", opId: Option.Option<OpId> = Option.none()) =>
+const keptOf = (
+  harness: Harness,
+  wanted: "open" | "start" | "end",
+  opId: Option.Option<OpId> = Option.none(),
+) =>
   Effect.flatMap(eventsWhere(harness, Schema.is(SnapshotKept)), (kept) =>
-    Effect.fromOption(Arr.findLast(kept, (event) => isPoint(event.point, wanted, opId))),
+    Effect.fromOption(
+      Arr.findLast(kept, (event) => isPoint(event.point, wanted, opId)),
+    ),
   )
 
 /** A fresh snapshot of the worktree's covered contents. */
 const snapshotNow = (harness: Harness) => {
   const { path, gitDir, commonDir } = harness.worktree
-  return harness.context.capabilities.handoffGit({ path, gitDir, commonDir }).snapshot(harness.base)
+  return harness.context.capabilities
+    .handoffGit({ path, gitDir, commonDir })
+    .snapshot(harness.base)
 }
 
 /** The open session's facts now; the test fails when none is open. */
 const sessionNow = (harness: Harness) =>
-  Effect.flatMap(eventsOf(harness), (events): Effect.Effect<OpenSession, unknown> =>
-    Effect.fromOption(openSessionOf(foldSession(events).state)),
+  Effect.flatMap(
+    eventsOf(harness),
+    (events): Effect.Effect<OpenSession, unknown> =>
+      Effect.fromOption(openSessionOf(foldSession(events).state)),
   )
 
 /** The text of `greeting.txt` in the worktree. */
-const greeting = (harness: Harness) => readFileSync(`${harness.worktree.path}/greeting.txt`, "utf8")
+const greeting = (harness: Harness) =>
+  readFileSync(`${harness.worktree.path}/greeting.txt`, "utf8")
 
 /** Writes `text` to `greeting.txt` in the worktree. */
 const writeGreeting = (harness: Harness, text: string) => {
@@ -136,7 +191,9 @@ const writeGreeting = (harness: Harness, text: string) => {
 }
 
 /** The refs the real keeper's `update-ref` calls wrote, in order; deletions are left out. */
-const refsWritten = (calls: ReadonlyArray<GitInvocation>): ReadonlyArray<string> =>
+const refsWritten = (
+  calls: ReadonlyArray<GitInvocation>,
+): ReadonlyArray<string> =>
   Arr.getSomes(Arr.map(calls, (call) => refWrittenBy(commandOf(call))))
 
 /** The ref an `update-ref --no-deref <ref> ...` writes; none for any other command or a deletion. */
@@ -150,8 +207,14 @@ const refWrittenBy = (args: ReadonlyArray<string>): Option.Option<string> =>
 
 /** The refs under `refs/tarlatan/` in the worktree's repository. */
 const refsListed = (harness: Harness) =>
-  Effect.map(git(harness.worktree.path, "for-each-ref", "--format=%(refname)", "refs/tarlatan/"), (listing) =>
-    Arr.filter(Str.split("\n")(listing), Str.isNonEmpty),
+  Effect.map(
+    git(
+      harness.worktree.path,
+      "for-each-ref",
+      "--format=%(refname)",
+      "refs/tarlatan/",
+    ),
+    (listing) => Arr.filter(Str.split("\n")(listing), Str.isNonEmpty),
   )
 
 const restoresImplementation = (harness: Harness) =>
@@ -166,32 +229,49 @@ const restoresImplementation = (harness: Harness) =>
     writeFileSync(`${path}/kept.log`, "ignored output\n")
     writeFileSync(`${path}/stray.txt`, "partial\n")
     const result = yield* backedUpTo(harness, toAttemptOf(implementation))
-    expect(result).toMatchObject({ _tag: "BackedUp", target: toAttemptOf(implementation) })
+    expect(result).toMatchObject({
+      _tag: "BackedUp",
+      target: toAttemptOf(implementation),
+    })
     expect(yield* snapshotNow(harness)).toBe(kept.tree)
     expect(greeting(harness)).toBe(implementedGreeting)
     expect(readFileSync(`${path}/.gitignore`, "utf8")).toBe(ignoreRules)
     expect(existsSync(`${path}/stray.txt`)).toBe(false)
     expect(readFileSync(`${path}/kept.log`, "utf8")).toBe("ignored output\n")
-    expect(Revision.make(yield* git(path, "rev-parse", "HEAD"))).toBe(harness.base)
+    expect(Revision.make(yield* git(path, "rev-parse", "HEAD"))).toBe(
+      harness.base,
+    )
     const state = foldSession(yield* eventsOf(harness)).state
     expect(state).toBeInstanceOf(AwaitingHandoff)
-    expect(state).toMatchObject({ opId: implementation.opId, session: { opened: { baseRevision: harness.base }, corrections: 0 } })
+    expect(state).toMatchObject({
+      opId: implementation.opId,
+      session: { opened: { baseRevision: harness.base }, corrections: 0 },
+    })
     const relaunch = yield* reviewed(harness)
     const intents = yield* eventsWhere(harness, Schema.is(Intended))
-    expect(Arr.map(intents, (intent) => intent.opId)).toEqual(Arr.dedupe(Arr.map(intents, (intent) => intent.opId)))
+    expect(Arr.map(intents, (intent) => intent.opId)).toEqual(
+      Arr.dedupe(Arr.map(intents, (intent) => intent.opId)),
+    )
     const listed = yield* refsListed(harness)
     expect(listed).toEqual(Arr.dedupe(listed))
-    expect(Arr.filter(listed, Str.includes(`/${relaunch.opId}/`))).toHaveLength(2)
+    expect(Arr.filter(listed, Str.includes(`/${relaunch.opId}/`))).toHaveLength(
+      2,
+    )
     const written = refsWritten(harness.refGitCalls)
     expect(written).toEqual(Arr.dedupe(written))
-    expect(Arr.sort(written, Order.String)).toEqual(Arr.sort(listed, Order.String))
+    expect(Arr.sort(written, Order.String)).toEqual(
+      Arr.sort(listed, Order.String),
+    )
   })
 
 /** A review asking for changes whose reviewer also rewrites `greeting.txt` while it runs. */
 const reviewerThatEdits = {
   ...codexReviewFindings,
   alongside: (launch: { readonly cwd: string }) => {
-    writeFileSync(`${launch.cwd}/greeting.txt`, "Changed while it was reviewed.\n")
+    writeFileSync(
+      `${launch.cwd}/greeting.txt`,
+      "Changed while it was reviewed.\n",
+    )
   },
 }
 
@@ -204,11 +284,17 @@ const restoresReviewedTree = (harness: Harness) =>
     const end = yield* keptOf(harness, "end", Option.some(firstReview.opId))
     expect(end.tree).not.toBe(start.tree)
     const findingsFile = yield* ownerFindings(harness)
-    yield* refusedFor(harness, correct(harness.context, { findingsFile, waive: false, attest: true }), ["TreeChanged"])
+    yield* refusedFor(
+      harness,
+      correct(harness.context, { findingsFile, waive: false, attest: true }),
+      ["TreeChanged"],
+    )
     yield* backedUpTo(harness, toAttemptOf(firstReview))
     expect(yield* snapshotNow(harness)).toBe(start.tree)
     expect(greeting(harness)).toBe(implementedGreeting)
-    expect(yield* sessionNow(harness)).toMatchObject({ reviewedTree: Option.some(start.tree) })
+    expect(yield* sessionNow(harness)).toMatchObject({
+      reviewedTree: Option.some(start.tree),
+    })
     const correction = yield* corrected(harness)
     expect(correction.outcome).toEqual(new Success())
   })
@@ -223,9 +309,15 @@ const restoresOpenTree = (harness: Harness) =>
     yield* backedUpTo(harness, new BackUpToOpen())
     expect(yield* snapshotNow(harness)).toBe(open.tree)
     expect(greeting(harness)).toBe("Hello.\n")
-    expect(readFileSync(`${path}/draft.txt`, "utf8")).toBe("the owner's draft\n")
-    expect(Revision.make(yield* git(path, "rev-parse", "HEAD"))).toBe(harness.base)
-    expect(foldSession(yield* eventsOf(harness)).state).toBeInstanceOf(OpenNoAttempt)
+    expect(readFileSync(`${path}/draft.txt`, "utf8")).toBe(
+      "the owner's draft\n",
+    )
+    expect(Revision.make(yield* git(path, "rev-parse", "HEAD"))).toBe(
+      harness.base,
+    )
+    expect(foldSession(yield* eventsOf(harness)).state).toBeInstanceOf(
+      OpenNoAttempt,
+    )
   })
 
 /** The text the crashing implementer leaves half written in `greeting.txt`. */
@@ -248,16 +340,27 @@ const restoresOpenAfterCrash = (harness: Harness) =>
     yield* Effect.exit(implemented(harness, crashAfterEditing))
     const crashed = yield* launchedAt(harness, Roles.Implementer, 0)
     const crashedState = foldSession(yield* eventsOf(harness)).state
-    expect(crashedState).toMatchObject({ _tag: "AwaitingHandoff", opId: crashed.opId, usable: false })
+    expect(crashedState).toMatchObject({
+      _tag: "AwaitingHandoff",
+      opId: crashed.opId,
+      usable: false,
+    })
     expect(greeting(harness)).toBe(halfWrittenGreeting)
     expect(yield* snapshotNow(harness)).not.toBe(open.tree)
     const result = yield* backedUpTo(harness, new BackUpToOpen())
-    expect(result).toMatchObject({ _tag: "BackedUp", target: new BackUpToOpen() })
+    expect(result).toMatchObject({
+      _tag: "BackedUp",
+      target: new BackUpToOpen(),
+    })
     expect(yield* snapshotNow(harness)).toBe(open.tree)
     expect(greeting(harness)).toBe("Hello.\n")
     expect(existsSync(`${path}/scratch.txt`)).toBe(false)
-    expect(Revision.make(yield* git(path, "rev-parse", "HEAD"))).toBe(harness.base)
-    expect(foldSession(yield* eventsOf(harness)).state).toBeInstanceOf(OpenNoAttempt)
+    expect(Revision.make(yield* git(path, "rev-parse", "HEAD"))).toBe(
+      harness.base,
+    )
+    expect(foldSession(yield* eventsOf(harness)).state).toBeInstanceOf(
+      OpenNoAttempt,
+    )
   })
 
 /**
@@ -281,7 +384,11 @@ const refundAllowsCorrect = (harness: Harness) =>
     yield* backedUpTo(harness, toAttemptOf(secondReview))
     expect(greeting(harness)).toBe(correctedGreeting)
     expect((yield* sessionNow(harness)).corrections).toBe(1)
-    const third = yield* corrected(harness, editing("Hello, Lin.\n", "Named Lin."), { waive: true })
+    const third = yield* corrected(
+      harness,
+      editing("Hello, Lin.\n", "Named Lin."),
+      { waive: true },
+    )
     expect(third.outcome).toEqual(new Success())
     expect((yield* sessionNow(harness)).corrections).toBe(2)
   })
@@ -291,17 +398,30 @@ const restoresCorrection = (harness: Harness) =>
     yield* atTheLimit(harness)
     expect(greeting(harness)).toBe("Hello, Grace.\n")
     const firstCorrection = yield* launchedAt(harness, Roles.Corrector, 0)
-    const start = yield* keptOf(harness, "start", Option.some(firstCorrection.opId))
+    const start = yield* keptOf(
+      harness,
+      "start",
+      Option.some(firstCorrection.opId),
+    )
     const end = yield* keptOf(harness, "end", Option.some(firstCorrection.opId))
     expect(end.tree).not.toBe(start.tree)
     const result = yield* backedUpTo(harness, toAttemptOf(firstCorrection))
-    expect(result).toMatchObject({ _tag: "BackedUp", target: toAttemptOf(firstCorrection) })
+    expect(result).toMatchObject({
+      _tag: "BackedUp",
+      target: toAttemptOf(firstCorrection),
+    })
     expect(yield* snapshotNow(harness)).toBe(end.tree)
     expect(greeting(harness)).toBe(correctedGreeting)
-    expect(Revision.make(yield* git(harness.worktree.path, "rev-parse", "HEAD"))).toBe(harness.base)
+    expect(
+      Revision.make(yield* git(harness.worktree.path, "rev-parse", "HEAD")),
+    ).toBe(harness.base)
     const state = foldSession(yield* eventsOf(harness)).state
     expect(state).toBeInstanceOf(AwaitingHandoff)
-    expect(state).toMatchObject({ opId: firstCorrection.opId, usable: true, session: { corrections: 1 } })
+    expect(state).toMatchObject({
+      opId: firstCorrection.opId,
+      usable: true,
+      session: { corrections: 1 },
+    })
   })
 
 const clearsLaterRejection = (harness: Harness) =>
@@ -310,7 +430,10 @@ const clearsLaterRejection = (harness: Harness) =>
     const implementation = yield* launchedAt(harness, Roles.Implementer, 0)
     const firstReview = yield* launchedAt(harness, Roles.Reviewer, 0)
     yield* rejected(harness)
-    expect(foldSession(yield* eventsOf(harness)).state).toMatchObject({ _tag: "Rejected", fromOpId: firstReview.opId })
+    expect(foldSession(yield* eventsOf(harness)).state).toMatchObject({
+      _tag: "Rejected",
+      fromOpId: firstReview.opId,
+    })
     yield* backedUpTo(harness, toAttemptOf(implementation))
     expect(greeting(harness)).toBe(implementedGreeting)
     const state = foldSession(yield* eventsOf(harness)).state
@@ -327,9 +450,11 @@ const keepCountRefusesCorrect = (harness: Harness) =>
     expect(greeting(harness)).toBe(correctedGreeting)
     expect((yield* sessionNow(harness)).corrections).toBe(2)
     const findingsFile = yield* ownerFindings(harness)
-    yield* refusedFor(harness, correct(harness.context, { findingsFile, waive: false, attest: true }), [
-      "CorrectionsExhausted",
-    ])
+    yield* refusedFor(
+      harness,
+      correct(harness.context, { findingsFile, waive: false, attest: true }),
+      ["CorrectionsExhausted"],
+    )
   })
 
 /** The ruling the owner adds after review R1, which every later brief carries. */
@@ -349,13 +474,16 @@ const laterFindingsNote = "\nOwner: keep the greeting on one line.\n"
 const briefOf = (harness: Harness, intent: Intended) =>
   Effect.map(
     Effect.flatMap(eventsWhere(harness, Schema.is(BriefRecorded)), (briefs) =>
-      Effect.fromOption(Arr.findFirst(briefs, (brief) => brief.opId === intent.opId)),
+      Effect.fromOption(
+        Arr.findFirst(briefs, (brief) => brief.opId === intent.opId),
+      ),
     ),
     (brief) => readFileSync(brief.briefPath, "utf8"),
   )
 
 /** The events of the log after the `count` first. */
-const eventsAfter = (events: ReadonlyArray<ProjectEvent>, count: number) => Arr.drop(events, count)
+const eventsAfter = (events: ReadonlyArray<ProjectEvent>, count: number) =>
+  Arr.drop(events, count)
 
 const decidedOnTheTarget = (harness: Harness) =>
   Effect.gen(function* () {
@@ -368,45 +496,102 @@ const decidedOnTheTarget = (harness: Harness) =>
     expect(readFileSync(draftPath, "utf8")).toContain("F2")
     const firstReview = yield* launchedAt(harness, Roles.Reviewer, 0)
     const secondReview = yield* launchedAt(harness, Roles.Reviewer, 1)
-    yield* addRuling(harness.context, { text: laterRuling, supersedes: Option.none() })
-    const laterOverrule = yield* overrule(harness.context, { findingId: "F2", note: laterOverruleNote, reviewOpId: Option.none() })
-    expect(laterOverrule).toMatchObject({ reviewOpId: secondReview.opId, findingId: "F2" })
+    yield* addRuling(harness.context, {
+      text: laterRuling,
+      supersedes: Option.none(),
+    })
+    const laterOverrule = yield* overrule(harness.context, {
+      findingId: "F2",
+      note: laterOverruleNote,
+      reviewOpId: Option.none(),
+    })
+    expect(laterOverrule).toMatchObject({
+      reviewOpId: secondReview.opId,
+      findingId: "F2",
+    })
     yield* backedUpTo(harness, toAttemptOf(firstReview))
     expect(readFileSync(draftPath, "utf8")).toBe(firstDraft)
     expect(readFileSync(draftPath, "utf8")).not.toContain("F2")
-    const reviewedTree = (yield* keptOf(harness, "start", Option.some(firstReview.opId))).tree
+    const reviewedTree = (yield* keptOf(
+      harness,
+      "start",
+      Option.some(firstReview.opId),
+    )).tree
     const afterBackUp = yield* sessionNow(harness)
-    expect(afterBackUp).toMatchObject({ reviewedTree: Option.some(reviewedTree), corrections: 0 })
+    expect(afterBackUp).toMatchObject({
+      reviewedTree: Option.some(reviewedTree),
+      corrections: 0,
+    })
     expect(afterBackUp.overrules).toContainEqual({
       reviewOpId: secondReview.opId,
       findingId: "F2",
       rulingId: laterOverrule.rulingId,
     })
-    yield* refusedFor(harness, overrule(harness.context, { findingId: "F2", note: "R1 never said it.", reviewOpId: Option.none() }), [
-      "FindingNotRecorded",
-    ])
-    const overruled = yield* overrule(harness.context, { findingId: "F1", note: "A name is not required.", reviewOpId: Option.none() })
-    expect(overruled).toMatchObject({ reviewOpId: firstReview.opId, findingId: "F1" })
+    yield* refusedFor(
+      harness,
+      overrule(harness.context, {
+        findingId: "F2",
+        note: "R1 never said it.",
+        reviewOpId: Option.none(),
+      }),
+      ["FindingNotRecorded"],
+    )
+    const overruled = yield* overrule(harness.context, {
+      findingId: "F1",
+      note: "A name is not required.",
+      reviewOpId: Option.none(),
+    })
+    expect(overruled).toMatchObject({
+      reviewOpId: firstReview.opId,
+      findingId: "F1",
+    })
     writeGreeting(harness, correctedGreeting)
     const findingsFile = yield* ownerFindings(harness)
-    yield* refusedFor(harness, correct(harness.context, { findingsFile, waive: false, attest: true }), ["TreeChanged"])
+    yield* refusedFor(
+      harness,
+      correct(harness.context, { findingsFile, waive: false, attest: true }),
+      ["TreeChanged"],
+    )
     writeGreeting(harness, implementedGreeting)
     const before = Arr.length(yield* eventsOf(harness))
     const laterFindings = `${firstDraft}${laterFindingsNote}`
     writeFileSync(findingsFileOf(harness), laterFindings)
     yield* correctedFrom(harness, findingsFileOf(harness))
     const batch = eventsAfter(yield* eventsOf(harness), before)
-    const checked = yield* Effect.fromOption(Arr.findFirst(batch, Schema.is(ReviewChecked)))
-    expect(checked).toMatchObject({ reviewOpId: firstReview.opId, reviewedTree })
-    const handoff = yield* Effect.fromOption(Arr.findFirst(batch, Schema.is(HandoffApproved)))
-    expect(handoff).toMatchObject({ fromOpId: firstReview.opId, toRole: Roles.Corrector, tree: reviewedTree })
+    const checked = yield* Effect.fromOption(
+      Arr.findFirst(batch, Schema.is(ReviewChecked)),
+    )
+    expect(checked).toMatchObject({
+      reviewOpId: firstReview.opId,
+      reviewedTree,
+    })
+    const handoff = yield* Effect.fromOption(
+      Arr.findFirst(batch, Schema.is(HandoffApproved)),
+    )
+    expect(handoff).toMatchObject({
+      fromOpId: firstReview.opId,
+      toRole: Roles.Corrector,
+      tree: reviewedTree,
+    })
     const sha256 = yield* Effect.fromOption(handoff.findingsSha256)
     const sessionId = yield* sessionIdOf(harness)
     const { stateDir } = harness.context.settings
-    expect(readFileSync(findingsCopyPath(stateDir, sessionId, firstReview.opId, sha256), "utf8")).toBe(laterFindings)
-    expect(existsSync(findingsCopyPath(stateDir, sessionId, secondReview.opId, sha256))).toBe(false)
+    expect(
+      readFileSync(
+        findingsCopyPath(stateDir, sessionId, firstReview.opId, sha256),
+        "utf8",
+      ),
+    ).toBe(laterFindings)
+    expect(
+      existsSync(
+        findingsCopyPath(stateDir, sessionId, secondReview.opId, sha256),
+      ),
+    ).toBe(false)
     expect(secondReview.opId).not.toBe(firstReview.opId)
-    const brief = yield* briefOf(harness, yield* launchedAt(harness, Roles.Corrector, 1))
+    const brief = yield* briefOf(
+      harness,
+      yield* launchedAt(harness, Roles.Corrector, 1),
+    )
     expect(brief).toContain(laterRuling)
     expect(brief).toContain(laterOverruleNote)
   })
@@ -434,7 +619,9 @@ const draftFailureHolds = (harness: Harness) =>
     const firstReview = yield* launchedAt(harness, Roles.Reviewer, 0)
     const start = yield* keptOf(harness, "start", Option.some(firstReview.opId))
     harness.inject.publishFails = Option.some(isFindingsDraft)
-    const exit = yield* Effect.exit(backedUpTo(harness, toAttemptOf(firstReview)))
+    const exit = yield* Effect.exit(
+      backedUpTo(harness, toAttemptOf(firstReview)),
+    )
     failsWith(exit, Schema.is(StateFileFailed))
     expect(Option.isNone(harness.inject.publishFails)).toBe(true)
     expect(yield* snapshotNow(harness)).toBe(start.tree)
@@ -449,7 +636,10 @@ const draftFailureHolds = (harness: Harness) =>
       note: "Once more.",
       attest: true,
     })
-    expect(rerun).toMatchObject({ _tag: "BackedUp", target: toAttemptOf(firstReview) })
+    expect(rerun).toMatchObject({
+      _tag: "BackedUp",
+      target: toAttemptOf(firstReview),
+    })
     expect(readFileSync(draftPath, "utf8")).toBe(firstDraft)
     const after = yield* eventsOf(harness)
     expect(eventsAfter(after, Arr.length(held))).toEqual([rerun])
@@ -465,23 +655,37 @@ const unconvergedOnTheTarget = (harness: Harness) =>
     yield* afterFindings(harness)
     yield* corrected(harness)
     yield* reviewed(harness)
-    yield* overrule(harness.context, { findingId: "F1", note: "Settled for R2.", reviewOpId: Option.none() })
+    yield* overrule(harness.context, {
+      findingId: "F1",
+      note: "Settled for R2.",
+      reviewOpId: Option.none(),
+    })
     yield* corrected(harness, editing("Hello, Grace.\n", "Named Grace."))
     const firstReview = yield* launchedAt(harness, Roles.Reviewer, 0)
     yield* backedUpTo(harness, toAttemptOf(firstReview), true)
     const state = foldSession(yield* eventsOf(harness)).state
-    expect(state).toMatchObject({ _tag: "AwaitingHandoff", opId: firstReview.opId, session: { corrections: 2 } })
+    expect(state).toMatchObject({
+      _tag: "AwaitingHandoff",
+      opId: firstReview.opId,
+      session: { corrections: 2 },
+    })
     const findingsFile = yield* ownerFindings(harness)
-    yield* refusedFor(harness, correct(harness.context, { findingsFile, waive: false, attest: true }), [
-      "CorrectionsExhausted",
-    ])
-    const closed = yield* closeSession(harness.context, { how: CloseKinds.Unconverged, note: "Out of rounds." })
+    yield* refusedFor(
+      harness,
+      correct(harness.context, { findingsFile, waive: false, attest: true }),
+      ["CorrectionsExhausted"],
+    )
+    const closed = yield* closeSession(harness.context, {
+      how: CloseKinds.Unconverged,
+      note: "Out of rounds.",
+    })
     expect(closed).toMatchObject({ how: CloseKinds.Unconverged })
     expect(closed).toBeInstanceOf(SessionClosed)
   })
 
 /** The line's position after `events`. */
-const positionAfter = (events: ReadonlyArray<ProjectEvent>) => Option.map(lineOf(events), (line) => line.position)
+const positionAfter = (events: ReadonlyArray<ProjectEvent>) =>
+  Option.map(lineOf(events), (line) => line.position)
 
 /** The directory the restore cannot empty: its mode leaves no write permission. */
 const lockedDirectory = "ro"
@@ -513,13 +717,20 @@ const unremovableHolds = (harness: Harness) =>
     const after = yield* eventsOf(harness)
     const result = yield* Effect.fromOption(Arr.last(after))
     expect(Schema.is(BackUpIncomplete)(result)).toBe(true)
-    expect(result).toMatchObject({ target: new BackUpToOpen(), paths: [`${lockedDirectory}/new.txt`] })
+    expect(result).toMatchObject({
+      target: new BackUpToOpen(),
+      paths: [`${lockedDirectory}/new.txt`],
+    })
     const was = foldSession(before).state
     const now = foldSession(after).state
-    expect(now).toMatchObject({ _tag: "AwaitingHandoff", opId: correction.opId, session: { corrections: 1 } })
-    expect(Option.map(openSessionOf(now), (session) => session.corrections)).toEqual(
-      Option.map(openSessionOf(was), (session) => session.corrections),
-    )
+    expect(now).toMatchObject({
+      _tag: "AwaitingHandoff",
+      opId: correction.opId,
+      session: { corrections: 1 },
+    })
+    expect(
+      Option.map(openSessionOf(now), (session) => session.corrections),
+    ).toEqual(Option.map(openSessionOf(was), (session) => session.corrections))
     expect(positionAfter(after)).toEqual(positionAfter(before))
     const shown = yield* status(harness.status)
     expect(Option.getOrUndefined(shown.heldRestore)).toMatchObject({
@@ -527,21 +738,31 @@ const unremovableHolds = (harness: Harness) =>
       last: Option.some(result),
     })
     const refsBefore = yield* refsListed(harness)
-    yield* closeSession(harness.context, { how: CloseKinds.Abandoned, note: "Giving up on this one." })
-    expect(Option.exists(Arr.last(yield* eventsOf(harness)), Schema.is(SessionClosed))).toBe(true)
+    yield* closeSession(harness.context, {
+      how: CloseKinds.Abandoned,
+      note: "Giving up on this one.",
+    })
+    expect(
+      Option.exists(
+        Arr.last(yield* eventsOf(harness)),
+        Schema.is(SessionClosed),
+      ),
+    ).toBe(true)
     expect(Arr.isReadonlyArrayNonEmpty(refsBefore)).toBe(true)
     expect(yield* refsListed(harness)).toEqual(refsBefore)
   })
 
 /** Runs `use`, then makes the locked directory writable again so the harness can remove it. */
-const unlockingAfter = (use: (harness: Harness) => Effect.Effect<void, unknown>) => (harness: Harness) =>
-  Effect.ensuring(
-    use(harness),
-    Effect.sync(() => {
-      const locked = `${harness.worktree.path}/${lockedDirectory}`
-      if (existsSync(locked)) chmodSync(locked, writableMode)
-    }),
-  )
+const unlockingAfter =
+  (use: (harness: Harness) => Effect.Effect<void, unknown>) =>
+  (harness: Harness) =>
+    Effect.ensuring(
+      use(harness),
+      Effect.sync(() => {
+        const locked = `${harness.worktree.path}/${lockedDirectory}`
+        if (existsSync(locked)) chmodSync(locked, writableMode)
+      }),
+    )
 
 const realRefusalTouchesNothing = (harness: Harness) =>
   Effect.gen(function* () {
@@ -551,11 +772,18 @@ const realRefusalTouchesNothing = (harness: Harness) =>
     const info = `${harness.worktree.commonDir}/info`
     if (!existsSync(info)) mkdirSync(info)
     const exclude = `${info}/exclude`
-    writeFileSync(exclude, `${existsSync(exclude) ? readFileSync(exclude, "utf8") : ""}*.tmp\n`)
+    writeFileSync(
+      exclude,
+      `${existsSync(exclude) ? readFileSync(exclude, "utf8") : ""}*.tmp\n`,
+    )
     const before = yield* eventsOf(harness)
     const exit = yield* Effect.exit(backedUpTo(harness, new BackUpToOpen()))
     failsWith(exit, Schema.is(BackUpRefused))
-    expect(Exit.isFailure(exit) ? Option.getOrUndefined(Exit.findErrorOption(exit)) : undefined).toMatchObject({
+    expect(
+      Exit.isFailure(exit)
+        ? Option.getOrUndefined(Exit.findErrorOption(exit))
+        : undefined,
+    ).toMatchObject({
       _tag: "BackUpRefused",
       refusal: { paths: [".git/info/exclude"] },
     })

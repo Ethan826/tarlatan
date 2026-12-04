@@ -15,7 +15,11 @@ import {
   noAttributeAllowance,
 } from "../../src/domain/attributes.ts"
 import { Clients } from "../../src/domain/clients.ts"
-import { Waived, WaiverExpired, WorktreeCreated } from "../../src/domain/events.ts"
+import {
+  Waived,
+  WaiverExpired,
+  WorktreeCreated,
+} from "../../src/domain/events.ts"
 import { Revision, WaiverId } from "../../src/domain/ids.ts"
 import { HeadMoved } from "../../src/features/command-rules.ts"
 import { handoffGitWith } from "../../src/program/handoff-git.ts"
@@ -26,7 +30,12 @@ import { status } from "../../src/program/status.ts"
 import { worktreeProgramWith } from "../../src/program/worktree.ts"
 import { startGit } from "../../src/runtime/git.ts"
 import { emptyCommit, emptyHome, git } from "../runtime/git-repo.ts"
-import { eventsOf, type Harness, repositoryHarnessMillis, withHarness } from "./session-harness.ts"
+import {
+  eventsOf,
+  type Harness,
+  repositoryHarnessMillis,
+  withHarness,
+} from "./session-harness.ts"
 import { append, opened, quotaHold } from "./session-steps.ts"
 
 /** The Claude waiver these tests arm. */
@@ -42,28 +51,46 @@ const readableMode = 0o644
 const openedAndArmed = (harness: Harness) =>
   Effect.gen(function* () {
     yield* opened(harness)
-    yield* append(harness, [quotaHold(Clients.Claude), new Waived({ provider: Clients.Claude, waiverId })])
+    yield* append(harness, [
+      quotaHold(Clients.Claude),
+      new Waived({ provider: Clients.Claude, waiverId }),
+    ])
   })
 
 /** The `WaiverExpired` events in the log. */
 const expiredOf = (harness: Harness) =>
-  Effect.map(eventsOf(harness), (events) => Arr.filter(events, Schema.is(WaiverExpired)))
+  Effect.map(eventsOf(harness), (events) =>
+    Arr.filter(events, Schema.is(WaiverExpired)),
+  )
 
 /** The typed failure `effect` stopped with, if any. */
 const stopOf = (effect: Effect.Effect<unknown, unknown>) =>
-  Effect.map(Effect.exit(effect), (exit) => (Exit.isFailure(exit) ? Option.getOrUndefined(Exit.findErrorOption(exit)) : undefined))
+  Effect.map(Effect.exit(effect), (exit) =>
+    Exit.isFailure(exit)
+      ? Option.getOrUndefined(Exit.findErrorOption(exit))
+      : undefined,
+  )
 
 /** Production's startup check over real git, with `harness`'s directory as the state directory. */
 const realStartup = (harness: Harness): StartupGit => ({
   worktree: worktreeProgramWith(startGit, noAttributeAllowance)(emptyHome),
   home: emptyHome,
-  handoffGit: handoffGitWith(startGit, noAttributeAllowance)(emptyHome, harness.dir),
+  handoffGit: handoffGitWith(startGit, noAttributeAllowance)(
+    emptyHome,
+    harness.dir,
+  ),
 })
 
 /** `harness`'s session and status contexts with `checkWorktree`. */
 const contextsWith = (harness: Harness, checkWorktree: CheckWorktree) => ({
-  context: { ...harness.context, capabilities: { ...harness.context.capabilities, checkWorktree } },
-  statusContext: { ...harness.status, capabilities: { ...harness.status.capabilities, checkWorktree } },
+  context: {
+    ...harness.context,
+    capabilities: { ...harness.context.capabilities, checkWorktree },
+  },
+  statusContext: {
+    ...harness.status,
+    capabilities: { ...harness.status.capabilities, checkWorktree },
+  },
 })
 
 /**
@@ -85,7 +112,10 @@ const refusedThenReadFails = (harness: Harness): CheckWorktree => {
       },
     ],
   })
-  const worktree = { ...startup.worktree, identifyWorktree: () => Effect.fail(refused) }
+  const worktree = {
+    ...startup.worktree,
+    identifyWorktree: () => Effect.fail(refused),
+  }
   return (recorded, base) => {
     const absent = `${harness.dir}/absent`
     const elsewhere = new WorktreeCreated({
@@ -103,13 +133,18 @@ const readFailureBesideRefusal = (harness: Harness) =>
   Effect.gen(function* () {
     yield* openedAndArmed(harness)
     const { context } = contextsWith(harness, refusedThenReadFails(harness))
-    expect(yield* stopOf(implement(context, { waive: false }))).toMatchObject({ _tag: "GitCommandFailed" })
+    expect(yield* stopOf(implement(context, { waive: false }))).toMatchObject({
+      _tag: "GitCommandFailed",
+    })
     expect(yield* expiredOf(harness)).toEqual([])
     expect(harness.client.launches.length).toBe(0)
   })
 
 /** Runs `body` with the repository's `info/attributes` present but unreadable, restoring it afterwards. */
-const withUnreadableInfo = <A, E>(harness: Harness, body: Effect.Effect<A, E>) => {
+const withUnreadableInfo = <A, E>(
+  harness: Harness,
+  body: Effect.Effect<A, E>,
+) => {
   const path = `${harness.worktree.commonDir}/info/attributes`
   return Effect.ensuring(
     Effect.andThen(
@@ -135,39 +170,54 @@ const movedAndArmed = (harness: Harness) =>
 
 /** The real startup check's contexts for `harness`. */
 const checkedContexts = (harness: Harness) =>
-  contextsWith(harness, (recorded, base) => checkedHead(realStartup(harness), recorded, base))
+  contextsWith(harness, (recorded, base) =>
+    checkedHead(realStartup(harness), recorded, base),
+  )
 
 const statusShowsUnreadAndMoved = (harness: Harness) =>
   Effect.gen(function* () {
     const head = yield* movedAndArmed(harness)
     const events = yield* eventsOf(harness)
-    const report = yield* withUnreadableInfo(harness, status(checkedContexts(harness).statusContext))
+    const report = yield* withUnreadableInfo(
+      harness,
+      status(checkedContexts(harness).statusContext),
+    )
     expect(report.worktree.passed).toBe(false)
     expect(report.worktree.detail).toContain("AttributeSourcesUnread")
-    expect(report.headMoved).toEqual(Option.some(new HeadMoved({ base: harness.base, head })))
+    expect(report.headMoved).toEqual(
+      Option.some(new HeadMoved({ base: harness.base, head })),
+    )
     expect(yield* eventsOf(harness)).toEqual(events)
   })
 
 const launchStopsUnread = (harness: Harness) =>
   Effect.gen(function* () {
     yield* movedAndArmed(harness)
-    const stop = yield* withUnreadableInfo(harness, stopOf(implement(checkedContexts(harness).context, { waive: false })))
+    const stop = yield* withUnreadableInfo(
+      harness,
+      stopOf(implement(checkedContexts(harness).context, { waive: false })),
+    )
     expect(stop).toMatchObject({ _tag: "AttributeSourcesUnread" })
     expect(yield* expiredOf(harness)).toEqual([])
     expect(harness.client.launches.length).toBe(0)
   })
 
 describe("a failed HEAD read beside refused attribute sources", () => {
-  it.effect("stops a launch with the read's failure and leaves an armed waiver armed", () =>
-    withHarness({}, readFailureBesideRefusal),
+  it.effect(
+    "stops a launch with the read's failure and leaves an armed waiver armed",
+    () => withHarness({}, readFailureBesideRefusal),
   )
 })
 
 describe("a moved HEAD beside an attribute source that could not be read", () => {
-  it.effect("status shows the unread source and the moved HEAD, and writes nothing", () =>
-    withHarness({ repository: true }, statusShowsUnreadAndMoved), repositoryHarnessMillis,
+  it.effect(
+    "status shows the unread source and the moved HEAD, and writes nothing",
+    () => withHarness({ repository: true }, statusShowsUnreadAndMoved),
+    repositoryHarnessMillis,
   )
-  it.effect("a launch stops with AttributeSourcesUnread and keeps the waiver", () =>
-    withHarness({ repository: true }, launchStopsUnread), repositoryHarnessMillis,
+  it.effect(
+    "a launch stops with AttributeSourcesUnread and keeps the waiver",
+    () => withHarness({ repository: true }, launchStopsUnread),
+    repositoryHarnessMillis,
   )
 })

@@ -39,17 +39,30 @@ const decodeWindowStatus = Schema.decodeUnknownOption(WindowStatus)
  * rejects no tracked window. A `result` event counts whether or not it
  * decodes.
  */
-export const claudeRejectedWindows = (events: ReadonlyArray<EventEnvelope>): ReadonlyArray<Window> =>
-  Option.match(lastRateLimitEvent(events), { onNone: noWindows, onSome: rejectedIn })
+export const claudeRejectedWindows = (
+  events: ReadonlyArray<EventEnvelope>,
+): ReadonlyArray<Window> =>
+  Option.match(lastRateLimitEvent(events), {
+    onNone: noWindows,
+    onSome: rejectedIn,
+  })
 
 /** No rejected window. */
 const noWindows = (): ReadonlyArray<Window> => []
 
 /** The last `rate_limit_event` before the last `result` event; none when either is missing. */
-const lastRateLimitEvent = (events: ReadonlyArray<EventEnvelope>): Option.Option<EventEnvelope> => {
+const lastRateLimitEvent = (
+  events: ReadonlyArray<EventEnvelope>,
+): Option.Option<EventEnvelope> => {
   const rateLimitEventBefore = (resultIndex: number) =>
-    Arr.findLast(Arr.take(events, resultIndex), isOfType(ClaudeEventTypes.RateLimitEvent))
-  return Option.flatMap(Arr.findLastIndex(events, isOfType(ClaudeEventTypes.Result)), rateLimitEventBefore)
+    Arr.findLast(
+      Arr.take(events, resultIndex),
+      isOfType(ClaudeEventTypes.RateLimitEvent),
+    )
+  return Option.flatMap(
+    Arr.findLastIndex(events, isOfType(ClaudeEventTypes.Result)),
+    rateLimitEventBefore,
+  )
 }
 
 /** Whether an event's `type` is `type`. */
@@ -61,8 +74,12 @@ const isOfType =
 /** The rejected tracked windows of a `rate_limit_event`; none when it does not decode. */
 const rejectedIn = (event: EventEnvelope): ReadonlyArray<Window> => {
   const decoded = Result.getSuccess(decodeClaudeRateLimitEvent(event.value))
-  const windows = Option.getOrElse(Option.flatMap(decoded, unifiedWindowsOf), noEntries)
-  const isRejected = ([wire]: readonly [string, Window]) => isRejectedIn(windows, wire)
+  const windows = Option.getOrElse(
+    Option.flatMap(decoded, unifiedWindowsOf),
+    noEntries,
+  )
+  const isRejected = ([wire]: readonly [string, Window]) =>
+    isRejectedIn(windows, wire)
   return Arr.map(Arr.filter(wireWindow, isRejected), windowOf)
 }
 
@@ -71,7 +88,8 @@ const noEntries = (): Record.ReadonlyRecord<string, unknown> => ({})
 
 /** An event's `unifiedWindows`; none when it has no `rate_limit_info` or no windows. */
 const unifiedWindowsOf = (event: ClaudeRateLimitEvent) => {
-  const windowsOf = (info: ClaudeRateLimitInfo) => Option.fromNullishOr(info.unifiedWindows)
+  const windowsOf = (info: ClaudeRateLimitInfo) =>
+    Option.fromNullishOr(info.unifiedWindows)
   return Option.flatMap(Option.fromNullishOr(event.rate_limit_info), windowsOf)
 }
 
@@ -79,8 +97,16 @@ const unifiedWindowsOf = (event: ClaudeRateLimitEvent) => {
 const windowOf = ([, window]: readonly [string, Window]): Window => window
 
 /** Whether the entry named `wire` is present with status `rejected`, whatever its other fields. */
-const isRejectedIn = (windows: Record.ReadonlyRecord<string, unknown>, wire: string): boolean =>
-  pipe(Record.get(windows, wire), Option.flatMap(decodeWindowStatus), Option.exists(hasRejectedStatus))
+const isRejectedIn = (
+  windows: Record.ReadonlyRecord<string, unknown>,
+  wire: string,
+): boolean =>
+  pipe(
+    Record.get(windows, wire),
+    Option.flatMap(decodeWindowStatus),
+    Option.exists(hasRejectedStatus),
+  )
 
 /** Whether a window entry's status is `rejected`. */
-const hasRejectedStatus = (entry: { readonly status: string }): boolean => entry.status === rejectedStatus
+const hasRejectedStatus = (entry: { readonly status: string }): boolean =>
+  entry.status === rejectedStatus

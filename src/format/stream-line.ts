@@ -32,7 +32,9 @@ export interface EventEnvelope {
 /** The one field every event object of either stream has. */
 const EventObject = Schema.Struct({ type: Schema.String })
 
-const decodeJson = Schema.decodeUnknownResult(Schema.fromJsonString(Schema.Unknown))
+const decodeJson = Schema.decodeUnknownResult(
+  Schema.fromJsonString(Schema.Unknown),
+)
 const decodeEventObject = Schema.decodeUnknownResult(EventObject)
 
 /**
@@ -40,7 +42,9 @@ const decodeEventObject = Schema.decodeUnknownResult(EventObject)
  * names the line, when it is not JSON or not an object with a string
  * `type`.
  */
-export const eventEnvelope = (line: string): Result.Result<EventEnvelope, string> =>
+export const eventEnvelope = (
+  line: string,
+): Result.Result<EventEnvelope, string> =>
   Result.mapError(
     Result.gen(function* () {
       const value = yield* Result.mapError(decodeJson(line), messageOf)
@@ -61,15 +65,21 @@ export const streamEventWith =
     decode: (value: unknown) => Result.Result<A, { readonly message: string }>,
   ) =>
   (envelope: EventEnvelope): StreamLine<A> =>
-    Arr.contains(outcomeTypes, envelope.type) ? outcomeIn(envelope, decode) : Result.succeed(Option.none<A>())
+    Arr.contains(outcomeTypes, envelope.type)
+      ? outcomeIn(envelope, decode)
+      : Result.succeed(Option.none<A>())
 
 /** An outcome-bearing event decoded with `decode`; a failure's reason names the line. */
 const outcomeIn = <A>(
   envelope: EventEnvelope,
   decode: (value: unknown) => Result.Result<A, { readonly message: string }>,
 ): StreamLine<A> => {
-  const reasonOf = (issue: { readonly message: string }) => namingLine(envelope.line)(messageOf(issue))
-  return Result.map(Result.mapError(decode(envelope.value), reasonOf), Option.some)
+  const reasonOf = (issue: { readonly message: string }) =>
+    namingLine(envelope.line)(messageOf(issue))
+  return Result.map(
+    Result.mapError(decode(envelope.value), reasonOf),
+    Option.some,
+  )
 }
 
 /**

@@ -15,7 +15,11 @@ import { HoldCreated, type LogPosition, Waived } from "../domain/events.ts"
 import type { Hold } from "../domain/holds.ts"
 import { GrantId, OpId, WaiverId } from "../domain/ids.ts"
 import type { SessionFold } from "../domain/session-state.ts"
-import { type AdmissionRequest, type AllocationRefused, type Refused } from "../features/admission.ts"
+import {
+  type AdmissionRequest,
+  type AllocationRefused,
+  type Refused,
+} from "../features/admission.ts"
 import { quotaHoldFor } from "../features/launch-facts.ts"
 import { waiveAccepted } from "../features/waiver.ts"
 import { admit, Admitted } from "./admission.ts"
@@ -42,14 +46,33 @@ export interface Grant {
 }
 
 /** Step 3 (see the module comment). Fails with `QuotaHeld` or `WaiverRefused`. */
-export const admitStep = <E>(context: SessionContext, plan: LaunchPlan<E>, input: AdmissionInput) =>
+export const admitStep = <E>(
+  context: SessionContext,
+  plan: LaunchPlan<E>,
+  input: AdmissionInput,
+) =>
   Effect.gen(function* () {
-    const ids = { opId: OpId.make(yield* context.capabilities.newId), grantId: GrantId.make(yield* context.capabilities.newId) }
+    const ids = {
+      opId: OpId.make(yield* context.capabilities.newId),
+      grantId: GrantId.make(yield* context.capabilities.newId),
+    }
     const armed = input.fold.armedWaivers[plan.provider]
-    if (Option.isSome(armed)) return yield* grantWith(context, plan, ids, armed.value, input.read.position)
+    if (Option.isSome(armed))
+      return yield* grantWith(
+        context,
+        plan,
+        ids,
+        armed.value,
+        input.read.position,
+      )
     if (!input.waiverStep) {
       const verdict = yield* admitWith(context, plan, ids, Option.none())
-      if (Schema.is(Admitted)(verdict)) return { ...ids, waiverId: Option.none(), position: input.read.position }
+      if (Schema.is(Admitted)(verdict))
+        return {
+          ...ids,
+          waiverId: Option.none(),
+          position: input.read.position,
+        }
       return yield* afterRefusal(context, plan, ids, input, verdict)
     }
     return yield* waiverStep(context, plan, ids, input, input.read.position, [])
@@ -64,13 +87,28 @@ const afterRefusal = <E>(
   refusal: Refused | AllocationRefused,
 ) =>
   Effect.gen(function* () {
-    const snapshot = yield* context.capabilities.ledger.transact((tx) => tx.read)
-    const hold = quotaHoldFor(plan.provider, refusal, snapshot, yield* context.capabilities.nowMono)
+    const snapshot = yield* context.capabilities.ledger.transact(
+      (tx) => tx.read,
+    )
+    const hold = quotaHoldFor(
+      plan.provider,
+      refusal,
+      snapshot,
+      yield* context.capabilities.nowMono,
+    )
     const created = new HoldCreated({ hold })
-    const position = yield* context.capabilities.log.append(input.read.position, [created])
-    return yield* waiverStep(context, plan, ids, { ...input, holds: Arr.append(input.holds, hold) }, position, [
-      created,
-    ])
+    const position = yield* context.capabilities.log.append(
+      input.read.position,
+      [created],
+    )
+    return yield* waiverStep(
+      context,
+      plan,
+      ids,
+      { ...input, holds: Arr.append(input.holds, hold) },
+      position,
+      [created],
+    )
   })
 
 /** With a quota hold in place: stop without `--waive`; otherwise batch W and the grant. */
@@ -104,26 +142,42 @@ const grantWith = <E>(
 ) =>
   Effect.gen(function* () {
     const verdict = yield* admitWith(context, plan, ids, Option.some(waiverId))
-    if (!Schema.is(Admitted)(verdict)) return yield* Effect.die("a waived admission was refused")
+    if (!Schema.is(Admitted)(verdict))
+      return yield* Effect.die("a waived admission was refused")
     return { ...ids, waiverId: Option.some(waiverId), position } satisfies Grant
   })
 
 /** One admission transaction for this launch. */
-const admitWith = <E>(context: SessionContext, plan: LaunchPlan<E>, ids: Ids, waiver: Option.Option<WaiverId>) =>
+const admitWith = <E>(
+  context: SessionContext,
+  plan: LaunchPlan<E>,
+  ids: Ids,
+  waiver: Option.Option<WaiverId>,
+) =>
   Effect.gen(function* () {
     const request: AdmissionRequest = {
       project: context.settings.project,
       ...ids,
       provider: plan.provider,
-      estimate: Arr.map(context.settings.admission.policy.providers[plan.provider].windows, ({ window }) => ({
-        window,
-        points: context.settings.estimates[plan.role],
-      })),
+      estimate: Arr.map(
+        context.settings.admission.policy.providers[plan.provider].windows,
+        ({ window }) => ({
+          window,
+          points: context.settings.estimates[plan.role],
+        }),
+      ),
       now: yield* Clock.currentTimeMillis,
       nowMono: yield* context.capabilities.nowMono,
-      waiver: Option.map(waiver, (waiverId) => ({ waiverId, provider: plan.provider })),
+      waiver: Option.map(waiver, (waiverId) => ({
+        waiverId,
+        provider: plan.provider,
+      })),
     }
-    return yield* admit(context.capabilities.ledger, request, context.settings.admission)
+    return yield* admit(
+      context.capabilities.ledger,
+      request,
+      context.settings.admission,
+    )
   })
 
 /** The fresh ids of this launch. */

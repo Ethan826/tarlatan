@@ -23,7 +23,16 @@ import {
 } from "./production-harness.ts"
 
 /** The protected names the profile denies writing at the worktree's top level and below. */
-const protectedNames = ["CLAUDE.md", "CLAUDE.local.md", "AGENTS.md", ".claude", ".codex", ".mcp.json", ".gitattributes", ".gitmodules"]
+const protectedNames = [
+  "CLAUDE.md",
+  "CLAUDE.local.md",
+  "AGENTS.md",
+  ".claude",
+  ".codex",
+  ".mcp.json",
+  ".gitattributes",
+  ".gitmodules",
+]
 
 /** The supervisor worktree's git directories as git reports them, which `worktree create` records. */
 interface GitDirectories {
@@ -34,8 +43,17 @@ interface GitDirectories {
 /** The layout's recorded git directories, read from the supervisor worktree. */
 const gitDirectoriesOf = (layout: Layout) =>
   Effect.gen(function* () {
-    const gitDir = yield* git(layout.supervisor, "rev-parse", "--absolute-git-dir")
-    const commonDir = yield* git(layout.supervisor, "rev-parse", "--path-format=absolute", "--git-common-dir")
+    const gitDir = yield* git(
+      layout.supervisor,
+      "rev-parse",
+      "--absolute-git-dir",
+    )
+    const commonDir = yield* git(
+      layout.supervisor,
+      "rev-parse",
+      "--path-format=absolute",
+      "--git-common-dir",
+    )
     return { gitDir, commonDir } satisfies GitDirectories
   })
 
@@ -121,7 +139,9 @@ const launchedWithProfile = (planted: string) => () =>
       const received = recorded(layout, "claude-settings-received")
       expect(settingsArgument(layout)).toBe(publishedPath(layout))
       expect(received).toBe(readFileSync(publishedPath(layout), "utf8"))
-      expect(JSON.parse(received ?? "")).toEqual(expectedProfile(layout.supervisor, yield* gitDirectoriesOf(layout)))
+      expect(JSON.parse(received ?? "")).toEqual(
+        expectedProfile(layout.supervisor, yield* gitDirectoriesOf(layout)),
+      )
     }),
   )
 
@@ -129,7 +149,10 @@ const settingsPathRefused = () =>
   withLayout((layout) =>
     Effect.gen(function* () {
       writeFileSync(`${layout.root}/settings.json`, "{}")
-      writeConfig(layout, configOf(layout, { claudeSettings: `${layout.root}/settings.json` }))
+      writeConfig(
+        layout,
+        configOf(layout, { claudeSettings: `${layout.root}/settings.json` }),
+      )
       const run = yield* cli(layout, ["worktree", "create"])
       expect(run.status).toBe(1)
       expect(failureTag(run)).toBe("ConfigUndecodable")
@@ -144,13 +167,23 @@ const correctionUsesProfile = () =>
   withLayout((layout) =>
     Effect.gen(function* () {
       yield* implementedOver(layout, "{}")
-      yield* succeeded(layout, ["review", "--waive", "--attest"], { env: { FAKE_MESSAGE: oneFinding } })
+      yield* succeeded(layout, ["review", "--waive", "--attest"], {
+        env: { FAKE_MESSAGE: oneFinding },
+      })
       writeFileSync(`${layout.root}/findings.md`, "Fix it.\n")
       writeFileSync(publishedPath(layout), '{"sandbox": {"enabled": false}}')
-      yield* succeeded(layout, ["correct", "--findings", `${layout.root}/findings.md`, "--waive", "--attest"])
+      yield* succeeded(layout, [
+        "correct",
+        "--findings",
+        `${layout.root}/findings.md`,
+        "--waive",
+        "--attest",
+      ])
       expect(recorded(layout, "claude-launches")).toBe("ran\nran\n")
       const directories = yield* gitDirectoriesOf(layout)
-      expect(JSON.parse(recorded(layout, "claude-settings-received") ?? "")).toEqual(expectedProfile(layout.supervisor, directories))
+      expect(
+        JSON.parse(recorded(layout, "claude-settings-received") ?? ""),
+      ).toEqual(expectedProfile(layout.supervisor, directories))
     }),
   )
 
@@ -171,12 +204,27 @@ const configuredCommands = ["bun run verify", "bun run test"]
 const checkCommandsReachProfileAndBrief = () =>
   withLayout((layout) =>
     Effect.gen(function* () {
-      writeConfig(layout, configOf(layout, { checkCommands: configuredCommands }))
+      writeConfig(
+        layout,
+        configOf(layout, { checkCommands: configuredCommands }),
+      )
       yield* implementedOver(layout, "{}")
-      const expected = expectedProfile(layout.supervisor, yield* gitDirectoriesOf(layout))
-      const allow = [...expected.permissions.allow, "Bash(bun run verify)", "Bash(bun run test)"]
-      const withCommands = { ...expected, permissions: { ...expected.permissions, allow } }
-      expect(JSON.parse(recorded(layout, "claude-settings-received") ?? "")).toEqual(withCommands)
+      const expected = expectedProfile(
+        layout.supervisor,
+        yield* gitDirectoriesOf(layout),
+      )
+      const allow = [
+        ...expected.permissions.allow,
+        "Bash(bun run verify)",
+        "Bash(bun run test)",
+      ]
+      const withCommands = {
+        ...expected,
+        permissions: { ...expected.permissions, allow },
+      }
+      expect(
+        JSON.parse(recorded(layout, "claude-settings-received") ?? ""),
+      ).toEqual(withCommands)
       expect(recorded(layout, "claude-argv")).toContain(
         "each exactly as written: `bun run verify`, `bun run test`. They run in the Bash sandbox",
       )
@@ -193,15 +241,41 @@ const refusedCheckCommandFailsDecoding = () =>
   )
 
 describe("Claude's editing profile in production", () => {
-  it.effect("configured check commands reach the profile and the brief alike", checkCommandsReachProfileAndBrief, endToEndMillis)
-  it.effect("a refused check command fails the configuration's decoding", refusedCheckCommandFailsDecoding, endToEndMillis)
-  it.effect("the configuration cannot name a settings file", settingsPathRefused, endToEndMillis)
-  it.effect("implement launches with the generated profile, replacing an empty planted file", launchedWithProfile("{}"), endToEndMillis)
   it.effect(
-    "implement launches with the generated profile, replacing a planted file with the sandbox off",
-    launchedWithProfile('{"sandbox": {"enabled": false}, "permissions": {"allow": ["Edit(//elsewhere/**)"]}}'),
+    "configured check commands reach the profile and the brief alike",
+    checkCommandsReachProfileAndBrief,
     endToEndMillis,
   )
-  it.effect("correct launches with the generated profile too", correctionUsesProfile, endToEndMillis)
-  it.effect("a command the rules refuse publishes no profile", refusedPublishesNothing, endToEndMillis)
+  it.effect(
+    "a refused check command fails the configuration's decoding",
+    refusedCheckCommandFailsDecoding,
+    endToEndMillis,
+  )
+  it.effect(
+    "the configuration cannot name a settings file",
+    settingsPathRefused,
+    endToEndMillis,
+  )
+  it.effect(
+    "implement launches with the generated profile, replacing an empty planted file",
+    launchedWithProfile("{}"),
+    endToEndMillis,
+  )
+  it.effect(
+    "implement launches with the generated profile, replacing a planted file with the sandbox off",
+    launchedWithProfile(
+      '{"sandbox": {"enabled": false}, "permissions": {"allow": ["Edit(//elsewhere/**)"]}}',
+    ),
+    endToEndMillis,
+  )
+  it.effect(
+    "correct launches with the generated profile too",
+    correctionUsesProfile,
+    endToEndMillis,
+  )
+  it.effect(
+    "a command the rules refuse publishes no profile",
+    refusedPublishesNothing,
+    endToEndMillis,
+  )
 })

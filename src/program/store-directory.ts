@@ -18,14 +18,18 @@ import {
   judgeExistingStoreDirectory,
   judgeStoreDirectory,
 } from "../features/store-directory.ts"
-import { createStoreDirectory, readStoreDirectory } from "../runtime/store-directory.ts"
+import {
+  createStoreDirectory,
+  readStoreDirectory,
+} from "../runtime/store-directory.ts"
 import { resolvedPath } from "./layout.ts"
 
 /**
  * Makes sure the store directory at `path` exists and returns `path` as
  * given: {@link preparedStoreDirectories} for that one directory.
  */
-export const preparedStoreDirectory = (path: string) => Effect.as(preparedStoreDirectories([path]), path)
+export const preparedStoreDirectory = (path: string) =>
+  Effect.as(preparedStoreDirectories([path]), path)
 
 /**
  * Makes sure every store directory in `paths` exists, judging them all
@@ -42,7 +46,8 @@ export const preparedStoreDirectory = (path: string) => Effect.as(preparedStoreD
 export const preparedStoreDirectories = (paths: ReadonlyArray<string>) =>
   Effect.flatMap(
     Effect.reduce(paths, (): ReadonlyArray<string> => [], judgedStoreDirectory),
-    (creating) => Effect.forEach(creating, createdStoreDirectory, { discard: true }),
+    (creating) =>
+      Effect.forEach(creating, createdStoreDirectory, { discard: true }),
   )
 
 /**
@@ -54,15 +59,25 @@ const judgedStoreDirectory = (creating: ReadonlyArray<string>, path: string) =>
   Effect.gen(function* () {
     const resolved = yield* resolvedPath(path)
     const reading = yield* readStoreDirectory(resolved)
-    const action = yield* Effect.fromResult(judgeStoreDirectory(resolved, reading, creating))
-    return Schema.is(UseStoreDirectory)(action) ? creating : [...creating, resolved]
+    const action = yield* Effect.fromResult(
+      judgeStoreDirectory(resolved, reading, creating),
+    )
+    return Schema.is(UseStoreDirectory)(action)
+      ? creating
+      : [...creating, resolved]
   })
 
 /** Creates the store directory at the resolved `path`, then judges the creation and the path again. */
 const createdStoreDirectory = (path: string) =>
   Effect.gen(function* () {
     const created = yield* Effect.result(createStoreDirectory(path))
-    yield* Effect.fromResult(judgeCreatedStoreDirectory(path, created, yield* readStoreDirectory(path)))
+    yield* Effect.fromResult(
+      judgeCreatedStoreDirectory(
+        path,
+        created,
+        yield* readStoreDirectory(path),
+      ),
+    )
   })
 
 /**

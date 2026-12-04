@@ -12,7 +12,14 @@ import { spawn } from "bun"
 import { spawnSync } from "node:child_process"
 import { closeSync, constants, openSync, writeSync } from "node:fs"
 import { printDeadlineSeconds } from "../../src/runtime/test-output.ts"
-import { baseEnv, makeFixture, node, runBoundMillis, scriptOf, tlTestScript } from "./tl-test-harness.ts"
+import {
+  baseEnv,
+  makeFixture,
+  node,
+  runBoundMillis,
+  scriptOf,
+  tlTestScript,
+} from "./tl-test-harness.ts"
 
 /** The bound on the test, in milliseconds: the deadline, the run and room to spare. */
 const testMillis = 120_000
@@ -25,7 +32,10 @@ const slackMillis = 15_000
 
 /** Whether a thrown value is a write that would block. */
 const wouldBlock = (cause: unknown) =>
-  typeof cause === "object" && cause !== null && "code" in cause && (cause.code === "EAGAIN" || cause.code === "EWOULDBLOCK")
+  typeof cause === "object" &&
+  cause !== null &&
+  "code" in cause &&
+  (cause.code === "EAGAIN" || cause.code === "EWOULDBLOCK")
 
 /**
  * Fills the pipe behind the nonblocking `descriptor` until it takes not
@@ -43,7 +53,9 @@ const fill = (descriptor: number) => {
  * nothing; any other failure fails the test.
  */
 const fillWith = (descriptor: number, chunk: Uint8Array): void => {
-  const written = Result.try(() => writeSync(descriptor, chunk, 0, chunk.byteLength))
+  const written = Result.try(() =>
+    writeSync(descriptor, chunk, 0, chunk.byteLength),
+  )
   if (Result.isFailure(written)) {
     expect(wouldBlock(written.failure)).toBe(true)
     return
@@ -56,7 +68,9 @@ describe("a stdout that never drains (R4(b), F1 of correction 3)", () => {
     "exits 74 once the print's deadline passes, without blocking in a write",
     () =>
       Effect.gen(function* () {
-        const made = makeFixture({ "t/a.test.mjs": scriptOf("process.exit(0);") })
+        const made = makeFixture({
+          "t/a.test.mjs": scriptOf("process.exit(0);"),
+        })
         const fifo = `${made.root}/stdout-fifo`
         expect(spawnSync("mkfifo", [fifo], { encoding: "utf8" }).status).toBe(0)
         const reader = openSync(fifo, constants.O_RDONLY | constants.O_NONBLOCK)
@@ -65,22 +79,29 @@ describe("a stdout that never drains (R4(b), F1 of correction 3)", () => {
         const stdout = openSync(fifo, constants.O_WRONLY)
         const stderr = openSync(`${made.root}/stderr`, "w")
         const startedAt = Date.now()
-        const child = spawn([node.path, tlTestScript, made.launch, "unit", "t/a.test.mjs"], {
-          cwd: made.root,
-          env: baseEnv,
-          stdin: "ignore",
-          stdout,
-          stderr,
-        })
+        const child = spawn(
+          [node.path, tlTestScript, made.launch, "unit", "t/a.test.mjs"],
+          {
+            cwd: made.root,
+            env: baseEnv,
+            stdin: "ignore",
+            stdout,
+            stderr,
+          },
+        )
         closeSync(stdout)
         closeSync(stderr)
         yield* Effect.ensuring(
           Effect.timeout(
-            Effect.tryPromise({ try: () => child.exited, catch: () => "tl-test did not exit" as const }),
+            Effect.tryPromise({
+              try: () => child.exited,
+              catch: () => "tl-test did not exit" as const,
+            }),
             Duration.millis(deadlineMillis + runBoundMillis),
           ),
           Effect.sync(() => {
-            if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL")
+            if (child.exitCode === null && child.signalCode === null)
+              child.kill("SIGKILL")
           }),
         )
         const elapsedMillis = Date.now() - startedAt

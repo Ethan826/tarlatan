@@ -19,6 +19,11 @@ export const filesOf = (dir: string) =>
     if (status.isDirectory()) return { name, mtime: status.mtimeMs }
     // A FIFO, socket or device is listed without opening it: reading a FIFO
     // blocks until a writer appears (dogfood-17, the FIFO include test).
-    if (!status.isFile()) return { name, mtime: status.mtimeMs, kind: "special" }
-    return { name, mtime: status.mtimeMs, bytes: Array.from(readFileSync(path)) }
+    if (!status.isFile())
+      return { name, mtime: status.mtimeMs, kind: "special" }
+    return {
+      name,
+      mtime: status.mtimeMs,
+      bytes: Array.from(readFileSync(path)),
+    }
   })

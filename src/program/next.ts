@@ -20,12 +20,22 @@ import { defaultRoleClients, Roles } from "../domain/roles.ts"
 import type { SessionCommand } from "../domain/session.ts"
 import type { OpenSession, SessionState } from "../domain/session-state.ts"
 import type { CommandChecks } from "../features/command-rules.ts"
-import { judgedLines, lastAttemptOnLine, nextCandidates, nextRounds, stateName } from "../features/next.ts"
+import {
+  judgedLines,
+  lastAttemptOnLine,
+  nextCandidates,
+  nextRounds,
+  stateName,
+} from "../features/next.ts"
 import { openSessionOf } from "../features/session-phases.ts"
 import { keptTargetOf } from "./back-up.ts"
 import { briefsIntact } from "./brief-files.ts"
 import { presumedChecks } from "./command-start.ts"
-import { presumedOnReviewedTree, reportOf, reportsIntact } from "./handoff-facts.ts"
+import {
+  presumedOnReviewedTree,
+  reportOf,
+  reportsIntact,
+} from "./handoff-facts.ts"
 import { keptStartOf } from "./retry.ts"
 import { findingsDraftPath, presumedSnapshot } from "./review.ts"
 import { digestsOf, type RecordedDigests } from "./recorded-files.ts"
@@ -71,13 +81,31 @@ export const next = (context: NextContext) =>
     const facts: Observed = { status: observed, state, reportsIntact: intact }
     return new NextSummary({
       state: stateName(state),
-      session: Option.map(session, (open) => ({ sessionId: open.opened.sessionId, tranche: open.opened.tranche })),
+      session: Option.map(session, (open) => ({
+        sessionId: open.opened.sessionId,
+        tranche: open.opened.tranche,
+      })),
       lastAttempt: last,
       rounds: Option.map(session, nextRounds),
       awaitedReview: observed.awaitedReview,
-      handoff: yield* presentPath(context, Option.flatMap(Option.product(session, last), handoffPath)),
-      findingsDraft: yield* presentPath(context, Option.map(session, (open) => findingsDraftPath(context.stateDir, open))),
-      lines: judgedLines(nextCandidates(state, Option.map(observed.awaitedReview, (review) => review.opId)), state, (command) => checksFor(command, facts)),
+      handoff: yield* presentPath(
+        context,
+        Option.flatMap(Option.product(session, last), handoffPath),
+      ),
+      findingsDraft: yield* presentPath(
+        context,
+        Option.map(session, (open) =>
+          findingsDraftPath(context.stateDir, open),
+        ),
+      ),
+      lines: judgedLines(
+        nextCandidates(
+          state,
+          Option.map(observed.awaitedReview, (review) => review.opId),
+        ),
+        state,
+        (command) => checksFor(command, facts),
+      ),
     })
   })
 
@@ -95,7 +123,9 @@ export const next = (context: NextContext) =>
 const digestEachOnce = (context: StatusContext) =>
   Effect.map(
     Cache.make({ lookup: digestsOf(context).digestOf, capacity: everyPath }),
-    (cache): RecordedDigests => ({ digestOf: (path) => Cache.get(cache, path) }),
+    (cache): RecordedDigests => ({
+      digestOf: (path) => Cache.get(cache, path),
+    }),
   )
 
 /**
@@ -105,7 +135,10 @@ const digestEachOnce = (context: StatusContext) =>
  * the worktree check, the HEAD, the client's pin, the holds, the reports
  * and briefs, and, for `retry` and `back-up`, the kept tree the rules read.
  */
-const checksFor = (command: SessionCommand, observed: Observed): CommandChecks => {
+const checksFor = (
+  command: SessionCommand,
+  observed: Observed,
+): CommandChecks => {
   const provider = providerOf(command)
   const { report, head, events } = observed.status
   return {
@@ -139,7 +172,10 @@ const providerOf = (command: SessionCommand): Client =>
  * presumption, the reviewed tree for `correct` and `close --finished`,
  * and `presumedChecks`'s for the rest, which read none.
  */
-const presumedSnapshotOf = (command: SessionCommand, state: SessionState): CommandChecks["snapshot"] =>
+const presumedSnapshotOf = (
+  command: SessionCommand,
+  state: SessionState,
+): CommandChecks["snapshot"] =>
   Match.value(command).pipe(
     Match.tag("Review", () => presumedSnapshot(state)),
     Match.tag("Correct", "SessionClose", () => presumedOnReviewedTree(state)),
@@ -147,14 +183,22 @@ const presumedSnapshotOf = (command: SessionCommand, state: SessionState): Comma
   )
 
 /** `retry`'s kept start, as `retry` reads it; none for any other command. */
-const keptStartFor = (command: SessionCommand, events: ReadonlyArray<ProjectEvent>, state: SessionState) =>
+const keptStartFor = (
+  command: SessionCommand,
+  events: ReadonlyArray<ProjectEvent>,
+  state: SessionState,
+) =>
   Match.value(command).pipe(
     Match.tag("Retry", () => keptStartOf(events, state)),
     Match.orElse(() => Option.none()),
   )
 
 /** `back-up`'s kept target tree, as `back-up` reads it; none for any other command. */
-const keptTargetFor = (command: SessionCommand, events: ReadonlyArray<ProjectEvent>, state: SessionState) =>
+const keptTargetFor = (
+  command: SessionCommand,
+  events: ReadonlyArray<ProjectEvent>,
+  state: SessionState,
+) =>
   Match.value(command).pipe(
     Match.tag("BackUp", (backUp) => keptTargetOf(events, state, backUp.target)),
     Match.orElse(() => Option.none()),
@@ -184,5 +228,8 @@ const handoffPath = ([session, last]: readonly [OpenSession, LastAttempt]) =>
 const presentPath = (context: NextContext, path: Option.Option<string>) =>
   Option.match(path, {
     onNone: () => Effect.succeed(Option.none<string>()),
-    onSome: (found) => Effect.map(context.present(found), (there) => (there ? Option.some(found) : Option.none())),
+    onSome: (found) =>
+      Effect.map(context.present(found), (there) =>
+        there ? Option.some(found) : Option.none(),
+      ),
   })

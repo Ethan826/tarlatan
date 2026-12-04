@@ -45,7 +45,12 @@ export const RestoreRequest = Schema.Union([RetryRequested, BackUpRequested])
 export type RestoreRequest = typeof RestoreRequest.Type
 
 /** A restore's result that keeps the session held: incomplete or unverified, of either command. */
-export const HeldResult = Schema.Union([RetryIncomplete, RetryUnverified, BackUpIncomplete, BackUpUnverified])
+export const HeldResult = Schema.Union([
+  RetryIncomplete,
+  RetryUnverified,
+  BackUpIncomplete,
+  BackUpUnverified,
+])
 /** A result that keeps the session held; see {@link HeldResult}. */
 export type HeldResult = typeof HeldResult.Type
 
@@ -185,19 +190,36 @@ export type SessionState = typeof SessionState.Type
 /** The waiver armed for each provider, if any (design "Waivers"). */
 export const ArmedWaivers = Schema.Record(Client, Schema.Option(WaiverId))
 /** The attempt is on the session's current line (v0.2.0 design, "The session's line"). */
-export class OnCurrentLine extends Schema.TaggedClass<OnCurrentLine>()("OnCurrentLine", {}) {}
+export class OnCurrentLine extends Schema.TaggedClass<OnCurrentLine>()(
+  "OnCurrentLine",
+  {},
+) {}
 
 /** The attempt finished and is off the current line: a back-up superseded it. */
-export class Superseded extends Schema.TaggedClass<Superseded>()("Superseded", {}) {}
+export class Superseded extends Schema.TaggedClass<Superseded>()(
+  "Superseded",
+  {},
+) {}
 
 /** `StepRetried` withdrew the attempt; it is on no line. */
-export class Withdrawn extends Schema.TaggedClass<Withdrawn>()("Withdrawn", {}) {}
+export class Withdrawn extends Schema.TaggedClass<Withdrawn>()(
+  "Withdrawn",
+  {},
+) {}
 
 /** The attempt has not finished and is not withdrawn: it runs, or the owner ended it. */
-export class Unfinished extends Schema.TaggedClass<Unfinished>()("Unfinished", {}) {}
+export class Unfinished extends Schema.TaggedClass<Unfinished>()(
+  "Unfinished",
+  {},
+) {}
 
 /** Where an attempt stands on the session's line; see the members. */
-export const LineStanding = Schema.Union([OnCurrentLine, Superseded, Withdrawn, Unfinished])
+export const LineStanding = Schema.Union([
+  OnCurrentLine,
+  Superseded,
+  Withdrawn,
+  Unfinished,
+])
 /** Where an attempt stands; see {@link LineStanding}. */
 export type LineStanding = typeof LineStanding.Type
 

@@ -60,7 +60,11 @@ export class Grant extends Schema.TaggedClass<Grant>()(LedgerRowKinds.Grant, {
  */
 export class Charged extends Schema.TaggedClass<Charged>()(
   LedgerRowKinds.Charged,
-  { grantId: GrantId, endedAt: epochMillis, points: Schema.Array(WindowPoints) },
+  {
+    grantId: GrantId,
+    endedAt: epochMillis,
+    points: Schema.Array(WindowPoints),
+  },
 ) {}
 
 /**
@@ -111,7 +115,12 @@ export class Allocation extends Schema.TaggedClass<Allocation>()(
  */
 export class SpendDown extends Schema.TaggedClass<SpendDown>()(
   LedgerRowKinds.SpendDown,
-  { provider: Client, window: Window, levelPercent: percent, periodSeq: PeriodSeq },
+  {
+    provider: Client,
+    window: Window,
+    levelPercent: percent,
+    periodSeq: PeriodSeq,
+  },
 ) {}
 
 /**
@@ -124,7 +133,9 @@ export const SpendDownEndCauses = {
 } as const
 
 /** Schema for a spend-down end cause, one of {@link SpendDownEndCauses}. */
-export const SpendDownEndCause = Schema.Literals(Record.values(SpendDownEndCauses))
+export const SpendDownEndCause = Schema.Literals(
+  Record.values(SpendDownEndCauses),
+)
 /** A spend-down end cause; see {@link SpendDownEndCauses}. */
 export type SpendDownEndCause = typeof SpendDownEndCause.Type
 
@@ -134,7 +145,12 @@ export type SpendDownEndCause = typeof SpendDownEndCause.Type
  */
 export class SpendDownCanceled extends Schema.TaggedClass<SpendDownCanceled>()(
   LedgerRowKinds.SpendDownCanceled,
-  { provider: Client, window: Window, spendDownSeq: LedgerSeq, cause: SpendDownEndCause },
+  {
+    provider: Client,
+    window: Window,
+    spendDownSeq: LedgerSeq,
+    cause: SpendDownEndCause,
+  },
 ) {}
 
 /**
@@ -261,4 +277,5 @@ export interface LedgerStore {
 }
 
 /** The row kinds' names, for building the store's tables. */
-export const ledgerRowKindNames: ReadonlyArray<string> = Record.values(LedgerRowKinds)
+export const ledgerRowKindNames: ReadonlyArray<string> =
+  Record.values(LedgerRowKinds)

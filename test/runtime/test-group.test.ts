@@ -46,7 +46,11 @@ describe("runTestGroup's limits (ruling 6)", () => {
   it.effect("refuses a grace above 10 seconds before starting anything", () =>
     Effect.gen(function* () {
       const events = yield* Queue.unbounded<RunEvent>()
-      const watch = { received: MutableRef.make(Option.none<string>()), events, listener: () => undefined }
+      const watch = {
+        received: MutableRef.make(Option.none<string>()),
+        events,
+        listener: () => undefined,
+      }
       const start = {
         node: "/nonexistent/node",
         holderScript: "/nonexistent/holder.ts",
@@ -59,9 +63,17 @@ describe("runTestGroup's limits (ruling 6)", () => {
         graceAfterExitSeconds: testLimits.maxGraceSeconds + 1,
         graceAtEndSeconds: 1,
       }
-      expect((yield* Effect.flip(runTestGroup(start, watch))).reason).toBe("a grace above 10 seconds")
-      const longAtEnd = { ...start, graceAfterExitSeconds: 1, graceAtEndSeconds: testLimits.maxGraceSeconds + 1 }
-      expect((yield* Effect.flip(runTestGroup(longAtEnd, watch))).reason).toBe("a grace above 10 seconds")
+      expect((yield* Effect.flip(runTestGroup(start, watch))).reason).toBe(
+        "a grace above 10 seconds",
+      )
+      const longAtEnd = {
+        ...start,
+        graceAfterExitSeconds: 1,
+        graceAtEndSeconds: testLimits.maxGraceSeconds + 1,
+      }
+      expect((yield* Effect.flip(runTestGroup(longAtEnd, watch))).reason).toBe(
+        "a grace above 10 seconds",
+      )
       expect(yield* Queue.size(events)).toBe(0)
     }),
   )
@@ -80,7 +92,9 @@ describe("the group, end to end under Node (C5)", () => {
         const fixture = makeFixture({})
         const beat = `${fixture.marks}/beat`
         const ignoring = `spawn(process.execPath, ["-e", ${JSON.stringify(heartbeatSource(beat))}], { stdio: "ignore" }).unref();`
-        const script = scriptOf(`${ignoring}\nsetTimeout(() => process.exit(0), 500);\n`)
+        const script = scriptOf(
+          `${ignoring}\nsetTimeout(() => process.exit(0), 500);\n`,
+        )
         writeTestFile(fixture.worktree, script)
         const run = runTlTest(fixture, ["unit", "t/a.test.mjs"])
         expect(run.last).toMatch(/^tl-test unit: PASSED in \d+\.\ds$/)
@@ -98,7 +112,12 @@ describe("the group, end to end under Node (C5)", () => {
       Effect.gen(function* () {
         const fixture = makeFixture({})
         const beat = `${fixture.marks}/beat`
-        writeTestFile(fixture.worktree, scriptOf(`${leaveHeartbeat(beat)}\nsetTimeout(() => process.exit(0), 500);\n`))
+        writeTestFile(
+          fixture.worktree,
+          scriptOf(
+            `${leaveHeartbeat(beat)}\nsetTimeout(() => process.exit(0), 500);\n`,
+          ),
+        )
         const run = runTlTest(fixture, ["unit", "t/a.test.mjs"])
         expect(run.status).toBe(0)
         const across = yield* beatsAcross(beat)
@@ -115,12 +134,17 @@ describe("the group, end to end under Node (C5)", () => {
         const fixture = makeFixture({}, [unitCommand({ timeLimitSeconds: 2 })])
         const beat = `${fixture.marks}/beat`
         const child = `${fixture.marks}/child-beat`
-        writeTestFile(fixture.worktree, scriptOf(`${beatHere(beat)}\n${leaveHeartbeat(child)}\n${hang}\n`))
+        writeTestFile(
+          fixture.worktree,
+          scriptOf(`${beatHere(beat)}\n${leaveHeartbeat(child)}\n${hang}\n`),
+        )
         const run = runTlTest(fixture, ["unit", "t/a.test.mjs"])
         expect(run.last).toBe("tl-test unit: TIMED OUT after 2s")
         expect(run.status).toBe(3)
         expect(run.elapsedMillis).toBeGreaterThanOrEqual(2000)
-        expect(run.elapsedMillis).toBeLessThanOrEqual((2 + testLimits.graceAtEndSeconds + 2) * 1000)
+        expect(run.elapsedMillis).toBeLessThanOrEqual(
+          (2 + testLimits.graceAtEndSeconds + 2) * 1000,
+        )
         for (const file of [beat, child]) {
           const across = yield* beatsAcross(file)
           expect(across.before).toBeGreaterThan(0)
@@ -138,39 +162,45 @@ describe("the group, end to end under Node (C5)", () => {
         const beat = `${fixture.marks}/beat`
         const term = `${fixture.marks}/term`
         const ignore = `process.on("SIGTERM", () => { ${mark(term)} });`
-        writeTestFile(fixture.worktree, scriptOf(`${ignore}\n${beatHere(beat)}\n${hang}\n`))
+        writeTestFile(
+          fixture.worktree,
+          scriptOf(`${ignore}\n${beatHere(beat)}\n${hang}\n`),
+        )
         const run = runTlTest(fixture, ["unit", "t/a.test.mjs"])
         expect(run.last).toBe("tl-test unit: TIMED OUT after 2s")
         expect(run.status).toBe(3)
-        expect(run.elapsedMillis).toBeGreaterThanOrEqual((2 + testLimits.graceAtEndSeconds) * 1000)
+        expect(run.elapsedMillis).toBeGreaterThanOrEqual(
+          (2 + testLimits.graceAtEndSeconds) * 1000,
+        )
         expect(existsSync(term)).toBe(true)
         const termAt = Number(readFileSync(term, "utf8"))
         const lastBeat = Math.max(...beatTimes(beat))
-        expect(lastBeat - termAt).toBeGreaterThanOrEqual(testLimits.graceAtEndSeconds * 1000 - 500)
+        expect(lastBeat - termAt).toBeGreaterThanOrEqual(
+          testLimits.graceAtEndSeconds * 1000 - 500,
+        )
         const across = yield* beatsAcross(beat)
         expect(across.after).toBe(across.before)
       }),
     60_000,
   )
 
-  it(
-    "returns without waiting for a grandchild in a new session that holds the output open (the blind spot)",
-    () => {
-      const fixture = makeFixture({})
-      const done = `${fixture.marks}/escaped-done`
-      const escaped = `setTimeout(() => require("node:fs").writeFileSync(${JSON.stringify(done)}, "1"), 6000);`
-      const start =
-        `spawn(process.execPath, ["-e", ${JSON.stringify(escaped)}], ` +
-        `{ detached: true, stdio: ["ignore", "inherit", "inherit"] }).unref();`
-      writeTestFile(fixture.worktree, scriptOf(`${start}\nconsole.log("left");\n`))
-      const run = runTlTest(fixture, ["unit", "t/a.test.mjs"])
-      expect(run.last).toMatch(/^tl-test unit: PASSED in /)
-      expect(run.lines).toContain("| left")
-      expect(run.elapsedMillis).toBeLessThan(5000)
-      expect(existsSync(done)).toBe(false)
-    },
-    60_000,
-  )
+  it("returns without waiting for a grandchild in a new session that holds the output open (the blind spot)", () => {
+    const fixture = makeFixture({})
+    const done = `${fixture.marks}/escaped-done`
+    const escaped = `setTimeout(() => require("node:fs").writeFileSync(${JSON.stringify(done)}, "1"), 6000);`
+    const start =
+      `spawn(process.execPath, ["-e", ${JSON.stringify(escaped)}], ` +
+      `{ detached: true, stdio: ["ignore", "inherit", "inherit"] }).unref();`
+    writeTestFile(
+      fixture.worktree,
+      scriptOf(`${start}\nconsole.log("left");\n`),
+    )
+    const run = runTlTest(fixture, ["unit", "t/a.test.mjs"])
+    expect(run.last).toMatch(/^tl-test unit: PASSED in /)
+    expect(run.lines).toContain("| left")
+    expect(run.elapsedMillis).toBeLessThan(5000)
+    expect(existsSync(done)).toBe(false)
+  }, 60_000)
 })
 
 /** Writes the fixture's one test file, `t/a.test.mjs`. */

@@ -32,10 +32,12 @@ const reencodedOrNull = (row: unknown) =>
 
 /** The decoded rows that are instances of `member`. */
 const rowsOf = (member: (typeof ProjectEvent.members)[number]) =>
-  rows.filter((row) => Result.match(decode(row), {
-    onFailure: () => false,
-    onSuccess: Schema.is(member),
-  }))
+  rows.filter((row) =>
+    Result.match(decode(row), {
+      onFailure: () => false,
+      onSuccess: Schema.is(member),
+    }),
+  )
 
 describe("encoded project events", () => {
   it("reads the fixture as an array of rows", () => {

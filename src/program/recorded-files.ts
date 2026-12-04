@@ -3,7 +3,11 @@
 // session close-only. These reads check the hash before anything uses
 // the file.
 import { Effect } from "effect"
-import { sha256Of, type StateFileFailed, type StateFiles } from "../runtime/state-files.ts"
+import {
+  sha256Of,
+  type StateFileFailed,
+  type StateFiles,
+} from "../runtime/state-files.ts"
 import { strictText } from "./client-output.ts"
 import type { SessionContext } from "./session-context.ts"
 import { RecordedFileChanged } from "./session-errors.ts"
@@ -26,11 +30,16 @@ export interface RecordedDigests {
 
 /** The digests of the files `context` reads: each file read whole, hashed, and its bytes dropped. */
 export const digestsOf = (context: RecordedFileReader): RecordedDigests => ({
-  digestOf: (path) => Effect.map(context.capabilities.stateFiles.read(path), sha256Of),
+  digestOf: (path) =>
+    Effect.map(context.capabilities.stateFiles.read(path), sha256Of),
 })
 
 /** Whether the file at `path` has SHA-256 `sha256` by `digests`; an unreadable file is not intact. */
-export const fileIntact = (digests: RecordedDigests, path: string, sha256: string) =>
+export const fileIntact = (
+  digests: RecordedDigests,
+  path: string,
+  sha256: string,
+) =>
   Effect.match(digests.digestOf(path), {
     onFailure: () => false,
     onSuccess: (digest) => digest === sha256,
@@ -44,10 +53,18 @@ export const fileIntact = (digests: RecordedDigests, path: string, sha256: strin
  * `StateFileFailed`: the file was not judged, so it is a failure and not
  * a refusal (review item R01).
  */
-export const recordedText = (context: SessionContext, path: string, sha256: string) =>
+export const recordedText = (
+  context: SessionContext,
+  path: string,
+  sha256: string,
+) =>
   Effect.gen(function* () {
     const read = yield* context.capabilities.stateFiles.readIfPresent(path)
-    const bytes = yield* Effect.fromOption(read, () => new RecordedFileChanged({ path }))
-    if (sha256Of(bytes) !== sha256) return yield* new RecordedFileChanged({ path })
+    const bytes = yield* Effect.fromOption(
+      read,
+      () => new RecordedFileChanged({ path }),
+    )
+    if (sha256Of(bytes) !== sha256)
+      return yield* new RecordedFileChanged({ path })
     return yield* strictText(path, bytes)
   })

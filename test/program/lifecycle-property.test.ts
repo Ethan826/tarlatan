@@ -13,16 +13,38 @@ import { mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { Clients } from "../../src/domain/clients.ts"
 import { BootId } from "../../src/domain/clock.ts"
-import { Finished, Intended, type ProjectEvent } from "../../src/domain/events.ts"
-import { GrantId, OpId, ProjectId, Revision, TrancheId } from "../../src/domain/ids.ts"
-import { Charged, Grant, GrantCanceled, type LedgerRow, type LedgerStore, ReadingRow } from "../../src/domain/ledger.ts"
+import {
+  Finished,
+  Intended,
+  type ProjectEvent,
+} from "../../src/domain/events.ts"
+import {
+  GrantId,
+  OpId,
+  ProjectId,
+  Revision,
+  TrancheId,
+} from "../../src/domain/ids.ts"
+import {
+  Charged,
+  Grant,
+  GrantCanceled,
+  type LedgerRow,
+  type LedgerStore,
+  ReadingRow,
+} from "../../src/domain/ledger.ts"
 import { Success } from "../../src/domain/outcomes.ts"
 import { defaultPolicy } from "../../src/domain/policy.ts"
 import { Roles } from "../../src/domain/roles.ts"
 import { Windows } from "../../src/domain/window.ts"
 import { allocationsInFallback } from "../../src/features/admission.ts"
 import { ownerOnly } from "../../src/features/counting.ts"
-import { admit, Admitted, applySettle, cancelLostRace } from "../../src/program/admission.ts"
+import {
+  admit,
+  Admitted,
+  applySettle,
+  cancelLostRace,
+} from "../../src/program/admission.ts"
 import { openLedger } from "../../src/runtime/ledger-sqlite.ts"
 
 const busyMillis = 50
@@ -36,7 +58,11 @@ const minuteMicros = 60_000_000
 const propertyTimeoutMillis = 60_000
 const boot = BootId.make("boot-a")
 const projects = ["alpha", "beta"] as const
-const context = { policy: defaultPolicy, retirement: ownerOnly, allocations: allocationsInFallback }
+const context = {
+  policy: defaultPolicy,
+  retirement: ownerOnly,
+  allocations: allocationsInFallback,
+}
 const estimate = [
   { window: Windows.FiveHour, points: 10 },
   { window: Windows.Weekly, points: 10 },
@@ -86,7 +112,8 @@ const intended = (n: number) =>
     client: Clients.Claude,
     waiverId: Option.none(),
   })
-const finished = (n: number) => new Finished({ opId: opId(n), outcome: new Success(), endedAt: now })
+const finished = (n: number) =>
+  new Finished({ opId: opId(n), outcome: new Success(), endedAt: now })
 
 // What the simulated processes have done: each project's log, the project
 // of each admitted grant, and the writes live processes still owe.
@@ -105,10 +132,16 @@ const emptyWorld = (): World => ({
 const logOf = (world: World, project: string) => world.logs.get(project) ?? []
 
 const rowsOf = (store: LedgerStore) =>
-  store.transact((tx) => Effect.map(tx.read, (s) => Arr.map(s.entries, (e) => e.row)))
+  store.transact((tx) =>
+    Effect.map(tx.read, (s) => Arr.map(s.entries, (e) => e.row)),
+  )
 const count = (rows: ReadonlyArray<LedgerRow>, id: GrantId) => ({
-  charges: Arr.length(Arr.filter(rows, (r) => Schema.is(Charged)(r) && r.grantId === id)),
-  cancels: Arr.length(Arr.filter(rows, (r) => Schema.is(GrantCanceled)(r) && r.grantId === id)),
+  charges: Arr.length(
+    Arr.filter(rows, (r) => Schema.is(Charged)(r) && r.grantId === id),
+  ),
+  cancels: Arr.length(
+    Arr.filter(rows, (r) => Schema.is(GrantCanceled)(r) && r.grantId === id),
+  ),
 })
 
 // No grant charged twice, canceled twice, or both charged and canceled.
@@ -124,15 +157,25 @@ const settledAtMostOnce = (rows: ReadonlyArray<LedgerRow>) => {
 
 // Right after a settle of `project`, each of its grants left open has a
 // step that was Intended and not Finished in the project's log.
-const onlyInFlightLeftOpen = (rows: ReadonlyArray<LedgerRow>, log: ReadonlyArray<ProjectEvent>, project: string) => {
+const onlyInFlightLeftOpen = (
+  rows: ReadonlyArray<LedgerRow>,
+  log: ReadonlyArray<ProjectEvent>,
+  project: string,
+) => {
   Arr.forEach(
     Arr.filter(rows, (r) => Schema.is(Grant)(r) && r.project === project),
     (grant) => {
       if (!Schema.is(Grant)(grant)) return
       const { charges, cancels } = count(rows, grant.grantId)
       if (charges + cancels > 0) return
-      const wasIntended = Arr.some(log, (e) => Schema.is(Intended)(e) && e.grantId === grant.grantId)
-      const wasFinished = Arr.some(log, (e) => Schema.is(Finished)(e) && e.opId === grant.opId)
+      const wasIntended = Arr.some(
+        log,
+        (e) => Schema.is(Intended)(e) && e.grantId === grant.grantId,
+      )
+      const wasFinished = Arr.some(
+        log,
+        (e) => Schema.is(Finished)(e) && e.opId === grant.opId,
+      )
       expect({ open: grant.grantId, wasIntended, wasFinished }).toEqual({
         open: grant.grantId,
         wasIntended: true,
@@ -142,7 +185,12 @@ const onlyInFlightLeftOpen = (rows: ReadonlyArray<LedgerRow>, log: ReadonlyArray
   )
 }
 
-const admitStep = (store: LedgerStore, world: World, n: number, project: string) =>
+const admitStep = (
+  store: LedgerStore,
+  world: World,
+  n: number,
+  project: string,
+) =>
   Effect.gen(function* () {
     if (world.projectOf.has(n)) return
     const result = yield* admit(store, request(n, project), context)
@@ -152,7 +200,12 @@ const admitStep = (store: LedgerStore, world: World, n: number, project: string)
   })
 
 // A live process writes the event it owes for step `n`, if it owes one.
-const writeOwed = (world: World, owed: Set<number>, event: ProjectEvent, n: number) =>
+const writeOwed = (
+  world: World,
+  owed: Set<number>,
+  event: ProjectEvent,
+  n: number,
+) =>
   Effect.sync(() => {
     if (!owed.delete(n)) return
     logOf(world, world.projectOf.get(n) ?? "").push(event)
@@ -160,7 +213,9 @@ const writeOwed = (world: World, owed: Set<number>, event: ProjectEvent, n: numb
   })
 
 const loseRace = (store: LedgerStore, world: World, n: number) =>
-  world.awaitingIntended.delete(n) ? Effect.asVoid(cancelLostRace(store, grantId(n))) : Effect.void
+  world.awaitingIntended.delete(n)
+    ? Effect.asVoid(cancelLostRace(store, grantId(n)))
+    : Effect.void
 
 const crash = (world: World) =>
   Effect.sync(() => {
@@ -170,15 +225,28 @@ const crash = (world: World) =>
 
 // The grant each Charged or GrantCanceled row among `rows` settles.
 const settledGrants = (rows: ReadonlyArray<LedgerRow>) =>
-  Arr.flatMap(rows, (r) => (Schema.is(Charged)(r) || Schema.is(GrantCanceled)(r) ? [r.grantId] : []))
+  Arr.flatMap(rows, (r) =>
+    Schema.is(Charged)(r) || Schema.is(GrantCanceled)(r) ? [r.grantId] : [],
+  )
 
 // Project isolation: a settle of `project` writes no settlement row for a
 // grant of another project. The ledger is append-only, so the rows the
 // settle wrote are those after the `before` count.
-const settlesOnlyItsProject = (before: number, rows: ReadonlyArray<LedgerRow>, project: string) => {
-  const projectOf = new Map(Arr.flatMap(rows, (r) => (Schema.is(Grant)(r) ? [[r.grantId, r.project]] : [])))
+const settlesOnlyItsProject = (
+  before: number,
+  rows: ReadonlyArray<LedgerRow>,
+  project: string,
+) => {
+  const projectOf = new Map(
+    Arr.flatMap(rows, (r) =>
+      Schema.is(Grant)(r) ? [[r.grantId, r.project]] : [],
+    ),
+  )
   for (const grantId of settledGrants(rows.slice(before))) {
-    expect({ settled: grantId, project: projectOf.get(grantId) }).toEqual({ settled: grantId, project })
+    expect({ settled: grantId, project: projectOf.get(grantId) }).toEqual({
+      settled: grantId,
+      project,
+    })
   }
 }
 
@@ -196,8 +264,10 @@ const step = (store: LedgerStore, world: World) => (op: Op) =>
   Match.value(op).pipe(
     Match.tagsExhaustive({
       Admit: ({ n, project }) => admitStep(store, world, n, project),
-      Intend: ({ n }) => writeOwed(world, world.awaitingIntended, intended(n), n),
-      Finish: ({ n }) => writeOwed(world, world.awaitingFinished, finished(n), n),
+      Intend: ({ n }) =>
+        writeOwed(world, world.awaitingIntended, intended(n), n),
+      Finish: ({ n }) =>
+        writeOwed(world, world.awaitingFinished, finished(n), n),
       LoseRace: ({ n }) => loseRace(store, world, n),
       Crash: () => crash(world),
       Settle: ({ project }) => settle(store, world, project),
@@ -211,7 +281,9 @@ const runHistory = (ops: ReadonlyArray<Op>) =>
       Effect.scoped(
         Effect.gen(function* () {
           const store = yield* openLedger(`${dir}/ledger.sqlite`, busyMillis)
-          yield* store.transact((tx) => tx.append([reading(Windows.FiveHour), reading(Windows.Weekly)]))
+          yield* store.transact((tx) =>
+            tx.append([reading(Windows.FiveHour), reading(Windows.Weekly)]),
+          )
           const world = emptyWorld()
           yield* Effect.forEach(ops, step(store, world), { discard: true })
           settledAtMostOnce(yield* rowsOf(store))
@@ -226,7 +298,12 @@ const runHistory = (ops: ReadonlyArray<Op>) =>
 describe("grant lifecycle over generated histories", () => {
   it.effect.prop(
     "settles each grant at most once and leaves open only in-flight steps after a settle",
-    { ops: Schema.Array(Op).check(Schema.isMinLength(20), Schema.isMaxLength(40)) },
+    {
+      ops: Schema.Array(Op).check(
+        Schema.isMinLength(20),
+        Schema.isMaxLength(40),
+      ),
+    },
     ({ ops }) => runHistory(ops),
     { arbitrary: { runs: 200 }, timeout: propertyTimeoutMillis },
   )

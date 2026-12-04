@@ -10,7 +10,10 @@ import { Array as Arr, Effect, Option, Predicate, String } from "effect"
 import { createHash } from "node:crypto"
 import { lstatSync, readdirSync, readFileSync } from "node:fs"
 import type { Revision } from "../domain/ids.ts"
-import { ExcludeUnreadable, LooseRefsUnreadable } from "../domain/kept-snapshots.ts"
+import {
+  ExcludeUnreadable,
+  LooseRefsUnreadable,
+} from "../domain/kept-snapshots.ts"
 import { stateFiles } from "./state-files.ts"
 
 /**
@@ -18,7 +21,12 @@ import { stateFiles } from "./state-files.ts"
  * arguments (dogfood-8 review B1): production git reads no global config,
  * and a target's own config may set none, or set `user.useConfigOnly`.
  */
-const keptIdentity = ["-c", "user.name=tarlatan", "-c", "user.email=tarlatan@invalid"] as const
+const keptIdentity = [
+  "-c",
+  "user.name=tarlatan",
+  "-c",
+  "user.email=tarlatan@invalid",
+] as const
 
 /** The hexadecimal digits of a SHA-1 object id. */
 const sha1HexDigits = 40
@@ -47,8 +55,18 @@ export const keptRefArgs = {
    * the fixed identity, and prints its id. Writes one commit object and
    * moves no ref.
    */
-  commitTree: (tree: Revision, base: Revision, message: string): ReadonlyArray<string> => [
-    ...keptIdentity, "commit-tree", tree, "-p", base, "-m", message,
+  commitTree: (
+    tree: Revision,
+    base: Revision,
+    message: string,
+  ): ReadonlyArray<string> => [
+    ...keptIdentity,
+    "commit-tree",
+    tree,
+    "-p",
+    base,
+    "-m",
+    message,
   ],
   /**
    * Whether `ref` is a symbolic ref, dangling or not: exit 0 printing its
@@ -58,7 +76,11 @@ export const keptRefArgs = {
    * symbolic ref resolves to, and one that resolves to nothing passes and
    * is overwritten, though the named ref was not absent (review F2).
    */
-  symbolicTarget: (ref: string): ReadonlyArray<string> => ["symbolic-ref", "--quiet", ref],
+  symbolicTarget: (ref: string): ReadonlyArray<string> => [
+    "symbolic-ref",
+    "--quiet",
+    ref,
+  ],
   /**
    * Points the new ref `ref` at `commit`; fails when `ref` already exists.
    * `--no-deref` keeps the write on `ref` itself (git-update-ref(1)):
@@ -69,7 +91,12 @@ export const keptRefArgs = {
    * `core.logAllRefUpdates=always` would ask for.
    */
   createRef: (ref: string, commit: Revision): ReadonlyArray<string> => [
-    ...keptIdentity, "update-ref", "--no-deref", ref, commit, zeroOid,
+    ...keptIdentity,
+    "update-ref",
+    "--no-deref",
+    ref,
+    commit,
+    zeroOid,
   ],
   /**
    * Deletes `ref` itself when it still points at `oid`, under the fixed
@@ -82,7 +109,12 @@ export const keptRefArgs = {
    * reads the object (dogfood-8a4 F1).
    */
   deleteRef: (ref: string, oid: Revision): ReadonlyArray<string> => [
-    ...keptIdentity, "update-ref", "--no-deref", "-d", ref, oid,
+    ...keptIdentity,
+    "update-ref",
+    "--no-deref",
+    "-d",
+    ref,
+    oid,
   ],
   /**
    * Deletes `ref` itself with no old value: an unresolved ref git listed
@@ -94,21 +126,33 @@ export const keptRefArgs = {
    * ruling R3), so no old value is needed to keep another's write.
    */
   deleteItself: (ref: string): ReadonlyArray<string> => [
-    ...keptIdentity, "update-ref", "--no-deref", "-d", ref,
+    ...keptIdentity,
+    "update-ref",
+    "--no-deref",
+    "-d",
+    ref,
   ],
   /**
    * Lists every ref under `prefix`: its name and its object id,
    * NUL-separated, one per line; the object may be missing (dogfood-8a3
    * ruling 1), which {@link keptRefArgs.objectExists} tells.
    */
-  listRefs: (prefix: string): ReadonlyArray<string> => ["for-each-ref", listingFormat, prefix],
+  listRefs: (prefix: string): ReadonlyArray<string> => [
+    "for-each-ref",
+    listingFormat,
+    prefix,
+  ],
   /**
    * Whether the object `object`, a full object id, exists in the
    * repository (git-cat-file(1), `-e`): exit 0 when it does, 1 when it is
    * missing. Asked of each ref the listing names, so a ref whose object is
    * missing is unresolved and the listing goes on (dogfood-8a3 ruling 1).
    */
-  objectExists: (object: Revision): ReadonlyArray<string> => ["cat-file", "-e", object],
+  objectExists: (object: Revision): ReadonlyArray<string> => [
+    "cat-file",
+    "-e",
+    object,
+  ],
   /**
    * The ref storage format git actually uses for the repository, such as
    * `files` or `reftable`, on one line (git-rev-parse(1),
@@ -128,7 +172,11 @@ export const keptRefArgs = {
    * git picks the backend; a worktree's `config.worktree` cannot change it.
    */
   configuredRefStorage: (commonDir: string): ReadonlyArray<string> => [
-    "config", "--file", `${commonDir}/config`, "--get", "extensions.refStorage",
+    "config",
+    "--file",
+    `${commonDir}/config`,
+    "--get",
+    "extensions.refStorage",
   ],
   /**
    * Whether the exact ref `ref` resolves to an object (git-show-ref(1),
@@ -139,13 +187,23 @@ export const keptRefArgs = {
    * a symbolic link whose target is relative to the git directory is
    * skipped by `for-each-ref` and still resolves here (review F3B).
    */
-  refExists: (ref: string): ReadonlyArray<string> => ["show-ref", "--verify", "--quiet", ref],
+  refExists: (ref: string): ReadonlyArray<string> => [
+    "show-ref",
+    "--verify",
+    "--quiet",
+    ref,
+  ],
   /**
    * The object the exact ref `ref` resolves to, its full id on one line
    * (git-show-ref(1), `--verify --hash`), read after
    * {@link keptRefArgs.refExists} says it resolves (review F4B).
    */
-  refObject: (ref: string): ReadonlyArray<string> => ["show-ref", "--verify", "--hash", ref],
+  refObject: (ref: string): ReadonlyArray<string> => [
+    "show-ref",
+    "--verify",
+    "--hash",
+    ref,
+  ],
   /**
    * Whether the exact ref `ref` exists as stored, whatever it points at
    * (git-show-ref(1), `--exists`, git 2.43 and later): exit 0 when it
@@ -155,14 +213,23 @@ export const keptRefArgs = {
    * a ref that exists then is unresolved, and the listing goes on (review
    * F5B).
    */
-  refStored: (ref: string): ReadonlyArray<string> => ["show-ref", "--exists", ref],
+  refStored: (ref: string): ReadonlyArray<string> => [
+    "show-ref",
+    "--exists",
+    ref,
+  ],
   /**
    * The commit `object`, a full object id, peels to (git-rev-parse(1),
    * `--verify --quiet`): exit 0 printing it, 1 when it peels to no commit,
    * through any annotated tags (review F5C). A full id names that object,
    * never a ref (review F3B, F4B).
    */
-  resolveCommit: (object: Revision): ReadonlyArray<string> => ["rev-parse", "--verify", "--quiet", `${object}^{commit}`],
+  resolveCommit: (object: Revision): ReadonlyArray<string> => [
+    "rev-parse",
+    "--verify",
+    "--quiet",
+    `${object}^{commit}`,
+  ],
   /**
    * The tree id the commit `commit`, a full object id of a commit that
    * exists, records, alone on one line (git-log(1), `--format=%T`). Git
@@ -201,7 +268,10 @@ export const keptRefArgs = {
    * when it is, 1 when it is not. A loose file whose name git rejects is
    * no ref, and git's own listing ignores it too (review 3 F4).
    */
-  checkRefName: (name: string): ReadonlyArray<string> => ["check-ref-format", name],
+  checkRefName: (name: string): ReadonlyArray<string> => [
+    "check-ref-format",
+    name,
+  ],
 } as const
 
 /** The git commands of the restore, in the order Program runs them. */
@@ -210,9 +280,22 @@ export const restoreArgs = {
    * The ignored untracked files, each listed by itself (no `--directory`),
    * NUL-terminated, judged against the worktree's own index.
    */
-  ignoredFiles: ["ls-files", "--others", "--ignored", "--exclude-standard", "-z"],
+  ignoredFiles: [
+    "ls-files",
+    "--others",
+    "--ignored",
+    "--exclude-standard",
+    "-z",
+  ],
   /** Every entry of `tree`, trees included, NUL-terminated, whatever the directory. */
-  listAll: (tree: Revision): ReadonlyArray<string> => ["ls-tree", "--full-tree", "-r", "-t", "-z", tree],
+  listAll: (tree: Revision): ReadonlyArray<string> => [
+    "ls-tree",
+    "--full-tree",
+    "-r",
+    "-t",
+    "-z",
+    tree,
+  ],
   /**
    * Whether the repository's config sets `core.excludesFile`: exit 0 when
    * it does, 1 when it does not. The pinned runner reads no system or
@@ -227,7 +310,12 @@ export const restoreArgs = {
    */
   ignoreCase: ["config", "--type=bool", "--get", "core.ignorecase"],
   /** Writes `tree` to the worktree and the index; tracked files not in it are removed. */
-  readTreeReset: (tree: Revision): ReadonlyArray<string> => ["read-tree", "--reset", "-u", tree],
+  readTreeReset: (tree: Revision): ReadonlyArray<string> => [
+    "read-tree",
+    "--reset",
+    "-u",
+    tree,
+  ],
   /** Removes untracked files and directories that are not ignored. */
   clean: ["clean", "-fd"],
   /** Resets the index to HEAD, leaving the worktree as it is. */
@@ -259,16 +347,30 @@ const unknownReason = "unknown error"
  * directory or entry below it cannot be read. Reads names and kinds only,
  * opening no file.
  */
-export const readLooseRefNames = (commonDir: string, prefix: string): Effect.Effect<ReadonlyArray<string>, LooseRefsUnreadable> => {
+export const readLooseRefNames = (
+  commonDir: string,
+  prefix: string,
+): Effect.Effect<ReadonlyArray<string>, LooseRefsUnreadable> => {
   const path = `${commonDir}/${prefix}`
-  const unreadable = (cause: unknown) => new LooseRefsUnreadable({ path, reason: reasonOf(cause) })
+  const unreadable = (cause: unknown) =>
+    new LooseRefsUnreadable({ path, reason: reasonOf(cause) })
   return Effect.flatMap(
-    Effect.try({ try: () => Option.some(lstatSync(path)), catch: (cause) => cause }).pipe(
-      Effect.catch((cause) => (isMissing(cause) ? Effect.succeed(Option.none()) : Effect.fail(unreadable(cause)))),
+    Effect.try({
+      try: () => Option.some(lstatSync(path)),
+      catch: (cause) => cause,
+    }).pipe(
+      Effect.catch((cause) =>
+        isMissing(cause)
+          ? Effect.succeed(Option.none())
+          : Effect.fail(unreadable(cause)),
+      ),
     ),
     (root) =>
       Option.isSome(root) && root.value.isDirectory()
-        ? Effect.try({ try: () => looseNamesUnder(commonDir, prefix), catch: unreadable })
+        ? Effect.try({
+            try: () => looseNamesUnder(commonDir, prefix),
+            catch: unreadable,
+          })
         : Effect.succeed([]),
   )
 }
@@ -281,12 +383,18 @@ export const readLooseRefNames = (commonDir: string, prefix: string): Effect.Eff
  * followed, so a dangling one is found as a dangling textual one is
  * (review 3 F3 re-review).
  */
-const looseNamesUnder = (commonDir: string, prefix: string): ReadonlyArray<string> =>
+const looseNamesUnder = (
+  commonDir: string,
+  prefix: string,
+): ReadonlyArray<string> =>
   Arr.flatMap(readdirSync(`${commonDir}/${prefix}`), (name) => {
     const ref = `${prefix}${name}`
     const stats = lstatSync(`${commonDir}/${ref}`)
     if (stats.isDirectory()) return looseNamesUnder(commonDir, `${ref}/`)
-    return (stats.isFile() || stats.isSymbolicLink()) && !String.endsWith(lockSuffix)(name) ? [ref] : []
+    return (stats.isFile() || stats.isSymbolicLink()) &&
+      !String.endsWith(lockSuffix)(name)
+      ? [ref]
+      : []
   })
 
 /**
@@ -307,9 +415,16 @@ export const anySymbolicLink = (
   Effect.map(
     Effect.forEach(paths, (relative) => {
       const path = `${commonDir}/${relative}`
-      return Effect.try({ try: () => lstatSync(path).isSymbolicLink(), catch: (cause) => cause }).pipe(
+      return Effect.try({
+        try: () => lstatSync(path).isSymbolicLink(),
+        catch: (cause) => cause,
+      }).pipe(
         Effect.catch((cause) =>
-          isMissing(cause) ? Effect.succeed(false) : Effect.fail(new LooseRefsUnreadable({ path, reason: reasonOf(cause) })),
+          isMissing(cause)
+            ? Effect.succeed(false)
+            : Effect.fail(
+                new LooseRefsUnreadable({ path, reason: reasonOf(cause) }),
+              ),
         ),
       )
     }),
@@ -326,11 +441,20 @@ const commonDirFile = "commondir"
  * through this file even when `GIT_COMMON_DIR` is set. Fails with
  * `LooseRefsUnreadable` when the file exists and cannot be read.
  */
-export const readCommonDirFile = (gitDir: string): Effect.Effect<Option.Option<string>, LooseRefsUnreadable> => {
+export const readCommonDirFile = (
+  gitDir: string,
+): Effect.Effect<Option.Option<string>, LooseRefsUnreadable> => {
   const path = `${gitDir}/${commonDirFile}`
-  return Effect.try({ try: () => Option.some(readFileSync(path, "utf8")), catch: (cause) => cause }).pipe(
+  return Effect.try({
+    try: () => Option.some(readFileSync(path, "utf8")),
+    catch: (cause) => cause,
+  }).pipe(
     Effect.catch((cause) =>
-      isMissing(cause) ? Effect.succeed(Option.none()) : Effect.fail(new LooseRefsUnreadable({ path, reason: reasonOf(cause) })),
+      isMissing(cause)
+        ? Effect.succeed(Option.none())
+        : Effect.fail(
+            new LooseRefsUnreadable({ path, reason: reasonOf(cause) }),
+          ),
     ),
   )
 }
@@ -345,12 +469,21 @@ export const readCommonDirFile = (gitDir: string): Effect.Effect<Option.Option<s
  * when a path exists and cannot be read, so the caller can refuse rather
  * than guess.
  */
-export const allPlainDirectories = (paths: ReadonlyArray<string>): Effect.Effect<boolean, LooseRefsUnreadable> =>
+export const allPlainDirectories = (
+  paths: ReadonlyArray<string>,
+): Effect.Effect<boolean, LooseRefsUnreadable> =>
   Effect.map(
     Effect.forEach(paths, (path) =>
-      Effect.try({ try: () => lstatSync(path).isDirectory(), catch: (cause) => cause }).pipe(
+      Effect.try({
+        try: () => lstatSync(path).isDirectory(),
+        catch: (cause) => cause,
+      }).pipe(
         Effect.catch((cause) =>
-          isMissing(cause) ? Effect.succeed(false) : Effect.fail(new LooseRefsUnreadable({ path, reason: reasonOf(cause) })),
+          isMissing(cause)
+            ? Effect.succeed(false)
+            : Effect.fail(
+                new LooseRefsUnreadable({ path, reason: reasonOf(cause) }),
+              ),
         ),
       ),
     ),
@@ -358,14 +491,18 @@ export const allPlainDirectories = (paths: ReadonlyArray<string>): Effect.Effect
   )
 
 /** Whether a thrown value is the file system's "no such file" error. */
-const isMissing = (cause: unknown): boolean => Predicate.hasProperty(cause, "code") && cause.code === missingCode
+const isMissing = (cause: unknown): boolean =>
+  Predicate.hasProperty(cause, "code") && cause.code === missingCode
 
 /** A thrown value's message. */
 const reasonOf = (cause: unknown): string =>
-  Predicate.hasProperty(cause, "message") && Predicate.isString(cause.message) ? cause.message : unknownReason
+  Predicate.hasProperty(cause, "message") && Predicate.isString(cause.message)
+    ? cause.message
+    : unknownReason
 
 /** The path of `.git/info/exclude` in the common git directory `commonDir`. */
-export const excludePath = (commonDir: string): string => `${commonDir}/info/exclude`
+export const excludePath = (commonDir: string): string =>
+  `${commonDir}/info/exclude`
 
 /**
  * The SHA-256, lowercase hexadecimal, of `.git/info/exclude` in
@@ -373,13 +510,19 @@ export const excludePath = (commonDir: string): string => `${commonDir}/info/exc
  * owner ruling 2). Fails with `ExcludeUnreadable` when the file exists
  * and cannot be read.
  */
-export const readExcludeDigest = (commonDir: string): Effect.Effect<string, ExcludeUnreadable> => {
+export const readExcludeDigest = (
+  commonDir: string,
+): Effect.Effect<string, ExcludeUnreadable> => {
   const path = excludePath(commonDir)
   return Effect.map(
-    Effect.mapError(stateFiles.readIfPresent(path), (failed) => new ExcludeUnreadable({ path, reason: failed.reason })),
+    Effect.mapError(
+      stateFiles.readIfPresent(path),
+      (failed) => new ExcludeUnreadable({ path, reason: failed.reason }),
+    ),
     (bytes) => sha256Hex(Option.getOrElse(bytes, () => new Uint8Array())),
   )
 }
 
 /** The platform SHA-256 of `bytes`, as 64 lowercase hexadecimal digits (FIPS 180-4, through `node:crypto`). */
-const sha256Hex = (bytes: Uint8Array): string => createHash("sha256").update(bytes).digest("hex")
+const sha256Hex = (bytes: Uint8Array): string =>
+  createHash("sha256").update(bytes).digest("hex")

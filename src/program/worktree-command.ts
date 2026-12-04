@@ -11,7 +11,12 @@
 // existing branch or path and the owner resolves.
 import { Array as Arr, Effect, Option, Schema } from "effect"
 import type { Scope } from "effect"
-import type { LockHeld, ProjectLog, ProjectLogError, WorktreeCreated } from "../domain/events.ts"
+import type {
+  LockHeld,
+  ProjectLog,
+  ProjectLogError,
+  WorktreeCreated,
+} from "../domain/events.ts"
 import type { SessionState } from "../domain/session-state.ts"
 import { restoreHeld } from "../features/command-rules.ts"
 import { foldSession } from "../features/session.ts"
@@ -30,7 +35,9 @@ export interface WorktreeCommandCapabilities<E> {
   readonly log: ProjectLog
   readonly lock: Effect.Effect<void, LockHeld | ProjectLogError, Scope.Scope>
   /** The creation: production passes `worktreeProgram`'s `createWorktree`. */
-  readonly create: (request: WorktreeRequest) => Effect.Effect<WorktreeCreated, E>
+  readonly create: (
+    request: WorktreeRequest,
+  ) => Effect.Effect<WorktreeCreated, E>
 }
 
 /**
@@ -40,14 +47,18 @@ export interface WorktreeCommandCapabilities<E> {
  * with {@link WorktreeAlreadyRecorded}, creating nothing, when one is
  * recorded; and with the creation's own failures.
  */
-export const createRecordedWorktree = <E>(capabilities: WorktreeCommandCapabilities<E>, request: WorktreeRequest) =>
+export const createRecordedWorktree = <E>(
+  capabilities: WorktreeCommandCapabilities<E>,
+  request: WorktreeRequest,
+) =>
   Effect.scoped(
     Effect.gen(function* () {
       yield* capabilities.lock
       const read = yield* readLog(capabilities.log)
       yield* notHeld(foldSession(read.events).state)
       const existing = recordedWorktree(read.events)
-      if (Option.isSome(existing)) return yield* new WorktreeAlreadyRecorded({ path: existing.value.path })
+      if (Option.isSome(existing))
+        return yield* new WorktreeAlreadyRecorded({ path: existing.value.path })
       const created = yield* capabilities.create(request)
       yield* capabilities.log.append(read.position, [created])
       return created

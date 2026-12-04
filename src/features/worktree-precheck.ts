@@ -40,8 +40,12 @@ const refMissingExit = 1
  * prechecks; a leading `-` would read as an option. Runs before any
  * precheck or git command.
  */
-export const requireAbsolute = (path: string): Result.Result<string, WorktreePathNotAbsolute> =>
-  String.startsWith(root)(path) ? Result.succeed(path) : Result.fail(new WorktreePathNotAbsolute({ path }))
+export const requireAbsolute = (
+  path: string,
+): Result.Result<string, WorktreePathNotAbsolute> =>
+  String.startsWith(root)(path)
+    ? Result.succeed(path)
+    : Result.fail(new WorktreePathNotAbsolute({ path }))
 
 /**
  * Decides the branch precheck from the probe's exit code: 0 (the ref
@@ -53,7 +57,8 @@ export const refuseExistingBranch = (
   branch: string,
   probe: BranchProbe,
 ): Result.Result<void, WorktreeBranchExists | GitCommandFailed> => {
-  if (probe.exitCode === refFoundExit) return Result.fail(new WorktreeBranchExists({ branch }))
+  if (probe.exitCode === refFoundExit)
+    return Result.fail(new WorktreeBranchExists({ branch }))
   if (probe.exitCode === refMissingExit) return Result.void
   return Result.fail(probeFailed(probe))
 }
@@ -67,8 +72,14 @@ export const refuseExistingPath = (
   path: string,
   stat: PathStat,
 ): Result.Result<void, WorktreePathExists> =>
-  Option.isSome(stat) ? Result.fail(new WorktreePathExists({ path })) : Result.void
+  Option.isSome(stat)
+    ? Result.fail(new WorktreePathExists({ path }))
+    : Result.void
 
 /** The probe's unexpected exit as a failed git command. */
 const probeFailed = (probe: BranchProbe) =>
-  new GitCommandFailed({ args: probe.args, exitCode: Option.some(probe.exitCode), stderr: probe.stderr })
+  new GitCommandFailed({
+    args: probe.args,
+    exitCode: Option.some(probe.exitCode),
+    stderr: probe.stderr,
+  })

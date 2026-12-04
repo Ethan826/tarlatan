@@ -2,7 +2,11 @@
 // removed, so a path containing or ending in a newline survives.
 import { describe, expect, it } from "@effect/vitest"
 import { Result } from "effect"
-import { IdentityNoRepository, IdentityPrinted, IdentityUnread } from "../../src/domain/worktree.ts"
+import {
+  IdentityNoRepository,
+  IdentityPrinted,
+  IdentityUnread,
+} from "../../src/domain/worktree.ts"
 import {
   decodeIdentityRun,
   decodeRevParseLine,
@@ -12,19 +16,27 @@ import {
 
 describe("decodeRevParsePath", () => {
   it("removes the one trailing newline", () => {
-    expect(decodeRevParsePath("/state/worktree\n")).toEqual(Result.succeed("/state/worktree"))
+    expect(decodeRevParsePath("/state/worktree\n")).toEqual(
+      Result.succeed("/state/worktree"),
+    )
   })
 
   it("keeps a newline inside the path", () => {
-    expect(decodeRevParsePath("/state/work\ntree\n")).toEqual(Result.succeed("/state/work\ntree"))
+    expect(decodeRevParsePath("/state/work\ntree\n")).toEqual(
+      Result.succeed("/state/work\ntree"),
+    )
   })
 
   it("keeps a newline that ends the path", () => {
-    expect(decodeRevParsePath("/state/worktree\n\n")).toEqual(Result.succeed("/state/worktree\n"))
+    expect(decodeRevParsePath("/state/worktree\n\n")).toEqual(
+      Result.succeed("/state/worktree\n"),
+    )
   })
 
   it("keeps surrounding spaces", () => {
-    expect(decodeRevParsePath("/state/ tree \n")).toEqual(Result.succeed("/state/ tree "))
+    expect(decodeRevParsePath("/state/ tree \n")).toEqual(
+      Result.succeed("/state/ tree "),
+    )
   })
 
   it("fails without a trailing newline", () => {
@@ -42,7 +54,9 @@ describe("decodeRevParsePath", () => {
 
 describe("decodeRevParseLine", () => {
   it("decodes a ref name", () => {
-    expect(decodeRevParseLine("refs/heads/tarlatan/x\n")).toEqual(Result.succeed("refs/heads/tarlatan/x"))
+    expect(decodeRevParseLine("refs/heads/tarlatan/x\n")).toEqual(
+      Result.succeed("refs/heads/tarlatan/x"),
+    )
   })
 
   it("decodes a detached HEAD's output as HEAD", () => {
@@ -86,13 +100,24 @@ const xcrunThenNoRepository = [
 describe("decodeIdentityRun", () => {
   it("decodes a run that exited 0 into the path it printed", () => {
     const run = { exitCode: 0, stdout: "/repo/.git/worktrees/w\n", stderr: "" }
-    expect(decodeIdentityRun(run)).toEqual(Result.succeed(new IdentityPrinted({ path: "/repo/.git/worktrees/w" })))
+    expect(decodeIdentityRun(run)).toEqual(
+      Result.succeed(new IdentityPrinted({ path: "/repo/.git/worktrees/w" })),
+    )
   })
 
   it("keeps a no-repository exit's code and stderr, and ignores its stdout", () => {
-    const run = { exitCode: 128, stdout: "ignored\n", stderr: "fatal: not a git repository\n" }
+    const run = {
+      exitCode: 128,
+      stdout: "ignored\n",
+      stderr: "fatal: not a git repository\n",
+    }
     expect(decodeIdentityRun(run)).toEqual(
-      Result.succeed(new IdentityNoRepository({ exitCode: 128, stderr: "fatal: not a git repository\n" })),
+      Result.succeed(
+        new IdentityNoRepository({
+          exitCode: 128,
+          stderr: "fatal: not a git repository\n",
+        }),
+      ),
     )
   })
 
@@ -110,20 +135,35 @@ describe("decodeIdentityRun", () => {
     "fatal: unable to read git directory: Input/output error\n",
     "error: fatal: not a git repository\n",
     "",
-  ])("reads any other non-zero exit, %j, as a read git could not complete", (stderr) => {
-    expect(decodeIdentityRun({ exitCode: 128, stdout: "", stderr })).toEqual(
-      Result.succeed(new IdentityUnread({ exitCode: 128, stderr })),
-    )
-  })
+  ])(
+    "reads any other non-zero exit, %j, as a read git could not complete",
+    (stderr) => {
+      expect(decodeIdentityRun({ exitCode: 128, stdout: "", stderr })).toEqual(
+        Result.succeed(new IdentityUnread({ exitCode: 128, stderr })),
+      )
+    },
+  )
 
   it("reads the no-repository diagnostic after Apple Git's xcrun lines as no repository, keeping all of stderr", () => {
-    expect(decodeIdentityRun({ exitCode: 128, stdout: "", stderr: xcrunThenNoRepository })).toEqual(
-      Result.succeed(new IdentityNoRepository({ exitCode: 128, stderr: xcrunThenNoRepository })),
+    expect(
+      decodeIdentityRun({
+        exitCode: 128,
+        stdout: "",
+        stderr: xcrunThenNoRepository,
+      }),
+    ).toEqual(
+      Result.succeed(
+        new IdentityNoRepository({
+          exitCode: 128,
+          stderr: xcrunThenNoRepository,
+        }),
+      ),
     )
   })
 
   it("reads the no-repository diagnostic after a warning line as no repository", () => {
-    const stderr = "warning: unable to access '/tmp': Permission denied\nfatal: not a git repository: /gone/.git\n"
+    const stderr =
+      "warning: unable to access '/tmp': Permission denied\nfatal: not a git repository: /gone/.git\n"
     expect(decodeIdentityRun({ exitCode: 128, stdout: "", stderr })).toEqual(
       Result.succeed(new IdentityNoRepository({ exitCode: 128, stderr })),
     )
@@ -134,13 +174,20 @@ describe("decodeIdentityRun", () => {
     "warning: x\nerror: fatal: not a git repository\n",
     "warning: x\n  fatal: not a git repository\n",
     "warning: x\nfatal: not a git repository\n\n",
-  ])("does not read the diagnostic %j anywhere but the start of the last line", (stderr) => {
-    expect(decodeIdentityRun({ exitCode: 128, stdout: "", stderr })).toEqual(
-      Result.succeed(new IdentityUnread({ exitCode: 128, stderr })),
-    )
-  })
+  ])(
+    "does not read the diagnostic %j anywhere but the start of the last line",
+    (stderr) => {
+      expect(decodeIdentityRun({ exitCode: 128, stdout: "", stderr })).toEqual(
+        Result.succeed(new IdentityUnread({ exitCode: 128, stderr })),
+      )
+    },
+  )
 
   it("fails when a run that exited 0 printed a relative path", () => {
-    expect(Result.isFailure(decodeIdentityRun({ exitCode: 0, stdout: ".git\n", stderr: "" }))).toBe(true)
+    expect(
+      Result.isFailure(
+        decodeIdentityRun({ exitCode: 0, stdout: ".git\n", stderr: "" }),
+      ),
+    ).toBe(true)
   })
 })

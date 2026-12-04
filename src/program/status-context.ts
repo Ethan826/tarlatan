@@ -5,21 +5,30 @@
 // stores opened read-only; a test passes its own.
 import type { Effect, Option } from "effect"
 import type { ProjectLog } from "../domain/events.ts"
-import type { LedgerBusy, LedgerError, LedgerSnapshot } from "../domain/ledger.ts"
+import type {
+  LedgerBusy,
+  LedgerError,
+  LedgerSnapshot,
+} from "../domain/ledger.ts"
 import type { StateFiles } from "../runtime/state-files.ts"
 import type { SessionCapabilities, SessionSettings } from "./session-context.ts"
 import type { ListKeptRefs } from "./snapshot-keeper.ts"
 
 /** The read-only capabilities `status` runs over. */
-export interface StatusCapabilities
-  extends Pick<SessionCapabilities, "readProcesses" | "readClientVersion" | "checkWorktree" | "nowMono"> {
+export interface StatusCapabilities extends Pick<
+  SessionCapabilities,
+  "readProcesses" | "readClientVersion" | "checkWorktree" | "nowMono"
+> {
   /** The project log, read only. */
   readonly log: Pick<ProjectLog, "readFrom">
   /**
    * Every ledger row, read in one transaction that never takes the write
    * lock; none when there is no ledger file.
    */
-  readonly ledgerRows: Effect.Effect<Option.Option<LedgerSnapshot>, LedgerError | LedgerBusy>
+  readonly ledgerRows: Effect.Effect<
+    Option.Option<LedgerSnapshot>,
+    LedgerError | LedgerBusy
+  >
   /** The state files, read only. */
   readonly stateFiles: Pick<StateFiles, "read">
   /**

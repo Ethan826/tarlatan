@@ -31,15 +31,24 @@ import { type ChildProcess, spawn } from "node:child_process"
 import { TextDecoder } from "node:util"
 
 /** The tree was removed. */
-export class TreeRemoved extends Schema.TaggedClass<TreeRemoved>()("TreeRemoved", {}) {}
+export class TreeRemoved extends Schema.TaggedClass<TreeRemoved>()(
+  "TreeRemoved",
+  {},
+) {}
 
 /** Nothing was removed: the interpreter's `rmtree` does not avoid symlink attacks. */
-export class TreeRemovalSkipped extends Schema.TaggedClass<TreeRemovalSkipped>()("TreeRemovalSkipped", {}) {}
+export class TreeRemovalSkipped extends Schema.TaggedClass<TreeRemovalSkipped>()(
+  "TreeRemovalSkipped",
+  {},
+) {}
 
 /** The removal did not finish: the interpreter could not start, or `rmtree` failed, for `reason`. */
-export class TreeRemovalFailed extends Schema.TaggedClass<TreeRemovalFailed>()("TreeRemovalFailed", {
-  reason: Schema.String,
-}) {}
+export class TreeRemovalFailed extends Schema.TaggedClass<TreeRemovalFailed>()(
+  "TreeRemovalFailed",
+  {
+    reason: Schema.String,
+  },
+) {}
 
 /** How one removal ended. */
 export type TreeRemoval = TreeRemoved | TreeRemovalSkipped | TreeRemovalFailed
@@ -101,10 +110,18 @@ export const removeTreeWith =
       })
       drained(child, diagnostics)
       child.on("error", (error) => {
-        resume(Effect.succeed(new TreeRemovalFailed({ reason: `the interpreter did not start: ${oneLine(error.message)}` })))
+        resume(
+          Effect.succeed(
+            new TreeRemovalFailed({
+              reason: `the interpreter did not start: ${oneLine(error.message)}`,
+            }),
+          ),
+        )
       })
       child.on("close", (code) => {
-        resume(Effect.succeed(removalOf(diagnostics, Option.fromNullishOr(code))))
+        resume(
+          Effect.succeed(removalOf(diagnostics, Option.fromNullishOr(code))),
+        )
       })
     })
 
@@ -113,7 +130,10 @@ export const removeTreeWith =
  * its end and dropped, stderr read to its end with its first
  * {@link diagnosticLimitBytes} bytes kept in `diagnostics`.
  */
-const drained = (child: ChildProcess, diagnostics: MutableRef.MutableRef<Uint8Array>) => {
+const drained = (
+  child: ChildProcess,
+  diagnostics: MutableRef.MutableRef<Uint8Array>,
+) => {
   child.stdout.on("data", ignoredChunk)
   child.stderr.on("data", (chunk) => {
     MutableRef.update(diagnostics, keptPrefix(chunk))
@@ -127,7 +147,9 @@ const ignoredChunk = (): void => undefined
 const keptPrefix =
   (chunk: Uint8Array) =>
   (kept: Uint8Array): Uint8Array =>
-    kept.byteLength >= diagnosticLimitBytes ? kept : joined(kept, chunk.subarray(0, diagnosticLimitBytes - kept.byteLength))
+    kept.byteLength >= diagnosticLimitBytes
+      ? kept
+      : joined(kept, chunk.subarray(0, diagnosticLimitBytes - kept.byteLength))
 
 /** Two runs of bytes, one after the other. */
 const joined = (first: Uint8Array, second: Uint8Array): Uint8Array => {
@@ -141,27 +163,42 @@ const joined = (first: Uint8Array, second: Uint8Array): Uint8Array => {
  * The outcome of one finished run of the program, from its exit code,
  * none when a signal ended it, and the kept prefix of its stderr.
  */
-const removalOf = (diagnostics: MutableRef.MutableRef<Uint8Array>, code: Option.Option<number>): TreeRemoval =>
+const removalOf = (
+  diagnostics: MutableRef.MutableRef<Uint8Array>,
+  code: Option.Option<number>,
+): TreeRemoval =>
   Option.match(code, {
-    onNone: () => new TreeRemovalFailed({ reason: `a signal: ${diagnosticsOf(diagnostics)}` }),
+    onNone: () =>
+      new TreeRemovalFailed({
+        reason: `a signal: ${diagnosticsOf(diagnostics)}`,
+      }),
     onSome: (exit) =>
       exit === 0
         ? new TreeRemoved()
         : exit === removalSkippedExit
           ? new TreeRemovalSkipped()
-          : new TreeRemovalFailed({ reason: `${String(exit)}: ${diagnosticsOf(diagnostics)}` }),
+          : new TreeRemovalFailed({
+              reason: `${String(exit)}: ${diagnosticsOf(diagnostics)}`,
+            }),
   })
 
 /** Any run of whitespace, line breaks included. */
 const whitespaceRun = /\s+/g
 
 /** The kept prefix of stderr as text, bytes that are not UTF-8 as U+FFFD, on one line. */
-const diagnosticsOf = (diagnostics: MutableRef.MutableRef<Uint8Array>): string =>
-  oneLine(new TextDecoder("utf-8", { fatal: false, ignoreBOM: true }).decode(MutableRef.get(diagnostics)))
+const diagnosticsOf = (
+  diagnostics: MutableRef.MutableRef<Uint8Array>,
+): string =>
+  oneLine(
+    new TextDecoder("utf-8", { fatal: false, ignoreBOM: true }).decode(
+      MutableRef.get(diagnostics),
+    ),
+  )
 
 /**
  * Text on one line: every run of whitespace (a traceback's line breaks
  * included) made one space, since the warning it becomes is one line
  * (ruling 8; review finding F7).
  */
-const oneLine = (text: string): string => Str.trim(Str.replace(whitespaceRun, " ")(text))
+const oneLine = (text: string): string =>
+  Str.trim(Str.replace(whitespaceRun, " ")(text))

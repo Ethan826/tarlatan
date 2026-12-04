@@ -31,7 +31,8 @@ export type RealPathLookup = (path: string) => Option.Option<string>
  * `/private/tmp/claude-<uid>` (probe 1): the area whose identity the
  * launch's refusals compare against when it exists (owner's ruling R2).
  */
-export const clientAreaOf = (uid: number): string => `${clientScratchPrefix}${globalThis.String(uid)}`
+export const clientAreaOf = (uid: number): string =>
+  `${clientScratchPrefix}${globalThis.String(uid)}`
 
 /**
  * The real paths a launch checks (dogfood-11 rulings 3 and 4): the files
@@ -92,9 +93,18 @@ export const checkWritablePaths = (
   identityOf: IdentityLookup,
 ): Result.Result<ReadonlyArray<string>, WritablePathRefused> => {
   const roots = rootsUnder(home)
-  const realRoots = Option.match(realPath(home), { onNone: (): ReadonlyArray<string> => [], onSome: rootsUnder })
+  const realRoots = Option.match(realPath(home), {
+    onNone: (): ReadonlyArray<string> => [],
+    onSome: rootsUnder,
+  })
   const rootIdentities = Arr.getSomes(Arr.map(realRoots, identityOf))
-  const checked = (path: string) => checkedWritablePath(path, roots, { realRoots, rootIdentities, realPath, identityOf })
+  const checked = (path: string) =>
+    checkedWritablePath(path, roots, {
+      realRoots,
+      rootIdentities,
+      realPath,
+      identityOf,
+    })
   return Result.all(Arr.map(paths, checked))
 }
 
@@ -107,7 +117,8 @@ interface RealRoots {
 }
 
 /** The cache roots, by name, under the directory `home`. */
-const rootsUnder = (home: string): ReadonlyArray<string> => Arr.map(writableCacheRoots, (root) => `${home}/${root}`)
+const rootsUnder = (home: string): ReadonlyArray<string> =>
+  Arr.map(writableCacheRoots, (root) => `${home}/${root}`)
 
 /**
  * Where a configured program may be found, in order (design "Preflight";
@@ -128,7 +139,10 @@ export const programCandidates = (
     ? [program]
     : String.includes(separator)(program)
       ? [`${worktree}/${program}`]
-      : Arr.map(Arr.map(pathEntries(searchPath), fromWorktree(worktree)), inDirectory(program))
+      : Arr.map(
+          Arr.map(pathEntries(searchPath), fromWorktree(worktree)),
+          inDirectory(program),
+        )
 
 /**
  * Where tarlatan looks for Node (dogfood-11 ruling 4): `node` in each
@@ -140,19 +154,36 @@ export const programCandidates = (
  * version is read, wherever {@link launchPathRefusal} refuses a protected
  * path, the worktree among them.
  */
-export const nodeCandidates = (searchPath: Option.Option<string>, workingDirectory: string): ReadonlyArray<string> =>
-  Arr.map(Arr.map(pathEntries(searchPath), fromDirectory(workingDirectory)), inDirectory(nodeName))
+export const nodeCandidates = (
+  searchPath: Option.Option<string>,
+  workingDirectory: string,
+): ReadonlyArray<string> =>
+  Arr.map(
+    Arr.map(pathEntries(searchPath), fromDirectory(workingDirectory)),
+    inDirectory(nodeName),
+  )
 
 /** The program `tl-test` runs under. */
 const nodeName = "node"
 
 /** The entries of a `PATH`, empty ones kept; none when it is unset. */
-const pathEntries = (searchPath: Option.Option<string>): ReadonlyArray<string> =>
-  Option.match(searchPath, { onNone: () => [], onSome: String.split(pathListSeparator) })
+const pathEntries = (
+  searchPath: Option.Option<string>,
+): ReadonlyArray<string> =>
+  Option.match(searchPath, {
+    onNone: () => [],
+    onSome: String.split(pathListSeparator),
+  })
 
 /** A `PATH` entry as a directory: absolute as it is, relative from `directory`, empty as `directory`. */
-const fromDirectory = (directory: string) => (entry: string): string =>
-  isAbsolute(entry) ? entry : entry === "" ? directory : `${directory}/${entry}`
+const fromDirectory =
+  (directory: string) =>
+  (entry: string): string =>
+    isAbsolute(entry)
+      ? entry
+      : entry === ""
+        ? directory
+        : `${directory}/${entry}`
 
 /** A `PATH` entry as the Bash tool, which starts in the worktree, resolves it. */
 const fromWorktree = fromDirectory
@@ -162,10 +193,18 @@ const fromWorktree = fromDirectory
  * accepted when it exited 0 and printed `v<major>.<minor>.<patch>` with a
  * major of 26 or later; otherwise {@link NodeUnusable}, naming `node`.
  */
-export const nodeVersionVerdict = (node: string, exitCode: number, stdout: string): Result.Result<number, NodeUnusable> =>
+export const nodeVersionVerdict = (
+  node: string,
+  exitCode: number,
+  stdout: string,
+): Result.Result<number, NodeUnusable> =>
   Option.match(Option.filter(majorOf(exitCode, stdout), atLeastMinimum), {
     onNone: () =>
-      Result.fail(new NodeUnusable({ reason: `${node} --version printed ${String.trim(stdout)}, not Node ${globalThis.String(minimumNodeMajor)} or later` })),
+      Result.fail(
+        new NodeUnusable({
+          reason: `${node} --version printed ${String.trim(stdout)}, not Node ${globalThis.String(minimumNodeMajor)} or later`,
+        }),
+      ),
     onSome: Result.succeed,
   })
 
@@ -194,14 +233,21 @@ export const nodeVersionVerdict = (node: string, exitCode: number, stdout: strin
  * `paths.clientArea` when it exists (owner's ruling R2, correction 4,
  * finding F1).
  */
-export const launchPathRefusal = (paths: LaunchPaths): Option.Option<TestLaunchPathRefused> =>
+export const launchPathRefusal = (
+  paths: LaunchPaths,
+): Option.Option<TestLaunchPathRefused> =>
   Arr.head(
     Arr.getSomes([
-      ...Arr.map(Record.toEntries(paths.protectedPaths), protectedRefusal(paths)),
+      ...Arr.map(
+        Record.toEntries(paths.protectedPaths),
+        protectedRefusal(paths),
+      ),
       scratchRefusal(paths),
       worktreeScratchRefusal(paths),
       deniedAncestorRefusal(paths, worktreeRole, paths.worktree),
-      ...Arr.map(paths.writablePaths, (path) => deniedAncestorRefusal(paths, "a writable path", path)),
+      ...Arr.map(paths.writablePaths, (path) =>
+        deniedAncestorRefusal(paths, "a writable path", path),
+      ),
     ]),
   )
 
@@ -210,7 +256,8 @@ export const launchPathRefusal = (paths: LaunchPaths): Option.Option<TestLaunchP
  * or by file system identity (owner's rulings R1 and R2): the containment
  * of every refusal here.
  */
-const liesIn = (paths: LaunchPaths, path: string, area: string): boolean => liesInByTextOrIdentity(paths.identityOf)(path, area)
+const liesIn = (paths: LaunchPaths, path: string, area: string): boolean =>
+  liesInByTextOrIdentity(paths.identityOf)(path, area)
 
 /**
  * Whether `path` lies in the client's default writable area: under
@@ -218,14 +265,26 @@ const liesIn = (paths: LaunchPaths, path: string, area: string): boolean => lies
  * `paths.clientArea` by identity (owner's rulings R1 and R2).
  */
 const inClientArea = (paths: LaunchPaths, path: string): boolean =>
-  Option.isSome(clientScratchRole({ path })) || liesInByIdentity(paths.identityOf)(path, paths.clientArea)
+  Option.isSome(clientScratchRole({ path })) ||
+  liesInByIdentity(paths.identityOf)(path, paths.clientArea)
 
 /** One `writablePaths` entry against the roots as written and as real paths. */
-const checkedWritablePath = (path: string, roots: ReadonlyArray<string>, real: RealRoots): Result.Result<string, WritablePathRefused> =>
+const checkedWritablePath = (
+  path: string,
+  roots: ReadonlyArray<string>,
+  real: RealRoots,
+): Result.Result<string, WritablePathRefused> =>
   Arr.some(roots, (root) => sameIgnoringCase(path, root))
-    ? Result.fail(writableRefused(path, "is a cache root itself, not a path under one"))
+    ? Result.fail(
+        writableRefused(path, "is a cache root itself, not a path under one"),
+      )
     : !Arr.some(roots, (root) => isStrictlyUnder(path, root))
-      ? Result.fail(writableRefused(path, "does not lie under ~/.cache, ~/Library/Caches or ~/.bun/install/cache"))
+      ? Result.fail(
+          writableRefused(
+            path,
+            "does not lie under ~/.cache, ~/Library/Caches or ~/.bun/install/cache",
+          ),
+        )
       : Option.match(real.realPath(path), {
           onNone: () => Result.fail(writableRefused(path, "has no real path")),
           onSome: (resolved) => realUnderRoots(path, resolved, real),
@@ -235,42 +294,72 @@ const checkedWritablePath = (path: string, roots: ReadonlyArray<string>, real: R
  * A real path strictly under a root's real path by text, then by identity
  * (owner's ruling R2), or the refusal of the entry `path`.
  */
-const realUnderRoots = (path: string, resolved: string, real: RealRoots): Result.Result<string, WritablePathRefused> =>
+const realUnderRoots = (
+  path: string,
+  resolved: string,
+  real: RealRoots,
+): Result.Result<string, WritablePathRefused> =>
   !Arr.some(real.realRoots, (root) => isStrictlyUnder(resolved, root))
-    ? Result.fail(writableRefused(path, `has the real path ${resolved}, which does not lie strictly under a cache root`))
+    ? Result.fail(
+        writableRefused(
+          path,
+          `has the real path ${resolved}, which does not lie strictly under a cache root`,
+        ),
+      )
     : Option.match(identityWhy(resolved, real), {
         onNone: () => Result.succeed(resolved),
-        onSome: (why) => Result.fail(writableRefused(path, `has the real path ${resolved}, which ${why}`)),
+        onSome: (why) =>
+          Result.fail(
+            writableRefused(
+              path,
+              `has the real path ${resolved}, which ${why}`,
+            ),
+          ),
       })
 
 /**
  * Why a real path fails the allowlist by identity, if it does: it is a
  * cache root itself, or none of its parents is one (owner's ruling R2).
  */
-const identityWhy = (resolved: string, real: RealRoots): Option.Option<string> =>
-  Option.exists(real.identityOf(resolved), (own) => Arr.some(real.rootIdentities, sameIdentity(own)))
+const identityWhy = (
+  resolved: string,
+  real: RealRoots,
+): Option.Option<string> =>
+  Option.exists(real.identityOf(resolved), (own) =>
+    Arr.some(real.rootIdentities, sameIdentity(own)),
+  )
     ? Option.some("is a cache root itself by device and inode")
-    : Arr.some(real.rootIdentities, (root) => strictlyUnderByIdentity(real.identityOf, resolved, root))
+    : Arr.some(real.rootIdentities, (root) =>
+          strictlyUnderByIdentity(real.identityOf, resolved, root),
+        )
       ? Option.none()
-      : Option.some("does not lie strictly under a cache root by device and inode")
+      : Option.some(
+          "does not lie strictly under a cache root by device and inode",
+        )
 
 /** The refusal of the `writablePaths` entry `path` for `reason`. */
-const writableRefused = (path: string, reason: string) => new WritablePathRefused({ path, reason })
+const writableRefused = (path: string, reason: string) =>
+  new WritablePathRefused({ path, reason })
 
 /** Whether `path` lies strictly under the directory `root`. */
-const isStrictlyUnder = (path: string, root: string): boolean => pipe(path, String.startsWith(`${root}${separator}`))
+const isStrictlyUnder = (path: string, root: string): boolean =>
+  pipe(path, String.startsWith(`${root}${separator}`))
 
 /** Whether a path is absolute. */
-const isAbsolute = (path: string): boolean => pipe(path, String.startsWith(separator))
+const isAbsolute = (path: string): boolean =>
+  pipe(path, String.startsWith(separator))
 
 /** `program` in the directory `directory`. */
-const inDirectory = (program: string) => (directory: string) => `${directory}/${program}`
+const inDirectory = (program: string) => (directory: string) =>
+  `${directory}/${program}`
 
 /** The major version a successful `--version` printed, if it is Node's form. */
 const majorOf = (exitCode: number, stdout: string): Option.Option<number> =>
   exitCode === 0
-    ? Option.flatMap(Option.fromNullishOr(nodeVersionLine.exec(String.trim(stdout))), (match) =>
-        Option.map(Option.fromNullishOr(match[1]), globalThis.Number),
+    ? Option.flatMap(
+        Option.fromNullishOr(nodeVersionLine.exec(String.trim(stdout))),
+        (match) =>
+          Option.map(Option.fromNullishOr(match[1]), globalThis.Number),
       )
     : Option.none()
 
@@ -280,18 +369,29 @@ const atLeastMinimum = (major: number): boolean => major >= minimumNodeMajor
 /** Why one protected path is refused, if it is. */
 const protectedRefusal =
   (paths: LaunchPaths) =>
-  ([role, path]: readonly [string, string]): Option.Option<TestLaunchPathRefused> =>
-    Option.map(protectedWhy(paths, path), (reason) => new TestLaunchPathRefused({ role, path, reason }))
+  ([role, path]: readonly [
+    string,
+    string,
+  ]): Option.Option<TestLaunchPathRefused> =>
+    Option.map(
+      protectedWhy(paths, path),
+      (reason) => new TestLaunchPathRefused({ role, path, reason }),
+    )
 
 /** The first rule a protected path breaks. */
-const protectedWhy = (paths: LaunchPaths, path: string): Option.Option<string> =>
+const protectedWhy = (
+  paths: LaunchPaths,
+  path: string,
+): Option.Option<string> =>
   !isPlainAbsolutePath(path)
     ? Option.some("is not a plain absolute path")
     : liesIn(paths, path, paths.worktree)
       ? Option.some("lies in the worktree")
       : inClientArea(paths, path)
         ? Option.some("lies in the client's default writable area")
-        : Arr.some([paths.scratchRoot, ...paths.writablePaths], (area) => liesIn(paths, path, area))
+        : Arr.some([paths.scratchRoot, ...paths.writablePaths], (area) =>
+              liesIn(paths, path, area),
+            )
           ? Option.some("lies in a path the sandbox may write")
           : Option.none()
 
@@ -306,25 +406,39 @@ const worktreeRole = "the worktree"
  * (correction 2, finding F1); or by identity in the client's own area
  * (owner's ruling R2).
  */
-const worktreeScratchRefusal = (paths: LaunchPaths): Option.Option<TestLaunchPathRefused> =>
+const worktreeScratchRefusal = (
+  paths: LaunchPaths,
+): Option.Option<TestLaunchPathRefused> =>
   inClientArea(paths, paths.worktree)
     ? Option.some(
-        new TestLaunchPathRefused({ role: worktreeRole, path: paths.worktree, reason: "lies in the client's default writable area" }),
+        new TestLaunchPathRefused({
+          role: worktreeRole,
+          path: paths.worktree,
+          reason: "lies in the client's default writable area",
+        }),
       )
     : Option.none()
 
 /** The scratch directory's refusal, if any. */
-const scratchRefusal = (paths: LaunchPaths): Option.Option<TestLaunchPathRefused> =>
+const scratchRefusal = (
+  paths: LaunchPaths,
+): Option.Option<TestLaunchPathRefused> =>
   Option.map(
     scratchWhy(paths),
-    (reason) => new TestLaunchPathRefused({ role: "the scratch directory", path: paths.scratchRoot, reason }),
+    (reason) =>
+      new TestLaunchPathRefused({
+        role: "the scratch directory",
+        path: paths.scratchRoot,
+        reason,
+      }),
   )
 
 /** The first rule the scratch directory breaks. */
 const scratchWhy = (paths: LaunchPaths): Option.Option<string> =>
   !isPlainAbsolutePath(paths.scratchRoot)
     ? Option.some("is not a plain absolute path")
-    : liesIn(paths, paths.scratchRoot, paths.worktree) || liesIn(paths, paths.worktree, paths.scratchRoot)
+    : liesIn(paths, paths.scratchRoot, paths.worktree) ||
+        liesIn(paths, paths.worktree, paths.scratchRoot)
       ? Option.some("overlaps the worktree")
       : inClientArea(paths, paths.scratchRoot)
         ? Option.some("lies in the client's default writable area")
@@ -339,7 +453,11 @@ const scratchWhy = (paths: LaunchPaths): Option.Option<string> =>
  * directory or tarlatan's root: the profile denies writing both, and a
  * denial of an ancestor wins over an edit or a write grant below it.
  */
-const deniedAncestorRefusal = (paths: LaunchPaths, role: string, path: string): Option.Option<TestLaunchPathRefused> =>
+const deniedAncestorRefusal = (
+  paths: LaunchPaths,
+  role: string,
+  path: string,
+): Option.Option<TestLaunchPathRefused> =>
   Option.map(
     Arr.findFirst(
       [

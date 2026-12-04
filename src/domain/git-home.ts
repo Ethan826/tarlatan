@@ -5,7 +5,10 @@
 import { Schema } from "effect"
 
 /** Nothing is at the path. */
-export class HomeAbsent extends Schema.TaggedClass<HomeAbsent>()("HomeAbsent", {}) {}
+export class HomeAbsent extends Schema.TaggedClass<HomeAbsent>()(
+  "HomeAbsent",
+  {},
+) {}
 
 /**
  * What `lstat` and, for a directory that is not a link, `readdir` found at
@@ -22,9 +25,12 @@ export class HomeFound extends Schema.TaggedClass<HomeFound>()("HomeFound", {
 }) {}
 
 /** The path could not be inspected or created; `reason` is the error's message. */
-export class HomeUnreadable extends Schema.TaggedClass<HomeUnreadable>()("HomeUnreadable", {
-  reason: Schema.String,
-}) {}
+export class HomeUnreadable extends Schema.TaggedClass<HomeUnreadable>()(
+  "HomeUnreadable",
+  {
+    reason: Schema.String,
+  },
+) {}
 
 /** One reading of git's HOME path. */
 export const HomeReading = Schema.Union([HomeAbsent, HomeFound, HomeUnreadable])
@@ -37,7 +43,10 @@ export type HomeReading = typeof HomeReading.Type
  * its mode is not exactly 0700, it is not empty, or it could not be read.
  * `reasons` names each, in that order. Nothing was changed at the path.
  */
-export class GitHomeRefused extends Schema.TaggedError<GitHomeRefused>()("GitHomeRefused", {
-  path: Schema.String,
-  reasons: Schema.NonEmptyArray(Schema.String),
-}) {}
+export class GitHomeRefused extends Schema.TaggedError<GitHomeRefused>()(
+  "GitHomeRefused",
+  {
+    path: Schema.String,
+    reasons: Schema.NonEmptyArray(Schema.String),
+  },
+) {}

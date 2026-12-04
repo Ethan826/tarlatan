@@ -8,7 +8,14 @@
 // PATH names no directory, so no client binary runs for the pin check.
 import { describe, expect, it } from "@effect/vitest"
 import { Clock, Effect, Schema } from "effect"
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs"
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs"
 import { tmpdir } from "node:os"
 import { Clients } from "../../src/domain/clients.ts"
 import { HoldCreated, LogPosition } from "../../src/domain/events.ts"
@@ -17,8 +24,14 @@ import { OpId } from "../../src/domain/ids.ts"
 import { Unclassified } from "../../src/domain/outcomes.ts"
 import { Windows } from "../../src/domain/window.ts"
 import { main } from "../../src/facade/cli.ts"
-import { CodexHomeRefused, CodexLoginMissing } from "../../src/domain/codex-home.ts"
-import { codexHomePaths, codexLoginCommand } from "../../src/program/codex-home.ts"
+import {
+  CodexHomeRefused,
+  CodexLoginMissing,
+} from "../../src/domain/codex-home.ts"
+import {
+  codexHomePaths,
+  codexLoginCommand,
+} from "../../src/program/codex-home.ts"
 import {
   CodexHomeUsable,
   CodexLoginPresent,
@@ -66,7 +79,10 @@ const configIn = (dir: string, stateDir: string, codexPin = verifiedCodex) => {
     supervisor: { path: `${dir}/supervisor`, name: "alpha" },
     ledgerDir: `${dir}/ledger`,
     attributeAllowance: { rootLines: [] },
-    pins: { [Clients.Claude]: "2.1.328 (Claude Code)", [Clients.Codex]: codexPin },
+    pins: {
+      [Clients.Claude]: "2.1.328 (Claude Code)",
+      [Clients.Codex]: codexPin,
+    },
   }
   writeFileSync(path, JSON.stringify(config))
   return path
@@ -83,10 +99,18 @@ const existingState = (dir: string) =>
       mkdirSync(`${dir}/state`)
       mkdirSync(`${dir}/ledger`)
       const log = yield* openProjectLog(`${dir}/state/log.sqlite`, busyMillis)
-      const hold = new Failure({ opId: OpId.make("op-0"), outcome: new Unclassified() })
+      const hold = new Failure({
+        opId: OpId.make("op-0"),
+        outcome: new Unclassified(),
+      })
       yield* log.append(LogPosition.make(0), [new HoldCreated({ hold })])
-      const ledger = yield* openLedger(`${dir}/ledger/ledger.sqlite`, busyMillis)
-      yield* ledger.transact((tx) => tx.append([reading(Windows.FiveHour), reading(Windows.Weekly)]))
+      const ledger = yield* openLedger(
+        `${dir}/ledger/ledger.sqlite`,
+        busyMillis,
+      )
+      yield* ledger.transact((tx) =>
+        tx.append([reading(Windows.FiveHour), reading(Windows.Weekly)]),
+      )
     }),
   )
 
@@ -114,12 +138,23 @@ const missingStateCreatesNothing = (dir: string) =>
         stateDir,
         logPath: `${stateDir}/log.sqlite`,
         findings: [],
-        reviewProfile: { configured: verifiedCodex, verified: verifiedCodex, matches: true },
+        reviewProfile: {
+          configured: verifiedCodex,
+          verified: verifiedCodex,
+          matches: true,
+        },
         codexHome: new CodexHomeRefused({
           path: paths.root,
-          reasons: ["codex-home is missing", "home/ is missing", "codex/ is missing"],
+          reasons: [
+            "codex-home is missing",
+            "home/ is missing",
+            "codex/ is missing",
+          ],
         }),
-        codexLogin: new CodexLoginMissing({ path: paths.login, command: codexLoginCommand(paths) }),
+        codexLogin: new CodexLoginMissing({
+          path: paths.login,
+          command: codexLoginCommand(paths),
+        }),
       }),
     )
     expect(outcome).toMatchObject({
@@ -141,9 +176,18 @@ const missingStateShowsReviewer = (dir: string) =>
     const outcome = yield* Effect.scoped(productionStatus(config, noClients))
     expect(outcome).toMatchObject({
       _tag: "StateMissing",
-      reviewProfile: { configured: unverifiedCodex, verified: verifiedCodex, matches: false },
+      reviewProfile: {
+        configured: unverifiedCodex,
+        verified: verifiedCodex,
+        matches: false,
+      },
     })
-    expect(Schema.is(StateMissing)(outcome) && [outcome.codexHome, outcome.codexLogin]).toEqual([
+    expect(
+      Schema.is(StateMissing)(outcome) && [
+        outcome.codexHome,
+        outcome.codexLogin,
+      ],
+    ).toEqual([
       new CodexHomeUsable({ path: paths.root }),
       new CodexLoginPresent({ path: paths.login }),
     ])
@@ -166,12 +210,17 @@ const answersUnderWriteLock = (dir: string) =>
     const stateDir = `${dir}/state`
     yield* existingState(dir)
     const config = configIn(dir, stateDir)
-    const child = yield* startChild("hold-ledger-write.ts", `${dir}/ledger/ledger.sqlite`, `${dir}/ready`, [
-      String(holdMillis),
-    ])
+    const child = yield* startChild(
+      "hold-ledger-write.ts",
+      `${dir}/ledger/ledger.sqlite`,
+      `${dir}/ready`,
+      [String(holdMillis)],
+    )
     const started = yield* Clock.currentTimeMillis
     expect(yield* main(["--config", config, "status"], noClients)).toBe(0)
-    expect((yield* Clock.currentTimeMillis) - started).toBeLessThan(answerWithinMillis)
+    expect((yield* Clock.currentTimeMillis) - started).toBeLessThan(
+      answerWithinMillis,
+    )
     expect(yield* awaitExit(child)).toBe(0)
   })
 
@@ -182,7 +231,9 @@ const sharedLedgerRead = (dir: string) =>
     const config = configIn(dir, stateDir)
     const before = filesOf(`${dir}/ledger`)
     const outcome = yield* Effect.scoped(productionStatus(config, noClients))
-    expect(Schema.is(ProductionStatusReport)(outcome) && outcome.report.ledgerFound).toBe(true)
+    expect(
+      Schema.is(ProductionStatusReport)(outcome) && outcome.report.ledgerFound,
+    ).toBe(true)
     expect(existsSync(`${stateDir}/ledger.sqlite`)).toBe(false)
     expect(filesOf(`${dir}/ledger`)).toEqual(before)
   })
@@ -191,25 +242,44 @@ const missingSharedLedgerEmpty = (dir: string) =>
   Effect.gen(function* () {
     const stateDir = `${dir}/state`
     yield* existingState(dir)
-    for (const name of readdirSync(`${dir}/ledger`)) rmSync(`${dir}/ledger/${name}`, { recursive: false, force: false })
+    for (const name of readdirSync(`${dir}/ledger`))
+      rmSync(`${dir}/ledger/${name}`, { recursive: false, force: false })
     const config = configIn(dir, stateDir)
     const before = filesOf(dir)
     const outcome = yield* Effect.scoped(productionStatus(config, noClients))
-    expect(Schema.is(ProductionStatusReport)(outcome) && !outcome.report.ledgerFound).toBe(true)
+    expect(
+      Schema.is(ProductionStatusReport)(outcome) && !outcome.report.ledgerFound,
+    ).toBe(true)
     expect(readdirSync(`${dir}/ledger`)).toEqual([])
     expect(filesOf(dir)).toEqual(before)
   })
 
 describe("tarlatan status", () => {
-  it.live("creates no file for a missing state", () => withDirectory(missingStateCreatesNothing), endToEndMillis)
-  it.live("shows the pin mismatch, the Codex home and the login for a missing state, and creates nothing", () =>
-    withDirectory(missingStateShowsReviewer), endToEndMillis)
-  it.live("leaves an existing state's files as they were", () => withDirectory(existingStateUnchanged), endToEndMillis)
-  it.live("reads the shared ledger in the ledger directory, and leaves it as it was", () =>
-    withDirectory(sharedLedgerRead), endToEndMillis,
+  it.live(
+    "creates no file for a missing state",
+    () => withDirectory(missingStateCreatesNothing),
+    endToEndMillis,
   )
-  it.live("reads a missing shared ledger as empty and creates none", () =>
-    withDirectory(missingSharedLedgerEmpty), endToEndMillis)
+  it.live(
+    "shows the pin mismatch, the Codex home and the login for a missing state, and creates nothing",
+    () => withDirectory(missingStateShowsReviewer),
+    endToEndMillis,
+  )
+  it.live(
+    "leaves an existing state's files as they were",
+    () => withDirectory(existingStateUnchanged),
+    endToEndMillis,
+  )
+  it.live(
+    "reads the shared ledger in the ledger directory, and leaves it as it was",
+    () => withDirectory(sharedLedgerRead),
+    endToEndMillis,
+  )
+  it.live(
+    "reads a missing shared ledger as empty and creates none",
+    () => withDirectory(missingSharedLedgerEmpty),
+    endToEndMillis,
+  )
   it.live("answers while another process holds the ledger's write lock", () =>
     Effect.scoped(withDirectory(answersUnderWriteLock)),
   )

@@ -12,10 +12,14 @@ describe("uncommittedManifest", () => {
         { path: "b.txt", content: "other" },
         { path: "a\nb.txt", content: "link 0" },
       ]),
-    ).toBe(`{"diffSha256":"${digest}","untracked":[["b.txt","other"],["a\\nb.txt","link 0"]]}`)
+    ).toBe(
+      `{"diffSha256":"${digest}","untracked":[["b.txt","other"],["a\\nb.txt","link 0"]]}`,
+    )
   })
 
   it("holds an empty list when nothing is untracked", () => {
-    expect(uncommittedManifest("b".repeat(64), [])).toBe(`{"diffSha256":"${"b".repeat(64)}","untracked":[]}`)
+    expect(uncommittedManifest("b".repeat(64), [])).toBe(
+      `{"diffSha256":"${"b".repeat(64)}","untracked":[]}`,
+    )
   })
 })

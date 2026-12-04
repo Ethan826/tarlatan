@@ -20,16 +20,34 @@
 // storage is not files, a dangling symbolic ref may remain unreported,
 // and status reports the listing as incomplete (review 3 F3).
 import { Array as Arr, Effect, Option } from "effect"
-import { HandoffRejected, ReviewChecked, SessionClosed } from "../domain/events.ts"
+import {
+  HandoffRejected,
+  ReviewChecked,
+  SessionClosed,
+} from "../domain/events.ts"
 import type { Revision } from "../domain/ids.ts"
 import { KeptRefsRemain } from "../domain/kept-snapshots.ts"
-import { Attestations, CloseKinds, Reject, SessionClose } from "../domain/session.ts"
+import {
+  Attestations,
+  CloseKinds,
+  Reject,
+  SessionClose,
+} from "../domain/session.ts"
 import type { OpenSession, SessionFold } from "../domain/session-state.ts"
 import { openSessionOf } from "../features/session-phases.ts"
 import { foldSession } from "../features/session.ts"
 import { applySettle } from "./admission.ts"
-import { ownerChecks, readLog, requireAllowed, requireUnheld } from "./command-start.ts"
-import { awaitedHandoff, presumedOnReviewedTree, takeSnapshot } from "./handoff-facts.ts"
+import {
+  ownerChecks,
+  readLog,
+  requireAllowed,
+  requireUnheld,
+} from "./command-start.ts"
+import {
+  awaitedHandoff,
+  presumedOnReviewedTree,
+  takeSnapshot,
+} from "./handoff-facts.ts"
 import type { SessionContext } from "./session-context.ts"
 import { waiverExpiries } from "./session.ts"
 
@@ -73,7 +91,10 @@ export const reject = (context: SessionContext, options: RejectOptions) =>
  * `session close --finished --attest [--note]` (see the module comment).
  * Returns the `SessionClosed`.
  */
-export const closeFinished = (context: SessionContext, options: FinishOptions) =>
+export const closeFinished = (
+  context: SessionContext,
+  options: FinishOptions,
+) =>
   Effect.scoped(
     Effect.gen(function* () {
       const { capabilities, settings } = context
@@ -81,17 +102,32 @@ export const closeFinished = (context: SessionContext, options: FinishOptions) =
       const read = yield* readLog(capabilities.log)
       const fold = foldSession(read.events)
       const command = new SessionClose({ how: CloseKinds.Finished })
-      const checks = { ...ownerChecks(false, []), attested: options.attest, snapshot: presumedOnReviewedTree(fold.state) }
+      const checks = {
+        ...ownerChecks(false, []),
+        attested: options.attest,
+        snapshot: presumedOnReviewedTree(fold.state),
+      }
       yield* requireUnheld(command, fold.state, checks)
       yield* applySettle(capabilities.ledger, read.events, settings.project)
       yield* requireAllowed(command, fold.state, checks)
       const session = yield* Effect.fromOption(openSessionOf(fold.state))
-      const head = Option.some(yield* capabilities.handoffGit(session.opened.worktree).readHead())
+      const head = Option.some(
+        yield* capabilities.handoffGit(session.opened.worktree).readHead(),
+      )
       // A refused close leaves waivers as they are (owner ruling, dogfood-3a round 1).
       yield* requireAllowed(command, fold.state, { ...checks, head })
       const snapshot = yield* takeSnapshot(context, session)
-      yield* requireAllowed(command, fold.state, { ...checks, head, snapshot: Option.some(snapshot) })
-      const { batch, closed } = yield* finishedBatch(fold, session, snapshot.tree, options.note)
+      yield* requireAllowed(command, fold.state, {
+        ...checks,
+        head,
+        snapshot: Option.some(snapshot),
+      })
+      const { batch, closed } = yield* finishedBatch(
+        fold,
+        session,
+        snapshot.tree,
+        options.note,
+      )
       yield* capabilities.log.append(read.position, batch)
       yield* removedRefs(context, session)
       return closed
@@ -111,12 +147,22 @@ export const closeFinished = (context: SessionContext, options: FinishOptions) =
  */
 const removedRefs = (context: SessionContext, session: OpenSession) =>
   Effect.flatMap(
-    context.capabilities.keeper(session.opened.worktree).removeSessionRefs(session.opened.sessionId),
-    (remaining) => (Arr.isReadonlyArrayNonEmpty(remaining) ? Effect.fail(new KeptRefsRemain({ refs: remaining })) : Effect.void),
+    context.capabilities
+      .keeper(session.opened.worktree)
+      .removeSessionRefs(session.opened.sessionId),
+    (remaining) =>
+      Arr.isReadonlyArrayNonEmpty(remaining)
+        ? Effect.fail(new KeptRefsRemain({ refs: remaining }))
+        : Effect.void,
   )
 
 /** The close's batch: `ReviewChecked`, `SessionClosed` and the waivers' expiries. */
-const finishedBatch = (fold: SessionFold, session: OpenSession, currentTree: Revision, note: string) =>
+const finishedBatch = (
+  fold: SessionFold,
+  session: OpenSession,
+  currentTree: Revision,
+  note: string,
+) =>
   Effect.gen(function* () {
     const review = yield* Effect.fromOption(awaitedHandoff(fold.state))
     const { sessionId } = session.opened

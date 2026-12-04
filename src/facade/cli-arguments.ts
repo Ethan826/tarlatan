@@ -38,8 +38,17 @@
 // kept as given and may not be blank.
 import { Array as Arr, Option, Record, Result, Schema, String } from "effect"
 import { type FindingReference, findingReference } from "../domain/findings.ts"
-import { GrantId, OpId, RulingId, TaskRulingId, TrancheId } from "../domain/ids.ts"
-import { type SettledFinding, settledFindingOf } from "../domain/task-rulings.ts"
+import {
+  GrantId,
+  OpId,
+  RulingId,
+  TaskRulingId,
+  TrancheId,
+} from "../domain/ids.ts"
+import {
+  type SettledFinding,
+  settledFindingOf,
+} from "../domain/task-rulings.ts"
 import {
   type BackUpTarget,
   BackUpToAttempt,
@@ -96,7 +105,9 @@ export {
 } from "./cli-commands.ts"
 
 /** The words could not be read as a command; `message` says why. */
-export class UsageError extends Schema.TaggedError<UsageError>()("UsageError", { message: Schema.String }) {}
+export class UsageError extends Schema.TaggedError<UsageError>()("UsageError", {
+  message: Schema.String,
+}) {}
 
 /** A parsed invocation: the configuration file and the command. */
 export interface Invocation {
@@ -105,7 +116,13 @@ export interface Invocation {
 }
 
 /** The switches `session close` reads: one kind, and `--attest` for `--finished`. */
-const closeSwitches = ["--abandoned", "--interrupted", "--unconverged", "--finished", "--attest"]
+const closeSwitches = [
+  "--abandoned",
+  "--interrupted",
+  "--unconverged",
+  "--finished",
+  "--attest",
+]
 
 /** The flags one command takes: those with a value and those without. */
 interface FlagSpec {
@@ -148,12 +165,22 @@ export const usage =
   "tarlatan, then run status, step-ended <opId> --grant <grantId>, then session close --interrupted."
 
 /** Reads `argv` (the words after the program) as an invocation, or says why not. */
-export const parseArguments = (argv: ReadonlyArray<string>): Result.Result<Invocation, UsageError> =>
-  Option.match(Option.filter(Arr.get(argv, 1), () => Option.contains(Arr.head(argv), configFlag)), {
-    onNone: () => failed(`${configFlag} <path> must come first`),
-    onSome: (configPath) =>
-      Result.map(commandOf(Arr.drop(argv, configWords)), (command) => ({ configPath, command })),
-  })
+export const parseArguments = (
+  argv: ReadonlyArray<string>,
+): Result.Result<Invocation, UsageError> =>
+  Option.match(
+    Option.filter(Arr.get(argv, 1), () =>
+      Option.contains(Arr.head(argv), configFlag),
+    ),
+    {
+      onNone: () => failed(`${configFlag} <path> must come first`),
+      onSome: (configPath) =>
+        Result.map(commandOf(Arr.drop(argv, configWords)), (command) => ({
+          configPath,
+          command,
+        })),
+    },
+  )
 
 /** A command's leading words and the parser of what follows them. */
 type CommandParser = readonly [
@@ -163,20 +190,83 @@ type CommandParser = readonly [
 
 /** The parsers of the commands, by their leading words. */
 const commands: ReadonlyArray<CommandParser> = [
-  [["worktree", "create"], (rest) => withNoArguments(rest, new CreateWorktree())],
-  [["session", "open"], (rest) => Result.flatMap(flagsOf(rest, { valued: ["--tranche", "--task"], switches: [] }), openOf)],
-  [["session", "close"], (rest) => Result.flatMap(flagsOf(rest, { valued: ["--note"], switches: closeSwitches }), closeOf)],
-  [["implement"], (rest) => Result.map(flagsOf(rest, { valued: [], switches: ["--waive"] }), implementOf)],
-  [["review"], (rest) => Result.map(flagsOf(rest, { valued: [], switches: ["--waive", "--attest"] }), reviewOf)],
-  [["correct"], (rest) => Result.flatMap(flagsOf(rest, { valued: ["--findings"], switches: ["--waive", "--attest"] }), correctOf)],
-  [["reject"], (rest) => Result.map(flagsOf(rest, { valued: ["--note"], switches: [] }), rejectOf)],
+  [
+    ["worktree", "create"],
+    (rest) => withNoArguments(rest, new CreateWorktree()),
+  ],
+  [
+    ["session", "open"],
+    (rest) =>
+      Result.flatMap(
+        flagsOf(rest, { valued: ["--tranche", "--task"], switches: [] }),
+        openOf,
+      ),
+  ],
+  [
+    ["session", "close"],
+    (rest) =>
+      Result.flatMap(
+        flagsOf(rest, { valued: ["--note"], switches: closeSwitches }),
+        closeOf,
+      ),
+  ],
+  [
+    ["implement"],
+    (rest) =>
+      Result.map(
+        flagsOf(rest, { valued: [], switches: ["--waive"] }),
+        implementOf,
+      ),
+  ],
+  [
+    ["review"],
+    (rest) =>
+      Result.map(
+        flagsOf(rest, { valued: [], switches: ["--waive", "--attest"] }),
+        reviewOf,
+      ),
+  ],
+  [
+    ["correct"],
+    (rest) =>
+      Result.flatMap(
+        flagsOf(rest, {
+          valued: ["--findings"],
+          switches: ["--waive", "--attest"],
+        }),
+        correctOf,
+      ),
+  ],
+  [
+    ["reject"],
+    (rest) =>
+      Result.map(flagsOf(rest, { valued: ["--note"], switches: [] }), rejectOf),
+  ],
   [["status"], (rest) => withNoArguments(rest, new ShowStatus())],
-  [["next"], (rest) => Result.map(flagsOf(rest, { valued: [], switches: ["--json"] }), nextOf)],
+  [
+    ["next"],
+    (rest) =>
+      Result.map(flagsOf(rest, { valued: [], switches: ["--json"] }), nextOf),
+  ],
   [["step-ended"], (rest) => stepEndedOf(rest)],
-  [["ruling", "add"], (rest) => Result.flatMap(flagsOf(rest, { valued: ["--text", "--supersedes"], switches: [] }), rulingOf)],
+  [
+    ["ruling", "add"],
+    (rest) =>
+      Result.flatMap(
+        flagsOf(rest, { valued: ["--text", "--supersedes"], switches: [] }),
+        rulingOf,
+      ),
+  ],
   [["overrule"], (rest) => overruleOf(rest)],
   [["rounds", "grant"], (rest) => roundsGrantOf(rest)],
-  [["retry"], (rest) => Result.flatMap(flagsOf(rest, { valued: ["--note"], switches: ["--attest"] }), retryOf)],
+  [
+    ["retry"],
+    (rest) =>
+      Result.flatMap(
+        flagsOf(rest, { valued: ["--note"], switches: ["--attest"] }),
+        retryOf,
+      ),
+  ],
   [["back-up"], (rest) => backUpOf(rest)],
   [["task", "review"], (rest) => taskReviewOf(rest)],
   [["task", "status"], (rest) => taskStatusOf(rest)],
@@ -184,38 +274,73 @@ const commands: ReadonlyArray<CommandParser> = [
 ]
 
 /** The command the words name, parsed with its own flags. */
-const commandOf = (words: ReadonlyArray<string>): Result.Result<CliCommand, UsageError> =>
-  Option.match(Arr.findFirst(commands, ([leading]: CommandParser) => startsWith(words, leading)), {
-    onNone: () => failed(`unknown command: ${Arr.join(words, " ")}`),
-    onSome: ([leading, parse]) => parse(Arr.drop(words, Arr.length(leading))),
-  })
+const commandOf = (
+  words: ReadonlyArray<string>,
+): Result.Result<CliCommand, UsageError> =>
+  Option.match(
+    Arr.findFirst(commands, ([leading]: CommandParser) =>
+      startsWith(words, leading),
+    ),
+    {
+      onNone: () => failed(`unknown command: ${Arr.join(words, " ")}`),
+      onSome: ([leading, parse]) => parse(Arr.drop(words, Arr.length(leading))),
+    },
+  )
 
 /** Whether `words` begins with `leading`. */
-const startsWith = (words: ReadonlyArray<string>, leading: ReadonlyArray<string>) =>
-  Arr.every(leading, (word, index) => Option.contains(Arr.get(words, index), word))
+const startsWith = (
+  words: ReadonlyArray<string>,
+  leading: ReadonlyArray<string>,
+) =>
+  Arr.every(leading, (word, index) =>
+    Option.contains(Arr.get(words, index), word),
+  )
 
 /** `command` when nothing follows it. */
 const withNoArguments = (rest: ReadonlyArray<string>, command: CliCommand) =>
-  Arr.isReadonlyArrayEmpty(rest) ? Result.succeed(command) : failed(`unexpected arguments: ${Arr.join(rest, " ")}`)
+  Arr.isReadonlyArrayEmpty(rest)
+    ? Result.succeed(command)
+    : failed(`unexpected arguments: ${Arr.join(rest, " ")}`)
 
 /** No flag found yet. */
-const noFlags: Result.Result<Flags, UsageError> = Result.succeed({ values: {}, switches: [], pending: Option.none() })
+const noFlags: Result.Result<Flags, UsageError> = Result.succeed({
+  values: {},
+  switches: [],
+  pending: Option.none(),
+})
 
 /** Reads the flags in `args` by `spec`: each at most once, each valued flag with its value. */
-const flagsOf = (args: ReadonlyArray<string>, spec: FlagSpec): Result.Result<Flags, UsageError> =>
+const flagsOf = (
+  args: ReadonlyArray<string>,
+  spec: FlagSpec,
+): Result.Result<Flags, UsageError> =>
   Result.flatMap(
     Arr.reduce(args, noFlags, (found, word) =>
       Result.flatMap(found, (flags) => withWord(flags, word, spec)),
     ),
-    (flags) => (Option.isSome(flags.pending) ? failed(`${flags.pending.value} needs a value`) : Result.succeed(flags)),
+    (flags) =>
+      Option.isSome(flags.pending)
+        ? failed(`${flags.pending.value} needs a value`)
+        : Result.succeed(flags),
   )
 
 /** The flags after one more word. */
-const withWord = (flags: Flags, word: string, spec: FlagSpec): Result.Result<Flags, UsageError> => {
-  if (Option.isSome(flags.pending)) return Result.succeed(valueGiven(flags, flags.pending.value, word))
-  if (Record.has(flags.values, word) || Arr.contains(flags.switches, word)) return failed(`${word} is given twice`)
-  if (Arr.contains(spec.valued, word)) return Result.succeed({ ...flags, pending: Option.some(word) })
-  if (Arr.contains(spec.switches, word)) return Result.succeed({ ...flags, switches: Arr.append(flags.switches, word) })
+const withWord = (
+  flags: Flags,
+  word: string,
+  spec: FlagSpec,
+): Result.Result<Flags, UsageError> => {
+  if (Option.isSome(flags.pending))
+    return Result.succeed(valueGiven(flags, flags.pending.value, word))
+  if (Record.has(flags.values, word) || Arr.contains(flags.switches, word))
+    return failed(`${word} is given twice`)
+  if (Arr.contains(spec.valued, word))
+    return Result.succeed({ ...flags, pending: Option.some(word) })
+  if (Arr.contains(spec.switches, word))
+    return Result.succeed({
+      ...flags,
+      switches: Arr.append(flags.switches, word),
+    })
   return failed(`unknown argument: ${word}`)
 }
 
@@ -230,19 +355,34 @@ const valueGiven = (flags: Flags, flag: string, value: string): Flags => ({
 const openOf = (flags: Flags) =>
   Result.flatMap(required(flags, "--tranche"), (tranche) =>
     Result.flatMap(required(flags, "--task"), (taskFile) =>
-      Result.map(decoded(TrancheId, tranche), (id) => new OpenSession({ tranche: id, taskFile })),
+      Result.map(
+        decoded(TrancheId, tranche),
+        (id) => new OpenSession({ tranche: id, taskFile }),
+      ),
     ),
   )
 
 /** `session close`: exactly one kind; `--attest` only with `--finished`. */
 const closeOf = (flags: Flags) =>
-  Arr.match(Arr.filter(flags.switches, (word) => word !== "--attest"), {
-    onEmpty: () => failed("session close needs --abandoned, --interrupted, --unconverged or --finished"),
-    onNonEmpty: (kinds) =>
-      Arr.length(kinds) > 1
-        ? failed("session close takes one of --abandoned, --interrupted, --unconverged and --finished")
-        : closeKindOf(Arr.headNonEmpty(kinds), noteOf(flags), Arr.contains(flags.switches, "--attest")),
-  })
+  Arr.match(
+    Arr.filter(flags.switches, (word) => word !== "--attest"),
+    {
+      onEmpty: () =>
+        failed(
+          "session close needs --abandoned, --interrupted, --unconverged or --finished",
+        ),
+      onNonEmpty: (kinds) =>
+        Arr.length(kinds) > 1
+          ? failed(
+              "session close takes one of --abandoned, --interrupted, --unconverged and --finished",
+            )
+          : closeKindOf(
+              Arr.headNonEmpty(kinds),
+              noteOf(flags),
+              Arr.contains(flags.switches, "--attest"),
+            ),
+    },
+  )
 
 /**
  * The owner's exits by their kind flags: the closes that run over
@@ -255,8 +395,13 @@ const exitKinds: Readonly<Record<string, CloseKind>> = {
 }
 
 /** The close command for one kind flag, with the note and whether `--attest` was given. */
-const closeKindOf = (kind: string, note: string, attest: boolean): Result.Result<CliCommand, UsageError> => {
-  if (kind === "--finished") return Result.succeed(new FinishSession({ note, attest }))
+const closeKindOf = (
+  kind: string,
+  note: string,
+  attest: boolean,
+): Result.Result<CliCommand, UsageError> => {
+  if (kind === "--finished")
+    return Result.succeed(new FinishSession({ note, attest }))
   if (attest) return failed("--attest goes only with session close --finished")
   return Option.match(Record.get(exitKinds, kind), {
     onNone: () => failed(`unknown argument: ${kind}`),
@@ -265,11 +410,15 @@ const closeKindOf = (kind: string, note: string, attest: boolean): Result.Result
 }
 
 /** The `--note` given, or an empty note. */
-const noteOf = (flags: Flags) => Option.getOrElse(Record.get(flags.values, "--note"), () => "")
+const noteOf = (flags: Flags) =>
+  Option.getOrElse(Record.get(flags.values, "--note"), () => "")
 
 /** `review`: `--waive` and `--attest`, each optional. */
 const reviewOf = (flags: Flags) =>
-  new RunReview({ waive: Arr.contains(flags.switches, "--waive"), attest: Arr.contains(flags.switches, "--attest") })
+  new RunReview({
+    waive: Arr.contains(flags.switches, "--waive"),
+    attest: Arr.contains(flags.switches, "--attest"),
+  })
 
 /** `correct`: `--findings` is required; `--waive` and `--attest` are optional. */
 const correctOf = (flags: Flags) =>
@@ -287,39 +436,61 @@ const correctOf = (flags: Flags) =>
 const rejectOf = (flags: Flags) => new RejectHandoff({ note: noteOf(flags) })
 
 /** `implement`: `--waive` or nothing. */
-const implementOf = (flags: Flags) => new RunImplement({ waive: Arr.contains(flags.switches, "--waive") })
+const implementOf = (flags: Flags) =>
+  new RunImplement({ waive: Arr.contains(flags.switches, "--waive") })
 
 /** `step-ended <opId> --grant <grantId>`: the operation first, then the grant. */
-const stepEndedOf = (rest: ReadonlyArray<string>): Result.Result<CliCommand, UsageError> =>
-  Option.match(Option.filter(Arr.head(rest), (word) => !String.startsWith(flagPrefix)(word)), {
-    onNone: () => failed("step-ended needs an operation id"),
-    onSome: (opId) =>
-      Result.flatMap(flagsOf(Arr.drop(rest, 1), { valued: ["--grant"], switches: [] }), (flags) =>
-        Result.flatMap(required(flags, "--grant"), (grantId) => endStepOf(opId, grantId)),
-      ),
-  })
+const stepEndedOf = (
+  rest: ReadonlyArray<string>,
+): Result.Result<CliCommand, UsageError> =>
+  Option.match(
+    Option.filter(
+      Arr.head(rest),
+      (word) => !String.startsWith(flagPrefix)(word),
+    ),
+    {
+      onNone: () => failed("step-ended needs an operation id"),
+      onSome: (opId) =>
+        Result.flatMap(
+          flagsOf(Arr.drop(rest, 1), { valued: ["--grant"], switches: [] }),
+          (flags) =>
+            Result.flatMap(required(flags, "--grant"), (grantId) =>
+              endStepOf(opId, grantId),
+            ),
+        ),
+    },
+  )
 
 /** `step-ended`'s command once both identifiers decode. */
 const endStepOf = (opId: string, grantId: string) =>
   Result.flatMap(decoded(OpId, opId), (op) =>
-    Result.map(decoded(GrantId, grantId), (grant) => new EndStep({ opId: op, grantId: grant })),
+    Result.map(
+      decoded(GrantId, grantId),
+      (grant) => new EndStep({ opId: op, grantId: grant }),
+    ),
   )
 
 /** `ruling add`: `--text` is required and non-blank; `--supersedes`, if given, is a ruling id. */
 const rulingOf = (flags: Flags) =>
   Result.flatMap(requiredText(flags, "--text"), (text) =>
-    Result.map(supersedesOf(flags), (supersedes) => new RecordRuling({ text, supersedes })),
+    Result.map(
+      supersedesOf(flags),
+      (supersedes) => new RecordRuling({ text, supersedes }),
+    ),
   )
 
 /** The ruling `--supersedes` names, decoded, or none when it is not given. */
-const supersedesOf = (flags: Flags): Result.Result<Option.Option<RulingId>, UsageError> =>
+const supersedesOf = (
+  flags: Flags,
+): Result.Result<Option.Option<RulingId>, UsageError> =>
   Option.match(Record.get(flags.values, "--supersedes"), {
     onNone: () => Result.succeed(Option.none()),
     onSome: (value) => Result.map(decoded(RulingId, value), Option.some),
   })
 
 /** `next`: `--json` or nothing. */
-const nextOf = (flags: Flags) => new ShowNext({ json: Arr.contains(flags.switches, "--json") })
+const nextOf = (flags: Flags) =>
+  new ShowNext({ json: Arr.contains(flags.switches, "--json") })
 
 /**
  * `overrule [<reviewOpId>:]<findingId> --note <reason>`: the first word is
@@ -328,39 +499,56 @@ const nextOf = (flags: Flags) => new ShowNext({ json: Arr.contains(flags.switche
  * bare (dogfood-14 owner ruling 6); a qualified word with nothing after
  * its colon names no finding. Then the required, non-blank note.
  */
-const overruleOf = (rest: ReadonlyArray<string>): Result.Result<CliCommand, UsageError> =>
-  Option.match(Option.filter(Option.map(Arr.head(rest), findingReference), namesFinding), {
-    onNone: () => failed("overrule needs a finding id"),
-    onSome: ({ findingId, reviewOpId }) =>
-      Result.flatMap(flagsOf(Arr.drop(rest, 1), { valued: ["--note"], switches: [] }), (flags) =>
-        Result.map(requiredText(flags, "--note"), (note) => new OverruleFinding({ findingId, note, reviewOpId })),
-      ),
-  })
+const overruleOf = (
+  rest: ReadonlyArray<string>,
+): Result.Result<CliCommand, UsageError> =>
+  Option.match(
+    Option.filter(Option.map(Arr.head(rest), findingReference), namesFinding),
+    {
+      onNone: () => failed("overrule needs a finding id"),
+      onSome: ({ findingId, reviewOpId }) =>
+        Result.flatMap(
+          flagsOf(Arr.drop(rest, 1), { valued: ["--note"], switches: [] }),
+          (flags) =>
+            Result.map(
+              requiredText(flags, "--note"),
+              (note) => new OverruleFinding({ findingId, note, reviewOpId }),
+            ),
+        ),
+    },
+  )
 
 /** Whether a finding reference names a finding: its finding id is not empty. */
-const namesFinding = (reference: FindingReference) => String.isNonEmpty(reference.findingId)
+const namesFinding = (reference: FindingReference) =>
+  String.isNonEmpty(reference.findingId)
 
 /**
  * A count of rounds as the owner writes it: decimal digits with no sign,
  * no leading zero and no fraction, read as a safe integer of at least 1.
  * `02`, `+2`, `2.0` and a number past the safe range are refused.
  */
-const RoundCountWord = Schema.String.check(Schema.isPattern(/^[1-9][0-9]*$/)).pipe(
-  Schema.decodeTo(Schema.NumberFromString),
-  Schema.decodeTo(RoundCount),
-)
+const RoundCountWord = Schema.String.check(
+  Schema.isPattern(/^[1-9][0-9]*$/),
+).pipe(Schema.decodeTo(Schema.NumberFromString), Schema.decodeTo(RoundCount))
 
 /**
  * `rounds grant <n> --note <reason>`: the first word is the count (see
  * {@link RoundCountWord}), then the required, non-blank note.
  */
-const roundsGrantOf = (rest: ReadonlyArray<string>): Result.Result<CliCommand, UsageError> =>
+const roundsGrantOf = (
+  rest: ReadonlyArray<string>,
+): Result.Result<CliCommand, UsageError> =>
   Option.match(Arr.head(rest), {
     onNone: () => failed("rounds grant needs a count"),
     onSome: (word) =>
       Result.flatMap(roundCountOf(word), (count) =>
-        Result.flatMap(flagsOf(Arr.drop(rest, 1), { valued: ["--note"], switches: [] }), (flags) =>
-          Result.map(requiredText(flags, "--note"), (note) => new GrantRoundsCommand({ count, note })),
+        Result.flatMap(
+          flagsOf(Arr.drop(rest, 1), { valued: ["--note"], switches: [] }),
+          (flags) =>
+            Result.map(
+              requiredText(flags, "--note"),
+              (note) => new GrantRoundsCommand({ count, note }),
+            ),
         ),
       ),
   })
@@ -383,30 +571,52 @@ const retryOf = (flags: Flags): Result.Result<CliCommand, UsageError> =>
  * error, as for `step-ended`. Then, in any order, the required, non-blank
  * note and the switches `--keep-count` and `--attest`.
  */
-const backUpOf = (rest: ReadonlyArray<string>): Result.Result<CliCommand, UsageError> =>
-  Option.match(Option.filter(Arr.head(rest), (word) => !String.startsWith(flagPrefix)(word)), {
-    onNone: () => failed("back-up needs a target: open or an operation id"),
-    onSome: (word) =>
-      Result.flatMap(backUpTargetOf(word), (target) =>
-        Result.flatMap(backUpFlags(Arr.drop(rest, 1)), (flags) => backUpWith(target, flags)),
-      ),
-  })
+const backUpOf = (
+  rest: ReadonlyArray<string>,
+): Result.Result<CliCommand, UsageError> =>
+  Option.match(
+    Option.filter(
+      Arr.head(rest),
+      (word) => !String.startsWith(flagPrefix)(word),
+    ),
+    {
+      onNone: () => failed("back-up needs a target: open or an operation id"),
+      onSome: (word) =>
+        Result.flatMap(backUpTargetOf(word), (target) =>
+          Result.flatMap(backUpFlags(Arr.drop(rest, 1)), (flags) =>
+            backUpWith(target, flags),
+          ),
+        ),
+    },
+  )
 
 /** The flags `back-up` reads after its target. */
 const backUpFlags = (args: ReadonlyArray<string>) =>
   flagsOf(args, { valued: ["--note"], switches: ["--keep-count", "--attest"] })
 
 /** The target `word` names: the open for {@link openTargetWord}, otherwise an operation id, decoded. */
-const backUpTargetOf = (word: string): Result.Result<BackUpTarget, UsageError> =>
+const backUpTargetOf = (
+  word: string,
+): Result.Result<BackUpTarget, UsageError> =>
   word === openTargetWord
     ? Result.succeed(new BackUpToOpen())
     : Result.map(decoded(OpId, word), (opId) => new BackUpToAttempt({ opId }))
 
 /** `back-up`'s command once its target decoded: the note is required and `--attest` too. */
-const backUpWith = (target: BackUpTarget, flags: Flags): Result.Result<CliCommand, UsageError> =>
+const backUpWith = (
+  target: BackUpTarget,
+  flags: Flags,
+): Result.Result<CliCommand, UsageError> =>
   Result.flatMap(requiredText(flags, "--note"), (note) =>
     Arr.contains(flags.switches, "--attest")
-      ? Result.succeed(new RunBackUp({ target, keepCount: Arr.contains(flags.switches, "--keep-count"), note, attest: true }))
+      ? Result.succeed(
+          new RunBackUp({
+            target,
+            keepCount: Arr.contains(flags.switches, "--keep-count"),
+            note,
+            attest: true,
+          }),
+        )
       : failed("back-up needs --attest"),
   )
 
@@ -422,40 +632,69 @@ const includeWords = 2
  * any number of `--include <file>` pairs, in order. Any other word, or
  * `--include` with no file after it, is a usage error.
  */
-const taskReviewOf = (rest: ReadonlyArray<string>): Result.Result<CliCommand, UsageError> =>
-  Option.match(Option.filter(Arr.head(rest), (word) => !String.startsWith(flagPrefix)(word)), {
-    onNone: () => failed("task review needs a task file"),
-    onSome: (taskFile) =>
-      Result.map(
-        Result.all(Arr.map(Arr.chunksOf(Arr.drop(rest, 1), includeWords), includeOf)),
-        (includes) => new RunTaskReview({ taskFile, includes }),
-      ),
-  })
+const taskReviewOf = (
+  rest: ReadonlyArray<string>,
+): Result.Result<CliCommand, UsageError> =>
+  Option.match(
+    Option.filter(
+      Arr.head(rest),
+      (word) => !String.startsWith(flagPrefix)(word),
+    ),
+    {
+      onNone: () => failed("task review needs a task file"),
+      onSome: (taskFile) =>
+        Result.map(
+          Result.all(
+            Arr.map(Arr.chunksOf(Arr.drop(rest, 1), includeWords), includeOf),
+          ),
+          (includes) => new RunTaskReview({ taskFile, includes }),
+        ),
+    },
+  )
 
 /** One `--include <file>` pair: the file, or a usage error for anything else. */
-const includeOf = (pair: ReadonlyArray<string>): Result.Result<string, UsageError> =>
-  Option.match(Option.filter(Arr.get(pair, 1), () => Option.contains(Arr.head(pair), includeFlag)), {
-    onNone: () =>
-      Option.contains(Arr.head(pair), includeFlag)
-        ? failed(`${includeFlag} needs a value`)
-        : failed(`unknown argument: ${Arr.join(pair, " ")}`),
-    onSome: (file) => Result.succeed(file),
-  })
+const includeOf = (
+  pair: ReadonlyArray<string>,
+): Result.Result<string, UsageError> =>
+  Option.match(
+    Option.filter(Arr.get(pair, 1), () =>
+      Option.contains(Arr.head(pair), includeFlag),
+    ),
+    {
+      onNone: () =>
+        Option.contains(Arr.head(pair), includeFlag)
+          ? failed(`${includeFlag} needs a value`)
+          : failed(`unknown argument: ${Arr.join(pair, " ")}`),
+      onSome: (file) => Result.succeed(file),
+    },
+  )
 
 /**
  * `task status <task file> [--json]` (dogfood-17 owner ruling 5): the
  * first word is the task file, any word not starting with `--`; then
  * `--json` or nothing.
  */
-const taskStatusOf = (rest: ReadonlyArray<string>): Result.Result<CliCommand, UsageError> =>
-  Option.match(Option.filter(Arr.head(rest), (word) => !String.startsWith(flagPrefix)(word)), {
-    onNone: () => failed("task status needs a task file"),
-    onSome: (taskFile) =>
-      Result.map(
-        flagsOf(Arr.drop(rest, 1), { valued: [], switches: ["--json"] }),
-        (flags) => new ShowTaskStatus({ taskFile, json: Arr.contains(flags.switches, "--json") }),
-      ),
-  })
+const taskStatusOf = (
+  rest: ReadonlyArray<string>,
+): Result.Result<CliCommand, UsageError> =>
+  Option.match(
+    Option.filter(
+      Arr.head(rest),
+      (word) => !String.startsWith(flagPrefix)(word),
+    ),
+    {
+      onNone: () => failed("task status needs a task file"),
+      onSome: (taskFile) =>
+        Result.map(
+          flagsOf(Arr.drop(rest, 1), { valued: [], switches: ["--json"] }),
+          (flags) =>
+            new ShowTaskStatus({
+              taskFile,
+              json: Arr.contains(flags.switches, "--json"),
+            }),
+        ),
+    },
+  )
 
 /** The flags of `task ruling add` that take one value, each at most once. */
 const taskRulingSingles = ["--task", "--text", "--supersedes"]
@@ -480,22 +719,28 @@ interface TaskRulingFlags {
  * these is given at most once; `--settles` may repeat, each value read by
  * `settledFindingOf`. Anything else is a usage error.
  */
-const taskRulingOf = (rest: ReadonlyArray<string>): Result.Result<CliCommand, UsageError> =>
+const taskRulingOf = (
+  rest: ReadonlyArray<string>,
+): Result.Result<CliCommand, UsageError> =>
   Result.flatMap(
-    Result.flatMap(Result.all(Arr.map(Arr.chunksOf(rest, flagWords), taskRulingPair)), (pairs) =>
-      Arr.reduce(pairs, noTaskRulingFlags, withTaskRulingPair),
+    Result.flatMap(
+      Result.all(Arr.map(Arr.chunksOf(rest, flagWords), taskRulingPair)),
+      (pairs) => Arr.reduce(pairs, noTaskRulingFlags, withTaskRulingPair),
     ),
     taskRulingFrom,
   )
 
 /** No flag of `task ruling add` found yet. */
-const noTaskRulingFlags: Result.Result<TaskRulingFlags, UsageError> = Result.succeed({
-  flags: { values: {}, switches: [], pending: Option.none() },
-  settles: [],
-})
+const noTaskRulingFlags: Result.Result<TaskRulingFlags, UsageError> =
+  Result.succeed({
+    flags: { values: {}, switches: [], pending: Option.none() },
+    settles: [],
+  })
 
 /** One flag of `task ruling add` with its value, or a usage error for an unknown flag or a missing value. */
-const taskRulingPair = (pair: ReadonlyArray<string>): Result.Result<readonly [string, string], UsageError> =>
+const taskRulingPair = (
+  pair: ReadonlyArray<string>,
+): Result.Result<readonly [string, string], UsageError> =>
   Option.match(Arr.head(pair), {
     onNone: () => failed("task ruling add needs --task and --text"),
     onSome: (flag) =>
@@ -514,14 +759,22 @@ const withTaskRulingPair = (
 ): Result.Result<TaskRulingFlags, UsageError> =>
   Result.flatMap(found, (current) =>
     flag === settlesFlag
-      ? Result.succeed({ ...current, settles: Arr.append(current.settles, value) })
+      ? Result.succeed({
+          ...current,
+          settles: Arr.append(current.settles, value),
+        })
       : Record.has(current.flags.values, flag)
         ? failed(`${flag} is given twice`)
-        : Result.succeed({ ...current, flags: valueGiven(current.flags, flag, value) }),
+        : Result.succeed({
+            ...current,
+            flags: valueGiven(current.flags, flag, value),
+          }),
   )
 
 /** `task ruling add`'s command once its flags are read. */
-const taskRulingFrom = (found: TaskRulingFlags): Result.Result<CliCommand, UsageError> =>
+const taskRulingFrom = (
+  found: TaskRulingFlags,
+): Result.Result<CliCommand, UsageError> =>
   Result.map(
     Result.all({
       taskFile: required(found.flags, "--task"),
@@ -533,7 +786,9 @@ const taskRulingFrom = (found: TaskRulingFlags): Result.Result<CliCommand, Usage
   )
 
 /** The task ruling `--supersedes` names, decoded, or none when it is not given. */
-const taskSupersedesOf = (flags: Flags): Result.Result<Option.Option<TaskRulingId>, UsageError> =>
+const taskSupersedesOf = (
+  flags: Flags,
+): Result.Result<Option.Option<TaskRulingId>, UsageError> =>
   Option.match(Record.get(flags.values, "--supersedes"), {
     onNone: () => Result.succeed(Option.none()),
     onSome: (value) => Result.map(decoded(TaskRulingId, value), Option.some),
@@ -542,7 +797,8 @@ const taskSupersedesOf = (flags: Flags): Result.Result<Option.Option<TaskRulingI
 /** One `--settles` value read as `<opId>:<findingId>`, or a usage error naming it. */
 const settledOf = (word: string): Result.Result<SettledFinding, UsageError> =>
   Option.match(settledFindingOf(word), {
-    onNone: () => failed(`${settlesFlag} needs <opId>:<findingId>, not ${word}`),
+    onNone: () =>
+      failed(`${settlesFlag} needs <opId>:<findingId>, not ${word}`),
     onSome: (settled) => Result.succeed(settled),
   })
 
@@ -550,7 +806,10 @@ const settledOf = (word: string): Result.Result<SettledFinding, UsageError> =>
 const roundCountOf = (word: string): Result.Result<number, UsageError> =>
   Result.mapError(
     Schema.decodeUnknownResult(RoundCountWord)(word),
-    () => new UsageError({ message: `rounds grant needs a whole number of at least 1, not ${word}` }),
+    () =>
+      new UsageError({
+        message: `rounds grant needs a whole number of at least 1, not ${word}`,
+      }),
   )
 
 /**
@@ -559,7 +818,9 @@ const roundCountOf = (word: string): Result.Result<number, UsageError> =>
  */
 const requiredText = (flags: Flags, flag: string) =>
   Result.flatMap(required(flags, flag), (value) =>
-    String.isEmpty(String.trim(value)) ? failed<string>(`${flag} must not be empty`) : Result.succeed(value),
+    String.isEmpty(String.trim(value))
+      ? failed<string>(`${flag} must not be empty`)
+      : Result.succeed(value),
   )
 
 /** The value of a required flag. */
@@ -570,8 +831,15 @@ const required = (flags: Flags, flag: string) =>
   })
 
 /** Decodes an identifier, so one that is not a slug is refused. */
-const decoded = <A>(schema: Schema.Decoder<A>, value: string): Result.Result<A, UsageError> =>
-  Result.mapError(Schema.decodeUnknownResult(schema)(value), (error) => new UsageError({ message: error.message }))
+const decoded = <A>(
+  schema: Schema.Decoder<A>,
+  value: string,
+): Result.Result<A, UsageError> =>
+  Result.mapError(
+    Schema.decodeUnknownResult(schema)(value),
+    (error) => new UsageError({ message: error.message }),
+  )
 
 /** A usage error with `message`. */
-const failed = <A = never>(message: string): Result.Result<A, UsageError> => Result.fail(new UsageError({ message }))
+const failed = <A = never>(message: string): Result.Result<A, UsageError> =>
+  Result.fail(new UsageError({ message }))

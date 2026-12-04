@@ -20,7 +20,15 @@
 // the assisted rung's quiescence, with no concurrent writer in the
 // worktree; they do not defend against one.
 import { Array as Arr, Data, Effect, Match, Predicate } from "effect"
-import { closeSync, constants, fstatSync, lstatSync, openSync, readFileSync, readlinkSync } from "node:fs"
+import {
+  closeSync,
+  constants,
+  fstatSync,
+  lstatSync,
+  openSync,
+  readFileSync,
+  readlinkSync,
+} from "node:fs"
 import type { EntryAction, EntryKind } from "../domain/entry-action.ts"
 import { entryKindOf } from "./entry-kind.ts"
 
@@ -31,7 +39,9 @@ export class RegularRead extends Data.TaggedClass("RegularRead")<{
 }> {}
 
 /** A symbolic link's text as raw bytes, read with `readlink`; the target is not read. */
-export class LinkRead extends Data.TaggedClass("LinkRead")<{ readonly text: Uint8Array }> {}
+export class LinkRead extends Data.TaggedClass("LinkRead")<{
+  readonly text: Uint8Array
+}> {}
 
 /** Something that is neither a regular file nor a symbolic link, such as a directory; not read. */
 export class OtherRead extends Data.TaggedClass("OtherRead")<object> {}
@@ -40,10 +50,13 @@ export class OtherRead extends Data.TaggedClass("OtherRead")<object> {}
 export class EntryAbsent extends Data.TaggedClass("EntryAbsent")<object> {}
 
 /** The path could not be inspected or read, with the error's message. */
-export class EntryUnreadable extends Data.TaggedClass("EntryUnreadable")<{ readonly reason: string }> {}
+export class EntryUnreadable extends Data.TaggedClass("EntryUnreadable")<{
+  readonly reason: string
+}> {}
 
 /** What {@link ReadWorktreeEntry} found at a path. */
-export type WorktreeEntryReading = RegularRead | LinkRead | OtherRead | EntryAbsent | EntryUnreadable
+export type WorktreeEntryReading =
+  RegularRead | LinkRead | OtherRead | EntryAbsent | EntryUnreadable
 
 /**
  * Reads what is at an absolute path without following a link at its
@@ -51,7 +64,9 @@ export type WorktreeEntryReading = RegularRead | LinkRead | OtherRead | EntryAbs
  * limit L02). Never fails: a failure to inspect or read is
  * {@link EntryUnreadable}.
  */
-export type ReadWorktreeEntry = (path: string) => Effect.Effect<WorktreeEntryReading>
+export type ReadWorktreeEntry = (
+  path: string,
+) => Effect.Effect<WorktreeEntryReading>
 
 /** The owner-execute bit of st_mode, git's test for mode 100755. */
 const ownerExecuteBit = 0o100
@@ -78,28 +93,51 @@ const asBytes = { encoding: "buffer" } as const
 export const readWorktreeEntryWith =
   (actionOf: (kind: EntryKind) => EntryAction): ReadWorktreeEntry =>
   (path) =>
-    Effect.catch(readingAt(actionOf, path), (cause) => Effect.succeed(failedReading(cause)))
+    Effect.catch(readingAt(actionOf, path), (cause) =>
+      Effect.succeed(failedReading(cause)),
+    )
 
 /** The reading by the action for the kind `lstat` reports; a thrown value is the failure. */
-const readingAt = (actionOf: (kind: EntryKind) => EntryAction, path: string): Effect.Effect<WorktreeEntryReading, unknown> =>
-  Effect.flatMap(attempt(() => lstatSync(path)), (stats) => carriedOut(path, actionOf(entryKindOf(stats.mode))))
+const readingAt = (
+  actionOf: (kind: EntryKind) => EntryAction,
+  path: string,
+): Effect.Effect<WorktreeEntryReading, unknown> =>
+  Effect.flatMap(
+    attempt(() => lstatSync(path)),
+    (stats) => carriedOut(path, actionOf(entryKindOf(stats.mode))),
+  )
 
 /** Carries out `action` at `path`; only `OpenRegularFile` opens anything. */
-const carriedOut = (path: string, action: EntryAction): Effect.Effect<WorktreeEntryReading, unknown> =>
+const carriedOut = (
+  path: string,
+  action: EntryAction,
+): Effect.Effect<WorktreeEntryReading, unknown> =>
   Match.valueTags(action, {
-    ReadLinkText: () => attempt((): WorktreeEntryReading => new LinkRead({ text: readlinkSync(path, asBytes) })),
+    ReadLinkText: () =>
+      attempt(
+        (): WorktreeEntryReading =>
+          new LinkRead({ text: readlinkSync(path, asBytes) }),
+      ),
     OpenRegularFile: () => regularAt(path),
     RecordOther: () => Effect.succeed(new OtherRead()),
   })
 
 /** A regular file read through one O_NOFOLLOW descriptor, closed afterwards. */
-const regularAt = (path: string): Effect.Effect<WorktreeEntryReading, unknown> =>
+const regularAt = (
+  path: string,
+): Effect.Effect<WorktreeEntryReading, unknown> =>
   Effect.acquireUseRelease(
-    attempt(() => openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK)),
+    attempt(() =>
+      openSync(
+        path,
+        constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
+      ),
+    ),
     (descriptor) => attempt(() => regularFrom(descriptor)),
-    (descriptor) => Effect.sync(() => {
-      closeSync(descriptor)
-    }),
+    (descriptor) =>
+      Effect.sync(() => {
+        closeSync(descriptor)
+      }),
   )
 
 /**
@@ -109,21 +147,31 @@ const regularAt = (path: string): Effect.Effect<WorktreeEntryReading, unknown> =
 const regularFrom = (descriptor: number): WorktreeEntryReading => {
   const stats = fstatSync(descriptor)
   return stats.isFile()
-    ? new RegularRead({ bytes: readFileSync(descriptor), executable: (stats.mode & ownerExecuteBit) !== 0 })
+    ? new RegularRead({
+        bytes: readFileSync(descriptor),
+        executable: (stats.mode & ownerExecuteBit) !== 0,
+      })
     : new OtherRead()
 }
 
 /** Runs a throwing platform call, keeping what it threw. */
-const attempt = <A>(call: () => A): Effect.Effect<A, unknown> => Effect.try({ try: call, catch: (cause) => cause })
+const attempt = <A>(call: () => A): Effect.Effect<A, unknown> =>
+  Effect.try({ try: call, catch: (cause) => cause })
 
 /** A thrown value as the reading: absence, or the failure's message. */
 const failedReading = (cause: unknown): WorktreeEntryReading =>
-  isAbsence(cause) ? new EntryAbsent() : new EntryUnreadable({ reason: reasonOf(cause) })
+  isAbsence(cause)
+    ? new EntryAbsent()
+    : new EntryUnreadable({ reason: reasonOf(cause) })
 
 /** Whether a thrown value reports that nothing is at the path. */
 const isAbsence = (cause: unknown): boolean =>
-  Predicate.hasProperty(cause, "code") && Predicate.isString(cause.code) && Arr.contains(absentCodes, cause.code)
+  Predicate.hasProperty(cause, "code") &&
+  Predicate.isString(cause.code) &&
+  Arr.contains(absentCodes, cause.code)
 
 /** A thrown value's message, for the reading. */
 const reasonOf = (cause: unknown): string =>
-  Predicate.hasProperty(cause, "message") && Predicate.isString(cause.message) ? cause.message : unknownReason
+  Predicate.hasProperty(cause, "message") && Predicate.isString(cause.message)
+    ? cause.message
+    : unknownReason

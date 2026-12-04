@@ -8,17 +8,35 @@ import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Schema } from "effect"
 import { rmSync } from "node:fs"
 import { git } from "../runtime/git-repo.ts"
-import { cli, endToEndMillis, type Layout, openedSession, succeeded, withLayout } from "./production-harness.ts"
+import {
+  cli,
+  endToEndMillis,
+  type Layout,
+  openedSession,
+  succeeded,
+  withLayout,
+} from "./production-harness.ts"
 
 /** The part of the printed status these tests read. */
-const Shown = Schema.fromJsonString(Schema.Struct({ report: Schema.Struct({ keptRefs: Schema.Unknown }) }))
+const Shown = Schema.fromJsonString(
+  Schema.Struct({ report: Schema.Struct({ keptRefs: Schema.Unknown }) }),
+)
 
 /** The kept refs `status` printed, as printed. */
 const shownKeptRefs = (out: ReadonlyArray<string>) =>
-  Effect.map(Schema.decodeUnknownEffect(Shown)(Arr.join(out, "\n")), (shown) => shown.report.keptRefs)
+  Effect.map(
+    Schema.decodeUnknownEffect(Shown)(Arr.join(out, "\n")),
+    (shown) => shown.report.keptRefs,
+  )
 
 /** The ref names under `refs/tarlatan/` in the owner's repository. */
-const keptRefNames = (layout: Layout) => git(layout.owner, "for-each-ref", "--format=%(refname) %(tree)", "refs/tarlatan/")
+const keptRefNames = (layout: Layout) =>
+  git(
+    layout.owner,
+    "for-each-ref",
+    "--format=%(refname) %(tree)",
+    "refs/tarlatan/",
+  )
 
 const openKeepsRef = () =>
   withLayout((layout) =>
@@ -31,7 +49,12 @@ const openKeepsRef = () =>
       const run = yield* succeeded(layout, ["status"])
       expect(yield* shownKeptRefs(run.out)).toEqual({
         _tag: "KeptRefsListed",
-        sessions: [{ sessionId, refs: [{ ref, tree, point: { _tag: "KeptAtOpen" }, orphan: false }] }],
+        sessions: [
+          {
+            sessionId,
+            refs: [{ ref, tree, point: { _tag: "KeptAtOpen" }, orphan: false }],
+          },
+        ],
       })
     }),
   )
@@ -50,6 +73,14 @@ const listingSkippedWithoutHome = () =>
   )
 
 describe("snapshots kept by ref in production", () => {
-  it.effect("session open keeps the open tree on its ref, which status lists", openKeepsRef, endToEndMillis)
-  it.effect("status reports the ref listing skipped when git's HOME is refused, and exits 0", listingSkippedWithoutHome, endToEndMillis)
+  it.effect(
+    "session open keeps the open tree on its ref, which status lists",
+    openKeepsRef,
+    endToEndMillis,
+  )
+  it.effect(
+    "status reports the ref listing skipped when git's HOME is refused, and exits 0",
+    listingSkippedWithoutHome,
+    endToEndMillis,
+  )
 })

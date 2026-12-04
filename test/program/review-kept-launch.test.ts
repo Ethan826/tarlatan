@@ -12,7 +12,11 @@ import { Clients } from "../../src/domain/clients.ts"
 import { testClaimsUnverified } from "../../src/format/test-brief.ts"
 import { keptLaunchPath } from "../../src/program/test-launch.ts"
 import { afterImplement, reviewed, sessionIdOf } from "./handoff-steps.ts"
-import { type Harness, repositoryHarnessMillis, withHarness } from "./session-harness.ts"
+import {
+  type Harness,
+  repositoryHarnessMillis,
+  withHarness,
+} from "./session-harness.ts"
 import { firstIntent } from "./session-steps.ts"
 
 /** The kept launch file of the harness's implement attempt, in the harness's state directory. */
@@ -30,25 +34,34 @@ const unreadableRecord = (path: string) => {
 
 /** A FIFO at the kept launch file's path: reading it would block until a writer came. */
 const fifoRecord = (path: string) => {
-  expect(spawnSync("/usr/bin/mkfifo", [path], { encoding: "utf8" }).status).toBe(0)
+  expect(
+    spawnSync("/usr/bin/mkfifo", [path], { encoding: "utf8" }).status,
+  ).toBe(0)
 }
 
 /** Implements, plants the kept record with `plant`, reviews, and requires the review brief's sentence. */
-const reviewedWithRecord = (plant: (path: string) => void) => (harness: Harness) =>
-  Effect.gen(function* () {
-    yield* afterImplement(harness)
-    const kept = yield* keptPathOf(harness)
-    plant(kept)
-    yield* reviewed(harness)
-    const reviewLaunch = Option.getOrUndefined(Arr.findLast(harness.client.launches, (launch) => launch.argv[0] === Clients.Codex))
-    expect(reviewLaunch?.argv.at(-1)).toContain(testClaimsUnverified)
-    chmodSync(kept, 0o600)
-  })
+const reviewedWithRecord =
+  (plant: (path: string) => void) => (harness: Harness) =>
+    Effect.gen(function* () {
+      yield* afterImplement(harness)
+      const kept = yield* keptPathOf(harness)
+      plant(kept)
+      yield* reviewed(harness)
+      const reviewLaunch = Option.getOrUndefined(
+        Arr.findLast(
+          harness.client.launches,
+          (launch) => launch.argv[0] === Clients.Codex,
+        ),
+      )
+      expect(reviewLaunch?.argv.at(-1)).toContain(testClaimsUnverified)
+      chmodSync(kept, 0o600)
+    })
 
 describe("the review brief's sentence reads only the kept launch file's presence (correction 2, F4)", () => {
   it.effect(
     "gives the sentence, and the review runs, when the kept record exists but cannot be read",
-    () => withHarness({ repository: true }, reviewedWithRecord(unreadableRecord)),
+    () =>
+      withHarness({ repository: true }, reviewedWithRecord(unreadableRecord)),
     repositoryHarnessMillis,
   )
 

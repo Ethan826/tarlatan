@@ -31,7 +31,11 @@ import {
 } from "../domain/events.ts"
 import { KeptAtStart } from "../domain/kept-snapshots.ts"
 import { Retry } from "../domain/session.ts"
-import type { OpenSession, RestoreRequest, SessionState } from "../domain/session-state.ts"
+import type {
+  OpenSession,
+  RestoreRequest,
+  SessionState,
+} from "../domain/session-state.ts"
 import { retriedAttempt } from "../features/command-rules.ts"
 import { keptAt, keptSnapshotsIn } from "../features/kept-trees.ts"
 import { openSessionOf } from "../features/session-phases.ts"
@@ -63,10 +67,15 @@ export const retry = (context: SessionContext, options: RetryOptions) =>
     kept: keptStartOf,
     keptChecks: (kept) => ({ keptStart: kept, keptTarget: Option.none() }),
     heldOf: heldRetry,
-    requestOf: (session, state, kept) => requestOf(session, state, kept, options.note),
-    restored: ({ sessionId, endedOpId }) => new StepRetried({ sessionId, endedOpId }),
+    requestOf: (session, state, kept) =>
+      requestOf(session, state, kept, options.note),
+    restored: ({ sessionId, endedOpId }) =>
+      new StepRetried({ sessionId, endedOpId }),
     onRestored: () => Effect.void,
-    incomplete: ({ sessionId, endedOpId }, { paths, messages }): RetryHeldEvent =>
+    incomplete: (
+      { sessionId, endedOpId },
+      { paths, messages },
+    ): RetryHeldEvent =>
       new RetryIncomplete({ sessionId, endedOpId, paths, messages }),
     unverified: ({ sessionId, endedOpId }, { reason }): RetryHeldEvent =>
       new RetryUnverified({ sessionId, endedOpId, reason }),
@@ -80,9 +89,18 @@ export const retry = (context: SessionContext, options: RetryOptions) =>
  * retry or its start was not kept. `retry`'s rules read it as `keptStart`,
  * and `next` reads it for the same verdict (dogfood-14 owner ruling 1).
  */
-export const keptStartOf =(events: ReadonlyArray<ProjectEvent>, state: SessionState): Option.Option<SnapshotKept> =>
-  Option.flatMap(Option.product(openSessionOf(state), retriedAttempt(state)), ([session, attempt]) =>
-    keptAt(session, new KeptAtStart({ opId: attempt.intent.opId }), keptSnapshotsIn(events)),
+export const keptStartOf = (
+  events: ReadonlyArray<ProjectEvent>,
+  state: SessionState,
+): Option.Option<SnapshotKept> =>
+  Option.flatMap(
+    Option.product(openSessionOf(state), retriedAttempt(state)),
+    ([session, attempt]) =>
+      keptAt(
+        session,
+        new KeptAtStart({ opId: attempt.intent.opId }),
+        keptSnapshotsIn(events),
+      ),
   )
 
 /** The retry request a held restore is, if it is a retry's. */

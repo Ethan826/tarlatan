@@ -44,7 +44,11 @@ import { StepOutcome } from "../domain/outcomes.ts"
 import type { Role } from "../domain/roles.ts"
 import type { StdoutLine } from "../domain/process.ts"
 import type { Correct, Implement, Review } from "../domain/session.ts"
-import type { OpenSession, SessionFold, SessionState } from "../domain/session-state.ts"
+import type {
+  OpenSession,
+  SessionFold,
+  SessionState,
+} from "../domain/session-state.ts"
 import type { CommandChecks, SnapshotCheck } from "../features/command-rules.ts"
 import { lineOf, type SessionLine } from "../features/session-line.ts"
 import { openSessionOf } from "../features/session-phases.ts"
@@ -67,7 +71,11 @@ import {
 } from "./command-start.ts"
 import type { SessionContext } from "./session-context.ts"
 import { LostRace } from "./session-errors.ts"
-import { type AttemptStop, expiriesBeside, expiringOnRefusal } from "./waiver-expiry.ts"
+import {
+  type AttemptStop,
+  expiriesBeside,
+  expiringOnRefusal,
+} from "./waiver-expiry.ts"
 
 /**
  * The facts a handoff command observes before the rules, without staging
@@ -120,7 +128,8 @@ export interface AdmittedLaunch {
 }
 
 /** The post-admission step of a launch that makes nothing then: nothing runs after the settle step either. */
-export const nothingAdmitted = (): Effect.Effect<AdmittedLaunch> => Effect.succeed({ afterSettled: Effect.void })
+export const nothingAdmitted = (): Effect.Effect<AdmittedLaunch> =>
+  Effect.succeed({ afterSettled: Effect.void })
 
 /**
  * One launch command: the rules' command, the role and client it
@@ -135,31 +144,48 @@ export interface LaunchPlan<E> {
   /** The handoff facts before the rules; runs after the settle step and stages nothing. */
   readonly observe: (fold: SessionFold) => Effect.Effect<HandoffFacts, E>
   /** Step 2, once every prerequisite passed: the snapshot taken, none when the plan takes none. */
-  readonly snapshot: (session: OpenSession) => Effect.Effect<Option.Option<SnapshotCheck>, E>
+  readonly snapshot: (
+    session: OpenSession,
+  ) => Effect.Effect<Option.Option<SnapshotCheck>, E>
   /** The brief, round and consent events, from recorded files only. */
   readonly prepare: (input: PrepareInput) => Effect.Effect<Prepared<E>, E>
   /** The client's argv from the brief and the attempt's files (a fixed profile). */
-  readonly argv: (brief: string, files: AttemptFiles) => readonly [string, ...Array<string>]
+  readonly argv: (
+    brief: string,
+    files: AttemptFiles,
+  ) => readonly [string, ...Array<string>]
   /**
    * The client's whole environment from tarlatan's own: `clientEnvironment`
    * for the editing roles (decision P2), and the reviewer's own for a
    * review (dogfood-9 owner ruling 3).
    */
-  readonly environment: (parent: Readonly<Record<string, string>>) => Readonly<Record<string, string>>
+  readonly environment: (
+    parent: Readonly<Record<string, string>>,
+  ) => Readonly<Record<string, string>>
   /** The handoff bytes once the leader exited, from its files or its output lines; empty when the client gave none. */
-  readonly handoff: (files: AttemptFiles, lines: ReadonlyArray<StdoutLine>) => Effect.Effect<Uint8Array, E | StateFileFailed>
+  readonly handoff: (
+    files: AttemptFiles,
+    lines: ReadonlyArray<StdoutLine>,
+  ) => Effect.Effect<Uint8Array, E | StateFileFailed>
   /**
    * The decoded output classification reads, from the lines and the
    * handoff's text; none when the handoff's bytes are not UTF-8 (review
    * finding R04).
    */
-  readonly decode: (lines: ReadonlyArray<StdoutLine>, handoff: Option.Option<string>) => DecodedAttempt
+  readonly decode: (
+    lines: ReadonlyArray<StdoutLine>,
+    handoff: Option.Option<string>,
+  ) => DecodedAttempt
   /**
    * Publishes what follows from attempt `opId`'s handoff text, before
    * batch F (a review's findings draft, which names the review's op); not
    * run when the handoff is not UTF-8.
    */
-  readonly afterHandoff: (session: OpenSession, opId: OpId, handoff: string) => Effect.Effect<void, E | StateFileFailed>
+  readonly afterHandoff: (
+    session: OpenSession,
+    opId: OpId,
+    handoff: string,
+  ) => Effect.Effect<void, E | StateFileFailed>
   /**
    * The events batch F appends after `Finished` and `ReportRecorded`, from
    * the attempt's classified outcome and what was decoded: a usable
@@ -174,7 +200,9 @@ export interface LaunchPlan<E> {
    * could not do is an event, and the attempt's outcome does not depend
    * on it.
    */
-  readonly afterExit: (input: ExitInput) => Effect.Effect<ReadonlyArray<ProjectEvent>>
+  readonly afterExit: (
+    input: ExitInput,
+  ) => Effect.Effect<ReadonlyArray<ProjectEvent>>
 }
 
 /** What {@link LaunchPlan.afterExit} runs from: the session, the attempt, its files and the leader's output lines. */
@@ -197,17 +225,26 @@ export interface FinishedInput {
 export const noFinishedExtras = (): ReadonlyArray<ProjectEvent> => []
 
 /** The step after the leader's exit for a role that records nothing then (`implement`, `correct`). */
-export const nothingAfterExit = (): Effect.Effect<ReadonlyArray<ProjectEvent>> => Effect.succeed([])
+export const nothingAfterExit = (): Effect.Effect<
+  ReadonlyArray<ProjectEvent>
+> => Effect.succeed([])
 
 /** The facts of a command with no handoff: `implement`. */
-export const noHandoffFacts: HandoffFacts = { attested: false, reportsIntact: true, snapshot: Option.none() }
+export const noHandoffFacts: HandoffFacts = {
+  attested: false,
+  reportsIntact: true,
+  snapshot: Option.none(),
+}
 
 /** The attempt ran to batch F and the settle step after it. */
-export class AttemptRecorded extends Schema.TaggedClass<AttemptRecorded>()("AttemptRecorded", {
-  opId: OpId,
-  grantId: GrantId,
-  outcome: StepOutcome,
-}) {}
+export class AttemptRecorded extends Schema.TaggedClass<AttemptRecorded>()(
+  "AttemptRecorded",
+  {
+    opId: OpId,
+    grantId: GrantId,
+    outcome: StepOutcome,
+  },
+) {}
 
 /**
  * Runs `plan`'s launch protocol (see the module comment) under the
@@ -218,7 +255,10 @@ export class AttemptRecorded extends Schema.TaggedClass<AttemptRecorded>()("Atte
  * must be among the `AttemptStop` failures, each classified for the
  * one-attempt waiver rule (waiver-expiry.ts).
  */
-export const runAttempt = <E extends AttemptStop>(context: SessionContext, plan: LaunchPlan<E>) =>
+export const runAttempt = <E extends AttemptStop>(
+  context: SessionContext,
+  plan: LaunchPlan<E>,
+) =>
   Effect.scoped(
     Effect.gen(function* () {
       yield* context.capabilities.lock
@@ -232,22 +272,61 @@ const launched = <E>(context: SessionContext, plan: LaunchPlan<E>) =>
     const { capabilities, settings } = context
     const read = yield* readLog(capabilities.log)
     const fold = foldSession(read.events)
-    yield* requireUnheld(plan.command, fold.state, presumedChecks(plan.provider, fold.state))
+    yield* requireUnheld(
+      plan.command,
+      fold.state,
+      presumedChecks(plan.provider, fold.state),
+    )
     yield* applySettle(capabilities.ledger, read.events, settings.project)
-    const { allowedNow, holds, session, snapshot } = yield* checkedLaunch(context, plan, read, fold)
+    const { allowedNow, holds, session, snapshot } = yield* checkedLaunch(
+      context,
+      plan,
+      read,
+      fold,
+    )
     const line = yield* Effect.fromOption(lineOf(read.events))
-    const prepared = yield* plan.prepare({ session, state: fold.state, line, snapshot })
-    const grant = yield* admitStep(context, plan, { read, fold, holds, waiverStep: allowedNow.waiverStep })
+    const prepared = yield* plan.prepare({
+      session,
+      state: fold.state,
+      line,
+      snapshot,
+    })
+    const grant = yield* admitStep(context, plan, {
+      read,
+      fold,
+      holds,
+      waiverStep: allowedNow.waiverStep,
+    })
     const admitted = yield* prepared.admitted(grant.opId)
     const intent = intentOf(plan, session, prepared, grant)
-    const { recorded, text } = yield* publishedBrief(context, session, grant.opId, prepared.brief)
+    const { recorded, text } = yield* publishedBrief(
+      context,
+      session,
+      grant.opId,
+      prepared.brief,
+    )
     const startKept = yield* keptStart(context, session, grant.opId, snapshot)
     const expiries = expiriesBeside(fold.armedWaivers, grant.waiverId)
-    const position = yield* appendIntent(context, grant, [...prepared.consent, intent, recorded, startKept, ...expiries])
-    const outcome = yield* runClient(context, plan, { session, intent, brief: text, position })
+    const position = yield* appendIntent(context, grant, [
+      ...prepared.consent,
+      intent,
+      recorded,
+      startKept,
+      ...expiries,
+    ])
+    const outcome = yield* runClient(context, plan, {
+      session,
+      intent,
+      brief: text,
+      position,
+    })
     yield* settleNow(context)
     yield* admitted.afterSettled
-    return new AttemptRecorded({ opId: intent.opId, grantId: intent.grantId, outcome })
+    return new AttemptRecorded({
+      opId: intent.opId,
+      grantId: intent.grantId,
+      outcome,
+    })
   })
 
 /**
@@ -255,7 +334,12 @@ const launched = <E>(context: SessionContext, plan: LaunchPlan<E>) =>
  * plan's snapshot step, then the prerequisites again with the snapshot
  * taken. Nothing is staged unless the first check passes.
  */
-const checkedLaunch = <E>(context: SessionContext, plan: LaunchPlan<E>, read: LogRead, fold: SessionFold) =>
+const checkedLaunch = <E>(
+  context: SessionContext,
+  plan: LaunchPlan<E>,
+  read: LogRead,
+  fold: SessionFold,
+) =>
   Effect.gen(function* () {
     const facts = yield* plan.observe(fold)
     const holds = yield* holdsNow(context, read)
@@ -274,13 +358,21 @@ const checkedLaunch = <E>(context: SessionContext, plan: LaunchPlan<E>, read: Lo
     yield* requireAllowed(plan.command, fold.state, checks)
     const session = yield* Effect.fromOption(openSessionOf(fold.state))
     const snapshot = yield* plan.snapshot(session)
-    const taken = { ...checks, snapshot: Option.orElse(snapshot, () => checks.snapshot) }
+    const taken = {
+      ...checks,
+      snapshot: Option.orElse(snapshot, () => checks.snapshot),
+    }
     const allowedNow = yield* requireAllowed(plan.command, fold.state, taken)
     return { allowedNow, holds, session, snapshot }
   })
 
 /** The attempt's `Intended`: the session's tranche and base, the grant and any waiver. */
-const intentOf = <E>(plan: LaunchPlan<E>, session: OpenSession, prepared: Prepared<E>, grant: Grant) =>
+const intentOf = <E>(
+  plan: LaunchPlan<E>,
+  session: OpenSession,
+  prepared: Prepared<E>,
+  grant: Grant,
+) =>
   new Intended({
     opId: grant.opId,
     tranche: session.opened.tranche,
@@ -298,11 +390,23 @@ const intentOf = <E>(plan: LaunchPlan<E>, session: OpenSession, prepared: Prepar
  * command before batch I, leaving the grant an orphan for the next
  * settle step.
  */
-const publishedBrief = (context: SessionContext, session: OpenSession, opId: OpId, brief: string) =>
+const publishedBrief = (
+  context: SessionContext,
+  session: OpenSession,
+  opId: OpId,
+  brief: string,
+) =>
   Effect.gen(function* () {
     const bytes = yield* utf8Bytes(brief)
-    const briefPath = attemptFiles(context.settings.stateDir, session, opId).brief
-    const briefSha256 = yield* context.capabilities.stateFiles.publish(briefPath, bytes)
+    const briefPath = attemptFiles(
+      context.settings.stateDir,
+      session,
+      opId,
+    ).brief
+    const briefSha256 = yield* context.capabilities.stateFiles.publish(
+      briefPath,
+      bytes,
+    )
     const { sessionId } = session.opened
     return {
       recorded: new BriefRecorded({ sessionId, opId, briefPath, briefSha256 }),
@@ -327,7 +431,11 @@ const keptStart = (
   snapshot: Option.Option<SnapshotCheck>,
 ) => {
   const keeper = context.capabilities.keeper(session.opened.worktree)
-  const request = { sessionId: session.opened.sessionId, point: new KeptAtStart({ opId }), base: session.opened.baseRevision }
+  const request = {
+    sessionId: session.opened.sessionId,
+    point: new KeptAtStart({ opId }),
+    base: session.opened.baseRevision,
+  }
   return Option.match(snapshot, {
     onNone: () => keeper.takeAndKeep(request),
     onSome: (taken) => keeper.keep(taken.tree, request),
@@ -335,16 +443,27 @@ const keptStart = (
 }
 
 /** Appends batch I; a moved log cancels the grant as a lost race (step 4). */
-const appendIntent = (context: SessionContext, grant: Grant, batch: ReadonlyArray<ProjectEvent>) =>
-  Effect.catchTag(context.capabilities.log.append(grant.position, batch), "PositionMoved", () =>
-    Effect.andThen(
-      cancelLostRace(context.capabilities.ledger, grant.grantId),
-      Effect.fail(new LostRace({ grantId: grant.grantId })),
-    ),
+const appendIntent = (
+  context: SessionContext,
+  grant: Grant,
+  batch: ReadonlyArray<ProjectEvent>,
+) =>
+  Effect.catchTag(
+    context.capabilities.log.append(grant.position, batch),
+    "PositionMoved",
+    () =>
+      Effect.andThen(
+        cancelLostRace(context.capabilities.ledger, grant.grantId),
+        Effect.fail(new LostRace({ grantId: grant.grantId })),
+      ),
   )
 
 /** Step 8: settles against the log as it is now. */
 const settleNow = (context: SessionContext) =>
   Effect.flatMap(readLog(context.capabilities.log), (read) =>
-    applySettle(context.capabilities.ledger, read.events, context.settings.project),
+    applySettle(
+      context.capabilities.ledger,
+      read.events,
+      context.settings.project,
+    ),
   )

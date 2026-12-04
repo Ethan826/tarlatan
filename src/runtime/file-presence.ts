@@ -21,7 +21,11 @@ import { Array as Arr, Effect, Option, String as Str } from "effect"
 import { lstatSync, readFileSync } from "node:fs"
 import { resolve } from "node:path"
 import type { FileTooLarge, PathUnreadable } from "../domain/worktree.ts"
-import { type ReadDescriptor, readRegularFileThrough, readRegularFileWithin } from "./regular-file-read.ts"
+import {
+  type ReadDescriptor,
+  readRegularFileThrough,
+  readRegularFileWithin,
+} from "./regular-file-read.ts"
 import { diskResolution } from "./test-launch-files.ts"
 
 /**
@@ -71,7 +75,12 @@ const parentComponent = ".."
 export const regularFilePresent = (path: string): Effect.Effect<boolean> =>
   Effect.sync(() =>
     Option.exists(
-      Option.flatMap(Option.liftThrowable(() => lstatSync(path, { throwIfNoEntry: false }))(), Option.fromNullishOr),
+      Option.flatMap(
+        Option.liftThrowable(() =>
+          lstatSync(path, { throwIfNoEntry: false }),
+        )(),
+        Option.fromNullishOr,
+      ),
       (entry) => entry.isFile(),
     ),
   )
@@ -87,7 +96,8 @@ export const regularFilePresent = (path: string): Effect.Effect<boolean> =>
  * in, the descriptor is checked with fstat(2), and only a regular file is
  * read, through that descriptor.
  */
-export const inspectPath: InspectPath = (path, maxBytes) => inspectPathWith(readFileSync)(path, maxBytes)
+export const inspectPath: InspectPath = (path, maxBytes) =>
+  inspectPathWith(readFileSync)(path, maxBytes)
 
 /**
  * {@link inspectPath} with every read through `readDescriptor`, so a
@@ -132,12 +142,20 @@ export const inspectPathWith =
  */
 export const resolvedTaskPath = (path: string): string =>
   Str.startsWith(rootDirectory)(path)
-    ? Option.getOrElse(Option.map(walked([], Str.split(path, rootDirectory), maximumLinks), asPath), () => path)
+    ? Option.getOrElse(
+        Option.map(
+          walked([], Str.split(path, rootDirectory), maximumLinks),
+          asPath,
+        ),
+        () => path,
+      )
     : path
 
 /** `path` absolute: as given when it is, otherwise after the working directory, with nothing normalized. */
 const absoluteAsWritten = (path: string): string =>
-  Str.startsWith(rootDirectory)(path) ? path : `${resolve(currentComponent)}${rootDirectory}${path}`
+  Str.startsWith(rootDirectory)(path)
+    ? path
+    : `${resolve(currentComponent)}${rootDirectory}${path}`
 
 /**
  * The walk of {@link resolvedTaskPath}: `resolved`, the link-free
@@ -190,9 +208,17 @@ const steppedInto = (
  * as written; none when one is `..`, which the file system cannot take
  * from a directory that is not there.
  */
-const missingTail = (entry: ReadonlyArray<string>, rest: ReadonlyArray<string>): Option.Option<ReadonlyArray<string>> => {
-  const named = Arr.filter(rest, (component) => component !== "" && component !== currentComponent)
-  return Arr.contains(named, parentComponent) ? Option.none() : Option.some([...entry, ...named])
+const missingTail = (
+  entry: ReadonlyArray<string>,
+  rest: ReadonlyArray<string>,
+): Option.Option<ReadonlyArray<string>> => {
+  const named = Arr.filter(
+    rest,
+    (component) => component !== "" && component !== currentComponent,
+  )
+  return Arr.contains(named, parentComponent)
+    ? Option.none()
+    : Option.some([...entry, ...named])
 }
 
 /** The walk with the text of the link at `path` in its place; none past the last link allowed or when the text cannot be read. */
@@ -205,8 +231,13 @@ const followedLink = (
   linksLeft === 0
     ? Option.none()
     : Option.flatMap(diskResolution.linkText(path), (text) =>
-        walked(Str.startsWith(rootDirectory)(text) ? [] : resolved, [...Str.split(text, rootDirectory), ...rest], linksLeft - 1),
+        walked(
+          Str.startsWith(rootDirectory)(text) ? [] : resolved,
+          [...Str.split(text, rootDirectory), ...rest],
+          linksLeft - 1,
+        ),
       )
 
 /** The absolute path of link-free directories and a last component. */
-const asPath = (components: ReadonlyArray<string>): string => `${rootDirectory}${Arr.join(components, rootDirectory)}`
+const asPath = (components: ReadonlyArray<string>): string =>
+  `${rootDirectory}${Arr.join(components, rootDirectory)}`

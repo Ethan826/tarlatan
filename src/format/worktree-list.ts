@@ -53,7 +53,10 @@ const oneEmptyRecord: Records = [[]]
 export const decodeWorktreeList = (
   text: string,
 ): Result.Result<ReadonlyArray<WorktreeEntry>, Schema.SchemaError> =>
-  Result.map(decodeBlocks(Arr.map(recordsOf(text), attributesOf)), Arr.map(toEntry))
+  Result.map(
+    decodeBlocks(Arr.map(recordsOf(text), attributesOf)),
+    Arr.map(toEntry),
+  )
 
 /**
  * The non-empty records of the listing, each as its attributes. Splitting
@@ -73,7 +76,9 @@ const addField = (records: Records, field: string): Records =>
     : Arr.modifyLastNonEmpty(records, Arr.append(field))
 
 /** A record's attributes as a record from name to value; a later duplicate wins. */
-const attributesOf = (fields: ReadonlyArray<string>): Record.ReadonlyRecord<string, string> =>
+const attributesOf = (
+  fields: ReadonlyArray<string>,
+): Record.ReadonlyRecord<string, string> =>
   Record.fromEntries(Arr.map(fields, attributeOf))
 
 /** One attribute split at its first space into a name and a value (empty when absent). */

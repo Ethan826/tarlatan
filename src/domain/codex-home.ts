@@ -22,7 +22,12 @@ export const codexLoginName = "auth.json"
  * instructions, a user configuration and user skills (dogfood-9 owner
  * ruling 4).
  */
-export const codexConfigForbidden = ["AGENTS.md", "AGENTS.override.md", "config.toml", "skills"] as const
+export const codexConfigForbidden = [
+  "AGENTS.md",
+  "AGENTS.override.md",
+  "config.toml",
+  "skills",
+] as const
 
 /**
  * The entries directly under `home/` that may not exist: anything Codex
@@ -59,15 +64,18 @@ export const codexHomeForbidden: ReadonlyArray<string> = Arr.appendAll(
  * finding F4), its count of hard links, so a login file that another
  * path also names is seen, its owner and tarlatan's own user id.
  */
-export class CodexEntryFound extends Schema.TaggedClass<CodexEntryFound>()("CodexEntryFound", {
-  link: Schema.Boolean,
-  directory: Schema.Boolean,
-  regular: Schema.Boolean,
-  mode: Schema.Int,
-  links: Schema.Int,
-  ownerUid: Schema.Int,
-  userUid: Schema.Int,
-}) {}
+export class CodexEntryFound extends Schema.TaggedClass<CodexEntryFound>()(
+  "CodexEntryFound",
+  {
+    link: Schema.Boolean,
+    directory: Schema.Boolean,
+    regular: Schema.Boolean,
+    mode: Schema.Int,
+    links: Schema.Int,
+    ownerUid: Schema.Int,
+    userUid: Schema.Int,
+  },
+) {}
 
 /**
  * The path was not inspected, since a directory above it inside the
@@ -75,7 +83,10 @@ export class CodexEntryFound extends Schema.TaggedClass<CodexEntryFound>()("Code
  * a link above the path, so what it found would belong to the link's
  * target, not to the home (dogfood-9 finding F2).
  */
-export class CodexEntryUnchecked extends Schema.TaggedClass<CodexEntryUnchecked>()("CodexEntryUnchecked", {}) {}
+export class CodexEntryUnchecked extends Schema.TaggedClass<CodexEntryUnchecked>()(
+  "CodexEntryUnchecked",
+  {},
+) {}
 
 /**
  * One reading of a path in the Codex home: nothing there (`HomeAbsent`,
@@ -83,7 +94,12 @@ export class CodexEntryUnchecked extends Schema.TaggedClass<CodexEntryUnchecked>
  * failure to inspect it (`HomeUnreadable`), or not inspected because a
  * directory above it is not a real one.
  */
-export const CodexEntryReading = Schema.Union([HomeAbsent, CodexEntryFound, HomeUnreadable, CodexEntryUnchecked])
+export const CodexEntryReading = Schema.Union([
+  HomeAbsent,
+  CodexEntryFound,
+  HomeUnreadable,
+  CodexEntryUnchecked,
+])
 /** One reading of a path in the Codex home; see {@link CodexEntryReading}. */
 export type CodexEntryReading = typeof CodexEntryReading.Type
 
@@ -93,10 +109,13 @@ export type CodexEntryReading = typeof CodexEntryReading.Type
  * "no such file", for example because its directory may not be searched
  * (dogfood-9 finding D9-REVIEW-8). `reason` is the failure's message.
  */
-export class CodexEntryUninspected extends Schema.TaggedClass<CodexEntryUninspected>()("CodexEntryUninspected", {
-  entry: Schema.String,
-  reason: Schema.String,
-}) {}
+export class CodexEntryUninspected extends Schema.TaggedClass<CodexEntryUninspected>()(
+  "CodexEntryUninspected",
+  {
+    entry: Schema.String,
+    reason: Schema.String,
+  },
+) {}
 
 /**
  * What Runtime read of the Codex home: each of its three directories
@@ -107,14 +126,17 @@ export class CodexEntryUninspected extends Schema.TaggedClass<CodexEntryUninspec
  * its paths read as {@link CodexEntryUnchecked} and none of its
  * forbidden entries is listed in either.
  */
-export class CodexHomeReading extends Schema.TaggedClass<CodexHomeReading>()("CodexHomeReading", {
-  root: CodexEntryReading,
-  home: CodexEntryReading,
-  codex: CodexEntryReading,
-  login: CodexEntryReading,
-  planted: Schema.Array(Schema.String),
-  uninspected: Schema.Array(CodexEntryUninspected),
-}) {}
+export class CodexHomeReading extends Schema.TaggedClass<CodexHomeReading>()(
+  "CodexHomeReading",
+  {
+    root: CodexEntryReading,
+    home: CodexEntryReading,
+    codex: CodexEntryReading,
+    login: CodexEntryReading,
+    planted: Schema.Array(Schema.String),
+    uninspected: Schema.Array(CodexEntryUninspected),
+  },
+) {}
 
 /**
  * The Codex home at `path` may not be used: `codex-home`, `home/` or
@@ -125,10 +147,13 @@ export class CodexHomeReading extends Schema.TaggedClass<CodexHomeReading>()("Co
  * could not be ruled out. `reasons` names
  * each. Nothing at the path was cleared, moved or changed.
  */
-export class CodexHomeRefused extends Schema.TaggedError<CodexHomeRefused>()("CodexHomeRefused", {
-  path: Schema.String,
-  reasons: Schema.NonEmptyArray(Schema.String),
-}) {}
+export class CodexHomeRefused extends Schema.TaggedError<CodexHomeRefused>()(
+  "CodexHomeRefused",
+  {
+    path: Schema.String,
+    reasons: Schema.NonEmptyArray(Schema.String),
+  },
+) {}
 
 /**
  * The reviewer has no login of its own: `path`, the Codex home's
@@ -137,7 +162,10 @@ export class CodexHomeRefused extends Schema.TaggedError<CodexHomeRefused>()("Co
  * line the owner runs once to log the reviewer in, each path in it one
  * shell word; tarlatan never runs it.
  */
-export class CodexLoginMissing extends Schema.TaggedError<CodexLoginMissing>()("CodexLoginMissing", {
-  path: Schema.String,
-  command: Schema.String,
-}) {}
+export class CodexLoginMissing extends Schema.TaggedError<CodexLoginMissing>()(
+  "CodexLoginMissing",
+  {
+    path: Schema.String,
+    command: Schema.String,
+  },
+) {}

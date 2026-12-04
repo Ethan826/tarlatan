@@ -28,8 +28,14 @@ import {
   type StoreDirectoryParentMissing,
   type StoreDirectoryRefused,
 } from "../../src/domain/store-directory.ts"
-import { checkedStoreDirectory, preparedStoreDirectory } from "../../src/program/store-directory.ts"
-import { createStoreDirectory, readStoreDirectory } from "../../src/runtime/store-directory.ts"
+import {
+  checkedStoreDirectory,
+  preparedStoreDirectory,
+} from "../../src/program/store-directory.ts"
+import {
+  createStoreDirectory,
+  readStoreDirectory,
+} from "../../src/runtime/store-directory.ts"
 
 /** The permission bits of st_mode. */
 const permissionBits = 0o777
@@ -51,8 +57,16 @@ const described = (
   failure: StoreDirectoryParentMissing | StoreDirectoryRefused | LayoutRefused,
 ): ReadonlyArray<string> =>
   Match.valueTags(failure, {
-    StoreDirectoryRefused: (refused) => ["StoreDirectoryRefused", refused.directory, refused.reason],
-    StoreDirectoryParentMissing: (missing) => ["StoreDirectoryParentMissing", missing.directory, missing.parent],
+    StoreDirectoryRefused: (refused) => [
+      "StoreDirectoryRefused",
+      refused.directory,
+      refused.reason,
+    ],
+    StoreDirectoryParentMissing: (missing) => [
+      "StoreDirectoryParentMissing",
+      missing.directory,
+      missing.parent,
+    ],
     LayoutRefused: (layout) => ["LayoutRefused", ...layout.reasons],
   })
 
@@ -62,7 +76,9 @@ const modeOf = (path: string) => lstatSync(path).mode & permissionBits
 /** Runs `use` in a fresh canonical temporary directory and removes it afterwards. */
 const inTemporary = <A, E>(use: (dir: string) => Effect.Effect<A, E>) =>
   Effect.acquireUseRelease(
-    Effect.sync(() => realpathSync(mkdtempSync(`${tmpdir()}/tarlatan-store-dir-`))),
+    Effect.sync(() =>
+      realpathSync(mkdtempSync(`${tmpdir()}/tarlatan-store-dir-`)),
+    ),
     use,
     (dir) =>
       Effect.sync(() => {
@@ -88,14 +104,20 @@ const createdPrivate = (mask: number) => (dir: string) =>
     yield* underUmask(mask, createStoreDirectory(path))
     expect(modeOf(path)).toBe(privateMode)
     expect(readdirSync(path)).toEqual([])
-    expect(yield* underUmask(mask, preparedStoreDirectory(`${dir}/ledger`))).toBe(`${dir}/ledger`)
+    expect(
+      yield* underUmask(mask, preparedStoreDirectory(`${dir}/ledger`)),
+    ).toBe(`${dir}/ledger`)
     expect(modeOf(`${dir}/ledger`)).toBe(privateMode)
   })
 
 const readsAbsent = (dir: string) =>
   Effect.gen(function* () {
-    expect(yield* readStoreDirectory(`${dir}/state`)).toEqual(new StoreDirectoryAbsent({ parentPresent: true }))
-    expect(yield* readStoreDirectory(`${dir}/missing/state`)).toEqual(new StoreDirectoryAbsent({ parentPresent: false }))
+    expect(yield* readStoreDirectory(`${dir}/state`)).toEqual(
+      new StoreDirectoryAbsent({ parentPresent: true }),
+    )
+    expect(yield* readStoreDirectory(`${dir}/missing/state`)).toEqual(
+      new StoreDirectoryAbsent({ parentPresent: false }),
+    )
   })
 
 const readsEntries = (dir: string) =>
@@ -103,9 +125,15 @@ const readsEntries = (dir: string) =>
     mkdirSync(`${dir}/real`)
     writeFileSync(`${dir}/file`, "")
     symlinkSync(`${dir}/real`, `${dir}/link`)
-    expect(yield* readStoreDirectory(`${dir}/real`)).toEqual(new StoreDirectoryFound({ link: false, directory: true }))
-    expect(yield* readStoreDirectory(`${dir}/file`)).toEqual(new StoreDirectoryFound({ link: false, directory: false }))
-    expect(yield* readStoreDirectory(`${dir}/link`)).toEqual(new StoreDirectoryFound({ link: true, directory: false }))
+    expect(yield* readStoreDirectory(`${dir}/real`)).toEqual(
+      new StoreDirectoryFound({ link: false, directory: true }),
+    )
+    expect(yield* readStoreDirectory(`${dir}/file`)).toEqual(
+      new StoreDirectoryFound({ link: false, directory: false }),
+    )
+    expect(yield* readStoreDirectory(`${dir}/link`)).toEqual(
+      new StoreDirectoryFound({ link: true, directory: false }),
+    )
   })
 
 const existingKept = (dir: string) =>
@@ -120,8 +148,14 @@ const existingKept = (dir: string) =>
 
 const missingParentRefused = (dir: string) =>
   Effect.gen(function* () {
-    const failure = yield* Effect.flip(preparedStoreDirectory(`${dir}/missing/state`))
-    expect(described(failure)).toEqual(["StoreDirectoryParentMissing", `${dir}/missing/state`, `${dir}/missing`])
+    const failure = yield* Effect.flip(
+      preparedStoreDirectory(`${dir}/missing/state`),
+    )
+    expect(described(failure)).toEqual([
+      "StoreDirectoryParentMissing",
+      `${dir}/missing/state`,
+      `${dir}/missing`,
+    ])
     expect(readdirSync(dir)).toEqual([])
   })
 
@@ -129,7 +163,11 @@ const fileRefused = (dir: string) =>
   Effect.gen(function* () {
     writeFileSync(`${dir}/state`, "a file")
     const failure = yield* Effect.flip(preparedStoreDirectory(`${dir}/state`))
-    expect(described(failure)).toEqual(["StoreDirectoryRefused", `${dir}/state`, "is not a directory"])
+    expect(described(failure)).toEqual([
+      "StoreDirectoryRefused",
+      `${dir}/state`,
+      "is not a directory",
+    ])
     expect(lstatSync(`${dir}/state`).isFile()).toBe(true)
   })
 
@@ -149,14 +187,20 @@ const linkToFileRefused = (dir: string) =>
     writeFileSync(`${dir}/file`, "a file")
     symlinkSync(`${dir}/file`, `${dir}/state`)
     const failure = yield* Effect.flip(preparedStoreDirectory(`${dir}/state`))
-    expect(described(failure)).toEqual(["StoreDirectoryRefused", `${dir}/file`, "is not a directory"])
+    expect(described(failure)).toEqual([
+      "StoreDirectoryRefused",
+      `${dir}/file`,
+      "is not a directory",
+    ])
     expect(lstatSync(`${dir}/state`).isSymbolicLink()).toBe(true)
   })
 
 const danglingLinkUnresolved = (dir: string) =>
   Effect.gen(function* () {
     symlinkSync(`${dir}/not-yet`, `${dir}/state`)
-    const [tag, reason] = described(yield* Effect.flip(preparedStoreDirectory(`${dir}/state`)))
+    const [tag, reason] = described(
+      yield* Effect.flip(preparedStoreDirectory(`${dir}/state`)),
+    )
     expect(tag).toBe("LayoutRefused")
     expect(reason).toContain(`cannot resolve ${dir}/state`)
     expect(existsSync(`${dir}/not-yet`)).toBe(false)
@@ -171,46 +215,71 @@ const checkedCreatesNothing = (dir: string) =>
     yield* checkedStoreDirectory(`${dir}/missing/state`)
     yield* checkedStoreDirectory(`${dir}/real`)
     yield* checkedStoreDirectory(`${dir}/dangling`)
-    expect([existsSync(`${dir}/state`), existsSync(`${dir}/missing`), existsSync(`${dir}/not-yet`)]).toEqual([
-      false,
-      false,
-      false,
-    ])
+    expect([
+      existsSync(`${dir}/state`),
+      existsSync(`${dir}/missing`),
+      existsSync(`${dir}/not-yet`),
+    ]).toEqual([false, false, false])
   })
 
 const checkedRefusesFile = (dir: string) =>
   Effect.gen(function* () {
     writeFileSync(`${dir}/state`, "a file")
     const failure = yield* Effect.flip(checkedStoreDirectory(`${dir}/state`))
-    expect(described(failure)).toEqual(["StoreDirectoryRefused", `${dir}/state`, "is not a directory"])
+    expect(described(failure)).toEqual([
+      "StoreDirectoryRefused",
+      `${dir}/state`,
+      "is not a directory",
+    ])
     expect(lstatSync(`${dir}/state`).isFile()).toBe(true)
   })
 
 describe("readStoreDirectory", () => {
-  it.effect("reads nothing at the path, and whether the parent is there", () => inTemporary(readsAbsent))
-  it.effect("reads a directory, a file and a symbolic link without following it", () => inTemporary(readsEntries))
+  it.effect("reads nothing at the path, and whether the parent is there", () =>
+    inTemporary(readsAbsent),
+  )
+  it.effect(
+    "reads a directory, a file and a symbolic link without following it",
+    () => inTemporary(readsEntries),
+  )
 })
 
 describe("creating a store directory", () => {
-  it.effect("makes mode 0700 under a restrictive umask", () => inTemporary(createdPrivate(restrictiveUmask)))
-  it.effect("makes mode 0700 under a permissive umask", () => inTemporary(createdPrivate(permissiveUmask)))
-  it.effect("uses an existing directory as it is, its mode unchanged", () => inTemporary(existingKept))
-  it.effect("refuses a missing parent, naming the directory and its parent, and creates nothing", () =>
-    inTemporary(missingParentRefused),
+  it.effect("makes mode 0700 under a restrictive umask", () =>
+    inTemporary(createdPrivate(restrictiveUmask)),
   )
-  it.effect("refuses a file at the path, naming it, and leaves the file", () => inTemporary(fileRefused))
-  it.effect("follows a symbolic link to a directory and uses that directory as it is", () =>
-    inTemporary(linkToDirectoryFollowed),
+  it.effect("makes mode 0700 under a permissive umask", () =>
+    inTemporary(createdPrivate(permissiveUmask)),
   )
-  it.effect("refuses a symbolic link to a file, naming the resolved path", () => inTemporary(linkToFileRefused))
-  it.effect("leaves a dangling symbolic link to LayoutRefused and creates nothing through it", () =>
-    inTemporary(danglingLinkUnresolved),
+  it.effect("uses an existing directory as it is, its mode unchanged", () =>
+    inTemporary(existingKept),
+  )
+  it.effect(
+    "refuses a missing parent, naming the directory and its parent, and creates nothing",
+    () => inTemporary(missingParentRefused),
+  )
+  it.effect("refuses a file at the path, naming it, and leaves the file", () =>
+    inTemporary(fileRefused),
+  )
+  it.effect(
+    "follows a symbolic link to a directory and uses that directory as it is",
+    () => inTemporary(linkToDirectoryFollowed),
+  )
+  it.effect("refuses a symbolic link to a file, naming the resolved path", () =>
+    inTemporary(linkToFileRefused),
+  )
+  it.effect(
+    "leaves a dangling symbolic link to LayoutRefused and creates nothing through it",
+    () => inTemporary(danglingLinkUnresolved),
   )
 })
 
 describe("checking a store directory before the binding is read", () => {
-  it.effect("creates nothing and passes a missing, a present and an unresolvable path", () =>
-    inTemporary(checkedCreatesNothing),
+  it.effect(
+    "creates nothing and passes a missing, a present and an unresolvable path",
+    () => inTemporary(checkedCreatesNothing),
   )
-  it.effect("refuses a file at the path, naming it", () => inTemporary(checkedRefusesFile))
+  it.effect("refuses a file at the path, naming it", () =>
+    inTemporary(checkedRefusesFile),
+  )
 })

@@ -8,7 +8,9 @@ import { decodeCommonDirFile } from "../../src/format/commondir-file.ts"
 describe("decodeCommonDirFile", () => {
   it("decodes a relative or an absolute path, dropping the trailing line ends", () => {
     expect(decodeCommonDirFile("../..\n")).toEqual(Option.some("../.."))
-    expect(decodeCommonDirFile("/repo/.git\r\n\n")).toEqual(Option.some("/repo/.git"))
+    expect(decodeCommonDirFile("/repo/.git\r\n\n")).toEqual(
+      Option.some("/repo/.git"),
+    )
     expect(decodeCommonDirFile("/repo/.git")).toEqual(Option.some("/repo/.git"))
   })
 

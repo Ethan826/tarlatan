@@ -15,7 +15,9 @@ import { awaitExit } from "./child-process.ts"
 import { boundedReleaseLoop } from "./client-start.ts"
 
 /** Runs `use` with a fresh temporary directory, removed afterwards. */
-const withTemporaryDirectory = <A, E>(use: (dir: string) => Effect.Effect<A, E>) =>
+const withTemporaryDirectory = <A, E>(
+  use: (dir: string) => Effect.Effect<A, E>,
+) =>
   Effect.acquireUseRelease(
     Effect.sync(() => mkdtempSync(`${tmpdir()}/tarlatan-ps-`)),
     use,
@@ -54,7 +56,13 @@ const script = (path: string, body: string) => {
 const listsRunningChild = (dir: string) =>
   Effect.gen(function* () {
     const release = `${dir}/release`
-    const child = spawn(["/bin/sh", "-c", waitForRelease, "waiting-child", release])
+    const child = spawn([
+      "/bin/sh",
+      "-c",
+      waitForRelease,
+      "waiting-child",
+      release,
+    ])
     const listing = yield* Effect.ensuring(
       readProcesses(),
       Effect.andThen(
@@ -66,14 +74,21 @@ const listsRunningChild = (dir: string) =>
     )
     const rows = yield* Effect.fromResult(decodePs(listing))
     const row = Arr.findFirst(rows, (each) => each.pid === child.pid)
-    expect(Option.map(row, (found) => found.command)).toEqual(Option.some(expect.stringContaining("sleep 0.05")))
+    expect(Option.map(row, (found) => found.command)).toEqual(
+      Option.some(expect.stringContaining("sleep 0.05")),
+    )
     expect(child.exitCode).toBe(0)
   })
 
 const passesArgumentsAndEnvironment = (dir: string) =>
   Effect.gen(function* () {
-    const fake = script(`${dir}/ps`, 'echo "$@"\nexec /usr/bin/env -u PWD -u SHLVL')
-    expect(yield* readProcessesAt(fake)()).toBe("-A -o pid,pgid,lstart,command\nLC_ALL=C\n")
+    const fake = script(
+      `${dir}/ps`,
+      'echo "$@"\nexec /usr/bin/env -u PWD -u SHLVL',
+    )
+    expect(yield* readProcessesAt(fake)()).toBe(
+      "-A -o pid,pgid,lstart,command\nLC_ALL=C\n",
+    )
   })
 
 const failsOnNonZeroExit = (dir: string) =>
@@ -91,22 +106,35 @@ const failsWhenMissing = (dir: string) =>
   })
 
 describe("readProcesses", () => {
-  it.effect("lists a running child with its command, in a listing Format decodes", () =>
-    withTemporaryDirectory(listsRunningChild), listingMillis,
+  it.effect(
+    "lists a running child with its command, in a listing Format decodes",
+    () => withTemporaryDirectory(listsRunningChild),
+    listingMillis,
   )
-  it.effect("decodes the listing of this machine", () =>
-    Effect.map(readProcesses(), (listing) => {
-      expect(Result.isSuccess(decodePs(listing))).toBe(true)
-    }),
+  it.effect(
+    "decodes the listing of this machine",
+    () =>
+      Effect.map(readProcesses(), (listing) => {
+        expect(Result.isSuccess(decodePs(listing))).toBe(true)
+      }),
     listingMillis,
   )
 })
 
 describe("readProcessesAt", () => {
-  it.effect("runs the given ps with the listing's arguments and only LC_ALL=C", () =>
-    withTemporaryDirectory(passesArgumentsAndEnvironment), listingMillis,
+  it.effect(
+    "runs the given ps with the listing's arguments and only LC_ALL=C",
+    () => withTemporaryDirectory(passesArgumentsAndEnvironment),
+    listingMillis,
   )
-  it.effect("fails, with stderr, when ps exits non-zero", () =>
-    withTemporaryDirectory(failsOnNonZeroExit), listingMillis)
-  it.effect("fails when ps cannot be started", () => withTemporaryDirectory(failsWhenMissing), listingMillis)
+  it.effect(
+    "fails, with stderr, when ps exits non-zero",
+    () => withTemporaryDirectory(failsOnNonZeroExit),
+    listingMillis,
+  )
+  it.effect(
+    "fails when ps cannot be started",
+    () => withTemporaryDirectory(failsWhenMissing),
+    listingMillis,
+  )
 })

@@ -51,7 +51,8 @@ export const normalizedPathKey: PathKey = composed
  * git's ASCII comparison folds and those pairs of Unicode case folding,
  * so it can only refuse more often.
  */
-export const caseFoldedPathKey: PathKey = (path) => composed(String.toLowerCase(String.toUpperCase(composed(path))))
+export const caseFoldedPathKey: PathKey = (path) =>
+  composed(String.toLowerCase(String.toUpperCase(composed(path))))
 
 /** The name of a directory's ignore file. */
 const ignoreFileName = ".gitignore"
@@ -60,21 +61,32 @@ const ignoreFileName = ".gitignore"
 const pathSeparator = "/"
 
 /** A path's last component. */
-const baseName = (path: string): string => Option.getOrElse(Arr.last(String.split(path, pathSeparator)), () => path)
+const baseName = (path: string): string =>
+  Option.getOrElse(Arr.last(String.split(path, pathSeparator)), () => path)
 
 /** Whether `path` names an ignore file under `key`. */
-const isIgnoreFile = (path: string, key: PathKey): boolean => key(baseName(path)) === key(ignoreFileName)
+const isIgnoreFile = (path: string, key: PathKey): boolean =>
+  key(baseName(path)) === key(ignoreFileName)
 
 /** Whether two entries are the same object at the same mode and exactly the same path. */
 const sameEntry = (left: TreeEntry, right: TreeEntry): boolean =>
-  left.path === right.path && left.mode === right.mode && left.object === right.object
+  left.path === right.path &&
+  left.mode === right.mode &&
+  left.object === right.object
 
 /** The entry of `entries` whose path is `path` under `key`, if any. */
-const entryAt = (entries: ReadonlyArray<TreeEntry>, path: string, key: PathKey): Option.Option<TreeEntry> =>
+const entryAt = (
+  entries: ReadonlyArray<TreeEntry>,
+  path: string,
+  key: PathKey,
+): Option.Option<TreeEntry> =>
   Arr.findFirst(entries, (entry) => key(entry.path) === key(path))
 
 /** The paths of the ignore files of `entries` under `key`, in their order. */
-const ignoreFilePaths = (entries: ReadonlyArray<TreeEntry>, key: PathKey): ReadonlyArray<string> =>
+const ignoreFilePaths = (
+  entries: ReadonlyArray<TreeEntry>,
+  key: PathKey,
+): ReadonlyArray<string> =>
   Arr.filter(
     Arr.map(entries, (entry) => entry.path),
     (path) => isIgnoreFile(path, key),
@@ -84,7 +96,11 @@ const ignoreFilePaths = (entries: ReadonlyArray<TreeEntry>, key: PathKey): Reado
  * The paths of the ignore files of `from` that `to` does not hold as the
  * same object at the same mode at exactly the same path.
  */
-const unmatchedIgnoreFiles = (from: ReadonlyArray<TreeEntry>, to: ReadonlyArray<TreeEntry>, key: PathKey): ReadonlyArray<string> =>
+const unmatchedIgnoreFiles = (
+  from: ReadonlyArray<TreeEntry>,
+  to: ReadonlyArray<TreeEntry>,
+  key: PathKey,
+): ReadonlyArray<string> =>
   Arr.map(
     Arr.filter(
       Arr.filter(from, (entry) => isIgnoreFile(entry.path, key)),
@@ -109,7 +125,12 @@ export const differingIgnoreFiles = (
   target: ReadonlyArray<TreeEntry>,
   key: PathKey,
 ): ReadonlyArray<string> =>
-  Arr.dedupe(Arr.appendAll(unmatchedIgnoreFiles(current, target, key), unmatchedIgnoreFiles(target, current, key)))
+  Arr.dedupe(
+    Arr.appendAll(
+      unmatchedIgnoreFiles(current, target, key),
+      unmatchedIgnoreFiles(target, current, key),
+    ),
+  )
 
 /**
  * The `.gitignore` paths of `current` or of `target` that share their key
@@ -123,12 +144,18 @@ export const ambiguousIgnoreFiles = (
   current: ReadonlyArray<TreeEntry>,
   target: ReadonlyArray<TreeEntry>,
   key: PathKey,
-): ReadonlyArray<string> => Arr.dedupe(Arr.appendAll(ambiguousIn(current, key), ambiguousIn(target, key)))
+): ReadonlyArray<string> =>
+  Arr.dedupe(Arr.appendAll(ambiguousIn(current, key), ambiguousIn(target, key)))
 
 /** The ignore file paths of `entries` whose key another, distinct ignore file path there shares. */
-const ambiguousIn = (entries: ReadonlyArray<TreeEntry>, key: PathKey): ReadonlyArray<string> => {
+const ambiguousIn = (
+  entries: ReadonlyArray<TreeEntry>,
+  key: PathKey,
+): ReadonlyArray<string> => {
   const paths = ignoreFilePaths(entries, key)
-  return Arr.filter(paths, (path) => Arr.some(paths, (other) => other !== path && key(other) === key(path)))
+  return Arr.filter(paths, (path) =>
+    Arr.some(paths, (other) => other !== path && key(other) === key(path)),
+  )
 }
 
 /**
@@ -136,12 +163,18 @@ const ambiguousIn = (entries: ReadonlyArray<TreeEntry>, key: PathKey): ReadonlyA
  * such a file is in no snapshot, so {@link differingIgnoreFiles} cannot
  * see it.
  */
-export const selfIgnoredIgnoreFiles = (ignored: ReadonlyArray<string>, key: PathKey): ReadonlyArray<string> =>
+export const selfIgnoredIgnoreFiles = (
+  ignored: ReadonlyArray<string>,
+  key: PathKey,
+): ReadonlyArray<string> =>
   Arr.filter(ignored, (path) => isIgnoreFile(path, key))
 
 /** The proper ancestors of `path`: `a` and `a/b` for `a/b/c`. */
 const properAncestors = (path: string): ReadonlyArray<string> =>
-  Arr.dropRight(Arr.drop(Arr.scan(String.split(path, pathSeparator), "", joinedPath), 1), 1)
+  Arr.dropRight(
+    Arr.drop(Arr.scan(String.split(path, pathSeparator), "", joinedPath), 1),
+    1,
+  )
 
 /** `prefix` with one more component; the first component alone when `prefix` is empty. */
 const joinedPath = (prefix: string, part: string): string =>
@@ -165,7 +198,9 @@ export const collidingIgnoredFiles = (
     ignored,
     (path) =>
       Option.isSome(entryAt(target, path, key)) ||
-      Arr.some(properAncestors(path), (ancestor) => Arr.some(target, (entry) => isFileAt(entry, ancestor, key))),
+      Arr.some(properAncestors(path), (ancestor) =>
+        Arr.some(target, (entry) => isFileAt(entry, ancestor, key)),
+      ),
   )
 
 /**

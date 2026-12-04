@@ -51,7 +51,12 @@ const nameOf = (statement: ts.Statement): string => {
 
 // Exported declarations without TSDoc, as "name" strings.
 export const undocumented = (text: string): ReadonlyArray<string> => {
-  const file = ts.createSourceFile("module.ts", text, ts.ScriptTarget.ES2022, true)
+  const file = ts.createSourceFile(
+    "module.ts",
+    text,
+    ts.ScriptTarget.ES2022,
+    true,
+  )
   return file.statements
     .filter((s) => isExported(s) && !ts.isExportDeclaration(s))
     .filter((s) => !hasTsDoc(s, text))
@@ -61,17 +66,24 @@ export const undocumented = (text: string): ReadonlyArray<string> => {
 const exportedCount = (text: string): number =>
   ts
     .createSourceFile("module.ts", text, ts.ScriptTarget.ES2022, true)
-    .statements.filter((s) => isExported(s) && !ts.isExportDeclaration(s)).length
+    .statements.filter((s) => isExported(s) && !ts.isExportDeclaration(s))
+    .length
 
 describe("TSDoc on every export in src/", () => {
   it("checks a real number of exports (scan minimum)", () => {
-    const total = Object.values(sources).reduce((n, t) => n + exportedCount(t), 0)
+    const total = Object.values(sources).reduce(
+      (n, t) => n + exportedCount(t),
+      0,
+    )
     expect(total).toBeGreaterThanOrEqual(60)
   })
 
-  it.each(Object.entries(sources))("%s documents every export", (_path, text) => {
-    expect(undocumented(text)).toEqual([])
-  })
+  it.each(Object.entries(sources))(
+    "%s documents every export",
+    (_path, text) => {
+      expect(undocumented(text)).toEqual([])
+    },
+  )
 })
 
 describe("TSDoc gate must-fail cases", () => {
@@ -80,7 +92,11 @@ describe("TSDoc gate must-fail cases", () => {
     ["a line comment", "// a\nexport const a = 1", ["a"]],
     ["a plain block comment", "/* a */\nexport const a = 1", ["a"]],
     ["an undocumented class", "export class C {}", ["C"]],
-    ["an undocumented interface", "export interface I { readonly x: number }", ["I"]],
+    [
+      "an undocumented interface",
+      "export interface I { readonly x: number }",
+      ["I"],
+    ],
   ])("flags %s", (_name, text, expected) => {
     expect(undocumented(text)).toEqual(expected)
   })

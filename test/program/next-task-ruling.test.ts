@@ -7,7 +7,13 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option, Schema } from "effect"
 import { BackUpToOpen } from "../../src/domain/events.ts"
-import { JudgedCommand, NextAllowed, NextRefused, NextSummary, NextVerdict } from "../../src/domain/next.ts"
+import {
+  JudgedCommand,
+  NextAllowed,
+  NextRefused,
+  NextSummary,
+  NextVerdict,
+} from "../../src/domain/next.ts"
 import { RestoreIncomplete } from "../../src/domain/restore.ts"
 import { AddTaskRuling, TaskReview } from "../../src/domain/session.ts"
 import { NextReportJson, renderNext } from "../../src/format/next.ts"
@@ -20,18 +26,31 @@ import { append, failureHold, opened } from "./session-steps.ts"
 
 /** `next`'s summary over the harness. */
 const summaryOf = (harness: Harness) =>
-  Effect.flatMap(next({ status: harness.status, stateDir: harness.dir, present: regularFilePresent }), (report) =>
-    Effect.fromOption(Option.liftPredicate(report, Schema.is(NextSummary))),
+  Effect.flatMap(
+    next({
+      status: harness.status,
+      stateDir: harness.dir,
+      present: regularFilePresent,
+    }),
+    (report) =>
+      Effect.fromOption(Option.liftPredicate(report, Schema.is(NextSummary))),
   )
 
 /** The verdict of the ruling's line, and whether it comes right after `task review`'s. */
 const rulingLine = (summary: NextSummary) => {
   const judged = Arr.filter(summary.lines, Schema.is(JudgedCommand))
-  const index = Arr.findFirstIndex(judged, (line) => Schema.is(AddTaskRuling)(line.command))
+  const index = Arr.findFirstIndex(judged, (line) =>
+    Schema.is(AddTaskRuling)(line.command),
+  )
   const before = Option.flatMap(index, (at) => Arr.get(judged, at - 1))
   return {
-    verdict: Option.map(Option.flatMap(index, (at) => Arr.get(judged, at)), (line) => line.verdict),
-    afterTaskReview: Option.exists(before, (line) => Schema.is(TaskReview)(line.command)),
+    verdict: Option.map(
+      Option.flatMap(index, (at) => Arr.get(judged, at)),
+      (line) => line.verdict,
+    ),
+    afterTaskReview: Option.exists(before, (line) =>
+      Schema.is(TaskReview)(line.command),
+    ),
   }
 }
 
@@ -59,47 +78,93 @@ const EncodedTaskReviewLine = Schema.Struct({
  */
 const jsonAdjacentWith = (summary: NextSummary, verdict: NextVerdict) =>
   Effect.gen(function* () {
-    const parsed: unknown = JSON.parse(JSON.stringify(yield* Schema.encodeUnknownEffect(NextReportJson)(summary)))
+    const parsed: unknown = JSON.parse(
+      JSON.stringify(
+        yield* Schema.encodeUnknownEffect(NextReportJson)(summary),
+      ),
+    )
     const { lines } = yield* Schema.decodeUnknownEffect(EncodedLines)(parsed)
-    const at = yield* Effect.fromOption(Arr.findFirstIndex(lines, Schema.is(EncodedRulingLine)))
-    expect(Option.exists(Arr.get(lines, at - 1), Schema.is(EncodedTaskReviewLine))).toBe(true)
-    const ruling = yield* Schema.decodeUnknownEffect(EncodedRulingLine)(Option.getOrUndefined(Arr.get(lines, at)))
-    expect(ruling.verdict).toEqual(yield* Schema.encodeUnknownEffect(Schema.toCodecJson(NextVerdict))(verdict))
+    const at = yield* Effect.fromOption(
+      Arr.findFirstIndex(lines, Schema.is(EncodedRulingLine)),
+    )
+    expect(
+      Option.exists(Arr.get(lines, at - 1), Schema.is(EncodedTaskReviewLine)),
+    ).toBe(true)
+    const ruling = yield* Schema.decodeUnknownEffect(EncodedRulingLine)(
+      Option.getOrUndefined(Arr.get(lines, at)),
+    )
+    expect(ruling.verdict).toEqual(
+      yield* Schema.encodeUnknownEffect(Schema.toCodecJson(NextVerdict))(
+        verdict,
+      ),
+    )
   })
 
-const allowedAfterTaskReview = (setup: (harness: Harness) => Effect.Effect<unknown, unknown>) => (harness: Harness) =>
-  Effect.gen(function* () {
-    yield* setup(harness)
-    const summary = yield* summaryOf(harness)
-    expect(rulingLine(summary)).toEqual({ verdict: Option.some(new NextAllowed()), afterTaskReview: true })
-    expect(renderNext(summary)).toContain("\ntask review <task file>: ")
-    expect(renderNext(summary)).toMatch(/\ntask review <task file>: [^\n]*\ntask ruling add --task <task file>: allowed\n/)
-    yield* jsonAdjacentWith(summary, new NextAllowed())
-  })
+const allowedAfterTaskReview =
+  (setup: (harness: Harness) => Effect.Effect<unknown, unknown>) =>
+  (harness: Harness) =>
+    Effect.gen(function* () {
+      yield* setup(harness)
+      const summary = yield* summaryOf(harness)
+      expect(rulingLine(summary)).toEqual({
+        verdict: Option.some(new NextAllowed()),
+        afterTaskReview: true,
+      })
+      expect(renderNext(summary)).toContain("\ntask review <task file>: ")
+      expect(renderNext(summary)).toMatch(
+        /\ntask review <task file>: [^\n]*\ntask ruling add --task <task file>: allowed\n/,
+      )
+      yield* jsonAdjacentWith(summary, new NextAllowed())
+    })
 
 const refusedUnderRestore = (harness: Harness) =>
   Effect.gen(function* () {
     yield* opened(harness)
     yield* implement(harness.context, { waive: false })
-    harness.restorerScript.results = [new RestoreIncomplete({ paths: ["greeting.txt"], messages: ["busy"] })]
-    yield* Effect.exit(backUp(harness.context, { target: new BackUpToOpen(), keepCount: true, note: "Back.", attest: true }))
+    harness.restorerScript.results = [
+      new RestoreIncomplete({ paths: ["greeting.txt"], messages: ["busy"] }),
+    ]
+    yield* Effect.exit(
+      backUp(harness.context, {
+        target: new BackUpToOpen(),
+        keepCount: true,
+        note: "Back.",
+        attest: true,
+      }),
+    )
     const summary = yield* summaryOf(harness)
     const refused = new NextRefused({ refusals: ["RestoreHeld"] })
-    expect(rulingLine(summary)).toEqual({ verdict: Option.some(refused), afterTaskReview: true })
-    expect(renderNext(summary)).toContain("\ntask ruling add --task <task file>: refused (RestoreHeld)\n")
+    expect(rulingLine(summary)).toEqual({
+      verdict: Option.some(refused),
+      afterTaskReview: true,
+    })
+    expect(renderNext(summary)).toContain(
+      "\ntask ruling add --task <task file>: refused (RestoreHeld)\n",
+    )
     yield* jsonAdjacentWith(summary, refused)
   })
 
 describe("next and task ruling add", () => {
-  it.effect("lists it right after task review and allows it with no session", () =>
-    withHarness({}, allowedAfterTaskReview(() => Effect.void)),
+  it.effect(
+    "lists it right after task review and allows it with no session",
+    () =>
+      withHarness(
+        {},
+        allowedAfterTaskReview(() => Effect.void),
+      ),
   )
-  it.effect("allows it with a session open", () => withHarness({}, allowedAfterTaskReview(opened)))
-  it.effect("allows it with an unhealthy worktree, a mismatched pin and a hold that is not a restore", () =>
-    withHarness(
-      { worktreePasses: false, installed: "0.0.1 (Claude Code)" },
-      allowedAfterTaskReview((harness) => append(harness, [failureHold])),
-    ),
+  it.effect("allows it with a session open", () =>
+    withHarness({}, allowedAfterTaskReview(opened)),
   )
-  it.effect("refuses it under a held restore, naming the restore", () => withHarness({}, refusedUnderRestore))
+  it.effect(
+    "allows it with an unhealthy worktree, a mismatched pin and a hold that is not a restore",
+    () =>
+      withHarness(
+        { worktreePasses: false, installed: "0.0.1 (Claude Code)" },
+        allowedAfterTaskReview((harness) => append(harness, [failureHold])),
+      ),
+  )
+  it.effect("refuses it under a held restore, naming the restore", () =>
+    withHarness({}, refusedUnderRestore),
+  )
 })

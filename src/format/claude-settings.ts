@@ -39,9 +39,12 @@ import { checkCommandsRefusal } from "./check-command.ts"
  * `-` and `/`, which a permission rule or a sandbox path could read as
  * syntax (a glob, a space, a parenthesis, a backslash, a line break).
  */
-export class ProfilePathUnsafe extends Schema.TaggedError<ProfilePathUnsafe>()("ProfilePathUnsafe", {
-  path: Schema.String,
-}) {}
+export class ProfilePathUnsafe extends Schema.TaggedError<ProfilePathUnsafe>()(
+  "ProfilePathUnsafe",
+  {
+    path: Schema.String,
+  },
+) {}
 
 /**
  * A check command the template will not allow: one the configuration
@@ -49,9 +52,12 @@ export class ProfilePathUnsafe extends Schema.TaggedError<ProfilePathUnsafe>()("
  * this is the profile's second guard (owner ruling of 2026-11-24). A
  * launch stopped by it is a refusal and expires armed waivers.
  */
-export class CheckCommandRefused extends Schema.TaggedError<CheckCommandRefused>()("CheckCommandRefused", {
-  command: Schema.String,
-}) {}
+export class CheckCommandRefused extends Schema.TaggedError<CheckCommandRefused>()(
+  "CheckCommandRefused",
+  {
+    command: Schema.String,
+  },
+) {}
 
 /** The indent of the settings file's JSON, in spaces. */
 const jsonIndent = 2
@@ -92,21 +98,29 @@ export const claudeEditingSettings = (
   identity: RecordedGitIdentity,
   checkCommands: ReadonlyArray<string>,
 ): Result.Result<string, ProfilePathUnsafe | CheckCommandRefused> =>
-  Option.match(Arr.findFirst([identity.path, identity.gitDir, identity.commonDir], isUnsafe), {
-    onNone: () =>
-      Option.match(checkCommandsRefusal(checkCommands), {
-        onNone: () =>
-          Result.succeed(settingsText(profileFor(identity, checkCommands))),
-        onSome: ({ command }) => Result.fail(new CheckCommandRefused({ command })),
-      }),
-    onSome: (path) => Result.fail(new ProfilePathUnsafe({ path })),
-  })
+  Option.match(
+    Arr.findFirst(
+      [identity.path, identity.gitDir, identity.commonDir],
+      isUnsafe,
+    ),
+    {
+      onNone: () =>
+        Option.match(checkCommandsRefusal(checkCommands), {
+          onNone: () =>
+            Result.succeed(settingsText(profileFor(identity, checkCommands))),
+          onSome: ({ command }) =>
+            Result.fail(new CheckCommandRefused({ command })),
+        }),
+      onSome: (path) => Result.fail(new ProfilePathUnsafe({ path })),
+    },
+  )
 
 /** Whether the template refuses to bind `path`; see {@link ProfilePathUnsafe}. */
 const isUnsafe = (path: string): boolean => !plainAbsolutePath.test(path)
 
 /** The settings file's text for a profile value: JSON indented by two spaces, with a final newline. */
-export const settingsText = (profile: unknown): string => `${Formatter.formatJson(profile, { space: jsonIndent })}\n`
+export const settingsText = (profile: unknown): string =>
+  `${Formatter.formatJson(profile, { space: jsonIndent })}\n`
 
 /**
  * The template's value for one recorded worktree. The sandbox denies
@@ -118,7 +132,10 @@ export const settingsText = (profile: unknown): string => `${Formatter.formatJso
  * The profile with test commands extends this value
  * (claude-test-settings.ts; dogfood-11 ruling 5).
  */
-export const profileFor = ({ path: worktree, gitDir, commonDir }: RecordedGitIdentity, checkCommands: ReadonlyArray<string>) => ({
+export const profileFor = (
+  { path: worktree, gitDir, commonDir }: RecordedGitIdentity,
+  checkCommands: ReadonlyArray<string>,
+) => ({
   permissions: {
     defaultMode: "dontAsk",
     disableBypassPermissionsMode: "disable",
@@ -142,7 +159,12 @@ export const profileFor = ({ path: worktree, gitDir, commonDir }: RecordedGitIde
     allowUnsandboxedCommands: false,
     autoAllowBashIfSandboxed: false,
     filesystem: {
-      denyWrite: [`${worktree}/.git`, ...Arr.map(protectedNames, topLevelPathIn(worktree)), commonDir, gitDir],
+      denyWrite: [
+        `${worktree}/.git`,
+        ...Arr.map(protectedNames, topLevelPathIn(worktree)),
+        commonDir,
+        gitDir,
+      ],
     },
     network: { allowedDomains: [] },
   },
@@ -152,16 +174,23 @@ export const profileFor = ({ path: worktree, gitDir, commonDir }: RecordedGitIde
 
 /** The deny rule for a protected name at any depth: a directory's contents, or the file itself. */
 const protectedRuleIn = (worktree: string) => (name: string) =>
-  isProtectedDirectory(name) ? `Edit(/${worktree}/**/${name}/**)` : `Edit(/${worktree}/**/${name})`
+  isProtectedDirectory(name)
+    ? `Edit(/${worktree}/**/${name}/**)`
+    : `Edit(/${worktree}/**/${name})`
 
 /** A protected name's path at the worktree's top level, for the sandbox's write denials. */
-const topLevelPathIn = (worktree: string) => (name: string) => `${worktree}/${name}`
+const topLevelPathIn = (worktree: string) => (name: string) =>
+  `${worktree}/${name}`
 
 /** The protected names that are directories, whose contents the rule covers. */
-const isProtectedDirectory = (name: string) => name === ".claude" || name === ".codex"
+const isProtectedDirectory = (name: string) =>
+  name === ".claude" || name === ".codex"
 
 /** A check command's one Bash rule, exactly as written: no `<command> *` form. */
 const exactRule = (command: string) => `Bash(${command})`
 
 /** A command's two Bash rules: the bare command and the command with arguments. */
-const bareAndWithArguments = (command: string) => [`Bash(${command})`, `Bash(${command} *)`]
+const bareAndWithArguments = (command: string) => [
+  `Bash(${command})`,
+  `Bash(${command} *)`,
+]

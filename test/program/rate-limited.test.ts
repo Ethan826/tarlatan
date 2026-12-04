@@ -23,8 +23,19 @@ import { backUp } from "../../src/program/back-up.ts"
 import { status } from "../../src/program/status.ts"
 import type { ClientScript } from "../fixtures/clients/fake-client.ts"
 import { claudeUsageLimit } from "../fixtures/clients/claude-usage-limit.ts"
-import { afterFindings, afterImplement, corrected, eventsWhere, implemented } from "./handoff-steps.ts"
-import { eventsOf, type Harness, repositoryHarnessMillis, withHarness } from "./session-harness.ts"
+import {
+  afterFindings,
+  afterImplement,
+  corrected,
+  eventsWhere,
+  implemented,
+} from "./handoff-steps.ts"
+import {
+  eventsOf,
+  type Harness,
+  repositoryHarnessMillis,
+  withHarness,
+} from "./session-harness.ts"
 import { append, opened, tranche } from "./session-steps.ts"
 
 /** The text the implementer leaves in `greeting.txt`, which the review was handed. */
@@ -39,25 +50,35 @@ const cutOffCorrector: ClientScript = {
 }
 
 /** The text of `greeting.txt` in the worktree. */
-const greeting = (harness: Harness) => readFileSync(`${harness.worktree.path}/greeting.txt`, "utf8")
+const greeting = (harness: Harness) =>
+  readFileSync(`${harness.worktree.path}/greeting.txt`, "utf8")
 
 /** The `index`th attempt launched in `role`, from 0; the test fails when there is none. */
 const launchedAt = (harness: Harness, role: Role, index: number) =>
   Effect.flatMap(eventsWhere(harness, Schema.is(Intended)), (intents) =>
-    Effect.fromOption(Arr.get(Arr.filter(intents, (intent) => intent.step.role === role), index)),
+    Effect.fromOption(
+      Arr.get(
+        Arr.filter(intents, (intent) => intent.step.role === role),
+        index,
+      ),
+    ),
   )
 
 /** The open session's facts now; the test fails when none is open. */
 const sessionNow = (harness: Harness) =>
-  Effect.flatMap(eventsOf(harness), (events): Effect.Effect<OpenSession, unknown> =>
-    Effect.fromOption(openSessionOf(foldSession(events).state)),
+  Effect.flatMap(
+    eventsOf(harness),
+    (events): Effect.Effect<OpenSession, unknown> =>
+      Effect.fromOption(openSessionOf(foldSession(events).state)),
   )
 
 const implementationCutOff = (harness: Harness) =>
   Effect.gen(function* () {
     yield* opened(harness)
     const recorded = yield* implemented(harness, claudeUsageLimit)
-    expect(recorded.outcome).toEqual(new RateLimited({ windows: [Windows.FiveHour] }))
+    expect(recorded.outcome).toEqual(
+      new RateLimited({ windows: [Windows.FiveHour] }),
+    )
     const implementation = yield* launchedAt(harness, Roles.Implementer, 0)
     expect((yield* status(harness.status)).rateLimited).toEqual(
       Option.some({
@@ -88,7 +109,9 @@ const reviewCutOff = (harness: Harness) =>
       }),
       new Finished({
         opId: cutOffReviewId,
-        outcome: new RateLimited({ windows: [Windows.FiveHour, Windows.Weekly] }),
+        outcome: new RateLimited({
+          windows: [Windows.FiveHour, Windows.Weekly],
+        }),
         endedAt: 1,
       }),
     ])
@@ -109,7 +132,9 @@ const correctionCutOff = (harness: Harness) =>
     yield* afterFindings(harness)
     expect((yield* status(harness.status)).rateLimited).toEqual(Option.none())
     const recorded = yield* corrected(harness, cutOffCorrector)
-    expect(recorded.outcome).toEqual(new RateLimited({ windows: [Windows.FiveHour] }))
+    expect(recorded.outcome).toEqual(
+      new RateLimited({ windows: [Windows.FiveHour] }),
+    )
     expect((yield* sessionNow(harness)).corrections).toBe(1)
     const review = yield* launchedAt(harness, Roles.Reviewer, 0)
     const correction = yield* launchedAt(harness, Roles.Corrector, 0)
@@ -125,7 +150,11 @@ const correctionCutOff = (harness: Harness) =>
   })
 
 /** The owner's back-up to `review`, as status named it, with `--keep-count` when `keepCount`. */
-const backedUpToReview = (harness: Harness, review: Intended, keepCount: boolean) =>
+const backedUpToReview = (
+  harness: Harness,
+  review: Intended,
+  keepCount: boolean,
+) =>
   backUp(harness.context, {
     target: new BackUpToAttempt({ opId: review.opId }),
     keepCount,

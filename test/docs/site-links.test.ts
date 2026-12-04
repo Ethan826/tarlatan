@@ -35,7 +35,8 @@ const apiDirectory = "api"
 const indexPage = "index.html"
 
 /** Whether `path` is a directory, following symbolic links. */
-const isDirectory = (path: string): boolean => statSync(path, { bigint: false }).isDirectory()
+const isDirectory = (path: string): boolean =>
+  statSync(path, { bigint: false }).isDirectory()
 
 /** Every file under `relativeDir` of web/, as paths relative to web/. */
 const filesUnder = (relativeDir: string): ReadonlyArray<string> =>
@@ -46,7 +47,10 @@ const filesUnder = (relativeDir: string): ReadonlyArray<string> =>
 
 /** The top-level pages, web/*.html. */
 const pageNames = (): ReadonlyArray<string> =>
-  Arr.filter(readdirSync(webRoot), (name) => name.endsWith(".html") && !isDirectory(`${webRoot}/${name}`))
+  Arr.filter(
+    readdirSync(webRoot),
+    (name) => name.endsWith(".html") && !isDirectory(`${webRoot}/${name}`),
+  )
 
 /** Every `href` and `src` value on the page's elements, in document order, read by the parser. */
 export const linksIn = (html: string): ReadonlyArray<string> => {
@@ -54,7 +58,12 @@ export const linksIn = (html: string): ReadonlyArray<string> => {
   new HTMLRewriter()
     .on("[href], [src]", {
       element: (element) => {
-        found.push(...Arr.filter([element.getAttribute("href"), element.getAttribute("src")], (value) => value !== null))
+        found.push(
+          ...Arr.filter(
+            [element.getAttribute("href"), element.getAttribute("src")],
+            (value) => value !== null,
+          ),
+        )
       },
     })
     .transform(html)
@@ -63,16 +72,24 @@ export const linksIn = (html: string): ReadonlyArray<string> => {
 
 /** Whether a link leaves the site: it has a scheme, names a host, or only names a fragment of this page. */
 const isExternalOrFragment = (link: string): boolean =>
-  /^[a-z][a-z0-9+.-]*:/i.test(link) || link.startsWith("//") || link.startsWith("#") || String.isEmpty(link)
+  /^[a-z][a-z0-9+.-]*:/i.test(link) ||
+  link.startsWith("//") ||
+  link.startsWith("#") ||
+  String.isEmpty(link)
 
 /** The path part of a link, without its query or fragment. */
 const pathPart = (link: string): string => link.replace(/[?#].*$/, "")
 
 /** One step of normalizing a path: `.` is dropped, `..` removes a segment, or stays when there is none. */
-const step = (segments: ReadonlyArray<string>, segment: string): ReadonlyArray<string> =>
+const step = (
+  segments: ReadonlyArray<string>,
+  segment: string,
+): ReadonlyArray<string> =>
   segment === "." || String.isEmpty(segment)
     ? segments
-    : segment === ".." && Arr.isReadonlyArrayNonEmpty(segments) && Arr.lastNonEmpty(segments) !== ".."
+    : segment === ".." &&
+        Arr.isReadonlyArrayNonEmpty(segments) &&
+        Arr.lastNonEmpty(segments) !== ".."
       ? Arr.initNonEmpty(segments)
       : [...segments, segment]
 
@@ -84,8 +101,11 @@ const step = (segments: ReadonlyArray<string>, segment: string): ReadonlyArray<s
 export const targetOf = (link: string): Option.Option<string> => {
   if (isExternalOrFragment(link)) return Option.none()
   const path = pathPart(link)
-  const named = path.endsWith("/") || String.isEmpty(path) ? `${path}${indexPage}` : path
-  return Option.some(Arr.reduce(named.split("/"), Arr.empty<string>(), step).join("/"))
+  const named =
+    path.endsWith("/") || String.isEmpty(path) ? `${path}${indexPage}` : path
+  return Option.some(
+    Arr.reduce(named.split("/"), Arr.empty<string>(), step).join("/"),
+  )
 }
 
 /** Whether a target is a file in web/ or lies under the API reference. */
@@ -93,13 +113,21 @@ const isPresent = (target: string, present: ReadonlyArray<string>): boolean =>
   present.includes(target) || target.startsWith(`${apiDirectory}/`)
 
 /** Each relative link on the page whose target is not present, as `page: link`. */
-export const brokenLinks = (page: string, html: string, present: ReadonlyArray<string>): ReadonlyArray<string> =>
+export const brokenLinks = (
+  page: string,
+  html: string,
+  present: ReadonlyArray<string>,
+): ReadonlyArray<string> =>
   Arr.filter(linksIn(html), (link) =>
-    Option.match(targetOf(link), { onNone: () => false, onSome: (target) => !isPresent(target, present) }),
+    Option.match(targetOf(link), {
+      onNone: () => false,
+      onSome: (target) => !isPresent(target, present),
+    }),
   ).map((link) => `${page}: ${link}`)
 
 /** How many links on the page are relative, so checked. */
-const relativeCount = (html: string): number => Arr.filter(linksIn(html), (link) => Option.isSome(targetOf(link))).length
+const relativeCount = (html: string): number =>
+  Arr.filter(linksIn(html), (link) => Option.isSome(targetOf(link))).length
 
 describe("website links", () => {
   it("reads the real pages, and never passes on an empty page list", () => {
@@ -111,21 +139,38 @@ describe("website links", () => {
   it("every relative link and image in web/*.html names a file in web/ or a path under api/", () => {
     const present = filesUnder("")
     const pages = pageNames()
-    const scanned = Arr.reduce(pages, 0, (total, page) => total + relativeCount(readFileSync(`${webRoot}/${page}`, "utf8")))
+    const scanned = Arr.reduce(
+      pages,
+      0,
+      (total, page) =>
+        total + relativeCount(readFileSync(`${webRoot}/${page}`, "utf8")),
+    )
     expect(scanned).toBeGreaterThanOrEqual(3)
-    expect(Arr.flatMap(pages, (page) => brokenLinks(page, readFileSync(`${webRoot}/${page}`, "utf8"), present))).toEqual([])
+    expect(
+      Arr.flatMap(pages, (page) =>
+        brokenLinks(page, readFileSync(`${webRoot}/${page}`, "utf8"), present),
+      ),
+    ).toEqual([])
   })
 })
 
 describe("the link check detects what it covers", () => {
-  const present = ["index.html", "style.css", "art/tarlatan.png", "guide/index.html"]
-  const page = (body: string): string => `<!doctype html><html><head><link rel="stylesheet" href="style.css"></head><body>${body}</body></html>`
+  const present = [
+    "index.html",
+    "style.css",
+    "art/tarlatan.png",
+    "guide/index.html",
+  ]
+  const page = (body: string): string =>
+    `<!doctype html><html><head><link rel="stylesheet" href="style.css"></head><body>${body}</body></html>`
 
   it("passes present files, api/ paths, external links and fragments", () => {
     expect(
       brokenLinks(
         "index.html",
-        page('<img src="art/tarlatan.png" alt=""><a href="api/">a</a><a href="api/modules.html#x">b</a><a href="https://example.org/x">c</a><a href="#how">d</a><a href="mailto:a@example.org">e</a><a href="./guide/?q=1">f</a>'),
+        page(
+          '<img src="art/tarlatan.png" alt=""><a href="api/">a</a><a href="api/modules.html#x">b</a><a href="https://example.org/x">c</a><a href="#how">d</a><a href="mailto:a@example.org">e</a><a href="./guide/?q=1">f</a>',
+        ),
         present,
       ),
     ).toEqual([])
@@ -135,14 +180,26 @@ describe("the link check detects what it covers", () => {
     expect(
       brokenLinks(
         "index.html",
-        page('<a href="missing.html">a</a><img src="art/gone.png" alt=""><a href="../README.md">b</a><a href="art/">c</a><script src="app.js"></script>'),
+        page(
+          '<a href="missing.html">a</a><img src="art/gone.png" alt=""><a href="../README.md">b</a><a href="art/">c</a><script src="app.js"></script>',
+        ),
         present,
       ),
-    ).toEqual(["index.html: missing.html", "index.html: art/gone.png", "index.html: ../README.md", "index.html: art/", "index.html: app.js"])
+    ).toEqual([
+      "index.html: missing.html",
+      "index.html: art/gone.png",
+      "index.html: ../README.md",
+      "index.html: art/",
+      "index.html: app.js",
+    ])
   })
 
   it("reads attributes, not text: a link in a comment or a script is not one", () => {
-    expect(linksIn('<!-- <a href="gone.html"> --><script>const s = "<img src=gone.png>"</script><p>href="gone.css"</p>')).toEqual([])
+    expect(
+      linksIn(
+        '<!-- <a href="gone.html"> --><script>const s = "<img src=gone.png>"</script><p>href="gone.css"</p>',
+      ),
+    ).toEqual([])
   })
 
   it("resolves dot segments", () => {

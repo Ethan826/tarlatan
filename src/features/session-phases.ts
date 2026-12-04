@@ -30,7 +30,9 @@ export const openSessionOf = (
  * interrupted session. `status` lists them and `next` gives each its
  * `step-ended` line through this one predicate (dogfood-14 owner ruling 1).
  */
-export const incompleteOf = (state: SessionState): ReadonlyArray<SessionAttempt> =>
+export const incompleteOf = (
+  state: SessionState,
+): ReadonlyArray<SessionAttempt> =>
   Match.value(state).pipe(
     Match.tag("AttemptIncomplete", "Interrupted", (open) => open.incomplete),
     Match.orElse(() => []),
@@ -73,7 +75,8 @@ export const awaitsClose = (state: SessionState): boolean =>
   Schema.is(AwaitingHandoff)(state) &&
   state.role === Roles.Reviewer &&
   (Schema.is(Success)(state.outcome) ||
-    (Schema.is(ChangesRequested)(state.outcome) && everyFindingOverruled(state.session, state.opId)))
+    (Schema.is(ChangesRequested)(state.outcome) &&
+      everyFindingOverruled(state.session, state.opId)))
 
 /**
  * A review that asked for changes awaits its handoff and not every one

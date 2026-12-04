@@ -6,7 +6,12 @@ import { type Client, Clients } from "../../src/domain/clients.ts"
 import type { ProjectEvent } from "../../src/domain/events.ts"
 import { Approval, Failure, Quota } from "../../src/domain/holds.ts"
 import { LedgerSeq, Revision, TrancheId } from "../../src/domain/ids.ts"
-import { ChangesRequested, Crashed, Success, Unclassified } from "../../src/domain/outcomes.ts"
+import {
+  ChangesRequested,
+  Crashed,
+  Success,
+  Unclassified,
+} from "../../src/domain/outcomes.ts"
 import { Roles } from "../../src/domain/roles.ts"
 import { CloseKinds, type SessionCommand } from "../../src/domain/session.ts"
 import {
@@ -36,9 +41,20 @@ import {
 } from "./session-fixtures.ts"
 
 export const quota = (provider: Client) =>
-  new Quota({ provider, windows: [], heldMono: Option.none(), ledgerSeq: LedgerSeq.make(1) })
-export const approval = new Approval({ tranche: TrancheId.make("t-1"), revision: Revision.make("a".repeat(40)) })
-export const failure = new Failure({ opId: opId(1), outcome: new Unclassified() })
+  new Quota({
+    provider,
+    windows: [],
+    heldMono: Option.none(),
+    ledgerSeq: LedgerSeq.make(1),
+  })
+export const approval = new Approval({
+  tranche: TrancheId.make("t-1"),
+  revision: Revision.make("a".repeat(40)),
+})
+export const failure = new Failure({
+  opId: opId(1),
+  outcome: new Unclassified(),
+})
 
 /** Every prerequisite met: HEAD is the session's base, the review handed out treeA and the snapshot is treeA. */
 export const good: CommandChecks = {
@@ -71,13 +87,34 @@ export const broken: CommandChecks = {
 export const codex: CommandChecks = { ...good, provider: Clients.Codex }
 
 export const implementing = [opened(), intended(1)]
-export const implemented = [opened(), intended(1), launched(1), finished(1, new Success())]
-export const implementCrashed = [opened(), intended(1), finished(1, new Crashed({ signal: "SIGKILL" }))]
-export const reviewing = [...implemented, approved(1, Roles.Reviewer), intended(2, Roles.Reviewer)]
+export const implemented = [
+  opened(),
+  intended(1),
+  launched(1),
+  finished(1, new Success()),
+]
+export const implementCrashed = [
+  opened(),
+  intended(1),
+  finished(1, new Crashed({ signal: "SIGKILL" })),
+]
+export const reviewing = [
+  ...implemented,
+  approved(1, Roles.Reviewer),
+  intended(2, Roles.Reviewer),
+]
 export const changesAsked = [...reviewing, finished(2, new ChangesRequested())]
 export const reviewClean = [...reviewing, finished(2, new Success())]
-export const reviewUnclassified = [...reviewing, finished(2, new Unclassified())]
-export const corrected = [...changesAsked, approved(2, Roles.Corrector), intended(3, Roles.Corrector), finished(3, new Success())]
+export const reviewUnclassified = [
+  ...reviewing,
+  finished(2, new Unclassified()),
+]
+export const corrected = [
+  ...changesAsked,
+  approved(2, Roles.Corrector),
+  intended(3, Roles.Corrector),
+  finished(3, new Success()),
+]
 export const twiceCorrected = [
   ...corrected,
   approved(3, Roles.Reviewer),
@@ -109,23 +146,34 @@ export const states: Record<string, ReadonlyArray<ProjectEvent>> = {
   rejected: wasRejected,
 }
 
-export const decide = (command: SessionCommand, log: ReadonlyArray<ProjectEvent>, checks: CommandChecks = good) =>
-  allowed(command, foldSession(log).state, checks)
+export const decide = (
+  command: SessionCommand,
+  log: ReadonlyArray<ProjectEvent>,
+  checks: CommandChecks = good,
+) => allowed(command, foldSession(log).state, checks)
 export const ok = new Allowed({ waiverStep: false })
 export const viaWaiver = new Allowed({ waiverStep: true })
 /** The reasons `command` is refused, or none when it is allowed. */
-export const refusals = (command: SessionCommand, log: ReadonlyArray<ProjectEvent>, checks: CommandChecks = good) => {
+export const refusals = (
+  command: SessionCommand,
+  log: ReadonlyArray<ProjectEvent>,
+  checks: CommandChecks = good,
+) => {
   const decision = decide(command, log, checks)
   return Schema.is(Refused)(decision) ? decision.reasons : []
 }
-export const wrongState = (log: ReadonlyArray<ProjectEvent>) => new WrongState({ state: foldSession(log).state })
+export const wrongState = (log: ReadonlyArray<ProjectEvent>) =>
+  new WrongState({ state: foldSession(log).state })
 export const lockNotHeld = new LockNotHeld()
 export const worktreeFailed = new WorktreeCheckFailed()
 export const notAttested = new NotAttested()
 export const snapshotRefused = new SnapshotRefused()
 
 /** The states, by name, in which `command` is allowed with every check met. */
-export const allowedIn = (command: SessionCommand, checks: CommandChecks = good) =>
+export const allowedIn = (
+  command: SessionCommand,
+  checks: CommandChecks = good,
+) =>
   Object.entries(states)
     .filter(([, log]) => Schema.is(Allowed)(decide(command, log, checks)))
     .map(([name]) => name)

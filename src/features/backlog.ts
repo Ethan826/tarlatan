@@ -49,31 +49,48 @@ const implementIntent = (event: ProjectEvent): Option.Option<Intended> =>
     : Option.none()
 
 /** Marks the approval an implement step starts under as used by it. */
-const useFor = (approvals: ReadonlyArray<TrancheApproval>, intent: Intended) => {
+const useFor = (
+  approvals: ReadonlyArray<TrancheApproval>,
+  intent: Intended,
+) => {
   const live = Arr.findFirstIndex(
     approvals,
     (a) => isUnusedFor(intent.tranche)(a) && a.kind === ApprovalKinds.Live,
   )
   const plain = Arr.findFirstIndex(
     approvals,
-    (a) => isUnusedFor(intent.tranche)(a) && a.kind === ApprovalKinds.Pre && !a.stopBefore,
+    (a) =>
+      isUnusedFor(intent.tranche)(a) &&
+      a.kind === ApprovalKinds.Pre &&
+      !a.stopBefore,
   )
-  return Option.match(Option.orElse(live, () => plain), {
-    onNone: () => approvals,
-    onSome: (index) =>
-      Option.getOrElse(
-        Arr.modify(approvals, index, (a) => ({ ...a, usedBy: Option.some(intent.opId) })),
-        () => approvals,
-      ),
-  })
+  return Option.match(
+    Option.orElse(live, () => plain),
+    {
+      onNone: () => approvals,
+      onSome: (index) =>
+        Option.getOrElse(
+          Arr.modify(approvals, index, (a) => ({
+            ...a,
+            usedBy: Option.some(intent.opId),
+          })),
+          () => approvals,
+        ),
+    },
+  )
 }
 
 /** Arms again every approval used by `opId`. */
 const rearmOp = (approvals: ReadonlyArray<TrancheApproval>, opId: OpId) =>
-  Arr.map(approvals, (a) => (Option.contains(a.usedBy, opId) ? { ...a, usedBy: Option.none() } : a))
+  Arr.map(approvals, (a) =>
+    Option.contains(a.usedBy, opId) ? { ...a, usedBy: Option.none() } : a,
+  )
 
 /** Arms again the used approvals of unwound tranches, as plain entries. */
-const rearmTranches = (approvals: ReadonlyArray<TrancheApproval>, tranches: ReadonlyArray<TrancheId>) =>
+const rearmTranches = (
+  approvals: ReadonlyArray<TrancheApproval>,
+  tranches: ReadonlyArray<TrancheId>,
+) =>
   Arr.map(approvals, (a) =>
     Arr.contains(tranches, a.tranche) && Option.isSome(a.usedBy)
       ? { ...a, usedBy: Option.none(), stopBefore: false }
@@ -81,8 +98,14 @@ const rearmTranches = (approvals: ReadonlyArray<TrancheApproval>, tranches: Read
   )
 
 /** Adds an entry, unless the tranche already has an unused entry. */
-const addEntry = (approvals: ReadonlyArray<TrancheApproval>, event: PreApproved) =>
-  Arr.some(approvals, (a) => isUnusedFor(event.tranche)(a) && a.kind === ApprovalKinds.Pre)
+const addEntry = (
+  approvals: ReadonlyArray<TrancheApproval>,
+  event: PreApproved,
+) =>
+  Arr.some(
+    approvals,
+    (a) => isUnusedFor(event.tranche)(a) && a.kind === ApprovalKinds.Pre,
+  )
     ? approvals
     : Arr.append(approvals, {
         tranche: event.tranche,
@@ -95,7 +118,10 @@ const addEntry = (approvals: ReadonlyArray<TrancheApproval>, event: PreApproved)
 /** Adds a live approval, which uses up the tranche's unused entry. */
 const addLive = (approvals: ReadonlyArray<TrancheApproval>, event: Approved) =>
   Arr.append(
-    Arr.filter(approvals, (a) => !(isUnusedFor(event.tranche)(a) && a.kind === ApprovalKinds.Pre)),
+    Arr.filter(
+      approvals,
+      (a) => !(isUnusedFor(event.tranche)(a) && a.kind === ApprovalKinds.Pre),
+    ),
     {
       tranche: event.tranche,
       permits: event.permits,
@@ -111,7 +137,10 @@ const discardedOp = (event: ProjectEvent): Option.Option<OpId> =>
     ? Option.some(event.opId)
     : Option.none()
 
-const step = (approvals: ReadonlyArray<TrancheApproval>, event: ProjectEvent) => {
+const step = (
+  approvals: ReadonlyArray<TrancheApproval>,
+  event: ProjectEvent,
+) => {
   if (Schema.is(PreApproved)(event)) return addEntry(approvals, event)
   if (Schema.is(Approved)(event)) return addLive(approvals, event)
   if (Schema.is(Unwound)(event)) return rearmTranches(approvals, event.tranches)
@@ -126,12 +155,19 @@ const step = (approvals: ReadonlyArray<TrancheApproval>, event: ProjectEvent) =>
 }
 
 /** Every approval the log records, in order, with what used each. */
-export const approvalsOf = (events: ReadonlyArray<ProjectEvent>): ReadonlyArray<TrancheApproval> =>
+export const approvalsOf = (
+  events: ReadonlyArray<ProjectEvent>,
+): ReadonlyArray<TrancheApproval> =>
   Arr.reduce(events, Arr.empty<TrancheApproval>(), step)
 
 /** The backlog: unused pre-approval entries, stop-before ones included, in order. */
-export const backlogOf = (events: ReadonlyArray<ProjectEvent>): ReadonlyArray<TrancheApproval> =>
-  Arr.filter(approvalsOf(events), (a) => a.kind === ApprovalKinds.Pre && isUnused(a))
+export const backlogOf = (
+  events: ReadonlyArray<ProjectEvent>,
+): ReadonlyArray<TrancheApproval> =>
+  Arr.filter(
+    approvalsOf(events),
+    (a) => a.kind === ApprovalKinds.Pre && isUnused(a),
+  )
 
 /**
  * The approval `tranche` would start under: an unused live approval first
@@ -166,12 +202,17 @@ export const backlogAddAccepted = (
     (a) => a.tranche === tranche && Option.isSome(a.usedBy),
   )
   return (
-    !started && !Arr.some(backlog, (a) => a.tranche === tranche) && Arr.length(backlog) < backlogMax
+    !started &&
+    !Arr.some(backlog, (a) => a.tranche === tranche) &&
+    Arr.length(backlog) < backlogMax
   )
 }
 
 /** Whether a tranche other than `passed` has started and not ended or unwound. */
-const anotherStarted = (events: ReadonlyArray<ProjectEvent>, passed: TrancheId) =>
+const anotherStarted = (
+  events: ReadonlyArray<ProjectEvent>,
+  passed: TrancheId,
+) =>
   Arr.some(events, (event, index) =>
     Option.exists(
       implementIntent(event),
@@ -180,8 +221,10 @@ const anotherStarted = (events: ReadonlyArray<ProjectEvent>, passed: TrancheId) 
         !Arr.some(
           Arr.drop(events, index + 1),
           (later) =>
-            (Schema.is(TrancheEnded)(later) && later.tranche === intent.tranche) ||
-            (Schema.is(Unwound)(later) && Arr.contains(later.tranches, intent.tranche)),
+            (Schema.is(TrancheEnded)(later) &&
+              later.tranche === intent.tranche) ||
+            (Schema.is(Unwound)(later) &&
+              Arr.contains(later.tranches, intent.tranche)),
         ),
     ),
   )
@@ -195,6 +238,9 @@ export const approvalHoldOnPass = (
   events: ReadonlyArray<ProjectEvent>,
   passed: TrancheId,
 ): boolean => {
-  const headIsPlain = Option.exists(Arr.head(backlogOf(events)), (head) => !head.stopBefore)
+  const headIsPlain = Option.exists(
+    Arr.head(backlogOf(events)),
+    (head) => !head.stopBefore,
+  )
   return !(headIsPlain || anotherStarted(events, passed))
 }

@@ -12,7 +12,11 @@ import { Array as Arr, Option, Schema } from "effect"
 import { RateLimited } from "../domain/outcomes.ts"
 import type { RateLimitedAttempt } from "../domain/rate-limited-attempt.ts"
 import { BackUpToOpen, type BackUpTarget } from "../domain/session.ts"
-import { backUpTargets, type LineAttempt, type SessionLine } from "./session-line.ts"
+import {
+  backUpTargets,
+  type LineAttempt,
+  type SessionLine,
+} from "./session-line.ts"
 
 /**
  * The rate-limited attempt status reports for `line`: its last attempt
@@ -21,9 +25,14 @@ import { backUpTargets, type LineAttempt, type SessionLine } from "./session-lin
  * target (the preceding step, or the open). None otherwise, so a later
  * attempt, a back-up or a retry clears it.
  */
-export const rateLimitedAt = (line: SessionLine): Option.Option<RateLimitedAttempt> => {
+export const rateLimitedAt = (
+  line: SessionLine,
+): Option.Option<RateLimitedAttempt> => {
   const reportOf = (attempt: LineAttempt) => rateLimitedReport(line, attempt)
-  return Option.flatMap(Option.filter(Arr.last(line.attempts), standsOn(line)), reportOf)
+  return Option.flatMap(
+    Option.filter(Arr.last(line.attempts), standsOn(line)),
+    reportOf,
+  )
 }
 
 /** Whether the line's position is `attempt`. */
@@ -33,14 +42,20 @@ const standsOn =
     Option.contains(line.position, attempt.opId)
 
 /** The report for `attempt` when its outcome is `RateLimited`; none for any other outcome or none yet. */
-const rateLimitedReport = (line: SessionLine, attempt: LineAttempt): Option.Option<RateLimitedAttempt> => {
+const rateLimitedReport = (
+  line: SessionLine,
+  attempt: LineAttempt,
+): Option.Option<RateLimitedAttempt> => {
   const reportWith = (outcome: RateLimited): RateLimitedAttempt => ({
     opId: attempt.opId,
     role: attempt.role,
     windows: outcome.windows,
     target: latestTarget(line),
   })
-  return Option.map(Option.filter(attempt.outcome, Schema.is(RateLimited)), reportWith)
+  return Option.map(
+    Option.filter(attempt.outcome, Schema.is(RateLimited)),
+    reportWith,
+  )
 }
 
 /** The line's latest back-up target: the last usable attempt on the current line, or the open. */

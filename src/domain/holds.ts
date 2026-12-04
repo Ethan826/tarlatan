@@ -70,10 +70,10 @@ export class Uncertain extends Schema.TaggedClass<Uncertain>()(
  * commit or a commit failure of operation `opId`; `outcome` is that step
  * or commit outcome. Released only by `Released(opId)`.
  */
-export class Failure extends Schema.TaggedClass<Failure>()(
-  HoldKinds.Failure,
-  { opId: OpId, outcome: Schema.Union([StepOutcome, CommitOutcome]) },
-) {}
+export class Failure extends Schema.TaggedClass<Failure>()(HoldKinds.Failure, {
+  opId: OpId,
+  outcome: Schema.Union([StepOutcome, CommitOutcome]),
+}) {}
 
 /**
  * Created when a launch or review finds `worktree` (the supervisor's or

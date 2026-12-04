@@ -38,12 +38,24 @@
 // usable; otherwise status reports why and runs no git command. The
 // read-only listing of kept refs (dogfood-8) runs under the same
 // conditions and is reported as skipped, with the reason, otherwise.
-import { Array as Arr, Effect, Match, Option, Record, Result, Schema } from "effect"
+import {
+  Array as Arr,
+  Effect,
+  Match,
+  Option,
+  Record,
+  Result,
+  Schema,
+} from "effect"
 import type { Scope } from "effect"
 import { CodexHomeRefused, CodexLoginMissing } from "../domain/codex-home.ts"
 import { GitHomeRefused } from "../domain/git-home.ts"
 import { type LoggedEvent, LogPosition } from "../domain/events.ts"
-import type { LedgerBusy, LedgerError, LedgerSnapshot } from "../domain/ledger.ts"
+import type {
+  LedgerBusy,
+  LedgerError,
+  LedgerSnapshot,
+} from "../domain/ledger.ts"
 import { defaultPolicy } from "../domain/policy.ts"
 import type { TargetBinding } from "../domain/target.ts"
 import { allocationsInFallback } from "../features/admission.ts"
@@ -58,7 +70,11 @@ import {
   StoreVersionNewer,
   type StoreVersionRefusal,
 } from "../domain/store-version.ts"
-import { openLedgerReading, openLogReader, type VersionedRead } from "../runtime/state-read.ts"
+import {
+  openLedgerReading,
+  openLogReader,
+  type VersionedRead,
+} from "../runtime/state-read.ts"
 import { stateFiles } from "../runtime/state-files.ts"
 import {
   type CodexHomeJudged,
@@ -74,7 +90,10 @@ import { configuredLayout, readConfiguration } from "./production-target.ts"
 import { inspectPath, regularFilePresent } from "../runtime/file-presence.ts"
 import { readRegularFile } from "../runtime/regular-file-read.ts"
 import { type NextReport, NextStateMissing } from "../domain/next.ts"
-import { type TaskStatusOutcome, TaskStatusStateMissing } from "../domain/task-review.ts"
+import {
+  type TaskStatusOutcome,
+  TaskStatusStateMissing,
+} from "../domain/task-review.ts"
 import { next } from "./next.ts"
 import { taskStatusOf } from "./task-status.ts"
 import { type CheckWorktree, WorktreeUnready } from "./session-context.ts"
@@ -96,9 +115,12 @@ import { worktreeProgramWith } from "./worktree.ts"
 const busyTimeoutMillis = 5_000
 
 /** Git's HOME at `path` passes B02's checks, so the worktree check may run with it. */
-export class GitHomeUsable extends Schema.TaggedClass<GitHomeUsable>()("GitHomeUsable", {
-  path: Schema.String,
-}) {}
+export class GitHomeUsable extends Schema.TaggedClass<GitHomeUsable>()(
+  "GitHomeUsable",
+  {
+    path: Schema.String,
+  },
+) {}
 
 /**
  * Git's HOME as status judged it, without making it (batch review B02):
@@ -110,9 +132,12 @@ export const GitHomeReading = Schema.Union([GitHomeUsable, GitHomeRefused])
 export type GitHomeReading = typeof GitHomeReading.Type
 
 /** The reviewer's Codex home at `path` passes its checks (dogfood-9 owner ruling 4). */
-export class CodexHomeUsable extends Schema.TaggedClass<CodexHomeUsable>()("CodexHomeUsable", {
-  path: Schema.String,
-}) {}
+export class CodexHomeUsable extends Schema.TaggedClass<CodexHomeUsable>()(
+  "CodexHomeUsable",
+  {
+    path: Schema.String,
+  },
+) {}
 
 /**
  * The reviewer's Codex home as status judged it, without creating it
@@ -124,15 +149,21 @@ export const CodexHomeStatus = Schema.Union([CodexHomeUsable, CodexHomeRefused])
 export type CodexHomeStatus = typeof CodexHomeStatus.Type
 
 /** The reviewer's own login file is at `path` (dogfood-9 owner ruling 5); its contents were not read. */
-export class CodexLoginPresent extends Schema.TaggedClass<CodexLoginPresent>()("CodexLoginPresent", {
-  path: Schema.String,
-}) {}
+export class CodexLoginPresent extends Schema.TaggedClass<CodexLoginPresent>()(
+  "CodexLoginPresent",
+  {
+    path: Schema.String,
+  },
+) {}
 
 /**
  * The reviewer's login as status found it by `lstat` alone: present, or
  * `CodexLoginMissing` with the command that makes it.
  */
-export const CodexLoginStatus = Schema.Union([CodexLoginPresent, CodexLoginMissing])
+export const CodexLoginStatus = Schema.Union([
+  CodexLoginPresent,
+  CodexLoginMissing,
+])
 /** The reviewer's login as status found it; see {@link CodexLoginStatus}. */
 export type CodexLoginStatus = typeof CodexLoginStatus.Type
 
@@ -143,14 +174,17 @@ export type CodexLoginStatus = typeof CodexLoginStatus.Type
  * owner rulings 1 and 9): the configured Codex pin beside the verified
  * version, the Codex home judged without creating it, and the login.
  */
-export class StateMissing extends Schema.TaggedClass<StateMissing>()("StateMissing", {
-  stateDir: Schema.String,
-  logPath: Schema.String,
-  findings: Schema.Array(StatusFinding),
-  reviewProfile: ReviewProfileStatus,
-  codexHome: CodexHomeStatus,
-  codexLogin: CodexLoginStatus,
-}) {}
+export class StateMissing extends Schema.TaggedClass<StateMissing>()(
+  "StateMissing",
+  {
+    stateDir: Schema.String,
+    logPath: Schema.String,
+    findings: Schema.Array(StatusFinding),
+    reviewProfile: ReviewProfileStatus,
+    codexHome: CodexHomeStatus,
+    codexLogin: CodexLoginStatus,
+  },
+) {}
 
 /**
  * Each store's format version as status read it from the header, never
@@ -175,20 +209,26 @@ export type StoreVersions = typeof StoreVersions.Type
  * (re-review R03), the check commands the decoded configuration names,
  * in its order (dogfood-3b), and each store's format version (dogfood-5).
  */
-export class ProductionStatusReport extends Schema.TaggedClass<ProductionStatusReport>()("ProductionStatusReport", {
-  findings: Schema.Array(StatusFinding),
-  target: TargetReading,
-  inForce: TargetInForce,
-  gitHome: GitHomeReading,
-  codexHome: CodexHomeStatus,
-  codexLogin: CodexLoginStatus,
-  report: StatusReport,
-  checkCommands: Schema.Array(Schema.String),
-  storeVersions: StoreVersions,
-}) {}
+export class ProductionStatusReport extends Schema.TaggedClass<ProductionStatusReport>()(
+  "ProductionStatusReport",
+  {
+    findings: Schema.Array(StatusFinding),
+    target: TargetReading,
+    inForce: TargetInForce,
+    gitHome: GitHomeReading,
+    codexHome: CodexHomeStatus,
+    codexLogin: CodexLoginStatus,
+    report: StatusReport,
+    checkCommands: Schema.Array(Schema.String),
+    storeVersions: StoreVersions,
+  },
+) {}
 
 /** What `status` prints: the report, or that the state is missing. */
-export const StatusOutcome = Schema.Union([StateMissing, ProductionStatusReport])
+export const StatusOutcome = Schema.Union([
+  StateMissing,
+  ProductionStatusReport,
+])
 /** The outcome of `status`; see {@link StatusOutcome}. */
 export type StatusOutcome = typeof StatusOutcome.Type
 
@@ -211,7 +251,9 @@ export const productionStatus = (
   environment: Readonly<Record<string, string | undefined>>,
 ): Effect.Effect<StatusOutcome, unknown, Scope.Scope> =>
   Effect.map(statusReads(configPath, environment, status), (read) =>
-    Schema.is(StateMissing)(read) ? read : new ProductionStatusReport({ ...read.shown, report: read.result }),
+    Schema.is(StateMissing)(read)
+      ? read
+      : new ProductionStatusReport({ ...read.shown, report: read.result }),
   )
 
 /**
@@ -232,7 +274,12 @@ export const productionNext = (
       next({ status: context, stateDir, present: regularFilePresent }),
     ),
     (read): NextReport =>
-      Schema.is(StateMissing)(read) ? new NextStateMissing({ stateDir: read.stateDir, logPath: read.logPath }) : read.result,
+      Schema.is(StateMissing)(read)
+        ? new NextStateMissing({
+            stateDir: read.stateDir,
+            logPath: read.logPath,
+          })
+        : read.result,
   )
 
 /**
@@ -262,9 +309,17 @@ export const productionTaskStatus = (
       onNone: () => Effect.succeed(Arr.empty<LoggedEvent>()),
       onSome: (reader) => reader.readFrom(LogPosition.make(0)),
     })
-    const read = { readFrom: (position: LogPosition) => Effect.succeed(eventsAfter(events, position)) }
-    const report = yield* taskStatusOf({ capabilities: { log: read, readRegularFile, inspectPath } }, taskFile)
-    return Option.isNone(log) ? new TaskStatusStateMissing({ stateDir, logPath, report }) : report
+    const read = {
+      readFrom: (position: LogPosition) =>
+        Effect.succeed(eventsAfter(events, position)),
+    }
+    const report = yield* taskStatusOf(
+      { capabilities: { log: read, readRegularFile, inspectPath } },
+      taskFile,
+    )
+    return Option.isNone(log)
+      ? new TaskStatusStateMissing({ stateDir, logPath, report })
+      : report
   })
 
 /** What `status` shows beside its report; see {@link ProductionStatusReport}. */
@@ -291,7 +346,10 @@ const statusReads = <A, E>(
   Effect.gen(function* () {
     const config = yield* readConfiguration(configPath)
     const { stateDir } = config
-    const settled = yield* statusTarget(config, configuredLayout(config, environment))
+    const settled = yield* statusTarget(
+      config,
+      configuredLayout(config, environment),
+    )
     const logPath = `${stateDir}/log.sqlite`
     const codexPaths = codexHomePaths(stateDir)
     const codexJudged = yield* judgedCodexHome(codexPaths)
@@ -308,14 +366,22 @@ const statusReads = <A, E>(
     const logRead = yield* log.value.versionedFrom(LogPosition.make(0))
     const home = gitHomePath(stateDir)
     const homeJudged = yield* judgedGitHome(home)
-    const parentEnvironment = Record.getSomes(Record.map(environment, Option.fromNullishOr))
+    const parentEnvironment = Record.getSomes(
+      Record.map(environment, Option.fromNullishOr),
+    )
     const ledger = yield* ledgerOf(settled.inForce)
     const context: StatusContext = {
       capabilities: {
-        log: { readFrom: (position) => Effect.succeed(eventsAfter(logRead.events, position)) },
+        log: {
+          readFrom: (position) =>
+            Effect.succeed(eventsAfter(logRead.events, position)),
+        },
         ledgerRows: Effect.succeed(ledger.rows),
         readProcesses,
-        readClientVersion: readClientVersionWith({ cwd: stateDir, env: clientEnvironment(parentEnvironment) }),
+        readClientVersion: readClientVersionWith({
+          cwd: stateDir,
+          env: clientEnvironment(parentEnvironment),
+        }),
         stateFiles,
         checkWorktree: checkFor(settled, homeJudged, stateDir),
         listKeptRefs: listFor(settled, homeJudged, home),
@@ -324,19 +390,29 @@ const statusReads = <A, E>(
       settings: {
         pins: config.pins,
         estimates: initialEstimates,
-        admission: { policy: defaultPolicy, retirement: ownerOnly, allocations: allocationsInFallback },
+        admission: {
+          policy: defaultPolicy,
+          retirement: ownerOnly,
+          allocations: allocationsInFallback,
+        },
       },
     }
     const shown: StatusShown = {
       target: settled.target,
       inForce: settled.inForce,
       findings: Arr.appendAll(settled.findings, Option.toArray(ledger.finding)),
-      gitHome: Result.match(homeJudged, { onSuccess: () => new GitHomeUsable({ path: home }), onFailure: (refused) => refused }),
+      gitHome: Result.match(homeJudged, {
+        onSuccess: () => new GitHomeUsable({ path: home }),
+        onFailure: (refused) => refused,
+      }),
       ...codexHomeShown(codexPaths, codexJudged),
       checkCommands: config.checkCommands,
       storeVersions: { log: logRead.version, ledger: ledger.version },
     }
-    return { shown, result: yield* build(context, stateDir) } satisfies StatusRead<A>
+    return {
+      shown,
+      result: yield* build(context, stateDir),
+    } satisfies StatusRead<A>
   })
 
 /**
@@ -346,14 +422,20 @@ const statusReads = <A, E>(
 const codexHomeShown = (
   paths: CodexHomePaths,
   judged: CodexHomeJudged,
-): { readonly codexHome: CodexHomeStatus; readonly codexLogin: CodexLoginStatus } => ({
+): {
+  readonly codexHome: CodexHomeStatus
+  readonly codexLogin: CodexLoginStatus
+} => ({
   codexHome: Result.match(judged.home, {
     onSuccess: (): CodexHomeStatus => new CodexHomeUsable({ path: paths.root }),
     onFailure: (refused): CodexHomeStatus => refused,
   }),
   codexLogin: judged.loginPresent
     ? new CodexLoginPresent({ path: paths.login })
-    : new CodexLoginMissing({ path: paths.login, command: codexLoginCommand(paths) }),
+    : new CodexLoginMissing({
+        path: paths.login,
+        command: codexLoginCommand(paths),
+      }),
 })
 
 /**
@@ -361,7 +443,10 @@ const codexHomeShown = (
  * them; status reads the log once, so the version it reports is the one
  * of the snapshot its events came from (review finding F6).
  */
-const eventsAfter = (events: ReadonlyArray<LoggedEvent>, position: LogPosition): ReadonlyArray<LoggedEvent> =>
+const eventsAfter = (
+  events: ReadonlyArray<LoggedEvent>,
+  position: LogPosition,
+): ReadonlyArray<LoggedEvent> =>
   Arr.filter(events, (entry) => entry.position > position)
 
 /**
@@ -380,13 +465,19 @@ export interface LedgerTaken {
 }
 
 /** No ledger: no target is in force or no ledger file is there, so no rows, no version and no finding. */
-const noLedger: LedgerTaken = { rows: Option.none(), version: Option.none(), finding: Option.none() }
+const noLedger: LedgerTaken = {
+  rows: Option.none(),
+  version: Option.none(),
+  finding: Option.none(),
+}
 
 /**
  * The ledger of the target in force, opened read-only for the scope and
  * read once; no ledger when its file is missing or no target is in force.
  */
-const ledgerOf = (inForce: TargetInForce): Effect.Effect<LedgerTaken, LedgerError | LedgerBusy, Scope.Scope> =>
+const ledgerOf = (
+  inForce: TargetInForce,
+): Effect.Effect<LedgerTaken, LedgerError | LedgerBusy, Scope.Scope> =>
   Match.value(inForce).pipe(
     Match.tag("NoTargetInForce", () => Effect.succeed(noLedger)),
     Match.orElse((target) => ledgerAt(target.binding.ledger)),
@@ -409,7 +500,11 @@ export const ledgerTaken =
   (path: string) =>
   (read: VersionedRead<LedgerSnapshot>): LedgerTaken =>
     Result.match(read.rows, {
-      onSuccess: (rows): LedgerTaken => ({ rows: Option.some(rows), version: Option.some(read.version), finding: Option.none() }),
+      onSuccess: (rows): LedgerTaken => ({
+        rows: Option.some(rows),
+        version: Option.some(read.version),
+        finding: Option.none(),
+      }),
       onFailure: (refusal): LedgerTaken => ({
         rows: Option.none(),
         version: Option.some(read.version),
@@ -418,13 +513,29 @@ export const ledgerTaken =
     })
 
 /** The finding for the ledger at `path` refused for its version: newer, or below 0 (owner rulings P2, P6). */
-const versionFinding = (path: string, refusal: StoreVersionRefusal): StatusFinding =>
+const versionFinding = (
+  path: string,
+  refusal: StoreVersionRefusal,
+): StatusFinding =>
   Match.value(refusal).pipe(
     Match.withReturnType<StatusFinding>(),
-    Match.tag("StoreNewer", (newer) => new StoreVersionNewer({ path, found: newer.found, known: knownLedgerVersion })),
+    Match.tag(
+      "StoreNewer",
+      (newer) =>
+        new StoreVersionNewer({
+          path,
+          found: newer.found,
+          known: knownLedgerVersion,
+        }),
+    ),
     Match.tag(
       "StoreVersionInvalid",
-      (invalid) => new LedgerVersionInvalid({ path, found: invalid.found, reason: invalidVersionReason(invalid.found) }),
+      (invalid) =>
+        new LedgerVersionInvalid({
+          path,
+          found: invalid.found,
+          reason: invalidVersionReason(invalid.found),
+        }),
     ),
     Match.exhaustive,
   )
@@ -445,17 +556,29 @@ const checkFor = (
       Arr.isReadonlyArrayNonEmpty(settled.findings)
         ? skippedCheck("a layout is refused")
         : Result.match(homeJudged, {
-            onSuccess: () => worktreeCheck(target.binding, gitHomePath(stateDir), stateDir),
+            onSuccess: () =>
+              worktreeCheck(target.binding, gitHomePath(stateDir), stateDir),
             onFailure: homeRefusedCheck,
           }),
     ),
   )
 
 /** The worktree check production gives the other commands, run with the usable HOME `home`. */
-const worktreeCheck = (target: TargetBinding, home: string, stateDir: string): CheckWorktree => {
-  const worktree = worktreeProgramWith(startGit, target.attributeAllowance)(home)
-  const handoffGit = handoffGitWith(startGit, target.attributeAllowance)(home, stateDir)
-  return (recorded, base) => checkedHead({ worktree, home, handoffGit }, recorded, base)
+const worktreeCheck = (
+  target: TargetBinding,
+  home: string,
+  stateDir: string,
+): CheckWorktree => {
+  const worktree = worktreeProgramWith(
+    startGit,
+    target.attributeAllowance,
+  )(home)
+  const handoffGit = handoffGitWith(startGit, target.attributeAllowance)(
+    home,
+    stateDir,
+  )
+  return (recorded, base) =>
+    checkedHead({ worktree, home, handoffGit }, recorded, base)
 }
 
 /**
@@ -465,7 +588,11 @@ const worktreeCheck = (target: TargetBinding, home: string, stateDir: string): C
  * one that runs nothing and fails with the reason, which status reports
  * as the listing skipped.
  */
-const listFor = (settled: StatusTarget, homeJudged: Result.Result<void, GitHomeRefused>, home: string): ListKeptRefs =>
+const listFor = (
+  settled: StatusTarget,
+  homeJudged: Result.Result<void, GitHomeRefused>,
+  home: string,
+): ListKeptRefs =>
   Match.value(settled.inForce).pipe(
     Match.tag("NoTargetInForce", () => skippedListing("no target is in force")),
     Match.orElse(() =>
@@ -489,10 +616,13 @@ const homeRefusedReason = (refused: GitHomeRefused): string =>
   `git's HOME ${refused.path} cannot be used (${refused.reasons.join("; ")})`
 
 /** The worktree check skipped because git's HOME is refused. */
-const homeRefusedCheck = (refused: GitHomeRefused): CheckWorktree => skippedCheck(homeRefusedReason(refused))
+const homeRefusedCheck = (refused: GitHomeRefused): CheckWorktree =>
+  skippedCheck(homeRefusedReason(refused))
 
 /** A worktree check that runs nothing and fails with `reason`, so no git command runs. */
 const skippedCheck =
   (reason: string): CheckWorktree =>
   () =>
-    Effect.fail(new WorktreeUnready({ reason: `${reason}; worktree check skipped` }))
+    Effect.fail(
+      new WorktreeUnready({ reason: `${reason}; worktree check skipped` }),
+    )

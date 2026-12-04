@@ -24,7 +24,9 @@ const DataVersion = Schema.Struct({ data_version: Schema.Int })
 
 /** The store's `user_version`, read on a fresh connection. */
 export const versionOf = (path: string) =>
-  Effect.sync(() => withRaw(path, (db) => db.query("PRAGMA user_version").get())).pipe(
+  Effect.sync(() =>
+    withRaw(path, (db) => db.query("PRAGMA user_version").get()),
+  ).pipe(
     Effect.flatMap((row) => Schema.decodeUnknownEffect(UserVersion)(row)),
     Effect.map((row) => row.user_version),
   )
@@ -60,7 +62,8 @@ export const rollbackStoreAt = (path: string, version: number) =>
   })
 
 /** Whether the store at `path` has a `-wal` or a `-shm` file beside it. */
-export const hasWalFiles = (path: string) => existsSync(`${path}-wal`) || existsSync(`${path}-shm`)
+export const hasWalFiles = (path: string) =>
+  existsSync(`${path}-wal`) || existsSync(`${path}-shm`)
 
 /**
  * A raw connection to `path`, kept open for the scope, that reads

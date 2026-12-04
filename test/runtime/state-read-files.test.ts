@@ -8,17 +8,35 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option, Result } from "effect"
 import type { Scope } from "effect"
-import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs"
+import {
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+} from "node:fs"
 import { tmpdir } from "node:os"
-import { FindingsRecorded, LedgerBound, LogPosition, ProjectLogError } from "../../src/domain/events.ts"
+import {
+  FindingsRecorded,
+  LedgerBound,
+  LogPosition,
+  ProjectLogError,
+} from "../../src/domain/events.ts"
 import { OpId } from "../../src/domain/ids.ts"
 import { LedgerError } from "../../src/domain/ledger.ts"
 import { SessionId } from "../../src/domain/session.ts"
-import { knownLogVersion, StoreNewer, StoreVersionNewer } from "../../src/domain/store-version.ts"
+import {
+  knownLogVersion,
+  StoreNewer,
+  StoreVersionNewer,
+} from "../../src/domain/store-version.ts"
 import { Windows } from "../../src/domain/window.ts"
 import { openLedger } from "../../src/runtime/ledger-sqlite.ts"
 import { openProjectLog } from "../../src/runtime/project-log.ts"
-import { openLedgerReader, openLogReader } from "../../src/runtime/state-read.ts"
+import {
+  openLedgerReader,
+  openLogReader,
+} from "../../src/runtime/state-read.ts"
 import { reading } from "../program/session-harness.ts"
 import { rawExec, setVersion, versionOf } from "./store-version-fixtures.ts"
 
@@ -31,14 +49,22 @@ const busyMillis = 50
 const filesOf = (dir: string) => ({
   directory: mtimeOf(dir),
   entries: Arr.map(readdirSync(dir).sort(), (name) =>
-    name.endsWith("-shm") ? { name } : { name, mtime: mtimeOf(`${dir}/${name}`), bytes: bytesOf(`${dir}/${name}`) },
+    name.endsWith("-shm")
+      ? { name }
+      : {
+          name,
+          mtime: mtimeOf(`${dir}/${name}`),
+          bytes: bytesOf(`${dir}/${name}`),
+        },
   ),
 })
 
 const mtimeOf = (path: string) => statSync(path, { bigint: false }).mtimeMs
 const bytesOf = (path: string) => Array.from(readFileSync(path))
 
-const withDir = <A, E>(use: (dir: string) => Effect.Effect<A, E, Scope.Scope>) => {
+const withDir = <A, E>(
+  use: (dir: string) => Effect.Effect<A, E, Scope.Scope>,
+) => {
   const dir = mkdtempSync(`${tmpdir()}/tarlatan-read-files-`)
   return Effect.ensuring(
     Effect.scoped(use(dir)),
@@ -51,14 +77,18 @@ const withDir = <A, E>(use: (dir: string) => Effect.Effect<A, E, Scope.Scope>) =
 const writtenLog = (path: string) =>
   Effect.scoped(
     Effect.flatMap(openProjectLog(path, busyMillis), (log) =>
-      log.append(LogPosition.make(0), [new LedgerBound({ path: "/ledger/ledger.sqlite" })]),
+      log.append(LogPosition.make(0), [
+        new LedgerBound({ path: "/ledger/ledger.sqlite" }),
+      ]),
     ),
   )
 
 const writtenLedger = (path: string) =>
   Effect.scoped(
     Effect.flatMap(openLedger(path, busyMillis), (ledger) =>
-      ledger.transact((tx) => tx.append([reading(Windows.FiveHour), reading(Windows.Weekly)])),
+      ledger.transact((tx) =>
+        tx.append([reading(Windows.FiveHour), reading(Windows.Weekly)]),
+      ),
     ),
   )
 
@@ -67,8 +97,12 @@ const logReadLeavesFiles = (dir: string) =>
     yield* writtenLog(`${dir}/log.sqlite`)
     const before = filesOf(dir)
     const events = yield* Effect.scoped(
-      Effect.flatMap(Effect.flatMap(openLogReader(`${dir}/log.sqlite`, busyMillis), Effect.fromOption), (log) =>
-        log.readFrom(LogPosition.make(0)),
+      Effect.flatMap(
+        Effect.flatMap(
+          openLogReader(`${dir}/log.sqlite`, busyMillis),
+          Effect.fromOption,
+        ),
+        (log) => log.readFrom(LogPosition.make(0)),
       ),
     )
     expect(events).toHaveLength(1)
@@ -80,7 +114,10 @@ const ledgerReadLeavesFiles = (dir: string) =>
     yield* writtenLedger(`${dir}/ledger.sqlite`)
     const before = filesOf(dir)
     const reader = yield* openLedgerReader(`${dir}/ledger.sqlite`, busyMillis)
-    const snapshot = yield* Effect.flatMap(Effect.fromOption(reader), (ledger) => ledger.read)
+    const snapshot = yield* Effect.flatMap(
+      Effect.fromOption(reader),
+      (ledger) => ledger.read,
+    )
     expect(Option.isSome(reader)).toBe(true)
     expect(Arr.isReadonlyArrayNonEmpty(snapshot.entries)).toBe(true)
     expect(filesOf(dir)).toEqual(before)
@@ -111,11 +148,21 @@ const storesAt = (dir: string, logVersion: number, ledgerVersion: number) =>
  * would not decode, so a reader that read rows before deciding would fail
  * with a decode error.
  */
-const undecodableStoresAt = (dir: string, logVersion: number, ledgerVersion: number) =>
+const undecodableStoresAt = (
+  dir: string,
+  logVersion: number,
+  ledgerVersion: number,
+) =>
   Effect.gen(function* () {
     yield* storesAt(dir, logVersion, ledgerVersion)
-    yield* rawExec(logAt(dir), "INSERT INTO events (position, body) VALUES (2, 'not an event')")
-    yield* rawExec(ledgerAt(dir), "INSERT INTO readings (seq, body, grantId) VALUES (99, 'not a row', NULL)")
+    yield* rawExec(
+      logAt(dir),
+      "INSERT INTO events (position, body) VALUES (2, 'not an event')",
+    )
+    yield* rawExec(
+      ledgerAt(dir),
+      "INSERT INTO readings (seq, body, grantId) VALUES (99, 'not a row', NULL)",
+    )
   })
 
 const readersStampNothing = (dir: string) =>
@@ -123,23 +170,38 @@ const readersStampNothing = (dir: string) =>
     yield* storesAt(dir, 0, 0)
     const versions = yield* Effect.scoped(
       Effect.gen(function* () {
-        const log = yield* Effect.flatMap(openLogReader(logAt(dir), busyMillis), Effect.fromOption)
-        const ledger = yield* Effect.flatMap(openLedgerReader(ledgerAt(dir), busyMillis), Effect.fromOption)
+        const log = yield* Effect.flatMap(
+          openLogReader(logAt(dir), busyMillis),
+          Effect.fromOption,
+        )
+        const ledger = yield* Effect.flatMap(
+          openLedgerReader(ledgerAt(dir), busyMillis),
+          Effect.fromOption,
+        )
         yield* ledger.read
         return [log.version, ledger.version]
       }),
     )
     expect(versions).toEqual([0, 0])
-    expect([yield* versionOf(logAt(dir)), yield* versionOf(ledgerAt(dir))]).toEqual([0, 0])
+    expect([
+      yield* versionOf(logAt(dir)),
+      yield* versionOf(ledgerAt(dir)),
+    ]).toEqual([0, 0])
   })
 
 const newerRefusedUnread = (dir: string) =>
   Effect.gen(function* () {
     yield* undecodableStoresAt(dir, knownLogVersion + 1, 2)
     const log = yield* Effect.flip(openLogReader(logAt(dir), busyMillis))
-    const ledger = yield* Effect.flip(openLedgerReader(ledgerAt(dir), busyMillis))
-    expect(log).toEqual(new StoreVersionNewer({ path: logAt(dir), found: 4, known: 3 }))
-    expect(ledger).toEqual(new StoreVersionNewer({ path: ledgerAt(dir), found: 2, known: 1 }))
+    const ledger = yield* Effect.flip(
+      openLedgerReader(ledgerAt(dir), busyMillis),
+    )
+    expect(log).toEqual(
+      new StoreVersionNewer({ path: logAt(dir), found: 4, known: 3 }),
+    )
+    expect(ledger).toEqual(
+      new StoreVersionNewer({ path: ledgerAt(dir), found: 2, known: 1 }),
+    )
   })
 
 const negativeRefusedUnread = (dir: string) =>
@@ -147,7 +209,9 @@ const negativeRefusedUnread = (dir: string) =>
     yield* undecodableStoresAt(dir, -1, -1)
     const reason = "store format version -1 is not one tarlatan writes"
     const log = yield* Effect.flip(openLogReader(logAt(dir), busyMillis))
-    const ledger = yield* Effect.flip(openLedgerReader(ledgerAt(dir), busyMillis))
+    const ledger = yield* Effect.flip(
+      openLedgerReader(ledgerAt(dir), busyMillis),
+    )
     expect(log).toEqual(new ProjectLogError({ reason }))
     expect(ledger).toEqual(new LedgerError({ reason }))
   })
@@ -158,10 +222,20 @@ const negativeRefusedUnread = (dir: string) =>
  * connections, so no writer of this release opens them (review finding
  * F2).
  */
-const undecodableStampedRaw = (dir: string, logVersion: number, ledgerVersion: number) =>
+const undecodableStampedRaw = (
+  dir: string,
+  logVersion: number,
+  ledgerVersion: number,
+) =>
   Effect.gen(function* () {
-    yield* rawExec(logAt(dir), "INSERT INTO events (position, body) VALUES (2, 'not an event')")
-    yield* rawExec(ledgerAt(dir), "INSERT INTO readings (seq, body, grantId) VALUES (99, 'not a row', NULL)")
+    yield* rawExec(
+      logAt(dir),
+      "INSERT INTO events (position, body) VALUES (2, 'not an event')",
+    )
+    yield* rawExec(
+      ledgerAt(dir),
+      "INSERT INTO readings (seq, body, grantId) VALUES (99, 'not a row', NULL)",
+    )
     yield* setVersion(logAt(dir), logVersion)
     yield* setVersion(ledgerAt(dir), ledgerVersion)
   })
@@ -176,14 +250,22 @@ const undecodableStampedRaw = (dir: string, logVersion: number, ledgerVersion: n
 const stampedAfterOpenRefused = (dir: string) =>
   Effect.gen(function* () {
     yield* storesAt(dir, 1, 1)
-    const log = yield* Effect.flatMap(openLogReader(logAt(dir), busyMillis), Effect.fromOption)
-    const ledger = yield* Effect.flatMap(openLedgerReader(ledgerAt(dir), busyMillis), Effect.fromOption)
+    const log = yield* Effect.flatMap(
+      openLogReader(logAt(dir), busyMillis),
+      Effect.fromOption,
+    )
+    const ledger = yield* Effect.flatMap(
+      openLedgerReader(ledgerAt(dir), busyMillis),
+      Effect.fromOption,
+    )
     yield* undecodableStampedRaw(dir, knownLogVersion + 1, 2)
     expect([log.version, ledger.version]).toEqual([1, 1])
     expect(yield* Effect.flip(log.readFrom(LogPosition.make(0)))).toEqual(
       new StoreVersionNewer({ path: logAt(dir), found: 4, known: 3 }),
     )
-    expect(yield* Effect.flip(ledger.read)).toEqual(new StoreVersionNewer({ path: ledgerAt(dir), found: 2, known: 1 }))
+    expect(yield* Effect.flip(ledger.read)).toEqual(
+      new StoreVersionNewer({ path: ledgerAt(dir), found: 2, known: 1 }),
+    )
   })
 
 /**
@@ -194,7 +276,10 @@ const stampedAfterOpenRefused = (dir: string) =>
 const stampedAfterOpenSnapshot = (dir: string) =>
   Effect.gen(function* () {
     yield* storesAt(dir, 1, 1)
-    const ledger = yield* Effect.flatMap(openLedgerReader(ledgerAt(dir), busyMillis), Effect.fromOption)
+    const ledger = yield* Effect.flatMap(
+      openLedgerReader(ledgerAt(dir), busyMillis),
+      Effect.fromOption,
+    )
     yield* undecodableStampedRaw(dir, knownLogVersion + 1, 2)
     const read = yield* ledger.snapshot
     expect(read.version).toBe(2)
@@ -210,8 +295,14 @@ const stampedAfterOpenSnapshot = (dir: string) =>
 const stampedOneAfterOpenRead = (dir: string) =>
   Effect.gen(function* () {
     yield* storesAt(dir, 0, 0)
-    const log = yield* Effect.flatMap(openLogReader(logAt(dir), busyMillis), Effect.fromOption)
-    const ledger = yield* Effect.flatMap(openLedgerReader(ledgerAt(dir), busyMillis), Effect.fromOption)
+    const log = yield* Effect.flatMap(
+      openLogReader(logAt(dir), busyMillis),
+      Effect.fromOption,
+    )
+    const ledger = yield* Effect.flatMap(
+      openLedgerReader(ledgerAt(dir), busyMillis),
+      Effect.fromOption,
+    )
     const rowsAtZero = yield* ledger.read
     yield* setVersion(logAt(dir), 1)
     yield* setVersion(ledgerAt(dir), 1)
@@ -232,7 +323,9 @@ const stampedOneAfterOpenRead = (dir: string) =>
 const findingsRecorded = new FindingsRecorded({
   sessionId: SessionId.make("s-1"),
   reviewOpId: OpId.make("op-2"),
-  findings: [{ id: "F1", severity: "major", file: Option.none(), summary: "Wrong." }],
+  findings: [
+    { id: "F1", severity: "major", file: Option.none(), summary: "Wrong." },
+  ],
 })
 
 /**
@@ -243,7 +336,10 @@ const findingsRecorded = new FindingsRecorded({
 const raisedLogRead = (dir: string) =>
   Effect.gen(function* () {
     yield* writtenLog(logAt(dir))
-    const atOne = yield* Effect.flatMap(openLogReader(logAt(dir), busyMillis), Effect.fromOption)
+    const atOne = yield* Effect.flatMap(
+      openLogReader(logAt(dir), busyMillis),
+      Effect.fromOption,
+    )
     expect((yield* atOne.versionedFrom(LogPosition.make(0))).version).toBe(1)
     yield* Effect.scoped(
       Effect.flatMap(openProjectLog(logAt(dir), busyMillis), (log) =>
@@ -251,32 +347,54 @@ const raisedLogRead = (dir: string) =>
       ),
     )
     expect(yield* versionOf(logAt(dir))).toBe(2)
-    const expected =[new LedgerBound({ path: "/ledger/ledger.sqlite" }), findingsRecorded]
+    const expected = [
+      new LedgerBound({ path: "/ledger/ledger.sqlite" }),
+      findingsRecorded,
+    ]
     const raisedSinceOpen = yield* atOne.versionedFrom(LogPosition.make(0))
     expect(raisedSinceOpen.version).toBe(2)
-    expect(Arr.map(raisedSinceOpen.events, (logged) => logged.event)).toEqual(expected)
-    const atTwo = yield* Effect.flatMap(openLogReader(logAt(dir), busyMillis), Effect.fromOption)
+    expect(Arr.map(raisedSinceOpen.events, (logged) => logged.event)).toEqual(
+      expected,
+    )
+    const atTwo = yield* Effect.flatMap(
+      openLogReader(logAt(dir), busyMillis),
+      Effect.fromOption,
+    )
     expect(atTwo.version).toBe(2)
-    expect(Arr.map(yield* atTwo.readFrom(LogPosition.make(0)), (logged) => logged.event)).toEqual(expected)
+    expect(
+      Arr.map(
+        yield* atTwo.readFrom(LogPosition.make(0)),
+        (logged) => logged.event,
+      ),
+    ).toEqual(expected)
   })
 
 describe("the read-only readers and the store format version", () => {
-  it.live("read a log at 1, and at 2 once a writer raised it", () => withDir(raisedLogRead))
-  it.live("refuse a read with StoreVersionNewer when the store was stamped 2 after the open", () =>
-    withDir(stampedAfterOpenRefused),
+  it.live("read a log at 1, and at 2 once a writer raised it", () =>
+    withDir(raisedLogRead),
   )
-  it.live("give the ledger's refusal in a read as a value with the version that read found", () =>
-    withDir(stampedAfterOpenSnapshot),
+  it.live(
+    "refuse a read with StoreVersionNewer when the store was stamped 2 after the open",
+    () => withDir(stampedAfterOpenRefused),
   )
-  it.live("read the rows normally when the store was stamped from 0 to 1 after the open", () =>
-    withDir(stampedOneAfterOpenRead),
+  it.live(
+    "give the ledger's refusal in a read as a value with the version that read found",
+    () => withDir(stampedAfterOpenSnapshot),
   )
-  it.live("expose a log and a ledger at 0 as 0 and leave both at 0", () => withDir(readersStampNothing))
-  it.live("refuse a newer log and ledger with StoreVersionNewer before reading a row", () =>
-    withDir(newerRefusedUnread),
+  it.live(
+    "read the rows normally when the store was stamped from 0 to 1 after the open",
+    () => withDir(stampedOneAfterOpenRead),
   )
-  it.live("refuse a log and a ledger below 0 with their own errors before reading a row", () =>
-    withDir(negativeRefusedUnread),
+  it.live("expose a log and a ledger at 0 as 0 and leave both at 0", () =>
+    withDir(readersStampNothing),
+  )
+  it.live(
+    "refuse a newer log and ledger with StoreVersionNewer before reading a row",
+    () => withDir(newerRefusedUnread),
+  )
+  it.live(
+    "refuse a log and a ledger below 0 with their own errors before reading a row",
+    () => withDir(negativeRefusedUnread),
   )
 })
 
@@ -291,7 +409,10 @@ const manyEventsLog = (path: string) =>
     Effect.flatMap(openProjectLog(path, busyMillis), (log) =>
       log.append(
         LogPosition.make(0),
-        Arr.makeBy(manyRows, () => new LedgerBound({ path: "/ledger/ledger.sqlite" })),
+        Arr.makeBy(
+          manyRows,
+          () => new LedgerBound({ path: "/ledger/ledger.sqlite" }),
+        ),
       ),
     ),
   )
@@ -300,16 +421,24 @@ const manyEventsLog = (path: string) =>
 const manyRowsLedger = (path: string) =>
   Effect.scoped(
     Effect.flatMap(openLedger(path, busyMillis), (ledger) =>
-      ledger.transact((tx) => tx.append(Arr.makeBy(manyRows, () => reading(Windows.FiveHour)))),
+      ledger.transact((tx) =>
+        tx.append(Arr.makeBy(manyRows, () => reading(Windows.FiveHour))),
+      ),
     ),
   )
 
 const concurrentLogReads = (dir: string) =>
   Effect.gen(function* () {
     yield* manyEventsLog(logAt(dir))
-    const log = yield* Effect.flatMap(openLogReader(logAt(dir), busyMillis), Effect.fromOption)
+    const log = yield* Effect.flatMap(
+      openLogReader(logAt(dir), busyMillis),
+      Effect.fromOption,
+    )
     const [events, versioned] = yield* Effect.all(
-      [log.readFrom(LogPosition.make(0)), log.versionedFrom(LogPosition.make(0))],
+      [
+        log.readFrom(LogPosition.make(0)),
+        log.versionedFrom(LogPosition.make(0)),
+      ],
       { concurrency: "unbounded" },
     )
     expect(events).toHaveLength(manyRows)
@@ -319,22 +448,38 @@ const concurrentLogReads = (dir: string) =>
 const concurrentLedgerReads = (dir: string) =>
   Effect.gen(function* () {
     yield* manyRowsLedger(ledgerAt(dir))
-    const ledger = yield* Effect.flatMap(openLedgerReader(ledgerAt(dir), busyMillis), Effect.fromOption)
-    const [rows, versioned] = yield* Effect.all([ledger.read, ledger.snapshot], { concurrency: "unbounded" })
+    const ledger = yield* Effect.flatMap(
+      openLedgerReader(ledgerAt(dir), busyMillis),
+      Effect.fromOption,
+    )
+    const [rows, versioned] = yield* Effect.all(
+      [ledger.read, ledger.snapshot],
+      { concurrency: "unbounded" },
+    )
     expect(rows.entries).toHaveLength(manyRows)
     expect(versioned.rows).toEqual(Result.succeed(rows))
   })
 
 describe("two reads at once on one reader", () => {
-  it.live("both return every event of the log", () => withDir(concurrentLogReads), 60_000)
-  it.live("both return every row of the ledger", () => withDir(concurrentLedgerReads), 60_000)
+  it.live(
+    "both return every event of the log",
+    () => withDir(concurrentLogReads),
+    60_000,
+  )
+  it.live(
+    "both return every row of the ledger",
+    () => withDir(concurrentLedgerReads),
+    60_000,
+  )
 })
 
 describe("the read-only readers after a writer has closed", () => {
-  it.live("read the project log and leave its directory as it was, apart from -shm", () =>
-    withDir(logReadLeavesFiles),
+  it.live(
+    "read the project log and leave its directory as it was, apart from -shm",
+    () => withDir(logReadLeavesFiles),
   )
-  it.live("read the ledger and leave its directory as it was, apart from -shm", () =>
-    withDir(ledgerReadLeavesFiles),
+  it.live(
+    "read the ledger and leave its directory as it was, apart from -shm",
+    () => withDir(ledgerReadLeavesFiles),
   )
 })

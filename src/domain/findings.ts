@@ -69,8 +69,10 @@ const qualifierSeparator = ":"
  * A finding id that holds `:` is kept as it is, so `R2:F1` of review `op`
  * is `op:R2:F1`, which {@link findingReference} reads back.
  */
-export const qualifiedFindingId = (reviewOpId: OpId, findingId: string): string =>
-  `${reviewOpId}${qualifierSeparator}${findingId}`
+export const qualifiedFindingId = (
+  reviewOpId: OpId,
+  findingId: string,
+): string => `${reviewOpId}${qualifierSeparator}${findingId}`
 
 /**
  * Reads `word` as a finding reference (dogfood-14 owner ruling 6): it is
@@ -81,14 +83,23 @@ export const qualifiedFindingId = (reviewOpId: OpId, findingId: string): string 
  * stay bare.
  */
 export const findingReference = (word: string): FindingReference =>
-  Option.getOrElse(qualifiedReference(word), () => ({ reviewOpId: Option.none(), findingId: word }))
+  Option.getOrElse(qualifiedReference(word), () => ({
+    reviewOpId: Option.none(),
+    findingId: word,
+  }))
 
 /** The qualified reading of `word`, when it holds `:` and its text before the first one is an op id. */
 const qualifiedReference = (word: string): Option.Option<FindingReference> => {
   const parts = String.split(word, qualifierSeparator)
   const rest = Arr.join(Arr.drop(parts, 1), qualifierSeparator)
-  const asReference = (reviewOpId: OpId): FindingReference => ({ reviewOpId: Option.some(reviewOpId), findingId: rest })
+  const asReference = (reviewOpId: OpId): FindingReference => ({
+    reviewOpId: Option.some(reviewOpId),
+    findingId: rest,
+  })
   return Arr.length(parts) > 1
-    ? Option.map(Option.flatMap(Arr.head(parts), Schema.decodeUnknownOption(OpId)), asReference)
+    ? Option.map(
+        Option.flatMap(Arr.head(parts), Schema.decodeUnknownOption(OpId)),
+        asReference,
+      )
     : Option.none()
 }

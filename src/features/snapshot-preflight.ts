@@ -9,7 +9,11 @@
 // ignored directories only says where to ask git; a path is treated as
 // ignored only when `git check-ignore` says so.
 import { Array as Arr, HashSet, String } from "effect"
-import { FileKinds, TreeEntryTypes, type TreeEntry } from "../domain/attributes.ts"
+import {
+  FileKinds,
+  TreeEntryTypes,
+  type TreeEntry,
+} from "../domain/attributes.ts"
 import {
   GitlinkInBase,
   NestedRepository,
@@ -45,17 +49,25 @@ const trailingSlash = /\/$/
  * --others --ignored --exclude-standard --directory` over an empty index:
  * only its entries that end in a slash, the directories, are kept.
  */
-export const coverageOf = (base: ReadonlyArray<TreeEntry>, ignoredListing: ReadonlyArray<string>): Coverage => ({
+export const coverageOf = (
+  base: ReadonlyArray<TreeEntry>,
+  ignoredListing: ReadonlyArray<string>,
+): Coverage => ({
   kept: HashSet.fromIterable(Arr.flatMap(base, pathAndAncestors)),
-  listedIgnored: HashSet.fromIterable(Arr.map(Arr.filter(ignoredListing, isDirectoryListing), withoutSlash)),
+  listedIgnored: HashSet.fromIterable(
+    Arr.map(Arr.filter(ignoredListing, isDirectoryListing), withoutSlash),
+  ),
 })
 
 /** Every gitlink (mode 160000, a commit entry) of the base tree, in tree order. */
-export const baseGitlinks = (base: ReadonlyArray<TreeEntry>): ReadonlyArray<GitlinkInBase> =>
+export const baseGitlinks = (
+  base: ReadonlyArray<TreeEntry>,
+): ReadonlyArray<GitlinkInBase> =>
   Arr.map(Arr.filter(base, isGitlink), gitlinkAt)
 
 /** The `.` that names the worktree's top level in a finding. */
-export const displayPath = (directory: string): string => (String.isEmpty(directory) ? "." : directory)
+export const displayPath = (directory: string): string =>
+  String.isEmpty(directory) ? "." : directory
 
 /**
  * The walk's steps for one listed directory (`directory` relative to the
@@ -72,17 +84,35 @@ export const walkSteps = (
   children: ReadonlyArray<WalkedChild>,
 ): ReadonlyArray<WalkStep> =>
   isNestedRepository(directory, children)
-    ? [new WalkFound({ finding: new NestedRepository({ path: directory }), unlessIgnored: !isKept(coverage, directory) })]
-    : Arr.flatMap(Arr.filter(children, isNotGitEntry), stepFor(coverage, directory))
+    ? [
+        new WalkFound({
+          finding: new NestedRepository({ path: directory }),
+          unlessIgnored: !isKept(coverage, directory),
+        }),
+      ]
+    : Arr.flatMap(
+        Arr.filter(children, isNotGitEntry),
+        stepFor(coverage, directory),
+      )
 
 /** One child's step: walk a directory, record a special file, or nothing. */
 const stepFor =
   (coverage: Coverage, directory: string) =>
   (child: WalkedChild): ReadonlyArray<WalkStep> => {
-    const path = String.isEmpty(directory) ? child.name : `${directory}${separator}${child.name}`
-    if (child.kind === FileKinds.Directory) return [new WalkInto({ path, unlessIgnored: mayBeIgnored(coverage, path) })]
+    const path = String.isEmpty(directory)
+      ? child.name
+      : `${directory}${separator}${child.name}`
+    if (child.kind === FileKinds.Directory)
+      return [
+        new WalkInto({ path, unlessIgnored: mayBeIgnored(coverage, path) }),
+      ]
     return child.kind === FileKinds.Other
-      ? [new WalkFound({ finding: new SpecialFile({ path }), unlessIgnored: !isKept(coverage, path) })]
+      ? [
+          new WalkFound({
+            finding: new SpecialFile({ path }),
+            unlessIgnored: !isKept(coverage, path),
+          }),
+        ]
       : []
   }
 
@@ -91,10 +121,14 @@ const mayBeIgnored = (coverage: Coverage, path: string): boolean =>
   HashSet.has(coverage.listedIgnored, path) && !isKept(coverage, path)
 
 /** Whether the path is a base path or a directory above one. */
-const isKept = (coverage: Coverage, path: string): boolean => HashSet.has(coverage.kept, path)
+const isKept = (coverage: Coverage, path: string): boolean =>
+  HashSet.has(coverage.kept, path)
 
 /** Whether a directory below the top level holds a `.git` entry. */
-const isNestedRepository = (directory: string, children: ReadonlyArray<WalkedChild>): boolean =>
+const isNestedRepository = (
+  directory: string,
+  children: ReadonlyArray<WalkedChild>,
+): boolean =>
   String.isNonEmpty(directory) && Arr.some(children, isGitEntryChild)
 
 /** Whether the child is named `.git`. */
@@ -105,7 +139,10 @@ const isNotGitEntry = (child: WalkedChild): boolean => !isGitEntryChild(child)
 
 /** A path and every directory above it: `a/b/c` gives `a`, `a/b` and `a/b/c`. */
 const pathAndAncestors = (entry: TreeEntry): ReadonlyArray<string> =>
-  Arr.map(String.split(entry.path, separator), prefixOf(String.split(entry.path, separator)))
+  Arr.map(
+    String.split(entry.path, separator),
+    prefixOf(String.split(entry.path, separator)),
+  )
 
 /** The path made of the first `index + 1` components. */
 const prefixOf =
@@ -114,13 +151,17 @@ const prefixOf =
     Arr.join(Arr.take(components, index + 1), separator)
 
 /** Whether a listed path is a directory: it ends in a slash. */
-const isDirectoryListing = (path: string): boolean => String.endsWith(separator)(path)
+const isDirectoryListing = (path: string): boolean =>
+  String.endsWith(separator)(path)
 
 /** The path without its trailing slash. */
-const withoutSlash = (path: string): string => String.replace(trailingSlash, "")(path)
+const withoutSlash = (path: string): string =>
+  String.replace(trailingSlash, "")(path)
 
 /** Whether the base entry is a gitlink. */
-const isGitlink = (entry: TreeEntry): boolean => entry.type === TreeEntryTypes.Commit
+const isGitlink = (entry: TreeEntry): boolean =>
+  entry.type === TreeEntryTypes.Commit
 
 /** The finding for a base gitlink. */
-const gitlinkAt = (entry: TreeEntry): GitlinkInBase => new GitlinkInBase({ path: entry.path })
+const gitlinkAt = (entry: TreeEntry): GitlinkInBase =>
+  new GitlinkInBase({ path: entry.path })

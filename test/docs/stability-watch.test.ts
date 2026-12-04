@@ -129,13 +129,18 @@ describe("the watch detects what it covers", () => {
   })
   it("flags a stability change", () => {
     expect(
-      differences("1", { "a/X": { stability: "stable", since: "4.0.0" } }, base, "1"),
+      differences(
+        "1",
+        { "a/X": { stability: "stable", since: "4.0.0" } },
+        base,
+        "1",
+      ),
     ).toEqual(["a/X: stability unstable -> stable"])
   })
   it("flags an appearing and a disappearing module", () => {
-    expect(differences("1", { ...base, "a/Y": base["a/X"] }, base, "1")).toEqual([
-      "module appeared: a/Y",
-    ])
+    expect(
+      differences("1", { ...base, "a/Y": base["a/X"] }, base, "1"),
+    ).toEqual(["module appeared: a/Y"])
     expect(differences("1", {}, base, "1")).toEqual([
       "read zero modules from node_modules/effect/src (path moved?)",
       "module disappeared: a/X",
@@ -148,8 +153,12 @@ describe("the watch detects what it covers", () => {
   })
   it("reads tags from the first doc block only", () => {
     expect(
-      moduleTags("/**\n * x\n * @stability stable\n * @since 4.2.0\n */\n/** @stability unstable */"),
+      moduleTags(
+        "/**\n * x\n * @stability stable\n * @since 4.2.0\n */\n/** @stability unstable */",
+      ),
     ).toEqual({ stability: "stable", since: "4.2.0" })
-    expect(moduleTags("import x\n/** @stability stable */").stability).toBe(MISSING)
+    expect(moduleTags("import x\n/** @stability stable */").stability).toBe(
+      MISSING,
+    )
   })
 })

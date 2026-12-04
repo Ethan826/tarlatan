@@ -16,7 +16,14 @@
 // read as UTF-8 text (every vendored file is text), and the digest is of
 // that text's UTF-8 bytes, which equals the file's bytes for valid UTF-8.
 import { describe, expect, it } from "@effect/vitest"
-import { Array as Arr, Effect, Option, Order, Record as Rec, String } from "effect"
+import {
+  Array as Arr,
+  Effect,
+  Option,
+  Order,
+  Record as Rec,
+  String,
+} from "effect"
 import { createHash } from "node:crypto"
 import {
   existsSync,
@@ -41,10 +48,12 @@ const skillsRoot = `${import.meta.dirname}/../../.claude/skills`
 const manifestName = "VENDORED.json"
 
 /** The SHA-256 of a file's bytes, in hex. */
-const digestOf = (path: string): string => createHash("sha256").update(readFileSync(path, "utf8")).digest("hex")
+const digestOf = (path: string): string =>
+  createHash("sha256").update(readFileSync(path, "utf8")).digest("hex")
 
 /** Whether `path` is a directory, following symbolic links. */
-const isDirectory = (path: string): boolean => statSync(path, { bigint: false }).isDirectory()
+const isDirectory = (path: string): boolean =>
+  statSync(path, { bigint: false }).isDirectory()
 
 /** Every file under `relativeDir` of the skills directory, as paths relative to the skills directory. */
 const filesUnder = (relativeDir: string): ReadonlyArray<string> =>
@@ -54,7 +63,8 @@ const filesUnder = (relativeDir: string): ReadonlyArray<string> =>
   })
 
 /** Every file under the skills directory but the manifest. */
-const presentFiles = (): ReadonlyArray<string> => Arr.filter(filesUnder(""), (path) => path !== manifestName)
+const presentFiles = (): ReadonlyArray<string> =>
+  Arr.filter(filesUnder(""), (path) => path !== manifestName)
 
 describe("vendored skills", () => {
   it("names a source repository and a full commit id", () => {
@@ -70,7 +80,9 @@ describe("vendored skills", () => {
   })
 
   it("holds every listed file to its recorded digest", () => {
-    const actual = Rec.map(manifest.files, (_digest, path) => digestOf(`${skillsRoot}/${path}`))
+    const actual = Rec.map(manifest.files, (_digest, path) =>
+      digestOf(`${skillsRoot}/${path}`),
+    )
     expect(actual).toEqual(manifest.files)
   })
 })
@@ -107,7 +119,8 @@ type LinkReading =
  */
 const readLink = (directory: string, name: string): LinkReading => {
   const path = `${directory}/${name}`
-  if (!existsSync(directory) || !Arr.contains(readdirSync(directory), name)) return { kind: "absent" }
+  if (!existsSync(directory) || !Arr.contains(readdirSync(directory), name))
+    return { kind: "absent" }
   if (!lstatSync(path).isSymbolicLink()) return { kind: "not a link" }
   const text = strictUtf8(readlinkSync(path, { encoding: "buffer" }))
   return { kind: "link", target: Option.getOrElse(text, () => "<not UTF-8>") }
@@ -117,7 +130,9 @@ const readLink = (directory: string, name: string): LinkReading => {
 const linkVerdict = (reading: LinkReading): string => {
   if (reading.kind !== "link") return reading.kind
   if (String.startsWith("/")(reading.target)) return "absolute"
-  return reading.target === requiredTarget ? "ok" : `points to ${reading.target}`
+  return reading.target === requiredTarget
+    ? "ok"
+    : `points to ${reading.target}`
 }
 
 /**
@@ -126,7 +141,8 @@ const linkVerdict = (reading: LinkReading): string => {
  * repository's own link and every mutant below go through this one
  * function.
  */
-const skillsLinkVerdict = (directory: string): string => linkVerdict(readLink(directory, linkName))
+const skillsLinkVerdict = (directory: string): string =>
+  linkVerdict(readLink(directory, linkName))
 
 /** How a mutant checkout arranges its `.agents` directory, given the checkout's root. */
 type Arrangement = (root: string) => void
@@ -167,22 +183,40 @@ const verdictInCheckout = (arrange: Arrangement): Effect.Effect<string> =>
 
 describe("the .agents/skills link", () => {
   it("is a relative symbolic link to ../.claude/skills", () => {
-    expect(readLink(agentsDirectory, linkName)).toEqual({ kind: "link", target: requiredTarget })
+    expect(readLink(agentsDirectory, linkName)).toEqual({
+      kind: "link",
+      target: requiredTarget,
+    })
     expect(skillsLinkVerdict(agentsDirectory)).toBe("ok")
   })
 
   it("reaches the vendored manifest through the link", () => {
-    expect(existsSync(`${agentsDirectory}/${linkName}/${manifestName}`)).toBe(true)
+    expect(existsSync(`${agentsDirectory}/${linkName}/${manifestName}`)).toBe(
+      true,
+    )
   })
 
-  it.effect("passes the required link in a disposable checkout, so the mutants below fail for their own fault", () =>
-    Effect.map(verdictInCheckout(linkedTo(() => requiredTarget)), (verdict) => {
-      expect(verdict).toBe("ok")
-    }),
+  it.effect(
+    "passes the required link in a disposable checkout, so the mutants below fail for their own fault",
+    () =>
+      Effect.map(
+        verdictInCheckout(linkedTo(() => requiredTarget)),
+        (verdict) => {
+          expect(verdict).toBe("ok")
+        },
+      ),
   )
 
-  it.effect.each<{ readonly mutant: string; readonly arrange: Arrangement; readonly verdict: string }>([
-    { mutant: "no .agents directory", arrange: () => undefined, verdict: "absent" },
+  it.effect.each<{
+    readonly mutant: string
+    readonly arrange: Arrangement
+    readonly verdict: string
+  }>([
+    {
+      mutant: "no .agents directory",
+      arrange: () => undefined,
+      verdict: "absent",
+    },
     { mutant: "no skills entry", arrange: agentsMade, verdict: "absent" },
     {
       mutant: "a directory in its place",
@@ -192,8 +226,16 @@ describe("the .agents/skills link", () => {
       },
       verdict: "not a link",
     },
-    { mutant: "an absolute link", arrange: linkedTo((root) => `${root}/.claude/skills`), verdict: "absolute" },
-    { mutant: "a link elsewhere", arrange: linkedTo(() => "../skills"), verdict: "points to ../skills" },
+    {
+      mutant: "an absolute link",
+      arrange: linkedTo((root) => `${root}/.claude/skills`),
+      verdict: "absolute",
+    },
+    {
+      mutant: "a link elsewhere",
+      arrange: linkedTo(() => "../skills"),
+      verdict: "points to ../skills",
+    },
     {
       mutant: "a link with a trailing slash",
       arrange: linkedTo(() => "../.claude/skills/"),

@@ -21,7 +21,13 @@ import { opened } from "./session-steps.ts"
 export const editing = (text: string, handoff: string): ClientScript => ({
   lines: [
     ...claudeSuccess.lines.slice(0, -1),
-    JSON.stringify({ type: "result", subtype: "success", is_error: false, num_turns: 2, result: handoff }),
+    JSON.stringify({
+      type: "result",
+      subtype: "success",
+      is_error: false,
+      num_turns: 2,
+      result: handoff,
+    }),
   ],
   exit: claudeSuccess.exit,
   alongside: (launch) => {
@@ -33,21 +39,29 @@ export const editing = (text: string, handoff: string): ClientScript => ({
 export const implementerEdit = editing("Hello, world.\n", "Wrote the greeting.")
 
 /** Runs `implement` with `script` playing the implementer. */
-export const implemented = (harness: Harness, script: ClientScript = implementerEdit, waive = false) =>
+export const implemented = (
+  harness: Harness,
+  script: ClientScript = implementerEdit,
+  waive = false,
+) =>
   Effect.gen(function* () {
     harness.client.enqueue(script)
     return yield* implement(harness.context, { waive })
   })
 
 /** Runs `review --waive --attest` with `script` playing the reviewer. */
-export const reviewed = (harness: Harness, script: ClientScript = codexReviewFindings) =>
+export const reviewed = (
+  harness: Harness,
+  script: ClientScript = codexReviewFindings,
+) =>
   Effect.gen(function* () {
     harness.client.enqueue(script)
     return yield* review(harness.context, { waive: true, attest: true })
   })
 
 /** Where the owner keeps the findings file passed to `correct`. */
-export const findingsFileOf = (harness: Harness) => `${harness.dir}/owner-findings.md`
+export const findingsFileOf = (harness: Harness) =>
+  `${harness.dir}/owner-findings.md`
 
 /** Copies the session's findings draft to the owner's findings file, as the owner would. */
 export const ownerFindings = (harness: Harness) =>
@@ -70,7 +84,9 @@ export const corrected = (
   script: ClientScript = correctorEdit,
   { waive = false }: { readonly waive?: boolean } = {},
 ) =>
-  Effect.flatMap(ownerFindings(harness), (findingsFile) => correctedFrom(harness, findingsFile, script, { waive }))
+  Effect.flatMap(ownerFindings(harness), (findingsFile) =>
+    correctedFrom(harness, findingsFile, script, { waive }),
+  )
 
 /**
  * Runs `correct --findings <findingsFile> --attest` with `script` playing
@@ -89,16 +105,20 @@ export const correctedFrom = (
   })
 
 /** Runs `session close --finished --attest`. */
-export const finished = (harness: Harness) => closeFinished(harness.context, { note: "done", attest: true })
+export const finished = (harness: Harness) =>
+  closeFinished(harness.context, { note: "done", attest: true })
 
 /** Runs `reject` with a note. */
-export const rejected = (harness: Harness) => reject(harness.context, { note: "not this" })
+export const rejected = (harness: Harness) =>
+  reject(harness.context, { note: "not this" })
 
 /** Opens a session and runs the implementer. */
-export const afterImplement = (harness: Harness) => Effect.andThen(opened(harness), implemented(harness))
+export const afterImplement = (harness: Harness) =>
+  Effect.andThen(opened(harness), implemented(harness))
 
 /** Opens a session, implements and reviews with findings. */
-export const afterFindings = (harness: Harness) => Effect.andThen(afterImplement(harness), reviewed(harness))
+export const afterFindings = (harness: Harness) =>
+  Effect.andThen(afterImplement(harness), reviewed(harness))
 
 /** Opens a session, implements and reviews clean. */
 export const afterClean = (harness: Harness) =>
@@ -106,23 +126,37 @@ export const afterClean = (harness: Harness) =>
 
 /** The session's findings draft: `<stateDir>/<sessionId>.findings-draft.md`. */
 export const draftPathOf = (harness: Harness) =>
-  Effect.map(sessionIdOf(harness), (sessionId) => `${harness.dir}/${sessionId}.findings-draft.md`)
+  Effect.map(
+    sessionIdOf(harness),
+    (sessionId) => `${harness.dir}/${sessionId}.findings-draft.md`,
+  )
 
 /** The open session's id, from the log. */
 export const sessionIdOf = (harness: Harness) =>
   Effect.flatMap(eventsOf(harness), (events) =>
-    Effect.fromOption(Option.map(Arr.findLast(events, Schema.is(SessionOpened)), (opened) => opened.sessionId)),
+    Effect.fromOption(
+      Option.map(
+        Arr.findLast(events, Schema.is(SessionOpened)),
+        (opened) => opened.sessionId,
+      ),
+    ),
   )
 
 /** The events in the log that `guard` accepts. */
-export const eventsWhere = <A extends ProjectEvent>(harness: Harness, guard: (event: ProjectEvent) => event is A) =>
-  Effect.map(eventsOf(harness), (events) => Arr.filter(events, guard))
+export const eventsWhere = <A extends ProjectEvent>(
+  harness: Harness,
+  guard: (event: ProjectEvent) => event is A,
+) => Effect.map(eventsOf(harness), (events) => Arr.filter(events, guard))
 
 /** `git count-objects -v` in the worktree: the object store's counts and sizes. */
-export const objectCounts = (harness: Harness) => git(harness.worktree.path, "count-objects", "-v")
+export const objectCounts = (harness: Harness) =>
+  git(harness.worktree.path, "count-objects", "-v")
 
 /** Asserts that `effect` writes no git object and runs no git command. */
-export const stagesNothing = (harness: Harness, effect: Effect.Effect<unknown, unknown>) =>
+export const stagesNothing = (
+  harness: Harness,
+  effect: Effect.Effect<unknown, unknown>,
+) =>
   Effect.gen(function* () {
     const before = yield* objectCounts(harness)
     const callsBefore = harness.gitCalls.length

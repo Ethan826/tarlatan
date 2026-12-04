@@ -59,9 +59,9 @@ describe("the entry module's process members (owner ruling on A1)", () => {
   })
 
   it("flags a process import in the entry module", () => {
-    expect(findingsAt(entryModule, `import { spawn } from "node:child_process"`)).toEqual([
-      "imports node:child_process",
-    ])
+    expect(
+      findingsAt(entryModule, `import { spawn } from "node:child_process"`),
+    ).toEqual(["imports node:child_process"])
   })
 })
 
@@ -86,9 +86,18 @@ describe("tl-test's modules and their process members (dogfood-10 ruling 9)", ()
   })
 
   it.each([
-    [testEntryModule, `process.exit(process.argv.length + Object.keys(process.env).length)`],
-    [testGroupModule, `process.kill(-group, "SIGKILL"); process.on("SIGTERM", f); process.off("SIGTERM", f); process.pid`],
-    [testHolderModule, `process.kill(-process.pid, "SIGKILL"); process.on("SIGTERM", f); process.exit(process.argv.length)`],
+    [
+      testEntryModule,
+      `process.exit(process.argv.length + Object.keys(process.env).length)`,
+    ],
+    [
+      testGroupModule,
+      `process.kill(-group, "SIGKILL"); process.on("SIGTERM", f); process.off("SIGTERM", f); process.pid`,
+    ],
+    [
+      testHolderModule,
+      `process.kill(-process.pid, "SIGKILL"); process.on("SIGTERM", f); process.exit(process.argv.length)`,
+    ],
   ])("passes the members of %s there", (path, text) => {
     expect(findingsAt(path, text)).toEqual([])
   })
@@ -99,7 +108,9 @@ describe("tl-test's modules and their process members (dogfood-10 ruling 9)", ()
     ["tl-test's entry", testEntryModule],
     ["a module the table does not name", "../../src/program/test-run.ts"],
   ])("flags process.kill in %s", (_name, path) => {
-    expect(findingsAt(path, `process.kill(-group, "SIGKILL")`)).toEqual(["references process"])
+    expect(findingsAt(path, `process.kill(-group, "SIGKILL")`)).toEqual([
+      "references process",
+    ])
   })
 
   it.each([entryModule, testEntryModule, testGroupModule, testHolderModule])(
@@ -140,7 +151,10 @@ describe("an ambient declaration of process (owner ruling, 2026-11-20)", () => {
   it.each([
     ["a declaration without declare", `const process = { argv: [] }`],
     ["a declare let", `declare let process: Process`],
-    ["a declaration ambient only inside declare global", `declare global { const process: Process }`],
+    [
+      "a declaration ambient only inside declare global",
+      `declare global { const process: Process }`,
+    ],
   ])("flags the name of %s", (_name, text) => {
     expect(processFindings(text, [], false)).toEqual(["references process"])
   })

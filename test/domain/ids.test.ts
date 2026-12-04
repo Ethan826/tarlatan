@@ -33,7 +33,6 @@ const nameLikeCases = (schema: (typeof nameLike)[number][1]) => {
 }
 
 describe("identifiers", () => {
-
   nameLike.forEach(([name, schema]) => {
     describe(name, () => {
       nameLikeCases(schema)
@@ -48,11 +47,15 @@ describe("identifiers", () => {
       expect(Result.isSuccess(decode(sha256))).toBe(true)
     })
 
-    it.each(["", "HEAD", "abc123", sha1.toUpperCase(), `${sha1}0`, "g".repeat(40)])(
-      "rejects %j",
-      (input) => {
-        expect(Result.isFailure(decode(input))).toBe(true)
-      },
-    )
+    it.each([
+      "",
+      "HEAD",
+      "abc123",
+      sha1.toUpperCase(),
+      `${sha1}0`,
+      "g".repeat(40),
+    ])("rejects %j", (input) => {
+      expect(Result.isFailure(decode(input))).toBe(true)
+    })
   })
 })

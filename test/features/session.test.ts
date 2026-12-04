@@ -7,7 +7,12 @@ import { Option, Schema } from "effect"
 import { Clients } from "../../src/domain/clients.ts"
 import { Intended, type ProjectEvent } from "../../src/domain/events.ts"
 import { WaiverId } from "../../src/domain/ids.ts"
-import { ChangesRequested, Crashed, Success, Unclassified } from "../../src/domain/outcomes.ts"
+import {
+  ChangesRequested,
+  Crashed,
+  Success,
+  Unclassified,
+} from "../../src/domain/outcomes.ts"
 import { Roles } from "../../src/domain/roles.ts"
 import { CloseKinds, SessionId } from "../../src/domain/session.ts"
 import {
@@ -43,10 +48,21 @@ const stateOf = (log: ReadonlyArray<ProjectEvent>) => foldSession(log).state
 
 /** The open session's facts; the test fails when no session is open. */
 const sessionOf = (log: ReadonlyArray<ProjectEvent>) =>
-  Option.getOrElse(openSessionOf(stateOf(log)), () => expect.unreachable("no open session"))
+  Option.getOrElse(openSessionOf(stateOf(log)), () =>
+    expect.unreachable("no open session"),
+  )
 
-const implemented = [opened(), intended(1), launched(1), finished(1, new Success())]
-const reviewed = [...implemented, approved(1, Roles.Reviewer), intended(2, Roles.Reviewer)]
+const implemented = [
+  opened(),
+  intended(1),
+  launched(1),
+  finished(1, new Success()),
+]
+const reviewed = [
+  ...implemented,
+  approved(1, Roles.Reviewer),
+  intended(2, Roles.Reviewer),
+]
 
 describe("foldSession states", () => {
   it("is NoSession for an empty log", () => {
@@ -55,7 +71,9 @@ describe("foldSession states", () => {
 
   it("has no open session facts when none is open", () => {
     expect(openSessionOf(new NoSession())).toEqual(Option.none())
-    expect(openSessionOf(new SessionEnded({ sessionId, how: CloseKinds.Finished }))).toEqual(Option.none())
+    expect(
+      openSessionOf(new SessionEnded({ sessionId, how: CloseKinds.Finished })),
+    ).toEqual(Option.none())
   })
 
   it("is OpenNoAttempt right after SessionOpened", () => {
@@ -70,7 +88,9 @@ describe("foldSession states", () => {
     expect(before).toBeInstanceOf(AttemptIncomplete)
     expect(after).toBeInstanceOf(AttemptIncomplete)
     if (!Schema.is(AttemptIncomplete)(after)) return
-    expect(after.incomplete.map((attempt) => attempt.intent.opId)).toEqual([opId(1)])
+    expect(after.incomplete.map((attempt) => attempt.intent.opId)).toEqual([
+      opId(1),
+    ])
     expect(after.incomplete[0]?.launched).toEqual(Option.some(launched(1)))
   })
 
@@ -78,7 +98,9 @@ describe("foldSession states", () => {
     const state = stateOf([opened(), intended(1), launched(1), endedByOwner(1)])
     expect(state).toBeInstanceOf(Interrupted)
     if (!Schema.is(Interrupted)(state)) return
-    expect(state.incomplete[0]?.endedByOwner).toEqual(Option.some(endedByOwner(1)))
+    expect(state.incomplete[0]?.endedByOwner).toEqual(
+      Option.some(endedByOwner(1)),
+    )
   })
 
   it("ignores an attestation naming another grant", () => {
@@ -87,7 +109,9 @@ describe("foldSession states", () => {
   })
 
   it("ignores an attestation of an unknown attempt", () => {
-    expect(stateOf([opened(), intended(1), endedByOwner(2)])).toBeInstanceOf(AttemptIncomplete)
+    expect(stateOf([opened(), intended(1), endedByOwner(2)])).toBeInstanceOf(
+      AttemptIncomplete,
+    )
   })
 
   it("awaits a handoff after a usable implement", () => {
@@ -104,13 +128,22 @@ describe("foldSession states", () => {
   })
 
   it("marks an implement that crashed as unusable", () => {
-    const state = stateOf([opened(), intended(1), finished(1, new Crashed({ signal: "SIGKILL" }))])
+    const state = stateOf([
+      opened(),
+      intended(1),
+      finished(1, new Crashed({ signal: "SIGKILL" })),
+    ])
     expect(state).toMatchObject({ _tag: "AwaitingHandoff", usable: false })
   })
 
   it("marks a review asking for changes as usable, in role reviewer", () => {
     const state = stateOf([...reviewed, finished(2, new ChangesRequested())])
-    expect(state).toMatchObject({ _tag: "AwaitingHandoff", role: Roles.Reviewer, usable: true, opId: opId(2) })
+    expect(state).toMatchObject({
+      _tag: "AwaitingHandoff",
+      role: Roles.Reviewer,
+      usable: true,
+      opId: opId(2),
+    })
   })
 
   it("marks an unclassified review as unusable", () => {
@@ -131,7 +164,11 @@ describe("foldSession states", () => {
   })
 
   it("keeps an incomplete attempt in charge over an earlier rejection", () => {
-    const state = stateOf([...implemented, rejected(1), intended(2, Roles.Reviewer)])
+    const state = stateOf([
+      ...implemented,
+      rejected(1),
+      intended(2, Roles.Reviewer),
+    ])
     expect(state).toBeInstanceOf(AttemptIncomplete)
   })
 })
@@ -145,9 +182,18 @@ describe("foldSession scope", () => {
 
   it("starts a new session with no attempts, reports or corrections", () => {
     const second = SessionId.make("s-2")
-    const log = [...implemented, intended(2, Roles.Corrector), closed(CloseKinds.Abandoned), opened(second)]
+    const log = [
+      ...implemented,
+      intended(2, Roles.Corrector),
+      closed(CloseKinds.Abandoned),
+      opened(second),
+    ]
     expect(stateOf(log)).toBeInstanceOf(OpenNoAttempt)
-    expect(sessionOf(log)).toMatchObject({ attempts: [], reports: [], corrections: 0 })
+    expect(sessionOf(log)).toMatchObject({
+      attempts: [],
+      reports: [],
+      corrections: 0,
+    })
     expect(sessionOf(log).opened.sessionId).toBe(second)
   })
 
@@ -178,7 +224,11 @@ describe("foldSession facts", () => {
   it("takes the reviewed tree from the latest handoff to a reviewer", () => {
     expect(sessionOf(implemented).reviewedTree).toEqual(Option.none())
     expect(sessionOf(reviewed).reviewedTree).toEqual(Option.some(treeA))
-    const again = [...reviewed, finished(2, new ChangesRequested()), approved(2, Roles.Corrector, treeA)]
+    const again = [
+      ...reviewed,
+      finished(2, new ChangesRequested()),
+      approved(2, Roles.Corrector, treeA),
+    ]
     const second = [
       ...again,
       intended(3, Roles.Corrector),
@@ -191,14 +241,15 @@ describe("foldSession facts", () => {
   })
 
   it("keeps each attempt's recorded report", () => {
-    expect(sessionOf([...implemented, reported(1)]).reports).toEqual([reported(1)])
+    expect(sessionOf([...implemented, reported(1)]).reports).toEqual([
+      reported(1),
+    ])
   })
 
   it("lists attempts in log order", () => {
-    expect(sessionOf(reviewed).attempts.map((attempt) => attempt.intent)).toEqual([
-      intended(1),
-      intended(2, Roles.Reviewer),
-    ])
+    expect(
+      sessionOf(reviewed).attempts.map((attempt) => attempt.intent),
+    ).toEqual([intended(1), intended(2, Roles.Reviewer)])
   })
 
   it("reports the armed waiver of each provider", () => {
@@ -216,6 +267,10 @@ describe("foldSession facts", () => {
       [Clients.Claude]: Option.none(),
       [Clients.Codex]: Option.some(WaiverId.make("w-1")),
     })
-    expect(foldSession([opened(), waived(Clients.Claude), used]).armedWaivers[Clients.Claude]).toEqual(Option.none())
+    expect(
+      foldSession([opened(), waived(Clients.Claude), used]).armedWaivers[
+        Clients.Claude
+      ],
+    ).toEqual(Option.none())
   })
 })

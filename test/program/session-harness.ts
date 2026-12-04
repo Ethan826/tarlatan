@@ -14,7 +14,12 @@ import { clientAreaOf } from "../../src/features/test-launch.ts"
 import { noAttributeAllowance } from "../../src/domain/attributes.ts"
 import { Clients } from "../../src/domain/clients.ts"
 import { BootId } from "../../src/domain/clock.ts"
-import { LogPosition, type ProjectEvent, type ProjectLog, type WorktreeCreated } from "../../src/domain/events.ts"
+import {
+  LogPosition,
+  type ProjectEvent,
+  type ProjectLog,
+  type WorktreeCreated,
+} from "../../src/domain/events.ts"
 import { ProjectId, Revision } from "../../src/domain/ids.ts"
 import { keptRefName } from "../../src/domain/kept-snapshots.ts"
 import { SnapshotKept } from "../../src/domain/session-events.ts"
@@ -34,13 +39,19 @@ import { Windows } from "../../src/domain/window.ts"
 import { allocationsInFallback } from "../../src/features/admission.ts"
 import { ownerOnly } from "../../src/features/counting.ts"
 import { publishClaudeProfileWith } from "../../src/program/claude-profile.ts"
-import { codexHomePaths, preparedCodexHome } from "../../src/program/codex-home.ts"
+import {
+  codexHomePaths,
+  preparedCodexHome,
+} from "../../src/program/codex-home.ts"
 import { type WalkFiles, walkFiles } from "../../src/runtime/file-walk.ts"
 import { inspectPath } from "../../src/runtime/file-presence.ts"
 import { defaultTaskReviewSetting } from "../../src/domain/task-rulings.ts"
 import { plantedCodexLogin } from "./codex-home-fixtures.ts"
 import { handoffGitWith } from "../../src/program/handoff-git.ts"
-import { type SessionContext, WorktreeUnready } from "../../src/program/session-context.ts"
+import {
+  type SessionContext,
+  WorktreeUnready,
+} from "../../src/program/session-context.ts"
 import {
   type KeepRequest,
   type ListKeptRefs,
@@ -48,9 +59,17 @@ import {
   type SnapshotKeeper,
   snapshotKeeperWith,
 } from "../../src/program/snapshot-keeper.ts"
-import { type Restorer, restorerWith, type RestoreTarget } from "../../src/program/restore.ts"
+import {
+  type Restorer,
+  restorerWith,
+  type RestoreTarget,
+} from "../../src/program/restore.ts"
 import type { StatusContext } from "../../src/program/status-context.ts"
-import { Restored, type RestoreRefused, type RestoreResult } from "../../src/domain/restore.ts"
+import {
+  Restored,
+  type RestoreRefused,
+  type RestoreResult,
+} from "../../src/domain/restore.ts"
 import type { GitInvocation } from "../../src/runtime/git.ts"
 import { openLedger } from "../../src/runtime/ledger-sqlite.ts"
 import { openProjectLog } from "../../src/runtime/project-log.ts"
@@ -60,7 +79,11 @@ import { stateFiles } from "../../src/runtime/state-files.ts"
 import { readVersionWith } from "../../src/runtime/client-version.ts"
 import { removeTreeWith, systemPython } from "../../src/runtime/remove-tree.ts"
 import { claudeSuccess } from "../fixtures/clients/claude-success.ts"
-import { type ClientScript, type FakeClient, fakeClient } from "../fixtures/clients/fake-client.ts"
+import {
+  type ClientScript,
+  type FakeClient,
+  fakeClient,
+} from "../fixtures/clients/fake-client.ts"
 import { emptyHome } from "../runtime/git-repo.ts"
 import {
   type Injections,
@@ -78,7 +101,10 @@ export const repositoryRoot = realpathSync(`${import.meta.dirname}/../..`)
 
 export const project = ProjectId.make("alpha")
 export const head = madeUpHead
-export const pins = { [Clients.Claude]: "2.1.328 (Claude Code)", [Clients.Codex]: "codex-cli 0.170.0" }
+export const pins = {
+  [Clients.Claude]: "2.1.328 (Claude Code)",
+  [Clients.Codex]: "codex-cli 0.170.0",
+}
 const busyMillis = 50
 const boot = BootId.make("boot-a")
 const minuteMicros = 60_000_000
@@ -148,7 +174,14 @@ export const defaults: HarnessOptions = {
   repository: false,
 }
 
-export { type Injections, type TraceEntry, ledgerRows, logBatch, published, started } from "./session-tracing.ts"
+export {
+  type Injections,
+  type TraceEntry,
+  ledgerRows,
+  logBatch,
+  published,
+  started,
+} from "./session-tracing.ts"
 
 /**
  * The time budget, in milliseconds, of every test over
@@ -211,12 +244,20 @@ const build = (dir: string, options: HarnessOptions) =>
     const keeperCalls: Array<KeeperCall> = []
     const refGitCalls: Array<GitInvocation> = []
     const restorerCalls = MutableRef.make<ReadonlyArray<RestorerCall>>([])
-    const restorerScript: RestorerScript = { precheck: Option.none(), results: [] }
+    const restorerScript: RestorerScript = {
+      precheck: Option.none(),
+      results: [],
+    }
     const log = yield* openProjectLog(`${dir}/log.sqlite`, busyMillis)
     const ledger = yield* openLedger(`${dir}/ledger.sqlite`, busyMillis)
-    const { worktree, base } = options.repository ? yield* realWorktree(dir) : madeUpWorktree(dir)
+    const { worktree, base } = options.repository
+      ? yield* realWorktree(dir)
+      : madeUpWorktree(dir)
     yield* log.append(LogPosition.make(0), [worktree])
-    if (options.allowing) yield* ledger.transact((tx) => tx.append([reading(Windows.FiveHour), reading(Windows.Weekly)]))
+    if (options.allowing)
+      yield* ledger.transact((tx) =>
+        tx.append([reading(Windows.FiveHour), reading(Windows.Weekly)]),
+      )
     const taskFile = `${dir}/task.md`
     writeFileSync(taskFile, "Add a greeting.\n")
     plantedCodexLogin(dir)
@@ -231,9 +272,18 @@ const build = (dir: string, options: HarnessOptions) =>
         lock: tryLock(`${dir}/lock.sqlite`),
         startClient: (launch) =>
           inject.startFails
-            ? Effect.fail(new ClientStartFailed({ argv: launch.argv, reason: "injected" }))
-            : Effect.andThen(Effect.sync(() => trace.push({ kind: "start", items: [] })), client.start(launch)),
-        readProcesses: () => Effect.succeed("  PID  PGID STARTED                      COMMAND\n"),
+            ? Effect.fail(
+                new ClientStartFailed({
+                  argv: launch.argv,
+                  reason: "injected",
+                }),
+              )
+            : Effect.andThen(
+                Effect.sync(() => trace.push({ kind: "start", items: [] })),
+                client.start(launch),
+              ),
+        readProcesses: () =>
+          Effect.succeed("  PID  PGID STARTED                      COMMAND\n"),
         readClientVersion: (client) =>
           Effect.succeed({
             exitCode: 0,
@@ -243,28 +293,48 @@ const build = (dir: string, options: HarnessOptions) =>
         stateFiles: tracedFiles(trace, inject),
         publishClaudeProfile: publishClaudeProfileWith(stateFiles, dir),
         checkWorktree: () =>
-          options.worktreePasses ? Effect.succeed(base) : Effect.fail(new WorktreeUnready({ reason: "not locked" })),
-        handoffGit: handoffGitWith(tracedGit(gitCalls, inject), noAttributeAllowance)(emptyHome, dir),
+          options.worktreePasses
+            ? Effect.succeed(base)
+            : Effect.fail(new WorktreeUnready({ reason: "not locked" })),
+        handoffGit: handoffGitWith(
+          tracedGit(gitCalls, inject),
+          noAttributeAllowance,
+        )(emptyHome, dir),
         keeper: options.repository
-          ? snapshotKeeperWith(tracedGit(refGitCalls, inject), noAttributeAllowance)(emptyHome, dir)
+          ? snapshotKeeperWith(
+              tracedGit(refGitCalls, inject),
+              noAttributeAllowance,
+            )(emptyHome, dir)
           : fakeKeeper(keeperCalls),
         restorer: options.repository
-          ? restorerWith(tracedGit(refGitCalls, inject), noAttributeAllowance)(emptyHome, dir)
+          ? restorerWith(tracedGit(refGitCalls, inject), noAttributeAllowance)(
+              emptyHome,
+              dir,
+            )
           : scriptedRestorer(restorerCalls, restorerScript, log),
         newId: Effect.sync(() => {
           ids += 1
           return `id-${String(ids)}`
         }),
-        nowMono: Effect.succeed(options.allowing ? Option.some(nowMono) : Option.none()),
+        nowMono: Effect.succeed(
+          options.allowing ? Option.some(nowMono) : Option.none(),
+        ),
         show: (line) => Effect.sync(() => shown.push(line)),
-        parentEnvironment: { PATH: "/usr/bin", GIT_DIR: "/elsewhere", HOME: "/home/owner" },
+        parentEnvironment: {
+          PATH: "/usr/bin",
+          GIT_DIR: "/elsewhere",
+          HOME: "/home/owner",
+        },
         prepareCodexHome: preparedCodexHome(codexHomePaths(dir)),
         walkFiles: (root) =>
           Effect.andThen(
             Effect.sync(() => MutableRef.update(walked, Arr.append(root))),
             Effect.suspend(() => walkScript.walk(root)),
           ),
-        readNodeVersion: readVersionWith({ cwd: dir, env: { PATH: "/usr/bin:/bin" } }),
+        readNodeVersion: readVersionWith({
+          cwd: dir,
+          env: { PATH: "/usr/bin:/bin" },
+        }),
         removeTree: removeTreeWith(systemPython),
         warn: (line) => Effect.sync(() => warned.push(line)),
         inspectPath,
@@ -273,8 +343,16 @@ const build = (dir: string, options: HarnessOptions) =>
         project,
         stateDir: dir,
         pins,
-        estimates: { [Roles.Implementer]: 15, [Roles.Reviewer]: 15, [Roles.Corrector]: 15 },
-        admission: { policy: defaultPolicy, retirement: ownerOnly, allocations: allocationsInFallback },
+        estimates: {
+          [Roles.Implementer]: 15,
+          [Roles.Reviewer]: 15,
+          [Roles.Corrector]: 15,
+        },
+        admission: {
+          policy: defaultPolicy,
+          retirement: ownerOnly,
+          allocations: allocationsInFallback,
+        },
         checkCommands: [],
         testCommands: [],
         testRoots: {
@@ -287,17 +365,40 @@ const build = (dir: string, options: HarnessOptions) =>
         taskReview: defaultTaskReviewSetting,
       },
     }
-    const ledgerReader = yield* Effect.flatMap(openLedgerReader(`${dir}/ledger.sqlite`, busyMillis), Effect.fromOption)
-    const listing = options.repository ? listKeptRefsWith(tracedGit(refGitCalls, inject))(emptyHome) : noKeptRefs
-    const status = statusOver(context, Effect.catchTag(ledgerReader.read, "StoreVersionNewer", Effect.die), listing)
+    const ledgerReader = yield* Effect.flatMap(
+      openLedgerReader(`${dir}/ledger.sqlite`, busyMillis),
+      Effect.fromOption,
+    )
+    const listing = options.repository
+      ? listKeptRefsWith(tracedGit(refGitCalls, inject))(emptyHome)
+      : noKeptRefs
+    const status = statusOver(
+      context,
+      Effect.catchTag(ledgerReader.read, "StoreVersionNewer", Effect.die),
+      listing,
+    )
     return {
-      context, dir, taskFile, trace, shown, warned, client, inject, worktree, base, gitCalls, keeperCalls, refGitCalls,
+      context,
+      dir,
+      taskFile,
+      trace,
+      shown,
+      warned,
+      client,
+      inject,
+      worktree,
+      base,
+      gitCalls,
+      keeperCalls,
+      refGitCalls,
       walkedRoots: () => MutableRef.get(walked),
       walkScript,
       get restorerCalls() {
         return MutableRef.get(restorerCalls)
       },
-      restorerScript, rawLedger: ledger, status,
+      restorerScript,
+      rawLedger: ledger,
+      status,
     } satisfies Harness
   })
 
@@ -309,14 +410,20 @@ export interface WalkScript {
 /** One call the fake keeper received. */
 export type KeeperCall =
   | { readonly kind: "takeAndKeep"; readonly request: KeepRequest }
-  | { readonly kind: "keep"; readonly tree: Revision; readonly request: KeepRequest }
+  | {
+      readonly kind: "keep"
+      readonly tree: Revision
+      readonly request: KeepRequest
+    }
   | { readonly kind: "removeSessionRefs"; readonly sessionId: SessionId }
 
 /** The tree the fake keeper reports for every snapshot it takes. */
 export const fakeKeptTree = Revision.make("f".repeat(40))
 
 /** The digest the fake keeper reports: the SHA-256 of the empty input. */
-export const emptyDigest = Sha256.make("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")
+export const emptyDigest = Sha256.make(
+  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+)
 
 /** The ref the fake keeper reports when the request's ids cannot form one. */
 const fakeRef = "refs/tarlatan/fake"
@@ -326,25 +433,23 @@ const fakeRef = "refs/tarlatan/fake"
  * git, records each call in `calls`, and keeps every tree at the fixed
  * {@link fakeKeptTree}, on the ref the request names, and removes every ref.
  */
-export const fakeKeeper =
-  (calls: Array<KeeperCall>) =>
-  (): SnapshotKeeper => ({
-    takeAndKeep: (request) =>
-      Effect.sync(() => {
-        calls.push({ kind: "takeAndKeep", request })
-        return keptAs(fakeKeptTree, request)
-      }),
-    keep: (tree, request) =>
-      Effect.sync(() => {
-        calls.push({ kind: "keep", tree, request })
-        return keptAs(tree, request)
-      }),
-    removeSessionRefs: (sessionId) =>
-      Effect.sync(() => {
-        calls.push({ kind: "removeSessionRefs", sessionId })
-        return []
-      }),
-  })
+export const fakeKeeper = (calls: Array<KeeperCall>) => (): SnapshotKeeper => ({
+  takeAndKeep: (request) =>
+    Effect.sync(() => {
+      calls.push({ kind: "takeAndKeep", request })
+      return keptAs(fakeKeptTree, request)
+    }),
+  keep: (tree, request) =>
+    Effect.sync(() => {
+      calls.push({ kind: "keep", tree, request })
+      return keptAs(tree, request)
+    }),
+  removeSessionRefs: (sessionId) =>
+    Effect.sync(() => {
+      calls.push({ kind: "removeSessionRefs", sessionId })
+      return []
+    }),
+})
 
 /**
  * One call the scripted restorer received: which step, the base and the
@@ -379,7 +484,13 @@ const recordCall = (
 ) =>
   Effect.flatMap(Effect.orDie(log.readFrom(LogPosition.make(0))), (logged) =>
     Effect.sync(() =>
-      MutableRef.update(calls, Arr.append({ ...call, lastLogged: Option.map(Arr.last(logged), (entry) => entry.event) })),
+      MutableRef.update(
+        calls,
+        Arr.append({
+          ...call,
+          lastLogged: Option.map(Arr.last(logged), (entry) => entry.event),
+        }),
+      ),
     ),
   )
 
@@ -393,14 +504,27 @@ const appliesIn = (calls: MutableRef.MutableRef<ReadonlyArray<RestorerCall>>) =>
  * moment, and answers as `script` says.
  */
 export const scriptedRestorer =
-  (calls: MutableRef.MutableRef<ReadonlyArray<RestorerCall>>, script: RestorerScript, log: ProjectLog) =>
+  (
+    calls: MutableRef.MutableRef<ReadonlyArray<RestorerCall>>,
+    script: RestorerScript,
+    log: ProjectLog,
+  ) =>
   (): Restorer => ({
     precheck: (base, target) =>
-      Effect.map(recordCall(calls, log, { kind: "precheck", base, target }), () => script.precheck),
+      Effect.map(
+        recordCall(calls, log, { kind: "precheck", base, target }),
+        () => script.precheck,
+      ),
     apply: (base, target) =>
       Effect.suspend(() => {
-        const result = Option.getOrElse(Arr.get(script.results, appliesIn(calls)), (): RestoreResult => new Restored())
-        return Effect.as(recordCall(calls, log, { kind: "apply", base, target }), result)
+        const result = Option.getOrElse(
+          Arr.get(script.results, appliesIn(calls)),
+          (): RestoreResult => new Restored(),
+        )
+        return Effect.as(
+          recordCall(calls, log, { kind: "apply", base, target }),
+          result,
+        )
       }),
   })
 
@@ -410,12 +534,16 @@ const keptAs = (tree: Revision, request: KeepRequest) =>
     sessionId: request.sessionId,
     point: request.point,
     tree,
-    ref: Option.getOrElse(keptRefName(request.sessionId, request.point), () => fakeRef),
+    ref: Option.getOrElse(
+      keptRefName(request.sessionId, request.point),
+      () => fakeRef,
+    ),
     excludeDigest: emptyDigest,
   })
 
 /** The made-up worktree's ref listing: no refs, and no git run. */
-const noKeptRefs: ListKeptRefs = () => Effect.succeed({ entries: [], incomplete: Option.none() })
+const noKeptRefs: ListKeptRefs = () =>
+  Effect.succeed({ entries: [], incomplete: Option.none() })
 
 /** A status context over `context`'s reads, with the ledger read by `ledgerRead` and refs listed by `listKeptRefs`. */
 export const statusOver = (
@@ -452,13 +580,17 @@ export const withHarness = <A, E>(
 
 /** Every event in the log, in order. */
 export const eventsOf = (harness: Harness) =>
-  Effect.map(harness.context.capabilities.log.readFrom(LogPosition.make(0)), (logged) =>
-    Arr.map(logged, (entry) => entry.event),
+  Effect.map(
+    harness.context.capabilities.log.readFrom(LogPosition.make(0)),
+    (logged) => Arr.map(logged, (entry) => entry.event),
   )
 
 /** Every ledger row, in seq order. */
-export const rowsOf = (harness: Harness): Effect.Effect<ReadonlyArray<LedgerRow>, unknown> =>
+export const rowsOf = (
+  harness: Harness,
+): Effect.Effect<ReadonlyArray<LedgerRow>, unknown> =>
   harness.rawLedger.transact((tx) =>
-    Effect.map(tx.read, (snapshot) => Arr.map(snapshot.entries, (entry) => entry.row)),
+    Effect.map(tx.read, (snapshot) =>
+      Arr.map(snapshot.entries, (entry) => entry.row),
+    ),
   )
-

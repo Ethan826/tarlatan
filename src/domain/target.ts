@@ -25,10 +25,13 @@ export type TargetBinding = typeof TargetBinding.Type
  * bound to. `differences` lists each field with its recorded and its
  * configured value. Nothing was opened, launched or run.
  */
-export class TargetMismatch extends Schema.TaggedError<TargetMismatch>()("TargetMismatch", {
-  binding: Schema.String,
-  differences: Schema.NonEmptyArray(Schema.String),
-}) {}
+export class TargetMismatch extends Schema.TaggedError<TargetMismatch>()(
+  "TargetMismatch",
+  {
+    binding: Schema.String,
+    differences: Schema.NonEmptyArray(Schema.String),
+  },
+) {}
 
 /** The recorded binding could not be read or decoded; nothing more ran. */
 export class TargetBindingUnreadable extends Schema.TaggedError<TargetBindingUnreadable>()(

@@ -14,7 +14,10 @@ const head = Revision.make("a".repeat(40))
 
 const brief = taskReviewBrief({
   task: "# Task\n\nAdd a greeting.\n\n",
-  includeCopies: ["/state/task-review.op-1.include-1", "/state/task-review.op-1.include-2"],
+  includeCopies: [
+    "/state/task-review.op-1.include-1",
+    "/state/task-review.op-1.include-2",
+  ],
   headRevision: head,
   worktree: new WorktreeClean(),
   rulings: [],
@@ -22,9 +25,11 @@ const brief = taskReviewBrief({
 
 describe("taskReviewBrief", () => {
   it("opens with its own lead sentence and says the session is fresh", () => {
-    expect(brief.startsWith("You are the task reviewer: you review one task file before an implementer is given it.\n")).toBe(
-      true,
-    )
+    expect(
+      brief.startsWith(
+        "You are the task reviewer: you review one task file before an implementer is given it.\n",
+      ),
+    ).toBe(true)
     expect(brief).toContain("You work in a fresh session")
   })
 
@@ -64,7 +69,9 @@ describe("taskReviewBrief", () => {
       task: "Add a greeting.\n",
       includeCopies: [],
       headRevision: head,
-      worktree: new WorktreeUncommitted({ changesSha256: Sha256.make("d".repeat(64)) }),
+      worktree: new WorktreeUncommitted({
+        changesSha256: Sha256.make("d".repeat(64)),
+      }),
       rulings: [],
     })
     expect(dirty).toContain(
@@ -75,18 +82,34 @@ describe("taskReviewBrief", () => {
 
   it("asks the five questions in order", () => {
     const at = (text: string) => brief.indexOf(text)
-    const starts = ["1. Can the implementer", "2. Is the task faithful", "3. For each fact", "4. Which existing tests", "5. What needs"]
+    const starts = [
+      "1. Can the implementer",
+      "2. Is the task faithful",
+      "3. For each fact",
+      "4. Which existing tests",
+      "5. What needs",
+    ]
     expect(starts.map(at).every((index) => index > 0)).toBe(true)
     expect([...starts.map(at)].sort((a, b) => a - b)).toEqual(starts.map(at))
   })
 
   it("embeds the task with its trailing whitespace and names each include copy as a JSON string", () => {
-    expect(brief).toContain("## Task\n\n# Task\n\nAdd a greeting.\n\n\n\n## Include files")
-    expect(brief).toContain('- "/state/task-review.op-1.include-1"\n- "/state/task-review.op-1.include-2"')
+    expect(brief).toContain(
+      "## Task\n\n# Task\n\nAdd a greeting.\n\n\n\n## Include files",
+    )
+    expect(brief).toContain(
+      '- "/state/task-review.op-1.include-1"\n- "/state/task-review.op-1.include-2"',
+    )
   })
 
   it("says None. with no include, and (empty) for an empty task", () => {
-    const bare = taskReviewBrief({ task: "", includeCopies: [], headRevision: head, worktree: new WorktreeClean(), rulings: [] })
+    const bare = taskReviewBrief({
+      task: "",
+      includeCopies: [],
+      headRevision: head,
+      worktree: new WorktreeClean(),
+      rulings: [],
+    })
     expect(bare).toContain("## Task\n\n(empty)\n\n")
     expect(bare).toContain("## Include files\n\nNone.\n\n")
   })

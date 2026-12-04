@@ -42,7 +42,11 @@ import {
   type SnapshotKept,
 } from "../domain/events.ts"
 import { BackUp, type BackUpTarget } from "../domain/session.ts"
-import type { OpenSession, RestoreRequest, SessionState } from "../domain/session-state.ts"
+import type {
+  OpenSession,
+  RestoreRequest,
+  SessionState,
+} from "../domain/session-state.ts"
 import { backUpKept, keptSnapshotsIn } from "../features/kept-trees.ts"
 import { recordedFindings } from "../features/rulings.ts"
 import { openSessionOf } from "../features/session-phases.ts"
@@ -74,14 +78,19 @@ export interface BackUpOptions {
  */
 export const backUp = (context: SessionContext, options: BackUpOptions) =>
   runRestore(context, {
-    command: new BackUp({ target: options.target, keepCount: options.keepCount }),
+    command: new BackUp({
+      target: options.target,
+      keepCount: options.keepCount,
+    }),
     attested: options.attest,
     kept: (events, state) => keptTargetOf(events, state, options.target),
     keptChecks: (kept) => ({ keptStart: Option.none(), keptTarget: kept }),
     heldOf: heldBackUp,
-    requestOf: (session, _state, kept) => Option.some(requestOf(session, kept, options)),
+    requestOf: (session, _state, kept) =>
+      Option.some(requestOf(session, kept, options)),
     restored: ({ sessionId, target }) => new BackedUp({ sessionId, target }),
-    onRestored: (session, done) => republishFindings(context, session, done.target),
+    onRestored: (session, done) =>
+      republishFindings(context, session, done.target),
     incomplete: ({ sessionId, target }, { paths, messages }): BackUpHeldEvent =>
       new BackUpIncomplete({ sessionId, target, paths, messages }),
     unverified: ({ sessionId, target }, { reason }): BackUpHeldEvent =>
@@ -100,7 +109,9 @@ export const keptTargetOf = (
   state: SessionState,
   target: BackUpTarget,
 ): Option.Option<SnapshotKept> =>
-  Option.flatMap(openSessionOf(state), (session) => backUpKept(session, target, keptSnapshotsIn(events)))
+  Option.flatMap(openSessionOf(state), (session) =>
+    backUpKept(session, target, keptSnapshotsIn(events)),
+  )
 
 /**
  * Puts a review target's findings back in front of the owner (v0.2.0
@@ -110,10 +121,15 @@ export const keptTargetOf = (
  * reads. Nothing for the open, an implementation or a correction, nor for
  * a review that recorded no findings (one run before dogfood-6).
  */
-const republishFindings = (context: SessionContext, session: OpenSession, target: BackUpTarget) =>
+const republishFindings = (
+  context: SessionContext,
+  session: OpenSession,
+  target: BackUpTarget,
+) =>
   Option.match(targetFindings(session, target), {
     onNone: () => Effect.void,
-    onSome: ({ reviewOpId, findings }) => publishFindingsDraft(context, session, reviewOpId, findings),
+    onSome: ({ reviewOpId, findings }) =>
+      publishFindingsDraft(context, session, reviewOpId, findings),
   })
 
 /**
@@ -126,7 +142,11 @@ const targetFindings = (
 ): Option.Option<{ readonly reviewOpId: OpId; readonly findings: Findings }> =>
   Match.valueTags(target, {
     BackUpToOpen: () => Option.none(),
-    BackUpToAttempt: (to) => Option.map(recordedFindings(session, to.opId), (findings) => ({ reviewOpId: to.opId, findings })),
+    BackUpToAttempt: (to) =>
+      Option.map(recordedFindings(session, to.opId), (findings) => ({
+        reviewOpId: to.opId,
+        findings,
+      })),
   })
 
 /** The back-up request a held restore is, if it is a back-up's. */
@@ -134,7 +154,11 @@ const heldBackUp = (request: RestoreRequest): Option.Option<BackUpRequested> =>
   Schema.is(BackUpRequested)(request) ? Option.some(request) : Option.none()
 
 /** A fresh request to restore `kept`, with the owner's target, keep-count and note. */
-const requestOf = (session: OpenSession, kept: SnapshotKept, options: BackUpOptions): BackUpRequested =>
+const requestOf = (
+  session: OpenSession,
+  kept: SnapshotKept,
+  options: BackUpOptions,
+): BackUpRequested =>
   new BackUpRequested({
     sessionId: session.opened.sessionId,
     target: options.target,

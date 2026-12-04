@@ -26,7 +26,8 @@ const injectedSql = (call: string) => `injected_${call.replaceAll(" ", "_")}`
 const reasonFor = (call: string) => `near "${injectedSql(call)}": syntax error`
 
 /** The typed failure the injected statement becomes. */
-const injected = (call: string) => new ProjectLogError({ reason: reasonFor(call) })
+const injected = (call: string) =>
+  new ProjectLogError({ reason: reasonFor(call) })
 
 interface Recorded {
   readonly calls: Array<string>
@@ -43,8 +44,16 @@ const recording = (failing: ReadonlyArray<string>): Recorded => {
     else act()
   }
   const conn: LockConnection = {
-    exec: (sql) => { run(sql, () => { db.exec(sql) }) },
-    close: () => { run(closeCall, () => { db.close() }) },
+    exec: (sql) => {
+      run(sql, () => {
+        db.exec(sql)
+      })
+    },
+    close: () => {
+      run(closeCall, () => {
+        db.close()
+      })
+    },
   }
   return { calls, open: () => conn }
 }
@@ -54,8 +63,12 @@ const causeOf = (recorded: Recorded) =>
   Effect.flip(Effect.sandbox(Effect.scoped(tryLockWith(recorded.open)("lock"))))
 
 const reasonsOf = (cause: Cause.Cause<unknown>) => ({
-  failures: cause.reasons.filter(Cause.isFailReason).map((reason) => reason.error),
-  defects: cause.reasons.filter(Cause.isDieReason).map((reason) => reason.defect),
+  failures: cause.reasons
+    .filter(Cause.isFailReason)
+    .map((reason) => reason.error),
+  defects: cause.reasons
+    .filter(Cause.isDieReason)
+    .map((reason) => reason.defect),
 })
 
 const messages = (values: ReadonlyArray<unknown>) =>
@@ -81,21 +94,28 @@ describe("project lock cleanup", () => {
     }),
   )
 
-  it.effect("still closes when ROLLBACK fails on release, reporting the failure", () =>
-    Effect.gen(function* () {
-      const recorded = recording([rollback])
-      const { defects } = reasonsOf(yield* causeOf(recorded))
-      expect(messages(defects)).toEqual([reasonFor(rollback)])
-      expect(recorded.calls.slice(-2)).toEqual([rollback, closeCall])
-    }),
+  it.effect(
+    "still closes when ROLLBACK fails on release, reporting the failure",
+    () =>
+      Effect.gen(function* () {
+        const recorded = recording([rollback])
+        const { defects } = reasonsOf(yield* causeOf(recorded))
+        expect(messages(defects)).toEqual([reasonFor(rollback)])
+        expect(recorded.calls.slice(-2)).toEqual([rollback, closeCall])
+      }),
   )
 
-  it.effect("reports both a failed ROLLBACK and a failed close on release", () =>
-    Effect.gen(function* () {
-      const recorded = recording([rollback, closeCall])
-      const { defects } = reasonsOf(yield* causeOf(recorded))
-      expect(messages(defects)).toEqual([reasonFor(rollback), reasonFor(closeCall)])
-      expect(recorded.calls.slice(-2)).toEqual([rollback, closeCall])
-    }),
+  it.effect(
+    "reports both a failed ROLLBACK and a failed close on release",
+    () =>
+      Effect.gen(function* () {
+        const recorded = recording([rollback, closeCall])
+        const { defects } = reasonsOf(yield* causeOf(recorded))
+        expect(messages(defects)).toEqual([
+          reasonFor(rollback),
+          reasonFor(closeCall),
+        ])
+        expect(recorded.calls.slice(-2)).toEqual([rollback, closeCall])
+      }),
   )
 })

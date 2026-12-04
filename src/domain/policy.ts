@@ -26,8 +26,7 @@ export type WindowPolicy = typeof WindowPolicy.Type
 const distinctWindows = Schema.makeFilter<ReadonlyArray<WindowPolicy>>(
   (entries) =>
     Arr.length(Arr.dedupe(Arr.map(entries, Struct.get("window")))) ===
-      Arr.length(entries) ||
-    "a window may be listed once per provider",
+      Arr.length(entries) || "a window may be listed once per provider",
 )
 
 /**
@@ -112,7 +111,9 @@ export const defaultPolicy: Policy = {
   },
   freshnessMillis: Duration.toMillis(Duration.minutes(freshnessMinutes)),
   initialEstimate: initialEstimatePoints,
-  resetToleranceMillis: Duration.toMillis(Duration.minutes(resetToleranceMinutes)),
+  resetToleranceMillis: Duration.toMillis(
+    Duration.minutes(resetToleranceMinutes),
+  ),
   dropTolerancePoints,
   minEstimatePoints,
 }

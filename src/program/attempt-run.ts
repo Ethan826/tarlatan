@@ -22,7 +22,12 @@
 // published as it is, nothing is derived from it, and the plan decodes
 // it as none.
 import { Array as Arr, Clock, Effect, Option, Result, Stream } from "effect"
-import { Finished, type Intended, Launched, type LogPosition } from "../domain/events.ts"
+import {
+  Finished,
+  type Intended,
+  Launched,
+  type LogPosition,
+} from "../domain/events.ts"
 import type { OpId } from "../domain/ids.ts"
 import { KeptAtEnd } from "../domain/kept-snapshots.ts"
 import type { StdoutLine, UndecodableLine } from "../domain/process.ts"
@@ -60,7 +65,11 @@ export interface LaunchState {
 }
 
 /** The attempt files of `opId` in `session`: `<stateDir>/<sessionId>.<opId>.<kind>`. */
-export const attemptFiles = (stateDir: string, session: OpenSession, opId: string): AttemptFiles => {
+export const attemptFiles = (
+  stateDir: string,
+  session: OpenSession,
+  opId: string,
+): AttemptFiles => {
   const stem = `${stateDir}/${session.opened.sessionId}.${opId}`
   return {
     brief: `${stem}.brief.md`,
@@ -73,7 +82,11 @@ export const attemptFiles = (stateDir: string, session: OpenSession, opId: strin
 }
 
 /** Steps 5 to 7; returns the classified outcome once batch F is written. */
-export const runClient = <E>(context: SessionContext, plan: LaunchPlan<E>, state: LaunchState) =>
+export const runClient = <E>(
+  context: SessionContext,
+  plan: LaunchPlan<E>,
+  state: LaunchState,
+) =>
   Effect.gen(function* () {
     const { capabilities } = context
     const { opId } = state.intent
@@ -84,17 +97,26 @@ export const runClient = <E>(context: SessionContext, plan: LaunchPlan<E>, state
       env: plan.environment(capabilities.parentEnvironment),
       rawPath: files.streaming,
     })
-    const launched = new Launched({ opId, pgid: running.pgid, leaderStartedAt: running.leaderStartedAt })
+    const launched = new Launched({
+      opId,
+      pgid: running.pgid,
+      leaderStartedAt: running.leaderStartedAt,
+    })
     const position = yield* capabilities.log.append(state.position, [launched])
     const showLine = (line: StdoutLine) => capabilities.show(shown(line))
-    const lines = Arr.fromIterable(yield* Stream.runCollect(Stream.tap(running.lines, showLine)))
+    const lines = Arr.fromIterable(
+      yield* Stream.runCollect(Stream.tap(running.lines, showLine)),
+    )
     const exit = yield* running.exit
     const rawSha256 = yield* capabilities.stateFiles.publish(
       files.raw,
       yield* capabilities.stateFiles.read(files.streaming),
     )
     const handoff = yield* plan.handoff(files, lines)
-    const handoffSha256 = yield* capabilities.stateFiles.publish(files.handoff, handoff)
+    const handoffSha256 = yield* capabilities.stateFiles.publish(
+      files.handoff,
+      handoff,
+    )
     const handoffText = strictUtf8(handoff)
     yield* Option.match(handoffText, {
       onNone: () => Effect.void,
@@ -102,7 +124,12 @@ export const runClient = <E>(context: SessionContext, plan: LaunchPlan<E>, state
     })
     const endedAt = yield* Clock.currentTimeMillis
     const endKept = yield* keptEnd(context, state.session, opId)
-    const afterExit = yield* plan.afterExit({ session: state.session, opId, files, lines })
+    const afterExit = yield* plan.afterExit({
+      session: state.session,
+      opId,
+      files,
+      lines,
+    })
     const decoded = plan.decode(lines, handoffText)
     const outcome = classifyAttempt(plan.role, exit, decoded)
     const finished = new Finished({ opId, outcome, endedAt })
@@ -115,8 +142,19 @@ export const runClient = <E>(context: SessionContext, plan: LaunchPlan<E>, state
       handoffPath: files.handoff,
       handoffSha256,
     })
-    const extras = plan.finishedExtras({ session: state.session, opId, outcome, decoded })
-    yield* capabilities.log.append(position, [finished, report, ...extras, ...afterExit, ...Option.toArray(endKept)])
+    const extras = plan.finishedExtras({
+      session: state.session,
+      opId,
+      outcome,
+      decoded,
+    })
+    yield* capabilities.log.append(position, [
+      finished,
+      report,
+      ...extras,
+      ...afterExit,
+      ...Option.toArray(endKept),
+    ])
     return outcome
   })
 
@@ -140,7 +178,8 @@ const keptEnd = (context: SessionContext, session: OpenSession, opId: OpId) =>
   )
 
 /** What the owner sees for a stdout line: its text, or a notice when it is not UTF-8; a task review shows its lines through it too. */
-export const shown =(line: StdoutLine): string => Result.getOrElse(line, undecodableNotice)
+export const shown = (line: StdoutLine): string =>
+  Result.getOrElse(line, undecodableNotice)
 
 /** The notice shown in place of a stdout line that is not UTF-8; the raw file keeps its bytes. */
 const undecodableNotice = (line: UndecodableLine): string =>

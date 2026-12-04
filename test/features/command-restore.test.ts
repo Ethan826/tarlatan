@@ -41,7 +41,11 @@ import {
   WorktreeCheckFailed,
   WrongState,
 } from "../../src/features/command-rules.ts"
-import { AwaitingHandoff, Interrupted, OpenNoAttempt } from "../../src/domain/session-state.ts"
+import {
+  AwaitingHandoff,
+  Interrupted,
+  OpenNoAttempt,
+} from "../../src/domain/session-state.ts"
 import { openSessionOf } from "../../src/features/session-phases.ts"
 import { foldSession } from "../../src/features/session.ts"
 import {
@@ -66,7 +70,14 @@ import {
   stepRetried,
   toAttempt,
 } from "./line-fixtures.ts"
-import { endedByOwner, hash, intended, opId, sessionId, treeA } from "./session-fixtures.ts"
+import {
+  endedByOwner,
+  hash,
+  intended,
+  opId,
+  sessionId,
+  treeA,
+} from "./session-fixtures.ts"
 
 /** The start tree of attempt 1, kept by ref. */
 const keptStart = new SnapshotKept({
@@ -78,7 +89,11 @@ const keptStart = new SnapshotKept({
 })
 
 /** Every check met, with attempt 1's start tree kept, and a back-up's target tree kept too. */
-const withKept: CommandChecks = { ...good, keptStart: Option.some(keptStart), keptTarget: Option.some(keptStart) }
+const withKept: CommandChecks = {
+  ...good,
+  keptStart: Option.some(keptStart),
+  keptTarget: Option.some(keptStart),
+}
 
 /** The rerun of the held back-up of the fixtures: the same target, attempt 1, and the same keep-count. */
 const backUpRerun = new BackUp({ target: toAttempt(1), keepCount: false })
@@ -107,11 +122,14 @@ const commands: ReadonlyArray<SessionCommand> = [
 ]
 
 /** The `RestoreHeld` reasons among those `command` is refused for in `log`. */
-const heldReasons = (command: SessionCommand, log: ReadonlyArray<ProjectEvent>) =>
-  Arr.filter(refusals(command, log, withKept), Schema.is(RestoreHeld))
+const heldReasons = (
+  command: SessionCommand,
+  log: ReadonlyArray<ProjectEvent>,
+) => Arr.filter(refusals(command, log, withKept), Schema.is(RestoreHeld))
 
 /** Whether `command` is `session close --<how>`. */
-const isClose = (command: SessionCommand, how: CloseKind) => Schema.is(SessionClose)(command) && command.how === how
+const isClose = (command: SessionCommand, how: CloseKind) =>
+  Schema.is(SessionClose)(command) && command.how === how
 
 /** Every pair of a log and a command. */
 const pairs = (logs: ReadonlyArray<ReadonlyArray<ProjectEvent>>) =>
@@ -126,21 +144,32 @@ const heldRequest = (log: ReadonlyArray<ProjectEvent>) =>
 describe("a held back-up", () => {
   const heldLogs = {
     "no result": [...changesAsked, backUpRequested(toAttempt(1))],
-    incomplete: [...changesAsked, backUpRequested(toAttempt(1)), backUpIncomplete(toAttempt(1))],
-    unverified: [...changesAsked, backUpRequested(toAttempt(1)), backUpUnverified(toAttempt(1))],
+    incomplete: [
+      ...changesAsked,
+      backUpRequested(toAttempt(1)),
+      backUpIncomplete(toAttempt(1)),
+    ],
+    unverified: [
+      ...changesAsked,
+      backUpRequested(toAttempt(1)),
+      backUpUnverified(toAttempt(1)),
+    ],
   }
 
   it("keeps the state AwaitingHandoff and holds the session by its request", () => {
     Arr.forEach(Object.values(heldLogs), (log) => {
       expect(foldSession(log).state).toBeInstanceOf(AwaitingHandoff)
-      expect(heldRequest(log)).toEqual(Option.some(backUpRequested(toAttempt(1))))
+      expect(heldRequest(log)).toEqual(
+        Option.some(backUpRequested(toAttempt(1))),
+      )
     })
   })
 
   it("refuses every command but the matching rerun and close --abandoned with RestoreHeld among the reasons", () => {
     const held = new RestoreHeld({ request: backUpRequested(toAttempt(1)) })
     Arr.forEach(pairs(Object.values(heldLogs)), ({ log, command }) => {
-      if (isClose(command, CloseKinds.Abandoned) || command === backUpRerun) expect(decide(command, log, withKept)).toEqual(ok)
+      if (isClose(command, CloseKinds.Abandoned) || command === backUpRerun)
+        expect(decide(command, log, withKept)).toEqual(ok)
       else expect(heldReasons(command, log)).toEqual([held])
     })
   })
@@ -148,7 +177,10 @@ describe("a held back-up", () => {
   it("is released by BackedUp, which returns the session to the target", () => {
     const log = [...heldLogs.incomplete, backedUp(toAttempt(1))]
     expect(heldRequest(log)).toEqual(Option.none())
-    expect(foldSession(log).state).toMatchObject({ _tag: "AwaitingHandoff", opId: opId(1) })
+    expect(foldSession(log).state).toMatchObject({
+      _tag: "AwaitingHandoff",
+      opId: opId(1),
+    })
     expect(heldReasons(new Review(), log)).toEqual([])
   })
 })
@@ -163,14 +195,23 @@ describe("a held retry", () => {
   it("keeps the state Interrupted and holds the session by its request with its last result", () => {
     expect(foldSession(heldLogs.incomplete).state).toBeInstanceOf(Interrupted)
     expect(
-      Option.flatMap(openSessionOf(foldSession(heldLogs.incomplete).state), (session) => session.heldRestore),
-    ).toEqual(Option.some({ request: retryRequested(1), last: Option.some(retryIncomplete(1)) }))
+      Option.flatMap(
+        openSessionOf(foldSession(heldLogs.incomplete).state),
+        (session) => session.heldRestore,
+      ),
+    ).toEqual(
+      Option.some({
+        request: retryRequested(1),
+        last: Option.some(retryIncomplete(1)),
+      }),
+    )
   })
 
   it("allows only the rerun and close --interrupted; every other command names RestoreHeld, close --abandoned too", () => {
     const held = new RestoreHeld({ request: retryRequested(1) })
     Arr.forEach(pairs(Object.values(heldLogs)), ({ log, command }) => {
-      if (Schema.is(Retry)(command) || isClose(command, CloseKinds.Interrupted)) expect(decide(command, log, withKept)).toEqual(ok)
+      if (Schema.is(Retry)(command) || isClose(command, CloseKinds.Interrupted))
+        expect(decide(command, log, withKept)).toEqual(ok)
       else expect(heldReasons(command, log)).toEqual([held])
     })
   })
@@ -190,23 +231,41 @@ describe("retry's rules", () => {
 
   it("is refused in every other state of the matrix", () => {
     Arr.forEach(Object.entries(states), ([name, log]) => {
-      if (name !== "owner-ended") expect(Arr.some(refusals(new Retry(), log, withKept), Schema.is(WrongState))).toBe(true)
+      if (name !== "owner-ended")
+        expect(
+          Arr.some(refusals(new Retry(), log, withKept), Schema.is(WrongState)),
+        ).toBe(true)
     })
-    expect(refusals(new Retry(), implemented, withKept)).toEqual([wrongState(implemented)])
+    expect(refusals(new Retry(), implemented, withKept)).toEqual([
+      wrongState(implemented),
+    ])
   })
 
   it("is refused with two ended attempts", () => {
-    const twoEnded = [...interrupted, intended(2, Roles.Reviewer), endedByOwner(2)]
+    const twoEnded = [
+      ...interrupted,
+      intended(2, Roles.Reviewer),
+      endedByOwner(2),
+    ]
     expect(foldSession(twoEnded).state).toBeInstanceOf(Interrupted)
-    expect(refusals(new Retry(), twoEnded, withKept)).toEqual([wrongState(twoEnded)])
+    expect(refusals(new Retry(), twoEnded, withKept)).toEqual([
+      wrongState(twoEnded),
+    ])
   })
 
   it("is refused with a failing worktree check, without --attest, and with no kept start tree, each alone", () => {
-    expect(refusals(new Retry(), interrupted, { ...withKept, worktreeCheckPassed: false })).toEqual([
-      new WorktreeCheckFailed(),
+    expect(
+      refusals(new Retry(), interrupted, {
+        ...withKept,
+        worktreeCheckPassed: false,
+      }),
+    ).toEqual([new WorktreeCheckFailed()])
+    expect(
+      refusals(new Retry(), interrupted, { ...withKept, attested: false }),
+    ).toEqual([new NotAttested()])
+    expect(refusals(new Retry(), interrupted, good)).toEqual([
+      new NoKeptStart({ opId: opId(1) }),
     ])
-    expect(refusals(new Retry(), interrupted, { ...withKept, attested: false })).toEqual([new NotAttested()])
-    expect(refusals(new Retry(), interrupted, good)).toEqual([new NoKeptStart({ opId: opId(1) })])
   })
 
   it("is refused while a back-up holds the session", () => {

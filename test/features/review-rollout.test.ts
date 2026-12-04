@@ -5,15 +5,29 @@
 // for it, if any.
 import { describe, expect, it } from "@effect/vitest"
 import { Option, Result } from "effect"
-import { ReviewRolloutMissing, ReviewRolloutRecorded } from "../../src/domain/events.ts"
+import {
+  ReviewRolloutMissing,
+  ReviewRolloutRecorded,
+} from "../../src/domain/events.ts"
 import { ThreadId } from "../../src/domain/ids.ts"
 import { Success } from "../../src/domain/outcomes.ts"
 import { Roles } from "../../src/domain/roles.ts"
 import { SessionId } from "../../src/domain/session.ts"
-import { reviewRollouts, singleRollout, singleThread } from "../../src/features/review-rollout.ts"
+import {
+  reviewRollouts,
+  singleRollout,
+  singleThread,
+} from "../../src/features/review-rollout.ts"
 import { openSessionOf } from "../../src/features/session-phases.ts"
 import { foldSession } from "../../src/features/session.ts"
-import { finished, hash, intended, opId, opened, sessionId } from "./session-fixtures.ts"
+import {
+  finished,
+  hash,
+  intended,
+  opId,
+  opened,
+  sessionId,
+} from "./session-fixtures.ts"
 
 const threadA = ThreadId.make("01a212e5-5268-75a3-a85b-dfc74e647ccd")
 const threadB = ThreadId.make("01a212e5-5268-75a3-a85b-000000000000")
@@ -23,22 +37,34 @@ const sessions = "/state/codex-home/codex/sessions"
 
 describe("singleThread", () => {
   it("is the one id, read once or more", () => {
-    expect(singleThread([Result.succeed(threadA)])).toEqual(Result.succeed(threadA))
-    expect(singleThread([Result.succeed(threadA), Result.succeed(threadA)])).toEqual(Result.succeed(threadA))
+    expect(singleThread([Result.succeed(threadA)])).toEqual(
+      Result.succeed(threadA),
+    )
+    expect(
+      singleThread([Result.succeed(threadA), Result.succeed(threadA)]),
+    ).toEqual(Result.succeed(threadA))
   })
 
   it("refuses a stream with no thread", () => {
-    expect(singleThread([])).toEqual(Result.fail("the review's stream started no thread"))
+    expect(singleThread([])).toEqual(
+      Result.fail("the review's stream started no thread"),
+    )
   })
 
   it("refuses two distinct ids, naming both", () => {
-    expect(singleThread([Result.succeed(threadA), Result.succeed(threadB)])).toEqual(
-      Result.fail(`the review's stream started 2 threads: ${threadA}, ${threadB}`),
+    expect(
+      singleThread([Result.succeed(threadA), Result.succeed(threadB)]),
+    ).toEqual(
+      Result.fail(
+        `the review's stream started 2 threads: ${threadA}, ${threadB}`,
+      ),
     )
   })
 
   it("refuses a thread.started that did not decode, even beside a good one", () => {
-    expect(singleThread([Result.succeed(threadA), Result.fail("bad id: line")])).toEqual(
+    expect(
+      singleThread([Result.succeed(threadA), Result.fail("bad id: line")]),
+    ).toEqual(
       Result.fail("a thread.started event does not decode: bad id: line"),
     )
   })
@@ -59,7 +85,14 @@ describe("singleRollout", () => {
   })
 
   it("refuses when no file matches", () => {
-    expect(Result.isFailure(singleRollout([`${sessions}/2026/11/29/rollout-x-${threadB}.jsonl`], threadA))).toBe(true)
+    expect(
+      Result.isFailure(
+        singleRollout(
+          [`${sessions}/2026/11/29/rollout-x-${threadB}.jsonl`],
+          threadA,
+        ),
+      ),
+    ).toBe(true)
     expect(Result.isFailure(singleRollout([], threadA))).toBe(true)
   })
 
@@ -71,7 +104,11 @@ describe("singleRollout", () => {
   })
 
   it("does not take a file named for an id that only ends with the thread's id", () => {
-    expect(Result.isFailure(singleRollout([`${sessions}/rollout-x-ff${threadA}.jsonl`], threadA))).toBe(true)
+    expect(
+      Result.isFailure(
+        singleRollout([`${sessions}/rollout-x-ff${threadA}.jsonl`], threadA),
+      ),
+    ).toBe(true)
   })
 })
 
@@ -84,8 +121,16 @@ describe("reviewRollouts", () => {
     rolloutPath: "/state/s-1.op-2.rollout.jsonl",
     rolloutSha256: hash,
   })
-  const missing = new ReviewRolloutMissing({ sessionId, opId: opId(3), reason: "the review's stream started no thread" })
-  const elsewhere = new ReviewRolloutMissing({ sessionId: SessionId.make("s-0"), opId: opId(4), reason: "other" })
+  const missing = new ReviewRolloutMissing({
+    sessionId,
+    opId: opId(3),
+    reason: "the review's stream started no thread",
+  })
+  const elsewhere = new ReviewRolloutMissing({
+    sessionId: SessionId.make("s-0"),
+    opId: opId(4),
+    reason: "other",
+  })
   const events = [
     opened(),
     intended(1),

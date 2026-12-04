@@ -22,11 +22,25 @@ import { defaultRoleClients, Roles } from "../domain/roles.ts"
 import { Implement } from "../domain/session.ts"
 import type { OpenSession } from "../domain/session-state.ts"
 import { implementBrief } from "../format/brief.ts"
-import type { CheckCommandRefused, ProfilePathUnsafe } from "../format/claude-settings.ts"
+import type {
+  CheckCommandRefused,
+  ProfilePathUnsafe,
+} from "../format/claude-settings.ts"
 import type { StateFileFailed } from "../runtime/state-files.ts"
-import { briefTests, editingEnvironment, preparedEditingLaunch, type TestLaunchFailure } from "./test-launch-admitted.ts"
+import {
+  briefTests,
+  editingEnvironment,
+  preparedEditingLaunch,
+  type TestLaunchFailure,
+} from "./test-launch-admitted.ts"
 import type { TestLaunchRefusal } from "./test-launch.ts"
-import { type LaunchPlan, noFinishedExtras, noHandoffFacts, nothingAfterExit, runAttempt } from "./attempt.ts"
+import {
+  type LaunchPlan,
+  noFinishedExtras,
+  noHandoffFacts,
+  nothingAfterExit,
+  runAttempt,
+} from "./attempt.ts"
 import { claudeSettingsPath } from "./claude-profile.ts"
 import { claudeDecoded, claudeHandoff } from "./client-output.ts"
 import { recordedText } from "./recorded-files.ts"
@@ -54,7 +68,10 @@ export type ImplementFailure =
   | TestLaunchFailure
 
 /** The implementer's launch plan. */
-const implementPlan = (context: SessionContext, options: ImplementOptions): LaunchPlan<ImplementFailure> => ({
+const implementPlan = (
+  context: SessionContext,
+  options: ImplementOptions,
+): LaunchPlan<ImplementFailure> => ({
   command: new Implement(),
   role: Roles.Implementer,
   provider: defaultRoleClients[Roles.Implementer],
@@ -66,13 +83,25 @@ const implementPlan = (context: SessionContext, options: ImplementOptions): Laun
       const task = yield* recordedTask(context, session)
       const { checkCommands } = context.settings
       const launch = yield* preparedEditingLaunch(context, session)
-      const brief = implementBrief({ task, rulings: session.rulings, checkCommands, ...briefTests(launch) })
+      const brief = implementBrief({
+        task,
+        rulings: session.rulings,
+        checkCommands,
+        ...briefTests(launch),
+      })
       return { brief, round: 0, consent: [], admitted: launch.admitted }
     }),
-  argv: (brief) => claudeEditingArgv({ brief, settingsFile: claudeSettingsPath(context.settings.stateDir) }),
+  argv: (brief) =>
+    claudeEditingArgv({
+      brief,
+      settingsFile: claudeSettingsPath(context.settings.stateDir),
+    }),
   environment: editingEnvironment(context),
   handoff: (_files, lines) => claudeHandoff(lines),
-  decode: (lines) => ({ client: claudeDecoded(lines), findings: Option.none() }),
+  decode: (lines) => ({
+    client: claudeDecoded(lines),
+    findings: Option.none(),
+  }),
   afterHandoff: () => Effect.void,
   finishedExtras: noFinishedExtras,
   afterExit: nothingAfterExit,

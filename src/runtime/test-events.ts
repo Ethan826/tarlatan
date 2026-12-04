@@ -3,7 +3,18 @@
 // and 5; A1, C14; dogfood-10 rulings 5 to 8). test-group.ts puts the
 // events on the queue from Node's callbacks; test-lifecycle.ts takes
 // them. Split from test-group.ts (review finding F11); no `process` here.
-import { Array as Arr, Clock, Data, Duration, Effect, MutableRef, type Queue, Result, Schema, String as Str } from "effect"
+import {
+  Array as Arr,
+  Clock,
+  Data,
+  Duration,
+  Effect,
+  MutableRef,
+  type Queue,
+  Result,
+  Schema,
+  String as Str,
+} from "effect"
 import { constants } from "node:os"
 import { type HolderReport, HolderReportJson } from "../domain/test-runs.ts"
 
@@ -12,7 +23,8 @@ import { type HolderReport, HolderReportJson } from "../domain/test-runs.ts"
  * order: what Features names an exit status above 128 by (A11, review
  * finding F5 of correction 2). SIGXCPU is 24 on macOS and Linux alike.
  */
-export const platformSignalNumbers: Readonly<Record<string, number>> = constants.signals
+export const platformSignalNumbers: Readonly<Record<string, number>> =
+  constants.signals
 
 /**
  * The signals the holder ignores (dogfood-10 ruling 5, review finding F1
@@ -60,8 +72,9 @@ export const holderIgnoredSignals: ReadonlyArray<HolderIgnoredSignal> = [
  * time are measured on it, so a change of the wall clock moves none of
  * them. A test clock moves it with `TestClock.adjust`.
  */
-export const monotonicMillis: Effect.Effect<number> = Effect.map(Clock.monotonicTimeNanos, (nanos) =>
-  Duration.toMillis(Duration.nanos(nanos)),
+export const monotonicMillis: Effect.Effect<number> = Effect.map(
+  Clock.monotonicTimeNanos,
+  (nanos) => Duration.toMillis(Duration.nanos(nanos)),
 )
 
 /** Fd 3 closed: the holder is gone or going, and no report can follow. */
@@ -71,13 +84,22 @@ export class ChannelClosed extends Data.TaggedClass("ChannelClosed") {}
 export class HolderExited extends Data.TaggedClass("HolderExited") {}
 
 /** The holder itself could not be started, for `reason`. */
-export class HolderUnspawned extends Data.TaggedClass("HolderUnspawned")<{ readonly reason: string }> {}
+export class HolderUnspawned extends Data.TaggedClass("HolderUnspawned")<{
+  readonly reason: string
+}> {}
 
 /** `tl-test` received `signal`: SIGTERM, SIGINT or SIGHUP (ruling 8). */
-export class InterruptReceived extends Data.TaggedClass("InterruptReceived")<{ readonly signal: string }> {}
+export class InterruptReceived extends Data.TaggedClass("InterruptReceived")<{
+  readonly signal: string
+}> {}
 
 /** What `tl-test` learns while a run is under way, in order of arrival. */
-export type RunEvent = HolderReport | ChannelClosed | HolderExited | HolderUnspawned | InterruptReceived
+export type RunEvent =
+  | HolderReport
+  | ChannelClosed
+  | HolderExited
+  | HolderUnspawned
+  | InterruptReceived
 
 /** A signal `tl-test` or the holder may send to the holder's group. */
 export type GroupSignal = "SIGTERM" | "SIGKILL"
@@ -103,7 +125,10 @@ export interface RunTiming {
 }
 
 /** The lines `chunk` completes after what was pending; the unfinished rest stays pending. */
-export const completeLines = (pending: MutableRef.MutableRef<string>, chunk: string): ReadonlyArray<string> => {
+export const completeLines = (
+  pending: MutableRef.MutableRef<string>,
+  chunk: string,
+): ReadonlyArray<string> => {
   const parts = Str.split(`${MutableRef.get(pending)}${chunk}`, "\n")
   MutableRef.set(pending, Arr.lastNonEmpty(parts))
   return Arr.initNonEmpty(parts)

@@ -12,12 +12,31 @@ import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option } from "effect"
 import { mkdirSync } from "node:fs"
 import type { AttributeAllowance } from "../../src/domain/attributes.ts"
-import { AttributeRefusalReasons as Reasons, AttributeSources as Sources } from "../../src/domain/attributes.ts"
+import {
+  AttributeRefusalReasons as Reasons,
+  AttributeSources as Sources,
+} from "../../src/domain/attributes.ts"
 import { worktreeProgramWith } from "../../src/program/worktree.ts"
 import { startGit } from "../../src/runtime/git.ts"
-import { emptyHome, git, repositoryMillis, withRepo } from "../runtime/git-repo.ts"
-import { commitAttributes, leftNothing, plantMarkerFilter, refusalsOf, written } from "./attribute-fixtures.ts"
-import { createInherited, createWorktree, identifyWorktree, request } from "./git-hazard-fixtures.ts"
+import {
+  emptyHome,
+  git,
+  repositoryMillis,
+  withRepo,
+} from "../runtime/git-repo.ts"
+import {
+  commitAttributes,
+  leftNothing,
+  plantMarkerFilter,
+  refusalsOf,
+  written,
+} from "./attribute-fixtures.ts"
+import {
+  createInherited,
+  createWorktree,
+  identifyWorktree,
+  request,
+} from "./git-hazard-fixtures.ts"
 
 /** Waxwing's one content line. */
 const waxwingLine = "*.wxw linguist-language=Rust"
@@ -40,20 +59,36 @@ const allowing = worktreeProgramWith(startGit, allowWaxwing)(emptyHome)
 const commitWaxwingFile = (owner: string) =>
   Effect.gen(function* () {
     yield* commitAttributes(owner, ".gitattributes", waxwingFile)
-    expect(yield* git(owner, "rev-parse", "HEAD:.gitattributes")).toBe(waxwingBlob)
+    expect(yield* git(owner, "rev-parse", "HEAD:.gitattributes")).toBe(
+      waxwingBlob,
+    )
   })
 
 /** Each refusal's source, reason, path, line and detail. */
-const described = (refusals: ReadonlyArray<{
-  readonly source: string
-  readonly reason: string
-  readonly path: Option.Option<string>
-  readonly line: Option.Option<number>
-  readonly detail: string
-}>) => refusals.map((each) => [each.source, each.reason, each.path, each.line, each.detail])
+const described = (
+  refusals: ReadonlyArray<{
+    readonly source: string
+    readonly reason: string
+    readonly path: Option.Option<string>
+    readonly line: Option.Option<number>
+    readonly detail: string
+  }>,
+) =>
+  refusals.map((each) => [
+    each.source,
+    each.reason,
+    each.path,
+    each.line,
+    each.detail,
+  ])
 
-const contentAt = (path: string, line: number, detail: string) =>
-  [Sources.Tree, Reasons.Content, Option.some(path), Option.some(line), detail]
+const contentAt = (path: string, line: number, detail: string) => [
+  Sources.Tree,
+  Reasons.Content,
+  Option.some(path),
+  Option.some(line),
+  detail,
+]
 
 const passesWhenAllowed = (dir: string, owner: string) =>
   Effect.gen(function* () {
@@ -67,7 +102,9 @@ const refusedWithoutAllowance = (dir: string, owner: string) =>
   Effect.gen(function* () {
     yield* commitWaxwingFile(owner)
     const refusals = yield* refusalsOf(createWorktree(request(owner, dir)))
-    expect(described(refusals)).toEqual([contentAt(".gitattributes", 3, waxwingLine)])
+    expect(described(refusals)).toEqual([
+      contentAt(".gitattributes", 3, waxwingLine),
+    ])
     yield* leftNothing(dir, owner)
   })
 
@@ -76,7 +113,9 @@ const startupRefusedWithoutAllowance = (dir: string, owner: string) =>
     yield* commitWaxwingFile(owner)
     const created = yield* allowing.createWorktree(request(owner, dir))
     const refusals = yield* refusalsOf(identifyWorktree(created))
-    expect(described(refusals)).toEqual([contentAt(".gitattributes", 3, waxwingLine)])
+    expect(described(refusals)).toEqual([
+      contentAt(".gitattributes", 3, waxwingLine),
+    ])
   })
 
 const nestedRefused = (dir: string, owner: string) =>
@@ -84,19 +123,36 @@ const nestedRefused = (dir: string, owner: string) =>
     yield* commitWaxwingFile(owner)
     mkdirSync(`${owner}/sub`)
     yield* commitAttributes(owner, "sub/.gitattributes", waxwingFile)
-    const refusals = yield* refusalsOf(allowing.createWorktree(request(owner, dir)))
-    expect(described(refusals)).toEqual([contentAt("sub/.gitattributes", 3, waxwingLine)])
+    const refusals = yield* refusalsOf(
+      allowing.createWorktree(request(owner, dir)),
+    )
+    expect(described(refusals)).toEqual([
+      contentAt("sub/.gitattributes", 3, waxwingLine),
+    ])
     yield* leftNothing(dir, owner)
   })
 
 describe("Waxwing's root .gitattributes", () => {
-  it.effect("passes creation and the startup check when its line is allowed", () =>
-    withRepo(passesWhenAllowed), repositoryMillis)
-  it.effect("is refused at creation by the production entry points", () =>
-    withRepo(refusedWithoutAllowance), repositoryMillis)
-  it.effect("is refused by the startup check without the allowance", () =>
-    withRepo(startupRefusedWithoutAllowance), repositoryMillis)
-  it.effect("an allowed line in a nested .gitattributes is refused", () => withRepo(nestedRefused), repositoryMillis)
+  it.effect(
+    "passes creation and the startup check when its line is allowed",
+    () => withRepo(passesWhenAllowed),
+    repositoryMillis,
+  )
+  it.effect(
+    "is refused at creation by the production entry points",
+    () => withRepo(refusedWithoutAllowance),
+    repositoryMillis,
+  )
+  it.effect(
+    "is refused by the startup check without the allowance",
+    () => withRepo(startupRefusedWithoutAllowance),
+    repositoryMillis,
+  )
+  it.effect(
+    "an allowed line in a nested .gitattributes is refused",
+    () => withRepo(nestedRefused),
+    repositoryMillis,
+  )
 })
 
 /** A near miss of Waxwing's line that declares the marker filter. */
@@ -107,7 +163,11 @@ const plantNearMiss = (dir: string, owner: string) =>
   Effect.gen(function* () {
     const marker = yield* plantMarkerFilter(dir, owner)
     yield* commitAttributes(owner, "a.wxw", "text\n")
-    yield* commitAttributes(owner, ".gitattributes", waxwingFile.replace(`${waxwingLine}\n`, `${nearMiss}\n`))
+    yield* commitAttributes(
+      owner,
+      ".gitattributes",
+      waxwingFile.replace(`${waxwingLine}\n`, `${nearMiss}\n`),
+    )
     return marker
   })
 
@@ -121,15 +181,25 @@ const controlWritesMarker = (dir: string, owner: string) =>
 const nearMissRefused = (dir: string, owner: string) =>
   Effect.gen(function* () {
     const marker = yield* plantNearMiss(dir, owner)
-    const refusals = yield* refusalsOf(allowing.createWorktree(request(owner, dir)))
-    expect(described(refusals)).toEqual([contentAt(".gitattributes", 3, nearMiss)])
+    const refusals = yield* refusalsOf(
+      allowing.createWorktree(request(owner, dir)),
+    )
+    expect(described(refusals)).toEqual([
+      contentAt(".gitattributes", 3, nearMiss),
+    ])
     expect(written(marker)).toBe(false)
     yield* leftNothing(dir, owner)
   })
 
 describe("a marker filter on a near miss of the allowed line", () => {
-  it.effect("control: worktree add under git's default environment runs the filter", () =>
-    withRepo(controlWritesMarker), repositoryMillis)
-  it.effect("is refused before worktree add, and the marker is not written", () =>
-    withRepo(nearMissRefused), repositoryMillis)
+  it.effect(
+    "control: worktree add under git's default environment runs the filter",
+    () => withRepo(controlWritesMarker),
+    repositoryMillis,
+  )
+  it.effect(
+    "is refused before worktree add, and the marker is not written",
+    () => withRepo(nearMissRefused),
+    repositoryMillis,
+  )
 })

@@ -26,7 +26,9 @@ export const checkedLayout = (configured: CanonicalLayout) =>
  * Reads only. `status` compares a configuration it refuses with the
  * recorded target through this (re-review R03).
  */
-export const resolvedLayout = (configured: CanonicalLayout): Effect.Effect<CanonicalLayout, LayoutRefused> =>
+export const resolvedLayout = (
+  configured: CanonicalLayout,
+): Effect.Effect<CanonicalLayout, LayoutRefused> =>
   Effect.all({
     stateDir: resolvedPath(configured.stateDir),
     ownerCheckout: resolvedPath(configured.ownerCheckout),
@@ -39,9 +41,13 @@ export const resolvedLayout = (configured: CanonicalLayout): Effect.Effect<Canon
  * canonical path, or `LayoutRefused` when it cannot be resolved, such as
  * a dangling symbolic link. Reads only.
  */
-export const resolvedPath = (path: string): Effect.Effect<string, LayoutRefused> =>
+export const resolvedPath = (
+  path: string,
+): Effect.Effect<string, LayoutRefused> =>
   Effect.mapError(canonicalPathOf(path), unresolved)
 
 /** A path that could not be resolved, as a refusal. */
 const unresolved = (failed: PathUnreadable) =>
-  new LayoutRefused({ reasons: [`cannot resolve ${failed.path}: ${failed.reason}`] })
+  new LayoutRefused({
+    reasons: [`cannot resolve ${failed.path}: ${failed.reason}`],
+  })

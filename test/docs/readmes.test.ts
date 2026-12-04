@@ -105,7 +105,9 @@ const missingFrom = (
 ): ReadonlyArray<string> =>
   diagramNames(markdown).filter((name) => !exported.includes(name))
 
-const declaredImports = (markdown: string): ReadonlyArray<string> | undefined => {
+const declaredImports = (
+  markdown: string,
+): ReadonlyArray<string> | undefined => {
   const line = /^May import:\s*(.+?)\.\s*$/m.exec(markdown)?.[1]
   return line === undefined
     ? undefined

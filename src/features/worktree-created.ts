@@ -33,11 +33,17 @@ export const checkCreated = (
   requested: RequestedWorktree,
   found: FoundWorktree,
 ): Result.Result<void, WorktreeNotAsCreated> =>
-  isAsRequested(requested, found) ? Result.void : Result.fail(notAsCreated(requested, found))
+  isAsRequested(requested, found)
+    ? Result.void
+    : Result.fail(notAsCreated(requested, found))
 
 /** Whether the top level and HEAD are exactly what was requested. */
-const isAsRequested = (requested: RequestedWorktree, found: FoundWorktree): boolean =>
-  found.toplevel === requested.resolvedPath && found.headRef === localBranchRef(requested.branch)
+const isAsRequested = (
+  requested: RequestedWorktree,
+  found: FoundWorktree,
+): boolean =>
+  found.toplevel === requested.resolvedPath &&
+  found.headRef === localBranchRef(requested.branch)
 
 /** The failure naming the requested path and ref beside what git reported. */
 const notAsCreated = (requested: RequestedWorktree, found: FoundWorktree) =>

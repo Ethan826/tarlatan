@@ -14,17 +14,28 @@ const args = Arr.drop(process.argv, 2)
  * and a count of milliseconds, 0 when absent). With fewer than two, it
  * does nothing, writes no ready file, and the parent's bounded wait fails.
  */
-export const withArgs = (use: (target: string, ready: string, millis: number) => void) =>
+export const withArgs = (
+  use: (target: string, ready: string, millis: number) => void,
+) =>
   Option.match(Option.all([Arr.get(args, 0), Arr.get(args, 1)]), {
     onNone: () => undefined,
     onSome: ([target, ready]) => {
-      use(target, ready, Option.getOrElse(Option.map(Arr.get(args, 2), Number), () => 0))
+      use(
+        target,
+        ready,
+        Option.getOrElse(Option.map(Arr.get(args, 2), Number), () => 0),
+      )
     },
   })
 
 /** Blocks this child's thread for `millis` milliseconds. */
 export const blockFor = (millis: number) => {
-  Atomics.wait(new Int32Array(new SharedArrayBuffer(Int32Array.BYTES_PER_ELEMENT)), 0, 0, millis)
+  Atomics.wait(
+    new Int32Array(new SharedArrayBuffer(Int32Array.BYTES_PER_ELEMENT)),
+    0,
+    0,
+    millis,
+  )
 }
 
 /** The interval between a child's checks for its go file, in milliseconds. */
@@ -52,9 +63,14 @@ const awaitGoUntil = (ready: string, deadline: number): boolean => {
  * checks: at most `boundMillis / goCheckMillis`, a thousand for ten
  * seconds.
  */
-export const awaitGo = (ready: string, boundMillis: number): boolean => awaitGoUntil(ready, Date.now() + boundMillis)
+export const awaitGo = (ready: string, boundMillis: number): boolean =>
+  awaitGoUntil(ready, Date.now() + boundMillis)
 
 /** Blocks this child's thread until the process is killed. */
 export const blockForever = () => {
-  Atomics.wait(new Int32Array(new SharedArrayBuffer(Int32Array.BYTES_PER_ELEMENT)), 0, 0)
+  Atomics.wait(
+    new Int32Array(new SharedArrayBuffer(Int32Array.BYTES_PER_ELEMENT)),
+    0,
+    0,
+  )
 }

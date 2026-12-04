@@ -51,14 +51,14 @@ const stampedIn = (
 ): ReadonlyArray<Stamped> =>
   Arr.getSomes(
     Arr.map(readings, (reading) =>
-    reading.provider === provider && reading.window === window
-      ? Option.flatMap(reading.observedMono, (mono) =>
-          mono.bootId === step.startMono.bootId &&
-          mono.bootId === step.endMono.bootId
-            ? Option.some({ reading, micros: mono.micros })
-            : Option.none(),
-        )
-      : Option.none(),
+      reading.provider === provider && reading.window === window
+        ? Option.flatMap(reading.observedMono, (mono) =>
+            mono.bootId === step.startMono.bootId &&
+            mono.bootId === step.endMono.bootId
+              ? Option.some({ reading, micros: mono.micros })
+              : Option.none(),
+          )
+        : Option.none(),
     ),
   )
 
@@ -79,7 +79,9 @@ const within =
 const pickBy =
   (pick: (xs: Arr.NonEmptyReadonlyArray<Stamped>) => Stamped) =>
   (xs: ReadonlyArray<Stamped>): Option.Option<Observation> =>
-    Arr.isReadonlyArrayNonEmpty(xs) ? Option.some(pick(xs).reading) : Option.none()
+    Arr.isReadonlyArrayNonEmpty(xs)
+      ? Option.some(pick(xs).reading)
+      : Option.none()
 
 const latest = pickBy((xs) => Arr.max(xs, latestBefore))
 const earliest = pickBy((xs) => Arr.min(xs, earliestAfter))
@@ -115,8 +117,12 @@ export const measuredIncrease = (
     const start = step.startMono.micros
     const end = step.endMono.micros
     const stamped = stampedIn(readings, provider, window, step)
-    const before = yield* latest(Arr.filter(stamped, within(start - freshness, start)))
-    const after = yield* earliest(Arr.filter(stamped, within(end, end + freshness)))
+    const before = yield* latest(
+      Arr.filter(stamped, within(start - freshness, start)),
+    )
+    const after = yield* earliest(
+      Arr.filter(stamped, within(end, end + freshness)),
+    )
     const resetBefore = yield* before.resetsAt
     const resetAfter = yield* after.resetsAt
     if (resetBefore !== resetAfter) return yield* Option.none()

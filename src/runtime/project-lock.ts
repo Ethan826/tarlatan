@@ -26,7 +26,8 @@ export interface LockConnection {
 export type OpenLockConnection = (path: string) => LockConnection
 
 /** Opens the lock file with `bun:sqlite`, creating it when missing. */
-const openSqlite: OpenLockConnection = (path) => new Database(path, { create: true })
+const openSqlite: OpenLockConnection = (path) =>
+  new Database(path, { create: true })
 
 /** A thrown SQLite error as the lock's typed failure. */
 const lockFailure = (path: string) => (error: unknown) =>
@@ -48,7 +49,9 @@ const take = (conn: LockConnection) => {
  */
 const closeAfterFailure = (conn: LockConnection) =>
   Effect.try({
-    try: () => { conn.close() },
+    try: () => {
+      conn.close()
+    },
     catch: (error) => new ProjectLogError({ reason: sqliteReason(error) }),
   })
 
@@ -56,7 +59,12 @@ const closeAfterFailure = (conn: LockConnection) =>
 const lockOrClose = (path: string) => (conn: LockConnection) =>
   Effect.as(
     Effect.onExit(
-      Effect.try({ try: () => { take(conn) }, catch: lockFailure(path) }),
+      Effect.try({
+        try: () => {
+          take(conn)
+        },
+        catch: lockFailure(path),
+      }),
       (exit) => (Exit.isFailure(exit) ? closeAfterFailure(conn) : Effect.void),
     ),
     conn,
@@ -76,8 +84,12 @@ const acquire = (open: OpenLockConnection, path: string) =>
  */
 const release = (conn: LockConnection) =>
   Effect.ensuring(
-    Effect.sync(() => { conn.exec("ROLLBACK") }),
-    Effect.sync(() => { conn.close() }),
+    Effect.sync(() => {
+      conn.exec("ROLLBACK")
+    }),
+    Effect.sync(() => {
+      conn.close()
+    }),
   )
 
 /**
@@ -86,7 +98,9 @@ const release = (conn: LockConnection) =>
  */
 export const tryLockWith =
   (open: OpenLockConnection) =>
-  (path: string): Effect.Effect<void, LockHeld | ProjectLogError, Scope.Scope> =>
+  (
+    path: string,
+  ): Effect.Effect<void, LockHeld | ProjectLogError, Scope.Scope> =>
     Effect.asVoid(Effect.acquireRelease(acquire(open, path), release))
 
 /**
@@ -96,4 +110,5 @@ export const tryLockWith =
  */
 export const tryLock: (
   path: string,
-) => Effect.Effect<void, LockHeld | ProjectLogError, Scope.Scope> = tryLockWith(openSqlite)
+) => Effect.Effect<void, LockHeld | ProjectLogError, Scope.Scope> =
+  tryLockWith(openSqlite)

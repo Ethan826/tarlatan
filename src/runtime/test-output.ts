@@ -5,8 +5,25 @@
 // sink the printed text is written to, piece by piece, within one
 // deadline (the owner's ruling R4(b)). Split from test-paths.ts and
 // test-group.ts (review finding F11).
-import { Array as Arr, Data, Duration, Effect, Option, Predicate, Result, String } from "effect"
-import { closeSync, constants, fstatSync, mkdtempSync, openSync, readSync, writeSync } from "node:fs"
+import {
+  Array as Arr,
+  Data,
+  Duration,
+  Effect,
+  Option,
+  Predicate,
+  Result,
+  String,
+} from "effect"
+import {
+  closeSync,
+  constants,
+  fstatSync,
+  mkdtempSync,
+  openSync,
+  readSync,
+  writeSync,
+} from "node:fs"
 import { Socket } from "node:net"
 import { TextDecoder, TextEncoder } from "node:util"
 import { TestDidNotStart, testLimits } from "../domain/test-runs.ts"
@@ -27,7 +44,11 @@ const unknownReason = "unknown error"
 const standardOutput = 1
 
 /** A write's temporary errors (a full nonblocking descriptor, a signal), tried again after a pause; others are permanent. */
-const temporaryWriteErrors: ReadonlyArray<string> = ["EAGAIN", "EWOULDBLOCK", "EINTR"]
+const temporaryWriteErrors: ReadonlyArray<string> = [
+  "EAGAIN",
+  "EWOULDBLOCK",
+  "EINTR",
+]
 
 /** The pause before a refused write is tried again, in milliseconds; the print's deadline bounds the wait (R4(b)). */
 const busyPauseMillis = 10
@@ -36,7 +57,10 @@ const busyPauseMillis = 10
  * The output's decoder: lenient, so bytes that are not UTF-8, or a
  * character cut by the 16 KiB limit, print as U+FFFD (ruling 12).
  */
-const lenientDecoder = new TextDecoder("utf-8", { fatal: false, ignoreBOM: true })
+const lenientDecoder = new TextDecoder("utf-8", {
+  fatal: false,
+  ignoreBOM: true,
+})
 
 /** Encodes the printed text as UTF-8. */
 const encoder = new TextEncoder()
@@ -45,10 +69,15 @@ const encoder = new TextEncoder()
  * Makes the run's own directory inside the launch's temporary directory
  * `tmpDir`: a fresh, unique name, mode 0700 (ruling 12). `TMPDIR` names it.
  */
-export const makeRunDirectory = (tmpDir: string): Effect.Effect<string, TestDidNotStart> =>
+export const makeRunDirectory = (
+  tmpDir: string,
+): Effect.Effect<string, TestDidNotStart> =>
   Effect.try({
     try: () => mkdtempSync(`${tmpDir}/${runDirectoryPrefix}`),
-    catch: (cause) => new TestDidNotStart({ reason: `the run's directory cannot be made (${reasonOf(cause)})` }),
+    catch: (cause) =>
+      new TestDidNotStart({
+        reason: `the run's directory cannot be made (${reasonOf(cause)})`,
+      }),
   })
 
 /**
@@ -60,10 +89,15 @@ export const makeRunDirectory = (tmpDir: string): Effect.Effect<string, TestDidN
  * ruling 12, so the tail can be read back through the same descriptor.
  * Tests call it on a path they choose.
  */
-export const openOutputFile = (path: string): Effect.Effect<number, TestDidNotStart> =>
+export const openOutputFile = (
+  path: string,
+): Effect.Effect<number, TestDidNotStart> =>
   Effect.try({
     try: () => openSync(path, outputFlags(), outputFileMode),
-    catch: (cause) => new TestDidNotStart({ reason: `the output file cannot be created (${reasonOf(cause)})` }),
+    catch: (cause) =>
+      new TestDidNotStart({
+        reason: `the output file cannot be created (${reasonOf(cause)})`,
+      }),
   })
 
 /**
@@ -93,7 +127,9 @@ export const closeDescriptor = (descriptor: number): Effect.Effect<void> =>
   )
 
 /** Stdout could not take the printed text: a write failed for `reason`, other than a full pipe. */
-export class StandardOutputFailed extends Data.TaggedError("StandardOutputFailed")<{ readonly reason: string }> {}
+export class StandardOutputFailed extends Data.TaggedError(
+  "StandardOutputFailed",
+)<{ readonly reason: string }> {}
 
 /**
  * Where `tl-test`'s printed text goes, one piece at a time: the effect
@@ -102,7 +138,9 @@ export class StandardOutputFailed extends Data.TaggedError("StandardOutputFailed
  * thread, so the caller's deadline can end a wait on a stdout that stays
  * full (the owner's ruling R4(b); correction 3, F1).
  */
-export type TextSink = (text: string) => Effect.Effect<void, StandardOutputFailed>
+export type TextSink = (
+  text: string,
+) => Effect.Effect<void, StandardOutputFailed>
 
 /**
  * The longest `tl-test` waits for stdout to take the whole print, tail and
@@ -122,7 +160,9 @@ export const printDeadlineSeconds = 30
  */
 export const standardOutputSink: Effect.Effect<TextSink> = Effect.sync(() =>
   Result.match(
-    Result.try(() => new Socket({ fd: standardOutput, readable: false, writable: true })),
+    Result.try(
+      () => new Socket({ fd: standardOutput, readable: false, writable: true }),
+    ),
     {
       onSuccess: socketSink,
       onFailure: () => descriptorSink(descriptorWrite(standardOutput)),
@@ -145,13 +185,18 @@ export const descriptorSink =
  * or the error `writeSync` threw, whose `code` says whether it is
  * temporary.
  */
-export type BytesWrite = (bytes: Uint8Array, offset: number) => Result.Result<number, unknown>
+export type BytesWrite = (
+  bytes: Uint8Array,
+  offset: number,
+) => Result.Result<number, unknown>
 
 /** `writeSync` to the open `descriptor`, as a {@link BytesWrite}. */
 export const descriptorWrite =
   (descriptor: number): BytesWrite =>
   (bytes, offset) =>
-    Result.try(() => writeSync(descriptor, bytes, offset, bytes.byteLength - offset))
+    Result.try(() =>
+      writeSync(descriptor, bytes, offset, bytes.byteLength - offset),
+    )
 
 /**
  * Writes every byte of `text` through `write` (ruling 12; review finding
@@ -162,7 +207,10 @@ export const descriptorWrite =
  * outcome whose result line it dropped. The seam tests pass a write that
  * refuses for a while, or for good.
  */
-export const writeThrough = (write: BytesWrite, text: string): Effect.Effect<void, StandardOutputFailed> =>
+export const writeThrough = (
+  write: BytesWrite,
+  text: string,
+): Effect.Effect<void, StandardOutputFailed> =>
   writeFrom(write, encoder.encode(text), 0)
 
 /**
@@ -174,22 +222,31 @@ export const writeThrough = (write: BytesWrite, text: string): Effect.Effect<voi
  */
 const socketSink = (socket: Socket): TextSink => {
   socket.on("error", ignoreSocketError)
-  return (text) => (String.isEmpty(text) ? Effect.void : socketWrite(socket, text))
+  return (text) =>
+    String.isEmpty(text) ? Effect.void : socketWrite(socket, text)
 }
 
 /** One write of `text` to `socket`, done or failed when Node calls back. */
-const socketWrite = (socket: Socket, text: string): Effect.Effect<void, StandardOutputFailed> =>
-  Effect.callback((resume: (written: Effect.Effect<void, StandardOutputFailed>) => void) => {
-    socket.write(text, (error) => {
-      resume(writeResult(error))
-    })
-  })
+const socketWrite = (
+  socket: Socket,
+  text: string,
+): Effect.Effect<void, StandardOutputFailed> =>
+  Effect.callback(
+    (resume: (written: Effect.Effect<void, StandardOutputFailed>) => void) => {
+      socket.write(text, (error) => {
+        resume(writeResult(error))
+      })
+    },
+  )
 
 /** The effect of a socket write's callback argument: done without an error, failed with one. */
-const writeResult = (error: { readonly message: string } | null | undefined): Effect.Effect<void, StandardOutputFailed> =>
+const writeResult = (
+  error: { readonly message: string } | null | undefined,
+): Effect.Effect<void, StandardOutputFailed> =>
   Option.match(Option.fromNullishOr(error), {
     onNone: () => Effect.void,
-    onSome: (failed) => Effect.fail(new StandardOutputFailed({ reason: failed.message })),
+    onSome: (failed) =>
+      Effect.fail(new StandardOutputFailed({ reason: failed.message })),
   })
 
 /** An error on stdout's socket is also given to the pending write's callback, which fails the print. */
@@ -199,7 +256,8 @@ const ignoreSocketError = (): void => undefined
  * The open(2) flags of the output file: create it, refusing anything
  * there and any link, for reading and writing (ruling R1).
  */
-const outputFlags = (): number => constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW | constants.O_RDWR
+const outputFlags = (): number =>
+  constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW | constants.O_RDWR
 
 /** Reads and decodes the output's last bytes through `descriptor`; throws when it cannot. */
 const tailOf = (descriptor: number): string => {
@@ -215,36 +273,60 @@ const tailOf = (descriptor: number): string => {
  * repeating while a read returns fewer than asked and stopping at the
  * end of the file. A self tail call.
  */
-const readFrom = (descriptor: number, bytes: Uint8Array, offset: number, position: number): number => {
-  const read = offset >= bytes.byteLength ? 0 : readSync(descriptor, bytes, offset, bytes.byteLength - offset, position)
-  return read === 0 ? offset : readFrom(descriptor, bytes, offset + read, position + read)
+const readFrom = (
+  descriptor: number,
+  bytes: Uint8Array,
+  offset: number,
+  position: number,
+): number => {
+  const read =
+    offset >= bytes.byteLength
+      ? 0
+      : readSync(descriptor, bytes, offset, bytes.byteLength - offset, position)
+  return read === 0
+    ? offset
+    : readFrom(descriptor, bytes, offset + read, position + read)
 }
 
 /** Writes `bytes` from `offset` through `write`, pausing while it cannot take them, until all are written. */
-const writeFrom = (write: BytesWrite, bytes: Uint8Array, offset: number): Effect.Effect<void, StandardOutputFailed> =>
+const writeFrom = (
+  write: BytesWrite,
+  bytes: Uint8Array,
+  offset: number,
+): Effect.Effect<void, StandardOutputFailed> =>
   offset >= bytes.byteLength
     ? Effect.void
     : Effect.flatMap(writeOnce(write, bytes, offset), (written) =>
         written === 0
-          ? Effect.andThen(Effect.sleep(Duration.millis(busyPauseMillis)), writeFrom(write, bytes, offset))
+          ? Effect.andThen(
+              Effect.sleep(Duration.millis(busyPauseMillis)),
+              writeFrom(write, bytes, offset),
+            )
           : writeFrom(write, bytes, offset + written),
       )
 
 /** One write of the rest of `bytes`: how many were written, 0 when the write cannot take any yet. */
-const writeOnce = (write: BytesWrite, bytes: Uint8Array, offset: number): Effect.Effect<number, StandardOutputFailed> =>
-  Result.match(
-    write(bytes, offset),
-    {
-      onSuccess: (written) => Effect.succeed(written),
-      onFailure: (cause) =>
-        isTemporary(cause) ? Effect.succeed(0) : Effect.fail(new StandardOutputFailed({ reason: reasonOf(cause) })),
-    },
-  )
+const writeOnce = (
+  write: BytesWrite,
+  bytes: Uint8Array,
+  offset: number,
+): Effect.Effect<number, StandardOutputFailed> =>
+  Result.match(write(bytes, offset), {
+    onSuccess: (written) => Effect.succeed(written),
+    onFailure: (cause) =>
+      isTemporary(cause)
+        ? Effect.succeed(0)
+        : Effect.fail(new StandardOutputFailed({ reason: reasonOf(cause) })),
+  })
 
 /** Whether a write's error is one stdout recovers from: a full pipe or an interruption. */
 const isTemporary = (cause: unknown): boolean =>
-  Predicate.hasProperty(cause, "code") && Predicate.isString(cause.code) && Arr.contains(temporaryWriteErrors, cause.code)
+  Predicate.hasProperty(cause, "code") &&
+  Predicate.isString(cause.code) &&
+  Arr.contains(temporaryWriteErrors, cause.code)
 
 /** A thrown value's message. */
 const reasonOf = (cause: unknown): string =>
-  Predicate.hasProperty(cause, "message") && Predicate.isString(cause.message) ? cause.message : unknownReason
+  Predicate.hasProperty(cause, "message") && Predicate.isString(cause.message)
+    ? cause.message
+    : unknownReason

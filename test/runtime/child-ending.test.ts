@@ -7,7 +7,10 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option, Schema } from "effect"
 import { Clients } from "../../src/domain/clients.ts"
-import { ClientStartFailed, ProcessReadFailed } from "../../src/domain/process.ts"
+import {
+  ClientStartFailed,
+  ProcessReadFailed,
+} from "../../src/domain/process.ts"
 import { GitCommandFailed } from "../../src/domain/worktree.ts"
 import { readClientVersionWith } from "../../src/runtime/client-version.ts"
 import { startGit } from "../../src/runtime/git.ts"
@@ -20,7 +23,9 @@ const selfTerminating = "#!/bin/sh\necho before >&2\nkill -TERM $$\n"
 const gitReportsSignal = (dir: string) =>
   Effect.gen(function* () {
     const bin = binWith(dir, "git", selfTerminating)
-    const failure = yield* Effect.flip(startGit({ cwd: dir, args: ["status"], env: { PATH: bin } }))
+    const failure = yield* Effect.flip(
+      startGit({ cwd: dir, args: ["status"], env: { PATH: bin } }),
+    )
     expect(failure.exitCode).toEqual(Option.none())
     expect(failure.stderr).toBe("git was ended by SIGTERM\nbefore\n")
   })
@@ -35,19 +40,41 @@ const listingReportsSignal = (dir: string) =>
 const versionReportsSignal = (dir: string) =>
   Effect.gen(function* () {
     const bin = binWith(dir, Clients.Claude, selfTerminating)
-    const failure = yield* Effect.flip(readClientVersionWith({ cwd: dir, env: { PATH: bin } })(Clients.Claude))
-    expect(failure.reason).toBe(`${Clients.Claude} was ended by SIGTERM\nbefore\n`)
+    const failure = yield* Effect.flip(
+      readClientVersionWith({ cwd: dir, env: { PATH: bin } })(Clients.Claude),
+    )
+    expect(failure.reason).toBe(
+      `${Clients.Claude} was ended by SIGTERM\nbefore\n`,
+    )
   })
 
 describe("a signal from another process is still reported", () => {
-  it.effect("by startGit, with no exit code", () => withTemporaryDirectory(gitReportsSignal), loudMillis)
-  it.effect("by the listing", () => withTemporaryDirectory(listingReportsSignal), loudMillis)
-  it.effect("by the version read", () => withTemporaryDirectory(versionReportsSignal), loudMillis)
+  it.effect(
+    "by startGit, with no exit code",
+    () => withTemporaryDirectory(gitReportsSignal),
+    loudMillis,
+  )
+  it.effect(
+    "by the listing",
+    () => withTemporaryDirectory(listingReportsSignal),
+    loudMillis,
+  )
+  it.effect(
+    "by the version read",
+    () => withTemporaryDirectory(versionReportsSignal),
+    loudMillis,
+  )
 })
 
 const gitNotStarted = (dir: string) =>
   Effect.gen(function* () {
-    const failure = yield* Effect.flip(startGit({ cwd: `${dir}/missing`, args: ["status"], env: { PATH: "/usr/bin:/bin" } }))
+    const failure = yield* Effect.flip(
+      startGit({
+        cwd: `${dir}/missing`,
+        args: ["status"],
+        env: { PATH: "/usr/bin:/bin" },
+      }),
+    )
     expect(Schema.is(GitCommandFailed)(failure)).toBe(true)
     expect(failure.exitCode).toEqual(Option.none())
   })
@@ -60,15 +87,30 @@ const listingNotStarted = (dir: string) =>
 
 const versionNotStarted = (dir: string) =>
   Effect.gen(function* () {
-    const failure = yield* Effect.flip(readClientVersionWith({ cwd: `${dir}/missing`, env: { PATH: "/usr/bin:/bin" } })(Clients.Codex))
+    const failure = yield* Effect.flip(
+      readClientVersionWith({
+        cwd: `${dir}/missing`,
+        env: { PATH: "/usr/bin:/bin" },
+      })(Clients.Codex),
+    )
     expect(Schema.is(ClientStartFailed)(failure)).toBe(true)
     expect(failure.argv).toEqual([Clients.Codex, "--version"])
   })
 
 describe("a start that fails resolves with the start failure", () => {
-  it.effect("startGit, in a directory that does not exist, with no exit code", () =>
-    withTemporaryDirectory(gitNotStarted), loudMillis)
-  it.effect("the listing, with no program", () => withTemporaryDirectory(listingNotStarted), loudMillis)
-  it.effect("the version read, in a directory that does not exist", () =>
-    withTemporaryDirectory(versionNotStarted), loudMillis)
+  it.effect(
+    "startGit, in a directory that does not exist, with no exit code",
+    () => withTemporaryDirectory(gitNotStarted),
+    loudMillis,
+  )
+  it.effect(
+    "the listing, with no program",
+    () => withTemporaryDirectory(listingNotStarted),
+    loudMillis,
+  )
+  it.effect(
+    "the version read, in a directory that does not exist",
+    () => withTemporaryDirectory(versionNotStarted),
+    loudMillis,
+  )
 })

@@ -10,7 +10,14 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { spawnSync } from "node:child_process"
-import { lstatSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
+import {
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs"
 import { tmpdir } from "node:os"
 import {
   BlockDeviceKind,
@@ -32,7 +39,10 @@ const fileTypeCount = 16
 const fileTypeShift = 12
 
 /** Every file type value, from 0 to 0o170000. */
-const everyFileType = Array.from({ length: fileTypeCount }, (_, index) => index << fileTypeShift)
+const everyFileType = Array.from(
+  { length: fileTypeCount },
+  (_, index) => index << fileTypeShift,
+)
 
 /** The permission, set-user-id, set-group-id and sticky bits, all set. */
 const everyOtherBit = 0o7777
@@ -53,7 +63,8 @@ const expectedKind = (fileType: number): EntryKind =>
   posixKinds.find(([bits]) => bits === fileType)?.[1] ?? new UnknownKind()
 
 /** Whether `fileType` is one of POSIX's seven. */
-const isPosixFileType = (fileType: number) => posixKinds.some(([bits]) => bits === fileType)
+const isPosixFileType = (fileType: number) =>
+  posixKinds.some(([bits]) => bits === fileType)
 
 /** Checks that `fileType` decodes to its expected kind with no other bits, a file's usual ones and all of them. */
 const expectDecodedWithAnyOtherBits = (fileType: number) => {
@@ -62,15 +73,24 @@ const expectDecodedWithAnyOtherBits = (fileType: number) => {
   }
 }
 
-const realEntriesDecoded =(dir: string) =>
+const realEntriesDecoded = (dir: string) =>
   Effect.sync(() => {
     writeFileSync(`${dir}/file.txt`, "Contents.\n")
     symlinkSync("file.txt", `${dir}/link`)
     mkdirSync(`${dir}/directory`)
-    expect(spawnSync("/usr/bin/mkfifo", [`${dir}/fifo`], { encoding: "utf8" }).status).toBe(0)
-    expect(entryKindOf(lstatSync(`${dir}/file.txt`).mode)).toEqual(new RegularFileKind())
-    expect(entryKindOf(lstatSync(`${dir}/link`).mode)).toEqual(new SymbolicLinkKind())
-    expect(entryKindOf(lstatSync(`${dir}/directory`).mode)).toEqual(new DirectoryKind())
+    expect(
+      spawnSync("/usr/bin/mkfifo", [`${dir}/fifo`], { encoding: "utf8" })
+        .status,
+    ).toBe(0)
+    expect(entryKindOf(lstatSync(`${dir}/file.txt`).mode)).toEqual(
+      new RegularFileKind(),
+    )
+    expect(entryKindOf(lstatSync(`${dir}/link`).mode)).toEqual(
+      new SymbolicLinkKind(),
+    )
+    expect(entryKindOf(lstatSync(`${dir}/directory`).mode)).toEqual(
+      new DirectoryKind(),
+    )
     expect(entryKindOf(lstatSync(`${dir}/fifo`).mode)).toEqual(new FifoKind())
   })
 
@@ -86,10 +106,14 @@ const withDirectory = <A, E>(use: (dir: string) => Effect.Effect<A, E>) =>
   )
 
 describe("an entry's kind decoded from lstat's mode", () => {
-  it.effect("decodes a real link, regular file, directory and FIFO", () => withDirectory(realEntriesDecoded))
+  it.effect("decodes a real link, regular file, directory and FIFO", () =>
+    withDirectory(realEntriesDecoded),
+  )
 
   it("decodes every file type value, whatever the other bits", () => {
-    const unknown = everyFileType.filter((fileType) => !isPosixFileType(fileType))
+    const unknown = everyFileType.filter(
+      (fileType) => !isPosixFileType(fileType),
+    )
     expect(unknown).toHaveLength(fileTypeCount - posixKinds.length)
     for (const fileType of everyFileType) {
       expectDecodedWithAnyOtherBits(fileType)

@@ -55,7 +55,12 @@ export const attestedBy =
   (ended: StepEndedByOwner) =>
   (attempt: SessionAttempt): SessionAttempt =>
     attempt.intent.grantId === ended.grantId && isIncomplete(attempt)
-      ? { ...attempt, endedByOwner: Option.orElse(attempt.endedByOwner, () => Option.some(ended)) }
+      ? {
+          ...attempt,
+          endedByOwner: Option.orElse(attempt.endedByOwner, () =>
+            Option.some(ended),
+          ),
+        }
       : attempt
 
 /** Whether an attempt has no `Finished`. */

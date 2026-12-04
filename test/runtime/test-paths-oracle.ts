@@ -13,7 +13,14 @@
 //   root reached through a link.
 import { expect } from "@effect/vitest"
 import { spawnSync } from "node:child_process"
-import { linkSync, lstatSync, mkdirSync, realpathSync, symlinkSync, writeFileSync } from "node:fs"
+import {
+  linkSync,
+  lstatSync,
+  mkdirSync,
+  realpathSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs"
 import { TestRefusalReasons } from "../../src/domain/test-runs.ts"
 
 /** What an oracle says of an input it does not refuse. */
@@ -26,11 +33,26 @@ export const baseTokens = ["a", ".", "..", "/", "-", "t", ".test"]
 const entryNames = ["a", ".test"]
 
 /** The forms of one pattern segment. */
-export const segmentForms = ["*", "**", "a", ".test", "*.test", "a.test", "*a", "a*"]
+export const segmentForms = [
+  "*",
+  "**",
+  "a",
+  ".test",
+  "*.test",
+  "a.test",
+  "*a",
+  "a*",
+]
 
 /** An entry's kind: a regular file, a directory, a FIFO, a link to the tree's root or one outside. */
 type Kind = "file" | "directory" | "fifo" | "link-inside" | "link-outside"
-const kinds: ReadonlyArray<Kind> = ["file", "directory", "fifo", "link-inside", "link-outside"]
+const kinds: ReadonlyArray<Kind> = [
+  "file",
+  "directory",
+  "fifo",
+  "link-inside",
+  "link-outside",
+]
 
 /** One entry of a tree's model. */
 export interface Entry {
@@ -40,7 +62,11 @@ export interface Entry {
 }
 
 /** Every sequence of one to `most` items of `items`, joined. */
-export const sequences = (items: ReadonlyArray<string>, most: number, separator: string): ReadonlyArray<string> => {
+export const sequences = (
+  items: ReadonlyArray<string>,
+  most: number,
+  separator: string,
+): ReadonlyArray<string> => {
   const grow = (shorter: ReadonlyArray<ReadonlyArray<string>>) =>
     shorter.flatMap((sequence) => items.map((item) => [...sequence, item]))
   const all: Array<ReadonlyArray<string>> = []
@@ -52,12 +78,15 @@ export const sequences = (items: ReadonlyArray<string>, most: number, separator:
   return all.map((sequence) => sequence.join(separator))
 }
 
-const plainCharacters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-"
+const plainCharacters =
+  "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-"
 
 /** Whether every character of a component is allowed, and it is not `.` or `..`. */
 export const oraclePlainComponent = (component: string): boolean => {
-  if (component.length === 0 || component === "." || component === "..") return false
-  for (const character of component) if (!plainCharacters.includes(character)) return false
+  if (component.length === 0 || component === "." || component === "..")
+    return false
+  for (const character of component)
+    if (!plainCharacters.includes(character)) return false
   return true
 }
 
@@ -70,12 +99,16 @@ const segmentExpression = (segment: string) =>
       .join("[^/]*")}$`,
   )
 
-const segmentExpressions = new Map(segmentForms.map((form) => [form, segmentExpression(form)]))
+const segmentExpressions = new Map(
+  segmentForms.map((form) => [form, segmentExpression(form)]),
+)
 
 /** One pattern segment against one component: a leading `*` never matches a leading dot (dot: false). */
 const oracleSegment = (segment: string, component: string): boolean => {
   if (segment.startsWith("*") && component.startsWith(".")) return false
-  return (segmentExpressions.get(segment) ?? segmentExpression(segment)).test(component)
+  return (segmentExpressions.get(segment) ?? segmentExpression(segment)).test(
+    component,
+  )
 }
 
 /** The segment the oracle uses for a final `**` that needs at least one component. */
@@ -90,44 +123,74 @@ const oneOrMore = "**+"
  * does not match `x`.
  */
 const oracleSegments = (pattern: string): ReadonlyArray<string> => {
-  const collapsed = pattern.split("/").filter((segment, index, all) => !(segment === "**" && all[index - 1] === "**"))
+  const collapsed = pattern
+    .split("/")
+    .filter(
+      (segment, index, all) => !(segment === "**" && all[index - 1] === "**"),
+    )
   const before = collapsed[collapsed.length - 2]
-  return collapsed[collapsed.length - 1] === "**" && (before?.endsWith("*") ?? false)
+  return collapsed[collapsed.length - 1] === "**" &&
+    (before?.endsWith("*") ?? false)
     ? [...collapsed.slice(0, -1), oneOrMore]
     : collapsed
 }
 
 /** A pattern's segments against a path's components; `**` is zero or more components that do not begin with a dot. */
-const oracleMatch = (segments: ReadonlyArray<string>, components: ReadonlyArray<string>): boolean => {
+const oracleMatch = (
+  segments: ReadonlyArray<string>,
+  components: ReadonlyArray<string>,
+): boolean => {
   const [segment, ...restSegments] = segments
   if (segment === undefined) return components.length === 0
   const [component, ...restComponents] = components
   if (segment === oneOrMore)
-    return component !== undefined && !component.startsWith(".") && oracleMatch(["**"], restComponents)
+    return (
+      component !== undefined &&
+      !component.startsWith(".") &&
+      oracleMatch(["**"], restComponents)
+    )
   if (segment === "**") {
     if (oracleMatch(restSegments, components)) return true
-    return component !== undefined && !component.startsWith(".") && oracleMatch(segments, restComponents)
+    return (
+      component !== undefined &&
+      !component.startsWith(".") &&
+      oracleMatch(segments, restComponents)
+    )
   }
-  return component !== undefined && oracleSegment(segment, component) && oracleMatch(restSegments, restComponents)
+  return (
+    component !== undefined &&
+    oracleSegment(segment, component) &&
+    oracleMatch(restSegments, restComponents)
+  )
 }
 
 /** The oracle's reason for refusing an argument on text, or "accepted". */
 export const oracleText = (argument: string, pattern: string): string => {
   if (argument.startsWith("-")) return TestRefusalReasons.LeadingDash
   const components = argument.split("/")
-  if (!components.every(oraclePlainComponent)) return TestRefusalReasons.NotPlainPath
-  return oracleMatch(oracleSegments(pattern), components) ? accepted : TestRefusalReasons.NoPatternMatch
+  if (!components.every(oraclePlainComponent))
+    return TestRefusalReasons.NotPlainPath
+  return oracleMatch(oracleSegments(pattern), components)
+    ? accepted
+    : TestRefusalReasons.NoPatternMatch
 }
 
 /** The oracle's reason for refusing a plain path in a tree, read from the tree's model, or "accepted". */
-export const oracleTree = (tree: ReadonlyArray<Entry>, argument: string): string => {
+export const oracleTree = (
+  tree: ReadonlyArray<Entry>,
+  argument: string,
+): string => {
   const components = argument.split("/")
   let level = tree
   for (const [index, component] of components.entries()) {
     const entry = level.find((candidate) => candidate.name === component)
     if (entry === undefined) return TestRefusalReasons.NotRegularFile
-    if (entry.kind === "link-inside" || entry.kind === "link-outside") return TestRefusalReasons.LinkOnPath
-    if (index === components.length - 1) return entry.kind === "file" ? accepted : TestRefusalReasons.NotRegularFile
+    if (entry.kind === "link-inside" || entry.kind === "link-outside")
+      return TestRefusalReasons.LinkOnPath
+    if (index === components.length - 1)
+      return entry.kind === "file"
+        ? accepted
+        : TestRefusalReasons.NotRegularFile
     if (entry.kind !== "directory") return TestRefusalReasons.NotRegularFile
     level = entry.children
   }
@@ -147,14 +210,19 @@ export const oracleDisk = (root: string, argument: string): string => {
     const stats = lstatSync(path, { throwIfNoEntry: false })
     if (stats === undefined) return TestRefusalReasons.NotRegularFile
     if (stats.isSymbolicLink()) return TestRefusalReasons.LinkOnPath
-    const wanted = index === components.length - 1 ? stats.isFile() : stats.isDirectory()
+    const wanted =
+      index === components.length - 1 ? stats.isFile() : stats.isDirectory()
     if (!wanted) return TestRefusalReasons.NotRegularFile
   }
-  return realpathSync(path).startsWith(`${root}/`) ? accepted : TestRefusalReasons.OutsideWorktree
+  return realpathSync(path).startsWith(`${root}/`)
+    ? accepted
+    : TestRefusalReasons.OutsideWorktree
 }
 
 /** Every directory content of at most two entries, `depth` levels deep. */
-export const contents = (depth: number): ReadonlyArray<ReadonlyArray<Entry>> => {
+export const contents = (
+  depth: number,
+): ReadonlyArray<ReadonlyArray<Entry>> => {
   const options = (name: string): ReadonlyArray<Entry> =>
     kinds.flatMap((kind): ReadonlyArray<Entry> =>
       kind === "directory" && depth > 1
@@ -163,7 +231,11 @@ export const contents = (depth: number): ReadonlyArray<ReadonlyArray<Entry>> => 
     )
   const firsts = options(entryNames[0] ?? "")
   const seconds = options(entryNames[1] ?? "")
-  return [[], ...firsts.map((first) => [first]), ...firsts.flatMap((first) => seconds.map((second) => [first, second]))]
+  return [
+    [],
+    ...firsts.map((first) => [first]),
+    ...firsts.flatMap((first) => seconds.map((second) => [first, second])),
+  ]
 }
 
 /** A small seeded generator (mulberry32), so the sample is the same on every run. */
@@ -178,20 +250,33 @@ const generator = (start: number) => {
 }
 
 /** A random content `depth` levels deep, each directory with zero to two entries. */
-const randomContent = (next: () => number, depth: number): ReadonlyArray<Entry> => {
+const randomContent = (
+  next: () => number,
+  depth: number,
+): ReadonlyArray<Entry> => {
   const count = Math.floor(next() * 3)
   return entryNames.slice(0, count).map((name) => {
     const kind = kinds[Math.floor(next() * kinds.length)] ?? "file"
-    return { name, kind, children: kind === "directory" && depth > 1 ? randomContent(next, depth - 1) : [] }
+    return {
+      name,
+      kind,
+      children:
+        kind === "directory" && depth > 1 ? randomContent(next, depth - 1) : [],
+    }
   })
 }
 
 /** The depth of a content: 0 when empty, else one more than its deepest directory's. */
 const depthOf = (content: ReadonlyArray<Entry>): number =>
-  content.length === 0 ? 0 : 1 + Math.max(...content.map((entry) => depthOf(entry.children)))
+  content.length === 0
+    ? 0
+    : 1 + Math.max(...content.map((entry) => depthOf(entry.children)))
 
 /** `count` contents from the seeded generator that really reach a third level. */
-export const sampleThree = (seed: number, count: number): ReadonlyArray<ReadonlyArray<Entry>> => {
+export const sampleThree = (
+  seed: number,
+  count: number,
+): ReadonlyArray<ReadonlyArray<Entry>> => {
   const next = generator(seed)
   const sample: Array<ReadonlyArray<Entry>> = []
   while (sample.length < count) {
@@ -202,9 +287,13 @@ export const sampleThree = (seed: number, count: number): ReadonlyArray<Readonly
 }
 
 /** The paths of the directories at the second level, which become tokens for a three-level tree. */
-export const secondLevelDirectories = (content: ReadonlyArray<Entry>): ReadonlyArray<string> =>
+export const secondLevelDirectories = (
+  content: ReadonlyArray<Entry>,
+): ReadonlyArray<string> =>
   content.flatMap((entry) =>
-    entry.children.filter((child) => child.kind === "directory").map((child) => `${entry.name}/${child.name}`),
+    entry.children
+      .filter((child) => child.kind === "directory")
+      .map((child) => `${entry.name}/${child.name}`),
   )
 
 /** Builds `content` under `directory` on disk; FIFOs are listed for one mkfifo call later. */
@@ -238,12 +327,16 @@ export const makeFifos = (base: string, fifos: ReadonlyArray<string>) => {
 const plainByTokens = new Map<string, ReadonlyArray<string>>()
 
 /** The distinct arguments of one to four `tokens` that the text checks pass on: plain, no leading dash. */
-export const plainOf = (tokens: ReadonlyArray<string>): ReadonlyArray<string> => {
+export const plainOf = (
+  tokens: ReadonlyArray<string>,
+): ReadonlyArray<string> => {
   const key = tokens.join(" ")
   const known = plainByTokens.get(key)
   if (known !== undefined) return known
   const plain = [...new Set(sequences(tokens, 4, ""))].filter(
-    (argument) => !argument.startsWith("-") && argument.split("/").every(oraclePlainComponent),
+    (argument) =>
+      !argument.startsWith("-") &&
+      argument.split("/").every(oraclePlainComponent),
   )
   plainByTokens.set(key, plain)
   return plain

@@ -29,7 +29,14 @@ import {
 import { judgeSnapshot } from "../features/snapshot.ts"
 import { blobId, isSha1ObjectFormat } from "../format/blob-id.ts"
 import { decodeRevParseRevision } from "../format/rev-parse.ts"
-import { snapshotGitWith, startGit, type GitOutput, type RecordedGitIdentity, type RunGit, type StartGit } from "../runtime/git.ts"
+import {
+  snapshotGitWith,
+  startGit,
+  type GitOutput,
+  type RecordedGitIdentity,
+  type RunGit,
+  type StartGit,
+} from "../runtime/git.ts"
 import { sha1, snapshotArgs, withTemporaryIndex } from "../runtime/snapshot.ts"
 import type { WorktreeEntryReading } from "../runtime/worktree-entries.ts"
 import { preflight } from "./snapshot-preflight.ts"
@@ -60,20 +67,30 @@ const blobOf = blobId(sha1)
  * index's directory cannot be made; and with `GitCommandFailed` when git
  * could not start or printed bytes that are not UTF-8.
  */
-export const snapshotProgramWith = (start: StartGit) => (home: string) => (identity: RecordedGitIdentity) =>
-  Effect.fn("takeSnapshot")(function* (site: SnapshotSite, base: Revision) {
-    const runFor = snapshotGitWith(start)(home)(identity)
-    return yield* withTemporaryIndex(site.stateDirectory, (indexFile) => staged(runFor(indexFile), site.worktree, base))
-  })
+export const snapshotProgramWith =
+  (start: StartGit) => (home: string) => (identity: RecordedGitIdentity) =>
+    Effect.fn("takeSnapshot")(function* (site: SnapshotSite, base: Revision) {
+      const runFor = snapshotGitWith(start)(home)(identity)
+      return yield* withTemporaryIndex(site.stateDirectory, (indexFile) =>
+        staged(runFor(indexFile), site.worktree, base),
+      )
+    })
 
 /** The production snapshot: {@link snapshotProgramWith} over the real process call. */
 export const snapshotProgram = snapshotProgramWith(startGit)
 
 /** The steps in one temporary index: the format check, the preflight, staging, listing, reading and judging. */
-const staged = Effect.fn("stageSnapshot")(function* (run: RunGit, cwd: string, base: Revision) {
+const staged = Effect.fn("stageSnapshot")(function* (
+  run: RunGit,
+  cwd: string,
+  base: Revision,
+) {
   const format = yield* run(cwd, snapshotArgs.objectFormat)
   if (!isSha1ObjectFormat(format)) {
-    return yield* new SnapshotObjectFormatRefused({ exitCode: format.exitCode, stdout: format.stdout })
+    return yield* new SnapshotObjectFormatRefused({
+      exitCode: format.exitCode,
+      stdout: format.stdout,
+    })
   }
   yield* preflight(run, cwd, base)
   yield* succeeded(run, cwd, snapshotArgs.readTree(base))
@@ -101,16 +118,23 @@ const observedAs =
   (path: string) =>
   (reading: WorktreeEntryReading): ObservedEntry =>
     Match.valueTags(reading, {
-      RegularRead: (file) => new ObservedRegular({ path, executable: file.executable, blob: blobOf(file.bytes) }),
+      RegularRead: (file) =>
+        new ObservedRegular({
+          path,
+          executable: file.executable,
+          blob: blobOf(file.bytes),
+        }),
       LinkRead: (link) => new ObservedLink({ path, blob: blobOf(link.text) }),
       OtherRead: () => new ObservedOther({ path }),
       EntryAbsent: () => new ObservedAbsent({ path }),
-      EntryUnreadable: (failed) => new ObservedUnreadable({ path, reason: failed.reason }),
+      EntryUnreadable: (failed) =>
+        new ObservedUnreadable({ path, reason: failed.reason }),
     })
 
 /** The tree when the raw checks pass, or the refusal listing every mismatch. */
 const verdictFor = (tree: Revision, verdict: SnapshotVerdict) =>
   Match.valueTags(verdict, {
     SnapshotConsistent: () => Effect.succeed(tree),
-    SnapshotInconsistent: (found) => Effect.fail(new SnapshotRefused({ tree, mismatches: found.mismatches })),
+    SnapshotInconsistent: (found) =>
+      Effect.fail(new SnapshotRefused({ tree, mismatches: found.mismatches })),
   })

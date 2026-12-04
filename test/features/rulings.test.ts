@@ -6,7 +6,11 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Option } from "effect"
 import type { ProjectEvent } from "../../src/domain/events.ts"
-import { FindingOverruled, FindingsRecorded, RulingAdded } from "../../src/domain/events.ts"
+import {
+  FindingOverruled,
+  FindingsRecorded,
+  RulingAdded,
+} from "../../src/domain/events.ts"
 import { ChangesRequested } from "../../src/domain/outcomes.ts"
 import { Roles } from "../../src/domain/roles.ts"
 import { SessionId } from "../../src/domain/session.ts"
@@ -21,11 +25,27 @@ import {
   rulingOf,
   someFindingOverruled,
 } from "../../src/features/rulings.ts"
-import { awaitsClose, awaitsReReview, openSessionOf } from "../../src/features/session-phases.ts"
+import {
+  awaitsClose,
+  awaitsReReview,
+  openSessionOf,
+} from "../../src/features/session-phases.ts"
 import { foldSession } from "../../src/features/session.ts"
 import { changesAsked, implemented, reviewClean } from "./command-fixtures.ts"
-import { finding, overruled, recorded, ruled, rulingId } from "./rulings-fixtures.ts"
-import { approved, finished, intended, opened, opId } from "./session-fixtures.ts"
+import {
+  finding,
+  overruled,
+  recorded,
+  ruled,
+  rulingId,
+} from "./rulings-fixtures.ts"
+import {
+  approved,
+  finished,
+  intended,
+  opened,
+  opId,
+} from "./session-fixtures.ts"
 
 /** An open session with nothing in it, returned only after `sessionOf` has already failed the test. */
 const emptySession: OpenSession = {
@@ -50,21 +70,55 @@ const sessionOf = (log: ReadonlyArray<ProjectEvent>): OpenSession => {
 }
 
 const twoFindings = [...changesAsked, recorded(2, ["F1", "F2"])]
-const bothOverruled = [...twoFindings, ...overruled(2, "F1", 1), ...overruled(2, "F2", 2)]
+const bothOverruled = [
+  ...twoFindings,
+  ...overruled(2, "F1", 1),
+  ...overruled(2, "F2", 2),
+]
 
 describe("the fold's rulings", () => {
   it("starts an open session with no ruling, finding or overrule", () => {
     const session = sessionOf([opened()])
-    expect([session.rulings, session.findings, session.overrules]).toEqual([[], [], []])
+    expect([session.rulings, session.findings, session.overrules]).toEqual([
+      [],
+      [],
+      [],
+    ])
   })
 
   it("keeps rulings in order, and marks both ends of a supersession", () => {
-    const session = sessionOf([opened(), ruled(1), ruled(2), ruled(3, Option.some(1)), ruled(4, Option.some(3))])
+    const session = sessionOf([
+      opened(),
+      ruled(1),
+      ruled(2),
+      ruled(3, Option.some(1)),
+      ruled(4, Option.some(3)),
+    ])
     expect(session.rulings).toEqual([
-      { id: rulingId(1), text: "Ruling 1.", supersedes: Option.none(), supersededBy: Option.some(rulingId(3)) },
-      { id: rulingId(2), text: "Ruling 2.", supersedes: Option.none(), supersededBy: Option.none() },
-      { id: rulingId(3), text: "Ruling 3.", supersedes: Option.some(rulingId(1)), supersededBy: Option.some(rulingId(4)) },
-      { id: rulingId(4), text: "Ruling 4.", supersedes: Option.some(rulingId(3)), supersededBy: Option.none() },
+      {
+        id: rulingId(1),
+        text: "Ruling 1.",
+        supersedes: Option.none(),
+        supersededBy: Option.some(rulingId(3)),
+      },
+      {
+        id: rulingId(2),
+        text: "Ruling 2.",
+        supersedes: Option.none(),
+        supersededBy: Option.none(),
+      },
+      {
+        id: rulingId(3),
+        text: "Ruling 3.",
+        supersedes: Option.some(rulingId(1)),
+        supersededBy: Option.some(rulingId(4)),
+      },
+      {
+        id: rulingId(4),
+        text: "Ruling 4.",
+        supersedes: Option.some(rulingId(3)),
+        supersededBy: Option.none(),
+      },
     ])
   })
 
@@ -80,16 +134,45 @@ describe("the fold's rulings", () => {
   it("ignores rulings, findings and overrules naming another session", () => {
     const other = SessionId.make("s-2")
     const elsewhere = [
-      new RulingAdded({ sessionId: other, rulingId: rulingId(3), text: "Elsewhere.", supersedes: Option.some(rulingId(1)) }),
-      new FindingsRecorded({ sessionId: other, reviewOpId: opId(2), findings: [finding("F3")] }),
-      new FindingOverruled({ sessionId: other, reviewOpId: opId(2), findingId: "F3", rulingId: rulingId(3), note: "Elsewhere." }),
+      new RulingAdded({
+        sessionId: other,
+        rulingId: rulingId(3),
+        text: "Elsewhere.",
+        supersedes: Option.some(rulingId(1)),
+      }),
+      new FindingsRecorded({
+        sessionId: other,
+        reviewOpId: opId(2),
+        findings: [finding("F3")],
+      }),
+      new FindingOverruled({
+        sessionId: other,
+        reviewOpId: opId(2),
+        findingId: "F3",
+        rulingId: rulingId(3),
+        note: "Elsewhere.",
+      }),
     ]
     const fresh = sessionOf([...changesAsked, ...elsewhere])
-    expect([fresh.rulings, fresh.findings, fresh.overrules]).toEqual([[], [], []])
+    expect([fresh.rulings, fresh.findings, fresh.overrules]).toEqual([
+      [],
+      [],
+      [],
+    ])
     const kept = sessionOf([...bothOverruled, ...elsewhere])
     expect(kept.rulings).toEqual([
-      { id: rulingId(1), text: "Ruling 1.", supersedes: Option.none(), supersededBy: Option.none() },
-      { id: rulingId(2), text: "Ruling 2.", supersedes: Option.none(), supersededBy: Option.none() },
+      {
+        id: rulingId(1),
+        text: "Ruling 1.",
+        supersedes: Option.none(),
+        supersededBy: Option.none(),
+      },
+      {
+        id: rulingId(2),
+        text: "Ruling 2.",
+        supersedes: Option.none(),
+        supersededBy: Option.none(),
+      },
     ])
     expect(kept.findings).toEqual([recorded(2, ["F1", "F2"])])
     expect(kept.overrules).toEqual([
@@ -99,7 +182,11 @@ describe("the fold's rulings", () => {
   })
 
   it("forgets the rulings of a closed session when the next one opens", () => {
-    const session = sessionOf([opened(), ruled(1), opened(SessionId.make("s-2"))])
+    const session = sessionOf([
+      opened(),
+      ruled(1),
+      opened(SessionId.make("s-2")),
+    ])
     expect(session.rulings).toEqual([])
   })
 })
@@ -107,14 +194,20 @@ describe("the fold's rulings", () => {
 describe("nextRulingId", () => {
   it("is R1 first, and counts every ruling, an overrule's included", () => {
     expect(nextRulingId(sessionOf([opened()]))).toBe(rulingId(1))
-    expect(nextRulingId(sessionOf([...twoFindings, ruled(1), ...overruled(2, "F1", 2)]))).toBe(rulingId(3))
+    expect(
+      nextRulingId(
+        sessionOf([...twoFindings, ruled(1), ...overruled(2, "F1", 2)]),
+      ),
+    ).toBe(rulingId(3))
   })
 })
 
 describe("rulingOf", () => {
   it("finds a recorded ruling and nothing else", () => {
     const session = sessionOf([opened(), ruled(1)])
-    expect(Option.map(rulingOf(session, rulingId(1)), (ruling) => ruling.text)).toEqual(Option.some("Ruling 1."))
+    expect(
+      Option.map(rulingOf(session, rulingId(1)), (ruling) => ruling.text),
+    ).toEqual(Option.some("Ruling 1."))
     expect(rulingOf(session, rulingId(2))).toEqual(Option.none())
   })
 })
@@ -122,11 +215,17 @@ describe("rulingOf", () => {
 describe("recordedFindings and recordedFinding", () => {
   it("read a review's findings by its opId, and none for a review that recorded none", () => {
     const session = sessionOf(twoFindings)
-    expect(recordedFindings(session, opId(2))).toEqual(Option.some([finding("F1"), finding("F2")]))
+    expect(recordedFindings(session, opId(2))).toEqual(
+      Option.some([finding("F1"), finding("F2")]),
+    )
     expect(recordedFindings(session, opId(1))).toEqual(Option.none())
-    expect(recordedFinding(session, opId(2), "F2")).toEqual(Option.some(finding("F2")))
+    expect(recordedFinding(session, opId(2), "F2")).toEqual(
+      Option.some(finding("F2")),
+    )
     expect(recordedFinding(session, opId(2), "F3")).toEqual(Option.none())
-    expect(recordedFindings(sessionOf(changesAsked), opId(2))).toEqual(Option.none())
+    expect(recordedFindings(sessionOf(changesAsked), opId(2))).toEqual(
+      Option.none(),
+    )
   })
 })
 
@@ -183,22 +282,30 @@ describe("awaitsClose and awaitsReReview", () => {
   it("awaitsClose holds after a clean review and after every finding is overruled, not after one", () => {
     expect(awaitsClose(stateOf(reviewClean))).toBe(true)
     expect(awaitsClose(stateOf(bothOverruled))).toBe(true)
-    expect(awaitsClose(stateOf([...twoFindings, ...overruled(2, "F1", 1)]))).toBe(false)
+    expect(
+      awaitsClose(stateOf([...twoFindings, ...overruled(2, "F1", 1)])),
+    ).toBe(false)
     expect(awaitsClose(stateOf(twoFindings))).toBe(false)
     expect(awaitsClose(stateOf(changesAsked))).toBe(false)
     expect(awaitsClose(stateOf(implemented))).toBe(false)
   })
 
   it("awaitsReReview holds after one overrule of a review that asked for changes, and not before", () => {
-    expect(awaitsReReview(stateOf([...twoFindings, ...overruled(2, "F1", 1)]))).toBe(true)
+    expect(
+      awaitsReReview(stateOf([...twoFindings, ...overruled(2, "F1", 1)])),
+    ).toBe(true)
     expect(awaitsReReview(stateOf(twoFindings))).toBe(false)
-    expect(awaitsReReview(stateOf([...reviewClean, recorded(2, [])]))).toBe(false)
+    expect(awaitsReReview(stateOf([...reviewClean, recorded(2, [])]))).toBe(
+      false,
+    )
     expect(awaitsReReview(stateOf(implemented))).toBe(false)
   })
 
   it("follow the awaited review, not an earlier one with the same finding ids", () => {
     expect(awaitsClose(stateOf(reReviewed))).toBe(false)
     expect(awaitsReReview(stateOf(reReviewed))).toBe(false)
-    expect(awaitsClose(stateOf([...reReviewed, ...overruled(3, "F1", 3)]))).toBe(true)
+    expect(
+      awaitsClose(stateOf([...reReviewed, ...overruled(3, "F1", 3)])),
+    ).toBe(true)
   })
 })

@@ -84,7 +84,8 @@ const plantTree = (path: string) => {
   mkdirSync(path)
   for (let directory = 0; directory < directoriesPerTree; directory += 1) {
     mkdirSync(`${path}/d${String(directory)}`)
-    for (let file = 0; file < filesPerDirectory; file += 1) writeFileSync(`${path}/d${String(directory)}/f${String(file)}`, "x")
+    for (let file = 0; file < filesPerDirectory; file += 1)
+      writeFileSync(`${path}/d${String(directory)}/f${String(file)}`, "x")
   }
   mkdirSync(`${path}/sub`)
 }
@@ -92,7 +93,8 @@ const plantTree = (path: string) => {
 /** A tree at `path` as {@link plantTree} makes it, whose `sub` holds files and the file `gate`. */
 const plantContestedTree = (path: string) => {
   plantTree(path)
-  for (let file = 0; file < contestedFiles; file += 1) writeFileSync(`${path}/sub/f${String(file)}`, "x")
+  for (let file = 0; file < contestedFiles; file += 1)
+    writeFileSync(`${path}/sub/f${String(file)}`, "x")
   writeFileSync(`${path}/sub/gate`, "x")
 }
 
@@ -123,7 +125,14 @@ const pausingInterpreter = (root: string, marks: string) => {
     "sys.argv = sys.argv[:1] + sys.argv[2:]",
     "exec(program)",
   ].join("\n")
-  writeFileSync(path, ["#!/bin/sh", `exec /usr/bin/python3 -I -c '${prelude}' "$3" "$4"`, ""].join("\n"))
+  writeFileSync(
+    path,
+    [
+      "#!/bin/sh",
+      `exec /usr/bin/python3 -I -c '${prelude}' "$3" "$4"`,
+      "",
+    ].join("\n"),
+  )
   chmodSync(path, 0o755)
   return path
 }
@@ -174,7 +183,9 @@ describe("removeTreeWith(/usr/bin/python3) (ruling 8)", () => {
         const removal = yield* removeTree(`${root}/tree`)
         chmodSync(`${root}/tree/d0`, 0o755)
         expect(Schema.is(TreeRemovalFailed)(removal)).toBe(true)
-        const reason = Schema.is(TreeRemovalFailed)(removal) ? removal.reason : ""
+        const reason = Schema.is(TreeRemovalFailed)(removal)
+          ? removal.reason
+          : ""
         expect(reason).toContain("PermissionError")
         expect(reason.split("\n")).toHaveLength(1)
         rmSync(root, { recursive: true, force: true })
@@ -190,7 +201,10 @@ const awaitMark = (path: string, looks: number): Effect.Effect<void> =>
       ? Effect.void
       : looks >= pollLimit
         ? Effect.die(`the remover never wrote ${path}`)
-        : Effect.andThen(Effect.sleep(Duration.millis(pollMillis)), awaitMark(path, looks + 1)),
+        : Effect.andThen(
+            Effect.sleep(Duration.millis(pollMillis)),
+            awaitMark(path, looks + 1),
+          ),
   )
 
 /**
@@ -225,7 +239,10 @@ const swappedRemoval = (root: string, iteration: number) =>
     plantContestedTree(tree)
     mkdirSync(marks)
     const [removal] = yield* Effect.all(
-      [removeTreeWith(pausingInterpreter(root, marks))(tree), swapWhenReached(root, tree, marks)],
+      [
+        removeTreeWith(pausingInterpreter(root, marks))(tree),
+        swapWhenReached(root, tree, marks),
+      ],
       { concurrency: 2 },
     )
     return {
@@ -238,7 +255,8 @@ const swappedRemoval = (root: string, iteration: number) =>
   })
 
 /** The reason a failed removal gives, empty for any other outcome. */
-const failureReason = (removal: TreeRemoval): string => (Schema.is(TreeRemovalFailed)(removal) ? removal.reason : "")
+const failureReason = (removal: TreeRemoval): string =>
+  Schema.is(TreeRemovalFailed)(removal) ? removal.reason : ""
 
 /**
  * {@link raceIterations} swapped removals, one after another, each
@@ -249,11 +267,14 @@ const failureReason = (removal: TreeRemoval): string => (Schema.is(TreeRemovalFa
 const racedRemovals = Effect.gen(function* () {
   const root = rootWithSentinel()
   const runs: Array<SwappedRun> = []
-  for (let iteration = 0; iteration < raceIterations; iteration += 1) runs.push(yield* swappedRemoval(root, iteration))
+  for (let iteration = 0; iteration < raceIterations; iteration += 1)
+    runs.push(yield* swappedRemoval(root, iteration))
   expect(runs).toHaveLength(raceIterations)
   for (const run of runs) {
     expect(Schema.is(TreeRemovalFailed)(run.removal)).toBe(true)
-    expect(failureReason(run.removal)).toContain("NotADirectoryError: [Errno 20] Not a directory:")
+    expect(failureReason(run.removal)).toContain(
+      "NotADirectoryError: [Errno 20] Not a directory:",
+    )
     expect(failureReason(run.removal)).toContain("sub'")
     expect(run.asideEntries).toEqual([])
     expect(run.linkKept).toBe(true)
@@ -296,7 +317,9 @@ describe("a removal that prints more than execFile's old limit (correction 4, fi
     () =>
       Effect.gen(function* () {
         const root = rootWithSentinel()
-        expect(yield* removeTreeWith(loudInterpreter(root, 0))(`${root}/tree`)).toEqual(new TreeRemoved())
+        expect(
+          yield* removeTreeWith(loudInterpreter(root, 0))(`${root}/tree`),
+        ).toEqual(new TreeRemoved())
         expect(readFileSync(`${root}/finished`, "utf8")).toBe("done\n")
         rmSync(root, { recursive: true, force: true })
       }),
@@ -308,9 +331,13 @@ describe("a removal that prints more than execFile's old limit (correction 4, fi
     () =>
       Effect.gen(function* () {
         const root = rootWithSentinel()
-        const removal = yield* removeTreeWith(loudInterpreter(root, 1))(`${root}/tree`)
+        const removal = yield* removeTreeWith(loudInterpreter(root, 1))(
+          `${root}/tree`,
+        )
         expect(readFileSync(`${root}/finished`, "utf8")).toBe("done\n")
-        expect(failureReason(removal)).toBe(`1: ${"e".repeat(diagnosticLimitBytes)}`)
+        expect(failureReason(removal)).toBe(
+          `1: ${"e".repeat(diagnosticLimitBytes)}`,
+        )
         rmSync(root, { recursive: true, force: true })
       }),
     testMillis,
@@ -321,8 +348,12 @@ describe("a removal that prints more than execFile's old limit (correction 4, fi
     () =>
       Effect.gen(function* () {
         const root = rootWithSentinel()
-        const removal = yield* removeTreeWith(`${root}/no-such-interpreter`)(`${root}/tree`)
-        expect(failureReason(removal)).toContain("the interpreter did not start")
+        const removal = yield* removeTreeWith(`${root}/no-such-interpreter`)(
+          `${root}/tree`,
+        )
+        expect(failureReason(removal)).toContain(
+          "the interpreter did not start",
+        )
         rmSync(root, { recursive: true, force: true })
       }),
     testMillis,
@@ -342,7 +373,7 @@ describe("the removal program without the guarantee (ruling 8)", () => {
       [
         "#!/bin/sh",
         "exec /usr/bin/python3 -I -c 'import shutil, sys; shutil.rmtree.avoids_symlink_attacks = False; " +
-          "program = sys.argv[1]; sys.argv = sys.argv[:1] + sys.argv[2:]; exec(program)' \"$3\" \"$4\"",
+          'program = sys.argv[1]; sys.argv = sys.argv[:1] + sys.argv[2:]; exec(program)\' "$3" "$4"',
         "",
       ].join("\n"),
     )
@@ -356,7 +387,9 @@ describe("the removal program without the guarantee (ruling 8)", () => {
       Effect.gen(function* () {
         const root = rootWithSentinel()
         plantTree(`${root}/tree`)
-        expect(yield* removeTreeWith(standIn(root))(`${root}/tree`)).toEqual(new TreeRemovalSkipped())
+        expect(yield* removeTreeWith(standIn(root))(`${root}/tree`)).toEqual(
+          new TreeRemovalSkipped(),
+        )
         expect(existsSync(`${root}/tree/d0/f0`)).toBe(true)
         rmSync(root, { recursive: true, force: true })
       }),

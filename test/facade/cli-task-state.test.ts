@@ -11,10 +11,22 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Console, Effect } from "effect"
 import { spawnSync } from "node:child_process"
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs"
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs"
 import { tmpdir } from "node:os"
 import { Clients } from "../../src/domain/clients.ts"
-import { LogPosition, TaskReviewIntended, WorktreeClean } from "../../src/domain/events.ts"
+import {
+  LogPosition,
+  TaskReviewIntended,
+  WorktreeClean,
+} from "../../src/domain/events.ts"
 import { OpId, Revision } from "../../src/domain/ids.ts"
 import { Sha256 } from "../../src/domain/session.ts"
 import { main } from "../../src/facade/cli.ts"
@@ -42,7 +54,10 @@ const configIn = (dir: string) => {
     supervisor: { path: `${dir}/supervisor`, name: "alpha" },
     ledgerDir: `${dir}/ledger`,
     attributeAllowance: { rootLines: [] },
-    pins: { [Clients.Claude]: "2.1.328 (Claude Code)", [Clients.Codex]: "codex-cli 0.170.0" },
+    pins: {
+      [Clients.Claude]: "2.1.328 (Claude Code)",
+      [Clients.Codex]: "codex-cli 0.170.0",
+    },
   }
   writeFileSync(path, JSON.stringify(config))
   return path
@@ -50,7 +65,9 @@ const configIn = (dir: string) => {
 
 const withDirectory = <A, E, R>(use: (dir: string) => Effect.Effect<A, E, R>) =>
   Effect.acquireUseRelease(
-    Effect.sync(() => realpathSync(mkdtempSync(`${tmpdir()}/tarlatan-task-cli-`))),
+    Effect.sync(() =>
+      realpathSync(mkdtempSync(`${tmpdir()}/tarlatan-task-cli-`)),
+    ),
     use,
     (dir) =>
       Effect.sync(() => {
@@ -63,7 +80,11 @@ const run = (config: string, words: ReadonlyArray<string>) =>
   Effect.gen(function* () {
     const out: Array<string> = []
     const err: Array<string> = []
-    const status = yield* Effect.provideService(main(["--config", config, ...words], noClients), Console.Console, capturing(out, err))
+    const status = yield* Effect.provideService(
+      main(["--config", config, ...words], noClients),
+      Console.Console,
+      capturing(out, err),
+    )
     return { status, text: Arr.join(out, "\n"), err: Arr.join(err, "\n") }
   })
 
@@ -81,17 +102,30 @@ const fifoIncludeCreatesNothing = (dir: string) =>
   Effect.gen(function* () {
     const config = configIn(dir)
     writeFileSync(`${dir}/task.md`, "Add a greeting.\n")
-    expect(spawnSync("/usr/bin/mkfifo", [`${dir}/fifo`], { encoding: "utf8" }).status).toBe(0)
+    expect(
+      spawnSync("/usr/bin/mkfifo", [`${dir}/fifo`], { encoding: "utf8" })
+        .status,
+    ).toBe(0)
     const before = filesOf(dir)
-    const result = yield* run(config, ["task", "review", `${dir}/task.md`, "--include", `${dir}/fifo`])
+    const result = yield* run(config, [
+      "task",
+      "review",
+      `${dir}/task.md`,
+      "--include",
+      `${dir}/fifo`,
+    ])
     expect(result.status).toBe(failedStatus)
     expect(result.err).toContain("NotARegularFile")
     expect(filesOf(dir)).toEqual(before)
   })
 
 describe("task review through main", () => {
-  it.effect("refuses a missing task file before creating any state", () => withDirectory(missingTaskCreatesNothing))
-  it.effect("refuses a FIFO include before creating any state", () => withDirectory(fifoIncludeCreatesNothing))
+  it.effect("refuses a missing task file before creating any state", () =>
+    withDirectory(missingTaskCreatesNothing),
+  )
+  it.effect("refuses a FIFO include before creating any state", () =>
+    withDirectory(fifoIncludeCreatesNothing),
+  )
 })
 
 /** An operation id for the planted review. */
@@ -113,7 +147,10 @@ const plantedReview = (dir: string, taskPath: string) =>
         headRevision: Revision.make("b".repeat(40)),
         worktree: new WorktreeClean(),
         client: Clients.Codex,
-        brief: { path: `${stem}.brief.md`, sha256: Sha256.make("c".repeat(64)) },
+        brief: {
+          path: `${stem}.brief.md`,
+          sha256: Sha256.make("c".repeat(64)),
+        },
       })
       yield* log.append(LogPosition.make(0), [intended])
     }),
@@ -126,12 +163,17 @@ const historyDespiteLedger = (dir: string) =>
     writeFileSync(taskPath, "Add a greeting.\n")
     yield* plantedReview(dir, taskPath)
     mkdirSync(`${dir}/ledger`)
-    writeFileSync(`${dir}/ledger/ledger.sqlite`, "this is not a database, only text long enough to be read as one")
+    writeFileSync(
+      `${dir}/ledger/ledger.sqlite`,
+      "this is not a database, only text long enough to be read as one",
+    )
     expect((yield* run(config, ["status"])).status).toBe(failedStatus)
     const result = yield* run(config, ["task", "status", taskPath])
     expect([result.status, result.err]).toEqual([0, ""])
     expect(result.text).toContain(`task: ${taskPath}`)
-    expect(result.text).toContain(`review ${plantedOpId} incomplete launch not recorded`)
+    expect(result.text).toContain(
+      `review ${plantedOpId} incomplete launch not recorded`,
+    )
   })
 
 /**
@@ -148,7 +190,9 @@ const currentWithoutLog = (dir: string) =>
     const digest = sha256Of(readFileSync(taskPath))
     const text = yield* run(config, ["task", "status", taskPath])
     expect([text.status, text.err]).toEqual([0, ""])
-    expect(text.text).toContain(`state: missing; no project log at ${dir}/state/log.sqlite`)
+    expect(text.text).toContain(
+      `state: missing; no project log at ${dir}/state/log.sqlite`,
+    )
     expect(text.text).toContain(`task: ${taskPath}`)
     expect(text.text).toContain(`now: ${digest}`)
     expect(text.text).toContain(`digest ${digest} current`)
@@ -156,7 +200,11 @@ const currentWithoutLog = (dir: string) =>
     expect([json.status, json.err]).toEqual([0, ""])
     expect(JSON.parse(json.text)).toMatchObject({
       _tag: "TaskStatusStateMissing",
-      report: { taskPath, now: { _tag: "TaskFilePresent", sha256: digest }, digests: [{ sha256: digest, current: true }] },
+      report: {
+        taskPath,
+        now: { _tag: "TaskFilePresent", sha256: digest },
+        digests: [{ sha256: digest, current: true }],
+      },
     })
     expect(existsSync(`${dir}/state`)).toBe(false)
   })
@@ -178,7 +226,14 @@ const absentWithoutLog = (dir: string) =>
   })
 
 describe("task status through main", () => {
-  it.effect("reports the history when the shared ledger cannot be read", () => withDirectory(historyDespiteLedger))
-  it.effect("shows an existing task's path and digest with no project log", () => withDirectory(currentWithoutLog))
-  it.effect("shows a missing task's path as absent with no project log", () => withDirectory(absentWithoutLog))
+  it.effect("reports the history when the shared ledger cannot be read", () =>
+    withDirectory(historyDespiteLedger),
+  )
+  it.effect(
+    "shows an existing task's path and digest with no project log",
+    () => withDirectory(currentWithoutLog),
+  )
+  it.effect("shows a missing task's path as absent with no project log", () =>
+    withDirectory(absentWithoutLog),
+  )
 })

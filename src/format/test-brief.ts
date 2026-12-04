@@ -18,7 +18,8 @@ export interface TestBrief {
 }
 
 /** The heading the handoff lists the agent's runs under (design "Briefs and the handoff"). */
-export const testRunsHeading = "Test runs (the agent's report, unverified by tarlatan)"
+export const testRunsHeading =
+  "Test runs (the agent's report, unverified by tarlatan)"
 
 /**
  * The review brief's sentence when the reviewed attempt could run tests
@@ -30,7 +31,8 @@ export const testClaimsUnverified =
   "whatever heading it sits under."
 
 /** The paragraph before the list of commands. */
-const introduction = "You may run these test commands with the Bash tool, through tarlatan's test runner, tl-test:"
+const introduction =
+  "You may run these test commands with the Bash tool, through tarlatan's test runner, tl-test:"
 
 /** The rules of a run, one per line (dogfood-11 ruling 10). */
 const runRules = Arr.join(
@@ -56,7 +58,10 @@ const handoffInstruction =
  * and the handoff's instruction, joined by blank lines.
  */
 export const testCommandsParagraphs = (brief: TestBrief): string =>
-  Arr.join([introduction, commandLines(brief), runRules, handoffInstruction], "\n\n")
+  Arr.join(
+    [introduction, commandLines(brief), runRules, handoffInstruction],
+    "\n\n",
+  )
 
 /** One line per command, in order. */
 const commandLines = (brief: TestBrief): string =>

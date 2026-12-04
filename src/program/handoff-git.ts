@@ -34,10 +34,15 @@ export const handoffGitWith =
       readHead: () => headWith(pinned, identity.path),
       checkAttributes: (base: Revision) =>
         Effect.asVoid(
-          checkAttributeSourcesWith(pinned, allowance)({ cwd: identity.path, commonDir: identity.commonDir }, base),
+          checkAttributeSourcesWith(pinned, allowance)(
+            { cwd: identity.path, commonDir: identity.commonDir },
+            base,
+          ),
         ),
-      snapshot: (base: Revision) => snapshotProgramWith(start)(home)(identity)(site, base),
-      changedPaths: (base: Revision, tree: Revision) => pinned(identity.path, snapshotArgs.changedPaths(base, tree)),
+      snapshot: (base: Revision) =>
+        snapshotProgramWith(start)(home)(identity)(site, base),
+      changedPaths: (base: Revision, tree: Revision) =>
+        pinned(identity.path, snapshotArgs.changedPaths(base, tree)),
     }
   }
 
@@ -68,9 +73,14 @@ export const checkedSnapshot = (git: HandoffGit, base: Revision) =>
  */
 export const headWith = (run: RunGit, path: string) =>
   Effect.flatMap(readOwnerHeadWith(run)(path), (text) =>
-    Effect.fromResult(Result.mapError(decodeRevParseRevision(text), headUndecodable)),
+    Effect.fromResult(
+      Result.mapError(decodeRevParseRevision(text), headUndecodable),
+    ),
   )
 
 /** A HEAD read that does not decode as a revision, naming the command. */
 const headUndecodable = (issue: { readonly message: string }) =>
-  new GitOutputUndecodable({ args: revParseArgs.ownerHead, reason: issue.message })
+  new GitOutputUndecodable({
+    args: revParseArgs.ownerHead,
+    reason: issue.message,
+  })

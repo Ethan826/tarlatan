@@ -49,16 +49,25 @@ describe("Claude result object (--output-format json)", () => {
   })
 
   it("decodes the final message in `result` as the handoff text", () => {
-    const decoded = decodeClaudeResult({ ...resultFixture, result: "Done.\nChanged greet.ts." })
-    expect(Result.map(decoded, resultText)).toEqual(Result.succeed(Option.some("Done.\nChanged greet.ts.")))
+    const decoded = decodeClaudeResult({
+      ...resultFixture,
+      result: "Done.\nChanged greet.ts.",
+    })
+    expect(Result.map(decoded, resultText)).toEqual(
+      Result.succeed(Option.some("Done.\nChanged greet.ts.")),
+    )
   })
 
   it("gives no handoff text for a result without `result`", () => {
-    expect(Result.map(decodeClaudeResult(resultFixture), resultText)).toEqual(Result.succeed(Option.none()))
+    expect(Result.map(decodeClaudeResult(resultFixture), resultText)).toEqual(
+      Result.succeed(Option.none()),
+    )
   })
 
   it("rejects a result whose `result` is not a string", () => {
-    expect(Result.isFailure(decodeClaudeResult({ ...resultFixture, result: 3 }))).toBe(true)
+    expect(
+      Result.isFailure(decodeClaudeResult({ ...resultFixture, result: 3 })),
+    ).toBe(true)
   })
 })
 
@@ -68,7 +77,9 @@ describe("Claude stream-json events", () => {
       true,
     )
     expect(
-      Result.isSuccess(decodeClaudeRateLimitEvent({ type: "rate_limit_event" })),
+      Result.isSuccess(
+        decodeClaudeRateLimitEvent({ type: "rate_limit_event" }),
+      ),
     ).toBe(true)
   })
 
@@ -90,7 +101,9 @@ describe("Claude stream-json events", () => {
     ;[resultFixture, rateLimitFixture, apiRetryFixture].forEach((fixture) => {
       expect(Result.isSuccess(decodeClaudeEvent(fixture))).toBe(true)
     })
-    expect(Result.isFailure(decodeClaudeEvent({ type: "assistant" }))).toBe(true)
+    expect(Result.isFailure(decodeClaudeEvent({ type: "assistant" }))).toBe(
+      true,
+    )
     expect(Result.isFailure(decodeClaudeEvent("result"))).toBe(true)
   })
 })

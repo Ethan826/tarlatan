@@ -27,9 +27,23 @@ import {
 } from "../../src/domain/events.ts"
 import { Clients } from "../../src/domain/clients.ts"
 import { Quota } from "../../src/domain/holds.ts"
-import { LedgerSeq, Revision, TrancheId, WaiverId } from "../../src/domain/ids.ts"
-import { KeptAtEnd, KeptAtOpen, KeptAtStart, KeptRefSegments, sessionRefPrefix } from "../../src/domain/kept-snapshots.ts"
-import { ChangesRequested, type StepOutcome } from "../../src/domain/outcomes.ts"
+import {
+  LedgerSeq,
+  Revision,
+  TrancheId,
+  WaiverId,
+} from "../../src/domain/ids.ts"
+import {
+  KeptAtEnd,
+  KeptAtOpen,
+  KeptAtStart,
+  KeptRefSegments,
+  sessionRefPrefix,
+} from "../../src/domain/kept-snapshots.ts"
+import {
+  ChangesRequested,
+  type StepOutcome,
+} from "../../src/domain/outcomes.ts"
 import { type Role, Roles } from "../../src/domain/roles.ts"
 import { usable } from "../../src/features/step-outcome.ts"
 import { recorded } from "./rulings-fixtures.ts"
@@ -54,7 +68,8 @@ import {
 const revisionDigits = 40
 
 /** The tree review n is handed: n in decimal, padded with zeros to a revision. */
-export const reviewTree = (n: number) => Revision.make(Str.padStart(revisionDigits, "0")(String(n)))
+export const reviewTree = (n: number) =>
+  Revision.make(Str.padStart(revisionDigits, "0")(String(n)))
 
 /** The back-up target of the open. */
 export const toOpen = new BackUpToOpen()
@@ -64,48 +79,88 @@ export const toAttempt = (n: number) => new BackUpToAttempt({ opId: opId(n) })
 
 /** `retry` of attempt n, requested. */
 export const retryRequested = (n: number) =>
-  new RetryRequested({ sessionId, endedOpId: opId(n), tree: treeA, excludeDigest: hash, note: "Run it again." })
+  new RetryRequested({
+    sessionId,
+    endedOpId: opId(n),
+    tree: treeA,
+    excludeDigest: hash,
+    note: "Run it again.",
+  })
 
 /** The retry of attempt n restored its start tree. */
-export const stepRetried = (n: number) => new StepRetried({ sessionId, endedOpId: opId(n) })
+export const stepRetried = (n: number) =>
+  new StepRetried({ sessionId, endedOpId: opId(n) })
 
 /** The retry of attempt n left `greeting.txt` different. */
 export const retryIncomplete = (n: number) =>
-  new RetryIncomplete({ sessionId, endedOpId: opId(n), paths: ["greeting.txt"], messages: ["git clean -fd exited 1"] })
+  new RetryIncomplete({
+    sessionId,
+    endedOpId: opId(n),
+    paths: ["greeting.txt"],
+    messages: ["git clean -fd exited 1"],
+  })
 
 /** The retry of attempt n could not be verified. */
 export const retryUnverified = (n: number) =>
-  new RetryUnverified({ sessionId, endedOpId: opId(n), reason: "the fresh snapshot could not be taken" })
+  new RetryUnverified({
+    sessionId,
+    endedOpId: opId(n),
+    reason: "the fresh snapshot could not be taken",
+  })
 
 /** `back-up` to `target`, requested, keeping superseded corrections counted when `keepCount`. */
 export const backUpRequested = (target: BackUpTarget, keepCount = false) =>
-  new BackUpRequested({ sessionId, target, tree: treeA, excludeDigest: hash, keepCount, note: "Back up." })
+  new BackUpRequested({
+    sessionId,
+    target,
+    tree: treeA,
+    excludeDigest: hash,
+    keepCount,
+    note: "Back up.",
+  })
 
 /** The back-up to `target` restored its tree. */
-export const backedUp = (target: BackUpTarget) => new BackedUp({ sessionId, target })
+export const backedUp = (target: BackUpTarget) =>
+  new BackedUp({ sessionId, target })
 
 /** The back-up to `target` left `greeting.txt` different. */
 export const backUpIncomplete = (target: BackUpTarget) =>
-  new BackUpIncomplete({ sessionId, target, paths: ["greeting.txt"], messages: [] })
+  new BackUpIncomplete({
+    sessionId,
+    target,
+    paths: ["greeting.txt"],
+    messages: [],
+  })
 
 /** The back-up to `target` could not be verified. */
 export const backUpUnverified = (target: BackUpTarget) =>
-  new BackUpUnverified({ sessionId, target, reason: "the differing paths could not be read" })
+  new BackUpUnverified({
+    sessionId,
+    target,
+    reason: "the differing paths could not be read",
+  })
 
 /** A whole back-up to `target` that completed. */
-export const backUp = (target: BackUpTarget, keepCount = false): ReadonlyArray<ProjectEvent> => [
+export const backUp = (
+  target: BackUpTarget,
+  keepCount = false,
+): ReadonlyArray<ProjectEvent> => [
   backUpRequested(target, keepCount),
   backedUp(target),
 ]
 
 /** A whole retry of attempt n that completed. */
-export const retried = (n: number): ReadonlyArray<ProjectEvent> => [retryRequested(n), stepRetried(n)]
+export const retried = (n: number): ReadonlyArray<ProjectEvent> => [
+  retryRequested(n),
+  stepRetried(n),
+]
 
 /** The tree the session opened on, as `session open` keeps it. */
 export const openTree = treeB
 
 /** The tree attempt n left when it finished: n in decimal, padded with `e` to a revision. */
-export const endTree = (n: number) => Revision.make(Str.padStart(revisionDigits, "e")(String(n)))
+export const endTree = (n: number) =>
+  Revision.make(Str.padStart(revisionDigits, "e")(String(n)))
 
 /** The ref a point of the fixtures' session is kept on, as `keptRefName` names it. */
 const keptRef = (path: string) => `${sessionRefPrefix(sessionId)}${path}`
@@ -152,7 +207,11 @@ export const approvedAtOpen = new Approved({
 })
 
 /** The batch `session open` appends (`src/program/session.ts`): `SessionOpened`, the open tree kept, `Approved`. */
-export const openBatch: ReadonlyArray<ProjectEvent> = [opened(), keptAtOpen, approvedAtOpen]
+export const openBatch: ReadonlyArray<ProjectEvent> = [
+  opened(),
+  keptAtOpen,
+  approvedAtOpen,
+]
 
 /**
  * The tree attempt n in `role` leaves in the work tree when it finishes,
@@ -160,12 +219,20 @@ export const openBatch: ReadonlyArray<ProjectEvent> = [opened(), keptAtOpen, app
  * it was handed; the implementation and a correction leave
  * {@link endTree}.
  */
-export const attemptEndTree = (n: number, role: Role, start: Revision): Revision =>
-  role === Roles.Reviewer ? start : endTree(n)
+export const attemptEndTree = (
+  n: number,
+  role: Role,
+  start: Revision,
+): Revision => (role === Roles.Reviewer ? start : endTree(n))
 
 /** Attempt n's brief, recorded in its batch I. */
 const brief = (n: number) =>
-  new BriefRecorded({ sessionId, opId: opId(n), briefPath: `/state/op-${String(n)}.brief.md`, briefSha256: hash })
+  new BriefRecorded({
+    sessionId,
+    opId: opId(n),
+    briefPath: `/state/op-${String(n)}.brief.md`,
+    briefSha256: hash,
+  })
 
 /**
  * Batch I of attempt n in `role`, launched while attempt `from` awaits its
@@ -184,7 +251,14 @@ export const batchI = (
 ): ReadonlyArray<ProjectEvent> =>
   Option.match(from, {
     onNone: () => [intent, brief(n)],
-    onSome: (m) => handedOffBatchI(n, role, m, intent, role === Roles.Reviewer ? reviewTree(n) : reviewTree(m)),
+    onSome: (m) =>
+      handedOffBatchI(
+        n,
+        role,
+        m,
+        intent,
+        role === Roles.Reviewer ? reviewTree(n) : reviewTree(m),
+      ),
   })
 
 /**
@@ -201,9 +275,19 @@ const handedOffBatchI = (
   tree: Revision,
 ): ReadonlyArray<ProjectEvent> =>
   role === Roles.Reviewer
-    ? [new SnapshotTaken({ sessionId, forOpId: opId(m), tree }), approved(m, Roles.Reviewer, tree), intent, brief(n)]
+    ? [
+        new SnapshotTaken({ sessionId, forOpId: opId(m), tree }),
+        approved(m, Roles.Reviewer, tree),
+        intent,
+        brief(n),
+      ]
     : [
-        new ReviewChecked({ sessionId, reviewOpId: opId(m), reviewedTree: tree, currentTree: tree }),
+        new ReviewChecked({
+          sessionId,
+          reviewOpId: opId(m),
+          reviewedTree: tree,
+          currentTree: tree,
+        }),
         approved(m, Roles.Corrector, tree),
         intent,
         brief(n),
@@ -219,7 +303,11 @@ export const reviewWaiver = (n: number) => WaiverId.make(`w-${String(n)}`)
  * correction (`src/program/review.ts`, `src/program/correct.ts`).
  */
 export const roundOf = (role: Role, counted: number): number =>
-  role === Roles.Implementer ? 0 : role === Roles.Reviewer ? counted : counted + 1
+  role === Roles.Implementer
+    ? 0
+    : role === Roles.Reviewer
+      ? counted
+      : counted + 1
 
 /**
  * Attempt n's `Intended` in `role` with `counted` corrections counted
@@ -234,7 +322,8 @@ export const launchIntent = (n: number, role: Role, counted: number) =>
     baseRevision: base,
     grantId: grantId(n),
     client: role === Roles.Reviewer ? Clients.Codex : Clients.Claude,
-    waiverId: role === Roles.Reviewer ? Option.some(reviewWaiver(n)) : Option.none(),
+    waiverId:
+      role === Roles.Reviewer ? Option.some(reviewWaiver(n)) : Option.none(),
   })
 
 /**
@@ -244,7 +333,12 @@ export const launchIntent = (n: number, role: Role, counted: number) =>
  */
 const reviewAdmission = (n: number): ReadonlyArray<ProjectEvent> => [
   new HoldCreated({
-    hold: new Quota({ provider: Clients.Codex, windows: [], heldMono: Option.none(), ledgerSeq: LedgerSeq.make(n) }),
+    hold: new Quota({
+      provider: Clients.Codex,
+      windows: [],
+      heldMono: Option.none(),
+      ledgerSeq: LedgerSeq.make(n),
+    }),
   }),
   new Waived({ provider: Clients.Codex, waiverId: reviewWaiver(n) }),
 ]
@@ -281,9 +375,17 @@ export const admittedLaunch = (
  * equal the reviewed tree, so its snapshot, check and handoff all carry
  * review `from`'s tree, and so does its kept start.
  */
-export const reReviewBatchI = (n: number, from: number): ReadonlyArray<ProjectEvent> => [
+export const reReviewBatchI = (
+  n: number,
+  from: number,
+): ReadonlyArray<ProjectEvent> => [
   new SnapshotTaken({ sessionId, forOpId: opId(from), tree: reviewTree(from) }),
-  new ReviewChecked({ sessionId, reviewOpId: opId(from), reviewedTree: reviewTree(from), currentTree: reviewTree(from) }),
+  new ReviewChecked({
+    sessionId,
+    reviewOpId: opId(from),
+    reviewedTree: reviewTree(from),
+    currentTree: reviewTree(from),
+  }),
   approved(from, Roles.Reviewer, reviewTree(from)),
   intended(n, Roles.Reviewer),
   brief(n),
@@ -298,13 +400,21 @@ export const askedFinding = "F1"
  * usable outcome: no findings for `Success`, {@link askedFinding} for
  * `ChangesRequested`; none for any other role or outcome.
  */
-const findingsOf = (n: number, role: Role, outcome: StepOutcome): ReadonlyArray<ProjectEvent> =>
+const findingsOf = (
+  n: number,
+  role: Role,
+  outcome: StepOutcome,
+): ReadonlyArray<ProjectEvent> =>
   role === Roles.Reviewer && usable(role, outcome)
     ? [recorded(n, Schema.is(ChangesRequested)(outcome) ? [askedFinding] : [])]
     : []
 
 /** Attempt n's end: batch L, then batch F with `outcome` and, for a usable review, its findings. */
-export const ended = (n: number, role: Role, outcome: StepOutcome): ReadonlyArray<ProjectEvent> => [
+export const ended = (
+  n: number,
+  role: Role,
+  outcome: StepOutcome,
+): ReadonlyArray<ProjectEvent> => [
   launched(n),
   finished(n, outcome),
   reported(n, role),
@@ -312,10 +422,15 @@ export const ended = (n: number, role: Role, outcome: StepOutcome): ReadonlyArra
 ]
 
 /** Attempt n left incomplete: batch L, then the owner's `step-ended`. */
-export const endedByTheOwner = (n: number): ReadonlyArray<ProjectEvent> => [launched(n), endedByOwner(n)]
+export const endedByTheOwner = (n: number): ReadonlyArray<ProjectEvent> => [
+  launched(n),
+  endedByOwner(n),
+]
 
 /** Attempt n in `role` from `from`, launched and finished with `outcome`. */
-export const attempt = (n: number, role: Role, from: Option.Option<number>, outcome: StepOutcome) => [
-  ...batchI(n, role, from),
-  ...ended(n, role, outcome),
-]
+export const attempt = (
+  n: number,
+  role: Role,
+  from: Option.Option<number>,
+  outcome: StepOutcome,
+) => [...batchI(n, role, from), ...ended(n, role, outcome)]

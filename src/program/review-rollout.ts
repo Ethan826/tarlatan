@@ -12,7 +12,11 @@
 // the review's outcome does not change. Only the reviewer's own home is
 // searched, so a rollout in the owner's `~/.codex` is never taken.
 import { Array as Arr, Effect, Result } from "effect"
-import { type ProjectEvent, ReviewRolloutMissing, ReviewRolloutRecorded } from "../domain/events.ts"
+import {
+  type ProjectEvent,
+  ReviewRolloutMissing,
+  ReviewRolloutRecorded,
+} from "../domain/events.ts"
 import type { ThreadId } from "../domain/ids.ts"
 import type { StdoutLine } from "../domain/process.ts"
 import type { Sha256 } from "../domain/session.ts"
@@ -22,7 +26,11 @@ import type { FilesUnwalked } from "../runtime/file-walk.ts"
 import type { StateFileFailed } from "../runtime/state-files.ts"
 import type { ExitInput } from "./attempt.ts"
 import { codexHomePaths } from "./codex-home.ts"
-import type { SessionCapabilities, SessionContext, SessionSettings } from "./session-context.ts"
+import type {
+  SessionCapabilities,
+  SessionContext,
+  SessionSettings,
+} from "./session-context.ts"
 
 /** A rollout found and copied: its thread, the file it was found at, and the SHA-256 of its published copy. */
 export interface FoundRollout {
@@ -41,10 +49,19 @@ export interface RolloutContext {
  * Batch F's rollout event for the review `input` describes: recorded, or
  * missing with the reason. Never fails.
  */
-export const rolloutEvents = (context: SessionContext, input: ExitInput): Effect.Effect<ReadonlyArray<ProjectEvent>> =>
-  Effect.map(Effect.result(foundRollout(context, input.lines, input.files.rollout)), (found) => [
-    Result.match(found, { onSuccess: (rollout) => recorded(input, rollout), onFailure: (reason) => missing(input, reason) }),
-  ])
+export const rolloutEvents = (
+  context: SessionContext,
+  input: ExitInput,
+): Effect.Effect<ReadonlyArray<ProjectEvent>> =>
+  Effect.map(
+    Effect.result(foundRollout(context, input.lines, input.files.rollout)),
+    (found) => [
+      Result.match(found, {
+        onSuccess: (rollout) => recorded(input, rollout),
+        onFailure: (reason) => missing(input, reason),
+      }),
+    ],
+  )
 
 /**
  * The rollout of the one thread `lines` started (dogfood-9 owner ruling
@@ -62,12 +79,20 @@ export const foundRollout = (
 ): Effect.Effect<FoundRollout, string> =>
   Effect.gen(function* () {
     const { stateFiles, walkFiles } = context.capabilities
-    const threadId = yield* Effect.fromResult(singleThread(codexThreadStarts(Arr.getSuccesses(lines))))
+    const threadId = yield* Effect.fromResult(
+      singleThread(codexThreadStarts(Arr.getSuccesses(lines))),
+    )
     const sessions = codexHomePaths(context.settings.stateDir).sessions
     const found = yield* Effect.mapError(walkFiles(sessions), unwalkedReason)
     const sourcePath = yield* Effect.fromResult(singleRollout(found, threadId))
-    const bytes = yield* Effect.mapError(stateFiles.read(sourcePath), fileReason("read"))
-    const rolloutSha256 = yield* Effect.mapError(stateFiles.publishPrivate(rolloutPath, bytes), fileReason("published"))
+    const bytes = yield* Effect.mapError(
+      stateFiles.read(sourcePath),
+      fileReason("read"),
+    )
+    const rolloutSha256 = yield* Effect.mapError(
+      stateFiles.publishPrivate(rolloutPath, bytes),
+      fileReason("published"),
+    )
     return { threadId, sourcePath, rolloutSha256 }
   })
 
@@ -84,7 +109,11 @@ const recorded = (input: ExitInput, rollout: FoundRollout) =>
 
 /** The record of a rollout not recorded, for `reason`. */
 const missing = (input: ExitInput, reason: string) =>
-  new ReviewRolloutMissing({ sessionId: input.session.opened.sessionId, opId: input.opId, reason })
+  new ReviewRolloutMissing({
+    sessionId: input.session.opened.sessionId,
+    opId: input.opId,
+    reason,
+  })
 
 /** Why the sessions tree could not be walked. */
 const unwalkedReason = (failed: FilesUnwalked): string =>

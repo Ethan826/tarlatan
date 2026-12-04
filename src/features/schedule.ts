@@ -64,9 +64,12 @@ export interface ProjectView {
 /** Admission would admit the candidate. */
 export class Admits extends Schema.TaggedClass<Admits>()("Admits", {}) {}
 /** Rule 1 (pacing) refuses the candidate for `windows`. */
-export class RefusedByPacing extends Schema.TaggedClass<RefusedByPacing>()("RefusedByPacing", {
-  windows: Schema.Array(Window),
-}) {}
+export class RefusedByPacing extends Schema.TaggedClass<RefusedByPacing>()(
+  "RefusedByPacing",
+  {
+    windows: Schema.Array(Window),
+  },
+) {}
 /** Rule 2 (allocations) refuses the candidate. */
 export class RefusedByAllocation extends Schema.TaggedClass<RefusedByAllocation>()(
   "RefusedByAllocation",
@@ -88,7 +91,11 @@ export interface ScheduleContext {
 /** Launch `candidate`. */
 export class Launch extends Schema.TaggedClass<Launch>()("Launch", {
   candidate: Schema.Struct({
-    kind: Schema.Literals([CandidateKinds.Correction, CandidateKinds.Review, CandidateKinds.Implement]),
+    kind: Schema.Literals([
+      CandidateKinds.Correction,
+      CandidateKinds.Review,
+      CandidateKinds.Implement,
+    ]),
     tranche: TrancheId,
     role: Role,
     provider: Client,
@@ -102,13 +109,21 @@ export class HoldQuota extends Schema.TaggedClass<HoldQuota>()("HoldQuota", {
 /** Launch nothing now. */
 export class Wait extends Schema.TaggedClass<Wait>()("Wait", {}) {}
 /** The head tranche used its correction rounds without passing (C6). */
-export class EndNotConverged extends Schema.TaggedClass<EndNotConverged>()("EndNotConverged", {
-  tranche: TrancheId,
-}) {}
+export class EndNotConverged extends Schema.TaggedClass<EndNotConverged>()(
+  "EndNotConverged",
+  {
+    tranche: TrancheId,
+  },
+) {}
 /** The scheduler's decision. */
 export type ScheduleDecision = Launch | HoldQuota | Wait | EndNotConverged
 
-const candidate = (view: ProjectView, kind: CandidateKind, tranche: TrancheId, role: Role): Candidate => ({
+const candidate = (
+  view: ProjectView,
+  kind: CandidateKind,
+  tranche: TrancheId,
+  role: Role,
+): Candidate => ({
   kind,
   tranche,
   role,
@@ -117,18 +132,24 @@ const candidate = (view: ProjectView, kind: CandidateKind, tranche: TrancheId, r
 
 /** Whether the head's last review requested changes. */
 const changesRequested = (view: ProjectView) =>
-  Option.exists(view.headLastReview, (outcome) => Schema.is(ChangesRequested)(outcome))
+  Option.exists(view.headLastReview, (outcome) =>
+    Schema.is(ChangesRequested)(outcome),
+  )
 
 /** The review and implement candidates, when no correction is due. */
 const ordinaryCandidates = (view: ProjectView): ReadonlyArray<Candidate> => [
   ...Option.match(Arr.head(view.queue), {
     onNone: () => [],
-    onSome: (head) => [candidate(view, CandidateKinds.Review, head.tranche, Roles.Reviewer)],
+    onSome: (head) => [
+      candidate(view, CandidateKinds.Review, head.tranche, Roles.Reviewer),
+    ],
   }),
   ...(view.nextApproved && view.implementAllowed
     ? Option.match(view.nextTranche, {
         onNone: () => [],
-        onSome: (tranche) => [candidate(view, CandidateKinds.Implement, tranche, Roles.Implementer)],
+        onSome: (tranche) => [
+          candidate(view, CandidateKinds.Implement, tranche, Roles.Implementer),
+        ],
       })
     : []),
 ]
@@ -137,9 +158,13 @@ const ordinaryCandidates = (view: ProjectView): ReadonlyArray<Candidate> => [
  * Orders candidates: a known reset time before an unknown one, then the
  * earliest reset time, then the review before other kinds on a tie.
  */
-const byResetThenReview = (context: ScheduleContext): Order.Order<Candidate> => {
+const byResetThenReview = (
+  context: ScheduleContext,
+): Order.Order<Candidate> => {
   const reset = (c: Candidate) => context.resetTimeOf(c.provider)
-  const knownFirst = Order.mapInput(Order.Boolean, (c: Candidate) => Option.isNone(reset(c)))
+  const knownFirst = Order.mapInput(Order.Boolean, (c: Candidate) =>
+    Option.isNone(reset(c)),
+  )
   const earliest = Order.mapInput(Order.Number, (c: Candidate) =>
     Option.getOrElse(reset(c), () => 0),
   )
@@ -151,7 +176,10 @@ const byResetThenReview = (context: ScheduleContext): Order.Order<Candidate> => 
 }
 
 /** Launches the first admitted candidate, else holds or waits. */
-const pick = (ordered: ReadonlyArray<Candidate>, context: ScheduleContext): ScheduleDecision => {
+const pick = (
+  ordered: ReadonlyArray<Candidate>,
+  context: ScheduleContext,
+): ScheduleDecision => {
   const eligible = Arr.filter(ordered, (c) => !context.quotaHeld(c.provider))
   const verdicts = Arr.map(eligible, (c) => [c, context.verdict(c)] as const)
   return Option.getOrElse(
@@ -161,10 +189,14 @@ const pick = (ordered: ReadonlyArray<Candidate>, context: ScheduleContext): Sche
         ([c]) => new Launch({ candidate: c }),
       ),
       () =>
-        Option.flatMap(Arr.findFirst(verdicts, ([, v]) => Schema.is(RefusedByPacing)(v)), ([c, v]) =>
-          Schema.is(RefusedByPacing)(v)
-            ? Option.some(new HoldQuota({ provider: c.provider, windows: v.windows }))
-            : Option.none(),
+        Option.flatMap(
+          Arr.findFirst(verdicts, ([, v]) => Schema.is(RefusedByPacing)(v)),
+          ([c, v]) =>
+            Schema.is(RefusedByPacing)(v)
+              ? Option.some(
+                  new HoldQuota({ provider: c.provider, windows: v.windows }),
+                )
+              : Option.none(),
         ),
     ),
     (): ScheduleDecision => new Wait(),
@@ -176,13 +208,29 @@ const pick = (ordered: ReadonlyArray<Candidate>, context: ScheduleContext): Sche
  * head tranche not converged when its rounds are used up; otherwise order
  * the candidates and launch, hold or wait as described above.
  */
-export const schedule = (view: ProjectView, context: ScheduleContext): ScheduleDecision => {
+export const schedule = (
+  view: ProjectView,
+  context: ScheduleContext,
+): ScheduleDecision => {
   if (view.blockedForAll) return new Wait()
   const head = Arr.head(view.queue)
   if (Option.isSome(head) && changesRequested(view)) {
     if (view.correctionRounds >= view.maxCorrectionRounds)
       return new EndNotConverged({ tranche: head.value.tranche })
-    return pick([candidate(view, CandidateKinds.Correction, head.value.tranche, Roles.Corrector)], context)
+    return pick(
+      [
+        candidate(
+          view,
+          CandidateKinds.Correction,
+          head.value.tranche,
+          Roles.Corrector,
+        ),
+      ],
+      context,
+    )
   }
-  return pick(Arr.sort(ordinaryCandidates(view), byResetThenReview(context)), context)
+  return pick(
+    Arr.sort(ordinaryCandidates(view), byResetThenReview(context)),
+    context,
+  )
 }

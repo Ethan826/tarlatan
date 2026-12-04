@@ -81,17 +81,37 @@ describe("thread.started's thread_id", () => {
     { type: "thread.started", thread_id: "a85b-dfc74e647ccd" },
     { type: "thread.started", thread_id: "75a3-a85b-dfc74e647ccd" },
     { type: "thread.started", thread_id: "5268-75a3-a85b-dfc74e647ccd" },
-    { type: "thread.started", thread_id: "01a212e5-5268-75a3-a85b-dfc74e647cc" },
-    { type: "thread.started", thread_id: "01a212e5-5268-75a3-a85b-dfc74e647ccd0" },
-    { type: "thread.started", thread_id: "001a212e5-5268-75a3-a85b-dfc74e647ccd" },
-    { type: "thread.started", thread_id: "01a212e55268-75a3-a85b-dfc74e647ccd" },
+    {
+      type: "thread.started",
+      thread_id: "01a212e5-5268-75a3-a85b-dfc74e647cc",
+    },
+    {
+      type: "thread.started",
+      thread_id: "01a212e5-5268-75a3-a85b-dfc74e647ccd0",
+    },
+    {
+      type: "thread.started",
+      thread_id: "001a212e5-5268-75a3-a85b-dfc74e647ccd",
+    },
+    {
+      type: "thread.started",
+      thread_id: "01a212e55268-75a3-a85b-dfc74e647ccd",
+    },
     { type: "thread.started", thread_id: `${realThreadId}\n` },
   ])("rejects %j", (event) => {
     expect(Result.isFailure(decodeCodexEvent(event))).toBe(true)
   })
 
-  it.each([realThreadId, "00000000-0000-0000-0000-000000000000", "ffffffff-ffff-ffff-ffff-ffffffffffff"])("accepts %s", (threadId) => {
-    expect(Result.isSuccess(decodeCodexEvent({ type: "thread.started", thread_id: threadId }))).toBe(true)
+  it.each([
+    realThreadId,
+    "00000000-0000-0000-0000-000000000000",
+    "ffffffff-ffff-ffff-ffff-ffffffffffff",
+  ])("accepts %s", (threadId) => {
+    expect(
+      Result.isSuccess(
+        decodeCodexEvent({ type: "thread.started", thread_id: threadId }),
+      ),
+    ).toBe(true)
   })
 })
 
@@ -106,14 +126,19 @@ describe("codexThreadStarts", () => {
       '{"type": "turn.completed"}',
       `{"type": "thread.started", "thread_id": "${id}"}`,
     ]
-    expect(codexThreadStarts(lines)).toEqual([Result.succeed(id), Result.succeed(id)])
+    expect(codexThreadStarts(lines)).toEqual([
+      Result.succeed(id),
+      Result.succeed(id),
+    ])
   })
 
   it("reports a thread.started line whose id holds a path separator, naming the line", () => {
     const line = '{"type":"thread.started","thread_id":"../../owner/.codex"}'
     const [read] = codexThreadStarts([line])
     expect(read !== undefined && Result.isFailure(read)).toBe(true)
-    expect(read !== undefined && Result.isFailure(read) ? read.failure : "").toContain(line)
+    expect(
+      read !== undefined && Result.isFailure(read) ? read.failure : "",
+    ).toContain(line)
   })
 
   it("reports a thread.started line without an id", () => {
@@ -129,7 +154,11 @@ describe("codexThreadStarts", () => {
 describe("Codex account/rateLimits/read response", () => {
   const response = {
     rateLimits: {
-      primary: { usedPercent: 42, windowDurationMins: 300, resetsAt: 1_900_000 },
+      primary: {
+        usedPercent: 42,
+        windowDurationMins: 300,
+        resetsAt: 1_900_000,
+      },
       secondary: { usedPercent: 7, windowDurationMins: 10_080 },
     },
   }

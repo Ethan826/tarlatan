@@ -4,7 +4,12 @@
 // shape makes the run undecodable, which the attribute check refuses
 // (plan B11c, R5's lesson).
 import { describe, expect, it } from "@effect/vitest"
-import { TreeEntries, TreeEntryTypes, TreeNotListed, TreeUndecodable } from "../../src/domain/attributes.ts"
+import {
+  TreeEntries,
+  TreeEntryTypes,
+  TreeNotListed,
+  TreeUndecodable,
+} from "../../src/domain/attributes.ts"
 import { Revision } from "../../src/domain/ids.ts"
 import { decodeTreeRun } from "../../src/format/tree-listing.ts"
 
@@ -19,9 +24,24 @@ describe("decodeTreeRun", () => {
     expect(decodeTreeRun(exited0(stdout))).toEqual(
       new TreeEntries({
         entries: [
-          { mode: "100644", type: TreeEntryTypes.Blob, object: Revision.make(blob), path: "a b\tc\nd" },
-          { mode: "040000", type: TreeEntryTypes.Tree, object: Revision.make(tree), path: "sub" },
-          { mode: "160000", type: TreeEntryTypes.Commit, object: Revision.make(blob), path: "mod" },
+          {
+            mode: "100644",
+            type: TreeEntryTypes.Blob,
+            object: Revision.make(blob),
+            path: "a b\tc\nd",
+          },
+          {
+            mode: "040000",
+            type: TreeEntryTypes.Tree,
+            object: Revision.make(tree),
+            path: "sub",
+          },
+          {
+            mode: "160000",
+            type: TreeEntryTypes.Commit,
+            object: Revision.make(blob),
+            path: "mod",
+          },
         ],
       }),
     )
@@ -32,7 +52,13 @@ describe("decodeTreeRun", () => {
   })
 
   it("keeps a non-zero exit with its stderr, decoding nothing", () => {
-    expect(decodeTreeRun({ exitCode: 128, stdout: "", stderr: "fatal: not a tree\n" })).toEqual(
+    expect(
+      decodeTreeRun({
+        exitCode: 128,
+        stdout: "",
+        stderr: "fatal: not a tree\n",
+      }),
+    ).toEqual(
       new TreeNotListed({ exitCode: 128, stderr: "fatal: not a tree\n" }),
     )
   })
@@ -52,7 +78,10 @@ describe("decodeTreeRun", () => {
     "one good record then a bad one": `100644 blob ${blob}\ta\x00garbage\x00`,
   }
 
-  it.each(Object.entries(malformed))("refuses %s as undecodable", (_name, stdout) => {
-    expect(decodeTreeRun(exited0(stdout))).toBeInstanceOf(TreeUndecodable)
-  })
+  it.each(Object.entries(malformed))(
+    "refuses %s as undecodable",
+    (_name, stdout) => {
+      expect(decodeTreeRun(exited0(stdout))).toBeInstanceOf(TreeUndecodable)
+    },
+  )
 })

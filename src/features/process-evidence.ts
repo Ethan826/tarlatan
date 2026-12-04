@@ -27,16 +27,25 @@ import {
  * what the row with the leader's pid shows (see {@link LeaderReading})
  * with the recorded group's members in listing order.
  */
-export const processEvidence = (recorded: ProcessLeader, rows: ReadonlyArray<ProcessRow>): ProcessEvidence => {
+export const processEvidence = (
+  recorded: ProcessLeader,
+  rows: ReadonlyArray<ProcessRow>,
+): ProcessEvidence => {
   const leaderRow = Arr.findFirst(rows, hasPid(recorded.pid))
   const members = Arr.filter(rows, inGroup(recorded.pgid))
   return Option.isNone(leaderRow) && Arr.isReadonlyArrayEmpty(members)
     ? new NothingListed()
-    : new ProcessesListed({ leader: leaderReading(recorded, leaderRow), members })
+    : new ProcessesListed({
+        leader: leaderReading(recorded, leaderRow),
+        members,
+      })
 }
 
 /** What the row holding the leader's pid, if any, shows about the leader. */
-const leaderReading = (recorded: ProcessLeader, leaderRow: Option.Option<ProcessRow>): LeaderReading =>
+const leaderReading = (
+  recorded: ProcessLeader,
+  leaderRow: Option.Option<ProcessRow>,
+): LeaderReading =>
   Option.match(leaderRow, {
     onNone: () => new LeaderNotListed(),
     onSome: (row) =>
@@ -51,7 +60,11 @@ const leaderReading = (recorded: ProcessLeader, leaderRow: Option.Option<Process
  * is the leader; another start in the recorded group means the group id
  * was reused, and outside it the pid was.
  */
-const comparedStart = (recorded: ProcessLeader, row: ProcessRow, startedAt: string): LeaderReading => {
+const comparedStart = (
+  recorded: ProcessLeader,
+  row: ProcessRow,
+  startedAt: string,
+): LeaderReading => {
   if (row.startedAt === startedAt) return new LeaderListed()
   return row.pgid === recorded.pgid
     ? new GroupIdReused({ startedAt: row.startedAt })

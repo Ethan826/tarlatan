@@ -26,7 +26,11 @@ export type RecordedFile = typeof RecordedFile.Type
  * every link resolved), published as `copy` with the copy's `sha256`. The
  * reviewer is told the copy's path, never the source's.
  */
-export const TaskReviewInclude = Schema.Struct({ source: pathText, copy: pathText, sha256: Sha256 })
+export const TaskReviewInclude = Schema.Struct({
+  source: pathText,
+  copy: pathText,
+  sha256: Sha256,
+})
 /** One include of a task review; see {@link TaskReviewInclude}. */
 export type TaskReviewInclude = typeof TaskReviewInclude.Type
 
@@ -37,7 +41,10 @@ export type TaskReviewInclude = typeof TaskReviewInclude.Type
  * `assume-unchanged` entry, is not seen, and it does not prove two
  * reviewers saw the same files.
  */
-export class WorktreeClean extends Schema.TaggedClass<WorktreeClean>()("WorktreeClean", {}) {}
+export class WorktreeClean extends Schema.TaggedClass<WorktreeClean>()(
+  "WorktreeClean",
+  {},
+) {}
 
 /**
  * `git status` printed something when the task review observed the
@@ -54,12 +61,18 @@ export class WorktreeClean extends Schema.TaggedClass<WorktreeClean>()("Worktree
  * reviewer reads the live worktree, which Codex reads after the
  * observation, under the project lock.
  */
-export class WorktreeUncommitted extends Schema.TaggedClass<WorktreeUncommitted>()("WorktreeUncommitted", {
-  changesSha256: Sha256,
-}) {}
+export class WorktreeUncommitted extends Schema.TaggedClass<WorktreeUncommitted>()(
+  "WorktreeUncommitted",
+  {
+    changesSha256: Sha256,
+  },
+) {}
 
 /** What the worktree held beyond HEAD when a task review began; see the members. */
-export const ReviewedWorktree = Schema.Union([WorktreeClean, WorktreeUncommitted])
+export const ReviewedWorktree = Schema.Union([
+  WorktreeClean,
+  WorktreeUncommitted,
+])
 /** What the worktree held beyond HEAD; see {@link ReviewedWorktree}. */
 export type ReviewedWorktree = typeof ReviewedWorktree.Type
 
@@ -82,17 +95,20 @@ export type ReviewedWorktree = typeof ReviewedWorktree.Type
  * Codex launches afterwards on the live worktree, and HEAD may move
  * between the final check and the launch.
  */
-export class TaskReviewIntended extends Schema.TaggedClass<TaskReviewIntended>()("TaskReviewIntended", {
-  opId: OpId,
-  taskPath: pathText,
-  taskCopy: pathText,
-  taskSha256: Sha256,
-  includes: Schema.Array(TaskReviewInclude),
-  headRevision: Revision,
-  worktree: ReviewedWorktree,
-  client: Client,
-  brief: RecordedFile,
-}) {}
+export class TaskReviewIntended extends Schema.TaggedClass<TaskReviewIntended>()(
+  "TaskReviewIntended",
+  {
+    opId: OpId,
+    taskPath: pathText,
+    taskCopy: pathText,
+    taskSha256: Sha256,
+    includes: Schema.Array(TaskReviewInclude),
+    headRevision: Revision,
+    worktree: ReviewedWorktree,
+    client: Client,
+    brief: RecordedFile,
+  },
+) {}
 
 /**
  * Task review `opId`'s reviewer started as the leader of process group
@@ -101,11 +117,16 @@ export class TaskReviewIntended extends Schema.TaggedClass<TaskReviewIntended>()
  * M3). An intended review with no record names this group, so an orphan
  * is visible. Needs log format 3.
  */
-export class TaskReviewLaunched extends Schema.TaggedClass<TaskReviewLaunched>()("TaskReviewLaunched", {
-  opId: OpId,
-  pgid: Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)),
-  leaderStartedAt: Schema.OptionFromOptionalKey(Schema.String.check(Schema.isNonEmpty())),
-}) {}
+export class TaskReviewLaunched extends Schema.TaggedClass<TaskReviewLaunched>()(
+  "TaskReviewLaunched",
+  {
+    opId: OpId,
+    pgid: Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)),
+    leaderStartedAt: Schema.OptionFromOptionalKey(
+      Schema.String.check(Schema.isNonEmpty()),
+    ),
+  },
+) {}
 
 /**
  * A task review's Codex rollout, found as `review` finds one (dogfood-9
@@ -113,17 +134,23 @@ export class TaskReviewLaunched extends Schema.TaggedClass<TaskReviewLaunched>()
  * `CODEX_HOME/sessions`, at `sourcePath`, copied to `rolloutPath` in the
  * state directory with the copy's SHA-256.
  */
-export class RolloutRecorded extends Schema.TaggedClass<RolloutRecorded>()("RolloutRecorded", {
-  threadId: ThreadId,
-  sourcePath: pathText,
-  rolloutPath: pathText,
-  rolloutSha256: Sha256,
-}) {}
+export class RolloutRecorded extends Schema.TaggedClass<RolloutRecorded>()(
+  "RolloutRecorded",
+  {
+    threadId: ThreadId,
+    sourcePath: pathText,
+    rolloutPath: pathText,
+    rolloutSha256: Sha256,
+  },
+) {}
 
 /** A task review's rollout was not recorded; `reason` says why, in free text. */
-export class RolloutMissing extends Schema.TaggedClass<RolloutMissing>()("RolloutMissing", {
-  reason: Schema.String,
-}) {}
+export class RolloutMissing extends Schema.TaggedClass<RolloutMissing>()(
+  "RolloutMissing",
+  {
+    reason: Schema.String,
+  },
+) {}
 
 /** A task review's rollout record; see the members. */
 export const TaskReviewRollout = Schema.Union([RolloutRecorded, RolloutMissing])
@@ -158,10 +185,13 @@ export type TaskReviewFiles = typeof TaskReviewFiles.Type
  * never stands for "none". `rollout` is the rollout found or why not, and
  * `files` the review's published files. Needs log format 3.
  */
-export class TaskReviewRecorded extends Schema.TaggedClass<TaskReviewRecorded>()("TaskReviewRecorded", {
-  opId: OpId,
-  outcome: StepOutcome,
-  findings: Schema.OptionFromOptionalKey(Findings),
-  rollout: TaskReviewRollout,
-  files: TaskReviewFiles,
-}) {}
+export class TaskReviewRecorded extends Schema.TaggedClass<TaskReviewRecorded>()(
+  "TaskReviewRecorded",
+  {
+    opId: OpId,
+    outcome: StepOutcome,
+    findings: Schema.OptionFromOptionalKey(Findings),
+    rollout: TaskReviewRollout,
+    files: TaskReviewFiles,
+  },
+) {}

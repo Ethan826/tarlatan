@@ -29,7 +29,8 @@ const paragraphBreak = "\n\n"
 const emptyText = "(empty)"
 
 /** The brief's lead sentence (owner ruling 4): who the reviewer is and what it reviews. */
-const lead = "You are the task reviewer: you review one task file before an implementer is given it."
+const lead =
+  "You are the task reviewer: you review one task file before an implementer is given it."
 
 /** The design's five questions (design "The task-review brief"). */
 const questions = Array.join(
@@ -49,7 +50,8 @@ const questions = Array.join(
 )
 
 /** The lead of "Your reply", before the findings block format on the same line. */
-const replyLead = "Answer the five questions, each finding citing the file and line it rests on."
+const replyLead =
+  "Answer the five questions, each finding citing the file and line it rests on."
 
 /**
  * The line before the include copies' paths: they are the drafter's
@@ -130,7 +132,8 @@ export const taskReviewBrief = (input: TaskReviewBriefInput): string =>
   )}${lineBreak}`
 
 /** A second-level heading and its body. */
-const section = (heading: string, body: string) => `## ${heading}${paragraphBreak}${body}`
+const section = (heading: string, body: string) =>
+  `## ${heading}${paragraphBreak}${body}`
 
 /**
  * Where the reviewer reads: the live worktree, as it is when read, and the
@@ -150,7 +153,8 @@ const readScope = (head: Revision, worktree: ReviewedWorktree) =>
 const observedText = (head: Revision, worktree: ReviewedWorktree) =>
   Match.valueTags(worktree, {
     WorktreeClean: () => `revision ${head}, clean`,
-    WorktreeUncommitted: () => `revision ${head}, HEAD plus uncommitted changes`,
+    WorktreeUncommitted: () =>
+      `revision ${head}, HEAD plus uncommitted changes`,
   })
 
 /**
@@ -190,4 +194,9 @@ const rulingEntry = (ruling: TaskRulingAdded) =>
 
 /** The settled ids as JSON strings joined by `, `, or `none`. */
 const settlesText = (settles: ReadonlyArray<string>) =>
-  Array.isReadonlyArrayNonEmpty(settles) ? Array.join(Array.map(settles, (id) => Formatter.formatJson(id)), ", ") : "none"
+  Array.isReadonlyArrayNonEmpty(settles)
+    ? Array.join(
+        Array.map(settles, (id) => Formatter.formatJson(id)),
+        ", ",
+      )
+    : "none"

@@ -13,11 +13,20 @@ export const lingerMillis = 30_000
 
 /** The number of beats in a heartbeat file: one line per beat, 0 when there is no file. */
 export const beats = (path: string): number =>
-  existsSync(path) ? readFileSync(path, "utf8").split("\n").filter((line) => line !== "").length : 0
+  existsSync(path)
+    ? readFileSync(path, "utf8")
+        .split("\n")
+        .filter((line) => line !== "").length
+    : 0
 
 /** The beats' timestamps, in milliseconds since the epoch. */
 export const beatTimes = (path: string): ReadonlyArray<number> =>
-  existsSync(path) ? readFileSync(path, "utf8").split("\n").filter((line) => line !== "").map(Number) : []
+  existsSync(path)
+    ? readFileSync(path, "utf8")
+        .split("\n")
+        .filter((line) => line !== "")
+        .map(Number)
+    : []
 
 /**
  * The beats in a heartbeat file now and again after `settleMillis`: equal
@@ -40,7 +49,8 @@ export const heartbeatSource = (file: string) =>
   `setTimeout(() => process.exit(0), ${String(lingerMillis)});`
 
 /** {@link heartbeatSource} for a process that ignores SIGTERM, so only SIGKILL stops it. */
-export const stubbornHeartbeatSource = (file: string) => `process.on("SIGTERM", () => {});${heartbeatSource(file)}`
+export const stubbornHeartbeatSource = (file: string) =>
+  `process.on("SIGTERM", () => {});${heartbeatSource(file)}`
 
 /**
  * A test file's source: `body` after the imports every fixture script may
@@ -52,17 +62,21 @@ export const scriptOf = (body: string) =>
   body
 
 /** A statement that writes the marker `file` (a JSON string literal of the path). */
-export const mark = (file: string) => `writeFileSync(${JSON.stringify(file)}, String(Date.now()));`
+export const mark = (file: string) =>
+  `writeFileSync(${JSON.stringify(file)}, String(Date.now()));`
 
 /** A statement that starts a process running `source` in this process's group, stdout inherited. */
 const leaveProcess = (source: string) =>
-  `spawn(process.execPath, ["-e", ${JSON.stringify(source)}], ` + `{ stdio: ["ignore", "inherit", "inherit"] }).unref();`
+  `spawn(process.execPath, ["-e", ${JSON.stringify(source)}], ` +
+  `{ stdio: ["ignore", "inherit", "inherit"] }).unref();`
 
 /** A statement that starts a heartbeat writing to `file` in this process's group, stdout inherited. */
-export const leaveHeartbeat = (file: string) => leaveProcess(heartbeatSource(file))
+export const leaveHeartbeat = (file: string) =>
+  leaveProcess(heartbeatSource(file))
 
 /** {@link leaveHeartbeat} for a heartbeat that ignores SIGTERM. */
-export const leaveStubbornHeartbeat = (file: string) => leaveProcess(stubbornHeartbeatSource(file))
+export const leaveStubbornHeartbeat = (file: string) =>
+  leaveProcess(stubbornHeartbeatSource(file))
 
 /** A statement that keeps the script alive: a timer that ends it after {@link lingerMillis}. */
 export const hang = `setTimeout(() => process.exit(0), ${String(lingerMillis)});`
@@ -94,7 +108,8 @@ export const groupSignals = [
 const ignoreGroupSignals = `for (const signal of ${JSON.stringify(groupSignals)}) process.on(signal, () => {});`
 
 /** {@link leaveHeartbeat} for a heartbeat that ignores every one of {@link groupSignals}, so only SIGKILL stops it. */
-export const leaveDeafHeartbeat = (file: string) => leaveProcess(`${ignoreGroupSignals}${heartbeatSource(file)}`)
+export const leaveDeafHeartbeat = (file: string) =>
+  leaveProcess(`${ignoreGroupSignals}${heartbeatSource(file)}`)
 
 /**
  * Statements that ignore {@link groupSignals}, wait for the heartbeat
@@ -146,4 +161,5 @@ export const faultOwnGroupByParent =
  * reaching the harness's group.
  */
 export const killOwnGroupByParent =
-  `try { process.kill(-process.ppid, "SIGKILL"); } catch { process.exit(7); }\n` + `setInterval(() => {}, 1000);`
+  `try { process.kill(-process.ppid, "SIGKILL"); } catch { process.exit(7); }\n` +
+  `setInterval(() => {}, 1000);`

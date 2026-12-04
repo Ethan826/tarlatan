@@ -21,7 +21,9 @@ export class DirectoryListed extends Data.TaggedClass("DirectoryListed")<{
  * The directory could not be listed, an entry could not be inspected, or
  * an entry's name is not valid UTF-8; with the reason.
  */
-export class DirectoryUnlisted extends Data.TaggedClass("DirectoryUnlisted")<{ readonly reason: string }> {}
+export class DirectoryUnlisted extends Data.TaggedClass("DirectoryUnlisted")<{
+  readonly reason: string
+}> {}
 
 /** What {@link listDirectory} found; see {@link DirectoryListed} and {@link DirectoryUnlisted}. */
 export type DirectoryReading = DirectoryListed | DirectoryUnlisted
@@ -44,7 +46,10 @@ const byName = Order.mapInput(Order.String, (child: WalkedChild) => child.name)
  */
 export const listDirectory = (path: string): Effect.Effect<DirectoryReading> =>
   Effect.catch(
-    Effect.try({ try: () => listingAt(path), catch: (cause) => new DirectoryUnlisted({ reason: reasonOf(cause) }) }),
+    Effect.try({
+      try: () => listingAt(path),
+      catch: (cause) => new DirectoryUnlisted({ reason: reasonOf(cause) }),
+    }),
     Effect.succeed,
   )
 
@@ -52,13 +57,19 @@ export const listDirectory = (path: string): Effect.Effect<DirectoryReading> =>
 const listingAt = (path: string): DirectoryReading =>
   Option.match(Option.all(Arr.map(readdirSync(path, asBytes), strictUtf8)), {
     onNone: () => new DirectoryUnlisted({ reason: undecodableName }),
-    onSome: (names) => new DirectoryListed({ children: Arr.sort(Arr.map(names, childIn(path)), byName) }),
+    onSome: (names) =>
+      new DirectoryListed({
+        children: Arr.sort(Arr.map(names, childIn(path)), byName),
+      }),
   })
 
 /** One entry with its kind by `lstat`. */
 const childIn =
   (directory: string) =>
-  (name: string): WalkedChild => ({ name, kind: kindOf(lstatSync(`${directory}/${name}`)) })
+  (name: string): WalkedChild => ({
+    name,
+    kind: kindOf(lstatSync(`${directory}/${name}`)),
+  })
 
 /** The kind `lstat` reports; a symbolic link is never followed. */
 const kindOf = (stats: ReturnType<typeof lstatSync>): FileKind => {
@@ -69,4 +80,6 @@ const kindOf = (stats: ReturnType<typeof lstatSync>): FileKind => {
 
 /** A thrown value's message. */
 const reasonOf = (cause: unknown): string =>
-  Predicate.hasProperty(cause, "message") && Predicate.isString(cause.message) ? cause.message : unknownReason
+  Predicate.hasProperty(cause, "message") && Predicate.isString(cause.message)
+    ? cause.message
+    : unknownReason

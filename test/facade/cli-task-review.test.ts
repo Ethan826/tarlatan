@@ -11,7 +11,14 @@
 // no ledger; one that opened the ledger fails here with `LedgerError`.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect } from "effect"
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs"
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs"
 import { Clients } from "../../src/domain/clients.ts"
 import { codexHomePaths } from "../../src/program/codex-home.ts"
 import { plantedCodexLogin } from "../program/codex-home-fixtures.ts"
@@ -41,29 +48,50 @@ const fresh = (layout: Layout) => {
 }
 
 /** Asserts that `words` fail with `tag` on a fresh layout and leave its root as it was, with no state or ledger directory. */
-const refusedFresh = (layout: Layout, words: ReadonlyArray<string>, tag: string) =>
+const refusedFresh = (
+  layout: Layout,
+  words: ReadonlyArray<string>,
+  tag: string,
+) =>
   Effect.gen(function* () {
     const before = filesOf(fresh(layout).root)
     const run = yield* cli(layout, words)
     expect([run.status, failureTag(run)]).toEqual([failedStatus, tag])
     expect(filesOf(layout.root)).toEqual(before)
-    expect([existsSync(layout.state), existsSync(layout.ledgerDir)]).toEqual([false, false])
+    expect([existsSync(layout.state), existsSync(layout.ledgerDir)]).toEqual([
+      false,
+      false,
+    ])
     expect(recorded(layout, "codex-launches")).toBeUndefined()
   })
 
 const unverifiedPinFresh = () =>
   withLayout((layout) =>
     Effect.gen(function* () {
-      writeConfig(layout, configOf(layout, { pins: { ...pins, [Clients.Codex]: "codex-cli 0.1.0" } }))
-      yield* refusedFresh(layout, ["task", "review", layout.taskFile], "CodexPinUnverified")
+      writeConfig(
+        layout,
+        configOf(layout, {
+          pins: { ...pins, [Clients.Codex]: "codex-cli 0.1.0" },
+        }),
+      )
+      yield* refusedFresh(
+        layout,
+        ["task", "review", layout.taskFile],
+        "CodexPinUnverified",
+      )
     }),
   )
 
 const noWorktreeFresh = () =>
-  withLayout((layout) => refusedFresh(layout, ["task", "review", layout.taskFile], "CommandRefused"))
+  withLayout((layout) =>
+    refusedFresh(layout, ["task", "review", layout.taskFile], "CommandRefused"),
+  )
 
 /** The names of the task review files in the layout's state directory. */
-const taskReviewFiles = (layout: Layout) => Arr.filter(readdirSync(layout.state), (name) => name.startsWith("task-review."))
+const taskReviewFiles = (layout: Layout) =>
+  Arr.filter(readdirSync(layout.state), (name) =>
+    name.startsWith("task-review."),
+  )
 
 const missingLoginMakesNoHome = () =>
   withLayout((layout) =>
@@ -72,7 +100,10 @@ const missingLoginMakesNoHome = () =>
       const { root } = codexHomePaths(layout.state)
       expect(existsSync(root)).toBe(false)
       const run = yield* cli(layout, ["task", "review", layout.taskFile])
-      expect([run.status, failureTag(run)]).toEqual([failedStatus, "CodexLoginMissing"])
+      expect([run.status, failureTag(run)]).toEqual([
+        failedStatus,
+        "CodexLoginMissing",
+      ])
       expect(existsSync(root)).toBe(false)
       expect(taskReviewFiles(layout)).toEqual([])
       expect(recorded(layout, "codex-launches")).toBeUndefined()
@@ -80,7 +111,8 @@ const missingLoginMakesNoHome = () =>
   )
 
 /** Text that is no SQLite database, long enough that SQLite reads its header and refuses it. */
-const notADatabase = "this is not a database, only text long enough to be read as one\n"
+const notADatabase =
+  "this is not a database, only text long enough to be read as one\n"
 
 const runsDespiteLedger = () =>
   withLayout((layout) =>
@@ -89,7 +121,11 @@ const runsDespiteLedger = () =>
       plantedCodexLogin(layout.state)
       writeFileSync(ledgerPath(layout), notADatabase)
       const run = yield* succeeded(layout, ["task", "review", layout.taskFile])
-      expect(Arr.some(run.out, (line) => line.includes('"_tag": "TaskReviewRecorded"'))).toBe(true)
+      expect(
+        Arr.some(run.out, (line) =>
+          line.includes('"_tag": "TaskReviewRecorded"'),
+        ),
+      ).toBe(true)
       expect(recorded(layout, "codex-launches")).toBe("ran\n")
       expect(readFileSync(ledgerPath(layout), "utf8")).toBe(notADatabase)
     }),
@@ -107,7 +143,10 @@ const missingLoginLeavesLedgerDirectory = () =>
       yield* succeeded(layout, ["worktree", "create"])
       rmSync(layout.ledgerDir, { recursive: true, force: false })
       const run = yield* cli(layout, ["task", "review", layout.taskFile])
-      expect([run.status, failureTag(run)]).toEqual([failedStatus, "CodexLoginMissing"])
+      expect([run.status, failureTag(run)]).toEqual([
+        failedStatus,
+        "CodexLoginMissing",
+      ])
       expect(existsSync(layout.ledgerDir)).toBe(false)
     }),
   )
@@ -130,7 +169,11 @@ const runsWithoutLedgerParent = () =>
       plantedCodexLogin(layout.state)
       rmSync(parent, { recursive: true, force: false })
       const run = yield* succeeded(layout, ["task", "review", layout.taskFile])
-      expect(Arr.some(run.out, (line) => line.includes('"_tag": "TaskReviewRecorded"'))).toBe(true)
+      expect(
+        Arr.some(run.out, (line) =>
+          line.includes('"_tag": "TaskReviewRecorded"'),
+        ),
+      ).toBe(true)
       expect(existsSync(parent)).toBe(false)
     }),
   )
@@ -141,9 +184,29 @@ describe("task review through the CLI (dogfood-17 correction 2)", () => {
     missingLoginLeavesLedgerDirectory,
     endToEndMillis,
   )
-  it.effect("runs when the ledger directory's parent is gone", runsWithoutLedgerParent, endToEndMillis)
-  it.effect("refuses an unverified Codex pin on a fresh layout and creates nothing", unverifiedPinFresh, endToEndMillis)
-  it.effect("refuses a fresh layout with no recorded worktree and creates nothing", noWorktreeFresh, endToEndMillis)
-  it.effect("refuses a missing login on an initialized worktree and makes no Codex home", missingLoginMakesNoHome, endToEndMillis)
-  it.effect("runs when the shared ledger is not a database", runsDespiteLedger, endToEndMillis)
+  it.effect(
+    "runs when the ledger directory's parent is gone",
+    runsWithoutLedgerParent,
+    endToEndMillis,
+  )
+  it.effect(
+    "refuses an unverified Codex pin on a fresh layout and creates nothing",
+    unverifiedPinFresh,
+    endToEndMillis,
+  )
+  it.effect(
+    "refuses a fresh layout with no recorded worktree and creates nothing",
+    noWorktreeFresh,
+    endToEndMillis,
+  )
+  it.effect(
+    "refuses a missing login on an initialized worktree and makes no Codex home",
+    missingLoginMakesNoHome,
+    endToEndMillis,
+  )
+  it.effect(
+    "runs when the shared ledger is not a database",
+    runsDespiteLedger,
+    endToEndMillis,
+  )
 })

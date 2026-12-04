@@ -41,7 +41,9 @@ describe("Observation", () => {
     { resetsAt: "soon" },
     { source: "guess" },
   ])("rejects %j", (patch) => {
-    expect(Result.isFailure(decodeObservation({ ...base, ...patch }))).toBe(true)
+    expect(Result.isFailure(decodeObservation({ ...base, ...patch }))).toBe(
+      true,
+    )
   })
 
   it("rejects a missing observedAt", () => {

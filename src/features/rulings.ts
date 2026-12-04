@@ -21,7 +21,10 @@ export const nextRulingId = (session: OpenSession): RulingId =>
   RulingId.make(`R${String(Arr.length(session.rulings) + 1)}`)
 
 /** The ruling `id` of `session`, if it was recorded. */
-export const rulingOf = (session: OpenSession, id: RulingId): Option.Option<Ruling> =>
+export const rulingOf = (
+  session: OpenSession,
+  id: RulingId,
+): Option.Option<Ruling> =>
   Arr.findFirst(session.rulings, (ruling) => ruling.id === id)
 
 /**
@@ -29,9 +32,15 @@ export const rulingOf = (session: OpenSession, id: RulingId): Option.Option<Ruli
  * reviewer's order. None when the review recorded no `FindingsRecorded`:
  * an unusable review, or one run before dogfood-6.
  */
-export const recordedFindings = (session: OpenSession, reviewOpId: OpId): Option.Option<Findings> =>
+export const recordedFindings = (
+  session: OpenSession,
+  reviewOpId: OpId,
+): Option.Option<Findings> =>
   Option.map(
-    Arr.findLast(session.findings, (recorded) => recorded.reviewOpId === reviewOpId),
+    Arr.findLast(
+      session.findings,
+      (recorded) => recorded.reviewOpId === reviewOpId,
+    ),
     (recorded) => recorded.findings,
   )
 
@@ -51,8 +60,16 @@ export const recordedFinding = (
  * recorded: superseding its ruling does not undo it (owner ruling,
  * dogfood-6b).
  */
-export const isOverruled = (session: OpenSession, reviewOpId: OpId, findingId: string): boolean =>
-  Arr.some(session.overrules, (overrule) => overrule.reviewOpId === reviewOpId && overrule.findingId === findingId)
+export const isOverruled = (
+  session: OpenSession,
+  reviewOpId: OpId,
+  findingId: string,
+): boolean =>
+  Arr.some(
+    session.overrules,
+    (overrule) =>
+      overrule.reviewOpId === reviewOpId && overrule.findingId === findingId,
+  )
 
 /**
  * Whether review `reviewOpId` recorded at least one finding and every
@@ -60,12 +77,17 @@ export const isOverruled = (session: OpenSession, reviewOpId: OpId, findingId: s
  * asked for changes allows `close --finished` (owner ruling 1,
  * 2026-11-25). False for a review with no findings recorded.
  */
-export const everyFindingOverruled = (session: OpenSession, reviewOpId: OpId): boolean =>
+export const everyFindingOverruled = (
+  session: OpenSession,
+  reviewOpId: OpId,
+): boolean =>
   Option.exists(
     recordedFindings(session, reviewOpId),
     (findings) =>
       Arr.isReadonlyArrayNonEmpty(findings) &&
-      Arr.every(findings, (finding) => isOverruled(session, reviewOpId, finding.id)),
+      Arr.every(findings, (finding) =>
+        isOverruled(session, reviewOpId, finding.id),
+      ),
   )
 
 /**
@@ -73,9 +95,14 @@ export const everyFindingOverruled = (session: OpenSession, reviewOpId: OpId): b
  * the condition under which `review` may run again on the reviewed tree
  * (design, "Closing after overrules").
  */
-export const someFindingOverruled = (session: OpenSession, reviewOpId: OpId): boolean =>
+export const someFindingOverruled = (
+  session: OpenSession,
+  reviewOpId: OpId,
+): boolean =>
   Option.exists(recordedFindings(session, reviewOpId), (findings) =>
-    Arr.some(findings, (finding) => isOverruled(session, reviewOpId, finding.id)),
+    Arr.some(findings, (finding) =>
+      isOverruled(session, reviewOpId, finding.id),
+    ),
   )
 
 /**
@@ -84,5 +111,9 @@ export const someFindingOverruled = (session: OpenSession, reviewOpId: OpId): bo
  * finding: <summary>)`, with the note and the finding's summary exactly
  * as given.
  */
-export const overruleText = (reviewOpId: OpId, finding: Finding, note: string): string =>
+export const overruleText = (
+  reviewOpId: OpId,
+  finding: Finding,
+  note: string,
+): string =>
   `Finding ${finding.id} of review ${reviewOpId} is overruled: ${note} (the finding: ${finding.summary})`

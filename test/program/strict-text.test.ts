@@ -9,16 +9,34 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option, Schema } from "effect"
 import { readFileSync, writeFileSync } from "node:fs"
-import { ReportRecorded, ReviewRolloutRecorded, SessionOpened } from "../../src/domain/events.ts"
+import {
+  ReportRecorded,
+  ReviewRolloutRecorded,
+  SessionOpened,
+} from "../../src/domain/events.ts"
 import { Unclassified } from "../../src/domain/outcomes.ts"
 import { correct } from "../../src/program/correct.ts"
 import { implement } from "../../src/program/implement.ts"
-import { FileNotUtf8, FindingsFileUnreadable } from "../../src/program/session-errors.ts"
+import {
+  FileNotUtf8,
+  FindingsFileUnreadable,
+} from "../../src/program/session-errors.ts"
 import { cleanReviewMessage } from "../fixtures/clients/codex-review-clean.ts"
-import { codexCompletedLines, codexThreadId } from "../fixtures/clients/codex-events.ts"
-import { exitedWith, type ClientScript } from "../fixtures/clients/fake-client.ts"
+import {
+  codexCompletedLines,
+  codexThreadId,
+} from "../fixtures/clients/codex-events.ts"
+import {
+  exitedWith,
+  type ClientScript,
+} from "../fixtures/clients/fake-client.ts"
 import { afterFindings, afterImplement, reviewed } from "./handoff-steps.ts"
-import { eventsOf, type Harness, repositoryHarnessMillis, withHarness } from "./session-harness.ts"
+import {
+  eventsOf,
+  type Harness,
+  repositoryHarnessMillis,
+  withHarness,
+} from "./session-harness.ts"
 import { failsWith, opened } from "./session-steps.ts"
 
 /** The flag after which Codex's argv names its final-message file. */
@@ -26,15 +44,23 @@ const lastMessageFlag = "--output-last-message"
 
 /** The clean review's final message with the byte FF before its findings block. */
 const invalidMessage = (() => {
-  const ascii = (text: string) => Array.from(text, (character) => character.charCodeAt(0))
+  const ascii = (text: string) =>
+    Array.from(text, (character) => character.charCodeAt(0))
   const [prose, block] = cleanReviewMessage.split("\n\n")
-  return new Uint8Array([...ascii(prose ?? ""), 0xff, ...ascii(`\n\n${block ?? ""}`)])
+  return new Uint8Array([
+    ...ascii(prose ?? ""),
+    0xff,
+    ...ascii(`\n\n${block ?? ""}`),
+  ])
 })()
 
 /** The final-message file a Codex argv names, after {@link lastMessageFlag}. */
 const lastMessageFileOf = (argv: ReadonlyArray<string>) =>
   Option.getOrElse(
-    Option.flatMap(Arr.findFirstIndex(argv, (element) => element === lastMessageFlag), (flag) => Arr.get(argv, flag + 1)),
+    Option.flatMap(
+      Arr.findFirstIndex(argv, (element) => element === lastMessageFlag),
+      (flag) => Arr.get(argv, flag + 1),
+    ),
     () => "",
   )
 
@@ -68,8 +94,12 @@ const reviewUnclassified = (harness: Harness) =>
     yield* afterImplement(harness)
     const recorded = yield* reviewed(harness, invalidReview)
     expect(recorded.outcome).toEqual(new Unclassified())
-    const report = yield* Effect.fromOption(Arr.last(Arr.filter(yield* eventsOf(harness), Schema.is(ReportRecorded))))
-    expect(Arr.fromIterable(readFileSync(report.handoffPath))).toEqual(Arr.fromIterable(invalidMessage))
+    const report = yield* Effect.fromOption(
+      Arr.last(Arr.filter(yield* eventsOf(harness), Schema.is(ReportRecorded))),
+    )
+    expect(Arr.fromIterable(readFileSync(report.handoffPath))).toEqual(
+      Arr.fromIterable(invalidMessage),
+    )
     const batchF = batchFEvents(harness)
     expect(batchF[0]).toMatchObject({ _tag: "Finished", opId: recorded.opId })
     expect(Arr.filter(batchF, Schema.is(ReviewRolloutRecorded))).toMatchObject([
@@ -83,7 +113,9 @@ const findingsRefused = (harness: Harness) =>
     const findingsFile = `${harness.dir}/owner-findings.md`
     writeFileSync(findingsFile, new Uint8Array([0x2d, 0x20, 0xff, 0x0a]))
     failsWith(
-      yield* Effect.exit(correct(harness.context, { findingsFile, waive: false, attest: true })),
+      yield* Effect.exit(
+        correct(harness.context, { findingsFile, waive: false, attest: true }),
+      ),
       Schema.is(FindingsFileUnreadable),
     )
     expect(harness.client.launches).toHaveLength(2)
@@ -93,18 +125,30 @@ const taskRefused = (harness: Harness) =>
   Effect.gen(function* () {
     writeFileSync(harness.taskFile, new Uint8Array([0x41, 0xff, 0x0a]))
     yield* opened(harness)
-    const sessions = Arr.filter(yield* eventsOf(harness), Schema.is(SessionOpened))
+    const sessions = Arr.filter(
+      yield* eventsOf(harness),
+      Schema.is(SessionOpened),
+    )
     expect(sessions).toHaveLength(1)
-    failsWith(yield* Effect.exit(implement(harness.context, { waive: false })), Schema.is(FileNotUtf8))
+    failsWith(
+      yield* Effect.exit(implement(harness.context, { waive: false })),
+      Schema.is(FileNotUtf8),
+    )
     expect(harness.client.launches).toEqual([])
   })
 
 describe("text from file bytes in a launch command", () => {
-  it.effect("a final message that is not UTF-8 makes the review Unclassified and keeps its bytes", () =>
-    withHarness({ repository: true }, reviewUnclassified), repositoryHarnessMillis,
+  it.effect(
+    "a final message that is not UTF-8 makes the review Unclassified and keeps its bytes",
+    () => withHarness({ repository: true }, reviewUnclassified),
+    repositoryHarnessMillis,
   )
-  it.effect("a findings file that is not UTF-8 refuses the correction", () =>
-    withHarness({ repository: true }, findingsRefused), repositoryHarnessMillis,
+  it.effect(
+    "a findings file that is not UTF-8 refuses the correction",
+    () => withHarness({ repository: true }, findingsRefused),
+    repositoryHarnessMillis,
   )
-  it.effect("a task that is not UTF-8 refuses the implementation", () => withHarness({}, taskRefused))
+  it.effect("a task that is not UTF-8 refuses the implementation", () =>
+    withHarness({}, taskRefused),
+  )
 })

@@ -8,7 +8,16 @@
 // info string holds no backtick; the block closes at a fence of the same
 // character at least as long with nothing after it but spaces, or at the
 // end of the message. A fence inside another block is that block's text.
-import { Array, HashSet, Option, Record, Result, Schema, String, pipe } from "effect"
+import {
+  Array,
+  HashSet,
+  Option,
+  Record,
+  Result,
+  Schema,
+  String,
+  pipe,
+} from "effect"
 import {
   Findings,
   MalformedFindings,
@@ -88,7 +97,10 @@ export const decodeFindingsBlock = (
  * separated by blank lines and ending in one newline. An empty list
  * renders as "No findings." under the heading.
  */
-export const renderFindingsDraft = (reviewOpId: OpId, findings: Findings): string =>
+export const renderFindingsDraft = (
+  reviewOpId: OpId,
+  findings: Findings,
+): string =>
   `${Array.join([draftHeading, ...draftBody(reviewOpId, findings)], paragraphBreak)}\n`
 
 /** The text of the last json block in `text`, its lines joined. */
@@ -123,14 +135,16 @@ const scanInside = (scan: Scan, open: OpenBlock, line: string): Scan =>
   closes(open, line) ? closeBlock(scan, open) : extendBlock(scan, open, line)
 
 /** The scan with a block opened by `fence`. */
-const openedBy = (scan: Scan) => (fence: Fence): Scan => ({
-  ...scan,
-  open: Option.some({
-    marker: fence.marker,
-    isJson: String.trim(fence.info) === jsonInfo,
-    body: [],
-  }),
-})
+const openedBy =
+  (scan: Scan) =>
+  (fence: Fence): Scan => ({
+    ...scan,
+    open: Option.some({
+      marker: fence.marker,
+      isJson: String.trim(fence.info) === jsonInfo,
+      body: [],
+    }),
+  })
 
 /** The scan with `open` closed; a json block becomes the last json body. */
 const closeBlock = (scan: Scan, open: OpenBlock): Scan => ({
@@ -194,17 +208,28 @@ const noBlock = () => new NoFindingsBlock()
  * "Commands and events"): later commands name a finding by its id.
  */
 const decodeBody = (body: string) =>
-  pipe(decodeFindings(body), Result.mapError(malformed), Result.flatMap(distinctIds))
+  pipe(
+    decodeFindings(body),
+    Result.mapError(malformed),
+    Result.flatMap(distinctIds),
+  )
 
 /** The domain error for a block that does not decode. */
 const malformed = (error: Schema.SchemaError) =>
   new MalformedFindings({ reason: error.message })
 
 /** The findings when every id is distinct; otherwise the first repeated id as {@link MalformedFindings}. */
-const distinctIds = (findings: Findings): Result.Result<Findings, MalformedFindings> =>
+const distinctIds = (
+  findings: Findings,
+): Result.Result<Findings, MalformedFindings> =>
   Option.match(repeatedId(findings), {
     onNone: () => Result.succeed(findings),
-    onSome: (id) => Result.fail(new MalformedFindings({ reason: `finding id ${id} appears more than once` })),
+    onSome: (id) =>
+      Result.fail(
+        new MalformedFindings({
+          reason: `finding id ${id} appears more than once`,
+        }),
+      ),
   })
 
 /** A pass over the ids: those seen so far and the first repeated one. */
@@ -234,7 +259,10 @@ const seeId = (scan: IdScan, id: string): IdScan =>
     : { ...scan, seen: HashSet.add(scan.seen, id) }
 
 /** The draft's paragraphs after the heading. */
-const draftBody = (reviewOpId: OpId, findings: Findings): ReadonlyArray<string> =>
+const draftBody = (
+  reviewOpId: OpId,
+  findings: Findings,
+): ReadonlyArray<string> =>
   Array.isReadonlyArrayNonEmpty(findings)
     ? Array.flatMap(findings, findingParagraphs(reviewOpId))
     : [noFindings]

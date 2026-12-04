@@ -54,9 +54,7 @@ describe("decodeFindingsBlock", () => {
   })
 
   it("decodes an empty list as no findings", () => {
-    expect(decodeFindingsBlock(block("json", "[]"))).toEqual(
-      Result.succeed([]),
-    )
+    expect(decodeFindingsBlock(block("json", "[]"))).toEqual(Result.succeed([]))
   })
 
   it("fails with NoFindingsBlock when there is no block", () => {
@@ -95,18 +93,26 @@ describe("decodeFindingsBlock", () => {
       { id: "F1", severity: "minor", summary: "Third." },
     ])
     expect(decodeFindingsBlock(block("json", body))).toEqual(
-      Result.fail(new MalformedFindings({ reason: "finding id F1 appears more than once" })),
+      Result.fail(
+        new MalformedFindings({
+          reason: "finding id F1 appears more than once",
+        }),
+      ),
     )
   })
 
   it("decodes a block of 20,000 findings whose ids are distinct (dogfood-6 F2)", () => {
     const count = 20_000
     const body = JSON.stringify(
-      Arr.makeBy(count, (index) => ({ id: `F${String(index)}`, severity: "minor", summary: "x" })),
+      Arr.makeBy(count, (index) => ({
+        id: `F${String(index)}`,
+        severity: "minor",
+        summary: "x",
+      })),
     )
-    expect(Result.map(decodeFindingsBlock(block("json", body)), Arr.length)).toEqual(
-      Result.succeed(count),
-    )
+    expect(
+      Result.map(decodeFindingsBlock(block("json", body)), Arr.length),
+    ).toEqual(Result.succeed(count))
   })
 
   it("uses the last json block when there are two", () => {
@@ -209,14 +215,24 @@ describe("renderFindingsDraft", () => {
   })
 
   it("names each finding by the review given, so two reviews' F1 differ", () => {
-    const one = [{ id: "F1", severity: "minor", file: Option.none(), summary: "S." }]
-    expect(renderFindingsDraft(OpId.make("op-a"), one)).toContain("## op-a:F1 (minor)")
-    expect(renderFindingsDraft(OpId.make("op-b"), one)).toContain("## op-b:F1 (minor)")
+    const one = [
+      { id: "F1", severity: "minor", file: Option.none(), summary: "S." },
+    ]
+    expect(renderFindingsDraft(OpId.make("op-a"), one)).toContain(
+      "## op-a:F1 (minor)",
+    )
+    expect(renderFindingsDraft(OpId.make("op-b"), one)).toContain(
+      "## op-b:F1 (minor)",
+    )
   })
 
   it("keeps a finding id that holds a colon whole after the op", () => {
-    const one = [{ id: "R2:F1", severity: "minor", file: Option.none(), summary: "S." }]
-    expect(renderFindingsDraft(reviewOp, one)).toContain("## op-review-2:R2:F1 (minor)")
+    const one = [
+      { id: "R2:F1", severity: "minor", file: Option.none(), summary: "S." },
+    ]
+    expect(renderFindingsDraft(reviewOp, one)).toContain(
+      "## op-review-2:R2:F1 (minor)",
+    )
   })
 
   it("says there are no findings for an empty list", () => {

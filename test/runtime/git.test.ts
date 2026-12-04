@@ -5,13 +5,27 @@
 // are checked with a recording process call beneath them.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option, Schema } from "effect"
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs"
 import { tmpdir } from "node:os"
 import { GitCommandFailed } from "../../src/domain/worktree.ts"
-import { cleanGitWith, pinnedGitWith, startGit, type GitInvocation, type StartGit } from "../../src/runtime/git.ts"
+import {
+  cleanGitWith,
+  pinnedGitWith,
+  startGit,
+  type GitInvocation,
+  type StartGit,
+} from "../../src/runtime/git.ts"
 
 /** Runs `use` with a fresh temporary directory, removed afterwards. */
-const withTemporaryDirectory = <A, E>(use: (dir: string) => Effect.Effect<A, E>) =>
+const withTemporaryDirectory = <A, E>(
+  use: (dir: string) => Effect.Effect<A, E>,
+) =>
   Effect.acquireUseRelease(
     Effect.sync(() => mkdtempSync(`${tmpdir()}/tarlatan-git-`)),
     use,
@@ -55,12 +69,20 @@ const envNamedGit = (dir: string) => {
 }
 
 /** The non-empty lines of `env` output, sorted. */
-const variables = (stdout: string) => stdout.split("\n").filter((line) => line !== "").sort()
+const variables = (stdout: string) =>
+  stdout
+    .split("\n")
+    .filter((line) => line !== "")
+    .sort()
 
 const passesExactEnvironment = (dir: string) =>
   Effect.gen(function* () {
     const bin = envNamedGit(dir)
-    const output = yield* startGit({ cwd: dir, args: [], env: { PATH: bin, ONLY: "this" } })
+    const output = yield* startGit({
+      cwd: dir,
+      args: [],
+      env: { PATH: bin, ONLY: "this" },
+    })
     expect(output.exitCode).toBe(0)
     expect(variables(output.stdout)).toEqual(["ONLY=this", `PATH=${bin}`])
   })
@@ -68,7 +90,13 @@ const passesExactEnvironment = (dir: string) =>
 const notFoundOnGivenPath = (dir: string) =>
   Effect.gen(function* () {
     mkdirSync(`${dir}/empty`)
-    const refused = yield* Effect.flip(startGit({ cwd: dir, args: ["--version"], env: { PATH: `${dir}/empty` } }))
+    const refused = yield* Effect.flip(
+      startGit({
+        cwd: dir,
+        args: ["--version"],
+        env: { PATH: `${dir}/empty` },
+      }),
+    )
     expect(Schema.is(GitCommandFailed)(refused)).toBe(true)
     expect(refused.exitCode).toEqual(Option.none())
     expect(refused.args).toEqual(["--version"])
@@ -91,30 +119,59 @@ const cleanEnvironment = {
   GIT_ATTR_SOURCE: "4b825dc642cb6eb9a060e54bf8d69288fbe24904",
 }
 
-const overrides = ["-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false", "-c", "commit.gpgsign=false"]
+const overrides = [
+  "-c",
+  "core.hooksPath=/dev/null",
+  "-c",
+  "core.fsmonitor=false",
+  "-c",
+  "commit.gpgsign=false",
+]
 
 describe("startGit", () => {
-  it.effect("resolves git on the given PATH and passes exactly the given environment", () =>
-    withTemporaryDirectory(passesExactEnvironment), gitStartMillis)
+  it.effect(
+    "resolves git on the given PATH and passes exactly the given environment",
+    () => withTemporaryDirectory(passesExactEnvironment),
+    gitStartMillis,
+  )
 
-  it.effect("fails as not run when git is not on the given PATH, ignoring the parent's", () =>
-    withTemporaryDirectory(notFoundOnGivenPath), gitStartMillis)
+  it.effect(
+    "fails as not run when git is not on the given PATH, ignoring the parent's",
+    () => withTemporaryDirectory(notFoundOnGivenPath),
+    gitStartMillis,
+  )
 })
 
 describe("cleanGitWith", () => {
-  it.effect("runs each command with exactly the clean environment and the injected home", () =>
-    Effect.gen(function* () {
-      const calls: Array<GitInvocation> = []
-      yield* cleanGitWith(recordingStart(calls))("/injected/home")("/repo", ["status", "--porcelain"])
-      expect(calls).toEqual([{ cwd: "/repo", args: [...overrides, "status", "--porcelain"], env: cleanEnvironment }])
-    }))
+  it.effect(
+    "runs each command with exactly the clean environment and the injected home",
+    () =>
+      Effect.gen(function* () {
+        const calls: Array<GitInvocation> = []
+        yield* cleanGitWith(recordingStart(calls))("/injected/home")("/repo", [
+          "status",
+          "--porcelain",
+        ])
+        expect(calls).toEqual([
+          {
+            cwd: "/repo",
+            args: [...overrides, "status", "--porcelain"],
+            env: cleanEnvironment,
+          },
+        ])
+      }),
+  )
 
   it.effect("passes the process call's output through unchanged", () =>
     Effect.gen(function* () {
-      const start: StartGit = () => Effect.succeed({ exitCode: 3, stdout: "out\n", stderr: "err\n" })
-      const output = yield* cleanGitWith(start)("/injected/home")("/repo", ["status"])
+      const start: StartGit = () =>
+        Effect.succeed({ exitCode: 3, stdout: "out\n", stderr: "err\n" })
+      const output = yield* cleanGitWith(start)("/injected/home")("/repo", [
+        "status",
+      ])
       expect(output).toEqual({ exitCode: 3, stdout: "out\n", stderr: "err\n" })
-    }))
+    }),
+  )
 })
 
 /** A recorded identity whose three values differ from each other and from every clean value. */
@@ -125,41 +182,64 @@ const recorded = {
 }
 
 describe("pinnedGitWith", () => {
-  it.effect("runs each command with exactly the five clean variables and the three recorded ones", () =>
-    Effect.gen(function* () {
-      const calls: Array<GitInvocation> = []
-      const run = pinnedGitWith(recordingStart(calls))("/injected/home")(recorded)
-      yield* run("/state/worktree", ["config", "--get", "core.attributesFile"])
-      expect(calls).toEqual([
-        {
-          cwd: "/state/worktree",
-          args: [...overrides, "config", "--get", "core.attributesFile"],
-          env: {
-            PATH: "/usr/bin:/bin",
-            HOME: "/injected/home",
-            GIT_CONFIG_NOSYSTEM: "1",
-            GIT_CONFIG_GLOBAL: "/dev/null",
-            GIT_ATTR_SOURCE: "4b825dc642cb6eb9a060e54bf8d69288fbe24904",
-            GIT_DIR: "/owner/.git/worktrees/worktree",
-            GIT_WORK_TREE: "/state/worktree",
-            GIT_COMMON_DIR: "/owner/.git",
+  it.effect(
+    "runs each command with exactly the five clean variables and the three recorded ones",
+    () =>
+      Effect.gen(function* () {
+        const calls: Array<GitInvocation> = []
+        const run = pinnedGitWith(recordingStart(calls))("/injected/home")(
+          recorded,
+        )
+        yield* run("/state/worktree", [
+          "config",
+          "--get",
+          "core.attributesFile",
+        ])
+        expect(calls).toEqual([
+          {
+            cwd: "/state/worktree",
+            args: [...overrides, "config", "--get", "core.attributesFile"],
+            env: {
+              PATH: "/usr/bin:/bin",
+              HOME: "/injected/home",
+              GIT_CONFIG_NOSYSTEM: "1",
+              GIT_CONFIG_GLOBAL: "/dev/null",
+              GIT_ATTR_SOURCE: "4b825dc642cb6eb9a060e54bf8d69288fbe24904",
+              GIT_DIR: "/owner/.git/worktrees/worktree",
+              GIT_WORK_TREE: "/state/worktree",
+              GIT_COMMON_DIR: "/owner/.git",
+            },
           },
-        },
-      ])
-    }))
+        ])
+      }),
+  )
 
   it.effect("passes the process call's output through unchanged", () =>
     Effect.gen(function* () {
-      const start: StartGit = () => Effect.succeed({ exitCode: 3, stdout: "out\n", stderr: "err\n" })
-      const output = yield* pinnedGitWith(start)("/injected/home")(recorded)("/state/worktree", ["status"])
+      const start: StartGit = () =>
+        Effect.succeed({ exitCode: 3, stdout: "out\n", stderr: "err\n" })
+      const output = yield* pinnedGitWith(start)("/injected/home")(recorded)(
+        "/state/worktree",
+        ["status"],
+      )
       expect(output).toEqual({ exitCode: 3, stdout: "out\n", stderr: "err\n" })
-    }))
+    }),
+  )
 
   it.effect("passes the process call's failure through unchanged", () =>
     Effect.gen(function* () {
-      const failure = new GitCommandFailed({ args: ["status"], exitCode: Option.none(), stderr: "killed\n" })
+      const failure = new GitCommandFailed({
+        args: ["status"],
+        exitCode: Option.none(),
+        stderr: "killed\n",
+      })
       const start: StartGit = () => Effect.fail(failure)
-      const refused = yield* Effect.flip(pinnedGitWith(start)("/injected/home")(recorded)("/state/worktree", ["status"]))
+      const refused = yield* Effect.flip(
+        pinnedGitWith(start)("/injected/home")(recorded)("/state/worktree", [
+          "status",
+        ]),
+      )
       expect(refused).toBe(failure)
-    }))
+    }),
+  )
 })

@@ -7,10 +7,14 @@
 import { Data } from "effect"
 
 /** A symbolic link. */
-export class SymbolicLinkKind extends Data.TaggedClass("SymbolicLinkKind")<object> {}
+export class SymbolicLinkKind extends Data.TaggedClass(
+  "SymbolicLinkKind",
+)<object> {}
 
 /** A regular file. */
-export class RegularFileKind extends Data.TaggedClass("RegularFileKind")<object> {}
+export class RegularFileKind extends Data.TaggedClass(
+  "RegularFileKind",
+)<object> {}
 
 /** A directory. */
 export class DirectoryKind extends Data.TaggedClass("DirectoryKind")<object> {}
@@ -22,10 +26,14 @@ export class FifoKind extends Data.TaggedClass("FifoKind")<object> {}
 export class SocketKind extends Data.TaggedClass("SocketKind")<object> {}
 
 /** A character device. */
-export class CharacterDeviceKind extends Data.TaggedClass("CharacterDeviceKind")<object> {}
+export class CharacterDeviceKind extends Data.TaggedClass(
+  "CharacterDeviceKind",
+)<object> {}
 
 /** A block device. */
-export class BlockDeviceKind extends Data.TaggedClass("BlockDeviceKind")<object> {}
+export class BlockDeviceKind extends Data.TaggedClass(
+  "BlockDeviceKind",
+)<object> {}
 
 /** A file type that is none of the others, such as one a platform defines beyond POSIX's. */
 export class UnknownKind extends Data.TaggedClass("UnknownKind")<object> {}
@@ -45,7 +53,9 @@ export type EntryKind =
 export class ReadLinkText extends Data.TaggedClass("ReadLinkText")<object> {}
 
 /** Open the regular file with O_NOFOLLOW and read it through that descriptor. */
-export class OpenRegularFile extends Data.TaggedClass("OpenRegularFile")<object> {}
+export class OpenRegularFile extends Data.TaggedClass(
+  "OpenRegularFile",
+)<object> {}
 
 /** Record the entry as another kind; nothing at the path is opened or read. */
 export class RecordOther extends Data.TaggedClass("RecordOther")<object> {}

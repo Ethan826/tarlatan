@@ -10,16 +10,31 @@ import { Array as Arr, Effect, Option, Schema } from "effect"
 import { readFileSync, writeFileSync } from "node:fs"
 import { TextDecoder, TextEncoder } from "node:util"
 import { TaskReviewIntended, WorktreeClean } from "../../src/domain/events.ts"
-import { maxBriefBytes, TaskReviewBriefTooLarge } from "../../src/domain/task-review.ts"
+import {
+  maxBriefBytes,
+  TaskReviewBriefTooLarge,
+} from "../../src/domain/task-review.ts"
 import { taskReviewBrief } from "../../src/format/task-review-brief.ts"
 import { FileNotUtf8 } from "../../src/program/session-errors.ts"
-import { productionTaskReviewWith, type TaskReviewContext, taskReview } from "../../src/program/task-review.ts"
-import { type InspectPath, inspectPath, inspectPathWith } from "../../src/runtime/file-presence.ts"
+import {
+  productionTaskReviewWith,
+  type TaskReviewContext,
+  taskReview,
+} from "../../src/program/task-review.ts"
+import {
+  type InspectPath,
+  inspectPath,
+  inspectPathWith,
+} from "../../src/runtime/file-presence.ts"
 import { sha256Of } from "../../src/runtime/state-files.ts"
 import { codexReviewClean } from "../fixtures/clients/codex-review-clean.ts"
 import { eventsOf, type Harness, withHarness } from "./session-harness.ts"
 import { failsWith } from "./session-steps.ts"
-import { refusedBefore, reviewContext, reviewedTask } from "./task-review-fixtures.ts"
+import {
+  refusedBefore,
+  reviewContext,
+  reviewedTask,
+} from "./task-review-fixtures.ts"
 
 const encoder = new TextEncoder()
 
@@ -31,29 +46,45 @@ const reviewedWith = (harness: Harness, bytes: Uint8Array) =>
   Effect.gen(function* () {
     writeFileSync(harness.taskFile, bytes)
     yield* reviewedTask(harness, codexReviewClean)
-    const intended = yield* Effect.fromOption(Arr.findFirst(yield* eventsOf(harness), Schema.is(TaskReviewIntended)))
+    const intended = yield* Effect.fromOption(
+      Arr.findFirst(yield* eventsOf(harness), Schema.is(TaskReviewIntended)),
+    )
     const published = readFileSync(intended.brief.path)
     expect(intended.brief.sha256).toBe(sha256Of(published))
-    expect(Arr.last(harness.client.launches[0]?.argv ?? [])).toEqual(Option.some(decoder.decode(published)))
+    expect(Arr.last(harness.client.launches[0]?.argv ?? [])).toEqual(
+      Option.some(decoder.decode(published)),
+    )
     return published
   })
 
 const trailingWhitespaceKept = (harness: Harness) =>
   Effect.gen(function* () {
-    const published = yield* reviewedWith(harness, encoder.encode("Add a greeting.  \n\n"))
-    expect(decoder.decode(published)).toContain("## Task\n\nAdd a greeting.  \n\n\n\n## Include files")
+    const published = yield* reviewedWith(
+      harness,
+      encoder.encode("Add a greeting.  \n\n"),
+    )
+    expect(decoder.decode(published)).toContain(
+      "## Task\n\nAdd a greeting.  \n\n\n\n## Include files",
+    )
   })
 
 const byteOrderMarkKept = (harness: Harness) =>
   Effect.gen(function* () {
-    const published = decoder.decode(yield* reviewedWith(harness, Uint8Array.from([0xef, 0xbb, 0xbf])))
+    const published = decoder.decode(
+      yield* reviewedWith(harness, Uint8Array.from([0xef, 0xbb, 0xbf])),
+    )
     expect(published).toContain("## Task\n\n﻿\n\n## Include files")
     expect(published).not.toContain("(empty)")
   })
 
 describe("the task's text in a task review's brief", () => {
-  it.effect("keeps trailing whitespace, in the brief published and launched", () => withHarness({}, trailingWhitespaceKept))
-  it.effect("keeps a task of only a byte order mark", () => withHarness({}, byteOrderMarkKept))
+  it.effect(
+    "keeps trailing whitespace, in the brief published and launched",
+    () => withHarness({}, trailingWhitespaceKept),
+  )
+  it.effect("keeps a task of only a byte order mark", () =>
+    withHarness({}, byteOrderMarkKept),
+  )
 })
 
 /** The task's text before its padding: 40,000 euro signs, 120,000 bytes but 40,000 characters. */
@@ -69,11 +100,18 @@ const paddedTask = (spaces: number) => `${multibyte}${" ".repeat(spaces)}`
  */
 const briefBytes = (harness: Harness, task: string) =>
   encoder.encode(
-    taskReviewBrief({ task, includeCopies: [], headRevision: harness.base, worktree: new WorktreeClean(), rulings: [] }),
+    taskReviewBrief({
+      task,
+      includeCopies: [],
+      headRevision: harness.base,
+      worktree: new WorktreeClean(),
+      rulings: [],
+    }),
   ).byteLength
 
 /** The trailing spaces that make the brief exactly 131071 bytes. */
-const spacesToLimit = (harness: Harness) => 131_071 - briefBytes(harness, paddedTask(0))
+const spacesToLimit = (harness: Harness) =>
+  131_071 - briefBytes(harness, paddedTask(0))
 
 const atLimitReviewed = (harness: Harness) =>
   Effect.gen(function* () {
@@ -90,13 +128,24 @@ const pastLimitRefused = (harness: Harness) =>
     expect(briefBytes(harness, task.trimEnd())).toBeLessThan(131_071)
     writeFileSync(harness.taskFile, task)
     const tooLarge = (error: unknown) =>
-      Schema.is(TaskReviewBriefTooLarge)(error) && error.bytes === 131_072 && error.limit === 131_071
-    return refusedBefore(harness, reviewedTask(harness, codexReviewClean), tooLarge)
+      Schema.is(TaskReviewBriefTooLarge)(error) &&
+      error.bytes === 131_072 &&
+      error.limit === 131_071
+    return refusedBefore(
+      harness,
+      reviewedTask(harness, codexReviewClean),
+      tooLarge,
+    )
   })
 
 describe("the brief's limit with the task's trailing whitespace kept", () => {
-  it.effect("reviews a task whose brief is exactly 131071 bytes", () => withHarness({}, atLimitReviewed))
-  it.effect("refuses a task whose trailing whitespace makes the brief 131072 bytes", () => withHarness({}, pastLimitRefused))
+  it.effect("reviews a task whose brief is exactly 131071 bytes", () =>
+    withHarness({}, atLimitReviewed),
+  )
+  it.effect(
+    "refuses a task whose trailing whitespace makes the brief 131072 bytes",
+    () => withHarness({}, pastLimitRefused),
+  )
 })
 
 /** A task of `length` bytes of 0xFF, which no UTF-8 decoder accepts, so a refusal other than `FileNotUtf8` shows it was never decoded. */
@@ -113,8 +162,14 @@ const oversizedTaskUndecoded = (harness: Harness) =>
   Effect.suspend(() => {
     writeFileSync(harness.taskFile, undecodableTask(131_072))
     const tooLarge = (error: unknown) =>
-      Schema.is(TaskReviewBriefTooLarge)(error) && error.bytes === 131_072 && error.limit === 131_071
-    return refusedBefore(harness, reviewedTask(harness, codexReviewClean), tooLarge)
+      Schema.is(TaskReviewBriefTooLarge)(error) &&
+      error.bytes === 131_072 &&
+      error.limit === 131_071
+    return refusedBefore(
+      harness,
+      reviewedTask(harness, codexReviewClean),
+      tooLarge,
+    )
   })
 
 /**
@@ -125,13 +180,23 @@ const oversizedTaskUndecoded = (harness: Harness) =>
 const taskAtLimitDecoded = (harness: Harness) =>
   Effect.suspend(() => {
     writeFileSync(harness.taskFile, undecodableTask(131_071))
-    return refusedBefore(harness, reviewedTask(harness, codexReviewClean), Schema.is(FileNotUtf8))
+    return refusedBefore(
+      harness,
+      reviewedTask(harness, codexReviewClean),
+      Schema.is(FileNotUtf8),
+    )
   })
 
 /** The task review's context over `harness` with the path inspection `inspect`. */
-const inspectedBy = (harness: Harness, inspect: InspectPath): TaskReviewContext => {
+const inspectedBy = (
+  harness: Harness,
+  inspect: InspectPath,
+): TaskReviewContext => {
   const context = reviewContext(harness)
-  return { ...context, capabilities: { ...context.capabilities, inspectPath: inspect } }
+  return {
+    ...context,
+    capabilities: { ...context.capabilities, inspectPath: inspect },
+  }
 }
 
 /**
@@ -148,9 +213,14 @@ const oversizedTaskUnread = (harness: Harness) => {
   }
   writeFileSync(harness.taskFile, undecodableTask(131_072))
   const tooLarge = (error: unknown) =>
-    Schema.is(TaskReviewBriefTooLarge)(error) && error.bytes === 131_072 && error.limit === 131_071
+    Schema.is(TaskReviewBriefTooLarge)(error) &&
+    error.bytes === 131_072 &&
+    error.limit === 131_071
   harness.client.enqueue(codexReviewClean)
-  const run = taskReview(inspectedBy(harness, inspectPathWith(recording)), { taskFile: harness.taskFile, includes: [] })
+  const run = taskReview(inspectedBy(harness, inspectPathWith(recording)), {
+    taskFile: harness.taskFile,
+    includes: [],
+  })
   return Effect.tap(refusedBefore(harness, run, tooLarge), () =>
     Effect.sync(() => {
       expect(reads).toEqual([])
@@ -173,7 +243,10 @@ const capOnTaskOnly = (harness: Harness) =>
     const include = `${harness.dir}/include.md`
     writeFileSync(include, "x".repeat(200_000))
     harness.client.enqueue(codexReviewClean)
-    yield* taskReview(inspectedBy(harness, recording), { taskFile: harness.taskFile, includes: [include] })
+    yield* taskReview(inspectedBy(harness, recording), {
+      taskFile: harness.taskFile,
+      includes: [include],
+    })
     expect(caps).toEqual([
       [harness.taskFile, maxBriefBytes],
       [include, undefined],
@@ -203,24 +276,40 @@ const preflightNeverReads = (harness: Harness) =>
       return inspectPathWith(recordingRead)(path, maxBytes)
     }
     writeFileSync(harness.taskFile, undecodableTask(131_072))
-    const run = productionTaskReviewWith(recording)(`${harness.dir}/no-config.json`, {}, {
-      taskFile: harness.taskFile,
-      includes: [],
-    })
+    const run = productionTaskReviewWith(recording)(
+      `${harness.dir}/no-config.json`,
+      {},
+      {
+        taskFile: harness.taskFile,
+        includes: [],
+      },
+    )
     const exit = yield* Effect.exit(run)
     const tooLarge = (error: unknown) =>
-      Schema.is(TaskReviewBriefTooLarge)(error) && error.bytes === 131_072 && error.limit === 131_071
+      Schema.is(TaskReviewBriefTooLarge)(error) &&
+      error.bytes === 131_072 &&
+      error.limit === 131_071
     failsWith(exit, tooLarge)
     expect(calls).toEqual([[harness.taskFile, maxBriefBytes]])
     expect(reads).toEqual([])
   })
 
 describe("a task file too large for any brief", () => {
-  it.effect("is never read by productionTaskReview's check before anything is built", () =>
-    withHarness({}, preflightNeverReads),
+  it.effect(
+    "is never read by productionTaskReview's check before anything is built",
+    () => withHarness({}, preflightNeverReads),
   )
-  it.effect("is refused on its byte count before it is decoded", () => withHarness({}, oversizedTaskUndecoded))
-  it.effect("is decoded when its byte count is exactly the limit", () => withHarness({}, taskAtLimitDecoded))
-  it.effect("is refused on fstat's size before any byte is read", () => withHarness({}, oversizedTaskUnread))
-  it.effect("is the only path read with a cap; an include of any size is read", () => withHarness({}, capOnTaskOnly))
+  it.effect("is refused on its byte count before it is decoded", () =>
+    withHarness({}, oversizedTaskUndecoded),
+  )
+  it.effect("is decoded when its byte count is exactly the limit", () =>
+    withHarness({}, taskAtLimitDecoded),
+  )
+  it.effect("is refused on fstat's size before any byte is read", () =>
+    withHarness({}, oversizedTaskUnread),
+  )
+  it.effect(
+    "is the only path read with a cap; an include of any size is read",
+    () => withHarness({}, capOnTaskOnly),
+  )
 })

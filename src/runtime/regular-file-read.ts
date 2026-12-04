@@ -17,7 +17,13 @@
 // read); one that grows and stays within the cap is accepted with the
 // bytes read. A file written while it is read is not otherwise detected.
 import { Array as Arr, Effect, Option, Predicate, Result } from "effect"
-import { closeSync, constants, fstatSync, openSync, readFileSync } from "node:fs"
+import {
+  closeSync,
+  constants,
+  fstatSync,
+  openSync,
+  readFileSync,
+} from "node:fs"
 import { FileTooLarge, PathUnreadable } from "../domain/worktree.ts"
 
 /**
@@ -27,7 +33,9 @@ import { FileTooLarge, PathUnreadable } from "../domain/worktree.ts"
  * non-regular entry is there. Fails with `PathUnreadable` on any other
  * failure, such as EACCES.
  */
-export type ReadRegularFile = (path: string) => Effect.Effect<Option.Option<Uint8Array>, PathUnreadable>
+export type ReadRegularFile = (
+  path: string,
+) => Effect.Effect<Option.Option<Uint8Array>, PathUnreadable>
 
 /**
  * {@link ReadRegularFile} with a byte cap (the owner's ruling R6): fails
@@ -50,14 +58,21 @@ const unknownReason = "unknown error"
  * nothing there (ENOENT, ENOTDIR), a link (ELOOP, from O_NOFOLLOW), and a
  * socket (ENXIO on Linux, EOPNOTSUPP on macOS).
  */
-const notRegularCodes: ReadonlyArray<string> = ["ENOENT", "ENOTDIR", "ELOOP", "ENXIO", "EOPNOTSUPP"]
+const notRegularCodes: ReadonlyArray<string> = [
+  "ENOENT",
+  "ENOTDIR",
+  "ELOOP",
+  "ENXIO",
+  "EOPNOTSUPP",
+]
 
 /**
  * The production {@link ReadRegularFile}: opened with O_RDONLY |
  * O_NONBLOCK | O_NOFOLLOW, judged by fstat(2), read through the
  * descriptor, which is closed on every path.
  */
-export const readRegularFile: ReadRegularFile = (path) => readRegularFileThrough(readFileSync)(path)
+export const readRegularFile: ReadRegularFile = (path) =>
+  readRegularFileThrough(readFileSync)(path)
 
 /**
  * {@link readRegularFile} reading through `readDescriptor`, so a test can
@@ -67,8 +82,10 @@ export const readRegularFile: ReadRegularFile = (path) => readRegularFileThrough
 export const readRegularFileThrough =
   (readDescriptor: ReadDescriptor): ReadRegularFile =>
   (path) =>
-    withRegularDescriptor<Option.Option<Uint8Array>>(path, Option.none(), (descriptor) =>
-      Option.some(readDescriptor(descriptor)),
+    withRegularDescriptor<Option.Option<Uint8Array>>(
+      path,
+      Option.none(),
+      (descriptor) => Option.some(readDescriptor(descriptor)),
     )
 
 /**
@@ -80,10 +97,19 @@ export const readRegularFileThrough =
 export const readRegularFileWithin =
   (readDescriptor: ReadDescriptor): ReadRegularFileWithin =>
   (path, maxBytes) => {
-    const tooLarge = (bytes: number) => new FileTooLarge({ path, bytes, limit: maxBytes })
-    const capped = (descriptor: number, size: number): Result.Result<Option.Option<Uint8Array>, FileTooLarge> =>
-      size > maxBytes ? Result.fail(tooLarge(size)) : withinCap(readDescriptor(descriptor), maxBytes, tooLarge)
-    return Effect.flatMap(withRegularDescriptor(path, Result.succeed(Option.none()), capped), Effect.fromResult)
+    const tooLarge = (bytes: number) =>
+      new FileTooLarge({ path, bytes, limit: maxBytes })
+    const capped = (
+      descriptor: number,
+      size: number,
+    ): Result.Result<Option.Option<Uint8Array>, FileTooLarge> =>
+      size > maxBytes
+        ? Result.fail(tooLarge(size))
+        : withinCap(readDescriptor(descriptor), maxBytes, tooLarge)
+    return Effect.flatMap(
+      withRegularDescriptor(path, Result.succeed(Option.none()), capped),
+      Effect.fromResult,
+    )
   }
 
 /** `bytes` when they are at most `maxBytes`, refused on their length otherwise. */
@@ -92,7 +118,9 @@ const withinCap = (
   maxBytes: number,
   tooLarge: (bytes: number) => FileTooLarge,
 ): Result.Result<Option.Option<Uint8Array>, FileTooLarge> =>
-  bytes.byteLength > maxBytes ? Result.fail(tooLarge(bytes.byteLength)) : Result.succeed(Option.some(bytes))
+  bytes.byteLength > maxBytes
+    ? Result.fail(tooLarge(bytes.byteLength))
+    : Result.succeed(Option.some(bytes))
 
 /**
  * `path` opened once without blocking or following a link: `regular` of
@@ -107,32 +135,51 @@ const withRegularDescriptor = <A>(
 ): Effect.Effect<A, PathUnreadable> =>
   Effect.catch(
     Effect.acquireUseRelease(
-      attempt(() => openSync(path, constants.O_RDONLY | constants.O_NONBLOCK | constants.O_NOFOLLOW)),
+      attempt(() =>
+        openSync(
+          path,
+          constants.O_RDONLY | constants.O_NONBLOCK | constants.O_NOFOLLOW,
+        ),
+      ),
       (descriptor) => attempt(() => judged(descriptor, notRegular, regular)),
       (descriptor) =>
         Effect.sync(() => {
           closeSync(descriptor)
         }),
     ),
-    (cause) => (isNotRegular(cause) ? Effect.succeed(notRegular) : Effect.fail(unreadable(path, cause))),
+    (cause) =>
+      isNotRegular(cause)
+        ? Effect.succeed(notRegular)
+        : Effect.fail(unreadable(path, cause)),
   )
 
 /** `regular` of the descriptor when fstat finds a regular file, `notRegular` otherwise. */
-const judged = <A>(descriptor: number, notRegular: A, regular: (descriptor: number, size: number) => A): A => {
+const judged = <A>(
+  descriptor: number,
+  notRegular: A,
+  regular: (descriptor: number, size: number) => A,
+): A => {
   const status = fstatSync(descriptor)
   return status.isFile() ? regular(descriptor, status.size) : notRegular
 }
 
 /** Runs a throwing platform call, keeping what it threw. */
-const attempt = <A>(call: () => A): Effect.Effect<A, unknown> => Effect.try({ try: call, catch: (cause) => cause })
+const attempt = <A>(call: () => A): Effect.Effect<A, unknown> =>
+  Effect.try({ try: call, catch: (cause) => cause })
 
 /** Whether a thrown value is an open's report that no regular file is at the path. */
 const isNotRegular = (cause: unknown): boolean =>
-  Predicate.hasProperty(cause, "code") && Predicate.isString(cause.code) && Arr.contains(notRegularCodes, cause.code)
+  Predicate.hasProperty(cause, "code") &&
+  Predicate.isString(cause.code) &&
+  Arr.contains(notRegularCodes, cause.code)
 
 /** A thrown value as the typed failure for `path`. */
 const unreadable = (path: string, cause: unknown) =>
   new PathUnreadable({
     path,
-    reason: Predicate.hasProperty(cause, "message") && Predicate.isString(cause.message) ? cause.message : unknownReason,
+    reason:
+      Predicate.hasProperty(cause, "message") &&
+      Predicate.isString(cause.message)
+        ? cause.message
+        : unknownReason,
   })

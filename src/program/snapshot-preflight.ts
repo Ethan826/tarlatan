@@ -18,7 +18,14 @@ import {
   type WalkStep,
 } from "../domain/snapshot.ts"
 import type { GitCommandFailed } from "../domain/worktree.ts"
-import { baseGitlinks, coverageOf, displayPath, rootDirectory, walkSteps, type Coverage } from "../features/snapshot-preflight.ts"
+import {
+  baseGitlinks,
+  coverageOf,
+  displayPath,
+  rootDirectory,
+  walkSteps,
+  type Coverage,
+} from "../features/snapshot-preflight.ts"
 import { decodePathList } from "../format/path-list.ts"
 import type { RunGit } from "../runtime/git.ts"
 import { snapshotArgs } from "../runtime/snapshot.ts"
@@ -42,32 +49,52 @@ const notIgnoredExit = 1
  * A git step that exits other than as expected, or prints what does not
  * decode, fails with `SnapshotStepFailed`.
  */
-export const preflight = Effect.fn("snapshotPreflight")(function* (run: RunGit, cwd: string, base: Revision) {
+export const preflight = Effect.fn("snapshotPreflight")(function* (
+  run: RunGit,
+  cwd: string,
+  base: Revision,
+) {
   const baseEntries = yield* listed(run, cwd, base)
   const ignored = yield* ignoredPaths(run, cwd)
-  const walked = yield* walkFrom(run, cwd, coverageOf(baseEntries, ignored))(rootDirectory)
+  const walked = yield* walkFrom(
+    run,
+    cwd,
+    coverageOf(baseEntries, ignored),
+  )(rootDirectory)
   const findings = [...baseGitlinks(baseEntries), ...walked]
-  if (Arr.isReadonlyArrayNonEmpty(findings)) return yield* new SnapshotPreflightRefused({ findings })
+  if (Arr.isReadonlyArrayNonEmpty(findings))
+    return yield* new SnapshotPreflightRefused({ findings })
 })
 
 /** The paths `ls-files --ignored --directory` prints, decoded strictly. */
 const ignoredPaths = (run: RunGit, cwd: string) =>
   Effect.flatMap(succeeded(run, cwd, snapshotArgs.ignoredListing), (output) =>
     Effect.mapError(Effect.fromResult(decodePathList(output.stdout)), (issue) =>
-      stepFailed(snapshotArgs.ignoredListing, output, issue.reason)),
+      stepFailed(snapshotArgs.ignoredListing, output, issue.reason),
+    ),
   )
 
 /** The findings in and below `directory`, which is relative to `cwd`. */
 const walkFrom =
   (run: RunGit, cwd: string, coverage: Coverage) =>
-  (directory: string): Effect.Effect<ReadonlyArray<PreflightFinding>, WalkFailure> =>
+  (
+    directory: string,
+  ): Effect.Effect<ReadonlyArray<PreflightFinding>, WalkFailure> =>
     Effect.flatMap(listDirectory(absolute(cwd, directory)), (reading) =>
       Match.valueTags(reading, {
         DirectoryUnlisted: (failed) =>
-          Effect.succeed([new WalkUnreadable({ path: displayPath(directory), reason: failed.reason })]),
+          Effect.succeed([
+            new WalkUnreadable({
+              path: displayPath(directory),
+              reason: failed.reason,
+            }),
+          ]),
         DirectoryListed: (found) =>
           Effect.map(
-            Effect.forEach(walkSteps(coverage, directory, found.children), takeStep(run, cwd, coverage)),
+            Effect.forEach(
+              walkSteps(coverage, directory, found.children),
+              takeStep(run, cwd, coverage),
+            ),
             Arr.flatten,
           ),
       }),
@@ -76,10 +103,24 @@ const walkFrom =
 /** One step: walk into a directory or keep a finding, after asking git where Features says to. */
 const takeStep =
   (run: RunGit, cwd: string, coverage: Coverage) =>
-  (step: WalkStep): Effect.Effect<ReadonlyArray<PreflightFinding>, WalkFailure> =>
+  (
+    step: WalkStep,
+  ): Effect.Effect<ReadonlyArray<PreflightFinding>, WalkFailure> =>
     Match.valueTags(step, {
-      WalkInto: (into) => unlessIgnored(run, cwd, into, Effect.suspend(() => walkFrom(run, cwd, coverage)(into.path))),
-      WalkFound: (found) => unlessIgnored(run, cwd, { path: found.finding.path, unlessIgnored: found.unlessIgnored }, Effect.succeed([found.finding])),
+      WalkInto: (into) =>
+        unlessIgnored(
+          run,
+          cwd,
+          into,
+          Effect.suspend(() => walkFrom(run, cwd, coverage)(into.path)),
+        ),
+      WalkFound: (found) =>
+        unlessIgnored(
+          run,
+          cwd,
+          { path: found.finding.path, unlessIgnored: found.unlessIgnored },
+          Effect.succeed([found.finding]),
+        ),
     })
 
 /** `then`, or nothing when the step asks git and git ignores its path. */
@@ -90,7 +131,9 @@ const unlessIgnored = (
   then: Effect.Effect<ReadonlyArray<PreflightFinding>, WalkFailure>,
 ): Effect.Effect<ReadonlyArray<PreflightFinding>, WalkFailure> =>
   step.unlessIgnored
-    ? Effect.flatMap(isIgnored(run, cwd, step.path), (ignored) => (ignored ? Effect.succeed([]) : then))
+    ? Effect.flatMap(isIgnored(run, cwd, step.path), (ignored) =>
+        ignored ? Effect.succeed([]) : then,
+      )
     : then
 
 /** Whether git ignores `path`: exit 0 yes, exit 1 no, any other exit fails the step. */
@@ -99,7 +142,9 @@ const isIgnored = (run: RunGit, cwd: string, path: string) =>
     if (output.exitCode === ignoredExit) return Effect.succeed(true)
     return output.exitCode === notIgnoredExit
       ? Effect.succeed(false)
-      : Effect.fail(stepFailed(snapshotArgs.checkIgnore(path), output, output.stderr))
+      : Effect.fail(
+          stepFailed(snapshotArgs.checkIgnore(path), output, output.stderr),
+        )
   })
 
 /** The absolute path of `directory` in worktree `cwd`. */

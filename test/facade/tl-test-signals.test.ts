@@ -44,7 +44,9 @@ const hangingFixture = () => {
   writeUnder(
     fixture.worktree,
     "t/a.test.mjs",
-    scriptOf(`${beatHere(paths.beat)}\n${leaveHeartbeat(paths.childBeat)}\n${mark(paths.started)}\n${hang}\n`),
+    scriptOf(
+      `${beatHere(paths.beat)}\n${leaveHeartbeat(paths.childBeat)}\n${mark(paths.started)}\n${hang}\n`,
+    ),
   )
   return { fixture, ...paths }
 }
@@ -70,7 +72,10 @@ const interruptedBy = (signal: "SIGTERM" | "SIGINT" | "SIGHUP") =>
   Effect.scoped(
     Effect.gen(function* () {
       const hanging = hangingFixture()
-      const started = yield* startTlTest(hanging.fixture, ["unit", "t/a.test.mjs"])
+      const started = yield* startTlTest(hanging.fixture, [
+        "unit",
+        "t/a.test.mjs",
+      ])
       yield* waitForBeats(hanging)
       started.child.kill(signal)
       const run = yield* finished(started)
@@ -81,9 +86,21 @@ const interruptedBy = (signal: "SIGTERM" | "SIGINT" | "SIGHUP") =>
   )
 
 describe("tl-test interrupted (ruling 8)", () => {
-  it.live("on SIGTERM kills the group, prints INTERRUPTED last and exits 6", () => interruptedBy("SIGTERM"), testMillis)
-  it.live("on SIGINT kills the group, prints INTERRUPTED last and exits 6", () => interruptedBy("SIGINT"), testMillis)
-  it.live("on SIGHUP kills the group, prints INTERRUPTED last and exits 6", () => interruptedBy("SIGHUP"), testMillis)
+  it.live(
+    "on SIGTERM kills the group, prints INTERRUPTED last and exits 6",
+    () => interruptedBy("SIGTERM"),
+    testMillis,
+  )
+  it.live(
+    "on SIGINT kills the group, prints INTERRUPTED last and exits 6",
+    () => interruptedBy("SIGINT"),
+    testMillis,
+  )
+  it.live(
+    "on SIGHUP kills the group, prints INTERRUPTED last and exits 6",
+    () => interruptedBy("SIGHUP"),
+    testMillis,
+  )
 
   it.live(
     "is INTERRUPTED when the signal arrives during the cleanup after an exit 0",
@@ -92,7 +109,11 @@ describe("tl-test interrupted (ruling 8)", () => {
         Effect.gen(function* () {
           const fixture = makeFixture({})
           const exiting = `${fixture.marks}/exiting`
-          writeUnder(fixture.worktree, "t/a.test.mjs", scriptOf(`${mark(exiting)}\nprocess.exit(0);\n`))
+          writeUnder(
+            fixture.worktree,
+            "t/a.test.mjs",
+            scriptOf(`${mark(exiting)}\nprocess.exit(0);\n`),
+          )
           const started = yield* startTlTest(fixture, ["unit", "t/a.test.mjs"])
           yield* waitForFile(exiting)
           yield* Effect.sleep(Duration.millis(300))
@@ -114,7 +135,11 @@ describe("tl-test interrupted (ruling 8)", () => {
           const exiting = `${fixture.marks}/exiting`
           const beat = `${fixture.marks}/stubborn-beat`
           const exitLater = `setTimeout(() => { ${mark(exiting)} process.exit(0); }, 1000);`
-          writeUnder(fixture.worktree, "t/a.test.mjs", scriptOf(`${leaveStubbornHeartbeat(beat)}\n${exitLater}\n`))
+          writeUnder(
+            fixture.worktree,
+            "t/a.test.mjs",
+            scriptOf(`${leaveStubbornHeartbeat(beat)}\n${exitLater}\n`),
+          )
           const started = yield* startTlTest(fixture, ["unit", "t/a.test.mjs"])
           yield* waitForFile(exiting)
           yield* Effect.sleep(Duration.millis(300))
@@ -124,7 +149,9 @@ describe("tl-test interrupted (ruling 8)", () => {
           expect(run.last).toBe("tl-test unit: INTERRUPTED (signal SIGTERM)")
           expect(run.status).toBe(6)
           const lastBeat = Math.max(...beatTimes(beat))
-          expect(lastBeat - interruptedAt).toBeGreaterThanOrEqual(testLimits.graceAtEndSeconds * 1000 - 500)
+          expect(lastBeat - interruptedAt).toBeGreaterThanOrEqual(
+            testLimits.graceAtEndSeconds * 1000 - 500,
+          )
           yield* expectStopped([beat])
         }),
       ),
@@ -143,7 +170,9 @@ describe("a command that signals its own group (F1 of correction 2)", () => {
         writeUnder(
           fixture.worktree,
           "t/a.test.mjs",
-          scriptOf(`${leaveDeafHeartbeat(beat)}\n${signalOwnGroupByParent(beat, sent)}`),
+          scriptOf(
+            `${leaveDeafHeartbeat(beat)}\n${signalOwnGroupByParent(beat, sent)}`,
+          ),
         )
         const run = runTlTest(fixture, ["unit", "t/a.test.mjs"])
         expect(run.last).toMatch(/^tl-test unit: PASSED in /)
@@ -161,9 +190,15 @@ describe("a command that sends a fault signal to its own group (R4(c), F2 of cor
     "kills the holder, which keeps the fault signals' default: KILLED, the holder named, exit 2",
     () => {
       const fixture = makeFixture({})
-      writeUnder(fixture.worktree, "t/a.test.mjs", scriptOf(faultOwnGroupByParent))
+      writeUnder(
+        fixture.worktree,
+        "t/a.test.mjs",
+        scriptOf(faultOwnGroupByParent),
+      )
       const run = runTlTest(fixture, ["unit", "t/a.test.mjs"])
-      expect(run.last).toBe("tl-test unit: KILLED (the run's holder died before reporting)")
+      expect(run.last).toBe(
+        "tl-test unit: KILLED (the run's holder died before reporting)",
+      )
       expect(run.status).toBe(2)
     },
     testMillis,
@@ -177,7 +212,10 @@ describe("tl-test killed by SIGKILL (design step 4)", () => {
       Effect.scoped(
         Effect.gen(function* () {
           const hanging = hangingFixture()
-          const started = yield* startTlTest(hanging.fixture, ["unit", "t/a.test.mjs"])
+          const started = yield* startTlTest(hanging.fixture, [
+            "unit",
+            "t/a.test.mjs",
+          ])
           yield* waitForBeats(hanging)
           started.child.kill("SIGKILL")
           const run = yield* finished(started)

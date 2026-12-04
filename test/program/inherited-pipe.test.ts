@@ -80,7 +80,8 @@ const releasePathOf = (harness: Harness) => `${harness.dir}/descendant-release`
 const donePathOf = (harness: Harness) => `${harness.dir}/descendant-done`
 
 /** The done marker's text as it is written, renamed into place whole. */
-const doneDraftPathOf = (harness: Harness) => `${harness.dir}/descendant-done.draft`
+const doneDraftPathOf = (harness: Harness) =>
+  `${harness.dir}/descendant-done.draft`
 
 /** The descendant's lines that record `text` as what ended its wait, in the done marker, whole, and end it. */
 const endsWith = (harness: Harness, text: string) =>
@@ -129,10 +130,14 @@ const descendantScript = (harness: Harness) =>
  * inherits stdout, then exit at once. The leader's exit does not close
  * the pipe, because the descendant still holds it.
  */
-const leaderScript = (harness: Harness) => `/bin/sh "${descendantPathOf(harness)}" & exit 0`
+const leaderScript = (harness: Harness) =>
+  `/bin/sh "${descendantPathOf(harness)}" & exit 0`
 
 /** The real starter, running the leader script in place of the client's argv, keeping each client it starts. */
-const realLeader = (harness: Harness, started: Array<RunningClient>): SessionContext => ({
+const realLeader = (
+  harness: Harness,
+  started: Array<RunningClient>,
+): SessionContext => ({
   ...harness.context,
   capabilities: {
     ...harness.context.capabilities,
@@ -153,7 +158,9 @@ const realLeader = (harness: Harness, started: Array<RunningClient>): SessionCon
 const eventually = (check: Effect.Effect<boolean>) =>
   Effect.timeout(
     Effect.retry(
-      Effect.flatMap(check, (holds) => (holds ? Effect.void : Effect.fail("not yet" as const))),
+      Effect.flatMap(check, (holds) =>
+        holds ? Effect.void : Effect.fail("not yet" as const),
+      ),
       Schedule.spaced(Duration.millis(pollMillis)),
     ),
     Duration.seconds(waitBoundSeconds),
@@ -173,11 +180,15 @@ const eventuallySome = <A, E>(read: Effect.Effect<Option.Option<A>, E>) =>
   )
 
 /** One process listing, decoded; fails when `ps` fails or its output does not decode. */
-const readListing = () => Effect.flatMap(readProcesses(), (text) => Effect.fromResult(decodePs(text)))
+const readListing = () =>
+  Effect.flatMap(readProcesses(), (text) => Effect.fromResult(decodePs(text)))
 
 /** The process group of `pid` in a decoded listing; none when the listing does not show it. */
 const groupIn = (rows: ReadonlyArray<ProcessRow>, pid: number) =>
-  Option.map(Arr.findFirst(rows, (row) => row.pid === pid), (row) => row.pgid)
+  Option.map(
+    Arr.findFirst(rows, (row) => row.pid === pid),
+    (row) => row.pgid,
+  )
 
 /**
  * A listing that `ps` gave and that decoded, once it no longer shows
@@ -185,13 +196,20 @@ const groupIn = (rows: ReadonlyArray<ProcessRow>, pid: number) =>
  * the leader gone: it is retried.
  */
 const leaderGoneListing = (pid: number) =>
-  eventuallySome(Effect.map(readListing(), (rows) => (Option.isNone(groupIn(rows, pid)) ? Option.some(rows) : Option.none())))
+  eventuallySome(
+    Effect.map(readListing(), (rows) =>
+      Option.isNone(groupIn(rows, pid)) ? Option.some(rows) : Option.none(),
+    ),
+  )
 
 /** The pid the descendant wrote to its started marker, once it is there and whole. */
 const descendantPid = (harness: Harness) =>
   Effect.sync(() =>
     existsSync(startedPathOf(harness))
-      ? Option.filter(Num.parse(Str.trim(readFileSync(startedPathOf(harness), "utf8"))), (pid) => pid > 0)
+      ? Option.filter(
+          Num.parse(Str.trim(readFileSync(startedPathOf(harness), "utf8"))),
+          (pid) => pid > 0,
+        )
       : Option.none<number>(),
   )
 
@@ -202,8 +220,10 @@ const release = (harness: Harness) =>
   })
 
 /** Runs `use` over `harness`, releasing the descendant afterwards however `use` ends. */
-const releasingAfter = (use: (harness: Harness) => Effect.Effect<void, unknown>) => (harness: Harness) =>
-  Effect.ensuring(use(harness), release(harness))
+const releasingAfter =
+  (use: (harness: Harness) => Effect.Effect<void, unknown>) =>
+  (harness: Harness) =>
+    Effect.ensuring(use(harness), release(harness))
 
 /**
  * Starts `implement` with the real leader, and returns once the leader has
@@ -216,17 +236,30 @@ const leaderExited = (harness: Harness) =>
     writeFileSync(descendantPathOf(harness), descendantScript(harness))
     yield* opened(harness)
     const started: Array<RunningClient> = []
-    const command = yield* Effect.forkChild(implement(realLeader(harness, started), { waive: true }))
-    yield* eventually(Effect.sync(() => Arr.isReadonlyArrayNonEmpty(started) || command.pollUnsafe() !== undefined))
-    if (command.pollUnsafe() !== undefined) yield* Effect.die(command.pollUnsafe())
+    const command = yield* Effect.forkChild(
+      implement(realLeader(harness, started), { waive: true }),
+    )
+    yield* eventually(
+      Effect.sync(
+        () =>
+          Arr.isReadonlyArrayNonEmpty(started) ||
+          command.pollUnsafe() !== undefined,
+      ),
+    )
+    if (command.pollUnsafe() !== undefined)
+      yield* Effect.die(command.pollUnsafe())
     const running = yield* Effect.fromOption(Arr.head(started))
     const descendant = yield* eventuallySome(descendantPid(harness))
     const withoutLeader = yield* leaderGoneListing(running.pid)
-    expect(groupIn(withoutLeader, descendant)).toEqual(Option.some(running.pgid))
+    expect(groupIn(withoutLeader, descendant)).toEqual(
+      Option.some(running.pgid),
+    )
     expect(existsSync(releasePathOf(harness))).toBe(false)
     expect(existsSync(donePathOf(harness))).toBe(false)
     yield* Effect.sleep(Duration.millis(watchMillis))
-    expect(groupIn(yield* readListing(), descendant)).toEqual(Option.some(running.pgid))
+    expect(groupIn(yield* readListing(), descendant)).toEqual(
+      Option.some(running.pgid),
+    )
     return { command, running }
   })
 
@@ -235,10 +268,12 @@ const stillRunning = (fiber: Fiber.Fiber<unknown, unknown>) =>
   Effect.sync(() => Option.isNone(Option.fromNullishOr(fiber.pollUnsafe())))
 
 /** Whether the descendant has written its done marker, which it does just before it ends. */
-const descendantDone = (harness: Harness) => Effect.sync(() => existsSync(donePathOf(harness)))
+const descendantDone = (harness: Harness) =>
+  Effect.sync(() => existsSync(donePathOf(harness)))
 
 /** What the descendant wrote in its done marker. */
-const doneText = (harness: Harness) => Effect.sync(() => Str.trim(readFileSync(donePathOf(harness), "utf8")))
+const doneText = (harness: Harness) =>
+  Effect.sync(() => Str.trim(readFileSync(donePathOf(harness), "utf8")))
 
 const commandWaits = (harness: Harness) =>
   Effect.gen(function* () {
@@ -247,7 +282,10 @@ const commandWaits = (harness: Harness) =>
     expect(yield* stillRunning(command)).toBe(true)
     expect(yield* stillRunning(command)).toBe(true)
     yield* release(harness)
-    const exit = yield* Effect.timeout(Fiber.await(command), Duration.seconds(waitBoundSeconds))
+    const exit = yield* Effect.timeout(
+      Fiber.await(command),
+      Duration.seconds(waitBoundSeconds),
+    )
     expect(Exit.isSuccess(exit)).toBe(true)
     expect(yield* descendantDone(harness)).toBe(true)
     expect(yield* doneText(harness)).toBe(releasedText)
@@ -257,29 +295,49 @@ const interruptLeavesIncomplete = (harness: Harness) =>
   Effect.gen(function* () {
     const { command, running } = yield* leaderExited(harness)
     expect(yield* stillRunning(command)).toBe(true)
-    yield* Effect.timeout(Fiber.interrupt(command), Duration.seconds(waitBoundSeconds))
+    yield* Effect.timeout(
+      Fiber.interrupt(command),
+      Duration.seconds(waitBoundSeconds),
+    )
     const intent = yield* firstIntent(harness)
     const report = yield* status(harness.status)
     expect(report.state).toMatchObject({ _tag: "AttemptIncomplete" })
-    expect(report.incomplete).toEqual([{ opId: intent.opId, grantId: intent.grantId }])
-    expect(report.launches).toMatchObject([{ opId: intent.opId, finished: false, launched: { _tag: "Some" } }])
-    yield* stepEnded(harness.context, { opId: intent.opId, grantId: intent.grantId })
-    yield* closeSession(harness.context, { how: CloseKinds.Interrupted, note: "a descendant held the pipe" })
-    expect(Arr.filter(yield* eventsOf(harness), Schema.is(SessionClosed))).toMatchObject([
-      { how: CloseKinds.Interrupted },
+    expect(report.incomplete).toEqual([
+      { opId: intent.opId, grantId: intent.grantId },
     ])
+    expect(report.launches).toMatchObject([
+      { opId: intent.opId, finished: false, launched: { _tag: "Some" } },
+    ])
+    yield* stepEnded(harness.context, {
+      opId: intent.opId,
+      grantId: intent.grantId,
+    })
+    yield* closeSession(harness.context, {
+      how: CloseKinds.Interrupted,
+      note: "a descendant held the pipe",
+    })
+    expect(
+      Arr.filter(yield* eventsOf(harness), Schema.is(SessionClosed)),
+    ).toMatchObject([{ how: CloseKinds.Interrupted }])
     expect(yield* descendantDone(harness)).toBe(false)
     yield* release(harness)
-    yield* Effect.timeout(Effect.exit(running.exit), Duration.seconds(waitBoundSeconds))
+    yield* Effect.timeout(
+      Effect.exit(running.exit),
+      Duration.seconds(waitBoundSeconds),
+    )
     expect(yield* descendantDone(harness)).toBe(true)
     expect(yield* doneText(harness)).toBe(releasedText)
   })
 
 describe("a descendant holding the client's inherited stdout", () => {
-  it.live("keeps the command waiting after the leader exits, until the descendant ends", () =>
-    withHarness({}, releasingAfter(commandWaits)), clientStartMillis,
+  it.live(
+    "keeps the command waiting after the leader exits, until the descendant ends",
+    () => withHarness({}, releasingAfter(commandWaits)),
+    clientStartMillis,
   )
-  it.live("leaves an incomplete attempt that status, step-ended and close --interrupted handle when tarlatan is interrupted", () =>
-    withHarness({}, releasingAfter(interruptLeavesIncomplete)), clientStartMillis,
+  it.live(
+    "leaves an incomplete attempt that status, step-ended and close --interrupted handle when tarlatan is interrupted",
+    () => withHarness({}, releasingAfter(interruptLeavesIncomplete)),
+    clientStartMillis,
   )
 })

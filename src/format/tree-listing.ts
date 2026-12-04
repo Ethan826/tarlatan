@@ -8,8 +8,19 @@
 // (AGENTS.md, "Closed vocabularies"); each decoded entry carries Domain's
 // `TreeEntryTypes` value instead.
 import { Array as Arr, Record, Result, Schema, String } from "effect"
-import type { GitResult, TreeEntry, TreeEntryType, TreeRun } from "../domain/attributes.ts"
-import { TreeEntries, TreeEntryMode, TreeEntryTypes, TreeNotListed, TreeUndecodable } from "../domain/attributes.ts"
+import type {
+  GitResult,
+  TreeEntry,
+  TreeEntryType,
+  TreeRun,
+} from "../domain/attributes.ts"
+import {
+  TreeEntries,
+  TreeEntryMode,
+  TreeEntryTypes,
+  TreeNotListed,
+  TreeUndecodable,
+} from "../domain/attributes.ts"
 import { Revision } from "../domain/ids.ts"
 import { GitText } from "../domain/worktree.ts"
 
@@ -47,15 +58,25 @@ const recordPattern = /^[0-7]{6} [a-z]+ (?:[0-9a-f]{40}|[0-9a-f]{64})\t[\s\S]+$/
 
 /** Text that is empty or ends in the record terminator. */
 const ListingText = Schema.String.check(
-  Schema.makeFilter((text: string) => String.isEmpty(text) || String.endsWith(recordEnd)(text), {
-    expected: "empty output or output ending in NUL",
-  }),
+  Schema.makeFilter(
+    (text: string) => String.isEmpty(text) || String.endsWith(recordEnd)(text),
+    {
+      expected: "empty output or output ending in NUL",
+    },
+  ),
 )
 
 const decodeListingText = Schema.decodeUnknownResult(ListingText)
-const decodeRecords = Schema.decodeUnknownResult(Schema.Array(Schema.String.check(Schema.isPattern(recordPattern))))
+const decodeRecords = Schema.decodeUnknownResult(
+  Schema.Array(Schema.String.check(Schema.isPattern(recordPattern))),
+)
 /** One record's fields with the type as git prints it. */
-const GitRecord = Schema.Struct({ mode: TreeEntryMode, type: GitType, object: Revision, path: GitText })
+const GitRecord = Schema.Struct({
+  mode: TreeEntryMode,
+  type: GitType,
+  object: Revision,
+  path: GitText,
+})
 
 const decodeGitRecords = Schema.decodeUnknownResult(Schema.Array(GitRecord))
 
@@ -68,7 +89,10 @@ const decodeGitRecords = Schema.decodeUnknownResult(Schema.Array(GitRecord))
  */
 export const decodeTreeRun = (run: GitResult): TreeRun =>
   run.exitCode === successExit
-    ? Result.match(decodeListing(run.stdout), { onFailure: undecodable, onSuccess: listed })
+    ? Result.match(decodeListing(run.stdout), {
+        onFailure: undecodable,
+        onSuccess: listed,
+      })
     : new TreeNotListed({ exitCode: run.exitCode, stderr: run.stderr })
 
 /** The listing's entries, or the first schema issue. */
@@ -76,7 +100,8 @@ const decodeListing = (text: string) =>
   Result.flatMap(Result.flatMap(decodeListingText(text), recordsOf), entriesOf)
 
 /** The records of NUL-terminated text, each checked against {@link recordPattern}. */
-const recordsOf = (text: string) => decodeRecords(Arr.dropRight(String.split(text, recordEnd), 1))
+const recordsOf = (text: string) =>
+  decodeRecords(Arr.dropRight(String.split(text, recordEnd), 1))
 
 /** The checked records split into their four fields, decoded, and given Domain's types. */
 const entriesOf = (records: ReadonlyArray<string>) =>
@@ -93,10 +118,15 @@ const fieldsOf = (record: string) => {
 }
 
 /** A decoded record as Domain's entry, its git type mapped to {@link TreeEntryTypes}. */
-const entryOf = (record: typeof GitRecord.Type): TreeEntry => ({ ...record, type: entryTypes[record.type] })
+const entryOf = (record: typeof GitRecord.Type): TreeEntry => ({
+  ...record,
+  type: entryTypes[record.type],
+})
 
 /** A failed decode as the undecodable run. */
-const undecodable = (issue: { readonly message: string }): TreeRun => new TreeUndecodable({ reason: issue.message })
+const undecodable = (issue: { readonly message: string }): TreeRun =>
+  new TreeUndecodable({ reason: issue.message })
 
 /** Decoded entries as the listed run. */
-const listed = (entries: ReadonlyArray<TreeEntry>): TreeRun => new TreeEntries({ entries })
+const listed = (entries: ReadonlyArray<TreeEntry>): TreeRun =>
+  new TreeEntries({ entries })

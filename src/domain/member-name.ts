@@ -15,6 +15,9 @@ export const memberName = (
   value: unknown,
 ): string =>
   Option.getOrElse(
-    Option.map(Arr.findFirst(members, (member) => Schema.is(member)(value)), (member) => member.identifier),
+    Option.map(
+      Arr.findFirst(members, (member) => Schema.is(member)(value)),
+      (member) => member.identifier,
+    ),
     () => "",
   )

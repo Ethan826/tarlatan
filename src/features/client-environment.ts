@@ -44,8 +44,9 @@ export interface ReviewerHomes {
  * `GIT_` (decision P2). Every other variable, and every value, passes
  * through unchanged; nothing is added.
  */
-export const clientEnvironment = (parent: Readonly<Record<string, string>>): Readonly<Record<string, string>> =>
-  Record.filter(parent, isNotGitVariable)
+export const clientEnvironment = (
+  parent: Readonly<Record<string, string>>,
+): Readonly<Record<string, string>> => Record.filter(parent, isNotGitVariable)
 
 /**
  * The reviewer's environment (dogfood-9 owner ruling 3): the
@@ -73,7 +74,9 @@ export const reviewerEnvironment = (
  * commands the launch uses {@link clientEnvironment} unchanged, and the
  * reviewer's environment and the version reads never use this.
  */
-export const testingEnvironment = (parent: Readonly<Record<string, string>>): Readonly<Record<string, string>> => ({
+export const testingEnvironment = (
+  parent: Readonly<Record<string, string>>,
+): Readonly<Record<string, string>> => ({
   ...Record.remove(clientEnvironment(parent), bashMaxTimeoutVariable),
   [bashDefaultTimeoutVariable]: bashDefaultTimeoutMillis,
 })
@@ -83,14 +86,18 @@ export const testingEnvironment = (parent: Readonly<Record<string, string>>): Re
  * `BUN_`: the environment Node's version is read with (dogfood-11 ruling
  * 4), so no inherited `NODE_OPTIONS` loads code into the read.
  */
-export const withoutRuntimeSwitches = (environment: Readonly<Record<string, string>>): Readonly<Record<string, string>> =>
+export const withoutRuntimeSwitches = (
+  environment: Readonly<Record<string, string>>,
+): Readonly<Record<string, string>> =>
   Record.filter(environment, isNotRuntimeSwitch)
 
 /** Whether a variable, by its name, is not one of Node's or Bun's own switches. */
-const isNotRuntimeSwitch = (_value: string, name: string): boolean => !Arr.some(runtimeSwitchPrefixes, isPrefixOf(name))
+const isNotRuntimeSwitch = (_value: string, name: string): boolean =>
+  !Arr.some(runtimeSwitchPrefixes, isPrefixOf(name))
 
 /** Whether a variable, by its name, is not one of git's. */
-const isNotGitVariable = (_value: string, name: string): boolean => !String.startsWith(gitPrefix)(name)
+const isNotGitVariable = (_value: string, name: string): boolean =>
+  !String.startsWith(gitPrefix)(name)
 
 /** Whether a variable, by its name, is neither Codex's nor the OpenAI client's. */
 const isNotCodexVariable = (_value: string, name: string): boolean =>

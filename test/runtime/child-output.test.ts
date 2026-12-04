@@ -6,7 +6,13 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option } from "effect"
 import { Buffer } from "node:buffer"
-import { ChildNotStarted, type DrainableChild, drainChild, endingOf, overflowed } from "../../src/runtime/child-output.ts"
+import {
+  ChildNotStarted,
+  type DrainableChild,
+  drainChild,
+  endingOf,
+  overflowed,
+} from "../../src/runtime/child-output.ts"
 import { type Played, scriptedChild } from "./scripted-child.ts"
 
 /** `drainChild` over a fake child that plays `events`. */
@@ -21,13 +27,19 @@ const throwingStart = (): DrainableChild => {
 
 const errorFirst = Effect.gen(function* () {
   const failure = yield* Effect.flip(
-    drained(Option.none(), [["error", { message: "spawn git ENOENT" }], ["close", -2, null]]),
+    drained(Option.none(), [
+      ["error", { message: "spawn git ENOENT" }],
+      ["close", -2, null],
+    ]),
   )
   expect(failure).toEqual(new ChildNotStarted({ reason: "spawn git ENOENT" }))
 })
 
 const closeFirst = Effect.gen(function* () {
-  const child = yield* drained(Option.none(), [["close", 3, null], ["error", { message: "late" }]])
+  const child = yield* drained(Option.none(), [
+    ["close", 3, null],
+    ["error", { message: "late" }],
+  ])
   expect(child.code).toEqual(Option.some(3))
   expect(endingOf(child)).toBe("exited with code 3")
 })
@@ -82,7 +94,10 @@ const overwritingChild = (): DrainableChild => {
       },
     },
     stderr: { on: () => undefined },
-    on: (event: "error" | "close", listener: (...values: ReadonlyArray<never>) => void) => {
+    on: (
+      event: "error" | "close",
+      listener: (...values: ReadonlyArray<never>) => void,
+    ) => {
       if (event !== "close") return
       for (const deliver of stdoutListeners) deliver(chunk)
       chunk.fill(0)
@@ -110,11 +125,29 @@ const throwingStartFails = Effect.gen(function* () {
 })
 
 describe("drainChild", () => {
-  it.effect("fails once with the start failure when error comes before close", () => errorFirst)
-  it.effect("succeeds once with the exit when close comes before error", () => closeFirst)
-  it.effect("keeps every byte of both pipes, in order, without a bound", () => everyByte)
-  it.effect("keeps the first bytes up to the bound and counts the rest, on each pipe", () => boundedPrefix)
-  it.effect("copies the part of a chunk that crosses the bound rather than holding the whole chunk", () => boundedCopy)
+  it.effect(
+    "fails once with the start failure when error comes before close",
+    () => errorFirst,
+  )
+  it.effect(
+    "succeeds once with the exit when close comes before error",
+    () => closeFirst,
+  )
+  it.effect(
+    "keeps every byte of both pipes, in order, without a bound",
+    () => everyByte,
+  )
+  it.effect(
+    "keeps the first bytes up to the bound and counts the rest, on each pipe",
+    () => boundedPrefix,
+  )
+  it.effect(
+    "copies the part of a chunk that crosses the bound rather than holding the whole chunk",
+    () => boundedCopy,
+  )
   it.effect("reports a signal from another process", () => signalReported)
-  it.effect("fails with the start failure when the start throws", () => throwingStartFails)
+  it.effect(
+    "fails with the start failure when the start throws",
+    () => throwingStartFails,
+  )
 })

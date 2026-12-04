@@ -31,23 +31,29 @@ const plainAbsolutePath = /^(?:\/(?!\.\.?(?:\/|$))[A-Za-z0-9._+-]+)+$/
  * (`[A-Za-z0-9._+-]`), none of them `.` or `..` (dogfood-11 rulings 4
  * and 5; correction 2, finding F4).
  */
-export const isPlainAbsolutePath = (path: string): boolean => plainAbsolutePath.test(path)
+export const isPlainAbsolutePath = (path: string): boolean =>
+  plainAbsolutePath.test(path)
 
 /**
  * A path with its letter case folded (ruling R1): upper case, then lower
  * case, so letters whose upper case is shared, such as the long `ſ` and
  * `s`, fold together too. Used only to compare, never to name a path.
  */
-export const foldedCase = (path: string): string => String.toLowerCase(String.toUpperCase(path))
+export const foldedCase = (path: string): string =>
+  String.toLowerCase(String.toUpperCase(path))
 
 /** Whether two paths are equal ignoring letter case (ruling R1). */
-export const sameIgnoringCase = (left: string, right: string): boolean => foldedCase(left) === foldedCase(right)
+export const sameIgnoringCase = (left: string, right: string): boolean =>
+  foldedCase(left) === foldedCase(right)
 
 /**
  * Whether `path` lies strictly under the directory `area`, ignoring
  * letter case (ruling R1): `/Users/o/WT/bin` lies under `/Users/o/wt`.
  */
-export const strictlyUnderIgnoringCase = (path: string, area: string): boolean =>
+export const strictlyUnderIgnoringCase = (
+  path: string,
+  area: string,
+): boolean =>
   pipe(foldedCase(path), String.startsWith(`${foldedCase(area)}${separator}`))
 
 /**
@@ -92,12 +98,18 @@ export const sameIdentity =
  * components are dropped.
  */
 export const selfAndAncestors = (path: string): ReadonlyArray<string> => {
-  const components = Arr.filter(String.split(path, separator), String.isNonEmpty)
-  return Arr.makeBy(Arr.length(components) + 1, (dropped) => joinedAbsolute(Arr.dropRight(components, dropped)))
+  const components = Arr.filter(
+    String.split(path, separator),
+    String.isNonEmpty,
+  )
+  return Arr.makeBy(Arr.length(components) + 1, (dropped) =>
+    joinedAbsolute(Arr.dropRight(components, dropped)),
+  )
 }
 
 /** The absolute path of `components` under `/`. */
-const joinedAbsolute = (components: ReadonlyArray<string>): string => `${separator}${Arr.join(components, separator)}`
+const joinedAbsolute = (components: ReadonlyArray<string>): string =>
+  `${separator}${Arr.join(components, separator)}`
 
 /**
  * Whether `path` is `area` or lies under it by file system identity
@@ -110,7 +122,8 @@ export const liesInByIdentity =
   (path: string, area: string): boolean =>
     Option.match(identityOf(area), {
       onNone: () => false,
-      onSome: (areaIdentity) => hasAncestorWith(identityOf, selfAndAncestors(path), areaIdentity),
+      onSome: (areaIdentity) =>
+        hasAncestorWith(identityOf, selfAndAncestors(path), areaIdentity),
     })
 
 /**
@@ -118,12 +131,22 @@ export const liesInByIdentity =
  * existing parent of it, not `path` itself, has that identity (owner's
  * ruling R2), the cache-root allowlist's test.
  */
-export const strictlyUnderByIdentity = (identityOf: IdentityLookup, path: string, root: FileIdentity): boolean =>
+export const strictlyUnderByIdentity = (
+  identityOf: IdentityLookup,
+  path: string,
+  root: FileIdentity,
+): boolean =>
   hasAncestorWith(identityOf, Arr.drop(selfAndAncestors(path), 1), root)
 
 /** Whether any of `paths` that exists has the identity `wanted`. */
-const hasAncestorWith = (identityOf: IdentityLookup, paths: ReadonlyArray<string>, wanted: FileIdentity): boolean =>
-  Arr.some(paths, (path) => Option.exists(identityOf(path), sameIdentity(wanted)))
+const hasAncestorWith = (
+  identityOf: IdentityLookup,
+  paths: ReadonlyArray<string>,
+  wanted: FileIdentity,
+): boolean =>
+  Arr.some(paths, (path) =>
+    Option.exists(identityOf(path), sameIdentity(wanted)),
+  )
 
 /**
  * The containment of every refusing check of a launch with test commands

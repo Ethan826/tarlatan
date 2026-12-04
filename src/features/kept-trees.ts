@@ -8,7 +8,12 @@
 // Pure.
 import { Array as Arr, Match, Option, Schema } from "effect"
 import { type ProjectEvent, SnapshotKept } from "../domain/events.ts"
-import { KeptAtEnd, KeptAtOpen, KeptAtStart, type KeptPoint } from "../domain/kept-snapshots.ts"
+import {
+  KeptAtEnd,
+  KeptAtOpen,
+  KeptAtStart,
+  type KeptPoint,
+} from "../domain/kept-snapshots.ts"
 import { Roles } from "../domain/roles.ts"
 import type { BackUpTarget, SessionId } from "../domain/session.ts"
 import type { OpenSession, SessionAttempt } from "../domain/session-state.ts"
@@ -17,13 +22,15 @@ import type { OpenSession, SessionAttempt } from "../domain/session-state.ts"
 const samePoint = (one: KeptPoint, other: KeptPoint): boolean =>
   Match.valueTags(one, {
     KeptAtOpen: () => Schema.is(KeptAtOpen)(other),
-    KeptAtStart: (start) => Schema.is(KeptAtStart)(other) && other.opId === start.opId,
+    KeptAtStart: (start) =>
+      Schema.is(KeptAtStart)(other) && other.opId === start.opId,
     KeptAtEnd: (end) => Schema.is(KeptAtEnd)(other) && other.opId === end.opId,
   })
 
 /** Every `SnapshotKept` in `events`, of every session, in log order. */
-export const keptSnapshotsIn = (events: ReadonlyArray<ProjectEvent>): ReadonlyArray<SnapshotKept> =>
-  Arr.filter(events, Schema.is(SnapshotKept))
+export const keptSnapshotsIn = (
+  events: ReadonlyArray<ProjectEvent>,
+): ReadonlyArray<SnapshotKept> => Arr.filter(events, Schema.is(SnapshotKept))
 
 /**
  * Whether `kept` keeps session `sessionId`'s tree at `point`. A snapshot
@@ -40,7 +47,8 @@ export const keptAt = (
   session: OpenSession,
   point: KeptPoint,
   kept: ReadonlyArray<SnapshotKept>,
-): Option.Option<SnapshotKept> => Arr.findLast(kept, isKeptAt(session.opened.sessionId, point))
+): Option.Option<SnapshotKept> =>
+  Arr.findLast(kept, isKeptAt(session.opened.sessionId, point))
 
 /**
  * The point whose tree a back-up to `target` restores (owner ruling of
@@ -49,12 +57,18 @@ export const keptAt = (
  * for an implementation or a correction, its end. None for an attempt the
  * open session did not launch.
  */
-export const backUpPoint = (session: OpenSession, target: BackUpTarget): Option.Option<KeptPoint> =>
+export const backUpPoint = (
+  session: OpenSession,
+  target: BackUpTarget,
+): Option.Option<KeptPoint> =>
   Match.valueTags(target, {
     BackUpToOpen: () => Option.some<KeptPoint>(new KeptAtOpen()),
     BackUpToAttempt: (to) =>
       Option.map(
-        Arr.findFirst(session.attempts, (attempt) => attempt.intent.opId === to.opId),
+        Arr.findFirst(
+          session.attempts,
+          (attempt) => attempt.intent.opId === to.opId,
+        ),
         restoredPointOf,
       ),
   })
@@ -69,7 +83,10 @@ export const backUpKept = (
   session: OpenSession,
   target: BackUpTarget,
   kept: ReadonlyArray<SnapshotKept>,
-): Option.Option<SnapshotKept> => Option.flatMap(backUpPoint(session, target), (point) => keptAt(session, point, kept))
+): Option.Option<SnapshotKept> =>
+  Option.flatMap(backUpPoint(session, target), (point) =>
+    keptAt(session, point, kept),
+  )
 
 /**
  * The open session's back-up targets whose restored tree was not kept, in
@@ -83,7 +100,9 @@ export const targetsWithoutKeptTree = (
   session: OpenSession,
   kept: ReadonlyArray<SnapshotKept>,
 ): ReadonlyArray<BackUpTarget> =>
-  Arr.filter(session.backUpTargets, (target) => Option.isNone(backUpKept(session, target, kept)))
+  Arr.filter(session.backUpTargets, (target) =>
+    Option.isNone(backUpKept(session, target, kept)),
+  )
 
 /** The point of an attempt a back-up restores: a review's start, any other attempt's end. */
 const restoredPointOf = (attempt: SessionAttempt): KeptPoint =>

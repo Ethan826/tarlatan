@@ -49,7 +49,11 @@ import {
   StepRetried,
 } from "./session-events.ts"
 import { CommitRecorded, Finished, Intended, Launched } from "./step-events.ts"
-import { TaskReviewIntended, TaskReviewLaunched, TaskReviewRecorded } from "./task-review-events.ts"
+import {
+  TaskReviewIntended,
+  TaskReviewLaunched,
+  TaskReviewRecorded,
+} from "./task-review-events.ts"
 import { TaskReviewChecked, TaskRulingAdded } from "./task-ruling-events.ts"
 import {
   BaseRequested,
@@ -67,12 +71,7 @@ import {
 } from "./worktree-events.ts"
 
 /** The step events; see step-events.ts. */
-export {
-  Intended,
-  Launched,
-  Finished,
-  CommitRecorded,
-} from "./step-events.ts"
+export { Intended, Launched, Finished, CommitRecorded } from "./step-events.ts"
 
 /** The owner events; see owner-events.ts. */
 export {
@@ -137,7 +136,11 @@ export {
 } from "./session-events.ts"
 
 /** The task rulings' events and `session open`'s check; see task-ruling-events.ts. */
-export { TaskRulingAdded, CheckedReview, TaskReviewChecked } from "./task-ruling-events.ts"
+export {
+  TaskRulingAdded,
+  CheckedReview,
+  TaskReviewChecked,
+} from "./task-ruling-events.ts"
 
 /** The task review's events; see task-review-events.ts. */
 export {
@@ -218,9 +221,9 @@ export type ProjectEvent = typeof ProjectEvent.Type
  * A position in a project log: the number of events written so far. An
  * empty log is at 0; the first event is written at 1.
  */
-export const LogPosition = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)).pipe(
-  Schema.brand("LogPosition"),
-)
+export const LogPosition = Schema.Int.check(
+  Schema.isGreaterThanOrEqualTo(0),
+).pipe(Schema.brand("LogPosition"))
 /** A log position; see {@link LogPosition}. */
 export type LogPosition = typeof LogPosition.Type
 

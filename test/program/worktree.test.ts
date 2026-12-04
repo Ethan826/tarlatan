@@ -9,29 +9,52 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs"
 import { decodeWorktreeList } from "../../src/format/worktree-list.ts"
 import { listWorktreesWith } from "../../src/runtime/worktree.ts"
 import type { WorktreeCreated } from "../../src/domain/events.ts"
-import { PathUnreadable, WorktreeCheckFailed, WorktreeConditions } from "../../src/domain/worktree.ts"
+import {
+  PathUnreadable,
+  WorktreeCheckFailed,
+  WorktreeConditions,
+} from "../../src/domain/worktree.ts"
 import type { WorktreeCondition } from "../../src/domain/worktree.ts"
 import { worktreeProgram } from "../../src/program/worktree.ts"
-import { cleanRun, emptyHome, git, repositoryMillis, withRepo, withUnsearchable } from "../runtime/git-repo.ts"
+import {
+  cleanRun,
+  emptyHome,
+  git,
+  repositoryMillis,
+  withRepo,
+  withUnsearchable,
+} from "../runtime/git-repo.ts"
 
 /** The production entry points over this file's empty home. */
 const { createWorktree, identifyWorktree } = worktreeProgram(emptyHome)
 
 const createdAt = (owner: string, path: string) =>
-  createWorktree({ ownerCheckout: owner, path, name: "t", start: Option.none() })
+  createWorktree({
+    ownerCheckout: owner,
+    path,
+    name: "t",
+    start: Option.none(),
+  })
 
-const created = (dir: string, owner: string) => createdAt(owner, `${dir}/worktree`)
+const created = (dir: string, owner: string) =>
+  createdAt(owner, `${dir}/worktree`)
 
 /** The recorded path's entry in a fresh `-z` listing, read from the common directory. */
 const listedEntry = (worktree: WorktreeCreated) =>
   Effect.map(listWorktreesWith(cleanRun)(worktree.commonDir), (text) =>
-    Result.map(decodeWorktreeList(text), (entries) => entries.find((entry) => entry.path === worktree.path)),
+    Result.map(decodeWorktreeList(text), (entries) =>
+      entries.find((entry) => entry.path === worktree.path),
+    ),
   )
 
 const failedWith =
   (worktree: WorktreeCreated) =>
   (...failed: [WorktreeCondition, ...Array<WorktreeCondition>]) =>
-    new WorktreeCheckFailed({ path: worktree.path, branch: worktree.branch, failed })
+    new WorktreeCheckFailed({
+      path: worktree.path,
+      branch: worktree.branch,
+      failed,
+    })
 
 const passesForCreated = (dir: string, owner: string) =>
   Effect.gen(function* () {
@@ -141,37 +164,82 @@ const reportsUnreadableDirectory = (dir: string, owner: string) =>
   Effect.gen(function* () {
     mkdirSync(`${dir}/locked`)
     const worktree = yield* createdAt(owner, `${dir}/locked/worktree`)
-    const refused = yield* withUnsearchable(`${dir}/locked`, Effect.flip(identifyWorktree(worktree)))
-    expect(Option.map(unreadable(refused), (failure) => failure.path)).toEqual(Option.some(worktree.path))
-    expect(Option.map(unreadable(refused), (failure) => failure.reason)).toEqual(
-      Option.some(expect.stringContaining("EACCES")),
+    const refused = yield* withUnsearchable(
+      `${dir}/locked`,
+      Effect.flip(identifyWorktree(worktree)),
     )
+    expect(Option.map(unreadable(refused), (failure) => failure.path)).toEqual(
+      Option.some(worktree.path),
+    )
+    expect(
+      Option.map(unreadable(refused), (failure) => failure.reason),
+    ).toEqual(Option.some(expect.stringContaining("EACCES")))
   })
 
 describe("identifyWorktree (startup check)", () => {
-  it.effect("passes for the created worktree", () => withRepo(passesForCreated), repositoryMillis)
+  it.effect(
+    "passes for the created worktree",
+    () => withRepo(passesForCreated),
+    repositoryMillis,
+  )
 
-  it.effect("reports an unlocked worktree", () => withRepo(reportsUnlocked), repositoryMillis)
+  it.effect(
+    "reports an unlocked worktree",
+    () => withRepo(reportsUnlocked),
+    repositoryMillis,
+  )
 
-  it.effect("reports a worktree switched to a different branch", () => withRepo(reportsOtherBranch), repositoryMillis)
+  it.effect(
+    "reports a worktree switched to a different branch",
+    () => withRepo(reportsOtherBranch),
+    repositoryMillis,
+  )
 
-  it.effect("reports a detached worktree as not on the branch", () => withRepo(reportsDetached), repositoryMillis)
+  it.effect(
+    "reports a detached worktree as not on the branch",
+    () => withRepo(reportsDetached),
+    repositoryMillis,
+  )
 
-  it.effect("reports a missing path after the owner retires the worktree", () => withRepo(reportsRetired), repositoryMillis)
+  it.effect(
+    "reports a missing path after the owner retires the worktree",
+    () => withRepo(reportsRetired),
+    repositoryMillis,
+  )
 
-  it.effect("passes for a worktree whose path contains a newline", () => withRepo(passesWithNewlineInPath), repositoryMillis)
+  it.effect(
+    "passes for a worktree whose path contains a newline",
+    () => withRepo(passesWithNewlineInPath),
+    repositoryMillis,
+  )
 
-  it.effect("reports a deleted directory; the locked registration stays listed", () =>
-    withRepo(reportsDeletedDirectory), repositoryMillis)
+  it.effect(
+    "reports a deleted directory; the locked registration stays listed",
+    () => withRepo(reportsDeletedDirectory),
+    repositoryMillis,
+  )
 
-  it.effect("reports an unrelated directory at the path as the wrong identity", () =>
-    withRepo(reportsUnrelatedDirectory), repositoryMillis)
+  it.effect(
+    "reports an unrelated directory at the path as the wrong identity",
+    () => withRepo(reportsUnrelatedDirectory),
+    repositoryMillis,
+  )
 
-  it.effect("reports another repository at the path as the wrong identity", () =>
-    withRepo(reportsOtherRepository), repositoryMillis)
+  it.effect(
+    "reports another repository at the path as the wrong identity",
+    () => withRepo(reportsOtherRepository),
+    repositoryMillis,
+  )
 
-  it.effect("reports a file at the path as no directory present", () => withRepo(reportsFileAtPath), repositoryMillis)
+  it.effect(
+    "reports a file at the path as no directory present",
+    () => withRepo(reportsFileAtPath),
+    repositoryMillis,
+  )
 
-  it.effect("fails with PathUnreadable, not directory-present, under an unsearchable parent", () =>
-    withRepo(reportsUnreadableDirectory), repositoryMillis)
+  it.effect(
+    "fails with PathUnreadable, not directory-present, under an unsearchable parent",
+    () => withRepo(reportsUnreadableDirectory),
+    repositoryMillis,
+  )
 })

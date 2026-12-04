@@ -24,7 +24,11 @@ const threeByteStart = 0x800
 const fourByteStart = 0x10000
 
 /** The code points from which UTF-8 needs one more byte. */
-const longerFrom: ReadonlyArray<number> = [twoByteStart, threeByteStart, fourByteStart]
+const longerFrom: ReadonlyArray<number> = [
+  twoByteStart,
+  threeByteStart,
+  fourByteStart,
+]
 
 /**
  * The output's tail as printed (A9, design step 6, F7): the last
@@ -45,7 +49,9 @@ export const outputTail = (text: string): ReadonlyArray<string> =>
   )
 
 /** The lines of `text` without the empty one a final line break leaves. */
-const withoutFinalEmpty = (lines: Arr.NonEmptyReadonlyArray<string>): ReadonlyArray<string> =>
+const withoutFinalEmpty = (
+  lines: Arr.NonEmptyReadonlyArray<string>,
+): ReadonlyArray<string> =>
   String.isEmpty(Arr.lastNonEmpty(lines)) ? Arr.initNonEmpty(lines) : lines
 
 /**
@@ -64,40 +70,59 @@ const safeLine = (line: string): string => printable(line)
 const withinBytes =
   (budget: number) =>
   (lines: ReadonlyArray<string>): ReadonlyArray<string> => {
-    const costs = Arr.map(Arr.reverse(lines), (line) => byteLength(line) + lineOverheadBytes)
+    const costs = Arr.map(
+      Arr.reverse(lines),
+      (line) => byteLength(line) + lineOverheadBytes,
+    )
     const whole = countWithin(costs, budget)
     const kept = Arr.takeRight(lines, whole)
-    const left = budget - Number.sumAll(Arr.take(costs, whole)) - lineOverheadBytes
+    const left =
+      budget - Number.sumAll(Arr.take(costs, whole)) - lineOverheadBytes
     return pipe(
       Arr.get(lines, Arr.length(lines) - whole - 1),
       Option.map((line) => lastBytes(line, left)),
       Option.filter(String.isNonEmpty),
-      Option.match({ onNone: () => kept, onSome: (cut) => Arr.prepend(kept, cut) }),
+      Option.match({
+        onNone: () => kept,
+        onSome: (cut) => Arr.prepend(kept, cut),
+      }),
     )
   }
 
 /** The end of `line` that fits `budget` bytes of UTF-8, cut between characters; empty when none fits. */
 const lastBytes = (line: string, budget: number): string => {
   const characters = Arr.fromIterable(line)
-  const count = countWithin(Arr.map(Arr.reverse(characters), characterBytes), budget)
+  const count = countWithin(
+    Arr.map(Arr.reverse(characters), characterBytes),
+    budget,
+  )
   return Arr.join(Arr.takeRight(characters, count), "")
 }
 
 /** How many of `costs`, from the first, fit together within `budget`. */
 const countWithin = (costs: ReadonlyArray<number>, budget: number): number =>
-  Arr.length(Arr.takeWhile(Arr.drop(Arr.scan(costs, 0, addCost), 1), (total) => total <= budget))
+  Arr.length(
+    Arr.takeWhile(
+      Arr.drop(Arr.scan(costs, 0, addCost), 1),
+      (total) => total <= budget,
+    ),
+  )
 
 /** A running total plus one more cost. */
 const addCost = (total: number, cost: number): number => total + cost
 
 /** The bytes of `text` in UTF-8. */
-const byteLength = (text: string): number => Number.sumAll(Arr.map(Arr.fromIterable(text), characterBytes))
+const byteLength = (text: string): number =>
+  Number.sumAll(Arr.map(Arr.fromIterable(text), characterBytes))
 
 /** The bytes of one character in UTF-8: one, plus one for each start its code point reaches. */
 const characterBytes = (character: string): number =>
   pipe(
     String.codePointAt(0)(character),
-    Option.map((code) => 1 + Arr.length(Arr.filter(longerFrom, (start) => code >= start))),
+    Option.map(
+      (code) =>
+        1 + Arr.length(Arr.filter(longerFrom, (start) => code >= start)),
+    ),
     Option.getOrElse(() => 1),
   )
 

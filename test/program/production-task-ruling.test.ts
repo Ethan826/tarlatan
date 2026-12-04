@@ -14,7 +14,11 @@ import { Array as Arr, Effect, Option, Result, Schema } from "effect"
 import { existsSync, mkdirSync, writeFileSync } from "node:fs"
 import { TaskRulingAdded } from "../../src/domain/events.ts"
 import { OpId, TaskRulingId } from "../../src/domain/ids.ts"
-import { parseArguments, RecordTaskRuling, usage } from "../../src/facade/cli-arguments.ts"
+import {
+  parseArguments,
+  RecordTaskRuling,
+  usage,
+} from "../../src/facade/cli-arguments.ts"
 import {
   cli,
   endToEndMillis,
@@ -30,7 +34,12 @@ import {
 /** The exit status of a usage error. */
 const usageStatus = 2
 
-const rulingWords = (...rest: ReadonlyArray<string>) => ["task", "ruling", "add", ...rest]
+const rulingWords = (...rest: ReadonlyArray<string>) => [
+  "task",
+  "ruling",
+  "add",
+  ...rest,
+]
 
 const addedPastLedgerAndHome = () =>
   withLayout((layout) =>
@@ -38,9 +47,19 @@ const addedPastLedgerAndHome = () =>
       yield* succeeded(layout, ["worktree", "create"])
       writeFileSync(ledgerPath(layout), "not a database")
       writeFileSync(`${layout.state}/git-home/planted`, "x")
-      const refused = yield* cli(layout, ["session", "open", "--tranche", "t-1", "--task", layout.taskFile])
+      const refused = yield* cli(layout, [
+        "session",
+        "open",
+        "--tranche",
+        "t-1",
+        "--task",
+        layout.taskFile,
+      ])
       expect(failureTag(refused)).toBe("GitHomeRefused")
-      const run = yield* succeeded(layout, rulingWords("--task", layout.taskFile, "--text", "Keep it short."))
+      const run = yield* succeeded(
+        layout,
+        rulingWords("--task", layout.taskFile, "--text", "Keep it short."),
+      )
       expect(run.out.join("\n")).toContain('"_tag": "TaskRulingAdded"')
       expect(run.out.join("\n")).toContain('"rulingId": "T1"')
     }),
@@ -57,9 +76,17 @@ const untrimmedText = "  \n\tKeep it short.\n\n  Second line, indented.  \n\n"
 const textKeptExactly = () =>
   withLayout((layout) =>
     Effect.gen(function* () {
-      yield* succeeded(layout, rulingWords("--task", layout.taskFile, "--text", untrimmedText))
-      const added = Arr.filter(yield* loggedEvents(layout), Schema.is(TaskRulingAdded))
-      expect(Arr.map(added, (event) => [event.rulingId, event.text])).toEqual([[TaskRulingId.make("T1"), untrimmedText]])
+      yield* succeeded(
+        layout,
+        rulingWords("--task", layout.taskFile, "--text", untrimmedText),
+      )
+      const added = Arr.filter(
+        yield* loggedEvents(layout),
+        Schema.is(TaskRulingAdded),
+      )
+      expect(Arr.map(added, (event) => [event.rulingId, event.text])).toEqual([
+        [TaskRulingId.make("T1"), untrimmedText],
+      ])
     }),
   )
 
@@ -84,8 +111,12 @@ const usageRefusals = () =>
         [...task, ...text, "--settles"],
         [...task, ...text, "--note", "x"],
       ]
-      const runs = yield* Effect.forEach(malformed, (words) => cli(layout, rulingWords(...words)))
-      expect(Arr.map(runs, (run) => run.status)).toEqual(Arr.map(malformed, () => usageStatus))
+      const runs = yield* Effect.forEach(malformed, (words) =>
+        cli(layout, rulingWords(...words)),
+      )
+      expect(Arr.map(runs, (run) => run.status)).toEqual(
+        Arr.map(malformed, () => usageStatus),
+      )
       expect(existsSync(`${layout.state}/log.sqlite`)).toBe(false)
     }),
   )
@@ -98,7 +129,9 @@ const usageRefusals = () =>
 const bothLogs = (layout: Layout) =>
   Effect.gen(function* () {
     const events = yield* loggedEvents(layout)
-    const ledger = existsSync(ledgerPath(layout)) ? Option.some(yield* ledgerRowsAt(ledgerPath(layout))) : Option.none()
+    const ledger = existsSync(ledgerPath(layout))
+      ? Option.some(yield* ledgerRowsAt(ledgerPath(layout)))
+      : Option.none()
     return { events, ledger }
   })
 
@@ -118,7 +151,14 @@ const pathRefusals = () =>
       const refusals = [
         rulingWords("--task", `${layout.root}/missing.md`, "--text", "Rule."),
         rulingWords("--task", directory, "--text", "Rule."),
-        ["session", "open", "--tranche", "t-1", "--task", `${layout.root}/missing.md`],
+        [
+          "session",
+          "open",
+          "--tranche",
+          "t-1",
+          "--task",
+          `${layout.root}/missing.md`,
+        ],
         ["session", "open", "--tranche", "t-1", "--task", directory],
       ]
       yield* Effect.forEach(refusals, refusedAlone(layout), { discard: true })
@@ -130,20 +170,53 @@ const refusedAlone = (layout: Layout) => (words: ReadonlyArray<string>) =>
   Effect.gen(function* () {
     const before = yield* bothLogs(layout)
     const run = yield* cli(layout, words)
-    expect([words, run.status, failureTag(run)]).toEqual([words, 1, "NotARegularFile"])
+    expect([words, run.status, failureTag(run)]).toEqual([
+      words,
+      1,
+      "NotARegularFile",
+    ])
     expect(yield* bothLogs(layout)).toEqual(before)
   })
 
 describe("task ruling add through the CLI", () => {
-  it.effect("adds with a ledger that is not a database and a git home every git command refuses", addedPastLedgerAndHome, endToEndMillis)
-  it.effect("records a multiline text with surrounding whitespace exactly as given", textKeptExactly, endToEndMillis)
-  it.effect("exits 2 for each usage error, an empty text included, creating no log", usageRefusals, endToEndMillis)
-  it.effect("exits 1 for a missing path and a directory, as session open does, with both logs unchanged by each", pathRefusals, endToEndMillis)
+  it.effect(
+    "adds with a ledger that is not a database and a git home every git command refuses",
+    addedPastLedgerAndHome,
+    endToEndMillis,
+  )
+  it.effect(
+    "records a multiline text with surrounding whitespace exactly as given",
+    textKeptExactly,
+    endToEndMillis,
+  )
+  it.effect(
+    "exits 2 for each usage error, an empty text included, creating no log",
+    usageRefusals,
+    endToEndMillis,
+  )
+  it.effect(
+    "exits 1 for a missing path and a directory, as session open does, with both logs unchanged by each",
+    pathRefusals,
+    endToEndMillis,
+  )
 
   it("parses repeated --settles in order, a finding id holding a colon whole, and is listed in the usage", () => {
     const parsed = parseArguments([
-      "--config", "/c.json", "task", "ruling", "add", "--settles", "op-1:F2", "--task", "t.md", "--text", "Rule.",
-      "--settles", "op-1:R2:F1", "--supersedes", "T1",
+      "--config",
+      "/c.json",
+      "task",
+      "ruling",
+      "add",
+      "--settles",
+      "op-1:F2",
+      "--task",
+      "t.md",
+      "--text",
+      "Rule.",
+      "--settles",
+      "op-1:R2:F1",
+      "--supersedes",
+      "T1",
     ])
     expect(Result.map(parsed, (invocation) => invocation.command)).toEqual(
       Result.succeed(
@@ -158,6 +231,8 @@ describe("task ruling add through the CLI", () => {
         }),
       ),
     )
-    expect(usage).toContain("task ruling add --task <task file> --text <text> [--supersedes <rulingId>] [--settles <opId>:<findingId>]...")
+    expect(usage).toContain(
+      "task ruling add --task <task file> --text <text> [--supersedes <rulingId>] [--settles <opId>:<findingId>]...",
+    )
   })
 })

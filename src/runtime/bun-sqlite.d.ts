@@ -21,7 +21,10 @@ declare module "bun:sqlite" {
      * Opens `filename`. With `create` a missing file is created; with
      * `readonly` it is opened for reading only and never created.
      */
-    constructor(filename: string, options?: { readonly create?: boolean; readonly readonly?: boolean })
+    constructor(
+      filename: string,
+      options?: { readonly create?: boolean; readonly readonly?: boolean },
+    )
     /** Runs one or more SQL statements with no parameters. */
     exec(sql: string): void
     /** Prepares (and caches) a statement. */

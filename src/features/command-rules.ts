@@ -8,7 +8,11 @@
 import { Array as Arr, Match, Number as Num, Option, Schema } from "effect"
 import type { Client } from "../domain/clients.ts"
 import { type Hold, Quota } from "../domain/holds.ts"
-import { BackUpRequested, RetryRequested, type SnapshotKept } from "../domain/events.ts"
+import {
+  BackUpRequested,
+  RetryRequested,
+  type SnapshotKept,
+} from "../domain/events.ts"
 import type { OpId, Revision } from "../domain/ids.ts"
 import {
   type AddRuling,
@@ -74,11 +78,32 @@ import {
 
 /** The refusal reasons; see command-refusals.ts. */
 export {
-  LockNotHeld, WrongState, WorktreeCheckFailed, PinMismatch, HeldBy, ReportsNotIntact, NotAttested,
-  SnapshotRefused, TreeChanged, CorrectionsExhausted, CorrectionsRemain, RoundsLimitUnsafe, NotIncomplete, WrongGrant, AlreadyAttested,
-  HeadMoved, RulingUnknown, RulingSuperseded, FindingNotRecorded, FindingOverruledAlready, ReviewNotAwaited, RestoreHeld,
+  LockNotHeld,
+  WrongState,
+  WorktreeCheckFailed,
+  PinMismatch,
+  HeldBy,
+  ReportsNotIntact,
+  NotAttested,
+  SnapshotRefused,
+  TreeChanged,
+  CorrectionsExhausted,
+  CorrectionsRemain,
+  RoundsLimitUnsafe,
+  NotIncomplete,
+  WrongGrant,
+  AlreadyAttested,
+  HeadMoved,
+  RulingUnknown,
+  RulingSuperseded,
+  FindingNotRecorded,
+  FindingOverruledAlready,
+  ReviewNotAwaited,
+  RestoreHeld,
   NoKeptStart,
-  NotABackUpTarget, NoKeptTree, Refusal,
+  NotABackUpTarget,
+  NoKeptTree,
+  Refusal,
 } from "./command-refusals.ts"
 
 /**
@@ -112,7 +137,9 @@ export const correctionLimit = (session: OpenSession): number =>
  * the saturated result is exact.
  */
 const roundsGrantedIn = (session: OpenSession): number =>
-  saturated(Arr.reduce(session.roundsGranted, 0, (sum, granted) => sum + granted.count))
+  saturated(
+    Arr.reduce(session.roundsGranted, 0, (sum, granted) => sum + granted.count),
+  )
 
 /** `n`, or `Number.MAX_SAFE_INTEGER` if `n` is larger. */
 const saturated = (n: number): number => Num.min(n, Number.MAX_SAFE_INTEGER)
@@ -167,7 +194,10 @@ export class Refused extends Schema.TaggedClass<Refused>()("Refused", {
 }) {}
 
 /** One prerequisite: the reasons it fails for, none when it holds. */
-type Rule = (state: SessionState, checks: CommandChecks) => ReadonlyArray<Refusal>
+type Rule = (
+  state: SessionState,
+  checks: CommandChecks,
+) => ReadonlyArray<Refusal>
 
 /**
  * Decides `command` in `state` with `checks`, by the plan's matrix:
@@ -217,30 +247,101 @@ export const allowed = (
   state: SessionState,
   checks: CommandChecks,
 ): Allowed | Refused =>
-  Arr.match(Arr.flatMap(rulesFor(command), (rule) => rule(state, checks)), {
-    onEmpty: () => new Allowed({ waiverStep: isLaunch(command) && quotaHeld(checks) }),
-    onNonEmpty: (reasons) => new Refused({ reasons }),
-  })
+  Arr.match(
+    Arr.flatMap(rulesFor(command), (rule) => rule(state, checks)),
+    {
+      onEmpty: () =>
+        new Allowed({ waiverStep: isLaunch(command) && quotaHeld(checks) }),
+      onNonEmpty: (reasons) => new Refused({ reasons }),
+    },
+  )
 
 /** The prerequisites of one command, in the order they are reported. */
 const rulesFor = (command: SessionCommand): ReadonlyArray<Rule> =>
   Match.value(command).pipe(
     Match.tag("Status", () => []),
-    Match.tag("SessionOpen", () => [lock, heldFor(command), stateIs(noneOpen), worktree, noNonQuotaHold]),
-    Match.tag("Implement", () => [lock, heldFor(command), stateIs(Schema.is(OpenNoAttempt)), ...launch]),
-    Match.tag("Review", () => [lock, heldFor(command), stateIs(reviewable), ...launch, ...handoff, reviewSnapshot]),
+    Match.tag("SessionOpen", () => [
+      lock,
+      heldFor(command),
+      stateIs(noneOpen),
+      worktree,
+      noNonQuotaHold,
+    ]),
+    Match.tag("Implement", () => [
+      lock,
+      heldFor(command),
+      stateIs(Schema.is(OpenNoAttempt)),
+      ...launch,
+    ]),
+    Match.tag("Review", () => [
+      lock,
+      heldFor(command),
+      stateIs(reviewable),
+      ...launch,
+      ...handoff,
+      reviewSnapshot,
+    ]),
     Match.tag("Correct", () => [
-      lock, heldFor(command), stateIs(awaitsCorrection), correctionsLeft, ...launch, ...handoff, onReviewedTree,
+      lock,
+      heldFor(command),
+      stateIs(awaitsCorrection),
+      correctionsLeft,
+      ...launch,
+      ...handoff,
+      onReviewedTree,
     ]),
     Match.tag("Reject", () => [lock, heldFor(command), stateIs(awaitsUsable)]),
-    Match.tag("StepEnded", (ended) => [lock, heldFor(command), attestable(ended)]),
-    Match.tag("SessionClose", (close) => [lock, heldFor(command), ...closeRules(close)]),
-    Match.tag("AddRuling", (add) => [lock, heldFor(command), stateIs(openWithoutIncomplete), supersedable(add)]),
-    Match.tag("Overrule", (overrule) => [lock, heldFor(command), stateIs(awaitsCorrection), overrulable(overrule)]),
-    Match.tag("GrantRounds", (grant) => [lock, heldFor(command), stateIs(openWithoutIncomplete), exactLimit(grant)]),
-    Match.tag("Retry", () => [lock, heldFor(command), stateIs(retriable), attest, worktree, startKept]),
-    Match.tag("BackUp", (backUp) => [inTurn([lock, ...backUpBeforeWorktree(backUp), worktree, treeKept(backUp)])]),
-    Match.tag("TaskReview", () => [lock, heldFor(command), worktree, pin, noNonQuotaHold]),
+    Match.tag("StepEnded", (ended) => [
+      lock,
+      heldFor(command),
+      attestable(ended),
+    ]),
+    Match.tag("SessionClose", (close) => [
+      lock,
+      heldFor(command),
+      ...closeRules(close),
+    ]),
+    Match.tag("AddRuling", (add) => [
+      lock,
+      heldFor(command),
+      stateIs(openWithoutIncomplete),
+      supersedable(add),
+    ]),
+    Match.tag("Overrule", (overrule) => [
+      lock,
+      heldFor(command),
+      stateIs(awaitsCorrection),
+      overrulable(overrule),
+    ]),
+    Match.tag("GrantRounds", (grant) => [
+      lock,
+      heldFor(command),
+      stateIs(openWithoutIncomplete),
+      exactLimit(grant),
+    ]),
+    Match.tag("Retry", () => [
+      lock,
+      heldFor(command),
+      stateIs(retriable),
+      attest,
+      worktree,
+      startKept,
+    ]),
+    Match.tag("BackUp", (backUp) => [
+      inTurn([
+        lock,
+        ...backUpBeforeWorktree(backUp),
+        worktree,
+        treeKept(backUp),
+      ]),
+    ]),
+    Match.tag("TaskReview", () => [
+      lock,
+      heldFor(command),
+      worktree,
+      pin,
+      noNonQuotaHold,
+    ]),
     Match.tag("AddTaskRuling", () => [lock, heldFor(command)]),
     Match.exhaustive,
   )
@@ -273,7 +374,9 @@ export const logRefusals = (
   checks: CommandChecks,
 ): ReadonlyArray<Refusal> =>
   Match.value(command).pipe(
-    Match.tag("BackUp", (backUp) => inTurn(backUpBeforeWorktree(backUp))(state, checks)),
+    Match.tag("BackUp", (backUp) =>
+      inTurn(backUpBeforeWorktree(backUp))(state, checks),
+    ),
     Match.orElse(() => noRefusal),
   )
 
@@ -286,7 +389,9 @@ export const logRefusals = (
 const inTurn =
   (rules: ReadonlyArray<Rule>): Rule =>
   (state, checks) =>
-    Arr.reduce(rules, noRefusal, (found, rule) => (Arr.isReadonlyArrayNonEmpty(found) ? found : rule(state, checks)))
+    Arr.reduce(rules, noRefusal, (found, rule) =>
+      Arr.isReadonlyArrayNonEmpty(found) ? found : rule(state, checks),
+    )
 
 /** No reason to refuse: where {@link inTurn} starts. */
 const noRefusal: ReadonlyArray<Refusal> = []
@@ -295,7 +400,8 @@ const noRefusal: ReadonlyArray<Refusal> = []
 const sameTarget = (one: BackUpTarget, other: BackUpTarget): boolean =>
   Match.valueTags(one, {
     BackUpToOpen: () => Schema.is(BackUpToOpen)(other),
-    BackUpToAttempt: (to) => Schema.is(BackUpToAttempt)(other) && other.opId === to.opId,
+    BackUpToAttempt: (to) =>
+      Schema.is(BackUpToAttempt)(other) && other.opId === to.opId,
   })
 
 /**
@@ -310,7 +416,9 @@ const isBackUpTarget =
     Option.match(openSessionOf(state), {
       onNone: () => [],
       onSome: (session) =>
-        Arr.some(session.backUpTargets, (target) => sameTarget(target, backUp.target))
+        Arr.some(session.backUpTargets, (target) =>
+          sameTarget(target, backUp.target),
+        )
           ? []
           : [new NotABackUpTarget({ target: backUp.target })],
     })
@@ -323,7 +431,9 @@ const isBackUpTarget =
 const treeKept =
   (backUp: BackUp): Rule =>
   (_state, checks) =>
-    Option.isSome(checks.keptTarget) ? [] : [new NoKeptTree({ target: backUp.target })]
+    Option.isSome(checks.keptTarget)
+      ? []
+      : [new NoKeptTree({ target: backUp.target })]
 
 /**
  * The held request a rerun of `backUp` may run under (dogfood-8c owner
@@ -338,10 +448,12 @@ const sameBackUp =
     request.keepCount === backUp.keepCount
 
 /** Whether a held request is a retry's. */
-const isRetryRequest = (request: RestoreRequest): boolean => Schema.is(RetryRequested)(request)
+const isRetryRequest = (request: RestoreRequest): boolean =>
+  Schema.is(RetryRequested)(request)
 
 /** Whether a held request is a back-up's. */
-const isBackUpRequest = (request: RestoreRequest): boolean => Schema.is(BackUpRequested)(request)
+const isBackUpRequest = (request: RestoreRequest): boolean =>
+  Schema.is(BackUpRequested)(request)
 
 /** Accepts every held request: `status` is never held. */
 const anyRequest = (): boolean => true
@@ -356,7 +468,9 @@ const noRequest = (): boolean => false
  * `back-up` only one with the same target and `keepCount` (dogfood-8c
  * owner ruling 7); none for every other command.
  */
-const holdExemption = (command: SessionCommand): ((request: RestoreRequest) => boolean) =>
+const holdExemption = (
+  command: SessionCommand,
+): ((request: RestoreRequest) => boolean) =>
   Match.value(command).pipe(
     Match.tag("Status", () => anyRequest),
     Match.tag("Retry", () => isRetryRequest),
@@ -366,7 +480,9 @@ const holdExemption = (command: SessionCommand): ((request: RestoreRequest) => b
   )
 
 /** The held request a close may run under: a retry's for `--interrupted`, a back-up's for `--abandoned`. */
-const closeExemption = (close: SessionClose): ((request: RestoreRequest) => boolean) =>
+const closeExemption = (
+  close: SessionClose,
+): ((request: RestoreRequest) => boolean) =>
   Match.value(close.how).pipe(
     Match.when(CloseKinds.Interrupted, () => isRetryRequest),
     Match.when(CloseKinds.Abandoned, () => isBackUpRequest),
@@ -386,15 +502,26 @@ const heldFor =
  * the log alone, so Program asks it before any observation that could
  * fail first (owner finding F1).
  */
-export const holdRefusals = (command: SessionCommand, state: SessionState): ReadonlyArray<RestoreHeld> =>
-  heldRefusals(state, holdExemption(command))
+export const holdRefusals = (
+  command: SessionCommand,
+  state: SessionState,
+): ReadonlyArray<RestoreHeld> => heldRefusals(state, holdExemption(command))
 
 /** The `RestoreHeld` of the request holding the open session, unless `exempt` accepts it. */
-const heldRefusals = (state: SessionState, exempt: (request: RestoreRequest) => boolean): ReadonlyArray<RestoreHeld> =>
-  Option.match(Option.flatMap(openSessionOf(state), (session) => session.heldRestore), {
-    onNone: () => [],
-    onSome: (held) => (exempt(held.request) ? [] : [new RestoreHeld({ request: held.request })]),
-  })
+const heldRefusals = (
+  state: SessionState,
+  exempt: (request: RestoreRequest) => boolean,
+): ReadonlyArray<RestoreHeld> =>
+  Option.match(
+    Option.flatMap(openSessionOf(state), (session) => session.heldRestore),
+    {
+      onNone: () => [],
+      onSome: (held) =>
+        exempt(held.request)
+          ? []
+          : [new RestoreHeld({ request: held.request })],
+    },
+  )
 
 /**
  * The refusal of a command outside {@link SessionCommand} while a restore
@@ -403,18 +530,24 @@ const heldRefusals = (state: SessionState, exempt: (request: RestoreRequest) => 
  * holds the session or none is open. `worktree create` asks it, so that
  * it names the hold rather than the worktree already recorded.
  */
-export const restoreHeld = (state: SessionState): ReadonlyArray<RestoreHeld> => heldRefusals(state, noRequest)
+export const restoreHeld = (state: SessionState): ReadonlyArray<RestoreHeld> =>
+  heldRefusals(state, noRequest)
 
 /**
  * The one ended attempt `retry` withdraws: in `Interrupted` with exactly
  * one incomplete attempt, which therefore has the owner's
  * `StepEndedByOwner`; none in any other state.
  */
-export const retriedAttempt = (state: SessionState): Option.Option<SessionAttempt> =>
-  Schema.is(Interrupted)(state) && Arr.length(state.incomplete) === 1 ? Arr.head(state.incomplete) : Option.none()
+export const retriedAttempt = (
+  state: SessionState,
+): Option.Option<SessionAttempt> =>
+  Schema.is(Interrupted)(state) && Arr.length(state.incomplete) === 1
+    ? Arr.head(state.incomplete)
+    : Option.none()
 
 /** `retry` runs in `Interrupted` with exactly one ended attempt (dogfood-8b owner ruling 7). */
-const retriable = (state: SessionState): boolean => Option.isSome(retriedAttempt(state))
+const retriable = (state: SessionState): boolean =>
+  Option.isSome(retriedAttempt(state))
 
 /**
  * `retry` needs the ended attempt's start tree kept by ref, as the log's
@@ -425,7 +558,10 @@ const retriable = (state: SessionState): boolean => Option.isSome(retriedAttempt
 const startKept: Rule = (state, checks) =>
   Option.match(retriedAttempt(state), {
     onNone: () => [],
-    onSome: (attempt) => (Option.isSome(checks.keptStart) ? [] : [new NoKeptStart({ opId: attempt.intent.opId })]),
+    onSome: (attempt) =>
+      Option.isSome(checks.keptStart)
+        ? []
+        : [new NoKeptStart({ opId: attempt.intent.opId })],
   })
 
 /**
@@ -433,7 +569,8 @@ const startKept: Rule = (state, checks) =>
  * review that asked for changes once one of its findings is overruled
  * (v0.2.0 design, "Closing after overrules").
  */
-const reviewable = (state: SessionState): boolean => awaitsReview(state) || awaitsReReview(state)
+const reviewable = (state: SessionState): boolean =>
+  awaitsReview(state) || awaitsReReview(state)
 
 /**
  * The snapshot `review` needs: one that passes the raw checks after an
@@ -441,7 +578,9 @@ const reviewable = (state: SessionState): boolean => awaitsReview(state) || awai
  * overrule, since nothing was edited in between.
  */
 const reviewSnapshot: Rule = (state, checks) =>
-  awaitsReReview(state) ? onReviewedTree(state, checks) : snapshotPasses(state, checks)
+  awaitsReReview(state)
+    ? onReviewedTree(state, checks)
+    : snapshotPasses(state, checks)
 
 /**
  * `ruling add --supersedes`: the ruling it names was recorded in this
@@ -456,7 +595,10 @@ const supersedable =
       onSome: ([session, rulingId]) =>
         Option.match(rulingOf(session, rulingId), {
           onNone: () => [new RulingUnknown({ rulingId })],
-          onSome: (ruling) => (Option.isSome(ruling.supersededBy) ? [new RulingSuperseded({ rulingId })] : []),
+          onSome: (ruling) =>
+            Option.isSome(ruling.supersededBy)
+              ? [new RulingSuperseded({ rulingId })]
+              : [],
         }),
     })
 
@@ -472,14 +614,27 @@ const overrulable =
   (overrule: Overrule): Rule =>
   (state) =>
     Schema.is(AwaitingHandoff)(state) && awaitsCorrection(state)
-      ? Option.match(Option.filter(overrule.reviewOpId, (named) => named !== state.opId), {
-          onNone: () => findingRefusals(state.session, state.opId, overrule.findingId),
-          onSome: (named) => [new ReviewNotAwaited({ reviewOpId: named, awaitedOpId: state.opId })],
-        })
+      ? Option.match(
+          Option.filter(overrule.reviewOpId, (named) => named !== state.opId),
+          {
+            onNone: () =>
+              findingRefusals(state.session, state.opId, overrule.findingId),
+            onSome: (named) => [
+              new ReviewNotAwaited({
+                reviewOpId: named,
+                awaitedOpId: state.opId,
+              }),
+            ],
+          },
+        )
       : []
 
 /** Why finding `findingId` of review `reviewOpId` may not be overruled; none when it may. */
-const findingRefusals = (session: OpenSession, reviewOpId: OpId, findingId: string): ReadonlyArray<Refusal> =>
+const findingRefusals = (
+  session: OpenSession,
+  reviewOpId: OpId,
+  findingId: string,
+): ReadonlyArray<Refusal> =>
   Option.isNone(recordedFinding(session, reviewOpId, findingId))
     ? [new FindingNotRecorded({ findingId })]
     : isOverruled(session, reviewOpId, findingId)
@@ -501,7 +656,12 @@ const exactLimit =
       onNone: () => [],
       onSome: (session) =>
         grant.count > Number.MAX_SAFE_INTEGER - correctionLimit(session)
-          ? [new RoundsLimitUnsafe({ granted: roundsGrantedIn(session), count: grant.count })]
+          ? [
+              new RoundsLimitUnsafe({
+                granted: roundsGrantedIn(session),
+                count: grant.count,
+              }),
+            ]
           : [],
     })
 
@@ -522,8 +682,16 @@ const closeRules = (close: SessionClose): ReadonlyArray<Rule> =>
   Match.value(close.how).pipe(
     Match.when(CloseKinds.Abandoned, () => [stateIs(openWithoutIncomplete)]),
     Match.when(CloseKinds.Interrupted, () => [stateIs(Schema.is(Interrupted))]),
-    Match.when(CloseKinds.Finished, () => [stateIs(awaitsClose), attest, headOnBase, onReviewedTree]),
-    Match.when(CloseKinds.Unconverged, () => [stateIs(awaitsUnconverged), correctionsReached]),
+    Match.when(CloseKinds.Finished, () => [
+      stateIs(awaitsClose),
+      attest,
+      headOnBase,
+      onReviewedTree,
+    ]),
+    Match.when(CloseKinds.Unconverged, () => [
+      stateIs(awaitsUnconverged),
+      correctionsReached,
+    ]),
     Match.exhaustive,
   )
 
@@ -536,30 +704,55 @@ const isLaunch = (command: SessionCommand): boolean =>
 
 /** Whether a quota hold of the launched provider is in place. */
 const quotaHeld = (checks: CommandChecks): boolean =>
-  Arr.some(checks.holds, (hold) => Schema.is(Quota)(hold) && blocks(hold, checks.provider))
+  Arr.some(
+    checks.holds,
+    (hold) => Schema.is(Quota)(hold) && blocks(hold, checks.provider),
+  )
 
 /** A rule that holds when `fact` does, and otherwise refuses with `reason`. */
 const requires =
-  (fact: (checks: CommandChecks) => boolean, reason: (checks: CommandChecks) => Refusal): Rule =>
-  (_state, checks) => (fact(checks) ? [] : [reason(checks)])
+  (
+    fact: (checks: CommandChecks) => boolean,
+    reason: (checks: CommandChecks) => Refusal,
+  ): Rule =>
+  (_state, checks) =>
+    fact(checks) ? [] : [reason(checks)]
 
-const lock = requires((checks) => checks.lockHeld, () => new LockNotHeld())
-const worktree = requires((checks) => checks.worktreeCheckPassed, () => new WorktreeCheckFailed())
+const lock = requires(
+  (checks) => checks.lockHeld,
+  () => new LockNotHeld(),
+)
+const worktree = requires(
+  (checks) => checks.worktreeCheckPassed,
+  () => new WorktreeCheckFailed(),
+)
 const pin = requires(
   (checks) => checks.pinMatches,
   (checks) => new PinMismatch({ provider: checks.provider }),
 )
-const reports = requires((checks) => checks.reportsIntact, () => new ReportsNotIntact())
-const attest = requires((checks) => checks.attested, () => new NotAttested())
+const reports = requires(
+  (checks) => checks.reportsIntact,
+  () => new ReportsNotIntact(),
+)
+const attest = requires(
+  (checks) => checks.attested,
+  () => new NotAttested(),
+)
 
 /** Refuses with each hold that is not a quota hold. */
 const noNonQuotaHold: Rule = (_state, checks) =>
-  Arr.map(Arr.filter(checks.holds, (hold) => !Schema.is(Quota)(hold)), heldBy)
+  Arr.map(
+    Arr.filter(checks.holds, (hold) => !Schema.is(Quota)(hold)),
+    heldBy,
+  )
 
 /** Refuses with each hold that blocks the provider, except its own quota hold. */
 const launchHolds: Rule = (_state, checks) =>
   Arr.map(
-    Arr.filter(checks.holds, (hold) => blocks(hold, checks.provider) && !Schema.is(Quota)(hold)),
+    Arr.filter(
+      checks.holds,
+      (hold) => blocks(hold, checks.provider) && !Schema.is(Quota)(hold),
+    ),
     heldBy,
   )
 
@@ -571,7 +764,8 @@ const heldBy = (hold: Hold): Refusal => new HeldBy({ hold })
  * ruling of 2026-11-23): the launches and `close --finished` use it, the
  * owner's exits never do. See `movedHead`.
  */
-const headOnBase: Rule = (state, checks) => Option.toArray(movedHead(state, checks.head))
+const headOnBase: Rule = (state, checks) =>
+  Option.toArray(movedHead(state, checks.head))
 
 /** What every launch needs besides the lock and the state. */
 const launch: ReadonlyArray<Rule> = [worktree, headOnBase, pin, launchHolds]
@@ -582,14 +776,18 @@ const handoff: ReadonlyArray<Rule> = [reports, attest]
 /** Refuses with the state unless `accepts` it. */
 const stateIs =
   (accepts: (state: SessionState) => boolean): Rule =>
-  (state) => (accepts(state) ? [] : [new WrongState({ state })])
+  (state) =>
+    accepts(state) ? [] : [new WrongState({ state })]
 
 /** Refuses once the session has used its corrections, up to its {@link correctionLimit}. */
 const correctionsLeft: Rule = (state) =>
   Option.match(Option.filter(openSessionOf(state), usedEveryCorrection), {
     onNone: () => [],
     onSome: (session) => [
-      new CorrectionsExhausted({ corrections: session.corrections, limit: correctionLimit(session) }),
+      new CorrectionsExhausted({
+        corrections: session.corrections,
+        limit: correctionLimit(session),
+      }),
     ],
   })
 
@@ -599,12 +797,21 @@ const correctionsLeft: Rule = (state) =>
  * open, where the state rule alone refuses.
  */
 const correctionsReached: Rule = (state) =>
-  Option.match(Option.filter(openSessionOf(state), (session) => !usedEveryCorrection(session)), {
-    onNone: () => [],
-    onSome: (session) => [
-      new CorrectionsRemain({ corrections: session.corrections, limit: correctionLimit(session) }),
-    ],
-  })
+  Option.match(
+    Option.filter(
+      openSessionOf(state),
+      (session) => !usedEveryCorrection(session),
+    ),
+    {
+      onNone: () => [],
+      onSome: (session) => [
+        new CorrectionsRemain({
+          corrections: session.corrections,
+          limit: correctionLimit(session),
+        }),
+      ],
+    },
+  )
 
 /** Whether the session launched its last allowed correction, counting its grants. */
 const usedEveryCorrection = (session: OpenSession): boolean =>
@@ -624,12 +831,20 @@ const onReviewedTree: Rule = (state, checks) =>
   Option.match(openSessionOf(state), {
     onNone: () => [],
     onSome: (session) =>
-      Option.match(Option.filter(checks.snapshot, (snapshot) => snapshot.passedRawChecks), {
-        onNone: () => [new SnapshotRefused()],
-        onSome: (snapshot) => sameTree(session.reviewedTree, snapshot.tree),
-      }),
+      Option.match(
+        Option.filter(checks.snapshot, (snapshot) => snapshot.passedRawChecks),
+        {
+          onNone: () => [new SnapshotRefused()],
+          onSome: (snapshot) => sameTree(session.reviewedTree, snapshot.tree),
+        },
+      ),
   })
 
 /** Refuses when `current` is not the reviewed tree. */
-const sameTree = (reviewed: Option.Option<Revision>, current: Revision): ReadonlyArray<Refusal> =>
-  Option.contains(reviewed, current) ? [] : [new TreeChanged({ reviewed, current })]
+const sameTree = (
+  reviewed: Option.Option<Revision>,
+  current: Revision,
+): ReadonlyArray<Refusal> =>
+  Option.contains(reviewed, current)
+    ? []
+    : [new TreeChanged({ reviewed, current })]

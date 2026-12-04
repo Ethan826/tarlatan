@@ -21,8 +21,19 @@ import {
   StepRetried,
 } from "../../src/domain/events.ts"
 import type { OpId, Revision } from "../../src/domain/ids.ts"
-import { KeptAtEnd, KeptAtOpen, KeptAtStart, type KeptPoint } from "../../src/domain/kept-snapshots.ts"
-import { ChangesRequested, Crashed, type StepOutcome, Success, Unclassified } from "../../src/domain/outcomes.ts"
+import {
+  KeptAtEnd,
+  KeptAtOpen,
+  KeptAtStart,
+  type KeptPoint,
+} from "../../src/domain/kept-snapshots.ts"
+import {
+  ChangesRequested,
+  Crashed,
+  type StepOutcome,
+  Success,
+  Unclassified,
+} from "../../src/domain/outcomes.ts"
 import { type Role, Roles } from "../../src/domain/roles.ts"
 import type { HeldRestore, HeldResult } from "../../src/domain/session-state.ts"
 import { maxCorrections } from "../../src/features/command-rules.ts"
@@ -113,7 +124,8 @@ export const Coverage = {
   RetryCompleted: "a retry that restored",
   CorrectionRetried: "a retry of a correction that restored",
   RetryRerun: "the rerun of a held retry",
-  BackUpKeptCorrection: "a back-up keeping the count of a correction it superseded",
+  BackUpKeptCorrection:
+    "a back-up keeping the count of a correction it superseded",
   BackUpRefundedCorrection: "a back-up refunding a correction it superseded",
   BackUpRerun: "the rerun of a held back-up",
 } as const
@@ -166,74 +178,106 @@ export const Weights = {
 } as const
 
 /** The state's kind as the model sees it. */
-export type ModelKind = "Interrupted" | "Rejected" | "OpenNoAttempt" | "AwaitingHandoff"
+export type ModelKind =
+  "Interrupted" | "Rejected" | "OpenNoAttempt" | "AwaitingHandoff"
 
 /** The attempt n of the model. */
-const attemptN = (model: Model, n: number): Option.Option<ModelAttempt> => Arr.findFirst(model.attempts, (a) => a.n === n)
+const attemptN = (model: Model, n: number): Option.Option<ModelAttempt> =>
+  Arr.findFirst(model.attempts, (a) => a.n === n)
 
 /** The model's attempt whose opId is `id`. */
 const attemptWith = (model: Model, id: OpId): Option.Option<ModelAttempt> =>
   Arr.findFirst(model.attempts, (a) => opId(a.n) === id)
 
 /** Replaces attempt n with `change` applied. */
-const changed = (model: Model, n: number, change: (a: ModelAttempt) => ModelAttempt): ReadonlyArray<ModelAttempt> =>
+const changed = (
+  model: Model,
+  n: number,
+  change: (a: ModelAttempt) => ModelAttempt,
+): ReadonlyArray<ModelAttempt> =>
   Arr.map(model.attempts, (a) => (a.n === n ? change(a) : a))
 
 /** Whether the attempt finished. */
 const isDone = (a: ModelAttempt): boolean => Option.isSome(a.outcome)
 
 /** Whether the attempt runs or was ended by the owner, and was not withdrawn. */
-const isPending = (a: ModelAttempt): boolean => Option.isNone(a.outcome) && !a.withdrawn
+const isPending = (a: ModelAttempt): boolean =>
+  Option.isNone(a.outcome) && !a.withdrawn
 
 /** Whether the attempt is a correction. */
 const isCorrection = (a: ModelAttempt): boolean => a.role === Roles.Corrector
 
 /** The chain of parents from `point` back to the open, oldest first. */
-export const chainOf = (model: Model, point: Option.Option<number>): ReadonlyArray<number> =>
+export const chainOf = (
+  model: Model,
+  point: Option.Option<number>,
+): ReadonlyArray<number> =>
   Option.match(point, {
     onNone: () => [],
-    onSome: (n) => Arr.append(chainOf(model, Option.flatMap(attemptN(model, n), (a) => a.parent)), n),
+    onSome: (n) =>
+      Arr.append(
+        chainOf(
+          model,
+          Option.flatMap(attemptN(model, n), (a) => a.parent),
+        ),
+        n,
+      ),
   })
 
 /** The current line: the chain from the position. */
-export const modelCurrent = (model: Model): ReadonlyArray<number> => chainOf(model, model.position)
+export const modelCurrent = (model: Model): ReadonlyArray<number> =>
+  chainOf(model, model.position)
 
 /** The finished attempts off the current line, in launch order. */
 export const modelSuperseded = (model: Model): ReadonlyArray<number> =>
   Arr.map(
-    Arr.filter(model.attempts, (a) => isDone(a) && !Arr.contains(modelCurrent(model), a.n)),
+    Arr.filter(
+      model.attempts,
+      (a) => isDone(a) && !Arr.contains(modelCurrent(model), a.n),
+    ),
     (a) => a.n,
   )
 
 /** The withdrawn attempts, in launch order. */
 export const modelWithdrawn = (model: Model): ReadonlyArray<number> =>
-  Arr.map(Arr.filter(model.attempts, (a) => a.withdrawn), (a) => a.n)
+  Arr.map(
+    Arr.filter(model.attempts, (a) => a.withdrawn),
+    (a) => a.n,
+  )
 
 /** The attempt that runs or was ended, if any. */
-const pending = (model: Model): Option.Option<ModelAttempt> => Arr.findFirst(model.attempts, isPending)
+const pending = (model: Model): Option.Option<ModelAttempt> =>
+  Arr.findFirst(model.attempts, isPending)
 
 /** Whether a finished attempt is usable: any success, or a review asking for changes. */
 const isUsable = (a: ModelAttempt): boolean =>
   Option.exists(
     a.outcome,
-    (outcome) => Schema.is(Success)(outcome) || (a.role === Roles.Reviewer && Schema.is(ChangesRequested)(outcome)),
+    (outcome) =>
+      Schema.is(Success)(outcome) ||
+      (a.role === Roles.Reviewer && Schema.is(ChangesRequested)(outcome)),
   )
 
 /** Whether the attempt is a review that asked for changes. */
 const askedForChanges = (a: ModelAttempt): boolean =>
-  a.role === Roles.Reviewer && Option.exists(a.outcome, Schema.is(ChangesRequested))
+  a.role === Roles.Reviewer &&
+  Option.exists(a.outcome, Schema.is(ChangesRequested))
 
 /** The back-up targets: the open, then the usable attempts on the current line, oldest first. */
 export const modelTargets = (model: Model): ReadonlyArray<BackUpTarget> => [
   toOpen,
   ...Arr.map(
-    Arr.filter(modelCurrent(model), (n) => Option.exists(attemptN(model, n), isUsable)),
+    Arr.filter(modelCurrent(model), (n) =>
+      Option.exists(attemptN(model, n), isUsable),
+    ),
     toAttempt,
   ),
 ]
 
 /** The state's kind and the attempt awaited, as the model sees them. */
-export const modelState = (model: Model): { readonly kind: ModelKind; readonly awaited: Option.Option<number> } =>
+export const modelState = (
+  model: Model,
+): { readonly kind: ModelKind; readonly awaited: Option.Option<number> } =>
   Option.isSome(pending(model))
     ? { kind: "Interrupted", awaited: Option.none() }
     : model.rejected
@@ -249,18 +293,32 @@ const logged = (model: Model, events: ReadonlyArray<ProjectEvent>): Model => ({
 })
 
 /** The latest `SnapshotKept` in `events` whose point `isPoint` accepts. */
-const lastKept = (events: ReadonlyArray<ProjectEvent>, isPoint: (point: KeptPoint) => boolean) =>
-  Arr.findLast(Arr.filter(events, Schema.is(SnapshotKept)), (kept) => isPoint(kept.point))
+const lastKept = (
+  events: ReadonlyArray<ProjectEvent>,
+  isPoint: (point: KeptPoint) => boolean,
+) =>
+  Arr.findLast(Arr.filter(events, Schema.is(SnapshotKept)), (kept) =>
+    isPoint(kept.point),
+  )
 
 /**
  * The `SnapshotKept(KeptAtStart)` of attempt `id` in `events`, read from
  * the log as the test's own lookup, apart from Program's.
  */
-export const keptStartIn = (events: ReadonlyArray<ProjectEvent>, id: OpId): Option.Option<SnapshotKept> =>
-  lastKept(events, (point) => Schema.is(KeptAtStart)(point) && point.opId === id)
+export const keptStartIn = (
+  events: ReadonlyArray<ProjectEvent>,
+  id: OpId,
+): Option.Option<SnapshotKept> =>
+  lastKept(
+    events,
+    (point) => Schema.is(KeptAtStart)(point) && point.opId === id,
+  )
 
 /** The `SnapshotKept(KeptAtEnd)` of attempt `id` in `events`, read from the log as {@link keptStartIn} is. */
-export const keptEndIn = (events: ReadonlyArray<ProjectEvent>, id: OpId): Option.Option<SnapshotKept> =>
+export const keptEndIn = (
+  events: ReadonlyArray<ProjectEvent>,
+  id: OpId,
+): Option.Option<SnapshotKept> =>
   lastKept(events, (point) => Schema.is(KeptAtEnd)(point) && point.opId === id)
 
 /**
@@ -268,10 +326,16 @@ export const keptEndIn = (events: ReadonlyArray<ProjectEvent>, id: OpId): Option
  * (dogfood-8c owner ruling 5): the open tree, a review's start (the tree
  * it was given), or another attempt's end tree.
  */
-export const keptForTarget = (model: Model, target: BackUpTarget): Option.Option<SnapshotKept> =>
+export const keptForTarget = (
+  model: Model,
+  target: BackUpTarget,
+): Option.Option<SnapshotKept> =>
   Schema.is(BackUpToOpen)(target)
     ? lastKept(model.events, Schema.is(KeptAtOpen))
-    : Option.exists(attemptWith(model, target.opId), (a) => a.role === Roles.Reviewer)
+    : Option.exists(
+          attemptWith(model, target.opId),
+          (a) => a.role === Roles.Reviewer,
+        )
       ? keptStartIn(model.events, target.opId)
       : keptEndIn(model.events, target.opId)
 
@@ -298,7 +362,13 @@ const launch = (model: Model, role: Role, ending: Ending): Model => {
   const n = Arr.length(model.attempts) + 1
   const start = model.worktree
   const reviewed = role === Roles.Reviewer ? Option.some(start) : model.reviewed
-  const startEvents = admittedLaunch(n, role, model.position, Arr.length(model.counted), start)
+  const startEvents = admittedLaunch(
+    n,
+    role,
+    model.position,
+    Arr.length(model.counted),
+    start,
+  )
   const end = attemptEndTree(n, role, start)
   const started: Model = {
     ...model,
@@ -311,14 +381,24 @@ const launch = (model: Model, role: Role, ending: Ending): Model => {
       reviewedBefore: model.reviewed,
       reviewedAt: Option.none(),
     }),
-    counted: role === Roles.Corrector ? Arr.append(model.counted, n) : model.counted,
+    counted:
+      role === Roles.Corrector ? Arr.append(model.counted, n) : model.counted,
     reviewed,
   }
   return Option.match(ending.outcome, {
-    onNone: () => logged(started, Arr.appendAll(startEvents, endedByTheOwner(n))),
+    onNone: () =>
+      logged(started, Arr.appendAll(startEvents, endedByTheOwner(n))),
     onSome: (outcome) => ({
-      ...logged(started, [...startEvents, ...ended(n, role, outcome), keptAtEnd(n, end)]),
-      attempts: changed(started, n, (a) => ({ ...a, outcome: Option.some(outcome), reviewedAt: reviewed })),
+      ...logged(started, [
+        ...startEvents,
+        ...ended(n, role, outcome),
+        keptAtEnd(n, end),
+      ]),
+      attempts: changed(started, n, (a) => ({
+        ...a,
+        outcome: Option.some(outcome),
+        reviewedAt: reviewed,
+      })),
       position: Option.some(n),
       worktree: end,
     }),
@@ -329,8 +409,17 @@ const launch = (model: Model, role: Role, ending: Ending): Model => {
 type RestoreEnding = "complete" | "incomplete" | "unverified" | "crash"
 
 /** The endings of a first request; a rerun always appends a result. */
-const firstEndings: ReadonlyArray<RestoreEnding> = ["complete", "incomplete", "unverified", "crash"]
-const rerunEndings: ReadonlyArray<RestoreEnding> = ["complete", "incomplete", "unverified"]
+const firstEndings: ReadonlyArray<RestoreEnding> = [
+  "complete",
+  "incomplete",
+  "unverified",
+  "crash",
+]
+const rerunEndings: ReadonlyArray<RestoreEnding> = [
+  "complete",
+  "incomplete",
+  "unverified",
+]
 
 /** The weight of a restore's ending. */
 const restoreWeight = (ending: RestoreEnding): number =>
@@ -339,12 +428,23 @@ const restoreWeight = (ending: RestoreEnding): number =>
 /** The held request with `last` as its last result. */
 const heldWith = (model: Model, last: HeldResult): Model => ({
   ...model,
-  held: Option.map(model.held, (held) => ({ ...held, last: Option.some(last) })),
+  held: Option.map(model.held, (held) => ({
+    ...held,
+    last: Option.some(last),
+  })),
 })
 
 /** The model with `request` appended and held, unless a request is held already (a rerun). */
-const requested = (model: Model, request: RetryRequested | BackUpRequested): Model =>
-  Option.isSome(model.held) ? model : { ...logged(model, [request]), held: Option.some({ request, last: Option.none() }) }
+const requested = (
+  model: Model,
+  request: RetryRequested | BackUpRequested,
+): Model =>
+  Option.isSome(model.held)
+    ? model
+    : {
+        ...logged(model, [request]),
+        held: Option.some({ request, last: Option.none() }),
+      }
 
 /** The owner's note on a retry. */
 const retryNote = "Run it again."
@@ -353,7 +453,10 @@ const retryNote = "Run it again."
 const backUpNote = "Back up."
 
 /** The retry request of attempt `a`, carrying its kept start tree; none when its start was not kept. */
-const retryRequestOf = (model: Model, a: ModelAttempt): Option.Option<RetryRequested> =>
+const retryRequestOf = (
+  model: Model,
+  a: ModelAttempt,
+): Option.Option<RetryRequested> =>
   Option.map(
     keptStartIn(model.events, opId(a.n)),
     (kept) =>
@@ -371,10 +474,18 @@ const retryRequestOf = (model: Model, a: ModelAttempt): Option.Option<RetryReque
  * then its result; a completed one puts the attempt's kept start tree back
  * in the work tree.
  */
-const retry = (model: Model, request: RetryRequested, n: number, ending: RestoreEnding): Model => {
+const retry = (
+  model: Model,
+  request: RetryRequested,
+  n: number,
+  ending: RestoreEnding,
+): Model => {
   const asked = requested(model, request)
   return ending === "complete"
-    ? { ...withdrawn(logged(asked, [stepRetried(n)]), n), worktree: request.tree }
+    ? {
+        ...withdrawn(logged(asked, [stepRetried(n)]), n),
+        worktree: request.tree,
+      }
     : ending === "incomplete"
       ? heldWith(logged(asked, [retryIncomplete(n)]), retryIncomplete(n))
       : ending === "unverified"
@@ -397,7 +508,11 @@ const withdrawn = (model: Model, n: number): Model =>
   })
 
 /** The back-up request to `target`, carrying its kept tree; none when that tree was not kept. */
-const backUpRequestOf = (model: Model, target: BackUpTarget, keepCount: boolean): Option.Option<BackUpRequested> =>
+const backUpRequestOf = (
+  model: Model,
+  target: BackUpTarget,
+  keepCount: boolean,
+): Option.Option<BackUpRequested> =>
   Option.map(
     keptForTarget(model, target),
     (kept) =>
@@ -415,30 +530,54 @@ const backUpRequestOf = (model: Model, target: BackUpTarget, keepCount: boolean)
  * The back-up by `request`: the request unless one is held, then its
  * result; a completed one puts the target's kept tree back in the work tree.
  */
-const backUpTo = (model: Model, request: BackUpRequested, ending: RestoreEnding): Model => {
+const backUpTo = (
+  model: Model,
+  request: BackUpRequested,
+  ending: RestoreEnding,
+): Model => {
   const asked = requested(model, request)
   return ending === "complete"
-    ? { ...movedTo(logged(asked, [backedUp(request.target)]), request.target, request.keepCount), worktree: request.tree }
+    ? {
+        ...movedTo(
+          logged(asked, [backedUp(request.target)]),
+          request.target,
+          request.keepCount,
+        ),
+        worktree: request.tree,
+      }
     : ending === "incomplete"
-      ? heldWith(logged(asked, [backUpIncomplete(request.target)]), backUpIncomplete(request.target))
+      ? heldWith(
+          logged(asked, [backUpIncomplete(request.target)]),
+          backUpIncomplete(request.target),
+        )
       : ending === "unverified"
-        ? heldWith(logged(asked, [backUpUnverified(request.target)]), backUpUnverified(request.target))
+        ? heldWith(
+            logged(asked, [backUpUnverified(request.target)]),
+            backUpUnverified(request.target),
+          )
         : asked
 }
 
 /** The model's point a back-up target names. */
 const pointOf = (model: Model, target: BackUpTarget): Option.Option<number> =>
-  Schema.is(BackUpToOpen)(target) ? Option.none() : Option.map(attemptWith(model, target.opId), (a) => a.n)
+  Schema.is(BackUpToOpen)(target)
+    ? Option.none()
+    : Option.map(attemptWith(model, target.opId), (a) => a.n)
 
 /** The attempts on the current line after `target`, which a back-up to it supersedes. */
-const supersededBy = (model: Model, target: BackUpTarget): ReadonlyArray<number> => {
+const supersededBy = (
+  model: Model,
+  target: BackUpTarget,
+): ReadonlyArray<number> => {
   const stays = chainOf(model, pointOf(model, target))
   return Arr.filter(modelCurrent(model), (n) => !Arr.contains(stays, n))
 }
 
 /** Whether a back-up to `target` supersedes a correction. */
 const supersedesCorrection = (model: Model, target: BackUpTarget): boolean =>
-  Arr.some(supersededBy(model, target), (n) => Option.exists(attemptN(model, n), isCorrection))
+  Arr.some(supersededBy(model, target), (n) =>
+    Option.exists(attemptN(model, n), isCorrection),
+  )
 
 /**
  * `BackedUp`: the attempts on the current line after the target are
@@ -446,15 +585,23 @@ const supersedesCorrection = (model: Model, target: BackUpTarget): boolean =>
  * The position moves to the target, the rejection clears, and the
  * reviewed tree is the one the model had when the target finished.
  */
-const movedTo = (model: Model, target: BackUpTarget, keepCount: boolean): Model => {
+const movedTo = (
+  model: Model,
+  target: BackUpTarget,
+  keepCount: boolean,
+): Model => {
   const point = pointOf(model, target)
   const superseded = supersededBy(model, target)
   return {
     ...model,
     position: point,
     rejected: false,
-    counted: keepCount ? model.counted : Arr.filter(model.counted, (c) => !Arr.contains(superseded, c)),
-    reviewed: Option.flatMap(point, (n) => Option.flatMap(attemptN(model, n), (a) => a.reviewedAt)),
+    counted: keepCount
+      ? model.counted
+      : Arr.filter(model.counted, (c) => !Arr.contains(superseded, c)),
+    reviewed: Option.flatMap(point, (n) =>
+      Option.flatMap(attemptN(model, n), (a) => a.reviewedAt),
+    ),
     held: Option.none(),
   }
 }
@@ -464,13 +611,19 @@ const endings = (role: Role): ReadonlyArray<Ending> =>
   role === Roles.Reviewer
     ? [
         { outcome: Option.some(new Success()), weight: Weights.reviewClean },
-        { outcome: Option.some(new ChangesRequested()), weight: Weights.changesAsked },
+        {
+          outcome: Option.some(new ChangesRequested()),
+          weight: Weights.changesAsked,
+        },
         { outcome: Option.some(new Unclassified()), weight: Weights.unusable },
         { outcome: Option.none(), weight: Weights.endedByOwner },
       ]
     : [
         { outcome: Option.some(new Success()), weight: Weights.success },
-        { outcome: Option.some(new Crashed({ signal: "SIGKILL" })), weight: Weights.unusable },
+        {
+          outcome: Option.some(new Crashed({ signal: "SIGKILL" })),
+          weight: Weights.unusable,
+        },
         { outcome: Option.none(), weight: Weights.endedByOwner },
       ]
 
@@ -501,7 +654,10 @@ const launches = (role: Role): ReadonlyArray<ModelAction> =>
   }))
 
 /** What a retry of `a` ending with `ending` covers, besides its rerun. */
-const retryCovers = (a: ModelAttempt, ending: RestoreEnding): ReadonlyArray<Covered> =>
+const retryCovers = (
+  a: ModelAttempt,
+  ending: RestoreEnding,
+): ReadonlyArray<Covered> =>
   ending !== "complete"
     ? []
     : isCorrection(a)
@@ -509,15 +665,30 @@ const retryCovers = (a: ModelAttempt, ending: RestoreEnding): ReadonlyArray<Cove
       : [Coverage.RetryCompleted]
 
 /** What a back-up by `request` ending with `ending` covers in `model`, besides its rerun. */
-const backUpCovers = (model: Model, request: BackUpRequested, ending: RestoreEnding): ReadonlyArray<Covered> =>
+const backUpCovers = (
+  model: Model,
+  request: BackUpRequested,
+  ending: RestoreEnding,
+): ReadonlyArray<Covered> =>
   ending === "complete" && supersedesCorrection(model, request.target)
-    ? [request.keepCount ? Coverage.BackUpKeptCorrection : Coverage.BackUpRefundedCorrection]
+    ? [
+        request.keepCount
+          ? Coverage.BackUpKeptCorrection
+          : Coverage.BackUpRefundedCorrection,
+      ]
     : []
 
 /** The retry of `a` by `request` ending with `ending`, first or `rerun`. */
-const retryAction = (a: ModelAttempt, request: RetryRequested, ending: RestoreEnding, rerun: boolean): ModelAction => ({
+const retryAction = (
+  a: ModelAttempt,
+  request: RetryRequested,
+  ending: RestoreEnding,
+  rerun: boolean,
+): ModelAction => ({
   name: `${rerun ? "retry again" : "retry"} of ${opId(a.n)}: ${ending}`,
-  covers: rerun ? [Coverage.RetryRerun, ...retryCovers(a, ending)] : retryCovers(a, ending),
+  covers: rerun
+    ? [Coverage.RetryRerun, ...retryCovers(a, ending)]
+    : retryCovers(a, ending),
   weight: restoreWeight(ending),
   retried: Option.some(a.n),
   backedUp: Option.none(),
@@ -525,13 +696,24 @@ const retryAction = (a: ModelAttempt, request: RetryRequested, ending: RestoreEn
 })
 
 /** The name of a back-up action. */
-const backUpName = (request: BackUpRequested, ending: RestoreEnding, rerun: boolean) => {
-  const target = Schema.is(BackUpToOpen)(request.target) ? "open" : request.target.opId
+const backUpName = (
+  request: BackUpRequested,
+  ending: RestoreEnding,
+  rerun: boolean,
+) => {
+  const target = Schema.is(BackUpToOpen)(request.target)
+    ? "open"
+    : request.target.opId
   return `${rerun ? "back-up again" : "back-up"} to ${target}${request.keepCount ? " keeping" : ""}: ${ending}`
 }
 
 /** The back-up by `request` ending with `ending` in `model`, first or `rerun`. */
-const backUpAction = (model: Model, request: BackUpRequested, ending: RestoreEnding, rerun: boolean): ModelAction => ({
+const backUpAction = (
+  model: Model,
+  request: BackUpRequested,
+  ending: RestoreEnding,
+  rerun: boolean,
+): ModelAction => ({
   name: backUpName(request, ending, rerun),
   covers: rerun
     ? [Coverage.BackUpRerun, ...backUpCovers(model, request, ending)]
@@ -543,34 +725,52 @@ const backUpAction = (model: Model, request: BackUpRequested, ending: RestoreEnd
 })
 
 /** The rerun of a held retry, which names the same request, with each ending. */
-const retryReruns = (model: Model, request: RetryRequested): ReadonlyArray<ModelAction> =>
+const retryReruns = (
+  model: Model,
+  request: RetryRequested,
+): ReadonlyArray<ModelAction> =>
   Option.match(attemptWith(model, request.endedOpId), {
     onNone: () => [],
-    onSome: (a) => Arr.map(rerunEndings, (ending) => retryAction(a, request, ending, true)),
+    onSome: (a) =>
+      Arr.map(rerunEndings, (ending) => retryAction(a, request, ending, true)),
   })
 
 /** The rerun of a held back-up, which names the same target and keep-count, with each ending. */
-const backUpReruns = (model: Model, request: BackUpRequested): ReadonlyArray<ModelAction> =>
+const backUpReruns = (
+  model: Model,
+  request: BackUpRequested,
+): ReadonlyArray<ModelAction> =>
   Arr.map(rerunEndings, (ending) => backUpAction(model, request, ending, true))
 
 /** The rerun of the held `request`. */
-const rerunsOf = (model: Model, request: RetryRequested | BackUpRequested): ReadonlyArray<ModelAction> =>
-  Schema.is(RetryRequested)(request) ? retryReruns(model, request) : backUpReruns(model, request)
+const rerunsOf = (
+  model: Model,
+  request: RetryRequested | BackUpRequested,
+): ReadonlyArray<ModelAction> =>
+  Schema.is(RetryRequested)(request)
+    ? retryReruns(model, request)
+    : backUpReruns(model, request)
 
 /** The first retry of the pending attempt `a`, with each ending; none when its start was not kept. */
 const retries = (model: Model, a: ModelAttempt): ReadonlyArray<ModelAction> =>
   Option.match(retryRequestOf(model, a), {
     onNone: () => [],
-    onSome: (request) => Arr.map(firstEndings, (ending) => retryAction(a, request, ending, false)),
+    onSome: (request) =>
+      Arr.map(firstEndings, (ending) => retryAction(a, request, ending, false)),
   })
 
 /** A group of `actions` with `weight`. */
-const group = (weight: number, actions: ReadonlyArray<ModelAction>): ActionGroup => ({ weight, actions })
+const group = (
+  weight: number,
+  actions: ReadonlyArray<ModelAction>,
+): ActionGroup => ({ weight, actions })
 
 /** The groups of the state's actions, before the empty ones are left out. */
 const groupsNow = (model: Model): ReadonlyArray<ActionGroup> =>
   Option.match(model.held, {
-    onSome: (held) => [group(Weights.restoreGroup, rerunsOf(model, held.request))],
+    onSome: (held) => [
+      group(Weights.restoreGroup, rerunsOf(model, held.request)),
+    ],
     onNone: () =>
       Option.match(pending(model), {
         onSome: (a) => [group(Weights.restoreGroup, retries(model, a))],
@@ -578,7 +778,12 @@ const groupsNow = (model: Model): ReadonlyArray<ActionGroup> =>
           group(Weights.launchGroup, launchesNow(model)),
           group(Weights.rejectGroup, rejectionsNow(model)),
           group(Weights.grantGroup, [grantAction]),
-          group(Weights.backUpGroup, Arr.flatMap(modelTargets(model), (target) => backUpsTo(model, target))),
+          group(
+            Weights.backUpGroup,
+            Arr.flatMap(modelTargets(model), (target) =>
+              backUpsTo(model, target),
+            ),
+          ),
         ],
       }),
   })
@@ -598,7 +803,9 @@ export const actionGroupsOf = (model: Model): ReadonlyArray<ActionGroup> =>
 
 /** The attempt awaiting its handoff, none when the state is rejected or at the open. */
 const awaitedAttempt = (model: Model): Option.Option<ModelAttempt> =>
-  model.rejected ? Option.none() : Option.flatMap(model.position, (n) => attemptN(model, n))
+  model.rejected
+    ? Option.none()
+    : Option.flatMap(model.position, (n) => attemptN(model, n))
 
 /**
  * The launches the state allows: an implementation from the open, a review
@@ -614,7 +821,10 @@ const launchesNow = (model: Model): ReadonlyArray<ModelAction> =>
       })
 
 /** The launches after the awaited attempt `a`. */
-const launchesAfter = (model: Model, a: ModelAttempt): ReadonlyArray<ModelAction> =>
+const launchesAfter = (
+  model: Model,
+  a: ModelAttempt,
+): ReadonlyArray<ModelAction> =>
   !isUsable(a)
     ? []
     : a.role !== Roles.Reviewer
@@ -628,7 +838,8 @@ const rejectionsNow = (model: Model): ReadonlyArray<ModelAction> =>
   Option.exists(awaitedAttempt(model), isUsable) ? [rejectAction] : []
 
 /** Whether a correction may still run: the corrections counted are below the limit. */
-const belowLimit = (model: Model): boolean => Arr.length(model.counted) < maxCorrections + model.grants
+const belowLimit = (model: Model): boolean =>
+  Arr.length(model.counted) < maxCorrections + model.grants
 
 /** `reject` of the attempt awaiting its handoff. */
 const rejectAction: ModelAction = {
@@ -645,14 +856,22 @@ const rejectAction: ModelAction = {
 }
 
 /** The first back-ups by `request`, with each ending. */
-const firstBackUps = (model: Model, request: BackUpRequested): ReadonlyArray<ModelAction> =>
+const firstBackUps = (
+  model: Model,
+  request: BackUpRequested,
+): ReadonlyArray<ModelAction> =>
   Arr.map(firstEndings, (ending) => backUpAction(model, request, ending, false))
 
 /** A back-up to `target` with and without keep-count, with each ending; none when its tree was not kept. */
-const backUpsTo = (model: Model, target: BackUpTarget): ReadonlyArray<ModelAction> =>
+const backUpsTo = (
+  model: Model,
+  target: BackUpTarget,
+): ReadonlyArray<ModelAction> =>
   Arr.flatMap([false, true], (keepCount) =>
     Option.getOrElse(
-      Option.map(backUpRequestOf(model, target, keepCount), (request) => firstBackUps(model, request)),
+      Option.map(backUpRequestOf(model, target, keepCount), (request) =>
+        firstBackUps(model, request),
+      ),
       () => [],
     ),
   )
@@ -664,7 +883,12 @@ const grantAction: ModelAction = {
   weight: 1,
   retried: Option.none(),
   backedUp: Option.none(),
-  apply: (m) => ({ ...logged(m, [new RoundsGranted({ sessionId, count: 1, note: "One more." })]), grants: m.grants + 1 }),
+  apply: (m) => ({
+    ...logged(m, [
+      new RoundsGranted({ sessionId, count: 1, note: "One more." }),
+    ]),
+    grants: m.grants + 1,
+  }),
 }
 
 /** The `StepRetried` the model's log ends with, if its last action withdrew an attempt. */

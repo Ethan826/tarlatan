@@ -19,7 +19,8 @@ import { emptyHome, git, gitWith, withRepo } from "../runtime/git-repo.ts"
 export const { createWorktree, identifyWorktree } = worktreeProgram(emptyHome)
 
 /** The pre-B11b runner: git with the test process's whole environment and no overrides. */
-export const inheritedGit: RunGit = (cwd, args) => startGit({ cwd, args, env: process.env })
+export const inheritedGit: RunGit = (cwd, args) =>
+  startGit({ cwd, args, env: process.env })
 
 /** The request every hazard test makes: `<dir>/worktree` on `tarlatan/t` from the owner's HEAD. */
 export const request = (owner: string, dir: string) => ({
@@ -36,7 +37,11 @@ export const request = (owner: string, dir: string) => ({
 export const addWith = (run: RunGit) => (dir: string, owner: string) =>
   Effect.gen(function* () {
     const base = Revision.make(yield* gitWith(run)(owner, "rev-parse", "HEAD"))
-    yield* addWorktreeWith(run)(owner, { branch: "tarlatan/t", path: `${dir}/worktree`, base })
+    yield* addWorktreeWith(run)(owner, {
+      branch: "tarlatan/t",
+      path: `${dir}/worktree`,
+      base,
+    })
   })
 
 /**
@@ -64,10 +69,16 @@ export const markerScript = (path: string, marker: string, rest = "") => {
 }
 
 /** A planted hazard: prepares the owner repository and returns its marker path. */
-export type Plant = (dir: string, owner: string) => Effect.Effect<string, unknown>
+export type Plant = (
+  dir: string,
+  owner: string,
+) => Effect.Effect<string, unknown>
 
 /** A command run against the planted repository. */
-export type Trigger = (dir: string, owner: string) => Effect.Effect<unknown, unknown>
+export type Trigger = (
+  dir: string,
+  owner: string,
+) => Effect.Effect<unknown, unknown>
 
 /** What a scenario observed: the trigger's exit and whether the marker was written. */
 export interface Observed {
@@ -76,15 +87,20 @@ export interface Observed {
 }
 
 /** A hazard planted and triggered in a fresh repository. */
-export type Scenario = (dir: string, owner: string) => Effect.Effect<Observed, unknown>
+export type Scenario = (
+  dir: string,
+  owner: string,
+) => Effect.Effect<Observed, unknown>
 
 /** Plants, runs the trigger, and reports the trigger's exit and whether the marker was written. */
-export const afterTrigger = (plant: Plant, trigger: Trigger): Scenario => (dir, owner) =>
-  Effect.gen(function* () {
-    const marker = yield* plant(dir, owner)
-    const exit = yield* Effect.exit(trigger(dir, owner))
-    return { exit, written: existsSync(marker) }
-  })
+export const afterTrigger =
+  (plant: Plant, trigger: Trigger): Scenario =>
+  (dir, owner) =>
+    Effect.gen(function* () {
+      const marker = yield* plant(dir, owner)
+      const exit = yield* Effect.exit(trigger(dir, owner))
+      return { exit, written: existsSync(marker) }
+    })
 
 export const assertDetected = (after: Observed) => {
   expect(after.written).toBe(true)

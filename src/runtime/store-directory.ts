@@ -30,10 +30,18 @@ const unknownReason = "unknown error"
  * (following a link), or the entry's kind, read without following a link.
  * Any other error is {@link StoreDirectoryUnreadable}. Never fails.
  */
-export const readStoreDirectory = (path: string): Effect.Effect<StoreDirectoryReading> =>
+export const readStoreDirectory = (
+  path: string,
+): Effect.Effect<StoreDirectoryReading> =>
   Effect.catch(
-    Effect.try({ try: (): StoreDirectoryReading => foundAt(path), catch: (cause) => cause }),
-    (cause) => (hasCode(cause, "ENOENT") ? absentAt(path) : Effect.succeed(unreadable(cause))),
+    Effect.try({
+      try: (): StoreDirectoryReading => foundAt(path),
+      catch: (cause) => cause,
+    }),
+    (cause) =>
+      hasCode(cause, "ENOENT")
+        ? absentAt(path)
+        : Effect.succeed(unreadable(cause)),
   )
 
 /**
@@ -45,7 +53,9 @@ export const readStoreDirectory = (path: string): Effect.Effect<StoreDirectoryRe
  * when `mkdir` succeeded and `chmod` failed, which no reading settles
  * (owner finding F3, dogfood-2).
  */
-export const createStoreDirectory = (path: string): Effect.Effect<void, StoreDirectoryCreationFailed> =>
+export const createStoreDirectory = (
+  path: string,
+): Effect.Effect<void, StoreDirectoryCreationFailed> =>
   Effect.andThen(
     Effect.try({
       try: () => {
@@ -57,14 +67,18 @@ export const createStoreDirectory = (path: string): Effect.Effect<void, StoreDir
       try: () => {
         chmodSync(path, privateMode)
       },
-      catch: (cause) => new StoreDirectoryModeUnset({ reason: reasonOf(cause) }),
+      catch: (cause) =>
+        new StoreDirectoryModeUnset({ reason: reasonOf(cause) }),
     }),
   )
 
 /** The entry at `path`, read without following a link; throws as `lstat` does. */
 const foundAt = (path: string): StoreDirectoryFound => {
   const entry = lstatSync(path)
-  return new StoreDirectoryFound({ link: entry.isSymbolicLink(), directory: entry.isDirectory() })
+  return new StoreDirectoryFound({
+    link: entry.isSymbolicLink(),
+    directory: entry.isDirectory(),
+  })
 }
 
 /**
@@ -75,7 +89,10 @@ const foundAt = (path: string): StoreDirectoryFound => {
 const absentAt = (path: string): Effect.Effect<StoreDirectoryReading> =>
   Effect.catch(
     Effect.try({
-      try: (): StoreDirectoryReading => new StoreDirectoryAbsent({ parentPresent: statSync(dirname(path)).isDirectory() }),
+      try: (): StoreDirectoryReading =>
+        new StoreDirectoryAbsent({
+          parentPresent: statSync(dirname(path)).isDirectory(),
+        }),
       catch: (cause) => cause,
     }),
     (cause) =>
@@ -87,11 +104,15 @@ const absentAt = (path: string): Effect.Effect<StoreDirectoryReading> =>
   )
 
 /** Whether a thrown value carries the error code `code`. */
-const hasCode = (cause: unknown, code: string): boolean => Predicate.hasProperty(cause, "code") && cause.code === code
+const hasCode = (cause: unknown, code: string): boolean =>
+  Predicate.hasProperty(cause, "code") && cause.code === code
 
 /** A thrown value as an unreadable path, with its message as the reason. */
-const unreadable = (cause: unknown) => new StoreDirectoryUnreadable({ reason: reasonOf(cause) })
+const unreadable = (cause: unknown) =>
+  new StoreDirectoryUnreadable({ reason: reasonOf(cause) })
 
 /** A thrown value's message, or {@link unknownReason} when it has none. */
 const reasonOf = (cause: unknown): string =>
-  Predicate.hasProperty(cause, "message") && Predicate.isString(cause.message) ? cause.message : unknownReason
+  Predicate.hasProperty(cause, "message") && Predicate.isString(cause.message)
+    ? cause.message
+    : unknownReason

@@ -3,7 +3,10 @@
 // check that refuses everything fails here too.
 import { describe, expect, it } from "@effect/vitest"
 import { Option, Result } from "effect"
-import { type TestCommandSpec, TestRefusalReasons } from "../../src/domain/test-runs.ts"
+import {
+  type TestCommandSpec,
+  TestRefusalReasons,
+} from "../../src/domain/test-runs.ts"
 import {
   checkEntryArguments,
   checkTestArguments,
@@ -26,7 +29,12 @@ const spec = (overrides: Partial<TestCommandSpec> = {}): TestCommandSpec => ({
 })
 
 /** The refusal's reason and argument, or "accepted". */
-const reasonOf = (result: Result.Result<unknown, { readonly reason: string; readonly argument: string }>) =>
+const reasonOf = (
+  result: Result.Result<
+    unknown,
+    { readonly reason: string; readonly argument: string }
+  >,
+) =>
   Result.match(result, {
     onSuccess: () => "accepted",
     onFailure: (refused) => `${refused.reason} ${refused.argument}`,
@@ -34,17 +42,24 @@ const reasonOf = (result: Result.Result<unknown, { readonly reason: string; read
 
 describe("the name and the count of files", () => {
   it("refuses an unknown name with the name", () => {
-    expect(reasonOf(checkTestArguments([spec()], "other", ["test/a.test.ts"]))).toBe(
-      `${TestRefusalReasons.UnknownCommand} other`,
-    )
+    expect(
+      reasonOf(checkTestArguments([spec()], "other", ["test/a.test.ts"])),
+    ).toBe(`${TestRefusalReasons.UnknownCommand} other`)
   })
 
   it("refuses no files", () => {
-    expect(reasonOf(checkTestArguments([spec()], "unit", []))).toBe(`${TestRefusalReasons.NoFiles} `)
+    expect(reasonOf(checkTestArguments([spec()], "unit", []))).toBe(
+      `${TestRefusalReasons.NoFiles} `,
+    )
   })
 
   it("refuses one file more than maxFiles, naming the first beyond", () => {
-    const files = ["test/a.test.ts", "test/b.test.ts", "test/c.test.ts", "test/d.test.ts"]
+    const files = [
+      "test/a.test.ts",
+      "test/b.test.ts",
+      "test/c.test.ts",
+      "test/d.test.ts",
+    ]
     expect(reasonOf(checkTestArguments([spec()], "unit", files))).toBe(
       `${TestRefusalReasons.TooManyFiles} test/d.test.ts`,
     )
@@ -58,38 +73,52 @@ describe("the name and the count of files", () => {
 })
 
 describe("plain paths (D1)", () => {
-  it.each(["a/../b", "./a", "a//b", "a/", "/a", "a b", "aé.test.ts", "", ".", "a/./b", "a\\b"])(
-    "refuses %j as not plain",
+  it.each([
+    "a/../b",
+    "./a",
+    "a//b",
+    "a/",
+    "/a",
+    "a b",
+    "aé.test.ts",
+    "",
+    ".",
+    "a/./b",
+    "a\\b",
+  ])("refuses %j as not plain", (path) => {
+    expect(isPlainTestPath(path)).toBe(false)
+    expect(
+      reasonOf(checkTestArguments([spec({ files: ["**"] })], "unit", [path])),
+    ).toBe(`${TestRefusalReasons.NotPlainPath} ${path}`)
+  })
+
+  it.each(["a.b.test.ts", "d-e.test.ts", "test/a_b/C9.test.ts", ".hidden"])(
+    "accepts %j as plain",
     (path) => {
-      expect(isPlainTestPath(path)).toBe(false)
-      expect(reasonOf(checkTestArguments([spec({ files: ["**"] })], "unit", [path]))).toBe(
-        `${TestRefusalReasons.NotPlainPath} ${path}`,
-      )
+      expect(isPlainTestPath(path)).toBe(true)
     },
   )
-
-  it.each(["a.b.test.ts", "d-e.test.ts", "test/a_b/C9.test.ts", ".hidden"])("accepts %j as plain", (path) => {
-    expect(isPlainTestPath(path)).toBe(true)
-  })
 })
 
 describe("a leading dash (F1)", () => {
   const topLevel = spec({ files: ["*.test.mjs"] })
 
   it("refuses --import=x.test.mjs against *.test.mjs as leading-dash, before the plain-path check", () => {
-    expect(reasonOf(checkTestArguments([topLevel], "unit", ["--import=x.test.mjs"]))).toBe(
-      `${TestRefusalReasons.LeadingDash} --import=x.test.mjs`,
-    )
+    expect(
+      reasonOf(checkTestArguments([topLevel], "unit", ["--import=x.test.mjs"])),
+    ).toBe(`${TestRefusalReasons.LeadingDash} --import=x.test.mjs`)
   })
 
   it("refuses -x.test.mjs, which is plain, as leading-dash", () => {
-    expect(reasonOf(checkTestArguments([topLevel], "unit", ["-x.test.mjs"]))).toBe(
-      `${TestRefusalReasons.LeadingDash} -x.test.mjs`,
-    )
+    expect(
+      reasonOf(checkTestArguments([topLevel], "unit", ["-x.test.mjs"])),
+    ).toBe(`${TestRefusalReasons.LeadingDash} -x.test.mjs`)
   })
 
   it("accepts test/-x.test.ts, whose dash begins a later component", () => {
-    expect(reasonOf(checkTestArguments([spec()], "unit", ["test/-x.test.ts"]))).toBe("accepted")
+    expect(
+      reasonOf(checkTestArguments([spec()], "unit", ["test/-x.test.ts"])),
+    ).toBe("accepted")
   })
 })
 
@@ -98,9 +127,11 @@ describe("pattern matching with picomatch (A12)", () => {
 
   it("does not match a dot-directory under **", () => {
     expect(matcher("test/.hidden/a.test.ts")).toBe(false)
-    expect(reasonOf(checkTestArguments([spec()], "unit", ["test/.hidden/a.test.ts"]))).toBe(
-      `${TestRefusalReasons.NoPatternMatch} test/.hidden/a.test.ts`,
-    )
+    expect(
+      reasonOf(
+        checkTestArguments([spec()], "unit", ["test/.hidden/a.test.ts"]),
+      ),
+    ).toBe(`${TestRefusalReasons.NoPatternMatch} test/.hidden/a.test.ts`)
   })
 
   it.each(["test/a/b/c/d.test.ts", "test/a.test.ts"])("matches %s", (path) => {
@@ -121,7 +152,11 @@ describe("pattern matching with picomatch (A12)", () => {
 describe("the entry's words (C8, D3)", () => {
   it("reads the launch path, the name and the files", () => {
     const entry = checkEntryArguments(["/l.json", "unit", "a", "b"])
-    expect(Result.isSuccess(entry) && entry.success).toEqual({ launchPath: "/l.json", name: "unit", files: ["a", "b"] })
+    expect(Result.isSuccess(entry) && entry.success).toEqual({
+      launchPath: "/l.json",
+      name: "unit",
+      files: ["a", "b"],
+    })
   })
 
   it.each([
@@ -129,15 +164,21 @@ describe("the entry's words (C8, D3)", () => {
     [["/l.json", "--config", "x"], "--config"],
     [["/l.json", "unit", "a", "-x"], "-x"],
   ])("refuses %j as extra-flag", (words, flag) => {
-    expect(reasonOf(checkEntryArguments(words))).toBe(`${TestRefusalReasons.ExtraFlag} ${flag}`)
+    expect(reasonOf(checkEntryArguments(words))).toBe(
+      `${TestRefusalReasons.ExtraFlag} ${flag}`,
+    )
   })
 
   it("accepts a launch path beginning with a dash, which only the launcher writes", () => {
-    expect(Result.isSuccess(checkEntryArguments(["-l.json", "unit"]))).toBe(true)
+    expect(Result.isSuccess(checkEntryArguments(["-l.json", "unit"]))).toBe(
+      true,
+    )
   })
 
   it.each([[[]], [["/l.json"]]])("refuses %j as no-arguments", (words) => {
-    expect(reasonOf(checkEntryArguments(words))).toBe(`${TestRefusalReasons.NoArguments} `)
+    expect(reasonOf(checkEntryArguments(words))).toBe(
+      `${TestRefusalReasons.NoArguments} `,
+    )
   })
 })
 
@@ -182,23 +223,39 @@ describe("the client's scratch area (ruling 10)", () => {
     "tl-test's script": "/Users/someone/release/src/facade/tl-test.ts",
   }
 
-  it.each(Object.keys(elsewhere))("refuses %s under /private/tmp/claude-501/", (role) => {
-    expect(clientScratchRole({ ...elsewhere, [role]: "/private/tmp/claude-501/x" })).toEqual(Option.some(role))
-  })
+  it.each(Object.keys(elsewhere))(
+    "refuses %s under /private/tmp/claude-501/",
+    (role) => {
+      expect(
+        clientScratchRole({
+          ...elsewhere,
+          [role]: "/private/tmp/claude-501/x",
+        }),
+      ).toEqual(Option.some(role))
+    },
+  )
 
   it("accepts paths elsewhere, /private/tmp/claudex/ among them", () => {
     expect(clientScratchRole(elsewhere)).toEqual(Option.none())
-    expect(clientScratchRole({ ...elsewhere, "the worktree": "/private/tmp/claudex/w" })).toEqual(Option.none())
+    expect(
+      clientScratchRole({
+        ...elsewhere,
+        "the worktree": "/private/tmp/claudex/w",
+      }),
+    ).toEqual(Option.none())
   })
 
   // Owner's ruling R1 (correction 3, F1): a case-insensitive volume names
   // the same area in any case; a prefix test with case kept passes these.
-  it.each(["/private/TMP/claude-501/x", "/PRIVATE/tmp/Claude-501/x", "/Private/Tmp/CLAUDE-501/x"])(
-    "refuses %s, the client's area in another case",
-    (path) => {
-      expect(clientScratchRole({ ...elsewhere, "the worktree": path })).toEqual(Option.some("the worktree"))
-    },
-  )
+  it.each([
+    "/private/TMP/claude-501/x",
+    "/PRIVATE/tmp/Claude-501/x",
+    "/Private/Tmp/CLAUDE-501/x",
+  ])("refuses %s, the client's area in another case", (path) => {
+    expect(clientScratchRole({ ...elsewhere, "the worktree": path })).toEqual(
+      Option.some("the worktree"),
+    )
+  })
 })
 
 describe("a pattern picomatch cannot compile (F3 of correction 2)", () => {
@@ -207,19 +264,28 @@ describe("a pattern picomatch cannot compile (F3 of correction 2)", () => {
   const tooLong = "a".repeat(65537)
 
   it("names the command of a pattern one character past picomatch's limit", () => {
-    const found = uncompilablePattern([spec(), spec({ name: "long", files: ["t/*.test.ts", tooLong] })])
+    const found = uncompilablePattern([
+      spec(),
+      spec({ name: "long", files: ["t/*.test.ts", tooLong] }),
+    ])
     expect(Option.isSome(found)).toBe(true)
-    expect(Option.getOrElse(found, () => "")).toMatch(/^a file pattern of long cannot be compiled \(.+\)$/)
+    expect(Option.getOrElse(found, () => "")).toMatch(
+      /^a file pattern of long cannot be compiled \(.+\)$/,
+    )
   })
 
   it("accepts a pattern of exactly picomatch's limit, and ordinary patterns", () => {
-    expect(uncompilablePattern([spec(), spec({ name: "long", files: [longest] })])).toEqual(Option.none())
+    expect(
+      uncompilablePattern([spec(), spec({ name: "long", files: [longest] })]),
+    ).toEqual(Option.none())
   })
 
   it("keeps the checks total: an uncompilable pattern matches nothing instead of throwing", () => {
-    expect(reasonOf(checkTestArguments([spec({ files: [tooLong] })], "unit", ["a.test.ts"]))).toBe(
-      `${TestRefusalReasons.NoPatternMatch} a.test.ts`,
-    )
+    expect(
+      reasonOf(
+        checkTestArguments([spec({ files: [tooLong] })], "unit", ["a.test.ts"]),
+      ),
+    ).toBe(`${TestRefusalReasons.NoPatternMatch} a.test.ts`)
     expect(compileTestPatterns([tooLong, "*.test.ts"])("a.test.ts")).toBe(true)
   })
 })

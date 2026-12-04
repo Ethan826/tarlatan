@@ -26,10 +26,22 @@ import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option } from "effect"
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { noAttributeAllowance } from "../../src/domain/attributes.ts"
-import { worktreeProgram, worktreeProgramWith } from "../../src/program/worktree.ts"
-import { startGit, type GitInvocation, type StartGit } from "../../src/runtime/git.ts"
+import {
+  worktreeProgram,
+  worktreeProgramWith,
+} from "../../src/program/worktree.ts"
+import {
+  startGit,
+  type GitInvocation,
+  type StartGit,
+} from "../../src/runtime/git.ts"
 import ts from "typescript"
-import { emptyHome, git, repositoryMillis, withRepo } from "../runtime/git-repo.ts"
+import {
+  emptyHome,
+  git,
+  repositoryMillis,
+  withRepo,
+} from "../runtime/git-repo.ts"
 
 /** The real process call, which first records each invocation in `calls`. */
 const recordingStart =
@@ -42,17 +54,27 @@ const recordingStart =
       startGit(invocation),
     )
 
-const overrides = ["-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false", "-c", "commit.gpgsign=false"]
+const overrides = [
+  "-c",
+  "core.hooksPath=/dev/null",
+  "-c",
+  "core.fsmonitor=false",
+  "-c",
+  "commit.gpgsign=false",
+]
 
 /** The command after the overrides, or the whole args when they do not start with them. */
 const command = (invocation: GitInvocation) =>
-  startsWithOverrides(invocation) ? invocation.args.slice(overrides.length) : invocation.args
+  startsWithOverrides(invocation)
+    ? invocation.args.slice(overrides.length)
+    : invocation.args
 
 const startsWithOverrides = (invocation: GitInvocation) =>
   overrides.every((each, index) => invocation.args[index] === each)
 
 /** Whether an invocation reads config: creation reads it in the owner's checkout, startup in the worktree. */
-const isConfigRead = (invocation: GitInvocation) => command(invocation)[0] === "config"
+const isConfigRead = (invocation: GitInvocation) =>
+  command(invocation)[0] === "config"
 
 const createdAndIdentified = (dir: string, owner: string) =>
   Effect.gen(function* () {
@@ -61,9 +83,17 @@ const createdAndIdentified = (dir: string, owner: string) =>
     yield* git(owner, "commit", "--quiet", "-m", "attributes")
     const blob = yield* git(owner, "rev-parse", "HEAD:.gitattributes")
     const calls: Array<GitInvocation> = []
-    const program = worktreeProgramWith(recordingStart(calls), noAttributeAllowance)(emptyHome)
+    const program = worktreeProgramWith(
+      recordingStart(calls),
+      noAttributeAllowance,
+    )(emptyHome)
     const path = `${dir}/worktree`
-    const created = yield* program.createWorktree({ ownerCheckout: owner, path, name: "t", start: Option.none() })
+    const created = yield* program.createWorktree({
+      ownerCheckout: owner,
+      path,
+      name: "t",
+      start: Option.none(),
+    })
     yield* program.identifyWorktree(created)
     const attributeReads = [
       ["ls-tree", "--full-tree", "-r", "-t", "-z", created.base],
@@ -76,7 +106,18 @@ const createdAndIdentified = (dir: string, owner: string) =>
       ["rev-parse", "--path-format=absolute", "--git-common-dir"],
       ...attributeReads,
       ["rev-parse", "--verify", "--quiet", "refs/heads/tarlatan/t"],
-      ["worktree", "add", "--lock", "--reason", "tarlatan", "-b", "tarlatan/t", "--", path, created.base],
+      [
+        "worktree",
+        "add",
+        "--lock",
+        "--reason",
+        "tarlatan",
+        "-b",
+        "tarlatan/t",
+        "--",
+        path,
+        created.base,
+      ],
       ["rev-parse", "--show-toplevel"],
       ["rev-parse", "--symbolic-full-name", "HEAD"],
       ["rev-parse", "--absolute-git-dir"],
@@ -86,7 +127,12 @@ const createdAndIdentified = (dir: string, owner: string) =>
       ["rev-parse", "--path-format=absolute", "--git-common-dir"],
       ...attributeReads,
     ])
-    expect(calls.filter(isConfigRead).map((each) => each.cwd)).toEqual([owner, owner, created.path, created.path])
+    expect(calls.filter(isConfigRead).map((each) => each.cwd)).toEqual([
+      owner,
+      owner,
+      created.path,
+      created.path,
+    ])
     expect(calls.filter((each) => !startsWithOverrides(each))).toEqual([])
     const clean = {
       PATH: "/usr/bin:/bin",
@@ -95,7 +141,12 @@ const createdAndIdentified = (dir: string, owner: string) =>
       GIT_CONFIG_GLOBAL: "/dev/null",
       GIT_ATTR_SOURCE: "4b825dc642cb6eb9a060e54bf8d69288fbe24904",
     }
-    const pinned = { ...clean, GIT_DIR: created.gitDir, GIT_WORK_TREE: created.path, GIT_COMMON_DIR: created.commonDir }
+    const pinned = {
+      ...clean,
+      GIT_DIR: created.gitDir,
+      GIT_WORK_TREE: created.path,
+      GIT_COMMON_DIR: created.commonDir,
+    }
     const unpinnedCount = calls.length - attributeReads.length
     expect(calls.map((each) => each.env)).toEqual([
       ...calls.slice(0, unpinnedCount).map(() => clean),
@@ -135,11 +186,23 @@ const filterEnvironment = (worktree: string) =>
 const productionMatchesFactory = (dir: string, owner: string) =>
   Effect.gen(function* () {
     const home = yield* plantEnvironmentProbe(dir, owner)
-    const request = (name: string) => ({ ownerCheckout: owner, path: `${dir}/${name}`, name, start: Option.none() })
-    const production = yield* worktreeProgram(home).createWorktree(request("production"))
-    const reference = yield* worktreeProgramWith(startGit, noAttributeAllowance)(home).createWorktree(request("reference"))
+    const request = (name: string) => ({
+      ownerCheckout: owner,
+      path: `${dir}/${name}`,
+      name,
+      start: Option.none(),
+    })
+    const production = yield* worktreeProgram(home).createWorktree(
+      request("production"),
+    )
+    const reference = yield* worktreeProgramWith(
+      startGit,
+      noAttributeAllowance,
+    )(home).createWorktree(request("reference"))
     yield* worktreeProgram(home).identifyWorktree(production)
-    expect(filterEnvironment(production.path)).toEqual(filterEnvironment(reference.path))
+    expect(filterEnvironment(production.path)).toEqual(
+      filterEnvironment(reference.path),
+    )
     expect(filterEnvironment(production.path)).toEqual(
       expect.arrayContaining([
         `HOME=${home}`,
@@ -151,12 +214,17 @@ const productionMatchesFactory = (dir: string, owner: string) =>
   })
 
 /** The exact production definition's initializer. */
-const productionInitializer = "worktreeProgramWith(startGit, noAttributeAllowance)"
+const productionInitializer =
+  "worktreeProgramWith(startGit, noAttributeAllowance)"
 
 /** The text of `src/program/worktree.ts`. */
 const programSource =
   Object.values(
-    import.meta.glob<string>("../../src/program/worktree.ts", { query: "?raw", import: "default", eager: true }),
+    import.meta.glob<string>("../../src/program/worktree.ts", {
+      query: "?raw",
+      import: "default",
+      eager: true,
+    }),
   )[0] ?? ""
 
 /** Whether an import declaration binds the local name `name`. */
@@ -177,16 +245,35 @@ const sourcesOf = (file: ts.SourceFile, name: string) =>
     .map((statement) => statement.moduleSpecifier.getText())
 
 /**
+ * An initializer as its structure, not its layout: a call is its callee and
+ * each argument's text, joined as `f(a, b)` whatever the line breaks or a
+ * trailing comma; anything else is its text. A formatter that rewraps the
+ * call leaves this unchanged, and a wrapped argument still differs.
+ */
+const canonicalInitializer = (initializer: ts.Expression | undefined) => {
+  if (initializer === undefined) return ""
+  if (!ts.isCallExpression(initializer)) return initializer.getText()
+  const callee = initializer.expression.getText()
+  const args = initializer.arguments.map((argument) => argument.getText())
+  return `${callee}(${args.join(", ")})`
+}
+
+/**
  * The initializer of the exported `worktreeProgram`, and where `startGit`
  * and `noAttributeAllowance` are imported from.
  */
 const productionDefinition = (text: string) => {
-  const file = ts.createSourceFile("worktree.ts", text, ts.ScriptTarget.ES2022, true)
+  const file = ts.createSourceFile(
+    "worktree.ts",
+    text,
+    ts.ScriptTarget.ES2022,
+    true,
+  )
   const initializers = file.statements
     .filter(ts.isVariableStatement)
     .flatMap((statement) => statement.declarationList.declarations)
     .filter((declaration) => declaration.name.getText() === "worktreeProgram")
-    .map((declaration) => declaration.initializer?.getText() ?? "")
+    .map((declaration) => canonicalInitializer(declaration.initializer))
   return {
     initializers,
     startGitSources: sourcesOf(file, "startGit"),
@@ -210,16 +297,32 @@ describe("Program's git commands", () => {
     const inline = `${imports}export const worktreeProgram = worktreeProgramWith(startGit, { rootLines: ["* filter=x"] })`
     const renamed = `import { startGit as other } from "../runtime/git.ts"\nimport { startGit } from "./elsewhere.ts"\nexport const worktreeProgram = worktreeProgramWith(startGit, noAttributeAllowance)`
     const allowanceElsewhere = `import { startGit } from "../runtime/git.ts"\nimport { noAttributeAllowance } from "./elsewhere.ts"\nexport const worktreeProgram = worktreeProgramWith(startGit, noAttributeAllowance)`
-    expect(productionDefinition(wrapped).initializers).not.toEqual([productionInitializer])
-    expect(productionDefinition(handBuilt).initializers).not.toEqual([productionInitializer])
-    expect(productionDefinition(inline).initializers).not.toEqual([productionInitializer])
-    expect(productionDefinition(renamed).startGitSources).not.toEqual(['"../runtime/git.ts"'])
-    expect(productionDefinition(allowanceElsewhere).allowanceSources).not.toEqual(['"../domain/attributes.ts"'])
+    expect(productionDefinition(wrapped).initializers).not.toEqual([
+      productionInitializer,
+    ])
+    expect(productionDefinition(handBuilt).initializers).not.toEqual([
+      productionInitializer,
+    ])
+    expect(productionDefinition(inline).initializers).not.toEqual([
+      productionInitializer,
+    ])
+    expect(productionDefinition(renamed).startGitSources).not.toEqual([
+      '"../runtime/git.ts"',
+    ])
+    expect(
+      productionDefinition(allowanceElsewhere).allowanceSources,
+    ).not.toEqual(['"../domain/attributes.ts"'])
   })
 
-  it.effect("every git command runs clean with the overrides first, and only the startup attribute reads are pinned", () =>
-    withRepo(createdAndIdentified), repositoryMillis)
+  it.effect(
+    "every git command runs clean with the overrides first, and only the startup attribute reads are pinned",
+    () => withRepo(createdAndIdentified),
+    repositoryMillis,
+  )
 
-  it.effect("the production entry points run git with the same environment as the factory over startGit", () =>
-    withRepo(productionMatchesFactory), repositoryMillis)
+  it.effect(
+    "the production entry points run git with the same environment as the factory over startGit",
+    () => withRepo(productionMatchesFactory),
+    repositoryMillis,
+  )
 })

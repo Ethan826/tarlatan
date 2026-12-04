@@ -12,10 +12,19 @@
 // with whichever root `.gitattributes` allowance it is given (decision
 // M09, option a).
 import { Array as Arr, Effect, Match, Option } from "effect"
-import type { AttributeAllowance, AttributesEntryRead, TreeEntry, TreeReading } from "../domain/attributes.ts"
+import type {
+  AttributeAllowance,
+  AttributesEntryRead,
+  TreeEntry,
+  TreeReading,
+} from "../domain/attributes.ts"
 import { TreeListed } from "../domain/attributes.ts"
 import type { Revision } from "../domain/ids.ts"
-import { checkAttributeSources, isAttributesEntry, isRegularBlob } from "../features/attribute-sources.ts"
+import {
+  checkAttributeSources,
+  isAttributesEntry,
+  isRegularBlob,
+} from "../features/attribute-sources.ts"
 import { decodeTreeRun } from "../format/tree-listing.ts"
 import {
   infoAttributesPath,
@@ -59,16 +68,30 @@ export interface AttributeCheckSite {
  * A caller that passes a `HOME` holding that file lets its attributes
  * apply, whatever this check finds.
  */
-export const checkAttributeSourcesWith = (run: RunGit, allowance: AttributeAllowance) =>
-  Effect.fn("checkAttributeSources")(function* (site: AttributeCheckSite, revision: Revision) {
+export const checkAttributeSourcesWith = (
+  run: RunGit,
+  allowance: AttributeAllowance,
+) =>
+  Effect.fn("checkAttributeSources")(function* (
+    site: AttributeCheckSite,
+    revision: Revision,
+  ) {
     const tree = yield* treeReadingOf(run, site.cwd, revision)
     const path = infoAttributesPath(site.commonDir)
     const reading = yield* readFileAt(path)
     const attributesFile = yield* readAttributesFileSettingWith(run)(site.cwd)
-    const conditionalIncludes = yield* readConditionalIncludesWith(run)(site.cwd)
+    const conditionalIncludes = yield* readConditionalIncludesWith(run)(
+      site.cwd,
+    )
     return yield* Effect.fromResult(
       checkAttributeSources(
-        { revision, tree, infoAttributes: { path, reading }, attributesFile, conditionalIncludes },
+        {
+          revision,
+          tree,
+          infoAttributes: { path, reading },
+          attributesFile,
+          conditionalIncludes,
+        },
         allowance,
       ),
     )
@@ -79,13 +102,19 @@ const treeReadingOf = (run: RunGit, cwd: string, revision: Revision) =>
   Effect.flatMap(listTreeWith(run)(cwd, revision), (listing) =>
     Match.valueTags(decodeTreeRun(listing), {
       TreeEntries: (decoded) => entriesRead(run, cwd, decoded.entries),
-      TreeNotListed: (failed): Effect.Effect<TreeReading> => Effect.succeed(failed),
-      TreeUndecodable: (failed): Effect.Effect<TreeReading> => Effect.succeed(failed),
+      TreeNotListed: (failed): Effect.Effect<TreeReading> =>
+        Effect.succeed(failed),
+      TreeUndecodable: (failed): Effect.Effect<TreeReading> =>
+        Effect.succeed(failed),
     }),
   )
 
 /** Each `.gitattributes` entry with its blob read when it is a regular blob. */
-const entriesRead = (run: RunGit, cwd: string, entries: ReadonlyArray<TreeEntry>) =>
+const entriesRead = (
+  run: RunGit,
+  cwd: string,
+  entries: ReadonlyArray<TreeEntry>,
+) =>
   Effect.map(
     Effect.forEach(Arr.filter(entries, isAttributesEntry), entryRead(run, cwd)),
     (files): TreeReading => new TreeListed({ files }),
@@ -94,5 +123,8 @@ const entriesRead = (run: RunGit, cwd: string, entries: ReadonlyArray<TreeEntry>
 /** One entry and its `cat-file`, or none for an entry that is not a regular blob. */
 const entryRead = (run: RunGit, cwd: string) => (entry: TreeEntry) =>
   isRegularBlob(entry)
-    ? Effect.map(readBlobWith(run)(cwd, entry.object), (blob): AttributesEntryRead => ({ entry, blob: Option.some(blob) }))
+    ? Effect.map(
+        readBlobWith(run)(cwd, entry.object),
+        (blob): AttributesEntryRead => ({ entry, blob: Option.some(blob) }),
+      )
     : Effect.succeed<AttributesEntryRead>({ entry, blob: Option.none() })

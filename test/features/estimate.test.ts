@@ -25,11 +25,18 @@ const at = (
   usedPercent: number,
   patch: Partial<Observation> = {},
 ): Observation => ({
-  ...reading({ seq, usedPercent, resetsAt: t0 + hour, mono: stamp(minute * min) }),
+  ...reading({
+    seq,
+    usedPercent,
+    resetsAt: t0 + hour,
+    mono: stamp(minute * min),
+  }),
   ...patch,
 })
-const measure = (readings: ReadonlyArray<Observation>, window: Window = Windows.FiveHour) =>
-  measuredIncrease(step, readings, Clients.Claude, window, defaultPolicy)
+const measure = (
+  readings: ReadonlyArray<Observation>,
+  window: Window = Windows.FiveHour,
+) => measuredIncrease(step, readings, Clients.Claude, window, defaultPolicy)
 
 describe("measuredIncrease", () => {
   it("measures across a bracket in one period and boot", () => {
@@ -46,9 +53,9 @@ describe("measuredIncrease", () => {
   })
 
   it("breaks equal stamps by ledger seq, later-ingested first", () => {
-    expect(measure([at(1, 29, 10), at(2, 29, 12), at(3, 41, 18), at(4, 41, 20)])).toEqual(
-      Option.some(8),
-    )
+    expect(
+      measure([at(1, 29, 10), at(2, 29, 12), at(3, 41, 18), at(4, 41, 20)]),
+    ).toEqual(Option.some(8))
   })
 
   it("is unmeasured when either bracketing reading is older or newer than freshness", () => {
@@ -57,11 +64,17 @@ describe("measuredIncrease", () => {
   })
 
   it("is unmeasured across a reset or a boot change", () => {
-    expect(measure([at(1, 29, 10), at(2, 41, 18, { resetsAt: Option.some(t0 + 6 * hour) })])).toEqual(
-      Option.none(),
-    )
     expect(
-      measure([at(1, 29, 10), at(2, 41, 18, { observedMono: Option.some(stamp(41 * min, bootB)) })]),
+      measure([
+        at(1, 29, 10),
+        at(2, 41, 18, { resetsAt: Option.some(t0 + 6 * hour) }),
+      ]),
+    ).toEqual(Option.none())
+    expect(
+      measure([
+        at(1, 29, 10),
+        at(2, 41, 18, { observedMono: Option.some(stamp(41 * min, bootB)) }),
+      ]),
     ).toEqual(Option.none())
   })
 
@@ -69,8 +82,12 @@ describe("measuredIncrease", () => {
     const codex = at(3, 41, 90, { provider: Clients.Codex })
     const weekly = at(4, 41, 70, { window: Windows.Weekly })
     expect(measure([at(1, 29, 10), codex, weekly])).toEqual(Option.none())
-    expect(measure([at(1, 29, 10), codex, weekly, at(5, 42, 12)])).toEqual(Option.some(2))
-    expect(measure([at(1, 29, 10), codex, weekly], Windows.Weekly)).toEqual(Option.none())
+    expect(measure([at(1, 29, 10), codex, weekly, at(5, 42, 12)])).toEqual(
+      Option.some(2),
+    )
+    expect(measure([at(1, 29, 10), codex, weekly], Windows.Weekly)).toEqual(
+      Option.none(),
+    )
   })
 })
 
@@ -89,11 +106,15 @@ describe("estimate", () => {
           measuredIncrease(step, stale, Clients.Claude, window, defaultPolicy),
       },
     ]
-    expect(estimate(finished, Roles.Implementer, defaultPolicy)(Windows.FiveHour)).toBe(15)
+    expect(
+      estimate(finished, Roles.Implementer, defaultPolicy)(Windows.FiveHour),
+    ).toBe(15)
   })
 
   it("is the initial estimate when no step is measured", () => {
-    expect(estimate([], Roles.Implementer, defaultPolicy)(Windows.FiveHour)).toBe(15)
+    expect(
+      estimate([], Roles.Implementer, defaultPolicy)(Windows.FiveHour),
+    ).toBe(15)
   })
 
   it("is the largest measured increase among the role's last five steps", () => {
@@ -106,16 +127,26 @@ describe("estimate", () => {
       finishedStep(Roles.Implementer, 4),
       finishedStep(Roles.Implementer, 2),
     ]
-    expect(estimate(finished, Roles.Implementer, defaultPolicy)(Windows.FiveHour)).toBe(9)
+    expect(
+      estimate(finished, Roles.Implementer, defaultPolicy)(Windows.FiveHour),
+    ).toBe(9)
   })
 
   it("never goes below the one-point floor (O15)", () => {
-    const zeros = Arr.map(Arr.range(1, 3), () => finishedStep(Roles.Corrector, 0))
-    expect(estimate(zeros, Roles.Corrector, defaultPolicy)(Windows.FiveHour)).toBe(1)
+    const zeros = Arr.map(Arr.range(1, 3), () =>
+      finishedStep(Roles.Corrector, 0),
+    )
+    expect(
+      estimate(zeros, Roles.Corrector, defaultPolicy)(Windows.FiveHour),
+    ).toBe(1)
   })
 
   it("floors the initial estimate too when it is below the minimum (O15)", () => {
-    const policy = { ...defaultPolicy, initialEstimate: 0, minEstimatePoints: 1 }
+    const policy = {
+      ...defaultPolicy,
+      initialEstimate: 0,
+      minEstimatePoints: 1,
+    }
     expect(estimate([], Roles.Implementer, policy)(Windows.FiveHour)).toBe(1)
   })
 })

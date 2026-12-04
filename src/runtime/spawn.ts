@@ -9,11 +9,25 @@
 // Nothing here sends a signal: the declared child type has no `kill`, and
 // interrupting a consumer leaves the client running (plan "Global
 // constraints").
-import { Deferred, Effect, MutableRef, Option, Predicate, Queue, Result, Schema, Stream } from "effect"
+import {
+  Deferred,
+  Effect,
+  MutableRef,
+  Option,
+  Predicate,
+  Queue,
+  Result,
+  Schema,
+  Stream,
+} from "effect"
 import type { Array as Arr, Cause } from "effect"
 import { spawn, type ChildProcess } from "node:child_process"
 import { closeSync, openSync, writeSync } from "node:fs"
-import { ClientStartFailed, type ClientExit, type StdoutLine } from "../domain/process.ts"
+import {
+  ClientStartFailed,
+  type ClientExit,
+  type StdoutLine,
+} from "../domain/process.ts"
 import type { ReadProcesses } from "./processes.ts"
 import { stdoutLines } from "./stdout-lines.ts"
 
@@ -21,10 +35,13 @@ import { stdoutLines } from "./stdout-lines.ts"
  * The raw file could not be written or closed while the client ran. The
  * client was not stopped; the raw file may be incomplete.
  */
-export class RawOutputFailed extends Schema.TaggedError<RawOutputFailed>()("RawOutputFailed", {
-  rawPath: Schema.String,
-  reason: Schema.String,
-}) {}
+export class RawOutputFailed extends Schema.TaggedError<RawOutputFailed>()(
+  "RawOutputFailed",
+  {
+    rawPath: Schema.String,
+    reason: Schema.String,
+  },
+) {}
 
 /** One client to start: its argv (executable first), directory, whole environment and raw file. */
 export interface ClientLaunch {
@@ -62,10 +79,15 @@ export interface RunningClient {
  * Starts a client. Fails with {@link ClientStartFailed} when the raw file
  * cannot be opened or the client cannot be started; then nothing runs.
  */
-export type StartClient = (launch: ClientLaunch) => Effect.Effect<RunningClient, ClientStartFailed>
+export type StartClient = (
+  launch: ClientLaunch,
+) => Effect.Effect<RunningClient, ClientStartFailed>
 
 /** Reads one process's start time from a raw listing; Program passes Format's `startTimeOf`. */
-export type ReadStartTime = (listing: string, pid: number) => Option.Option<string>
+export type ReadStartTime = (
+  listing: string,
+  pid: number,
+) => Option.Option<string>
 
 /**
  * The raw file's calls, each throwing on failure: open for appending
@@ -121,7 +143,9 @@ export const startClientOver =
       return {
         pid,
         pgid: pid,
-        leaderStartedAt: Option.flatMap(listing, (text) => readStartTime(text, pid)),
+        leaderStartedAt: Option.flatMap(listing, (text) =>
+          readStartTime(text, pid),
+        ),
         lines: stdoutLines(Stream.fromQueue(sinks.stdout)),
         exit: Deferred.await(sinks.exit),
       }
@@ -138,7 +162,8 @@ const sinksFor = (files: RawFileCalls, launch: ClientLaunch) =>
   Effect.gen(function* () {
     const raw = yield* Effect.try({
       try: () => files.open(launch.rawPath),
-      catch: (cause) => new ClientStartFailed({ argv: launch.argv, reason: reasonOf(cause) }),
+      catch: (cause) =>
+        new ClientStartFailed({ argv: launch.argv, reason: reasonOf(cause) }),
     })
     return {
       files,
@@ -159,13 +184,22 @@ const sinksFor = (files: RawFileCalls, launch: ClientLaunch) =>
 const started = (launch: ClientLaunch, sinks: OutputSinks) =>
   Effect.callback<number, ClientStartFailed>((resume) => {
     const [file, ...args] = launch.argv
-    const child = spawn(file, args, { cwd: launch.cwd, env: launch.env, detached: true, stdio: clientStdio })
+    const child = spawn(file, args, {
+      cwd: launch.cwd,
+      env: launch.env,
+      detached: true,
+      stdio: clientStdio,
+    })
     attachOutput(child, sinks)
     child.on("spawn", () => {
       resume(pidOf(launch, child))
     })
     child.on("error", (error) => {
-      resume(Effect.fail(new ClientStartFailed({ argv: launch.argv, reason: error.message })))
+      resume(
+        Effect.fail(
+          new ClientStartFailed({ argv: launch.argv, reason: error.message }),
+        ),
+      )
     })
   })
 
@@ -186,7 +220,10 @@ const attachOutput = (child: ChildProcess, sinks: OutputSinks) => {
         sinks.files.close(sinks.raw)
       }),
     )
-    const exit = { code: Option.fromNullishOr(code), signal: Option.fromNullishOr(signal) }
+    const exit = {
+      code: Option.fromNullishOr(code),
+      signal: Option.fromNullishOr(signal),
+    }
     Deferred.doneUnsafe(sinks.exit, exitOutcome(sinks, exit))
   })
 }
@@ -195,7 +232,11 @@ const attachOutput = (child: ChildProcess, sinks: OutputSinks) => {
 const pidOf = (launch: ClientLaunch, child: ChildProcess) =>
   Effect.fromOption(
     Option.fromNullishOr(child.pid),
-    () => new ClientStartFailed({ argv: launch.argv, reason: "no pid after spawn" }),
+    () =>
+      new ClientStartFailed({
+        argv: launch.argv,
+        reason: "no pid after spawn",
+      }),
   )
 
 /** Appends one chunk to the raw file, unless an earlier write already failed. */
@@ -210,14 +251,27 @@ const appendRaw = (sinks: OutputSinks, chunk: Uint8Array) => {
 }
 
 /** Keeps the first raw-file failure, for the exit to report. */
-const recordRawFailure = <A>(sinks: OutputSinks, attempt: Result.Result<A, unknown>) => {
-  if (Result.isSuccess(attempt) || Option.isSome(MutableRef.get(sinks.rawFailure))) return
-  const failure = new RawOutputFailed({ rawPath: sinks.rawPath, reason: reasonOf(attempt.failure) })
+const recordRawFailure = <A>(
+  sinks: OutputSinks,
+  attempt: Result.Result<A, unknown>,
+) => {
+  if (
+    Result.isSuccess(attempt) ||
+    Option.isSome(MutableRef.get(sinks.rawFailure))
+  )
+    return
+  const failure = new RawOutputFailed({
+    rawPath: sinks.rawPath,
+    reason: reasonOf(attempt.failure),
+  })
   MutableRef.set(sinks.rawFailure, Option.some(failure))
 }
 
 /** The exit, or the first raw-file failure. */
-const exitOutcome = (sinks: OutputSinks, exit: ClientExit): Effect.Effect<ClientExit, RawOutputFailed> =>
+const exitOutcome = (
+  sinks: OutputSinks,
+  exit: ClientExit,
+): Effect.Effect<ClientExit, RawOutputFailed> =>
   Option.match(MutableRef.get(sinks.rawFailure), {
     onNone: () => Effect.succeed(exit),
     onSome: Effect.fail,
@@ -228,11 +282,22 @@ const exitOutcome = (sinks: OutputSinks, exit: ClientExit): Effect.Effect<Client
  * writes fewer than asked; returns the bytes written. A self tail call,
  * which Bun runs without growing the stack.
  */
-const writeAll = (descriptor: number, bytes: Uint8Array, offset: number): number =>
+const writeAll = (
+  descriptor: number,
+  bytes: Uint8Array,
+  offset: number,
+): number =>
   offset >= bytes.byteLength
     ? offset
-    : writeAll(descriptor, bytes, offset + writeSync(descriptor, bytes, offset, bytes.byteLength - offset))
+    : writeAll(
+        descriptor,
+        bytes,
+        offset +
+          writeSync(descriptor, bytes, offset, bytes.byteLength - offset),
+      )
 
 /** A thrown value's message. */
 const reasonOf = (cause: unknown): string =>
-  Predicate.hasProperty(cause, "message") && Predicate.isString(cause.message) ? cause.message : unknownReason
+  Predicate.hasProperty(cause, "message") && Predicate.isString(cause.message)
+    ? cause.message
+    : unknownReason

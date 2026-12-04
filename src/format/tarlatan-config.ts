@@ -19,7 +19,10 @@ import { Array as Arr, Option, Predicate, Result, Schema, String } from "effect"
 import { ApprovedAttributeAllowance } from "../domain/attributes.ts"
 import { Client } from "../domain/clients.ts"
 import { ProjectId } from "../domain/ids.ts"
-import { defaultTaskReviewSetting, TaskReviewSetting } from "../domain/task-rulings.ts"
+import {
+  defaultTaskReviewSetting,
+  TaskReviewSetting,
+} from "../domain/task-rulings.ts"
 import { withoutByteOrderMark } from "./byte-order-mark.ts"
 import type { ConfiguredTestCommand } from "../domain/test-commands.ts"
 import { checkCommandsRefusal } from "./check-command.ts"
@@ -37,14 +40,18 @@ export class ConfigUndecodable extends Schema.TaggedError<ConfigUndecodable>()(
  * slash. The layout check (batch review B05) compares these after
  * resolving links, so a component it could not interpret is refused here.
  */
-const AbsolutePath = Schema.String.check(Schema.isPattern(/^(?:\/(?!\.\.?(?:\/|$))[^/\0]+)+$/))
+const AbsolutePath = Schema.String.check(
+  Schema.isPattern(/^(?:\/(?!\.\.?(?:\/|$))[^/\0]+)+$/),
+)
 
 /**
  * The supervisor branch's `<name>` in `tarlatan/<name>`: letters, digits,
  * dot, underscore and hyphen, 1 to 64 characters, the first a letter or
  * digit, so the branch name needs no quoting.
  */
-const BranchName = Schema.String.check(Schema.isPattern(/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/))
+const BranchName = Schema.String.check(
+  Schema.isPattern(/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/),
+)
 
 /** The file name of the ledger in its directory. */
 export const ledgerFileName = "ledger.sqlite"
@@ -59,7 +66,9 @@ const Pin = Schema.String.check(Schema.isNonEmpty())
 const Supervisor = Schema.Struct({ path: AbsolutePath, name: BranchName })
 
 /** The kinds of JSON value that are not strings, each with how a reason names it. */
-const nonStringKinds: ReadonlyArray<readonly [Predicate.Predicate<unknown>, string]> = [
+const nonStringKinds: ReadonlyArray<
+  readonly [Predicate.Predicate<unknown>, string]
+> = [
   [Predicate.isNumber, "a number"],
   [Predicate.isBoolean, "a boolean"],
   [Predicate.isNull, "null"],
@@ -82,10 +91,15 @@ const kindOf = (entry: unknown): string =>
   )
 
 /** Why the entry at `index` is refused, when it is not a string. */
-const nonStringReason = (entry: unknown, index: number): Option.Option<string> =>
+const nonStringReason = (
+  entry: unknown,
+  index: number,
+): Option.Option<string> =>
   Predicate.isString(entry)
     ? Option.none()
-    : Option.some(`the check command at index ${globalThis.String(index)} is ${kindOf(entry)}, not a string`)
+    : Option.some(
+        `the check command at index ${globalThis.String(index)} is ${kindOf(entry)}, not a string`,
+      )
 
 /**
  * Whether every entry is a string, refusing the first that is not with a
@@ -103,8 +117,9 @@ const allStrings = Schema.makeFilter(
 )
 
 /** Narrows a list that {@link allStrings} passed to a list of strings. */
-const isStringList = (entries: ReadonlyArray<unknown>): entries is ReadonlyArray<string> =>
-  Arr.every(entries, Predicate.isString)
+const isStringList = (
+  entries: ReadonlyArray<unknown>,
+): entries is ReadonlyArray<string> => Arr.every(entries, Predicate.isString)
 
 /**
  * The check commands as written: a list of strings, refused whole when
@@ -116,7 +131,10 @@ const CheckCommands = Schema.Array(Schema.Unknown)
   .pipe(Schema.refine(isStringList))
   .check(
     Schema.makeFilter((commands: ReadonlyArray<string>) =>
-      Option.match(checkCommandsRefusal(commands), { onNone: () => true, onSome: (refusal) => refusal.reason }),
+      Option.match(checkCommandsRefusal(commands), {
+        onNone: () => true,
+        onSome: (refusal) => refusal.reason,
+      }),
     ),
   )
 
@@ -175,9 +193,12 @@ export interface TarlatanConfig {
   readonly taskReview: TaskReviewSetting
 }
 
-const decodeFile = Schema.decodeUnknownResult(Schema.fromJsonString(ConfigFile), {
-  onExcessProperty: "error",
-})
+const decodeFile = Schema.decodeUnknownResult(
+  Schema.fromJsonString(ConfigFile),
+  {
+    onExcessProperty: "error",
+  },
+)
 
 /**
  * Decodes the configuration file's text. Fails with
@@ -189,14 +210,29 @@ const decodeFile = Schema.decodeUnknownResult(Schema.fromJsonString(ConfigFile),
  * `client` (`codex`) and a boolean `required`. One leading byte order mark is
  * dropped first (focused re-review finding 2).
  */
-export const decodeTarlatanConfig = (text: string): Result.Result<TarlatanConfig, ConfigUndecodable> =>
+export const decodeTarlatanConfig = (
+  text: string,
+): Result.Result<TarlatanConfig, ConfigUndecodable> =>
   Result.mapBoth(decodeFile(withoutByteOrderMark(text)), {
-    onFailure: (error) => new ConfigUndecodable({ reason: String.trim(error.message) }),
-    onSuccess: ({ ledgerDir, checkCommands, testCommands, taskReview, ...rest }): TarlatanConfig => ({
+    onFailure: (error) =>
+      new ConfigUndecodable({ reason: String.trim(error.message) }),
+    onSuccess: ({
+      ledgerDir,
+      checkCommands,
+      testCommands,
+      taskReview,
+      ...rest
+    }): TarlatanConfig => ({
       ...rest,
       ledgerDir: Option.fromNullishOr(ledgerDir),
-      taskReview: Option.getOrElse(Option.fromNullishOr(taskReview), () => defaultTaskReviewSetting),
-      checkCommands: Option.getOrElse(Option.fromNullishOr(checkCommands), (): ReadonlyArray<string> => []),
+      taskReview: Option.getOrElse(
+        Option.fromNullishOr(taskReview),
+        () => defaultTaskReviewSetting,
+      ),
+      checkCommands: Option.getOrElse(
+        Option.fromNullishOr(checkCommands),
+        (): ReadonlyArray<string> => [],
+      ),
       testCommands: Option.match(Option.fromNullishOr(testCommands), {
         onNone: (): ReadonlyArray<ConfiguredTestCommand> => [],
         onSome: configuredTestCommands,
@@ -210,13 +246,22 @@ export const decodeTarlatanConfig = (text: string): Result.Result<TarlatanConfig
  * `HOME`. Fails with {@link ConfigUndecodable} when neither is set or the
  * default would not be an absolute, normalized path.
  */
-export const ledgerDirOf = (config: TarlatanConfig, home: Option.Option<string>): Result.Result<string, ConfigUndecodable> =>
+export const ledgerDirOf = (
+  config: TarlatanConfig,
+  home: Option.Option<string>,
+): Result.Result<string, ConfigUndecodable> =>
   Option.match(config.ledgerDir, {
     onSome: Result.succeed,
     onNone: () =>
       Option.match(home, {
-        onNone: () => Result.fail(new ConfigUndecodable({ reason: "ledgerDir is not set and HOME is unset" })),
-        onSome: (directory) => defaultLedgerDir(`${directory}/${defaultLedgerName}`),
+        onNone: () =>
+          Result.fail(
+            new ConfigUndecodable({
+              reason: "ledgerDir is not set and HOME is unset",
+            }),
+          ),
+        onSome: (directory) =>
+          defaultLedgerDir(`${directory}/${defaultLedgerName}`),
       }),
   })
 
@@ -224,5 +269,8 @@ export const ledgerDirOf = (config: TarlatanConfig, home: Option.Option<string>)
 const defaultLedgerDir = (path: string) =>
   Result.mapError(
     Schema.decodeUnknownResult(AbsolutePath)(path),
-    () => new ConfigUndecodable({ reason: `the default ledger directory ${path} is not an absolute, normalized path` }),
+    () =>
+      new ConfigUndecodable({
+        reason: `the default ledger directory ${path} is not an absolute, normalized path`,
+      }),
   )

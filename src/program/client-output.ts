@@ -11,8 +11,16 @@ import { Array as Arr, Effect, Option, Result, Stream } from "effect"
 import type { StdoutLine, UndecodableLine } from "../domain/process.ts"
 import { claudeStreamEvent, resultText } from "../format/claude.ts"
 import { claudeRejectedWindows } from "../format/claude-rejected-windows.ts"
-import { codexStreamEvent, reportsCompletedTurn, reportsFailure } from "../format/codex.ts"
-import { type EventEnvelope, eventEnvelope, type StreamLine } from "../format/stream-line.ts"
+import {
+  codexStreamEvent,
+  reportsCompletedTurn,
+  reportsFailure,
+} from "../format/codex.ts"
+import {
+  type EventEnvelope,
+  eventEnvelope,
+  type StreamLine,
+} from "../format/stream-line.ts"
 import { ClaudeDecoded, CodexDecoded } from "../features/step-outcome.ts"
 import { strictUtf8 } from "../runtime/strict-utf8.ts"
 import { FileNotUtf8 } from "./session-errors.ts"
@@ -25,11 +33,19 @@ import { FileNotUtf8 } from "./session-errors.ts"
  * that is not UTF-8, not JSON or not an event object is malformed and
  * gives no window.
  */
-export const claudeDecoded = (lines: ReadonlyArray<StdoutLine>): ClaudeDecoded => {
+export const claudeDecoded = (
+  lines: ReadonlyArray<StdoutLine>,
+): ClaudeDecoded => {
   const envelopes = envelopesOf(lines)
   const [malformed, events] = separated(envelopes, claudeStreamEvent)
-  const rejectedWindows = claudeRejectedWindows(Arr.getSomes(Arr.map(envelopes, Result.getSuccess)))
-  return new ClaudeDecoded({ result: Arr.last(events), malformed, rejectedWindows })
+  const rejectedWindows = claudeRejectedWindows(
+    Arr.getSomes(Arr.map(envelopes, Result.getSuccess)),
+  )
+  return new ClaudeDecoded({
+    result: Arr.last(events),
+    malformed,
+    rejectedWindows,
+  })
 }
 
 /**
@@ -39,14 +55,22 @@ export const claudeDecoded = (lines: ReadonlyArray<StdoutLine>): ClaudeDecoded =
  */
 export const claudeHandoff = (lines: ReadonlyArray<StdoutLine>) =>
   utf8Bytes(
-    Option.getOrElse(Option.flatMap(Arr.last(separated(envelopesOf(lines), claudeStreamEvent)[1]), resultText), () => ""),
+    Option.getOrElse(
+      Option.flatMap(
+        Arr.last(separated(envelopesOf(lines), claudeStreamEvent)[1]),
+        resultText,
+      ),
+      () => "",
+    ),
   )
 
 /**
  * Codex's `--json` lines as classification reads them: whether an event
  * reports a completed turn or a failure, and the malformed lines.
  */
-export const codexDecoded = (lines: ReadonlyArray<StdoutLine>): CodexDecoded => {
+export const codexDecoded = (
+  lines: ReadonlyArray<StdoutLine>,
+): CodexDecoded => {
   const [malformed, events] = separated(envelopesOf(lines), codexStreamEvent)
   return new CodexDecoded({
     turnCompleted: Arr.some(events, reportsCompletedTurn),
@@ -57,7 +81,11 @@ export const codexDecoded = (lines: ReadonlyArray<StdoutLine>): CodexDecoded => 
 
 /** UTF-8 text as bytes, for a file built from text. */
 export const utf8Bytes = (text: string) =>
-  Stream.runFold(Stream.encodeText(Stream.make(text)), () => new Uint8Array(), concatenated)
+  Stream.runFold(
+    Stream.encodeText(Stream.make(text)),
+    () => new Uint8Array(),
+    concatenated,
+  )
 
 /**
  * The bytes of the file at `path` as strict UTF-8 text (review finding
@@ -74,14 +102,21 @@ export const strictText = (path: string, bytes: Uint8Array) =>
 type ParsedLine = Result.Result<EventEnvelope, string>
 
 /** Each stdout line parsed once; one that is not UTF-8, not JSON or not an event object fails with its reason. */
-const envelopesOf = (lines: ReadonlyArray<StdoutLine>): ReadonlyArray<ParsedLine> => {
-  const parsed = (line: StdoutLine): ParsedLine => Result.match(line, { onSuccess: eventEnvelope, onFailure: undecodable })
+const envelopesOf = (
+  lines: ReadonlyArray<StdoutLine>,
+): ReadonlyArray<ParsedLine> => {
+  const parsed = (line: StdoutLine): ParsedLine =>
+    Result.match(line, { onSuccess: eventEnvelope, onFailure: undecodable })
   return Arr.map(lines, parsed)
 }
 
 /** Each envelope read: the malformed lines' reasons, and the outcome-bearing events in order. */
-const separated = <A>(envelopes: ReadonlyArray<ParsedLine>, read: (envelope: EventEnvelope) => StreamLine<A>) => {
-  const readLine = (line: ParsedLine): StreamLine<A> => Result.flatMap(line, read)
+const separated = <A>(
+  envelopes: ReadonlyArray<ParsedLine>,
+  read: (envelope: EventEnvelope) => StreamLine<A>,
+) => {
+  const readLine = (line: ParsedLine): StreamLine<A> =>
+    Result.flatMap(line, read)
   const [outcomes, malformed] = Arr.separate(Arr.map(envelopes, readLine))
   return [malformed, Arr.getSomes(outcomes)] as const
 }

@@ -5,7 +5,13 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Option, Schema } from "effect"
 import { type Client, Clients } from "../../src/domain/clients.ts"
-import { GrantId, LedgerSeq, OpId, PeriodSeq, ProjectId } from "../../src/domain/ids.ts"
+import {
+  GrantId,
+  LedgerSeq,
+  OpId,
+  PeriodSeq,
+  ProjectId,
+} from "../../src/domain/ids.ts"
 import {
   Charged,
   Grant,
@@ -20,9 +26,17 @@ import { type Window, Windows } from "../../src/domain/window.ts"
 import { counting, ownerOnly } from "../../src/features/counting.ts"
 
 const snapshotOf = (rows: ReadonlyArray<LedgerRow>): LedgerSnapshot => ({
-  entries: Arr.map(rows, (row, i): LedgerEntry => ({ seq: LedgerSeq.make(i + 1), row })),
+  entries: Arr.map(rows, (row, i): LedgerEntry => ({
+    seq: LedgerSeq.make(i + 1),
+    row,
+  })),
 })
-const grant = (id: string, points: number, project = "alpha", provider: Client = Clients.Claude) =>
+const grant = (
+  id: string,
+  points: number,
+  project = "alpha",
+  provider: Client = Clients.Claude,
+) =>
   new Grant({
     grantId: GrantId.make(id),
     project: ProjectId.make(project),
@@ -44,7 +58,11 @@ const charged = (id: string, points: number) =>
     ],
   })
 const retire = (window: Window, through: number) =>
-  new Retirement({ provider: Clients.Claude, window, throughSeq: LedgerSeq.make(through) })
+  new Retirement({
+    provider: Clients.Claude,
+    window,
+    throughSeq: LedgerSeq.make(through),
+  })
 const period = (seq: number) =>
   new PeriodOpened({
     provider: Clients.Claude,
@@ -55,13 +73,20 @@ const period = (seq: number) =>
 
 const pointsOf = (snapshot: LedgerSnapshot, window: Window) =>
   Arr.map(
-    Arr.filter(counting(snapshot, Clients.Claude, ownerOnly), (g) => g.window === window),
+    Arr.filter(
+      counting(snapshot, Clients.Claude, ownerOnly),
+      (g) => g.window === window,
+    ),
     (g) => [g.grantId, g.points],
   )
 
 describe("counting under the owner-only retirement rule (choice 1)", () => {
   it("counts an open grant at its estimate and a charged one at its charge", () => {
-    const snapshot = snapshotOf([grant("g-1", 15), grant("g-2", 15), charged("g-2", 9)])
+    const snapshot = snapshotOf([
+      grant("g-1", 15),
+      grant("g-2", 15),
+      charged("g-2", 9),
+    ])
     expect(pointsOf(snapshot, Windows.FiveHour)).toEqual([
       ["g-1", 15],
       ["g-2", 9],
@@ -69,12 +94,22 @@ describe("counting under the owner-only retirement rule (choice 1)", () => {
   })
 
   it("counts nothing for a canceled grant", () => {
-    const canceled = new GrantCanceled({ grantId: GrantId.make("g-1"), cause: "orphan" })
-    expect(pointsOf(snapshotOf([grant("g-1", 15), canceled]), Windows.FiveHour)).toEqual([])
+    const canceled = new GrantCanceled({
+      grantId: GrantId.make("g-1"),
+      cause: "orphan",
+    })
+    expect(
+      pointsOf(snapshotOf([grant("g-1", 15), canceled]), Windows.FiveHour),
+    ).toEqual([])
   })
 
   it("keeps counting across new periods (a new period frees nothing)", () => {
-    const snapshot = snapshotOf([grant("g-1", 15), period(2), charged("g-1", 15), period(3)])
+    const snapshot = snapshotOf([
+      grant("g-1", 15),
+      period(2),
+      charged("g-1", 15),
+      period(3),
+    ])
     expect(pointsOf(snapshot, Windows.FiveHour)).toEqual([["g-1", 15]])
   })
 
@@ -91,7 +126,11 @@ describe("counting under the owner-only retirement rule (choice 1)", () => {
   })
 
   it("retires only grants of the retired window written at or before throughSeq", () => {
-    const snapshot = snapshotOf([grant("g-1", 15), grant("g-2", 15), retire(Windows.FiveHour, 1)])
+    const snapshot = snapshotOf([
+      grant("g-1", 15),
+      grant("g-2", 15),
+      retire(Windows.FiveHour, 1),
+    ])
     expect(pointsOf(snapshot, Windows.FiveHour)).toEqual([["g-2", 15]])
     expect(pointsOf(snapshot, Windows.Weekly)).toEqual([
       ["g-1", 15],
@@ -112,14 +151,23 @@ const rowOf = (step: Step): LedgerRow => {
   const id = `g-${String(step.grant)}`
   if (step.kind === 0) return grant(id, 15)
   if (step.kind === 1) return charged(id, 7)
-  if (step.kind === 2) return new GrantCanceled({ grantId: GrantId.make(id), cause: "orphan" })
+  if (step.kind === 2)
+    return new GrantCanceled({ grantId: GrantId.make(id), cause: "orphan" })
   return retire(step.weekly ? Windows.Weekly : Windows.FiveHour, step.through)
 }
-const isRetirementFor = (grantSeq: number, window: Window) => (entry: LedgerEntry) =>
-  Schema.is(Retirement)(entry.row) && entry.row.window === window && entry.row.throughSeq >= grantSeq
+const isRetirementFor =
+  (grantSeq: number, window: Window) => (entry: LedgerEntry) =>
+    Schema.is(Retirement)(entry.row) &&
+    entry.row.window === window &&
+    entry.row.throughSeq >= grantSeq
 
 const countsOrIsRetired =
-  (snapshot: LedgerSnapshot, counted: ReturnType<typeof counting>, grantId: string, seq: number) =>
+  (
+    snapshot: LedgerSnapshot,
+    counted: ReturnType<typeof counting>,
+    grantId: string,
+    seq: number,
+  ) =>
   (window: Window) =>
     Arr.some(counted, (g) => g.grantId === grantId && g.window === window) ||
     Arr.some(snapshot.entries, isRetirementFor(seq, window))

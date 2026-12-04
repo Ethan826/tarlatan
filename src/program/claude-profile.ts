@@ -11,7 +11,11 @@
 // a client left there, is replaced.
 import { Effect } from "effect"
 import type { RecordedGitIdentity } from "../domain/session.ts"
-import { type CheckCommandRefused, claudeEditingSettings, type ProfilePathUnsafe } from "../format/claude-settings.ts"
+import {
+  type CheckCommandRefused,
+  claudeEditingSettings,
+  type ProfilePathUnsafe,
+} from "../format/claude-settings.ts"
 import type { StateFileFailed, StateFiles } from "../runtime/state-files.ts"
 import { utf8Bytes } from "./client-output.ts"
 
@@ -24,10 +28,14 @@ import { utf8Bytes } from "./client-output.ts"
 export type PublishClaudeProfile = (
   identity: RecordedGitIdentity,
   checkCommands: ReadonlyArray<string>,
-) => Effect.Effect<void, ProfilePathUnsafe | CheckCommandRefused | StateFileFailed>
+) => Effect.Effect<
+  void,
+  ProfilePathUnsafe | CheckCommandRefused | StateFileFailed
+>
 
 /** Where the profile is published in the state directory `stateDir`. */
-export const claudeSettingsPath = (stateDir: string): string => `${stateDir}/claude-settings.json`
+export const claudeSettingsPath = (stateDir: string): string =>
+  `${stateDir}/claude-settings.json`
 
 /**
  * The production {@link PublishClaudeProfile}: renders the template for
@@ -38,6 +46,8 @@ export const publishClaudeProfileWith =
   (files: StateFiles, stateDir: string): PublishClaudeProfile =>
   (identity, checkCommands) =>
     Effect.gen(function* () {
-      const text = yield* Effect.fromResult(claudeEditingSettings(identity, checkCommands))
+      const text = yield* Effect.fromResult(
+        claudeEditingSettings(identity, checkCommands),
+      )
       yield* files.publish(claudeSettingsPath(stateDir), yield* utf8Bytes(text))
     })

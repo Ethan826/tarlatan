@@ -9,7 +9,16 @@
 // The entry statement that runs `main` with `process.argv` and
 // `process.env` and exits with its status is in main.ts (owner ruling on
 // A1, 2026-11-19): run `bun src/facade/main.ts --config <path> <command>`.
-import { Cause, Console, Effect, Formatter, Match, Option, Result, Schema } from "effect"
+import {
+  Cause,
+  Console,
+  Effect,
+  Formatter,
+  Match,
+  Option,
+  Result,
+  Schema,
+} from "effect"
 import {
   BackedUp,
   FindingOverruled,
@@ -85,12 +94,17 @@ export const main = (
   environment: Readonly<Record<string, string | undefined>>,
 ): Effect.Effect<number> =>
   Result.match(parseArguments(argv), {
-    onFailure: (error) => Effect.as(Console.error(`${error.message}\n${usage}`), usageStatus),
+    onFailure: (error) =>
+      Effect.as(Console.error(`${error.message}\n${usage}`), usageStatus),
     onSuccess: (invocation) =>
-      Effect.matchCauseEffect(Effect.scoped(executed(invocation, environment)), {
-        onFailure: (cause) => Effect.as(Console.error(described(cause)), failedStatus),
-        onSuccess: (text) => Effect.as(Console.log(text), 0),
-      }),
+      Effect.matchCauseEffect(
+        Effect.scoped(executed(invocation, environment)),
+        {
+          onFailure: (cause) =>
+            Effect.as(Console.error(described(cause)), failedStatus),
+          onSuccess: (text) => Effect.as(Console.log(text), 0),
+        },
+      ),
   })
 
 /**
@@ -115,24 +129,56 @@ export const main = (
  * Every other command runs over `production`, which refuses a
  * configuration naming another target.
  */
-const executed = (invocation: Invocation, environment: Readonly<Record<string, string | undefined>>) =>
+const executed = (
+  invocation: Invocation,
+  environment: Readonly<Record<string, string | undefined>>,
+) =>
   Match.value(invocation.command).pipe(
-    Match.tag("ShowStatus", () => printed(StatusOutcome, productionStatus(invocation.configPath, environment))),
-    Match.tag("ShowNext", (shown) => nextPrinted(shown, productionNext(invocation.configPath, environment))),
-    Match.tag("ShowTaskStatus", (shown) => taskStatusPrinted(shown, productionTaskStatus(invocation.configPath, shown.taskFile))),
+    Match.tag("ShowStatus", () =>
+      printed(
+        StatusOutcome,
+        productionStatus(invocation.configPath, environment),
+      ),
+    ),
+    Match.tag("ShowNext", (shown) =>
+      nextPrinted(shown, productionNext(invocation.configPath, environment)),
+    ),
+    Match.tag("ShowTaskStatus", (shown) =>
+      taskStatusPrinted(
+        shown,
+        productionTaskStatus(invocation.configPath, shown.taskFile),
+      ),
+    ),
     Match.tag("RunTaskReview", (options) =>
-      printed(TaskReviewRecorded, productionTaskReview(invocation.configPath, environment, options)),
+      printed(
+        TaskReviewRecorded,
+        productionTaskReview(invocation.configPath, environment, options),
+      ),
     ),
     Match.tag("RecordTaskRuling", (options) =>
-      printed(TaskRulingAdded, productionAddTaskRuling(invocation.configPath, environment, options)),
+      printed(
+        TaskRulingAdded,
+        productionAddTaskRuling(invocation.configPath, environment, options),
+      ),
     ),
     Match.tag("EndStep", (ended) =>
-      Effect.flatMap(stepEndedProduction(invocation.configPath, environment), runStepEnded(ended)),
+      Effect.flatMap(
+        stepEndedProduction(invocation.configPath, environment),
+        runStepEnded(ended),
+      ),
     ),
     Match.tag("CloseSession", (close) =>
-      Effect.flatMap(exitProduction(invocation.configPath, environment), runClose(close)),
+      Effect.flatMap(
+        exitProduction(invocation.configPath, environment),
+        runClose(close),
+      ),
     ),
-    Match.orElse((command) => Effect.flatMap(production(invocation.configPath, environment), run(command))),
+    Match.orElse((command) =>
+      Effect.flatMap(
+        production(invocation.configPath, environment),
+        run(command),
+      ),
+    ),
   )
 
 /** `step-ended` over its log and lock, its result printed as JSON. */
@@ -148,7 +194,10 @@ const runClose = (close: CloseSession) => (env: ExitProduction) =>
  * `--json` encoded through its schema and laid out as indented JSON
  * (dogfood-14 owner ruling 5). The facade only chooses.
  */
-const nextPrinted = <E, R>(shown: ShowNext, report: Effect.Effect<NextReport, E, R>) =>
+const nextPrinted = <E, R>(
+  shown: ShowNext,
+  report: Effect.Effect<NextReport, E, R>,
+) =>
   shown.json ? printed(NextReportJson, report) : Effect.map(report, renderNext)
 
 /**
@@ -156,39 +205,88 @@ const nextPrinted = <E, R>(shown: ShowNext, report: Effect.Effect<NextReport, E,
  * with `--json` encoded through its schema, as `next` prints (dogfood-17
  * owner ruling 5).
  */
-const taskStatusPrinted = <E, R>(shown: ShowTaskStatus, report: Effect.Effect<TaskStatusOutcome, E, R>) =>
-  shown.json ? printed(TaskStatusJson, report) : Effect.map(report, renderTaskStatus)
+const taskStatusPrinted = <E, R>(
+  shown: ShowTaskStatus,
+  report: Effect.Effect<TaskStatusOutcome, E, R>,
+) =>
+  shown.json
+    ? printed(TaskStatusJson, report)
+    : Effect.map(report, renderTaskStatus)
 
 /** The Program call for one command that runs over `production`, its result printed as JSON. */
-const run = (
-  command: Exclude<
-    CliCommand,
-    ShowStatus | ShowNext | ShowTaskStatus | RunTaskReview | RecordTaskRuling | EndStep | CloseSession
-  >,
-) => (env: Production) =>
-  Match.value(command).pipe(
-    Match.tag("CreateWorktree", () =>
-      printed(WorktreeCreated, createRecordedWorktree(
-        { log: env.context.capabilities.log, lock: env.context.capabilities.lock, create: env.worktree.createWorktree },
-        { ownerCheckout: env.target.ownerCheckout, ...env.target.supervisor, start: Option.none() },
-      )),
-    ),
-    Match.tag("OpenSession", (open) => printed(SessionOpened, openSession(env.context, open))),
-    Match.tag("RunImplement", (options) => printed(AttemptRecorded, implement(env.context, options))),
-    Match.tag("RunReview", (options) => printed(AttemptRecorded, review(env.context, options))),
-    Match.tag("RunCorrect", (options) => printed(AttemptRecorded, correct(env.context, options))),
-    Match.tag("RejectHandoff", (options) => printed(HandoffRejected, reject(env.context, options))),
-    Match.tag("FinishSession", (finish) => printed(SessionClosed, closeFinished(env.context, finish))),
-    Match.tag("RecordRuling", (ruling) => printed(RulingAdded, addRuling(env.context, ruling))),
-    Match.tag("OverruleFinding", (finding) => printed(FindingOverruled, overrule(env.context, finding))),
-    Match.tag("GrantRoundsCommand", (grant) => printed(RoundsGranted, grantRounds(env.context, grant))),
-    Match.tag("RunRetry", (options) => printed(StepRetried, retry(env.context, options))),
-    Match.tag("RunBackUp", (options) => printed(BackedUp, backUp(env.context, options))),
-    Match.exhaustive,
-  )
+const run =
+  (
+    command: Exclude<
+      CliCommand,
+      | ShowStatus
+      | ShowNext
+      | ShowTaskStatus
+      | RunTaskReview
+      | RecordTaskRuling
+      | EndStep
+      | CloseSession
+    >,
+  ) =>
+  (env: Production) =>
+    Match.value(command).pipe(
+      Match.tag("CreateWorktree", () =>
+        printed(
+          WorktreeCreated,
+          createRecordedWorktree(
+            {
+              log: env.context.capabilities.log,
+              lock: env.context.capabilities.lock,
+              create: env.worktree.createWorktree,
+            },
+            {
+              ownerCheckout: env.target.ownerCheckout,
+              ...env.target.supervisor,
+              start: Option.none(),
+            },
+          ),
+        ),
+      ),
+      Match.tag("OpenSession", (open) =>
+        printed(SessionOpened, openSession(env.context, open)),
+      ),
+      Match.tag("RunImplement", (options) =>
+        printed(AttemptRecorded, implement(env.context, options)),
+      ),
+      Match.tag("RunReview", (options) =>
+        printed(AttemptRecorded, review(env.context, options)),
+      ),
+      Match.tag("RunCorrect", (options) =>
+        printed(AttemptRecorded, correct(env.context, options)),
+      ),
+      Match.tag("RejectHandoff", (options) =>
+        printed(HandoffRejected, reject(env.context, options)),
+      ),
+      Match.tag("FinishSession", (finish) =>
+        printed(SessionClosed, closeFinished(env.context, finish)),
+      ),
+      Match.tag("RecordRuling", (ruling) =>
+        printed(RulingAdded, addRuling(env.context, ruling)),
+      ),
+      Match.tag("OverruleFinding", (finding) =>
+        printed(FindingOverruled, overrule(env.context, finding)),
+      ),
+      Match.tag("GrantRoundsCommand", (grant) =>
+        printed(RoundsGranted, grantRounds(env.context, grant)),
+      ),
+      Match.tag("RunRetry", (options) =>
+        printed(StepRetried, retry(env.context, options)),
+      ),
+      Match.tag("RunBackUp", (options) =>
+        printed(BackedUp, backUp(env.context, options)),
+      ),
+      Match.exhaustive,
+    )
 
 /** The result of `effect`, encoded by `schema` and laid out as indented JSON. */
-const printed = <A, I, E, R>(schema: Schema.Codec<A, I>, effect: Effect.Effect<A, E, R>) =>
+const printed = <A, I, E, R>(
+  schema: Schema.Codec<A, I>,
+  effect: Effect.Effect<A, E, R>,
+) =>
   Effect.map(Effect.flatMap(effect, Schema.encodeEffect(schema)), (encoded) =>
     Formatter.formatJson(encoded, { space: jsonIndent }),
   )

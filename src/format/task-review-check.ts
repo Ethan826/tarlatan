@@ -21,7 +21,9 @@ export const noUsableReview = "task review: no usable review"
  * is not stale); then `unsettled: <qualified id>` for each unsettled
  * finding.
  */
-export const taskReviewCheckLines = (check: TaskReviewChecked): ReadonlyArray<string> =>
+export const taskReviewCheckLines = (
+  check: TaskReviewChecked,
+): ReadonlyArray<string> =>
   Arr.map(
     [
       ...Option.match(check.review, {
@@ -34,7 +36,12 @@ export const taskReviewCheckLines = (check: TaskReviewChecked): ReadonlyArray<st
   )
 
 /** The review's line, and the HEAD now when it differs from the reviewed one. */
-const reviewLines = (review: CheckedReview, check: TaskReviewChecked): ReadonlyArray<string> => [
+const reviewLines = (
+  review: CheckedReview,
+  check: TaskReviewChecked,
+): ReadonlyArray<string> => [
   `task review: ${review.opId} ${memberName(StepOutcome.members, review.outcome)} at HEAD ${review.headRevision}`,
-  ...(review.headRevision === check.headNow ? [] : [`HEAD now: ${check.headNow}`]),
+  ...(review.headRevision === check.headNow
+    ? []
+    : [`HEAD now: ${check.headNow}`]),
 ]

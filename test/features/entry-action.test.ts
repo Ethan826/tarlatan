@@ -34,7 +34,10 @@ type ReadKindTag = "SymbolicLinkKind" | "RegularFileKind"
  * union and missing here fails to compile.
  */
 const otherKindsByTag: {
-  readonly [Tag in Exclude<EntryKind["_tag"], ReadKindTag>]: Extract<EntryKind, { readonly _tag: Tag }>
+  readonly [Tag in Exclude<EntryKind["_tag"], ReadKindTag>]: Extract<
+    EntryKind,
+    { readonly _tag: Tag }
+  >
 } = {
   DirectoryKind: new DirectoryKind(),
   FifoKind: new FifoKind(),

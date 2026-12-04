@@ -6,7 +6,15 @@
 // temporary file is then removed and the directory flushed. An existing
 // binding is never replaced.
 import { Effect, Option, Predicate } from "effect"
-import { closeSync, fsyncSync, linkSync, openSync, readFileSync, unlinkSync, writeSync } from "node:fs"
+import {
+  closeSync,
+  fsyncSync,
+  linkSync,
+  openSync,
+  readFileSync,
+  unlinkSync,
+  writeSync,
+} from "node:fs"
 import { dirname } from "node:path"
 import { StateFileFailed } from "./state-files.ts"
 
@@ -14,10 +22,18 @@ import { StateFileFailed } from "./state-files.ts"
 const unknownReason = "unknown error"
 
 /** The file's bytes, or none when nothing is at `path`; fails on any other read error. */
-export const readIfPresent = (path: string): Effect.Effect<Option.Option<Uint8Array>, StateFileFailed> =>
+export const readIfPresent = (
+  path: string,
+): Effect.Effect<Option.Option<Uint8Array>, StateFileFailed> =>
   Effect.catch(
-    Effect.try({ try: () => Option.some(readFileSync(path)), catch: (cause) => cause }),
-    (cause) => (hasCode(cause, "ENOENT") ? Effect.succeed(Option.none()) : Effect.fail(failed(path, cause))),
+    Effect.try({
+      try: () => Option.some(readFileSync(path)),
+      catch: (cause) => cause,
+    }),
+    (cause) =>
+      hasCode(cause, "ENOENT")
+        ? Effect.succeed(Option.none())
+        : Effect.fail(failed(path, cause)),
   )
 
 /**
@@ -59,7 +75,10 @@ const linked = (temporary: string, path: string) =>
       },
       catch: (cause) => cause,
     }),
-    (cause) => (hasCode(cause, "EEXIST") ? Effect.succeed(false) : Effect.fail(failed(path, cause))),
+    (cause) =>
+      hasCode(cause, "EEXIST")
+        ? Effect.succeed(false)
+        : Effect.fail(failed(path, cause)),
   )
 
 /** Writes every byte to a new file at `temporary` and flushes it; failures are reported for `path`. */
@@ -75,8 +94,16 @@ const writeFlushed = (path: string, temporary: string, bytes: Uint8Array) =>
   )
 
 /** Opens `target` for reading, runs `use` on it, and closes it on every path. */
-const flushed = <A>(path: string, target: string, use: (descriptor: number) => Effect.Effect<A, StateFileFailed>) =>
-  Effect.acquireUseRelease(attempt(path, () => openSync(target, "r")), use, closed(path))
+const flushed = <A>(
+  path: string,
+  target: string,
+  use: (descriptor: number) => Effect.Effect<A, StateFileFailed>,
+) =>
+  Effect.acquireUseRelease(
+    attempt(path, () => openSync(target, "r")),
+    use,
+    closed(path),
+  )
 
 /** Closes a descriptor; a failure to close is logged and ignored, since the data is already flushed. */
 const closed = (path: string) => (descriptor: number) =>
@@ -88,20 +115,35 @@ const closed = (path: string) => (descriptor: number) =>
   )
 
 /** Writes `bytes` from `offset` to the end, repeating while a write is short. */
-const writeAll = (descriptor: number, bytes: Uint8Array, offset: number): number =>
+const writeAll = (
+  descriptor: number,
+  bytes: Uint8Array,
+  offset: number,
+): number =>
   offset >= bytes.byteLength
     ? offset
-    : writeAll(descriptor, bytes, offset + writeSync(descriptor, bytes, offset, bytes.byteLength - offset))
+    : writeAll(
+        descriptor,
+        bytes,
+        offset +
+          writeSync(descriptor, bytes, offset, bytes.byteLength - offset),
+      )
 
 /** Runs a file call, turning what it throws into {@link StateFileFailed}. */
-const attempt = <A>(path: string, call: () => A) => Effect.try({ try: call, catch: (cause) => failed(path, cause) })
+const attempt = <A>(path: string, call: () => A) =>
+  Effect.try({ try: call, catch: (cause) => failed(path, cause) })
 
 /** Whether a thrown value carries the error code `code`. */
-const hasCode = (cause: unknown, code: string): boolean => Predicate.hasProperty(cause, "code") && cause.code === code
+const hasCode = (cause: unknown, code: string): boolean =>
+  Predicate.hasProperty(cause, "code") && cause.code === code
 
 /** A thrown value as the typed failure for `path`. */
 const failed = (path: string, cause: unknown) =>
   new StateFileFailed({
     path,
-    reason: Predicate.hasProperty(cause, "message") && Predicate.isString(cause.message) ? cause.message : unknownReason,
+    reason:
+      Predicate.hasProperty(cause, "message") &&
+      Predicate.isString(cause.message)
+        ? cause.message
+        : unknownReason,
   })

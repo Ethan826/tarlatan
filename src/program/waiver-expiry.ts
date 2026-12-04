@@ -14,12 +14,26 @@
 // out, so a new failure cannot slip past the rule unclassified.
 import { Array as Arr, type Cause, Effect, Match, Option } from "effect"
 import { constant } from "effect/Function"
-import type { AttributeSourcesRefused, AttributeSourcesUnread } from "../domain/attributes.ts"
-import type { CodexHomeRefused, CodexLoginMissing } from "../domain/codex-home.ts"
+import type {
+  AttributeSourcesRefused,
+  AttributeSourcesUnread,
+} from "../domain/attributes.ts"
+import type {
+  CodexHomeRefused,
+  CodexLoginMissing,
+} from "../domain/codex-home.ts"
 import type { CodexPinUnverified } from "../domain/profiles.ts"
-import { type PositionMoved, type ProjectLogError, WaiverExpired } from "../domain/events.ts"
+import {
+  type PositionMoved,
+  type ProjectLogError,
+  WaiverExpired,
+} from "../domain/events.ts"
 import type { WaiverId } from "../domain/ids.ts"
-import type { ExcludeUnreadable, KeptRefFailed, KeptRefNameRefused } from "../domain/kept-snapshots.ts"
+import type {
+  ExcludeUnreadable,
+  KeptRefFailed,
+  KeptRefNameRefused,
+} from "../domain/kept-snapshots.ts"
 import type { GrantSettled, LedgerBusy, LedgerError } from "../domain/ledger.ts"
 import type { ClientStartFailed } from "../domain/process.ts"
 import type { ArmedWaivers } from "../domain/session-state.ts"
@@ -30,7 +44,11 @@ import type {
   SnapshotRefused,
   SnapshotStepFailed,
 } from "../domain/snapshot.ts"
-import type { GitCommandFailed, GitOutputUndecodable, PathUnreadable } from "../domain/worktree.ts"
+import type {
+  GitCommandFailed,
+  GitOutputUndecodable,
+  PathUnreadable,
+} from "../domain/worktree.ts"
 import { foldSession } from "../features/session.ts"
 import { unusedWaivers } from "../features/waiver.ts"
 import type {
@@ -40,7 +58,10 @@ import type {
   TestProgramMissing,
   WritablePathRefused,
 } from "../domain/test-commands.ts"
-import type { CheckCommandRefused, ProfilePathUnsafe } from "../format/claude-settings.ts"
+import type {
+  CheckCommandRefused,
+  ProfilePathUnsafe,
+} from "../format/claude-settings.ts"
 import type { TestCommandRefused } from "../format/claude-test-settings.ts"
 import type { RawOutputFailed } from "../runtime/spawn.ts"
 import type { StateFileFailed } from "../runtime/state-files.ts"
@@ -150,56 +171,63 @@ const failure = constant(false)
  * files it could not make after admission (`TestLaunchFilesFailed`) are a
  * failure.
  */
-export const isRefusal: (stop: AttemptStop) => boolean = Match.type<AttemptStop>().pipe(
-  Match.tagsExhaustive({
-    AttributeSourcesRefused: refusal,
-    AttributeSourcesUnread: failure,
-    ChangedPathsUnread: failure,
-    CheckCommandRefused: refusal,
-    ClientStartFailed: failure,
-    CodexHomeRefused: refusal,
-    CodexLoginMissing: refusal,
-    CodexPinUnverified: refusal,
-    CommandRefused: refusal,
-    ExcludeUnreadable: failure,
-    FileNotUtf8: refusal,
-    FindingsFileUnreadable: refusal,
-    GitCommandFailed: failure,
-    GitOutputUndecodable: failure,
-    GrantSettled: failure,
-    KeptRefFailed: failure,
-    KeptRefNameRefused: refusal,
-    LedgerBusy: failure,
-    LedgerError: failure,
-    LostRace: refusal,
-    NoSuchElementError: failure,
-    PathUnreadable: failure,
-    PositionMoved: failure,
-    ProfilePathUnsafe: refusal,
-    ProjectLogError: failure,
-    QuotaHeld: refusal,
-    RawOutputFailed: failure,
-    RecordedFileChanged: refusal,
-    SnapshotIndexFailed: failure,
-    SnapshotObjectFormatRefused: refusal,
-    SnapshotPreflightRefused: refusal,
-    SnapshotRefused: refusal,
-    SnapshotStepFailed: failure,
-    StateFileFailed: failure,
-    TaskFileChanged: refusal,
-    TestCommandRefused: refusal,
-    TestLaunchFilesFailed: failure,
-    TestLaunchPathRefused: refusal,
-    TestProgramMissing: refusal,
-    NodeUnusable: refusal,
-    WaiverRefused: refusal,
-    WritablePathRefused: refusal,
-  }),
-)
+export const isRefusal: (stop: AttemptStop) => boolean =
+  Match.type<AttemptStop>().pipe(
+    Match.tagsExhaustive({
+      AttributeSourcesRefused: refusal,
+      AttributeSourcesUnread: failure,
+      ChangedPathsUnread: failure,
+      CheckCommandRefused: refusal,
+      ClientStartFailed: failure,
+      CodexHomeRefused: refusal,
+      CodexLoginMissing: refusal,
+      CodexPinUnverified: refusal,
+      CommandRefused: refusal,
+      ExcludeUnreadable: failure,
+      FileNotUtf8: refusal,
+      FindingsFileUnreadable: refusal,
+      GitCommandFailed: failure,
+      GitOutputUndecodable: failure,
+      GrantSettled: failure,
+      KeptRefFailed: failure,
+      KeptRefNameRefused: refusal,
+      LedgerBusy: failure,
+      LedgerError: failure,
+      LostRace: refusal,
+      NoSuchElementError: failure,
+      PathUnreadable: failure,
+      PositionMoved: failure,
+      ProfilePathUnsafe: refusal,
+      ProjectLogError: failure,
+      QuotaHeld: refusal,
+      RawOutputFailed: failure,
+      RecordedFileChanged: refusal,
+      SnapshotIndexFailed: failure,
+      SnapshotObjectFormatRefused: refusal,
+      SnapshotPreflightRefused: refusal,
+      SnapshotRefused: refusal,
+      SnapshotStepFailed: failure,
+      StateFileFailed: failure,
+      TaskFileChanged: refusal,
+      TestCommandRefused: refusal,
+      TestLaunchFilesFailed: failure,
+      TestLaunchPathRefused: refusal,
+      TestProgramMissing: refusal,
+      NodeUnusable: refusal,
+      WaiverRefused: refusal,
+      WritablePathRefused: refusal,
+    }),
+  )
 
 /** A `WaiverExpired` for every waiver in `armed` but `used`. */
-export const expiriesBeside = (armed: ArmedWaivers, used: Option.Option<WaiverId>): ReadonlyArray<WaiverExpired> =>
-  Arr.map(unusedWaivers(armed, used), (waiverId) => new WaiverExpired({ waiverId }))
+export const expiriesBeside = (
+  armed: ArmedWaivers,
+  used: Option.Option<WaiverId>,
+): ReadonlyArray<WaiverExpired> =>
+  Arr.map(
+    unusedWaivers(armed, used),
+    (waiverId) => new WaiverExpired({ waiverId }),
+  )
 
 /**
  * Runs `attempt`; when it fails with a failure {@link isRefusal}
@@ -211,12 +239,19 @@ export const expiriesBeside = (armed: ArmedWaivers, used: Option.Option<WaiverId
 export const expiringOnRefusal = <A, E extends AttemptStop, R>(
   context: SessionContext,
   attempt: Effect.Effect<A, E, R>,
-) => Effect.tapError(attempt, (error) => (isRefusal(error) ? expireArmed(context) : Effect.void))
+) =>
+  Effect.tapError(attempt, (error) =>
+    isRefusal(error) ? expireArmed(context) : Effect.void,
+  )
 
 /** Appends a `WaiverExpired` for every armed waiver, if any. */
 const expireArmed = (context: SessionContext) =>
   Effect.gen(function* () {
     const read = yield* readLog(context.capabilities.log)
-    const expiries = expiriesBeside(foldSession(read.events).armedWaivers, Option.none())
-    if (Arr.isReadonlyArrayNonEmpty(expiries)) yield* context.capabilities.log.append(read.position, expiries)
+    const expiries = expiriesBeside(
+      foldSession(read.events).armedWaivers,
+      Option.none(),
+    )
+    if (Arr.isReadonlyArrayNonEmpty(expiries))
+      yield* context.capabilities.log.append(read.position, expiries)
   })

@@ -18,10 +18,12 @@ export const supervisorBranchPrefix = "tarlatan/"
 export const localBranchRefPrefix = "refs/heads/"
 
 /** The supervisor's branch for a configured `name`: `tarlatan/<name>`. */
-export const supervisorBranch = (name: string): string => `${supervisorBranchPrefix}${name}`
+export const supervisorBranch = (name: string): string =>
+  `${supervisorBranchPrefix}${name}`
 
 /** The full ref name of local branch `branch`: `refs/heads/<branch>`. */
-export const localBranchRef = (branch: string): string => `${localBranchRefPrefix}${branch}`
+export const localBranchRef = (branch: string): string =>
+  `${localBranchRefPrefix}${branch}`
 
 /**
  * A worktree's lock. `reason` is none when the worktree was locked
@@ -54,7 +56,9 @@ export type WorktreeEntry = typeof WorktreeEntry.Type
  * distinct. A permission or other I/O failure is not a reading; Runtime
  * reports it as {@link PathUnreadable}.
  */
-export const PathStat = Schema.Option(Schema.Struct({ directory: Schema.Boolean }))
+export const PathStat = Schema.Option(
+  Schema.Struct({ directory: Schema.Boolean }),
+)
 /** What `stat` found at a path; see {@link PathStat}. */
 export type PathStat = typeof PathStat.Type
 
@@ -92,7 +96,10 @@ export class IdentityUnread extends Schema.TaggedClass<IdentityUnread>()(
  * no repository. Whether either identifies the recorded worktree is
  * decided in Features.
  */
-export const IdentityRead = Schema.Union([IdentityPrinted, IdentityNoRepository])
+export const IdentityRead = Schema.Union([
+  IdentityPrinted,
+  IdentityNoRepository,
+])
 /** One identity `rev-parse` that git completed; see {@link IdentityRead}. */
 export type IdentityRead = typeof IdentityRead.Type
 
@@ -108,7 +115,9 @@ export type IdentityRun = IdentityRead | IdentityUnread
  */
 export const WorktreeDirectory = Schema.Struct({
   stat: PathStat,
-  identity: Schema.Option(Schema.Struct({ gitDir: IdentityRead, commonDir: IdentityRead })),
+  identity: Schema.Option(
+    Schema.Struct({ gitDir: IdentityRead, commonDir: IdentityRead }),
+  ),
 })
 /** What the startup check found at the recorded path; see {@link WorktreeDirectory}. */
 export type WorktreeDirectory = typeof WorktreeDirectory.Type
@@ -129,7 +138,9 @@ export const WorktreeConditions = {
   Locked: "is-locked",
 } as const
 /** One condition of the startup check; see {@link WorktreeConditions}. */
-export const WorktreeCondition = Schema.Literals(Record.values(WorktreeConditions))
+export const WorktreeCondition = Schema.Literals(
+  Record.values(WorktreeConditions),
+)
 /** One condition of the startup check. */
 export type WorktreeCondition = typeof WorktreeCondition.Type
 
@@ -140,7 +151,11 @@ export type WorktreeCondition = typeof WorktreeCondition.Type
  */
 export class WorktreeCheckFailed extends Schema.TaggedError<WorktreeCheckFailed>()(
   "WorktreeCheckFailed",
-  { path: GitText, branch: GitText, failed: Schema.NonEmptyArray(WorktreeCondition) },
+  {
+    path: GitText,
+    branch: GitText,
+    failed: Schema.NonEmptyArray(WorktreeCondition),
+  },
 ) {}
 
 /** Creation refused: the branch already exists. Nothing is cleaned up. */
@@ -185,7 +200,12 @@ export class WorktreeRecordInvalid extends Schema.TaggedError<WorktreeRecordInva
  */
 export class WorktreeNotAsCreated extends Schema.TaggedError<WorktreeNotAsCreated>()(
   "WorktreeNotAsCreated",
-  { requestedPath: GitText, toplevel: GitText, expectedRef: GitText, headRef: GitText },
+  {
+    requestedPath: GitText,
+    toplevel: GitText,
+    expectedRef: GitText,
+    headRef: GitText,
+  },
 ) {}
 
 /** A path could not be inspected (stat or realpath failed other than by absence). */

@@ -5,12 +5,20 @@
 import { expect } from "@effect/vitest"
 import { Effect, Schema } from "effect"
 import { existsSync, writeFileSync } from "node:fs"
-import { AttributeSourcesRefused, AttributeSourcesUnread, type AttributeRefusal } from "../../src/domain/attributes.ts"
+import {
+  AttributeSourcesRefused,
+  AttributeSourcesUnread,
+  type AttributeRefusal,
+} from "../../src/domain/attributes.ts"
 import { git } from "../runtime/git-repo.ts"
 import { commitFile, markerScript } from "./git-hazard-fixtures.ts"
 
 /** Commits `content` as `path` (relative to the owner's top level) to `owner`. */
-export const commitAttributes = (owner: string, path: string, content: string) =>
+export const commitAttributes = (
+  owner: string,
+  path: string,
+  content: string,
+) =>
   Effect.gen(function* () {
     writeFileSync(`${owner}/${path}`, content)
     yield* git(owner, "add", path)

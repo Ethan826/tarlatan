@@ -42,7 +42,9 @@ export const TestRefusalReasons = {
   NoArguments: "no-arguments",
 } as const
 /** One of {@link TestRefusalReasons}. */
-export const TestRefusalReason = Schema.Literals(Record.values(TestRefusalReasons))
+export const TestRefusalReason = Schema.Literals(
+  Record.values(TestRefusalReasons),
+)
 /** One of {@link TestRefusalReasons}. */
 export type TestRefusalReason = typeof TestRefusalReason.Type
 
@@ -95,7 +97,8 @@ const exitCodes: Record.ReadonlyRecord<TestOutcome, number> = {
 }
 
 /** The exit code `tl-test` ends with for `outcome`: PASSED 0 to INTERRUPTED 6. */
-export const outcomeExitCode = (outcome: TestOutcome): number => exitCodes[outcome]
+export const outcomeExitCode = (outcome: TestOutcome): number =>
+  exitCodes[outcome]
 
 /** An absolute path: text starting with `/`. */
 const absolutePath = Schema.String.check(Schema.isStartingWith("/"))
@@ -114,7 +117,9 @@ export const TestCommandSpec = Schema.Struct({
   command: Schema.NonEmptyArray(nonEmptyText),
   files: Schema.Array(nonEmptyText),
   env: Schema.Record(Schema.String, Schema.String),
-  timeLimitSeconds: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: maxTimeLimitSeconds })),
+  timeLimitSeconds: Schema.Int.check(
+    Schema.isBetween({ minimum: 1, maximum: maxTimeLimitSeconds }),
+  ),
   maxFiles: Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)),
 })
 /** One configured test command; see {@link TestCommandSpec}. */
@@ -169,24 +174,36 @@ export type HolderRequest = typeof HolderRequest.Type
 export const HolderRequestJson = Schema.fromJsonString(HolderRequest)
 
 /** The holder started the command, whose pid is `pid`. */
-export class CommandStarted extends Schema.TaggedClass<CommandStarted>()("CommandStarted", {
-  pid: Schema.Int,
-}) {}
+export class CommandStarted extends Schema.TaggedClass<CommandStarted>()(
+  "CommandStarted",
+  {
+    pid: Schema.Int,
+  },
+) {}
 
 /** The command exited on its own with exit status `code`. */
-export class CommandExited extends Schema.TaggedClass<CommandExited>()("CommandExited", {
-  code: Schema.Int,
-}) {}
+export class CommandExited extends Schema.TaggedClass<CommandExited>()(
+  "CommandExited",
+  {
+    code: Schema.Int,
+  },
+) {}
 
 /** The command died by the signal named `signal`, such as `SIGTERM`. */
-export class CommandSignaled extends Schema.TaggedClass<CommandSignaled>()("CommandSignaled", {
-  signal: Schema.String,
-}) {}
+export class CommandSignaled extends Schema.TaggedClass<CommandSignaled>()(
+  "CommandSignaled",
+  {
+    signal: Schema.String,
+  },
+) {}
 
 /** The holder could not start the command, for `reason` (dogfood-10 ruling 13). */
-export class CommandUnstarted extends Schema.TaggedClass<CommandUnstarted>()("CommandUnstarted", {
-  reason: Schema.String,
-}) {}
+export class CommandUnstarted extends Schema.TaggedClass<CommandUnstarted>()(
+  "CommandUnstarted",
+  {
+    reason: Schema.String,
+  },
+) {}
 
 /** How the command ended: an exit status or a signal. */
 export const CommandEnd = Schema.Union([CommandExited, CommandSignaled])
@@ -194,7 +211,12 @@ export const CommandEnd = Schema.Union([CommandExited, CommandSignaled])
 export type CommandEnd = typeof CommandEnd.Type
 
 /** One report the holder sends over fd 3: started, ended or could not start (dogfood-10 ruling 5). */
-export const HolderReport = Schema.Union([CommandStarted, CommandExited, CommandSignaled, CommandUnstarted])
+export const HolderReport = Schema.Union([
+  CommandStarted,
+  CommandExited,
+  CommandSignaled,
+  CommandUnstarted,
+])
 /** One holder report; see {@link HolderReport}. */
 export type HolderReport = typeof HolderReport.Type
 /** {@link HolderReport} as one line of JSON. */
@@ -215,9 +237,12 @@ export class RunEnded extends Schema.TaggedClass<RunEnded>()("RunEnded", {
  * The time limit passed, no end reported before the group was killed. `limitSignalSent`: whether the
  * limit's SIGTERM reached the group; TIMED OUT needs it, and without it the holder was gone (C7, F1).
  */
-export class RunStoppedAtLimit extends Schema.TaggedClass<RunStoppedAtLimit>()("RunStoppedAtLimit", {
-  limitSignalSent: Schema.Boolean,
-}) {}
+export class RunStoppedAtLimit extends Schema.TaggedClass<RunStoppedAtLimit>()(
+  "RunStoppedAtLimit",
+  {
+    limitSignalSent: Schema.Boolean,
+  },
+) {}
 
 /** `tl-test` was interrupted by `signal` and killed the group before any end was reported. */
 export class RunStoppedForInterruption extends Schema.TaggedClass<RunStoppedForInterruption>()(
@@ -229,13 +254,19 @@ export class RunStoppedForInterruption extends Schema.TaggedClass<RunStoppedForI
  * Fd 3 closed with no end report: the holder died first, as when the
  * command kills its own group (C7, dogfood-10 ruling 7).
  */
-export class RunHolderDied extends Schema.TaggedClass<RunHolderDied>()("RunHolderDied", {}) {}
+export class RunHolderDied extends Schema.TaggedClass<RunHolderDied>()(
+  "RunHolderDied",
+  {},
+) {}
 
 /**
  * The holder's exit was not reported within the bound after SIGKILL or its channel's close: the
  * group may still be alive, so no normal verdict is given (A1, owner's ruling R3 (a)).
  */
-export class RunGroupSurvived extends Schema.TaggedClass<RunGroupSurvived>()("RunGroupSurvived", {}) {}
+export class RunGroupSurvived extends Schema.TaggedClass<RunGroupSurvived>()(
+  "RunGroupSurvived",
+  {},
+) {}
 
 /** How a run that started came to an end. */
 export const EndedRun = Schema.Union([

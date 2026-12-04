@@ -23,7 +23,11 @@
 // whatever else is broken.
 import { Array as Arr, Effect, Formatter, Option, Result, Schema } from "effect"
 import { Client, Clients } from "../domain/clients.ts"
-import { Launched, type ProjectEvent, TaskReviewChecked } from "../domain/events.ts"
+import {
+  Launched,
+  type ProjectEvent,
+  TaskReviewChecked,
+} from "../domain/events.ts"
 import { Hold } from "../domain/holds.ts"
 import { GrantId, OpId, type Revision } from "../domain/ids.ts"
 import { SessionKeptRefs } from "../domain/kept-snapshots.ts"
@@ -42,12 +46,22 @@ import {
 } from "../domain/session-state.ts"
 import { HeadMoved, movedHead } from "../features/command-refusals.ts"
 import { correctionLimit } from "../features/command-rules.ts"
-import { attemptsWithoutEndTree, keptRefsBySession } from "../features/kept-refs.ts"
-import { keptSnapshotsIn, targetsWithoutKeptTree } from "../features/kept-trees.ts"
+import {
+  attemptsWithoutEndTree,
+  keptRefsBySession,
+} from "../features/kept-refs.ts"
+import {
+  keptSnapshotsIn,
+  targetsWithoutKeptTree,
+} from "../features/kept-trees.ts"
 import { awaitedReview, awaitedReviewOf } from "../features/next.ts"
 import { processEvidence } from "../features/process-evidence.ts"
 import { rateLimitedAt } from "../features/rate-limited.ts"
-import { lineOf, lineReport, type SessionLine } from "../features/session-line.ts"
+import {
+  lineOf,
+  lineReport,
+  type SessionLine,
+} from "../features/session-line.ts"
 import { incompleteOf, openSessionOf } from "../features/session-phases.ts"
 import { foldSession } from "../features/session.ts"
 import { rateLimitedReport } from "../format/back-up-command.ts"
@@ -62,7 +76,11 @@ import {
   type WorktreeReading,
 } from "./command-start.ts"
 import { attemptBriefIntact } from "./brief-files.ts"
-import { digestsOf, fileIntact, type RecordedDigests } from "./recorded-files.ts"
+import {
+  digestsOf,
+  fileIntact,
+  type RecordedDigests,
+} from "./recorded-files.ts"
 import { UnreadAtHead, type WorktreeCheckUnrun } from "./session-context.ts"
 import type { StatusContext } from "./status-context.ts"
 import {
@@ -80,16 +98,22 @@ export const evidenceCaveat =
   "started, since the client is spawned before its launch is recorded. Tarlatan never signals."
 
 /** The process listing could not be read or decoded; `reason` says why. */
-export class EvidenceUnavailable extends Schema.TaggedClass<EvidenceUnavailable>()("EvidenceUnavailable", {
-  reason: Schema.String,
-}) {}
+export class EvidenceUnavailable extends Schema.TaggedClass<EvidenceUnavailable>()(
+  "EvidenceUnavailable",
+  {
+    reason: Schema.String,
+  },
+) {}
 
 /**
  * The attempt has no `Launched` (review item B12). The client is spawned
  * before batch L is appended, so it may have started and may still run:
  * whether it did is unknown, and no process group was recorded to list.
  */
-export class LaunchUnknown extends Schema.TaggedClass<LaunchUnknown>()("LaunchUnknown", {}) {}
+export class LaunchUnknown extends Schema.TaggedClass<LaunchUnknown>()(
+  "LaunchUnknown",
+  {},
+) {}
 
 /** One incomplete attempt: its operation and its grant, which `step-ended` names. */
 export const IncompleteAttempt = Schema.Struct({ opId: OpId, grantId: GrantId })
@@ -124,7 +148,10 @@ export type ReportIntegrity = typeof ReportIntegrity.Type
  * recorded hash (review item B14); an attempt with no brief recorded is
  * not intact.
  */
-export const BriefIntegrity = Schema.Struct({ opId: OpId, briefIntact: Schema.Boolean })
+export const BriefIntegrity = Schema.Struct({
+  opId: OpId,
+  briefIntact: Schema.Boolean,
+})
 /** One brief's integrity; see {@link BriefIntegrity}. */
 export type BriefIntegrity = typeof BriefIntegrity.Type
 
@@ -133,9 +160,12 @@ export type BriefIntegrity = typeof BriefIntegrity.Type
  * grouped by session id, each with its commit's tree and marked an orphan
  * when no `SnapshotKept` in the log names it (dogfood-8 owner ruling 6).
  */
-export class KeptRefsListed extends Schema.TaggedClass<KeptRefsListed>()("KeptRefsListed", {
-  sessions: Schema.Array(SessionKeptRefs),
-}) {}
+export class KeptRefsListed extends Schema.TaggedClass<KeptRefsListed>()(
+  "KeptRefsListed",
+  {
+    sessions: Schema.Array(SessionKeptRefs),
+  },
+) {}
 
 /**
  * The refs status could list, as {@link KeptRefsListed} shows them, from
@@ -145,30 +175,43 @@ export class KeptRefsListed extends Schema.TaggedClass<KeptRefsListed>()("KeptRe
  * under `refs/tarlatan/` may be missing here and may remain after a
  * finished close. Status still answers.
  */
-export class KeptRefsIncomplete extends Schema.TaggedClass<KeptRefsIncomplete>()("KeptRefsIncomplete", {
-  sessions: Schema.Array(SessionKeptRefs),
-  reason: Schema.String,
-}) {}
+export class KeptRefsIncomplete extends Schema.TaggedClass<KeptRefsIncomplete>()(
+  "KeptRefsIncomplete",
+  {
+    sessions: Schema.Array(SessionKeptRefs),
+    reason: Schema.String,
+  },
+) {}
 
 /**
  * The ref listing did not run, or git failed: no worktree is recorded,
  * git's HOME is refused, or git could not list; `reason` says why. Status
  * still answers.
  */
-export class KeptRefsSkipped extends Schema.TaggedClass<KeptRefsSkipped>()("KeptRefsSkipped", {
-  reason: Schema.String,
-}) {}
+export class KeptRefsSkipped extends Schema.TaggedClass<KeptRefsSkipped>()(
+  "KeptRefsSkipped",
+  {
+    reason: Schema.String,
+  },
+) {}
 
 /**
  * The kept refs as status read them; see {@link KeptRefsListed},
  * {@link KeptRefsIncomplete} and {@link KeptRefsSkipped}.
  */
-export const KeptRefsStatus = Schema.Union([KeptRefsListed, KeptRefsIncomplete, KeptRefsSkipped])
+export const KeptRefsStatus = Schema.Union([
+  KeptRefsListed,
+  KeptRefsIncomplete,
+  KeptRefsSkipped,
+])
 /** The kept refs as status read them. */
 export type KeptRefsStatus = typeof KeptRefsStatus.Type
 
 /** The startup worktree check: whether it passed, and the HEAD or the reason. */
-export const WorktreeStatus = Schema.Struct({ passed: Schema.Boolean, detail: Schema.String })
+export const WorktreeStatus = Schema.Struct({
+  passed: Schema.Boolean,
+  detail: Schema.String,
+})
 
 /** Everything `status` shows. */
 export const StatusReport = Schema.Struct({
@@ -290,14 +333,16 @@ export interface StatusObserved {
  * A missing ledger reads as no rows, and `ledgerFound` says so. Fails
  * only when the log or the ledger cannot be read.
  */
-export const status = (context: StatusContext) => Effect.map(statusObserved(context), (observed) => observed.report)
+export const status = (context: StatusContext) =>
+  Effect.map(statusObserved(context), (observed) => observed.report)
 
 /**
  * {@link status}'s reads and report, with the events and the HEAD it read
  * beside the report (see {@link StatusObserved}); the same reads, made
  * once.
  */
-export const statusObserved = (context: StatusContext) => statusObservedWith(context, digestsOf(context))
+export const statusObserved = (context: StatusContext) =>
+  statusObservedWith(context, digestsOf(context))
 
 /**
  * {@link statusObserved} with the recorded files judged by `digests`
@@ -305,11 +350,17 @@ export const statusObserved = (context: StatusContext) => statusObservedWith(con
  * the integrity lists here and its own `reportsIntact` and `briefsIntact`
  * judge one read of each file, and no file's bytes outlive its hashing.
  */
-export const statusObservedWith = (context: StatusContext, digests: RecordedDigests) =>
+export const statusObservedWith = (
+  context: StatusContext,
+  digests: RecordedDigests,
+) =>
   Effect.gen(function* () {
     const read = yield* readLog(context.capabilities.log)
     const fold = foldSession(read.events)
-    const worktree = yield* Effect.catch(headedReading(context, read.events), unrunCheck)
+    const worktree = yield* Effect.catch(
+      headedReading(context, read.events),
+      unrunCheck,
+    )
     const listing = yield* Effect.result(context.capabilities.readProcesses())
     const ledger = yield* context.capabilities.ledgerRows
     const line = lineOf(read.events)
@@ -319,8 +370,14 @@ export const statusObservedWith = (context: StatusContext, digests: RecordedDige
       state: fold.state,
       ledgerFound: Option.isSome(ledger),
       incomplete: Arr.map(incompleteOf(fold.state), incompleteAttempt),
-      launches: Arr.map(attemptsOf(fold.state), (attempt) => launchEvidence(attempt, listing)),
-      holds: yield* holdsFrom(context, read, Option.getOrElse(ledger, () => ({ entries: [] }))),
+      launches: Arr.map(attemptsOf(fold.state), (attempt) =>
+        launchEvidence(attempt, listing),
+      ),
+      holds: yield* holdsFrom(
+        context,
+        read,
+        Option.getOrElse(ledger, () => ({ entries: [] })),
+      ),
       armedWaivers: fold.armedWaivers,
       pinsMatch: {
         [Clients.Claude]: yield* pinReading(context, Clients.Claude),
@@ -332,28 +389,57 @@ export const statusObservedWith = (context: StatusContext, digests: RecordedDige
       }),
       headMoved: movedHead(fold.state, worktree.head),
       correctionLimit: Option.map(openSessionOf(fold.state), correctionLimit),
-      line: Option.map(openLine, ({ session, line }) => lineReport(line, correctionLimit(session))),
-      heldRestore: Option.flatMap(openSessionOf(fold.state), (session) => session.heldRestore),
-      rateLimited: Option.map(Option.flatMap(openLine, ({ line }) => rateLimitedAt(line)), rateLimitedReport),
-      awaitedFindings: Option.match(awaited, { onNone: () => [], onSome: (review) => review.findings }),
+      line: Option.map(openLine, ({ session, line }) =>
+        lineReport(line, correctionLimit(session)),
+      ),
+      heldRestore: Option.flatMap(
+        openSessionOf(fold.state),
+        (session) => session.heldRestore,
+      ),
+      rateLimited: Option.map(
+        Option.flatMap(openLine, ({ line }) => rateLimitedAt(line)),
+        rateLimitedReport,
+      ),
+      awaitedFindings: Option.match(awaited, {
+        onNone: () => [],
+        onSome: (review) => review.findings,
+      }),
       keptRefs: yield* keptRefsOf(context, read.events),
       noKeptEndTree: Option.match(openSessionOf(fold.state), {
         onNone: () => [],
-        onSome: (session) => attemptsWithoutEndTree(session, keptSnapshotsIn(read.events)),
+        onSome: (session) =>
+          attemptsWithoutEndTree(session, keptSnapshotsIn(read.events)),
       }),
       noKeptBackUpTree: Option.match(openSessionOf(fold.state), {
         onNone: () => [],
-        onSome: (session) => targetsWithoutKeptTree(session, keptSnapshotsIn(read.events)),
+        onSome: (session) =>
+          targetsWithoutKeptTree(session, keptSnapshotsIn(read.events)),
       }),
-      reports: yield* Effect.forEach(reportsOf(fold.state), (report) => integrityOf(digests, report)),
-      briefs: yield* Effect.forEach(attemptsOf(fold.state), (attempt) => briefIntegrityOf(digests, attempt)),
+      reports: yield* Effect.forEach(reportsOf(fold.state), (report) =>
+        integrityOf(digests, report),
+      ),
+      briefs: yield* Effect.forEach(attemptsOf(fold.state), (attempt) =>
+        briefIntegrityOf(digests, attempt),
+      ),
       reviewProfile: reviewProfileStatus(context.settings.pins),
-      rollouts: yield* reviewRolloutStatuses(digests, openSessionOf(fold.state), read.events),
-      taskReviewCheck: Option.flatMap(openSessionOf(fold.state), (session) => checkOf(read.events, session)),
+      rollouts: yield* reviewRolloutStatuses(
+        digests,
+        openSessionOf(fold.state),
+        read.events,
+      ),
+      taskReviewCheck: Option.flatMap(openSessionOf(fold.state), (session) =>
+        checkOf(read.events, session),
+      ),
       evidenceCaveat,
       coverage: snapshotCoverage,
     } satisfies StatusReport
-    return { report, events: read.events, head: worktree.head, line, awaitedReview: awaited } satisfies StatusObserved
+    return {
+      report,
+      events: read.events,
+      head: worktree.head,
+      line,
+      awaitedReview: awaited,
+    } satisfies StatusObserved
   })
 
 /**
@@ -364,13 +450,20 @@ export const statusObservedWith = (context: StatusContext, digests: RecordedDige
  * `next` shows the whole review, both from this one fold of the line
  * (review 4 F3).
  */
-const awaitedReviewIn = (state: SessionState, line: Option.Option<SessionLine>): Option.Option<AwaitedReview> =>
-  Option.map(Option.product(openSessionOf(state), awaitedReviewOf(state, line)), ([session, reviewOpId]) =>
-    awaitedReview(session, reviewOpId),
+const awaitedReviewIn = (
+  state: SessionState,
+  line: Option.Option<SessionLine>,
+): Option.Option<AwaitedReview> =>
+  Option.map(
+    Option.product(openSessionOf(state), awaitedReviewOf(state, line)),
+    ([session, reviewOpId]) => awaitedReview(session, reviewOpId),
   )
 
 /** The `TaskReviewChecked` that `session` recorded at its open, if it recorded one. */
-const checkOf = (events: ReadonlyArray<ProjectEvent>, session: OpenSession): Option.Option<TaskReviewChecked> =>
+const checkOf = (
+  events: ReadonlyArray<ProjectEvent>,
+  session: OpenSession,
+): Option.Option<TaskReviewChecked> =>
   Arr.findFirst(
     Arr.filter(events, Schema.is(TaskReviewChecked)),
     (check) => check.sessionId === session.opened.sessionId,
@@ -384,8 +477,12 @@ const checkOf = (events: ReadonlyArray<ProjectEvent>, session: OpenSession): Opt
 const openSessionLine = (
   state: SessionState,
   sessionLine: Option.Option<SessionLine>,
-): Option.Option<{ readonly session: OpenSession; readonly line: SessionLine }> => {
-  const withLine = (session: OpenSession) => Option.map(sessionLine, (line) => ({ session, line }))
+): Option.Option<{
+  readonly session: OpenSession
+  readonly line: SessionLine
+}> => {
+  const withLine = (session: OpenSession) =>
+    Option.map(sessionLine, (line) => ({ session, line }))
   return Option.flatMap(openSessionOf(state), withLine)
 }
 
@@ -398,8 +495,14 @@ const openSessionLine = (
 const unrunCheck = (failure: WorktreeCheckUnrun | UnreadAtHead) =>
   Effect.succeed<WorktreeReading>(
     Schema.is(UnreadAtHead)(failure)
-      ? { verdict: Result.fail(Formatter.formatJson(failure.unread)), head: Option.some(failure.head) }
-      : { verdict: Result.fail(Formatter.formatJson(failure)), head: Option.none() },
+      ? {
+          verdict: Result.fail(Formatter.formatJson(failure.unread)),
+          head: Option.some(failure.head),
+        }
+      : {
+          verdict: Result.fail(Formatter.formatJson(failure)),
+          head: Option.none(),
+        },
   )
 
 /**
@@ -408,14 +511,24 @@ const unrunCheck = (failure: WorktreeCheckUnrun | UnreadAtHead) =>
  * incomplete (review 3 F3); skipped with the reason when no worktree is
  * recorded or the listing fails. Never fails, never writes.
  */
-const keptRefsOf = (context: StatusContext, events: ReadonlyArray<ProjectEvent>) =>
+const keptRefsOf = (
+  context: StatusContext,
+  events: ReadonlyArray<ProjectEvent>,
+) =>
   Option.match(recordedWorktree(events), {
-    onNone: () => Effect.succeed<KeptRefsStatus>(new KeptRefsSkipped({ reason: noWorktreeReason })),
+    onNone: () =>
+      Effect.succeed<KeptRefsStatus>(
+        new KeptRefsSkipped({ reason: noWorktreeReason }),
+      ),
     onSome: (recorded) =>
       Effect.match(context.capabilities.listKeptRefs(recorded), {
-        onFailure: (unlisted): KeptRefsStatus => new KeptRefsSkipped({ reason: unlisted.reason }),
+        onFailure: (unlisted): KeptRefsStatus =>
+          new KeptRefsSkipped({ reason: unlisted.reason }),
         onSuccess: (listing): KeptRefsStatus => {
-          const sessions = keptRefsBySession(listing.entries, keptSnapshotsIn(events))
+          const sessions = keptRefsBySession(
+            listing.entries,
+            keptSnapshotsIn(events),
+          )
           return Option.match(listing.incomplete, {
             onNone: () => new KeptRefsListed({ sessions }),
             onSome: (reason) => new KeptRefsIncomplete({ sessions, reason }),
@@ -429,7 +542,10 @@ const noWorktreeReason = "no supervisor worktree is recorded"
 
 /** The open session's recorded reports. */
 const reportsOf = (state: SessionState): ReadonlyArray<ReportRecorded> =>
-  Option.match(openSessionOf(state), { onNone: () => [], onSome: (session) => session.reports })
+  Option.match(openSessionOf(state), {
+    onNone: () => [],
+    onSome: (session) => session.reports,
+  })
 
 /** One incomplete attempt's operation and grant. */
 const incompleteAttempt = (attempt: SessionAttempt): IncompleteAttempt => ({
@@ -452,25 +568,48 @@ const launchEvidence = (
 })
 
 /** The evidence for a recorded launch, or why there is none. */
-const evidenceFor = (launch: Launched, listing: Result.Result<string, { readonly reason: string }>) =>
-  Result.match(Result.flatMap(Result.mapError(listing, (failed) => failed.reason), decodedRows), {
-    onFailure: (reason) => new EvidenceUnavailable({ reason }),
-    onSuccess: (rows) =>
-      processEvidence({ pid: launch.pgid, pgid: launch.pgid, startedAt: launch.leaderStartedAt }, rows),
-  })
+const evidenceFor = (
+  launch: Launched,
+  listing: Result.Result<string, { readonly reason: string }>,
+) =>
+  Result.match(
+    Result.flatMap(
+      Result.mapError(listing, (failed) => failed.reason),
+      decodedRows,
+    ),
+    {
+      onFailure: (reason) => new EvidenceUnavailable({ reason }),
+      onSuccess: (rows) =>
+        processEvidence(
+          {
+            pid: launch.pgid,
+            pgid: launch.pgid,
+            startedAt: launch.leaderStartedAt,
+          },
+          rows,
+        ),
+    },
+  )
 
 /** The listing's rows, or why it does not decode. */
-const decodedRows = (text: string) => Result.mapError(decodePs(text), (failed) => failed.reason)
+const decodedRows = (text: string) =>
+  Result.mapError(decodePs(text), (failed) => failed.reason)
 
 /** The open session's attempts. */
 const attemptsOf = (state: SessionState): ReadonlyArray<SessionAttempt> =>
-  Option.match(openSessionOf(state), { onNone: () => [], onSome: (session) => session.attempts })
+  Option.match(openSessionOf(state), {
+    onNone: () => [],
+    onSome: (session) => session.attempts,
+  })
 
 /** Whether an attempt's brief is recorded and present with its recorded hash. */
 const briefIntegrityOf = (digests: RecordedDigests, attempt: SessionAttempt) =>
   Effect.map(
     attemptBriefIntact(digests, attempt),
-    (briefIntact): BriefIntegrity => ({ opId: attempt.intent.opId, briefIntact }),
+    (briefIntact): BriefIntegrity => ({
+      opId: attempt.intent.opId,
+      briefIntact,
+    }),
   )
 
 /** Whether a report's two files are present with their recorded hashes. */
@@ -478,5 +617,9 @@ const integrityOf = (digests: RecordedDigests, report: ReportRecorded) =>
   Effect.all({
     opId: Effect.succeed(report.opId),
     rawIntact: fileIntact(digests, report.rawPath, report.rawSha256),
-    handoffIntact: fileIntact(digests, report.handoffPath, report.handoffSha256),
+    handoffIntact: fileIntact(
+      digests,
+      report.handoffPath,
+      report.handoffSha256,
+    ),
   })

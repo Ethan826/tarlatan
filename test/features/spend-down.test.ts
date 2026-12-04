@@ -23,15 +23,26 @@ import {
 } from "../../src/features/spend-down.ts"
 
 const reset = 10_000
-const period = (seq: number, resetsAt: Option.Option<number> = Option.some(reset)) => ({
+const period = (
+  seq: number,
+  resetsAt: Option.Option<number> = Option.some(reset),
+) => ({
   periodSeq: PeriodSeq.make(seq),
   resetsAt,
 })
 const snapshotOf = (rows: ReadonlyArray<LedgerRow>) => ({
-  entries: Arr.map(rows, (row, i): LedgerEntry => ({ seq: LedgerSeq.make(i + 1), row })),
+  entries: Arr.map(rows, (row, i): LedgerEntry => ({
+    seq: LedgerSeq.make(i + 1),
+    row,
+  })),
 })
 const spendDown = (level: number, periodSeq = 1) =>
-  new SpendDown({ provider: Clients.Claude, window: Windows.FiveHour, levelPercent: level, periodSeq: PeriodSeq.make(periodSeq) })
+  new SpendDown({
+    provider: Clients.Claude,
+    window: Windows.FiveHour,
+    levelPercent: level,
+    periodSeq: PeriodSeq.make(periodSeq),
+  })
 const cancel = (seq: number) =>
   new SpendDownCanceled({
     provider: Clients.Claude,
@@ -39,8 +50,22 @@ const cancel = (seq: number) =>
     spendDownSeq: LedgerSeq.make(seq),
     cause: SpendDownEndCauses.Owner,
   })
-const active = (rows: ReadonlyArray<LedgerRow>, current = period(1), now = 5_000) =>
-  Option.map(activeSpendDown(snapshotOf(rows), Clients.Claude, Windows.FiveHour, Option.some(current), now, defaultPolicy), (s) => s.levelPercent)
+const active = (
+  rows: ReadonlyArray<LedgerRow>,
+  current = period(1),
+  now = 5_000,
+) =>
+  Option.map(
+    activeSpendDown(
+      snapshotOf(rows),
+      Clients.Claude,
+      Windows.FiveHour,
+      Option.some(current),
+      now,
+      defaultPolicy,
+    ),
+    (s) => s.levelPercent,
+  )
 
 describe("activeSpendDown", () => {
   it("is active in its period until canceled", () => {
@@ -58,28 +83,59 @@ describe("activeSpendDown", () => {
   })
 
   it("never ends a tightening one on the clock", () => {
-    expect(active([spendDown(50)], period(1), reset + 1_000_000)).toEqual(Option.some(50))
+    expect(active([spendDown(50)], period(1), reset + 1_000_000)).toEqual(
+      Option.some(50),
+    )
   })
 
   it("is inactive with no current period", () => {
     expect(
-      activeSpendDown(snapshotOf([spendDown(50)]), Clients.Claude, Windows.FiveHour, Option.none(), 0, defaultPolicy),
+      activeSpendDown(
+        snapshotOf([spendDown(50)]),
+        Clients.Claude,
+        Windows.FiveHour,
+        Option.none(),
+        0,
+        defaultPolicy,
+      ),
     ).toEqual(Option.none())
   })
 })
 
 describe("capFor and skipsAllocations", () => {
   const caps = (rows: ReadonlyArray<LedgerRow>) =>
-    capFor(snapshotOf(rows), Clients.Claude, () => Option.some(period(1)), 5_000, defaultPolicy)
+    capFor(
+      snapshotOf(rows),
+      Clients.Claude,
+      () => Option.some(period(1)),
+      5_000,
+      defaultPolicy,
+    )
 
   it("uses the spend-down level as the cap, else 100 minus the reserve", () => {
-    expect([caps([spendDown(50)])(Windows.FiveHour), caps([])(Windows.FiveHour), caps([spendDown(50)])(Windows.Weekly)]).toEqual([50, 70, 60])
+    expect([
+      caps([spendDown(50)])(Windows.FiveHour),
+      caps([])(Windows.FiveHour),
+      caps([spendDown(50)])(Windows.Weekly),
+    ]).toEqual([50, 70, 60])
   })
 
   it("skips allocations only under a loosening spend-down", () => {
     const skips = (rows: ReadonlyArray<LedgerRow>) =>
-      skipsAllocations(snapshotOf(rows), Clients.Claude, Windows.FiveHour, Option.some(period(1)), 5_000, defaultPolicy)
-    expect([skips([spendDown(90)]), skips([spendDown(70)]), skips([spendDown(50)]), skips([])]).toEqual([true, false, false, false])
+      skipsAllocations(
+        snapshotOf(rows),
+        Clients.Claude,
+        Windows.FiveHour,
+        Option.some(period(1)),
+        5_000,
+        defaultPolicy,
+      )
+    expect([
+      skips([spendDown(90)]),
+      skips([spendDown(70)]),
+      skips([spendDown(50)]),
+      skips([]),
+    ]).toEqual([true, false, false, false])
   })
 })
 
@@ -93,7 +149,13 @@ describe("spendDownAccepted", () => {
 
 describe("spendDownsToExpire", () => {
   const expire = (rows: ReadonlyArray<LedgerRow>, now: number) =>
-    spendDownsToExpire(snapshotOf(rows), Clients.Claude, () => Option.some(period(1)), now, defaultPolicy)
+    spendDownsToExpire(
+      snapshotOf(rows),
+      Clients.Claude,
+      () => Option.some(period(1)),
+      now,
+      defaultPolicy,
+    )
   const expired = new SpendDownCanceled({
     provider: Clients.Claude,
     window: Windows.FiveHour,
@@ -112,6 +174,8 @@ describe("spendDownsToExpire", () => {
   })
 
   it("keeps an expired spend-down ended when the clock is set back", () => {
-    expect(active([spendDown(90), expired], period(1), reset - 1_000)).toEqual(Option.none())
+    expect(active([spendDown(90), expired], period(1), reset - 1_000)).toEqual(
+      Option.none(),
+    )
   })
 })

@@ -9,15 +9,26 @@ import { mkdirSync } from "node:fs"
 import { Finished, ReportRecorded } from "../../src/domain/events.ts"
 import { StateFileFailed } from "../../src/runtime/state-files.ts"
 import { codexCompletedLines } from "../fixtures/clients/codex-events.ts"
-import { exitedWith, type ClientScript } from "../fixtures/clients/fake-client.ts"
+import {
+  exitedWith,
+  type ClientScript,
+} from "../fixtures/clients/fake-client.ts"
 import { afterImplement, reviewed } from "./handoff-steps.ts"
-import { eventsOf, type Harness, repositoryHarnessMillis, withHarness } from "./session-harness.ts"
+import {
+  eventsOf,
+  type Harness,
+  repositoryHarnessMillis,
+  withHarness,
+} from "./session-harness.ts"
 
 /** The flag after which Codex's argv names its final-message file. */
 const lastMessageFlag = "--output-last-message"
 
 /** A completed Codex turn that writes no final-message file. */
-const noMessage: ClientScript = { lines: codexCompletedLines, exit: exitedWith(0) }
+const noMessage: ClientScript = {
+  lines: codexCompletedLines,
+  exit: exitedWith(0),
+}
 
 /** A completed Codex turn that leaves a directory where its final message should be. */
 const unreadableMessage: ClientScript = {
@@ -33,7 +44,10 @@ const missingIsEmpty = (harness: Harness) =>
     yield* afterImplement(harness)
     const recorded = yield* reviewed(harness, noMessage)
     expect(recorded.outcome).toMatchObject({ _tag: "Unclassified" })
-    const reports = Arr.filter(yield* eventsOf(harness), Schema.is(ReportRecorded))
+    const reports = Arr.filter(
+      yield* eventsOf(harness),
+      Schema.is(ReportRecorded),
+    )
     expect(Arr.length(reports)).toBe(2)
   })
 
@@ -47,10 +61,14 @@ const unreadableFails = (harness: Harness) =>
   })
 
 describe("review's final-message file", () => {
-  it.effect("records an empty handoff when Codex wrote no file", () =>
-    withHarness({ repository: true }, missingIsEmpty), repositoryHarnessMillis,
+  it.effect(
+    "records an empty handoff when Codex wrote no file",
+    () => withHarness({ repository: true }, missingIsEmpty),
+    repositoryHarnessMillis,
   )
-  it.effect("fails, writing no Finished, when the file is present but unreadable", () =>
-    withHarness({ repository: true }, unreadableFails), repositoryHarnessMillis,
+  it.effect(
+    "fails, writing no Finished, when the file is present but unreadable",
+    () => withHarness({ repository: true }, unreadableFails),
+    repositoryHarnessMillis,
   )
 })

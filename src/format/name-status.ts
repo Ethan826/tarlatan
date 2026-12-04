@@ -41,11 +41,10 @@ export interface ChangedPath {
 }
 
 /** `git diff-tree --name-status -z` output that does not decode. */
-export class NameStatusUndecodable
-  extends Schema.TaggedError<NameStatusUndecodable>()(
-    "NameStatusUndecodable",
-    { reason: Schema.String },
-  ) {}
+export class NameStatusUndecodable extends Schema.TaggedError<NameStatusUndecodable>()(
+  "NameStatusUndecodable",
+  { reason: Schema.String },
+) {}
 
 /** A record whose status is read and whose last path is still to come. */
 interface Pending {
@@ -92,11 +91,13 @@ const readNext = (scan: Decoded<Scan>, field: string): Decoded<Scan> =>
   Result.flatMap(scan, readField(field))
 
 /** Between records a field is a status; inside one it is a path. */
-const readField = (field: string) => (scan: Scan): Decoded<Scan> =>
-  Option.match(scan.pending, {
-    onNone: () => startRecord(scan, field),
-    onSome: (pending) => readPath(scan, pending, field),
-  })
+const readField =
+  (field: string) =>
+  (scan: Scan): Decoded<Scan> =>
+    Option.match(scan.pending, {
+      onNone: () => startRecord(scan, field),
+      onSome: (pending) => readPath(scan, pending, field),
+    })
 
 /** Starts a record at a known status; any other text is refused. */
 const startRecord = (scan: Scan, status: string): Decoded<Scan> =>
@@ -108,7 +109,8 @@ const startRecord = (scan: Scan, status: string): Decoded<Scan> =>
 
 /** The scan with a record at `status` in progress. */
 const pendingAt =
-  (scan: Scan, status: string) => (twoPaths: boolean): Scan => ({
+  (scan: Scan, status: string) =>
+  (twoPaths: boolean): Scan => ({
     ...scan,
     pending: Option.some({ status, twoPaths, source: Option.none() }),
   })

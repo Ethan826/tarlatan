@@ -26,7 +26,11 @@ export class Approved extends Schema.TaggedClass<Approved>()("Approved", {
  */
 export class PreApproved extends Schema.TaggedClass<PreApproved>()(
   "PreApproved",
-  { tranche: TrancheId, permits: Schema.Array(pathText), stopBefore: Schema.Boolean },
+  {
+    tranche: TrancheId,
+    permits: Schema.Array(pathText),
+    stopBefore: Schema.Boolean,
+  },
 ) {}
 
 /** The owner's waiver of one launch for `provider`. */
@@ -67,10 +71,10 @@ export const Reconciliation = Schema.Literals(Record.values(Reconciliations))
 export type Reconciliation = typeof Reconciliation.Type
 
 /** The owner reconciled uncertain operation `opId`. */
-export class Reconciled extends Schema.TaggedClass<Reconciled>()(
-  "Reconciled",
-  { opId: OpId, resolution: Reconciliation },
-) {}
+export class Reconciled extends Schema.TaggedClass<Reconciled>()("Reconciled", {
+  opId: OpId,
+  resolution: Reconciliation,
+}) {}
 
 /**
  * The owner's `release-protected`: releases the protected-path hold. With

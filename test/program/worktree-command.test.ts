@@ -7,11 +7,18 @@ import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Exit, Option, Schema } from "effect"
 import { mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { LogPosition, type ProjectLog, WorktreeCreated } from "../../src/domain/events.ts"
+import {
+  LogPosition,
+  type ProjectLog,
+  WorktreeCreated,
+} from "../../src/domain/events.ts"
 import { Revision } from "../../src/domain/ids.ts"
 import { RestoreHeld } from "../../src/features/command-rules.ts"
 import { CommandRefused } from "../../src/program/session-errors.ts"
-import { createRecordedWorktree, WorktreeAlreadyRecorded } from "../../src/program/worktree-command.ts"
+import {
+  createRecordedWorktree,
+  WorktreeAlreadyRecorded,
+} from "../../src/program/worktree-command.ts"
 import { interrupted } from "../features/command-fixtures.ts"
 import { retryRequested } from "../features/line-fixtures.ts"
 import type { WorktreeRequest } from "../../src/program/worktree.ts"
@@ -25,7 +32,12 @@ const created = new WorktreeCreated({
   commonDir: "/owner/.git",
   base: Revision.make("a".repeat(40)),
 })
-const request: WorktreeRequest = { ownerCheckout: "/owner", path: "/state/worktree", name: "t", start: Option.none() }
+const request: WorktreeRequest = {
+  ownerCheckout: "/owner",
+  path: "/state/worktree",
+  name: "t",
+  start: Option.none(),
+}
 
 interface Deps {
   readonly log: ProjectLog
@@ -35,7 +47,11 @@ interface Deps {
 const withLog = <A, E>(use: (deps: Deps) => Effect.Effect<A, E>) => {
   const dir = mkdtempSync(`${tmpdir()}/tarlatan-worktree-command-`)
   return Effect.ensuring(
-    Effect.scoped(Effect.flatMap(openProjectLog(`${dir}/log.sqlite`, 50), (log) => use({ log, dir }))),
+    Effect.scoped(
+      Effect.flatMap(openProjectLog(`${dir}/log.sqlite`, 50), (log) =>
+        use({ log, dir }),
+      ),
+    ),
     Effect.sync(() => {
       rmSync(dir, { recursive: true, force: true })
     }),
@@ -56,7 +72,10 @@ const recordingCreate = () => {
 const createsAndRecords = ({ log, dir }: Deps) =>
   Effect.gen(function* () {
     const { requests, create } = recordingCreate()
-    const result = yield* createRecordedWorktree({ log, lock: tryLock(`${dir}/lock.sqlite`), create }, request)
+    const result = yield* createRecordedWorktree(
+      { log, lock: tryLock(`${dir}/lock.sqlite`), create },
+      request,
+    )
     expect(result).toEqual(created)
     expect(requests).toEqual([request])
     const logged = yield* log.readFrom(LogPosition.make(0))
@@ -67,8 +86,15 @@ const refusesSecond = ({ log, dir }: Deps) =>
   Effect.gen(function* () {
     yield* log.append(LogPosition.make(0), [created])
     const { requests, create } = recordingCreate()
-    const exit = yield* Effect.exit(createRecordedWorktree({ log, lock: tryLock(`${dir}/lock.sqlite`), create }, request))
-    const error = Exit.isFailure(exit) ? Exit.findErrorOption(exit) : Option.none()
+    const exit = yield* Effect.exit(
+      createRecordedWorktree(
+        { log, lock: tryLock(`${dir}/lock.sqlite`), create },
+        request,
+      ),
+    )
+    const error = Exit.isFailure(exit)
+      ? Exit.findErrorOption(exit)
+      : Option.none()
     expect(Option.exists(error, Schema.is(WorktreeAlreadyRecorded))).toBe(true)
     expect(requests).toEqual([])
     expect((yield* log.readFrom(LogPosition.make(0))).length).toBe(1)
@@ -84,19 +110,36 @@ const refusesWhileHeld = ({ log, dir }: Deps) =>
     const held = [created, ...interrupted, retryRequested(1)]
     yield* log.append(LogPosition.make(0), held)
     const { requests, create } = recordingCreate()
-    const exit = yield* Effect.exit(createRecordedWorktree({ log, lock: tryLock(`${dir}/lock.sqlite`), create }, request))
-    const error = Exit.isFailure(exit) ? Exit.findErrorOption(exit) : Option.none()
+    const exit = yield* Effect.exit(
+      createRecordedWorktree(
+        { log, lock: tryLock(`${dir}/lock.sqlite`), create },
+        request,
+      ),
+    )
+    const error = Exit.isFailure(exit)
+      ? Exit.findErrorOption(exit)
+      : Option.none()
     expect(Option.getOrUndefined(error)).toEqual(
-      new CommandRefused({ reasons: [new RestoreHeld({ request: retryRequested(1) })] }),
+      new CommandRefused({
+        reasons: [new RestoreHeld({ request: retryRequested(1) })],
+      }),
     )
     expect(requests).toEqual([])
-    expect(Arr.map(yield* log.readFrom(LogPosition.make(0)), (entry) => entry.event)).toEqual(held)
+    expect(
+      Arr.map(yield* log.readFrom(LogPosition.make(0)), (entry) => entry.event),
+    ).toEqual(held)
   })
 
 describe("createRecordedWorktree", () => {
-  it.effect("creates the worktree and appends WorktreeCreated", () => withLog(createsAndRecords))
-  it.effect("refuses when a worktree is already recorded and runs no creation", () => withLog(refusesSecond))
-  it.effect("refuses with RestoreHeld while a retry holds the session, and runs no creation", () =>
-    withLog(refusesWhileHeld),
+  it.effect("creates the worktree and appends WorktreeCreated", () =>
+    withLog(createsAndRecords),
+  )
+  it.effect(
+    "refuses when a worktree is already recorded and runs no creation",
+    () => withLog(refusesSecond),
+  )
+  it.effect(
+    "refuses with RestoreHeld while a retry holds the session, and runs no creation",
+    () => withLog(refusesWhileHeld),
   )
 })

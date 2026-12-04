@@ -32,10 +32,17 @@ export const finding = (id: string): Finding => ({
 
 /** Review n's `FindingsRecorded`, with findings of these ids in this order. */
 export const recorded = (n: number, ids: ReadonlyArray<string>) =>
-  new FindingsRecorded({ sessionId, reviewOpId: opId(n), findings: Arr.map(ids, finding) })
+  new FindingsRecorded({
+    sessionId,
+    reviewOpId: opId(n),
+    findings: Arr.map(ids, finding),
+  })
 
 /** Ruling `Rn`, superseding `supersedes` if given. */
-export const ruled = (n: number, supersedes: Option.Option<number> = Option.none()) =>
+export const ruled = (
+  n: number,
+  supersedes: Option.Option<number> = Option.none(),
+) =>
   new RulingAdded({
     sessionId,
     rulingId: rulingId(n),
@@ -47,7 +54,17 @@ export const ruled = (n: number, supersedes: Option.Option<number> = Option.none
  * The batch `overrule` appends for finding `findingId` of review n with
  * ruling `Rm`: its `RulingAdded`, then its `FindingOverruled`.
  */
-export const overruled = (n: number, findingId: string, m: number): ReadonlyArray<ProjectEvent> => [
+export const overruled = (
+  n: number,
+  findingId: string,
+  m: number,
+): ReadonlyArray<ProjectEvent> => [
   ruled(m),
-  new FindingOverruled({ sessionId, reviewOpId: opId(n), findingId, rulingId: rulingId(m), note: "Not a defect." }),
+  new FindingOverruled({
+    sessionId,
+    reviewOpId: opId(n),
+    findingId,
+    rulingId: rulingId(m),
+    note: "Not a defect.",
+  }),
 ]

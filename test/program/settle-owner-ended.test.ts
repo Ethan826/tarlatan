@@ -13,7 +13,12 @@ import { Charged, Grant, type LedgerStore } from "../../src/domain/ledger.ts"
 import { Windows } from "../../src/domain/window.ts"
 import { applySettle } from "../../src/program/admission.ts"
 import { openLedger } from "../../src/runtime/ledger-sqlite.ts"
-import { endedByOwner, grantId, intended, launched } from "../features/session-fixtures.ts"
+import {
+  endedByOwner,
+  grantId,
+  intended,
+  launched,
+} from "../features/session-fixtures.ts"
 
 const busyMillis = 50
 const alpha = ProjectId.make("alpha")
@@ -27,17 +32,25 @@ const grant = new Grant({
   issuedAt: 0,
 })
 
-const withLedger = <A, E>(use: (store: LedgerStore) => Effect.Effect<A, E, Scope.Scope>) => {
+const withLedger = <A, E>(
+  use: (store: LedgerStore) => Effect.Effect<A, E, Scope.Scope>,
+) => {
   const dir = mkdtempSync(`${tmpdir()}/tarlatan-owner-ended-`)
   return Effect.ensuring(
-    Effect.scoped(Effect.flatMap(openLedger(`${dir}/ledger.sqlite`, busyMillis), use)),
+    Effect.scoped(
+      Effect.flatMap(openLedger(`${dir}/ledger.sqlite`, busyMillis), use),
+    ),
     Effect.sync(() => {
       rmSync(dir, { recursive: true, force: true })
     }),
   )
 }
 const rowsOf = (store: LedgerStore) =>
-  store.transact((tx) => Effect.map(tx.read, (snapshot) => Arr.map(snapshot.entries, (entry) => entry.row)))
+  store.transact((tx) =>
+    Effect.map(tx.read, (snapshot) =>
+      Arr.map(snapshot.entries, (entry) => entry.row),
+    ),
+  )
 
 const chargesOnce = (store: LedgerStore) =>
   Effect.gen(function* () {
@@ -54,5 +67,7 @@ const chargesOnce = (store: LedgerStore) =>
   })
 
 describe("applySettle for an owner-ended step", () => {
-  it.effect("writes one Charged at the estimate, then nothing", () => withLedger(chargesOnce))
+  it.effect("writes one Charged at the estimate, then nothing", () =>
+    withLedger(chargesOnce),
+  )
 })

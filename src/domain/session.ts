@@ -164,9 +164,12 @@ export const GrantNote = Schema.String.check(Schema.isPattern(/\S/))
  * correction limit by `count` (v0.2.0 design, "The correction limit"). The
  * note is not part of the command; the rules read only the state.
  */
-export class GrantRounds extends Schema.TaggedClass<GrantRounds>()("GrantRounds", {
-  count: RoundCount,
-}) {}
+export class GrantRounds extends Schema.TaggedClass<GrantRounds>()(
+  "GrantRounds",
+  {
+    count: RoundCount,
+  },
+) {}
 
 /**
  * `retry --note <reason> --attest`: restores the worktree to the tree the
@@ -178,14 +181,20 @@ export class GrantRounds extends Schema.TaggedClass<GrantRounds>()("GrantRounds"
 export class Retry extends Schema.TaggedClass<Retry>()("Retry", {}) {}
 
 /** A back-up to the session's open: its open tree, and the state `OpenNoAttempt`. */
-export class BackUpToOpen extends Schema.TaggedClass<BackUpToOpen>()("BackUpToOpen", {}) {}
+export class BackUpToOpen extends Schema.TaggedClass<BackUpToOpen>()(
+  "BackUpToOpen",
+  {},
+) {}
 
 /**
  * A back-up to finished attempt `opId`: the tree a review was given, or
  * the end tree of an implementation or a correction, and the state
  * awaiting its handoff.
  */
-export class BackUpToAttempt extends Schema.TaggedClass<BackUpToAttempt>()("BackUpToAttempt", { opId: OpId }) {}
+export class BackUpToAttempt extends Schema.TaggedClass<BackUpToAttempt>()(
+  "BackUpToAttempt",
+  { opId: OpId },
+) {}
 
 /**
  * Where a back-up returns the session (v0.2.0 design, "Back-up";
@@ -217,7 +226,10 @@ export class BackUp extends Schema.TaggedClass<BackUp>()("BackUp", {
  * design "The commands"). The rules read no argument of it, so the files
  * are not part of the command.
  */
-export class TaskReview extends Schema.TaggedClass<TaskReview>()("TaskReview", {}) {}
+export class TaskReview extends Schema.TaggedClass<TaskReview>()(
+  "TaskReview",
+  {},
+) {}
 
 /**
  * `task ruling add --task <task file> --text <text> ...`: records an owner
@@ -227,7 +239,10 @@ export class TaskReview extends Schema.TaggedClass<TaskReview>()("TaskReview", {
  * the text, `--supersedes` and `--settles` are not part of the command.
  * It is not the session's `ruling add` and never touches the session.
  */
-export class AddTaskRuling extends Schema.TaggedClass<AddTaskRuling>()("AddTaskRuling", {}) {}
+export class AddTaskRuling extends Schema.TaggedClass<AddTaskRuling>()(
+  "AddTaskRuling",
+  {},
+) {}
 
 /** Schema for any owner command of the assisted session. */
 export const SessionCommand = Schema.Union([

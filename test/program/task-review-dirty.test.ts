@@ -10,17 +10,35 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option, Schema } from "effect"
 import { spawnSync } from "node:child_process"
-import { chmodSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
+import {
+  chmodSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs"
 import { TextEncoder } from "node:util"
-import { TaskReviewIntended, WorktreeUncommitted } from "../../src/domain/events.ts"
+import {
+  TaskReviewIntended,
+  WorktreeUncommitted,
+} from "../../src/domain/events.ts"
 import { Sha256 } from "../../src/domain/session.ts"
 import { UncommittedEntryUnreadable } from "../../src/domain/task-review.ts"
 import { pinnedGitEnvironment } from "../../src/runtime/git.ts"
 import { sha256Of } from "../../src/runtime/state-files.ts"
 import { codexReviewClean } from "../fixtures/clients/codex-review-clean.ts"
 import { emptyHome } from "../runtime/git-repo.ts"
-import { eventsOf, type Harness, repositoryHarnessMillis, withHarness } from "./session-harness.ts"
-import { realUncommitted, refusedBefore, reviewedTask } from "./task-review-fixtures.ts"
+import {
+  eventsOf,
+  type Harness,
+  repositoryHarnessMillis,
+  withHarness,
+} from "./session-harness.ts"
+import {
+  realUncommitted,
+  refusedBefore,
+  reviewedTask,
+} from "./task-review-fixtures.ts"
 
 const encoder = new TextEncoder()
 
@@ -36,10 +54,21 @@ const ownGitMillis = 30_000
  * with no rename detection, external driver, text conversion or color.
  */
 const ownDiffArgs = (base: string) => [
-  "-c", "core.hooksPath=/dev/null",
-  "-c", "core.fsmonitor=false",
-  "-c", "commit.gpgsign=false",
-  "--no-optional-locks", "diff", "--binary", "--no-renames", "--no-ext-diff", "--no-textconv", "--no-color", base, "--",
+  "-c",
+  "core.hooksPath=/dev/null",
+  "-c",
+  "core.fsmonitor=false",
+  "-c",
+  "commit.gpgsign=false",
+  "--no-optional-locks",
+  "diff",
+  "--binary",
+  "--no-renames",
+  "--no-ext-diff",
+  "--no-textconv",
+  "--no-color",
+  base,
+  "--",
 ]
 
 /**
@@ -61,17 +90,30 @@ const ownDiff = (harness: Harness) => {
 const latinDiffReviewed = (harness: Harness) =>
   Effect.gen(function* () {
     const { path } = harness.worktree
-    writeFileSync(`${path}/greeting.txt`, Uint8Array.from([0x43, 0x61, 0x66, 0xe9, 0x0a]))
+    writeFileSync(
+      `${path}/greeting.txt`,
+      Uint8Array.from([0x43, 0x61, 0x66, 0xe9, 0x0a]),
+    )
     writeFileSync(`${path}/notes.txt`, "One.\n")
     const diff = ownDiff(harness)
     expect(diff.includes(0xe9)).toBe(true)
     const manifest =
       `{"diffSha256":"${sha256Of(diff)}",` +
       `"untracked":[["notes.txt","file plain ${sha256Of(encoder.encode("One.\n"))}"]]}`
-    yield* reviewedTask(harness, codexReviewClean, harness.taskFile, [], realUncommitted)
-    const intended = yield* Effect.fromOption(Arr.findFirst(yield* eventsOf(harness), Schema.is(TaskReviewIntended)))
+    yield* reviewedTask(
+      harness,
+      codexReviewClean,
+      harness.taskFile,
+      [],
+      realUncommitted,
+    )
+    const intended = yield* Effect.fromOption(
+      Arr.findFirst(yield* eventsOf(harness), Schema.is(TaskReviewIntended)),
+    )
     expect(intended.worktree).toEqual(
-      new WorktreeUncommitted({ changesSha256: Sha256.make(sha256Of(encoder.encode(manifest))) }),
+      new WorktreeUncommitted({
+        changesSha256: Sha256.make(sha256Of(encoder.encode(manifest))),
+      }),
     )
   })
 
@@ -81,21 +123,41 @@ const unreadableRefused = (harness: Harness) =>
     writeFileSync(secret, "Hidden.\n")
     chmodSync(secret, 0o000)
     expect(() => readFileSync(secret)).toThrow()
-    const named = (error: unknown) => Schema.is(UncommittedEntryUnreadable)(error) && error.path === "secret.txt"
-    yield* refusedBefore(harness, reviewedTask(harness, codexReviewClean, harness.taskFile, [], realUncommitted), named)
+    const named = (error: unknown) =>
+      Schema.is(UncommittedEntryUnreadable)(error) &&
+      error.path === "secret.txt"
+    yield* refusedBefore(
+      harness,
+      reviewedTask(
+        harness,
+        codexReviewClean,
+        harness.taskFile,
+        [],
+        realUncommitted,
+      ),
+      named,
+    )
   })
 
 describe("task review of a real worktree with uncommitted changes", () => {
-  it.effect("records a tracked diff with a Latin-1 byte by the digest of its raw bytes", () =>
-    withHarness({ repository: true }, latinDiffReviewed), repositoryHarnessMillis)
-  it.effect("refuses an untracked file of mode 000, naming its relative path", () =>
-    withHarness({ repository: true }, unreadableRefused), repositoryHarnessMillis)
+  it.effect(
+    "records a tracked diff with a Latin-1 byte by the digest of its raw bytes",
+    () => withHarness({ repository: true }, latinDiffReviewed),
+    repositoryHarnessMillis,
+  )
+  it.effect(
+    "refuses an untracked file of mode 000, naming its relative path",
+    () => withHarness({ repository: true }, unreadableRefused),
+    repositoryHarnessMillis,
+  )
 })
 
 /** The digest the observation records for the harness's worktree now. */
 const digestNow = (harness: Harness) =>
   Effect.map(realUncommitted(harness.worktree, harness.base), (reading) =>
-    Schema.is(WorktreeUncommitted)(reading) ? Option.some(reading.changesSha256) : Option.none(),
+    Schema.is(WorktreeUncommitted)(reading)
+      ? Option.some(reading.changesSha256)
+      : Option.none(),
   )
 
 const executableBitCounts = (harness: Harness) =>
@@ -164,10 +226,19 @@ const binaryEditsDiffer = (harness: Harness) =>
   })
 
 describe("the digest of a real worktree's uncommitted changes", () => {
-  it.effect("changes when only the owner-execute bit of an untracked file changes", () =>
-    withHarness({ repository: true }, executableBitCounts), repositoryHarnessMillis)
-  it.effect("changes when a link is retargeted to equal contents, and not when its target changes", () =>
-    withHarness({ repository: true }, linkTextCounts), repositoryHarnessMillis)
-  it.effect("differs for two edits of a tracked binary file against the same base", () =>
-    withHarness({ repository: true }, binaryEditsDiffer), repositoryHarnessMillis)
+  it.effect(
+    "changes when only the owner-execute bit of an untracked file changes",
+    () => withHarness({ repository: true }, executableBitCounts),
+    repositoryHarnessMillis,
+  )
+  it.effect(
+    "changes when a link is retargeted to equal contents, and not when its target changes",
+    () => withHarness({ repository: true }, linkTextCounts),
+    repositoryHarnessMillis,
+  )
+  it.effect(
+    "differs for two edits of a tracked binary file against the same base",
+    () => withHarness({ repository: true }, binaryEditsDiffer),
+    repositoryHarnessMillis,
+  )
 })

@@ -5,7 +5,12 @@
 // removed; every other source is judged as before.
 import { describe, expect, it } from "@effect/vitest"
 import { Option, Result, Schema } from "effect"
-import type { AttributeAllowance, AttributeReading, AttributeRefusal, FileReading } from "../../src/domain/attributes.ts"
+import type {
+  AttributeAllowance,
+  AttributeReading,
+  AttributeRefusal,
+  FileReading,
+} from "../../src/domain/attributes.ts"
 import {
   AttributeAllowance as AllowanceSchema,
   AttributeRefusalReasons,
@@ -37,7 +42,10 @@ const waxwingFile =
 const allowWaxwing: AttributeAllowance = { rootLines: [waxwingLine] }
 
 /** A reading whose tree holds `.gitattributes` blobs `files` (path, content) and no other source. */
-const reading = (files: ReadonlyArray<readonly [string, string]>, info: FileReading = new FileAbsent()): AttributeReading => ({
+const reading = (
+  files: ReadonlyArray<readonly [string, string]>,
+  info: FileReading = new FileAbsent(),
+): AttributeReading => ({
   revision,
   tree: new TreeListed({
     files: files.map(([path, content]) => ({
@@ -50,7 +58,11 @@ const reading = (files: ReadonlyArray<readonly [string, string]>, info: FileRead
   conditionalIncludes: { exitCode: 1, stdout: "", stderr: "" },
 })
 
-const content = (path: string, line: number, detail: string): AttributeRefusal => ({
+const content = (
+  path: string,
+  line: number,
+  detail: string,
+): AttributeRefusal => ({
   source: AttributeSources.Tree,
   reason: AttributeRefusalReasons.Content,
   path: Option.some(path),
@@ -62,7 +74,8 @@ const refused = (...refusals: [AttributeRefusal, ...Array<AttributeRefusal>]) =>
   Result.fail(new AttributeSourcesRefused({ revision, refusals }))
 
 /** The root file `text` checked under Waxwing's allowance. */
-const rootUnderWaxwing = (text: string) => checkAttributeSources(reading([[".gitattributes", text]]), allowWaxwing)
+const rootUnderWaxwing = (text: string) =>
+  checkAttributeSources(reading([[".gitattributes", text]]), allowWaxwing)
 
 describe("the root .gitattributes allowance", () => {
   it("passes Waxwing's root file when its line is allowed", () => {
@@ -70,13 +83,19 @@ describe("the root .gitattributes allowance", () => {
   })
 
   it("refuses Waxwing's line when the allowance is empty", () => {
-    expect(checkAttributeSources(reading([[".gitattributes", waxwingFile]]), noAttributeAllowance)).toEqual(
-      refused(content(".gitattributes", 3, waxwingLine)),
-    )
+    expect(
+      checkAttributeSources(
+        reading([[".gitattributes", waxwingFile]]),
+        noAttributeAllowance,
+      ),
+    ).toEqual(refused(content(".gitattributes", 3, waxwingLine)))
   })
 
   it("refuses an allowed line in a nested .gitattributes, while the root's passes", () => {
-    const files = [[".gitattributes", waxwingFile], ["sub/.gitattributes", waxwingFile]] as const
+    const files = [
+      [".gitattributes", waxwingFile],
+      ["sub/.gitattributes", waxwingFile],
+    ] as const
     expect(checkAttributeSources(reading(files), allowWaxwing)).toEqual(
       refused(content("sub/.gitattributes", 3, waxwingLine)),
     )
@@ -94,7 +113,9 @@ describe("the root .gitattributes allowance", () => {
       "*.wxw linguist-language=Rus",
     ]
     misses.forEach((miss) => {
-      expect(rootUnderWaxwing(`${waxwingLine}\n${miss}\n`)).toEqual(refused(content(".gitattributes", 2, miss)))
+      expect(rootUnderWaxwing(`${waxwingLine}\n${miss}\n`)).toEqual(
+        refused(content(".gitattributes", 2, miss)),
+      )
     })
   })
 
@@ -105,32 +126,47 @@ describe("the root .gitattributes allowance", () => {
   })
 
   it("still passes comments and blank lines around the allowed line", () => {
-    expect(rootUnderWaxwing(`\n# before\n \t\n${waxwingLine}\n\n# after\n`)).toEqual(Result.succeed(revision))
+    expect(
+      rootUnderWaxwing(`\n# before\n \t\n${waxwingLine}\n\n# after\n`),
+    ).toEqual(Result.succeed(revision))
   })
 
   it("removes a CRLF terminator before comparing", () => {
-    expect(rootUnderWaxwing(`# one\r\n${waxwingLine}\r\n\r\n`)).toEqual(Result.succeed(revision))
-  })
-
-  it("passes the allowed line as the last line with no terminator", () => {
-    expect(rootUnderWaxwing(`# one\n${waxwingLine}`)).toEqual(Result.succeed(revision))
-  })
-
-  it("removes only the terminator: a second CR, or a CR with no LF after it, is refused", () => {
-    expect(rootUnderWaxwing(`${waxwingLine}\r\r\n`)).toEqual(refused(content(".gitattributes", 1, `${waxwingLine}\r\r`)))
-    expect(rootUnderWaxwing(`${waxwingLine}\r`)).toEqual(refused(content(".gitattributes", 1, `${waxwingLine}\r`)))
-  })
-
-  it("passes every allowed line, and refuses the others", () => {
-    const allowance = { rootLines: [waxwingLine, "*.md linguist-documentation"] }
-    const text = `*.md linguist-documentation\n${waxwingLine}\n*.md linguist-detectable\n`
-    expect(checkAttributeSources(reading([[".gitattributes", text]]), allowance)).toEqual(
-      refused(content(".gitattributes", 3, "*.md linguist-detectable")),
+    expect(rootUnderWaxwing(`# one\r\n${waxwingLine}\r\n\r\n`)).toEqual(
+      Result.succeed(revision),
     )
   })
 
+  it("passes the allowed line as the last line with no terminator", () => {
+    expect(rootUnderWaxwing(`# one\n${waxwingLine}`)).toEqual(
+      Result.succeed(revision),
+    )
+  })
+
+  it("removes only the terminator: a second CR, or a CR with no LF after it, is refused", () => {
+    expect(rootUnderWaxwing(`${waxwingLine}\r\r\n`)).toEqual(
+      refused(content(".gitattributes", 1, `${waxwingLine}\r\r`)),
+    )
+    expect(rootUnderWaxwing(`${waxwingLine}\r`)).toEqual(
+      refused(content(".gitattributes", 1, `${waxwingLine}\r`)),
+    )
+  })
+
+  it("passes every allowed line, and refuses the others", () => {
+    const allowance = {
+      rootLines: [waxwingLine, "*.md linguist-documentation"],
+    }
+    const text = `*.md linguist-documentation\n${waxwingLine}\n*.md linguist-detectable\n`
+    expect(
+      checkAttributeSources(reading([[".gitattributes", text]]), allowance),
+    ).toEqual(refused(content(".gitattributes", 3, "*.md linguist-detectable")))
+  })
+
   it("does not apply to info/attributes", () => {
-    const info = new FileFound({ kind: FileKinds.File, content: `${waxwingLine}\n` })
+    const info = new FileFound({
+      kind: FileKinds.File,
+      content: `${waxwingLine}\n`,
+    })
     expect(checkAttributeSources(reading([], info), allowWaxwing)).toEqual(
       refused({
         source: AttributeSources.InfoAttributes,
@@ -150,7 +186,9 @@ describe("AttributeAllowance", () => {
 
   it("decodes exact lines and refuses a line holding a line terminator character", () => {
     const decode = Schema.decodeUnknownOption(AllowanceSchema)
-    expect(decode({ rootLines: [waxwingLine] })).toEqual(Option.some({ rootLines: [waxwingLine] }))
+    expect(decode({ rootLines: [waxwingLine] })).toEqual(
+      Option.some({ rootLines: [waxwingLine] }),
+    )
     expect(decode({ rootLines: [`${waxwingLine}\n`] })).toEqual(Option.none())
     expect(decode({ rootLines: [`${waxwingLine}\r`] })).toEqual(Option.none())
     expect(decode({ rootLines: [`a\nb`] })).toEqual(Option.none())

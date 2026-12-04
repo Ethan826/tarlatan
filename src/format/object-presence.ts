@@ -19,5 +19,11 @@ const missingExit = 1
  * code: some true on exit 0, some false on exit 1 (the object is missing),
  * none on any other exit, which says nothing about the object.
  */
-export const decodeObjectPresence = (exitCode: number): Option.Option<boolean> =>
-  exitCode === presentExit ? Option.some(true) : exitCode === missingExit ? Option.some(false) : Option.none()
+export const decodeObjectPresence = (
+  exitCode: number,
+): Option.Option<boolean> =>
+  exitCode === presentExit
+    ? Option.some(true)
+    : exitCode === missingExit
+      ? Option.some(false)
+      : Option.none()

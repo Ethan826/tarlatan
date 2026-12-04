@@ -28,45 +28,113 @@ const entryMillis = 30_000
 
 /** Runs the entry with `args` under the Bun running this test, and returns its exit status and output. */
 const runEntry = (...args: ReadonlyArray<string>) => {
-  const result = spawnSync(process.execPath, [entry, ...args], { encoding: "utf8" })
-  return { error: result.error, status: result.status, stdout: result.stdout, stderr: result.stderr }
+  const result = spawnSync(process.execPath, [entry, ...args], {
+    encoding: "utf8",
+  })
+  return {
+    error: result.error,
+    status: result.status,
+    stdout: result.stdout,
+    stderr: result.stderr,
+  }
 }
 
 describe("bun src/facade/main.ts", () => {
-  it("exits 2 with the usage line on stderr when given no arguments", () => {
-    const run = runEntry()
-    expect({ error: run.error, status: run.status, stdout: run.stdout }).toEqual({ error: undefined, status: 2, stdout: "" })
-    expect(run.stderr).toContain("--config <path> must come first")
-    expect(run.stderr).toContain("usage: tarlatan --config <path>")
-  }, entryMillis)
+  it(
+    "exits 2 with the usage line on stderr when given no arguments",
+    () => {
+      const run = runEntry()
+      expect({
+        error: run.error,
+        status: run.status,
+        stdout: run.stdout,
+      }).toEqual({ error: undefined, status: 2, stdout: "" })
+      expect(run.stderr).toContain("--config <path> must come first")
+      expect(run.stderr).toContain("usage: tarlatan --config <path>")
+    },
+    entryMillis,
+  )
 
-  it("exits 2 with the usage line for --help, which is not a command", () => {
-    const run = runEntry("--help")
-    expect({ error: run.error, status: run.status, stdout: run.stdout }).toEqual({ error: undefined, status: 2, stdout: "" })
-    expect(run.stderr).toContain("--config <path> must come first")
-    expect(run.stderr).toContain("usage: tarlatan --config <path>")
-  }, entryMillis)
+  it(
+    "exits 2 with the usage line for --help, which is not a command",
+    () => {
+      const run = runEntry("--help")
+      expect({
+        error: run.error,
+        status: run.status,
+        stdout: run.stdout,
+      }).toEqual({ error: undefined, status: 2, stdout: "" })
+      expect(run.stderr).toContain("--config <path> must come first")
+      expect(run.stderr).toContain("usage: tarlatan --config <path>")
+    },
+    entryMillis,
+  )
 
-  it("names ruling add and overrule in the usage it prints", () => {
-    const run = runEntry("--config", "/nonexistent/tarlatan.json", "ruling", "add")
-    expect({ error: run.error, status: run.status, stdout: run.stdout }).toEqual({ error: undefined, status: 2, stdout: "" })
-    expect(run.stderr).toContain("--text is required")
-    expect(run.stderr).toContain("ruling add --text <text> [--supersedes <rulingId>]")
-    expect(run.stderr).toContain("overrule [<reviewOpId>:]<findingId> --note <reason>")
-  }, entryMillis)
+  it(
+    "names ruling add and overrule in the usage it prints",
+    () => {
+      const run = runEntry(
+        "--config",
+        "/nonexistent/tarlatan.json",
+        "ruling",
+        "add",
+      )
+      expect({
+        error: run.error,
+        status: run.status,
+        stdout: run.stdout,
+      }).toEqual({ error: undefined, status: 2, stdout: "" })
+      expect(run.stderr).toContain("--text is required")
+      expect(run.stderr).toContain(
+        "ruling add --text <text> [--supersedes <rulingId>]",
+      )
+      expect(run.stderr).toContain(
+        "overrule [<reviewOpId>:]<findingId> --note <reason>",
+      )
+    },
+    entryMillis,
+  )
 
-  it("names rounds grant and the unconverged close in the usage it prints", () => {
-    const run = runEntry("--config", "/nonexistent/tarlatan.json", "rounds", "grant", "0", "--note", "x")
-    expect({ error: run.error, status: run.status, stdout: run.stdout }).toEqual({ error: undefined, status: 2, stdout: "" })
-    expect(run.stderr).toContain("rounds grant needs a whole number of at least 1, not 0")
-    expect(run.stderr).toContain("rounds grant <n> --note <reason>")
-    expect(run.stderr).toContain("session close --abandoned|--interrupted|--unconverged [--note <text>]")
-  }, entryMillis)
+  it(
+    "names rounds grant and the unconverged close in the usage it prints",
+    () => {
+      const run = runEntry(
+        "--config",
+        "/nonexistent/tarlatan.json",
+        "rounds",
+        "grant",
+        "0",
+        "--note",
+        "x",
+      )
+      expect({
+        error: run.error,
+        status: run.status,
+        stdout: run.stdout,
+      }).toEqual({ error: undefined, status: 2, stdout: "" })
+      expect(run.stderr).toContain(
+        "rounds grant needs a whole number of at least 1, not 0",
+      )
+      expect(run.stderr).toContain("rounds grant <n> --note <reason>")
+      expect(run.stderr).toContain(
+        "session close --abandoned|--interrupted|--unconverged [--note <text>]",
+      )
+    },
+    entryMillis,
+  )
 
-  it("passes the owner's words, after the runtime and script path, to main", () => {
-    const run = runEntry("--config", "/nonexistent/tarlatan.json", "bogus")
-    expect({ error: run.error, status: run.status, stdout: run.stdout }).toEqual({ error: undefined, status: 2, stdout: "" })
-    expect(run.stderr).toContain("unknown command: bogus")
-    expect(run.stderr).toContain("usage: tarlatan --config <path>")
-  }, entryMillis)
+  it(
+    "passes the owner's words, after the runtime and script path, to main",
+    () => {
+      const run = runEntry("--config", "/nonexistent/tarlatan.json", "bogus")
+      expect({
+        error: run.error,
+        status: run.status,
+        stdout: run.stdout,
+      }).toEqual({ error: undefined, status: 2, stdout: "" })
+      expect(run.stderr).toContain("unknown command: bogus")
+      expect(run.stderr).toContain("usage: tarlatan --config <path>")
+    },
+    entryMillis,
+  )
 })

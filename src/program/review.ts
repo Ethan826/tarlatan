@@ -32,9 +32,18 @@
 // points `HOME` and `CODEX_HOME` into that home.
 import { type Cause, Effect, Option, Result, String } from "effect"
 import { type Findings, MalformedFindings } from "../domain/findings.ts"
-import { FindingsRecorded, HandoffApproved, type ProjectEvent, ReviewChecked, SnapshotTaken } from "../domain/events.ts"
+import {
+  FindingsRecorded,
+  HandoffApproved,
+  type ProjectEvent,
+  ReviewChecked,
+  SnapshotTaken,
+} from "../domain/events.ts"
 import type { OpId, Revision } from "../domain/ids.ts"
-import type { CodexHomeRefused, CodexLoginMissing } from "../domain/codex-home.ts"
+import type {
+  CodexHomeRefused,
+  CodexLoginMissing,
+} from "../domain/codex-home.ts"
 import { type CodexPinUnverified, codexReviewArgv } from "../domain/profiles.ts"
 import { defaultRoleClients, Roles } from "../domain/roles.ts"
 import { Attestations, Review } from "../domain/session.ts"
@@ -46,7 +55,13 @@ import { reviewBrief, snapshotCoverage } from "../format/brief.ts"
 import { decodeFindingsBlock, renderFindingsDraft } from "../format/findings.ts"
 import { decodeNameStatus } from "../format/name-status.ts"
 import { usable } from "../features/step-outcome.ts"
-import { type FinishedInput, type LaunchPlan, nothingAdmitted, type PrepareInput, runAttempt } from "./attempt.ts"
+import {
+  type FinishedInput,
+  type LaunchPlan,
+  nothingAdmitted,
+  type PrepareInput,
+  runAttempt,
+} from "./attempt.ts"
 import { keptLaunchPath } from "./test-launch.ts"
 import { entryPresent } from "../runtime/test-launch-files.ts"
 import type { AttemptFiles } from "./attempt-run.ts"
@@ -66,7 +81,12 @@ import {
 } from "./handoff-facts.ts"
 import { recordedTask } from "./implement.ts"
 import type { HandoffGitFailure, SessionContext } from "./session-context.ts"
-import { ChangedPathsUnread, type FileNotUtf8, type RecordedFileChanged, type TaskFileChanged } from "./session-errors.ts"
+import {
+  ChangedPathsUnread,
+  type FileNotUtf8,
+  type RecordedFileChanged,
+  type TaskFileChanged,
+} from "./session-errors.ts"
 
 /** The owner's options for `review`. */
 export interface ReviewOptions {
@@ -104,7 +124,10 @@ export const findingsDraftPath = (stateDir: string, session: OpenSession) =>
   `${stateDir}/${session.opened.sessionId}.findings-draft.md`
 
 /** The reviewer's launch plan. */
-const reviewPlan = (context: SessionContext, options: ReviewOptions): LaunchPlan<ReviewFailure> => ({
+const reviewPlan = (
+  context: SessionContext,
+  options: ReviewOptions,
+): LaunchPlan<ReviewFailure> => ({
   command: new Review(),
   role: Roles.Reviewer,
   provider: defaultRoleClients[Roles.Reviewer],
@@ -112,17 +135,36 @@ const reviewPlan = (context: SessionContext, options: ReviewOptions): LaunchPlan
   observe: (fold) =>
     Effect.andThen(
       pinVerified(context),
-      withBriefsIntact(context, fold.state)(
-        handoffFacts(context, fold.state, options.attest, presumedSnapshot(fold.state)),
+      withBriefsIntact(
+        context,
+        fold.state,
+      )(
+        handoffFacts(
+          context,
+          fold.state,
+          options.attest,
+          presumedSnapshot(fold.state),
+        ),
       ),
     ),
-  snapshot: (session) => Effect.map(takeSnapshot(context, session), Option.some),
-  prepare: (input) => Effect.andThen(context.capabilities.prepareCodexHome, prepared(context, input)),
-  argv: (brief, files) => codexReviewArgv({ brief, lastMessageFile: files.lastMessage }),
-  environment: (parent) => reviewerEnvironment(parent, codexHomePaths(context.settings.stateDir)),
+  snapshot: (session) =>
+    Effect.map(takeSnapshot(context, session), Option.some),
+  prepare: (input) =>
+    Effect.andThen(
+      context.capabilities.prepareCodexHome,
+      prepared(context, input),
+    ),
+  argv: (brief, files) =>
+    codexReviewArgv({ brief, lastMessageFile: files.lastMessage }),
+  environment: (parent) =>
+    reviewerEnvironment(parent, codexHomePaths(context.settings.stateDir)),
   handoff: (files) => lastMessage(context, files),
-  decode: (lines, handoff) => ({ client: codexDecoded(lines), findings: findingsOfMessage(handoff) }),
-  afterHandoff: (session, opId, handoff) => publishDraft(context, session, opId, handoff),
+  decode: (lines, handoff) => ({
+    client: codexDecoded(lines),
+    findings: findingsOfMessage(handoff),
+  }),
+  afterHandoff: (session, opId, handoff) =>
+    publishDraft(context, session, opId, handoff),
   finishedExtras: findingsRecorded,
   afterExit: (input) => rolloutEvents(context, input),
 })
@@ -135,7 +177,11 @@ const reviewPlan = (context: SessionContext, options: ReviewOptions): LaunchPlan
  * once the rules have allowed the review (finding F10).
  */
 const pinVerified = (context: SessionContext) =>
-  Effect.fromResult(requireVerifiedPin(context.settings.pins[defaultRoleClients[Roles.Reviewer]]))
+  Effect.fromResult(
+    requireVerifiedPin(
+      context.settings.pins[defaultRoleClients[Roles.Reviewer]],
+    ),
+  )
 
 /**
  * Batch F's `FindingsRecorded` for a review (v0.2.0 design, "Commands and
@@ -151,7 +197,11 @@ const findingsRecorded = (input: FinishedInput): ReadonlyArray<ProjectEvent> =>
         Option.map(
           Option.flatMap(input.decoded.findings, Result.getSuccess),
           (findings) =>
-            new FindingsRecorded({ sessionId: input.session.opened.sessionId, reviewOpId: input.opId, findings }),
+            new FindingsRecorded({
+              sessionId: input.session.opened.sessionId,
+              reviewOpId: input.opId,
+              findings,
+            }),
         ),
       )
     : []
@@ -163,7 +213,7 @@ const findingsRecorded = (input: FinishedInput): ReadonlyArray<ProjectEvent> =>
  * passes the raw checks. `next` presumes the same for its `review` verdict
  * (dogfood-14 owner ruling 2).
  */
-export const presumedSnapshot =(state: SessionState) =>
+export const presumedSnapshot = (state: SessionState) =>
   awaitsReReview(state) ? presumedOnReviewedTree(state) : presumedPassing(state)
 
 /**
@@ -171,11 +221,24 @@ export const presumedSnapshot =(state: SessionState) =>
  * overrule: the reviewed tree against the fresh snapshot `tree`, as
  * `correct` and `close --finished` append it. None after an edit.
  */
-const reReviewCheck = (session: OpenSession, state: SessionState, reviewOpId: OpId, tree: Revision) =>
+const reReviewCheck = (
+  session: OpenSession,
+  state: SessionState,
+  reviewOpId: OpId,
+  tree: Revision,
+) =>
   awaitsReReview(state)
-    ? Effect.map(Effect.fromOption(session.reviewedTree), (reviewedTree): ReadonlyArray<ProjectEvent> => [
-        new ReviewChecked({ sessionId: session.opened.sessionId, reviewOpId, reviewedTree, currentTree: tree }),
-      ])
+    ? Effect.map(
+        Effect.fromOption(session.reviewedTree),
+        (reviewedTree): ReadonlyArray<ProjectEvent> => [
+          new ReviewChecked({
+            sessionId: session.opened.sessionId,
+            reviewOpId,
+            reviewedTree,
+            currentTree: tree,
+          }),
+        ],
+      )
     : Effect.succeed<ReadonlyArray<ProjectEvent>>([])
 
 /**
@@ -188,7 +251,10 @@ const reReviewCheck = (session: OpenSession, state: SessionState, reviewOpId: Op
 const prepared = (context: SessionContext, input: PrepareInput) =>
   Effect.gen(function* () {
     const { session } = input
-    const tree = yield* Effect.map(Effect.fromOption(input.snapshot), (snapshot) => snapshot.tree)
+    const tree = yield* Effect.map(
+      Effect.fromOption(input.snapshot),
+      (snapshot) => snapshot.tree,
+    )
     const awaited = yield* Effect.fromOption(awaitedHandoff(input.state))
     const edit = yield* Effect.fromOption(lastEdit(session, input.line))
     const base = session.opened.baseRevision
@@ -215,7 +281,12 @@ const prepared = (context: SessionContext, input: PrepareInput) =>
         attests: Attestations.QuiescenceAndInspection,
       }),
     ]
-    return { brief, round: session.corrections, consent, admitted: nothingAdmitted }
+    return {
+      brief,
+      round: session.corrections,
+      consent,
+      admitted: nothingAdmitted,
+    }
   })
 
 /**
@@ -227,15 +298,26 @@ const prepared = (context: SessionContext, input: PrepareInput) =>
  * or a FIFO in its place, neither stops the review nor blocks it while
  * the project lock is held (correction 2, finding F4).
  */
-const couldRunTests = (context: SessionContext, session: OpenSession, opId: OpId) =>
-  entryPresent(keptLaunchPath(context.settings.stateDir, session.opened.sessionId, opId))
+const couldRunTests = (
+  context: SessionContext,
+  session: OpenSession,
+  opId: OpId,
+) =>
+  entryPresent(
+    keptLaunchPath(context.settings.stateDir, session.opened.sessionId, opId),
+  )
 
 /** The paths that differ between the base revision and `tree`, decoded. */
-const changedPaths = (context: SessionContext, session: OpenSession, tree: Revision) =>
+const changedPaths = (
+  context: SessionContext,
+  session: OpenSession,
+  tree: Revision,
+) =>
   Effect.gen(function* () {
     const git = context.capabilities.handoffGit(session.opened.worktree)
     const output = yield* git.changedPaths(session.opened.baseRevision, tree)
-    if (output.exitCode !== successExit) return yield* new ChangedPathsUnread({ reason: output.stderr })
+    if (output.exitCode !== successExit)
+      return yield* new ChangedPathsUnread({ reason: output.stderr })
     return yield* Effect.mapError(
       Effect.fromResult(decodeNameStatus(output.stdout)),
       (issue) => new ChangedPathsUnread({ reason: issue.reason }),
@@ -248,11 +330,16 @@ const changedPaths = (context: SessionContext, session: OpenSession, tree: Revis
  * fails the command before batch F.
  */
 const lastMessage = (context: SessionContext, files: AttemptFiles) =>
-  Effect.map(context.capabilities.stateFiles.readIfPresent(files.lastMessage), Option.getOrElse(() => new Uint8Array()))
+  Effect.map(
+    context.capabilities.stateFiles.readIfPresent(files.lastMessage),
+    Option.getOrElse(() => new Uint8Array()),
+  )
 
 /** The findings block of a final message; none when there was no message to read. */
 export const findingsOf = (handoff: string) =>
-  String.isEmpty(handoff) ? Option.none() : Option.some(decodeFindingsBlock(handoff))
+  String.isEmpty(handoff)
+    ? Option.none()
+    : Option.some(decodeFindingsBlock(handoff))
 
 /**
  * The findings block of a final message that may not be UTF-8: a final
@@ -263,16 +350,23 @@ export const findingsOfMessage = (handoff: Option.Option<string>) =>
   Option.match(handoff, { onNone: notUtf8Findings, onSome: findingsOf })
 
 /** The findings of a final message that is not UTF-8. */
-export const notUtf8Findings = () => Option.some(Result.fail(new MalformedFindings({ reason: notUtf8Reason })))
+export const notUtf8Findings = () =>
+  Option.some(Result.fail(new MalformedFindings({ reason: notUtf8Reason })))
 
 /** Why the findings of a final message that is not UTF-8 are malformed. */
 const notUtf8Reason = "the final message is not valid UTF-8"
 
 /** Publishes review `opId`'s findings draft when the final message's findings decode. */
-const publishDraft = (context: SessionContext, session: OpenSession, opId: OpId, handoff: string) =>
+const publishDraft = (
+  context: SessionContext,
+  session: OpenSession,
+  opId: OpId,
+  handoff: string,
+) =>
   Option.match(Option.flatMap(findingsOf(handoff), Result.getSuccess), {
     onNone: () => Effect.void,
-    onSome: (findings) => publishFindingsDraft(context, session, opId, findings),
+    onSome: (findings) =>
+      publishFindingsDraft(context, session, opId, findings),
   })
 
 /**
@@ -289,6 +383,13 @@ export const publishFindingsDraft = (
   reviewOpId: OpId,
   findings: Findings,
 ): Effect.Effect<void, StateFileFailed> =>
-  Effect.flatMap(utf8Bytes(renderFindingsDraft(reviewOpId, findings)), (bytes) =>
-    Effect.asVoid(context.capabilities.stateFiles.publish(findingsDraftPath(context.settings.stateDir, session), bytes)),
+  Effect.flatMap(
+    utf8Bytes(renderFindingsDraft(reviewOpId, findings)),
+    (bytes) =>
+      Effect.asVoid(
+        context.capabilities.stateFiles.publish(
+          findingsDraftPath(context.settings.stateDir, session),
+          bytes,
+        ),
+      ),
   )

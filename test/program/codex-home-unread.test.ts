@@ -14,8 +14,16 @@ import { Array as Arr, Effect, String } from "effect"
 import { chmodSync, mkdtempSync, readFileSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { vi } from "vitest"
-import { type CodexHomePaths, judgedCodexHome, preparedCodexHome } from "../../src/program/codex-home.ts"
-import { plantedCodexLogin, privateMode, standInLogin } from "./codex-home-fixtures.ts"
+import {
+  type CodexHomePaths,
+  judgedCodexHome,
+  preparedCodexHome,
+} from "../../src/program/codex-home.ts"
+import {
+  plantedCodexLogin,
+  privateMode,
+  standInLogin,
+} from "./codex-home-fixtures.ts"
 
 // The recorder is built in `vi.hoisted`, which runs before the file's
 // imports, so each mock's factory loads Effect's modules beside the
@@ -48,7 +56,10 @@ const recorder = vi.hoisted(() => {
     const entryOf = (name: string) => [name, recorded(module[name])] as const
     /** Whether `module` has `name`. */
     const isIn = (name: string) => Predicate.hasProperty(module, name)
-    return { ...module, ...Rec.fromEntries(Arr.map(Arr.filter(names, isIn), entryOf)) }
+    return {
+      ...module,
+      ...Rec.fromEntries(Arr.map(Arr.filter(names, isIn), entryOf)),
+    }
   }
   /** Forgets every recorded call. */
   const forget = () => {
@@ -78,7 +89,9 @@ vi.mock("node:fs", (importOriginal) =>
 
 vi.mock("node:fs/promises", (importOriginal) =>
   importOriginal<Record<string, unknown>>().then((module) =>
-    import("effect").then((effect) => recorder.wrapped(effect, module, ["open", "readFile", "copyFile", "cp"])),
+    import("effect").then((effect) =>
+      recorder.wrapped(effect, module, ["open", "readFile", "copyFile", "cp"]),
+    ),
   ),
 )
 
@@ -102,7 +115,8 @@ const forgotten = () => {
 }
 
 /** The recorded paths inside the Codex home at `paths`. */
-const openedInHome = (paths: CodexHomePaths) => Arr.filter(recorder.store.paths, String.startsWith(`${paths.root}/`))
+const openedInHome = (paths: CodexHomePaths) =>
+  Arr.filter(recorder.store.paths, String.startsWith(`${paths.root}/`))
 
 /** Status's judgment and review's preparation of the home at `paths`, with the login at `mode`, open nothing in it. */
 const opensNothing = (mode: number) => (stateDir: string) =>
@@ -121,7 +135,12 @@ const opensNothing = (mode: number) => (stateDir: string) =>
   })
 
 describe("the reviewer's login", () => {
-  it.effect("is seen by status and review without being opened, readable or not, and a control read is recorded", () =>
-    Effect.andThen(inStateDir(opensNothing(privateMode)), inStateDir(opensNothing(unreadableMode))),
+  it.effect(
+    "is seen by status and review without being opened, readable or not, and a control read is recorded",
+    () =>
+      Effect.andThen(
+        inStateDir(opensNothing(privateMode)),
+        inStateDir(opensNothing(unreadableMode)),
+      ),
   )
 })

@@ -10,9 +10,18 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { existsSync, writeFileSync } from "node:fs"
-import { AttributeRefusalReasons, AttributeSources } from "../../src/domain/attributes.ts"
+import {
+  AttributeRefusalReasons,
+  AttributeSources,
+} from "../../src/domain/attributes.ts"
 import type { RunGit } from "../../src/runtime/git.ts"
-import { cleanRun, emptyCommitWith, git, repositoryMillis, withRepo } from "../runtime/git-repo.ts"
+import {
+  cleanRun,
+  emptyCommitWith,
+  git,
+  repositoryMillis,
+  withRepo,
+} from "../runtime/git-repo.ts"
 import { kinds, refusalsOf } from "./attribute-fixtures.ts"
 import {
   addWith,
@@ -41,7 +50,11 @@ const plantSmudge: Plant = (dir, owner) =>
     writeFileSync(`${owner}/.gitattributes`, "*.txt filter=mark\n")
     yield* git(owner, "add", ".gitattributes")
     yield* commitFile(owner)
-    const script = markerScript(`${dir}/smudge.sh`, `${dir}/smudge.marker`, "cat\n")
+    const script = markerScript(
+      `${dir}/smudge.sh`,
+      `${dir}/smudge.marker`,
+      "cat\n",
+    )
     yield* git(owner, "config", "filter.mark.smudge", script)
     yield* git(owner, "config", "filter.mark.clean", "cat")
     return `${dir}/smudge.marker`
@@ -49,14 +62,21 @@ const plantSmudge: Plant = (dir, owner) =>
 
 const plantFsmonitor: Plant = (dir, owner) =>
   Effect.gen(function* () {
-    const script = markerScript(`${dir}/fsmonitor.sh`, `${dir}/fsmonitor.marker`)
+    const script = markerScript(
+      `${dir}/fsmonitor.sh`,
+      `${dir}/fsmonitor.marker`,
+    )
     yield* git(owner, "config", "core.fsmonitor", script)
     return `${dir}/fsmonitor.marker`
   })
 
 const plantGpg: Plant = (dir, owner) =>
   Effect.gen(function* () {
-    const script = markerScript(`${dir}/gpg.sh`, `${dir}/gpg.marker`, "cat > /dev/null\nexit 1\n")
+    const script = markerScript(
+      `${dir}/gpg.sh`,
+      `${dir}/gpg.marker`,
+      "cat > /dev/null\nexit 1\n",
+    )
     yield* git(owner, "config", "commit.gpgsign", "true")
     yield* git(owner, "config", "gpg.program", script)
     return `${dir}/gpg.marker`
@@ -67,30 +87,70 @@ const smudgeRefused = (dir: string, owner: string) =>
   Effect.gen(function* () {
     const marker = yield* plantSmudge(dir, owner)
     const refusals = yield* refusalsOf(createWorktree(request(owner, dir)))
-    expect(kinds(refusals)).toEqual([[AttributeSources.Tree, AttributeRefusalReasons.Content]])
+    expect(kinds(refusals)).toEqual([
+      [AttributeSources.Tree, AttributeRefusalReasons.Content],
+    ])
     expect(existsSync(marker)).toBe(false)
   })
 
-const commitWith = (run: RunGit): Trigger => (_dir, owner) => emptyCommitWith(run)(owner, "signed?")
+const commitWith =
+  (run: RunGit): Trigger =>
+  (_dir, owner) =>
+    emptyCommitWith(run)(owner, "signed?")
 
 describe("post-checkout hook, run by git worktree add", () => {
-  it.effect("control: the inherited runner runs it", detected(afterTrigger(plantHook, createInherited)), repositoryMillis)
-  it.effect("the clean runner does not", prevented(afterTrigger(plantHook, createAndIdentifyClean)), repositoryMillis)
+  it.effect(
+    "control: the inherited runner runs it",
+    detected(afterTrigger(plantHook, createInherited)),
+    repositoryMillis,
+  )
+  it.effect(
+    "the clean runner does not",
+    prevented(afterTrigger(plantHook, createAndIdentifyClean)),
+    repositoryMillis,
+  )
 })
 
 describe("smudge filter from .gitattributes, run by the checkout in git worktree add", () => {
-  it.effect("control: the inherited runner runs it", detected(afterTrigger(plantSmudge, createInherited)), repositoryMillis)
-  it.effect("worktree add through the clean runner does not",
-    prevented(afterTrigger(plantSmudge, addWith(cleanRun))), repositoryMillis)
-  it.effect("creation refuses it before worktree add", () => withRepo(smudgeRefused), repositoryMillis)
+  it.effect(
+    "control: the inherited runner runs it",
+    detected(afterTrigger(plantSmudge, createInherited)),
+    repositoryMillis,
+  )
+  it.effect(
+    "worktree add through the clean runner does not",
+    prevented(afterTrigger(plantSmudge, addWith(cleanRun))),
+    repositoryMillis,
+  )
+  it.effect(
+    "creation refuses it before worktree add",
+    () => withRepo(smudgeRefused),
+    repositoryMillis,
+  )
 })
 
 describe("core.fsmonitor, consulted by git worktree add", () => {
-  it.effect("control: the inherited runner runs it", detected(afterTrigger(plantFsmonitor, createInherited)), repositoryMillis)
-  it.effect("the clean runner does not", prevented(afterTrigger(plantFsmonitor, createAndIdentifyClean)), repositoryMillis)
+  it.effect(
+    "control: the inherited runner runs it",
+    detected(afterTrigger(plantFsmonitor, createInherited)),
+    repositoryMillis,
+  )
+  it.effect(
+    "the clean runner does not",
+    prevented(afterTrigger(plantFsmonitor, createAndIdentifyClean)),
+    repositoryMillis,
+  )
 })
 
 describe("gpg.program with commit.gpgsign=true, run by a test-only commit", () => {
-  it.effect("control: the inherited runner runs it", detected(afterTrigger(plantGpg, commitWith(inheritedGit))), repositoryMillis)
-  it.effect("the clean runner does not", prevented(afterTrigger(plantGpg, commitWith(cleanRun))), repositoryMillis)
+  it.effect(
+    "control: the inherited runner runs it",
+    detected(afterTrigger(plantGpg, commitWith(inheritedGit))),
+    repositoryMillis,
+  )
+  it.effect(
+    "the clean runner does not",
+    prevented(afterTrigger(plantGpg, commitWith(cleanRun))),
+    repositoryMillis,
+  )
 })

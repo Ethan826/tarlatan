@@ -11,13 +11,20 @@ const lineEnd = "\n"
 const oneLine = 1
 
 /** Output that is not one value on one line, with the reason. */
-export class ConfigValueUndecodable extends Schema.TaggedError<ConfigValueUndecodable>()("ConfigValueUndecodable", {
-  reason: Schema.String,
-}) {}
+export class ConfigValueUndecodable extends Schema.TaggedError<ConfigValueUndecodable>()(
+  "ConfigValueUndecodable",
+  {
+    reason: Schema.String,
+  },
+) {}
 
 /** The failure for output of any other shape. */
 const undecodable = () =>
-  Result.fail(new ConfigValueUndecodable({ reason: "the output is not one non-empty value on one line" }))
+  Result.fail(
+    new ConfigValueUndecodable({
+      reason: "the output is not one non-empty value on one line",
+    }),
+  )
 
 /**
  * Decodes `git config --get`'s stdout into the value: `reftable\n` is
@@ -25,7 +32,9 @@ const undecodable = () =>
  * config can disagree with git there (review 3 F3 re-review). Empty output, a missing final newline, more than one line,
  * or an empty value fails with {@link ConfigValueUndecodable}.
  */
-export const decodeConfigValue = (output: string): Result.Result<string, ConfigValueUndecodable> => {
+export const decodeConfigValue = (
+  output: string,
+): Result.Result<string, ConfigValueUndecodable> => {
   const lines = Arr.dropRight(String.split(output, lineEnd), 1)
   return String.endsWith(lineEnd)(output) && Arr.length(lines) === oneLine
     ? Option.match(Option.filter(Arr.head(lines), String.isNonEmpty), {

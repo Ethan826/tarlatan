@@ -23,7 +23,11 @@
 // still reads no file itself. `testProfileRefusal` runs the same guard
 // on what is known before admission (review finding F3).
 import { Array as Arr, Option, Order, Result, Schema } from "effect"
-import { type IdentityLookup, isPlainAbsolutePath, liesInByTextOrIdentity } from "../domain/path-containment.ts"
+import {
+  type IdentityLookup,
+  isPlainAbsolutePath,
+  liesInByTextOrIdentity,
+} from "../domain/path-containment.ts"
 import type { ConfiguredTestCommand } from "../domain/test-commands.ts"
 import type { RecordedGitIdentity } from "../domain/session.ts"
 import {
@@ -40,9 +44,12 @@ import { testCommandsRefusal } from "./test-commands.ts"
  * decoder would refuse, with its reason. Decoding refuses it first; this
  * is the profile's second guard (dogfood-11 ruling 5). A refusal.
  */
-export class TestCommandRefused extends Schema.TaggedError<TestCommandRefused>()("TestCommandRefused", {
-  reason: Schema.String,
-}) {}
+export class TestCommandRefused extends Schema.TaggedError<TestCommandRefused>()(
+  "TestCommandRefused",
+  {
+    reason: Schema.String,
+  },
+) {}
 
 /** What a launch with test commands adds to the profile; every path is a real path. */
 export interface TestProfileInput {
@@ -83,12 +90,24 @@ export const claudeTestSettings = (
   identity: RecordedGitIdentity,
   checkCommands: ReadonlyArray<string>,
   tests: TestProfileInput,
-): Result.Result<string, ProfilePathUnsafe | CheckCommandRefused | TestCommandRefused> =>
+): Result.Result<
+  string,
+  ProfilePathUnsafe | CheckCommandRefused | TestCommandRefused
+> =>
   Result.flatMap(claudeEditingSettings(identity, checkCommands), () =>
-    Option.match(testsRefusal(identity, tests, boundPaths(tests), [tests.tmpDir, ...tests.writablePaths]), {
-      onSome: Result.fail,
-      onNone: () => Result.succeed(settingsText(testProfileFor(identity, checkCommands, tests))),
-    }),
+    Option.match(
+      testsRefusal(identity, tests, boundPaths(tests), [
+        tests.tmpDir,
+        ...tests.writablePaths,
+      ]),
+      {
+        onSome: Result.fail,
+        onNone: () =>
+          Result.succeed(
+            settingsText(testProfileFor(identity, checkCommands, tests)),
+          ),
+      },
+    ),
   )
 
 /**
@@ -111,10 +130,17 @@ export const testProfileRefusal = (
   identity: RecordedGitIdentity,
   checkCommands: ReadonlyArray<string>,
   plan: TestProfilePlan,
-): Option.Option<ProfilePathUnsafe | CheckCommandRefused | TestCommandRefused> =>
+): Option.Option<
+  ProfilePathUnsafe | CheckCommandRefused | TestCommandRefused
+> =>
   Result.match(claudeEditingSettings(identity, checkCommands), {
-    onFailure: (refused): Option.Option<ProfilePathUnsafe | CheckCommandRefused | TestCommandRefused> => Option.some(refused),
-    onSuccess: () => testsRefusal(identity, plan, planPaths(plan), plan.writablePaths),
+    onFailure: (
+      refused,
+    ): Option.Option<
+      ProfilePathUnsafe | CheckCommandRefused | TestCommandRefused
+    > => Option.some(refused),
+    onSuccess: () =>
+      testsRefusal(identity, plan, planPaths(plan), plan.writablePaths),
   })
 
 /**
@@ -129,7 +155,10 @@ const testsRefusal = (
   granted: ReadonlyArray<string>,
 ): Option.Option<ProfilePathUnsafe | TestCommandRefused> =>
   Option.orElse(
-    Option.map(testCommandsRefusal(plan.testCommands), (reason) => new TestCommandRefused({ reason })),
+    Option.map(
+      testCommandsRefusal(plan.testCommands),
+      (reason) => new TestCommandRefused({ reason }),
+    ),
     () => pathRefusal(identity, plan, bound, granted),
   )
 
@@ -185,14 +214,23 @@ const isUnplain = (path: string): boolean => !isPlainAbsolutePath(path)
 const inDeniedDirectory =
   (plan: TestProfilePlan) =>
   (path: string): boolean =>
-    Arr.some([plan.stateDir, plan.tarlatanRoot], (denied) => liesInByTextOrIdentity(plan.identityOf)(path, denied))
+    Arr.some([plan.stateDir, plan.tarlatanRoot], (denied) =>
+      liesInByTextOrIdentity(plan.identityOf)(path, denied),
+    )
 
 /** The template's value with the test additions (see the module comment). */
-const testProfileFor = (identity: RecordedGitIdentity, checkCommands: ReadonlyArray<string>, tests: TestProfileInput) => {
+const testProfileFor = (
+  identity: RecordedGitIdentity,
+  checkCommands: ReadonlyArray<string>,
+  tests: TestProfileInput,
+) => {
   const base = profileFor(identity, checkCommands)
   return {
     ...base,
-    permissions: { ...base.permissions, allow: [...base.permissions.allow, `Bash(${tests.launcher} *)`] },
+    permissions: {
+      ...base.permissions,
+      allow: [...base.permissions.allow, `Bash(${tests.launcher} *)`],
+    },
     sandbox: {
       ...base.sandbox,
       filesystem: {
@@ -210,4 +248,5 @@ const testProfileFor = (identity: RecordedGitIdentity, checkCommands: ReadonlyAr
 }
 
 /** Paths sorted by code unit and without repeats, so the same grants give the same bytes. */
-const sortedUnique = (paths: ReadonlyArray<string>): ReadonlyArray<string> => Arr.dedupe(Arr.sort(paths, Order.String))
+const sortedUnique = (paths: ReadonlyArray<string>): ReadonlyArray<string> =>
+  Arr.dedupe(Arr.sort(paths, Order.String))

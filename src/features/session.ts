@@ -140,7 +140,9 @@ const closedBy = (running: Running, closed: SessionClosed): Running =>
   Option.exists(running.open, (open) => names(open, closed.sessionId))
     ? {
         open: Option.none(),
-        ended: Option.some(new SessionEnded({ sessionId: closed.sessionId, how: closed.how })),
+        ended: Option.some(
+          new SessionEnded({ sessionId: closed.sessionId, how: closed.how }),
+        ),
       }
     : running
 
@@ -161,26 +163,50 @@ const sessionStep = (open: OpenRunning, event: ProjectEvent): OpenRunning =>
   Match.value(event).pipe(
     Match.tag("Intended", (intent) => withAttempt(open, intent)),
     Match.tag("BriefRecorded", (brief) =>
-      inSession(open, brief.sessionId, (current) => updateAttempt(current, brief.opId, briefBy(brief))),
+      inSession(open, brief.sessionId, (current) =>
+        updateAttempt(current, brief.opId, briefBy(brief)),
+      ),
     ),
-    Match.tag("Launched", (launch) => updateAttempt(open, launch.opId, launchedBy(launch))),
-    Match.tag("Finished", (finish) => updateAttempt(open, finish.opId, finishedBy(finish))),
-    Match.tag("StepEndedByOwner", (ended) => updateAttempt(open, ended.opId, attestedBy(ended))),
-    Match.tag("ReportRecorded", (report) => inSession(open, report.sessionId, withReport(report))),
+    Match.tag("Launched", (launch) =>
+      updateAttempt(open, launch.opId, launchedBy(launch)),
+    ),
+    Match.tag("Finished", (finish) =>
+      updateAttempt(open, finish.opId, finishedBy(finish)),
+    ),
+    Match.tag("StepEndedByOwner", (ended) =>
+      updateAttempt(open, ended.opId, attestedBy(ended)),
+    ),
+    Match.tag("ReportRecorded", (report) =>
+      inSession(open, report.sessionId, withReport(report)),
+    ),
     Match.tag("HandoffRejected", (rejection) =>
       inSession(open, rejection.sessionId, (current) => ({
         ...current,
         rejected: Option.some(rejection.fromOpId),
       })),
     ),
-    Match.tag("FindingsRecorded", (recorded) => inSession(open, recorded.sessionId, withFindings(recorded))),
-    Match.tag("RulingAdded", (added) => inSession(open, added.sessionId, withRuling(added))),
-    Match.tag("FindingOverruled", (overruled) => inSession(open, overruled.sessionId, withOverrule(overruled))),
-    Match.tag("RoundsGranted", (granted) => inSession(open, granted.sessionId, withRounds(granted))),
-    Match.tag("RetryRequested", "BackUpRequested", (requested) =>
-      inSession(open, requested.sessionId, heldBy(Option.some({ request: requested, last: Option.none() }))),
+    Match.tag("FindingsRecorded", (recorded) =>
+      inSession(open, recorded.sessionId, withFindings(recorded)),
     ),
-    Match.tag("StepRetried", (retried) => inSession(open, retried.sessionId, released(Schema.is(RetryRequested)))),
+    Match.tag("RulingAdded", (added) =>
+      inSession(open, added.sessionId, withRuling(added)),
+    ),
+    Match.tag("FindingOverruled", (overruled) =>
+      inSession(open, overruled.sessionId, withOverrule(overruled)),
+    ),
+    Match.tag("RoundsGranted", (granted) =>
+      inSession(open, granted.sessionId, withRounds(granted)),
+    ),
+    Match.tag("RetryRequested", "BackUpRequested", (requested) =>
+      inSession(
+        open,
+        requested.sessionId,
+        heldBy(Option.some({ request: requested, last: Option.none() })),
+      ),
+    ),
+    Match.tag("StepRetried", (retried) =>
+      inSession(open, retried.sessionId, released(Schema.is(RetryRequested))),
+    ),
     Match.tag("BackedUp", (backedUp) =>
       inSession(open, backedUp.sessionId, (current) => ({
         ...released(Schema.is(BackUpRequested))(current),
@@ -188,10 +214,18 @@ const sessionStep = (open: OpenRunning, event: ProjectEvent): OpenRunning =>
       })),
     ),
     Match.tag("RetryIncomplete", "RetryUnverified", (result) =>
-      inSession(open, result.sessionId, stillHeld(Schema.is(RetryRequested), result)),
+      inSession(
+        open,
+        result.sessionId,
+        stillHeld(Schema.is(RetryRequested), result),
+      ),
     ),
     Match.tag("BackUpIncomplete", "BackUpUnverified", (result) =>
-      inSession(open, result.sessionId, stillHeld(Schema.is(BackUpRequested), result)),
+      inSession(
+        open,
+        result.sessionId,
+        stillHeld(Schema.is(BackUpRequested), result),
+      ),
     ),
     Match.orElse(() => open),
   )
@@ -199,7 +233,10 @@ const sessionStep = (open: OpenRunning, event: ProjectEvent): OpenRunning =>
 /** Sets the restore the session is held by. */
 const heldBy =
   (held: OpenSession["heldRestore"]) =>
-  (open: OpenRunning): OpenRunning => ({ ...open, session: { ...open.session, heldRestore: held } })
+  (open: OpenRunning): OpenRunning => ({
+    ...open,
+    session: { ...open.session, heldRestore: held },
+  })
 
 /**
  * A complete restore (`StepRetried` or `BackedUp`) releases the hold of a
@@ -209,7 +246,9 @@ const heldBy =
 const released =
   (ofCommand: (request: RestoreRequest) => boolean) =>
   (open: OpenRunning): OpenRunning =>
-    Option.exists(open.session.heldRestore, (held) => ofCommand(held.request)) ? heldBy(Option.none())(open) : open
+    Option.exists(open.session.heldRestore, (held) => ofCommand(held.request))
+      ? heldBy(Option.none())(open)
+      : open
 
 /**
  * An incomplete or unverified result becomes the last result of a held
@@ -219,10 +258,16 @@ const released =
 const stillHeld =
   (ofCommand: (request: RestoreRequest) => boolean, result: HeldResult) =>
   (open: OpenRunning): OpenRunning =>
-    Option.match(Option.filter(open.session.heldRestore, (held) => ofCommand(held.request)), {
-      onNone: () => open,
-      onSome: (held) => heldBy(Option.some({ ...held, last: Option.some(result) }))(open),
-    })
+    Option.match(
+      Option.filter(open.session.heldRestore, (held) =>
+        ofCommand(held.request),
+      ),
+      {
+        onNone: () => open,
+        onSome: (held) =>
+          heldBy(Option.some({ ...held, last: Option.some(result) }))(open),
+      },
+    )
 
 /** Whether `open` is the session `sessionId` names. */
 const names = (open: OpenRunning, sessionId: string): boolean =>
@@ -238,7 +283,10 @@ const inSession = (
 /** Adds an attempt; the line counts the corrections when the fold ends. */
 const withAttempt = (open: OpenRunning, intent: Intended): OpenRunning => ({
   ...open,
-  session: { ...open.session, attempts: Arr.append(open.session.attempts, newAttempt(intent)) },
+  session: {
+    ...open.session,
+    attempts: Arr.append(open.session.attempts, newAttempt(intent)),
+  },
 })
 
 /** Applies `change` to the attempt `opId`, leaving the others alone. */
@@ -257,58 +305,83 @@ const updateAttempt = (
 })
 
 /** Keeps a recorded report. */
-const withReport = (report: ReportRecorded) => (open: OpenRunning): OpenRunning => ({
-  ...open,
-  session: { ...open.session, reports: Arr.append(open.session.reports, report) },
-})
+const withReport =
+  (report: ReportRecorded) =>
+  (open: OpenRunning): OpenRunning => ({
+    ...open,
+    session: {
+      ...open.session,
+      reports: Arr.append(open.session.reports, report),
+    },
+  })
 
 /** Keeps a usable review's recorded findings. */
-const withFindings = (recorded: FindingsRecorded) => (open: OpenRunning): OpenRunning => ({
-  ...open,
-  session: { ...open.session, findings: Arr.append(open.session.findings, recorded) },
-})
+const withFindings =
+  (recorded: FindingsRecorded) =>
+  (open: OpenRunning): OpenRunning => ({
+    ...open,
+    session: {
+      ...open.session,
+      findings: Arr.append(open.session.findings, recorded),
+    },
+  })
 
 /**
  * Adds a ruling at the end of the session's rulings, and marks the ruling
  * it supersedes, if any, as superseded by it. A ruling already marked
  * keeps its first mark; the command rules refuse a second supersession.
  */
-const withRuling = (added: RulingAdded) => (open: OpenRunning): OpenRunning => ({
-  ...open,
-  session: {
-    ...open.session,
-    rulings: Arr.append(
-      Arr.map(open.session.rulings, (ruling) =>
-        Option.contains(added.supersedes, ruling.id) && Option.isNone(ruling.supersededBy)
-          ? { ...ruling, supersededBy: Option.some(added.rulingId) }
-          : ruling,
+const withRuling =
+  (added: RulingAdded) =>
+  (open: OpenRunning): OpenRunning => ({
+    ...open,
+    session: {
+      ...open.session,
+      rulings: Arr.append(
+        Arr.map(open.session.rulings, (ruling) =>
+          Option.contains(added.supersedes, ruling.id) &&
+          Option.isNone(ruling.supersededBy)
+            ? { ...ruling, supersededBy: Option.some(added.rulingId) }
+            : ruling,
+        ),
+        {
+          id: added.rulingId,
+          text: added.text,
+          supersedes: added.supersedes,
+          supersededBy: Option.none(),
+        },
       ),
-      { id: added.rulingId, text: added.text, supersedes: added.supersedes, supersededBy: Option.none() },
-    ),
-  },
-})
+    },
+  })
 
 /** Keeps an overruled finding, named by its review and its finding id. */
-const withOverrule = (overruled: FindingOverruled) => (open: OpenRunning): OpenRunning => ({
-  ...open,
-  session: {
-    ...open.session,
-    overrules: Arr.append(open.session.overrules, {
-      reviewOpId: overruled.reviewOpId,
-      findingId: overruled.findingId,
-      rulingId: overruled.rulingId,
-    }),
-  },
-})
+const withOverrule =
+  (overruled: FindingOverruled) =>
+  (open: OpenRunning): OpenRunning => ({
+    ...open,
+    session: {
+      ...open.session,
+      overrules: Arr.append(open.session.overrules, {
+        reviewOpId: overruled.reviewOpId,
+        findingId: overruled.findingId,
+        rulingId: overruled.rulingId,
+      }),
+    },
+  })
 
 /** Keeps a grant of correction rounds, its count and its note. */
-const withRounds = (granted: RoundsGranted) => (open: OpenRunning): OpenRunning => ({
-  ...open,
-  session: {
-    ...open.session,
-    roundsGranted: Arr.append(open.session.roundsGranted, { count: granted.count, note: granted.note }),
-  },
-})
+const withRounds =
+  (granted: RoundsGranted) =>
+  (open: OpenRunning): OpenRunning => ({
+    ...open,
+    session: {
+      ...open.session,
+      roundsGranted: Arr.append(open.session.roundsGranted, {
+        count: granted.count,
+        note: granted.note,
+      }),
+    },
+  })
 
 /** The state the running fold ends in. */
 const stateOf = (running: Running): SessionState =>
@@ -333,7 +406,8 @@ const openState = (open: OpenRunning): SessionState => {
   }
   const incomplete = Arr.filter(
     session.attempts,
-    (attempt) => isIncomplete(attempt) && !isWithdrawn(open.line, attempt.intent.opId),
+    (attempt) =>
+      isIncomplete(attempt) && !isWithdrawn(open.line, attempt.intent.opId),
   )
   return Arr.isReadonlyArrayNonEmpty(incomplete)
     ? incompleteState(session, incomplete)
@@ -360,7 +434,12 @@ const incompleteState = (
 const positionState = (session: OpenSession, line: SessionLine): SessionState =>
   Option.getOrElse(
     Option.flatMap(
-      Option.flatMap(line.position, (opId) => Arr.findFirst(session.attempts, (attempt) => attempt.intent.opId === opId)),
+      Option.flatMap(line.position, (opId) =>
+        Arr.findFirst(
+          session.attempts,
+          (attempt) => attempt.intent.opId === opId,
+        ),
+      ),
       awaitedAfter(session),
     ),
     (): SessionState => new OpenNoAttempt({ session }),

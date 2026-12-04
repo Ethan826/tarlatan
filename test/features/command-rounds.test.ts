@@ -33,7 +33,11 @@ import {
   maxCorrections,
   RoundsLimitUnsafe,
 } from "../../src/features/command-rules.ts"
-import { awaitsClose, awaitsUnconverged, openSessionOf } from "../../src/features/session-phases.ts"
+import {
+  awaitsClose,
+  awaitsUnconverged,
+  openSessionOf,
+} from "../../src/features/session-phases.ts"
 import { foldSession } from "../../src/features/session.ts"
 import {
   allowedIn,
@@ -53,7 +57,14 @@ import {
   wrongState,
 } from "./command-fixtures.ts"
 import { granted, overruled, recorded } from "./rulings-fixtures.ts"
-import { approved, closed, finished, intended, opened, rejected } from "./session-fixtures.ts"
+import {
+  approved,
+  closed,
+  finished,
+  intended,
+  opened,
+  rejected,
+} from "./session-fixtures.ts"
 
 const grant = (count: number) => new GrantRounds({ count })
 const unconverged = new SessionClose({ how: CloseKinds.Unconverged })
@@ -61,7 +72,10 @@ const otherSession = SessionId.make("s-2")
 
 /** A HEAD that is not the fixtures' session base. */
 const movedHead = Revision.make(Str.repeat(40)("e"))
-const withMovedHead = (checks: CommandChecks): CommandChecks => ({ ...checks, head: Option.some(movedHead) })
+const withMovedHead = (checks: CommandChecks): CommandChecks => ({
+  ...checks,
+  head: Option.some(movedHead),
+})
 
 /**
  * One more round after review `n` asked for changes: its handoff to the
@@ -86,8 +100,9 @@ const throughFourCorrections = (grants: ReadonlyArray<ProjectEvent>) => {
 }
 
 /** The open session's facts, or none. */
-const sessionOf = (log: ReadonlyArray<ProjectEvent>): Option.Option<OpenSession> =>
-  openSessionOf(foldSession(log).state)
+const sessionOf = (
+  log: ReadonlyArray<ProjectEvent>,
+): Option.Option<OpenSession> => openSessionOf(foldSession(log).state)
 
 /** The open session's correction limit, or none with no session open. */
 const limitOf = (log: ReadonlyArray<ProjectEvent>): Option.Option<number> =>
@@ -117,11 +132,18 @@ const secondSession: ReadonlyArray<ProjectEvent> = [
 describe("correctionLimit", () => {
   it("is maxCorrections with no grant, and adds every grant of the session", () => {
     expect(limitOf([opened()])).toEqual(Option.some(maxCorrections))
-    expect(limitOf([opened(), granted(1), granted(3)])).toEqual(Option.some(maxCorrections + 4))
+    expect(limitOf([opened(), granted(1), granted(3)])).toEqual(
+      Option.some(maxCorrections + 4),
+    )
   })
 
   it("keeps the session's grants in order with their notes", () => {
-    expect(Option.map(sessionOf([opened(), granted(1), granted(3)]), (session) => session.roundsGranted)).toEqual(
+    expect(
+      Option.map(
+        sessionOf([opened(), granted(1), granted(3)]),
+        (session) => session.roundsGranted,
+      ),
+    ).toEqual(
       Option.some([
         { count: 1, note: "1 more." },
         { count: 3, note: "3 more." },
@@ -132,40 +154,64 @@ describe("correctionLimit", () => {
 
 describe("the limit raised by grants", () => {
   it("two grants of 1 allow a third and a fourth correction, and refuse a fifth", () => {
-    const { third, fourth, fifth } = throughFourCorrections([granted(1), granted(1)])
+    const { third, fourth, fifth } = throughFourCorrections([
+      granted(1),
+      granted(1),
+    ])
     expect(decide(new Correct(), third)).toEqual(ok)
     expect(decide(new Correct(), fourth)).toEqual(ok)
-    expect(refusals(new Correct(), fifth)).toEqual([new CorrectionsExhausted({ corrections: 4, limit: 4 })])
+    expect(refusals(new Correct(), fifth)).toEqual([
+      new CorrectionsExhausted({ corrections: 4, limit: 4 }),
+    ])
   })
 
   it("a single grant of 2 does the same", () => {
     const { third, fourth, fifth } = throughFourCorrections([granted(2)])
     expect(decide(new Correct(), third)).toEqual(ok)
     expect(decide(new Correct(), fourth)).toEqual(ok)
-    expect(refusals(new Correct(), fifth)).toEqual([new CorrectionsExhausted({ corrections: 4, limit: 4 })])
+    expect(refusals(new Correct(), fifth)).toEqual([
+      new CorrectionsExhausted({ corrections: 4, limit: 4 }),
+    ])
   })
 
   it("a grant given between corrections counts as well", () => {
     const fourth = [...twiceCorrected, granted(1), ...roundAfter(6)]
-    expect(refusals(new Correct(), fourth)).toEqual([new CorrectionsExhausted({ corrections: 3, limit: 3 })])
+    expect(refusals(new Correct(), fourth)).toEqual([
+      new CorrectionsExhausted({ corrections: 3, limit: 3 }),
+    ])
     expect(decide(new Correct(), [...fourth, granted(1)])).toEqual(ok)
   })
 
   it("a grant in one session does not count in the next", () => {
-    const earlier = [...twiceCorrected, granted(2), closed(CloseKinds.Unconverged)]
+    const earlier = [
+      ...twiceCorrected,
+      granted(2),
+      closed(CloseKinds.Unconverged),
+    ]
     const next = [...earlier, ...secondSession]
     expect(limitOf(next)).toEqual(Option.some(maxCorrections))
-    expect(refusals(new Correct(), next)).toContainEqual(new CorrectionsExhausted({ corrections: 2, limit: 2 }))
+    expect(refusals(new Correct(), next)).toContainEqual(
+      new CorrectionsExhausted({ corrections: 2, limit: 2 }),
+    )
     const grantedNext = [...next, granted(2, otherSession)]
     expect(limitOf(grantedNext)).toEqual(Option.some(maxCorrections + 2))
-    expect(Arr.filter(refusals(new Correct(), grantedNext), Schema.is(CorrectionsExhausted))).toEqual([])
+    expect(
+      Arr.filter(
+        refusals(new Correct(), grantedNext),
+        Schema.is(CorrectionsExhausted),
+      ),
+    ).toEqual([])
   })
 
   it("a grant naming another session while one is open leaves the limit unchanged", () => {
     const elsewhere = [...twiceCorrected, granted(2, otherSession)]
     expect(limitOf(elsewhere)).toEqual(Option.some(maxCorrections))
-    expect(Option.map(sessionOf(elsewhere), (session) => session.roundsGranted)).toEqual(Option.some([]))
-    expect(refusals(new Correct(), elsewhere)).toEqual([new CorrectionsExhausted({ corrections: 2, limit: 2 })])
+    expect(
+      Option.map(sessionOf(elsewhere), (session) => session.roundsGranted),
+    ).toEqual(Option.some([]))
+    expect(refusals(new Correct(), elsewhere)).toEqual([
+      new CorrectionsExhausted({ corrections: 2, limit: 2 }),
+    ])
   })
 })
 
@@ -198,7 +244,9 @@ describe("rounds grant", () => {
   })
 
   it("needs the lock and nothing the launches need", () => {
-    expect(refusals(grant(1), implemented, { ...good, lockHeld: false })).toEqual([lockNotHeld])
+    expect(
+      refusals(grant(1), implemented, { ...good, lockHeld: false }),
+    ).toEqual([lockNotHeld])
     expect(decide(grant(1), implemented, broken)).toEqual(ok)
   })
 
@@ -223,18 +271,28 @@ describe("rounds grant at the safe-integer bound", () => {
     const afterEarlier = [opened(), granted(earlierCount)]
     expect(decide(grant(largest - earlierCount), afterEarlier)).toEqual(ok)
     expect(refusals(grant(largest - earlierCount + 1), afterEarlier)).toEqual([
-      new RoundsLimitUnsafe({ granted: earlierCount, count: largest - earlierCount + 1 }),
+      new RoundsLimitUnsafe({
+        granted: earlierCount,
+        count: largest - earlierCount + 1,
+      }),
     ])
   })
 
   it("leaves an exact limit after the largest grant, and refuses any grant past it", () => {
     const atBound = [opened(), granted(largest)]
     expect(limitOf(atBound)).toEqual(Option.some(Number.MAX_SAFE_INTEGER))
-    expect(refusals(grant(1), atBound)).toEqual([new RoundsLimitUnsafe({ granted: largest, count: 1 })])
+    expect(refusals(grant(1), atBound)).toEqual([
+      new RoundsLimitUnsafe({ granted: largest, count: 1 }),
+    ])
   })
 
   it("does not count a grant of an earlier session", () => {
-    const next = [...twiceCorrected, granted(largest), closed(CloseKinds.Unconverged), ...secondSession]
+    const next = [
+      ...twiceCorrected,
+      granted(largest),
+      closed(CloseKinds.Unconverged),
+      ...secondSession,
+    ]
     expect(decide(grant(largest), next)).toEqual(ok)
   })
 })
@@ -258,8 +316,12 @@ describe("a replayed log whose grants pass the safe-integer bound", () => {
   })
 
   it("returns refusals for correct without throwing", () => {
-    expect(refusals(new Correct(), replayed)).toContainEqual(wrongState(replayed))
-    expect(refusals(new Correct(), replayedTwice)).toContainEqual(wrongState(replayedTwice))
+    expect(refusals(new Correct(), replayed)).toContainEqual(
+      wrongState(replayed),
+    )
+    expect(refusals(new Correct(), replayedTwice)).toContainEqual(
+      wrongState(replayedTwice),
+    )
   })
 
   it("refuses any further grant with saturated fields", () => {
@@ -274,7 +336,10 @@ const atLimitFindings = [...twiceCorrected, recorded(6, ["F1", "F2"])]
 const atLimitOneOverruled = [...atLimitFindings, ...overruled(6, "F1", 1)]
 const atLimitBothOverruled = [...atLimitOneOverruled, ...overruled(6, "F2", 2)]
 /** The twice-corrected session whose last review succeeded instead. */
-const atLimitClean = Arr.append(Arr.dropRight(twiceCorrected, 1), finished(6, new Success()))
+const atLimitClean = Arr.append(
+  Arr.dropRight(twiceCorrected, 1),
+  finished(6, new Success()),
+)
 /** One correction, then a review that asks for changes: one below the limit. */
 const oneBelow = [
   ...corrected,
@@ -299,7 +364,9 @@ describe("session close --unconverged", () => {
   })
 
   it("is refused with CorrectionsRemain one correction below the limit", () => {
-    expect(refusals(unconverged, oneBelow)).toEqual([new CorrectionsRemain({ corrections: 1, limit: 2 })])
+    expect(refusals(unconverged, oneBelow)).toEqual([
+      new CorrectionsRemain({ corrections: 1, limit: 2 }),
+    ])
   })
 
   it("is refused with CorrectionsRemain after a grant lifts the limit", () => {
@@ -309,11 +376,15 @@ describe("session close --unconverged", () => {
   })
 
   it("is refused with WrongState when every finding is overruled, where --finished applies", () => {
-    expect(refusals(unconverged, atLimitBothOverruled)).toEqual([wrongState(atLimitBothOverruled)])
+    expect(refusals(unconverged, atLimitBothOverruled)).toEqual([
+      wrongState(atLimitBothOverruled),
+    ])
   })
 
   it("is refused with WrongState after a Success review", () => {
-    expect(refusals(unconverged, atLimitClean)).toEqual([wrongState(atLimitClean)])
+    expect(refusals(unconverged, atLimitClean)).toEqual([
+      wrongState(atLimitClean),
+    ])
   })
 
   it("is refused with WrongState while an implement awaits its handoff, its corrections short as well", () => {
@@ -325,11 +396,15 @@ describe("session close --unconverged", () => {
 
   it("is refused with WrongState in Rejected", () => {
     const rejectedAtLimit = [...twiceCorrected, rejected(6)]
-    expect(refusals(unconverged, rejectedAtLimit)).toEqual([wrongState(rejectedAtLimit)])
+    expect(refusals(unconverged, rejectedAtLimit)).toEqual([
+      wrongState(rejectedAtLimit),
+    ])
   })
 
   it("needs the lock, and no attestation, worktree check, pin, report or snapshot", () => {
-    expect(refusals(unconverged, twiceCorrected, { ...good, lockHeld: false })).toEqual([lockNotHeld])
+    expect(
+      refusals(unconverged, twiceCorrected, { ...good, lockHeld: false }),
+    ).toEqual([lockNotHeld])
     expect(decide(unconverged, twiceCorrected, broken)).toEqual(ok)
   })
 
@@ -339,7 +414,10 @@ describe("session close --unconverged", () => {
 
   it("leaves the session ended unconverged, and session open allowed after it", () => {
     const ended = [...twiceCorrected, closed(CloseKinds.Unconverged)]
-    expect(foldSession(ended).state).toMatchObject({ _tag: "SessionEnded", how: CloseKinds.Unconverged })
+    expect(foldSession(ended).state).toMatchObject({
+      _tag: "SessionEnded",
+      how: CloseKinds.Unconverged,
+    })
     expect(decide(new SessionOpen(), ended)).toEqual(ok)
   })
 })
@@ -356,7 +434,9 @@ describe("at the limit, exactly one of --finished and --unconverged", () => {
   it.each(cases)("applies with %s", (_name, log) => {
     const state = foldSession(log).state
     expect(awaitsClose(state) !== awaitsUnconverged(state)).toBe(true)
-    const allowedKinds = Arr.filter([closeFinished, unconverged], (close) => Arr.isReadonlyArrayEmpty(refusals(close, log)))
+    const allowedKinds = Arr.filter([closeFinished, unconverged], (close) =>
+      Arr.isReadonlyArrayEmpty(refusals(close, log)),
+    )
     expect(Arr.length(allowedKinds)).toBe(1)
   })
 })

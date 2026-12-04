@@ -54,15 +54,21 @@ const approvalRule: ReleaseRule = (event, hold) =>
 
 /** A waiver for its provider releases a quota hold. */
 const waiverRule: ReleaseRule = (event, hold) =>
-  Schema.is(Waived)(event) && Schema.is(Quota)(hold) && hold.provider === event.provider
+  Schema.is(Waived)(event) &&
+  Schema.is(Quota)(hold) &&
+  hold.provider === event.provider
 
 /** A reconciliation of its operation releases an uncertain hold. */
 const reconcileRule: ReleaseRule = (event, hold) =>
-  Schema.is(Reconciled)(event) && Schema.is(Uncertain)(hold) && hold.opId === event.opId
+  Schema.is(Reconciled)(event) &&
+  Schema.is(Uncertain)(hold) &&
+  hold.opId === event.opId
 
 /** A release of its operation releases a failure hold. */
 const releaseRule: ReleaseRule = (event, hold) =>
-  Schema.is(Released)(event) && Schema.is(Failure)(hold) && hold.opId === event.opId
+  Schema.is(Released)(event) &&
+  Schema.is(Failure)(hold) &&
+  hold.opId === event.opId
 
 /** Adopting a revision releases drift of the supervisor worktree only. */
 const adoptRule: ReleaseRule = (event, hold) =>
@@ -75,14 +81,19 @@ const restoreAt = (log: ReadonlyArray<LoggedEvent>, position: number) =>
   Option.flatMap(
     Arr.findFirst(log, (logged) => logged.position === position),
     (logged) =>
-      Schema.is(RestoreRequested)(logged.event) ? Option.some(logged.event) : Option.none(),
+      Schema.is(RestoreRequested)(logged.event)
+        ? Option.some(logged.event)
+        : Option.none(),
   )
 
 /** A completed restore of the same worktree releases a drift hold. */
 const restoreRule: ReleaseRule = (event, hold, log) =>
   Schema.is(RequestCompleted)(event) &&
   Schema.is(Drift)(hold) &&
-  Option.exists(restoreAt(log, event.position), (restore) => restore.worktree === hold.worktree)
+  Option.exists(
+    restoreAt(log, event.position),
+    (restore) => restore.worktree === hold.worktree,
+  )
 
 /** `release-protected` releases a protected-path hold. */
 const protectedRule: ReleaseRule = (event, hold) =>
@@ -104,7 +115,11 @@ const step =
   (holds: ReadonlyArray<Hold>, logged: LoggedEvent): ReadonlyArray<Hold> =>
     Schema.is(HoldCreated)(logged.event)
       ? Arr.append(holds, logged.event.hold)
-      : Arr.filter(holds, (hold) => !Arr.some(releaseRules, (rule) => rule(logged.event, hold, log)))
+      : Arr.filter(
+          holds,
+          (hold) =>
+            !Arr.some(releaseRules, (rule) => rule(logged.event, hold, log)),
+        )
 
 /**
  * The holds the log leaves in place, in creation order. Each is removed
@@ -126,11 +141,16 @@ export const blocks = (hold: Hold, provider: Client): boolean =>
   !Schema.is(Quota)(hold) || hold.provider === provider
 
 /** The newest reading (by ledger seq) of the hold's provider and `window`. */
-const newestOf = (readings: ReadonlyArray<Observation>, hold: Quota, window: Window) =>
+const newestOf = (
+  readings: ReadonlyArray<Observation>,
+  hold: Quota,
+  window: Window,
+) =>
   Arr.last(
     Arr.filter(
       readings,
-      (reading) => reading.provider === hold.provider && reading.window === window,
+      (reading) =>
+        reading.provider === hold.provider && reading.window === window,
     ),
   )
 
@@ -142,8 +162,10 @@ const newestOf = (readings: ReadonlyArray<Observation>, hold: Quota, window: Win
 const isPostHold = (hold: Quota) => (reading: Observation) =>
   reading.seq > hold.ledgerSeq &&
   Option.exists(
-    Option.zipWith(hold.heldMono, reading.observedMono, (held, seen) =>
-      held.bootId === seen.bootId && seen.micros > held.micros,
+    Option.zipWith(
+      hold.heldMono,
+      reading.observedMono,
+      (held, seen) => held.bootId === seen.bootId && seen.micros > held.micros,
     ),
     (later) => later,
   )
@@ -164,7 +186,10 @@ export const quotaReleased = (hold: Quota, input: PaceInput): boolean => {
     Arr.every(
       hold.windows,
       (window) =>
-        Option.exists(newestOf(input.readings, hold, window), isPostHold(hold)) && allows(window),
+        Option.exists(
+          newestOf(input.readings, hold, window),
+          isPostHold(hold),
+        ) && allows(window),
     )
   )
 }

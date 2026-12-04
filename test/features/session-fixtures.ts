@@ -14,10 +14,21 @@ import {
   StepEndedByOwner,
   Waived,
 } from "../../src/domain/events.ts"
-import { GrantId, OpId, Revision, TrancheId, WaiverId } from "../../src/domain/ids.ts"
+import {
+  GrantId,
+  OpId,
+  Revision,
+  TrancheId,
+  WaiverId,
+} from "../../src/domain/ids.ts"
 import type { StepOutcome } from "../../src/domain/outcomes.ts"
 import { type Role, Roles } from "../../src/domain/roles.ts"
-import { Attestations, type CloseKind, SessionId, Sha256 } from "../../src/domain/session.ts"
+import {
+  Attestations,
+  type CloseKind,
+  SessionId,
+  Sha256,
+} from "../../src/domain/session.ts"
 
 export const sessionId = SessionId.make("s-1")
 export const base = Revision.make("a".repeat(40))
@@ -38,7 +49,8 @@ export const opened = (id = sessionId) =>
     worktree: { path: "/w", gitDir: "/g", commonDir: "/c" },
   })
 
-const clientOf = (role: Role): Client => (role === Roles.Reviewer ? Clients.Codex : Clients.Claude)
+const clientOf = (role: Role): Client =>
+  role === Roles.Reviewer ? Clients.Codex : Clients.Claude
 
 export const intended = (n: number, role: Role = Roles.Implementer) =>
   new Intended({
@@ -77,7 +89,8 @@ export const approved = (from: number, toRole: Role, tree = treeA) =>
     fromOpId: opId(from),
     toRole,
     tree,
-    findingsSha256: toRole === Roles.Corrector ? Option.some(hash) : Option.none(),
+    findingsSha256:
+      toRole === Roles.Corrector ? Option.some(hash) : Option.none(),
     attests: Attestations.QuiescenceAndInspection,
   })
 

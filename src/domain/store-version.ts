@@ -40,7 +40,10 @@ export const knownLedgerVersion = 1
 export const knownLogVersion = 3
 
 /** The store reads 0: written by v0.1.0, or new; its format is 1, and a writer stamps it 1. */
-export class StoreUnstamped extends Schema.TaggedClass<StoreUnstamped>()("StoreUnstamped", {}) {}
+export class StoreUnstamped extends Schema.TaggedClass<StoreUnstamped>()(
+  "StoreUnstamped",
+  {},
+) {}
 
 /**
  * The store is stamped `found`, from 1 up to, not including, its known
@@ -48,12 +51,18 @@ export class StoreUnstamped extends Schema.TaggedClass<StoreUnstamped>()("StoreU
  * log can be in this state (at 1); its first event that needs the newer
  * format raises it.
  */
-export class StoreOlderReadable extends Schema.TaggedClass<StoreOlderReadable>()("StoreOlderReadable", {
-  found: Schema.Int,
-}) {}
+export class StoreOlderReadable extends Schema.TaggedClass<StoreOlderReadable>()(
+  "StoreOlderReadable",
+  {
+    found: Schema.Int,
+  },
+) {}
 
 /** The store is stamped with its known version: this release reads and writes it as it is. */
-export class StoreCurrent extends Schema.TaggedClass<StoreCurrent>()("StoreCurrent", {}) {}
+export class StoreCurrent extends Schema.TaggedClass<StoreCurrent>()(
+  "StoreCurrent",
+  {},
+) {}
 
 /**
  * The store is stamped `found`, above its known version: a newer release
@@ -69,9 +78,12 @@ export class StoreNewer extends Schema.TaggedClass<StoreNewer>()("StoreNewer", {
  * P2), so the store is neither read nor written, and it is not reported
  * as newer.
  */
-export class StoreVersionInvalid extends Schema.TaggedClass<StoreVersionInvalid>()("StoreVersionInvalid", {
-  found: Schema.Int,
-}) {}
+export class StoreVersionInvalid extends Schema.TaggedClass<StoreVersionInvalid>()(
+  "StoreVersionInvalid",
+  {
+    found: Schema.Int,
+  },
+) {}
 
 /** What a store's version read allows; see {@link decideStoreVersion}. */
 export const StoreVersionDecision = Schema.Union([
@@ -103,7 +115,10 @@ export type StoreVersionRefusal = StoreNewer | StoreVersionInvalid
  * is stamped 1 when unstamped, and raised only by the first event that
  * needs the newer format.
  */
-export const decideStoreVersion = (version: number, known: number): StoreVersionDecision =>
+export const decideStoreVersion = (
+  version: number,
+  known: number,
+): StoreVersionDecision =>
   version < 0
     ? new StoreVersionInvalid({ found: version })
     : version === 0
@@ -124,7 +139,8 @@ export const v02Format = 2
 export const taskReviewFormat = 3
 
 /** A log format an event can need: 1 (v0.1), 2 (v0.2) or 3 (the task review, dogfood-17). */
-export type LogFormat = typeof v01Format | typeof v02Format | typeof taskReviewFormat
+export type LogFormat =
+  typeof v01Format | typeof v02Format | typeof taskReviewFormat
 
 /** An event v0.1.1 decodes: format 1. */
 const formatOne = (): LogFormat => v01Format
@@ -139,7 +155,8 @@ const formatThree = (): LogFormat => taskReviewFormat
  * A `SessionClosed` needs format 2 only when its close kind is one v0.1.1
  * does not decode: `unconverged` (dogfood-7). The other kinds need 1.
  */
-const closeFormat = (closed: SessionClosed): LogFormat => (closed.how === CloseKinds.Unconverged ? v02Format : v01Format)
+const closeFormat = (closed: SessionClosed): LogFormat =>
+  closed.how === CloseKinds.Unconverged ? v02Format : v01Format
 
 /**
  * A `RulingAdded` needs format 3 only when it carries `fromTaskRuling`, a
@@ -226,7 +243,8 @@ export const formatNeeded = (event: ProjectEvent): LogFormat =>
   })
 
 /** The highest of two formats. */
-const higherFormat = (one: LogFormat, other: LogFormat): LogFormat => (other > one ? other : one)
+const higherFormat = (one: LogFormat, other: LogFormat): LogFormat =>
+  other > one ? other : one
 
 /**
  * The format a batch of `events` needs: the highest {@link formatNeeded}
@@ -243,7 +261,10 @@ export const batchFormat = (events: ReadonlyArray<ProjectEvent>): LogFormat =>
  * log at 2, and no append lowers a version. `present` is a version this
  * release appends to (0 up to {@link knownLogVersion}).
  */
-export const raisedLogVersion = (present: number, needed: LogFormat): Option.Option<LogFormat> =>
+export const raisedLogVersion = (
+  present: number,
+  needed: LogFormat,
+): Option.Option<LogFormat> =>
   needed >= v02Format && needed > present ? Option.some(needed) : Option.none()
 
 /**
@@ -266,8 +287,11 @@ export const invalidVersionReason = (found: number): string =>
  * 3). Its read-write connection is then already open in WAL mode, and the
  * transaction rolls back before the connection closes.
  */
-export class StoreVersionNewer extends Schema.TaggedError<StoreVersionNewer>()("StoreVersionNewer", {
-  path: Schema.String,
-  found: Schema.Int,
-  known: Schema.Int,
-}) {}
+export class StoreVersionNewer extends Schema.TaggedError<StoreVersionNewer>()(
+  "StoreVersionNewer",
+  {
+    path: Schema.String,
+    found: Schema.Int,
+    known: Schema.Int,
+  },
+) {}

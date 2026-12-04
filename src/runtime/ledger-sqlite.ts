@@ -59,7 +59,10 @@ import {
   SpendDown,
   SpendDownCanceled,
 } from "../domain/ledger.ts"
-import { knownLedgerVersion, type StoreVersionNewer } from "../domain/store-version.ts"
+import {
+  knownLedgerVersion,
+  type StoreVersionNewer,
+} from "../domain/store-version.ts"
 import {
   type ConnectSqlite,
   connectSqlite,
@@ -87,7 +90,9 @@ const Tables = {
 type Table = (typeof Tables)[keyof typeof Tables]
 
 /** Which table holds each row kind, tested with the kind's Schema guard. */
-const tableGuards: ReadonlyArray<readonly [(row: LedgerRow) => boolean, Table]> = [
+const tableGuards: ReadonlyArray<
+  readonly [(row: LedgerRow) => boolean, Table]
+> = [
   [Schema.is(Grant), Tables.Grants],
   [Schema.is(Charged), Tables.Charges],
   [Schema.is(GrantCanceled), Tables.GrantCancellations],
@@ -102,7 +107,10 @@ const tableGuards: ReadonlyArray<readonly [(row: LedgerRow) => boolean, Table]> 
 ]
 
 const tables: ReadonlyArray<Table> = Arr.map(tableGuards, ([, table]) => table)
-const settleTables: ReadonlyArray<Table> = [Tables.Charges, Tables.GrantCancellations]
+const settleTables: ReadonlyArray<Table> = [
+  Tables.Charges,
+  Tables.GrantCancellations,
+]
 
 /** The table that holds `row`; every row kind has one. */
 const tableFor = (row: LedgerRow) =>
@@ -116,7 +124,9 @@ const tableFor = (row: LedgerRow) =>
 
 /** Maps a thrown SQLite error to LedgerBusy (lock held) or LedgerError. */
 const toFailure = (error: unknown): LedgerBusy | LedgerError =>
-  isSqliteBusy(error) ? new LedgerBusy() : new LedgerError({ reason: sqliteReason(error) })
+  isSqliteBusy(error)
+    ? new LedgerBusy()
+    : new LedgerError({ reason: sqliteReason(error) })
 
 /** Runs a synchronous SQLite call, mapping a thrown error. */
 const withDb = <A>(use: () => A) => Effect.try({ try: use, catch: toFailure })
@@ -128,21 +138,33 @@ const busyAsError = <A, E>(effect: Effect.Effect<A, E | LedgerBusy>) =>
   )
 
 /** Wraps a Schema failure as LedgerError, keeping its message. */
-const schemaFailure = (context: string) => (issue: { readonly message: string }) =>
-  new LedgerError({ reason: `${context}: ${issue.message}` })
+const schemaFailure =
+  (context: string) => (issue: { readonly message: string }) =>
+    new LedgerError({ reason: `${context}: ${issue.message}` })
 
 const RowJson = Schema.fromJsonString(LedgerRow)
 const encodeRow = (row: LedgerRow) =>
   Effect.mapError(Schema.encodeEffect(RowJson)(row), schemaFailure("encode"))
 const decodeRow = (body: unknown) =>
-  Effect.mapError(Schema.decodeUnknownEffect(RowJson)(body), schemaFailure("decode"))
+  Effect.mapError(
+    Schema.decodeUnknownEffect(RowJson)(body),
+    schemaFailure("decode"),
+  )
 
-const StoredRows = Schema.Array(Schema.Struct({ seq: LedgerSeq, body: Schema.String }))
+const StoredRows = Schema.Array(
+  Schema.Struct({ seq: LedgerSeq, body: Schema.String }),
+)
 const decodeStored = (rows: unknown) =>
-  Effect.mapError(Schema.decodeUnknownEffect(StoredRows)(rows), schemaFailure("stored rows"))
+  Effect.mapError(
+    Schema.decodeUnknownEffect(StoredRows)(rows),
+    schemaFailure("stored rows"),
+  )
 const LastSeq = Schema.Struct({ last: Schema.Int })
 const decodeLast = (row: unknown) =>
-  Effect.mapError(Schema.decodeUnknownEffect(LastSeq)(row), schemaFailure("ledgerSeq"))
+  Effect.mapError(
+    Schema.decodeUnknownEffect(LastSeq)(row),
+    schemaFailure("ledgerSeq"),
+  )
 
 const tableSql = (table: Table) =>
   `CREATE TABLE IF NOT EXISTS ${table} (seq INTEGER PRIMARY KEY, body TEXT NOT NULL, grantId TEXT)`
@@ -172,7 +194,12 @@ const oppositeOf = (table: Table): Table =>
   table === Tables.Charges ? Tables.GrantCancellations : Tables.Charges
 
 const hasGrant = (db: Database, table: Table, grantId: GrantId) =>
-  withDb(() => db.query(`SELECT 1 AS found FROM ${table} WHERE grantId = ?`).get(grantId) !== null)
+  withDb(
+    () =>
+      db
+        .query(`SELECT 1 AS found FROM ${table} WHERE grantId = ?`)
+        .get(grantId) !== null,
+  )
 
 /**
  * Whether to write a settle row: skip it if the grant already has one of
@@ -199,11 +226,9 @@ const nextSeq = (db: Database) =>
 const insertAt = (db: Database, table: Table, row: LedgerRow, seq: LedgerSeq) =>
   Effect.flatMap(encodeRow(row), (body) =>
     withDb(() => {
-      db.query(`INSERT INTO ${table} (seq, body, grantId) VALUES (?, ?, ?)`).run(
-        seq,
-        body,
-        Option.getOrNull(settledGrant(row)),
-      )
+      db.query(
+        `INSERT INTO ${table} (seq, body, grantId) VALUES (?, ?, ?)`,
+      ).run(seq, body, Option.getOrNull(settledGrant(row)))
       db.query("UPDATE ledgerSeq SET last = ? WHERE id = 1").run(seq)
     }),
   )
@@ -223,7 +248,9 @@ const appendOne = (db: Database) => (row: LedgerRow) =>
   })
 
 /** Every stored row, in seq order, in one statement on `db`; a status read uses it too. */
-export const readAll = (db: Database): Effect.Effect<LedgerSnapshot, LedgerError | LedgerBusy> =>
+export const readAll = (
+  db: Database,
+): Effect.Effect<LedgerSnapshot, LedgerError | LedgerBusy> =>
   Effect.gen(function* () {
     const stored = yield* Effect.flatMap(
       withDb(() => db.query(unionSql).all()),
@@ -238,11 +265,17 @@ export const readAll = (db: Database): Effect.Effect<LedgerSnapshot, LedgerError
 const txOf = (db: Database): LedgerTx => ({
   read: busyAsError(readAll(db)),
   append: (rows) =>
-    pipe(Effect.forEach(rows, appendOne(db)), busyAsError, Effect.map(Arr.getSomes)),
+    pipe(
+      Effect.forEach(rows, appendOne(db)),
+      busyAsError,
+      Effect.map(Arr.getSomes),
+    ),
 })
 
 /** The connection's transaction steps, with SQLite errors mapped. */
-const connectionOf = (db: Database): TxConnection<LedgerBusy | LedgerError> => ({
+const connectionOf = (
+  db: Database,
+): TxConnection<LedgerBusy | LedgerError> => ({
   begin: withDb(() => {
     db.exec("BEGIN IMMEDIATE")
   }),
@@ -262,7 +295,11 @@ const connectionOf = (db: Database): TxConnection<LedgerBusy | LedgerError> => (
  * transaction" when their bodies overlap.
  */
 const storeOf = (db: Database, lock: Semaphore.Semaphore): LedgerStore => ({
-  transact: (body) => Semaphore.withPermits(lock, 1)(transaction(connectionOf(db), body(txOf(db)))),
+  transact: (body) =>
+    Semaphore.withPermits(
+      lock,
+      1,
+    )(transaction(connectionOf(db), body(txOf(db)))),
 })
 
 /**
@@ -272,7 +309,11 @@ const storeOf = (db: Database, lock: Semaphore.Semaphore): LedgerStore => ({
  * format version is {@link LedgerError}, and a newer version is
  * `StoreVersionNewer`.
  */
-const open = (connect: ConnectSqlite, path: string, busyTimeoutMillis: number) =>
+const open = (
+  connect: ConnectSqlite,
+  path: string,
+  busyTimeoutMillis: number,
+) =>
   openWriter<LedgerBusy | LedgerError>({
     path,
     connect,
@@ -297,7 +338,11 @@ export const openLedgerWith =
   (
     path: string,
     busyTimeoutMillis: number,
-  ): Effect.Effect<LedgerStore, LedgerError | LedgerBusy | StoreVersionNewer, Scope.Scope> =>
+  ): Effect.Effect<
+    LedgerStore,
+    LedgerError | LedgerBusy | StoreVersionNewer,
+    Scope.Scope
+  > =>
     Effect.map(
       Effect.acquireRelease(open(connect, path, busyTimeoutMillis), (db) =>
         Effect.sync(() => {
@@ -327,5 +372,8 @@ export const openLedgerWith =
 export const openLedger: (
   path: string,
   busyTimeoutMillis: number,
-) => Effect.Effect<LedgerStore, LedgerError | LedgerBusy | StoreVersionNewer, Scope.Scope> =
-  openLedgerWith(connectSqlite)
+) => Effect.Effect<
+  LedgerStore,
+  LedgerError | LedgerBusy | StoreVersionNewer,
+  Scope.Scope
+> = openLedgerWith(connectSqlite)

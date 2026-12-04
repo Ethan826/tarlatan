@@ -28,8 +28,16 @@ import { Database } from "bun:sqlite"
 import { Effect, Option, Result, Semaphore } from "effect"
 import type { Scope } from "effect"
 import { existsSync } from "node:fs"
-import { type LoggedEvent, LogPosition, ProjectLogError } from "../domain/events.ts"
-import { LedgerBusy, LedgerError, type LedgerSnapshot } from "../domain/ledger.ts"
+import {
+  type LoggedEvent,
+  LogPosition,
+  ProjectLogError,
+} from "../domain/events.ts"
+import {
+  LedgerBusy,
+  LedgerError,
+  type LedgerSnapshot,
+} from "../domain/ledger.ts"
 import {
   knownLedgerVersion,
   knownLogVersion,
@@ -71,7 +79,10 @@ export interface LogReader {
    */
   readonly readFrom: (
     position: LogPosition,
-  ) => Effect.Effect<ReadonlyArray<LoggedEvent>, ProjectLogError | StoreVersionNewer>
+  ) => Effect.Effect<
+    ReadonlyArray<LoggedEvent>,
+    ProjectLogError | StoreVersionNewer
+  >
   /**
    * The events {@link LogReader.readFrom} reads after `position`, with the
    * version the same snapshot's header read, so status can report the
@@ -107,13 +118,19 @@ export interface LedgerReader {
    * A refusing version (newer, or below 0) is given as a value, and no row
    * is read.
    */
-  readonly snapshot: Effect.Effect<VersionedRead<LedgerSnapshot>, LedgerError | LedgerBusy>
+  readonly snapshot: Effect.Effect<
+    VersionedRead<LedgerSnapshot>,
+    LedgerError | LedgerBusy
+  >
   /**
    * Every stored row, read as {@link LedgerReader.snapshot} reads them. A
    * newer ledger fails with `StoreVersionNewer` and one below 0 with
    * LedgerError (owner ruling P2), and no row is read.
    */
-  readonly read: Effect.Effect<LedgerSnapshot, LedgerError | LedgerBusy | StoreVersionNewer>
+  readonly read: Effect.Effect<
+    LedgerSnapshot,
+    LedgerError | LedgerBusy | StoreVersionNewer
+  >
 }
 
 /**
@@ -147,9 +164,19 @@ export interface VersionedRead<A> {
 export const openLogReader = (
   path: string,
   busyTimeoutMillis: number,
-): Effect.Effect<Option.Option<LogReader>, ProjectLogError | StoreVersionNewer, Scope.Scope> =>
+): Effect.Effect<
+  Option.Option<LogReader>,
+  ProjectLogError | StoreVersionNewer,
+  Scope.Scope
+> =>
   Effect.flatMap(
-    presentOpen(path, busyTimeoutMillis, knownLogVersion, logFailure, logReader(path)),
+    presentOpen(
+      path,
+      busyTimeoutMillis,
+      knownLogVersion,
+      logFailure,
+      logReader(path),
+    ),
     refusedAsFailure(path, knownLogVersion, logRefused),
   )
 
@@ -163,9 +190,19 @@ export const openLogReader = (
 export const openLedgerReader = (
   path: string,
   busyTimeoutMillis: number,
-): Effect.Effect<Option.Option<LedgerReader>, LedgerError | LedgerBusy | StoreVersionNewer, Scope.Scope> =>
+): Effect.Effect<
+  Option.Option<LedgerReader>,
+  LedgerError | LedgerBusy | StoreVersionNewer,
+  Scope.Scope
+> =>
   Effect.flatMap(
-    presentOpen(path, busyTimeoutMillis, knownLedgerVersion, ledgerFailure, ledgerReader(path)),
+    presentOpen(
+      path,
+      busyTimeoutMillis,
+      knownLedgerVersion,
+      ledgerFailure,
+      ledgerReader(path),
+    ),
     refusedAsFailure(path, knownLedgerVersion, ledgerRefused),
   )
 
@@ -180,9 +217,20 @@ export const openLedgerReader = (
 export const openLedgerReading = (
   path: string,
   busyTimeoutMillis: number,
-): Effect.Effect<Option.Option<VersionedRead<LedgerSnapshot>>, LedgerError | LedgerBusy, Scope.Scope> =>
-  Effect.flatMap(presentOpen(path, busyTimeoutMillis, knownLedgerVersion, ledgerFailure, ledgerReader(path)), (opened) =>
-    Effect.transposeOption(Option.map(opened, snapshotOrRefusal)),
+): Effect.Effect<
+  Option.Option<VersionedRead<LedgerSnapshot>>,
+  LedgerError | LedgerBusy,
+  Scope.Scope
+> =>
+  Effect.flatMap(
+    presentOpen(
+      path,
+      busyTimeoutMillis,
+      knownLedgerVersion,
+      ledgerFailure,
+      ledgerReader(path),
+    ),
+    (opened) => Effect.transposeOption(Option.map(opened, snapshotOrRefusal)),
   )
 
 /** The ledger's one read when the open accepted it, or the open's refusal with the version it found. */
@@ -191,7 +239,8 @@ const snapshotOrRefusal = (
 ): Effect.Effect<VersionedRead<LedgerSnapshot>, LedgerError | LedgerBusy> =>
   Result.match(opening, {
     onSuccess: (reader) => reader.snapshot,
-    onFailure: (refusal) => Effect.succeed(refusedRead<LedgerSnapshot>(refusal)),
+    onFailure: (refusal) =>
+      Effect.succeed(refusedRead<LedgerSnapshot>(refusal)),
   })
 
 /** A read refused for its version: the version found, and no rows. */
@@ -210,22 +259,35 @@ const logReader =
     const lock = Semaphore.makeUnsafe(1)
     const versionedFrom = (position: LogPosition) =>
       Effect.flatMap(
-        versionedRead(db, lock, knownLogVersion, logFailure, readFromDb(db, position)),
+        versionedRead(
+          db,
+          lock,
+          knownLogVersion,
+          logFailure,
+          readFromDb(db, position),
+        ),
         eventsOrFailure(path),
       )
     return {
       version,
       versionedFrom,
-      readFrom: (position: LogPosition) => Effect.map(versionedFrom(position), (read) => read.events),
+      readFrom: (position: LogPosition) =>
+        Effect.map(versionedFrom(position), (read) => read.events),
     }
   }
 
 /** The events of a versioned read of the log at `path` with their version, or its refusal as a failure. */
 const eventsOrFailure =
   (path: string) =>
-  (versioned: VersionedRead<ReadonlyArray<LoggedEvent>>): Effect.Effect<VersionedEvents, ProjectLogError | StoreVersionNewer> =>
+  (
+    versioned: VersionedRead<ReadonlyArray<LoggedEvent>>,
+  ): Effect.Effect<VersionedEvents, ProjectLogError | StoreVersionNewer> =>
     Effect.map(
-      rowsOrFailure<ReadonlyArray<LoggedEvent>, ProjectLogError>(path, knownLogVersion, logRefused)(versioned),
+      rowsOrFailure<ReadonlyArray<LoggedEvent>, ProjectLogError>(
+        path,
+        knownLogVersion,
+        logRefused,
+      )(versioned),
       (events): VersionedEvents => ({ version: versioned.version, events }),
     )
 
@@ -237,26 +299,39 @@ const ledgerReader =
   (path: string) =>
   (db: Database, version: number): LedgerReader => {
     const lock = Semaphore.makeUnsafe(1)
-    const snapshot = versionedRead(db, lock, knownLedgerVersion, ledgerFailure, readAll(db))
+    const snapshot = versionedRead(
+      db,
+      lock,
+      knownLedgerVersion,
+      ledgerFailure,
+      readAll(db),
+    )
     return {
       version,
       snapshot,
       read: Effect.flatMap(
         snapshot,
-        rowsOrFailure<LedgerSnapshot, LedgerError | LedgerBusy>(path, knownLedgerVersion, ledgerRefused),
+        rowsOrFailure<LedgerSnapshot, LedgerError | LedgerBusy>(
+          path,
+          knownLedgerVersion,
+          ledgerRefused,
+        ),
       ),
     }
   }
 
 /** Maps a thrown SQLite error, or a version that does not decode, to ProjectLogError. */
-const logFailure = (error: unknown) => new ProjectLogError({ reason: sqliteReason(error) })
+const logFailure = (error: unknown) =>
+  new ProjectLogError({ reason: sqliteReason(error) })
 
 /** The log's error for a refusal with `reason`. */
 const logRefused = (reason: string) => new ProjectLogError({ reason })
 
 /** Maps a thrown SQLite error to LedgerBusy (a lock held too long) or LedgerError. */
 const ledgerFailure = (error: unknown): LedgerError | LedgerBusy =>
-  isSqliteBusy(error) ? new LedgerBusy() : new LedgerError({ reason: sqliteReason(error) })
+  isSqliteBusy(error)
+    ? new LedgerBusy()
+    : new LedgerError({ reason: sqliteReason(error) })
 
 /** The ledger's error for a refusal with `reason`. */
 const ledgerRefused = (reason: string) => new LedgerError({ reason })
@@ -287,19 +362,27 @@ const versionedRead = <A, E>(
   )(
     transaction(
       readConnection(db, failure),
-      Effect.flatMap(readStoreVersion(db, known, failure), (read) => rowsIfUsable(read, rows)),
+      Effect.flatMap(readStoreVersion(db, known, failure), (read) =>
+        rowsIfUsable(read, rows),
+      ),
     ),
   )
 
 /** Reads `rows` when the decision in `read` allows; otherwise gives the refusal and reads nothing. */
-const rowsIfUsable = <A, E>(read: StoreVersionRead, rows: Effect.Effect<A, E>): Effect.Effect<VersionedRead<A>, E> =>
+const rowsIfUsable = <A, E>(
+  read: StoreVersionRead,
+  rows: Effect.Effect<A, E>,
+): Effect.Effect<VersionedRead<A>, E> =>
   Result.match(usableVersion(read.decision), {
     onSuccess: () => Effect.map(rows, (found) => readRows(read.version, found)),
     onFailure: (refusal) => Effect.succeed(refusedRead<A>(refusal)),
   })
 
 /** A read whose snapshot's header read `version` and which read `rows`. */
-const readRows = <A>(version: number, rows: A): VersionedRead<A> => ({ version, rows: Result.succeed(rows) })
+const readRows = <A>(version: number, rows: A): VersionedRead<A> => ({
+  version,
+  rows: Result.succeed(rows),
+})
 
 /**
  * The rows of a versioned read, or its refusal as a failure:
@@ -310,7 +393,10 @@ const readRows = <A>(version: number, rows: A): VersionedRead<A> => ({ version, 
 const rowsOrFailure =
   <A, E>(path: string, known: number, refused: (reason: string) => E) =>
   (versioned: VersionedRead<A>): Effect.Effect<A, E | StoreVersionNewer> =>
-    Effect.mapError(Effect.fromResult(versioned.rows), refusalFailure(path, known, refused))
+    Effect.mapError(
+      Effect.fromResult(versioned.rows),
+      refusalFailure(path, known, refused),
+    )
 
 /**
  * A store opened to read, with a refusing version turned into the open's
@@ -320,12 +406,15 @@ const rowsOrFailure =
  */
 const refusedAsFailure =
   <A, E>(path: string, known: number, refused: (reason: string) => E) =>
-  (opened: Option.Option<ReaderOpening<A>>): Effect.Effect<Option.Option<A>, E | StoreVersionNewer> =>
+  (
+    opened: Option.Option<ReaderOpening<A>>,
+  ): Effect.Effect<Option.Option<A>, E | StoreVersionNewer> =>
     Effect.mapError(
       Effect.fromResult(
         Option.match(opened, {
           onNone: () => Result.succeed(Option.none<A>()),
-          onSome: (opening) => Result.map(opening, (reader) => Option.some(reader)),
+          onSome: (opening) =>
+            Result.map(opening, (reader) => Option.some(reader)),
         }),
       ),
       refusalFailure(path, known, refused),
@@ -349,19 +438,31 @@ const presentOpen = <A, E>(
   Effect.suspend(() =>
     existsSync(path)
       ? Effect.map(
-          Effect.flatMap(readOnly(path, busyTimeoutMillis, failure), checkedReader(known, failure, reader)),
+          Effect.flatMap(
+            readOnly(path, busyTimeoutMillis, failure),
+            checkedReader(known, failure, reader),
+          ),
           (opening) => Option.some(opening),
         )
       : Effect.succeed(Option.none<ReaderOpening<A>>()),
   )
 
 /** Opens `path` read-only for the scope, closing it when the scope ends, and sets `busy_timeout`. */
-const readOnly = <E>(path: string, busyTimeoutMillis: number, failure: (error: unknown) => E) =>
+const readOnly = <E>(
+  path: string,
+  busyTimeoutMillis: number,
+  failure: (error: unknown) => E,
+) =>
   Effect.flatMap(
-    Effect.acquireRelease(Effect.try({ try: () => new Database(path, { readonly: true }), catch: failure }), (db) =>
-      Effect.sync(() => {
-        db.close()
+    Effect.acquireRelease(
+      Effect.try({
+        try: () => new Database(path, { readonly: true }),
+        catch: failure,
       }),
+      (db) =>
+        Effect.sync(() => {
+          db.close()
+        }),
     ),
     (db) =>
       Effect.try({
@@ -375,7 +476,11 @@ const readOnly = <E>(path: string, busyTimeoutMillis: number, failure: (error: u
 
 /** Reads the version on `db`, decides on it against `known`, and builds `reader` over it when the version allows. */
 const checkedReader =
-  <A, E>(known: number, failure: (error: unknown) => E, reader: (db: Database, version: number) => A) =>
+  <A, E>(
+    known: number,
+    failure: (error: unknown) => E,
+    reader: (db: Database, version: number) => A,
+  ) =>
   (db: Database): Effect.Effect<ReaderOpening<A>, E> =>
     Effect.map(readStoreVersion(db, known, failure), (read) =>
       Result.map(usableVersion(read.decision), () => reader(db, read.version)),
@@ -386,7 +491,10 @@ const checkedReader =
  * write lock, with thrown errors mapped by `failure`. SQLite starts the
  * snapshot at the transaction's first read.
  */
-const readConnection = <E>(db: Database, failure: (error: unknown) => E): TxConnection<E> => ({
+const readConnection = <E>(
+  db: Database,
+  failure: (error: unknown) => E,
+): TxConnection<E> => ({
   begin: attempt(failure, () => {
     db.exec("BEGIN")
   }),
@@ -400,4 +508,5 @@ const readConnection = <E>(db: Database, failure: (error: unknown) => E): TxConn
 })
 
 /** Runs a synchronous SQLite call, mapping a thrown error with `failure`. */
-const attempt = <A, E>(failure: (error: unknown) => E, use: () => A) => Effect.try({ try: use, catch: failure })
+const attempt = <A, E>(failure: (error: unknown) => E, use: () => A) =>
+  Effect.try({ try: use, catch: failure })

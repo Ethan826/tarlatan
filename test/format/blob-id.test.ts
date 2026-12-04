@@ -60,7 +60,14 @@ const isHighByte = (byte: number) => byte >= 0x80
 /** A git bundle of `main` holds a NUL and high bytes; compares the two ids on it. */
 const bundleFixture = (dir: string, owner: string) =>
   Effect.gen(function* () {
-    yield* git(owner, "bundle", "create", "--quiet", `${dir}/fixture.bundle`, "main")
+    yield* git(
+      owner,
+      "bundle",
+      "create",
+      "--quiet",
+      `${dir}/fixture.bundle`,
+      "main",
+    )
     const bytes = readFileSync(`${dir}/fixture.bundle`)
     expect(bytes.includes(0)).toBe(true)
     expect(bytes.some(isHighByte)).toBe(true)
@@ -70,7 +77,9 @@ const bundleFixture = (dir: string, owner: string) =>
 
 describe("blobId", () => {
   it("gives git's well-known id of the empty blob", () => {
-    expect(blobId(sha1)(new Uint8Array(0))).toBe("e69de29bb2d1d6434b8b29ae775ad8c2e48c5391")
+    expect(blobId(sha1)(new Uint8Array(0))).toBe(
+      "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    )
   })
 
   it("gives git's id of the bytes of hello and a newline", () => {
@@ -79,16 +88,40 @@ describe("blobId", () => {
     )
   })
 
-  it.effect("equals git hash-object on an empty file", textFixture("empty", ""), repositoryMillis)
-  it.effect("equals git hash-object on a text file", textFixture("text", "one\ntwo\n"), repositoryMillis)
-  it.effect("equals git hash-object on a file with CRLF line ends", textFixture("crlf", "one\r\ntwo\r\n"), repositoryMillis)
-  it.effect("equals git hash-object on multibyte text", textFixture("utf8", "café ✓\n"), repositoryMillis)
+  it.effect(
+    "equals git hash-object on an empty file",
+    textFixture("empty", ""),
+    repositoryMillis,
+  )
+  it.effect(
+    "equals git hash-object on a text file",
+    textFixture("text", "one\ntwo\n"),
+    repositoryMillis,
+  )
+  it.effect(
+    "equals git hash-object on a file with CRLF line ends",
+    textFixture("crlf", "one\r\ntwo\r\n"),
+    repositoryMillis,
+  )
+  it.effect(
+    "equals git hash-object on multibyte text",
+    textFixture("utf8", "café ✓\n"),
+    repositoryMillis,
+  )
 
-  it.effect("equals git hash-object on a binary file that is not UTF-8", () => withRepo(bundleFixture), repositoryMillis)
+  it.effect(
+    "equals git hash-object on a binary file that is not UTF-8",
+    () => withRepo(bundleFixture),
+    repositoryMillis,
+  )
 })
 
 describe("isSha1ObjectFormat", () => {
-  const run = (exitCode: number, stdout: string) => ({ exitCode, stdout, stderr: "" })
+  const run = (exitCode: number, stdout: string) => ({
+    exitCode,
+    stdout,
+    stderr: "",
+  })
 
   it("accepts rev-parse --show-object-format printing sha1", () => {
     expect(isSha1ObjectFormat(run(0, "sha1\n"))).toBe(true)

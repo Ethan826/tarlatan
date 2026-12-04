@@ -14,7 +14,15 @@
 // not start. When fd 3 closes, for any reason, `tl-test`'s death by
 // SIGKILL included, it kills its group with SIGKILL. It runs no Effect:
 // plain callbacks only, since only the two entries may run one.
-import { Array as Arr, MutableRef, Option, Predicate, Result, Schema, String as Str } from "effect"
+import {
+  Array as Arr,
+  MutableRef,
+  Option,
+  Predicate,
+  Result,
+  Schema,
+  String as Str,
+} from "effect"
 import { type GroupChild, spawn } from "node:child_process"
 import { constants, openSync } from "node:fs"
 import { Socket } from "node:net"
@@ -82,13 +90,18 @@ const report = (channel: Socket, sent: HolderReport): void => {
 
 /** A thrown value's message. */
 const reasonOf = (cause: unknown): string =>
-  Predicate.hasProperty(cause, "message") && Predicate.isString(cause.message) ? cause.message : unknownReason
+  Predicate.hasProperty(cause, "message") && Predicate.isString(cause.message)
+    ? cause.message
+    : unknownReason
 
 /** The report for the command's end: its exit status, or the signal that ended it. */
 const endReport = (code: number | null, signal: string | null): HolderReport =>
   Option.match(Option.fromNullishOr(code), {
     onSome: (exited) => new CommandExited({ code: exited }),
-    onNone: () => new CommandSignaled({ signal: Option.getOrElse(Option.fromNullishOr(signal), () => "unknown") }),
+    onNone: () =>
+      new CommandSignaled({
+        signal: Option.getOrElse(Option.fromNullishOr(signal), () => "unknown"),
+      }),
   })
 
 /**
@@ -129,7 +142,12 @@ const startCommand = (channel: Socket, request: HolderRequest): void => {
 /** Reports the command's start, its failure to start, and its end. */
 const watchCommand = (channel: Socket, command: GroupChild): void => {
   command.on("spawn", () => {
-    report(channel, new CommandStarted({ pid: Option.getOrElse(Option.fromNullishOr(command.pid), () => 0) }))
+    report(
+      channel,
+      new CommandStarted({
+        pid: Option.getOrElse(Option.fromNullishOr(command.pid), () => 0),
+      }),
+    )
   })
   command.on("error", (error) => {
     report(channel, new CommandUnstarted({ reason: error.message }))
@@ -144,20 +162,32 @@ const onRequestLine = (channel: Socket, line: string): void => {
   MutableRef.set(requested, true)
   const request = Schema.decodeUnknownResult(HolderRequestJson)(line)
   if (Result.isSuccess(request)) startCommand(channel, request.success)
-  else report(channel, new CommandUnstarted({ reason: "the request from tl-test could not be read" }))
+  else
+    report(
+      channel,
+      new CommandUnstarted({
+        reason: "the request from tl-test could not be read",
+      }),
+    )
 }
 
 /** Gathers text from fd 3 until the request's line break. */
-const onData = (channel: Socket) => (chunk: string): void => {
-  if (MutableRef.get(requested)) return
-  const parts = Str.split(`${MutableRef.get(pending)}${chunk}`, "\n")
-  MutableRef.set(pending, Arr.lastNonEmpty(parts))
-  const line = Arr.head(Arr.initNonEmpty(parts))
-  if (Option.isSome(line)) onRequestLine(channel, line.value)
-}
+const onData =
+  (channel: Socket) =>
+  (chunk: string): void => {
+    if (MutableRef.get(requested)) return
+    const parts = Str.split(`${MutableRef.get(pending)}${chunk}`, "\n")
+    MutableRef.set(pending, Arr.lastNonEmpty(parts))
+    const line = Arr.head(Arr.initNonEmpty(parts))
+    if (Option.isSome(line)) onRequestLine(channel, line.value)
+  }
 
 Arr.forEach(holderIgnoredSignals, ignore)
-const channel = new Socket({ fd: channelDescriptor, readable: true, writable: true })
+const channel = new Socket({
+  fd: channelDescriptor,
+  readable: true,
+  writable: true,
+})
 channel.setEncoding("utf8")
 channel.on("data", onData(channel))
 channel.on("error", killOwnGroup)

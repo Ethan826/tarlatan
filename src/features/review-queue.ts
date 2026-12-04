@@ -6,7 +6,12 @@
 // entries. The bound is 1 by default (2 allowed per project): an implement
 // step may launch only while the queue length plus one is within it.
 import { Array as Arr, Schema } from "effect"
-import { type ProjectEvent, ReviewQueued, TrancheEnded, Unwound } from "../domain/events.ts"
+import {
+  type ProjectEvent,
+  ReviewQueued,
+  TrancheEnded,
+  Unwound,
+} from "../domain/events.ts"
 import type { Revision, TrancheId } from "../domain/ids.ts"
 import {
   Abandoned,
@@ -49,7 +54,9 @@ const step = (queue: ReadonlyArray<QueueEntry>, event: ProjectEvent) =>
     : Arr.filter(queue, (entry) => !Arr.contains(removed(event), entry.tranche))
 
 /** The review queue the log leaves, head (oldest) first. */
-export const queueOf = (events: ReadonlyArray<ProjectEvent>): ReadonlyArray<QueueEntry> =>
+export const queueOf = (
+  events: ReadonlyArray<ProjectEvent>,
+): ReadonlyArray<QueueEntry> =>
   Arr.reduce(events, Arr.empty<QueueEntry>(), step)
 
 /**
@@ -57,8 +64,10 @@ export const queueOf = (events: ReadonlyArray<ProjectEvent>): ReadonlyArray<Queu
  * within `bound`. With bound 1 that means an empty queue, so nothing is
  * ever stacked.
  */
-export const implementAllowed = (queue: ReadonlyArray<QueueEntry>, bound: number): boolean =>
-  Arr.length(queue) + 1 <= bound
+export const implementAllowed = (
+  queue: ReadonlyArray<QueueEntry>,
+  bound: number,
+): boolean => Arr.length(queue) + 1 <= bound
 
 /** Whether `outcome` unwinds the tranches stacked above the head. */
 const unwinds = (outcome: StepOutcome | TrancheEnd): boolean =>

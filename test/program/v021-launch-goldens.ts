@@ -21,7 +21,10 @@ export const v021Settings = (identity: BoundIdentity): string =>
   `${Formatter.formatJson(v021Profile(identity), { space: 2 })}\n`
 
 /** v0.2.1's editing argv for `brief` and the settings file `settingsFile`, executable first. */
-export const v021EditingArgv = (brief: string, settingsFile: string): ReadonlyArray<string> => [
+export const v021EditingArgv = (
+  brief: string,
+  settingsFile: string,
+): ReadonlyArray<string> => [
   Clients.Claude,
   "-p",
   brief,
@@ -85,7 +88,14 @@ const v021Profile = ({ path, gitDir, commonDir }: BoundIdentity) => ({
   permissions: {
     defaultMode: "dontAsk",
     disableBypassPermissionsMode: "disable",
-    allow: [`Read(/${path}/**)`, `Edit(/${path}/**)`, "Bash(git status)", "Bash(git status *)", "Bash(git diff)", "Bash(git diff *)"],
+    allow: [
+      `Read(/${path}/**)`,
+      `Edit(/${path}/**)`,
+      "Bash(git status)",
+      "Bash(git status *)",
+      "Bash(git diff)",
+      "Bash(git diff *)",
+    ],
     deny: [
       `Edit(/${path}/.git)`,
       `Edit(/${path}/**/CLAUDE.md)`,

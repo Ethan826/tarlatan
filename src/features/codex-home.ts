@@ -19,7 +19,10 @@ import {
   codexUserHomeName,
 } from "../domain/codex-home.ts"
 import { HomeAbsent } from "../domain/git-home.ts"
-import { CodexPinUnverified, verifiedReviewProfile } from "../domain/profiles.ts"
+import {
+  CodexPinUnverified,
+  verifiedReviewProfile,
+} from "../domain/profiles.ts"
 import { privateHomeMode } from "./git-home.ts"
 
 /** The radix of a mode as the owner reads it. */
@@ -52,7 +55,11 @@ export interface CodexHomeCreation {
 }
 
 /** No directory of the Codex home failed to be created: status's judgment, which creates nothing. */
-export const nothingCreated: CodexHomeCreation = { root: Option.none(), home: Option.none(), codex: Option.none() }
+export const nothingCreated: CodexHomeCreation = {
+  root: Option.none(),
+  home: Option.none(),
+  codex: Option.none(),
+}
 
 /**
  * Passes a reading whose three directories are private, real and owned
@@ -68,12 +75,24 @@ export const judgeCodexHome = (
   reading: CodexHomeReading,
   creation: CodexHomeCreation,
 ): Result.Result<void, CodexHomeRefused> =>
-  refusedFor(path, Arr.flatten([
-    labeled(rootLabel, withCreation(directoryReasons(reading.root), creation.root)),
-    labeled(homeLabel, withCreation(directoryReasons(reading.home), creation.home)),
-    labeled(codexLabel, withCreation(directoryReasons(reading.codex), creation.codex)),
-    entryReasons(reading),
-  ]))
+  refusedFor(
+    path,
+    Arr.flatten([
+      labeled(
+        rootLabel,
+        withCreation(directoryReasons(reading.root), creation.root),
+      ),
+      labeled(
+        homeLabel,
+        withCreation(directoryReasons(reading.home), creation.home),
+      ),
+      labeled(
+        codexLabel,
+        withCreation(directoryReasons(reading.codex), creation.codex),
+      ),
+      entryReasons(reading),
+    ]),
+  )
 
 /**
  * {@link judgeCodexHome} before Program creates a missing `home/` or
@@ -88,12 +107,18 @@ export const judgeCodexHomeBeforeCreation = (
   reading: CodexHomeReading,
   rootCreation: Option.Option<string>,
 ): Result.Result<void, CodexHomeRefused> =>
-  refusedFor(path, Arr.flatten([
-    labeled(rootLabel, withCreation(directoryReasons(reading.root), rootCreation)),
-    labeled(homeLabel, presentReasons(reading.home)),
-    labeled(codexLabel, presentReasons(reading.codex)),
-    entryReasons(reading),
-  ]))
+  refusedFor(
+    path,
+    Arr.flatten([
+      labeled(
+        rootLabel,
+        withCreation(directoryReasons(reading.root), rootCreation),
+      ),
+      labeled(homeLabel, presentReasons(reading.home)),
+      labeled(codexLabel, presentReasons(reading.codex)),
+      entryReasons(reading),
+    ]),
+  )
 
 /**
  * {@link judgeCodexHomeBeforeCreation} for a task review's login check,
@@ -108,13 +133,17 @@ export const judgeCodexHomeBeforeLogin = (
   path: string,
   reading: CodexHomeReading,
 ): Result.Result<void, CodexHomeRefused> =>
-  Schema.is(HomeAbsent)(reading.root) ? Result.void : judgeCodexHomeBeforeCreation(path, reading, Option.none())
+  Schema.is(HomeAbsent)(reading.root)
+    ? Result.void
+    : judgeCodexHomeBeforeCreation(path, reading, Option.none())
 
 /**
  * The names of the subdirectories Program creates under `codex-home`:
  * `home` and `codex`, in that order, each when nothing is there.
  */
-export const directoriesToCreate = (reading: CodexHomeReading): ReadonlyArray<string> =>
+export const directoriesToCreate = (
+  reading: CodexHomeReading,
+): ReadonlyArray<string> =>
   Arr.flatten([
     Schema.is(HomeAbsent)(reading.home) ? [codexUserHomeName] : [],
     Schema.is(HomeAbsent)(reading.codex) ? [codexConfigHomeName] : [],
@@ -129,23 +158,37 @@ export const directoriesToCreate = (reading: CodexHomeReading): ReadonlyArray<st
  * Its contents are never read.
  */
 export const loginPresent = (reading: CodexEntryReading): boolean =>
-  Schema.is(CodexEntryFound)(reading) && reading.regular && !reading.link && reading.links === soleLink
+  Schema.is(CodexEntryFound)(reading) &&
+  reading.regular &&
+  !reading.link &&
+  reading.links === soleLink
 
 /**
  * Passes when the configured Codex pin `configured` is the version the
  * review profile was verified on; otherwise fails with
  * {@link CodexPinUnverified} naming both (dogfood-9 owner ruling 1).
  */
-export const requireVerifiedPin = (configured: string): Result.Result<void, CodexPinUnverified> =>
+export const requireVerifiedPin = (
+  configured: string,
+): Result.Result<void, CodexPinUnverified> =>
   configured === verifiedReviewProfile.codexVersion
     ? Result.void
-    : Result.fail(new CodexPinUnverified({ configured, verified: verifiedReviewProfile.codexVersion }))
+    : Result.fail(
+        new CodexPinUnverified({
+          configured,
+          verified: verifiedReviewProfile.codexVersion,
+        }),
+      )
 
 /** Passes when `reasons` is empty, else fails with every reason. */
-const refusedFor = (path: string, reasons: ReadonlyArray<string>): Result.Result<void, CodexHomeRefused> =>
+const refusedFor = (
+  path: string,
+  reasons: ReadonlyArray<string>,
+): Result.Result<void, CodexHomeRefused> =>
   Arr.match(reasons, {
     onEmpty: () => Result.void,
-    onNonEmpty: (all) => Result.fail(new CodexHomeRefused({ path, reasons: all })),
+    onNonEmpty: (all) =>
+      Result.fail(new CodexHomeRefused({ path, reasons: all })),
   })
 
 /**
@@ -154,15 +197,26 @@ const refusedFor = (path: string, reasons: ReadonlyArray<string>): Result.Result
  * creation that failed only because the directory appeared first is not
  * a reason.
  */
-const withCreation = (reasons: ReadonlyArray<string>, failure: Option.Option<string>): ReadonlyArray<string> =>
-  Arr.isReadonlyArrayNonEmpty(reasons) ? Arr.appendAll(reasons, Option.toArray(Option.map(failure, creationReason))) : reasons
+const withCreation = (
+  reasons: ReadonlyArray<string>,
+  failure: Option.Option<string>,
+): ReadonlyArray<string> =>
+  Arr.isReadonlyArrayNonEmpty(reasons)
+    ? Arr.appendAll(
+        reasons,
+        Option.toArray(Option.map(failure, creationReason)),
+      )
+    : reasons
 
 /** The reason a failed creation adds to its directory's refusal. */
-const creationReason = (failure: string): string => `could not be created: ${failure}`
+const creationReason = (failure: string): string =>
+  `could not be created: ${failure}`
 
 /** The reasons one directory cannot be used, each prefixed with its label. */
-const labeled = (label: string, reasons: ReadonlyArray<string>): ReadonlyArray<string> =>
-  Arr.map(reasons, prefixedWith(label))
+const labeled = (
+  label: string,
+  reasons: ReadonlyArray<string>,
+): ReadonlyArray<string> => Arr.map(reasons, prefixedWith(label))
 
 /** A reason with its directory's label in front. */
 const prefixedWith =
@@ -176,10 +230,14 @@ const prefixedWith =
  * (finding D9-REVIEW-8).
  */
 const entryReasons = (reading: CodexHomeReading): ReadonlyArray<string> =>
-  Arr.appendAll(Arr.map(reading.planted, plantedReason), Arr.map(reading.uninspected, uninspectedReason))
+  Arr.appendAll(
+    Arr.map(reading.planted, plantedReason),
+    Arr.map(reading.uninspected, uninspectedReason),
+  )
 
 /** The reason a forbidden entry refuses the home. */
-const plantedReason = (relative: string): string => `holds ${relative}, which the reviewer would load`
+const plantedReason = (relative: string): string =>
+  `holds ${relative}, which the reviewer would load`
 
 /** The reason a forbidden entry that could not be inspected refuses the home. */
 const uninspectedReason = (uninspected: CodexEntryUninspected): string =>
@@ -194,7 +252,9 @@ const directoryReasons = (reading: CodexEntryReading): ReadonlyArray<string> =>
   Match.valueTags(reading, {
     HomeAbsent: () => ["is missing"],
     HomeUnreadable: (failed) => [`is unreadable: ${failed.reason}`],
-    CodexEntryUnchecked: () => ["was not inspected, since the directory above it is not a real one"],
+    CodexEntryUnchecked: () => [
+      "was not inspected, since the directory above it is not a real one",
+    ],
     CodexEntryFound: foundReasons,
   })
 
@@ -203,6 +263,10 @@ const foundReasons = (found: CodexEntryFound): ReadonlyArray<string> =>
   Arr.flatten([
     found.link ? ["is a symbolic link"] : [],
     !found.link && !found.directory ? ["is not a directory"] : [],
-    found.ownerUid === found.userUid ? [] : [`is owned by uid ${String(found.ownerUid)}, not tarlatan's`],
-    found.mode === privateHomeMode ? [] : [`has mode ${found.mode.toString(octal)}, not 700`],
+    found.ownerUid === found.userUid
+      ? []
+      : [`is owned by uid ${String(found.ownerUid)}, not tarlatan's`],
+    found.mode === privateHomeMode
+      ? []
+      : [`has mode ${found.mode.toString(octal)}, not 700`],
   ])

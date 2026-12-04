@@ -34,9 +34,12 @@ export const maxBriefBytes = 131_071
  * FIFO, a socket or a device is (owner ruling 3, step 1). Nothing was
  * read, published or appended.
  */
-export class NotARegularFile extends Schema.TaggedError<NotARegularFile>()("NotARegularFile", {
-  path: Schema.String,
-}) {}
+export class NotARegularFile extends Schema.TaggedError<NotARegularFile>()(
+  "NotARegularFile",
+  {
+    path: Schema.String,
+  },
+) {}
 
 /**
  * The task review's brief is `bytes` long in UTF-8, more than the
@@ -58,10 +61,13 @@ export class TaskReviewBriefTooLarge extends Schema.TaggedError<TaskReviewBriefT
  * hold one, and Bun refuses such an argv element (correction 1, finding
  * F3). Nothing was published or appended.
  */
-export class TaskReviewBriefHasNul extends Schema.TaggedError<TaskReviewBriefHasNul>()("TaskReviewBriefHasNul", {
-  taskPath: Schema.String,
-  offset: Schema.Int,
-}) {}
+export class TaskReviewBriefHasNul extends Schema.TaggedError<TaskReviewBriefHasNul>()(
+  "TaskReviewBriefHasNul",
+  {
+    taskPath: Schema.String,
+    offset: Schema.Int,
+  },
+) {}
 
 /**
  * An untracked entry that git listed in the supervisor worktree could not
@@ -81,13 +87,19 @@ export class UncommittedEntryUnreadable extends Schema.TaggedError<UncommittedEn
  * observation's last read (dogfood-18a ruling 3): the changes recorded may
  * belong to neither revision. Nothing was published or appended.
  */
-export class WorktreeHeadMoved extends Schema.TaggedError<WorktreeHeadMoved>()("WorktreeHeadMoved", {
-  recorded: Revision,
-  now: Revision,
-}) {}
+export class WorktreeHeadMoved extends Schema.TaggedError<WorktreeHeadMoved>()(
+  "WorktreeHeadMoved",
+  {
+    recorded: Revision,
+    now: Revision,
+  },
+) {}
 
 /** One file a task review published, and whether it is there with its recorded SHA-256. */
-export const FileIntegrity = Schema.Struct({ path: Schema.String, intact: Schema.Boolean })
+export const FileIntegrity = Schema.Struct({
+  path: Schema.String,
+  intact: Schema.Boolean,
+})
 /** One file's integrity; see {@link FileIntegrity}. */
 export type FileIntegrity = typeof FileIntegrity.Type
 
@@ -104,20 +116,26 @@ export type FileIntegrity = typeof FileIntegrity.Type
  * the raw output, the handoff, the final message when Codex wrote one,
  * and the rollout copy when one was recorded.
  */
-export class TaskReviewDone extends Schema.TaggedClass<TaskReviewDone>()("TaskReviewDone", {
-  opId: OpId,
-  taskCopy: Schema.String,
-  headRevision: Revision,
-  worktree: ReviewedWorktree,
-  outcome: StepOutcome,
-  usable: Schema.Boolean,
-  findings: Schema.Option(Schema.Int),
-  rollout: TaskReviewRollout,
-  files: Schema.Array(FileIntegrity),
-}) {}
+export class TaskReviewDone extends Schema.TaggedClass<TaskReviewDone>()(
+  "TaskReviewDone",
+  {
+    opId: OpId,
+    taskCopy: Schema.String,
+    headRevision: Revision,
+    worktree: ReviewedWorktree,
+    outcome: StepOutcome,
+    usable: Schema.Boolean,
+    findings: Schema.Option(Schema.Int),
+    rollout: TaskReviewRollout,
+    files: Schema.Array(FileIntegrity),
+  },
+) {}
 
 /** The process group a task review's reviewer led, and its start time when `ps` gave one. */
-export const TaskReviewGroup = Schema.Struct({ pgid: Schema.Int, leaderStartedAt: Schema.Option(Schema.String) })
+export const TaskReviewGroup = Schema.Struct({
+  pgid: Schema.Int,
+  leaderStartedAt: Schema.Option(Schema.String),
+})
 /** A task review's process group; see {@link TaskReviewGroup}. */
 export type TaskReviewGroup = typeof TaskReviewGroup.Type
 
@@ -129,17 +147,23 @@ export type TaskReviewGroup = typeof TaskReviewGroup.Type
  * `worktree` are what its intent recorded of the worktree; `files` are the
  * copies and the brief published before the intent.
  */
-export class TaskReviewIncomplete extends Schema.TaggedClass<TaskReviewIncomplete>()("TaskReviewIncomplete", {
-  opId: OpId,
-  taskCopy: Schema.String,
-  headRevision: Revision,
-  worktree: ReviewedWorktree,
-  group: Schema.Option(TaskReviewGroup),
-  files: Schema.Array(FileIntegrity),
-}) {}
+export class TaskReviewIncomplete extends Schema.TaggedClass<TaskReviewIncomplete>()(
+  "TaskReviewIncomplete",
+  {
+    opId: OpId,
+    taskCopy: Schema.String,
+    headRevision: Revision,
+    worktree: ReviewedWorktree,
+    group: Schema.Option(TaskReviewGroup),
+    files: Schema.Array(FileIntegrity),
+  },
+) {}
 
 /** One task review as `task status` shows it; see the members. */
-export const TaskReviewShown = Schema.Union([TaskReviewDone, TaskReviewIncomplete])
+export const TaskReviewShown = Schema.Union([
+  TaskReviewDone,
+  TaskReviewIncomplete,
+])
 /** One task review as shown; see {@link TaskReviewShown}. */
 export type TaskReviewShown = typeof TaskReviewShown.Type
 
@@ -159,10 +183,16 @@ export const TaskDigestReviews = Schema.Struct({
 export type TaskDigestReviews = typeof TaskDigestReviews.Type
 
 /** The task path holds a regular file whose bytes have `sha256`. */
-export class TaskFilePresent extends Schema.TaggedClass<TaskFilePresent>()("TaskFilePresent", { sha256: Sha256 }) {}
+export class TaskFilePresent extends Schema.TaggedClass<TaskFilePresent>()(
+  "TaskFilePresent",
+  { sha256: Sha256 },
+) {}
 
 /** No regular file is at the task path: it was moved or deleted, or something else is there. */
-export class TaskFileAbsent extends Schema.TaggedClass<TaskFileAbsent>()("TaskFileAbsent", {}) {}
+export class TaskFileAbsent extends Schema.TaggedClass<TaskFileAbsent>()(
+  "TaskFileAbsent",
+  {},
+) {}
 
 /** What is at the task path now; see the members. */
 export const TaskFileNow = Schema.Union([TaskFilePresent, TaskFileAbsent])
@@ -178,12 +208,15 @@ export type TaskFileNow = typeof TaskFileNow.Type
  * digest, whether it is in force and what it settles (dogfood-18 owner
  * ruling 11). A missing file shows its whole history.
  */
-export class TaskStatusReport extends Schema.TaggedClass<TaskStatusReport>()("TaskStatusReport", {
-  taskPath: Schema.String,
-  now: TaskFileNow,
-  digests: Schema.Array(TaskDigestReviews),
-  rulings: Schema.Array(TaskRulingShown),
-}) {}
+export class TaskStatusReport extends Schema.TaggedClass<TaskStatusReport>()(
+  "TaskStatusReport",
+  {
+    taskPath: Schema.String,
+    now: TaskFileNow,
+    digests: Schema.Array(TaskDigestReviews),
+    rulings: Schema.Array(TaskRulingShown),
+  },
+) {}
 
 /**
  * The state directory has no project log, so no review is recorded: the
@@ -191,13 +224,19 @@ export class TaskStatusReport extends Schema.TaggedClass<TaskStatusReport>()("Ta
  * which still names the task path, resolved, and what is there now, its
  * digest or that it is absent (correction 2, finding F4).
  */
-export class TaskStatusStateMissing extends Schema.TaggedClass<TaskStatusStateMissing>()("TaskStatusStateMissing", {
-  stateDir: Schema.String,
-  logPath: Schema.String,
-  report: TaskStatusReport,
-}) {}
+export class TaskStatusStateMissing extends Schema.TaggedClass<TaskStatusStateMissing>()(
+  "TaskStatusStateMissing",
+  {
+    stateDir: Schema.String,
+    logPath: Schema.String,
+    report: TaskStatusReport,
+  },
+) {}
 
 /** What `task status` reports; see the members. */
-export const TaskStatusOutcome = Schema.Union([TaskStatusReport, TaskStatusStateMissing])
+export const TaskStatusOutcome = Schema.Union([
+  TaskStatusReport,
+  TaskStatusStateMissing,
+])
 /** What `task status` reports; see {@link TaskStatusOutcome}. */
 export type TaskStatusOutcome = typeof TaskStatusOutcome.Type

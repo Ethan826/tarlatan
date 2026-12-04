@@ -107,7 +107,9 @@ export const codexLoginCommand = (paths: CodexHomePaths): string =>
  * of the user running it (finding D9-REVIEW-19, as D9-REVIEW-13 injected
  * `lstat`).
  */
-export type MakeDirectory = (path: string) => Effect.Effect<void, HomeUnreadable>
+export type MakeDirectory = (
+  path: string,
+) => Effect.Effect<void, HomeUnreadable>
 
 /**
  * Prepares the Codex home at `paths` (see the module comment), making
@@ -120,18 +122,37 @@ export type MakeDirectory = (path: string) => Effect.Effect<void, HomeUnreadable
  */
 export const preparedCodexHomeWith =
   (makeDirectory: MakeDirectory) =>
-  (paths: CodexHomePaths): Effect.Effect<void, CodexHomeRefused | CodexLoginMissing> =>
+  (
+    paths: CodexHomePaths,
+  ): Effect.Effect<void, CodexHomeRefused | CodexLoginMissing> =>
     Effect.gen(function* () {
       const root = yield* createdIfAbsent(makeDirectory, paths.root)
       const before = yield* readCodexHome(paths.root)
-      yield* Effect.fromResult(judgeCodexHomeBeforeCreation(paths.root, before, root))
+      yield* Effect.fromResult(
+        judgeCodexHomeBeforeCreation(paths.root, before, root),
+      )
       const toCreate = directoriesToCreate(before)
-      const home = yield* createdWhenListed(makeDirectory, toCreate, paths.root, codexUserHomeName)
-      const codex = yield* createdWhenListed(makeDirectory, toCreate, paths.root, codexConfigHomeName)
+      const home = yield* createdWhenListed(
+        makeDirectory,
+        toCreate,
+        paths.root,
+        codexUserHomeName,
+      )
+      const codex = yield* createdWhenListed(
+        makeDirectory,
+        toCreate,
+        paths.root,
+        codexConfigHomeName,
+      )
       const after = yield* readCodexHome(paths.root)
-      yield* Effect.fromResult(judgeCodexHome(paths.root, after, { root, home, codex }))
+      yield* Effect.fromResult(
+        judgeCodexHome(paths.root, after, { root, home, codex }),
+      )
       if (!loginPresent(after.login)) {
-        return yield* new CodexLoginMissing({ path: paths.login, command: codexLoginCommand(paths) })
+        return yield* new CodexLoginMissing({
+          path: paths.login,
+          command: codexLoginCommand(paths),
+        })
       }
     })
 
@@ -144,7 +165,9 @@ export const preparedCodexHome = preparedCodexHomeWith(createHome)
  * anything, so a missing home is refused, and whether the login file is
  * there, found only under a real `codex/`. Never fails.
  */
-export const judgedCodexHome = (paths: CodexHomePaths): Effect.Effect<CodexHomeJudged> =>
+export const judgedCodexHome = (
+  paths: CodexHomePaths,
+): Effect.Effect<CodexHomeJudged> =>
   Effect.map(readCodexHome(paths.root), (reading) => ({
     home: judgeCodexHome(paths.root, reading, nothingCreated),
     loginPresent: loginPresent(reading.login),
@@ -157,9 +180,14 @@ export const judgedCodexHome = (paths: CodexHomePaths): Effect.Effect<CodexHomeJ
  * so a directory still missing or unusable is refused with what
  * prevented its creation (finding D9-REVIEW-19), and is not logged.
  */
-const createdIfAbsent = (makeDirectory: MakeDirectory, path: string): Effect.Effect<Option.Option<string>> =>
+const createdIfAbsent = (
+  makeDirectory: MakeDirectory,
+  path: string,
+): Effect.Effect<Option.Option<string>> =>
   Effect.flatMap(readHome(path), (reading) =>
-    Schema.is(HomeAbsent)(reading) ? creationFailure(makeDirectory, path) : Effect.succeedNone,
+    Schema.is(HomeAbsent)(reading)
+      ? creationFailure(makeDirectory, path)
+      : Effect.succeedNone,
   )
 
 /**
@@ -173,10 +201,15 @@ const createdWhenListed = (
   root: string,
   name: string,
 ): Effect.Effect<Option.Option<string>> =>
-  Arr.contains(toCreate, name) ? creationFailure(makeDirectory, `${root}/${name}`) : Effect.succeedNone
+  Arr.contains(toCreate, name)
+    ? creationFailure(makeDirectory, `${root}/${name}`)
+    : Effect.succeedNone
 
 /** Creates the directory at `path`, mode 0700; succeeds with the failure's message, or none when it was made. */
-const creationFailure = (makeDirectory: MakeDirectory, path: string): Effect.Effect<Option.Option<string>> =>
+const creationFailure = (
+  makeDirectory: MakeDirectory,
+  path: string,
+): Effect.Effect<Option.Option<string>> =>
   Effect.match(makeDirectory(path), {
     onFailure: (failed) => Option.some(failed.reason),
     onSuccess: () => Option.none(),

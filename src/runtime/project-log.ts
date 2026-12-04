@@ -70,21 +70,36 @@ const toError = (error: unknown) =>
 /** Runs a synchronous SQLite call, mapping a thrown error. */
 const withDb = <A>(use: () => A) => Effect.try({ try: use, catch: toError })
 
-const schemaFailure = (context: string) => (issue: { readonly message: string }) =>
-  new ProjectLogError({ reason: `${context}: ${issue.message}` })
+const schemaFailure =
+  (context: string) => (issue: { readonly message: string }) =>
+    new ProjectLogError({ reason: `${context}: ${issue.message}` })
 
 const EventJson = Schema.fromJsonString(ProjectEvent)
 const encodeEvent = (event: ProjectEvent) =>
-  Effect.mapError(Schema.encodeEffect(EventJson)(event), schemaFailure("encode"))
+  Effect.mapError(
+    Schema.encodeEffect(EventJson)(event),
+    schemaFailure("encode"),
+  )
 const decodeEvent = (body: string) =>
-  Effect.mapError(Schema.decodeUnknownEffect(EventJson)(body), schemaFailure("decode"))
+  Effect.mapError(
+    Schema.decodeUnknownEffect(EventJson)(body),
+    schemaFailure("decode"),
+  )
 
-const StoredEvents = Schema.Array(Schema.Struct({ position: LogPosition, body: Schema.String }))
+const StoredEvents = Schema.Array(
+  Schema.Struct({ position: LogPosition, body: Schema.String }),
+)
 const decodeStored = (rows: unknown) =>
-  Effect.mapError(Schema.decodeUnknownEffect(StoredEvents)(rows), schemaFailure("stored"))
+  Effect.mapError(
+    Schema.decodeUnknownEffect(StoredEvents)(rows),
+    schemaFailure("stored"),
+  )
 const Last = Schema.Struct({ last: LogPosition })
 const decodeLast = (row: unknown) =>
-  Effect.mapError(Schema.decodeUnknownEffect(Last)(row), schemaFailure("position"))
+  Effect.mapError(
+    Schema.decodeUnknownEffect(Last)(row),
+    schemaFailure("position"),
+  )
 
 const schemaSql: ReadonlyArray<string> = [
   "CREATE TABLE IF NOT EXISTS events (position INTEGER PRIMARY KEY, body TEXT NOT NULL)",
@@ -94,17 +109,26 @@ const schemaSql: ReadonlyArray<string> = [
 const lastPosition = (db: Database) =>
   Effect.map(
     Effect.flatMap(
-      withDb(() => db.query("SELECT COALESCE(MAX(position), 0) AS last FROM events").get()),
+      withDb(() =>
+        db.query("SELECT COALESCE(MAX(position), 0) AS last FROM events").get(),
+      ),
       decodeLast,
     ),
     ({ last }) => last,
   )
 
 /** Inserts the encoded events after `from` and returns the new position. */
-const insertAfter = (db: Database, from: LogPosition, bodies: ReadonlyArray<string>) =>
+const insertAfter = (
+  db: Database,
+  from: LogPosition,
+  bodies: ReadonlyArray<string>,
+) =>
   withDb(() => {
     Arr.forEach(bodies, (body, offset) => {
-      db.query("INSERT INTO events (position, body) VALUES (?, ?)").run(from + offset + 1, body)
+      db.query("INSERT INTO events (position, body) VALUES (?, ?)").run(
+        from + offset + 1,
+        body,
+      )
     })
     return LogPosition.make(from + Arr.length(bodies))
   })
@@ -135,7 +159,11 @@ const raised = (db: Database, version: LogFormat) =>
  * Raises the log read at `present` to the format `events` need when
  * Domain's {@link raisedLogVersion} says so, and does nothing otherwise.
  */
-const raisedFor = (db: Database, events: ReadonlyArray<ProjectEvent>, present: number) =>
+const raisedFor = (
+  db: Database,
+  events: ReadonlyArray<ProjectEvent>,
+  present: number,
+) =>
   Option.match(raisedLogVersion(present, batchFormat(events)), {
     onNone: () => Effect.void,
     onSome: (version) => raised(db, version),
@@ -157,8 +185,12 @@ const versionStep = (
 ): Effect.Effect<void, ProjectLogError> =>
   Match.value(read.decision).pipe(
     Match.withReturnType<Effect.Effect<void, ProjectLogError>>(),
-    Match.tag("StoreUnstamped", "StoreOlderReadable", "StoreCurrent", () => raisedFor(db, events, read.version)),
-    Match.tag("StoreNewer", "StoreVersionInvalid", () => Effect.fail(unwritableVersion(read.version))),
+    Match.tag("StoreUnstamped", "StoreOlderReadable", "StoreCurrent", () =>
+      raisedFor(db, events, read.version),
+    ),
+    Match.tag("StoreNewer", "StoreVersionInvalid", () =>
+      Effect.fail(unwritableVersion(read.version)),
+    ),
     Match.exhaustive,
   )
 
@@ -177,7 +209,11 @@ const appendTx = (
   Effect.gen(function* () {
     const bodies = yield* Effect.forEach(events, encodeEvent)
     yield* requireAt(yield* lastPosition(db), expected)
-    yield* versionStep(db, events, yield* readStoreVersion(db, knownLogVersion, toError))
+    yield* versionStep(
+      db,
+      events,
+      yield* readStoreVersion(db, knownLogVersion, toError),
+    )
     return yield* insertAfter(db, expected, bodies)
   })
 
@@ -200,12 +236,19 @@ export const readFromDb = (db: Database, position: LogPosition) =>
   Effect.gen(function* () {
     const rows = yield* Effect.flatMap(
       withDb(() =>
-        db.query("SELECT position, body FROM events WHERE position > ? ORDER BY position").all(position),
+        db
+          .query(
+            "SELECT position, body FROM events WHERE position > ? ORDER BY position",
+          )
+          .all(position),
       ),
       decodeStored,
     )
     return yield* Effect.forEach(rows, ({ position: at, body }) =>
-      Effect.map(decodeEvent(body), (event): LoggedEvent => ({ position: at, event })),
+      Effect.map(decodeEvent(body), (event): LoggedEvent => ({
+        position: at,
+        event,
+      })),
     )
   })
 
@@ -215,7 +258,10 @@ export const readFromDb = (db: Database, position: LogPosition) =>
  */
 const logOf = (db: Database, lock: Semaphore.Semaphore): ProjectLog => ({
   append: (expected, events) =>
-    Semaphore.withPermits(lock, 1)(transaction(connectionOf(db), appendTx(db, expected, events))),
+    Semaphore.withPermits(
+      lock,
+      1,
+    )(transaction(connectionOf(db), appendTx(db, expected, events))),
   readFrom: (position) => readFromDb(db, position),
 })
 
@@ -226,7 +272,11 @@ const logOf = (db: Database, lock: Semaphore.Semaphore): ProjectLog => ({
  * journal mode and a negative format version, and a newer version is
  * `StoreVersionNewer`.
  */
-const open = (connect: ConnectSqlite, path: string, busyTimeoutMillis: number) =>
+const open = (
+  connect: ConnectSqlite,
+  path: string,
+  busyTimeoutMillis: number,
+) =>
   openWriter<ProjectLogError>({
     path,
     connect,
@@ -252,7 +302,11 @@ export const openProjectLogWith =
   (
     path: string,
     busyTimeoutMillis: number,
-  ): Effect.Effect<ProjectLog, ProjectLogError | StoreVersionNewer, Scope.Scope> =>
+  ): Effect.Effect<
+    ProjectLog,
+    ProjectLogError | StoreVersionNewer,
+    Scope.Scope
+  > =>
     Effect.map(
       Effect.acquireRelease(open(connect, path, busyTimeoutMillis), (db) =>
         Effect.sync(() => {
@@ -287,5 +341,8 @@ export const openProjectLogWith =
 export const openProjectLog: (
   path: string,
   busyTimeoutMillis: number,
-) => Effect.Effect<ProjectLog, ProjectLogError | StoreVersionNewer, Scope.Scope> =
-  openProjectLogWith(connectSqlite)
+) => Effect.Effect<
+  ProjectLog,
+  ProjectLogError | StoreVersionNewer,
+  Scope.Scope
+> = openProjectLogWith(connectSqlite)

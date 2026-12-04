@@ -23,17 +23,39 @@
 // recorded worktree, with the target's attribute allowance, and so do
 // the keeper of snapshots by ref (snapshot-keeper.ts, dogfood-8) and the
 // restorer `retry` runs (restore.ts, dogfood-8b).
-import { Clock, Console, Effect, Formatter, Option, Random, Record, Schema } from "effect"
+import {
+  Clock,
+  Console,
+  Effect,
+  Formatter,
+  Option,
+  Random,
+  Record,
+  Schema,
+} from "effect"
 import type { Scope } from "effect"
-import { type AttributeSourcesRefused, AttributeSourcesUnread } from "../domain/attributes.ts"
+import {
+  type AttributeSourcesRefused,
+  AttributeSourcesUnread,
+} from "../domain/attributes.ts"
 import type { WorktreeCreated } from "../domain/events.ts"
 import type { Revision } from "../domain/ids.ts"
 import type { TargetBinding } from "../domain/target.ts"
-import type { WorktreeCheckFailed, WorktreeRecordInvalid } from "../domain/worktree.ts"
-import { clientEnvironment, withoutRuntimeSwitches } from "../features/client-environment.ts"
+import type {
+  WorktreeCheckFailed,
+  WorktreeRecordInvalid,
+} from "../domain/worktree.ts"
+import {
+  clientEnvironment,
+  withoutRuntimeSwitches,
+} from "../features/client-environment.ts"
 import { readVersionWith } from "../runtime/client-version.ts"
 import { removeTreeWith, systemPython } from "../runtime/remove-tree.ts"
-import { runningTarlatanRoot, userId, workingDirectory } from "../runtime/test-launch-files.ts"
+import {
+  runningTarlatanRoot,
+  userId,
+  workingDirectory,
+} from "../runtime/test-launch-files.ts"
 import { allocationsInFallback } from "../features/admission.ts"
 import { ownerOnly } from "../features/counting.ts"
 import { clientAreaOf } from "../features/test-launch.ts"
@@ -148,12 +170,23 @@ export interface TestRootReads {
 export const productionWith =
   (reads: TestRootReads): ProductionFactory =>
   (configPath, environment) =>
-  Effect.gen(function* () {
-    const built = yield* ledgerlessWith(reads, boundInPreparedState)(configPath, environment)
-    const ledger = yield* openLedger(built.target.ledger, busyTimeoutMillis)
-    const context: SessionContext = { capabilities: { ...built.capabilities, ledger }, settings: built.settings }
-    return { config: built.config, target: built.target, context, worktree: built.worktree } satisfies Production
-  })
+    Effect.gen(function* () {
+      const built = yield* ledgerlessWith(reads, boundInPreparedState)(
+        configPath,
+        environment,
+      )
+      const ledger = yield* openLedger(built.target.ledger, busyTimeoutMillis)
+      const context: SessionContext = {
+        capabilities: { ...built.capabilities, ledger },
+        settings: built.settings,
+      }
+      return {
+        config: built.config,
+        target: built.target,
+        context,
+        worktree: built.worktree,
+      } satisfies Production
+    })
 
 /**
  * Everything {@link production} builds but the owner's shared ledger: the
@@ -186,7 +219,10 @@ export const productionWithoutLedger = (
   configPath: string,
   environment: Readonly<Record<string, string | undefined>>,
 ): Effect.Effect<LedgerlessProduction, unknown, Scope.Scope> =>
-  ledgerlessWith({ workingDirectory, userId }, boundInStateDirectory)(configPath, environment)
+  ledgerlessWith({ workingDirectory, userId }, boundInStateDirectory)(
+    configPath,
+    environment,
+  )
 
 /**
  * {@link productionWithoutLedger} with the reads of {@link TestRootReads}
@@ -199,54 +235,86 @@ const ledgerlessWith =
     configPath: string,
     environment: Readonly<Record<string, string | undefined>>,
   ): Effect.Effect<LedgerlessProduction, unknown, Scope.Scope> =>
-  Effect.gen(function* () {
-    const { config, target } = yield* settledTarget(policy, configPath, environment)
-    const { stateDir } = config
-    const home = yield* preparedGitHome(gitHomePath(stateDir))
-    const worktree = worktreeProgramWith(startGit, target.attributeAllowance)(home)
-    const handoffGit = handoffGitWith(startGit, target.attributeAllowance)(home, stateDir)
-    const parentEnvironment = Record.getSomes(Record.map(environment, Option.fromNullishOr))
-    const built: LedgerlessProduction = {
-      config,
-      target,
-      worktree,
-      capabilities: {
-        log: yield* openProjectLog(`${stateDir}/log.sqlite`, busyTimeoutMillis),
-        lock: tryLock(`${stateDir}/lock.sqlite`),
-        startClient: startClientWith(readProcesses, startTimeOf),
-        readProcesses,
-        readClientVersion: readClientVersionWith({ cwd: stateDir, env: clientEnvironment(parentEnvironment) }),
-        stateFiles,
-        publishClaudeProfile: publishClaudeProfileWith(stateFiles, stateDir),
-        checkWorktree: (recorded, base) => checkedHead({ worktree, home, handoffGit }, recorded, base),
-        handoffGit,
-        keeper: snapshotKeeperWith(startGit, target.attributeAllowance)(home, stateDir),
-        restorer: restorerWith(startGit, target.attributeAllowance)(home, stateDir),
-        newId,
-        nowMono: Effect.succeed(Option.none()),
-        show: (line) => Console.log(line),
-        parentEnvironment,
-        prepareCodexHome: preparedCodexHome(codexHomePaths(stateDir)),
-        walkFiles,
-        readNodeVersion: readVersionWith({ cwd: stateDir, env: withoutRuntimeSwitches(clientEnvironment(parentEnvironment)) }),
-        removeTree: removeTreeWith(systemPython),
-        warn: (line) => Console.error(line),
-        inspectPath,
-      },
-      settings: {
-        project: target.projectId,
+    Effect.gen(function* () {
+      const { config, target } = yield* settledTarget(
+        policy,
+        configPath,
+        environment,
+      )
+      const { stateDir } = config
+      const home = yield* preparedGitHome(gitHomePath(stateDir))
+      const worktree = worktreeProgramWith(
+        startGit,
+        target.attributeAllowance,
+      )(home)
+      const handoffGit = handoffGitWith(startGit, target.attributeAllowance)(
+        home,
         stateDir,
-        pins: config.pins,
-        estimates: initialEstimates,
-        admission: { policy: defaultPolicy, retirement: ownerOnly, allocations: allocationsInFallback },
-        checkCommands: config.checkCommands,
-        testCommands: config.testCommands,
-        testRoots: testRootsOf(parentEnvironment, reads),
-        taskReview: config.taskReview,
-      },
-    }
-    return built
-  })
+      )
+      const parentEnvironment = Record.getSomes(
+        Record.map(environment, Option.fromNullishOr),
+      )
+      const built: LedgerlessProduction = {
+        config,
+        target,
+        worktree,
+        capabilities: {
+          log: yield* openProjectLog(
+            `${stateDir}/log.sqlite`,
+            busyTimeoutMillis,
+          ),
+          lock: tryLock(`${stateDir}/lock.sqlite`),
+          startClient: startClientWith(readProcesses, startTimeOf),
+          readProcesses,
+          readClientVersion: readClientVersionWith({
+            cwd: stateDir,
+            env: clientEnvironment(parentEnvironment),
+          }),
+          stateFiles,
+          publishClaudeProfile: publishClaudeProfileWith(stateFiles, stateDir),
+          checkWorktree: (recorded, base) =>
+            checkedHead({ worktree, home, handoffGit }, recorded, base),
+          handoffGit,
+          keeper: snapshotKeeperWith(startGit, target.attributeAllowance)(
+            home,
+            stateDir,
+          ),
+          restorer: restorerWith(startGit, target.attributeAllowance)(
+            home,
+            stateDir,
+          ),
+          newId,
+          nowMono: Effect.succeed(Option.none()),
+          show: (line) => Console.log(line),
+          parentEnvironment,
+          prepareCodexHome: preparedCodexHome(codexHomePaths(stateDir)),
+          walkFiles,
+          readNodeVersion: readVersionWith({
+            cwd: stateDir,
+            env: withoutRuntimeSwitches(clientEnvironment(parentEnvironment)),
+          }),
+          removeTree: removeTreeWith(systemPython),
+          warn: (line) => Console.error(line),
+          inspectPath,
+        },
+        settings: {
+          project: target.projectId,
+          stateDir,
+          pins: config.pins,
+          estimates: initialEstimates,
+          admission: {
+            policy: defaultPolicy,
+            retirement: ownerOnly,
+            allocations: allocationsInFallback,
+          },
+          checkCommands: config.checkCommands,
+          testCommands: config.testCommands,
+          testRoots: testRootsOf(parentEnvironment, reads),
+          taskReview: config.taskReview,
+        },
+      }
+      return built
+    })
 
 /**
  * `requireBound` with the store directories prepared, in the order owner
@@ -290,11 +358,17 @@ const boundInStateDirectory: TargetPolicy = (stateDir, configured) =>
  * ruling R2, correction 4, finding F1), the last two as reads left unrun
  * (correction 5, finding F3).
  */
-const testRootsOf = (environment: Readonly<Record<string, string>>, reads: TestRootReads): TestRoots => {
+const testRootsOf = (
+  environment: Readonly<Record<string, string>>,
+  reads: TestRootReads,
+): TestRoots => {
   const home = Record.get(environment, "HOME")
   return {
     home,
-    scratchRoot: Option.map(home, (directory) => `${directory}/${scratchUnderHome}`),
+    scratchRoot: Option.map(
+      home,
+      (directory) => `${directory}/${scratchUnderHome}`,
+    ),
     tarlatanRoot: runningTarlatanRoot,
     workingDirectory: reads.workingDirectory,
     clientArea: Effect.map(reads.userId, clientAreaOf),
@@ -347,15 +421,27 @@ export interface StartupGit {
  * after a HEAD read it is `UnreadAtHead`, which every command but `status`
  * turns back into its `AttributeSourcesUnread` (owner finding F3).
  */
-export const checkedHead = (git: StartupGit, recorded: WorktreeCreated, base: Option.Option<Revision>) =>
+export const checkedHead = (
+  git: StartupGit,
+  recorded: WorktreeCreated,
+  base: Option.Option<Revision>,
+) =>
   Effect.gen(function* () {
     const found = yield* identified(git, recorded)
-    const head = yield* headWith(pinnedGitWith(startGit)(git.home)(recorded), recorded.path)
+    const head = yield* headWith(
+      pinnedGitWith(startGit)(git.home)(recorded),
+      recorded.path,
+    )
     if (Option.isSome(found)) {
       return yield* besideHead(head)(found.value)
     }
-    const judged = git.handoffGit(recorded).checkAttributes(Option.getOrElse(base, () => head))
-    yield* Effect.catchTags(judged, { AttributeSourcesRefused: besideHead(head), AttributeSourcesUnread: besideHead(head) })
+    const judged = git
+      .handoffGit(recorded)
+      .checkAttributes(Option.getOrElse(base, () => head))
+    yield* Effect.catchTags(judged, {
+      AttributeSourcesRefused: besideHead(head),
+      AttributeSourcesUnread: besideHead(head),
+    })
     return head
   })
 
@@ -366,11 +452,15 @@ export const checkedHead = (git: StartupGit, recorded: WorktreeCreated, base: Op
  */
 const identified = (git: StartupGit, recorded: WorktreeCreated) =>
   Effect.catchTags(
-    Effect.as(git.worktree.identifyWorktree(recorded), Option.none<AttributeSourcesRefused | AttributeSourcesUnread>()),
+    Effect.as(
+      git.worktree.identifyWorktree(recorded),
+      Option.none<AttributeSourcesRefused | AttributeSourcesUnread>(),
+    ),
     {
       WorktreeCheckFailed: unready(Option.none()),
       WorktreeRecordInvalid: unready(Option.none()),
-      AttributeSourcesRefused: (refused) => Effect.succeed(Option.some(refused)),
+      AttributeSourcesRefused: (refused) =>
+        Effect.succeed(Option.some(refused)),
       AttributeSourcesUnread: (unread) => Effect.succeed(Option.some(unread)),
     },
   )
@@ -378,12 +468,20 @@ const identified = (git: StartupGit, recorded: WorktreeCreated) =>
 /** An attribute check that did not pass after `head` was read: `WorktreeUnready` or `UnreadAtHead`, each with `head`. */
 const besideHead =
   (head: Revision) =>
-  (found: AttributeSourcesRefused | AttributeSourcesUnread): Effect.Effect<never, WorktreeUnready | UnreadAtHead> =>
+  (
+    found: AttributeSourcesRefused | AttributeSourcesUnread,
+  ): Effect.Effect<never, WorktreeUnready | UnreadAtHead> =>
     Schema.is(AttributeSourcesUnread)(found)
       ? Effect.fail(new UnreadAtHead({ unread: found, head }))
       : unready(Option.some(head))(found)
 
 /** A judgment that the worktree is unready, with the judgment as its reason and the HEAD read, if any. */
 const unready =
-  (head: Option.Option<Revision>) => (judgment: WorktreeCheckFailed | WorktreeRecordInvalid | AttributeSourcesRefused) =>
-    Effect.fail(new WorktreeUnready({ reason: Formatter.formatJson(judgment), head }))
+  (head: Option.Option<Revision>) =>
+  (
+    judgment:
+      WorktreeCheckFailed | WorktreeRecordInvalid | AttributeSourcesRefused,
+  ) =>
+    Effect.fail(
+      new WorktreeUnready({ reason: Formatter.formatJson(judgment), head }),
+    )

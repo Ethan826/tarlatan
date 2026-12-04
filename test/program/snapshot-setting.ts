@@ -7,7 +7,12 @@ import { Effect } from "effect"
 import { chmodSync, mkdirSync, symlinkSync, writeFileSync } from "node:fs"
 import { Revision } from "../../src/domain/ids.ts"
 import { snapshotProgramWith } from "../../src/program/snapshot.ts"
-import { startGit, type GitInvocation, type RecordedGitIdentity, type StartGit } from "../../src/runtime/git.ts"
+import {
+  startGit,
+  type GitInvocation,
+  type RecordedGitIdentity,
+  type StartGit,
+} from "../../src/runtime/git.ts"
 import { addWorktreeWith } from "../../src/runtime/worktree.ts"
 import { cleanRun, emptyHome, git, withRepo } from "../runtime/git-repo.ts"
 
@@ -33,11 +38,20 @@ export const supervisor = (dir: string, owner: string) =>
     yield* git(owner, "commit", "--quiet", "-m", "fixtures")
     const base = Revision.make(yield* git(owner, "rev-parse", "HEAD"))
     const path = `${dir}/worktree`
-    yield* addWorktreeWith(cleanRun)(owner, { branch: "tarlatan/t", path, base })
+    yield* addWorktreeWith(cleanRun)(owner, {
+      branch: "tarlatan/t",
+      path,
+      base,
+    })
     const identity = {
       path: yield* git(path, "rev-parse", "--show-toplevel"),
       gitDir: yield* git(path, "rev-parse", "--absolute-git-dir"),
-      commonDir: yield* git(path, "rev-parse", "--path-format=absolute", "--git-common-dir"),
+      commonDir: yield* git(
+        path,
+        "rev-parse",
+        "--path-format=absolute",
+        "--git-common-dir",
+      ),
     }
     mkdirSync(`${dir}/state`)
     return { identity, base, state: `${dir}/state` }
@@ -52,17 +66,33 @@ export const supervisor = (dir: string, owner: string) =>
  */
 export const reftableSetting = (dir: string) =>
   Effect.gen(function* () {
-    yield* git(dir, "init", "--quiet", "--ref-format=reftable", "-b", "main", "rt")
+    yield* git(
+      dir,
+      "init",
+      "--quiet",
+      "--ref-format=reftable",
+      "-b",
+      "main",
+      "rt",
+    )
     const path = `${dir}/rt`
     yield* git(path, "config", "user.name", "Tarlatan Test")
     yield* git(path, "config", "user.email", "test@example.invalid")
     yield* git(path, "commit", "--quiet", "--allow-empty", "-m", "first")
     const storage = yield* git(path, "config", "--get", "extensions.refStorage")
-    if (storage !== "reftable") return yield* Effect.fail(`extensions.refStorage is ${storage}, not reftable`)
+    if (storage !== "reftable")
+      return yield* Effect.fail(
+        `extensions.refStorage is ${storage}, not reftable`,
+      )
     const identity = {
       path: yield* git(path, "rev-parse", "--show-toplevel"),
       gitDir: yield* git(path, "rev-parse", "--absolute-git-dir"),
-      commonDir: yield* git(path, "rev-parse", "--path-format=absolute", "--git-common-dir"),
+      commonDir: yield* git(
+        path,
+        "rev-parse",
+        "--path-format=absolute",
+        "--git-common-dir",
+      ),
     }
     const base = Revision.make(yield* git(path, "rev-parse", "HEAD"))
     mkdirSync(`${dir}/state`)
@@ -81,12 +111,33 @@ export const reftableSetting = (dir: string) =>
 export const reftableWithFilesWorktreeConfig = (dir: string) =>
   Effect.gen(function* () {
     const setting = yield* reftableSetting(dir)
-    yield* git(setting.identity.path, "config", "extensions.worktreeConfig", "true")
-    writeFileSync(`${setting.identity.gitDir}/config.worktree`, "[extensions]\n\trefStorage = files\n")
-    const merged = yield* git(setting.identity.path, "config", "--get", "extensions.refStorage")
-    if (merged !== "files") return yield* Effect.fail(`merged extensions.refStorage is ${merged}, not files`)
-    const used = yield* git(setting.identity.path, "rev-parse", "--show-ref-format")
-    if (used !== "reftable") return yield* Effect.fail(`git uses ${used} ref storage, not reftable`)
+    yield* git(
+      setting.identity.path,
+      "config",
+      "extensions.worktreeConfig",
+      "true",
+    )
+    writeFileSync(
+      `${setting.identity.gitDir}/config.worktree`,
+      "[extensions]\n\trefStorage = files\n",
+    )
+    const merged = yield* git(
+      setting.identity.path,
+      "config",
+      "--get",
+      "extensions.refStorage",
+    )
+    if (merged !== "files")
+      return yield* Effect.fail(
+        `merged extensions.refStorage is ${merged}, not files`,
+      )
+    const used = yield* git(
+      setting.identity.path,
+      "rev-parse",
+      "--show-ref-format",
+    )
+    if (used !== "reftable")
+      return yield* Effect.fail(`git uses ${used} ref storage, not reftable`)
     return setting
   })
 
@@ -115,5 +166,9 @@ export const recordingStart =
 export const commandOf = (call: GitInvocation) => call.args.slice(6, 8)
 
 /** A test over a fresh supervisor worktree. */
-export const inSupervisor = <A, E>(use: (setting: Setting, dir: string) => Effect.Effect<A, E>) => () =>
-  withRepo((dir, owner) => Effect.flatMap(supervisor(dir, owner), (setting) => use(setting, dir)))
+export const inSupervisor =
+  <A, E>(use: (setting: Setting, dir: string) => Effect.Effect<A, E>) =>
+  () =>
+    withRepo((dir, owner) =>
+      Effect.flatMap(supervisor(dir, owner), (setting) => use(setting, dir)),
+    )

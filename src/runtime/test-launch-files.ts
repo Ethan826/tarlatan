@@ -75,7 +75,9 @@ export const runningTarlatanRoot = `${import.meta.dirname}/../..`
  * resolved when Node is looked for (ruling 4; correction 3, finding F3).
  * Program reads it once, at construction.
  */
-export const workingDirectory: Effect.Effect<string> = Effect.sync(() => resolve("."))
+export const workingDirectory: Effect.Effect<string> = Effect.sync(() =>
+  resolve("."),
+)
 
 /**
  * Whether `path` names an executable regular file, following links:
@@ -88,7 +90,9 @@ export const workingDirectory: Effect.Effect<string> = Effect.sync(() => resolve
 export const isExecutableFile = (path: string): Effect.Effect<boolean> =>
   Effect.sync(() =>
     Option.getOrElse(
-      Option.liftThrowable(() => statSync(path).isFile() && grantsExecute(path))(),
+      Option.liftThrowable(
+        () => statSync(path).isFile() && grantsExecute(path),
+      )(),
       () => false,
     ),
   )
@@ -131,10 +135,19 @@ const parentComponent = ".."
 export const diskResolution: PathResolution = {
   kindOf: (path) =>
     Option.map(
-      Option.flatMap(Option.liftThrowable(() => lstatSync(path, { throwIfNoEntry: false }))(), Option.fromNullishOr),
+      Option.flatMap(
+        Option.liftThrowable(() =>
+          lstatSync(path, { throwIfNoEntry: false }),
+        )(),
+        Option.fromNullishOr,
+      ),
       kindOfEntry,
     ),
-  linkText: (path) => Option.flatMap(Option.liftThrowable(() => readlinkSync(path, { encoding: "buffer" }))(), strictUtf8),
+  linkText: (path) =>
+    Option.flatMap(
+      Option.liftThrowable(() => readlinkSync(path, { encoding: "buffer" }))(),
+      strictUtf8,
+    ),
 }
 
 /**
@@ -160,14 +173,21 @@ export const resolvedPathWith =
   (resolution: PathResolution) =>
   (path: string): Option.Option<string> =>
     path.startsWith(rootDirectory)
-      ? Option.map(walked(resolution, [], path.split(rootDirectory), maximumLinks), asPath)
+      ? Option.map(
+          walked(resolution, [], path.split(rootDirectory), maximumLinks),
+          asPath,
+        )
       : Option.none()
 
 /** {@link resolvedPathWith} on the disk: the real path of a regular file or a directory, opening nothing. */
-export const realPathOfFileOrDirectory: (path: string) => Option.Option<string> = resolvedPathWith(diskResolution)
+export const realPathOfFileOrDirectory: (
+  path: string,
+) => Option.Option<string> = resolvedPathWith(diskResolution)
 
 /** {@link realPathOfFileOrDirectory} as an effect. Never fails. */
-export const realPathIfAny = (path: string): Effect.Effect<Option.Option<string>> =>
+export const realPathIfAny = (
+  path: string,
+): Effect.Effect<Option.Option<string>> =>
   Effect.sync(() => realPathOfFileOrDirectory(path))
 
 /**
@@ -177,7 +197,10 @@ export const realPathIfAny = (path: string): Effect.Effect<Option.Option<string>
  * text; the mode is set again on the descriptor, the text written and
  * flushed. Fails with {@link TestLaunchFilesFailed}.
  */
-export const writeLauncher = (path: string, text: string): Effect.Effect<void, TestLaunchFilesFailed> =>
+export const writeLauncher = (
+  path: string,
+  text: string,
+): Effect.Effect<void, TestLaunchFilesFailed> =>
   Effect.acquireUseRelease(
     attempt(path, () => {
       rmSync(path, { recursive: false, force: true })
@@ -204,7 +227,10 @@ export const writeLauncher = (path: string, text: string): Effect.Effect<void, T
  * inode for the check before removal (rulings 3 and 8). `root` must be a
  * real path, so the result is one. Fails with {@link TestLaunchFilesFailed}.
  */
-export const makeTemporaryDirectory = (root: string, prefix: string): Effect.Effect<MadeDirectory, TestLaunchFilesFailed> =>
+export const makeTemporaryDirectory = (
+  root: string,
+  prefix: string,
+): Effect.Effect<MadeDirectory, TestLaunchFilesFailed> =>
   attempt(`${root}/${prefix}`, () => {
     const path = mkdtempSync(`${root}/${prefix}`)
     chmodSync(path, privateDirectoryMode)
@@ -222,17 +248,27 @@ export const makeTemporaryDirectory = (root: string, prefix: string): Effect.Eff
  * identity though the real-path walk keeps both as written. Never throws.
  */
 export const diskIdentity: IdentityLookup = (path) =>
-  Option.map(Option.liftThrowable(() => lstatSync(path, exactIdentity))(), (entry) => ({ device: entry.dev, inode: entry.ino }))
+  Option.map(
+    Option.liftThrowable(() => lstatSync(path, exactIdentity))(),
+    (entry) => ({ device: entry.dev, inode: entry.ino }),
+  )
 
 /** The numeric id of the user tarlatan runs as, which names the client's own writable area (owner's ruling R2). */
 export const userId: Effect.Effect<number> = Effect.sync(() => userInfo().uid)
 
 /** The identity of the entry at `path`, read without following a link; none when nothing is there or it cannot be read. */
-export const entryIdentity = (path: string): Effect.Effect<Option.Option<EntryIdentity>> =>
+export const entryIdentity = (
+  path: string,
+): Effect.Effect<Option.Option<EntryIdentity>> =>
   Effect.sync(() =>
     Option.liftThrowable(() => {
       const entry = lstatSync(path, exactIdentity)
-      return { device: entry.dev, inode: entry.ino, directory: entry.isDirectory(), link: entry.isSymbolicLink() }
+      return {
+        device: entry.dev,
+        inode: entry.ino,
+        directory: entry.isDirectory(),
+        link: entry.isSymbolicLink(),
+      }
     })(),
   )
 
@@ -246,10 +282,13 @@ export const entryIdentity = (path: string): Effect.Effect<Option.Option<EntryId
  */
 export const entryPresent = (path: string): Effect.Effect<boolean> =>
   Effect.sync(() =>
-    Option.match(Option.liftThrowable(() => lstatSync(path, { throwIfNoEntry: false }))(), {
-      onNone: () => true,
-      onSome: Predicate.isNotUndefined,
-    }),
+    Option.match(
+      Option.liftThrowable(() => lstatSync(path, { throwIfNoEntry: false }))(),
+      {
+        onNone: () => true,
+        onSome: Predicate.isNotUndefined,
+      },
+    ),
   )
 
 /** Whether the entry at `path`, read without following a link, belongs to the user tarlatan runs as; false when it cannot be read. */
@@ -262,7 +301,10 @@ export const ownedByUser = (path: string): Effect.Effect<boolean> =>
   )
 
 /** Renames `from` to `to` in one step (rename(2)). Fails with {@link TestLaunchFilesFailed} naming `from`. */
-export const renameEntry = (from: string, to: string): Effect.Effect<void, TestLaunchFilesFailed> =>
+export const renameEntry = (
+  from: string,
+  to: string,
+): Effect.Effect<void, TestLaunchFilesFailed> =>
   attempt(from, () => {
     renameSync(from, to)
   })
@@ -323,32 +365,64 @@ const followedLink = (
   linksLeft === 0
     ? Option.none()
     : Option.flatMap(resolution.linkText(path), (text) =>
-        walked(resolution, text.startsWith(rootDirectory) ? [] : resolved, [...text.split(rootDirectory), ...rest], linksLeft - 1),
+        walked(
+          resolution,
+          text.startsWith(rootDirectory) ? [] : resolved,
+          [...text.split(rootDirectory), ...rest],
+          linksLeft - 1,
+        ),
       )
 
 /** The absolute path of link-free directories. */
-const asPath = (components: ReadonlyArray<string>): string => `${rootDirectory}${components.join(rootDirectory)}`
+const asPath = (components: ReadonlyArray<string>): string =>
+  `${rootDirectory}${components.join(rootDirectory)}`
 
 /** The kind of an entry lstat read. */
-const kindOfEntry = (entry: { isSymbolicLink(): boolean; isDirectory(): boolean; isFile(): boolean }): EntryKind => ({
+const kindOfEntry = (entry: {
+  isSymbolicLink(): boolean
+  isDirectory(): boolean
+  isFile(): boolean
+}): EntryKind => ({
   link: entry.isSymbolicLink(),
   directory: entry.isDirectory(),
   file: entry.isFile(),
 })
 
 /** The open(2) flags of the launcher: write only, created by this open, failing when anything, a link included, is there. */
-const exclusiveCreate = (): number => constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW
+const exclusiveCreate = (): number =>
+  constants.O_WRONLY |
+  constants.O_CREAT |
+  constants.O_EXCL |
+  constants.O_NOFOLLOW
 
 /** Writes `bytes` from `offset` to the end, repeating while `writeSync` writes fewer; a self tail call. */
-const writeAll = (descriptor: number, bytes: Uint8Array, offset: number): number =>
+const writeAll = (
+  descriptor: number,
+  bytes: Uint8Array,
+  offset: number,
+): number =>
   offset >= bytes.byteLength
     ? offset
-    : writeAll(descriptor, bytes, offset + writeSync(descriptor, bytes, offset, bytes.byteLength - offset))
+    : writeAll(
+        descriptor,
+        bytes,
+        offset +
+          writeSync(descriptor, bytes, offset, bytes.byteLength - offset),
+      )
 
 /** Runs a file call, turning what it throws into {@link TestLaunchFilesFailed} for `path`. */
-const attempt = <A>(path: string, call: () => A): Effect.Effect<A, TestLaunchFilesFailed> =>
-  Effect.try({ try: call, catch: (cause) => new TestLaunchFilesFailed({ path, reason: reasonOf(cause) }) })
+const attempt = <A>(
+  path: string,
+  call: () => A,
+): Effect.Effect<A, TestLaunchFilesFailed> =>
+  Effect.try({
+    try: call,
+    catch: (cause) =>
+      new TestLaunchFilesFailed({ path, reason: reasonOf(cause) }),
+  })
 
 /** A thrown value's message. */
 const reasonOf = (cause: unknown): string =>
-  Predicate.hasProperty(cause, "message") && Predicate.isString(cause.message) ? cause.message : unknownReason
+  Predicate.hasProperty(cause, "message") && Predicate.isString(cause.message)
+    ? cause.message
+    : unknownReason

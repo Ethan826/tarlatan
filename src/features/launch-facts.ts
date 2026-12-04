@@ -11,7 +11,12 @@ import { type Hold, Quota } from "../domain/holds.ts"
 import { LedgerSeq } from "../domain/ids.ts"
 import type { LedgerSnapshot } from "../domain/ledger.ts"
 import type { Window } from "../domain/window.ts"
-import { type AdmissionContext, type AllocationRefused, readingsOf, Refused } from "./admission.ts"
+import {
+  type AdmissionContext,
+  type AllocationRefused,
+  readingsOf,
+  Refused,
+} from "./admission.ts"
 import { counting } from "./counting.ts"
 import { holdsOf, quotaReleased } from "./holds.ts"
 import { currentPeriod } from "./periods.ts"
@@ -50,7 +55,8 @@ export const holdsInPlace = (
   log: ReadonlyArray<LoggedEvent>,
   snapshot: LedgerSnapshot,
   input: ReleaseInput,
-): ReadonlyArray<Hold> => Arr.filter(holdsOf(log), (hold) => !releasedByReadings(hold, snapshot, input))
+): ReadonlyArray<Hold> =>
+  Arr.filter(holdsOf(log), (hold) => !releasedByReadings(hold, snapshot, input))
 
 /**
  * The quota hold batch Q records when pacing refuses a launch for
@@ -77,18 +83,30 @@ export const quotaHoldFor = (
   })
 
 /** The windows a refusal names: pacing's, or none for the allocation rule. */
-const windowsOf = (refusal: Refused | AllocationRefused): ReadonlyArray<Window> =>
+const windowsOf = (
+  refusal: Refused | AllocationRefused,
+): ReadonlyArray<Window> =>
   Schema.is(Refused)(refusal) ? refusal.decision.windows : []
 
 /** Whether `hold` is a quota hold that readings release now. */
-const releasedByReadings = (hold: Hold, snapshot: LedgerSnapshot, input: ReleaseInput): boolean =>
-  Schema.is(Quota)(hold) && quotaReleased(hold, paceInputFor(hold.provider, snapshot, input))
+const releasedByReadings = (
+  hold: Hold,
+  snapshot: LedgerSnapshot,
+  input: ReleaseInput,
+): boolean =>
+  Schema.is(Quota)(hold) &&
+  quotaReleased(hold, paceInputFor(hold.provider, snapshot, input))
 
 /** Pacing's input for `provider`, built as admission builds it. */
-const paceInputFor = (provider: Client, snapshot: LedgerSnapshot, input: ReleaseInput) => {
+const paceInputFor = (
+  provider: Client,
+  snapshot: LedgerSnapshot,
+  input: ReleaseInput,
+) => {
   const { policy } = input.context
   const readings = readingsOf(snapshot)
-  const periodOf = (window: Window) => currentPeriod(readings, provider, window, policy)
+  const periodOf = (window: Window) =>
+    currentPeriod(readings, provider, window, policy)
   return {
     readings,
     now: input.now,

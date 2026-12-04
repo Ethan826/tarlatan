@@ -32,10 +32,19 @@
 // path before its lstat checks fails here instead of hanging on a FIFO.
 import { describe, expect, it } from "@effect/vitest"
 import { Console, Effect, Option, Result } from "effect"
-import { mkdirSync, mkdtempSync, realpathSync, symlinkSync, writeFileSync } from "node:fs"
+import {
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs"
 import { tmpdir } from "node:os"
 import { TestRefusalReasons } from "../../src/domain/test-runs.ts"
-import { compileTestPatterns, testFileRefusal } from "../../src/features/test-arguments.ts"
+import {
+  compileTestPatterns,
+  testFileRefusal,
+} from "../../src/features/test-arguments.ts"
 import { inspectTestFileWith } from "../../src/runtime/test-paths.ts"
 import { guardedProbe } from "./test-path-probes.ts"
 import {
@@ -61,8 +70,9 @@ const seed = 20261130
 const sampledTrees = 500
 
 /** A check's result as the oracle words it: "accepted" or the refusal's reason. */
-const reasonFrom = (result: Result.Result<void, { readonly reason: string }>) =>
-  Result.isSuccess(result) ? accepted : result.failure.reason
+const reasonFrom = (
+  result: Result.Result<void, { readonly reason: string }>,
+) => (Result.isSuccess(result) ? accepted : result.failure.reason)
 
 /** The most disagreements a failure lists. */
 const shownDisagreements = 20
@@ -81,12 +91,15 @@ const builtTrees = () => {
   symlinkSync(base, `${base}/linked`)
   const twoLevels = contents(2)
   expect(twoLevels.length).toBe(1261)
-  const trees = [...twoLevels, ...sampleThree(seed, sampledTrees)].map((content, index) => ({
-    content,
-    root: `${base}/tree-${String(index)}`,
-    linkedRoot: `${base}/linked/tree-${String(index)}`,
-    extraTokens: index < twoLevels.length ? [] : secondLevelDirectories(content),
-  }))
+  const trees = [...twoLevels, ...sampleThree(seed, sampledTrees)].map(
+    (content, index) => ({
+      content,
+      root: `${base}/tree-${String(index)}`,
+      linkedRoot: `${base}/linked/tree-${String(index)}`,
+      extraTokens:
+        index < twoLevels.length ? [] : secondLevelDirectories(content),
+    }),
+  )
   const fifos: Array<string> = []
   for (const tree of trees) {
     mkdirSync(tree.root)
@@ -110,7 +123,9 @@ describe("the path oracle (ruling 14)", () => {
         const reason = Option.isSome(checked) ? checked.value.reason : accepted
         const expected = oracleText(argument, pattern)
         if (reason !== expected && disagreements.length < shownDisagreements)
-          disagreements.push(`${pattern} ${JSON.stringify(argument)}: checks ${reason}, oracle ${expected}`)
+          disagreements.push(
+            `${pattern} ${JSON.stringify(argument)}: checks ${reason}, oracle ${expected}`,
+          )
       }
     }
     expect(inputs).toBe(584 * 2800)
@@ -124,29 +139,41 @@ describe("the path oracle (ruling 14)", () => {
         const trees = builtTrees()
         const guarded = guardedProbe()
         const check = inspectTestFileWith(guarded.probe)
-        const reasonAt = (root: string, argument: string) => Effect.map(Effect.result(check(root, argument)), reasonFrom)
+        const reasonAt = (root: string, argument: string) =>
+          Effect.map(Effect.result(check(root, argument)), reasonFrom)
         const basePlain = plainOf(baseTokens)
         let inputs = 0
         let linkedInputs = 0
         const disagreements: Array<string> = []
         const note = (text: string) => {
-          if (disagreements.length < shownDisagreements) disagreements.push(text)
+          if (disagreements.length < shownDisagreements)
+            disagreements.push(text)
         }
         for (const tree of trees) {
-          const candidates = tree.extraTokens.length === 0 ? basePlain : plainOf([...baseTokens, ...tree.extraTokens])
+          const candidates =
+            tree.extraTokens.length === 0
+              ? basePlain
+              : plainOf([...baseTokens, ...tree.extraTokens])
           for (const argument of candidates) {
             inputs += 1
             const reason = yield* reasonAt(tree.root, argument)
             const model = oracleTree(tree.content, argument)
             const disk = oracleDisk(tree.root, argument)
             if (reason !== model || disk !== model)
-              note(`${tree.root} ${argument}: checks ${reason}, model ${model}, disk ${disk}`)
+              note(
+                `${tree.root} ${argument}: checks ${reason}, model ${model}, disk ${disk}`,
+              )
             if (model !== accepted) continue
             linkedInputs += 1
             const linked = yield* reasonAt(tree.linkedRoot, argument)
             const linkedDisk = oracleDisk(tree.linkedRoot, argument)
-            if (linked !== TestRefusalReasons.OutsideWorktree || linkedDisk !== TestRefusalReasons.OutsideWorktree)
-              note(`${tree.linkedRoot} ${argument}: checks ${linked}, disk ${linkedDisk}, expected outside-worktree`)
+            if (
+              linked !== TestRefusalReasons.OutsideWorktree ||
+              linkedDisk !== TestRefusalReasons.OutsideWorktree
+            )
+              note(
+                `${tree.linkedRoot} ${argument}: checks ${linked}, disk ${linkedDisk}, expected outside-worktree`,
+              )
           }
         }
         yield* Console.log(

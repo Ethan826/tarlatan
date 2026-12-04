@@ -27,15 +27,25 @@ export const claudeLingeringChild = (): LingeringChild => {
   const script: ClientScript = {
     ...claudeSuccess,
     alongside: (launch) => {
-      children.push(closeOf(spawn("sh", ["-c", childScript], options(launch.cwd))))
+      children.push(
+        closeOf(spawn("sh", ["-c", childScript], options(launch.cwd))),
+      )
     },
   }
-  return { script, ended: Effect.suspend(() => Effect.all(children, { discard: true })) }
+  return {
+    script,
+    ended: Effect.suspend(() => Effect.all(children, { discard: true })),
+  }
 }
 
 /** The child's options: its own process group, a minimal PATH, no input. */
 const options = (cwd: string) =>
-  ({ cwd, env: { PATH: "/bin:/usr/bin" }, detached: true, stdio: ["ignore", "pipe", "pipe"] }) as const
+  ({
+    cwd,
+    env: { PATH: "/bin:/usr/bin" },
+    detached: true,
+    stdio: ["ignore", "pipe", "pipe"],
+  }) as const
 
 /** An effect that ends once `child` has closed, at once if it already has. */
 const closeOf = (child: ChildProcess): Effect.Effect<undefined> => {

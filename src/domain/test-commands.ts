@@ -17,7 +17,12 @@ import type { TestCommandSpec } from "./test-runs.ts"
  * platform, since without `windows: false` picomatch reads
  * `process.platform`. Matching is case-sensitive.
  */
-export const testPatternOptions = { dot: false, nobrace: true, noextglob: true, windows: false } as const
+export const testPatternOptions = {
+  dot: false,
+  nobrace: true,
+  noextglob: true,
+  windows: false,
+} as const
 
 /**
  * One configured test command (design, "Configuration"): Domain's
@@ -25,7 +30,9 @@ export const testPatternOptions = { dot: false, nobrace: true, noextglob: true, 
  * `writablePaths` the launch grants, which it does not. An absent `env` is
  * `{}`, an absent `maxFiles` 50 and absent `writablePaths` an empty list.
  */
-export type ConfiguredTestCommand = TestCommandSpec & { readonly writablePaths: ReadonlyArray<string> }
+export type ConfiguredTestCommand = TestCommandSpec & {
+  readonly writablePaths: ReadonlyArray<string>
+}
 
 /**
  * The cache roots under the home directory that a `writablePaths` entry,
@@ -33,7 +40,11 @@ export type ConfiguredTestCommand = TestCommandSpec & { readonly writablePaths: 
  * dogfood-11 ruling 2): `~/.cache`, `~/Library/Caches` and Bun's
  * `~/.bun/install/cache`. Any other root needs an owner ruling.
  */
-export const writableCacheRoots = [".cache", "Library/Caches", ".bun/install/cache"] as const
+export const writableCacheRoots = [
+  ".cache",
+  "Library/Caches",
+  ".bun/install/cache",
+] as const
 
 /** The oldest Node major version `tl-test` is launched under (plan, "Tech Stack"; dogfood-11 ruling 4). */
 export const minimumNodeMajor = 26
@@ -44,10 +55,13 @@ export const minimumNodeMajor = 26
  * executable regular file, as an absolute path, a name on the client's
  * `PATH` or a path relative to the worktree. A refusal: nothing launched.
  */
-export class TestProgramMissing extends Schema.TaggedError<TestProgramMissing>()("TestProgramMissing", {
-  command: Schema.String,
-  program: Schema.String,
-}) {}
+export class TestProgramMissing extends Schema.TaggedError<TestProgramMissing>()(
+  "TestProgramMissing",
+  {
+    command: Schema.String,
+    program: Schema.String,
+  },
+) {}
 
 /**
  * A configured `writablePaths` entry, `path`, is refused for `reason`
@@ -55,19 +69,25 @@ export class TestProgramMissing extends Schema.TaggedError<TestProgramMissing>()
  * written or as its real path, is a root itself, or has no real path. A
  * refusal, raised at launch.
  */
-export class WritablePathRefused extends Schema.TaggedError<WritablePathRefused>()("WritablePathRefused", {
-  path: Schema.String,
-  reason: Schema.String,
-}) {}
+export class WritablePathRefused extends Schema.TaggedError<WritablePathRefused>()(
+  "WritablePathRefused",
+  {
+    path: Schema.String,
+    reason: Schema.String,
+  },
+) {}
 
 /**
  * No usable Node for `tl-test` (dogfood-11 ruling 4): none on the client
  * environment's `PATH`, or `<node> --version` did not report version 26 or
  * later; `reason` says which. A refusal: nothing launched.
  */
-export class NodeUnusable extends Schema.TaggedError<NodeUnusable>()("NodeUnusable", {
-  reason: Schema.String,
-}) {}
+export class NodeUnusable extends Schema.TaggedError<NodeUnusable>()(
+  "NodeUnusable",
+  {
+    reason: Schema.String,
+  },
+) {}
 
 /**
  * A path the launch depends on, `path` in the role `role` (such as
@@ -80,11 +100,14 @@ export class NodeUnusable extends Schema.TaggedError<NodeUnusable>()("NodeUnusab
  * whose denial would cover it (review finding F6). A refusal: nothing
  * launched.
  */
-export class TestLaunchPathRefused extends Schema.TaggedError<TestLaunchPathRefused>()("TestLaunchPathRefused", {
-  role: Schema.String,
-  path: Schema.String,
-  reason: Schema.String,
-}) {}
+export class TestLaunchPathRefused extends Schema.TaggedError<TestLaunchPathRefused>()(
+  "TestLaunchPathRefused",
+  {
+    role: Schema.String,
+    path: Schema.String,
+    reason: Schema.String,
+  },
+) {}
 
 /**
  * The launch's files could not be made after admission (dogfood-11
@@ -93,7 +116,10 @@ export class TestLaunchPathRefused extends Schema.TaggedError<TestLaunchPathRefu
  * the grant is left to the next settle step, as a failed brief
  * publication leaves it.
  */
-export class TestLaunchFilesFailed extends Schema.TaggedError<TestLaunchFilesFailed>()("TestLaunchFilesFailed", {
-  path: Schema.String,
-  reason: Schema.String,
-}) {}
+export class TestLaunchFilesFailed extends Schema.TaggedError<TestLaunchFilesFailed>()(
+  "TestLaunchFilesFailed",
+  {
+    path: Schema.String,
+    reason: Schema.String,
+  },
+) {}

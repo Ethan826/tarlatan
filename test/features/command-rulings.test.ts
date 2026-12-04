@@ -47,11 +47,19 @@ import {
   wrongState,
 } from "./command-fixtures.ts"
 import { overruled, recorded, ruled, rulingId } from "./rulings-fixtures.ts"
-import { approved, finished, intended, opened, treeA, treeB } from "./session-fixtures.ts"
+import {
+  approved,
+  finished,
+  intended,
+  opened,
+  treeA,
+  treeB,
+} from "./session-fixtures.ts"
 
 const addRuling = (supersedes: Option.Option<number> = Option.none()) =>
   new AddRuling({ supersedes: Option.map(supersedes, rulingId) })
-const overrule = (findingId: string) => new Overrule({ findingId, reviewOpId: Option.none() })
+const overrule = (findingId: string) =>
+  new Overrule({ findingId, reviewOpId: Option.none() })
 const closeFinished = new SessionClose({ how: CloseKinds.Finished })
 
 /** The checks with a snapshot of `tree`, which passed the raw checks. */
@@ -89,12 +97,18 @@ describe("ruling add", () => {
 
   it("is refused with no session, with an incomplete attempt and when Interrupted", () => {
     expect(refusals(addRuling(), [])).toEqual([wrongState([])])
-    expect(refusals(addRuling(), implementing)).toEqual([wrongState(implementing)])
-    expect(refusals(addRuling(), interrupted)).toEqual([wrongState(interrupted)])
+    expect(refusals(addRuling(), implementing)).toEqual([
+      wrongState(implementing),
+    ])
+    expect(refusals(addRuling(), interrupted)).toEqual([
+      wrongState(interrupted),
+    ])
   })
 
   it("needs the lock and nothing the launches need", () => {
-    expect(refusals(addRuling(), implemented, { ...good, lockHeld: false })).toEqual([lockNotHeld])
+    expect(
+      refusals(addRuling(), implemented, { ...good, lockHeld: false }),
+    ).toEqual([lockNotHeld])
     expect(decide(addRuling(), implemented, broken)).toEqual(ok)
   })
 
@@ -106,10 +120,17 @@ describe("ruling add", () => {
   })
 
   it("refuses to supersede a ruling not recorded in this session", () => {
-    expect(refusals(addRuling(Option.some(1)), [opened()])).toEqual([new RulingUnknown({ rulingId: rulingId(1) })])
-    expect(refusals(addRuling(Option.some(4)), [opened(), ruled(1), ruled(2), ruled(3)])).toEqual([
-      new RulingUnknown({ rulingId: rulingId(4) }),
+    expect(refusals(addRuling(Option.some(1)), [opened()])).toEqual([
+      new RulingUnknown({ rulingId: rulingId(1) }),
     ])
+    expect(
+      refusals(addRuling(Option.some(4)), [
+        opened(),
+        ruled(1),
+        ruled(2),
+        ruled(3),
+      ]),
+    ).toEqual([new RulingUnknown({ rulingId: rulingId(4) })])
   })
 
   it("refuses to supersede an earlier ruling already superseded", () => {
@@ -128,28 +149,42 @@ describe("overrule", () => {
   })
 
   it("needs the lock and nothing the launches need", () => {
-    expect(refusals(overrule("F1"), twoFindings, { ...good, lockHeld: false })).toEqual([lockNotHeld])
+    expect(
+      refusals(overrule("F1"), twoFindings, { ...good, lockHeld: false }),
+    ).toEqual([lockNotHeld])
     expect(decide(overrule("F1"), twoFindings, broken)).toEqual(ok)
   })
 
   it("is refused for a crashed review, a Success review and an implement awaiting handoff", () => {
-    const crashed = [...reviewing, finished(2, new Crashed({ signal: "SIGKILL" })), recorded(2, ["F1"])]
+    const crashed = [
+      ...reviewing,
+      finished(2, new Crashed({ signal: "SIGKILL" })),
+      recorded(2, ["F1"]),
+    ]
     const clean = [...reviewClean, recorded(2, [])]
     expect(refusals(overrule("F1"), crashed)).toEqual([wrongState(crashed)])
     expect(refusals(overrule("F1"), clean)).toEqual([wrongState(clean)])
-    expect(refusals(overrule("F1"), implemented)).toEqual([wrongState(implemented)])
+    expect(refusals(overrule("F1"), implemented)).toEqual([
+      wrongState(implemented),
+    ])
   })
 
   it("is refused for a finding id the review did not record", () => {
-    expect(refusals(overrule("F3"), twoFindings)).toEqual([new FindingNotRecorded({ findingId: "F3" })])
+    expect(refusals(overrule("F3"), twoFindings)).toEqual([
+      new FindingNotRecorded({ findingId: "F3" }),
+    ])
   })
 
   it("is refused for a review with no FindingsRecorded, as one run before dogfood-6", () => {
-    expect(refusals(overrule("F1"), changesAsked)).toEqual([new FindingNotRecorded({ findingId: "F1" })])
+    expect(refusals(overrule("F1"), changesAsked)).toEqual([
+      new FindingNotRecorded({ findingId: "F1" }),
+    ])
   })
 
   it("is refused for a finding already overruled", () => {
-    expect(refusals(overrule("F1"), oneOverruled)).toEqual([new FindingOverruledAlready({ findingId: "F1" })])
+    expect(refusals(overrule("F1"), oneOverruled)).toEqual([
+      new FindingOverruledAlready({ findingId: "F1" }),
+    ])
   })
 })
 
@@ -159,18 +194,27 @@ describe("close --finished after overrules", () => {
   })
 
   it("is refused after only one of the two is overruled, and before any", () => {
-    expect(refusals(closeFinished, oneOverruled)).toEqual([wrongState(oneOverruled)])
-    expect(refusals(closeFinished, twoFindings)).toEqual([wrongState(twoFindings)])
+    expect(refusals(closeFinished, oneOverruled)).toEqual([
+      wrongState(oneOverruled),
+    ])
+    expect(refusals(closeFinished, twoFindings)).toEqual([
+      wrongState(twoFindings),
+    ])
   })
 
   it("still refuses a changed tree once every finding is overruled", () => {
-    expect(refusals(closeFinished, bothOverruled, snapshotOf(good, treeB))).toEqual([
+    expect(
+      refusals(closeFinished, bothOverruled, snapshotOf(good, treeB)),
+    ).toEqual([
       new TreeChanged({ reviewed: Option.some(treeA), current: treeB }),
     ])
   })
 
   it("is never allowed for an unusable review", () => {
-    const crashed = [...reviewing, finished(2, new Crashed({ signal: "SIGKILL" }))]
+    const crashed = [
+      ...reviewing,
+      finished(2, new Crashed({ signal: "SIGKILL" })),
+    ]
     expect(refusals(closeFinished, crashed)).toEqual([wrongState(crashed)])
   })
 })
@@ -181,18 +225,26 @@ describe("review again after an overrule", () => {
   })
 
   it("is refused on a changed tree", () => {
-    expect(refusals(new Review(), oneOverruled, snapshotOf(codex, treeB))).toEqual([
+    expect(
+      refusals(new Review(), oneOverruled, snapshotOf(codex, treeB)),
+    ).toEqual([
       new TreeChanged({ reviewed: Option.some(treeA), current: treeB }),
     ])
   })
 
   it("is refused without an overrule, as before", () => {
-    expect(refusals(new Review(), twoFindings, codex)).toEqual([wrongState(twoFindings)])
-    expect(refusals(new Review(), changesAsked, codex)).toEqual([wrongState(changesAsked)])
+    expect(refusals(new Review(), twoFindings, codex)).toEqual([
+      wrongState(twoFindings),
+    ])
+    expect(refusals(new Review(), changesAsked, codex)).toEqual([
+      wrongState(changesAsked),
+    ])
   })
 
   it("after an edit still needs only a snapshot that passes, on any tree", () => {
-    expect(decide(new Review(), implemented, snapshotOf(codex, treeB))).toEqual(ok)
+    expect(decide(new Review(), implemented, snapshotOf(codex, treeB))).toEqual(
+      ok,
+    )
   })
 })
 
@@ -217,8 +269,12 @@ describe("finding ids per review", () => {
   })
 
   it("refuses close --finished until the re-review's F1 is overruled", () => {
-    expect(refusals(closeFinished, reReviewed)).toEqual([wrongState(reReviewed)])
-    expect(decide(closeFinished, [...reReviewed, ...overruled(3, "F1", 3)])).toEqual(ok)
+    expect(refusals(closeFinished, reReviewed)).toEqual([
+      wrongState(reReviewed),
+    ])
+    expect(
+      decide(closeFinished, [...reReviewed, ...overruled(3, "F1", 3)]),
+    ).toEqual(ok)
   })
 })
 
@@ -231,15 +287,26 @@ describe("superseding the ruling an overrule added", () => {
 
   it("and overruling it again is still refused", () => {
     const supersededOne = [...oneOverruled, ruled(2, Option.some(1))]
-    expect(refusals(overrule("F1"), supersededOne)).toEqual([new FindingOverruledAlready({ findingId: "F1" })])
+    expect(refusals(overrule("F1"), supersededOne)).toEqual([
+      new FindingOverruledAlready({ findingId: "F1" }),
+    ])
   })
 })
 
 describe("a moved HEAD", () => {
-  const withMovedHead = (checks: CommandChecks): CommandChecks => ({ ...checks, head: Option.some(movedHead) })
-  const cases: ReadonlyArray<readonly [string, SessionCommand, ReadonlyArray<ProjectEvent>]> = [
+  const withMovedHead = (checks: CommandChecks): CommandChecks => ({
+    ...checks,
+    head: Option.some(movedHead),
+  })
+  const cases: ReadonlyArray<
+    readonly [string, SessionCommand, ReadonlyArray<ProjectEvent>]
+  > = [
     ["ruling add", addRuling(), implemented],
-    ["ruling add --supersedes", addRuling(Option.some(1)), [...implemented, ruled(1)]],
+    [
+      "ruling add --supersedes",
+      addRuling(Option.some(1)),
+      [...implemented, ruled(1)],
+    ],
     ["overrule", overrule("F1"), twoFindings],
   ]
 

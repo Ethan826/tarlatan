@@ -29,7 +29,10 @@ import { openProjectLog } from "../runtime/project-log.ts"
 import { tryLock } from "../runtime/project-lock.ts"
 import { busyTimeoutMillis } from "./production.ts"
 import { exitTarget, ledgerDirOfTarget } from "./production-target.ts"
-import { preparedStoreDirectories, preparedStoreDirectory } from "./store-directory.ts"
+import {
+  preparedStoreDirectories,
+  preparedStoreDirectory,
+} from "./store-directory.ts"
 import type { ExitContext, StepEndedContext } from "./session.ts"
 
 /** What `session close --abandoned | --interrupted | --unconverged` runs with in production: the target in force and the close's context. */

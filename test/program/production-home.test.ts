@@ -21,7 +21,14 @@ import {
 } from "node:fs"
 import { git } from "../runtime/git-repo.ts"
 import { commitFile, markerScript } from "./git-hazard-fixtures.ts"
-import { cli, endToEndMillis, failureTag, type Layout, openedSession, withLayout } from "./production-harness.ts"
+import {
+  cli,
+  endToEndMillis,
+  failureTag,
+  type Layout,
+  openedSession,
+  withLayout,
+} from "./production-harness.ts"
 
 /** The permission bits of a mode. */
 const permissionBits = 0o777
@@ -68,14 +75,25 @@ const plantedHomeRefused = () =>
       const marker = yield* plantHomeFilter(layout)
       const runs = [
         yield* cli(layout, ["worktree", "create"]),
-        yield* cli(layout, ["session", "open", "--tranche", "t-1", "--task", layout.taskFile]),
+        yield* cli(layout, [
+          "session",
+          "open",
+          "--tranche",
+          "t-1",
+          "--task",
+          layout.taskFile,
+        ]),
         yield* cli(layout, ["implement", "--waive"]),
         yield* cli(layout, ["review", "--waive", "--attest"]),
       ]
-      expect(runs.map((run) => [run.status, failureTag(run)])).toEqual(runs.map(() => [1, "GitHomeRefused"]))
+      expect(runs.map((run) => [run.status, failureTag(run)])).toEqual(
+        runs.map(() => [1, "GitHomeRefused"]),
+      )
       expect(existsSync(marker)).toBe(false)
       expect(existsSync(layout.supervisor)).toBe(false)
-      expect(readFileSync(`${homeOf(layout)}/.config/git/attributes`, "utf8")).toBe("* filter=mark\n")
+      expect(
+        readFileSync(`${homeOf(layout)}/.config/git/attributes`, "utf8"),
+      ).toBe("* filter=mark\n")
     }),
   )
 
@@ -150,13 +168,49 @@ const openHomeLeftAlone = () =>
   )
 
 describe("git's HOME in production", () => {
-  it.effect("a planted HOME attributes file with a marker filter: every command refused, nothing runs", plantedHomeRefused, endToEndMillis)
-  it.effect("tarlatan creates a private, empty git-home before the first git command", freshHomeCreated, endToEndMillis)
-  it.effect("an existing empty private git-home is used", emptyPrivateHomeKept, endToEndMillis)
-  it.effect("a git-home that is a symbolic link is refused", homeRefused(linkedHome), endToEndMillis)
-  it.effect("a git-home open to group or others is refused", homeRefused(openHome), endToEndMillis)
-  it.effect("a git-home holding a file is refused", homeRefused(nonEmptyHome), endToEndMillis)
-  it.effect("a refused git-home is not cleared", nonEmptyHomeKept, endToEndMillis)
-  it.effect("a file at git-home is refused", homeRefused(fileAsHome), endToEndMillis)
-  it.effect("a refused git-home's mode is not changed", openHomeLeftAlone, endToEndMillis)
+  it.effect(
+    "a planted HOME attributes file with a marker filter: every command refused, nothing runs",
+    plantedHomeRefused,
+    endToEndMillis,
+  )
+  it.effect(
+    "tarlatan creates a private, empty git-home before the first git command",
+    freshHomeCreated,
+    endToEndMillis,
+  )
+  it.effect(
+    "an existing empty private git-home is used",
+    emptyPrivateHomeKept,
+    endToEndMillis,
+  )
+  it.effect(
+    "a git-home that is a symbolic link is refused",
+    homeRefused(linkedHome),
+    endToEndMillis,
+  )
+  it.effect(
+    "a git-home open to group or others is refused",
+    homeRefused(openHome),
+    endToEndMillis,
+  )
+  it.effect(
+    "a git-home holding a file is refused",
+    homeRefused(nonEmptyHome),
+    endToEndMillis,
+  )
+  it.effect(
+    "a refused git-home is not cleared",
+    nonEmptyHomeKept,
+    endToEndMillis,
+  )
+  it.effect(
+    "a file at git-home is refused",
+    homeRefused(fileAsHome),
+    endToEndMillis,
+  )
+  it.effect(
+    "a refused git-home's mode is not changed",
+    openHomeLeftAlone,
+    endToEndMillis,
+  )
 })

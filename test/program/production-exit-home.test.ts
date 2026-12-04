@@ -29,7 +29,10 @@ const withoutLedgerDir = (layout: Layout) => {
 }
 
 /** The exit status and the error tag, or the printed result's tag, of one run. */
-const outcome = (run: CliRun) => [run.status, run.status === 0 ? printedTag(run) : failureTag(run)]
+const outcome = (run: CliRun) => [
+  run.status,
+  run.status === 0 ? printedTag(run) : failureTag(run),
+]
 
 /** The first `_tag` in the JSON a successful run printed: the result's own. */
 const printedTag = (run: CliRun): string => {
@@ -52,7 +55,12 @@ const interruptedWithoutHome = () =>
     Effect.gen(function* () {
       const attempt = yield* interruptedAttempt(layout)
       withoutLedgerDir(layout)
-      const ended = yield* cli(layout, ["step-ended", attempt.opId, "--grant", attempt.grantId])
+      const ended = yield* cli(layout, [
+        "step-ended",
+        attempt.opId,
+        "--grant",
+        attempt.grantId,
+      ])
       const closed = yield* cli(layout, ["session", "close", "--interrupted"])
       expect([ended, closed].map(outcome)).toEqual([
         [0, "StepEndedByOwner"],
@@ -68,18 +76,35 @@ const neededDefaultStillRefused = () =>
       yield* openedSession(layout)
       withoutLedgerDir(layout)
       const launch = yield* cli(layout, ["implement", "--waive"])
-      rmSync(`${layout.state}/target-binding.json`, { recursive: false, force: false })
+      rmSync(`${layout.state}/target-binding.json`, {
+        recursive: false,
+        force: false,
+      })
       const unbound = yield* cli(layout, ["session", "close", "--abandoned"])
       expect([launch, unbound].map(outcome)).toEqual([
         [1, "ConfigUndecodable"],
         [1, "ConfigUndecodable"],
       ])
-      expect(launch.err.join("\n")).toContain("ledgerDir is not set and HOME is unset")
+      expect(launch.err.join("\n")).toContain(
+        "ledgerDir is not set and HOME is unset",
+      )
     }),
   )
 
 describe("the owner's exits with no ledgerDir configured and HOME unset", () => {
-  it.effect("session close --abandoned runs on the recorded binding's ledger", abandonedWithoutHome, endToEndMillis)
-  it.live("step-ended and close --interrupted close an interrupted attempt", interruptedWithoutHome, endToEndMillis)
-  it.effect("a launch, or an exit with no binding, still needs the default and fails", neededDefaultStillRefused, endToEndMillis)
+  it.effect(
+    "session close --abandoned runs on the recorded binding's ledger",
+    abandonedWithoutHome,
+    endToEndMillis,
+  )
+  it.live(
+    "step-ended and close --interrupted close an interrupted attempt",
+    interruptedWithoutHome,
+    endToEndMillis,
+  )
+  it.effect(
+    "a launch, or an exit with no binding, still needs the default and fails",
+    neededDefaultStillRefused,
+    endToEndMillis,
+  )
 })

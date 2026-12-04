@@ -14,23 +14,42 @@ import { Roles } from "../../src/domain/roles.ts"
 import { backUp } from "../../src/program/back-up.ts"
 import { overrule } from "../../src/program/rulings.ts"
 import { status } from "../../src/program/status.ts"
-import { afterFindings, corrected, draftPathOf, eventsWhere, reviewed } from "./handoff-steps.ts"
-import { type Harness, repositoryHarnessMillis, withHarness } from "./session-harness.ts"
+import {
+  afterFindings,
+  corrected,
+  draftPathOf,
+  eventsWhere,
+  reviewed,
+} from "./handoff-steps.ts"
+import {
+  type Harness,
+  repositoryHarnessMillis,
+  withHarness,
+} from "./session-harness.ts"
 import { refusedFor } from "./session-steps.ts"
 
 /** The reviews the log intends, in order. */
 const reviewsOf = (harness: Harness) =>
-  Effect.map(eventsWhere(harness, Schema.is(Intended)), Arr.filter((intent) => intent.step.role === Roles.Reviewer))
+  Effect.map(
+    eventsWhere(harness, Schema.is(Intended)),
+    Arr.filter((intent) => intent.step.role === Roles.Reviewer),
+  )
 
 const twoReviews = (harness: Harness) =>
   Effect.gen(function* () {
     yield* afterFindings(harness)
     const draftPath = yield* draftPathOf(harness)
-    const firstOp = (yield* Effect.fromOption(Arr.get(yield* reviewsOf(harness), 0))).opId
-    expect(readFileSync(draftPath, "utf8")).toContain(`## ${firstOp}:F1 (major)`)
+    const firstOp = (yield* Effect.fromOption(
+      Arr.get(yield* reviewsOf(harness), 0),
+    )).opId
+    expect(readFileSync(draftPath, "utf8")).toContain(
+      `## ${firstOp}:F1 (major)`,
+    )
     yield* corrected(harness)
     yield* reviewed(harness)
-    const second = (yield* Effect.fromOption(Arr.get(yield* reviewsOf(harness), 1))).opId
+    const second = (yield* Effect.fromOption(
+      Arr.get(yield* reviewsOf(harness), 1),
+    )).opId
     expect(second).not.toBe(firstOp)
     expect(readFileSync(draftPath, "utf8")).toContain(`## ${second}:F1 (major)`)
     expect(readFileSync(draftPath, "utf8")).not.toContain(`${firstOp}:`)
@@ -38,10 +57,20 @@ const twoReviews = (harness: Harness) =>
       { qualifiedId: `${second}:F1`, severity: "major", overruled: false },
     ])
     const note = "Not a defect."
-    yield* refusedFor(harness, overrule(harness.context, { findingId: "F1", note, reviewOpId: Option.some(firstOp) }), [
-      "ReviewNotAwaited",
-    ])
-    const overruled = yield* overrule(harness.context, { findingId: "F1", note, reviewOpId: Option.some(second) })
+    yield* refusedFor(
+      harness,
+      overrule(harness.context, {
+        findingId: "F1",
+        note,
+        reviewOpId: Option.some(firstOp),
+      }),
+      ["ReviewNotAwaited"],
+    )
+    const overruled = yield* overrule(harness.context, {
+      findingId: "F1",
+      note,
+      reviewOpId: Option.some(second),
+    })
     expect(overruled).toMatchObject({ reviewOpId: second, findingId: "F1" })
     expect((yield* status(harness.status)).awaitedFindings).toEqual([
       { qualifiedId: `${second}:F1`, severity: "major", overruled: true },
@@ -52,7 +81,9 @@ const twoReviews = (harness: Harness) =>
       note: "Back to the first review.",
       attest: true,
     })
-    expect(readFileSync(draftPath, "utf8")).toContain(`## ${firstOp}:F1 (major)`)
+    expect(readFileSync(draftPath, "utf8")).toContain(
+      `## ${firstOp}:F1 (major)`,
+    )
     expect(readFileSync(draftPath, "utf8")).not.toContain(`${second}:`)
     expect((yield* status(harness.status)).awaitedFindings).toEqual([
       { qualifiedId: `${firstOp}:F1`, severity: "major", overruled: false },
@@ -60,6 +91,9 @@ const twoReviews = (harness: Harness) =>
   })
 
 describe("qualified finding ids over a real repository", () => {
-  it.effect("draft, status and overrule name each finding by its review", () =>
-    withHarness({ repository: true }, twoReviews), repositoryHarnessMillis)
+  it.effect(
+    "draft, status and overrule name each finding by its review",
+    () => withHarness({ repository: true }, twoReviews),
+    repositoryHarnessMillis,
+  )
 })

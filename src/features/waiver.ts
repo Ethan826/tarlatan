@@ -8,15 +8,22 @@
 // its grant at its estimate.
 import { Array as Arr, Option, Record, Schema } from "effect"
 import { type Client, Clients } from "../domain/clients.ts"
-import { Intended, type ProjectEvent, Waived, WaiverExpired } from "../domain/events.ts"
+import {
+  Intended,
+  type ProjectEvent,
+  Waived,
+  WaiverExpired,
+} from "../domain/events.ts"
 import type { ArmedWaivers } from "../domain/session-state.ts"
 import { type Hold, Quota } from "../domain/holds.ts"
 import type { WaiverId } from "../domain/ids.ts"
 
 /** Whether `event` ends waiver `waiverId`: uses it or expires it. */
-const ends = (waiverId: WaiverId) => (event: ProjectEvent): boolean =>
-  (Schema.is(Intended)(event) && Option.contains(event.waiverId, waiverId)) ||
-  (Schema.is(WaiverExpired)(event) && event.waiverId === waiverId)
+const ends =
+  (waiverId: WaiverId) =>
+  (event: ProjectEvent): boolean =>
+    (Schema.is(Intended)(event) && Option.contains(event.waiverId, waiverId)) ||
+    (Schema.is(WaiverExpired)(event) && event.waiverId === waiverId)
 
 /**
  * The waiver armed for `provider`, if any: the latest `Waived` of that
@@ -28,10 +35,14 @@ export const armedWaiver = (
   provider: Client,
 ): Option.Option<WaiverId> =>
   Option.flatMap(
-    Arr.findLastIndex(events, (event) => Schema.is(Waived)(event) && event.provider === provider),
+    Arr.findLastIndex(
+      events,
+      (event) => Schema.is(Waived)(event) && event.provider === provider,
+    ),
     (index) =>
       Option.flatMap(Arr.get(events, index), (waived) =>
-        Schema.is(Waived)(waived) && !Arr.some(Arr.drop(events, index + 1), ends(waived.waiverId))
+        Schema.is(Waived)(waived) &&
+        !Arr.some(Arr.drop(events, index + 1), ends(waived.waiverId))
           ? Option.some(waived.waiverId)
           : Option.none(),
       ),
@@ -46,13 +57,24 @@ export const waiveAccepted = (
   events: ReadonlyArray<ProjectEvent>,
   provider: Client,
 ): boolean =>
-  Arr.some(holds, (hold) => Schema.is(Quota)(hold) && hold.provider === provider) &&
-  Arr.every(Record.values(Clients), (client) => Option.isNone(armedWaiver(events, client)))
+  Arr.some(
+    holds,
+    (hold) => Schema.is(Quota)(hold) && hold.provider === provider,
+  ) &&
+  Arr.every(Record.values(Clients), (client) =>
+    Option.isNone(armedWaiver(events, client)),
+  )
 
 /**
  * The armed waivers an attempt expires (design "Waivers"; review item
  * B15): every waiver in `armed` except `used`, the one the attempt's
  * `Intended` names. A refused attempt uses none, so it expires them all.
  */
-export const unusedWaivers = (armed: ArmedWaivers, used: Option.Option<WaiverId>): ReadonlyArray<WaiverId> =>
-  Arr.filter(Arr.getSomes(Record.values(armed)), (waiverId) => !Option.contains(used, waiverId))
+export const unusedWaivers = (
+  armed: ArmedWaivers,
+  used: Option.Option<WaiverId>,
+): ReadonlyArray<WaiverId> =>
+  Arr.filter(
+    Arr.getSomes(Record.values(armed)),
+    (waiverId) => !Option.contains(used, waiverId),
+  )

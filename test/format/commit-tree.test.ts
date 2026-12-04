@@ -19,8 +19,12 @@ describe("decodeCommitTree", () => {
   })
 
   it("refuses a first line that is not the tree, a bad tree id, and output with no line", () => {
-    expect(Result.isFailure(decodeCommitTree(`parent ${parent}\ntree ${tree}\n`))).toBe(true)
-    expect(Result.isFailure(decodeCommitTree(`tree xyz\nparent ${parent}\n`))).toBe(true)
+    expect(
+      Result.isFailure(decodeCommitTree(`parent ${parent}\ntree ${tree}\n`)),
+    ).toBe(true)
+    expect(
+      Result.isFailure(decodeCommitTree(`tree xyz\nparent ${parent}\n`)),
+    ).toBe(true)
     expect(Result.isFailure(decodeCommitTree(`tree ${tree} \n`))).toBe(true)
     expect(Result.isFailure(decodeCommitTree(`tree ${tree}`))).toBe(true)
     expect(Result.isFailure(decodeCommitTree(""))).toBe(true)

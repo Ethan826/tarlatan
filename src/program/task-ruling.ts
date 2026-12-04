@@ -24,7 +24,12 @@ import { AddTaskRuling, Sha256 } from "../domain/session.ts"
 import type { SettledFinding } from "../domain/task-rulings.ts"
 import { foldSession } from "../features/session.ts"
 import { settledRecorded } from "../features/task-review-check.ts"
-import { nextTaskRulingId, settledIds, supersedesAllowed, taskRulingsOfPath } from "../features/task-rulings.ts"
+import {
+  nextTaskRulingId,
+  settledIds,
+  supersedesAllowed,
+  taskRulingsOfPath,
+} from "../features/task-rulings.ts"
 import { inspectPath } from "../runtime/file-presence.ts"
 import { openProjectLog } from "../runtime/project-log.ts"
 import { tryLock } from "../runtime/project-lock.ts"
@@ -39,7 +44,10 @@ import { taskFileOf } from "./task-review.ts"
 
 /** What `task ruling add` runs over: the log, the lock and the task path's inspection, and nothing else. */
 export interface TaskRulingContext {
-  readonly capabilities: Pick<SessionCapabilities, "log" | "lock" | "inspectPath">
+  readonly capabilities: Pick<
+    SessionCapabilities,
+    "log" | "lock" | "inspectPath"
+  >
 }
 
 /** The owner's words for `task ruling add`, as the CLI parsed them. */
@@ -66,17 +74,32 @@ export interface TaskRulingOptions {
  * `TaskRulingSupersededAlready` for `--supersedes`, and with
  * `TaskFindingNotRecorded` for `--settles`; each appends nothing.
  */
-export const addTaskRuling = (context: TaskRulingContext, options: TaskRulingOptions) =>
+export const addTaskRuling = (
+  context: TaskRulingContext,
+  options: TaskRulingOptions,
+) =>
   Effect.scoped(
     Effect.gen(function* () {
       const { capabilities } = context
       yield* capabilities.lock
       const read = yield* readLog(capabilities.log)
-      yield* requireAllowed(new AddTaskRuling(), foldSession(read.events).state, ownerChecks(false, []))
-      const task = yield* taskFileOf(capabilities.inspectPath, options.taskFile, Option.none())
+      yield* requireAllowed(
+        new AddTaskRuling(),
+        foldSession(read.events).state,
+        ownerChecks(false, []),
+      )
+      const task = yield* taskFileOf(
+        capabilities.inspectPath,
+        options.taskFile,
+        Option.none(),
+      )
       const rulings = taskRulingsOfPath(read.events, task.path)
-      yield* Effect.fromResult(supersedesAllowed(rulings, task.path, options.supersedes))
-      yield* Effect.fromResult(settledRecorded(read.events, task.path, options.settles))
+      yield* Effect.fromResult(
+        supersedesAllowed(rulings, task.path, options.supersedes),
+      )
+      yield* Effect.fromResult(
+        settledRecorded(read.events, task.path, options.settles),
+      )
       const added = new TaskRulingAdded({
         rulingId: nextTaskRulingId(rulings),
         taskPath: task.path,
@@ -106,7 +129,11 @@ export const productionAddTaskRuling = (
   options: TaskRulingOptions,
 ): Effect.Effect<TaskRulingAdded, unknown, Scope.Scope> =>
   Effect.gen(function* () {
-    const { config } = yield* settledTarget(comparedOnly, configPath, environment)
+    const { config } = yield* settledTarget(
+      comparedOnly,
+      configPath,
+      environment,
+    )
     const stateDir = yield* preparedStoreDirectory(config.stateDir)
     const context: TaskRulingContext = {
       capabilities: {
@@ -124,4 +151,5 @@ export const productionAddTaskRuling = (
  * binding and makes no directory, since the command acts on no target:
  * it only appends to the project log.
  */
-const comparedOnly: TargetPolicy = (_stateDir, configured) => Effect.succeed(configured)
+const comparedOnly: TargetPolicy = (_stateDir, configured) =>
+  Effect.succeed(configured)

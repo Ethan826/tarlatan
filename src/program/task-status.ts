@@ -14,8 +14,17 @@
 import { Array as Arr, Effect, Option } from "effect"
 import type { ProjectLog, RecordedFile } from "../domain/events.ts"
 import { Sha256 } from "../domain/session.ts"
-import { TaskFileAbsent, type TaskFileNow, TaskFilePresent } from "../domain/task-review.ts"
-import { reviewsOfPath, taskReviewFiles, taskReviewsIn, taskStatus } from "../features/task-review.ts"
+import {
+  TaskFileAbsent,
+  type TaskFileNow,
+  TaskFilePresent,
+} from "../domain/task-review.ts"
+import {
+  reviewsOfPath,
+  taskReviewFiles,
+  taskReviewsIn,
+  taskStatus,
+} from "../features/task-review.ts"
 import type { InspectPath } from "../runtime/file-presence.ts"
 import type { ReadRegularFile } from "../runtime/regular-file-read.ts"
 import { sha256Of } from "../runtime/state-files.ts"
@@ -47,12 +56,19 @@ export const taskStatusOf = (context: TaskStatusContext, taskFile: string) =>
     const read = yield* readLog(context.capabilities.log)
     const now = Option.match(inspected.bytes, {
       onNone: (): TaskFileNow => new TaskFileAbsent(),
-      onSome: (bytes): TaskFileNow => new TaskFilePresent({ sha256: Sha256.make(sha256Of(bytes)) }),
+      onSome: (bytes): TaskFileNow =>
+        new TaskFilePresent({ sha256: Sha256.make(sha256Of(bytes)) }),
     })
     const ofPath = reviewsOfPath(taskReviewsIn(read.events), inspected.path)
     const judge = (file: RecordedFile) =>
-      Effect.map(regularIntact(context.capabilities.readRegularFile, file), (intact): JudgedFile => ({ file, intact }))
-    const judged = yield* Effect.forEach(Arr.flatMap(ofPath, taskReviewFiles), judge)
+      Effect.map(
+        regularIntact(context.capabilities.readRegularFile, file),
+        (intact): JudgedFile => ({ file, intact }),
+      )
+    const judged = yield* Effect.forEach(
+      Arr.flatMap(ofPath, taskReviewFiles),
+      judge,
+    )
     return taskStatus(read.events, inspected.path, now, intactIn(judged))
   })
 
@@ -64,9 +80,16 @@ export const taskStatusOf = (context: TaskStatusContext, taskFile: string) =>
 const regularIntact = (readRegular: ReadRegularFile, file: RecordedFile) =>
   Effect.match(readRegular(file.path), {
     onFailure: () => false,
-    onSuccess: (bytes) => Option.exists(bytes, (found) => sha256Of(found) === file.sha256),
+    onSuccess: (bytes) =>
+      Option.exists(bytes, (found) => sha256Of(found) === file.sha256),
   })
 
 /** Whether `file` was judged intact: the same path with the same recorded digest. */
 const intactIn = (judged: ReadonlyArray<JudgedFile>) => (file: RecordedFile) =>
-  Arr.some(judged, (each) => each.intact && each.file.path === file.path && each.file.sha256 === file.sha256)
+  Arr.some(
+    judged,
+    (each) =>
+      each.intact &&
+      each.file.path === file.path &&
+      each.file.sha256 === file.sha256,
+  )

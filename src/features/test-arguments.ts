@@ -6,11 +6,24 @@
 // the refusal of the client's own scratch area are decided here too.
 // None of this is a boundary: the agent can still put any code in a file
 // a pattern allows (design, "Threat model").
-import { Array as Arr, Option, Predicate, Record, Result, String, pipe } from "effect"
+import {
+  Array as Arr,
+  Option,
+  Predicate,
+  Record,
+  Result,
+  String,
+  pipe,
+} from "effect"
 import picomatch from "picomatch"
 import { beginsWithIgnoringCase } from "../domain/path-containment.ts"
 import { testPatternOptions } from "../domain/test-commands.ts"
-import { TestRefusalReasons, TestRefused, type TestCommandSpec, type TestRun } from "../domain/test-runs.ts"
+import {
+  TestRefusalReasons,
+  TestRefused,
+  type TestCommandSpec,
+  type TestRun,
+} from "../domain/test-runs.ts"
 
 /** A process environment: variable names to values. */
 export type Environment = Record.ReadonlyRecord<string, string>
@@ -41,7 +54,11 @@ const flagMark = "-"
 const runtimeSwitchPrefixes: ReadonlyArray<string> = ["NODE_", "BUN_"]
 
 /** The variables that name the temporary directory; each names the run's directory (A9, ruling 12). */
-const temporaryDirectoryVariables: ReadonlyArray<string> = ["TMPDIR", "TMP", "TEMP"]
+const temporaryDirectoryVariables: ReadonlyArray<string> = [
+  "TMPDIR",
+  "TMP",
+  "TEMP",
+]
 
 /**
  * The client's default writable area on macOS (probe 1): the agent can
@@ -58,7 +75,9 @@ export const clientScratchPrefix = "/private/tmp/claude-"
  * path that begins with `-` is refused as `extra-flag`, before the launch
  * file is read; no name is `no-arguments`.
  */
-export const checkEntryArguments = (words: ReadonlyArray<string>): Result.Result<EntryArguments, TestRefused> =>
+export const checkEntryArguments = (
+  words: ReadonlyArray<string>,
+): Result.Result<EntryArguments, TestRefused> =>
   Option.match(Arr.findFirst(Arr.drop(words, 1), isFlag), {
     onSome: (flag) => Result.fail(refused(TestRefusalReasons.ExtraFlag, flag)),
     onNone: () => entryOf(words),
@@ -88,7 +107,9 @@ export const checkTestArguments = (
  * matches nothing rather than throwing, so the check stays total; the
  * launch is refused for it first ({@link uncompilablePattern}).
  */
-export const compileTestPatterns = (patterns: ReadonlyArray<string>): TestPathMatcher => {
+export const compileTestPatterns = (
+  patterns: ReadonlyArray<string>,
+): TestPathMatcher => {
   const matchers = Arr.map(patterns, totalPattern)
   return (path) => Arr.some(matchers, matching(path))
 }
@@ -99,15 +120,17 @@ export const compileTestPatterns = (patterns: ReadonlyArray<string>): TestPathMa
  * F3 of correction 2). Program refuses such a launch as DID NOT START
  * when it reads the launch file, before any argument is checked.
  */
-export const uncompilablePattern = (specs: ReadonlyArray<TestCommandSpec>): Option.Option<string> =>
-  Arr.head(Arr.flatMap(specs, compileFailures))
+export const uncompilablePattern = (
+  specs: ReadonlyArray<TestCommandSpec>,
+): Option.Option<string> => Arr.head(Arr.flatMap(specs, compileFailures))
 
 /**
  * Whether `path` is a plain relative path (D1, dogfood-10 ruling 3): one
  * or more components joined by single `/`, each non-empty, not `.` or
  * `..`, and made of `A-Z a-z 0-9 . _ -` only.
  */
-export const isPlainTestPath = (path: string): boolean => Arr.every(String.split(path, "/"), isPlainComponent)
+export const isPlainTestPath = (path: string): boolean =>
+  Arr.every(String.split(path, "/"), isPlainComponent)
 
 /**
  * Why one file may not be passed, if it may not: `leading-dash` for a
@@ -115,7 +138,10 @@ export const isPlainTestPath = (path: string): boolean => Arr.every(String.split
  * first character makes it a flag (F1); then `not-plain-path`; then
  * `no-pattern-match`. A later component may begin with `-`.
  */
-export const testFileRefusal = (matcher: TestPathMatcher, file: string): Option.Option<TestRefused> =>
+export const testFileRefusal = (
+  matcher: TestPathMatcher,
+  file: string,
+): Option.Option<TestRefused> =>
   isFlag(file)
     ? Option.some(refused(TestRefusalReasons.LeadingDash, file))
     : !isPlainTestPath(file)
@@ -138,7 +164,9 @@ export const commandEnvironment = (
 ): Environment => ({
   ...Record.filter(inherited, isInheritable),
   ...added,
-  ...Record.fromEntries(Arr.map(temporaryDirectoryVariables, namingDirectory(runDirectory))),
+  ...Record.fromEntries(
+    Arr.map(temporaryDirectoryVariables, namingDirectory(runDirectory)),
+  ),
 })
 
 /**
@@ -148,26 +176,48 @@ export const commandEnvironment = (
  * paths are real paths, resolved by the caller; the keys name each one's
  * role, such as "the launch file".
  */
-export const clientScratchRole = (realPaths: Environment): Option.Option<string> =>
-  Option.map(Arr.findFirst(Record.toEntries(realPaths), inClientScratch), roleOf)
+export const clientScratchRole = (
+  realPaths: Environment,
+): Option.Option<string> =>
+  Option.map(
+    Arr.findFirst(Record.toEntries(realPaths), inClientScratch),
+    roleOf,
+  )
 
 /** Reads the launch path, the name and the files once no word after the launch path is a flag. */
-const entryOf = (words: ReadonlyArray<string>): Result.Result<EntryArguments, TestRefused> =>
-  Option.match(Option.all({ launchPath: Arr.get(words, 0), name: Arr.get(words, 1) }), {
-    onNone: () => Result.fail(refused(TestRefusalReasons.NoArguments, "")),
-    onSome: (named) => Result.succeed({ ...named, files: Arr.drop(words, firstFileIndex) }),
-  })
+const entryOf = (
+  words: ReadonlyArray<string>,
+): Result.Result<EntryArguments, TestRefused> =>
+  Option.match(
+    Option.all({ launchPath: Arr.get(words, 0), name: Arr.get(words, 1) }),
+    {
+      onNone: () => Result.fail(refused(TestRefusalReasons.NoArguments, "")),
+      onSome: (named) =>
+        Result.succeed({ ...named, files: Arr.drop(words, firstFileIndex) }),
+    },
+  )
 
 /** Checks the count of files, then each file, for the chosen command. */
-const checkFiles = (spec: TestCommandSpec, files: ReadonlyArray<string>): Result.Result<TestRun, TestRefused> =>
+const checkFiles = (
+  spec: TestCommandSpec,
+  files: ReadonlyArray<string>,
+): Result.Result<TestRun, TestRefused> =>
   Arr.isReadonlyArrayEmpty(files)
     ? Result.fail(refused(TestRefusalReasons.NoFiles, ""))
     : Arr.length(files) > spec.maxFiles
-      ? Result.fail(refused(TestRefusalReasons.TooManyFiles, firstBeyond(files, spec.maxFiles)))
+      ? Result.fail(
+          refused(
+            TestRefusalReasons.TooManyFiles,
+            firstBeyond(files, spec.maxFiles),
+          ),
+        )
       : eachFile(spec, files)
 
 /** The run, or the first file's refusal against the command's patterns. */
-const eachFile = (spec: TestCommandSpec, files: ReadonlyArray<string>): Result.Result<TestRun, TestRefused> => {
+const eachFile = (
+  spec: TestCommandSpec,
+  files: ReadonlyArray<string>,
+): Result.Result<TestRun, TestRefused> => {
   const matcher = compileTestPatterns(spec.files)
   const refusalOf = (file: string) => testFileRefusal(matcher, file)
   return Option.match(Arr.head(Arr.getSomes(Arr.map(files, refusalOf))), {
@@ -181,20 +231,25 @@ const firstBeyond = (files: ReadonlyArray<string>, limit: number): string =>
   Option.getOrElse(Arr.get(files, limit), () => "")
 
 /** A refusal for `reason` concerning `argument`. */
-const refused = (reason: TestRefused["reason"], argument: string) => new TestRefused({ reason, argument })
+const refused = (reason: TestRefused["reason"], argument: string) =>
+  new TestRefused({ reason, argument })
 
 /** Whether a word is a flag: its first character is `-`. */
-const isFlag = (word: string): boolean => pipe(word, String.startsWith(flagMark))
+const isFlag = (word: string): boolean =>
+  pipe(word, String.startsWith(flagMark))
 
 /** Whether a command is named `name`. */
 const hasName = (name: string) => (spec: TestCommandSpec) => spec.name === name
 
 /** One pattern, compiled with Domain's `testPatternOptions`; the error picomatch throws when it cannot. */
-const compiledPattern = (pattern: string): Result.Result<TestPathMatcher, unknown> =>
+const compiledPattern = (
+  pattern: string,
+): Result.Result<TestPathMatcher, unknown> =>
   Result.try(() => picomatch(pattern, testPatternOptions))
 
 /** One pattern's matcher, or one that matches nothing when the pattern cannot be compiled. */
-const totalPattern = (pattern: string): TestPathMatcher => Result.getOrElse(compiledPattern(pattern), () => matchesNothing)
+const totalPattern = (pattern: string): TestPathMatcher =>
+  Result.getOrElse(compiledPattern(pattern), () => matchesNothing)
 
 /** The matcher of a pattern that cannot be compiled: no path matches it. */
 const matchesNothing: TestPathMatcher = () => false
@@ -207,11 +262,17 @@ const compileFailures = (spec: TestCommandSpec): ReadonlyArray<string> =>
 const compileFailure =
   (name: string) =>
   (pattern: string): Option.Option<string> =>
-    Option.map(Result.getFailure(compiledPattern(pattern)), (cause) => `a file pattern of ${name} cannot be compiled (${messageOf(cause)})`)
+    Option.map(
+      Result.getFailure(compiledPattern(pattern)),
+      (cause) =>
+        `a file pattern of ${name} cannot be compiled (${messageOf(cause)})`,
+    )
 
 /** A thrown value's message, or a stand-in when it carries none. */
 const messageOf = (cause: unknown): string =>
-  Predicate.hasProperty(cause, "message") && Predicate.isString(cause.message) ? cause.message : "unknown error"
+  Predicate.hasProperty(cause, "message") && Predicate.isString(cause.message)
+    ? cause.message
+    : "unknown error"
 
 /** Whether one component of a path is plain (D1). */
 const isPlainComponent = (component: string): boolean =>
@@ -241,4 +302,5 @@ const roleOf = ([role]: readonly [string, string]): string => role
 const matching = (path: string) => (matches: TestPathMatcher) => matches(path)
 
 /** Whether `name` begins with `prefix`. */
-const beginsWith = (name: string) => (prefix: string) => pipe(name, String.startsWith(prefix))
+const beginsWith = (name: string) => (prefix: string) =>
+  pipe(name, String.startsWith(prefix))

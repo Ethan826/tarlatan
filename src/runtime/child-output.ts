@@ -11,7 +11,16 @@
 // start (Bun may emit `close` after `error`; the later event is ignored).
 // Nothing here sends a signal. This module imports no process module: the
 // child is typed by the members read here.
-import { Bytes, Data, Effect, MutableList, MutableRef, Option, Predicate, Result } from "effect"
+import {
+  Bytes,
+  Data,
+  Effect,
+  MutableList,
+  MutableRef,
+  Option,
+  Predicate,
+  Result,
+} from "effect"
 import { TextDecoder } from "node:util"
 
 /** A child's piped stdout or stderr, as far as this module reads it. */
@@ -29,13 +38,21 @@ export interface DrainableChild {
   readonly stdout: ChildPipe
   readonly stderr: ChildPipe
   /** Emitted when the child could not be started. */
-  on(event: "error", listener: (error: { readonly message: string }) => void): unknown
+  on(
+    event: "error",
+    listener: (error: { readonly message: string }) => void,
+  ): unknown
   /** Emitted after the child ended and both pipes closed: the exit code, or null and the signal's name. */
-  on(event: "close", listener: (code: number | null, signal: string | null) => void): unknown
+  on(
+    event: "close",
+    listener: (code: number | null, signal: string | null) => void,
+  ): unknown
 }
 
 /** The child could not be started, such as ENOENT for the program or the directory. */
-export class ChildNotStarted extends Data.TaggedError("ChildNotStarted")<{ readonly reason: string }> {}
+export class ChildNotStarted extends Data.TaggedError("ChildNotStarted")<{
+  readonly reason: string
+}> {}
 
 /** What one pipe delivered: the bytes kept, in order, and how many arrived in all. */
 export interface PipeOutput {
@@ -88,7 +105,10 @@ const unknownReason = "unknown error"
  * UTF-8 with U+FFFD, as `execFile`'s "utf8" encoding did, and with
  * `ignoreBOM`, which keeps a leading byte order mark.
  */
-const lenientDecoder = new TextDecoder("utf-8", { fatal: false, ignoreBOM: true })
+const lenientDecoder = new TextDecoder("utf-8", {
+  fatal: false,
+  ignoreBOM: true,
+})
 
 /**
  * Starts the child `start` returns, attaching every handler in the same
@@ -126,7 +146,8 @@ export const endingOf = (child: DrainedChild) =>
 
 /** Whether more of either pipe arrived than was kept. */
 export const overflowed = (child: DrainedChild) =>
-  child.stdout.received > child.stdout.kept.byteLength || child.stderr.received > child.stderr.kept.byteLength
+  child.stdout.received > child.stdout.kept.byteLength ||
+  child.stderr.received > child.stderr.kept.byteLength
 
 /**
  * The text of bytes read as UTF-8 in one piece, never chunk by chunk, so
@@ -150,7 +171,9 @@ const pipeSink = (): PipeSink => ({
  * chunk until `close`.
  */
 const keptPart = (chunk: Uint8Array, room: number) =>
-  chunk.byteLength <= room ? chunk : new Uint8Array(chunk.subarray(0, Math.max(room, 0)))
+  chunk.byteLength <= room
+    ? chunk
+    : new Uint8Array(chunk.subarray(0, Math.max(room, 0)))
 
 /** The `data` handler of one pipe: counts every chunk and keeps what the bound allows. */
 const collect = (sink: PipeSink, keep: KeptBytes) => (chunk: Uint8Array) => {
@@ -181,7 +204,11 @@ const resumeOnce = (resume: (outcome: DrainOutcome) => void) => {
 }
 
 /** Attaches the pipe readers and the `error` and `close` handlers to a just-started child. */
-const drainInto = (child: DrainableChild, keep: KeptBytes, once: (outcome: DrainOutcome) => void) => {
+const drainInto = (
+  child: DrainableChild,
+  keep: KeptBytes,
+  once: (outcome: DrainOutcome) => void,
+) => {
   const stdout = pipeSink()
   const stderr = pipeSink()
   child.stdout.on("data", collect(stdout, keep))
@@ -197,11 +224,20 @@ const drainInto = (child: DrainableChild, keep: KeptBytes, once: (outcome: Drain
 /** The start failure for a `start` that threw, with the thrown value's message. */
 const notStarted = (cause: unknown) =>
   new ChildNotStarted({
-    reason: Predicate.hasProperty(cause, "message") && Predicate.isString(cause.message) ? cause.message : unknownReason,
+    reason:
+      Predicate.hasProperty(cause, "message") &&
+      Predicate.isString(cause.message)
+        ? cause.message
+        : unknownReason,
   })
 
 /** The finished child as `close` reported it. */
-const drained = (code: number | null, signal: string | null, stdout: PipeSink, stderr: PipeSink): DrainedChild => ({
+const drained = (
+  code: number | null,
+  signal: string | null,
+  stdout: PipeSink,
+  stderr: PipeSink,
+): DrainedChild => ({
   code: Option.fromNullishOr(code),
   signal: Option.fromNullishOr(signal),
   stdout: outputOf(stdout),

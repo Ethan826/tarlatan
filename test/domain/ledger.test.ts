@@ -30,8 +30,18 @@ const rows = [
     observedAt: 1_500,
     source: "claudeRateLimitEvent",
   },
-  { _tag: "Retirement", provider: Clients.Claude, window: Windows.FiveHour, throughSeq: 7 },
-  { _tag: "Reserve", provider: Clients.Claude, window: Windows.Weekly, reservePercent: 40 },
+  {
+    _tag: "Retirement",
+    provider: Clients.Claude,
+    window: Windows.FiveHour,
+    throughSeq: 7,
+  },
+  {
+    _tag: "Reserve",
+    provider: Clients.Claude,
+    window: Windows.Weekly,
+    reservePercent: 40,
+  },
 ] as const
 
 describe("LedgerRow", () => {
@@ -44,12 +54,21 @@ describe("LedgerRow", () => {
 
   it("rejects a charge with negative points and an unknown cancel cause", () => {
     expect(
-      Result.isFailure(decode({ ...rows[1], points: [{ window: Windows.FiveHour, points: -1 }] })),
+      Result.isFailure(
+        decode({
+          ...rows[1],
+          points: [{ window: Windows.FiveHour, points: -1 }],
+        }),
+      ),
     ).toBe(true)
-    expect(Result.isFailure(decode({ ...rows[2], cause: "timeout" }))).toBe(true)
+    expect(Result.isFailure(decode({ ...rows[2], cause: "timeout" }))).toBe(
+      true,
+    )
   })
 
   it("names every row kind once", () => {
-    expect(new Set(Object.values(LedgerRowKinds)).size).toBe(Object.keys(LedgerRowKinds).length)
+    expect(new Set(Object.values(LedgerRowKinds)).size).toBe(
+      Object.keys(LedgerRowKinds).length,
+    )
   })
 })

@@ -14,7 +14,12 @@ import {
 } from "../../src/domain/events.ts"
 import type { Finding } from "../../src/domain/findings.ts"
 import { OpId, Revision, TaskRulingId } from "../../src/domain/ids.ts"
-import { ChangesRequested, type StepOutcome, Success, Unclassified } from "../../src/domain/outcomes.ts"
+import {
+  ChangesRequested,
+  type StepOutcome,
+  Success,
+  Unclassified,
+} from "../../src/domain/outcomes.ts"
 import { Sha256 } from "../../src/domain/session.ts"
 
 /** The task path most tests use, and the same file named in another letter case. */
@@ -36,7 +41,12 @@ export const headB = Revision.make("2".repeat(40))
 const fileDigest = Sha256.make("e".repeat(64))
 
 /** A finding with id `id`. */
-export const finding = (id: string): Finding => ({ id, severity: "major", file: Option.none(), summary: `About ${id}.` })
+export const finding = (id: string): Finding => ({
+  id,
+  severity: "major",
+  file: Option.none(),
+  summary: `About ${id}.`,
+})
 
 /** What one task review of the fixtures is. */
 export interface ReviewSpec {
@@ -47,7 +57,12 @@ export interface ReviewSpec {
 }
 
 /** Task review `op`'s intent. */
-export const intent = ({ op, path = taskPath, digest = digestA, head = headA }: ReviewSpec) =>
+export const intent = ({
+  op,
+  path = taskPath,
+  digest = digestA,
+  head = headA,
+}: ReviewSpec) =>
   new TaskReviewIntended({
     opId: OpId.make(op),
     taskPath: path,
@@ -61,7 +76,11 @@ export const intent = ({ op, path = taskPath, digest = digestA, head = headA }: 
   })
 
 /** Task review `op`'s record with `outcome` and `findings` (none for no decoded findings). */
-export const record = (op: string, outcome: StepOutcome, findings: Option.Option<ReadonlyArray<string>>) =>
+export const record = (
+  op: string,
+  outcome: StepOutcome,
+  findings: Option.Option<ReadonlyArray<string>>,
+) =>
   new TaskReviewRecorded({
     opId: OpId.make(op),
     outcome,
@@ -69,8 +88,14 @@ export const record = (op: string, outcome: StepOutcome, findings: Option.Option
     rollout: new RolloutMissing({ reason: "none" }),
     files: {
       raw: { path: `/state/task-review.${op}.raw.jsonl`, sha256: fileDigest },
-      handoff: { path: `/state/task-review.${op}.handoff.md`, sha256: fileDigest },
-      lastMessage: { path: `/state/task-review.${op}.last-message.txt`, sha256: fileDigest },
+      handoff: {
+        path: `/state/task-review.${op}.handoff.md`,
+        sha256: fileDigest,
+      },
+      lastMessage: {
+        path: `/state/task-review.${op}.last-message.txt`,
+        sha256: fileDigest,
+      },
       draft: Option.none(),
     },
   })
@@ -82,10 +107,16 @@ export const changes = (spec: ReviewSpec, ids: ReadonlyArray<string>) => [
 ]
 
 /** A complete clean review: its intent then its record with no findings. */
-export const clean = (spec: ReviewSpec) => [intent(spec), record(spec.op, new Success(), Option.some([]))]
+export const clean = (spec: ReviewSpec) => [
+  intent(spec),
+  record(spec.op, new Success(), Option.some([])),
+]
 
 /** A complete unusable review: `Unclassified` with no findings. */
-export const unclassified = (spec: ReviewSpec) => [intent(spec), record(spec.op, new Unclassified(), Option.none())]
+export const unclassified = (spec: ReviewSpec) => [
+  intent(spec),
+  record(spec.op, new Unclassified(), Option.none()),
+]
 
 /** What one task ruling of the fixtures is. */
 export interface RulingSpec {
@@ -98,12 +129,21 @@ export interface RulingSpec {
 }
 
 /** Task ruling `T<id>`. */
-export const ruling = ({ id, path = taskPath, digest = digestA, supersedes, settles = [], text }: RulingSpec) =>
+export const ruling = ({
+  id,
+  path = taskPath,
+  digest = digestA,
+  supersedes,
+  settles = [],
+  text,
+}: RulingSpec) =>
   new TaskRulingAdded({
     rulingId: TaskRulingId.make(`T${String(id)}`),
     taskPath: path,
     taskSha256: digest,
     text: text ?? `Ruling ${String(id)}.`,
-    supersedes: Option.map(Option.fromNullishOr(supersedes), (n) => TaskRulingId.make(`T${String(n)}`)),
+    supersedes: Option.map(Option.fromNullishOr(supersedes), (n) =>
+      TaskRulingId.make(`T${String(n)}`),
+    ),
     settles,
   })

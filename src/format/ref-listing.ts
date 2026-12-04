@@ -22,9 +22,12 @@ const lineEnd = "\n"
 const fieldSeparator = "\0"
 
 /** A listing that does not decode, with the reason. */
-export class RefListingUndecodable extends Schema.TaggedError<RefListingUndecodable>()("RefListingUndecodable", {
-  reason: Schema.String,
-}) {}
+export class RefListingUndecodable extends Schema.TaggedError<RefListingUndecodable>()(
+  "RefListingUndecodable",
+  {
+    reason: Schema.String,
+  },
+) {}
 
 /** One line's two fields: the name and the object id it holds. */
 const RefLine = Schema.Tuple([KeptRef, Revision])
@@ -32,7 +35,8 @@ const RefLine = Schema.Tuple([KeptRef, Revision])
 const decodeLines = Schema.decodeUnknownResult(Schema.Array(RefLine))
 
 /** The named ref of one decoded line. */
-const namedOf = ([ref, object]: typeof RefLine.Type): NamedRef => new NamedRef({ ref, object })
+const namedOf = ([ref, object]: typeof RefLine.Type): NamedRef =>
+  new NamedRef({ ref, object })
 
 /**
  * Decodes `for-each-ref`'s stdout into its refs, in git's order (sorted
@@ -41,10 +45,25 @@ const namedOf = ([ref, object]: typeof RefLine.Type): NamedRef => new NamedRef({
  * does not end in a newline or a line is not a kept ref's name and an
  * object id.
  */
-export const decodeRefListing = (output: string): Result.Result<ReadonlyArray<NamedRef>, RefListingUndecodable> =>
+export const decodeRefListing = (
+  output: string,
+): Result.Result<ReadonlyArray<NamedRef>, RefListingUndecodable> =>
   String.isEmpty(output) || String.endsWith(lineEnd)(output)
-    ? Result.mapBoth(decodeLines(Arr.map(Arr.dropRight(String.split(output, lineEnd), 1), String.split(fieldSeparator))), {
-        onFailure: (issue) => new RefListingUndecodable({ reason: issue.message }),
-        onSuccess: Arr.map(namedOf),
-      })
-    : Result.fail(new RefListingUndecodable({ reason: "the output does not end in a newline" }))
+    ? Result.mapBoth(
+        decodeLines(
+          Arr.map(
+            Arr.dropRight(String.split(output, lineEnd), 1),
+            String.split(fieldSeparator),
+          ),
+        ),
+        {
+          onFailure: (issue) =>
+            new RefListingUndecodable({ reason: issue.message }),
+          onSuccess: Arr.map(namedOf),
+        },
+      )
+    : Result.fail(
+        new RefListingUndecodable({
+          reason: "the output does not end in a newline",
+        }),
+      )

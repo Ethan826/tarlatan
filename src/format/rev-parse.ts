@@ -4,9 +4,22 @@
 // newline survives (owner's correction to ruling 4 on B11a). Each value is
 // read by its own `rev-parse`, so no value is split from another at a
 // newline.
-import { Array as Arr, Option, Result, Schema, SchemaTransformation, String } from "effect"
+import {
+  Array as Arr,
+  Option,
+  Result,
+  Schema,
+  SchemaTransformation,
+  String,
+} from "effect"
 import { Revision } from "../domain/ids.ts"
-import { GitText, IdentityNoRepository, IdentityPrinted, type IdentityRun, IdentityUnread } from "../domain/worktree.ts"
+import {
+  GitText,
+  IdentityNoRepository,
+  IdentityPrinted,
+  type IdentityRun,
+  IdentityUnread,
+} from "../domain/worktree.ts"
 
 /** The newline git prints after each value. */
 const lineEnd = "\n"
@@ -26,7 +39,13 @@ const addLineEnd = (value: string): string => `${value}${lineEnd}`
 /** One output line: text ending in a newline, decoded to the text before it. */
 const lineOf = <Value>(value: Schema.Codec<Value, string>) =>
   Schema.String.check(Schema.isEndingWith(lineEnd)).pipe(
-    Schema.decodeTo(value, SchemaTransformation.transform({ decode: dropLineEnd, encode: addLineEnd })),
+    Schema.decodeTo(
+      value,
+      SchemaTransformation.transform({
+        decode: dropLineEnd,
+        encode: addLineEnd,
+      }),
+    ),
   )
 
 const decodeLine = Schema.decodeUnknownResult(lineOf(GitText))
@@ -38,16 +57,18 @@ const decodeRevisionLine = Schema.decodeUnknownResult(lineOf(Revision))
  * the text before the one trailing newline, which must be non-empty.
  * Fails when there is no trailing newline or nothing before it.
  */
-export const decodeRevParseLine = (text: string): Result.Result<string, Schema.SchemaError> =>
-  decodeLine(text)
+export const decodeRevParseLine = (
+  text: string,
+): Result.Result<string, Schema.SchemaError> => decodeLine(text)
 
 /**
  * Decodes one absolute path from `rev-parse`, such as `--show-toplevel` or
  * `--absolute-git-dir`: as {@link decodeRevParseLine}, and the value must
  * start with `/`.
  */
-export const decodeRevParsePath = (text: string): Result.Result<string, Schema.SchemaError> =>
-  decodePathLine(text)
+export const decodeRevParsePath = (
+  text: string,
+): Result.Result<string, Schema.SchemaError> => decodePathLine(text)
 
 /**
  * Decodes `rev-parse HEAD` in the owner's checkout as a {@link Revision}
@@ -55,8 +76,9 @@ export const decodeRevParsePath = (text: string): Result.Result<string, Schema.S
  * Fails when there is no trailing newline or the text before it is not
  * an object id.
  */
-export const decodeRevParseRevision = (text: string): Result.Result<Revision, Schema.SchemaError> =>
-  decodeRevisionLine(text)
+export const decodeRevParseRevision = (
+  text: string,
+): Result.Result<Revision, Schema.SchemaError> => decodeRevisionLine(text)
 
 /** The exit code of a `rev-parse` that printed its value. */
 const successExit = 0
@@ -89,11 +111,17 @@ export const decodeIdentityRun = (run: {
   readonly stderr: string
 }): Result.Result<IdentityRun, Schema.SchemaError> =>
   run.exitCode === successExit
-    ? Result.map(decodePathLine(run.stdout), (path) => new IdentityPrinted({ path }))
+    ? Result.map(
+        decodePathLine(run.stdout),
+        (path) => new IdentityPrinted({ path }),
+      )
     : Result.succeed(exitedRun(run))
 
 /** A non-zero identity run: git's report of no repository, or a read it could not complete. */
-const exitedRun = (run: { readonly exitCode: number; readonly stderr: string }): IdentityRun =>
+const exitedRun = (run: {
+  readonly exitCode: number
+  readonly stderr: string
+}): IdentityRun =>
   Option.exists(lastLine(run.stderr), String.startsWith(noRepositoryDiagnostic))
     ? new IdentityNoRepository({ exitCode: run.exitCode, stderr: run.stderr })
     : new IdentityUnread({ exitCode: run.exitCode, stderr: run.stderr })
@@ -105,4 +133,9 @@ const exitedRun = (run: { readonly exitCode: number; readonly stderr: string }):
  * as one.
  */
 const lastLine = (stderr: string): Option.Option<string> =>
-  Arr.last(String.split(String.endsWith(lineEnd)(stderr) ? dropLineEnd(stderr) : stderr, lineEnd))
+  Arr.last(
+    String.split(
+      String.endsWith(lineEnd)(stderr) ? dropLineEnd(stderr) : stderr,
+      lineEnd,
+    ),
+  )

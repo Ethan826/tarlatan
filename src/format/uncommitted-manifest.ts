@@ -22,7 +22,10 @@ export interface UntrackedEntry {
  * with `diffSha256`, the lowercase hexadecimal SHA-256, and `untracked`, a
  * list of `[path, content]` pairs in the order given.
  */
-export const uncommittedManifest = (diffSha256: string, untracked: ReadonlyArray<UntrackedEntry>): string =>
+export const uncommittedManifest = (
+  diffSha256: string,
+  untracked: ReadonlyArray<UntrackedEntry>,
+): string =>
   Formatter.formatJson({ diffSha256, untracked: Arr.map(untracked, pairOf) })
 
 /** One untracked entry as its `[path, content]` pair. */

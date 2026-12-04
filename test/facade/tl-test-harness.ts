@@ -15,7 +15,16 @@
 import { type Subprocess, spawn } from "bun"
 import { Duration, Effect } from "effect"
 import { spawnSync } from "node:child_process"
-import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, realpathSync, writeFileSync } from "node:fs"
+import {
+  closeSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  openSync,
+  readFileSync,
+  realpathSync,
+  writeFileSync,
+} from "node:fs"
 import { tmpdir } from "node:os"
 import type { TestCommandSpec } from "../../src/domain/test-runs.ts"
 
@@ -26,13 +35,19 @@ export const runBoundMillis = 60_000
 export const hardKill = "SIGKILL"
 
 /** `tl-test`'s entry, by its real path. */
-export const tlTestScript = realpathSync(`${import.meta.dirname}/../../src/facade/tl-test.ts`)
+export const tlTestScript = realpathSync(
+  `${import.meta.dirname}/../../src/facade/tl-test.ts`,
+)
 
 /** What `node -p` prints for a candidate: Node's version, or "bun" for Bun's stand-in. */
 const runtimeOf = (path: string): string => {
-  const result = spawnSync(path, ["-p", "typeof Bun === 'undefined' ? process.versions.node : 'bun'"], {
-    encoding: "utf8",
-  })
+  const result = spawnSync(
+    path,
+    ["-p", "typeof Bun === 'undefined' ? process.versions.node : 'bun'"],
+    {
+      encoding: "utf8",
+    },
+  )
   return result.status === 0 ? result.stdout.trim() : "bun"
 }
 
@@ -67,7 +82,9 @@ export interface Fixture {
 }
 
 /** The one test command most fixtures configure: plain `node` on one `t/*.test.mjs` file. */
-export const unitCommand = (overrides: Partial<TestCommandSpec> = {}): TestCommandSpec => ({
+export const unitCommand = (
+  overrides: Partial<TestCommandSpec> = {},
+): TestCommandSpec => ({
   name: "unit",
   command: [node.path],
   files: ["t/*.test.mjs"],
@@ -107,7 +124,11 @@ export const makeFixture = (
   Object.entries(files).forEach(([path, text]) => {
     writeUnder(fixture.worktree, path, text)
   })
-  writeLaunch(fixture.launch, { worktree: fixture.worktree, tmpDir: fixture.tmpDir, testCommands: commands })
+  writeLaunch(fixture.launch, {
+    worktree: fixture.worktree,
+    tmpDir: fixture.tmpDir,
+    testCommands: commands,
+  })
   return fixture
 }
 
@@ -141,7 +162,10 @@ export const linesOf = (text: string): ReadonlyArray<string> => {
 export const runTlTest = (
   fixture: Fixture,
   args: ReadonlyArray<string>,
-  options: { readonly cwd?: string; readonly env?: Readonly<Record<string, string>> } = {},
+  options: {
+    readonly cwd?: string
+    readonly env?: Readonly<Record<string, string>>
+  } = {},
 ): Finished =>
   runBounded(
     [tlTestScript, fixture.launch, ...args],
@@ -157,7 +181,10 @@ export const runTlTest = (
  */
 export const runBounded = (
   args: ReadonlyArray<string>,
-  where: { readonly cwd: string; readonly env: Readonly<Record<string, string>> },
+  where: {
+    readonly cwd: string
+    readonly env: Readonly<Record<string, string>>
+  },
   boundMillis: number,
 ): Finished & { readonly signal: string | null } => {
   const started = Date.now()
@@ -209,7 +236,11 @@ export const startTlTest = (fixture: Fixture, args: ReadonlyArray<string>) =>
     }),
     (started) =>
       Effect.sync(() => {
-        if (started.child.exitCode === null && started.child.signalCode === null) started.child.kill("SIGKILL")
+        if (
+          started.child.exitCode === null &&
+          started.child.signalCode === null
+        )
+          started.child.kill("SIGKILL")
       }),
   )
 
@@ -217,7 +248,10 @@ export const startTlTest = (fixture: Fixture, args: ReadonlyArray<string>) =>
 export const finished = (started: Started) =>
   Effect.map(
     Effect.timeout(
-      Effect.tryPromise({ try: () => started.child.exited, catch: () => "tl-test did not exit" as const }),
+      Effect.tryPromise({
+        try: () => started.child.exited,
+        catch: () => "tl-test did not exit" as const,
+      }),
       Duration.millis(runBoundMillis),
     ),
     (): Finished => {

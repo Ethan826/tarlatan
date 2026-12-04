@@ -10,7 +10,11 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option } from "effect"
 import { GitCommandFailed } from "../../src/domain/worktree.ts"
-import { readGitChild, readGitChildBytes, undecodableOutput } from "../../src/runtime/git-child.ts"
+import {
+  readGitChild,
+  readGitChildBytes,
+  undecodableOutput,
+} from "../../src/runtime/git-child.ts"
 import { startGit, startGitBytes } from "../../src/runtime/git.ts"
 import { binWith, loudMillis, withTemporaryDirectory } from "./loud-child.ts"
 import { type Played, scriptedChild } from "./scripted-child.ts"
@@ -25,8 +29,14 @@ const rawChunks: ReadonlyArray<Played> = [
 ]
 
 const bytesKept = Effect.gen(function* () {
-  const output = yield* readGitChildBytes(["diff"], () => scriptedChild(rawChunks))
-  expect(output).toEqual({ exitCode: 0, stdout: Uint8Array.from([0x41, 0xe2, 0x82, 0xac, 0xff]), stderr: "€" })
+  const output = yield* readGitChildBytes(["diff"], () =>
+    scriptedChild(rawChunks),
+  )
+  expect(output).toEqual({
+    exitCode: 0,
+    stdout: Uint8Array.from([0x41, 0xe2, 0x82, 0xac, 0xff]),
+    stderr: "€",
+  })
 })
 
 const nonZeroKeepsStdout = Effect.gen(function* () {
@@ -36,7 +46,11 @@ const nonZeroKeepsStdout = Effect.gen(function* () {
     ["close", 1, null],
   ]
   const output = yield* readGitChildBytes(["diff"], () => scriptedChild(chunks))
-  expect(output).toEqual({ exitCode: 1, stdout: Uint8Array.from([0xe9, 0x0a]), stderr: "no" })
+  expect(output).toEqual({
+    exitCode: 1,
+    stdout: Uint8Array.from([0xe9, 0x0a]),
+    stderr: "no",
+  })
 })
 
 /** A child whose stderr holds 0xFF and which exits 3. */
@@ -47,7 +61,9 @@ const undecodableStderr: ReadonlyArray<Played> = [
 ]
 
 /** A child that could not start. */
-const notStarted: ReadonlyArray<Played> = [["error", { message: "spawn git ENOENT" }]]
+const notStarted: ReadonlyArray<Played> = [
+  ["error", { message: "spawn git ENOENT" }],
+]
 
 /** A child that SIGTERM ended after it printed a diagnostic. */
 const signaled: ReadonlyArray<Played> = [
@@ -70,9 +86,21 @@ const failures = (events: ReadonlyArray<Played>) =>
 
 const sameFailures = Effect.gen(function* () {
   const expected = [
-    new GitCommandFailed({ args: ["diff"], exitCode: Option.some(3), stderr: undecodableOutput }),
-    new GitCommandFailed({ args: ["diff"], exitCode: Option.none(), stderr: "spawn git ENOENT" }),
-    new GitCommandFailed({ args: ["diff"], exitCode: Option.none(), stderr: "git was ended by SIGTERM\nbye" }),
+    new GitCommandFailed({
+      args: ["diff"],
+      exitCode: Option.some(3),
+      stderr: undecodableOutput,
+    }),
+    new GitCommandFailed({
+      args: ["diff"],
+      exitCode: Option.none(),
+      stderr: "spawn git ENOENT",
+    }),
+    new GitCommandFailed({
+      args: ["diff"],
+      exitCode: Option.none(),
+      stderr: "git was ended by SIGTERM\nbye",
+    }),
     new GitCommandFailed({
       args: ["diff"],
       exitCode: Option.none(),
@@ -86,26 +114,57 @@ const sameFailures = Effect.gen(function* () {
 })
 
 describe("the raw git output adapter", () => {
-  it.effect("returns stdout byte for byte and decodes stderr whole across chunks", () => bytesKept)
-  it.effect("returns the stdout and the exit code of a non-zero exit", () => nonZeroKeepsStdout)
-  it.effect("fails exactly as the text adapter does for bad stderr, no start and a signal", () => sameFailures)
+  it.effect(
+    "returns stdout byte for byte and decodes stderr whole across chunks",
+    () => bytesKept,
+  )
+  it.effect(
+    "returns the stdout and the exit code of a non-zero exit",
+    () => nonZeroKeepsStdout,
+  )
+  it.effect(
+    "fails exactly as the text adapter does for bad stderr, no start and a signal",
+    () => sameFailures,
+  )
 })
 
 /** A `git` script that prints the bytes "caf", 0xE9 and a newline, then exits 1. */
-const latinGit = (dir: string) => binWith(dir, "git", "#!/bin/sh\nprintf 'caf\\351\\n'\nexit 1\n")
+const latinGit = (dir: string) =>
+  binWith(dir, "git", "#!/bin/sh\nprintf 'caf\\351\\n'\nexit 1\n")
 
 const realStart = (dir: string) =>
   Effect.gen(function* () {
     const bin = latinGit(dir)
-    const output = yield* startGitBytes({ cwd: dir, args: ["diff"], env: { PATH: bin } })
-    expect(output).toEqual({ exitCode: 1, stdout: Uint8Array.from([0x63, 0x61, 0x66, 0xe9, 0x0a]), stderr: "" })
-    const text = yield* Effect.flip(startGit({ cwd: dir, args: ["diff"], env: { PATH: bin } }))
-    expect(text).toEqual(new GitCommandFailed({ args: ["diff"], exitCode: Option.some(1), stderr: undecodableOutput }))
+    const output = yield* startGitBytes({
+      cwd: dir,
+      args: ["diff"],
+      env: { PATH: bin },
+    })
+    expect(output).toEqual({
+      exitCode: 1,
+      stdout: Uint8Array.from([0x63, 0x61, 0x66, 0xe9, 0x0a]),
+      stderr: "",
+    })
+    const text = yield* Effect.flip(
+      startGit({ cwd: dir, args: ["diff"], env: { PATH: bin } }),
+    )
+    expect(text).toEqual(
+      new GitCommandFailed({
+        args: ["diff"],
+        exitCode: Option.some(1),
+        stderr: undecodableOutput,
+      }),
+    )
     const missing = { cwd: `${dir}/absent`, args: ["diff"], env: { PATH: bin } }
-    expect(yield* Effect.flip(startGitBytes(missing))).toEqual(yield* Effect.flip(startGit(missing)))
+    expect(yield* Effect.flip(startGitBytes(missing))).toEqual(
+      yield* Effect.flip(startGit(missing)),
+    )
   })
 
 describe("startGitBytes", () => {
-  it.effect("starts git as startGit does and returns stdout that is not UTF-8 as bytes", () =>
-    withTemporaryDirectory(realStart), loudMillis)
+  it.effect(
+    "starts git as startGit does and returns stdout that is not UTF-8 as bytes",
+    () => withTemporaryDirectory(realStart),
+    loudMillis,
+  )
 })

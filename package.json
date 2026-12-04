@@ -11,7 +11,9 @@
     "diagram": "bun -e 'import { renderOnion } from \"./docs/diagrams/onion.ts\"; await Bun.write(\"docs/diagrams/onion.svg\", renderOnion())'",
     "test": "bun --bun vitest run",
     "docs": "typedoc && cp -R web/. site/",
-    "verify": "bun run docs && bun run check && bun run test"
+    "verify": "bun run docs && bun run check && bun run test",
+    "format": "prettier --write 'src/**/*.ts' 'test/**/*.ts'",
+    "format:check": "prettier --check 'src/**/*.ts' 'test/**/*.ts'"
   },
   "dependencies": {
     "effect": "4.1.4",
@@ -23,6 +25,7 @@
     "@types/picomatch": "4.0.3",
     "eslint": "9.39.2",
     "eslint-plugin-functional": "9.0.4",
+    "prettier": "3.10.1",
     "typedoc": "0.28.20",
     "typescript": "5.9.3",
     "typescript-eslint": "8.54.0",

@@ -47,7 +47,12 @@ export const realWorktree = (dir: string) =>
       path: yield* git(path, "rev-parse", "--show-toplevel"),
       branch,
       gitDir: yield* git(path, "rev-parse", "--absolute-git-dir"),
-      commonDir: yield* git(path, "rev-parse", "--path-format=absolute", "--git-common-dir"),
+      commonDir: yield* git(
+        path,
+        "rev-parse",
+        "--path-format=absolute",
+        "--git-common-dir",
+      ),
       base,
     })
     return { worktree, base } satisfies RecordedSetting

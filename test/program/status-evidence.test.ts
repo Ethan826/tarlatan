@@ -27,7 +27,10 @@ const descendantOnly =
 /** The harness's context with `listing` as the process listing. */
 const listing = (harness: Harness, text: string) => ({
   ...harness.status,
-  capabilities: { ...harness.status.capabilities, readProcesses: () => Effect.succeed(text) },
+  capabilities: {
+    ...harness.status.capabilities,
+    readProcesses: () => Effect.succeed(text),
+  },
 })
 
 const finishedLeaderWithDescendant = (harness: Harness) =>
@@ -56,15 +59,24 @@ const spawnedBeforeBatchL = (harness: Harness) =>
   Effect.gen(function* () {
     yield* opened(harness)
     harness.inject.appendFails = Option.some((events) =>
-      events.some(Schema.is(Launched)) ? Option.some(new ProjectLogError({ reason: "crash" })) : Option.none(),
+      events.some(Schema.is(Launched))
+        ? Option.some(new ProjectLogError({ reason: "crash" }))
+        : Option.none(),
     )
     yield* Effect.exit(implement(harness.context, { waive: false }))
     expect(harness.client.launches).toHaveLength(1)
     const intent = yield* firstIntent(harness)
     const report = yield* status(harness.status)
-    expect(report.incomplete).toEqual([{ opId: intent.opId, grantId: intent.grantId }])
+    expect(report.incomplete).toEqual([
+      { opId: intent.opId, grantId: intent.grantId },
+    ])
     expect(report.launches).toMatchObject([
-      { opId: intent.opId, finished: false, launched: Option.none(), evidence: { _tag: "LaunchUnknown" } },
+      {
+        opId: intent.opId,
+        finished: false,
+        launched: Option.none(),
+        evidence: { _tag: "LaunchUnknown" },
+      },
     ])
   })
 
@@ -74,18 +86,24 @@ const showsCoverage = (harness: Harness) =>
   })
 
 describe("status evidence", () => {
-  it.effect("lists a finished leader's group when a descendant outlives it", () =>
-    withHarness({}, finishedLeaderWithDescendant),
+  it.effect(
+    "lists a finished leader's group when a descendant outlives it",
+    () => withHarness({}, finishedLeaderWithDescendant),
   )
-  it.effect("shows an Intended without Launched as unknown, possibly running", () =>
-    withHarness({}, spawnedBeforeBatchL),
+  it.effect(
+    "shows an Intended without Launched as unknown, possibly running",
+    () => withHarness({}, spawnedBeforeBatchL),
   )
-  it.effect("keeps the reused-id, escaped-descendant and unrecorded-launch caveats", () =>
-    Effect.sync(() => {
-      expect(evidenceCaveat).toMatch(/reusing the id/)
-      expect(evidenceCaveat).toMatch(/left the group is not listed/)
-      expect(evidenceCaveat).toMatch(/spawned before its launch is recorded/)
-    }),
+  it.effect(
+    "keeps the reused-id, escaped-descendant and unrecorded-launch caveats",
+    () =>
+      Effect.sync(() => {
+        expect(evidenceCaveat).toMatch(/reusing the id/)
+        expect(evidenceCaveat).toMatch(/left the group is not listed/)
+        expect(evidenceCaveat).toMatch(/spawned before its launch is recorded/)
+      }),
   )
-  it.effect("states the snapshot coverage, as review briefs do", () => withHarness({}, showsCoverage))
+  it.effect("states the snapshot coverage, as review briefs do", () =>
+    withHarness({}, showsCoverage),
+  )
 })

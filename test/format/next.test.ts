@@ -22,12 +22,21 @@ import { Array as Arr, Effect, Option, Schema, String as Str } from "effect"
 import { readFileSync } from "node:fs"
 import { TextDecoder, TextEncoder } from "node:util"
 import { OpId, TrancheId } from "../../src/domain/ids.ts"
-import { JudgedCommand, NextAllowed, NextStateMissing, NextSummary } from "../../src/domain/next.ts"
+import {
+  JudgedCommand,
+  NextAllowed,
+  NextStateMissing,
+  NextSummary,
+} from "../../src/domain/next.ts"
 import { Success } from "../../src/domain/outcomes.ts"
 import { reversiblyPrintable } from "../../src/domain/printable.ts"
 import { Roles } from "../../src/domain/roles.ts"
 import { Overrule, SessionId } from "../../src/domain/session.ts"
-import { NextReportJson, renderNext, unprintableMark } from "../../src/format/next.ts"
+import {
+  NextReportJson,
+  renderNext,
+  unprintableMark,
+} from "../../src/format/next.ts"
 import { shellArguments } from "../program/shell-arguments.ts"
 
 const escape = "\u{1b}"
@@ -48,7 +57,15 @@ const severity = `${escape}[31mmajor${escape}[0m`
 const handoff = `/state/hand${lineSeparator}off${rightToLeftOverride}\\x.md`
 
 /** Every finding id of the review, in the order recorded. */
-const findingIds = [brokenId, lookalikeId, escapeLookalikeId, quotedId, surrogateId, replacementId, plainId]
+const findingIds = [
+  brokenId,
+  lookalikeId,
+  escapeLookalikeId,
+  quotedId,
+  surrogateId,
+  replacementId,
+  plainId,
+]
 
 /** `overrule` of finding `findingId` of the review, judged allowed. */
 const overruleLine = (findingId: string) =>
@@ -59,8 +76,16 @@ const overruleLine = (findingId: string) =>
 
 const summary = new NextSummary({
   state: "AwaitingHandoff",
-  session: Option.some({ sessionId: SessionId.make("s-1"), tranche: TrancheId.make("t-1") }),
-  lastAttempt: Option.some({ role: Roles.Reviewer, opId: reviewOp, outcome: new Success(), usable: true }),
+  session: Option.some({
+    sessionId: SessionId.make("s-1"),
+    tranche: TrancheId.make("t-1"),
+  }),
+  lastAttempt: Option.some({
+    role: Roles.Reviewer,
+    opId: reviewOp,
+    outcome: new Success(),
+    usable: true,
+  }),
   rounds: Option.some({ used: 0, limit: 2, remaining: 2 }),
   awaitedReview: Option.some({
     opId: reviewOp,
@@ -77,8 +102,9 @@ const summary = new NextSummary({
 
 /** Whether `text` holds none of the characters the renderer must escape. */
 const holdsNoUnsafe = (text: string) =>
-  !Arr.some([escape, lineSeparator, rightToLeftOverride, "\r", loneSurrogate], (character) =>
-    Str.includes(character)(text),
+  !Arr.some(
+    [escape, lineSeparator, rightToLeftOverride, "\r", loneSurrogate],
+    (character) => Str.includes(character)(text),
   )
 
 /** The pattern of one escape in the printed text: a doubled backslash, or a code point in braces. */
@@ -95,16 +121,21 @@ const offeredPrefix = "overrule op-4:"
 
 /** The `overrule` arguments the text offers: the word of each `overrule` line naming the review. */
 const offeredArguments = (text: string): ReadonlyArray<string> =>
-  Arr.map(Arr.filter(Str.split(text, "\n"), Str.startsWith(offeredPrefix)), (line) =>
-    line.slice("overrule ".length, line.lastIndexOf(": ")),
+  Arr.map(
+    Arr.filter(Str.split(text, "\n"), Str.startsWith(offeredPrefix)),
+    (line) => line.slice("overrule ".length, line.lastIndexOf(": ")),
   )
 
 const utf8 = new TextEncoder()
 
 /** The awaited review's qualified ids in `report`, none for a missing state or no review. */
-const qualifiedIdsOf = (report: NextSummary | NextStateMissing): ReadonlyArray<string> =>
+const qualifiedIdsOf = (
+  report: NextSummary | NextStateMissing,
+): ReadonlyArray<string> =>
   Schema.is(NextSummary)(report)
-    ? Arr.flatMap(Option.toArray(report.awaitedReview), (review) => Arr.map(review.findings, (finding) => finding.qualifiedId))
+    ? Arr.flatMap(Option.toArray(report.awaitedReview), (review) =>
+        Arr.map(review.findings, (finding) => finding.qualifiedId),
+      )
     : []
 
 /** The highest ASCII code point. */
@@ -112,10 +143,14 @@ const asciiMax = 0x7f
 
 /** The characters of `source` beyond ASCII, which a raw unsafe character in a test's source would be (R4). */
 const beyondAscii = (source: string): ReadonlyArray<string> =>
-  Arr.filter(Array.from(source), (character) => (character.codePointAt(0) ?? 0) > asciiMax)
+  Arr.filter(
+    Array.from(source),
+    (character) => (character.codePointAt(0) ?? 0) > asciiMax,
+  )
 
 /** UTF-8 bytes read back as text, refusing any byte sequence that is not UTF-8. */
-const fromUtf8 = (bytes: Uint8Array): string => new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes)
+const fromUtf8 = (bytes: Uint8Array): string =>
+  new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes)
 
 describe("renderNext with unsafe characters in the values", () => {
   it("prints each as its code point, one item per line, no escape", () => {
@@ -149,12 +184,18 @@ describe("renderNext with unsafe characters in the values", () => {
   it("offers as an overrule argument only an id made of A-Z a-z 0-9 . _ -", () => {
     const offered = offeredArguments(renderNext(summary))
     expect(offered).toEqual(["op-4:F2"])
-    expect(Arr.every(offered, (word) => /^[A-Za-z0-9._-]+:[A-Za-z0-9._-]+$/u.test(word))).toBe(true)
+    expect(
+      Arr.every(offered, (word) =>
+        /^[A-Za-z0-9._-]+:[A-Za-z0-9._-]+$/u.test(word),
+      ),
+    ).toBe(true)
   })
 
-  it("offers a word a shell passes on as the one argument, which F\"2\" would not be", () => {
+  it('offers a word a shell passes on as the one argument, which F"2" would not be', () => {
     const offered = offeredArguments(renderNext(summary))
-    expect(Arr.map(offered, shellArguments)).toEqual(Arr.map(offered, (word) => [word]))
+    expect(Arr.map(offered, shellArguments)).toEqual(
+      Arr.map(offered, (word) => [word]),
+    )
     expect(shellArguments(`op-4:${quotedId}`)).toEqual(["op-4:F2"])
   })
 
@@ -169,7 +210,9 @@ describe("renderNext with unsafe characters in the values", () => {
   it("prints the lone surrogate and U+FFFD differently as UTF-8 bytes, which their raw text would not", () => {
     const bytes = (text: string) => Array.from(utf8.encode(text))
     expect(bytes(surrogateId)).toEqual(bytes(replacementId))
-    expect(bytes(reversiblyPrintable(surrogateId))).not.toEqual(bytes(reversiblyPrintable(replacementId)))
+    expect(bytes(reversiblyPrintable(surrogateId))).not.toEqual(
+      bytes(reversiblyPrintable(replacementId)),
+    )
     const text = renderNext(summary)
     expect(fromUtf8(utf8.encode(text))).toBe(text)
   })
@@ -180,11 +223,18 @@ describe("renderNext with unsafe characters in the values", () => {
       `${import.meta.dirname}/../program/next-unprintable.test.ts`,
       `${import.meta.dirname}/../features/next.test.ts`,
     ]
-    expect(Arr.map(sources, (path) => beyondAscii(readFileSync(path, "utf8")))).toEqual([[], [], []])
+    expect(
+      Arr.map(sources, (path) => beyondAscii(readFileSync(path, "utf8"))),
+    ).toEqual([[], [], []])
   })
 
   it("prints a missing state's paths safely", () => {
-    const text = renderNext(new NextStateMissing({ stateDir: `/state${escape}]0;x`, logPath: "/state\n/log.sqlite" }))
+    const text = renderNext(
+      new NextStateMissing({
+        stateDir: `/state${escape}]0;x`,
+        logPath: "/state\n/log.sqlite",
+      }),
+    )
     expect(Str.split(text, "\n")).toEqual([
       "state: missing; no project log at /state\\u{a}/log.sqlite",
       "state directory: /state\\u{1b}]0;x",
@@ -196,13 +246,20 @@ describe("renderNext with unsafe characters in the values", () => {
   it.effect("keeps the original values in --json", () =>
     Effect.gen(function* () {
       const asJson = Schema.fromJsonString(NextReportJson)
-      const stringAsJson = Schema.encodeEffect(Schema.fromJsonString(Schema.String))
+      const stringAsJson = Schema.encodeEffect(
+        Schema.fromJsonString(Schema.String),
+      )
       const text = yield* Schema.encodeEffect(asJson)(summary)
       expect(yield* Schema.decodeUnknownEffect(asJson)(text)).toEqual(summary)
       expect(text).toContain(`"severity":${yield* stringAsJson(severity)}`)
       expect(text).toContain(`"findingId":${yield* stringAsJson(brokenId)}`)
-      const decodedThroughUtf8 = yield* Schema.decodeUnknownEffect(asJson)(fromUtf8(utf8.encode(text)))
+      const decodedThroughUtf8 = yield* Schema.decodeUnknownEffect(asJson)(
+        fromUtf8(utf8.encode(text)),
+      )
       expect(decodedThroughUtf8).toEqual(summary)
-      expect(qualifiedIdsOf(decodedThroughUtf8)).toEqual(Arr.map(findingIds, (id) => `${reviewOp}:${id}`))
-    }))
+      expect(qualifiedIdsOf(decodedThroughUtf8)).toEqual(
+        Arr.map(findingIds, (id) => `${reviewOp}:${id}`),
+      )
+    }),
+  )
 })

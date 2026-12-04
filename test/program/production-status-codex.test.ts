@@ -7,7 +7,10 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Schema } from "effect"
 import { existsSync, rmSync, writeFileSync } from "node:fs"
-import { codexHomePaths, codexLoginCommand } from "../../src/program/codex-home.ts"
+import {
+  codexHomePaths,
+  codexLoginCommand,
+} from "../../src/program/codex-home.ts"
 import { expectedLoginLine } from "./codex-home-fixtures.ts"
 import {
   endToEndMillis,
@@ -26,13 +29,19 @@ const Shown = Schema.Struct({
     path: Schema.String,
     reasons: Schema.optional(Schema.Array(Schema.String)),
   }),
-  codexLogin: Schema.Struct({ _tag: Schema.String, path: Schema.String, command: Schema.optional(Schema.String) }),
+  codexLogin: Schema.Struct({
+    _tag: Schema.String,
+    path: Schema.String,
+    command: Schema.optional(Schema.String),
+  }),
 })
 
 /** Runs `status` and decodes what it printed. */
 const shownStatus = (layout: Layout) =>
   Effect.flatMap(succeeded(layout, ["status"]), (run) =>
-    Schema.decodeUnknownEffect(Schema.fromJsonString(Shown))(Arr.join(run.out, "\n")),
+    Schema.decodeUnknownEffect(Schema.fromJsonString(Shown))(
+      Arr.join(run.out, "\n"),
+    ),
   )
 
 const homeAndLoginShown = () =>
@@ -42,8 +51,14 @@ const homeAndLoginShown = () =>
       yield* openedSession(layout)
       const before = treeOf(layout.state)
       const shown = yield* shownStatus(layout)
-      expect(shown.codexHome).toEqual({ _tag: "CodexHomeUsable", path: paths.root })
-      expect(shown.codexLogin).toEqual({ _tag: "CodexLoginPresent", path: paths.login })
+      expect(shown.codexHome).toEqual({
+        _tag: "CodexHomeUsable",
+        path: paths.root,
+      })
+      expect(shown.codexLogin).toEqual({
+        _tag: "CodexLoginPresent",
+        path: paths.login,
+      })
       expect(treeOf(layout.state)).toEqual(before)
     }),
   )
@@ -59,9 +74,17 @@ const missingHomeNotMade = () =>
       expect(shown.codexHome).toEqual({
         _tag: "CodexHomeRefused",
         path: paths.root,
-        reasons: ["codex-home is missing", "home/ is missing", "codex/ is missing"],
+        reasons: [
+          "codex-home is missing",
+          "home/ is missing",
+          "codex/ is missing",
+        ],
       })
-      expect(shown.codexLogin).toEqual({ _tag: "CodexLoginMissing", path: paths.login, command: codexLoginCommand(paths) })
+      expect(shown.codexLogin).toEqual({
+        _tag: "CodexLoginMissing",
+        path: paths.login,
+        command: codexLoginCommand(paths),
+      })
       expect(shown.codexLogin.command).toBe(expectedLoginLine(paths))
     }),
   )
@@ -80,13 +103,28 @@ const contaminatedShown = () =>
         path: paths.root,
         reasons: ["holds codex/config.toml, which the reviewer would load"],
       })
-      expect(shown.codexLogin).toMatchObject({ _tag: "CodexLoginMissing", path: paths.login })
+      expect(shown.codexLogin).toMatchObject({
+        _tag: "CodexLoginMissing",
+        path: paths.login,
+      })
       expect(treeOf(layout.state)).toEqual(before)
     }),
   )
 
 describe("status and the reviewer's Codex home", () => {
-  it.effect("shows a usable home and the login present", homeAndLoginShown, endToEndMillis)
-  it.effect("shows a missing home refused and the login missing with its command, and makes neither", missingHomeNotMade, endToEndMillis)
-  it.effect("shows a contaminated home with its reason and changes nothing", contaminatedShown, endToEndMillis)
+  it.effect(
+    "shows a usable home and the login present",
+    homeAndLoginShown,
+    endToEndMillis,
+  )
+  it.effect(
+    "shows a missing home refused and the login missing with its command, and makes neither",
+    missingHomeNotMade,
+    endToEndMillis,
+  )
+  it.effect(
+    "shows a contaminated home with its reason and changes nothing",
+    contaminatedShown,
+    endToEndMillis,
+  )
 })

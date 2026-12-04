@@ -6,13 +6,35 @@
 // without the model, and the second review's findings 1, 2, 3, 5, 7 and 8
 // are named cases, each with the counterexample its row names.
 import { describe, expect, it } from "@effect/vitest"
-import { Arbitrary, Array as Arr, Effect, Match, MutableHashSet, Option, Record as Rec, Schema } from "effect"
+import {
+  Arbitrary,
+  Array as Arr,
+  Effect,
+  Match,
+  MutableHashSet,
+  Option,
+  Record as Rec,
+  Schema,
+} from "effect"
 import { Clients } from "../../src/domain/clients.ts"
 import { Intended, type ProjectEvent, Waived } from "../../src/domain/events.ts"
 import { type OpId, type Revision, WaiverId } from "../../src/domain/ids.ts"
-import { ChangesRequested, Crashed, Success, Unclassified } from "../../src/domain/outcomes.ts"
+import {
+  ChangesRequested,
+  Crashed,
+  Success,
+  Unclassified,
+} from "../../src/domain/outcomes.ts"
 import { type Role, Roles } from "../../src/domain/roles.ts"
-import { BackUp, CloseKinds, Correct, Implement, Retry, Review, SessionClose } from "../../src/domain/session.ts"
+import {
+  BackUp,
+  CloseKinds,
+  Correct,
+  Implement,
+  Retry,
+  Review,
+  SessionClose,
+} from "../../src/domain/session.ts"
 import {
   AwaitingHandoff,
   OnCurrentLine,
@@ -73,7 +95,13 @@ import {
   modelWithdrawn,
 } from "./session-line-model.ts"
 import { overruled } from "./rulings-fixtures.ts"
-import { finished, intended, opened, opId, rejected } from "./session-fixtures.ts"
+import {
+  finished,
+  intended,
+  opened,
+  opId,
+  rejected,
+} from "./session-fixtures.ts"
 
 /** The open session's line; the test fails when none is open. */
 const lineIn = (log: ReadonlyArray<ProjectEvent>): SessionLine =>
@@ -81,16 +109,21 @@ const lineIn = (log: ReadonlyArray<ProjectEvent>): SessionLine =>
 
 /** The open session's facts; the test fails when none is open. */
 const sessionIn = (log: ReadonlyArray<ProjectEvent>): OpenSession =>
-  Option.getOrElse(openSessionOf(foldSession(log).state), () => expect.unreachable("no open session"))
+  Option.getOrElse(openSessionOf(foldSession(log).state), () =>
+    expect.unreachable("no open session"),
+  )
 
 /** The state the log folds to. */
-const stateIn = (log: ReadonlyArray<ProjectEvent>): SessionState => foldSession(log).state
+const stateIn = (log: ReadonlyArray<ProjectEvent>): SessionState =>
+  foldSession(log).state
 
 /** The attempt the state awaits, if it awaits one. */
-const awaitedIn = (state: SessionState) => (Schema.is(AwaitingHandoff)(state) ? Option.some(state.opId) : Option.none())
+const awaitedIn = (state: SessionState) =>
+  Schema.is(AwaitingHandoff)(state) ? Option.some(state.opId) : Option.none()
 
 /** The attempt the state rejected, if it is `Rejected`. */
-const rejectedIn = (state: SessionState) => (Schema.is(Rejected)(state) ? Option.some(state.fromOpId) : Option.none())
+const rejectedIn = (state: SessionState) =>
+  Schema.is(Rejected)(state) ? Option.some(state.fromOpId) : Option.none()
 
 /** The state's kind, as the model names it, or the tag of a state the model never reaches. */
 const kindOf = (state: SessionState): string =>
@@ -138,7 +171,9 @@ const agreesWithModel = (model: Model) => {
  */
 const retryRestores = (before: Model, after: Model) => {
   const withdrawn = lineIn(after.events).withdrawn
-  expect(comparable(stateIn(after.events), withdrawn, true)).toEqual(comparable(stateIn(before.events), withdrawn, true))
+  expect(comparable(stateIn(after.events), withdrawn, true)).toEqual(
+    comparable(stateIn(before.events), withdrawn, true),
+  )
 }
 
 /**
@@ -146,13 +181,20 @@ const retryRestores = (before: Model, after: Model) => {
  * and the session's facts with the `withdrawn` attempts left out, and the
  * reviewed tree too when `withoutTree`.
  */
-const comparable = (state: SessionState, withdrawn: ReadonlyArray<OpId>, withoutTree: boolean) => ({
+const comparable = (
+  state: SessionState,
+  withdrawn: ReadonlyArray<OpId>,
+  withoutTree: boolean,
+) => ({
   kind: kindOf(state),
   awaited: awaitedIn(state),
   rejected: rejectedIn(state),
   session: Option.map(openSessionOf(state), (session) => ({
     ...session,
-    attempts: Arr.filter(session.attempts, (a) => !Arr.contains(withdrawn, a.intent.opId)),
+    attempts: Arr.filter(
+      session.attempts,
+      (a) => !Arr.contains(withdrawn, a.intent.opId),
+    ),
     reviewedTree: withoutTree ? Option.none() : session.reviewedTree,
   })),
 })
@@ -190,7 +232,11 @@ const mixed = (value: number): number => {
 }
 
 /** The item `roll` lands on when the items take up `weightOf` each, in order; none when they weigh nothing. */
-const pickWeighted = <A>(items: ReadonlyArray<A>, weightOf: (item: A) => number, roll: number): Option.Option<A> => {
+const pickWeighted = <A>(
+  items: ReadonlyArray<A>,
+  weightOf: (item: A) => number,
+  roll: number,
+): Option.Option<A> => {
   const bounds = Arr.drop(
     Arr.scan(items, 0, (total, item) => total + weightOf(item)),
     1,
@@ -213,7 +259,8 @@ const chosen = (model: Model, choice: number): Option.Option<ModelAction> => {
   const roll = mixed(choice + Math.imul(Arr.length(model.events), stepSalt))
   return Option.flatMap(
     pickWeighted(actionGroupsOf(model), (it) => it.weight, roll),
-    (picked) => pickWeighted(picked.actions, (action) => action.weight, mixed(roll)),
+    (picked) =>
+      pickWeighted(picked.actions, (action) => action.weight, mixed(roll)),
   )
 }
 
@@ -224,13 +271,20 @@ const stepFrom = (previous: RunStep, choice: number): RunStep => {
   return {
     before,
     action,
-    model: Option.match(action, { onNone: () => before, onSome: (picked) => picked.apply(before) }),
+    model: Option.match(action, {
+      onNone: () => before,
+      onSome: (picked) => picked.apply(before),
+    }),
   }
 }
 
 /** The steps after each choice, starting from the open session; each choice picks among the model's actions. */
 const run = (choices: ReadonlyArray<number>): ReadonlyArray<RunStep> =>
-  Arr.scan(choices, { before: initialModel, action: Option.none(), model: initialModel }, stepFrom)
+  Arr.scan(
+    choices,
+    { before: initialModel, action: Option.none(), model: initialModel },
+    stepFrom,
+  )
 
 /**
  * A generated retry is one the command can append (task review finding
@@ -244,7 +298,10 @@ const retryAllowed = (step: RunStep) =>
     {
       onNone: () => undefined,
       onSome: (n) => {
-        const checks = { ...good, keptStart: keptStartIn(step.before.events, opId(n)) }
+        const checks = {
+          ...good,
+          keptStart: keptStartIn(step.before.events, opId(n)),
+        }
         expect(decide(new Retry(), step.before.events, checks)).toEqual(ok)
       },
     },
@@ -267,19 +324,29 @@ const backUpAllowed = (step: RunStep) =>
       onSome: (request) => {
         const log = step.before.events
         const kept = keptForTarget(step.before, request.target)
-        const command = new BackUp({ target: request.target, keepCount: request.keepCount })
+        const command = new BackUp({
+          target: request.target,
+          keepCount: request.keepCount,
+        })
         expect(decide(command, log, { ...good, keptTarget: kept })).toEqual(ok)
-        expect(backUpKept(sessionIn(log), request.target, keptSnapshotsIn(log))).toEqual(kept)
+        expect(
+          backUpKept(sessionIn(log), request.target, keptSnapshotsIn(log)),
+        ).toEqual(kept)
       },
     },
   )
 
 /** The command that launches `role`. */
 const launchCommandOf = (role: Role) =>
-  role === Roles.Implementer ? new Implement() : role === Roles.Reviewer ? new Review() : new Correct()
+  role === Roles.Implementer
+    ? new Implement()
+    : role === Roles.Reviewer
+      ? new Review()
+      : new Correct()
 
 /** The events `step`'s action appended. */
-const appendedBy = (step: RunStep) => Arr.drop(step.model.events, Arr.length(step.before.events))
+const appendedBy = (step: RunStep) =>
+  Arr.drop(step.model.events, Arr.length(step.before.events))
 
 /**
  * The checks a launch on `worktree` passes, as Program observes them:
@@ -313,20 +380,41 @@ const launchFaithful = (step: RunStep) => {
 const launchedAsProductionDoes = (step: RunStep, intent: Intended) => {
   const log = step.before.events
   const { role, round } = intent.step
-  expect(Schema.is(Allowed)(decide(launchCommandOf(role), log, launchChecks(step.before.worktree, intent)))).toBe(
-    true,
+  expect(
+    Schema.is(Allowed)(
+      decide(
+        launchCommandOf(role),
+        log,
+        launchChecks(step.before.worktree, intent),
+      ),
+    ),
+  ).toBe(true)
+  expect(launchedTree(step.model.events, intent)).toEqual(
+    Option.some(step.before.worktree),
   )
-  expect(launchedTree(step.model.events, intent)).toEqual(Option.some(step.before.worktree))
   reviewKeptReadOnly(step, intent)
   const counted = sessionIn(log).corrections
-  expect(round).toBe(role === Roles.Implementer ? 0 : role === Roles.Reviewer ? counted : counted + 1)
+  expect(round).toBe(
+    role === Roles.Implementer
+      ? 0
+      : role === Roles.Reviewer
+        ? counted
+        : counted + 1,
+  )
   expect(Option.isSome(intent.waiverId)).toBe(role === Roles.Reviewer)
   expect(foldSession(log).armedWaivers[Clients.Codex]).toEqual(Option.none())
-  expect(foldSession(eventsBefore(step.model.events, intent)).armedWaivers[intent.client]).toEqual(intent.waiverId)
+  expect(
+    foldSession(eventsBefore(step.model.events, intent)).armedWaivers[
+      intent.client
+    ],
+  ).toEqual(intent.waiverId)
 }
 
 /** The tree the attempt `intent` launched kept as its start in `log`, if kept. */
-const launchedTree = (log: ReadonlyArray<ProjectEvent>, intent: Intended): Option.Option<Revision> =>
+const launchedTree = (
+  log: ReadonlyArray<ProjectEvent>,
+  intent: Intended,
+): Option.Option<Revision> =>
   Option.map(keptStartIn(log, intent.opId), (kept) => kept.tree)
 
 /**
@@ -336,18 +424,29 @@ const launchedTree = (log: ReadonlyArray<ProjectEvent>, intent: Intended): Optio
  */
 const reviewKeptReadOnly = (step: RunStep, intent: Intended) =>
   Option.match(
-    Option.filter(keptEndIn(step.model.events, intent.opId), () => intent.step.role === Roles.Reviewer),
+    Option.filter(
+      keptEndIn(step.model.events, intent.opId),
+      () => intent.step.role === Roles.Reviewer,
+    ),
     {
       onNone: () => undefined,
       onSome: (kept) => {
-        expect(Option.some(kept.tree)).toEqual(launchedTree(step.model.events, intent))
+        expect(Option.some(kept.tree)).toEqual(
+          launchedTree(step.model.events, intent),
+        )
       },
     },
   )
 
 /** The events of `log` before `event`. */
 const eventsBefore = (log: ReadonlyArray<ProjectEvent>, event: ProjectEvent) =>
-  Arr.take(log, Option.getOrElse(Arr.findFirstIndex(log, (it) => it === event), () => Arr.length(log)))
+  Arr.take(
+    log,
+    Option.getOrElse(
+      Arr.findFirstIndex(log, (it) => it === event),
+      () => Arr.length(log),
+    ),
+  )
 
 /** The model just before attempt `n` launched: the last with fewer than `n` attempts. */
 const beforeLaunch = (models: ReadonlyArray<Model>, n: number) =>
@@ -366,7 +465,9 @@ const seed = 20261129
 
 /** The generated sequences of choices, each picking one action the model allows. */
 const choicesArbitrary = Arbitrary.array(
-  Arbitrary.schema(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: maxChoice }))),
+  Arbitrary.schema(
+    Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: maxChoice })),
+  ),
   { minLength: minActions, maxLength: maxActions },
 )
 
@@ -382,11 +483,15 @@ const agreesAlong = (steps: ReadonlyArray<RunStep>) => {
       onNone: () => undefined,
       onSome: (retriedEvent) => {
         const n = Option.getOrElse(
-          Arr.findFirstIndex(model.attempts, (a) => opId(a.n) === retriedEvent.endedOpId),
+          Arr.findFirstIndex(
+            model.attempts,
+            (a) => opId(a.n) === retriedEvent.endedOpId,
+          ),
           () => expect.unreachable("withdrawn attempt not in the model"),
         )
-        const before = Option.getOrElse(beforeLaunch(Arr.take(models, index), n + 1), () =>
-          expect.unreachable("no model before the launch"),
+        const before = Option.getOrElse(
+          beforeLaunch(Arr.take(models, index), n + 1),
+          () => expect.unreachable("no model before the launch"),
         )
         retryRestores(before, model)
       },
@@ -396,7 +501,12 @@ const agreesAlong = (steps: ReadonlyArray<RunStep>) => {
 
 /** What the steps' actions cover. */
 const coveredBy = (steps: ReadonlyArray<RunStep>): ReadonlyArray<Covered> =>
-  Arr.flatMap(steps, (step) => Option.match(step.action, { onNone: () => [], onSome: (action) => action.covers }))
+  Arr.flatMap(steps, (step) =>
+    Option.match(step.action, {
+      onNone: () => [],
+      onSome: (action) => action.covers,
+    }),
+  )
 
 /** Checks one generated sequence against the model. */
 const checkedRun = (choices: ReadonlyArray<number>) => {
@@ -416,7 +526,11 @@ const propertyInput = Arbitrary.all({ choices: choicesArbitrary })
  */
 const coverageOfFixedRun = Effect.gen(function* () {
   const covered = MutableHashSet.empty<Covered>()
-  const result = yield* Arbitrary.checkEffect(propertyInput, recordingInto(covered), { runs, seed })
+  const result = yield* Arbitrary.checkEffect(
+    propertyInput,
+    recordingInto(covered),
+    { runs, seed },
+  )
   return { result, covered }
 })
 
@@ -428,7 +542,9 @@ const missingFrom = (covered: MutableHashSet.MutableHashSet<Covered>) =>
 const recordingInto =
   (covered: MutableHashSet.MutableHashSet<Covered>) =>
   ({ choices }: { readonly choices: ReadonlyArray<number> }) => {
-    Arr.forEach(coveredBy(run(choices)), (kind) => MutableHashSet.add(covered, kind))
+    Arr.forEach(coveredBy(run(choices)), (kind) =>
+      MutableHashSet.add(covered, kind),
+    )
     return true
   }
 
@@ -444,26 +560,48 @@ describe("the session line against a reference model", () => {
   // one or a back-up past one would pass without testing them (task
   // review finding F1); this test regenerates the property's sequences
   // itself, so it holds when run alone (finding F5).
-  it.effect("covers, over the property's fixed run, every kind of action in Coverage", () =>
-    Effect.map(coverageOfFixedRun, ({ result, covered }) => {
-      expect(result).toEqual({ _tag: "Passed", runs, discards: 0 })
-      expect(missingFrom(covered)).toEqual([])
-    }),
+  it.effect(
+    "covers, over the property's fixed run, every kind of action in Coverage",
+    () =>
+      Effect.map(coverageOfFixedRun, ({ result, covered }) => {
+        expect(result).toEqual({ _tag: "Passed", runs, discards: 0 })
+        expect(missingFrom(covered)).toEqual([])
+      }),
   )
 })
 
-const implemented = [...openBatch, ...attempt(1, Roles.Implementer, Option.none(), new Success())]
-const firstReview = [...implemented, ...attempt(2, Roles.Reviewer, Option.some(1), new ChangesRequested())]
-const firstCorrection = [...firstReview, ...attempt(3, Roles.Corrector, Option.some(2), new Success())]
-const secondReview = [...firstCorrection, ...attempt(4, Roles.Reviewer, Option.some(3), new ChangesRequested())]
-const secondCorrection = [...secondReview, ...attempt(5, Roles.Corrector, Option.some(4), new Success())]
-const thirdReview = [...secondCorrection, ...attempt(6, Roles.Reviewer, Option.some(5), new ChangesRequested())]
+const implemented = [
+  ...openBatch,
+  ...attempt(1, Roles.Implementer, Option.none(), new Success()),
+]
+const firstReview = [
+  ...implemented,
+  ...attempt(2, Roles.Reviewer, Option.some(1), new ChangesRequested()),
+]
+const firstCorrection = [
+  ...firstReview,
+  ...attempt(3, Roles.Corrector, Option.some(2), new Success()),
+]
+const secondReview = [
+  ...firstCorrection,
+  ...attempt(4, Roles.Reviewer, Option.some(3), new ChangesRequested()),
+]
+const secondCorrection = [
+  ...secondReview,
+  ...attempt(5, Roles.Corrector, Option.some(4), new Success()),
+]
+const thirdReview = [
+  ...secondCorrection,
+  ...attempt(6, Roles.Reviewer, Option.some(5), new ChangesRequested()),
+]
 
 describe("the line's named cases (second review)", () => {
   it("finding 1: a back-up to an earlier review sets the reviewed tree to that review's, and correct is decided on it", () => {
     const log = [...secondReview, ...backUp(toAttempt(2))]
     expect(reviewTree(2)).not.toEqual(reviewTree(4))
-    expect(sessionIn(secondReview).reviewedTree).toEqual(Option.some(reviewTree(4)))
+    expect(sessionIn(secondReview).reviewedTree).toEqual(
+      Option.some(reviewTree(4)),
+    )
     expect(sessionIn(log).reviewedTree).toEqual(Option.some(reviewTree(2)))
     const on = (tree: Revision) => ({
       ...good,
@@ -471,7 +609,10 @@ describe("the line's named cases (second review)", () => {
     })
     expect(decide(new Correct(), log, on(reviewTree(2)))).toEqual(ok)
     expect(refusals(new Correct(), log, on(reviewTree(4)))).toEqual([
-      new TreeChanged({ reviewed: Option.some(reviewTree(2)), current: reviewTree(4) }),
+      new TreeChanged({
+        reviewed: Option.some(reviewTree(2)),
+        current: reviewTree(4),
+      }),
     ])
   })
 
@@ -484,13 +625,29 @@ describe("the line's named cases (second review)", () => {
     ]
     const line = lineIn(branched)
     expect(supersededAttempts(line)).toEqual([opId(3), opId(4)])
-    expect(backUpTargets(line)).toEqual([toOpen, toAttempt(1), toAttempt(2), toAttempt(5), toAttempt(6)])
+    expect(backUpTargets(line)).toEqual([
+      toOpen,
+      toAttempt(1),
+      toAttempt(2),
+      toAttempt(5),
+      toAttempt(6),
+    ])
   })
 
   it("finding 3: with mixed keep-count, the first back-up that supersedes a correction decides its count", () => {
-    const keepThenRefund = [...thirdReview, ...backUp(toAttempt(4), true), ...backUp(toAttempt(2), false)]
-    const refundThenKeep = [...thirdReview, ...backUp(toAttempt(4), false), ...backUp(toAttempt(2), true)]
-    expect(sessionIn([...thirdReview, ...backUp(toAttempt(4), true)]).corrections).toBe(2)
+    const keepThenRefund = [
+      ...thirdReview,
+      ...backUp(toAttempt(4), true),
+      ...backUp(toAttempt(2), false),
+    ]
+    const refundThenKeep = [
+      ...thirdReview,
+      ...backUp(toAttempt(4), false),
+      ...backUp(toAttempt(2), true),
+    ]
+    expect(
+      sessionIn([...thirdReview, ...backUp(toAttempt(4), true)]).corrections,
+    ).toBe(2)
     expect(sessionIn(keepThenRefund).corrections).toBe(1)
     expect(sessionIn(refundThenKeep).corrections).toBe(1)
     expect(lineIn(keepThenRefund).keptCounted).toEqual([opId(5)])
@@ -499,16 +656,27 @@ describe("the line's named cases (second review)", () => {
 
   it("finding 5: close --finished after overrules is refused for an unusable review, and allowed back on the overruled one", () => {
     const overruledReview = [...firstReview, ...overruled(2, askedFinding, 1)]
-    const onTree = { ...good, snapshot: Option.some({ tree: reviewTree(2), passedRawChecks: true }) }
+    const onTree = {
+      ...good,
+      snapshot: Option.some({ tree: reviewTree(2), passedRawChecks: true }),
+    }
     // The review runs again on the reviewed tree, as the rules require
     // after an overrule, so the close below is refused for the unusable
     // review alone, never for a changed tree.
     expect(decide(new Review(), overruledReview, onTree)).toEqual(ok)
-    const unusable = [...overruledReview, ...reReviewBatchI(3, 2), ...ended(3, Roles.Reviewer, new Unclassified())]
+    const unusable = [
+      ...overruledReview,
+      ...reReviewBatchI(3, 2),
+      ...ended(3, Roles.Reviewer, new Unclassified()),
+    ]
     expect(sessionIn(unusable).reviewedTree).toEqual(Option.some(reviewTree(2)))
     const finish = new SessionClose({ how: CloseKinds.Finished })
-    expect(refusals(finish, unusable, onTree)).toMatchObject([{ _tag: "WrongState" }])
-    expect(decide(finish, [...unusable, ...backUp(toAttempt(2))], onTree)).toEqual(ok)
+    expect(refusals(finish, unusable, onTree)).toMatchObject([
+      { _tag: "WrongState" },
+    ])
+    expect(
+      decide(finish, [...unusable, ...backUp(toAttempt(2))], onTree),
+    ).toEqual(ok)
   })
 
   it("finding 7: after a back-up to an earlier review at the limit, the close and correct are decided on that review", () => {
@@ -522,40 +690,81 @@ describe("the line's named cases (second review)", () => {
     expect(decide(unconverged, atLimit)).toEqual(ok)
     const backedUp = [...atLimit, ...backUp(toAttempt(4), true)]
     expect(sessionIn(backedUp).corrections).toBe(2)
-    expect(refusals(unconverged, backedUp)).toMatchObject([{ _tag: "WrongState" }])
-    const onTree = { ...good, snapshot: Option.some({ tree: reviewTree(4), passedRawChecks: true }) }
-    expect(refusals(new Correct(), backedUp, onTree)).toEqual([new CorrectionsExhausted({ corrections: 2, limit: 2 })])
-    expect(decide(new SessionClose({ how: CloseKinds.Finished }), backedUp, onTree)).toEqual(ok)
+    expect(refusals(unconverged, backedUp)).toMatchObject([
+      { _tag: "WrongState" },
+    ])
+    const onTree = {
+      ...good,
+      snapshot: Option.some({ tree: reviewTree(4), passedRawChecks: true }),
+    }
+    expect(refusals(new Correct(), backedUp, onTree)).toEqual([
+      new CorrectionsExhausted({ corrections: 2, limit: 2 }),
+    ])
+    expect(
+      decide(new SessionClose({ how: CloseKinds.Finished }), backedUp, onTree),
+    ).toEqual(ok)
   })
 
   it("finding 8: the targets are the usable finished attempts on the current line and the open, never an unusable or superseded one", () => {
-    const crashed = [...firstReview, ...attempt(3, Roles.Corrector, Option.some(2), new Crashed({ signal: "SIGKILL" }))]
-    expect(backUpTargets(lineIn(crashed))).toEqual([toOpen, toAttempt(1), toAttempt(2)])
-    const again = [...crashed, ...backUp(toAttempt(2)), ...attempt(4, Roles.Corrector, Option.some(2), new Success())]
-    expect(backUpTargets(lineIn(again))).toEqual([toOpen, toAttempt(1), toAttempt(2), toAttempt(4)])
+    const crashed = [
+      ...firstReview,
+      ...attempt(
+        3,
+        Roles.Corrector,
+        Option.some(2),
+        new Crashed({ signal: "SIGKILL" }),
+      ),
+    ]
+    expect(backUpTargets(lineIn(crashed))).toEqual([
+      toOpen,
+      toAttempt(1),
+      toAttempt(2),
+    ])
+    const again = [
+      ...crashed,
+      ...backUp(toAttempt(2)),
+      ...attempt(4, Roles.Corrector, Option.some(2), new Success()),
+    ]
+    expect(backUpTargets(lineIn(again))).toEqual([
+      toOpen,
+      toAttempt(1),
+      toAttempt(2),
+      toAttempt(4),
+    ])
   })
 })
 
 describe("back-up's count, rejections and round numbers", () => {
   it("refunds the corrections a back-up supersedes, and keeps them with keep-count", () => {
     expect(sessionIn(secondReview).corrections).toBe(1)
-    expect(sessionIn([...secondReview, ...backUp(toAttempt(2))]).corrections).toBe(0)
-    expect(sessionIn([...secondReview, ...backUp(toAttempt(2), true)]).corrections).toBe(1)
+    expect(
+      sessionIn([...secondReview, ...backUp(toAttempt(2))]).corrections,
+    ).toBe(0)
+    expect(
+      sessionIn([...secondReview, ...backUp(toAttempt(2), true)]).corrections,
+    ).toBe(1)
     expect(sessionIn([...secondReview, ...backUp(toOpen)]).corrections).toBe(0)
   })
 
   it("clears a rejection of the target and of a later attempt", () => {
     const targetRejected = [...firstReview, rejected(2)]
     expect(rejectedIn(stateIn(targetRejected))).toEqual(Option.some(opId(2)))
-    expect(awaitedIn(stateIn([...targetRejected, ...backUp(toAttempt(2))]))).toEqual(Option.some(opId(2)))
+    expect(
+      awaitedIn(stateIn([...targetRejected, ...backUp(toAttempt(2))])),
+    ).toEqual(Option.some(opId(2)))
     const laterRejected = [...firstCorrection, rejected(3)]
     expect(rejectedIn(stateIn(laterRejected))).toEqual(Option.some(opId(3)))
-    expect(awaitedIn(stateIn([...laterRejected, ...backUp(toAttempt(2))]))).toEqual(Option.some(opId(2)))
-    expect(stateIn([...laterRejected, ...backUp(toOpen)])).toBeInstanceOf(OpenNoAttempt)
+    expect(
+      awaitedIn(stateIn([...laterRejected, ...backUp(toAttempt(2))])),
+    ).toEqual(Option.some(opId(2)))
+    expect(stateIn([...laterRejected, ...backUp(toOpen)])).toBeInstanceOf(
+      OpenNoAttempt,
+    )
   })
 
   it("repeats a round number after a refund: the next correction's round is the corrections counted plus one", () => {
-    const roundOf = (log: ReadonlyArray<ProjectEvent>) => sessionIn(log).corrections + 1
+    const roundOf = (log: ReadonlyArray<ProjectEvent>) =>
+      sessionIn(log).corrections + 1
     expect(roundOf(firstReview)).toBe(1)
     expect(roundOf(secondReview)).toBe(2)
     expect(roundOf([...secondReview, ...backUp(toAttempt(2))])).toBe(1)
@@ -572,11 +781,18 @@ describe("the line over a long chain (task review finding F5)", () => {
   it("reports every attempt of a 2,000-attempt chain on the current line, walking the line once", () => {
     const log = [
       opened(),
-      ...Arr.flatMap(Arr.range(1, longChain), (n) => [intended(n), finished(n, new Success())]),
+      ...Arr.flatMap(Arr.range(1, longChain), (n) => [
+        intended(n),
+        finished(n, new Success()),
+      ]),
     ]
     const report = lineReport(lineIn(log), maxCorrections)
     expect(Arr.length(report.attempts)).toBe(longChain)
-    expect(Arr.every(report.attempts, (shown) => Schema.is(OnCurrentLine)(shown.standing))).toBe(true)
+    expect(
+      Arr.every(report.attempts, (shown) =>
+        Schema.is(OnCurrentLine)(shown.standing),
+      ),
+    ).toBe(true)
     expect(report.position).toEqual(Option.some(opId(longChain)))
   })
 })
@@ -597,7 +813,9 @@ describe("retry's effect on the fold", () => {
     return [
       ...firstReview,
       new Waived({ provider: Clients.Claude, waiverId: WaiverId.make("w-1") }),
-      ...Arr.map(batchI(3, Roles.Corrector, Option.some(2)), (event) => (Schema.is(Intended)(event) ? withWaiver : event)),
+      ...Arr.map(batchI(3, Roles.Corrector, Option.some(2)), (event) =>
+        Schema.is(Intended)(event) ? withWaiver : event,
+      ),
       ...endedByTheOwner(3),
     ]
   })()
@@ -606,17 +824,28 @@ describe("retry's effect on the fold", () => {
     expect(sessionIn(waivedCorrection).corrections).toBe(1)
     const afterRetry = [...waivedCorrection, ...retried(3)]
     expect(sessionIn(afterRetry).corrections).toBe(0)
-    expect(foldSession(afterRetry).armedWaivers[Clients.Claude]).toEqual(Option.none())
-    const relaunched = [...afterRetry, ...attempt(4, Roles.Corrector, Option.some(2), new Success())]
+    expect(foldSession(afterRetry).armedWaivers[Clients.Claude]).toEqual(
+      Option.none(),
+    )
+    const relaunched = [
+      ...afterRetry,
+      ...attempt(4, Roles.Corrector, Option.some(2), new Success()),
+    ]
     expect(sessionIn(relaunched).corrections).toBe(1)
   })
 
   it("C5: returns a retried correction's session to the state before its batch I, apart from the reviewed tree and waivers", () => {
     const before = stateIn(firstReview)
-    const ended = [...firstReview, ...batchI(3, Roles.Corrector, Option.some(2)), ...endedByTheOwner(3)]
+    const ended = [
+      ...firstReview,
+      ...batchI(3, Roles.Corrector, Option.some(2)),
+      ...endedByTheOwner(3),
+    ]
     expect(sessionIn(ended).corrections).toBe(1)
     const after = stateIn([...ended, ...retried(3)])
-    expect(comparable(after, [opId(3)], false)).toEqual(comparable(before, [opId(3)], false))
+    expect(comparable(after, [opId(3)], false)).toEqual(
+      comparable(before, [opId(3)], false),
+    )
     expect(awaitedIn(after)).toEqual(Option.some(opId(2)))
   })
 })

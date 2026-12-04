@@ -12,7 +12,11 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Formatter, Option, Schema } from "effect"
 import { readdirSync, writeFileSync } from "node:fs"
-import { SessionOpened, TaskReviewChecked, TaskReviewRecorded } from "../../src/domain/events.ts"
+import {
+  SessionOpened,
+  TaskReviewChecked,
+  TaskReviewRecorded,
+} from "../../src/domain/events.ts"
 import { Clients } from "../../src/domain/clients.ts"
 import { ChangesRequested } from "../../src/domain/outcomes.ts"
 import { emptyCommit, git } from "../runtime/git-repo.ts"
@@ -35,7 +39,14 @@ const twoFindings =
   '[{"id": "F1", "severity": "major", "summary": "First."}, {"id": "F2", "severity": "minor", "summary": "Second."}]\n' +
   "```\n"
 
-const openWords = (layout: Layout, task = layout.taskFile) => ["session", "open", "--tranche", "t-1", "--task", task]
+const openWords = (layout: Layout, task = layout.taskFile) => [
+  "session",
+  "open",
+  "--tranche",
+  "t-1",
+  "--task",
+  task,
+]
 
 /** The supervisor worktree recorded, with the reviewer's login in place. */
 const prepared = (layout: Layout) =>
@@ -47,8 +58,14 @@ const prepared = (layout: Layout) =>
 /** Runs `task review` on the layout's task with `message` as Codex's reply; returns its record. */
 const reviewed = (layout: Layout, message?: string) =>
   Effect.gen(function* () {
-    yield* succeeded(layout, ["task", "review", layout.taskFile], message === undefined ? {} : { env: { FAKE_MESSAGE: message } })
-    return yield* Effect.fromOption(Arr.findLast(yield* loggedEvents(layout), Schema.is(TaskReviewRecorded)))
+    yield* succeeded(
+      layout,
+      ["task", "review", layout.taskFile],
+      message === undefined ? {} : { env: { FAKE_MESSAGE: message } },
+    )
+    return yield* Effect.fromOption(
+      Arr.findLast(yield* loggedEvents(layout), Schema.is(TaskReviewRecorded)),
+    )
   })
 
 /** The supervisor worktree's HEAD. */
@@ -75,8 +92,14 @@ const printedOpen = (opened: SessionOpened) =>
 /** Opens a session and returns what it printed with the `SessionOpened` the log recorded. */
 const openedWith = (layout: Layout, config?: string) =>
   Effect.gen(function* () {
-    const run = yield* succeeded(layout, openWords(layout), config === undefined ? {} : { config })
-    const opened = yield* Effect.fromOption(Arr.findLast(yield* loggedEvents(layout), Schema.is(SessionOpened)))
+    const run = yield* succeeded(
+      layout,
+      openWords(layout),
+      config === undefined ? {} : { config },
+    )
+    const opened = yield* Effect.fromOption(
+      Arr.findLast(yield* loggedEvents(layout), Schema.is(SessionOpened)),
+    )
     expect(run.out).toEqual([printedOpen(opened)])
     return { run, opened }
   })
@@ -87,7 +110,17 @@ const headsDifferWithUnsettled = () =>
       yield* prepared(layout)
       const review = yield* reviewed(layout, twoFindings)
       const reviewedHead = yield* headOf(layout)
-      yield* succeeded(layout, ["task", "ruling", "add", "--task", layout.taskFile, "--text", "F1 is out of scope.", "--settles", `${review.opId}:F1`])
+      yield* succeeded(layout, [
+        "task",
+        "ruling",
+        "add",
+        "--task",
+        layout.taskFile,
+        "--text",
+        "F1 is out of scope.",
+        "--settles",
+        `${review.opId}:F1`,
+      ])
       yield* emptyCommit(layout.supervisor, "moved")
       const headNow = yield* headOf(layout)
       const { run } = yield* openedWith(layout)
@@ -105,7 +138,9 @@ const headsAgree = () =>
       yield* prepared(layout)
       const review = yield* reviewed(layout)
       const { run } = yield* openedWith(layout)
-      expect(run.err).toEqual([`task review: ${review.opId} Success at HEAD ${yield* headOf(layout)}`])
+      expect(run.err).toEqual([
+        `task review: ${review.opId} Success at HEAD ${yield* headOf(layout)}`,
+      ])
     }),
   )
 
@@ -113,7 +148,15 @@ const noUsableReview = () =>
   withLayout((layout) =>
     Effect.gen(function* () {
       yield* prepared(layout)
-      yield* succeeded(layout, ["task", "ruling", "add", "--task", layout.taskFile, "--text", "A ruling."])
+      yield* succeeded(layout, [
+        "task",
+        "ruling",
+        "add",
+        "--task",
+        layout.taskFile,
+        "--text",
+        "A ruling.",
+      ])
       const { run } = yield* openedWith(layout)
       expect(run.err).toEqual(["task review: no usable review"])
     }),
@@ -129,28 +172,53 @@ const cleanFixtureSilent = () =>
   )
 
 /** The refs under `refs/tarlatan/` in the supervisor's repository. */
-const keptRefs = (layout: Layout) => git(layout.supervisor, "for-each-ref", "refs/tarlatan/")
+const keptRefs = (layout: Layout) =>
+  git(layout.supervisor, "for-each-ref", "refs/tarlatan/")
 
 const requiredRefusedAfterStartup = () =>
   withLayout((layout) =>
     Effect.gen(function* () {
       yield* prepared(layout)
-      const required = writeConfig(layout, configOf(layout, { taskReview: { client: Clients.Codex, required: true } }), `${layout.root}/required.json`)
+      const required = writeConfig(
+        layout,
+        configOf(layout, {
+          taskReview: { client: Clients.Codex, required: true },
+        }),
+        `${layout.root}/required.json`,
+      )
       yield* succeeded(layout, ["status"], { config: required })
-      const before = { events: yield* loggedEvents(layout), files: readdirSync(layout.state), refs: yield* keptRefs(layout) }
+      const before = {
+        events: yield* loggedEvents(layout),
+        files: readdirSync(layout.state),
+        refs: yield* keptRefs(layout),
+      }
       const run = yield* cli(layout, openWords(layout), { config: required })
       expect([run.status, failureTag(run)]).toEqual([1, "TaskNotReviewed"])
-      expect({ events: yield* loggedEvents(layout), files: readdirSync(layout.state), refs: yield* keptRefs(layout) }).toEqual(before)
-      const relaxed = writeConfig(layout, configOf(layout, { taskReview: { client: Clients.Codex, required: false } }), `${layout.root}/relaxed.json`)
+      expect({
+        events: yield* loggedEvents(layout),
+        files: readdirSync(layout.state),
+        refs: yield* keptRefs(layout),
+      }).toEqual(before)
+      const relaxed = writeConfig(
+        layout,
+        configOf(layout, {
+          taskReview: { client: Clients.Codex, required: false },
+        }),
+        `${layout.root}/relaxed.json`,
+      )
       yield* openedWith(layout, relaxed)
     }),
   )
 
 /** `status`'s printed report, parsed, with only its `report` member's keys typed. */
-const PrintedKeys = Schema.Struct({ report: Schema.Record(Schema.String, Schema.Unknown) })
+const PrintedKeys = Schema.Struct({
+  report: Schema.Record(Schema.String, Schema.Unknown),
+})
 
 /** `status`'s printed report, parsed, with only its check member kept, as printed. */
-const PrintedCheck = Schema.Struct({ report: Schema.Struct({ taskReviewCheck: Schema.Unknown }) })
+const PrintedCheck = Schema.Struct({
+  report: Schema.Struct({ taskReviewCheck: Schema.Unknown }),
+})
 
 /**
  * The `taskReviewCheck` member of the report `status` printed, parsed
@@ -161,9 +229,13 @@ const shownCheck = (layout: Layout) =>
   Effect.gen(function* () {
     const run = yield* succeeded(layout, ["status"])
     const text = run.out.join("\n")
-    const keys = yield* Schema.decodeUnknownEffect(Schema.fromJsonString(PrintedKeys))(text)
+    const keys = yield* Schema.decodeUnknownEffect(
+      Schema.fromJsonString(PrintedKeys),
+    )(text)
     expect(Object.keys(keys.report)).toContain("taskReviewCheck")
-    const printed = yield* Schema.decodeUnknownEffect(Schema.fromJsonString(PrintedCheck))(text)
+    const printed = yield* Schema.decodeUnknownEffect(
+      Schema.fromJsonString(PrintedCheck),
+    )(text)
     return printed.report.taskReviewCheck
   })
 
@@ -173,8 +245,10 @@ const shownCheck = (layout: Layout) =>
  * so a report that dropped or recomputed a field differs from it.
  */
 const printedCheck = (check: Option.Option<TaskReviewChecked>) =>
-  Effect.map(Schema.encodeEffect(Schema.Option(TaskReviewChecked))(check), (encoded): unknown =>
-    JSON.parse(Formatter.formatJson(encoded, { space: 2 })),
+  Effect.map(
+    Schema.encodeEffect(Schema.Option(TaskReviewChecked))(check),
+    (encoded): unknown =>
+      JSON.parse(Formatter.formatJson(encoded, { space: 2 })),
   )
 
 /**
@@ -193,10 +267,24 @@ const statusShowsOwnCheck = () =>
       yield* emptyCommit(layout.supervisor, "moved")
       const headNow = yield* headOf(layout)
       expect(headNow).not.toBe(reviewedHead)
-      const required = writeConfig(layout, configOf(layout, { taskReview: { client: Clients.Codex, required: true } }), `${layout.root}/required.json`)
+      const required = writeConfig(
+        layout,
+        configOf(layout, {
+          taskReview: { client: Clients.Codex, required: true },
+        }),
+        `${layout.root}/required.json`,
+      )
       const { opened } = yield* openedWith(layout, required)
-      const recorded = yield* Effect.fromOption(Arr.findLast(yield* loggedEvents(layout), Schema.is(TaskReviewChecked)))
-      expect([recorded.sessionId, recorded.taskSha256, recorded.headNow, recorded.required, recorded.unsettled]).toEqual([
+      const recorded = yield* Effect.fromOption(
+        Arr.findLast(yield* loggedEvents(layout), Schema.is(TaskReviewChecked)),
+      )
+      expect([
+        recorded.sessionId,
+        recorded.taskSha256,
+        recorded.headNow,
+        recorded.required,
+        recorded.unsettled,
+      ]).toEqual([
         opened.sessionId,
         opened.taskSha256,
         headNow,
@@ -204,26 +292,66 @@ const statusShowsOwnCheck = () =>
         [`${review.opId}:F1`, `${review.opId}:F2`],
       ])
       expect(
-        Option.map(recorded.review, (used) => [used.opId, used.headRevision, Schema.is(ChangesRequested)(used.outcome)]),
+        Option.map(recorded.review, (used) => [
+          used.opId,
+          used.headRevision,
+          Schema.is(ChangesRequested)(used.outcome),
+        ]),
       ).toEqual(Option.some([review.opId, reviewedHead, true]))
       const expected = yield* printedCheck(Option.some(recorded))
       expect(yield* shownCheck(layout)).toEqual(expected)
       yield* reviewed(layout)
-      yield* succeeded(layout, ["task", "ruling", "add", "--task", layout.taskFile, "--text", "Later.", "--settles", `${review.opId}:F1`])
+      yield* succeeded(layout, [
+        "task",
+        "ruling",
+        "add",
+        "--task",
+        layout.taskFile,
+        "--text",
+        "Later.",
+        "--settles",
+        `${review.opId}:F1`,
+      ])
       expect(yield* shownCheck(layout)).toEqual(expected)
       yield* succeeded(layout, ["session", "close", "--abandoned"])
       const fresh = `${layout.root}/fresh.md`
       writeFileSync(fresh, "Another task.\n")
       yield* succeeded(layout, openWords(layout, fresh))
-      expect(yield* shownCheck(layout)).toEqual(yield* printedCheck(Option.none()))
+      expect(yield* shownCheck(layout)).toEqual(
+        yield* printedCheck(Option.none()),
+      )
     }),
   )
 
 describe("session open's check through the CLI", () => {
-  it.effect("prints SessionOpened alone on stdout, and the review, both HEADs and the unsettled id on stderr", headsDifferWithUnsettled, endToEndMillis)
-  it.effect("names one HEAD once when the HEADs agree", headsAgree, endToEndMillis)
-  it.effect("says no usable review when the path has a ruling and no review", noUsableReview, endToEndMillis)
-  it.effect("prints nothing on stderr with no check appended", cleanFixtureSilent, endToEndMillis)
-  it.effect("refuses with a review required in the configuration, changing nothing after startup, and is no target mismatch", requiredRefusedAfterStartup, endToEndMillis)
-  it.effect("shows in status the open session's own recorded check, and none for a later session", statusShowsOwnCheck, endToEndMillis)
+  it.effect(
+    "prints SessionOpened alone on stdout, and the review, both HEADs and the unsettled id on stderr",
+    headsDifferWithUnsettled,
+    endToEndMillis,
+  )
+  it.effect(
+    "names one HEAD once when the HEADs agree",
+    headsAgree,
+    endToEndMillis,
+  )
+  it.effect(
+    "says no usable review when the path has a ruling and no review",
+    noUsableReview,
+    endToEndMillis,
+  )
+  it.effect(
+    "prints nothing on stderr with no check appended",
+    cleanFixtureSilent,
+    endToEndMillis,
+  )
+  it.effect(
+    "refuses with a review required in the configuration, changing nothing after startup, and is no target mismatch",
+    requiredRefusedAfterStartup,
+    endToEndMillis,
+  )
+  it.effect(
+    "shows in status the open session's own recorded check, and none for a later session",
+    statusShowsOwnCheck,
+    endToEndMillis,
+  )
 })

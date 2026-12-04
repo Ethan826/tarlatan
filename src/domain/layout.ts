@@ -21,6 +21,9 @@ export type CanonicalLayout = typeof CanonicalLayout.Type
  * The configured paths break the layout, or one could not be resolved.
  * `reasons` lists every broken rule; nothing was created, opened or run.
  */
-export class LayoutRefused extends Schema.TaggedError<LayoutRefused>()("LayoutRefused", {
-  reasons: Schema.NonEmptyArray(Schema.String),
-}) {}
+export class LayoutRefused extends Schema.TaggedError<LayoutRefused>()(
+  "LayoutRefused",
+  {
+    reasons: Schema.NonEmptyArray(Schema.String),
+  },
+) {}

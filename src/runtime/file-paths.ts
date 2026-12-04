@@ -29,10 +29,14 @@ const nothingThere: PathStat = Option.none()
 export const statOf = (path: string): Effect.Effect<PathStat, PathUnreadable> =>
   Effect.catch(
     Effect.try({
-      try: (): PathStat => Option.some({ directory: statSync(path).isDirectory() }),
+      try: (): PathStat =>
+        Option.some({ directory: statSync(path).isDirectory() }),
       catch: (cause) => cause,
     }),
-    (cause) => (isAbsence(cause) ? Effect.succeed(nothingThere) : Effect.fail(unreadable(path, cause))),
+    (cause) =>
+      isAbsence(cause)
+        ? Effect.succeed(nothingThere)
+        : Effect.fail(unreadable(path, cause)),
   )
 
 /** `path` with every symlink resolved; fails with {@link PathUnreadable}. */
@@ -44,10 +48,13 @@ export const realpathOf = (path: string) =>
 
 /** Whether a thrown value is `stat`'s report that nothing is at the path. */
 const isAbsence = (cause: unknown): boolean =>
-  Predicate.hasProperty(cause, "code") && Predicate.isString(cause.code) && Arr.contains(absentCodes, cause.code)
+  Predicate.hasProperty(cause, "code") &&
+  Predicate.isString(cause.code) &&
+  Arr.contains(absentCodes, cause.code)
 
 /** A thrown value as the typed failure for `path`. */
-const unreadable = (path: string, cause: unknown) => new PathUnreadable({ path, reason: reasonOf(cause) })
+const unreadable = (path: string, cause: unknown) =>
+  new PathUnreadable({ path, reason: reasonOf(cause) })
 
 /** A thrown value's message, for a typed failure. */
 const reasonOf = (cause: unknown): string =>

@@ -7,8 +7,17 @@
 // rule.
 import { describe, expect, it } from "@effect/vitest"
 import { Revision } from "../../src/domain/ids.ts"
-import { correctBrief, implementBrief, reviewBrief, snapshotCoverage } from "../../src/format/brief.ts"
-import { type TestBrief, testClaimsUnverified, testRunsHeading } from "../../src/format/test-brief.ts"
+import {
+  correctBrief,
+  implementBrief,
+  reviewBrief,
+  snapshotCoverage,
+} from "../../src/format/brief.ts"
+import {
+  type TestBrief,
+  testClaimsUnverified,
+  testRunsHeading,
+} from "../../src/format/test-brief.ts"
 
 const tree = Revision.make("a".repeat(40))
 const base = Revision.make("b".repeat(40))
@@ -25,12 +34,28 @@ const tests: TestBrief = {
       timeLimitSeconds: 120,
       maxFiles: 50,
     },
-    { name: "script", command: ["node"], files: ["test/*.test.mjs"], env: {}, timeLimitSeconds: 60, maxFiles: 1 },
+    {
+      name: "script",
+      command: ["node"],
+      files: ["test/*.test.mjs"],
+      env: {},
+      timeLimitSeconds: 60,
+      maxFiles: 1,
+    },
   ],
 }
 
-const implementInput = { task: "Add a greeting.\n", rulings: [], checkCommands: ["bun run verify"] }
-const correctInput = { ...implementInput, findingsFile: "F1.\n", priorHandoff: "Done.", tree }
+const implementInput = {
+  task: "Add a greeting.\n",
+  rulings: [],
+  checkCommands: ["bun run verify"],
+}
+const correctInput = {
+  ...implementInput,
+  findingsFile: "F1.\n",
+  priorHandoff: "Done.",
+  tree,
+}
 
 /** Every fact ruling 10 requires in the implement and correct briefs. */
 const requiredFacts = [
@@ -56,22 +81,37 @@ describe("the briefs with test commands (dogfood-11 ruling 10)", () => {
     requiredFacts.forEach((fact) => {
       expect(text).toContain(fact)
     })
-    expect(text.indexOf("You may run these check commands")).toBeLessThan(text.indexOf("You may run these test commands"))
+    expect(text.indexOf("You may run these check commands")).toBeLessThan(
+      text.indexOf("You may run these test commands"),
+    )
   })
 
   it.each([
-    ["implement", implementBrief(implementInput), implementBrief({ ...implementInput, tests })],
-    ["correct", correctBrief(correctInput), correctBrief({ ...correctInput, tests })],
-  ])("%s without test commands is the brief with them less the test paragraphs", (_name, without, withTests) => {
-    expect(without).not.toContain("tl-test")
-    const denials = "\n\n## Denials\n"
-    const before = without.slice(0, without.indexOf(denials))
-    const after = without.slice(without.indexOf(denials))
-    expect(without.indexOf(denials)).toBeGreaterThan(0)
-    expect(withTests.startsWith(before)).toBe(true)
-    expect(withTests.endsWith(after)).toBe(true)
-    expect(withTests.indexOf("You may run these test commands")).toBeLessThan(withTests.indexOf(denials))
-  })
+    [
+      "implement",
+      implementBrief(implementInput),
+      implementBrief({ ...implementInput, tests }),
+    ],
+    [
+      "correct",
+      correctBrief(correctInput),
+      correctBrief({ ...correctInput, tests }),
+    ],
+  ])(
+    "%s without test commands is the brief with them less the test paragraphs",
+    (_name, without, withTests) => {
+      expect(without).not.toContain("tl-test")
+      const denials = "\n\n## Denials\n"
+      const before = without.slice(0, without.indexOf(denials))
+      const after = without.slice(without.indexOf(denials))
+      expect(without.indexOf(denials)).toBeGreaterThan(0)
+      expect(withTests.startsWith(before)).toBe(true)
+      expect(withTests.endsWith(after)).toBe(true)
+      expect(withTests.indexOf("You may run these test commands")).toBeLessThan(
+        withTests.indexOf(denials),
+      )
+    },
+  )
 
   it("the review brief carries the unverified-claims sentence only when asked", () => {
     const input = {
@@ -87,8 +127,12 @@ describe("the briefs with test commands (dogfood-11 ruling 10)", () => {
     expect(reviewBrief({ ...input, testClaims: false })).toBe(plain)
     expect(plain).not.toContain(testClaimsUnverified)
     const claimed = reviewBrief({ ...input, testClaims: true })
-    expect(claimed).toContain(`Ran the tests: all PASSED.\n\n${testClaimsUnverified}\n\n## If something is denied\n`)
-    expect(claimed.indexOf(testClaimsUnverified)).toBeLessThan(claimed.indexOf("## Your reply"))
+    expect(claimed).toContain(
+      `Ran the tests: all PASSED.\n\n${testClaimsUnverified}\n\n## If something is denied\n`,
+    )
+    expect(claimed.indexOf(testClaimsUnverified)).toBeLessThan(
+      claimed.indexOf("## Your reply"),
+    )
     expect(claimed.replace(`\n\n${testClaimsUnverified}`, "")).toBe(plain)
   })
 })

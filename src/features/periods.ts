@@ -89,11 +89,14 @@ const relation = (
   reading: Observation,
   tolerance: number,
 ): Relation =>
-  Option.match(Option.zipWith(period.resetsAt, reading.resetsAt, (p, r) => r - p), {
-    onNone: () => "same",
-    onSome: (delta) =>
-      delta > tolerance ? "later" : delta < -tolerance ? "earlier" : "same",
-  })
+  Option.match(
+    Option.zipWith(period.resetsAt, reading.resetsAt, (p, r) => r - p),
+    {
+      onNone: () => "same",
+      onSome: (delta) =>
+        delta > tolerance ? "later" : delta < -tolerance ? "earlier" : "same",
+    },
+  )
 
 /**
  * The period after `reading` joins it. The highest reading can only rise.

@@ -100,11 +100,14 @@ describe("only the seven process modules start a process, always with an explici
     [testGroupModule, 0, 1],
     [testHolderModule, 0, 1],
     [removeTreeModule, 0, 1],
-  ])("scans %s with its process calls (scan minimum)", (path, execFiles, spawns) => {
-    expect(Object.keys(sources).length).toBeGreaterThanOrEqual(40)
-    expect(callsNamed("execFile", sources[path] ?? "")).toBe(execFiles)
-    expect(callsNamed("spawn", sources[path] ?? "")).toBe(spawns)
-  })
+  ])(
+    "scans %s with its process calls (scan minimum)",
+    (path, execFiles, spawns) => {
+      expect(Object.keys(sources).length).toBeGreaterThanOrEqual(40)
+      expect(callsNamed("execFile", sources[path] ?? "")).toBe(execFiles)
+      expect(callsNamed("spawn", sources[path] ?? "")).toBe(spawns)
+    },
+  )
 
   it.each(Object.entries(sources))("%s", (path, text) => {
     expect(findingsAt(path, text)).toEqual([])
@@ -113,14 +116,42 @@ describe("only the seven process modules start a process, always with an explici
 
 describe("process gate must-fail cases", () => {
   it.each([
-    ["an import", `import { execFile } from "node:child_process"`, ["imports node:child_process", "imports execFile"]],
-    ["an unprefixed import", `import { spawn } from "child_process"`, ["imports child_process"]],
-    ["a type-only import", `import type { ChildProcess } from "node:child_process"`, ["imports node:child_process"]],
+    [
+      "an import",
+      `import { execFile } from "node:child_process"`,
+      ["imports node:child_process", "imports execFile"],
+    ],
+    [
+      "an unprefixed import",
+      `import { spawn } from "child_process"`,
+      ["imports child_process"],
+    ],
+    [
+      "a type-only import",
+      `import type { ChildProcess } from "node:child_process"`,
+      ["imports node:child_process"],
+    ],
     ["a re-export", `export { spawn } from "bun"`, ["imports bun"]],
-    ["a dynamic import", `const cp = await import("node:child_process")`, ["imports node:child_process"]],
-    ["a require", `const cp = require("child_process")`, ["imports child_process"]],
-    ["the Bun global", `Bun.spawn(["git"])`, ["reaches spawn as a property", "references Bun"]],
-    ["the parent environment", `const home = process.env.HOME`, ["references process"]],
+    [
+      "a dynamic import",
+      `const cp = await import("node:child_process")`,
+      ["imports node:child_process"],
+    ],
+    [
+      "a require",
+      `const cp = require("child_process")`,
+      ["imports child_process"],
+    ],
+    [
+      "the Bun global",
+      `Bun.spawn(["git"])`,
+      ["reaches spawn as a property", "references Bun"],
+    ],
+    [
+      "the parent environment",
+      `const home = process.env.HOME`,
+      ["references process"],
+    ],
   ])("flags %s outside git.ts", (_name, text, expected) => {
     expect(processFindings(text, [], false)).toEqual(expected)
   })
@@ -130,31 +161,54 @@ describe("process gate must-fail cases", () => {
     ["an unterminated string", `const program = "git`],
     ["a stray brace", `export const run = () => { startGit() }}`],
   ])("flags a module that does not parse: %s", (_name, text) => {
-    expect(findingsAt(gitModule, text).filter((finding) => finding.startsWith("does not parse:"))).not.toEqual([])
+    expect(
+      findingsAt(gitModule, text).filter((finding) =>
+        finding.startsWith("does not parse:"),
+      ),
+    ).not.toEqual([])
   })
 
   it.each([
     ["no options", `execFile("git", [], cb)`],
-    ["options without env", `execFile("git", [], { cwd, encoding: "utf8" }, cb)`],
+    [
+      "options without env",
+      `execFile("git", [], { cwd, encoding: "utf8" }, cb)`,
+    ],
     ["options passed by name", `execFile("git", [], options, cb)`],
   ])("flags execFile with %s, even in git.ts", (_name, text) => {
-    expect(findingsAt(gitModule, text)).toEqual(["calls execFile", "execFile without env"])
+    expect(findingsAt(gitModule, text)).toEqual([
+      "calls execFile",
+      "execFile without env",
+    ])
   })
 
   it.each([
     ["no options", `spawn("claude", [])`],
     ["options without env", `spawn("claude", [], { cwd, detached: true })`],
     ["options passed by name", `spawn("claude", [], options)`],
-  ])("flags spawn with %s, even in a module that may start processes", (_name, text) => {
-    expect(findingsAt(spawnModule, text)).toEqual(["spawn without env"])
-  })
+  ])(
+    "flags spawn with %s, even in a module that may start processes",
+    (_name, text) => {
+      expect(findingsAt(spawnModule, text)).toEqual(["spawn without env"])
+    },
+  )
 
   it.each([
-    ["execFile", `execFile("git", [], { cwd, env, encoding: "utf8" }, cb)`, ["calls execFile"]],
+    [
+      "execFile",
+      `execFile("git", [], { cwd, env, encoding: "utf8" }, cb)`,
+      ["calls execFile"],
+    ],
     ["spawn", `spawn("git", [], { cwd, env, detached: true, stdio })`, []],
-  ])("flags git as the program of %s outside git.ts", (_name, text, alsoFound) => {
-    expect(findingsAt(spawnModule, text)).toEqual([...alsoFound, "runs git outside git.ts"])
-  })
+  ])(
+    "flags git as the program of %s outside git.ts",
+    (_name, text, alsoFound) => {
+      expect(findingsAt(spawnModule, text)).toEqual([
+        ...alsoFound,
+        "runs git outside git.ts",
+      ])
+    },
+  )
 
   it.each([
     [
@@ -165,8 +219,14 @@ describe("process gate must-fail cases", () => {
       processesModule,
       `import { spawn } from "node:child_process"; spawn(ps, args, { cwd, env: listing, stdio: drainedStdio })`,
     ],
-    [versionModule, `import { spawn } from "node:child_process"; spawn(client, args, { cwd, env, stdio: drainedStdio })`],
-    [gitModule, `import { spawn } from "node:child_process"; spawn("git", args, { cwd, env, stdio: drainedStdio })`],
+    [
+      versionModule,
+      `import { spawn } from "node:child_process"; spawn(client, args, { cwd, env, stdio: drainedStdio })`,
+    ],
+    [
+      gitModule,
+      `import { spawn } from "node:child_process"; spawn("git", args, { cwd, env, stdio: drainedStdio })`,
+    ],
   ])("passes a process start like its own in %s", (path, text) => {
     expect(findingsAt(path, text)).toEqual([])
   })
@@ -174,31 +234,65 @@ describe("process gate must-fail cases", () => {
   it.each([
     ["a variable", `spawn(python, args, { cwd, env, stdio })`],
     ["an inherited one", `spawn(python, args, { cwd, env: parent, stdio })`],
-    ["one with a member", `spawn(python, args, { cwd, env: { PATH: "/usr/bin" }, stdio })`],
-    ["an inherited one under a quoted name", `spawn(python, args, { cwd, "env": parent, stdio })`],
-    ["one with a member under a quoted name", `spawn(python, args, { cwd, "env": { PATH: "/usr/bin" }, stdio })`],
-  ])("flags in remove-tree.ts an environment other than {}: %s", (_name, text) => {
-    expect(findingsAt(removeTreeModule, text)).toEqual(["spawn with an environment other than {}"])
-  })
+    [
+      "one with a member",
+      `spawn(python, args, { cwd, env: { PATH: "/usr/bin" }, stdio })`,
+    ],
+    [
+      "an inherited one under a quoted name",
+      `spawn(python, args, { cwd, "env": parent, stdio })`,
+    ],
+    [
+      "one with a member under a quoted name",
+      `spawn(python, args, { cwd, "env": { PATH: "/usr/bin" }, stdio })`,
+    ],
+  ])(
+    "flags in remove-tree.ts an environment other than {}: %s",
+    (_name, text) => {
+      expect(findingsAt(removeTreeModule, text)).toEqual([
+        "spawn with an environment other than {}",
+      ])
+    },
+  )
 
   it("passes in remove-tree.ts a process start like its own, with env: {}", () => {
     const text = `import { spawn } from "node:child_process"; spawn(python, args, { cwd, env: {}, stdio })`
     expect(findingsAt(removeTreeModule, text)).toEqual([])
-    expect(findingsAt(removeTreeModule, `spawn(python, args, { cwd, "env": {}, stdio })`)).toEqual([])
-    expect(findingsAt(versionModule, `spawn(client, args, { cwd, env: parent, stdio })`)).toEqual([])
+    expect(
+      findingsAt(
+        removeTreeModule,
+        `spawn(python, args, { cwd, "env": {}, stdio })`,
+      ),
+    ).toEqual([])
+    expect(
+      findingsAt(
+        versionModule,
+        `spawn(client, args, { cwd, env: parent, stdio })`,
+      ),
+    ).toEqual([])
   })
 
   it.each(
-    [spawnModule, processesModule, versionModule, testGroupModule, testHolderModule, removeTreeModule].flatMap((path) => [
+    [
+      spawnModule,
+      processesModule,
+      versionModule,
+      testGroupModule,
+      testHolderModule,
+      removeTreeModule,
+    ].flatMap((path) => [
       [path, `import { spawn } from "bun"`, ["imports bun"]],
       [path, `export { spawn } from "bun"`, ["imports bun"]],
       [path, `const cluster = await import("cluster")`, ["imports cluster"]],
       [path, `import cluster from "node:cluster"`, ["imports node:cluster"]],
       [path, `const cp = require("child_process")`, ["imports child_process"]],
     ]),
-  )("flags in %s, which may import only node:child_process: %s", (path, text, expected) => {
-    expect(findingsAt(path, text)).toEqual(expected)
-  })
+  )(
+    "flags in %s, which may import only node:child_process: %s",
+    (path, text, expected) => {
+      expect(findingsAt(path, text)).toEqual(expected)
+    },
+  )
 
   it.each([
     `import { spawn } from "bun"`,
@@ -209,9 +303,9 @@ describe("process gate must-fail cases", () => {
   })
 
   it("lets git.ts require child_process no longer, since review F1 binds it only as a named spawn import", () => {
-    expect(findingsAt(gitModule, `const cp = require("child_process")`)).toEqual([
-      "binds child_process other than as a named spawn import",
-    ])
+    expect(
+      findingsAt(gitModule, `const cp = require("child_process")`),
+    ).toEqual(["binds child_process other than as a named spawn import"])
   })
 
   it.each([

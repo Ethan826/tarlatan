@@ -55,7 +55,9 @@ export interface GitInvocation {
  * Starts git for one {@link GitInvocation} and reports how it ended, with
  * the same success and failure rules as {@link RunGit}.
  */
-export type StartGit = (invocation: GitInvocation) => Effect.Effect<GitOutput, GitCommandFailed>
+export type StartGit = (
+  invocation: GitInvocation,
+) => Effect.Effect<GitOutput, GitCommandFailed>
 
 /**
  * Runs git with `args` in directory `cwd` and returns stdout as the bytes
@@ -63,10 +65,15 @@ export type StartGit = (invocation: GitInvocation) => Effect.Effect<GitOutput, G
  * with {@link GitCommandFailed} only when git could not start, a signal
  * ended it, or its stderr is not UTF-8, exactly as {@link RunGit} does.
  */
-export type RunGitBytes = (cwd: string, args: ReadonlyArray<string>) => Effect.Effect<GitBytesOutput, GitCommandFailed>
+export type RunGitBytes = (
+  cwd: string,
+  args: ReadonlyArray<string>,
+) => Effect.Effect<GitBytesOutput, GitCommandFailed>
 
 /** Starts git for one {@link GitInvocation}, with the success and failure rules of {@link RunGitBytes}. */
-export type StartGitBytes = (invocation: GitInvocation) => Effect.Effect<GitBytesOutput, GitCommandFailed>
+export type StartGitBytes = (
+  invocation: GitInvocation,
+) => Effect.Effect<GitBytesOutput, GitCommandFailed>
 
 /**
  * git's empty tree. As `GIT_ATTR_SOURCE` it makes git read
@@ -80,9 +87,12 @@ export const emptyTree = "4b825dc642cb6eb9a060e54bf8d69288fbe24904"
  * and no signing program (design "Git environment").
  */
 export const cleanGitOverrides = [
-  "-c", "core.hooksPath=/dev/null",
-  "-c", "core.fsmonitor=false",
-  "-c", "commit.gpgsign=false",
+  "-c",
+  "core.hooksPath=/dev/null",
+  "-c",
+  "core.fsmonitor=false",
+  "-c",
+  "commit.gpgsign=false",
 ] as const
 
 /**
@@ -91,7 +101,9 @@ export const cleanGitOverrides = [
  * directory, no system or global config is read, and attributes come
  * from the empty tree.
  */
-export const cleanGitEnvironment = (home: string): Readonly<Record<string, string>> => ({
+export const cleanGitEnvironment = (
+  home: string,
+): Readonly<Record<string, string>> => ({
   PATH: "/usr/bin:/bin",
   HOME: home,
   GIT_CONFIG_NOSYSTEM: "1",
@@ -114,7 +126,8 @@ export const cleanGitEnvironment = (home: string): Readonly<Record<string, strin
  * environment's PATH, not the parent's (checked by
  * `test/runtime/git.test.ts`).
  */
-export const startGit: StartGit = (invocation) => readGitChild(invocation.args, gitChild(invocation))
+export const startGit: StartGit = (invocation) =>
+  readGitChild(invocation.args, gitChild(invocation))
 
 /**
  * Starts `git` as {@link startGit} does, through the same process call,
@@ -122,7 +135,8 @@ export const startGit: StartGit = (invocation) => readGitChild(invocation.args, 
  * (`readGitChildBytes`; dogfood-18a ruling 1). Only stderr is decoded,
  * and every failure is the one {@link startGit} reports.
  */
-export const startGitBytes: StartGitBytes = (invocation) => readGitChildBytes(invocation.args, gitChild(invocation))
+export const startGitBytes: StartGitBytes = (invocation) =>
+  readGitChildBytes(invocation.args, gitChild(invocation))
 
 /**
  * The clean runner over an injected process call: each command gets the
@@ -227,7 +241,10 @@ export const snapshotGitWith =
   (home: string) =>
   (identity: RecordedGitIdentity): SnapshotGit =>
   (indexFile) =>
-    overriddenWith(start, { ...pinnedGitEnvironment(home, identity), GIT_INDEX_FILE: indexFile })
+    overriddenWith(start, {
+      ...pinnedGitEnvironment(home, identity),
+      GIT_INDEX_FILE: indexFile,
+    })
 
 /**
  * The one process call for git, shared by {@link startGit} and
@@ -242,7 +259,9 @@ const gitChild =
 /** A runner over `start` that puts the clean overrides before each command's args and runs it with `env`. */
 const overriddenWith =
   <Output>(
-    start: (invocation: GitInvocation) => Effect.Effect<Output, GitCommandFailed>,
+    start: (
+      invocation: GitInvocation,
+    ) => Effect.Effect<Output, GitCommandFailed>,
     env: Readonly<Record<string, string>>,
   ) =>
   (cwd: string, args: ReadonlyArray<string>) =>

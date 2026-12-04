@@ -4,7 +4,13 @@
 // error. The usage text names both commands.
 import { describe, expect, it } from "@effect/vitest"
 import { Result } from "effect"
-import { parseArguments, RunTaskReview, ShowTaskStatus, UsageError, usage } from "../../src/facade/cli-arguments.ts"
+import {
+  parseArguments,
+  RunTaskReview,
+  ShowTaskStatus,
+  UsageError,
+  usage,
+} from "../../src/facade/cli-arguments.ts"
 
 const config = ["--config", "/etc/tarlatan.json"]
 
@@ -18,9 +24,24 @@ const refused = (...words: ReadonlyArray<string>) => {
 
 describe("task review", () => {
   it("parses the task file alone and with repeated includes, in order", () => {
-    expect(parsed("task", "review", "/plans/task.md")).toEqual(new RunTaskReview({ taskFile: "/plans/task.md", includes: [] }))
-    expect(parsed("task", "review", "/plans/task.md", "--include", "/plans/b.md", "--include", "/plans/a.md")).toEqual(
-      new RunTaskReview({ taskFile: "/plans/task.md", includes: ["/plans/b.md", "/plans/a.md"] }),
+    expect(parsed("task", "review", "/plans/task.md")).toEqual(
+      new RunTaskReview({ taskFile: "/plans/task.md", includes: [] }),
+    )
+    expect(
+      parsed(
+        "task",
+        "review",
+        "/plans/task.md",
+        "--include",
+        "/plans/b.md",
+        "--include",
+        "/plans/a.md",
+      ),
+    ).toEqual(
+      new RunTaskReview({
+        taskFile: "/plans/task.md",
+        includes: ["/plans/b.md", "/plans/a.md"],
+      }),
     )
   })
 
@@ -35,7 +56,9 @@ describe("task review", () => {
 
 describe("task status", () => {
   it("parses the task file with and without --json", () => {
-    expect(parsed("task", "status", "/plans/task.md")).toEqual(new ShowTaskStatus({ taskFile: "/plans/task.md", json: false }))
+    expect(parsed("task", "status", "/plans/task.md")).toEqual(
+      new ShowTaskStatus({ taskFile: "/plans/task.md", json: false }),
+    )
     expect(parsed("task", "status", "/plans/task.md", "--json")).toEqual(
       new ShowTaskStatus({ taskFile: "/plans/task.md", json: true }),
     )
@@ -49,7 +72,16 @@ describe("task status", () => {
 
   it("refuses --include with any other command", () => {
     refused("implement", "--include", "/plans/a.md")
-    refused("session", "open", "--tranche", "t-1", "--task", "/plans/task.md", "--include", "/plans/a.md")
+    refused(
+      "session",
+      "open",
+      "--tranche",
+      "t-1",
+      "--task",
+      "/plans/task.md",
+      "--include",
+      "/plans/a.md",
+    )
   })
 })
 

@@ -15,4 +15,6 @@ const byteOrderMark = "﻿"
  * the text stay, so the JSON decoder still refuses or keeps them.
  */
 export const withoutByteOrderMark = (text: string): string =>
-  String.startsWith(byteOrderMark)(text) ? String.slice(String.length(byteOrderMark))(text) : text
+  String.startsWith(byteOrderMark)(text)
+    ? String.slice(String.length(byteOrderMark))(text)
+    : text

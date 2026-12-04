@@ -36,7 +36,11 @@ import {
   reviewed,
   sessionIdOf,
 } from "./handoff-steps.ts"
-import { type Harness, repositoryHarnessMillis, withHarness } from "./session-harness.ts"
+import {
+  type Harness,
+  repositoryHarnessMillis,
+  withHarness,
+} from "./session-harness.ts"
 import { append } from "./session-steps.ts"
 
 /** The text the implementer leaves in `greeting.txt`, which review R1 was handed. */
@@ -70,9 +74,14 @@ const backedUpTo = (harness: Harness, review: Intended) =>
   Effect.gen(function* () {
     const sessionId = yield* sessionIdOf(harness)
     const handedToReview = yield* Effect.fromOption(
-      Arr.findFirst(yield* eventsWhere(harness, Schema.is(HandoffApproved)), (it) => it.toRole === Roles.Reviewer),
+      Arr.findFirst(
+        yield* eventsWhere(harness, Schema.is(HandoffApproved)),
+        (it) => it.toRole === Roles.Reviewer,
+      ),
     )
-    const kept = yield* Effect.fromOption(Arr.head(yield* eventsWhere(harness, Schema.is(SnapshotKept))))
+    const kept = yield* Effect.fromOption(
+      Arr.head(yield* eventsWhere(harness, Schema.is(SnapshotKept))),
+    )
     const target = new BackUpToAttempt({ opId: review.opId })
     yield* append(harness, [
       new BackUpRequested({
@@ -94,11 +103,15 @@ const correctedAgainAfterBackUp = (harness: Harness) =>
     const firstFindings = readFileSync(findingsFileOf(harness), "utf8")
     expect(firstFindings).not.toBe(otherFindings)
     yield* reviewed(harness)
-    const firstReview = yield* Effect.fromOption(Arr.head(yield* launchedAs(harness, Roles.Reviewer)))
+    const firstReview = yield* Effect.fromOption(
+      Arr.head(yield* launchedAs(harness, Roles.Reviewer)),
+    )
     yield* backedUpTo(harness, firstReview)
     writeFileSync(`${harness.worktree.path}/greeting.txt`, implementedGreeting)
     writeFileSync(findingsFileOf(harness), otherFindings)
-    yield* correctedFrom(harness, findingsFileOf(harness), correctorEdit, { waive: true })
+    yield* correctedFrom(harness, findingsFileOf(harness), correctorEdit, {
+      waive: true,
+    })
 
     const corrections = yield* launchedAs(harness, Roles.Corrector)
     expect(Arr.map(corrections, (intent) => intent.step.round)).toEqual([1, 1])
@@ -107,19 +120,38 @@ const correctedAgainAfterBackUp = (harness: Harness) =>
       yield* eventsWhere(harness, Schema.is(HandoffApproved)),
       (handoff) => handoff.toRole === Roles.Corrector,
     )
-    expect(Arr.map(handoffs, (handoff) => handoff.fromOpId)).toEqual([firstReview.opId, firstReview.opId])
-    const hashes = Arr.getSomes(Arr.map(handoffs, (handoff) => handoff.findingsSha256))
+    expect(Arr.map(handoffs, (handoff) => handoff.fromOpId)).toEqual([
+      firstReview.opId,
+      firstReview.opId,
+    ])
+    const hashes = Arr.getSomes(
+      Arr.map(handoffs, (handoff) => handoff.findingsSha256),
+    )
     expect(hashes).toHaveLength(2)
     expect(Arr.dedupe(hashes)).toHaveLength(2)
     const sessionId = yield* sessionIdOf(harness)
     const { stateDir } = harness.context.settings
     Arr.forEach(hashes, (sha256) => {
-      expect(sha256Of(readFileSync(findingsCopyPath(stateDir, sessionId, firstReview.opId, sha256)))).toBe(sha256)
+      expect(
+        sha256Of(
+          readFileSync(
+            findingsCopyPath(stateDir, sessionId, firstReview.opId, sha256),
+          ),
+        ),
+      ).toBe(sha256)
     })
-    const copies = Arr.map(hashes, (sha256) => readFileSync(findingsCopyPath(stateDir, sessionId, firstReview.opId, sha256), "utf8"))
+    const copies = Arr.map(hashes, (sha256) =>
+      readFileSync(
+        findingsCopyPath(stateDir, sessionId, firstReview.opId, sha256),
+        "utf8",
+      ),
+    )
     expect(copies).toEqual([firstFindings, otherFindings])
 
-    const secondBrief = yield* briefOf(harness, yield* Effect.fromOption(Arr.get(corrections, 1)))
+    const secondBrief = yield* briefOf(
+      harness,
+      yield* Effect.fromOption(Arr.get(corrections, 1)),
+    )
     expect(secondBrief).toContain(implementerHandoff)
     expect(secondBrief).not.toContain(supersededHandoff)
   })
@@ -131,7 +163,9 @@ const correctedAgainAfterBackUp = (harness: Harness) =>
 const briefOf = (harness: Harness, intent: Intended) =>
   Effect.map(
     Effect.flatMap(eventsWhere(harness, Schema.is(BriefRecorded)), (briefs) =>
-      Effect.fromOption(Arr.findFirst(briefs, (brief) => brief.opId === intent.opId)),
+      Effect.fromOption(
+        Arr.findFirst(briefs, (brief) => brief.opId === intent.opId),
+      ),
     ),
     (brief) => readFileSync(brief.briefPath, "utf8"),
   )

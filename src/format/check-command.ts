@@ -32,9 +32,19 @@ const runs = (program: string) => (command: string) =>
 /** Each way a single command is refused, with what the reason says of it, in the order checked. */
 const flaws: ReadonlyArray<readonly [(command: string) => boolean, string]> = [
   [String.isEmpty, "is empty"],
-  [(command) => String.length(command) > maxLength, `is longer than ${globalThis.String(maxLength)} characters`],
-  [(command) => !plainCharacters.test(command), "holds a character other than letters, digits, space and ._/:=@+-"],
-  [(command) => String.startsWith(" ")(command) || String.endsWith(" ")(command), "starts or ends with a space"],
+  [
+    (command) => String.length(command) > maxLength,
+    `is longer than ${globalThis.String(maxLength)} characters`,
+  ],
+  [
+    (command) => !plainCharacters.test(command),
+    "holds a character other than letters, digits, space and ._/:=@+-",
+  ],
+  [
+    (command) =>
+      String.startsWith(" ")(command) || String.endsWith(" ")(command),
+    "starts or ends with a space",
+  ],
   [String.includes("  "), "holds a doubled space"],
   [runs("git"), "runs git"],
   [runs("curl"), "runs curl"],
@@ -60,9 +70,13 @@ const flawOf = (command: string): Option.Option<CheckCommandRefusal> =>
   )
 
 /** The first entry that repeats an earlier one, if any. */
-const firstDuplicate = (commands: ReadonlyArray<string>): Option.Option<CheckCommandRefusal> =>
+const firstDuplicate = (
+  commands: ReadonlyArray<string>,
+): Option.Option<CheckCommandRefusal> =>
   Option.map(
-    Arr.findFirst(commands, (command, index) => Arr.contains(Arr.take(commands, index), command)),
+    Arr.findFirst(commands, (command, index) =>
+      Arr.contains(Arr.take(commands, index), command),
+    ),
     (command) => refusalOf(command, "is listed twice"),
   )
 
@@ -74,5 +88,7 @@ const firstDuplicate = (commands: ReadonlyArray<string>): Option.Option<CheckCom
  * or with arguments; these are checked entry by entry first, and then an
  * entry listed twice is refused. The reason names the entry.
  */
-export const checkCommandsRefusal = (commands: ReadonlyArray<string>): Option.Option<CheckCommandRefusal> =>
+export const checkCommandsRefusal = (
+  commands: ReadonlyArray<string>,
+): Option.Option<CheckCommandRefusal> =>
   Option.orElse(Arr.findFirst(commands, flawOf), () => firstDuplicate(commands))

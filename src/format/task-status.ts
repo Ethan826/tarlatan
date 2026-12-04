@@ -6,9 +6,15 @@
 import { Array as Arr, Match, Option, Schema } from "effect"
 import { memberName } from "../domain/member-name.ts"
 import { StepOutcome } from "../domain/outcomes.ts"
-import { printableJsonString, reversiblyPrintable } from "../domain/printable.ts"
+import {
+  printableJsonString,
+  reversiblyPrintable,
+} from "../domain/printable.ts"
 import type { Revision } from "../domain/ids.ts"
-import type { ReviewedWorktree, TaskReviewRollout } from "../domain/task-review-events.ts"
+import type {
+  ReviewedWorktree,
+  TaskReviewRollout,
+} from "../domain/task-review-events.ts"
 import {
   type FileIntegrity,
   type TaskDigestReviews,
@@ -39,17 +45,26 @@ const indent = "  "
  * task rulings in id order, or `rulings: none` (dogfood-18 owner ruling 11).
  */
 export const renderTaskStatus = (outcome: TaskStatusOutcome): string =>
-  Arr.join(Match.valueTags(outcome, { TaskStatusReport: reportLines, TaskStatusStateMissing: missingLines }), "\n")
+  Arr.join(
+    Match.valueTags(outcome, {
+      TaskStatusReport: reportLines,
+      TaskStatusStateMissing: missingLines,
+    }),
+    "\n",
+  )
 
 /** Lines made reversibly printable, each one whole. */
-const printedLines = (lines: ReadonlyArray<string>): ReadonlyArray<string> => Arr.map(lines, reversiblyPrintable)
+const printedLines = (lines: ReadonlyArray<string>): ReadonlyArray<string> =>
+  Arr.map(lines, reversiblyPrintable)
 
 /**
  * The lines for a state directory with no log: the state, then the
  * report on an empty history, so the path and what is there now are
  * still shown (correction 2, finding F4).
  */
-const missingLines = (missing: TaskStatusStateMissing): ReadonlyArray<string> => [
+const missingLines = (
+  missing: TaskStatusStateMissing,
+): ReadonlyArray<string> => [
   ...printedLines([
     `state: missing; no project log at ${missing.logPath}`,
     `state directory: ${missing.stateDir}`,
@@ -84,10 +99,13 @@ const reportLines = (report: TaskStatusReport): ReadonlyArray<string> => [
  */
 const rulingLines = (ruling: TaskRulingShown): ReadonlyArray<string> => [
   reversiblyPrintable(
-    `ruling ${ruling.rulingId} digest ${ruling.taskSha256} ${Option.match(ruling.supersededBy, {
-      onNone: () => "in force",
-      onSome: (later) => `superseded by ${later}`,
-    })}`,
+    `ruling ${ruling.rulingId} digest ${ruling.taskSha256} ${Option.match(
+      ruling.supersededBy,
+      {
+        onNone: () => "in force",
+        onSome: (later) => `superseded by ${later}`,
+      },
+    )}`,
   ),
   `${indent}settles: ${settlesText(ruling.settles)}`,
   reversiblyPrintable(`${indent}text: ${ruling.text}`),
@@ -118,7 +136,10 @@ const digestLines = (digest: TaskDigestReviews): ReadonlyArray<string> => [
 
 /** One review's lines. */
 const reviewLines = (review: TaskReviewShown): ReadonlyArray<string> =>
-  Match.valueTags(review, { TaskReviewDone: doneLines, TaskReviewIncomplete: incompleteLines })
+  Match.valueTags(review, {
+    TaskReviewDone: doneLines,
+    TaskReviewIncomplete: incompleteLines,
+  })
 
 /** A recorded review: its outcome line, its rollout and its files. */
 const doneLines = (done: TaskReviewDone): ReadonlyArray<string> => [
@@ -133,7 +154,9 @@ const doneLines = (done: TaskReviewDone): ReadonlyArray<string> => [
 ]
 
 /** An incomplete review: its group and start time, or that no launch was recorded, and its files. */
-const incompleteLines = (incomplete: TaskReviewIncomplete): ReadonlyArray<string> => [
+const incompleteLines = (
+  incomplete: TaskReviewIncomplete,
+): ReadonlyArray<string> => [
   `${indent}review ${incomplete.opId} incomplete ${Option.getOrElse(
     Option.map(
       incomplete.group,
@@ -153,7 +176,8 @@ const incompleteLines = (incomplete: TaskReviewIncomplete): ReadonlyArray<string
 const reviewedText = (head: Revision, worktree: ReviewedWorktree): string =>
   Match.valueTags(worktree, {
     WorktreeClean: () => `head ${head}`,
-    WorktreeUncommitted: (uncommitted) => `head ${head} plus uncommitted changes ${uncommitted.changesSha256}`,
+    WorktreeUncommitted: (uncommitted) =>
+      `head ${head} plus uncommitted changes ${uncommitted.changesSha256}`,
   })
 
 /** A rollout record in words. */

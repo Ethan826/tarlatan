@@ -7,7 +7,15 @@
 // Re-exported by events.ts, which holds the union.
 import { Effect, Option, Schema } from "effect"
 import { Findings } from "./findings.ts"
-import { GrantId, OpId, Revision, RulingId, TaskRulingId, ThreadId, TrancheId } from "./ids.ts"
+import {
+  GrantId,
+  OpId,
+  Revision,
+  RulingId,
+  TaskRulingId,
+  ThreadId,
+  TrancheId,
+} from "./ids.ts"
 import { KeptPoint, KeptRef } from "./kept-snapshots.ts"
 import { Role } from "./roles.ts"
 import {
@@ -104,15 +112,18 @@ export type FromTaskRuling = typeof FromTaskRuling.Type
  * and needs format 2, as before; with it the event needs format 3, so
  * v0.2.x refuses the log as newer rather than dropping the field.
  */
-export class RulingAdded extends Schema.TaggedClass<RulingAdded>()("RulingAdded", {
-  sessionId: SessionId,
-  rulingId: RulingId,
-  text: nonEmptyText,
-  supersedes: Schema.OptionFromOptionalKey(RulingId),
-  fromTaskRuling: Schema.OptionFromOptionalKey(FromTaskRuling).pipe(
-    Schema.withConstructorDefault(Effect.succeed(Option.none())),
-  ),
-}) {}
+export class RulingAdded extends Schema.TaggedClass<RulingAdded>()(
+  "RulingAdded",
+  {
+    sessionId: SessionId,
+    rulingId: RulingId,
+    text: nonEmptyText,
+    supersedes: Schema.OptionFromOptionalKey(RulingId),
+    fromTaskRuling: Schema.OptionFromOptionalKey(FromTaskRuling).pipe(
+      Schema.withConstructorDefault(Effect.succeed(Option.none())),
+    ),
+  },
+) {}
 
 /**
  * The owner overruled finding `findingId` of review `reviewOpId` in
@@ -124,13 +135,16 @@ export class RulingAdded extends Schema.TaggedClass<RulingAdded>()("RulingAdded"
  * recorded, whatever later supersedes its ruling. v0.1.1 does not decode
  * it, so it raises a log at format 1 to 2.
  */
-export class FindingOverruled extends Schema.TaggedClass<FindingOverruled>()("FindingOverruled", {
-  sessionId: SessionId,
-  reviewOpId: OpId,
-  findingId: nonEmptyText,
-  rulingId: RulingId,
-  note: nonEmptyText,
-}) {}
+export class FindingOverruled extends Schema.TaggedClass<FindingOverruled>()(
+  "FindingOverruled",
+  {
+    sessionId: SessionId,
+    reviewOpId: OpId,
+    findingId: nonEmptyText,
+    rulingId: RulingId,
+    note: nonEmptyText,
+  },
+) {}
 
 /**
  * The owner granted `count` more correction rounds to session
@@ -141,11 +155,14 @@ export class FindingOverruled extends Schema.TaggedClass<FindingOverruled>()("Fi
  * its own session. Appended by `rounds grant`. v0.1.1 does not decode
  * it, so it raises a log at format 1 to 2.
  */
-export class RoundsGranted extends Schema.TaggedClass<RoundsGranted>()("RoundsGranted", {
-  sessionId: SessionId,
-  count: RoundCount,
-  note: GrantNote,
-}) {}
+export class RoundsGranted extends Schema.TaggedClass<RoundsGranted>()(
+  "RoundsGranted",
+  {
+    sessionId: SessionId,
+    count: RoundCount,
+    note: GrantNote,
+  },
+) {}
 
 /**
  * The exact brief attempt `opId` was launched with (review item B14):
@@ -173,14 +190,17 @@ export class BriefRecorded extends Schema.TaggedClass<BriefRecorded>()(
  * F after `Finished`, `ReportRecorded` and any `FindingsRecorded`. v0.1.1
  * does not decode it, so it raises a log at format 1 to 2.
  */
-export class ReviewRolloutRecorded extends Schema.TaggedClass<ReviewRolloutRecorded>()("ReviewRolloutRecorded", {
-  sessionId: SessionId,
-  opId: OpId,
-  threadId: ThreadId,
-  sourcePath: pathText,
-  rolloutPath: pathText,
-  rolloutSha256: Sha256,
-}) {}
+export class ReviewRolloutRecorded extends Schema.TaggedClass<ReviewRolloutRecorded>()(
+  "ReviewRolloutRecorded",
+  {
+    sessionId: SessionId,
+    opId: OpId,
+    threadId: ThreadId,
+    sourcePath: pathText,
+    rolloutPath: pathText,
+    rolloutSha256: Sha256,
+  },
+) {}
 
 /**
  * Review `opId`'s rollout was not recorded; `reason` says why, in free
@@ -191,11 +211,14 @@ export class ReviewRolloutRecorded extends Schema.TaggedClass<ReviewRolloutRecor
  * where {@link ReviewRolloutRecorded} would be. v0.1.1 does not decode
  * it, so it raises a log at format 1 to 2.
  */
-export class ReviewRolloutMissing extends Schema.TaggedClass<ReviewRolloutMissing>()("ReviewRolloutMissing", {
-  sessionId: SessionId,
-  opId: OpId,
-  reason: Schema.String,
-}) {}
+export class ReviewRolloutMissing extends Schema.TaggedClass<ReviewRolloutMissing>()(
+  "ReviewRolloutMissing",
+  {
+    sessionId: SessionId,
+    opId: OpId,
+    reason: Schema.String,
+  },
+) {}
 
 /** The worktree's covered contents as tree `tree`, after attempt `forOpId`. */
 export class SnapshotTaken extends Schema.TaggedClass<SnapshotTaken>()(
@@ -215,13 +238,16 @@ export class SnapshotTaken extends Schema.TaggedClass<SnapshotTaken>()(
  * to 2: `session open` appends one, so the first session opened by v0.2.0
  * raises the log.
  */
-export class SnapshotKept extends Schema.TaggedClass<SnapshotKept>()("SnapshotKept", {
-  sessionId: SessionId,
-  point: KeptPoint,
-  tree: Revision,
-  ref: KeptRef,
-  excludeDigest: Sha256,
-}) {}
+export class SnapshotKept extends Schema.TaggedClass<SnapshotKept>()(
+  "SnapshotKept",
+  {
+    sessionId: SessionId,
+    point: KeptPoint,
+    tree: Revision,
+    ref: KeptRef,
+    excludeDigest: Sha256,
+  },
+) {}
 
 /**
  * The owner's reason for a retry or a back-up: text with at least one
@@ -243,13 +269,16 @@ const restorePaths = Schema.Array(pathText)
  * follows, the session is held. v0.1.1 does not decode it, so it raises a
  * log at format 1 to 2.
  */
-export class RetryRequested extends Schema.TaggedClass<RetryRequested>()("RetryRequested", {
-  sessionId: SessionId,
-  endedOpId: OpId,
-  tree: Revision,
-  excludeDigest: Sha256,
-  note: restoreNote,
-}) {}
+export class RetryRequested extends Schema.TaggedClass<RetryRequested>()(
+  "RetryRequested",
+  {
+    sessionId: SessionId,
+    endedOpId: OpId,
+    tree: Revision,
+    excludeDigest: Sha256,
+    note: restoreNote,
+  },
+) {}
 
 /**
  * The restore a `RetryRequested` asked for reached its tree exactly: the
@@ -258,10 +287,13 @@ export class RetryRequested extends Schema.TaggedClass<RetryRequested>()("RetryR
  * (v0.2.0 design, "Retry", claim C5). v0.1.1 does not decode it, so it
  * raises a log at format 1 to 2.
  */
-export class StepRetried extends Schema.TaggedClass<StepRetried>()("StepRetried", {
-  sessionId: SessionId,
-  endedOpId: OpId,
-}) {}
+export class StepRetried extends Schema.TaggedClass<StepRetried>()(
+  "StepRetried",
+  {
+    sessionId: SessionId,
+    endedOpId: OpId,
+  },
+) {}
 
 /**
  * The restore of a retry of `endedOpId` ran and the worktree's fresh
@@ -270,12 +302,15 @@ export class StepRetried extends Schema.TaggedClass<StepRetried>()("StepRetried"
  * `retry` reaches the tree. v0.1.1 does not decode it, so it raises a log
  * at format 1 to 2.
  */
-export class RetryIncomplete extends Schema.TaggedClass<RetryIncomplete>()("RetryIncomplete", {
-  sessionId: SessionId,
-  endedOpId: OpId,
-  paths: restorePaths,
-  messages: Schema.Array(Schema.String),
-}) {}
+export class RetryIncomplete extends Schema.TaggedClass<RetryIncomplete>()(
+  "RetryIncomplete",
+  {
+    sessionId: SessionId,
+    endedOpId: OpId,
+    paths: restorePaths,
+    messages: Schema.Array(Schema.String),
+  },
+) {}
 
 /**
  * The restore of a retry of `endedOpId` ran and its result could not be
@@ -284,11 +319,14 @@ export class RetryIncomplete extends Schema.TaggedClass<RetryIncomplete>()("Retr
  * unverified event per command). Session `sessionId` stays held. v0.1.1
  * does not decode it, so it raises a log at format 1 to 2.
  */
-export class RetryUnverified extends Schema.TaggedClass<RetryUnverified>()("RetryUnverified", {
-  sessionId: SessionId,
-  endedOpId: OpId,
-  reason: Schema.String,
-}) {}
+export class RetryUnverified extends Schema.TaggedClass<RetryUnverified>()(
+  "RetryUnverified",
+  {
+    sessionId: SessionId,
+    endedOpId: OpId,
+    reason: Schema.String,
+  },
+) {}
 
 /** A back-up's target, defined beside the `back-up` command (dogfood-8c owner ruling 2); see session.ts. */
 export { BackUpTarget, BackUpToAttempt, BackUpToOpen } from "./session.ts"
@@ -302,14 +340,17 @@ export { BackUpTarget, BackUpToAttempt, BackUpToOpen } from "./session.ts"
  * "Back-up"). Until a `BackedUp` follows, the session is held. v0.1.1
  * does not decode it, so it raises a log at format 1 to 2.
  */
-export class BackUpRequested extends Schema.TaggedClass<BackUpRequested>()("BackUpRequested", {
-  sessionId: SessionId,
-  target: BackUpTarget,
-  tree: Revision,
-  excludeDigest: Sha256,
-  keepCount: Schema.Boolean,
-  note: restoreNote,
-}) {}
+export class BackUpRequested extends Schema.TaggedClass<BackUpRequested>()(
+  "BackUpRequested",
+  {
+    sessionId: SessionId,
+    target: BackUpTarget,
+    tree: Revision,
+    excludeDigest: Sha256,
+    keepCount: Schema.Boolean,
+    note: restoreNote,
+  },
+) {}
 
 /**
  * The restore a `BackUpRequested` asked for reached its tree exactly:
@@ -329,23 +370,29 @@ export class BackedUp extends Schema.TaggedClass<BackedUp>()("BackedUp", {
  * failed git step printed. Session `sessionId` stays held. v0.1.1 does
  * not decode it, so it raises a log at format 1 to 2.
  */
-export class BackUpIncomplete extends Schema.TaggedClass<BackUpIncomplete>()("BackUpIncomplete", {
-  sessionId: SessionId,
-  target: BackUpTarget,
-  paths: restorePaths,
-  messages: Schema.Array(Schema.String),
-}) {}
+export class BackUpIncomplete extends Schema.TaggedClass<BackUpIncomplete>()(
+  "BackUpIncomplete",
+  {
+    sessionId: SessionId,
+    target: BackUpTarget,
+    paths: restorePaths,
+    messages: Schema.Array(Schema.String),
+  },
+) {}
 
 /**
  * The restore of a back-up to `target` ran and its result could not be
  * verified; `reason` says why. Session `sessionId` stays held. v0.1.1
  * does not decode it, so it raises a log at format 1 to 2.
  */
-export class BackUpUnverified extends Schema.TaggedClass<BackUpUnverified>()("BackUpUnverified", {
-  sessionId: SessionId,
-  target: BackUpTarget,
-  reason: Schema.String,
-}) {}
+export class BackUpUnverified extends Schema.TaggedClass<BackUpUnverified>()(
+  "BackUpUnverified",
+  {
+    sessionId: SessionId,
+    target: BackUpTarget,
+    reason: Schema.String,
+  },
+) {}
 
 /**
  * The owner approved handing attempt `fromOpId`'s result on to `toRole`

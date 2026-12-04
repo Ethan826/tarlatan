@@ -8,7 +8,11 @@ import type { BriefRecorded } from "../domain/events.ts"
 import type { SessionAttempt, SessionState } from "../domain/session-state.ts"
 import { openSessionOf } from "../features/session-phases.ts"
 import type { HandoffFacts } from "./attempt.ts"
-import { digestsOf, fileIntact, type RecordedDigests } from "./recorded-files.ts"
+import {
+  digestsOf,
+  fileIntact,
+  type RecordedDigests,
+} from "./recorded-files.ts"
 import type { SessionContext } from "./session-context.ts"
 
 /**
@@ -22,7 +26,9 @@ export const briefsIntact = (digests: RecordedDigests, state: SessionState) =>
     onNone: () => Effect.succeed(true),
     onSome: (session) =>
       Effect.map(
-        Effect.forEach(session.attempts, (attempt) => attemptBriefIntact(digests, attempt)),
+        Effect.forEach(session.attempts, (attempt) =>
+          attemptBriefIntact(digests, attempt),
+        ),
         Arr.every((intact) => intact),
       ),
   })
@@ -31,14 +37,22 @@ export const briefsIntact = (digests: RecordedDigests, state: SessionState) =>
 export const withBriefsIntact =
   (context: SessionContext, state: SessionState) =>
   <E>(facts: Effect.Effect<HandoffFacts, E>) =>
-    Effect.zipWith(facts, briefsIntact(digestsOf(context), state), (observed, intact) => ({
-      ...observed,
-      reportsIntact: observed.reportsIntact && intact,
-    }))
+    Effect.zipWith(
+      facts,
+      briefsIntact(digestsOf(context), state),
+      (observed, intact) => ({
+        ...observed,
+        reportsIntact: observed.reportsIntact && intact,
+      }),
+    )
 
 /** Whether one attempt's brief is recorded and its file has the recorded hash by `digests`. */
-export const attemptBriefIntact = (digests: RecordedDigests, attempt: SessionAttempt) =>
+export const attemptBriefIntact = (
+  digests: RecordedDigests,
+  attempt: SessionAttempt,
+) =>
   Option.match(attempt.brief, {
     onNone: () => Effect.succeed(false),
-    onSome: (brief: BriefRecorded) => fileIntact(digests, brief.briefPath, brief.briefSha256),
+    onSome: (brief: BriefRecorded) =>
+      fileIntact(digests, brief.briefPath, brief.briefSha256),
   })

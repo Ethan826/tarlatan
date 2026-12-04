@@ -89,10 +89,19 @@ const withDenials = (brief: string) => `${brief}\n${denialsSection}\n`
  * first line equal to `before`, and nothing else changed; none if `text`
  * has no such line.
  */
-const insertedBefore = (text: string, before: string, inserted: ReadonlyArray<string>) => {
+const insertedBefore = (
+  text: string,
+  before: string,
+  inserted: ReadonlyArray<string>,
+) => {
   const lines = Str.split(text, "\n")
-  return Option.map(Arr.findFirstIndex(lines, (line) => line === before), (index) =>
-    Arr.join([...Arr.take(lines, index), ...inserted, ...Arr.drop(lines, index)], "\n"),
+  return Option.map(
+    Arr.findFirstIndex(lines, (line) => line === before),
+    (index) =>
+      Arr.join(
+        [...Arr.take(lines, index), ...inserted, ...Arr.drop(lines, index)],
+        "\n",
+      ),
   )
 }
 
@@ -118,24 +127,55 @@ what the reviewer should check.
 describe("implementBrief", () => {
   it("gives the task and asks for a handoff", () => {
     expect(Str.includes("Owner rulings")(originalImplement)).toBe(false)
-    expect(Option.some(implementBrief({ task: "Add a greeting.\n", rulings: [], checkCommands: [] }))).toEqual(
-      Option.map(insertedBefore(originalImplement, "## What to do", noRulingsLines), withDenials),
+    expect(
+      Option.some(
+        implementBrief({
+          task: "Add a greeting.\n",
+          rulings: [],
+          checkCommands: [],
+        }),
+      ),
+    ).toEqual(
+      Option.map(
+        insertedBefore(originalImplement, "## What to do", noRulingsLines),
+        withDenials,
+      ),
     )
   })
 
   it("marks an empty task file as empty", () => {
-    expect(implementBrief({ task: "", rulings: [], checkCommands: [] })).toContain("## Task\n\n(empty)\n")
+    expect(
+      implementBrief({ task: "", rulings: [], checkCommands: [] }),
+    ).toContain("## Task\n\n(empty)\n")
   })
 
   it("ends What to do with one line naming the check commands, in order, when there are any", () => {
-    const without = implementBrief({ task: "Add a greeting.\n", rulings: [], checkCommands: [] })
-    const withCommands = implementBrief({ task: "Add a greeting.\n", rulings: [], checkCommands: twoCommands })
-    expect(Option.some(withCommands)).toEqual(insertedBefore(without, "## Denials", [twoCommandsLine, ""]))
-    expect(withCommands).toContain(`what the reviewer should check.\n\n${twoCommandsLine}\n\n## Denials\n`)
+    const without = implementBrief({
+      task: "Add a greeting.\n",
+      rulings: [],
+      checkCommands: [],
+    })
+    const withCommands = implementBrief({
+      task: "Add a greeting.\n",
+      rulings: [],
+      checkCommands: twoCommands,
+    })
+    expect(Option.some(withCommands)).toEqual(
+      insertedBefore(without, "## Denials", [twoCommandsLine, ""]),
+    )
+    expect(withCommands).toContain(
+      `what the reviewer should check.\n\n${twoCommandsLine}\n\n## Denials\n`,
+    )
   })
 
   it("names a single check command alone", () => {
-    expect(implementBrief({ task: "Add a greeting.\n", rulings: [], checkCommands: ["bun run verify"] })).toContain(
+    expect(
+      implementBrief({
+        task: "Add a greeting.\n",
+        rulings: [],
+        checkCommands: ["bun run verify"],
+      }),
+    ).toContain(
       "\n\nYou may run these check commands with the Bash tool, each exactly as written: `bun run verify`. They run",
     )
   })
@@ -235,7 +275,11 @@ const expectedReview = Option.map(
  */
 const expectedReviewWithRulings = Option.flatMap(
   Option.flatMap(expectedReview, (text) =>
-    insertedBefore(text, "## Changed paths", [...noRulingsLines, rulingsSettleLine, ""]),
+    insertedBefore(text, "## Changed paths", [
+      ...noRulingsLines,
+      rulingsSettleLine,
+      "",
+    ]),
   ),
   (text) => insertedBefore(text, "## Your reply", stopRuleLines),
 )
@@ -244,7 +288,9 @@ describe("reviewBrief", () => {
   it("states tree, base, coverage, changes, handoff; asks for findings", () => {
     expect(Arr.contains(originalLines, distinctIdsLine)).toBe(false)
     expect(Str.includes("Owner rulings")(originalReview)).toBe(false)
-    expect(Option.some(reviewBrief(reviewInput))).toEqual(expectedReviewWithRulings)
+    expect(Option.some(reviewBrief(reviewInput))).toEqual(
+      expectedReviewWithRulings,
+    )
   })
 
   it("says so when no path changed", () => {
@@ -330,16 +376,33 @@ you left open.
 `
     expect(Str.includes("Owner rulings")(originalCorrect)).toBe(false)
     expect(Option.some(brief)).toEqual(
-      Option.map(insertedBefore(originalCorrect, "## Findings to address", noRulingsLines), withDenials),
+      Option.map(
+        insertedBefore(
+          originalCorrect,
+          "## Findings to address",
+          noRulingsLines,
+        ),
+        withDenials,
+      ),
     )
   })
 
   it("ends What to do with one line naming the check commands, in order, when there are any", () => {
-    const input = { task: "Add a greeting.\n", rulings: [], findingsFile: "Wrong name.\n", priorHandoff: "Done.\n", tree }
+    const input = {
+      task: "Add a greeting.\n",
+      rulings: [],
+      findingsFile: "Wrong name.\n",
+      priorHandoff: "Done.\n",
+      tree,
+    }
     const without = correctBrief({ ...input, checkCommands: [] })
     const withCommands = correctBrief({ ...input, checkCommands: twoCommands })
-    expect(Option.some(withCommands)).toEqual(insertedBefore(without, "## Denials", [twoCommandsLine, ""]))
-    expect(withCommands).toContain(`you left open.\n\n${twoCommandsLine}\n\n## Denials\n`)
+    expect(Option.some(withCommands)).toEqual(
+      insertedBefore(without, "## Denials", [twoCommandsLine, ""]),
+    )
+    expect(withCommands).toContain(
+      `you left open.\n\n${twoCommandsLine}\n\n## Denials\n`,
+    )
   })
 })
 
@@ -362,20 +425,36 @@ describe("briefs hold only their inputs", () => {
   const strayInput = /MARK|[0-9a-f]{40}/
 
   it("leaves no other input or object id once its own are removed", () => {
-    const implement = implementBrief({ task: marked.task, rulings: [], checkCommands: [] })
+    const implement = implementBrief({
+      task: marked.task,
+      rulings: [],
+      checkCommands: [],
+    })
     const review = reviewBrief({
       ...reviewInput,
       task: marked.task,
       lastHandoff: marked.lastHandoff,
       changedPaths: [single("A", marked.changed)],
     })
-    const correct = correctBrief({ ...marked, rulings: [], tree, checkCommands: [] })
+    const correct = correctBrief({
+      ...marked,
+      rulings: [],
+      tree,
+      checkCommands: [],
+    })
     expect(without(implement, [marked.task])).not.toMatch(strayInput)
     const reviewGiven = [
-      marked.task, marked.lastHandoff, marked.changed, tree, base,
+      marked.task,
+      marked.lastHandoff,
+      marked.changed,
+      tree,
+      base,
     ]
     const correctGiven = [
-      marked.task, marked.findingsFile, marked.priorHandoff, tree,
+      marked.task,
+      marked.findingsFile,
+      marked.priorHandoff,
+      tree,
     ]
     expect(without(review, reviewGiven)).not.toMatch(strayInput)
     expect(without(correct, correctGiven)).not.toMatch(strayInput)

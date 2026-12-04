@@ -9,7 +9,14 @@ import { Effect } from "effect"
 import { existsSync, mkdirSync, writeFileSync } from "node:fs"
 import type { RunGit } from "../../src/runtime/git.ts"
 import { revParseArgs } from "../../src/runtime/worktree.ts"
-import { cleanRun, git, gitWith, makeRepo, repositoryMillis, withRepo } from "../runtime/git-repo.ts"
+import {
+  cleanRun,
+  git,
+  gitWith,
+  makeRepo,
+  repositoryMillis,
+  withRepo,
+} from "../runtime/git-repo.ts"
 import { withParentEnvironment } from "../runtime/parent-environment.ts"
 import {
   commitFile,
@@ -33,27 +40,41 @@ import {
  */
 const hostileGlobalConfig = (dir: string) => {
   mkdirSync(`${dir}/hostile`)
-  const script = markerScript(`${dir}/hostile/smudge.sh`, `${dir}/global.marker`, "cat\n")
+  const script = markerScript(
+    `${dir}/hostile/smudge.sh`,
+    `${dir}/global.marker`,
+    "cat\n",
+  )
   writeFileSync(`${dir}/hostile/attributes`, "* filter=hostile\n")
   writeFileSync(
     `${dir}/hostile/.gitconfig`,
     `[core]\n\tattributesFile = ${dir}/hostile/attributes\n[filter "hostile"]\n\tsmudge = ${script}\n`,
   )
-  return { home: `${dir}/hostile`, config: `${dir}/hostile/.gitconfig`, marker: `${dir}/global.marker` }
+  return {
+    home: `${dir}/hostile`,
+    config: `${dir}/hostile/.gitconfig`,
+    marker: `${dir}/global.marker`,
+  }
 }
 
 /**
  * Plants the hostile global config, points the parent variable `name` at
  * it, runs the trigger, and reports its exit and the marker.
  */
-const underHostileGlobal = (name: "HOME" | "GIT_CONFIG_GLOBAL", trigger: Trigger): Scenario => (dir, owner) =>
-  Effect.gen(function* () {
-    yield* commitFile(owner)
-    const hostile = hostileGlobalConfig(dir)
-    const value = name === "HOME" ? hostile.home : hostile.config
-    const exit = yield* withParentEnvironment(name, value, Effect.exit(trigger(dir, owner)))
-    return { exit, written: existsSync(hostile.marker) }
-  })
+const underHostileGlobal =
+  (name: "HOME" | "GIT_CONFIG_GLOBAL", trigger: Trigger): Scenario =>
+  (dir, owner) =>
+    Effect.gen(function* () {
+      yield* commitFile(owner)
+      const hostile = hostileGlobalConfig(dir)
+      const value = name === "HOME" ? hostile.home : hostile.config
+      const exit = yield* withParentEnvironment(
+        name,
+        value,
+        Effect.exit(trigger(dir, owner)),
+      )
+      return { exit, written: existsSync(hostile.marker) }
+    })
 
 /** A second repository at `<dir>/other` and the absolute git directories of both. */
 const twoRepositories = (dir: string, owner: string) =>
@@ -61,25 +82,41 @@ const twoRepositories = (dir: string, owner: string) =>
     yield* makeRepo(dir, "other")
     return {
       ownerGitDir: yield* git(owner, "rev-parse", "--absolute-git-dir"),
-      otherGitDir: yield* git(`${dir}/other`, "rev-parse", "--absolute-git-dir"),
+      otherGitDir: yield* git(
+        `${dir}/other`,
+        "rev-parse",
+        "--absolute-git-dir",
+      ),
     }
   })
 
 /** The production `rev-parse --absolute-git-dir` read in `owner` through `run`, under a parent GIT_DIR. */
 const gitDirUnderParent = (run: RunGit, owner: string, parentGitDir: string) =>
-  withParentEnvironment("GIT_DIR", parentGitDir, gitWith(run)(owner, ...revParseArgs.gitDir))
+  withParentEnvironment(
+    "GIT_DIR",
+    parentGitDir,
+    gitWith(run)(owner, ...revParseArgs.gitDir),
+  )
 
 const inheritedSelectsOther = (dir: string, owner: string) =>
   Effect.gen(function* () {
     const repositories = yield* twoRepositories(dir, owner)
-    const selected = yield* gitDirUnderParent(inheritedGit, owner, repositories.otherGitDir)
+    const selected = yield* gitDirUnderParent(
+      inheritedGit,
+      owner,
+      repositories.otherGitDir,
+    )
     expect(selected).toBe(repositories.otherGitDir)
   })
 
 const cleanSelectsOwner = (dir: string, owner: string) =>
   Effect.gen(function* () {
     const repositories = yield* twoRepositories(dir, owner)
-    const selected = yield* gitDirUnderParent(cleanRun, owner, repositories.otherGitDir)
+    const selected = yield* gitDirUnderParent(
+      cleanRun,
+      owner,
+      repositories.otherGitDir,
+    )
     expect(selected).toBe(repositories.ownerGitDir)
   })
 
@@ -95,10 +132,16 @@ const cleanCreatesInOwner = (dir: string, owner: string) =>
   })
 
 describe("a hostile global config in the parent environment", () => {
-  it.effect("control: through HOME, the inherited runner reads it",
-    detected(underHostileGlobal("HOME", createInherited)), repositoryMillis)
-  it.effect("through HOME, the clean runner does not read it",
-    prevented(underHostileGlobal("HOME", createAndIdentifyClean)), repositoryMillis)
+  it.effect(
+    "control: through HOME, the inherited runner reads it",
+    detected(underHostileGlobal("HOME", createInherited)),
+    repositoryMillis,
+  )
+  it.effect(
+    "through HOME, the clean runner does not read it",
+    prevented(underHostileGlobal("HOME", createAndIdentifyClean)),
+    repositoryMillis,
+  )
   it.effect(
     "control: through GIT_CONFIG_GLOBAL, the inherited runner reads it",
     detected(underHostileGlobal("GIT_CONFIG_GLOBAL", createInherited)),
@@ -112,10 +155,19 @@ describe("a hostile global config in the parent environment", () => {
 })
 
 describe("an inherited GIT_DIR naming another repository", () => {
-  it.effect("control: the inherited runner's git directory read selects the other repository", () =>
-    withRepo(inheritedSelectsOther), repositoryMillis)
-  it.effect("the clean runner's git directory read selects the owner's repository", () =>
-    withRepo(cleanSelectsOwner), repositoryMillis)
-  it.effect("the clean runner creates and checks the worktree in the owner's repository", () =>
-    withRepo(cleanCreatesInOwner), repositoryMillis)
+  it.effect(
+    "control: the inherited runner's git directory read selects the other repository",
+    () => withRepo(inheritedSelectsOther),
+    repositoryMillis,
+  )
+  it.effect(
+    "the clean runner's git directory read selects the owner's repository",
+    () => withRepo(cleanSelectsOwner),
+    repositoryMillis,
+  )
+  it.effect(
+    "the clean runner creates and checks the worktree in the owner's repository",
+    () => withRepo(cleanCreatesInOwner),
+    repositoryMillis,
+  )
 })

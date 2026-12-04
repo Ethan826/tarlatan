@@ -9,23 +9,46 @@ import { Array as Arr, Effect, Schema } from "effect"
 import { existsSync, writeFileSync } from "node:fs"
 import { StepRetried } from "../../src/domain/events.ts"
 import { implementerEnded, interruptedAttempt } from "./interrupted-attempt.ts"
-import { cli, endToEndMillis, succeeded, withLayout } from "./production-harness.ts"
+import {
+  cli,
+  endToEndMillis,
+  succeeded,
+  withLayout,
+} from "./production-harness.ts"
 
 /** The `StepRetried` the CLI printed. */
 const printedRetried = (out: ReadonlyArray<string>) =>
-  Schema.decodeUnknownEffect(Schema.fromJsonString(StepRetried))(Arr.join(out, "\n"))
+  Schema.decodeUnknownEffect(Schema.fromJsonString(StepRetried))(
+    Arr.join(out, "\n"),
+  )
 
 const retryRestores = () =>
   withLayout((layout) =>
     Effect.gen(function* () {
       const attempt = yield* interruptedAttempt(layout)
       yield* implementerEnded(layout)
-      yield* succeeded(layout, ["step-ended", attempt.opId, "--grant", attempt.grantId])
-      writeFileSync(`${layout.supervisor}/partial.txt`, "left by the ended step\n")
+      yield* succeeded(layout, [
+        "step-ended",
+        attempt.opId,
+        "--grant",
+        attempt.grantId,
+      ])
+      writeFileSync(
+        `${layout.supervisor}/partial.txt`,
+        "left by the ended step\n",
+      )
       const usage = yield* cli(layout, ["retry", "--note", "The step stalled."])
       expect(usage.status).toBe(2)
-      const run = yield* succeeded(layout, ["retry", "--note", "The step stalled.", "--attest"])
-      expect(yield* printedRetried(run.out)).toMatchObject({ _tag: "StepRetried", endedOpId: attempt.opId })
+      const run = yield* succeeded(layout, [
+        "retry",
+        "--note",
+        "The step stalled.",
+        "--attest",
+      ])
+      expect(yield* printedRetried(run.out)).toMatchObject({
+        _tag: "StepRetried",
+        endedOpId: attempt.opId,
+      })
       expect(existsSync(`${layout.supervisor}/partial.txt`)).toBe(false)
     }),
   )
@@ -34,5 +57,9 @@ describe("retry in production", () => {
   // `it.live`, as every test over `interruptedAttempt`: its sleep and its
   // polls run on the clock, and under `it.effect`'s TestClock they never
   // end, so the test waited out its timeout (task review finding F6).
-  it.live("restores the ended attempt's start tree through the real restorer and exits 0", retryRestores, endToEndMillis)
+  it.live(
+    "restores the ended attempt's start tree through the real restorer and exits 0",
+    retryRestores,
+    endToEndMillis,
+  )
 })

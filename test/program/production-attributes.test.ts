@@ -46,7 +46,11 @@ const configuredLineRefused = (rootLines: ReadonlyArray<string>) => () =>
 const waxwingLineAllowed = () =>
   withLayout((layout) =>
     Effect.gen(function* () {
-      yield* commitAttributes(layout.owner, ".gitattributes", `# Waxwing\n${waxwingLine}\n`)
+      yield* commitAttributes(
+        layout.owner,
+        ".gitattributes",
+        `# Waxwing\n${waxwingLine}\n`,
+      )
       allowing(layout, [waxwingLine])
       yield* openedSession(layout)
     }),
@@ -55,9 +59,16 @@ const waxwingLineAllowed = () =>
 const waxwingLineRefusedWithoutAllowance = () =>
   withLayout((layout) =>
     Effect.gen(function* () {
-      yield* commitAttributes(layout.owner, ".gitattributes", `${waxwingLine}\n`)
+      yield* commitAttributes(
+        layout.owner,
+        ".gitattributes",
+        `${waxwingLine}\n`,
+      )
       const run = yield* cli(layout, ["worktree", "create"])
-      expect([run.status, failureTag(run)]).toEqual([1, "AttributeSourcesRefused"])
+      expect([run.status, failureTag(run)]).toEqual([
+        1,
+        "AttributeSourcesRefused",
+      ])
     }),
   )
 
@@ -72,18 +83,51 @@ const allowanceOnlyForBoundTarget = () =>
   )
 
 describe("the configured attribute allowance", () => {
-  it.effect("a conversion line is refused at decoding", configuredLineRefused(["* text=auto"]), endToEndMillis)
-  it.effect("a filter line is refused at decoding", configuredLineRefused(["*.txt filter=evil"]), endToEndMillis)
-  it.effect("a macro line is refused at decoding", configuredLineRefused(["[attr]binary -diff -merge -text"]), endToEndMillis)
-  it.effect("a near miss of Waxwing's line is refused at decoding", configuredLineRefused([`${waxwingLine} filter=x`]), endToEndMillis)
-  it.effect("Waxwing's line twice is refused at decoding", configuredLineRefused([waxwingLine, waxwingLine]), endToEndMillis)
-  it.effect("Waxwing's line, when allowed, passes creation and the startup check", waxwingLineAllowed, endToEndMillis)
-  it.effect("Waxwing's line is refused without the allowance", waxwingLineRefusedWithoutAllowance, endToEndMillis)
-  it.effect("the allowance cannot be enabled for a state directory bound without it", allowanceOnlyForBoundTarget, endToEndMillis)
+  it.effect(
+    "a conversion line is refused at decoding",
+    configuredLineRefused(["* text=auto"]),
+    endToEndMillis,
+  )
+  it.effect(
+    "a filter line is refused at decoding",
+    configuredLineRefused(["*.txt filter=evil"]),
+    endToEndMillis,
+  )
+  it.effect(
+    "a macro line is refused at decoding",
+    configuredLineRefused(["[attr]binary -diff -merge -text"]),
+    endToEndMillis,
+  )
+  it.effect(
+    "a near miss of Waxwing's line is refused at decoding",
+    configuredLineRefused([`${waxwingLine} filter=x`]),
+    endToEndMillis,
+  )
+  it.effect(
+    "Waxwing's line twice is refused at decoding",
+    configuredLineRefused([waxwingLine, waxwingLine]),
+    endToEndMillis,
+  )
+  it.effect(
+    "Waxwing's line, when allowed, passes creation and the startup check",
+    waxwingLineAllowed,
+    endToEndMillis,
+  )
+  it.effect(
+    "Waxwing's line is refused without the allowance",
+    waxwingLineRefusedWithoutAllowance,
+    endToEndMillis,
+  )
+  it.effect(
+    "the allowance cannot be enabled for a state directory bound without it",
+    allowanceOnlyForBoundTarget,
+    endToEndMillis,
+  )
 })
 
 /** A shell action for the fake Claude: writes `content` to `path` in its working directory. */
-const writing = (path: string, content: string) => `mkdir -p "$(dirname '${path}')" && printf '%s' '${content}' > '${path}'`
+const writing = (path: string, content: string) =>
+  `mkdir -p "$(dirname '${path}')" && printf '%s' '${content}' > '${path}'`
 
 /**
  * Opens a session, lets the implementer write `path` with `content`, and
@@ -92,26 +136,44 @@ const writing = (path: string, content: string) => `mkdir -p "$(dirname '${path}
 const reviewedAfterWriting = (layout: Layout, path: string, content: string) =>
   Effect.gen(function* () {
     yield* openedSession(layout)
-    yield* succeeded(layout, ["implement", "--waive"], { env: { FAKE_EDIT: writing(path, content) } })
+    yield* succeeded(layout, ["implement", "--waive"], {
+      env: { FAKE_EDIT: writing(path, content) },
+    })
     return yield* cli(layout, ["review", "--waive", "--attest"])
   })
 
-const candidateRefused = (path: string, content: string, rootLines: ReadonlyArray<string> = []) => () =>
-  withLayout((layout) =>
-    Effect.gen(function* () {
-      allowing(layout, rootLines)
-      const run = yield* reviewedAfterWriting(layout, path, content)
-      expect([run.status, failureTag(run)]).toEqual([1, "AttributeSourcesRefused"])
-      expect(recorded(layout, "codex-launches")).toBeUndefined()
-    }),
-  )
+const candidateRefused =
+  (path: string, content: string, rootLines: ReadonlyArray<string> = []) =>
+  () =>
+    withLayout((layout) =>
+      Effect.gen(function* () {
+        allowing(layout, rootLines)
+        const run = yield* reviewedAfterWriting(layout, path, content)
+        expect([run.status, failureTag(run)]).toEqual([
+          1,
+          "AttributeSourcesRefused",
+        ])
+        expect(recorded(layout, "codex-launches")).toBeUndefined()
+      }),
+    )
 
 const editedRootRefused = () =>
   withLayout((layout) =>
     Effect.gen(function* () {
-      yield* commitAttributes(layout.owner, ".gitattributes", "# no attributes yet\n")
-      const run = yield* reviewedAfterWriting(layout, ".gitattributes", "# no attributes yet\n*.txt eol=crlf\n")
-      expect([run.status, failureTag(run)]).toEqual([1, "AttributeSourcesRefused"])
+      yield* commitAttributes(
+        layout.owner,
+        ".gitattributes",
+        "# no attributes yet\n",
+      )
+      const run = yield* reviewedAfterWriting(
+        layout,
+        ".gitattributes",
+        "# no attributes yet\n*.txt eol=crlf\n",
+      )
+      expect([run.status, failureTag(run)]).toEqual([
+        1,
+        "AttributeSourcesRefused",
+      ])
       expect(recorded(layout, "codex-launches")).toBeUndefined()
     }),
   )
@@ -124,8 +186,15 @@ const candidateFilterNotRun = () =>
       const filter = markerScript(`${layout.root}/filter.sh`, marker, "cat\n")
       yield* git(layout.owner, "config", "filter.mark.clean", filter)
       yield* git(layout.owner, "config", "filter.mark.smudge", filter)
-      const run = yield* reviewedAfterWriting(layout, ".gitattributes", "* filter=mark\n")
-      expect([run.status, failureTag(run)]).toEqual([1, "AttributeSourcesRefused"])
+      const run = yield* reviewedAfterWriting(
+        layout,
+        ".gitattributes",
+        "* filter=mark\n",
+      )
+      expect([run.status, failureTag(run)]).toEqual([
+        1,
+        "AttributeSourcesRefused",
+      ])
       expect(existsSync(marker)).toBe(false)
     }),
   )
@@ -134,7 +203,11 @@ const waxwingCandidatePasses = () =>
   withLayout((layout) =>
     Effect.gen(function* () {
       allowing(layout, [waxwingLine])
-      const run = yield* reviewedAfterWriting(layout, ".gitattributes", `${waxwingLine}\n`)
+      const run = yield* reviewedAfterWriting(
+        layout,
+        ".gitattributes",
+        `${waxwingLine}\n`,
+      )
       expect(run.status).toBe(0)
       expect(recorded(layout, "codex-launches")).toBe("ran\n")
     }),
@@ -153,7 +226,14 @@ const openJudgesCurrentHead = () =>
     Effect.gen(function* () {
       yield* succeeded(layout, ["worktree", "create"])
       yield* commitInWorktree(layout, "* text\n")
-      const run = yield* cli(layout, ["session", "open", "--tranche", "t-1", "--task", layout.taskFile])
+      const run = yield* cli(layout, [
+        "session",
+        "open",
+        "--tranche",
+        "t-1",
+        "--task",
+        layout.taskFile,
+      ])
       expect([run.status, failureTag(run)]).toEqual([1, "CommandRefused"])
       const status = yield* succeeded(layout, ["status"])
       expect(status.out.join("\n")).toContain("AttributeSourcesRefused")
@@ -161,7 +241,9 @@ const openJudgesCurrentHead = () =>
   )
 
 /** The refusal a failed run printed on stderr: its tag and its reasons. */
-const PrintedRefusal = Schema.fromJsonString(Schema.Struct({ _tag: Schema.String, reasons: Schema.Array(Schema.Unknown) }))
+const PrintedRefusal = Schema.fromJsonString(
+  Schema.Struct({ _tag: Schema.String, reasons: Schema.Array(Schema.Unknown) }),
+)
 
 /**
  * The commit moves HEAD to a tree whose root `.gitattributes` would be
@@ -177,7 +259,9 @@ const launchRefusesMovedHead = () =>
       const head = yield* git(layout.supervisor, "rev-parse", "HEAD")
       const run = yield* cli(layout, ["implement", "--waive"])
       expect([run.status, failureTag(run)]).toEqual([1, "CommandRefused"])
-      const printed = yield* Schema.decodeUnknownEffect(PrintedRefusal)(Arr.join(run.err, "\n"))
+      const printed = yield* Schema.decodeUnknownEffect(PrintedRefusal)(
+        Arr.join(run.err, "\n"),
+      )
       expect(printed.reasons).toMatchObject([{ _tag: "HeadMoved", base, head }])
       expect(Arr.join(run.err, "\n")).not.toContain("WorktreeCheckFailed")
       expect(Arr.join(run.err, "\n")).not.toContain("AttributeSourcesRefused")
@@ -186,20 +270,44 @@ const launchRefusesMovedHead = () =>
   )
 
 describe("the candidate tree's attribute files", () => {
-  it.effect("an added root file with a conversion is refused before review launches", candidateRefused(".gitattributes", "* text\n"), endToEndMillis)
-  it.effect("an edited root file is refused before review launches", editedRootRefused, endToEndMillis)
-  it.effect("an added macro is refused before review launches", candidateRefused(".gitattributes", "[attr]x text\n"), endToEndMillis)
+  it.effect(
+    "an added root file with a conversion is refused before review launches",
+    candidateRefused(".gitattributes", "* text\n"),
+    endToEndMillis,
+  )
+  it.effect(
+    "an edited root file is refused before review launches",
+    editedRootRefused,
+    endToEndMillis,
+  )
+  it.effect(
+    "an added macro is refused before review launches",
+    candidateRefused(".gitattributes", "[attr]x text\n"),
+    endToEndMillis,
+  )
   it.effect(
     "a nested file with Waxwing's line is refused even when the root may hold it",
     candidateRefused("sub/.gitattributes", `${waxwingLine}\n`, [waxwingLine]),
     endToEndMillis,
   )
-  it.effect("a candidate filter is judged from the blob and never run", candidateFilterNotRun, endToEndMillis)
-  it.effect("Waxwing's line added to the root passes when allowed", waxwingCandidatePasses, endToEndMillis)
+  it.effect(
+    "a candidate filter is judged from the blob and never run",
+    candidateFilterNotRun,
+    endToEndMillis,
+  )
+  it.effect(
+    "Waxwing's line added to the root passes when allowed",
+    waxwingCandidatePasses,
+    endToEndMillis,
+  )
 })
 
 describe("the startup check's base", () => {
-  it.effect("session open judges the worktree's HEAD, not the base it was created at", openJudgesCurrentHead, endToEndMillis)
+  it.effect(
+    "session open judges the worktree's HEAD, not the base it was created at",
+    openJudgesCurrentHead,
+    endToEndMillis,
+  )
   it.effect(
     "a launch refuses a HEAD that moved since the session opened, while the attribute check still judges the session's base",
     launchRefusesMovedHead,

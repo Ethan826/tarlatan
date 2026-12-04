@@ -21,7 +21,8 @@ const euroCount = 1_398_102
 /** Writes `<dir>/large` with `euroCount` euro signs, then `tail`, and a `git` that prints it. */
 const largeFileGit = (dir: string, tail: ReadonlyArray<number>) => {
   const bytes = new Uint8Array(euroCount * euroBytes.length + tail.length)
-  for (let index = 0; index < euroCount; index += 1) bytes.set(euroBytes, index * euroBytes.length)
+  for (let index = 0; index < euroCount; index += 1)
+    bytes.set(euroBytes, index * euroBytes.length)
   bytes.set(tail, euroCount * euroBytes.length)
   writeFileSync(`${dir}/large`, bytes)
   return binWith(dir, "git", `#!/bin/sh\nexec /bin/cat "${dir}/large"\n`)
@@ -39,8 +40,16 @@ const splitCharactersDecode = (dir: string) =>
 const invalidTailRefused = (dir: string) =>
   Effect.gen(function* () {
     const bin = largeFileGit(dir, [0xff])
-    const failure = yield* Effect.flip(startGit({ cwd: dir, args: ["show"], env: { PATH: bin } }))
-    expect(failure).toEqual(new GitCommandFailed({ args: ["show"], exitCode: Option.some(0), stderr: undecodableOutput }))
+    const failure = yield* Effect.flip(
+      startGit({ cwd: dir, args: ["show"], env: { PATH: bin } }),
+    )
+    expect(failure).toEqual(
+      new GitCommandFailed({
+        args: ["show"],
+        exitCode: Option.some(0),
+        stderr: undecodableOutput,
+      }),
+    )
   })
 
 /** The chunks of a git child that splits U+20AC between three chunks on stdout and two on stderr. */
@@ -62,24 +71,46 @@ const truncatedEuroChunks: ReadonlyArray<Played> = [
 ]
 
 const chosenSplitsDecode = Effect.gen(function* () {
-  const output = yield* readGitChild(["show"], () => scriptedChild(splitEuroChunks))
+  const output = yield* readGitChild(["show"], () =>
+    scriptedChild(splitEuroChunks),
+  )
   expect(output).toEqual({ exitCode: 0, stdout: "A€B", stderr: "€" })
 })
 
 const chosenTruncationRefused = Effect.gen(function* () {
-  const failure = yield* Effect.flip(readGitChild(["show"], () => scriptedChild(truncatedEuroChunks)))
-  expect(failure).toEqual(new GitCommandFailed({ args: ["show"], exitCode: Option.some(0), stderr: undecodableOutput }))
+  const failure = yield* Effect.flip(
+    readGitChild(["show"], () => scriptedChild(truncatedEuroChunks)),
+  )
+  expect(failure).toEqual(
+    new GitCommandFailed({
+      args: ["show"],
+      exitCode: Option.some(0),
+      stderr: undecodableOutput,
+    }),
+  )
 })
 
 describe("git's output adapter joins chosen chunks before decoding", () => {
-  it.effect("decodes a character split across chunks on either stream", () => chosenSplitsDecode)
-  it.effect("still refuses a character that is never completed", () => chosenTruncationRefused)
+  it.effect(
+    "decodes a character split across chunks on either stream",
+    () => chosenSplitsDecode,
+  )
+  it.effect(
+    "still refuses a character that is never completed",
+    () => chosenTruncationRefused,
+  )
 })
 
 describe("startGit decodes the whole output once", () => {
-  it.effect("decodes about 4 MiB of three-byte characters, split across chunks, exactly", () =>
-    withTemporaryDirectory(splitCharactersDecode), loudMillis)
+  it.effect(
+    "decodes about 4 MiB of three-byte characters, split across chunks, exactly",
+    () => withTemporaryDirectory(splitCharactersDecode),
+    loudMillis,
+  )
 
-  it.effect("still refuses about 4 MiB of output ending in a byte that is not UTF-8", () =>
-    withTemporaryDirectory(invalidTailRefused), loudMillis)
+  it.effect(
+    "still refuses about 4 MiB of output ending in a byte that is not UTF-8",
+    () => withTemporaryDirectory(invalidTailRefused),
+    loudMillis,
+  )
 })

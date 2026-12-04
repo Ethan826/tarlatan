@@ -5,7 +5,15 @@
 // (128 + 13). The script runs `head` by absolute path, since a test may
 // give it a PATH holding only its own directory.
 import { Effect } from "effect"
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs"
 import { tmpdir } from "node:os"
 
 /** 4 MiB and one byte: four times `execFile`'s default bound, and not a multiple of a pipe's chunk. */
@@ -25,7 +33,9 @@ export type LoudStream = "stdout" | "stderr"
  * process its test starts has ended by then, since each start resolves
  * only on the child's `close`.
  */
-export const withTemporaryDirectory = <A, E>(use: (dir: string) => Effect.Effect<A, E>) =>
+export const withTemporaryDirectory = <A, E>(
+  use: (dir: string) => Effect.Effect<A, E>,
+) =>
   Effect.acquireUseRelease(
     Effect.sync(() => mkdtempSync(`${tmpdir()}/tarlatan-loud-`)),
     use,
@@ -39,7 +49,8 @@ export const withTemporaryDirectory = <A, E>(use: (dir: string) => Effect.Effect
 export const recordOf = (dir: string) => `${dir}/record`
 
 /** What the record in `dir` holds; empty when nothing was recorded. */
-export const recorded = (dir: string) => (existsSync(recordOf(dir)) ? readFileSync(recordOf(dir), "utf8") : "")
+export const recorded = (dir: string) =>
+  existsSync(recordOf(dir)) ? readFileSync(recordOf(dir), "utf8") : ""
 
 /**
  * The text of a script that records a TERM to `record`, writes `bytes`
@@ -65,8 +76,12 @@ export const binWith = (dir: string, name: string, text: string) => {
 }
 
 /** Writes the loud script for `stream` as `<dir>/bin/<name>` and returns `<dir>/bin`. */
-export const loudBin = (dir: string, name: string, stream: LoudStream, bytes = loudBytes) =>
-  binWith(dir, name, loudScript(recordOf(dir), bytes, stream))
+export const loudBin = (
+  dir: string,
+  name: string,
+  stream: LoudStream,
+  bytes = loudBytes,
+) => binWith(dir, name, loudScript(recordOf(dir), bytes, stream))
 
 /**
  * The time budget, in milliseconds, of every test that starts a loud

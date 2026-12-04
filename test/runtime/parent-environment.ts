@@ -34,7 +34,11 @@ export type ParentVariable = keyof typeof unsetters
  * Runs `use` with one variable set in this process's environment, and
  * restores it (or unsets it, if it was unset) afterwards.
  */
-export const withParentEnvironment = <A, E>(name: ParentVariable, value: string, use: Effect.Effect<A, E>) =>
+export const withParentEnvironment = <A, E>(
+  name: ParentVariable,
+  value: string,
+  use: Effect.Effect<A, E>,
+) =>
   Effect.acquireUseRelease(
     Effect.sync(() => {
       const saved = process.env[name]

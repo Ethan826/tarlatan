@@ -21,7 +21,11 @@ import { Roles, type Role } from "../domain/roles.ts"
 import type { Ruling } from "../domain/rulings.ts"
 import { denialsRule, stopRule } from "./denials.ts"
 import type { ChangedPath } from "./name-status.ts"
-import { type TestBrief, testClaimsUnverified, testCommandsParagraphs } from "./test-brief.ts"
+import {
+  type TestBrief,
+  testClaimsUnverified,
+  testCommandsParagraphs,
+} from "./test-brief.ts"
 
 /**
  * The snapshot coverage statement (plan "Snapshot identity and raw
@@ -78,26 +82,29 @@ const noChanges = "No path changed between the base revision and the tree."
  * (dogfood-17 owner ruling 4); it begins mid-line, after each brief's own
  * lead sentence.
  */
-export const findingsBlockFormat = Array.join([
-  "End your reply with a fenced code",
-  "block tagged json that holds an array of findings. Each finding is an",
-  'object with "id", "severity", an optional "file" and "summary", and',
-  "every value is a non-empty string. For example:",
-  "",
-  "```json",
-  "[",
-  "  {",
-  '    "id": "F1",',
-  '    "severity": "major",',
-  '    "file": "src/example.ts",',
-  '    "summary": "What is wrong, and why."',
-  "  }",
-  "]",
-  "```",
-  "",
-  'Each finding\'s "id" must be distinct from every other finding\'s id.',
-  "An empty array, [], means you request no changes.",
-], lineBreak)
+export const findingsBlockFormat = Array.join(
+  [
+    "End your reply with a fenced code",
+    "block tagged json that holds an array of findings. Each finding is an",
+    'object with "id", "severity", an optional "file" and "summary", and',
+    "every value is a non-empty string. For example:",
+    "",
+    "```json",
+    "[",
+    "  {",
+    '    "id": "F1",',
+    '    "severity": "major",',
+    '    "file": "src/example.ts",',
+    '    "summary": "What is wrong, and why."',
+    "  }",
+    "]",
+    "```",
+    "",
+    "Each finding's \"id\" must be distinct from every other finding's id.",
+    "An empty array, [], means you request no changes.",
+  ],
+  lineBreak,
+)
 
 /**
  * The reviewer's closing request: its lead sentence, then the
@@ -114,7 +121,10 @@ const findingsRequest = `Review the changes against the task. ${findingsBlockFor
  */
 const checkCommandsLine = (commands: ReadonlyArray<string>) =>
   "You may run these check commands with the Bash tool, each exactly as written: " +
-  `${Array.join(Array.map(commands, (command) => `\`${command}\``), ", ")}. ` +
+  `${Array.join(
+    Array.map(commands, (command) => `\`${command}\``),
+    ", ",
+  )}. ` +
   "They run in the Bash sandbox, with no network and the git directories read-only; " +
   "give the Bash tool a timeout of 600000 ms."
 
@@ -133,10 +143,15 @@ const whatToDo = (instruction: string, checkCommands: ReadonlyArray<string>) =>
  * test commands' paragraphs (dogfood-11 ruling 10). Without `tests` it is
  * {@link whatToDo} byte for byte.
  */
-const whatToDoWithTests = (instruction: string, checkCommands: ReadonlyArray<string>, tests: TestBrief | undefined) =>
+const whatToDoWithTests = (
+  instruction: string,
+  checkCommands: ReadonlyArray<string>,
+  tests: TestBrief | undefined,
+) =>
   Option.match(Option.fromNullishOr(tests), {
     onNone: () => whatToDo(instruction, checkCommands),
-    onSome: (brief) => `${whatToDo(instruction, checkCommands)}${paragraphBreak}${testCommandsParagraphs(brief)}`,
+    onSome: (brief) =>
+      `${whatToDo(instruction, checkCommands)}${paragraphBreak}${testCommandsParagraphs(brief)}`,
   })
 
 /**
@@ -146,7 +161,9 @@ const whatToDoWithTests = (instruction: string, checkCommands: ReadonlyArray<str
  * alone, byte for byte.
  */
 const handoffBody = (handoff: string, testClaims: boolean | undefined) =>
-  testClaims === true ? `${fileText(handoff)}${paragraphBreak}${testClaimsUnverified}` : fileText(handoff)
+  testClaims === true
+    ? `${fileText(handoff)}${paragraphBreak}${testClaimsUnverified}`
+    : fileText(handoff)
 
 /** What the rulings section says when the session has no ruling. */
 const noRulings = "None."
@@ -167,14 +184,19 @@ const rulingsSettle =
 const rulingMarks = (ruling: Ruling) =>
   Array.join(
     Array.appendAll(
-      Option.toArray(Option.map(ruling.supersedes, (id) => ` (supersedes ${id})`)),
-      Option.toArray(Option.map(ruling.supersededBy, (id) => ` (superseded by ${id})`)),
+      Option.toArray(
+        Option.map(ruling.supersedes, (id) => ` (supersedes ${id})`),
+      ),
+      Option.toArray(
+        Option.map(ruling.supersededBy, (id) => ` (superseded by ${id})`),
+      ),
     ),
     "",
   )
 
 /** One ruling as the briefs list it: `R1: <text>`, with its marks after the id. */
-const rulingEntry = (ruling: Ruling) => `${ruling.id}${rulingMarks(ruling)}: ${ruling.text}`
+const rulingEntry = (ruling: Ruling) =>
+  `${ruling.id}${rulingMarks(ruling)}: ${ruling.text}`
 
 /**
  * The body of "Owner rulings" (v0.2.0 design, "Briefs"): every ruling of
@@ -182,10 +204,13 @@ const rulingEntry = (ruling: Ruling) => `${ruling.id}${rulingMarks(ruling)}: ${r
  * blank line; `None.` when there is none.
  */
 const rulingsText = (rulings: ReadonlyArray<Ruling>) =>
-  Array.isReadonlyArrayNonEmpty(rulings) ? Array.join(Array.map(rulings, rulingEntry), paragraphBreak) : noRulings
+  Array.isReadonlyArrayNonEmpty(rulings)
+    ? Array.join(Array.map(rulings, rulingEntry), paragraphBreak)
+    : noRulings
 
 /** The "Owner rulings" section, placed right after the task in every brief. */
-const rulingsSection = (rulings: ReadonlyArray<Ruling>) => section("Owner rulings", rulingsText(rulings))
+const rulingsSection = (rulings: ReadonlyArray<Ruling>) =>
+  section("Owner rulings", rulingsText(rulings))
 
 /**
  * The implementer's brief: the task file's contents, the session's owner
@@ -205,7 +230,10 @@ export const implementBrief = (input: {
     opening(Roles.Implementer),
     section("Task", fileText(input.task)),
     rulingsSection(input.rulings),
-    section("What to do", whatToDoWithTests(implementInstruction, input.checkCommands, input.tests)),
+    section(
+      "What to do",
+      whatToDoWithTests(implementInstruction, input.checkCommands, input.tests),
+    ),
     section("Denials", denialsRule),
   ])
 
@@ -239,7 +267,10 @@ export const reviewBrief = (input: {
     section("Task", fileText(input.task)),
     `${rulingsSection(input.rulings)}${paragraphBreak}${rulingsSettle}`,
     section("Changed paths", changesText(input.changedPaths)),
-    section("Handoff from the previous step", handoffBody(input.lastHandoff, input.testClaims)),
+    section(
+      "Handoff from the previous step",
+      handoffBody(input.lastHandoff, input.testClaims),
+    ),
     section("If something is denied", stopRule),
     section("Your reply", findingsRequest),
   ])
@@ -268,7 +299,10 @@ export const correctBrief = (input: {
     rulingsSection(input.rulings),
     section("Findings to address", fileText(input.findingsFile)),
     section("Handoff from the previous step", fileText(input.priorHandoff)),
-    section("What to do", whatToDoWithTests(correctInstruction, input.checkCommands, input.tests)),
+    section(
+      "What to do",
+      whatToDoWithTests(correctInstruction, input.checkCommands, input.tests),
+    ),
     section("Denials", denialsRule),
   ])
 

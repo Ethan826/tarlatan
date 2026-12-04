@@ -20,7 +20,10 @@ import { revParseArgs } from "./worktree.ts"
  */
 export interface DirectoryReading {
   readonly stat: PathStat
-  readonly identity: Option.Option<{ readonly gitDir: GitOutput; readonly commonDir: GitOutput }>
+  readonly identity: Option.Option<{
+    readonly gitDir: GitOutput
+    readonly commonDir: GitOutput
+  }>
 }
 
 /**
@@ -33,18 +36,27 @@ export interface DirectoryReading {
  */
 export const readDirectoryWith = (run: RunGit) => (path: string) =>
   Effect.flatMap(statOf(path), (stat) =>
-    Option.exists(stat, isDirectoryStat) ? readIdentity(run, path, stat) : Effect.succeed(withoutIdentity(stat)),
+    Option.exists(stat, isDirectoryStat)
+      ? readIdentity(run, path, stat)
+      : Effect.succeed(withoutIdentity(stat)),
   )
 
 /** Whether `stat` found a directory, the only place git can run. */
-const isDirectoryStat = (found: { readonly directory: boolean }): boolean => found.directory
+const isDirectoryStat = (found: { readonly directory: boolean }): boolean =>
+  found.directory
 
 /** A path that is not a directory: what `stat` found, and no identity reads. */
-const withoutIdentity = (stat: PathStat): DirectoryReading => ({ stat, identity: Option.none() })
+const withoutIdentity = (stat: PathStat): DirectoryReading => ({
+  stat,
+  identity: Option.none(),
+})
 
 /** A directory with both identity commands' results, whatever they exited with. */
 const readIdentity = (run: RunGit, path: string, stat: PathStat) =>
   Effect.map(
-    Effect.all({ gitDir: run(path, revParseArgs.gitDir), commonDir: run(path, revParseArgs.commonDir) }),
+    Effect.all({
+      gitDir: run(path, revParseArgs.gitDir),
+      commonDir: run(path, revParseArgs.commonDir),
+    }),
     (reads): DirectoryReading => ({ stat, identity: Option.some(reads) }),
   )

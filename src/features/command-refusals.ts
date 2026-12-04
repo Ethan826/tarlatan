@@ -7,7 +7,11 @@ import { Client } from "../domain/clients.ts"
 import { Hold } from "../domain/holds.ts"
 import { GrantId, OpId, Revision, RulingId } from "../domain/ids.ts"
 import { BackUpTarget, type StepEnded } from "../domain/session.ts"
-import { RestoreRequest, type SessionAttempt, SessionState } from "../domain/session-state.ts"
+import {
+  RestoreRequest,
+  type SessionAttempt,
+  SessionState,
+} from "../domain/session-state.ts"
 import { openSessionOf } from "./session-phases.ts"
 
 /** The command needs the project's lock, and the caller does not hold it. */
@@ -17,10 +21,9 @@ export class LockNotHeld extends Schema.TaggedClass<LockNotHeld>()(
 ) {}
 
 /** The session is in `state`, which this command does not accept. */
-export class WrongState extends Schema.TaggedClass<WrongState>()(
-  "WrongState",
-  { state: SessionState },
-) {}
+export class WrongState extends Schema.TaggedClass<WrongState>()("WrongState", {
+  state: SessionState,
+}) {}
 
 /** The startup worktree check (B11a to B11d) did not pass. */
 export class WorktreeCheckFailed extends Schema.TaggedClass<WorktreeCheckFailed>()(
@@ -107,10 +110,10 @@ export class NotIncomplete extends Schema.TaggedClass<NotIncomplete>()(
 ) {}
 
 /** Grant `grantId` is not the grant of attempt `opId`. */
-export class WrongGrant extends Schema.TaggedClass<WrongGrant>()(
-  "WrongGrant",
-  { opId: OpId, grantId: GrantId },
-) {}
+export class WrongGrant extends Schema.TaggedClass<WrongGrant>()("WrongGrant", {
+  opId: OpId,
+  grantId: GrantId,
+}) {}
 
 /** The owner already attested that attempt `opId` ended. */
 export class AlreadyAttested extends Schema.TaggedClass<AlreadyAttested>()(
@@ -124,10 +127,10 @@ export class AlreadyAttested extends Schema.TaggedClass<AlreadyAttested>()(
  * session opened (owner ruling of 2026-11-23, dogfood-3a). The launches
  * and `session close --finished` refuse it; the owner's exits do not.
  */
-export class HeadMoved extends Schema.TaggedClass<HeadMoved>()(
-  "HeadMoved",
-  { base: Revision, head: Revision },
-) {}
+export class HeadMoved extends Schema.TaggedClass<HeadMoved>()("HeadMoved", {
+  base: Revision,
+  head: Revision,
+}) {}
 
 /** `ruling add --supersedes` names ruling `rulingId`, which this session has not recorded. */
 export class RulingUnknown extends Schema.TaggedClass<RulingUnknown>()(
@@ -158,10 +161,13 @@ export class FindingNotRecorded extends Schema.TaggedClass<FindingNotRecorded>()
  * finding of an earlier review is never overruled in the awaited one's
  * name.
  */
-export class ReviewNotAwaited extends Schema.TaggedClass<ReviewNotAwaited>()("ReviewNotAwaited", {
-  reviewOpId: OpId,
-  awaitedOpId: OpId,
-}) {}
+export class ReviewNotAwaited extends Schema.TaggedClass<ReviewNotAwaited>()(
+  "ReviewNotAwaited",
+  {
+    reviewOpId: OpId,
+    awaitedOpId: OpId,
+  },
+) {}
 
 /** Finding `findingId` of the review awaiting its handoff is already overruled. */
 export class FindingOverruledAlready extends Schema.TaggedClass<FindingOverruledAlready>()(
@@ -176,16 +182,22 @@ export class FindingOverruledAlready extends Schema.TaggedClass<FindingOverruled
  * again and one close run: `--interrupted` while a retry is held,
  * `--abandoned` while a back-up is.
  */
-export class RestoreHeld extends Schema.TaggedClass<RestoreHeld>()("RestoreHeld", {
-  request: RestoreRequest,
-}) {}
+export class RestoreHeld extends Schema.TaggedClass<RestoreHeld>()(
+  "RestoreHeld",
+  {
+    request: RestoreRequest,
+  },
+) {}
 
 /**
  * `retry` of attempt `opId`, whose start tree the log does not record as
  * kept (`SnapshotKept(KeptAtStart)`): a session opened under v0.1.x, or an
  * attempt launched before dogfood-8 (dogfood-8b owner ruling 7).
  */
-export class NoKeptStart extends Schema.TaggedClass<NoKeptStart>()("NoKeptStart", { opId: OpId }) {}
+export class NoKeptStart extends Schema.TaggedClass<NoKeptStart>()(
+  "NoKeptStart",
+  { opId: OpId },
+) {}
 
 /**
  * `back-up` to `target`, which is not one of the open session's back-up
@@ -194,9 +206,12 @@ export class NoKeptStart extends Schema.TaggedClass<NoKeptStart>()("NoKeptStart"
  * session did not launch. Only the open and the usable finished attempts
  * on the current line are targets.
  */
-export class NotABackUpTarget extends Schema.TaggedClass<NotABackUpTarget>()("NotABackUpTarget", {
-  target: BackUpTarget,
-}) {}
+export class NotABackUpTarget extends Schema.TaggedClass<NotABackUpTarget>()(
+  "NotABackUpTarget",
+  {
+    target: BackUpTarget,
+  },
+) {}
 
 /**
  * `back-up` to `target`, whose tree the log does not record as kept
@@ -204,7 +219,9 @@ export class NotABackUpTarget extends Schema.TaggedClass<NotABackUpTarget>()("No
  * `SnapshotKept(KeptAtOpen)`; an attempt launched before dogfood-8; or an
  * end snapshot that was not kept.
  */
-export class NoKeptTree extends Schema.TaggedClass<NoKeptTree>()("NoKeptTree", { target: BackUpTarget }) {}
+export class NoKeptTree extends Schema.TaggedClass<NoKeptTree>()("NoKeptTree", {
+  target: BackUpTarget,
+}) {}
 
 /** Schema for any reason a command is refused. */
 export const Refusal = Schema.Union([
@@ -251,7 +268,8 @@ export const movedHead = (
   Option.flatMap(openSessionOf(state), (session) =>
     Option.map(
       Option.filter(head, (read) => read !== session.opened.baseRevision),
-      (read) => new HeadMoved({ base: session.opened.baseRevision, head: read }),
+      (read) =>
+        new HeadMoved({ base: session.opened.baseRevision, head: read }),
     ),
   )
 
@@ -269,7 +287,10 @@ export const stepEndedRefusals = (
     onNone: () => [new WrongState({ state })],
     onSome: (session) =>
       Option.match(
-        Arr.findFirst(session.attempts, (attempt) => attempt.intent.opId === ended.opId),
+        Arr.findFirst(
+          session.attempts,
+          (attempt) => attempt.intent.opId === ended.opId,
+        ),
         {
           onNone: () => [new NotIncomplete({ opId: ended.opId })],
           onSome: attemptRefusals(ended),

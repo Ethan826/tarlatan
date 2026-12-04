@@ -65,7 +65,10 @@ describe("Claude rate_limit_event readings", () => {
   it("yields nothing when rate_limit_info or unifiedWindows is absent", () => {
     expect(readingsOf({ type: "rate_limit_event" })).toEqual(Result.succeed([]))
     expect(
-      readingsOf({ type: "rate_limit_event", rate_limit_info: { status: "allowed" } }),
+      readingsOf({
+        type: "rate_limit_event",
+        rate_limit_info: { status: "allowed" },
+      }),
     ).toEqual(Result.succeed([]))
   })
 
@@ -98,7 +101,9 @@ describe("Claude rate_limit_event readings", () => {
     "full",
   ])("drops only a malformed tracked window %j", (bad) => {
     expect(
-      readingsOf(withWindows({ five_hour: bad, seven_day: { utilization: 0.3 } })),
+      readingsOf(
+        withWindows({ five_hour: bad, seven_day: { utilization: 0.3 } }),
+      ),
     ).toEqual(
       Result.succeed([
         { window: Windows.Weekly, usedPercent: 30, resetsAt: Option.none() },
@@ -109,7 +114,10 @@ describe("Claude rate_limit_event readings", () => {
   it("never examines an untracked window", () => {
     expect(
       readingsOf(
-        withWindows({ overage: { utilization: 7 }, five_hour: { utilization: 0.1 } }),
+        withWindows({
+          overage: { utilization: 7 },
+          five_hour: { utilization: 0.1 },
+        }),
       ),
     ).toEqual(
       Result.succeed([
@@ -119,6 +127,8 @@ describe("Claude rate_limit_event readings", () => {
   })
 
   it("rejects unifiedWindows that is not an object", () => {
-    expect(Result.isFailure(decodeClaudeRateLimitEvent(withWindows("none")))).toBe(true)
+    expect(
+      Result.isFailure(decodeClaudeRateLimitEvent(withWindows("none"))),
+    ).toBe(true)
   })
 })

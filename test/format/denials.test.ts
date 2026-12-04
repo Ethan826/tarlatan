@@ -9,7 +9,12 @@ import { describe, expect, it } from "@effect/vitest"
 import ts from "typescript"
 import { Revision } from "../../src/domain/ids.ts"
 import { WorktreeClean } from "../../src/domain/events.ts"
-import { correctBrief, implementBrief, reviewBrief, snapshotCoverage } from "../../src/format/brief.ts"
+import {
+  correctBrief,
+  implementBrief,
+  reviewBrief,
+  snapshotCoverage,
+} from "../../src/format/brief.ts"
 import { taskReviewBrief } from "../../src/format/task-review-brief.ts"
 
 const tree = Revision.make("a".repeat(40))
@@ -38,53 +43,103 @@ const stopSection =
   "the command still ran and printed its result, is not a denial: note it\n" +
   "in your reply and continue.\n\n"
 
-const implement = implementBrief({ task: "T.\n", rulings: [], checkCommands: ["bun run verify"] })
-const correct = correctBrief({ task: "T.\n", rulings: [], findingsFile: "F.\n", priorHandoff: "", tree, checkCommands: [] })
-const review = reviewBrief({ task: "T.\n", rulings: [], tree, baseRevision: base, changedPaths: [], lastHandoff: "", coverage: snapshotCoverage })
-const taskReview = taskReviewBrief({ task: "T.\n", includeCopies: [], headRevision: tree, worktree: new WorktreeClean(), rulings: [] })
+const implement = implementBrief({
+  task: "T.\n",
+  rulings: [],
+  checkCommands: ["bun run verify"],
+})
+const correct = correctBrief({
+  task: "T.\n",
+  rulings: [],
+  findingsFile: "F.\n",
+  priorHandoff: "",
+  tree,
+  checkCommands: [],
+})
+const review = reviewBrief({
+  task: "T.\n",
+  rulings: [],
+  tree,
+  baseRevision: base,
+  changedPaths: [],
+  lastHandoff: "",
+  coverage: snapshotCoverage,
+})
+const taskReview = taskReviewBrief({
+  task: "T.\n",
+  includeCopies: [],
+  headRevision: tree,
+  worktree: new WorktreeClean(),
+  rulings: [],
+})
 
 /** The module specifiers `source` imports, read from its import declarations. */
 const importsOf = (source: string): ReadonlyArray<string> =>
   ts
     .createSourceFile("module.ts", source, ts.ScriptTarget.ES2022, true)
     .statements.filter(ts.isImportDeclaration)
-    .map((declaration) => (ts.isStringLiteral(declaration.moduleSpecifier) ? declaration.moduleSpecifier.text : ""))
+    .map((declaration) =>
+      ts.isStringLiteral(declaration.moduleSpecifier)
+        ? declaration.moduleSpecifier.text
+        : "",
+    )
 
 /** The names `source` imports from `specifier`. */
 const namesFrom = (source: string, specifier: string): ReadonlyArray<string> =>
   ts
     .createSourceFile("module.ts", source, ts.ScriptTarget.ES2022, true)
     .statements.filter(ts.isImportDeclaration)
-    .filter((declaration) => ts.isStringLiteral(declaration.moduleSpecifier) && declaration.moduleSpecifier.text === specifier)
+    .filter(
+      (declaration) =>
+        ts.isStringLiteral(declaration.moduleSpecifier) &&
+        declaration.moduleSpecifier.text === specifier,
+    )
     .flatMap((declaration) => {
       const bindings = declaration.importClause?.namedBindings
-      return bindings !== undefined && ts.isNamedImports(bindings) ? bindings.elements.map((element) => element.name.text) : []
+      return bindings !== undefined && ts.isNamedImports(bindings)
+        ? bindings.elements.map((element) => element.name.text)
+        : []
     })
 
-const sources = import.meta.glob<string>("../../src/format/{brief,task-review-brief,denials}.ts", {
-  query: "?raw",
-  import: "default",
-  eager: true,
-})
+const sources = import.meta.glob<string>(
+  "../../src/format/{brief,task-review-brief,denials}.ts",
+  {
+    query: "?raw",
+    import: "default",
+    eager: true,
+  },
+)
 const source = (name: string) => sources[`../../src/format/${name}.ts`] ?? ""
 
 describe("the briefs' denial rules", () => {
   it("ends the implement and correct briefs with the Denials section, right after What to do", () => {
-    expect(implement.endsWith(`\`bun run verify\`. They run in the Bash sandbox, with no network and the git directories read-only; give the Bash tool a timeout of 600000 ms.\n\n${denials}`)).toBe(true)
+    expect(
+      implement.endsWith(
+        `\`bun run verify\`. They run in the Bash sandbox, with no network and the git directories read-only; give the Bash tool a timeout of 600000 ms.\n\n${denials}`,
+      ),
+    ).toBe(true)
     expect(correct.endsWith(`you left open.\n\n${denials}`)).toBe(true)
   })
 
   it("puts the stop rule in the review brief just before Your reply, byte for byte the task-review brief's", () => {
-    expect(review).toContain(`Handoff from the previous step\n\n(empty)\n\n${stopSection}## Your reply\n`)
+    expect(review).toContain(
+      `Handoff from the previous step\n\n(empty)\n\n${stopSection}## Your reply\n`,
+    )
     expect(taskReview).toContain(stopSection)
     expect(review).not.toContain("## Denials")
   })
 
   it("takes the stop rule in both briefs from denials.ts, which imports neither brief", () => {
     expect(namesFrom(source("brief"), "./denials.ts")).toContain("stopRule")
-    expect(namesFrom(source("task-review-brief"), "./denials.ts")).toEqual(["stopRule"])
+    expect(namesFrom(source("task-review-brief"), "./denials.ts")).toEqual([
+      "stopRule",
+    ])
     expect(importsOf(source("denials"))).toEqual([])
-    expect(source("task-review-brief")).not.toContain("If a command, a read or any other action is denied")
-    expect(source("brief")).not.toContain("If a command, a read or any other action is denied")
+    expect(source("task-review-brief")).not.toContain(
+      "If a command, a read or any other action is denied",
+    )
+    expect(source("brief")).not.toContain(
+      "If a command, a read or any other action is denied",
+    )
   })
 })

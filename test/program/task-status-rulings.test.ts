@@ -14,7 +14,10 @@ import { basename, dirname } from "node:path"
 import { TaskRulingId } from "../../src/domain/ids.ts"
 import type { TaskStatusReport } from "../../src/domain/task-review.ts"
 import { TaskRulingShown } from "../../src/domain/task-rulings.ts"
-import { renderTaskStatus, TaskStatusJson } from "../../src/format/task-status.ts"
+import {
+  renderTaskStatus,
+  TaskStatusJson,
+} from "../../src/format/task-status.ts"
 import { taskStatusOf } from "../../src/program/task-status.ts"
 import { digestA, digestB, ruling } from "../features/task-ruling-fixtures.ts"
 import { type Harness, withHarness } from "./session-harness.ts"
@@ -25,13 +28,15 @@ import { digestNow, resolved, seededReview } from "./task-ruling-fixtures.ts"
 const t = (n: number) => TaskRulingId.make(`T${String(n)}`)
 
 /** The resolved task path with its file name in upper case: the same file on a case-insensitive volume. */
-const upperSpelling = (path: string) => `${dirname(path)}/${basename(path).toUpperCase()}`
+const upperSpelling = (path: string) =>
+  `${dirname(path)}/${basename(path).toUpperCase()}`
 
 /** The ids recorded under the upper-case spelling. */
 const upperIds: ReadonlyArray<number> = [2, 9]
 
 /** The spelling ruling `id` is recorded under. */
-const spellingOf = (path: string, id: number) => (Arr.contains(upperIds, id) ? upperSpelling(path) : path)
+const spellingOf = (path: string, id: number) =>
+  Arr.contains(upperIds, id) ? upperSpelling(path) : path
 
 /**
  * A recorded review op-1 of the path at its current digest with finding
@@ -45,17 +50,39 @@ const seeded = (harness: Harness) => {
   const path = resolved(harness.taskFile)
   const other = `${harness.dir}/other.md`
   writeFileSync(other, "Another task.\n")
-  return Effect.andThen(seededReview(harness, "op-1", path, digestNow(harness.taskFile), ["F1"]), append(harness, [
-    ruling({ id: 1, path, digest: digestA, text: "First." }),
-    ruling({ id: 1, path: resolved(other), text: "Another path's." }),
-    ruling({ id: 2, path: spellingOf(path, 2), digest: digestA, supersedes: 1, settles: ["op-1:F1"], text: "Second." }),
-    ...Arr.map(Arr.range(3, 10), (id) => ruling({ id, path: spellingOf(path, id), digest: digestB, text: `Ruling ${String(id)}.` })),
-  ]))
+  return Effect.andThen(
+    seededReview(harness, "op-1", path, digestNow(harness.taskFile), ["F1"]),
+    append(harness, [
+      ruling({ id: 1, path, digest: digestA, text: "First." }),
+      ruling({ id: 1, path: resolved(other), text: "Another path's." }),
+      ruling({
+        id: 2,
+        path: spellingOf(path, 2),
+        digest: digestA,
+        supersedes: 1,
+        settles: ["op-1:F1"],
+        text: "Second.",
+      }),
+      ...Arr.map(Arr.range(3, 10), (id) =>
+        ruling({
+          id,
+          path: spellingOf(path, id),
+          digest: digestB,
+          text: `Ruling ${String(id)}.`,
+        }),
+      ),
+    ]),
+  )
 }
 
 /** The digests of a parsed report, each with its reviews' op ids. */
 const DigestFields = Schema.Struct({
-  digests: Schema.Array(Schema.Struct({ sha256: Schema.String, reviews: Schema.Array(Schema.Struct({ opId: Schema.String })) })),
+  digests: Schema.Array(
+    Schema.Struct({
+      sha256: Schema.String,
+      reviews: Schema.Array(Schema.Struct({ opId: Schema.String })),
+    }),
+  ),
 })
 
 /**
@@ -63,23 +90,47 @@ const DigestFields = Schema.Struct({
  * and its JSON, under the current digest alone: digest B, which only
  * rulings have, gets no digest entry, though its rulings are listed.
  */
-const reviewBesideRulings = (harness: Harness, report: TaskStatusReport, text: string, parsed: unknown) =>
+const reviewBesideRulings = (
+  harness: Harness,
+  report: TaskStatusReport,
+  text: string,
+  parsed: unknown,
+) =>
   Effect.gen(function* () {
     const current = digestNow(harness.taskFile)
-    expect(Arr.map(report.digests, (digest) => [digest.sha256, Arr.map(digest.reviews, (review) => review.opId)])).toEqual([
-      [current, ["op-1"]],
-    ])
-    expect(text).toContain(`digest ${current} current\n  review op-1 ChangesRequested usable findings 1 `)
+    expect(
+      Arr.map(report.digests, (digest) => [
+        digest.sha256,
+        Arr.map(digest.reviews, (review) => review.opId),
+      ]),
+    ).toEqual([[current, ["op-1"]]])
+    expect(text).toContain(
+      `digest ${current} current\n  review op-1 ChangesRequested usable findings 1 `,
+    )
     expect(text).not.toContain(`\ndigest ${digestB}`)
     expect(text).toContain(`ruling T3 digest ${digestB} in force`)
     const fields = yield* Schema.decodeUnknownEffect(DigestFields)(parsed)
-    expect(fields.digests).toEqual([{ sha256: current, reviews: [{ opId: "op-1" }] }])
+    expect(fields.digests).toEqual([
+      { sha256: current, reviews: [{ opId: "op-1" }] },
+    ])
   })
 
 /** Every ruling the report must show, complete, in numeric order. */
 const expectedShown: ReadonlyArray<TaskRulingShown> = [
-  new TaskRulingShown({ rulingId: t(1), taskSha256: digestA, supersededBy: Option.some(t(2)), settles: [], text: "First." }),
-  new TaskRulingShown({ rulingId: t(2), taskSha256: digestA, supersededBy: Option.none(), settles: ["op-1:F1"], text: "Second." }),
+  new TaskRulingShown({
+    rulingId: t(1),
+    taskSha256: digestA,
+    supersededBy: Option.some(t(2)),
+    settles: [],
+    text: "First.",
+  }),
+  new TaskRulingShown({
+    rulingId: t(2),
+    taskSha256: digestA,
+    supersededBy: Option.none(),
+    settles: ["op-1:F1"],
+    text: "Second.",
+  }),
   ...Arr.map(
     Arr.range(3, 10),
     (id) =>
@@ -98,7 +149,11 @@ const expectedText = Arr.join(
   [
     `ruling T1 digest ${digestA} superseded by T2\n  settles: none\n  text: First.`,
     `ruling T2 digest ${digestA} in force\n  settles: "op-1:F1"\n  text: Second.`,
-    ...Arr.map(Arr.range(3, 10), (id) => `ruling T${String(id)} digest ${digestB} in force\n  settles: none\n  text: Ruling ${String(id)}.`),
+    ...Arr.map(
+      Arr.range(3, 10),
+      (id) =>
+        `ruling T${String(id)} digest ${digestB} in force\n  settles: none\n  text: Ruling ${String(id)}.`,
+    ),
   ],
   "\n",
 )
@@ -113,12 +168,20 @@ const expectedJsonFields = Arr.map(expectedShown, (shown) => ({
 
 /** The report encoded as `--json` prints it, parsed back to a plain value. */
 const encodedReport = (report: typeof TaskStatusJson.Type) =>
-  Effect.map(Schema.encodeUnknownEffect(TaskStatusJson)(report), (encoded): unknown => JSON.parse(JSON.stringify(encoded)))
+  Effect.map(
+    Schema.encodeUnknownEffect(TaskStatusJson)(report),
+    (encoded): unknown => JSON.parse(JSON.stringify(encoded)),
+  )
 
 /** The `rulings` entries of a parsed report, each narrowed to the string fields compared. */
 const RulingFields = Schema.Struct({
   rulings: Schema.Array(
-    Schema.Struct({ rulingId: Schema.String, taskSha256: Schema.String, settles: Schema.Array(Schema.String), text: Schema.String }),
+    Schema.Struct({
+      rulingId: Schema.String,
+      taskSha256: Schema.String,
+      settles: Schema.Array(Schema.String),
+      text: Schema.String,
+    }),
   ),
 })
 
@@ -134,9 +197,14 @@ const listedThroughLink = (harness: Harness) =>
     expect(text).not.toContain("Another path's.")
     const parsed = yield* encodedReport(report)
     const fields = yield* Schema.decodeUnknownEffect(RulingFields)(parsed)
-    expect(Arr.map(fields.rulings, ({ rulingId, taskSha256, settles, text }) => ({ rulingId, taskSha256, settles, text }))).toEqual(
-      expectedJsonFields,
-    )
+    expect(
+      Arr.map(fields.rulings, ({ rulingId, taskSha256, settles, text }) => ({
+        rulingId,
+        taskSha256,
+        settles,
+        text,
+      })),
+    ).toEqual(expectedJsonFields)
     const decoded = yield* Schema.decodeUnknownEffect(TaskStatusJson)(parsed)
     expect(decoded).toEqual(report)
     yield* reviewBesideRulings(harness, report, text, parsed)
@@ -161,20 +229,38 @@ const settledIdsBounded = (harness: Harness) =>
   Effect.gen(function* () {
     const path = resolved(harness.taskFile)
     yield* append(harness, [
-      ruling({ id: 1, path, settles: ["op-1:F1 op-2:F2"], text: "One id with a space." }),
-      ruling({ id: 2, path, settles: ["op-1:F1", "op-2:F2"], text: "Two ids." }),
+      ruling({
+        id: 1,
+        path,
+        settles: ["op-1:F1 op-2:F2"],
+        text: "One id with a space.",
+      }),
+      ruling({
+        id: 2,
+        path,
+        settles: ["op-1:F1", "op-2:F2"],
+        text: "Two ids.",
+      }),
     ])
-    const text = renderTaskStatus(yield* taskStatusOf(statusContext(harness), path))
-    expect(text).toContain('  settles: "op-1:F1 op-2:F2"\n  text: One id with a space.')
+    const text = renderTaskStatus(
+      yield* taskStatusOf(statusContext(harness), path),
+    )
+    expect(text).toContain(
+      '  settles: "op-1:F1 op-2:F2"\n  text: One id with a space.',
+    )
     expect(text).toContain('  settles: "op-1:F1", "op-2:F2"\n  text: Two ids.')
   })
 
 describe("task status's task rulings", () => {
-  it.effect("lists every ruling of the path, complete and in numeric order, in text and JSON, through a link and across letter case", () =>
-    withHarness({}, listedThroughLink),
+  it.effect(
+    "lists every ruling of the path, complete and in numeric order, in text and JSON, through a link and across letter case",
+    () => withHarness({}, listedThroughLink),
   )
-  it.effect("lists the rulings of a path whose file is gone", () => withHarness({}, missingFileListed))
-  it.effect("quotes each settled id, so one id holding a space differs from two ids", () =>
-    withHarness({}, settledIdsBounded),
+  it.effect("lists the rulings of a path whose file is gone", () =>
+    withHarness({}, missingFileListed),
+  )
+  it.effect(
+    "quotes each settled id, so one id holding a space differs from two ids",
+    () => withHarness({}, settledIdsBounded),
   )
 })

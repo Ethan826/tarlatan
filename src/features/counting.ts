@@ -64,18 +64,28 @@ export const ownerOnly: RetirementRule = (view, window, snapshot) =>
   Arr.some(snapshot.entries, retires(view.grant.provider, window, view.seq))
 
 /** The first charge of `grantId` in the snapshot. */
-const chargeOf = (snapshot: LedgerSnapshot, grantId: GrantId): Option.Option<Charged> =>
+const chargeOf = (
+  snapshot: LedgerSnapshot,
+  grantId: GrantId,
+): Option.Option<Charged> =>
   Arr.findFirst(
-    Arr.flatMap(snapshot.entries, (e) => (Schema.is(Charged)(e.row) ? [e.row] : [])),
+    Arr.flatMap(snapshot.entries, (e) =>
+      Schema.is(Charged)(e.row) ? [e.row] : [],
+    ),
     (charge) => charge.grantId === grantId,
   )
 
 /** Whether the snapshot has a cancel of `grantId`. */
 const isCanceled = (snapshot: LedgerSnapshot, grantId: GrantId): boolean =>
-  Arr.some(snapshot.entries, (e) => Schema.is(GrantCanceled)(e.row) && e.row.grantId === grantId)
+  Arr.some(
+    snapshot.entries,
+    (e) => Schema.is(GrantCanceled)(e.row) && e.row.grantId === grantId,
+  )
 
 /** Every grant in the snapshot with its settlement, in seq order. */
-export const grantViews = (snapshot: LedgerSnapshot): ReadonlyArray<GrantView> =>
+export const grantViews = (
+  snapshot: LedgerSnapshot,
+): ReadonlyArray<GrantView> =>
   Arr.flatMap(snapshot.entries, (entry): ReadonlyArray<GrantView> =>
     Schema.is(Grant)(entry.row)
       ? [
@@ -129,6 +139,9 @@ export const counting = (
   rule: RetirementRule,
 ): ReadonlyArray<GrantPoints> =>
   Arr.flatMap(
-    Arr.filter(grantViews(snapshot), (view) => !view.canceled && view.grant.provider === provider),
+    Arr.filter(
+      grantViews(snapshot),
+      (view) => !view.canceled && view.grant.provider === provider,
+    ),
     countedWindows(snapshot, rule),
   )

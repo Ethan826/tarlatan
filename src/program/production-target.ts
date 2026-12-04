@@ -19,12 +19,21 @@ import type { CanonicalLayout } from "../domain/layout.ts"
 import type { TargetBinding } from "../domain/target.ts"
 import { checkLayout } from "../features/layout.ts"
 import { parentOf } from "../features/store-directory.ts"
-import { decodeTarlatanConfig, type TarlatanConfig, ledgerDirOf, ledgerFileName } from "../format/tarlatan-config.ts"
+import {
+  decodeTarlatanConfig,
+  type TarlatanConfig,
+  ledgerDirOf,
+  ledgerFileName,
+} from "../format/tarlatan-config.ts"
 import { stateFiles } from "../runtime/state-files.ts"
 import { strictText } from "./client-output.ts"
 import { checkedLayout, resolvedLayout } from "./layout.ts"
 import { checkedStoreDirectory } from "./store-directory.ts"
-import { matchedRecord, recordedTarget, type TargetPolicy } from "./target-binding.ts"
+import {
+  matchedRecord,
+  recordedTarget,
+  type TargetPolicy,
+} from "./target-binding.ts"
 
 /** The decoded configuration and the target in force. */
 export interface SettledTarget {
@@ -42,10 +51,19 @@ const ledgerSuffix = `/${ledgerFileName}`
  * canonical. Reads only. Fails with `ConfigUndecodable` or
  * `LayoutRefused`, among others.
  */
-export const configuredTarget = (configPath: string, environment: Readonly<Record<string, string | undefined>>) =>
+export const configuredTarget = (
+  configPath: string,
+  environment: Readonly<Record<string, string | undefined>>,
+) =>
   Effect.gen(function* () {
-    const { config, layout } = yield* decodedConfiguration(configPath, environment)
-    return { config, configured: targetOf(config, yield* checkedLayout(layout)) }
+    const { config, layout } = yield* decodedConfiguration(
+      configPath,
+      environment,
+    )
+    return {
+      config,
+      configured: targetOf(config, yield* checkedLayout(layout)),
+    }
   })
 
 /**
@@ -62,7 +80,10 @@ export const decodedConfiguration = (
 ) =>
   Effect.gen(function* () {
     const config = yield* readConfiguration(configPath)
-    return { config, layout: yield* Effect.fromResult(configuredLayout(config, environment)) }
+    return {
+      config,
+      layout: yield* Effect.fromResult(configuredLayout(config, environment)),
+    }
   })
 
 /**
@@ -73,12 +94,17 @@ export const decodedConfiguration = (
  */
 export const readConfiguration = (configPath: string) =>
   Effect.flatMap(
-    Effect.flatMap(stateFiles.read(configPath), (bytes) => strictText(configPath, bytes)),
+    Effect.flatMap(stateFiles.read(configPath), (bytes) =>
+      strictText(configPath, bytes),
+    ),
     (text) => Effect.fromResult(decodeTarlatanConfig(text)),
   )
 
 /** The target `config` names, with the canonical paths of its resolved layout `canonical`. */
-export const targetOf = (config: TarlatanConfig, canonical: CanonicalLayout): TargetBinding => ({
+export const targetOf = (
+  config: TarlatanConfig,
+  canonical: CanonicalLayout,
+): TargetBinding => ({
   projectId: config.projectId,
   ownerCheckout: canonical.ownerCheckout,
   supervisor: { path: canonical.supervisor, name: config.supervisor.name },
@@ -109,7 +135,8 @@ export const checkedTargetLayout = (stateDir: string, target: TargetBinding) =>
  * name. A command that writes the ledger prepares this directory before
  * it opens the ledger (store-directory.ts).
  */
-export const ledgerDirOfTarget = (target: TargetBinding): string => parentOf(target.ledger)
+export const ledgerDirOfTarget = (target: TargetBinding): string =>
+  parentOf(target.ledger)
 
 /**
  * Reads the configuration at `configPath` and settles the target under
@@ -130,7 +157,10 @@ export const settledTarget = (
   environment: Readonly<Record<string, string | undefined>>,
 ) =>
   Effect.gen(function* () {
-    const { config, layout } = yield* decodedConfiguration(configPath, environment)
+    const { config, layout } = yield* decodedConfiguration(
+      configPath,
+      environment,
+    )
     const canonical = yield* resolvedLayout(layout)
     const configured = targetOf(config, canonical)
     yield* checkedStoreDirectory(config.stateDir)
@@ -158,7 +188,10 @@ export const settledTarget = (
  * `StoreDirectoryRefused`, `TargetBindingUnreadable` or `LayoutRefused`,
  * among others.
  */
-export const exitTarget = (configPath: string, environment: Readonly<Record<string, string | undefined>>) =>
+export const exitTarget = (
+  configPath: string,
+  environment: Readonly<Record<string, string | undefined>>,
+) =>
   Effect.gen(function* () {
     const config = yield* readConfiguration(configPath)
     yield* checkedStoreDirectory(config.stateDir)
@@ -177,7 +210,10 @@ export const exitTarget = (configPath: string, environment: Readonly<Record<stri
  * Fails with `ConfigUndecodable` when neither is set or the default is
  * not an absolute, normalized path (`ledgerDirOf`).
  */
-export const configuredLayout = (config: TarlatanConfig, environment: Readonly<Record<string, string | undefined>>) =>
+export const configuredLayout = (
+  config: TarlatanConfig,
+  environment: Readonly<Record<string, string | undefined>>,
+) =>
   Result.map(
     ledgerDirOf(config, Option.fromNullishOr(environment.HOME)),
     (ledgerDir): CanonicalLayout => ({
@@ -189,7 +225,14 @@ export const configuredLayout = (config: TarlatanConfig, environment: Readonly<R
   )
 
 /** The configured target of an exit with no binding: only here is the default ledger directory needed. */
-const unboundExitTarget = (config: TarlatanConfig, environment: Readonly<Record<string, string | undefined>>) =>
-  Effect.flatMap(Effect.fromResult(configuredLayout(config, environment)), (layout) =>
-    Effect.map(checkedLayout(layout), (canonical) => targetOf(config, canonical)),
+const unboundExitTarget = (
+  config: TarlatanConfig,
+  environment: Readonly<Record<string, string | undefined>>,
+) =>
+  Effect.flatMap(
+    Effect.fromResult(configuredLayout(config, environment)),
+    (layout) =>
+      Effect.map(checkedLayout(layout), (canonical) =>
+        targetOf(config, canonical),
+      ),
   )

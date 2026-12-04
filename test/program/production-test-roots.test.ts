@@ -7,8 +7,15 @@
 // roots run the injected reads only when asked.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, MutableRef } from "effect"
-import { productionWith, type TestRootReads } from "../../src/program/production.ts"
-import { endToEndMillis, type Layout, withLayout } from "./production-harness.ts"
+import {
+  productionWith,
+  type TestRootReads,
+} from "../../src/program/production.ts"
+import {
+  endToEndMillis,
+  type Layout,
+  withLayout,
+} from "./production-harness.ts"
 
 /** The working directory the counting read gives. */
 const counted = "/counted/working/directory"
@@ -33,11 +40,18 @@ const builtWithoutReading = (layout: Layout) =>
   Effect.scoped(
     Effect.gen(function* () {
       const runs = MutableRef.make(0)
-      const built = yield* productionWith(countingReads(runs))(layout.configPath, { PATH: "/usr/bin:/bin", HOME: layout.root })
+      const built = yield* productionWith(countingReads(runs))(
+        layout.configPath,
+        { PATH: "/usr/bin:/bin", HOME: layout.root },
+      )
       expect(built.config.testCommands).toEqual([])
       expect(MutableRef.get(runs)).toBe(0)
-      expect(yield* built.context.settings.testRoots.workingDirectory).toBe(counted)
-      expect(yield* built.context.settings.testRoots.clientArea).toBe(`/private/tmp/claude-${String(countedUid)}`)
+      expect(yield* built.context.settings.testRoots.workingDirectory).toBe(
+        counted,
+      )
+      expect(yield* built.context.settings.testRoots.clientArea).toBe(
+        `/private/tmp/claude-${String(countedUid)}`,
+      )
       expect(MutableRef.get(runs)).toBe(2)
     }),
   )

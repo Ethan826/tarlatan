@@ -31,7 +31,10 @@ const contaminate = (layout: Layout) => {
 }
 
 /** The exit status and the error tag, or the printed result's tag, of one run. */
-const outcome = (run: CliRun) => [run.status, run.status === 0 ? printedTag(run) : failureTag(run)]
+const outcome = (run: CliRun) => [
+  run.status,
+  run.status === 0 ? printedTag(run) : failureTag(run),
+]
 
 /** The first `_tag` in the JSON a successful run printed: the result's own. */
 const printedTag = (run: CliRun): string => {
@@ -44,7 +47,13 @@ const abandonedDespiteHome = () =>
     Effect.gen(function* () {
       yield* openedSession(layout)
       contaminate(layout)
-      const run = yield* cli(layout, ["session", "close", "--abandoned", "--note", "home planted"])
+      const run = yield* cli(layout, [
+        "session",
+        "close",
+        "--abandoned",
+        "--note",
+        "home planted",
+      ])
       expect(outcome(run)).toEqual([0, "SessionClosed"])
       expect(readdirSync(homeOf(layout))).toEqual([".gitconfig"])
     }),
@@ -56,7 +65,12 @@ const exitsRefuseByTheirRules = () =>
       yield* openedSession(layout)
       contaminate(layout)
       const runs = [
-        yield* cli(layout, ["step-ended", "op-unknown", "--grant", "grant-unknown"]),
+        yield* cli(layout, [
+          "step-ended",
+          "op-unknown",
+          "--grant",
+          "grant-unknown",
+        ]),
         yield* cli(layout, ["session", "close", "--interrupted"]),
       ]
       expect(runs.map(outcome)).toEqual([
@@ -73,8 +87,19 @@ const interruptedDespiteHome = () =>
       contaminate(layout)
       const abandoned = yield* cli(layout, ["session", "close", "--abandoned"])
       const early = yield* cli(layout, ["session", "close", "--interrupted"])
-      const ended = yield* cli(layout, ["step-ended", attempt.opId, "--grant", attempt.grantId])
-      const closed = yield* cli(layout, ["session", "close", "--interrupted", "--note", "home planted"])
+      const ended = yield* cli(layout, [
+        "step-ended",
+        attempt.opId,
+        "--grant",
+        attempt.grantId,
+      ])
+      const closed = yield* cli(layout, [
+        "session",
+        "close",
+        "--interrupted",
+        "--note",
+        "home planted",
+      ])
       expect([abandoned, early, ended, closed].map(outcome)).toEqual([
         [1, "CommandRefused"],
         [1, "CommandRefused"],
@@ -121,12 +146,32 @@ const newerLedgerRefusesClose = () =>
   )
 
 describe("the owner's exits in production over a newer ledger", () => {
-  it.effect("session close --abandoned fails with StoreVersionNewer and leaves the ledger as it was", newerLedgerRefusesClose, endToEndMillis)
+  it.effect(
+    "session close --abandoned fails with StoreVersionNewer and leaves the ledger as it was",
+    newerLedgerRefusesClose,
+    endToEndMillis,
+  )
 })
 
 describe("the owner's exits in production with a contaminated git HOME", () => {
-  it.effect("session close --abandoned closes the session", abandonedDespiteHome, endToEndMillis)
-  it.effect("step-ended and close --interrupted still refuse what their rules refuse", exitsRefuseByTheirRules, endToEndMillis)
-  it.live("step-ended and close --interrupted close an interrupted attempt", interruptedDespiteHome, endToEndMillis)
-  it.effect("a command that runs git is still refused with GitHomeRefused", gitCommandsStillRefused, endToEndMillis)
+  it.effect(
+    "session close --abandoned closes the session",
+    abandonedDespiteHome,
+    endToEndMillis,
+  )
+  it.effect(
+    "step-ended and close --interrupted still refuse what their rules refuse",
+    exitsRefuseByTheirRules,
+    endToEndMillis,
+  )
+  it.live(
+    "step-ended and close --interrupted close an interrupted attempt",
+    interruptedDespiteHome,
+    endToEndMillis,
+  )
+  it.effect(
+    "a command that runs git is still refused with GitHomeRefused",
+    gitCommandsStillRefused,
+    endToEndMillis,
+  )
 })

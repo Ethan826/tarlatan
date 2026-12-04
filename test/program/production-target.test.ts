@@ -21,9 +21,12 @@ describe("ledgerDirOfTarget", () => {
   })
 
   it("is the actual parent of a recorded ledger file with another name", () => {
-    expect(ledgerDirOfTarget({ ...target, ledger: "/projects/current/ledger/other.sqlite" })).toBe(
-      "/projects/current/ledger",
-    )
+    expect(
+      ledgerDirOfTarget({
+        ...target,
+        ledger: "/projects/current/ledger/other.sqlite",
+      }),
+    ).toBe("/projects/current/ledger")
   })
 
   it("is the root for a ledger file at the top level", () => {

@@ -14,12 +14,27 @@ interface BoundField {
 
 /** Every bound field, in the order a refusal lists them. */
 const boundFields: ReadonlyArray<BoundField> = [
-  { name: "projectId", value: (target) => Formatter.formatJson(target.projectId) },
-  { name: "ownerCheckout", value: (target) => Formatter.formatJson(target.ownerCheckout) },
-  { name: "supervisor.path", value: (target) => Formatter.formatJson(target.supervisor.path) },
-  { name: "supervisor.name", value: (target) => Formatter.formatJson(target.supervisor.name) },
+  {
+    name: "projectId",
+    value: (target) => Formatter.formatJson(target.projectId),
+  },
+  {
+    name: "ownerCheckout",
+    value: (target) => Formatter.formatJson(target.ownerCheckout),
+  },
+  {
+    name: "supervisor.path",
+    value: (target) => Formatter.formatJson(target.supervisor.path),
+  },
+  {
+    name: "supervisor.name",
+    value: (target) => Formatter.formatJson(target.supervisor.name),
+  },
   { name: "ledger", value: (target) => Formatter.formatJson(target.ledger) },
-  { name: "attributeAllowance", value: (target) => Formatter.formatJson(target.attributeAllowance) },
+  {
+    name: "attributeAllowance",
+    value: (target) => Formatter.formatJson(target.attributeAllowance),
+  },
 ]
 
 /**
@@ -34,11 +49,16 @@ export const compareTarget = (
 ): Result.Result<void, TargetMismatch> =>
   Arr.match(Arr.flatMap(boundFields, differenceIn(recorded, configured)), {
     onEmpty: () => Result.void,
-    onNonEmpty: (differences) => Result.fail(new TargetMismatch({ binding, differences })),
+    onNonEmpty: (differences) =>
+      Result.fail(new TargetMismatch({ binding, differences })),
   })
 
 /** A field's difference, recorded value first, or nothing when the two agree. */
-const differenceIn = (recorded: TargetBinding, configured: TargetBinding) => (field: BoundField) =>
-  field.value(recorded) === field.value(configured)
-    ? []
-    : [`${field.name}: recorded ${field.value(recorded)}, configured ${field.value(configured)}`]
+const differenceIn =
+  (recorded: TargetBinding, configured: TargetBinding) =>
+  (field: BoundField) =>
+    field.value(recorded) === field.value(configured)
+      ? []
+      : [
+          `${field.name}: recorded ${field.value(recorded)}, configured ${field.value(configured)}`,
+        ]

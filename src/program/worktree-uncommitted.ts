@@ -42,12 +42,22 @@
 import { Effect, Match, Option, Result, String } from "effect"
 import type { Revision } from "../domain/ids.ts"
 import { type RecordedGitIdentity, Sha256 } from "../domain/session.ts"
-import { UncommittedEntryUnreadable, WorktreeHeadMoved } from "../domain/task-review.ts"
-import { type ReviewedWorktree, WorktreeClean, WorktreeUncommitted } from "../domain/task-review-events.ts"
+import {
+  UncommittedEntryUnreadable,
+  WorktreeHeadMoved,
+} from "../domain/task-review.ts"
+import {
+  type ReviewedWorktree,
+  WorktreeClean,
+  WorktreeUncommitted,
+} from "../domain/task-review-events.ts"
 import { GitCommandFailed, GitOutputUndecodable } from "../domain/worktree.ts"
 import { decodePathList } from "../format/path-list.ts"
 import { decodeRevParseRevision } from "../format/rev-parse.ts"
-import { uncommittedManifest, type UntrackedEntry } from "../format/uncommitted-manifest.ts"
+import {
+  uncommittedManifest,
+  type UntrackedEntry,
+} from "../format/uncommitted-manifest.ts"
 import {
   pinnedGitBytesWith,
   pinnedGitWith,
@@ -57,7 +67,12 @@ import {
   type StartGitBytes,
 } from "../runtime/git.ts"
 import { sha256Of } from "../runtime/state-files.ts"
-import type { LinkRead, ReadWorktreeEntry, RegularRead, WorktreeEntryReading } from "../runtime/worktree-entries.ts"
+import type {
+  LinkRead,
+  ReadWorktreeEntry,
+  RegularRead,
+  WorktreeEntryReading,
+} from "../runtime/worktree-entries.ts"
 import { utf8Bytes } from "./client-output.ts"
 
 /**
@@ -70,7 +85,10 @@ export type ReadUncommitted = (
   head: Revision,
 ) => Effect.Effect<
   ReviewedWorktree,
-  GitCommandFailed | GitOutputUndecodable | UncommittedEntryUnreadable | WorktreeHeadMoved
+  | GitCommandFailed
+  | GitOutputUndecodable
+  | UncommittedEntryUnreadable
+  | WorktreeHeadMoved
 >
 
 /** The worktree's two runners, text and raw, pinned to one identity, and the directory they run in. */
@@ -88,14 +106,28 @@ export const absentReason = "absent"
 
 /** Step 1's command: every change, each untracked file listed by itself. */
 export const uncommittedStatusArgs: ReadonlyArray<string> = [
-  noOptionalLocks, "status", "--porcelain=v1", "-z", "--untracked-files=all",
+  noOptionalLocks,
+  "status",
+  "--porcelain=v1",
+  "-z",
+  "--untracked-files=all",
 ]
 
 /** Step 2's untracked files, as status counts them: not ignored, each file by itself. */
-export const untrackedArgs: ReadonlyArray<string> = [noOptionalLocks, "ls-files", "-z", "--others", "--exclude-standard"]
+export const untrackedArgs: ReadonlyArray<string> = [
+  noOptionalLocks,
+  "ls-files",
+  "-z",
+  "--others",
+  "--exclude-standard",
+]
 
 /** Step 3's command: the revision HEAD names now. */
-export const headCheckArgs: ReadonlyArray<string> = ["rev-parse", "--verify", "HEAD"]
+export const headCheckArgs: ReadonlyArray<string> = [
+  "rev-parse",
+  "--verify",
+  "HEAD",
+]
 
 /**
  * Step 2's tracked diff against `head`, the revision the worktree check
@@ -103,7 +135,15 @@ export const headCheckArgs: ReadonlyArray<string> = ["rev-parse", "--verify", "H
  * working tree's changes together, binary included.
  */
 export const trackedDiffArgs = (head: Revision): ReadonlyArray<string> => [
-  noOptionalLocks, "diff", "--binary", "--no-renames", "--no-ext-diff", "--no-textconv", "--no-color", head, "--",
+  noOptionalLocks,
+  "diff",
+  "--binary",
+  "--no-renames",
+  "--no-ext-diff",
+  "--no-textconv",
+  "--no-color",
+  head,
+  "--",
 ]
 
 /**
@@ -121,29 +161,50 @@ export const readUncommittedWith =
       path: identity.path,
     }
     return Effect.gen(function* () {
-      const status = yield* succeeded(runs.text, runs.path, uncommittedStatusArgs)
-      const worktree = String.isEmpty(status) ? new WorktreeClean() : yield* changesOf(runs, readEntry, head)
+      const status = yield* succeeded(
+        runs.text,
+        runs.path,
+        uncommittedStatusArgs,
+      )
+      const worktree = String.isEmpty(status)
+        ? new WorktreeClean()
+        : yield* changesOf(runs, readEntry, head)
       yield* headUnmoved(runs, head)
       return worktree
     })
   }
 
 /** Step 2: the digest of the tracked diff's bytes and the untracked entries' manifest. */
-const changesOf = (runs: PinnedRuns, readEntry: ReadWorktreeEntry, head: Revision) =>
+const changesOf = (
+  runs: PinnedRuns,
+  readEntry: ReadWorktreeEntry,
+  head: Revision,
+) =>
   Effect.gen(function* () {
     const diff = yield* succeeded(runs.bytes, runs.path, trackedDiffArgs(head))
     const listed = yield* succeeded(runs.text, runs.path, untrackedArgs)
-    const paths = yield* Effect.fromResult(Result.mapError(decodePathList(listed), untrackedUndecodable))
-    const untracked = yield* Effect.forEach(paths, untrackedEntry(readEntry, runs.path))
-    const manifest = yield* utf8Bytes(uncommittedManifest(sha256Of(diff), untracked))
-    return new WorktreeUncommitted({ changesSha256: Sha256.make(sha256Of(manifest)) })
+    const paths = yield* Effect.fromResult(
+      Result.mapError(decodePathList(listed), untrackedUndecodable),
+    )
+    const untracked = yield* Effect.forEach(
+      paths,
+      untrackedEntry(readEntry, runs.path),
+    )
+    const manifest = yield* utf8Bytes(
+      uncommittedManifest(sha256Of(diff), untracked),
+    )
+    return new WorktreeUncommitted({
+      changesSha256: Sha256.make(sha256Of(manifest)),
+    })
   })
 
 /** Step 3: HEAD read again after the last read; {@link WorktreeHeadMoved} when it is not `recorded`. */
 const headUnmoved = (runs: PinnedRuns, recorded: Revision) =>
   Effect.gen(function* () {
     const text = yield* succeeded(runs.text, runs.path, headCheckArgs)
-    const now = yield* Effect.fromResult(Result.mapError(decodeRevParseRevision(text), headUndecodable))
+    const now = yield* Effect.fromResult(
+      Result.mapError(decodeRevParseRevision(text), headUndecodable),
+    )
     if (now !== recorded) return yield* new WorktreeHeadMoved({ recorded, now })
   })
 
@@ -155,14 +216,27 @@ const succeeded = <Stdout>(
   run: (
     cwd: string,
     args: ReadonlyArray<string>,
-  ) => Effect.Effect<{ readonly exitCode: number; readonly stdout: Stdout; readonly stderr: string }, GitCommandFailed>,
+  ) => Effect.Effect<
+    {
+      readonly exitCode: number
+      readonly stdout: Stdout
+      readonly stderr: string
+    },
+    GitCommandFailed
+  >,
   cwd: string,
   args: ReadonlyArray<string>,
 ) =>
   Effect.flatMap(run(cwd, args), (output) =>
     output.exitCode === 0
       ? Effect.succeed(output.stdout)
-      : Effect.fail(new GitCommandFailed({ args, exitCode: Option.some(output.exitCode), stderr: output.stderr })),
+      : Effect.fail(
+          new GitCommandFailed({
+            args,
+            exitCode: Option.some(output.exitCode),
+            stderr: output.stderr,
+          }),
+        ),
   )
 
 /** An untracked list that does not decode, naming the command. */
@@ -174,11 +248,15 @@ const headUndecodable = (issue: { readonly message: string }) =>
   new GitOutputUndecodable({ args: headCheckArgs, reason: issue.message })
 
 /** One listed path, relative to the worktree at `root`, read and described for the manifest. */
-const untrackedEntry = (readEntry: ReadWorktreeEntry, root: string) => (path: string) =>
-  Effect.map(Effect.flatMap(readEntry(`${root}/${path}`), contentOf(path)), (content): UntrackedEntry => ({
-    path,
-    content,
-  }))
+const untrackedEntry =
+  (readEntry: ReadWorktreeEntry, root: string) => (path: string) =>
+    Effect.map(
+      Effect.flatMap(readEntry(`${root}/${path}`), contentOf(path)),
+      (content): UntrackedEntry => ({
+        path,
+        content,
+      }),
+    )
 
 /**
  * An untracked entry's contents in the manifest (dogfood-18a rulings 2
@@ -189,17 +267,26 @@ const untrackedEntry = (readEntry: ReadWorktreeEntry, root: string) => (path: st
  */
 const contentOf =
   (path: string) =>
-  (reading: WorktreeEntryReading): Effect.Effect<string, UncommittedEntryUnreadable> =>
+  (
+    reading: WorktreeEntryReading,
+  ): Effect.Effect<string, UncommittedEntryUnreadable> =>
     Match.valueTags(reading, {
       RegularRead: (regular) => Effect.succeed(regularContent(regular)),
       LinkRead: (link) => Effect.succeed(linkContent(link)),
       OtherRead: () => Effect.succeed("other"),
-      EntryAbsent: () => Effect.fail(new UncommittedEntryUnreadable({ path, reason: absentReason })),
-      EntryUnreadable: (unreadable) => Effect.fail(new UncommittedEntryUnreadable({ path, reason: unreadable.reason })),
+      EntryAbsent: () =>
+        Effect.fail(
+          new UncommittedEntryUnreadable({ path, reason: absentReason }),
+        ),
+      EntryUnreadable: (unreadable) =>
+        Effect.fail(
+          new UncommittedEntryUnreadable({ path, reason: unreadable.reason }),
+        ),
     })
 
 /** A regular file's description: its mode, plain or executable, and its bytes' SHA-256. */
-const regularContent = (regular: RegularRead) => `file ${regular.executable ? "executable" : "plain"} ${sha256Of(regular.bytes)}`
+const regularContent = (regular: RegularRead) =>
+  `file ${regular.executable ? "executable" : "plain"} ${sha256Of(regular.bytes)}`
 
 /** A link's description: its text's SHA-256; the target is never read. */
 const linkContent = (link: LinkRead) => `link ${sha256Of(link.text)}`

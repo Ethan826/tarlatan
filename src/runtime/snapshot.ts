@@ -29,12 +29,24 @@ export const snapshotArgs = {
    * fresh index, which does not exist yet, so every path counts as
    * untracked and the base's paths are covered separately.
    */
-  ignoredListing: ["ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory"],
+  ignoredListing: [
+    "ls-files",
+    "-z",
+    "--others",
+    "--ignored",
+    "--exclude-standard",
+    "--directory",
+  ],
   /**
    * Whether git ignores `path`, by exit code alone: 0 ignored, 1 not
    * ignored. `./` keeps a leading `:` from reading as pathspec magic.
    */
-  checkIgnore: (path: string): ReadonlyArray<string> => ["check-ignore", "-q", "--", `./${path}`],
+  checkIgnore: (path: string): ReadonlyArray<string> => [
+    "check-ignore",
+    "-q",
+    "--",
+    `./${path}`,
+  ],
   /** Fills the fresh index from the base revision's tree. */
   readTree: (base: Revision): ReadonlyArray<string> => ["read-tree", base],
   /** Stages every tracked and untracked file git does not ignore. */
@@ -42,14 +54,25 @@ export const snapshotArgs = {
   /** Writes the staged index as a tree and prints its id. */
   writeTree: ["write-tree"],
   /** Lists every blob and gitlink of `tree`, or of the base revision's tree for the preflight. */
-  listTree: (tree: Revision): ReadonlyArray<string> => ["ls-tree", "--full-tree", "-r", "-z", tree],
+  listTree: (tree: Revision): ReadonlyArray<string> => [
+    "ls-tree",
+    "--full-tree",
+    "-r",
+    "-z",
+    tree,
+  ],
   /**
    * The paths that differ between `base` and `tree`, for the review brief
    * (plan "Profiles, environment and briefs"): recursive, NUL-terminated,
    * each with its status.
    */
   changedPaths: (base: Revision, tree: Revision): ReadonlyArray<string> => [
-    "diff-tree", "-r", "-z", "--name-status", base, tree,
+    "diff-tree",
+    "-r",
+    "-z",
+    "--name-status",
+    base,
+    tree,
   ],
 } as const
 
@@ -67,7 +90,8 @@ export const withTemporaryIndex = <A, E, R>(
   Effect.acquireUseRelease(
     Effect.try({
       try: () => mkdtempSync(`${stateDirectory}/snapshot-`),
-      catch: (cause) => new SnapshotIndexFailed({ stateDirectory, reason: reasonOf(cause) }),
+      catch: (cause) =>
+        new SnapshotIndexFailed({ stateDirectory, reason: reasonOf(cause) }),
     }),
     (directory) => use(`${directory}/index`),
     (directory) =>
@@ -89,4 +113,6 @@ const fed = (hash: Hash, part: string | Uint8Array): Hash => hash.update(part)
 
 /** A thrown value's message. */
 const reasonOf = (cause: unknown): string =>
-  Predicate.hasProperty(cause, "message") && Predicate.isString(cause.message) ? cause.message : unknownReason
+  Predicate.hasProperty(cause, "message") && Predicate.isString(cause.message)
+    ? cause.message
+    : unknownReason

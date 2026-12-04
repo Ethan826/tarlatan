@@ -47,13 +47,19 @@ declare module "node:child_process" {
     /** Emitted once the child has started. */
     on(event: "spawn", listener: () => void): unknown
     /** Emitted when the child could not be started, such as ENOENT for the file or the directory. */
-    on(event: "error", listener: (error: { readonly message: string }) => void): unknown
+    on(
+      event: "error",
+      listener: (error: { readonly message: string }) => void,
+    ): unknown
     /**
      * Emitted after the child has ended and its stdout and stderr have
      * closed: the exit code, or null and the name of the signal that ended
      * it.
      */
-    on(event: "close", listener: (code: number | null, signal: string | null) => void): unknown
+    on(
+      event: "close",
+      listener: (code: number | null, signal: string | null) => void,
+    ): unknown
   }
 
   /**
@@ -84,7 +90,10 @@ declare module "node:child_process" {
     /** Its stdio as the parent holds it: nothing for 0 to 2, and fd 3's socket. */
     readonly stdio: readonly [null, null, null, ReportChannel | null]
     /** Emitted when the holder could not be started, such as ENOENT for Node's path. */
-    on(event: "error", listener: (error: { readonly message: string }) => void): unknown
+    on(
+      event: "error",
+      listener: (error: { readonly message: string }) => void,
+    ): unknown
     /**
      * Emitted once Node has reaped the holder: from then on its pid may be
      * reused, so its group is never signaled again (review finding F2).
@@ -102,9 +111,15 @@ declare module "node:child_process" {
     /** Emitted once the command has started. */
     on(event: "spawn", listener: () => void): unknown
     /** Emitted when the command could not be started, such as ENOENT for its program. */
-    on(event: "error", listener: (error: { readonly message: string }) => void): unknown
+    on(
+      event: "error",
+      listener: (error: { readonly message: string }) => void,
+    ): unknown
     /** Emitted when the command ends: its exit code, or null and the name of the signal that ended it. */
-    on(event: "exit", listener: (code: number | null, signal: string | null) => void): unknown
+    on(
+      event: "exit",
+      listener: (code: number | null, signal: string | null) => void,
+    ): unknown
   }
 
   /**
@@ -163,7 +178,9 @@ declare module "node:child_process" {
     options: {
       readonly cwd: string
       readonly env: Readonly<Record<string, string>>
-      readonly stdio: readonly ["ignore", number, number] | readonly ["ignore", number, number, number]
+      readonly stdio:
+        | readonly ["ignore", number, number]
+        | readonly ["ignore", number, number, number]
     },
   ): GroupChild
 }
@@ -182,7 +199,11 @@ declare module "node:net" {
      * owner's ruling R4(b)). Throws when `fd` is not a pipe or a socket,
      * such as a regular file or a terminal.
      */
-    constructor(options: { readonly fd: number; readonly readable: boolean; readonly writable: true })
+    constructor(options: {
+      readonly fd: number
+      readonly readable: boolean
+      readonly writable: true
+    })
     /** Delivers what arrives as UTF-8 text rather than bytes. */
     setEncoding(encoding: "utf8"): Socket
     /** Calls `listener` with each chunk of text as it arrives, in order. */
@@ -195,7 +216,10 @@ declare module "node:net" {
      * descriptor, with no error, or with the error that stopped it, such
      * as EPIPE; never while the reader does not drain (ruling R4(b)).
      */
-    write(text: string, callback?: (error?: { readonly message: string } | null) => void): boolean
+    write(
+      text: string,
+      callback?: (error?: { readonly message: string } | null) => void,
+    ): boolean
   }
 }
 
@@ -233,7 +257,10 @@ declare module "node:util" {
      * read read their output with (dogfood-15): bytes that are not UTF-8
      * become U+FFFD.
      */
-    constructor(label: "utf-8", options: { readonly fatal: boolean; readonly ignoreBOM: true })
+    constructor(
+      label: "utf-8",
+      options: { readonly fatal: boolean; readonly ignoreBOM: true },
+    )
     /** The text of `bytes`; throws as the constructor's options say. */
     decode(bytes: Uint8Array): string
   }
@@ -333,7 +360,10 @@ declare module "node:fs" {
    * `..`, as raw bytes, undecoded, in no particular order. Throws when the
    * directory cannot be read.
    */
-  export function readdirSync(path: string, options: { readonly encoding: "buffer" }): ReadonlyArray<Uint8Array>
+  export function readdirSync(
+    path: string,
+    options: { readonly encoding: "buffer" },
+  ): ReadonlyArray<Uint8Array>
   /** Reads the whole file at `path` as UTF-8 text; throws when it cannot be read. */
   export function readFileSync(path: string, encoding: "utf8"): string
   /**
@@ -346,7 +376,10 @@ declare module "node:fs" {
    * following it: the target is never opened or inspected. Throws when
    * `path` is not a link (EINVAL) or cannot be read.
    */
-  export function readlinkSync(path: string, options: { readonly encoding: "buffer" }): Uint8Array
+  export function readlinkSync(
+    path: string,
+    options: { readonly encoding: "buffer" },
+  ): Uint8Array
   /**
    * Opens `path` and returns its file descriptor. `flags` is either the
    * open(2) flags as a number (from {@link constants}), which fails with
@@ -355,14 +388,21 @@ declare module "node:fs" {
    * truncating it; `"r"` to read, as for a directory to be flushed.
    * Throws when it cannot.
    */
-  export function openSync(path: string, flags: number | "a" | "w" | "r"): number
+  export function openSync(
+    path: string,
+    flags: number | "a" | "w" | "r",
+  ): number
   /**
    * Opens `path` as {@link openSync} does, creating it, when it is
    * created, with permission bits `mode` less the process umask; an
    * existing file keeps its mode. With O_CREAT and O_EXCL in numeric
    * `flags`, it fails with `code` EEXIST when anything is at `path`.
    */
-  export function openSync(path: string, flags: number | "w", mode: number): number
+  export function openSync(
+    path: string,
+    flags: number | "w",
+    mode: number,
+  ): number
   /** Sets the permission bits of the open file descriptor's file to `mode` (fchmod(2)). Throws on failure. */
   export function fchmodSync(descriptor: number, mode: number): void
   /** The status of an open file descriptor, which cannot be a link. Throws when it cannot be read. */
@@ -424,7 +464,12 @@ declare module "node:fs" {
    * Writes `length` bytes of `buffer` from `offset` to the descriptor and
    * returns how many were written, which may be fewer. Throws on failure.
    */
-  export function writeSync(fd: number, buffer: Uint8Array, offset: number, length: number): number
+  export function writeSync(
+    fd: number,
+    buffer: Uint8Array,
+    offset: number,
+    length: number,
+  ): number
   /** Flushes the descriptor's data and metadata to storage (fsync(2)). Throws on failure. */
   export function fsyncSync(fd: number): void
   /**

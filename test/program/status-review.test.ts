@@ -8,13 +8,22 @@ import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option } from "effect"
 import { readFileSync, writeFileSync } from "node:fs"
 import { Clients } from "../../src/domain/clients.ts"
-import { Finished, Intended, ReviewRolloutMissing, ReviewRolloutRecorded } from "../../src/domain/events.ts"
+import {
+  Finished,
+  Intended,
+  ReviewRolloutMissing,
+  ReviewRolloutRecorded,
+} from "../../src/domain/events.ts"
 import { GrantId, OpId, ThreadId } from "../../src/domain/ids.ts"
 import { Success } from "../../src/domain/outcomes.ts"
 import { Roles } from "../../src/domain/roles.ts"
 import { Sha256 } from "../../src/domain/session.ts"
 import { status } from "../../src/program/status.ts"
-import { RolloutMissingOnRecord, RolloutNotRecorded, RolloutOnRecord } from "../../src/program/status-review.ts"
+import {
+  RolloutMissingOnRecord,
+  RolloutNotRecorded,
+  RolloutOnRecord,
+} from "../../src/program/status-review.ts"
 import { sha256Of } from "../../src/runtime/state-files.ts"
 import { sessionIdOf } from "./handoff-steps.ts"
 import { type Harness, head, pins, withHarness } from "./session-harness.ts"
@@ -31,7 +40,11 @@ const reviewAttempt = (n: number) => [
     client: Clients.Codex,
     waiverId: Option.none(),
   }),
-  new Finished({ opId: OpId.make(`op-r${String(n)}`), outcome: new Success(), endedAt: 1 }),
+  new Finished({
+    opId: OpId.make(`op-r${String(n)}`),
+    outcome: new Success(),
+    endedAt: 1,
+  }),
 ]
 
 const threadId = ThreadId.make("01a212e5-5268-75a3-a85b-dfc74e647ccd")
@@ -53,7 +66,11 @@ const threeReviews = (harness: Harness, copy: string) =>
         rolloutSha256: Sha256.make(sha256Of(readFileSync(copy))),
       }),
       ...reviewAttempt(2),
-      new ReviewRolloutMissing({ sessionId, opId: OpId.make("op-r2"), reason: "the review's stream started no thread" }),
+      new ReviewRolloutMissing({
+        sessionId,
+        opId: OpId.make("op-r2"),
+        reason: "the review's stream started no thread",
+      }),
       ...reviewAttempt(3),
     ])
   })
@@ -64,8 +81,20 @@ const showsEachKind = (harness: Harness) =>
     yield* threeReviews(harness, copy)
     const digest = Sha256.make(sha256Of(readFileSync(copy)))
     expect((yield* status(harness.status)).rollouts).toEqual([
-      { opId: "op-r1", rollout: new RolloutOnRecord({ rolloutPath: copy, rolloutSha256: digest, intact: true }) },
-      { opId: "op-r2", rollout: new RolloutMissingOnRecord({ reason: "the review's stream started no thread" }) },
+      {
+        opId: "op-r1",
+        rollout: new RolloutOnRecord({
+          rolloutPath: copy,
+          rolloutSha256: digest,
+          intact: true,
+        }),
+      },
+      {
+        opId: "op-r2",
+        rollout: new RolloutMissingOnRecord({
+          reason: "the review's stream started no thread",
+        }),
+      },
       { opId: "op-r3", rollout: new RolloutNotRecorded() },
     ])
   })
@@ -76,7 +105,11 @@ const editedCopyNotIntact = (harness: Harness) =>
     yield* threeReviews(harness, copy)
     writeFileSync(copy, '{"type":"session_meta","edited":true}\n')
     const [first] = (yield* status(harness.status)).rollouts
-    expect(first?.rollout).toMatchObject({ _tag: "RolloutOnRecord", rolloutPath: copy, intact: false })
+    expect(first?.rollout).toMatchObject({
+      _tag: "RolloutOnRecord",
+      rolloutPath: copy,
+      intact: false,
+    })
   })
 
 const noReviewNoRows = (harness: Harness) =>
@@ -95,7 +128,10 @@ const pinShown = (harness: Harness) =>
     })
     const mismatched = {
       ...harness.status,
-      settings: { ...harness.status.settings, pins: { ...pins, [Clients.Codex]: "codex-cli 0.171.0" } },
+      settings: {
+        ...harness.status.settings,
+        pins: { ...pins, [Clients.Codex]: "codex-cli 0.171.0" },
+      },
     }
     expect((yield* status(mismatched)).reviewProfile).toEqual({
       configured: "codex-cli 0.171.0",
@@ -105,10 +141,18 @@ const pinShown = (harness: Harness) =>
   })
 
 describe("status of the reviewer", () => {
-  it.effect("shows each review's rollout recorded, missing with its reason, or not recorded", () =>
-    withHarness({}, showsEachKind),
+  it.effect(
+    "shows each review's rollout recorded, missing with its reason, or not recorded",
+    () => withHarness({}, showsEachKind),
   )
-  it.effect("shows a rollout copy edited after recording as not intact", () => withHarness({}, editedCopyNotIntact))
-  it.effect("shows no rollout row with no review or no session", () => withHarness({}, noReviewNoRows))
-  it.effect("shows the configured Codex pin beside the verified one, and a mismatch", () => withHarness({}, pinShown))
+  it.effect("shows a rollout copy edited after recording as not intact", () =>
+    withHarness({}, editedCopyNotIntact),
+  )
+  it.effect("shows no rollout row with no review or no session", () =>
+    withHarness({}, noReviewNoRows),
+  )
+  it.effect(
+    "shows the configured Codex pin beside the verified one, and a mismatch",
+    () => withHarness({}, pinShown),
+  )
 })

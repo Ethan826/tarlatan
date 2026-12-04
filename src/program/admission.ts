@@ -6,7 +6,12 @@
 import { Array as Arr, Effect, Match, Schema } from "effect"
 import type { ProjectEvent } from "../domain/events.ts"
 import { GrantId, LedgerSeq, type ProjectId } from "../domain/ids.ts"
-import { Charged, GrantCanceled, LedgerError, type LedgerStore } from "../domain/ledger.ts"
+import {
+  Charged,
+  GrantCanceled,
+  LedgerError,
+  type LedgerStore,
+} from "../domain/ledger.ts"
 import {
   Admit,
   type AdmissionContext,
@@ -32,15 +37,20 @@ export class Admitted extends Schema.TaggedClass<Admitted>()("Admitted", {
  * grant if admitted. Returns `Admitted` with the grant's seq, or the
  * refusal. A refusal writes no grant.
  */
-export const admit = (store: LedgerStore, request: AdmissionRequest, context: AdmissionContext) =>
+export const admit = (
+  store: LedgerStore,
+  request: AdmissionRequest,
+  context: AdmissionContext,
+) =>
   store.transact((tx) =>
     Effect.gen(function* () {
       const decision = decideAdmission(yield* tx.read, request, context)
       yield* tx.append(decision.expire)
       const { verdict } = decision
       if (!Schema.is(Admit)(verdict)) return verdict
-      const seq = yield* Effect.fromOption(Arr.head(yield* tx.append([verdict.grant])), () =>
-        new LedgerError({ reason: "the grant was not written" }),
+      const seq = yield* Effect.fromOption(
+        Arr.head(yield* tx.append([verdict.grant])),
+        () => new LedgerError({ reason: "the grant was not written" }),
       )
       return new Admitted({ grantId: verdict.grant.grantId, seq })
     }),
@@ -52,7 +62,9 @@ export const admit = (store: LedgerStore, request: AdmissionRequest, context: Ad
  * the next settle.
  */
 export const cancelLostRace = (store: LedgerStore, grantId: GrantId) =>
-  store.transact((tx) => tx.append([new GrantCanceled({ grantId, cause: "lostRace" })]))
+  store.transact((tx) =>
+    tx.append([new GrantCanceled({ grantId, cause: "lostRace" })]),
+  )
 
 /**
  * The ledger row a settle action writes: a `Charged` at the estimate for a
@@ -61,15 +73,21 @@ export const cancelLostRace = (store: LedgerStore, grantId: GrantId) =>
 export const settleRowOf = (action: SettleAction): Charged | GrantCanceled =>
   Match.value(action).pipe(
     Match.tag("ChargeFromFinished", "ChargeFromOwnerEnded", chargedFor),
-    Match.tag("CancelOrphan", (orphan) =>
-      new GrantCanceled({ grantId: orphan.grantId, cause: "orphan" }),
+    Match.tag(
+      "CancelOrphan",
+      (orphan) =>
+        new GrantCanceled({ grantId: orphan.grantId, cause: "orphan" }),
     ),
     Match.exhaustive,
   )
 
 /** The charge a settle action writes, at the action's estimate and end time. */
 const chargedFor = (charge: ChargeFromFinished | ChargeFromOwnerEnded) =>
-  new Charged({ grantId: charge.grantId, endedAt: charge.endedAt, points: charge.points })
+  new Charged({
+    grantId: charge.grantId,
+    endedAt: charge.endedAt,
+    points: charge.points,
+  })
 
 /**
  * The settle step for `project` in one transaction: reads the ledger,

@@ -54,7 +54,16 @@ describe("the launch file", () => {
   const launchWith = (timeLimitSeconds: number) => ({
     worktree: "/w",
     tmpDir: "/t",
-    testCommands: [{ name: "unit", command: ["node"], files: ["t/*.mjs"], env: {}, timeLimitSeconds, maxFiles: 1 }],
+    testCommands: [
+      {
+        name: "unit",
+        command: ["node"],
+        files: ["t/*.mjs"],
+        env: {},
+        timeLimitSeconds,
+        maxFiles: 1,
+      },
+    ],
   })
   const decode = Schema.decodeUnknownResult(TestLaunch)
 
@@ -67,17 +76,32 @@ describe("the launch file", () => {
   })
 
   it("refuses a relative worktree and an empty pattern", () => {
-    expect(Result.isFailure(decode({ ...launchWith(1), worktree: "w" }))).toBe(true)
+    expect(Result.isFailure(decode({ ...launchWith(1), worktree: "w" }))).toBe(
+      true,
+    )
     const emptyPattern = launchWith(1)
     expect(
       Result.isFailure(
-        decode({ ...emptyPattern, testCommands: [{ ...emptyPattern.testCommands[0], files: [""] }] }),
+        decode({
+          ...emptyPattern,
+          testCommands: [{ ...emptyPattern.testCommands[0], files: [""] }],
+        }),
       ),
     ).toBe(true)
   })
 
-  it.each([[[""]], [["node", ""]]])("refuses a command with an empty word, %j (review F4)", (command) => {
-    const launch = launchWith(1)
-    expect(Result.isFailure(decode({ ...launch, testCommands: [{ ...launch.testCommands[0], command }] }))).toBe(true)
-  })
+  it.each([[[""]], [["node", ""]]])(
+    "refuses a command with an empty word, %j (review F4)",
+    (command) => {
+      const launch = launchWith(1)
+      expect(
+        Result.isFailure(
+          decode({
+            ...launch,
+            testCommands: [{ ...launch.testCommands[0], command }],
+          }),
+        ),
+      ).toBe(true)
+    },
+  )
 })

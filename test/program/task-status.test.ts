@@ -7,7 +7,13 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option, Schema } from "effect"
 import { spawnSync } from "node:child_process"
-import { readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
+import {
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs"
 import { ProjectLogError, TaskReviewRecorded } from "../../src/domain/events.ts"
 import { Sha256 } from "../../src/domain/session.ts"
 import {
@@ -34,38 +40,74 @@ const statusOf = (harness: Harness, taskFile: string = harness.taskFile) =>
   taskStatusOf(statusContext(harness), taskFile)
 
 /** The reviews shown under each digest, in order. */
-const reviewsOf = (report: TaskStatusReport) => Arr.flatMap(report.digests, (digest) => digest.reviews)
+const reviewsOf = (report: TaskStatusReport) =>
+  Arr.flatMap(report.digests, (digest) => digest.reviews)
 
 const usableAndNot = (harness: Harness) =>
   Effect.gen(function* () {
     const clean = yield* reviewedTask(harness, codexReviewClean)
-    const unclassified = yield* reviewedTask(harness, codexReview("No block.\n"))
+    const unclassified = yield* reviewedTask(
+      harness,
+      codexReview("No block.\n"),
+    )
     const report = yield* statusOf(harness)
     expect(report.taskPath).toBe(realpathSync(harness.taskFile))
-    expect(report.now).toEqual(new TaskFilePresent({ sha256: digestOf(harness.taskFile) }))
-    expect(Arr.map(report.digests, (digest) => [digest.sha256, digest.current])).toEqual([[digestOf(harness.taskFile), true]])
+    expect(report.now).toEqual(
+      new TaskFilePresent({ sha256: digestOf(harness.taskFile) }),
+    )
+    expect(
+      Arr.map(report.digests, (digest) => [digest.sha256, digest.current]),
+    ).toEqual([[digestOf(harness.taskFile), true]])
     const [first, second] = reviewsOf(report)
-    expect([Schema.is(TaskReviewDone)(first), Schema.is(TaskReviewDone)(second)]).toEqual([true, true])
-    expect(first).toMatchObject({ opId: clean.opId, usable: true, findings: Option.some(0) })
-    expect(second).toMatchObject({ opId: unclassified.opId, usable: false, findings: Option.none() })
-    expect(Arr.every(reviewsOf(report), (review) => Arr.every(review.files, (file) => file.intact))).toBe(true)
+    expect([
+      Schema.is(TaskReviewDone)(first),
+      Schema.is(TaskReviewDone)(second),
+    ]).toEqual([true, true])
+    expect(first).toMatchObject({
+      opId: clean.opId,
+      usable: true,
+      findings: Option.some(0),
+    })
+    expect(second).toMatchObject({
+      opId: unclassified.opId,
+      usable: false,
+      findings: Option.none(),
+    })
+    expect(
+      Arr.every(reviewsOf(report), (review) =>
+        Arr.every(review.files, (file) => file.intact),
+      ),
+    ).toBe(true)
     const text = renderTaskStatus(report)
     expect(text).toContain(`review ${clean.opId} Success usable findings 0`)
-    expect(text).toContain(`review ${unclassified.opId} Unclassified not usable findings none`)
+    expect(text).toContain(
+      `review ${unclassified.opId} Unclassified not usable findings none`,
+    )
   })
 
 const incompleteShown = (harness: Harness) =>
   Effect.gen(function* () {
     harness.inject.appendFails = Option.some((events) =>
-      events.some(Schema.is(TaskReviewRecorded)) ? Option.some(new ProjectLogError({ reason: "injected" })) : Option.none(),
+      events.some(Schema.is(TaskReviewRecorded))
+        ? Option.some(new ProjectLogError({ reason: "injected" }))
+        : Option.none(),
     )
     yield* Effect.exit(reviewedTask(harness, codexReviewClean))
     const report = yield* statusOf(harness)
     const shown = reviewsOf(report)
     expect(shown).toHaveLength(1)
-    const incomplete = yield* Effect.fromOption(Option.filter(Arr.head(shown), Schema.is(TaskReviewIncomplete)))
-    expect(incomplete.group).toEqual(Option.some({ pgid: fakePid, leaderStartedAt: Option.some(fakeStartedAt) }))
-    expect(renderTaskStatus(report)).toContain(`review ${incomplete.opId} incomplete group ${String(fakePid)} started ${fakeStartedAt}`)
+    const incomplete = yield* Effect.fromOption(
+      Option.filter(Arr.head(shown), Schema.is(TaskReviewIncomplete)),
+    )
+    expect(incomplete.group).toEqual(
+      Option.some({
+        pgid: fakePid,
+        leaderStartedAt: Option.some(fakeStartedAt),
+      }),
+    )
+    expect(renderTaskStatus(report)).toContain(
+      `review ${incomplete.opId} incomplete group ${String(fakePid)} started ${fakeStartedAt}`,
+    )
   })
 
 const earlierAndSamePath = (harness: Harness) =>
@@ -78,15 +120,21 @@ const earlierAndSamePath = (harness: Harness) =>
     writeFileSync(harness.taskFile, "Add a greeting, and a farewell.\n")
     const second = yield* reviewedTask(harness, codexReviewClean)
     const report = yield* statusOf(harness)
-    expect(Arr.map(report.digests, (digest) => [digest.sha256, digest.current])).toEqual([
+    expect(
+      Arr.map(report.digests, (digest) => [digest.sha256, digest.current]),
+    ).toEqual([
       [digestOf(harness.taskFile), true],
       [before, false],
     ])
-    expect(Arr.map(report.digests, (digest) => Arr.map(digest.reviews, (review) => review.opId))).toEqual([
-      [second.opId],
-      [first.opId],
+    expect(
+      Arr.map(report.digests, (digest) =>
+        Arr.map(digest.reviews, (review) => review.opId),
+      ),
+    ).toEqual([[second.opId], [first.opId]])
+    expect(Arr.map(report.digests, (digest) => digest.samePaths)).toEqual([
+      [],
+      [realpathSync(twin)],
     ])
-    expect(Arr.map(report.digests, (digest) => digest.samePaths)).toEqual([[], [realpathSync(twin)]])
     const text = renderTaskStatus(report)
     expect(text).toContain(`digest ${before} earlier`)
     expect(text).toContain(`same bytes: ${realpathSync(twin)}`)
@@ -97,14 +145,22 @@ const editedReport = (harness: Harness) =>
     const recorded = yield* reviewedTask(harness, codexReviewClean)
     writeFileSync(recorded.files.raw.path, "edited\n")
     const report = yield* statusOf(harness)
-    const done = yield* Effect.fromOption(Option.filter(Arr.head(reviewsOf(report)), Schema.is(TaskReviewDone)))
-    expect(Arr.filter(done.files, (file) => !file.intact)).toEqual([{ path: recorded.files.raw.path, intact: false }])
-    expect(renderTaskStatus(report)).toContain(`file ${recorded.files.raw.path} changed or missing`)
+    const done = yield* Effect.fromOption(
+      Option.filter(Arr.head(reviewsOf(report)), Schema.is(TaskReviewDone)),
+    )
+    expect(Arr.filter(done.files, (file) => !file.intact)).toEqual([
+      { path: recorded.files.raw.path, intact: false },
+    ])
+    expect(renderTaskStatus(report)).toContain(
+      `file ${recorded.files.raw.path} changed or missing`,
+    )
   })
 
 /** Every file of every review in `report` that is not intact. */
 const failedFilesOf = (report: TaskStatusReport) =>
-  Arr.flatMap(reviewsOf(report), (review) => Arr.filter(review.files, (file) => !file.intact))
+  Arr.flatMap(reviewsOf(report), (review) =>
+    Arr.filter(review.files, (file) => !file.intact),
+  )
 
 /**
  * Correction 2, finding F5: the findings draft is among a review's files,
@@ -116,12 +172,16 @@ const editedDraft = (harness: Harness) =>
   Effect.gen(function* () {
     const recorded = yield* reviewedTask(harness, codexReviewClean)
     const draft = yield* Effect.fromOption(recorded.files.draft)
-    expect(draft.path).toBe(`${harness.dir}/task-review.${recorded.opId}.findings-draft.md`)
+    expect(draft.path).toBe(
+      `${harness.dir}/task-review.${recorded.opId}.findings-draft.md`,
+    )
     const failures = Effect.map(statusOf(harness), failedFilesOf)
     expect(yield* failures).toEqual([])
     writeFileSync(draft.path, "edited\n")
     expect(yield* failures).toEqual([{ path: draft.path, intact: false }])
-    expect(renderTaskStatus(yield* statusOf(harness))).toContain(`file ${draft.path} changed or missing`)
+    expect(renderTaskStatus(yield* statusOf(harness))).toContain(
+      `file ${draft.path} changed or missing`,
+    )
     rmSync(draft.path, { recursive: false, force: false })
     expect(yield* failures).toEqual([{ path: draft.path, intact: false }])
   })
@@ -139,10 +199,14 @@ const fifoReplacement = (harness: Harness) =>
     const replaced = [recorded.files.handoff.path, draft.path]
     for (const path of replaced) {
       rmSync(path, { recursive: false, force: false })
-      expect(spawnSync("/usr/bin/mkfifo", [path], { encoding: "utf8" }).status).toBe(0)
+      expect(
+        spawnSync("/usr/bin/mkfifo", [path], { encoding: "utf8" }).status,
+      ).toBe(0)
     }
     const failures = failedFilesOf(yield* statusOf(harness))
-    expect(failures).toEqual(Arr.map(replaced, (path) => ({ path, intact: false })))
+    expect(failures).toEqual(
+      Arr.map(replaced, (path) => ({ path, intact: false })),
+    )
   })
 
 /**
@@ -159,8 +223,12 @@ const otherCaseSpelling = (harness: Harness) =>
     const shouted = `${realpathSync(harness.dir)}/TASK.MD`
     for (const spelling of [harness.taskFile, shouted]) {
       const report = yield* statusOf(harness, spelling)
-      expect(Arr.map(reviewsOf(report), (review) => review.opId)).toEqual([recorded.opId])
-      expect(Arr.flatMap(report.digests, (digest) => digest.samePaths)).toEqual([])
+      expect(Arr.map(reviewsOf(report), (review) => review.opId)).toEqual([
+        recorded.opId,
+      ])
+      expect(Arr.flatMap(report.digests, (digest) => digest.samePaths)).toEqual(
+        [],
+      )
     }
   })
 
@@ -172,8 +240,12 @@ const missingCurrent = (harness: Harness) =>
     const report = yield* statusOf(harness)
     expect(report.taskPath).toBe(`${realpathSync(harness.dir)}/task.md`)
     expect(report.now).toEqual(new TaskFileAbsent())
-    expect(Arr.map(report.digests, (digest) => [digest.sha256, digest.current])).toEqual([[before, false]])
-    expect(Arr.map(reviewsOf(report), (review) => review.opId)).toEqual([recorded.opId])
+    expect(
+      Arr.map(report.digests, (digest) => [digest.sha256, digest.current]),
+    ).toEqual([[before, false]])
+    expect(Arr.map(reviewsOf(report), (review) => review.opId)).toEqual([
+      recorded.opId,
+    ])
     expect(renderTaskStatus(report)).toContain("now: absent")
   })
 
@@ -194,26 +266,47 @@ const danglingAlias = (harness: Harness) =>
     const report = yield* statusOf(harness, alias)
     expect(report.taskPath).toBe(target)
     expect(report.now).toEqual(new TaskFileAbsent())
-    expect(Arr.map(report.digests, (digest) => [digest.sha256, digest.current])).toEqual([[before, false]])
-    expect(Arr.map(reviewsOf(report), (review) => review.opId)).toEqual([recorded.opId])
+    expect(
+      Arr.map(report.digests, (digest) => [digest.sha256, digest.current]),
+    ).toEqual([[before, false]])
+    expect(Arr.map(reviewsOf(report), (review) => review.opId)).toEqual([
+      recorded.opId,
+    ])
   })
 
 describe("task status", () => {
-  it.effect("follows a dangling task alias to the path its review recorded", () => withHarness({}, danglingAlias))
-  it.effect("shows a usable review and an Unclassified one as not usable", () => withHarness({}, usableAndNot))
-  it.effect("shows an incomplete review with its process group and start time", () => withHarness({}, incompleteShown))
-  it.effect("shows the current digest first, then an earlier one, with a path of the same bytes", () =>
-    withHarness({}, earlierAndSamePath),
+  it.effect(
+    "follows a dangling task alias to the path its review recorded",
+    () => withHarness({}, danglingAlias),
   )
-  it.effect("shows a report edited after its record as an integrity failure", () => withHarness({}, editedReport))
-  it.effect("shows a findings draft edited or removed after its record as an integrity failure", () =>
-    withHarness({}, editedDraft),
+  it.effect("shows a usable review and an Unclassified one as not usable", () =>
+    withHarness({}, usableAndNot),
   )
-  it.effect("shows a missing task file as absent, with its history", () => withHarness({}, missingCurrent))
-  it.effect("shows a recorded handoff and draft replaced by FIFOs as changed, without blocking", () =>
-    withHarness({}, fifoReplacement),
+  it.effect(
+    "shows an incomplete review with its process group and start time",
+    () => withHarness({}, incompleteShown),
   )
-  it.effect("shows one history for task paths that differ in letter case only", () =>
-    withHarness({}, otherCaseSpelling),
+  it.effect(
+    "shows the current digest first, then an earlier one, with a path of the same bytes",
+    () => withHarness({}, earlierAndSamePath),
+  )
+  it.effect(
+    "shows a report edited after its record as an integrity failure",
+    () => withHarness({}, editedReport),
+  )
+  it.effect(
+    "shows a findings draft edited or removed after its record as an integrity failure",
+    () => withHarness({}, editedDraft),
+  )
+  it.effect("shows a missing task file as absent, with its history", () =>
+    withHarness({}, missingCurrent),
+  )
+  it.effect(
+    "shows a recorded handoff and draft replaced by FIFOs as changed, without blocking",
+    () => withHarness({}, fifoReplacement),
+  )
+  it.effect(
+    "shows one history for task paths that differ in letter case only",
+    () => withHarness({}, otherCaseSpelling),
   )
 })

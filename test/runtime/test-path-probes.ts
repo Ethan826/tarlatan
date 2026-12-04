@@ -26,7 +26,8 @@ export const guardedProbe = (): GuardedProbe => {
     entryAt: diskProbe.entryAt,
     realPath: (path) => {
       const entry = diskProbe.entryAt(path)
-      if (Option.isSome(entry) && entry.value.file) return diskProbe.realPath(path)
+      if (Option.isSome(entry) && entry.value.file)
+        return diskProbe.realPath(path)
       violations.push(path)
       return Option.none()
     },

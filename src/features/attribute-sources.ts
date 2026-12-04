@@ -71,11 +71,15 @@ const notRead = "not read"
 
 /** Whether an entry's last path component is `.gitattributes`, at any depth. */
 export const isAttributesEntry = (entry: TreeEntry): boolean =>
-  Option.contains(Arr.last(String.split(entry.path, pathSeparator)), attributesFileName)
+  Option.contains(
+    Arr.last(String.split(entry.path, pathSeparator)),
+    attributesFileName,
+  )
 
 /** Whether an entry is a regular blob: type blob with mode 100644 or 100755. */
 export const isRegularBlob = (entry: TreeEntry): boolean =>
-  entry.type === TreeEntryTypes.Blob && Arr.contains(regularBlobModes, entry.mode)
+  entry.type === TreeEntryTypes.Blob &&
+  Arr.contains(regularBlobModes, entry.mode)
 
 /**
  * Judges the reading of one revision and repository (plan B11c,
@@ -113,19 +117,29 @@ const stopOf = (
     : new AttributeSourcesRefused({ revision, refusals })
 
 /** Whether a refusal records a read that failed rather than what a read found. */
-const isReadFailure = (refusal: AttributeRefusal): boolean => refusal.reason === AttributeRefusalReasons.ReadFailed
+const isReadFailure = (refusal: AttributeRefusal): boolean =>
+  refusal.reason === AttributeRefusalReasons.ReadFailed
 
 /** Every refusal of the reading: tree, `info/attributes`, the setting, then conditional includes. */
-const refusalsOf = (reading: AttributeReading, allowance: AttributeAllowance): ReadonlyArray<AttributeRefusal> =>
+const refusalsOf = (
+  reading: AttributeReading,
+  allowance: AttributeAllowance,
+): ReadonlyArray<AttributeRefusal> =>
   Arr.flatten([
     treeRefusals(reading.tree, allowance),
     infoRefusals(reading.infoAttributes.path, reading.infoAttributes.reading),
     configRefusals(AttributeSources.AttributesFile, reading.attributesFile),
-    configRefusals(AttributeSources.ConditionalInclude, reading.conditionalIncludes),
+    configRefusals(
+      AttributeSources.ConditionalInclude,
+      reading.conditionalIncludes,
+    ),
   ])
 
 /** The tree's refusals: each entry's, or one read failure for the whole tree. */
-const treeRefusals = (tree: TreeReading, allowance: AttributeAllowance): ReadonlyArray<AttributeRefusal> =>
+const treeRefusals = (
+  tree: TreeReading,
+  allowance: AttributeAllowance,
+): ReadonlyArray<AttributeRefusal> =>
   Match.valueTags(tree, {
     TreeListed: (listed) => Arr.flatMap(listed.files, entryRefusals(allowance)),
     TreeNotListed: (failed) => [treeFailure(exitDetail(failed))],
@@ -133,31 +147,76 @@ const treeRefusals = (tree: TreeReading, allowance: AttributeAllowance): Readonl
   })
 
 /** One `.gitattributes` entry's refusals: its kind, its read, or its lines. */
-const entryRefusals = (allowance: AttributeAllowance) => (file: AttributesEntryRead): ReadonlyArray<AttributeRefusal> =>
-  isRegularBlob(file.entry)
-    ? Option.match(file.blob, {
-        onNone: () => [entryFailure(file.entry, AttributeRefusalReasons.ReadFailed, notRead)],
-        onSome: blobRefusals(file.entry, allowedIn(file.entry, allowance)),
-      })
-    : [entryFailure(file.entry, AttributeRefusalReasons.NotRegular, `${file.entry.mode} ${file.entry.type}`)]
+const entryRefusals =
+  (allowance: AttributeAllowance) =>
+  (file: AttributesEntryRead): ReadonlyArray<AttributeRefusal> =>
+    isRegularBlob(file.entry)
+      ? Option.match(file.blob, {
+          onNone: () => [
+            entryFailure(
+              file.entry,
+              AttributeRefusalReasons.ReadFailed,
+              notRead,
+            ),
+          ],
+          onSome: blobRefusals(file.entry, allowedIn(file.entry, allowance)),
+        })
+      : [
+          entryFailure(
+            file.entry,
+            AttributeRefusalReasons.NotRegular,
+            `${file.entry.mode} ${file.entry.type}`,
+          ),
+        ]
 
 /** The lines an entry may hold besides blank and comment lines: the allowance's in the root file, none elsewhere. */
-const allowedIn = (entry: TreeEntry, allowance: AttributeAllowance): ReadonlyArray<string> =>
+const allowedIn = (
+  entry: TreeEntry,
+  allowance: AttributeAllowance,
+): ReadonlyArray<string> =>
   entry.path === attributesFileName ? allowance.rootLines : []
 
 /** A read blob's refusals: a failed `cat-file`, or each line with content that is not allowed. */
-const blobRefusals = (entry: TreeEntry, allowed: ReadonlyArray<string>) => (blob: GitResult): ReadonlyArray<AttributeRefusal> =>
-  blob.exitCode === blobPrinted
-    ? linesRefusals(entry.path, allowed, String.split(blob.stdout, lineSeparator))
-    : [entryFailure(entry, AttributeRefusalReasons.ReadFailed, exitDetail(blob))]
+const blobRefusals =
+  (entry: TreeEntry, allowed: ReadonlyArray<string>) =>
+  (blob: GitResult): ReadonlyArray<AttributeRefusal> =>
+    blob.exitCode === blobPrinted
+      ? linesRefusals(
+          entry.path,
+          allowed,
+          String.split(blob.stdout, lineSeparator),
+        )
+      : [
+          entryFailure(
+            entry,
+            AttributeRefusalReasons.ReadFailed,
+            exitDetail(blob),
+          ),
+        ]
 
 /** The refusals of a blob's lines, split at `\n`: every line but the last ended with a `\n`. */
-const linesRefusals = (path: string, allowed: ReadonlyArray<string>, lines: ReadonlyArray<string>) => {
+const linesRefusals = (
+  path: string,
+  allowed: ReadonlyArray<string>,
+  lines: ReadonlyArray<string>,
+) => {
   const lastIndex = Arr.length(lines) - 1
-  const lineRefusals = (line: string, index: number): ReadonlyArray<AttributeRefusal> =>
-    isInert(line) || Arr.contains(allowed, withoutTerminator(line, index < lastIndex))
+  const lineRefusals = (
+    line: string,
+    index: number,
+  ): ReadonlyArray<AttributeRefusal> =>
+    isInert(line) ||
+    Arr.contains(allowed, withoutTerminator(line, index < lastIndex))
       ? []
-      : [refusal(AttributeSources.Tree, AttributeRefusalReasons.Content, Option.some(path), Option.some(index + 1), line)]
+      : [
+          refusal(
+            AttributeSources.Tree,
+            AttributeRefusalReasons.Content,
+            Option.some(path),
+            Option.some(index + 1),
+            line,
+          ),
+        ]
   return Arr.flatMap(lines, lineRefusals)
 }
 
@@ -166,20 +225,33 @@ const withoutTerminator = (line: string, terminated: boolean): string =>
   terminated ? String.replace(terminatorCarriageReturn, "")(line) : line
 
 /** Whether a line declares nothing under option A: blank, or a comment from its first character. */
-const isInert = (line: string): boolean => blankLine.test(line) || String.startsWith(commentMark)(line)
+const isInert = (line: string): boolean =>
+  blankLine.test(line) || String.startsWith(commentMark)(line)
 
 /** `info/attributes`'s refusals: none when absent or an empty regular file. */
-const infoRefusals = (path: string, reading: FileReading): ReadonlyArray<AttributeRefusal> => {
+const infoRefusals = (
+  path: string,
+  reading: FileReading,
+): ReadonlyArray<AttributeRefusal> => {
   const refuse = (reason: AttributeRefusalReason, detail: string) => [
-    refusal(AttributeSources.InfoAttributes, reason, Option.some(path), Option.none(), detail),
+    refusal(
+      AttributeSources.InfoAttributes,
+      reason,
+      Option.some(path),
+      Option.none(),
+      detail,
+    ),
   ]
   return Match.valueTags(reading, {
     FileAbsent: () => [],
-    FileUnreadable: (failed) => refuse(AttributeRefusalReasons.ReadFailed, failed.reason),
+    FileUnreadable: (failed) =>
+      refuse(AttributeRefusalReasons.ReadFailed, failed.reason),
     FileFound: (found) =>
       found.kind !== FileKinds.File
         ? refuse(AttributeRefusalReasons.NotRegular, found.kind)
-        : String.isEmpty(found.content) ? [] : refuse(AttributeRefusalReasons.Content, found.content),
+        : String.isEmpty(found.content)
+          ? []
+          : refuse(AttributeRefusalReasons.Content, found.content),
   })
 }
 
@@ -187,28 +259,58 @@ const infoRefusals = (path: string, reading: FileReading): ReadonlyArray<Attribu
  * A config read's refusals: none when nothing matched (exit 1), what it
  * printed when something did (exit 0), a read failure otherwise.
  */
-const configRefusals = (source: AttributeSource, run: GitResult): ReadonlyArray<AttributeRefusal> => {
+const configRefusals = (
+  source: AttributeSource,
+  run: GitResult,
+): ReadonlyArray<AttributeRefusal> => {
   if (run.exitCode === configExits.unset) return []
   return run.exitCode === configExits.printed
     ? [configRefusal(source, AttributeRefusalReasons.Configured, run.stdout)]
-    : [configRefusal(source, AttributeRefusalReasons.ReadFailed, exitDetail(run))]
+    : [
+        configRefusal(
+          source,
+          AttributeRefusalReasons.ReadFailed,
+          exitDetail(run),
+        ),
+      ]
 }
 
 /** A refusal of a config read, which has no path or line. */
-const configRefusal = (source: AttributeSource, reason: AttributeRefusalReason, detail: string) =>
-  refusal(source, reason, Option.none(), Option.none(), detail)
+const configRefusal = (
+  source: AttributeSource,
+  reason: AttributeRefusalReason,
+  detail: string,
+) => refusal(source, reason, Option.none(), Option.none(), detail)
 
 /** A read failure of the whole tree. */
 const treeFailure = (detail: string) =>
-  refusal(AttributeSources.Tree, AttributeRefusalReasons.ReadFailed, Option.none(), Option.none(), detail)
+  refusal(
+    AttributeSources.Tree,
+    AttributeRefusalReasons.ReadFailed,
+    Option.none(),
+    Option.none(),
+    detail,
+  )
 
 /** A refusal of one tree entry, which has no line. */
-const entryFailure = (entry: TreeEntry, reason: AttributeRefusalReason, detail: string) =>
-  refusal(AttributeSources.Tree, reason, Option.some(entry.path), Option.none(), detail)
+const entryFailure = (
+  entry: TreeEntry,
+  reason: AttributeRefusalReason,
+  detail: string,
+) =>
+  refusal(
+    AttributeSources.Tree,
+    reason,
+    Option.some(entry.path),
+    Option.none(),
+    detail,
+  )
 
 /** A failed command's exit code and stderr, for a refusal's detail. */
-const exitDetail = (run: { readonly exitCode: number; readonly stderr: string }) =>
-  `exit ${globalThis.String(run.exitCode)}: ${run.stderr}`
+const exitDetail = (run: {
+  readonly exitCode: number
+  readonly stderr: string
+}) => `exit ${globalThis.String(run.exitCode)}: ${run.stderr}`
 
 /** One refusal. */
 const refusal = (

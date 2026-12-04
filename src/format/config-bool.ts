@@ -13,18 +13,27 @@ const trueLine = "true\n"
 const falseLine = "false\n"
 
 /** Output that is not one canonical boolean line, with the reason. */
-export class ConfigBoolUndecodable extends Schema.TaggedError<ConfigBoolUndecodable>()("ConfigBoolUndecodable", {
-  reason: Schema.String,
-}) {}
+export class ConfigBoolUndecodable extends Schema.TaggedError<ConfigBoolUndecodable>()(
+  "ConfigBoolUndecodable",
+  {
+    reason: Schema.String,
+  },
+) {}
 
 /**
  * Decodes `git config --type=bool --get`'s stdout: `true\n` is true and
  * `false\n` is false. Any other output fails with
  * {@link ConfigBoolUndecodable}.
  */
-export const decodeConfigBool = (output: string): Result.Result<boolean, ConfigBoolUndecodable> =>
+export const decodeConfigBool = (
+  output: string,
+): Result.Result<boolean, ConfigBoolUndecodable> =>
   output === trueLine
     ? Result.succeed(true)
     : output === falseLine
       ? Result.succeed(false)
-      : Result.fail(new ConfigBoolUndecodable({ reason: "the output is neither true nor false on one line" }))
+      : Result.fail(
+          new ConfigBoolUndecodable({
+            reason: "the output is neither true nor false on one line",
+          }),
+        )

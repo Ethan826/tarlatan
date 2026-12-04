@@ -322,6 +322,33 @@ Added 2026-11-15. No new package: both ship inside the pinned `effect`.
 - License: MIT (both).
 - Pinning: exact `4.0.7` and `4.0.3`.
 
+## prettier 3.10.1 (2026-12-04)
+
+- Why: readable-functional-code, which AGENTS.md adopts for `src/` and
+  `test/`, limits lines to 80 columns (rule 7). About 11,400 lines were
+  wider; laying code out to a width is a formatter's job, and the
+  project had none. The owner chose Prettier (2026-12-04). It lays out
+  code only: rule 7 says a formatter does not enforce the limit, since it leaves
+  long comments and strings as they are. The lint gate enforces the
+  limit, and long comments and strings are rewrapped by hand.
+- Alternatives considered: dprint (smaller, offered first; the owner
+  chose Prettier); rewrapping by hand (slower, error-prone, and nothing
+  keeps new code laid out).
+- Footprint: no dependencies; dev-only. `bun run format` writes the
+  TypeScript of `src/` and `test/`; `bun run format:check`
+  checks it. `lint-fixtures/` is excluded, since its files must keep
+  their violations, as are vendored files.
+- Fit: run as a command, never imported.
+- Release cycle and maintenance: the Prettier organization; 3.x stable
+  since 2023, frequent patch releases; a minor can change layout, so an
+  upgrade is a reviewed reformat of the tree. 3.10.2 (2026-12-03) was
+  too new; 3.10.1 is from 2026-11-12.
+- Security and supply chain: no install scripts.
+- License: MIT.
+- Pinning: exact `3.10.1`. `.prettierrc.json` sets width 80 and the
+  style the code already used: no semicolons, double quotes and
+  trailing commas. A reformat changes only how lines wrap.
+
 ## Considered and declined
 
 - oxlint and biome: see above.

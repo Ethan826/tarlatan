@@ -5,7 +5,10 @@
 // regular file is ever opened. The snapshot's checks and the task
 // review's observation read entries through it.
 import { entryActionOf } from "../features/entry-action.ts"
-import { type ReadWorktreeEntry, readWorktreeEntryWith } from "../runtime/worktree-entries.ts"
+import {
+  type ReadWorktreeEntry,
+  readWorktreeEntryWith,
+} from "../runtime/worktree-entries.ts"
 
 /**
  * Reads what is at an absolute path without following a link at its
@@ -13,4 +16,5 @@ import { type ReadWorktreeEntry, readWorktreeEntryWith } from "../runtime/worktr
  * bit, or another kind recorded unopened. Never fails; see
  * {@link ReadWorktreeEntry}.
  */
-export const readWorktreeEntry: ReadWorktreeEntry = readWorktreeEntryWith(entryActionOf)
+export const readWorktreeEntry: ReadWorktreeEntry =
+  readWorktreeEntryWith(entryActionOf)

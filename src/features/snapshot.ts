@@ -10,7 +10,14 @@
 import { Array as Arr, HashMap, Match, Option } from "effect"
 import { TreeEntryTypes, type TreeEntry } from "../domain/attributes.ts"
 import type { Revision } from "../domain/ids.ts"
-import type { ObservedEntry, ObservedLink, ObservedRegular, ReviewCurrency, SnapshotMismatch, SnapshotVerdict } from "../domain/snapshot.ts"
+import type {
+  ObservedEntry,
+  ObservedLink,
+  ObservedRegular,
+  ReviewCurrency,
+  SnapshotMismatch,
+  SnapshotVerdict,
+} from "../domain/snapshot.ts"
 import {
   ContentMismatch,
   EntryNotObserved,
@@ -33,7 +40,11 @@ const executableMode = "100755"
 const linkMode = "120000"
 
 /** The modes the raw checks accept, each of type blob. */
-const acceptedModes: ReadonlyArray<string> = [regularMode, executableMode, linkMode]
+const acceptedModes: ReadonlyArray<string> = [
+  regularMode,
+  executableMode,
+  linkMode,
+]
 
 /** The observations, looked up by path. */
 type ObservedByPath = HashMap.HashMap<string, ObservedEntry>
@@ -54,18 +65,27 @@ export const judgeSnapshot = (
 ): SnapshotVerdict => {
   const byPath = HashMap.fromIterable(Arr.map(observed, keyedByPath))
   const mismatches = Arr.flatMap(entries, mismatchesOf(byPath))
-  return Arr.isReadonlyArrayNonEmpty(mismatches) ? new SnapshotInconsistent({ mismatches }) : new SnapshotConsistent()
+  return Arr.isReadonlyArrayNonEmpty(mismatches)
+    ? new SnapshotInconsistent({ mismatches })
+    : new SnapshotConsistent()
 }
 
 /**
  * Whether a review of tree `reviewed` still applies when a fresh snapshot
  * gives `current`: only when the two tree ids are equal.
  */
-export const reviewCurrent = (reviewed: Revision, current: Revision): ReviewCurrency =>
-  reviewed === current ? new ReviewCurrent({ tree: reviewed }) : new ReviewStale({ reviewed, current })
+export const reviewCurrent = (
+  reviewed: Revision,
+  current: Revision,
+): ReviewCurrency =>
+  reviewed === current
+    ? new ReviewCurrent({ tree: reviewed })
+    : new ReviewStale({ reviewed, current })
 
 /** An observation as a map entry keyed by its path. */
-const keyedByPath = (found: ObservedEntry): readonly [string, ObservedEntry] => [found.path, found]
+const keyedByPath = (
+  found: ObservedEntry,
+): readonly [string, ObservedEntry] => [found.path, found]
 
 /** One entry's mismatches: a refused mode, a missing observation, or the checks for its kind. */
 const mismatchesOf =
@@ -86,17 +106,27 @@ const isAcceptedEntry = (entry: TreeEntry): boolean =>
 const checksFor =
   (entry: TreeEntry) =>
   (found: ObservedEntry): ReadonlyArray<SnapshotMismatch> =>
-    entry.mode === linkMode ? linkChecks(entry, found) : regularChecks(entry, found)
+    entry.mode === linkMode
+      ? linkChecks(entry, found)
+      : regularChecks(entry, found)
 
 /** A link entry: a symbolic link whose text has the entry's blob id. */
-const linkChecks = (entry: TreeEntry, found: ObservedEntry): ReadonlyArray<SnapshotMismatch> =>
+const linkChecks = (
+  entry: TreeEntry,
+  found: ObservedEntry,
+): ReadonlyArray<SnapshotMismatch> =>
   Match.value(found).pipe(
-    Match.tag("ObservedLink", (link: ObservedLink) => contentChecks(entry, link.blob)),
+    Match.tag("ObservedLink", (link: ObservedLink) =>
+      contentChecks(entry, link.blob),
+    ),
     Match.orElse(() => [new KindMismatch({ entry, found })]),
   )
 
 /** A file entry: a regular file with the mode's executable bit and the entry's blob id. */
-const regularChecks = (entry: TreeEntry, found: ObservedEntry): ReadonlyArray<SnapshotMismatch> =>
+const regularChecks = (
+  entry: TreeEntry,
+  found: ObservedEntry,
+): ReadonlyArray<SnapshotMismatch> =>
   Match.value(found).pipe(
     Match.tag("ObservedRegular", (file: ObservedRegular) => [
       ...executableChecks(entry, file.executable),
@@ -106,9 +136,17 @@ const regularChecks = (entry: TreeEntry, found: ObservedEntry): ReadonlyArray<Sn
   )
 
 /** A mismatch when the file's executable bit disagrees with the entry's mode. */
-const executableChecks = (entry: TreeEntry, executable: boolean): ReadonlyArray<SnapshotMismatch> =>
-  executable === (entry.mode === executableMode) ? [] : [new ExecutableMismatch({ entry, executable })]
+const executableChecks = (
+  entry: TreeEntry,
+  executable: boolean,
+): ReadonlyArray<SnapshotMismatch> =>
+  executable === (entry.mode === executableMode)
+    ? []
+    : [new ExecutableMismatch({ entry, executable })]
 
 /** A mismatch when the blob id on disk differs from the entry's object id. */
-const contentChecks = (entry: TreeEntry, blob: string): ReadonlyArray<SnapshotMismatch> =>
+const contentChecks = (
+  entry: TreeEntry,
+  blob: string,
+): ReadonlyArray<SnapshotMismatch> =>
   blob === entry.object ? [] : [new ContentMismatch({ entry, blob })]

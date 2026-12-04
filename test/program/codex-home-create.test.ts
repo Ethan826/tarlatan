@@ -9,9 +9,18 @@
 // directory.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Schema, String } from "effect"
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs"
 import { Clients } from "../../src/domain/clients.ts"
-import { CodexHomeRefused, CodexLoginMissing } from "../../src/domain/codex-home.ts"
+import {
+  CodexHomeRefused,
+  CodexLoginMissing,
+} from "../../src/domain/codex-home.ts"
 import { HomeUnreadable } from "../../src/domain/git-home.ts"
 import {
   type CodexHomePaths,
@@ -36,11 +45,11 @@ const createsWhenAbsent = (stateDir: string) =>
     const paths = codexHomePaths(stateDir)
     const failure = yield* Effect.flip(preparedCodexHome(paths))
     expect(failure).toBeInstanceOf(CodexLoginMissing)
-    expect([modeOf(paths.root), modeOf(paths.home), modeOf(paths.codexHome)]).toEqual([
-      privateMode,
-      privateMode,
-      privateMode,
-    ])
+    expect([
+      modeOf(paths.root),
+      modeOf(paths.home),
+      modeOf(paths.codexHome),
+    ]).toEqual([privateMode, privateMode, privateMode])
     expect(namesIn(paths.root)).toEqual([Clients.Codex, "home"])
     expect(readdirSync(paths.home)).toEqual([])
     expect(readdirSync(paths.codexHome)).toEqual([])
@@ -56,21 +65,35 @@ const createsMissingSubdirectory = (stateDir: string) =>
   })
 
 /** Codex's own files, from the research note's probe of a fresh `CODEX_HOME`. */
-const codexOwnFiles = ["installation_id", "state.sqlite", "state.sqlite-wal", "state.sqlite-shm", "logs.sqlite"]
+const codexOwnFiles = [
+  "installation_id",
+  "state.sqlite",
+  "state.sqlite-wal",
+  "state.sqlite-shm",
+  "logs.sqlite",
+]
 
 /** Codex's own directories, from the same probe. */
-const codexOwnDirectories = ["sessions", "shell_snapshots", "thread-writer-locks", "tmp"]
+const codexOwnDirectories = [
+  "sessions",
+  "shell_snapshots",
+  "thread-writer-locks",
+  "tmp",
+]
 
 const allowsCodexOwnFiles = (stateDir: string) =>
   Effect.gen(function* () {
     const paths = plantedCodexLogin(stateDir)
-    for (const name of codexOwnFiles) writeFileSync(`${paths.codexHome}/${name}`, "")
-    for (const name of codexOwnDirectories) mkdirSync(`${paths.codexHome}/${name}`)
+    for (const name of codexOwnFiles)
+      writeFileSync(`${paths.codexHome}/${name}`, "")
+    for (const name of codexOwnDirectories)
+      mkdirSync(`${paths.codexHome}/${name}`)
     yield* preparedCodexHome(paths)
   })
 
 /** The message `mkdir` fails with on a read-only file system, worded as Node words it. */
-const readOnlyMessage = (path: string) => `EROFS: read-only file system, mkdir '${path}'`
+const readOnlyMessage = (path: string) =>
+  `EROFS: read-only file system, mkdir '${path}'`
 
 /**
  * Runtime's directory creation, except that a path ending in `suffix`
@@ -85,8 +108,12 @@ const readOnlyAt =
 
 /** The reasons of a refused home prepared with `makeDirectory`, or a marker no test expects. */
 const refusalWith = (makeDirectory: MakeDirectory, paths: CodexHomePaths) =>
-  Effect.map(Effect.flip(preparedCodexHomeWith(makeDirectory)(paths)), (failure) =>
-    Schema.is(CodexHomeRefused)(failure) ? failure.reasons : ["<not CodexHomeRefused>"],
+  Effect.map(
+    Effect.flip(preparedCodexHomeWith(makeDirectory)(paths)),
+    (failure) =>
+      Schema.is(CodexHomeRefused)(failure)
+        ? failure.reasons
+        : ["<not CodexHomeRefused>"],
   )
 
 const namesFailedSubdirectory = (stateDir: string) =>
@@ -111,15 +138,23 @@ const namesFailedRoot = (stateDir: string) =>
   })
 
 describe("preparedCodexHome", () => {
-  it.effect("creates codex-home, home/ and codex/, each 0700, when nothing is there, then asks for the login", () =>
-    inStateDir(createsWhenAbsent),
+  it.effect(
+    "creates codex-home, home/ and codex/, each 0700, when nothing is there, then asks for the login",
+    () => inStateDir(createsWhenAbsent),
   )
-  it.effect("creates a missing subdirectory, 0700, under an existing home", () => inStateDir(createsMissingSubdirectory))
-  it.effect("passes a home holding Codex's own files and the login", () => inStateDir(allowsCodexOwnFiles))
-  it.effect("names why a missing codex/ could not be created beside its being missing", () =>
-    inStateDir(namesFailedSubdirectory),
+  it.effect(
+    "creates a missing subdirectory, 0700, under an existing home",
+    () => inStateDir(createsMissingSubdirectory),
   )
-  it.effect("names why a missing codex-home could not be created, and creates nothing", () =>
-    inStateDir(namesFailedRoot),
+  it.effect("passes a home holding Codex's own files and the login", () =>
+    inStateDir(allowsCodexOwnFiles),
+  )
+  it.effect(
+    "names why a missing codex/ could not be created beside its being missing",
+    () => inStateDir(namesFailedSubdirectory),
+  )
+  it.effect(
+    "names why a missing codex-home could not be created, and creates nothing",
+    () => inStateDir(namesFailedRoot),
   )
 })

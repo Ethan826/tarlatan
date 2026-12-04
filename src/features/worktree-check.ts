@@ -61,7 +61,9 @@ export const checkWorktree = (
   Result.flatMap(validRecord(recorded), checkRecorded(entries, directory))
 
 /** The recorded worktree when every field is non-empty; a typed refusal otherwise. */
-const validRecord = (recorded: RecordedWorktree): Result.Result<RecordedWorktree, WorktreeRecordInvalid> =>
+const validRecord = (
+  recorded: RecordedWorktree,
+): Result.Result<RecordedWorktree, WorktreeRecordInvalid> =>
   Result.mapError(decodeRecorded(recorded), invalidRecord)
 
 /** A schema issue as the typed refusal of the record. */
@@ -71,23 +73,34 @@ const invalidRecord = (issue: { readonly message: string }) =>
 /** Finds the recorded path's entry and checks it; a missing path is reported alone. */
 const checkRecorded =
   (entries: ReadonlyArray<WorktreeEntry>, directory: WorktreeDirectory) =>
-  (recorded: RecordedWorktree): Result.Result<WorktreeEntry, WorktreeCheckFailed> =>
+  (
+    recorded: RecordedWorktree,
+  ): Result.Result<WorktreeEntry, WorktreeCheckFailed> =>
     Option.match(Arr.findFirst(entries, isAt(recorded.path)), {
       onNone: () => Result.fail(failure(recorded, [WorktreeConditions.Listed])),
       onSome: checkListed(recorded, directory),
     })
 
 /** Whether an entry is listed at exactly `path`. */
-const isAt = (path: string) => (entry: WorktreeEntry): boolean => entry.path === path
+const isAt =
+  (path: string) =>
+  (entry: WorktreeEntry): boolean =>
+    entry.path === path
 
 /** Checks the branch and the lock of the recorded path's entry. */
 const checkListed =
   (recorded: RecordedWorktree, directory: WorktreeDirectory) =>
   (entry: WorktreeEntry): Result.Result<WorktreeEntry, WorktreeCheckFailed> =>
-    Arr.match(Arr.appendAll(directoryFailures(recorded, directory), failedConditions(recorded, entry)), {
-      onEmpty: () => Result.succeed(entry),
-      onNonEmpty: (failed) => Result.fail(failure(recorded, failed)),
-    })
+    Arr.match(
+      Arr.appendAll(
+        directoryFailures(recorded, directory),
+        failedConditions(recorded, entry),
+      ),
+      {
+        onEmpty: () => Result.succeed(entry),
+        onNonEmpty: (failed) => Result.fail(failure(recorded, failed)),
+      },
+    )
 
 /**
  * The directory's conditions that do not hold (owner ruling on the R2
@@ -104,18 +117,25 @@ const directoryFailures = (
   recorded: RecordedWorktree,
   directory: WorktreeDirectory,
 ): ReadonlyArray<WorktreeCondition> => {
-  if (!Option.exists(directory.stat, isDirectoryStat)) return [WorktreeConditions.Present]
+  if (!Option.exists(directory.stat, isDirectoryStat))
+    return [WorktreeConditions.Present]
   return hasIdentity(recorded, directory) ? [] : [WorktreeConditions.Identity]
 }
 
 /** Whether `stat` found a directory, as opposed to a file. */
-const isDirectoryStat = (found: { readonly directory: boolean }): boolean => found.directory
+const isDirectoryStat = (found: { readonly directory: boolean }): boolean =>
+  found.directory
 
 /** Whether both identity commands printed exactly the recorded git and common directories. */
-const hasIdentity = (recorded: RecordedWorktree, directory: WorktreeDirectory): boolean =>
+const hasIdentity = (
+  recorded: RecordedWorktree,
+  directory: WorktreeDirectory,
+): boolean =>
   Option.exists(
     directory.identity,
-    (reads) => printed(reads.gitDir, recorded.gitDir) && printed(reads.commonDir, recorded.commonDir),
+    (reads) =>
+      printed(reads.gitDir, recorded.gitDir) &&
+      printed(reads.commonDir, recorded.commonDir),
   )
 
 /** Whether an identity command exited 0 and printed exactly `expected`. */
@@ -143,4 +163,9 @@ const isOnBranch = (branch: string, entry: WorktreeEntry): boolean =>
 const failure = (
   recorded: RecordedWorktree,
   failed: Arr.NonEmptyReadonlyArray<WorktreeCondition>,
-) => new WorktreeCheckFailed({ path: recorded.path, branch: recorded.branch, failed })
+) =>
+  new WorktreeCheckFailed({
+    path: recorded.path,
+    branch: recorded.branch,
+    failed,
+  })

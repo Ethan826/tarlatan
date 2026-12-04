@@ -13,7 +13,10 @@ import { type LedgerStore, ReadingRow } from "../../src/domain/ledger.ts"
 import { defaultPolicy } from "../../src/domain/policy.ts"
 import { Windows } from "../../src/domain/window.ts"
 import { ownerOnly } from "../../src/features/counting.ts"
-import { type AdmissionRequest, allocationsInFallback } from "../../src/features/admission.ts"
+import {
+  type AdmissionRequest,
+  allocationsInFallback,
+} from "../../src/features/admission.ts"
 import { openLedger } from "../../src/runtime/ledger-sqlite.ts"
 
 const busyMillis = 50
@@ -47,10 +50,15 @@ export const request = (
   estimate,
   now,
   nowMono: Option.some(nowMono),
-  waiver: waiver ? Option.some({ waiverId: WaiverId.make("w-1"), provider: waiverProvider }) : Option.none(),
+  waiver: waiver
+    ? Option.some({ waiverId: WaiverId.make("w-1"), provider: waiverProvider })
+    : Option.none(),
 })
 /** A Claude usage reading of `usedPercent` in `window`, observed at `now` (a minute early by the monotonic clock). */
-export const readingRow = (window: (typeof Windows)[keyof typeof Windows], usedPercent: number) =>
+export const readingRow = (
+  window: (typeof Windows)[keyof typeof Windows],
+  usedPercent: number,
+) =>
   new ReadingRow({
     provider: Clients.Claude,
     window,
@@ -73,13 +81,22 @@ export const withLedger = <A, E>(
   const dir = mkdtempSync(`${tmpdir()}/tarlatan-admit-`)
   const path = `${dir}/ledger.sqlite`
   return Effect.ensuring(
-    Effect.scoped(Effect.flatMap(openLedger(path, busyMillis), (store) => use(store, path))),
+    Effect.scoped(
+      Effect.flatMap(openLedger(path, busyMillis), (store) => use(store, path)),
+    ),
     removeDir(dir),
   )
 }
 /** Every row in the ledger, in append order. */
 export const rowsOf = (store: LedgerStore) =>
-  store.transact((tx) => Effect.map(tx.read, (s) => Arr.map(s.entries, (e) => e.row)))
+  store.transact((tx) =>
+    Effect.map(tx.read, (s) => Arr.map(s.entries, (e) => e.row)),
+  )
 /** Appends readings of `fiveHour` percent in the five-hour window and 0 in the weekly one. */
 export const seedReadings = (store: LedgerStore, fiveHour: number) =>
-  store.transact((tx) => tx.append([readingRow(Windows.FiveHour, fiveHour), readingRow(Windows.Weekly, 0)]))
+  store.transact((tx) =>
+    tx.append([
+      readingRow(Windows.FiveHour, fiveHour),
+      readingRow(Windows.Weekly, 0),
+    ]),
+  )

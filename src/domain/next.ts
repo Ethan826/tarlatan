@@ -33,7 +33,10 @@ export const AwaitedFinding = Schema.Struct({
 export type AwaitedFinding = typeof AwaitedFinding.Type
 
 /** The open session `next` reports on: its id and its tranche. */
-export const NextSession = Schema.Struct({ sessionId: SessionId, tranche: TrancheId })
+export const NextSession = Schema.Struct({
+  sessionId: SessionId,
+  tranche: TrancheId,
+})
 /** The open session `next` reports on; see {@link NextSession}. */
 export type NextSession = typeof NextSession.Type
 
@@ -42,7 +45,12 @@ export type NextSession = typeof NextSession.Type
  * 4): its role, its operation, its outcome and whether that outcome lets
  * the session go on.
  */
-export const LastAttempt = Schema.Struct({ role: Role, opId: OpId, outcome: StepOutcome, usable: Schema.Boolean })
+export const LastAttempt = Schema.Struct({
+  role: Role,
+  opId: OpId,
+  outcome: StepOutcome,
+  usable: Schema.Boolean,
+})
 /** The last attempt on the current line; see {@link LastAttempt}. */
 export type LastAttempt = typeof LastAttempt.Type
 
@@ -51,7 +59,11 @@ export type LastAttempt = typeof LastAttempt.Type
  * corrections counted (`session.corrections`), the limit with every grant
  * of rounds included, and how many remain, never below 0.
  */
-export const NextRounds = Schema.Struct({ used: Schema.Int, limit: Schema.Int, remaining: Schema.Int })
+export const NextRounds = Schema.Struct({
+  used: Schema.Int,
+  limit: Schema.Int,
+  remaining: Schema.Int,
+})
 /** The open session's rounds; see {@link NextRounds}. */
 export type NextRounds = typeof NextRounds.Type
 
@@ -60,41 +72,63 @@ export type NextRounds = typeof NextRounds.Type
  * correction the state awaits, else the last review on the current line,
  * with every finding it recorded, in the reviewer's order.
  */
-export const AwaitedReview = Schema.Struct({ opId: OpId, findings: Schema.Array(AwaitedFinding) })
+export const AwaitedReview = Schema.Struct({
+  opId: OpId,
+  findings: Schema.Array(AwaitedFinding),
+})
 /** The awaited review; see {@link AwaitedReview}. */
 export type AwaitedReview = typeof AwaitedReview.Type
 
 /** The rules allow the command now, with the presumed checks. */
-export class NextAllowed extends Schema.TaggedClass<NextAllowed>()("NextAllowed", {}) {}
+export class NextAllowed extends Schema.TaggedClass<NextAllowed>()(
+  "NextAllowed",
+  {},
+) {}
 
 /**
  * The rules allow the launch only through the waiver step: a quota hold
  * of its client is in place, so it runs with `--waive` (dogfood-14 owner
  * ruling 2).
  */
-export class NextAllowedWithWaive extends Schema.TaggedClass<NextAllowedWithWaive>()("NextAllowedWithWaive", {}) {}
+export class NextAllowedWithWaive extends Schema.TaggedClass<NextAllowedWithWaive>()(
+  "NextAllowedWithWaive",
+  {},
+) {}
 
 /** The rules refuse the command now; `refusals` are the tags of their reasons, in the rules' order. */
-export class NextRefused extends Schema.TaggedClass<NextRefused>()("NextRefused", {
-  refusals: Schema.NonEmptyArray(Schema.String),
-}) {}
+export class NextRefused extends Schema.TaggedClass<NextRefused>()(
+  "NextRefused",
+  {
+    refusals: Schema.NonEmptyArray(Schema.String),
+  },
+) {}
 
 /** A verdict `next` shows; see the members. */
-export const NextVerdict = Schema.Union([NextAllowed, NextAllowedWithWaive, NextRefused])
+export const NextVerdict = Schema.Union([
+  NextAllowed,
+  NextAllowedWithWaive,
+  NextRefused,
+])
 /** A verdict `next` shows; see {@link NextVerdict}. */
 export type NextVerdict = typeof NextVerdict.Type
 
 /** One command, with the arguments `next` judged it with, and the rules' verdict. */
-export class JudgedCommand extends Schema.TaggedClass<JudgedCommand>()("JudgedCommand", {
-  command: SessionCommand,
-  verdict: NextVerdict,
-}) {}
+export class JudgedCommand extends Schema.TaggedClass<JudgedCommand>()(
+  "JudgedCommand",
+  {
+    command: SessionCommand,
+    verdict: NextVerdict,
+  },
+) {}
 
 /**
  * The `step-ended` line when the session has no incomplete attempt: no
  * operation to name, so no verdict is judged (dogfood-14 owner ruling 3).
  */
-export class NoIncompleteAttempt extends Schema.TaggedClass<NoIncompleteAttempt>()("NoIncompleteAttempt", {}) {}
+export class NoIncompleteAttempt extends Schema.TaggedClass<NoIncompleteAttempt>()(
+  "NoIncompleteAttempt",
+  {},
+) {}
 
 /** One line of `next`'s verdicts; see the members. */
 export const NextLine = Schema.Union([JudgedCommand, NoIncompleteAttempt])
@@ -106,10 +140,13 @@ export type NextLine = typeof NextLine.Type
  * commands in: `next` names the directory and the log it looked for, as
  * `status` does, and judges nothing.
  */
-export class NextStateMissing extends Schema.TaggedClass<NextStateMissing>()("NextStateMissing", {
-  stateDir: Schema.String,
-  logPath: Schema.String,
-}) {}
+export class NextStateMissing extends Schema.TaggedClass<NextStateMissing>()(
+  "NextStateMissing",
+  {
+    stateDir: Schema.String,
+    logPath: Schema.String,
+  },
+) {}
 
 /**
  * Where the session stands and what its rules allow (dogfood-14 owner
@@ -120,16 +157,19 @@ export class NextStateMissing extends Schema.TaggedClass<NextStateMissing>()("Ne
  * the session's findings draft, each only when its file exists. Then one
  * line per command, in a fixed order.
  */
-export class NextSummary extends Schema.TaggedClass<NextSummary>()("NextSummary", {
-  state: Schema.String,
-  session: Schema.Option(NextSession),
-  lastAttempt: Schema.Option(LastAttempt),
-  rounds: Schema.Option(NextRounds),
-  awaitedReview: Schema.Option(AwaitedReview),
-  handoff: Schema.Option(Schema.String),
-  findingsDraft: Schema.Option(Schema.String),
-  lines: Schema.Array(NextLine),
-}) {}
+export class NextSummary extends Schema.TaggedClass<NextSummary>()(
+  "NextSummary",
+  {
+    state: Schema.String,
+    session: Schema.Option(NextSession),
+    lastAttempt: Schema.Option(LastAttempt),
+    rounds: Schema.Option(NextRounds),
+    awaitedReview: Schema.Option(AwaitedReview),
+    handoff: Schema.Option(Schema.String),
+    findingsDraft: Schema.Option(Schema.String),
+    lines: Schema.Array(NextLine),
+  },
+) {}
 
 /** What `next` reports; see the members. */
 export const NextReport = Schema.Union([NextStateMissing, NextSummary])

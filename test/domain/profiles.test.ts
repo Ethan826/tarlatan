@@ -5,7 +5,11 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, String } from "effect"
 import { Clients } from "../../src/domain/clients.ts"
-import { claudeEditingArgv, codexReviewArgv, verifiedReviewProfile } from "../../src/domain/profiles.ts"
+import {
+  claudeEditingArgv,
+  codexReviewArgv,
+  verifiedReviewProfile,
+} from "../../src/domain/profiles.ts"
 
 const brief = "Implement the task in task.md."
 
@@ -23,8 +27,14 @@ const forbidden = [
   "resume",
 ]
 
-const claude = claudeEditingArgv({ brief, settingsFile: "/state/claude-settings.json" })
-const codex = codexReviewArgv({ brief, lastMessageFile: "/state/op-1.last.txt" })
+const claude = claudeEditingArgv({
+  brief,
+  settingsFile: "/state/claude-settings.json",
+})
+const codex = codexReviewArgv({
+  brief,
+  lastMessageFile: "/state/op-1.last.txt",
+})
 
 describe("claudeEditingArgv", () => {
   it("is exactly the editing profile's argv, executable first", () => {
@@ -91,14 +101,22 @@ describe("codexReviewArgv", () => {
 
   it("puts -- immediately before a brief that starts with a dash, which stays one element, unchanged", () => {
     const dashBrief = "-a brief that starts with a dash"
-    const argv = codexReviewArgv({ brief: dashBrief, lastMessageFile: "/state/op-1.last.txt" })
+    const argv = codexReviewArgv({
+      brief: dashBrief,
+      lastMessageFile: "/state/op-1.last.txt",
+    })
     expect(Arr.takeRight(argv, 2)).toEqual(["--", dashBrief])
     expect(Arr.filter(argv, (arg) => arg === "--")).toEqual(["--"])
     expect(Arr.filter(argv, (arg) => arg === dashBrief)).toEqual([dashBrief])
   })
 
   it("holds no element with shell quotes around it", () => {
-    expect(Arr.filter(codex, (arg) => String.startsWith("'")(arg) || String.endsWith("'")(arg))).toEqual([])
+    expect(
+      Arr.filter(
+        codex,
+        (arg) => String.startsWith("'")(arg) || String.endsWith("'")(arg),
+      ),
+    ).toEqual([])
   })
 
   it("holds no bypass or resume flag", () => {
@@ -108,6 +126,10 @@ describe("codexReviewArgv", () => {
 
 describe("verifiedReviewProfile", () => {
   it("is the version, model and effort the coordinator verified (owner ruling 1, dogfood-9)", () => {
-    expect(verifiedReviewProfile).toEqual({ codexVersion: "codex-cli 0.170.0", model: "gpt-6.2-sol", effort: "medium" })
+    expect(verifiedReviewProfile).toEqual({
+      codexVersion: "codex-cli 0.170.0",
+      model: "gpt-6.2-sol",
+      effort: "medium",
+    })
   })
 })

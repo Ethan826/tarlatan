@@ -48,27 +48,25 @@ describe("Hold", () => {
   })
 
   it("rejects an unknown worktree kind and an empty path list", () => {
-    expect(
-      Result.isFailure(
-        decode({ ...encoded[5], worktree: "owner" }),
-      ),
-    ).toBe(true)
-    expect(Result.isFailure(decode({ _tag: "Protected", paths: [] }))).toBe(true)
+    expect(Result.isFailure(decode({ ...encoded[5], worktree: "owner" }))).toBe(
+      true,
+    )
+    expect(Result.isFailure(decode({ _tag: "Protected", paths: [] }))).toBe(
+      true,
+    )
   })
 
   it("names one kind per hold class, equal to the tags", () => {
-    const tags = [
-      Approval,
-      Quota,
-      Uncertain,
-      Failure,
-      Drift,
-      Protected,
-    ].map((c) => c.identifier)
+    const tags = [Approval, Quota, Uncertain, Failure, Drift, Protected].map(
+      (c) => c.identifier,
+    )
     expect([...Record.values(HoldKinds)].sort()).toEqual([...tags].sort())
   })
 
   it("names the two worktrees", () => {
-    expect(Record.values(WorktreeKinds).sort()).toEqual(["review", "supervisor"])
+    expect(Record.values(WorktreeKinds).sort()).toEqual([
+      "review",
+      "supervisor",
+    ])
   })
 })

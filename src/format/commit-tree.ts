@@ -6,7 +6,14 @@
 // `rev-parse <commit>^{tree}` would need the tree object itself. The
 // decoder is strict: output whose first line is not `tree` and one object
 // id is undecodable, never a guess.
-import { Array as Arr, Option, Result, Schema, SchemaTransformation, String } from "effect"
+import {
+  Array as Arr,
+  Option,
+  Result,
+  Schema,
+  SchemaTransformation,
+  String,
+} from "effect"
 import { Revision } from "../domain/ids.ts"
 
 /** The byte that ends each header line. */
@@ -32,9 +39,12 @@ const TreeLine = Schema.String.check(Schema.isStartingWith(treeHeader)).pipe(
 const decodeTreeLine = Schema.decodeUnknownResult(TreeLine)
 
 /** A raw commit whose tree does not decode, with the reason. */
-export class CommitTreeUndecodable extends Schema.TaggedError<CommitTreeUndecodable>()("CommitTreeUndecodable", {
-  reason: Schema.String,
-}) {}
+export class CommitTreeUndecodable extends Schema.TaggedError<CommitTreeUndecodable>()(
+  "CommitTreeUndecodable",
+  {
+    reason: Schema.String,
+  },
+) {}
 
 /**
  * The tree id the raw commit `output` records on its first line, whether
@@ -42,9 +52,24 @@ export class CommitTreeUndecodable extends Schema.TaggedError<CommitTreeUndecoda
  * when the output has no lines that end in a newline or its first line is
  * not `tree` and one object id.
  */
-export const decodeCommitTree = (output: string): Result.Result<Revision, CommitTreeUndecodable> =>
-  Option.match(Option.filter(Arr.head(String.split(output, lineEnd)), () => String.includes(lineEnd)(output)), {
-    onNone: () => Result.fail(new CommitTreeUndecodable({ reason: "the commit has no header line" })),
-    onSome: (line) =>
-      Result.mapError(decodeTreeLine(line), (issue) => new CommitTreeUndecodable({ reason: issue.message })),
-  })
+export const decodeCommitTree = (
+  output: string,
+): Result.Result<Revision, CommitTreeUndecodable> =>
+  Option.match(
+    Option.filter(Arr.head(String.split(output, lineEnd)), () =>
+      String.includes(lineEnd)(output),
+    ),
+    {
+      onNone: () =>
+        Result.fail(
+          new CommitTreeUndecodable({
+            reason: "the commit has no header line",
+          }),
+        ),
+      onSome: (line) =>
+        Result.mapError(
+          decodeTreeLine(line),
+          (issue) => new CommitTreeUndecodable({ reason: issue.message }),
+        ),
+    },
+  )

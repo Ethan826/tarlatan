@@ -16,19 +16,25 @@ export class Restored extends Schema.TaggedClass<Restored>()("Restored", {}) {}
  * or which read failed, and `paths` lists the paths the owner must move,
  * empty when none is to blame (a HEAD that moved, a read that failed).
  */
-export class RestoreRefused extends Schema.TaggedClass<RestoreRefused>()("RestoreRefused", {
-  paths: Schema.Array(Schema.String),
-  why: Schema.String,
-}) {}
+export class RestoreRefused extends Schema.TaggedClass<RestoreRefused>()(
+  "RestoreRefused",
+  {
+    paths: Schema.Array(Schema.String),
+    why: Schema.String,
+  },
+) {}
 
 /**
  * The steps ran and the fresh snapshot differs from the target: `paths`
  * are the paths that differ, `messages` what each failed step printed.
  */
-export class RestoreIncomplete extends Schema.TaggedClass<RestoreIncomplete>()("RestoreIncomplete", {
-  paths: Schema.Array(Schema.String),
-  messages: Schema.Array(Schema.String),
-}) {}
+export class RestoreIncomplete extends Schema.TaggedClass<RestoreIncomplete>()(
+  "RestoreIncomplete",
+  {
+    paths: Schema.Array(Schema.String),
+    messages: Schema.Array(Schema.String),
+  },
+) {}
 
 /**
  * The steps ran and the fresh snapshot could not be taken (a raw-check
@@ -39,11 +45,18 @@ export class RestoreIncomplete extends Schema.TaggedClass<RestoreIncomplete>()("
  * repository's paths among it, or both trees, the diff's diagnostic and
  * the steps' messages.
  */
-export class RestoreUnverified extends Schema.TaggedClass<RestoreUnverified>()("RestoreUnverified", {
-  reason: Schema.String,
-}) {}
+export class RestoreUnverified extends Schema.TaggedClass<RestoreUnverified>()(
+  "RestoreUnverified",
+  {
+    reason: Schema.String,
+  },
+) {}
 
 /** What the restore's steps came to; see {@link Restored}, {@link RestoreIncomplete}, {@link RestoreUnverified}. */
-export const RestoreResult = Schema.Union([Restored, RestoreIncomplete, RestoreUnverified])
+export const RestoreResult = Schema.Union([
+  Restored,
+  RestoreIncomplete,
+  RestoreUnverified,
+])
 /** What the restore's steps came to. */
 export type RestoreResult = typeof RestoreResult.Type

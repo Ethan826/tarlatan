@@ -57,7 +57,10 @@ export interface TaskReviewFiles {
 
 /** What steps 6 to 8 read and write: a task review's capabilities among a session command's, and its state directory. */
 export interface TaskReviewRecordContext {
-  readonly capabilities: Pick<SessionCapabilities, "log" | "stateFiles" | "show" | "walkFiles">
+  readonly capabilities: Pick<
+    SessionCapabilities,
+    "log" | "stateFiles" | "show" | "walkFiles"
+  >
   readonly settings: Pick<SessionSettings, "stateDir">
 }
 
@@ -69,7 +72,10 @@ export interface RecordInput {
 }
 
 /** The files of task review `opId` in `stateDir` (design review M1). */
-export const taskReviewFilesOf = (stateDir: string, opId: OpId): TaskReviewFiles => {
+export const taskReviewFilesOf = (
+  stateDir: string,
+  opId: OpId,
+): TaskReviewFiles => {
   const stem = `${stateDir}/task-review.${opId}`
   return {
     opId,
@@ -96,27 +102,50 @@ export const taskReviewFilesOf = (stateDir: string, opId: OpId): TaskReviewFiles
  * reviewer's, publishes the draft when the record carries findings, finds
  * the rollout, and appends and returns `TaskReviewRecorded`.
  */
-export const recordedTaskReview = (context: TaskReviewRecordContext, input: RecordInput) =>
+export const recordedTaskReview = (
+  context: TaskReviewRecordContext,
+  input: RecordInput,
+) =>
   Effect.gen(function* () {
     const { stateFiles, show } = context.capabilities
     const { files } = input
-    const lines = Arr.fromIterable(yield* Stream.runCollect(Stream.tap(input.running.lines, (line) => show(shown(line)))))
+    const lines = Arr.fromIterable(
+      yield* Stream.runCollect(
+        Stream.tap(input.running.lines, (line) => show(shown(line))),
+      ),
+    )
     const exit = yield* input.running.exit
-    const raw = yield* publishedFile(context, files.raw, yield* stateFiles.read(files.streaming))
+    const raw = yield* publishedFile(
+      context,
+      files.raw,
+      yield* stateFiles.read(files.streaming),
+    )
     const message = yield* stateFiles.readIfPresent(files.lastMessageStaging)
     const handoffBytes = Option.getOrElse(message, () => new Uint8Array())
-    const lastMessage = yield* publishedFile(context, files.lastMessage, handoffBytes)
+    const lastMessage = yield* publishedFile(
+      context,
+      files.lastMessage,
+      handoffBytes,
+    )
     const handoff = yield* publishedFile(context, files.handoff, handoffBytes)
-    const decoded = { client: codexDecoded(lines), findings: findingsOfMessage(strictUtf8(handoffBytes)) }
+    const decoded = {
+      client: codexDecoded(lines),
+      findings: findingsOfMessage(strictUtf8(handoffBytes)),
+    }
     const outcome = classifyAttempt(Roles.Reviewer, exit, decoded)
     const findings = recordedFindings(outcome, decoded.findings)
     const draft = yield* publishedDraft(context, files, findings)
-    const rollout = yield* Effect.result(foundRollout(context, lines, files.rollout))
+    const rollout = yield* Effect.result(
+      foundRollout(context, lines, files.rollout),
+    )
     const recorded = new TaskReviewRecorded({
       opId: files.opId,
       outcome,
       findings,
-      rollout: Result.match(rollout, { onSuccess: rolloutRecorded(files), onFailure: rolloutMissing }),
+      rollout: Result.match(rollout, {
+        onSuccess: rolloutRecorded(files),
+        onFailure: rolloutMissing,
+      }),
       files: { raw, handoff, lastMessage, draft },
     })
     yield* context.capabilities.log.append(input.position, [recorded])
@@ -129,8 +158,15 @@ export const recordedTaskReview = (context: TaskReviewRecordContext, input: Reco
  * its reviewer ran can quote the task, so none is left for the umask to
  * decide (correction 3, finding F4).
  */
-const publishedFile = (context: TaskReviewRecordContext, path: string, bytes: Uint8Array) =>
-  Effect.map(context.capabilities.stateFiles.publishPrivate(path, bytes), (sha256): RecordedFile => ({ path, sha256 }))
+const publishedFile = (
+  context: TaskReviewRecordContext,
+  path: string,
+  bytes: Uint8Array,
+) =>
+  Effect.map(
+    context.capabilities.stateFiles.publishPrivate(path, bytes),
+    (sha256): RecordedFile => ({ path, sha256 }),
+  )
 
 /**
  * Publishes the findings draft with qualified ids (dogfood-14 owner ruling
@@ -146,7 +182,10 @@ const publishedDraft = (
 ) =>
   Effect.transposeOption(
     Option.map(findings, (decoded) =>
-      Effect.flatMap(utf8Bytes(renderFindingsDraft(files.opId, decoded)), (bytes) => publishedFile(context, files.draft, bytes)),
+      Effect.flatMap(
+        utf8Bytes(renderFindingsDraft(files.opId, decoded)),
+        (bytes) => publishedFile(context, files.draft, bytes),
+      ),
     ),
   )
 

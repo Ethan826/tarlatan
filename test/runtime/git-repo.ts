@@ -62,15 +62,18 @@ export const gitWith =
     Effect.flatMap(run(cwd, args), (output) =>
       output.exitCode === 0
         ? Effect.succeed(output.stdout.trim())
-        : Effect.fail(`git ${args.join(" ")} exited ${String(output.exitCode)}: ${output.stderr}`),
+        : Effect.fail(
+            `git ${args.join(" ")} exited ${String(output.exitCode)}: ${output.stderr}`,
+          ),
     )
 
 /** {@link gitWith} over the clean runner. */
 export const git = gitWith(cleanRun)
 
 /** Makes a commit with no changes on the current branch, through `run`. */
-export const emptyCommitWith = (run: RunGit) => (repo: string, message: string) =>
-  gitWith(run)(repo, "commit", "--quiet", "--allow-empty", "-m", message)
+export const emptyCommitWith =
+  (run: RunGit) => (repo: string, message: string) =>
+    gitWith(run)(repo, "commit", "--quiet", "--allow-empty", "-m", message)
 
 /** {@link emptyCommitWith} over the clean runner. */
 export const emptyCommit = emptyCommitWith(cleanRun)
@@ -84,13 +87,18 @@ const initRepo = (repo: string) =>
 
 /** Makes an initialized repository with one commit at `<dir>/<name>`. */
 export const makeRepo = (dir: string, name: string) =>
-  Effect.andThen(git(dir, "init", "--quiet", "-b", "main", name), initRepo(`${dir}/${name}`))
+  Effect.andThen(
+    git(dir, "init", "--quiet", "-b", "main", name),
+    initRepo(`${dir}/${name}`),
+  )
 
 /**
  * Runs `use` with a fresh temporary directory holding an initialized
  * repository at `<dir>/owner`, and removes the directory afterwards.
  */
-export const withRepo = <A, E>(use: (dir: string, owner: string) => Effect.Effect<A, E>) =>
+export const withRepo = <A, E>(
+  use: (dir: string, owner: string) => Effect.Effect<A, E>,
+) =>
   Effect.acquireUseRelease(
     Effect.sync(() => mkdtempSync(`${tmpdir()}/tarlatan-worktree-`)),
     (dir) => Effect.andThen(makeRepo(dir, "owner"), use(dir, `${dir}/owner`)),
@@ -110,7 +118,10 @@ const searchableMode = 0o755
  * Runs `use` while `directory` is unsearchable (mode 000), and restores
  * mode 755 afterwards so the temporary directory can be removed.
  */
-export const withUnsearchable = <A, E>(directory: string, use: Effect.Effect<A, E>) =>
+export const withUnsearchable = <A, E>(
+  directory: string,
+  use: Effect.Effect<A, E>,
+) =>
   Effect.acquireUseRelease(
     Effect.sync(() => {
       chmodSync(directory, unsearchableMode)

@@ -25,19 +25,45 @@ import { claudeEditingArgv } from "../domain/profiles.ts"
 import { defaultRoleClients, Roles } from "../domain/roles.ts"
 import { Attestations, Correct } from "../domain/session.ts"
 import type { OpenSession } from "../domain/session-state.ts"
-import { briefTests, editingEnvironment, preparedEditingLaunch, type TestLaunchFailure } from "./test-launch-admitted.ts"
+import {
+  briefTests,
+  editingEnvironment,
+  preparedEditingLaunch,
+  type TestLaunchFailure,
+} from "./test-launch-admitted.ts"
 import type { TestLaunchRefusal } from "./test-launch.ts"
 import { correctBrief } from "../format/brief.ts"
-import { type LaunchPlan, noFinishedExtras, nothingAfterExit, type PrepareInput, runAttempt } from "./attempt.ts"
+import {
+  type LaunchPlan,
+  noFinishedExtras,
+  nothingAfterExit,
+  type PrepareInput,
+  runAttempt,
+} from "./attempt.ts"
 import { claudeDecoded, claudeHandoff, strictText } from "./client-output.ts"
 import { withBriefsIntact } from "./brief-files.ts"
-import { awaitedHandoff, handoffFacts, presumedOnReviewedTree, handoffTextOf, lastEdit, takeSnapshot } from "./handoff-facts.ts"
+import {
+  awaitedHandoff,
+  handoffFacts,
+  presumedOnReviewedTree,
+  handoffTextOf,
+  lastEdit,
+  takeSnapshot,
+} from "./handoff-facts.ts"
 import { recordedTask } from "./implement.ts"
-import type { CheckCommandRefused, ProfilePathUnsafe } from "../format/claude-settings.ts"
+import type {
+  CheckCommandRefused,
+  ProfilePathUnsafe,
+} from "../format/claude-settings.ts"
 import { sha256Of, type StateFileFailed } from "../runtime/state-files.ts"
 import { claudeSettingsPath } from "./claude-profile.ts"
 import type { HandoffGitFailure, SessionContext } from "./session-context.ts"
-import { type FileNotUtf8, FindingsFileUnreadable, type RecordedFileChanged, type TaskFileChanged } from "./session-errors.ts"
+import {
+  type FileNotUtf8,
+  FindingsFileUnreadable,
+  type RecordedFileChanged,
+  type TaskFileChanged,
+} from "./session-errors.ts"
 
 /** The owner's options for `correct`. */
 export interface CorrectOptions {
@@ -68,34 +94,65 @@ export const correct = (context: SessionContext, options: CorrectOptions) =>
   runAttempt(context, correctPlan(context, options))
 
 /** The corrector's launch plan. */
-const correctPlan = (context: SessionContext, options: CorrectOptions): LaunchPlan<CorrectFailure> => ({
+const correctPlan = (
+  context: SessionContext,
+  options: CorrectOptions,
+): LaunchPlan<CorrectFailure> => ({
   command: new Correct(),
   role: Roles.Corrector,
   provider: defaultRoleClients[Roles.Corrector],
   waive: options.waive,
   observe: (fold) =>
-    withBriefsIntact(context, fold.state)(
-      handoffFacts(context, fold.state, options.attest, presumedOnReviewedTree(fold.state)),
+    withBriefsIntact(
+      context,
+      fold.state,
+    )(
+      handoffFacts(
+        context,
+        fold.state,
+        options.attest,
+        presumedOnReviewedTree(fold.state),
+      ),
     ),
-  snapshot: (session) => Effect.map(takeSnapshot(context, session), Option.some),
+  snapshot: (session) =>
+    Effect.map(takeSnapshot(context, session), Option.some),
   prepare: (input) => prepared(context, options, input),
-  argv: (brief) => claudeEditingArgv({ brief, settingsFile: claudeSettingsPath(context.settings.stateDir) }),
+  argv: (brief) =>
+    claudeEditingArgv({
+      brief,
+      settingsFile: claudeSettingsPath(context.settings.stateDir),
+    }),
   environment: editingEnvironment(context),
   handoff: (_files, lines) => claudeHandoff(lines),
-  decode: (lines) => ({ client: claudeDecoded(lines), findings: Option.none() }),
+  decode: (lines) => ({
+    client: claudeDecoded(lines),
+    findings: Option.none(),
+  }),
   afterHandoff: () => Effect.void,
   finishedExtras: noFinishedExtras,
   afterExit: nothingAfterExit,
 })
 
 /** The brief, round and batch I's consent events, from recorded inputs, the findings file and the snapshot. */
-const prepared = (context: SessionContext, options: CorrectOptions, input: PrepareInput) =>
+const prepared = (
+  context: SessionContext,
+  options: CorrectOptions,
+  input: PrepareInput,
+) =>
   Effect.gen(function* () {
     const { session } = input
-    const tree = yield* Effect.map(Effect.fromOption(input.snapshot), (snapshot) => snapshot.tree)
+    const tree = yield* Effect.map(
+      Effect.fromOption(input.snapshot),
+      (snapshot) => snapshot.tree,
+    )
     const review = yield* Effect.fromOption(awaitedHandoff(input.state))
     const reviewedTree = yield* Effect.fromOption(session.reviewedTree)
-    const findings = yield* ownerFindings(context, session, review.opId, options.findingsFile)
+    const findings = yield* ownerFindings(
+      context,
+      session,
+      review.opId,
+      options.findingsFile,
+    )
     const edit = yield* Effect.fromOption(lastEdit(session, input.line))
     const { checkCommands } = context.settings
     const launch = yield* preparedEditingLaunch(context, session)
@@ -110,7 +167,12 @@ const prepared = (context: SessionContext, options: CorrectOptions, input: Prepa
     })
     const { sessionId } = session.opened
     const consent = [
-      new ReviewChecked({ sessionId, reviewOpId: review.opId, reviewedTree, currentTree: tree }),
+      new ReviewChecked({
+        sessionId,
+        reviewOpId: review.opId,
+        reviewedTree,
+        currentTree: tree,
+      }),
       new HandoffApproved({
         sessionId,
         fromOpId: review.opId,
@@ -120,7 +182,12 @@ const prepared = (context: SessionContext, options: CorrectOptions, input: Prepa
         attests: Attestations.QuiescenceAndInspection,
       }),
     ]
-    return { brief, round: session.corrections + 1, consent, admitted: launch.admitted }
+    return {
+      brief,
+      round: session.corrections + 1,
+      consent,
+      admitted: launch.admitted,
+    }
   })
 
 /** Why a findings file whose bytes are not UTF-8 is unreadable (review finding R04). */
@@ -136,8 +203,12 @@ const findingsMissing = "no file at this path"
  * correction retried with other findings (dogfood-8b) never replaces the
  * bytes an earlier `HandoffApproved` recorded (task review finding F3).
  */
-export const findingsCopyPath = (stateDir: string, sessionId: string, reviewOpId: string, sha256: string) =>
-  `${stateDir}/${sessionId}.${reviewOpId}.${sha256}.findings.md`
+export const findingsCopyPath = (
+  stateDir: string,
+  sessionId: string,
+  reviewOpId: string,
+  sha256: string,
+) => `${stateDir}/${sessionId}.${reviewOpId}.${sha256}.findings.md`
 
 /**
  * The owner's findings file, read and published in the state directory
@@ -146,12 +217,25 @@ export const findingsCopyPath = (stateDir: string, sessionId: string, reviewOpId
  * that fails for any other reason keeps its own `StateFileFailed`, a
  * failure (review item R01).
  */
-const ownerFindings = (context: SessionContext, session: OpenSession, reviewOpId: string, path: string) =>
+const ownerFindings = (
+  context: SessionContext,
+  session: OpenSession,
+  reviewOpId: string,
+  path: string,
+) =>
   Effect.gen(function* () {
     const { stateFiles } = context.capabilities
     const read = yield* stateFiles.readIfPresent(path)
-    const bytes = yield* Effect.fromOption(read, () => new FindingsFileUnreadable({ path, reason: findingsMissing }))
-    const copy = findingsCopyPath(context.settings.stateDir, session.opened.sessionId, reviewOpId, sha256Of(bytes))
+    const bytes = yield* Effect.fromOption(
+      read,
+      () => new FindingsFileUnreadable({ path, reason: findingsMissing }),
+    )
+    const copy = findingsCopyPath(
+      context.settings.stateDir,
+      session.opened.sessionId,
+      reviewOpId,
+      sha256Of(bytes),
+    )
     const sha256 = yield* stateFiles.publish(copy, bytes)
     const text = yield* Effect.mapError(
       strictText(path, bytes),

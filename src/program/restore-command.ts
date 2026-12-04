@@ -24,9 +24,18 @@
 //    its held error.
 import { Effect, Match, Option, Result } from "effect"
 import type { ProjectEvent, SnapshotKept } from "../domain/events.ts"
-import type { RestoreIncomplete, RestoreRefused, RestoreResult, RestoreUnverified } from "../domain/restore.ts"
+import type {
+  RestoreIncomplete,
+  RestoreRefused,
+  RestoreResult,
+  RestoreUnverified,
+} from "../domain/restore.ts"
 import type { SessionCommand } from "../domain/session.ts"
-import type { OpenSession, RestoreRequest, SessionState } from "../domain/session-state.ts"
+import type {
+  OpenSession,
+  RestoreRequest,
+  SessionState,
+} from "../domain/session-state.ts"
 import type { CommandChecks } from "../features/command-rules.ts"
 import { openSessionOf } from "../features/session-phases.ts"
 import { foldSession } from "../features/session.ts"
@@ -52,17 +61,32 @@ import type { SessionContext } from "./session-context.ts"
  * lives here, in `resultOf`), what it publishes once the restore is
  * complete, and its two errors.
  */
-export interface RestoreCommand<Request extends RestoreRequest, Done extends ProjectEvent, Held extends ProjectEvent, Refused, Holding> {
+export interface RestoreCommand<
+  Request extends RestoreRequest,
+  Done extends ProjectEvent,
+  Held extends ProjectEvent,
+  Refused,
+  Holding,
+> {
   readonly command: SessionCommand
   readonly attested: boolean
   /** The kept snapshot the restore targets, read from the log in `state`; none when it was not kept. */
-  readonly kept: (events: ReadonlyArray<ProjectEvent>, state: SessionState) => Option.Option<SnapshotKept>
+  readonly kept: (
+    events: ReadonlyArray<ProjectEvent>,
+    state: SessionState,
+  ) => Option.Option<SnapshotKept>
   /** The checks field the rules read the kept snapshot from. */
-  readonly keptChecks: (kept: Option.Option<SnapshotKept>) => Pick<CommandChecks, "keptStart" | "keptTarget">
+  readonly keptChecks: (
+    kept: Option.Option<SnapshotKept>,
+  ) => Pick<CommandChecks, "keptStart" | "keptTarget">
   /** This command's request, if `request`, the one holding the session, is one. */
   readonly heldOf: (request: RestoreRequest) => Option.Option<Request>
   /** A fresh request for the restore of `kept` in `session` and `state`. */
-  readonly requestOf: (session: OpenSession, state: SessionState, kept: SnapshotKept) => Option.Option<Request>
+  readonly requestOf: (
+    session: OpenSession,
+    state: SessionState,
+    kept: SnapshotKept,
+  ) => Option.Option<Request>
   /** The result event of a complete restore for `request`. */
   readonly restored: (request: Request) => Done
   /**
@@ -70,7 +94,10 @@ export interface RestoreCommand<Request extends RestoreRequest, Done extends Pro
    * `done` is appended, such as a back-up's findings draft; a failure
    * leaves the request without a result, so the rerun redoes it.
    */
-  readonly onRestored: (session: OpenSession, done: Done) => Effect.Effect<void, StateFileFailed>
+  readonly onRestored: (
+    session: OpenSession,
+    done: Done,
+  ) => Effect.Effect<void, StateFileFailed>
   /** The result event of an incomplete restore for `request`, with its paths and messages. */
   readonly incomplete: (request: Request, verdict: RestoreIncomplete) => Held
   /** The result event of an unverified restore for `request`, with its reason. */
@@ -115,10 +142,17 @@ export const runRestore = <
       const restorer = capabilities.restorer(admitted.session.opened.worktree)
       const base = admitted.session.opened.baseRevision
       const refusal = yield* restorer.precheck(base, target)
-      if (Option.isSome(refusal)) return yield* Effect.fail(restore.refused(refusal.value))
+      if (Option.isSome(refusal))
+        return yield* Effect.fail(restore.refused(refusal.value))
       const { read } = admitted
-      const position = admitted.held ? read.position : yield* capabilities.log.append(read.position, [admitted.request])
-      const result = resultOf(restore, admitted.request, yield* restorer.apply(base, target))
+      const position = admitted.held
+        ? read.position
+        : yield* capabilities.log.append(read.position, [admitted.request])
+      const result = resultOf(
+        restore,
+        admitted.request,
+        yield* restorer.apply(base, target),
+      )
       yield* Option.match(Result.getSuccess(result), {
         onNone: () => Effect.void,
         onSome: (done) => restore.onRestored(admitted.session, done),
@@ -135,7 +169,13 @@ export const runRestore = <
  * is held, a fresh one for the kept snapshot, so a rerun's own options
  * (its note) never build a request.
  */
-const admit = <Request extends RestoreRequest, Done extends ProjectEvent, Held extends ProjectEvent, Refused, Holding>(
+const admit = <
+  Request extends RestoreRequest,
+  Done extends ProjectEvent,
+  Held extends ProjectEvent,
+  Refused,
+  Holding,
+>(
   context: SessionContext,
   restore: RestoreCommand<Request, Done, Held, Refused, Holding>,
 ) =>
@@ -148,12 +188,25 @@ const admit = <Request extends RestoreRequest, Done extends ProjectEvent, Held e
     yield* requireUnheld(restore.command, state, presumed)
     yield* requireFromLog(restore.command, state, presumed)
     const worktree = yield* worktreeReading(context, read.events)
-    yield* requireAllowed(restore.command, state, { ...ownerChecks(Result.isSuccess(worktree.verdict), []), ...owner })
+    yield* requireAllowed(restore.command, state, {
+      ...ownerChecks(Result.isSuccess(worktree.verdict), []),
+      ...owner,
+    })
     const session = yield* Effect.fromOption(openSessionOf(state))
-    const held = Option.flatMap(session.heldRestore, (holding) => restore.heldOf(holding.request))
-    const fresh = () => Option.flatMap(kept, (snapshot) => restore.requestOf(session, state, snapshot))
+    const held = Option.flatMap(session.heldRestore, (holding) =>
+      restore.heldOf(holding.request),
+    )
+    const fresh = () =>
+      Option.flatMap(kept, (snapshot) =>
+        restore.requestOf(session, state, snapshot),
+      )
     const request = yield* Effect.fromOption(Option.orElse(held, fresh))
-    return { read, session, held: Option.isSome(held), request } satisfies Admitted<Request>
+    return {
+      read,
+      session,
+      held: Option.isSome(held),
+      request,
+    } satisfies Admitted<Request>
   })
 
 /**
@@ -161,15 +214,23 @@ const admit = <Request extends RestoreRequest, Done extends ProjectEvent, Held e
  * result on success, its incomplete or unverified one otherwise (owner
  * ruling 9: the step from the verdict to one event lives in one place).
  */
-const resultOf = <Request extends RestoreRequest, Done extends ProjectEvent, Held extends ProjectEvent, Refused, Holding>(
+const resultOf = <
+  Request extends RestoreRequest,
+  Done extends ProjectEvent,
+  Held extends ProjectEvent,
+  Refused,
+  Holding,
+>(
   restore: RestoreCommand<Request, Done, Held, Refused, Holding>,
   request: Request,
   verdict: RestoreResult,
 ): Result.Result<Done, Held> =>
   Match.valueTags(verdict, {
     Restored: () => Result.succeed(restore.restored(request)),
-    RestoreIncomplete: (incomplete) => Result.fail(restore.incomplete(request, incomplete)),
-    RestoreUnverified: (unverified) => Result.fail(restore.unverified(request, unverified)),
+    RestoreIncomplete: (incomplete) =>
+      Result.fail(restore.incomplete(request, incomplete)),
+    RestoreUnverified: (unverified) =>
+      Result.fail(restore.unverified(request, unverified)),
   })
 
 /** The restore's target: the request's tree and the `info/exclude` digest kept with it. */

@@ -11,7 +11,15 @@
 import { Effect, Option } from "effect"
 import { spawn } from "node:child_process"
 import { ProcessReadFailed } from "../domain/process.ts"
-import { type ChildNotStarted, type DrainedChild, drainChild, drainedStdio, endingOf, lenientUtf8, overflowed } from "./child-output.ts"
+import {
+  type ChildNotStarted,
+  type DrainedChild,
+  drainChild,
+  drainedStdio,
+  endingOf,
+  lenientUtf8,
+  overflowed,
+} from "./child-output.ts"
 
 /**
  * Reads the process listing as raw text. Program receives
@@ -20,10 +28,16 @@ import { type ChildNotStarted, type DrainedChild, drainChild, drainedStdio, endi
 export type ReadProcesses = () => Effect.Effect<string, ProcessReadFailed>
 
 /** The listing's arguments: every process, with pid, group, start and command. */
-export const processListingArgs = ["-A", "-o", "pid,pgid,lstart,command"] as const
+export const processListingArgs = [
+  "-A",
+  "-o",
+  "pid,pgid,lstart,command",
+] as const
 
 /** The whole environment `ps` runs with. */
-export const processListingEnvironment: Readonly<Record<string, string>> = { LC_ALL: "C" }
+export const processListingEnvironment: Readonly<Record<string, string>> = {
+  LC_ALL: "C",
+}
 
 /** Where `ps` is on macOS and on Linux. */
 export const psPath = "/bin/ps"
@@ -54,7 +68,12 @@ export const readProcessesAt =
     Effect.flatMap(
       Effect.mapError(
         drainChild(
-          () => spawn(ps, processListingArgs, { cwd: listingDirectory, env: processListingEnvironment, stdio: drainedStdio }),
+          () =>
+            spawn(ps, processListingArgs, {
+              cwd: listingDirectory,
+              env: processListingEnvironment,
+              stdio: drainedStdio,
+            }),
           Option.some(maxBytes),
         ),
         listingNotStarted,
@@ -66,22 +85,33 @@ export const readProcessesAt =
 export const readProcesses: ReadProcesses = readProcessesAt(psPath)
 
 /** The failure for a `ps` that could not start. */
-const listingNotStarted = (failure: ChildNotStarted) => new ProcessReadFailed({ reason: failure.reason })
+const listingNotStarted = (failure: ChildNotStarted) =>
+  new ProcessReadFailed({ reason: failure.reason })
 
 /** Stdout when `ps` exited 0 within the bound, or the failure saying why not. */
 const listingOutcome = (maxBytes: number) => (child: DrainedChild) =>
   Option.match(failureReason(maxBytes, child), {
     onNone: () => Effect.succeed(lenientUtf8(child.stdout.kept)),
-    onSome: (reason) => Effect.fail(new ProcessReadFailed({ reason: `${reason}\n${lenientUtf8(child.stderr.kept)}` })),
+    onSome: (reason) =>
+      Effect.fail(
+        new ProcessReadFailed({
+          reason: `${reason}\n${lenientUtf8(child.stderr.kept)}`,
+        }),
+      ),
   })
 
 /**
  * Why a finished `ps` gives no listing, with how it ended: past the
  * bound, or anything but exit 0; none when it exited 0 within the bound.
  */
-const failureReason = (maxBytes: number, child: DrainedChild): Option.Option<string> =>
+const failureReason = (
+  maxBytes: number,
+  child: DrainedChild,
+): Option.Option<string> =>
   overflowed(child)
-    ? Option.some(`ps printed more than the ${String(maxBytes)} bytes kept and ${endingOf(child)}`)
+    ? Option.some(
+        `ps printed more than the ${String(maxBytes)} bytes kept and ${endingOf(child)}`,
+      )
     : Option.contains(child.code, 0)
       ? Option.none()
       : Option.some(`ps ${endingOf(child)}`)

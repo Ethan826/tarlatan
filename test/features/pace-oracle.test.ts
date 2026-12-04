@@ -11,8 +11,23 @@ import type { GrantPoints } from "../../src/domain/grant.ts"
 import type { Observation } from "../../src/domain/observation.ts"
 import { defaultPolicy } from "../../src/domain/policy.ts"
 import { type Window, Windows } from "../../src/domain/window.ts"
-import { Allow, Hold, pace, type PaceDecision } from "../../src/features/pace.ts"
-import { bootA, bootB, grant, hour, inputFor, minute, reading, stamp, t0 } from "./fixtures.ts"
+import {
+  Allow,
+  Hold,
+  pace,
+  type PaceDecision,
+} from "../../src/features/pace.ts"
+import {
+  bootA,
+  bootB,
+  grant,
+  hour,
+  inputFor,
+  minute,
+  reading,
+  stamp,
+  t0,
+} from "./fixtures.ts"
 
 const policy = defaultPolicy
 const tol = policy.resetToleranceMillis
@@ -38,7 +53,9 @@ const openers = (rs: ReadonlyArray<Observation>): Array<number> => {
   for (;;) {
     const ref = referenceAt(rs, o)
     if (ref === undefined) return out
-    const next = rs.findIndex((r, i) => i > ref.index && (reset(r) ?? -Infinity) > ref.value + tol)
+    const next = rs.findIndex(
+      (r, i) => i > ref.index && (reset(r) ?? -Infinity) > ref.value + tol,
+    )
     if (next < 0) return out
     out.push(next)
     o = next
@@ -62,32 +79,53 @@ const judge = (
   const members = rs.filter(
     (r, i) =>
       i >= o &&
-      !(ref !== undefined && ref.index < i && (reset(r) ?? Infinity) < ref.value - tol),
+      !(
+        ref !== undefined &&
+        ref.index < i &&
+        (reset(r) ?? Infinity) < ref.value - tol
+      ),
   )
   const highest = Math.max(...members.map((r) => r.usedPercent))
   const stamped = members.filter((r) => mono(r) !== undefined)
-  const lastMono = Option.getOrUndefined(Option.flatMap(Arr.last(stamped), (r) => r.observedMono))
+  const lastMono = Option.getOrUndefined(
+    Option.flatMap(Arr.last(stamped), (r) => r.observedMono),
+  )
   if (lastMono === undefined || nowMono === undefined) return "unusable"
   const boot = lastMono.bootId
   const lastOther = Option.getOrElse(
     Arr.findLastIndex(stamped, (r) => mono(r)?.bootId !== boot),
     () => -1,
   )
-  const freshest = Math.max(...stamped.slice(lastOther + 1).map((r) => mono(r)?.micros ?? -1))
+  const freshest = Math.max(
+    ...stamped.slice(lastOther + 1).map((r) => mono(r)?.micros ?? -1),
+  )
   const age = nowMono.micros - freshest
-  const fresh = nowMono.bootId === boot && age >= 0 && age <= policy.freshnessMillis * 1000
+  const fresh =
+    nowMono.bootId === boot && age >= 0 && age <= policy.freshnessMillis * 1000
   const resetAt = ref?.value
   if (!fresh || !(resetAt === undefined || now < resetAt)) return "unusable"
   const points = grants
     .filter((g) => g.provider === provider && g.window === window)
     .reduce((sum, g) => sum + g.points, 0)
-  return highest + points + Math.max(1, estimate) <= caps[window] ? "allows" : "fails"
+  return highest + points + Math.max(1, estimate) <= caps[window]
+    ? "allows"
+    : "fails"
 }
 
-const oracle = (...args: [ReadonlyArray<Observation>, ReadonlyArray<GrantPoints>, number, { bootId: string; micros: number } | undefined, number]) => {
+const oracle = (
+  ...args: [
+    ReadonlyArray<Observation>,
+    ReadonlyArray<GrantPoints>,
+    number,
+    { bootId: string; micros: number } | undefined,
+    number,
+  ]
+) => {
   const [rs, gs, now, nowMono, estimate] = args
   const windows = [Windows.FiveHour, Windows.Weekly]
-  const judged = windows.map((w) => judge(rs, gs, Clients.Claude, w, now, nowMono, estimate))
+  const judged = windows.map((w) =>
+    judge(rs, gs, Clients.Claude, w, now, nowMono, estimate),
+  )
   const notAllowing = windows.filter((_, i) => judged[i] !== "allows")
   if (judged.includes("fails")) return JSON.stringify(["Hold", notAllowing])
   if (notAllowing.length > 0) return JSON.stringify(["Unknown", notAllowing])
@@ -99,7 +137,8 @@ const describeDecision = (d: PaceDecision): string =>
     ? JSON.stringify(["Allow", []])
     : JSON.stringify([Schema.is(Hold)(d) ? "Hold" : "Unknown", d.windows])
 
-const Int = (minimum: number, maximum: number) => Schema.Int.check(Schema.isBetween({ minimum, maximum }))
+const Int = (minimum: number, maximum: number) =>
+  Schema.Int.check(Schema.isBetween({ minimum, maximum }))
 const Gen = Schema.Struct({
   readings: Schema.Array(
     Schema.Struct({
@@ -113,7 +152,11 @@ const Gen = Schema.Struct({
     }),
   ).check(Schema.isMaxLength(10)),
   grants: Schema.Array(
-    Schema.Struct({ weekly: Schema.Boolean, points: Int(0, 30), codex: Schema.Boolean }),
+    Schema.Struct({
+      weekly: Schema.Boolean,
+      points: Int(0, 30),
+      codex: Schema.Boolean,
+    }),
   ).check(Schema.isMaxLength(6)),
   nowMinutes: Int(0, 40),
   nowBoot: Int(0, 2), // 0: no clock, 1: boot A, 2: boot B
@@ -133,16 +176,34 @@ describe("pace against the C13 oracle", () => {
           provider: r.codex ? Clients.Codex : Clients.Claude,
           window: r.weekly ? Windows.Weekly : Windows.FiveHour,
           usedPercent: r.usedPercent,
-          ...(r.period < 0 ? {} : { resetsAt: t0 + r.period * 5 * hour + r.jitterMinutes * minute }),
-          ...(r.monoMinutes < 0 ? {} : { mono: stamp(r.monoMinutes * 60_000_000, r.otherBoot ? bootB : bootA) }),
+          ...(r.period < 0
+            ? {}
+            : {
+                resetsAt: t0 + r.period * 5 * hour + r.jitterMinutes * minute,
+              }),
+          ...(r.monoMinutes < 0
+            ? {}
+            : {
+                mono: stamp(
+                  r.monoMinutes * 60_000_000,
+                  r.otherBoot ? bootB : bootA,
+                ),
+              }),
         }),
       )
       const grants = Arr.map(g.grants, (x, i) =>
-        grant(i + 1, x.weekly ? Windows.Weekly : Windows.FiveHour, x.points, x.codex ? Clients.Codex : Clients.Claude),
+        grant(
+          i + 1,
+          x.weekly ? Windows.Weekly : Windows.FiveHour,
+          x.points,
+          x.codex ? Clients.Codex : Clients.Claude,
+        ),
       )
       const now = t0 + g.nowHours * hour - hour
       const nowMono =
-        g.nowBoot === 0 ? undefined : stamp(g.nowMinutes * 60_000_000, g.nowBoot === 1 ? bootA : bootB)
+        g.nowBoot === 0
+          ? undefined
+          : stamp(g.nowMinutes * 60_000_000, g.nowBoot === 1 ? bootA : bootB)
       const decision = pace(
         inputFor(readings, {
           now,
@@ -151,7 +212,10 @@ describe("pace against the C13 oracle", () => {
           counting: grants,
         }),
       )
-      return describeDecision(decision) === oracle(readings, grants, now, nowMono, g.estimate)
+      return (
+        describeDecision(decision) ===
+        oracle(readings, grants, now, nowMono, g.estimate)
+      )
     },
     { arbitrary: { runs: 1000 } },
   )

@@ -8,7 +8,15 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option } from "effect"
 import { spawnSync } from "node:child_process"
-import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs"
 import { tmpdir } from "node:os"
 import {
   diskResolution,
@@ -24,7 +32,9 @@ const testMillis = 10_000
 /** A fresh directory, by its real path, holding an executable FIFO, a link to it, an executable file and a link to that. */
 const plantedEntries = () => {
   const root = realpathSync(mkdtempSync(`${tmpdir()}/tarlatan-launch-files-`))
-  expect(spawnSync("/usr/bin/mkfifo", [`${root}/fifo`], { encoding: "utf8" }).status).toBe(0)
+  expect(
+    spawnSync("/usr/bin/mkfifo", [`${root}/fifo`], { encoding: "utf8" }).status,
+  ).toBe(0)
   chmodSync(`${root}/fifo`, 0o755)
   symlinkSync(`${root}/fifo`, `${root}/fifo-link`)
   writeFileSync(`${root}/program`, "#!/bin/sh\nexit 0\n")
@@ -45,7 +55,9 @@ describe("isExecutableFile and realPathIfAny on a FIFO (review finding F4)", () 
         expect(yield* realPathIfAny(`${root}/fifo-link`)).toEqual(Option.none())
         expect(yield* isExecutableFile(`${root}/program`)).toBe(true)
         expect(yield* isExecutableFile(`${root}/program-link`)).toBe(true)
-        expect(yield* realPathIfAny(`${root}/program-link`)).toEqual(Option.some(`${root}/program`))
+        expect(yield* realPathIfAny(`${root}/program-link`)).toEqual(
+          Option.some(`${root}/program`),
+        )
         expect(yield* realPathIfAny(root)).toEqual(Option.some(root))
         rmSync(root, { recursive: true, force: true })
       }),
@@ -55,7 +67,9 @@ describe("isExecutableFile and realPathIfAny on a FIFO (review finding F4)", () 
 
 /** Makes a FIFO at `path`. */
 const fifoAt = (path: string) => {
-  expect(spawnSync("/usr/bin/mkfifo", [path], { encoding: "utf8" }).status).toBe(0)
+  expect(
+    spawnSync("/usr/bin/mkfifo", [path], { encoding: "utf8" }).status,
+  ).toBe(0)
 }
 
 /**
@@ -63,7 +77,10 @@ const fifoAt = (path: string) => {
  * answered from the disk and then `swap` replaces the entry, so every
  * later call meets what the swap left (correction 2, finding F2).
  */
-const swappingAfterFirstLook = (target: string, swap: () => void): PathResolution => {
+const swappingAfterFirstLook = (
+  target: string,
+  swap: () => void,
+): PathResolution => {
   const swapped = { done: false }
   return {
     ...diskResolution,
@@ -111,7 +128,9 @@ describe("realPathOfFileOrDirectory when the entry changes after it is looked at
         rmSync(target, { recursive: true, force: true })
         replace(target)
       }
-      expect(resolvedPathWith(swappingAfterFirstLook(target, swap))(target)).toEqual(Option.some(target))
+      expect(
+        resolvedPathWith(swappingAfterFirstLook(target, swap))(target),
+      ).toEqual(Option.some(target))
       rmSync(root, { recursive: true, force: true })
     },
     testMillis,
@@ -128,14 +147,20 @@ describe("realPathOfFileOrDirectory when the entry changes after it is looked at
         rmSync(`${root}/cache`, { recursive: true, force: true })
         replace(`${root}/cache`)
       }
-      expect(resolvedPathWith(swappingAfterFirstLook(`${root}/cache`, swap))(`${root}/cache/entry`)).toEqual(Option.none())
+      expect(
+        resolvedPathWith(swappingAfterFirstLook(`${root}/cache`, swap))(
+          `${root}/cache/entry`,
+        ),
+      ).toEqual(Option.none())
       rmSync(root, { recursive: true, force: true })
     },
     testMillis,
   )
 
   it("matches realpath on the test's own temporary directory, which lies behind macOS's /var link", () => {
-    expect(resolvedPathWith(diskResolution)(tmpdir())).toEqual(Option.some(realpathSync(tmpdir())))
+    expect(resolvedPathWith(diskResolution)(tmpdir())).toEqual(
+      Option.some(realpathSync(tmpdir())),
+    )
   })
 
   it("resolves the same entries when nothing changes", () => {
@@ -143,11 +168,21 @@ describe("realPathOfFileOrDirectory when the entry changes after it is looked at
     symlinkSync(`${root}/cache/entry`, `${root}/cache/entry-link`)
     symlinkSync("file", `${root}/cache/file-link`)
     const resolve = resolvedPathWith(diskResolution)
-    expect(resolve(`${root}/cache/entry`)).toEqual(Option.some(`${root}/cache/entry`))
-    expect(resolve(`${root}/cache/entry-link`)).toEqual(Option.some(`${root}/cache/entry`))
-    expect(resolve(`${root}/cache/file`)).toEqual(Option.some(`${root}/cache/file`))
-    expect(resolve(`${root}/cache/file-link`)).toEqual(Option.some(`${root}/cache/file`))
-    expect(resolve(`${root}/cache/entry/..`)).toEqual(Option.some(`${root}/cache`))
+    expect(resolve(`${root}/cache/entry`)).toEqual(
+      Option.some(`${root}/cache/entry`),
+    )
+    expect(resolve(`${root}/cache/entry-link`)).toEqual(
+      Option.some(`${root}/cache/entry`),
+    )
+    expect(resolve(`${root}/cache/file`)).toEqual(
+      Option.some(`${root}/cache/file`),
+    )
+    expect(resolve(`${root}/cache/file-link`)).toEqual(
+      Option.some(`${root}/cache/file`),
+    )
+    expect(resolve(`${root}/cache/entry/..`)).toEqual(
+      Option.some(`${root}/cache`),
+    )
     expect(resolve("/")).toEqual(Option.some("/"))
     rmSync(root, { recursive: true, force: true })
   })
@@ -156,7 +191,9 @@ describe("realPathOfFileOrDirectory when the entry changes after it is looked at
     const root = plantedCache()
     symlinkSync(`${root}/cache/b`, `${root}/cache/a`)
     symlinkSync(`${root}/cache/a`, `${root}/cache/b`)
-    expect(resolvedPathWith(diskResolution)(`${root}/cache/a`)).toEqual(Option.none())
+    expect(resolvedPathWith(diskResolution)(`${root}/cache/a`)).toEqual(
+      Option.none(),
+    )
     rmSync(root, { recursive: true, force: true })
   })
 })

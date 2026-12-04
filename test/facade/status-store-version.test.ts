@@ -8,7 +8,13 @@
 // PATH names no directory, so no client binary runs for the pin check.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Console, Effect, Schema } from "effect"
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs"
+import {
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs"
 import { tmpdir } from "node:os"
 import { Clients } from "../../src/domain/clients.ts"
 import { HoldCreated, LogPosition } from "../../src/domain/events.ts"
@@ -22,7 +28,11 @@ import { openProjectLog } from "../../src/runtime/project-log.ts"
 import { capturing, endToEndMillis } from "../program/production-harness.ts"
 import { reading } from "../program/session-harness.ts"
 import { treeOf } from "../program/state-tree.ts"
-import { rawExec, setVersion, versionOf } from "../runtime/store-version-fixtures.ts"
+import {
+  rawExec,
+  setVersion,
+  versionOf,
+} from "../runtime/store-version-fixtures.ts"
 
 /** An environment in which no client binary can be found. */
 const noClients = { PATH: "/nonexistent-tarlatan-path" }
@@ -40,7 +50,10 @@ const configIn = (dir: string, stateDir: string) => {
     supervisor: { path: `${dir}/supervisor`, name: "alpha" },
     ledgerDir: `${dir}/ledger`,
     attributeAllowance: { rootLines: [] },
-    pins: { [Clients.Claude]: "2.1.328 (Claude Code)", [Clients.Codex]: "codex-cli 0.170.0" },
+    pins: {
+      [Clients.Claude]: "2.1.328 (Claude Code)",
+      [Clients.Codex]: "codex-cli 0.170.0",
+    },
   }
   writeFileSync(path, JSON.stringify(config))
   return path
@@ -58,13 +71,19 @@ const stateWithNewerLedger = (dir: string, ledger: string) =>
     yield* Effect.scoped(
       Effect.gen(function* () {
         const log = yield* openProjectLog(`${dir}/state/log.sqlite`, busyMillis)
-        const hold = new Failure({ opId: OpId.make("op-0"), outcome: new Unclassified() })
+        const hold = new Failure({
+          opId: OpId.make("op-0"),
+          outcome: new Unclassified(),
+        })
         yield* log.append(LogPosition.make(0), [new HoldCreated({ hold })])
         const store = yield* openLedger(ledger, busyMillis)
         yield* store.transact((tx) => tx.append([reading(Windows.FiveHour)]))
       }),
     )
-    yield* rawExec(ledger, "INSERT INTO readings (seq, body, grantId) VALUES (99, 'not a row', NULL)")
+    yield* rawExec(
+      ledger,
+      "INSERT INTO readings (seq, body, grantId) VALUES (99, 'not a row', NULL)",
+    )
     yield* setVersion(ledger, 2)
   })
 
@@ -98,8 +117,15 @@ const newerLedgerReported = (dir: string) =>
     const before = treeOf(`${dir}/ledger`)
     const run = yield* statusRun(config)
     expect([run.status, run.err]).toEqual([0, []])
-    const shown = yield* Schema.decodeUnknownEffect(Shown)(Arr.join(run.out, "\n"))
-    expect(shown.findings).toContainEqual({ _tag: "StoreVersionNewer", path: ledger, found: 2, known: 1 })
+    const shown = yield* Schema.decodeUnknownEffect(Shown)(
+      Arr.join(run.out, "\n"),
+    )
+    expect(shown.findings).toContainEqual({
+      _tag: "StoreVersionNewer",
+      path: ledger,
+      found: 2,
+      known: 1,
+    })
     expect(shown.storeVersions).toStrictEqual({ log: 1, ledger: 2 })
     expect(shown.report.ledgerFound).toBe(false)
     expect(treeOf(`${dir}/ledger`)).toEqual(before)
@@ -108,7 +134,9 @@ const newerLedgerReported = (dir: string) =>
 
 const withDirectory = <A, E, R>(use: (dir: string) => Effect.Effect<A, E, R>) =>
   Effect.acquireUseRelease(
-    Effect.sync(() => realpathSync(mkdtempSync(`${tmpdir()}/tarlatan-status-version-`))),
+    Effect.sync(() =>
+      realpathSync(mkdtempSync(`${tmpdir()}/tarlatan-status-version-`)),
+    ),
     use,
     (dir) =>
       Effect.sync(() => {
@@ -117,7 +145,9 @@ const withDirectory = <A, E, R>(use: (dir: string) => Effect.Effect<A, E, R>) =>
   )
 
 describe("tarlatan status over a ledger stamped by a newer release", () => {
-  it.live("reports it as a finding, reads none of its rows, exits 0 and leaves it as it was", () =>
-    withDirectory(newerLedgerReported), endToEndMillis,
+  it.live(
+    "reports it as a finding, reads none of its rows, exits 0 and leaves it as it was",
+    () => withDirectory(newerLedgerReported),
+    endToEndMillis,
   )
 })

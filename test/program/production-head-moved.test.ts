@@ -10,7 +10,16 @@ import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Schema } from "effect"
 import { existsSync, mkdirSync } from "node:fs"
 import { emptyCommit, git } from "../runtime/git-repo.ts"
-import { cli, endToEndMillis, failureTag, type Layout, openedSession, recorded, succeeded, withLayout } from "./production-harness.ts"
+import {
+  cli,
+  endToEndMillis,
+  failureTag,
+  type Layout,
+  openedSession,
+  recorded,
+  succeeded,
+  withLayout,
+} from "./production-harness.ts"
 import { treeOf } from "./state-tree.ts"
 
 /** Opens a session, implements, reviews clean, then commits in the worktree; returns the base and the new HEAD. */
@@ -43,7 +52,12 @@ const finishRefusedAbandonAllowed = () =>
   withLayout((layout) =>
     Effect.gen(function* () {
       const { head } = yield* movedAfterCleanReview(layout)
-      const finish = yield* cli(layout, ["session", "close", "--finished", "--attest"])
+      const finish = yield* cli(layout, [
+        "session",
+        "close",
+        "--finished",
+        "--attest",
+      ])
       expect([finish.status, failureTag(finish)]).toEqual([1, "CommandRefused"])
       expect(Arr.join(finish.err, "\n")).toContain('"HeadMoved"')
       expect(Arr.join(finish.err, "\n")).toContain(head)
@@ -55,7 +69,9 @@ const finishRefusedAbandonAllowed = () =>
 const directoryMode = 0o755
 
 /** The refusal a failed run printed on stderr: its tag and its reasons. */
-const PrintedRefusal = Schema.fromJsonString(Schema.Struct({ _tag: Schema.String, reasons: Schema.Array(Schema.Unknown) }))
+const PrintedRefusal = Schema.fromJsonString(
+  Schema.Struct({ _tag: Schema.String, reasons: Schema.Array(Schema.Unknown) }),
+)
 
 /**
  * Opens a session, moves HEAD with an empty commit, then refuses an
@@ -68,7 +84,12 @@ const refusedAndMoved = (layout: Layout) =>
     const base = yield* git(layout.supervisor, "rev-parse", "HEAD")
     yield* emptyCommit(layout.supervisor, "moved by the agent")
     const head = yield* git(layout.supervisor, "rev-parse", "HEAD")
-    const commonDir = yield* git(layout.supervisor, "rev-parse", "--path-format=absolute", "--git-common-dir")
+    const commonDir = yield* git(
+      layout.supervisor,
+      "rev-parse",
+      "--path-format=absolute",
+      "--git-common-dir",
+    )
     if (!existsSync(`${commonDir}/info`)) {
       mkdirSync(`${commonDir}/info`, directoryMode)
     }
@@ -82,8 +103,13 @@ const launchRefusedForBoth = () =>
       const { base, head } = yield* refusedAndMoved(layout)
       const run = yield* cli(layout, ["implement", "--waive"])
       expect([run.status, failureTag(run)]).toEqual([1, "CommandRefused"])
-      const printed = yield* Schema.decodeUnknownEffect(PrintedRefusal)(Arr.join(run.err, "\n"))
-      expect(printed.reasons).toMatchObject([{ _tag: "WorktreeCheckFailed" }, { _tag: "HeadMoved", base, head }])
+      const printed = yield* Schema.decodeUnknownEffect(PrintedRefusal)(
+        Arr.join(run.err, "\n"),
+      )
+      expect(printed.reasons).toMatchObject([
+        { _tag: "WorktreeCheckFailed" },
+        { _tag: "HeadMoved", base, head },
+      ])
       expect(recorded(layout, "claude-launches")).toBeUndefined()
     }),
   )
@@ -105,11 +131,27 @@ const statusShowsBoth = () =>
   )
 
 describe("a moved HEAD in production", () => {
-  it.effect("status reports it and writes nothing", statusReportsMovedHead, endToEndMillis)
-  it.effect("close --finished is refused for it, and close --abandoned still runs", finishRefusedAbandonAllowed, endToEndMillis)
+  it.effect(
+    "status reports it and writes nothing",
+    statusReportsMovedHead,
+    endToEndMillis,
+  )
+  it.effect(
+    "close --finished is refused for it, and close --abandoned still runs",
+    finishRefusedAbandonAllowed,
+    endToEndMillis,
+  )
 })
 
 describe("a moved HEAD beside a refused attribute source", () => {
-  it.effect("a launch is refused for both", launchRefusedForBoth, endToEndMillis)
-  it.effect("status shows both and writes nothing", statusShowsBoth, endToEndMillis)
+  it.effect(
+    "a launch is refused for both",
+    launchRefusedForBoth,
+    endToEndMillis,
+  )
+  it.effect(
+    "status shows both and writes nothing",
+    statusShowsBoth,
+    endToEndMillis,
+  )
 })

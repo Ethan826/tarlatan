@@ -6,7 +6,11 @@
 // rulings in force; and the rulings as `task status` shows them. Pure;
 // Program reads the log and passes its events in.
 import { Array as Arr, Option, Order, Result, Schema, String } from "effect"
-import { RulingAdded, TaskRulingAdded, type ProjectEvent } from "../domain/events.ts"
+import {
+  RulingAdded,
+  TaskRulingAdded,
+  type ProjectEvent,
+} from "../domain/events.ts"
 import { qualifiedFindingId } from "../domain/findings.ts"
 import { RulingId, TaskRulingId } from "../domain/ids.ts"
 import { sameIgnoringCase } from "../domain/path-containment.ts"
@@ -39,20 +43,29 @@ export const taskRulingsOfPath = (
   events: ReadonlyArray<ProjectEvent>,
   taskPath: string,
 ): ReadonlyArray<TaskRulingAdded> =>
-  Arr.filter(Arr.filter(events, Schema.is(TaskRulingAdded)), (ruling) => sameIgnoringCase(ruling.taskPath, taskPath))
+  Arr.filter(Arr.filter(events, Schema.is(TaskRulingAdded)), (ruling) =>
+    sameIgnoringCase(ruling.taskPath, taskPath),
+  )
 
 /**
  * The id the path's next ruling takes: `T` and one more than the number of
  * `rulings` of the path, superseded ones included, so `T1` first and an id
  * is never reused.
  */
-export const nextTaskRulingId = (rulings: ReadonlyArray<TaskRulingAdded>): TaskRulingId =>
+export const nextTaskRulingId = (
+  rulings: ReadonlyArray<TaskRulingAdded>,
+): TaskRulingId =>
   TaskRulingId.make(`T${globalThis.String(Arr.length(rulings) + 1)}`)
 
 /** The ruling among `rulings` that superseded `rulingId`, if one did. */
-export const supersederOf = (rulings: ReadonlyArray<TaskRulingAdded>, rulingId: TaskRulingId): Option.Option<TaskRulingId> =>
+export const supersederOf = (
+  rulings: ReadonlyArray<TaskRulingAdded>,
+  rulingId: TaskRulingId,
+): Option.Option<TaskRulingId> =>
   Option.map(
-    Arr.findFirst(rulings, (ruling) => Option.contains(ruling.supersedes, rulingId)),
+    Arr.findFirst(rulings, (ruling) =>
+      Option.contains(ruling.supersedes, rulingId),
+    ),
     (ruling) => ruling.rulingId,
   )
 
@@ -60,8 +73,12 @@ export const supersederOf = (rulings: ReadonlyArray<TaskRulingAdded>, rulingId: 
  * The rulings of one path in force (dogfood-18 owner ruling 2): each not
  * superseded by a later ruling among `rulings`, in their order.
  */
-export const rulingsInForce = (rulings: ReadonlyArray<TaskRulingAdded>): ReadonlyArray<TaskRulingAdded> =>
-  Arr.filter(rulings, (ruling) => Option.isNone(supersederOf(rulings, ruling.rulingId)))
+export const rulingsInForce = (
+  rulings: ReadonlyArray<TaskRulingAdded>,
+): ReadonlyArray<TaskRulingAdded> =>
+  Arr.filter(rulings, (ruling) =>
+    Option.isNone(supersederOf(rulings, ruling.rulingId)),
+  )
 
 /**
  * Whether a new ruling of `taskPath` may supersede `supersedes` (dogfood-18
@@ -85,16 +102,23 @@ export const supersedesAllowed = (
  * ruling 1): `<reviewOpId>:<findingId>` for each, each recorded once, at
  * its first position, so `F2, F1, F2` of one review records `F2, F1`.
  */
-export const settledIds = (settled: ReadonlyArray<SettledFinding>): ReadonlyArray<string> =>
-  Arr.dedupe(Arr.map(settled, (finding) => qualifiedFindingId(finding.reviewOpId, finding.findingId)))
+export const settledIds = (
+  settled: ReadonlyArray<SettledFinding>,
+): ReadonlyArray<string> =>
+  Arr.dedupe(
+    Arr.map(settled, (finding) =>
+      qualifiedFindingId(finding.reviewOpId, finding.findingId),
+    ),
+  )
 
 /**
  * The qualified ids the rulings `inForce` settle together (dogfood-18
  * owner ruling 2): a finding is settled when a ruling in force cites it,
  * matched by its qualified id, never by its bare finding id.
  */
-export const settledByRulings = (inForce: ReadonlyArray<TaskRulingAdded>): ReadonlyArray<string> =>
-  Arr.flatMap(inForce, (ruling) => ruling.settles)
+export const settledByRulings = (
+  inForce: ReadonlyArray<TaskRulingAdded>,
+): ReadonlyArray<string> => Arr.flatMap(inForce, (ruling) => ruling.settles)
 
 /**
  * The session rulings `session open` copies from the task rulings
@@ -103,7 +127,10 @@ export const settledByRulings = (inForce: ReadonlyArray<TaskRulingAdded>): Reado
  * recorded, no `supersedes`, since only rulings in force are copied, and
  * `fromTaskRuling` naming the source's own path spelling, id and digest.
  */
-export const copiedRulings = (inForce: ReadonlyArray<TaskRulingAdded>, sessionId: SessionId): ReadonlyArray<RulingAdded> =>
+export const copiedRulings = (
+  inForce: ReadonlyArray<TaskRulingAdded>,
+  sessionId: SessionId,
+): ReadonlyArray<RulingAdded> =>
   Arr.map(
     inForce,
     (ruling, index) =>
@@ -112,7 +139,11 @@ export const copiedRulings = (inForce: ReadonlyArray<TaskRulingAdded>, sessionId
         rulingId: RulingId.make(`R${globalThis.String(index + 1)}`),
         text: ruling.text,
         supersedes: Option.none(),
-        fromTaskRuling: Option.some({ taskPath: ruling.taskPath, rulingId: ruling.rulingId, taskSha256: ruling.taskSha256 }),
+        fromTaskRuling: Option.some({
+          taskPath: ruling.taskPath,
+          rulingId: ruling.rulingId,
+          taskSha256: ruling.taskSha256,
+        }),
       }),
   )
 
@@ -121,9 +152,14 @@ export const copiedRulings = (inForce: ReadonlyArray<TaskRulingAdded>, sessionId
  * 11): in id order by number, each with its digest, the ruling that
  * superseded it or none when it is in force, what it settles and its text.
  */
-export const rulingsShown = (rulings: ReadonlyArray<TaskRulingAdded>): ReadonlyArray<TaskRulingShown> =>
+export const rulingsShown = (
+  rulings: ReadonlyArray<TaskRulingAdded>,
+): ReadonlyArray<TaskRulingShown> =>
   Arr.map(
-    Arr.sort(rulings, Order.mapInput(byNumber, (ruling: TaskRulingAdded) => ruling.rulingId)),
+    Arr.sort(
+      rulings,
+      Order.mapInput(byNumber, (ruling: TaskRulingAdded) => ruling.rulingId),
+    ),
     (ruling) =>
       new TaskRulingShown({
         rulingId: ruling.rulingId,
@@ -143,6 +179,13 @@ const supersedable = (
   Arr.some(rulings, (ruling) => ruling.rulingId === rulingId)
     ? Option.match(supersederOf(rulings, rulingId), {
         onNone: () => Result.void,
-        onSome: (supersededBy) => Result.fail(new TaskRulingSupersededAlready({ taskPath, rulingId, supersededBy })),
+        onSome: (supersededBy) =>
+          Result.fail(
+            new TaskRulingSupersededAlready({
+              taskPath,
+              rulingId,
+              supersededBy,
+            }),
+          ),
       })
     : Result.fail(new TaskRulingUnknown({ taskPath, rulingId }))

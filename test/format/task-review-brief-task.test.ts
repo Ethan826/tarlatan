@@ -11,11 +11,19 @@ const head = Revision.make("a".repeat(40))
 
 /** The brief of a task review of `task` with no include. */
 const briefOf = (task: string) =>
-  taskReviewBrief({ task, includeCopies: [], headRevision: head, worktree: new WorktreeClean(), rulings: [] })
+  taskReviewBrief({
+    task,
+    includeCopies: [],
+    headRevision: head,
+    worktree: new WorktreeClean(),
+    rulings: [],
+  })
 
 describe("the task section of taskReviewBrief", () => {
   it("keeps trailing spaces and two final newlines byte for byte", () => {
-    expect(briefOf("Add a greeting.  \n\n")).toContain("## Task\n\nAdd a greeting.  \n\n\n\n## Include files")
+    expect(briefOf("Add a greeting.  \n\n")).toContain(
+      "## Task\n\nAdd a greeting.  \n\n\n\n## Include files",
+    )
   })
 
   it("shows a task of only whitespace as that whitespace, not (empty)", () => {

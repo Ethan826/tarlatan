@@ -16,7 +16,13 @@ import { Roles } from "../domain/roles.ts"
 import type { Revision } from "../domain/ids.ts"
 import type { SessionCommand } from "../domain/session.ts"
 import type { SessionState } from "../domain/session-state.ts"
-import { allowed, Allowed, type CommandChecks, holdRefusals, logRefusals } from "../features/command-rules.ts"
+import {
+  allowed,
+  Allowed,
+  type CommandChecks,
+  holdRefusals,
+  logRefusals,
+} from "../features/command-rules.ts"
 import { holdsInPlace, pinMatches } from "../features/launch-facts.ts"
 import type { LedgerSnapshot } from "../domain/ledger.ts"
 import { openSessionOf } from "../features/session-phases.ts"
@@ -41,20 +47,19 @@ export interface LogRead {
 
 /** Reads the whole log; needs only the log's read. */
 export const readLog = (log: Pick<ProjectLog, "readFrom">) =>
-  Effect.map(
-    log.readFrom(LogPosition.make(0)),
-    (logged): LogRead => ({
-      position: Option.getOrElse(
-        Option.map(Arr.last(logged), (entry) => entry.position),
-        () => LogPosition.make(0),
-      ),
-      logged,
-      events: Arr.map(logged, (entry) => entry.event),
-    }),
-  )
+  Effect.map(log.readFrom(LogPosition.make(0)), (logged): LogRead => ({
+    position: Option.getOrElse(
+      Option.map(Arr.last(logged), (entry) => entry.position),
+      () => LogPosition.make(0),
+    ),
+    logged,
+    events: Arr.map(logged, (entry) => entry.event),
+  }))
 
 /** The latest `WorktreeCreated` in the log: the recorded supervisor worktree. */
-export const recordedWorktree = (events: ReadonlyArray<ProjectEvent>): Option.Option<WorktreeCreated> =>
+export const recordedWorktree = (
+  events: ReadonlyArray<ProjectEvent>,
+): Option.Option<WorktreeCreated> =>
   Arr.findLast(events, Schema.is(WorktreeCreated))
 
 /**
@@ -70,24 +75,38 @@ export const recordedWorktree = (events: ReadonlyArray<ProjectEvent>): Option.Op
  * an `UnreadAtHead` fails with its `AttributeSourcesUnread`.
  */
 export const worktreeReading = (
-  context: { readonly capabilities: Pick<SessionCapabilities, "checkWorktree"> },
+  context: {
+    readonly capabilities: Pick<SessionCapabilities, "checkWorktree">
+  },
   events: ReadonlyArray<ProjectEvent>,
 ): Effect.Effect<WorktreeReading, WorktreeCheckUnrun> =>
-  Effect.catchTag(headedReading(context, events), "UnreadAtHead", (failure) => Effect.fail(failure.unread))
+  Effect.catchTag(headedReading(context, events), "UnreadAtHead", (failure) =>
+    Effect.fail(failure.unread),
+  )
 
 /**
  * {@link worktreeReading}, with an `UnreadAtHead` kept: `status` reads
  * its HEAD beside the unread attribute source (owner finding F3, dogfood-3a).
  */
 export const headedReading = (
-  context: { readonly capabilities: Pick<SessionCapabilities, "checkWorktree"> },
+  context: {
+    readonly capabilities: Pick<SessionCapabilities, "checkWorktree">
+  },
   events: ReadonlyArray<ProjectEvent>,
 ): Effect.Effect<WorktreeReading, WorktreeCheckUnrun | UnreadAtHead> =>
   Option.match(recordedWorktree(events), {
-    onNone: () => Effect.succeed(unreadReading("no supervisor worktree is recorded; run `worktree create`")),
+    onNone: () =>
+      Effect.succeed(
+        unreadReading(
+          "no supervisor worktree is recorded; run `worktree create`",
+        ),
+      ),
     onSome: (recorded) =>
       Effect.catchTag(
-        Effect.map(context.capabilities.checkWorktree(recorded, sessionBase(events)), passedReading),
+        Effect.map(
+          context.capabilities.checkWorktree(recorded, sessionBase(events)),
+          passedReading,
+        ),
         "WorktreeUnready",
         unreadyReading,
       ),
@@ -105,18 +124,30 @@ export interface WorktreeReading {
 }
 
 /** A check that passed, read as its HEAD. */
-const passedReading = (head: Revision): WorktreeReading => ({ verdict: Result.succeed(head), head: Option.some(head) })
+const passedReading = (head: Revision): WorktreeReading => ({
+  verdict: Result.succeed(head),
+  head: Option.some(head),
+})
 
 /** A worktree judged unready before any HEAD was read, with `reason`. */
-const unreadReading = (reason: string): WorktreeReading => ({ verdict: Result.fail(reason), head: Option.none() })
+const unreadReading = (reason: string): WorktreeReading => ({
+  verdict: Result.fail(reason),
+  head: Option.none(),
+})
 
 /** A check that judged the worktree unready, read as its reason and the HEAD it read, if any. */
 const unreadyReading = (unready: WorktreeUnready) =>
-  Effect.succeed<WorktreeReading>({ verdict: Result.fail(unready.reason), head: unready.head })
+  Effect.succeed<WorktreeReading>({
+    verdict: Result.fail(unready.reason),
+    head: unready.head,
+  })
 
 /** The open session's base revision, if a session is open. */
 const sessionBase = (events: ReadonlyArray<ProjectEvent>) =>
-  Option.map(openSessionOf(foldSession(events).state), (session) => session.opened.baseRevision)
+  Option.map(
+    openSessionOf(foldSession(events).state),
+    (session) => session.opened.baseRevision,
+  )
 
 /**
  * Whether the installed `client` matches its pin. A client that cannot
@@ -148,7 +179,11 @@ export const holdsNow = (context: SessionContext, read: LogRead) =>
   )
 
 /** The holds in place now, from the log as read and a ledger snapshot read by the caller. */
-export const holdsFrom = (context: HoldsContext, read: LogRead, snapshot: LedgerSnapshot) =>
+export const holdsFrom = (
+  context: HoldsContext,
+  read: LogRead,
+  snapshot: LedgerSnapshot,
+) =>
   Effect.gen(function* () {
     return holdsInPlace(read.logged, snapshot, {
       now: yield* Clock.currentTimeMillis,
@@ -163,7 +198,10 @@ export const holdsFrom = (context: HoldsContext, read: LogRead, snapshot: Ledger
  * worktree check passed or not, these holds are in place, and no HEAD
  * was read. `close --finished` adds its own HEAD read (handoff.ts).
  */
-export const ownerChecks = (worktreePassed: boolean, holds: CommandChecks["holds"]): CommandChecks => ({
+export const ownerChecks = (
+  worktreePassed: boolean,
+  holds: CommandChecks["holds"],
+): CommandChecks => ({
   lockHeld: true,
   worktreeCheckPassed: worktreePassed,
   head: Option.none(),
@@ -178,7 +216,11 @@ export const ownerChecks = (worktreePassed: boolean, holds: CommandChecks["holds
 })
 
 /** Fails with {@link CommandRefused} unless the rules allow `command`. */
-export const requireAllowed = (command: SessionCommand, state: SessionState, checks: CommandChecks) => {
+export const requireAllowed = (
+  command: SessionCommand,
+  state: SessionState,
+  checks: CommandChecks,
+) => {
   const verdict = allowed(command, state, checks)
   return Schema.is(Allowed)(verdict)
     ? Effect.succeed(verdict)
@@ -192,11 +234,16 @@ export const requireAllowed = (command: SessionCommand, state: SessionState, che
  * snapshot that passes the raw checks, on the reviewed tree when a
  * review was given one. Only {@link requireUnheld} judges with them.
  */
-export const presumedChecks = (provider: Client, state: SessionState): CommandChecks => ({
+export const presumedChecks = (
+  provider: Client,
+  state: SessionState,
+): CommandChecks => ({
   ...ownerChecks(true, []),
   provider,
   attested: true,
-  snapshot: Option.orElse(presumedOnReviewedTree(state), () => presumedPassing(state)),
+  snapshot: Option.orElse(presumedOnReviewedTree(state), () =>
+    presumedPassing(state),
+  ),
 })
 
 /**
@@ -209,7 +256,11 @@ export const presumedChecks = (provider: Client, state: SessionState): CommandCh
  * log alone refuses. Does nothing when the hold does not refuse
  * `command`; the command's own checks then decide it.
  */
-export const requireUnheld = (command: SessionCommand, state: SessionState, presumed: CommandChecks) =>
+export const requireUnheld = (
+  command: SessionCommand,
+  state: SessionState,
+  presumed: CommandChecks,
+) =>
   Arr.match(holdRefusals(command, state), {
     onEmpty: () => Effect.void,
     onNonEmpty: () => Effect.asVoid(requireAllowed(command, state, presumed)),
@@ -225,7 +276,11 @@ export const requireUnheld = (command: SessionCommand, state: SessionState, pres
  * them once one of those rules refuses. Does nothing otherwise; the
  * command's own checks then decide it.
  */
-export const requireFromLog = (command: SessionCommand, state: SessionState, presumed: CommandChecks) =>
+export const requireFromLog = (
+  command: SessionCommand,
+  state: SessionState,
+  presumed: CommandChecks,
+) =>
   Arr.match(logRefusals(command, state, presumed), {
     onEmpty: () => Effect.void,
     onNonEmpty: () => Effect.asVoid(requireAllowed(command, state, presumed)),
@@ -235,4 +290,6 @@ export const requireFromLog = (command: SessionCommand, state: SessionState, pre
 const estimateOf =
   (settings: Pick<SessionSettings, "estimates">) =>
   (provider: Client): number =>
-    settings.estimates[provider === Clients.Claude ? Roles.Implementer : Roles.Reviewer]
+    settings.estimates[
+      provider === Clients.Claude ? Roles.Implementer : Roles.Reviewer
+    ]

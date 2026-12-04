@@ -21,6 +21,9 @@ export const treeOf = (dir: string): ReadonlyArray<unknown> =>
     const path = `${dir}/${name}`
     if (name.endsWith(sqliteCoordinationSuffix)) return [{ path }]
     const entry = statSync(path, { bigint: false })
-    if (entry.isDirectory()) return [{ path, mtime: entry.mtimeMs }, ...treeOf(path)]
-    return [{ path, mtime: entry.mtimeMs, bytes: Array.from(readFileSync(path)) }]
+    if (entry.isDirectory())
+      return [{ path, mtime: entry.mtimeMs }, ...treeOf(path)]
+    return [
+      { path, mtime: entry.mtimeMs, bytes: Array.from(readFileSync(path)) },
+    ]
   })

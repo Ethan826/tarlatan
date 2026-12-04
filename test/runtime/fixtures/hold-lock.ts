@@ -38,6 +38,7 @@ const holdLock = (lockPath: string, ready: string, millis: number) =>
 const releasedFile = (ready: string) => `${ready}.released`
 
 withArgs((lockPath, ready, millis) => {
-  if (Effect.runSync(holdLock(lockPath, ready, millis))) writeFileSync(releasedFile(ready), "released")
+  if (Effect.runSync(holdLock(lockPath, ready, millis)))
+    writeFileSync(releasedFile(ready), "released")
   blockForever()
 })

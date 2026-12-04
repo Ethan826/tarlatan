@@ -31,11 +31,14 @@ import { dirname } from "node:path"
 import { Sha256 } from "../domain/session.ts"
 
 /** A state file could not be written, flushed, renamed or read. */
-export class StateFileFailed extends Schema.TaggedError<StateFileFailed>()("StateFileFailed", {
-  /** The final path being published or read. */
-  path: Schema.String,
-  reason: Schema.String,
-}) {}
+export class StateFileFailed extends Schema.TaggedError<StateFileFailed>()(
+  "StateFileFailed",
+  {
+    /** The final path being published or read. */
+    path: Schema.String,
+    reason: Schema.String,
+  },
+) {}
 
 /**
  * Reads and publishes state files. Program receives {@link stateFiles};
@@ -48,7 +51,10 @@ export interface StateFiles {
    * the final name is left as it was, unless the failure came after the
    * rename, while flushing the directory.
    */
-  readonly publish: (path: string, bytes: Uint8Array) => Effect.Effect<Sha256, StateFileFailed>
+  readonly publish: (
+    path: string,
+    bytes: Uint8Array,
+  ) => Effect.Effect<Sha256, StateFileFailed>
   /**
    * Publishes `bytes` at `path` as {@link StateFiles.publish} does, with
    * the temporary file, and so the final one, at mode 0600 whatever the
@@ -57,7 +63,10 @@ export interface StateFiles {
    * on the stale file never sees the new bytes; the mode is also set on
    * the new descriptor before the first byte is written.
    */
-  readonly publishPrivate: (path: string, bytes: Uint8Array) => Effect.Effect<Sha256, StateFileFailed>
+  readonly publishPrivate: (
+    path: string,
+    bytes: Uint8Array,
+  ) => Effect.Effect<Sha256, StateFileFailed>
   /** Reads the whole file at `path` as bytes. */
   readonly read: (path: string) => Effect.Effect<Uint8Array, StateFileFailed>
   /**
@@ -65,7 +74,9 @@ export interface StateFiles {
    * item M02). Only a missing file is none; a file that is present but
    * cannot be read, such as a directory or one without permission, fails.
    */
-  readonly readIfPresent: (path: string) => Effect.Effect<Option.Option<Uint8Array>, StateFileFailed>
+  readonly readIfPresent: (
+    path: string,
+  ) => Effect.Effect<Option.Option<Uint8Array>, StateFileFailed>
 }
 
 /** The suffix of the temporary file a publish writes before renaming it. */
@@ -80,10 +91,12 @@ const unknownReason = "unknown error"
 const decodeSha256 = Schema.decodeUnknownEffect(Sha256)
 
 /** The temporary path a publish of `path` writes: `<path>.tmp`. */
-export const temporaryPathOf = (path: string): string => `${path}${temporarySuffix}`
+export const temporaryPathOf = (path: string): string =>
+  `${path}${temporarySuffix}`
 
 /** The SHA-256 of `bytes` as lower-case hexadecimal. */
-export const sha256Of = (bytes: Uint8Array): string => createHash("sha256").update(bytes).digest("hex")
+export const sha256Of = (bytes: Uint8Array): string =>
+  createHash("sha256").update(bytes).digest("hex")
 
 /**
  * Writes through a temporary file opened as `file` says, flushes and
@@ -92,15 +105,15 @@ export const sha256Of = (bytes: Uint8Array): string => createHash("sha256").upda
 const publishWith =
   (file: TemporaryFile) =>
   (path: string, bytes: Uint8Array): Effect.Effect<Sha256, StateFileFailed> =>
-  Effect.gen(function* () {
-    const temporary = temporaryPathOf(path)
-    yield* writeFlushed(path, temporary, bytes, file)
-    yield* attempt(path, () => {
-      renameSync(temporary, path)
+    Effect.gen(function* () {
+      const temporary = temporaryPathOf(path)
+      yield* writeFlushed(path, temporary, bytes, file)
+      yield* attempt(path, () => {
+        renameSync(temporary, path)
+      })
+      yield* flushDirectoryWith(localDirectory)(path, dirname(path))
+      return yield* digestOf(path, bytes)
     })
-    yield* flushDirectoryWith(localDirectory)(path, dirname(path))
-    return yield* digestOf(path, bytes)
-  })
 
 /**
  * The bytes' SHA-256 as Domain's {@link Sha256}. The decode cannot fail
@@ -113,7 +126,8 @@ const digestOf = (path: string, bytes: Uint8Array) =>
   )
 
 /** Reads the file at `path`. */
-const read = (path: string): Effect.Effect<Uint8Array, StateFileFailed> => attempt(path, () => readFileSync(path))
+const read = (path: string): Effect.Effect<Uint8Array, StateFileFailed> =>
+  attempt(path, () => readFileSync(path))
 
 /** The error code of a path that does not exist. */
 const missingCode = "ENOENT"
@@ -123,7 +137,9 @@ const isMissing = (cause: unknown): boolean =>
   Predicate.hasProperty(cause, "code") && cause.code === missingCode
 
 /** Reads the file at `path`, none when it does not exist. */
-const readIfPresent = (path: string): Effect.Effect<Option.Option<Uint8Array>, StateFileFailed> =>
+const readIfPresent = (
+  path: string,
+): Effect.Effect<Option.Option<Uint8Array>, StateFileFailed> =>
   Effect.try({
     try: () => Option.some<Uint8Array>(readFileSync(path)),
     catch: (cause) => cause,
@@ -156,7 +172,10 @@ const sharedTemporary: TemporaryFile = {
  * this open, and failing when anything, a link included, is at the path.
  */
 const exclusiveCreate = (): number =>
-  constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW
+  constants.O_WRONLY |
+  constants.O_CREAT |
+  constants.O_EXCL |
+  constants.O_NOFOLLOW
 
 /**
  * A temporary file at mode 0600: a stale one is removed, never reused,
@@ -187,7 +206,12 @@ export const stateFiles: StateFiles = {
  * failure to close after the flush is logged and ignored, since the data
  * is already stored.
  */
-const writeFlushed = (path: string, temporary: string, bytes: Uint8Array, file: TemporaryFile) =>
+const writeFlushed = (
+  path: string,
+  temporary: string,
+  bytes: Uint8Array,
+  file: TemporaryFile,
+) =>
   Effect.acquireUseRelease(
     attempt(path, () => file.open(temporary)),
     (descriptor) =>
@@ -210,10 +234,19 @@ const writeFlushed = (path: string, temporary: string, bytes: Uint8Array, file: 
  * writes fewer than asked, and returns the number of bytes in the file.
  * A self tail call, which Bun runs without growing the stack.
  */
-const writeAll = (descriptor: number, bytes: Uint8Array, offset: number): number =>
+const writeAll = (
+  descriptor: number,
+  bytes: Uint8Array,
+  offset: number,
+): number =>
   offset >= bytes.byteLength
     ? offset
-    : writeAll(descriptor, bytes, offset + writeSync(descriptor, bytes, offset, bytes.byteLength - offset))
+    : writeAll(
+        descriptor,
+        bytes,
+        offset +
+          writeSync(descriptor, bytes, offset, bytes.byteLength - offset),
+      )
 
 /** The calls a directory flush makes, each throwing on failure. */
 export interface DirectoryCalls {
@@ -257,9 +290,17 @@ export const flushDirectoryWith =
     )
 
 /** Runs a file call, turning what it throws into {@link StateFileFailed}. */
-const attempt = <A>(path: string, call: () => A): Effect.Effect<A, StateFileFailed> =>
-  Effect.try({ try: call, catch: (cause) => new StateFileFailed({ path, reason: reasonOf(cause) }) })
+const attempt = <A>(
+  path: string,
+  call: () => A,
+): Effect.Effect<A, StateFileFailed> =>
+  Effect.try({
+    try: call,
+    catch: (cause) => new StateFileFailed({ path, reason: reasonOf(cause) }),
+  })
 
 /** A thrown value's message. */
 const reasonOf = (cause: unknown): string =>
-  Predicate.hasProperty(cause, "message") && Predicate.isString(cause.message) ? cause.message : unknownReason
+  Predicate.hasProperty(cause, "message") && Predicate.isString(cause.message)
+    ? cause.message
+    : unknownReason

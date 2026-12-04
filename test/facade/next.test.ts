@@ -9,7 +9,16 @@
 // exits 1, as `status` does.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Console, Effect, Schema, String as Str } from "effect"
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs"
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs"
 import { tmpdir } from "node:os"
 import { Clients } from "../../src/domain/clients.ts"
 import { HoldCreated, LogPosition } from "../../src/domain/events.ts"
@@ -49,7 +58,10 @@ const configIn = (dir: string) => {
     supervisor: { path: `${dir}/supervisor`, name: "alpha" },
     ledgerDir: `${dir}/ledger`,
     attributeAllowance: { rootLines: [] },
-    pins: { [Clients.Claude]: "2.1.328 (Claude Code)", [Clients.Codex]: "codex-cli 0.170.0" },
+    pins: {
+      [Clients.Claude]: "2.1.328 (Claude Code)",
+      [Clients.Codex]: "codex-cli 0.170.0",
+    },
   }
   writeFileSync(path, JSON.stringify(config))
   return path
@@ -62,10 +74,18 @@ const existingState = (dir: string) =>
       mkdirSync(`${dir}/state`)
       mkdirSync(`${dir}/ledger`)
       const log = yield* openProjectLog(`${dir}/state/log.sqlite`, busyMillis)
-      const hold = new Failure({ opId: OpId.make("op-0"), outcome: new Unclassified() })
+      const hold = new Failure({
+        opId: OpId.make("op-0"),
+        outcome: new Unclassified(),
+      })
       yield* log.append(LogPosition.make(0), [new HoldCreated({ hold })])
-      const ledger = yield* openLedger(`${dir}/ledger/ledger.sqlite`, busyMillis)
-      yield* ledger.transact((tx) => tx.append([reading(Windows.FiveHour), reading(Windows.Weekly)]))
+      const ledger = yield* openLedger(
+        `${dir}/ledger/ledger.sqlite`,
+        busyMillis,
+      )
+      yield* ledger.transact((tx) =>
+        tx.append([reading(Windows.FiveHour), reading(Windows.Weekly)]),
+      )
     }),
   )
 
@@ -99,7 +119,10 @@ const missingStateGolden = (dir: string) =>
     const before = filesOf(dir)
     const run = yield* nextRun(config)
     expect([run.status, run.err]).toEqual([0, []])
-    const golden = readFileSync(`${import.meta.dirname}/../fixtures/next/state-missing.txt`, "utf8")
+    const golden = readFileSync(
+      `${import.meta.dirname}/../fixtures/next/state-missing.txt`,
+      "utf8",
+    )
     expect(Str.replaceAll(dir, "<dir>")(`${run.text}\n`)).toBe(golden)
     expect(readdirSync(`${dir}/state`)).toEqual([])
     expect(filesOf(dir)).toEqual(before)
@@ -116,7 +139,10 @@ const absentStateDirectory = (dir: string) =>
     const before = filesOf(dir)
     const run = yield* nextRun(config)
     expect([run.status, run.err]).toEqual([0, []])
-    const golden = readFileSync(`${import.meta.dirname}/../fixtures/next/state-missing.txt`, "utf8")
+    const golden = readFileSync(
+      `${import.meta.dirname}/../fixtures/next/state-missing.txt`,
+      "utf8",
+    )
     expect(Str.replaceAll(dir, "<dir>")(`${run.text}\n`)).toBe(golden)
     expect(existsSync(`${dir}/state`)).toBe(false)
     expect(filesOf(dir)).toEqual(before)
@@ -139,10 +165,16 @@ const jsonDecodes = (dir: string) =>
     const text = yield* nextRun(config)
     const json = yield* nextRun(config, ["--json"])
     expect([text.status, json.status]).toEqual([0, 0])
-    const decoded = yield* Schema.decodeUnknownEffect(Schema.fromJsonString(NextReportJson))(json.text)
-    expect(decoded).toEqual(yield* Effect.scoped(productionNext(config, noClients)))
+    const decoded = yield* Schema.decodeUnknownEffect(
+      Schema.fromJsonString(NextReportJson),
+    )(json.text)
+    expect(decoded).toEqual(
+      yield* Effect.scoped(productionNext(config, noClients)),
+    )
     expect(renderNext(decoded)).toBe(text.text)
-    expect(text.text).toContain("judged presuming the lock, --attest and a passing snapshot")
+    expect(text.text).toContain(
+      "judged presuming the lock, --attest and a passing snapshot",
+    )
     expect(text.text.includes(escape)).toBe(false)
     expect(json.text).toContain('"NextRefused"')
   })
@@ -151,7 +183,11 @@ const answersUnderProjectLock = (dir: string) =>
   Effect.gen(function* () {
     yield* existingState(dir)
     const config = configIn(dir)
-    yield* startChild("hold-lock.ts", `${dir}/state/lock.sqlite`, `${dir}/ready`)
+    yield* startChild(
+      "hold-lock.ts",
+      `${dir}/state/lock.sqlite`,
+      `${dir}/ready`,
+    )
     const run = yield* nextRun(config)
     expect([run.status, run.err]).toEqual([0, []])
     expect(run.text).toContain("state: NoSession")
@@ -160,7 +196,10 @@ const answersUnderProjectLock = (dir: string) =>
 const unreadableLogFails = (dir: string) =>
   Effect.gen(function* () {
     mkdirSync(`${dir}/state`)
-    writeFileSync(`${dir}/state/log.sqlite`, "this is not a database, only text long enough to be read as one")
+    writeFileSync(
+      `${dir}/state/log.sqlite`,
+      "this is not a database, only text long enough to be read as one",
+    )
     const run = yield* nextRun(configIn(dir))
     expect(run.status).toBe(failedStatus)
     expect(run.text).toBe("")
@@ -168,15 +207,34 @@ const unreadableLogFails = (dir: string) =>
   })
 
 describe("tarlatan next", () => {
-  it.live("prints the missing state's text, exits 0 and creates nothing", () =>
-    withDirectory(missingStateGolden), endToEndMillis)
-  it.live("prints the missing state's text with the state directory absent, and leaves it absent", () =>
-    withDirectory(absentStateDirectory), endToEndMillis)
-  it.live("leaves an existing state's files and the ledger's as they were, for text and --json", () =>
-    withDirectory(existingStateUnchanged), endToEndMillis)
-  it.live("prints --json that decodes through NextReport and renders to the same text, with no escape character", () =>
-    withDirectory(jsonDecodes), endToEndMillis)
-  it.live("answers while a child process holds the project lock", () =>
-    Effect.scoped(withDirectory(answersUnderProjectLock)), childMillis)
-  it.live("exits 1 when the log cannot be read", () => withDirectory(unreadableLogFails), endToEndMillis)
+  it.live(
+    "prints the missing state's text, exits 0 and creates nothing",
+    () => withDirectory(missingStateGolden),
+    endToEndMillis,
+  )
+  it.live(
+    "prints the missing state's text with the state directory absent, and leaves it absent",
+    () => withDirectory(absentStateDirectory),
+    endToEndMillis,
+  )
+  it.live(
+    "leaves an existing state's files and the ledger's as they were, for text and --json",
+    () => withDirectory(existingStateUnchanged),
+    endToEndMillis,
+  )
+  it.live(
+    "prints --json that decodes through NextReport and renders to the same text, with no escape character",
+    () => withDirectory(jsonDecodes),
+    endToEndMillis,
+  )
+  it.live(
+    "answers while a child process holds the project lock",
+    () => Effect.scoped(withDirectory(answersUnderProjectLock)),
+    childMillis,
+  )
+  it.live(
+    "exits 1 when the log cannot be read",
+    () => withDirectory(unreadableLogFails),
+    endToEndMillis,
+  )
 })

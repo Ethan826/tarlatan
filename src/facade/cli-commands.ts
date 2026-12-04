@@ -3,19 +3,34 @@
 // as given and decide nothing; `--attest` in particular is passed on, and
 // Program refuses a handoff without it.
 import { Schema } from "effect"
-import { GrantId, OpId, RulingId, TaskRulingId, TrancheId } from "../domain/ids.ts"
+import {
+  GrantId,
+  OpId,
+  RulingId,
+  TaskRulingId,
+  TrancheId,
+} from "../domain/ids.ts"
 import { BackUpTarget, CloseKind, RoundCount } from "../domain/session.ts"
 import { SettledFinding } from "../domain/task-rulings.ts"
 
 /** `worktree create`: create and record the supervisor worktree. */
-export class CreateWorktree extends Schema.TaggedClass<CreateWorktree>()("CreateWorktree", {}) {}
+export class CreateWorktree extends Schema.TaggedClass<CreateWorktree>()(
+  "CreateWorktree",
+  {},
+) {}
 /** `session open --tranche <id> --task <path>`. */
-export class OpenSession extends Schema.TaggedClass<OpenSession>()("OpenSession", {
-  tranche: TrancheId,
-  taskFile: Schema.String,
-}) {}
+export class OpenSession extends Schema.TaggedClass<OpenSession>()(
+  "OpenSession",
+  {
+    tranche: TrancheId,
+    taskFile: Schema.String,
+  },
+) {}
 /** `implement [--waive]`. */
-export class RunImplement extends Schema.TaggedClass<RunImplement>()("RunImplement", { waive: Schema.Boolean }) {}
+export class RunImplement extends Schema.TaggedClass<RunImplement>()(
+  "RunImplement",
+  { waive: Schema.Boolean },
+) {}
 /** `review [--waive] [--attest]`. */
 export class RunReview extends Schema.TaggedClass<RunReview>()("RunReview", {
   waive: Schema.Boolean,
@@ -28,49 +43,75 @@ export class RunCorrect extends Schema.TaggedClass<RunCorrect>()("RunCorrect", {
   attest: Schema.Boolean,
 }) {}
 /** `reject [--note <text>]`. */
-export class RejectHandoff extends Schema.TaggedClass<RejectHandoff>()("RejectHandoff", { note: Schema.String }) {}
+export class RejectHandoff extends Schema.TaggedClass<RejectHandoff>()(
+  "RejectHandoff",
+  { note: Schema.String },
+) {}
 /** `status`. */
-export class ShowStatus extends Schema.TaggedClass<ShowStatus>()("ShowStatus", {}) {}
+export class ShowStatus extends Schema.TaggedClass<ShowStatus>()(
+  "ShowStatus",
+  {},
+) {}
 /** `step-ended <opId> --grant <grantId>`. */
-export class EndStep extends Schema.TaggedClass<EndStep>()("EndStep", { opId: OpId, grantId: GrantId }) {}
+export class EndStep extends Schema.TaggedClass<EndStep>()("EndStep", {
+  opId: OpId,
+  grantId: GrantId,
+}) {}
 /** `session close --abandoned|--interrupted|--unconverged [--note <text>]`. */
-export class CloseSession extends Schema.TaggedClass<CloseSession>()("CloseSession", {
-  how: CloseKind,
-  note: Schema.String,
-}) {}
+export class CloseSession extends Schema.TaggedClass<CloseSession>()(
+  "CloseSession",
+  {
+    how: CloseKind,
+    note: Schema.String,
+  },
+) {}
 /** `session close --finished [--attest] [--note <text>]`. */
-export class FinishSession extends Schema.TaggedClass<FinishSession>()("FinishSession", {
-  note: Schema.String,
-  attest: Schema.Boolean,
-}) {}
+export class FinishSession extends Schema.TaggedClass<FinishSession>()(
+  "FinishSession",
+  {
+    note: Schema.String,
+    attest: Schema.Boolean,
+  },
+) {}
 
 /** `ruling add --text <t> [--supersedes <id>]`: the text as given, non-blank. */
-export class RecordRuling extends Schema.TaggedClass<RecordRuling>()("RecordRuling", {
-  text: Schema.String,
-  supersedes: Schema.Option(RulingId),
-}) {}
+export class RecordRuling extends Schema.TaggedClass<RecordRuling>()(
+  "RecordRuling",
+  {
+    text: Schema.String,
+    supersedes: Schema.Option(RulingId),
+  },
+) {}
 /**
  * `overrule [<reviewOpId>:]<findingId> --note <reason>`: the finding id,
  * the review a qualified id names (none for a bare id, dogfood-14), and
  * the note as given, non-blank.
  */
-export class OverruleFinding extends Schema.TaggedClass<OverruleFinding>()("OverruleFinding", {
-  findingId: Schema.String,
-  note: Schema.String,
-  reviewOpId: Schema.Option(OpId),
-}) {}
+export class OverruleFinding extends Schema.TaggedClass<OverruleFinding>()(
+  "OverruleFinding",
+  {
+    findingId: Schema.String,
+    note: Schema.String,
+    reviewOpId: Schema.Option(OpId),
+  },
+) {}
 
 /** `next [--json]`: the session's summary and verdicts, as text or, with `--json`, as JSON (dogfood-14). */
-export class ShowNext extends Schema.TaggedClass<ShowNext>()("ShowNext", { json: Schema.Boolean }) {}
+export class ShowNext extends Schema.TaggedClass<ShowNext>()("ShowNext", {
+  json: Schema.Boolean,
+}) {}
 
 /**
  * `rounds grant <n> --note <reason>`: the count, a safe integer of at
  * least 1, and the note as given, non-blank.
  */
-export class GrantRoundsCommand extends Schema.TaggedClass<GrantRoundsCommand>()("GrantRoundsCommand", {
-  count: RoundCount,
-  note: Schema.String,
-}) {}
+export class GrantRoundsCommand extends Schema.TaggedClass<GrantRoundsCommand>()(
+  "GrantRoundsCommand",
+  {
+    count: RoundCount,
+    note: Schema.String,
+  },
+) {}
 
 /**
  * `retry --note <reason> --attest`: the note as given, non-blank, and the
@@ -98,16 +139,22 @@ export class RunBackUp extends Schema.TaggedClass<RunBackUp>()("RunBackUp", {
  * `task review <task file> [--include <file>]...` (dogfood-17): the task
  * file and each include as the owner wrote them, in their order.
  */
-export class RunTaskReview extends Schema.TaggedClass<RunTaskReview>()("RunTaskReview", {
-  taskFile: Schema.String,
-  includes: Schema.Array(Schema.String),
-}) {}
+export class RunTaskReview extends Schema.TaggedClass<RunTaskReview>()(
+  "RunTaskReview",
+  {
+    taskFile: Schema.String,
+    includes: Schema.Array(Schema.String),
+  },
+) {}
 
 /** `task status <task file> [--json]` (dogfood-17): the task file as written, and whether to print JSON. */
-export class ShowTaskStatus extends Schema.TaggedClass<ShowTaskStatus>()("ShowTaskStatus", {
-  taskFile: Schema.String,
-  json: Schema.Boolean,
-}) {}
+export class ShowTaskStatus extends Schema.TaggedClass<ShowTaskStatus>()(
+  "ShowTaskStatus",
+  {
+    taskFile: Schema.String,
+    json: Schema.Boolean,
+  },
+) {}
 
 /**
  * `task ruling add --task <task file> --text <text> [--supersedes <id>]
@@ -115,12 +162,15 @@ export class ShowTaskStatus extends Schema.TaggedClass<ShowTaskStatus>()("ShowTa
  * file as written, the text as given, non-blank, the ruling it
  * supersedes, if any, and each settled finding in the owner's order.
  */
-export class RecordTaskRuling extends Schema.TaggedClass<RecordTaskRuling>()("RecordTaskRuling", {
-  taskFile: Schema.String,
-  text: Schema.String,
-  supersedes: Schema.Option(TaskRulingId),
-  settles: Schema.Array(SettledFinding),
-}) {}
+export class RecordTaskRuling extends Schema.TaggedClass<RecordTaskRuling>()(
+  "RecordTaskRuling",
+  {
+    taskFile: Schema.String,
+    text: Schema.String,
+    supersedes: Schema.Option(TaskRulingId),
+    settles: Schema.Array(SettledFinding),
+  },
+) {}
 
 /** Any command the CLI reads. */
 export type CliCommand =

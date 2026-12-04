@@ -12,13 +12,23 @@ import { Array as Arr, Effect, Option, Schema } from "effect"
 import type { OpId } from "../domain/ids.ts"
 import { Roles } from "../domain/roles.ts"
 import type { ReportRecorded } from "../domain/session-events.ts"
-import { AwaitingHandoff, type OpenSession, type SessionAttempt, type SessionState } from "../domain/session-state.ts"
+import {
+  AwaitingHandoff,
+  type OpenSession,
+  type SessionAttempt,
+  type SessionState,
+} from "../domain/session-state.ts"
 import type { SnapshotRefused } from "../domain/snapshot.ts"
 import type { SnapshotCheck } from "../features/command-rules.ts"
 import { onCurrentLine, type SessionLine } from "../features/session-line.ts"
 import { openSessionOf } from "../features/session-phases.ts"
 import type { HandoffFacts } from "./attempt.ts"
-import { digestsOf, fileIntact, type RecordedDigests, recordedText } from "./recorded-files.ts"
+import {
+  digestsOf,
+  fileIntact,
+  type RecordedDigests,
+  recordedText,
+} from "./recorded-files.ts"
 import type { SessionContext } from "./session-context.ts"
 import { RecordedFileChanged } from "./session-errors.ts"
 
@@ -38,7 +48,11 @@ export const handoffFacts = (
       onNone: () => Effect.succeed(true),
       onSome: (session) => reportsIntact(digestsOf(context), session),
     }),
-    (intact): HandoffFacts => ({ attested: attest, reportsIntact: intact, snapshot: presumed }),
+    (intact): HandoffFacts => ({
+      attested: attest,
+      reportsIntact: intact,
+      snapshot: presumed,
+    }),
   )
 
 /**
@@ -47,17 +61,27 @@ export const handoffFacts = (
  * session's base revision, is never compared or shown. None with no
  * session open, where the state alone refuses.
  */
-export const presumedPassing = (state: SessionState): Option.Option<SnapshotCheck> =>
-  Option.map(openSessionOf(state), (session) => ({ tree: session.opened.baseRevision, passedRawChecks: true }))
+export const presumedPassing = (
+  state: SessionState,
+): Option.Option<SnapshotCheck> =>
+  Option.map(openSessionOf(state), (session) => ({
+    tree: session.opened.baseRevision,
+    passedRawChecks: true,
+  }))
 
 /**
  * The snapshot the first check of `correct` and `close --finished`
  * presumes: one on the tree the last review was given. None when no
  * review was given a tree, which the rules refuse as no snapshot.
  */
-export const presumedOnReviewedTree = (state: SessionState): Option.Option<SnapshotCheck> =>
+export const presumedOnReviewedTree = (
+  state: SessionState,
+): Option.Option<SnapshotCheck> =>
   Option.flatMap(openSessionOf(state), (session) =>
-    Option.map(session.reviewedTree, (tree) => ({ tree, passedRawChecks: true })),
+    Option.map(session.reviewedTree, (tree) => ({
+      tree,
+      passedRawChecks: true,
+    })),
   )
 
 /**
@@ -82,12 +106,16 @@ export const takeSnapshot = (context: SessionContext, session: OpenSession) =>
     return yield* git.snapshot(base).pipe(
       Effect.tap((tree) => git.checkAttributes(tree)),
       Effect.map((tree): SnapshotCheck => ({ tree, passedRawChecks: true })),
-      Effect.catchTag("SnapshotRefused", (refused) => Effect.succeed(refusedCheck(refused))),
+      Effect.catchTag("SnapshotRefused", (refused) =>
+        Effect.succeed(refusedCheck(refused)),
+      ),
     )
   })
 
 /** The handoff the state awaits, if it awaits one. */
-export const awaitedHandoff = (state: SessionState): Option.Option<AwaitingHandoff> =>
+export const awaitedHandoff = (
+  state: SessionState,
+): Option.Option<AwaitingHandoff> =>
   Schema.is(AwaitingHandoff)(state) ? Option.some(state) : Option.none()
 
 /**
@@ -109,7 +137,10 @@ export const reportsIntact = (digests: RecordedDigests, session: OpenSession) =>
   )
 
 /** The report recorded for attempt `opId` in the session. */
-export const reportOf = (session: OpenSession, opId: OpId): Option.Option<ReportRecorded> =>
+export const reportOf = (
+  session: OpenSession,
+  opId: OpId,
+): Option.Option<ReportRecorded> =>
   Arr.findLast(session.reports, (report) => report.opId === opId)
 
 /**
@@ -117,9 +148,16 @@ export const reportOf = (session: OpenSession, opId: OpId): Option.Option<Report
  * with {@link RecordedFileChanged} when the report or its file is missing
  * or changed.
  */
-export const handoffTextOf = (context: SessionContext, session: OpenSession, opId: OpId) =>
+export const handoffTextOf = (
+  context: SessionContext,
+  session: OpenSession,
+  opId: OpId,
+) =>
   Effect.flatMap(
-    Effect.fromOption(reportOf(session, opId), () => new RecordedFileChanged({ path: opId })),
+    Effect.fromOption(
+      reportOf(session, opId),
+      () => new RecordedFileChanged({ path: opId }),
+    ),
     (report) => recordedText(context, report.handoffPath, report.handoffSha256),
   )
 
@@ -129,16 +167,23 @@ export const handoffTextOf = (context: SessionContext, session: OpenSession, opI
  * correction follows. After a back-up or a retry it follows the line, not
  * log order, so a superseded or withdrawn edit is never it.
  */
-export const lastEdit = (session: OpenSession, line: SessionLine): Option.Option<SessionAttempt> => {
+export const lastEdit = (
+  session: OpenSession,
+  line: SessionLine,
+): Option.Option<SessionAttempt> => {
   const isCurrent = onCurrentLine(line)
   return Arr.findLast(
     session.attempts,
-    (attempt) => isCurrent(attempt.intent.opId) && isFinished(attempt) && attempt.intent.step.role !== Roles.Reviewer,
+    (attempt) =>
+      isCurrent(attempt.intent.opId) &&
+      isFinished(attempt) &&
+      attempt.intent.step.role !== Roles.Reviewer,
   )
 }
 
 /** Whether an attempt has its `Finished`. */
-const isFinished = (attempt: SessionAttempt): boolean => Option.isSome(attempt.finished)
+const isFinished = (attempt: SessionAttempt): boolean =>
+  Option.isSome(attempt.finished)
 
 /** Whether both of a report's files are intact. */
 const reportFilesIntact = (digests: RecordedDigests, report: ReportRecorded) =>
@@ -149,4 +194,7 @@ const reportFilesIntact = (digests: RecordedDigests, report: ReportRecorded) =>
   )
 
 /** A snapshot the raw checks refused, as a check that did not pass. */
-const refusedCheck = (refused: SnapshotRefused): SnapshotCheck => ({ tree: refused.tree, passedRawChecks: false })
+const refusedCheck = (refused: SnapshotRefused): SnapshotCheck => ({
+  tree: refused.tree,
+  passedRawChecks: false,
+})

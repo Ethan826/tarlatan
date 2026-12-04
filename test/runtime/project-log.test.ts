@@ -28,7 +28,10 @@ import {
   StoreNewer,
   StoreVersionNewer,
 } from "../../src/domain/store-version.ts"
-import { openProjectLog, openProjectLogWith } from "../../src/runtime/project-log.ts"
+import {
+  openProjectLog,
+  openProjectLogWith,
+} from "../../src/runtime/project-log.ts"
 import { tryLock } from "../../src/runtime/project-lock.ts"
 import { expectConfiguredBusyTimeout } from "./recording-connect.ts"
 import {
@@ -50,7 +53,12 @@ const findingsRecorded = new FindingsRecorded({
   sessionId: SessionId.make("s-1"),
   reviewOpId: OpId.make("op-2"),
   findings: [
-    { id: "F1", severity: "major", file: Option.some("src/a.ts"), summary: "Wrong." },
+    {
+      id: "F1",
+      severity: "major",
+      file: Option.some("src/a.ts"),
+      summary: "Wrong.",
+    },
     { id: "F2", severity: "minor", file: Option.none(), summary: "Unclear." },
   ],
 })
@@ -65,7 +73,10 @@ const taskReviewIntended = new TaskReviewIntended({
   headRevision: Revision.make("b".repeat(40)),
   worktree: new WorktreeClean(),
   client: Clients.Codex,
-  brief: { path: "/state/task-review.op-9.brief.md", sha256: Sha256.make("c".repeat(64)) },
+  brief: {
+    path: "/state/task-review.op-9.brief.md",
+    sha256: Sha256.make("c".repeat(64)),
+  },
 })
 
 const removeDir = (dir: string) =>
@@ -74,15 +85,25 @@ const removeDir = (dir: string) =>
   })
 
 // Runs `use` with a fresh temporary directory.
-const withDir = <A, E>(use: (dir: string) => Effect.Effect<A, E, Scope.Scope>) => {
+const withDir = <A, E>(
+  use: (dir: string) => Effect.Effect<A, E, Scope.Scope>,
+) => {
   const dir = mkdtempSync(`${tmpdir()}/tarlatan-log-`)
   return Effect.ensuring(Effect.scoped(use(dir)), removeDir(dir))
 }
-const withLog = <A, E>(use: (log: ProjectLog, dir: string) => Effect.Effect<A, E, Scope.Scope>) =>
-  withDir((dir) => Effect.flatMap(openProjectLog(`${dir}/log.sqlite`, busyMillis), (log) => use(log, dir)))
+const withLog = <A, E>(
+  use: (log: ProjectLog, dir: string) => Effect.Effect<A, E, Scope.Scope>,
+) =>
+  withDir((dir) =>
+    Effect.flatMap(openProjectLog(`${dir}/log.sqlite`, busyMillis), (log) =>
+      use(log, dir),
+    ),
+  )
 
 const eventsOf = (log: ProjectLog) =>
-  Effect.map(log.readFrom(at(0)), (logged) => Arr.map(logged, (l) => [l.position, l.event]))
+  Effect.map(log.readFrom(at(0)), (logged) =>
+    Arr.map(logged, (l) => [l.position, l.event]),
+  )
 
 const appendsInOrder = (log: ProjectLog) =>
   Effect.gen(function* () {
@@ -124,10 +145,15 @@ const lockFreedAtScopeEnd = (dir: string) =>
 const overlappingAppendsSerialize = (log: ProjectLog) =>
   Effect.gen(function* () {
     const exits = yield* Effect.all(
-      [Effect.exit(log.append(at(0), [bound])), Effect.exit(log.append(at(0), [released]))],
+      [
+        Effect.exit(log.append(at(0), [bound])),
+        Effect.exit(log.append(at(0), [released])),
+      ],
       { concurrency: 2 },
     )
-    expect(Arr.map(exits, (e) => (Exit.isSuccess(e) ? "ok" : "moved"))).toEqual(["ok", "moved"])
+    expect(Arr.map(exits, (e) => (Exit.isSuccess(e) ? "ok" : "moved"))).toEqual(
+      ["ok", "moved"],
+    )
     expect(Arr.length(yield* log.readFrom(at(0)))).toBe(1)
   })
 
@@ -135,8 +161,10 @@ const overlappingAppendsSerialize = (log: ProjectLog) =>
 const logIn = (dir: string) => `${dir}/log.sqlite`
 
 /** Opens the log at `path` for a scope of its own and runs `use` on it. */
-const openedOnce = <A, E>(path: string, use: (log: ProjectLog) => Effect.Effect<A, E>) =>
-  Effect.scoped(Effect.flatMap(openProjectLog(path, busyMillis), use))
+const openedOnce = <A, E>(
+  path: string,
+  use: (log: ProjectLog) => Effect.Effect<A, E>,
+) => Effect.scoped(Effect.flatMap(openProjectLog(path, busyMillis), use))
 
 const newLogAtOne = (dir: string) =>
   Effect.gen(function* () {
@@ -147,7 +175,9 @@ const newLogAtOne = (dir: string) =>
 const unstampedLogStamped = (dir: string) =>
   Effect.gen(function* () {
     const path = logIn(dir)
-    yield* openedOnce(path, (log) => log.append(at(0), [bound, released, adopted]))
+    yield* openedOnce(path, (log) =>
+      log.append(at(0), [bound, released, adopted]),
+    )
     yield* setVersion(path, 0)
     expect(yield* versionOf(path)).toBe(0)
     const events = yield* openedOnce(path, eventsOf)
@@ -176,7 +206,11 @@ const negativeLogUntouched = (dir: string) =>
     yield* rollbackStoreAt(path, -1)
     const before = readFileSync(path)
     const refused = yield* Effect.flip(openedOnce(path, () => Effect.void))
-    expect(refused).toEqual(new ProjectLogError({ reason: "store format version -1 is not one tarlatan writes" }))
+    expect(refused).toEqual(
+      new ProjectLogError({
+        reason: "store format version -1 is not one tarlatan writes",
+      }),
+    )
     expect(readFileSync(path)).toEqual(before)
     expect(hasWalFiles(path)).toBe(false)
   })
@@ -190,7 +224,9 @@ const negativeLogUntouched = (dir: string) =>
 const currentLogCommitsNothing = (dir: string) =>
   Effect.gen(function* () {
     const path = logIn(dir)
-    yield* openedOnce(path, (log) => log.append(at(0), [bound, taskReviewIntended]))
+    yield* openedOnce(path, (log) =>
+      log.append(at(0), [bound, taskReviewIntended]),
+    )
     expect(yield* versionOf(path)).toBe(knownLogVersion)
     const dataVersion = yield* dataVersionWatch(path)
     const before = yield* dataVersion
@@ -232,7 +268,10 @@ const existingEventsKeepOne = (dir: string) =>
   Effect.gen(function* () {
     const path = logIn(dir)
     yield* openedOnce(path, (log) =>
-      Effect.andThen(log.append(at(0), [bound, released]), log.append(at(2), [adopted])),
+      Effect.andThen(
+        log.append(at(0), [bound, released]),
+        log.append(at(2), [adopted]),
+      ),
     )
     expect(yield* versionOf(path)).toBe(1)
   })
@@ -260,7 +299,10 @@ const movedAppendKeepsOne = (dir: string) =>
   Effect.gen(function* () {
     const path = logIn(dir)
     const moved = yield* openedOnce(path, (log) =>
-      Effect.andThen(log.append(at(0), [bound]), Effect.flip(log.append(at(0), [findingsRecorded]))),
+      Effect.andThen(
+        log.append(at(0), [bound]),
+        Effect.flip(log.append(at(0), [findingsRecorded])),
+      ),
     )
     expect(moved).toEqual(new PositionMoved({ expected: at(0), actual: at(1) }))
     expect(yield* versionOf(path)).toBe(1)
@@ -272,7 +314,10 @@ const failedInsertKeepsOne = (dir: string) =>
     const failed = yield* openedOnce(path, (log) =>
       Effect.gen(function* () {
         yield* log.append(at(0), [bound])
-        yield* rawExec(path, "CREATE TRIGGER t BEFORE INSERT ON events BEGIN SELECT RAISE(ABORT, 'x'); END")
+        yield* rawExec(
+          path,
+          "CREATE TRIGGER t BEFORE INSERT ON events BEGIN SELECT RAISE(ABORT, 'x'); END",
+        )
         return yield* Effect.flip(log.append(at(1), [findingsRecorded]))
       }),
     )
@@ -288,9 +333,15 @@ const stampedNewerAfterOpen = (dir: string) =>
         yield* log.append(at(0), [bound])
         yield* setVersion(path, knownLogVersion + 1)
         const refused = yield* Effect.flip(log.append(at(1), [released]))
-        expect(refused).toEqual(new ProjectLogError({ reason: unwritableReason(4) }))
-        const raising = yield* Effect.flip(log.append(at(1), [findingsRecorded]))
-        expect(raising).toEqual(new ProjectLogError({ reason: unwritableReason(4) }))
+        expect(refused).toEqual(
+          new ProjectLogError({ reason: unwritableReason(4) }),
+        )
+        const raising = yield* Effect.flip(
+          log.append(at(1), [findingsRecorded]),
+        )
+        expect(raising).toEqual(
+          new ProjectLogError({ reason: unwritableReason(4) }),
+        )
         return yield* eventsOf(log)
       }),
     )
@@ -315,7 +366,9 @@ const raisedLogReopened = (dir: string) =>
   Effect.gen(function* () {
     const path = logIn(dir)
     yield* openedOnce(path, (log) => log.append(at(0), [findingsRecorded]))
-    const events = yield* openedOnce(path, (log) => Effect.andThen(log.append(at(1), [bound]), eventsOf(log)))
+    const events = yield* openedOnce(path, (log) =>
+      Effect.andThen(log.append(at(1), [bound]), eventsOf(log)),
+    )
     expect(events).toEqual([
       [1, findingsRecorded],
       [2, bound],
@@ -330,14 +383,19 @@ const raisedLogReopened = (dir: string) =>
 
 /** A log at `version`, made by the release's own writer and then stamped. */
 const logAt = (path: string, version: number) =>
-  Effect.andThen(openedOnce(path, (log) => log.append(at(0), [bound])), setVersion(path, version))
+  Effect.andThen(
+    openedOnce(path, (log) => log.append(at(0), [bound])),
+    setVersion(path, version),
+  )
 
 const findingsKeepTwo = (dir: string) =>
   Effect.gen(function* () {
     const path = logIn(dir)
     yield* openedOnce(path, (log) => log.append(at(0), [findingsRecorded]))
     expect(yield* versionOf(path)).toBe(2)
-    yield* openedOnce(path, (log) => log.append(at(1), [findingsRecorded, released]))
+    yield* openedOnce(path, (log) =>
+      log.append(at(1), [findingsRecorded, released]),
+    )
     expect(yield* versionOf(path)).toBe(2)
   })
 
@@ -367,7 +425,10 @@ const taskReviewRaiseRolledBack = (dir: string) =>
     yield* logAt(path, 2)
     const failed = yield* openedOnce(path, (log) =>
       Effect.andThen(
-        rawExec(path, "CREATE TRIGGER t BEFORE INSERT ON events BEGIN SELECT RAISE(ABORT, 'x'); END"),
+        rawExec(
+          path,
+          "CREATE TRIGGER t BEFORE INSERT ON events BEGIN SELECT RAISE(ABORT, 'x'); END",
+        ),
         Effect.flip(log.append(at(1), [taskReviewIntended])),
       ),
     )
@@ -380,7 +441,9 @@ const mixedBatchRaisesToThree = (dir: string) =>
     const path = logIn(dir)
     yield* openedOnce(path, (log) => log.append(at(0), [bound]))
     expect(yield* versionOf(path)).toBe(1)
-    yield* openedOnce(path, (log) => log.append(at(1), [findingsRecorded, taskReviewIntended]))
+    yield* openedOnce(path, (log) =>
+      log.append(at(1), [findingsRecorded, taskReviewIntended]),
+    )
     expect(yield* versionOf(path)).toBe(3)
   })
 
@@ -401,7 +464,9 @@ const movedTaskReviewKeepsTwo = (dir: string) =>
   Effect.gen(function* () {
     const path = logIn(dir)
     yield* logAt(path, 2)
-    const moved = yield* openedOnce(path, (log) => Effect.flip(log.append(at(0), [taskReviewIntended])))
+    const moved = yield* openedOnce(path, (log) =>
+      Effect.flip(log.append(at(0), [taskReviewIntended])),
+    )
     expect(moved).toEqual(new PositionMoved({ expected: at(0), actual: at(1) }))
     expect(yield* versionOf(path)).toBe(2)
   })
@@ -413,64 +478,104 @@ const refusedByV02 = (dir: string) =>
   Effect.gen(function* () {
     const path = logIn(dir)
     yield* openedOnce(path, (log) => log.append(at(0), [findingsRecorded]))
-    expect(decideStoreVersion(yield* versionOf(path), v02Known)).toEqual(new StoreCurrent())
+    expect(decideStoreVersion(yield* versionOf(path), v02Known)).toEqual(
+      new StoreCurrent(),
+    )
     yield* openedOnce(path, (log) => log.append(at(1), [taskReviewIntended]))
-    expect(decideStoreVersion(yield* versionOf(path), v02Known)).toEqual(new StoreNewer({ found: 3 }))
+    expect(decideStoreVersion(yield* versionOf(path), v02Known)).toEqual(
+      new StoreNewer({ found: 3 }),
+    )
   })
 
 describe("project log format levels", () => {
-  it.effect("leaves a log at 2 at 2 when FindingsRecorded is appended", () => withDir(findingsKeepTwo))
-  it.effect("leaves a log at 3 at 3 when a level-2 or level-1 event is appended", () => withDir(levelTwoKeepsThree))
-  it.effect("raises a log at 1 to 3 with the append that holds TaskReviewIntended", () =>
-    withDir(taskReviewRaisesFrom(1)),
+  it.effect("leaves a log at 2 at 2 when FindingsRecorded is appended", () =>
+    withDir(findingsKeepTwo),
   )
-  it.effect("raises a log at 2 to 3 with the append that holds TaskReviewIntended", () =>
-    withDir(taskReviewRaisesFrom(2)),
+  it.effect(
+    "leaves a log at 3 at 3 when a level-2 or level-1 event is appended",
+    () => withDir(levelTwoKeepsThree),
   )
-  it.effect("rolls the raise to 3 back with an insert that fails in the same transaction", () =>
-    withDir(taskReviewRaiseRolledBack),
+  it.effect(
+    "raises a log at 1 to 3 with the append that holds TaskReviewIntended",
+    () => withDir(taskReviewRaisesFrom(1)),
   )
-  it.effect("raises a log at 1 to 3 with a batch of a v0.2 event and a level-3 event", () =>
-    withDir(mixedBatchRaisesToThree),
+  it.effect(
+    "raises a log at 2 to 3 with the append that holds TaskReviewIntended",
+    () => withDir(taskReviewRaisesFrom(2)),
   )
-  it.effect("leaves a log at 0 at 0 for a batch of level-1 events", () => withDir(levelOneKeepsZero))
-  it.effect("leaves a log at 2 when a task review's append is refused with PositionMoved", () =>
-    withDir(movedTaskReviewKeepsTwo),
+  it.effect(
+    "rolls the raise to 3 back with an insert that fails in the same transaction",
+    () => withDir(taskReviewRaiseRolledBack),
   )
-  it.effect("is refused as newer, found 3, by a reader that knows 2 once a task review raised it", () =>
-    withDir(refusedByV02),
+  it.effect(
+    "raises a log at 1 to 3 with a batch of a v0.2 event and a level-3 event",
+    () => withDir(mixedBatchRaisesToThree),
+  )
+  it.effect("leaves a log at 0 at 0 for a batch of level-1 events", () =>
+    withDir(levelOneKeepsZero),
+  )
+  it.effect(
+    "leaves a log at 2 when a task review's append is refused with PositionMoved",
+    () => withDir(movedTaskReviewKeepsTwo),
+  )
+  it.effect(
+    "is refused as newer, found 3, by a reader that knows 2 once a task review raised it",
+    () => withDir(refusedByV02),
   )
 })
 
 describe("project log format raise", () => {
-  it.effect("leaves a log at 1 after appending only events v0.1.1 decodes", () => withDir(existingEventsKeepOne))
-  it.effect("raises a log at 1 to 2 with the append that holds FindingsRecorded", () => withDir(findingsRaiseToTwo))
-  it.effect("leaves a log at 1 when that append is refused with PositionMoved", () => withDir(movedAppendKeepsOne))
-  it.effect("rolls the raise back with an insert that fails in the same transaction", () =>
-    withDir(failedInsertKeepsOne),
+  it.effect(
+    "leaves a log at 1 after appending only events v0.1.1 decodes",
+    () => withDir(existingEventsKeepOne),
+  )
+  it.effect(
+    "raises a log at 1 to 2 with the append that holds FindingsRecorded",
+    () => withDir(findingsRaiseToTwo),
+  )
+  it.effect(
+    "leaves a log at 1 when that append is refused with PositionMoved",
+    () => withDir(movedAppendKeepsOne),
+  )
+  it.effect(
+    "rolls the raise back with an insert that fails in the same transaction",
+    () => withDir(failedInsertKeepsOne),
   )
   // The title keeps this test's name from before dogfood-17 (correction 1,
   // finding F11: no existing test is renamed). Its "3" is the version one
   // above the known one then; the body stamps `knownLogVersion + 1`, now 4.
-  it.effect("fails an append with ProjectLogError naming 3 when the log was stamped 3 after the open", () =>
-    withDir(stampedNewerAfterOpen),
+  it.effect(
+    "fails an append with ProjectLogError naming 3 when the log was stamped 3 after the open",
+    () => withDir(stampedNewerAfterOpen),
   )
-  it.effect("treats a log reset to 0 after the open as 1 and raises it", () => withDir(resetToZeroRaised))
-  it.effect("reopens and appends to a log at 2 without changing its version", () => withDir(raisedLogReopened))
+  it.effect("treats a log reset to 0 after the open as 1 and raises it", () =>
+    withDir(resetToZeroRaised),
+  )
+  it.effect(
+    "reopens and appends to a log at 2 without changing its version",
+    () => withDir(raisedLogReopened),
+  )
 })
 
 describe("project log format version", () => {
   it.effect("creates a new log at version 1", () => withDir(newLogAtOne))
-  it.effect("stamps a log at 0 with 1 and keeps every event", () => withDir(unstampedLogStamped))
-  it.effect("refuses a newer log with StoreVersionNewer and leaves its bytes and no WAL files", () =>
-    withDir(newerLogUntouched),
+  it.effect("stamps a log at 0 with 1 and keeps every event", () =>
+    withDir(unstampedLogStamped),
   )
-  it.effect("refuses a log below 0 with ProjectLogError and leaves its bytes and no WAL files", () =>
-    withDir(negativeLogUntouched),
+  it.effect(
+    "refuses a newer log with StoreVersionNewer and leaves its bytes and no WAL files",
+    () => withDir(newerLogUntouched),
   )
-  it.effect("commits nothing when it opens a current log", () => withDir(currentLogCommitsNothing))
-  it.effect("commits nothing when it opens a log at 1, which it reads without raising", () =>
-    withDir(olderReadableLogCommitsNothing),
+  it.effect(
+    "refuses a log below 0 with ProjectLogError and leaves its bytes and no WAL files",
+    () => withDir(negativeLogUntouched),
+  )
+  it.effect("commits nothing when it opens a current log", () =>
+    withDir(currentLogCommitsNothing),
+  )
+  it.effect(
+    "commits nothing when it opens a log at 1, which it reads without raising",
+    () => withDir(olderReadableLogCommitsNothing),
   )
 })
 
@@ -482,23 +587,31 @@ describe("project log format version", () => {
  * the production open (`openProjectLogWith`, which `openProjectLog` is
  * with the real connect function) makes carries each configured value.
  */
-const busyTimeoutConfigured = (dir: string) => expectConfiguredBusyTimeout(openProjectLogWith, `${dir}/log.sqlite`)
+const busyTimeoutConfigured = (dir: string) =>
+  expectConfiguredBusyTimeout(openProjectLogWith, `${dir}/log.sqlite`)
 
 describe("project log busy-wait contract", () => {
-  it.effect("opens its connection with busy_timeout set to the configured value", () =>
-    withDir(busyTimeoutConfigured),
+  it.effect(
+    "opens its connection with busy_timeout set to the configured value",
+    () => withDir(busyTimeoutConfigured),
   )
 })
 
 describe("project log", () => {
-  it.effect("appends at the expected position and reads back in order", () => withLog(appendsInOrder))
+  it.effect("appends at the expected position and reads back in order", () =>
+    withLog(appendsInOrder),
+  )
   it.effect("refuses an append at a stale position and writes nothing", () =>
     withLog(staleAppendRefused),
   )
-  it.effect("serializes overlapping appends on one log", () => withLog(overlappingAppendsSerialize))
+  it.effect("serializes overlapping appends on one log", () =>
+    withLog(overlappingAppendsSerialize),
+  )
 })
 
 describe("project lock", () => {
   it.effect("refuses a second holder", () => withDir(secondHolderRefused))
-  it.effect("is free again when its holder's scope ends", () => withDir(lockFreedAtScopeEnd))
+  it.effect("is free again when its holder's scope ends", () =>
+    withDir(lockFreedAtScopeEnd),
+  )
 })
