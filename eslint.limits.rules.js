@@ -1,8 +1,8 @@
 // Size limits for tarlatan (skill readable-functional-code, rules 6 and 7,
 // and typescript.md, "Budgets, file length and line width"; adopted by
-// AGENTS.md). Kept apart from eslint.rules.js, and run by
-// eslint.limits.config.js (`bun run limits`), until the tree passes them;
-// then they move into the main configuration.
+// AGENTS.md). Kept apart from eslint.rules.js, with inline configuration
+// off, and run by eslint.limits.config.js (`bun run limits`, part of
+// `bun run check`).
 //
 // Rule 7, file length: the built-in `max-lines` at 250 with blank lines and
 // comments counted. It counts `sourceCode.lines` (split at every

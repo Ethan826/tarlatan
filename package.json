@@ -5,7 +5,7 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "check": "tsc --noEmit && bun run lint && bun run prose",
+    "check": "tsc --noEmit && bun run lint && bun run limits && bun run format:check && bun run prose",
     "prose": "sh tools/prose/check.sh",
     "lint": "eslint .",
     "diagram": "bun -e 'import { renderOnion } from \"./docs/diagrams/onion.ts\"; await Bun.write(\"docs/diagrams/onion.svg\", renderOnion())'",

@@ -21,7 +21,8 @@ of `docs/plans/2026-11-24-robustness-roadmap.md`. Landing, push, each
 live client run, the rest of B11 and B12 to B18 each need the owner's
 authorization; scoping a slice does not authorize it.
 
-Before any commit, `bun run check` (tsc, ESLint and the prose gate),
+Before any commit, `bun run check` (tsc, ESLint, the size limits,
+Prettier's format check and the prose gate),
 `bun run test` and `bun run docs` must pass; the docs build must also be
 free of warnings, as CI's docs workflow requires.
 
@@ -82,7 +83,19 @@ them through the relative link `.agents/skills`), pinned by
 
 ## Lint
 
-`eslint.rules.js` holds the house rules; `bun run lint` runs it.
+`eslint.rules.js` and the `eslint.rules.*.js` modules beside it hold the
+house rules; `bun run lint` runs them.
+
+`eslint.limits.rules.js` gates rules 6 and 7 of `readable-functional-code`
+(`bun run limits`, part of `bun run check`, inline configuration off): at
+most 250 lines per module and 80 columns in `src/`, `test/` and the
+tooling, and in `src/`, per top-level declaration, 30 lines, decision
+depth 3, 8 branches and 8 local bindings. `bun run format` (Prettier,
+`.prettierrc.json`) lays code out to 80 columns; comments and strings it
+leaves wide are rewrapped by hand without changing a word. A class header
+Prettier cannot break gets a module-private factory above it,
+`const xClass = Schema.TaggedClass<X>()`, then
+`export class X extends xClass("X", { ... }) {}`.
 `lint-fixtures/` holds must-fail files that `test/lint/fixtures.test.ts`
 checks; a new rule group needs a fixture there. No lint-disable comments.
 
@@ -104,7 +117,8 @@ refusal reasons) is defined once as a named `as const` object in Domain
 (`Clients`, `Roles`, `Windows`, ...). Its schema, struct keys and defaults
 derive from that object, and no other file retypes the strings. A tag that
 only one Format decoder knows lives in a constant at the top of that
-decoder. Two rules in `eslint.rules.js` enforce this: `Schema.Literals` and
+decoder. Two rules in `eslint.rules.js` enforce this, with their lists in
+`eslint.rules.vocabularies.js`: `Schema.Literals` and
 `Schema.Literal` in `src/` may not take inline literals, and no name in
 `closedNames` may appear as a string literal outside the modules in
 `canonicalModules`. The list has 48 names from eleven constants in six

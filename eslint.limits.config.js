@@ -1,5 +1,5 @@
-// The size limits (eslint.limits.rules.js), run apart from the main
-// configuration by `bun run limits` until the tree passes them.
+// The size limits (eslint.limits.rules.js), run by `bun run limits`,
+// which `bun run check` runs.
 import { buildLimitsConfig } from "./eslint.limits.rules.js"
 
 export default buildLimitsConfig()
