@@ -267,7 +267,21 @@ proposal awaiting the owner, not a ruling.
 | A Codex review cut off by its usage limit is `RateLimited` with the reset time | 16 | Candidate for v0.2.x ("Codex's usage limit is `Unclassified`" below), found again in dogfood-17 |
 | The recorded handoff is the step's substantive report, not a short last `result` replying to the agent's own background watchers | 12-02 note (P2-T04 correct 1) | New candidate; joins the "repeated result events" row. Not yet reproduced against tarlatan's handoff extraction |
 | `tl-watch` treats a mid-step `result` (the agent waiting on a background command) as the end of the step | 12-02 note (P2-T04b correct 2) | The stopgap `~/.config/tarlatan/tl-watch`, not tarlatan; same cause as the row above, and the same trap for any await in the machine output mode |
+| The project's formatter, style gate and slow tests run inside a step (`purs-tidy`, `node scripts/style.mjs`, `npm run test:slow`); without them steps hand off code that fails `npm run check` | 12-03 report (P2-T04b and earlier) | Configuration, not tarlatan: `checkCommands` lists only `check`, `test` and `denylist`. Pinnule told (2026-12-03) it may add exact commands between sessions with the owner shown the diff, and wrap globbed or redirecting commands in project scripts (see O3) |
+| Deleting files inside the worktree from a step | 12-03 report | New candidate: the item-15 ruling routes `cp` and edits to the file tools, but no file tool deletes, so deletions fall to the supervisor |
+| A client-made `.claude/.cc-writes` directory in the worktree makes a project gate fail with EPERM | 12-03 report | Unconfirmed; Pinnule asked for when it appears and the full error. Then decide between the profile and the project's gate |
 | The task file names the model for each role (with conditions on the paths a finding touches); tarlatan records it in each step's intent, refuses a launch that differs unless a reason is recorded, and escalates to the stronger model after a cheaper round's findings in the same area | 12-03 proposal (the Pinnule owner) | New proposal, needs a design and the owner's decision. Related: the reviewer's pinned model (controlled reviewer environment) and the pins check (`pinsMatch`) |
+
+### Feedback from fourth-out (2026-12-03)
+
+fourth-out (`~/Desktop/tarlatan-feedback/fourth-out.md`) onboarded on a
+vendored v0.2.3 the same day. Besides the empty caches and the probe
+script's hardcoded release (Pinnule's O1 and O2, above):
+
+| Want | Asked by | Status |
+|---|---|---|
+| A guard for a release run from a copy vendored inside the target's own checkout, which a branch switch or a landed edit can change | fourth-out onboarding | The target's wrapper checks the copy against its `VENDORED.json` digests before each run; the coordinator advised running a copy outside the repository. New candidate: tarlatan verifies its own tree at startup |
+| Rebinding a target whose owner checkout moved before any session opened | fourth-out (checkout moved from `~/Desktop/baseball`) | No rebind in v0.2.3; the binding is never replaced. The owner declined the rename cutover's path and approved a one-time hand repair (2026-12-03): the coordinator backed up the state directory, rewrote `ownerCheckout` in the binding and `gitDir` and `commonDir` in the log's only event (`WorktreeCreated`), and `status` then showed `TargetBound` with the worktree check passing. New candidate: a `rebind` allowed only when the log holds no session, rewriting both records |
 
 ## Version map (proposed 2026-11-29)
 
