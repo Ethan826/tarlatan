@@ -39,7 +39,10 @@ const claudeOutcome = (lines: ReadonlyArray<string>) =>
     findings: Option.none(),
   })
 
-/** A reviewer's outcome from Codex's lines, with exit code 0 and an empty findings block. */
+/**
+ * A reviewer's outcome from Codex's lines, with exit code 0 and an empty
+ * findings block.
+ */
 const codexOutcome = (lines: ReadonlyArray<string>) =>
   classifyAttempt(Roles.Reviewer, exitedWith(0), {
     client: codexDecoded(asLines(lines)),
@@ -103,20 +106,28 @@ describe("Claude's usage-limit cutoff (dogfood-13)", () => {
     JSON.stringify({ ...usageLimitFields, ...fields }),
   ]
 
-  it("keeps a recorded successful result with a null api_error_status Success", () => {
-    expect(
-      claudeOutcome([
-        ...claudeSuccess.lines.slice(0, -1),
-        recordedSuccessResult,
-      ]),
-    ).toEqual(new Success())
-  })
+  it(
+    "keeps a recorded successful result with a null api_error_status " +
+      "Success",
+    () => {
+      expect(
+        claudeOutcome([
+          ...claudeSuccess.lines.slice(0, -1),
+          recordedSuccessResult,
+        ]),
+      ).toEqual(new Success())
+    },
+  )
 
-  it("is RateLimited with the five-hour window for the recorded cut-off stream", () => {
-    expect(outcomeWith(claudeUsageLimit.lines)).toEqual(
-      new RateLimited({ windows: [Windows.FiveHour] }),
-    )
-  })
+  it(
+    "is RateLimited with the five-hour window for the recorded cut-off " +
+      "stream",
+    () => {
+      expect(outcomeWith(claudeUsageLimit.lines)).toEqual(
+        new RateLimited({ windows: [Windows.FiveHour] }),
+      )
+    },
+  )
 
   it.each([
     { api_error: "overloaded_error" },
@@ -126,17 +137,21 @@ describe("Claude's usage-limit cutoff (dogfood-13)", () => {
     expect(outcomeWith(withResult(fields))).toEqual(new Unclassified())
   })
 
-  it("is Success when the last event before a result that is not an error rejected the run", () => {
-    const lines = [
-      ...claudeSuccess.lines.slice(0, 2),
-      usageLimitEvent,
-      ...claudeSuccess.lines.slice(3),
-    ]
-    expect(claudeDecoded(asLines(lines)).rejectedWindows).toEqual([
-      Windows.FiveHour,
-    ])
-    expect(claudeOutcome(lines)).toEqual(new Success())
-  })
+  it(
+    "is Success when the last event before a result that is not an error " +
+      "rejected the run",
+    () => {
+      const lines = [
+        ...claudeSuccess.lines.slice(0, 2),
+        usageLimitEvent,
+        ...claudeSuccess.lines.slice(3),
+      ]
+      expect(claudeDecoded(asLines(lines)).rejectedWindows).toEqual([
+        Windows.FiveHour,
+      ])
+      expect(claudeOutcome(lines)).toEqual(new Success())
+    },
+  )
 
   it("is RateLimited with no window when a later event allowed the run", () => {
     const allowed = claudeSuccess.lines[2] ?? ""
@@ -169,11 +184,18 @@ describe("Codex's --json events", () => {
     expect(codexOutcome(codexCompletedLines)).toEqual(new Success())
   })
 
-  it("is Unclassified when a known error event after turn.completed does not decode", () => {
-    expect(
-      codexOutcome([...codexCompletedLines, '{"type": "error", "message": 7}']),
-    ).toEqual(new Unclassified())
-  })
+  it(
+    "is Unclassified when a known error event after turn.completed does " +
+      "not decode",
+    () => {
+      expect(
+        codexOutcome([
+          ...codexCompletedLines,
+          '{"type": "error", "message": 7}',
+        ]),
+      ).toEqual(new Unclassified())
+    },
+  )
 
   it("is Unclassified when a line is not JSON", () => {
     expect(codexOutcome([...codexCompletedLines, "turn.completed"])).toEqual(
@@ -190,7 +212,8 @@ describe("Codex's --json events", () => {
 
   it("stays Success with extra item events that bear no outcome", () => {
     const extra = [
-      '{"type": "item.started", "item": {"id": "item_0", "type": "command_execution"}}',
+      '{"type": "item.started", "item": {"id": "item_0", "type": ' +
+        '"command_execution"}}',
       '{"type": "item.updated", "item": {"id": "item_0"}}',
     ]
     expect(codexOutcome([...extra, ...codexCompletedLines])).toEqual(

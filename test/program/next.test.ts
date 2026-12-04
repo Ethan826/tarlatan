@@ -50,7 +50,10 @@ const nextOf = (harness: Harness) =>
     present: regularFilePresent,
   })
 
-/** The rendered text of `report`, ending in the newline the printer adds, with the harness's directory as `<dir>`. */
+/**
+ * The rendered text of `report`, ending in the newline the printer adds, with
+ * the harness's directory as `<dir>`.
+ */
 const textOf = (harness: Harness, report: NextReport) =>
   Str.replaceAll(harness.dir, "<dir>")(`${renderNext(report)}\n`)
 
@@ -137,7 +140,10 @@ const backedUpPastReview = (harness: Harness) =>
     yield* matchesGolden(harness, "backed-up-past-review")
   })
 
-/** The verdict `next` shows for the command whose rendered line starts with `words`. */
+/**
+ * The verdict `next` shows for the command whose rendered line starts with
+ * `words`.
+ */
 const verdictLine = (harness: Harness, report: NextReport, words: string) =>
   Option.getOrUndefined(
     Arr.findFirst(
@@ -175,12 +181,14 @@ describe("next over the made-up worktree", () => {
   it.effect("with no open session", () => withHarness({}, noSession))
   it.effect("after implement", () => withHarness({}, afterImplement))
   it.effect(
-    "with a held back-up: the held back-up allowed, every other command RestoreHeld",
+    "with a held back-up: the held back-up allowed, every other command " +
+      "RestoreHeld",
     () => withHarness({}, heldBackUp),
   )
   it.effect("after an unusable attempt", () => withHarness({}, afterUnusable))
   it.effect(
-    "shows rounds grant allowed and overrule refused outside a correction, and they behave so",
+    "shows rounds grant allowed and overrule refused outside a correction, " +
+      "and they behave so",
     () => withHarness({}, verdictsCarriedOut),
   )
 })
@@ -197,7 +205,8 @@ describe("next over a real repository", () => {
     repositoryHarnessMillis,
   )
   it.effect(
-    "after a back-up past a later review: the line's attempt and review, not the log's last",
+    "after a back-up past a later review: the line's attempt and review, " +
+      "not the log's last",
     () => withHarness({ repository: true }, backedUpPastReview),
     repositoryHarnessMillis,
   )

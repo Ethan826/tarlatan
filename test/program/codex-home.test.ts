@@ -70,7 +70,10 @@ const judgesContaminatedWithLogin = (stateDir: string) =>
     })
   })
 
-/** A stand-in of the owner's own Codex home at `path`: a login and a configuration. */
+/**
+ * A stand-in of the owner's own Codex home at `path`: a login and a
+ * configuration.
+ */
 const ownerCodexAt = (path: string) => {
   privateDirectory(path)
   writeFileSync(`${path}/auth.json`, standInLogin)
@@ -114,19 +117,23 @@ describe("judgedCodexHome", () => {
     () => inStateDir(seesLoginWithoutReading),
   )
   it.effect(
-    "reports a contaminated home with no login file refused, and the login missing",
+    "reports a contaminated home with no login file refused, and the login " +
+      "missing",
     () => inStateDir(judgesContaminatedWithoutLogin),
   )
   it.effect(
-    "reports a contaminated home with a login refused, and the login present: the two are judged apart",
+    "reports a contaminated home with a login refused, and the login " +
+      "present: the two are judged apart",
     () => inStateDir(judgesContaminatedWithLogin),
   )
   it.effect(
-    "sees no login and no forbidden entry through a linked codex-home whose target holds both",
+    "sees no login and no forbidden entry through a linked codex-home " +
+      "whose target holds both",
     () => inStateDir(linkedRootLoginNotSeen),
   )
   it.effect(
-    "sees no login and no forbidden entry through a linked codex/ whose target holds both",
+    "sees no login and no forbidden entry through a linked codex/ whose " +
+      "target holds both",
     () => inStateDir(linkedCodexLoginNotSeen),
   )
 })

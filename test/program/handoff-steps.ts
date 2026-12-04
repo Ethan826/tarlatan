@@ -12,12 +12,15 @@ import { review } from "../../src/program/review.ts"
 import { claudeSuccess } from "../fixtures/clients/claude-success.ts"
 import type { ClientScript } from "../fixtures/clients/fake-client.ts"
 import { codexReviewClean } from "../fixtures/clients/codex-review-clean.ts"
-import { codexReviewFindings } from "../fixtures/clients/codex-review-findings.ts"
+import * as codexFindings from "../fixtures/clients/codex-review-findings.ts"
 import { git } from "../runtime/git-repo.ts"
 import { eventsOf, type Harness } from "./session-harness.ts"
 import { opened } from "./session-steps.ts"
 
-/** A successful Claude run that writes `text` to `greeting.txt` and hands off `handoff`. */
+/**
+ * A successful Claude run that writes `text` to `greeting.txt` and hands off
+ * `handoff`.
+ */
 export const editing = (text: string, handoff: string): ClientScript => ({
   lines: [
     ...claudeSuccess.lines.slice(0, -1),
@@ -52,7 +55,7 @@ export const implemented = (
 /** Runs `review --waive --attest` with `script` playing the reviewer. */
 export const reviewed = (
   harness: Harness,
-  script: ClientScript = codexReviewFindings,
+  script: ClientScript = codexFindings.codexReviewFindings,
 ) =>
   Effect.gen(function* () {
     harness.client.enqueue(script)
@@ -63,7 +66,10 @@ export const reviewed = (
 export const findingsFileOf = (harness: Harness) =>
   `${harness.dir}/owner-findings.md`
 
-/** Copies the session's findings draft to the owner's findings file, as the owner would. */
+/**
+ * Copies the session's findings draft to the owner's findings file, as the
+ * owner would.
+ */
 export const ownerFindings = (harness: Harness) =>
   Effect.gen(function* () {
     const draft = yield* draftPathOf(harness)
@@ -148,7 +154,9 @@ export const eventsWhere = <A extends ProjectEvent>(
   guard: (event: ProjectEvent) => event is A,
 ) => Effect.map(eventsOf(harness), (events) => Arr.filter(events, guard))
 
-/** `git count-objects -v` in the worktree: the object store's counts and sizes. */
+/**
+ * `git count-objects -v` in the worktree: the object store's counts and sizes.
+ */
 export const objectCounts = (harness: Harness) =>
   git(harness.worktree.path, "count-objects", "-v")
 

@@ -23,7 +23,10 @@ import {
   writeConfig,
 } from "./production-harness.ts"
 
-/** What the owner's checkout holds: its top-level names and git's status, ignored files included. */
+/**
+ * What the owner's checkout holds: its top-level names and git's status,
+ * ignored files included.
+ */
 const ownerFiles = (layout: Layout) =>
   Effect.map(
     git(layout.owner, "status", "--porcelain", "--ignored"),
@@ -33,7 +36,10 @@ const ownerFiles = (layout: Layout) =>
     }),
   )
 
-/** A layout `arrange` prepares, given as the configuration, refused before anything is made. */
+/**
+ * A layout `arrange` prepares, given as the configuration, refused before
+ * anything is made.
+ */
 const refusedLayout =
   (
     arrange: (layout: Layout) => {
@@ -194,12 +200,14 @@ describe("the layout in production", () => {
     endToEndMillis,
   )
   it.effect(
-    "a state directory linked into the existing worktree is refused, and status reports it",
+    "a state directory linked into the existing worktree is refused, and " +
+      "status reports it",
     stateUnderSupervisorAddedLater,
     endToEndMillis,
   )
   it.effect(
-    "a path with `.`, `..`, a doubled or a trailing slash is refused at decoding",
+    "a path with `.`, `..`, a doubled or a trailing slash is refused at " +
+      "decoding",
     unnormalizedRefused,
     endToEndMillis,
   )

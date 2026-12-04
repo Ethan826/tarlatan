@@ -18,11 +18,17 @@ import { emptyHome, git, gitWith, withRepo } from "../runtime/git-repo.ts"
 /** The production entry points over the test file's empty home. */
 export const { createWorktree, identifyWorktree } = worktreeProgram(emptyHome)
 
-/** The pre-B11b runner: git with the test process's whole environment and no overrides. */
+/**
+ * The pre-B11b runner: git with the test process's whole environment and no
+ * overrides.
+ */
 export const inheritedGit: RunGit = (cwd, args) =>
   startGit({ cwd, args, env: process.env })
 
-/** The request every hazard test makes: `<dir>/worktree` on `tarlatan/t` from the owner's HEAD. */
+/**
+ * The request every hazard test makes: `<dir>/worktree` on `tarlatan/t` from
+ * the owner's HEAD.
+ */
 export const request = (owner: string, dir: string) => ({
   ownerCheckout: owner,
   path: `${dir}/worktree`,
@@ -51,7 +57,10 @@ export const addWith = (run: RunGit) => (dir: string, owner: string) =>
  */
 export const createInherited = addWith(inheritedGit)
 
-/** The production entry points over the clean runner: create, then the startup check. */
+/**
+ * The production entry points over the clean runner: create, then the startup
+ * check.
+ */
 export const createAndIdentifyClean = (dir: string, owner: string) =>
   Effect.flatMap(createWorktree(request(owner, dir)), identifyWorktree)
 
@@ -68,7 +77,9 @@ export const markerScript = (path: string, marker: string, rest = "") => {
   return path
 }
 
-/** A planted hazard: prepares the owner repository and returns its marker path. */
+/**
+ * A planted hazard: prepares the owner repository and returns its marker path.
+ */
 export type Plant = (
   dir: string,
   owner: string,
@@ -80,7 +91,10 @@ export type Trigger = (
   owner: string,
 ) => Effect.Effect<unknown, unknown>
 
-/** What a scenario observed: the trigger's exit and whether the marker was written. */
+/**
+ * What a scenario observed: the trigger's exit and whether the marker was
+ * written.
+ */
 export interface Observed {
   readonly exit: Exit.Exit<unknown, unknown>
   readonly written: boolean
@@ -92,7 +106,10 @@ export type Scenario = (
   owner: string,
 ) => Effect.Effect<Observed, unknown>
 
-/** Plants, runs the trigger, and reports the trigger's exit and whether the marker was written. */
+/**
+ * Plants, runs the trigger, and reports the trigger's exit and whether the
+ * marker was written.
+ */
 export const afterTrigger =
   (plant: Plant, trigger: Trigger): Scenario =>
   (dir, owner) =>
@@ -119,7 +136,9 @@ export const detected = (scenario: Scenario) => () =>
 export const prevented = (scenario: Scenario) => () =>
   withRepo((dir, owner) => Effect.map(scenario(dir, owner), assertPrevented))
 
-/** Commits a file to `owner`, so a checkout of its HEAD has a file to smudge. */
+/**
+ * Commits a file to `owner`, so a checkout of its HEAD has a file to smudge.
+ */
 export const commitFile = (owner: string) =>
   Effect.gen(function* () {
     writeFileSync(`${owner}/a.txt`, "text\n")

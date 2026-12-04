@@ -136,7 +136,10 @@ const refusesUnsafeBesideMissing = (stateDir: string) =>
     expect(namesIn(ownerCodex)).toEqual(["auth.json"])
   })
 
-/** A home holding the forbidden entry `planted`, a directory or a file, is refused and the entry stays. */
+/**
+ * A home holding the forbidden entry `planted`, a directory or a file, is
+ * refused and the entry stays.
+ */
 const refusesPlanted =
   (planted: string, directory: boolean) => (stateDir: string) =>
     Effect.gen(function* () {
@@ -169,7 +172,8 @@ const refusesPlantedUserSkill = (stateDir: string) =>
 
 describe("preparedCodexHome", () => {
   it.effect(
-    "refuses a codex/ linked to the owner's ~/.codex, naming nothing in its target, and touches neither",
+    "refuses a codex/ linked to the owner's ~/.codex, naming nothing in " +
+      "its target, and touches neither",
     () => inStateDir(refusesLinkedCodex),
   )
   it.effect("refuses a linked home/ and looks for nothing in its target", () =>
@@ -184,7 +188,8 @@ describe("preparedCodexHome", () => {
     () => inStateDir(refusesOpenMode),
   )
   it.effect(
-    "refuses a subdirectory at 0700 with a special bit, whose permission bits alone read 0700",
+    "refuses a subdirectory at 0700 with a special bit, whose permission " +
+      "bits alone read 0700",
     () => inStateDir(refusesSpecialBit),
   )
   it.effect(

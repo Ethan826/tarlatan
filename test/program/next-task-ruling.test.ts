@@ -36,7 +36,10 @@ const summaryOf = (harness: Harness) =>
       Effect.fromOption(Option.liftPredicate(report, Schema.is(NextSummary))),
   )
 
-/** The verdict of the ruling's line, and whether it comes right after `task review`'s. */
+/**
+ * The verdict of the ruling's line, and whether it comes right after
+ * `task review`'s.
+ */
 const rulingLine = (summary: NextSummary) => {
   const judged = Arr.filter(summary.lines, Schema.is(JudgedCommand))
   const index = Arr.findFirstIndex(judged, (line) =>
@@ -111,8 +114,10 @@ const allowedAfterTaskReview =
         afterTaskReview: true,
       })
       expect(renderNext(summary)).toContain("\ntask review <task file>: ")
+      const reviewPattern = /\ntask review <task file>: [^\n]*/
+      const rulingPattern = /\ntask ruling add --task <task file>: allowed\n/
       expect(renderNext(summary)).toMatch(
-        /\ntask review <task file>: [^\n]*\ntask ruling add --task <task file>: allowed\n/,
+        new RegExp(reviewPattern.source + rulingPattern.source),
       )
       yield* jsonAdjacentWith(summary, new NextAllowed())
     })
@@ -157,7 +162,8 @@ describe("next and task ruling add", () => {
     withHarness({}, allowedAfterTaskReview(opened)),
   )
   it.effect(
-    "allows it with an unhealthy worktree, a mismatched pin and a hold that is not a restore",
+    "allows it with an unhealthy worktree, a mismatched pin and a hold " +
+      "that is not a restore",
     () =>
       withHarness(
         { worktreePasses: false, installed: "0.0.1 (Claude Code)" },

@@ -46,7 +46,8 @@ const refusesAndWritesNothing = (store: LedgerStore) =>
 const countsOtherProjectsGrants = (store: LedgerStore) =>
   Effect.gen(function* () {
     yield* seedReadings(store, 25)
-    // 25 + 15 = 40, then 25 + 15 + 15 = 55, then 70: three fit, the fourth does not.
+    // 25 + 15 = 40, then 25 + 15 + 15 = 55, then 70: three fit, the fourth does
+    // not.
     const results = yield* Effect.forEach([1, 2, 3, 4], (n) =>
       admit(store, request(n, n % 2 === 0 ? "beta" : "alpha"), context),
     )
@@ -145,7 +146,8 @@ describe("admission", () => {
     withLedger(grantCoversEveryPolicyWindow),
   )
   it.effect(
-    "writes a loosening spend-down's expiry so a clock set back cannot revive it",
+    "writes a loosening spend-down's expiry so a clock set back cannot " +
+      "revive it",
     () => withLedger(spendDownExpiryIsDurable),
   )
 })

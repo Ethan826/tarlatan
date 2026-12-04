@@ -32,7 +32,10 @@ import {
 const recorder = vi.hoisted(() => {
   /** The path of every recorded call, in the order made. */
   const store: { paths: ReadonlyArray<string> } = { paths: [] }
-  /** `module` with each of `names` it has behind a recorder of its first argument, built with Effect's modules `effect`. */
+  /**
+   * `module` with each of `names` it has behind a recorder of its first
+   * argument, built with Effect's modules `effect`.
+   */
   const wrapped = (
     effect: typeof EffectModules,
     module: Record<string, unknown>,
@@ -43,7 +46,10 @@ const recorder = vi.hoisted(() => {
     const note = (path: string) => {
       store.paths = Arr.append(store.paths, path)
     }
-    /** `original` behind a recorder of its first argument when that is a path string; anything else as it is. */
+    /**
+     * `original` behind a recorder of its first argument when that is a path
+     * string; anything else as it is.
+     */
     const recorded = (original: unknown): unknown =>
       Predicate.isFunction(original)
         ? (...args: Array<unknown>): unknown => {
@@ -118,7 +124,10 @@ const forgotten = () => {
 const openedInHome = (paths: CodexHomePaths) =>
   Arr.filter(recorder.store.paths, String.startsWith(`${paths.root}/`))
 
-/** Status's judgment and review's preparation of the home at `paths`, with the login at `mode`, open nothing in it. */
+/**
+ * Status's judgment and review's preparation of the home at `paths`, with the
+ * login at `mode`, open nothing in it.
+ */
 const opensNothing = (mode: number) => (stateDir: string) =>
   Effect.gen(function* () {
     const paths = plantedCodexLogin(stateDir)
@@ -136,7 +145,8 @@ const opensNothing = (mode: number) => (stateDir: string) =>
 
 describe("the reviewer's login", () => {
   it.effect(
-    "is seen by status and review without being opened, readable or not, and a control read is recorded",
+    "is seen by status and review without being opened, readable or not, " +
+      "and a control read is recorded",
     () =>
       Effect.andThen(
         inStateDir(opensNothing(privateMode)),

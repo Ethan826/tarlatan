@@ -28,7 +28,10 @@ import {
 /** The binding file of `layout`'s state directory. */
 const bindingOf = (layout: Layout) => `${layout.state}/target-binding.json`
 
-/** Where a changed configuration puts the ledger, and the top directory it would create. */
+/**
+ * Where a changed configuration puts the ledger, and the top directory it would
+ * create.
+ */
 interface ChangedLedger {
   readonly ledgerDir: (layout: Layout) => string
   readonly created: (layout: Layout) => string
@@ -110,7 +113,10 @@ const exitLeavesConfiguredLedger = (change: ChangedLedger) => () =>
     }),
   )
 
-/** Rewrites the recorded binding so its ledger path is the bare file name `usage.sqlite`. */
+/**
+ * Rewrites the recorded binding so its ledger path is the bare file name
+ * `usage.sqlite`.
+ */
 const relativeLedgerRecorded = (layout: Layout) => {
   const recorded = readFileSync(bindingOf(layout), "utf8")
   const relative = String.replace(
@@ -147,7 +153,9 @@ const relativeLedgerRefusedByStatus = () =>
         {
           _tag: "TargetBindingUnreadable",
           binding: bindingOf(layout),
-          reason: `the ledger path ${JSON.stringify("usage.sqlite")} is not absolute`,
+          reason:
+            `the ledger path ${JSON.stringify("usage.sqlite")} is not ` +
+            `absolute`,
         },
       ])
       expect(shown.inForce).toEqual({ _tag: "NoTargetInForce" })
@@ -168,47 +176,59 @@ const relativeLedgerRefusedByClose = () =>
     }),
   )
 
-/** A session command and the owner's finished close, both built by production. */
+/**
+ * A session command and the owner's finished close, both built by production.
+ */
 const sessionCommand = ["worktree", "create"]
 const ownerClose = ["session", "close", "--finished", "--attest"]
 
-describe("a recorded binding before the store directories in production", () => {
-  it.effect(
-    "a session command with a changed ledger refuses the mismatch and creates nothing",
-    mismatchFirst(sessionCommand, parentPresent),
-    endToEndMillis,
-  )
-  it.effect(
-    "a session command with a changed ledger whose parent is missing refuses the mismatch",
-    mismatchFirst(sessionCommand, parentMissing),
-    endToEndMillis,
-  )
-  it.effect(
-    "an owner close with a changed ledger refuses the mismatch and creates nothing",
-    mismatchFirst(ownerClose, parentPresent),
-    endToEndMillis,
-  )
-  it.effect(
-    "an owner close with a changed ledger whose parent is missing refuses the mismatch",
-    mismatchFirst(ownerClose, parentMissing),
-    endToEndMillis,
-  )
-  it.effect(
-    "a session command with a changed ledger the layout refuses still reports the mismatch",
-    mismatchBeforeLayout,
-    endToEndMillis,
-  )
-  it.effect(
-    "an abandoned close stays reachable under a changed ledgerDir and creates nothing there",
-    exitLeavesConfiguredLedger(parentPresent),
-    endToEndMillis,
-  )
-  it.effect(
-    "an abandoned close stays reachable under a changed ledgerDir with a missing parent and creates nothing there",
-    exitLeavesConfiguredLedger(parentMissing),
-    endToEndMillis,
-  )
-})
+describe(
+  "a recorded binding before the store " + "directories in production",
+  () => {
+    it.effect(
+      "a session command with a changed ledger refuses the mismatch and " +
+        "creates nothing",
+      mismatchFirst(sessionCommand, parentPresent),
+      endToEndMillis,
+    )
+    it.effect(
+      "a session command with a changed ledger whose parent is missing " +
+        "refuses the mismatch",
+      mismatchFirst(sessionCommand, parentMissing),
+      endToEndMillis,
+    )
+    it.effect(
+      "an owner close with a changed ledger refuses the mismatch and creates " +
+        "nothing",
+      mismatchFirst(ownerClose, parentPresent),
+      endToEndMillis,
+    )
+    it.effect(
+      "an owner close with a changed ledger whose parent is missing refuses " +
+        "the mismatch",
+      mismatchFirst(ownerClose, parentMissing),
+      endToEndMillis,
+    )
+    it.effect(
+      "a session command with a changed ledger the layout refuses still " +
+        "reports the mismatch",
+      mismatchBeforeLayout,
+      endToEndMillis,
+    )
+    it.effect(
+      "an abandoned close stays reachable under a changed ledgerDir and " +
+        "creates nothing there",
+      exitLeavesConfiguredLedger(parentPresent),
+      endToEndMillis,
+    )
+    it.effect(
+      "an abandoned close stays reachable under a changed ledgerDir with a " +
+        "missing parent and creates nothing there",
+      exitLeavesConfiguredLedger(parentMissing),
+      endToEndMillis,
+    )
+  },
+)
 
 describe("a recorded binding with a relative ledger path in production", () => {
   it.effect(

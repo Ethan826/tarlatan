@@ -21,7 +21,10 @@ const waitBoundSeconds = 15
 /** The poll interval of the bounded waits, in milliseconds. */
 const pollMillis = 50
 
-/** How long to wait after the launch is seen, so batch L is recorded, in milliseconds. */
+/**
+ * How long to wait after the launch is seen, so batch L is recorded, in
+ * milliseconds.
+ */
 const settleMillis = 500
 
 /** Fails until `check` holds; retried every poll interval, bounded. */
@@ -54,7 +57,9 @@ export const interruptedAttempt = (layout: Layout) =>
   Effect.gen(function* () {
     yield* openedSession(layout)
     const env = {
-      FAKE_EDIT: `sleep ${String(implementerSeconds)}; echo done > ${layout.record}/implementer-done`,
+      FAKE_EDIT:
+        `sleep ${String(implementerSeconds)}; echo done > ` +
+        `${layout.record}/implementer-done`,
     }
     const command = yield* Effect.forkChild(
       cli(layout, ["implement", "--waive"], { env }),
@@ -69,10 +74,16 @@ export const interruptedAttempt = (layout: Layout) =>
     return decoded.report.incomplete[0]
   })
 
-/** What the fake implementer prints once its edit has run: the recorded successful run. */
+/**
+ * What the fake implementer prints once its edit has run: the recorded
+ * successful run.
+ */
 const implementerOutput = `${claudeSuccess.lines.join("\n")}\n`
 
-/** Whether every raw output file still streaming in the state directory holds the implementer's whole output. */
+/**
+ * Whether every raw output file still streaming in the state directory holds
+ * the implementer's whole output.
+ */
 const outputWritten = (layout: Layout) => {
   const streaming = readdirSync(layout.state).filter((name) =>
     name.endsWith(".streaming"),

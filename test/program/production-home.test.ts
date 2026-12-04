@@ -117,7 +117,10 @@ const emptyPrivateHomeKept = () =>
     }),
   )
 
-/** Prepares `git-home` with `prepare`, then expects `worktree create` refused with nothing created. */
+/**
+ * Prepares `git-home` with `prepare`, then expects `worktree create` refused
+ * with nothing created.
+ */
 const homeRefused = (prepare: (layout: Layout) => void) => () =>
   withLayout((layout) =>
     Effect.gen(function* () {
@@ -169,7 +172,8 @@ const openHomeLeftAlone = () =>
 
 describe("git's HOME in production", () => {
   it.effect(
-    "a planted HOME attributes file with a marker filter: every command refused, nothing runs",
+    "a planted HOME attributes file with a marker filter: every command " +
+      "refused, nothing runs",
     plantedHomeRefused,
     endToEndMillis,
   )

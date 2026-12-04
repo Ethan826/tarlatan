@@ -34,7 +34,10 @@ export const standInLogin = "{}\n"
 /** The permission bits of st_mode. */
 const permissionBits = 0o777
 
-/** The mode bits of st_mode, the set-user-id, set-group-id and sticky bits included. */
+/**
+ * The mode bits of st_mode, the set-user-id, set-group-id and sticky bits
+ * included.
+ */
 const modeBits = 0o7777
 
 /** The radix a reason gives a mode in. */
@@ -47,9 +50,14 @@ export const octal = 8
  * quoting (dogfood-9b finding F1).
  */
 export const expectedLoginLine = (paths: CodexHomePaths): string =>
-  `HOME=${shellWord(paths.home)} CODEX_HOME=${shellWord(paths.codexHome)} codex -c cli_auth_credentials_store=file login`
+  `HOME=${shellWord(paths.home)} ` +
+  `CODEX_HOME=${shellWord(paths.codexHome)} codex -c ` +
+  `cli_auth_credentials_store=file login`
 
-/** Makes the Codex home under `stateDir`, without a login file, and returns its paths. */
+/**
+ * Makes the Codex home under `stateDir`, without a login file, and returns its
+ * paths.
+ */
 export const plantedCodexHome = (stateDir: string): CodexHomePaths => {
   const paths = codexHomePaths(stateDir)
   for (const directory of [paths.root, paths.home, paths.codexHome]) {
@@ -59,7 +67,10 @@ export const plantedCodexHome = (stateDir: string): CodexHomePaths => {
   return paths
 }
 
-/** Makes the Codex home under `stateDir` with a stand-in login file, and returns its paths. */
+/**
+ * Makes the Codex home under `stateDir` with a stand-in login file, and returns
+ * its paths.
+ */
 export const plantedCodexLogin = (stateDir: string): CodexHomePaths => {
   const paths = plantedCodexHome(stateDir)
   writeFileSync(paths.login, standInLogin)
@@ -84,10 +95,15 @@ export const removed = (path: string) => {
   rmSync(path, { recursive: true, force: true })
 }
 
-/** The permission bits of the entry at `path`, read without following a link. */
+/**
+ * The permission bits of the entry at `path`, read without following a link.
+ */
 export const modeOf = (path: string) => lstatSync(path).mode & permissionBits
 
-/** All mode bits of the entry at `path`, special bits included, read without following a link. */
+/**
+ * All mode bits of the entry at `path`, special bits included, read without
+ * following a link.
+ */
 export const fullModeOf = (path: string) => lstatSync(path).mode & modeBits
 
 /**
@@ -104,7 +120,10 @@ export const linkReasons = (label: string, path: string) => [
 export const namesIn = (path: string) =>
   Arr.sort(readdirSync(path), Order.String)
 
-/** The reasons of a refused home, or a marker no test expects when the failure is another. */
+/**
+ * The reasons of a refused home, or a marker no test expects when the failure
+ * is another.
+ */
 export const refusalOf = (paths: CodexHomePaths) =>
   Effect.map(Effect.flip(preparedCodexHome(paths)), (failure) =>
     Schema.is(CodexHomeRefused)(failure)
@@ -128,6 +147,9 @@ export const privateDirectory = (path: string) => {
   chmodSync(path, privateMode)
 }
 
-/** Whether no reason names a forbidden entry, which only a link's target holds in these tests. */
+/**
+ * Whether no reason names a forbidden entry, which only a link's target holds
+ * in these tests.
+ */
 export const namesNoPlanted = (reasons: ReadonlyArray<string>) =>
   !Arr.some(reasons, String.startsWith("holds "))

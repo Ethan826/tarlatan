@@ -25,18 +25,27 @@ const minuteMicros = 60_000_000
 /** The wall-clock time every request and reading uses, in milliseconds. */
 export const now = 1_000_000
 const nowMono = { bootId: boot, micros: 30 * minuteMicros }
-/** The admission context: the default policy, owner-only retirement and fallback allocations. */
+/**
+ * The admission context: the default policy, owner-only retirement and fallback
+ * allocations.
+ */
 export const context = {
   policy: defaultPolicy,
   retirement: ownerOnly,
   allocations: allocationsInFallback,
 }
-/** The estimate every request carries: 15 points in each of the five-hour and weekly windows. */
+/**
+ * The estimate every request carries: 15 points in each of the five-hour and
+ * weekly windows.
+ */
 export const estimate = [
   { window: Windows.FiveHour, points: 15 },
   { window: Windows.Weekly, points: 15 },
 ]
-/** A Claude request numbered `n` (`op-n`, `g-n`), with an optional waiver armed for `waiverProvider`. */
+/**
+ * A Claude request numbered `n` (`op-n`, `g-n`), with an optional waiver armed
+ * for `waiverProvider`.
+ */
 export const request = (
   n: number,
   project = "alpha",
@@ -54,7 +63,10 @@ export const request = (
     ? Option.some({ waiverId: WaiverId.make("w-1"), provider: waiverProvider })
     : Option.none(),
 })
-/** A Claude usage reading of `usedPercent` in `window`, observed at `now` (a minute early by the monotonic clock). */
+/**
+ * A Claude usage reading of `usedPercent` in `window`, observed at `now` (a
+ * minute early by the monotonic clock).
+ */
 export const readingRow = (
   window: (typeof Windows)[keyof typeof Windows],
   usedPercent: number,
@@ -74,7 +86,10 @@ export const removeDir = (dir: string) =>
   Effect.sync(() => {
     rmSync(dir, { recursive: true, force: true })
   })
-/** Runs `use` against a fresh ledger file in a temporary directory, removed afterward. */
+/**
+ * Runs `use` against a fresh ledger file in a temporary directory, removed
+ * afterward.
+ */
 export const withLedger = <A, E>(
   use: (store: LedgerStore, path: string) => Effect.Effect<A, E, Scope.Scope>,
 ) => {
@@ -92,7 +107,10 @@ export const rowsOf = (store: LedgerStore) =>
   store.transact((tx) =>
     Effect.map(tx.read, (s) => Arr.map(s.entries, (e) => e.row)),
   )
-/** Appends readings of `fiveHour` percent in the five-hour window and 0 in the weekly one. */
+/**
+ * Appends readings of `fiveHour` percent in the five-hour window and 0 in the
+ * weekly one.
+ */
 export const seedReadings = (store: LedgerStore, fiveHour: number) =>
   store.transact((tx) =>
     tx.append([

@@ -19,7 +19,10 @@ import {
   withLayout,
 } from "./production-harness.ts"
 
-/** The part of the printed status this test reads: the open session's back-up targets. */
+/**
+ * The part of the printed status this test reads: the open session's back-up
+ * targets.
+ */
 const Shown = Schema.Struct({
   report: Schema.Struct({
     state: Schema.Struct({
@@ -34,10 +37,15 @@ const printedBackedUp = (out: ReadonlyArray<string>) =>
     Arr.join(out, "\n"),
   )
 
-/** The directory the restore cannot empty while its mode leaves no write permission. */
+/**
+ * The directory the restore cannot empty while its mode leaves no write
+ * permission.
+ */
 const lockedOf = (layout: Layout) => `${layout.supervisor}/ro`
 
-/** The modes of the locked directory: read and search only, and the usual one. */
+/**
+ * The modes of the locked directory: read and search only, and the usual one.
+ */
 const readOnlyMode = 0o555
 const writableMode = 0o755
 
@@ -75,7 +83,10 @@ const backUpRestores = (layout: Layout) =>
     expect(existsSync(`${lockedOf(layout)}/new.txt`)).toBe(false)
   })
 
-/** Runs the test, then makes the locked directory writable again so the layout can be removed. */
+/**
+ * Runs the test, then makes the locked directory writable again so the layout
+ * can be removed.
+ */
 const backUpThroughTheCli = () =>
   withLayout((layout) =>
     Effect.ensuring(
@@ -89,7 +100,8 @@ const backUpThroughTheCli = () =>
 
 describe("back-up in production", () => {
   it.live(
-    "prints the targets in status, holds on an unremovable path with exit 1, then restores the open tree and exits 0",
+    "prints the targets in status, holds on an unremovable path with exit " +
+      "1, then restores the open tree and exits 0",
     backUpThroughTheCli,
     endToEndMillis,
   )

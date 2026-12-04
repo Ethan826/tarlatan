@@ -13,7 +13,9 @@ import {
 import { git } from "../runtime/git-repo.ts"
 import { commitFile, markerScript } from "./git-hazard-fixtures.ts"
 
-/** Commits `content` as `path` (relative to the owner's top level) to `owner`. */
+/**
+ * Commits `content` as `path` (relative to the owner's top level) to `owner`.
+ */
 export const commitAttributes = (
   owner: string,
   path: string,

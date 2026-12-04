@@ -64,7 +64,9 @@ const createsMissingSubdirectory = (stateDir: string) =>
     expect(readFileSync(paths.login, "utf8")).toBe(standInLogin)
   })
 
-/** Codex's own files, from the research note's probe of a fresh `CODEX_HOME`. */
+/**
+ * Codex's own files, from the research note's probe of a fresh `CODEX_HOME`.
+ */
 const codexOwnFiles = [
   "installation_id",
   "state.sqlite",
@@ -91,7 +93,10 @@ const allowsCodexOwnFiles = (stateDir: string) =>
     yield* preparedCodexHome(paths)
   })
 
-/** The message `mkdir` fails with on a read-only file system, worded as Node words it. */
+/**
+ * The message `mkdir` fails with on a read-only file system, worded as Node
+ * words it.
+ */
 const readOnlyMessage = (path: string) =>
   `EROFS: read-only file system, mkdir '${path}'`
 
@@ -106,7 +111,10 @@ const readOnlyAt =
       ? Effect.fail(new HomeUnreadable({ reason: readOnlyMessage(path) }))
       : createHome(path)
 
-/** The reasons of a refused home prepared with `makeDirectory`, or a marker no test expects. */
+/**
+ * The reasons of a refused home prepared with `makeDirectory`, or a marker no
+ * test expects.
+ */
 const refusalWith = (makeDirectory: MakeDirectory, paths: CodexHomePaths) =>
   Effect.map(
     Effect.flip(preparedCodexHomeWith(makeDirectory)(paths)),
@@ -139,7 +147,8 @@ const namesFailedRoot = (stateDir: string) =>
 
 describe("preparedCodexHome", () => {
   it.effect(
-    "creates codex-home, home/ and codex/, each 0700, when nothing is there, then asks for the login",
+    "creates codex-home, home/ and codex/, each 0700, when nothing is " +
+      "there, then asks for the login",
     () => inStateDir(createsWhenAbsent),
   )
   it.effect(

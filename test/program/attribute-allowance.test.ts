@@ -41,7 +41,9 @@ import {
 /** Waxwing's one content line. */
 const waxwingLine = "*.wxw linguist-language=Rust"
 
-/** Waxwing's root `.gitattributes`, byte for byte (blob {@link waxwingBlob}). */
+/**
+ * Waxwing's root `.gitattributes`, byte for byte (blob {@link waxwingBlob}).
+ */
 const waxwingFile =
   "# Approximate highlighting on GitHub until Waxwing has its own grammar\n" +
   "# (IDE001); Rust colours keywords, literals and numbers reasonably.\n" +
@@ -158,7 +160,10 @@ describe("Waxwing's root .gitattributes", () => {
 /** A near miss of Waxwing's line that declares the marker filter. */
 const nearMiss = `${waxwingLine} filter=mark`
 
-/** Plants the marker filter, a `.wxw` file and Waxwing's file with `nearMiss` as its line 3; returns the marker. */
+/**
+ * Plants the marker filter, a `.wxw` file and Waxwing's file with `nearMiss` as
+ * its line 3; returns the marker.
+ */
 const plantNearMiss = (dir: string, owner: string) =>
   Effect.gen(function* () {
     const marker = yield* plantMarkerFilter(dir, owner)

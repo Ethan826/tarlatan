@@ -36,13 +36,18 @@ import { shellArguments } from "./shell-arguments.ts"
 /** A finding id holding a line feed. */
 const brokenId = "F1\n"
 
-/** The literal text `brokenId` prints as: a backslash, `u` and the code point in braces. */
+/**
+ * The literal text `brokenId` prints as: a backslash, `u` and the code point in
+ * braces.
+ */
 const escapedLookalikeId = "F1\\u{a}"
 
 /** A finding id holding shell quotes, which a shell reads as `plainId`. */
 const quotedId = 'F"2"'
 
-/** A finding id holding a lone surrogate, which UTF-8 output writes as U+FFFD. */
+/**
+ * A finding id holding a lone surrogate, which UTF-8 output writes as U+FFFD.
+ */
 const surrogateId = "F\u{d800}"
 
 /** A finding id holding U+FFFD itself. */
@@ -77,7 +82,10 @@ const findingsReview = codexReview(
 /** What starts an `overrule` line of the text. */
 const overruleWord = "overrule "
 
-/** The `overrule` arguments `text` offers: the word of each `overrule` line that is not the unprintable mark. */
+/**
+ * The `overrule` arguments `text` offers: the word of each `overrule` line that
+ * is not the unprintable mark.
+ */
 const offeredArguments = (text: string): ReadonlyArray<string> =>
   Arr.map(
     Arr.filter(
@@ -89,7 +97,10 @@ const offeredArguments = (text: string): ReadonlyArray<string> =>
     (line) => line.slice(overruleWord.length, line.lastIndexOf(": ")),
   )
 
-/** `overrule <words> --note <note>` through the CLI's parser, as the owner's shell hands it the words. */
+/**
+ * `overrule <words> --note <note>` through the CLI's parser, as the owner's
+ * shell hands it the words.
+ */
 const parsedOverrule = (words: ReadonlyArray<string>) =>
   Effect.flatMap(
     Effect.fromResult(
@@ -172,7 +183,8 @@ const onlyPlainIdOffered = (harness: Harness) =>
 
 describe("next with finding ids outside the copyable alphabet", () => {
   it.effect(
-    "offers only the plain id as an overrule argument, and the shell and parser select only it",
+    "offers only the plain id as an overrule argument, and the shell and " +
+      "parser select only it",
     () => withHarness({ repository: true }, onlyPlainIdOffered),
     repositoryHarnessMillis,
   )

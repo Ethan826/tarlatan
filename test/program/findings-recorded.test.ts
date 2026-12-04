@@ -1,10 +1,10 @@
-// A usable review's findings in the log (v0.2.0, dogfood-6; design
-// "Commands and events"): batch F of a review whose outcome is usable
-// holds `FindingsRecorded` before the review's rollout event (dogfood-9)
-// and the end tree's `SnapshotKept` (dogfood-8), holding the decoded findings in the
-// reviewer's order. A crashed or unclassified review records none, even
-// when its final message holds a valid, non-empty findings block, and so
-// does a review whose block repeats an id. An implement records none.
+// A usable review's findings in the log (v0.2.0, dogfood-6; design "Commands
+// and events"): batch F of a review whose outcome is usable holds
+// `FindingsRecorded` before the review's rollout event (dogfood-9) and the end
+// tree's `SnapshotKept` (dogfood-8), holding the decoded findings in the
+// reviewer's order. A crashed or unclassified review records none, even when
+// its final message holds a valid, non-empty findings block, and so does a
+// review whose block repeats an id. An implement records none.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option, Schema } from "effect"
 import { FindingsRecorded, type ProjectEvent } from "../../src/domain/events.ts"
@@ -39,7 +39,10 @@ import {
 } from "./session-harness.ts"
 import { opened } from "./session-steps.ts"
 
-/** The two findings of the two-findings review's final message, decoded, in its order: F2, then F1. */
+/**
+ * The two findings of the two-findings review's final message, decoded, in its
+ * order: F2, then F1.
+ */
 const twoFindings = [
   {
     id: "F2",
@@ -55,7 +58,10 @@ const twoFindings = [
   },
 ]
 
-/** Expects the log to end with events tagged `tags`, in order: the end of the batch the last command wrote. */
+/**
+ * Expects the log to end with events tagged `tags`, in order: the end of the
+ * batch the last command wrote.
+ */
 const expectEndsWith = (
   events: ReadonlyArray<ProjectEvent>,
   ...tags: ReadonlyArray<string>
@@ -71,13 +77,17 @@ const recordedFindings = (harness: Harness) =>
     Arr.filter(events, Schema.is(FindingsRecorded)),
   )
 
-/** A review with the two-findings message whose leader was ended by a signal. */
+/**
+ * A review with the two-findings message whose leader was ended by a signal.
+ */
 const crashedWithFindings: ClientScript = {
   ...codexReviewTwoFindings,
   exit: killedBy("SIGTERM"),
 }
 
-/** A review with the two-findings message whose leader exited 1: unclassified. */
+/**
+ * A review with the two-findings message whose leader exited 1: unclassified.
+ */
 const failedWithFindings: ClientScript = {
   ...codexReviewTwoFindings,
   exit: exitedWith(1),
@@ -206,7 +216,8 @@ const implementRecordsNone = (harness: Harness) =>
 
 describe("FindingsRecorded in batch F", () => {
   it.effect(
-    "records a ChangesRequested review's findings in order, after Finished and ReportRecorded",
+    "records a ChangesRequested review's findings in order, after Finished " +
+      "and ReportRecorded",
     () => withHarness({ repository: true }, changesRequestedRecorded),
     repositoryHarnessMillis,
   )
@@ -216,17 +227,20 @@ describe("FindingsRecorded in batch F", () => {
     repositoryHarnessMillis,
   )
   it.effect(
-    "records none for a crashed review whose final message holds valid findings",
+    "records none for a crashed review whose final message holds valid " +
+      "findings",
     () => withHarness({ repository: true }, crashedRecordsNone),
     repositoryHarnessMillis,
   )
   it.effect(
-    "records none for an unclassified review whose final message holds valid findings",
+    "records none for an unclassified review whose final message holds " +
+      "valid findings",
     () => withHarness({ repository: true }, unclassifiedRecordsNone),
     repositoryHarnessMillis,
   )
   it.effect(
-    "records none, and the review is Unclassified, when the findings block repeats an id",
+    "records none, and the review is Unclassified, when the findings block " +
+      "repeats an id",
     () => withHarness({ repository: true }, repeatedIdRecordsNone),
     repositoryHarnessMillis,
   )

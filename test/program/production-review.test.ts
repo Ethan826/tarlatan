@@ -45,7 +45,10 @@ const permissionBits = 0o777
 /** Owner read, write and search only. */
 const privateMode = 0o700
 
-/** Tarlatan's environment in these tests adds Codex's and the OpenAI client's variables. */
+/**
+ * Tarlatan's environment in these tests adds Codex's and the OpenAI client's
+ * variables.
+ */
 const leakingEnvironment = {
   CODEX_HOME: "/home/owner/.codex",
   CODEX_API_KEY: "k",
@@ -109,10 +112,16 @@ const reviewsControlled = () =>
 const isLastMessageFlag = (element: string) =>
   element === "--output-last-message"
 
-/** The POSIX temporary directory, whose canonical path needs no shell quoting or JSON escape. */
+/**
+ * The POSIX temporary directory, whose canonical path needs no shell quoting or
+ * JSON escape.
+ */
 const posixTemporary = "/tmp"
 
-/** Whether `path` is one shell word as it is, so the login line writes it bare and JSON leaves it alone. */
+/**
+ * Whether `path` is one shell word as it is, so the login line writes it bare
+ * and JSON leaves it alone.
+ */
 const isPlain = (path: string) => shellWord(path) === path
 
 /**
@@ -126,7 +135,10 @@ const plainParent = () => {
   return isPlain(preferred) ? preferred : realpathSync(posixTemporary)
 }
 
-/** Runs `use` with a fresh, empty state directory under a plain parent, removed afterwards. */
+/**
+ * Runs `use` with a fresh, empty state directory under a plain parent, removed
+ * afterwards.
+ */
 const inPlainStateDir = <A, E>(
   use: (stateDir: string) => Effect.Effect<A, E>,
 ) =>
@@ -141,7 +153,9 @@ const inPlainStateDir = <A, E>(
       }),
   )
 
-/** `layout` with its configuration pointed at `stateDir` as the state directory. */
+/**
+ * `layout` with its configuration pointed at `stateDir` as the state directory.
+ */
 const withStateDir = (layout: Layout, stateDir: string): Layout => {
   const moved: Layout = { ...layout, state: stateDir }
   writeConfig(moved, configOf(moved))
@@ -167,7 +181,8 @@ const missingHomeMadeAndLoginAsked = () =>
         expect(failureTag(run)).toBe("CodexLoginMissing")
         expect(rawError).toContain("cli_auth_credentials_store")
         expect(rawError).toContain(
-          `HOME=${paths.home} CODEX_HOME=${paths.codexHome} codex -c cli_auth_credentials_store=file login`,
+          `HOME=${paths.home} CODEX_HOME=${paths.codexHome} codex -c ` +
+            `cli_auth_credentials_store=file login`,
         )
         expect(rawError).toContain(JSON.stringify(expectedLoginLine(paths)))
         expect(recorded(layout, "codex-launches")).toBeUndefined()
@@ -178,12 +193,15 @@ const missingHomeMadeAndLoginAsked = () =>
     ),
   )
 
-/** The permission bits of the entry at `path`, read without following a link. */
+/**
+ * The permission bits of the entry at `path`, read without following a link.
+ */
 const modeOf = (path: string) => lstatSync(path).mode & permissionBits
 
 describe("review through the CLI (dogfood-9)", () => {
   it.effect(
-    "launches codex with ruling 2's argv and the reviewer's environment, and records its rollout",
+    "launches codex with ruling 2's argv and the reviewer's environment, " +
+      "and records its rollout",
     reviewsControlled,
     endToEndMillis,
   )

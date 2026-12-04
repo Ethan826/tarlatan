@@ -1,0 +1,195 @@
+// The handoff commands' refusals (plan "Slice A2", handoff-refusals;
+// "Commands and their prerequisites"): each refusal appends nothing.
+// Here: a second review, a review after a clean one, a correction before
+// a review or a third one, the states after a reject and an unusable
+// implementation or review, and a leader that exits while its child
+// writes.
+import { describe, expect, it } from "@effect/vitest"
+import { Effect } from "effect"
+import { writeFileSync } from "node:fs"
+import { CloseKinds } from "../../src/domain/session.ts"
+import { correct } from "../../src/program/correct.ts"
+import { closeSession } from "../../src/program/session.ts"
+import { claudeCrash } from "../fixtures/clients/claude-crash.ts"
+import { claudeSuccess } from "../fixtures/clients/claude-success.ts"
+import {
+  claudeLingeringChild,
+  lingeringFile,
+} from "../fixtures/clients/claude-lingering-child.ts"
+import { codexReviewClean } from "../fixtures/clients/codex-review-clean.ts"
+import * as malformed from "../fixtures/clients/codex-review-malformed.ts"
+import { git } from "../runtime/git-repo.ts"
+import {
+  attestedClose,
+  attestedCorrect,
+  attestedReview,
+  unattestedReview,
+} from "./handoff-commands.ts"
+import {
+  afterClean,
+  afterFindings,
+  afterImplement,
+  corrected,
+  implemented,
+  rejected,
+  reviewed,
+  stagesNothing,
+} from "./handoff-steps.ts"
+import {
+  type Harness,
+  repositoryHarnessMillis,
+  withHarness,
+} from "./session-harness.ts"
+import { opened, refusedFor } from "./session-steps.ts"
+
+const reviewTwice = (harness: Harness) =>
+  Effect.gen(function* () {
+    yield* afterFindings(harness)
+    yield* refusedFor(harness, attestedReview(harness), ["WrongState"])
+  })
+
+const reviewAfterClean = (harness: Harness) =>
+  Effect.gen(function* () {
+    yield* afterClean(harness)
+    yield* refusedFor(harness, attestedReview(harness), ["WrongState"])
+  })
+
+const correctBeforeReview = (harness: Harness) =>
+  Effect.gen(function* () {
+    yield* afterImplement(harness)
+    writeFileSync(`${harness.dir}/owner-findings.md`, "# Findings\n")
+    const early = correct(harness.context, {
+      findingsFile: `${harness.dir}/owner-findings.md`,
+      waive: false,
+      attest: true,
+    })
+    yield* stagesNothing(harness, early)
+    yield* refusedFor(harness, early, ["WrongState", "SnapshotRefused"])
+  })
+
+const thirdCorrection = (harness: Harness) =>
+  Effect.gen(function* () {
+    yield* afterFindings(harness)
+    yield* corrected(harness)
+    yield* reviewed(harness)
+    yield* corrected(harness)
+    yield* reviewed(harness)
+    yield* refusedFor(harness, attestedCorrect(harness), [
+      "CorrectionsExhausted",
+    ])
+    expect(harness.client.launches).toHaveLength(6)
+  })
+
+const afterReject = (harness: Harness) =>
+  Effect.gen(function* () {
+    yield* opened(harness)
+    yield* implemented(harness, claudeSuccess)
+    yield* rejected(harness)
+    yield* refusedFor(harness, attestedReview(harness), ["WrongState"])
+    yield* refusedFor(harness, rejected(harness), ["WrongState"])
+    yield* refusedFor(harness, attestedClose(harness), [
+      "WrongState",
+      "SnapshotRefused",
+    ])
+    yield* refusedFor(
+      harness,
+      closeSession(harness.context, { how: CloseKinds.Interrupted, note: "" }),
+      ["WrongState"],
+    )
+    yield* closeSession(harness.context, {
+      how: CloseKinds.Abandoned,
+      note: "",
+    })
+    expect(harness.client.launches).toHaveLength(1)
+    expect(harness.gitCalls).toEqual([])
+  })
+
+const unusableImplement = (harness: Harness) =>
+  Effect.gen(function* () {
+    yield* opened(harness)
+    yield* implemented(harness, claudeCrash)
+    yield* refusedFor(harness, attestedReview(harness), ["WrongState"])
+    yield* refusedFor(harness, rejected(harness), ["WrongState"])
+    yield* closeSession(harness.context, {
+      how: CloseKinds.Abandoned,
+      note: "",
+    })
+    expect(harness.gitCalls).toEqual([])
+  })
+
+const unusableReview = (harness: Harness) =>
+  Effect.gen(function* () {
+    yield* afterImplement(harness)
+    yield* reviewed(harness, malformed.codexReviewMalformed)
+    writeFileSync(`${harness.dir}/owner-findings.md`, "# Findings\n")
+    const correction = correct(harness.context, {
+      findingsFile: `${harness.dir}/owner-findings.md`,
+      waive: false,
+      attest: true,
+    })
+    yield* refusedFor(harness, correction, ["WrongState"])
+    yield* refusedFor(harness, attestedClose(harness), ["WrongState"])
+    yield* refusedFor(harness, attestedReview(harness), ["WrongState"])
+    yield* refusedFor(harness, rejected(harness), ["WrongState"])
+    yield* closeSession(harness.context, {
+      how: CloseKinds.Abandoned,
+      note: "",
+    })
+    expect(harness.client.launches).toHaveLength(2)
+  })
+
+const lingeringChild = (harness: Harness) =>
+  Effect.gen(function* () {
+    const lingering = claudeLingeringChild()
+    yield* opened(harness)
+    yield* implemented(harness, lingering.script)
+    yield* stagesNothing(harness, unattestedReview(harness))
+    yield* refusedFor(harness, unattestedReview(harness), ["NotAttested"])
+    yield* lingering.ended
+    expect(
+      yield* git(harness.worktree.path, "status", "--porcelain"),
+    ).toContain(lingeringFile)
+    harness.client.enqueue(codexReviewClean)
+    yield* attestedReview(harness)
+    expect(harness.client.launches).toHaveLength(2)
+  })
+
+describe("handoff refusals", () => {
+  it.effect(
+    "review twice is refused",
+    () => withHarness({ repository: true }, reviewTwice),
+    repositoryHarnessMillis,
+  )
+  it.effect(
+    "review after a clean review is refused",
+    () => withHarness({ repository: true }, reviewAfterClean),
+    repositoryHarnessMillis,
+  )
+  it.effect(
+    "correct before a review is refused before any git command",
+    () => withHarness({ repository: true }, correctBeforeReview),
+    repositoryHarnessMillis,
+  )
+  it.effect(
+    "a third correction is refused",
+    () => withHarness({ repository: true }, thirdCorrection),
+    repositoryHarnessMillis,
+  )
+  it.effect("after reject only close --abandoned remains", () =>
+    withHarness({}, afterReject),
+  )
+  it.effect("an unusable implementation allows only close", () =>
+    withHarness({}, unusableImplement),
+  )
+  it.effect(
+    "an unusable review allows only close",
+    () => withHarness({ repository: true }, unusableReview),
+    repositoryHarnessMillis,
+  )
+  it.effect(
+    "a leader that exits while its child writes does not enable review " +
+      "without --attest",
+    () => withHarness({ repository: true }, lingeringChild),
+    repositoryHarnessMillis,
+  )
+})

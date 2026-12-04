@@ -9,7 +9,7 @@
 // shows that git runs the filter when nothing checks.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
-import { rmSync, writeFileSync } from "node:fs"
+import { writeFileSync } from "node:fs"
 import {
   AttributeRefusalReasons as Reasons,
   AttributeSources as Sources,
@@ -30,22 +30,20 @@ import {
 import {
   kinds,
   leftNothing,
-  markerDeclaration,
   plantMarkerFilter,
   refusalsOf,
   written,
 } from "./attribute-fixtures.ts"
+import {
+  type Plant,
+  attributesFile,
+  onTarlatanBranch,
+} from "./attribute-config-fixtures.ts"
 
-/** Plants a source and returns the marker filter's marker. */
-type Plant = (dir: string, owner: string) => Effect.Effect<string, unknown>
-
-/** Writes the marker declaration to `<dir>/attributes` and returns that path. */
-const attributesFile = (dir: string) => {
-  writeFileSync(`${dir}/attributes`, markerDeclaration)
-  return `${dir}/attributes`
-}
-
-/** Writes a config file at `<dir>/<name>` that sets `core.attributesFile`, and returns its path. */
+/**
+ * Writes a config file at `<dir>/<name>` that sets `core.attributesFile`, and
+ * returns its path.
+ */
 const settingFile = (dir: string, name: string) => {
   writeFileSync(
     `${dir}/${name}`,
@@ -54,16 +52,19 @@ const settingFile = (dir: string, name: string) => {
   return `${dir}/${name}`
 }
 
-/** The condition that matches the supervisor's branches and not the owner's. */
-const onTarlatanBranch = "includeIf.onbranch:tarlatan/**.path"
-
-/** `includeIf.onbranch:tarlatan/**` in the owner's config, selecting a file that sets `core.attributesFile`. */
+/**
+ * `includeIf.onbranch:tarlatan/**` in the owner's config, selecting a file that
+ * sets `core.attributesFile`.
+ */
 const plantOnBranch: Plant = (dir, owner) =>
   Effect.tap(plantMarkerFilter(dir, owner), () =>
     git(owner, "config", onTarlatanBranch, settingFile(dir, "selected")),
   )
 
-/** The same condition, written in a file that an unconditional `include.path` reaches. */
+/**
+ * The same condition, written in a file that an unconditional `include.path`
+ * reaches.
+ */
 const plantNested: Plant = (dir, owner) =>
   Effect.tap(plantMarkerFilter(dir, owner), () => {
     const selected = settingFile(dir, "selected")
@@ -74,7 +75,10 @@ const plantNested: Plant = (dir, owner) =>
     return git(owner, "config", "include.path", `${dir}/outer`)
   })
 
-/** The control: `git worktree add` on a `tarlatan/` branch through the clean runner, with no check. */
+/**
+ * The control: `git worktree add` on a `tarlatan/` branch through the clean
+ * runner, with no check.
+ */
 const addTarlatanWithoutCheck = (dir: string, owner: string) =>
   Effect.gen(function* () {
     const base = Revision.make(yield* git(owner, "rev-parse", "HEAD"))
@@ -109,7 +113,8 @@ const refusedUnwritten = (plant: Plant) => () =>
 
 describe("creation refuses any conditional include before worktree add", () => {
   it.effect(
-    "control: worktree add on a tarlatan/ branch runs the filter includeIf.onbranch selects",
+    "control: worktree add on a tarlatan/ branch runs the filter " +
+      "includeIf.onbranch selects",
     controlWrites(plantOnBranch),
     repositoryMillis,
   )
@@ -124,13 +129,17 @@ describe("creation refuses any conditional include before worktree add", () => {
     repositoryMillis,
   )
   it.effect(
-    "an includeIf inside an unconditional include.path is refused, and the marker is not written",
+    "an includeIf inside an unconditional include.path is refused, and the " +
+      "marker is not written",
     refusedUnwritten(plantNested),
     repositoryMillis,
   )
 })
 
-/** An unconditional include of a harmless file, and the marker filter configured but not declared. */
+/**
+ * An unconditional include of a harmless file, and the marker filter configured
+ * but not declared.
+ */
 const plantHarmlessInclude: Plant = (dir, owner) =>
   Effect.tap(plantMarkerFilter(dir, owner), () => {
     writeFileSync(`${dir}/harmless`, "[user]\n\tname = Included Name\n")
@@ -153,83 +162,6 @@ describe("a repository without includeIf", () => {
   it.effect(
     "passes creation and the startup check, unconditional include.path and all",
     () => withRepo(passesWithoutIncludeIf),
-    repositoryMillis,
-  )
-})
-
-/**
- * Creates the worktree with the marker filter configured, then sets
- * `core.attributesFile` in the worktree's own `config.worktree`. Returns
- * the worktree and the marker.
- */
-const createThenSetWorktreeConfig = (dir: string, owner: string) =>
-  Effect.gen(function* () {
-    const marker = yield* plantMarkerFilter(dir, owner)
-    const created = yield* createWorktree(request(owner, dir))
-    yield* git(owner, "config", "extensions.worktreeConfig", "true")
-    yield* git(
-      created.path,
-      "config",
-      "--worktree",
-      "core.attributesFile",
-      attributesFile(dir),
-    )
-    expect(
-      yield* git(
-        owner,
-        "config",
-        "--get",
-        "--default",
-        "unset",
-        "core.attributesFile",
-      ),
-    ).toBe("unset")
-    return { created, marker }
-  })
-
-const worktreeConfigControl = (dir: string, owner: string) =>
-  Effect.gen(function* () {
-    const { created, marker } = yield* createThenSetWorktreeConfig(dir, owner)
-    rmSync(`${created.path}/a.txt`, { recursive: false, force: false })
-    yield* git(created.path, "checkout", "--", "a.txt")
-    expect(written(marker)).toBe(true)
-  })
-
-const worktreeConfigRefused = (dir: string, owner: string) =>
-  Effect.gen(function* () {
-    const { created, marker } = yield* createThenSetWorktreeConfig(dir, owner)
-    const refusals = yield* refusalsOf(identifyWorktree(created))
-    expect(
-      refusals.map((each) => [each.source, each.reason, each.detail]),
-    ).toEqual([
-      [Sources.AttributesFile, Reasons.Configured, `${dir}/attributes\n`],
-    ])
-    expect(written(marker)).toBe(false)
-  })
-
-const includeIfLaterRefused = (dir: string, owner: string) =>
-  Effect.gen(function* () {
-    const created = yield* createWorktree(request(owner, dir))
-    yield* git(owner, "config", onTarlatanBranch, `${dir}/absent`)
-    expect(kinds(yield* refusalsOf(identifyWorktree(created)))).toEqual([
-      [Sources.ConditionalInclude, Reasons.Configured],
-    ])
-  })
-
-describe("the startup check reads config from inside the supervisor worktree", () => {
-  it.effect(
-    "control: a checkout in the worktree runs the filter its config.worktree names",
-    () => withRepo(worktreeConfigControl),
-    repositoryMillis,
-  )
-  it.effect(
-    "refuses a core.attributesFile set only in the worktree's config.worktree",
-    () => withRepo(worktreeConfigRefused),
-    repositoryMillis,
-  )
-  it.effect(
-    "refuses an includeIf added after creation",
-    () => withRepo(includeIfLaterRefused),
     repositoryMillis,
   )
 })

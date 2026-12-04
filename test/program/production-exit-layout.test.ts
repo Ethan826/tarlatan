@@ -25,7 +25,10 @@ import {
   writeConfig,
 } from "./production-harness.ts"
 
-/** A configuration whose supervisor worktree lies inside the owner's checkout, which the layout rules refuse. */
+/**
+ * A configuration whose supervisor worktree lies inside the owner's checkout,
+ * which the layout rules refuse.
+ */
 const nestedConfig = (layout: Layout) =>
   writeConfig(
     layout,
@@ -38,7 +41,9 @@ const nestedConfig = (layout: Layout) =>
 /** The state directory's target binding. */
 const bindingOf = (layout: Layout) => `${layout.state}/target-binding.json`
 
-/** The exit status and the error tag, or the printed result's tag, of one run. */
+/**
+ * The exit status and the error tag, or the printed result's tag, of one run.
+ */
 const outcome = (run: CliRun) => [
   run.status,
   run.status === 0 ? printedTag(run) : failureTag(run),
@@ -185,40 +190,43 @@ const targetCommandsStillRefused = () =>
     }),
   )
 
-describe("the owner's exits in production with a refused configured layout", () => {
-  it.effect(
-    "session close --abandoned closes on the recorded target",
-    abandonedDespiteLayout,
-    endToEndMillis,
-  )
-  it.live(
-    "step-ended and close --interrupted close an interrupted attempt",
-    interruptedDespiteLayout,
-    endToEndMillis,
-  )
-  it.effect(
-    "step-ended never opens the ledger",
-    stepEndedLeavesLedger,
-    endToEndMillis,
-  )
-  it.effect(
-    "with no binding recorded, the configured layout is still refused",
-    unboundStillChecked,
-    endToEndMillis,
-  )
-  it.effect(
-    "a recorded target whose layout is refused is still refused",
-    recordedLayoutStillChecked,
-    endToEndMillis,
-  )
-  it.effect(
-    "a damaged binding still withholds every exit",
-    damagedBindingWithholds,
-    endToEndMillis,
-  )
-  it.effect(
-    "a command that acts on a changed target is refused by the mismatch",
-    targetCommandsStillRefused,
-    endToEndMillis,
-  )
-})
+describe(
+  "the owner's exits in production with " + "a refused configured layout",
+  () => {
+    it.effect(
+      "session close --abandoned closes on the recorded target",
+      abandonedDespiteLayout,
+      endToEndMillis,
+    )
+    it.live(
+      "step-ended and close --interrupted close an interrupted attempt",
+      interruptedDespiteLayout,
+      endToEndMillis,
+    )
+    it.effect(
+      "step-ended never opens the ledger",
+      stepEndedLeavesLedger,
+      endToEndMillis,
+    )
+    it.effect(
+      "with no binding recorded, the configured layout is still refused",
+      unboundStillChecked,
+      endToEndMillis,
+    )
+    it.effect(
+      "a recorded target whose layout is refused is still refused",
+      recordedLayoutStillChecked,
+      endToEndMillis,
+    )
+    it.effect(
+      "a damaged binding still withholds every exit",
+      damagedBindingWithholds,
+      endToEndMillis,
+    )
+    it.effect(
+      "a command that acts on a changed target is refused by the mismatch",
+      targetCommandsStillRefused,
+      endToEndMillis,
+    )
+  },
+)

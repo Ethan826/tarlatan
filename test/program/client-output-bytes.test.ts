@@ -50,9 +50,12 @@ const leadingLines = bytesOf(
     .join(""),
 )
 
-/** The opening of the success result, up to the inside of its `result` string. */
+/**
+ * The opening of the success result, up to the inside of its `result` string.
+ */
 const resultOpening = bytesOf(
-  '{"type": "result", "subtype": "success", "is_error": false, "num_turns": 3, "result": "Caf',
+  '{"type": "result", "subtype": "success", "is_error": false, ' +
+    '"num_turns": 3, "result": "Caf',
 )
 
 /** The close of the success result's `result` string and the line's end. */

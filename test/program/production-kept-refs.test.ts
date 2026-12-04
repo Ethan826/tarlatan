@@ -79,7 +79,8 @@ describe("snapshots kept by ref in production", () => {
     endToEndMillis,
   )
   it.effect(
-    "status reports the ref listing skipped when git's HOME is refused, and exits 0",
+    "status reports the ref listing skipped when git's HOME is refused, " +
+      "and exits 0",
     listingSkippedWithoutHome,
     endToEndMillis,
   )

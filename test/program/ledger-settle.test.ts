@@ -148,7 +148,8 @@ const refusedWhileLocked = (files: Files) =>
 
 describe("ledger settle", () => {
   it.effect(
-    "settles orphans and finished steps and lists in-flight ones with their pgid",
+    "settles orphans and finished steps and lists in-flight ones with " +
+      "their pgid",
     () => withFiles(settlesAndLists),
   )
   it.effect(

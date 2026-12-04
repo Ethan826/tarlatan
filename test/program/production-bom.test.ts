@@ -22,7 +22,10 @@ import {
 /** The UTF-8 byte order mark: EF BB BF. */
 const markBytes = [0xef, 0xbb, 0xbf]
 
-/** `text` as UTF-8 bytes after the byte order mark, and `extra` bytes after it all. */
+/**
+ * `text` as UTF-8 bytes after the byte order mark, and `extra` bytes after it
+ * all.
+ */
 const marked = (text: string, extra: ReadonlyArray<number> = []) =>
   Effect.map(
     utf8Bytes(text),
@@ -124,25 +127,28 @@ const writeConfigPlain = (layout: Layout) => {
   writeFileSync(layout.configPath, JSON.stringify(configOf(layout)))
 }
 
-describe("a leading byte order mark in the configuration or the binding", () => {
-  it.effect(
-    "a marked configuration opens and closes a session",
-    markedConfig,
-    endToEndMillis,
-  )
-  it.effect(
-    "a marked binding allows status, close --abandoned and the next open",
-    markedBindingAbandoned,
-    endToEndMillis,
-  )
-  it.live(
-    "a marked binding allows step-ended and close --interrupted",
-    markedBindingInterrupted,
-    endToEndMillis,
-  )
-  it.effect(
-    "bytes that are not UTF-8 after the mark are still refused",
-    invalidAfterMark,
-    endToEndMillis,
-  )
-})
+describe(
+  "a leading byte order mark in the " + "configuration or the binding",
+  () => {
+    it.effect(
+      "a marked configuration opens and closes a session",
+      markedConfig,
+      endToEndMillis,
+    )
+    it.effect(
+      "a marked binding allows status, close --abandoned and the next open",
+      markedBindingAbandoned,
+      endToEndMillis,
+    )
+    it.live(
+      "a marked binding allows step-ended and close --interrupted",
+      markedBindingInterrupted,
+      endToEndMillis,
+    )
+    it.effect(
+      "bytes that are not UTF-8 after the mark are still refused",
+      invalidAfterMark,
+      endToEndMillis,
+    )
+  },
+)

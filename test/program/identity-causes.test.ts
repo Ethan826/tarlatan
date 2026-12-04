@@ -37,8 +37,14 @@ const ioDiagnostic = "fatal: unable to read git directory: Input/output error\n"
 const noRepository =
   "fatal: not a git repository (or any of the parent directories): .git\n"
 
-/** Apple Git's xcrun lines before the same diagnostic (follow-up review at 3b72efc, finding 1). */
-const xcrunThenNoRepository = `git: error: couldn't create cache file '/var/folders/T/xcrun_db-SrGNuVNA' (errno=Operation not permitted)\n${noRepository}`
+/**
+ * Apple Git's xcrun lines before the same diagnostic (follow-up review at
+ * 3b72efc, finding 1).
+ */
+const xcrunThenNoRepository =
+  `git: error: couldn't create cache file ` +
+  `'/var/folders/T/xcrun_db-SrGNuVNA' (errno=Operation not permitted)\n` +
+  noRepository
 
 /** Real git, except that the command holding `flag` exits 128 with `stderr`. */
 const exitingOn =
@@ -81,7 +87,10 @@ const expiredOf = (harness: Harness) =>
     Arr.filter(events, Schema.is(WaiverExpired)),
   )
 
-/** Opens a session and arms Claude's waiver under its quota hold, then runs `implement` over `start`. */
+/**
+ * Opens a session and arms Claude's waiver under its quota hold, then runs
+ * `implement` over `start`.
+ */
 const implementOver = (harness: Harness, start: StartGit) =>
   Effect.gen(function* () {
     yield* opened(harness)
@@ -94,7 +103,10 @@ const implementOver = (harness: Harness, start: StartGit) =>
     )
   })
 
-/** An identity read that exits on an I/O error stops the launch with git's failure and keeps the waiver. */
+/**
+ * An identity read that exits on an I/O error stops the launch with git's
+ * failure and keeps the waiver.
+ */
 const keepsWaiverOn = (flag: string) => (harness: Harness) =>
   Effect.gen(function* () {
     const stop = yield* implementOver(harness, exitingOn(flag, ioDiagnostic))
@@ -121,7 +133,10 @@ const noRepositoryExpires = (harness: Harness) =>
     expect(yield* expiredOf(harness)).toEqual([new WaiverExpired({ waiverId })])
   })
 
-/** git's report of no repository after other lines is still the judgment, and expires the waiver. */
+/**
+ * git's report of no repository after other lines is still the judgment, and
+ * expires the waiver.
+ */
 const noRepositoryAfterWarningsExpires = (harness: Harness) =>
   Effect.gen(function* () {
     const stop = yield* implementOver(
@@ -133,26 +148,32 @@ const noRepositoryAfterWarningsExpires = (harness: Harness) =>
     expect(harness.client.launches.length).toBe(0)
   })
 
-describe("an identity read git could not complete keeps its cause and the waiver", () => {
-  it.effect(
-    "an I/O error from --absolute-git-dir surfaces as GitCommandFailed",
-    () =>
-      withHarness({ repository: true }, keepsWaiverOn("--absolute-git-dir")),
-    repositoryHarnessMillis,
-  )
-  it.effect(
-    "an I/O error from --git-common-dir surfaces as GitCommandFailed",
-    () => withHarness({ repository: true }, keepsWaiverOn("--git-common-dir")),
-    repositoryHarnessMillis,
-  )
-  it.effect(
-    "git's report of no repository is still a judgment that expires the waiver",
-    () => withHarness({ repository: true }, noRepositoryExpires),
-    repositoryHarnessMillis,
-  )
-  it.effect(
-    "git's report of no repository after Apple Git's xcrun lines still expires the waiver",
-    () => withHarness({ repository: true }, noRepositoryAfterWarningsExpires),
-    repositoryHarnessMillis,
-  )
-})
+describe(
+  "an identity read git could not complete " + "keeps its cause and the waiver",
+  () => {
+    it.effect(
+      "an I/O error from --absolute-git-dir surfaces as GitCommandFailed",
+      () =>
+        withHarness({ repository: true }, keepsWaiverOn("--absolute-git-dir")),
+      repositoryHarnessMillis,
+    )
+    it.effect(
+      "an I/O error from --git-common-dir surfaces as GitCommandFailed",
+      () =>
+        withHarness({ repository: true }, keepsWaiverOn("--git-common-dir")),
+      repositoryHarnessMillis,
+    )
+    it.effect(
+      "git's report of no repository is still a judgment that " +
+        "expires the waiver",
+      () => withHarness({ repository: true }, noRepositoryExpires),
+      repositoryHarnessMillis,
+    )
+    it.effect(
+      "git's report of no repository after Apple Git's xcrun lines still " +
+        "expires the waiver",
+      () => withHarness({ repository: true }, noRepositoryAfterWarningsExpires),
+      repositoryHarnessMillis,
+    )
+  },
+)

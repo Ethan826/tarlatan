@@ -37,10 +37,16 @@ const ignoredDirectory = "node_modules"
 /** `execFile`'s default output bound, which the listing must pass: 1 MiB. */
 const execFileDefaultBytes = 1_048_576
 
-/** The `index`th ignored file's name: the index, zero-padded, filled out to {@link nameLength} bytes. */
+/**
+ * The `index`th ignored file's name: the index, zero-padded, filled out to
+ * {@link nameLength} bytes.
+ */
 const ignoredName = (index: number) => String(index).padStart(nameLength, "x")
 
-/** Writes `.gitignore` and {@link ignoredCount} empty ignored files into the worktree at `path`. */
+/**
+ * Writes `.gitignore` and {@link ignoredCount} empty ignored files into the
+ * worktree at `path`.
+ */
 const plantIgnoredTree = (path: string) => {
   writeFileSync(`${path}/.gitignore`, `${ignoredDirectory}/\n`)
   mkdirSync(`${path}/${ignoredDirectory}`)
@@ -60,7 +66,10 @@ const listingBytes = (path: string) =>
     0,
   )
 
-/** Whether the restore ran its ignored-file listing through the harness's ref runner. */
+/**
+ * Whether the restore ran its ignored-file listing through the harness's ref
+ * runner.
+ */
 const listedIgnoredFiles = (harness: Harness) =>
   harness.refGitCalls.some(
     (invocation) =>
@@ -95,7 +104,8 @@ const backUpPastOneMebibyte = (harness: Harness) =>
 
 describe("back-up over a worktree whose ignored listing passes 1 MiB", () => {
   it.effect(
-    "passes the restore's pre-check, restores the open tree and keeps every ignored file",
+    "passes the restore's pre-check, restores the open tree and keeps " +
+      "every ignored file",
     () => withHarness({ repository: true }, backUpPastOneMebibyte),
     repositoryHarnessMillis,
   )

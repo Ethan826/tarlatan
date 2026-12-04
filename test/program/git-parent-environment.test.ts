@@ -48,7 +48,8 @@ const hostileGlobalConfig = (dir: string) => {
   writeFileSync(`${dir}/hostile/attributes`, "* filter=hostile\n")
   writeFileSync(
     `${dir}/hostile/.gitconfig`,
-    `[core]\n\tattributesFile = ${dir}/hostile/attributes\n[filter "hostile"]\n\tsmudge = ${script}\n`,
+    `[core]\n\tattributesFile = ${dir}/hostile/attributes\n[filter ` +
+      `"hostile"]\n\tsmudge = ${script}\n`,
   )
   return {
     home: `${dir}/hostile`,
@@ -76,7 +77,10 @@ const underHostileGlobal =
       return { exit, written: existsSync(hostile.marker) }
     })
 
-/** A second repository at `<dir>/other` and the absolute git directories of both. */
+/**
+ * A second repository at `<dir>/other` and the absolute git directories of
+ * both.
+ */
 const twoRepositories = (dir: string, owner: string) =>
   Effect.gen(function* () {
     yield* makeRepo(dir, "other")
@@ -90,7 +94,10 @@ const twoRepositories = (dir: string, owner: string) =>
     }
   })
 
-/** The production `rev-parse --absolute-git-dir` read in `owner` through `run`, under a parent GIT_DIR. */
+/**
+ * The production `rev-parse --absolute-git-dir` read in `owner` through `run`,
+ * under a parent GIT_DIR.
+ */
 const gitDirUnderParent = (run: RunGit, owner: string, parentGitDir: string) =>
   withParentEnvironment(
     "GIT_DIR",
@@ -156,7 +163,8 @@ describe("a hostile global config in the parent environment", () => {
 
 describe("an inherited GIT_DIR naming another repository", () => {
   it.effect(
-    "control: the inherited runner's git directory read selects the other repository",
+    "control: the inherited runner's git directory read selects the other " +
+      "repository",
     () => withRepo(inheritedSelectsOther),
     repositoryMillis,
   )
@@ -166,7 +174,8 @@ describe("an inherited GIT_DIR naming another repository", () => {
     repositoryMillis,
   )
   it.effect(
-    "the clean runner creates and checks the worktree in the owner's repository",
+    "the clean runner creates and checks the worktree in the owner's " +
+      "repository",
     () => withRepo(cleanCreatesInOwner),
     repositoryMillis,
   )

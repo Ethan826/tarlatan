@@ -1,136 +1,38 @@
 // The attribute check against the one-attempt waiver rule (owner ruling
-// on B11c and R01, 2026-11-20). An attribute source that cannot be read
-// still stops the launch. When the failed read is the only reason to
-// stop, the stop keeps git's or the file system's diagnostic and every
-// armed waiver stays armed. A source that was read and is refused
-// expires the waiver even when another source could not be read. Both
-// hold at startup, where production's check runs inside the recorded
-// worktree, and in the handoff's candidate check before `review`. Since
-// dogfood-8 `session open` keeps a snapshot with its attribute checks, so
-// the startup tests open the session before `info/attributes` turns
-// unreadable, and an open over it fails with nothing appended.
+// on B11c and R01, 2026-11-20), at startup, where production's check runs
+// inside the recorded worktree. An attribute source that cannot be read
+// still stops the launch; when the failed read is the only reason to stop,
+// the stop keeps git's or the file system's diagnostic and every armed
+// waiver stays armed. A source that was read and is refused expires the
+// waiver even when another source could not be read. Since dogfood-8
+// `session open` keeps a snapshot with its attribute checks, so the tests
+// open the session before `info/attributes` turns unreadable, and an open
+// over it fails with nothing appended.
 import { describe, expect, it } from "@effect/vitest"
-import { Array as Arr, Effect, Exit, Option, Schema } from "effect"
-import { chmodSync, mkdirSync, writeFileSync } from "node:fs"
+import { Effect } from "effect"
 import {
   AttributeRefusalReasons,
   AttributeSources,
-  noAttributeAllowance,
 } from "../../src/domain/attributes.ts"
-import { type Client, Clients } from "../../src/domain/clients.ts"
-import { Waived, WaiverExpired } from "../../src/domain/events.ts"
-import { WaiverId } from "../../src/domain/ids.ts"
-import { handoffGitWith } from "../../src/program/handoff-git.ts"
+import { Clients } from "../../src/domain/clients.ts"
+import { WaiverExpired } from "../../src/domain/events.ts"
 import { implement } from "../../src/program/implement.ts"
-import { checkedHead } from "../../src/program/production.ts"
-import { review } from "../../src/program/review.ts"
-import type { SessionContext } from "../../src/program/session-context.ts"
-import { worktreeProgramWith } from "../../src/program/worktree.ts"
-import { startGit, type StartGit } from "../../src/runtime/git.ts"
-import { emptyHome, git } from "../runtime/git-repo.ts"
-import { afterImplement } from "./handoff-steps.ts"
+import { git } from "../runtime/git-repo.ts"
 import {
   eventsOf,
   type Harness,
   repositoryHarnessMillis,
   withHarness,
 } from "./session-harness.ts"
-import { append, open, opened, quotaHold } from "./session-steps.ts"
-
-const waiverOf: Readonly<Record<Client, WaiverId>> = {
-  [Clients.Claude]: WaiverId.make("w-claude"),
-  [Clients.Codex]: WaiverId.make("w-codex"),
-}
-
-/** No permission bits: the file cannot be read. */
-const unreadableMode = 0o000
-
-/** Owner read and write; group and others read. */
-const readableMode = 0o644
-
-/** The stderr of a `cat-file` made to fail. */
-const catFileDiagnostic = "fatal: cat-file made to fail\n"
-
-/** Arms `provider`'s waiver under its quota hold, as a command that stopped after batch W leaves it. */
-const armed = (harness: Harness, provider: Client) =>
-  append(harness, [
-    quotaHold(provider),
-    new Waived({ provider, waiverId: waiverOf[provider] }),
-  ])
-
-/** The `WaiverExpired` events in the log. */
-const expiredOf = (harness: Harness) =>
-  Effect.map(eventsOf(harness), (events) =>
-    Arr.filter(events, Schema.is(WaiverExpired)),
-  )
-
-/** The typed failure `attempt` stopped with, if any. */
-const stopOf = (attempt: Effect.Effect<unknown, unknown>) =>
-  Effect.map(Effect.exit(attempt), (exit) =>
-    Exit.isFailure(exit)
-      ? Option.getOrUndefined(Exit.findErrorOption(exit))
-      : undefined,
-  )
-
-/** `harness`'s context with production's startup check, over real git. */
-const checkedOver = (harness: Harness): SessionContext => {
-  const startup = {
-    worktree: worktreeProgramWith(startGit, noAttributeAllowance)(emptyHome),
-    home: emptyHome,
-    handoffGit: handoffGitWith(startGit, noAttributeAllowance)(
-      emptyHome,
-      harness.dir,
-    ),
-  }
-  return {
-    ...harness.context,
-    capabilities: {
-      ...harness.context.capabilities,
-      checkWorktree: (recorded, base) => checkedHead(startup, recorded, base),
-    },
-  }
-}
-
-/** `harness`'s context whose handoff git runs over `start`. */
-const handoffOver = (harness: Harness, start: StartGit): SessionContext => ({
-  ...harness.context,
-  capabilities: {
-    ...harness.context.capabilities,
-    handoffGit: handoffGitWith(start, noAttributeAllowance)(
-      emptyHome,
-      harness.dir,
-    ),
-  },
-})
-
-/** Real git, except that `cat-file` of `object` exits 128. */
-const catFileFailingFor =
-  (object: string): StartGit =>
-  (invocation) =>
-    Arr.contains(invocation.args, "cat-file") &&
-    Arr.contains(invocation.args, object)
-      ? Effect.succeed({ exitCode: 128, stdout: "", stderr: catFileDiagnostic })
-      : startGit(invocation)
-
-/** Runs `body` with the repository's `info/attributes` present but unreadable, restoring it afterwards. */
-const withUnreadableInfo = <A, E>(
-  harness: Harness,
-  body: Effect.Effect<A, E>,
-) => {
-  const path = `${harness.worktree.commonDir}/info/attributes`
-  return Effect.ensuring(
-    Effect.andThen(
-      Effect.sync(() => {
-        writeFileSync(path, "")
-        chmodSync(path, unreadableMode)
-      }),
-      body,
-    ),
-    Effect.sync(() => {
-      chmodSync(path, readableMode)
-    }),
-  )
-}
+import { open, opened } from "./session-steps.ts"
+import {
+  waiverOf,
+  armed,
+  expiredOf,
+  stopOf,
+  checkedOver,
+  withUnreadableInfo,
+} from "./attribute-waiver-fixtures.ts"
 
 /**
  * Opens a session and arms Claude's waiver while `info/attributes` is
@@ -203,111 +105,32 @@ const openOverUnreadFails = (harness: Harness) =>
     ).toBe("")
   })
 
-/** Writes an inert nested `.gitattributes` into the worktree and returns its blob's object id. */
-const plantUnreadableBlob = (harness: Harness) =>
-  Effect.gen(function* () {
-    mkdirSync(`${harness.worktree.path}/a`)
-    writeFileSync(`${harness.worktree.path}/a/.gitattributes`, "# unreadable\n")
-    return yield* git(harness.worktree.path, "hash-object", "a/.gitattributes")
-  })
-
-/**
- * After `implement`, arms Codex's waiver, writes `rootAttributes` (if any)
- * as the worktree's root `.gitattributes`, and runs `review` over a
- * handoff whose `cat-file` of the planted blob fails. Requires that review
- * launched nothing.
- */
-const reviewOverUnreadableBlob = (
-  harness: Harness,
-  rootAttributes: Option.Option<string>,
-) =>
-  Effect.gen(function* () {
-    yield* afterImplement(harness)
-    yield* armed(harness, Clients.Codex)
-    yield* Effect.forEach(Option.toArray(rootAttributes), (content) =>
-      Effect.sync(() => {
-        writeFileSync(`${harness.worktree.path}/.gitattributes`, content)
-      }),
+describe(
+  "a failed attribute read that is the only " +
+    "reason to stop keeps the waiver",
+  () => {
+    it.effect(
+      "at startup, an unreadable info/attributes stops implement as unread",
+      () => withHarness({ repository: true }, startupUnreadKeeps),
+      repositoryHarnessMillis,
     )
-    const object = yield* plantUnreadableBlob(harness)
-    const launches = harness.client.launches.length
-    const stop = yield* stopOf(
-      review(handoffOver(harness, catFileFailingFor(object)), {
-        waive: false,
-        attest: true,
-      }),
+    it.effect(
+      "at session open, an unreadable info/attributes fails the open with " +
+        "nothing appended and no ref",
+      () => withHarness({ repository: true }, openOverUnreadFails),
+      repositoryHarnessMillis,
     )
-    expect(harness.client.launches.length).toBe(launches)
-    return stop
-  })
+  },
+)
 
-/** The failed `cat-file` of the planted blob, as the check lists it. */
-const blobReadFailed = {
-  source: AttributeSources.Tree,
-  reason: AttributeRefusalReasons.ReadFailed,
-  path: Option.some("a/.gitattributes"),
-  detail: `exit 128: ${catFileDiagnostic}`,
-}
-
-const candidateUnreadKeeps = (harness: Harness) =>
-  Effect.gen(function* () {
-    const stop = yield* reviewOverUnreadableBlob(harness, Option.none())
-    expect(stop).toMatchObject({
-      _tag: "AttributeSourcesUnread",
-      failures: [blobReadFailed],
-    })
-    expect(yield* expiredOf(harness)).toEqual([])
-  })
-
-const candidateRefusalExpires = (harness: Harness) =>
-  Effect.gen(function* () {
-    const stop = yield* reviewOverUnreadableBlob(
-      harness,
-      Option.some("* text\n"),
+describe(
+  "a refused source that was read expires " + "the waiver beside a failed read",
+  () => {
+    it.effect(
+      "at startup, a configured core.attributesFile beside an unreadable " +
+        "info/attributes",
+      () => withHarness({ repository: true }, startupRefusalExpires),
+      repositoryHarnessMillis,
     )
-    expect(stop).toMatchObject({
-      _tag: "AttributeSourcesRefused",
-      refusals: [
-        {
-          source: AttributeSources.Tree,
-          reason: AttributeRefusalReasons.Content,
-          detail: "* text",
-        },
-        blobReadFailed,
-      ],
-    })
-    expect(yield* expiredOf(harness)).toEqual([
-      new WaiverExpired({ waiverId: waiverOf[Clients.Codex] }),
-    ])
-  })
-
-describe("a failed attribute read that is the only reason to stop keeps the waiver", () => {
-  it.effect(
-    "at startup, an unreadable info/attributes stops implement as unread",
-    () => withHarness({ repository: true }, startupUnreadKeeps),
-    repositoryHarnessMillis,
-  )
-  it.effect(
-    "in the candidate check, a cat-file that exits non-zero stops review as unread",
-    () => withHarness({ repository: true }, candidateUnreadKeeps),
-    repositoryHarnessMillis,
-  )
-  it.effect(
-    "at session open, an unreadable info/attributes fails the open with nothing appended and no ref",
-    () => withHarness({ repository: true }, openOverUnreadFails),
-    repositoryHarnessMillis,
-  )
-})
-
-describe("a refused source that was read expires the waiver beside a failed read", () => {
-  it.effect(
-    "at startup, a configured core.attributesFile beside an unreadable info/attributes",
-    () => withHarness({ repository: true }, startupRefusalExpires),
-    repositoryHarnessMillis,
-  )
-  it.effect(
-    "in the candidate check, `* text` beside a blob that could not be read",
-    () => withHarness({ repository: true }, candidateRefusalExpires),
-    repositoryHarnessMillis,
-  )
-})
+  },
+)

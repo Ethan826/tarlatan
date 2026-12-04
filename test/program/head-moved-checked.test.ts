@@ -71,7 +71,10 @@ const stopOf = (effect: Effect.Effect<unknown, unknown>) =>
       : undefined,
   )
 
-/** Production's startup check over real git, with `harness`'s directory as the state directory. */
+/**
+ * Production's startup check over real git, with `harness`'s directory as the
+ * state directory.
+ */
 const realStartup = (harness: Harness): StartupGit => ({
   worktree: worktreeProgramWith(startGit, noAttributeAllowance)(emptyHome),
   home: emptyHome,
@@ -140,7 +143,10 @@ const readFailureBesideRefusal = (harness: Harness) =>
     expect(harness.client.launches.length).toBe(0)
   })
 
-/** Runs `body` with the repository's `info/attributes` present but unreadable, restoring it afterwards. */
+/**
+ * Runs `body` with the repository's `info/attributes` present but unreadable,
+ * restoring it afterwards.
+ */
 const withUnreadableInfo = <A, E>(
   harness: Harness,
   body: Effect.Effect<A, E>,
@@ -160,7 +166,10 @@ const withUnreadableInfo = <A, E>(
   )
 }
 
-/** Opens a session, arms Claude's waiver and moves the real worktree's HEAD with an empty commit; returns the new HEAD. */
+/**
+ * Opens a session, arms Claude's waiver and moves the real worktree's HEAD with
+ * an empty commit; returns the new HEAD.
+ */
 const movedAndArmed = (harness: Harness) =>
   Effect.gen(function* () {
     yield* openedAndArmed(harness)
@@ -209,15 +218,18 @@ describe("a failed HEAD read beside refused attribute sources", () => {
   )
 })
 
-describe("a moved HEAD beside an attribute source that could not be read", () => {
-  it.effect(
-    "status shows the unread source and the moved HEAD, and writes nothing",
-    () => withHarness({ repository: true }, statusShowsUnreadAndMoved),
-    repositoryHarnessMillis,
-  )
-  it.effect(
-    "a launch stops with AttributeSourcesUnread and keeps the waiver",
-    () => withHarness({ repository: true }, launchStopsUnread),
-    repositoryHarnessMillis,
-  )
-})
+describe(
+  "a moved HEAD beside an attribute " + "source that could not be read",
+  () => {
+    it.effect(
+      "status shows the unread source and the moved HEAD, and writes nothing",
+      () => withHarness({ repository: true }, statusShowsUnreadAndMoved),
+      repositoryHarnessMillis,
+    )
+    it.effect(
+      "a launch stops with AttributeSourcesUnread and keeps the waiver",
+      () => withHarness({ repository: true }, launchStopsUnread),
+      repositoryHarnessMillis,
+    )
+  },
+)

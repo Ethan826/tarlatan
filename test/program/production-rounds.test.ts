@@ -27,7 +27,10 @@ const printedAs = <A, I>(schema: Schema.Codec<A, I>, run: CliRun) =>
     Arr.join(run.out, "\n"),
   )
 
-/** `value` encoded by `schema` and laid out as the CLI prints it, read back as plain JSON. */
+/**
+ * `value` encoded by `schema` and laid out as the CLI prints it, read back as
+ * plain JSON.
+ */
 const asPrinted = <A, I>(schema: Schema.Codec<A, I>, value: A) =>
   Effect.flatMap(Schema.encodeEffect(schema)(value), (encoded) =>
     Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.Unknown))(
@@ -97,7 +100,8 @@ const grantedAndShown = () =>
 
 describe("rounds grant and close --unconverged through the CLI", () => {
   it.effect(
-    "grant prints its event, refuses a bad count and a blank note, and shows in status",
+    "grant prints its event, refuses a bad count and a blank note, and " +
+      "shows in status",
     grantedAndShown,
     endToEndMillis,
   )

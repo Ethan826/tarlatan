@@ -22,13 +22,18 @@ import {
   writeConfig,
 } from "./production-harness.ts"
 
-/** Rewrites the layout's configuration without `ledgerDir`, so its default would need HOME. */
+/**
+ * Rewrites the layout's configuration without `ledgerDir`, so its default would
+ * need HOME.
+ */
 const withoutLedgerDir = (layout: Layout) => {
   const path = writeConfig(layout, configOf(layout, { ledgerDir: undefined }))
   expect(readFileSync(path, "utf8")).not.toContain("ledgerDir")
 }
 
-/** The exit status and the error tag, or the printed result's tag, of one run. */
+/**
+ * The exit status and the error tag, or the printed result's tag, of one run.
+ */
 const outcome = (run: CliRun) => [
   run.status,
   run.status === 0 ? printedTag(run) : failureTag(run),
@@ -91,20 +96,23 @@ const neededDefaultStillRefused = () =>
     }),
   )
 
-describe("the owner's exits with no ledgerDir configured and HOME unset", () => {
-  it.effect(
-    "session close --abandoned runs on the recorded binding's ledger",
-    abandonedWithoutHome,
-    endToEndMillis,
-  )
-  it.live(
-    "step-ended and close --interrupted close an interrupted attempt",
-    interruptedWithoutHome,
-    endToEndMillis,
-  )
-  it.effect(
-    "a launch, or an exit with no binding, still needs the default and fails",
-    neededDefaultStillRefused,
-    endToEndMillis,
-  )
-})
+describe(
+  "the owner's exits with no ledgerDir " + "configured and HOME unset",
+  () => {
+    it.effect(
+      "session close --abandoned runs on the recorded binding's ledger",
+      abandonedWithoutHome,
+      endToEndMillis,
+    )
+    it.live(
+      "step-ended and close --interrupted close an interrupted attempt",
+      interruptedWithoutHome,
+      endToEndMillis,
+    )
+    it.effect(
+      "a launch, or an exit with no binding, still needs the default and fails",
+      neededDefaultStillRefused,
+      endToEndMillis,
+    )
+  },
+)

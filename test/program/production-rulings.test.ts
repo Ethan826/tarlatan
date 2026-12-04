@@ -10,7 +10,7 @@ import { Array as Arr, Effect, Formatter, Option, Schema } from "effect"
 import { FindingOverruled, RulingAdded } from "../../src/domain/events.ts"
 import { OpId, RulingId } from "../../src/domain/ids.ts"
 import { OverruledFinding, Ruling } from "../../src/domain/rulings.ts"
-import { twoFindingsReviewMessage } from "../fixtures/clients/codex-review-two-findings.ts"
+import * as twoFindings from "../fixtures/clients/codex-review-two-findings.ts"
 import {
   cli,
   type CliRun,
@@ -28,7 +28,10 @@ const printedAs = <A, I>(schema: Schema.Codec<A, I>, run: CliRun) =>
     Arr.join(run.out, "\n"),
   )
 
-/** `value` encoded by `schema` and laid out as the CLI prints it, read back as plain JSON. */
+/**
+ * `value` encoded by `schema` and laid out as the CLI prints it, read back as
+ * plain JSON.
+ */
 const asPrinted = <A, I>(schema: Schema.Codec<A, I>, value: A) =>
   Effect.flatMap(Schema.encodeEffect(schema)(value), (encoded) =>
     Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.Unknown))(
@@ -49,7 +52,7 @@ const printedAndShown = () =>
       yield* openedSession(layout)
       yield* succeeded(layout, ["implement", "--waive"])
       yield* succeeded(layout, ["review", "--waive", "--attest"], {
-        env: { FAKE_MESSAGE: twoFindingsReviewMessage },
+        env: { FAKE_MESSAGE: twoFindings.twoFindingsReviewMessage },
       })
       const first = yield* printedAs(
         RulingAdded,
@@ -93,7 +96,7 @@ const printedAndShown = () =>
         Option.some(id(2)),
       ])
       yield* succeeded(layout, ["review", "--waive", "--attest"], {
-        env: { FAKE_MESSAGE: twoFindingsReviewMessage },
+        env: { FAKE_MESSAGE: twoFindings.twoFindingsReviewMessage },
       })
       const again = yield* printedAs(
         FindingOverruled,
@@ -114,7 +117,9 @@ const printedAndShown = () =>
         },
         {
           id: id(2),
-          text: `Finding F2 of review ${over.reviewOpId} is overruled: ${note} (the finding: The greeting lacks a name.)`,
+          text:
+            `Finding F2 of review ${over.reviewOpId} is overruled: ${note} ` +
+            `(the finding: The greeting lacks a name.)`,
           supersedes: Option.none(),
           supersededBy: Option.some(id(3)),
         },
@@ -126,7 +131,9 @@ const printedAndShown = () =>
         },
         {
           id: id(4),
-          text: `Finding F2 of review ${again.reviewOpId} is overruled: ${note} (the finding: The greeting lacks a name.)`,
+          text:
+            `Finding F2 of review ${again.reviewOpId} is overruled: ` +
+            `${note} (the finding: The greeting lacks a name.)`,
           supersedes: Option.none(),
           supersededBy: Option.none(),
         },
@@ -152,7 +159,8 @@ const printedAndShown = () =>
 
 describe("ruling add and overrule through the CLI", () => {
   it.effect(
-    "print their events, refuse blank texts as usage errors, and show in status",
+    "print their events, refuse blank texts as usage errors, and show in " +
+      "status",
     printedAndShown,
     endToEndMillis,
   )

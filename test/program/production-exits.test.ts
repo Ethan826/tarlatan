@@ -30,7 +30,9 @@ const contaminate = (layout: Layout) => {
   writeFileSync(`${homeOf(layout)}/.gitconfig`, "[user]\n\tname = planted\n")
 }
 
-/** The exit status and the error tag, or the printed result's tag, of one run. */
+/**
+ * The exit status and the error tag, or the printed result's tag, of one run.
+ */
 const outcome = (run: CliRun) => [
   run.status,
   run.status === 0 ? printedTag(run) : failureTag(run),
@@ -147,7 +149,8 @@ const newerLedgerRefusesClose = () =>
 
 describe("the owner's exits in production over a newer ledger", () => {
   it.effect(
-    "session close --abandoned fails with StoreVersionNewer and leaves the ledger as it was",
+    "session close --abandoned fails with StoreVersionNewer and leaves the " +
+      "ledger as it was",
     newerLedgerRefusesClose,
     endToEndMillis,
   )

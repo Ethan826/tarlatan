@@ -58,7 +58,8 @@ describe("retry in production", () => {
   // polls run on the clock, and under `it.effect`'s TestClock they never
   // end, so the test waited out its timeout (task review finding F6).
   it.live(
-    "restores the ended attempt's start tree through the real restorer and exits 0",
+    "restores the ended attempt's start tree through the real restorer and " +
+      "exits 0",
     retryRestores,
     endToEndMillis,
   )

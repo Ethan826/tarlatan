@@ -28,7 +28,8 @@ import {
 
 /** A review that asks for one change, so `correct` may follow. */
 const oneFinding =
-  'One problem.\n\n```json\n[{"id": "F1", "severity": "major", "file": "a.txt", "summary": "Wrong."}]\n```\n'
+  'One problem.\n\n```json\n[{"id": "F1", "severity": "major", "file": ' +
+  '"a.txt", "summary": "Wrong."}]\n```\n'
 
 /** The points of every grant in the ledger, per grant. */
 const grantPoints = (layout: Layout) =>
@@ -73,7 +74,10 @@ const estimatesRefused = () =>
     }),
   )
 
-/** A second project over the same owner and ledger: its own state directory, worktree and branch. */
+/**
+ * A second project over the same owner and ledger: its own state directory,
+ * worktree and branch.
+ */
 const secondProject = (layout: Layout) => {
   mkdirSync(`${layout.root}/state-b`)
   return writeConfig(
@@ -138,7 +142,8 @@ const defaultLedgerDir = () =>
 
 describe("the shared ledger in production", () => {
   it.effect(
-    "two projects' state directories share one ledger and keep their own log and lock",
+    "two projects' state directories share one ledger and keep their own " +
+      "log and lock",
     sharedLedger,
     endToEndMillis,
   )
@@ -151,7 +156,8 @@ describe("the shared ledger in production", () => {
 
 describe("grant estimates in production", () => {
   it.effect(
-    "implement and correct reserve 15 points in each Claude window; review in none",
+    "implement and correct reserve 15 points in each Claude window; review " +
+      "in none",
     everyRoleAtFifteen,
     endToEndMillis,
   )

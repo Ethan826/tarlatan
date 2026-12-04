@@ -67,7 +67,8 @@ const firstAndAllowedWithoutSession = (harness: Harness) =>
       Option.some(new NextAllowed()),
     )
     expect(renderNext(summary)).toContain(
-      "\ntask review <task file>: allowed\ntask ruling add --task <task file>: allowed\nimplement:",
+      "\ntask review <task file>: allowed\ntask ruling add --task <task " +
+        "file>: allowed\nimplement:",
     )
   })
 

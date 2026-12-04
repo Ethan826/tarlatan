@@ -30,7 +30,10 @@ export interface FakeAnswers {
   readonly status: string
   readonly diff: Uint8Array
   readonly untracked: string
-  /** Called for each `rev-parse`, so a test can answer differently as the observation goes on. */
+  /**
+   * Called for each `rev-parse`, so a test can answer differently as the
+   * observation goes on.
+   */
   readonly head: () => FakeAnswer
 }
 
@@ -89,7 +92,10 @@ export const fakeGit = (answers: FakeAnswers): FakeGit => {
   }
 }
 
-/** A fake entry reader: the reading chosen for each path's last component, and every path read, in order. */
+/**
+ * A fake entry reader: the reading chosen for each path's last component, and
+ * every path read, in order.
+ */
 export const fakeEntries = (
   readings: Readonly<Record<string, WorktreeEntryReading>>,
 ) => {

@@ -22,7 +22,10 @@ import {
 } from "./production-harness.ts"
 import { treeOf } from "./state-tree.ts"
 
-/** Opens a session, implements, reviews clean, then commits in the worktree; returns the base and the new HEAD. */
+/**
+ * Opens a session, implements, reviews clean, then commits in the worktree;
+ * returns the base and the new HEAD.
+ */
 const movedAfterCleanReview = (layout: Layout) =>
   Effect.gen(function* () {
     yield* openedSession(layout)

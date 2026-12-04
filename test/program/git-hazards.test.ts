@@ -82,7 +82,10 @@ const plantGpg: Plant = (dir, owner) =>
     return `${dir}/gpg.marker`
   })
 
-/** Creation refuses the committed `.gitattributes` before `git worktree add`, so the filter never runs. */
+/**
+ * Creation refuses the committed `.gitattributes` before `git worktree add`, so
+ * the filter never runs.
+ */
 const smudgeRefused = (dir: string, owner: string) =>
   Effect.gen(function* () {
     const marker = yield* plantSmudge(dir, owner)
@@ -111,23 +114,27 @@ describe("post-checkout hook, run by git worktree add", () => {
   )
 })
 
-describe("smudge filter from .gitattributes, run by the checkout in git worktree add", () => {
-  it.effect(
-    "control: the inherited runner runs it",
-    detected(afterTrigger(plantSmudge, createInherited)),
-    repositoryMillis,
-  )
-  it.effect(
-    "worktree add through the clean runner does not",
-    prevented(afterTrigger(plantSmudge, addWith(cleanRun))),
-    repositoryMillis,
-  )
-  it.effect(
-    "creation refuses it before worktree add",
-    () => withRepo(smudgeRefused),
-    repositoryMillis,
-  )
-})
+describe(
+  "smudge filter from .gitattributes, run by the checkout in git worktree " +
+    "add",
+  () => {
+    it.effect(
+      "control: the inherited runner runs it",
+      detected(afterTrigger(plantSmudge, createInherited)),
+      repositoryMillis,
+    )
+    it.effect(
+      "worktree add through the clean runner does not",
+      prevented(afterTrigger(plantSmudge, addWith(cleanRun))),
+      repositoryMillis,
+    )
+    it.effect(
+      "creation refuses it before worktree add",
+      () => withRepo(smudgeRefused),
+      repositoryMillis,
+    )
+  },
+)
 
 describe("core.fsmonitor, consulted by git worktree add", () => {
   it.effect(
@@ -142,15 +149,18 @@ describe("core.fsmonitor, consulted by git worktree add", () => {
   )
 })
 
-describe("gpg.program with commit.gpgsign=true, run by a test-only commit", () => {
-  it.effect(
-    "control: the inherited runner runs it",
-    detected(afterTrigger(plantGpg, commitWith(inheritedGit))),
-    repositoryMillis,
-  )
-  it.effect(
-    "the clean runner does not",
-    prevented(afterTrigger(plantGpg, commitWith(cleanRun))),
-    repositoryMillis,
-  )
-})
+describe(
+  "gpg.program with commit.gpgsign=true, " + "run by a test-only commit",
+  () => {
+    it.effect(
+      "control: the inherited runner runs it",
+      detected(afterTrigger(plantGpg, commitWith(inheritedGit))),
+      repositoryMillis,
+    )
+    it.effect(
+      "the clean runner does not",
+      prevented(afterTrigger(plantGpg, commitWith(cleanRun))),
+      repositoryMillis,
+    )
+  },
+)

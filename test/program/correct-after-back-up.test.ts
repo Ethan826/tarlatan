@@ -43,16 +43,28 @@ import {
 } from "./session-harness.ts"
 import { append } from "./session-steps.ts"
 
-/** The text the implementer leaves in `greeting.txt`, which review R1 was handed. */
+/**
+ * The text the implementer leaves in `greeting.txt`, which review R1 was
+ * handed.
+ */
 const implementedGreeting = "Hello, world.\n"
 
-/** The owner's second findings, different from the draft the first correction was given. */
+/**
+ * The owner's second findings, different from the draft the first correction
+ * was given.
+ */
 const otherFindings = "# Findings\n\n- F1: name Grace instead.\n"
 
-/** The implementer's handoff in `implementerEdit`, which the second correction's brief must carry. */
+/**
+ * The implementer's handoff in `implementerEdit`, which the second correction's
+ * brief must carry.
+ */
 const implementerHandoff = "Wrote the greeting."
 
-/** The first correction's handoff, distinct from every other text of the session. */
+/**
+ * The first correction's handoff, distinct from every other text of the
+ * session.
+ */
 const supersededHandoff = "Named Ada in the correction the back-up supersedes."
 
 /**
@@ -69,7 +81,10 @@ const launchedAs = (harness: Harness, role: Role) =>
     Arr.filter(intents, (intent) => intent.step.role === role),
   )
 
-/** A completed back-up of the open session to attempt R1, refunding the corrections after it. */
+/**
+ * A completed back-up of the open session to attempt R1, refunding the
+ * corrections after it.
+ */
 const backedUpTo = (harness: Harness, review: Intended) =>
   Effect.gen(function* () {
     const sessionId = yield* sessionIdOf(harness)
@@ -172,7 +187,8 @@ const briefOf = (harness: Harness, intent: Intended) =>
 
 describe("a correction launched after a back-up", () => {
   it.effect(
-    "records the round the corrections counted give, and keeps each correction's findings under its own path",
+    "records the round the corrections counted give, and keeps each " +
+      "correction's findings under its own path",
     () => withHarness({ repository: true }, correctedAgainAfterBackUp),
     repositoryHarnessMillis,
   )

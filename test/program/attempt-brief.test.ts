@@ -35,7 +35,10 @@ import { failsWith, opened, refusedFor } from "./session-steps.ts"
 /** The index of the brief in Claude's editing argv: `claude -p <brief> ...`. */
 const claudeBriefIndex = 2
 
-/** The brief the fake client received for its first launch, as UTF-8 byte values. */
+/**
+ * The brief the fake client received for its first launch, as UTF-8 byte
+ * values.
+ */
 const receivedBrief = (harness: Harness) =>
   Effect.map(
     utf8Bytes(harness.client.launches[0]?.argv[claudeBriefIndex] ?? ""),
@@ -132,14 +135,16 @@ const changedBriefRefuses =
 
 describe("the attempt's brief", () => {
   it.effect(
-    "is published before batch I, recorded in it, and is the argv the client received",
+    "is published before batch I, recorded in it, and is the argv the " +
+      "client received",
     () => withHarness({}, recordsBeforeBatchI),
   )
   it.effect("is recorded durably when the command stops after the launch", () =>
     withHarness({}, survivesRestart),
   )
   it.effect(
-    "that cannot be published stops the command before batch I, launching nothing",
+    "that cannot be published stops the command before batch I, launching " +
+      "nothing",
     () => withHarness({}, publicationFailure),
   )
   it.effect(
