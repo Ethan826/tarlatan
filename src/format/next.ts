@@ -41,7 +41,11 @@ export const NextReportJson = Schema.toCodecJson(NextReport)
 /** What a line says when the report has nothing to show there. */
 const none = "none"
 
-/** The argument `task review` is shown with: the owner names the task file (dogfood-17 owner ruling 6). */
+/**
+ * The argument `task review` and `task ruling add --task` are shown with:
+ * the owner names the task file (dogfood-17 owner ruling 6; dogfood-18
+ * owner ruling 8).
+ */
 const placeholderTaskFile = "<task file>"
 
 /**
@@ -179,6 +183,7 @@ const commandWords = (command: SessionCommand): string =>
         BackUpToAttempt: (to) => to.opId,
       })}${backUp.keepCount ? " --keep-count" : ""}`,
     TaskReview: () => `task review ${placeholderTaskFile}`,
+    AddTaskRuling: () => `task ruling add --task ${placeholderTaskFile}`,
   })
 
 /**

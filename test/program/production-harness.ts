@@ -17,9 +17,11 @@ import { Array as Arr, Console, Effect } from "effect"
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { Clients } from "../../src/domain/clients.ts"
+import { LogPosition, type ProjectEvent } from "../../src/domain/events.ts"
 import type { LedgerSnapshot } from "../../src/domain/ledger.ts"
 import { main } from "../../src/facade/cli.ts"
 import { openLedger } from "../../src/runtime/ledger-sqlite.ts"
+import { openProjectLog } from "../../src/runtime/project-log.ts"
 import { claudeSuccess } from "../fixtures/clients/claude-success.ts"
 import { codexCompletedLines, codexThreadId } from "../fixtures/clients/codex-events.ts"
 import { cleanReviewMessage } from "../fixtures/clients/codex-review-clean.ts"
@@ -254,6 +256,16 @@ export const failureTag = (run: CliRun): string => {
 /** What a fake client recorded under `name`, or undefined when it recorded nothing. */
 export const recorded = (layout: Layout, name: string): string | undefined =>
   existsSync(`${layout.record}/${name}`) ? readFileSync(`${layout.record}/${name}`, "utf8") : undefined
+
+/** Every event in the layout's project log, in order; none when there is no log (dogfood-18). */
+export const loggedEvents = (layout: Layout): Effect.Effect<ReadonlyArray<ProjectEvent>, unknown> =>
+  existsSync(`${layout.state}/log.sqlite`)
+    ? Effect.scoped(
+        Effect.flatMap(openProjectLog(`${layout.state}/log.sqlite`, ledgerBusyMillis), (log) =>
+          Effect.map(log.readFrom(LogPosition.make(0)), Arr.map((entry) => entry.event)),
+        ),
+      )
+    : Effect.succeed([])
 
 /** The ledger file production opens for `layout`. */
 export const ledgerPath = (layout: Layout) => `${layout.ledgerDir}/ledger.sqlite`

@@ -1,6 +1,9 @@
 // The briefs each client receives (plan "Profiles, environment and
 // briefs", "Snapshot identity and raw checks"): exact text built only
-// from the recorded inputs passed in.
+// from the recorded inputs passed in. Dogfood-18 (its ruling 6) adds the
+// "Denials" section after "What to do" in the implement and correct
+// briefs and the stop rule before "Your reply" in the review brief; the
+// goldens below add exactly those and keep every other byte pinned.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Option, Result, String as Str } from "effect"
 import { Revision } from "../../src/domain/ids.ts"
@@ -49,6 +52,39 @@ const rulingsSettleLine =
   "and say why the ruling does not cover the case, or be left out."
 
 /**
+ * The section dogfood-18 adds after "What to do" in the implement and
+ * correct briefs (its ruling 6), written out here, so a change of the
+ * text in Format fails this test.
+ */
+const denialsSection =
+  "## Denials\n\n" +
+  "Bash runs only the commands named above. Read and edit files inside\n" +
+  "the working directory with the Read, Edit and Write tools: when Bash\n" +
+  "refuses such a read or edit, use those tools instead. When the effect\n" +
+  "itself is refused (a path outside the working directory, a protected\n" +
+  "path, the purpose of a refused command such as `git commit`), quote\n" +
+  "the denial in your handoff and stop. A warning that a tool could not\n" +
+  "write a temporary or cache file, when the command still ran and\n" +
+  "printed its result, is not a denial: note it and continue. Do not\n" +
+  "delete files: list each file to delete in your handoff, and the\n" +
+  "coordinator deletes it."
+
+/** The lines dogfood-18 adds to the review brief just before "Your reply": the stop rule (its ruling 6). */
+const stopRuleLines = [
+  "## If something is denied",
+  "",
+  "If a command, a read or any other action is denied, quote the denial",
+  "in your reply and stop. Do not reach the same effect another way.",
+  "A warning that a tool could not write a temporary or cache file, when",
+  "the command still ran and printed its result, is not a denial: note it",
+  "in your reply and continue.",
+  "",
+]
+
+/** `brief`, which ends in one newline, with {@link denialsSection} after a blank line. */
+const withDenials = (brief: string) => `${brief}\n${denialsSection}\n`
+
+/**
  * `text` with `inserted` added as lines of their own just before the
  * first line equal to `before`, and nothing else changed; none if `text`
  * has no such line.
@@ -83,7 +119,7 @@ describe("implementBrief", () => {
   it("gives the task and asks for a handoff", () => {
     expect(Str.includes("Owner rulings")(originalImplement)).toBe(false)
     expect(Option.some(implementBrief({ task: "Add a greeting.\n", rulings: [], checkCommands: [] }))).toEqual(
-      insertedBefore(originalImplement, "## What to do", noRulingsLines),
+      Option.map(insertedBefore(originalImplement, "## What to do", noRulingsLines), withDenials),
     )
   })
 
@@ -94,8 +130,8 @@ describe("implementBrief", () => {
   it("ends What to do with one line naming the check commands, in order, when there are any", () => {
     const without = implementBrief({ task: "Add a greeting.\n", rulings: [], checkCommands: [] })
     const withCommands = implementBrief({ task: "Add a greeting.\n", rulings: [], checkCommands: twoCommands })
-    expect(withCommands).toBe(`${without}\n${twoCommandsLine}\n`)
-    expect(withCommands).toContain(`what the reviewer should check.\n\n${twoCommandsLine}\n`)
+    expect(Option.some(withCommands)).toEqual(insertedBefore(without, "## Denials", [twoCommandsLine, ""]))
+    expect(withCommands).toContain(`what the reviewer should check.\n\n${twoCommandsLine}\n\n## Denials\n`)
   })
 
   it("names a single check command alone", () => {
@@ -193,11 +229,15 @@ const expectedReview = Option.map(
 
 /**
  * `expectedReview` with dogfood-6b's rulings section, `None.` and the
- * closing sentence, inserted just before "## Changed paths", and nothing
- * else changed.
+ * closing sentence, inserted just before "## Changed paths", and
+ * dogfood-18's stop rule just before "## Your reply", and nothing else
+ * changed.
  */
-const expectedReviewWithRulings = Option.flatMap(expectedReview, (text) =>
-  insertedBefore(text, "## Changed paths", [...noRulingsLines, rulingsSettleLine, ""]),
+const expectedReviewWithRulings = Option.flatMap(
+  Option.flatMap(expectedReview, (text) =>
+    insertedBefore(text, "## Changed paths", [...noRulingsLines, rulingsSettleLine, ""]),
+  ),
+  (text) => insertedBefore(text, "## Your reply", stopRuleLines),
 )
 
 describe("reviewBrief", () => {
@@ -289,15 +329,17 @@ reply with a short handoff: what you changed for each finding and what
 you left open.
 `
     expect(Str.includes("Owner rulings")(originalCorrect)).toBe(false)
-    expect(Option.some(brief)).toEqual(insertedBefore(originalCorrect, "## Findings to address", noRulingsLines))
+    expect(Option.some(brief)).toEqual(
+      Option.map(insertedBefore(originalCorrect, "## Findings to address", noRulingsLines), withDenials),
+    )
   })
 
   it("ends What to do with one line naming the check commands, in order, when there are any", () => {
     const input = { task: "Add a greeting.\n", rulings: [], findingsFile: "Wrong name.\n", priorHandoff: "Done.\n", tree }
     const without = correctBrief({ ...input, checkCommands: [] })
     const withCommands = correctBrief({ ...input, checkCommands: twoCommands })
-    expect(withCommands).toBe(`${without}\n${twoCommandsLine}\n`)
-    expect(withCommands).toContain(`you left open.\n\n${twoCommandsLine}\n`)
+    expect(Option.some(withCommands)).toEqual(insertedBefore(without, "## Denials", [twoCommandsLine, ""]))
+    expect(withCommands).toContain(`you left open.\n\n${twoCommandsLine}\n\n## Denials\n`)
   })
 })
 

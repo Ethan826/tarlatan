@@ -104,13 +104,83 @@ The first slice of `tl task review` (dogfood-17): log format levels,
   `TaskReviewBriefTooLarge` on the size `fstat` reports on its open
   descriptor, before any byte is read, so a task file whose size on the
   open descriptor already exceeds the limit is never read. A file within
-  the limit is read; one that grows after that check is read whole and
-  then refused on the bytes read. Include files and `task status` read files of
-  any size, as before.
+  the limit is read. One that grows after that check is read whole, and
+  refused only when the bytes read pass the limit; one that grows and
+  stays within it is reviewed with the bytes read. Include files and
+  `task status` read files of any size, as before.
 - The task-review brief tells the reviewer that it reads the live
   worktree, and names the revision and whether the worktree was clean
   as what tarlatan observed when the review began, which the worktree
   may no longer match.
+
+The second slice of `tl task review` (dogfood-18): task rulings,
+`session open`'s task-review check, and what a denial means in every
+brief.
+
+- CLI: `task ruling add --task <task file> --text <text> [--supersedes
+  <rulingId>] [--settles <opId>:<findingId>]...` records the owner's
+  ruling on a task file by its path, with no session, with one open or
+  with one awaiting a handoff, and never touches the session. Its ids
+  are `T1`, `T2`, ... per path, the path resolved as `task review`
+  resolves it and compared with letter case folded; each ruling keeps
+  its spelling and the digest the file had then. Its only rules are the
+  project lock and no held restore. It never opens the shared ledger or
+  git's HOME. `--supersedes` must be a ruling of the same path that no
+  later ruling superseded (`TaskRulingUnknown`,
+  `TaskRulingSupersededAlready`). Each `--settles` must be a finding of
+  a recorded task review of the path, at any digest
+  (`TaskFindingNotRecorded`), split at the first `:`; each settled id is
+  recorded once. `--task` and `--text` are required and `--supersedes`
+  is optional. A missing `--task` or `--text`, any of the three given
+  twice, empty or blank text, a malformed ruling id and a malformed
+  reference are usage errors (status 2). Accepted text is kept exactly. A ruling is in force until a
+  later ruling of its path supersedes it.
+- On-disk format: two events of format 3, `TaskRulingAdded { rulingId,
+  taskPath, taskSha256, text, supersedes, settles }` and
+  `TaskReviewChecked { sessionId, taskPath, taskSha256, review, headNow,
+  required, unsettled }`. A `RulingAdded` gains an optional
+  `fromTaskRuling { taskPath, rulingId, taskSha256 }`; with it the event
+  needs format 3, and without it, 2 as before, encoded with no
+  `fromTaskRuling` key.
+- Behaviour: `session open` reads the task file once, resolved, with no
+  size cap, and refuses one that is not a regular file
+  (`NotARegularFile`). It copies the task rulings in force for the path
+  into the session, after `SessionOpened` in the open batch, as `R1` to
+  `Rn` with `fromTaskRuling`, so a later `ruling add` continues from
+  `Rn+1` and every brief lists them. When the path has a task review or
+  a task ruling, or a review is required, it appends `TaskReviewChecked`
+  in the same batch: the latest usable review at the task's digest (a
+  `Success`, or a `ChangesRequested` with decoded findings), the HEAD it
+  was recorded at, the HEAD the session opens on and the review's
+  findings no ruling in force settles. It prints those as lines on
+  stderr; stdout is `SessionOpened` alone, as before. Otherwise the batch
+  and the log's format are as before, so a target that does not use task
+  review stays readable by v0.2.x.
+- Configuration: an optional `taskReview: { client, required }`, where
+  `client` is only `codex` and both keys are required; absent, the
+  reviewer is Codex and no review is required. With `required`, `session
+  open` refuses a task with no usable review at its digest
+  (`TaskNotReviewed`, status 1) before it publishes, keeps or appends
+  anything. It is not part of the target binding. v0.2.x refuses a
+  configuration naming it.
+- The task-review brief lists the task path's rulings in force, each
+  with its id, digest, settled ids and text, after the include files,
+  under a heading that says they are not to be reopened, even when it
+  lists none. The stop rule and the five questions now follow the
+  rulings. It labels the include files as the drafter's material, which
+  the reviewer checks before relying on it.
+- The implement and correct briefs end with a "Denials" section: Bash
+  runs only the named commands, a refused read or edit in the working
+  directory goes to the file tools, a refused effect is quoted in the
+  handoff and stops the agent, a tool's failed temporary or cache write
+  is not a denial, and files to delete are listed for the coordinator.
+  The review brief gains the task-review brief's stop rule just before
+  "Your reply".
+- CLI: `status` shows the open session's own `TaskReviewChecked`, as its
+  open recorded it. `task status` lists the path's task rulings with
+  their digest, `in force` or `superseded by T<n>`, settled ids, each
+  as a JSON string, and text. `next` lists `task ruling add --task <task file>` after `task
+  review`.
 
 The second slice of agent-run tests (dogfood-11): test commands in the
 configuration, the profile, the launch and the briefs.

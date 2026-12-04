@@ -4,16 +4,20 @@
 // include copies) and what tarlatan observed of that worktree when the
 // review began, its HEAD and whether it was clean, named as an
 // observation the worktree may no longer match (the owner's ruling R6 on
-// review mx8eleha-9lq3ss, F2), the stop rule for a denied effect, the design's five
-// questions, the task's text from the copy tarlatan published, exactly as
-// decoded (dogfood-18a ruling 4), the
-// include copies' paths, and the findings block format the review brief
-// ends with. It does no I/O and writes nothing that was not passed in,
+// review mx8eleha-9lq3ss, F2), the task's text from the copy tarlatan
+// published, exactly as decoded (dogfood-18a ruling 4), the include copies'
+// paths, labeled as the drafter's material, the task path's rulings in
+// force (dogfood-18 owner ruling 3), the stop rule for a denied effect, the
+// design's five questions, and the findings block format the review brief
+// ends with. The stop rule is the review
+// brief's, from denials.ts. It does no I/O and writes nothing that was not passed in,
 // apart from its own fixed wording.
 import { Array, Formatter, Match, String } from "effect"
 import type { Revision } from "../domain/ids.ts"
 import type { ReviewedWorktree } from "../domain/task-review-events.ts"
+import type { TaskRulingAdded } from "../domain/task-ruling-events.ts"
 import { findingsBlockFormat, freshSession } from "./brief.ts"
+import { stopRule } from "./denials.ts"
 
 /** What separates the lines of a paragraph. */
 const lineBreak = "\n"
@@ -26,21 +30,6 @@ const emptyText = "(empty)"
 
 /** The brief's lead sentence (owner ruling 4): who the reviewer is and what it reviews. */
 const lead = "You are the task reviewer: you review one task file before an implementer is given it."
-
-/**
- * The stop rule of a reviewer (design ruling 7, the stop half; review
- * M5): a reviewer has no file tools to be routed to, so a denial is a
- * stop. A tool's failed temporary or cache write, when the command still
- * ran and printed its result, is not a denial (owner, 2026-12-03): the
- * first live task review stopped on macOS git's `xcrun_db` cache warning
- * under Codex's read-only sandbox.
- */
-const stopRule =
-  "If a command, a read or any other action is denied, quote the denial\n" +
-  "in your reply and stop. Do not reach the same effect another way.\n" +
-  "A warning that a tool could not write a temporary or cache file, when\n" +
-  "the command still ran and printed its result, is not a denial: note it\n" +
-  "in your reply and continue."
 
 /** The design's five questions (design "The task-review brief"). */
 const questions = Array.join(
@@ -62,11 +51,32 @@ const questions = Array.join(
 /** The lead of "Your reply", before the findings block format on the same line. */
 const replyLead = "Answer the five questions, each finding citing the file and line it rests on."
 
-/** The line before the include copies' paths. */
-const includesIntroduction = "Each include file, by the path of its copy, as a JSON string:"
+/**
+ * The line before the include copies' paths: they are the drafter's
+ * material, to check rather than to trust (dogfood-18 owner ruling 3;
+ * Pinnule item 20).
+ */
+const includesIntroduction =
+  "These files are the drafter's material: check what they say rather than\n" +
+  "trust it. Each include file, by the path of its copy, as a JSON string:"
 
-/** What the brief says when the task review has no include. */
-const noIncludes = "None."
+/** What the brief says when the task review has no include, or the task no ruling in force. */
+const noneText = "None."
+
+/**
+ * The heading of the task rulings in force: it says they are the owner's
+ * and not to be reopened, so it says so even over `None.` (dogfood-18
+ * owner ruling 3; finding F1 of review mx90rkny-dpies1).
+ */
+const rulingsHeading = "Owner's task rulings (not to be reopened)"
+
+/**
+ * The line before the task rulings in force: they are the owner's and
+ * are not to be reopened (dogfood-18 owner ruling 3; design ruling 3).
+ */
+const rulingsIntroduction =
+  "These rulings are the owner's, made on this task file. Each settles its\n" +
+  "point: do not reopen it, and do not report again a finding it settles."
 
 /** What a task review's brief is built from; see {@link taskReviewBrief}. */
 export interface TaskReviewBriefInput {
@@ -82,6 +92,8 @@ export interface TaskReviewBriefInput {
   readonly headRevision: Revision
   /** Whether the worktree held changes beyond HEAD when the review's observation ran (owner ruling R4, F3). */
   readonly worktree: ReviewedWorktree
+  /** The task path's rulings in force, in task-ruling order (dogfood-18 owner ruling 3). */
+  readonly rulings: ReadonlyArray<TaskRulingAdded>
 }
 
 /**
@@ -90,11 +102,15 @@ export interface TaskReviewBriefInput {
  * working directory, the live supervisor worktree, and the include
  * copies, and nothing else, followed by what tarlatan observed when the
  * review began: `headRevision`, clean or HEAD plus uncommitted changes as
- * `worktree` says, which the worktree may no longer match; the stop rule; the five questions;
- * the task's text exactly as decoded, trailing whitespace included, or
- * `(empty)` for a task of zero bytes (dogfood-18a ruling 4); each include
- * copy's path as a JSON string, so a newline cannot pass for another
- * entry, or `None.`; and the reply, which ends with the
+ * `worktree` says, which the worktree may no longer match; the task's
+ * text exactly as decoded, trailing whitespace included, or `(empty)` for
+ * a task of zero bytes (dogfood-18a ruling 4); each include copy's path as
+ * a JSON string, so a newline cannot pass for another entry, after the
+ * label that they are the drafter's material, to check rather than trust,
+ * or `None.`; the task path's rulings in force, each with its id, digest,
+ * settled ids and text, under a heading saying they are the owner's and
+ * not to be reopened, or `None.` (dogfood-18 owner ruling 3); the stop
+ * rule; the five questions; and the reply, which ends with the
  * {@link findingsBlockFormat}. Paragraphs are joined by blank lines and the
  * brief ends in one newline.
  */
@@ -103,10 +119,11 @@ export const taskReviewBrief = (input: TaskReviewBriefInput): string =>
     [
       `${lead}\n${freshSession}`,
       section("Where you read", readScope(input.headRevision, input.worktree)),
-      section("If something is denied", stopRule),
-      section("Questions", questions),
       section("Task", taskText(input.task)),
       section("Include files", includesText(input.includeCopies)),
+      section(rulingsHeading, rulingsText(input.rulings)),
+      section("If something is denied", stopRule),
+      section("Questions", questions),
       section("Your reply", `${replyLead} ${findingsBlockFormat}`),
     ],
     paragraphBreak,
@@ -147,7 +164,30 @@ const taskText = (task: string) => (String.isEmpty(task) ? emptyText : task)
 const includesText = (copies: ReadonlyArray<string>) =>
   Array.isReadonlyArrayNonEmpty(copies)
     ? `${includesIntroduction}${paragraphBreak}${Array.join(Array.map(copies, includeLine), lineBreak)}`
-    : noIncludes
+    : noneText
 
 /** One include copy's line: its path as a JSON string. */
 const includeLine = (copy: string) => `- ${Formatter.formatJson(copy)}`
+
+/**
+ * The task rulings in force (dogfood-18 owner ruling 3): the line saying
+ * they are the owner's and not to be reopened, then each ruling, entries
+ * separated by a blank line; `None.` when there is none.
+ */
+const rulingsText = (rulings: ReadonlyArray<TaskRulingAdded>) =>
+  Array.isReadonlyArrayNonEmpty(rulings)
+    ? `${rulingsIntroduction}${paragraphBreak}${Array.join(Array.map(rulings, rulingEntry), paragraphBreak)}`
+    : noneText
+
+/**
+ * One task ruling: its id, the digest of the task file it was made at,
+ * the qualified ids it settles, each as a JSON string, or `none`, then its
+ * text exactly as recorded on the lines after.
+ */
+const rulingEntry = (ruling: TaskRulingAdded) =>
+  `${ruling.rulingId}, made at digest ${ruling.taskSha256}, settles ${settlesText(ruling.settles)}:` +
+  `${lineBreak}${ruling.text}`
+
+/** The settled ids as JSON strings joined by `, `, or `none`. */
+const settlesText = (settles: ReadonlyArray<string>) =>
+  Array.isReadonlyArrayNonEmpty(settles) ? Array.join(Array.map(settles, (id) => Formatter.formatJson(id)), ", ") : "none"

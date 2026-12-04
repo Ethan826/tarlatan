@@ -208,7 +208,9 @@ type Rule = (state: SessionState, checks: CommandChecks) => ReadonlyArray<Refusa
  * `task review` (dogfood-17 owner ruling 3) needs, in any state, the
  * lock, no held restore, the worktree check, the pin of its provider
  * (Codex) and no non-quota hold; it takes no grant, so its verdict never
- * goes to the waiver step, and it needs no HEAD on a base.
+ * goes to the waiver step, and it needs no HEAD on a base. `task ruling
+ * add` (dogfood-18 owner ruling 1) needs exactly the lock and no held
+ * restore, in any state: no worktree check, pin or hold check.
  */
 export const allowed = (
   command: SessionCommand,
@@ -239,6 +241,7 @@ const rulesFor = (command: SessionCommand): ReadonlyArray<Rule> =>
     Match.tag("Retry", () => [lock, heldFor(command), stateIs(retriable), attest, worktree, startKept]),
     Match.tag("BackUp", (backUp) => [inTurn([lock, ...backUpBeforeWorktree(backUp), worktree, treeKept(backUp)])]),
     Match.tag("TaskReview", () => [lock, heldFor(command), worktree, pin, noNonQuotaHold]),
+    Match.tag("AddTaskRuling", () => [lock, heldFor(command)]),
     Match.exhaustive,
   )
 

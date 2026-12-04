@@ -7,7 +7,7 @@
 // character, since two finding ids must never print alike. Domain holds
 // it because Format and Features both print with it, and Format may
 // import only Domain.
-import { Array as Arr, Match, Option, String } from "effect"
+import { Array as Arr, Formatter, Match, Option, String } from "effect"
 
 /**
  * Characters a printed line may not carry to the terminal: every control
@@ -70,6 +70,33 @@ export const reversiblyPrintable = (text: string): string => Arr.join(Arr.map(Ar
  * other id is shown escaped for reading and marked, with no argument.
  */
 export const copyableArgument = (text: string): boolean => copyableAlphabet.test(text)
+
+/**
+ * `text` as a JSON string literal that is safe to print as it is: the
+ * JSON encoding, with every character {@link printable} keeps off the
+ * terminal that the encoding leaves (DEL, C1, format characters, the line
+ * and paragraph separators) written as JSON `\uXXXX` escapes of its UTF-16
+ * code units. `JSON.parse` of the result gives back `text`; it holds no
+ * unsafe character, so it is printed without {@link reversiblyPrintable},
+ * which would double its escapes (finding F1 of review mx91kr17-de631f).
+ */
+export const printableJsonString = (text: string): string =>
+  Arr.join(Arr.map(Arr.fromIterable(Formatter.formatJson(text)), jsonEscaped), "")
+
+/** The hexadecimal digits of one JSON `\u` escape. */
+const jsonEscapeDigits = 4
+
+/** One character of a JSON literal, written as `\u` escapes of its code units when it is unsafe. */
+const jsonEscaped = (character: string): string =>
+  isUnsafe(character) ? Arr.join(Arr.map(codeUnitsOf(character), codeUnitEscape), "") : character
+
+/** The UTF-16 code units of one character. */
+const codeUnitsOf = (character: string): ReadonlyArray<number> =>
+  Arr.makeBy(String.length(character), (index) => character.charCodeAt(index))
+
+/** One UTF-16 code unit as a JSON escape, `\u007f` for DEL. */
+const codeUnitEscape = (unit: number): string =>
+  `${escapeMark}u${String.padStart(jsonEscapeDigits, "0")(unit.toString(hexadecimal))}`
 
 /** One character as {@link reversiblyPrintable} prints it. */
 const escaped = (character: string): string =>

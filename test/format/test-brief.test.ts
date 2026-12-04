@@ -1,7 +1,10 @@
 // What the briefs say about test commands (dogfood-11 ruling 10; design
 // "Briefs and the handoff", D2, A7, A13): each fact in the implement and
 // correct briefs with test commands, the review brief's sentence, and the
-// briefs without them left byte for byte as they were.
+// briefs without them left byte for byte as they were. Since dogfood-18
+// the test paragraphs end "What to do", before the "Denials" section, and
+// the review brief's sentence stays after the handoff, before the stop
+// rule.
 import { describe, expect, it } from "@effect/vitest"
 import { Revision } from "../../src/domain/ids.ts"
 import { correctBrief, implementBrief, reviewBrief, snapshotCoverage } from "../../src/format/brief.ts"
@@ -61,7 +64,13 @@ describe("the briefs with test commands (dogfood-11 ruling 10)", () => {
     ["correct", correctBrief(correctInput), correctBrief({ ...correctInput, tests })],
   ])("%s without test commands is the brief with them less the test paragraphs", (_name, without, withTests) => {
     expect(without).not.toContain("tl-test")
-    expect(withTests.startsWith(without.slice(0, -1))).toBe(true)
+    const denials = "\n\n## Denials\n"
+    const before = without.slice(0, without.indexOf(denials))
+    const after = without.slice(without.indexOf(denials))
+    expect(without.indexOf(denials)).toBeGreaterThan(0)
+    expect(withTests.startsWith(before)).toBe(true)
+    expect(withTests.endsWith(after)).toBe(true)
+    expect(withTests.indexOf("You may run these test commands")).toBeLessThan(withTests.indexOf(denials))
   })
 
   it("the review brief carries the unverified-claims sentence only when asked", () => {
@@ -78,7 +87,8 @@ describe("the briefs with test commands (dogfood-11 ruling 10)", () => {
     expect(reviewBrief({ ...input, testClaims: false })).toBe(plain)
     expect(plain).not.toContain(testClaimsUnverified)
     const claimed = reviewBrief({ ...input, testClaims: true })
-    expect(claimed).toContain(`Ran the tests: all PASSED.\n\n${testClaimsUnverified}\n\n## Your reply`)
+    expect(claimed).toContain(`Ran the tests: all PASSED.\n\n${testClaimsUnverified}\n\n## If something is denied\n`)
+    expect(claimed.indexOf(testClaimsUnverified)).toBeLessThan(claimed.indexOf("## Your reply"))
     expect(claimed.replace(`\n\n${testClaimsUnverified}`, "")).toBe(plain)
   })
 })

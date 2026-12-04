@@ -93,3 +93,16 @@ export const ThreadId = Schema.String.check(
 ).pipe(Schema.brand("ThreadId"))
 /** A Codex thread id; see {@link ThreadId}. */
 export type ThreadId = typeof ThreadId.Type
+
+/**
+ * Identifies one task ruling (dogfood-18 owner ruling 1; design "The
+ * commands"): `T` followed by a positive decimal integer with no leading
+ * zero, so `T1`, `T2`, ... per task path. The number counts every
+ * `TaskRulingAdded` of the path, superseded ones included, so it never
+ * names a session's ruling, whose ids start with `R`.
+ */
+export const TaskRulingId = Schema.String.check(Schema.isPattern(/^T[1-9][0-9]*$/)).pipe(
+  Schema.brand("TaskRulingId"),
+)
+/** A task ruling id; see {@link TaskRulingId}. */
+export type TaskRulingId = typeof TaskRulingId.Type

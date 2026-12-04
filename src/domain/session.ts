@@ -219,6 +219,16 @@ export class BackUp extends Schema.TaggedClass<BackUp>()("BackUp", {
  */
 export class TaskReview extends Schema.TaggedClass<TaskReview>()("TaskReview", {}) {}
 
+/**
+ * `task ruling add --task <task file> --text <text> ...`: records an owner
+ * ruling on a task file by its path, outside any session, with or without
+ * one open (dogfood-18 owner ruling 1). Its rules are the lock and no held
+ * restore, and nothing else; they read no argument of it, so the task,
+ * the text, `--supersedes` and `--settles` are not part of the command.
+ * It is not the session's `ruling add` and never touches the session.
+ */
+export class AddTaskRuling extends Schema.TaggedClass<AddTaskRuling>()("AddTaskRuling", {}) {}
+
 /** Schema for any owner command of the assisted session. */
 export const SessionCommand = Schema.Union([
   Status,
@@ -235,6 +245,7 @@ export const SessionCommand = Schema.Union([
   Retry,
   BackUp,
   TaskReview,
+  AddTaskRuling,
 ])
 /** Any owner command; see {@link SessionCommand}. */
 export type SessionCommand = typeof SessionCommand.Type

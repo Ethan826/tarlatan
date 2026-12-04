@@ -21,6 +21,8 @@
 //   back-up open|<opId> [--keep-count] --note <reason> --attest
 //   task review <task file> [--include <file>]...
 //   task status <task file> [--json]
+//   task ruling add --task <task file> --text <text> [--supersedes <id>]
+//     [--settles <opId>:<findingId>]...
 //
 // The texts of `ruling add`, `overrule`, `rounds grant`, `retry` and
 // `back-up` are required and kept as given, line breaks included; one that
@@ -29,10 +31,15 @@
 // decimal digits with no sign and no leading zero, a safe integer of at
 // least 1; among the closes `--attest` goes only with `--finished`, and
 // `retry` or `back-up` without it is a usage error. `--json` goes only with
-// `next` (dogfood-14 owner ruling 5).
+// `next` (dogfood-14 owner ruling 5). `task ruling add` takes `--task` and
+// `--text` once each, `--supersedes` at most once, as a task ruling id,
+// and `--settles` any number of times, each `<opId>:<findingId>` split at
+// its first `:` (dogfood-18 owner ruling 1); its text, like the others, is
+// kept as given and may not be blank.
 import { Array as Arr, Option, Record, Result, Schema, String } from "effect"
 import { type FindingReference, findingReference } from "../domain/findings.ts"
-import { GrantId, OpId, RulingId, TrancheId } from "../domain/ids.ts"
+import { GrantId, OpId, RulingId, TaskRulingId, TrancheId } from "../domain/ids.ts"
+import { type SettledFinding, settledFindingOf } from "../domain/task-rulings.ts"
 import {
   type BackUpTarget,
   BackUpToAttempt,
@@ -52,6 +59,7 @@ import {
   OpenSession,
   OverruleFinding,
   RecordRuling,
+  RecordTaskRuling,
   RejectHandoff,
   RunBackUp,
   RunCorrect,
@@ -74,6 +82,7 @@ export {
   OpenSession,
   OverruleFinding,
   RecordRuling,
+  RecordTaskRuling,
   RejectHandoff,
   RunBackUp,
   RunCorrect,
@@ -132,7 +141,8 @@ export const usage =
   "ruling add --text <text> [--supersedes <rulingId>] | overrule [<reviewOpId>:]<findingId> --note <reason> | " +
   "rounds grant <n> --note <reason> | retry --note <reason> --attest | " +
   "back-up open|<opId> [--keep-count] --note <reason> --attest | " +
-  "task review <task file> [--include <file>]... | task status <task file> [--json])\n" +
+  "task review <task file> [--include <file>]... | task status <task file> [--json] | " +
+  "task ruling add --task <task file> --text <text> [--supersedes <rulingId>] [--settles <opId>:<findingId>]...)\n" +
   "A launch waits until its client's output closes, and tarlatan never signals a client. If a launch does " +
   "not return after its client exited, a process the client started still holds its output: interrupt " +
   "tarlatan, then run status, step-ended <opId> --grant <grantId>, then session close --interrupted."
@@ -170,6 +180,7 @@ const commands: ReadonlyArray<CommandParser> = [
   [["back-up"], (rest) => backUpOf(rest)],
   [["task", "review"], (rest) => taskReviewOf(rest)],
   [["task", "status"], (rest) => taskStatusOf(rest)],
+  [["task", "ruling", "add"], (rest) => taskRulingOf(rest)],
 ]
 
 /** The command the words name, parsed with its own flags. */
@@ -444,6 +455,95 @@ const taskStatusOf = (rest: ReadonlyArray<string>): Result.Result<CliCommand, Us
         flagsOf(Arr.drop(rest, 1), { valued: [], switches: ["--json"] }),
         (flags) => new ShowTaskStatus({ taskFile, json: Arr.contains(flags.switches, "--json") }),
       ),
+  })
+
+/** The flags of `task ruling add` that take one value, each at most once. */
+const taskRulingSingles = ["--task", "--text", "--supersedes"]
+
+/** The flag of `task ruling add` that may repeat, once per settled finding. */
+const settlesFlag = "--settles"
+
+/** How many words one flag of `task ruling add` takes with its value. */
+const flagWords = 2
+
+/** `task ruling add`'s flags found so far: the single-valued ones and every `--settles` value, in order. */
+interface TaskRulingFlags {
+  readonly flags: Flags
+  readonly settles: ReadonlyArray<string>
+}
+
+/**
+ * `task ruling add --task <task file> --text <text> [--supersedes <id>]
+ * [--settles <opId>:<findingId>]...` (dogfood-18 owner ruling 1): flags
+ * with their values, in any order; `--task` is required, `--text` is
+ * required and not blank, `--supersedes` is a task ruling id, and each of
+ * these is given at most once; `--settles` may repeat, each value read by
+ * `settledFindingOf`. Anything else is a usage error.
+ */
+const taskRulingOf = (rest: ReadonlyArray<string>): Result.Result<CliCommand, UsageError> =>
+  Result.flatMap(
+    Result.flatMap(Result.all(Arr.map(Arr.chunksOf(rest, flagWords), taskRulingPair)), (pairs) =>
+      Arr.reduce(pairs, noTaskRulingFlags, withTaskRulingPair),
+    ),
+    taskRulingFrom,
+  )
+
+/** No flag of `task ruling add` found yet. */
+const noTaskRulingFlags: Result.Result<TaskRulingFlags, UsageError> = Result.succeed({
+  flags: { values: {}, switches: [], pending: Option.none() },
+  settles: [],
+})
+
+/** One flag of `task ruling add` with its value, or a usage error for an unknown flag or a missing value. */
+const taskRulingPair = (pair: ReadonlyArray<string>): Result.Result<readonly [string, string], UsageError> =>
+  Option.match(Arr.head(pair), {
+    onNone: () => failed("task ruling add needs --task and --text"),
+    onSome: (flag) =>
+      Arr.contains([...taskRulingSingles, settlesFlag], flag)
+        ? Option.match(Arr.get(pair, 1), {
+            onNone: () => failed(`${flag} needs a value`),
+            onSome: (value) => Result.succeed([flag, value] as const),
+          })
+        : failed(`unknown argument: ${flag}`),
+  })
+
+/** The flags after one more pair: `--settles` appended, a single-valued flag refused when given twice. */
+const withTaskRulingPair = (
+  found: Result.Result<TaskRulingFlags, UsageError>,
+  [flag, value]: readonly [string, string],
+): Result.Result<TaskRulingFlags, UsageError> =>
+  Result.flatMap(found, (current) =>
+    flag === settlesFlag
+      ? Result.succeed({ ...current, settles: Arr.append(current.settles, value) })
+      : Record.has(current.flags.values, flag)
+        ? failed(`${flag} is given twice`)
+        : Result.succeed({ ...current, flags: valueGiven(current.flags, flag, value) }),
+  )
+
+/** `task ruling add`'s command once its flags are read. */
+const taskRulingFrom = (found: TaskRulingFlags): Result.Result<CliCommand, UsageError> =>
+  Result.map(
+    Result.all({
+      taskFile: required(found.flags, "--task"),
+      text: requiredText(found.flags, "--text"),
+      supersedes: taskSupersedesOf(found.flags),
+      settles: Result.all(Arr.map(found.settles, settledOf)),
+    }),
+    (fields) => new RecordTaskRuling(fields),
+  )
+
+/** The task ruling `--supersedes` names, decoded, or none when it is not given. */
+const taskSupersedesOf = (flags: Flags): Result.Result<Option.Option<TaskRulingId>, UsageError> =>
+  Option.match(Record.get(flags.values, "--supersedes"), {
+    onNone: () => Result.succeed(Option.none()),
+    onSome: (value) => Result.map(decoded(TaskRulingId, value), Option.some),
+  })
+
+/** One `--settles` value read as `<opId>:<findingId>`, or a usage error naming it. */
+const settledOf = (word: string): Result.Result<SettledFinding, UsageError> =>
+  Option.match(settledFindingOf(word), {
+    onNone: () => failed(`${settlesFlag} needs <opId>:<findingId>, not ${word}`),
+    onSome: (settled) => Result.succeed(settled),
   })
 
 /** The count `word` gives, or a usage error naming the word. */

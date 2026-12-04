@@ -12,10 +12,14 @@
 // passed in, apart from their own fixed wording. Every brief says the
 // agent works in a fresh session, since each step starts a new client
 // with no earlier transcript (design: context is renewed every step).
+// Implement and correct end with a "Denials" section and the review brief
+// has "If something is denied" just before "Your reply" (design ruling 7;
+// dogfood-18 owner ruling 6); both texts come from denials.ts.
 import { Array, Formatter, Option, String } from "effect"
 import type { Revision } from "../domain/ids.ts"
 import { Roles, type Role } from "../domain/roles.ts"
 import type { Ruling } from "../domain/rulings.ts"
+import { denialsRule, stopRule } from "./denials.ts"
 import type { ChangedPath } from "./name-status.ts"
 import { type TestBrief, testClaimsUnverified, testCommandsParagraphs } from "./test-brief.ts"
 
@@ -188,7 +192,8 @@ const rulingsSection = (rulings: ReadonlyArray<Ruling>) => section("Owner ruling
  * `rulings`, and the instruction, which ends with the check commands
  * line when `checkCommands`, the configured check commands, is non-empty,
  * and then with the test commands' paragraphs when `tests` is given
- * (dogfood-11 ruling 10). Without `tests` the brief is v0.2.1's.
+ * (dogfood-11 ruling 10); then the "Denials" section (dogfood-18 owner
+ * ruling 6). Without `tests` the brief is v0.2.1's with that section.
  */
 export const implementBrief = (input: {
   readonly task: string
@@ -201,6 +206,7 @@ export const implementBrief = (input: {
     section("Task", fileText(input.task)),
     rulingsSection(input.rulings),
     section("What to do", whatToDoWithTests(implementInstruction, input.checkCommands, input.tests)),
+    section("Denials", denialsRule),
   ])
 
 /**
@@ -213,7 +219,8 @@ export const implementBrief = (input: {
  * the request for findings. When `testClaims` is true, because the
  * reviewed attempt's kept launch file exists, the handoff is followed by
  * the sentence that every test statement in it is the agent's unverified
- * claim (A13; dogfood-11 ruling 10); otherwise the brief is v0.2.1's.
+ * claim (A13; dogfood-11 ruling 10). The stop rule, "If something is
+ * denied", comes just before the request (dogfood-18 owner ruling 6).
  */
 export const reviewBrief = (input: {
   readonly task: string
@@ -233,6 +240,7 @@ export const reviewBrief = (input: {
     `${rulingsSection(input.rulings)}${paragraphBreak}${rulingsSettle}`,
     section("Changed paths", changesText(input.changedPaths)),
     section("Handoff from the previous step", handoffBody(input.lastHandoff, input.testClaims)),
+    section("If something is denied", stopRule),
     section("Your reply", findingsRequest),
   ])
 
@@ -241,8 +249,8 @@ export const reviewBrief = (input: {
  * owner `rulings`, the owner's findings file (the only findings a
  * corrector sees) and the prior handoff, then the instruction, which
  * ends with the check commands line when `checkCommands` is non-empty
- * and with the test commands' paragraphs when `tests` is given, as in
- * {@link implementBrief}.
+ * and with the test commands' paragraphs when `tests` is given, then the
+ * "Denials" section, as in {@link implementBrief}.
  */
 export const correctBrief = (input: {
   readonly task: string
@@ -261,6 +269,7 @@ export const correctBrief = (input: {
     section("Findings to address", fileText(input.findingsFile)),
     section("Handoff from the previous step", fileText(input.priorHandoff)),
     section("What to do", whatToDoWithTests(correctInstruction, input.checkCommands, input.tests)),
+    section("Denials", denialsRule),
   ])
 
 /** Paragraphs joined by blank lines, ending in one newline. */

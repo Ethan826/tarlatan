@@ -12,8 +12,10 @@
 // A read may be given a byte cap (dogfood-18a, the owner's ruling R6): the
 // size fstat reports on the open descriptor is compared with it before any
 // byte is read, and a larger file fails with `FileTooLarge` unread. A file
-// that grows after that fstat is read whole and then refused on the bytes
-// read; a file written while it is read is not otherwise detected.
+// that grows after that fstat is read whole, and refused only when the
+// bytes read pass the cap (`bytes.byteLength > maxBytes`, checked after the
+// read); one that grows and stays within the cap is accepted with the
+// bytes read. A file written while it is read is not otherwise detected.
 import { Array as Arr, Effect, Option, Predicate, Result } from "effect"
 import { closeSync, constants, fstatSync, openSync, readFileSync } from "node:fs"
 import { FileTooLarge, PathUnreadable } from "../domain/worktree.ts"

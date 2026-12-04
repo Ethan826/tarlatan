@@ -11,7 +11,7 @@ const head = Revision.make("a".repeat(40))
 
 /** The brief of a task review of `task` with no include. */
 const briefOf = (task: string) =>
-  taskReviewBrief({ task, includeCopies: [], headRevision: head, worktree: new WorktreeClean() })
+  taskReviewBrief({ task, includeCopies: [], headRevision: head, worktree: new WorktreeClean(), rulings: [] })
 
 describe("the task section of taskReviewBrief", () => {
   it("keeps trailing spaces and two final newlines byte for byte", () => {

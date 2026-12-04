@@ -16,6 +16,7 @@ import { KeptAtStart } from "../../src/domain/kept-snapshots.ts"
 import { Roles } from "../../src/domain/roles.ts"
 import {
   AddRuling,
+  AddTaskRuling,
   BackUp,
   type CloseKind,
   CloseKinds,
@@ -30,6 +31,7 @@ import {
   type SessionCommand,
   SessionOpen,
   StepEnded,
+  TaskReview,
 } from "../../src/domain/session.ts"
 import {
   type CommandChecks,
@@ -100,6 +102,8 @@ const commands: ReadonlyArray<SessionCommand> = [
   new SessionClose({ how: CloseKinds.Unconverged }),
   new SessionClose({ how: CloseKinds.Interrupted }),
   new SessionClose({ how: CloseKinds.Abandoned }),
+  new TaskReview(),
+  new AddTaskRuling(),
 ]
 
 /** The `RestoreHeld` reasons among those `command` is refused for in `log`. */

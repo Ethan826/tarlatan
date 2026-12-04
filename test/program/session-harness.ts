@@ -36,6 +36,8 @@ import { ownerOnly } from "../../src/features/counting.ts"
 import { publishClaudeProfileWith } from "../../src/program/claude-profile.ts"
 import { codexHomePaths, preparedCodexHome } from "../../src/program/codex-home.ts"
 import { type WalkFiles, walkFiles } from "../../src/runtime/file-walk.ts"
+import { inspectPath } from "../../src/runtime/file-presence.ts"
+import { defaultTaskReviewSetting } from "../../src/domain/task-rulings.ts"
 import { plantedCodexLogin } from "./codex-home-fixtures.ts"
 import { handoffGitWith } from "../../src/program/handoff-git.ts"
 import { type SessionContext, WorktreeUnready } from "../../src/program/session-context.ts"
@@ -265,6 +267,7 @@ const build = (dir: string, options: HarnessOptions) =>
         readNodeVersion: readVersionWith({ cwd: dir, env: { PATH: "/usr/bin:/bin" } }),
         removeTree: removeTreeWith(systemPython),
         warn: (line) => Effect.sync(() => warned.push(line)),
+        inspectPath,
       },
       settings: {
         project,
@@ -281,6 +284,7 @@ const build = (dir: string, options: HarnessOptions) =>
           workingDirectory: Effect.succeed(dir),
           clientArea: Effect.succeed(clientAreaOf(userInfo().uid)),
         },
+        taskReview: defaultTaskReviewSetting,
       },
     }
     const ledgerReader = yield* Effect.flatMap(openLedgerReader(`${dir}/ledger.sqlite`, busyMillis), Effect.fromOption)

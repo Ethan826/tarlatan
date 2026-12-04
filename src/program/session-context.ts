@@ -23,6 +23,8 @@ import type {
 import type { GitCommandFailed, GitOutputUndecodable, PathUnreadable } from "../domain/worktree.ts"
 import type { AdmissionContext } from "../features/admission.ts"
 import type { ConfiguredTestCommand } from "../domain/test-commands.ts"
+import type { TaskReviewSetting } from "../domain/task-rulings.ts"
+import type { InspectPath } from "../runtime/file-presence.ts"
 import type { ReadClientVersion, ReadProgramVersion } from "../runtime/client-version.ts"
 import type { RemoveTree } from "../runtime/remove-tree.ts"
 import type { WalkFiles } from "../runtime/file-walk.ts"
@@ -194,11 +196,18 @@ export interface SessionCapabilities {
    */
   readonly removeTree: RemoveTree
   /**
-   * Shows the owner one warning line on the command's error output: a
-   * temporary directory left in place or not removed (dogfood-11 ruling
-   * 8). Never an event, and never a failure of the step.
+   * Shows the owner one line on the command's error output: a temporary
+   * directory left in place or not removed (dogfood-11 ruling 8), or a line
+   * of `session open`'s task-review check (dogfood-18 owner ruling 4).
+   * Never an event, and never a failure of the step.
    */
   readonly warn: (line: string) => Effect.Effect<void>
+  /**
+   * Resolves a task path and reads the regular file there through one
+   * descriptor, as `task review` reads it (dogfood-18 owner ruling 4):
+   * `session open` reads its task file through it, with no byte cap.
+   */
+  readonly inspectPath: InspectPath
 }
 
 /**
@@ -250,6 +259,12 @@ export interface SessionSettings {
   readonly testCommands: ReadonlyArray<ConfiguredTestCommand>
   /** The roots of a launch with test commands; see {@link TestRoots}. */
   readonly testRoots: TestRoots
+  /**
+   * The configuration's `taskReview` (dogfood-18 owner ruling 5): with
+   * `required`, `session open` refuses a task with no usable review at its
+   * digest.
+   */
+  readonly taskReview: TaskReviewSetting
 }
 
 /** A session command's capabilities and settings. */

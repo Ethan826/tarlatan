@@ -152,6 +152,7 @@ describe("decodeTarlatanConfig", () => {
       pins,
       checkCommands: [],
       testCommands: [],
+      taskReview: { client: Clients.Codex, required: false },
     })
   })
 

@@ -413,5 +413,34 @@
         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       }
     }
+  },
+  {
+    "_tag": "TaskRulingAdded",
+    "rulingId": "T2",
+    "taskPath": "/owner/tasks/task.md",
+    "taskSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "text": "Keep the greeting in English.\nThe finding asks for a change the task does not need.",
+    "supersedes": "T1",
+    "settles": [
+      "op-9:F1"
+    ]
+  },
+  {
+    "_tag": "TaskReviewChecked",
+    "sessionId": "s-1",
+    "taskPath": "/owner/tasks/task.md",
+    "taskSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "review": {
+      "opId": "op-9",
+      "headRevision": "1111111111111111111111111111111111111111",
+      "outcome": {
+        "_tag": "ChangesRequested"
+      }
+    },
+    "headNow": "2222222222222222222222222222222222222222",
+    "required": true,
+    "unsettled": [
+      "op-9:F2"
+    ]
   }
 ]

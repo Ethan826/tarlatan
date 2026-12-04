@@ -21,11 +21,13 @@ import {
   StepEndedByOwner,
   StepRetried,
   TaskReviewRecorded,
+  TaskRulingAdded,
   WorktreeCreated,
 } from "../domain/events.ts"
 import type { TaskStatusOutcome } from "../domain/task-review.ts"
 import { renderTaskStatus, TaskStatusJson } from "../format/task-status.ts"
 import { productionTaskReview } from "../program/task-review.ts"
+import { productionAddTaskRuling } from "../program/task-ruling.ts"
 import { AttemptRecorded } from "../program/attempt.ts"
 import { backUp } from "../program/back-up.ts"
 import { correct } from "../program/correct.ts"
@@ -58,6 +60,7 @@ import {
   type EndStep,
   type Invocation,
   parseArguments,
+  type RecordTaskRuling,
   type RunTaskReview,
   type ShowNext,
   type ShowStatus,
@@ -104,6 +107,11 @@ export const main = (
  * only the configuration, the log and the files (correction 1, F7), and
  * `task review` runs through `productionTaskReview`, which refuses a path
  * that is not a regular file before it builds `production` (F1).
+ * `task ruling add` runs through `productionAddTaskRuling`, which opens the
+ * log and the lock and never the ledger or git's HOME (dogfood-18 owner
+ * ruling 1). `session open` prints its `SessionOpened` alone on stdout, as
+ * before; its task-review check's lines go to stderr through Program's
+ * `warn`.
  * Every other command runs over `production`, which refuses a
  * configuration naming another target.
  */
@@ -114,6 +122,9 @@ const executed = (invocation: Invocation, environment: Readonly<Record<string, s
     Match.tag("ShowTaskStatus", (shown) => taskStatusPrinted(shown, productionTaskStatus(invocation.configPath, shown.taskFile))),
     Match.tag("RunTaskReview", (options) =>
       printed(TaskReviewRecorded, productionTaskReview(invocation.configPath, environment, options)),
+    ),
+    Match.tag("RecordTaskRuling", (options) =>
+      printed(TaskRulingAdded, productionAddTaskRuling(invocation.configPath, environment, options)),
     ),
     Match.tag("EndStep", (ended) =>
       Effect.flatMap(stepEndedProduction(invocation.configPath, environment), runStepEnded(ended)),
@@ -150,7 +161,10 @@ const taskStatusPrinted = <E, R>(shown: ShowTaskStatus, report: Effect.Effect<Ta
 
 /** The Program call for one command that runs over `production`, its result printed as JSON. */
 const run = (
-  command: Exclude<CliCommand, ShowStatus | ShowNext | ShowTaskStatus | RunTaskReview | EndStep | CloseSession>,
+  command: Exclude<
+    CliCommand,
+    ShowStatus | ShowNext | ShowTaskStatus | RunTaskReview | RecordTaskRuling | EndStep | CloseSession
+  >,
 ) => (env: Production) =>
   Match.value(command).pipe(
     Match.tag("CreateWorktree", () =>

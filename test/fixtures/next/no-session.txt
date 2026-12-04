@@ -5,6 +5,7 @@ rounds: none
 awaited review: none
 judged presuming the lock, --attest and a passing snapshot
 task review <task file>: allowed
+task ruling add --task <task file>: allowed
 implement: refused (WrongState)
 review: refused (WrongState, SnapshotRefused)
 correct: refused (WrongState)

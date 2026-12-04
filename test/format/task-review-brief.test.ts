@@ -17,6 +17,7 @@ const brief = taskReviewBrief({
   includeCopies: ["/state/task-review.op-1.include-1", "/state/task-review.op-1.include-2"],
   headRevision: head,
   worktree: new WorktreeClean(),
+  rulings: [],
 })
 
 describe("taskReviewBrief", () => {
@@ -64,6 +65,7 @@ describe("taskReviewBrief", () => {
       includeCopies: [],
       headRevision: head,
       worktree: new WorktreeUncommitted({ changesSha256: Sha256.make("d".repeat(64)) }),
+      rulings: [],
     })
     expect(dirty).toContain(
       "When this review began, tarlatan observed the worktree at\n" +
@@ -84,7 +86,7 @@ describe("taskReviewBrief", () => {
   })
 
   it("says None. with no include, and (empty) for an empty task", () => {
-    const bare = taskReviewBrief({ task: "", includeCopies: [], headRevision: head, worktree: new WorktreeClean() })
+    const bare = taskReviewBrief({ task: "", includeCopies: [], headRevision: head, worktree: new WorktreeClean(), rulings: [] })
     expect(bare).toContain("## Task\n\n(empty)\n\n")
     expect(bare).toContain("## Include files\n\nNone.\n\n")
   })

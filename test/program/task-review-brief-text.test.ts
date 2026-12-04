@@ -62,10 +62,15 @@ const multibyte = `${"€".repeat(40_000)}\n`
 /** A task of {@link multibyte} and `spaces` trailing spaces. */
 const paddedTask = (spaces: number) => `${multibyte}${" ".repeat(spaces)}`
 
-/** The UTF-8 length of the brief the harness's review builds for `task`. */
+/**
+ * The UTF-8 length of the brief the harness's review builds for `task`:
+ * the harness's log holds no task ruling, so the brief lists none
+ * (dogfood-18 owner ruling 3).
+ */
 const briefBytes = (harness: Harness, task: string) =>
-  encoder.encode(taskReviewBrief({ task, includeCopies: [], headRevision: harness.base, worktree: new WorktreeClean() }))
-    .byteLength
+  encoder.encode(
+    taskReviewBrief({ task, includeCopies: [], headRevision: harness.base, worktree: new WorktreeClean(), rulings: [] }),
+  ).byteLength
 
 /** The trailing spaces that make the brief exactly 131071 bytes. */
 const spacesToLimit = (harness: Harness) => 131_071 - briefBytes(harness, paddedTask(0))

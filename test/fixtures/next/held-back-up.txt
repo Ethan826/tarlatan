@@ -6,6 +6,7 @@ awaited review: none
 handoff: <dir>/id-1.id-2.handoff.md
 judged presuming the lock, --attest and a passing snapshot
 task review <task file>: refused (RestoreHeld)
+task ruling add --task <task file>: refused (RestoreHeld)
 implement: refused (RestoreHeld, WrongState)
 review: refused (RestoreHeld)
 correct: refused (RestoreHeld, WrongState, SnapshotRefused)

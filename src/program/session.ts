@@ -11,10 +11,13 @@ import { Array as Arr, Clock, Effect, Option, Record, Result } from "effect"
 import { Approved, SessionClosed, SessionOpened, StepEndedByOwner, WaiverExpired } from "../domain/events.ts"
 import type { GrantId, OpId, TrancheId } from "../domain/ids.ts"
 import { KeptAtOpen } from "../domain/kept-snapshots.ts"
-import { type CloseKind, SessionClose, SessionId, SessionOpen, StepEnded } from "../domain/session.ts"
+import { type CloseKind, SessionClose, SessionId, SessionOpen, Sha256, StepEnded } from "../domain/session.ts"
 import type { SessionFold } from "../domain/session-state.ts"
 import { openSessionOf } from "../features/session-phases.ts"
 import { foldSession } from "../features/session.ts"
+import { taskReviewCheck } from "../features/task-review-check.ts"
+import { taskReviewCheckLines } from "../format/task-review-check.ts"
+import { sha256Of } from "../runtime/state-files.ts"
 import { applySettle } from "./admission.ts"
 import {
   holdsNow,
@@ -26,6 +29,7 @@ import {
   worktreeReading,
 } from "./command-start.ts"
 import { type SessionCapabilities, type SessionContext, type SessionSettings, WorktreeUnready } from "./session-context.ts"
+import { taskFileOf } from "./task-review.ts"
 
 /** The owner's options for `session open`. */
 export interface OpenOptions {
@@ -70,14 +74,22 @@ export interface StepEndedOptions {
 
 /**
  * `session open`: with no session open, the worktree check passing and
- * no non-quota hold, publishes a copy of the task file in the state
- * directory, takes a snapshot of the worktree on its HEAD (the base to
- * be) and keeps it on `refs/tarlatan/<sessionId>/open`, then appends
- * [`SessionOpened`, `SnapshotKept(KeptAtOpen)`, `Approved`] for the
+ * no non-quota hold, reads the task file once, as `task ruling add` reads
+ * it (resolved, a regular file, no byte cap; `NotARegularFile`
+ * otherwise), checks it against its task reviews and rulings
+ * (`taskReviewCheck`; dogfood-18 owner ruling 4), publishes a copy of
+ * those bytes in the state directory, takes a snapshot of the worktree on
+ * its HEAD (the base to be) and keeps it on
+ * `refs/tarlatan/<sessionId>/open`, then appends [`SessionOpened`, a
+ * `RulingAdded` for each task ruling in force, `TaskReviewChecked` when
+ * one is recorded, `SnapshotKept(KeptAtOpen)`, `Approved`] for the
  * tranche at that HEAD in one batch (dogfood-8 owner rulings 3 and 4).
- * A refused snapshot or attribute check, or a failed ref write, fails the
+ * With `taskReview.required` and no usable review at the digest it fails
+ * with `TaskNotReviewed` before it publishes, keeps or appends anything. A
+ * refused snapshot or attribute check, or a failed ref write, fails the
  * command with its typed error before the batch: nothing is appended.
- * Returns the `SessionOpened`.
+ * After the append, the check's lines go to `warn`, the command's error
+ * output. Returns the `SessionOpened`.
  */
 export const openSession = (context: SessionContext, options: OpenOptions) =>
   Effect.scoped(
@@ -92,9 +104,19 @@ export const openSession = (context: SessionContext, options: OpenOptions) =>
       yield* requireAllowed(new SessionOpen(), state, ownerChecks(Result.isSuccess(worktree.verdict), holds))
       const head = yield* Effect.mapError(Effect.fromResult(worktree.verdict),(reason) => new WorktreeUnready({ reason }))
       const recorded = yield* Effect.fromOption(recordedWorktree(read.events))
+      const task = yield* taskFileOf(capabilities.inspectPath, options.taskFile, Option.none())
       const sessionId = SessionId.make(yield* capabilities.newId)
+      const checked = yield* Effect.fromResult(
+        taskReviewCheck(read.events, {
+          sessionId,
+          taskPath: task.path,
+          taskSha256: Sha256.make(sha256Of(task.bytes)),
+          headNow: head,
+          required: settings.taskReview.required,
+        }),
+      )
       const taskPath = `${settings.stateDir}/${sessionId}.task.md`
-      const taskSha256 = yield* capabilities.stateFiles.publish(taskPath, yield* capabilities.stateFiles.read(options.taskFile))
+      const taskSha256 = yield* capabilities.stateFiles.publish(taskPath, task.bytes)
       const identity = { path: recorded.path, gitDir: recorded.gitDir, commonDir: recorded.commonDir }
       const kept = yield* capabilities.keeper(identity).takeAndKeep({ sessionId, point: new KeptAtOpen(), base: head })
       const opened = new SessionOpened({
@@ -106,7 +128,9 @@ export const openSession = (context: SessionContext, options: OpenOptions) =>
         worktree: identity,
       })
       const approved = new Approved({ tranche: options.tranche, revision: head, permits: [], base: Option.none() })
-      yield* capabilities.log.append(read.position, [opened, kept, approved])
+      const check = Option.toArray(checked.check)
+      yield* capabilities.log.append(read.position, [opened, ...checked.copies, ...check, kept, approved])
+      yield* Effect.forEach(Arr.flatMap(check, taskReviewCheckLines), capabilities.warn, { discard: true })
       return opened
     }),
   )

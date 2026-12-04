@@ -5,9 +5,9 @@
 // the owner's rulings, overrules and granted rounds, the snapshots kept
 // by ref, and the requests and results of retry and back-up (v0.2.0).
 // Re-exported by events.ts, which holds the union.
-import { Schema } from "effect"
+import { Effect, Option, Schema } from "effect"
 import { Findings } from "./findings.ts"
-import { GrantId, OpId, Revision, RulingId, ThreadId, TrancheId } from "./ids.ts"
+import { GrantId, OpId, Revision, RulingId, TaskRulingId, ThreadId, TrancheId } from "./ids.ts"
 import { KeptPoint, KeptRef } from "./kept-snapshots.ts"
 import { Role } from "./roles.ts"
 import {
@@ -76,18 +76,42 @@ export class FindingsRecorded extends Schema.TaggedClass<FindingsRecorded>()(
 ) {}
 
 /**
+ * The task ruling a session's ruling was copied from at `session open`
+ * (dogfood-18 owner rulings 4 and 14): the task path with the spelling the
+ * task ruling was recorded with, the task ruling's id, and the digest the
+ * task file had when the task ruling was made.
+ */
+export const FromTaskRuling = Schema.Struct({
+  taskPath: pathText,
+  rulingId: TaskRulingId,
+  taskSha256: Sha256,
+})
+/** A copied ruling's source; see {@link FromTaskRuling}. */
+export type FromTaskRuling = typeof FromTaskRuling.Type
+
+/**
  * The owner's ruling `rulingId` in session `sessionId` (v0.2.0 design,
  * "Commands and events"): its `text`, non-empty and kept as given, line
  * breaks included, and the earlier ruling it `supersedes`, if any. Every
  * later brief of the session lists it. Appended by `ruling add`, and by
  * `overrule` beside its `FindingOverruled`. v0.1.1 does not decode it,
  * so it raises a log at format 1 to 2.
+ *
+ * `fromTaskRuling` names the task ruling `session open` copied it from
+ * (dogfood-18 owner rulings 4 and 14); it is absent for every ruling the
+ * session's own commands add, and absent by default when one is
+ * constructed. Without it the event encodes with no `fromTaskRuling` key
+ * and needs format 2, as before; with it the event needs format 3, so
+ * v0.2.x refuses the log as newer rather than dropping the field.
  */
 export class RulingAdded extends Schema.TaggedClass<RulingAdded>()("RulingAdded", {
   sessionId: SessionId,
   rulingId: RulingId,
   text: nonEmptyText,
   supersedes: Schema.OptionFromOptionalKey(RulingId),
+  fromTaskRuling: Schema.OptionFromOptionalKey(FromTaskRuling).pipe(
+    Schema.withConstructorDefault(Effect.succeed(Option.none())),
+  ),
 }) {}
 
 /**

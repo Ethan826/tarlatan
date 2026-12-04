@@ -3,8 +3,9 @@
 // as given and decide nothing; `--attest` in particular is passed on, and
 // Program refuses a handoff without it.
 import { Schema } from "effect"
-import { GrantId, OpId, RulingId, TrancheId } from "../domain/ids.ts"
+import { GrantId, OpId, RulingId, TaskRulingId, TrancheId } from "../domain/ids.ts"
 import { BackUpTarget, CloseKind, RoundCount } from "../domain/session.ts"
+import { SettledFinding } from "../domain/task-rulings.ts"
 
 /** `worktree create`: create and record the supervisor worktree. */
 export class CreateWorktree extends Schema.TaggedClass<CreateWorktree>()("CreateWorktree", {}) {}
@@ -108,8 +109,22 @@ export class ShowTaskStatus extends Schema.TaggedClass<ShowTaskStatus>()("ShowTa
   json: Schema.Boolean,
 }) {}
 
+/**
+ * `task ruling add --task <task file> --text <text> [--supersedes <id>]
+ * [--settles <opId>:<findingId>]...` (dogfood-18 owner ruling 1): the task
+ * file as written, the text as given, non-blank, the ruling it
+ * supersedes, if any, and each settled finding in the owner's order.
+ */
+export class RecordTaskRuling extends Schema.TaggedClass<RecordTaskRuling>()("RecordTaskRuling", {
+  taskFile: Schema.String,
+  text: Schema.String,
+  supersedes: Schema.Option(TaskRulingId),
+  settles: Schema.Array(SettledFinding),
+}) {}
+
 /** Any command the CLI reads. */
 export type CliCommand =
+  | RecordTaskRuling
   | RunTaskReview
   | ShowTaskStatus
   | RunBackUp

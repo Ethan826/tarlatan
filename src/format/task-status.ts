@@ -6,7 +6,7 @@
 import { Array as Arr, Match, Option, Schema } from "effect"
 import { memberName } from "../domain/member-name.ts"
 import { StepOutcome } from "../domain/outcomes.ts"
-import { reversiblyPrintable } from "../domain/printable.ts"
+import { printableJsonString, reversiblyPrintable } from "../domain/printable.ts"
 import type { Revision } from "../domain/ids.ts"
 import type { ReviewedWorktree, TaskReviewRollout } from "../domain/task-review-events.ts"
 import {
@@ -19,6 +19,7 @@ import {
   type TaskStatusReport,
   type TaskStatusStateMissing,
 } from "../domain/task-review.ts"
+import type { TaskRulingShown } from "../domain/task-rulings.ts"
 
 /** `task status`'s report as JSON: {@link TaskStatusOutcome} through its JSON codec, which decodes what it encodes. */
 export const TaskStatusJson = Schema.toCodecJson(TaskStatusOutcome)
@@ -28,21 +29,20 @@ const indent = "  "
 
 /**
  * `outcome` as the owner reads it: one item per line, joined by newlines
- * with none after the last, each line `reversiblyPrintable`. The path and
+ * with none after the last, each line `reversiblyPrintable` except a
+ * ruling's settles line, whose ids are printable JSON strings. The path and
  * what is there now; then each digest, the current one first, with the
  * other paths of the same bytes, and each review with its outcome, whether
  * it is usable, its findings count, its rollout and each file with
  * `intact` or `changed or missing`; an incomplete review with its process
- * group and start time, or that no launch was recorded.
+ * group and start time, or that no launch was recorded; then the path's
+ * task rulings in id order, or `rulings: none` (dogfood-18 owner ruling 11).
  */
 export const renderTaskStatus = (outcome: TaskStatusOutcome): string =>
-  Arr.join(
-    Arr.map(
-      Match.valueTags(outcome, { TaskStatusReport: reportLines, TaskStatusStateMissing: missingLines }),
-      reversiblyPrintable,
-    ),
-    "\n",
-  )
+  Arr.join(Match.valueTags(outcome, { TaskStatusReport: reportLines, TaskStatusStateMissing: missingLines }), "\n")
+
+/** Lines made reversibly printable, each one whole. */
+const printedLines = (lines: ReadonlyArray<string>): ReadonlyArray<string> => Arr.map(lines, reversiblyPrintable)
 
 /**
  * The lines for a state directory with no log: the state, then the
@@ -50,21 +50,61 @@ export const renderTaskStatus = (outcome: TaskStatusOutcome): string =>
  * still shown (correction 2, finding F4).
  */
 const missingLines = (missing: TaskStatusStateMissing): ReadonlyArray<string> => [
-  `state: missing; no project log at ${missing.logPath}`,
-  `state directory: ${missing.stateDir}`,
-  "reviews: none recorded without a project log",
+  ...printedLines([
+    `state: missing; no project log at ${missing.logPath}`,
+    `state directory: ${missing.stateDir}`,
+    "reviews: none recorded without a project log",
+  ]),
   ...reportLines(missing.report),
 ]
 
-/** The report's lines. */
+/** The report's lines, each printable. */
 const reportLines = (report: TaskStatusReport): ReadonlyArray<string> => [
-  `task: ${report.taskPath}`,
-  `now: ${Match.valueTags(report.now, { TaskFilePresent: (present) => present.sha256, TaskFileAbsent: () => "absent" })}`,
-  ...Arr.match(report.digests, {
-    onEmpty: () => ["reviews: none"],
-    onNonEmpty: (digests) => Arr.flatMap(digests, digestLines),
+  ...printedLines([
+    `task: ${report.taskPath}`,
+    `now: ${Match.valueTags(report.now, { TaskFilePresent: (present) => present.sha256, TaskFileAbsent: () => "absent" })}`,
+    ...Arr.match(report.digests, {
+      onEmpty: () => ["reviews: none"],
+      onNonEmpty: (digests) => Arr.flatMap(digests, digestLines),
+    }),
+  ]),
+  ...Arr.match(report.rulings, {
+    onEmpty: () => ["rulings: none"],
+    onNonEmpty: (rulings) => Arr.flatMap(rulings, rulingLines),
   }),
 ]
+
+/**
+ * One task ruling's lines (dogfood-18 owner ruling 11): its id, the digest
+ * it was made at, `in force` or `superseded by T<n>`, then what it settles
+ * and its text, each on its own indented line. The first and last lines
+ * are made reversibly printable whole; the settles line is printable as
+ * built, so its JSON escapes are kept as they are (finding F1 of review
+ * mx91kr17-de631f).
+ */
+const rulingLines = (ruling: TaskRulingShown): ReadonlyArray<string> => [
+  reversiblyPrintable(
+    `ruling ${ruling.rulingId} digest ${ruling.taskSha256} ${Option.match(ruling.supersededBy, {
+      onNone: () => "in force",
+      onSome: (later) => `superseded by ${later}`,
+    })}`,
+  ),
+  `${indent}settles: ${settlesText(ruling.settles)}`,
+  reversiblyPrintable(`${indent}text: ${ruling.text}`),
+]
+
+/**
+ * The qualified ids a ruling settles, each as a printable JSON string,
+ * joined by `, `, or `none`: a finding id may hold a space, a comma or a
+ * quote, so only a quoted id has a boundary no id can forge (finding F2 of
+ * review mx90rkny-dpies1), and each reads back with `JSON.parse` to the id
+ * (finding F1 of review mx91kr17-de631f).
+ */
+const settlesText = (settles: ReadonlyArray<string>): string =>
+  Arr.match(settles, {
+    onEmpty: () => "none",
+    onNonEmpty: (ids) => Arr.join(Arr.map(ids, printableJsonString), ", "),
+  })
 
 /** One digest's lines: the digest, the same-bytes paths, then each review or the line saying there is none. */
 const digestLines = (digest: TaskDigestReviews): ReadonlyArray<string> => [

@@ -29,6 +29,8 @@ import {
   TaskReviewIntended,
   TaskReviewLaunched,
   TaskReviewRecorded,
+  TaskReviewChecked,
+  TaskRulingAdded,
   WorktreeClean,
 } from "../../src/domain/events.ts"
 import { Clients } from "../../src/domain/clients.ts"
@@ -185,8 +187,10 @@ describe("formatNeeded", () => {
     expect(Arr.length(fixtureEvents)).toBe(Arr.length(ProjectEvent.members))
   })
 
-  it("is 2 for exactly FindingsRecorded, RulingAdded, FindingOverruled, RoundsGranted, SnapshotKept, the eight retry and back-up events and the two review rollout events, 3 for the three task review events and 1 for the rest, over every fixture row", () => {
-    const isTaskReview = Schema.is(Schema.Union([TaskReviewIntended, TaskReviewLaunched, TaskReviewRecorded]))
+  it("is 2 for exactly FindingsRecorded, RulingAdded without fromTaskRuling, FindingOverruled, RoundsGranted, SnapshotKept, the eight retry and back-up events and the two review rollout events, 3 for the three task review events, TaskRulingAdded and TaskReviewChecked, and 1 for the rest, over every fixture row", () => {
+    const isTaskReview = Schema.is(
+      Schema.Union([TaskReviewIntended, TaskReviewLaunched, TaskReviewRecorded, TaskRulingAdded, TaskReviewChecked]),
+    )
     const isNewFormat = Schema.is(
       Schema.Union([
         FindingsRecorded,
@@ -209,7 +213,7 @@ describe("formatNeeded", () => {
     const expectedFormat = (event: ProjectEvent) => (isTaskReview(event) ? 3 : isNewFormat(event) ? 2 : 1)
     expect(Arr.map(fixtureEvents, formatNeeded)).toEqual(Arr.map(fixtureEvents, expectedFormat))
     expect(Arr.length(Arr.filter(fixtureEvents, (event) => formatNeeded(event) === 2))).toBe(15)
-    expect(Arr.length(Arr.filter(fixtureEvents, (event) => formatNeeded(event) === 3))).toBe(3)
+    expect(Arr.length(Arr.filter(fixtureEvents, (event) => formatNeeded(event) === 3))).toBe(5)
   })
 
   it("is 2 for a SessionClosed exactly when its close kind is unconverged, which v0.1.1 does not decode, and 1 otherwise", () => {

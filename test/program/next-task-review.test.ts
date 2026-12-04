@@ -1,4 +1,5 @@
 // `next` lists `task review <task file>` first (dogfood-17 owner ruling 6),
+// followed since dogfood-18 by `task ruling add` (next-task-ruling.test.ts),
 // judged by the `TaskReview` rules with Codex as its client: allowed with
 // no session and with one open, refused under a held restore, and refused
 // with `PinMismatch` when Codex's pin mismatches while Claude's matches,
@@ -38,7 +39,9 @@ const firstAndAllowedWithoutSession = (harness: Harness) =>
     const first = Arr.head(summary.lines)
     expect(Option.exists(first, (line) => Schema.is(JudgedCommand)(line) && Schema.is(TaskReview)(line.command))).toBe(true)
     expect(verdictOf(summary, Schema.is(TaskReview))).toEqual(Option.some(new NextAllowed()))
-    expect(renderNext(summary)).toContain("\ntask review <task file>: allowed\nimplement:")
+    expect(renderNext(summary)).toContain(
+      "\ntask review <task file>: allowed\ntask ruling add --task <task file>: allowed\nimplement:",
+    )
   })
 
 const allowedInOpenSession = (harness: Harness) =>

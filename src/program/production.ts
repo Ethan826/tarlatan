@@ -43,6 +43,7 @@ import type { TarlatanConfig } from "../format/tarlatan-config.ts"
 import { startTimeOf } from "../format/ps.ts"
 import { readClientVersionWith } from "../runtime/client-version.ts"
 import { walkFiles } from "../runtime/file-walk.ts"
+import { inspectPath } from "../runtime/file-presence.ts"
 import { pinnedGitWith, startGit } from "../runtime/git.ts"
 import { openLedger } from "../runtime/ledger-sqlite.ts"
 import { readProcesses } from "../runtime/processes.ts"
@@ -223,13 +224,14 @@ const ledgerlessWith =
         restorer: restorerWith(startGit, target.attributeAllowance)(home, stateDir),
         newId,
         nowMono: Effect.succeed(Option.none()),
-        show: Console.log,
+        show: (line) => Console.log(line),
         parentEnvironment,
         prepareCodexHome: preparedCodexHome(codexHomePaths(stateDir)),
         walkFiles,
         readNodeVersion: readVersionWith({ cwd: stateDir, env: withoutRuntimeSwitches(clientEnvironment(parentEnvironment)) }),
         removeTree: removeTreeWith(systemPython),
-        warn: Console.error,
+        warn: (line) => Console.error(line),
+        inspectPath,
       },
       settings: {
         project: target.projectId,
@@ -240,6 +242,7 @@ const ledgerlessWith =
         checkCommands: config.checkCommands,
         testCommands: config.testCommands,
         testRoots: testRootsOf(parentEnvironment, reads),
+        taskReview: config.taskReview,
       },
     }
     return built

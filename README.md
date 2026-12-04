@@ -31,6 +31,16 @@ bun src/facade/main.ts --config <file> correct --findings <file> --waive --attes
 bun src/facade/main.ts --config <file> session close --finished --attest
 ```
 
+Before a session, a task file can be reviewed and ruled on:
+
+```sh
+bun src/facade/main.ts --config <file> task review <task file> [--include <file>]...
+bun src/facade/main.ts --config <file> task ruling add --task <task file> --text <text> [--supersedes <rulingId>] [--settles <opId>:<findingId>]...
+bun src/facade/main.ts --config <file> task status <task file> [--json]
+```
+
+`task review` has Codex review the task file. `task ruling add` records an owner ruling on the task file's path, `T1`, `T2` and so on, which the next task review lists and `session open` copies into the session. `--settles` names a finding of a recorded task review that the ruling answers. `task status` shows the path's reviews and rulings. When the task file's path has a task review or a ruling, or a review is required, `session open` prints, on stderr, the latest usable task review at the task's current digest, the HEAD it was recorded at when that differs from the current one, and each finding no ruling settles. With `taskReview: { "client": "codex", "required": true }` in the configuration it refuses a task with no usable review at its digest.
+
 `status` reports the session, holds and grants as JSON. For an open session it also shows the line: the position, each attempt's parent and whether it is on the current line, superseded, withdrawn or unfinished, and the corrections counted beside the limit. A correction that `retry` withdrew, or that a back-up superseded without `--keep-count`, is not counted. It shows a retry or back-up the session is held by too, with the last result's paths and messages or reason. Every attempt's start and end tree, and the tree a session opens on, are kept as commits on refs under `refs/tarlatan/<sessionId>/`, which `status` lists; `session close --finished` removes them. In a repository whose ref storage is not files, such as `reftable`, git documents no command that lists a dangling symbolic ref, so one under `refs/tarlatan/` may remain after the close, and `status` reports the listing as incomplete with the reason. Every command and its exits are in [`src/facade/README.md`](src/facade/README.md).
 
 The reviewer runs in a controlled environment. Codex gets a pinned model (`gpt-6.2-sol`) and effort (`medium`), no user configuration, no MCP server and no user skills. A configuration an administrator manages for the whole machine is the exception: Codex still loads its instructions or skills with fresh homes, so it is outside tarlatan's control. It runs in a home under the state directory, `<stateDir>/codex-home`, with `HOME` and `CODEX_HOME` pointed there and every `CODEX_*` and `OPENAI_*` variable removed. Each review's Codex rollout, which shows what the review loaded, is copied beside its other files and recorded in the log when it is found. When it is not, the log records why, the review's outcome stands, and `status` shows the missing rollout with its reason. The repository's vendored skills reach Codex through `.agents/skills`, a link to `.claude/skills`. The reviewer has its own login, which the owner makes once, in this order:

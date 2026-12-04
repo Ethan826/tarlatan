@@ -39,7 +39,12 @@ export const v021EditingArgv = (brief: string, settingsFile: string): ReadonlyAr
   "--strict-mcp-config",
 ]
 
-/** v0.2.1's implementer brief for the task `Add a greeting.` with no ruling and no check command. */
+/**
+ * v0.2.1's implementer brief for the task `Add a greeting.` with no ruling
+ * and no check command, followed by the "Denials" section dogfood-18 adds
+ * to every implement brief (its ruling 6); the settings, argv and
+ * environment stay v0.2.1's.
+ */
 export const v021ImplementBrief = `You are the implementer for one task in this repository.
 You work in a fresh session: you have no transcript of any earlier
 session, and everything you need is in this brief.
@@ -57,6 +62,19 @@ None.
 Carry out the task in the working directory. Do not commit. End your
 reply with a short handoff: what you changed, what you left undone, and
 what the reviewer should check.
+
+## Denials
+
+Bash runs only the commands named above. Read and edit files inside
+the working directory with the Read, Edit and Write tools: when Bash
+refuses such a read or edit, use those tools instead. When the effect
+itself is refused (a path outside the working directory, a protected
+path, the purpose of a refused command such as \`git commit\`), quote
+the denial in your handoff and stop. A warning that a tool could not
+write a temporary or cache file, when the command still ran and
+printed its result, is not a denial: note it and continue. Do not
+delete files: list each file to delete in your handoff, and the
+coordinator deletes it.
 `
 
 /** v0.2.1's client environment for the harness's parent environment, `PATH=/usr/bin` and `HOME=/home/owner`. */

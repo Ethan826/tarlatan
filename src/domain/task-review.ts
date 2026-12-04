@@ -17,6 +17,7 @@ import { OpId, Revision } from "./ids.ts"
 import { StepOutcome } from "./outcomes.ts"
 import { Sha256 } from "./session.ts"
 import { ReviewedWorktree, TaskReviewRollout } from "./task-review-events.ts"
+import { TaskRulingShown } from "./task-rulings.ts"
 
 /**
  * The longest brief a task review launches with, in bytes of UTF-8: Linux
@@ -173,12 +174,15 @@ export type TaskFileNow = typeof TaskFileNow.Type
  * absolute with every link resolved, what is there now, and the reviews
  * of each digest recorded for it, the current digest first (shown even
  * with no review), then every earlier one in the order the log first
- * recorded it. A missing file shows its whole history.
+ * recorded it; then the path's task rulings in id order, each with its
+ * digest, whether it is in force and what it settles (dogfood-18 owner
+ * ruling 11). A missing file shows its whole history.
  */
 export class TaskStatusReport extends Schema.TaggedClass<TaskStatusReport>()("TaskStatusReport", {
   taskPath: Schema.String,
   now: TaskFileNow,
   digests: Schema.Array(TaskDigestReviews),
+  rulings: Schema.Array(TaskRulingShown),
 }) {}
 
 /**

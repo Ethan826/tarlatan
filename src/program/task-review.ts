@@ -33,7 +33,8 @@
 //    anything (correction 2, F2; correction 4, F4); then the home is
 //    prepared.
 // 4. The brief is built from the task's bytes, holding the task's text
-//    exactly as decoded (dogfood-18a ruling 4), and refused when it is too
+//    exactly as decoded (dogfood-18a ruling 4) and the task path's
+//    rulings in force from the log (dogfood-18 owner ruling 3), and refused when it is too
 //    long for one argument or holds a NUL, which no argument can carry; then
 //    the copies (`task-review.<opId>.task.md`, `.include-<n>`) and the
 //    brief (`.brief.md`) are published, flat in the state directory, at
@@ -59,6 +60,7 @@ import {
   type ReviewedWorktree,
   TaskReviewIntended,
   TaskReviewLaunched,
+  type TaskRulingAdded,
   type LogPosition,
 } from "../domain/events.ts"
 import { OpId, type Revision } from "../domain/ids.ts"
@@ -78,6 +80,7 @@ import { judgeCodexHomeBeforeLogin, loginPresent, requireVerifiedPin } from "../
 import { holdsOf } from "../features/holds.ts"
 import { foldSession } from "../features/session.ts"
 import { briefFits, briefNulOffset, withoutBrief } from "../features/task-review.ts"
+import { rulingsInForce, taskRulingsOfPath } from "../features/task-rulings.ts"
 import { taskReviewBrief } from "../format/task-review-brief.ts"
 import { readCodexHome } from "../runtime/codex-home.ts"
 import { type InspectedPath, type InspectPath, inspectPath } from "../runtime/file-presence.ts"
@@ -156,7 +159,7 @@ export const taskReview = (context: TaskReviewContext, options: TaskReviewOption
   Effect.scoped(
     Effect.gen(function* () {
       yield* context.capabilities.lock
-      const task = yield* taskFileOf(context.capabilities.inspectPath, options.taskFile)
+      const task = yield* taskFileOf(context.capabilities.inspectPath, options.taskFile, Option.some(maxBriefBytes))
       const includes = yield* Effect.forEach(options.includes, (include) =>
         regularFile(context.capabilities.inspectPath(include)),
       )
@@ -165,7 +168,8 @@ export const taskReview = (context: TaskReviewContext, options: TaskReviewOption
       yield* requireLogin(context.settings.stateDir)
       yield* context.capabilities.prepareCodexHome
       const files = taskReviewFilesOf(context.settings.stateDir, OpId.make(yield* context.capabilities.newId))
-      const staged = yield* stagedReview({ task, includes, files, head: allowed.head, worktree: allowed.uncommitted })
+      const rulings = rulingsInForce(taskRulingsOfPath(read.events, task.path))
+      const staged = yield* stagedReview({ task, includes, files, head: allowed.head, worktree: allowed.uncommitted, rulings })
       const intended = yield* published(context, staged)
       const position = yield* context.capabilities.log.append(read.position, [intended])
       return yield* launched(context, { intended, files, position, brief: staged.brief, worktree: allowed.worktree })
@@ -209,7 +213,7 @@ export const productionTaskReviewWith =
   (inspect: InspectPath) =>
   (configPath: string, environment: Readonly<Record<string, string | undefined>>, options: TaskReviewOptions) =>
   Effect.gen(function* () {
-    yield* taskFileOf(inspect, options.taskFile)
+    yield* taskFileOf(inspect, options.taskFile, Option.some(maxBriefBytes))
     yield* Effect.forEach(options.includes, (path) => regularFile(inspect(path)), { discard: true })
     const { pins, stateDir } = yield* readConfiguration(configPath)
     yield* Effect.fromResult(requireVerifiedPin(pins[reviewer]))
@@ -255,7 +259,7 @@ const requireLogin = (stateDir: string) => {
 }
 
 /** A path as step 1 found it: absolute and resolved, with the bytes read through its one descriptor. */
-interface RegularFile {
+export interface RegularFile {
   readonly path: string
   readonly bytes: Uint8Array
 }
@@ -275,16 +279,19 @@ const regularFile = <E>(inspected: Effect.Effect<InspectedPath, E>) =>
   )
 
 /**
- * Step 1 for the task's path: {@link regularFile} read with the cap
- * {@link maxBriefBytes}, since every brief holds the whole task (the
- * owner's ruling R6 on review mx8eleha-9lq3ss, F1). A larger task file is
- * refused with `TaskReviewBriefTooLarge` on the size fstat reports,
- * before any byte is read, decoded or published; include paths and
- * `task status` read without a cap.
+ * Step 1 for a task's path: the resolved path and the bytes of the
+ * regular file there, `NotARegularFile` otherwise, read with the cap
+ * `maxBytes` when one is given. A task review passes {@link maxBriefBytes},
+ * since every brief holds the whole task (the owner's ruling R6 on review
+ * mx8eleha-9lq3ss, F1): a larger task file is refused with
+ * `TaskReviewBriefTooLarge` on the size fstat reports, before any byte is
+ * read, decoded or published. `task ruling add` and `session open` pass
+ * none and read a task file of any size (dogfood-18 owner rulings 1 and
+ * 4); include paths and `task status` read without a cap too.
  */
-const taskFileOf = (inspect: InspectPath, path: string) =>
+export const taskFileOf = (inspect: InspectPath, path: string, maxBytes: Option.Option<number>) =>
   regularFile(
-    Effect.catchTag(inspect(path, maxBriefBytes), "FileTooLarge", (tooLarge) =>
+    Effect.catchTag(inspect(path, Option.getOrUndefined(maxBytes)), "FileTooLarge", (tooLarge) =>
       Effect.fail(new TaskReviewBriefTooLarge({ bytes: tooLarge.bytes, limit: tooLarge.limit })),
     ),
   )
@@ -330,6 +337,8 @@ interface StageInput {
   readonly files: TaskReviewFiles
   readonly head: Revision
   readonly worktree: ReviewedWorktree
+  /** The task path's rulings in force, which the brief lists (dogfood-18 owner ruling 3). */
+  readonly rulings: ReadonlyArray<TaskRulingAdded>
 }
 
 /** What step 4 built, before anything is published. */
@@ -356,6 +365,7 @@ const stagedReview = (input: StageInput) =>
       includeCopies: Arr.map(input.includes, (_include, index) => input.files.include(index)),
       headRevision: input.head,
       worktree: input.worktree,
+      rulings: input.rulings,
     })
     const briefBytes = yield* utf8Bytes(text)
     if (!briefFits(briefBytes.byteLength)) {

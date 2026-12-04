@@ -5,7 +5,7 @@
 // the files and passes in what it found.
 import { Array as Arr, Option, Result, Schema, String, Struct } from "effect"
 import type { Findings } from "../domain/findings.ts"
-import type { StepOutcome } from "../domain/outcomes.ts"
+import { ChangesRequested, type StepOutcome, Success } from "../domain/outcomes.ts"
 import { sameIgnoringCase } from "../domain/path-containment.ts"
 import { Roles } from "../domain/roles.ts"
 import type { Sha256 } from "../domain/session.ts"
@@ -29,6 +29,7 @@ import {
   TaskStatusReport,
 } from "../domain/task-review.ts"
 import { type DecodedFindings, usable } from "./step-outcome.ts"
+import { rulingsShown, taskRulingsOfPath } from "./task-rulings.ts"
 
 /** One task review as the log holds it: its intent, and its launch and record when they were appended. */
 export interface TaskReviewEntry {
@@ -50,6 +51,17 @@ export const recordedFindings = (
   decoded: Option.Option<DecodedFindings>,
 ): Option.Option<Findings> =>
   usable(Roles.Reviewer, outcome) ? Option.flatMap(decoded, Result.getSuccess) : Option.none()
+
+/**
+ * Whether a recorded task review is usable (design "The commands", review
+ * I6; dogfood-18 owner rulings 4 and 13): its outcome is `Success`, or
+ * `ChangesRequested` with decoded findings, even when the only finding
+ * says the review stopped early. `task status`, `session open`'s check
+ * and `--settles` all judge a review by this one predicate.
+ */
+export const usableTaskReview = (recorded: TaskReviewRecorded): boolean =>
+  Schema.is(Success)(recorded.outcome) ||
+  (Schema.is(ChangesRequested)(recorded.outcome) && Option.isSome(recorded.findings))
 
 /**
  * Whether a brief of `bytes` bytes of UTF-8 fits one argument: at most
@@ -160,6 +172,7 @@ export const taskStatus = (
       ...Option.toArray(Option.map(current, (sha256) => digestOf(sha256, true))),
       ...Arr.map(earlier, (sha256) => digestOf(sha256, false)),
     ],
+    rulings: rulingsShown(taskRulingsOfPath(events, taskPath)),
   })
 }
 
@@ -213,7 +226,7 @@ const shown = (entry: TaskReviewEntry, intact: (file: RecordedFile) => boolean):
         headRevision,
         worktree,
         outcome: recorded.outcome,
-        usable: usable(Roles.Reviewer, recorded.outcome),
+        usable: usableTaskReview(recorded),
         findings: Option.map(recorded.findings, (findings) => Arr.length(findings)),
         rollout: recorded.rollout,
         files,

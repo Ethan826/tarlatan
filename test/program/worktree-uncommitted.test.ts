@@ -20,7 +20,6 @@ import { Sha256 } from "../../src/domain/session.ts"
 import {
   headCheckArgs,
   readUncommittedWith,
-  trackedDiffArgs,
   uncommittedStatusArgs,
   untrackedArgs,
 } from "../../src/program/worktree-uncommitted.ts"
@@ -71,11 +70,29 @@ const pinnedInvocation = (args: ReadonlyArray<string>) => {
   return Effect.map(pinnedGitWith(recording)(home)(identity)(identity.path, args), () => seen[0])
 }
 
+/**
+ * The tracked diff's arguments against the checked revision, written out
+ * here rather than built with production's `trackedDiffArgs`, so a change
+ * to them, such as a dropped `--no-ext-diff`, fails this test (dogfood-18
+ * ruling 9, a follow-up of dogfood-18a's review 6).
+ */
+const expectedDiffArgs = [
+  "--no-optional-locks",
+  "diff",
+  "--binary",
+  "--no-renames",
+  "--no-ext-diff",
+  "--no-textconv",
+  "--no-color",
+  checkedHead,
+  "--",
+]
+
 const pinnedCommands = Effect.gen(function* () {
   const git = fakeGit({ status: dirtyStatus, diff: new Uint8Array(), untracked: "notes.txt\u0000", head: () => headAnswer(checkedHead) })
   const entries = fakeEntries({ "notes.txt": new RegularRead({ bytes: encoder.encode("One.\n"), executable: false }) })
   yield* readUncommittedWith(git.start, git.startBytes, entries.readEntry)(home)(identity, checkedHead)
-  const commands = [uncommittedStatusArgs, trackedDiffArgs(checkedHead), untrackedArgs, headCheckArgs]
+  const commands = [uncommittedStatusArgs, expectedDiffArgs, untrackedArgs, headCheckArgs]
   expect(git.invocations).toEqual(yield* Effect.forEach(commands, pinnedInvocation))
   const diff = ownArgs(git.invocations[1] ?? { cwd: "", args: [], env: {} })
   expect(diff).toContain(checkedHead)

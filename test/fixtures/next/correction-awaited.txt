@@ -8,6 +8,7 @@ handoff: <dir>/id-1.id-4.handoff.md
 findings draft: <dir>/id-1.findings-draft.md
 judged presuming the lock, --attest and a passing snapshot
 task review <task file>: allowed
+task ruling add --task <task file>: allowed
 implement: refused (WrongState)
 review: refused (WrongState)
 correct: allowed

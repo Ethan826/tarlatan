@@ -13,7 +13,7 @@
 import { Array as Arr, Match, Option, Schema } from "effect"
 import type { ProjectEvent } from "./events.ts"
 import { CloseKinds } from "./session.ts"
-import type { SessionClosed } from "./session-events.ts"
+import type { RulingAdded, SessionClosed } from "./session-events.ts"
 
 /**
  * The version a store is stamped with when it is unstamped (reads 0) or
@@ -142,10 +142,18 @@ const formatThree = (): LogFormat => taskReviewFormat
 const closeFormat = (closed: SessionClosed): LogFormat => (closed.how === CloseKinds.Unconverged ? v02Format : v01Format)
 
 /**
+ * A `RulingAdded` needs format 3 only when it carries `fromTaskRuling`, a
+ * field v0.2.x does not decode (dogfood-18 owner ruling 4); without it,
+ * 2, as before, so a session ruling never raises a log at 2.
+ */
+const rulingFormat = (added: RulingAdded): LogFormat =>
+  Option.isSome(added.fromTaskRuling) ? taskReviewFormat : v02Format
+
+/**
  * The lowest project log format that holds `event` (design "The log";
  * dogfood-17 owner ruling 1): 2 exactly for the events v0.1.1 does not
- * decode, which are `FindingsRecorded`, `RulingAdded`,
- * `FindingOverruled`, `RoundsGranted`, `SnapshotKept`, the eight events
+ * decode, which are `FindingsRecorded`, a `RulingAdded` without
+ * `fromTaskRuling`, `FindingOverruled`, `RoundsGranted`, `SnapshotKept`, the eight events
  * of retry and back-up (`RetryRequested`, `StepRetried`,
  * `RetryIncomplete`, `RetryUnverified`, `BackUpRequested`, `BackedUp`,
  * `BackUpIncomplete`, `BackUpUnverified`), the two rollout events of a
@@ -153,8 +161,9 @@ const closeFormat = (closed: SessionClosed): LogFormat => (closed.how === CloseK
  * `SessionClosed` whose close kind is `unconverged` (v0.2.0 design,
  * "Constraints"; dogfood-7, dogfood-8, dogfood-8b, dogfood-9); 3 for the
  * task review's three events, which v0.2.x does not decode
- * (`TaskReviewIntended`, `TaskReviewLaunched`, `TaskReviewRecorded`); 1
- * for every other event. The match names every event tag, so a new
+ * (`TaskReviewIntended`, `TaskReviewLaunched`, `TaskReviewRecorded`), for
+ * `TaskRulingAdded`, `TaskReviewChecked` and a `RulingAdded` carrying
+ * `fromTaskRuling` (dogfood-18 owner ruling 4); 1 for every other event. The match names every event tag, so a new
  * event fails to compile until it is classified here; a new value of a
  * closed vocabulary inside an older event needs its own case, as the
  * close kind has.
@@ -195,7 +204,7 @@ export const formatNeeded = (event: ProjectEvent): LogFormat =>
     SessionClosed: closeFormat,
     BriefRecorded: formatOne,
     FindingsRecorded: formatTwo,
-    RulingAdded: formatTwo,
+    RulingAdded: rulingFormat,
     FindingOverruled: formatTwo,
     RoundsGranted: formatTwo,
     SnapshotKept: formatTwo,
@@ -212,6 +221,8 @@ export const formatNeeded = (event: ProjectEvent): LogFormat =>
     TaskReviewIntended: formatThree,
     TaskReviewLaunched: formatThree,
     TaskReviewRecorded: formatThree,
+    TaskRulingAdded: formatThree,
+    TaskReviewChecked: formatThree,
   })
 
 /** The highest of two formats. */

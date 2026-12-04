@@ -22,6 +22,7 @@ import { ChangesRequested, Crashed, Success } from "../../src/domain/outcomes.ts
 import { Roles } from "../../src/domain/roles.ts"
 import {
   AddRuling,
+  AddTaskRuling,
   BackUp,
   CloseKinds,
   Correct,
@@ -143,6 +144,7 @@ describe("nextCandidates", () => {
   it("lists every command in order, with the open alone as a back-up target with no session", () => {
     expect(nextCandidates(stateOf([]), Option.none())).toEqual([
       new TaskReview(),
+      new AddTaskRuling(),
       ...fixed,
       new NoIncompleteAttempt(),
       ...closes,
@@ -154,6 +156,7 @@ describe("nextCandidates", () => {
   it("lists one step-ended per incomplete attempt, with its grant", () => {
     expect(nextCandidates(stateOf(implementing), Option.none())).toEqual([
       new TaskReview(),
+      new AddTaskRuling(),
       ...fixed,
       new StepEnded({ opId: opId(1), grantId: grantId(1) }),
       ...closes,

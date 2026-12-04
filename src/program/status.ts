@@ -13,7 +13,8 @@
 // that listing was skipped, and the open session's attempts with no kept
 // end tree (dogfood-8), the integrity of each recorded report and brief,
 // the review profile's pin check and each review's rollout record
-// (dogfood-9, status-review.ts), the
+// (dogfood-9, status-review.ts), the open session's own task-review
+// check as its open recorded it (dogfood-18), the
 // snapshot coverage statement, and the advisory process evidence for
 // every attempt of the open session, finished ones included. It runs
 // over a `StatusContext`, which holds reads only: no lock, no ledger
@@ -22,7 +23,7 @@
 // whatever else is broken.
 import { Array as Arr, Effect, Formatter, Option, Result, Schema } from "effect"
 import { Client, Clients } from "../domain/clients.ts"
-import { Launched, type ProjectEvent } from "../domain/events.ts"
+import { Launched, type ProjectEvent, TaskReviewChecked } from "../domain/events.ts"
 import { Hold } from "../domain/holds.ts"
 import { GrantId, OpId, type Revision } from "../domain/ids.ts"
 import { SessionKeptRefs } from "../domain/kept-snapshots.ts"
@@ -254,6 +255,12 @@ export const StatusReport = Schema.Struct({
    * (dogfood-9 owner ruling 9); empty with no session open.
    */
   rollouts: Schema.Array(ReviewRolloutStatus),
+  /**
+   * The open session's own `TaskReviewChecked`, as `session open` recorded
+   * it, never recomputed and never another session's (dogfood-18 owner
+   * ruling 7); none when the open recorded none or no session is open.
+   */
+  taskReviewCheck: Schema.Option(TaskReviewChecked),
   evidenceCaveat: Schema.String,
   /** What a snapshot covers, the statement every review brief carries (review item M01). */
   coverage: Schema.String,
@@ -342,6 +349,7 @@ export const statusObservedWith = (context: StatusContext, digests: RecordedDige
       briefs: yield* Effect.forEach(attemptsOf(fold.state), (attempt) => briefIntegrityOf(digests, attempt)),
       reviewProfile: reviewProfileStatus(context.settings.pins),
       rollouts: yield* reviewRolloutStatuses(digests, openSessionOf(fold.state), read.events),
+      taskReviewCheck: Option.flatMap(openSessionOf(fold.state), (session) => checkOf(read.events, session)),
       evidenceCaveat,
       coverage: snapshotCoverage,
     } satisfies StatusReport
@@ -359,6 +367,13 @@ export const statusObservedWith = (context: StatusContext, digests: RecordedDige
 const awaitedReviewIn = (state: SessionState, line: Option.Option<SessionLine>): Option.Option<AwaitedReview> =>
   Option.map(Option.product(openSessionOf(state), awaitedReviewOf(state, line)), ([session, reviewOpId]) =>
     awaitedReview(session, reviewOpId),
+  )
+
+/** The `TaskReviewChecked` that `session` recorded at its open, if it recorded one. */
+const checkOf = (events: ReadonlyArray<ProjectEvent>, session: OpenSession): Option.Option<TaskReviewChecked> =>
+  Arr.findFirst(
+    Arr.filter(events, Schema.is(TaskReviewChecked)),
+    (check) => check.sessionId === session.opened.sessionId,
   )
 
 /**

@@ -9,7 +9,9 @@
 // allows as exact Bash rules (dogfood-3b, check-command.ts); they are not
 // part of the target binding. It may name test commands, which
 // `implement` and `correct` let `tl-test` run (dogfood-11,
-// test-commands.ts); they are not part of the binding either. Decoding is strict: an unknown key, a
+// test-commands.ts); they are not part of the binding either. It may name
+// `taskReview: { client, required }` (dogfood-18), not bound either;
+// absent, the task reviewer is Codex and no review is required. Decoding is strict: an unknown key, a
 // relative path, a missing pin, a refused check command or a malformed
 // value refuses the whole file, because a key the decoder ignored could
 // be a setting the owner believes is in force.
@@ -17,6 +19,7 @@ import { Array as Arr, Option, Predicate, Result, Schema, String } from "effect"
 import { ApprovedAttributeAllowance } from "../domain/attributes.ts"
 import { Client } from "../domain/clients.ts"
 import { ProjectId } from "../domain/ids.ts"
+import { defaultTaskReviewSetting, TaskReviewSetting } from "../domain/task-rulings.ts"
 import { withoutByteOrderMark } from "./byte-order-mark.ts"
 import type { ConfiguredTestCommand } from "../domain/test-commands.ts"
 import { checkCommandsRefusal } from "./check-command.ts"
@@ -128,6 +131,7 @@ const ConfigFile = Schema.Struct({
   pins: Schema.Record(Client, Pin),
   checkCommands: Schema.optionalKey(CheckCommands),
   testCommands: Schema.optionalKey(TestCommandsField),
+  taskReview: Schema.optionalKey(TaskReviewSetting),
 })
 
 /** The decoded configuration. */
@@ -162,6 +166,13 @@ export interface TarlatanConfig {
    * kept launch file records what an agent could run (ruling 11).
    */
   readonly testCommands: ReadonlyArray<ConfiguredTestCommand>
+  /**
+   * The task reviewer's client, only Codex, and whether `session open`
+   * requires a usable review at the task's digest; Codex and not required
+   * when the key is absent (dogfood-18 owner ruling 5). Not part of the
+   * target binding (design ruling 2).
+   */
+  readonly taskReview: TaskReviewSetting
 }
 
 const decodeFile = Schema.decodeUnknownResult(Schema.fromJsonString(ConfigFile), {
@@ -173,15 +184,18 @@ const decodeFile = Schema.decodeUnknownResult(Schema.fromJsonString(ConfigFile),
  * {@link ConfigUndecodable} when the text is not JSON, a key is unknown
  * or missing, a path is not absolute, a pin is empty, a check command is
  * refused (the reason names the entry), or a value is malformed. An
- * absent `checkCommands` is an empty list. One leading byte order mark is
+ * absent `checkCommands` is an empty list, and an absent `taskReview` is
+ * Codex with no review required; a `taskReview` must hold exactly
+ * `client` (`codex`) and a boolean `required`. One leading byte order mark is
  * dropped first (focused re-review finding 2).
  */
 export const decodeTarlatanConfig = (text: string): Result.Result<TarlatanConfig, ConfigUndecodable> =>
   Result.mapBoth(decodeFile(withoutByteOrderMark(text)), {
     onFailure: (error) => new ConfigUndecodable({ reason: String.trim(error.message) }),
-    onSuccess: ({ ledgerDir, checkCommands, testCommands, ...rest }): TarlatanConfig => ({
+    onSuccess: ({ ledgerDir, checkCommands, testCommands, taskReview, ...rest }): TarlatanConfig => ({
       ...rest,
       ledgerDir: Option.fromNullishOr(ledgerDir),
+      taskReview: Option.getOrElse(Option.fromNullishOr(taskReview), () => defaultTaskReviewSetting),
       checkCommands: Option.getOrElse(Option.fromNullishOr(checkCommands), (): ReadonlyArray<string> => []),
       testCommands: Option.match(Option.fromNullishOr(testCommands), {
         onNone: (): ReadonlyArray<ConfiguredTestCommand> => [],

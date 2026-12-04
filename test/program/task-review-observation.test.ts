@@ -127,11 +127,36 @@ const entryRefused =
     return refusedBefore(harness, reviewedTask(harness, codexReviewClean, harness.taskFile, [], read), named)
   }
 
+/**
+ * A review of a dirty fake worktree listing `docs/notes/odd.bin`, nested
+ * two directories below the worktree, read as unreadable: the refusal keeps
+ * its whole relative path, directory prefix included, not its basename
+ * (dogfood-18 ruling 9, a follow-up of dogfood-18a's review 6).
+ */
+const nestedEntryRefused = (harness: Harness) => {
+  const entries = fakeEntries({ "odd.bin": new EntryUnreadable({ reason: "nested EIO" }) })
+  const git = fakeGit({
+    status: dirtyStatus,
+    diff: new Uint8Array(),
+    untracked: "docs/notes/odd.bin\u0000",
+    head: () => headAnswer(harness.base),
+  })
+  const read = readUncommittedWith(git.start, git.startBytes, entries.readEntry)(home)
+  const named = (error: unknown) =>
+    Schema.is(UncommittedEntryUnreadable)(error) && error.path === "docs/notes/odd.bin" && error.reason === "nested EIO"
+  return Effect.tap(refusedBefore(harness, reviewedTask(harness, codexReviewClean, harness.taskFile, [], read), named), () =>
+    Effect.sync(() => {
+      expect(entries.read).toEqual([`${harness.worktree.path}/docs/notes/odd.bin`])
+    }),
+  )
+}
+
 describe("task review refuses an untracked entry it cannot record", () => {
   it.effect("refuses an unreadable entry with exactly the reader's reason", () =>
     withHarness({}, entryRefused(new EntryUnreadable({ reason: "distinctive: injected EIO" }), "distinctive: injected EIO")))
   it.effect("refuses an entry gone before it was read with reason absent", () =>
     withHarness({}, entryRefused(new EntryAbsent(), "absent")))
+  it.effect("refuses a nested entry naming its whole relative path", () => withHarness({}, nestedEntryRefused))
 })
 
 const checkedRevision = Revision.make("d".repeat(40))
