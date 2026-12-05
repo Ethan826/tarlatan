@@ -455,9 +455,10 @@ early (the first live run returned only a `BLOCKED` finding and counts
 as usable under the approved rule, which the owner kept for slice 2,
 2026-12-04). A typed refusal at `session open` when copied task
 rulings would make a brief too large for one argument (today the
-launch fails; owner, 2026-12-04). The live data point for Pinnule's two-`result`
-report: correction 3's stream ended with a $0.0087 `result` after the
-$2.62 one; tarlatan's handoff was still the real report.
+launch fails; owner, 2026-12-04). Corrected 2026-12-04: correction 3's
+stream holds one `result`, of $2.63; the $0.0087 read earlier as a
+second result is the Haiku share inside its `modelUsage` (coordinator
+plumbing design, section 3).
 
 ## Follow-ups from dogfood-18 (owner, 2026-12-04)
 
@@ -474,6 +475,20 @@ $2.62 one; tarlatan's handoff was still the real report.
 - Production capabilities passed point-free to `Effect.forEach` receive
   the index too; `warn` and `show` now take exactly one line (R1). A
   lint or review rule for other variadic functions used as callbacks.
+
+## Learning from rounds, models and cost (owner, 2026-12-04)
+
+The owner asked for a learning aspect: the correlation between a task's
+rounds, the model chosen for each role and the nominal cost, to aid tool
+selection over time. v0.3.0's coordinator plumbing records what it needs
+and the log cannot recover later: each step's cost with its per-model
+breakdown, Claude's subagent models included
+(`docs/plans/2026-12-04-coordinator-plumbing-design.md`, section 5).
+Still open, for its own design: what the report shows, whether it reads
+every target's log or the shared ledger, whether it seeds itself from
+the raw files already on disk (about 240 Claude and 236 Codex runs on
+2026-12-04), and whether it ever recommends a model. Related: Pinnule's
+proposal that the task file name each role's model (above).
 
 ## Staging and releases (owner, 2026-11-24)
 
