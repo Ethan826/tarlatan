@@ -551,6 +551,19 @@ Dogfood-20 review 5 F1: the status cost tests check Program's report,
 not the JSON the production `status` prints, so a schema that dropped
 `costs` would pass (`test/program/status-costs-history.test.ts`).
 
+## Carried from dogfood-21 (owner's standing rule, 2026-12-05)
+
+Dogfood-21 review 5, overruled as test-strength gaps: the launcher
+tests count calls that construct the listing Effect, not runs of it, so
+an Effect built once and run twice would pass the exact-one-listing
+assertions (`test/program/launcher-record-fixtures.ts`); and the
+inserting-transaction and rollback cases for `LauncherRecorded` start
+from formats 1 and 3 but not 2 (`test/runtime/project-log-launcher.test.ts`).
+Also untested: correction 3's fix of the await loop's stack growth
+(rounds chained through `Effect.flatMap`), which rests on review; a
+probe that drives many rounds and checks the heap stays flat would
+cover it.
+
 ## Read-only Bash in the editing profile (found 2026-12-05)
 
 Dogfood-20's implementer ran `ls`, `cat`, `grep`, `sed` and `cd` in the

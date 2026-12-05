@@ -3489,3 +3489,36 @@ and failures live in Domain.
 The owner approved the revised task and all six of the coordinator's
 calls above (2026-12-05) and went straight in without a second task
 review.
+
+## Dogfood-21: the session (2026-12-05)
+
+Session mxavuxzf-ffsd87 on f7771a5. Implement ($32.16). The owner's
+check failed four tests (R1): the process gate refused `process.pid` in
+`src/runtime/processes.ts`, which the task had not provided for (the
+coordinator's error), and three `await` tests expected the calls `[log,
+ps, log]` where the code, following ruling 7, makes the explicit
+lookup's read and then the round's own. The owner ruled (R2) to allow
+`pid` in `processes.ts`, one gate entry, which the correction made; the
+gate's own exact-count test moved from four modules to five with it.
+Review 1: two major (the A2/A3 fixtures against ruling 7's read order,
+as R1 reported; a production-reader test synchronized on a 500 ms
+delay), three minor; correction 1 ($3.20). Review 2: two major (the
+task-status hint not quoting a task path with a space; the production
+test rebuilding the composition instead of running `productionAwait`),
+four minor; correction 2 ($2.13). Review 3: one major (the polling
+loop's generators delegating to each other with `return yield*`, so a
+long wait kept growing the fiber stack), two minor; corrections were
+exhausted, the owner granted one round; correction 3 ($1.42) chains the
+rounds through `Effect.flatMap`, a fix with no test, resting on a
+reading of Effect's run loop. Review 4: four minor; the first standing
+grant; correction 4 ($1.23). Review 5: one minor source finding (default
+selection still quadratic through `foldSession`) and two test-strength
+gaps, overruled under the owner's standing rule and carried to the
+roadmap; the second standing grant; correction 5 ($0.58). Review 6: no
+findings. The owner's check passed after corrections 1 to 5 (4,137
+tests at the end). Closed finished with the owner's approval.
+
+After the session the coordinator ran the comment check (36 lines in 17
+files, each rewritten for the `stat` column, format 4 at the intent or
+the gate entry; none lost) and committed the session as c2beb7d. About
+$40.73 of Claude and six Codex reviews, plus one task review.
