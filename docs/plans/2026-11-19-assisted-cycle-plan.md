@@ -3461,3 +3461,27 @@ check (53 lines, each rewritten for format 4, batch F or the changed
 fixtures). The session commit was rebased onto four docs-only commits
 made on `assisted` during the session and committed as 8eaeff9. About
 $32.42 of Claude and five Codex reviews, plus one task review.
+
+## Dogfood-21: the task and its task review (2026-12-05)
+
+The coordinator drafted the task (slice C, `tl await` and
+`LauncherRecorded`; 1009b88), with dogfood-20 review 5's carried test
+gap. `tl task review` (run `task-review.mxavjrp2-5o7rl8`, on 1009b88)
+gave ten findings, six major: `await` must read a fresh snapshot each
+time, never `status`'s cached context (F1, ruling 6); the real `ps`
+test needed a child-zone control (F2); the timeout's deadline, rounds
+and input range were undefined (F3); selection edge cases (F4: a
+missing log, no inspectable candidate, owner-ended precedence, the task
+review's `next`); the design's exact-equality and always-recorded
+sentences and the CHANGELOG's format-4 wording (F5, the design
+amended); the carried status test's JSON path (F6); weak counterexamples
+across the table (F7); and the existing tests and gates that break
+(F8, F9), including a closed vocabulary the task's lint ban would
+block (F10, replaced by tagged classes). The coordinator's calls, for
+the owner's approval: `AttemptRecorded.cost` admits `CostUnrecorded`
+(ruling 8); the listing gains `stat` and a UTC mode (ruling 1);
+`--timeout` from 1 to 604,800 seconds, read as a round count is
+(ruling 5); a missing log is `AwaitStateMissing` (ruling 6); the
+deadline is checked after each round, an end read in the last round
+wins, and a single hung read is not bounded (ruling 7); the constants
+and failures live in Domain.

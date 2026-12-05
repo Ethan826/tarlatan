@@ -188,7 +188,8 @@ The loop, every `awaitPollMillis` (2,000 ms):
 2. If the owner recorded the step's end (`StepEndedByOwner`), exit 1
    with `AwaitEndedByOwner`.
 3. Check the launcher: alive means a process with its pid exists, its
-   start time equals the recorded one, and its state is not a zombie
+   start time is within `startTimeSlackSeconds` of the recorded one (amended
+   2026-12-05 by dogfood-21's task, finding F5), and its state is not a zombie
    (`ps` state `Z`, which needs a `stat` column the listing does not
    have today). An exited launcher its parent has not yet reaped
    still shows in `ps` with the same pid and start time; without the
@@ -202,7 +203,10 @@ The loop, every `awaitPollMillis` (2,000 ms):
    failures `await` exits 1 with `AwaitLivenessUnavailable` and the last
    failure: `decodePs` fails a whole listing on one row it cannot read,
    so a failure can persist (adversarial review, finding 2). The start
-   time is always recorded here, by the refusal above.
+   time is recorded here, by the refusal above, except for an
+   operation awaited under `--timeout` without one, which skips this
+   check and waits on the end record until the timeout (amended
+   2026-12-05 by dogfood-21's task, finding F5).
 4. If `--timeout` has passed, exit 1 with `AwaitTimedOut`, carrying what
    the last read showed. With no `--timeout`, there is no limit.
 
