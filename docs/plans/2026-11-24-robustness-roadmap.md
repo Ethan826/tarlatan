@@ -514,7 +514,7 @@ candidate for an evaluation under dependency-intake (does it express
 the CLI's compatibility surface: exit 2 for usage errors, a repeated
 flag refused, `back-up open|<opId>`, qualified finding ids, the task
 file among `--include` pairs), with a spike on two or three commands.
-The owner decides when.
+The owner ruled (2026-12-05): after v0.3.0 ships.
 
 ## Staging and releases (owner, 2026-11-24)
 
