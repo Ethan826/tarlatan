@@ -3328,3 +3328,21 @@ The owner approved the coordinator plumbing plan
 dogfood-19 to dogfood-21) and its estimated spend, about $40 to $70 of
 Claude launches, three Codex task reviews and about nine Codex reviews
 (2026-12-05).
+
+## Dogfood-19: the task and its task review (2026-12-05)
+
+The coordinator drafted the task (`docs/plans/2026-12-05-dogfood-19-task.md`,
+slice A of the coordinator plumbing plan) and the owner ruled 5 as the
+coordinator recommended: `task ruling add` settles its target as
+`step-ended` does. `tl task review` (run `task-review.mxaiis9g-38so5y`,
+on c4103a8) found eleven findings, four major: the stdout contract
+contradicted itself between the plan and the task, and against the
+printer's indented JSON (F2); `step-ended`'s construction still checks
+the recorded target's ledger directory and uses the configured layout
+with no binding, so ruling 5's "never resolved" was too broad (F4,
+checked in `src/program/production-target.ts:194-210`); the
+announcement's boundary needed an append failure and a start failure
+after the append (F7); the ledger test could not tell resolution from
+target comparison (F9). The coordinator answered all eleven in the
+task, restated ruling 5 precisely within the owner's choice, and
+corrected the plan's stdout constraint and slice A (F2, F3).

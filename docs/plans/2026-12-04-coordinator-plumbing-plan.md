@@ -30,9 +30,11 @@ adversarial review folded in.
   format 4 (`coordinatorFormat`); `knownLogVersion` becomes 4; no v0.2
   or v0.3 event's format changes; v0.2.x refuses a log at 4
   (`StoreVersionNewer`).
-- Printed results: stdout holds exactly one JSON object for a launch or
-  a task review, whether it succeeds or fails; failures stay on stderr
-  with exit 1 and usage errors exit 2.
+- Printed results: on success, stdout holds exactly one JSON document
+  for a launch or a task review, formatted as the printer formats it
+  today; on a failure or a usage error stdout is empty, the failure on
+  stderr with exit 1 and a usage error with exit 2 (corrected after
+  dogfood-19's task review, finding F2).
 - The process gate: no new process module; `await` reads processes
   through the existing `ps` capability, extended.
 - Each slice adds its CHANGELOG lines under "Unreleased" and updates
@@ -73,8 +75,9 @@ adversarial review folded in.
 ## Slice A (dogfood-19): quiet launches and `--follow`
 
 1. **Quiet stdout.** `implement`, `review`, `correct` and `task review`
-   no longer pass the client's lines to `show`; with `--follow` they go
-   to stderr through a new `showProgress` capability. Tests: a launch's
+   keep calling `show`, which Program's production builder makes a
+   stderr writer under `--follow` and a no-op otherwise (changed from a
+   new `showProgress` capability by the dogfood-19 task, finding F3). Tests: a launch's
    stdout is one JSON line in both cases; with `--follow` stderr holds
    the stream's decoded lines and today's non-UTF-8 notice.
 2. **The announcement.** After the batch holding `Intended` (or
@@ -89,8 +92,10 @@ adversarial review folded in.
    owner chooses, in the task's rulings, between comparing the binding
    and running on the recorded target); `tl next` with no project log
    lists `task ruling add`; the CLI test of `session open`'s stderr
-   checks both unsettled ids; a lint or review rule for variadic
-   functions passed point-free as callbacks.
+   checks both unsettled ids. The lint or review rule for variadic
+   functions passed point-free as callbacks is the coordinator's work,
+   outside the session, since a session may not change lint
+   configuration (dogfood-19 task, finding F3).
 
 ## Slice B (dogfood-20): step cost
 
