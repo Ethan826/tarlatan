@@ -301,7 +301,7 @@ provisional and is planned only after v0.3.0 ships.
 | v0.2.0 | Recovery and owner rulings | On `main`: findings in the log, `ruling add`, `overrule`, re-review, `rounds grant`, `close --unconverged`, snapshots kept by ref, the restore. To land: dogfood-8b (the line, `retry`), dogfood-8c (`back-up`), the controlled reviewer environment. Then the release steps | Owner rulings |
 | v0.2.x | Fixes only | The `ps -A` stall: list only tarlatan's process groups | Proposed |
 | v0.3.0 | Agent-administered tl, and agent-run tests | `tl task review` (moved from v0.4.0 by the owner, 2026-12-01; next after v0.2.3); Agent-run tests (named test files), with their own sandbox design (owner, 2026-11-29), offline: network grants deferred after probe 3 (owner, 2026-12-01); the delegation event with the acting principal recorded; owner acts gated on a TTY; a machine output mode with `await`; `tl next`; a `tl check` step with its results attached to the session; a logged owner or coordinator change; per-step cost in `status` | Proposed |
-| v0.4.0 | Better work before and during the session | the session-open lint; tasks that state their input domain and reviewers who triage findings against it; Linux launches for implement and correct, with agent-run tests under bubblewrap probed on a Linux machine (owner, 2026-11-30: v0.4.0 or later) | Proposed |
+| v0.4.0 | Better work before and during the session | the efficiency analysis run (owner, 2026-12-05: learn from v0.3.0's cost records); the session-open lint; tasks that state their input domain and reviewers who triage findings against it; Linux launches for implement and correct, with agent-run tests under bubblewrap probed on a Linux machine (owner, 2026-11-30: v0.4.0 or later) | Proposed |
 | v0.5.0 | Distribution and autonomy | The MCP facade and plugin; pacing policy for Codex; the run loop (B12 to B18) | Provisional |
 
 Why this order: v0.3.0 makes the coordinator pattern the targets and
@@ -500,6 +500,41 @@ coordinator, not from tarlatan's own steps. The learning record should
 also say which skills each step loaded: both clients' streams show a
 skill load as a tool call, so a step's cost can be set beside the skills
 it read, and a skill that drives cost shows up per step and per role.
+
+Pinnule's coordinator traced that 26% (2026-12-05): its task files told
+every tarlatan Claude step to load seven skills up front,
+`gate-integrity` last, and each stayed in context for the whole step
+(one implement: loaded at turn 10 of 729). Its coordinator now loads
+`gate-integrity` only when a task writes or changes a gate. Its caveat:
+the report may credit a turn to the most recently loaded skill, so the
+26% may be attribution, not the skill's own cost (about 17 KB); check
+how the report attributes usage before reading the figure as spend.
+Tarlatan's own tasks load the three skills AGENTS.md names, each
+relevant to every code step.
+
+### The efficiency analysis run (owner, 2026-12-05; v0.4.0)
+
+The owner asked for a planned analysis run, in v0.4.0 or v0.5.0, to
+learn from the observed usage and iterate toward less token spend and
+less wall-clock time. Proposed for v0.4.0, once v0.3.0's cost records
+have accumulated over a few cycles on tarlatan and the targets. Its
+inputs: the project logs' `StepCostRecorded` per step and model, the
+raw streams already on disk (about 240 Claude and 236 Codex runs on
+2026-12-05, in five state directories), the Claude Code transcripts of
+the steps and of the coordinators, and the owner's usage reports. Its
+questions, to settle in its design: cost and rounds by role and model
+(could implement or correct run on Sonnet?); what skills each step
+loaded and what they cost; the review tail (dogfood-19 spent reviews
+3 to 6 on test-strength findings once the source was settled, the
+owner's standing rule of 2026-12-05 being the first response); what a
+task review costs against the session rounds it saves; coordinator
+context growth across long sessions; and Codex input, mostly cached
+re-reads (1.05M to 2.2M input tokens per review in dogfood-19). Its
+outputs: findings with their evidence, changes to configuration and
+standing rules the owner approves, and tarlatan features (a model per
+role, conditional skill loading in task templates, coordinator restart
+points). A design comes first, with the analysis's method fixed before
+the data is read.
 
 ## Carried to dogfood-20 (owner, 2026-12-05)
 
