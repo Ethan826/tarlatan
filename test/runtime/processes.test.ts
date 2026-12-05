@@ -1,5 +1,6 @@
 // The process listing (plan "Process evidence"): `ps -A -o
-// pid,pgid,lstart,command` with exactly `LC_ALL=C` in its environment,
+// pid,pgid,stat,lstart,command` with exactly `LC_ALL=C` in its environment
+// for a local-zone listing (the UTC listing is in processes-zones.test.ts),
 // returned as raw text for Format to decode. A child this test starts
 // waits for a release file, so it is listed while the listing is read and
 // then exits on its own; the test waits for it.
@@ -8,6 +9,7 @@ import { spawn } from "bun"
 import { Array as Arr, Effect, Option, Result, Schema } from "effect"
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
+import { LocalZone } from "../../src/domain/launcher.ts"
 import { ProcessReadFailed } from "../../src/domain/process.ts"
 import { decodePs } from "../../src/format/ps.ts"
 import { readProcesses, readProcessesAt } from "../../src/runtime/processes.ts"
@@ -65,7 +67,7 @@ const listsRunningChild = (dir: string) =>
       release,
     ])
     const listing = yield* Effect.ensuring(
-      readProcesses(),
+      readProcesses(new LocalZone()),
       Effect.andThen(
         Effect.sync(() => {
           writeFileSync(release, "")
@@ -87,22 +89,24 @@ const passesArgumentsAndEnvironment = (dir: string) =>
       `${dir}/ps`,
       'echo "$@"\nexec /usr/bin/env -u PWD -u SHLVL',
     )
-    expect(yield* readProcessesAt(fake)()).toBe(
-      "-A -o pid,pgid,lstart,command\nLC_ALL=C\n",
+    expect(yield* readProcessesAt(fake)(new LocalZone())).toBe(
+      "-A -o pid,pgid,stat,lstart,command\nLC_ALL=C\n",
     )
   })
 
 const failsOnNonZeroExit = (dir: string) =>
   Effect.gen(function* () {
     const fake = script(`${dir}/ps`, "echo partial\necho broken >&2\nexit 1")
-    const failure = yield* Effect.flip(readProcessesAt(fake)())
+    const failure = yield* Effect.flip(readProcessesAt(fake)(new LocalZone()))
     expect(Schema.is(ProcessReadFailed)(failure)).toBe(true)
     expect(failure.reason).toContain("broken")
   })
 
 const failsWhenMissing = (dir: string) =>
   Effect.gen(function* () {
-    const failure = yield* Effect.flip(readProcessesAt(`${dir}/no-ps`)())
+    const failure = yield* Effect.flip(
+      readProcessesAt(`${dir}/no-ps`)(new LocalZone()),
+    )
     expect(Schema.is(ProcessReadFailed)(failure)).toBe(true)
   })
 
@@ -115,7 +119,7 @@ describe("readProcesses", () => {
   it.effect(
     "decodes the listing of this machine",
     () =>
-      Effect.map(readProcesses(), (listing) => {
+      Effect.map(readProcesses(new LocalZone()), (listing) => {
         expect(Result.isSuccess(decodePs(listing))).toBe(true)
       }),
     listingMillis,
@@ -124,7 +128,8 @@ describe("readProcesses", () => {
 
 describe("readProcessesAt", () => {
   it.effect(
-    "runs the given ps with the listing's arguments and only LC_ALL=C",
+    "runs the given ps with the listing's arguments and only LC_ALL=C " +
+      "for the local zone",
     () => withTemporaryDirectory(passesArgumentsAndEnvironment),
     listingMillis,
   )

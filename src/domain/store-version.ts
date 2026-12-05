@@ -118,7 +118,8 @@ export const knownLedgerVersion = 1
 /**
  * The project log's format version this release reads and writes: 4, the
  * format of the coordinator's events (`StepCostRecorded`, dogfood-20 owner
- * ruling 1), which no earlier release decodes; 3 was the task review's
+ * ruling 1; `LauncherRecorded`, dogfood-21 owner ruling 3), which no
+ * earlier release decodes; 3 was the task review's
  * (dogfood-17). A log at 1, 2 or 3 is read as it is; an append raises it to
  * the highest format its batch needs, in that append's transaction, and
  * only when that format is at least 2 and above the log's (see

@@ -86,8 +86,8 @@ const statusShowsEvidenceAndHolds = (harness: Harness) =>
       new Waived({ provider: Clients.Codex, waiverId: WaiverId.make("w-c") }),
     ])
     const listing =
-      `  PID  PGID STARTED                      COMMAND\n ` +
-      `${String(fakePid)} ${String(fakePid)} ${fakeStartedAt} claude -p\n`
+      `  PID  PGID STAT STARTED                      COMMAND\n ` +
+      `${String(fakePid)} ${String(fakePid)} Ss ${fakeStartedAt} claude -p\n`
     const report = yield* status({
       ...harness.status,
       capabilities: {

@@ -43,7 +43,13 @@ const admittedExpiresOther = (harness: Harness) =>
     yield* withCodexWaiver(harness)
     yield* implement(harness.context, { waive: false })
     expect(harness.trace[2]).toMatchObject(
-      logBatch("Intended", "BriefRecorded", "SnapshotKept", "WaiverExpired"),
+      logBatch(
+        "Intended",
+        "LauncherRecorded",
+        "BriefRecorded",
+        "SnapshotKept",
+        "WaiverExpired",
+      ),
     )
     expect(
       Arr.filter(yield* eventsOf(harness), Schema.is(WaiverExpired)),

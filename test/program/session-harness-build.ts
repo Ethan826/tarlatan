@@ -66,6 +66,8 @@ import {
 } from "./session-harness-fakes.ts"
 import {
   busyMillis,
+  emptyListing,
+  launcherPid,
   reading,
   pins,
   nowMono,
@@ -122,8 +124,8 @@ export const build = (dir: string, options: HarnessOptions) =>
                 Effect.sync(() => trace.push({ kind: "start", items: [] })),
                 client.start(launch),
               ),
-        readProcesses: () =>
-          Effect.succeed("  PID  PGID STARTED                      COMMAND\n"),
+        readProcesses: () => Effect.succeed(emptyListing),
+        ownProcessId: Effect.succeed(launcherPid),
         readClientVersion: (client) =>
           Effect.succeed({
             exitCode: 0,

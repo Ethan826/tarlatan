@@ -18,6 +18,8 @@ export interface TaskReviewCapabilities extends Pick<
   | "log"
   | "lock"
   | "startClient"
+  | "readProcesses"
+  | "ownProcessId"
   | "readClientVersion"
   | "stateFiles"
   | "checkWorktree"

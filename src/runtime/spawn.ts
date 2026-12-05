@@ -28,6 +28,7 @@ import {
   type ReadStartTime,
   type StartClient,
 } from "./client-launch.ts"
+import { LocalZone } from "../domain/launcher.ts"
 import type { ReadProcesses } from "./processes.ts"
 import {
   appendRaw,
@@ -54,7 +55,7 @@ export const startClientOver =
     Effect.gen(function* () {
       const sinks = yield* sinksFor(files, launch)
       const pid = yield* started(launch, sinks)
-      const listing = yield* Effect.option(readProcesses())
+      const listing = yield* Effect.option(readProcesses(new LocalZone()))
       return {
         pid,
         pgid: pid,

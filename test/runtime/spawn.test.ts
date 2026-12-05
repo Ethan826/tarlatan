@@ -8,6 +8,7 @@
 import { describe, expect } from "@effect/vitest"
 import { Effect, Option, Schema, Stream } from "effect"
 import { readFileSync, realpathSync } from "node:fs"
+import { LocalZone } from "../../src/domain/launcher.ts"
 import { clientEnvironment } from "../../src/features/client-environment.ts"
 import { decodePs, startTimeOf } from "../../src/format/ps.ts"
 import { readProcesses } from "../../src/runtime/processes.ts"
@@ -34,7 +35,7 @@ const leadsNewGroupReleasing = (dir: string, release: string) =>
     const running = yield* startRealClient(
       launchIn(dir, ["/bin/sh", "-c", script, "leader", release]),
     )
-    const readListing = Effect.flatMap(readProcesses(), (text) =>
+    const readListing = Effect.flatMap(readProcesses(new LocalZone()), (text) =>
       Effect.fromResult(decodePs(text)),
     )
     const listed = yield* releasing(running, release, readListing)

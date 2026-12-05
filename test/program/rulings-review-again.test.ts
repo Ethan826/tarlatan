@@ -67,6 +67,7 @@ const reReviewRuns = (harness: Harness) =>
         "ReviewChecked",
         "HandoffApproved",
         "Intended",
+        "LauncherRecorded",
         "BriefRecorded",
         "SnapshotKept",
       ),

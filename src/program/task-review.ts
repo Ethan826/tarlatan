@@ -40,8 +40,11 @@
 //    the copies (`task-review.<opId>.task.md`, `.include-<n>`) and the
 //    brief (`.brief.md`) are published, flat in the state directory, at
 //    mode 0600, as is every later file of the review (correction 3, F4).
-// 5. `TaskReviewIntended`, with the copies' digests; once it is appended
-//    the review is announced (`announce`, dogfood-19 owner ruling 3).
+// 5. One UTC process listing for the launcher record, then
+//    `TaskReviewIntended`, with the copies' digests, and right after it in
+//    the same append `LauncherRecorded` (dogfood-21 owner ruling 4); once
+//    it is appended the review is announced (`announce`, dogfood-19 owner
+//    ruling 3).
 // 6. Codex starts in the worktree with `codexReviewArgv` and
 //    `reviewerEnvironment`; `TaskReviewLaunched`; once it exits, the raw
 //    output, the final message Codex wrote to
@@ -79,6 +82,7 @@ import type {
 import { regularFile, taskFileOf } from "./task-review-paths.ts"
 import { allowedOn, requireLogin } from "./task-review-checks.ts"
 import { launched } from "./task-review-launch.ts"
+import { launcherRecord } from "./launcher-record.ts"
 import { inspectedInputs } from "./task-review-paths.ts"
 import { publishedReview } from "./task-review-stage.ts"
 
@@ -119,8 +123,10 @@ export const taskReview = (
       yield* requireLogin(settings.stateDir)
       yield* capabilities.prepareCodexHome
       const ready = yield* publishedReview(context, read, inputs, allowed)
+      const launcher = yield* launcherRecord(capabilities, ready.intended.opId)
       const position = yield* capabilities.log.append(read.position, [
         ready.intended,
+        launcher,
       ])
       yield* capabilities.announce(ready.intended.opId)
       return yield* launched(context, {

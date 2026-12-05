@@ -52,7 +52,7 @@ const recordsInOrder = (harness: Harness) =>
       published(`task-review.${opId}.task.md`),
       published(`task-review.${opId}.include-1`),
       published(`task-review.${opId}.brief.md`),
-      logBatch("TaskReviewIntended"),
+      logBatch("TaskReviewIntended", "LauncherRecorded"),
       published(`task-review.${opId}.raw.jsonl.streaming`),
       published(`task-review.${opId}.last-message.txt.streaming`),
       started,

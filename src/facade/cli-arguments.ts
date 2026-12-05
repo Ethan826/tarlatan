@@ -23,6 +23,7 @@
 //   task status <task file> [--json]
 //   task ruling add --task <task file> --text <text> [--supersedes <id>]
 //     [--settles <opId>:<findingId>]...
+//   await [<opId>] [--timeout <seconds>]
 //
 // The texts of `ruling add`, `overrule`, `rounds grant`, `retry` and
 // `back-up` are required and kept as given, line breaks included; one that
@@ -40,6 +41,7 @@
 // file is still the first word that is no flag and no flag's value
 // (dogfood-19 owner ruling 2).
 import { Array as Arr, Option, Result } from "effect"
+import { awaitParsers } from "./cli-await-arguments.ts"
 import { type CliCommand } from "./cli-commands.ts"
 import { type CommandParser, type UsageError, failed } from "./cli-flags.ts"
 import { stepParsers } from "./cli-launch-arguments.ts"
@@ -48,6 +50,7 @@ import { lifecycleParsers, outcomeParsers } from "./cli-step-arguments.ts"
 import { taskParsers } from "./cli-task-arguments.ts"
 
 export {
+  AwaitOperation,
   type CliCommand,
   CloseSession,
   CreateWorktree,
@@ -83,6 +86,7 @@ const configWords = 2
 
 /** The parsers of the commands, by their leading words. */
 const commands: ReadonlyArray<CommandParser> = [
+  ...awaitParsers,
   ...lifecycleParsers,
   ...stepParsers,
   ...outcomeParsers,
@@ -108,7 +112,8 @@ export const usage =
   "--attest | back-up open|<opId> [--keep-count] --note <reason> --attest | " +
   "task review <task file> [--include <file>]... [--follow] | task status " +
   "<task file> [--json] | task ruling add --task <task file> --text <text> " +
-  "[--supersedes <rulingId>] [--settles <opId>:<findingId>]...)\nA launch " +
+  "[--supersedes <rulingId>] [--settles <opId>:<findingId>]... | await " +
+  "[<opId>] [--timeout <seconds>])\nA launch " +
   "prints its result alone on stdout, and once its intent is recorded one " +
   "Launching line naming its operation on stderr; --follow also shows the " +
   "client's output on stderr as it arrives.\nA launch waits until its " +

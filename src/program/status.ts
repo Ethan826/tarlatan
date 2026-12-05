@@ -22,6 +22,7 @@
 // appends (review item B11). So it works while another command runs and
 // whatever else is broken.
 import { Effect } from "effect"
+import { LocalZone } from "../domain/launcher.ts"
 import { lineOf } from "../features/session-line.ts"
 import { foldSession } from "../features/session.ts"
 import { readLog } from "./command-start.ts"
@@ -100,7 +101,9 @@ const statusReads = (context: StatusContext) =>
       headedReading(context, read.events),
       unrunCheck,
     )
-    const listing = yield* Effect.result(context.capabilities.readProcesses())
+    const listing = yield* Effect.result(
+      context.capabilities.readProcesses(new LocalZone()),
+    )
     const ledger = yield* context.capabilities.ledgerRows
     const line = lineOf(read.events)
     return {

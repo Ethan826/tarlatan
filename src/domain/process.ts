@@ -1,6 +1,7 @@
 // A client's process as tarlatan records and observes it (plan
 // "Process evidence", advisory only): the leader's identity read once
-// right after spawn, one row of a `ps` listing, how the leader ended, the
+// right after spawn, one row of a `ps` listing with its state (dogfood-21),
+// how the leader ended, the
 // advisory evidence that `status` shows, and the typed failures of
 // starting a client and reading the listing. Tarlatan never signals a
 // client, so nothing here describes stopping one.
@@ -36,12 +37,23 @@ export const StartTime = Schema.String.check(Schema.isNonEmpty())
 export type StartTime = typeof StartTime.Type
 
 /**
- * One row of `ps -A -o pid,pgid,lstart,command`: the process id, its
- * process group id, its start time and its command line as `ps` prints it.
+ * A process's state as the `STAT` column of `ps` prints it, kept as text,
+ * such as `Ss`, `R+` or `Z` (dogfood-21 owner ruling 1): non-empty, with no
+ * spaces. Its first letter is the state; a zombie's is `Z`.
+ */
+export const ProcessState = Schema.String.check(Schema.isPattern(/^\S+$/))
+/** A process's state text; see {@link ProcessState}. */
+export type ProcessState = typeof ProcessState.Type
+
+/**
+ * One row of `ps -A -o pid,pgid,stat,lstart,command`: the process id, its
+ * process group id, its state, its start time and its command line as `ps`
+ * prints it.
  */
 export const ProcessRow = Schema.Struct({
   pid: ProcessId,
   pgid: ProcessGroupId,
+  state: ProcessState,
   startedAt: StartTime,
   command: Schema.String,
 })

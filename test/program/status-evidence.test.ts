@@ -22,8 +22,9 @@ const descendantPid = 5151
 
 /** A listing with the descendant in the recorded group and no leader row. */
 const descendantOnly =
-  "  PID  PGID STARTED                      COMMAND\n" +
-  ` ${String(descendantPid)} ${String(fakePid)} ${fakeStartedAt} sh -c sleep\n`
+  "  PID  PGID STAT STARTED                      COMMAND\n" +
+  ` ${String(descendantPid)} ${String(fakePid)} S ${fakeStartedAt}` +
+  " sh -c sleep\n"
 
 /** The harness's context with `listing` as the process listing. */
 const listing = (harness: Harness, text: string) => ({

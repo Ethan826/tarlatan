@@ -14,6 +14,7 @@ import {
   String as Str,
 } from "effect"
 import { existsSync, readFileSync, writeFileSync } from "node:fs"
+import { LocalZone } from "../../src/domain/launcher.ts"
 import type { ProcessRow } from "../../src/domain/process.ts"
 import { decodePs } from "../../src/format/ps.ts"
 import { implement } from "../../src/program/implement.ts"
@@ -63,7 +64,9 @@ const eventuallySome = <A, E>(read: Effect.Effect<Option.Option<A>, E>) =>
  * decode.
  */
 const readListing = () =>
-  Effect.flatMap(readProcesses(), (text) => Effect.fromResult(decodePs(text)))
+  Effect.flatMap(readProcesses(new LocalZone()), (text) =>
+    Effect.fromResult(decodePs(text)),
+  )
 
 /**
  * The process group of `pid` in a decoded listing; none when the listing does

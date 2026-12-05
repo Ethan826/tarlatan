@@ -56,6 +56,7 @@ import {
   RequestCompleted,
   ProtectedReleased,
   StepCostRecorded,
+  LauncherRecorded,
 } from "../../src/domain/events.ts"
 import { ProjectEvent } from "../../src/domain/project-event.ts"
 import { Schema, Array as Arr } from "effect"
@@ -120,6 +121,7 @@ const neutralKinds = [
   TaskRulingAdded,
   TaskReviewChecked,
   StepCostRecorded,
+  LauncherRecorded,
 ] as const
 
 const releaseKinds = [

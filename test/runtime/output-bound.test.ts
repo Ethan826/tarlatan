@@ -13,6 +13,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
 import { Clients } from "../../src/domain/clients.ts"
+import { LocalZone } from "../../src/domain/launcher.ts"
 import {
   ClientStartFailed,
   ProcessReadFailed,
@@ -69,7 +70,9 @@ const listingPastProductionBound = (stream: LoudStream) => (dir: string) =>
   Effect.gen(function* () {
     expect(maxListingBytes).toBe(67_108_864)
     const bin = loudBin(dir, "ps", stream, pastListingBound)
-    const failure = yield* Effect.flip(readProcessesAt(`${bin}/ps`)())
+    const failure = yield* Effect.flip(
+      readProcessesAt(`${bin}/ps`)(new LocalZone()),
+    )
     expect(Schema.is(ProcessReadFailed)(failure)).toBe(true)
     expect(failure.reason).toContain(
       `ps printed more than the 67108864 bytes kept and exited with code ` +
@@ -113,7 +116,7 @@ const listingPastBound = (stream: LoudStream) => (dir: string) =>
   Effect.gen(function* () {
     const bin = loudBin(dir, "ps", stream)
     const failure = yield* Effect.flip(
-      readProcessesAt(`${bin}/ps`, smallBound)(),
+      readProcessesAt(`${bin}/ps`, smallBound)(new LocalZone()),
     )
     expect(Schema.is(ProcessReadFailed)(failure)).toBe(true)
     expect(failure.reason).toContain(

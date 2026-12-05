@@ -13,6 +13,7 @@ import type { MonoStamp } from "../domain/clock.ts"
 import type { LockHeld, ProjectLog, ProjectLogError } from "../domain/events.ts"
 import { type OpId, type ProjectId } from "../domain/ids.ts"
 import type { LedgerStore } from "../domain/ledger.ts"
+import type { ProcessId } from "../domain/process.ts"
 import type { Role } from "../domain/roles.ts"
 import type { RecordedGitIdentity } from "../domain/session.ts"
 import type { AdmissionContext } from "../features/admission.ts"
@@ -111,10 +112,25 @@ export interface OutputCapabilities {
   readonly announce: (opId: OpId) => Effect.Effect<void>
 }
 
-/** What a command runs of a client: its process, its version and profile. */
-export interface ClientCapabilities extends OutputCapabilities {
-  readonly startClient: StartClient
+/** What a command reads of the machine's processes (dogfood-21). */
+export interface ProcessCapabilities {
+  /**
+   * Reads the process listing in a zone: the local one for `status`'s
+   * evidence, UTC for the launcher record (dogfood-21 owner ruling 1).
+   */
   readonly readProcesses: ReadProcesses
+  /**
+   * The pid of the `tl` process running the command, recorded with a
+   * launch's intent in `LauncherRecorded` (dogfood-21 owner ruling 3).
+   * Production's reads `process.pid` in Runtime.
+   */
+  readonly ownProcessId: Effect.Effect<ProcessId>
+}
+
+/** What a command runs of a client: its process, its version and profile. */
+export interface ClientCapabilities
+  extends OutputCapabilities, ProcessCapabilities {
+  readonly startClient: StartClient
   readonly readClientVersion: ReadClientVersion
   /**
    * Publishes Claude's editing profile for a session's recorded git identity,

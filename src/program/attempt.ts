@@ -20,7 +20,9 @@
 // 4. The brief's exact bytes are published (review item B14), then the
 //    start tree is kept by ref (snapshot-keeper.ts; dogfood-8): the
 //    step-2 snapshot of a review or a correction, or a new snapshot for
-//    `implement`. Batch I: the plan's consent events, `Intended`, the
+//    `implement`. Then one UTC process listing for the launcher record
+//    (dogfood-21). Batch I: the plan's consent events, `Intended`,
+//    `LauncherRecorded`, the
 //    `BriefRecorded` naming the brief, `SnapshotKept(KeptAtStart)`, then a
 //    `WaiverExpired` for every other armed waiver. A `PositionMoved`
 //    cancels the grant as a lost race. A refused attempt expires every
@@ -40,7 +42,7 @@ import { GrantId, OpId } from "../domain/ids.ts"
 import { StepOutcome } from "../domain/outcomes.ts"
 import type { Hold } from "../domain/holds.ts"
 import type { OpenSession, SessionFold } from "../domain/session-state.ts"
-import { ReportedCost } from "../domain/step-cost.ts"
+import { ShownCost } from "../domain/step-cost-totals.ts"
 import type {
   CommandChecks,
   SnapshotCheck,
@@ -73,7 +75,10 @@ import { type AttemptStop } from "./attempt-stops.ts"
  * result, which the CLI prints, never a log event. `rawPath` and
  * `handoffPath` are the published files the attempt's `ReportRecorded`
  * names (dogfood-19 owner ruling 4). `cost` is the `reported` value of the
- * attempt's own `StepCostRecorded` (dogfood-20 owner ruling 5).
+ * attempt's own `StepCostRecorded` (dogfood-20 owner ruling 5); a launch
+ * always prints that value. `tl await` rebuilds this result from the log,
+ * and for an end recorded before dogfood-20, with no `StepCostRecorded`,
+ * shows `CostUnrecorded` as `status` does (dogfood-21 owner ruling 8).
  */
 export class AttemptRecorded extends Schema.TaggedClass<AttemptRecorded>()(
   "AttemptRecorded",
@@ -83,7 +88,7 @@ export class AttemptRecorded extends Schema.TaggedClass<AttemptRecorded>()(
     outcome: StepOutcome,
     rawPath: Schema.String,
     handoffPath: Schema.String,
-    cost: ReportedCost,
+    cost: ShownCost,
   },
 ) {}
 

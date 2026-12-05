@@ -23,7 +23,7 @@ import {
 import { inspectPath } from "../runtime/file-presence.ts"
 import { walkFiles } from "../runtime/file-walk.ts"
 import { startGit } from "../runtime/git.ts"
-import { readProcesses } from "../runtime/processes.ts"
+import { ownProcessId, readProcesses } from "../runtime/processes.ts"
 import { tryLock } from "../runtime/project-lock.ts"
 import { removeTreeWith, systemPython } from "../runtime/remove-tree.ts"
 import { startClientWith } from "../runtime/spawn.ts"
@@ -78,6 +78,7 @@ export const capabilitiesOf = (
   lock: tryLock(`${wiring.stateDir}/lock.sqlite`),
   startClient: startClientWith(readProcesses, startTimeOf),
   readProcesses,
+  ownProcessId,
   readClientVersion: readClientVersionWith({
     cwd: wiring.stateDir,
     env: clientEnvironment(wiring.parentEnvironment),

@@ -13,8 +13,9 @@
 // ruling 1): an append sets the log to the highest format its batch needs
 // (`formatNeeded`) when that is at least 2 and above the log's version,
 // inside its own transaction, so the raise commits and rolls back with the
-// inserts and never lowers it. A step's or task review's end batch holds
-// `StepCostRecorded`, so it raises a log at 1, 2 or 3 to 4.
+// inserts and never lowers it. Since dogfood-21 a step's batch I and a task
+// review's intent append hold `LauncherRecorded`, so the intent raises a
+// log at 1, 2 or 3 to 4; the end batch's `StepCostRecorded` needs 4 too.
 //
 // Domain's busy-wait contract (`ProjectLog`: a write that meets another
 // writer's lock waits up to the configured busy timeout, then fails with
@@ -136,8 +137,9 @@ export const openProjectLogWith =
  * either is left as it was, read and written by nothing. An append raises
  * the log to the highest format its batch needs when that is at least 2
  * and above the log's version (2 for a v0.2 event, 3 for a task review's,
- * 4 for `StepCostRecorded`, which a step's or task review's end batch
- * holds), and fails with `ProjectLogError`, writing nothing, when its
+ * 4 for `LauncherRecorded`, which a launch's or task review's intent
+ * append holds, and for `StepCostRecorded`, which its end batch holds),
+ * and fails with `ProjectLogError`, writing nothing, when its
  * transaction reads a version newer than 4 or below 0.
  */
 export const openProjectLog: (

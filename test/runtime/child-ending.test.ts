@@ -7,6 +7,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option, Schema } from "effect"
 import { Clients } from "../../src/domain/clients.ts"
+import { LocalZone } from "../../src/domain/launcher.ts"
 import {
   ClientStartFailed,
   ProcessReadFailed,
@@ -33,7 +34,9 @@ const gitReportsSignal = (dir: string) =>
 const listingReportsSignal = (dir: string) =>
   Effect.gen(function* () {
     const bin = binWith(dir, "ps", selfTerminating)
-    const failure = yield* Effect.flip(readProcessesAt(`${bin}/ps`)())
+    const failure = yield* Effect.flip(
+      readProcessesAt(`${bin}/ps`)(new LocalZone()),
+    )
     expect(failure.reason).toBe("ps was ended by SIGTERM\nbefore\n")
   })
 
@@ -81,7 +84,9 @@ const gitNotStarted = (dir: string) =>
 
 const listingNotStarted = (dir: string) =>
   Effect.gen(function* () {
-    const failure = yield* Effect.flip(readProcessesAt(`${dir}/missing/ps`)())
+    const failure = yield* Effect.flip(
+      readProcessesAt(`${dir}/missing/ps`)(new LocalZone()),
+    )
     expect(Schema.is(ProcessReadFailed)(failure)).toBe(true)
   })
 

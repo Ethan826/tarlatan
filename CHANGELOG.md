@@ -8,15 +8,40 @@ and behaviour.
 
 ## Unreleased
 
+`tl await` and the launcher record (dogfood-21, slice C of the
+coordinator plumbing plan).
+
+- On-disk format: a new event, `LauncherRecorded`, needs format 4; no
+  other event's format changes. A step's batch I appends it right after
+  `Intended`, and a task review's intent append right after
+  `TaskReviewIntended`, so the first launch or task review under this
+  release raises a log at 1, 2 or 3 to 4 inside the append that records
+  its intent. It holds the pid of the `tl` process running the launch and
+  its start in UTC epoch seconds, absent when the one listing taken for
+  it gave none; a failed listing never fails the launch.
+- Behaviour: the process listing gains a `stat` column, and a listing
+  rendered in UTC (`TZ=UTC0`) beside the local one `status` keeps using.
+- CLI: `tl await [<opId>] [--timeout <seconds>]` waits, reading the log
+  read-only, until an operation's end record is in the log, and prints
+  its result as the launch prints it; it fails with a typed failure when
+  the operation can no longer end on its own (its launcher is gone, the
+  owner ended it, the listing keeps failing), when none or several are
+  running, or at the timeout. A round under way is not interrupted by the
+  timeout. `AttemptRecorded.cost` admits `CostUnrecorded`, which only
+  `await` prints, for an end recorded before dogfood-20.
+
 Each step's cost, recorded per model (dogfood-20, slice B of the
 coordinator plumbing plan).
 
 - On-disk format: the project log's known format is now 4. A new event,
   `StepCostRecorded`, needs format 4; no other event's format changes.
-  The end of a step (batch F) or of a task review appends it, so the
-  first step or task review that ends under this release raises a log at
-  1, 2 or 3 to 4 inside that append. v0.2.x, and any release that knows
-  only 3, then refuses the log as newer (`StoreVersionNewer`, found 4),
+  The end of a step (batch F) or of a task review appends it. Since
+  dogfood-21 the append that records a launch's or a task review's intent
+  holds `LauncherRecorded`, which needs format 4 too, so the first launch
+  or task review under this release raises a log at 1, 2 or 3 to 4 inside
+  the append that records its intent, before it ends. v0.2.x, and any
+  release that knows only 3, then refuses the log as newer
+  (`StoreVersionNewer`, found 4),
   so it never misreads the new event. A target upgrades between
   sessions and does not go back.
 - Behaviour: each step and task review records its cost as its client
@@ -42,13 +67,13 @@ The first slice of `tl task review` (dogfood-17): log format levels,
   `TaskReviewLaunched`, `TaskReviewRecorded`). An append raises the log
   to the highest format its batch needs, only when that is at least 2
   and above the log's version, inside its transaction; it never lowers
-  one. A v0.2 event never raises a log at 2. The log moves to 3 with
-  the first task review, and v0.2.x then refuses it as newer
-  (`StoreVersionNewer`, found 3), so it never misreads the new events.
-  Since dogfood-20 a step's end batch can raise a log straight to 4
-  (below), so with this release a log stays readable by v0.2.x only
-  until its first task review or its first step's end, whichever comes
-  first.
+  one. A v0.2 event never raises a log at 2. As dogfood-17 landed, the
+  log moved to 3 with the first task review, and v0.2.x then refused it
+  as newer (`StoreVersionNewer`, found 3), so it never misread the new
+  events. That cutoff is historical: since dogfood-21 the append that
+  records a launch's or a task review's intent raises a log straight to
+  4 (above), so with this release a log stays readable by v0.2.x only
+  until its first launch or task review.
 - CLI: `task review <task file> [--include <file>]...`. Codex reviews
   the task file in the read-only environment `review` uses, on the
   supervisor worktree, with or without a session open, under the
@@ -183,7 +208,8 @@ brief.
   findings no ruling in force settles. It prints those as lines on
   stderr; stdout is `SessionOpened` alone, as before. Otherwise the batch
   and the log's format are as before; task review alone no longer
-  decides it, since from dogfood-20 on a step's end raises the log to 4.
+  decides it, since from dogfood-21 on a launch's or a task review's
+  intent raises the log to 4.
 - Configuration: an optional `taskReview: { client, required }`, where
   `client` is only `codex` and both keys are required; absent, the
   reviewer is Codex and no review is required. With `required`, `session

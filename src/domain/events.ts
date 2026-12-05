@@ -9,7 +9,8 @@
 // review's records), retry-events.ts (snapshots, retry and back-up),
 // task-review-events.ts (the task review's, dogfood-17) and
 // task-ruling-events.ts (task rulings and `session open`'s task-review
-// check, dogfood-18), step-cost.ts (a step's cost, dogfood-20) and the
+// check, dogfood-18), step-cost.ts (a step's cost, dogfood-20),
+// launcher.ts (the process that runs a launch, dogfood-21) and the
 // union of them in project-event.ts; this
 // module holds the positions, errors and the log capability, and
 // re-exports every member so importers see one module.
@@ -123,6 +124,9 @@ export {
   ReportedCost,
   StepCostRecorded,
 } from "./step-cost.ts"
+
+/** The process that runs a launch; see launcher.ts. */
+export { LauncherRecorded } from "./launcher.ts"
 
 /**
  * A position in a project log: the number of events written so far. An

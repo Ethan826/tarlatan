@@ -23,7 +23,7 @@ import { cycle } from "./assisted-cycle-fixtures.ts"
 /** The log's events as tags, one array per batch the cycle wrote. */
 const expectedBatches = [
   ["SessionOpened", "SnapshotKept", "Approved"],
-  ["Intended", "BriefRecorded", "SnapshotKept"],
+  ["Intended", "LauncherRecorded", "BriefRecorded", "SnapshotKept"],
   ["Launched"],
   ["Finished", "ReportRecorded", "StepCostRecorded", "SnapshotKept"],
   ["HoldCreated"],
@@ -32,6 +32,7 @@ const expectedBatches = [
     "SnapshotTaken",
     "HandoffApproved",
     "Intended",
+    "LauncherRecorded",
     "BriefRecorded",
     "SnapshotKept",
   ],
@@ -48,6 +49,7 @@ const expectedBatches = [
     "ReviewChecked",
     "HandoffApproved",
     "Intended",
+    "LauncherRecorded",
     "BriefRecorded",
     "SnapshotKept",
   ],
@@ -59,6 +61,7 @@ const expectedBatches = [
     "SnapshotTaken",
     "HandoffApproved",
     "Intended",
+    "LauncherRecorded",
     "BriefRecorded",
     "SnapshotKept",
   ],

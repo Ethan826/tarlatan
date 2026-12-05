@@ -4,9 +4,10 @@
 // nothing else (owner ruling on A1, 2026-11-19; dogfood-10 ruling 9):
 // src/facade/main.ts and src/facade/tl-test.ts `argv`, `env` and `exit`;
 // src/runtime/test-group.ts `kill`, `pid`, `on` and `off`;
-// src/runtime/test-holder.ts `kill`, `pid`, `on`, `argv` and `exit`. The
-// same text anywhere else is flagged, and so is any other member in
-// these four. Second, the name of an ambient `declare const` or
+// src/runtime/test-holder.ts `kill`, `pid`, `on`, `argv` and `exit`;
+// src/runtime/processes.ts `pid` (dogfood-21 owner ruling, 2026-12-05).
+// The same text anywhere else is flagged, and so is any other member in
+// these five. Second, the name of an ambient `declare const` or
 // `declare var` declaration is not a reference (owner ruling,
 // 2026-11-20), so src/facade/process.d.ts may declare the global; every
 // use of the name, in that file or any other, still counts.
@@ -77,12 +78,14 @@ describe("the entry module's process members (owner ruling on A1)", () => {
 describe(
   "tl-test's modules and their process members (dogfood-10 ruling " + "9)",
   () => {
-    it("lists exactly the four modules with their members", () => {
+    it("lists exactly the five modules with their members", () => {
       expect(entryMembers).toEqual({
         [entryModule]: ["argv", "env", "exit"],
         [testEntryModule]: ["argv", "env", "exit"],
         [testGroupModule]: ["kill", "pid", "on", "off"],
         [testHolderModule]: ["kill", "pid", "on", "argv", "exit"],
+        // dogfood-21 owner ruling, 2026-12-05: the launcher's own pid.
+        "../../src/runtime/processes.ts": ["pid"],
       })
     })
 
@@ -117,6 +120,7 @@ describe(
 
     it.each([
       ["src/runtime/spawn.ts", "../../src/runtime/spawn.ts"],
+      ["src/runtime/processes.ts", "../../src/runtime/processes.ts"],
       ["the CLI's entry", entryModule],
       ["tl-test's entry", testEntryModule],
       ["a module the table does not name", "../../src/program/test-run.ts"],

@@ -12,6 +12,7 @@ import {
   writeFileSync,
 } from "node:fs"
 import {
+  LauncherRecorded,
   StepCostRecorded,
   TaskReviewIntended,
   TaskReviewLaunched,
@@ -40,11 +41,12 @@ const sessionUnchanged = (harness: Harness) =>
     yield* reviewedTask(harness, codexReviewClean)
     const after = yield* eventsOf(harness)
     const added = Arr.drop(after, Arr.length(before))
-    expect(Arr.length(added)).toBe(4)
+    expect(Arr.length(added)).toBe(5)
     expect(Schema.is(TaskReviewIntended)(added[0])).toBe(true)
-    expect(Schema.is(TaskReviewLaunched)(added[1])).toBe(true)
-    expect(Schema.is(TaskReviewRecorded)(added[2])).toBe(true)
-    expect(Schema.is(StepCostRecorded)(added[3])).toBe(true)
+    expect(Schema.is(LauncherRecorded)(added[1])).toBe(true)
+    expect(Schema.is(TaskReviewLaunched)(added[2])).toBe(true)
+    expect(Schema.is(TaskReviewRecorded)(added[3])).toBe(true)
+    expect(Schema.is(StepCostRecorded)(added[4])).toBe(true)
     expect(foldSession(after).state).toEqual(foldSession(before).state)
     expect(lineOf(after)).toEqual(lineOf(before))
   })

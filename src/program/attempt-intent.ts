@@ -1,5 +1,6 @@
 // Batch I of the write protocol (step 4): the brief's bytes, the start
-// tree and the `Intended` event, written together before the client runs.
+// tree, the `Intended` event and the launcher record (dogfood-21), written
+// together before the client runs.
 import { Effect, Option } from "effect"
 import { BriefRecorded, Intended } from "../domain/events.ts"
 import { type ProjectEvent } from "../domain/project-event.ts"
@@ -8,6 +9,7 @@ import { KeptAtStart } from "../domain/kept-points.ts"
 import type { OpenSession, SessionFold } from "../domain/session-state.ts"
 import type { SnapshotCheck } from "../features/command-checks.ts"
 import { cancelLostRace } from "./admission.ts"
+import { launcherRecord } from "./launcher-record.ts"
 import type { Grant } from "./attempt-admission.ts"
 import { attemptFiles } from "./attempt-files.ts"
 import type { LaunchState } from "./attempt-run.ts"
@@ -30,10 +32,12 @@ export interface IntentInput<E> {
 }
 
 /**
- * Step 4: publishes the brief, keeps the start tree and appends batch I
- * (the plan's consent events, `Intended`, `BriefRecorded`,
- * `SnapshotKept(KeptAtStart)`, then a `WaiverExpired` for every other
- * armed waiver). Once batch I is appended, and only then, the operation is
+ * Step 4: publishes the brief, keeps the start tree, takes the one UTC
+ * listing of the launcher record and appends batch I (the plan's consent
+ * events, `Intended`, `LauncherRecorded` (dogfood-21 owner ruling 4),
+ * `BriefRecorded`, `SnapshotKept(KeptAtStart)`, then a `WaiverExpired` for
+ * every other armed waiver). Once batch I is appended, and only then, the
+ * operation is
  * announced (`announce`, dogfood-19 owner ruling 3): a launch refused
  * before, or whose batch I failed, announces nothing. Returns what steps 5
  * to 7 run with.
@@ -50,9 +54,11 @@ export const recordIntent = <E>(
       input.fold.armedWaivers,
       input.grant.waiverId,
     )
+    const launcher = yield* launcherRecord(context.capabilities, intent.opId)
     const position = yield* appendIntent(context, input.grant, [
       ...input.prepared.consent,
       intent,
+      launcher,
       published.recorded,
       published.startKept,
       ...expiries,

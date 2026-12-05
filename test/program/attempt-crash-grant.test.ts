@@ -41,7 +41,7 @@ const afterGrant = (harness: Harness) =>
       ledgerRows("GrantCanceled"),
       ledgerRows("Grant"),
       published("brief.md"),
-      logBatch("Intended", "BriefRecorded", "SnapshotKept"),
+      logBatch("Intended", "LauncherRecorded", "BriefRecorded", "SnapshotKept"),
     ])
     const canceled = Arr.filter(
       yield* rowsOf(harness),
@@ -59,7 +59,7 @@ const afterBatchI = (harness: Harness) =>
     expect(harness.trace).toMatchObject([
       ledgerRows("Grant"),
       published("brief.md"),
-      logBatch("Intended", "BriefRecorded", "SnapshotKept"),
+      logBatch("Intended", "LauncherRecorded", "BriefRecorded", "SnapshotKept"),
     ])
     harness.inject.startFails = false
     yield* refusedRetry(harness)

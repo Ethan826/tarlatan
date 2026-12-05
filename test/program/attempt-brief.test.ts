@@ -63,7 +63,7 @@ const recordsBeforeBatchI = (harness: Harness) =>
     expect(Array.from(bytes)).toEqual(yield* receivedBrief(harness))
     expect(harness.trace.slice(1, 3)).toMatchObject([
       published("\\.brief\\.md"),
-      logBatch("Intended", "BriefRecorded", "SnapshotKept"),
+      logBatch("Intended", "LauncherRecorded", "BriefRecorded", "SnapshotKept"),
     ])
   })
 

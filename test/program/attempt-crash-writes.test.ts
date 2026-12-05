@@ -38,7 +38,7 @@ const afterBatchQ = (harness: Harness) =>
       logBatch("Waived"),
       ledgerRows("Grant"),
       published("brief.md"),
-      logBatch("Intended", "BriefRecorded", "SnapshotKept"),
+      logBatch("Intended", "LauncherRecorded", "BriefRecorded", "SnapshotKept"),
     ])
     expect(count(yield* eventsOf(harness), Schema.is(HoldCreated))).toBe(1)
     expect(harness.client.launches.length).toBe(1)
@@ -70,7 +70,7 @@ const afterBatchW = (waive: boolean) => (harness: Harness) =>
     expect(harness.trace.slice(0, 3)).toMatchObject([
       ledgerRows("Grant"),
       published("brief.md"),
-      logBatch("Intended", "BriefRecorded", "SnapshotKept"),
+      logBatch("Intended", "LauncherRecorded", "BriefRecorded", "SnapshotKept"),
     ])
     expect(count(yield* eventsOf(harness), Schema.is(Waived))).toBe(1)
     expect(harness.client.launches.length).toBe(1)

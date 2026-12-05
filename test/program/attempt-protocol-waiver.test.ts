@@ -43,7 +43,7 @@ const freshWaive = (harness: Harness) =>
       logBatch("Waived"),
       ledgerRows("Grant"),
       published("brief.md"),
-      logBatch("Intended", "BriefRecorded", "SnapshotKept"),
+      logBatch("Intended", "LauncherRecorded", "BriefRecorded", "SnapshotKept"),
       started,
       logBatch("Launched"),
       published("raw.jsonl"),
@@ -100,7 +100,7 @@ const retryWaiveAfterQ = (harness: Harness) =>
       logBatch("Waived"),
       ledgerRows("Grant"),
       published("brief.md"),
-      logBatch("Intended", "BriefRecorded", "SnapshotKept"),
+      logBatch("Intended", "LauncherRecorded", "BriefRecorded", "SnapshotKept"),
     ])
     expect(
       Arr.filter(yield* eventsOf(harness), Schema.is(HoldCreated)).length,
@@ -121,7 +121,7 @@ const retryAfterW = (waive: boolean) => (harness: Harness) =>
     expect(harness.trace.slice(0, 3)).toMatchObject([
       ledgerRows("Grant"),
       published("brief.md"),
-      logBatch("Intended", "BriefRecorded", "SnapshotKept"),
+      logBatch("Intended", "LauncherRecorded", "BriefRecorded", "SnapshotKept"),
     ])
     expect((yield* waivedOf(harness)).length).toBe(1)
     const [intent] = yield* intendedOf(harness)
@@ -168,7 +168,7 @@ const releasedByReadings = (harness: Harness) =>
     expect(harness.trace.slice(0, 3)).toMatchObject([
       ledgerRows("Grant"),
       published("brief.md"),
-      logBatch("Intended", "BriefRecorded", "SnapshotKept"),
+      logBatch("Intended", "LauncherRecorded", "BriefRecorded", "SnapshotKept"),
     ])
     expect((yield* waivedOf(harness)).length).toBe(0)
   })

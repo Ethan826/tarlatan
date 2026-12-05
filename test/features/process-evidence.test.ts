@@ -33,6 +33,7 @@ const unrecorded: ProcessLeader = {
 const row = (pid: number, pgid: number, startedAt: string): ProcessRow => ({
   pid,
   pgid,
+  state: "S",
   startedAt,
   command: `/bin/process ${String(pid)}`,
 })

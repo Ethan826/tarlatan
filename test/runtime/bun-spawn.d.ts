@@ -3,7 +3,8 @@
 // `spawn` from "bun", the Bun executable's path (added to the `process`
 // global that src/facade/process.d.ts declares with the child's
 // arguments and the environment the git hazard tests set and restore),
-// `process.umask` for the store directory tests, and `import.meta.dirname`
+// `process.umask` for the store directory tests, `process.uptime` for the
+// listing's zone tests, and `import.meta.dirname`
 // for paths relative to a test file.
 declare module "bun" {
   /** A running child process started by {@link spawn}. */
@@ -44,6 +45,12 @@ interface Process {
    * restore the previous one afterwards.
    */
   umask(mask: number): number
+  /**
+   * The seconds since this process started, with a fraction. The zone
+   * tests compare the UTC listing's start of this process with
+   * `Date.now() / 1000 - process.uptime()`.
+   */
+  uptime(): number
 }
 
 interface ImportMeta {

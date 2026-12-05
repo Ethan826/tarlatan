@@ -31,8 +31,8 @@ export const taskReviewFormat = 3
 
 /**
  * The log format of the coordinator's events (v0.3.0), which no earlier
- * release decodes: in this slice `StepCostRecorded` alone (dogfood-20 owner
- * ruling 1).
+ * release decodes: `StepCostRecorded` (dogfood-20 owner ruling 1) and
+ * `LauncherRecorded` (dogfood-21 owner ruling 3).
  */
 export const coordinatorFormat = 4
 
@@ -50,7 +50,8 @@ export const coordinatorFormat = 4
  * which v0.2.x does not decode (`TaskReviewIntended`, `TaskReviewLaunched`,
  * `TaskReviewRecorded`), for `TaskRulingAdded`, `TaskReviewChecked` and a
  * `RulingAdded` carrying `fromTaskRuling` (dogfood-18 owner ruling 4); 4 for
- * `StepCostRecorded` (dogfood-20 owner ruling 1); 1 for every other event.
+ * `StepCostRecorded` (dogfood-20 owner ruling 1) and `LauncherRecorded`
+ * (dogfood-21 owner ruling 3); 1 for every other event.
  * The match names every event tag, so a new event fails to compile until it
  * is classified here; a new value of a closed vocabulary inside an older
  * event needs its own case, as the close kind has.
@@ -144,6 +145,7 @@ const formatFour = (): LogFormat => coordinatorFormat
 /** The coordinator's events, which no release before v0.3.0 decodes (4). */
 const formatFourEvents = {
   StepCostRecorded: formatFour,
+  LauncherRecorded: formatFour,
 }
 
 /**

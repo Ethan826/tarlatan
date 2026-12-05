@@ -71,6 +71,20 @@ export const nowMono = { bootId: boot, micros: 30 * minuteMicros }
  */
 export const repositoryHarnessMillis = 60_000
 
+/**
+ * The pid the harness gives as the launching `tl` process's own
+ * (dogfood-21): no process of the harness's empty listing has it, so a
+ * launch records its `LauncherRecorded` without a start.
+ */
+export const launcherPid = 4242
+
+/**
+ * The harness's process listing, in either zone: the header of `ps -A -o
+ * pid,pgid,stat,lstart,command` with no process under it.
+ */
+export const emptyListing =
+  "  PID  PGID STAT STARTED                      COMMAND\n"
+
 /** A fresh Claude reading at 10 percent with an hour left. */
 export const reading = (window: (typeof Windows)[keyof typeof Windows]) =>
   new ReadingRow({

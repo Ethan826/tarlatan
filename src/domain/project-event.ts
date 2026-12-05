@@ -41,6 +41,7 @@ import {
   SessionOpened,
   StepEndedByOwner,
 } from "./session-events.ts"
+import { LauncherRecorded } from "./launcher.ts"
 import { StepCostRecorded } from "./step-cost.ts"
 import { CommitRecorded, Finished, Intended, Launched } from "./step-events.ts"
 import {
@@ -145,9 +146,9 @@ const taskEvents = [
 
 /**
  * The coordinator's events (v0.3.0): a step's or task review's cost
- * (dogfood-20).
+ * (dogfood-20) and the process that runs a launch (dogfood-21).
  */
-const coordinatorEvents = [StepCostRecorded] as const
+const coordinatorEvents = [StepCostRecorded, LauncherRecorded] as const
 
 /**
  * Any project log event: the members of the five groups above, in the

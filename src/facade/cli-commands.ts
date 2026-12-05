@@ -176,8 +176,22 @@ export class RecordTaskRuling extends Schema.TaggedClass<RecordTaskRuling>()(
   },
 ) {}
 
+/**
+ * `await [<opId>] [--timeout <seconds>]` (dogfood-21 owner ruling 5): the
+ * operation to wait on, none to wait on the one running, and the timeout
+ * in whole seconds, from 1 to 604,800, none for no limit.
+ */
+export class AwaitOperation extends Schema.TaggedClass<AwaitOperation>()(
+  "AwaitOperation",
+  {
+    opId: Schema.Option(OpId),
+    timeoutSeconds: Schema.Option(Schema.Int),
+  },
+) {}
+
 /** Any command the CLI reads. */
 export type CliCommand =
+  | AwaitOperation
   | RecordTaskRuling
   | RunTaskReview
   | ShowTaskStatus

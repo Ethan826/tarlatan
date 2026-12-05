@@ -50,15 +50,24 @@ export const entryModule = "../../src/facade/main.ts"
 export const testEntryModule = "../../src/facade/tl-test.ts"
 
 /**
+ * The process listing, which reads the launcher's own pid as
+ * `process.pid` for the launcher record (dogfood-21 owner ruling,
+ * 2026-12-05).
+ */
+const launcherPidModule = "../../src/runtime/processes.ts"
+
+/**
  * The modules that may reference `process`, each with the members it may
  * read or call, written as a dotted property access (owner ruling on A1,
- * 2026-11-19; dogfood-10 ruling 9). Every other module may name none.
+ * 2026-11-19; dogfood-10 ruling 9; dogfood-21 owner ruling, 2026-12-05).
+ * Every other module may name none.
  */
 export const entryMembers: Readonly<Record<string, ReadonlyArray<string>>> = {
   [entryModule]: ["argv", "env", "exit"],
   [testEntryModule]: ["argv", "env", "exit"],
   [testGroupModule]: ["kill", "pid", "on", "off"],
   [testHolderModule]: ["kill", "pid", "on", "argv", "exit"],
+  [launcherPidModule]: ["pid"],
 }
 
 /** The `process` members the module at `path` may use; none for a path the

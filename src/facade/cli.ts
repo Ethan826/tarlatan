@@ -18,6 +18,8 @@ import {
   TaskReviewRecorded,
   TaskRulingAdded,
 } from "../domain/events.ts"
+import { productionAwait } from "../program/await.ts"
+import { AwaitedResult } from "../program/await-reads.ts"
 import { productionTaskReview } from "../program/task-review.ts"
 import { productionAddTaskRuling } from "../program/task-ruling.ts"
 import { production } from "../program/production.ts"
@@ -35,6 +37,7 @@ import {
 } from "../program/production-status.ts"
 import { StatusOutcome } from "../program/production-status-report.ts"
 import {
+  type AwaitOperation,
   type CliCommand,
   type CloseSession,
   type EndStep,
@@ -54,6 +57,15 @@ import {
   taskStatusPrinted,
 } from "./cli-print.ts"
 import { run } from "./cli-run.ts"
+
+/**
+ * The commands past `status`, `next`, `task status` and `await`, which
+ * {@link executedWithFiles} and the helpers after it run.
+ */
+type FileCommand = Exclude<
+  CliCommand,
+  ShowStatus | ShowNext | ShowTaskStatus | AwaitOperation
+>
 
 /** The exit status of a command that failed. */
 const failedStatus = 1
@@ -94,7 +106,8 @@ export const main = (
  * the lock, and `session close --abandoned | --interrupted |
  * --unconverged` over
  * `exitProduction`, which also opens the ledger. `task status` reads
- * only the configuration, the log and the files (correction 1, F7), and
+ * only the configuration, the log and the files (correction 1, F7), as
+ * `await` reads only the configuration and the log (dogfood-21), and
  * `task review` runs through `productionTaskReview`, which refuses a path
  * that is not a regular file before it builds `production` (F1).
  * `task ruling add` runs through `productionAddTaskRuling`, which opens the
@@ -128,9 +141,26 @@ const executed = (
         productionTaskStatus(invocation.configPath, shown.taskFile),
       ),
     ),
-    Match.orElse((command) =>
-      executedWithFiles(invocation, environment, command),
+    Match.orElse((command) => executedAwait(invocation, environment, command)),
+  )
+
+/**
+ * `await` over its own construction (dogfood-21 owner rulings 5 and 6),
+ * which reads the configuration and the log read-only, takes no lock and
+ * creates nothing; it prints the result with the printer a launch's and a
+ * task review's results use. The other commands are in
+ * {@link executedWithFiles}.
+ */
+const executedAwait = (
+  invocation: Invocation,
+  environment: Readonly<Record<string, string | undefined>>,
+  command: Exclude<CliCommand, ShowStatus | ShowNext | ShowTaskStatus>,
+) =>
+  Match.value(command).pipe(
+    Match.tag("AwaitOperation", (awaited) =>
+      printed(AwaitedResult, productionAwait(invocation.configPath, awaited)),
     ),
+    Match.orElse((rest) => executedWithFiles(invocation, environment, rest)),
   )
 
 /**
@@ -140,7 +170,7 @@ const executed = (
 const executedWithFiles = (
   invocation: Invocation,
   environment: Readonly<Record<string, string | undefined>>,
-  command: Exclude<CliCommand, ShowStatus | ShowNext | ShowTaskStatus>,
+  command: FileCommand,
 ) =>
   Match.value(command).pipe(
     Match.tag("RunTaskReview", (options) =>
@@ -166,10 +196,7 @@ const executedWithFiles = (
 const executedExit = (
   invocation: Invocation,
   environment: Readonly<Record<string, string | undefined>>,
-  command: Exclude<
-    CliCommand,
-    ShowStatus | ShowNext | ShowTaskStatus | RunTaskReview | RecordTaskRuling
-  >,
+  command: Exclude<FileCommand, RunTaskReview | RecordTaskRuling>,
 ) =>
   Match.value(command).pipe(
     Match.tag("EndStep", (ended) =>

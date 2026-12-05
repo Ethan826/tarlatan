@@ -462,5 +462,11 @@
         }
       ]
     }
+  },
+  {
+    "_tag": "LauncherRecorded",
+    "opId": "op-1",
+    "pid": 4242,
+    "startedAt": 1796289302
   }
 ]

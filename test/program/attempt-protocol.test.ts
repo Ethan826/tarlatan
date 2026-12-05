@@ -36,7 +36,7 @@ const exactSequence = (harness: Harness) =>
     expect(harness.trace).toMatchObject([
       ledgerRows("Grant"),
       published("brief.md"),
-      logBatch("Intended", "BriefRecorded", "SnapshotKept"),
+      logBatch("Intended", "LauncherRecorded", "BriefRecorded", "SnapshotKept"),
       started,
       logBatch("Launched"),
       published("raw.jsonl"),

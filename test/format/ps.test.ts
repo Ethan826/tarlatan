@@ -1,22 +1,25 @@
-// `ps -A -o pid,pgid,lstart,command` output, decoded strictly: the
-// header, then one row per process with the fixed lstart layout and a
-// command that may hold spaces. Any row that does not decode fails the
-// whole listing.
+// `ps -A -o pid,pgid,stat,lstart,command` output, decoded strictly: the
+// header, then one row per process with its state, the fixed lstart layout
+// and a command that may hold spaces. Any row that does not decode fails
+// the whole listing. The state column's own cases are in
+// ps-state.test.ts (dogfood-21).
 import { describe, expect, it } from "@effect/vitest"
 import { Option, Result } from "effect"
 import { decodePs, startTimeOf } from "../../src/format/ps.ts"
 
-const header = "  PID  PGID STARTED                      COMMAND\n"
-const launchd = "    1     1 Wed Sep 30 11:32:26 2026     /sbin/launchd\n"
+const header = "  PID  PGID STAT STARTED                      COMMAND\n"
+const launchd = "    1     1 Ss   Wed Sep 30 11:32:26 2026     /sbin/launchd\n"
 const mail =
-  "  282   282 Wed Nov 18 13:37:37 2026 " +
+  "  282   282 S    Wed Nov 18 13:37:37 2026 " +
   "    /System/Applications/Mail.app/Contents/MacOS/Mail\n"
 const spaced =
-  " 2846  2846 Fri Oct  9 14:06:29 2026     /bin/sh -c echo  two  spaces\n"
-const linuxHeader = "    PID    PGID                  STARTED COMMAND\n"
-const linuxRow = "      1       1 Wed Nov 19 10:00:00 2026 /sbin/init splash\n"
+  " 2846  2846 S+   Fri Oct  9 14:06:29 2026     /bin/sh -c echo  two  spaces\n"
+const linuxHeader = "    PID    PGID STAT                  STARTED COMMAND\n"
+const linuxRow =
+  "      1       1 Ss   Wed Nov 19 10:00:00 2026 /sbin/init splash\n"
 /** A Linux kernel thread: procps lists it in process group 0. */
-const kernelThread = "      2       0 Mon Nov 23 03:37:46 2026 [kthreadd]\n"
+const kernelThread =
+  "      2       0 S    Mon Nov 23 03:37:46 2026 [kthreadd]\n"
 
 describe("decodePs", () => {
   it("decodes each row in listing order", () => {
@@ -25,12 +28,14 @@ describe("decodePs", () => {
         {
           pid: 1,
           pgid: 1,
+          state: "Ss",
           startedAt: "Wed Sep 30 11:32:26 2026",
           command: "/sbin/launchd",
         },
         {
           pid: 282,
           pgid: 282,
+          state: "S",
           startedAt: "Wed Nov 18 13:37:37 2026",
           command: "/System/Applications/Mail.app/Contents/MacOS/Mail",
         },
@@ -46,6 +51,7 @@ describe("decodePs", () => {
           {
             pid: 2846,
             pgid: 2846,
+            state: "S+",
             startedAt: "Fri Oct  9 14:06:29 2026",
             command: "/bin/sh -c echo  two  spaces",
           },
@@ -60,6 +66,7 @@ describe("decodePs", () => {
         {
           pid: 1,
           pgid: 1,
+          state: "Ss",
           startedAt: "Wed Nov 19 10:00:00 2026",
           command: "/sbin/init splash",
         },
@@ -73,12 +80,14 @@ describe("decodePs", () => {
         {
           pid: 1,
           pgid: 1,
+          state: "Ss",
           startedAt: "Wed Nov 19 10:00:00 2026",
           command: "/sbin/init splash",
         },
         {
           pid: 2,
           pgid: 0,
+          state: "S",
           startedAt: "Mon Nov 23 03:37:46 2026",
           command: "[kthreadd]",
         },
@@ -107,14 +116,16 @@ describe("decodePs", () => {
   it("fails on a header with other columns", () => {
     expect(
       Result.isFailure(
-        decodePs("  PID  PGID STARTED                      COMMAND  TTY\n"),
+        decodePs(
+          "  PID  PGID STAT STARTED                      COMMAND  TTY\n",
+        ),
       ),
     ).toBe(true)
   })
 
   it("fails on an unparsable row rather than skipping it", () => {
     const result = decodePs(
-      `${header}${launchd}  282   282 yesterday     /bin/sh\n`,
+      `${header}${launchd}  282   282 S    yesterday     /bin/sh\n`,
     )
     expect(Result.isFailure(result)).toBe(true)
     expect(
@@ -131,7 +142,7 @@ describe("decodePs", () => {
   it("fails on a row with no command", () => {
     expect(
       Result.isFailure(
-        decodePs(`${header}    1     1 Wed Sep 30 11:32:26 2026\n`),
+        decodePs(`${header}    1     1 Ss   Wed Sep 30 11:32:26 2026\n`),
       ),
     ).toBe(true)
   })
@@ -139,9 +150,7 @@ describe("decodePs", () => {
   it("fails on a pid of zero", () => {
     expect(
       Result.isFailure(
-        decodePs(
-          `${header}    0     1 Wed Sep 30 11:32:26 2026     /sbin/launchd\n`,
-        ),
+        decodePs(`${header}    0     1 Ss   Wed Sep 30 11:32:26 2026 /bin/a\n`),
       ),
     ).toBe(true)
   })
@@ -149,9 +158,7 @@ describe("decodePs", () => {
   it("fails on a negative process group", () => {
     expect(
       Result.isFailure(
-        decodePs(
-          `${header}    1    -1 Wed Sep 30 11:32:26 2026     /sbin/launchd\n`,
-        ),
+        decodePs(`${header}    1    -1 Ss   Wed Sep 30 11:32:26 2026 /bin/a\n`),
       ),
     ).toBe(true)
   })
@@ -159,9 +166,7 @@ describe("decodePs", () => {
   it("fails on a start time with a month name in lower case", () => {
     expect(
       Result.isFailure(
-        decodePs(
-          `${header}    1     1 Wed sep 30 11:32:26 2026     /sbin/launchd\n`,
-        ),
+        decodePs(`${header}    1     1 Ss   Wed sep 30 11:32:26 2026 /bin/a\n`),
       ),
     ).toBe(true)
   })
