@@ -1,0 +1,4 @@
+{"type":"thread.started","thread_id":"01a22552-3c50-7f41-8552-0b936c87a000"}
+{"type":"turn.started"}
+{"type":"error","message":"[elided]"}
+{"type":"turn.failed","error":{"message":"[elided]"}}

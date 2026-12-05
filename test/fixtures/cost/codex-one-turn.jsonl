@@ -1,0 +1,3 @@
+{"type":"thread.started","thread_id":"01a24115-11ae-76c2-96cb-2bc22f0f1ddf"}
+{"type":"turn.started"}
+{"type":"turn.completed","usage":{"input_tokens":1114690,"cached_input_tokens":1020160,"cache_write_input_tokens":0,"output_tokens":8084,"reasoning_output_tokens":720}}
