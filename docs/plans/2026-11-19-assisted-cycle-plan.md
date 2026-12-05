@@ -3322,3 +3322,9 @@ step's end record, no cost from `step-ended`, each client's own token
 fields). The owner also asked for a learning aspect (rounds, model
 choice and nominal cost, to aid tool selection); the design records its
 inputs, and the report is a roadmap item.
+
+The owner approved the coordinator plumbing plan
+(`docs/plans/2026-12-04-coordinator-plumbing-plan.md`: slices A to C as
+dogfood-19 to dogfood-21) and its estimated spend, about $40 to $70 of
+Claude launches, three Codex task reviews and about nine Codex reviews
+(2026-12-05).
