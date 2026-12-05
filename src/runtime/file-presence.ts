@@ -103,3 +103,17 @@ export const inspectPathWith =
           : readRegularFileWithin(readDescriptor)(resolved, maxBytes)
       return Effect.map(read, (bytes) => ({ path: resolved, bytes }))
     })
+
+/** Reads nothing from the descriptor it is given; its bytes are empty. */
+const nothingRead: ReadDescriptor = () => new Uint8Array(0)
+
+/**
+ * {@link inspectPath} without the read: the path is made absolute,
+ * resolved, opened and judged with fstat(2) exactly as `inspectPath`
+ * does, and the descriptor is closed with no byte read, so a regular file
+ * is reported with empty bytes and anything else with none. `task ruling
+ * add` checks its task path this way before it settles its target and
+ * takes the lock, and reads the file only under the lock (finding F1 of
+ * review mxalsemq-oobj49).
+ */
+export const inspectPathUnread: InspectPath = inspectPathWith(nothingRead)

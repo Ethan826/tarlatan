@@ -11,11 +11,17 @@
 // appends nothing.
 //
 // In production it runs over its own narrow construction, as `step-ended`
-// does (production-exits.ts): the configuration, the target binding's
-// comparison, the state directory, the project log, the lock and the
-// task-file read. It never opens the shared ledger and never prepares or
-// judges git's HOME, so a ledger that cannot be read or a refused git home
-// does not stop it.
+// does (production-exits.ts): the configuration, the target settled as
+// `step-ended` settles it, on the recorded target when a binding is
+// recorded (`exitTarget`; dogfood-19 owner ruling 5), the state directory,
+// the project log, the lock and the task-file read. The task path is
+// checked before all of them, opened and judged but not read, so a bad
+// task path creates nothing and a held lock fails before any byte of the
+// task is read; the one read is under the lock (finding F1 of review
+// mxalsemq-oobj49).
+// It never opens the shared ledger and never prepares or judges git's
+// HOME, so a ledger that cannot be read or a refused git home does not
+// stop it.
 import { Effect, Option } from "effect"
 import type { Scope } from "effect"
 import { TaskRulingAdded } from "../domain/events.ts"
@@ -32,16 +38,15 @@ import {
   supersedesAllowed,
   taskRulingsOfPath,
 } from "../features/task-rulings.ts"
-import { inspectPath } from "../runtime/file-presence.ts"
+import { inspectPath, inspectPathUnread } from "../runtime/file-presence.ts"
 import { openProjectLog } from "../runtime/project-log.ts"
 import { tryLock } from "../runtime/project-lock.ts"
 import { sha256Of } from "../runtime/state-file-publish.ts"
 import { ownerChecks, readLog, requireAllowed } from "./command-start.ts"
 import { busyTimeoutMillis } from "./production-capabilities.ts"
-import { settledTarget } from "./production-target.ts"
+import { exitTarget } from "./production-target.ts"
 import type { SessionCapabilities } from "./session-context.ts"
 import { preparedStoreDirectory } from "./store-directory.ts"
-import type { TargetPolicy } from "./target-binding.ts"
 import { taskFileOf } from "./task-review-paths.ts"
 
 /**
@@ -115,13 +120,25 @@ export const addTaskRuling = (
 
 /**
  * `task ruling add` in production for the configuration at `configPath`
- * (`environment` supplies `HOME` for the default ledger directory, whose
- * path the target comparison names; the ledger itself is never opened).
- * The configured target is compared with a recorded binding, which fails
- * with `TargetMismatch` and records nothing (`comparedOnly`); then the
- * state directory is judged and made when missing, the log and the lock
- * are opened there, and {@link addTaskRuling} runs with the production
- * `inspectPath`.
+ * (`environment` supplies `HOME` for the default ledger directory when no
+ * binding is recorded; the ledger itself is never opened), reading the
+ * task file under the lock with `inspectPath`. The task path is checked
+ * first, before the target is settled, with `inspectPathUnread`, which
+ * resolves, opens and judges it but reads no byte, so a task path that is
+ * missing or not a regular file fails with nothing created, on first use
+ * as well (dogfood-19 owner ruling 5), and a held lock fails with
+ * `LockHeld` before any byte of the task is read (finding F1 of review
+ * mxalsemq-oobj49); {@link addTaskRuling} reads it once, under the lock,
+ * and that read is the one recorded. The target is settled as `step-ended`
+ * settles it, with `exitTarget` (dogfood-19 owner ruling 5): with a
+ * binding, the recorded target, whose layout is checked, its ledger
+ * directory included, whatever the configuration names, so a configured
+ * ledger directory that cannot be reached, or a configuration naming
+ * another target, does not stop it; with none, the configured target and
+ * layout. It records no binding. Then the state directory is judged and
+ * made when missing, the log and the lock are opened there, and
+ * {@link addTaskRuling} runs with `inspectPath`. A test sees the reads of
+ * both phases by recording node:fs (production-task-ruling-reads.test.ts).
  */
 export const productionAddTaskRuling = (
   configPath: string,
@@ -129,15 +146,13 @@ export const productionAddTaskRuling = (
   options: TaskRulingOptions,
 ): Effect.Effect<TaskRulingAdded, unknown, Scope.Scope> =>
   Effect.gen(function* () {
-    const { config } = yield* settledTarget(
-      comparedOnly,
-      configPath,
-      environment,
-    )
+    yield* taskFileOf(inspectPathUnread, options.taskFile, Option.none())
+    const { config } = yield* exitTarget(configPath, environment)
     const stateDir = yield* preparedStoreDirectory(config.stateDir)
+    const logPath = `${stateDir}/log.sqlite`
     const context: TaskRulingContext = {
       capabilities: {
-        log: yield* openProjectLog(`${stateDir}/log.sqlite`, busyTimeoutMillis),
+        log: yield* openProjectLog(logPath, busyTimeoutMillis),
         lock: tryLock(`${stateDir}/lock.sqlite`),
         inspectPath,
       },
@@ -172,12 +187,3 @@ const checkedRuling = (
       settles: settledIds(options.settles),
     })
   })
-
-/**
- * The target policy of `task ruling add`: the configured target, once
- * `settledTarget` has compared it with a recorded binding. It records no
- * binding and makes no directory, since the command acts on no target:
- * it only appends to the project log.
- */
-const comparedOnly: TargetPolicy = (_stateDir, configured) =>
-  Effect.succeed(configured)

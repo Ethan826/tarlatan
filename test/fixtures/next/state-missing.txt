@@ -1,3 +1,4 @@
 state: missing; no project log at <dir>/state/log.sqlite
 state directory: <dir>/state
-commands: none judged without a project log
+judged presuming the lock, --attest and a passing snapshot
+task ruling add --task <task file>: allowed

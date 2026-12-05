@@ -3,7 +3,7 @@
 import { Effect, Option } from "effect"
 import { Clients } from "../../src/domain/clients.ts"
 import { type WorktreeCreated } from "../../src/domain/events.ts"
-import { Revision } from "../../src/domain/ids.ts"
+import { type OpId, Revision } from "../../src/domain/ids.ts"
 import {
   type LedgerBusy,
   type LedgerError,
@@ -34,6 +34,11 @@ export interface Harness {
   readonly taskFile: string
   readonly trace: Array<TraceEntry>
   readonly shown: Array<string>
+  /**
+   * Every op a launch announced once its intent was appended (dogfood-19
+   * owner ruling 3), in order.
+   */
+  readonly announced: Array<OpId>
   /**
    * Every warning line the command gave the owner (dogfood-11 ruling 8), in
    * order.

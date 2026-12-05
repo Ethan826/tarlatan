@@ -56,10 +56,10 @@ describe("parseArguments", () => {
 
   it("parses implement with and without --waive", () => {
     expect(parsed("implement")?.command).toEqual(
-      new RunImplement({ waive: false }),
+      new RunImplement({ waive: false, follow: false }),
     )
     expect(parsed("implement", "--waive")?.command).toEqual(
-      new RunImplement({ waive: true }),
+      new RunImplement({ waive: true, follow: false }),
     )
   })
 
@@ -113,13 +113,13 @@ describe("parseArguments", () => {
 
   it("parses review with or without --waive and --attest", () => {
     expect(parsed("review", "--attest")?.command).toEqual(
-      new RunReview({ waive: false, attest: true }),
+      new RunReview({ waive: false, attest: true, follow: false }),
     )
     expect(parsed("review", "--waive", "--attest")?.command).toEqual(
-      new RunReview({ waive: true, attest: true }),
+      new RunReview({ waive: true, attest: true, follow: false }),
     )
     expect(parsed("review")?.command).toEqual(
-      new RunReview({ waive: false, attest: false }),
+      new RunReview({ waive: false, attest: false, follow: false }),
     )
   })
 
@@ -127,15 +127,30 @@ describe("parseArguments", () => {
     expect(
       parsed("correct", "--findings", "/f.md", "--attest")?.command,
     ).toEqual(
-      new RunCorrect({ findingsFile: "/f.md", waive: false, attest: true }),
+      new RunCorrect({
+        findingsFile: "/f.md",
+        waive: false,
+        attest: true,
+        follow: false,
+      }),
     )
     expect(
       parsed("correct", "--waive", "--attest", "--findings", "/f.md")?.command,
     ).toEqual(
-      new RunCorrect({ findingsFile: "/f.md", waive: true, attest: true }),
+      new RunCorrect({
+        findingsFile: "/f.md",
+        waive: true,
+        attest: true,
+        follow: false,
+      }),
     )
     expect(parsed("correct", "--findings", "/f.md")?.command).toEqual(
-      new RunCorrect({ findingsFile: "/f.md", waive: false, attest: false }),
+      new RunCorrect({
+        findingsFile: "/f.md",
+        waive: false,
+        attest: false,
+        follow: false,
+      }),
     )
   })
 

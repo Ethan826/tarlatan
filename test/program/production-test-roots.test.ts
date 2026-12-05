@@ -38,6 +38,7 @@ const builtWithoutReading = (layout: Layout) =>
       const built = yield* productionWith(countingReads(runs))(
         layout.configPath,
         { PATH: "/usr/bin:/bin", HOME: layout.root },
+        false,
       )
       expect(built.config.testCommands).toEqual([])
       expect(MutableRef.get(runs)).toBe(0)

@@ -46,9 +46,12 @@ import {
   type TaskStatusOutcome,
   TaskStatusStateMissing,
 } from "../domain/task-status.ts"
+import { judgedLines, missingLogCandidates } from "../features/next.ts"
+import { foldSession } from "../features/session.ts"
 import { inspectPath, regularFilePresent } from "../runtime/file-presence.ts"
 import { readRegularFile } from "../runtime/regular-file-read.ts"
 import { openLogReader } from "../runtime/state-read.ts"
+import { ownerChecks } from "./command-start.ts"
 import { next } from "./next.ts"
 import {
   ProductionStatusReport,
@@ -88,11 +91,12 @@ export const productionStatus = (
 /**
  * Runs `next` in production for the configuration at `configPath`, over
  * the reads `status` makes there and nothing else (dogfood-14 owner
- * ruling 1): `NextStateMissing` when the state directory has no log,
- * otherwise the summary. Whether the handoff and the findings draft are
- * there is read by `lstat` alone, and only a regular file counts
- * (`regularFilePresent`; review 2 F3). Fails as {@link productionStatus}
- * fails.
+ * ruling 1): `NextStateMissing` when the state directory has no log, with
+ * `task ruling add`, the command that can create the log, judged on the
+ * empty state (dogfood-19 owner ruling 6); otherwise the summary. Whether
+ * the handoff and the findings draft are there is read by `lstat` alone,
+ * and only a regular file counts (`regularFilePresent`; review 2 F3).
+ * Fails as {@link productionStatus} fails.
  */
 export const productionNext = (
   configPath: string,
@@ -107,8 +111,20 @@ export const productionNext = (
         ? new NextStateMissing({
             stateDir: read.stateDir,
             logPath: read.logPath,
+            lines: missingLogLines(),
           })
         : read.result,
+  )
+
+/**
+ * The commands `next` judges with no project log (dogfood-19 owner ruling
+ * 6), on the empty log's state, each with the checks its own first check
+ * builds there: `task ruling add`'s, `ownerChecks` with no worktree check
+ * and no hold (task-ruling.ts).
+ */
+const missingLogLines = () =>
+  judgedLines(missingLogCandidates, foldSession([]).state, () =>
+    ownerChecks(false, []),
   )
 
 /**

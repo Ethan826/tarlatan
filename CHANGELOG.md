@@ -182,6 +182,39 @@ brief.
   as a JSON string, and text. `next` lists `task ruling add --task <task file>` after `task
   review`.
 
+Quiet launches and `--follow` (dogfood-19, slice A of the coordinator
+plumbing plan), with three follow-ups from dogfood-18.
+
+- CLI: `implement`, `review`, `correct` and `task review` no longer
+  print the client's output on stdout. On success stdout is one JSON
+  document, the result, laid out as before; on a failure it is empty,
+  with the failure on stderr and exit 1, and a usage error still exits
+  2. The client's output still goes to the raw file, every byte kept.
+- CLI: `--follow` on those four commands writes each line of the
+  client's output to stderr as it arrives, a line that is not UTF-8
+  shown as the same notice as before. It may stand anywhere among the
+  command's flags, at most once; for `task review`, before, between or
+  after the `--include <file>` pairs, the task file still the first
+  word that is no flag. On any other command it is a usage error.
+- CLI: once the operation's intent is in the log (`Intended`, or
+  `TaskReviewIntended`), a launch writes one line on stderr, with or
+  without `--follow`: `{"_tag":"Launching","opId":"<opId>"}`. A launch
+  refused before that writes none.
+- CLI: the printed `AttemptRecorded` gains `rawPath` and `handoffPath`,
+  the published files its `ReportRecorded` lists. They appear in the
+  printed result only; the log does not change.
+  `TaskReviewRecorded` is printed as before.
+- CLI: `next` with no project log, or no state directory, lists `task
+  ruling add --task <task file>`, the command that can create the log,
+  with whether the rules allow it, in text and in JSON (`NextStateMissing` gains
+  `lines`). It still exits 0 and creates nothing.
+- Behaviour: `task ruling add` settles its target as `step-ended` does.
+  With a binding recorded it runs on the recorded target, whose layout
+  is checked, so a configuration naming another target, or a configured
+  ledger directory whose parent cannot be searched, no longer stops it;
+  with none it checks the configured layout and creates the log, as
+  before.
+
 The second slice of agent-run tests (dogfood-11): test commands in the
 configuration, the profile, the launch and the briefs.
 

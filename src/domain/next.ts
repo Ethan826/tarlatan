@@ -91,19 +91,6 @@ export class NextRefused extends Schema.TaggedClass<NextRefused>()(
 export type NextVerdict = typeof NextVerdict.Type
 /** One line of `next`'s verdicts; see {@link NextLine}. */
 export type NextLine = typeof NextLine.Type
-
-/**
- * The state directory has no project log, so there is no state to judge
- * commands in: `next` names the directory and the log it looked for, as
- * `status` does, and judges nothing.
- */
-export class NextStateMissing extends Schema.TaggedClass<NextStateMissing>()(
-  "NextStateMissing",
-  {
-    stateDir: Schema.String,
-    logPath: Schema.String,
-  },
-) {}
 /** What `next` reports; see {@link NextReport}. */
 export type NextReport = typeof NextReport.Type
 
@@ -149,6 +136,21 @@ export class NoIncompleteAttempt extends noIncompleteAttemptClass(
 
 /** One line of `next`'s verdicts; see the members. */
 export const NextLine = Schema.Union([JudgedCommand, NoIncompleteAttempt])
+
+/**
+ * The state directory has no project log: `next` names the directory and
+ * the log it looked for, as `status` does, and judges only the commands
+ * that can run without a log, on the empty state (dogfood-19 owner ruling
+ * 6): `task ruling add`, which creates the log.
+ */
+export class NextStateMissing extends Schema.TaggedClass<NextStateMissing>()(
+  "NextStateMissing",
+  {
+    stateDir: Schema.String,
+    logPath: Schema.String,
+    lines: Schema.Array(NextLine),
+  },
+) {}
 
 /**
  * Where the session stands and what its rules allow (dogfood-14 owner

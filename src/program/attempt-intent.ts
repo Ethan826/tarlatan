@@ -33,7 +33,10 @@ export interface IntentInput<E> {
  * Step 4: publishes the brief, keeps the start tree and appends batch I
  * (the plan's consent events, `Intended`, `BriefRecorded`,
  * `SnapshotKept(KeptAtStart)`, then a `WaiverExpired` for every other
- * armed waiver). Returns what steps 5 to 7 run with.
+ * armed waiver). Once batch I is appended, and only then, the operation is
+ * announced (`announce`, dogfood-19 owner ruling 3): a launch refused
+ * before, or whose batch I failed, announces nothing. Returns what steps 5
+ * to 7 run with.
  */
 export const recordIntent = <E>(
   context: SessionContext,
@@ -54,6 +57,7 @@ export const recordIntent = <E>(
       published.startKept,
       ...expiries,
     ])
+    yield* context.capabilities.announce(intent.opId)
     return {
       session: input.session,
       intent,

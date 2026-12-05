@@ -5,9 +5,9 @@
 //
 //   worktree create
 //   session open --tranche <id> --task <path>
-//   implement [--waive]
-//   review [--waive] --attest
-//   correct --findings <file> [--waive] --attest
+//   implement [--waive] [--follow]
+//   review [--waive] --attest [--follow]
+//   correct --findings <file> [--waive] --attest [--follow]
 //   reject [--note <text>]
 //   status
 //   next [--json]
@@ -19,7 +19,7 @@
 //   rounds grant <n> --note <reason>
 //   retry --note <reason> --attest
 //   back-up open|<opId> [--keep-count] --note <reason> --attest
-//   task review <task file> [--include <file>]...
+//   task review <task file> [--include <file>]... [--follow]
 //   task status <task file> [--json]
 //   task ruling add --task <task file> --text <text> [--supersedes <id>]
 //     [--settles <opId>:<findingId>]...
@@ -35,16 +35,16 @@
 // `--text` once each, `--supersedes` at most once, as a task ruling id,
 // and `--settles` any number of times, each `<opId>:<findingId>` split at
 // its first `:` (dogfood-18 owner ruling 1); its text, like the others, is
-// kept as given and may not be blank.
+// kept as given and may not be blank. `--follow` goes only with the four
+// launches, at most once and in any position; for `task review` the task
+// file is still the first word that is no flag and no flag's value
+// (dogfood-19 owner ruling 2).
 import { Array as Arr, Option, Result } from "effect"
 import { type CliCommand } from "./cli-commands.ts"
 import { type CommandParser, type UsageError, failed } from "./cli-flags.ts"
+import { stepParsers } from "./cli-launch-arguments.ts"
 import { rulingParsers } from "./cli-owner-arguments.ts"
-import {
-  lifecycleParsers,
-  outcomeParsers,
-  stepParsers,
-} from "./cli-step-arguments.ts"
+import { lifecycleParsers, outcomeParsers } from "./cli-step-arguments.ts"
 import { taskParsers } from "./cli-task-arguments.ts"
 
 export {
@@ -97,17 +97,21 @@ const commands: ReadonlyArray<CommandParser> = [
  */
 export const usage =
   "usage: tarlatan --config <path> (worktree create | session open --tranche " +
-  "<id> --task <path> | implement [--waive] | review [--waive] --attest | " +
-  "correct --findings <file> [--waive] --attest | reject [--note <text>] | " +
-  "status | next [--json] | step-ended <opId> --grant <grantId> | session " +
-  "close --abandoned|--interrupted|--unconverged [--note <text>] | session " +
-  "close --finished --attest [--note <text>] | ruling add --text <text> " +
+  "<id> --task <path> | implement [--waive] [--follow] | review [--waive] " +
+  "--attest [--follow] | correct --findings <file> [--waive] --attest " +
+  "[--follow] | reject [--note <text>] | status | next [--json] | " +
+  "step-ended <opId> --grant <grantId> | session close " +
+  "--abandoned|--interrupted|--unconverged [--note <text>] | session close " +
+  "--finished --attest [--note <text>] | ruling add --text <text> " +
   "[--supersedes <rulingId>] | overrule [<reviewOpId>:]<findingId> --note " +
   "<reason> | rounds grant <n> --note <reason> | retry --note <reason> " +
   "--attest | back-up open|<opId> [--keep-count] --note <reason> --attest | " +
-  "task review <task file> [--include <file>]... | task status <task file> " +
-  "[--json] | task ruling add --task <task file> --text <text> [--supersedes " +
-  "<rulingId>] [--settles <opId>:<findingId>]...)\nA launch waits until its " +
+  "task review <task file> [--include <file>]... [--follow] | task status " +
+  "<task file> [--json] | task ruling add --task <task file> --text <text> " +
+  "[--supersedes <rulingId>] [--settles <opId>:<findingId>]...)\nA launch " +
+  "prints its result alone on stdout, and once its intent is recorded one " +
+  "Launching line naming its operation on stderr; --follow also shows the " +
+  "client's output on stderr as it arrives.\nA launch waits until its " +
   "client's output closes, and tarlatan never signals a client. If a launch " +
   "does not return after its client exited, a process the client started " +
   "still holds its output: interrupt tarlatan, then run status, step-ended " +

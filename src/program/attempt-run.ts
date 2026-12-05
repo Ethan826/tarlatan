@@ -75,7 +75,11 @@ interface ClientRun {
   readonly exit: ClientExit
 }
 
-/** Steps 5 to 7; returns the classified outcome once batch F is written. */
+/**
+ * Steps 5 to 7; once batch F is written, returns the classified outcome
+ * and the published raw and handoff files, the paths its `ReportRecorded`
+ * names (dogfood-19 owner ruling 4).
+ */
 export const runClient = <E>(
   context: SessionContext,
   plan: LaunchPlan<E>,
@@ -89,13 +93,14 @@ export const runClient = <E>(
     )
     const run = yield* launchAndShow(context, plan, state, files)
     const published = yield* publishAttempt(context, plan, state, files, run)
-    return yield* finishAttempt(context, plan, state, {
+    const outcome = yield* finishAttempt(context, plan, state, {
       files,
       lines: run.lines,
       exit: run.exit,
       position: run.position,
       published,
     })
+    return { outcome, rawPath: files.raw, handoffPath: files.handoff }
   })
 
 /**

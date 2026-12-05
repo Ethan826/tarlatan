@@ -62,12 +62,15 @@ export interface Production {
 }
 
 /**
- * The production factory's signature: the configuration file and tarlatan's own
- * environment.
+ * The production factory's signature: the configuration file, tarlatan's
+ * own environment, and whether the command was given `--follow`, which
+ * chooses the production `show` (dogfood-19 owner ruling 2); false for
+ * every command but a launch given it.
  */
 export type ProductionFactory = (
   configPath: string,
   environment: Readonly<Record<string, string | undefined>>,
+  follow: boolean,
 ) => Effect.Effect<Production, unknown, Scope.Scope>
 
 /**
@@ -107,8 +110,12 @@ export interface LedgerlessProduction {
  * exits have their own constructions, which never prepare git's HOME
  * (production-status.ts, production-exits.ts; re-review R02).
  */
-export const production: ProductionFactory = (configPath, environment) =>
-  productionWith({ workingDirectory, userId })(configPath, environment)
+export const production: ProductionFactory = (
+  configPath,
+  environment,
+  follow,
+) =>
+  productionWith({ workingDirectory, userId })(configPath, environment, follow)
 
 /**
  * {@link production} with the reads of {@link TestRootReads} given: they
@@ -118,11 +125,12 @@ export const production: ProductionFactory = (configPath, environment) =>
  */
 export const productionWith =
   (reads: TestRootReads): ProductionFactory =>
-  (configPath, environment) =>
+  (configPath, environment, follow) =>
     Effect.gen(function* () {
       const built = yield* ledgerlessWith(reads, boundInPreparedState)(
         configPath,
         environment,
+        follow,
       )
       const ledger = yield* openLedger(built.target.ledger, busyTimeoutMillis)
       const context: SessionContext = {
@@ -147,15 +155,18 @@ export const productionWith =
  * task review refused for a missing login leaves a removed ledger
  * directory removed, and a missing parent of the ledger directory does
  * not refuse it. The target binding is compared, and recorded at first
- * use, as {@link production} does.
+ * use, as {@link production} does. `follow` chooses `show`, as for
+ * {@link production}.
  */
 export const productionWithoutLedger = (
   configPath: string,
   environment: Readonly<Record<string, string | undefined>>,
+  follow: boolean,
 ): Effect.Effect<LedgerlessProduction, unknown, Scope.Scope> =>
   ledgerlessWith({ workingDirectory, userId }, boundInStateDirectory)(
     configPath,
     environment,
+    follow,
   )
 
 /**
@@ -168,6 +179,7 @@ const ledgerlessWith =
   (
     configPath: string,
     environment: Readonly<Record<string, string | undefined>>,
+    follow: boolean,
   ): Effect.Effect<LedgerlessProduction, unknown, Scope.Scope> =>
     Effect.gen(function* () {
       const settled = yield* settledTarget(policy, configPath, environment)
@@ -182,7 +194,7 @@ const ledgerlessWith =
         config: settled.config,
         target: settled.target,
         worktree: wiring.worktree,
-        capabilities: capabilitiesOf(wiring, log),
+        capabilities: capabilitiesOf(wiring, log, follow),
         settings: settingsOf(settled.config, wiring, reads),
       }
     })

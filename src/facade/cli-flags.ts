@@ -31,6 +31,12 @@ export type CommandParser = readonly [
 /** The prefix every flag has. */
 export const flagPrefix = "--"
 
+/**
+ * The switch that shows a launch's client stream on stderr as it arrives
+ * (dogfood-19 owner ruling 2); only the four launches take it.
+ */
+export const followFlag = "--follow"
+
 /** No flag found yet. */
 const noFlags: Result.Result<Flags, UsageError> = Result.succeed({
   values: {},

@@ -51,6 +51,26 @@ const headsDifferWithUnsettled = () =>
     }),
   )
 
+/**
+ * Dogfood-18 follow-up (review 5, F2): with neither finding settled,
+ * stderr names both unsettled ids, in the review's order. Printing only
+ * the first fails here.
+ */
+const bothUnsettled = () =>
+  withLayout((layout) =>
+    Effect.gen(function* () {
+      yield* prepared(layout)
+      const review = yield* reviewed(layout, twoFindings)
+      const head = yield* headOf(layout)
+      const { run } = yield* openedWith(layout)
+      expect(run.err).toEqual([
+        `task review: ${review.opId} ChangesRequested at HEAD ${head}`,
+        `unsettled: ${review.opId}:F1`,
+        `unsettled: ${review.opId}:F2`,
+      ])
+    }),
+  )
+
 const headsAgree = () =>
   withLayout((layout) =>
     Effect.gen(function* () {
@@ -95,6 +115,11 @@ describe("session open's check through the CLI", () => {
     "prints SessionOpened alone on stdout, and the review, both HEADs " +
       "and the unsettled id on stderr",
     headsDifferWithUnsettled,
+    endToEndMillis,
+  )
+  it.effect(
+    "names both unsettled ids when neither finding is settled",
+    bothUnsettled,
     endToEndMillis,
   )
   it.effect(

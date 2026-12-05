@@ -1,0 +1,157 @@
+// A launch's output through the CLI's `main` for `review`, `correct` and
+// `task review` (dogfood-19 owner rulings 1 to 3; finding F5): each prints
+// its result alone on stdout and one `Launching` line on stderr, and with
+// `--follow` the stream after it, line by line, with today's notice for
+// the line that is not UTF-8, while the raw file keeps its bytes. The
+// steps before the measured one run quiet and are checked the same way, so
+// a command left on the old path fails here.
+import { describe, expect, it } from "@effect/vitest"
+import { Effect } from "effect"
+import { writeFileSync } from "node:fs"
+import { claudeSuccess } from "../fixtures/clients/claude-success.ts"
+import { codexCompletedLines } from "../fixtures/clients/codex-events.ts"
+import { plantedCodexLogin } from "./codex-home-fixtures.ts"
+import { endToEndMillis } from "./production-harness-clients.ts"
+import { type Layout, withLayout } from "./production-harness-layout.ts"
+import {
+  cli,
+  type CliOptions,
+  openedSession,
+  succeeded,
+} from "./production-harness-run.ts"
+import {
+  launchingLine,
+  printedAttempt,
+  printedTaskReview,
+  rawKeepsBytes,
+  threeShown,
+  wrappedClients,
+} from "./launch-output-fixtures.ts"
+
+/** A review that asks for one change, so `correct` may follow. */
+const oneFinding =
+  'One problem.\n\n```json\n[{"id": "F1", "severity": "major", "file": ' +
+  '"a.txt", "summary": "Wrong."}]\n```\n'
+
+/**
+ * Runs `words` with `options` and asserts the quiet output: one
+ * `AttemptRecorded` on stdout, its `Launching` line alone on stderr.
+ */
+const quietStep = (
+  layout: Layout,
+  words: ReadonlyArray<string>,
+  options: CliOptions = {},
+) =>
+  Effect.gen(function* () {
+    const run = yield* cli(layout, words, options)
+    const result = yield* printedAttempt(run)
+    expect(run.err).toEqual([launchingLine(result.opId)])
+    return result
+  })
+
+/**
+ * Runs `words`, which hold `--follow`, with the three lines, and asserts
+ * the followed output: one `AttemptRecorded`, then on stderr its
+ * `Launching` line, the three lines as shown and `stream`, entry by entry.
+ */
+const followedStep = (
+  layout: Layout,
+  words: ReadonlyArray<string>,
+  env: Record<string, string>,
+  stream: ReadonlyArray<string>,
+) =>
+  Effect.gen(function* () {
+    const run = yield* cli(layout, words, { env })
+    const result = yield* printedAttempt(run)
+    expect(run.err).toEqual([
+      launchingLine(result.opId),
+      ...threeShown,
+      ...stream,
+    ])
+    rawKeepsBytes(result.rawPath)
+  })
+
+const followedReview = () =>
+  withLayout((layout) =>
+    Effect.gen(function* () {
+      const env = wrappedClients(layout)
+      yield* openedSession(layout)
+      yield* quietStep(layout, ["implement", "--waive"])
+      yield* followedStep(
+        layout,
+        ["review", "--waive", "--follow", "--attest"],
+        env,
+        codexCompletedLines,
+      )
+    }),
+  )
+
+const followedCorrect = () =>
+  withLayout((layout) =>
+    Effect.gen(function* () {
+      const env = wrappedClients(layout)
+      yield* openedSession(layout)
+      yield* quietStep(layout, ["implement", "--waive"])
+      yield* quietStep(layout, ["review", "--waive", "--attest"], {
+        env: { FAKE_MESSAGE: oneFinding },
+      })
+      const findings = `${layout.root}/findings.md`
+      writeFileSync(findings, "Fix it.\n")
+      yield* followedStep(
+        layout,
+        ["correct", "--findings", findings, "--waive", "--attest", "--follow"],
+        env,
+        claudeSuccess.lines,
+      )
+    }),
+  )
+
+/**
+ * `task review` quiet, then with `--follow` between the task file and an
+ * include: its `TaskReviewRecorded` alone on stdout each time.
+ */
+const taskReviewOutput = () =>
+  withLayout((layout) =>
+    Effect.gen(function* () {
+      const env = wrappedClients(layout)
+      plantedCodexLogin(layout.state)
+      yield* succeeded(layout, ["worktree", "create"])
+      const words = ["task", "review", layout.taskFile]
+      const quiet = yield* cli(layout, words)
+      const first = yield* printedTaskReview(quiet)
+      expect(quiet.err).toEqual([launchingLine(first.opId)])
+      const include = `${layout.root}/include.md`
+      writeFileSync(include, "Context.\n")
+      const followed = yield* cli(
+        layout,
+        [...words, "--follow", "--include", include],
+        { env },
+      )
+      const second = yield* printedTaskReview(followed)
+      expect(followed.err).toEqual([
+        launchingLine(second.opId),
+        ...threeShown,
+        ...codexCompletedLines,
+      ])
+      expect(second.opId).not.toBe(first.opId)
+      rawKeepsBytes(second.files.raw.path)
+    }),
+  )
+
+describe("each launch's output (dogfood-19)", () => {
+  it.effect(
+    "review: quiet after a quiet implement, and with --follow",
+    followedReview,
+    endToEndMillis,
+  )
+  it.effect(
+    "correct: quiet steps before it, and with --follow",
+    followedCorrect,
+    endToEndMillis,
+  )
+  it.effect(
+    "task review: quiet, and with --follow among its includes",
+    taskReviewOutput,
+    endToEndMillis,
+  )
+})

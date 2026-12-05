@@ -1,7 +1,7 @@
-// The parsers of the session and step commands: `worktree create`,
-// `session open` and `close`, `implement`, `review`, `correct`, `reject`,
-// `status`, `next` and `step-ended`. They stand apart from the owner's
-// rulings and the task commands so each command module stays short.
+// The parsers of the session commands: `worktree create`, `session open`
+// and `close`, `reject`, `status`, `next` and `step-ended`. They stand
+// apart from the launches (cli-launch-arguments.ts), the owner's rulings
+// and the task commands so each command module stays short.
 import { Array as Arr, Option, Record, Result, String } from "effect"
 import { OpId, GrantId, TrancheId } from "../domain/ids.ts"
 import { type CloseKind, CloseKinds } from "../domain/session.ts"
@@ -13,9 +13,6 @@ import {
   FinishSession,
   OpenSession,
   RejectHandoff,
-  RunCorrect,
-  RunImplement,
-  RunReview,
   ShowNext,
   ShowStatus,
 } from "./cli-commands.ts"
@@ -52,37 +49,6 @@ export const lifecycleParsers: ReadonlyArray<CommandParser> = [
       Result.flatMap(
         flagsOf(rest, { valued: ["--note"], switches: closeSwitches }),
         closeOf,
-      ),
-  ],
-]
-
-/** The parsers of `implement`, `review` and `correct`. */
-export const stepParsers: ReadonlyArray<CommandParser> = [
-  [
-    ["implement"],
-    (rest) =>
-      Result.map(
-        flagsOf(rest, { valued: [], switches: ["--waive"] }),
-        implementOf,
-      ),
-  ],
-  [
-    ["review"],
-    (rest) =>
-      Result.map(
-        flagsOf(rest, { valued: [], switches: ["--waive", "--attest"] }),
-        reviewOf,
-      ),
-  ],
-  [
-    ["correct"],
-    (rest) =>
-      Result.flatMap(
-        flagsOf(rest, {
-          valued: ["--findings"],
-          switches: ["--waive", "--attest"],
-        }),
-        correctOf,
       ),
   ],
 ]
@@ -178,33 +144,8 @@ const closeKindOf = (
   })
 }
 
-/** `review`: `--waive` and `--attest`, each optional. */
-const reviewOf = (flags: Flags) =>
-  new RunReview({
-    waive: Arr.contains(flags.switches, "--waive"),
-    attest: Arr.contains(flags.switches, "--attest"),
-  })
-
-/**
- * `correct`: `--findings` is required; `--waive` and `--attest` are optional.
- */
-const correctOf = (flags: Flags) =>
-  Result.map(
-    required(flags, "--findings"),
-    (findingsFile) =>
-      new RunCorrect({
-        findingsFile,
-        waive: Arr.contains(flags.switches, "--waive"),
-        attest: Arr.contains(flags.switches, "--attest"),
-      }),
-  )
-
 /** `reject`: an optional note. */
 const rejectOf = (flags: Flags) => new RejectHandoff({ note: noteOf(flags) })
-
-/** `implement`: `--waive` or nothing. */
-const implementOf = (flags: Flags) =>
-  new RunImplement({ waive: Arr.contains(flags.switches, "--waive") })
 
 /**
  * `step-ended <opId> --grant <grantId>`: the operation first, then the grant.

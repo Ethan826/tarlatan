@@ -23,6 +23,7 @@ export interface TaskReviewCapabilities extends Pick<
   | "checkWorktree"
   | "newId"
   | "show"
+  | "announce"
   | "parentEnvironment"
   | "prepareCodexHome"
   | "walkFiles"

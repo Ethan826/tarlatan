@@ -21,10 +21,15 @@ export interface CliOptions {
 /** Does nothing: the console methods the CLI never calls. */
 const ignored = () => undefined
 
-/** A console that keeps `log` lines in `out` and `error` lines in `err`. */
+/**
+ * A console that keeps `log` lines in `out` and `error` lines in `err`,
+ * calling `onError` with each `error` line once it is kept (dogfood-19: a
+ * test that waits on a line reaching stderr).
+ */
 export const capturing = (
   out: Array<string>,
   err: Array<string>,
+  onError: (line: string) => void = ignored,
 ): Console.Console => ({
   assert: ignored,
   clear: ignored,
@@ -45,8 +50,11 @@ export const capturing = (
   warn: ignored,
   log: (...args: ReadonlyArray<unknown>) =>
     out.push(args.map(String).join(" ")),
-  error: (...args: ReadonlyArray<unknown>) =>
-    err.push(args.map(String).join(" ")),
+  error: (...args: ReadonlyArray<unknown>) => {
+    const line = args.map(String).join(" ")
+    err.push(line)
+    onError(line)
+  },
 })
 
 /**

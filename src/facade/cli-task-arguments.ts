@@ -1,6 +1,7 @@
-// The parsers of the task commands: `task review`, `task status` and
-// `task ruling add`. They read file words and repeated flags the session
-// commands do not, so they stand apart.
+// The parsers of the task commands: `task review` (its own module,
+// cli-task-review-arguments.ts), `task status` and `task ruling add`. They
+// read file words and repeated flags the session commands do not, so they
+// stand apart.
 import { Array as Arr, Option, Record, Result, String } from "effect"
 import { TaskRulingId } from "../domain/ids.ts"
 import {
@@ -10,7 +11,6 @@ import {
 import {
   type CliCommand,
   RecordTaskRuling,
-  RunTaskReview,
   ShowTaskStatus,
 } from "./cli-commands.ts"
 import {
@@ -25,6 +25,7 @@ import {
   valueGiven,
   UsageError,
 } from "./cli-flags.ts"
+import { taskReviewOf } from "./cli-task-review-arguments.ts"
 
 /**
  * `task ruling add`'s flags found so far: the single-valued ones and every
@@ -42,12 +43,6 @@ export const taskParsers: ReadonlyArray<CommandParser> = [
   [["task", "ruling", "add"], (rest) => taskRulingOf(rest)],
 ]
 
-/** The flag `task review` repeats, once per include file. */
-const includeFlag = "--include"
-
-/** How many words one `--include <file>` takes. */
-const includeWords = 2
-
 /** The flags of `task ruling add` that take one value, each at most once. */
 const taskRulingSingles = ["--task", "--text", "--supersedes"]
 
@@ -63,51 +58,6 @@ const noTaskRulingFlags: Result.Result<TaskRulingFlags, UsageError> =
     flags: { values: {}, switches: [], pending: Option.none() },
     settles: [],
   })
-
-/**
- * `task review <task file> [--include <file>]...` (dogfood-17, review I5):
- * the first word is the task file, any word not starting with `--`; then
- * any number of `--include <file>` pairs, in order. Any other word, or
- * `--include` with no file after it, is a usage error.
- */
-const taskReviewOf = (
-  rest: ReadonlyArray<string>,
-): Result.Result<CliCommand, UsageError> =>
-  Option.match(
-    Option.filter(
-      Arr.head(rest),
-      (word) => !String.startsWith(flagPrefix)(word),
-    ),
-    {
-      onNone: () => failed("task review needs a task file"),
-      onSome: (taskFile) =>
-        Result.map(
-          Result.all(
-            Arr.map(Arr.chunksOf(Arr.drop(rest, 1), includeWords), includeOf),
-          ),
-          (includes) => new RunTaskReview({ taskFile, includes }),
-        ),
-    },
-  )
-
-/**
- * One `--include <file>` pair: the file, or a usage error for anything else.
- */
-const includeOf = (
-  pair: ReadonlyArray<string>,
-): Result.Result<string, UsageError> =>
-  Option.match(
-    Option.filter(Arr.get(pair, 1), () =>
-      Option.contains(Arr.head(pair), includeFlag),
-    ),
-    {
-      onNone: () =>
-        Option.contains(Arr.head(pair), includeFlag)
-          ? failed(`${includeFlag} needs a value`)
-          : failed(`unknown argument: ${Arr.join(pair, " ")}`),
-      onSome: (file) => Result.succeed(file),
-    },
-  )
 
 /**
  * `task status <task file> [--json]` (dogfood-17 owner ruling 5): the

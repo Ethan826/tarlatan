@@ -72,13 +72,15 @@ export const renderNext = (report: NextReport): string =>
   )
 
 /**
- * The lines for a state directory with no log: what is missing, and that
- * nothing was judged.
+ * The lines for a state directory with no log: what is missing, then the
+ * statement of what the verdicts presume and each command judged without a
+ * log, as the summary prints them (dogfood-19 owner ruling 6).
  */
 const missingLines = (missing: NextStateMissing): ReadonlyArray<string> => [
   `state: missing; no project log at ${missing.logPath}`,
   `state directory: ${missing.stateDir}`,
-  "commands: none judged without a project log",
+  presumption,
+  ...Arr.map(missing.lines, lineText),
 ]
 
 /** The summary's lines, in the order of the module comment. */

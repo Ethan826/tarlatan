@@ -67,13 +67,20 @@ import type { SessionContext } from "./session-context.ts"
 import { expiringOnRefusal } from "./waiver-expiry.ts"
 import { type AttemptStop } from "./attempt-stops.ts"
 
-/** The attempt ran to batch F and the settle step after it. */
+/**
+ * The attempt ran to batch F and the settle step after it: Program's
+ * result, which the CLI prints, never a log event. `rawPath` and
+ * `handoffPath` are the published files the attempt's `ReportRecorded`
+ * names (dogfood-19 owner ruling 4).
+ */
 export class AttemptRecorded extends Schema.TaggedClass<AttemptRecorded>()(
   "AttemptRecorded",
   {
     opId: OpId,
     grantId: GrantId,
     outcome: StepOutcome,
+    rawPath: Schema.String,
+    handoffPath: Schema.String,
   },
 ) {}
 
@@ -144,13 +151,13 @@ const admittedLaunch = <E>(
       prepared,
       grant,
     })
-    const outcome = yield* runClient(context, plan, state)
+    const ran = yield* runClient(context, plan, state)
     yield* settleNow(context)
     yield* admitted.afterSettled
     return new AttemptRecorded({
       opId: state.intent.opId,
       grantId: state.intent.grantId,
-      outcome,
+      ...ran,
     })
   })
 

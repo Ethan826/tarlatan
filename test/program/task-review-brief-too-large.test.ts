@@ -170,6 +170,7 @@ const preflightNeverReads = (harness: Harness) =>
       {
         taskFile: harness.taskFile,
         includes: [],
+        follow: false,
       },
     )
     const exit = yield* Effect.exit(run)

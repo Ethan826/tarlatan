@@ -6,7 +6,13 @@ import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option, Schema, String as Str } from "effect"
 import { readFileSync } from "node:fs"
 import { TextDecoder, TextEncoder } from "node:util"
-import { NextStateMissing, NextSummary } from "../../src/domain/next.ts"
+import {
+  JudgedCommand,
+  NextAllowed,
+  NextStateMissing,
+  NextSummary,
+} from "../../src/domain/next.ts"
+import { AddTaskRuling } from "../../src/domain/session-commands.ts"
 import { reversiblyPrintable } from "../../src/domain/printable.ts"
 import { NextReportJson, renderNext } from "../../src/format/next.ts"
 import {
@@ -85,12 +91,19 @@ describe("renderNext with unsafe characters in the values", () => {
       new NextStateMissing({
         stateDir: `/state${escape}]0;x`,
         logPath: "/state\n/log.sqlite",
+        lines: [
+          new JudgedCommand({
+            command: new AddTaskRuling(),
+            verdict: new NextAllowed(),
+          }),
+        ],
       }),
     )
     expect(Str.split(text, "\n")).toEqual([
       "state: missing; no project log at /state\\u{a}/log.sqlite",
       "state directory: /state\\u{1b}]0;x",
-      "commands: none judged without a project log",
+      "judged presuming the lock, --attest and a passing snapshot",
+      "task ruling add --task <task file>: allowed",
     ])
     expect(holdsNoUnsafe(text)).toBe(true)
   })

@@ -3,8 +3,10 @@
 // calls the one Program function the command names, prints the result as JSON
 // on stdout or the failure on stderr, and returns the exit status: 0 on
 // success, 1 when the command failed, 2 on a usage error. `next` alone prints
-// text by default, rendered by Format, and JSON with `--json` (dogfood-14). It
-// decides nothing.
+// text by default, rendered by Format, and JSON with `--json` (dogfood-14). A
+// launch's client output and its `Launching` line go to stderr through
+// Program's `show` and `announce`, never to stdout (dogfood-19). It decides
+// nothing.
 //
 // The entry statement that runs `main` with `process.argv` and
 // `process.env` and exits with its status is in main.ts (owner ruling on
@@ -97,11 +99,14 @@ export const main = (
  * that is not a regular file before it builds `production` (F1).
  * `task ruling add` runs through `productionAddTaskRuling`, which opens the
  * log and the lock and never the ledger or git's HOME (dogfood-18 owner
- * ruling 1). `session open` prints its `SessionOpened` alone on stdout, as
+ * ruling 1), on the recorded target as `step-ended` runs (dogfood-19 owner
+ * ruling 5). `session open` prints its `SessionOpened` alone on stdout, as
  * before; its task-review check's lines go to stderr through Program's
  * `warn`.
  * Every other command runs over `production`, which refuses a
- * configuration naming another target.
+ * configuration naming another target. A launch's `--follow` is passed to
+ * the builder it runs over, which chooses `show` by it; a launch's stdout
+ * is its result alone (dogfood-19 owner rulings 1 and 2).
  */
 const executed = (
   invocation: Invocation,
@@ -180,9 +185,26 @@ const executedExit = (
       ),
     ),
     Match.orElse((rest) =>
-      Effect.flatMap(production(invocation.configPath, environment), run(rest)),
+      Effect.flatMap(
+        production(invocation.configPath, environment, followOf(rest)),
+        run(rest),
+      ),
     ),
   )
+
+/**
+ * Whether `command` was given `--follow`, passed to Program's builder,
+ * which chooses `show` by it (dogfood-19 owner ruling 2): a launch's flag
+ * as parsed, false for every command that takes none.
+ */
+const followOf = (command: CliCommand): boolean =>
+  Match.value(command).pipe(
+    Match.tag("RunImplement", "RunReview", "RunCorrect", launchFollows),
+    Match.orElse(() => false),
+  )
+
+/** A launch's `--follow` as parsed. */
+const launchFollows = (launch: { readonly follow: boolean }) => launch.follow
 
 /** `step-ended` over its log and lock, its result printed as JSON. */
 const runStepEnded = (ended: EndStep) => (env: StepEndedProduction) =>

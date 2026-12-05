@@ -7,6 +7,7 @@ import { clientAreaOf } from "../../src/features/test-launch-paths.ts"
 import { noAttributeAllowance } from "../../src/domain/attribute-allowance.ts"
 import { Clients } from "../../src/domain/clients.ts"
 import { LogPosition } from "../../src/domain/events.ts"
+import type { OpId } from "../../src/domain/ids.ts"
 import { ClientStartFailed } from "../../src/domain/process.ts"
 import { defaultPolicy } from "../../src/domain/policy.ts"
 import { Roles } from "../../src/domain/roles.ts"
@@ -76,6 +77,7 @@ export const build = (dir: string, options: HarnessOptions) =>
   Effect.gen(function* () {
     const trace: Array<TraceEntry> = []
     const shown: Array<string> = []
+    const announced: Array<OpId> = []
     const warned: Array<string> = []
     const inject = noInjections()
     const gitCalls: Array<GitInvocation> = []
@@ -161,6 +163,7 @@ export const build = (dir: string, options: HarnessOptions) =>
           options.allowing ? Option.some(nowMono) : Option.none(),
         ),
         show: (line) => Effect.sync(() => shown.push(line)),
+        announce: (opId) => Effect.sync(() => announced.push(opId)),
         parentEnvironment: {
           PATH: "/usr/bin",
           GIT_DIR: "/elsewhere",
@@ -224,6 +227,7 @@ export const build = (dir: string, options: HarnessOptions) =>
       taskFile,
       trace,
       shown,
+      announced,
       warned,
       client,
       inject,

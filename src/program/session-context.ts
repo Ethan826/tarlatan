@@ -11,7 +11,7 @@ import type {
 } from "../domain/codex-home.ts"
 import type { MonoStamp } from "../domain/clock.ts"
 import type { LockHeld, ProjectLog, ProjectLogError } from "../domain/events.ts"
-import { type ProjectId } from "../domain/ids.ts"
+import { type OpId, type ProjectId } from "../domain/ids.ts"
 import type { LedgerStore } from "../domain/ledger.ts"
 import type { Role } from "../domain/roles.ts"
 import type { RecordedGitIdentity } from "../domain/session.ts"
@@ -91,8 +91,28 @@ export interface GitCapabilities {
   readonly restorer: (identity: RecordedGitIdentity) => Restorer
 }
 
-/** What a command runs and shows of a client: its process and its output. */
-export interface ClientCapabilities {
+/**
+ * What a launch shows the owner while it runs, apart from its result
+ * (dogfood-19 owner rulings 2 and 3).
+ */
+export interface OutputCapabilities {
+  /**
+   * Shows one line of a client's output to the owner as it arrives. A unary
+   * function of the line, never a variadic one (dogfood-18 R1).
+   * Production's writes the line to stderr when the command was given
+   * `--follow` and does nothing otherwise.
+   */
+  readonly show: (line: string) => Effect.Effect<void>
+  /**
+   * Announces a launch's operation once the batch holding its intent is
+   * appended, whatever `--follow` says. Production's writes the
+   * `Launching` line on stderr.
+   */
+  readonly announce: (opId: OpId) => Effect.Effect<void>
+}
+
+/** What a command runs of a client: its process, its version and profile. */
+export interface ClientCapabilities extends OutputCapabilities {
   readonly startClient: StartClient
   readonly readProcesses: ReadProcesses
   readonly readClientVersion: ReadClientVersion
@@ -101,8 +121,6 @@ export interface ClientCapabilities {
    * before admission (batch review B03).
    */
   readonly publishClaudeProfile: PublishClaudeProfile
-  /** Shows one line of a client's output to the owner as it arrives. */
-  readonly show: (line: string) => Effect.Effect<void>
   /**
    * Tarlatan's own environment; a client gets it minus every `GIT_*`
    * variable (decision P2), and the reviewer also minus every `CODEX_*`

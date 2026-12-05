@@ -115,6 +115,8 @@ sequenceDiagram
 
 A launch attempt creates at most one hold, and only when it found none that blocks every launch (rule H1). A waived launch skips the admission check but still takes a grant at its estimate. If another writer appended to the project log between the fold and `Intended`, the instance cancels its grant at once and decides again.
 
+What a launch prints (v0.3.0, dogfood-19): stdout holds its result alone, one JSON object, whatever the agent printed. Once `Intended` is in the log, the launch writes `{"_tag":"Launching","opId":"<opId>"}` on stderr, so a coordinator that runs it in the background learns which operation to wait on; a launch refused before that writes no such line. The agent's output goes to the raw file, and to stderr as it arrives only with `--follow`. A task review prints the same way.
+
 The scheduler picks among at most three candidates: the correction of the head tranche (the only candidate when the last review asked for changes and rounds remain), its review, and the implement step of the next approved tranche when the review queue has room. Candidates are ordered by their provider's reset time, earliest first, and the first one that passes admission and is not under a quota hold for its provider launches.
 
 ## Holds

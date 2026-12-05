@@ -27,21 +27,26 @@ export class OpenSession extends Schema.TaggedClass<OpenSession>()(
     taskFile: Schema.String,
   },
 ) {}
-/** `implement [--waive]`. */
+/**
+ * `implement [--waive] [--follow]`; `follow` asks for the client's stream
+ * on stderr (dogfood-19 owner ruling 2).
+ */
 export class RunImplement extends Schema.TaggedClass<RunImplement>()(
   "RunImplement",
-  { waive: Schema.Boolean },
+  { waive: Schema.Boolean, follow: Schema.Boolean },
 ) {}
-/** `review [--waive] [--attest]`. */
+/** `review [--waive] [--attest] [--follow]`. */
 export class RunReview extends Schema.TaggedClass<RunReview>()("RunReview", {
   waive: Schema.Boolean,
   attest: Schema.Boolean,
+  follow: Schema.Boolean,
 }) {}
-/** `correct --findings <file> [--waive] [--attest]`. */
+/** `correct --findings <file> [--waive] [--attest] [--follow]`. */
 export class RunCorrect extends Schema.TaggedClass<RunCorrect>()("RunCorrect", {
   findingsFile: Schema.String,
   waive: Schema.Boolean,
   attest: Schema.Boolean,
+  follow: Schema.Boolean,
 }) {}
 /** `reject [--note <text>]`. */
 export class RejectHandoff extends Schema.TaggedClass<RejectHandoff>()(
@@ -130,14 +135,16 @@ export class RunBackUp extends Schema.TaggedClass<RunBackUp>()("RunBackUp", {
 }) {}
 
 /**
- * `task review <task file> [--include <file>]...` (dogfood-17): the task
- * file and each include as the owner wrote them, in their order.
+ * `task review <task file> [--include <file>]... [--follow]` (dogfood-17;
+ * dogfood-19 owner ruling 2): the task file and each include as the owner
+ * wrote them, in their order, and whether `--follow` was given.
  */
 export class RunTaskReview extends Schema.TaggedClass<RunTaskReview>()(
   "RunTaskReview",
   {
     taskFile: Schema.String,
     includes: Schema.Array(Schema.String),
+    follow: Schema.Boolean,
   },
 ) {}
 

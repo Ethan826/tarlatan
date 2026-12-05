@@ -14,6 +14,7 @@ import {
 } from "../features/client-environment.ts"
 import { ownerOnly } from "../features/counting.ts"
 import type { TarlatanConfig } from "../format/tarlatan-config.ts"
+import { launchingLine } from "../format/launching.ts"
 import { startTimeOf } from "../format/ps.ts"
 import {
   readClientVersionWith,
@@ -65,11 +66,13 @@ export const initialEstimates: Readonly<Record<Role, number>> = {
 
 /**
  * Every capability but the owner's shared ledger, wired from Runtime over
- * `wiring` and the opened project `log`.
+ * `wiring` and the opened project `log`. `follow` is whether the command
+ * was given `--follow`, which chooses `show` (`showOf`).
  */
 export const capabilitiesOf = (
   wiring: Wiring,
   log: ProjectLog,
+  follow: boolean,
 ): Omit<SessionCapabilities, "ledger"> => ({
   log,
   lock: tryLock(`${wiring.stateDir}/lock.sqlite`),
@@ -84,7 +87,7 @@ export const capabilitiesOf = (
   ...gitCapabilities(wiring),
   newId,
   nowMono: Effect.succeed(Option.none()),
-  show: (line) => Console.log(line),
+  ...outputOf(follow),
   parentEnvironment: wiring.parentEnvironment,
   prepareCodexHome: preparedCodexHome(codexHomePaths(wiring.stateDir)),
   walkFiles,
@@ -93,7 +96,6 @@ export const capabilitiesOf = (
     env: withoutRuntimeSwitches(clientEnvironment(wiring.parentEnvironment)),
   }),
   removeTree: removeTreeWith(systemPython),
-  warn: (line) => Console.error(line),
   inspectPath,
 })
 
@@ -137,6 +139,39 @@ export const wiringOf = (
     Record.map(environment, Option.fromNullishOr),
   ),
 })
+
+/**
+ * What a command writes for the owner besides its result, all on stderr,
+ * so stdout holds the result alone (dogfood-19 owner rulings 1 to 3):
+ * `show` (`showOf`), the `Launching` line `announce` writes once a
+ * launch's intent is appended, and each `warn` line.
+ */
+const outputOf = (
+  follow: boolean,
+): Pick<SessionCapabilities, "show" | "announce" | "warn"> => ({
+  show: showOf(follow),
+  announce: (opId) => Console.error(launchingLine(opId)),
+  warn: (line) => Console.error(line),
+})
+
+/**
+ * Production's `show` (dogfood-19 owner rulings 1 and 2), chosen once as
+ * the capabilities are built: with `--follow` the stderr writer, so each
+ * line goes to stderr as it arrives; without it the no-op, and the raw
+ * file keeps the stream. Either way a unary function of one line
+ * (dogfood-18 R1).
+ */
+const showOf = (follow: boolean): ((line: string) => Effect.Effect<void>) =>
+  follow ? lineToStderr : lineDropped
+
+/** `show` with `--follow`: writes the line to stderr. */
+const lineToStderr = (line: string): Effect.Effect<void> => Console.error(line)
+
+/**
+ * `show` without `--follow`: writes nothing, so it ignores the line it is
+ * given, and `showOf` types it as `show`.
+ */
+const lineDropped = (): Effect.Effect<void> => Effect.void
 
 /** The capabilities that run git: the check, the handoff, keeper, restorer. */
 const gitCapabilities = (

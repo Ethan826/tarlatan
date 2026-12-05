@@ -70,6 +70,16 @@ import { currentLine } from "./session-line-walk.ts"
 const grantedForVerdict = 1
 
 /**
+ * The commands `next` lists when there is no project log (dogfood-19
+ * owner ruling 6): `task ruling add` alone, the one command that can
+ * create the log. Every other command needs a log, or the worktree a log
+ * records.
+ */
+export const missingLogCandidates: ReadonlyArray<NextCandidate> = [
+  new AddTaskRuling(),
+]
+
+/**
  * The commands `next` lists in `state`, in order (dogfood-14 owner ruling
  * 3): `task review`, which comes before a session's first step
  * (dogfood-17 owner ruling 6); `task ruling add` (dogfood-18 owner ruling

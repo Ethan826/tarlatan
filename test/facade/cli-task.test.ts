@@ -25,7 +25,11 @@ const refused = (...words: ReadonlyArray<string>) => {
 describe("task review", () => {
   it("parses the task file alone and with repeated includes, in order", () => {
     expect(parsed("task", "review", "/plans/task.md")).toEqual(
-      new RunTaskReview({ taskFile: "/plans/task.md", includes: [] }),
+      new RunTaskReview({
+        taskFile: "/plans/task.md",
+        includes: [],
+        follow: false,
+      }),
     )
     expect(
       parsed(
@@ -41,6 +45,7 @@ describe("task review", () => {
       new RunTaskReview({
         taskFile: "/plans/task.md",
         includes: ["/plans/b.md", "/plans/a.md"],
+        follow: false,
       }),
     )
   })

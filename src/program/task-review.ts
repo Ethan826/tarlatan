@@ -40,7 +40,8 @@
 //    the copies (`task-review.<opId>.task.md`, `.include-<n>`) and the
 //    brief (`.brief.md`) are published, flat in the state directory, at
 //    mode 0600, as is every later file of the review (correction 3, F4).
-// 5. `TaskReviewIntended`, with the copies' digests.
+// 5. `TaskReviewIntended`, with the copies' digests; once it is appended
+//    the review is announced (`announce`, dogfood-19 owner ruling 3).
 // 6. Codex starts in the worktree with `codexReviewArgv` and
 //    `reviewerEnvironment`; `TaskReviewLaunched`; once it exits, the raw
 //    output, the final message Codex wrote to
@@ -81,6 +82,15 @@ import { launched } from "./task-review-launch.ts"
 import { inspectedInputs } from "./task-review-paths.ts"
 import { publishedReview } from "./task-review-stage.ts"
 
+/**
+ * The owner's words for `task review` in production: the task file and the
+ * includes, and whether `--follow` was given, which chooses the production
+ * `show` (dogfood-19 owner ruling 2).
+ */
+export interface ProductionTaskReviewOptions extends TaskReviewOptions {
+  readonly follow: boolean
+}
+
 /** The project log's name in the state directory, as production opens it. */
 const logFileName = "log.sqlite"
 
@@ -112,6 +122,7 @@ export const taskReview = (
       const position = yield* capabilities.log.append(read.position, [
         ready.intended,
       ])
+      yield* capabilities.announce(ready.intended.opId)
       return yield* launched(context, {
         intended: ready.intended,
         files: ready.files,
@@ -145,7 +156,7 @@ export const taskReview = (
 export const productionTaskReview = (
   configPath: string,
   environment: Readonly<Record<string, string | undefined>>,
-  options: TaskReviewOptions,
+  options: ProductionTaskReviewOptions,
 ) => productionTaskReviewWith(inspectPath)(configPath, environment, options)
 
 /**
@@ -160,31 +171,44 @@ export const productionTaskReviewWith =
   (
     configPath: string,
     environment: Readonly<Record<string, string | undefined>>,
-    options: TaskReviewOptions,
+    options: ProductionTaskReviewOptions,
   ) =>
     Effect.gen(function* () {
       yield* inspectedPaths(inspect, options)
       const { pins, stateDir } = yield* readConfiguration(configPath)
       yield* Effect.fromResult(requireVerifiedPin(pins[reviewer]))
       yield* rulesOnEmptyLog(stateDir)
-      const built = yield* productionWithoutLedger(configPath, environment)
-      const readUncommitted = readUncommittedWith(
-        startGit,
-        startGitBytes,
-        readWorktreeEntry,
-      )(gitHomePath(built.settings.stateDir))
+      const built = yield* productionWithoutLedger(
+        configPath,
+        environment,
+        options.follow,
+      )
       return yield* taskReview(
         {
           capabilities: {
             ...built.capabilities,
             inspectPath: inspect,
-            readUncommitted,
+            readUncommitted: uncommittedIn(built.settings.stateDir),
           },
           settings: built.settings,
         },
         options,
       )
     })
+
+/**
+ * The production reading of the worktree's uncommitted changes, run with
+ * git's private HOME in the state directory `stateDir`.
+ */
+const uncommittedIn = (stateDir: string) =>
+  productionUncommitted(gitHomePath(stateDir))
+
+/** The production reading of uncommitted changes, given git's HOME. */
+const productionUncommitted = readUncommittedWith(
+  startGit,
+  startGitBytes,
+  readWorktreeEntry,
+)
 
 /**
  * Step 1 before the context is built: the task's path with the cap and each
