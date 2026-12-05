@@ -3428,3 +3428,36 @@ Once a session closes `finished` and its work and record are committed
 on `assisted`, the coordinator pushes `assisted` without asking;
 `land.yml` then moves `main` once `check` passes. Records committed
 between sessions go out with the next such push.
+
+## Dogfood-20: the session (2026-12-05)
+
+The owner approved the coordinator's calls on the task review and went
+straight in. Session mxaobuag-qry1t2 on a250508. Implement ($20.46):
+tests mostly written after their code, by its own account, and
+read-only Bash commands outside the configured ones (`ls`, `cat`,
+`grep`, `sed`, `cd`) ran without a denial (roadmap, "Read-only Bash in
+the editing profile"). The owner's check: three existing tests did not
+know `StepCostRecorded` (R1). Review 1: five major (those three, task
+status's text omitting cost, a dollar sum reaching Infinity), seven
+minor; the coordinator ruled a non-finite dollar sum `TotalOverflowed`
+and `byModel` sorted by model name (R2); correction 1 ($7.25). The
+check: one new test ran real git against a fixture revision (R3).
+Review 2: that test (major), four minor; the coordinator ruled number
+literals beyond double precision outside the input domain (R4);
+correction 2 ($2.88). Review 3: two minor; a standing grant; correction
+3 ($0.98). Review 4: four minor; the second standing grant; correction
+4 ($0.86). Review 5: a test gap, overruled under the owner's new
+standing rule and carried to dogfood-21 (R8), and three stale format
+descriptions, overruled by the owner for the coordinator to fix after
+closing. Closed finished. The owner's check passed after corrections 2
+to 4 (4,006 tests at the end).
+
+After the session the coordinator fixed the three descriptions
+(`src/runtime/README.md`, the CHANGELOG, `production-status.ts`'s
+module comment); checked v0.2.3 against a log stamped 4 (a copy of the
+state directory, through a scratch configuration: `StoreVersionNewer`,
+found 4, known 2), closing the task review's F1; and ran the comment
+check (53 lines, each rewritten for format 4, batch F or the changed
+fixtures). The session commit was rebased onto four docs-only commits
+made on `assisted` during the session and committed as 8eaeff9. About
+$32.42 of Claude and five Codex reviews, plus one task review.

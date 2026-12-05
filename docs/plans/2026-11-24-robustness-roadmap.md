@@ -545,6 +545,23 @@ stderr sink, so a launch that buffered them would pass
 task review runs lack the three-line fixture with a non-UTF-8 line
 (`test/program/launch-output-steps.test.ts`).
 
+## Carried to dogfood-21 (owner's standing rule, 2026-12-05)
+
+Dogfood-20 review 5 F1: the status cost tests check Program's report,
+not the JSON the production `status` prints, so a schema that dropped
+`costs` would pass (`test/program/status-costs-history.test.ts`).
+
+## Read-only Bash in the editing profile (found 2026-12-05)
+
+Dogfood-20's implementer ran `ls`, `cat`, `grep`, `sed` and `cd` in the
+don't-ask editing profile without a denial; a `for … cat` loop was
+denied. The briefs say Bash runs only the configured commands, so
+either Claude Code allows its own read-only commands regardless of the
+profile's allow list, or the profile allows more than intended. Nothing
+was written. To probe with the pinned client before v0.3.0 ships: which
+commands run, from which settings, and whether the briefs or the
+profile should change (containment, A3).
+
 ## `effect/cli` was never evaluated (found 2026-12-05)
 
 effect 4.1.4 ships `effect/cli` (commands, flags, arguments, help,
