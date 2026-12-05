@@ -3371,3 +3371,22 @@ listed 35 lines, each a comment rewritten for changed behavior or moved
 with the parser split; the changed docs read correctly. Committed as
 d63bbac. About $22.65 of Claude and six Codex reviews (1.05M to 2.2M
 input tokens each, mostly cached), plus one task review.
+
+## Project 2's hand edits, and landing by CI (owner, 2026-12-05)
+
+Hand edits are required to be logged (owner, 2026-12-05, the
+coordinator's recommendation): a change the owner or the coordinator
+makes to the session's worktree between steps goes through a logged
+command (sketched as `tl change --note <reason>`), which records the
+paths and the reason and shows them to the reviewer apart from the
+agent's diff, and which makes an edit after a review legal; a tree
+changed without one is refused at the next step, naming that command.
+This builds the design's never-built `Drift` hold. For the shared
+session record's design.
+
+The owner approved landing by CI (2026-12-05): `.github/workflows/land.yml`
+pushes the commit `check` passed on `assisted` to `main`, never forcing,
+and then starts the docs deployment. A push to `assisted` the owner
+approves is from then on also the approval of its landing once Linux CI
+is green. The workflow takes effect once it is on `main`, so its own
+landing is the last one done by hand.

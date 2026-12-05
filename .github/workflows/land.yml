@@ -1,0 +1,48 @@
+name: land
+
+# Lands `assisted` on `main` once `check` passed on it (owner, 2026-12-05):
+# pushes the exact commit `check` tested to `main`, without force, so
+# `main` only fast-forwards to a commit Linux CI passed, and a push that
+# is not a fast-forward is rejected and lands nothing. A push made with
+# the workflow's token starts no other workflow, so this one starts the
+# docs deployment itself. Approving a push to `assisted` is therefore
+# approving its landing once CI is green. GitHub runs a `workflow_run`
+# workflow from the default branch's copy of this file, so a change to
+# it takes effect once it is on `main`.
+
+on:
+  workflow_run:
+    workflows: [check]
+    types: [completed]
+    branches: [assisted]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: land
+  cancel-in-progress: false
+
+jobs:
+  land:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+      - name: Fast-forward main to the tested commit
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: git push origin "$SHA:refs/heads/main"
+      - name: Deploy the docs from main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run docs.yml --ref main
