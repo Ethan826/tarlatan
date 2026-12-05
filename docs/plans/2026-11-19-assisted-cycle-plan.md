@@ -3485,3 +3485,7 @@ the owner's approval: `AttemptRecorded.cost` admits `CostUnrecorded`
 deadline is checked after each round, an end read in the last round
 wins, and a single hung read is not bounded (ruling 7); the constants
 and failures live in Domain.
+
+The owner approved the revised task and all six of the coordinator's
+calls above (2026-12-05) and went straight in without a second task
+review.
