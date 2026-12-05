@@ -3346,3 +3346,28 @@ after the append (F7); the ledger test could not tell resolution from
 target comparison (F9). The coordinator answered all eleven in the
 task, restated ruling 5 precisely within the owner's choice, and
 corrected the plan's stdout constraint and slice A (F2, F3).
+
+## Dogfood-19: the session (2026-12-05)
+
+The owner chose to go straight in after the first task review. Session
+mxajxez2-t49zdz on 46d1064. Implement ($13.46): the session's `bun run
+check` failed on Prettier because the supervisor worktree's
+`node_modules` predated the house-limits cleanup and had no
+`.bin/prettier`; the coordinator refreshed it (ignored by git) and the
+owner's check found three prose-gate sentences, the suite otherwise
+green (R1). Review 1: three major (the task file read before the target
+was settled, the announcement's failure cases tested below the CLI, the
+prose), five minor; correction 1 ($5.53). Review 2: three minor;
+correction 2 ($0.62). Review 3: one major (the preflight read the whole
+task file before the lock), one minor; the owner granted a round;
+correction 3 ($1.19). Review 4: two minor; a standing grant; correction
+4 ($1.36). Review 5: two minor; the second standing grant; correction 5
+($0.50). Review 6: two minor test-strength findings, the source correct
+by the review's own statement; the owner overruled both, carried to
+dogfood-20's task, and closed the session finished. The owner's check
+passed after every correction (3,917 tests at the end, R2 to R6). The
+coordinator's post-session checks: `bun run comments -- --rev 46d1064`
+listed 35 lines, each a comment rewritten for changed behavior or moved
+with the parser split; the changed docs read correctly. Committed as
+d63bbac. About $22.65 of Claude and six Codex reviews (1.05M to 2.2M
+input tokens each, mostly cached), plus one task review.

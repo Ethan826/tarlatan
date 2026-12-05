@@ -462,6 +462,10 @@ plumbing design, section 3).
 
 ## Follow-ups from dogfood-18 (owner, 2026-12-04)
 
+Done in dogfood-19 (d63bbac, 2026-12-05): the first three items. The
+fourth, a lint or review rule for variadic functions passed point-free
+as callbacks, is the coordinator's, outside a session.
+
 - `task ruling add` resolves the configured ledger directory while
   comparing the target binding, so a ledger directory whose ancestor
   lost search permission stops it (review 4, F1). Decide between
@@ -489,6 +493,28 @@ every target's log or the shared ledger, whether it seeds itself from
 the raw files already on disk (about 240 Claude and 236 Codex runs on
 2026-12-04), and whether it ever recommends a model. Related: Pinnule's
 proposal that the task file name each role's model (above).
+
+## Carried to dogfood-20 (owner, 2026-12-05)
+
+Review 6 of dogfood-19, overruled by the owner as test-strength gaps:
+the live `--follow` fixture writes three lines before waiting on the
+stderr sink, so a launch that buffered them would pass
+(`test/program/launch-output-fixtures.ts`); the quiet review and quiet
+task review runs lack the three-line fixture with a non-UTF-8 line
+(`test/program/launch-output-steps.test.ts`).
+
+## `effect/cli` was never evaluated (found 2026-12-05)
+
+effect 4.1.4 ships `effect/cli` (commands, flags, arguments, help,
+completions; every module `@stability unstable`). Tarlatan parses argv
+by hand in `src/facade/cli-*.ts` (about 1,380 lines) since the first CLI
+commit (7ffa281), and dogfood-19 added to it. No record shows
+`effect/cli` considered, and the stability watch does not track it. A
+candidate for an evaluation under dependency-intake (does it express
+the CLI's compatibility surface: exit 2 for usage errors, a repeated
+flag refused, `back-up open|<opId>`, qualified finding ids, the task
+file among `--include` pairs), with a spike on two or three commands.
+The owner decides when.
 
 ## Staging and releases (owner, 2026-11-24)
 
