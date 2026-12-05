@@ -3390,3 +3390,23 @@ and then starts the docs deployment. A push to `assisted` the owner
 approves is from then on also the approval of its landing once Linux CI
 is green. The workflow takes effect once it is on `main`, so its own
 landing is the last one done by hand.
+
+## Dogfood-20: the task and its task review (2026-12-05)
+
+The coordinator drafted the task (slice B, step cost) with eight
+fixtures trimmed from real streams (`test/fixtures/cost/`, message text
+and permission denials elided; values computed from the files, one
+figure in the draft corrected from 19.46 to 20.65). `tl task review`
+(run `task-review.mxanzey5-sbe1bh`, on b2313ad) stopped early when its
+sandbox refused a here-document, before reading the fixtures, and still
+gave ten findings, five major: the real v0.2.3 refusal check is outside
+the worktree (F1, taken by the coordinator); the design's cross-model
+`tokens` and "anything after" rule disagreed with the task (F3, the
+design amended); `status`'s totals were undefined in membership,
+partiality, overflow and the no-session case, and the example
+contradicted itself (F5); the tests could not tell an out-of-transaction
+stamp, the shown stream from the published bytes, or a changed
+usage-limit outcome (F6); a reason vocabulary would need a lint-list
+change the session may not make (F8, replaced by two tagged classes,
+`NoCostReported` and `CostRawUnreadable`). The coordinator's calls are
+in the task's rulings 2, 3 and 6, for the owner's approval.

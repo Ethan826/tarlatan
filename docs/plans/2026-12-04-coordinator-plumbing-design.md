@@ -270,10 +270,10 @@ Which events. Checked on 2026-12-04 against the raw streams in
   last result's `modelUsage` holds the run's cumulative tokens and
   cost per model (in `mx4ulxc2-w7u0im` its output tokens, 50,487, equal
   the sum of the seven `usage.output_tokens`). So the cost is read from
-  the last result alone: `dollars` from its `total_cost_usd`, `tokens`
-  from its `modelUsage` summed over models (`inputTokens`,
-  `cacheReadInputTokens`, `cacheCreationInputTokens`, `outputTokens`),
-  and `byModel` from the same entries with their `costUSD`.
+  the last result alone: `dollars` from its `total_cost_usd` and
+  `byModel` from its `modelUsage` entries with their `costUSD`.
+  (Amended 2026-12-05 by dogfood-20's task, finding F3: no separate
+  cross-model `tokens`; `status` sums `byModel`.)
   Summing the results would count the same dollars up to seven times.
   `usage` is not used for tokens. In 12 of 239 Claude streams on disk
   the last `modelUsage` holds more output tokens than the summed
