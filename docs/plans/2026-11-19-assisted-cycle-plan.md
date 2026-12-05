@@ -3410,3 +3410,14 @@ usage-limit outcome (F6); a reason vocabulary would need a lint-list
 change the session may not make (F8, replaced by two tagged classes,
 `NoCostReported` and `CostRawUnreadable`). The coordinator's calls are
 in the task's rulings 2, 3 and 6, for the owner's approval.
+
+## Standing rule: test-strength findings after review 4 (owner, 2026-12-05)
+
+From a session's fifth review on, the coordinator overrules each minor
+finding that is a test-strength gap (a test that would miss a
+regression, while the review does not dispute the source's behavior),
+with a note naming this rule, and carries it into the next slice's task
+or the roadmap. Minor findings about the source's behavior or the docs
+still go to a correction under the existing grants, and a major finding
+still goes to the owner. Closing a session `finished` still waits for
+the owner.
