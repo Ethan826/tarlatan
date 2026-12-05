@@ -3290,3 +3290,25 @@ including 210 modules reordered to rule 8 and two import cycles. The
 suite then had 3,862 passed and 1 skipped, every test at 5842dea present
 once; the comment check lists the five exceptions above and five
 comments corrected because they named moved files or modules.
+
+## v0.3.0's scope and the TTY gate (owner, 2026-12-04)
+
+The owner ruled that v0.3.0 holds the whole proposed list in the
+roadmap's version map: besides what is on `main` (agent-run tests,
+`tl next`, `tl task review`), the delegation event with the acting
+principal recorded, owner acts gated on a TTY, a machine output mode
+with `await`, a `tl check` step with its results attached to the
+session, a logged owner or coordinator change, and per-step cost in
+`status`. The coordinator proposed designing them as three projects in
+this order: coordinator plumbing (machine output, `await`, cost), the
+shared session record (`tl check`, the logged change), then authority
+(delegation, TTY gate).
+
+The TTY gate stops, not only records (owner, 2026-12-04): without a
+terminal, `tl` refuses an owner act (`--waive`, `--attest`,
+`ruling add`, `overrule`, `rounds grant`, `close --finished` and the
+like) unless a delegation the owner approved covers it, and the standing
+authorizations become that delegation. The coordinator told the owner
+that a TTY does not prove a human is present (`script` or `expect` gives
+an agent one), so the gate catches a coordinator's mistake or drift and
+is not a security boundary.
