@@ -494,6 +494,13 @@ the raw files already on disk (about 240 Claude and 236 Codex runs on
 2026-12-04), and whether it ever recommends a model. Related: Pinnule's
 proposal that the task file name each role's model (above).
 
+The owner's usage report of 2026-12-05 put one skill
+(`gate-integrity`) at 26% of a day's usage, from a target's
+coordinator, not from tarlatan's own steps. The learning record should
+also say which skills each step loaded: both clients' streams show a
+skill load as a tool call, so a step's cost can be set beside the skills
+it read, and a skill that drives cost shows up per step and per role.
+
 ## Carried to dogfood-20 (owner, 2026-12-05)
 
 Review 6 of dogfood-19, overruled by the owner as test-strength gaps:
@@ -515,6 +522,19 @@ the CLI's compatibility surface: exit 2 for usage errors, a repeated
 flag refused, `back-up open|<opId>`, qualified finding ids, the task
 file among `--include` pairs), with a spike on two or three commands.
 The owner ruled (2026-12-05): after v0.3.0 ships.
+
+## Coordinator restart points (found 2026-12-05)
+
+Tarlatan renews the agent's context with every step, but the
+coordinator sessions that drive it run for days (Pinnule's was five
+days old on 2026-12-05, and this repository's coordinator ran across
+two days of slices), so every turn re-sends a long context; the owner's
+usage report ranked "start fresh when you switch tasks" first. Candidate
+(after v0.3.0): when a session closes and its record is complete, `tl
+next` says this is a good point to start a fresh coordinator, and one
+command prints what a fresh coordinator needs to resume (the state in
+force, the last records, the open questions for the owner). It belongs
+with the agent-administered `tl` theme and the MCP facade.
 
 ## Staging and releases (owner, 2026-11-24)
 
