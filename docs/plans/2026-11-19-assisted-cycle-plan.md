@@ -3421,3 +3421,10 @@ or the roadmap. Minor findings about the source's behavior or the docs
 still go to a correction under the existing grants, and a major finding
 still goes to the owner. Closing a session `finished` still waits for
 the owner.
+
+## Standing rule: push after landing (owner, 2026-12-05)
+
+Once a session closes `finished` and its work and record are committed
+on `assisted`, the coordinator pushes `assisted` without asking;
+`land.yml` then moves `main` once `check` passes. Records committed
+between sessions go out with the next such push.
