@@ -1,7 +1,8 @@
 # Coordinator plumbing: quiet launches, `await` and step cost (design for v0.3.0)
 
-Status: draft for the owner's approval. Approaches approved by the owner
-on 2026-12-04: a quiet stdout by default with `--follow`, `tl await` on
+Status: approved by the owner (2026-12-04), with the builder check's and
+the adversarial review's fixes. Approaches approved by the owner on
+2026-12-04: a quiet stdout by default with `--follow`, `tl await` on
 the project log, and cost recorded in the log at the step's end.
 
 This is the first of v0.3.0's three projects (assisted-cycle plan,

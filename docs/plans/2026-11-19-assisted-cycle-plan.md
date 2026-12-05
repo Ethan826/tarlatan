@@ -3312,3 +3312,13 @@ authorizations become that delegation. The coordinator told the owner
 that a TTY does not prove a human is present (`script` or `expect` gives
 an agent one), so the gate catches a coordinator's mistake or drift and
 is not a security boundary.
+
+The owner approved the coordinator plumbing design (2026-12-04,
+`docs/plans/2026-12-04-coordinator-plumbing-design.md`): quiet launches
+with `--follow`, `tl await`, and each step's cost recorded per model at
+its end, with the coordinator's calls listed in its approval message
+(task review's printed result unchanged, `await`'s success meaning the
+step's end record, no cost from `step-ended`, each client's own token
+fields). The owner also asked for a learning aspect (rounds, model
+choice and nominal cost, to aid tool selection); the design records its
+inputs, and the report is a roadmap item.
