@@ -21,8 +21,8 @@
 // It reports each store's format version as the header read in the
 // snapshot its rows came from (`storeVersions`; dogfood-5, owner rulings
 // P5 and P6; review finding F6) and stamps nothing, so 0 means a store
-// v0.1.0 wrote, and a log at 1 shows 1 until an append raises it to 2 or
-// 3. Each store is decided against its own known version (the log 3, the
+// v0.1.0 wrote, and a log at 1 shows 1 until an append raises it to 2,
+// 3 or 4. Each store is decided against its own known version (the log 4, the
 // ledger 1). A log stamped newer than that, or below 0,
 // at the open or in the read's snapshot, fails status, since without the
 // log there is nothing to report. The shared ledger can be stamped newer

@@ -62,7 +62,7 @@ const recordsInOrder = (harness: Harness) =>
       published(`task-review.${opId}.handoff.md`),
       published(`task-review.${opId}.findings-draft.md`),
       published(`task-review.${opId}.rollout.jsonl`),
-      logBatch("TaskReviewRecorded"),
+      logBatch("TaskReviewRecorded", "StepCostRecorded"),
     ])
     const sourcePath =
       `${codexHomePaths(harness.dir).sessions}/2026/11/29/` +
@@ -130,7 +130,9 @@ const recordsInOrder = (harness: Harness) =>
         },
       }),
     ])
-    expect(Option.some(recorded)).toEqual(Arr.last(yield* eventsOf(harness)))
+    expect(Option.some(recorded)).toEqual(
+      Arr.last(Arr.dropRight(yield* eventsOf(harness), 1)),
+    )
     expect(readFileSync(`${stem}.task.md`, "utf8")).toBe(taskText)
     expect(readFileSync(`${stem}.handoff.md`, "utf8")).toBe(
       findingsReviewMessage,

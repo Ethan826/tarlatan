@@ -23,7 +23,8 @@ interface LogReaderVersion {
    * The log's format version as its header read at the open, decoded as an
    * integer: 0 for a log v0.1.0 wrote and no writer has stamped since, 1
    * for a log not yet raised, 2 for one a v0.2 event raised, 3 for one a
-   * task review raised, the format this release knows. The
+   * task review raised, 4 for one a recorded cost raised (a step's or task
+   * review's end batch), the format this release knows. The
    * reader stamps nothing. Each read decides on the version its own
    * snapshot reads, which another connection may have changed since the
    * open.
@@ -36,8 +37,8 @@ export interface LogReader extends LogReaderVersion {
   /**
    * Every event after `position`, in order, read in one deferred
    * transaction whose first statement reads the version and decides on it
-   * (review finding F6). At 0, 1, 2 or 3, each a format this release reads,
-   * the events are read.
+   * (review finding F6). At 0, 1, 2, 3 or 4, each a format this release
+   * reads, the events are read.
    * A newer log fails with `StoreVersionNewer` and one below 0 with
    * ProjectLogError (owner ruling P2), and no event is read.
    */
@@ -62,7 +63,7 @@ export interface LogReader extends LogReaderVersion {
  * Events read from a log, with the format version their snapshot's header read.
  */
 export interface VersionedEvents {
-  /** The header's `user_version` as the snapshot read it: 0, 1, 2 or 3. */
+  /** The header's `user_version` as the snapshot read it: 0, 1, 2, 3 or 4. */
   readonly version: number
   /** The events, in order. */
   readonly events: ReadonlyArray<LoggedEvent>

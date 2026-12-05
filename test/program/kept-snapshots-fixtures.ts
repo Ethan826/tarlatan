@@ -9,6 +9,7 @@ import {
   Finished,
   ReportRecorded,
   SnapshotKept,
+  StepCostRecorded,
 } from "../../src/domain/events.ts"
 import { type ProjectEvent } from "../../src/domain/project-event.ts"
 import { keptRefName } from "../../src/domain/kept-snapshots.ts"
@@ -45,16 +46,20 @@ export const commitOf = (harness: Harness, ref: string) =>
 
 /**
  * The last `count` events of the log, as the guards' names: `Finished`,
- * `ReportRecorded`, or `other`.
+ * `ReportRecorded`, `StepCostRecorded`, or `other`.
  */
 export const lastKinds = (events: ReadonlyArray<ProjectEvent>, count: number) =>
-  Arr.map(Arr.takeRight(events, count), (event) =>
-    Schema.is(Finished)(event)
-      ? "Finished"
-      : Schema.is(ReportRecorded)(event)
-        ? "ReportRecorded"
-        : "other",
-  )
+  Arr.map(Arr.takeRight(events, count), kindOf)
+
+/** One event as the guards' name, `other` for any kind they do not name. */
+const kindOf = (event: ProjectEvent) =>
+  Schema.is(Finished)(event)
+    ? "Finished"
+    : Schema.is(ReportRecorded)(event)
+      ? "ReportRecorded"
+      : Schema.is(StepCostRecorded)(event)
+        ? "StepCostRecorded"
+        : "other"
 
 /**
  * A point as a key: `open`, `start:<opId>` or `end:<opId>`, to compare points

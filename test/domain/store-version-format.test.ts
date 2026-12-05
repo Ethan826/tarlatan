@@ -1,4 +1,5 @@
-// The log format a batch needs: `formatNeeded` is 3 for the task review's
+// The log format a batch needs: `formatNeeded` is 4 for `StepCostRecorded`
+// (dogfood-20), 3 for the task review's
 // events, `TaskRulingAdded` and `TaskReviewChecked`, 2 for the members that
 // raise a log to 2 and 1 for the rest, `batchFormat` takes the highest, and
 // `raisedLogVersion` never lowers a log's version.
@@ -23,6 +24,7 @@ import {
   RulingAdded,
   SessionClosed,
   SnapshotKept,
+  StepCostRecorded,
   StepRetried,
   TaskReviewIntended,
   TaskReviewLaunched,
@@ -75,8 +77,8 @@ describe("formatNeeded", () => {
     "is 2 for exactly FindingsRecorded, RulingAdded without fromTaskRuling, " +
       "FindingOverruled, RoundsGranted, SnapshotKept, the eight retry and " +
       "back-up events and the two review rollout events, 3 for the three " +
-      "task review events, TaskRulingAdded and TaskReviewChecked, and 1 for " +
-      "the rest, over every fixture row",
+      "task review events, TaskRulingAdded and TaskReviewChecked, 4 for " +
+      "StepCostRecorded, and 1 for the rest, over every fixture row",
     () => {
       const isTaskReview = Schema.is(
         Schema.Union([
@@ -107,7 +109,13 @@ describe("formatNeeded", () => {
         ]),
       )
       const expectedFormat = (event: ProjectEvent) =>
-        isTaskReview(event) ? 3 : isNewFormat(event) ? 2 : 1
+        Schema.is(StepCostRecorded)(event)
+          ? 4
+          : isTaskReview(event)
+            ? 3
+            : isNewFormat(event)
+              ? 2
+              : 1
       expect(Arr.map(fixtureEvents, formatNeeded)).toEqual(
         Arr.map(fixtureEvents, expectedFormat),
       )
@@ -121,6 +129,11 @@ describe("formatNeeded", () => {
           Arr.filter(fixtureEvents, (event) => formatNeeded(event) === 3),
         ),
       ).toBe(5)
+      expect(
+        Arr.length(
+          Arr.filter(fixtureEvents, (event) => formatNeeded(event) === 4),
+        ),
+      ).toBe(1)
     },
   )
 

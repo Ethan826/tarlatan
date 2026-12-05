@@ -18,17 +18,21 @@ import {
   TaskReviewRecorded,
 } from "../domain/events.ts"
 import { type ProjectEvent } from "../domain/project-event.ts"
+import type { ShownCost } from "../domain/step-cost-totals.ts"
 import { maxBriefBytes } from "../domain/task-review.ts"
+import { costIndex, shownCost } from "./step-cost-totals.ts"
 import { type DecodedFindings, usable } from "./step-outcome.ts"
 
 /**
- * One task review as the log holds it: its intent, and its launch and record
- * when they were appended.
+ * One task review as the log holds it: its intent, its launch and record
+ * when they were appended, and its cost as `task status` shows it, the
+ * recorded one or `CostUnrecorded` (dogfood-20 owner ruling 7).
  */
 export interface TaskReviewEntry {
   readonly intended: TaskReviewIntended
   readonly launched: Option.Option<TaskReviewLaunched>
   readonly recorded: Option.Option<TaskReviewRecorded>
+  readonly cost: ShownCost
 }
 
 /**
@@ -99,13 +103,14 @@ export const withoutBrief = (
 
 /**
  * Every task review in `events`, in the order of their intents, each with its
- * launch and record if any.
+ * launch and record if any, and its cost.
  */
 export const taskReviewsIn = (
   events: ReadonlyArray<ProjectEvent>,
 ): ReadonlyArray<TaskReviewEntry> => {
   const launches = Arr.filter(events, Schema.is(TaskReviewLaunched))
   const records = Arr.filter(events, Schema.is(TaskReviewRecorded))
+  const costs = costIndex(events)
   const entryOf = (intended: TaskReviewIntended): TaskReviewEntry => ({
     intended,
     launched: Arr.findFirst(
@@ -116,6 +121,7 @@ export const taskReviewsIn = (
       records,
       (recorded) => recorded.opId === intended.opId,
     ),
+    cost: shownCost(costs, intended.opId),
   })
   return Arr.map(Arr.filter(events, Schema.is(TaskReviewIntended)), entryOf)
 }

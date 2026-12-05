@@ -80,6 +80,7 @@ const noThreadMissing = (harness: Harness) =>
       logBatch(
         "Finished",
         "ReportRecorded",
+        "StepCostRecorded",
         "FindingsRecorded",
         "ReviewRolloutMissing",
         "SnapshotKept",
@@ -106,6 +107,7 @@ const walkFailureMissing = (harness: Harness) =>
       logBatch(
         "Finished",
         "ReportRecorded",
+        "StepCostRecorded",
         "FindingsRecorded",
         "ReviewRolloutMissing",
         "SnapshotKept",
@@ -129,6 +131,7 @@ const readFailureMissing = (harness: Harness) =>
       logBatch(
         "Finished",
         "ReportRecorded",
+        "StepCostRecorded",
         "FindingsRecorded",
         "ReviewRolloutMissing",
         "SnapshotKept",

@@ -11,7 +11,12 @@ import {
   symlinkSync,
   writeFileSync,
 } from "node:fs"
-import { TaskReviewIntended } from "../../src/domain/events.ts"
+import {
+  StepCostRecorded,
+  TaskReviewIntended,
+  TaskReviewLaunched,
+  TaskReviewRecorded,
+} from "../../src/domain/events.ts"
 import { CodexHomeRefused } from "../../src/domain/codex-home.ts"
 import { ClientStartFailed } from "../../src/domain/process.ts"
 import { lineOf } from "../../src/features/session-line.ts"
@@ -34,7 +39,12 @@ const sessionUnchanged = (harness: Harness) =>
     const before = yield* eventsOf(harness)
     yield* reviewedTask(harness, codexReviewClean)
     const after = yield* eventsOf(harness)
-    expect(Arr.length(after)).toBe(Arr.length(before) + 3)
+    const added = Arr.drop(after, Arr.length(before))
+    expect(Arr.length(added)).toBe(4)
+    expect(Schema.is(TaskReviewIntended)(added[0])).toBe(true)
+    expect(Schema.is(TaskReviewLaunched)(added[1])).toBe(true)
+    expect(Schema.is(TaskReviewRecorded)(added[2])).toBe(true)
+    expect(Schema.is(StepCostRecorded)(added[3])).toBe(true)
     expect(foldSession(after).state).toEqual(foldSession(before).state)
     expect(lineOf(after)).toEqual(lineOf(before))
   })

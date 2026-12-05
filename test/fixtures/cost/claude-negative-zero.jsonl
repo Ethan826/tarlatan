@@ -1,0 +1,2 @@
+{"type":"system","subtype":"init"}
+{"type":"result","subtype":"success","total_cost_usd":-0,"modelUsage":{"claude-opus-5-5":{"inputTokens":-0.0,"outputTokens":-0,"costUSD":-1e-400}}}

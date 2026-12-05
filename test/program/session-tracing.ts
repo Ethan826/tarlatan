@@ -34,6 +34,12 @@ export interface Injections {
   ledgerAppendFails: Option.Option<(rows: ReadonlyArray<LedgerRow>) => boolean>
   publishFails: Option.Option<(path: string) => boolean>
   /**
+   * Replaces the bytes of every publication whose path it answers for, so the
+   * published file differs from what the client printed (dogfood-20: the cost
+   * is the published raw file's).
+   */
+  publishedBytes: Option.Option<(path: string) => Option.Option<Uint8Array>>
+  /**
    * Fails the first state-file read whose path matches (dogfood-9: a rollout
    * that cannot be read).
    */
@@ -51,6 +57,7 @@ export const noInjections = (): Injections => ({
   appendFails: Option.none(),
   ledgerAppendFails: Option.none(),
   publishFails: Option.none(),
+  publishedBytes: Option.none(),
   readFails: Option.none(),
   startFails: false,
   gitFails: Option.none(),
@@ -144,7 +151,8 @@ export const tracedFiles = (
 })
 
 /**
- * `publish` with an injected failure and a trace entry for each file published.
+ * `publish` with an injected failure, injected bytes, and a trace entry for
+ * each file published.
  */
 const tracedPublish =
   (
@@ -157,7 +165,11 @@ const tracedPublish =
       inject.publishFails = Option.none()
       return Effect.fail(new StateFileFailed({ path, reason: "injected" }))
     }
-    return Effect.tap(publish(path, bytes), () =>
+    const written = Option.getOrElse(
+      Option.flatMap(inject.publishedBytes, (replace) => replace(path)),
+      () => bytes,
+    )
+    return Effect.tap(publish(path, written), () =>
       Effect.sync(() => trace.push({ kind: "publish", items: [path] })),
     )
   }

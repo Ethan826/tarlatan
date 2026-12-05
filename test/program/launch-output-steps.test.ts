@@ -86,6 +86,26 @@ const followedReview = () =>
     }),
   )
 
+/**
+ * A quiet review whose client prints the three lines, the second not UTF-8
+ * (dogfood-20 owner ruling 8): stderr is its `Launching` line alone, and the
+ * published raw file keeps the line's bytes.
+ */
+const quietReview = () =>
+  withLayout((layout) =>
+    Effect.gen(function* () {
+      const env = wrappedClients(layout)
+      yield* openedSession(layout)
+      yield* quietStep(layout, ["implement", "--waive"])
+      const review = yield* quietStep(
+        layout,
+        ["review", "--waive", "--attest"],
+        { env },
+      )
+      rawKeepsBytes(review.rawPath)
+    }),
+  )
+
 const followedCorrect = () =>
   withLayout((layout) =>
     Effect.gen(function* () {
@@ -108,7 +128,9 @@ const followedCorrect = () =>
 
 /**
  * `task review` quiet, then with `--follow` between the task file and an
- * include: its `TaskReviewRecorded` alone on stdout each time.
+ * include: its `TaskReviewRecorded` alone on stdout each time. Both runs'
+ * reviewers print the three lines, so the quiet run is sent the line that is
+ * not UTF-8 too, and its raw file keeps it (dogfood-20 owner ruling 8).
  */
 const taskReviewOutput = () =>
   withLayout((layout) =>
@@ -117,9 +139,10 @@ const taskReviewOutput = () =>
       plantedCodexLogin(layout.state)
       yield* succeeded(layout, ["worktree", "create"])
       const words = ["task", "review", layout.taskFile]
-      const quiet = yield* cli(layout, words)
+      const quiet = yield* cli(layout, words, { env })
       const first = yield* printedTaskReview(quiet)
       expect(quiet.err).toEqual([launchingLine(first.opId)])
+      rawKeepsBytes(first.files.raw.path)
       const include = `${layout.root}/include.md`
       writeFileSync(include, "Context.\n")
       const followed = yield* cli(
@@ -142,6 +165,11 @@ describe("each launch's output (dogfood-19)", () => {
   it.effect(
     "review: quiet after a quiet implement, and with --follow",
     followedReview,
+    endToEndMillis,
+  )
+  it.effect(
+    "review: quiet over a line that is not UTF-8",
+    quietReview,
     endToEndMillis,
   )
   it.effect(

@@ -36,11 +36,12 @@ const oneFinding =
   '"a.txt", "summary": "Wrong."}]\n```\n'
 
 /**
- * Runs `words`, which hold `--follow`, with a client that prints the three
- * lines and then waits until the stderr sink has seen the first before it
- * exits; asserts the client did not time out. A launch that wrote the
- * lines only after the client's exit leaves it to time out, which it
- * records.
+ * Runs `words`, which hold `--follow`, with a client that prints the first
+ * of the three lines, waits until the stderr sink has seen it, and only then
+ * prints the other two and exits (dogfood-20 owner ruling 8); asserts the
+ * client did not time out. A launch that wrote the lines only after the
+ * client's exit, or after collecting several, leaves it to time out, which
+ * it records.
  */
 const whileRunning = (layout: Layout, words: ReadonlyArray<string>) =>
   Effect.gen(function* () {

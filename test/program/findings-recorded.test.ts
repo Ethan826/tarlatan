@@ -69,6 +69,9 @@ const expectEndsWith = (
   )
 }
 
+/** The tags batch F begins with, its step's cost included (dogfood-20). */
+const batchFStart = ["Finished", "ReportRecorded", "StepCostRecorded"]
+
 /** The `FindingsRecorded` events in the log. */
 const recordedFindings = (harness: Harness) =>
   Effect.map(eventsOf(harness), (events) =>
@@ -99,8 +102,7 @@ const changesRequestedRecorded = (harness: Harness) =>
     const events = yield* eventsOf(harness)
     expectEndsWith(
       events,
-      "Finished",
-      "ReportRecorded",
+      ...batchFStart,
       "FindingsRecorded",
       "ReviewRolloutRecorded",
       "SnapshotKept",
@@ -124,8 +126,7 @@ const successRecordsEmpty = (harness: Harness) =>
     const events = yield* eventsOf(harness)
     expectEndsWith(
       events,
-      "Finished",
-      "ReportRecorded",
+      ...batchFStart,
       "FindingsRecorded",
       "ReviewRolloutRecorded",
       "SnapshotKept",
@@ -148,8 +149,7 @@ const crashedRecordsNone = (harness: Harness) =>
     expect(recorded.outcome).toEqual(new Crashed({ signal: "SIGTERM" }))
     expectEndsWith(
       yield* eventsOf(harness),
-      "Finished",
-      "ReportRecorded",
+      ...batchFStart,
       "ReviewRolloutRecorded",
       "SnapshotKept",
     )
@@ -163,8 +163,7 @@ const unclassifiedRecordsNone = (harness: Harness) =>
     expect(recorded.outcome).toEqual(new Unclassified())
     expectEndsWith(
       yield* eventsOf(harness),
-      "Finished",
-      "ReportRecorded",
+      ...batchFStart,
       "ReviewRolloutRecorded",
       "SnapshotKept",
     )
@@ -178,8 +177,7 @@ const repeatedIdRecordsNone = (harness: Harness) =>
     expect(recorded.outcome).toEqual(new Unclassified())
     expectEndsWith(
       yield* eventsOf(harness),
-      "Finished",
-      "ReportRecorded",
+      ...batchFStart,
       "ReviewRolloutRecorded",
       "SnapshotKept",
     )
@@ -191,12 +189,7 @@ const implementRecordsNone = (harness: Harness) =>
     yield* opened(harness)
     const recorded = yield* implemented(harness, claudeSuccess)
     expect(recorded.outcome).toEqual(new Success())
-    expectEndsWith(
-      yield* eventsOf(harness),
-      "Finished",
-      "ReportRecorded",
-      "SnapshotKept",
-    )
+    expectEndsWith(yield* eventsOf(harness), ...batchFStart, "SnapshotKept")
     expect(yield* recordedFindings(harness)).toEqual([])
     expect(harness.gitCalls).toEqual([])
     expect(harness.keeperCalls).toMatchObject([

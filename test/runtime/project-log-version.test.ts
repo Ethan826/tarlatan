@@ -22,12 +22,12 @@ import {
   bound,
   released,
   adopted,
-  taskReviewIntended,
   withDir,
   eventsOf,
   logIn,
   openedOnce,
 } from "./project-log-fixtures.ts"
+import { stepCostRecorded } from "../domain/store-version-fixtures.ts"
 
 const newLogAtOne = (dir: string) =>
   Effect.gen(function* () {
@@ -58,7 +58,7 @@ const newerLogUntouched = (dir: string) =>
     yield* rollbackStoreAt(path, knownLogVersion + 1)
     const before = readFileSync(path)
     const refused = yield* Effect.flip(openedOnce(path, () => Effect.void))
-    expect(refused).toEqual(new StoreVersionNewer({ path, found: 4, known: 3 }))
+    expect(refused).toEqual(new StoreVersionNewer({ path, found: 5, known: 4 }))
     expect(readFileSync(path)).toEqual(before)
     expect(hasWalFiles(path)).toBe(false)
   })
@@ -78,17 +78,17 @@ const negativeLogUntouched = (dir: string) =>
     expect(hasWalFiles(path)).toBe(false)
   })
 
-// A current log's open commits nothing: the log is seeded at format 3
-// (the known version, dogfood-17) by appending `TaskReviewIntended`, and
+// A current log's open commits nothing: the log is seeded at format 4
+// (the known version, dogfood-20) by appending `StepCostRecorded`, and
 // another connection's `data_version` is the same before and after the
 // open. The control at the end shows the watch sees a commit: an
-// unconditional `user_version = 3` from another connection, the same
+// unconditional `user_version = 4` from another connection, the same
 // version, as a write on open without a condition would run, changes it.
 const currentLogCommitsNothing = (dir: string) =>
   Effect.gen(function* () {
     const path = logIn(dir)
     yield* openedOnce(path, (log) =>
-      log.append(at(0), [bound, taskReviewIntended]),
+      log.append(at(0), [bound, stepCostRecorded]),
     )
     expect(yield* versionOf(path)).toBe(knownLogVersion)
     const dataVersion = yield* dataVersionWatch(path)

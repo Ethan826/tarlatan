@@ -442,5 +442,25 @@
     "unsettled": [
       "op-9:F2"
     ]
+  },
+  {
+    "_tag": "StepCostRecorded",
+    "opId": "op-1",
+    "client": "claude",
+    "reported": {
+      "_tag": "ClaudeCost",
+      "results": 2,
+      "endedOnResult": false,
+      "dollars": 2.5,
+      "byModel": [
+        {
+          "model": "claude-opus-5-5",
+          "inputTokens": 88,
+          "cacheReadInputTokens": 3777553,
+          "outputTokens": 36029,
+          "costUSD": 2.5
+        }
+      ]
+    }
   }
 ]

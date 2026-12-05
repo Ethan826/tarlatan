@@ -97,6 +97,7 @@ const publishFailureMissing = (harness: Harness) =>
       logBatch(
         "Finished",
         "ReportRecorded",
+        "StepCostRecorded",
         "FindingsRecorded",
         "ReviewRolloutMissing",
         "SnapshotKept",

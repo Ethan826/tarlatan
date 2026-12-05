@@ -8,6 +8,31 @@ and behaviour.
 
 ## Unreleased
 
+Each step's cost, recorded per model (dogfood-20, slice B of the
+coordinator plumbing plan).
+
+- On-disk format: the project log's known format is now 4. A new event,
+  `StepCostRecorded`, needs format 4; no other event's format changes.
+  The end of a step (batch F) or of a task review appends it, so the
+  first step or task review that ends under this release raises a log at
+  1, 2 or 3 to 4 inside that append. v0.2.x, and any release that knows
+  only 3, then refuses the log as newer (`StoreVersionNewer`, found 4),
+  so it never misreads the new event. A target upgrades between
+  sessions and does not go back.
+- Behaviour: each step and task review records its cost as its client
+  reported it, read from the published raw file: Claude's last `result`
+  (`dollars` and the per-model `modelUsage`, with how many results there
+  were and whether the stream ended on the last), or Codex's
+  `turn.completed` token counts summed over the turns, under each
+  client's own field names. A missing or invalid field is left out and
+  never fails the step; a raw file that cannot be read is recorded as
+  `CostRawUnreadable`. The ledger's charges do not change.
+- CLI: a step launch's `AttemptRecorded` gains `cost`. `status`'s report
+  gains `costs`: the open session's attempts with their costs, and
+  totals by client that count attempts with no cost record apart.
+  `task status` shows each review's `cost`, in `--json` and on a `cost:`
+  line of its text. `TaskReviewRecorded` as printed does not change.
+
 The first slice of `tl task review` (dogfood-17): log format levels,
 `task review` and `task status`.
 
@@ -20,7 +45,10 @@ The first slice of `tl task review` (dogfood-17): log format levels,
   one. A v0.2 event never raises a log at 2. The log moves to 3 with
   the first task review, and v0.2.x then refuses it as newer
   (`StoreVersionNewer`, found 3), so it never misreads the new events.
-  Until then a log stays readable by v0.2.x.
+  Since dogfood-20 a step's end batch can raise a log straight to 4
+  (below), so with this release a log stays readable by v0.2.x only
+  until its first task review or its first step's end, whichever comes
+  first.
 - CLI: `task review <task file> [--include <file>]...`. Codex reviews
   the task file in the read-only environment `review` uses, on the
   supervisor worktree, with or without a session open, under the
@@ -154,8 +182,8 @@ brief.
   was recorded at, the HEAD the session opens on and the review's
   findings no ruling in force settles. It prints those as lines on
   stderr; stdout is `SessionOpened` alone, as before. Otherwise the batch
-  and the log's format are as before, so a target that does not use task
-  review stays readable by v0.2.x.
+  and the log's format are as before; task review alone no longer
+  decides it, since from dogfood-20 on a step's end raises the log to 4.
 - Configuration: an optional `taskReview: { client, required }`, where
   `client` is only `codex` and both keys are required; absent, the
   reviewer is Codex and no review is required. With `required`, `session

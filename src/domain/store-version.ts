@@ -4,8 +4,8 @@
 // SQLite's `PRAGMA user_version` header field
 // (sqlite.org/pragma.html#pragma_user_version). v0.1.0 never wrote the
 // field, so a store it wrote reads 0 and already has format 1. Each store
-// has its own known version: the ledger 1 and the project log 3
-// (dogfood-17). This module holds those versions, the pure decision from a
+// has its own known version: the ledger 1 and the project log 4
+// (dogfood-20). This module holds those versions, the pure decision from a
 // version read to what a store may do with it, the refusal of a store
 // stamped by a newer release, the format each log event needs, and the
 // version an append raises the log to. Runtime reads the pragma and
@@ -116,15 +116,16 @@ export const firstStoreVersion = 1
 export const knownLedgerVersion = 1
 
 /**
- * The project log's format version this release reads and writes: 3, the
- * format of the task review's events, which v0.2.x does not decode
- * (dogfood-17). A log at 1 or 2 is read as it is; an append raises it to
+ * The project log's format version this release reads and writes: 4, the
+ * format of the coordinator's events (`StepCostRecorded`, dogfood-20 owner
+ * ruling 1), which no earlier release decodes; 3 was the task review's
+ * (dogfood-17). A log at 1, 2 or 3 is read as it is; an append raises it to
  * the highest format its batch needs, in that append's transaction, and
  * only when that format is at least 2 and above the log's (see
  * {@link domain/log-format!formatNeeded} and {@link
  * domain/log-format!raisedLogVersion}).
  */
-export const knownLogVersion = 3
+export const knownLogVersion = 4
 
 /**
  * Decides what a store whose `user_version` reads `version` (an integer)

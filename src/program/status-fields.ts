@@ -4,7 +4,11 @@ import { Array as Arr, Effect, Option, Result } from "effect"
 import { Clients } from "../domain/clients.ts"
 import type { LedgerSnapshot } from "../domain/ledger.ts"
 import type { AwaitedReview } from "../domain/next.ts"
-import type { SessionFold } from "../domain/session-state.ts"
+import type {
+  SessionAttempt,
+  SessionFold,
+  SessionState,
+} from "../domain/session-state.ts"
 import { movedHead } from "../features/command-refusals.ts"
 import { correctionLimit } from "../features/correction-limit.ts"
 import { attemptsWithoutEndTree } from "../features/kept-refs.ts"
@@ -16,6 +20,10 @@ import { rateLimitedAt } from "../features/rate-limited.ts"
 import { lineReport } from "../features/session-line-report.ts"
 import { type SessionLine } from "../features/session-line-model.ts"
 import { incompleteOf, openSessionOf } from "../features/session-phases.ts"
+import {
+  type CostedAttempt,
+  sessionCosts,
+} from "../features/step-cost-totals.ts"
 import { rateLimitedReport } from "../format/back-up-command.ts"
 import { snapshotCoverage } from "../format/brief.ts"
 import { holdsFrom, type LogRead, pinReading } from "./command-start.ts"
@@ -114,7 +122,8 @@ export const lineFields = (reads: StatusReads) => {
 
 /**
  * The fields from the kept refs and the recorded files: the kept refs, the
- * attempts with no kept tree, and the integrity of each report and brief.
+ * attempts with no kept tree, the integrity of each report and brief, and
+ * the open session's costs (dogfood-20 owner ruling 6).
  */
 export const recordFields = (
   context: StatusContext,
@@ -141,6 +150,7 @@ export const recordFields = (
       briefs: yield* Effect.forEach(attemptsOf(fold.state), (attempt) =>
         briefIntegrityOf(digests, attempt),
       ),
+      costs: sessionCosts(openAttempts(fold.state), read.events),
     }
   })
 
@@ -169,3 +179,21 @@ export const reviewFields = (
       coverage: snapshotCoverage,
     }
   })
+
+/**
+ * The open session's attempts, in log order, with each one's role and
+ * client from its `Intended`; none with no session open, so an earlier
+ * session's attempt is counted nowhere.
+ */
+const openAttempts = (state: SessionState): ReadonlyArray<CostedAttempt> =>
+  Option.match(openSessionOf(state), {
+    onNone: () => [],
+    onSome: (session) => Arr.map(session.attempts, costedAttempt),
+  })
+
+/** An attempt's op, role and client. */
+const costedAttempt = (attempt: SessionAttempt): CostedAttempt => ({
+  opId: attempt.intent.opId,
+  role: attempt.intent.step.role,
+  client: attempt.intent.client,
+})

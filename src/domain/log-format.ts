@@ -8,11 +8,14 @@ import type { RulingAdded } from "./session-review-events.ts"
 import type { SessionClosed } from "./session-events.ts"
 
 /**
- * A log format an event can need: 1 (v0.1), 2 (v0.2) or 3 (the task review,
- * dogfood-17).
+ * A log format an event can need: 1 (v0.1), 2 (v0.2), 3 (the task review,
+ * dogfood-17) or 4 (the coordinator's events, dogfood-20).
  */
 export type LogFormat =
-  typeof v01Format | typeof v02Format | typeof taskReviewFormat
+  | typeof v01Format
+  | typeof v02Format
+  | typeof taskReviewFormat
+  | typeof coordinatorFormat
 
 /** The log format v0.1.1 decodes. */
 export const v01Format = 1
@@ -27,6 +30,13 @@ export const v02Format = 2
 export const taskReviewFormat = 3
 
 /**
+ * The log format of the coordinator's events (v0.3.0), which no earlier
+ * release decodes: in this slice `StepCostRecorded` alone (dogfood-20 owner
+ * ruling 1).
+ */
+export const coordinatorFormat = 4
+
+/**
  * The lowest project log format that holds `event` (design "The log";
  * dogfood-17 owner ruling 1): 2 exactly for the events v0.1.1 does not
  * decode, which are `FindingsRecorded`, a `RulingAdded` without
@@ -39,10 +49,11 @@ export const taskReviewFormat = 3
  * dogfood-8, dogfood-8b, dogfood-9); 3 for the task review's three events,
  * which v0.2.x does not decode (`TaskReviewIntended`, `TaskReviewLaunched`,
  * `TaskReviewRecorded`), for `TaskRulingAdded`, `TaskReviewChecked` and a
- * `RulingAdded` carrying `fromTaskRuling` (dogfood-18 owner ruling 4); 1 for
- * every other event. The match names every event tag, so a new event fails to
- * compile until it is classified here; a new value of a closed vocabulary
- * inside an older event needs its own case, as the close kind has.
+ * `RulingAdded` carrying `fromTaskRuling` (dogfood-18 owner ruling 4); 4 for
+ * `StepCostRecorded` (dogfood-20 owner ruling 1); 1 for every other event.
+ * The match names every event tag, so a new event fails to compile until it
+ * is classified here; a new value of a closed vocabulary inside an older
+ * event needs its own case, as the close kind has.
  */
 export const formatNeeded = (event: ProjectEvent): LogFormat =>
   Match.valueTags(event, {
@@ -50,6 +61,7 @@ export const formatNeeded = (event: ProjectEvent): LogFormat =>
     ...formatOneSessionEvents,
     ...formatTwoEvents,
     ...formatThreeEvents,
+    ...formatFourEvents,
   })
 
 /**
@@ -124,6 +136,14 @@ const formatThreeEvents = {
   TaskReviewRecorded: formatThree,
   TaskRulingAdded: formatThree,
   TaskReviewChecked: formatThree,
+}
+
+/** An event no release before v0.3.0 decodes: format 4. */
+const formatFour = (): LogFormat => coordinatorFormat
+
+/** The coordinator's events, which no release before v0.3.0 decodes (4). */
+const formatFourEvents = {
+  StepCostRecorded: formatFour,
 }
 
 /**

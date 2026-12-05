@@ -7,6 +7,7 @@ import type { StepOutcome } from "../domain/outcomes.ts"
 import { ReportRecorded } from "../domain/session-events.ts"
 import type { OpenSession } from "../domain/session-state.ts"
 import type { Sha256 } from "../domain/session.ts"
+import type { StepCostRecorded } from "../domain/step-cost.ts"
 import type { DecodedAttempt } from "../features/step-outcome.ts"
 import type { LaunchPlan } from "./launch-plan.ts"
 import type { AttemptFiles } from "./attempt-files.ts"
@@ -25,16 +26,21 @@ export interface Attempt {
   readonly digests: Digests
 }
 
-/** What batch F adds to the files: the outcome, its decoding and tail. */
+/**
+ * What batch F adds to the files: the outcome, its decoding, the cost read
+ * from the published raw file, and the tail.
+ */
 export interface Closed {
   readonly outcome: StepOutcome
   readonly decoded: DecodedAttempt
   readonly endedAt: number
+  readonly cost: StepCostRecorded
   readonly tail: ReadonlyArray<ProjectEvent>
 }
 
 /**
- * Batch F: `Finished` with its `ReportRecorded`, the plan's extras, then
+ * Batch F: `Finished` with its `ReportRecorded`, the step's
+ * `StepCostRecorded` (dogfood-20 owner ruling 4), the plan's extras, then
  * the events of the step after the exit and the end tree's `SnapshotKept`.
  */
 export const batchF = <E>(
@@ -63,5 +69,5 @@ export const batchF = <E>(
     outcome: closed.outcome,
     decoded: closed.decoded,
   })
-  return [finished, report, ...extras, ...closed.tail]
+  return [finished, report, closed.cost, ...extras, ...closed.tail]
 }

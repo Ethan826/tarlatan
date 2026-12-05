@@ -10,8 +10,9 @@
 // record, dogfood-9; the clock and the end tree are taken first, so a slow
 // walk or copy never moves the recorded end or the ledger's charge, and a
 // worktree edit made while it runs never reaches the end tree, finding
-// D9-REVIEW-18), classify the outcome in Features, and append batch F,
-// `Finished` with its `ReportRecorded`,
+// D9-REVIEW-18), classify the outcome in Features, read the step's cost
+// back from the published raw file (dogfood-20), and append batch F,
+// `Finished` with its `ReportRecorded` and `StepCostRecorded`,
 // then the plan's `finishedExtras` (a usable review's
 // `FindingsRecorded`), then the events of the step after the exit (a
 // review's `ReviewRolloutRecorded` or `ReviewRolloutMissing`), then
@@ -38,6 +39,7 @@ import type { LaunchPlan } from "./launch-plan.ts"
 import { type Attempt, batchF } from "./attempt-batch-f.ts"
 import { type AttemptFiles, attemptFiles } from "./attempt-files.ts"
 import type { SessionContext } from "./session-context.ts"
+import { recordedCost } from "./step-cost.ts"
 
 /** What steps 5 to 7 run with, from the earlier steps. */
 export interface LaunchState {
@@ -76,8 +78,9 @@ interface ClientRun {
 }
 
 /**
- * Steps 5 to 7; once batch F is written, returns the classified outcome
- * and the published raw and handoff files, the paths its `ReportRecorded`
+ * Steps 5 to 7; once batch F is written, returns the classified outcome,
+ * the cost its `StepCostRecorded` reports (dogfood-20 owner ruling 5) and
+ * the published raw and handoff files, the paths its `ReportRecorded`
  * names (dogfood-19 owner ruling 4).
  */
 export const runClient = <E>(
@@ -93,14 +96,14 @@ export const runClient = <E>(
     )
     const run = yield* launchAndShow(context, plan, state, files)
     const published = yield* publishAttempt(context, plan, state, files, run)
-    const outcome = yield* finishAttempt(context, plan, state, {
+    const finished = yield* finishAttempt(context, plan, state, {
       files,
       lines: run.lines,
       exit: run.exit,
       position: run.position,
       published,
     })
-    return { outcome, rawPath: files.raw, handoffPath: files.handoff }
+    return { ...finished, rawPath: files.raw, handoffPath: files.handoff }
   })
 
 /**
@@ -186,14 +189,28 @@ const finishAttempt = <E>(
     })
     const decoded = plan.decode(closing.lines, closing.published.handoffText)
     const outcome = classifyAttempt(plan.role, closing.exit, decoded)
+    const cost = yield* stepCost(context, state.intent, closing.files)
     const events = batchF(plan, closedAttempt(state, closing), {
       outcome,
       decoded,
       endedAt,
+      cost,
       tail: [...afterExit, ...Option.toArray(endKept)],
     })
     yield* context.capabilities.log.append(closing.position, events)
-    return outcome
+    return { outcome, cost: cost.reported }
+  })
+
+/** The attempt's cost, read back from its published raw file (ruling 3). */
+const stepCost = (
+  context: SessionContext,
+  intent: Intended,
+  files: AttemptFiles,
+) =>
+  recordedCost(context.capabilities.stateFiles, {
+    opId: intent.opId,
+    client: intent.client,
+    rawPath: files.raw,
   })
 
 /** What batch F reads of the attempt that `closing` closes. */

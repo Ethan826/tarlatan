@@ -124,6 +124,7 @@ const incompleteShown = (
       leaderStartedAt: launched.leaderStartedAt,
     })),
     files,
+    cost: entry.cost,
   })
 }
 
@@ -144,6 +145,7 @@ const doneShown = (
     findings: Option.map(recorded.findings, (findings) => Arr.length(findings)),
     rollout: recorded.rollout,
     files,
+    cost: entry.cost,
   })
 }
 

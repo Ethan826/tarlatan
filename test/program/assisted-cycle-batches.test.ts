@@ -25,7 +25,7 @@ const expectedBatches = [
   ["SessionOpened", "SnapshotKept", "Approved"],
   ["Intended", "BriefRecorded", "SnapshotKept"],
   ["Launched"],
-  ["Finished", "ReportRecorded", "SnapshotKept"],
+  ["Finished", "ReportRecorded", "StepCostRecorded", "SnapshotKept"],
   ["HoldCreated"],
   ["Waived"],
   [
@@ -39,6 +39,7 @@ const expectedBatches = [
   [
     "Finished",
     "ReportRecorded",
+    "StepCostRecorded",
     "FindingsRecorded",
     "ReviewRolloutRecorded",
     "SnapshotKept",
@@ -51,7 +52,7 @@ const expectedBatches = [
     "SnapshotKept",
   ],
   ["Launched"],
-  ["Finished", "ReportRecorded", "SnapshotKept"],
+  ["Finished", "ReportRecorded", "StepCostRecorded", "SnapshotKept"],
   ["HoldCreated"],
   ["Waived"],
   [
@@ -65,6 +66,7 @@ const expectedBatches = [
   [
     "Finished",
     "ReportRecorded",
+    "StepCostRecorded",
     "FindingsRecorded",
     "ReviewRolloutRecorded",
     "SnapshotKept",

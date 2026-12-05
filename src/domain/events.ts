@@ -9,7 +9,8 @@
 // review's records), retry-events.ts (snapshots, retry and back-up),
 // task-review-events.ts (the task review's, dogfood-17) and
 // task-ruling-events.ts (task rulings and `session open`'s task-review
-// check, dogfood-18) and the union of them in project-event.ts; this
+// check, dogfood-18), step-cost.ts (a step's cost, dogfood-20) and the
+// union of them in project-event.ts; this
 // module holds the positions, errors and the log capability, and
 // re-exports every member so importers see one module.
 import { Schema } from "effect"
@@ -112,6 +113,16 @@ export {
   TaskReviewFiles,
   TaskReviewRecorded,
 } from "./task-review-events.ts"
+
+/** A step's or task review's cost; see step-cost.ts. */
+export {
+  ClaudeCost,
+  CodexCost,
+  NoCostReported,
+  CostRawUnreadable,
+  ReportedCost,
+  StepCostRecorded,
+} from "./step-cost.ts"
 
 /**
  * A position in a project log: the number of events written so far. An

@@ -65,7 +65,7 @@ export const connectionOf = (db: Database): TxConnection<ProjectLogError> => ({
 /**
  * The log's version step inside the append's transaction, on the version
  * `read` there (dogfood-17 owner ruling 1): a log at 0 (only after a raw
- * reset), 1, 2 or {@link knownLogVersion} is raised to the highest format
+ * reset), 1, 2, 3 or {@link knownLogVersion} is raised to the highest format
  * its batch needs ({@link batchFormat}) when that is at least 2 and above
  * the version read, and is left as it is otherwise, so no append lowers
  * it; a newer or negative one fails the append with

@@ -28,6 +28,8 @@ import {
   type TaskStatusStateMissing,
 } from "../domain/task-status.ts"
 import type { TaskRulingShown } from "../domain/task-rulings.ts"
+import type { ShownCost } from "../domain/step-cost-totals.ts"
+import { costText } from "./cost-text.ts"
 
 /**
  * `task status`'s report as JSON: {@link TaskStatusOutcome} through its JSON
@@ -47,9 +49,10 @@ const indent = "  "
  * ruling's settles line, whose ids are printable JSON strings. The path and
  * what is there now; then each digest, the current one first, with the
  * other paths of the same bytes, and each review with its outcome, whether
- * it is usable, its findings count, its rollout and each file with
- * `intact` or `changed or missing`; an incomplete review with its process
- * group and start time, or that no launch was recorded; then the path's
+ * it is usable, its findings count, its rollout, its cost (dogfood-20 owner
+ * ruling 7) and each file with `intact` or `changed or missing`; an
+ * incomplete review with its process group and start time, or that no launch
+ * was recorded, and its cost, `unrecorded`; then the path's
  * task rulings in id order, or `rulings: none` (dogfood-18 owner ruling 11).
  */
 export const renderTaskStatus = (outcome: TaskStatusOutcome): string =>
@@ -152,16 +155,21 @@ const reviewLines = (review: TaskReviewShown): ReadonlyArray<string> =>
     TaskReviewIncomplete: incompleteLines,
   })
 
-/** A recorded review: its outcome line, its rollout and its files. */
+/** A recorded review: its outcome line, its rollout, its cost and files. */
 const doneLines = (done: TaskReviewDone): ReadonlyArray<string> => [
   doneLine(done),
   `${indent}${indent}rollout: ${rolloutText(done.rollout)}`,
+  costLine(done.cost),
   ...Arr.map(done.files, fileLine),
 ]
 
+/** A review's cost line (dogfood-20 owner ruling 7). */
+const costLine = (cost: ShownCost): string =>
+  `${indent}${indent}cost: ${costText(cost)}`
+
 /**
  * An incomplete review: its group and start time, or that no launch was
- * recorded, and its files.
+ * recorded, its cost, which is `unrecorded`, and its files.
  */
 const incompleteLines = (
   incomplete: TaskReviewIncomplete,
@@ -173,6 +181,7 @@ const incompleteLines = (
     ),
     () => "launch not recorded",
   )} ${reviewedText(incomplete.headRevision, incomplete.worktree)}`,
+  costLine(incomplete.cost),
   ...Arr.map(incomplete.files, fileLine),
 ]
 

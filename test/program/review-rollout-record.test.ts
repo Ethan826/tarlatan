@@ -59,6 +59,7 @@ const recordsTheRollout = (harness: Harness) =>
       logBatch(
         "Finished",
         "ReportRecorded",
+        "StepCostRecorded",
         "FindingsRecorded",
         "ReviewRolloutRecorded",
         "SnapshotKept",

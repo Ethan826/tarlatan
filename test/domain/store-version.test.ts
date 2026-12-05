@@ -1,7 +1,7 @@
 // The store format version decision (dogfood-5, owner rulings P2 and
 // P3; v0.2.0, dogfood-6): total over every 32-bit `user_version`, decided
-// per store against its own known version (the ledger 1, the log 3 since
-// dogfood-17), and no outcome lowers a version, since only a store that
+// per store against its own known version (the ledger 1, the log 4 since
+// dogfood-20), and no outcome lowers a version, since only a store that
 // read 0 is stamped. The format each event needs is checked over every row
 // of the golden encoding fixture; v0.2.x's decision (known version 2)
 // refuses a log a task review raised.
@@ -49,9 +49,9 @@ describe("decideStoreVersion", () => {
   )
 
   it(
-    "knows log format version 3 since the first task review " + "(dogfood-17)",
+    "knows log format version 4 since the first step cost " + "(dogfood-20)",
     () => {
-      expect(knownLogVersion).toBe(3)
+      expect(knownLogVersion).toBe(4)
     },
   )
 
@@ -81,13 +81,16 @@ describe("decideStoreVersion", () => {
   })
 
   it(
-    "decides 2 as older readable and 3 as current for the log since " +
-      "dogfood-17",
+    "decides 2 and 3 as older readable and 4 as current for the log since " +
+      "dogfood-20",
     () => {
       expect(decideStoreVersion(2, knownLogVersion)).toEqual(
         new StoreOlderReadable({ found: 2 }),
       )
-      expect(decideStoreVersion(3, knownLogVersion)).toEqual(new StoreCurrent())
+      expect(decideStoreVersion(3, knownLogVersion)).toEqual(
+        new StoreOlderReadable({ found: 3 }),
+      )
+      expect(decideStoreVersion(4, knownLogVersion)).toEqual(new StoreCurrent())
     },
   )
 
@@ -107,9 +110,9 @@ describe("decideStoreVersion", () => {
     )
   })
 
-  it("decides 4 as newer for the log since dogfood-17", () => {
-    expect(decideStoreVersion(4, knownLogVersion)).toEqual(
-      new StoreNewer({ found: 4 }),
+  it("decides 5 as newer for the log since dogfood-20", () => {
+    expect(decideStoreVersion(5, knownLogVersion)).toEqual(
+      new StoreNewer({ found: 5 }),
     )
   })
 

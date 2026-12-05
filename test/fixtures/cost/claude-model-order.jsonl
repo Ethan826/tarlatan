@@ -1,0 +1,1 @@
+{"type":"result","subtype":"success","modelUsage":{"Opus":{"outputTokens":10},"2":{"outputTokens":20},"1":{"outputTokens":30}},"total_cost_usd":0.5}

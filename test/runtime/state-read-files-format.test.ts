@@ -59,7 +59,7 @@ const undecodableStampedRaw = (
 
 /**
  * Review findings F2 and F6: readers opened on stores at 1, then another
- * connection stamps the log 4 and the ledger 2, each newer than its known
+ * connection stamps the log 5 and the ledger 2, each newer than its known
  * version, and gives each a row that would not decode. A read that took
  * its rows before deciding on its own snapshot's version would fail with
  * a decode error; each read fails with `StoreVersionNewer` instead.
@@ -78,7 +78,7 @@ const stampedAfterOpenRefused = (dir: string) =>
     yield* undecodableStampedRaw(dir, knownLogVersion + 1, 2)
     expect([log.version, ledger.version]).toEqual([1, 1])
     expect(yield* Effect.flip(log.readFrom(LogPosition.make(0)))).toEqual(
-      new StoreVersionNewer({ path: logAt(dir), found: 4, known: 3 }),
+      new StoreVersionNewer({ path: logAt(dir), found: 5, known: 4 }),
     )
     expect(yield* Effect.flip(ledger.read)).toEqual(
       new StoreVersionNewer({ path: ledgerAt(dir), found: 2, known: 1 }),

@@ -5,6 +5,7 @@ import { Schema } from "effect"
 import { OpId, Revision } from "./ids.ts"
 import { StepOutcome } from "./outcomes.ts"
 import { Sha256 } from "./session.ts"
+import { ShownCost } from "./step-cost-totals.ts"
 import { ReviewedWorktree, TaskReviewRollout } from "./task-review-events.ts"
 import { TaskRulingShown } from "./task-rulings.ts"
 
@@ -30,7 +31,9 @@ export type FileIntegrity = typeof FileIntegrity.Type
  * (none when it recorded no findings), its rollout record, and each of its
  * files with its integrity: the task copy, each include copy, the brief, the
  * raw output, the handoff, the final message when Codex wrote one, and the
- * rollout copy when one was recorded.
+ * rollout copy when one was recorded. Last, its `cost`: the review's
+ * recorded `StepCostRecorded` value, or `CostUnrecorded` for a review
+ * recorded before this release (dogfood-20 owner ruling 7).
  */
 export class TaskReviewDone extends Schema.TaggedClass<TaskReviewDone>()(
   "TaskReviewDone",
@@ -44,6 +47,7 @@ export class TaskReviewDone extends Schema.TaggedClass<TaskReviewDone>()(
     findings: Schema.Option(Schema.Int),
     rollout: TaskReviewRollout,
     files: Schema.Array(FileIntegrity),
+    cost: ShownCost,
   },
 ) {}
 
@@ -91,7 +95,9 @@ const taskReviewIncompleteClass = Schema.TaggedClass<TaskReviewIncomplete>()
  * process group when the launch was recorded, none otherwise, since the
  * reviewer is started before its launch is recorded; `headRevision` and
  * `worktree` are what its intent recorded of the worktree; `files` are the
- * copies and the brief published before the intent.
+ * copies and the brief published before the intent. Its `cost` is
+ * `CostUnrecorded`, since a cost is recorded only with the review's record
+ * (dogfood-20 owner ruling 7).
  */
 export class TaskReviewIncomplete extends taskReviewIncompleteClass(
   "TaskReviewIncomplete",
@@ -102,6 +108,7 @@ export class TaskReviewIncomplete extends taskReviewIncompleteClass(
     worktree: ReviewedWorktree,
     group: Schema.Option(TaskReviewGroup),
     files: Schema.Array(FileIntegrity),
+    cost: ShownCost,
   },
 ) {}
 

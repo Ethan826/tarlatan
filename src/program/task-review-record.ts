@@ -6,7 +6,8 @@
 // private state-file writer once the leader exited (correction 3, F4), the
 // outcome classified as a reviewer's, the findings draft published when
 // the record carries findings, the rollout found as `review` finds it,
-// and `TaskReviewRecorded`. Every file is flat in the state directory,
+// and `TaskReviewRecorded` with the review's `StepCostRecorded` after it in
+// the same append (dogfood-20). Every file is flat in the state directory,
 // named `task-review.<opId>.<kind>` (design review M1).
 import { Array as Arr, Effect, Option, Result, Stream } from "effect"
 import {
@@ -16,6 +17,7 @@ import {
   RolloutRecorded,
   TaskReviewRecorded,
 } from "../domain/events.ts"
+import { Clients } from "../domain/clients.ts"
 import type { Findings } from "../domain/findings.ts"
 import { Roles } from "../domain/roles.ts"
 import { classifyAttempt } from "../features/step-outcome.ts"
@@ -28,6 +30,7 @@ import { codexDecoded, utf8Bytes } from "./client-output.ts"
 import { findingsOfMessage } from "./review-findings.ts"
 import { type FoundRollout, foundRollout } from "./review-rollout.ts"
 import type { SessionCapabilities, SessionSettings } from "./session-context.ts"
+import { recordedCost } from "./step-cost.ts"
 import type { TaskReviewFiles } from "./task-review-files.ts"
 
 /**
@@ -60,7 +63,9 @@ export interface RecordInput {
  * staging file, so the record always names and hashes all three;
  * correction 3, findings F4 and F5), classifies the outcome as a
  * reviewer's, publishes the draft when the record carries findings, finds
- * the rollout, and appends and returns `TaskReviewRecorded`.
+ * the rollout, reads the review's cost back from the published raw file,
+ * and appends `TaskReviewRecorded` with its `StepCostRecorded` right after
+ * it, then returns `TaskReviewRecorded`, which is printed unchanged.
  */
 export const recordedTaskReview = (
   context: TaskReviewRecordContext,
@@ -85,8 +90,24 @@ export const recordedTaskReview = (
         draft,
       },
     })
-    yield* context.capabilities.log.append(input.position, [recorded])
+    const cost = yield* taskReviewCost(context, files)
+    yield* context.capabilities.log.append(input.position, [recorded, cost])
     return recorded
+  })
+
+/**
+ * The review's cost, read back from its published raw file, never from the
+ * lines shown; appended right after `TaskReviewRecorded` (dogfood-20 owner
+ * rulings 3 and 4). The reviewer is always Codex.
+ */
+const taskReviewCost = (
+  context: TaskReviewRecordContext,
+  files: TaskReviewFiles,
+) =>
+  recordedCost(context.capabilities.stateFiles, {
+    opId: files.opId,
+    client: Clients.Codex,
+    rawPath: files.raw,
   })
 
 /** The reviewer's output lines, each shown, and its exit once it ends. */

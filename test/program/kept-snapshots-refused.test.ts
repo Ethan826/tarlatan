@@ -163,7 +163,11 @@ const refusedAtEnd = (harness: Harness) =>
     const recorded = yield* implemented(harness, leavesNestedRepository)
     expect(recorded.outcome).toEqual(new Success())
     const events = yield* eventsOf(harness)
-    expect(lastKinds(events, 2)).toEqual(["Finished", "ReportRecorded"])
+    expect(lastKinds(events, 3)).toEqual([
+      "Finished",
+      "ReportRecorded",
+      "StepCostRecorded",
+    ])
     expect(
       Arr.map(yield* keptOf(harness), (event) => pointKey(event.point)),
     ).toEqual(["open", `start:${recorded.opId}`])

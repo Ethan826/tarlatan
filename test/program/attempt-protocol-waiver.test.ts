@@ -48,7 +48,12 @@ const freshWaive = (harness: Harness) =>
       logBatch("Launched"),
       published("raw.jsonl"),
       published("handoff.md"),
-      logBatch("Finished", "ReportRecorded", "SnapshotKept"),
+      logBatch(
+        "Finished",
+        "ReportRecorded",
+        "StepCostRecorded",
+        "SnapshotKept",
+      ),
       ledgerRows("Charged"),
     ])
     const [waived] = yield* waivedOf(harness)

@@ -48,6 +48,10 @@ export const rawExec = (path: string, sql: string) =>
     })
   })
 
+/** The rows `sql` selects, read on a raw connection to the store. */
+export const rawAll = (path: string, sql: string) =>
+  Effect.sync((): unknown => withRaw(path, (db) => db.query(sql).all()))
+
 /**
  * A rollback-journal store at `path` (no `-wal`, no `-shm`) at `version`,
  * holding one table that is not tarlatan's and none of tarlatan's tables.

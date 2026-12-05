@@ -1,0 +1,1 @@
+{"type":"result","subtype":"success","modelUsage":{"claude-opus-5-5":{"inputTokens":3,"cacheReadInputTokens":40,"cacheCreationInputTokens":50,"thinkingTokens":2,"costUSD":0.5,"outputTokens":"7"}},"total_cost_usd":0.5}

@@ -11,6 +11,7 @@ import { BackUpTarget } from "../domain/session-commands.ts"
 import { RateLimitedReport } from "../domain/rate-limited-attempt.ts"
 import { HeldRestore, SessionState } from "../domain/session-state.ts"
 import { ArmedWaivers, LineReport } from "../domain/session-line.ts"
+import { SessionCosts } from "../domain/step-cost-totals.ts"
 import { HeadMoved } from "../features/command-refusals.ts"
 import { type SessionLine } from "../features/session-line-model.ts"
 import { ReviewProfileStatus, ReviewRolloutStatus } from "./status-review.ts"
@@ -119,6 +120,16 @@ const recordFields = {
   briefs: Schema.Array(BriefIntegrity),
 }
 
+/** The report's field about what the open session's steps cost. */
+const costFields = {
+  /**
+   * The open session's costs (dogfood-20 owner ruling 6): each attempt in
+   * log order with its recorded cost or `CostUnrecorded`, and the totals
+   * by client; no attempts and zero totals with no session open.
+   */
+  costs: SessionCosts,
+}
+
 /** The report's fields about the review and the standing statements. */
 const reviewFields = {
   /**
@@ -154,6 +165,7 @@ export const StatusReport = Schema.Struct({
   ...lineFields,
   ...followFields,
   ...recordFields,
+  ...costFields,
   ...reviewFields,
 })
 /** A status report; see {@link StatusReport}. */

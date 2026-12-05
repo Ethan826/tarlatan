@@ -40,6 +40,7 @@ import { GrantId, OpId } from "../domain/ids.ts"
 import { StepOutcome } from "../domain/outcomes.ts"
 import type { Hold } from "../domain/holds.ts"
 import type { OpenSession, SessionFold } from "../domain/session-state.ts"
+import { ReportedCost } from "../domain/step-cost.ts"
 import type {
   CommandChecks,
   SnapshotCheck,
@@ -71,7 +72,8 @@ import { type AttemptStop } from "./attempt-stops.ts"
  * The attempt ran to batch F and the settle step after it: Program's
  * result, which the CLI prints, never a log event. `rawPath` and
  * `handoffPath` are the published files the attempt's `ReportRecorded`
- * names (dogfood-19 owner ruling 4).
+ * names (dogfood-19 owner ruling 4). `cost` is the `reported` value of the
+ * attempt's own `StepCostRecorded` (dogfood-20 owner ruling 5).
  */
 export class AttemptRecorded extends Schema.TaggedClass<AttemptRecorded>()(
   "AttemptRecorded",
@@ -81,6 +83,7 @@ export class AttemptRecorded extends Schema.TaggedClass<AttemptRecorded>()(
     outcome: StepOutcome,
     rawPath: Schema.String,
     handoffPath: Schema.String,
+    cost: ReportedCost,
   },
 ) {}
 

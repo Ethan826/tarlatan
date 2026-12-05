@@ -41,6 +41,7 @@ import {
   SessionOpened,
   StepEndedByOwner,
 } from "./session-events.ts"
+import { StepCostRecorded } from "./step-cost.ts"
 import { CommitRecorded, Finished, Intended, Launched } from "./step-events.ts"
 import {
   TaskReviewIntended,
@@ -143,7 +144,13 @@ const taskEvents = [
 ] as const
 
 /**
- * Any project log event: the members of the four groups above, in the
+ * The coordinator's events (v0.3.0): a step's or task review's cost
+ * (dogfood-20).
+ */
+const coordinatorEvents = [StepCostRecorded] as const
+
+/**
+ * Any project log event: the members of the five groups above, in the
  * order the log's format grew.
  */
 export const ProjectEvent = Schema.Union([
@@ -151,6 +158,7 @@ export const ProjectEvent = Schema.Union([
   ...sessionEvents,
   ...reviewAndRetryEvents,
   ...taskEvents,
+  ...coordinatorEvents,
 ])
 /** Any project log event; see {@link ProjectEvent}. */
 export type ProjectEvent = typeof ProjectEvent.Type
