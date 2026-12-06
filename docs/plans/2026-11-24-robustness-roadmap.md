@@ -603,7 +603,7 @@ with the agent-administered `tl` theme and the MCP facade.
 
 ## Carried from dogfood-22 (owner, 2026-12-06)
 
-To dogfood-23's task (slice E). Review 5 F1 (overruled under the
+To dogfood-23's task (client selection's slice 1; owner, 2026-12-06). Review 5 F1 (overruled under the
 standing rule): the session model's coverage flags for review and
 restore (`test/features/session-model-tree-launch.ts`,
 `session-model-tree-restore.ts`) count an unusable review or an unknown

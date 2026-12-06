@@ -20,6 +20,11 @@ events (Domain); `tl check` is a Program flow modeled on `task review`,
 running each command through Runtime's existing `runTestGroup`; the
 accepted set replaces `onReviewedTree` in `command-rules-review.ts`.
 
+**Renumbered (owner, 2026-12-06):** client selection
+(`2026-12-06-client-selection-plan.md`) runs first as dogfood-23 and
+-24, so slices E, F and G below run as dogfood-25, -26 and -27, and
+dogfood-22's carried findings move to client selection's slice 1.
+
 **Spec:** [the design](2026-12-05-shared-session-record-design.md),
 approved by the owner on 2026-12-05 with its builder check and
 adversarial review folded in; open items C6 and C9 settled after
