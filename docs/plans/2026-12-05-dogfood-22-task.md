@@ -189,8 +189,8 @@ or `Adopted` (`src/features/holds.ts`), which stay unused.
    undecodable. A non-zero exit or undecodable output fails the command
    with `ChangedPathsUnread`, nothing appended. Git's letters stay in
    that decoder.
-8. **Implement and back-up take a snapshot** (coordinator's call, for
-   the owner's confirmation: visible). `implement`'s plan takes the
+8. **Implement and back-up take a snapshot** (coordinator's call,
+   visible, confirmed by the owner on 2026-12-05). `implement`'s plan takes the
    step-2 snapshot through `takeSnapshot`, its facts presume one on the
    current tree, and `keptStart` keeps that tree, as for review and
    correct. A start tree the raw checks refuse is now refused by
@@ -212,8 +212,8 @@ or `Adopted` (`src/features/holds.ts`), which stay unused.
    is a usage error, exit 2. `ChangeNote` (Domain) is 1 to 500 code
    points with at least one that is not whitespace and none of U+0000 to
    U+001F (tab, line feed, carriage return and NUL among them), U+007F,
-   U+0085, U+2028 or U+2029, kept as given (coordinator's call, for the
-   owner's confirmation); the CLI decodes it, so a bad note is exit 2.
+   U+0085, U+2028 or U+2029, kept as given (coordinator's call,
+   confirmed by the owner on 2026-12-05); the CLI decodes it, so a bad note is exit 2.
 10. **The run** (coordinator's call: `src/program/change.ts`). Domain
     `LogChange` joins `SessionCommand`. Rules: `lock`, `heldFor`, a state
     of `OpenNoAttempt` or usable `AwaitingHandoff`, `CurrentTreeUnknown`,
