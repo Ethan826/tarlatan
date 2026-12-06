@@ -3620,3 +3620,24 @@ to 5, kept points, back-up, waivers); the coordinator sampled them and
 found each rewritten for changed behavior. Committed as db0c000. About
 $98 of Claude (API-equivalent; the owner is on the $200 plan) and eight
 Codex reviews, plus one task review.
+
+## v0.3.0's scope cut (owner, 2026-12-06)
+
+The owner ruled, on the coordinator's recommendation, that v0.3.0 holds
+what is on `main`, the selective use of Codex, and the shared session
+record whole (slices D to G: `tl change`, drift, the accepted set, `tl
+check` and its gates, one raise to log format 5). Authority (the
+delegation event and the TTY gate) moves to v0.4.0. This replaces the
+2026-12-04 ruling that v0.3.0 holds the full proposed list. Reasons:
+the three active targets' strongest shared ask is `tl check` (Pinnule,
+Waxwing, durable-effect), with `tl change` next (Pinnule, Waxwing), so a
+cut after slice E would deliver the weaker half; the design gives change
+and check events one format level, so splitting them would need a
+format 6 and a second migration for every target, each of which
+switches only between tranches; authority is an undesigned, separate
+project whose targets have a working substitute (standing approvals in
+prose). No v0.2.4: everything asked for depends on `main`'s formats.
+Order: the Codex-selective design and its slices, then slices E to G,
+then the release. Before the release the coordinator confirms with
+durable-effect's coordinator which version it runs, since its feedback
+log still names v0.1.0.
