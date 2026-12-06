@@ -63,6 +63,11 @@ the step cost (`src/program/step-cost.ts`). The findings copy is
 `src/domain/log-format.ts` (`formatFiveEvents`, `:169-176`) and the
 union `src/domain/project-event.ts:155-170`.
 
+This task was reviewed with `tl task review` (run
+`task-review.mxbzzqhh-6qw8cz` on 8cd027f, eleven findings: one blocking,
+seven major, three minor). Rulings 15 to 24 and the added test rows
+answer them; the coordinator's calls among them are marked.
+
 ### Input domain
 
 Open sessions in every state, with reviews by Codex and by Claude, of
@@ -118,8 +123,8 @@ slice E); Codex editing; Claude as task reviewer.
    departure is refused with `NoDeparture`. `--scope since-last` when no
    usable review is on the current line is refused with
    `NoReviewedTree`. Each is a rule, judged before anything is staged.
-5. **Batch I.** A departure's batch I holds `ClientChosen` right before
-   `Intended`; every review's holds `ReviewScoped` right after
+5. **Batch I.** A departure's batch I holds `ClientChosen`, placed as
+   ruling 17 says; every review's holds `ReviewScoped` right after
    `Intended`. `Intended.client` is the chosen client.
 6. **When `review` runs** (design, "When `review` may run"). `reviewable`
    also holds when the session awaits close and `standingGate` is none
@@ -196,8 +201,69 @@ slice E); Codex editing; Claude as task reviewer.
     `SnapshotRefused` and `TreeChanged` expire an armed waiver and
     `Drift` keeps it; `session-current-tree.ts` shares the line's
     accepted-attempt lookup with `session-line.ts`.
-14. **Test-first.** Each fact below has its test written and seen to
-    fail before its code.
+14. **Test-first, within the sandbox** (F1, coordinator's call, as in
+    dogfood-19 to -22). The editing profile runs `bun run docs` and `bun
+    run check` only; the suite does not run in the sandbox (`spawn
+    EPERM`, assisted-cycle plan, 2026-11-24). Write each fact's test
+    before its code; you cannot run it. The coordinator runs the whole
+    suite outside the sandbox after implement and after each correction
+    (the owner's check) and gives failures back as rulings. In the
+    handoff, list each new test and whether you expect it to fail
+    without its code (new behavior) or to pass already (a regression
+    guard over existing behavior).
+15. **Prose** (F2, coordinator's call). The humanizer skill `AGENTS.md`
+    names is not vendored and is not an input of this session. Write
+    README and doc prose to `AGENTS.md`'s writing rules and pass `bun
+    run prose`; the coordinator reviews the prose after the session.
+16. **A Claude review's outcome** (F3). As the shared classifier
+    (`src/features/step-outcome.ts:191-240`) already decides for Codex:
+    a valid empty findings list is `Success`; a valid non-empty list is
+    `ChangesRequested`; an absent block, a malformed block, and an
+    exit-0 stream with no result are `Unclassified`, with no
+    `FindingsRecorded`.
+17. **Batch I's order and the fold** (F4, coordinator's call; replaces
+    ruling 5's placement). `ClientChosen` is the first event of batch I,
+    before `SnapshotTaken`, so nothing comes between `HandoffApproved`
+    and `Intended` (the line fold takes the pending review tree from the
+    handoff and clears it on any other event,
+    `src/features/session-line.ts:72-112`). `ReviewScoped` follows
+    `Intended`. Replay both batch shapes (with and without
+    `ClientChosen`) through the fold and assert the review's handed tree
+    survives; the standing-gate close test runs through that real batch.
+18. **The findings a scoped brief reads** (F6). The correction is the
+    usable correction after the last review on the current line; its
+    `HandoffApproved` is the one in that correction's own batch I
+    (immediately before its `Intended`). Read the copy at
+    `findingsCopyPath` with that approval's `findingsSha256` through the
+    recorded-file reader (`src/program/recorded-files.ts:52`), which
+    refuses a missing, changed or non-UTF-8 copy; such a failure stops
+    the review before staging, as a changed recorded file does.
+19. **Status shows departures** (F7). `SessionAttempt` gains `chosen:
+    Option<ClientChosen>`; `status` prints it on the attempt, with the
+    reason.
+20. **Where the gate refusal runs** (F8). `GateReviewOwed` and
+    `NoGateOwed` are judged in the close's log-only preflight
+    (`logRefusals`, `src/features/command-rules-restore.ts:37-63`, as
+    `closeFinished` calls it, `src/program/handoff.ts:138-168`), before
+    the settle step, the HEAD read and the snapshot. With the gate owed
+    and the current tree unknown, both reasons are listed, in the
+    preflight's existing order (coordinator's call).
+21. **Departure refusals and waivers** (F8, coordinator's call).
+    `DepartureNeedsReason`, `NoDeparture` and `NoReviewedTree` are
+    judged from the log and the flags before anything is staged, take
+    no grant, append nothing and keep an armed waiver, as `Drift` does
+    (`src/program/waiver-expiry.ts:96`): the owner's command line was
+    wrong, the launch never started.
+22. **The standing gate's id** (coordinator's call). When several gate
+    reviews stand, `standingGate` is the latest on the current line.
+23. **Vocabulary registration** (F10). `ReviewScope` is a closed
+    vocabulary: register its names and module in
+    `eslint.rules.vocabularies.js` and add one must-fail fixture line
+    per name, as `AGENTS.md` requires; that additive change is the only
+    lint-configuration edit allowed.
+24. **`next`** (F5). Quota holds stay provider-specific and render as
+    allowed with `--waive`, as today (`src/features/next.ts:114`,
+    `src/features/holds.ts:63`); other holds block every provider.
 
 ### Tests (each fact with a counterexample it must not pass)
 
@@ -211,11 +277,15 @@ slice E); Codex editing; Claude as task reviewer.
 | `NoReviewOwed`: after a passing Codex whole review, `review` is refused; after one whose findings are all overruled, `review` runs as today's re-review with `ReviewChecked`. | A review allowed with nothing owed. |
 | C6 and C7: a gate review that crashed, then `back-up` to the passing review before it, leaves the gate owed (`next` names it); a back-up past a passing gate unseats it. | A withdrawn gate counted. |
 | Departures: `--client claude` without `--reason` refuses `DepartureNeedsReason` naming Codex whole; `--client codex --reason x` refuses `NoDeparture`; `--scope since-last` before any usable review refuses `NoReviewedTree`; each stages nothing and takes no grant. With a reason, batch I is [..., `ClientChosen`, `Intended(client: claude)`, `ReviewScoped(since-last, sinceTree)`, ...]. | A departure recorded without a reason. |
-| The close: no standing gate refuses `GateReviewOwed { gate: codex }`, from the log alone (the fake worktree check fails if called); `--without-gate` with no `--note`, an empty or a whitespace note exits 2 with stdout empty; `--without-gate --note x` with a standing gate refuses `NoGateOwed`; with no gate it closes, the batch holding `GateWaived(x)` before `SessionClosed(note: x)`; `--abandoned --without-gate` exits 2. | A waiver that waived nothing; an empty note. |
+| The close (F8, ruling 20): after a passing non-gate review, no standing gate refuses `GateReviewOwed { gate: codex }` from the preflight, the fake settle step, HEAD read and snapshot each failing the test if called; `--without-gate` with no `--note`, an empty or a whitespace note exits 2 with stdout empty; `--without-gate --note x` with a standing gate refuses `NoGateOwed`; with no gate it closes, the batch holding `GateWaived(x)` before `SessionClosed(note: x)`; `--abandoned --without-gate` exits 2. | A waiver that waived nothing; an empty note. |
 | The Claude argv and settings: `claudeReviewArgv`'s exact elements; `claudeReviewSettings`' JSON for a fixture identity against a literal (every outward tool denied, Edit and Write denied, the worktree denied writes, no check command, no Grep or Glob rule); the editing and test profiles' JSON each hold every outward tool's denial. | A profile allowing Edit. |
-| A Claude review through Program, with the fake client the implement tests use: a findings block gives `ChangesRequested`, `FindingsRecorded` and a draft; none gives `Success`; a malformed one gives the outcome Codex's review gives for it and no `FindingsRecorded`; the cost is recorded from the stream; no rollout event; the hold is taken on Claude; a Claude pin mismatch refuses `PinMismatch`. The Codex review's existing tests pass unchanged. | Codex pieces on a Claude launch. |
+| A Claude review through Program, with the fake client the implement tests use (ruling 16): a valid non-empty block gives `ChangesRequested`, `FindingsRecorded` and a draft; a valid empty list gives `Success`; an absent block, a malformed one and an exit-0 stream with no result give `Unclassified` and no `FindingsRecorded`; the cost is recorded from the stream; no rollout event; the launch uses `<stateDir>/claude-review-settings.json` (the argv names it and it holds the review settings) and Claude's environment, and the Codex home is never prepared; the grant, the hold and any waiver are Claude's; a Claude pin mismatch refuses `PinMismatch`. | Codex pieces on a Claude launch; a missing verdict read as a pass. |
 | The scoped brief: for a fixture, the section's exact text; the findings come from the correction's published copy (a finding the owner deleted is absent) and, with no correction between, from the recorded findings; the empty diff's sentence; the brief hash recorded covers the section. | The reviewer's own findings sent after a correction. |
-| `next`: with Codex held and the gate owed, `review` is shown refused for Codex's hold; with Claude held and Codex free, it runs. | `defaultRoleClients` in `next`. |
+| `next` (F5, ruling 24): `checksFor` with an explicit `--client claude` review judges Claude's pin and Claude's quota hold (Codex pinned wrong and held: allowed; Claude pinned wrong: refused; Claude's quota held: allowed with `--waive`); separately, the flagless gate review is named the gate review and judged on Codex's pin and hold. | `defaultRoleClients` in `next`. |
+| Batch I and the fold (F4, ruling 17): a departure review's batch replayed through the fold keeps its handed tree as the reviewed tree; the legacy shape too; the close after a standing gate runs through the real departure batch. | `ClientChosen` between `HandoffApproved` and `Intended`. |
+| The findings copy (F6, ruling 18): a withdrawn correction with other findings, then an accepted one; the brief holds the accepted one's; a copy replaced at the hash-named path stops the review before staging. | The first `HandoffApproved` for the review; an unverified read. |
+| Status (F7, ruling 19): a departure's attempt prints `chosen` with its reason; a flagless review prints none. | A reason recorded but not shown. |
+| Coverage additions (F11): a passing since-last Codex review and a passing whole Claude review are not gates; a gate-owed review when `awaitsReReview` also holds takes the current-tree rule, and an unlogged edit then refuses it with `Drift`; its `HandoffApproved` names the passing review and the current tree; the gate at each prefix of a crash-then-back-up and of a usage-limit stop; back-up and retry of an owner-ended attempt distinguished; a scope-only departure with a base; `NoReviewedTree` with a valid reason; a flagless review records `ReviewScoped(whole)` and no `ClientChosen`; under `--without-gate` a missing `--attest` and a mismatched tree still refuse; a since-last event without `sinceTree` and a whole one with it fail to decode; a failed append commits neither row nor version; two findings with one overruled, and the same id overruled on another review, do not pass; `--client` followed by `--attest` exits 2; a reason at the `ChangeNote` length bound passes. | Each named shape. |
 | The carried findings (ruling 13): the coverage flags fail on a model run whose review is unusable or whose revisions are unknown or equal. | Coverage counted on unusable reviews. |
 | CLI: `review --client claude --scope since-last --reason x` parses; `--client gpt`, `--scope partial`, a repeated flag, an empty reason, a reason with a line break exit 2, stdout empty. `close --finished --attest --without-gate --note x` parses. | Accepting an unknown client. |
 
@@ -244,17 +314,25 @@ slice E); Codex editing; Claude as task reviewer.
 ### Rules
 
 - Do not delete, skip or loosen any existing test or assertion; list
-  each existing test you changed and why. Expected: the encoded-event
-  golden fixture and the format classification test gain the three
-  events; the hold inventory lists them as hold-neutral; the editing
-  and test profiles' settings literals gain the outward tools; the
-  close tests whose session ends on a passing Codex review keep passing
-  (it is a gate), and those that close after a non-gate review (if
-  any) now expect `GateReviewOwed`; `status`'s whole-report literals
-  gain `standingGate` and the attempts' `scope`.
+  each existing test you changed and why. Expected (F9, F10): the
+  encoded-event golden fixture and the format classification test gain
+  the three events; the hold inventory lists them as hold-neutral; the
+  editing and test profiles' settings literals gain the outward tools;
+  `test/program/rulings-review-again.test.ts:61`'s expected batch gains
+  `ReviewScoped` after `Intended`, the rest of its order kept;
+  `test/program/handoff-refusals-state.test.ts:55` expects
+  `NoReviewOwed` after a clean review where it expected `WrongState`;
+  the CLI tests comparing `RunReview` values and usage text
+  (`test/facade/cli.test.ts:114`, `test/facade/cli-follow.test.ts:182`)
+  gain the new fields, the legacy invocations kept; the command matrix
+  gains the gate-owed state; hand-built `OpenSession` and
+  `SessionAttempt` fixtures (`test/features/rulings.test.ts:42`,
+  `test/features/session-model-state.ts:70`, the status literals) gain
+  `standingGate`, `scope` and `chosen`; close tests ending on a passing
+  Codex whole review keep passing (it is a gate).
 - TSDoc on every export; Effect modules in new code; no casts,
   lint-disable comments or non-null assertions; no changes to lint
-  configuration, check scripts, `package.json`, `bun.lock` or CI. No
+  configuration other than ruling 23's registration, check scripts, `package.json`, `bun.lock` or CI. No
   process-gate entry is needed: the Claude reviewer launches through
   the same launcher as `implement`.
 - Do not commit. Run no `git` yourself other than `git status` and
@@ -270,7 +348,9 @@ slice E); Codex editing; Claude as task reviewer.
 
 ### Done when
 
-- Every fact in the table has its test, written before its code.
+- Every fact in the table has its test, written before its code, and
+  the handoff marks each as new behavior or regression guard (ruling
+  14).
 - `bun run docs` and `bun run check` pass.
 - The handoff lists every file changed, every existing test changed and
   why, and anything left undone with its reason.

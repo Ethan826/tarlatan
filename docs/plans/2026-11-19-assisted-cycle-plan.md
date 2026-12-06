@@ -3671,3 +3671,18 @@ Slice 0 ran on 2026-12-06 (3e449e0;
 `research/live/claude-reviewer-probe-2026-12-06.md`), $0.18 of Claude.
 The owner ruled the same day that slice 1 also denies the outward tools
 the probe found in the editing profile (plan, slice 1 item 10).
+
+## Dogfood-23: the task and its task review (2026-12-06)
+
+The coordinator drafted the task (client selection's slice 1) and moved
+the supervisor worktree to it (8cd027f) after checking that its
+uncommitted contents equaled dogfood-22's commit db0c000, tracked and
+untracked. `tl task review` (run `task-review.mxbzzqhh-6qw8cz`, on
+8cd027f; `2026-12-06-dogfood-23-task-review.md`) found eleven findings:
+F1 blocking (the suite cannot run in the sandbox), seven major, three
+minor. The coordinator answered all eleven in the task (rulings 14 to
+24 and the added test rows); its calls: F1 as in dogfood-19 to -22 (the
+coordinator's check runs the suite); prose without the humanizer skill;
+`ClientChosen` first in batch I (checked against `stepLine`); both
+reasons when the gate is owed and the tree unknown; departure refusals
+keep an armed waiver; the latest standing gate is the one named.
