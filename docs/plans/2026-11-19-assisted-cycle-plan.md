@@ -3666,3 +3666,8 @@ The owner approved the plan (`2026-12-06-client-selection-plan.md`,
 636d1c9) and its spend on 2026-12-06: slice 0 under $2 of Claude;
 slices 1 and 2 $40 to $70 of Claude each; Codex about three runs for
 slice 2 and five to eight for slice 1.
+
+Slice 0 ran on 2026-12-06 (3e449e0;
+`research/live/claude-reviewer-probe-2026-12-06.md`), $0.18 of Claude.
+The owner ruled the same day that slice 1 also denies the outward tools
+the probe found in the editing profile (plan, slice 1 item 10).

@@ -192,13 +192,22 @@ Distinguishing examples from the adversarial review, each a test:
    gate review. Tests: `next` with Codex held shows the gate review
    refused for its hold; status shows the departure's reason on the
    step.
-10. **Carried from dogfood-22** (roadmap): review 5 F1 (the coverage
+10. **Outward tools denied in the editing profile too** (owner,
+    2026-12-06; roadmap "Outward tools in the editing profile"): the
+    tools slice 0 found (`Task`, `CronCreate`, `CronDelete`, `CronList`,
+    `DesignSync`, `EnterWorktree`, `ExitWorktree`, `ListAgents`,
+    `McpTaskCheck`, `Monitor`, `PushNotification`, `RemoteTrigger`,
+    `ReportFindings`, `ScheduleWakeup`, `SendMessage`, `Skill`,
+    `TaskStop`, `Workflow`) denied by bare name in
+    `format/claude-settings.ts`, shared with the review settings. Tests:
+    the rendered settings of both profiles hold each denial.
+11. **Carried from dogfood-22** (roadmap): review 5 F1 (the coverage
     flags for review and restore need two known, different revisions
     and a usable review), review 8 F1 to F3 (`handoff.ts`'s opening
     comment, the waiver expiry wording in `src/program/README.md` and
     `docs/how-it-works.md`, the shared accepted-attempt lookup between
     `session-current-tree.ts` and `session-line.ts`).
-11. **Docs.** `docs/how-it-works.md` and `src/program/README.md`:
+12. **Docs.** `docs/how-it-works.md` and `src/program/README.md`:
     the Claude reviewer, scopes, departures, the gate; `CHANGELOG.md`
     under v0.3.0.
 
