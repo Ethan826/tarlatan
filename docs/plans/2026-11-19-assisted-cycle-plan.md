@@ -3522,3 +3522,22 @@ After the session the coordinator ran the comment check (36 lines in 17
 files, each rewritten for the `stat` column, format 4 at the intent or
 the gate entry; none lost) and committed the session as c2beb7d. About
 $40.73 of Claude and six Codex reviews, plus one task review.
+
+## The shared session record: design approved (owner, 2026-12-05)
+
+The owner approved the design of v0.3.0's second project
+(`docs/plans/2026-12-05-shared-session-record-design.md`), with these
+choices made in the design conversation: a check must be recorded on the
+tree before `review` and `close --finished`, but a failing one refuses
+neither (gate strength b); checks run unsandboxed on a fresh export of
+the snapshot tree with no git directory, the Seatbelt check profile
+going to the roadmap (2); `close --finished` accepts the reviewed tree
+plus logged changes, showing them beside the attestation (b); approach
+A, a current tree in the session record and `tl check` as a step. The
+design carries the builder check's nine answers and an adversarial
+review whose oracle is `research/model/shared-session-record-oracle.py`;
+an independent reviewer's nine findings were verified and fixed before
+approval. Open items for the plan: C6 (is the accepted-set rule ever
+needed), C8 (an interrupted check's liveness), C9 (no logged change lost
+silently). When this lands, the standing one-line test fix is recorded
+with `tl change --by coordinator` instead of `ruling add`.
