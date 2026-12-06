@@ -3541,3 +3541,11 @@ approval. Open items for the plan: C6 (is the accepted-set rule ever
 needed), C8 (an interrupted check's liveness), C9 (no logged change lost
 silently). When this lands, the standing one-line test fix is recorded
 with `tl change --by coordinator` instead of `ruling add`.
+
+The owner approved the coordinator's recommendations for the open items
+(2026-12-05): C6 and C9 by growing the design's oracle (section 8
+amended: the oracle, not M3, is the bounded model), C8 by a real-process
+test in the check step's slice and a live case. Oracle version 2 settled
+C6 (the accepted-set rule is implied by the state rules and drift, by
+induction and at length 9; kept as a guard) and checked C9 (P6 holds;
+its mutant shows 167 violations).

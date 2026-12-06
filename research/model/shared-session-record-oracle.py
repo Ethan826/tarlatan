@@ -1,69 +1,98 @@
 """Bounded oracle for the shared-session-record design, sections 1, 3, 5.
 
-Contents are frozensets of edit labels: agent edits 'aN' (an attempt's
-work), hand edits 'hN'. The semantics never looks at the procedure's
-fold: it asks, of the final worktree W against the reviewed content R,
-whether every differing label is a hand edit that a logged change showed
-after the review (and no agent label differs), and whether a completed
-check ran on exactly W. The procedure is the design's rule: a current
-tree folded from events, drift = W != current, and the accepted set
-(R closed under post-review logged changes). Grammar (fixed before the
-run): actions below, sequences up to MAX_LEN, every action that is
-enabled in the state. Rule variants: 'set' (the accepted-set rule),
-'chain' (transitions after the review must all be changes, the first
-draft), 'eq' (today's equality to R). Mutants for the gate-integrity
-check: 'any' (the accepted-set rule dropped), 'nodrift_any' (the drift
-check dropped), 'nocheck' (the check gate dropped). A third argument
-'no' removes the back-up to an unusable correct's start. Usage:
-  python3 -I shared-session-record-oracle.py <max-len> <rule> [yes|no]
+Version 2 (2026-12-05, after the design's approval; open items C6 and
+C9). Version 1's results are in the design's "Oracle" section.
+
+Contents are frozensets of edit labels: agent edits 'aN', hand edits
+'hN'. The session line is a list of nodes (implementation, correction,
+review), and R is the start tree of the last review on the line, as
+`reviewedTreeOf` reads it. Back-up targets are the open and every usable
+node on the line, as `backUpTargets` lists them.
+
+Semantics, never using the procedure's fold or rules: a close or a
+correct is valid when no unlogged hand edit is in the worktree, every
+label in W xor R was shown by a change logged after R's review, and
+(close only) a completed check ran on exactly W. P6: a back-up after an
+unusable correction keeps every label added by a change logged since
+the last restore and after R's review.
+
+Procedure: the design's current tree, drift (W != current), the
+accepted set (R closed under post-review changes) and the check gate.
+
+Grammar, fixed before the run: the actions listed in ACTIONS, with
+`backup:<i>` for each back-up target; every sequence of enabled actions
+up to the length bound; at most two unlogged hand edits at once.
+
+Usage: python3 -I shared-session-record-oracle.py <max-len> <rule> [yes|no]
+Rules: set (the design), eq (equality to R, today's), chain (every
+current-tree move after R's review is a change, the first draft); the
+mutants any (no tree rule), nodrift_any (no drift check), nocheck (no
+check gate). The third argument 'no' makes the back-up to the step
+before an unusable correction restore that step's tree, not the
+correction's start (C9's mutant).
 """
 import sys
-from itertools import count
 
-MAX_LEN = int(sys.argv[1]) if len(sys.argv) > 1 else 8
+MAX_LEN = int(sys.argv[1]) if len(sys.argv) > 1 else 7
 RULE = sys.argv[2] if len(sys.argv) > 2 else "set"
 START_TARGET = (sys.argv[3] if len(sys.argv) > 3 else "yes") == "yes"
 
-ACTIONS = ["probe_correct", "impl", "review_pass", "review_changes", "correct_ok",
-           "correct_interrupted", "correct_ratelimited", "retry",
-           "backup_review", "backup_start", "hand_edit", "hand_fix", "hand_revert",
-           "rereview",
-           "change", "check", "close"]
+ACTIONS = ["impl", "review_pass", "review_changes", "rereview",
+           "correct_ok", "correct_interrupted", "correct_ratelimited",
+           "retry", "hand_edit", "hand_fix", "hand_revert", "change",
+           "check", "close", "probe_correct"]
+EDITABLE = ("open", "await", "review_open", "review_pass")
 
 
 class S:
     def __init__(s):
-        s.W = frozenset()          # worktree content
-        s.phase = "open"           # open, await, review_open, review_pass,
-                                   # interrupted, unusable, closed
-        s.current = frozenset()    # procedure's current tree
-        s.review_R = None          # reviewed content (reviewedTreeOf)
-        s.review_seq = None        # log index of that review's launch
-        s.changes = []             # (seq, from, to) logged
-        s.transitions = []         # (seq, kind) current-tree moves
-        s.checked = set()          # contents with a completed check
+        s.W = frozenset()
+        s.current = frozenset()
+        s.phase = "open"
+        s.line = []          # dicts: kind, start, end, seq, outcome
+        s.changes = []       # (seq, from, to)
+        s.moves = []         # (seq, kind) current-tree moves
+        s.checked = frozenset()
+        s.hand = ()          # unlogged: (label, removed agent label|None)
         s.correct_start = None
-        s.hand = []                # unlogged hand labels stack
+        s.last_restore = 0
         s.seq = 0
-        s.n = count()
-        s.agent_after_review = False
+        s.n = 0
 
     def copy(s):
         t = S.__new__(S)
-        t.__dict__ = {k: (v.copy() if isinstance(v, (list, set)) else v)
-                      for k, v in s.__dict__.items()}
+        t.__dict__ = dict(s.__dict__)
+        t.line = [dict(x) for x in s.line]
+        t.changes = list(s.changes)
+        t.moves = list(s.moves)
         return t
+
+    def fresh(s, p):
+        s.n += 1
+        return f"{p}{s.n}"
+
+
+def last_review(s):
+    for node in reversed(s.line):
+        if node["kind"] == "review":
+            return node
+    return None
+
+
+def post_review_changes(s):
+    r = last_review(s)
+    return [] if r is None else [c for c in s.changes if c[0] > r["seq"]]
 
 
 def accepted(s):
-    if s.review_R is None:
+    r = last_review(s)
+    if r is None:
         return set()
-    acc = {s.review_R}
-    post = [c for c in s.changes if c[0] > s.review_seq]
+    acc = {r["start"]}
     grew = True
     while grew:
         grew = False
-        for _, f, t in post:
+        for _, f, t in post_review_changes(s):
             if f in acc and t not in acc:
                 acc.add(t)
                 grew = True
@@ -71,17 +100,15 @@ def accepted(s):
 
 
 def rule_ok(s):
+    r = last_review(s)
+    if r is None:
+        return False
+    if RULE == "any":
+        return True
     if RULE == "eq":
-        return s.current == s.review_R
-    if RULE in ("any",):
-        return True
-    if RULE == "nodrift_any":
-        return True
+        return s.current == r["start"]
     if RULE == "chain":
-        moves = [k for q, k in s.transitions if q > s.review_seq]
-        return all(k == "change" for k in moves)
-    if RULE == "nocheck":
-        return s.current in accepted(s)
+        return all(k == "change" for q, k in s.moves if q > r["seq"])
     return s.current in accepted(s)
 
 
@@ -89,126 +116,177 @@ def no_drift(s):
     return RULE == "nodrift_any" or s.W == s.current
 
 
-def semantic_close_ok(s):
-    """Every label differing from R is a hand label logged after review."""
-    if s.review_R is None or s.hand:
-        return False  # unlogged hand edit in W
-    shown = set()
-    for q, f, t in s.changes:
-        if q > s.review_seq:
-            shown |= (t ^ f)
-    diff = s.W ^ s.review_R
-    return all(l in shown for l in diff) \
-        and s.W in s.checked
+def gate(s):
+    return RULE == "nocheck" or s.current in s.checked
+
+
+def semantic_ok(s, need_check):
+    r = last_review(s)
+    if r is None or s.hand:
+        return False
+    shown = {x for _, f, t in post_review_changes(s) for x in f ^ t}
+    ok = all(x in shown for x in s.W ^ r["start"])
+    return ok and (not need_check or s.W in s.checked)
+
+
+def targets(s):
+    """(index, tree) of each back-up target; index -1 is the open."""
+    out = [(-1, frozenset())]
+    for i, node in enumerate(s.line):
+        if node["kind"] == "review":
+            out.append((i, node["start"]))
+        elif node["outcome"] == "usable":
+            out.append((i, node["end"]))
+    return out
+
+
+def restore(s, tree, q):
+    s.W = tree
+    s.hand = ()
+    s.current = tree
+    s.moves.append((q, "restore"))
+    s.last_restore = q
+
+
+def back_up(s, i, q):
+    unusable = s.phase == "unusable"
+    if not unusable and not no_drift(s):
+        return None
+    s = s.copy()
+    tree = dict(targets(s))[i]
+    if unusable and START_TARGET and i == len(s.line) - 2:
+        tree = s.correct_start  # the step before the unusable correction
+    p6 = None
+    if unusable:
+        added = set()
+        r = last_review(s)
+        for c in s.changes:
+            if r and c[0] > r["seq"] and c[0] > s.last_restore:
+                added |= c[2] - c[1]
+        p6 = i == len(s.line) - 2 and not added <= tree
+    s.line = s.line[:i + 1]
+    restore(s, tree, q)
+    if i == -1:
+        s.phase = "open"
+    else:
+        node = s.line[i]
+        s.phase = ("await" if node["kind"] != "review" else
+                   "review_pass" if node["outcome"] == "pass" else
+                   "review_open")
+    return ("ok", s, p6)
 
 
 def step(s, a):
+    q = s.seq + 1
+    if a.startswith("backup:"):
+        if s.phase not in EDITABLE + ("unusable",):
+            return None
+        i = int(a.split(":")[1])
+        if i not in dict(targets(s)):
+            return None
+        r = back_up(s, i, q)
+        if r is not None:
+            r[1].seq = q
+        return r
     s = s.copy()
-    s.seq += 1
-    q = s.seq
-
-    def move(content, kind):
-        s.current = content
-        s.transitions.append((q, kind))
-
+    s.seq = q
     if a == "impl" and s.phase == "open" and no_drift(s):
-        s.W = s.W | {f"a{next(s.n)}"}
-        move(s.W, "attempt"); s.phase = "await"
-    elif a in ("review_pass", "review_changes") and s.phase in (
-            "await",) and no_drift(s) and s.current in s.checked:
-        s.review_R, s.review_seq = s.current, q
+        end = s.W | {s.fresh("a")}
+        s.line.append(dict(kind="impl", start=s.W, end=end, seq=q,
+                           outcome="usable"))
+        s.W = s.current = end
+        s.moves.append((q, "attempt"))
+        s.phase = "await"
+    elif a in ("review_pass", "review_changes") and s.phase == "await" \
+            and no_drift(s) and gate(s):
+        s.line.append(dict(kind="review", start=s.current, end=None,
+                           seq=q, outcome=a[7:]))
         s.phase = "review_pass" if a == "review_pass" else "review_open"
+    elif a == "rereview" and s.phase == "review_open" and no_drift(s) \
+            and rule_ok(s) and gate(s):
+        s.line.append(dict(kind="review", start=s.current, end=None,
+                           seq=q, outcome="changes"))
+    elif a == "probe_correct" and s.phase == "review_open" and no_drift(s):
+        return ("judge", rule_ok(s), semantic_ok(s, False), s)
     elif a.startswith("correct") and s.phase == "review_open" \
             and no_drift(s) and rule_ok(s):
         s.correct_start = s.current
-        s.W = s.W | {f"a{next(s.n)}"}
+        end = s.W | {s.fresh("a")}
+        s.W = end
         if a == "correct_ok":
-            move(s.W, "attempt"); s.phase = "await"
+            s.line.append(dict(kind="correct", start=s.correct_start,
+                               end=end, seq=q, outcome="usable"))
+            s.current = end
+            s.moves.append((q, "attempt"))
+            s.phase = "await"
         elif a == "correct_interrupted":
             s.phase = "interrupted"
         else:
+            s.line.append(dict(kind="correct", start=s.correct_start,
+                               end=end, seq=q, outcome="unusable"))
             s.phase = "unusable"
     elif a == "retry" and s.phase == "interrupted":
-        s.W = s.correct_start; s.hand = []
-        move(s.W, "restore"); s.phase = "review_open"
-    elif a == "backup_review" and s.review_R is not None and (
-            s.phase == "unusable" or (s.phase in (
-                "await", "review_open", "review_pass") and no_drift(s))):
-        s.W = s.review_R; s.hand = []
-        move(s.W, "restore"); s.phase = "review_open"
-    elif a == "backup_start" and START_TARGET and s.phase == "unusable":
-        # back-up to the step before the unusable correct restores the
-        # correct's start tree (design section 5)
-        s.W = s.correct_start; s.hand = []
-        move(s.W, "restore"); s.phase = "review_open"
-    elif a == "rereview" and s.phase == "review_open" and no_drift(s) \
-            and rule_ok(s) and s.current in s.checked:
-        # re-review after an overrule, on an accepted tree
-        s.review_R, s.review_seq = s.current, q
-    elif a == "hand_edit" and s.phase in ("open", "await", "review_open",
-                                          "review_pass") and len(s.hand) < 2:
-        h = f"h{next(s.n)}"; s.W = s.W | {h}; s.hand.append(h)
-    elif a == "hand_fix" and s.phase in ("open", "await", "review_open",
-                                         "review_pass") and len(s.hand) < 2:
-        agent = sorted(l for l in s.W if l.startswith("a"))
+        restore(s, s.correct_start, q)
+        s.phase = "review_open"
+    elif a == "hand_edit" and s.phase in EDITABLE and len(s.hand) < 2:
+        h = s.fresh("h")
+        s.W = s.W | {h}
+        s.hand = s.hand + ((h, None),)
+    elif a == "hand_fix" and s.phase in EDITABLE and len(s.hand) < 2:
+        agent = sorted(x for x in s.W if x.startswith("a"))
         if not agent:
             return None
-        h = f"h{next(s.n)}"; s.W = (s.W - {agent[-1]}) | {h}
-        s.hand.append(h)
-    elif a == "hand_revert" and s.hand and s.hand[-1] in s.W:
-        h = s.hand.pop(); s.W = s.W - {h}
-    elif a == "change" and s.phase in ("open", "await", "review_open",
-                                       "review_pass") and s.W != s.current:
-        s.changes.append((q, s.current, s.W)); s.hand = []
-        move(s.W, "change")
-    elif a == "check" and s.phase not in ("interrupted", "unusable",
-                                          "closed", "open") and no_drift(s):
-        s.checked.add(s.current)
-    elif a == "probe_correct" and s.phase == "review_open" and no_drift(s):
-        sem = s.review_R is not None and not s.hand and all(
-            l in {x for c in s.changes
-                                        if c[0] > s.review_seq
-                                        for x in c[1] ^ c[2]}
-            for l in s.W ^ s.review_R)
-        return ("close", rule_ok(s), sem, s)
+        h = s.fresh("h")
+        s.W = (s.W - {agent[-1]}) | {h}
+        s.hand = s.hand + ((h, agent[-1]),)
+    elif a == "hand_revert" and s.hand:
+        h, removed = s.hand[-1]
+        s.W = s.W - {h} | ({removed} if removed else set())
+        s.hand = s.hand[:-1]
+    elif a == "change" and s.phase in EDITABLE and s.W != s.current:
+        s.changes.append((q, s.current, s.W))
+        s.current = s.W
+        s.hand = ()
+        s.moves.append((q, "change"))
+    elif a == "check" and s.phase in EDITABLE[1:] and no_drift(s):
+        s.checked = s.checked | {s.current}
     elif a == "close" and s.phase in ("review_pass", "review_open"):
-        gate = s.current in s.checked if RULE != "nocheck" else True
-        proc = no_drift(s) and rule_ok(s) and gate
-        # close after changes-requested needs all findings overruled; the
-        # oracle treats review_open closes as overruled ones.
-        return ("close", proc, semantic_close_ok(s), s)
+        proc = no_drift(s) and rule_ok(s) and gate(s)
+        return ("judge", proc, semantic_ok(s, True), s)
     else:
         return None
-    return ("ok", s)
+    return ("ok", s, None)
 
 
 def explore():
-    stats = {"closes": 0, "unsound": [], "incomplete": []}
+    st = {"judged": 0, "unsound": [], "incomplete": [], "p6": []}
     frontier = [(S(), [])]
     for _ in range(MAX_LEN):
         nxt = []
         for s, path in frontier:
-            for a in ACTIONS:
+            acts = ACTIONS + [f"backup:{i}" for i, _ in targets(s)]
+            for a in acts:
                 r = step(s, a)
                 if r is None:
                     continue
-                if r[0] == "close":
-                    stats["closes"] += 1 if a == "close" else 0
-                    _, proc, sem, _ = r
-                    if proc and not sem:
-                        stats["unsound"].append(path + [a])
-                    if sem and not proc:
-                        stats["incomplete"].append(path + [a])
-                else:
-                    nxt.append((r[1], path + [a]))
+                if r[0] == "judge":
+                    st["judged"] += 1
+                    if r[1] and not r[2]:
+                        st["unsound"].append(path + [a])
+                    if r[2] and not r[1]:
+                        st["incomplete"].append(path + [a])
+                    continue
+                if r[2]:
+                    st["p6"].append(path + [a])
+                nxt.append((r[1], path + [a]))
         frontier = nxt
-    return stats
+    return st
 
 
 st = explore()
 print(f"rule={RULE} len<={MAX_LEN} start_target={START_TARGET} "
-      f"closes={st['closes']} unsound={len(st['unsound'])} "
-      f"incomplete={len(st['incomplete'])}")
-for kind in ("unsound", "incomplete"):
+      f"judged={st['judged']} unsound={len(st['unsound'])} "
+      f"incomplete={len(st['incomplete'])} p6={len(st['p6'])}")
+for kind in ("unsound", "incomplete", "p6"):
     for p in sorted(st[kind], key=len)[:3]:
         print(f"  {kind}: {' '.join(p)}")

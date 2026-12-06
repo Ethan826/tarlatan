@@ -424,10 +424,13 @@ format-4 log is read unchanged.
 The new rules are a safety property over the event log, checked three
 ways:
 
-1. **Bounded model.** `research/model/` (M3, the exhaustive explorer of
-   the hold rules) gains: change, unlogged edit, check intent, check end
-   of each outcome, interruption, waiver, and the existing implement,
-   correct, review, retry, back-up and close. Its monitor checks:
+1. **Bounded model.** `research/model/shared-session-record-oracle.py`
+   (amended 2026-12-05 with the owner's approval: this oracle, not M3,
+   is the bounded model, since the rules are about the session line and
+   M3 models holds, quota and tranches). It explores implement, review,
+   re-review, correct of each outcome, retry, back-up to every target
+   kind, hand edits and fixes, change and check, and judges each close
+   and correct against semantics written apart from the rules:
    - P1. `close --finished` succeeds only when every difference
      between the final tree and *R* is a hand edit a post-review change
      showed (no agent edit, no unlogged edit), and (with checks
@@ -444,8 +447,10 @@ ways:
    - P6. No logged change is lost silently: a logged change is
      discarded only by a restore the owner attested, and after an
      unusable correction the back-up to the preceding step keeps it.
-   Each property gets a mutation run (the monitor's rule dropped or
-   weakened) that must report a violation, per gate-integrity.
+   Each property gets a mutation run (the rule dropped or weakened)
+   that must report a violation, per gate-integrity; for P5 the plan
+   adds the provenance check to the oracle. The plan keeps the oracle's
+   runs as a recorded result, and a change to these rules reruns it.
 2. **Property tests** (fast-check) on the fold and the rules: generated
    event sequences, the fold's `currentTree` against a reference fold
    written separately in the test, and the gates against P1 to P5 over
@@ -512,10 +517,10 @@ design after them.
 | C3 | Every valid close and correct is allowed, including retry and back-up after a post-review change and a hand fix to the agent's own lines | Oracle: 0 incomplete up to length 9; the first draft's chain rule 856 incomplete and today's equality rule 150 at length 8 |
 | C4 | No command of section 3 proceeds on an unlogged edit | Oracle mutant `nodrift_any`: 1,304 unsound at length 7; the reviewer's single-rule mutant (drift dropped, accepted set kept) 419 at length 7 on the first grammar; P3 in M3 |
 | C5 | The check gate is needed | Oracle mutant `nocheck`: 26 unsound at length 7 |
-| C6 | The accepted-set rule is load-bearing | **Argument, not yet checked.** The mutant `any` gives 0 unsound at length 9: with changes no longer back-up targets, the state order and the restore targets the oracle models already confine the current tree to accepted trees. The reviewer's case where it alone stopped an unsound path used a change as a back-up target, which the design dropped. The rule stays as the stated meaning of `correct` and close (it replaces `onReviewedTree`, which today's equality rule shows is too strict) and as defense in depth; M3 must model every back-up target kind (open, implementation, correction, review) and report whether a mutant shows it load-bearing |
+| C6 | The accepted-set rule is load-bearing | **Settled: it is not, given the state rules and drift; it stays as a guard.** Oracle version 2 (line-aware, every back-up target kind): the mutant `any` gives 0 unsound over 43,614 judged closes and corrects at length 9. Induction over every move into or within the states that allow `correct`, re-review and close: a review launches on the current tree (it becomes *R*); a change goes from an accepted tree to the next; a retry or the back-up after an unusable correction restores a correction's start, accepted at its launch with no change possible since; a back-up to a review restores its *R*; every other back-up lands where none of the three is allowed. So the rule holds whenever those commands run, as long as every restore into a review state restores an accepted tree. The rule stays as the stated meaning of `correct` and close and guards a future restore kind; the plan's tests reach its refusal with hand-built logs, since no command sequence can |
 | C7 | A check result or waiver gates only the tree it records | By construction (keyed by tree id); P4 in M3; the reviewer found no counterexample |
 | C8 | An interrupted check reads as `NotRun(Interrupted)` only once its launcher and holder group are gone | Argument, not yet checked; live case (section 8): kill `tl` with SIGKILL mid-check, then `tl check` refuses while the group lives |
-| C9 | No logged change is lost silently (P6) | Argument, not yet checked: the oracle allows a back-up that discards a change and does not judge it. Section 5's back-up to the preceding step restores the attempt's start, keeping it (`set no`, without that restore, is also 0/0 at length 8, so the oracle says nothing about P6); a property test in the plan |
+| C9 | No logged change is lost silently (P6) | Oracle version 2 judges P6: 0 violations at length 9 with section 5's restore of the attempt's start; the mutant without it (`set no`) 167, e.g. `impl check review_changes hand_edit change correct_ratelimited backup:1`. A property test in the plan checks the code's back-up target |
 
 ### Restrictions
 
@@ -585,6 +590,16 @@ contents are sets of edit labels. Changes after runs, each labeled:
    incomplete at length 8; `nodrift_any` 1,304 and `nocheck` 26 unsound
    at length 7.
 
+3. Version 2, after approval (open items C6, C9): a session line with
+   back-up to every target kind (`backup:<i>`: the open, each usable
+   implementation or correction, each review), *R* read from the line as
+   `reviewedTreeOf` reads it, re-review appending a review node, unlogged
+   hand fixes that revert to the agent's line, and P6 judged. Results at
+   length 9: `set` 0 unsound, 0 incomplete, 0 P6 over 43,614 judged
+   closes and corrects; `any` the same; `set no` 167 P6. At length 7:
+   `eq` 25 and `chain` 273 incomplete; `nodrift_any` 1,898 and `nocheck`
+   1,748 unsound.
+
 Not modeled: overrule as an action (a close from `review_open` stands
 for one), reject, unusable reviews and implementations, retry of a
 review or implementation, back-up to the open or to an implementation,
@@ -606,5 +621,7 @@ rounds and waivers. Bounded evidence, not a proof.
 
 ### Decision
 
-Approve with fixes, all made above. Open items for the plan: C6 (M3
-over every back-up target kind), C8 (live case), C9 (property test).
+Approve with fixes, all made above (owner, 2026-12-05). C6 and C9 were
+settled after approval by oracle version 2 (above). Open for the plan:
+C8 (real-process test and live case), C9's property test on the code,
+and P5's provenance check in the oracle.
