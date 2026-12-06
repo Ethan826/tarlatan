@@ -127,9 +127,11 @@ const refusedAtImplementStart = (harness: Harness) =>
     expect(Arr.filter(events, Schema.is(WaiverExpired))).toEqual([
       new WaiverExpired({ waiverId: WaiverId.make("w-armed") }),
     ])
+    // implement takes its start snapshot in step 2, before admission
+    // (dogfood-22 owner ruling 8), so the refused start leaves no grant.
     expect(
       Arr.length(Arr.filter(yield* rowsOf(harness), Schema.is(Grant))),
-    ).toBe(1)
+    ).toBe(0)
     expect(harness.client.launches).toEqual([])
     expect(
       Arr.map(yield* keptOf(harness), (event) => pointKey(event.point)),

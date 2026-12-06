@@ -1,15 +1,17 @@
 // What the handoff commands (`review`, `correct`, `close --finished`)
 // read before they decide (plan "Commands and their prerequisites",
 // "Quiescence, inspection and snapshots", "Snapshot identity and raw
-// checks"). The rules are checked first with the snapshot presumed to
-// pass, on the reviewed tree when there is one, so that a command refused
-// for its attestation, its state or its reports stages nothing. Only then
+// checks"). The rules are checked first with the snapshot awaited, which
+// no snapshot rule judges (dogfood-22 owner ruling 6), so that a command
+// refused for its attestation, its state or its reports stages nothing.
+// Only then
 // does `takeSnapshot` run the attribute-source check again and stage the
 // worktree, and the rules are checked again with the snapshot taken. The
 // staged candidate's own attribute files are judged before any client
 // gets it (batch review B07).
 import { Array as Arr, Effect, Option, Schema } from "effect"
-import type { OpId } from "../domain/ids.ts"
+import type { PathChange } from "../domain/change-events.ts"
+import type { OpId, Revision } from "../domain/ids.ts"
 import { Roles } from "../domain/roles.ts"
 import type { ReportRecorded } from "../domain/session-events.ts"
 import {
@@ -19,7 +21,10 @@ import {
   type SessionState,
 } from "../domain/session-state.ts"
 import type { SnapshotRefused } from "../domain/snapshot.ts"
-import type { SnapshotCheck } from "../features/command-checks.ts"
+import {
+  type SnapshotCheck,
+  SnapshotAwaited,
+} from "../features/command-checks.ts"
 import { onCurrentLine } from "../features/session-line-walk.ts"
 import { type SessionLine } from "../features/session-line-model.ts"
 import { openSessionOf } from "../features/session-phases.ts"
@@ -30,19 +35,21 @@ import {
   type RecordedDigests,
   recordedText,
 } from "./recorded-files.ts"
-import type { SessionContext } from "./session-context.ts"
+import type { SessionCapabilities, SessionContext } from "./session-context.ts"
+import { pathChangesBetween } from "./path-changes.ts"
 import { RecordedFileChanged } from "./session-errors.ts"
+import type { HandoffGit } from "./session-git.ts"
 
 /**
  * The facts of a handoff command before anything is staged: the owner's
  * `attest`, whether the session's reports are intact, and the snapshot
- * `presumed` to pass.
+ * awaited, which no rule judges until it is taken (dogfood-22 owner ruling
+ * 6).
  */
 export const handoffFacts = (
   context: SessionContext,
   state: SessionState,
   attest: boolean,
-  presumed: Option.Option<SnapshotCheck>,
 ) =>
   Effect.map(
     Option.match(openSessionOf(state), {
@@ -52,37 +59,8 @@ export const handoffFacts = (
     (intact): HandoffFacts => ({
       attested: attest,
       reportsIntact: intact,
-      snapshot: presumed,
+      snapshot: new SnapshotAwaited(),
     }),
-  )
-
-/**
- * The snapshot `review`'s first check presumes: one that passes the raw
- * checks. The review rule reads only that, so the tree it names, the
- * session's base revision, is never compared or shown. None with no
- * session open, where the state alone refuses.
- */
-export const presumedPassing = (
-  state: SessionState,
-): Option.Option<SnapshotCheck> =>
-  Option.map(openSessionOf(state), (session) => ({
-    tree: session.opened.baseRevision,
-    passedRawChecks: true,
-  }))
-
-/**
- * The snapshot the first check of `correct` and `close --finished`
- * presumes: one on the tree the last review was given. None when no
- * review was given a tree, which the rules refuse as no snapshot.
- */
-export const presumedOnReviewedTree = (
-  state: SessionState,
-): Option.Option<SnapshotCheck> =>
-  Option.flatMap(openSessionOf(state), (session) =>
-    Option.map(session.reviewedTree, (tree) => ({
-      tree,
-      passedRawChecks: true,
-    })),
   )
 
 /**
@@ -90,6 +68,12 @@ export const presumedOnReviewedTree = (
  * B11c, through the pinned runner), then the snapshot from the session's
  * base revision. A snapshot the raw checks refuse is a check that did not
  * pass, which the rules then refuse; any other failure stops the command.
+ * A snapshot that passed and differs from the session's current tree
+ * carries every differing path (dogfood-22 owner ruling 7), read with `git
+ * diff-tree -r -z --no-renames <current> <snapshot>` through the pinned
+ * runner (`pathChangesBetween`); a failed run, a non-zero exit or output
+ * that does not decode stops the command with `ChangedPathsUnread`, nothing
+ * kept or appended.
  *
  * A snapshot that passes is the candidate a client would get, so its own
  * tree is judged by the same attribute rule (batch review B07): its root
@@ -99,18 +83,22 @@ export const presumedOnReviewedTree = (
  * gets the candidate. A failed read with nothing read refused stops it
  * with `AttributeSourcesUnread` instead (owner ruling on B11c and R01).
  */
-export const takeSnapshot = (context: SessionContext, session: OpenSession) =>
+export const takeSnapshot = (
+  context: { readonly capabilities: Pick<SessionCapabilities, "handoffGit"> },
+  session: OpenSession,
+) =>
   Effect.gen(function* () {
     const git = context.capabilities.handoffGit(session.opened.worktree)
     const base = session.opened.baseRevision
     yield* git.checkAttributes(base)
-    return yield* git.snapshot(base).pipe(
+    const taken = yield* git.snapshot(base).pipe(
       Effect.tap((tree) => git.checkAttributes(tree)),
-      Effect.map((tree): SnapshotCheck => ({ tree, passedRawChecks: true })),
+      Effect.map((tree): SnapshotCheck => passedCheck(tree, [])),
       Effect.catchTag("SnapshotRefused", (refused) =>
         Effect.succeed(refusedCheck(refused)),
       ),
     )
+    return yield* withDriftPaths(git, session, taken)
   })
 
 /** The handoff the state awaits, if it awaits one. */
@@ -198,4 +186,35 @@ const reportFilesIntact = (digests: RecordedDigests, report: ReportRecorded) =>
 const refusedCheck = (refused: SnapshotRefused): SnapshotCheck => ({
   tree: refused.tree,
   passedRawChecks: false,
+  driftPaths: [],
 })
+
+/**
+ * `taken` with its drift paths when it passed and differs from the
+ * session's current tree; as it is otherwise.
+ */
+const withDriftPaths = (
+  git: HandoffGit,
+  session: OpenSession,
+  taken: SnapshotCheck,
+) =>
+  Option.match(
+    Option.filter(
+      session.currentTree,
+      (current) => taken.passedRawChecks && current !== taken.tree,
+    ),
+    {
+      onNone: () => Effect.succeed(taken),
+      onSome: (current) =>
+        Effect.map(
+          pathChangesBetween(git, current, taken.tree),
+          (paths): SnapshotCheck => passedCheck(taken.tree, paths),
+        ),
+    },
+  )
+
+/** A snapshot that passed the raw checks, with its drift paths. */
+const passedCheck = (
+  tree: Revision,
+  driftPaths: ReadonlyArray<PathChange>,
+): SnapshotCheck => ({ tree, passedRawChecks: true, driftPaths })

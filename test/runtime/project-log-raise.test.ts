@@ -27,7 +27,7 @@ import {
 /** The message of the append's refusal when its transaction reads `found`. */
 const unwritableReason = (found: number) =>
   `project log format version ${String(found)} is not one this release ` +
-  `appends to (it knows 4)`
+  `appends to (it knows 5)`
 
 const existingEventsKeepOne = (dir: string) =>
   Effect.gen(function* () {
@@ -100,19 +100,19 @@ const stampedNewerAfterOpen = (dir: string) =>
         yield* setVersion(path, knownLogVersion + 1)
         const refused = yield* Effect.flip(log.append(at(1), [released]))
         expect(refused).toEqual(
-          new ProjectLogError({ reason: unwritableReason(5) }),
+          new ProjectLogError({ reason: unwritableReason(6) }),
         )
         const raising = yield* Effect.flip(
           log.append(at(1), [findingsRecorded]),
         )
         expect(raising).toEqual(
-          new ProjectLogError({ reason: unwritableReason(5) }),
+          new ProjectLogError({ reason: unwritableReason(6) }),
         )
         return yield* eventsOf(log)
       }),
     )
     expect(events).toEqual([[1, bound]])
-    expect(yield* versionOf(path)).toBe(5)
+    expect(yield* versionOf(path)).toBe(6)
   })
 
 const resetToZeroRaised = (dir: string) =>
@@ -159,13 +159,11 @@ describe("project log format raise", () => {
     "rolls the raise back with an insert that fails in the same transaction",
     () => withDir(failedInsertKeepsOne),
   )
-  // The title keeps this test's name from before dogfood-17 (correction 1,
-  // finding F11: no existing test is renamed). Its "3" is the version one
-  // above the known one then; the body stamps `knownLogVersion + 1`, now 5
-  // (dogfood-20).
+  // The body stamps `knownLogVersion + 1`, 6 since format 5 (dogfood-22);
+  // the title names that version (dogfood-22 correction finding 6).
   it.effect(
-    "fails an append with ProjectLogError naming 3 when the log was stamped " +
-      "3 after the open",
+    "fails an append with ProjectLogError naming 6 when the log was stamped " +
+      "6 after the open",
     () => withDir(stampedNewerAfterOpen),
   )
   it.effect("treats a log reset to 0 after the open as 1 and raises it", () =>

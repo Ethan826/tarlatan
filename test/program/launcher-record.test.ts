@@ -15,7 +15,7 @@ import {
   TaskReviewIntended,
   TaskReviewLaunched,
 } from "../../src/domain/events.ts"
-import { LauncherRecorded } from "../../src/domain/launcher.ts"
+import { LauncherRecorded, UtcZone } from "../../src/domain/launcher.ts"
 import { ProcessReadFailed } from "../../src/domain/process.ts"
 import { taskReview } from "../../src/program/task-review.ts"
 import { codexReviewClean } from "../fixtures/clients/codex-review-clean.ts"
@@ -154,7 +154,27 @@ const reviewRecorded = (harness: Harness) =>
     expect(Arr.length(itemsAt(harness, launchIndex))).toBe(1)
   })
 
+/**
+ * The control for counting runs (dogfood-22 ruling 13): a listing Effect
+ * built once and run twice records two calls, so the exact-one-listing
+ * assertion `[true]` fails on it, where counting constructions would see
+ * one call and pass.
+ */
+const builtOnceRunTwice = (harness: Harness) =>
+  Effect.gen(function* () {
+    const calls: Array<ListingCall> = []
+    const readProcesses = recording(harness, calls, Effect.succeed(listed))
+    const listing = readProcesses(new UtcZone())
+    yield* listing
+    yield* listing
+    expect(calls.map(inUtc)).toEqual([true, true])
+    expect(calls.map(inUtc)).not.toEqual([true])
+  })
+
 describe("the launcher record beside the intent", () => {
+  it.effect("counts runs of the listing, not constructions", () =>
+    withHarness({}, builtOnceRunTwice),
+  )
   it.effect("is not taken or appended for a launch refused before it", () =>
     withHarness({}, refusedBeforeIntent),
   )

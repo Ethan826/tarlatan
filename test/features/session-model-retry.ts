@@ -183,7 +183,7 @@ export const retry = (
  * `StepRetried`: n is withdrawn, uncounted, and the line returns to where it
  * started.
  */
-const withdrawn = (model: Model, n: number): Model =>
+export const withdrawn = (model: Model, n: number): Model =>
   Option.match(attemptN(model, n), {
     onNone: () => model,
     onSome: (a) => ({

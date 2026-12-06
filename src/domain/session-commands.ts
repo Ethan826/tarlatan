@@ -125,3 +125,16 @@ export class GrantRounds extends Schema.TaggedClass<GrantRounds>()(
  * character that is not whitespace, so never empty or blank.
  */
 export const GrantNote = Schema.String.check(Schema.isPattern(/\S/))
+
+/**
+ * `change --by owner|coordinator --note <reason>`: logs a hand edit made
+ * between steps as a `ChangeRecorded`, making the snapshot the session's
+ * current tree (shared session record design, section 2; dogfood-22 owner
+ * ruling 10). It launches nothing and takes no grant. The author and the
+ * note are not part of the command; the rules read only the state and the
+ * observations.
+ */
+export class LogChange extends Schema.TaggedClass<LogChange>()(
+  "LogChange",
+  {},
+) {}

@@ -3,11 +3,11 @@ session: none
 last attempt: none
 rounds: none
 awaited review: none
-judged presuming the lock, --attest and a passing snapshot
+judged presuming the lock and --attest, the snapshot checks undecided
 task review <task file>: allowed
 task ruling add --task <task file>: allowed
 implement: refused (WrongState)
-review: refused (WrongState, SnapshotRefused)
+review: refused (WrongState)
 correct: refused (WrongState)
 reject: refused (WrongState)
 step-ended: no incomplete attempt

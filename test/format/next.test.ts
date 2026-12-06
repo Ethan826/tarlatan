@@ -73,7 +73,7 @@ describe("renderNext with unsafe characters in the values", () => {
       `finding op-4:${replacementId} minor open ${unprintableMark}`,
       "finding op-4:F2 minor open",
       "handoff: /state/hand\\u{2028}off\\u{202e}\\\\x.md",
-      "judged presuming the lock, --attest and a passing snapshot",
+      "judged presuming the lock and --attest, the snapshot checks undecided",
       `overrule ${unprintableMark}: allowed`,
       `overrule ${unprintableMark}: allowed`,
       `overrule ${unprintableMark}: allowed`,

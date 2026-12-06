@@ -16,6 +16,12 @@ import { restoreStep } from "./session-restore-steps.ts"
 import { recordStep } from "./session-record-steps.ts"
 import { attemptStep } from "./session-attempt-steps.ts"
 import { stateOf } from "./session-state-of.ts"
+import {
+  currentTreeStep,
+  FromOpen,
+  keptStep,
+  noKeptTrees,
+} from "./session-current-tree.ts"
 
 /** No session opened yet. */
 const initial: Running = { open: Option.none(), ended: Option.none() }
@@ -40,7 +46,9 @@ const initial: Running = { open: Option.none(), ended: Option.none() }
  * the last in the log. An attempt `StepRetried` withdrew is never
  * incomplete, so after it the state is what it was before that attempt's
  * `Intended`; a waiver it used stays used. `BackedUp` moves the position
- * to its target and clears any rejection.
+ * to its target and clears any rejection. The session's current tree is
+ * stepped beside the line and resolved when the fold ends
+ * (session-current-tree.ts; dogfood-22 owner ruling 4).
  */
 export const foldSession = (log: ReadonlyArray<ProjectEvent>): SessionFold => ({
   state: stateOf(Arr.reduce(log, initial, step)),
@@ -69,6 +77,7 @@ const openedBy = (opened: SessionOpened): Running => ({
       reports: [],
       corrections: 0,
       reviewedTree: Option.none(),
+      currentTree: Option.none(),
       rulings: [],
       findings: [],
       overrules: [],
@@ -78,6 +87,8 @@ const openedBy = (opened: SessionOpened): Running => ({
     },
     rejected: Option.none(),
     line: openLine(opened),
+    currentTree: new FromOpen(),
+    keptTrees: noKeptTrees(),
   }),
   ended: Option.none(),
 })
@@ -99,10 +110,15 @@ const inOpen = (
   change: (open: OpenRunning) => OpenRunning,
 ): Running => ({ ...running, open: Option.map(running.open, change) })
 
-/** One event's effect on the open session and on its line. */
+/**
+ * One event's effect on the open session, on its line and on its current
+ * tree, which reads the line and the hold as they were before the event.
+ */
 const openStep = (open: OpenRunning, event: ProjectEvent): OpenRunning => ({
   ...sessionStep(open, event),
   line: stepLine(open.line, event),
+  currentTree: currentTreeStep(open, event),
+  keptTrees: keptStep(open.session.opened.sessionId, open.keptTrees, event),
 })
 
 /**

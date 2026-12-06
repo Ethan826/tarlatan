@@ -142,7 +142,10 @@ const reReviewRefusedOnChangedTree = (harness: Harness) =>
       `${harness.worktree.path}/greeting.txt`,
       "Changed after the review.\n",
     )
-    yield* refusedFor(harness, attestedReview(harness), ["TreeChanged"])
+    yield* refusedFor(harness, attestedReview(harness), [
+      "TreeChanged",
+      "Drift",
+    ])
     expect(harness.client.launches).toHaveLength(2)
   })
 

@@ -68,6 +68,22 @@ Points the diagram compresses:
 - The four records named in the diagram (Intended, Launched, Finished, Committed) are events in the project's append-only log in SQLite. State is a fold over that log. A crash or restart reads the log to find its place. The log and the usage ledger each record their format version in the SQLite header, and a release refuses a store that a newer release has stamped instead of misreading it.
 - With the default review-queue bound of 1, the next tranche starts only after the previous one has been reviewed. A bound of 2 lets one pre-approved tranche be implemented while the one below it waits for review; if that review asks for changes, the tranche above is unwound.
 
+## Hand edits between steps
+
+Since dogfood-22 an edit the owner or the coordinator makes by hand between steps is either logged or refused.
+
+The session has a current tree. It starts as the tree the session opened on. A usable implementation or correction moves it to its end tree. A logged change moves it to the change's tree, and a completed restore to the tree it put back.
+
+`implement`, `review`, `correct` and `session close --finished` snapshot the worktree first. A fresh `back-up` does too, but only in `OpenNoAttempt` or after a usable attempt (`AwaitingHandoff`), and only when the current tree is known. A `back-up` from an unusable or rejected attempt, or one rerun while a back-up is held, takes no such snapshot and does not check for drift. `retry` never checks for drift. When the snapshot differs from the current tree, the command refuses with `Drift`, which lists the differing paths.
+
+There are two remedies. One is to log the edit with `tl change --by owner|coordinator --note <reason>`. The change's tree is kept and its patch published, and that tree becomes the current tree. The other is to put the edit back by hand.
+
+A current tree that was never kept, such as the end of an attempt whose end snapshot failed, refuses those commands with `CurrentTreeUnknown`. `back-up` is the one of them it does not refuse. With `session close --abandoned`, it is the way out.
+
+Two limits stay. The quiescence limit: an edit made while a step runs joins that step's end tree and is not logged. The restore limit: an edit made after an unusable or rejected attempt is discarded without a log entry by the `back-up` the owner attests, and one made after an interrupted attempt by the `retry` the owner attests. An edit to an ignored path is never drift and is never logged.
+
+Until slice E, a change logged after a review still leaves `correct`, a re-review and `session close --finished` refused with `TreeChanged`.
+
 ## One launch attempt
 
 Before every step, the process that holds the project's lock runs the launch-attempt procedure. The numbers in the notes follow the design's list under "Launch attempt". A refusal or a created hold stops the attempt and consumes or expires the armed waiver, if any.

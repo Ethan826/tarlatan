@@ -123,6 +123,26 @@ export const backUp = (
   backedUp(target),
 ]
 
+/**
+ * A whole back-up to `target` that completed, its request restoring `tree`,
+ * which becomes the session's current tree (dogfood-22 owner ruling 4).
+ */
+export const backUpOn = (
+  target: BackUpTarget,
+  tree: Revision,
+  keepCount = false,
+): ReadonlyArray<ProjectEvent> => [
+  new BackUpRequested({
+    sessionId,
+    target,
+    tree,
+    excludeDigest: hash,
+    keepCount,
+    note: "Back up.",
+  }),
+  backedUp(target),
+]
+
 /** A whole retry of attempt n that completed. */
 export const retried = (n: number): ReadonlyArray<ProjectEvent> => [
   retryRequested(n),

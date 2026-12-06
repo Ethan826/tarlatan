@@ -48,6 +48,11 @@ export {
   NotABackUpTarget,
   NoKeptTree,
 } from "./command-refusals-restore.ts"
+export {
+  Drift,
+  CurrentTreeUnknown,
+  NothingChanged,
+} from "./command-refusals-drift.ts"
 
 /**
  * The command may run. `waiverStep` is true when a quota hold of the

@@ -2,17 +2,20 @@
 // order their reasons are reported.
 import { Match, Schema } from "effect"
 import type { SessionCommand } from "../domain/session.ts"
+import type { LogChange } from "../domain/session-commands.ts"
 import { OpenNoAttempt } from "../domain/session-state.ts"
 import {
   awaitsCorrection,
   awaitsUsable,
   noneOpen,
   openWithoutIncomplete,
+  reviewable,
 } from "./session-phases.ts"
 import { type Rule } from "./command-checks.ts"
 import {
   attest,
   handoff,
+  headOnBase,
   launch,
   lock,
   noNonQuotaHold,
@@ -20,6 +23,14 @@ import {
   stateIs,
   worktree,
 } from "./command-prerequisites.ts"
+import {
+  backUpOnCurrentTree,
+  currentTreeKnown,
+  hasCurrentTree,
+  inState,
+  onCurrentTree,
+  somethingChanged,
+} from "./command-rules-drift.ts"
 import {
   backUpBeforeWorktree,
   heldFor,
@@ -33,8 +44,8 @@ import {
   closeRules,
   correctionsLeft,
   onReviewedTree,
-  reviewable,
   reviewSnapshot,
+  snapshotPasses,
 } from "./command-rules-review.ts"
 import {
   exactLimit,
@@ -71,6 +82,7 @@ export const rulesFor = (command: SessionCommand): ReadonlyArray<Rule> =>
       sessionRules,
     ),
     Match.tag("Retry", "BackUp", restoreRules),
+    Match.tag("LogChange", changeRules),
     Match.exhaustive,
   )
 
@@ -103,12 +115,7 @@ const attemptRules = (
   command: CommandOf<"Implement" | "Review" | "Correct">,
 ): ReadonlyArray<Rule> =>
   Match.value(command).pipe(
-    Match.tag("Implement", () => [
-      lock,
-      heldFor(command),
-      stateIs(Schema.is(OpenNoAttempt)),
-      ...launch,
-    ]),
+    Match.tag("Implement", implementRules),
     Match.tag("Review", () => [
       lock,
       heldFor(command),
@@ -116,6 +123,7 @@ const attemptRules = (
       ...launch,
       ...handoff,
       reviewSnapshot,
+      inState(reviewable, onCurrentTree),
     ]),
     Match.tag("Correct", () => [
       lock,
@@ -125,9 +133,44 @@ const attemptRules = (
       ...launch,
       ...handoff,
       onReviewedTree,
+      inState(awaitsCorrection, onCurrentTree),
     ]),
     Match.exhaustive,
   )
+
+/**
+ * `implement`'s rules: the launch's, then its start snapshot passing the
+ * raw checks and equal to the current tree (dogfood-22 owner rulings 5
+ * and 8).
+ */
+const implementRules = (
+  command: CommandOf<"Implement">,
+): ReadonlyArray<Rule> => [
+  lock,
+  heldFor(command),
+  stateIs(Schema.is(OpenNoAttempt)),
+  ...launch,
+  snapshotPasses,
+  inState(Schema.is(OpenNoAttempt), onCurrentTree),
+]
+
+/**
+ * `tl change`'s rules (dogfood-22 owner ruling 10), in its three phases:
+ * the log (the lock, the hold, a state with a current tree, the tree
+ * known), the observations (the worktree check, HEAD on the base), and
+ * the snapshot (the raw checks, then something to log). It needs no pin,
+ * hold check, attestation or report: it launches nothing.
+ */
+const changeRules = (command: LogChange): ReadonlyArray<Rule> => [
+  lock,
+  heldFor(command),
+  stateIs(hasCurrentTree),
+  inState(hasCurrentTree, currentTreeKnown),
+  worktree,
+  headOnBase,
+  snapshotPasses,
+  inState(hasCurrentTree, somethingChanged),
+]
 
 /** The rules of the commands that reject or end an attempt. */
 const handoffRules = (
@@ -193,6 +236,7 @@ const restoreRules = (
         ...backUpBeforeWorktree(backUp),
         worktree,
         treeKept(backUp),
+        backUpOnCurrentTree,
       ]),
     ]),
     Match.exhaustive,

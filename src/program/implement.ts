@@ -1,9 +1,9 @@
 // `implement [--waive]` (plan "Slice A1"): the session's first attempt.
 // The launch protocol is attempt.ts; this file is only the implementer's
-// plan: no handoff facts, no step-2 snapshot and no consent events (its
-// start tree is a new snapshot taken and kept by ref after admission, and
-// a refused one is a typed error the command returns, not a value a rule
-// reads; attempt.ts, dogfood-8), the brief is
+// plan: no handoff facts and no consent events; its step-2 snapshot, taken
+// before admission, must pass the raw checks and equal the session's
+// current tree, and its tree is the start kept by ref after admission
+// (dogfood-22 owner ruling 8; attempt.ts, dogfood-8). The brief is
 // Format's implementer brief of the session's recorded task file (checked
 // against its hash) and the session's owner rulings, the profile is
 // Claude's editing profile, published for the session's worktree before
@@ -44,7 +44,13 @@ import { claudeSettingsPath } from "./claude-profile.ts"
 import { claudeDecoded, claudeHandoff } from "./client-output.ts"
 import { recordedText } from "./recorded-files.ts"
 import type { SessionContext } from "./session-context.ts"
-import { type FileNotUtf8, TaskFileChanged } from "./session-errors.ts"
+import {
+  type ChangedPathsUnread,
+  type FileNotUtf8,
+  TaskFileChanged,
+} from "./session-errors.ts"
+import type { HandoffGitFailure } from "./session-git.ts"
+import { takeSnapshot } from "./handoff-facts.ts"
 
 /** The owner's options for `implement`. */
 export interface ImplementOptions {
@@ -58,6 +64,8 @@ export interface ImplementOptions {
  * Why an implementation stopped in its own steps, before or around the launch.
  */
 export type ImplementFailure =
+  | HandoffGitFailure
+  | ChangedPathsUnread
   | TaskFileChanged
   | FileNotUtf8
   | ProfilePathUnsafe
@@ -92,8 +100,9 @@ const implementPlan = (
   role: Roles.Implementer,
   provider: defaultRoleClients[Roles.Implementer],
   waive: options.waive,
+  attest: false,
   observe: () => Effect.succeed(noHandoffFacts),
-  snapshot: () => Effect.succeed(Option.none()),
+  snapshot: (session) => takeSnapshot(context, session),
   prepare: ({ session }) => implementPrepared(context, session),
   argv: (brief) =>
     claudeEditingArgv({

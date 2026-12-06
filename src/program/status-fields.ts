@@ -29,6 +29,7 @@ import { snapshotCoverage } from "../format/brief.ts"
 import { holdsFrom, type LogRead, pinReading } from "./command-start.ts"
 import { type WorktreeReading } from "./worktree-reading.ts"
 import type { RecordedDigests } from "./recorded-files.ts"
+import { changeStatuses } from "./status-changes.ts"
 import type { StatusContext } from "./status-context.ts"
 import {
   attemptsOf,
@@ -122,8 +123,9 @@ export const lineFields = (reads: StatusReads) => {
 
 /**
  * The fields from the kept refs and the recorded files: the kept refs, the
- * attempts with no kept tree, the integrity of each report and brief, and
- * the open session's costs (dogfood-20 owner ruling 6).
+ * attempts with no kept tree, the integrity of each report and brief, the
+ * open session's costs (dogfood-20 owner ruling 6) and its logged changes
+ * with their patches' integrity (dogfood-22 owner ruling 11).
  */
 export const recordFields = (
   context: StatusContext,
@@ -151,6 +153,7 @@ export const recordFields = (
         briefIntegrityOf(digests, attempt),
       ),
       costs: sessionCosts(openAttempts(fold.state), read.events),
+      changes: yield* changeStatuses(digests, fold.state, read.events),
     }
   })
 

@@ -62,14 +62,15 @@ const kindOf = (event: ProjectEvent) =>
         : "other"
 
 /**
- * A point as a key: `open`, `start:<opId>` or `end:<opId>`, to compare points
- * in order.
+ * A point as a key: `open`, `start:<opId>`, `end:<opId>` or
+ * `change:<opId>` (dogfood-22), to compare points in order.
  */
 export const pointKey = (point: KeptPoint): string =>
   Match.valueTags(point, {
     KeptAtOpen: () => "open",
     KeptAtStart: (start) => `start:${start.opId}`,
     KeptAtEnd: (end) => `end:${end.opId}`,
+    KeptAtChange: (change) => `change:${change.opId}`,
   })
 
 /**

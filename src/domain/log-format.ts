@@ -1,21 +1,25 @@
 // The project log's formats: which format each event needs and the version an
 // append raises the log to, apart from store-version.ts because the formats
 // are the log's alone and the version decision serves both stores.
-import { Array as Arr, Match, Option } from "effect"
+import { Array as Arr, Match, Option, Schema } from "effect"
+import { KeptAtChange } from "./kept-points.ts"
 import type { ProjectEvent } from "./project-event.ts"
+import type { SnapshotKept } from "./retry-events.ts"
 import { CloseKinds } from "./session.ts"
 import type { RulingAdded } from "./session-review-events.ts"
 import type { SessionClosed } from "./session-events.ts"
 
 /**
  * A log format an event can need: 1 (v0.1), 2 (v0.2), 3 (the task review,
- * dogfood-17) or 4 (the coordinator's events, dogfood-20).
+ * dogfood-17), 4 (the coordinator's events, dogfood-20) or 5 (the shared
+ * session record, dogfood-22).
  */
 export type LogFormat =
   | typeof v01Format
   | typeof v02Format
   | typeof taskReviewFormat
   | typeof coordinatorFormat
+  | typeof sessionRecordFormat
 
 /** The log format v0.1.1 decodes. */
 export const v01Format = 1
@@ -37,6 +41,13 @@ export const taskReviewFormat = 3
 export const coordinatorFormat = 4
 
 /**
+ * The log format of the shared session record (v0.3.0, dogfood-22 owner
+ * ruling 1), which no earlier build decodes: `ChangeRecorded`, and a
+ * `SnapshotKept` whose point is `KeptAtChange`.
+ */
+export const sessionRecordFormat = 5
+
+/**
  * The lowest project log format that holds `event` (design "The log";
  * dogfood-17 owner ruling 1): 2 exactly for the events v0.1.1 does not
  * decode, which are `FindingsRecorded`, a `RulingAdded` without
@@ -51,7 +62,9 @@ export const coordinatorFormat = 4
  * `TaskReviewRecorded`), for `TaskRulingAdded`, `TaskReviewChecked` and a
  * `RulingAdded` carrying `fromTaskRuling` (dogfood-18 owner ruling 4); 4 for
  * `StepCostRecorded` (dogfood-20 owner ruling 1) and `LauncherRecorded`
- * (dogfood-21 owner ruling 3); 1 for every other event.
+ * (dogfood-21 owner ruling 3); 5 for `ChangeRecorded` and a `SnapshotKept`
+ * at `KeptAtChange` (dogfood-22 owner ruling 1), a `SnapshotKept` at any
+ * other point staying 2; 1 for every other event.
  * The match names every event tag, so a new event fails to compile until it
  * is classified here; a new value of a closed vocabulary inside an older
  * event needs its own case, as the close kind has.
@@ -63,6 +76,7 @@ export const formatNeeded = (event: ProjectEvent): LogFormat =>
     ...formatTwoEvents,
     ...formatThreeEvents,
     ...formatFourEvents,
+    ...formatFiveEvents,
   })
 
 /**
@@ -148,6 +162,22 @@ const formatFourEvents = {
   LauncherRecorded: formatFour,
 }
 
+/** An event no build before the shared session record decodes: format 5. */
+const formatFive = (): LogFormat => sessionRecordFormat
+
+/** The shared session record's events (5). */
+const formatFiveEvents = {
+  ChangeRecorded: formatFive,
+}
+
+/**
+ * A `SnapshotKept` needs format 5 only when its point is `KeptAtChange`, a
+ * value no earlier build decodes (dogfood-22 owner ruling 1); at any other
+ * point, 2, as before.
+ */
+const keptFormat = (kept: SnapshotKept): LogFormat =>
+  Schema.is(KeptAtChange)(kept.point) ? sessionRecordFormat : v02Format
+
 /**
  * A `SessionClosed` needs format 2 only when its close kind is one v0.1.1
  * does not decode: `unconverged` (dogfood-7). The other kinds need 1.
@@ -181,14 +211,15 @@ const rulingFormat = (added: RulingAdded): LogFormat =>
 
 /**
  * The events v0.2.x decodes and v0.1.1 does not (2, or 3 for a `RulingAdded`
- * that carries `fromTaskRuling`).
+ * that carries `fromTaskRuling`, or 5 for a `SnapshotKept` at
+ * `KeptAtChange`).
  */
 const formatTwoEvents = {
   FindingsRecorded: formatTwo,
   RulingAdded: rulingFormat,
   FindingOverruled: formatTwo,
   RoundsGranted: formatTwo,
-  SnapshotKept: formatTwo,
+  SnapshotKept: keptFormat,
   RetryRequested: formatTwo,
   StepRetried: formatTwo,
   RetryIncomplete: formatTwo,

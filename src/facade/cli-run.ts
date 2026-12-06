@@ -57,6 +57,17 @@ export type RulingCommand =
   RecordRuling | OverruleFinding | GrantRoundsCommand | RunRetry | RunBackUp
 
 /**
+ * Whether `command` was given `--follow`, passed to Program's builder,
+ * which chooses `show` by it (dogfood-19 owner ruling 2): a launch's flag
+ * as parsed, false for every command that takes none.
+ */
+export const followOf = (command: ProductionCommand): boolean =>
+  Match.value(command).pipe(
+    Match.tag("RunImplement", "RunReview", "RunCorrect", launchFollows),
+    Match.orElse(() => false),
+  )
+
+/**
  * The Program call for one command that runs over `production`, its result
  * printed as JSON: the setup commands here, the rest in the groups below.
  */
@@ -129,3 +140,6 @@ const runRuling = (command: RulingCommand) => (env: Production) =>
     ),
     Match.exhaustive,
   )
+
+/** A launch's `--follow` as parsed. */
+const launchFollows = (launch: { readonly follow: boolean }) => launch.follow

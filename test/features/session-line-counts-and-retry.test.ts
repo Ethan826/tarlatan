@@ -4,7 +4,7 @@
 // returned to the state before its launch.
 import { describe, it, expect } from "@effect/vitest"
 import { backUp, toAttempt, toOpen, retried } from "./line-requests.ts"
-import { batchI } from "./line-kept-trees.ts"
+import { batchI, keptAtEnd } from "./line-kept-trees.ts"
 import { endedByTheOwner, attempt } from "./line-batches.ts"
 import {
   rejected,
@@ -12,6 +12,7 @@ import {
   opened,
   intended,
   finished,
+  treeA,
 } from "./session-fixtures.ts"
 import { Option, Array as Arr, Schema } from "effect"
 import { OpenNoAttempt } from "../../src/domain/session-state.ts"
@@ -155,9 +156,13 @@ describe("retry's effect on the fold", () => {
     "C5: returns a retried correction's session to the state before its " +
       "batch I, apart from the reviewed tree and waivers",
     () => {
-      const before = stateIn(firstReview)
+      // The implementation's end kept on the tree the retry's request
+      // restores, so the current tree before batch I and after the retry
+      // is the same, as in a log tarlatan writes (dogfood-22).
+      const reviewed = [...firstReview, keptAtEnd(1, treeA)]
+      const before = stateIn(reviewed)
       const ended = [
-        ...firstReview,
+        ...reviewed,
         ...batchI(3, Roles.Corrector, Option.some(2)),
         ...endedByTheOwner(3),
       ]

@@ -1,8 +1,9 @@
 // The point a kept ref names: its session id, its operation and whether it
 // is the open or one end of an attempt, read from the ref text alone.
-import { Array as Arr, Option, Schema } from "effect"
+import { Array as Arr, Match, Option, Schema } from "effect"
 import { OpId } from "../domain/ids.ts"
 import {
+  KeptAtChange,
   KeptAtEnd,
   KeptAtOpen,
   KeptAtStart,
@@ -37,8 +38,9 @@ export const sessionIdOf = (ref: string): string =>
 
 /**
  * The point a ref's name reads as, by the writer's segments
- * ({@link KeptRefSegments}): `<sessionId>/open`, `<sessionId>/<opId>/start`
- * or `<sessionId>/<opId>/end`; none for any other shape.
+ * ({@link KeptRefSegments}): `<sessionId>/open`, `<sessionId>/<opId>/start`,
+ * `<sessionId>/<opId>/end` or `<sessionId>/<opId>/change`; none for any
+ * other shape.
  */
 export const pointOfRef = (ref: string): Option.Option<KeptPoint> => {
   const segments = segmentsOf(ref)
@@ -61,7 +63,10 @@ export const pointOfRef = (ref: string): Option.Option<KeptPoint> => {
 /** Decodes text as an operation id, none when it is not one. */
 const decodeOpId = Schema.decodeUnknownOption(OpId)
 
-/** An attempt's point from its operation and its last segment. */
+/**
+ * An operation's point from its operation and its last segment: an
+ * attempt's start or end, or a change (dogfood-22 owner ruling 3).
+ */
 const attemptPoint = ({
   opId,
   last,
@@ -69,8 +74,15 @@ const attemptPoint = ({
   readonly opId: OpId
   readonly last: string
 }): Option.Option<KeptPoint> =>
-  last === KeptRefSegments.Start
-    ? Option.some(new KeptAtStart({ opId }))
-    : last === KeptRefSegments.End
-      ? Option.some(new KeptAtEnd({ opId }))
-      : Option.none()
+  Match.value(last).pipe(
+    Match.when(KeptRefSegments.Start, () =>
+      Option.some<KeptPoint>(new KeptAtStart({ opId })),
+    ),
+    Match.when(KeptRefSegments.End, () =>
+      Option.some<KeptPoint>(new KeptAtEnd({ opId })),
+    ),
+    Match.when(KeptRefSegments.Change, () =>
+      Option.some<KeptPoint>(new KeptAtChange({ opId })),
+    ),
+    Match.orElse(() => Option.none<KeptPoint>()),
+  )

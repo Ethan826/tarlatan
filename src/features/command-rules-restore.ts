@@ -14,6 +14,11 @@ import { openSessionOf, openWithoutIncomplete } from "./session-phases.ts"
 import { type CommandChecks, type Rule } from "./command-checks.ts"
 import { attest, stateIs } from "./command-prerequisites.ts"
 import {
+  currentTreeKnown,
+  currentTreeLogRefusals,
+  hasCurrentTree,
+} from "./command-rules-drift.ts"
+import {
   sameTarget,
   noRequest,
   holdExemption,
@@ -47,8 +52,14 @@ export const backUpBeforeWorktree = (backUp: BackUp): ReadonlyArray<Rule> => [
  * (owner findings F1 of dogfood-8c and of its correction): for `back-up`,
  * the first of its hold, state, target and `--attest` rules to refuse,
  * which decides the command whatever the check would find, so Program
- * reports it before running a check that could fail to run. None for
- * every other command, and none when those rules pass.
+ * reports it before running a check that could fail to run. For `change`,
+ * its state rule (`OpenNoAttempt` or a usable `AwaitingHandoff`), then
+ * `CurrentTreeUnknown`, in turn: its whole phase 1 (dogfood-22 owner ruling
+ * 10, correction finding 2), so a worktree check that fails never hides
+ * `WrongState`. For `implement`, `review`, `correct` and `close
+ * --finished`, `CurrentTreeUnknown` when the command's state rule passes
+ * and the current tree was never kept (dogfood-22 owner ruling 6). None
+ * for every other command, and none when those rules pass.
  */
 export const logRefusals = (
   command: SessionCommand,
@@ -59,7 +70,10 @@ export const logRefusals = (
     Match.tag("BackUp", (backUp) =>
       inTurn(backUpBeforeWorktree(backUp))(state, checks),
     ),
-    Match.orElse(() => noRefusal),
+    Match.tag("LogChange", () =>
+      inTurn([stateIs(hasCurrentTree), currentTreeKnown])(state, checks),
+    ),
+    Match.orElse(() => currentTreeLogRefusals(command, state)),
   )
 
 /**

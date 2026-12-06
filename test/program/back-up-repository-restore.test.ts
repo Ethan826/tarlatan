@@ -55,6 +55,7 @@ import { eventsOf, withHarness } from "./session-harness.ts"
 import { type Harness } from "./session-harness-types.ts"
 import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 import { refusedFor } from "./session-steps.ts"
+import { changed } from "./change-steps.ts"
 import {
   ignoreRules,
   implementedGreeting,
@@ -82,6 +83,14 @@ const restoresImplementation = (harness: Harness) =>
     const kept = yield* keptOf(harness, "end", Option.some(implementation.opId))
     writeFileSync(`${path}/kept.log`, "ignored output\n")
     writeFileSync(`${path}/stray.txt`, "partial\n")
+    // The stray file is an unlogged edit: back-up refuses it as drift
+    // until `tl change` logs it; the ignored file is no drift (dogfood-22).
+    yield* refusedFor(
+      harness,
+      backedUpTo(harness, toAttemptOf(implementation)),
+      ["Drift"],
+    )
+    yield* changed(harness)
     const result = yield* backedUpTo(harness, toAttemptOf(implementation))
     expect(result).toMatchObject({
       _tag: "BackedUp",
@@ -144,8 +153,14 @@ const restoresReviewedTree = (harness: Harness) =>
     yield* refusedFor(
       harness,
       correct(harness.context, { findingsFile, waive: false, attest: true }),
-      ["TreeChanged"],
+      ["TreeChanged", "Drift"],
     )
+    // The reviewer's edit is unlogged: back-up refuses it as drift, and
+    // logged with `tl change` it becomes the current tree (dogfood-22).
+    yield* refusedFor(harness, backedUpTo(harness, toAttemptOf(firstReview)), [
+      "Drift",
+    ])
+    expect((yield* changed(harness)).to).toBe(end.tree)
     yield* backedUpTo(harness, toAttemptOf(firstReview))
     expect(yield* snapshotNow(harness)).toBe(start.tree)
     expect(greeting(harness)).toBe(implementedGreeting)

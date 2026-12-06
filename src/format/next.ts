@@ -31,9 +31,12 @@ import { none, unprintableMark, reviewLines } from "./next-findings.ts"
 /**
  * The one statement of what every verdict presumes (dogfood-14 owner
  * ruling 2): the checks `next` cannot make without running the command.
+ * It takes no snapshot, so every snapshot check (the raw checks, the
+ * reviewed tree, drift) is left undecided, never presumed to pass
+ * (dogfood-22 owner ruling 6, correction finding 9).
  */
 export const presumption =
-  "judged presuming the lock, --attest and a passing snapshot"
+  "judged presuming the lock and --attest, the snapshot checks undecided"
 
 /**
  * `next`'s report as JSON: {@link NextReport} through its JSON codec, which
@@ -175,6 +178,7 @@ const commandWords = (command: SessionCommand): string =>
       })}${backUp.keepCount ? " --keep-count" : ""}`,
     TaskReview: () => `task review ${placeholderTaskFile}`,
     AddTaskRuling: () => `task ruling add --task ${placeholderTaskFile}`,
+    LogChange: () => "change",
   })
 
 /**

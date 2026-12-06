@@ -21,7 +21,7 @@ import {
   KeptAtStart,
   KeptAtEnd,
 } from "../../src/domain/kept-points.ts"
-import { Option, Array as Arr, Schema } from "effect"
+import { Option, Array as Arr, Predicate, Schema } from "effect"
 import {
   changesAsked,
   implemented,
@@ -49,6 +49,15 @@ import { backUpTo, sessionIn } from "./command-back-up-fixtures.ts"
 describe("the tree a back-up restores", () => {
   const otherSession = SessionId.make("s-0")
   const reviewStart = keptAtStart(2, treeA)
+  /**
+   * The shared review's events without the trees they keep (dogfood-22
+   * correction finding 5), so this test controls every kept tree: the
+   * fixture's own `KeptAtOpen` would otherwise give the open a tree.
+   */
+  const changesAskedUnkept = Arr.filter(
+    changesAsked,
+    Predicate.not(Schema.is(SnapshotKept)),
+  )
   const log = [
     opened(otherSession),
     new SnapshotKept({
@@ -64,7 +73,7 @@ describe("the tree a back-up restores", () => {
       note: "",
       attests: Option.none(),
     }),
-    ...changesAsked,
+    ...changesAskedUnkept,
     keptAtEnd(1),
     reviewStart,
     keptAtEnd(2, treeA),

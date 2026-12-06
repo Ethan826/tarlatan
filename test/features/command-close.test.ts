@@ -39,6 +39,9 @@ import {
   notAttested,
   snapshotRefused,
   allowedIn,
+  drift,
+  observed,
+  refusedSnapshot,
 } from "./command-fixtures.ts"
 
 describe("step-ended", () => {
@@ -138,21 +141,18 @@ describe("session close", () => {
     "--finished: a clean usable review, " + "attested, on the reviewed tree",
     () => {
       expect(allowedIn(close(CloseKinds.Finished))).toEqual(["clean review"])
-      const failing = {
-        ...good,
-        attested: false,
-        snapshot: Option.some({ tree: treeB, passedRawChecks: true }),
-      }
+      const failing = { ...good, attested: false, snapshot: observed(treeB) }
       expect(
         refusals(close(CloseKinds.Finished), reviewClean, failing),
       ).toEqual([
         notAttested,
         new TreeChanged({ reviewed: Option.some(treeA), current: treeB }),
+        drift(treeB),
       ])
       expect(
         refusals(close(CloseKinds.Finished), reviewClean, {
           ...good,
-          snapshot: Option.none(),
+          snapshot: refusedSnapshot,
         }),
       ).toEqual([snapshotRefused])
     },

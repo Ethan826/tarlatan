@@ -1,6 +1,7 @@
 // What Program observes before a command is decided, and the shape of one
 // prerequisite rule over it, apart from the rules themselves.
-import { Option } from "effect"
+import { Data, Match, Option } from "effect"
+import type { PathChange } from "../domain/change-events.ts"
 import type { Client } from "../domain/clients.ts"
 import type { Hold } from "../domain/holds.ts"
 import type { SnapshotKept } from "../domain/events.ts"
@@ -9,13 +10,32 @@ import type { SessionState } from "../domain/session-state.ts"
 import { Refusal } from "./command-refusals.ts"
 
 /**
- * A snapshot taken for this command: its tree, and whether it passed the raw
- * checks.
+ * A snapshot taken for this command: its tree, whether it passed the raw
+ * checks, and, when it passed and differs from the session's current tree,
+ * every path that differs in git's order (dogfood-22 owner ruling 7);
+ * empty otherwise.
  */
 export interface SnapshotCheck {
   readonly tree: Revision
   readonly passedRawChecks: boolean
+  readonly driftPaths: ReadonlyArray<PathChange>
 }
+
+/**
+ * No snapshot is observed yet: the log phase and the first check judge
+ * without one (dogfood-22 owner ruling 6). The snapshot rules judge nothing
+ * under it; only an observed snapshot is judged, and every command that
+ * needs one judges it again once taken.
+ */
+export class SnapshotAwaited extends Data.TaggedClass("SnapshotAwaited") {}
+
+/** The snapshot taken for this command, `check`. */
+export class SnapshotObserved extends Data.TaggedClass("SnapshotObserved")<{
+  readonly check: SnapshotCheck
+}> {}
+
+/** A snapshot awaited or observed; see the members. */
+export type SnapshotReading = SnapshotAwaited | SnapshotObserved
 
 /**
  * The facts Program observes before deciding a command. `provider` is
@@ -24,7 +44,8 @@ export interface SnapshotCheck {
  * the command reads none or the worktree check judged the worktree
  * unready); `holds` are the holds in place, with quota holds released by
  * readings already left out; `snapshot` is the snapshot taken for this
- * command, if one was; `keptStart` is, for `retry`, the log's
+ * command, or {@link SnapshotAwaited} before it is taken or when the
+ * command takes none; `keptStart` is, for `retry`, the log's
  * `SnapshotKept(KeptAtStart)` of the ended attempt, none when the log has
  * none or the command is not `retry` (dogfood-8b owner ruling 7);
  * `keptTarget` is, for `back-up`, the open session's `SnapshotKept` of the
@@ -41,7 +62,7 @@ export interface CommandChecks {
   readonly holds: ReadonlyArray<Hold>
   readonly reportsIntact: boolean
   readonly attested: boolean
-  readonly snapshot: Option.Option<SnapshotCheck>
+  readonly snapshot: SnapshotReading
   readonly keptStart: Option.Option<SnapshotKept>
   readonly keptTarget: Option.Option<SnapshotKept>
 }
@@ -51,3 +72,12 @@ export type Rule = (
   state: SessionState,
   checks: CommandChecks,
 ) => ReadonlyArray<Refusal>
+
+/** The snapshot observed in `reading`, none while it is awaited. */
+export const observedSnapshot = (
+  reading: SnapshotReading,
+): Option.Option<SnapshotCheck> =>
+  Match.valueTags(reading, {
+    SnapshotAwaited: () => Option.none<SnapshotCheck>(),
+    SnapshotObserved: (observed) => Option.some(observed.check),
+  })

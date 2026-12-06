@@ -1,14 +1,15 @@
 // `review [--waive] --attest` (plan "Slice A2"): Codex reviews the
 // attested candidate after a usable implement or correct. The launch
 // protocol is attempt.ts; this file is the reviewer's plan. Its rules
-// are checked with the snapshot presumed to pass before anything is
-// staged; then the attribute check runs again and the snapshot is taken
-// and checked. Batch I is [`SnapshotTaken`, `HandoffApproved`,
+// are checked with the snapshot awaited before anything is staged
+// (dogfood-22 owner ruling 6); then the attribute check runs again and the
+// snapshot is taken and checked, and it must equal the session's current
+// tree (drift). Batch I is [`SnapshotTaken`, `HandoffApproved`,
 // `Intended`, `BriefRecorded`, `SnapshotKept(KeptAtStart)`], the start
 // tree being that snapshot (dogfood-8). A review may also run again after a
 // review that asked for changes once one of its findings is overruled (v0.2.0
-// design, "Closing after overrules"): its first check presumes the reviewed
-// tree, as `correct` does, the snapshot must equal that tree, and batch I
+// design, "Closing after overrules"): the snapshot must equal the reviewed
+// tree, as for `correct`, and batch I
 // is [`SnapshotTaken`, `ReviewChecked`, `HandoffApproved`, `Intended`, ...].
 // The
 // brief holds the recorded task, the session's owner rulings, the tree,
@@ -41,11 +42,10 @@ import type {
 import { type CodexPinUnverified, codexReviewArgv } from "../domain/profiles.ts"
 import { defaultRoleClients, Roles } from "../domain/roles.ts"
 import { Review } from "../domain/session.ts"
-import type { SessionFold, SessionState } from "../domain/session-state.ts"
+import type { SessionFold } from "../domain/session-state.ts"
 import type { StdoutLine } from "../domain/process.ts"
 import { reviewerEnvironment } from "../features/client-environment.ts"
 import { requireVerifiedPin } from "../features/codex-home.ts"
-import { awaitsReReview } from "../features/session-phases.ts"
 import { usable } from "../features/step-outcome.ts"
 import { runAttempt } from "./attempt.ts"
 import { type FinishedInput, type LaunchPlan } from "./launch-plan.ts"
@@ -55,12 +55,7 @@ import { codexDecoded } from "./client-output.ts"
 import { codexHomePaths } from "./codex-home.ts"
 import { rolloutEvents } from "./review-rollout.ts"
 import { withBriefsIntact } from "./brief-files.ts"
-import {
-  handoffFacts,
-  presumedOnReviewedTree,
-  presumedPassing,
-  takeSnapshot,
-} from "./handoff-facts.ts"
+import { handoffFacts, takeSnapshot } from "./handoff-facts.ts"
 import type { SessionContext } from "./session-context.ts"
 import type { HandoffGitFailure } from "./session-git.ts"
 import {
@@ -102,16 +97,6 @@ export type ReviewFailure =
 export const review = (context: SessionContext, options: ReviewOptions) =>
   runAttempt(context, reviewPlan(context, options))
 
-/**
- * The snapshot the first rules check presumes: on the reviewed tree when
- * the review runs again after an overrule, as `correct` presumes, since
- * the rules then compare the snapshot with that tree; otherwise one that
- * passes the raw checks. `next` presumes the same for its `review` verdict
- * (dogfood-14 owner ruling 2).
- */
-export const presumedSnapshot = (state: SessionState) =>
-  awaitsReReview(state) ? presumedOnReviewedTree(state) : presumedPassing(state)
-
 /** The reviewer's launch plan. */
 const reviewPlan = (
   context: SessionContext,
@@ -121,9 +106,9 @@ const reviewPlan = (
   role: Roles.Reviewer,
   provider: defaultRoleClients[Roles.Reviewer],
   waive: options.waive,
+  attest: options.attest,
   observe: observedBefore(context, options),
-  snapshot: (session) =>
-    Effect.map(takeSnapshot(context, session), Option.some),
+  snapshot: (session) => takeSnapshot(context, session),
   prepare: (input) =>
     Effect.andThen(
       context.capabilities.prepareCodexHome,
@@ -144,7 +129,7 @@ const reviewPlan = (
 /**
  * What a review observes before the rules: the pin is verified, the briefs
  * on record are intact, and the handoff's facts are read with the snapshot
- * presumed (see {@link presumedSnapshot}).
+ * awaited (dogfood-22 owner ruling 6).
  */
 const observedBefore =
   (context: SessionContext, options: ReviewOptions) => (fold: SessionFold) =>
@@ -153,14 +138,7 @@ const observedBefore =
       withBriefsIntact(
         context,
         fold.state,
-      )(
-        handoffFacts(
-          context,
-          fold.state,
-          options.attest,
-          presumedSnapshot(fold.state),
-        ),
-      ),
+      )(handoffFacts(context, fold.state, options.attest)),
     )
 
 /** What a review's exit decodes: the client's lines and the findings block. */

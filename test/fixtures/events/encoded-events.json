@@ -468,5 +468,30 @@
     "opId": "op-1",
     "pid": 4242,
     "startedAt": 1796289302
+  },
+  {
+    "_tag": "ChangeRecorded",
+    "sessionId": "s-1",
+    "opId": "op-7",
+    "by": "owner",
+    "note": "  fixed the failing test by hand  ",
+    "from": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "to": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "paths": [
+      {
+        "path": "a.txt",
+        "status": "Added"
+      },
+      {
+        "path": "b\tc.txt",
+        "status": "Modified"
+      },
+      {
+        "path": "run.sh",
+        "status": "ModeChanged"
+      }
+    ],
+    "patchFile": "/state/s-1.op-7.change.patch",
+    "patchDigest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
   }
 ]

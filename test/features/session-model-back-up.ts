@@ -130,7 +130,7 @@ export const supersedesCorrection = (
  * The position moves to the target, the rejection clears, and the
  * reviewed tree is the one the model had when the target finished.
  */
-const movedTo = (
+export const movedTo = (
   model: Model,
   target: BackUpTarget,
   keepCount: boolean,

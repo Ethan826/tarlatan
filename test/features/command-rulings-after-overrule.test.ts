@@ -11,6 +11,7 @@ import {
   wrongState,
   changesAsked,
   implemented,
+  drift,
 } from "./command-fixtures.ts"
 import { Review, Correct } from "../../src/domain/session.ts"
 import { oneOverruled, twoFindings } from "./command-rulings-fixtures.ts"
@@ -29,6 +30,7 @@ describe("review again after an overrule", () => {
       refusals(new Review(), oneOverruled, snapshotOf(codex, treeB)),
     ).toEqual([
       new TreeChanged({ reviewed: Option.some(treeA), current: treeB }),
+      drift(treeB),
     ])
   })
 
@@ -42,11 +44,15 @@ describe("review again after an overrule", () => {
   })
 
   it(
-    "after an edit still needs only a " + "snapshot that passes, on any tree",
+    "after an edit needs a snapshot that passes on the current tree, " +
+      "and refuses another tree only as drift (dogfood-22)",
     () => {
       expect(
-        decide(new Review(), implemented, snapshotOf(codex, treeB)),
+        decide(new Review(), implemented, snapshotOf(codex, treeA)),
       ).toEqual(ok)
+      expect(
+        refusals(new Review(), implemented, snapshotOf(codex, treeB)),
+      ).toEqual([drift(treeB)])
     },
   )
 })

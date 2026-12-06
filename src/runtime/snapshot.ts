@@ -83,6 +83,41 @@ const treeListingArgs = {
 } as const
 
 /**
+ * The commands that compare a session's current tree with a snapshot
+ * (dogfood-22 owner rulings 7 and 10).
+ */
+const changeArgs = {
+  /**
+   * The paths that differ from `from` to `to` in git's raw format, each with
+   * both modes, both ids and its letter, for drift and `tl change`
+   * (dogfood-22 owner ruling 7): recursive, NUL-terminated, with no rename
+   * or copy detection so a moved file is a deletion and an addition.
+   */
+  pathChanges: (from: Revision, to: Revision): ReadonlyArray<string> => [
+    "diff-tree",
+    "-r",
+    "-z",
+    "--no-renames",
+    from,
+    to,
+  ],
+  /**
+   * The patch from `from` to `to` that `tl change` publishes: recursive,
+   * binary contents as git's binary patch, no rename detection. Run
+   * through the raw runner, since a patch may hold any bytes.
+   */
+  changePatch: (from: Revision, to: Revision): ReadonlyArray<string> => [
+    "diff-tree",
+    "-r",
+    "-p",
+    "--binary",
+    "--no-renames",
+    from,
+    to,
+  ],
+} as const
+
+/**
  * The snapshot's commands, in the order Program runs them. `ls-tree` is
  * recursive with no tree entries, covers the whole tree whatever the
  * directory (`--full-tree`) and is NUL-terminated so a path is printed
@@ -92,6 +127,7 @@ export const snapshotArgs = {
   ...stagingArgs,
   ...ignoredArgs,
   ...treeListingArgs,
+  ...changeArgs,
 } as const
 
 /**

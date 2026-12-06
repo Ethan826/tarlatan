@@ -99,3 +99,11 @@ export const awaitsReReview = (state: SessionState): boolean =>
   state.role === Roles.Reviewer &&
   Schema.is(ChangesRequested)(state.outcome) &&
   someFindingOverruled(state.session, state.opId)
+
+/**
+ * `review` runs after a usable implement or correct, or again after a
+ * review that asked for changes once one of its findings is overruled
+ * (v0.2.0 design, "Closing after overrules").
+ */
+export const reviewable = (state: SessionState): boolean =>
+  awaitsReview(state) || awaitsReReview(state)

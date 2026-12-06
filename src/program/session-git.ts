@@ -115,9 +115,10 @@ export type AttributeCheckFailure =
  * identity and raw checks"), in the supervisor worktree with git pinned
  * to the session's recorded identity (plan B11d). Program calls it only
  * after the owner's attestation and every other prerequisite passed, so
- * nothing is staged before them.
+ * nothing is staged before them. It also reads the paths two trees differ
+ * in ({@link PathChangesGit}).
  */
-export interface HandoffGit {
+export interface HandoffGit extends PathChangesGit {
   /**
    * The worktree's HEAD, by `git rev-parse HEAD` alone: no identity or
    * attribute check (owner ruling of 2026-11-23, for `close --finished`).
@@ -145,5 +146,18 @@ export interface HandoffGit {
   readonly changedPaths: (
     base: Revision,
     tree: Revision,
+  ) => Effect.Effect<GitOutput, GitCommandFailed>
+}
+
+/** The git read of the paths two trees differ in, for drift and a change. */
+export interface PathChangesGit {
+  /**
+   * The raw run of `git diff-tree -r -z --no-renames <from> <to>`, the
+   * drift's and a change's paths (dogfood-22 owner ruling 7), through the
+   * pinned text runner.
+   */
+  readonly pathChanges: (
+    from: Revision,
+    to: Revision,
   ) => Effect.Effect<GitOutput, GitCommandFailed>
 }

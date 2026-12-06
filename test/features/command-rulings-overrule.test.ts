@@ -13,6 +13,7 @@ import {
   wrongState,
   implemented,
   changesAsked,
+  drift,
 } from "./command-fixtures.ts"
 import {
   overrule,
@@ -114,6 +115,7 @@ describe("close --finished after overrules", () => {
       refusals(closeFinished, bothOverruled, snapshotOf(good, treeB)),
     ).toEqual([
       new TreeChanged({ reviewed: Option.some(treeA), current: treeB }),
+      drift(treeB),
     ])
   })
 

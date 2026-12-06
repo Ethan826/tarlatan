@@ -6,9 +6,10 @@
 // `user_version` header field (dogfood-5): `open` reads it before it opens
 // the file for writing, and again inside a `BEGIN IMMEDIATE` transaction
 // that creates the table and stamps a log at 0 with 1, so every open takes
-// the write lock briefly; a log stamped newer than `knownLogVersion` (4),
-// or below 0, is refused and left untouched (`openWriter` in `sqlite.ts`).
-// A log at 1, 2 or 3 is read and appended to as it is. The raise (v0.2.0
+// the write lock briefly; a log stamped newer than `knownLogVersion` (5
+// since dogfood-22), or below 0, is refused and left untouched
+// (`openWriter` in `sqlite.ts`). A log at 1, 2, 3 or 4 is read and
+// appended to as it is. The raise (v0.2.0
 // design, "Constraints"; dogfood-17 owner ruling 1; dogfood-20 owner
 // ruling 1): an append sets the log to the highest format its batch needs
 // (`formatNeeded`) when that is at least 2 and above the log's version,
@@ -16,6 +17,9 @@
 // inserts and never lowers it. Since dogfood-21 a step's batch I and a task
 // review's intent append hold `LauncherRecorded`, so the intent raises a
 // log at 1, 2 or 3 to 4; the end batch's `StepCostRecorded` needs 4 too.
+// Since dogfood-22 `tl change`'s append, which holds `ChangeRecorded` and
+// a `SnapshotKept` at `KeptAtChange`, raises a log at 1 to 4 to 5, and a
+// release built before dogfood-22, which knows 4, then refuses it.
 //
 // Domain's busy-wait contract (`ProjectLog`: a write that meets another
 // writer's lock waits up to the configured busy timeout, then fails with
@@ -131,16 +135,17 @@ export const openProjectLogWith =
  * The open takes the write lock briefly, so it can wait up to
  * `busyTimeoutMillis` and then fail with "project log busy". A log at
  * format version 0 (written by v0.1.0) is stamped 1 and a new one is
- * created at 1; the open never writes 2, 3 or 4. A log stamped above
- * `knownLogVersion` (4) by a newer release fails with
+ * created at 1; the open never writes 2, 3, 4 or 5. A log stamped above
+ * `knownLogVersion` (5) by a newer release fails with
  * `StoreVersionNewer`, and one stamped below 0 with `ProjectLogError`;
  * either is left as it was, read and written by nothing. An append raises
  * the log to the highest format its batch needs when that is at least 2
  * and above the log's version (2 for a v0.2 event, 3 for a task review's,
  * 4 for `LauncherRecorded`, which a launch's or task review's intent
- * append holds, and for `StepCostRecorded`, which its end batch holds),
- * and fails with `ProjectLogError`, writing nothing, when its
- * transaction reads a version newer than 4 or below 0.
+ * append holds, and for `StepCostRecorded`, which its end batch holds, 5
+ * for `ChangeRecorded` and a `SnapshotKept` at `KeptAtChange`, which `tl
+ * change`'s append holds), and fails with `ProjectLogError`, writing
+ * nothing, when its transaction reads a version newer than 5 or below 0.
  */
 export const openProjectLog: (
   path: string,

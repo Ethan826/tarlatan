@@ -24,7 +24,7 @@ import { HeadMoved } from "../../src/features/command-rules.ts"
 import { type CommandChecks } from "../../src/features/command-checks.ts"
 import { movedHead } from "../../src/features/command-refusals.ts"
 import { foldSession } from "../../src/features/session.ts"
-import { base, grantId, opened, opId } from "./session-fixtures.ts"
+import { base, grantId, opId } from "./session-fixtures.ts"
 import {
   changesAsked,
   codex,
@@ -34,6 +34,7 @@ import {
   implementing,
   interrupted,
   ok,
+  openedKept,
   refusals,
   reviewClean,
   twiceCorrected,
@@ -67,7 +68,7 @@ const refusedCases: ReadonlyArray<Case> = [
   {
     name: "implement",
     command: new Implement(),
-    log: [opened()],
+    log: openedKept,
     checks: good,
   },
   { name: "review", command: new Review(), log: implemented, checks: codex },

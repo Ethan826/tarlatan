@@ -45,6 +45,7 @@ const emptySession: OpenSession = {
   reports: [],
   corrections: 0,
   reviewedTree: Option.none(),
+  currentTree: Option.none(),
   rulings: [],
   findings: [],
   overrules: [],

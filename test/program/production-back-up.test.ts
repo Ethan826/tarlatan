@@ -68,6 +68,9 @@ const backUpRestores = (layout: Layout) =>
     expect(usage.status).toBe(2)
     mkdirSync(lockedOf(layout))
     writeFileSync(`${lockedOf(layout)}/new.txt`, "cannot go yet\n")
+    // Both files logged with `tl change`, so back-up's drift check passes
+    // and the restore meets the locked path (dogfood-22 owner ruling 8).
+    yield* succeeded(layout, ["change", "--by", "owner", "--note", "Strays."])
     chmodSync(lockedOf(layout), readOnlyMode)
     const held = yield* cli(layout, [...backUpOpen, "--attest"])
     expect([held.status, held.out]).toEqual([1, []])

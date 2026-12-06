@@ -3,15 +3,15 @@
 // `ProjectLog.append`, at the position this command last wrote or read,
 // and files are published before the record that names them:
 //
-// 1. Take the lock, read the log, fold, refuse while a restore holds the
-//    session (from the log alone, before the ledger or any reading can
-//    fail first; dogfood-8b owner finding F1), settle, and check every
-//    prerequisite with the plan's snapshot presumed to pass (for
-//    `correct`, presumed equal to the reviewed tree). A refusal here
-//    stops the command before git stages anything.
+// 1. Take the lock, read the log, fold, refuse what the log alone refuses
+//    (a held restore, a current tree never kept; before the ledger or any
+//    reading can fail first; dogfood-8b owner finding F1, dogfood-22
+//    owner ruling 6), settle, and check every prerequisite with the
+//    snapshot awaited. A refusal here stops the command before git
+//    stages anything.
 // 2. Only then the plan's snapshot step: the attribute-source check
-//    again and the snapshot (review and correct). The prerequisites are
-//    checked again with the real snapshot.
+//    again and the snapshot (every launch). The prerequisites are
+//    checked again with the real snapshot, drift included.
 // 3. Admission and the waiver step (attempt-admission.ts): batches Q, W.
 //    Then the plan's post-admission step (dogfood-11 ruling 3): with test
 //    commands, the temporary directory, the launch files and the profile,
@@ -19,8 +19,7 @@
 //    admission.
 // 4. The brief's exact bytes are published (review item B14), then the
 //    start tree is kept by ref (snapshot-keeper.ts; dogfood-8): the
-//    step-2 snapshot of a review or a correction, or a new snapshot for
-//    `implement`. Then one UTC process listing for the launcher record
+//    step-2 snapshot. Then one UTC process listing for the launcher record
 //    (dogfood-21). Batch I: the plan's consent events, `Intended`,
 //    `LauncherRecorded`, the
 //    `BriefRecorded` naming the brief, `SnapshotKept(KeptAtStart)`, then a
@@ -43,9 +42,10 @@ import { StepOutcome } from "../domain/outcomes.ts"
 import type { Hold } from "../domain/holds.ts"
 import type { OpenSession, SessionFold } from "../domain/session-state.ts"
 import { ShownCost } from "../domain/step-cost-totals.ts"
-import type {
-  CommandChecks,
-  SnapshotCheck,
+import {
+  type CommandChecks,
+  type SnapshotCheck,
+  SnapshotObserved,
 } from "../features/command-checks.ts"
 import { lineOf } from "../features/session-line.ts"
 import { type SessionLine } from "../features/session-line-model.ts"
@@ -62,7 +62,7 @@ import {
   presumedChecks,
   readLog,
   requireAllowed,
-  requireUnheld,
+  requireLogPhase,
 } from "./command-start.ts"
 import { worktreeReading } from "./worktree-reading.ts"
 import type { LaunchPlan, Prepared } from "./launch-plan.ts"
@@ -100,7 +100,7 @@ interface Begun {
   readonly holds: ReadonlyArray<Hold>
   readonly allowedNow: Effect.Success<ReturnType<typeof requireAllowed>>
   readonly session: OpenSession
-  readonly snapshot: Option.Option<SnapshotCheck>
+  readonly snapshot: SnapshotCheck
 }
 
 /**
@@ -134,7 +134,7 @@ const launched = <E>(context: SessionContext, plan: LaunchPlan<E>) =>
       session: begun.session,
       state: begun.fold.state,
       line: begun.line,
-      snapshot: begun.snapshot,
+      snapshot: Option.some(begun.snapshot),
     })
     return yield* admittedLaunch(context, plan, begun, prepared)
   })
@@ -178,11 +178,8 @@ const beginLaunch = <E>(context: SessionContext, plan: LaunchPlan<E>) =>
     const { capabilities, settings } = context
     const read = yield* readLog(capabilities.log)
     const fold = foldSession(read.events)
-    yield* requireUnheld(
-      plan.command,
-      fold.state,
-      presumedChecks(plan.provider, fold.state),
-    )
+    const presumed = presumedChecks(plan.provider, plan.attest)
+    yield* requireLogPhase(plan.command, fold.state, presumed)
     yield* applySettle(capabilities.ledger, read.events, settings.project)
     const checked = yield* checkedLaunch(context, plan, read, fold)
     const line = yield* Effect.fromOption(lineOf(read.events))
@@ -190,9 +187,10 @@ const beginLaunch = <E>(context: SessionContext, plan: LaunchPlan<E>) =>
   })
 
 /**
- * Steps 1 and 2: the prerequisites with the presumed snapshot, then the
+ * Steps 1 and 2: the prerequisites with the snapshot awaited, then the
  * plan's snapshot step, then the prerequisites again with the snapshot
- * taken. Nothing is staged unless the first check passes.
+ * observed (dogfood-22 owner ruling 6). Nothing is staged unless the
+ * first check passes.
  */
 const checkedLaunch = <E>(
   context: SessionContext,
@@ -205,11 +203,10 @@ const checkedLaunch = <E>(
     yield* requireAllowed(plan.command, fold.state, checks)
     const session = yield* Effect.fromOption(openSessionOf(fold.state))
     const snapshot = yield* plan.snapshot(session)
-    const taken = {
+    const allowedNow = yield* requireAllowed(plan.command, fold.state, {
       ...checks,
-      snapshot: Option.orElse(snapshot, () => checks.snapshot),
-    }
-    const allowedNow = yield* requireAllowed(plan.command, fold.state, taken)
+      snapshot: new SnapshotObserved({ check: snapshot }),
+    })
     return { allowedNow, holds, session, snapshot }
   })
 

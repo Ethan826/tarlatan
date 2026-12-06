@@ -1,8 +1,9 @@
 // Every typed failure a launch attempt may stop with, in groups, and for each
 // whether it is a deliberate refusal (every armed waiver expires) or a failure
 // to read, write or run (none expires); the groups make `isRefusal`'s table.
-import type { Cause } from "effect"
+import { Array as Arr, type Cause, Schema } from "effect"
 import { constant } from "effect/Function"
+import { Drift } from "../features/command-refusals-drift.ts"
 import type {
   AttributeSourcesRefused,
   AttributeSourcesUnread,
@@ -147,12 +148,25 @@ export type AttemptStop =
 /** A deliberate refusal: every armed waiver expires. */
 const refusal = constant(true)
 
-/** Each {@link RuleStop} is a refusal. */
+/**
+ * A rules refusal expires every armed waiver unless one of its reasons is
+ * `Drift`: drift is a refusal computed by the command, for which nothing is
+ * appended (design section 3; dogfood-22 correction finding 3), so the
+ * owner can log or undo the edit and launch with the same waiver.
+ */
+const unlessDrift = (refused: CommandRefused): boolean =>
+  !Arr.some(refused.reasons, Schema.is(Drift))
+
+/**
+ * Each {@link RuleStop} is a refusal, but a `CommandRefused` holding `Drift`
+ * (`unlessDrift`).
+ */
 export const ruleDecisions = {
   CodexHomeRefused: refusal,
   CodexLoginMissing: refusal,
   CodexPinUnverified: refusal,
-  CommandRefused: refusal,
+  /** A refusal unless one of its reasons is `Drift` (design section 3). */
+  CommandRefused: unlessDrift,
   LostRace: refusal,
   QuotaHeld: refusal,
   WaiverRefused: refusal,

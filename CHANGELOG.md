@@ -8,6 +8,51 @@ and behaviour.
 
 ## Unreleased
 
+Drift against the session's current tree, and `tl change` (dogfood-22,
+slice D of the shared session record plan).
+
+- On-disk format: log format 5. A new event, `ChangeRecorded`, needs it,
+  and so does a `SnapshotKept` whose point is the new `KeptAtChange`; a
+  `SnapshotKept` at any other point still needs 2, and no other event's
+  format changes. The first `tl change` raises a log at 1 to 4 to 5 in
+  the append that records it, and a log at 5 cannot go back: a build that
+  knows only 4 refuses it with `StoreVersionNewer`. A change's tree is
+  kept on `refs/tarlatan/<sessionId>/<opId>/change`, and its patch is
+  published as `<sessionId>.<opId>.change.patch` in the state directory.
+- CLI: `tl change --by owner|coordinator --note <reason>` logs a hand
+  edit made between steps, in `OpenNoAttempt` or after a usable attempt.
+  Each flag is required once, and its value cannot be one of the flags
+  `change` reads (`--by`, `--note`, `--follow`); any other note that
+  begins with `--`, such as `--fix`, is kept. The
+  note is 1 to 500 code points on one line with at least one that is
+  not whitespace, and it is kept as given. It prints one `ChangeLogged` object (`opId`, `from`, `to`,
+  `paths`) and never opens the shared ledger or resolves its directory.
+  It refuses with `NothingChanged` when the worktree equals the current
+  tree, and with `WrongState` from the log alone, before any worktree
+  check, in any other state.
+- Behaviour: the session fold computes the current tree. `implement`,
+  `review`, `correct`, `close --finished` and, where the current tree is
+  defined and known, `back-up` refuse a worktree that differs from it
+  with `Drift`. The refusal lists up to 50 differing paths with their
+  status, appends nothing and expires no armed waiver. A current tree
+  that was never kept refuses `implement`, `review`, `correct`, `close
+  --finished` and `tl change` with `CurrentTreeUnknown`. `back-up` is
+  the exception: with the current tree unknown it skips the drift
+  comparison and runs when its target has a kept tree; it refuses with
+  `NoKeptTree` only when the target has none. The remedies are `tl change` or putting
+  the edit back by hand. `retry` never checks drift. `implement` now
+  takes its start snapshot before admission, so a start tree the raw
+  checks refuse is refused before any grant. Until slice E, a change
+  logged after a review still leaves `correct` refused with
+  `TreeChanged`; the same holds for a re-review and for `close
+  --finished`.
+- Status: `report.state.session.currentTree` and `report.changes`, the
+  open session's logged changes with whether each patch is intact.
+- Next: the line on what the verdicts presume now reads `judged
+  presuming the lock and --attest, the snapshot checks undecided`. `next`
+  takes no snapshot, so it no longer shows `SnapshotRefused`, `Drift` or
+  `TreeChanged`.
+
 `tl await` and the launcher record (dogfood-21, slice C of the
 coordinator plumbing plan).
 

@@ -28,9 +28,24 @@ export class KeptAtEnd extends Schema.TaggedClass<KeptAtEnd>()("KeptAtEnd", {
   opId: OpId,
 }) {}
 
+/**
+ * The tree change `opId` logged (`tl change`, dogfood-22 owner ruling 3),
+ * kept before its `ChangeRecorded`. A `SnapshotKept` at this point needs
+ * log format 5.
+ */
+export class KeptAtChange extends Schema.TaggedClass<KeptAtChange>()(
+  "KeptAtChange",
+  { opId: OpId },
+) {}
+
 /** Where in a session a tree was kept; see {@link KeptPoint}. */
-export const KeptPoint = Schema.Union([KeptAtOpen, KeptAtStart, KeptAtEnd])
-/** The open, an attempt's start or an attempt's end. */
+export const KeptPoint = Schema.Union([
+  KeptAtOpen,
+  KeptAtStart,
+  KeptAtEnd,
+  KeptAtChange,
+])
+/** The open, an attempt's start or end, or a logged change. */
 export type KeptPoint = typeof KeptPoint.Type
 
 /**
@@ -59,6 +74,7 @@ export const KeptRefSegments = {
   Open: "open",
   Start: "start",
   End: "end",
+  Change: "change",
 } as const
 
 /** The namespace of every kept ref, with its trailing slash. */

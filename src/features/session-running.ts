@@ -3,6 +3,7 @@
 // names. Apart so each group of event steps shares one definition.
 import { Option } from "effect"
 import type { OpId } from "../domain/ids.ts"
+import type { KeptTrees, TreeSource } from "./session-current-tree.ts"
 import { type OpenSession, SessionEnded } from "../domain/session-state.ts"
 import { type SessionLine } from "./session-line-model.ts"
 
@@ -15,12 +16,16 @@ export interface Running {
 /**
  * An open session as the fold builds it, with its latest rejection and
  * its line (session-line.ts), from which the position, the corrections
- * counted and the reviewed tree are read when the fold ends.
+ * counted and the reviewed tree are read when the fold ends, and the
+ * source of its current tree with the kept open and end trees it resolves
+ * against (session-current-tree.ts; dogfood-22 owner ruling 4).
  */
 export interface OpenRunning {
   readonly session: OpenSession
   readonly rejected: Option.Option<OpId>
   readonly line: SessionLine
+  readonly currentTree: TreeSource
+  readonly keptTrees: KeptTrees
 }
 
 /** Whether `open` is the session `sessionId` names. */

@@ -13,7 +13,11 @@ import type {
   SessionFold,
   SessionState,
 } from "../domain/session-state.ts"
-import type { SnapshotCheck } from "../features/command-checks.ts"
+import {
+  type SnapshotCheck,
+  SnapshotAwaited,
+  type SnapshotReading,
+} from "../features/command-checks.ts"
 import type { SessionLine } from "../features/session-line-model.ts"
 import type { DecodedAttempt } from "../features/step-outcome.ts"
 import type { StateFileFailed } from "../runtime/state-file-failure.ts"
@@ -22,12 +26,13 @@ import type { AttemptFiles } from "./attempt-files.ts"
 /**
  * The facts a handoff command observes before the rules, without staging
  * anything: the owner's `--attest`, whether the recorded reports are
- * intact, and the snapshot presumed to pass (none for `implement`).
+ * intact, and the snapshot, awaited until step 2 takes it (dogfood-22
+ * owner ruling 6).
  */
 export interface HandoffFacts {
   readonly attested: boolean
   readonly reportsIntact: boolean
-  readonly snapshot: Option.Option<SnapshotCheck>
+  readonly snapshot: SnapshotReading
 }
 
 /**
@@ -75,11 +80,16 @@ export interface AdmittedLaunch {
   readonly afterSettled: Effect.Effect<void>
 }
 
-/** Who launches what: the rules' command, the role, the client, `--waive`. */
+/**
+ * Who launches what: the rules' command, the role, the client, `--waive`
+ * and `--attest`, which the log phase judges with before any observation
+ * (dogfood-22 owner ruling 6; false for `implement`, which takes none).
+ */
 interface LaunchIdentity {
   readonly command: Implement | Review | Correct
   readonly role: Role
   readonly provider: Client
+  readonly attest: boolean
   readonly waive: boolean
 }
 
@@ -91,12 +101,10 @@ interface LaunchBefore<E> {
    */
   readonly observe: (fold: SessionFold) => Effect.Effect<HandoffFacts, E>
   /**
-   * Step 2, once every prerequisite passed: the snapshot taken, none when the
-   * plan takes none.
+   * Step 2, once every prerequisite passed: the snapshot taken, which the
+   * rules judge again and the start keeps (dogfood-22 owner ruling 8).
    */
-  readonly snapshot: (
-    session: OpenSession,
-  ) => Effect.Effect<Option.Option<SnapshotCheck>, E>
+  readonly snapshot: (session: OpenSession) => Effect.Effect<SnapshotCheck, E>
   /** The brief, round and consent events, from recorded files only. */
   readonly prepare: (input: PrepareInput) => Effect.Effect<Prepared<E>, E>
 }
@@ -211,7 +219,7 @@ export interface FinishedInput {
 export const noHandoffFacts: HandoffFacts = {
   attested: false,
   reportsIntact: true,
-  snapshot: Option.none(),
+  snapshot: new SnapshotAwaited(),
 }
 
 /**

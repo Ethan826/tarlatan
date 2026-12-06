@@ -27,6 +27,7 @@ import {
   type WalkScript,
 } from "./session-harness-fakes.ts"
 import { pins } from "./session-harness-constants.ts"
+import type { SnapshotScript } from "./session-harness-git.ts"
 
 export interface Harness {
   readonly context: SessionContext
@@ -69,6 +70,10 @@ export interface Harness {
   readonly restorerCalls: ReadonlyArray<RestorerCall>
   /** What the scripted restorer answers; a test sets it before the command. */
   readonly restorerScript: RestorerScript
+  /** What the made-up worktree's snapshot answers (dogfood-22). */
+  readonly snapshotScript: SnapshotScript
+  /** The base of every snapshot the made-up worktree took, in order. */
+  readonly snapshotCalls: Array<Revision>
   /**
    * Every root the review's walk was asked to list, in order (dogfood-9),
    * whichever walk answered.

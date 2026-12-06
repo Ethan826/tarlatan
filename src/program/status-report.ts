@@ -15,6 +15,7 @@ import { SessionCosts } from "../domain/step-cost-totals.ts"
 import { HeadMoved } from "../features/command-refusals.ts"
 import { type SessionLine } from "../features/session-line-model.ts"
 import { ReviewProfileStatus, ReviewRolloutStatus } from "./status-review.ts"
+import { ChangeStatus } from "./status-changes.ts"
 import {
   BriefIntegrity,
   IncompleteAttempt,
@@ -128,6 +129,12 @@ const costFields = {
    * by client; no attempts and zero totals with no session open.
    */
   costs: SessionCosts,
+  /**
+   * The open session's logged changes in log order, each with whether its
+   * published patch is present at its digest (dogfood-22 owner ruling 11);
+   * empty with no session open.
+   */
+  changes: Schema.Array(ChangeStatus),
 }
 
 /** The report's fields about the review and the standing statements. */

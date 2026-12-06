@@ -34,9 +34,12 @@ import { refusedFor } from "./session-steps.ts"
 const noAttestReview = (harness: Harness) =>
   Effect.gen(function* () {
     yield* afterImplement(harness)
+    // implement's own start snapshot runs git (dogfood-22 owner ruling 8);
+    // the refused review adds none.
+    const gitBefore = [...harness.gitCalls]
     yield* stagesNothing(harness, unattestedReview(harness))
     yield* refusedFor(harness, unattestedReview(harness), ["NotAttested"])
-    expect(harness.gitCalls).toEqual([])
+    expect(harness.gitCalls).toEqual(gitBefore)
     expect(harness.client.launches).toHaveLength(1)
   })
 

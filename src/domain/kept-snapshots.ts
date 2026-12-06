@@ -42,9 +42,10 @@ export const sessionRefPrefix = (sessionId: SessionId): string =>
 
 /**
  * The ref a point of session `sessionId` is kept on:
- * `refs/tarlatan/<sessionId>/open`, `.../<opId>/start` or
- * `.../<opId>/end`. None when an id fails the {@link isRefSafeId} rule,
- * so nothing that `git check-ref-format` would reject is ever written.
+ * `refs/tarlatan/<sessionId>/open`, `.../<opId>/start`, `.../<opId>/end`
+ * or `.../<opId>/change` (dogfood-22 owner ruling 3). None when an id
+ * fails the {@link isRefSafeId} rule, so nothing that `git
+ * check-ref-format` would reject is ever written.
  */
 export const keptRefName = (
   sessionId: SessionId,
@@ -68,6 +69,8 @@ export const keptCommitMessage = (
       `tarlatan: session ${sessionId}, op ${start.opId}, kept at start`,
     KeptAtEnd: (end) =>
       `tarlatan: session ${sessionId}, op ${end.opId}, kept at end`,
+    KeptAtChange: (change) =>
+      `tarlatan: session ${sessionId}, op ${change.opId}, kept at change`,
   })
 
 /**
@@ -79,6 +82,7 @@ const pointPath = (point: KeptPoint): string =>
     KeptAtOpen: () => KeptRefSegments.Open,
     KeptAtStart: (start) => `${start.opId}/${KeptRefSegments.Start}`,
     KeptAtEnd: (end) => `${end.opId}/${KeptRefSegments.End}`,
+    KeptAtChange: (change) => `${change.opId}/${KeptRefSegments.Change}`,
   })
 
 /**
@@ -90,4 +94,5 @@ const idsOf = (sessionId: SessionId, point: KeptPoint): ReadonlyArray<string> =>
     KeptAtOpen: () => [sessionId],
     KeptAtStart: (start) => [sessionId, start.opId],
     KeptAtEnd: (end) => [sessionId, end.opId],
+    KeptAtChange: (change) => [sessionId, change.opId],
   })

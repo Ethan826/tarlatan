@@ -19,6 +19,8 @@ import { backUpTargets } from "./session-line-targets.ts"
 import { reviewedTreeOf } from "./session-line-reviewed.ts"
 import { correctionsCounted } from "./session-line-walk.ts"
 import { isWithdrawn, type SessionLine } from "./session-line-model.ts"
+import { resolvedTree } from "./session-current-tree.ts"
+import type { Revision } from "../domain/ids.ts"
 
 /** The state the running fold ends in. */
 export const stateOf = (running: Running): SessionState =>
@@ -39,6 +41,7 @@ const openState = (open: OpenRunning): SessionState => {
     ...open.session,
     corrections: correctionsCounted(open.line),
     reviewedTree: reviewedTreeOf(open.line),
+    currentTree: Option.none(),
     backUpTargets: backUpTargets(open.line),
   }
   const incomplete = Arr.filter(
@@ -50,7 +53,7 @@ const openState = (open: OpenRunning): SessionState => {
     ? incompleteState(session, incomplete)
     : Option.match(open.rejected, {
         onSome: (fromOpId) => new Rejected({ session, fromOpId }),
-        onNone: () => positionState(session, open.line),
+        onNone: () => positionState(session, open.line, resolvedTree(open)),
       })
 }
 
@@ -66,9 +69,15 @@ const incompleteState = (
 /**
  * Awaiting a handoff after the attempt at the line's position, or open
  * with no attempt when the position is the open (dogfood-8b owner ruling
- * 4: the position, not the last attempt in the log).
+ * 4: the position, not the last attempt in the log). The current tree
+ * `current` shows in `OpenNoAttempt` and in a usable `AwaitingHandoff`
+ * only (dogfood-22 owner ruling 4).
  */
-const positionState = (session: OpenSession, line: SessionLine): SessionState =>
+const positionState = (
+  session: OpenSession,
+  line: SessionLine,
+  current: Option.Option<Revision>,
+): SessionState =>
   Option.getOrElse(
     Option.flatMap(
       Option.flatMap(line.position, (opId) =>
@@ -77,20 +86,27 @@ const positionState = (session: OpenSession, line: SessionLine): SessionState =>
           (attempt) => attempt.intent.opId === opId,
         ),
       ),
-      awaitedAfter(session),
+      awaitedAfter(session, current),
     ),
-    (): SessionState => new OpenNoAttempt({ session }),
+    (): SessionState =>
+      new OpenNoAttempt({ session: { ...session, currentTree: current } }),
   )
 
-/** The handoff awaited after a finished attempt. */
-const awaitedAfter = (session: OpenSession) => (attempt: SessionAttempt) =>
-  Option.map(attempt.finished, (finish) => {
-    const role = attempt.intent.step.role
-    return new AwaitingHandoff({
-      session,
-      opId: attempt.intent.opId,
-      role,
-      outcome: finish.outcome,
-      usable: usable(role, finish.outcome),
+/**
+ * The handoff awaited after a finished attempt, with the current tree
+ * `current` when its outcome is usable.
+ */
+const awaitedAfter =
+  (session: OpenSession, current: Option.Option<Revision>) =>
+  (attempt: SessionAttempt) =>
+    Option.map(attempt.finished, (finish) => {
+      const role = attempt.intent.step.role
+      const isUsable = usable(role, finish.outcome)
+      return new AwaitingHandoff({
+        session: isUsable ? { ...session, currentTree: current } : session,
+        opId: attempt.intent.opId,
+        role,
+        outcome: finish.outcome,
+        usable: isUsable,
+      })
     })
-  })

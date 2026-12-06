@@ -1,4 +1,6 @@
-// The log format a batch needs: `formatNeeded` is 4 for `StepCostRecorded`
+// The log format a batch needs: `formatNeeded` is 5 for `ChangeRecorded`
+// (dogfood-22; a `SnapshotKept` at a change is in change-events.test.ts),
+// 4 for `StepCostRecorded`
 // (dogfood-20) and `LauncherRecorded` (dogfood-21), 3 for the task review's
 // events, `TaskRulingAdded` and `TaskReviewChecked`, 2 for the members that
 // raise a log to 2 and 1 for the rest, `batchFormat` takes the highest, and
@@ -9,6 +11,7 @@ import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Option, Record, Result, Schema } from "effect"
 import {
   BackedUp,
+  ChangeRecorded,
   BackUpIncomplete,
   BackUpRequested,
   BackUpUnverified,
@@ -79,8 +82,9 @@ describe("formatNeeded", () => {
       "FindingOverruled, RoundsGranted, SnapshotKept, the eight retry and " +
       "back-up events and the two review rollout events, 3 for the three " +
       "task review events, TaskRulingAdded and TaskReviewChecked, 4 for " +
-      "StepCostRecorded and LauncherRecorded, and 1 for the rest, over " +
-      "every fixture row",
+      "StepCostRecorded and LauncherRecorded, 5 for ChangeRecorded, and 1 " +
+      "for the rest, over every fixture row (the fixture's SnapshotKept is " +
+      "at a start, so 2)",
     () => {
       const isTaskReview = Schema.is(
         Schema.Union([
@@ -114,16 +118,23 @@ describe("formatNeeded", () => {
         Schema.Union([StepCostRecorded, LauncherRecorded]),
       )
       const expectedFormat = (event: ProjectEvent) =>
-        isCoordinator(event)
-          ? 4
-          : isTaskReview(event)
-            ? 3
-            : isNewFormat(event)
-              ? 2
-              : 1
+        Schema.is(ChangeRecorded)(event)
+          ? 5
+          : isCoordinator(event)
+            ? 4
+            : isTaskReview(event)
+              ? 3
+              : isNewFormat(event)
+                ? 2
+                : 1
       expect(Arr.map(fixtureEvents, formatNeeded)).toEqual(
         Arr.map(fixtureEvents, expectedFormat),
       )
+      expect(
+        Arr.length(
+          Arr.filter(fixtureEvents, (event) => formatNeeded(event) === 5),
+        ),
+      ).toBe(1)
       expect(
         Arr.length(
           Arr.filter(fixtureEvents, (event) => formatNeeded(event) === 2),

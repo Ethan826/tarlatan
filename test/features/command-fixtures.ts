@@ -24,20 +24,32 @@ import {
   WorktreeCheckFailed,
   WrongState,
 } from "../../src/features/command-rules.ts"
-import { type CommandChecks } from "../../src/features/command-checks.ts"
+import {
+  type CommandChecks,
+  SnapshotObserved,
+} from "../../src/features/command-checks.ts"
 import { foldSession } from "../../src/features/session.ts"
+import { SnapshotKept } from "../../src/domain/events.ts"
+import {
+  KeptAtEnd,
+  KeptAtOpen,
+  type KeptPoint,
+} from "../../src/domain/kept-points.ts"
 import {
   approved,
   base,
   closed,
   endedByOwner,
   finished,
+  hash,
   intended,
   launched,
   opened,
   opId,
   rejected,
+  sessionId,
   treeA,
+  treeB,
 } from "./session-fixtures.ts"
 
 export const quota = (provider: Client) =>
@@ -69,11 +81,17 @@ export const good: CommandChecks = {
   holds: [],
   reportsIntact: true,
   attested: true,
-  snapshot: Option.some({ tree: treeA, passedRawChecks: true }),
+  snapshot: new SnapshotObserved({
+    check: { tree: treeA, passedRawChecks: true, driftPaths: [] },
+  }),
   keptStart: Option.none(),
   keptTarget: Option.none(),
 }
-/** Every observed fact failing; a worktree check that failed read no HEAD. */
+/**
+ * Every observed fact failing; a worktree check that failed read no HEAD,
+ * and the snapshot taken failed the raw checks (dogfood-22: a snapshot not
+ * yet taken is awaited and judged by no rule).
+ */
 export const broken: CommandChecks = {
   lockHeld: true,
   worktreeCheckPassed: false,
@@ -83,21 +101,44 @@ export const broken: CommandChecks = {
   holds: [approval, failure, quota(Clients.Claude)],
   reportsIntact: false,
   attested: false,
-  snapshot: Option.none(),
+  snapshot: new SnapshotObserved({
+    check: { tree: treeB, passedRawChecks: false, driftPaths: [] },
+  }),
   keptStart: Option.none(),
   keptTarget: Option.none(),
 }
 export const codex: CommandChecks = { ...good, provider: Clients.Codex }
 
-export const implementing = [opened(), intended(1)]
+/**
+ * The tree `point` of the fixtures' session kept on treeA, so every state
+ * that defines a current tree has treeA as it (dogfood-22 owner ruling 4),
+ * the tree `good` snapshots.
+ */
+export const keptOnTreeA = (point: KeptPoint) =>
+  new SnapshotKept({
+    sessionId,
+    point,
+    tree: treeA,
+    ref: "refs/tarlatan/s-1/kept",
+    excludeDigest: hash,
+  })
+
+/** Attempt n's end kept on treeA. */
+const keptEnd = (n: number) => keptOnTreeA(new KeptAtEnd({ opId: opId(n) }))
+
+/** A session opened with its open tree kept on treeA. */
+export const openedKept = [opened(), keptOnTreeA(new KeptAtOpen())]
+
+export const implementing = [...openedKept, intended(1)]
 export const implemented = [
-  opened(),
+  ...openedKept,
   intended(1),
   launched(1),
   finished(1, new Success()),
+  keptEnd(1),
 ]
 export const implementCrashed = [
-  opened(),
+  ...openedKept,
   intended(1),
   finished(1, new Crashed({ signal: "SIGKILL" })),
 ]
@@ -117,6 +158,7 @@ export const corrected = [
   approved(2, Roles.Corrector),
   intended(3, Roles.Corrector),
   finished(3, new Success()),
+  keptEnd(3),
 ]
 export const twiceCorrected = [
   ...corrected,
@@ -126,6 +168,7 @@ export const twiceCorrected = [
   approved(4, Roles.Corrector),
   intended(5, Roles.Corrector),
   finished(5, new Success()),
+  keptEnd(5),
   approved(5, Roles.Reviewer),
   intended(6, Roles.Reviewer),
   finished(6, new ChangesRequested()),
@@ -137,7 +180,7 @@ export const wasClosed = [...implemented, closed(CloseKinds.Abandoned)]
 export const states: Record<string, ReadonlyArray<ProjectEvent>> = {
   none: [],
   closed: wasClosed,
-  "open, no attempt": [opened()],
+  "open, no attempt": openedKept,
   incomplete: implementing,
   "owner-ended": interrupted,
   "usable implement": implemented,
@@ -171,6 +214,12 @@ export const lockNotHeld = new LockNotHeld()
 export const worktreeFailed = new WorktreeCheckFailed()
 export const notAttested = new NotAttested()
 export const snapshotRefused = new SnapshotRefused()
+
+export {
+  drift,
+  observed,
+  refusedSnapshot,
+} from "./command-snapshot-fixtures.ts"
 
 /** The states, by name, in which `command` is allowed with every check met. */
 export const allowedIn = (

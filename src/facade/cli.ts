@@ -22,6 +22,8 @@ import { productionAwait } from "../program/await.ts"
 import { AwaitedResult } from "../program/await-reads.ts"
 import { productionTaskReview } from "../program/task-review.ts"
 import { productionAddTaskRuling } from "../program/task-ruling.ts"
+import { ChangeLogged } from "../program/change.ts"
+import { productionChange } from "../program/production-change.ts"
 import { production } from "../program/production.ts"
 import {
   type ExitProduction,
@@ -43,6 +45,7 @@ import {
   type EndStep,
   type Invocation,
   parseArguments,
+  type RecordChange,
   type RecordTaskRuling,
   type RunTaskReview,
   type ShowNext,
@@ -56,7 +59,7 @@ import {
   printed,
   taskStatusPrinted,
 } from "./cli-print.ts"
-import { run } from "./cli-run.ts"
+import { followOf, run } from "./cli-run.ts"
 
 /**
  * The commands past `status`, `next`, `task status` and `await`, which
@@ -65,6 +68,12 @@ import { run } from "./cli-run.ts"
 type FileCommand = Exclude<
   CliCommand,
   ShowStatus | ShowNext | ShowTaskStatus | AwaitOperation
+>
+
+/** The commands past the task commands and `change` ({@link executedExit}). */
+type ExitCommand = Exclude<
+  FileCommand,
+  RunTaskReview | RecordTaskRuling | RecordChange
 >
 
 /** The exit status of a command that failed. */
@@ -113,7 +122,9 @@ export const main = (
  * `task ruling add` runs through `productionAddTaskRuling`, which opens the
  * log and the lock and never the ledger or git's HOME (dogfood-18 owner
  * ruling 1), on the recorded target as `step-ended` runs (dogfood-19 owner
- * ruling 5). `session open` prints its `SessionOpened` alone on stdout, as
+ * ruling 5); `change` runs through `productionChange`, which settles its
+ * target the same way and never opens the ledger (dogfood-22 owner ruling
+ * F18). `session open` prints its `SessionOpened` alone on stdout, as
  * before; its task-review check's lines go to stderr through Program's
  * `warn`.
  * Every other command runs over `production`, which refuses a
@@ -185,6 +196,12 @@ const executedWithFiles = (
         productionAddTaskRuling(invocation.configPath, environment, options),
       ),
     ),
+    Match.tag("RecordChange", (options) =>
+      printed(
+        ChangeLogged,
+        productionChange(invocation.configPath, environment, options),
+      ),
+    ),
     Match.orElse((rest) => executedExit(invocation, environment, rest)),
   )
 
@@ -196,7 +213,7 @@ const executedWithFiles = (
 const executedExit = (
   invocation: Invocation,
   environment: Readonly<Record<string, string | undefined>>,
-  command: Exclude<FileCommand, RunTaskReview | RecordTaskRuling>,
+  command: ExitCommand,
 ) =>
   Match.value(command).pipe(
     Match.tag("EndStep", (ended) =>
@@ -218,20 +235,6 @@ const executedExit = (
       ),
     ),
   )
-
-/**
- * Whether `command` was given `--follow`, passed to Program's builder,
- * which chooses `show` by it (dogfood-19 owner ruling 2): a launch's flag
- * as parsed, false for every command that takes none.
- */
-const followOf = (command: CliCommand): boolean =>
-  Match.value(command).pipe(
-    Match.tag("RunImplement", "RunReview", "RunCorrect", launchFollows),
-    Match.orElse(() => false),
-  )
-
-/** A launch's `--follow` as parsed. */
-const launchFollows = (launch: { readonly follow: boolean }) => launch.follow
 
 /** `step-ended` over its log and lock, its result printed as JSON. */
 const runStepEnded = (ended: EndStep) => (env: StepEndedProduction) =>

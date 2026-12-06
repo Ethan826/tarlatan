@@ -26,6 +26,7 @@ import {
 } from "./session-harness.ts"
 import { type Harness } from "./session-harness-types.ts"
 import { head } from "./session-harness-constants.ts"
+import { fakeKeptTree } from "./session-harness-fakes.ts"
 import { intendedOf, opened } from "./session-steps.ts"
 
 const exactSequence = (harness: Harness) =>
@@ -56,7 +57,8 @@ const exactSequence = (harness: Harness) =>
         request: { point: { _tag: "KeptAtOpen" }, base: head },
       },
       {
-        kind: "takeAndKeep",
+        kind: "keep",
+        tree: fakeKeptTree,
         request: {
           point: { _tag: "KeptAtStart", opId: intent?.opId },
           base: head,

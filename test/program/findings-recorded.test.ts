@@ -195,7 +195,7 @@ const implementRecordsNone = (harness: Harness) =>
     expect(harness.keeperCalls).toMatchObject([
       { kind: "takeAndKeep", request: { point: { _tag: "KeptAtOpen" } } },
       {
-        kind: "takeAndKeep",
+        kind: "keep",
         request: { point: { _tag: "KeptAtStart", opId: recorded.opId } },
       },
       {

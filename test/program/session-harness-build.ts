@@ -2,18 +2,12 @@
 // the fake client and the traced wrappers into one session context.
 import { Array as Arr, Effect, MutableRef, Option } from "effect"
 import { writeFileSync } from "node:fs"
-import { userInfo } from "node:os"
-import { clientAreaOf } from "../../src/features/test-launch-paths.ts"
 import { noAttributeAllowance } from "../../src/domain/attribute-allowance.ts"
 import { Clients } from "../../src/domain/clients.ts"
 import { LogPosition } from "../../src/domain/events.ts"
-import type { OpId } from "../../src/domain/ids.ts"
+import type { OpId, Revision } from "../../src/domain/ids.ts"
 import { ClientStartFailed } from "../../src/domain/process.ts"
-import { defaultPolicy } from "../../src/domain/policy.ts"
-import { Roles } from "../../src/domain/roles.ts"
 import { Windows } from "../../src/domain/window.ts"
-import { allocationsInFallback } from "../../src/features/admission.ts"
-import { ownerOnly } from "../../src/features/counting.ts"
 import { publishClaudeProfileWith } from "../../src/program/claude-profile.ts"
 import {
   codexHomePaths,
@@ -21,8 +15,12 @@ import {
 } from "../../src/program/codex-home.ts"
 import { walkFiles } from "../../src/runtime/file-walk.ts"
 import { inspectPath } from "../../src/runtime/file-presence.ts"
-import { defaultTaskReviewSetting } from "../../src/domain/task-rulings.ts"
 import { plantedCodexLogin } from "./codex-home-fixtures.ts"
+import {
+  freshSnapshotScript,
+  harnessSettings,
+  madeUpHandoffGit,
+} from "./session-harness-git.ts"
 import { handoffGitWith } from "../../src/program/handoff-git.ts"
 import { type SessionContext } from "../../src/program/session-context.ts"
 import { WorktreeUnready } from "../../src/program/session-git.ts"
@@ -71,8 +69,6 @@ import {
   reading,
   pins,
   nowMono,
-  project,
-  repositoryRoot,
 } from "./session-harness-constants.ts"
 
 export const build = (dir: string, options: HarnessOptions) =>
@@ -106,6 +102,12 @@ export const build = (dir: string, options: HarnessOptions) =>
     const walked = MutableRef.make<ReadonlyArray<string>>([])
     const walkScript: WalkScript = { walk: walkFiles }
     const client = fakeClient(options.script)
+    const snapshotScript = freshSnapshotScript()
+    const snapshotCalls: Array<Revision> = []
+    const realHandoffGit = handoffGitWith(
+      tracedGit(gitCalls, inject),
+      noAttributeAllowance,
+    )(emptyHome, dir)
     let ids = 0
     const context: SessionContext = {
       capabilities: {
@@ -141,10 +143,9 @@ export const build = (dir: string, options: HarnessOptions) =>
           options.worktreePasses
             ? Effect.succeed(base)
             : Effect.fail(new WorktreeUnready({ reason: "not locked" })),
-        handoffGit: handoffGitWith(
-          tracedGit(gitCalls, inject),
-          noAttributeAllowance,
-        )(emptyHome, dir),
+        handoffGit: options.repository
+          ? realHandoffGit
+          : madeUpHandoffGit(realHandoffGit, snapshotScript, snapshotCalls),
         keeper: options.repository
           ? snapshotKeeperWith(
               tracedGit(refGitCalls, inject),
@@ -185,31 +186,7 @@ export const build = (dir: string, options: HarnessOptions) =>
         warn: (line) => Effect.sync(() => warned.push(line)),
         inspectPath,
       },
-      settings: {
-        project,
-        stateDir: dir,
-        pins,
-        estimates: {
-          [Roles.Implementer]: 15,
-          [Roles.Reviewer]: 15,
-          [Roles.Corrector]: 15,
-        },
-        admission: {
-          policy: defaultPolicy,
-          retirement: ownerOnly,
-          allocations: allocationsInFallback,
-        },
-        checkCommands: [],
-        testCommands: [],
-        testRoots: {
-          home: Option.none(),
-          scratchRoot: Option.none(),
-          tarlatanRoot: repositoryRoot,
-          workingDirectory: Effect.succeed(dir),
-          clientArea: Effect.succeed(clientAreaOf(userInfo().uid)),
-        },
-        taskReview: defaultTaskReviewSetting,
-      },
+      settings: harnessSettings(dir),
     }
     const ledgerReader = yield* Effect.flatMap(
       openLedgerReader(`${dir}/ledger.sqlite`, busyMillis),
@@ -244,6 +221,8 @@ export const build = (dir: string, options: HarnessOptions) =>
         return MutableRef.get(restorerCalls)
       },
       restorerScript,
+      snapshotScript,
+      snapshotCalls,
       rawLedger: ledger,
       status,
     } satisfies Harness

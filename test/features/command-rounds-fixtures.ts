@@ -6,10 +6,11 @@ import { String as Str, Option } from "effect"
 import { type CommandChecks } from "../../src/features/command-checks.ts"
 import { correctionLimit } from "../../src/features/correction-limit.ts"
 import type { ProjectEvent } from "../../src/domain/project-event.ts"
-import { approved, intended, finished } from "./session-fixtures.ts"
+import { approved, intended, finished, opId } from "./session-fixtures.ts"
 import { Roles } from "../../src/domain/roles.ts"
 import { Success, ChangesRequested } from "../../src/domain/outcomes.ts"
-import { twiceCorrected } from "./command-fixtures.ts"
+import { keptOnTreeA, twiceCorrected } from "./command-fixtures.ts"
+import { KeptAtEnd } from "../../src/domain/kept-points.ts"
 import type { OpenSession } from "../../src/domain/session-state.ts"
 import { openSessionOf } from "../../src/features/session-phases.ts"
 import { foldSession } from "../../src/features/session.ts"
@@ -26,13 +27,15 @@ export const withMovedHead = (checks: CommandChecks): CommandChecks => ({
 
 /**
  * One more round after review `n` asked for changes: its handoff to the
- * corrector, the correction (attempt n + 1), the handoff to the reviewer
- * and a review (attempt n + 2) that asks for changes again.
+ * corrector, the correction (attempt n + 1) with its end kept on treeA, so
+ * the session's current tree stays known (dogfood-22), the handoff to the
+ * reviewer and a review (attempt n + 2) that asks for changes again.
  */
 export const roundAfter = (n: number): ReadonlyArray<ProjectEvent> => [
   approved(n, Roles.Corrector),
   intended(n + 1, Roles.Corrector),
   finished(n + 1, new Success()),
+  keptOnTreeA(new KeptAtEnd({ opId: opId(n + 1) })),
   approved(n + 1, Roles.Reviewer),
   intended(n + 2, Roles.Reviewer),
   finished(n + 2, new ChangesRequested()),

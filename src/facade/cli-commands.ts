@@ -3,6 +3,7 @@
 // as given and decide nothing; `--attest` in particular is passed on, and
 // Program refuses a handoff without it.
 import { Schema } from "effect"
+import { ChangeAuthor, ChangeNote } from "../domain/change-events.ts"
 import {
   GrantId,
   OpId,
@@ -189,8 +190,18 @@ export class AwaitOperation extends Schema.TaggedClass<AwaitOperation>()(
   },
 ) {}
 
+/**
+ * `change --by owner|coordinator --note <reason>` (dogfood-22 owner ruling
+ * 9): who made the edit and the note, decoded, kept as given.
+ */
+export class RecordChange extends Schema.TaggedClass<RecordChange>()(
+  "RecordChange",
+  { by: ChangeAuthor, note: ChangeNote },
+) {}
+
 /** Any command the CLI reads. */
 export type CliCommand =
+  | RecordChange
   | AwaitOperation
   | RecordTaskRuling
   | RunTaskReview

@@ -203,9 +203,10 @@ const supersededCorrections = (line: SessionLine): ReadonlyArray<OpId> =>
 
 /**
  * The position a back-up target names, if the line can move there: some none
- * for the open.
+ * for the open. Some exactly when the line accepts a `BackedUp` to `target`,
+ * which the current tree reads too (session-current-tree.ts).
  */
-const targetPosition = (
+export const targetPosition = (
   line: SessionLine,
   target: BackUpTarget,
 ): Option.Option<Option.Option<OpId>> =>

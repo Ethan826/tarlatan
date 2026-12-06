@@ -19,6 +19,8 @@ import {
   twiceCorrected,
   implemented,
   ok,
+  drift,
+  observed,
 } from "./command-fixtures.ts"
 import { Correct, Reject } from "../../src/domain/session.ts"
 import {
@@ -63,24 +65,23 @@ describe("correct", () => {
     },
   )
 
-  it("refuses when the snapshot differs from the reviewed tree", () => {
-    const moved = {
-      ...good,
-      snapshot: Option.some({ tree: treeB, passedRawChecks: true }),
-    }
-    expect(refusals(new Correct(), changesAsked, moved)).toEqual([
-      new TreeChanged({ reviewed: Option.some(treeA), current: treeB }),
-    ])
-  })
+  it(
+    "refuses when the snapshot differs from the reviewed tree, and, as " +
+      "the edit is unlogged, from the current tree",
+    () => {
+      const moved = { ...good, snapshot: observed(treeB) }
+      expect(refusals(new Correct(), changesAsked, moved)).toEqual([
+        new TreeChanged({ reviewed: Option.some(treeA), current: treeB }),
+        drift(treeB),
+      ])
+    },
+  )
 
   it(
     "refuses a snapshot equal to the reviewed tree that failed the raw " +
       "checks",
     () => {
-      const failed = {
-        ...good,
-        snapshot: Option.some({ tree: treeA, passedRawChecks: false }),
-      }
+      const failed = { ...good, snapshot: observed(treeA, false) }
       expect(refusals(new Correct(), changesAsked, failed)).toEqual([
         snapshotRefused,
       ])

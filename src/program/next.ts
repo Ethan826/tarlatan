@@ -8,9 +8,10 @@
 // the predicates judge the same read (review 2 F4, review 3 F3). Each
 // verdict is the command
 // rules' `allowed` with the checks each command's own first check builds
-// (owner ruling 2): the lock held, `--attest` given and the snapshot
-// presumed passing, on the reviewed tree where the command presumes that;
-// every other check as `status` read it. Features chooses the commands and
+// (owner ruling 2): the lock held and `--attest` given; the snapshot is
+// awaited, so no snapshot rule (the raw checks, the reviewed tree, drift)
+// decides a verdict (dogfood-22 owner ruling 6); every other check as
+// `status` read it. Features chooses the commands and
 // their arguments and decides the rest (features/next.ts).
 import { Cache, Effect, Option } from "effect"
 import { type LastAttempt, NextSummary } from "../domain/next.ts"

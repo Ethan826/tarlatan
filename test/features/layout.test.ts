@@ -4,7 +4,11 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Result } from "effect"
 import { LayoutRefused } from "../../src/domain/layout.ts"
-import { checkLayout, isWithin } from "../../src/features/layout.ts"
+import {
+  checkLayout,
+  checkLedgerlessLayout,
+  isWithin,
+} from "../../src/features/layout.ts"
 
 const approved = {
   stateDir: "/home/o/state",
@@ -86,4 +90,33 @@ describe("checkLayout", () => {
       )
     },
   )
+})
+
+describe("checkLedgerlessLayout", () => {
+  const ledgerless = {
+    stateDir: approved.stateDir,
+    ownerCheckout: approved.ownerCheckout,
+    supervisor: approved.supervisor,
+  }
+
+  it("passes the design's layout with no ledger directory given", () => {
+    expect(checkLedgerlessLayout(ledgerless)).toEqual(Result.void)
+  })
+
+  it("names every broken rule but the ledger's, in order", () => {
+    expect(
+      checkLedgerlessLayout({ ...ledgerless, supervisor: "/home/o" }),
+    ).toEqual(
+      Result.fail(
+        new LayoutRefused({
+          reasons: [
+            "the owner's checkout is inside the supervisor worktree: " +
+              "/home/o/repo is within /home/o",
+            "the state directory is inside the supervisor worktree: " +
+              "/home/o/state is within /home/o",
+          ],
+        }),
+      ),
+    )
+  })
 })

@@ -78,7 +78,7 @@ const newerRefusedUnread = (dir: string) =>
       openLedgerReader(ledgerAt(dir), busyMillis),
     )
     expect(log).toEqual(
-      new StoreVersionNewer({ path: logAt(dir), found: 5, known: 4 }),
+      new StoreVersionNewer({ path: logAt(dir), found: 6, known: 5 }),
     )
     expect(ledger).toEqual(
       new StoreVersionNewer({ path: ledgerAt(dir), found: 2, known: 1 }),

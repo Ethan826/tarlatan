@@ -10,6 +10,7 @@ import { Array as Arr, Match, Option, Schema } from "effect"
 import { SnapshotKept } from "../domain/events.ts"
 import { type ProjectEvent } from "../domain/project-event.ts"
 import {
+  KeptAtChange,
   KeptAtEnd,
   KeptAtOpen,
   KeptAtStart,
@@ -98,8 +99,9 @@ export const targetsWithoutKeptTree = (
   )
 
 /**
- * Whether two kept points are the same: both the open, or the same end of the
- * same attempt.
+ * Whether two kept points are the same: both the open, the same end of the
+ * same attempt, or the same change by its `opId` (dogfood-22 owner ruling
+ * 3), never by kind alone.
  */
 const samePoint = (one: KeptPoint, other: KeptPoint): boolean =>
   Match.valueTags(one, {
@@ -107,6 +109,8 @@ const samePoint = (one: KeptPoint, other: KeptPoint): boolean =>
     KeptAtStart: (start) =>
       Schema.is(KeptAtStart)(other) && other.opId === start.opId,
     KeptAtEnd: (end) => Schema.is(KeptAtEnd)(other) && other.opId === end.opId,
+    KeptAtChange: (change) =>
+      Schema.is(KeptAtChange)(other) && other.opId === change.opId,
   })
 
 /**

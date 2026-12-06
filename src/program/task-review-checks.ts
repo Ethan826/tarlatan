@@ -42,7 +42,7 @@ export const allowedOn = (context: TaskReviewContext, read: LogRead) =>
     )
     const { state } = foldSession(read.events)
     const command = new TaskReview()
-    yield* requireUnheld(command, state, presumedChecks(reviewer, state))
+    yield* requireUnheld(command, state, presumedChecks(reviewer, true))
     const worktree = yield* worktreeReading(context, read.events)
     const pinMatches = yield* pinReading(context, reviewer)
     const checks = {

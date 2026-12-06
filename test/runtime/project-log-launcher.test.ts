@@ -1,7 +1,8 @@
 // The launcher record's format (dogfood-21 owner ruling 3): a batch I that
 // holds `LauncherRecorded` after its `Intended` raises a log at 1, 2 or 3
 // to 4 inside its own append, each row of it inserted while the
-// transaction already sees 4; an append that fails after its first row
+// transaction already sees 4, from 1, 2 and 3 alike (dogfood-22 ruling
+// 13); an append that fails after its first row
 // leaves the rows and the version as they were; and a log at 4 holding the
 // event with and without `startedAt`, reopened through the production
 // reader, decodes both equal to what was appended.
@@ -96,10 +97,10 @@ const SeenRows = Schema.Array(
   Schema.Struct({ position: Schema.Int, version: Schema.Int }),
 )
 
-const raisedBeforeRows = (dir: string) =>
+const raisedBeforeRows = (version: number) => (dir: string) =>
   Effect.gen(function* () {
     const path = logIn(dir)
-    yield* logAt(path, 3)
+    yield* logAt(path, version)
     yield* rawExec(path, recordsVersionAtInsert)
     yield* openedOnce(path, (log) => log.append(at(1), [intent, withStart]))
     const seen = yield* Effect.flatMap(
@@ -144,11 +145,20 @@ describe("the launcher record's log format (dogfood-21)", () => {
   it.effect("leaves rows and a version of 1 when the append fails", () =>
     withDir(raiseRolledBack(1)),
   )
+  it.effect("leaves rows and a version of 2 when the append fails", () =>
+    withDir(raiseRolledBack(2)),
+  )
   it.effect("leaves rows and a version of 3 when the append fails", () =>
     withDir(raiseRolledBack(3)),
   )
   it.effect("raises the version inside the inserting transaction", () =>
-    withDir(raisedBeforeRows),
+    withDir(raisedBeforeRows(3)),
+  )
+  it.effect("raises from 1 inside the inserting transaction", () =>
+    withDir(raisedBeforeRows(1)),
+  )
+  it.effect("raises from 2 inside the inserting transaction", () =>
+    withDir(raisedBeforeRows(2)),
   )
   it.live("decodes the event with and without its start as appended", () =>
     withDir(readBackAtFour),

@@ -42,6 +42,7 @@
 // (dogfood-19 owner ruling 2).
 import { Array as Arr, Option, Result } from "effect"
 import { awaitParsers } from "./cli-await-arguments.ts"
+import { changeParsers } from "./cli-change-arguments.ts"
 import { type CliCommand } from "./cli-commands.ts"
 import { type CommandParser, type UsageError, failed } from "./cli-flags.ts"
 import { stepParsers } from "./cli-launch-arguments.ts"
@@ -59,6 +60,7 @@ export {
   GrantRoundsCommand,
   OpenSession,
   OverruleFinding,
+  RecordChange,
   RecordRuling,
   RecordTaskRuling,
   RejectHandoff,
@@ -92,6 +94,7 @@ const commands: ReadonlyArray<CommandParser> = [
   ...outcomeParsers,
   ...rulingParsers,
   ...taskParsers,
+  ...changeParsers,
 ]
 
 /**
@@ -113,7 +116,8 @@ export const usage =
   "task review <task file> [--include <file>]... [--follow] | task status " +
   "<task file> [--json] | task ruling add --task <task file> --text <text> " +
   "[--supersedes <rulingId>] [--settles <opId>:<findingId>]... | await " +
-  "[<opId>] [--timeout <seconds>])\nA launch " +
+  "[<opId>] [--timeout <seconds>] | change --by owner|coordinator --note " +
+  "<reason>)\nA launch " +
   "prints its result alone on stdout, and once its intent is recorded one " +
   "Launching line naming its operation on stderr; --follow also shows the " +
   "client's output on stderr as it arrives.\nA launch waits until its " +

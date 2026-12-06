@@ -1,7 +1,7 @@
 // Batch I of the write protocol (step 4): the brief's bytes, the start
 // tree, the `Intended` event and the launcher record (dogfood-21), written
 // together before the client runs.
-import { Effect, Option } from "effect"
+import { Effect } from "effect"
 import { BriefRecorded, Intended } from "../domain/events.ts"
 import { type ProjectEvent } from "../domain/project-event.ts"
 import type { OpId } from "../domain/ids.ts"
@@ -26,7 +26,7 @@ import { expiriesBeside } from "./waiver-expiry.ts"
 export interface IntentInput<E> {
   readonly session: OpenSession
   readonly fold: SessionFold
-  readonly snapshot: Option.Option<SnapshotCheck>
+  readonly snapshot: SnapshotCheck
   readonly prepared: Prepared<E>
   readonly grant: Grant
 }
@@ -125,11 +125,10 @@ const publishedBrief = (
 
 /**
  * The attempt's start tree, kept on `refs/tarlatan/<sessionId>/<opId>/start`
- * after admission and before batch I (dogfood-8 owner ruling 3): for a
- * review or a correction, the step-2 snapshot, not a second one; for
- * `implement`, which took none, a new snapshot from the session's base
- * with its attribute checks, whose refusal is a typed error the command
- * returns. A refused snapshot or attribute check, or a failed ref write,
+ * after admission and before batch I (dogfood-8 owner ruling 3): the
+ * step-2 snapshot of every launch, never a second one (dogfood-22 owner
+ * ruling 8: `implement` takes its snapshot in step 2 too, so a start tree
+ * the raw checks refuse is refused before admission). A failed ref write
  * stops the command before batch I, leaving the grant an orphan for the
  * next settle step, as a failed brief publication does.
  */
@@ -137,19 +136,13 @@ const keptStart = (
   context: SessionContext,
   session: OpenSession,
   opId: OpId,
-  snapshot: Option.Option<SnapshotCheck>,
-) => {
-  const keeper = context.capabilities.keeper(session.opened.worktree)
-  const request = {
+  snapshot: SnapshotCheck,
+) =>
+  context.capabilities.keeper(session.opened.worktree).keep(snapshot.tree, {
     sessionId: session.opened.sessionId,
     point: new KeptAtStart({ opId }),
     base: session.opened.baseRevision,
-  }
-  return Option.match(snapshot, {
-    onNone: () => keeper.takeAndKeep(request),
-    onSome: (taken) => keeper.keep(taken.tree, request),
   })
-}
 
 /** Appends batch I; a moved log cancels the grant as a lost race (step 4). */
 const appendIntent = (

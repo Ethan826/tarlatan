@@ -112,6 +112,8 @@ const changedBriefRefuses =
       yield* implemented(harness, claudeSuccess)
       const [brief] = yield* briefsOf(harness)
       change(brief?.briefPath ?? "")
+      const gitBefore = [...harness.gitCalls]
+      const snapshotsBefore = [...harness.snapshotCalls]
       yield* refusedFor(
         harness,
         review(harness.context, { waive: true, attest: true }),
@@ -120,11 +122,13 @@ const changedBriefRefuses =
       expect((yield* status(harness.status)).briefs).toEqual([
         { opId: brief?.opId, briefIntact: false },
       ])
+      expect(harness.gitCalls).toEqual(gitBefore)
       expect(harness.gitCalls).toEqual([])
+      expect(harness.snapshotCalls).toEqual(snapshotsBefore)
       expect(harness.keeperCalls).toMatchObject([
         { kind: "takeAndKeep", request: { point: { _tag: "KeptAtOpen" } } },
         {
-          kind: "takeAndKeep",
+          kind: "keep",
           request: { point: { _tag: "KeptAtStart", opId: brief?.opId } },
         },
         {

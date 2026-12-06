@@ -9,7 +9,14 @@ import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option } from "effect"
 import { writeFileSync } from "node:fs"
 import { Clients } from "../../src/domain/clients.ts"
-import { Finished, Intended, ReportRecorded } from "../../src/domain/events.ts"
+import {
+  Finished,
+  Intended,
+  ReportRecorded,
+  SnapshotKept,
+} from "../../src/domain/events.ts"
+import { KeptAtEnd } from "../../src/domain/kept-points.ts"
+import { emptyDigest, fakeKeptTree } from "./session-harness-fakes.ts"
 import { GrantId, OpId } from "../../src/domain/ids.ts"
 import { Success } from "../../src/domain/outcomes.ts"
 import { Roles } from "../../src/domain/roles.ts"
@@ -38,7 +45,10 @@ const writeDuringReview = (harness: Harness) =>
       `${harness.worktree.path}/greeting.txt`,
       "Changed while reviewed.\n",
     )
-    yield* refusedFor(harness, attestedCorrect(harness), ["TreeChanged"])
+    yield* refusedFor(harness, attestedCorrect(harness), [
+      "TreeChanged",
+      "Drift",
+    ])
     expect(harness.client.launches).toHaveLength(2)
   })
 
@@ -49,7 +59,7 @@ const writeBeforeClose = (harness: Harness) =>
       `${harness.worktree.path}/extra.txt`,
       "Written after the review.\n",
     )
-    yield* refusedFor(harness, attestedClose(harness), ["TreeChanged"])
+    yield* refusedFor(harness, attestedClose(harness), ["TreeChanged", "Drift"])
   })
 
 const reportFromAnotherSession = (harness: Harness) =>
@@ -69,8 +79,17 @@ const reportFromAnotherSession = (harness: Harness) =>
         waiverId: Option.none(),
       }),
     ])
+    // Its end tree kept for this session, so the current tree is known
+    // (dogfood-22 owner ruling 4) and the report alone decides the review.
     yield* append(harness, [
       new Finished({ opId, outcome: new Success(), endedAt: 1 }),
+      new SnapshotKept({
+        sessionId: yield* sessionIdOf(harness),
+        point: new KeptAtEnd({ opId }),
+        tree: fakeKeptTree,
+        ref: "refs/tarlatan/fake",
+        excludeDigest: emptyDigest,
+      }),
       new ReportRecorded({
         sessionId: SessionId.make("another-session"),
         opId,

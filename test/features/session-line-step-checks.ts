@@ -9,7 +9,7 @@ import { actionGroupsOf } from "./session-model-groups.ts"
 import { keptStartIn, keptForTarget } from "./session-model-launch.ts"
 import { Option, Array as Arr } from "effect"
 import { expect } from "@effect/vitest"
-import { good, decide, ok } from "./command-fixtures.ts"
+import { good, decide, ok, observed } from "./command-fixtures.ts"
 import { opId } from "./session-fixtures.ts"
 import { Implement, Review, Correct } from "../../src/domain/session.ts"
 import { Retry, BackUp } from "../../src/domain/session-commands.ts"
@@ -107,7 +107,12 @@ export const backUpAllowed = (step: RunStep) =>
           target: request.target,
           keepCount: request.keepCount,
         })
-        expect(decide(command, log, { ...good, keptTarget: kept })).toEqual(ok)
+        const checks = {
+          ...good,
+          keptTarget: kept,
+          snapshot: observed(step.before.worktree),
+        }
+        expect(decide(command, log, checks)).toEqual(ok)
         expect(
           backUpKept(sessionIn(log), request.target, keptSnapshotsIn(log)),
         ).toEqual(kept)
@@ -133,7 +138,9 @@ export const appendedBy = (step: RunStep) =>
  * model's work tree that passes the raw checks. The snapshot is the work
  * tree's, not the reviewed tree (owner finding F3), so a correction after
  * a back-up to a review whose kept end differs from the tree it reviewed
- * is refused with `TreeChanged` and fails here.
+ * is refused with `TreeChanged` and fails here; the work tree is also the
+ * session's current tree, so a launch the fold judges as drift fails here
+ * too (dogfood-22).
  */
 export const launchChecks = (
   worktree: Revision,
@@ -141,5 +148,5 @@ export const launchChecks = (
 ): CommandChecks => ({
   ...good,
   provider: intent.client,
-  snapshot: Option.some({ tree: worktree, passedRawChecks: true }),
+  snapshot: observed(worktree),
 })

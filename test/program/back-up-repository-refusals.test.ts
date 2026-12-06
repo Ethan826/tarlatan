@@ -29,6 +29,7 @@ import { eventsOf, withHarness } from "./session-harness.ts"
 import { type Harness } from "./session-harness-types.ts"
 import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 import { failsWith } from "./session-steps.ts"
+import { changed } from "./change-steps.ts"
 import {
   implementedGreeting,
   backedUpTo,
@@ -67,6 +68,9 @@ const unremovableHolds = (harness: Harness) =>
     const correction = yield* launchedAt(harness, Roles.Corrector, 0)
     mkdirSync(`${path}/${lockedDirectory}`)
     writeFileSync(`${path}/${lockedDirectory}/new.txt`, "cannot go\n")
+    // Logged, so back-up's drift check passes and the restore meets the
+    // path (dogfood-22 owner ruling 8).
+    yield* changed(harness)
     chmodSync(`${path}/${lockedDirectory}`, readOnlyMode)
     const before = yield* eventsOf(harness)
     expect((yield* sessionNow(harness)).corrections).toBe(1)
@@ -130,6 +134,9 @@ const realRefusalTouchesNothing = (harness: Harness) =>
     const path = harness.worktree.path
     yield* afterImplement(harness)
     writeFileSync(`${path}/stray.txt`, "partial\n")
+    // Logged, so back-up's drift check passes and the pre-check decides
+    // (dogfood-22 owner ruling 8).
+    yield* changed(harness)
     const info = `${harness.worktree.commonDir}/info`
     if (!existsSync(info)) mkdirSync(info)
     const exclude = `${info}/exclude`

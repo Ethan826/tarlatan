@@ -55,6 +55,7 @@ import {
   GrantRounds,
   TaskReview,
   AddTaskRuling,
+  LogChange,
 } from "../../src/domain/session-commands.ts"
 import { opId } from "./session-fixtures.ts"
 import { openSessionOf } from "../../src/features/session-phases.ts"
@@ -89,6 +90,7 @@ const commands: ReadonlyArray<SessionCommand> = [
   new SessionClose({ how: CloseKinds.Abandoned }),
   new TaskReview(),
   new AddTaskRuling(),
+  new LogChange(),
 ]
 
 /** The `RestoreHeld` reasons among those `command` is refused for in `log`. */

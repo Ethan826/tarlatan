@@ -176,7 +176,7 @@ const jsonDecodes = (dir: string) =>
     )
     expect(renderNext(decoded)).toBe(text.text)
     expect(text.text).toContain(
-      "judged presuming the lock, --attest and a passing snapshot",
+      "judged presuming the lock and --attest, the snapshot checks undecided",
     )
     expect(text.text.includes(escape)).toBe(false)
     expect(json.text).toContain('"NextRefused"')

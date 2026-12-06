@@ -95,8 +95,11 @@ export type HeldRestore = typeof HeldRestore.Type
  * line's back-up targets (dogfood-8c owner ruling 4): the open, then every
  * usable finished attempt on the current line, oldest first, listed
  * whether or not its tree was kept (status's `noKeptBackUpTree` names that
- * gap). All are plain arrays and structs, since `status` prints the state
- * encoded.
+ * gap). `currentTree` is the session's current tree (shared session record
+ * design, section 1; dogfood-22 owner ruling 4): the tree a hand edit is
+ * judged against, some only in `OpenNoAttempt` and in a usable
+ * `AwaitingHandoff`, and only when that tree was kept. All are plain
+ * arrays and structs, since `status` prints the state encoded.
  */
 export const OpenSession = Schema.Struct({
   opened: SessionOpened,
@@ -104,6 +107,7 @@ export const OpenSession = Schema.Struct({
   reports: Schema.Array(ReportRecorded),
   corrections: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
   reviewedTree: Schema.Option(Revision),
+  currentTree: Schema.Option(Revision),
   rulings: Schema.Array(Ruling),
   findings: Schema.Array(FindingsRecorded),
   overrules: Schema.Array(OverruledFinding),

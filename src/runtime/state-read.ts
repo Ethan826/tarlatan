@@ -5,9 +5,9 @@
 // open reads the store's format version, SQLite's `user_version` header
 // field (dogfood-5), and stamps nothing: a reader exposes the version as
 // read, so 0 means a store v0.1.0 wrote that no writer has opened since.
-// Each store is decided against its own known version (the log 4, the
-// ledger 1). A store stamped newer than that, or below 0, fails the open,
-// so none of its rows is read. Each read of rows runs inside a
+// Each store is decided against its own known version (the log 5 since
+// dogfood-22, the ledger 1). A store stamped newer than that, or below 0,
+// fails the open, so none of its rows is read. Each read of rows runs inside a
 // deferred read transaction, which never takes the write lock, so it is a
 // consistent snapshot while another connection writes (WAL readers do not
 // block writers, sqlite.org/wal.html). Its first statement reads the
@@ -67,9 +67,9 @@ import type {
 /**
  * Opens the project log at `path` read-only for the scope, or gives none
  * when no file is there; creates nothing and stamps nothing. A log stamped
- * newer than `knownLogVersion` (4 since dogfood-20) fails with
+ * newer than `knownLogVersion` (5 since dogfood-22) fails with
  * `StoreVersionNewer`, and one stamped below 0 with `ProjectLogError`,
- * before any event is read; a log at 1, 2 or 3 is read as it is.
+ * before any event is read; a log at 1, 2, 3 or 4 is read as it is.
  */
 export const openLogReader = (
   path: string,

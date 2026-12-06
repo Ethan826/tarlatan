@@ -3,10 +3,11 @@
 // changes, by default at most twice per session (decision P9), a limit
 // the owner's `rounds grant` raises (v0.2.0). The launch protocol is
 // attempt.ts; this file is the corrector's plan. Its rules are checked
-// with the snapshot presumed equal to the reviewed tree before anything
-// is staged; then the attribute check runs again, the snapshot is taken
-// and the rules check that it equals the reviewed tree, so a stale review
-// refuses and appends nothing. Batch I is [`ReviewChecked`,
+// with the snapshot awaited before anything is staged (dogfood-22 owner
+// ruling 6); then the attribute check runs again, the snapshot is taken
+// and the rules check that it equals the reviewed tree and the current
+// tree, so a stale review or an unlogged edit refuses and appends
+// nothing. Batch I is [`ReviewChecked`,
 // `HandoffApproved`, `Intended`, `BriefRecorded`,
 // `SnapshotKept(KeptAtStart)`], the start tree being that snapshot
 // (dogfood-8). Only the owner's findings file reaches
@@ -51,7 +52,6 @@ import { withBriefsIntact } from "./brief-files.ts"
 import {
   awaitedHandoff,
   handoffFacts,
-  presumedOnReviewedTree,
   handoffTextOf,
   lastEdit,
   takeSnapshot,
@@ -67,6 +67,7 @@ import type { SessionContext } from "./session-context.ts"
 import type { HandoffGitFailure } from "./session-git.ts"
 import { ownerFindings } from "./findings-file.ts"
 import {
+  type ChangedPathsUnread,
   type FileNotUtf8,
   type FindingsFileUnreadable,
   type RecordedFileChanged,
@@ -94,6 +95,7 @@ export interface CorrectOptions {
 /** Why a correction stopped in its own steps, before or around the launch. */
 export type CorrectFailure =
   | HandoffGitFailure
+  | ChangedPathsUnread
   | TaskFileChanged
   | RecordedFileChanged
   | FileNotUtf8
@@ -120,21 +122,14 @@ export const correct = (context: SessionContext, options: CorrectOptions) =>
 
 /**
  * The handoff facts before the rules: the owner's `--attest`, the reports
- * and briefs intact, and the snapshot presumed on the reviewed tree.
+ * and briefs intact, and the snapshot awaited (dogfood-22 owner ruling 6).
  */
 const observedFacts =
   (context: SessionContext, options: CorrectOptions) => (fold: SessionFold) =>
     withBriefsIntact(
       context,
       fold.state,
-    )(
-      handoffFacts(
-        context,
-        fold.state,
-        options.attest,
-        presumedOnReviewedTree(fold.state),
-      ),
-    )
+    )(handoffFacts(context, fold.state, options.attest))
 
 /** The corrector's launch plan. */
 const correctPlan = (
@@ -145,9 +140,9 @@ const correctPlan = (
   role: Roles.Corrector,
   provider: defaultRoleClients[Roles.Corrector],
   waive: options.waive,
+  attest: options.attest,
   observe: observedFacts(context, options),
-  snapshot: (session) =>
-    Effect.map(takeSnapshot(context, session), Option.some),
+  snapshot: (session) => takeSnapshot(context, session),
   prepare: (input) => prepared(context, options, input),
   argv: (brief) =>
     claudeEditingArgv({

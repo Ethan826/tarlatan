@@ -3,21 +3,26 @@
 // --attest`. Each takes the lock, reads the log, asks the command rules
 // and appends one batch. `reject` needs only a usable attempt awaiting
 // its handoff and appends [`HandoffRejected`]; afterwards only `ruling
-// add`, `rounds grant` and `close --abandoned` remain. `close --finished` runs
-// the settle step, checks its rules with the snapshot presumed equal to the
-// reviewed tree, and only then reads the worktree's HEAD with `git rev-parse
-// HEAD` alone, with no identity or attribute check, through the runner pinned
-// to the session's recorded identity. A HEAD that moved from the session's base
+// add`, `rounds grant` and `close --abandoned` remain. `close --finished`
+// first judges what the log alone refuses (a held restore, the state, a
+// current tree never kept as `CurrentTreeUnknown`, and `--attest`; dogfood-22
+// owner ruling 6), before any observation. It then runs the settle step and
+// checks its rules with the snapshot awaited, under which no snapshot rule
+// judges, and only then reads the worktree's HEAD with `git rev-parse HEAD`
+// alone, with no identity or attribute check, through the runner pinned to
+// the session's recorded identity. A HEAD that moved from the session's base
 // is refused (`HeadMoved`, owner ruling of 2026-11-23) before anything is
 // staged; a read that fails keeps its own failure. Then it runs the attribute
 // check again and takes the snapshot, so a close refused for its attestation,
-// its state or its HEAD stages nothing. With the snapshot on the reviewed tree
-// it appends [`ReviewChecked`, `SessionClosed`] and a `WaiverExpired` for every
-// armed waiver; a changed tree refuses and appends nothing. After its batch it
-// deletes the session's kept refs (dogfood-8); a ref left fails the command
-// with `KeptRefsRemain`, though the close stands. In a repository whose ref
-// storage is not files, a dangling symbolic ref may remain unreported, and
-// status reports the listing as incomplete (review 3 F3).
+// its state or its HEAD stages nothing. The observed snapshot must equal the
+// reviewed tree (else `TreeChanged`) and the session's current tree (else
+// `Drift`); with both equal it appends [`ReviewChecked`, `SessionClosed`] and
+// a `WaiverExpired` for every armed waiver, and a refusal appends nothing.
+// After its batch it deletes the session's kept refs (dogfood-8); a ref left
+// fails the command with `KeptRefsRemain`, though the close stands. In a
+// repository whose ref storage is not files, a dangling symbolic ref may
+// remain unreported, and status reports the listing as incomplete (review 3
+// F3).
 import { Array as Arr, Effect, Option } from "effect"
 import {
   HandoffRejected,
@@ -33,21 +38,20 @@ import {
   SessionClose,
 } from "../domain/session.ts"
 import type { OpenSession, SessionFold } from "../domain/session-state.ts"
+import { Clients } from "../domain/clients.ts"
+import { SnapshotObserved } from "../features/command-checks.ts"
 import { openSessionOf } from "../features/session-phases.ts"
 import { foldSession } from "../features/session.ts"
 import { applySettle } from "./admission.ts"
 import {
   type LogRead,
   ownerChecks,
+  presumedChecks,
   readLog,
   requireAllowed,
-  requireUnheld,
+  requireLogPhase,
 } from "./command-start.ts"
-import {
-  awaitedHandoff,
-  presumedOnReviewedTree,
-  takeSnapshot,
-} from "./handoff-facts.ts"
+import { awaitedHandoff, takeSnapshot } from "./handoff-facts.ts"
 import type { SessionContext } from "./session-context.ts"
 import { waiverExpiries } from "./session.ts"
 
@@ -124,10 +128,12 @@ export const closeFinished = (
   )
 
 /**
- * The close's rules, in order: the hold from the log alone, the settle
- * step, the rules with the snapshot presumed on the reviewed tree, then
- * with HEAD read through the pinned runner, then with the real snapshot.
- * Returns the open session and the snapshot taken.
+ * The close's rules, in order: what the log alone refuses (the hold, a
+ * current tree never kept; dogfood-22 owner ruling 6), the settle step,
+ * the rules with the snapshot awaited, then with HEAD read through the
+ * pinned runner, then with the real snapshot, which must equal both the
+ * reviewed tree and the current tree. Returns the open session and the
+ * snapshot taken.
  */
 const closeAllowed = (
   context: SessionContext,
@@ -137,8 +143,9 @@ const closeAllowed = (
   Effect.gen(function* () {
     const { read, fold } = reads
     const command = new SessionClose({ how: CloseKinds.Finished })
-    const checks = closeChecks(options, fold)
-    yield* requireUnheld(command, fold.state, checks)
+    const checks = closeChecks(options)
+    const presumed = presumedChecks(Clients.Claude, options.attest)
+    yield* requireLogPhase(command, fold.state, presumed)
     yield* applySettle(
       context.capabilities.ledger,
       read.events,
@@ -154,16 +161,15 @@ const closeAllowed = (
     yield* requireAllowed(command, fold.state, {
       ...checks,
       head,
-      snapshot: Option.some(snapshot),
+      snapshot: new SnapshotObserved({ check: snapshot }),
     })
     return { session, snapshot }
   })
 
-/** The checks of `close --finished`: `--attest`, the snapshot presumed. */
-const closeChecks = (options: FinishOptions, fold: SessionFold) => ({
+/** The checks of `close --finished`: `--attest`, the snapshot awaited. */
+const closeChecks = (options: FinishOptions) => ({
   ...ownerChecks(false, []),
   attested: options.attest,
-  snapshot: presumedOnReviewedTree(fold.state),
 })
 
 /** The session's worktree HEAD, read through the pinned runner. */

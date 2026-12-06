@@ -41,6 +41,7 @@ import {
   SessionOpened,
   StepEndedByOwner,
 } from "./session-events.ts"
+import { ChangeRecorded } from "./change-events.ts"
 import { LauncherRecorded } from "./launcher.ts"
 import { StepCostRecorded } from "./step-cost.ts"
 import { CommitRecorded, Finished, Intended, Launched } from "./step-events.ts"
@@ -150,8 +151,11 @@ const taskEvents = [
  */
 const coordinatorEvents = [StepCostRecorded, LauncherRecorded] as const
 
+/** The shared session record's events (v0.3.0): a logged hand edit. */
+const sessionRecordEvents = [ChangeRecorded] as const
+
 /**
- * Any project log event: the members of the five groups above, in the
+ * Any project log event: the members of the six groups above, in the
  * order the log's format grew.
  */
 export const ProjectEvent = Schema.Union([
@@ -160,6 +164,7 @@ export const ProjectEvent = Schema.Union([
   ...reviewAndRetryEvents,
   ...taskEvents,
   ...coordinatorEvents,
+  ...sessionRecordEvents,
 ])
 /** Any project log event; see {@link ProjectEvent}. */
 export type ProjectEvent = typeof ProjectEvent.Type

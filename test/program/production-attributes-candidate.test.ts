@@ -22,27 +22,18 @@ import {
 import { endToEndMillis } from "./production-harness-clients.ts"
 import { type Layout, withLayout } from "./production-harness-layout.ts"
 import { recorded } from "./production-harness-ledger.ts"
-import { waxwingLine, allowing } from "./production-attributes-fixtures.ts"
+import {
+  allowing,
+  reviewedAfterHandWrite,
+  reviewedAfterWriting,
+  waxwingLine,
+} from "./production-attributes-fixtures.ts"
 
-/**
- * A shell action for the fake Claude: writes `content` to `path` in its working
- * directory.
- */
-const writing = (path: string, content: string) =>
-  `mkdir -p "$(dirname '${path}')" && printf '%s' '${content}' > '${path}'`
-
-/**
- * Opens a session, lets the implementer write `path` with `content`, and
- * runs `review`; returns the review's run. `prepare` runs first.
- */
-const reviewedAfterWriting = (layout: Layout, path: string, content: string) =>
-  Effect.gen(function* () {
-    yield* openedSession(layout)
-    yield* succeeded(layout, ["implement", "--waive"], {
-      env: { FAKE_EDIT: writing(path, content) },
-    })
-    return yield* cli(layout, ["review", "--waive", "--attest"])
-  })
+// The refused attribute files are written by hand after the implementation's
+// end was kept, so `review` reaches the candidate's attribute check with a
+// known current tree (dogfood-22 correction finding 10); an implementer that
+// writes one leaves no kept end, which production-attributes-end.test.ts
+// covers.
 
 const candidateRefused =
   (path: string, content: string, rootLines: ReadonlyArray<string> = []) =>
@@ -50,7 +41,7 @@ const candidateRefused =
     withLayout((layout) =>
       Effect.gen(function* () {
         allowing(layout, rootLines)
-        const run = yield* reviewedAfterWriting(layout, path, content)
+        const run = yield* reviewedAfterHandWrite(layout, path, content)
         expect([run.status, failureTag(run)]).toEqual([
           1,
           "AttributeSourcesRefused",
@@ -67,7 +58,7 @@ const editedRootRefused = () =>
         ".gitattributes",
         "# no attributes yet\n",
       )
-      const run = yield* reviewedAfterWriting(
+      const run = yield* reviewedAfterHandWrite(
         layout,
         ".gitattributes",
         "# no attributes yet\n*.txt eol=crlf\n",
@@ -88,7 +79,7 @@ const candidateFilterNotRun = () =>
       const filter = markerScript(`${layout.root}/filter.sh`, marker, "cat\n")
       yield* git(layout.owner, "config", "filter.mark.clean", filter)
       yield* git(layout.owner, "config", "filter.mark.smudge", filter)
-      const run = yield* reviewedAfterWriting(
+      const run = yield* reviewedAfterHandWrite(
         layout,
         ".gitattributes",
         "* filter=mark\n",

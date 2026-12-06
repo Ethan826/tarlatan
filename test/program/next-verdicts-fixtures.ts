@@ -20,19 +20,18 @@ import { defaultRoleClients, Roles } from "../../src/domain/roles.ts"
 import { type SessionCommand, StepEnded } from "../../src/domain/session.ts"
 import type { SessionState } from "../../src/domain/session-state.ts"
 import { allowed, Refusal } from "../../src/features/command-rules.ts"
-import { type CommandChecks } from "../../src/features/command-checks.ts"
+import {
+  type CommandChecks,
+  SnapshotAwaited,
+} from "../../src/features/command-checks.ts"
 import { openSessionOf } from "../../src/features/session-phases.ts"
 import { keptTargetOf } from "../../src/program/back-up.ts"
 import { briefsIntact } from "../../src/program/brief-files.ts"
 import { presumedChecks } from "../../src/program/command-start.ts"
-import {
-  presumedOnReviewedTree,
-  reportsIntact,
-} from "../../src/program/handoff-facts.ts"
+import { reportsIntact } from "../../src/program/handoff-facts.ts"
 import { next } from "../../src/program/next.ts"
 import { digestsOf } from "../../src/program/recorded-files.ts"
 import { keptStartOf } from "../../src/program/retry.ts"
-import { presumedSnapshot } from "../../src/program/review.ts"
 import { statusObserved } from "../../src/program/status.ts"
 import { type StatusObserved } from "../../src/program/status-report.ts"
 import type { StatusContext } from "../../src/program/status-context.ts"
@@ -69,7 +68,8 @@ const clientOf = (command: SessionCommand): Client =>
 
 /**
  * The checks of `command`, built in this test from `status`'s reads as owner
- * ruling 2 states them.
+ * ruling 2 states them, with the snapshot awaited for every command, so no
+ * verdict judges a snapshot (dogfood-22 owner ruling 6).
  */
 const ruledChecks = (
   command: SessionCommand,
@@ -79,12 +79,8 @@ const ruledChecks = (
   const { state } = observed.report
   const provider = clientOf(command)
   return {
-    ...presumedChecks(provider, state),
-    snapshot: Match.value(command).pipe(
-      Match.tag("Review", () => presumedSnapshot(state)),
-      Match.tag("Correct", "SessionClose", () => presumedOnReviewedTree(state)),
-      Match.orElse(() => presumedChecks(provider, state).snapshot),
-    ),
+    ...presumedChecks(provider, true),
+    snapshot: new SnapshotAwaited(),
     worktreeCheckPassed: observed.report.worktree.passed,
     head: observed.head,
     pinMatches: observed.report.pinsMatch[provider],

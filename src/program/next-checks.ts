@@ -10,9 +10,7 @@ import type { SessionState } from "../domain/session-state.ts"
 import type { CommandChecks } from "../features/command-checks.ts"
 import { keptTargetOf } from "./back-up.ts"
 import { presumedChecks } from "./command-start.ts"
-import { presumedOnReviewedTree } from "./handoff-facts.ts"
 import { keptStartOf } from "./retry.ts"
-import { presumedSnapshot } from "./review.ts"
 import type { StatusObserved } from "./status-report.ts"
 
 /**
@@ -27,10 +25,12 @@ export interface Observed {
 
 /**
  * The checks of `command` as its own first check builds them (owner
- * ruling 2): `presumedChecks` for the command's client, with the snapshot
- * its first check presumes, and every observation as `status` read it:
- * the worktree check, the HEAD, the client's pin, the holds, the reports
- * and briefs, and, for `retry` and `back-up`, the kept tree the rules read.
+ * ruling 2): `presumedChecks` for the command's client with the owner's
+ * attestation, the snapshot awaited, which no snapshot rule judges, so
+ * `next` takes none and shows no `Drift` or `TreeChanged` (dogfood-22
+ * owner ruling 6), and every observation as `status` read it: the
+ * worktree check, the HEAD, the client's pin, the holds, the reports and
+ * briefs, and, for `retry` and `back-up`, the kept tree the rules read.
  */
 export const checksFor = (
   command: SessionCommand,
@@ -39,8 +39,7 @@ export const checksFor = (
   const provider = providerOf(command)
   const { report, head, events } = observed.status
   return {
-    ...presumedChecks(provider, observed.state),
-    snapshot: presumedSnapshotOf(command, observed.state),
+    ...presumedChecks(provider, true),
     worktreeCheckPassed: report.worktree.passed,
     head,
     pinMatches: report.pinsMatch[provider],
@@ -62,21 +61,6 @@ const providerOf = (command: SessionCommand): Client =>
     Match.tag("Review", "TaskReview", () => defaultRoleClients[Roles.Reviewer]),
     Match.tag("Correct", () => defaultRoleClients[Roles.Corrector]),
     Match.orElse(() => Clients.Claude),
-  )
-
-/**
- * The snapshot a command's first check presumes: `review`'s own
- * presumption, the reviewed tree for `correct` and `close --finished`,
- * and `presumedChecks`'s for the rest, which read none.
- */
-const presumedSnapshotOf = (
-  command: SessionCommand,
-  state: SessionState,
-): CommandChecks["snapshot"] =>
-  Match.value(command).pipe(
-    Match.tag("Review", () => presumedSnapshot(state)),
-    Match.tag("Correct", "SessionClose", () => presumedOnReviewedTree(state)),
-    Match.orElse(() => presumedChecks(Clients.Claude, state).snapshot),
   )
 
 /** `retry`'s kept start, as `retry` reads it; none for any other command. */

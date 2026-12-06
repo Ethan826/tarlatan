@@ -7,10 +7,14 @@
 // Split from handoff-refusals.test.ts; its full header is in
 // handoff-refusals-attest.test.ts.
 import { describe, expect, it } from "@effect/vitest"
-import { Effect } from "effect"
+import { Effect, Option } from "effect"
 import { writeFileSync } from "node:fs"
+import { PathChangeStatuses } from "../../src/domain/change-events.ts"
+import { Roles } from "../../src/domain/roles.ts"
 import { CloseKinds } from "../../src/domain/session.ts"
 import { correct } from "../../src/program/correct.ts"
+import { keptOf, launchedAt } from "./back-up-repository-fixtures.ts"
+import { changed } from "./change-steps.ts"
 import { closeSession } from "../../src/program/session.ts"
 import { claudeCrash } from "../fixtures/clients/claude-crash.ts"
 import { claudeSuccess } from "../fixtures/clients/claude-success.ts"
@@ -64,7 +68,9 @@ const correctBeforeReview = (harness: Harness) =>
       attest: true,
     })
     yield* stagesNothing(harness, early)
-    yield* refusedFor(harness, early, ["WrongState", "SnapshotRefused"])
+    // The snapshot is awaited until taken, so no snapshot rule refuses
+    // before it (dogfood-22 owner ruling 6).
+    yield* refusedFor(harness, early, ["WrongState"])
   })
 
 const thirdCorrection = (harness: Harness) =>
@@ -87,10 +93,9 @@ const afterReject = (harness: Harness) =>
     yield* rejected(harness)
     yield* refusedFor(harness, attestedReview(harness), ["WrongState"])
     yield* refusedFor(harness, rejected(harness), ["WrongState"])
-    yield* refusedFor(harness, attestedClose(harness), [
-      "WrongState",
-      "SnapshotRefused",
-    ])
+    // The snapshot is awaited until taken, so no snapshot rule refuses
+    // before it (dogfood-22 owner ruling 6).
+    yield* refusedFor(harness, attestedClose(harness), ["WrongState"])
     yield* refusedFor(
       harness,
       closeSession(harness.context, { how: CloseKinds.Interrupted, note: "" }),
@@ -140,15 +145,30 @@ const unusableReview = (harness: Harness) =>
 
 const lingeringChild = (harness: Harness) =>
   Effect.gen(function* () {
-    const lingering = claudeLingeringChild()
+    // The child writes only once the gate exists, after the implementation's
+    // end is kept (dogfood-22 correction finding 8), so its writes are
+    // always an edit after that end and never stop the end being kept.
+    const gate = `${harness.dir}/lingering-gate`
+    const lingering = claudeLingeringChild(gate)
     yield* opened(harness)
     yield* implemented(harness, lingering.script)
+    const implementation = yield* launchedAt(harness, Roles.Implementer, 0)
+    const end = yield* keptOf(harness, "end", Option.some(implementation.opId))
+    writeFileSync(gate, "")
     yield* stagesNothing(harness, unattestedReview(harness))
     yield* refusedFor(harness, unattestedReview(harness), ["NotAttested"])
     yield* lingering.ended
     expect(
       yield* git(harness.worktree.path, "status", "--porcelain"),
     ).toContain(lingeringFile)
+    // What the child wrote after the end was kept is an edit nobody logged:
+    // `Drift` from the kept end until the owner logs it (dogfood-22).
+    yield* refusedFor(harness, attestedReview(harness), ["Drift"])
+    const logged = yield* changed(harness)
+    expect(logged.from).toBe(end.tree)
+    expect(logged.paths).toEqual([
+      { path: lingeringFile, status: PathChangeStatuses.Added },
+    ])
     harness.client.enqueue(codexReviewClean)
     yield* attestedReview(harness)
     expect(harness.client.launches).toHaveLength(2)

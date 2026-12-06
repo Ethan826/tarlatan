@@ -1,6 +1,8 @@
 // Steps 1 and 2 of the shared restore order: under the lock, the hold and
 // the rules judged from the log, then the rules with the worktree check,
-// and the request the restore will run for.
+// then, for `back-up` where the current tree is known, with the admission
+// snapshot (dogfood-22 owner ruling 8), and the request the restore will
+// run for.
 import { Effect, Option, Result } from "effect"
 import type { SnapshotKept } from "../domain/events.ts"
 import type { ProjectEvent } from "../domain/project-event.ts"
@@ -9,8 +11,15 @@ import type {
   RestoreRequest,
   SessionState,
 } from "../domain/session-state.ts"
+import type { SessionCommand } from "../domain/session.ts"
+import {
+  type CommandChecks,
+  SnapshotObserved,
+} from "../features/command-checks.ts"
+import { restoreDriftTree } from "../features/command-rules-drift.ts"
 import { openSessionOf } from "../features/session-phases.ts"
 import { foldSession } from "../features/session.ts"
+import { takeSnapshot } from "./handoff-facts.ts"
 import {
   type LogRead,
   ownerChecks,
@@ -120,8 +129,39 @@ const rulesAllow = <
     yield* requireUnheld(restore.command, state, presumed)
     yield* requireFromLog(restore.command, state, presumed)
     const worktree = yield* worktreeReading(context, read.events)
-    yield* requireAllowed(restore.command, state, {
+    const checks = {
       ...ownerChecks(Result.isSuccess(worktree.verdict), []),
       ...owner,
-    })
+    }
+    yield* requireAllowed(restore.command, state, checks)
+    yield* admissionSnapshot(context, restore.command, state, checks)
   })
+
+/**
+ * `back-up`'s admission snapshot (dogfood-22 owner ruling 8): where the
+ * current tree is defined and known and no back-up is held, once the
+ * worktree check and the kept target passed, the snapshot is taken and the
+ * rules judged again with it, so an unlogged edit refuses with `Drift`
+ * and restores nothing. Nothing for `retry` or anywhere else.
+ */
+const admissionSnapshot = (
+  context: SessionContext,
+  command: SessionCommand,
+  state: SessionState,
+  checks: CommandChecks,
+) =>
+  Option.match(
+    Option.flatMap(restoreDriftTree(command, state), () =>
+      openSessionOf(state),
+    ),
+    {
+      onNone: () => Effect.void,
+      onSome: (session) =>
+        Effect.flatMap(takeSnapshot(context, session), (snapshot) =>
+          requireAllowed(command, state, {
+            ...checks,
+            snapshot: new SnapshotObserved({ check: snapshot }),
+          }),
+        ),
+    },
+  )

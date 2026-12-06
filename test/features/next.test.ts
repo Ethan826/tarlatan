@@ -16,6 +16,7 @@ import {
   quota,
   good,
   implementing,
+  openedKept,
 } from "./command-fixtures.ts"
 import { Option } from "effect"
 import { granted } from "./rulings-fixtures.ts"
@@ -97,7 +98,7 @@ describe("nextVerdict", () => {
         }),
       ).toEqual(new NextAllowedWithWaive())
       expect(
-        nextVerdict(new Implement(), stateOf([...implemented].slice(0, 1)), {
+        nextVerdict(new Implement(), stateOf(openedKept), {
           ...good,
           holds: [quota(Clients.Codex)],
         }),

@@ -27,6 +27,11 @@ import {
   CorrectionsRemain,
   RoundsLimitUnsafe,
 } from "./command-refusals-rounds.ts"
+import {
+  CurrentTreeUnknown,
+  Drift,
+  NothingChanged,
+} from "./command-refusals-drift.ts"
 
 /** The command needs the project's lock, and the caller does not hold it. */
 export class LockNotHeld extends Schema.TaggedClass<LockNotHeld>()(
@@ -148,6 +153,9 @@ export const Refusal = Schema.Union([
   NoKeptStart,
   NotABackUpTarget,
   NoKeptTree,
+  Drift,
+  CurrentTreeUnknown,
+  NothingChanged,
 ])
 
 /**

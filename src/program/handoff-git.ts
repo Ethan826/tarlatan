@@ -44,6 +44,8 @@ export const handoffGitWith =
         snapshotProgramWith(start)(home)(identity)(site, base),
       changedPaths: (base: Revision, tree: Revision) =>
         pinned(identity.path, snapshotArgs.changedPaths(base, tree)),
+      pathChanges: (from: Revision, to: Revision) =>
+        pinned(identity.path, snapshotArgs.pathChanges(from, to)),
     }
   }
 

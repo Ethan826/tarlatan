@@ -122,7 +122,7 @@ const decidedOnTheTarget = (harness: Harness) =>
     yield* refusedFor(
       harness,
       correct(harness.context, { findingsFile, waive: false, attest: true }),
-      ["TreeChanged"],
+      ["TreeChanged", "Drift"],
     )
     writeGreeting(harness, implementedGreeting)
     const before = Arr.length(yield* eventsOf(harness))

@@ -8,16 +8,23 @@ import { Array as Arr, Result, String } from "effect"
 import { type CanonicalLayout, LayoutRefused } from "../domain/layout.ts"
 
 /**
- * One rule: a path that must lie outside a directory, and how the reason reads.
+ * The layout without the ledger's directory: the paths a command that never
+ * opens the shared ledger uses (`tl change`, dogfood-22 owner ruling 10).
  */
-interface OutsideRule {
-  readonly inner: keyof CanonicalLayout
-  readonly outer: keyof CanonicalLayout
+export type LedgerlessLayout = Omit<CanonicalLayout, "ledgerDir">
+
+/**
+ * One rule over the paths named by `Key`: a path that must lie outside a
+ * directory, and how the reason reads.
+ */
+interface OutsideRule<Key extends string = keyof CanonicalLayout> {
+  readonly inner: Key
+  readonly outer: Key
   readonly reason: string
 }
 
-/** Every layout rule, in the order the refusal lists them. */
-const outsideRules: ReadonlyArray<OutsideRule> = [
+/** The rules that do not name the ledger's directory, in refusal order. */
+const ledgerlessRules: ReadonlyArray<OutsideRule<keyof LedgerlessLayout>> = [
   {
     inner: "stateDir",
     outer: "ownerCheckout",
@@ -38,6 +45,11 @@ const outsideRules: ReadonlyArray<OutsideRule> = [
     outer: "supervisor",
     reason: "the state directory is inside the supervisor worktree",
   },
+]
+
+/** Every layout rule, in the order the refusal lists them. */
+const outsideRules: ReadonlyArray<OutsideRule> = [
+  ...ledgerlessRules,
   {
     inner: "ledgerDir",
     outer: "supervisor",
@@ -52,10 +64,17 @@ const outsideRules: ReadonlyArray<OutsideRule> = [
 export const checkLayout = (
   layout: CanonicalLayout,
 ): Result.Result<void, LayoutRefused> =>
-  Arr.match(Arr.flatMap(outsideRules, brokenRule(layout)), {
-    onEmpty: () => Result.void,
-    onNonEmpty: (reasons) => Result.fail(new LayoutRefused({ reasons })),
-  })
+  refusalOf(Arr.flatMap(outsideRules, brokenRule(layout)))
+
+/**
+ * {@link checkLayout} for a command that never opens the shared ledger:
+ * every rule but the one about the ledger's directory, whose path such a
+ * command neither resolves nor uses (dogfood-22 owner ruling 10, F18).
+ */
+export const checkLedgerlessLayout = (
+  layout: LedgerlessLayout,
+): Result.Result<void, LayoutRefused> =>
+  refusalOf(Arr.flatMap(ledgerlessRules, brokenRule(layout)))
 
 /**
  * Whether `path` is `directory` or lies below it, by whole components:
@@ -67,12 +86,21 @@ export const isWithin = (path: string, directory: string): boolean =>
     String.endsWith("/")(directory) ? directory : `${directory}/`,
   )(path)
 
+/** Passes with no broken rule, else `LayoutRefused` naming each. */
+const refusalOf = (
+  reasons: ReadonlyArray<string>,
+): Result.Result<void, LayoutRefused> =>
+  Arr.match(reasons, {
+    onEmpty: () => Result.void,
+    onNonEmpty: (broken) => Result.fail(new LayoutRefused({ reasons: broken })),
+  })
+
 /**
  * A rule's reason with both paths when the layout breaks it, nothing otherwise.
  */
 const brokenRule =
-  (layout: CanonicalLayout) =>
-  (rule: OutsideRule): ReadonlyArray<string> =>
+  <Key extends string>(layout: Readonly<Record<Key, string>>) =>
+  (rule: OutsideRule<Key>): ReadonlyArray<string> =>
     isWithin(layout[rule.inner], layout[rule.outer])
       ? [
           `${rule.reason}: ${layout[rule.inner]} is within ` +

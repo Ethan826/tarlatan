@@ -33,7 +33,9 @@ import type { SessionContext } from "./session-context.ts"
  * Whether a failure is a deliberate refusal, which expires every armed
  * waiver, or a failure to read, write or run, which expires none. A
  * refusal is tarlatan deciding, from what it read, that the attempt must
- * not launch: the rules (a worktree judged unready among them), quota, a
+ * not launch: the rules (a worktree judged unready among them, but not a
+ * refusal that holds `Drift`, for which nothing is appended; design section
+ * 3, dogfood-22 correction finding 3), quota, a
  * refused `--waive`, a lost race at batch I, a missing or changed
  * recorded file, a file that is not UTF-8, a missing or undecodable
  * findings file, an unsafe profile path, a check command the profile

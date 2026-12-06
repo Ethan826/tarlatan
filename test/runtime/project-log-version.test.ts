@@ -28,6 +28,7 @@ import {
   openedOnce,
 } from "./project-log-fixtures.ts"
 import { stepCostRecorded } from "../domain/store-version-fixtures.ts"
+import { changeRecorded } from "../domain/change-fixtures.ts"
 
 const newLogAtOne = (dir: string) =>
   Effect.gen(function* () {
@@ -58,7 +59,7 @@ const newerLogUntouched = (dir: string) =>
     yield* rollbackStoreAt(path, knownLogVersion + 1)
     const before = readFileSync(path)
     const refused = yield* Effect.flip(openedOnce(path, () => Effect.void))
-    expect(refused).toEqual(new StoreVersionNewer({ path, found: 5, known: 4 }))
+    expect(refused).toEqual(new StoreVersionNewer({ path, found: 6, known: 5 }))
     expect(readFileSync(path)).toEqual(before)
     expect(hasWalFiles(path)).toBe(false)
   })
@@ -78,18 +79,16 @@ const negativeLogUntouched = (dir: string) =>
     expect(hasWalFiles(path)).toBe(false)
   })
 
-// A current log's open commits nothing: the log is seeded at format 4
-// (the known version, dogfood-20) by appending `StepCostRecorded`, and
+// A current log's open commits nothing: the log is seeded at format 5
+// (the known version, dogfood-22) by appending `ChangeRecorded`, and
 // another connection's `data_version` is the same before and after the
 // open. The control at the end shows the watch sees a commit: an
-// unconditional `user_version = 4` from another connection, the same
+// unconditional `user_version = 5` from another connection, the same
 // version, as a write on open without a condition would run, changes it.
 const currentLogCommitsNothing = (dir: string) =>
   Effect.gen(function* () {
     const path = logIn(dir)
-    yield* openedOnce(path, (log) =>
-      log.append(at(0), [bound, stepCostRecorded]),
-    )
+    yield* openedOnce(path, (log) => log.append(at(0), [bound, changeRecorded]))
     expect(yield* versionOf(path)).toBe(knownLogVersion)
     const dataVersion = yield* dataVersionWatch(path)
     const before = yield* dataVersion
@@ -119,6 +118,25 @@ const olderReadableLogCommitsNothing = (dir: string) =>
     expect(yield* dataVersion).not.toBe(before)
   })
 
+// A log at 4, the coordinator's format and now older readable (dogfood-22),
+// is opened without being raised and its open commits nothing, by the same
+// watch and control as above.
+const formatFourLogCommitsNothing = (dir: string) =>
+  Effect.gen(function* () {
+    const path = logIn(dir)
+    yield* openedOnce(path, (log) =>
+      log.append(at(0), [bound, stepCostRecorded]),
+    )
+    expect(yield* versionOf(path)).toBe(4)
+    const dataVersion = yield* dataVersionWatch(path)
+    const before = yield* dataVersion
+    yield* openedOnce(path, () => Effect.void)
+    expect(yield* dataVersion).toBe(before)
+    expect(yield* versionOf(path)).toBe(4)
+    yield* setVersion(path, 4)
+    expect(yield* dataVersion).not.toBe(before)
+  })
+
 describe("project log format version", () => {
   it.effect("creates a new log at version 1", () => withDir(newLogAtOne))
   it.effect("stamps a log at 0 with 1 and keeps every event", () =>
@@ -140,5 +158,9 @@ describe("project log format version", () => {
   it.effect(
     "commits nothing when it opens a log at 1, which it reads without raising",
     () => withDir(olderReadableLogCommitsNothing),
+  )
+  it.effect(
+    "commits nothing when it opens a log at 4, which it reads without raising",
+    () => withDir(formatFourLogCommitsNothing),
   )
 })

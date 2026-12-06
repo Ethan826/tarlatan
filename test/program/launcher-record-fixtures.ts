@@ -28,16 +28,24 @@ export const rowOf = (pid: number, start: string) =>
 /** The launcher listed with its start, 1,796,289,302 in epoch seconds. */
 export const listed = header + rowOf(launcherPid, "Thu Dec  3 09:15:02 2026")
 
-/** A listing that records each call and answers with `answer`. */
+/**
+ * A listing that records each run of its Effect, not each construction
+ * (dogfood-22 ruling 13), and answers with `answer`: an Effect built once
+ * and run twice records two calls, so the exact-one-listing assertions
+ * catch it.
+ */
 export const recording = (
   harness: Harness,
   calls: Array<ListingCall>,
   answer: Answer,
 ): ReadProcesses => {
-  return (zone) => {
-    calls.push({ zone, traceLength: harness.trace.length })
-    return answer
-  }
+  return (zone) =>
+    Effect.andThen(
+      Effect.sync(() => {
+        calls.push({ zone, traceLength: harness.trace.length })
+      }),
+      answer,
+    )
 }
 
 /** Whether a listing call asked for UTC. */

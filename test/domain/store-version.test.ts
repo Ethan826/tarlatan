@@ -1,7 +1,7 @@
 // The store format version decision (dogfood-5, owner rulings P2 and
 // P3; v0.2.0, dogfood-6): total over every 32-bit `user_version`, decided
-// per store against its own known version (the ledger 1, the log 4 since
-// dogfood-20), and no outcome lowers a version, since only a store that
+// per store against its own known version (the ledger 1, the log 5 since
+// dogfood-22), and no outcome lowers a version, since only a store that
 // read 0 is stamped. The format each event needs is checked over every row
 // of the golden encoding fixture; v0.2.x's decision (known version 2)
 // refuses a log a task review raised.
@@ -24,6 +24,7 @@ import {
   findingsRecorded,
   taskReviewIntended,
 } from "./store-version-fixtures.ts"
+import { changeRecorded } from "./change-fixtures.ts"
 
 /** The bounds of SQLite's signed 32-bit `user_version`. */
 const int32Max = 2_147_483_647
@@ -38,6 +39,9 @@ const v011Known = 1
  * with it (dogfood-17). */
 const v02Known = 2
 
+/** The log's known version in the dogfood-21 build (c2beb7d). */
+const dogfood21Known = 4
+
 describe("decideStoreVersion", () => {
   it(
     "knows ledger format version 1 and log format version 2, and stamps " + "1",
@@ -49,9 +53,10 @@ describe("decideStoreVersion", () => {
   )
 
   it(
-    "knows log format version 4 since the first step cost " + "(dogfood-20)",
+    "knows log format version 5 since the shared session record " +
+      "(dogfood-22)",
     () => {
-      expect(knownLogVersion).toBe(4)
+      expect(knownLogVersion).toBe(5)
     },
   )
 
@@ -81,8 +86,8 @@ describe("decideStoreVersion", () => {
   })
 
   it(
-    "decides 2 and 3 as older readable and 4 as current for the log since " +
-      "dogfood-20",
+    "decides 2, 3 and 4 as older readable and 5 as current for the log " +
+      "since dogfood-22",
     () => {
       expect(decideStoreVersion(2, knownLogVersion)).toEqual(
         new StoreOlderReadable({ found: 2 }),
@@ -90,7 +95,10 @@ describe("decideStoreVersion", () => {
       expect(decideStoreVersion(3, knownLogVersion)).toEqual(
         new StoreOlderReadable({ found: 3 }),
       )
-      expect(decideStoreVersion(4, knownLogVersion)).toEqual(new StoreCurrent())
+      expect(decideStoreVersion(4, knownLogVersion)).toEqual(
+        new StoreOlderReadable({ found: 4 }),
+      )
+      expect(decideStoreVersion(5, knownLogVersion)).toEqual(new StoreCurrent())
     },
   )
 
@@ -110,11 +118,24 @@ describe("decideStoreVersion", () => {
     )
   })
 
-  it("decides 5 as newer for the log since dogfood-20", () => {
-    expect(decideStoreVersion(5, knownLogVersion)).toEqual(
-      new StoreNewer({ found: 5 }),
+  it("decides 6 as newer for the log since dogfood-22", () => {
+    expect(decideStoreVersion(6, knownLogVersion)).toEqual(
+      new StoreNewer({ found: 6 }),
     )
   })
+
+  it(
+    "refuses a log at 5 under the dogfood-21 build's decision (known 4), " +
+      "with the version found (F6)",
+    () => {
+      expect(decideStoreVersion(5, dogfood21Known)).toEqual(
+        new StoreNewer({ found: 5 }),
+      )
+      expect(
+        decideStoreVersion(formatNeeded(changeRecorded), dogfood21Known),
+      ).toEqual(new StoreNewer({ found: 5 }))
+    },
+  )
 
   it("refuses a raised log under v0.1.1's decision", () => {
     expect(decideStoreVersion(2, v011Known)).toEqual(

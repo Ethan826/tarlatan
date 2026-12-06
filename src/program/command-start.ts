@@ -15,7 +15,10 @@ import { Roles } from "../domain/roles.ts"
 import type { SessionCommand } from "../domain/session.ts"
 import type { SessionState } from "../domain/session-state.ts"
 import { allowed, Allowed } from "../features/command-rules.ts"
-import { type CommandChecks } from "../features/command-checks.ts"
+import {
+  type CommandChecks,
+  SnapshotAwaited,
+} from "../features/command-checks.ts"
 import { holdRefusals, logRefusals } from "../features/command-rules-restore.ts"
 import { holdsInPlace, pinMatches } from "../features/launch-facts.ts"
 import type { LedgerSnapshot } from "../domain/ledger.ts"
@@ -24,7 +27,6 @@ import type {
   SessionContext,
   SessionSettings,
 } from "./session-context.ts"
-import { presumedOnReviewedTree, presumedPassing } from "./handoff-facts.ts"
 import { CommandRefused } from "./session-errors.ts"
 
 /**
@@ -117,7 +119,7 @@ export const ownerChecks = (
   holds,
   reportsIntact: true,
   attested: false,
-  snapshot: Option.none(),
+  snapshot: new SnapshotAwaited(),
   keptStart: Option.none(),
   keptTarget: Option.none(),
 })
@@ -135,22 +137,21 @@ export const requireAllowed = (
 }
 
 /**
- * The checks of `command` with every observation presumed to pass: the
+ * The checks of a command with every observation presumed to pass: the
  * lock held, the worktree check passed, no HEAD read, `provider`'s pin
- * matching, no hold, the reports intact, the owner's attestation, and a
- * snapshot that passes the raw checks, on the reviewed tree when a
- * review was given one. Only {@link requireUnheld} judges with them.
+ * matching, no hold, the reports intact, the owner's attestation
+ * `attested`, and the snapshot awaited, which no snapshot rule judges
+ * (dogfood-22 owner ruling 6). {@link requireUnheld} and
+ * {@link requireFromLog} judge with them, before any observation; `next`
+ * starts from them too.
  */
 export const presumedChecks = (
   provider: Client,
-  state: SessionState,
+  attested: boolean,
 ): CommandChecks => ({
   ...ownerChecks(true, []),
   provider,
-  attested: true,
-  snapshot: Option.orElse(presumedOnReviewedTree(state), () =>
-    presumedPassing(state),
-  ),
+  attested,
 })
 
 /**
@@ -192,6 +193,22 @@ export const requireFromLog = (
     onEmpty: () => Effect.void,
     onNonEmpty: () => Effect.asVoid(requireAllowed(command, state, presumed)),
   })
+
+/**
+ * Phase 1 of a command's decision (dogfood-22 owner ruling 6): the hold
+ * ({@link requireUnheld}), then the rest of what the log alone refuses
+ * ({@link requireFromLog}), each with `presumed`, before the settle step,
+ * the worktree check, HEAD or any other observation.
+ */
+export const requireLogPhase = (
+  command: SessionCommand,
+  state: SessionState,
+  presumed: CommandChecks,
+) =>
+  Effect.andThen(
+    requireUnheld(command, state, presumed),
+    requireFromLog(command, state, presumed),
+  )
 
 /**
  * A provider's next grant estimate: the implementer's for Claude, the
