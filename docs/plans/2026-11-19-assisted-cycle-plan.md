@@ -3571,3 +3571,11 @@ current tree; status gains `changes` and `state.session.currentTree`.
 `tl task review` (run `task-review.mxb7sa0v-j7w650`, on 4ab9f18) found
 eighteen findings, eight major. The owner ruled F18: `tl change` never
 opens the shared ledger, as `task ruling add` does not.
+
+The coordinator answered all eighteen findings in the task (642ab30)
+and amended the design and plan to match. The owner approved the task
+and the run on the same standing terms as dogfood-19 to -21, going
+straight in after the first task review: work through the rounds under
+the standing grants, stop for a major finding the corrections cannot
+reach, and once the session closes finished, commit and push so that
+land.yml lands it (2026-12-05).
