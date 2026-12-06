@@ -6,7 +6,10 @@ Slice D of [the shared session record plan](2026-12-05-shared-session-record-pla
 which implements sections 1 ("The current tree"), 2 ("`tl change`"), 3
 ("Drift") and 7 ("The log format") of
 [the design](2026-12-05-shared-session-record-design.md), approved by
-the owner on 2026-12-05. Read the design's sections 1, 2, 3, 7 and 8
+the owner on 2026-12-05, and the three test gaps of dogfood-21's review
+5 and correction 3 that the owner carried here
+([the roadmap](2026-11-24-robustness-roadmap.md), "Carried from
+dogfood-21"; ruling 13). Read the design's sections 1, 2, 3, 7 and 8
 and its "Adversarial review" (the restrictions, and the independent
 review's findings 1, 2 and 8), and the plan's "Global constraints",
 "Review Focus" and "Slice D", first; they are inside this worktree.
@@ -121,7 +124,7 @@ or `Adopted` (`src/features/holds.ts`), which stay unused.
    vocabularies are `as const` objects under `Schema.Literals`, left
    out of `closedNames` as `SpendDownEndCauses` is: its value `"owner"`
    would fail `src/domain/ledger-rows.ts` if listed (coordinator's call,
-   for the owner's confirmation; the session changes no lint list).
+   confirmed by the owner on 2026-12-05; the session changes no lint list).
 3. **The change point** (coordinator's call). `KeptPoint` gains
    `KeptAtChange { opId }`, kept on `refs/tarlatan/<sessionId>/<opId>/change`
    (`KeptRefSegments.Change`), with the commit message `tarlatan:
@@ -229,7 +232,7 @@ or `Adopted` (`src/features/holds.ts`), which stay unused.
     read. `handoffGitWith` takes the raw starter too. Stdout is
     `ChangeLogged { opId, from, to, paths }`, a tagged class printed as
     `AttemptRecorded` is.
-11. **Status** (coordinator's call, for the owner's confirmation). The
+11. **Status** (coordinator's call, confirmed by the owner on 2026-12-05). The
     current tree is `state.session.currentTree`, beside `reviewedTree`.
     A new top-level `changes` lists the open session's `ChangeRecorded`
     in log order, each with `patchIntact` (the published file present
@@ -241,6 +244,16 @@ or `Adopted` (`src/features/holds.ts`), which stay unused.
     full suite after each step (it includes the real-repository git
     tests), and each reviewer judges by reading whether a test fails on
     its counterexample.
+
+13. **The carried test gaps** (owner, 2026-12-05). The launcher tests
+    in `test/program/launcher-record-fixtures.ts` count runs of the
+    listing Effect, not constructions of it; the inserting-transaction
+    and rollback cases for `LauncherRecorded` in
+    `test/runtime/project-log-launcher.test.ts` start from format 2 as
+    well as 1 and 3; and a test drives `await`'s loop through 100,000
+    rounds over a fake log and process table with no delay, and passes
+    with no stack overflow and heap growth under 64 MB after
+    `Bun.gc(true)` (correction 3's `Effect.flatMap` chaining).
 
 ### Tests (each fact with a counterexample it must not pass)
 
@@ -262,6 +275,7 @@ or `Adopted` (`src/features/holds.ts`), which stay unused.
 | `tl change` refusals, each appending nothing and writing no ref: no session; `AttemptIncomplete`; `Interrupted`; an unusable `AwaitingHandoff` and `Rejected` (`WrongState`, finding 1); a held restore (`RestoreHeld`); a moved HEAD (`HeadMoved`); a snapshot the raw checks refuse; no edit (`NothingChanged`). A failed patch read leaves the ref, appends nothing and fails with `ChangePatchUnread`. | Logging an unusable attempt's work. |
 | CLI: `change --by owner --note x` and `--note x --by coordinator` parse; a missing or repeated `--by` or `--note`, `--by admin`, `--follow`, a positional word, a note that is empty, only spaces, 501 code points, or holds `\n`, `\r`, a tab, NUL or U+2028 each exit 2 with stdout empty; 500 code points and a non-ASCII note pass. Through the facade a refused change exits 1, stdout empty. | `requiredText` alone, which accepts a newline. |
 | `status`: `state.session.currentTree` and `changes` with `patchIntact`, false once the patch file is altered; an orphan change ref is listed; asserted on the printed JSON through the facade against literal JSON. | A `changes` dropped from the schema. |
+| The carried gaps (ruling 13): an Effect built once and run twice fails the exact-one-listing assertions; the format-2 cases pass; the 100,000-round loop passes. | Counting constructions; the loop rebuilt with `return yield*` (the stack growth correction 3 fixed). |
 | `pointOfRef` reads `<sid>/<op>/change` as `KeptAtChange`; `keptRefName` refuses an unsafe id; `close --finished` leaves no change ref. | A change ref listed as no point. |
 
 ### Steps
