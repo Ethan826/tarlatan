@@ -3579,3 +3579,12 @@ straight in after the first task review: work through the rounds under
 the standing grants, stop for a major finding the corrections cannot
 reach, and once the session closes finished, commit and push so that
 land.yml lands it (2026-12-05).
+
+## Dogfood-22: the session (2026-12-05 to 12-06)
+
+Session mxb8p8yg-emz3ii on 3250404. Implement succeeded at $78.75,
+about twice the plan's per-slice estimate; the coordinator told the
+owner before the first correction, and the owner chose to continue as
+approved (2026-12-06), the remaining slices to be re-estimated from
+this one's actual cost. The owner's check after implement failed 17
+tests in 8 files (R1). Review 1: five major, eight minor; correction 1.
