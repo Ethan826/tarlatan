@@ -600,6 +600,16 @@ contents are sets of edit labels. Changes after runs, each labeled:
    `eq` 25 and `chain` 273 incomplete; `nodrift_any` 1,898 and `nocheck`
    1,748 unsound.
 
+4. P5 by provenance, before slice D: every `correct` is judged against
+   the event that made the current tree current. Mutants `await_set`
+   and `await_any` let `correct` run straight after a usable
+   implementation or correction. Results at length 8: `set` 0 P5;
+   `await_set` (state rule dropped, accepted set kept) 0 P5 and 0
+   unsound; `await_any` (both dropped) 1,437 P5 and 14 unsound, e.g.
+   `impl check review_changes correct_ok correct_ok`. Each of the two
+   rules alone keeps P5, so the accepted set is load-bearing once the
+   state rule is weakened (C6).
+
 Not modeled: overrule as an action (a close from `review_open` stands
 for one), reject, unusable reviews and implementations, retry of a
 review or implementation, back-up to the open or to an implementation,

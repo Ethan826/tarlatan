@@ -27,7 +27,11 @@ Usage: python3 -I shared-session-record-oracle.py <max-len> <rule> [yes|no]
 Rules: set (the design), eq (equality to R, today's), chain (every
 current-tree move after R's review is a change, the first draft); the
 mutants any (no tree rule), nodrift_any (no drift check), nocheck (no
-check gate). The third argument 'no' makes the back-up to the step
+check gate); await_set and await_any let `correct` run from a
+usable implementation or correction awaiting review (P5's mutants: the
+state rule dropped, with and without the tree rule). P5 is judged at
+every correct: never on a tree a usable correct made with no review
+since. The third argument 'no' makes the back-up to the step
 before an unusable correction restore that step's tree, not the
 correction's start (C9's mutant).
 """
@@ -56,6 +60,8 @@ class S:
         s.hand = ()          # unlogged: (label, removed agent label|None)
         s.correct_start = None
         s.last_restore = 0
+        s.prov = "open"           # what made the current tree current
+        s.prov_reviewed = False   # a review since that event
         s.seq = 0
         s.n = 0
 
@@ -103,13 +109,13 @@ def rule_ok(s):
     r = last_review(s)
     if r is None:
         return False
-    if RULE == "any":
+    if RULE in ("any", "await_any"):
         return True
     if RULE == "eq":
         return s.current == r["start"]
     if RULE == "chain":
         return all(k == "change" for q, k in s.moves if q > r["seq"])
-    return s.current in accepted(s)
+    return s.current in accepted(s)  # set, await_set, mutants
 
 
 def no_drift(s):
@@ -140,7 +146,12 @@ def targets(s):
     return out
 
 
+def made(s, kind):
+    s.prov, s.prov_reviewed = kind, False
+
+
 def restore(s, tree, q):
+    made(s, "restore")
     s.W = tree
     s.hand = ()
     s.current = tree
@@ -196,20 +207,27 @@ def step(s, a):
                            outcome="usable"))
         s.W = s.current = end
         s.moves.append((q, "attempt"))
+        made(s, "impl")
         s.phase = "await"
     elif a in ("review_pass", "review_changes") and s.phase == "await" \
             and no_drift(s) and gate(s):
         s.line.append(dict(kind="review", start=s.current, end=None,
                            seq=q, outcome=a[7:]))
+        s.prov_reviewed = True
         s.phase = "review_pass" if a == "review_pass" else "review_open"
     elif a == "rereview" and s.phase == "review_open" and no_drift(s) \
             and rule_ok(s) and gate(s):
         s.line.append(dict(kind="review", start=s.current, end=None,
                            seq=q, outcome="changes"))
+        s.prov_reviewed = True
     elif a == "probe_correct" and s.phase == "review_open" and no_drift(s):
         return ("judge", rule_ok(s), semantic_ok(s, False), s)
-    elif a.startswith("correct") and s.phase == "review_open" \
+    elif a.startswith("correct") and (
+            s.phase == "review_open" or (
+                RULE.startswith("await_") and s.phase == "await")) \
             and no_drift(s) and rule_ok(s):
+        if s.prov == "correct" and not s.prov_reviewed:
+            s.p5 = True  # P5: a correct on a correct's unreviewed tree
         s.correct_start = s.current
         end = s.W | {s.fresh("a")}
         s.W = end
@@ -218,6 +236,7 @@ def step(s, a):
                                end=end, seq=q, outcome="usable"))
             s.current = end
             s.moves.append((q, "attempt"))
+            made(s, "correct")
             s.phase = "await"
         elif a == "correct_interrupted":
             s.phase = "interrupted"
@@ -245,6 +264,7 @@ def step(s, a):
         s.hand = s.hand[:-1]
     elif a == "change" and s.phase in EDITABLE and s.W != s.current:
         s.changes.append((q, s.current, s.W))
+        made(s, "change")
         s.current = s.W
         s.hand = ()
         s.moves.append((q, "change"))
@@ -259,7 +279,7 @@ def step(s, a):
 
 
 def explore():
-    st = {"judged": 0, "unsound": [], "incomplete": [], "p6": []}
+    st = {"judged": 0, "unsound": [], "incomplete": [], "p6": [], "p5": []}
     frontier = [(S(), [])]
     for _ in range(MAX_LEN):
         nxt = []
@@ -278,6 +298,8 @@ def explore():
                     continue
                 if r[2]:
                     st["p6"].append(path + [a])
+                if getattr(r[1], "p5", False) and not getattr(s, "p5", False):
+                    st["p5"].append(path + [a])
                 nxt.append((r[1], path + [a]))
         frontier = nxt
     return st
@@ -286,7 +308,8 @@ def explore():
 st = explore()
 print(f"rule={RULE} len<={MAX_LEN} start_target={START_TARGET} "
       f"judged={st['judged']} unsound={len(st['unsound'])} "
-      f"incomplete={len(st['incomplete'])} p6={len(st['p6'])}")
-for kind in ("unsound", "incomplete", "p6"):
+      f"incomplete={len(st['incomplete'])} p6={len(st['p6'])} "
+      f"p5={len(st['p5'])}")
+for kind in ("unsound", "incomplete", "p6", "p5"):
     for p in sorted(st[kind], key=len)[:3]:
         print(f"  {kind}: {' '.join(p)}")

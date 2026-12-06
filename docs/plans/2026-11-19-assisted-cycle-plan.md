@@ -3549,3 +3549,11 @@ test in the check step's slice and a live case. Oracle version 2 settled
 C6 (the accepted-set rule is implied by the state rules and drift, by
 induction and at length 9; kept as a guard) and checked C9 (P6 holds;
 its mutant shows 167 violations).
+
+The owner approved the shared session record plan
+(`docs/plans/2026-12-05-shared-session-record-plan.md`: slices D to G as
+dogfood-22 to dogfood-25) and its estimated spend, about $100 to $160 of
+Claude launches, four Codex task reviews and about 24 Codex reviews
+(2026-12-05). Before slice D the coordinator added P5 to the oracle:
+each of the state rule and the accepted set alone keeps it; with both
+dropped, 1,437 violations at length 8.
