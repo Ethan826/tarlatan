@@ -1,0 +1,80 @@
+{
+  "permissions": {
+    "defaultMode": "dontAsk",
+    "disableBypassPermissionsMode": "disable",
+    "allow": [
+      "Read(//Users/ethan/Desktop/tarlatan-runs/slice0-probe/wt/**)",
+      "Bash(git diff)",
+      "Bash(git diff *)",
+      "Bash(git log)",
+      "Bash(git log *)",
+      "Bash(git show)",
+      "Bash(git show *)",
+      "Bash(git diff-tree)",
+      "Bash(git diff-tree *)",
+      "Bash(git status)",
+      "Bash(git status *)",
+      "Bash(ls)",
+      "Bash(ls *)",
+      "Bash(cat)",
+      "Bash(cat *)",
+      "Bash(rg)",
+      "Bash(rg *)",
+      "Bash(wc)",
+      "Bash(wc *)",
+      "Bash(head)",
+      "Bash(head *)"
+    ],
+    "deny": [
+      "Edit",
+      "Write",
+      "NotebookEdit",
+      "WebFetch",
+      "WebSearch",
+      "Bash(git commit)",
+      "Bash(git commit *)",
+      "Bash(git push)",
+      "Bash(git push *)",
+      "Bash(git config)",
+      "Bash(git config *)",
+      "Bash(curl)",
+      "Bash(curl *)",
+      "Task",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "EnterWorktree",
+      "ExitWorktree",
+      "ListAgents",
+      "McpTaskCheck",
+      "Monitor",
+      "PushNotification",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskStop",
+      "Workflow"
+    ]
+  },
+  "sandbox": {
+    "enabled": true,
+    "failIfUnavailable": true,
+    "allowUnsandboxedCommands": false,
+    "autoAllowBashIfSandboxed": false,
+    "filesystem": {
+      "denyWrite": [
+        "/Users/ethan/Desktop/tarlatan-runs/slice0-probe/wt",
+        "/Users/ethan/Desktop/tarlatan/.git/worktrees/wt",
+        "/Users/ethan/Desktop/tarlatan/.git"
+      ]
+    },
+    "network": {
+      "allowedDomains": []
+    }
+  },
+  "autoMemoryEnabled": false,
+  "disableClaudeAiConnectors": true
+}

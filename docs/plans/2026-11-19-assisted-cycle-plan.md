@@ -3661,3 +3661,8 @@ and an adversarial review (ten findings, F1 a stranded gate after a
 at the end of the design. Slices: 0 (probe and evidence, coordinator),
 1 (dogfood-23), 2 (dogfood-24); the shared session record's slices E to
 G follow as dogfood-25 to -27.
+
+The owner approved the plan (`2026-12-06-client-selection-plan.md`,
+636d1c9) and its spend on 2026-12-06: slice 0 under $2 of Claude;
+slices 1 and 2 $40 to $70 of Claude each; Codex about three runs for
+slice 2 and five to eight for slice 1.

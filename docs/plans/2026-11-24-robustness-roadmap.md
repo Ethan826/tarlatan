@@ -637,6 +637,19 @@ reviews 2 to 4 were mostly mechanical; each Codex review read 1.0 to
 | Codex window pacing | Quota holds paced by Codex's usage window, so a usage-limit stop becomes a planned wait | S |
 | Evidence | Findings by round, severity and reviewer over dogfood-19 to -22, from the step-cost records, to measure how many Codex rounds were mechanical | S |
 
+## Outward tools in the editing profile (found 2026-12-06)
+
+Slice 0's probe of the Claude reviewer
+(`research/live/claude-reviewer-probe-2026-12-06.md`) found that the
+pinned client (2.1.331) gives an agent tools that act outside the
+worktree or the session: `RemoteTrigger`, `CronCreate`,
+`PushNotification`, `SendMessage`, `Workflow`, `EnterWorktree`, `Task`
+and others. The reviewer profile denies them by name; the editing
+profile does not. Whether `dontAsk` already refuses each one was not
+tested (a test would create a real trigger). Candidate: deny them in
+the editing profile too, with a test of the rendered settings; small,
+and a fit for client selection's slice 1 or 2 if the owner agrees.
+
 ## Staging and releases (owner, 2026-11-24)
 
 Three streams share the owner's attention and the usage windows:
