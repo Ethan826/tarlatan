@@ -601,6 +601,25 @@ command prints what a fresh coordinator needs to resume (the state in
 force, the last records, the open questions for the owner). It belongs
 with the agent-administered `tl` theme and the MCP facade.
 
+## Using Codex selectively (owner, 2026-12-06; ahead of slices E to G)
+
+The owner moved to the $200 Claude plan and the $20 Codex plan, so
+Codex is the scarce client and Claude's recorded dollars are nominal
+(API-equivalent; the limit is the usage windows). The owner approved
+designing this before the shared session record's slices E to G. In
+dogfood-22, reviews 5 to 7 each found one more layer of stale docs, and
+reviews 2 to 4 were mostly mechanical; each Codex review read 1.0 to
+2.2M input tokens, mostly cached.
+
+| Item | What | Size |
+|---|---|---|
+| Doc sweep before review | A cheap Claude (Sonnet) pass that lists every doc sentence the diff made false, or a deterministic check of known-version mentions, command lists and state names against the code; no tarlatan change for the first form | S |
+| Reviewer per round | `review --client claude` with a read-only Claude reviewer profile: Codex for the task review and the final gate review, a fresh Claude Opus reviewer for the rounds between | M |
+| Scoped re-reviews | Rounds after the first get the diff since the last review and the findings to verify, not the whole tree; reasoning effort per role (high for task and gate reviews, lower for scoped re-reviews) | M |
+| Check triage | A Claude step that turns the owner's check failures into findings for a correction, with no review round | S |
+| Codex window pacing | Quota holds paced by Codex's usage window, so a usage-limit stop becomes a planned wait | S |
+| Evidence | Findings by round, severity and reviewer over dogfood-19 to -22, from the step-cost records, to measure how many Codex rounds were mechanical | S |
+
 ## Staging and releases (owner, 2026-11-24)
 
 Three streams share the owner's attention and the usage windows:

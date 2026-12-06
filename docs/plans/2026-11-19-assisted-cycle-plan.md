@@ -3588,3 +3588,12 @@ owner before the first correction, and the owner chose to continue as
 approved (2026-12-06), the remaining slices to be re-estimated from
 this one's actual cost. The owner's check after implement failed 17
 tests in 8 files (R1). Review 1: five major, eight minor; correction 1.
+
+The owner moved to the $200 Claude plan and the $20 Codex plan
+(2026-12-06) and approved designing selective Codex use (the roadmap's
+"Using Codex selectively") ahead of the shared session record's slices
+E to G. Claude's recorded dollars are API-equivalent from now on; the
+limit is the usage windows. For dogfood-22's close the owner granted one
+round after review 7 (three minor doc findings) and ruled that if
+review 8 finds only minor doc wording, it is overruled, carried to
+dogfood-23, and the session closes finished.
