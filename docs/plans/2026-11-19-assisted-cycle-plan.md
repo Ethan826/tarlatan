@@ -3557,3 +3557,17 @@ Claude launches, four Codex task reviews and about 24 Codex reviews
 (2026-12-05). Before slice D the coordinator added P5 to the oracle:
 each of the state rule and the accepted set alone keeps it; with both
 dropped, 1,437 violations at length 8.
+
+## Dogfood-22: the task and its task review (2026-12-05)
+
+A fresh Opus agent drafted the task (slice D: format 5, the current
+tree, drift, `tl change`) and the coordinator checked its rulings
+against the code. The owner carried dogfood-21's three test gaps into it
+(ruling 13) and confirmed its five visible-behavior calls: the new
+vocabularies stay out of `closedNames`; a note is 1 to 500 code points
+with no control characters or line separators; `implement` takes its
+snapshot before admission; `back-up` is not refused for an unknown
+current tree; status gains `changes` and `state.session.currentTree`.
+`tl task review` (run `task-review.mxb7sa0v-j7w650`, on 4ab9f18) found
+eighteen findings, eight major. The owner ruled F18: `tl change` never
+opens the shared ledger, as `task ruling add` does not.
