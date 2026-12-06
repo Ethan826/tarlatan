@@ -3641,3 +3641,23 @@ Order: the Codex-selective design and its slices, then slices E to G,
 then the release. Before the release the coordinator confirms with
 durable-effect's coordinator which version it runs, since its feedback
 log still names v0.1.0.
+
+## Choosing the client for each step: design approved (owner, 2026-12-06)
+
+The owner approved `docs/plans/2026-12-06-client-selection-design.md`,
+the roadmap's "Using Codex selectively". Owner choices: Codex for the
+task review, the first review and a whole-tree gate review, a Claude
+Opus reviewer for the rounds between on the changes since the last
+review (option b); the client configurable at every level (plain role
+map, default schedule, per session, per launch, and the coordinator's
+departure with a reason); Codex's editing profile deferred and refused
+until built; approach A (the policy recorded at session open, the
+client resolved per launch); tarlatan enforces the gate at close, with
+a noted waiver. The builder check (six questions, two false claims)
+and an adversarial review (ten findings, F1 a stranded gate after a
+`tl change`) are folded in; oracles in
+`research/model/client-selection-oracle.py` and
+`client-selection-tree-oracle.py`. The coordinator's calls are listed
+at the end of the design. Slices: 0 (probe and evidence, coordinator),
+1 (dogfood-23), 2 (dogfood-24); the shared session record's slices E to
+G follow as dogfood-25 to -27.
