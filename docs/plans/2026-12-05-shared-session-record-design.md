@@ -159,7 +159,7 @@ are (`domain/kept-snapshots.ts`); `KeptPoint` gains a change kind.
 ### 2. `tl change`
 
 ```
-tl change --by owner|coordinator --note <reason> [--follow]
+tl change --by owner|coordinator --note <reason>
 ```
 
 Preconditions, each a typed refusal:
@@ -230,6 +230,14 @@ cleanup).
 (`program/README.md`, status), so they do not take a snapshot and do not
 report drift. A drift refusal is how the coordinator learns of it. The
 builder may propose a read-only probe as a later item.
+
+`back-up` is not refused for an unknown current tree (it is the way out
+`CurrentTreeUnknown` names); it still needs its target's kept tree, as
+today. The docs state two limits: the quiescence limit (a hand edit
+made while a step runs is folded into that step's end tree, unlogged)
+and the restore limit (a hand edit made in an unusable or rejected
+state is discarded by the restore, unlogged). Amended with dogfood-22's
+task review (finding F4).
 
 Blind spot: the snapshot covers what git covers. An edit to an ignored
 path is not drift and is never logged. The check's fresh export does not
@@ -415,7 +423,8 @@ marker is recorded.
 ### 7. The log format
 
 `ChangeRecorded`, `CheckIntended`, `CheckCommandRecorded`, `CheckEnded`
-and `CheckWaived` need format 5 (`formatNeeded`); the log rises when the
+and `CheckWaived` need format 5 (`formatNeeded`), and so does a
+`SnapshotKept` whose point is the new `KeptAtChange` (dogfood-22); the log rises when the
 first of them is appended, as format 4 rose with the first step cost. A
 format-4 log is read unchanged.
 

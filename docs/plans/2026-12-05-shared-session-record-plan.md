@@ -35,7 +35,8 @@ approval (02945d9).
   `CheckCommandRecorded`, `CheckEnded` and `CheckWaived` need format 5
   (`sessionRecordFormat`); `knownLogVersion` becomes 5; no earlier
   event's format changes; v0.3.0 builds before slice D refuse a log at 5
-  (`StoreVersionNewer`).
+  (`decideStoreVersion` gives `StoreNewer`, failing as
+  `StoreVersionNewer`).
 - Printed results: on success, stdout holds exactly one JSON document;
   on a failure or a usage error stdout is empty, the failure on stderr
   with exit 1 and a usage error with exit 2 (the plumbing plan's rule).
@@ -101,7 +102,9 @@ The adversarial review's examples, each pinned to a slice's tests:
   its mutant shows 167 violations): slice E, with C9's property test.
 - `review_changes, overrule, hand_edit, change, check, re-review`
   passes: slice E.
-- `impl, hand_edit, check`: refused as drift: slice D.
+- `impl, hand_edit, review`: refused as drift: slice D (`impl,
+  hand_edit, check` is slice F's, amended after dogfood-22's task
+  review).
 - `review_pass, hand_edit, change, close` without a new check: refused
   by the check gate: slice G.
 - The accepted-set rule's refusal, reached only by a hand-built log
@@ -143,7 +146,8 @@ The adversarial review's examples, each pinned to a slice's tests:
    (`NothingChanged`, `CurrentTreeUnknown`, a moved HEAD, a failed raw
    check, an unusable or rejected attempt) and the run of design
    section 2: snapshot, keep the ref, diff, publish the patch, append.
-   Stdout `{ opId, from, to, paths }`. Tests: the Review Focus kinds;
+   Stdout `ChangeLogged { opId, from, to, paths }`. It never opens the
+   shared ledger (owner ruling F18, 2026-12-05). Tests: the Review Focus kinds;
    a change before the first step then `implement` runs; a change after
    a usable implement then `review` runs.
 5. **Status.** The current tree and the session's changes. No drift
