@@ -3597,3 +3597,26 @@ limit is the usage windows. For dogfood-22's close the owner granted one
 round after review 7 (three minor doc findings) and ruled that if
 review 8 finds only minor doc wording, it is overruled, carried to
 dogfood-23, and the session closes finished.
+
+Dogfood-22, the rest of the session. Correction 1 ($10.90); the owner's
+check passed (R2). Review 2: one major (`--note --follow` parsed as a
+note), three minor; correction 2 ($2.47). The check failed two tests
+(R3: a wall-clock bound, a fixture). Review 3: two major test errors,
+three minor; the owner granted a round; correction 3 ($2.58). The check
+failed one test, which the coordinator traced by timing the decoder at
+four sizes to a still-quadratic `decodeRawDiff` (R4). Review 4: that
+major and three minor; the owner granted a round; correction 4 ($1.80),
+after which the decoder timed linear (R5). Review 5: one test-strength
+finding overruled under the standing rule and one doc finding; the
+first standing grant; correction 5 ($0.55). Review 6: three doc
+findings; the second standing grant; correction 6 ($0.48). Review 7:
+three doc findings; the owner granted a round; correction 7 ($0.86).
+Review 8: two doc findings and one source duplication, all minor; the
+owner overruled all three, carried to dogfood-23, and closed the session
+finished. The owner's check passed after corrections 1 and 4 to 7
+(4,368 tests at the end). The comment check listed 123 lines in 44
+files, all within the slice (the removed snapshot presumption, format 4
+to 5, kept points, back-up, waivers); the coordinator sampled them and
+found each rewritten for changed behavior. Committed as db0c000. About
+$98 of Claude (API-equivalent; the owner is on the $200 plan) and eight
+Codex reviews, plus one task review.

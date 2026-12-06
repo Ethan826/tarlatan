@@ -601,6 +601,23 @@ command prints what a fresh coordinator needs to resume (the state in
 force, the last records, the open questions for the owner). It belongs
 with the agent-administered `tl` theme and the MCP facade.
 
+## Carried from dogfood-22 (owner, 2026-12-06)
+
+To dogfood-23's task (slice E). Review 5 F1 (overruled under the
+standing rule): the session model's coverage flags for review and
+restore (`test/features/session-model-tree-launch.ts`,
+`session-model-tree-restore.ts`) count an unusable review or an unknown
+prior tree; require two known, different revisions and a usable review.
+Review 8 (overruled by the owner): F1, `src/program/handoff.ts`'s opening
+comment states the check order of `close --finished` wrongly (the settle
+runs before state and attestation when no restore is held and the tree
+is known); F2, `src/program/README.md` and `docs/how-it-works.md`
+describe waiver expiry on refusal wrongly (`SnapshotRefused` and
+`TreeChanged` expire an armed waiver, `Drift` keeps it); F3,
+`src/features/session-current-tree.ts` repeats the line's acceptance
+predicates for `Finished` and `StepRetried` instead of sharing the
+accepted-attempt lookup with `session-line.ts`.
+
 ## Using Codex selectively (owner, 2026-12-06; ahead of slices E to G)
 
 The owner moved to the $200 Claude plan and the $20 Codex plan, so
