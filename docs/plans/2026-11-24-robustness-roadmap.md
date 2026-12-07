@@ -661,6 +661,23 @@ touches the profile): allow `rg` (bare and with arguments) in the
 editing profile, as the review profile does, and name it in the
 implement and correct briefs.
 
+## A step's progress at a glance (owner, 2026-12-07)
+
+Following a step with `tl-watch` meant inferring the stage from single
+tool calls. The pinned client (2.1.331) gives the implementer no
+checklist tool (its tools are `Bash`, `Edit`, `NotebookEdit`, `Read`,
+`ToolSearch` and `Write`), but it already narrates: 37 short messages in
+dogfood-25's first 45 minutes. The owner's `tl-watch` (outside
+tarlatan) now prints those messages with the actions grouped under them,
+has a `--story` view of the messages alone, and keeps the latest
+checklist a message holds (two or more `- [ ]` / `- [x]` lines),
+which `--once` prints. It also renders a Codex `todo_list` item, though
+no recorded Codex review stream holds one. Candidate (dogfood-26, which
+touches the briefs): the implement and correct briefs ask the agent to
+post a numbered checklist from the task's Steps and Tests table at the
+start and to re-post it with items ticked at each milestone; later,
+`status` and `--follow` show the latest checklist from the stream.
+
 ## A Codex usage-limit stop recorded as Unclassified (found 2026-12-06)
 
 Dogfood-23's review 6 stopped when Codex's plan hit its usage limit
