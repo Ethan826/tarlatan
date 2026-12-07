@@ -651,6 +651,17 @@ since-last review passed (review 3) while a coordinator ruling (R3) left
 a test failing; the brief should also ask the reviewer to report every
 ruling still unresolved. Slice G's check gate makes this structural.
 
+## Codex as implementer and corrector (owner, 2026-12-07; v0.3.0)
+
+The owner ruled it part of v0.3.0, so a target can run with Codex alone.
+Today `clients.implementer` and `clients.corrector` refuse `codex`
+("Codex has no editing profile yet"). Needed: a Codex editing profile
+(the write rules, git-directory denials, outward tools and configured
+check commands of Claude's editing settings, in Codex's sandbox and
+approval terms), `tl-test` under Codex, a verified Codex pin for
+editing, live probes, then lifting the refusal. Design note first;
+sized at about dogfood-9 plus dogfood-11 by the client-selection design.
+
 ## Carried from dogfood-25 (owner, 2026-12-07)
 
 To dogfood-26's task (slice F, which touches the briefs). From the third

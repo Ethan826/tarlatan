@@ -3833,3 +3833,16 @@ callback in `runTestGroup`; a `Lost` ending that ends the check
 `NotRun`; `tl check` exiting 0 for every recorded outcome; the waiver's
 eligibility; `setup` reserved; and the `Review incomplete:` marker,
 task review included.
+
+## Owner ruling: Codex editing in v0.3.0 (2026-12-07)
+
+The owner ruled that Codex as implementer and corrector is part of
+v0.3.0, so that a target can run with Codex alone (a work account with
+Codex access only). The client-selection design (2026-12-06) had left it
+out ("Codex as implementer or corrector ... A later slice adds it"); the
+selection already holds a client per editing role and refuses `codex`
+there until a Codex editing profile exists. Next: a short design note
+for the Codex editing profile (sandbox write rules matching Claude's,
+outward tools, the configured check commands, `tl-test` under Codex, a
+verified pin), its live probes (Codex runs, each needing the owner's
+authorization), then its slices, before the release.
