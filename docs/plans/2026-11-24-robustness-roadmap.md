@@ -662,6 +662,17 @@ approval terms), `tl-test` under Codex, a verified Codex pin for
 editing, live probes, then lifting the refusal. Design note first;
 sized at about dogfood-9 plus dogfood-11 by the client-selection design.
 
+## Codex review profile gaps (found 2026-12-07, Codex editing pre-work)
+
+From the pre-work note (`2026-12-07-codex-editing-prework.md`), checked
+by the coordinator: the Codex review argv never turns off web search,
+which Codex 0.170.0 enables by default (`cached`); and the forbidden
+argv list in `test/domain/profiles.test.ts` lacks three flags 0.170.0
+added (`--approve-for-me`, `--dangerously-bypass-hook-trust`,
+`--trust`, all present in `codex exec --help`). Both affect today's
+review profile; fold them into the Codex editing slices, which change
+the same argv and test.
+
 ## Carried from dogfood-25 (owner, 2026-12-07)
 
 To dogfood-26's task (slice F, which touches the briefs). From the third
