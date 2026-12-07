@@ -1,48 +1,54 @@
 // The owner's handoff commands that launch nothing (plan "Slice A2",
-// "Close rules"): `reject [--note]` and `session close --finished
-// --attest`. Each takes the lock, reads the log, asks the command rules
-// and appends one batch. `reject` needs only a usable attempt awaiting
-// its handoff and appends [`HandoffRejected`]; afterwards only `ruling
-// add`, `rounds grant` and `close --abandoned` remain. `close --finished`
-// first judges what the log alone refuses (a held restore, the state, a
-// current tree never kept as `CurrentTreeUnknown`, and `--attest`; dogfood-22
-// owner ruling 6), before any observation. It then runs the settle step and
-// checks its rules with the snapshot awaited, under which no snapshot rule
-// judges, and only then reads the worktree's HEAD with `git rev-parse HEAD`
-// alone, with no identity or attribute check, through the runner pinned to
-// the session's recorded identity. A HEAD that moved from the session's base
-// is refused (`HeadMoved`, owner ruling of 2026-11-23) before anything is
-// staged; a read that fails keeps its own failure. Then it runs the attribute
-// check again and takes the snapshot, so a close refused for its attestation,
-// its state or its HEAD stages nothing. The observed snapshot must equal the
-// reviewed tree (else `TreeChanged`) and the session's current tree (else
-// `Drift`); with both equal it appends [`ReviewChecked`, `SessionClosed`] and
-// a `WaiverExpired` for every armed waiver, and a refusal appends nothing.
-// After its batch it deletes the session's kept refs (dogfood-8); a ref left
-// fails the command with `KeptRefsRemain`, though the close stands. In a
-// repository whose ref storage is not files, a dangling symbolic ref may
-// remain unreported, and status reports the listing as incomplete (review 3
-// F3).
+// "Close rules"): `reject [--note]` and `session close --finished --attest
+// [--without-gate] [--note]`. Each takes the lock, reads the log, asks the
+// command rules and appends one batch. `reject` needs only a usable attempt
+// awaiting its handoff and appends [`HandoffRejected`]; afterwards only
+// `ruling add`, `rounds grant` and `close --abandoned` remain.
+//
+// `close --finished` checks in this order, as the code runs it (dogfood-22
+// review 8 F1, carried as dogfood-23 owner ruling 13):
+// 0. Before the lock, with `--without-gate`, that the note is a
+//    `ChangeNote` (`WaiverNoteInvalid`, which the facade's exit 2 keeps
+//    any owner from reaching; dogfood-23 correction 2, finding F4).
+// 1. From the log alone, before any observation: a held restore that does
+//    not let the close run, then what the log alone refuses, which is a
+//    current tree never kept (`CurrentTreeUnknown`, dogfood-22 owner ruling
+//    6) and the gate (`GateReviewOwed` while no gate review stands, or
+//    `NoGateOwed` for `--without-gate` while one stands; dogfood-23 owner
+//    rulings 7 and 20). When one of those refuses, every rule is judged
+//    with every observation presumed to pass, so the state, the gate,
+//    `--attest` and the unknown tree are reported together; otherwise none
+//    of them is reported here.
+// 2. The settle step.
+// 3. Every rule with the snapshot awaited and no HEAD: the state, the gate
+//    and `--attest` among them.
+// 4. The worktree's HEAD, read with `git rev-parse HEAD` alone through the
+//    runner pinned to the session's recorded identity, with no identity or
+//    attribute check; a HEAD moved from the session's base is refused
+//    (`HeadMoved`, owner ruling of 2026-11-23), and a read that fails keeps
+//    its own failure.
+// 5. The attribute check again and the snapshot; the rules judge it, so it
+//    must equal the reviewed tree (else `TreeChanged`) and the session's
+//    current tree (else `Drift`).
+// A close refused at 1 to 4 stages nothing, and a refusal appends nothing.
+// With every rule passed it appends [`ReviewChecked`, `GateWaived` with
+// `--without-gate`, `SessionClosed`] and a `WaiverExpired` for every armed
+// waiver (close-batch.ts). After its batch it deletes the session's kept
+// refs (dogfood-8); a ref left fails the command with `KeptRefsRemain`,
+// though the close stands. In a repository whose ref storage is not files,
+// a dangling symbolic ref may remain unreported, and status reports the
+// listing as incomplete (review 3 F3).
 import { Array as Arr, Effect, Option } from "effect"
-import {
-  HandoffRejected,
-  ReviewChecked,
-  SessionClosed,
-} from "../domain/events.ts"
-import type { Revision } from "../domain/ids.ts"
+import { HandoffRejected } from "../domain/events.ts"
 import { KeptRefsRemain } from "../domain/kept-ref-errors.ts"
-import {
-  Attestations,
-  CloseKinds,
-  Reject,
-  SessionClose,
-} from "../domain/session.ts"
+import { CloseKinds, Reject, SessionClose } from "../domain/session.ts"
 import type { OpenSession, SessionFold } from "../domain/session-state.ts"
 import { Clients } from "../domain/clients.ts"
 import { SnapshotObserved } from "../features/command-checks.ts"
 import { openSessionOf } from "../features/session-phases.ts"
 import { foldSession } from "../features/session.ts"
 import { applySettle } from "./admission.ts"
+import { finishedBatch, waiverNoteOf } from "./close-batch.ts"
 import {
   type LogRead,
   ownerChecks,
@@ -53,7 +59,6 @@ import {
 } from "./command-start.ts"
 import { awaitedHandoff, takeSnapshot } from "./handoff-facts.ts"
 import type { SessionContext } from "./session-context.ts"
-import { waiverExpiries } from "./session.ts"
 
 /** The owner's options for `reject`. */
 export interface RejectOptions {
@@ -69,6 +74,12 @@ export interface FinishOptions {
    * P12).
    */
   readonly attest: boolean
+  /**
+   * `--without-gate`: close with no gate review standing, recorded as
+   * `GateWaived` with the note (dogfood-23 owner ruling 7); false when
+   * absent.
+   */
+  readonly withoutGate?: boolean
 }
 
 /** What `close --finished` reads under the lock: the log and its fold. */
@@ -101,8 +112,8 @@ export const reject = (context: SessionContext, options: RejectOptions) =>
   )
 
 /**
- * `session close --finished --attest [--note]` (see the module comment).
- * Returns the `SessionClosed`.
+ * `session close --finished --attest [--without-gate] [--note]` (see the
+ * module comment). Returns the `SessionClosed`.
  */
 export const closeFinished = (
   context: SessionContext,
@@ -111,6 +122,7 @@ export const closeFinished = (
   Effect.scoped(
     Effect.gen(function* () {
       const { capabilities } = context
+      const waiver = yield* waiverNoteOf(options.note, withoutGateOf(options))
       yield* capabilities.lock
       const read = yield* readLog(capabilities.log)
       const fold = foldSession(read.events)
@@ -119,7 +131,7 @@ export const closeFinished = (
         fold,
         closing.session,
         closing.snapshot.tree,
-        options.note,
+        { note: options.note, waiver },
       )
       yield* capabilities.log.append(read.position, batch)
       yield* removedRefs(context, closing.session)
@@ -128,12 +140,8 @@ export const closeFinished = (
   )
 
 /**
- * The close's rules, in order: what the log alone refuses (the hold, a
- * current tree never kept; dogfood-22 owner ruling 6), the settle step,
- * the rules with the snapshot awaited, then with HEAD read through the
- * pinned runner, then with the real snapshot, which must equal both the
- * reviewed tree and the current tree. Returns the open session and the
- * snapshot taken.
+ * The close's rules, in the order of the module comment. Returns the open
+ * session and the snapshot taken.
  */
 const closeAllowed = (
   context: SessionContext,
@@ -142,7 +150,7 @@ const closeAllowed = (
 ) =>
   Effect.gen(function* () {
     const { read, fold } = reads
-    const command = new SessionClose({ how: CloseKinds.Finished })
+    const command = finishedClose(options)
     const checks = closeChecks(options)
     const presumed = presumedChecks(Clients.Claude, options.attest)
     yield* requireLogPhase(command, fold.state, presumed)
@@ -165,6 +173,17 @@ const closeAllowed = (
     })
     return { session, snapshot }
   })
+
+/** The rules' command: a finished close, with or without the gate. */
+const finishedClose = (options: FinishOptions) =>
+  new SessionClose({
+    how: CloseKinds.Finished,
+    withoutGate: withoutGateOf(options),
+  })
+
+/** Whether the owner gave `--without-gate`. */
+const withoutGateOf = (options: FinishOptions): boolean =>
+  options.withoutGate === true
 
 /** The checks of `close --finished`: `--attest`, the snapshot awaited. */
 const closeChecks = (options: FinishOptions) => ({
@@ -200,31 +219,3 @@ const removedRefs = (context: SessionContext, session: OpenSession) =>
         ? Effect.fail(new KeptRefsRemain({ refs: remaining }))
         : Effect.void,
   )
-
-/**
- * The close's batch: `ReviewChecked`, `SessionClosed` and the waivers'
- * expiries.
- */
-const finishedBatch = (
-  fold: SessionFold,
-  session: OpenSession,
-  currentTree: Revision,
-  note: string,
-) =>
-  Effect.gen(function* () {
-    const review = yield* Effect.fromOption(awaitedHandoff(fold.state))
-    const { sessionId } = session.opened
-    const checked = new ReviewChecked({
-      sessionId,
-      reviewOpId: review.opId,
-      reviewedTree: yield* Effect.fromOption(session.reviewedTree),
-      currentTree,
-    })
-    const closed = new SessionClosed({
-      sessionId,
-      how: CloseKinds.Finished,
-      note,
-      attests: Option.some(Attestations.QuiescenceAndInspection),
-    })
-    return { batch: [checked, closed, ...waiverExpiries(fold)], closed }
-  })

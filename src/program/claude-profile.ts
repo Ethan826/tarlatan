@@ -16,6 +16,7 @@ import {
   claudeEditingSettings,
   type ProfilePathUnsafe,
 } from "../format/claude-settings.ts"
+import { claudeReviewSettings } from "../format/claude-review-settings.ts"
 import type { StateFiles } from "../runtime/state-files.ts"
 import type { StateFileFailed } from "../runtime/state-file-failure.ts"
 import { utf8Bytes } from "./client-output.ts"
@@ -37,6 +38,33 @@ export type PublishClaudeProfile = (
 /** Where the profile is published in the state directory `stateDir`. */
 export const claudeSettingsPath = (stateDir: string): string =>
   `${stateDir}/claude-settings.json`
+
+/**
+ * Where the Claude reviewer's settings are published in the state
+ * directory `stateDir` (dogfood-23 owner ruling 8).
+ */
+export const claudeReviewSettingsPath = (stateDir: string): string =>
+  `${stateDir}/claude-review-settings.json`
+
+/**
+ * Publishes the Claude reviewer's read-only settings for the session's
+ * recorded git identity `identity` at {@link claudeReviewSettingsPath},
+ * replacing whatever was there, as the editing profile is published; fails
+ * without publishing on an unsafe path. A Claude review runs it in its
+ * prepare step, after the rules allow the review and before admission.
+ */
+export const publishClaudeReviewProfile = (
+  files: Pick<StateFiles, "publish">,
+  stateDir: string,
+  identity: RecordedGitIdentity,
+) =>
+  Effect.gen(function* () {
+    const text = yield* Effect.fromResult(claudeReviewSettings(identity))
+    yield* files.publish(
+      claudeReviewSettingsPath(stateDir),
+      yield* utf8Bytes(text),
+    )
+  })
 
 /**
  * The production {@link PublishClaudeProfile}: renders the template for

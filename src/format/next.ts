@@ -2,12 +2,14 @@
 // per line, in stable wording, with no colour or escape codes: the
 // session, the last attempt on the current line, the rounds, the awaited
 // review and its findings, the handoff and the findings draft when they
-// exist, the one statement of what the verdicts presume, then one line per
+// exist, the owed gate when it is owed (dogfood-23 owner ruling 12), the
+// one statement of what the verdicts presume, then one line per
 // command with its arguments and its verdict. `--json` is the report
 // encoded through `NextReportJson`, so a script decodes it with the same
 // schema. The command words are the parser's spelling (`back-up open`
 // through `openTargetWord`).
 import { Array as Arr, Match, Option, Schema } from "effect"
+import type { Client } from "../domain/clients.ts"
 import { qualifiedFindingId } from "../domain/findings.ts"
 import type { OpId } from "../domain/ids.ts"
 import { memberName } from "../domain/member-name.ts"
@@ -97,6 +99,7 @@ const summaryLines = (summary: NextSummary): ReadonlyArray<string> => [
   ...Option.toArray(
     Option.map(summary.findingsDraft, (path) => `findings draft: ${path}`),
   ),
+  ...Option.toArray(Option.map(summary.gateOwed, gateLine)),
   presumption,
   ...Arr.map(summary.lines, lineText),
 ]
@@ -106,6 +109,13 @@ const shown = <A>(
   value: Option.Option<A>,
   render: (present: A) => string,
 ): string => Option.getOrElse(Option.map(value, render), () => none)
+
+/**
+ * The owed gate (dogfood-23 owner ruling 12): its client, and that the
+ * `review` line below is the gate review.
+ */
+const gateLine = (gate: Client) =>
+  `gate owed: ${gate}; the review below is the gate review`
 
 /** The open session: its id and tranche. */
 const sessionText = (session: NextSession) =>

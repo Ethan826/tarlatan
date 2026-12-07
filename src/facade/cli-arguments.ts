@@ -6,14 +6,15 @@
 //   worktree create
 //   session open --tranche <id> --task <path>
 //   implement [--waive] [--follow]
-//   review [--waive] --attest [--follow]
+//   review [--client claude|codex] [--scope whole|since-last]
+//     [--reason <text>] [--waive] --attest [--follow]
 //   correct --findings <file> [--waive] --attest [--follow]
 //   reject [--note <text>]
 //   status
 //   next [--json]
 //   step-ended <opId> --grant <grantId>
 //   session close --abandoned|--interrupted|--unconverged [--note <text>]
-//   session close --finished --attest [--note <text>]
+//   session close --finished --attest [--without-gate] [--note <text>]
 //   ruling add --text <text> [--supersedes <rulingId>]
 //   overrule [<reviewOpId>:]<findingId> --note <reason>
 //   rounds grant <n> --note <reason>
@@ -39,7 +40,10 @@
 // kept as given and may not be blank. `--follow` goes only with the four
 // launches, at most once and in any position; for `task review` the task
 // file is still the first word that is no flag and no flag's value
-// (dogfood-19 owner ruling 2).
+// (dogfood-19 owner ruling 2). `review`'s `--client`, `--scope` and
+// `--reason` decode as a client, a review scope and a change's note, and
+// `--without-gate` goes only with `--finished`, with a `--note` that is a
+// change's note (dogfood-23 owner rulings 4 and 7).
 import { Array as Arr, Option, Result } from "effect"
 import { awaitParsers } from "./cli-await-arguments.ts"
 import { changeParsers } from "./cli-change-arguments.ts"
@@ -104,12 +108,14 @@ const commands: ReadonlyArray<CommandParser> = [
  */
 export const usage =
   "usage: tarlatan --config <path> (worktree create | session open --tranche " +
-  "<id> --task <path> | implement [--waive] [--follow] | review [--waive] " +
-  "--attest [--follow] | correct --findings <file> [--waive] --attest " +
-  "[--follow] | reject [--note <text>] | status | next [--json] | " +
+  "<id> --task <path> | implement [--waive] [--follow] | review " +
+  "[--client claude|codex] [--scope whole|since-last] [--reason <text>] " +
+  "[--waive] --attest [--follow] | correct --findings <file> [--waive] " +
+  "--attest [--follow] | reject [--note <text>] | status | next [--json] | " +
   "step-ended <opId> --grant <grantId> | session close " +
   "--abandoned|--interrupted|--unconverged [--note <text>] | session close " +
-  "--finished --attest [--note <text>] | ruling add --text <text> " +
+  "--finished --attest [--without-gate] [--note <text>] | ruling add --text " +
+  "<text> " +
   "[--supersedes <rulingId>] | overrule [<reviewOpId>:]<findingId> --note " +
   "<reason> | rounds grant <n> --note <reason> | retry --note <reason> " +
   "--attest | back-up open|<opId> [--keep-count] --note <reason> --attest | " +

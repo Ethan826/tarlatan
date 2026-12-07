@@ -5,8 +5,10 @@
 // is one bounded task driven by owner commands; every handoff waits for
 // one. The session's states are in session-state.ts, its log events in
 // session-events.ts.
-import { Record, Schema } from "effect"
+import { Effect, Option, Record, Schema } from "effect"
+import { Client } from "./clients.ts"
 import { GrantId, OpId } from "./ids.ts"
+import { ReviewScope } from "./review-scope.ts"
 import {
   AddRuling,
   Overrule,
@@ -26,6 +28,9 @@ const slug = Schema.String.check(
 
 /** An absolute path: text starting with `/`, so never empty. */
 const absolutePath = Schema.String.check(Schema.isStartingWith("/"))
+
+/** An absent flag: the default of an optional field of a command. */
+const absent = Effect.succeed(Option.none())
 
 /** Identifies an assisted session. A slug of 1 to 64 characters. */
 export const SessionId = slug.pipe(Schema.brand("SessionId"))
@@ -110,8 +115,23 @@ export class Implement extends Schema.TaggedClass<Implement>()(
   "Implement",
   {},
 ) {}
-/** `review`: launches the reviewer on the attested current candidate. */
-export class Review extends Schema.TaggedClass<Review>()("Review", {}) {}
+/**
+ * `review [--client <client>] [--scope <scope>] [--reason <text>]`:
+ * launches the reviewer on the attested current candidate (client
+ * selection design, "Launch"; dogfood-23 owner ruling 4). Each flag is
+ * optional and none by default: a client or scope given and different
+ * from the schedule is a departure, which needs `reason`, and a reason
+ * with no departure is refused. The facade decodes `reason` as a
+ * `ChangeNote` (change-events.ts) before it builds the command; Domain
+ * types it as text here because change-events.ts imports this module.
+ */
+export class Review extends Schema.TaggedClass<Review>()("Review", {
+  client: Schema.Option(Client).pipe(Schema.withConstructorDefault(absent)),
+  scope: Schema.Option(ReviewScope).pipe(Schema.withConstructorDefault(absent)),
+  reason: Schema.Option(Schema.String).pipe(
+    Schema.withConstructorDefault(absent),
+  ),
+}) {}
 /** `correct`: launches the corrector with the owner's findings file. */
 export class Correct extends Schema.TaggedClass<Correct>()("Correct", {}) {}
 /**
@@ -128,10 +148,20 @@ export class StepEnded extends Schema.TaggedClass<StepEnded>()("StepEnded", {
   opId: OpId,
   grantId: GrantId,
 }) {}
-/** `session close --<how>`: closes the open session. */
+/**
+ * `session close --<how>`: closes the open session. `withoutGate` is
+ * `--without-gate`, which only `--finished` takes (dogfood-23 owner ruling
+ * 7): it skips the gate rule and is refused when a gate review stands.
+ * False by default.
+ */
 export class SessionClose extends Schema.TaggedClass<SessionClose>()(
   "SessionClose",
-  { how: CloseKind },
+  {
+    how: CloseKind,
+    withoutGate: Schema.Boolean.pipe(
+      Schema.withConstructorDefault(Effect.succeed(false)),
+    ),
+  },
 ) {}
 
 /** Schema for any owner command of the assisted session. */

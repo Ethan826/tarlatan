@@ -3,6 +3,7 @@
 // apart from the launches (cli-launch-arguments.ts), the owner's rulings
 // and the task commands so each command module stays short.
 import { Array as Arr, Option, Record, Result, String } from "effect"
+import { ChangeNote } from "../domain/change-events.ts"
 import { OpId, GrantId, TrancheId } from "../domain/ids.ts"
 import { type CloseKind, CloseKinds } from "../domain/session.ts"
 import {
@@ -29,6 +30,12 @@ import {
   UsageError,
 } from "./cli-flags.ts"
 
+/**
+ * `session close --finished`'s switch that skips the gate rule
+ * (dogfood-23 owner ruling 7).
+ */
+const withoutGateFlag = "--without-gate"
+
 /** The parsers of `worktree create`, `session open` and `session close`. */
 export const lifecycleParsers: ReadonlyArray<CommandParser> = [
   [
@@ -48,7 +55,7 @@ export const lifecycleParsers: ReadonlyArray<CommandParser> = [
     (rest) =>
       Result.flatMap(
         flagsOf(rest, { valued: ["--note"], switches: closeSwitches }),
-        closeOf,
+        (flags) => Result.flatMap(noteNotAFlag(flags), () => closeOf(flags)),
       ),
   ],
 ]
@@ -70,8 +77,8 @@ export const outcomeParsers: ReadonlyArray<CommandParser> = [
 ]
 
 /**
- * The switches `session close` reads: one kind, and `--attest` for
- * `--finished`.
+ * The switches `session close` reads: one kind, and `--attest` and
+ * `--without-gate` for `--finished`.
  */
 const closeSwitches = [
   "--abandoned",
@@ -79,7 +86,40 @@ const closeSwitches = [
   "--unconverged",
   "--finished",
   "--attest",
+  withoutGateFlag,
 ]
+
+/** The switches that go with a kind rather than name one. */
+const closeOptions = ["--attest", withoutGateFlag]
+
+/**
+ * Refuses a `--note` that swallowed a gate waiver's syntax (dogfood-23 owner
+ * ruling 7; correction findings F5 and, in correction 2, F3): the note
+ * `--without-gate`, which is the waiver switch the owner meant to give, and,
+ * when `--without-gate` is given, a note that is any of `session close`'s
+ * own flag words, so the waiver's required note can never be a switch. A
+ * close that requests no waiver keeps the legacy parsing: `--abandoned
+ * --note --attest` records the note "--attest", as before this release.
+ */
+const noteNotAFlag = (flags: Flags): Result.Result<void, UsageError> =>
+  Option.match(
+    Option.filter(Record.get(flags.values, "--note"), (note) =>
+      swallowedWaiverWord(flags, note),
+    ),
+    {
+      onNone: () => Result.void,
+      onSome: (note) => failed(`--note needs a value, not ${note}`),
+    },
+  )
+
+/**
+ * Whether `note` is a word of a gate waiver's syntax swallowed as the note:
+ * `--without-gate` itself, or, with `--without-gate` given, any close flag.
+ */
+const swallowedWaiverWord = (flags: Flags, note: string) =>
+  note === withoutGateFlag ||
+  (Arr.contains(flags.switches, withoutGateFlag) &&
+    Arr.contains([...closeSwitches, "--note"], note))
 
 /**
  * The owner's exits by their kind flags: the closes that run over
@@ -102,10 +142,13 @@ const openOf = (flags: Flags) =>
     ),
   )
 
-/** `session close`: exactly one kind; `--attest` only with `--finished`. */
+/**
+ * `session close`: exactly one kind; `--attest` and `--without-gate` only
+ * with `--finished`.
+ */
 const closeOf = (flags: Flags) =>
   Arr.match(
-    Arr.filter(flags.switches, (word) => word !== "--attest"),
+    Arr.filter(flags.switches, (word) => !Arr.contains(closeOptions, word)),
     {
       onEmpty: () =>
         failed(
@@ -118,31 +161,52 @@ const closeOf = (flags: Flags) =>
               "session close takes one of --abandoned, --interrupted, " +
                 "--unconverged and --finished",
             )
-          : closeKindOf(
-              Arr.headNonEmpty(kinds),
-              noteOf(flags),
-              Arr.contains(flags.switches, "--attest"),
-            ),
+          : closeKindOf(Arr.headNonEmpty(kinds), flags),
     },
   )
 
 /**
- * The close command for one kind flag, with the note and whether `--attest` was
- * given.
+ * The close command for one kind flag, with the note and whether `--attest`
+ * and `--without-gate` were given.
  */
 const closeKindOf = (
   kind: string,
-  note: string,
-  attest: boolean,
+  flags: Flags,
 ): Result.Result<CliCommand, UsageError> => {
-  if (kind === "--finished")
-    return Result.succeed(new FinishSession({ note, attest }))
+  const attest = Arr.contains(flags.switches, "--attest")
+  const withoutGate = Arr.contains(flags.switches, withoutGateFlag)
+  if (kind === "--finished") return finishOf(noteOf(flags), attest, withoutGate)
   if (attest) return failed("--attest goes only with session close --finished")
+  if (withoutGate)
+    return failed(`${withoutGateFlag} goes only with session close --finished`)
+  const note = noteOf(flags)
   return Option.match(Record.get(exitKinds, kind), {
     onNone: () => failed(`unknown argument: ${kind}`),
     onSome: (how) => Result.succeed(new CloseSession({ how, note })),
   })
 }
+
+/**
+ * `session close --finished`: with `--without-gate`, the note must be a
+ * `ChangeNote` (dogfood-23 owner ruling 7), so a missing, empty or blank
+ * note, or one with a line break, is a usage error; without it, any note,
+ * empty when none was given.
+ */
+const finishOf = (
+  note: string,
+  attest: boolean,
+  withoutGate: boolean,
+): Result.Result<CliCommand, UsageError> =>
+  withoutGate
+    ? Result.mapBoth(decoded(ChangeNote, note), {
+        onFailure: () =>
+          new UsageError({
+            message: `${withoutGateFlag} needs a --note saying why`,
+          }),
+        onSuccess: (waived) =>
+          new FinishSession({ note: waived, attest, withoutGate }),
+      })
+    : Result.succeed(new FinishSession({ note, attest }))
 
 /** `reject`: an optional note. */
 const rejectOf = (flags: Flags) => new RejectHandoff({ note: noteOf(flags) })

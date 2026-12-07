@@ -61,8 +61,9 @@ export class RolloutMissingOnRecord extends rolloutMissingOnRecordClass(
 const rolloutNotRecordedClass = Schema.TaggedClass<RolloutNotRecorded>()
 
 /**
- * The review recorded no rollout event: it ran before dogfood-9, or it
- * stopped before batch F.
+ * The review recorded no rollout event: it ran before dogfood-9, it
+ * stopped before batch F, or it was a Claude review, which records none
+ * (dogfood-23 owner ruling 10).
  */
 export class RolloutNotRecorded extends rolloutNotRecordedClass(
   "RolloutNotRecorded",

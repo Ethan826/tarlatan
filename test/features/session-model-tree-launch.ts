@@ -55,6 +55,20 @@ const endsOf = (a: ModelAttempt): ReadonlyArray<EndKept> =>
       ? ["kept", "missing", "moved"]
       : ["kept", "missing"]
 
+/**
+ * How many times more often a review's end is moved than kept or missing.
+ * A moved review leaves the work tree on a tree unlike the known current
+ * one, the only way the model reaches a retry between two known, different
+ * trees (`TreeCoverage.RetryTreeDiffers`, session-model-tree-diverged.ts;
+ * dogfood-23 correction finding F3). A moved end also reaches
+ * `ReviewEndDiffers`; a kept or missing one still runs.
+ */
+const movedWeight = 4
+
+/** The weight of a launch variant: `action`'s, a moved end's scaled up. */
+const variantWeight = (action: ModelAction, end: EndKept): number =>
+  end === "moved" ? action.weight * movedWeight : action.weight
+
 /** One variant of a launch, with what it covers. */
 const launchVariant = (
   model: TreeModel,
@@ -67,7 +81,7 @@ const launchVariant = (
   return {
     name: `${action.name}, end ${end}`,
     covers: launchCovers(model, base, end, expected),
-    weight: action.weight,
+    weight: variantWeight(action, end),
     apply: () => ({ ...model, base, expected }),
   }
 }
@@ -145,18 +159,24 @@ const launchCovers = (
     onNone: () => [],
     onSome: (a) =>
       a.role === Roles.Reviewer
-        ? reviewCovers(model, base, a.n)
+        ? reviewCovers(model, base, a)
         : editCovers(model, a, end, expected),
   })
 
-/** A review covers a kept end unlike the tree current before it. */
-const reviewCovers = (
+/**
+ * A usable review covers a kept end unlike the tree current before it,
+ * both known (dogfood-22 review 5 F1): an unusable review, or a current
+ * tree that is unknown or the same, covers nothing.
+ */
+export const reviewCovers = (
   model: TreeModel,
   base: Model,
-  n: number,
+  a: ModelAttempt,
 ): ReadonlyArray<TreeCovered> =>
+  isUsable(a) &&
+  Option.isSome(model.expected) &&
   Option.exists(
-    keptEndIn(base.events, opId(n)),
+    keptEndIn(base.events, opId(a.n)),
     (kept) => !Option.contains(model.expected, kept.tree),
   )
     ? [TreeCoverage.ReviewEndDiffers]

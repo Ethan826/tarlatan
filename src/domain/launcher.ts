@@ -31,9 +31,10 @@ const launcherRecordedClass = Schema.TaggedClass<LauncherRecorded>()
  * Operation `opId` is run by the `tl` process `pid`, which started at
  * `startedAt` (dogfood-21 owner ruling 3). `startedAt` is absent when the
  * one UTC listing taken before the intent's append failed, did not decode,
- * did not list `pid`, or listed a start that does not decode. Appended
- * right after `Intended` in batch I, or right after `TaskReviewIntended` in
- * its append (ruling 4). Needs log format 4.
+ * did not list `pid`, or listed a start that does not decode. Appended in
+ * batch I after `Intended` and the events that follow it (a review's
+ * `ReviewScoped`, dogfood-23 owner ruling 17), or right after
+ * `TaskReviewIntended` in its append (ruling 4). Needs log format 4.
  */
 export class LauncherRecorded extends launcherRecordedClass(
   "LauncherRecorded",

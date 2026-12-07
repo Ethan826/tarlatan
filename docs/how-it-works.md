@@ -82,11 +82,23 @@ A current tree that was never kept, such as the end of an attempt whose end snap
 
 Two limits stay. The quiescence limit: an edit made while a step runs joins that step's end tree and is not logged. The restore limit: an edit made after an unusable or rejected attempt is discarded without a log entry by the `back-up` the owner attests, and one made after an interrupted attempt by the `retry` the owner attests. An edit to an ignored path is never drift and is never logged.
 
-Until slice E, a change logged after a review still leaves `correct`, a re-review and `session close --finished` refused with `TreeChanged`.
+Until slice E, a change logged after a review still leaves `correct`, a re-review and `session close --finished` refused with `TreeChanged`. The gate review owed after a passing review is the exception: it runs on the current tree (see below).
+
+## Choosing the reviewer and the gate
+
+Since dogfood-23 a review can be run by Claude as well as Codex, on the whole tree or on the changes since the last review, and tarlatan holds a final gate review at close. Every session still follows the plain map `reviewer: codex`, so a `review` with no flags is Codex on the whole tree, as before. Slice 2 adds a recorded policy that schedules Claude for the rounds between.
+
+`review --client claude --scope since-last --reason <text>` departs from that schedule. Any client or scope other than the schedule's needs `--reason`, and a reason with no departure is refused, so a reason in the log always marks a departure. `--scope since-last` needs a usable review on the session's line to diff against. The departure is recorded first in the review's batch I as `ClientChosen`, with the schedule, the choice and the reason, and `status` shows it on the attempt. Every review records its scope as `ReviewScoped` right after its `Intended`.
+
+The Claude reviewer is Claude Opus, launched with its own read-only settings. It may read the worktree and run read-only commands (`git diff`, `git log`, `git show`, `git diff-tree`, `git status`, `ls`, `cat`, `rg`, `wc`, `head`). Its sandbox denies writes to the worktree, to both git directories and to the protected names, and its permission rules allow no writing tool or writing command: the file-writing tools are denied, as are the web tools. So are the client's outward tools, such as subagents and schedules; the editing profile now denies them as well. Its final message holds the same findings block Codex's does, recorded the same way, and its cost comes from its stream. It is judged on Claude's pin and Claude's quota hold, by `next` as by the launch.
+
+A since-last review's brief adds a section after the changed paths. It gives the last reviewed tree, the tree under review and the paths changed between them. It gives the findings in play with the owner's rulings on them. It asks the reviewer to check that each finding is fixed or ruled on, then to review the changed paths and what they touch. After a correction the findings are the file the corrector was given, read from its verified copy, so a finding the owner deleted is not checked; with no correction between, they are the last review's recorded findings.
+
+A review passes when it succeeded, or asked for changes, recorded at least one finding and has every finding overruled. A gate review is a Codex review of the whole tree. It stands while it passes and no usable correction follows it on the session's line; a logged change, an overrule or a later review does not unseat it, and a back-up past it does. `session close --finished` is refused with `GateReviewOwed` until a gate review stands, judged from the log before any observation. While the session awaits close with no gate standing, `review` runs as the gate review on the current tree, so a change logged after the passing review does not strand it. While a gate stands, `review` is refused with `NoReviewOwed` unless it re-reviews after an overrule. `session close --finished --attest --without-gate --note <text>` closes with no gate standing and records `GateWaived` with the note; it is refused with `NoGateOwed` while a gate stands.
 
 ## One launch attempt
 
-Before every step, the process that holds the project's lock runs the launch-attempt procedure. The numbers in the notes follow the design's list under "Launch attempt". A refusal or a created hold stops the attempt and consumes or expires the armed waiver, if any.
+Before every step, the process that holds the project's lock runs the launch-attempt procedure. The numbers in the notes follow the design's list under "Launch attempt". A refusal or a created hold stops the attempt and consumes or expires the armed waiver, if any. A snapshot that fails the raw checks (`SnapshotRefused`) and a tree other than the reviewed one (`TreeChanged`) are such refusals. `Drift` is not: it keeps the armed waiver, so the owner can log or undo the edit and launch with it. Neither are `review`'s departure refusals, which keep it too, since the command line was wrong and the launch never started.
 
 ```mermaid
 sequenceDiagram

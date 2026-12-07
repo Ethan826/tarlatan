@@ -121,13 +121,14 @@ decoder. Two rules in `eslint.rules.js` enforce this, with their lists in
 `eslint.rules.vocabularies.js`: `Schema.Literals` and
 `Schema.Literal` in `src/` may not take inline literals, and no name in
 `closedNames` may appear as a string literal outside the modules in
-`canonicalModules`. The list has 48 names from eleven constants in six
+`canonicalModules`. The list has 50 names from twelve constants in seven
 modules: `Clients` and `Roles` (`src/domain/clients.ts`, `roles.ts`),
 `WorktreeConditions` (`src/domain/worktree.ts`), `TreeEntryTypes`,
 `FileKinds`, `AttributeSources` and `AttributeRefusalReasons`
 (`src/domain/attributes.ts`), `CloseKinds` and `Attestations`
-(`src/domain/session.ts`), and `TestOutcomes` and `TestRefusalReasons`
-(`src/domain/test-runs.ts`). A new vocabulary adds its names to
+(`src/domain/session.ts`), `TestOutcomes` and `TestRefusalReasons`
+(`src/domain/test-runs.ts`), and `ReviewScopes`
+(`src/domain/review-scope.ts`). A new vocabulary adds its names to
 `closedNames` and its module to `canonicalModules`. It also adds one line
 per name to `lint-fixtures/src/features/bare-names.ts`, where
 `test/lint/fixtures.test.ts` checks each name on its own line. A value

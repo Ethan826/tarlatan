@@ -493,5 +493,31 @@
     ],
     "patchFile": "/state/s-1.op-7.change.patch",
     "patchDigest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+  },
+  {
+    "_tag": "ClientChosen",
+    "sessionId": "s-1",
+    "opId": "op-8",
+    "scheduled": {
+      "client": "codex",
+      "scope": "whole"
+    },
+    "chosen": {
+      "client": "claude",
+      "scope": "since-last"
+    },
+    "reason": "Codex is near its window's end"
+  },
+  {
+    "_tag": "ReviewScoped",
+    "sessionId": "s-1",
+    "opId": "op-8",
+    "scope": "since-last",
+    "sinceTree": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  {
+    "_tag": "GateWaived",
+    "sessionId": "s-1",
+    "note": "Codex is out of quota"
   }
 ]

@@ -32,6 +32,14 @@ import {
   Drift,
   NothingChanged,
 } from "./command-refusals-drift.ts"
+import {
+  DepartureNeedsReason,
+  GateReviewOwed,
+  NoDeparture,
+  NoGateOwed,
+  NoReviewedTree,
+  NoReviewOwed,
+} from "./command-refusals-gate.ts"
 
 /** The command needs the project's lock, and the caller does not hold it. */
 export class LockNotHeld extends Schema.TaggedClass<LockNotHeld>()(
@@ -126,6 +134,27 @@ export class WorktreeCheckFailed extends worktreeCheckFailedClass(
   {},
 ) {}
 
+/**
+ * The reasons of restore and the current tree (dogfood-8b to dogfood-22)
+ * and of the schedule and the gate (dogfood-23), last of the union's
+ * members.
+ */
+const laterRefusals = [
+  RestoreHeld,
+  NoKeptStart,
+  NotABackUpTarget,
+  NoKeptTree,
+  Drift,
+  CurrentTreeUnknown,
+  NothingChanged,
+  DepartureNeedsReason,
+  NoDeparture,
+  NoReviewedTree,
+  NoReviewOwed,
+  GateReviewOwed,
+  NoGateOwed,
+] as const
+
 /** Schema for any reason a command is refused. */
 export const Refusal = Schema.Union([
   LockNotHeld,
@@ -149,13 +178,7 @@ export const Refusal = Schema.Union([
   FindingNotRecorded,
   FindingOverruledAlready,
   ReviewNotAwaited,
-  RestoreHeld,
-  NoKeptStart,
-  NotABackUpTarget,
-  NoKeptTree,
-  Drift,
-  CurrentTreeUnknown,
-  NothingChanged,
+  ...laterRefusals,
 ])
 
 /**

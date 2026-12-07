@@ -42,6 +42,7 @@ import {
   StepEndedByOwner,
 } from "./session-events.ts"
 import { ChangeRecorded } from "./change-events.ts"
+import { ClientChosen, GateWaived, ReviewScoped } from "./client-events.ts"
 import { LauncherRecorded } from "./launcher.ts"
 import { StepCostRecorded } from "./step-cost.ts"
 import { CommitRecorded, Finished, Intended, Launched } from "./step-events.ts"
@@ -155,7 +156,13 @@ const coordinatorEvents = [StepCostRecorded, LauncherRecorded] as const
 const sessionRecordEvents = [ChangeRecorded] as const
 
 /**
- * Any project log event: the members of the six groups above, in the
+ * Client selection's events (v0.3.0, dogfood-23): a departure from the
+ * schedule, a review's scope and a waived gate.
+ */
+const clientSelectionEvents = [ClientChosen, ReviewScoped, GateWaived] as const
+
+/**
+ * Any project log event: the members of the seven groups above, in the
  * order the log's format grew.
  */
 export const ProjectEvent = Schema.Union([
@@ -165,6 +172,7 @@ export const ProjectEvent = Schema.Union([
   ...taskEvents,
   ...coordinatorEvents,
   ...sessionRecordEvents,
+  ...clientSelectionEvents,
 ])
 /** Any project log event; see {@link ProjectEvent}. */
 export type ProjectEvent = typeof ProjectEvent.Type

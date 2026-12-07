@@ -53,6 +53,14 @@ export {
   CurrentTreeUnknown,
   NothingChanged,
 } from "./command-refusals-drift.ts"
+export {
+  DepartureNeedsReason,
+  GateReviewOwed,
+  NoDeparture,
+  NoGateOwed,
+  NoReviewedTree,
+  NoReviewOwed,
+} from "./command-refusals-gate.ts"
 
 /**
  * The command may run. `waiverStep` is true when a quota hold of the

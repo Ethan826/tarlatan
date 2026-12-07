@@ -118,13 +118,15 @@ export const knownLedgerVersion = 1
 /**
  * The project log's format version this release reads and writes: 5, the
  * format of the shared session record (`ChangeRecorded` and a
- * `SnapshotKept` at `KeptAtChange`, dogfood-22 owner ruling 1), which no
+ * `SnapshotKept` at `KeptAtChange`, dogfood-22 owner ruling 1) and, since
+ * dogfood-23, of `ClientChosen`, `ReviewScoped` and `GateWaived`, which no
  * earlier build decodes; 4 was the coordinator's events'
  * (`StepCostRecorded`, dogfood-20; `LauncherRecorded`, dogfood-21) and 3
  * the task review's (dogfood-17). A log at 1 to 4 is read as it is; an
- * append raises it to
- * the highest format its batch needs, in that append's transaction, and
- * only when that format is at least 2 and above the log's (see
+ * append raises it to the highest format its batch needs, in that
+ * append's transaction, and only when that format is at least 2 and above
+ * the log's, so the first review this release launches raises a log below
+ * 5 to 5, since its batch I holds `ReviewScoped` (see
  * {@link domain/log-format!formatNeeded} and {@link
  * domain/log-format!raisedLogVersion}).
  */

@@ -2,7 +2,12 @@
 // their prerequisites"): whether a session is open, and which handoff,
 // if any, the last attempt awaits, overrules included (v0.2.0).
 import { Match, Option, Schema } from "effect"
-import { ChangesRequested, Success } from "../domain/outcomes.ts"
+import type { OpId } from "../domain/ids.ts"
+import {
+  ChangesRequested,
+  type StepOutcome,
+  Success,
+} from "../domain/outcomes.ts"
 import { Roles } from "../domain/roles.ts"
 import {
   AwaitingHandoff,
@@ -65,18 +70,43 @@ export const awaitsCorrection = (state: SessionState): boolean =>
   Schema.is(ChangesRequested)(state.outcome)
 
 /**
- * A usable review awaits the close (`close --finished`): one with no
- * changes requested, or one that asked for changes, recorded at least one
- * finding and has every recorded finding overruled (v0.2.0 design,
- * "Closing after overrules"; owner ruling 1, 2026-11-25). An unusable
- * review never does.
+ * Whether review `attempt` of `session` passes (client selection design,
+ * "The policy"; dogfood-23 owner ruling 2): it finished usable, and
+ * either succeeded or asked for changes, recorded at least one finding
+ * and has every recorded finding overruled. The one predicate
+ * {@link awaitsClose} judges the awaited review with, never restated. An
+ * attempt of another role, or one with no `Finished`, does not pass.
+ */
+export const reviewPasses = (
+  session: OpenSession,
+  attempt: SessionAttempt,
+): boolean =>
+  attempt.intent.step.role === Roles.Reviewer &&
+  Option.exists(attempt.finished, (finish) =>
+    passes(session, attempt.intent.opId, finish.outcome),
+  )
+
+/**
+ * A usable review awaits the close (`close --finished`): the awaited
+ * review passes (see {@link reviewPasses}; v0.2.0 design, "Closing after
+ * overrules"; owner ruling 1, 2026-11-25). An unusable review never does.
  */
 export const awaitsClose = (state: SessionState): boolean =>
   Schema.is(AwaitingHandoff)(state) &&
   state.role === Roles.Reviewer &&
-  (Schema.is(Success)(state.outcome) ||
-    (Schema.is(ChangesRequested)(state.outcome) &&
-      everyFindingOverruled(state.session, state.opId)))
+  passes(state.session, state.opId, state.outcome)
+
+/**
+ * The session awaits close and no gate review stands, so the gate review
+ * is owed (client selection design, "When `review` may run"; dogfood-23
+ * owner ruling 6): `review` runs on the current tree, and `close
+ * --finished` is refused unless the owner waives the gate.
+ */
+export const gateOwed = (state: SessionState): boolean =>
+  awaitsClose(state) &&
+  Option.exists(openSessionOf(state), (session) =>
+    Option.isNone(session.standingGate),
+  )
 
 /**
  * A review that asked for changes awaits its handoff and not every one
@@ -101,9 +131,25 @@ export const awaitsReReview = (state: SessionState): boolean =>
   someFindingOverruled(state.session, state.opId)
 
 /**
- * `review` runs after a usable implement or correct, or again after a
+ * `review` runs after a usable implement or correct, again after a
  * review that asked for changes once one of its findings is overruled
- * (v0.2.0 design, "Closing after overrules").
+ * (v0.2.0 design, "Closing after overrules"), and as the gate review
+ * while the gate is owed ({@link gateOwed}; dogfood-23 owner ruling 6).
  */
 export const reviewable = (state: SessionState): boolean =>
-  awaitsReview(state) || awaitsReReview(state)
+  awaitsReview(state) || awaitsReReview(state) || gateOwed(state)
+
+/**
+ * The verdict of a review's outcome: it succeeded, or it asked for
+ * changes and every one of its recorded findings, at least one, is
+ * overruled. Success and a request for changes are a review's usable
+ * outcomes, so an outcome that passes is usable.
+ */
+const passes = (
+  session: OpenSession,
+  reviewOpId: OpId,
+  outcome: StepOutcome,
+): boolean =>
+  Schema.is(Success)(outcome) ||
+  (Schema.is(ChangesRequested)(outcome) &&
+    everyFindingOverruled(session, reviewOpId))

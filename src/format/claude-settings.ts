@@ -27,10 +27,19 @@
 // `claudeEditingArgv`). The template adds `disableClaudeAiConnectors` as a
 // second guard against claude.ai connectors: the 2.1.328 client honors it when
 // any loaded source, `--settings` included, sets it, and then skips fetching
-// the connectors.
+// the connectors. Since dogfood-23 it also denies the client's outward tools
+// (`outwardTools`), as the review profile does (claude-review-settings.ts).
 import { Array as Arr, Formatter, Option, Result, Schema } from "effect"
 import type { RecordedGitIdentity } from "../domain/session.ts"
 import { checkCommandsRefusal } from "./check-command.ts"
+import {
+  bareAndWithArguments,
+  deniedCommands,
+  exactRule,
+  protectedNames,
+  protectedRuleIn,
+  topLevelPathIn,
+} from "./claude-settings-rules.ts"
 
 /**
  * A path the template will not bind (the worktree's, its git directory
@@ -70,22 +79,34 @@ const jsonIndent = 2
 const plainAbsolutePath = /^(?:\/[A-Za-z0-9._+-]+)+$/
 
 /**
- * The names the profile protects from writes anywhere in the worktree (design
- * "Protected paths").
+ * The pinned client's tools that act outside the worktree or the session,
+ * which slice 0's probe found in its tool list
+ * (research/live/claude-reviewer-probe-2026-12-06.md): subagents, schedules,
+ * worktrees, messages, notifications, remote triggers, skills and
+ * workflows. Both profiles, and the profile with test commands that
+ * extends the editing one, deny each by its bare name (owner, 2026-12-06;
+ * dogfood-23 owner ruling 9).
  */
-const protectedNames = [
-  "CLAUDE.md",
-  "CLAUDE.local.md",
-  "AGENTS.md",
-  ".claude",
-  ".codex",
-  ".mcp.json",
-  ".gitattributes",
-  ".gitmodules",
+export const outwardTools = [
+  "Task",
+  "CronCreate",
+  "CronDelete",
+  "CronList",
+  "DesignSync",
+  "EnterWorktree",
+  "ExitWorktree",
+  "ListAgents",
+  "McpTaskCheck",
+  "Monitor",
+  "PushNotification",
+  "RemoteTrigger",
+  "ReportFindings",
+  "ScheduleWakeup",
+  "SendMessage",
+  "Skill",
+  "TaskStop",
+  "Workflow",
 ] as const
-
-/** Commands the profile denies, each in its bare and its `<command> *` form. */
-const deniedCommands = ["git commit", "git push", "git config", "curl"] as const
 
 /** Read-only git commands the profile allows, bare and with arguments. */
 const allowedCommands = ["git status", "git diff"] as const
@@ -105,22 +126,26 @@ export const claudeEditingSettings = (
   identity: RecordedGitIdentity,
   checkCommands: ReadonlyArray<string>,
 ): Result.Result<string, ProfilePathUnsafe | CheckCommandRefused> =>
-  Option.match(
-    Arr.findFirst(
-      [identity.path, identity.gitDir, identity.commonDir],
-      isUnsafe,
-    ),
-    {
-      onNone: () =>
-        Option.match(checkCommandsRefusal(checkCommands), {
-          onNone: () =>
-            Result.succeed(settingsText(profileFor(identity, checkCommands))),
-          onSome: ({ command }) =>
-            Result.fail(new CheckCommandRefused({ command })),
-        }),
-      onSome: (path) => Result.fail(new ProfilePathUnsafe({ path })),
-    },
-  )
+  Option.match(unsafePathOf(identity), {
+    onNone: () =>
+      Option.match(checkCommandsRefusal(checkCommands), {
+        onNone: () =>
+          Result.succeed(settingsText(profileFor(identity, checkCommands))),
+        onSome: ({ command }) =>
+          Result.fail(new CheckCommandRefused({ command })),
+      }),
+    onSome: (path) => Result.fail(new ProfilePathUnsafe({ path })),
+  })
+
+/**
+ * The first of the worktree path, its git directory and the common git
+ * directory that a profile will not bind, as {@link ProfilePathUnsafe};
+ * none when all three are plain absolute paths.
+ */
+export const unsafePathOf = (
+  identity: RecordedGitIdentity,
+): Option.Option<string> =>
+  Arr.findFirst([identity.path, identity.gitDir, identity.commonDir], isUnsafe)
 
 /**
  * The settings file's text for a profile value: JSON indented by two spaces,
@@ -150,43 +175,12 @@ export const profileFor = (
 })
 
 /**
- * Whether the template refuses to bind `path`; see {@link ProfilePathUnsafe}.
- */
-const isUnsafe = (path: string): boolean => !plainAbsolutePath.test(path)
-
-/**
- * The profile's permissions for a worktree: read and edit inside it, the
- * allowed commands and each check command as one exact rule, and the
- * denials of its git directory, the protected names and the denied commands.
- */
-const permissionsFor = (
-  worktree: string,
-  checkCommands: ReadonlyArray<string>,
-) => ({
-  defaultMode: "dontAsk",
-  disableBypassPermissionsMode: "disable",
-  allow: [
-    `Read(/${worktree}/**)`,
-    `Edit(/${worktree}/**)`,
-    ...Arr.flatMap(allowedCommands, bareAndWithArguments),
-    ...Arr.map(checkCommands, exactRule),
-  ],
-  deny: [
-    `Edit(/${worktree}/.git)`,
-    ...Arr.map(protectedNames, protectedRuleIn(worktree)),
-    ...Arr.flatMap(deniedCommands, bareAndWithArguments),
-    "WebFetch",
-    "WebSearch",
-  ],
-})
-
-/**
  * The profile's sandbox: on, with no way out, no network, and writes denied
  * to the worktree's git directory, its protected names, the common git
  * directory and the worktree's own git directory (owner ruling of
- * 2026-11-23, dogfood-3a).
+ * 2026-11-23, dogfood-3a). The review profile denies the worktree too.
  */
-const sandboxFor = ({
+export const sandboxFor = ({
   path: worktree,
   gitDir,
   commonDir,
@@ -207,34 +201,34 @@ const sandboxFor = ({
 })
 
 /**
- * The deny rule for a protected name at any depth: a directory's contents, or
- * the file itself.
+ * Whether the template refuses to bind `path`; see {@link ProfilePathUnsafe}.
  */
-const protectedRuleIn = (worktree: string) => (name: string) =>
-  isProtectedDirectory(name)
-    ? `Edit(/${worktree}/**/${name}/**)`
-    : `Edit(/${worktree}/**/${name})`
+const isUnsafe = (path: string): boolean => !plainAbsolutePath.test(path)
 
 /**
- * A protected name's path at the worktree's top level, for the sandbox's write
- * denials.
+ * The profile's permissions for a worktree: read and edit inside it, the
+ * allowed commands and each check command as one exact rule, and the
+ * denials of its git directory, the protected names, the denied commands,
+ * the web tools and the outward tools.
  */
-const topLevelPathIn = (worktree: string) => (name: string) =>
-  `${worktree}/${name}`
-
-/** The protected names that are directories, whose contents the rule covers. */
-const isProtectedDirectory = (name: string) =>
-  name === ".claude" || name === ".codex"
-
-/**
- * A check command's one Bash rule, exactly as written: no `<command> *` form.
- */
-const exactRule = (command: string) => `Bash(${command})`
-
-/**
- * A command's two Bash rules: the bare command and the command with arguments.
- */
-const bareAndWithArguments = (command: string) => [
-  `Bash(${command})`,
-  `Bash(${command} *)`,
-]
+const permissionsFor = (
+  worktree: string,
+  checkCommands: ReadonlyArray<string>,
+) => ({
+  defaultMode: "dontAsk",
+  disableBypassPermissionsMode: "disable",
+  allow: [
+    `Read(/${worktree}/**)`,
+    `Edit(/${worktree}/**)`,
+    ...Arr.flatMap(allowedCommands, bareAndWithArguments),
+    ...Arr.map(checkCommands, exactRule),
+  ],
+  deny: [
+    `Edit(/${worktree}/.git)`,
+    ...Arr.map(protectedNames, protectedRuleIn(worktree)),
+    ...Arr.flatMap(deniedCommands, bareAndWithArguments),
+    "WebFetch",
+    "WebSearch",
+    ...outwardTools,
+  ],
+})

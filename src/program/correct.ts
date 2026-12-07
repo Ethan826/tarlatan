@@ -44,6 +44,7 @@ import { runAttempt } from "./attempt.ts"
 import {
   type LaunchPlan,
   noFinishedExtras,
+  noIntentEvents,
   nothingAfterExit,
   type PrepareInput,
 } from "./launch-plan.ts"
@@ -189,6 +190,7 @@ const prepared = (
       brief,
       round: input.session.corrections + 1,
       consent: consentOf(input.session, inputs),
+      intentEvents: noIntentEvents,
       admitted: launch.admitted,
     }
   })

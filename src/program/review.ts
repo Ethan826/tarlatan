@@ -1,76 +1,82 @@
-// `review [--waive] --attest` (plan "Slice A2"): Codex reviews the
-// attested candidate after a usable implement or correct. The launch
-// protocol is attempt.ts; this file is the reviewer's plan. Its rules
-// are checked with the snapshot awaited before anything is staged
-// (dogfood-22 owner ruling 6); then the attribute check runs again and the
-// snapshot is taken and checked, and it must equal the session's current
-// tree (drift). Batch I is [`SnapshotTaken`, `HandoffApproved`,
-// `Intended`, `BriefRecorded`, `SnapshotKept(KeptAtStart)`], the start
-// tree being that snapshot (dogfood-8). A review may also run again after a
-// review that asked for changes once one of its findings is overruled (v0.2.0
-// design, "Closing after overrules"): the snapshot must equal the reviewed
-// tree, as for `correct`, and batch I
-// is [`SnapshotTaken`, `ReviewChecked`, `HandoffApproved`, `Intended`, ...].
-// The
-// brief holds the recorded task, the session's owner rulings, the tree,
+// `review [--client <client>] [--scope <scope>] [--reason <text>] [--waive]
+// --attest` (plan "Slice A2"; client selection design, "Launch" and "The
+// Claude reviewer"; dogfood-23 owner rulings 4 to 11): the chosen client
+// reviews the attested candidate after a usable implement or correct, again
+// after an overrule, or as the gate review owed after a passing review. The
+// launch protocol is attempt.ts; this file is the reviewer's plan. The flags
+// choose the client and scope, each the legacy schedule's (Codex, whole)
+// when not given; a departure from it needs `--reason` and a reason needs a
+// departure, and `since-last` needs a usable review on the line, each
+// judged from the log and the flags before anything is staged (the rules'
+// departure refusals, which keep an armed waiver). Its rules are checked
+// with the snapshot awaited before anything is staged (dogfood-22 owner
+// ruling 6); then the attribute check runs again and the snapshot is taken
+// and checked, and it must equal the session's current tree (drift). After
+// an edit, and for the gate review owed after a passing review even when an
+// overrule also allows a re-review, batch I is [`ClientChosen` (a departure
+// only), `SnapshotTaken`, `HandoffApproved`, `Intended`, `ReviewScoped`,
+// `LauncherRecorded`, `BriefRecorded`, `SnapshotKept(KeptAtStart)`], the
+// start tree being that snapshot (dogfood-8). A review run again after a
+// review that asked for changes once one of its findings is overruled
+// (v0.2.0 design, "Closing after overrules"), with a gate standing or not
+// yet owed, needs the snapshot to equal the reviewed tree, as for `correct`,
+// and batch I holds `ReviewChecked` after `SnapshotTaken`.
+// The brief holds the recorded task, the session's owner rulings, the tree,
 // the base revision, the changed paths from `git diff-tree` through the
-// pinned runner, the last implementer's or corrector's recorded handoff
+// pinned runner, for `since-last` the section "Since the last review"
+// (review-since.ts), the last implementer's or corrector's recorded handoff
 // and the coverage statement, and, when that attempt's kept launch file
 // exists, the sentence that every test claim in its handoff is unverified
-// (dogfood-11 ruling 10). Codex's final message is the handoff; its findings
-// block decides the outcome, and when it decodes it is published as the
-// session's findings draft for the owner to edit. A usable review also
+// (dogfood-11 ruling 10). The client's final message is the handoff; its
+// findings block decides the outcome, and when it decodes it is published as
+// the session's findings draft for the owner to edit. A usable review also
 // records its findings in the log: batch F holds `FindingsRecorded` after
-// `ReportRecorded`, then the review's rollout event (review-rollout.ts),
-// and then, as for every role, the end tree it found,
-// `SnapshotKept(KeptAtEnd)`, when its fresh snapshot was kept.
-// The reviewer runs in a controlled environment (dogfood-9): before the
-// rules, the configured Codex pin must be the verified one; once the
-// rules have allowed the review and before admission, the reviewer's
-// Codex home is prepared and it and its own login must pass
-// (codex-home.ts), so a refused command never makes the home; the
-// argv pins the model and effort and leaves out user configuration
-// (profiles.ts); its environment drops `CODEX_*` and `OPENAI_*` and
-// points `HOME` and `CODEX_HOME` into that home.
-import { type Cause, Effect, Option, Result } from "effect"
+// `ReportRecorded`, then, for Codex, the review's rollout event
+// (review-rollout.ts), and then, as for every role, the end tree it found,
+// `SnapshotKept(KeptAtEnd)`, when its fresh snapshot was kept. What differs
+// by client (the pin check, the home or settings, the argv, the
+// environment, the handoff and the decoding) is review-clients.ts.
+import { type Cause, Effect, Option, Ref, Result } from "effect"
 import { FindingsRecorded } from "../domain/events.ts"
 import { type ProjectEvent } from "../domain/project-event.ts"
-import type {
-  CodexHomeRefused,
-  CodexLoginMissing,
-} from "../domain/codex-home.ts"
-import { type CodexPinUnverified, codexReviewArgv } from "../domain/profiles.ts"
-import { defaultRoleClients, Roles } from "../domain/roles.ts"
-import { Review } from "../domain/session.ts"
-import type { SessionFold } from "../domain/session-state.ts"
+import { Roles } from "../domain/roles.ts"
+import type { OpId } from "../domain/ids.ts"
 import type { StdoutLine } from "../domain/process.ts"
-import { reviewerEnvironment } from "../features/client-environment.ts"
-import { requireVerifiedPin } from "../features/codex-home.ts"
+import { Review } from "../domain/session.ts"
+import type { OpenSession, SessionFold } from "../domain/session-state.ts"
+import { reviewChoiceOf } from "../features/command-rules-gate.ts"
 import { usable } from "../features/step-outcome.ts"
 import { runAttempt } from "./attempt.ts"
-import { type FinishedInput, type LaunchPlan } from "./launch-plan.ts"
-import type { AttemptFiles } from "./attempt-files.ts"
-import type { StateFileFailed } from "../runtime/state-file-failure.ts"
-import { codexDecoded } from "./client-output.ts"
-import { codexHomePaths } from "./codex-home.ts"
-import { rolloutEvents } from "./review-rollout.ts"
+import {
+  type FinishedInput,
+  type LaunchPlan,
+  type PrepareInput,
+} from "./launch-plan.ts"
 import { withBriefsIntact } from "./brief-files.ts"
 import { handoffFacts, takeSnapshot } from "./handoff-facts.ts"
 import type { SessionContext } from "./session-context.ts"
 import type { HandoffGitFailure } from "./session-git.ts"
 import {
-  ChangedPathsUnread,
+  type ChangedPathsUnread,
   type FileNotUtf8,
   type RecordedFileChanged,
   type TaskFileChanged,
 } from "./session-errors.ts"
 import { publishDraft, findingsOfMessage } from "./review-findings.ts"
-import { prepared } from "./review-prepared.ts"
+import { prepared, type ReviewLaunch } from "./review-prepared.ts"
+import { type CheckedCopy, sinceLastCopyChecked } from "./review-since-copy.ts"
+import type { ReviewScope } from "../domain/review-scope.ts"
+import {
+  type Reviewer,
+  reviewerFor,
+  type ReviewerFailure,
+} from "./review-clients.ts"
 
 /** The owner's options for `review`. */
 export interface ReviewOptions {
   /**
-   * `--waive`: the owner consents to waive a Codex quota hold for this launch.
+   * `--waive`: the owner consents to waive a quota hold of the chosen
+   * client for this launch.
    */
   readonly waive: boolean
   /**
@@ -78,6 +84,11 @@ export interface ReviewOptions {
    * P12).
    */
   readonly attest: boolean
+  /**
+   * The command with `--client`, `--scope` and `--reason` as given; a
+   * review with none of them when absent.
+   */
+  readonly command?: Review
 }
 
 /** Why a review stopped in its own steps, before or around the launch. */
@@ -87,82 +98,125 @@ export type ReviewFailure =
   | RecordedFileChanged
   | FileNotUtf8
   | ChangedPathsUnread
-  | StateFileFailed
-  | CodexPinUnverified
-  | CodexHomeRefused
-  | CodexLoginMissing
+  | ReviewerFailure
   | Cause.NoSuchElementError
 
-/** Runs `review` (see attempt.ts for the protocol and its failures). */
+/**
+ * Runs `review` (see attempt.ts for the protocol and its failures). The
+ * cell carries a `since-last` review's findings copy from the observe step,
+ * which reads and verifies it before the snapshot, to the brief, so the copy
+ * is read once (correction 2, finding F2).
+ */
 export const review = (context: SessionContext, options: ReviewOptions) =>
-  runAttempt(context, reviewPlan(context, options))
+  Effect.flatMap(Ref.make(Option.none<CheckedCopy>()), (checkedCopy) =>
+    runAttempt(context, reviewPlan(context, options, checkedCopy)),
+  )
 
-/** The reviewer's launch plan. */
+/** The reviewer's launch plan for the client the flags choose. */
 const reviewPlan = (
   context: SessionContext,
   options: ReviewOptions,
-): LaunchPlan<ReviewFailure> => ({
-  command: new Review(),
-  role: Roles.Reviewer,
-  provider: defaultRoleClients[Roles.Reviewer],
-  waive: options.waive,
-  attest: options.attest,
-  observe: observedBefore(context, options),
-  snapshot: (session) => takeSnapshot(context, session),
-  prepare: (input) =>
-    Effect.andThen(
-      context.capabilities.prepareCodexHome,
-      prepared(context, input),
-    ),
-  argv: (brief, files) =>
-    codexReviewArgv({ brief, lastMessageFile: files.lastMessage }),
-  environment: (parent) =>
-    reviewerEnvironment(parent, codexHomePaths(context.settings.stateDir)),
-  handoff: (files) => lastMessage(context, files),
-  decode: decodedReview,
-  afterHandoff: (session, opId, handoff) =>
+  checkedCopy: Ref.Ref<Option.Option<CheckedCopy>>,
+): LaunchPlan<ReviewFailure> => {
+  const command = Option.getOrElse(
+    Option.fromNullishOr(options.command),
+    () => new Review(),
+  )
+  const choice = reviewChoiceOf(command)
+  const reviewer = reviewerFor(context, choice.chosen.client)
+  const launch = { command, choice, searchWithRg: reviewer.searchWithRg }
+  const scope = choice.chosen.scope
+  return {
+    command,
+    role: Roles.Reviewer,
+    provider: choice.chosen.client,
+    waive: options.waive,
+    attest: options.attest,
+    observe: observedBefore(context, options, reviewer, { scope, checkedCopy }),
+    snapshot: (session) => takeSnapshot(context, session),
+    prepare: (input) =>
+      Effect.andThen(
+        reviewer.prepare(input.session),
+        preparedWithCopy(context, input, launch, checkedCopy),
+      ),
+    ...clientRun(context, reviewer),
+  }
+}
+
+/**
+ * The review's preparation with the findings copy the observe step left
+ * in `checkedCopy`.
+ */
+const preparedWithCopy = (
+  context: SessionContext,
+  input: PrepareInput,
+  launch: Omit<ReviewLaunch, "checkedCopy">,
+  checkedCopy: Ref.Ref<Option.Option<CheckedCopy>>,
+) =>
+  Effect.flatMap(Ref.get(checkedCopy), (copy) =>
+    prepared(context, input, { ...launch, checkedCopy: copy }),
+  )
+
+/**
+ * A review's scope and the cell its observe step leaves the verified
+ * findings copy in.
+ */
+interface ScopedObservation {
+  readonly scope: ReviewScope
+  readonly checkedCopy: Ref.Ref<Option.Option<CheckedCopy>>
+}
+
+/**
+ * The plan's client run and output: the reviewer's argv, environment,
+ * handoff and stream, the findings block of its final message, the draft
+ * and `FindingsRecorded`, then the reviewer's events after the exit.
+ */
+const clientRun = (context: SessionContext, reviewer: Reviewer) => ({
+  argv: reviewer.argv,
+  environment: reviewer.environment,
+  handoff: reviewer.handoff,
+  decode: (
+    lines: ReadonlyArray<StdoutLine>,
+    handoff: Option.Option<string>,
+  ) => ({
+    client: reviewer.decoded(lines),
+    findings: findingsOfMessage(handoff),
+  }),
+  afterHandoff: (session: OpenSession, opId: OpId, handoff: string) =>
     publishDraft(context, session, opId, handoff),
   finishedExtras: findingsRecorded,
-  afterExit: (input) => rolloutEvents(context, input),
+  afterExit: reviewer.afterExit,
 })
 
 /**
- * What a review observes before the rules: the pin is verified, the briefs
- * on record are intact, and the handoff's facts are read with the snapshot
- * awaited (dogfood-22 owner ruling 6).
+ * What a review observes before the rules: the client's pin check (Codex's
+ * verified pin), for `since-last` the findings copy the last correction
+ * received, read and verified before the snapshot (dogfood-23 owner ruling
+ * 18) and left in the cell for the brief, the briefs on record intact, and
+ * the handoff's facts read with the snapshot awaited (dogfood-22 owner
+ * ruling 6).
  */
 const observedBefore =
-  (context: SessionContext, options: ReviewOptions) => (fold: SessionFold) =>
+  (
+    context: SessionContext,
+    options: ReviewOptions,
+    reviewer: Reviewer,
+    observation: ScopedObservation,
+  ) =>
+  (fold: SessionFold, events: ReadonlyArray<ProjectEvent>) =>
     Effect.andThen(
-      pinVerified(context),
+      Effect.andThen(
+        reviewer.verified,
+        Effect.flatMap(
+          sinceLastCopyChecked(context, observation.scope, fold, events),
+          (copy) => Ref.set(observation.checkedCopy, copy),
+        ),
+      ),
       withBriefsIntact(
         context,
         fold.state,
       )(handoffFacts(context, fold.state, options.attest)),
     )
-
-/** What a review's exit decodes: the client's lines and the findings block. */
-const decodedReview = (
-  lines: ReadonlyArray<StdoutLine>,
-  handoff: Option.Option<string>,
-) => ({
-  client: codexDecoded(lines),
-  findings: findingsOfMessage(handoff),
-})
-
-/**
- * The configured Codex pin is the version the review profile was
- * verified on, else `CodexPinUnverified` (dogfood-9 owner ruling 1). A
- * pure check, so it runs before the rules and before anything is staged.
- * The reviewer's Codex home is prepared later, in the plan's `prepare`,
- * once the rules have allowed the review (finding F10).
- */
-const pinVerified = (context: SessionContext) =>
-  Effect.fromResult(
-    requireVerifiedPin(
-      context.settings.pins[defaultRoleClients[Roles.Reviewer]],
-    ),
-  )
 
 /**
  * Batch F's `FindingsRecorded` for a review (v0.2.0 design, "Commands and
@@ -170,7 +224,7 @@ const pinVerified = (context: SessionContext) =>
  * outcome is usable (`Success`, with an empty list, or
  * `ChangesRequested`) and the findings block decoded; nothing otherwise,
  * so a crashed or unclassified review records none even when its final
- * message holds a valid block.
+ * message holds a valid block. The same for either client.
  */
 const findingsRecorded = (input: FinishedInput): ReadonlyArray<ProjectEvent> =>
   usable(Roles.Reviewer, input.outcome)
@@ -186,14 +240,3 @@ const findingsRecorded = (input: FinishedInput): ReadonlyArray<ProjectEvent> =>
         ),
       )
     : []
-
-/**
- * Codex's final message, from the file it was told to write; empty only
- * when no file is there (review item M02). A file present but unreadable
- * fails the command before batch F.
- */
-const lastMessage = (context: SessionContext, files: AttemptFiles) =>
-  Effect.map(
-    context.capabilities.stateFiles.readIfPresent(files.lastMessage),
-    Option.getOrElse(() => new Uint8Array()),
-  )

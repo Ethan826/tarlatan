@@ -179,7 +179,13 @@ describe("--follow on a command that launches nothing", () => {
 describe("usage", () => {
   it("names --follow for each of the four launches", () => {
     expect(usage).toContain("implement [--waive] [--follow]")
-    expect(usage).toContain("review [--waive] --attest [--follow]")
+    expect(usage).toContain(
+      "review [--client claude|codex] [--scope whole|since-last] " +
+        "[--reason <text>] [--waive] --attest [--follow]",
+    )
+    expect(usage).toContain(
+      "session close --finished --attest [--without-gate] [--note <text>]",
+    )
     expect(usage).toContain(
       "correct --findings <file> [--waive] --attest [--follow]",
     )

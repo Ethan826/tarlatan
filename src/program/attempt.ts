@@ -4,11 +4,13 @@
 // and files are published before the record that names them:
 //
 // 1. Take the lock, read the log, fold, refuse what the log alone refuses
-//    (a held restore, a current tree never kept; before the ledger or any
-//    reading can fail first; dogfood-8b owner finding F1, dogfood-22
-//    owner ruling 6), settle, and check every prerequisite with the
-//    snapshot awaited. A refusal here stops the command before git
-//    stages anything.
+//    (a held restore, a current tree never kept, `review`'s departures;
+//    dogfood-8b F1, dogfood-22 ruling 6, dogfood-23 ruling 21), settle,
+//    observe the plan's facts from the fold and the log (a scoped review
+//    verifies its findings copy, which its brief then takes without reading
+//    it again; dogfood-23 ruling 18), and check every
+//    prerequisite with the snapshot awaited. A refusal or failure here
+//    stops the command before git stages anything.
 // 2. Only then the plan's snapshot step: the attribute-source check
 //    again and the snapshot (every launch). The prerequisites are
 //    checked again with the real snapshot, drift included.
@@ -20,12 +22,13 @@
 // 4. The brief's exact bytes are published (review item B14), then the
 //    start tree is kept by ref (snapshot-keeper.ts; dogfood-8): the
 //    step-2 snapshot. Then one UTC process listing for the launcher record
-//    (dogfood-21). Batch I: the plan's consent events, `Intended`,
-//    `LauncherRecorded`, the
-//    `BriefRecorded` naming the brief, `SnapshotKept(KeptAtStart)`, then a
-//    `WaiverExpired` for every other armed waiver. A `PositionMoved`
-//    cancels the grant as a lost race. A refused attempt expires every
-//    armed waiver after its refusal (waiver-expiry.ts).
+//    (dogfood-21). Batch I: a review's `ClientChosen` on a departure, the
+//    consent events, `Intended`, a review's `ReviewScoped` (dogfood-23
+//    rulings 5 and 17), `LauncherRecorded`, the `BriefRecorded`, then
+//    `SnapshotKept(KeptAtStart)` and a `WaiverExpired` for every other
+//    armed waiver. A `PositionMoved` cancels the grant as a lost race. A
+//    refused attempt expires every armed waiver (waiver-expiry.ts) but on
+//    `Drift` or a departure refusal, which keep it (dogfood-23 ruling 21).
 // 5-7. Start the client, batch L, publish the files, keep the end tree
 //    when its snapshot succeeds, batch F (attempt-run.ts).
 // 8. Settle again, so the grant is charged at its estimate. Then the
@@ -218,7 +221,7 @@ const firstChecks = <E>(
   fold: SessionFold,
 ) =>
   Effect.gen(function* () {
-    const facts = yield* plan.observe(fold)
+    const facts = yield* plan.observe(fold, read.events)
     const holds = yield* holdsNow(context, read)
     const worktree = yield* worktreeReading(context, read.events)
     const checks: CommandChecks = {

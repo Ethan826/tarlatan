@@ -1,9 +1,11 @@
 // The parsers of the step launches: `implement`, `review` and `correct`,
 // each with `--follow` in any position (dogfood-19 owner ruling 2). They
 // stand apart from the session's other commands so each command module
-// stays short; `task review` takes `--follow` in cli-task-arguments.ts.
+// stays short; `task review` takes `--follow` in cli-task-arguments.ts, and
+// `review`'s flags are read in cli-review-arguments.ts.
 import { Array as Arr, Result } from "effect"
-import { RunCorrect, RunImplement, RunReview } from "./cli-commands.ts"
+import { RunCorrect, RunImplement } from "./cli-commands.ts"
+import { reviewOf } from "./cli-review-arguments.ts"
 import {
   type CommandParser,
   type Flags,
@@ -31,14 +33,7 @@ export const stepParsers: ReadonlyArray<CommandParser> = [
         implementOf,
       ),
   ],
-  [
-    ["review"],
-    (rest) =>
-      Result.map(
-        flagsOf(rest, { valued: [], switches: attestedSwitches }),
-        reviewOf,
-      ),
-  ],
+  [["review"], reviewOf],
   [
     ["correct"],
     (rest) =>
@@ -53,14 +48,6 @@ export const stepParsers: ReadonlyArray<CommandParser> = [
 const implementOf = (flags: Flags) =>
   new RunImplement({
     waive: Arr.contains(flags.switches, "--waive"),
-    follow: Arr.contains(flags.switches, followFlag),
-  })
-
-/** `review`: `--waive`, `--attest` and `--follow`, each optional. */
-const reviewOf = (flags: Flags) =>
-  new RunReview({
-    waive: Arr.contains(flags.switches, "--waive"),
-    attest: Arr.contains(flags.switches, "--attest"),
     follow: Arr.contains(flags.switches, followFlag),
   })
 

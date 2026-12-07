@@ -8,6 +8,7 @@ import { defaultRoleClients, Roles } from "../domain/roles.ts"
 import type { SessionCommand } from "../domain/session.ts"
 import type { SessionState } from "../domain/session-state.ts"
 import type { CommandChecks } from "../features/command-checks.ts"
+import { reviewChoiceOf } from "../features/command-rules-gate.ts"
 import { keptTargetOf } from "./back-up.ts"
 import { presumedChecks } from "./command-start.ts"
 import { keptStartOf } from "./retry.ts"
@@ -51,14 +52,18 @@ export const checksFor = (
 }
 
 /**
- * The client a command launches: the role's default client for a launch,
- * the reviewer's (Codex) for `task review` (dogfood-17 owner ruling 6),
- * Claude for the rest, as `ownerChecks` sets it.
+ * The client a command launches: the role's default client for
+ * `implement` and `correct`; for `review`, the client its flags choose,
+ * the schedule's when none is given (dogfood-23 owner ruling 12), so a
+ * Claude review is judged by Claude's pin and hold; the reviewer's (Codex)
+ * for `task review` (dogfood-17 owner ruling 6); Claude for the rest, as
+ * `ownerChecks` sets it.
  */
 const providerOf = (command: SessionCommand): Client =>
   Match.value(command).pipe(
     Match.tag("Implement", () => defaultRoleClients[Roles.Implementer]),
-    Match.tag("Review", "TaskReview", () => defaultRoleClients[Roles.Reviewer]),
+    Match.tag("Review", (review) => reviewChoiceOf(review).chosen.client),
+    Match.tag("TaskReview", () => defaultRoleClients[Roles.Reviewer]),
     Match.tag("Correct", () => defaultRoleClients[Roles.Corrector]),
     Match.orElse(() => Clients.Claude),
   )

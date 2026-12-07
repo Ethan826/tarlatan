@@ -51,7 +51,9 @@ import {
 } from "../domain/session-state.ts"
 import { allowed } from "./command-rules.ts"
 import { isOverruled, recordedFindings } from "./rulings.ts"
-import { awaitsCorrection } from "./session-phases.ts"
+import { awaitsCorrection, gateOwed } from "./session-phases.ts"
+import { legacyPolicy } from "../domain/client-policy.ts"
+import type { Client } from "../domain/clients.ts"
 import { usable } from "./step-outcome.ts"
 import {
   backUpCandidates,
@@ -147,6 +149,14 @@ export const judgedLines = (
           verdict: nextVerdict(candidate, state, checksOf(candidate)),
         }),
   )
+
+/**
+ * The gate client while the gate review is owed in `state` (dogfood-23
+ * owner ruling 12): the legacy map's gate client, so `next` names its
+ * `review` line the gate review; none otherwise.
+ */
+export const gateOwedBy = (state: SessionState): Option.Option<Client> =>
+  gateOwed(state) ? Option.some(legacyPolicy.gate) : Option.none()
 
 /**
  * The awaited review (owner ruling 4): the review whose correction

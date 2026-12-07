@@ -56,7 +56,7 @@ The reviewer runs in a controlled environment. Codex gets a pinned model (`gpt-6
 
 3. Run `review` again, with `--waive`, which the launch itself still needs under the current pacing policy.
 
-Do not run the command before step 1. The three directories would not exist, and Codex might create them with a mode other than 0700, which the home refuses. `review` refuses to run without the login, and when the configured Codex pin is not the version the review profile was verified on, `codex-cli 0.170.0`. `status` shows the home, the login, the pin check and each review's rollout.
+Do not run the command before step 1. The three directories would not exist, and Codex might create them with a mode other than 0700, which the home refuses. A Codex `review` refuses to run without the login, and when the configured Codex pin is not the version the review profile was verified on, `codex-cli 0.170.0`. A Claude review (`review --client claude`) needs neither: it checks only Claude's configured pin. `status` shows the home, the login, the pin check and each review's rollout.
 
 ### Test commands
 

@@ -11,6 +11,8 @@ import {
   StepRetried,
 } from "../../src/domain/events.ts"
 import { type ProjectEvent } from "../../src/domain/project-event.ts"
+import { Roles } from "../../src/domain/roles.ts"
+import { isUsable } from "./session-model-launch.ts"
 import { type Model, type ModelAction } from "./session-model-state.ts"
 import { launchVariants } from "./session-model-tree-launch.ts"
 import {
@@ -73,13 +75,35 @@ const requestOf = (
 const heldRequest = (model: Model) =>
   Option.map(model.held, (held) => held.request)
 
-/** What a completed restore covers: a request tree unlike the current one. */
-const restoreCovers = (
+/**
+ * Whether the line before the restore holds a usable review (dogfood-23
+ * owner ruling 13; correction finding F2): an attempt not withdrawn that
+ * reviewed and ended usable.
+ */
+const reviewedOnLine = (model: TreeModel) =>
+  Arr.some(
+    model.base.attempts,
+    (a) => a.role === Roles.Reviewer && !a.withdrawn && isUsable(a),
+  )
+
+/**
+ * What a completed restore covers: a request tree unlike the current one,
+ * both known (dogfood-22 review 5 F1), on a line that holds a usable
+ * review (dogfood-23 owner ruling 13); an unknown current tree, or a line
+ * with no usable review, covers nothing.
+ */
+export const restoreCovers = (
   model: TreeModel,
   answered: Option.Option<RetryRequested | BackUpRequested>,
 ): ReadonlyArray<TreeCovered> =>
   Option.match(
-    Option.filter(answered, (it) => !Option.contains(model.expected, it.tree)),
+    Option.filter(
+      answered,
+      (it) =>
+        reviewedOnLine(model) &&
+        Option.isSome(model.expected) &&
+        !Option.contains(model.expected, it.tree),
+    ),
     {
       onNone: () => [],
       onSome: (it) =>

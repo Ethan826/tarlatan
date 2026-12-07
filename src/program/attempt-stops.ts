@@ -1,9 +1,10 @@
 // Every typed failure a launch attempt may stop with, in groups, and for each
 // whether it is a deliberate refusal (every armed waiver expires) or a failure
 // to read, write or run (none expires); the groups make `isRefusal`'s table.
-import { Array as Arr, type Cause, Schema } from "effect"
+// A rules refusal for `Drift` or a departure refusal keeps the waivers.
+import { Array as Arr, type Cause } from "effect"
 import { constant } from "effect/Function"
-import { Drift } from "../features/command-refusals-drift.ts"
+import { keepsArmedWaiver } from "../features/command-refusals-gate.ts"
 import type {
   AttributeSourcesRefused,
   AttributeSourcesUnread,
@@ -149,23 +150,26 @@ export type AttemptStop =
 const refusal = constant(true)
 
 /**
- * A rules refusal expires every armed waiver unless one of its reasons is
- * `Drift`: drift is a refusal computed by the command, for which nothing is
- * appended (design section 3; dogfood-22 correction finding 3), so the
- * owner can log or undo the edit and launch with the same waiver.
+ * A rules refusal expires every armed waiver unless one of its reasons
+ * keeps it (`keepsArmedWaiver`): `Drift`, or one of `review`'s three
+ * departure refusals, `DepartureNeedsReason`, `NoDeparture` and
+ * `NoReviewedTree` (dogfood-23 owner ruling 21).
  */
 const unlessDrift = (refused: CommandRefused): boolean =>
-  !Arr.some(refused.reasons, Schema.is(Drift))
+  !Arr.some(refused.reasons, keepsArmedWaiver)
 
 /**
  * Each {@link RuleStop} is a refusal, but a `CommandRefused` holding `Drift`
- * (`unlessDrift`).
+ * or a departure refusal (`unlessDrift`).
  */
 export const ruleDecisions = {
   CodexHomeRefused: refusal,
   CodexLoginMissing: refusal,
   CodexPinUnverified: refusal,
-  /** A refusal unless one of its reasons is `Drift` (design section 3). */
+  /**
+   * A refusal unless one of its reasons is `Drift` (design section 3) or a
+   * departure refusal (dogfood-23 owner ruling 21).
+   */
   CommandRefused: unlessDrift,
   LostRace: refusal,
   QuotaHeld: refusal,

@@ -18,9 +18,11 @@ import {
   awaitsClose,
   awaitsReReview,
   awaitsUnconverged,
+  gateOwed,
   openSessionOf,
   openWithoutIncomplete,
 } from "./session-phases.ts"
+import { closeGate } from "./command-rules-gate.ts"
 import { correctionLimit, usedEveryCorrection } from "./correction-limit.ts"
 import { observedSnapshot, type Rule } from "./command-checks.ts"
 import { attest, headOnBase, stateIs } from "./command-prerequisites.ts"
@@ -33,10 +35,14 @@ import { inState, onCurrentTree } from "./command-rules-drift.ts"
 /**
  * The snapshot `review` needs: one that passes the raw checks after an
  * edit, and one on the reviewed tree when it reviews again after an
- * overrule, since nothing was edited in between.
+ * overrule, since nothing was edited in between. The gate review owed after
+ * a passing review takes the rule of a review after an edit even when it
+ * also follows an overrule (client selection design, F1; dogfood-23 owner
+ * ruling 6): a logged change since the passing review must not strand it,
+ * and `onCurrentTree` still refuses an edit that was not logged.
  */
 export const reviewSnapshot: Rule = (state, checks) =>
-  awaitsReReview(state)
+  awaitsReReview(state) && !gateOwed(state)
     ? onReviewedTree(state, checks)
     : snapshotPasses(state, checks)
 
@@ -92,7 +98,10 @@ export const attestable =
     stepEndedRefusals(ended, state)
 
 /**
- * The close rules for one kind of close. `--unconverged` (v0.2.0 design,
+ * The close rules for one kind of close. `--finished` judges the gate
+ * right after its state (dogfood-23 owner rulings 7 and 20), so a gate
+ * owed and a current tree never kept are listed together, in this
+ * order. `--unconverged` (v0.2.0 design,
  * "The correction limit") needs a review that asked for changes awaiting
  * its handoff with not every recorded finding overruled, and the
  * session's corrections at its limit; like `--abandoned` it needs no
@@ -104,6 +113,7 @@ export const closeRules = (close: SessionClose): ReadonlyArray<Rule> =>
     Match.when(CloseKinds.Interrupted, () => [stateIs(Schema.is(Interrupted))]),
     Match.when(CloseKinds.Finished, () => [
       stateIs(awaitsClose),
+      closeGate(close),
       attest,
       headOnBase,
       onReviewedTree,

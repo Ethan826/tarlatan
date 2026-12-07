@@ -4,7 +4,8 @@
 // command rules, Format renders it as text, and `--json` encodes it
 // through this schema. A refusal is carried as its tag, never as the
 // whole refusal: the reasons' fields are `status`'s to show.
-import { Schema } from "effect"
+import { Effect, Option, Schema } from "effect"
+import { Client } from "./clients.ts"
 import { OpId, TrancheId } from "./ids.ts"
 import { StepOutcome } from "./outcomes.ts"
 import { Role } from "./roles.ts"
@@ -158,8 +159,10 @@ export class NextStateMissing extends Schema.TaggedClass<NextStateMissing>()(
  * is the open session, none with none open; `lastAttempt`, `rounds` and
  * `awaitedReview` are none with no session open or none to show;
  * `handoff` is the path of the last attempt's handoff and `findingsDraft`
- * the session's findings draft, each only when its file exists. Then one
- * line per command, in a fixed order.
+ * the session's findings draft, each only when its file exists. `gateOwed`
+ * is the gate client while the gate review is owed, so the `review` line is
+ * the gate review (dogfood-23 owner ruling 12); none otherwise, and none by
+ * default. Then one line per command, in a fixed order.
  */
 export class NextSummary extends Schema.TaggedClass<NextSummary>()(
   "NextSummary",
@@ -171,6 +174,9 @@ export class NextSummary extends Schema.TaggedClass<NextSummary>()(
     awaitedReview: Schema.Option(AwaitedReview),
     handoff: Schema.Option(Schema.String),
     findingsDraft: Schema.Option(Schema.String),
+    gateOwed: Schema.Option(Client).pipe(
+      Schema.withConstructorDefault(Effect.succeed(Option.none())),
+    ),
     lines: Schema.Array(NextLine),
   },
 ) {}

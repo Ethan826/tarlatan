@@ -9,7 +9,8 @@ import { Finished, Intended, SnapshotKept } from "../../src/domain/events.ts"
 import { GrantId, OpId, Revision } from "../../src/domain/ids.ts"
 import { KeptAtEnd } from "../../src/domain/kept-points.ts"
 import type { StepOutcome } from "../../src/domain/outcomes.ts"
-import type { Role } from "../../src/domain/roles.ts"
+import { type Role, Roles } from "../../src/domain/roles.ts"
+import { legacyPolicy } from "../../src/domain/client-policy.ts"
 import { memberName } from "../../src/domain/member-name.ts"
 import { Refusal } from "../../src/features/command-rules.ts"
 import { CommandRefused } from "../../src/program/session-errors.ts"
@@ -86,8 +87,18 @@ export const reasonsOf = (exit: Exit.Exit<unknown, unknown>) =>
   )
 
 /**
+ * The client the legacy schedule gives `role`: Codex reviews (its gate
+ * client), Claude implements and corrects. A hand-appended review is then
+ * a gate review when it passes, as a flagless `review` is (dogfood-23
+ * owner ruling 1; correction ruling R1(b)).
+ */
+const scheduledClient = (role: Role) =>
+  role === Roles.Reviewer ? legacyPolicy.gate : Clients.Claude
+
+/**
  * An attempt `id` in `role` appended by hand and finished with `outcome`;
- * with `keptEnd`, its end tree kept as that tree for the open session.
+ * with `keptEnd`, its end tree kept as that tree for the open session. Its
+ * client is the one the legacy schedule gives `role`.
  */
 export const handAttempt = (
   harness: Harness,
@@ -106,7 +117,7 @@ export const handAttempt = (
         step: { role, round: 0 },
         baseRevision: harness.base,
         grantId: GrantId.make(`g-${id}`),
-        client: Clients.Claude,
+        client: scheduledClient(role),
         waiverId: Option.none(),
       }),
     ])

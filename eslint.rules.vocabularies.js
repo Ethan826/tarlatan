@@ -68,6 +68,8 @@ export const closedNames = [
   "outside-worktree",
   "extra-flag",
   "no-arguments",
+  "whole",
+  "since-last",
 ]
 export const canonicalModules = [
   "src/domain/clients.ts",
@@ -76,6 +78,7 @@ export const canonicalModules = [
   "src/domain/attributes.ts",
   "src/domain/session.ts",
   "src/domain/test-runs.ts",
+  "src/domain/review-scope.ts",
 ]
 export const bareNames = [
   message(
@@ -83,7 +86,8 @@ export const bareNames = [
     "Bare closed vocabulary string: refer to the named constant (Clients, " +
       "Roles, WorktreeConditions, TreeEntryTypes, FileKinds, " +
       "AttributeSources, AttributeRefusalReasons, CloseKinds, Attestations, " +
-      "TestOutcomes, TestRefusalReasons) from src/domain/clients.ts, " +
-      "roles.ts, worktree.ts, attributes.ts, session.ts or test-runs.ts.",
+      "TestOutcomes, TestRefusalReasons, ReviewScopes) from " +
+      "src/domain/clients.ts, roles.ts, worktree.ts, attributes.ts, " +
+      "session.ts, test-runs.ts or review-scope.ts.",
   ),
 ]

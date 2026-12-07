@@ -52,6 +52,7 @@ import {
   overrulable,
   supersedable,
 } from "./command-rules-rulings.ts"
+import { departure, reviewState } from "./command-rules-gate.ts"
 
 /** The session commands with the given tags. */
 type CommandOf<Tag extends SessionCommand["_tag"]> = Extract<
@@ -116,10 +117,11 @@ const attemptRules = (
 ): ReadonlyArray<Rule> =>
   Match.value(command).pipe(
     Match.tag("Implement", implementRules),
-    Match.tag("Review", () => [
+    Match.tag("Review", (review) => [
       lock,
       heldFor(command),
-      stateIs(reviewable),
+      reviewState,
+      departure(review),
       ...launch,
       ...handoff,
       reviewSnapshot,

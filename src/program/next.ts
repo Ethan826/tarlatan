@@ -17,6 +17,7 @@ import { Cache, Effect, Option } from "effect"
 import { type LastAttempt, NextSummary } from "../domain/next.ts"
 import type { OpenSession, SessionState } from "../domain/session-state.ts"
 import {
+  gateOwedBy,
   judgedLines,
   lastAttemptOnLine,
   nextCandidates,
@@ -121,6 +122,7 @@ const summaryOf = (
     rounds: Option.map(reads.session, nextRounds),
     awaitedReview: reads.observed.awaitedReview,
     ...present,
+    gateOwed: gateOwedBy(reads.state),
     lines: judgedLines(
       nextCandidates(
         reads.state,

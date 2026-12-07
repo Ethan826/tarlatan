@@ -133,6 +133,17 @@ export { LauncherRecorded } from "./launcher.ts"
 export { ChangeRecorded } from "./change-events.ts"
 
 /**
+ * A departure from the schedule, a review's scope and a waived gate
+ * (dogfood-23); see client-events.ts.
+ */
+export {
+  ClientChoice,
+  ClientChosen,
+  GateWaived,
+  ReviewScoped,
+} from "./client-events.ts"
+
+/**
  * A position in a project log: the number of events written so far. An
  * empty log is at 0; the first event is written at 1.
  */

@@ -9,7 +9,7 @@ import { settledFindingOf } from "../../src/domain/task-rulings.ts"
 
 describe("settledFindingOf", () => {
   it(
-    "reads <opId>:<findingId>, the finding id after the first colon " + "whole",
+    "reads <opId>:<findingId>, the finding id after the first " + "colon whole",
     () => {
       expect(settledFindingOf("op-1:F2")).toEqual(
         Option.some({ reviewOpId: OpId.make("op-1"), findingId: "F2" }),

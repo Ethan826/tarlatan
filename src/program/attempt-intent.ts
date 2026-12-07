@@ -33,8 +33,10 @@ export interface IntentInput<E> {
 
 /**
  * Step 4: publishes the brief, keeps the start tree, takes the one UTC
- * listing of the launcher record and appends batch I (the plan's consent
- * events, `Intended`, `LauncherRecorded` (dogfood-21 owner ruling 4),
+ * listing of the launcher record and appends batch I (the plan's first
+ * events, its consent events, `Intended`, the plan's events after the
+ * intent (dogfood-23 owner ruling 17), `LauncherRecorded` (dogfood-21 owner
+ * ruling 4),
  * `BriefRecorded`, `SnapshotKept(KeptAtStart)`, then a `WaiverExpired` for
  * every other armed waiver). Once batch I is appended, and only then, the
  * operation is
@@ -50,18 +52,17 @@ export const recordIntent = <E>(
   Effect.gen(function* () {
     const intent = intentOf(plan, input.session, input.prepared, input.grant)
     const published = yield* briefAndStart(context, input)
-    const expiries = expiriesBeside(
-      input.fold.armedWaivers,
-      input.grant.waiverId,
-    )
     const launcher = yield* launcherRecord(context.capabilities, intent.opId)
+    const around = input.prepared.intentEvents(intent.opId)
     const position = yield* appendIntent(context, input.grant, [
+      ...around.first,
       ...input.prepared.consent,
       intent,
+      ...around.afterIntent,
       launcher,
       published.recorded,
       published.startKept,
-      ...expiries,
+      ...expiriesBeside(input.fold.armedWaivers, input.grant.waiverId),
     ])
     yield* context.capabilities.announce(intent.opId)
     return {

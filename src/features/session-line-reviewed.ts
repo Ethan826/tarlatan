@@ -3,6 +3,8 @@
 import { Array as Arr, Option } from "effect"
 import type { OpId, Revision } from "../domain/ids.ts"
 import { Roles } from "../domain/roles.ts"
+import type { ReviewedPoint } from "../domain/session-state.ts"
+import { usable } from "./step-outcome.ts"
 import {
   type LineAttempt,
   type SessionLine,
@@ -25,14 +27,34 @@ export const reviewedTreeOf = (line: SessionLine): Option.Option<Revision> =>
     onNone: () =>
       Option.flatMap(
         Arr.findLast(
-          Arr.getSomes(
-            Arr.map(currentLine(line), (opId) => attemptOf(line, opId)),
-          ),
+          lineAttemptsOf(line),
           (attempt) => attempt.role === Roles.Reviewer,
         ),
         (review) => review.tree,
       ),
   })
+
+/**
+ * The last usable review on the current line, with the tree it was
+ * handed: the base of a `since-last` review (client selection design,
+ * "Launch"). None with no such review, or when its tree was never handed,
+ * which no log tarlatan writes holds.
+ */
+export const lastReviewOf = (line: SessionLine): Option.Option<ReviewedPoint> =>
+  Option.flatMap(Arr.findLast(lineAttemptsOf(line), isUsableReview), pointOf)
+
+/** A review with its tree, when it was handed one. */
+const pointOf = (review: LineAttempt): Option.Option<ReviewedPoint> =>
+  Option.map(review.tree, (tree) => ({ opId: review.opId, tree }))
+
+/** The line's attempts on its current line, oldest first. */
+const lineAttemptsOf = (line: SessionLine): ReadonlyArray<LineAttempt> =>
+  Arr.getSomes(Arr.map(currentLine(line), (opId) => attemptOf(line, opId)))
+
+/** Whether a line attempt is a review that finished usable. */
+const isUsableReview = (attempt: LineAttempt): boolean =>
+  attempt.role === Roles.Reviewer &&
+  Option.exists(attempt.outcome, (outcome) => usable(Roles.Reviewer, outcome))
 
 /**
  * The latest unfinished review launched from the position that is not

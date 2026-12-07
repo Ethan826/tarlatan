@@ -8,6 +8,63 @@ and behaviour.
 
 ## Unreleased
 
+A Claude reviewer, reviews scoped to the changes since the last review,
+and the gate review at close (dogfood-23, slice 1 of the client
+selection plan). Every session still follows the plain map
+`reviewer: codex`: a review with no flags is Codex on the whole tree.
+
+- On-disk format: three events join log format 5, with no further raise.
+  `ClientChosen` records a review that departs from the schedule, with
+  the client and scope scheduled, the ones chosen and the owner's
+  reason; it is the first event of the review's batch I. `ReviewScoped`
+  records every review's scope, `whole` or `since-last` with the last
+  reviewed tree, right after the review's `Intended`; a review recorded
+  before this change has none and was whole. `GateWaived` records a
+  finished close that waived the gate, with its note. The Claude
+  reviewer's settings are published as `claude-review-settings.json` in
+  the state directory.
+- CLI: `review` takes `--client claude|codex`, `--scope
+  whole|since-last` and `--reason <text>`, each at most once. A client
+  or scope other than the schedule's (Codex, whole) is a departure and
+  needs `--reason`, and `--reason` with no departure is refused; both
+  refusals, and `--scope since-last` before any usable review on the
+  line, append nothing, take no grant and keep an armed waiver. The
+  reason follows `tl change`'s note rules; a departure whose reason
+  breaks them is refused as if it had none. `session close --finished`
+  takes `--without-gate`, which needs a `--note` that follows the same
+  rules; with any other close kind it is a usage error. With
+  `--without-gate`, a `session close` flag given as `--note`'s value
+  (`--note --attest`) is a missing note, a usage error, and so is the
+  note `--without-gate` with any close kind. A close with no waiver keeps
+  its note as before: `--abandoned --note --attest` records the note
+  `--attest`.
+- Behaviour: a review passes when it succeeded, or asked for changes,
+  recorded at least one finding and has every finding overruled. A gate
+  review is a Codex review of the whole tree; it stands while it passes
+  and no usable correction follows it on the line. `close --finished`
+  is refused with `GateReviewOwed` while no gate review stands, from the
+  log alone and before any observation; `--without-gate` closes anyway
+  and is refused with `NoGateOwed` while one stands. While the session
+  awaits close and no gate stands, `review` runs as the gate review on
+  the current tree, so a change logged after the passing review does not
+  strand it; while a gate stands, `review` is refused with
+  `NoReviewOwed` unless it re-reviews after an overrule, from the log
+  alone and before the pin check, its `next` naming `tl session close
+  --finished --attest`. A `since-last` brief's opening names that scope
+  and keeps the paths changed since the base as context. `review --client
+  claude` runs Claude Opus read-only, with Bash limited to read-only
+  commands and the brief telling it to search with `rg`; its findings,
+  draft and cost are recorded as Codex's are, and no rollout is. A
+  `since-last` review's brief adds "Since the last review": both trees,
+  the paths changed between them, the findings the last correction was
+  given (or the last review's recorded findings) and the owner's rulings
+  on them. `next` judges a review on the chosen client's pin and quota
+  hold and names the gate review while the gate is owed; `status` shows
+  a departure, reason included, on its attempt. Claude's editing profile
+  now denies the client's outward tools (`Task`, `Skill`, `Workflow`,
+  `SendMessage` and the rest slice 0's probe found), as the review
+  profile does.
+
 Drift against the session's current tree, and `tl change` (dogfood-22,
 slice D of the shared session record plan).
 

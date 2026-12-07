@@ -1,9 +1,10 @@
-// The two fixed permission profiles (plan "Profiles, environment and
+// The three fixed permission profiles (plan "Profiles, environment and
 // briefs"; decision P4; design "Permission profiles"): the argv tarlatan
-// gives Claude to implement or correct, and Codex to review. Both are data
-// built from a brief and the one file each needs, executable first. No
-// bypass flag appears in either (AGENTS.md), and neither resumes or
-// continues a session: every step starts in a fresh context.
+// gives Claude to implement or correct, Codex to review, and, since
+// dogfood-23, Claude to review (`claudeReviewArgv`). Each is data built
+// from a brief and the one file it needs, executable first. No bypass flag
+// appears in any (AGENTS.md), and none resumes or continues a session:
+// every step starts in a fresh context.
 import { type Array as Arr, Schema } from "effect"
 import { Clients } from "./clients.ts"
 
@@ -127,6 +128,41 @@ export const claudeEditingArgv = (
   "--output-format",
   "stream-json",
   "--verbose",
+  "--permission-mode",
+  "dontAsk",
+  "--permission-prompts",
+  "none",
+  "--settings",
+  input.settingsFile,
+  "--setting-sources",
+  "project,local",
+  "--strict-mcp-config",
+]
+
+/**
+ * The model the Claude reviewer runs (client selection design, "The Claude
+ * reviewer"; dogfood-23 owner ruling 8): Claude Opus 5.5, which slice 0's
+ * probe saw the pinned client honor (the init event's `model`).
+ */
+export const claudeReviewModel = "claude-opus-5-5"
+
+/**
+ * Claude's read-only review profile (dogfood-23 owner ruling 8): the
+ * editing argv with `--model` {@link claudeReviewModel} after `--verbose`,
+ * and `settingsFile` the review settings, which allow no write. As for the
+ * editing profile, no bypass flag, no `--resume` and no `--continue`.
+ */
+export const claudeReviewArgv = (
+  input: EditingProfileInput,
+): Arr.NonEmptyReadonlyArray<string> => [
+  Clients.Claude,
+  "-p",
+  input.brief,
+  "--output-format",
+  "stream-json",
+  "--verbose",
+  "--model",
+  claudeReviewModel,
   "--permission-mode",
   "dontAsk",
   "--permission-prompts",

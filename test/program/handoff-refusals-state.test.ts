@@ -55,7 +55,7 @@ const reviewTwice = (harness: Harness) =>
 const reviewAfterClean = (harness: Harness) =>
   Effect.gen(function* () {
     yield* afterClean(harness)
-    yield* refusedFor(harness, attestedReview(harness), ["WrongState"])
+    yield* refusedFor(harness, attestedReview(harness), ["NoReviewOwed"])
   })
 
 const correctBeforeReview = (harness: Harness) =>

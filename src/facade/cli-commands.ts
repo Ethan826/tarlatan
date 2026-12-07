@@ -2,7 +2,7 @@
 // each mapped to one Program call in cli.ts. They carry the owner's words
 // as given and decide nothing; `--attest` in particular is passed on, and
 // Program refuses a handoff without it.
-import { Schema } from "effect"
+import { Effect, Schema } from "effect"
 import { ChangeAuthor, ChangeNote } from "../domain/change-events.ts"
 import {
   GrantId,
@@ -11,7 +11,7 @@ import {
   TaskRulingId,
   TrancheId,
 } from "../domain/ids.ts"
-import { CloseKind } from "../domain/session.ts"
+import { CloseKind, Review } from "../domain/session.ts"
 import { BackUpTarget, RoundCount } from "../domain/session-commands.ts"
 import { SettledFinding } from "../domain/task-rulings.ts"
 
@@ -36,11 +36,17 @@ export class RunImplement extends Schema.TaggedClass<RunImplement>()(
   "RunImplement",
   { waive: Schema.Boolean, follow: Schema.Boolean },
 ) {}
-/** `review [--waive] [--attest] [--follow]`. */
+/**
+ * `review [--client <c>] [--scope <s>] [--reason <text>] [--waive]
+ * [--attest] [--follow]`; `command` carries the three flags, none by default.
+ */
 export class RunReview extends Schema.TaggedClass<RunReview>()("RunReview", {
   waive: Schema.Boolean,
   attest: Schema.Boolean,
   follow: Schema.Boolean,
+  command: Review.pipe(
+    Schema.withConstructorDefault(Effect.succeed(new Review())),
+  ),
 }) {}
 /** `correct --findings <file> [--waive] [--attest] [--follow]`. */
 export class RunCorrect extends Schema.TaggedClass<RunCorrect>()("RunCorrect", {
@@ -72,12 +78,18 @@ export class CloseSession extends Schema.TaggedClass<CloseSession>()(
     note: Schema.String,
   },
 ) {}
-/** `session close --finished [--attest] [--note <text>]`. */
+/**
+ * `session close --finished [--attest] [--without-gate] [--note <text>]`;
+ * `withoutGate` false by default.
+ */
 export class FinishSession extends Schema.TaggedClass<FinishSession>()(
   "FinishSession",
   {
     note: Schema.String,
     attest: Schema.Boolean,
+    withoutGate: Schema.Boolean.pipe(
+      Schema.withConstructorDefault(Effect.succeed(false)),
+    ),
   },
 ) {}
 

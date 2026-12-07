@@ -48,7 +48,7 @@ are `claude-reviewer-probe-2026-12-06.settings.json` beside this file
 For slice 1: the reviewer's settings are run 2's, rendered for the
 recorded identity; the profile allows no Grep or Glob rule (the tools do
 not exist in the pinned client), and the brief tells the reviewer to
-search with `rg`. The editing profile carries the same outward tools
+search with `rg`. The editing profile has the same outward tools
 today (roadmap item, "Outward tools in the editing profile").
 
 ## The review-round tally

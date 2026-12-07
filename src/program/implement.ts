@@ -38,6 +38,7 @@ import {
   type LaunchPlan,
   noFinishedExtras,
   noHandoffFacts,
+  noIntentEvents,
   nothingAfterExit,
 } from "./launch-plan.ts"
 import { claudeSettingsPath } from "./claude-profile.ts"
@@ -132,5 +133,11 @@ const implementPrepared = (context: SessionContext, session: OpenSession) =>
       checkCommands,
       ...briefTests(launch),
     })
-    return { brief, round: 0, consent: [], admitted: launch.admitted }
+    return {
+      brief,
+      round: 0,
+      consent: [],
+      intentEvents: noIntentEvents,
+      admitted: launch.admitted,
+    }
   })

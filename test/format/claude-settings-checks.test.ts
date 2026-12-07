@@ -25,11 +25,13 @@ import {
   identity,
   Settings,
 } from "./claude-settings-fixtures.ts"
+import { outwardToolNames } from "./claude-outward-fixtures.ts"
 
 /**
  * Today's profile for `identity` with no check commands, written out
  * (equal to production-profile.test.ts's `expectedProfile`): the byte pin
- * that an empty list of check commands leaves the template as it was.
+ * that an empty list of check commands leaves the template as it was. Its
+ * deny list ends with the outward tools (dogfood-23 owner ruling 9).
  */
 const profileWithoutCheckCommands = {
   permissions: {
@@ -63,6 +65,7 @@ const profileWithoutCheckCommands = {
       "Bash(curl *)",
       "WebFetch",
       "WebSearch",
+      ...outwardToolNames,
     ],
   },
   sandbox: {

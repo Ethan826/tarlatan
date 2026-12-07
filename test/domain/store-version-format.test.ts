@@ -12,6 +12,9 @@ import { Array as Arr, Option, Record, Result, Schema } from "effect"
 import {
   BackedUp,
   ChangeRecorded,
+  ClientChosen,
+  GateWaived,
+  ReviewScoped,
   BackUpIncomplete,
   BackUpRequested,
   BackUpUnverified,
@@ -82,9 +85,9 @@ describe("formatNeeded", () => {
       "FindingOverruled, RoundsGranted, SnapshotKept, the eight retry and " +
       "back-up events and the two review rollout events, 3 for the three " +
       "task review events, TaskRulingAdded and TaskReviewChecked, 4 for " +
-      "StepCostRecorded and LauncherRecorded, 5 for ChangeRecorded, and 1 " +
-      "for the rest, over every fixture row (the fixture's SnapshotKept is " +
-      "at a start, so 2)",
+      "StepCostRecorded and LauncherRecorded, 5 for ChangeRecorded, " +
+      "ClientChosen, ReviewScoped and GateWaived, and 1 for the rest, over " +
+      "every fixture row (the fixture's SnapshotKept is at a start, so 2)",
     () => {
       const isTaskReview = Schema.is(
         Schema.Union([
@@ -117,8 +120,11 @@ describe("formatNeeded", () => {
       const isCoordinator = Schema.is(
         Schema.Union([StepCostRecorded, LauncherRecorded]),
       )
+      const isFormatFive = Schema.is(
+        Schema.Union([ChangeRecorded, ClientChosen, ReviewScoped, GateWaived]),
+      )
       const expectedFormat = (event: ProjectEvent) =>
-        Schema.is(ChangeRecorded)(event)
+        isFormatFive(event)
           ? 5
           : isCoordinator(event)
             ? 4
@@ -134,7 +140,7 @@ describe("formatNeeded", () => {
         Arr.length(
           Arr.filter(fixtureEvents, (event) => formatNeeded(event) === 5),
         ),
-      ).toBe(1)
+      ).toBe(4)
       expect(
         Arr.length(
           Arr.filter(fixtureEvents, (event) => formatNeeded(event) === 2),

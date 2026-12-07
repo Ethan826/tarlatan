@@ -12,6 +12,7 @@ import {
 } from "../../src/domain/attributes.ts"
 import { CloseKinds, Attestations } from "../../src/domain/session.ts"
 import { TestOutcomes, TestRefusalReasons } from "../../src/domain/test-runs.ts"
+import { ReviewScopes } from "../../src/domain/review-scope.ts"
 
 export interface Expected {
   readonly ruleId: string
@@ -44,6 +45,7 @@ export const closedNames = [
   Attestations,
   TestOutcomes,
   TestRefusalReasons,
+  ReviewScopes,
 ].flatMap((vocabulary): ReadonlyArray<string> => Object.values(vocabulary))
 
 const bareNamesText = Object.values(

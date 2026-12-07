@@ -8,20 +8,16 @@ import type { StepOutcome } from "../domain/outcomes.ts"
 import type { StdoutLine } from "../domain/process.ts"
 import type { Role } from "../domain/roles.ts"
 import type { Correct, Implement, Review } from "../domain/session.ts"
-import type {
-  OpenSession,
-  SessionFold,
-  SessionState,
-} from "../domain/session-state.ts"
+import type { OpenSession, SessionFold } from "../domain/session-state.ts"
 import {
   type SnapshotCheck,
   SnapshotAwaited,
   type SnapshotReading,
 } from "../features/command-checks.ts"
-import type { SessionLine } from "../features/session-line-model.ts"
 import type { DecodedAttempt } from "../features/step-outcome.ts"
 import type { StateFileFailed } from "../runtime/state-file-failure.ts"
 import type { AttemptFiles } from "./attempt-files.ts"
+import type { PrepareInput, Prepared } from "./launch-prepared.ts"
 
 /**
  * The facts a handoff command observes before the rules, without staging
@@ -35,50 +31,14 @@ export interface HandoffFacts {
   readonly snapshot: SnapshotReading
 }
 
-/**
- * What a plan prepares from: the open session, its state, its line and the
- * snapshot taken, if any.
- */
-export interface PrepareInput {
-  readonly session: OpenSession
-  readonly state: SessionState
-  /** The open session's line (session-line.ts), which the last edit follows. */
-  readonly line: SessionLine
-  readonly snapshot: Option.Option<SnapshotCheck>
-}
-
-/**
- * What a plan prepares once the rules allow it, before admission; `E` is
- * the plan's failure, which its post-admission step may also fail with.
- */
-export interface Prepared<E> {
-  /** The prompt the client receives. */
-  readonly brief: string
-  /** The correction round (decision P9); 0 for the implementation. */
-  readonly round: number
-  /** The events written in batch I before `Intended` (the owner's consent). */
-  readonly consent: ReadonlyArray<ProjectEvent>
-  /**
-   * What must follow admission, run once the grant's op id `opId` exists
-   * and before the brief is published (dogfood-11 ruling 3): with test
-   * commands, the temporary directory, the launch files and the profile.
-   * Every check that can refuse ran in `prepare`. It returns the step that
-   * runs once the attempt has settled, after batch F and step 8: the
-   * temporary directory's removal. It never runs on a failure or an
-   * interruption. {@link nothingAdmitted} for a launch without test
-   * commands and for a review.
-   */
-  readonly admitted: (opId: OpId) => Effect.Effect<AdmittedLaunch, E>
-}
-
-/** What the post-admission step leaves for after the step has settled. */
-export interface AdmittedLaunch {
-  /**
-   * Runs after step 8; never fails, and its warnings go to the owner, not the
-   * log.
-   */
-  readonly afterSettled: Effect.Effect<void>
-}
+/** What a plan prepares; see launch-prepared.ts. */
+export type {
+  AdmittedLaunch,
+  IntentEvents,
+  PrepareInput,
+  Prepared,
+} from "./launch-prepared.ts"
+export { nothingAdmitted, noIntentEvents } from "./launch-prepared.ts"
 
 /**
  * Who launches what: the rules' command, the role, the client, `--waive`
@@ -96,10 +56,15 @@ interface LaunchIdentity {
 /** The steps a plan runs before admission. */
 interface LaunchBefore<E> {
   /**
-   * The handoff facts before the rules; runs after the settle step and stages
-   * nothing.
+   * The handoff facts before the rules, from the fold and the log `events`
+   * it folds; runs after the settle step and stages nothing. A recorded
+   * file the launch reads that is missing or changed fails it here, before
+   * the snapshot (dogfood-23 owner ruling 18).
    */
-  readonly observe: (fold: SessionFold) => Effect.Effect<HandoffFacts, E>
+  readonly observe: (
+    fold: SessionFold,
+    events: ReadonlyArray<ProjectEvent>,
+  ) => Effect.Effect<HandoffFacts, E>
   /**
    * Step 2, once every prerequisite passed: the snapshot taken, which the
    * rules judge again and the start keeps (dogfood-22 owner ruling 8).
@@ -221,13 +186,6 @@ export const noHandoffFacts: HandoffFacts = {
   reportsIntact: true,
   snapshot: new SnapshotAwaited(),
 }
-
-/**
- * The post-admission step of a launch that makes nothing then: nothing runs
- * after the settle step either.
- */
-export const nothingAdmitted = (): Effect.Effect<AdmittedLaunch> =>
-  Effect.succeed({ afterSettled: Effect.void })
 
 /**
  * Batch F's extra events for a role that records none (`implement`, `correct`).

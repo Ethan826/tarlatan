@@ -12,7 +12,7 @@ import type { SessionClosed } from "./session-events.ts"
 /**
  * A log format an event can need: 1 (v0.1), 2 (v0.2), 3 (the task review,
  * dogfood-17), 4 (the coordinator's events, dogfood-20) or 5 (the shared
- * session record, dogfood-22).
+ * session record, dogfood-22, and client selection's events, dogfood-23).
  */
 export type LogFormat =
   | typeof v01Format
@@ -42,8 +42,11 @@ export const coordinatorFormat = 4
 
 /**
  * The log format of the shared session record (v0.3.0, dogfood-22 owner
- * ruling 1), which no earlier build decodes: `ChangeRecorded`, and a
- * `SnapshotKept` whose point is `KeptAtChange`.
+ * ruling 1), which no earlier build decodes: `ChangeRecorded`, a
+ * `SnapshotKept` whose point is `KeptAtChange`, and since dogfood-23
+ * `ClientChosen`, `ReviewScoped` and `GateWaived` (owner ruling 3). Every
+ * review's batch I holds `ReviewScoped`, so the first review this release
+ * launches raises a log below 5 to 5.
  */
 export const sessionRecordFormat = 5
 
@@ -64,7 +67,8 @@ export const sessionRecordFormat = 5
  * `StepCostRecorded` (dogfood-20 owner ruling 1) and `LauncherRecorded`
  * (dogfood-21 owner ruling 3); 5 for `ChangeRecorded` and a `SnapshotKept`
  * at `KeptAtChange` (dogfood-22 owner ruling 1), a `SnapshotKept` at any
- * other point staying 2; 1 for every other event.
+ * other point staying 2, and for `ClientChosen`, `ReviewScoped` and
+ * `GateWaived` (dogfood-23 owner ruling 3); 1 for every other event.
  * The match names every event tag, so a new event fails to compile until it
  * is classified here; a new value of a closed vocabulary inside an older
  * event needs its own case, as the close kind has.
@@ -165,9 +169,15 @@ const formatFourEvents = {
 /** An event no build before the shared session record decodes: format 5. */
 const formatFive = (): LogFormat => sessionRecordFormat
 
-/** The shared session record's events (5). */
+/**
+ * The shared session record's events and client selection's (5): no build
+ * before them decodes any of them (dogfood-23 owner ruling 3).
+ */
 const formatFiveEvents = {
   ChangeRecorded: formatFive,
+  ClientChosen: formatFive,
+  ReviewScoped: formatFive,
+  GateWaived: formatFive,
 }
 
 /**

@@ -175,3 +175,19 @@ export class ChangedPathsUnread extends changedPathsUnreadClass(
     reason: Schema.String,
   },
 ) {}
+
+const waiverNoteInvalidClass = Schema.TaggedError<WaiverNoteInvalid>()
+
+/**
+ * `session close --finished` was asked to waive the gate with `note`, which
+ * is not a `ChangeNote` (dogfood-23 owner ruling 7; correction 2, finding
+ * F4). The facade refuses such a note with exit 2, so only a caller past it
+ * can pass one. The close stopped before it took the lock: nothing was
+ * read, settled, staged or written.
+ */
+export class WaiverNoteInvalid extends waiverNoteInvalidClass(
+  "WaiverNoteInvalid",
+  {
+    note: Schema.String,
+  },
+) {}

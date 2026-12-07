@@ -1,7 +1,10 @@
 // The current-tree property's run (dogfood-22, the task's test row F7): the
 // tree model's action groups, the seeded steps a choice sequence takes, the
 // check of the fold against the model at every event prefix and after every
-// step, and what a fixed run covers.
+// step, and what a fixed run covers. The diverged group and the weight of a
+// moved review's end (session-model-tree-diverged.ts,
+// session-model-tree-launch.ts) let the fixed run reach a retry between two
+// known, different trees (dogfood-23 correction finding F3).
 import { expect } from "@effect/vitest"
 import {
   Arbitrary,
@@ -29,6 +32,7 @@ import {
 import { mismatchesNow } from "./session-model-tree-mismatch.ts"
 import { wrapped } from "./session-model-tree-restore.ts"
 import { prefixesShowExpected } from "./session-model-tree-prefix.ts"
+import { divergedLaunches } from "./session-model-tree-diverged.ts"
 
 /** A weighted group of the tree model's actions. */
 interface TreeGroup {
@@ -44,17 +48,23 @@ export interface TreeStep {
 }
 
 /** The weights of the groups the tree model adds to the base model's. */
-const TreeWeights = { change: 2, mismatch: 1 } as const
+const TreeWeights = { change: 2, mismatch: 1, diverged: 6 } as const
 
-/** The property's fixed run: its sequences and its seed. */
-export const treeRuns = 60
+/**
+ * The property's fixed run: its sequences and its seed. 100 sequences, not
+ * dogfood-22's 60, so that the chain a retry between two known, different
+ * trees needs (a moved review asking for changes, a correction the owner
+ * ends, a completed retry) comes up several times over.
+ */
+export const treeRuns = 100
 
 export const treeSeed = 20261205
 
 /**
  * The groups the tree model allows: the base model's, each action wrapped
- * (a launch in each way it may keep its end), `tl change`, and the
- * hand-built completions; empty groups are left out.
+ * (a launch in each way it may keep its end), `tl change`, the
+ * hand-built completions, and the owner-ended corrections of the diverged
+ * state; empty groups are left out.
  */
 export const treeGroupsOf = (model: TreeModel): ReadonlyArray<TreeGroup> =>
   Arr.filter(
@@ -65,6 +75,7 @@ export const treeGroupsOf = (model: TreeModel): ReadonlyArray<TreeGroup> =>
       })),
       { weight: TreeWeights.change, actions: changeAction(model) },
       { weight: TreeWeights.mismatch, actions: mismatchesNow(model) },
+      { weight: TreeWeights.diverged, actions: divergedLaunches(model) },
     ],
     (group) => Arr.isReadonlyArrayNonEmpty(group.actions),
   )

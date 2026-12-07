@@ -24,12 +24,17 @@ import {
   StepEndedByOwner,
 } from "./session-events.ts"
 import { Finished, Intended, Launched } from "./step-events.ts"
+import { ClientChosen, ReviewScoped } from "./client-events.ts"
 import { ArmedWaivers } from "./session-line.ts"
 
 /**
  * One attempt of the session: its `Intended`, and the brief, `Launched`,
  * `Finished` and owner attestation recorded for it so far. An attempt
- * with no `Finished` is incomplete.
+ * with no `Finished` is incomplete. For a review, `scope` is its
+ * `ReviewScoped` (none for a review recorded before dogfood-23, which was
+ * whole, and for the other roles), and `chosen` is the `ClientChosen` of a
+ * launch that departed from the schedule, which `status` prints with its
+ * reason (dogfood-23 owner rulings 2 and 19).
  */
 export const SessionAttempt = Schema.Struct({
   intent: Intended,
@@ -37,6 +42,8 @@ export const SessionAttempt = Schema.Struct({
   launched: Schema.Option(Launched),
   finished: Schema.Option(Finished),
   endedByOwner: Schema.Option(StepEndedByOwner),
+  scope: Schema.Option(ReviewScoped),
+  chosen: Schema.Option(ClientChosen),
 })
 /** One attempt; see {@link SessionAttempt}. */
 export type SessionAttempt = typeof SessionAttempt.Type
@@ -77,6 +84,11 @@ export const HeldRestore = Schema.Struct({
 /** A held restore; see {@link HeldRestore}. */
 export type HeldRestore = typeof HeldRestore.Type
 
+/** A review and the tree it was handed. */
+export const ReviewedPoint = Schema.Struct({ opId: OpId, tree: Revision })
+/** A review and its tree; see {@link ReviewedPoint}. */
+export type ReviewedPoint = typeof ReviewedPoint.Type
+
 /**
  * The facts of an open session: how it was opened, its attempts in log
  * order, its recorded reports, the corrections counted toward the limit
@@ -98,7 +110,11 @@ export type HeldRestore = typeof HeldRestore.Type
  * gap). `currentTree` is the session's current tree (shared session record
  * design, section 1; dogfood-22 owner ruling 4): the tree a hand edit is
  * judged against, some only in `OpenNoAttempt` and in a usable
- * `AwaitingHandoff`, and only when that tree was kept. All are plain
+ * `AwaitingHandoff`, and only when that tree was kept. `lastReview` is the
+ * last usable review on the current line with the tree it was handed, the
+ * base of a `since-last` review; `standingGate` is the latest gate review
+ * that stands on the current line (client selection design, "The policy";
+ * dogfood-23 owner rulings 2 and 22). All are plain
  * arrays and structs, since `status` prints the state encoded.
  */
 export const OpenSession = Schema.Struct({
@@ -114,6 +130,8 @@ export const OpenSession = Schema.Struct({
   roundsGranted: Schema.Array(GrantedRounds),
   heldRestore: Schema.Option(HeldRestore),
   backUpTargets: Schema.Array(BackUpTarget),
+  lastReview: Schema.Option(ReviewedPoint),
+  standingGate: Schema.Option(OpId),
 })
 /** An open session's facts; see {@link OpenSession}. */
 export type OpenSession = typeof OpenSession.Type

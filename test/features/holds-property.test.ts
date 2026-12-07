@@ -58,6 +58,9 @@ import {
   StepCostRecorded,
   LauncherRecorded,
   ChangeRecorded,
+  ClientChosen,
+  ReviewScoped,
+  GateWaived,
 } from "../../src/domain/events.ts"
 import { ProjectEvent } from "../../src/domain/project-event.ts"
 import { Schema, Array as Arr } from "effect"
@@ -124,6 +127,9 @@ const neutralKinds = [
   StepCostRecorded,
   LauncherRecorded,
   ChangeRecorded,
+  ClientChosen,
+  ReviewScoped,
+  GateWaived,
 ] as const
 
 const releaseKinds = [

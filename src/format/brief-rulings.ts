@@ -22,6 +22,17 @@ export const rulingsSection = (rulings: ReadonlyArray<Ruling>) =>
   section("Owner rulings", rulingsText(rulings))
 
 /**
+ * The body of "Owner rulings" (v0.2.0 design, "Briefs"): every ruling of
+ * the session in order, its text as recorded, entries separated by a
+ * blank line; `None.` when there is none. A scoped review's section lists
+ * the rulings on the last findings the same way (brief-since.ts).
+ */
+export const rulingsText = (rulings: ReadonlyArray<Ruling>) =>
+  Array.isReadonlyArrayNonEmpty(rulings)
+    ? Array.join(Array.map(rulings, rulingEntry), paragraphBreak)
+    : noRulings
+
+/**
  * The marks after a ruling's id: `(supersedes Rn)` when it supersedes
  * one, then `(superseded by Rm)` when a later one superseded it.
  */
@@ -43,13 +54,3 @@ const rulingMarks = (ruling: Ruling) =>
  */
 const rulingEntry = (ruling: Ruling) =>
   `${ruling.id}${rulingMarks(ruling)}: ${ruling.text}`
-
-/**
- * The body of "Owner rulings" (v0.2.0 design, "Briefs"): every ruling of
- * the session in order, its text as recorded, entries separated by a
- * blank line; `None.` when there is none.
- */
-const rulingsText = (rulings: ReadonlyArray<Ruling>) =>
-  Array.isReadonlyArrayNonEmpty(rulings)
-    ? Array.join(Array.map(rulings, rulingEntry), paragraphBreak)
-    : noRulings

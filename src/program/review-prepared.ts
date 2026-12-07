@@ -1,6 +1,7 @@
-// A review's preparation: the brief, the round and batch I's consent events
-// from recorded inputs and the snapshot; apart from the plan because it
-// is the one step that reads the brief's inputs.
+// A review's preparation: the brief, the round and batch I's events from
+// recorded inputs and the snapshot; apart from the plan because it is the
+// one step that reads the brief's inputs. Batch I's events around the
+// intent are review-intent.ts's.
 import { Effect, Option } from "effect"
 import {
   HandoffApproved,
@@ -9,12 +10,13 @@ import {
 } from "../domain/events.ts"
 import type { ProjectEvent } from "../domain/project-event.ts"
 import type { OpId, Revision } from "../domain/ids.ts"
+import { ReviewScopes } from "../domain/review-scope.ts"
 import { Roles } from "../domain/roles.ts"
 import { Attestations } from "../domain/session.ts"
 import type { OpenSession, SessionState } from "../domain/session-state.ts"
-import { awaitsReReview } from "../features/session-phases.ts"
+import { awaitsReReview, gateOwed } from "../features/session-phases.ts"
 import { reviewBrief, snapshotCoverage } from "../format/brief.ts"
-import { decodeNameStatus } from "../format/name-status.ts"
+import type { SinceLast } from "../format/brief-since.ts"
 import { entryPresent } from "../runtime/launch-entry-identity.ts"
 import {
   type PrepareInput,
@@ -23,29 +25,48 @@ import {
 } from "./launch-plan.ts"
 import { awaitedHandoff, handoffTextOf, lastEdit } from "./handoff-facts.ts"
 import { recordedTask } from "./implement.ts"
+import { intentEventsOf, type ReviewIntent } from "./review-intent.ts"
+import type { CheckedCopy } from "./review-since-copy.ts"
+import { changedPathsBetween, sinceLastOf } from "./review-since.ts"
 import type { SessionContext } from "./session-context.ts"
-import { ChangedPathsUnread } from "./session-errors.ts"
 import { keptLaunchPath } from "./test-launch.ts"
 
-/** The exit code of a git command that succeeded. */
-const successExit = 0
+/**
+ * What the plan chose: the command and its choices, the brief's search,
+ * and the findings copy the observe step verified (`since-last` after a
+ * correction), which the brief takes as read.
+ */
+export interface ReviewLaunch extends ReviewIntent {
+  readonly searchWithRg: boolean
+  readonly checkedCopy: Option.Option<CheckedCopy>
+}
 
 /**
- * The brief, round and batch I's consent events, from recorded inputs and
- * the snapshot. The brief's last handoff is the last implementer's or
+ * The brief, round and batch I's events, from recorded inputs and the
+ * snapshot. The brief's last handoff is the last implementer's or
  * corrector's, which after an edit is the attempt awaiting review, and
- * after an overrule is the edit the earlier review saw, never a
- * reviewer's message. The round stays the session's corrections.
+ * after an overrule or a passing review is the edit the earlier review saw,
+ * never a reviewer's message. The round stays the session's corrections.
  */
-export const prepared = (context: SessionContext, input: PrepareInput) =>
+export const prepared = (
+  context: SessionContext,
+  input: PrepareInput,
+  launch: ReviewLaunch,
+) =>
   Effect.gen(function* () {
     const { session } = input
     const tree = yield* snapshotTree(input)
     const awaited = yield* Effect.fromOption(awaitedHandoff(input.state))
     const edit = yield* Effect.fromOption(lastEdit(session, input.line))
-    const brief = yield* briefOf(context, session, tree, edit.intent.opId)
+    const since = yield* scopedInput(context, input, launch, tree)
+    const brief = yield* briefOf(context, session, tree, edit.intent.opId, {
+      since,
+      searchWithRg: launch.searchWithRg,
+    })
     const consent = yield* consentEvents(input, awaited.opId, tree)
-    return preparedOf(brief, session.corrections, consent)
+    return preparedOf(brief, session.corrections, consent, {
+      intentEvents: intentEventsOf(session, launch),
+    })
   })
 
 /** The review's preparation; nothing follows its admission. */
@@ -53,45 +74,75 @@ const preparedOf = (
   brief: string,
   round: number,
   consent: ReadonlyArray<ProjectEvent>,
+  around: Pick<Prepared<never>, "intentEvents">,
 ): Prepared<never> => ({
   brief,
   round,
   consent,
+  intentEvents: around.intentEvents,
   admitted: nothingAdmitted,
 })
+
+/** The brief's options beyond its recorded inputs. */
+interface BriefOptions {
+  readonly since: Option.Option<SinceLast>
+  readonly searchWithRg: boolean
+}
 
 /** The tree of the fresh snapshot, or no such element when none was taken. */
 const snapshotTree = (input: PrepareInput) =>
   Effect.map(Effect.fromOption(input.snapshot), (snapshot) => snapshot.tree)
 
+/** The scoped section's inputs for a `since-last` review; none for whole. */
+const scopedInput = (
+  context: SessionContext,
+  input: PrepareInput,
+  launch: ReviewLaunch,
+  tree: Revision,
+) =>
+  launch.choice.chosen.scope === ReviewScopes.SinceLast
+    ? Effect.map(
+        sinceLastOf(context, input, tree, launch.checkedCopy),
+        Option.some,
+      )
+    : Effect.succeed(Option.none<SinceLast>())
+
 /**
  * The review's brief from the recorded task, the session's rulings, the tree,
  * the changed paths and the handoff of the edit `editOpId` (the brief's
- * inputs, see {@link prepared}).
+ * inputs, see {@link prepared}), with the scoped section and the search rule
+ * when `options` gives them.
  */
 const briefOf = (
   context: SessionContext,
   session: OpenSession,
   tree: Revision,
   editOpId: OpId,
+  options: BriefOptions,
 ) =>
   Effect.gen(function* () {
+    const base = session.opened.baseRevision
     return reviewBrief({
       task: yield* recordedTask(context, session),
       rulings: session.rulings,
       tree,
-      baseRevision: session.opened.baseRevision,
-      changedPaths: yield* changedPaths(context, session, tree),
+      baseRevision: base,
+      changedPaths: yield* changedPathsBetween(context, session, base, tree),
       lastHandoff: yield* handoffTextOf(context, session, editOpId),
       coverage: snapshotCoverage,
       testClaims: yield* couldRunTests(context, session, editOpId),
+      ...Option.match(options.since, {
+        onNone: () => ({}),
+        onSome: (sinceLast) => ({ sinceLast }),
+      }),
+      searchWithRg: options.searchWithRg,
     })
   })
 
 /**
  * Batch I's consent events: the snapshot taken for the awaited attempt
  * `awaitedOpId`, the re-review check, and the handoff approval to the
- * reviewer.
+ * reviewer, which after a passing review approves that review.
  */
 const consentEvents = (
   input: PrepareInput,
@@ -117,7 +168,9 @@ const consentEvents = (
 /**
  * Batch I's `ReviewChecked` when the review runs again after an
  * overrule: the reviewed tree against the fresh snapshot `tree`, as
- * `correct` and `close --finished` append it. None after an edit.
+ * `correct` and `close --finished` append it. None after an edit, and none
+ * for the gate review owed after a passing review, which is judged on the
+ * current tree (dogfood-23 owner ruling 6).
  */
 const reReviewCheck = (
   session: OpenSession,
@@ -125,7 +178,7 @@ const reReviewCheck = (
   reviewOpId: OpId,
   tree: Revision,
 ) =>
-  awaitsReReview(state)
+  awaitsReReview(state) && !gateOwed(state)
     ? Effect.map(
         Effect.fromOption(session.reviewedTree),
         (reviewedTree): ReadonlyArray<ProjectEvent> => [
@@ -156,20 +209,3 @@ const couldRunTests = (
   entryPresent(
     keptLaunchPath(context.settings.stateDir, session.opened.sessionId, opId),
   )
-
-/** The paths that differ between the base revision and `tree`, decoded. */
-const changedPaths = (
-  context: SessionContext,
-  session: OpenSession,
-  tree: Revision,
-) =>
-  Effect.gen(function* () {
-    const git = context.capabilities.handoffGit(session.opened.worktree)
-    const output = yield* git.changedPaths(session.opened.baseRevision, tree)
-    if (output.exitCode !== successExit)
-      return yield* new ChangedPathsUnread({ reason: output.stderr })
-    return yield* Effect.mapError(
-      Effect.fromResult(decodeNameStatus(output.stdout)),
-      (issue) => new ChangedPathsUnread({ reason: issue.reason }),
-    )
-  })

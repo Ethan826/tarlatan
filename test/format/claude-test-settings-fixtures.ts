@@ -10,6 +10,7 @@ import {
   type TestProfileInput,
   type TestProfilePlan,
 } from "../../src/format/claude-test-paths.ts"
+import { outwardToolNames } from "./claude-outward-fixtures.ts"
 
 const worktree = "/Users/o/wt/dogfood"
 
@@ -136,6 +137,7 @@ export const expectedProfile = {
       "Bash(curl *)",
       "WebFetch",
       "WebSearch",
+      ...outwardToolNames,
     ],
   },
   sandbox: {

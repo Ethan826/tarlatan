@@ -52,3 +52,18 @@ export const isUnfinished = (attempt: LineAttempt): boolean =>
 /** Whether `StepRetried` withdrew attempt `opId`. */
 export const isWithdrawn = (line: SessionLine, opId: OpId): boolean =>
   Arr.contains(line.withdrawn, opId)
+
+/**
+ * Attempt `opId` when the line accepts a `Finished` or a `StepRetried` of
+ * it: known, unfinished and not withdrawn; none otherwise. The line's fold
+ * and the current tree's step both ask this one lookup (dogfood-22 review 8
+ * F3), so they never disagree on which event the line took.
+ */
+export const acceptingAttempt = (
+  line: SessionLine,
+  opId: OpId,
+): Option.Option<LineAttempt> =>
+  Option.filter(
+    attemptOf(line, opId),
+    (attempt) => isUnfinished(attempt) && !isWithdrawn(line, attempt.opId),
+  )

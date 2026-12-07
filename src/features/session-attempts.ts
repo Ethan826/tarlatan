@@ -6,21 +6,40 @@
 import { Option } from "effect"
 import type {
   BriefRecorded,
+  ClientChosen,
   Finished,
+  ReviewScoped,
   Intended,
   Launched,
   StepEndedByOwner,
 } from "../domain/events.ts"
 import type { SessionAttempt } from "../domain/session-state.ts"
 
-/** An attempt with only its intent recorded. */
-export const newAttempt = (intent: Intended): SessionAttempt => ({
+/**
+ * An attempt with only its intent recorded, and `chosen`, the departure
+ * that came before its intent in its batch I, if any (dogfood-23 owner
+ * ruling 17).
+ */
+export const newAttempt = (
+  intent: Intended,
+  chosen: Option.Option<ClientChosen> = Option.none(),
+): SessionAttempt => ({
   intent,
   brief: Option.none(),
   launched: Option.none(),
   finished: Option.none(),
   endedByOwner: Option.none(),
+  scope: Option.none(),
+  chosen,
 })
+
+/** Records the first `ReviewScoped` of a review. */
+export const scopedBy =
+  (scoped: ReviewScoped) =>
+  (attempt: SessionAttempt): SessionAttempt => ({
+    ...attempt,
+    scope: Option.orElse(attempt.scope, () => Option.some(scoped)),
+  })
 
 /** Records the first `BriefRecorded` of an attempt. */
 export const briefBy =

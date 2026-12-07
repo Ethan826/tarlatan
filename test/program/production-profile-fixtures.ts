@@ -4,6 +4,7 @@
 import { Array as Arr, Effect } from "effect"
 import { writeFileSync } from "node:fs"
 import { git } from "../runtime/git-repo.ts"
+import { outwardToolNames } from "../format/claude-outward-fixtures.ts"
 import { type Layout } from "./production-harness-layout.ts"
 import { openedSession, succeeded } from "./production-harness-run.ts"
 
@@ -88,6 +89,7 @@ export const expectedProfile = (
       "Bash(curl *)",
       "WebFetch",
       "WebSearch",
+      ...outwardToolNames,
     ],
   },
   sandbox: {

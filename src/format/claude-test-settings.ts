@@ -1,15 +1,16 @@
 // Claude's editing profile for a launch with test commands (design
 // 2026-11-30-agent-run-tests-design.md, "The profile"; dogfood-11 ruling
-// 5). It is the v0.2.1 template (claude-settings.ts) with three
-// additions and nothing removed: the launcher with arguments as one
+// 5). It is the editing template as it now is (claude-settings.ts, which
+// since dogfood-23 also denies the outward tools) with three additions
+// and nothing removed: the launcher with arguments as one
 // `Bash(...)` rule after the check commands; the sandbox's `allowWrite`,
 // the launch's temporary directory and the real paths of the configured
 // `writablePaths`, sorted and without repeats; and `denyWrite` extended
 // by the launcher, the launch file, the state directory and tarlatan's
 // root, which holds `src/` and `node_modules`, both imported by `tl-test`.
 // Every existing rule stays, in place. The same inputs give the same
-// bytes. `claudeEditingSettings` is unchanged, so a launch without test
-// commands renders v0.2.1's bytes.
+// bytes. A launch without test commands renders `claudeEditingSettings`'
+// bytes, the editing template as it now is.
 //
 // A second guard re-checks what the decoder and the launch checked: the
 // test commands (test-commands.ts), every path the additions bind (one

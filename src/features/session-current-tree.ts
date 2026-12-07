@@ -19,12 +19,7 @@ import { Roles } from "../domain/roles.ts"
 import type { RestoreRequest, SessionState } from "../domain/session-state.ts"
 import { sameTarget } from "./command-rules-exemptions.ts"
 import { targetPosition } from "./session-line.ts"
-import {
-  attemptOf,
-  isUnfinished,
-  isWithdrawn,
-  type LineAttempt,
-} from "./session-line-model.ts"
+import { acceptingAttempt, type LineAttempt } from "./session-line-model.ts"
 import { openSessionOf } from "./session-phases.ts"
 import { names, type OpenRunning } from "./session-running.ts"
 import { usable } from "./step-outcome.ts"
@@ -149,8 +144,8 @@ export const currentTreeOf = (state: SessionState): Option.Option<Revision> =>
  */
 const afterFinish = (open: OpenRunning, finish: Finished): TreeSource =>
   Option.match(
-    Option.filter(attemptOf(open.line, finish.opId), (attempt) =>
-      movesTree(open, attempt, finish),
+    Option.filter(acceptingAttempt(open.line, finish.opId), (attempt) =>
+      movesTree(attempt, finish),
     ),
     {
       onNone: () => open.currentTree,
@@ -159,15 +154,8 @@ const afterFinish = (open: OpenRunning, finish: Finished): TreeSource =>
   )
 
 /** Whether an accepted finish of `attempt` makes its end the current tree. */
-const movesTree = (
-  open: OpenRunning,
-  attempt: LineAttempt,
-  finish: Finished,
-): boolean =>
-  isUnfinished(attempt) &&
-  !isWithdrawn(open.line, attempt.opId) &&
-  attempt.role !== Roles.Reviewer &&
-  usable(attempt.role, finish.outcome)
+const movesTree = (attempt: LineAttempt, finish: Finished): boolean =>
+  attempt.role !== Roles.Reviewer && usable(attempt.role, finish.outcome)
 
 /** A change of the open session: its `to`. */
 const afterChange = (open: OpenRunning, change: ChangeRecorded): TreeSource =>
@@ -196,17 +184,12 @@ const afterBackUp = (open: OpenRunning, backedUp: BackedUp): TreeSource =>
 
 /**
  * Whether the line of the open session accepts `retried`: it names the
- * session, and its attempt is known, unfinished and not withdrawn.
+ * session, and the line's own lookup accepts its attempt (known,
+ * unfinished and not withdrawn).
  */
 const retryAccepted = (open: OpenRunning, retried: StepRetried): boolean =>
   names(open, retried.sessionId) &&
-  Option.exists(attemptOf(open.line, retried.endedOpId), (attempt) =>
-    isRetriable(open, attempt),
-  )
-
-/** Whether `attempt` is unfinished and not withdrawn. */
-const isRetriable = (open: OpenRunning, attempt: LineAttempt): boolean =>
-  isUnfinished(attempt) && !isWithdrawn(open.line, attempt.opId)
+  Option.isSome(acceptingAttempt(open.line, retried.endedOpId))
 
 /**
  * Whether the line of the open session accepts `backedUp`: it names the

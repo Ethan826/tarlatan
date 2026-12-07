@@ -24,6 +24,11 @@ import {
   holdExemption,
 } from "./command-rules-exemptions.ts"
 import {
+  closeGate,
+  departureRefusals,
+  reviewNotOwed,
+} from "./command-rules-gate.ts"
+import {
   NoKeptStart,
   NoKeptTree,
   NotABackUpTarget,
@@ -58,8 +63,12 @@ export const backUpBeforeWorktree = (backUp: BackUp): ReadonlyArray<Rule> => [
  * 10, correction finding 2), so a worktree check that fails never hides
  * `WrongState`. For `implement`, `review`, `correct` and `close
  * --finished`, `CurrentTreeUnknown` when the command's state rule passes
- * and the current tree was never kept (dogfood-22 owner ruling 6). None
- * for every other command, and none when those rules pass.
+ * and the current tree was never kept (dogfood-22 owner ruling 6); for
+ * `review`, also `NoReviewOwed` while a gate stands and no re-review applies
+ * (review finding F2) and its flags' departure refusals, and for `close`,
+ * its gate rule (dogfood-23 owner rulings 20 and 21), each read from the
+ * log and the flags alone. None for every other command, and none when
+ * those rules pass.
  */
 export const logRefusals = (
   command: SessionCommand,
@@ -73,6 +82,15 @@ export const logRefusals = (
     Match.tag("LogChange", () =>
       inTurn([stateIs(hasCurrentTree), currentTreeKnown])(state, checks),
     ),
+    Match.tag("Review", (review) => [
+      ...reviewNotOwed(state),
+      ...currentTreeLogRefusals(command, state),
+      ...departureRefusals(review, state),
+    ]),
+    Match.tag("SessionClose", (close) => [
+      ...currentTreeLogRefusals(command, state),
+      ...closeGate(close)(state, checks),
+    ]),
     Match.orElse(() => currentTreeLogRefusals(command, state)),
   )
 

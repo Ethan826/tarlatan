@@ -30,6 +30,7 @@ import type { OpId, Revision } from "../domain/ids.ts"
 import { Roles } from "../domain/roles.ts"
 import {
   type SessionLine,
+  acceptingAttempt,
   attemptOf,
   isUnfinished,
   isWithdrawn,
@@ -129,8 +130,7 @@ const withIntent = (line: SessionLine, intent: Intended): SessionLine => ({
  * outcome and moves the position to it; any other changes nothing.
  */
 const withFinish = (line: SessionLine, finish: Finished): SessionLine =>
-  Option.isSome(Option.filter(attemptOf(line, finish.opId), isUnfinished)) &&
-  !isWithdrawn(line, finish.opId)
+  Option.isSome(acceptingAttempt(line, finish.opId))
     ? {
         ...line,
         attempts: Arr.map(line.attempts, (attempt) =>
@@ -148,20 +148,14 @@ const withFinish = (line: SessionLine, finish: Finished): SessionLine =>
  * unknown, finished or already withdrawn changes nothing.
  */
 const withRetry = (line: SessionLine, retried: StepRetried): SessionLine =>
-  Option.match(
-    Option.filter(
-      attemptOf(line, retried.endedOpId),
-      (attempt) => isUnfinished(attempt) && !isWithdrawn(line, attempt.opId),
-    ),
-    {
-      onNone: () => line,
-      onSome: (attempt) => ({
-        ...line,
-        withdrawn: Arr.append(line.withdrawn, attempt.opId),
-        position: attempt.parent,
-      }),
-    },
-  )
+  Option.match(acceptingAttempt(line, retried.endedOpId), {
+    onNone: () => line,
+    onSome: (attempt) => ({
+      ...line,
+      withdrawn: Arr.append(line.withdrawn, attempt.opId),
+      position: attempt.parent,
+    }),
+  })
 
 /**
  * `BackedUp` moves the position to its target, the open or a finished

@@ -16,7 +16,9 @@ import { isIncomplete } from "./session-attempts.ts"
 import { usable } from "./step-outcome.ts"
 import { type Running, type OpenRunning } from "./session-running.ts"
 import { backUpTargets } from "./session-line-targets.ts"
-import { reviewedTreeOf } from "./session-line-reviewed.ts"
+import { lastReviewOf, reviewedTreeOf } from "./session-line-reviewed.ts"
+import { standingGateOf } from "./standing-gate.ts"
+import { legacyPolicy } from "../domain/client-policy.ts"
 import { correctionsCounted } from "./session-line-walk.ts"
 import { isWithdrawn, type SessionLine } from "./session-line-model.ts"
 import { resolvedTree } from "./session-current-tree.ts"
@@ -31,19 +33,24 @@ export const stateOf = (running: Running): SessionState =>
 
 /**
  * An open session's state: incomplete, then rejected, then the attempt at
- * the line's position. The session's corrections, reviewed tree and
+ * the line's position. The session's corrections, reviewed tree, last
+ * review, standing gate and
  * back-up targets are the line's (dogfood-8c owner ruling 4: the rules
  * read the targets from the state); a withdrawn attempt is never
  * incomplete.
  */
 const openState = (open: OpenRunning): SessionState => {
-  const session: OpenSession = {
-    ...open.session,
-    corrections: correctionsCounted(open.line),
-    reviewedTree: reviewedTreeOf(open.line),
-    currentTree: Option.none(),
-    backUpTargets: backUpTargets(open.line),
-  }
+  const session = withStandingGate(
+    {
+      ...open.session,
+      corrections: correctionsCounted(open.line),
+      reviewedTree: reviewedTreeOf(open.line),
+      currentTree: Option.none(),
+      backUpTargets: backUpTargets(open.line),
+      lastReview: lastReviewOf(open.line),
+    },
+    open.line,
+  )
   const incomplete = Arr.filter(
     session.attempts,
     (attempt) =>
@@ -56,6 +63,18 @@ const openState = (open: OpenRunning): SessionState => {
         onNone: () => positionState(session, open.line, resolvedTree(open)),
       })
 }
+
+/**
+ * `session` with the gate review standing on `line` under the legacy plain
+ * map, the only policy until slice 2 (dogfood-23 owner rulings 1 and 2).
+ */
+const withStandingGate = (
+  session: OpenSession,
+  line: SessionLine,
+): OpenSession => ({
+  ...session,
+  standingGate: standingGateOf(legacyPolicy, session, line),
+})
 
 /** Interrupted when the owner attested every incomplete attempt. */
 const incompleteState = (

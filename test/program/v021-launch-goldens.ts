@@ -5,9 +5,12 @@
 // harness's task, and the client's environment for the harness's parent
 // environment. A launch with no test commands must equal these, so a
 // change made to a renderer and to its caller's expectation together
-// still fails here.
+// still fails here. Since dogfood-23 the settings also deny the outward
+// tools, by the owner's ruling of 2026-12-06 (owner ruling 9); nothing
+// else of v0.2.1's bytes changed.
 import { Formatter } from "effect"
 import { Clients } from "../../src/domain/clients.ts"
+import { outwardToolNames } from "../format/claude-outward-fixtures.ts"
 
 /** The recorded git identity a settings file is bound to. */
 export interface BoundIdentity {
@@ -128,6 +131,7 @@ const v021Profile = ({ path, gitDir, commonDir }: BoundIdentity) => ({
       "Bash(curl *)",
       "WebFetch",
       "WebSearch",
+      ...outwardToolNames,
     ],
   },
   sandbox: {
