@@ -3686,3 +3686,32 @@ coordinator's check runs the suite); prose without the humanizer skill;
 `ClientChosen` first in batch I (checked against `stepLine`); both
 reasons when the gate is owed and the tree unknown; departure refusals
 keep an armed waiver; the latest standing gate is the one named.
+
+Dogfood-23, the run. Session mxc0adk1-twcx0j on 69299ae. Implement
+succeeded at $53.38. The owner's check after implement failed 4 tests
+(R1: two expected settings literals, a fixture recording reviews as
+Claude, a coverage flag the fixed run no longer reached). The
+coordinator's first doc sweep (Sonnet, before correction 1) found 14
+stale or wrong sentences, 11 sent as R2 and `AGENTS.md`'s count fixed by
+the coordinator after the session. Review 1: five major (R1's three, the
+findings copy verified after staging, a close switch read as the waiver
+note), five minor; correction 1 ($8.24). Check: one property test timed
+out under load (R3). Review 2: two major (R3, the findings copy read
+twice), four minor; correction 2 ($4.85); check passed (R4). Review 3:
+one major (the since-last brief's opening named the base), four minor;
+the owner granted a round; correction 3 ($2.91); check passed (R5).
+Review 4: five minor; the first standing grant; correction 4 ($2.02);
+check failed the property's coverage after its move to fast-check (R6).
+Review 5: F1 restating R6, F2 a test-strength gap overruled under the
+standing rule; the owner granted a round; correction 5 ($0.91); check
+passed (R7). Review 6 stopped on Codex's usage limit, recorded as
+`Unclassified` (roadmap item), so the coordinator backed up to
+correction 5; the owner reset Codex and review 6 ran again: three
+findings, which the owner overruled (F1 by the staging rule; F2 and F3
+carried to dogfood-24), and the session closed finished on that Codex
+whole-tree review. The comment check listed 110 lines in 32 files; the
+coordinator sampled them and found each rewritten for changed behavior.
+About $72 of Claude (API-equivalent) and eight Codex runs (a task
+review, six reviews, one stopped by the usage limit). With slice 1's
+schedule, reviews 2 to 5 would have been Claude's: about three Codex
+runs.

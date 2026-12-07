@@ -618,6 +618,29 @@ describe waiver expiry on refusal wrongly (`SnapshotRefused` and
 predicates for `Finished` and `StepRetried` instead of sharing the
 accepted-attempt lookup with `session-line.ts`.
 
+## Carried from dogfood-23 (owner, 2026-12-06)
+
+To dogfood-24's task (client selection's slice 2). Review 5 F2
+(overruled under the standing rule): restore coverage in
+`test/features/session-model-tree-restore.ts:83` counts a usable review
+a back-up superseded; use the model's current-line membership and add
+that counterexample. Review 6 F2: `src/facade/README.md:95` must say a
+session review raises a log below 5 straight to 5 (`ReviewScoped`).
+Review 6 F3: `README.md`'s opening and `docs/how-it-works.md` say the
+client per role is configurable; slice 2 makes that true, and until it
+lands they should describe slice 1's per-launch override.
+
+## A Codex usage-limit stop recorded as Unclassified (found 2026-12-06)
+
+Dogfood-23's review 6 stopped when Codex's plan hit its usage limit
+(`turn.failed` with "You've hit your usage limit ... try again at Dec
+10th"). Tarlatan recorded `Unclassified`, not `RateLimited`, so `retry`
+refused it (`WrongState`) and the coordinator backed up to the
+correction instead. Candidate (v0.3.0, small): classify Codex's
+usage-limit `turn.failed` and `error` events as `RateLimited`, with a
+fixture from this run's raw stream
+(`mxc0adk1-twcx0j.mxc8owch-fbvd4f.raw.jsonl`).
+
 ## Using Codex selectively (owner, 2026-12-06; ahead of slices E to G)
 
 The owner moved to the $200 Claude plan and the $20 Codex plan, so
