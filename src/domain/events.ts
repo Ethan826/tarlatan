@@ -134,12 +134,14 @@ export { ChangeRecorded } from "./change-events.ts"
 
 /**
  * A departure from the schedule, a review's scope and a waived gate
- * (dogfood-23); see client-events.ts.
+ * (dogfood-23), and the policy a session records (dogfood-24); see
+ * client-events.ts.
  */
 export {
   ClientChoice,
   ClientChosen,
   GateWaived,
+  PolicyRecorded,
   ReviewScoped,
 } from "./client-events.ts"
 

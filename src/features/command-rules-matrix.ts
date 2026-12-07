@@ -52,7 +52,7 @@ import {
   overrulable,
   supersedable,
 } from "./command-rules-rulings.ts"
-import { departure, reviewState } from "./command-rules-gate.ts"
+import { departure, editingClient, reviewState } from "./command-rules-gate.ts"
 
 /** The session commands with the given tags. */
 type CommandOf<Tag extends SessionCommand["_tag"]> = Extract<
@@ -127,10 +127,11 @@ const attemptRules = (
       reviewSnapshot,
       inState(reviewable, onCurrentTree),
     ]),
-    Match.tag("Correct", () => [
+    Match.tag("Correct", (correct) => [
       lock,
       heldFor(command),
       stateIs(awaitsCorrection),
+      editingClient(correct),
       correctionsLeft,
       ...launch,
       ...handoff,
@@ -141,9 +142,9 @@ const attemptRules = (
   )
 
 /**
- * `implement`'s rules: the launch's, then its start snapshot passing the
- * raw checks and equal to the current tree (dogfood-22 owner rulings 5
- * and 8).
+ * `implement`'s rules: its client flags (dogfood-24 owner ruling 7), the
+ * launch's, then its start snapshot passing the raw checks and equal to
+ * the current tree (dogfood-22 owner rulings 5 and 8).
  */
 const implementRules = (
   command: CommandOf<"Implement">,
@@ -151,6 +152,7 @@ const implementRules = (
   lock,
   heldFor(command),
   stateIs(Schema.is(OpenNoAttempt)),
+  editingClient(command),
   ...launch,
   snapshotPasses,
   inState(Schema.is(OpenNoAttempt), onCurrentTree),

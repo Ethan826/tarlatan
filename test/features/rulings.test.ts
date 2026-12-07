@@ -34,26 +34,9 @@ import type { ProjectEvent } from "../../src/domain/project-event.ts"
 import { openSessionOf } from "../../src/features/session-phases.ts"
 import { foldSession } from "../../src/features/session.ts"
 import { bothOverruled, reReviewed, twoFindings } from "./rulings-logs.ts"
-
-/**
- * An open session with nothing in it, returned only after `sessionOf` has
- * already failed the test.
- */
-const emptySession: OpenSession = {
-  opened: opened(),
-  attempts: [],
-  reports: [],
-  corrections: 0,
-  reviewedTree: Option.none(),
-  currentTree: Option.none(),
-  rulings: [],
-  findings: [],
-  overrules: [],
-  roundsGranted: [],
-  heldRestore: Option.none(),
-  backUpTargets: [],
-  ...{ lastReview: Option.none(), standingGate: Option.none() },
-}
+// An open session with nothing in it, returned only after `sessionOf` has
+// already failed the test.
+import { emptySession } from "./open-session-fixtures.ts"
 
 /** The open session the log folds to; fails the test when none is open. */
 const sessionOf = (log: ReadonlyArray<ProjectEvent>): OpenSession => {

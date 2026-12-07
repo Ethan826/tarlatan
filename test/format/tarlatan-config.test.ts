@@ -8,6 +8,7 @@ import { describe, expect, it } from "@effect/vitest"
 import { Option, Result } from "effect"
 import { waxwingRootLine } from "../../src/domain/attribute-allowance.ts"
 import { Clients } from "../../src/domain/clients.ts"
+import { defaultSourcedPolicy } from "../../src/domain/policy-sources.ts"
 import { Roles } from "../../src/domain/roles.ts"
 import {
   ConfigUndecodable,
@@ -42,7 +43,30 @@ describe("decodeTarlatanConfig", () => {
       checkCommands: [],
       testCommands: [],
       taskReview: { client: Clients.Codex, required: false },
+      clients: defaultSourcedPolicy,
     })
+  })
+
+  // Dogfood-24 owner ruling 18: the `clients` key decodes with the file,
+  // and its refusal refuses the whole file with its exact reason.
+  it("decodes clients and refuses the file for a refused one", () => {
+    expect(
+      Result.map(
+        decoded(file({ clients: { reviewer: Clients.Codex } })),
+        (config) => config.clients.policy.review.between,
+      ),
+    ).toEqual(Result.succeed(Clients.Codex))
+    expect(
+      Result.mapError(
+        decoded(file({ clients: { implementer: Clients.Codex } })),
+        (failure) => failure.reason,
+      ),
+    ).toEqual(
+      Result.fail(
+        "clients.implementer: Codex has no editing profile yet; " +
+          "only claude can implement or correct",
+      ),
+    )
   })
 
   it(

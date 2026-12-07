@@ -16,6 +16,7 @@ import {
   snapshotCoverage,
 } from "../../src/format/brief.ts"
 import { taskReviewBrief } from "../../src/format/task-review-brief.ts"
+import { type RawModule, rawTexts } from "../raw-modules.ts"
 
 const tree = Revision.make("a".repeat(40))
 const base = Revision.make("b".repeat(40))
@@ -104,13 +105,11 @@ const namesFrom = (source: string, specifier: string): ReadonlyArray<string> =>
         : []
     })
 
-const sources = import.meta.glob<string>(
-  "../../src/format/{brief,task-review-brief,denials}.ts",
-  {
-    query: "?raw",
-    import: "default",
-    eager: true,
-  },
+const sources = rawTexts(
+  import.meta.glob<RawModule>(
+    "../../src/format/{brief,task-review-brief,denials}.ts",
+    { query: "?raw", eager: true },
+  ),
 )
 const source = (name: string) => sources[`../../src/format/${name}.ts`] ?? ""
 

@@ -5,7 +5,10 @@
 // was written, and events naming another session are ignored. The fold
 // has no clock input, so nothing changes state but a log event.
 import { Array as Arr, Match, Option } from "effect"
+import { legacySessionPolicy } from "../domain/client-policy.ts"
 import { Clients } from "../domain/clients.ts"
+import { ReviewDue } from "../domain/next-review.ts"
+import { ReviewScopes } from "../domain/review-scope.ts"
 import { type SessionClosed, type SessionOpened } from "../domain/events.ts"
 import { type ProjectEvent } from "../domain/project-event.ts"
 import { SessionEnded, type SessionFold } from "../domain/session-state.ts"
@@ -25,6 +28,17 @@ import {
 
 /** No session opened yet. */
 const initial: Running = { open: Option.none(), ended: Option.none() }
+
+/**
+ * The next review a session holds until the fold ends, when
+ * session-state-of.ts computes it from the line: the legacy map's first
+ * review, which is what a session with no attempt owes under it.
+ */
+const notYetFolded = new ReviewDue({
+  client: legacySessionPolicy.review.first,
+  scope: ReviewScopes.Whole,
+  gateOwed: false,
+})
 
 /**
  * Folds the project log into the current session's state and the armed
@@ -86,6 +100,9 @@ const openedBy = (opened: SessionOpened): Running => ({
       backUpTargets: [],
       lastReview: Option.none(),
       standingGate: Option.none(),
+      policy: legacySessionPolicy,
+      policySources: Option.none(),
+      nextReview: notYetFolded,
     },
     rejected: Option.none(),
     line: openLine(opened),

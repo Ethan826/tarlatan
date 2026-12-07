@@ -25,7 +25,11 @@ export const RoleClients = Schema.Record(Role, Client)
 /** The client for each role; see {@link RoleClients}. */
 export type RoleClients = typeof RoleClients.Type
 
-/** The default mapping: Claude implements and corrects, Codex reviews. */
+/**
+ * The default mapping: Claude implements and corrects, Codex reviews. Since
+ * dogfood-24 it is the task review's reviewer default only; a session's
+ * roles come from its recorded policy (client-policy.ts).
+ */
 export const defaultRoleClients: RoleClients = {
   [Roles.Implementer]: Clients.Claude,
   [Roles.Reviewer]: Clients.Codex,

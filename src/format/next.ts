@@ -4,8 +4,10 @@
 // review and its findings, the handoff and the findings draft when they
 // exist, the owed gate when it is owed (dogfood-23 owner ruling 12), the
 // one statement of what the verdicts presume, then one line per
-// command with its arguments and its verdict. `--json` is the report
-// encoded through `NextReportJson`, so a script decodes it with the same
+// command with its arguments and its verdict, the `review` line with the
+// client and scope it is scheduled as (dogfood-24 owner ruling 14).
+// `--json` is the report encoded through `NextReportJson`, so a script
+// decodes it with the same
 // schema. The command words are the parser's spelling (`back-up open`
 // through `openTargetWord`).
 import { Array as Arr, Match, Option, Schema } from "effect"
@@ -23,6 +25,7 @@ import {
   type NextSummary,
   type NextVerdict,
   placeholderFindingId,
+  type ScheduledReview,
 } from "../domain/next.ts"
 import { StepOutcome } from "../domain/outcomes.ts"
 import { copyableArgument, reversiblyPrintable } from "../domain/printable.ts"
@@ -143,8 +146,19 @@ const roundsText = (rounds: NextRounds) =>
 const lineText = (line: NextLine): string =>
   Match.valueTags(line, {
     JudgedCommand: (judged) =>
-      `${commandWords(judged.command)}: ${verdictText(judged.verdict)}`,
+      `${commandWords(judged.command)}${scheduledText(judged.scheduled)}: ` +
+      verdictText(judged.verdict),
     NoIncompleteAttempt: () => "step-ended: no incomplete attempt",
+  })
+
+/**
+ * The review a line is scheduled as, ` (<client>, <scope>)` after the
+ * command words (dogfood-24 owner ruling 14); nothing for a line with none.
+ */
+const scheduledText = (scheduled: Option.Option<ScheduledReview>): string =>
+  Option.match(scheduled, {
+    onNone: () => "",
+    onSome: (review) => ` (${review.client}, ${review.scope})`,
   })
 
 /**

@@ -42,7 +42,12 @@ import {
   StepEndedByOwner,
 } from "./session-events.ts"
 import { ChangeRecorded } from "./change-events.ts"
-import { ClientChosen, GateWaived, ReviewScoped } from "./client-events.ts"
+import {
+  ClientChosen,
+  GateWaived,
+  PolicyRecorded,
+  ReviewScoped,
+} from "./client-events.ts"
 import { LauncherRecorded } from "./launcher.ts"
 import { StepCostRecorded } from "./step-cost.ts"
 import { CommitRecorded, Finished, Intended, Launched } from "./step-events.ts"
@@ -156,10 +161,16 @@ const coordinatorEvents = [StepCostRecorded, LauncherRecorded] as const
 const sessionRecordEvents = [ChangeRecorded] as const
 
 /**
- * Client selection's events (v0.3.0, dogfood-23): a departure from the
- * schedule, a review's scope and a waived gate.
+ * Client selection's events (v0.3.0): a departure from the schedule, a
+ * review's scope and a waived gate (dogfood-23), and the policy a session
+ * records at open (dogfood-24).
  */
-const clientSelectionEvents = [ClientChosen, ReviewScoped, GateWaived] as const
+const clientSelectionEvents = [
+  ClientChosen,
+  ReviewScoped,
+  GateWaived,
+  PolicyRecorded,
+] as const
 
 /**
  * Any project log event: the members of the seven groups above, in the

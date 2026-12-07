@@ -1,12 +1,13 @@
 // The owner's `session open`: the one session command that reads the task
 // file, runs git and keeps a ref, so its steps stand apart from the exits.
 import { Array as Arr, Effect, Option, Result } from "effect"
-import { Approved, SessionOpened } from "../domain/events.ts"
+import { Approved, PolicyRecorded, SessionOpened } from "../domain/events.ts"
 import { type ProjectEvent } from "../domain/project-event.ts"
 import type { Revision, TrancheId } from "../domain/ids.ts"
 import { KeptAtOpen } from "../domain/kept-points.ts"
 import { SessionId, SessionOpen, Sha256 } from "../domain/session.ts"
 import { foldSession } from "../features/session.ts"
+import { openedPolicy } from "../features/session-policy.ts"
 import { taskReviewCheck } from "../features/task-review-check.ts"
 import { taskReviewCheckLines } from "../format/task-review-check.ts"
 import { sha256Of } from "../runtime/state-file-publish.ts"
@@ -28,11 +29,17 @@ export interface OpenOptions {
   readonly tranche: TrancheId
   /** The task file to copy into the state directory and record. */
   readonly taskFile: string
+  /**
+   * The command with the policy flags as given (dogfood-24 owner ruling
+   * 4); one with none of them when absent.
+   */
+  readonly command?: SessionOpen
 }
 
 /** What the opening batch is made of. */
 interface OpenBatch {
   readonly opened: SessionOpened
+  readonly policy: PolicyRecorded
   readonly kept: ProjectEvent
   readonly head: Revision
   readonly reviewed: Effect.Success<ReturnType<typeof taskReviewed>>
@@ -46,10 +53,14 @@ interface OpenBatch {
  * (`taskReviewCheck`; dogfood-18 owner ruling 4), publishes a copy of
  * those bytes in the state directory, takes a snapshot of the worktree on
  * its HEAD (the base to be) and keeps it on
- * `refs/tarlatan/<sessionId>/open`, then appends [`SessionOpened`, a
- * `RulingAdded` for each task ruling in force, `TaskReviewChecked` when
- * one is recorded, `SnapshotKept(KeptAtOpen)`, `Approved`] for the
- * tranche at that HEAD in one batch (dogfood-8 owner rulings 3 and 4).
+ * `refs/tarlatan/<sessionId>/open`, then appends [`SessionOpened`,
+ * `PolicyRecorded` (the flags over the configuration's `clients` over the
+ * default; dogfood-24 owner rulings 2 and 4), a `RulingAdded` for each
+ * task ruling in force, `TaskReviewChecked` when one is recorded,
+ * `SnapshotKept(KeptAtOpen)`, `Approved`] for the tranche at that HEAD in
+ * one batch (dogfood-8 owner rulings 3 and 4). `PolicyRecorded` needs log
+ * format 5, so the open raises a log below 5 to 5 (dogfood-24 owner ruling
+ * 15).
  * With `taskReview.required` and no usable review at the digest it fails
  * with `TaskNotReviewed` before it publishes, keeps or appends anything. A
  * refused snapshot or attribute check, or a failed ref write, fails the
@@ -73,15 +84,41 @@ export const openSession = (context: SessionContext, options: OpenOptions) =>
       const opened = new SessionOpened({
         sessionId,
         tranche: options.tranche,
-        taskPath: published.taskPath,
-        taskSha256: published.taskSha256,
+        ...published,
         baseRevision: head,
         worktree: identity,
       })
-      yield* appendedOpen(context, read, { opened, kept, head, reviewed })
+      yield* appendedOpen(context, read, {
+        opened,
+        policy: policyRecorded(context, sessionId, commandOf(options)),
+        kept,
+        head,
+        reviewed,
+      })
       return opened
     }),
   )
+
+/** The command `options` carry, or one with no policy flag. */
+const commandOf = (options: OpenOptions): SessionOpen =>
+  Option.getOrElse(
+    Option.fromNullishOr(options.command),
+    () => new SessionOpen(),
+  )
+
+/**
+ * The session's `PolicyRecorded` (dogfood-24 owner rulings 2 and 4): the
+ * flags of `command` resolved over the configuration's `clients`, which
+ * resolved over the default, with each field's source.
+ */
+const policyRecorded = (
+  context: SessionContext,
+  sessionId: SessionId,
+  command: SessionOpen,
+) => {
+  const { policy, sources } = openedPolicy(context.settings.clients, command)
+  return new PolicyRecorded({ sessionId, policy, sources })
+}
 
 /**
  * The HEAD the worktree check passed on, once no session is open and no
@@ -164,9 +201,10 @@ const publishedTask = (
   })
 
 /**
- * Appends [`SessionOpened`, the task rulings in force, `TaskReviewChecked`
- * when one is recorded, the kept snapshot, `Approved`] in one batch, then
- * sends the check's lines to `warn`, the command's error output.
+ * Appends [`SessionOpened`, `PolicyRecorded`, the task rulings in force,
+ * `TaskReviewChecked` when one is recorded, the kept snapshot, `Approved`]
+ * in one batch, then sends the check's lines to `warn`, the command's
+ * error output.
  */
 const appendedOpen = (
   context: SessionContext,
@@ -184,6 +222,7 @@ const appendedOpen = (
     })
     yield* context.capabilities.log.append(read.position, [
       batch.opened,
+      batch.policy,
       ...checked.copies,
       ...check,
       batch.kept,

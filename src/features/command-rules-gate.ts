@@ -1,17 +1,19 @@
 // The rules of the schedule and the gate (client selection design,
 // "Launch", "When `review` may run" and "The gate at close"; dogfood-23
-// owner rulings 4, 6, 7, 20 and 21): `review`'s state with the gate owed or
-// standing, its departure from the schedule, and `close --finished`'s gate.
-// Each reads the log and the command's flags alone, so Program judges them
-// before any observation and stages nothing on a refusal.
+// owner rulings 4, 6, 7, 20 and 21; dogfood-24 owner rulings 6 and 7):
+// `review`'s state with the gate owed or standing, its departure from the
+// schedule the session's policy gives, `implement`'s and `correct`'s
+// client, and `close --finished`'s gate. Each reads the log and the
+// command's flags alone, so Program judges them before any observation and
+// stages nothing on a refusal.
 import { Option, Schema } from "effect"
 import { ChangeNote } from "../domain/change-events.ts"
-import { type ClientChoice } from "../domain/client-events.ts"
-import { legacyPolicy, type ReviewSchedule } from "../domain/client-policy.ts"
-import type { Client } from "../domain/clients.ts"
 import { type ReviewScope, ReviewScopes } from "../domain/review-scope.ts"
+import { Clients } from "../domain/clients.ts"
 import {
   CloseKinds,
+  type Correct,
+  type Implement,
   type Review,
   type SessionClose,
 } from "../domain/session.ts"
@@ -21,6 +23,7 @@ import {
   DepartureNeedsReason,
   GateReviewOwed,
   NoDeparture,
+  NoEditingProfile,
   NoGateOwed,
   NoReviewedTree,
   NoReviewOwed,
@@ -33,78 +36,43 @@ import {
   openSessionOf,
   reviewable,
 } from "./session-phases.ts"
+import {
+  departs,
+  policyOf,
+  recordedChoice,
+  type ReviewChoice,
+  reviewChoiceOf,
+} from "./review-schedule.ts"
 
-/** A review's client and scope, both named. */
-export interface ReviewChoice {
-  readonly client: Client
-  readonly scope: ReviewScope
-}
-
-/**
- * The review the schedule names under `policy`. Under the legacy plain map,
- * the only policy until slice 2, every rule of the design's next-review rule
- * names the same client on the whole tree (dogfood-23 owner ruling 4), so
- * this is the gate client, whole; slice 2's `nextReview` replaces it.
- */
-export const scheduledReview = (policy: ReviewSchedule): ReviewChoice => ({
-  client: policy.gate,
-  scope: ReviewScopes.Whole,
-})
-
-/** The review the schedule names and the review the flags choose. */
-export interface ReviewChoices {
-  readonly scheduled: ReviewChoice
-  readonly chosen: ReviewChoice
-}
-
-/**
- * `review`'s schedule under the legacy plain map and the review its flags
- * choose: what the rules judge and Program launches, from one place.
- */
-export const reviewChoiceOf = (review: Review): ReviewChoices => {
-  const scheduled = scheduledReview(legacyPolicy)
-  return { scheduled, chosen: chosenReview(review, scheduled) }
-}
-
-/** The review `review`'s flags choose: each flag given, else the schedule's. */
-export const chosenReview = (
-  review: Review,
-  scheduled: ReviewChoice,
-): ReviewChoice => ({
-  client: Option.getOrElse(review.client, () => scheduled.client),
-  scope: Option.getOrElse(review.scope, () => scheduled.scope),
-})
-
-/** Whether `chosen` departs from `scheduled` in its client or its scope. */
-export const departs = (
-  chosen: ReviewChoice,
-  scheduled: ReviewChoice,
-): boolean =>
-  chosen.client !== scheduled.client || chosen.scope !== scheduled.scope
-
-/** A review's choice as the log records it, its scope present. */
-export const recordedChoice = (choice: ReviewChoice): ClientChoice => ({
-  client: choice.client,
-  scope: Option.some(choice.scope),
-})
+/** The schedule a launch reads; see review-schedule.ts. */
+export {
+  chosenReview,
+  departs,
+  recordedChoice,
+  type ReviewChoice,
+  reviewChoiceOf,
+  type ReviewChoices,
+  scheduledReview,
+  scheduledReviewOf,
+} from "./review-schedule.ts"
 
 /**
  * Why `review`'s flags are refused in `state` (dogfood-23 owner rulings 4
- * and 21): a departure from the legacy schedule with no reason, or with a
- * reason that is not a `ChangeNote` (`DepartureNeedsReason`), a reason with
- * no departure (`NoDeparture`), and
- * `since-last` with no usable review on the current line
- * (`NoReviewedTree`); none when the flags hold. With no session open only
- * the state rule refuses for the session.
+ * and 21): a departure from the schedule the session's policy gives
+ * (dogfood-24 owner ruling 6) with no reason, or with a reason that is not
+ * a `ChangeNote` (`DepartureNeedsReason`), a reason with no departure
+ * (`NoDeparture`), and `since-last` with no usable review on the current
+ * line (`NoReviewedTree`); none when the flags hold. With no session open
+ * only the state rule refuses for the session.
  */
 export const departureRefusals = (
   review: Review,
   state: SessionState,
 ): ReadonlyArray<Refusal> => {
-  const { scheduled, chosen } = reviewChoiceOf(review)
+  const { scheduled, chosen } = reviewChoiceOf(review, state)
   return [
-    ...reasonRefusals(review, chosen, scheduled),
-    ...baseRefusals(chosen, state),
+    ...reasonRefusals(review.reason, departs(chosen, scheduled), scheduled),
+    ...baseRefusals(chosen.scope, state),
   ]
 }
 
@@ -113,6 +81,29 @@ export const departure =
   (review: Review): Rule =>
   (state) =>
     departureRefusals(review, state)
+
+/**
+ * Why `implement`'s or `correct`'s `--client` and `--reason` are refused
+ * (dogfood-24 owner ruling 7): `--client codex` with `NoEditingProfile`,
+ * since Codex has no editing profile and the policy's editing roles are
+ * Claude's; a reason with no departure (`--client claude`, the scheduled
+ * client, or no `--client`) with `NoDeparture`. None when the flags hold.
+ * Judged from the flags alone, before anything is staged.
+ */
+export const editingRefusals = (
+  command: Implement | Correct,
+): ReadonlyArray<Refusal> =>
+  Option.exists(command.client, (client) => client === Clients.Codex)
+    ? [new NoEditingProfile({ client: Clients.Codex })]
+    : Option.isSome(command.reason)
+      ? [new NoDeparture()]
+      : []
+
+/** {@link editingRefusals} as one rule of `implement` or `correct`. */
+export const editingClient =
+  (command: Implement | Correct): Rule =>
+  () =>
+    editingRefusals(command)
 
 /** The one `NoReviewOwed`, naming close. */
 const noReviewOwed = new NoReviewOwed({ next: noReviewOwedNext })
@@ -142,28 +133,30 @@ export const reviewNotOwed = (state: SessionState): ReadonlyArray<Refusal> =>
 
 /**
  * `close`'s gate rule (dogfood-23 owner rulings 7 and 20): for a finished
- * close that awaits close, `GateReviewOwed` naming the gate client while no
- * gate review stands, or with `--without-gate` `NoGateOwed` while one
- * stands; nothing for any other close or state.
+ * close that awaits close, `GateReviewOwed` naming the gate client of the
+ * session's policy (dogfood-24 owner ruling 6) while no gate review
+ * stands, or with `--without-gate` `NoGateOwed` while one stands; nothing
+ * for any other close or state.
  */
 export const closeGate =
   (close: SessionClose): Rule =>
   (state) =>
     close.how === CloseKinds.Finished && awaitsClose(state)
-      ? gateRefusals(close.withoutGate, gateOwed(state))
+      ? gateRefusals(close.withoutGate, gateOwed(state), state)
       : []
 
 /** The gate's refusal with or without the waiver, as the gate is owed. */
 const gateRefusals = (
   withoutGate: boolean,
   owed: boolean,
+  state: SessionState,
 ): ReadonlyArray<Refusal> =>
   withoutGate
     ? owed
       ? []
       : [new NoGateOwed()]
     : owed
-      ? [new GateReviewOwed({ gate: legacyPolicy.gate })]
+      ? [new GateReviewOwed({ gate: policyOf(state).review.gate })]
       : []
 
 /**
@@ -175,15 +168,15 @@ const gateRefusals = (
  * finding F6).
  */
 const reasonRefusals = (
-  review: Review,
-  chosen: ReviewChoice,
+  reason: Option.Option<string>,
+  departed: boolean,
   scheduled: ReviewChoice,
 ): ReadonlyArray<Refusal> =>
-  departs(chosen, scheduled)
-    ? Option.exists(review.reason, isChangeNote)
+  departed
+    ? Option.exists(reason, isChangeNote)
       ? []
       : [new DepartureNeedsReason({ scheduled: recordedChoice(scheduled) })]
-    : Option.isSome(review.reason)
+    : Option.isSome(reason)
       ? [new NoDeparture()]
       : []
 
@@ -192,10 +185,10 @@ const isChangeNote = Schema.is(ChangeNote)
 
 /** `since-last` needs a usable review on the open session's current line. */
 const baseRefusals = (
-  chosen: ReviewChoice,
+  scope: ReviewScope,
   state: SessionState,
 ): ReadonlyArray<Refusal> =>
-  chosen.scope === ReviewScopes.SinceLast &&
+  scope === ReviewScopes.SinceLast &&
   Option.exists(openSessionOf(state), (session) =>
     Option.isNone(session.lastReview),
   )

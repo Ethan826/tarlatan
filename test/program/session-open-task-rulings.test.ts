@@ -53,6 +53,7 @@ const copiedInOneBatch = (harness: Harness) =>
     expect(batches(harness)).toMatchObject([
       logBatch(
         "SessionOpened",
+        "PolicyRecorded",
         "RulingAdded",
         "RulingAdded",
         "TaskReviewChecked",

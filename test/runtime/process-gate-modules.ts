@@ -2,13 +2,15 @@
 // every name this file had there: the source text of every module in src/, the
 // modules that may start a process, the `process` members each may use and
 // the process modules each may import.
+import { type RawModule, rawTexts } from "../raw-modules.ts"
 
 /** Every module in src/, by path relative to this directory, as text. */
-export const sources = import.meta.glob<string>("../../src/**/*.ts", {
-  query: "?raw",
-  import: "default",
-  eager: true,
-})
+export const sources = rawTexts(
+  import.meta.glob<RawModule>("../../src/**/*.ts", {
+    query: "?raw",
+    eager: true,
+  }),
+)
 
 /** The one module that may start git. */
 export const gitModule = "../../src/runtime/git.ts"

@@ -119,15 +119,17 @@ const noLedgerFileOmitsLedger = () =>
 
 // The raised cases beside the ones above (dogfood-8): `session open`
 // appends `SnapshotKept`, which v0.1.1 does not decode, so the first
-// session opened by v0.2.0 raises the log to 2 in its own batch, and
-// status shows 2 with no finding, with and without a ledger file.
+// session opened by v0.2.0 raised the log to 2 in its own batch. Since
+// dogfood-24 the same batch holds `PolicyRecorded`, which needs format 5,
+// so the open raises the log to 5 (owner ruling 15, F10), and status shows
+// 5 with no finding, with and without a ledger file.
 const openRaisesLog = () =>
   withLayout((layout) =>
     Effect.gen(function* () {
       yield* openedSession(layout)
-      expect(yield* versionOf(logOf(layout))).toBe(2)
+      expect(yield* versionOf(logOf(layout))).toBe(5)
       expect(yield* shownVersionsAndFindings(layout)).toStrictEqual({
-        storeVersions: { log: 2, ledger: 1 },
+        storeVersions: { log: 5, ledger: 1 },
         findings: [],
       })
       Arr.forEach(readdirSync(layout.ledgerDir), (name) => {
@@ -136,7 +138,7 @@ const openRaisesLog = () =>
           force: false,
         })
       })
-      expect(yield* shownStoreVersions(layout)).toStrictEqual({ log: 2 })
+      expect(yield* shownStoreVersions(layout)).toStrictEqual({ log: 5 })
     }),
   )
 
@@ -162,7 +164,7 @@ describe("status in production: store format versions (dogfood-5)", () => {
     endToEndMillis,
   )
   it.effect(
-    "shows the log at 2 after the first session open raised it (dogfood-8)",
+    "shows the log at 5 after the first session open raised it (dogfood-24)",
     openRaisesLog,
     endToEndMillis,
   )

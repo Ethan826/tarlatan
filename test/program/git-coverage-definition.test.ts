@@ -34,6 +34,7 @@
 // and it refuses each.
 import { describe, expect, it } from "@effect/vitest"
 import ts from "typescript"
+import { type RawModule, rawTexts } from "../raw-modules.ts"
 
 /** The exact production definition's initializer. */
 const productionInitializer =
@@ -42,11 +43,12 @@ const productionInitializer =
 /** The text of `src/program/worktree.ts`. */
 const programSource =
   Object.values(
-    import.meta.glob<string>("../../src/program/worktree.ts", {
-      query: "?raw",
-      import: "default",
-      eager: true,
-    }),
+    rawTexts(
+      import.meta.glob<RawModule>("../../src/program/worktree.ts", {
+        query: "?raw",
+        eager: true,
+      }),
+    ),
   )[0] ?? ""
 
 /** Whether an import declaration binds the local name `name`. */

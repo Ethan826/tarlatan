@@ -26,6 +26,7 @@ import {
 import {
   closeGate,
   departureRefusals,
+  editingRefusals,
   reviewNotOwed,
 } from "./command-rules-gate.ts"
 import {
@@ -65,10 +66,11 @@ export const backUpBeforeWorktree = (backUp: BackUp): ReadonlyArray<Rule> => [
  * --finished`, `CurrentTreeUnknown` when the command's state rule passes
  * and the current tree was never kept (dogfood-22 owner ruling 6); for
  * `review`, also `NoReviewOwed` while a gate stands and no re-review applies
- * (review finding F2) and its flags' departure refusals, and for `close`,
- * its gate rule (dogfood-23 owner rulings 20 and 21), each read from the
- * log and the flags alone. None for every other command, and none when
- * those rules pass.
+ * (review finding F2) and its flags' departure refusals, for `close`, its
+ * gate rule (dogfood-23 owner rulings 20 and 21), and for `implement` and
+ * `correct`, their `--client` and `--reason` refusals (dogfood-24 owner
+ * ruling 7), each read from the log and the flags alone. None for every
+ * other command, and none when those rules pass.
  */
 export const logRefusals = (
   command: SessionCommand,
@@ -90,6 +92,10 @@ export const logRefusals = (
     Match.tag("SessionClose", (close) => [
       ...currentTreeLogRefusals(command, state),
       ...closeGate(close)(state, checks),
+    ]),
+    Match.tag("Implement", "Correct", (launch) => [
+      ...currentTreeLogRefusals(command, state),
+      ...editingRefusals(launch),
     ]),
     Match.orElse(() => currentTreeLogRefusals(command, state)),
   )

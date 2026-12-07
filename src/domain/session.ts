@@ -6,6 +6,7 @@
 // one. The session's states are in session-state.ts, its log events in
 // session-events.ts.
 import { Effect, Option, Record, Schema } from "effect"
+import { EditingClient } from "./client-policy.ts"
 import { Client } from "./clients.ts"
 import { GrantId, OpId } from "./ids.ts"
 import { ReviewScope } from "./review-scope.ts"
@@ -31,6 +32,32 @@ const absolutePath = Schema.String.check(Schema.isStartingWith("/"))
 
 /** An absent flag: the default of an optional field of a command. */
 const absent = Effect.succeed(Option.none())
+
+// The optional flags dogfood-24 added to `session open`, `implement` and
+// `correct` encode as optional keys: a flag not given leaves its key out,
+// so a flagless command encodes as before the flags existed, `next
+// --json`'s `{"_tag":"Implement"}` included, and such output still decodes
+// (dogfood-24 owner rulings 14 and 17).
+
+/** An optional client flag of a command: none by default, no key if none. */
+const clientFlag = Schema.OptionFromOptionalKey(Client).pipe(
+  Schema.withConstructorDefault(absent),
+)
+
+/** An optional editing-role client flag, encoded as {@link clientFlag}. */
+const editingFlag = Schema.OptionFromOptionalKey(EditingClient).pipe(
+  Schema.withConstructorDefault(absent),
+)
+
+/** An optional scope flag, encoded as {@link clientFlag}. */
+const scopeFlag = Schema.OptionFromOptionalKey(ReviewScope).pipe(
+  Schema.withConstructorDefault(absent),
+)
+
+/** An optional text flag, such as a reason, encoded as {@link clientFlag}. */
+const textFlag = Schema.OptionFromOptionalKey(Schema.String).pipe(
+  Schema.withConstructorDefault(absent),
+)
 
 /** Identifies an assisted session. A slug of 1 to 64 characters. */
 export const SessionId = slug.pipe(Schema.brand("SessionId"))
@@ -105,16 +132,38 @@ export type RecordedGitIdentity = typeof RecordedGitIdentity.Type
 
 /** `status`: shows the session; never takes the lock, never writes. */
 export class Status extends Schema.TaggedClass<Status>()("Status", {}) {}
-/** `session open`: opens a session for a task. */
+/**
+ * `session open [--implementer <c>] [--corrector <c>] [--reviewer <c>]
+ * [--first-reviewer <c>] [--between-reviewer <c>] [--gate-reviewer <c>]
+ * [--between-scope <s>]`: opens a session for a task (client selection
+ * design, "Session"; dogfood-24 owner ruling 4). Each flag is optional and
+ * none by default, and overrides the configuration's setting for this
+ * session. An editing role takes only Claude: the facade refuses Codex
+ * there, and `--reviewer` with any of the three reviewer flags.
+ */
 export class SessionOpen extends Schema.TaggedClass<SessionOpen>()(
   "SessionOpen",
-  {},
+  {
+    implementer: editingFlag,
+    corrector: editingFlag,
+    reviewer: clientFlag,
+    firstReviewer: clientFlag,
+    betweenReviewer: clientFlag,
+    gateReviewer: clientFlag,
+    betweenScope: scopeFlag,
+  },
 ) {}
-/** `implement`: launches the implementer, the session's first attempt. */
-export class Implement extends Schema.TaggedClass<Implement>()(
-  "Implement",
-  {},
-) {}
+/**
+ * `implement [--client <client>] [--reason <text>]`: launches the
+ * implementer, the session's first attempt (dogfood-24 owner ruling 7).
+ * The policy's implementer is scheduled; `--client codex` is refused, since
+ * Codex has no editing profile, and a reason with no departure is refused.
+ * Both none by default.
+ */
+export class Implement extends Schema.TaggedClass<Implement>()("Implement", {
+  client: clientFlag,
+  reason: textFlag,
+}) {}
 /**
  * `review [--client <client>] [--scope <scope>] [--reason <text>]`:
  * launches the reviewer on the attested current candidate (client
@@ -132,8 +181,15 @@ export class Review extends Schema.TaggedClass<Review>()("Review", {
     Schema.withConstructorDefault(absent),
   ),
 }) {}
-/** `correct`: launches the corrector with the owner's findings file. */
-export class Correct extends Schema.TaggedClass<Correct>()("Correct", {}) {}
+/**
+ * `correct [--client <client>] [--reason <text>]`: launches the corrector
+ * with the owner's findings file; the flags as for {@link Implement}, the
+ * policy's corrector scheduled (dogfood-24 owner ruling 7).
+ */
+export class Correct extends Schema.TaggedClass<Correct>()("Correct", {
+  client: clientFlag,
+  reason: textFlag,
+}) {}
 /**
  * `reject`: refuses the awaiting handoff; only `ruling add`, `rounds
  * grant`, `back-up` and `close --abandoned` remain (dogfood-8c: a back-up

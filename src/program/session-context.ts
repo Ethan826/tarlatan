@@ -18,7 +18,7 @@ import type { Role } from "../domain/roles.ts"
 import type { RecordedGitIdentity } from "../domain/session.ts"
 import type { AdmissionContext } from "../features/admission.ts"
 import type { ConfiguredTestCommand } from "../domain/test-commands.ts"
-import type { TaskReviewSetting } from "../domain/task-rulings.ts"
+import type { OpenSettings } from "./open-settings.ts"
 import type { InspectPath } from "../runtime/file-presence.ts"
 import type {
   ReadClientVersion,
@@ -206,8 +206,11 @@ export interface TestRoots {
   readonly clientArea: Effect.Effect<string>
 }
 
-/** The settings a session command reads, from the configuration. */
-export interface SessionSettings {
+/**
+ * The settings a session command reads, from the configuration, with what
+ * `session open` alone reads ({@link program/open-settings!OpenSettings}).
+ */
+export interface SessionSettings extends OpenSettings {
   readonly project: ProjectId
   /** Where published state files go: task copies, raw output and handoffs. */
   readonly stateDir: string
@@ -230,12 +233,6 @@ export interface SessionSettings {
   readonly testCommands: ReadonlyArray<ConfiguredTestCommand>
   /** The roots of a launch with test commands; see {@link TestRoots}. */
   readonly testRoots: TestRoots
-  /**
-   * The configuration's `taskReview` (dogfood-18 owner ruling 5): with
-   * `required`, `session open` refuses a task with no usable review at its
-   * digest.
-   */
-  readonly taskReview: TaskReviewSetting
 }
 
 /** A session command's capabilities and settings. */

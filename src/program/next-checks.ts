@@ -2,13 +2,18 @@
 // them from what `status` read; apart from `next` because only the
 // verdicts need them.
 import { Match, Option } from "effect"
+import { legacyPolicy } from "../domain/client-policy.ts"
 import { type Client, Clients } from "../domain/clients.ts"
 import type { ProjectEvent } from "../domain/project-event.ts"
 import { defaultRoleClients, Roles } from "../domain/roles.ts"
-import type { SessionCommand } from "../domain/session.ts"
+import type { Review, SessionCommand } from "../domain/session.ts"
 import type { SessionState } from "../domain/session-state.ts"
 import type { CommandChecks } from "../features/command-checks.ts"
-import { reviewChoiceOf } from "../features/command-rules-gate.ts"
+import {
+  policyOf,
+  reviewChoiceOf,
+  scheduledReviewOf,
+} from "../features/review-schedule.ts"
 import { keptTargetOf } from "./back-up.ts"
 import { presumedChecks } from "./command-start.ts"
 import { keptStartOf } from "./retry.ts"
@@ -37,7 +42,7 @@ export const checksFor = (
   command: SessionCommand,
   observed: Observed,
 ): CommandChecks => {
-  const provider = providerOf(command)
+  const provider = providerOf(command, observed.state)
   const { report, head, events } = observed.status
   return {
     ...presumedChecks(provider, true),
@@ -52,21 +57,37 @@ export const checksFor = (
 }
 
 /**
- * The client a command launches: the role's default client for
- * `implement` and `correct`; for `review`, the client its flags choose,
- * the schedule's when none is given (dogfood-23 owner ruling 12), so a
- * Claude review is judged by Claude's pin and hold; the reviewer's (Codex)
- * for `task review` (dogfood-17 owner ruling 6); Claude for the rest, as
- * `ownerChecks` sets it.
+ * The client a command launches in `state`: the session's recorded
+ * implementer and corrector for `implement` and `correct` (dogfood-24
+ * owner ruling 7); for `review`, the client its flags choose, the
+ * schedule's when none is given (dogfood-23 owner ruling 12; dogfood-24
+ * owner rulings 6 and 14), so a scheduled Claude review is judged by
+ * Claude's pin and hold; the reviewer's (Codex) for `task review`
+ * (dogfood-17 owner ruling 6); Claude for the rest, as `ownerChecks` sets
+ * it.
  */
-const providerOf = (command: SessionCommand): Client =>
+const providerOf = (command: SessionCommand, state: SessionState): Client =>
   Match.value(command).pipe(
-    Match.tag("Implement", () => defaultRoleClients[Roles.Implementer]),
-    Match.tag("Review", (review) => reviewChoiceOf(review).chosen.client),
+    Match.tag("Implement", () => policyOf(state).implementer),
+    Match.tag("Review", chosenClientIn(state)),
     Match.tag("TaskReview", () => defaultRoleClients[Roles.Reviewer]),
-    Match.tag("Correct", () => defaultRoleClients[Roles.Corrector]),
+    Match.tag("Correct", () => policyOf(state).corrector),
     Match.orElse(() => Clients.Claude),
   )
+
+/**
+ * The client `review` chooses in `state`: where the schedule names a review
+ * (dogfood-24 owner ruling 14), its flag's client, else the scheduled one;
+ * where it names none, so the `review` line shows no schedule, its flag's
+ * client, else Codex, the client `next` judged every review by before
+ * dogfood-24, so a standing Claude gate does not add Claude's pin to the
+ * verdict of a review the state refuses anyway.
+ */
+const chosenClientIn = (state: SessionState) => (review: Review) =>
+  Option.match(scheduledReviewOf(state), {
+    onNone: () => Option.getOrElse(review.client, () => legacyPolicy.gate),
+    onSome: () => reviewChoiceOf(review, state).chosen.client,
+  })
 
 /** `retry`'s kept start, as `retry` reads it; none for any other command. */
 const keptStartFor = (

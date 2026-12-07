@@ -12,8 +12,12 @@ import {
 } from "../../src/domain/events.ts"
 import { type ProjectEvent } from "../../src/domain/project-event.ts"
 import { Roles } from "../../src/domain/roles.ts"
-import { isUsable } from "./session-model-launch.ts"
-import { type Model, type ModelAction } from "./session-model-state.ts"
+import { isUsable, modelCurrent } from "./session-model-launch.ts"
+import {
+  attemptN,
+  type Model,
+  type ModelAction,
+} from "./session-model-state.ts"
 import { launchVariants } from "./session-model-tree-launch.ts"
 import {
   type TreeAction,
@@ -77,12 +81,16 @@ const heldRequest = (model: Model) =>
 
 /**
  * Whether the line before the restore holds a usable review (dogfood-23
- * owner ruling 13; correction finding F2): an attempt not withdrawn that
- * reviewed and ended usable.
+ * owner ruling 13; correction finding F2): an attempt on the model's
+ * current line, the chain of parents from its position (dogfood-24 owner
+ * ruling 10), not withdrawn, that reviewed and ended usable. A review a
+ * back-up superseded is off the line and does not count.
  */
 const reviewedOnLine = (model: TreeModel) =>
   Arr.some(
-    model.base.attempts,
+    Arr.getSomes(
+      Arr.map(modelCurrent(model.base), (n) => attemptN(model.base, n)),
+    ),
     (a) => a.role === Roles.Reviewer && !a.withdrawn && isUsable(a),
   )
 

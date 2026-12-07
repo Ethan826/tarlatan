@@ -5,15 +5,17 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Result, Schema } from "effect"
 import { ProjectEvent } from "../../src/domain/project-event.ts"
+import { type RawModule, rawTexts } from "../raw-modules.ts"
 
 /** The fixture's text, read as raw bytes so the comparison is exact. */
 const fixtureText =
   Object.values(
-    import.meta.glob<string>("../fixtures/events/encoded-events.json", {
-      query: "?raw",
-      import: "default",
-      eager: true,
-    }),
+    rawTexts(
+      import.meta.glob<RawModule>("../fixtures/events/encoded-events.json", {
+        query: "?raw",
+        eager: true,
+      }),
+    ),
   )[0] ?? ""
 const rowsResult = Schema.decodeUnknownResult(
   Schema.fromJsonString(Schema.Array(Schema.Unknown)),

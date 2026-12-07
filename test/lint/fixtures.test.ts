@@ -125,7 +125,7 @@ layer(lintedFixtures, { timeout: 120_000 })("lint fixtures", (it) => {
       expect({
         unlisted: lines.filter((line) => line === 0),
         distinct: new Set(lines).size,
-      }).toEqual({ unlisted: [], distinct: 50 })
+      }).toEqual({ unlisted: [], distinct: 53 })
     },
   )
   it.effect(

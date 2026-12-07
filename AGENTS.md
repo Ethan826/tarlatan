@@ -2,7 +2,8 @@
 
 Tarlatan is a small personal supervisor. It drives unmodified Claude Code
 and Codex clients through tranches of work on one target repository:
-Claude implements, Codex reviews, Claude corrects, and the user approves
+Claude implements and corrects; Codex reviews first and at the gate and
+Claude reviews the rounds between, by default; and the user approves
 before the next tranche. It paces launches against the user's
 subscription windows, renews context with every step, and keeps durable
 checkpoints.
@@ -121,14 +122,15 @@ decoder. Two rules in `eslint.rules.js` enforce this, with their lists in
 `eslint.rules.vocabularies.js`: `Schema.Literals` and
 `Schema.Literal` in `src/` may not take inline literals, and no name in
 `closedNames` may appear as a string literal outside the modules in
-`canonicalModules`. The list has 50 names from twelve constants in seven
+`canonicalModules`. The list has 53 names from thirteen constants in eight
 modules: `Clients` and `Roles` (`src/domain/clients.ts`, `roles.ts`),
 `WorktreeConditions` (`src/domain/worktree.ts`), `TreeEntryTypes`,
 `FileKinds`, `AttributeSources` and `AttributeRefusalReasons`
 (`src/domain/attributes.ts`), `CloseKinds` and `Attestations`
 (`src/domain/session.ts`), `TestOutcomes` and `TestRefusalReasons`
-(`src/domain/test-runs.ts`), and `ReviewScopes`
-(`src/domain/review-scope.ts`). A new vocabulary adds its names to
+(`src/domain/test-runs.ts`), `ReviewScopes`
+(`src/domain/review-scope.ts`), and `PolicySources`
+(`src/domain/policy-sources.ts`). A new vocabulary adds its names to
 `closedNames` and its module to `canonicalModules`. It also adds one line
 per name to `lint-fixtures/src/features/bare-names.ts`, where
 `test/lint/fixtures.test.ts` checks each name on its own line. A value

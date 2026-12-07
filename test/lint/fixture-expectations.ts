@@ -13,6 +13,8 @@ import {
 import { CloseKinds, Attestations } from "../../src/domain/session.ts"
 import { TestOutcomes, TestRefusalReasons } from "../../src/domain/test-runs.ts"
 import { ReviewScopes } from "../../src/domain/review-scope.ts"
+import { PolicySources } from "../../src/domain/policy-sources.ts"
+import { type RawModule, rawTexts } from "../raw-modules.ts"
 
 export interface Expected {
   readonly ruleId: string
@@ -46,14 +48,16 @@ export const closedNames = [
   TestOutcomes,
   TestRefusalReasons,
   ReviewScopes,
+  PolicySources,
 ].flatMap((vocabulary): ReadonlyArray<string> => Object.values(vocabulary))
 
 const bareNamesText = Object.values(
-  import.meta.glob<string>("../../lint-fixtures/src/features/bare-names.ts", {
-    query: "?raw",
-    import: "default",
-    eager: true,
-  }),
+  rawTexts(
+    import.meta.glob<RawModule>(
+      "../../lint-fixtures/src/features/bare-names.ts",
+      { query: "?raw", eager: true },
+    ),
+  ),
 ).join("")
 
 /**

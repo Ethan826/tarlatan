@@ -8,6 +8,7 @@ import { Effect, Option, Schema } from "effect"
 import { Client } from "./clients.ts"
 import { OpId, TrancheId } from "./ids.ts"
 import { StepOutcome } from "./outcomes.ts"
+import { ReviewScope } from "./review-scope.ts"
 import { Role } from "./roles.ts"
 import { SessionCommand, SessionId } from "./session.ts"
 
@@ -114,14 +115,31 @@ export const NextVerdict = Schema.Union([
 ])
 
 /**
+ * The review the schedule names for `next`'s `review` line (dogfood-24
+ * owner ruling 14): its client and scope.
+ */
+export const ScheduledReview = Schema.Struct({
+  client: Client,
+  scope: ReviewScope,
+})
+/** The scheduled review; see {@link ScheduledReview}. */
+export type ScheduledReview = typeof ScheduledReview.Type
+
+/**
  * One command, with the arguments `next` judged it with, and the rules'
- * verdict.
+ * verdict. `scheduled` is, on the `review` line, the review the schedule
+ * names, which the verdict judges by its client's pin and hold (dogfood-24
+ * owner ruling 14); none on every other line and where the schedule names
+ * no review, and absent from the JSON then.
  */
 export class JudgedCommand extends Schema.TaggedClass<JudgedCommand>()(
   "JudgedCommand",
   {
     command: SessionCommand,
     verdict: NextVerdict,
+    scheduled: Schema.OptionFromOptionalKey(ScheduledReview).pipe(
+      Schema.withConstructorDefault(Effect.succeed(Option.none())),
+    ),
   },
 ) {}
 
@@ -160,9 +178,11 @@ export class NextStateMissing extends Schema.TaggedClass<NextStateMissing>()(
  * `awaitedReview` are none with no session open or none to show;
  * `handoff` is the path of the last attempt's handoff and `findingsDraft`
  * the session's findings draft, each only when its file exists. `gateOwed`
- * is the gate client while the gate review is owed, so the `review` line is
- * the gate review (dogfood-23 owner ruling 12); none otherwise, and none by
- * default. Then one line per command, in a fixed order.
+ * is the gate client while the schedule owes the gate review (dogfood-23
+ * owner ruling 12; since dogfood-24 whenever `nextReview` owes it, an
+ * unusable gate attempt awaiting `back-up` included), so the `review` line
+ * is the gate review; none otherwise, and none by default. Then one line
+ * per command, in a fixed order.
  */
 export class NextSummary extends Schema.TaggedClass<NextSummary>()(
   "NextSummary",

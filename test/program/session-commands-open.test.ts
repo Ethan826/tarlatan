@@ -31,7 +31,7 @@ const opensInOneBatch = (harness: Harness) =>
     const opened = yield* open(harness)
     expect(harness.trace).toMatchObject([
       { kind: "publish" },
-      logBatch("SessionOpened", "SnapshotKept", "Approved"),
+      logBatch("SessionOpened", "PolicyRecorded", "SnapshotKept", "Approved"),
     ])
     expect(opened.baseRevision).toBe(head)
     expect(opened.tranche).toBe(tranche)

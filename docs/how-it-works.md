@@ -4,11 +4,11 @@ Read the [README](../README.md) first. This page shows how the pieces fit, with 
 
 ## Status
 
-The owner approved [the design](plans/2026-11-14-agent-supervisor-design.md) at revision 6.1 on 2026-11-15. Its open items stay open unless a later owner ruling resolves them. The code runs the assisted cycle. The owner opens a session on a task file; Claude implements, Codex reviews, and Claude may correct twice. Every launch passes through the usage ledger and the hold rules, and the owner approves and commits. Admission does not yet read usage on its own, so every launch needs a waiver. Process control and recovery are designed but not written, and so is the commit procedure. [The robustness roadmap](plans/2026-11-24-robustness-roadmap.md) lists what remains; the rest of this page describes the approved design, which the code implements only in part.
+The owner approved [the design](plans/2026-11-14-agent-supervisor-design.md) at revision 6.1 on 2026-11-15. Its open items stay open unless a later owner ruling resolves them. The code runs the assisted cycle. The owner opens a session on a task file; Claude implements, Codex reviews first and at the gate with Claude reviewing the rounds between, and Claude may correct twice. Every launch passes through the usage ledger and the hold rules, and the owner approves and commits. Admission does not yet read usage on its own, so every launch needs a waiver. Process control and recovery are designed but not written, and so is the commit procedure. [The robustness roadmap](plans/2026-11-24-robustness-roadmap.md) lists what remains; the rest of this page describes the approved design, which the code implements only in part.
 
 ## One tranche
 
-A tranche is a unit of work the owner names in a task file. The diagram follows the default roles: Claude implements and corrects, Codex reviews. The owner can configure which client fills each role.
+The owner names each tranche, a unit of work, in a task file. The diagram follows the default roles. Claude implements and corrects. Codex reviews first and at the gate, while Claude reviews the rounds between. The configuration's `clients` key and `session open`'s flags choose which client fills each role; "Choosing a client" below has the schedule.
 
 ```mermaid
 sequenceDiagram
@@ -17,7 +17,7 @@ sequenceDiagram
     participant F as Tarlatan
     participant L as Event log
     participant C as Implementer and corrector<br/>(default: fresh claude -p)
-    participant R as Reviewer<br/>(default: fresh codex exec, read-only)
+    participant R as Reviewer<br/>(default: fresh codex exec, read-only, first and at the gate;<br/>fresh claude -p between)
 
     Owner->>F: approve (tranche, revision)
     F->>L: Approved releases the Approval hold
@@ -86,19 +86,47 @@ Until slice E, a change logged after a review still leaves `correct`, a re-revie
 
 ## Choosing the reviewer and the gate
 
-Since dogfood-23 a review can be run by Claude as well as Codex, on the whole tree or on the changes since the last review, and tarlatan holds a final gate review at close. Every session still follows the plain map `reviewer: codex`, so a `review` with no flags is Codex on the whole tree, as before. Slice 2 adds a recorded policy that schedules Claude for the rounds between.
+Since dogfood-23 a review can be run by Claude as well as Codex, on the whole tree or on the changes since the last review, and tarlatan holds a final gate review at close. Since dogfood-24 the session's recorded policy schedules each review ("Choosing a client" below); a session opened before then keeps the plain map `reviewer: codex`, so its `review` with no flags is Codex on the whole tree.
 
-`review --client claude --scope since-last --reason <text>` departs from that schedule. Any client or scope other than the schedule's needs `--reason`, and a reason with no departure is refused, so a reason in the log always marks a departure. `--scope since-last` needs a usable review on the session's line to diff against. The departure is recorded first in the review's batch I as `ClientChosen`, with the schedule, the choice and the reason, and `status` shows it on the attempt. Every review records its scope as `ReviewScoped` right after its `Intended`.
+`review --client <client> --scope <scope> --reason <text>` departs from the schedule. A flag left out takes the schedule's value, so `--client codex` alone after a correction asks for Codex on the changes since the last review. Any client or scope other than the schedule's needs `--reason`, and a reason with no departure is refused, so a reason in the log always marks a departure. `--scope since-last` needs a usable review on the session's line to diff against. The departure is recorded first in the review's batch I as `ClientChosen`, with the schedule, the choice and the reason, and `status` shows it on the attempt. Every review records its scope as `ReviewScoped` right after its `Intended`.
 
 The Claude reviewer is Claude Opus, launched with its own read-only settings. It may read the worktree and run read-only commands (`git diff`, `git log`, `git show`, `git diff-tree`, `git status`, `ls`, `cat`, `rg`, `wc`, `head`). Its sandbox denies writes to the worktree, to both git directories and to the protected names, and its permission rules allow no writing tool or writing command: the file-writing tools are denied, as are the web tools. So are the client's outward tools, such as subagents and schedules; the editing profile now denies them as well. Its final message holds the same findings block Codex's does, recorded the same way, and its cost comes from its stream. It is judged on Claude's pin and Claude's quota hold, by `next` as by the launch.
 
 A since-last review's brief adds a section after the changed paths. It gives the last reviewed tree, the tree under review and the paths changed between them. It gives the findings in play with the owner's rulings on them. It asks the reviewer to check that each finding is fixed or ruled on, then to review the changed paths and what they touch. After a correction the findings are the file the corrector was given, read from its verified copy, so a finding the owner deleted is not checked; with no correction between, they are the last review's recorded findings.
 
-A review passes when it succeeded, or asked for changes, recorded at least one finding and has every finding overruled. A gate review is a Codex review of the whole tree. It stands while it passes and no usable correction follows it on the session's line; a logged change, an overrule or a later review does not unseat it, and a back-up past it does. `session close --finished` is refused with `GateReviewOwed` until a gate review stands, judged from the log before any observation. While the session awaits close with no gate standing, `review` runs as the gate review on the current tree, so a change logged after the passing review does not strand it. While a gate stands, `review` is refused with `NoReviewOwed` unless it re-reviews after an overrule. `session close --finished --attest --without-gate --note <text>` closes with no gate standing and records `GateWaived` with the note; it is refused with `NoGateOwed` while a gate stands.
+A review passes when it succeeded, or asked for changes, recorded at least one finding and has every finding overruled. A gate review is a review of the whole tree by the policy's gate client, Codex by default. It stands while it passes and no usable correction follows it on the session's line; a logged change, an overrule or a later review does not unseat it, and a back-up past it does. `session close --finished` is refused with `GateReviewOwed` until a gate review stands, judged from the log before any observation. While the session awaits close with no gate standing, `review` runs as the gate review on the current tree, so a change logged after the passing review does not strand it. While a gate stands, `review` is refused with `NoReviewOwed` unless it re-reviews after an overrule. `session close --finished --attest --without-gate --note <text>` closes with no gate standing and records `GateWaived` with the note; it is refused with `NoGateOwed` while a gate stands.
+
+## Choosing a client
+
+Since dogfood-24 each step's client is chosen at five levels, each over the one before it: the default schedule, the configuration's `clients` key, `session open`'s flags, a launch's `--client` and `--scope`, and the coordinator's departure, which needs `--reason`. `session open` records the result as `PolicyRecorded`, so the log alone decides who reviews next, and editing the configuration under an open session changes nothing. `status` shows the policy, where each setting came from, and the review owed next.
+
+The default schedule: Claude implements and corrects. Codex reviews first, on the whole tree. After a correction, Claude reviews the changes since the last review. After a passing review that is not a gate review, Codex reviews the whole tree as the gate, and close waits for it. A correction after a review whose findings were all overruled is followed by a Claude review first, then the gate. `next` names the scheduled review on its line, for example `review (claude, since-last): allowed`, and judges it by that client's pin and holds.
+
+The configuration takes either form:
+
+```json
+"clients": { "reviewer": "codex" }
+```
+
+```json
+"clients": { "review": { "first": "codex", "between": "claude",
+                         "gate": "codex", "betweenScope": "since-last" } }
+```
+
+The plain form `reviewer: X` puts X on every round, on the whole tree, so any passing review is a gate review, except that `session open --reviewer X --between-scope since-last` keeps that scope for the rounds between; `"reviewer": "codex"` is how every session ran before dogfood-24. A key left out keeps the default. `implementer` and `corrector` take only `claude`, since Codex has no editing profile yet. `session open --reviewer`, `--first-reviewer`, `--between-reviewer`, `--gate-reviewer`, `--between-scope`, `--implementer` and `--corrector` set the same fields for one session.
+
+The coordinator departs from the schedule only for a reason that counts:
+
+- the scheduled client is out of quota or near the end of a usage window;
+- the findings in play are of a kind the other client has found and this one missed, such as concurrency, performance or proofs;
+- a correction that only touched docs, which a lighter review can check;
+- the owner asked.
+
+Saving the scarce client on a first review or on the gate does not count. Those are the reviews the schedule gives Codex because it finds what Claude would miss.
 
 ## One launch attempt
 
-Before every step, the process that holds the project's lock runs the launch-attempt procedure. The numbers in the notes follow the design's list under "Launch attempt". A refusal or a created hold stops the attempt and consumes or expires the armed waiver, if any. A snapshot that fails the raw checks (`SnapshotRefused`) and a tree other than the reviewed one (`TreeChanged`) are such refusals. `Drift` is not: it keeps the armed waiver, so the owner can log or undo the edit and launch with it. Neither are `review`'s departure refusals, which keep it too, since the command line was wrong and the launch never started.
+Before every step, the process that holds the project's lock runs the launch-attempt procedure. The numbers in the notes follow the design's list under "Launch attempt". A refusal or a created hold stops the attempt and consumes or expires the armed waiver, if any. A snapshot that fails the raw checks (`SnapshotRefused`) and a tree other than the reviewed one (`TreeChanged`) are such refusals. `Drift` is not: it keeps the armed waiver, so the owner can log or undo the edit and launch with it. Neither are the launches' departure refusals (`review`'s, and `implement`'s and `correct`'s `NoEditingProfile` and `NoDeparture`), which keep it too, since the command line was wrong and the launch never started.
 
 ```mermaid
 sequenceDiagram

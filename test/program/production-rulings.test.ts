@@ -7,12 +7,18 @@
 // the first review's.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Formatter, Option, Schema } from "effect"
+import { Clients } from "../../src/domain/clients.ts"
 import { FindingOverruled, RulingAdded } from "../../src/domain/events.ts"
 import { OpId, RulingId } from "../../src/domain/ids.ts"
 import { OverruledFinding, Ruling } from "../../src/domain/rulings.ts"
 import * as twoFindings from "../fixtures/clients/codex-review-two-findings.ts"
 import { cli, openedSession, succeeded } from "./production-harness-run.ts"
-import { type CliRun, withLayout } from "./production-harness-layout.ts"
+import {
+  type CliRun,
+  configOf,
+  withLayout,
+  writeConfig,
+} from "./production-harness-layout.ts"
 import { endToEndMillis } from "./production-harness-clients.ts"
 
 const id = (n: number) => RulingId.make(`R${String(n)}`)
@@ -41,9 +47,17 @@ const Shown = Schema.Struct({
 
 const note = "A name is not asked for."
 
+/**
+ * Codex on every round (dogfood-24 owner ruling 9's plain map): the second
+ * review reviews again after an overrule, which the default schedules on
+ * Claude, and this test's fake reviewer answers as Codex does.
+ */
+const codexEveryRound = { clients: { reviewer: Clients.Codex } }
+
 const printedAndShown = () =>
   withLayout((layout) =>
     Effect.gen(function* () {
+      writeConfig(layout, configOf(layout, codexEveryRound))
       yield* openedSession(layout)
       yield* succeeded(layout, ["implement", "--waive"])
       yield* succeeded(layout, ["review", "--waive", "--attest"], {

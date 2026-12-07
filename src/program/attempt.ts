@@ -3,9 +3,11 @@
 // `ProjectLog.append`, at the position this command last wrote or read,
 // and files are published before the record that names them:
 //
-// 1. Take the lock, read the log, fold, refuse what the log alone refuses
-//    (a held restore, a current tree never kept, `review`'s departures;
-//    dogfood-8b F1, dogfood-22 ruling 6, dogfood-23 ruling 21), settle,
+// 1. Take the lock, read the log, fold, build the plan from that fold (its
+//    client from the session's recorded policy; dogfood-24 ruling 13),
+//    refuse what the log alone refuses (a held restore, a current tree
+//    never kept, the launches' departures; dogfood-8b F1, dogfood-22
+//    ruling 6, dogfood-23 ruling 21, dogfood-24 ruling 7), settle,
 //    observe the plan's facts from the fold and the log (a scoped review
 //    verifies its findings copy, which its brief then takes without reading
 //    it again; dogfood-23 ruling 18), and check every
@@ -39,12 +41,9 @@
 // the state left matches the plan's crash table; nothing is replayed.
 // A2 adds `review` and `correct` by supplying a `LaunchPlan`: its facts
 // for the rules, its consent events, its brief, its handoff and decoding.
-import { Effect, Option, Result, Schema } from "effect"
-import { GrantId, OpId } from "../domain/ids.ts"
-import { StepOutcome } from "../domain/outcomes.ts"
+import { Effect, Option, Result } from "effect"
 import type { Hold } from "../domain/holds.ts"
 import type { OpenSession, SessionFold } from "../domain/session-state.ts"
-import { ShownCost } from "../domain/step-cost-totals.ts"
 import {
   type CommandChecks,
   type SnapshotCheck,
@@ -72,28 +71,10 @@ import type { LaunchPlan, Prepared } from "./launch-plan.ts"
 import type { SessionContext } from "./session-context.ts"
 import { expiringOnRefusal } from "./waiver-expiry.ts"
 import { type AttemptStop } from "./attempt-stops.ts"
+import { AttemptRecorded } from "./attempt-recorded.ts"
 
-/**
- * The attempt ran to batch F and the settle step after it: Program's
- * result, which the CLI prints, never a log event. `rawPath` and
- * `handoffPath` are the published files the attempt's `ReportRecorded`
- * names (dogfood-19 owner ruling 4). `cost` is the `reported` value of the
- * attempt's own `StepCostRecorded` (dogfood-20 owner ruling 5); a launch
- * always prints that value. `tl await` rebuilds this result from the log,
- * and for an end recorded before dogfood-20, with no `StepCostRecorded`,
- * shows `CostUnrecorded` as `status` does (dogfood-21 owner ruling 8).
- */
-export class AttemptRecorded extends Schema.TaggedClass<AttemptRecorded>()(
-  "AttemptRecorded",
-  {
-    opId: OpId,
-    grantId: GrantId,
-    outcome: StepOutcome,
-    rawPath: Schema.String,
-    handoffPath: Schema.String,
-    cost: ShownCost,
-  },
-) {}
+/** A launch's result; see attempt-recorded.ts. */
+export { AttemptRecorded } from "./attempt-recorded.ts"
 
 /** What steps 1 and 2 leave for the rest of the launch. */
 interface Begun {
@@ -118,21 +99,38 @@ interface Begun {
 export const runAttempt = <E extends AttemptStop>(
   context: SessionContext,
   plan: LaunchPlan<E>,
+) => runAttemptFor(context, () => plan)
+
+/**
+ * {@link runAttempt} for the plan `planOf` builds from the fold the
+ * protocol reads under the project lock, the fold admission uses too, so a
+ * launch's scheduled and chosen client come from the log as the lock
+ * holds it and from no second, unlocked read (dogfood-24 owner ruling 13).
+ */
+export const runAttemptFor = <E extends AttemptStop>(
+  context: SessionContext,
+  planOf: (fold: SessionFold) => LaunchPlan<E>,
 ) =>
   Effect.scoped(
     Effect.gen(function* () {
       yield* context.capabilities.lock
-      return yield* expiringOnRefusal(context, launched(context, plan))
+      return yield* expiringOnRefusal(context, launched(context, planOf))
     }),
   )
 
 /**
  * The protocol under the lock, from reading the log to the settle step
- * after batch F.
+ * after batch F, with the plan built from the fold it read.
  */
-const launched = <E>(context: SessionContext, plan: LaunchPlan<E>) =>
+const launched = <E>(
+  context: SessionContext,
+  planOf: (fold: SessionFold) => LaunchPlan<E>,
+) =>
   Effect.gen(function* () {
-    const begun = yield* beginLaunch(context, plan)
+    const read = yield* readLog(context.capabilities.log)
+    const fold = foldSession(read.events)
+    const plan = planOf(fold)
+    const begun = yield* beginLaunch(context, plan, { read, fold })
     const prepared = yield* plan.prepare({
       session: begun.session,
       state: begun.fold.state,
@@ -173,14 +171,17 @@ const admittedLaunch = <E>(
   })
 
 /**
- * Steps 1 and 2 with the log read: refuse a held session from the log
- * alone, settle, then check the prerequisites and take the plan's snapshot.
+ * Steps 1 and 2 with the log read and folded: refuse a held session from
+ * the log alone, settle, then check the prerequisites and take the plan's
+ * snapshot.
  */
-const beginLaunch = <E>(context: SessionContext, plan: LaunchPlan<E>) =>
+const beginLaunch = <E>(
+  context: SessionContext,
+  plan: LaunchPlan<E>,
+  { read, fold }: { readonly read: LogRead; readonly fold: SessionFold },
+) =>
   Effect.gen(function* () {
     const { capabilities, settings } = context
-    const read = yield* readLog(capabilities.log)
-    const fold = foldSession(read.events)
     const presumed = presumedChecks(plan.provider, plan.attest)
     yield* requireLogPhase(plan.command, fold.state, presumed)
     yield* applySettle(capabilities.ledger, read.events, settings.project)

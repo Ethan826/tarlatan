@@ -44,9 +44,9 @@ export const coordinatorFormat = 4
  * The log format of the shared session record (v0.3.0, dogfood-22 owner
  * ruling 1), which no earlier build decodes: `ChangeRecorded`, a
  * `SnapshotKept` whose point is `KeptAtChange`, and since dogfood-23
- * `ClientChosen`, `ReviewScoped` and `GateWaived` (owner ruling 3). Every
- * review's batch I holds `ReviewScoped`, so the first review this release
- * launches raises a log below 5 to 5.
+ * `ClientChosen`, `ReviewScoped`, `GateWaived` and `PolicyRecorded`. An
+ * open (`PolicyRecorded`) and a review (`ReviewScoped`) each raise a log
+ * below 5 to 5 (dogfood-24 owner ruling 15).
  */
 export const sessionRecordFormat = 5
 
@@ -68,7 +68,8 @@ export const sessionRecordFormat = 5
  * (dogfood-21 owner ruling 3); 5 for `ChangeRecorded` and a `SnapshotKept`
  * at `KeptAtChange` (dogfood-22 owner ruling 1), a `SnapshotKept` at any
  * other point staying 2, and for `ClientChosen`, `ReviewScoped` and
- * `GateWaived` (dogfood-23 owner ruling 3); 1 for every other event.
+ * `GateWaived` (dogfood-23 owner ruling 3) and `PolicyRecorded`
+ * (dogfood-24 owner ruling 2); 1 for every other event.
  * The match names every event tag, so a new event fails to compile until it
  * is classified here; a new value of a closed vocabulary inside an older
  * event needs its own case, as the close kind has.
@@ -178,6 +179,7 @@ const formatFiveEvents = {
   ClientChosen: formatFive,
   ReviewScoped: formatFive,
   GateWaived: formatFive,
+  PolicyRecorded: formatFive,
 }
 
 /**

@@ -73,7 +73,8 @@ describe("ruling add", () => {
   })
 
   it(
-    "refuses a --supersedes that is not a ruling id, and an unknown " + "flag",
+    "refuses a --supersedes that is not a ruling id, and an unknown " +
+      "flag word",
     () => {
       expect(
         Option.isSome(
@@ -188,7 +189,7 @@ describe("overrule", () => {
 
   it(
     "takes the first word as the finding id even when it looks like a " +
-      "flag",
+      "flag word",
     () => {
       expect(parsed("overrule", "--edge", "--note", "x")).toEqual(
         Result.succeed(

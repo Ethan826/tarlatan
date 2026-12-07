@@ -4,7 +4,7 @@
 // and the task commands so each command module stays short.
 import { Array as Arr, Option, Record, Result, String } from "effect"
 import { ChangeNote } from "../domain/change-events.ts"
-import { OpId, GrantId, TrancheId } from "../domain/ids.ts"
+import { OpId, GrantId } from "../domain/ids.ts"
 import { type CloseKind, CloseKinds } from "../domain/session.ts"
 import {
   type CliCommand,
@@ -12,11 +12,11 @@ import {
   CreateWorktree,
   EndStep,
   FinishSession,
-  OpenSession,
   RejectHandoff,
   ShowNext,
   ShowStatus,
 } from "./cli-commands.ts"
+import { sessionOpenOf } from "./cli-open-arguments.ts"
 import {
   type CommandParser,
   type Flags,
@@ -42,14 +42,7 @@ export const lifecycleParsers: ReadonlyArray<CommandParser> = [
     ["worktree", "create"],
     (rest) => withNoArguments(rest, new CreateWorktree()),
   ],
-  [
-    ["session", "open"],
-    (rest) =>
-      Result.flatMap(
-        flagsOf(rest, { valued: ["--tranche", "--task"], switches: [] }),
-        openOf,
-      ),
-  ],
+  [["session", "open"], sessionOpenOf],
   [
     ["session", "close"],
     (rest) =>
@@ -130,17 +123,6 @@ const exitKinds: Readonly<Record<string, CloseKind>> = {
   "--interrupted": CloseKinds.Interrupted,
   "--unconverged": CloseKinds.Unconverged,
 }
-
-/** `session open`: both flags are required. */
-const openOf = (flags: Flags) =>
-  Result.flatMap(required(flags, "--tranche"), (tranche) =>
-    Result.flatMap(required(flags, "--task"), (taskFile) =>
-      Result.map(
-        decoded(TrancheId, tranche),
-        (id) => new OpenSession({ tranche: id, taskFile }),
-      ),
-    ),
-  )
 
 /**
  * `session close`: exactly one kind; `--attest` and `--without-gate` only

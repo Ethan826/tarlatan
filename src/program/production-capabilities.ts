@@ -119,6 +119,7 @@ export const settingsOf = (
   testCommands: config.testCommands,
   testRoots: testRootsOf(wiring.parentEnvironment, reads),
   taskReview: config.taskReview,
+  clients: config.clients,
 })
 
 /** The wiring of a settled target over its prepared git HOME. */

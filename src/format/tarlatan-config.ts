@@ -11,7 +11,9 @@
 // `implement` and `correct` let `tl-test` run (dogfood-11,
 // test-commands.ts); they are not part of the binding either. It may name
 // `taskReview: { client, required }` (dogfood-18), not bound either;
-// absent, the task reviewer is Codex and no review is required. Decoding is
+// absent, the task reviewer is Codex and no review is required. It may name
+// `clients` (dogfood-24, clients-config.ts), not bound either; absent, the
+// default policy. Decoding is
 // strict: an unknown key, a relative path, a missing pin, a refused check
 // command or a malformed value refuses the whole file, because a key the
 // decoder ignored could be a setting the owner believes is in force.
@@ -27,12 +29,12 @@ import { withoutByteOrderMark } from "./byte-order-mark.ts"
 import type { ConfiguredTestCommand } from "../domain/test-commands.ts"
 import { configuredTestCommands, TestCommandsField } from "./test-commands.ts"
 import { CheckCommands } from "./check-commands-field.ts"
+import type { SourcedPolicy } from "../domain/policy-sources.ts"
+import { decodeClientsSetting } from "./clients-config.ts"
+import { AbsolutePath, ConfigUndecodable } from "./config-paths.ts"
 
-/** The configuration file could not be decoded; `reason` says where. */
-export class ConfigUndecodable extends Schema.TaggedError<ConfigUndecodable>()(
-  "ConfigUndecodable",
-  { reason: Schema.String },
-) {}
+/** The configuration's error and ledger directory; see config-paths.ts. */
+export { ConfigUndecodable, ledgerDirOf } from "./config-paths.ts"
 
 /** Where the project keeps its state, its checkout, its worktree and ledger. */
 interface ConfigLocations {
@@ -83,21 +85,22 @@ interface ConfigCommands {
    * target binding (design ruling 2).
    */
   readonly taskReview: TaskReviewSetting
+  /**
+   * The client policy the `clients` key gives, resolved over the default,
+   * with each field's source (clients-config.ts; dogfood-24 owner rulings 3
+   * and 18): the default, every source `default`, when the key is absent.
+   * `session open` resolves its flags over it and records the result. Not
+   * part of the target binding.
+   */
+  readonly clients: SourcedPolicy
 }
 
 /** The decoded configuration. */
 export interface TarlatanConfig
   extends ConfigLocations, ConfigClientRules, ConfigCommands {}
 
-/**
- * An absolute, normalized path: `/` and then one or more components
- * separated by single slashes, none of them `.` or `..`, with no trailing
- * slash. The layout check (batch review B05) compares these after
- * resolving links, so a component it could not interpret is refused here.
- */
-const AbsolutePath = Schema.String.check(
-  Schema.isPattern(/^(?:\/(?!\.\.?(?:\/|$))[^/\0]+)+$/),
-)
+/** The file's fields as its schema decodes them. */
+type ConfigFileFields = typeof ConfigFile.Type
 
 /**
  * The supervisor branch's `<name>` in `tarlatan/<name>`: letters, digits,
@@ -110,9 +113,6 @@ const BranchName = Schema.String.check(
 
 /** The file name of the ledger in its directory. */
 export const ledgerFileName = "ledger.sqlite"
-
-/** The default ledger directory's name under `HOME`. */
-const defaultLedgerName = ".tarlatan"
 
 /**
  * A client version pin: the client's `--version` output, trimmed (decision P4).
@@ -134,6 +134,7 @@ const ConfigFile = Schema.Struct({
   checkCommands: Schema.optionalKey(CheckCommands),
   testCommands: Schema.optionalKey(TestCommandsField),
   taskReview: Schema.optionalKey(TaskReviewSetting),
+  clients: Schema.optionalKey(Schema.Unknown),
 })
 
 /**
@@ -143,63 +144,59 @@ const ConfigFile = Schema.Struct({
  * refused (the reason names the entry), or a value is malformed. An
  * absent `checkCommands` is an empty list, and an absent `taskReview` is
  * Codex with no review required; a `taskReview` must hold exactly
- * `client` (`codex`) and a boolean `required`. One leading byte order mark is
- * dropped first (focused re-review finding 2).
+ * `client` (`codex`) and a boolean `required`. An absent `clients` is the
+ * default policy; a refused one fails with clients-config.ts's reason
+ * (dogfood-24 owner ruling 18). One leading byte order mark is dropped
+ * first (focused re-review finding 2).
  */
 export const decodeTarlatanConfig = (
   text: string,
 ): Result.Result<TarlatanConfig, ConfigUndecodable> =>
-  Result.mapBoth(decodeFile(withoutByteOrderMark(text)), {
-    onFailure: (error) =>
-      new ConfigUndecodable({ reason: String.trim(error.message) }),
-    onSuccess: ({
-      ledgerDir,
-      checkCommands,
-      testCommands,
-      taskReview,
-      ...rest
-    }): TarlatanConfig => ({
-      ...rest,
-      ledgerDir: Option.fromNullishOr(ledgerDir),
-      taskReview: Option.getOrElse(
-        Option.fromNullishOr(taskReview),
-        () => defaultTaskReviewSetting,
-      ),
-      checkCommands: Option.getOrElse(
-        Option.fromNullishOr(checkCommands),
-        (): ReadonlyArray<string> => [],
-      ),
-      testCommands: Option.match(Option.fromNullishOr(testCommands), {
-        onNone: (): ReadonlyArray<ConfiguredTestCommand> => [],
-        onSome: configuredTestCommands,
-      }),
-    }),
-  })
+  Result.flatMap(
+    Result.mapError(
+      decodeFile(withoutByteOrderMark(text)),
+      (error) => new ConfigUndecodable({ reason: String.trim(error.message) }),
+    ),
+    withClients,
+  )
 
 /**
- * The ledger's directory: the configured `ledgerDir`, or else
- * `<home>/.tarlatan`, the design's default, where `home` is tarlatan's own
- * `HOME`. Fails with {@link ConfigUndecodable} when neither is set or the
- * default would not be an absolute, normalized path.
+ * The file's `clients` key decoded into the resolved policy
+ * (clients-config.ts; dogfood-24 owner ruling 18), its reason refusing the
+ * whole file, then the rest of the configuration.
  */
-export const ledgerDirOf = (
-  config: TarlatanConfig,
-  home: Option.Option<string>,
-): Result.Result<string, ConfigUndecodable> =>
-  Option.match(config.ledgerDir, {
-    onSome: Result.succeed,
-    onNone: () =>
-      Option.match(home, {
-        onNone: () =>
-          Result.fail(
-            new ConfigUndecodable({
-              reason: "ledgerDir is not set and HOME is unset",
-            }),
-          ),
-        onSome: (directory) =>
-          defaultLedgerDir(`${directory}/${defaultLedgerName}`),
-      }),
+const withClients = ({
+  clients,
+  ...file
+}: ConfigFileFields): Result.Result<TarlatanConfig, ConfigUndecodable> =>
+  Result.mapBoth(decodeClientsSetting(clients), {
+    onFailure: (reason) => new ConfigUndecodable({ reason }),
+    onSuccess: (resolved) => ({ ...configOf(file), clients: resolved }),
   })
+
+/** The configuration with every absent key's default filled in. */
+const configOf = ({
+  ledgerDir,
+  checkCommands,
+  testCommands,
+  taskReview,
+  ...rest
+}: Omit<ConfigFileFields, "clients">): Omit<TarlatanConfig, "clients"> => ({
+  ...rest,
+  ledgerDir: Option.fromNullishOr(ledgerDir),
+  taskReview: Option.getOrElse(
+    Option.fromNullishOr(taskReview),
+    () => defaultTaskReviewSetting,
+  ),
+  checkCommands: Option.getOrElse(
+    Option.fromNullishOr(checkCommands),
+    (): ReadonlyArray<string> => [],
+  ),
+  testCommands: Option.match(Option.fromNullishOr(testCommands), {
+    onNone: (): ReadonlyArray<ConfiguredTestCommand> => [],
+    onSome: configuredTestCommands,
+  }),
+})
 
 const decodeFile = Schema.decodeUnknownResult(
   Schema.fromJsonString(ConfigFile),
@@ -207,18 +204,3 @@ const decodeFile = Schema.decodeUnknownResult(
     onExcessProperty: "error",
   },
 )
-
-/**
- * A default ledger directory, refused unless it is an absolute, normalized
- * path.
- */
-const defaultLedgerDir = (path: string) =>
-  Result.mapError(
-    Schema.decodeUnknownResult(AbsolutePath)(path),
-    () =>
-      new ConfigUndecodable({
-        reason:
-          `the default ledger directory ${path} ` +
-          "is not an absolute, normalized path",
-      }),
-  )

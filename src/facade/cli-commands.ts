@@ -11,50 +11,36 @@ import {
   TaskRulingId,
   TrancheId,
 } from "../domain/ids.ts"
-import { CloseKind, Review } from "../domain/session.ts"
+import { CloseKind, SessionOpen } from "../domain/session.ts"
 import { BackUpTarget, RoundCount } from "../domain/session-commands.ts"
 import { SettledFinding } from "../domain/task-rulings.ts"
+import type {
+  RunCorrect,
+  RunImplement,
+  RunReview,
+} from "./cli-launch-commands.ts"
 
 /** `worktree create`: create and record the supervisor worktree. */
 export class CreateWorktree extends Schema.TaggedClass<CreateWorktree>()(
   "CreateWorktree",
   {},
 ) {}
-/** `session open --tranche <id> --task <path>`. */
+/**
+ * `session open --tranche <id> --task <path>` with the policy flags
+ * (dogfood-24 owner ruling 4), which `command` carries, none by default.
+ */
 export class OpenSession extends Schema.TaggedClass<OpenSession>()(
   "OpenSession",
   {
     tranche: TrancheId,
     taskFile: Schema.String,
+    command: SessionOpen.pipe(
+      Schema.withConstructorDefault(Effect.succeed(new SessionOpen())),
+    ),
   },
 ) {}
-/**
- * `implement [--waive] [--follow]`; `follow` asks for the client's stream
- * on stderr (dogfood-19 owner ruling 2).
- */
-export class RunImplement extends Schema.TaggedClass<RunImplement>()(
-  "RunImplement",
-  { waive: Schema.Boolean, follow: Schema.Boolean },
-) {}
-/**
- * `review [--client <c>] [--scope <s>] [--reason <text>] [--waive]
- * [--attest] [--follow]`; `command` carries the three flags, none by default.
- */
-export class RunReview extends Schema.TaggedClass<RunReview>()("RunReview", {
-  waive: Schema.Boolean,
-  attest: Schema.Boolean,
-  follow: Schema.Boolean,
-  command: Review.pipe(
-    Schema.withConstructorDefault(Effect.succeed(new Review())),
-  ),
-}) {}
-/** `correct --findings <file> [--waive] [--attest] [--follow]`. */
-export class RunCorrect extends Schema.TaggedClass<RunCorrect>()("RunCorrect", {
-  findingsFile: Schema.String,
-  waive: Schema.Boolean,
-  attest: Schema.Boolean,
-  follow: Schema.Boolean,
-}) {}
+/** The launch commands; see cli-launch-commands.ts. */
+export { RunCorrect, RunImplement, RunReview } from "./cli-launch-commands.ts"
 /** `reject [--note <text>]`. */
 export class RejectHandoff extends Schema.TaggedClass<RejectHandoff>()(
   "RejectHandoff",

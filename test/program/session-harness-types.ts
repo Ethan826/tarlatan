@@ -27,7 +27,11 @@ import {
   type WalkScript,
 } from "./session-harness-fakes.ts"
 import { pins } from "./session-harness-constants.ts"
-import type { SnapshotScript } from "./session-harness-git.ts"
+import {
+  plainCodexClients,
+  type SnapshotScript,
+} from "./session-harness-git.ts"
+import type { SourcedPolicy } from "../../src/domain/policy-sources.ts"
 
 export interface Harness {
   readonly context: SessionContext
@@ -107,6 +111,12 @@ export interface HarnessOptions {
    * made-up one.
    */
   readonly repository: boolean
+  /**
+   * The configuration's clients, which `session open` resolves its flags
+   * over (dogfood-24): by default `{ "reviewer": "codex" }`, Codex on
+   * every round, as before the default schedule.
+   */
+  readonly clients: SourcedPolicy
 }
 
 export const defaults: HarnessOptions = {
@@ -115,6 +125,7 @@ export const defaults: HarnessOptions = {
   worktreePasses: true,
   installed: pins[Clients.Claude],
   repository: false,
+  clients: plainCodexClients,
 }
 
 /**

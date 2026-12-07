@@ -519,5 +519,27 @@
     "_tag": "GateWaived",
     "sessionId": "s-1",
     "note": "Codex is out of quota"
+  },
+  {
+    "_tag": "PolicyRecorded",
+    "sessionId": "s-1",
+    "policy": {
+      "implementer": "claude",
+      "corrector": "claude",
+      "review": {
+        "first": "codex",
+        "between": "claude",
+        "gate": "claude",
+        "betweenScope": "since-last"
+      }
+    },
+    "sources": {
+      "implementer": "default",
+      "corrector": "configuration",
+      "first": "default",
+      "between": "default",
+      "gate": "flag",
+      "betweenScope": "default"
+    }
   }
 ]

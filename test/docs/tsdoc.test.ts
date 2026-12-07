@@ -13,12 +13,14 @@
 // the check detects.
 import { describe, expect, it } from "@effect/vitest"
 import ts from "typescript"
+import { type RawModule, rawTexts } from "../raw-modules.ts"
 
-const sources = import.meta.glob<string>("../../src/**/*.ts", {
-  query: "?raw",
-  import: "default",
-  eager: true,
-})
+const sources = rawTexts(
+  import.meta.glob<RawModule>("../../src/**/*.ts", {
+    query: "?raw",
+    eager: true,
+  }),
+)
 
 const isExported = (node: ts.Node): boolean =>
   ts.canHaveModifiers(node) &&

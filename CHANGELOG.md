@@ -8,10 +8,50 @@ and behaviour.
 
 ## Unreleased
 
+The recorded client policy and the default schedule (dogfood-24, slice 2
+of the client selection plan). `session open` records who implements,
+corrects and reviews each round, and a review with no flags follows that
+schedule.
+
+- Behaviour on upgrade: with no `clients` key in the configuration, a
+  session opened after the upgrade follows the default schedule. Codex
+  reviews first, on the whole tree. After a correction, Claude reviews the
+  changes since the last review. After a passing review that is not the
+  gate, Codex reviews the whole tree as the gate. So Claude reviews the
+  rounds between. `"clients": { "reviewer": "codex" }` restores
+  Codex for every round, on the whole tree. A session opened before the
+  upgrade keeps the plain map `reviewer: codex`.
+- On-disk format: `PolicyRecorded` joins log format 5, right after
+  `SessionOpened` in the open batch, with the resolved policy and where
+  each of its six settings came from (`default`, `configuration` or
+  `flag`). So `session open` raises a log below 5 to 5.
+- Configuration: an optional `clients` key, either `{ implementer?,
+  corrector?, reviewer? }` or `{ implementer?, corrector?, review?: {
+  first?, between?, gate?, betweenScope? } }`. `reviewer` and `review`
+  together, an unknown key at either level, and `codex` as implementer or
+  corrector refuse the file; the reason gives the path.
+- CLI: `session open` takes `--implementer`, `--corrector`, `--reviewer`,
+  `--first-reviewer`, `--between-reviewer`, `--gate-reviewer` and
+  `--between-scope`, each over the configuration for this session.
+  `--reviewer` with one of the three reviewer flags, `codex` for an
+  editing role, and a flag of these commands whose value starts with `--`
+  are usage errors (exit 2). `implement` and `correct` take `--client` and `--reason`:
+  `--client codex` is refused with `NoEditingProfile`, and a reason with
+  no departure with `NoDeparture`, each before anything is staged and
+  keeping an armed waiver. `status` shows `policy`, `policySources` (absent
+  for a session with none recorded) and `nextReview` on the open session.
+  `next` shows the review line as `review (<client>, <scope>): <verdict>`
+  when the schedule names a review, and `--json` adds `scheduled` to that
+  line; it judges that review by the scheduled client's pin and hold. With
+  no review scheduled the line is plain `review: <verdict>`, judged on
+  Codex's pin, with no `scheduled` key.
+
 A Claude reviewer, reviews scoped to the changes since the last review,
 and the gate review at close (dogfood-23, slice 1 of the client
-selection plan). Every session still follows the plain map
-`reviewer: codex`: a review with no flags is Codex on the whole tree.
+selection plan). Until dogfood-24 recorded a policy at `session open`,
+every session followed the plain map `reviewer: codex`, under which a
+review with no flags is Codex on the whole tree; a session with no
+`PolicyRecorded` still does.
 
 - On-disk format: three events join log format 5, with no further raise.
   `ClientChosen` records a review that departs from the schedule, with
@@ -25,7 +65,8 @@ selection plan). Every session still follows the plain map
   the state directory.
 - CLI: `review` takes `--client claude|codex`, `--scope
   whole|since-last` and `--reason <text>`, each at most once. A client
-  or scope other than the schedule's (Codex, whole) is a departure and
+  or scope other than the schedule's (the session's policy's; Codex,
+  whole under the plain map) is a departure and
   needs `--reason`, and `--reason` with no departure is refused; both
   refusals, and `--scope since-last` before any usable review on the
   line, append nothing, take no grant and keep an armed waiver. The

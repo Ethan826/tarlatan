@@ -3,9 +3,10 @@
 // Claude reviewer"; dogfood-23 owner rulings 4 to 11): the chosen client
 // reviews the attested candidate after a usable implement or correct, again
 // after an overrule, or as the gate review owed after a passing review. The
-// launch protocol is attempt.ts; this file is the reviewer's plan. The flags
-// choose the client and scope, each the legacy schedule's (Codex, whole)
-// when not given; a departure from it needs `--reason` and a reason needs a
+// launch protocol is attempt.ts; this file is the reviewer's plan, built
+// from the locked fold. The flags choose the client and scope, each the
+// schedule's when not given (review-schedule.ts; dogfood-24 owner rulings
+// 6 and 13); a departure from it needs `--reason` and a reason needs a
 // departure, and `since-last` needs a usable review on the line, each
 // judged from the log and the flags before anything is staged (the rules'
 // departure refusals, which keep an armed waiver). Its rules are checked
@@ -46,7 +47,7 @@ import { Review } from "../domain/session.ts"
 import type { OpenSession, SessionFold } from "../domain/session-state.ts"
 import { reviewChoiceOf } from "../features/command-rules-gate.ts"
 import { usable } from "../features/step-outcome.ts"
-import { runAttempt } from "./attempt.ts"
+import { runAttemptFor } from "./attempt.ts"
 import {
   type FinishedInput,
   type LaunchPlan,
@@ -109,20 +110,27 @@ export type ReviewFailure =
  */
 export const review = (context: SessionContext, options: ReviewOptions) =>
   Effect.flatMap(Ref.make(Option.none<CheckedCopy>()), (checkedCopy) =>
-    runAttempt(context, reviewPlan(context, options, checkedCopy)),
+    runAttemptFor(context, (fold) =>
+      reviewPlan(context, options, checkedCopy, fold),
+    ),
   )
 
-/** The reviewer's launch plan for the client the flags choose. */
+/**
+ * The reviewer's launch plan for the client the flags choose over the
+ * schedule the session's recorded policy gives, both resolved from `fold`,
+ * which the launch reads under the lock (dogfood-24 owner ruling 13).
+ */
 const reviewPlan = (
   context: SessionContext,
   options: ReviewOptions,
   checkedCopy: Ref.Ref<Option.Option<CheckedCopy>>,
+  fold: SessionFold,
 ): LaunchPlan<ReviewFailure> => {
   const command = Option.getOrElse(
     Option.fromNullishOr(options.command),
     () => new Review(),
   )
-  const choice = reviewChoiceOf(command)
+  const choice = reviewChoiceOf(command, fold.state)
   const reviewer = reviewerFor(context, choice.chosen.client)
   const launch = { command, choice, searchWithRg: reviewer.searchWithRg }
   const scope = choice.chosen.scope

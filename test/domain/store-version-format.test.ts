@@ -14,6 +14,7 @@ import {
   ChangeRecorded,
   ClientChosen,
   GateWaived,
+  PolicyRecorded,
   ReviewScoped,
   BackUpIncomplete,
   BackUpRequested,
@@ -51,16 +52,18 @@ import {
   findingsRecorded,
   taskReviewIntended,
 } from "./store-version-fixtures.ts"
+import { type RawModule, rawTexts } from "../raw-modules.ts"
 
 /** The fixture's text: one encoded row of every ProjectEvent member. */
 const fixtureText = Option.getOrElse(
   Arr.head(
     Record.values(
-      import.meta.glob<string>("../fixtures/events/encoded-events.json", {
-        query: "?raw",
-        import: "default",
-        eager: true,
-      }),
+      rawTexts(
+        import.meta.glob<RawModule>("../fixtures/events/encoded-events.json", {
+          query: "?raw",
+          eager: true,
+        }),
+      ),
     ),
   ),
   () => "",
@@ -86,8 +89,9 @@ describe("formatNeeded", () => {
       "back-up events and the two review rollout events, 3 for the three " +
       "task review events, TaskRulingAdded and TaskReviewChecked, 4 for " +
       "StepCostRecorded and LauncherRecorded, 5 for ChangeRecorded, " +
-      "ClientChosen, ReviewScoped and GateWaived, and 1 for the rest, over " +
-      "every fixture row (the fixture's SnapshotKept is at a start, so 2)",
+      "ClientChosen, ReviewScoped, GateWaived and PolicyRecorded, and 1 for " +
+      "the rest, over every fixture row (the fixture's SnapshotKept is at a " +
+      "start, so 2)",
     () => {
       const isTaskReview = Schema.is(
         Schema.Union([
@@ -121,7 +125,13 @@ describe("formatNeeded", () => {
         Schema.Union([StepCostRecorded, LauncherRecorded]),
       )
       const isFormatFive = Schema.is(
-        Schema.Union([ChangeRecorded, ClientChosen, ReviewScoped, GateWaived]),
+        Schema.Union([
+          ChangeRecorded,
+          ClientChosen,
+          ReviewScoped,
+          GateWaived,
+          PolicyRecorded,
+        ]),
       )
       const expectedFormat = (event: ProjectEvent) =>
         isFormatFive(event)
@@ -140,7 +150,7 @@ describe("formatNeeded", () => {
         Arr.length(
           Arr.filter(fixtureEvents, (event) => formatNeeded(event) === 5),
         ),
-      ).toBe(4)
+      ).toBe(5)
       expect(
         Arr.length(
           Arr.filter(fixtureEvents, (event) => formatNeeded(event) === 2),

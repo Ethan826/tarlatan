@@ -9,11 +9,8 @@ import { Clients } from "../../src/domain/clients.ts"
 import { KeptAtEnd } from "../../src/domain/kept-points.ts"
 import {
   ChangesRequested,
-  Crashed,
-  RateLimited,
   type StepOutcome,
   Success,
-  Unclassified,
 } from "../../src/domain/outcomes.ts"
 import type { ProjectEvent } from "../../src/domain/project-event.ts"
 import { ReviewScopes } from "../../src/domain/review-scope.ts"
@@ -21,6 +18,7 @@ import { type Role, Roles } from "../../src/domain/roles.ts"
 import { keptOnTreeA } from "./command-fixtures.ts"
 import { type ReviewBy, reviewBatchI, reviewEnd } from "./gate-fixtures.ts"
 import { backUp, retried, toAttempt, toOpen } from "./line-requests.ts"
+import { type ReviewEnding } from "./review-endings.ts"
 import { overruled } from "./rulings-fixtures.ts"
 import {
   approved,
@@ -52,35 +50,7 @@ export interface GateModel {
   readonly rulings: number
 }
 
-/** What a review ends with: its outcome and its findings record. */
-export interface ReviewEnding {
-  readonly outcome: Option.Option<StepOutcome>
-  readonly findings: Option.Option<ReadonlyArray<string>>
-}
-
-/** The endings a generated review takes; none is the owner's end. */
-export const reviewEndings: ReadonlyArray<ReviewEnding> = [
-  { outcome: Option.some(new Success()), findings: Option.some([]) },
-  {
-    outcome: Option.some(new ChangesRequested()),
-    findings: Option.some(["F1"]),
-  },
-  {
-    outcome: Option.some(new ChangesRequested()),
-    findings: Option.some(["F1", "F2"]),
-  },
-  { outcome: Option.some(new ChangesRequested()), findings: Option.none() },
-  {
-    outcome: Option.some(new Crashed({ signal: "SIGKILL" })),
-    findings: Option.none(),
-  },
-  {
-    outcome: Option.some(new RateLimited({ windows: [] })),
-    findings: Option.none(),
-  },
-  { outcome: Option.some(new Unclassified()), findings: Option.none() },
-  { outcome: Option.none(), findings: Option.none() },
-]
+export { type ReviewEnding, reviewEndings } from "./review-endings.ts"
 
 /** The model's attempt n. */
 export const attemptOf = (model: GateModel, n: number) =>

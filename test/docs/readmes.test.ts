@@ -22,17 +22,20 @@ import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Order } from "effect"
 import ts from "typescript"
 import { layers, mayImport } from "../../eslint.rules.js"
+import { type RawModule, rawTexts } from "../raw-modules.ts"
 
-const sources = import.meta.glob<string>("../../src/*/*.ts", {
-  query: "?raw",
-  import: "default",
-  eager: true,
-})
-const readmes = import.meta.glob<string>("../../src/*/README.md", {
-  query: "?raw",
-  import: "default",
-  eager: true,
-})
+const sources = rawTexts(
+  import.meta.glob<RawModule>("../../src/*/*.ts", {
+    query: "?raw",
+    eager: true,
+  }),
+)
+const readmes = rawTexts(
+  import.meta.glob<RawModule>("../../src/*/README.md", {
+    query: "?raw",
+    eager: true,
+  }),
+)
 
 const sorted = (xs: ReadonlyArray<string>): ReadonlyArray<string> =>
   Arr.sort(Order.String)(xs)

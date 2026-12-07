@@ -7,9 +7,12 @@ import { Array as Arr, Effect, Option, Schema } from "effect"
 import { writeFileSync } from "node:fs"
 import { TaskReviewChecked } from "../../src/domain/events.ts"
 import { CloseKinds } from "../../src/domain/session.ts"
-import { addRuling } from "../../src/program/rulings.ts"
-import { closeSession } from "../../src/program/session.ts"
 import { versionOf } from "../runtime/store-version-fixtures.ts"
+import { ruled } from "../features/rulings-fixtures.ts"
+import {
+  closed as legacyClosed,
+  opened as legacyOpened,
+} from "../features/session-fixtures.ts"
 import { intent, ruling } from "../features/task-ruling-fixtures.ts"
 import { eventsOf, logBatch, withHarness } from "./session-harness.ts"
 import { type Harness } from "./session-harness-types.ts"
@@ -17,23 +20,24 @@ import { append } from "./session-steps.ts"
 import { digestNow, resolved } from "./task-ruling-fixtures.ts"
 import { batches, openOn } from "./session-open-task-fixtures.ts"
 
+// Dogfood-24 (F9): a log at 2 is now a legacy seed, a session opened, ruled
+// on and closed by a build before the recorded policy, since every open
+// this release appends holds `PolicyRecorded`, which needs format 5. The
+// new open's batch gains it right after `SessionOpened` and raises the log
+// to 5 (owner ruling 15).
 const todaysBatchAtTwo = (harness: Harness) =>
   Effect.gen(function* () {
-    yield* openOn(harness)
-    yield* addRuling(harness.context, {
-      text: "A session ruling.",
-      supersedes: Option.none(),
-    })
-    yield* closeSession(harness.context, {
-      how: CloseKinds.Abandoned,
-      note: "Again.",
-    })
+    yield* append(harness, [
+      legacyOpened(),
+      ruled(1),
+      legacyClosed(CloseKinds.Abandoned),
+    ])
     expect(yield* versionOf(`${harness.dir}/log.sqlite`)).toBe(2)
     yield* openOn(harness)
     expect(batches(harness)).toMatchObject([
-      logBatch("SessionOpened", "SnapshotKept", "Approved"),
+      logBatch("SessionOpened", "PolicyRecorded", "SnapshotKept", "Approved"),
     ])
-    expect(yield* versionOf(`${harness.dir}/log.sqlite`)).toBe(2)
+    expect(yield* versionOf(`${harness.dir}/log.sqlite`)).toBe(5)
     expect(harness.warned).toEqual([])
   })
 
@@ -48,7 +52,7 @@ const todaysBatchOtherPath = (harness: Harness) =>
     expect(yield* versionOf(`${harness.dir}/log.sqlite`)).toBe(3)
     yield* openOn(harness)
     expect(batches(harness)).toMatchObject([
-      logBatch("SessionOpened", "SnapshotKept", "Approved"),
+      logBatch("SessionOpened", "PolicyRecorded", "SnapshotKept", "Approved"),
     ])
   })
 
@@ -70,7 +74,7 @@ const checkedFor =
 
 describe("session open's batch without task history", () => {
   it.effect(
-    "is today's on a log at 2 with no task history, which stays at 2",
+    "is today's on a log at 2 with no task history, which it raises to 5",
     () => withHarness({}, todaysBatchAtTwo),
   )
   it.effect(

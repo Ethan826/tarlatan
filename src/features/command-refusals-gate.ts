@@ -17,8 +17,8 @@ export class DepartureNeedsReason extends departureNeedsReasonClass(
 ) {}
 
 /**
- * `review` was given `--reason` and departs from nothing, so the log would
- * hold a reason with no departure.
+ * `review`, `implement` or `correct` was given `--reason` and departs from
+ * nothing, so the log would hold a reason with no departure.
  */
 export class NoDeparture extends Schema.TaggedClass<NoDeparture>()(
   "NoDeparture",
@@ -70,14 +70,32 @@ export class NoGateOwed extends Schema.TaggedClass<NoGateOwed>()(
   {},
 ) {}
 
+const noEditingProfileClass = Schema.TaggedClass<NoEditingProfile>()
+/**
+ * `implement --client` or `correct --client` named `client`, which has no
+ * editing profile yet (client selection design, "Non-goals"; dogfood-24
+ * owner ruling 7): only Claude implements and corrects.
+ */
+export class NoEditingProfile extends noEditingProfileClass(
+  "NoEditingProfile",
+  { client: Client },
+) {}
+
 /**
  * Whether a refusal reason keeps an armed waiver (waiver-expiry.ts):
  * `Drift`, a refusal computed by the command for which nothing is appended
  * (design section 3; dogfood-22 correction finding 3), so the owner can log
- * or undo the edit and launch with the same waiver; and `review`'s
+ * or undo the edit and launch with the same waiver; and the launches'
  * departure refusals, a command line written wrong for a launch that never
- * started (dogfood-23 owner ruling 21).
+ * started (dogfood-23 owner ruling 21; `NoEditingProfile`, dogfood-24 owner
+ * ruling 7).
  */
 export const keepsArmedWaiver = Schema.is(
-  Schema.Union([Drift, DepartureNeedsReason, NoDeparture, NoReviewedTree]),
+  Schema.Union([
+    Drift,
+    DepartureNeedsReason,
+    NoDeparture,
+    NoReviewedTree,
+    NoEditingProfile,
+  ]),
 )

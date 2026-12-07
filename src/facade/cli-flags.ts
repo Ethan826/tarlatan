@@ -114,6 +114,22 @@ export const decoded = <A>(
     (error) => new UsageError({ message: error.message }),
   )
 
+/**
+ * The value `value` of flag `flag` decoded by `schema`; a value it refuses
+ * is a usage error naming the flag and the value given, after the schema's
+ * own message (dogfood-24 R3).
+ */
+export const decodedFlag = <A>(
+  flag: string,
+  schema: Schema.Decoder<A>,
+  value: string,
+): Result.Result<A, UsageError> =>
+  Result.mapError(
+    decoded(schema, value),
+    (error) =>
+      new UsageError({ message: `${flag}: ${error.message}, given ${value}` }),
+  )
+
 /** A usage error with `message`. */
 export const failed = <A = never>(
   message: string,

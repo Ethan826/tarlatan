@@ -61,6 +61,7 @@ import {
   ClientChosen,
   ReviewScoped,
   GateWaived,
+  PolicyRecorded,
 } from "../../src/domain/events.ts"
 import { ProjectEvent } from "../../src/domain/project-event.ts"
 import { Schema, Array as Arr } from "effect"
@@ -130,6 +131,7 @@ const neutralKinds = [
   ClientChosen,
   ReviewScoped,
   GateWaived,
+  PolicyRecorded,
 ] as const
 
 const releaseKinds = [

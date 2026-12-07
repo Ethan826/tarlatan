@@ -8,7 +8,7 @@ judged presuming the lock and --attest, the snapshot checks undecided
 task review <task file>: refused (RestoreHeld)
 task ruling add --task <task file>: refused (RestoreHeld)
 implement: refused (RestoreHeld, WrongState)
-review: refused (RestoreHeld)
+review (codex, whole): refused (RestoreHeld)
 correct: refused (RestoreHeld, WrongState)
 reject: refused (RestoreHeld)
 step-ended: no incomplete attempt

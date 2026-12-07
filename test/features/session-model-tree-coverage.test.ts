@@ -11,6 +11,7 @@ import {
   ChangesRequested,
   Crashed,
   type StepOutcome,
+  Success,
 } from "../../src/domain/outcomes.ts"
 import { Roles } from "../../src/domain/roles.ts"
 import { keptAtEnd } from "./line-kept-trees.ts"
@@ -45,17 +46,33 @@ const keptOn = (tree: Revision) => ({
   events: [...initialModel.events, keptAtEnd(2, tree)],
 })
 
-/** The tree model with `expected` current and `attempts` on the line. */
+/**
+ * The tree model with `expected` current and `attempts` made, the line's
+ * position at `position` (dogfood-24 owner ruling 10: the line is the
+ * chain of parents from it).
+ */
 const withAttempts = (
   expected: Option.Option<Revision>,
   attempts: ReadonlyArray<ModelAttempt>,
+  position: Option.Option<number> = Option.some(2),
 ): TreeModel => ({
-  base: { ...initialModel, attempts },
+  base: { ...initialModel, attempts, position },
   expected,
   changes: 0,
 })
 
 const usableReview = reviewWith(new ChangesRequested())
+
+/** Implementation 1 from the open, finished with success. */
+const implementation: ModelAttempt = {
+  n: 1,
+  role: Roles.Implementer,
+  parent: Option.none(),
+  outcome: Option.some(new Success()),
+  withdrawn: false,
+  reviewedBefore: Option.none(),
+  reviewedAt: Option.none(),
+}
 
 describe("the current-tree model's coverage flags (ruling 13)", () => {
   it("counts a usable review whose kept end differs from a known tree", () => {
@@ -110,5 +127,25 @@ describe("the current-tree model's coverage flags (ruling 13)", () => {
       restoreCovers(withAttempts(known, attempts), answered)
     expect(covers([crashed])).toEqual([])
     expect(covers([withdrawn])).toEqual([])
+  })
+
+  // Dogfood-24 owner ruling 10: membership of the current line, not of the
+  // attempts made. A back-up to implementation 1 superseded review 2, which
+  // is usable and not withdrawn, and the trees are known and different.
+  it("does not count a restore whose only usable review is superseded", () => {
+    const answered = Option.some(backUpRequested(toOpen))
+    const superseded = withAttempts(
+      Option.some(treeB),
+      [implementation, usableReview],
+      Option.some(1),
+    )
+    expect(restoreCovers(superseded, answered)).toEqual([])
+    const onLine = withAttempts(Option.some(treeB), [
+      implementation,
+      usableReview,
+    ])
+    expect(restoreCovers(onLine, answered)).toEqual([
+      TreeCoverage.BackUpTreeDiffers,
+    ])
   })
 })

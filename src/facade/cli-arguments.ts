@@ -4,11 +4,15 @@
 // maps to one Program call in cli.ts.
 //
 //   worktree create
-//   session open --tranche <id> --task <path>
-//   implement [--waive] [--follow]
+//   session open --tranche <id> --task <path> [--implementer claude]
+//     [--corrector claude] [--reviewer claude|codex]
+//     [--first-reviewer claude|codex] [--between-reviewer claude|codex]
+//     [--gate-reviewer claude|codex] [--between-scope whole|since-last]
+//   implement [--client claude] [--reason <text>] [--waive] [--follow]
 //   review [--client claude|codex] [--scope whole|since-last]
 //     [--reason <text>] [--waive] --attest [--follow]
-//   correct --findings <file> [--waive] --attest [--follow]
+//   correct --findings <file> [--client claude] [--reason <text>] [--waive]
+//     --attest [--follow]
 //   reject [--note <text>]
 //   status
 //   next [--json]
@@ -43,7 +47,12 @@
 // (dogfood-19 owner ruling 2). `review`'s `--client`, `--scope` and
 // `--reason` decode as a client, a review scope and a change's note, and
 // `--without-gate` goes only with `--finished`, with a `--note` that is a
-// change's note (dogfood-23 owner rulings 4 and 7).
+// change's note (dogfood-23 owner rulings 4 and 7). `session open`'s policy
+// flags decode as clients and a scope, Codex in an editing role and
+// `--reviewer` with a reviewer flag of its own are usage errors, and
+// `implement` and `correct` take `--client` and `--reason`; for these a
+// flag followed by another flag word lacks its value (dogfood-24 owner
+// rulings 4, 7 and 19).
 import { Array as Arr, Option, Result } from "effect"
 import { awaitParsers } from "./cli-await-arguments.ts"
 import { changeParsers } from "./cli-change-arguments.ts"
@@ -108,9 +117,14 @@ const commands: ReadonlyArray<CommandParser> = [
  */
 export const usage =
   "usage: tarlatan --config <path> (worktree create | session open --tranche " +
-  "<id> --task <path> | implement [--waive] [--follow] | review " +
+  "<id> --task <path> [--implementer claude] [--corrector claude] " +
+  "[--reviewer claude|codex] [--first-reviewer claude|codex] " +
+  "[--between-reviewer claude|codex] [--gate-reviewer claude|codex] " +
+  "[--between-scope whole|since-last] | implement [--client claude] " +
+  "[--reason <text>] [--waive] [--follow] | review " +
   "[--client claude|codex] [--scope whole|since-last] [--reason <text>] " +
-  "[--waive] --attest [--follow] | correct --findings <file> [--waive] " +
+  "[--waive] --attest [--follow] | correct --findings <file> " +
+  "[--client claude] [--reason <text>] [--waive] " +
   "--attest [--follow] | reject [--note <text>] | status | next [--json] | " +
   "step-ended <opId> --grant <grantId> | session close " +
   "--abandoned|--interrupted|--unconverged [--note <text>] | session close " +

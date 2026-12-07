@@ -6,7 +6,16 @@
 // Also the harness's settings, apart so the builder stays within its size.
 import { Effect, Option } from "effect"
 import { userInfo } from "node:os"
+import { Clients } from "../../src/domain/clients.ts"
 import { type Revision } from "../../src/domain/ids.ts"
+import {
+  defaultSourcedPolicy,
+  noPolicySettings,
+  PolicySources,
+  plainSettings,
+  resolvedPolicy,
+  type SourcedPolicy,
+} from "../../src/domain/policy-sources.ts"
 import { defaultPolicy } from "../../src/domain/policy.ts"
 import { Roles } from "../../src/domain/roles.ts"
 import { SnapshotRefused } from "../../src/domain/snapshot.ts"
@@ -84,8 +93,29 @@ export const madeUpHandoffGit =
       ),
   })
 
-/** The harness's settings over the state directory `dir`. */
-export const harnessSettings = (dir: string): SessionSettings => ({
+/**
+ * The clients of a configuration naming `"clients": { "reviewer": "codex"
+ * }` (dogfood-24 owner ruling 9): Codex reviews every round on the whole
+ * tree, as every session did before dogfood-24, each review setting from
+ * the configuration. The harness's default, so the Program tests written
+ * before the default schedule keep their Codex reviews; a test of the
+ * default schedule passes `defaultSourcedPolicy`.
+ */
+export const plainCodexClients: SourcedPolicy = resolvedPolicy(
+  defaultSourcedPolicy,
+  { ...noPolicySettings, ...plainSettings(Clients.Codex, Option.none()) },
+  PolicySources.Configuration,
+)
+
+/**
+ * The harness's settings over the state directory `dir`, the
+ * configuration's clients resolving to `clients` (dogfood-24 owner ruling
+ * 18).
+ */
+export const harnessSettings = (
+  dir: string,
+  clients: SourcedPolicy = plainCodexClients,
+): SessionSettings => ({
   project,
   stateDir: dir,
   pins,
@@ -109,4 +139,5 @@ export const harnessSettings = (dir: string): SessionSettings => ({
     clientArea: Effect.succeed(clientAreaOf(userInfo().uid)),
   },
   taskReview: defaultTaskReviewSetting,
+  clients,
 })

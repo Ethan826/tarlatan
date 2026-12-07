@@ -1,11 +1,14 @@
-// The events of client selection's slice 1 (client selection design,
-// "Launch" and "The gate at close"; dogfood-23 owner ruling 3): a launch
-// that departs from the schedule and why, the scope every review covers,
-// and a finished close that waived the gate review. Each needs log format
-// 5, which no earlier build decodes.
+// The events of client selection (client selection design, "Session",
+// "Launch" and "The gate at close"; dogfood-23 owner ruling 3, dogfood-24
+// owner ruling 2): the policy a session records at open, a launch that
+// departs from the schedule and why, the scope every review covers, and a
+// finished close that waived the gate review. Each needs log format 5,
+// which no earlier build decodes.
 import { Option, Schema } from "effect"
 import { ChangeNote } from "./change-events.ts"
+import { ClientPolicy } from "./client-policy.ts"
 import { Client } from "./clients.ts"
+import { PolicySourceMap } from "./policy-sources.ts"
 import { OpId, Revision } from "./ids.ts"
 import { ReviewScope, ReviewScopes } from "./review-scope.ts"
 import { SessionId } from "./session.ts"
@@ -85,6 +88,21 @@ const reviewScopedFields = reviewScopedStruct.check(sinceTreeRule)
 export class ReviewScoped extends Schema.TaggedClass<ReviewScoped>()(
   "ReviewScoped",
   reviewScopedFields,
+) {}
+
+/**
+ * `session open` recorded session `sessionId`'s client policy (design,
+ * "Session"; dogfood-24 owner ruling 2): `policy`, resolved from the
+ * configuration's `clients` key and `session open`'s flags over the
+ * default, and `sources`, where each of its six settings came from. In the
+ * open batch right after `SessionOpened`, so the log alone decides who
+ * reviews next and whether the gate is owed, and editing the configuration
+ * under an open session changes nothing (design G4). A session with none
+ * keeps the legacy plain map. Needs log format 5.
+ */
+export class PolicyRecorded extends Schema.TaggedClass<PolicyRecorded>()(
+  "PolicyRecorded",
+  { sessionId: SessionId, policy: ClientPolicy, sources: PolicySourceMap },
 ) {}
 
 /**

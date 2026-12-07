@@ -2,7 +2,7 @@
 
 ![Two hands over a framed sketch on a dark table: one lifts the corner of the sheet, the other marks it with a red pencil, beside a book bound in tarlatan](docs/artwork/tarlatan.png)
 
-Tarlatan is a supervisor for coding agents, in pre-release. It drives unmodified Claude Code and Codex CLIs through tranches of work on one repository. Within a tranche, one agent implements, a fresh and independent process reviews, and the implementer corrects if the review asks for changes. Then the user approves before the next tranche starts. By default Claude implements and corrects and Codex reviews; the client for each role is configurable.
+Tarlatan is a supervisor for coding agents, in pre-release. It drives unmodified Claude Code and Codex CLIs through tranches of work on one repository. Within a tranche, one agent implements, a fresh and independent process reviews, and the implementer corrects if the review asks for changes. Then the user approves before the next tranche starts. By default Claude implements and corrects; Codex reviews first and holds the final gate review, and Claude reviews the rounds between on the changes since the last review. The configuration's `clients` key and `session open`'s flags choose otherwise, and `"clients": { "reviewer": "codex" }` has Codex review every round.
 
 Tarlatan is meant to pace its launches against the user's subscription usage windows, start every step with fresh context, and keep durable checkpoints so a crash or restart does not lose its place.
 
@@ -10,7 +10,7 @@ The website, [tarlatan.org](https://tarlatan.org), describes the project and how
 
 ## Status
 
-The owner approved the design at revision 6.1 on 2026-11-15. Its open items stay open unless a later owner ruling resolves them. Tarlatan now runs the assisted cycle on one repository: the owner opens a session on a task file, Claude implements in a locked supervisor worktree, Codex reviews a snapshot of the result, Claude corrects up to twice by default, a limit the owner can raise with `rounds grant`, and the owner closes the session and commits. Every launch passes through the usage ledger and the hold rules, and Claude Code runs under a sandboxed editing profile with no permission-bypass flag. Since dogfood-1 (2026-11-22) tarlatan has run cycles on its own code; dogfood-4 renamed the project from foreman.
+The owner approved the design at revision 6.1 on 2026-11-15. Its open items stay open unless a later owner ruling resolves them. Tarlatan now runs the assisted cycle on one repository: the owner opens a session on a task file, Claude implements in a locked supervisor worktree, a reviewer reviews a snapshot of the result (by default Codex first and at the gate, Claude in the rounds between), Claude corrects up to twice by default, a limit the owner can raise with `rounds grant`, and the owner closes the session and commits. Every launch passes through the usage ledger and the hold rules, and Claude Code runs under a sandboxed editing profile with no permission-bypass flag. Since dogfood-1 (2026-11-22) tarlatan has run cycles on its own code; dogfood-4 renamed the project from foreman.
 
 Launch admission is pacing. Tarlatan launches a step only when its own records leave room: the highest recent usage reading, plus a reservation for every step it has started and not yet retired, plus the new step's estimate, must stay under a cap below 100 percent. That bounds what tarlatan launches. It does not keep the provider's usage count under the cap or guarantee that the reserve is left for the user, because readings can be old and a running agent can use more than its estimate.
 
@@ -20,7 +20,7 @@ The record of each slice and cycle is in [the assisted-cycle plan](docs/plans/20
 
 ## Running it
 
-Tarlatan reads a JSON configuration naming the project, its target checkout, the supervisor worktree, the state and ledger directories, the pinned client versions, the check commands and any test commands. One cycle, run from a terminal:
+Tarlatan reads a JSON configuration naming the project, its target checkout, the supervisor worktree, the state and ledger directories, the pinned client versions, the check commands and any test commands. It may also set the client of each role and review round. One cycle, run from a terminal:
 
 ```sh
 bun src/facade/main.ts --config <file> worktree create   # once per target

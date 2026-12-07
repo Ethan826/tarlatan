@@ -186,7 +186,7 @@ export const build = (dir: string, options: HarnessOptions) =>
         warn: (line) => Effect.sync(() => warned.push(line)),
         inspectPath,
       },
-      settings: harnessSettings(dir),
+      settings: harnessSettings(dir, options.clients),
     }
     const ledgerReader = yield* Effect.flatMap(
       openLedgerReader(`${dir}/ledger.sqlite`, busyMillis),

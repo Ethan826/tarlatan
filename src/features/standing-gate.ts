@@ -60,7 +60,7 @@ export const standingGateOf = (
   )
 
 /** The session's attempts on the current line of `line`, oldest first. */
-const lineAttempts = (
+export const lineAttempts = (
   session: OpenSession,
   line: SessionLine,
 ): ReadonlyArray<SessionAttempt> =>
@@ -83,7 +83,7 @@ const afterLastCorrection = (
   })
 
 /** Whether `attempt` is a correction that finished usable. */
-const isUsableCorrection = (attempt: SessionAttempt): boolean =>
+export const isUsableCorrection = (attempt: SessionAttempt): boolean =>
   attempt.intent.step.role === Roles.Corrector &&
   Option.exists(attempt.finished, (finish) =>
     usable(Roles.Corrector, finish.outcome),

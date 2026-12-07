@@ -25,6 +25,9 @@ import {
 } from "./session-events.ts"
 import { Finished, Intended, Launched } from "./step-events.ts"
 import { ClientChosen, ReviewScoped } from "./client-events.ts"
+import { ClientPolicy } from "./client-policy.ts"
+import { NextReview } from "./next-review.ts"
+import { PolicySourceMap } from "./policy-sources.ts"
 import { ArmedWaivers } from "./session-line.ts"
 
 /**
@@ -114,7 +117,12 @@ export type ReviewedPoint = typeof ReviewedPoint.Type
  * last usable review on the current line with the tree it was handed, the
  * base of a `since-last` review; `standingGate` is the latest gate review
  * that stands on the current line (client selection design, "The policy";
- * dogfood-23 owner rulings 2 and 22). All are plain
+ * dogfood-23 owner rulings 2 and 22), judged with the session's own policy.
+ * `policy` is the session's `PolicyRecorded` policy, else, for a session
+ * opened before dogfood-24, Claude editing and the legacy review map;
+ * `policySources` is that event's sources, none (absent in the encoded
+ * state) without one; `nextReview` is what the schedule owes next
+ * (dogfood-24 owner rulings 5, 6 and 14). All are plain
  * arrays and structs, since `status` prints the state encoded.
  */
 export const OpenSession = Schema.Struct({
@@ -132,6 +140,9 @@ export const OpenSession = Schema.Struct({
   backUpTargets: Schema.Array(BackUpTarget),
   lastReview: Schema.Option(ReviewedPoint),
   standingGate: Schema.Option(OpId),
+  policy: ClientPolicy,
+  policySources: Schema.OptionFromOptionalKey(PolicySourceMap),
+  nextReview: NextReview,
 })
 /** An open session's facts; see {@link OpenSession}. */
 export type OpenSession = typeof OpenSession.Type

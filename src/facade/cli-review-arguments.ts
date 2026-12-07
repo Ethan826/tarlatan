@@ -15,7 +15,7 @@ import { ReviewScope } from "../domain/review-scope.ts"
 import { Review } from "../domain/session.ts"
 import { type CliCommand, RunReview } from "./cli-commands.ts"
 import {
-  decoded,
+  decodedFlag,
   failed,
   type Flags,
   flagsOf,
@@ -84,5 +84,6 @@ const optionalValue = <A>(
 ): Result.Result<Option.Option<A>, UsageError> =>
   Option.match(Record.get(flags.values, flag), {
     onNone: () => Result.succeed(Option.none<A>()),
-    onSome: (value) => Result.map(decoded(schema, value), Option.some),
+    onSome: (value) =>
+      Result.map(decodedFlag(flag, schema, value), Option.some),
   })

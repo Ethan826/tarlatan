@@ -1,5 +1,7 @@
-// `correct --findings <file> [--waive] --attest` (plan "Slice A2"):
-// Claude corrects the reviewed tree after a review that asked for
+// `correct --findings <file> [--client claude] [--reason <text>] [--waive]
+// --attest` (plan "Slice A2"; dogfood-24 owner ruling 7): the corrector of
+// the session's recorded policy, Claude, corrects the reviewed tree after a
+// review that asked for
 // changes, by default at most twice per session (decision P9), a limit
 // the owner's `rounds grant` raises (v0.2.0). The launch protocol is
 // attempt.ts; this file is the corrector's plan. Its rules are checked
@@ -21,17 +23,13 @@
 // With configured test commands the launch is prepared as `implement`
 // prepares it (dogfood-11; test-launch.ts, test-launch-admitted.ts).
 import { type Cause, Effect, Option } from "effect"
-import { HandoffApproved, ReviewChecked } from "../domain/events.ts"
+import type { EditingClient } from "../domain/client-policy.ts"
 import { claudeEditingArgv } from "../domain/profiles.ts"
-import { defaultRoleClients, Roles } from "../domain/roles.ts"
-import { Attestations, Correct, type Sha256 } from "../domain/session.ts"
-import type { Revision } from "../domain/ids.ts"
-import type {
-  AwaitingHandoff,
-  OpenSession,
-  SessionAttempt,
-  SessionFold,
-} from "../domain/session-state.ts"
+import { Roles } from "../domain/roles.ts"
+import { policyOf } from "../features/review-schedule.ts"
+import { Correct } from "../domain/session.ts"
+import type { SessionFold } from "../domain/session-state.ts"
+import { consentOf } from "./correct-consent.ts"
 import {
   briefTests,
   editingEnvironment,
@@ -40,7 +38,7 @@ import {
 } from "./test-launch-admitted.ts"
 import type { TestLaunchRefusal } from "./test-launch.ts"
 import { correctBrief } from "../format/brief.ts"
-import { runAttempt } from "./attempt.ts"
+import { runAttemptFor } from "./attempt.ts"
 import {
   type LaunchPlan,
   noFinishedExtras,
@@ -91,6 +89,11 @@ export interface CorrectOptions {
    * P12).
    */
   readonly attest: boolean
+  /**
+   * The command with `--client` and `--reason` as given (dogfood-24 owner
+   * ruling 7); one with neither when absent.
+   */
+  readonly command?: Correct
 }
 
 /** Why a correction stopped in its own steps, before or around the launch. */
@@ -108,18 +111,19 @@ export type CorrectFailure =
   | TestLaunchFailure
   | Cause.NoSuchElementError
 
-/** What a correction reads before its launch is prepared. */
-interface CorrectionInputs {
-  readonly tree: Revision
-  readonly review: AwaitingHandoff
-  readonly reviewedTree: Revision
-  readonly findings: { readonly text: string; readonly sha256: Sha256 }
-  readonly edit: SessionAttempt
-}
-
-/** Runs `correct` (see attempt.ts for the protocol and its failures). */
+/**
+ * Runs `correct` (see attempt.ts for the protocol and its failures), its
+ * client the session's recorded corrector, read from the fold the launch
+ * reads under the lock (dogfood-24 owner rulings 7 and 13).
+ */
 export const correct = (context: SessionContext, options: CorrectOptions) =>
-  runAttempt(context, correctPlan(context, options))
+  runAttemptFor(context, (fold) =>
+    correctPlan(context, options, policyOf(fold.state).corrector),
+  )
+
+/** The command `options` carry, or one with no flag. */
+const correctCommand = (options: CorrectOptions): Correct =>
+  Option.getOrElse(Option.fromNullishOr(options.command), () => new Correct())
 
 /**
  * The handoff facts before the rules: the owner's `--attest`, the reports
@@ -132,14 +136,15 @@ const observedFacts =
       fold.state,
     )(handoffFacts(context, fold.state, options.attest))
 
-/** The corrector's launch plan. */
+/** The corrector's launch plan, launching `client`. */
 const correctPlan = (
   context: SessionContext,
   options: CorrectOptions,
+  client: EditingClient,
 ): LaunchPlan<CorrectFailure> => ({
-  command: new Correct(),
+  command: correctCommand(options),
   role: Roles.Corrector,
-  provider: defaultRoleClients[Roles.Corrector],
+  provider: client,
   waive: options.waive,
   attest: options.attest,
   observe: observedFacts(context, options),
@@ -221,21 +226,3 @@ const correctionInputs = (
     const edit = yield* Effect.fromOption(lastEdit(session, input.line))
     return { tree, review, reviewedTree, findings, edit }
   })
-
-/** Batch I's consent events: the review checked and the handoff approved. */
-const consentOf = (session: OpenSession, inputs: CorrectionInputs) => [
-  new ReviewChecked({
-    sessionId: session.opened.sessionId,
-    reviewOpId: inputs.review.opId,
-    reviewedTree: inputs.reviewedTree,
-    currentTree: inputs.tree,
-  }),
-  new HandoffApproved({
-    sessionId: session.opened.sessionId,
-    fromOpId: inputs.review.opId,
-    toRole: Roles.Corrector,
-    tree: inputs.tree,
-    findingsSha256: Option.some(inputs.findings.sha256),
-    attests: Attestations.QuiescenceAndInspection,
-  }),
-]

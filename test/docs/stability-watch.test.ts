@@ -20,17 +20,22 @@
 // fails; it never passes on an empty scan.
 import { describe, expect, it } from "@effect/vitest"
 import recorded from "../../docs/stability-watch.json"
+import { type RawModule, rawTexts } from "../raw-modules.ts"
 
-const sources = import.meta.glob<string>(
-  [
-    "../../node_modules/effect/src/workflow/*.ts",
-    "../../node_modules/effect/src/cluster/*.ts",
-  ],
-  { query: "?raw", import: "default", eager: true },
+const sources = rawTexts(
+  import.meta.glob<RawModule>(
+    [
+      "../../node_modules/effect/src/workflow/*.ts",
+      "../../node_modules/effect/src/cluster/*.ts",
+    ],
+    { query: "?raw", eager: true },
+  ),
 )
-const manifests = import.meta.glob<string>(
-  "../../node_modules/effect/package.json",
-  { query: "?raw", import: "default", eager: true },
+const manifests = rawTexts(
+  import.meta.glob<RawModule>("../../node_modules/effect/package.json", {
+    query: "?raw",
+    eager: true,
+  }),
 )
 
 interface Tags {

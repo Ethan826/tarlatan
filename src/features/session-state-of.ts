@@ -18,7 +18,7 @@ import { type Running, type OpenRunning } from "./session-running.ts"
 import { backUpTargets } from "./session-line-targets.ts"
 import { lastReviewOf, reviewedTreeOf } from "./session-line-reviewed.ts"
 import { standingGateOf } from "./standing-gate.ts"
-import { legacyPolicy } from "../domain/client-policy.ts"
+import { nextReview } from "./next-review.ts"
 import { correctionsCounted } from "./session-line-walk.ts"
 import { isWithdrawn, type SessionLine } from "./session-line-model.ts"
 import { resolvedTree } from "./session-current-tree.ts"
@@ -65,16 +65,24 @@ const openState = (open: OpenRunning): SessionState => {
 }
 
 /**
- * `session` with the gate review standing on `line` under the legacy plain
- * map, the only policy until slice 2 (dogfood-23 owner rulings 1 and 2).
+ * `session` with the gate review standing on `line` and what the schedule
+ * owes next, both under the session's own policy (dogfood-24 owner rulings
+ * 5, 6 and 13): its `PolicyRecorded`'s, else the legacy plain map. The
+ * standing gate comes first, and `nextReview` reads it.
  */
 const withStandingGate = (
   session: OpenSession,
   line: SessionLine,
-): OpenSession => ({
-  ...session,
-  standingGate: standingGateOf(legacyPolicy, session, line),
-})
+): OpenSession => {
+  const gated = {
+    ...session,
+    standingGate: standingGateOf(session.policy.review, session, line),
+  }
+  return {
+    ...gated,
+    nextReview: nextReview(session.policy.review, gated, line),
+  }
+}
 
 /** Interrupted when the owner attested every incomplete attempt. */
 const incompleteState = (

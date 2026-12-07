@@ -177,8 +177,13 @@ describe("--follow on a command that launches nothing", () => {
 })
 
 describe("usage", () => {
+  // Dogfood-24 (owner rulings 4 and 7): `implement` and `correct` gain
+  // `--client` and `--reason`, and `session open` its policy flags; the
+  // `--follow` checks stay.
   it("names --follow for each of the four launches", () => {
-    expect(usage).toContain("implement [--waive] [--follow]")
+    expect(usage).toContain(
+      "implement [--client claude] [--reason <text>] [--waive] [--follow]",
+    )
     expect(usage).toContain(
       "review [--client claude|codex] [--scope whole|since-last] " +
         "[--reason <text>] [--waive] --attest [--follow]",
@@ -187,7 +192,14 @@ describe("usage", () => {
       "session close --finished --attest [--without-gate] [--note <text>]",
     )
     expect(usage).toContain(
-      "correct --findings <file> [--waive] --attest [--follow]",
+      "correct --findings <file> [--client claude] [--reason <text>] " +
+        "[--waive] --attest [--follow]",
+    )
+    expect(usage).toContain(
+      "session open --tranche <id> --task <path> [--implementer claude] " +
+        "[--corrector claude] [--reviewer claude|codex] " +
+        "[--first-reviewer claude|codex] [--between-reviewer claude|codex] " +
+        "[--gate-reviewer claude|codex] [--between-scope whole|since-last]",
     )
     expect(usage).toContain(
       "task review <task file> [--include <file>]... [--follow]",
