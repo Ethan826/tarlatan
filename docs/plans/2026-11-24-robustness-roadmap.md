@@ -673,6 +673,17 @@ added (`--approve-for-me`, `--dangerously-bypass-hook-trust`,
 review profile; fold them into the Codex editing slices, which change
 the same argv and test.
 
+## Editing agents can read the owner's secrets (found 2026-12-07)
+
+Both clients' sandboxes let commands read the whole disk (Claude's
+editing profile, and Codex's `":root" = "read"`), so an editing agent's
+commands can read `~/.ssh`, the owner's real `~/.codex/auth.json` and
+similar files and copy them into the worktree, where tarlatan keeps
+them in snapshot refs. The Codex editing design (2026-12-07) denies
+tarlatan's own Codex home; the rest is open. Candidate: deny-read
+entries for the owner's credential paths in both profiles, and a
+snapshot-time refusal of files that look like keys.
+
 ## Carried from dogfood-25 (owner, 2026-12-07)
 
 To dogfood-26's task (slice F, which touches the briefs). From the third

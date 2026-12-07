@@ -3846,3 +3846,22 @@ for the Codex editing profile (sandbox write rules matching Claude's,
 outward tools, the configured check commands, `tl-test` under Codex, a
 verified pin), its live probes (Codex runs, each needing the owner's
 authorization), then its slices, before the release.
+
+## Codex editing: design approved (2026-12-07)
+
+Pre-work (`2026-12-07-codex-editing-prework.md`, by an Opus agent; its
+section 8 the coordinator's free `codex sandbox` checks), three live
+probes the owner authorized with the owner's login
+(`research/live/codex-editing-probe-2026-12-07.md`: a custom named
+permission profile denies every protected write, the login file,
+network and the keychain, and an editing round trip works), and the
+design (`2026-12-07-codex-editing-design.md`). The owner approved the
+design with every recommended option (D1 to D14: the profile in a
+tarlatan-owned `config.toml`; an end-of-step protected-path check that
+makes the attempt unusable, for both clients; one Codex home; a fake
+`HOME`; a per-launch `TMPDIR`; no exec-policy rules; `medium`; `tl-test`
+under Codex; no per-launch self-test; slice 1 outside the dogfood loop
+and slice 2 in it; the remaining probes as one batch; the verdict fix,
+reviews included; keeping `send_message_to_user_async` and
+`clock.sleep`), and the roadmap item "Editing agents can read the
+owner's secrets".
