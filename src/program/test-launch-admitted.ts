@@ -161,6 +161,7 @@ export const admittedTestLaunch = (
     yield* profilePublished(context, checked, made.path)
     return {
       afterSettled: removedScratch(context, checked.scratchRoot, made),
+      environment: {},
     } satisfies AdmittedLaunch
   })
 

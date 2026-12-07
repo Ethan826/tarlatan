@@ -67,6 +67,12 @@ export interface AdmittedLaunch {
    * log.
    */
   readonly afterSettled: Effect.Effect<void>
+  /**
+   * The variables the launch adds to the client's environment: a Codex
+   * editor's `TMPDIR`, `TMP` and `TEMP`, its launch's temporary directory
+   * (Codex editing design, D6); none for any other launch.
+   */
+  readonly environment: Readonly<Record<string, string>>
 }
 
 /**
@@ -74,7 +80,7 @@ export interface AdmittedLaunch {
  * after the settle step either.
  */
 export const nothingAdmitted = (): Effect.Effect<AdmittedLaunch> =>
-  Effect.succeed({ afterSettled: Effect.void })
+  Effect.succeed({ afterSettled: Effect.void, environment: {} })
 
 /**
  * Batch I's events around the intent of a launch that records none there

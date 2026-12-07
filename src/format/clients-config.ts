@@ -4,13 +4,10 @@
 // `{ implementer?, corrector?, review?: { first?, between?, gate?,
 // betweenScope? } }`. It decodes into the policy resolved over the default,
 // each field it gives recorded as `configuration`. The file is strict: an
-// unknown key at either level, `reviewer` with `review`, and Codex in an
-// editing role are refused, each with a reason that names the path.
+// unknown key at either level and `reviewer` with `review` are refused,
+// each with a reason that names the path. Either client may fill an
+// editing role (Codex editing design, "Lifting the refusal").
 import { Array as Arr, Option, Predicate, Record, Result, Schema } from "effect"
-import {
-  EditingClient,
-  noEditingProfileReason,
-} from "../domain/client-policy.ts"
 import { Client, Clients } from "../domain/clients.ts"
 import {
   defaultSourcedPolicy,
@@ -67,8 +64,7 @@ const decodeObject = Schema.decodeUnknownResult(
  * between and gate to X and the between scope to whole, each from the
  * configuration. A key left out keeps the default. Fails with the reason:
  * `clients: reviewer and review are exclusive`, `clients: unknown key <k>`,
- * `clients.review: unknown key <k>`, `clients.<role>: Codex has no editing
- * profile yet; ...` for an editing role, or the path and what it expected.
+ * `clients.review: unknown key <k>`, or the path and what it expected.
  */
 export const decodeClientsSetting = (
   value: unknown,
@@ -90,8 +86,13 @@ const settingsOf = (value: unknown): Result.Result<PolicySettings, string> =>
       ? Result.fail(`${clientsPath}: reviewer and review are exclusive`)
       : Result.map(
           Result.all({
-            implementer: editingAt(fields, Roles.Implementer),
-            corrector: editingAt(fields, Roles.Corrector),
+            implementer: valueAt(
+              fields,
+              Roles.Implementer,
+              Client,
+              clientExpected,
+            ),
+            corrector: valueAt(fields, Roles.Corrector, Client, clientExpected),
             review: reviewSettingsOf(fields),
           }),
           ({ implementer, corrector, review }) => ({
@@ -129,25 +130,6 @@ const objectAt = (
   Arr.isArray(value)
     ? Result.fail(`${path}: expected an object`)
     : Result.mapError(decodeObject(value), () => `${path}: expected an object`)
-
-/**
- * An editing role's client at `key`: none when absent, Claude when given,
- * and refused for Codex with ruling 3's reason or for any other value.
- */
-const editingAt = (
-  fields: Fields,
-  key: string,
-): Result.Result<Option.Option<EditingClient>, string> =>
-  Result.flatMap(valueAt(fields, key, Client, clientExpected), (client) =>
-    Option.match(client, {
-      onNone: () => Result.succeed(Option.none()),
-      onSome: (given) =>
-        Result.mapBoth(Schema.decodeUnknownResult(EditingClient)(given), {
-          onFailure: () => `${clientsPath}.${key}: ${noEditingProfileReason}`,
-          onSuccess: Option.some,
-        }),
-    }),
-  )
 
 /**
  * The review settings: the plain form's `reviewer`, the review form's

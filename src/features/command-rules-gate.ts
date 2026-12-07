@@ -9,11 +9,12 @@
 import { Option, Schema } from "effect"
 import { ChangeNote } from "../domain/change-events.ts"
 import { type ReviewScope, ReviewScopes } from "../domain/review-scope.ts"
-import { Clients } from "../domain/clients.ts"
+import type { ClientChoice } from "../domain/client-events.ts"
+import type { Client } from "../domain/clients.ts"
 import {
   CloseKinds,
   type Correct,
-  type Implement,
+  Implement,
   type Review,
   type SessionClose,
 } from "../domain/session.ts"
@@ -23,7 +24,6 @@ import {
   DepartureNeedsReason,
   GateReviewOwed,
   NoDeparture,
-  NoEditingProfile,
   NoGateOwed,
   NoReviewedTree,
   NoReviewOwed,
@@ -82,28 +82,70 @@ export const departure =
   (state) =>
     departureRefusals(review, state)
 
+/** An editing launch's scheduled editor and the one its flags choose. */
+export interface EditingChoice {
+  readonly scheduled: Client
+  readonly chosen: Client
+}
+
+/**
+ * The editor of `command` in `state` (Codex editing design, "Lifting the
+ * refusal"): scheduled, the session's recorded implementer for
+ * `implement` and corrector for `correct` (dogfood-24 owner ruling 7);
+ * chosen, the `--client` given, else the scheduled one.
+ */
+export const editingChoiceOf = (
+  command: Implement | Correct,
+  state: SessionState,
+): EditingChoice => {
+  const scheduled = scheduledEditorOf(command, state)
+  return {
+    scheduled,
+    chosen: Option.getOrElse(command.client, () => scheduled),
+  }
+}
+
 /**
  * Why `implement`'s or `correct`'s `--client` and `--reason` are refused
- * (dogfood-24 owner ruling 7): `--client codex` with `NoEditingProfile`,
- * since Codex has no editing profile and the policy's editing roles are
- * Claude's; a reason with no departure (`--client claude`, the scheduled
- * client, or no `--client`) with `NoDeparture`. None when the flags hold.
- * Judged from the flags alone, before anything is staged.
+ * (Codex editing design, "Lifting the refusal"; dogfood-24 owner ruling
+ * 7), as `review`'s departure: a `--client` other than the scheduled
+ * editor departs and needs a reason that is a `ChangeNote`
+ * (`DepartureNeedsReason`, the schedule's client with no scope); a reason
+ * with no departure is `NoDeparture`. None when the flags hold. Judged
+ * from the log and the flags alone, before anything is staged.
  */
 export const editingRefusals = (
   command: Implement | Correct,
-): ReadonlyArray<Refusal> =>
-  Option.exists(command.client, (client) => client === Clients.Codex)
-    ? [new NoEditingProfile({ client: Clients.Codex })]
-    : Option.isSome(command.reason)
-      ? [new NoDeparture()]
-      : []
+  state: SessionState,
+): ReadonlyArray<Refusal> => {
+  const { scheduled, chosen } = editingChoiceOf(command, state)
+  return reasonRefusalsFor(
+    command.reason,
+    chosen !== scheduled,
+    editorChoice(scheduled),
+  )
+}
 
 /** {@link editingRefusals} as one rule of `implement` or `correct`. */
 export const editingClient =
   (command: Implement | Correct): Rule =>
-  () =>
-    editingRefusals(command)
+  (state) =>
+    editingRefusals(command, state)
+
+/** An editor as the log records a choice: its client, no scope. */
+export const editorChoice = (client: Client): ClientChoice => ({
+  client,
+  scope: Option.none(),
+})
+
+/** The session's recorded editor of `command`'s role in `state`. */
+const scheduledEditorOf = (
+  command: Implement | Correct,
+  state: SessionState,
+): Client =>
+  Schema.is(Implement)(command)
+    ? policyOf(state).implementer
+    : policyOf(state).corrector
 
 /** The one `NoReviewOwed`, naming close. */
 const noReviewOwed = new NoReviewOwed({ next: noReviewOwedNext })
@@ -172,10 +214,18 @@ const reasonRefusals = (
   departed: boolean,
   scheduled: ReviewChoice,
 ): ReadonlyArray<Refusal> =>
+  reasonRefusalsFor(reason, departed, recordedChoice(scheduled))
+
+/** {@link reasonRefusals} with the schedule as the log records it. */
+const reasonRefusalsFor = (
+  reason: Option.Option<string>,
+  departed: boolean,
+  scheduled: ClientChoice,
+): ReadonlyArray<Refusal> =>
   departed
     ? Option.exists(reason, isChangeNote)
       ? []
-      : [new DepartureNeedsReason({ scheduled: recordedChoice(scheduled) })]
+      : [new DepartureNeedsReason({ scheduled })]
     : Option.isSome(reason)
       ? [new NoDeparture()]
       : []

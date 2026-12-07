@@ -47,6 +47,8 @@ describe("codexEditingConfig", () => {
         "",
         "[shell_environment_policy.set]",
         'TMPDIR = "/state/scratch/launch-1"',
+        'TMP = "/state/scratch/launch-1"',
+        'TEMP = "/state/scratch/launch-1"',
         "",
         "[permissions.tl.filesystem]",
         '":root" = "read"',

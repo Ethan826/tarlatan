@@ -48,7 +48,7 @@ export const checksFor = (
     ...presumedChecks(provider, true),
     worktreeCheckPassed: report.worktree.passed,
     head,
-    pinMatches: report.pinsMatch[provider],
+    pinMatches: report.pinsMatch[provider] === true,
     holds: report.holds,
     reportsIntact: observed.reportsIntact,
     keptStart: keptStartFor(command, events, observed.state),

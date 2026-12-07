@@ -4,7 +4,9 @@
 // `default_permissions`, that tarlatan writes into its Codex home before
 // a Codex editing launch. Probe E2 ran these bytes' shape (`run2.sh`):
 // `:root` readable, the Codex home denied, the launch's temporary
-// directory writable and named as `TMPDIR` for commands, the worktree
+// directory writable and named as `TMPDIR`, `TMP` and `TEMP` for commands
+// (E2 ran `TMPDIR` alone; the other two follow the coordinator's ruling of
+// 2026-12-07), the worktree
 // writable but for the eight protected names at its top level, present or
 // not, and every nested protected path the start tree holds, each
 // read-only by its exact path; no network. The git directories need no
@@ -46,6 +48,12 @@ export interface CodexEditingConfigInput {
 /** A relative path of plain components, none of them `.` or `..`. */
 const plainRelativePath =
   /^(?!\.\.?(?:\/|$))[A-Za-z0-9._+-]+(?:\/(?!\.\.?(?:\/|$))[A-Za-z0-9._+-]+)*$/
+
+/**
+ * The variables a command reads its temporary directory from, each set to
+ * the launch's own (D6; coordinator ruling of 2026-12-07).
+ */
+export const temporaryVariables = ["TMPDIR", "TMP", "TEMP"] as const
 
 /** The profile's name, which `default_permissions` selects. */
 const profileName = "tl"
@@ -114,7 +122,10 @@ const configText = (
       `default_permissions = ${quoted(profileName)}`,
       "",
       "[shell_environment_policy.set]",
-      `TMPDIR = ${quoted(input.tmpDir)}`,
+      ...Arr.map(
+        temporaryVariables,
+        (name) => `${name} = ${quoted(input.tmpDir)}`,
+      ),
       "",
       `[permissions.${profileName}.filesystem]`,
       entry(":root", "read"),

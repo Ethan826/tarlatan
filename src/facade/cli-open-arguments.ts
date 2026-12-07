@@ -4,15 +4,12 @@
 // [--between-scope <s>]` (client selection design, "Session"; dogfood-24
 // owner rulings 4 and 19), apart from cli-step-arguments.ts so each command
 // module stays short. Each flag at most once, in any order; a client
-// decodes as Domain's client and a scope as a review scope. Codex in an
-// editing role, `--reviewer` with any of the three reviewer flags, and a
-// flag followed by a flag-shaped word are usage errors. How the flags
-// resolve over the configuration is Features' to decide.
-import { Array as Arr, Option, Record, Result, Schema } from "effect"
-import {
-  EditingClient,
-  noEditingProfileReason,
-} from "../domain/client-policy.ts"
+// decodes as Domain's client, in an editing role too since Codex has an
+// editing profile (Codex editing design, "Lifting the refusal"), and a
+// scope as a review scope. `--reviewer` with any of the three reviewer
+// flags and a flag followed by a flag-shaped word are usage errors. How
+// the flags resolve over the configuration is Features' to decide.
+import { Array as Arr, Record, Result } from "effect"
 import { Client } from "../domain/clients.ts"
 import { TrancheId } from "../domain/ids.ts"
 import { ReviewScope } from "../domain/review-scope.ts"
@@ -79,8 +76,8 @@ const policyFlagsOf = (flags: Flags): Result.Result<SessionOpen, UsageError> =>
       )
     : Result.map(
         Result.all({
-          implementer: editingValue(flags, "--implementer"),
-          corrector: editingValue(flags, "--corrector"),
+          implementer: optionalValue(flags, "--implementer", Client),
+          corrector: optionalValue(flags, "--corrector", Client),
           reviewer: optionalValue(flags, "--reviewer", Client),
           firstReviewer: optionalValue(flags, "--first-reviewer", Client),
           betweenReviewer: optionalValue(flags, "--between-reviewer", Client),
@@ -94,23 +91,3 @@ const policyFlagsOf = (flags: Flags): Result.Result<SessionOpen, UsageError> =>
 const reviewerConflict = (flags: Flags): boolean =>
   Record.has(flags.values, "--reviewer") &&
   Arr.some(reviewerFlags, (flag) => Record.has(flags.values, flag))
-
-/**
- * An editing role's client: a client name, and refused for Codex with
- * ruling 3's reason, since only Claude can implement or correct.
- */
-const editingValue = (
-  flags: Flags,
-  flag: string,
-): Result.Result<Option.Option<EditingClient>, UsageError> =>
-  Result.flatMap(optionalValue(flags, flag, Client), (client) =>
-    Option.match(client, {
-      onNone: () => Result.succeed(Option.none()),
-      onSome: (given) =>
-        Result.mapBoth(Schema.decodeUnknownResult(EditingClient)(given), {
-          onFailure: () =>
-            new UsageError({ message: `${flag}: ${noEditingProfileReason}` }),
-          onSuccess: Option.some,
-        }),
-    }),
-  )

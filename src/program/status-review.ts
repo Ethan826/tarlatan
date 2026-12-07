@@ -5,7 +5,10 @@
 // like a report's files; missing, with the reason; or not recorded, for a
 // review before dogfood-9 or one that stopped before batch F. Reads only.
 import { Effect, Match, Option, Schema } from "effect"
+import { pinOf } from "../domain/client-pins.ts"
 import { Clients } from "../domain/clients.ts"
+import { verifiedEditingProfile } from "../domain/codex-editing-profile.ts"
+import { configuredCodexPin } from "../features/codex-home.ts"
 import type { ProjectEvent } from "../domain/project-event.ts"
 import { OpId } from "../domain/ids.ts"
 import { verifiedReviewProfile } from "../domain/profiles.ts"
@@ -83,11 +86,29 @@ export const ReviewRolloutStatus = Schema.Struct({
 /** The review profile's pin check against the configured `pins`. */
 export const reviewProfileStatus = (
   pins: SessionSettings["pins"],
-): ReviewProfileStatus => ({
-  configured: pins[Clients.Codex],
-  verified: verifiedReviewProfile.codexVersion,
-  matches: pins[Clients.Codex] === verifiedReviewProfile.codexVersion,
-})
+): ReviewProfileStatus => profileStatus(pins, verifiedReviewProfile)
+
+/**
+ * Codex's editing profile's pin check against the configured `pins`
+ * (Codex editing design, "The pin"): a Codex `implement` or `correct` is
+ * refused when they differ. A missing Codex pin reads as `noCodexPin`.
+ */
+export const editingProfileStatus = (
+  pins: SessionSettings["pins"],
+): ReviewProfileStatus => profileStatus(pins, verifiedEditingProfile)
+
+/** The configured Codex pin beside `verified`'s version, and whether equal. */
+const profileStatus = (
+  pins: SessionSettings["pins"],
+  verified: { readonly codexVersion: string },
+): ReviewProfileStatus => {
+  const configured = configuredCodexPin(pinOf(pins, Clients.Codex))
+  return {
+    configured,
+    verified: verified.codexVersion,
+    matches: configured === verified.codexVersion,
+  }
+}
 
 /**
  * Each review of the open session `session` with its rollout, in log

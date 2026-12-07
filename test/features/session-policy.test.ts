@@ -71,14 +71,14 @@ describe("PolicyRecorded", () => {
     expect(formatNeeded(recorded)).toBe(5)
   })
 
-  it("refuses Codex in an editing role when decoded", () => {
+  it("decodes Codex in an editing role (Codex editing)", () => {
     const encoded = {
       _tag: "PolicyRecorded",
       sessionId,
-      policy: { ...defaultPolicy, implementer: Codex },
+      policy: { ...defaultPolicy, implementer: Codex, corrector: Codex },
       sources: defaultSourcedPolicy.sources,
     }
-    expect(Result.isFailure(Schema.decodeUnknownResult(codec)(encoded))).toBe(
+    expect(Result.isSuccess(Schema.decodeUnknownResult(codec)(encoded))).toBe(
       true,
     )
   })

@@ -59,15 +59,10 @@ describe("decodeTarlatanConfig", () => {
     ).toEqual(Result.succeed(Clients.Codex))
     expect(
       Result.mapError(
-        decoded(file({ clients: { implementer: Clients.Codex } })),
+        decoded(file({ clients: { reviewers: Clients.Codex } })),
         (failure) => failure.reason,
       ),
-    ).toEqual(
-      Result.fail(
-        "clients.implementer: Codex has no editing profile yet; " +
-          "only claude can implement or correct",
-      ),
-    )
+    ).toEqual(Result.fail("clients: unknown key reviewers"))
   })
 
   it(

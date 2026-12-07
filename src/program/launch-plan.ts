@@ -77,11 +77,13 @@ interface LaunchBefore<E> {
 /** What a plan says about the client's run and its output. */
 interface LaunchClientRun {
   /**
-   * The client's argv from the brief and the attempt's files (a fixed profile).
+   * The client's argv from the brief, the attempt's files and the open
+   * session, whose worktree a Codex editor names (a fixed profile).
    */
   readonly argv: (
     brief: string,
     files: AttemptFiles,
+    session: OpenSession,
   ) => readonly [string, ...Array<string>]
   /**
    * The client's whole environment from tarlatan's own: `clientEnvironment`

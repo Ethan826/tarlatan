@@ -95,7 +95,7 @@ export const logRefusals = (
     ]),
     Match.tag("Implement", "Correct", (launch) => [
       ...currentTreeLogRefusals(command, state),
-      ...editingRefusals(launch),
+      ...editingRefusals(launch, state),
     ]),
     Match.orElse(() => currentTreeLogRefusals(command, state)),
   )

@@ -1,7 +1,7 @@
 // The status report's schema and what one status read observed; the report
 // stands apart because every renderer and `next` name its fields.
 import { Option, Schema } from "effect"
-import { Client } from "../domain/clients.ts"
+import { Clients } from "../domain/clients.ts"
 import { TaskReviewChecked } from "../domain/events.ts"
 import { type ProjectEvent } from "../domain/project-event.ts"
 import { Hold } from "../domain/holds.ts"
@@ -25,6 +25,17 @@ import {
   WorktreeStatus,
 } from "./status-entries.ts"
 
+/**
+ * Each pinned client's pin check (client-pins.ts): a client with no pin
+ * configured has no entry, since no role of the configuration uses it.
+ */
+export const PinsMatch = Schema.Struct({
+  [Clients.Claude]: Schema.optionalKey(Schema.Boolean),
+  [Clients.Codex]: Schema.optionalKey(Schema.Boolean),
+})
+/** The pin checks; see {@link PinsMatch}. */
+export type PinsMatch = typeof PinsMatch.Type
+
 /** The report's fields about the session, its ledger, holds and pins. */
 const sessionFields = {
   state: SessionState,
@@ -36,7 +47,7 @@ const sessionFields = {
   launches: Schema.Array(LaunchEvidence),
   holds: Schema.Array(Hold),
   armedWaivers: ArmedWaivers,
-  pinsMatch: Schema.Record(Client, Schema.Boolean),
+  pinsMatch: PinsMatch,
 }
 
 /** The report's fields about the startup worktree check. */

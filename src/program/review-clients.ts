@@ -9,6 +9,8 @@
 // the stream's last result as the handoff, and no rollout; its version is
 // checked only against the configured pin (`PinMismatch`), with no
 // verified-version refusal.
+import { configuredCodexPin } from "../features/codex-home.ts"
+import { pinOf } from "../domain/client-pins.ts"
 import { Effect, Match, Option } from "effect"
 import { type Client, Clients } from "../domain/clients.ts"
 import {
@@ -106,7 +108,9 @@ export const reviewerFor = (context: SessionContext, client: Client) =>
  */
 const codexReviewer = (context: SessionContext): Reviewer => ({
   verified: Effect.fromResult(
-    requireVerifiedPin(context.settings.pins[Clients.Codex]),
+    requireVerifiedPin(
+      configuredCodexPin(pinOf(context.settings.pins, Clients.Codex)),
+    ),
   ),
   prepare: () => context.capabilities.prepareCodexHome,
   argv: (brief, files) =>
@@ -150,7 +154,7 @@ const claudeReviewer = (context: SessionContext): Reviewer => ({
  * when no file is there (review item M02). A file present but unreadable
  * fails the command before batch F.
  */
-const lastMessage = (context: SessionContext, files: AttemptFiles) =>
+export const lastMessage = (context: SessionContext, files: AttemptFiles) =>
   Effect.map(
     context.capabilities.stateFiles.readIfPresent(files.lastMessage),
     Option.getOrElse(() => new Uint8Array()),

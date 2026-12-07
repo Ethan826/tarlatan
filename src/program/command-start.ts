@@ -4,6 +4,7 @@
 // the version pin, the holds in place, and the rules' verdict. Program
 // only reads here; Features decides.
 import { Array as Arr, Clock, Effect, Option, Schema } from "effect"
+import { pinOf } from "../domain/client-pins.ts"
 import { type Client, Clients } from "../domain/clients.ts"
 import {
   type LoggedEvent,
@@ -60,7 +61,9 @@ export const readLog = (log: Pick<ProjectLog, "readFrom">) =>
 
 /**
  * Whether the installed `client` matches its pin. A client that cannot
- * be started does not match.
+ * be started does not match, and neither does one with no pin configured,
+ * whose version is then not read at all, so a machine without that client
+ * starts nothing for it (client-pins.ts).
  */
 export const pinReading = (
   context: {
@@ -69,9 +72,13 @@ export const pinReading = (
   },
   client: Client,
 ) =>
-  Effect.match(context.capabilities.readClientVersion(client), {
-    onFailure: () => false,
-    onSuccess: (output) => pinMatches(context.settings.pins[client], output),
+  Option.match(pinOf(context.settings.pins, client), {
+    onNone: () => Effect.succeed(false),
+    onSome: (pin) =>
+      Effect.match(context.capabilities.readClientVersion(client), {
+        onFailure: () => false,
+        onSuccess: (output) => pinMatches(pin, output),
+      }),
   })
 
 /**

@@ -1,8 +1,8 @@
 // The configuration's `clients` key (client selection design,
 // "Configuration"; dogfood-24 owner rulings 3 and 18): the plain form and
 // the review form decode into the resolved policy with each field's source;
-// `reviewer` with `review`, an unknown key at either level and Codex in an
-// editing role are refused with their exact reasons; a key left out keeps
+// `reviewer` with `review`, an unknown key at either level and a value that
+// is no client are refused with their exact reasons; a key left out keeps
 // the default, still `default`; a value equal to its default given in the
 // file is `configuration`. Counterexample: a silent default for a refused
 // value.
@@ -107,14 +107,12 @@ describe("the configuration's clients key", () => {
     )
   })
 
-  it("refuses Codex in each editing role with ruling 3's reason", () => {
-    const reason =
-      "Codex has no editing profile yet; only claude can implement or correct"
-    expect(decoded({ implementer: Clients.Codex })).toEqual(
-      `clients.implementer: ${reason}`,
+  it("refuses an editing role's value that is no client", () => {
+    expect(decoded({ implementer: "gpt" })).toEqual(
+      "clients.implementer: expected claude or codex",
     )
-    expect(decoded({ corrector: Clients.Codex })).toEqual(
-      `clients.corrector: ${reason}`,
+    expect(decoded({ corrector: 1 })).toEqual(
+      "clients.corrector: expected claude or codex",
     )
   })
 

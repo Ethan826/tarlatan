@@ -2,6 +2,7 @@
 // whether it is a deliberate refusal (every armed waiver expires) or a failure
 // to read, write or run (none expires); the groups make `isRefusal`'s table.
 // A rules refusal for `Drift` or a departure refusal keeps the waivers.
+import type { WritablePathsNeedClaude } from "../domain/codex-editing-profile.ts"
 import { Array as Arr, type Cause } from "effect"
 import { constant } from "effect/Function"
 import { keepsArmedWaiver } from "../features/command-refusals-gate.ts"
@@ -59,6 +60,7 @@ import type {
   LostRace,
   QuotaHeld,
   RecordedFileChanged,
+  StartTreeUnlisted,
   TaskFileChanged,
   WaiverRefused,
 } from "./session-errors.ts"
@@ -92,6 +94,7 @@ export type FileStop =
   | FindingsFileUnreadable
   | PathUnreadable
   | RecordedFileChanged
+  | StartTreeUnlisted
   | StateFileFailed
   | TaskFileChanged
 
@@ -143,6 +146,7 @@ export type TestLaunchStop =
   | TestLaunchPathRefused
   | TestProgramMissing
   | WritablePathRefused
+  | WritablePathsNeedClaude
 
 /**
  * Every typed failure a launch attempt (`implement`, `review`, `correct`) may
@@ -200,6 +204,7 @@ export const fileDecisions = {
   FindingsFileUnreadable: refusal,
   PathUnreadable: failure,
   RecordedFileChanged: refusal,
+  StartTreeUnlisted: failure,
   StateFileFailed: failure,
   TaskFileChanged: refusal,
 }
@@ -246,4 +251,5 @@ export const testLaunchDecisions = {
   TestLaunchPathRefused: refusal,
   TestProgramMissing: refusal,
   WritablePathRefused: refusal,
+  WritablePathsNeedClaude: refusal,
 }

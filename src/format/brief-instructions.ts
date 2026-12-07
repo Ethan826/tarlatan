@@ -58,6 +58,16 @@ export const correctProgress =
   "with every finished item ticked, as `- [x] <n>. <finding>`, so the\n" +
   "owner can follow your progress."
 
+/**
+ * {@link editingSearch} for a Codex editor (Codex editing design,
+ * "Commands without an allow-list"): `rg` in the shell; Codex has no Read
+ * tool.
+ */
+export const codexEditingSearch =
+  "To find code, search the working directory with `rg` in your shell, for\n" +
+  "example `rg -n 'name' src`, rather than opening files one at a time to\n" +
+  "look for it."
+
 /** The corrector's closing instruction. */
 export const correctInstruction =
   "Address each finding in the working directory. Do not commit. End your\n" +

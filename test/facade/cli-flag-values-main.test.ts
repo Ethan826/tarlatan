@@ -1,8 +1,8 @@
 // The new flags' usage errors through the CLI's `main` (dogfood-24 owner
 // rulings 4, 7 and 19; review finding F1): a valued flag followed by any
 // flag-shaped word, one the command knows or not, exits 2 naming the flag
-// that lacks its value, with stdout empty; so do Codex in an editing role,
-// `--reviewer` with a reviewer flag of its own and an unknown client. Each
+// that lacks its value, with stdout empty; so do `--reviewer` with a
+// reviewer flag of its own and an unknown client. Each
 // stops at argument parsing, before the configuration, which does not
 // exist, is read. Counterexamples: a flag swallowing the next flag word;
 // a misspelt flag read as a reason and refused later with exit 1.
@@ -37,8 +37,6 @@ const usageError = (message: string, ...words: ReadonlyArray<string>) =>
 
 const open = ["session", "open", "--tranche", "t-1"]
 
-const noEditingProfile =
-  "Codex has no editing profile yet; only claude can implement or correct"
 
 describe("the new flags' usage errors through main", () => {
   it.effect("refuses a value that is a flag the command does not know", () =>
@@ -67,13 +65,9 @@ describe("the new flags' usage errors through main", () => {
     }),
   )
 
-  it.effect("refuses Codex editing, a reviewer conflict and gpt", () =>
+  it.effect("refuses a reviewer conflict and gpt", () =>
     Effect.gen(function* () {
       const opened = [...open, "--task", "/t.md"]
-      yield* usageError(
-        `--implementer: ${noEditingProfile}`,
-        ...[...opened, "--implementer", Clients.Codex],
-      )
       yield* usageError(
         "--reviewer goes with none of",
         ...[...opened, "--reviewer", Clients.Codex],

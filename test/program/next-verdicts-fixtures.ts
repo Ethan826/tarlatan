@@ -83,7 +83,7 @@ const ruledChecks = (
     snapshot: new SnapshotAwaited(),
     worktreeCheckPassed: observed.report.worktree.passed,
     head: observed.head,
-    pinMatches: observed.report.pinsMatch[provider],
+    pinMatches: observed.report.pinsMatch[provider] === true,
     holds: observed.report.holds,
     reportsIntact: intact,
     keptStart: retryKeptStart(command, observed),

@@ -1,6 +1,7 @@
 // Who fills each role (client selection design, "The policy"; dogfood-24
-// owner ruling 1): the implementer and the corrector, only Claude until a
-// Codex editing profile exists, and who reviews each round. The default
+// owner ruling 1): the implementer and the corrector, either client since
+// Codex has an editing profile (Codex editing design, "Lifting the
+// refusal"), and who reviews each round. The default
 // schedule, the plain map and the legacy map a session with no recorded
 // policy keeps.
 import { Schema } from "effect"
@@ -23,12 +24,12 @@ export const ReviewSchedule = Schema.Struct({
 export type ReviewSchedule = typeof ReviewSchedule.Type
 
 /**
- * A client that can fill an editing role (implementer or corrector): only
- * Claude, since Codex has no editing profile yet (design, "Non-goals";
- * dogfood-24 owner ruling 1). A log or a configuration naming Codex in an
- * editing role does not decode.
+ * A client that can fill an editing role (implementer or corrector):
+ * either client, since Codex has an editing profile (Codex editing design,
+ * "Lifting the refusal"; owner approval of 2026-12-07). Format 5 is
+ * unreleased, so widening it needs no new format (design, "Non-goals").
  */
-export const EditingClient = Schema.Literal(Clients.Claude)
+export const EditingClient = Client
 /** A client of an editing role; see {@link EditingClient}. */
 export type EditingClient = typeof EditingClient.Type
 
@@ -43,14 +44,6 @@ export const ClientPolicy = Schema.Struct({
 })
 /** A client policy; see {@link ClientPolicy}. */
 export type ClientPolicy = typeof ClientPolicy.Type
-
-/**
- * Why Codex is refused in an editing role, in the configuration and in
- * `session open`'s flags (dogfood-24 owner ruling 3).
- */
-export const noEditingProfileReason =
-  "Codex has no editing profile yet; " +
-  `only ${Clients.Claude} can implement or correct`
 
 /**
  * The default policy (design G2; dogfood-24 owner ruling 1): Claude

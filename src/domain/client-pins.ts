@@ -1,0 +1,59 @@
+// The client version pins (decision P4) and which of them a configuration
+// must name (coordinator ruling of 2026-12-07, Codex editing slice 2): a
+// pin is required only for a client some role uses, so a Codex-only
+// configuration names no Claude pin, and a configuration that uses Claude
+// still names Claude's. The task review is Codex's (dogfood-18), so it
+// always uses Codex.
+import { Array as Arr, Option } from "effect"
+import type { ClientPolicy } from "./client-policy.ts"
+import { type Client, Clients } from "./clients.ts"
+
+/**
+ * Each client's pinned `--version` output, trimmed (decision P4); a client
+ * no role uses may have none.
+ */
+export type ClientPins = Readonly<Partial<Record<Client, string>>>
+
+/** One role and the client that fills it, as a refusal names them. */
+export interface ClientInUse {
+  /** The role as a reason names it, such as `the implementer`. */
+  readonly role: string
+  readonly client: Client
+}
+
+/**
+ * The pinned version of `client` in `pins`; none when the configuration
+ * names no pin for it.
+ */
+export const pinOf = (
+  pins: ClientPins,
+  client: Client,
+): Option.Option<string> => Option.fromNullishOr(pins[client])
+
+/**
+ * Every role of `policy` with its client, in the order a refusal names
+ * the first: the implementer, the corrector, the first, between and gate
+ * reviewers, then the task reviewer, which is always Codex.
+ */
+export const clientsInUse = (
+  policy: ClientPolicy,
+): ReadonlyArray<ClientInUse> => [
+  { role: "the implementer", client: policy.implementer },
+  { role: "the corrector", client: policy.corrector },
+  { role: "the first reviewer", client: policy.review.first },
+  { role: "the between reviewer", client: policy.review.between },
+  { role: "the gate reviewer", client: policy.review.gate },
+  { role: "the task reviewer", client: Clients.Codex },
+]
+
+/**
+ * The first role of `policy` whose client has no pin in `pins`, in the
+ * order of {@link clientsInUse}; none when every client in use is pinned.
+ */
+export const unpinnedInUse = (
+  policy: ClientPolicy,
+  pins: ClientPins,
+): Option.Option<ClientInUse> =>
+  Arr.findFirst(clientsInUse(policy), (used) =>
+    Option.isNone(pinOf(pins, used.client)),
+  )

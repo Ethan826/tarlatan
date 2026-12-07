@@ -71,7 +71,7 @@ export const recordIntent = <E>(
       brief: published.text,
       startTree: input.snapshot.tree,
       position,
-    } satisfies LaunchState
+    } satisfies Omit<LaunchState, "launchEnvironment">
   })
 
 /**

@@ -19,7 +19,9 @@ import { Array } from "effect"
 import type { Revision } from "../domain/ids.ts"
 import { Roles, type Role } from "../domain/roles.ts"
 import type { Ruling } from "../domain/rulings.ts"
-import { denialsRule, reviewerDenialRule } from "./denials.ts"
+import { reviewerDenialRule } from "./denials.ts"
+import type { Client } from "../domain/clients.ts"
+import { editorTexts } from "./editor-texts.ts"
 import type { ChangedPath } from "./name-status.ts"
 import { type TestBrief, testClaimsUnverified } from "./test-brief.ts"
 import { paragraphBreak, brief, section, fileText } from "./brief-layout.ts"
@@ -34,10 +36,8 @@ import {
   implementProgress,
   correctInstruction,
   correctProgress,
-  editingSearch,
   findingsRequest,
   rgRule,
-  whatToDoWithTests,
 } from "./brief-instructions.ts"
 import {
   changesOf,
@@ -81,26 +81,31 @@ const noChanges = "No path changed between the base revision and the tree."
  * line when `checkCommands`, the configured check commands, is non-empty,
  * and then with the test commands' paragraphs when `tests` is given
  * (dogfood-11 ruling 10); then "Searching" (dogfood-25 owner ruling 10)
- * and the "Denials" section (dogfood-18 owner ruling 6).
+ * and the "Denials" section (dogfood-18 owner ruling 6). With `client`
+ * Codex those three sections are Codex's (editor-texts.ts); with none or
+ * Claude, they are Claude's. "Progress" is the same for either client.
  */
 export const implementBrief = (input: {
   readonly task: string
   readonly rulings: ReadonlyArray<Ruling>
   readonly checkCommands: ReadonlyArray<string>
   readonly tests?: TestBrief
-}): string =>
-  brief([
+  readonly client?: Client
+}): string => {
+  const texts = editorTexts(input.client)
+  return brief([
     opening(Roles.Implementer),
     section("Progress", implementProgress),
     section("Task", fileText(input.task)),
     rulingsSection(input.rulings),
     section(
       "What to do",
-      whatToDoWithTests(implementInstruction, input.checkCommands, input.tests),
+      texts.whatToDo(implementInstruction, input.checkCommands, input.tests),
     ),
-    section("Searching", editingSearch),
-    section("Denials", denialsRule),
+    section("Searching", texts.search),
+    section("Denials", texts.denials),
   ])
+}
 
 /**
  * The reviewer's brief for snapshot `tree`: the tree and `baseRevision`,
@@ -169,7 +174,8 @@ export const reviewBrief = (input: {
  * when `tests` is given, then "Searching" and "Denials", as in
  * {@link implementBrief}. Each logged change says whether `tree` holds
  * it; when `tree` holds some, the opening says the findings were made
- * against `reviewedTree` and the tree also holds them.
+ * against `reviewedTree` and the tree also holds them. `client` chooses
+ * the editor's texts as in {@link implementBrief}.
  */
 export const correctBrief = (input: {
   readonly task: string
@@ -181,8 +187,10 @@ export const correctBrief = (input: {
   readonly loggedChanges?: CorrectionChanges
   readonly checkCommands: ReadonlyArray<string>
   readonly tests?: TestBrief
-}): string =>
-  brief([
+  readonly client?: Client
+}): string => {
+  const texts = editorTexts(input.client)
+  return brief([
     opening(Roles.Corrector),
     correctionScope(input.tree, input.reviewedTree, input.loggedChanges),
     section("Progress", correctProgress),
@@ -193,11 +201,12 @@ export const correctBrief = (input: {
     section("Handoff from the previous step", fileText(input.priorHandoff)),
     section(
       "What to do",
-      whatToDoWithTests(correctInstruction, input.checkCommands, input.tests),
+      texts.whatToDo(correctInstruction, input.checkCommands, input.tests),
     ),
-    section("Searching", editingSearch),
-    section("Denials", denialsRule),
+    section("Searching", texts.search),
+    section("Denials", texts.denials),
   ])
+}
 
 /**
  * The body of "Handoff from the previous step": the handoff, then, when

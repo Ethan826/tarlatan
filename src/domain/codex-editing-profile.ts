@@ -5,7 +5,7 @@
 // from the named permission profile `tl` that tarlatan writes into its
 // Codex home's `config.toml` (Format's codex-editing-config.ts), which
 // the argv loads by leaving out `--ignore-user-config`.
-import type { Array as Arr } from "effect"
+import { type Array as Arr, Schema } from "effect"
 import { Clients } from "./clients.ts"
 import {
   codexApprovalFlags,
@@ -70,3 +70,17 @@ export const codexEditingArgv = (
   "--",
   input.brief,
 ]
+
+const writablePathsNeedClaudeClass =
+  Schema.TaggedError<WritablePathsNeedClaude>()
+/**
+ * A Codex `implement` or `correct` with test commands that name
+ * `writablePaths` (Codex editing design, "Environment and `HOME`"; owner,
+ * D5): the cache roots lie under the owner's `HOME`, which a Codex editor
+ * does not get, so `paths` would mean nothing to it. A refusal, raised
+ * before admission; such a launch needs Claude in v0.3.0.
+ */
+export class WritablePathsNeedClaude extends writablePathsNeedClaudeClass(
+  "WritablePathsNeedClaude",
+  { paths: Schema.NonEmptyArray(Schema.String) },
+) {}

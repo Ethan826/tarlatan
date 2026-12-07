@@ -4,8 +4,8 @@
 // passed with every finding overruled (rule 2, design F3); after a passing
 // non-gate review the gate, owed, on Codex whole; none while a gate stands.
 // The departure rules read the recorded policy and a departure inherits the
-// schedule's other half; `implement` and `correct` refuse `--client codex`
-// and a reason with no departure. Counterexamples: scheduling the gate on
+// schedule's other half (`implement`'s and `correct`'s departures are in
+// editing-departure.test.ts). Counterexamples: scheduling the gate on
 // an unverified correction; departures judged against the legacy map; a
 // resolver resetting an omitted scope.
 import { describe, expect, it } from "@effect/vitest"
@@ -15,18 +15,13 @@ import { NoReviewOwed } from "../../src/domain/next-review.ts"
 import { Success } from "../../src/domain/outcomes.ts"
 import type { ProjectEvent } from "../../src/domain/project-event.ts"
 import { ReviewScopes } from "../../src/domain/review-scope.ts"
-import { Correct, Implement, Review } from "../../src/domain/session.ts"
+import { Review } from "../../src/domain/session.ts"
 import {
   departureRefusals,
-  editingRefusals,
   reviewChoiceOf,
   scheduledReviewOf,
 } from "../../src/features/command-rules-gate.ts"
-import {
-  DepartureNeedsReason,
-  NoDeparture,
-  NoEditingProfile,
-} from "../../src/features/command-refusals-gate.ts"
+import { DepartureNeedsReason } from "../../src/features/command-refusals-gate.ts"
 import { openSessionOf } from "../../src/features/session-phases.ts"
 import { foldSession } from "../../src/features/session.ts"
 import {
@@ -137,28 +132,5 @@ describe("departures against the recorded policy", () => {
       chosen: { client: Codex, scope: Whole },
     })
     expect(departureRefusals(new Review(), owed)).toEqual([])
-  })
-})
-
-describe("implement's and correct's --client (ruling 7)", () => {
-  it("refuses Codex and a reason with no departure, nothing else", () => {
-    const codex = Option.some(Codex)
-    expect(editingRefusals(new Implement({ client: codex }))).toEqual([
-      new NoEditingProfile({ client: Codex }),
-    ])
-    expect(editingRefusals(new Correct({ client: codex }))).toEqual([
-      new NoEditingProfile({ client: Codex }),
-    ])
-    const reason = Option.some("x")
-    expect(
-      editingRefusals(new Implement({ client: Option.some(Claude), reason })),
-    ).toEqual([new NoDeparture()])
-    expect(editingRefusals(new Correct({ reason }))).toEqual([
-      new NoDeparture(),
-    ])
-    expect(
-      editingRefusals(new Implement({ client: Option.some(Claude) })),
-    ).toEqual([])
-    expect(editingRefusals(new Correct())).toEqual([])
   })
 })

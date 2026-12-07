@@ -142,6 +142,15 @@ export interface HandoffGit extends PathChangesGit {
   readonly snapshot: (
     base: Revision,
   ) => Effect.Effect<Revision, SnapshotFailure>
+  /**
+   * The raw run of `git ls-tree --full-tree -r -t -z <tree>`, every entry
+   * of `tree`, trees included, through the pinned text runner: the start
+   * tree's nested protected paths of a Codex editing profile (Codex
+   * editing design, "The named profile").
+   */
+  readonly listTree: (
+    tree: Revision,
+  ) => Effect.Effect<GitOutput, GitCommandFailed>
   /** The raw run of `git diff-tree -r -z --name-status <base> <tree>`. */
   readonly changedPaths: (
     base: Revision,

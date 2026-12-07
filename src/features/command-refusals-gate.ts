@@ -8,8 +8,9 @@ import { Drift } from "./command-refusals-drift.ts"
 
 const departureNeedsReasonClass = Schema.TaggedClass<DepartureNeedsReason>()
 /**
- * `review`'s `--client` or `--scope` departs from the schedule, which named
- * `scheduled`, and no `--reason` says why.
+ * `review`'s `--client` or `--scope`, or `implement`'s or `correct`'s
+ * `--client`, departs from the schedule, which named `scheduled` (an
+ * editor with no scope), and no `--reason` that is a change note says why.
  */
 export class DepartureNeedsReason extends departureNeedsReasonClass(
   "DepartureNeedsReason",
@@ -70,32 +71,15 @@ export class NoGateOwed extends Schema.TaggedClass<NoGateOwed>()(
   {},
 ) {}
 
-const noEditingProfileClass = Schema.TaggedClass<NoEditingProfile>()
-/**
- * `implement --client` or `correct --client` named `client`, which has no
- * editing profile yet (client selection design, "Non-goals"; dogfood-24
- * owner ruling 7): only Claude implements and corrects.
- */
-export class NoEditingProfile extends noEditingProfileClass(
-  "NoEditingProfile",
-  { client: Client },
-) {}
-
 /**
  * Whether a refusal reason keeps an armed waiver (waiver-expiry.ts):
  * `Drift`, a refusal computed by the command for which nothing is appended
  * (design section 3; dogfood-22 correction finding 3), so the owner can log
  * or undo the edit and launch with the same waiver; and the launches'
  * departure refusals, a command line written wrong for a launch that never
- * started (dogfood-23 owner ruling 21; `NoEditingProfile`, dogfood-24 owner
- * ruling 7).
+ * started (dogfood-23 owner ruling 21), `implement`'s and `correct`'s
+ * among them (dogfood-24 owner ruling 7; Codex editing design).
  */
 export const keepsArmedWaiver = Schema.is(
-  Schema.Union([
-    Drift,
-    DepartureNeedsReason,
-    NoDeparture,
-    NoReviewedTree,
-    NoEditingProfile,
-  ]),
+  Schema.Union([Drift, DepartureNeedsReason, NoDeparture, NoReviewedTree]),
 )

@@ -1,11 +1,12 @@
 // `--client` on `implement` and `correct` through Program (dogfood-24 owner
-// ruling 7): `--client codex` is refused with `NoEditingProfile` from the
+// ruling 7): `--client codex` with no reason is refused with
+// `DepartureNeedsReason` (Codex editing) from the
 // log and the flags, before the settle step (whose ledger would fail the
 // test), the snapshot, the grant and the launch, appending nothing, so an
 // armed waiver stays armed; `--client claude --reason x` and `--reason x`
 // alone are refused with `NoDeparture`; `implement --client claude` and
 // `correct --client claude` each run Claude and record no `ClientChosen`.
-// Counterexample: a Codex editing launch.
+// Counterexample: a Codex launch with no reason.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option, Schema } from "effect"
 import { Clients } from "../../src/domain/clients.ts"
@@ -61,7 +62,7 @@ const implementRefusals = (harness: Harness) =>
     yield* refusedFor(
       harness,
       implementWith(harness, new Implement({ client: codex })),
-      ["NoEditingProfile"],
+      ["DepartureNeedsReason"],
     )
     nothingLaunched(harness, snapshots)
     yield* refusedFor(
@@ -129,7 +130,7 @@ const correctRefusals = (harness: Harness) =>
     yield* refusedFor(
       harness,
       correctWith(harness, new Correct({ client: codex })),
-      ["NoEditingProfile"],
+      ["DepartureNeedsReason"],
     )
     expect(harness.trace.filter((entry) => entry.kind === "start")).toEqual([])
     yield* refusedFor(

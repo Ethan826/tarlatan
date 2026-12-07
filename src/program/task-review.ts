@@ -60,6 +60,8 @@
 // intended review with no record is shown as incomplete by `task status`.
 // A failure to start Codex names the brief's copy in place of the brief,
 // which holds the task's text (owner ruling R4, F2).
+import { configuredCodexPin } from "../features/codex-home.ts"
+import { pinOf } from "../domain/client-pins.ts"
 import { Effect, Option } from "effect"
 import { TaskReview } from "../domain/session-commands.ts"
 import { maxBriefBytes } from "../domain/task-review.ts"
@@ -182,7 +184,9 @@ export const productionTaskReviewWith =
     Effect.gen(function* () {
       yield* inspectedPaths(inspect, options)
       const { pins, stateDir } = yield* readConfiguration(configPath)
-      yield* Effect.fromResult(requireVerifiedPin(pins[reviewer]))
+      yield* Effect.fromResult(
+        requireVerifiedPin(configuredCodexPin(pinOf(pins, reviewer))),
+      )
       yield* rulesOnEmptyLog(stateDir)
       const built = yield* productionWithoutLedger(
         configPath,

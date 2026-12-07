@@ -204,6 +204,18 @@ export class BriefTooLarge extends briefTooLargeClass("BriefTooLarge", {
   limit: Schema.Int,
 }) {}
 
+const startTreeUnlistedClass = Schema.TaggedError<StartTreeUnlisted>()
+/**
+ * `git ls-tree -r -t` of a Codex editing launch's start tree failed, exited
+ * non-zero or printed what does not decode; `reason` says which (Codex
+ * editing design, "The named profile"). Nothing was admitted or recorded:
+ * the profile could not name the start tree's nested protected paths.
+ */
+export class StartTreeUnlisted extends startTreeUnlistedClass(
+  "StartTreeUnlisted",
+  { reason: Schema.String },
+) {}
+
 const changedPathsUnreadClass = Schema.TaggedError<ChangedPathsUnread>()
 
 /**

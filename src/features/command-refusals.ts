@@ -36,7 +36,6 @@ import {
   DepartureNeedsReason,
   GateReviewOwed,
   NoDeparture,
-  NoEditingProfile,
   NoGateOwed,
   NoReviewedTree,
   NoReviewOwed,
@@ -155,7 +154,6 @@ const laterRefusals = [
   NoReviewOwed,
   GateReviewOwed,
   NoGateOwed,
-  NoEditingProfile,
 ] as const
 
 /** Schema for any reason a command is refused. */

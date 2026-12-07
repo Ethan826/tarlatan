@@ -56,6 +56,11 @@ export interface LaunchState {
   readonly startTree: Revision
   /** The log position after batch I. */
   readonly position: LogPosition
+  /**
+   * What the post-admission step adds to the client's environment over the
+   * plan's (a Codex editor's temporary directory variables; D6).
+   */
+  readonly launchEnvironment: Readonly<Record<string, string>>
 }
 
 /** What publishing the raw and handoff files leaves for batch F. */
@@ -120,9 +125,12 @@ const launchAndShow = <E>(
   Effect.gen(function* () {
     const { capabilities } = context
     const running = yield* capabilities.startClient({
-      argv: plan.argv(state.brief, files),
+      argv: plan.argv(state.brief, files, state.session),
       cwd: state.session.opened.worktree.path,
-      env: plan.environment(capabilities.parentEnvironment),
+      env: {
+        ...plan.environment(capabilities.parentEnvironment),
+        ...state.launchEnvironment,
+      },
       rawPath: files.streaming,
     })
     const launched = new Launched({

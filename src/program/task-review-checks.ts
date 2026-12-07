@@ -1,5 +1,7 @@
 // Steps 2 and 3 of a task review: the rules and the worktree's state, and
 // the reviewer's Codex home and login, judged before anything is created.
+import { configuredCodexPin } from "../features/codex-home.ts"
+import { pinOf } from "../domain/client-pins.ts"
 import { Effect, Result } from "effect"
 import { TaskReview } from "../domain/session-commands.ts"
 import { CodexLoginMissing } from "../domain/codex-home.ts"
@@ -38,7 +40,9 @@ import { reviewer, type TaskReviewContext } from "./task-review-context.ts"
 export const allowedOn = (context: TaskReviewContext, read: LogRead) =>
   Effect.gen(function* () {
     yield* Effect.fromResult(
-      requireVerifiedPin(context.settings.pins[reviewer]),
+      requireVerifiedPin(
+        configuredCodexPin(pinOf(context.settings.pins, reviewer)),
+      ),
     )
     const { state } = foldSession(read.events)
     const command = new TaskReview()

@@ -160,7 +160,10 @@ const admittedLaunch = <E>(
       prepared,
       grant,
     })
-    const ran = yield* runClient(context, plan, state)
+    const ran = yield* runClient(context, plan, {
+      ...state,
+      launchEnvironment: admitted.environment,
+    })
     yield* settleNow(context)
     yield* admitted.afterSettled
     return new AttemptRecorded({

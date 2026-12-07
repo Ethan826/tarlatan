@@ -13,6 +13,7 @@ import { GitOutputUndecodable } from "../domain/worktree-errors.ts"
 import { decodeRevParseRevision } from "../format/rev-parse.ts"
 import { pinnedGitWith } from "../runtime/git-environment.ts"
 import { type RunGit, type StartGit } from "../runtime/git-runners.ts"
+import { restoreArgs } from "../runtime/kept-ref-args.ts"
 import { snapshotArgs } from "../runtime/snapshot.ts"
 import { readOwnerHeadWith, revParseArgs } from "../runtime/worktree.ts"
 import { checkAttributeSourcesWith } from "./attribute-sources.ts"
@@ -42,6 +43,8 @@ export const handoffGitWith =
         ),
       snapshot: (base: Revision) =>
         snapshotProgramWith(start)(home)(identity)(site, base),
+      listTree: (tree: Revision) =>
+        pinned(identity.path, restoreArgs.listAll(tree)),
       changedPaths: (base: Revision, tree: Revision) =>
         pinned(identity.path, snapshotArgs.changedPaths(base, tree)),
       pathChanges: (from: Revision, to: Revision) =>

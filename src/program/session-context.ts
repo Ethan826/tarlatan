@@ -4,7 +4,7 @@
 // in production.ts; a test passes its own, such as a fake `StartClient`.
 import { Effect, Option } from "effect"
 import type { Scope } from "effect"
-import type { Client } from "../domain/clients.ts"
+import type { ClientPins } from "../domain/client-pins.ts"
 import type {
   CodexHomeRefused,
   CodexLoginMissing,
@@ -214,8 +214,11 @@ export interface SessionSettings extends OpenSettings {
   readonly project: ProjectId
   /** Where published state files go: task copies, raw output and handoffs. */
   readonly stateDir: string
-  /** Each client's pinned `--version` output, trimmed (decision P4). */
-  readonly pins: Readonly<Record<Client, string>>
+  /**
+   * Each client's pinned `--version` output, trimmed (decision P4); a
+   * client no role uses may have none (client-pins.ts).
+   */
+  readonly pins: ClientPins
   /** Each role's grant estimate in points (decision P5). */
   readonly estimates: Readonly<Record<Role, number>>
   readonly admission: AdmissionContext
