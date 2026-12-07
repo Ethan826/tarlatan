@@ -53,7 +53,11 @@ read by `src/format/codex.ts` and classified in
 `src/program/client-output.ts:80`; the editing profile's allowed
 commands are `allowedCommands` in `src/format/claude-settings.ts:111`.
 
-This task has not been reviewed yet; `tl task review` runs on it next.
+This task was reviewed with `tl task review` (run
+`task-review.mxddk0ao-hdqfif` on 2ac510c, nine findings: six major,
+three minor; [the review](2026-12-07-dogfood-25-task-review.md)).
+Rulings 1, 2, 4, 5, 10, 11 and 13 were revised and rulings 14 to 18
+added to answer them.
 
 ### Input domain
 
@@ -76,113 +80,170 @@ G); a change as a back-up target of its own (design section 5); a Codex
 editing profile; Codex window pacing or quota holds from a Codex
 `RateLimited`.
 
-### Proposed rulings (for the owner; the task review may revise them)
+### Rulings for this task (do not reopen)
 
-1. **`onAcceptedTree`** (design section 5) replaces `onReviewedTree` in
-   `correct`, `close --finished` and `reviewSnapshot`'s re-review branch.
-   *R* is the session's `reviewedTree`; the post-review changes are the
-   `ChangeRecorded`s appended after that review's `Intended`, in log
-   order, on any line (the rule is about trees, not positions); the set
-   is built in one pass in log order. It refuses with `TreeChanged {
-   reviewed, current }` as today when the observed snapshot's tree is
-   not in the set, and keeps today's `SnapshotRefused` and awaited
-   behavior. The accepted set is a computed field of `OpenSession`
-   (`acceptedTrees`), never stored. `onReviewedTree` is deleted, not
-   kept beside it.
-2. **`ReviewChecked`** keeps its fields and meaning when the snapshot
-   equals *R*. When it does not (post-review changes), it gains an
-   optional `changes: ReadonlyArray<OpId>` naming the post-review
-   changes, in log order, and its `currentTree` is the snapshot; a
-   `ReviewChecked` with `changes` needs format 5 (`formatNeeded`, as
-   `SnapshotKept(KeptAtChange)`). Coordinator's call between the
-   design's two options; a sibling event would duplicate four fields.
+The owner approved rulings 2, 6, 7, 10 and 11 as drafted (2026-12-07);
+the task review revised their details (rulings 14 to 18), and the
+owner confirmed those (marked). The rest are the coordinator's, from the
+design and the existing precedents.
+
+1. **`onAcceptedTree`** (design section 5; F2) replaces `onReviewedTree`
+   in `correct`, `close --finished` and `reviewSnapshot`'s re-review
+   branch. *R* is the tree of the review `reviewedTreeOf` selects, kept
+   with that review's `opId` (the cutoff); the post-review changes are
+   this session's `ChangeRecorded`s appended after that review's
+   `Intended`, on any line. The accepted set is the design's and the
+   oracle's fixed point: the smallest set holding *R* and, for every
+   post-review change whose `from` is in it, its `to`, whatever the
+   changes' order (`A → B` logged before `R → A` still accepts `B`). It
+   is computed in Features from the session (`acceptedTreesOf`), not a
+   field of the encoded `OpenSession`, so status does not show it. The
+   rule refuses `TreeChanged { reviewed, current }` as today when the
+   observed snapshot's tree is not in the set, and keeps today's
+   `SnapshotRefused` and awaited behavior; `onCurrentTree` still refuses
+   drift separately. `onReviewedTree` is deleted, not kept beside it.
+2. **`ReviewChecked`** (F4) keeps its fields and bytes when the snapshot
+   equals *R*. When it does not, it carries an optional `changes:
+   ReadonlyArray<OpId>`: every post-review change of ruling 1, in log
+   order, whatever its line (it records what was logged since the review,
+   not a path through the set); `currentTree` is the snapshot. All three
+   writers use it: `correct`'s batch I, the re-review's batch I and
+   `close --finished`'s batch (`src/program/close-batch.ts:65`). A
+   `ReviewChecked` with `changes` needs format 5 (`formatNeeded`); one
+   without keeps its format. This is the plan's one exception to "no
+   earlier event's format changes", stated in the Domain README.
 3. **The re-review after a partial overrule** (dogfood-24 ruling 16,
    superseded here) runs after a logged change: its batch's
    `ReviewChecked` is ruling 2's, and design rule 5's since-last diff
    holds only logged changes. `next` judges it by the same rule
    (dogfood-24 F1).
-4. **The back-up to the step before the last attempt** restores that
-   attempt's `SnapshotKept(KeptAtStart)` when the target is the last
-   attempt's parent on the current line (the target `rateLimitedAt`
-   names today); any other target restores its own tree as today. With
-   no change logged the trees are equal and nothing visible changes.
-   With no `KeptAtStart` for that attempt (a session from v0.1.x), it
-   restores the target's own tree, as today. `BackedUp` records the tree
-   restored; status's `rateLimited.target` is unchanged.
-5. **Briefs** (design section 6). The review brief gains "Logged changes
-   since the last review" (since open for a first review), the
+4. **The back-up to the last attempt's parent** (design section 5; F3).
+   When the back-up's target is the parent position, on the current line,
+   of the line's last attempt (usable, unusable or rate-limited; the
+   design's rule, wider than the oracle's grammar, which only reaches it
+   after an unusable correction), the restored tree is that attempt's
+   `SnapshotKept(KeptAtStart)`. Every other target, including an earlier
+   attempt of the same role and a target behind a superseded or withdrawn
+   attempt, restores its own tree as today. With no `KeptAtStart` for
+   the attempt (a session from v0.1.x), it restores the target's own
+   tree. One lookup (`backUpKept`, `src/features/kept-trees.ts`) answers
+   for the command, `next` and status's `noKeptBackUpTree`. The tree is
+   recorded where it is today, in `BackUpRequested`; a held request
+   restores its recorded tree on a rerun. No event or CLI encoding
+   changes; status's `rateLimited.target` is unchanged.
+5. **Briefs** (design section 6; F5). The review brief gains "Logged
+   changes since the last review" (since open for a first review), the
    correction brief "Changes logged since the review": per change in log
    order, `by`, `note`, the paths with their status, and the patch
-   inline in a fenced block when it has at most 400 lines (named
-   constant), else the paths and "patch in the session record:
-   `<patchFile>`". No section when there is no change. Program reads
-   each patch file (`patchDigest` checked; a mismatch or an unreadable
-   file stops the command before batch I, as `FindingsFileUnreadable`
-   does) and passes the text in; Format reads no file.
-6. **Close's output.** `close --finished` prints the `SessionClosed`
-   encoding with one more key, `postReviewChanges`: per change, `opId`,
-   `by`, `note`, `paths` and `patchDigest` (empty list when none).
-   Additive; stdout still holds one JSON document. Owner to confirm the
-   shape.
-7. **Status** (design section 6) gains
-   `report.state.session.postReviewChanges` with the same per-change
-   fields. The plan's slice E left it out; the design lists it. Owner to
-   confirm it belongs here.
+   inline in a fenced block when its bytes are valid UTF-8 and it has at
+   most 400 lines (named constant; a final newline ends the last line
+   and adds none), else the paths and "patch in the session record:
+   `<patchFile>`". An empty patch shows as paths only. No section when
+   there is no change. When there are post-review changes, the
+   correction brief's opening says the findings were made against *R*
+   and the tree also holds the changes listed below. Program reads each
+   patch file and passes the bytes in; Format reads no file.
+6. **Close's output** (owner-approved). `close --finished` prints the
+   `SessionClosed` encoding with one more key, `postReviewChanges`: per
+   change, in this order, `opId`, `by`, `note`, `paths`, `patchDigest`;
+   an empty list when there is none, including a session from before
+   this release. Additive; stdout still holds one JSON document.
+7. **Status** (owner-approved) gains
+   `report.state.session.postReviewChanges`, the same fields, computed
+   from ruling 1's cutoff, so after a back-up the changes logged since
+   the review are still listed (they are history, as the design's
+   section 1 says). `report.changes` is unchanged.
 8. **Carried from dogfood-24** (the roadmap's four): F1 as ruling 3,
    with tests that `next` agrees with the command for the re-review
    after a logged change and that an owed gate review still runs after a
    logged change; F2, `session open --gate-reviewer gpt` through `main`:
    exit 2, empty stdout, stderr naming the flag and the value; F3,
-   `test/program/recorded-policy.test.ts` asserts the whole
-   `report.state.session` from `status`; F4,
-   `docs/how-it-works.md`'s plain-map sentence says it holds for reviews
-   that follow the plain schedule (a Claude departure under `reviewer:
-   codex` is not a gate review).
+   `test/program/recorded-policy.test.ts` asserts the whole encoded
+   `report.state.session` from `status` as a literal before decoding;
+   F4, `docs/how-it-works.md`'s plain-map sentence says it holds for
+   reviews that follow the plain schedule (a Claude departure under
+   `reviewer: codex` is not a gate review), and its "Until slice E"
+   sentence (`docs/how-it-works.md:85`) is rewritten for the accepted
+   set.
 9. **The scoped brief's rulings line.** The since-last brief
-   (`src/format/brief-since.ts`) also tells the reviewer to report every
-   owner or coordinator ruling it was given that the tree does not yet
-   satisfy, as a finding, beside checking the last correction's
+   (`src/format/brief-since.ts`) also tells the reviewer to report, as a
+   finding, every owner or coordinator ruling it was given that the
+   tree does not yet satisfy, beside checking the last correction's
    findings.
-10. **`rg` in the editing profile** (roadmap candidate). `rg`, bare and
-    with arguments, joins `allowedCommands`; the implement and correct
-    briefs gain the review brief's "Searching" section. The sandbox
-    still confines reads to the worktree.
-11. **Codex's usage limit is `RateLimited`** (roadmap candidate). A
+10. **`rg` in the editing profile** (owner-approved; F7). `rg`, bare and
+    with arguments, joins `allowedCommands`
+    (`src/format/claude-settings.ts:111`). The implement and correct
+    briefs gain a "Searching" section of their own: search the worktree
+    with `rg` through Bash rather than reading files one by one. It
+    reuses no reviewer wording ("nothing in this session may write")
+    and claims no read boundary.
+11. **Codex's usage limit is `RateLimited`** (owner-approved; F6). A
     Codex `error` or `turn.failed` whose message holds "hit your usage
     limit" classifies as `RateLimited { windows: [] }` (the event names
-    no window), not `Unclassified`; any other failure keeps today's
-    class. The fixture is `test/fixtures/clients/codex-usage-limit.jsonl`
+    no window), not `Unclassified`; every other failure keeps its class,
+    and today's precedence of a malformed stream and a signal stands. The
+    fixture is `test/fixtures/clients/codex-usage-limit.jsonl`
     (dogfood-23 review 6's stream, trimmed to its envelope and its two
-    failure events). `retry` then admits the attempt as it does Claude's.
+    failure events). The way on is the existing one for Claude's
+    `RateLimited`: status's `rateLimited` names the `back-up`; `retry`
+    does not change, and no quota hold is written.
 12. **Test-first, within the sandbox; prose** (as dogfood-24 ruling 11).
-    Write each fact's test before its code; you cannot run the suite,
-    which the coordinator runs outside the sandbox after each step and
-    returns as rulings. In the handoff, mark each new test as new
+    Write each fact's test before its code; you cannot run the suite
+    (`spawn EPERM` in the sandbox), which the coordinator runs outside it
+    and returns as rulings. In the handoff, mark each new test as new
     behavior or regression guard. Write prose to `AGENTS.md`'s writing
     rules and pass `bun run prose`.
-13. **Verification** (as dogfood-24 ruling 12). After implement the
-    coordinator runs the full suite outside the sandbox and the
-    new-behavior tests against the base revision to confirm each fails
-    there, reporting both as rulings.
+13. **The coordinator's checkpoints** (F1). After implement and after
+    each correction the coordinator runs the full suite and `bun run
+    docs` (warning-free) outside the sandbox. It runs the new-behavior
+    tests against the base revision and counts one as red only when its
+    intended assertion fails; a test that cannot load on the base
+    because it calls a new API is shown instead by a mutation run on the
+    new code. It runs `bun run comments`, a doc sweep and the humanizer
+    pass on README prose after the session. Each result comes back as a
+    ruling.
+14. **The patch files** (F5; owner confirmed). A patch whose SHA-256
+    differs from `patchDigest` refuses the command with
+    `ChangePatchChanged { opId, path }`; a missing or unreadable one
+    fails it with `ChangePatchUnreadable { opId, path }`. Both stop
+    before batch I and follow the precedent of `FindingsFileUnreadable`
+    (`src/program/session-errors.ts:157`), including its waiver expiry:
+    the tests assert what that precedent asserts, with no waiver armed
+    where they assert an unchanged log. A patch that is not UTF-8 gets
+    the pointer, never blocks.
+15. **The task review's classification** (F6; owner confirmed). The
+    classifier is shared, so a Codex task review cut off by its usage
+    limit also records `RateLimited`;
+    `test/program/task-review-outcomes.test.ts:79` changes its outcome
+    and keeps its findings, draft and handoff assertions.
+16. **Compatibility of `changes`** (F4; owner confirmed). No release
+    reads or writes format 5 (v0.3.0 is unreleased), so a development
+    build from before this slice that drops `changes` from a format-5
+    log is not a compatibility case; the CHANGELOG states nothing for
+    it.
+17. **Tests and guards** (F8). The table below names each witness. Rows
+    marked *guard* pass on the base and are regression guards; every
+    other row must turn red there (ruling 13).
+18. **The impact list** (F9) is in "Rules".
 
 ### Tests (each fact with a counterexample it must not pass)
 
 | Fact | Counterexample |
 |---|---|
-| The adversarial examples, through Program with real snapshots: `review_pass, hand_edit, change, close --finished` passes (check gates are slice G's); `review_pass, back-up to the review, close` passes; `review_changes, overrule, hand_edit, change, re-review` passes; `review_changes, change, correct` passes and its `ReviewChecked` names the change. | Today's equality. |
-| P6 (C9), through Program: `review_changes, hand_edit, change, correct (rate-limited), back-up to the review` restores the correction's start, which holds the change; the next `correct` runs. | Restoring *R*. |
-| C9's property test: over generated sequences (reviews, changes, corrections usable, unusable and rate-limited, back-ups to every target), after an unusable attempt the back-up to its parent restores its `KeptAtStart`'s tree, and a back-up to any other target restores that target's tree; with no change logged the restored tree equals today's. | A restore keyed on role, not on position. |
-| The accepted set, generated: `acceptedTrees` equals a reference written in the test from the design's definition (smallest set holding *R*, closed under post-review changes) at every prefix, including chains, reverts, and a change appended before the review. | A change before the review counted; only the last change counted. |
-| C6: from a hand-built log, a `correct` and a `close --finished` whose snapshot is the current tree but outside the accepted set refuse `TreeChanged`. | A rule that only checks drift. |
-| `ReviewChecked` (ruling 2): equal trees encode exactly as today (golden); with changes it round-trips, `formatNeeded` 5; a log at 4 rises to 5 on that append. | A header left at 4. |
-| A usable `correct` then `close --finished` still refuses `TreeChanged` (the correction's end is no change). | Accepting any current tree. |
-| Briefs (ruling 5): a review brief with one small and one 401-line change shows the first inline and the second as paths and the pointer; a first review shows changes since open; a correction brief shows the post-review changes; a digest mismatch stops before batch I with the log unchanged. | Inlining the oversized patch. |
-| Close and status (rulings 6, 7): literal JSON for a close with two post-review changes and one with none; `status` lists them. | A second JSON document. |
-| Carried F1: after a partial overrule and a logged change, `next`'s review verdict is allowed and the flagless re-review runs; with a gate owed and a logged change, the gate review runs. | `next` and the command disagreeing. |
-| Carried F2 and F3 as ruling 8 states. | |
-| The rulings line (ruling 9): a since-last brief holds the sentence; a whole brief does not change. | |
-| `rg` (ruling 10): the rendered editing settings allow `rg` bare and with arguments; the implement and correct briefs hold "Searching". | |
-| Codex's usage limit (ruling 11): the fixture classifies `RateLimited { windows: [] }`; a `turn.failed` with another message stays `Unclassified`; `retry` admits a Codex review that ended so. | Matching any `turn.failed`. |
+| The adversarial examples, through Program with real snapshots and distinct trees: `review_pass, hand_edit, change, close --finished` passes with a standing gate (the passing review is the gate client's, whole) and again with `--without-gate --note`; `review_changes, overrule (partial), hand_edit, change, re-review` passes; `review_changes, hand_edit, change, correct` passes and its `ReviewChecked` has `changes` naming the change. *Guard:* `review_pass, back-up to the review, close` passes. | Today's equality. |
+| P6 (C9), through Program with distinct reviewed, correction-start and partial-work trees: `review_changes, hand_edit, change, correct (rate-limited), back-up to the review` restores the correction's start; the worktree's verified contents, the folded current tree and the next `correct`'s start tree are all that start, holding the change. | Restoring *R*. |
+| C9's property test: over generated sequences (reviews, changes, corrections and implements usable, unusable and rate-limited, back-ups to every target kind), the restored tree is the last attempt's `KeptAtStart` exactly when the target is its parent on the current line, and the target's own tree otherwise. Coverage requires: every target kind; a usable and an unusable last attempt; a non-parent target of the same role; a missing `KeptAtStart` with a kept target tree; a held request rerun; trees and positions that differ between the two answers. `next` and `noKeptBackUpTree` agree with the command at every prefix. | A restore keyed on role, not on position. |
+| The accepted set, generated: `acceptedTreesOf` equals a reference written in the test as the design's fixed point at every prefix, with chains, reverts, reversed edges (`A → B` before `R → A`), a component not reachable from *R*, a change before the review, two reviews of the same tree with different ids, a back-up past a newer review, and another session's events in the log. | A forward pass; a change before the review counted; only the last change counted; the cutoff taken from the latest review of the tree. |
+| C6: from a hand-built log, a `correct`, a `close --finished` and a partial-overrule re-review whose snapshot is the current tree but outside the accepted set, every other prerequisite passing, refuse exactly `TreeChanged`, launching and appending nothing. *Guard:* a snapshot in the accepted set but unlike the current tree refuses `Drift`. | A rule that only checks drift. |
+| `ReviewChecked` (ruling 2): *guard:* equal trees encode exactly as today; with `changes` it round-trips and `formatNeeded` is 5, in a golden fixture of its own; a log at 4 with no other format-5 event rises to 5 on that append alone; each of the three writers appends the exact payload. | A header left at 4. |
+| *Guard:* after a usable `correct`, `close --finished` refuses for its state; a `correct` whose snapshot is an end tree outside the accepted set refuses `TreeChanged`. | Accepting any current tree. |
+| Briefs (rulings 5, 14), with exact ordered metadata: patches of 400 lines with a final newline (inline), 401 lines (pointer), empty (paths only) and non-UTF-8 (pointer); no section with no change; a change logged before the review is left out; a first review shows changes since open; the correction brief's opening names *R* and the changes; through Program, a changed patch refuses `ChangePatchChanged` and a missing one fails `ChangePatchUnreadable`, both before batch I. | Inlining the oversized patch; an unconditional opening. |
+| Close and status (rulings 6, 7): literal JSON with exact fields and order for a close with two post-review changes and a pre-review one (left out), with none, and for a session from before this release; status after a back-up to the review still lists the changes; `report.changes` unchanged. | A second JSON document; pre-review changes listed. |
+| Carried F1: under `betweenScope: since-last`, after a partial overrule and a logged change, `next`'s review verdict is allowed and the flagless re-review runs, with its recorded scope, base and diff asserted. *Guard:* with a gate owed and a logged change, the gate review runs. | `next` and the command disagreeing. |
+| *Guard:* carried F2 and F3 as ruling 8 states. | A generic usage error; a projection dropping fields. |
+| The rulings line (ruling 9): a since-last brief holds the instruction, with a ruling unrelated to any overruled finding in its input; a whole brief does not. | An instruction limited to overrules. |
+| `rg` (ruling 10): every rendered editing settings literal (no checks, configured tests, production launch) allows `rg` bare and with arguments; both editing briefs hold the section's text, not only its heading. | The reviewer's wording. |
+| Codex's usage limit (ruling 11): the `error` line alone and the `turn.failed` line alone each classify `RateLimited { windows: [] }`, as does the fixture; an ordinary `turn.failed`, an ordinary `error` and a clean `turn.completed` keep their classes; a malformed stream and a signal keep precedence; through Program a Codex review so ended shows status's `rateLimited` naming the back-up, writes no quota hold, and the back-up runs. | Matching any `turn.failed`; one envelope only. |
 
 ### Steps
 
@@ -201,8 +262,9 @@ editing profile; Codex window pacing or quota holds from a Codex
    sentence at the drift paragraph's end that slice E retires), the
    Format README (the brief sections), the Program README (`correct`,
    `review`'s re-review, close's output, back-up), the Facade README
-   (close's and status's output), `docs/how-it-works.md` (ruling 8's F4)
-   and the CHANGELOG under "Unreleased". The coordinator runs `bun run
+   (close's and status's output), `docs/how-it-works.md` (ruling 8's F4
+   and its "Until slice E" sentence) and the CHANGELOG under
+   "Unreleased". The coordinator runs `bun run
    comments`, a doc sweep and the prose review after the session.
 
 ### Rules
@@ -212,8 +274,20 @@ editing profile; Codex window pacing or quota holds from a Codex
   `TreeChanged` after a logged change (dogfood-22's and dogfood-24's)
   change to the accepted-set outcome, each listed; close's output
   literals gain `postReviewChanges`; status literals gain it; the
-  editing settings golden gains `rg`; the encoded-event golden fixture
-  gains a `ReviewChecked` with `changes`.
+  exact implement and correct briefs (`test/format/brief.test.ts:47`,
+  `test/format/brief-correct.test.ts:62`) gain the "Searching"
+  section; the editing settings literals
+  (`test/format/claude-settings-checks.test.ts:30`,
+  `test/format/claude-test-settings-fixtures.ts:113`,
+  `test/program/production-profile-fixtures.ts:57`) gain `rg`;
+  `test/program/task-review-outcomes.test.ts:79` records `RateLimited`
+  (ruling 15); the Codex event helpers
+  (`test/features/step-outcome-fixtures.ts:39`,
+  `test/features/usage-limit-cutoff.test.ts:40`) follow any new
+  decoded field. The encoded-event golden fixture and its cardinality
+  gates (`test/domain/events-encoding.test.ts:58`,
+  `test/domain/store-version-format.test.ts:81`) stay as they are:
+  the `ReviewChecked` with `changes` gets its own golden fixture.
 - TSDoc on every export; Effect modules in new code; no casts,
   lint-disable comments or non-null assertions; no changes to lint
   configuration, check scripts, `package.json`, `bun.lock` or CI.

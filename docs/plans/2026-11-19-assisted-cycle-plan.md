@@ -3750,3 +3750,25 @@ minor; the owner overruled all four, carried to dogfood-25, and the
 session closed finished. About $44 of Claude (API-equivalent) and three
 Codex runs (the task review, review 1 and the gate), against eight in
 dogfood-23.
+
+## Dogfood-25: the task and its task review (2026-12-07)
+
+The coordinator checked that dogfood-24's CI passed (land.yml moved
+`main` to 64f7c57) and that the supervisor worktree's uncommitted
+contents equaled 3a64516 on all 116 paths, then drafted the task (slice
+E of the shared session record, dogfood-24's four carried findings, the
+scoped brief's rulings line, `rg` in the editing profile and Codex's
+usage limit as `RateLimited`; 2ac510c). The owner approved the draft's
+rulings 2, 6, 7, 10 and 11. `tl task review` (run
+`task-review.mxddk0ao-hdqfif`; `2026-12-07-dogfood-25-task-review.md`)
+found nine findings, six major. The coordinator answered them in the
+task: the accepted set is the design's fixed point with the review's
+`opId` as the cutoff (F2); the back-up to the last attempt's parent
+follows the design for usable and unusable attempts with no encoding
+change (F3); all three `ReviewChecked` writers carry `changes` (F4);
+Codex's usage limit keeps the back-up route and `retry` is unchanged
+(F6); and checkpoints, witnesses and the impact list (F1, F5, F7 to
+F9). The owner confirmed rulings 14 (patch files), 15 (a task review
+cut off by Codex's limit records `RateLimited`) and 16 (no
+compatibility case for `changes`, format 5 being unreleased), and
+approved the run under the standing grants.
