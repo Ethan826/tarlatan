@@ -18,13 +18,24 @@ import {
   treeSeed,
 } from "./session-model-tree-run.ts"
 
+// The runs fold every event prefix of their sessions. Run alone they take
+// about 1.6 s; under the full suite on Linux CI they took 5.0 s before
+// dogfood-25 and timed out at Vitest's 5 s default after it (CI run
+// 47898250447, 8.5 s). The limit leaves room for that load, as
+// `gatePropertyTimeoutMillis` does for the standing gate's property; a
+// pass that comes close to it calls for a look at the cost per prefix.
+const treePropertyTimeoutMillis = 60_000
+
 describe("the current tree against the session model", () => {
   it.prop(
     "matches the model's current tree after every action, none where the " +
       "state shows none",
     { choices: choicesArbitrary },
     ({ choices }) => treeChecked(choices),
-    { arbitrary: { runs: treeRuns, seed: treeSeed } },
+    {
+      arbitrary: { runs: treeRuns, seed: treeSeed },
+      timeout: treePropertyTimeoutMillis,
+    },
   )
 
   // A run that never reached these steps would pass without testing the
