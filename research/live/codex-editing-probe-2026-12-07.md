@@ -102,3 +102,18 @@ slice 2), E5 (acceptance).
   s, 79,580 input tokens (68,480 cached), 274 output. So a long test
   command under Codex returns its result line without a second run, as
   the design's D9 assumes; the real `tl-test` path is proved by E5.
+
+## E1 for the review argv (2026-12-07)
+
+Slice 1's new review argv (`--sandbox read-only`, `--ignore-user-config`,
+`--strict-config` and the editing argv's tool switches), run once in a
+scratch repository with a fresh `HOME` and `CODEX_HOME` holding a copy of
+the owner's login (deleted after): exit 0 in 9 s. A write by the shell
+was refused ("Operation not permitted"), and no file appeared. The
+model listed `functions.exec`, `functions.wait`,
+`functions.send_message_to_user_async`, `clock.sleep`, `apply_patch`,
+`clock__curr_time`, `exec_command`, three MCP resource readers,
+`view_image` and `write_stdin`; no `collaboration.*`, web search or
+`request_user_input` tool. The longer list than E1's is the model's
+self-report, which varies between runs; the read-only sandbox refuses
+any patch, and the isolated home configures no MCP server.
