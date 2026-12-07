@@ -133,7 +133,7 @@ The configuration takes either form:
                          "gate": "codex", "betweenScope": "since-last" } }
 ```
 
-The plain form `reviewer: X` puts X on every round, on the whole tree, so any passing review that follows this schedule is a gate review. A review that departs from it is not one: under `reviewer: codex`, a review run with `--client claude` is no gate review, whatever its scope. The exception is that `session open --reviewer X --between-scope since-last` keeps that scope for the rounds between; `"reviewer": "codex"` is how every session ran before dogfood-24. A key left out keeps the default. `implementer` and `corrector` take only `claude`, since Codex has no editing profile yet. `session open --reviewer`, `--first-reviewer`, `--between-reviewer`, `--gate-reviewer`, `--between-scope`, `--implementer` and `--corrector` set the same fields for one session.
+The plain form `reviewer: X` puts X on every round, on the whole tree, so any passing review that follows this schedule is a gate review. A review that departs from it is not one: under `reviewer: codex`, a review run with `--client claude` is no gate review, whatever its scope. The exception is that `session open --reviewer X --between-scope since-last` keeps that scope for the rounds between; `"reviewer": "codex"` is how every session ran before dogfood-24. A key left out keeps the default. `implementer` and `corrector` take `claude` or `codex` ("Running with Codex alone" below). `session open --reviewer`, `--first-reviewer`, `--between-reviewer`, `--gate-reviewer`, `--between-scope`, `--implementer` and `--corrector` set the same fields for one session.
 
 The coordinator departs from the schedule only for a reason that counts:
 
@@ -144,9 +144,30 @@ The coordinator departs from the schedule only for a reason that counts:
 
 Saving the scarce client on a first review or on the gate does not count. Those are the reviews the schedule gives Codex because it finds what Claude would miss.
 
+`implement --client <client> --reason <text>` and `correct --client <client> --reason <text>` depart from the session's recorded implementer or corrector the same way: a client other than the policy's needs a reason that is a change note, a reason with no departure is refused, and the departure is recorded first in batch I as `ClientChosen`, with no scope.
+
+## Running with Codex alone
+
+Since Codex editing (v0.3.0) Codex can implement and correct, so a target can run on an account that has Codex and no Claude:
+
+```json
+"clients": { "implementer": "codex", "corrector": "codex", "reviewer": "codex" },
+"pins": { "codex": "codex-cli 0.170.0" }
+```
+
+A pin is required only for a client some role uses, the task review counting as Codex's, so this configuration names no Claude pin. `status` then reads no `claude --version` and shows no Claude pin check. Until the Codex windows enter the default policy, every Codex launch needs `--waive`.
+
+A Codex implement or correct is refused with `CodexPinUnverified` unless the configured Codex pin is the version the editing profile was verified on, `codex-cli 0.170.0`; `status` shows that check as `editingProfile`, beside the review profile's. It runs with the reviewer's own home (`<stateDir>/codex-home`), whose login it checks as a review does. Before admission tarlatan lists the start tree with its directories and checks every path the profile will bind. After admission it makes a temporary directory, `<HOME>/.tarlatan/scratch/<sessionId>.<opId>.<unique>`, mode 0700, with or without test commands. It writes the permission profile `tl` into `codex-home/codex/config.toml` and reads it back. The profile lets commands read anywhere, denies the Codex home, and lets them write the worktree and that directory. The eight protected names at the top level are read-only, present or not, and so is every protected path the start tree holds deeper down. There is no network. Codex keeps the `.git` pointer and the worktree's git directory read-only itself, and the common git directory lies outside every writable entry. The directory is `TMPDIR`, `TMP` and `TEMP` for Codex and for every command it runs, and it is removed once the step settles. Test commands that name `writablePaths` refuse a Codex launch (`WritablePathsNeedClaude`), since the cache roots lie under a home Codex does not get.
+
+The argv is `codex exec` with approvals off, `gpt-6.2-sol` at medium effort, `--strict-config`, `--ignore-rules`, no plugins, apps, hooks, agents, goals, memories, image generation, web search or user-input tool, and no `--sandbox` or `--ignore-user-config`, either of which would undo the profile. The brief tells Codex its commands run in a sandbox, to edit with `apply_patch`, search with `rg`, run the check commands as written and tests only through `tl-test`, and to keep reading a long test's output until its result line. The handoff is Codex's last message, its cost comes from the turns' usage, and its rollout is recorded as a review's is.
+
+After every clean implement or correct, of either client, tarlatan reads the paths changed between the step's start and end trees. A changed path with a protected name at any depth, in any letter case, makes the attempt `ProtectedPathChanged`, which is unusable. Deleted paths of any name are recorded as `PathsDeleted`; `status` lists them and the next review's brief has a section "Deleted by the previous step".
+
+`next` judges a Codex implement or correct by Codex's pin and holds, and also refuses it with `CodexPinUnverified`, `CodexHomeRefused` or `CodexLoginMissing` when the command would.
+
 ## One launch attempt
 
-Before every step, the process that holds the project's lock runs the launch-attempt procedure. The numbers in the notes follow the design's list under "Launch attempt". A refusal or a created hold stops the attempt and consumes or expires the armed waiver, if any. A snapshot that fails the raw checks (`SnapshotRefused`) and a tree outside the accepted set (`TreeChanged`, the reviewed tree and the trees logged changes reached from it) are such refusals. `Drift` is not: it keeps the armed waiver, so the owner can log or undo the edit and launch with it. Neither are the launches' departure refusals (`review`'s, and `implement`'s and `correct`'s `NoEditingProfile` and `NoDeparture`), which keep it too, since the command line was wrong and the launch never started.
+Before every step, the process that holds the project's lock runs the launch-attempt procedure. The numbers in the notes follow the design's list under "Launch attempt". A refusal or a created hold stops the attempt and consumes or expires the armed waiver, if any. A snapshot that fails the raw checks (`SnapshotRefused`) and a tree outside the accepted set (`TreeChanged`, the reviewed tree and the trees logged changes reached from it) are such refusals. `Drift` is not: it keeps the armed waiver, so the owner can log or undo the edit and launch with it. Neither are the launches' departure refusals (`DepartureNeedsReason` and `NoDeparture` of `review`, `implement` and `correct`, and `review`'s `NoReviewedTree`), which keep it too, since the command line was wrong and the launch never started.
 
 ```mermaid
 sequenceDiagram

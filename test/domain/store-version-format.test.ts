@@ -14,6 +14,7 @@ import {
   ChangeRecorded,
   ClientChosen,
   GateWaived,
+  PathsDeleted,
   PolicyRecorded,
   ReviewScoped,
   BackUpIncomplete,
@@ -96,8 +97,8 @@ describe("formatNeeded", () => {
       "back-up events and the two review rollout events, 3 for the three " +
       "task review events, TaskRulingAdded and TaskReviewChecked, 4 for " +
       "StepCostRecorded and LauncherRecorded, 5 for ChangeRecorded, the " +
-      "five check events, ClientChosen, ReviewScoped, GateWaived and " +
-      "PolicyRecorded, and 1 for " +
+      "five check events, ClientChosen, ReviewScoped, GateWaived, " +
+      "PolicyRecorded and PathsDeleted, and 1 for " +
       "the rest, over every fixture row (the fixture's SnapshotKept is at a " +
       "start, so 2)",
     () => {
@@ -144,6 +145,7 @@ describe("formatNeeded", () => {
           ReviewScoped,
           GateWaived,
           PolicyRecorded,
+          PathsDeleted,
         ]),
       )
       const expectedFormat = (event: ProjectEvent) =>
@@ -163,7 +165,7 @@ describe("formatNeeded", () => {
         Arr.length(
           Arr.filter(fixtureEvents, (event) => formatNeeded(event) === 5),
         ),
-      ).toBe(10)
+      ).toBe(11)
       expect(
         Arr.length(
           Arr.filter(fixtureEvents, (event) => formatNeeded(event) === 2),

@@ -36,8 +36,6 @@ describe("the review brief's deletions", () => {
   })
 
   it("is the brief as before with no deletion", () => {
-    expect(reviewBrief({ ...input, deletedPaths: [] })).toBe(
-      reviewBrief(input),
-    )
+    expect(reviewBrief({ ...input, deletedPaths: [] })).toBe(reviewBrief(input))
   })
 })

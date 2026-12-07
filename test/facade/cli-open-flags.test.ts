@@ -45,7 +45,6 @@ const codex = Clients.Codex
 const tranche = TrancheId.make("t-1")
 const open = ["session", "open", "--tranche", "t-1", "--task", "/t.md"]
 
-
 describe("session open's policy flags", () => {
   it("parses with no flag as before, and a flag as its value", () => {
     expect(parsed(...open)).toEqual(

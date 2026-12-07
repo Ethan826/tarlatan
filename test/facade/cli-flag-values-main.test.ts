@@ -37,7 +37,6 @@ const usageError = (message: string, ...words: ReadonlyArray<string>) =>
 
 const open = ["session", "open", "--tranche", "t-1"]
 
-
 describe("the new flags' usage errors through main", () => {
   it.effect("refuses a value that is a flag the command does not know", () =>
     Effect.gen(function* () {

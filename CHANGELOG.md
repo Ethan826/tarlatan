@@ -8,6 +8,44 @@ and behaviour.
 
 ## Unreleased
 
+Codex editing, slice 2 (design 2026-12-07, owner approval D1 to D14),
+built outside the dogfood loop: Codex implements and corrects.
+
+- CLI: `implement --client codex` and `correct --client codex` launch
+  Codex when a `--reason` gives the departure; a `--client` other than the
+  session's recorded editor without a reason is refused with
+  `DepartureNeedsReason`, as for `review`. `NoEditingProfile` is gone.
+  `session open --implementer codex` and `--corrector codex` are
+  accepted.
+- Configuration: `clients.implementer` and `clients.corrector` take
+  `codex`. A pin is required only for a client some role uses, the task
+  review counting as Codex's, so a Codex-only configuration names no
+  Claude pin; one that uses a client with no pin is refused with `pins:
+  no pin for <client>, which <role> uses`.
+- Behaviour: a Codex implement or correct is refused with
+  `CodexPinUnverified` unless the Codex pin is `codex-cli 0.170.0`, and
+  with `WritablePathsNeedClaude` when a test command names
+  `writablePaths`. It checks the Codex home and login as a review does,
+  lists the start tree with its directories, makes a per-launch temporary
+  directory under the scratch directory with or without test commands,
+  writes the permission profile `tl` to `codex-home/codex/config.toml`
+  after admission and reads it back, and runs with `TMPDIR`, `TMP` and
+  `TEMP` set to that directory, which it removes once the step settles.
+  Its rollout is recorded with the review's rollout events.
+- Behaviour: the profile's `[shell_environment_policy.set]` names `TMP`
+  and `TEMP` beside `TMPDIR`.
+- Behaviour: `status` reads the version only of a client with a pin and
+  lists only those in `pinsMatch`; it shows `editingProfile`, the editing
+  profile's pin check, and `deletions`; its `rollouts` include a Codex
+  implement or correct. `next` also refuses a Codex implement or correct
+  line with `CodexPinUnverified`, `CodexHomeRefused` or
+  `CodexLoginMissing`.
+- On-disk format: `PathsDeleted`, the paths a clean editing attempt
+  deleted, follows `StepCostRecorded` in batch F and needs log format 5.
+  The next review's brief lists them in "Deleted by the previous step".
+- On-disk format: `PolicyRecorded` and `ClientChosen` may name `codex`
+  as implementer or corrector (format 5, unreleased).
+
 Codex editing, slice 1 (design 2026-12-07, owner approval D1 to D14): the
 pure and Format parts, and the protected-path check for Claude's editing
 attempts. No Codex editing launch exists yet.

@@ -608,5 +608,13 @@
       "gate": "flag",
       "betweenScope": "default"
     }
+  },
+  {
+    "_tag": "PathsDeleted",
+    "sessionId": "s-1",
+    "opId": "op-1",
+    "paths": [
+      "src/old.ts"
+    ]
   }
 ]

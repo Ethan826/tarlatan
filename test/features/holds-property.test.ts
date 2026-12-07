@@ -62,6 +62,7 @@ import {
   ReviewScoped,
   GateWaived,
   PolicyRecorded,
+  PathsDeleted,
 } from "../../src/domain/events.ts"
 import {
   CheckCommandRecorded,
@@ -144,6 +145,7 @@ const neutralKinds = [
   CheckCommandRecorded,
   CheckEnded,
   CheckWaived,
+  PathsDeleted,
 ] as const
 
 const releaseKinds = [
