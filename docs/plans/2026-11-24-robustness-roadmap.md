@@ -661,6 +661,23 @@ touches the profile): allow `rg` (bare and with arguments) in the
 editing profile, as the review profile does, and name it in the
 implement and correct briefs.
 
+## An incomplete review recorded as passing (found 2026-12-07)
+
+Dogfood-25's review 2 (Claude, since-last) stopped after four actions
+when the review profile denied a compound Bash command (`f=$(find
+node_modules/...); rg ...`). The brief tells the reviewer to stop on a
+denial, and it must end with a findings block, so it wrote `[]` and said
+in prose that the review was incomplete. Tarlatan classified it
+`Success`, a passing review, and scheduled the gate. The owner backed up
+to the correction to withdraw it, which (the running `tl` predating
+slice E) discarded a logged change the coordinator then re-applied.
+Candidates (small, v0.3.0): the review briefs take the owner's
+2026-12-01 denial ruling, as the editing briefs did (a denied read is
+routing: use another allowed command or Read; a denied effect is a
+stop); and a reviewer that stops gets a way to say so that tarlatan
+does not read as a pass, such as a status line beside the findings
+block that classifies the review as unusable.
+
 ## A step's progress at a glance (owner, 2026-12-07)
 
 Following a step with `tl-watch` meant inferring the stage from single
