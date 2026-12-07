@@ -3812,3 +3812,24 @@ Claude review is cheap and caught real gaps twice; each Codex gate found
 a deeper layer of the brief-size machinery, which the owner stopped at
 the third; check each checkpoint's diff for existing test files that
 lost lines (correction 3's overwrite passed every check).
+
+## Dogfood-26: the task and its task review (2026-12-07)
+
+After dogfood-25's push, CI failed one property test on time
+(`session-current-tree-property`, 8.5 s against Vitest's 5 s default; it
+had run at 5.0 s before). The owner approved the named 60 s limit its
+two siblings already carry (919c684, the limit shown to take effect).
+GitHub started no check run for that push (fb0da9f); the next push
+carries it. The coordinator drafted the task (slice F, `tl check`, with
+dogfood-25's carried findings, the progress checklist and the
+incomplete-review fix, all in this slice by the owner's choice; fb0da9f)
+and reset the supervisor worktree onto it after checking it held only
+dogfood-25's work and the coordinator's doc fixes. `tl task review` (run
+`task-review.mxdnzh0t-uy9j08`; `2026-12-07-dogfood-26-task-review.md`)
+found ten findings, eight major. The coordinator answered them in the
+task (rulings 1 to 13 and the test table). The owner confirmed the six
+user-visible ones: `CheckCommandStarted` with the holder's pid and a
+callback in `runTestGroup`; a `Lost` ending that ends the check
+`NotRun`; `tl check` exiting 0 for every recorded outcome; the waiver's
+eligibility; `setup` reserved; and the `Review incomplete:` marker,
+task review included.
