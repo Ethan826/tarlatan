@@ -50,6 +50,12 @@ precedent for an optional key with a default). `implement` and
 `providerOf` (`src/program/next-checks.ts`). Formats are
 `src/domain/log-format.ts` and `src/domain/project-event.ts`.
 
+This task was reviewed with `tl task review` (run
+`task-review.mxd8k6sh-1ksn2o` on adc8a68, eleven findings: seven major,
+four minor). The owner ruled F4 and F11 (rulings 16 and 17); rulings 12
+to 15, 18 and 19 and the added test rows answer the rest, the
+coordinator's calls marked.
+
 ### Input domain
 
 Configurations with no `clients` key, the plain form, the review form
@@ -122,7 +128,8 @@ Codex window pacing; the accepted set (shared session record, slice E).
    runs as the re-review after an overrule (`awaitsReReview`), the
    schedule names the gate client on the whole tree (design, "When
    `review` may run"). `OpenSession` gains `policy: ClientPolicy` and
-   `policySources`, and `standingGate` is computed with that policy.
+   `policySources: Option<PolicySourceMap>`, and `standingGate` is
+   computed with that policy.
 7. **`--client` on `implement` and `correct`.** The scheduled client is
    the policy's `implementer` or `corrector`. `--client codex` is
    refused with `NoEditingProfile { client }` before anything is staged,
@@ -160,23 +167,89 @@ Codex window pacing; the accepted set (shared session record, slice E).
     step and returns as rulings. In the handoff, mark each new test as
     new behavior or regression guard. Write prose to `AGENTS.md`'s
     writing rules and pass `bun run prose`.
+12. **Verification** (F1, coordinator's call). After implement the
+    coordinator runs the full suite outside the sandbox, and also runs
+    the new-behavior tests against the base revision (adc8a68's
+    source with the new test files) to confirm each fails there,
+    reporting both as rulings; guards may pass on the base. The C8
+    fixture is a log written in the test from slice 1's encoded event
+    shapes (`test/fixtures/events/encoded-events.json` holds them),
+    not a file from outside the worktree. The coordinator reviews the
+    prose after the session (F2): the humanizer skill is not vendored.
+13. **Order of the pieces** (F3). The standing gate comes first: from the
+    recorded policy's `review.gate`, each attempt's recorded client
+    (`Intended.client`) and scope (`ReviewScoped`), and the current
+    line, as `standingGateOf` does today. `nextReview` uses it; close's
+    gate reads the same `standingGate`. The launch's scheduled and
+    chosen client are resolved from the fold `runAttempt` takes under
+    the project lock (`src/program/attempt.ts:118`), the same fold
+    admission uses: `reviewPlan` (`src/program/review.ts:110`) no longer
+    fixes its provider before the lock, and nothing reads the policy
+    from a second, unlocked fold.
+14. **Status and next** (F5; replaces ruling 8's display; the owner
+    approved the output on 2026-12-07). The schedule and the verdict
+    stay separate. `status`: `report.state.session.policy`,
+    `policySources` (absent for a session with no `PolicyRecorded`,
+    whose `policy` is `legacyPolicy` with Claude editing roles), and
+    `nextReview` (the `ReviewDue` or `NoReviewOwed` of ruling 5, whatever
+    the state: before implement it names the first review). `next`: a
+    `review` line, in text `review (<client>, <scope>): <verdict>` and
+    in JSON the existing `command` and `verdict` plus `scheduled: {
+    client, scope }`, additive; with `NoReviewOwed` the line is the
+    optional re-review's, scheduled as the gate client on the whole tree,
+    when `awaitsReReview` holds, and is otherwise judged as today. The
+    "gate owed" line shows whenever `nextReview` owes the gate, including
+    while the review line's verdict is refused (an unusable gate attempt
+    awaiting `back-up`), and the verdict says why.
+15. **The format at open** (F6). A `session open` now raises a log below
+    5 to 5 in its open batch (`PolicyRecorded`); a review in a session
+    opened before this release still raises one to 5 through
+    `ReviewScoped` (the carried sentence). The CHANGELOG's upgrade note
+    says the default applies to sessions opened after the upgrade. Step
+    4 also covers the plan's roadmap line, which the coordinator adds
+    (the roadmap is outside this task's files).
+16. **The re-review after a partial overrule** (F4; owner, 2026-12-07).
+    It keeps today's rule in this slice: its snapshot must equal the
+    reviewed tree, so a logged `tl change` after the review refuses it
+    with `TreeChanged`, as before. Slice E's accepted set changes it.
+    Design rule 5's "since-last diff holds only logged changes" applies
+    from slice E; in this slice that diff is empty. `next` judges the
+    re-review by that rule.
+17. **Legacy provenance and the JSON** (F11; owner, 2026-12-07): ruling
+    14's display is the owner's choice: `policySources` absent for a
+    legacy session; `next --json` gains `scheduled` and loses nothing.
+18. **Configuration errors** (F8). `ConfigUndecodable`'s reason names
+    the conflict or the path: "clients: reviewer and review are
+    exclusive", "clients.review: unknown key <k>", "clients: unknown key
+    <k>", and ruling 3's sentence for `clients.implementer` or
+    `clients.corrector`. A required `clients` field of the decoded
+    configuration is the resolved policy with its sources; the full
+    configuration equality test and the harness settings
+    (`test/program/session-harness-git.ts:88`) gain it.
+19. **Flags as values** (F8). A flag of `session open`, `implement` or
+    `correct` whose value is missing or is another flag (`--reviewer
+    --task x`) is a usage error naming the flag that lacks its value,
+    with the other required flags given.
 
 ### Tests (each fact with a counterexample it must not pass)
 
 | Fact | Counterexample |
 |---|---|
-| `nextReview`, generated: over generated policies and current lines (reviews by both clients and scopes, all outcomes including asked-for-changes with no findings, overrules, corrections, logged changes, back-ups, retries), it equals a reference written in the test from ruling 5's rules at every event prefix. Coverage requires each rule; rule 2 after a review that passed with every finding overruled (design F3); rule 3 with the standing gate earlier than *last*; rule 4 after a since-last review by the gate client. | Reading *last* only; rule 2 folded into rule 4; a fixed policy. |
-| The plain map is today's: under `plainMap(codex)` and `legacyPolicy`, every `ReviewDue` is Codex whole and rules 2, 4 and 5 agree. | A plain map with a since-last scope. |
-| The default schedule end to end through Program, flagless: implement, review (Codex whole, asks changes), correct, review (Claude since-last, no `ClientChosen`, passes), review (Codex whole, the gate), close finished; the close before the gate refuses `GateReviewOwed { gate: codex }`. | A Claude since-last review counted as the gate. |
-| Rule 2 (design F3): Codex asks changes, every finding overruled, correct; the next flagless review is Claude since-last, not the gate. | Scheduling the gate on an unverified correction. |
-| C8: a log written by dogfood-23's build (a session with `ReviewScoped`, a `ClientChosen` and no `PolicyRecorded`) folds to `legacyPolicy` with Claude editing roles; its flagless review is Codex whole; its gate is a passing Codex whole review. | A missing policy read as the default. |
-| `PolicyRecorded`: round-trips; `formatNeeded` 5; in the open batch right after `SessionOpened`; `sources` per field for: no `clients` key (all `default`), the plain form, the review form with one key, a flag over the configuration. | A source recorded for the form, not the field. |
-| Configuration: both forms decode; `reviewer` with `review`, an unknown key, `"implementer": "codex"` each refused with the exact reason; an absent key keeps the default. | A silent default for a refused value. |
-| `session open`'s flags: precedence per field; `--reviewer claude --between-scope since-last` records first, between and gate Claude and scope since-last, all `flag`; `--reviewer` with `--gate-reviewer` exits 2; `--implementer codex` exits 2 with ruling 3's reason; a flag value that is another flag (`--reviewer --task`) exits 2; stdout empty on each. | A flag swallowing the next flag. |
-| `--client` on the editing roles: `implement --client codex` and `correct --client codex` refuse `NoEditingProfile`, append nothing, take no grant and keep an armed waiver; `--client claude --reason x` refuses `NoDeparture`; `--client claude` runs. | A Codex editing launch. |
+| `nextReview`, generated: over generated policies, including ones whose `between` and `gate` differ, and current lines (reviews by both clients and scopes, all outcomes including asked-for-changes with no findings, overrules, corrections, logged changes, back-ups, retries), it equals a reference written in the test from ruling 5's rules over the model's own ancestry and outcomes (not production's gate or last-review helpers) at every event prefix. Coverage requires each rule, witnessed by a prefix where the answer depends on it: rule 2 after a review that passed with every finding overruled (design F3); rule 3 with the standing gate earlier than *last*; rule 4 after a since-last review by the gate client; a partial overrule; a review with no findings block; an unusable gate before and after its back-up; a backed-up passing gate. | Reading *last* only; rule 2 folded into rule 4; a fixed policy. |
+| The plain map is today's: under `plainMap(codex)`, `plainMap(claude)` and `legacyPolicy`, every `ReviewDue` names that client on the whole tree, and rule 4, reached by a passing departure with no standing gate, names the same. | A plain map with a since-last scope; a Codex-only expansion. |
+| A nondefault recorded policy drives every path (F7): open with `--first-reviewer codex --gate-reviewer claude`, then change the configuration to `reviewer: codex`; `status` shows the opened policy and its `flag` sources; after a passing Codex review, `next` names `review (claude, whole)`, a flagless review launches Claude whole, and `close --finished` before it refuses `GateReviewOwed { gate: claude }`. Under a policy with since-last between, the optional re-review after an all-overruled gate is scheduled as the gate client, whole. | A fixed default; the live configuration; the legacy gate. |
+| The default schedule end to end through Program, flagless (no `--client`, `--scope` or `--reason`; `--waive` and `--attest` as usual): implement, review (Codex whole, asks changes), correct, review (Claude since-last: `Intended.client` Claude, `ReviewScoped.sinceTree` the first review's tree, the brief naming that tree, no `ClientChosen`; passes), review (Codex whole, the gate), close finished; the close before the gate refuses `GateReviewOwed { gate: codex }`. | A Claude since-last review counted as the gate. |
+| Rule 2 (design F3), through Program: Codex asks changes, every finding overruled, correct; the next flagless launch is Claude since-last, not the gate. | Scheduling the gate on an unverified correction. |
+| C8 (ruling 12's fixture): a log in slice 1's shapes (a session with `ReviewScoped`, a `ClientChosen` and no `PolicyRecorded`) folds to `legacyPolicy` with Claude editing roles and no `policySources`; its replayed `ClientChosen.scheduled` and recorded scopes are kept as written; after a correction its flagless review is Codex whole; its gate is a passing Codex whole review. | A missing policy read as the default; historical choices recomputed. |
+| `PolicyRecorded`: round-trips; `formatNeeded` 5; in the open batch right after `SessionOpened`; the resolved values and `sources` per field for: no `clients` key (all `default`), the plain form, the review form with one key, a configured value equal to its default (still `configuration`), a flag over the configuration; the real SQLite header reads 5 after an open of a log at 2. | A source recorded for the form, not the field; a header left below 5. |
+| Configuration (ruling 18): both forms decode; `reviewer` with `review`, an unknown key in `clients` and in `clients.review`, and `codex` in each editing role are refused with the exact reasons; an absent key keeps the default. | A silent default for a refused value. |
+| `session open`'s flags (ruling 19): precedence per field; `--reviewer claude --between-scope since-last` records first, between and gate Claude and scope since-last, all `flag`; `--reviewer codex` alone over a configured since-last scope gives whole; `--reviewer` with each of the three reviewer flags exits 2; `--implementer codex` exits 2 with ruling 3's reason; `--reviewer --task x` with `--tranche` given exits 2 naming `--reviewer`; through `main`, stdout empty on each. | A flag swallowing the next flag. |
+| `--client` on the editing roles, through Program, for both: `--client codex` refuses `NoEditingProfile` before settle, snapshot, grant or launch, the log and the armed waiver unchanged; `--client claude --reason x` and `--reason x` alone refuse `NoDeparture`; `--client claude` runs and writes no `ClientChosen`; `--client gpt` exits 2. | A Codex editing launch. |
+| Departures inherit the schedule's other half: after a correction under the default, `review --client codex --reason x` records `chosen: codex since-last`; `review --scope whole --reason x` records `chosen: claude whole`. | A resolver resetting an omitted scope. |
+| `next` and quota (ruling 14): the scheduled Claude review with Claude's quota held is allowed with `--waive`; with a non-quota hold it is refused; with Codex's quota held it is allowed; JSON for gate-due, `NoReviewOwed` and the optional re-review, each against a literal; an unusable gate attempt shows the gate line and a refused review line. | Quota checks skipped. |
 | Departures against the recorded policy: under the default, after a correction, `review --client codex --scope whole --reason x` records `ClientChosen { scheduled: claude since-last, chosen: codex whole }`; `review --client codex` without a reason refuses `DepartureNeedsReason { scheduled: claude since-last }`; with the gate owed, a flagless review is Codex whole with no `ClientChosen`. | Departures judged against `legacyPolicy`. |
 | Status and next: `status` prints the policy, its sources and `nextReview` against literal JSON for a default session after a correction; `next` names `review (claude, since-last)` and judges it on Claude's pin and hold (Claude pinned wrong: refused; Codex held: allowed), and after the passing Claude review names the gate review on Codex. | `next` judging the scheduled review on Codex. |
-| The carried coverage fix (ruling 10): the restore flag fails on a model run whose only usable review a back-up superseded. | Searching all attempts. |
+| The carried coverage fix (ruling 10): the restore flag fails on a model run whose only usable review a back-up superseded, that review still unwithdrawn and its trees known and different; the existing positive fixture gains an explicit current-line position. | Searching all attempts. |
 | CLI: `session open --tranche t --task f --first-reviewer claude --between-scope whole` parses; `--between-scope partial`, `--gate-reviewer gpt`, a repeated flag, a missing value exit 2. `implement --client claude` and `correct --findings f --client claude` parse. | Accepting an unknown client. |
 
 ### Steps
@@ -199,8 +272,9 @@ Codex window pacing; the accepted set (shared session record, slice E).
    README (the flags, refusals and exit codes, `status`'s fields, `next`'s
    review line, ruling 10's format sentence), `README.md` and
    `docs/how-it-works.md` (ruling 9's section, ruling 10's opening), and
-   the CHANGELOG under "Unreleased". The coordinator runs `bun run
-   comments` and a doc sweep after the session.
+   the CHANGELOG under "Unreleased" (ruling 15). The coordinator runs
+   `bun run comments`, a doc sweep and the prose review after the
+   session, and adds the roadmap's plugin line.
 
 ### Rules
 
@@ -214,7 +288,19 @@ Codex window pacing; the accepted set (shared session record, slice E).
   `PolicyRecorded` keep their legacy expectations; tests that now open
   sessions under the default and expect a Codex flagless review after a
   correction change to Claude since-last or open with `--reviewer
-  codex`, each listed.
+  codex`, each listed. Also (F9, F10):
+  `test/program/session-open-task-batches.test.ts:20` keeps its log-at-2
+  case with a legacy seed and asserts a new open raises the log to 5;
+  `test/program/production-status-versions.test.ts:120` expects 5 after
+  an open; `test/program/next.test.ts:58`'s golden files
+  (`test/fixtures/next/*.txt`, such as `after-implement.txt`'s review
+  line) take ruling 14's review line; the usage assertions in
+  `test/facade/cli-follow.test.ts:179` gain the new options and keep the
+  `--follow` checks; `test/lint/fixture-expectations.ts:34`'s
+  independent list gains `PolicySources`' three names and
+  `test/lint/fixtures.test.ts:119`'s count goes from 50 to 53;
+  `test/format/tarlatan-config.test.ts:31` and
+  `test/program/session-harness-git.ts:88` gain the decoded `clients`.
 - TSDoc on every export; Effect modules in new code; no casts,
   lint-disable comments or non-null assertions; no changes to lint
   configuration other than ruling 2's registration, check scripts,

@@ -3715,3 +3715,17 @@ About $72 of Claude (API-equivalent) and eight Codex runs (a task
 review, six reviews, one stopped by the usage limit). With slice 1's
 schedule, reviews 2 to 5 would have been Claude's: about three Codex
 runs.
+
+## Dogfood-24: the task and its task review (2026-12-07)
+
+The coordinator drafted the task (client selection's slice 2, adc8a68)
+and moved the supervisor worktree to it after checking that its
+uncommitted contents equaled dogfood-23's commit 47f7485. `tl task
+review` (run `task-review.mxd8k6sh-1ksn2o`;
+`2026-12-07-dogfood-24-task-review.md`) found eleven findings, seven
+major. The owner ruled F4 (a re-review after a partial overrule keeps
+today's reviewed-tree rule until slice E) and F11 (a legacy session's
+`policySources` is absent; `next --json` gains `scheduled` and loses
+nothing; the gate line shows while a gate review is owed, whatever the
+review line's verdict). The coordinator answered the rest in the task
+(rulings 12 to 19 and the added rows).
