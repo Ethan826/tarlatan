@@ -145,6 +145,9 @@ export {
   ReviewScoped,
 } from "./client-events.ts"
 
+/** The paths an editing attempt deleted (Codex editing, D3). */
+export { PathsDeleted } from "./editing-events.ts"
+
 /**
  * A position in a project log: the number of events written so far. An
  * empty log is at 0; the first event is written at 1.

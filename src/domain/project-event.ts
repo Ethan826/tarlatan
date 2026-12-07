@@ -55,6 +55,7 @@ import {
   PolicyRecorded,
   ReviewScoped,
 } from "./client-events.ts"
+import { PathsDeleted } from "./editing-events.ts"
 import { LauncherRecorded } from "./launcher.ts"
 import { StepCostRecorded } from "./step-cost.ts"
 import { CommitRecorded, Finished, Intended, Launched } from "./step-events.ts"
@@ -189,8 +190,11 @@ const clientSelectionEvents = [
   PolicyRecorded,
 ] as const
 
+/** Codex editing's event (v0.3.0): the paths an editing attempt deleted. */
+const codexEditingEvents = [PathsDeleted] as const
+
 /**
- * Any project log event: the members of the seven groups above, in the
+ * Any project log event: the members of the eight groups above, in the
  * order the log's format grew.
  */
 export const ProjectEvent = Schema.Union([
@@ -201,6 +205,7 @@ export const ProjectEvent = Schema.Union([
   ...coordinatorEvents,
   ...sessionRecordEvents,
   ...clientSelectionEvents,
+  ...codexEditingEvents,
 ])
 /** Any project log event; see {@link ProjectEvent}. */
 export type ProjectEvent = typeof ProjectEvent.Type

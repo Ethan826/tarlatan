@@ -1,5 +1,7 @@
 // Batch F: the events that close an attempt, built from what the run
 // published; pure, so it stands apart from the steps that run the client.
+import { Option } from "effect"
+import type { PathsDeleted } from "../domain/editing-events.ts"
 import { Finished } from "../domain/events.ts"
 import type { OpId } from "../domain/ids.ts"
 import { type ProjectEvent } from "../domain/project-event.ts"
@@ -35,12 +37,15 @@ export interface Closed {
   readonly decoded: DecodedAttempt
   readonly endedAt: number
   readonly cost: StepCostRecorded
+  /** The attempt's deletions, when the check found any (D3). */
+  readonly deleted: Option.Option<PathsDeleted>
   readonly tail: ReadonlyArray<ProjectEvent>
 }
 
 /**
  * Batch F: `Finished` with its `ReportRecorded`, the step's
- * `StepCostRecorded` (dogfood-20 owner ruling 4), the plan's extras, then
+ * `StepCostRecorded` (dogfood-20 owner ruling 4), an editing attempt's
+ * `PathsDeleted` (Codex editing, D3), the plan's extras, then
  * the events of the step after the exit and the end tree's `SnapshotKept`.
  */
 export const batchF = <E>(
@@ -69,5 +74,12 @@ export const batchF = <E>(
     outcome: closed.outcome,
     decoded: closed.decoded,
   })
-  return [finished, report, closed.cost, ...extras, ...closed.tail]
+  return [
+    finished,
+    report,
+    closed.cost,
+    ...Option.toArray(closed.deleted),
+    ...extras,
+    ...closed.tail,
+  ]
 }

@@ -49,9 +49,9 @@ export {
  * `GateWaived` (dogfood-23 owner ruling 3) and `PolicyRecorded`
  * (dogfood-24 owner ruling 2), for a `ReviewChecked` with `changes`
  * (dogfood-25 owner ruling 2), one without staying 1, for the five check
- * events (dogfood-26 ruling 2), and for a `Finished` whose outcome is
- * `ProtectedPathChanged` (Codex editing, D2), any other staying 1; 1 for
- * every other event.
+ * events (dogfood-26 ruling 2), for a `Finished` whose outcome is
+ * `ProtectedPathChanged` (Codex editing, D2), any other staying 1, and
+ * for `PathsDeleted` (D3); 1 for every other event.
  * The match names every event tag, so a new event fails to compile until it
  * is classified here; a new value of a closed vocabulary inside an older
  * event needs its own case, as the close kind has.
@@ -167,6 +167,7 @@ const formatFiveEvents = {
   ReviewScoped: formatFive,
   GateWaived: formatFive,
   PolicyRecorded: formatFive,
+  PathsDeleted: formatFive,
 }
 
 /**

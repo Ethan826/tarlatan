@@ -2,6 +2,7 @@
 // recorded inputs and the snapshot; apart from the plan because it is the
 // one step that reads the brief's inputs. Batch I's events around the
 // intent are review-intent.ts's.
+import { deletedPathsOf } from "../features/protected-paths.ts"
 import { Effect, Option } from "effect"
 import { HandoffApproved, SnapshotTaken } from "../domain/events.ts"
 import type { ProjectEvent } from "../domain/project-event.ts"
@@ -64,6 +65,7 @@ export const prepared = (
     const brief = yield* briefOf(context, session, tree, edit.intent.opId, {
       since,
       searchWithRg: launch.searchWithRg,
+      deletedPaths: deletedPathsOf(input.events, edit.intent.opId),
       logged: {
         ...logged,
         ...reviewChangesHeldOf(
@@ -103,6 +105,8 @@ const preparedOf = (
 interface BriefOptions {
   readonly since: Option.Option<SinceLast>
   readonly searchWithRg: boolean
+  /** The paths the reviewed edit deleted (Codex editing, D3). */
+  readonly deletedPaths: ReadonlyArray<string>
   readonly logged: ReviewChanges
 }
 
@@ -156,6 +160,7 @@ const briefOf = (
         onSome: (sinceLast) => ({ sinceLast }),
       }),
       searchWithRg: options.searchWithRg,
+      deletedPaths: options.deletedPaths,
     }
     return yield* briefWithin(options.logged, (loggedChanges) =>
       reviewBrief({ ...recorded, loggedChanges }),

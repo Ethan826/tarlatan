@@ -1,5 +1,6 @@
 // The fields of a status report, built from one read of the log, the
 // worktree, the process listing and the ledger, grouped by what they show.
+import { sessionDeletions } from "../features/protected-paths.ts"
 import type { PinsMatch } from "./status-report.ts"
 import { Array as Arr, Effect, Option, Record, Result } from "effect"
 import { pinOf } from "../domain/client-pins.ts"
@@ -54,7 +55,11 @@ import {
   keptRefsOf,
   type openSessionLine,
 } from "./status-session-reads.ts"
-import { reviewProfileStatus, reviewRolloutStatuses } from "./status-review.ts"
+import {
+  editingProfileStatus,
+  reviewProfileStatus,
+  reviewRolloutStatuses,
+} from "./status-review.ts"
 import { stateWithRereadChecks } from "./status-check-state.ts"
 
 /** What one status read found, before any field of the report is built. */
@@ -188,6 +193,11 @@ export const recordFields = (
       ),
       costs: sessionCosts(openAttempts(fold.state), read.events),
       changes: yield* changeStatuses(digests, fold.state, read.events),
+      deletions: Option.match(openSessionOf(fold.state), {
+        onNone: () => [],
+        onSome: (session) =>
+          sessionDeletions(read.events, session.opened.sessionId),
+      }),
     }
   })
 
@@ -221,6 +231,7 @@ export const reviewFields = (
     const { read, fold } = reads
     return {
       reviewProfile: reviewProfileStatus(context.settings.pins),
+      editingProfile: editingProfileStatus(context.settings.pins),
       rollouts: yield* reviewRolloutStatuses(
         digests,
         openSessionOf(fold.state),

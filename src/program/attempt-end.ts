@@ -6,7 +6,9 @@
 // through the pinned runner (`pathChangesBetween`), and Features decides.
 // With no end tree kept there is nothing to judge: the next launch already
 // refuses a current tree never kept (`CurrentTreeUnknown`).
-import { Effect, Option } from "effect"
+import { Array as Arr, Effect, Option } from "effect"
+import type { PathChange } from "../domain/change-events.ts"
+import { PathsDeleted } from "../domain/editing-events.ts"
 import type { OpId, Revision } from "../domain/ids.ts"
 import { KeptAtEnd } from "../domain/kept-points.ts"
 import type { StepOutcome } from "../domain/outcomes.ts"
@@ -15,6 +17,7 @@ import type { SnapshotKept } from "../domain/retry-events.ts"
 import type { OpenSession } from "../domain/session-state.ts"
 import {
   checkedEditingOutcome,
+  deletedPaths,
   needsProtectedCheck,
   uncheckedOutcome,
 } from "../features/protected-paths.ts"
@@ -58,39 +61,77 @@ export const keptEnd = (
   )
 
 /**
+ * What the check leaves for batch F: the outcome, and the attempt's
+ * `PathsDeleted` when it read the changed paths and some were deleted
+ * (D3).
+ */
+export interface CheckedAttempt {
+  readonly outcome: StepOutcome
+  readonly deleted: Option.Option<PathsDeleted>
+}
+
+/**
  * The outcome batch F records for an attempt of `role`: the client's
  * verdict, or, for a clean implement or correct with an end tree kept,
- * `ProtectedPathChanged` when a changed path holds a protected name (D2).
- * A failed read of the changed paths warns and gives `Unclassified`, so an
- * attempt the check could not judge is never usable. Never fails.
+ * `ProtectedPathChanged` when a changed path holds a protected name (D2),
+ * with the paths it deleted (D3). A failed read of the changed paths warns
+ * and gives `Unclassified`, so an attempt the check could not judge is
+ * never usable. Never fails.
  */
 export const checkedOutcome = (
   context: SessionContext,
   role: Role,
   trees: AttemptTrees,
-): Effect.Effect<StepOutcome> =>
+): Effect.Effect<CheckedAttempt> =>
   needsProtectedCheck(role, trees.outcome)
     ? Option.match(trees.end, {
-        onNone: () => Effect.succeed(trees.outcome),
+        onNone: () => Effect.succeed(unjudged(trees.outcome)),
         onSome: (end) => judged(context, trees, end.tree),
       })
-    : Effect.succeed(trees.outcome)
+    : Effect.succeed(unjudged(trees.outcome))
+
+/** An outcome the check did not read paths for: no deletions. */
+const unjudged = (outcome: StepOutcome): CheckedAttempt => ({
+  outcome,
+  deleted: Option.none(),
+})
 
 /** Reads the paths from the start tree to `end` and judges them. */
 const judged = (
   context: SessionContext,
   trees: AttemptTrees,
   end: Revision,
-): Effect.Effect<StepOutcome> =>
+): Effect.Effect<CheckedAttempt> =>
   pathChangesBetween(
     context.capabilities.handoffGit(trees.session.opened.worktree),
     trees.start,
     end,
   ).pipe(
-    Effect.map((changes) => checkedEditingOutcome(trees.outcome, changes)),
+    Effect.map((changes): CheckedAttempt => ({
+      outcome: checkedEditingOutcome(trees.outcome, changes),
+      deleted: deletionsOf(trees, changes),
+    })),
     Effect.catchTag("ChangedPathsUnread", (unread) =>
-      uncheckedWith(context, trees.opId, unread),
+      Effect.map(uncheckedWith(context, trees.opId, unread), unjudged),
     ),
+  )
+
+/** The attempt's `PathsDeleted` for `changes`; none with no deletion. */
+const deletionsOf = (
+  trees: AttemptTrees,
+  changes: ReadonlyArray<PathChange>,
+): Option.Option<PathsDeleted> =>
+  Option.map(
+    Arr.match(deletedPaths(changes), {
+      onEmpty: () => Option.none(),
+      onNonEmpty: Option.some,
+    }),
+    (paths) =>
+      new PathsDeleted({
+        sessionId: trees.session.opened.sessionId,
+        opId: trees.opId,
+        paths,
+      }),
   )
 
 /** Warns that attempt `opId` was not judged, and gives `Unclassified`. */

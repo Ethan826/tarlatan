@@ -15,13 +15,14 @@
 // Implement and correct end with a "Denials" section and the review brief
 // has "If something is denied" just before "Your reply" (design ruling 7;
 // dogfood-18 owner ruling 6); both texts come from denials.ts.
-import { Array } from "effect"
+import { Array, Option } from "effect"
 import type { Revision } from "../domain/ids.ts"
 import { Roles, type Role } from "../domain/roles.ts"
 import type { Ruling } from "../domain/rulings.ts"
 import { reviewerDenialRule } from "./denials.ts"
 import type { Client } from "../domain/clients.ts"
 import { editorTexts } from "./editor-texts.ts"
+import { deletionsSection } from "./brief-deletions.ts"
 import type { ChangedPath } from "./name-status.ts"
 import { type TestBrief, testClaimsUnverified } from "./test-brief.ts"
 import { paragraphBreak, brief, section, fileText } from "./brief-layout.ts"
@@ -130,7 +131,9 @@ export const implementBrief = (input: {
  * `loggedChanges` since the last review, or since the open for a first
  * review, come after the paths (dogfood-25 owner ruling 5), each saying
  * whether `tree` or the reviewed edit's start holds it (finding F1 of
- * review mxdjoba3-z7tiuj); none, no section.
+ * review mxdjoba3-z7tiuj); none, no section. The `deletedPaths` of the
+ * reviewed edit follow the changed paths (Codex editing, D3); none or
+ * empty, no section.
  */
 export const reviewBrief = (input: {
   readonly task: string
@@ -144,6 +147,7 @@ export const reviewBrief = (input: {
   readonly sinceLast?: SinceLast
   readonly searchWithRg?: boolean
   readonly loggedChanges?: ReviewChanges
+  readonly deletedPaths?: ReadonlyArray<string>
 }): string =>
   brief([
     opening(Roles.Reviewer),
@@ -152,6 +156,9 @@ export const reviewBrief = (input: {
     section("Task", fileText(input.task)),
     `${rulingsSection(input.rulings)}${paragraphBreak}${rulingsSettle}`,
     section("Changed paths", changesText(input.changedPaths)),
+    ...deletionsSection(
+      Option.getOrElse(Option.fromNullishOr(input.deletedPaths), () => []),
+    ),
     ...sinceLastSections(input.sinceLast),
     ...reviewChangesSection(changesOf(input.loggedChanges)),
     section(

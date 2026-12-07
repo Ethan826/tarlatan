@@ -8,6 +8,10 @@
 // catches that afterwards. The changed paths come from `git diff-tree -r
 // -z --no-renames`, so a rename shows as its deleted source and its added
 // destination, and both are judged. Pure: Program reads the trees.
+import { PathsDeleted } from "../domain/editing-events.ts"
+import type { OpId } from "../domain/ids.ts"
+import type { ProjectEvent } from "../domain/project-event.ts"
+import type { SessionId } from "../domain/session.ts"
 import { Array as Arr, Option, Schema } from "effect"
 import { type PathChange, PathChangeStatuses } from "../domain/change-events.ts"
 import {
@@ -89,3 +93,32 @@ const pathOf = (change: PathChange): string => change.path
 /** Whether a change deleted its path. */
 const isDeletion = (change: PathChange): boolean =>
   change.status === PathChangeStatuses.Deleted
+
+/**
+ * The paths attempt `opId` deleted, as its `PathsDeleted` in `events`
+ * records them (D3); none when it recorded none. The next review's brief
+ * lists them.
+ */
+export const deletedPathsOf = (
+  events: ReadonlyArray<ProjectEvent>,
+  opId: OpId,
+): ReadonlyArray<string> =>
+  Option.match(
+    Arr.findLast(deletionsIn(events), (deleted) => deleted.opId === opId),
+    { onNone: () => [], onSome: (deleted) => deleted.paths },
+  )
+
+/**
+ * Every `PathsDeleted` of session `sessionId` in `events`, in log order
+ * (D3): what `status` shows.
+ */
+export const sessionDeletions = (
+  events: ReadonlyArray<ProjectEvent>,
+  sessionId: SessionId,
+): ReadonlyArray<PathsDeleted> =>
+  Arr.filter(deletionsIn(events), (deleted) => deleted.sessionId === sessionId)
+
+/** Every `PathsDeleted` in `events`, in log order. */
+const deletionsIn = (
+  events: ReadonlyArray<ProjectEvent>,
+): ReadonlyArray<PathsDeleted> => Arr.filter(events, Schema.is(PathsDeleted))

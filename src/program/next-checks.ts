@@ -1,12 +1,20 @@
 // The checks each command's own first check builds, as `next` judges
 // them from what `status` read; apart from `next` because only the
 // verdicts need them.
-import { Match, Option } from "effect"
+import { editingChoiceOf } from "../features/command-rules-gate.ts"
+import { codexEditorRefusals } from "../features/next-editor.ts"
+import type { CodexHomeJudged } from "./codex-home.ts"
+import { Match, Option, Result, Schema } from "effect"
 import { legacyPolicy } from "../domain/client-policy.ts"
 import { type Client, Clients } from "../domain/clients.ts"
 import type { ProjectEvent } from "../domain/project-event.ts"
 import { defaultRoleClients, Roles } from "../domain/roles.ts"
-import type { Review, SessionCommand } from "../domain/session.ts"
+import {
+  Correct,
+  Implement,
+  type Review,
+  type SessionCommand,
+} from "../domain/session.ts"
 import type { SessionState } from "../domain/session-state.ts"
 import type { CommandChecks } from "../features/command-checks.ts"
 import {
@@ -17,7 +25,7 @@ import {
 import { keptTargetOf } from "./back-up.ts"
 import { presumedChecks } from "./command-start.ts"
 import { keptStartOf } from "./retry.ts"
-import type { StatusObserved } from "./status-report.ts"
+import type { StatusObserved, StatusReport } from "./status-report.ts"
 
 /**
  * What a verdict reads besides the state and the command: what `status` and the
@@ -113,3 +121,23 @@ const keptTargetFor = (
     Match.tag("BackUp", (backUp) => keptTargetOf(events, state, backUp.target)),
     Match.orElse(() => Option.none()),
   )
+
+/**
+ * The refusal tags of `command`'s own checks outside the rules (Codex
+ * editing design, "The pin"): for an `implement` or `correct` whose editor
+ * in `state` is Codex, the verified editing pin as `status` reported it
+ * and the Codex home and login as `codexHome` judged them; none for any
+ * other command or editor.
+ */
+export const editorRefusalsFor =
+  (state: SessionState, report: StatusReport, codexHome: CodexHomeJudged) =>
+  (command: SessionCommand): ReadonlyArray<string> =>
+    Schema.is(Implement)(command) || Schema.is(Correct)(command)
+      ? editingChoiceOf(command, state).chosen === Clients.Codex
+        ? codexEditorRefusals({
+            pinVerified: report.editingProfile.matches,
+            homeUsable: Result.isSuccess(codexHome.home),
+            loginPresent: codexHome.loginPresent,
+          })
+        : []
+      : []

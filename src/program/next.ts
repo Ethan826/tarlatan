@@ -13,6 +13,12 @@
 // decides a verdict (dogfood-22 owner ruling 6); every other check as
 // `status` read it. Features chooses the commands and
 // their arguments and decides the rest (features/next.ts).
+import { withEditorRefusals } from "../features/next-editor.ts"
+import {
+  type CodexHomeJudged,
+  codexHomePaths,
+  judgedCodexHome,
+} from "./codex-home.ts"
 import { Cache, Effect, Option } from "effect"
 import { type LastAttempt, NextSummary } from "../domain/next.ts"
 import type { OpenSession, SessionState } from "../domain/session-state.ts"
@@ -26,7 +32,7 @@ import {
 } from "../features/next.ts"
 import { openSessionOf } from "../features/session-phases.ts"
 import { briefsIntact } from "./brief-files.ts"
-import { checksFor, type Observed } from "./next-checks.ts"
+import { checksFor, editorRefusalsFor, type Observed } from "./next-checks.ts"
 import { reportOf, reportsIntact } from "./handoff-facts.ts"
 import { findingsDraftPath } from "./review-findings.ts"
 import { digestsOf, type RecordedDigests } from "./recorded-files.ts"
@@ -58,6 +64,8 @@ interface NextReads {
   readonly reportsIntact: boolean
   readonly session: ReturnType<typeof openSessionOf>
   readonly last: ReturnType<typeof lastAttemptOnLine>
+  /** The Codex home as `status` judges it, for a Codex editor's line. */
+  readonly codexHome: CodexHomeJudged
 }
 
 /**
@@ -78,6 +86,7 @@ export const next = (context: NextContext) =>
     const intact = yield* intactReads(digests, state)
     const session = openSessionOf(state)
     const last = Option.flatMap(observed.line, lastAttemptOnLine)
+    const codexHome = yield* judgedCodexHome(codexHomePaths(context.stateDir))
     const present = yield* presentFiles(context, session, last)
     return summaryOf(context, present, {
       observed,
@@ -85,6 +94,7 @@ export const next = (context: NextContext) =>
       reportsIntact: intact,
       session,
       last,
+      codexHome,
     })
   })
 
@@ -123,18 +133,21 @@ const summaryOf = (
     awaitedReview: reads.observed.awaitedReview,
     ...present,
     gateOwed: gateOwedBy(reads.state),
-    lines: judgedLines(
-      nextCandidates(
+    lines: withEditorRefusals(
+      judgedLines(
+        nextCandidates(
+          reads.state,
+          Option.map(reads.observed.awaitedReview, (review) => review.opId),
+        ),
         reads.state,
-        Option.map(reads.observed.awaitedReview, (review) => review.opId),
+        (command) =>
+          checksFor(command, {
+            status: reads.observed,
+            state: reads.state,
+            reportsIntact: reads.reportsIntact,
+          } satisfies Observed),
       ),
-      reads.state,
-      (command) =>
-        checksFor(command, {
-          status: reads.observed,
-          state: reads.state,
-          reportsIntact: reads.reportsIntact,
-        } satisfies Observed),
+      editorRefusalsFor(reads.state, reads.observed.report, reads.codexHome),
     ),
   })
 

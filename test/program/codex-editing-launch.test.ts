@@ -10,6 +10,7 @@
 // other than the verified editing version refuses before anything is
 // staged. Counterexamples: Claude's argv under a Codex policy; a profile
 // written before admission; a temporary directory left behind.
+import { WritablePathsNeedClaude } from "../../src/domain/codex-editing-profile.ts"
 import {
   codexEdit,
   codexOnlyClients,
@@ -31,6 +32,7 @@ import { CodexPinUnverified } from "../../src/domain/profiles.ts"
 import { ReviewRolloutRecorded } from "../../src/domain/session-review-events.ts"
 import { codexDenialsRule } from "../../src/format/denials.ts"
 import { implement } from "../../src/program/implement.ts"
+import { status } from "../../src/program/status.ts"
 import { codexHomePaths } from "../../src/program/codex-home.ts"
 import { eventsWhere } from "./handoff-steps.ts"
 import { withHarness } from "./session-harness.ts"
@@ -75,6 +77,10 @@ const launchesCodex = (harness: Harness) =>
     expect(Arr.map(rollouts, (rollout) => rollout.opId)).toEqual(
       Arr.map(intents, (intent) => intent.opId),
     )
+    const shownRollouts = (yield* status(harness.status)).rollouts
+    expect(Arr.map(shownRollouts, (shown) => shown.opId)).toEqual(
+      Arr.map(intents, (intent) => intent.opId),
+    )
     const finished = yield* eventsWhere(harness, Schema.is(Finished))
     expect(Arr.map(finished, (event) => event.outcome)).toEqual([new Success()])
   })
@@ -99,7 +105,44 @@ const refusesUnverifiedPin = (harness: Harness) =>
     expect(existsSync(codexHomePaths(harness.dir).config)).toBe(false)
   })
 
+const refusesWritablePaths = (harness: Harness) =>
+  Effect.gen(function* () {
+    yield* opened(harness)
+    const context = withScratch(harness)
+    const cached = {
+      ...context,
+      settings: {
+        ...context.settings,
+        testCommands: [
+          {
+            name: "unit",
+            command: ["bun", "test"] as const,
+            files: ["test/**/*.test.ts"],
+            env: {},
+            timeLimitSeconds: 300,
+            maxFiles: 4,
+            writablePaths: ["/home/owner/.cache/x"],
+          },
+        ],
+      },
+    }
+    const failure = yield* Effect.flip(implement(cached, { waive: true }))
+    expect(failure).toEqual(
+      new WritablePathsNeedClaude({ paths: ["/home/owner/.cache/x"] }),
+    )
+    expect(harness.client.launches).toEqual([])
+  })
+
 describe("a Codex implement", () => {
+  it.effect(
+    "refuses test commands with writablePaths (D5)",
+    () =>
+      withHarness(
+        { repository: true, clients: codexOnlyClients },
+        refusesWritablePaths,
+      ),
+    repositoryHarnessMillis,
+  )
   it.effect(
     "launches Codex with its profile, home and temporary directory",
     () =>

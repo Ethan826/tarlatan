@@ -6,6 +6,7 @@
 // beside its outcome instead of the rollout. Status reads, for each
 // review of the open session, which of the two events batch F recorded,
 // or that it recorded neither.
+import { Clients } from "../domain/clients.ts"
 import { Array as Arr, Option, Result, Schema, String } from "effect"
 import {
   ReviewRolloutMissing,
@@ -99,7 +100,7 @@ export const reviewRollouts = (
       (event) => event.opId === attempt.intent.opId,
     ),
   })
-  return Arr.map(Arr.filter(session.attempts, isReview), rolloutFor)
+  return Arr.map(Arr.filter(session.attempts, recordsRollout), rolloutFor)
 }
 
 /** The one id among distinct ids, or why there is not exactly one. */
@@ -137,6 +138,12 @@ const isRolloutOfSession =
       Schema.is(ReviewRolloutMissing)(event)) &&
     event.sessionId === sessionId
 
-/** Whether an attempt is a review. */
-const isReview = (attempt: SessionAttempt): boolean =>
-  attempt.intent.step.role === Roles.Reviewer
+/**
+ * Whether an attempt records a rollout: every review, which records one or
+ * the reason it did not since dogfood-9 (a Claude review shows as not
+ * recorded), and a Codex implement or correct, which records one as a
+ * review does (Codex editing design, "Stream, handoff, cost and outcome").
+ */
+const recordsRollout = (attempt: SessionAttempt): boolean =>
+  attempt.intent.step.role === Roles.Reviewer ||
+  attempt.intent.client === Clients.Codex

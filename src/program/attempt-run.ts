@@ -193,13 +193,15 @@ const finishAttempt = <E>(
     })
     const decoded = plan.decode(closing.lines, closing.published.handoffText)
     const verdict = classifyAttempt(plan.role, closing.exit, decoded)
-    const outcome = yield* judged(context, plan.role, state, endKept, verdict)
+    const checked = yield* judged(context, plan.role, state, endKept, verdict)
+    const { outcome } = checked
     const cost = yield* stepCost(context, state.intent, closing.files)
     const events = batchF(plan, closedAttempt(state, closing), {
       outcome,
       decoded,
       endedAt,
       cost,
+      deleted: checked.deleted,
       tail: [...afterExit, ...Option.toArray(endKept)],
     })
     yield* context.capabilities.log.append(closing.position, events)

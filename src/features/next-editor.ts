@@ -1,0 +1,76 @@
+// `next`'s judgment of a Codex editing step by the editor's own checks
+// (Codex editing design, "The pin"): the rules judge the client's pin and
+// holds; a Codex editor also needs the verified editing version and a
+// usable Codex home with its login, which `implement` and `correct` check
+// outside the rules. Program names the failed checks by their refusal
+// tags, and a line with any is refused with them after the rules' own.
+import { Array as Arr, Schema } from "effect"
+import {
+  JudgedCommand,
+  type NextLine,
+  NextRefused,
+  type NextVerdict,
+} from "../domain/next.ts"
+import type { SessionCommand } from "../domain/session.ts"
+
+/**
+ * `lines` with each judged command's verdict joined to the tags
+ * `refusalsOf` gives for its command; a line with none, or with no
+ * judged command, stays as it is.
+ */
+export const withEditorRefusals = (
+  lines: ReadonlyArray<NextLine>,
+  refusalsOf: (command: SessionCommand) => ReadonlyArray<string>,
+): ReadonlyArray<NextLine> =>
+  Arr.map(lines, (line) =>
+    Schema.is(JudgedCommand)(line)
+      ? new JudgedCommand({
+          ...line,
+          verdict: withRefusals(line.verdict, refusalsOf(line.command)),
+        })
+      : line,
+  )
+
+/**
+ * `verdict` refused with `extra` after any refusals it has; `verdict`
+ * itself when `extra` is empty.
+ */
+export const withRefusals = (
+  verdict: NextVerdict,
+  extra: ReadonlyArray<string>,
+): NextVerdict =>
+  Arr.match(extra, {
+    onEmpty: () => verdict,
+    onNonEmpty: (tags) =>
+      new NextRefused({
+        refusals: Schema.is(NextRefused)(verdict)
+          ? Arr.appendAll(verdict.refusals, tags)
+          : tags,
+      }),
+  })
+
+/** What `next` read of a Codex editor's own checks. */
+export interface CodexEditorReading {
+  /** Whether the configured Codex pin is the verified editing version. */
+  readonly pinVerified: boolean
+  /** Whether the Codex home passed its judgment. */
+  readonly homeUsable: boolean
+  /** Whether the login file is there. */
+  readonly loginPresent: boolean
+}
+
+/**
+ * The refusal tags of a Codex editing step from `reading`, in the order
+ * the command meets them: `CodexPinUnverified` (before the rules), then
+ * `CodexHomeRefused`, else `CodexLoginMissing` (its preparation).
+ */
+export const codexEditorRefusals = (
+  reading: CodexEditorReading,
+): ReadonlyArray<string> => [
+  ...(reading.pinVerified ? [] : ["CodexPinUnverified"]),
+  ...(reading.homeUsable
+    ? reading.loginPresent
+      ? []
+      : ["CodexLoginMissing"]
+    : ["CodexHomeRefused"]),
+]

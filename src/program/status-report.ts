@@ -1,5 +1,6 @@
 // The status report's schema and what one status read observed; the report
 // stands apart because every renderer and `next` name its fields.
+import { PathsDeleted } from "../domain/editing-events.ts"
 import { Option, Schema } from "effect"
 import { Clients } from "../domain/clients.ts"
 import { TaskReviewChecked } from "../domain/events.ts"
@@ -147,6 +148,12 @@ const costFields = {
    * empty with no session open.
    */
   changes: Schema.Array(ChangeStatus),
+  /**
+   * The open session's `PathsDeleted`, in log order: each editing attempt
+   * that deleted paths, with them (Codex editing, D3); empty with no
+   * session open.
+   */
+  deletions: Schema.Array(PathsDeleted),
 }
 
 /** The report's fields about the review and the standing statements. */
@@ -157,6 +164,12 @@ const reviewFields = {
    * ruling 1).
    */
   reviewProfile: ReviewProfileStatus,
+  /**
+   * The configured Codex pin beside the version Codex's editing profile
+   * was verified on; a Codex `implement` or `correct` is refused when they
+   * differ (Codex editing design, "The pin").
+   */
+  editingProfile: ReviewProfileStatus,
   /**
    * Each review of the open session with its rollout: recorded (path and
    * digest, the copy checked), missing with the reason, or not recorded
