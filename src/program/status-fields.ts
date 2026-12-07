@@ -3,6 +3,8 @@
 import { Array as Arr, Effect, Option, Result } from "effect"
 import { Clients } from "../domain/clients.ts"
 import type { LedgerSnapshot } from "../domain/ledger.ts"
+import type { ProjectEvent } from "../domain/project-event.ts"
+import type { BackUpTarget } from "../domain/session-commands.ts"
 import type { AwaitedReview } from "../domain/next.ts"
 import type {
   SessionAttempt,
@@ -133,7 +135,7 @@ export const recordFields = (
   reads: StatusReads,
 ) =>
   Effect.gen(function* () {
-    const { read, fold } = reads
+    const { read, fold, openLine } = reads
     return {
       keptRefs: yield* keptRefsOf(context, read.events),
       noKeptEndTree: Option.match(openSessionOf(fold.state), {
@@ -141,11 +143,7 @@ export const recordFields = (
         onSome: (session) =>
           attemptsWithoutEndTree(session, keptSnapshotsIn(read.events)),
       }),
-      noKeptBackUpTree: Option.match(openSessionOf(fold.state), {
-        onNone: () => [],
-        onSome: (session) =>
-          targetsWithoutKeptTree(session, keptSnapshotsIn(read.events)),
-      }),
+      noKeptBackUpTree: noKeptBackUpTreeOf(openLine, read.events),
       reports: yield* Effect.forEach(reportsOf(fold.state), (report) =>
         integrityOf(digests, report),
       ),
@@ -155,6 +153,23 @@ export const recordFields = (
       costs: sessionCosts(openAttempts(fold.state), read.events),
       changes: yield* changeStatuses(digests, fold.state, read.events),
     }
+  })
+
+/**
+ * Status's `noKeptBackUpTree`: the open session's back-up targets whose
+ * tree a back-up would restore was not kept, by the lookup `back-up`
+ * itself asks (`targetsWithoutKeptTree`); none with no session open.
+ * Exported so C9's property checks it at every generated prefix (finding
+ * F4 of review mxdipt2p-ex8mkr).
+ */
+export const noKeptBackUpTreeOf = (
+  openLine: ReturnType<typeof openSessionLine>,
+  events: ReadonlyArray<ProjectEvent>,
+): ReadonlyArray<BackUpTarget> =>
+  Option.match(openLine, {
+    onNone: () => [],
+    onSome: ({ session, line }) =>
+      targetsWithoutKeptTree(session, line, keptSnapshotsIn(events)),
   })
 
 /**

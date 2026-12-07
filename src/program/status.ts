@@ -5,7 +5,7 @@
 // ruling of 2026-11-23), the open session's correction limit (v0.2.0),
 // its line with the corrections counted and the restore it is held by,
 // with the result's paths, messages or reason (dogfood-8b), the last
-// attempt when Claude's usage limit cut it off, with the `back-up` that
+// attempt when a client's usage limit cut it off, with the `back-up` that
 // goes on (dogfood-13), the back-up
 // targets in the state's `backUpTargets` and those whose restored tree was
 // not kept (dogfood-8c),

@@ -104,7 +104,8 @@ describe("the briefs with test commands (dogfood-11 ruling 10)", () => {
     "%s without test commands is the brief with them less the test paragraphs",
     (_name, without, withTests) => {
       expect(without).not.toContain("tl-test")
-      const denials = "\n\n## Denials\n"
+      // "Searching" follows "What to do" since dogfood-25, before Denials.
+      const denials = "\n\n## Searching\n"
       const before = without.slice(0, without.indexOf(denials))
       const after = without.slice(without.indexOf(denials))
       expect(without.indexOf(denials)).toBeGreaterThan(0)

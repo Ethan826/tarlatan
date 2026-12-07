@@ -130,6 +130,39 @@ export class ChangeRecorded extends Schema.TaggedClass<ChangeRecorded>()(
 ) {}
 
 /**
+ * A change logged since the review the session's reviewed tree comes from
+ * (shared session record design, sections 5 and 6; dogfood-25 owner
+ * rulings 6 and 7), as `status` and `close --finished` show it: its
+ * operation, who logged it, the note, the paths with their status and the
+ * patch's digest, in this order. The trees and the patch file stay in the
+ * `ChangeRecorded` its `opId` names.
+ */
+export const PostReviewChange = Schema.Struct({
+  opId: OpId,
+  by: ChangeAuthor,
+  note: ChangeNote,
+  paths: Schema.Array(PathChange),
+  patchDigest: Sha256,
+})
+/** A change logged since the review; see {@link PostReviewChange}. */
+export type PostReviewChange = typeof PostReviewChange.Type
+
+/**
+ * The trees of one change logged since the review: its operation, the
+ * tree it was logged from and the tree it was logged to, as its
+ * `ChangeRecorded` holds them. The session keeps them beside the shown
+ * changes so the rules compute the accepted set from the state alone
+ * (dogfood-25 owner ruling 1, coordinator ruling R1).
+ */
+export const ChangeTrees = Schema.Struct({
+  opId: OpId,
+  from: Revision,
+  to: Revision,
+})
+/** The trees of one change; see {@link ChangeTrees}. */
+export type ChangeTrees = typeof ChangeTrees.Type
+
+/**
  * Whether `text` is a note {@link ChangeNote} accepts: its code points
  * number 1 to {@link changeNoteMaxCodePoints}, one is not whitespace and
  * none breaks the line.

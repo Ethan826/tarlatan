@@ -84,10 +84,11 @@ describe("implementBrief", () => {
         checkCommands: twoCommands,
       })
       expect(Option.some(withCommands)).toEqual(
-        insertedBefore(without, "## Denials", [twoCommandsLine, ""]),
+        insertedBefore(without, "## Searching", [twoCommandsLine, ""]),
       )
       expect(withCommands).toContain(
-        `what the reviewer should check.\n\n${twoCommandsLine}\n\n## Denials\n`,
+        `what the reviewer should check.\n\n${twoCommandsLine}\n\n` +
+          "## Searching\n",
       )
     },
   )

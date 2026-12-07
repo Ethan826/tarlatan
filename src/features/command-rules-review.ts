@@ -1,13 +1,14 @@
 // The rules of the review, correction, ruling, overrule, rounds and close
 // commands: what a snapshot, a ruling or a finding must show.
-import { Match, Option, Schema } from "effect"
+import { Array as Arr, Match, Option, Schema } from "effect"
 import type { Revision } from "../domain/ids.ts"
 import {
   CloseKinds,
   type SessionClose,
   type StepEnded,
 } from "../domain/session.ts"
-import { Interrupted } from "../domain/session-state.ts"
+import { Interrupted, type OpenSession } from "../domain/session-state.ts"
+import { acceptedTreesOf } from "./accepted-set.ts"
 import {
   Refusal,
   SnapshotRefused,
@@ -34,32 +35,38 @@ import { inState, onCurrentTree } from "./command-rules-drift.ts"
 
 /**
  * The snapshot `review` needs: one that passes the raw checks after an
- * edit, and one on the reviewed tree when it reviews again after an
- * overrule, since nothing was edited in between. The gate review owed after
- * a passing review takes the rule of a review after an edit even when it
- * also follows an overrule (client selection design, F1; dogfood-23 owner
- * ruling 6): a logged change since the passing review must not strand it,
- * and `onCurrentTree` still refuses an edit that was not logged.
+ * edit, and one in the accepted set when it reviews again after an
+ * overrule (design section 5; dogfood-25 owner ruling 3), so a change
+ * logged since the review is reviewed rather than refused. The gate
+ * review owed after a passing review takes the rule of a review after an
+ * edit even when it also follows an overrule (client selection design,
+ * F1; dogfood-23 owner ruling 6), and `onCurrentTree` still refuses an
+ * edit that was not logged.
  */
 export const reviewSnapshot: Rule = (state, checks) =>
   awaitsReReview(state) && !gateOwed(state)
-    ? onReviewedTree(state, checks)
+    ? onAcceptedTree(state, checks)
     : snapshotPasses(state, checks)
 
 /**
- * The observed snapshot passed the raw checks and equals the tree the
- * review was given. With no session open the state rule alone refuses;
- * while the snapshot is awaited nothing is judged (dogfood-22 owner ruling
- * 6), since the command judges it again once taken.
+ * The observed snapshot passed the raw checks and its tree is in the
+ * session's accepted set, `acceptedTreesOf` (design section 5; dogfood-25
+ * owner ruling 1): the reviewed tree, or one that changes logged since the
+ * review reached from it; else `TreeChanged`, naming the reviewed tree.
+ * The set comes from the state, so `next` and every command judge alike
+ * (coordinator ruling R1). With no session open the state rule alone
+ * refuses; while the snapshot is awaited nothing is judged (dogfood-22
+ * owner ruling 6), since the command judges it again once taken. Drift is
+ * `onCurrentTree`'s.
  */
-export const onReviewedTree: Rule = (state, checks) =>
+export const onAcceptedTree: Rule = (state, checks) =>
   Option.match(
     Option.product(openSessionOf(state), observedSnapshot(checks.snapshot)),
     {
       onNone: () => [],
       onSome: ([session, snapshot]) =>
         snapshot.passedRawChecks
-          ? sameTree(session.reviewedTree, snapshot.tree)
+          ? acceptedTree(session, snapshot.tree)
           : [new SnapshotRefused()],
     },
   )
@@ -116,7 +123,7 @@ export const closeRules = (close: SessionClose): ReadonlyArray<Rule> =>
       closeGate(close),
       attest,
       headOnBase,
-      onReviewedTree,
+      onAcceptedTree,
       inState(awaitsClose, onCurrentTree),
     ]),
     Match.when(CloseKinds.Unconverged, () => [
@@ -126,14 +133,14 @@ export const closeRules = (close: SessionClose): ReadonlyArray<Rule> =>
     Match.exhaustive,
   )
 
-/** Refuses when `current` is not the reviewed tree. */
-const sameTree = (
-  reviewed: Option.Option<Revision>,
+/** Refuses when `current` is not in `session`'s accepted set. */
+const acceptedTree = (
+  session: OpenSession,
   current: Revision,
 ): ReadonlyArray<Refusal> =>
-  Option.contains(reviewed, current)
+  Arr.contains(acceptedTreesOf(session), current)
     ? []
-    : [new TreeChanged({ reviewed, current })]
+    : [new TreeChanged({ reviewed: session.reviewedTree, current })]
 
 /**
  * `close --unconverged`: refuses while the session's corrections are

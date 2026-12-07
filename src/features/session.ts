@@ -11,7 +11,11 @@ import { ReviewDue } from "../domain/next-review.ts"
 import { ReviewScopes } from "../domain/review-scope.ts"
 import { type SessionClosed, type SessionOpened } from "../domain/events.ts"
 import { type ProjectEvent } from "../domain/project-event.ts"
-import { SessionEnded, type SessionFold } from "../domain/session-state.ts"
+import {
+  type OpenSession,
+  SessionEnded,
+  type SessionFold,
+} from "../domain/session-state.ts"
 import { openLine, stepLine } from "./session-line.ts"
 import { armedWaiver } from "./waiver.ts"
 import { type Running, type OpenRunning, names } from "./session-running.ts"
@@ -19,6 +23,7 @@ import { restoreStep } from "./session-restore-steps.ts"
 import { recordStep } from "./session-record-steps.ts"
 import { attemptStep } from "./session-attempt-steps.ts"
 import { stateOf } from "./session-state-of.ts"
+import { changesStep } from "./session-changes.ts"
 import {
   currentTreeStep,
   FromOpen,
@@ -85,32 +90,38 @@ const step = (running: Running, event: ProjectEvent): Running =>
 /** A fresh open session; whatever came before is no longer current. */
 const openedBy = (opened: SessionOpened): Running => ({
   open: Option.some({
-    session: {
-      opened,
-      attempts: [],
-      reports: [],
-      corrections: 0,
-      reviewedTree: Option.none(),
-      currentTree: Option.none(),
-      rulings: [],
-      findings: [],
-      overrules: [],
-      roundsGranted: [],
-      heldRestore: Option.none(),
-      backUpTargets: [],
-      lastReview: Option.none(),
-      standingGate: Option.none(),
-      policy: legacySessionPolicy,
-      policySources: Option.none(),
-      nextReview: notYetFolded,
-    },
+    session: sessionOpenedBy(opened),
     rejected: Option.none(),
     line: openLine(opened),
     currentTree: new FromOpen(),
     keptTrees: noKeptTrees(),
     pendingChosen: Option.none(),
+    changes: [],
   }),
   ended: Option.none(),
+})
+
+/** The facts of a session just opened: nothing in it yet. */
+const sessionOpenedBy = (opened: SessionOpened): OpenSession => ({
+  opened,
+  attempts: [],
+  reports: [],
+  corrections: 0,
+  reviewedTree: Option.none(),
+  currentTree: Option.none(),
+  rulings: [],
+  findings: [],
+  overrules: [],
+  roundsGranted: [],
+  heldRestore: Option.none(),
+  backUpTargets: [],
+  lastReview: Option.none(),
+  standingGate: Option.none(),
+  policy: legacySessionPolicy,
+  policySources: Option.none(),
+  nextReview: notYetFolded,
+  postReviewChanges: [],
+  postReviewTrees: [],
 })
 
 /** Closes the open session when the close names it. */
@@ -131,14 +142,16 @@ const inOpen = (
 ): Running => ({ ...running, open: Option.map(running.open, change) })
 
 /**
- * One event's effect on the open session, on its line and on its current
- * tree, which reads the line and the hold as they were before the event.
+ * One event's effect on the open session, on its line, on its current
+ * tree, which reads the line and the hold as they were before the event,
+ * and on its logged changes, each counted against the line before it.
  */
 const openStep = (open: OpenRunning, event: ProjectEvent): OpenRunning => ({
   ...sessionStep(open, event),
   line: stepLine(open.line, event),
   currentTree: currentTreeStep(open, event),
   keptTrees: keptStep(open.session.opened.sessionId, open.keptTrees, event),
+  changes: changesStep(open.line, open.changes, event),
 })
 
 /**

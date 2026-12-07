@@ -5,6 +5,7 @@ import { Option } from "effect"
 import type { ClientChosen } from "../domain/client-events.ts"
 import type { OpId } from "../domain/ids.ts"
 import type { KeptTrees, TreeSource } from "./session-current-tree.ts"
+import type { CountedChange } from "./session-changes.ts"
 import { type OpenSession, SessionEnded } from "../domain/session-state.ts"
 import { type SessionLine } from "./session-line-model.ts"
 
@@ -22,7 +23,9 @@ export interface Running {
  * against (session-current-tree.ts; dogfood-22 owner ruling 4).
  * `pendingChosen` is a `ClientChosen` folded and not yet taken by its
  * attempt's `Intended`, which follows it in the same batch I (dogfood-23
- * owner ruling 17).
+ * owner ruling 17). `changes` are the session's logged changes, each with
+ * the count of attempts intended before it (session-changes.ts; dogfood-25
+ * owner ruling 1).
  */
 export interface OpenRunning {
   readonly session: OpenSession
@@ -31,6 +34,7 @@ export interface OpenRunning {
   readonly currentTree: TreeSource
   readonly keptTrees: KeptTrees
   readonly pendingChosen: Option.Option<ClientChosen>
+  readonly changes: ReadonlyArray<CountedChange>
 }
 
 /** Whether `open` is the session `sessionId` names. */

@@ -82,4 +82,17 @@ describe("the new flags' usage errors through main", () => {
       yield* usageError("gpt", "implement", "--client", "gpt")
     }),
   )
+
+  // Carried F2 of dogfood-24 (dogfood-25 owner ruling 8): the unknown
+  // gate client through `main`, naming both the flag and the value.
+  it.effect("refuses session open --gate-reviewer gpt naming both", () =>
+    Effect.map(
+      run(...open, "--task", "/t.md", "--gate-reviewer", "gpt"),
+      (result) => {
+        expect([result.status, result.out]).toEqual([2, []])
+        expect(result.err).toContain("--gate-reviewer")
+        expect(result.err).toContain("gpt")
+      },
+    ),
+  )
 })

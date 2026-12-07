@@ -3,7 +3,10 @@
 // paths, written out here so a change of wording fails; its findings
 // introduced as the correction's file or as the review's record; the empty
 // diff's sentence; the whole-tree paths kept; and the Claude reviewer's
-// search rule. A brief without either input is today's, byte for byte.
+// search rule. A brief without either input is today's, byte for byte. A
+// scoped brief asks the reviewer to report every ruling it gives that the
+// tree does not yet satisfy, including one that rules on no finding; a
+// whole brief does not (dogfood-25 owner ruling 9).
 import { describe, expect, it } from "@effect/vitest"
 import { Option } from "effect"
 import { Revision, RulingId } from "../../src/domain/ids.ts"
@@ -19,6 +22,21 @@ const ruling = {
   supersedes: Option.none(),
   supersededBy: Option.none(),
 }
+
+/** A coordinator's ruling that rules on no finding. */
+const unrelatedRuling = {
+  id: RulingId.make("R2"),
+  text: "R3 (coordinator): the CHANGELOG lists every new test file.",
+  supersedes: Option.none(),
+  supersededBy: Option.none(),
+}
+
+/** The instruction to report rulings the tree does not yet satisfy. */
+const rulingsInstruction =
+  "Also report, as a\n" +
+  "finding, every owner or coordinator ruling given in this brief that the\n" +
+  "tree does not yet satisfy, whether or not it rules on one of those\n" +
+  "findings."
 
 const since = {
   sinceTree,
@@ -41,9 +59,12 @@ const expectedSection =
   "- op-2:F1 (major, greeting.txt): The greeting lacks a name.\n\n" +
   "The owner's rulings on them:\n\n" +
   "R1: Finding F1 of review op-2 is overruled: optional.\n\n" +
-  "Check that each finding above is fixed or ruled on. Review the\n" +
-  "changed paths and what they touch; read other files only to follow a\n" +
-  "change. Report new findings in the same block as any other."
+  "Check that each finding above is fixed or ruled on. Also report, as a\n" +
+  "finding, every owner or coordinator ruling given in this brief that the\n" +
+  "tree does not yet satisfy, whether or not it rules on one of those\n" +
+  "findings. Review the changed paths and what they touch; read other files\n" +
+  "only to follow a change. Report new findings in the same block as any\n" +
+  "other."
 
 /** A whole-tree review's opening paragraph, which names the base. */
 const plainScope =
@@ -109,6 +130,24 @@ describe("the scoped brief's section", () => {
     const plain = reviewBrief(reviewInput)
     expect(plain).not.toContain("Since the last review")
     expect(plain).not.toContain("## Searching")
+  })
+
+  // Ruling 9 (finding F8 of review mxdgizrc-u04zr5): the instruction covers
+  // every ruling the brief gives, so the input holds a coordinator ruling
+  // that rules on no finding; a whole brief with the same ruling lacks it.
+  it("asks for unmet rulings, an unrelated one given; whole briefs not", () => {
+    const rulings = [unrelatedRuling]
+    const scoped = reviewBrief({
+      ...reviewInput,
+      rulings,
+      sinceLast: { ...since, rulings: [ruling, unrelatedRuling] },
+    })
+    expect(scoped).toContain(unrelatedRuling.text)
+    expect(scoped).toContain(rulingsInstruction)
+    const whole = reviewBrief({ ...reviewInput, rulings })
+    expect(whole).toContain(unrelatedRuling.text)
+    expect(whole).not.toContain(rulingsInstruction)
+    expect(whole).not.toContain("tree does not yet satisfy")
   })
 
   it("tells the Claude reviewer to search with rg", () => {

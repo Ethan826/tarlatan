@@ -1,5 +1,7 @@
-// `task review` outcomes: a usage-limit cutoff, a crash or a review with no
-// findings block is Unclassified, a clean review is Success with a draft, a
+// `task review` outcomes: a usage-limit cutoff is RateLimited (dogfood-25
+// owner ruling 15), a crash is Crashed and a review with no findings block
+// is Unclassified, each with no findings, a clean review is Success with a
+// draft, a
 // stream that started no thread records the rollout missing, and an
 // unreadable shared ledger does not stop the review.
 // Split from task-review.test.ts; its full header is in
@@ -9,7 +11,12 @@ import { Array as Arr, Effect, Option, Schema } from "effect"
 import { readFileSync } from "node:fs"
 import { RolloutMissing } from "../../src/domain/events.ts"
 import { LedgerBusy, type LedgerStore } from "../../src/domain/ledger.ts"
-import { Crashed, Success, Unclassified } from "../../src/domain/outcomes.ts"
+import {
+  Crashed,
+  RateLimited,
+  Success,
+  Unclassified,
+} from "../../src/domain/outcomes.ts"
 import type { SessionContext } from "../../src/program/session-context.ts"
 import { taskReview } from "../../src/program/task-review.ts"
 import { inspectPath } from "../../src/runtime/file-presence.ts"
@@ -59,9 +66,10 @@ const crashedRecordsNoFindings = (harness: Harness) =>
 /**
  * Codex cut off by its usage limit: an `error` event and a `turn.failed`
  * after the turn started, exit code 1, and a final message that still
- * holds a valid findings block. The classifier, reused unchanged, has no
- * Codex rate-limit outcome, so the cutoff is `Unclassified` (coordinator's
- * ruling R1 on F5).
+ * holds a valid findings block. The classifier is shared, so since
+ * dogfood-25 (owner rulings 11 and 15) the cutoff is `RateLimited` with no
+ * window; it was `Unclassified` before (coordinator's ruling R1 on F5).
+ * Either way it is unusable and records no findings and no draft.
  */
 const codexCutoff: ClientScript = {
   lines: [
@@ -80,7 +88,7 @@ const cutoffRecordsNoFindings = (harness: Harness) =>
   Effect.gen(function* () {
     yield* reviewedTask(harness, codexCutoff)
     const recorded = yield* lastRecord(harness)
-    expect(recorded.outcome).toEqual(new Unclassified())
+    expect(recorded.outcome).toEqual(new RateLimited({ windows: [] }))
     expect(recorded.findings).toEqual(Option.none())
     expect(hasDraft(harness)).toBe(false)
     expect(recorded.files.draft).toEqual(Option.none())
@@ -163,7 +171,7 @@ const noThreadRecordsMissing = (harness: Harness) =>
 
 describe("task review", () => {
   it.effect(
-    "records a Codex usage-limit cutoff as Unclassified, findings absent " +
+    "records a Codex usage-limit cutoff as RateLimited, findings absent " +
       "and no draft",
     () => withHarness({}, cutoffRecordsNoFindings),
   )

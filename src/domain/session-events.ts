@@ -5,7 +5,7 @@
 // the owner's rulings, overrules and granted rounds, the snapshots kept
 // by ref, and the requests and results of retry and back-up (v0.2.0).
 // Re-exported by events.ts, which holds the union.
-import { Schema } from "effect"
+import { Effect, Option, Schema } from "effect"
 import { GrantId, OpId, Revision, TrancheId } from "./ids.ts"
 import { Role } from "./roles.ts"
 import {
@@ -89,9 +89,15 @@ export class HandoffRejected extends Schema.TaggedClass<HandoffRejected>()(
 
 /**
  * The tree review `reviewOpId` was given, `reviewedTree`, compared with a
- * fresh snapshot, `currentTree`, at the next handoff. Written only when
- * they are equal; equality shows only that the covered contents match at
- * both ends.
+ * fresh snapshot, `currentTree`, at the next handoff. Equality shows only
+ * that the covered contents match at both ends; then the event has no
+ * `changes` and encodes as it always has. Since dogfood-25 (owner ruling
+ * 2) a snapshot in the accepted set but unlike the reviewed tree is
+ * recorded too, with `changes`: every change logged after that review's
+ * `Intended`, on any line, in log order, which is what was logged since
+ * the review, not a path through the accepted set. Absent by default when
+ * one is constructed. With it the event needs format 5, the one event of
+ * an earlier format whose format a field raises.
  */
 export class ReviewChecked extends Schema.TaggedClass<ReviewChecked>()(
   "ReviewChecked",
@@ -100,6 +106,9 @@ export class ReviewChecked extends Schema.TaggedClass<ReviewChecked>()(
     reviewOpId: OpId,
     reviewedTree: Revision,
     currentTree: Revision,
+    changes: Schema.OptionFromOptionalKey(Schema.Array(OpId)).pipe(
+      Schema.withConstructorDefault(Effect.succeed(Option.none())),
+    ),
   },
 ) {}
 

@@ -15,9 +15,9 @@
 //
 // A Claude run cut off by the usage limit is `RateLimited` with the
 // windows the last `rate_limit_event` before its result rejected; the
-// rule is in usage-limit-cutoff.ts (dogfood-13). Codex's report of a
-// limit is outside it: no evidence of it exists, so a Codex attempt keeps
-// the rules below. No evidence yet shows how either
+// rule is in usage-limit-cutoff.ts (dogfood-13). A Codex run whose
+// failure reports its usage limit, as Format reads it, is `RateLimited`
+// with no window (dogfood-25 owner ruling 11). No evidence yet shows how either
 // client reports a failed login or a denied permission, so `AuthFailed`
 // and `PermissionDenied` are never produced here; such an attempt is
 // `Unclassified`. Each of these is unusable (decision P11): the session
@@ -53,6 +53,7 @@ import {
   type ClaudeResultFields,
   isUsageLimitCutoff,
 } from "./usage-limit-cutoff.ts"
+import { roleVerdict } from "./role-verdict.ts"
 
 /**
  * How the leader process ended: its exit code, or the signal that ended
@@ -78,11 +79,13 @@ export class ClaudeDecoded extends Data.TaggedClass("ClaudeDecoded")<{
 /**
  * A Codex attempt's decoded `--json` output: whether any event reports a
  * completed turn, whether any reports a failure (`turn.failed` or
- * `error`), and why each malformed line is malformed.
+ * `error`), whether any such failure reports the usage limit, and why each
+ * malformed line is malformed.
  */
 export class CodexDecoded extends Data.TaggedClass("CodexDecoded")<{
   readonly turnCompleted: boolean
   readonly failureReported: boolean
+  readonly usageLimitReported: boolean
   readonly malformed: ReadonlyArray<string>
 }> {}
 
@@ -122,7 +125,8 @@ const clean: ClientVerdict = Option.none()
  * Otherwise a malformed stream line makes it `Unclassified`, and then
  * the client's events decide: a Claude result that reports the usage
  * limit is `RateLimited` with the rejected windows, whatever its subtype
- * and the exit code; Claude's `error_max_turns` result
+ * and the exit code, as is a Codex failure that reports it, with none;
+ * Claude's `error_max_turns` result
  * is `MaxTurns`; a run is clean only with exit code 0 and, for Claude, a
  * `success` result with `is_error` false, or for Codex, a completed turn
  * and no `turn.failed` or `error` event; anything else is `Unclassified`.
@@ -209,9 +213,15 @@ const claudeResultVerdict = (
     ? endedWith(new MaxTurns())
     : cleanIf(isClaudeSuccess(result) && exitedZero(exit))
 
-/** Codex: a completed turn, no failure event and exit 0, else unclassified. */
+/**
+ * Codex: a failure that reports the usage limit is `RateLimited` with no
+ * window, since the event names none (dogfood-25 owner ruling 11); then a
+ * completed turn, no failure event and exit 0; else unclassified.
+ */
 const codexVerdict = (codex: CodexDecoded, exit: AttemptExit): ClientVerdict =>
-  cleanIf(codex.turnCompleted && !codex.failureReported && exitedZero(exit))
+  codex.usageLimitReported
+    ? endedWith(new RateLimited({ windows: [] }))
+    : cleanIf(codex.turnCompleted && !codex.failureReported && exitedZero(exit))
 
 /** Clean when `ranCleanly`, otherwise `Unclassified`. */
 const cleanIf = (ranCleanly: boolean): ClientVerdict =>
@@ -223,27 +233,3 @@ const isClaudeSuccess = (result: ClaudeResultFields): boolean =>
 
 /** Whether the leader exited with code 0. */
 const exitedZero = (exit: AttemptExit): boolean => Option.contains(exit.code, 0)
-
-/** A clean run's outcome: the reviewer's findings decide; others succeed. */
-const roleVerdict = (
-  role: Role,
-  findings: Option.Option<DecodedFindings>,
-): StepOutcome =>
-  role === Roles.Reviewer ? reviewVerdict(findings) : new Success()
-
-/**
- * No findings is Success, some is ChangesRequested, none decoded is
- * Unclassified.
- */
-const reviewVerdict = (findings: Option.Option<DecodedFindings>): StepOutcome =>
-  Option.match(findings, {
-    onNone: () => new Unclassified(),
-    onSome: Result.match({
-      onFailure: () => new Unclassified(),
-      onSuccess: verdictOfFindings,
-    }),
-  })
-
-/** The verdict a decoded findings list gives. */
-const verdictOfFindings = (findings: Findings): StepOutcome =>
-  Arr.isReadonlyArrayEmpty(findings) ? new Success() : new ChangesRequested()

@@ -10,7 +10,7 @@
 // `thread.started`'s `thread_id`, which real raw output carries and the
 // rollout record needs (dogfood-9). Unknown extra fields are ignored;
 // other event types fail to decode.
-import { Array as Arr, Option, Result, Schema } from "effect"
+import { Array as Arr, Match, Option, Result, Schema, String } from "effect"
 import { ThreadId } from "../domain/ids.ts"
 import { streamEventWith, streamLineWith } from "./stream-line.ts"
 
@@ -123,6 +123,13 @@ const failureTypes: ReadonlyArray<string> = [
   CodexEventTypes.Error,
 ]
 
+/**
+ * The words of Codex's usage-limit message, as dogfood-23 review 6's
+ * stream holds them (`test/fixtures/clients/codex-usage-limit.jsonl`):
+ * "You've hit your usage limit." in both its `error` and its `turn.failed`.
+ */
+const usageLimitWords = "hit your usage limit"
+
 /** A JSON line whose `type` is `thread.started`, whatever else it holds. */
 const ThreadStartedTag = Schema.fromJsonString(
   Schema.Struct({ type: Schema.Literal(CodexEventTypes.ThreadStarted) }),
@@ -159,6 +166,17 @@ export const reportsFailure = (event: CodexEvent): boolean =>
   Arr.contains(failureTypes, event.type)
 
 /**
+ * Whether an event reports that the account hit its usage limit
+ * (dogfood-25 owner ruling 11): an `error` whose `message`, or a
+ * `turn.failed` whose `error.message`, holds the words "hit your usage
+ * limit".
+ * Classification receives this answer, not the message. Any other event,
+ * or one with no such message, does not.
+ */
+export const reportsUsageLimit = (event: CodexEvent): boolean =>
+  Option.exists(failureMessageOf(event), String.includes(usageLimitWords))
+
+/**
  * Every `thread.started` event among a review's stdout lines, in order
  * (dogfood-9 owner ruling 8): its `thread_id`, or why the event does not
  * decode, naming the line, when the id is missing or is not Codex's id
@@ -169,6 +187,29 @@ export const codexThreadStarts = (
   lines: ReadonlyArray<string>,
 ): ReadonlyArray<Result.Result<ThreadId, string>> =>
   Arr.getSomes(Arr.map(lines, threadStartOf))
+
+/**
+ * The message a failure event carries: an `error`'s `message`, or a
+ * `turn.failed`'s `error.message` when that is a string; none for any
+ * other event or without one.
+ */
+const failureMessageOf = (event: CodexEvent): Option.Option<string> =>
+  Match.value(event).pipe(
+    Match.when({ type: CodexEventTypes.Error }, (error) =>
+      Option.fromNullishOr(error.message),
+    ),
+    Match.when({ type: CodexEventTypes.TurnFailed }, (failed) =>
+      Option.map(
+        Option.flatMap(Option.fromNullishOr(failed.error), decodeMessage),
+        (carried) => carried.message,
+      ),
+    ),
+    Match.orElse(() => Option.none<string>()),
+  )
+
+const decodeMessage = Schema.decodeUnknownOption(
+  Schema.Struct({ message: Schema.String }),
+)
 
 const isThreadStartedLine = Schema.decodeUnknownOption(ThreadStartedTag)
 const decodeThreadStartedLine = Schema.decodeUnknownResult(

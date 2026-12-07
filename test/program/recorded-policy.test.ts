@@ -9,25 +9,29 @@
 // literal, and `next` names `review (claude, since-last)`, in text and in
 // JSON against a literal line, then the gate on Codex after the Claude
 // review passes. Each expected status is written out from the vocabularies,
-// not from production's policy constants.
+// not from production's policy constants. Since dogfood-25 (its ruling 8,
+// carried F3) the whole encoded `report.state.session` of the session just
+// opened is asserted as a literal before the policy fields are decoded, so
+// a projection that drops a field fails.
 // Counterexamples: a fixed default; the live configuration; the legacy
-// gate.
+// gate; a projection dropping fields.
 import { describe, expect, it } from "@effect/vitest"
-import { Array as Arr, Effect, Option, Result, Schema } from "effect"
+import { Array as Arr, Effect, Option, Schema } from "effect"
 import { Clients } from "../../src/domain/clients.ts"
-import { JudgedCommand, NextLine } from "../../src/domain/next.ts"
+import { SessionOpened } from "../../src/domain/events.ts"
 import {
   defaultSourcedPolicy,
   PolicySources,
 } from "../../src/domain/policy-sources.ts"
 import { ReviewScopes } from "../../src/domain/review-scope.ts"
-import { Review, SessionOpen } from "../../src/domain/session.ts"
+import { SessionOpen } from "../../src/domain/session.ts"
 import { openSession } from "../../src/program/session-open.ts"
 import { claudeReviewClean } from "../fixtures/clients/claude-review.ts"
 import { codexReviewClean } from "../fixtures/clients/codex-review-clean.ts"
 import {
   afterFindings,
   corrected,
+  eventsWhere,
   implemented,
   reviewed,
 } from "./handoff-steps.ts"
@@ -38,7 +42,14 @@ import {
   nextOf,
   nextShows,
 } from "./schedule-steps.ts"
-import { plainCodexClients } from "./session-harness-git.ts"
+import { keptOf } from "./back-up-repository-fixtures.ts"
+import {
+  encodedLine,
+  isReviewLine,
+  jsonReviewLine,
+  reconfigured,
+  shownPolicy,
+} from "./recorded-policy-fixtures.ts"
 import { withHarness } from "./session-harness.ts"
 import { type Harness } from "./session-harness-types.ts"
 import { repositoryHarnessMillis } from "./session-harness-constants.ts"
@@ -46,35 +57,75 @@ import { tranche } from "./session-steps.ts"
 
 const { Claude, Codex } = Clients
 const { Whole, SinceLast } = ReviewScopes
-
-/** The harness with its configuration's clients now `reviewer: codex`. */
-const reconfigured = (harness: Harness): Harness => ({
-  ...harness,
-  context: {
-    ...harness.context,
-    settings: { ...harness.context.settings, clients: plainCodexClients },
-  },
-})
-
-/** The part of `status`'s state these tests read, as it prints it. */
-const ShownPolicy = Schema.Struct({
-  session: Schema.Struct({
-    policy: Schema.Unknown,
-    policySources: Schema.Unknown,
-    nextReview: Schema.Unknown,
-  }),
-})
-
-/** `status`'s policy, its sources and the review owed, as printed. */
-const shownPolicy = (harness: Harness) =>
-  Effect.flatMap(encodedState(harness), (state) =>
-    Effect.map(
-      Schema.decodeUnknownEffect(ShownPolicy)(state),
-      (shown) => shown.session,
-    ),
-  )
-
 const { Default, Flag } = PolicySources
+
+/**
+ * The whole encoded session `status` shows right after the open (carried
+ * F3): every field as a literal, the open's own values read from the log.
+ */
+const openedSessionShown = (harness: Harness) =>
+  Effect.gen(function* () {
+    const opens = yield* eventsWhere(harness, Schema.is(SessionOpened))
+    const opened = yield* Effect.fromOption(Arr.last(opens))
+    const open = yield* keptOf(harness, "open")
+    expect(yield* encodedState(harness)).toEqual({
+      _tag: "OpenNoAttempt",
+      session: {
+        opened: {
+          _tag: "SessionOpened",
+          sessionId: opened.sessionId,
+          tranche: opened.tranche,
+          taskPath: opened.taskPath,
+          taskSha256: opened.taskSha256,
+          baseRevision: opened.baseRevision,
+          worktree: {
+            path: opened.worktree.path,
+            gitDir: opened.worktree.gitDir,
+            commonDir: opened.worktree.commonDir,
+          },
+        },
+        attempts: [],
+        reports: [],
+        corrections: 0,
+        reviewedTree: { _tag: "None" },
+        currentTree: { _tag: "Some", value: open.tree },
+        rulings: [],
+        findings: [],
+        overrules: [],
+        roundsGranted: [],
+        heldRestore: { _tag: "None" },
+        backUpTargets: [{ _tag: "BackUpToOpen" }],
+        lastReview: { _tag: "None" },
+        standingGate: { _tag: "None" },
+        policy: {
+          implementer: Claude,
+          corrector: Claude,
+          review: {
+            first: Codex,
+            between: Claude,
+            gate: Claude,
+            betweenScope: SinceLast,
+          },
+        },
+        policySources: {
+          implementer: Default,
+          corrector: Default,
+          first: Flag,
+          between: Default,
+          gate: Flag,
+          betweenScope: Default,
+        },
+        nextReview: {
+          _tag: "ReviewDue",
+          client: Codex,
+          scope: Whole,
+          gateOwed: false,
+        },
+        postReviewChanges: [],
+        postReviewTrees: [],
+      },
+    })
+  })
 
 const nondefaultPolicy = (harness: Harness) =>
   Effect.gen(function* () {
@@ -87,6 +138,7 @@ const nondefaultPolicy = (harness: Harness) =>
       }),
     })
     const changed = reconfigured(harness)
+    yield* openedSessionShown(changed)
     expect(yield* shownPolicy(changed)).toEqual({
       policy: {
         implementer: Claude,
@@ -127,30 +179,6 @@ const nondefaultPolicy = (harness: Harness) =>
       scope: Option.some(Whole),
     })
   })
-
-/** Whether a line of `next` is its `review` line. */
-const isReviewLine = (line: NextLine) =>
-  Schema.is(JudgedCommand)(line) && Schema.is(Review)(line.command)
-
-/** A line as `next --json` prints it (`NextReportJson`'s line codec). */
-const encodedLine = (line: NextLine) =>
-  Result.getOrElse(
-    Schema.encodeUnknownResult(Schema.toCodecJson(NextLine))(line),
-    () => ({}),
-  )
-
-/** The review line of `next --json`, as a script reads it. */
-const jsonReviewLine = {
-  _tag: "JudgedCommand",
-  command: {
-    _tag: "Review",
-    client: { _tag: "None" },
-    scope: { _tag: "None" },
-    reason: { _tag: "None" },
-  },
-  verdict: { _tag: "NextAllowed" },
-  scheduled: { client: Claude, scope: SinceLast },
-}
 
 const defaultAfterCorrection = (harness: Harness) =>
   Effect.gen(function* () {

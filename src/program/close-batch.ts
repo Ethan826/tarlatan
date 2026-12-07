@@ -3,9 +3,10 @@
 // a `WaiverExpired` per armed waiver] (client selection design, "The gate at
 // close"; dogfood-23 owner ruling 7). Apart from handoff.ts so each module
 // stays short.
-import { Effect, Option, Schema } from "effect"
-import { ChangeNote } from "../domain/change-events.ts"
-import { GateWaived, ReviewChecked, SessionClosed } from "../domain/events.ts"
+import { Effect, Option, Schema, Struct } from "effect"
+import { ChangeNote, PostReviewChange } from "../domain/change-events.ts"
+import { GateWaived, SessionClosed } from "../domain/events.ts"
+import { reviewCheckedOf } from "../features/session-changes.ts"
 import type { Revision } from "../domain/ids.ts"
 import type { ProjectEvent } from "../domain/project-event.ts"
 import { Attestations, CloseKinds } from "../domain/session.ts"
@@ -25,6 +26,8 @@ export interface CloseNote {
    */
   readonly waiver: Option.Option<ChangeNote>
 }
+
+const finishedCloseClass = Schema.TaggedClass<FinishedClose>()
 
 /**
  * The gate waiver's note for `close --finished` (dogfood-23 owner ruling
@@ -50,10 +53,24 @@ const decodedWaiverNote = (note: string) =>
   )
 
 /**
+ * What `close --finished` prints (dogfood-25 owner ruling 6): the
+ * `SessionClosed` as it encodes, with one more key, `postReviewChanges`,
+ * the session's changes logged since the review, each with its `opId`,
+ * `by`, `note`, `paths` and `patchDigest`; empty when there is none, as in
+ * a session from before dogfood-25. One JSON document.
+ */
+export class FinishedClose extends finishedCloseClass("SessionClosed", {
+  ...Struct.omit(SessionClosed.fields, ["_tag"]),
+  postReviewChanges: Schema.Array(PostReviewChange),
+}) {}
+
+/**
  * The close's batch for the review awaited in `fold`, the snapshot tree
- * `currentTree` and the owner's `close`: the reviewed tree checked, then,
- * with a gate waiver, `GateWaived` with its note, which is also
- * `SessionClosed`'s, then `SessionClosed` and the waivers' expiries.
+ * `currentTree` and the owner's `close`: the reviewed tree checked, with
+ * the changes logged since the review when the snapshot is not the
+ * reviewed tree (dogfood-25 owner ruling 2), then, with a gate waiver,
+ * `GateWaived` with its note, which is also `SessionClosed`'s, then
+ * `SessionClosed` and the waivers' expiries; and what the close prints.
  */
 export const finishedBatch = (
   fold: SessionFold,
@@ -64,13 +81,13 @@ export const finishedBatch = (
   Effect.gen(function* () {
     const review = yield* Effect.fromOption(awaitedHandoff(fold.state))
     const { sessionId } = session.opened
-    const checked = new ReviewChecked({
+    const checked = reviewCheckedOf({
       sessionId,
       reviewOpId: review.opId,
       reviewedTree: yield* Effect.fromOption(session.reviewedTree),
-      currentTree,
+      tree: currentTree,
+      postReviewChanges: session.postReviewChanges,
     })
-    const waived = gateWaived(session, close.waiver)
     const closed = new SessionClosed({
       sessionId,
       how: CloseKinds.Finished,
@@ -79,11 +96,21 @@ export const finishedBatch = (
     })
     const batch: ReadonlyArray<ProjectEvent> = [
       checked,
-      ...waived,
+      ...gateWaived(session, close.waiver),
       closed,
       ...waiverExpiries(fold),
     ]
-    return { batch, closed }
+    return { batch, shown: shownClose(closed, session) }
+  })
+
+/** What the close prints: `closed` with the session's changes since review. */
+const shownClose = (closed: SessionClosed, session: OpenSession) =>
+  new FinishedClose({
+    sessionId: closed.sessionId,
+    how: closed.how,
+    note: closed.note,
+    attests: closed.attests,
+    postReviewChanges: session.postReviewChanges,
   })
 
 /** `GateWaived` with the note when the gate was waived; none otherwise. */

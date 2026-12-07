@@ -28,12 +28,16 @@
 //    (`HeadMoved`, owner ruling of 2026-11-23), and a read that fails keeps
 //    its own failure.
 // 5. The attribute check again and the snapshot; the rules judge it, so it
-//    must equal the reviewed tree (else `TreeChanged`) and the session's
-//    current tree (else `Drift`).
+//    must be in the accepted set, the reviewed tree or one that changes
+//    logged since the review reached (else `TreeChanged`; dogfood-25 owner
+//    ruling 1), and equal the session's current tree (else `Drift`).
 // A close refused at 1 to 4 stages nothing, and a refusal appends nothing.
-// With every rule passed it appends [`ReviewChecked`, `GateWaived` with
-// `--without-gate`, `SessionClosed`] and a `WaiverExpired` for every armed
-// waiver (close-batch.ts). After its batch it deletes the session's kept
+// With every rule passed it appends [`ReviewChecked`, with the changes
+// logged since the review when the snapshot is not the reviewed tree,
+// `GateWaived` with `--without-gate`, `SessionClosed`] and a
+// `WaiverExpired` for every armed waiver (close-batch.ts), and prints the
+// `SessionClosed` with `postReviewChanges` (dogfood-25 owner ruling 6).
+// After its batch it deletes the session's kept
 // refs (dogfood-8); a ref left fails the command with `KeptRefsRemain`,
 // though the close stands. In a repository whose ref storage is not files,
 // a dangling symbolic ref may remain unreported, and status reports the
@@ -113,7 +117,8 @@ export const reject = (context: SessionContext, options: RejectOptions) =>
 
 /**
  * `session close --finished --attest [--without-gate] [--note]` (see the
- * module comment). Returns the `SessionClosed`.
+ * module comment). Returns the `SessionClosed` with the changes logged
+ * since the review, as it prints (`FinishedClose`).
  */
 export const closeFinished = (
   context: SessionContext,
@@ -127,7 +132,7 @@ export const closeFinished = (
       const read = yield* readLog(capabilities.log)
       const fold = foldSession(read.events)
       const closing = yield* closeAllowed(context, options, { read, fold })
-      const { batch, closed } = yield* finishedBatch(
+      const { batch, shown } = yield* finishedBatch(
         fold,
         closing.session,
         closing.snapshot.tree,
@@ -135,7 +140,7 @@ export const closeFinished = (
       )
       yield* capabilities.log.append(read.position, batch)
       yield* removedRefs(context, closing.session)
-      return closed
+      return shown
     }),
   )
 

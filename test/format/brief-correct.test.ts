@@ -88,10 +88,10 @@ you left open.
         checkCommands: twoCommands,
       })
       expect(Option.some(withCommands)).toEqual(
-        insertedBefore(without, "## Denials", [twoCommandsLine, ""]),
+        insertedBefore(without, "## Searching", [twoCommandsLine, ""]),
       )
       expect(withCommands).toContain(
-        `you left open.\n\n${twoCommandsLine}\n\n## Denials\n`,
+        `you left open.\n\n${twoCommandsLine}\n\n## Searching\n`,
       )
     },
   )

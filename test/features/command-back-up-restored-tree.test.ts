@@ -3,7 +3,7 @@
 // and the rules that judge a back-up from the log alone: hold, state, target.
 import { describe, it, expect } from "@effect/vitest"
 import { SessionId, CloseKinds } from "../../src/domain/session.ts"
-import { BackUp } from "../../src/domain/session-commands.ts"
+import { BackUp, type BackUpTarget } from "../../src/domain/session-commands.ts"
 import {
   keptAtStart,
   keptAtOpen,
@@ -44,7 +44,14 @@ import {
 import { type CommandChecks } from "../../src/features/command-checks.ts"
 import { logRefusals } from "../../src/features/command-rules-restore.ts"
 import { foldSession } from "../../src/features/session.ts"
-import { backUpTo, sessionIn } from "./command-back-up-fixtures.ts"
+import { backUpTo, lineIn, sessionIn } from "./command-back-up-fixtures.ts"
+
+/** The snapshot a back-up to `target` restores after `log`, from `kept`. */
+const keptIn = (
+  log: ReadonlyArray<ProjectEvent>,
+  target: BackUpTarget,
+  kept: ReadonlyArray<SnapshotKept>,
+) => backUpKept(sessionIn(log), lineIn(log), target, kept)
 
 describe("the tree a back-up restores", () => {
   const otherSession = SessionId.make("s-0")
@@ -94,27 +101,25 @@ describe("the tree a back-up restores", () => {
       expect(backUpPoint(session, toOpen)).toEqual(
         Option.some(new KeptAtOpen()),
       )
-      expect(backUpKept(session, toAttempt(2), kept)).toEqual(
-        Option.some(reviewStart),
-      )
-      expect(backUpKept(session, toAttempt(1), kept)).toEqual(
-        Option.some(keptAtEnd(1)),
-      )
+      expect(keptIn(log, toAttempt(2), kept)).toEqual(Option.some(reviewStart))
+      // The implementation is the parent of the line's last attempt, the
+      // review, so a back-up to it restores the review's start (dogfood-25
+      // owner ruling 4); its own end is restored where it is the last.
+      expect(keptIn(log, toAttempt(1), kept)).toEqual(Option.some(reviewStart))
+      const ownEnd = keptIn(implemented, toAttempt(1), [keptAtEnd(1)])
+      expect(ownEnd).toEqual(Option.some(keptAtEnd(1)))
     },
   )
 
   it("is none for the open when only another session kept one", () => {
-    expect(backUpKept(sessionIn(log), toOpen, kept)).toEqual(Option.none())
-    expect(backUpKept(sessionIn(log), toOpen, [...kept, keptAtOpen])).toEqual(
-      Option.some(keptAtOpen),
-    )
+    expect(keptIn(log, toOpen, kept)).toEqual(Option.none())
+    const ownOpen = keptIn(log, toOpen, [...kept, keptAtOpen])
+    expect(ownOpen).toEqual(Option.some(keptAtOpen))
   })
 
   it("is listed as a target even when its tree was not kept", () => {
     expect(sessionIn(implemented).backUpTargets).toEqual([toOpen, toAttempt(1)])
-    expect(backUpKept(sessionIn(implemented), toAttempt(1), [])).toEqual(
-      Option.none(),
-    )
+    expect(keptIn(implemented, toAttempt(1), [])).toEqual(Option.none())
   })
 
   it("is no point for an attempt the session did not launch", () => {
@@ -126,15 +131,14 @@ describe("the tree a back-up restores", () => {
       "attempts with no kept end (owner finding F2)",
     () => {
       const session = sessionIn(log)
+      const unkept = (trees: ReadonlyArray<SnapshotKept>) =>
+        targetsWithoutKeptTree(session, lineIn(log), trees)
       const startOnly = Arr.dropRight(kept, 1)
       expect(attemptsWithoutEndTree(session, startOnly)).toEqual([opId(2)])
-      expect(targetsWithoutKeptTree(session, startOnly)).toEqual([toOpen])
-      expect(
-        targetsWithoutKeptTree(session, [...startOnly, keptAtOpen]),
-      ).toEqual([])
-      expect(
-        targetsWithoutKeptTree(session, [keptAtEnd(1), keptAtEnd(2, treeA)]),
-      ).toEqual([toOpen, toAttempt(2)])
+      expect(unkept(startOnly)).toEqual([toOpen])
+      expect(unkept([...startOnly, keptAtOpen])).toEqual([])
+      const endsOnly = unkept([keptAtEnd(1), keptAtEnd(2, treeA)])
+      expect(endsOnly).toEqual([toOpen, toAttempt(2)])
     },
   )
 })

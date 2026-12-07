@@ -7,48 +7,25 @@ import type { ProjectEvent } from "./project-event.ts"
 import type { SnapshotKept } from "./retry-events.ts"
 import { CloseKinds } from "./session.ts"
 import type { RulingAdded } from "./session-review-events.ts"
-import type { SessionClosed } from "./session-events.ts"
+import type { ReviewChecked, SessionClosed } from "./session-events.ts"
+import {
+  coordinatorFormat,
+  type LogFormat,
+  sessionRecordFormat,
+  taskReviewFormat,
+  v01Format,
+  v02Format,
+} from "./log-formats.ts"
 
-/**
- * A log format an event can need: 1 (v0.1), 2 (v0.2), 3 (the task review,
- * dogfood-17), 4 (the coordinator's events, dogfood-20) or 5 (the shared
- * session record, dogfood-22, and client selection's events, dogfood-23).
- */
-export type LogFormat =
-  | typeof v01Format
-  | typeof v02Format
-  | typeof taskReviewFormat
-  | typeof coordinatorFormat
-  | typeof sessionRecordFormat
-
-/** The log format v0.1.1 decodes. */
-export const v01Format = 1
-
-/** The log format v0.2.x decodes and v0.1.1 does not. */
-export const v02Format = 2
-
-/**
- * The log format of the task review's events, which v0.2.x does not decode
- * (dogfood-17).
- */
-export const taskReviewFormat = 3
-
-/**
- * The log format of the coordinator's events (v0.3.0), which no earlier
- * release decodes: `StepCostRecorded` (dogfood-20 owner ruling 1) and
- * `LauncherRecorded` (dogfood-21 owner ruling 3).
- */
-export const coordinatorFormat = 4
-
-/**
- * The log format of the shared session record (v0.3.0, dogfood-22 owner
- * ruling 1), which no earlier build decodes: `ChangeRecorded`, a
- * `SnapshotKept` whose point is `KeptAtChange`, and since dogfood-23
- * `ClientChosen`, `ReviewScoped`, `GateWaived` and `PolicyRecorded`. An
- * open (`PolicyRecorded`) and a review (`ReviewScoped`) each raise a log
- * below 5 to 5 (dogfood-24 owner ruling 15).
- */
-export const sessionRecordFormat = 5
+/** The format numbers; see log-formats.ts. */
+export {
+  coordinatorFormat,
+  type LogFormat,
+  sessionRecordFormat,
+  taskReviewFormat,
+  v01Format,
+  v02Format,
+} from "./log-formats.ts"
 
 /**
  * The lowest project log format that holds `event` (design "The log";
@@ -69,7 +46,9 @@ export const sessionRecordFormat = 5
  * at `KeptAtChange` (dogfood-22 owner ruling 1), a `SnapshotKept` at any
  * other point staying 2, and for `ClientChosen`, `ReviewScoped` and
  * `GateWaived` (dogfood-23 owner ruling 3) and `PolicyRecorded`
- * (dogfood-24 owner ruling 2); 1 for every other event.
+ * (dogfood-24 owner ruling 2), and for a `ReviewChecked` with `changes`
+ * (dogfood-25 owner ruling 2), one without staying 1; 1 for every other
+ * event.
  * The match names every event tag, so a new event fails to compile until it
  * is classified here; a new value of a closed vocabulary inside an older
  * event needs its own case, as the close kind has.
@@ -198,8 +177,21 @@ const closeFormat = (closed: SessionClosed): LogFormat =>
   closed.how === CloseKinds.Unconverged ? v02Format : v01Format
 
 /**
+ * A `ReviewChecked` needs format 5 only when it carries `changes`, a field
+ * no build before dogfood-25 writes (dogfood-25 owner ruling 2), so a
+ * release that knows only formats 1 to 4 refuses the log as newer rather
+ * than dropping the field; without it, 1, as before. A development build
+ * from before dogfood-25 that already accepts format 5 decodes the event
+ * and drops the field; no release reads or writes format 5, so that is
+ * not a compatibility case (dogfood-25 owner ruling 16).
+ */
+const reviewCheckedFormat = (checked: ReviewChecked): LogFormat =>
+  Option.isSome(checked.changes) ? sessionRecordFormat : v01Format
+
+/**
  * The session events v0.1.1 decodes, each with the format it needs (1, or 2
- * for a `SessionClosed` whose close kind v0.1.1 does not decode).
+ * for a `SessionClosed` whose close kind v0.1.1 does not decode, or 5 for a
+ * `ReviewChecked` with `changes`).
  */
 const formatOneSessionEvents = {
   SessionOpened: formatOne,
@@ -207,7 +199,7 @@ const formatOneSessionEvents = {
   SnapshotTaken: formatOne,
   HandoffApproved: formatOne,
   HandoffRejected: formatOne,
-  ReviewChecked: formatOne,
+  ReviewChecked: reviewCheckedFormat,
   StepEndedByOwner: formatOne,
   SessionClosed: closeFormat,
   BriefRecorded: formatOne,

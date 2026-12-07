@@ -28,6 +28,7 @@ import { ClientChosen, ReviewScoped } from "./client-events.ts"
 import { ClientPolicy } from "./client-policy.ts"
 import { NextReview } from "./next-review.ts"
 import { PolicySourceMap } from "./policy-sources.ts"
+import { ChangeTrees, PostReviewChange } from "./change-events.ts"
 import { ArmedWaivers } from "./session-line.ts"
 
 /**
@@ -122,8 +123,14 @@ export type ReviewedPoint = typeof ReviewedPoint.Type
  * opened before dogfood-24, Claude editing and the legacy review map;
  * `policySources` is that event's sources, none (absent in the encoded
  * state) without one; `nextReview` is what the schedule owes next
- * (dogfood-24 owner rulings 5, 6 and 14). All are plain
- * arrays and structs, since `status` prints the state encoded.
+ * (dogfood-24 owner rulings 5, 6 and 14). `postReviewChanges` are the
+ * session's changes logged after the `Intended` of the review
+ * `reviewedTree` comes from, on any line, in log order, or every change
+ * since the open when there is no such review (dogfood-25 owner rulings 1
+ * and 7); `postReviewTrees` are the same changes' trees, in the same
+ * order, from which the rules compute the accepted set (coordinator
+ * ruling R1). All are plain arrays and structs, since `status` prints the
+ * state encoded.
  */
 export const OpenSession = Schema.Struct({
   opened: SessionOpened,
@@ -143,6 +150,8 @@ export const OpenSession = Schema.Struct({
   policy: ClientPolicy,
   policySources: Schema.OptionFromOptionalKey(PolicySourceMap),
   nextReview: NextReview,
+  postReviewChanges: Schema.Array(PostReviewChange),
+  postReviewTrees: Schema.Array(ChangeTrees),
 })
 /** An open session's facts; see {@link OpenSession}. */
 export type OpenSession = typeof OpenSession.Type

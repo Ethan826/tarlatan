@@ -49,7 +49,10 @@ import type { TestCommandRefused } from "../format/claude-test-settings.ts"
 import type { RawOutputFailed } from "../runtime/client-launch.ts"
 import type { StateFileFailed } from "../runtime/state-file-failure.ts"
 import type {
+  BriefTooLarge,
   ChangedPathsUnread,
+  ChangePatchChanged,
+  ChangePatchUnreadable,
   CommandRefused,
   FileNotUtf8,
   FindingsFileUnreadable,
@@ -77,10 +80,14 @@ export type RuleStop =
 /**
  * The failures of the files a launch reads: a recorded file that changed, a
  * file that is not UTF-8, a findings file that is missing or undecodable,
- * and state or paths that could not be read.
+ * a change's patch that changed or cannot be read (dogfood-25 owner ruling
+ * 14), a brief too large for one argument, and state or paths unread.
  */
 export type FileStop =
+  | BriefTooLarge
   | ChangedPathsUnread
+  | ChangePatchChanged
+  | ChangePatchUnreadable
   | FileNotUtf8
   | FindingsFileUnreadable
   | PathUnreadable
@@ -179,9 +186,16 @@ export const ruleDecisions = {
 /** A failure to read, write or run: no waiver expires. */
 const failure = constant(false)
 
-/** The missing or changed files are refusals; an unread one is a failure. */
+/**
+ * The missing or changed files are refusals; an unread one is a failure,
+ * but a change's patch, missing or unread, is a refusal, as the findings
+ * file is (dogfood-25 owner ruling 14), as is a brief too large (F1).
+ */
 export const fileDecisions = {
+  BriefTooLarge: refusal,
   ChangedPathsUnread: failure,
+  ChangePatchChanged: refusal,
+  ChangePatchUnreadable: refusal,
   FileNotUtf8: refusal,
   FindingsFileUnreadable: refusal,
   PathUnreadable: failure,
@@ -210,10 +224,7 @@ export const gitDecisions = {
   SnapshotStepFailed: failure,
 }
 
-/**
- * Each {@link StoreStop} is a failure; `ClientStartFailed` and
- * `RawOutputFailed` come after batch I, which already settled every waiver.
- */
+/** Each is a failure; the client's two follow batch I (waiver-expiry.ts). */
 export const storeDecisions = {
   ClientStartFailed: failure,
   GrantSettled: failure,

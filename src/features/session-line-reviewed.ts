@@ -22,17 +22,26 @@ import { currentLine } from "./session-line-walk.ts"
  * plain fold, `StepRetried` and `BackedUp` (second review, finding 1).
  */
 export const reviewedTreeOf = (line: SessionLine): Option.Option<Revision> =>
-  Option.match(launchedReview(line), {
-    onSome: (review) => review.tree,
-    onNone: () =>
-      Option.flatMap(
-        Arr.findLast(
-          lineAttemptsOf(line),
-          (attempt) => attempt.role === Roles.Reviewer,
-        ),
-        (review) => review.tree,
+  Option.map(reviewedPointOf(line), (point) => point.tree)
+
+/**
+ * The review {@link reviewedTreeOf} selects, with its tree: its `opId` is
+ * the cutoff of the changes logged since it (dogfood-25 owner ruling 1),
+ * kept with the tree so that a later review of the same tree cannot move
+ * the cutoff. None when that review was never handed a tree.
+ */
+export const reviewedPointOf = (
+  line: SessionLine,
+): Option.Option<ReviewedPoint> =>
+  Option.flatMap(
+    Option.orElse(launchedReview(line), () =>
+      Arr.findLast(
+        lineAttemptsOf(line),
+        (attempt) => attempt.role === Roles.Reviewer,
       ),
-  })
+    ),
+    pointOf,
+  )
 
 /**
  * The last usable review on the current line, with the tree it was

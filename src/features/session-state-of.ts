@@ -22,6 +22,7 @@ import { nextReview } from "./next-review.ts"
 import { correctionsCounted } from "./session-line-walk.ts"
 import { isWithdrawn, type SessionLine } from "./session-line-model.ts"
 import { resolvedTree } from "./session-current-tree.ts"
+import { postReviewFieldsOf } from "./session-changes.ts"
 import type { Revision } from "../domain/ids.ts"
 
 /** The state the running fold ends in. */
@@ -34,7 +35,8 @@ export const stateOf = (running: Running): SessionState =>
 /**
  * An open session's state: incomplete, then rejected, then the attempt at
  * the line's position. The session's corrections, reviewed tree, last
- * review, standing gate and
+ * review, standing gate, changes logged since the review (dogfood-25
+ * owner ruling 7) and
  * back-up targets are the line's (dogfood-8c owner ruling 4: the rules
  * read the targets from the state); a withdrawn attempt is never
  * incomplete.
@@ -48,6 +50,7 @@ const openState = (open: OpenRunning): SessionState => {
       currentTree: Option.none(),
       backUpTargets: backUpTargets(open.line),
       lastReview: lastReviewOf(open.line),
+      ...postReviewFieldsOf(open.line, open.changes),
     },
     open.line,
   )

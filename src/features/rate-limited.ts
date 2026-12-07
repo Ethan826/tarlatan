@@ -1,8 +1,10 @@
-// A session stopped by Claude's usage limit, as status shows it
-// (dogfood-13 owner ruling 4). The way on is `back-up` to the step before
-// the cut-off attempt: it restores that step's tree and, without
-// `--keep-count`, refunds a correction, so the round can run again once
-// the window resets. No rule changes here: the target is the one the
+// A session stopped by a client's usage limit, as status shows it: Claude's
+// (dogfood-13 owner ruling 4), and since dogfood-25 Codex's, with no window
+// (owner ruling 11). The way on is `back-up` to the step before the cut-off
+// attempt: it restores the cut-off attempt's start, so a change logged
+// before that attempt survives (owner ruling 4; `backUpKept`), and,
+// without `--keep-count`, refunds a correction, so the round can run again
+// once the window resets. No rule changes here: the target is the one the
 // line's back-up targets already hold for that position, and nothing is
 // appended. This module selects the typed target; Format's
 // `back-up-command.ts` spells it as the command. Quota holds for a

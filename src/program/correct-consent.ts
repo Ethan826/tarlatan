@@ -1,8 +1,8 @@
 // What a correction reads before its launch and the consent events of its
 // batch I (correct.ts), apart so the corrector's plan stays within its
 // length.
-import { Option } from "effect"
-import { HandoffApproved, ReviewChecked } from "../domain/events.ts"
+import { Effect, Option } from "effect"
+import { HandoffApproved } from "../domain/events.ts"
 import type { Revision } from "../domain/ids.ts"
 import { Roles } from "../domain/roles.ts"
 import { Attestations, type Sha256 } from "../domain/session.ts"
@@ -11,26 +11,109 @@ import type {
   OpenSession,
   SessionAttempt,
 } from "../domain/session-state.ts"
+import { changesInTreeOf } from "../features/changes-in-tree.ts"
+import { reviewCheckedOf } from "../features/session-changes.ts"
+import type {
+  CorrectionChanges,
+  LoggedChanges,
+} from "../format/brief-changes.ts"
+import { loggedChangesShown } from "./change-patches.ts"
+import { ownerFindings } from "./findings-file.ts"
+import { awaitedHandoff, lastEdit } from "./handoff-facts.ts"
+import type { PrepareInput } from "./launch-plan.ts"
+import type { SessionContext } from "./session-context.ts"
 
-/** What a correction reads before its launch is prepared. */
+/**
+ * What a correction reads before its launch is prepared: the snapshot's
+ * tree, the awaited review and its reviewed tree, the owner's findings,
+ * the last edit, and the changes logged since the review with their
+ * patches (dogfood-25 owner ruling 5).
+ */
 export interface CorrectionInputs {
   readonly tree: Revision
   readonly review: AwaitingHandoff
   readonly reviewedTree: Revision
   readonly findings: { readonly text: string; readonly sha256: Sha256 }
   readonly edit: SessionAttempt
+  readonly logged: CorrectionChanges
 }
 
 /**
- * Batch I's consent events: the review checked and the handoff approved,
- * with the owner's findings file's hash.
+ * The snapshot's tree, the awaited review, its reviewed tree, the changes
+ * logged since the review with their patches, read before the findings
+ * file so a patch missing or changed stops the correction before anything
+ * is published or batch I appended (dogfood-25 owner ruling 14), the
+ * owner's findings file at `findingsFile` (published) and the last edit,
+ * each refused when missing.
+ */
+export const correctionInputs = (
+  context: SessionContext,
+  findingsFile: string,
+  input: PrepareInput,
+) =>
+  Effect.gen(function* () {
+    const { session } = input
+    const tree = yield* Effect.map(
+      Effect.fromOption(input.snapshot),
+      (snapshot) => snapshot.tree,
+    )
+    const review = yield* Effect.fromOption(awaitedHandoff(input.state))
+    const reviewedTree = yield* Effect.fromOption(session.reviewedTree)
+    const logged = correctionChangesOf(
+      session,
+      tree,
+      yield* loggedChangesShown(session, input.events),
+    )
+    const findings = yield* ownerFindings(
+      context,
+      session,
+      review.opId,
+      findingsFile,
+    )
+    const edit = yield* Effect.fromOption(lastEdit(session, input.line))
+    return { tree, review, reviewedTree, findings, edit, logged }
+  })
+
+/**
+ * What the correction brief takes from `inputs` about its trees: the tree,
+ * the reviewed tree and the changes logged since the review with their
+ * patches (dogfood-25 owner ruling 5).
+ */
+export const briefTreesOf = (inputs: CorrectionInputs) => ({
+  tree: inputs.tree,
+  reviewedTree: inputs.reviewedTree,
+  loggedChanges: inputs.logged,
+})
+
+/**
+ * The changes logged since the review as the correction brief shows them:
+ * `logged`, with the operations of those snapshot `tree` holds, so a change
+ * the tree does not hold, as after a back-up to the review, is listed as
+ * history and not kept (finding F3 of review mxdipt2p-ex8mkr; finding F2
+ * of review mxdjoba3-z7tiuj).
+ */
+const correctionChangesOf = (
+  session: OpenSession,
+  tree: Revision,
+  logged: LoggedChanges,
+): CorrectionChanges => ({
+  ...logged,
+  inTree: changesInTreeOf(session, tree),
+})
+
+/**
+ * Batch I's consent events: the review checked, with the changes logged
+ * since it when the snapshot is not the reviewed tree (dogfood-25 owner
+ * ruling 2), and the handoff approved, with the owner's findings file's
+ * hash.
  */
 export const consentOf = (session: OpenSession, inputs: CorrectionInputs) => [
-  new ReviewChecked({
+  reviewCheckedOf({
     sessionId: session.opened.sessionId,
     reviewOpId: inputs.review.opId,
     reviewedTree: inputs.reviewedTree,
-    currentTree: inputs.tree,
+    tree: inputs.tree,
+    postReviewChanges: session.postReviewChanges,
   }),
   new HandoffApproved({
     sessionId: session.opened.sessionId,

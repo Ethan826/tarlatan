@@ -7,12 +7,18 @@
 // attempt.ts; this file is the corrector's plan. Its rules are checked
 // with the snapshot awaited before anything is staged (dogfood-22 owner
 // ruling 6); then the attribute check runs again, the snapshot is taken
-// and the rules check that it equals the reviewed tree and the current
-// tree, so a stale review or an unlogged edit refuses and appends
-// nothing. Batch I is [`ReviewChecked`,
-// `HandoffApproved`, `Intended`, `BriefRecorded`,
+// and the rules check that it is in the accepted set (the reviewed tree or
+// one that changes logged since the review reached; dogfood-25 owner
+// ruling 1) and equals the current tree, so a stale review or an unlogged
+// edit refuses and appends nothing. Batch I is [`ReviewChecked`, with the
+// changes logged since the review when the snapshot is not the reviewed
+// tree, `HandoffApproved`, `Intended`, `BriefRecorded`,
 // `SnapshotKept(KeptAtStart)`], the start tree being that snapshot
-// (dogfood-8). Only the owner's findings file reaches
+// (dogfood-8). The brief lists those changes with their patches, each read
+// and checked before batch I (correct-consent.ts, change-patches.ts), and
+// is bounded to one argument's limit, with the largest patches as pointers
+// as far as needed, else refused with `BriefTooLarge` before batch I.
+// Only the owner's findings file reaches
 // the corrector: it is published in the state directory and its SHA-256
 // is recorded in `HandoffApproved`. The prior handoff in the brief is the
 // last implementer's or corrector's, not the reviewer's, whose final
@@ -29,7 +35,12 @@ import { Roles } from "../domain/roles.ts"
 import { policyOf } from "../features/review-schedule.ts"
 import { Correct } from "../domain/session.ts"
 import type { SessionFold } from "../domain/session-state.ts"
-import { consentOf } from "./correct-consent.ts"
+import {
+  briefTreesOf,
+  consentOf,
+  type CorrectionInputs,
+  correctionInputs,
+} from "./correct-consent.ts"
 import {
   briefTests,
   editingEnvironment,
@@ -48,13 +59,8 @@ import {
 } from "./launch-plan.ts"
 import { claudeDecoded, claudeHandoff } from "./client-output.ts"
 import { withBriefsIntact } from "./brief-files.ts"
-import {
-  awaitedHandoff,
-  handoffFacts,
-  handoffTextOf,
-  lastEdit,
-  takeSnapshot,
-} from "./handoff-facts.ts"
+import { briefWithin } from "./change-patches.ts"
+import { handoffFacts, handoffTextOf, takeSnapshot } from "./handoff-facts.ts"
 import { recordedTask } from "./implement.ts"
 import type {
   CheckCommandRefused,
@@ -64,9 +70,11 @@ import type { StateFileFailed } from "../runtime/state-file-failure.ts"
 import { claudeSettingsPath } from "./claude-profile.ts"
 import type { SessionContext } from "./session-context.ts"
 import type { HandoffGitFailure } from "./session-git.ts"
-import { ownerFindings } from "./findings-file.ts"
 import {
+  type BriefTooLarge,
   type ChangedPathsUnread,
+  type ChangePatchChanged,
+  type ChangePatchUnreadable,
   type FileNotUtf8,
   type FindingsFileUnreadable,
   type RecordedFileChanged,
@@ -99,11 +107,14 @@ export interface CorrectOptions {
 /** Why a correction stopped in its own steps, before or around the launch. */
 export type CorrectFailure =
   | HandoffGitFailure
+  | BriefTooLarge
   | ChangedPathsUnread
   | TaskFileChanged
   | RecordedFileChanged
   | FileNotUtf8
   | FindingsFileUnreadable
+  | ChangePatchChanged
+  | ChangePatchUnreadable
   | StateFileFailed
   | ProfilePathUnsafe
   | CheckCommandRefused
@@ -176,23 +187,10 @@ const prepared = (
   input: PrepareInput,
 ) =>
   Effect.gen(function* () {
-    const inputs = yield* correctionInputs(context, options, input)
+    const inputs = yield* correctionInputs(context, options.findingsFile, input)
     const launch = yield* preparedEditingLaunch(context, input.session)
-    const brief = correctBrief({
-      task: yield* recordedTask(context, input.session),
-      rulings: input.session.rulings,
-      findingsFile: inputs.findings.text,
-      priorHandoff: yield* handoffTextOf(
-        context,
-        input.session,
-        inputs.edit.intent.opId,
-      ),
-      tree: inputs.tree,
-      checkCommands: context.settings.checkCommands,
-      ...briefTests(launch),
-    })
     return {
-      brief,
+      brief: yield* briefOf(context, input, inputs, launch),
       round: input.session.corrections + 1,
       consent: consentOf(input.session, inputs),
       intentEvents: noIntentEvents,
@@ -201,28 +199,35 @@ const prepared = (
   })
 
 /**
- * The snapshot's tree, the awaited review, its reviewed tree, the owner's
- * findings (published) and the last edit, each refused when missing.
+ * The corrector's brief from the recorded task, the session's rulings,
+ * `inputs` and the prior handoff, bounded to one argument's limit with the
+ * largest patches as pointers as far as needed; `BriefTooLarge` when it
+ * does not fit with every patch a pointer (finding F1 of review
+ * mxdl9zjt-ac9eg2).
  */
-const correctionInputs = (
+const briefOf = (
   context: SessionContext,
-  options: CorrectOptions,
   input: PrepareInput,
+  inputs: CorrectionInputs,
+  launch: Parameters<typeof briefTests>[0],
 ) =>
   Effect.gen(function* () {
-    const { session } = input
-    const tree = yield* Effect.map(
-      Effect.fromOption(input.snapshot),
-      (snapshot) => snapshot.tree,
-    )
-    const review = yield* Effect.fromOption(awaitedHandoff(input.state))
-    const reviewedTree = yield* Effect.fromOption(session.reviewedTree)
-    const findings = yield* ownerFindings(
+    const task = yield* recordedTask(context, input.session)
+    const priorHandoff = yield* handoffTextOf(
       context,
-      session,
-      review.opId,
-      options.findingsFile,
+      input.session,
+      inputs.edit.intent.opId,
     )
-    const edit = yield* Effect.fromOption(lastEdit(session, input.line))
-    return { tree, review, reviewedTree, findings, edit }
+    return yield* briefWithin(inputs.logged, (loggedChanges) =>
+      correctBrief({
+        task,
+        rulings: input.session.rulings,
+        findingsFile: inputs.findings.text,
+        priorHandoff,
+        ...briefTreesOf(inputs),
+        loggedChanges,
+        checkCommands: context.settings.checkCommands,
+        ...briefTests(launch),
+      }),
+    )
   })

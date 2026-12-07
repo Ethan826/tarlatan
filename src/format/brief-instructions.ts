@@ -11,6 +11,25 @@ export const implementInstruction =
   "reply with a short handoff: what you changed, what you left undone, and\n" +
   "what the reviewer should check."
 
+/**
+ * How the Claude reviewer searches (dogfood-23 owner ruling 8): the pinned
+ * client has no Grep or Glob tool, and its profile allows `rg` through Bash.
+ */
+export const rgRule =
+  "Search the tree with `rg` through Bash. Read files with the Read tool\n" +
+  "or `cat`; nothing in this session may write."
+
+/**
+ * How the implementer and the corrector search (dogfood-25 owner ruling
+ * 10): with `rg` through Bash, which their profile allows bare and with
+ * arguments, rather than file by file. It names no read boundary and
+ * shares no wording with the reviewer's {@link rgRule}.
+ */
+export const editingSearch =
+  "To find code, search the working directory with `rg` through Bash, for\n" +
+  "example `rg -n 'name' src`, rather than opening files one at a time to\n" +
+  "look for it. Open a file with the Read tool once you know where to look."
+
 /** The corrector's closing instruction. */
 export const correctInstruction =
   "Address each finding in the working directory. Do not commit. End your\n" +

@@ -108,8 +108,12 @@ export const outwardTools = [
   "Workflow",
 ] as const
 
-/** Read-only git commands the profile allows, bare and with arguments. */
-const allowedCommands = ["git status", "git diff"] as const
+/**
+ * The commands the profile allows, bare and with arguments: read-only
+ * `git status` and `git diff`, and `rg`, so the editing client searches the
+ * worktree (dogfood-25 owner ruling 10).
+ */
+const allowedCommands = ["git status", "git diff", "rg"] as const
 
 /**
  * The settings file's text for the session's recorded worktree
@@ -160,7 +164,7 @@ export const settingsText = (profile: unknown): string =>
  * directory as wholes, after the worktree's own entries, so code run in
  * the sandbox cannot write an object, a ref, a hook or the index (owner
  * ruling of 2026-11-23, dogfood-3a; L3 case C4). Each check command is
- * one exact rule, in configuration order, after the `git diff` rules.
+ * one exact rule, in configuration order, after the `rg` rules.
  * The profile with test commands extends this value
  * (claude-test-settings.ts; dogfood-11 ruling 5).
  */

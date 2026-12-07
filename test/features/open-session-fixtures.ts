@@ -32,4 +32,6 @@ export const emptySession: OpenSession = {
     scope: ReviewScopes.Whole,
     gateOwed: false,
   }),
+  postReviewChanges: [],
+  postReviewTrees: [],
 }

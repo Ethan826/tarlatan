@@ -20,6 +20,9 @@ import { Roles } from "../domain/roles.ts"
 import type { SessionId } from "../domain/session.ts"
 import type { BackUpTarget } from "../domain/session-commands.ts"
 import type { OpenSession, SessionAttempt } from "../domain/session-state.ts"
+import type { OpId } from "../domain/ids.ts"
+import type { SessionLine } from "./session-line-model.ts"
+import { currentLine } from "./session-line-walk.ts"
 
 /** Every `SnapshotKept` in `events`, of every session, in log order. */
 export const keptSnapshotsIn = (
@@ -69,17 +72,31 @@ export const backUpPoint = (
 
 /**
  * The kept snapshot a back-up to `target` restores, read from `kept`
- * (dogfood-8c owner ruling 5): none when that tree was not kept, as for a
- * session opened under v0.1.x, an attempt before dogfood-8 or an end
- * snapshot that failed.
+ * (dogfood-8c owner ruling 5; dogfood-25 owner ruling 4). When `target` is
+ * the parent position, on `line`'s current line, of the line's last
+ * attempt, whatever its outcome, it is that attempt's start
+ * (`KeptAtStart`), the current tree when it launched, so a change logged
+ * before it survives the back-up (design section 5, P6); with no start
+ * kept for it, as in a session from v0.1.x, the target's own tree. Every
+ * other target restores its own tree (`backUpPoint`): none when that tree
+ * was not kept, as for a session opened under v0.1.x, an attempt before
+ * dogfood-8 or an end snapshot that failed. `back-up`, `next` and status's
+ * `noKeptBackUpTree` all ask this one lookup.
  */
 export const backUpKept = (
   session: OpenSession,
+  line: SessionLine,
   target: BackUpTarget,
   kept: ReadonlyArray<SnapshotKept>,
 ): Option.Option<SnapshotKept> =>
-  Option.flatMap(backUpPoint(session, target), (point) =>
-    keptAt(session, point, kept),
+  Option.orElse(
+    Option.flatMap(startedFrom(line, target), (opId) =>
+      keptAt(session, new KeptAtStart({ opId }), kept),
+    ),
+    () =>
+      Option.flatMap(backUpPoint(session, target), (point) =>
+        keptAt(session, point, kept),
+      ),
   )
 
 /**
@@ -92,10 +109,11 @@ export const backUpKept = (
  */
 export const targetsWithoutKeptTree = (
   session: OpenSession,
+  line: SessionLine,
   kept: ReadonlyArray<SnapshotKept>,
 ): ReadonlyArray<BackUpTarget> =>
   Arr.filter(session.backUpTargets, (target) =>
-    Option.isNone(backUpKept(session, target, kept)),
+    Option.isNone(backUpKept(session, line, target, kept)),
   )
 
 /**
@@ -111,6 +129,42 @@ const samePoint = (one: KeptPoint, other: KeptPoint): boolean =>
     KeptAtEnd: (end) => Schema.is(KeptAtEnd)(other) && other.opId === end.opId,
     KeptAtChange: (change) =>
       Schema.is(KeptAtChange)(other) && other.opId === change.opId,
+  })
+
+/**
+ * The line's last attempt, in `Intended` order, when it is on the current
+ * line and `target` names its parent position; none otherwise, as when it
+ * was withdrawn, superseded or is still unfinished.
+ */
+const startedFrom = (
+  line: SessionLine,
+  target: BackUpTarget,
+): Option.Option<OpId> =>
+  Option.map(
+    Option.filter(
+      Arr.last(line.attempts),
+      (last) =>
+        Arr.contains(currentLine(line), last.opId) &&
+        samePosition(last.parent, targetPositionOf(target)),
+    ),
+    (last) => last.opId,
+  )
+
+/** The position a back-up target names: none for the open. */
+const targetPositionOf = (target: BackUpTarget): Option.Option<OpId> =>
+  Match.valueTags(target, {
+    BackUpToOpen: () => Option.none<OpId>(),
+    BackUpToAttempt: (to) => Option.some(to.opId),
+  })
+
+/** Whether two positions are the same: both the open, or one attempt. */
+const samePosition = (
+  one: Option.Option<OpId>,
+  other: Option.Option<OpId>,
+): boolean =>
+  Option.match(one, {
+    onNone: () => Option.isNone(other),
+    onSome: (opId) => Option.contains(other, opId),
   })
 
 /**

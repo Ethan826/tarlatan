@@ -6,8 +6,9 @@
 // environment. A launch with no test commands must equal these, so a
 // change made to a renderer and to its caller's expectation together
 // still fails here. Since dogfood-23 the settings also deny the outward
-// tools, by the owner's ruling of 2026-12-06 (owner ruling 9); nothing
-// else of v0.2.1's bytes changed.
+// tools, by the owner's ruling of 2026-12-06 (owner ruling 9); since
+// dogfood-25 they allow `rg` and the brief holds "Searching" before
+// "Denials" (owner ruling 10); nothing else of v0.2.1's bytes changed.
 import { Formatter } from "effect"
 import { Clients } from "../../src/domain/clients.ts"
 import { outwardToolNames } from "../format/claude-outward-fixtures.ts"
@@ -53,8 +54,9 @@ export const v021EditingArgv = (
 
 /**
  * v0.2.1's implementer brief for the task `Add a greeting.` with no ruling
- * and no check command, followed by the "Denials" section dogfood-18 adds
- * to every implement brief (its ruling 6); the settings, argv and
+ * and no check command, followed by the "Searching" section dogfood-25 adds
+ * (its ruling 10) and the "Denials" section dogfood-18 adds to every
+ * implement brief (its ruling 6); the settings, argv and
  * environment stay v0.2.1's.
  */
 export const v021ImplementBrief =
@@ -75,6 +77,12 @@ None.
 Carry out the task in the working directory. Do not commit. End your
 reply with a short handoff: what you changed, what you left undone, and
 what the reviewer should check.
+
+## Searching
+
+To find code, search the working directory with \`rg\` through Bash, for
+example \`rg -n 'name' src\`, rather than opening files one at a time to
+look for it. Open a file with the Read tool once you know where to look.
 
 ## Denials
 
@@ -110,6 +118,8 @@ const v021Profile = ({ path, gitDir, commonDir }: BoundIdentity) => ({
       "Bash(git status *)",
       "Bash(git diff)",
       "Bash(git diff *)",
+      "Bash(rg)",
+      "Bash(rg *)",
     ],
     deny: [
       `Edit(/${path}/.git)`,

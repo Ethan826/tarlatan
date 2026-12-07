@@ -4,15 +4,14 @@
 // and files are published before the record that names them:
 //
 // 1. Take the lock, read the log, fold, build the plan from that fold (its
-//    client from the session's recorded policy; dogfood-24 ruling 13),
-//    refuse what the log alone refuses (a held restore, a current tree
-//    never kept, the launches' departures; dogfood-8b F1, dogfood-22
-//    ruling 6, dogfood-23 ruling 21, dogfood-24 ruling 7), settle,
-//    observe the plan's facts from the fold and the log (a scoped review
-//    verifies its findings copy, which its brief then takes without reading
-//    it again; dogfood-23 ruling 18), and check every
-//    prerequisite with the snapshot awaited. A refusal or failure here
-//    stops the command before git stages anything.
+//    client from the session's recorded policy; dogfood-24 ruling 13), refuse
+//    what the log alone refuses (a held restore, a current tree never kept, the
+//    launches' departures; dogfood-8b F1, dogfood-22 ruling 6, dogfood-23
+//    ruling 21, dogfood-24 ruling 7), settle, observe the plan's facts from the
+//    fold and the log (a scoped review verifies its findings copy, which its
+//    brief then takes without reading it again; dogfood-23 ruling 18), and
+//    check every prerequisite with the snapshot awaited. A refusal or failure
+//    here stops the command before git stages anything.
 // 2. Only then the plan's snapshot step: the attribute-source check
 //    again and the snapshot (every launch). The prerequisites are
 //    checked again with the real snapshot, drift included.
@@ -136,6 +135,7 @@ const launched = <E>(
       state: begun.fold.state,
       line: begun.line,
       snapshot: Option.some(begun.snapshot),
+      events: read.events,
     })
     return yield* admittedLaunch(context, plan, begun, prepared)
   })

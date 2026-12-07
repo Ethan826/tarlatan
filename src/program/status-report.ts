@@ -77,7 +77,8 @@ const lineFields = {
 /** The report's fields about what goes on after the line's last attempt. */
 const followFields = {
   /**
-   * The open session's last attempt when Claude's usage limit cut it off
+   * The open session's last attempt when a client's usage limit cut it off
+   * (Claude's with its windows, Codex's with none; dogfood-25 ruling 11)
    * and the line still stands on it (dogfood-13 owner ruling 4): its
    * operation, role, rejected windows and the `back-up` command that goes
    * on; none after any other outcome, a later attempt, a back-up or a

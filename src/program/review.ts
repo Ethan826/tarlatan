@@ -20,12 +20,14 @@
 // start tree being that snapshot (dogfood-8). A review run again after a
 // review that asked for changes once one of its findings is overruled
 // (v0.2.0 design, "Closing after overrules"), with a gate standing or not
-// yet owed, needs the snapshot to equal the reviewed tree, as for `correct`,
-// and batch I holds `ReviewChecked` after `SnapshotTaken`.
+// yet owed, needs the snapshot in the accepted set, as for `correct`, and
+// batch I holds `ReviewChecked` after `SnapshotTaken`, with the changes
+// logged since the review when the trees differ (dogfood-25 rulings 1-3).
 // The brief holds the recorded task, the session's owner rulings, the tree,
 // the base revision, the changed paths from `git diff-tree` through the
 // pinned runner, for `since-last` the section "Since the last review"
-// (review-since.ts), the last implementer's or corrector's recorded handoff
+// (review-since.ts), the changes logged since the last review with their
+// patches (change-patches.ts), the last implementer's or corrector's handoff
 // and the coverage statement, and, when that attempt's kept launch file
 // exists, the sentence that every test claim in its handoff is unverified
 // (dogfood-11 ruling 10). The client's final message is the handoff; its
@@ -37,7 +39,7 @@
 // `SnapshotKept(KeptAtEnd)`, when its fresh snapshot was kept. What differs
 // by client (the pin check, the home or settings, the argv, the
 // environment, the handoff and the decoding) is review-clients.ts.
-import { type Cause, Effect, Option, Ref, Result } from "effect"
+import { Effect, Option, Ref, Result } from "effect"
 import { FindingsRecorded } from "../domain/events.ts"
 import { type ProjectEvent } from "../domain/project-event.ts"
 import { Roles } from "../domain/roles.ts"
@@ -56,51 +58,15 @@ import {
 import { withBriefsIntact } from "./brief-files.ts"
 import { handoffFacts, takeSnapshot } from "./handoff-facts.ts"
 import type { SessionContext } from "./session-context.ts"
-import type { HandoffGitFailure } from "./session-git.ts"
-import {
-  type ChangedPathsUnread,
-  type FileNotUtf8,
-  type RecordedFileChanged,
-  type TaskFileChanged,
-} from "./session-errors.ts"
 import { publishDraft, findingsOfMessage } from "./review-findings.ts"
 import { prepared, type ReviewLaunch } from "./review-prepared.ts"
 import { type CheckedCopy, sinceLastCopyChecked } from "./review-since-copy.ts"
 import type { ReviewScope } from "../domain/review-scope.ts"
-import {
-  type Reviewer,
-  reviewerFor,
-  type ReviewerFailure,
-} from "./review-clients.ts"
+import { type Reviewer, reviewerFor } from "./review-clients.ts"
+import type { ReviewFailure, ReviewOptions } from "./review-options.ts"
 
-/** The owner's options for `review`. */
-export interface ReviewOptions {
-  /**
-   * `--waive`: the owner consents to waive a quota hold of the chosen
-   * client for this launch.
-   */
-  readonly waive: boolean
-  /**
-   * `--attest`: quiescence and inspection since the last attempt (decision
-   * P12).
-   */
-  readonly attest: boolean
-  /**
-   * The command with `--client`, `--scope` and `--reason` as given; a
-   * review with none of them when absent.
-   */
-  readonly command?: Review
-}
-
-/** Why a review stopped in its own steps, before or around the launch. */
-export type ReviewFailure =
-  | HandoffGitFailure
-  | TaskFileChanged
-  | RecordedFileChanged
-  | FileNotUtf8
-  | ChangedPathsUnread
-  | ReviewerFailure
-  | Cause.NoSuchElementError
+/** The owner's options and a review's failures; see review-options.ts. */
+export type { ReviewFailure, ReviewOptions } from "./review-options.ts"
 
 /**
  * Runs `review` (see attempt.ts for the protocol and its failures). The

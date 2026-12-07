@@ -44,7 +44,7 @@ export interface Admitted<Request> {
 }
 
 /** What choosing the request reads: the session, its state, the kept tree. */
-interface Choosing {
+export interface Choosing {
   readonly session: OpenSession
   readonly state: SessionState
   readonly kept: Option.Option<SnapshotKept>
@@ -81,9 +81,12 @@ export const admit = <
 
 /**
  * This command's held request when one holds the session, otherwise, and
- * only then, a fresh one for the kept snapshot.
+ * only then, a fresh one for the kept snapshot: the request whose tree the
+ * restore runs for, once the rules allowed it. Exported so C9's property
+ * checks the tree the command requests at every generated prefix (finding
+ * F4 of review mxdipt2p-ex8mkr).
  */
-const heldOrFresh = <
+export const heldOrFresh = <
   Request extends RestoreRequest,
   Done extends ProjectEvent,
   Held extends ProjectEvent,

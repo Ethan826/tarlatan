@@ -59,9 +59,25 @@ const denialsSection =
   "delete files: list each file to delete in your handoff, and the\n" +
   "coordinator deletes it."
 
-/** `brief`, which ends in one newline, with {@link denialsSection} after a
- * blank line. */
-export const withDenials = (brief: string) => `${brief}\n${denialsSection}\n`
+/**
+ * The section dogfood-25 adds before "Denials" in the implement and correct
+ * briefs (its ruling 10), written out here, so a change of the text in
+ * Format fails this test; it names `rg` and shares no wording with the
+ * reviewer's search rule.
+ */
+export const searchingSection =
+  "## Searching\n\n" +
+  "To find code, search the working directory with `rg` through Bash, for\n" +
+  "example `rg -n 'name' src`, rather than opening files one at a time to\n" +
+  "look for it. Open a file with the Read tool once you know where to look."
+
+/**
+ * `brief`, which ends in one newline, with {@link searchingSection} and
+ * {@link denialsSection} after it, each after a blank line (dogfood-25 put
+ * "Searching" before "Denials").
+ */
+export const withDenials = (brief: string) =>
+  `${brief}\n${searchingSection}\n\n${denialsSection}\n`
 
 /**
  * `text` with `inserted` added as lines of their own just before the

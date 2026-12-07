@@ -2,30 +2,27 @@
 // 14): `implement`, a hand edit, `review` is refused with `Drift`; once `tl
 // change` logs the edit, `review` runs and its start is the change's `to`.
 // After a review, a hand edit and `tl change`, `correct`, the re-review
-// after an overrule and `close --finished` are each refused with
-// `TreeChanged` alone, decided on the real snapshot, which they took
-// (slice E's accepted set changes these).
+// after an overrule and `close --finished` each took the real snapshot and
+// were refused with `TreeChanged` alone until slice E; since dogfood-25's
+// accepted set (owner ruling 1) each runs on the change's tree.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option } from "effect"
 import { writeFileSync } from "node:fs"
 import * as twoFindings from "../fixtures/clients/codex-review-two-findings.ts"
 import { codexReviewClean } from "../fixtures/clients/codex-review-clean.ts"
-import {
-  attestedClose,
-  attestedCorrect,
-  attestedReview,
-} from "./handoff-commands.ts"
+import { attestedClose, attestedReview } from "./handoff-commands.ts"
 import {
   afterClean,
   afterFindings,
   afterImplement,
   commandOfCall,
+  corrected,
   reviewed,
 } from "./handoff-steps.ts"
 import { changed } from "./change-steps.ts"
 import { keptOf } from "./back-up-repository-fixtures.ts"
 import { overruled } from "./rulings-fixtures.ts"
-import { withHarness } from "./session-harness.ts"
+import { eventsOf, withHarness } from "./session-harness.ts"
 import { type Harness } from "./session-harness-types.ts"
 import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 import { refusedFor } from "./session-steps.ts"
@@ -59,10 +56,11 @@ const reviewAfterChange = (harness: Harness) =>
   })
 
 /**
- * After `setup`, a hand edit logged with `tl change`, then `command` is
- * refused with `TreeChanged` alone, having taken its real snapshot.
+ * After `setup`, a hand edit logged with `tl change`, then `command` runs,
+ * having taken its real snapshot, and appends to the log (dogfood-25 owner
+ * ruling 1; before it, `TreeChanged` alone).
  */
-const treeChangedAlone =
+const runsOnChange =
   (
     setup: (harness: Harness) => Effect.Effect<unknown, unknown>,
     command: (harness: Harness) => Effect.Effect<unknown, unknown>,
@@ -73,8 +71,10 @@ const treeChangedAlone =
       handEdit(harness)
       yield* changed(harness)
       const before = snapshotsWritten(harness)
-      yield* refusedFor(harness, command(harness), ["TreeChanged"])
+      const logged = Arr.length(yield* eventsOf(harness))
+      yield* command(harness)
       expect(snapshotsWritten(harness)).toBeGreaterThan(before)
+      expect(Arr.length(yield* eventsOf(harness))).toBeGreaterThan(logged)
     })
 
 /** A review asking for two changes, one of them overruled. */
@@ -93,30 +93,33 @@ describe("slice D's adversarial example", () => {
     repositoryHarnessMillis,
   )
   it.effect(
-    "a change after a review refuses correct with TreeChanged alone",
+    "a change after a review lets correct run (TreeChanged before slice E)",
     () =>
       withHarness(
         { repository: true },
-        treeChangedAlone(afterFindings, attestedCorrect),
+        runsOnChange(afterFindings, (harness) => corrected(harness)),
       ),
     repositoryHarnessMillis,
   )
   it.effect(
-    "a change after a review refuses the re-review with TreeChanged alone",
+    "a change after a review lets the re-review run (TreeChanged before " +
+      "slice E)",
     () =>
       withHarness(
         { repository: true },
-        treeChangedAlone(overruledReview, attestedReview),
+        runsOnChange(overruledReview, (harness) =>
+          reviewed(harness, codexReviewClean),
+        ),
       ),
     repositoryHarnessMillis,
   )
   it.effect(
-    "a change after a review refuses close --finished with TreeChanged " +
-      "alone",
+    "a change after a review lets close --finished close (TreeChanged " +
+      "before slice E)",
     () =>
       withHarness(
         { repository: true },
-        treeChangedAlone(afterClean, attestedClose),
+        runsOnChange(afterClean, attestedClose),
       ),
     repositoryHarnessMillis,
   )

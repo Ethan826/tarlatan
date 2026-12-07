@@ -43,7 +43,7 @@ import {
   attestable,
   closeRules,
   correctionsLeft,
-  onReviewedTree,
+  onAcceptedTree,
   reviewSnapshot,
   snapshotPasses,
 } from "./command-rules-review.ts"
@@ -135,7 +135,7 @@ const attemptRules = (
       correctionsLeft,
       ...launch,
       ...handoff,
-      onReviewedTree,
+      onAcceptedTree,
       inState(awaitsCorrection, onCurrentTree),
     ]),
     Match.exhaustive,

@@ -4,8 +4,10 @@
 // that attempt, or to `OpenNoAttempt` for `open`, as if the later attempts
 // had not happened. The tree is a review's start (the tree it was given),
 // an implementation's or a correction's end, or the session's open (owner
-// ruling 5). It runs in the order `retry` shares (restore-command.ts),
-// under the project lock:
+// ruling 5); a target that is the last attempt's parent restores that
+// attempt's own start instead, so a change logged before it survives
+// (dogfood-25 ruling 4). It runs in the order `retry` shares
+// (restore-command.ts), under the project lock:
 //
 // 1. The hold, from the log alone, before the worktree check can fail: only
 //    a held `BackUpRequested` with the same target and `keepCount` lets it
@@ -50,13 +52,15 @@ import type {
 import { backUpKept, keptSnapshotsIn } from "../features/kept-trees.ts"
 import { recordedFindings } from "../features/rulings.ts"
 import { openSessionOf } from "../features/session-phases.ts"
+import { lineOf } from "../features/session-line.ts"
 import { runRestore } from "./restore-command.ts"
+import type { RestoreCommand } from "./restore-command-shape.ts"
 import { publishFindingsDraft } from "./review-findings.ts"
 import type { SessionContext } from "./session-context.ts"
 import { BackUpHeld, BackUpRefused } from "./session-errors.ts"
 
 /** The result events after which `back-up` holds the session. */
-type BackUpHeldEvent = BackUpIncomplete | BackUpUnverified
+export type BackUpHeldEvent = BackUpIncomplete | BackUpUnverified
 
 /** The owner's options for `back-up`. */
 export interface BackUpOptions {
@@ -85,40 +89,63 @@ export interface BackUpOptions {
  * unverified result, and with a capability's failure otherwise.
  */
 export const backUp = (context: SessionContext, options: BackUpOptions) =>
-  runRestore(context, {
-    command: new BackUp({
-      target: options.target,
-      keepCount: options.keepCount,
-    }),
-    attested: options.attest,
-    kept: (events, state) => keptTargetOf(events, state, options.target),
-    keptChecks: (kept) => ({ keptStart: Option.none(), keptTarget: kept }),
-    heldOf: heldBackUp,
-    requestOf: (session, _state, kept) =>
-      Option.some(requestOf(session, kept, options)),
-    restored: ({ sessionId, target }) => new BackedUp({ sessionId, target }),
-    onRestored: (session, done) =>
-      republishFindings(context, session, done.target),
-    incomplete: ({ sessionId, target }, { paths, messages }): BackUpHeldEvent =>
-      new BackUpIncomplete({ sessionId, target, paths, messages }),
-    unverified: ({ sessionId, target }, { reason }): BackUpHeldEvent =>
-      new BackUpUnverified({ sessionId, target, reason }),
-    refused: (refusal) => new BackUpRefused({ refusal }),
-    holding: (event) => new BackUpHeld({ event }),
-  })
+  runRestore(context, backUpCommand(context, options))
+
+/**
+ * What `back-up` brings to the shared restore order (restore-command.ts):
+ * its command, how it finds the kept tree it restores (`keptTargetOf`),
+ * its held and fresh request, its result events and its errors. Exported
+ * so C9's property asks the request this command would run for at every
+ * generated prefix (finding F4 of review mxdipt2p-ex8mkr).
+ */
+export const backUpCommand = (
+  context: SessionContext,
+  options: BackUpOptions,
+): RestoreCommand<
+  BackUpRequested,
+  BackedUp,
+  BackUpHeldEvent,
+  BackUpRefused,
+  BackUpHeld
+> => ({
+  command: new BackUp({
+    target: options.target,
+    keepCount: options.keepCount,
+  }),
+  attested: options.attest,
+  kept: (events, state) => keptTargetOf(events, state, options.target),
+  keptChecks: (kept) => ({ keptStart: Option.none(), keptTarget: kept }),
+  heldOf: heldBackUp,
+  requestOf: (session, _state, kept) =>
+    Option.some(requestOf(session, kept, options)),
+  restored: ({ sessionId, target }) => new BackedUp({ sessionId, target }),
+  onRestored: (session, done) =>
+    republishFindings(context, session, done.target),
+  incomplete: ({ sessionId, target }, { paths, messages }): BackUpHeldEvent =>
+    new BackUpIncomplete({ sessionId, target, paths, messages }),
+  unverified: ({ sessionId, target }, { reason }): BackUpHeldEvent =>
+    new BackUpUnverified({ sessionId, target, reason }),
+  refused: (refusal) => new BackUpRefused({ refusal }),
+  holding: (event) => new BackUpHeld({ event }),
+})
 
 /**
  * The open session's kept snapshot of the tree a back-up to `target`
- * restores, if it was kept: what `back-up`'s rules read as `keptTarget`,
- * and what `next` reads for the same verdict (dogfood-14 owner ruling 1).
+ * restores, if it was kept: what `back-up`'s rules read as `keptTarget`
+ * and its request records, and what `next` reads for the same verdict
+ * (dogfood-14 owner ruling 1). Features' `backUpKept` decides it from the
+ * session's line folded from `events`: the start of the line's last
+ * attempt when `target` is its parent (dogfood-25 owner ruling 4).
  */
 export const keptTargetOf = (
   events: ReadonlyArray<ProjectEvent>,
   state: SessionState,
   target: BackUpTarget,
 ): Option.Option<SnapshotKept> =>
-  Option.flatMap(openSessionOf(state), (session) =>
-    backUpKept(session, target, keptSnapshotsIn(events)),
+  Option.flatMap(
+    Option.product(openSessionOf(state), lineOf(events)),
+    ([session, line]) =>
+      backUpKept(session, line, target, keptSnapshotsIn(events)),
   )
 
 /**

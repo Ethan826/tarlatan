@@ -1,0 +1,13 @@
+[
+  {
+    "_tag": "ReviewChecked",
+    "sessionId": "s-1",
+    "reviewOpId": "op-2",
+    "reviewedTree": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "currentTree": "cccccccccccccccccccccccccccccccccccccccc",
+    "changes": [
+      "op-c1",
+      "op-c2"
+    ]
+  }
+]

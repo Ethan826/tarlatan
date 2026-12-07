@@ -9,7 +9,6 @@ import {
   HandoffRejected,
   RoundsGranted,
   RulingAdded,
-  SessionClosed,
   SessionOpened,
   StepRetried,
   WorktreeCreated,
@@ -18,6 +17,7 @@ import { AttemptRecorded } from "../program/attempt.ts"
 import { backUp } from "../program/back-up.ts"
 import { correct } from "../program/correct.ts"
 import { closeFinished, reject } from "../program/handoff.ts"
+import { FinishedClose } from "../program/close-batch.ts"
 import { implement } from "../program/implement.ts"
 import { type Production } from "../program/production.ts"
 import { retry } from "../program/retry.ts"
@@ -115,7 +115,7 @@ const runAttempt =
         printed(HandoffRejected, reject(env.context, options)),
       ),
       Match.tag("FinishSession", (finish) =>
-        printed(SessionClosed, closeFinished(env.context, finish)),
+        printed(FinishedClose, closeFinished(env.context, finish)),
       ),
       Match.orElse((rest) => runRuling(rest)(env)),
     )

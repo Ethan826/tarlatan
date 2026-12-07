@@ -1,6 +1,7 @@
 // What every brief says a denial means (design ruling 7; dogfood-18 owner
 // ruling 6): the implement and correct briefs carry the "Denials" section,
-// in the owner's exact wording, right after "What to do"; the review
+// in the owner's exact wording, after "What to do" and, since dogfood-25,
+// "Searching"; the review
 // brief carries the stop rule just before "Your reply", byte for byte the
 // task-review brief's; and both briefs take the stop rule from the one
 // Format module, which imports neither brief, read from each module's
@@ -17,6 +18,7 @@ import {
 } from "../../src/format/brief.ts"
 import { taskReviewBrief } from "../../src/format/task-review-brief.ts"
 import { type RawModule, rawTexts } from "../raw-modules.ts"
+import { searchingSection } from "./brief-fixtures.ts"
 
 const tree = Revision.make("a".repeat(40))
 const base = Revision.make("b".repeat(40))
@@ -115,17 +117,19 @@ const source = (name: string) => sources[`../../src/format/${name}.ts`] ?? ""
 
 describe("the briefs' denial rules", () => {
   it(
-    "ends the implement and correct briefs with the Denials section, right " +
-      "after What to do",
+    "ends the implement and correct briefs with the Denials section, after " +
+      "What to do and, since dogfood-25, Searching",
     () => {
       expect(
         implement.endsWith(
           `\`bun run verify\`. They run in the Bash sandbox, with no network ` +
             `and the git directories read-only; give the Bash tool a timeout ` +
-            `of 600000 ms.\n\n${denials}`,
+            `of 600000 ms.\n\n${searchingSection}\n\n${denials}`,
         ),
       ).toBe(true)
-      expect(correct.endsWith(`you left open.\n\n${denials}`)).toBe(true)
+      expect(
+        correct.endsWith(`you left open.\n\n${searchingSection}\n\n${denials}`),
+      ).toBe(true)
     },
   )
 

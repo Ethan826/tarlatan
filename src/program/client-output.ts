@@ -15,6 +15,7 @@ import {
   codexStreamEvent,
   reportsCompletedTurn,
   reportsFailure,
+  reportsUsageLimit,
 } from "../format/codex.ts"
 import {
   type EventEnvelope,
@@ -69,7 +70,8 @@ export const claudeHandoff = (lines: ReadonlyArray<StdoutLine>) =>
 
 /**
  * Codex's `--json` lines as classification reads them: whether an event
- * reports a completed turn or a failure, and the malformed lines.
+ * reports a completed turn, a failure or the usage limit (dogfood-25 owner
+ * ruling 11), and the malformed lines.
  */
 export const codexDecoded = (
   lines: ReadonlyArray<StdoutLine>,
@@ -78,6 +80,7 @@ export const codexDecoded = (
   return new CodexDecoded({
     turnCompleted: Arr.some(events, reportsCompletedTurn),
     failureReported: Arr.some(events, reportsFailure),
+    usageLimitReported: Arr.some(events, reportsUsageLimit),
     malformed,
   })
 }

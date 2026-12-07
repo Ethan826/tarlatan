@@ -3,10 +3,10 @@
 // `status` reports it with the `back-up` that goes on, and that back-up
 // restores the preceding step's tree and, without `--keep-count`, refunds
 // the correction, as it did before this change; with `--keep-count` the
-// correction stays counted. A successful attempt reports none. The
-// reviewer is Codex, whose limit is not read, so no launch produces a
-// rate-limited review; status's report of one is checked on a reviewer
-// attempt seeded `RateLimited` in the log.
+// correction stays counted. A successful attempt reports none. Status's
+// report of a rate-limited review is checked here on a reviewer attempt
+// seeded `RateLimited` in the log; since dogfood-25 a Codex review cut off
+// by its usage limit records one (codex-usage-limit-review.test.ts).
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option, Schema } from "effect"
 import { readFileSync, writeFileSync } from "node:fs"

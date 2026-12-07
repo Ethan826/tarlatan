@@ -8,6 +8,59 @@ and behaviour.
 
 ## Unreleased
 
+The accepted set, the back-up to a step's start, and logged changes shown
+(dogfood-25, slice E of the shared session record plan).
+
+- Behaviour on upgrade: three commands now accept every tree that changes
+  logged with `tl change` reached from the reviewed tree. They are
+  `correct`, the re-review after an overrule, and `session close
+  --finished`. A change logged after a review no longer refuses them with
+  `TreeChanged`. A back-up to the step before the line's last attempt
+  restores that attempt's start. So a change logged before a correction
+  cut off by the usage limit survives the back-up `status` offers. Every
+  other back-up restores its target's own tree, as before. A Codex review
+  or task review whose stream reports "hit your usage limit" records
+  `RateLimited` with no window. It recorded `Unclassified` before. Status
+  offers the back-up, and no quota hold is written.
+- On-disk format: `ReviewChecked` gains an optional `changes`. It lists the
+  operations of the changes logged since the review. It is written only
+  when the snapshot is not the reviewed tree. Such a `ReviewChecked` needs
+  log format 5. It is the one event of an earlier format whose format a
+  field raises. Without the field the event encodes as before and needs
+  format 1.
+- CLI: `session close --finished` prints the `SessionClosed` with one more
+  key, `postReviewChanges`. Each entry holds a change's `opId`, `by`,
+  `note`, `paths` and `patchDigest`. The list is empty when there is none.
+  `status` shows the same list as `report.state.session.postReviewChanges`,
+  and the same changes' trees as `report.state.session.postReviewTrees`,
+  each with its `opId`, `from` and `to`. `report.changes` is unchanged. `review` and `correct` refuse with
+  `ChangePatchChanged` when a logged change's patch no longer has its
+  digest. They refuse with `ChangePatchUnreadable` when the patch is
+  missing, unreadable, or not a regular file, such as a FIFO, which is
+  never opened in a way that blocks. Both stop before batch I.
+- Briefs: the review brief shows "Logged changes since the last review",
+  since the open for a first review. The correction brief shows "Changes
+  logged since the review". Each change shows who logged it, its note, its
+  paths and its patch. A UTF-8 patch of up to 400 lines and 32 KiB is
+  inline; any other patch is a pointer to the patch file. A brief is one
+  argument of the client's command line, so it holds at most 131,071
+  bytes. When the inline patches would take it past that, the largest are
+  shown as pointers until it fits. When it does not fit even then,
+  `review` and `correct` refuse with `BriefTooLarge` before batch I. The
+  correction brief says of each change whether the corrected tree holds
+  it, and asks the corrector to keep those, so after a back-up to the
+  review the change is not kept. A tree holds a change when it is the tree
+  the change produced, or
+  a chain of logged changes from the reviewed tree through the change
+  reaches it. The review brief says of each change whether the tree under
+  review or the start of the agent's last step holds it. Of any other
+  change both briefs say only that it is on no such chain. When the tree
+  holds changes, the correction brief says the
+  findings were made against the reviewed tree. The
+  implement and correct briefs gain "Searching". The editing profile
+  allows `rg`, bare and with arguments. The since-last brief asks the
+  reviewer to report every ruling the tree does not yet satisfy.
+
 The recorded client policy and the default schedule (dogfood-24, slice 2
 of the client selection plan). `session open` records who implements,
 corrects and reviews each round, and a review with no flags follows that

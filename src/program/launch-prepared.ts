@@ -19,6 +19,8 @@ export interface PrepareInput {
   /** The open session's line (session-line.ts), which the last edit follows. */
   readonly line: SessionLine
   readonly snapshot: Option.Option<SnapshotCheck>
+  /** The log as the launch read it, which the fold folded. */
+  readonly events: ReadonlyArray<ProjectEvent>
 }
 
 /**

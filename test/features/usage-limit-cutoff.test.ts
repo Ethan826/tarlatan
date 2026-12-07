@@ -37,7 +37,12 @@ const attempt = (client: DecodedAttempt["client"]): DecodedAttempt => ({
   findings: Option.none(),
 })
 const codex = (turnCompleted: boolean, failureReported: boolean) =>
-  new CodexDecoded({ turnCompleted, failureReported, malformed: [] })
+  new CodexDecoded({
+    turnCompleted,
+    failureReported,
+    usageLimitReported: false,
+    malformed: [],
+  })
 const claudeSuccess = new ClaudeDecoded({
   result: Option.some({ subtype: "success", is_error: false }),
   malformed: [],

@@ -9,7 +9,7 @@ import {
   RetryIncomplete,
   RetryUnverified,
 } from "../domain/events.ts"
-import { GrantId } from "../domain/ids.ts"
+import { GrantId, OpId } from "../domain/ids.ts"
 import { RestoreRefused } from "../domain/restore.ts"
 import { Refusal } from "../features/command-rules.ts"
 
@@ -161,6 +161,48 @@ export class FindingsFileUnreadable extends findingsFileUnreadableClass(
     reason: Schema.String,
   },
 ) {}
+
+const changePatchChangedClass = Schema.TaggedError<ChangePatchChanged>()
+
+/**
+ * The published patch of change `opId`, at `path`, no longer has the
+ * SHA-256 its `ChangeRecorded` records (dogfood-25 owner ruling 14). A
+ * refusal, as `FindingsFileUnreadable` is: it stops `review` or `correct`
+ * before batch I, so the brief never shows a patch the log does not
+ * vouch for, and every armed waiver expires.
+ */
+export class ChangePatchChanged extends changePatchChangedClass(
+  "ChangePatchChanged",
+  { opId: OpId, path: Schema.String },
+) {}
+
+const changePatchUnreadableClass = Schema.TaggedError<ChangePatchUnreadable>()
+
+/**
+ * The published patch of change `opId`, at `path`, is missing or could not
+ * be read (dogfood-25 owner ruling 14). A refusal, as
+ * `FindingsFileUnreadable` is: it stops `review` or `correct` before
+ * batch I, and every armed waiver expires.
+ */
+export class ChangePatchUnreadable extends changePatchUnreadableClass(
+  "ChangePatchUnreadable",
+  { opId: OpId, path: Schema.String },
+) {}
+
+const briefTooLargeClass = Schema.TaggedError<BriefTooLarge>()
+
+/**
+ * The review or correction brief is `bytes` long in UTF-8 with every
+ * logged change's patch shown as a pointer, more than the `limit`
+ * (`maxBriefBytes`) one argument of the client's argv may hold (finding F1
+ * of review mxdl9zjt-ac9eg2). A refusal, as `ChangePatchChanged` is: it
+ * stops `review` or `correct` before batch I, nothing is appended but the
+ * expiry of every armed waiver, and nothing launches.
+ */
+export class BriefTooLarge extends briefTooLargeClass("BriefTooLarge", {
+  bytes: Schema.Int,
+  limit: Schema.Int,
+}) {}
 
 const changedPathsUnreadClass = Schema.TaggedError<ChangedPathsUnread>()
 

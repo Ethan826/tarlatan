@@ -50,11 +50,20 @@ const reviewFindings = "The findings the last review recorded:"
 /** The line before the owner's rulings on those findings. */
 const rulingsIntroduction = "The owner's rulings on them:"
 
-/** What the reviewer does with the section (design, "The scoped brief"). */
+/**
+ * What the reviewer does with the section (design, "The scoped brief"):
+ * check the last correction's findings, and report as a finding every
+ * owner or coordinator ruling given in this brief that the tree does not
+ * yet satisfy, whether or not it rules on one of those findings
+ * (dogfood-25 owner ruling 9).
+ */
 const sinceInstruction =
-  "Check that each finding above is fixed or ruled on. Review the\n" +
-  "changed paths and what they touch; read other files only to follow a\n" +
-  "change. Report new findings in the same block as any other."
+  "Check that each finding above is fixed or ruled on. Also report, as a\n" +
+  "finding, every owner or coordinator ruling given in this brief that the\n" +
+  "tree does not yet satisfy, whether or not it rules on one of those\n" +
+  "findings. Review the changed paths and what they touch; read other files\n" +
+  "only to follow a change. Report new findings in the same block as any\n" +
+  "other."
 
 /** The section "Since the last review" for `since`. */
 export const sinceLastSection = (since: SinceLast): string =>
@@ -73,6 +82,12 @@ export const sinceLastSection = (since: SinceLast): string =>
       paragraphBreak,
     ),
   )
+
+/** The section for `since` when a scoped review has one; none otherwise. */
+export const sinceLastSections = (
+  since: SinceLast | undefined,
+): ReadonlyArray<string> =>
+  Option.toArray(Option.map(Option.fromNullishOr(since), sinceLastSection))
 
 /** One line per change. */
 export const changeLines = (changes: ReadonlyArray<ChangedPath>) =>

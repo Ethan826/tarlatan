@@ -15,7 +15,7 @@
 // Implement and correct end with a "Denials" section and the review brief
 // has "If something is denied" just before "Your reply" (design ruling 7;
 // dogfood-18 owner ruling 6); both texts come from denials.ts.
-import { Array, Option } from "effect"
+import { Array } from "effect"
 import type { Revision } from "../domain/ids.ts"
 import { Roles, type Role } from "../domain/roles.ts"
 import type { Ruling } from "../domain/rulings.ts"
@@ -23,13 +23,27 @@ import { denialsRule, stopRule } from "./denials.ts"
 import type { ChangedPath } from "./name-status.ts"
 import { type TestBrief, testClaimsUnverified } from "./test-brief.ts"
 import { paragraphBreak, brief, section, fileText } from "./brief-layout.ts"
-import { changeLines, type SinceLast, sinceLastSection } from "./brief-since.ts"
+import {
+  changeLines,
+  type SinceLast,
+  sinceLastSections,
+} from "./brief-since.ts"
+import { correctionScope, scopeOf } from "./brief-openings.ts"
 import {
   implementInstruction,
   correctInstruction,
+  editingSearch,
   findingsRequest,
+  rgRule,
   whatToDoWithTests,
 } from "./brief-instructions.ts"
+import {
+  changesOf,
+  correctionChangesSection,
+  type CorrectionChanges,
+  reviewChangesSection,
+  type ReviewChanges,
+} from "./brief-changes.ts"
 import { rulingsSettle, rulingsSection } from "./brief-rulings.ts"
 
 /**
@@ -59,20 +73,12 @@ const changesIntroduction =
 const noChanges = "No path changed between the base revision and the tree."
 
 /**
- * How the Claude reviewer searches (dogfood-23 owner ruling 8): the pinned
- * client has no Grep or Glob tool, and its profile allows `rg` through Bash.
- */
-const rgRule =
-  "Search the tree with `rg` through Bash. Read files with the Read tool\n" +
-  "or `cat`; nothing in this session may write."
-
-/**
  * The implementer's brief: the task file's contents, the session's owner
  * `rulings`, and the instruction, which ends with the check commands
  * line when `checkCommands`, the configured check commands, is non-empty,
  * and then with the test commands' paragraphs when `tests` is given
- * (dogfood-11 ruling 10); then the "Denials" section (dogfood-18 owner
- * ruling 6). Without `tests` the brief is v0.2.1's with that section.
+ * (dogfood-11 ruling 10); then "Searching" (dogfood-25 owner ruling 10)
+ * and the "Denials" section (dogfood-18 owner ruling 6).
  */
 export const implementBrief = (input: {
   readonly task: string
@@ -88,6 +94,7 @@ export const implementBrief = (input: {
       "What to do",
       whatToDoWithTests(implementInstruction, input.checkCommands, input.tests),
     ),
+    section("Searching", editingSearch),
     section("Denials", denialsRule),
   ])
 
@@ -107,7 +114,11 @@ export const implementBrief = (input: {
  * follows the changed paths, which stay as context, and the opening names
  * the since-last scope (dogfood-23 owner ruling 11, review F1); with
  * `searchWithRg`, the Claude reviewer's "Searching" comes before the stop
- * rule (owner ruling 8). Without either the brief is as before.
+ * rule (owner ruling 8). Without either the brief is as before. The
+ * `loggedChanges` since the last review, or since the open for a first
+ * review, come after the paths (dogfood-25 owner ruling 5), each saying
+ * whether `tree` or the reviewed edit's start holds it (finding F1 of
+ * review mxdjoba3-z7tiuj); none, no section.
  */
 export const reviewBrief = (input: {
   readonly task: string
@@ -120,6 +131,7 @@ export const reviewBrief = (input: {
   readonly testClaims?: boolean
   readonly sinceLast?: SinceLast
   readonly searchWithRg?: boolean
+  readonly loggedChanges?: ReviewChanges
 }): string =>
   brief([
     opening(Roles.Reviewer),
@@ -128,9 +140,8 @@ export const reviewBrief = (input: {
     section("Task", fileText(input.task)),
     `${rulingsSection(input.rulings)}${paragraphBreak}${rulingsSettle}`,
     section("Changed paths", changesText(input.changedPaths)),
-    ...Option.toArray(
-      Option.map(Option.fromNullishOr(input.sinceLast), sinceLastSection),
-    ),
+    ...sinceLastSections(input.sinceLast),
+    ...reviewChangesSection(changesOf(input.loggedChanges)),
     section(
       "Handoff from the previous step",
       handoffBody(input.lastHandoff, input.testClaims),
@@ -143,10 +154,14 @@ export const reviewBrief = (input: {
 /**
  * The corrector's brief for snapshot `tree`: the task, the session's
  * owner `rulings`, the owner's findings file (the only findings a
- * corrector sees) and the prior handoff, then the instruction, which
- * ends with the check commands line when `checkCommands` is non-empty
- * and with the test commands' paragraphs when `tests` is given, then the
- * "Denials" section, as in {@link implementBrief}.
+ * corrector sees), the `loggedChanges` since the review, if any
+ * (dogfood-25 owner ruling 5), and the prior handoff, then the
+ * instruction, which ends with the check commands line when
+ * `checkCommands` is non-empty and with the test commands' paragraphs
+ * when `tests` is given, then "Searching" and "Denials", as in
+ * {@link implementBrief}. Each logged change says whether `tree` holds
+ * it; when `tree` holds some, the opening says the findings were made
+ * against `reviewedTree` and the tree also holds them.
  */
 export const correctBrief = (input: {
   readonly task: string
@@ -154,20 +169,24 @@ export const correctBrief = (input: {
   readonly findingsFile: string
   readonly priorHandoff: string
   readonly tree: Revision
+  readonly reviewedTree?: Revision
+  readonly loggedChanges?: CorrectionChanges
   readonly checkCommands: ReadonlyArray<string>
   readonly tests?: TestBrief
 }): string =>
   brief([
     opening(Roles.Corrector),
-    correctScope(input.tree),
+    correctionScope(input.tree, input.reviewedTree, input.loggedChanges),
     section("Task", fileText(input.task)),
     rulingsSection(input.rulings),
     section("Findings to address", fileText(input.findingsFile)),
+    ...correctionChangesSection(input.tree, input.loggedChanges),
     section("Handoff from the previous step", fileText(input.priorHandoff)),
     section(
       "What to do",
       whatToDoWithTests(correctInstruction, input.checkCommands, input.tests),
     ),
+    section("Searching", editingSearch),
     section("Denials", denialsRule),
   ])
 
@@ -185,45 +204,6 @@ const handoffBody = (handoff: string, testClaims: boolean | undefined) =>
 /** The first paragraph: the role, and that the session is fresh. */
 const opening = (role: Role) =>
   `You are the ${role} for one task in this repository.\n${freshSession}`
-
-/** What the reviewer reviews, against what, and that it changes nothing. */
-const reviewScope = (tree: Revision, base: Revision) =>
-  `You review tree ${tree}, a snapshot of the working directory, against\n` +
-  `base revision ${base}. The working directory holds that tree. Do not\n` +
-  "change anything in it."
-
-/** The review's opening: the whole tree's, or the since-last scope's. */
-const scopeOf = (
-  tree: Revision,
-  base: Revision,
-  sinceLast: SinceLast | undefined,
-) =>
-  Option.match(Option.fromNullishOr(sinceLast), {
-    onNone: () => reviewScope(tree, base),
-    onSome: (since) => sinceLastScope(tree, since.sinceTree, base),
-  })
-
-/**
- * A scoped review's opening (dogfood-23 review finding F1): the review
- * covers the changes since the last review's tree `sinceTree`, and the
- * paths changed against the session's `base` stay only as context, so the
- * brief names one baseline. It names the tree the working directory holds,
- * `tree`, outright, so that it cannot be read as `sinceTree` (correction
- * finding F1).
- */
-const sinceLastScope = (tree: Revision, sinceTree: Revision, base: Revision) =>
-  `You review tree ${tree}, a snapshot of the working directory, for the\n` +
-  `changes since the last review, which was given tree ${sinceTree}.\n` +
-  `The working directory holds tree ${tree}, not the last review's.\n` +
-  "Do not change anything in it.\n" +
-  '"Since the last review" below lists those changes and the findings in\n' +
-  `play. The changed paths against base revision ${base} are context:\n` +
-  "they show what the session as a whole has changed."
-
-/** What the corrector corrects. */
-const correctScope = (tree: Revision) =>
-  `You correct tree ${tree}. The working directory holds that tree, and\n` +
-  "the owner's findings below were made against it."
 
 /** The changed paths, one per line, or the statement that there are none. */
 const changesText = (changes: ReadonlyArray<ChangedPath>) =>

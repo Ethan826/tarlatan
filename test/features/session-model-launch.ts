@@ -22,6 +22,7 @@ import {
   KeptAtOpen,
 } from "../../src/domain/kept-points.ts"
 import type { OpId } from "../../src/domain/ids.ts"
+import { opId } from "./session-fixtures.ts"
 import {
   type Model,
   type ModelAttempt,
@@ -165,9 +166,24 @@ export const keptEndIn = (
 /**
  * The kept tree a back-up to `target` restores, read from the model's log
  * (dogfood-8c owner ruling 5): the open tree, a review's start (the tree
- * it was given), or another attempt's end tree.
+ * it was given), or another attempt's end tree. Since dogfood-25 (owner
+ * ruling 4) a back-up to the parent of the model's last attempt, while
+ * that attempt is on the current line, restores that attempt's kept start
+ * instead, and the target's own tree when the start was not kept.
  */
 export const keptForTarget = (
+  model: Model,
+  target: BackUpTarget,
+): Option.Option<SnapshotKept> =>
+  Option.orElse(
+    Option.flatMap(parentStartOf(model, target), (n) =>
+      keptStartIn(model.events, opId(n)),
+    ),
+    () => keptOwnTree(model, target),
+  )
+
+/** The tree `target` itself restores, as before dogfood-25. */
+const keptOwnTree = (
   model: Model,
   target: BackUpTarget,
 ): Option.Option<SnapshotKept> =>
@@ -179,6 +195,43 @@ export const keptForTarget = (
         )
       ? keptStartIn(model.events, target.opId)
       : keptEndIn(model.events, target.opId)
+
+/**
+ * The model's last attempt, by launch order, when it is on the current
+ * line and `target` is its parent; none otherwise.
+ */
+const parentStartOf = (
+  model: Model,
+  target: BackUpTarget,
+): Option.Option<number> =>
+  Option.map(
+    Option.filter(
+      Arr.last(model.attempts),
+      (last) =>
+        Arr.contains(modelCurrent(model), last.n) &&
+        samePoint(last.parent, targetPoint(model, target)),
+    ),
+    (last) => last.n,
+  )
+
+/** Whether two model points are the same: both the open, or one attempt. */
+const samePoint = (
+  one: Option.Option<number>,
+  other: Option.Option<number>,
+): boolean =>
+  Option.match(one, {
+    onNone: () => Option.isNone(other),
+    onSome: (n) => Option.contains(other, n),
+  })
+
+/** The model's point `target` names: none for the open. */
+const targetPoint = (
+  model: Model,
+  target: BackUpTarget,
+): Option.Option<number> =>
+  Schema.is(BackUpToOpen)(target)
+    ? Option.none()
+    : Option.map(attemptWith(model, target.opId), (a) => a.n)
 
 /**
  * How a launched attempt ends, an outcome or none for the owner's end, and its

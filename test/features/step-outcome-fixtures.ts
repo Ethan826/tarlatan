@@ -36,7 +36,14 @@ export const codex = (
   turnCompleted: boolean,
   failureReported: boolean,
   malformed: ReadonlyArray<string> = [],
-) => new CodexDecoded({ turnCompleted, failureReported, malformed })
+  usageLimitReported = false,
+) =>
+  new CodexDecoded({
+    turnCompleted,
+    failureReported,
+    usageLimitReported,
+    malformed,
+  })
 
 export const attempt = (
   client: DecodedAttempt["client"],

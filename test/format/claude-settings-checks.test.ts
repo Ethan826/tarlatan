@@ -44,6 +44,8 @@ const profileWithoutCheckCommands = {
       "Bash(git status *)",
       "Bash(git diff)",
       "Bash(git diff *)",
+      "Bash(rg)",
+      "Bash(rg *)",
     ],
     deny: [
       `Edit(/${worktree}/.git)`,

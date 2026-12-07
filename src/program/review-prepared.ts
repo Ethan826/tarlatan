@@ -3,11 +3,7 @@
 // one step that reads the brief's inputs. Batch I's events around the
 // intent are review-intent.ts's.
 import { Effect, Option } from "effect"
-import {
-  HandoffApproved,
-  ReviewChecked,
-  SnapshotTaken,
-} from "../domain/events.ts"
+import { HandoffApproved, SnapshotTaken } from "../domain/events.ts"
 import type { ProjectEvent } from "../domain/project-event.ts"
 import type { OpId, Revision } from "../domain/ids.ts"
 import { ReviewScopes } from "../domain/review-scope.ts"
@@ -15,7 +11,12 @@ import { Roles } from "../domain/roles.ts"
 import { Attestations } from "../domain/session.ts"
 import type { OpenSession, SessionState } from "../domain/session-state.ts"
 import { awaitsReReview, gateOwed } from "../features/session-phases.ts"
+import { reviewCheckedOf } from "../features/session-changes.ts"
 import { reviewBrief, snapshotCoverage } from "../format/brief.ts"
+import { reviewChangesHeldOf } from "../features/changes-in-tree.ts"
+import { keptSnapshotsIn } from "../features/kept-trees.ts"
+import type { ReviewChanges } from "../format/brief-changes.ts"
+import { briefWithin, loggedChangesShown } from "./change-patches.ts"
 import type { SinceLast } from "../format/brief-since.ts"
 import { entryPresent } from "../runtime/launch-entry-identity.ts"
 import {
@@ -59,9 +60,19 @@ export const prepared = (
     const awaited = yield* Effect.fromOption(awaitedHandoff(input.state))
     const edit = yield* Effect.fromOption(lastEdit(session, input.line))
     const since = yield* scopedInput(context, input, launch, tree)
+    const logged = yield* loggedChangesShown(session, input.events)
     const brief = yield* briefOf(context, session, tree, edit.intent.opId, {
       since,
       searchWithRg: launch.searchWithRg,
+      logged: {
+        ...logged,
+        ...reviewChangesHeldOf(
+          session,
+          keptSnapshotsIn(input.events),
+          edit.intent.opId,
+          tree,
+        ),
+      },
     })
     const consent = yield* consentEvents(input, awaited.opId, tree)
     return preparedOf(brief, session.corrections, consent, {
@@ -83,10 +94,16 @@ const preparedOf = (
   admitted: nothingAdmitted,
 })
 
-/** The brief's options beyond its recorded inputs. */
+/**
+ * The brief's options beyond its recorded inputs, with the changes logged
+ * since the last review, or since the open for a first review, their
+ * patches (dogfood-25 owner ruling 5) and which of the review's trees
+ * holds each (finding F1 of review mxdjoba3-z7tiuj).
+ */
 interface BriefOptions {
   readonly since: Option.Option<SinceLast>
   readonly searchWithRg: boolean
+  readonly logged: ReviewChanges
 }
 
 /** The tree of the fresh snapshot, or no such element when none was taken. */
@@ -111,7 +128,10 @@ const scopedInput = (
  * The review's brief from the recorded task, the session's rulings, the tree,
  * the changed paths and the handoff of the edit `editOpId` (the brief's
  * inputs, see {@link prepared}), with the scoped section and the search rule
- * when `options` gives them.
+ * when `options` gives them, bounded to one argument's limit with the
+ * largest patches as pointers as far as needed; `BriefTooLarge` when it
+ * does not fit with every patch a pointer (finding F1 of review
+ * mxdl9zjt-ac9eg2).
  */
 const briefOf = (
   context: SessionContext,
@@ -122,7 +142,7 @@ const briefOf = (
 ) =>
   Effect.gen(function* () {
     const base = session.opened.baseRevision
-    return reviewBrief({
+    const recorded = {
       task: yield* recordedTask(context, session),
       rulings: session.rulings,
       tree,
@@ -136,7 +156,10 @@ const briefOf = (
         onSome: (sinceLast) => ({ sinceLast }),
       }),
       searchWithRg: options.searchWithRg,
-    })
+    }
+    return yield* briefWithin(options.logged, (loggedChanges) =>
+      reviewBrief({ ...recorded, loggedChanges }),
+    )
   })
 
 /**
@@ -167,10 +190,11 @@ const consentEvents = (
 
 /**
  * Batch I's `ReviewChecked` when the review runs again after an
- * overrule: the reviewed tree against the fresh snapshot `tree`, as
- * `correct` and `close --finished` append it. None after an edit, and none
- * for the gate review owed after a passing review, which is judged on the
- * current tree (dogfood-23 owner ruling 6).
+ * overrule: the reviewed tree against the fresh snapshot `tree`, with the
+ * changes logged since the review when they differ (dogfood-25 owner
+ * rulings 2 and 3), as `correct` and `close --finished` append it. None
+ * after an edit, and none for the gate review owed after a passing review,
+ * which is judged on the current tree (dogfood-23 owner ruling 6).
  */
 const reReviewCheck = (
   session: OpenSession,
@@ -182,11 +206,12 @@ const reReviewCheck = (
     ? Effect.map(
         Effect.fromOption(session.reviewedTree),
         (reviewedTree): ReadonlyArray<ProjectEvent> => [
-          new ReviewChecked({
+          reviewCheckedOf({
             sessionId: session.opened.sessionId,
             reviewOpId,
             reviewedTree,
-            currentTree: tree,
+            tree,
+            postReviewChanges: session.postReviewChanges,
           }),
         ],
       )

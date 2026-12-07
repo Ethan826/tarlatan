@@ -10,6 +10,7 @@ import { keptStartIn, keptForTarget } from "./session-model-launch.ts"
 import { Option, Array as Arr } from "effect"
 import { expect } from "@effect/vitest"
 import { good, decide, ok, observed } from "./command-fixtures.ts"
+import { lineIn } from "./command-back-up-fixtures.ts"
 import { opId } from "./session-fixtures.ts"
 import { Implement, Review, Correct } from "../../src/domain/session.ts"
 import { Retry, BackUp } from "../../src/domain/session-commands.ts"
@@ -114,7 +115,12 @@ export const backUpAllowed = (step: RunStep) =>
         }
         expect(decide(command, log, checks)).toEqual(ok)
         expect(
-          backUpKept(sessionIn(log), request.target, keptSnapshotsIn(log)),
+          backUpKept(
+            sessionIn(log),
+            lineIn(log),
+            request.target,
+            keptSnapshotsIn(log),
+          ),
         ).toEqual(kept)
       },
     },
