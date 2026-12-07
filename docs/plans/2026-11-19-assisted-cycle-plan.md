@@ -3729,3 +3729,24 @@ today's reviewed-tree rule until slice E) and F11 (a legacy session's
 nothing; the gate line shows while a gate review is owed, whatever the
 review line's verdict). The coordinator answered the rest in the task
 (rulings 12 to 19 and the added rows).
+
+Dogfood-24, the run: the first on the new schedule. Session
+mxd9ajtq-iwzfao on 54672b0. Implement succeeded at $34.28. Check 1
+failed 6 tests, all test-side (R1); the new tests, run against the base,
+all failed (ruling 12: ten files at import, one on its assertions). The
+doc sweep found 14 items, 12 sent as R2 and `AGENTS.md`'s two fixed by
+the coordinator after the session. Review 1 (Codex, whole): seven major,
+two minor; correction 1 ($7.74). Check 2 failed one test whose usage
+message did not name the bad value (R3). Review 2 (Claude Opus,
+since-last, $0.92, 18 read-only Bash calls) verified all nine findings
+and R2, saw R3 still open, and raised one minor; correction 2 ($0.53)
+did not reach R3. Review 3 (Claude, since-last, $0.24, three calls)
+passed without noticing R3's failing test. With the owner's approval the
+coordinator made the R3 fix and the pre-gate doc sweep's three
+sentences as logged changes (`tl change --by coordinator`); check 5
+passed (R4). Review 4 (Codex, whole, the gate) found one major (`next`
+and the re-review after a logged change, slice E's rule) and three
+minor; the owner overruled all four, carried to dogfood-25, and the
+session closed finished. About $44 of Claude (API-equivalent) and three
+Codex runs (the task review, review 1 and the gate), against eight in
+dogfood-23.

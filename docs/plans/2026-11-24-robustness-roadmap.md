@@ -316,7 +316,7 @@ v0.5.0 is not plannable yet:
 
 | Candidate | What exists | What it waits on |
 |---|---|---|
-| MCP facade and plugin | The architecture allows a second facade; Codex's discovery (`research/live/codex-discovery-2026-11-29.md`) shows how a plugin ships skills | v0.3.0's delegation model for its tool permissions, and the machine output mode for its tools |
+| MCP facade and plugin | The architecture allows a second facade; Codex's discovery (`research/live/codex-discovery-2026-11-29.md`) shows how a plugin ships skills; the coordinator's guidance for choosing a client (`docs/how-it-works.md`, "Choosing a client", dogfood-24) is written for its coordinator skill | v0.4.0's delegation model for its tool permissions (authority moved there on 2026-12-06), and the machine output mode for its tools |
 | Pacing policy for Codex | L2 read Codex's usage windows (2026-11-16) | A design for the windows in the default policy, and data on pacing decisions (every launch is waived today) |
 | The run loop (B12 to B18) | The approved design, revision 6.1 | L4 (crash and restart) waits on B13 to B15; the loop should automate what v0.3.0 and v0.4.0 settle, not the coordinator's present manual rules |
 
@@ -629,6 +629,37 @@ session review raises a log below 5 straight to 5 (`ReviewScoped`).
 Review 6 F3: `README.md`'s opening and `docs/how-it-works.md` say the
 client per role is configurable; slice 2 makes that true, and until it
 lands they should describe slice 1's per-launch override.
+
+## Carried from dogfood-24 (owner, 2026-12-07)
+
+To dogfood-25's task (slice E). From the gate review (review 4), all
+overruled by the owner: F1, `next` reports the re-review after a partial
+overrule as allowed after a logged change while the command refuses it
+with `TreeChanged`; slice E's accepted set makes the re-review run, and
+dogfood-25 adds the tests that `next` agrees with the command there and
+that an owed gate still runs after a logged change. F2, restore the
+`session open --gate-reviewer gpt` case through `main` (exit 2, empty
+stdout, stderr naming the flag and the value). F3, assert the whole
+`report.state.session` from `status`'s output in
+`test/program/recorded-policy.test.ts`. F4, `docs/how-it-works.md`'s
+plain-map sentence holds for reviews that follow the plain schedule (a
+Claude departure under `reviewer: codex` is not a gate review).
+
+Also to dogfood-25: the scoped (since-last) brief tells the reviewer to
+check the last correction's findings only. In dogfood-24 a Claude
+since-last review passed (review 3) while a coordinator ruling (R3) left
+a test failing; the brief should also ask the reviewer to report every
+ruling still unresolved. Slice G's check gate makes this structural.
+
+## The editing profile cannot search (found 2026-12-07)
+
+Dogfood-24's implementer reported that it could not search the
+worktree: the pinned client (2.1.331) has no Grep or Glob tool, and the
+editing profile allows no `rg`. It missed two tests it was asked to
+update, which cost a check round. Candidate (small, v0.3.0 if a slice
+touches the profile): allow `rg` (bare and with arguments) in the
+editing profile, as the review profile does, and name it in the
+implement and correct briefs.
 
 ## A Codex usage-limit stop recorded as Unclassified (found 2026-12-06)
 
