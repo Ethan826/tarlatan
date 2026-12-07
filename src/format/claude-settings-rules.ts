@@ -1,23 +1,10 @@
 // The rule lists and rule builders Claude's settings files share (the
 // editing profile in claude-settings.ts, the review profile in
-// claude-review-settings.ts): the names protected from writes, the commands
-// denied and allowed, and the shapes of one rule. Apart so each profile's
-// module stays short.
-
-/**
- * The names the editing profile protects from writes anywhere in the
- * worktree (design "Protected paths").
- */
-export const protectedNames = [
-  "CLAUDE.md",
-  "CLAUDE.local.md",
-  "AGENTS.md",
-  ".claude",
-  ".codex",
-  ".mcp.json",
-  ".gitattributes",
-  ".gitmodules",
-] as const
+// claude-review-settings.ts): the commands denied and allowed, and the
+// shapes of one rule. Apart so each profile's module stays short. The
+// names protected from writes are Domain's `protectedNames`
+// (domain/protected-names.ts), which the Codex profile and the
+// end-of-step check share.
 
 /**
  * Commands both profiles deny, each in its bare and its `<command> *`

@@ -78,13 +78,14 @@ export class ClaudeDecoded extends Data.TaggedClass("ClaudeDecoded")<{
 
 /**
  * A Codex attempt's decoded `--json` output: whether any event reports a
- * completed turn, whether any reports a failure (`turn.failed` or
- * `error`), whether any such failure reports the usage limit, and why each
- * malformed line is malformed.
+ * completed turn, whether any reports a failed turn (`turn.failed`; an
+ * `error` event does not, since Codex emits one for a retried error too:
+ * owner, D13 of 2026-12-07), whether an `error` or a `turn.failed`
+ * reports the usage limit, and why each malformed line is malformed.
  */
 export class CodexDecoded extends Data.TaggedClass("CodexDecoded")<{
   readonly turnCompleted: boolean
-  readonly failureReported: boolean
+  readonly turnFailed: boolean
   readonly usageLimitReported: boolean
   readonly malformed: ReadonlyArray<string>
 }> {}
@@ -132,7 +133,8 @@ const clean: ClientVerdict = Option.none()
  * Claude's `error_max_turns` result
  * is `MaxTurns`; a run is clean only with exit code 0 and, for Claude, a
  * `success` result with `is_error` false, or for Codex, a completed turn
- * and no `turn.failed` or `error` event; anything else is `Unclassified`.
+ * and no `turn.failed`, whatever `error` events it holds (D13); anything
+ * else is `Unclassified`.
  * A clean run is `Success`, except for a reviewer, whose findings decide:
  * an empty list is `Success`, a non-empty one `ChangesRequested`, and an
  * absent or malformed block `Unclassified`.
@@ -219,12 +221,13 @@ const claudeResultVerdict = (
 /**
  * Codex: a failure that reports the usage limit is `RateLimited` with no
  * window, since the event names none (dogfood-25 owner ruling 11); then a
- * completed turn, no failure event and exit 0; else unclassified.
+ * completed turn, no failed turn and exit 0, as Codex's own exit rule
+ * reads a retried `error` (D13); else unclassified.
  */
 const codexVerdict = (codex: CodexDecoded, exit: AttemptExit): ClientVerdict =>
   codex.usageLimitReported
     ? endedWith(new RateLimited({ windows: [] }))
-    : cleanIf(codex.turnCompleted && !codex.failureReported && exitedZero(exit))
+    : cleanIf(codex.turnCompleted && !codex.turnFailed && exitedZero(exit))
 
 /** Clean when `ranCleanly`, otherwise `Unclassified`. */
 const cleanIf = (ranCleanly: boolean): ClientVerdict =>

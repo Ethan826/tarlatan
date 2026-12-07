@@ -25,8 +25,8 @@ import { recorded } from "./production-harness-ledger.ts"
 import {
   allowing,
   reviewedAfterHandWrite,
-  reviewedAfterWriting,
   waxwingLine,
+  writing,
 } from "./production-attributes-fixtures.ts"
 
 // The refused attribute files are written by hand after the implementation's
@@ -92,15 +92,21 @@ const candidateFilterNotRun = () =>
     }),
   )
 
+// Since Codex editing's D2 an implementer that writes the root
+// `.gitattributes` makes its attempt `ProtectedPathChanged`, so Waxwing's
+// line reaches the tree as the owner's logged change, and `review` judges
+// it then.
 const waxwingCandidatePasses = () =>
   withLayout((layout) =>
     Effect.gen(function* () {
       allowing(layout, [waxwingLine])
-      const run = yield* reviewedAfterWriting(
-        layout,
-        ".gitattributes",
-        `${waxwingLine}\n`,
-      )
+      yield* openedSession(layout)
+      yield* succeeded(layout, ["implement", "--waive"], {
+        env: { FAKE_EDIT: writing("plain.txt", "plain\n") },
+      })
+      writeFileSync(`${layout.supervisor}/.gitattributes`, `${waxwingLine}\n`)
+      yield* succeeded(layout, ["change", "--by", "owner", "--note", "Line."])
+      const run = yield* cli(layout, ["review", "--waive", "--attest"])
       expect(run.status).toBe(0)
       expect(recorded(layout, "codex-launches")).toBe("ran\n")
     }),

@@ -36,10 +36,10 @@ const attempt = (client: DecodedAttempt["client"]): DecodedAttempt => ({
   client,
   findings: Option.none(),
 })
-const codex = (turnCompleted: boolean, failureReported: boolean) =>
+const codex = (turnCompleted: boolean, turnFailed: boolean) =>
   new CodexDecoded({
     turnCompleted,
-    failureReported,
+    turnFailed,
     usageLimitReported: false,
     malformed: [],
   })

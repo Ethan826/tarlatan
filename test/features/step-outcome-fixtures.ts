@@ -34,13 +34,13 @@ export const claudeSuccess = claudeResult({
 
 export const codex = (
   turnCompleted: boolean,
-  failureReported: boolean,
+  turnFailed: boolean,
   malformed: ReadonlyArray<string> = [],
   usageLimitReported = false,
 ) =>
   new CodexDecoded({
     turnCompleted,
-    failureReported,
+    turnFailed,
     usageLimitReported,
     malformed,
   })

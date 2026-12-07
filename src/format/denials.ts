@@ -58,3 +58,34 @@ export const denialsRule =
   "printed its result, is not a denial: note it and continue. Do not\n" +
   "delete files: list each file to delete in your handoff, and the\n" +
   "coordinator deletes it."
+
+/**
+ * The body of the Codex implement and correct briefs' "Denials" section
+ * (Codex editing design, "Commands without an allow-list"): Codex has no
+ * command allow-list, so the sandbox is the stated boundary (the working
+ * directory and `$TMPDIR` writable, the git directories read-only, no
+ * network); a protected name at any depth, in any letter case, makes the
+ * attempt unusable (D2); edits go through `apply_patch`, searches through
+ * `rg`, tests only through `tl-test`; no installs, services, commits,
+ * pushes or git configuration; a refused effect is quoted and stops the
+ * agent. Its last two sentences are {@link denialsRule}'s: a failed
+ * temporary or cache write is not a denial, and the agent lists files to
+ * delete rather than deleting them (owner's ruling 4 of 2026-12-03). The
+ * names are `protectedNames`' (domain/protected-names.ts), in its order.
+ */
+export const codexDenialsRule =
+  "Your commands run in a sandbox: you can write only in the working\n" +
+  "directory and `$TMPDIR`; the git directories are read-only; there\n" +
+  "is no network. Do not create, change or delete any path with a\n" +
+  "component named `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`,\n" +
+  "`.claude`, `.codex`, `.mcp.json`, `.gitattributes` or\n" +
+  "`.gitmodules`, in any letter case, at any depth: tarlatan discards\n" +
+  "an attempt that does. Edit with `apply_patch`, search with `rg`,\n" +
+  "run the check commands exactly as written and tests only through\n" +
+  "`tl-test`. Do not install packages, start services, commit, push\n" +
+  "or change git configuration. When a write or command is refused\n" +
+  "and its effect is what you need, quote the refusal in your handoff\n" +
+  "and stop. A warning that a tool could not write a temporary or\n" +
+  "cache file, when the command still ran and printed its result, is\n" +
+  "not a denial: note it and continue. Do not delete files: list each\n" +
+  "file to delete in your handoff, and the coordinator deletes it."

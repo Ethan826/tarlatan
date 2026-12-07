@@ -93,14 +93,14 @@ const contaminatedShown = () =>
     Effect.gen(function* () {
       const paths = codexHomePaths(layout.state)
       yield* openedSession(layout)
-      writeFileSync(`${paths.codexHome}/config.toml`, 'model = "other"\n')
+      writeFileSync(`${paths.codexHome}/AGENTS.md`, "")
       rmSync(paths.login, { recursive: false, force: false })
       const before = treeOf(layout.state)
       const shown = yield* shownStatus(layout)
       expect(shown.codexHome).toEqual({
         _tag: "CodexHomeRefused",
         path: paths.root,
-        reasons: ["holds codex/config.toml, which the reviewer would load"],
+        reasons: ["holds codex/AGENTS.md, which the reviewer would load"],
       })
       expect(shown.codexLogin).toMatchObject({
         _tag: "CodexLoginMissing",

@@ -90,10 +90,27 @@ export class Crashed extends Schema.TaggedClass<Crashed>()("Crashed", {
   signal: nonEmpty,
 }) {}
 
+const protectedPathChangedClass = Schema.TaggedClass<ProtectedPathChanged>()
+/**
+ * An editing attempt changed a protected path (Codex editing design,
+ * "Protected names at any depth"; owner, D2 of 2026-12-07): `paths`, each
+ * added, modified, deleted or renamed from or to between the attempt's
+ * start and end trees, holds a component that is a protected name,
+ * compared without letter case. Unusable, as `RateLimited` is: the way on
+ * is `back-up` or `close --abandoned`, so instructions the agent planted
+ * never reach the next agent. A protected change the owner wants is a
+ * logged `tl change`, which the check does not judge.
+ */
+export class ProtectedPathChanged extends protectedPathChangedClass(
+  "ProtectedPathChanged",
+  { paths: Schema.NonEmptyArray(nonEmpty) },
+) {}
+
 /**
  * How a step ends: the design's classification under "Operations,
  * checkpoints and recovery" (success, changesRequested, rateLimited,
- * authFailed, permissionDenied, maxTurns, crashed(signal), unclassified).
+ * authFailed, permissionDenied, maxTurns, crashed(signal), unclassified),
+ * and, since Codex editing, protectedPathChanged(paths) (D2).
  */
 export const StepOutcome = Schema.Union([
   Success,
@@ -104,6 +121,7 @@ export const StepOutcome = Schema.Union([
   MaxTurns,
   Crashed,
   Unclassified,
+  ProtectedPathChanged,
 ])
 
 /** A commit was made at `revision`, changing `changedPaths` (none empty). */

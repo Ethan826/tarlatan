@@ -8,6 +8,42 @@ and behaviour.
 
 ## Unreleased
 
+Codex editing, slice 1 (design 2026-12-07, owner approval D1 to D14): the
+pure and Format parts, and the protected-path check for Claude's editing
+attempts. No Codex editing launch exists yet.
+
+- Behaviour on upgrade: an implement or correct whose client ran cleanly
+  is judged after the run by the paths it changed. When a changed path
+  holds a protected name (`CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`,
+  `.claude`, `.codex`, `.mcp.json`, `.gitattributes`, `.gitmodules`) at
+  any depth and in any letter case, the attempt records
+  `ProtectedPathChanged` with those paths. It is unusable: the way on is
+  `back-up` or `session close --abandoned`, and a protected change the
+  owner wants is made with `tl change`. Claude's sandbox denied those
+  names at the top level only, so a new `pkg/AGENTS.md` written by a
+  command passed before. A changed-path read that fails records
+  `Unclassified`. Each clean implement and correct runs one more `git
+  diff-tree`.
+- Behaviour on upgrade: a Codex run with a completed turn, no
+  `turn.failed` and exit code 0 is clean even when its stream holds an
+  `error` event, which Codex emits for an error it retries. Such a review
+  recorded `Unclassified` before. A usage-limit message is still
+  `RateLimited`.
+- Behaviour on upgrade: the Codex review argv gains `--strict-config`,
+  `--disable multi_agent`, `--disable goals`, `--disable memories`,
+  `--disable image_generation`, `-c agents.enabled=false`, `-c
+  web_search="disabled"` and `-c
+  tools.experimental_request_user_input.enabled=false`. Probe E1 ran
+  them in the editing argv; the review argv itself has not run yet.
+- Behaviour on upgrade: the Codex home no longer refuses a
+  `codex/config.toml`, where a Codex editing launch will write its
+  permission profile. A review never loads it, since its argv keeps
+  `--ignore-user-config`. The global `AGENTS.md`, `AGENTS.override.md`
+  and `skills` stay refused.
+- On-disk format: `Finished` may hold the outcome `ProtectedPathChanged`
+  with its `paths`. Such a `Finished` needs log format 5; every other
+  `Finished` needs format 1, as before.
+
 Bun 1.4.5. CI and the documented runtime move from Bun 1.3.6 to 1.4.5:
 under 1.3.6 on Linux, a check with several commands could record a fast
 command after one ended by SIGTERM as `Lost(RunHolderDied)`, because Bun

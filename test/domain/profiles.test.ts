@@ -10,22 +10,11 @@ import {
   codexReviewArgv,
   verifiedReviewProfile,
 } from "../../src/domain/profiles.ts"
+import { forbiddenFlags } from "./forbidden-flags.ts"
 
 const brief = "Implement the task in task.md."
 
-/** Flags that bypass permissions or approvals, or reuse a prior session. */
-const forbidden = [
-  "--dangerously-skip-permissions",
-  "--allow-dangerously-skip-permissions",
-  "bypassPermissions",
-  "--dangerously-bypass-approvals-and-sandbox",
-  "--full-auto",
-  "--yolo",
-  "danger-full-access",
-  "--resume",
-  "--continue",
-  "resume",
-]
+const forbidden = forbiddenFlags
 
 const claude = claudeEditingArgv({
   brief,
@@ -69,7 +58,9 @@ describe("claudeEditingArgv", () => {
 describe("codexReviewArgv", () => {
   it(
     "is exactly the read-only review profile's argv of owner ruling 2 " +
-      "(dogfood-9), executable first, brief last",
+      "(dogfood-9) with the editing argv's tool switches and " +
+      "--strict-config (Codex editing design, \"The review profile's " +
+      'gaps"), executable first, brief last',
     () => {
       expect(codex).toEqual([
         Clients.Codex,
@@ -85,6 +76,7 @@ describe("codexReviewArgv", () => {
         "-c",
         'cli_auth_credentials_store="file"',
         "--ignore-user-config",
+        "--strict-config",
         "--ignore-rules",
         "-c",
         "skills.bundled.enabled=false",
@@ -94,6 +86,20 @@ describe("codexReviewArgv", () => {
         "apps",
         "--disable",
         "hooks",
+        "--disable",
+        "multi_agent",
+        "--disable",
+        "goals",
+        "--disable",
+        "memories",
+        "--disable",
+        "image_generation",
+        "-c",
+        "agents.enabled=false",
+        "-c",
+        'web_search="disabled"',
+        "-c",
+        "tools.experimental_request_user_input.enabled=false",
         "--json",
         "--output-last-message",
         "/state/op-1.last.txt",

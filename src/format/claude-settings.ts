@@ -30,13 +30,13 @@
 // the connectors. Since dogfood-23 it also denies the client's outward tools
 // (`outwardTools`), as the review profile does (claude-review-settings.ts).
 import { Array as Arr, Formatter, Option, Result, Schema } from "effect"
+import { protectedNames } from "../domain/protected-names.ts"
 import type { RecordedGitIdentity } from "../domain/session.ts"
 import { checkCommandsRefusal } from "./check-command.ts"
 import {
   bareAndWithArguments,
   deniedCommands,
   exactRule,
-  protectedNames,
   protectedRuleIn,
   topLevelPathIn,
 } from "./claude-settings-rules.ts"

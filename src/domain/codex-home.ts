@@ -139,13 +139,14 @@ export const codexLoginName = "auth.json"
 
 /**
  * The entries directly under `codex/` that may not exist: the global
- * instructions, a user configuration and user skills (dogfood-9 owner
- * ruling 4).
+ * instructions and user skills (dogfood-9 owner ruling 4). `config.toml`
+ * left the list with Codex editing (owner, D1 of 2026-12-07): a Codex
+ * editing launch writes its named permission profile there, and a review
+ * never loads it, since its argv passes `--ignore-user-config`.
  */
 export const codexConfigForbidden = [
   "AGENTS.md",
   "AGENTS.override.md",
-  "config.toml",
   "skills",
 ] as const
 

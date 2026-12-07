@@ -3,6 +3,7 @@
 // are the log's alone and the version decision serves both stores.
 import { Array as Arr, Match, Option, Schema } from "effect"
 import { KeptAtChange } from "./kept-points.ts"
+import { finishedFormat } from "./log-format-finished.ts"
 import type { ProjectEvent } from "./project-event.ts"
 import type { SnapshotKept } from "./retry-events.ts"
 import { CloseKinds } from "./session.ts"
@@ -47,8 +48,10 @@ export {
  * other point staying 2, and for `ClientChosen`, `ReviewScoped` and
  * `GateWaived` (dogfood-23 owner ruling 3) and `PolicyRecorded`
  * (dogfood-24 owner ruling 2), for a `ReviewChecked` with `changes`
- * (dogfood-25 owner ruling 2), one without staying 1, and for the five
- * check events (dogfood-26 ruling 2); 1 for every other event.
+ * (dogfood-25 owner ruling 2), one without staying 1, for the five check
+ * events (dogfood-26 ruling 2), and for a `Finished` whose outcome is
+ * `ProtectedPathChanged` (Codex editing, D2), any other staying 1; 1 for
+ * every other event.
  * The match names every event tag, so a new event fails to compile until it
  * is classified here; a new value of a closed vocabulary inside an older
  * event needs its own case, as the close kind has.
@@ -91,12 +94,12 @@ const formatOne = (): LogFormat => v01Format
 
 /**
  * The step, owner, worktree, queue and hold events v0.1.1 decodes, each
- * format 1.
+ * format 1, but a `Finished` at format 5 for an outcome no release decodes.
  */
 const formatOneLogEvents = {
   Intended: formatOne,
   Launched: formatOne,
-  Finished: formatOne,
+  Finished: finishedFormat,
   CommitRecorded: formatOne,
   Approved: formatOne,
   PreApproved: formatOne,

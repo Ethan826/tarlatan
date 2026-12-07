@@ -46,15 +46,15 @@ const seesLoginWithoutReading = (stateDir: string) =>
     expect(judged.loginPresent).toBe(true)
   })
 
-/** The reason a planted `codex/config.toml` refuses the home with. */
-const configReason = "holds codex/config.toml, which the reviewer would load"
+/** The reason a planted global `AGENTS.md` refuses the home with. */
+const heldReason = "holds codex/AGENTS.md, which the reviewer would load"
 
 const judgesContaminatedWithoutLogin = (stateDir: string) =>
   Effect.gen(function* () {
     const paths = plantedCodexHome(stateDir)
-    writeFileSync(`${paths.codexHome}/config.toml`, "")
+    writeFileSync(`${paths.codexHome}/AGENTS.md`, "")
     expect(yield* judgedReasons(paths)).toEqual({
-      reasons: [configReason],
+      reasons: [heldReason],
       loginPresent: false,
     })
     expect(codexLoginCommand(paths)).toContain(" login")
@@ -63,21 +63,22 @@ const judgesContaminatedWithoutLogin = (stateDir: string) =>
 const judgesContaminatedWithLogin = (stateDir: string) =>
   Effect.gen(function* () {
     const paths = plantedCodexLogin(stateDir)
-    writeFileSync(`${paths.codexHome}/config.toml`, "")
+    writeFileSync(`${paths.codexHome}/AGENTS.md`, "")
     expect(yield* judgedReasons(paths)).toEqual({
-      reasons: [configReason],
+      reasons: [heldReason],
       loginPresent: true,
     })
   })
 
 /**
- * A stand-in of the owner's own Codex home at `path`: a login and a
- * configuration.
+ * A stand-in of the owner's own Codex home at `path`: a login, a
+ * configuration and global instructions, which are forbidden.
  */
 const ownerCodexAt = (path: string) => {
   privateDirectory(path)
   writeFileSync(`${path}/auth.json`, standInLogin)
   writeFileSync(`${path}/config.toml`, 'model = "other"\n')
+  writeFileSync(`${path}/AGENTS.md`, "")
 }
 
 const linkedRootLoginNotSeen = (stateDir: string) =>

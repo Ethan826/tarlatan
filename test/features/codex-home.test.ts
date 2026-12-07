@@ -65,7 +65,7 @@ describe("judgeCodexHome", () => {
         root: new CodexEntryFound({ ...usable, mode: 0o755 }),
         home: new CodexEntryFound({ ...usable, link: true, directory: false }),
         codex: new CodexEntryFound({ ...usable, ownerUid: 0 }),
-        planted: ["codex/config.toml", "home/.agents"],
+        planted: ["codex/AGENTS.md", "home/.agents"],
       })
       const refused = Result.match(
         judgeCodexHome(path, reading, nothingCreated),
@@ -78,7 +78,7 @@ describe("judgeCodexHome", () => {
           "codex-home has mode 755, not 700",
           "home/ is a symbolic link",
           "codex/ is owned by uid 0, not tarlatan's",
-          "holds codex/config.toml, which the reviewer would load",
+          "holds codex/AGENTS.md, which the reviewer would load",
           "holds home/.agents, which the reviewer would load",
         ],
       })
@@ -151,7 +151,6 @@ describe("judgeCodexHome", () => {
   it.each([
     "codex/AGENTS.md",
     "codex/AGENTS.override.md",
-    "codex/config.toml",
     "codex/skills",
     "home/.agents",
     "home/.codex",

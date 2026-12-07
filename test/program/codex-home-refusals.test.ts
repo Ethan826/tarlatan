@@ -199,7 +199,6 @@ describe("preparedCodexHome", () => {
   it.effect.each([
     { planted: "codex/AGENTS.md", directory: false },
     { planted: "codex/AGENTS.override.md", directory: false },
-    { planted: "codex/config.toml", directory: false },
     { planted: "codex/skills", directory: true },
     { planted: "home/.agents", directory: true },
     { planted: "home/.codex", directory: true },

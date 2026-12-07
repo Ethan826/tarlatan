@@ -117,12 +117,6 @@ const outcomeTypes: ReadonlyArray<string> = [
   CodexEventTypes.Error,
 ]
 
-/** The event types that report a failed run. */
-const failureTypes: ReadonlyArray<string> = [
-  CodexEventTypes.TurnFailed,
-  CodexEventTypes.Error,
-]
-
 /**
  * The words of Codex's usage-limit message, as dogfood-23 review 6's
  * stream holds them (`test/fixtures/clients/codex-usage-limit.jsonl`):
@@ -161,9 +155,16 @@ export const codexStreamEvent = streamEventWith(outcomeTypes, decodeCodexEvent)
 export const reportsCompletedTurn = (event: CodexEvent): boolean =>
   event.type === CodexEventTypes.TurnCompleted
 
-/** Whether an event reports a failed run: `turn.failed` or `error`. */
-export const reportsFailure = (event: CodexEvent): boolean =>
-  Arr.contains(failureTypes, event.type)
+/**
+ * Whether an event reports a failed turn: `turn.failed` alone. An `error`
+ * event does not: Codex emits one for every error notification, a
+ * transient error it retries included, and its own exit status ignores a
+ * retried error (Codex editing design, D13; SOURCE
+ * `exec/src/lib.rs:1422-1427`), so the exit code and the turn events
+ * decide.
+ */
+export const reportsFailedTurn = (event: CodexEvent): boolean =>
+  event.type === CodexEventTypes.TurnFailed
 
 /**
  * Whether an event reports that the account hit its usage limit

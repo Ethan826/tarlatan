@@ -69,6 +69,7 @@ export const recordIntent = <E>(
       session: input.session,
       intent,
       brief: published.text,
+      startTree: input.snapshot.tree,
       position,
     } satisfies LaunchState
   })

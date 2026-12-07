@@ -14,7 +14,7 @@ import { claudeRejectedWindows } from "../format/claude-rejected-windows.ts"
 import {
   codexStreamEvent,
   reportsCompletedTurn,
-  reportsFailure,
+  reportsFailedTurn,
   reportsUsageLimit,
 } from "../format/codex.ts"
 import {
@@ -70,8 +70,8 @@ export const claudeHandoff = (lines: ReadonlyArray<StdoutLine>) =>
 
 /**
  * Codex's `--json` lines as classification reads them: whether an event
- * reports a completed turn, a failure or the usage limit (dogfood-25 owner
- * ruling 11), and the malformed lines.
+ * reports a completed turn, a failed turn or the usage limit (dogfood-25
+ * owner ruling 11), and the malformed lines.
  */
 export const codexDecoded = (
   lines: ReadonlyArray<StdoutLine>,
@@ -79,11 +79,18 @@ export const codexDecoded = (
   const [malformed, events] = separated(envelopesOf(lines), codexStreamEvent)
   return new CodexDecoded({
     turnCompleted: Arr.some(events, reportsCompletedTurn),
-    failureReported: Arr.some(events, reportsFailure),
+    turnFailed: Arr.some(events, reportsFailedTurn),
     usageLimitReported: Arr.some(events, reportsUsageLimit),
     malformed,
   })
 }
+
+/**
+ * What the owner sees for a stdout line: its text, or a notice when it is
+ * not UTF-8; a task review shows its lines through it too.
+ */
+export const shown = (line: StdoutLine): string =>
+  Result.getOrElse(line, undecodableNotice)
 
 /** UTF-8 text as bytes, for a file built from text. */
 export const utf8Bytes = (text: string) =>
@@ -141,3 +148,11 @@ const concatenated = (left: Uint8Array, right: Uint8Array): Uint8Array => {
   joined.set(right, left.byteLength)
   return joined
 }
+
+/**
+ * The notice shown in place of a stdout line that is not UTF-8; the raw
+ * file keeps its bytes.
+ */
+const undecodableNotice = (line: UndecodableLine): string =>
+  `[tarlatan: a line of ${String(line.byteLength)} bytes is not valid ` +
+  "UTF-8; the raw file keeps it]"

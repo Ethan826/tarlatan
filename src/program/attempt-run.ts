@@ -10,7 +10,9 @@
 // record, dogfood-9; the clock and the end tree are taken first, so a slow
 // walk or copy never moves the recorded end or the ledger's charge, and a
 // worktree edit made while it runs never reaches the end tree, finding
-// D9-REVIEW-18), classify the outcome in Features, read the step's cost
+// D9-REVIEW-18), classify the outcome in Features, judge a clean implement
+// or correct by the paths it changed (attempt-end.ts; Codex editing D2),
+// read the step's cost
 // back from the published raw file (dogfood-20), and append batch F,
 // `Finished` with its `ReportRecorded` and `StepCostRecorded`,
 // then the plan's `finishedExtras` (a usable review's
@@ -22,22 +24,22 @@
 // strict UTF-8 (review finding R04): a handoff that is not UTF-8 is
 // published as it is, nothing is derived from it, and the plan decodes
 // it as none.
-import { Array as Arr, Clock, Effect, Option, Result, Stream } from "effect"
+import { Array as Arr, Clock, Effect, Option, Stream } from "effect"
 import { type Intended, Launched, type LogPosition } from "../domain/events.ts"
-import type { OpId } from "../domain/ids.ts"
-import { KeptAtEnd } from "../domain/kept-points.ts"
-import type {
-  ClientExit,
-  StdoutLine,
-  UndecodableLine,
-} from "../domain/process.ts"
+import type { Revision } from "../domain/ids.ts"
+import type { StepOutcome } from "../domain/outcomes.ts"
+import type { SnapshotKept } from "../domain/retry-events.ts"
+import type { Role } from "../domain/roles.ts"
+import type { ClientExit, StdoutLine } from "../domain/process.ts"
 import type { OpenSession } from "../domain/session-state.ts"
 import type { Sha256 } from "../domain/session.ts"
 import { classifyAttempt } from "../features/step-outcome.ts"
 import { strictUtf8 } from "../runtime/strict-utf8.ts"
 import type { LaunchPlan } from "./launch-plan.ts"
 import { type Attempt, batchF } from "./attempt-batch-f.ts"
+import { checkedOutcome, keptEnd } from "./attempt-end.ts"
 import { type AttemptFiles, attemptFiles } from "./attempt-files.ts"
+import { shown } from "./client-output.ts"
 import type { SessionContext } from "./session-context.ts"
 import { recordedCost } from "./step-cost.ts"
 
@@ -50,6 +52,8 @@ export interface LaunchState {
    * argv carries exactly them.
    */
   readonly brief: string
+  /** The start tree, kept in batch I, which the protected-path check reads. */
+  readonly startTree: Revision
   /** The log position after batch I. */
   readonly position: LogPosition
 }
@@ -105,13 +109,6 @@ export const runClient = <E>(
     })
     return { ...finished, rawPath: files.raw, handoffPath: files.handoff }
   })
-
-/**
- * What the owner sees for a stdout line: its text, or a notice when it is
- * not UTF-8; a task review shows its lines through it too.
- */
-export const shown = (line: StdoutLine): string =>
-  Result.getOrElse(line, undecodableNotice)
 
 /** Steps 5 and 6: start the client, append batch L, show lines to the exit. */
 const launchAndShow = <E>(
@@ -178,17 +175,17 @@ const finishAttempt = <E>(
   closing: Closing,
 ) =>
   Effect.gen(function* () {
-    const { opId } = state.intent
     const endedAt = yield* Clock.currentTimeMillis
-    const endKept = yield* keptEnd(context, state.session, opId)
+    const endKept = yield* keptEnd(context, state.session, state.intent.opId)
     const afterExit = yield* plan.afterExit({
       session: state.session,
-      opId,
+      opId: state.intent.opId,
       files: closing.files,
       lines: closing.lines,
     })
     const decoded = plan.decode(closing.lines, closing.published.handoffText)
-    const outcome = classifyAttempt(plan.role, closing.exit, decoded)
+    const verdict = classifyAttempt(plan.role, closing.exit, decoded)
+    const outcome = yield* judged(context, plan.role, state, endKept, verdict)
     const cost = yield* stepCost(context, state.intent, closing.files)
     const events = batchF(plan, closedAttempt(state, closing), {
       outcome,
@@ -199,6 +196,25 @@ const finishAttempt = <E>(
     })
     yield* context.capabilities.log.append(closing.position, events)
     return { outcome, cost: cost.reported }
+  })
+
+/**
+ * The outcome batch F records: the client's `verdict`, judged by the
+ * protected-path check between the start tree and `end` (attempt-end.ts).
+ */
+const judged = (
+  context: SessionContext,
+  role: Role,
+  state: LaunchState,
+  end: Option.Option<SnapshotKept>,
+  verdict: StepOutcome,
+) =>
+  checkedOutcome(context, role, {
+    session: state.session,
+    opId: state.intent.opId,
+    start: state.startTree,
+    end,
+    outcome: verdict,
   })
 
 /** The attempt's cost, read back from its published raw file (ruling 3). */
@@ -220,30 +236,3 @@ const closedAttempt = (state: LaunchState, closing: Closing): Attempt => ({
   files: closing.files,
   digests: closing.published,
 })
-
-/**
- * The attempt's end tree: a fresh snapshot from the session's base after
- * the client exited, kept on `refs/tarlatan/<sessionId>/<opId>/end`
- * (dogfood-8 owner ruling 3), a review's included, so a worktree that
- * changed during a review shows as an end tree unlike its start. None
- * when the snapshot, its attribute checks or the ref write fail: batch F
- * still records `Finished` and `ReportRecorded`, and status names the
- * attempt as having no kept end tree. A finished client run is never
- * left incomplete by a snapshot.
- */
-const keptEnd = (context: SessionContext, session: OpenSession, opId: OpId) =>
-  Effect.option(
-    context.capabilities.keeper(session.opened.worktree).takeAndKeep({
-      sessionId: session.opened.sessionId,
-      point: new KeptAtEnd({ opId }),
-      base: session.opened.baseRevision,
-    }),
-  )
-
-/**
- * The notice shown in place of a stdout line that is not UTF-8; the raw
- * file keeps its bytes.
- */
-const undecodableNotice = (line: UndecodableLine): string =>
-  `[tarlatan: a line of ${String(line.byteLength)} bytes is not valid ` +
-  "UTF-8; the raw file keeps it]"

@@ -48,12 +48,7 @@ import {
 // test does not depend on the privileges of the user running it.
 
 /** The forbidden entries under `codex/`, in the order the reasons name them. */
-const codexForbidden = [
-  "AGENTS.md",
-  "AGENTS.override.md",
-  "config.toml",
-  "skills",
-]
+const codexForbidden = ["AGENTS.md", "AGENTS.override.md", "skills"]
 
 /** The error code of a search permission the user lacks. */
 const deniedCode = "EACCES"

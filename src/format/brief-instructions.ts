@@ -2,7 +2,11 @@
 // check commands line and the "What to do" body, apart from brief.ts
 // because they are the long fixed wording.
 import { Array, Option } from "effect"
-import { type TestBrief, testCommandsParagraphs } from "./test-brief.ts"
+import {
+  codexTestCommandsParagraphs,
+  type TestBrief,
+  testCommandsParagraphs,
+} from "./test-brief.ts"
 import { lineBreak, paragraphBreak } from "./brief-layout.ts"
 
 /** The implementer's closing instruction. */
@@ -122,6 +126,25 @@ export const whatToDoWithTests = (
   })
 
 /**
+ * {@link whatToDoWithTests} for a Codex editor (Codex editing design,
+ * "Commands without an allow-list"): the check commands sentence names
+ * the shell and no Bash timeout, and the test paragraphs are Codex's.
+ * Without check or test commands it is `instruction` byte for byte.
+ */
+export const codexWhatToDoWithTests = (
+  instruction: string,
+  checkCommands: ReadonlyArray<string>,
+  tests: TestBrief | undefined,
+) =>
+  Option.match(Option.fromNullishOr(tests), {
+    onNone: () => codexWhatToDo(instruction, checkCommands),
+    onSome: (brief) =>
+      codexWhatToDo(instruction, checkCommands) +
+      paragraphBreak +
+      codexTestCommandsParagraphs(brief),
+  })
+
+/**
  * The line that ends "What to do" when the configuration names check
  * commands (dogfood-3b): the commands in configuration order, each in
  * backticks, on one unwrapped line. The profile allows each as one exact
@@ -130,13 +153,41 @@ export const whatToDoWithTests = (
 const checkCommandsLine = (commands: ReadonlyArray<string>) =>
   "You may run these check commands with the Bash tool, " +
   "each exactly as written: " +
-  `${Array.join(
-    Array.map(commands, (command) => `\`${command}\``),
-    ", ",
-  )}. ` +
+  `${backtickedList(commands)}. ` +
   "They run in the Bash sandbox, with no network and the git " +
   "directories read-only; " +
   "give the Bash tool a timeout of 600000 ms."
+
+/**
+ * Codex's check commands line (Codex editing design, "Commands without an
+ * allow-list"): the commands as in {@link checkCommandsLine}, run in the
+ * shell inside the sandbox; Codex has no Bash tool timeout to set.
+ */
+const codexCheckCommandsLine = (commands: ReadonlyArray<string>) =>
+  "You may run these check commands in your shell, " +
+  "each exactly as written: " +
+  `${backtickedList(commands)}. ` +
+  "They run in the sandbox, with no network and the git " +
+  "directories read-only."
+
+/** The commands, each in backticks, separated by commas. */
+const backtickedList = (commands: ReadonlyArray<string>) =>
+  Array.join(
+    Array.map(commands, (command) => `\`${command}\``),
+    ", ",
+  )
+
+/**
+ * Codex's "What to do": `instruction`, then a blank line and
+ * {@link codexCheckCommandsLine} when `checkCommands` is non-empty.
+ */
+const codexWhatToDo = (
+  instruction: string,
+  checkCommands: ReadonlyArray<string>,
+) =>
+  Array.isReadonlyArrayNonEmpty(checkCommands)
+    ? `${instruction}${paragraphBreak}${codexCheckCommandsLine(checkCommands)}`
+    : instruction
 
 /**
  * The body of "What to do": `instruction`, then a blank line and the

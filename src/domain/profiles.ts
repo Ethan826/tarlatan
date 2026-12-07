@@ -7,6 +7,12 @@
 // every step starts in a fresh context.
 import { type Array as Arr, Schema } from "effect"
 import { Clients } from "./clients.ts"
+import {
+  codexApprovalFlags,
+  codexIsolationFlags,
+  codexModelFlags,
+  codexToolFlags,
+} from "./codex-flags.ts"
 
 /** What the editing profile is built from. */
 export interface EditingProfileInput {
@@ -57,45 +63,17 @@ export const verifiedReviewProfile = {
 } as const
 
 /**
- * The flags that make Codex's sandbox read-only and never ask for approval
- * (dogfood-9 owner ruling 2).
+ * The flag that makes Codex's sandbox read-only (dogfood-9 owner ruling
+ * 2).
  */
-const codexSandboxFlags = [
-  "--sandbox",
-  "read-only",
-  "-c",
-  'approval_policy="never"',
-]
+const codexReadOnlyFlags = ["--sandbox", "read-only"]
 
 /**
- * The flags that pin the model, its reasoning effort and file storage of the
- * login, from {@link verifiedReviewProfile}. Each `-c` value is one argument.
+ * The flag that leaves out the user configuration (dogfood-9 owner ruling
+ * 2), so a review never loads the `config.toml` that a Codex editing
+ * launch writes into the same home (Codex editing design, D1).
  */
-const codexModelFlags = [
-  "-m",
-  verifiedReviewProfile.model,
-  "-c",
-  `model_reasoning_effort="${verifiedReviewProfile.effort}"`,
-  "-c",
-  'cli_auth_credentials_store="file"',
-]
-
-/**
- * The flags that leave out the user configuration, exec-policy rules,
- * bundled skills, plugins, apps and hooks (dogfood-9 owner ruling 2).
- */
-const codexIsolationFlags = [
-  "--ignore-user-config",
-  "--ignore-rules",
-  "-c",
-  "skills.bundled.enabled=false",
-  "--disable",
-  "plugins",
-  "--disable",
-  "apps",
-  "--disable",
-  "hooks",
-]
+const codexIgnoreUserConfig = "--ignore-user-config"
 
 /**
  * Claude's editing profile, for the implementer and the corrector:
@@ -178,8 +156,10 @@ export const claudeReviewArgv = (
  * Codex's read-only review profile (dogfood-9 owner ruling 2): `codex
  * exec --sandbox read-only -c approval_policy="never" -m <model> -c
  * model_reasoning_effort="<effort>" -c cli_auth_credentials_store="file"
- * --ignore-user-config --ignore-rules -c skills.bundled.enabled=false
- * --disable plugins --disable apps --disable hooks --json
+ * --ignore-user-config --strict-config --ignore-rules -c
+ * skills.bundled.enabled=false --disable plugins --disable apps --disable
+ * hooks`, the tool switches the editing argv shares (codex-flags.ts;
+ * Codex editing design, "The review profile's gaps"), then `--json
  * --output-last-message <file> -- <brief>`, with the model and effort of
  * {@link verifiedReviewProfile}. Each `-c` value is one argument, quotes
  * included, so Codex parses `"never"`, `"medium"` and `"file"` as TOML
@@ -191,17 +171,22 @@ export const claudeReviewArgv = (
  *
  * The `--` ends the options, so a brief that starts with `-` is still
  * the prompt. The coordinator's probe of 2026-11-29 confirmed that Codex
- * 0.170.0 accepts this argv and honors the `--`; no live review has run
- * with it yet.
+ * 0.170.0 accepts the argv without `--strict-config` and the tool
+ * switches and honors the `--`; probe E1 ran those additions in the
+ * editing argv only, so the review argv as a whole needs one exec run
+ * before it ships (design "The review profile's gaps").
  */
 export const codexReviewArgv = (
   input: ReviewProfileInput,
 ): Arr.NonEmptyReadonlyArray<string> => [
   Clients.Codex,
   "exec",
-  ...codexSandboxFlags,
-  ...codexModelFlags,
+  ...codexReadOnlyFlags,
+  ...codexApprovalFlags,
+  ...codexModelFlags(verifiedReviewProfile),
+  codexIgnoreUserConfig,
   ...codexIsolationFlags,
+  ...codexToolFlags,
   "--json",
   "--output-last-message",
   input.lastMessageFile,
