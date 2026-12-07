@@ -108,6 +108,22 @@ export const implementBrief = (input: {
   ])
 }
 
+/** What {@link reviewBrief} is built from; see its comment. */
+export interface ReviewBriefInput {
+  readonly task: string
+  readonly rulings: ReadonlyArray<Ruling>
+  readonly tree: Revision
+  readonly baseRevision: Revision
+  readonly changedPaths: ReadonlyArray<ChangedPath>
+  readonly lastHandoff: string
+  readonly coverage: string
+  readonly testClaims?: boolean
+  readonly sinceLast?: SinceLast
+  readonly searchWithRg?: boolean
+  readonly loggedChanges?: ReviewChanges
+  readonly deletedPaths?: ReadonlyArray<string>
+}
+
 /**
  * The reviewer's brief for snapshot `tree`: the tree and `baseRevision`,
  * the `coverage` statement ({@link snapshotCoverage}), the task, the
@@ -135,20 +151,7 @@ export const implementBrief = (input: {
  * reviewed edit follow the changed paths (Codex editing, D3); none or
  * empty, no section.
  */
-export const reviewBrief = (input: {
-  readonly task: string
-  readonly rulings: ReadonlyArray<Ruling>
-  readonly tree: Revision
-  readonly baseRevision: Revision
-  readonly changedPaths: ReadonlyArray<ChangedPath>
-  readonly lastHandoff: string
-  readonly coverage: string
-  readonly testClaims?: boolean
-  readonly sinceLast?: SinceLast
-  readonly searchWithRg?: boolean
-  readonly loggedChanges?: ReviewChanges
-  readonly deletedPaths?: ReadonlyArray<string>
-}): string =>
+export const reviewBrief = (input: ReviewBriefInput): string =>
   brief([
     opening(Roles.Reviewer),
     scopeOf(input.tree, input.baseRevision, input.sinceLast),

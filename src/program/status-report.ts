@@ -164,11 +164,7 @@ const reviewFields = {
    * ruling 1).
    */
   reviewProfile: ReviewProfileStatus,
-  /**
-   * The configured Codex pin beside the version Codex's editing profile
-   * was verified on; a Codex `implement` or `correct` is refused when they
-   * differ (Codex editing design, "The pin").
-   */
+  /** The same for Codex's editing profile (Codex editing, "The pin"). */
   editingProfile: ReviewProfileStatus,
   /**
    * Each review of the open session with its rollout: recorded (path and

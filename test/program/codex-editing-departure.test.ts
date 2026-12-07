@@ -16,7 +16,7 @@ import { codexDenialsRule } from "../../src/format/denials.ts"
 import { correct } from "../../src/program/correct.ts"
 import { implement } from "../../src/program/implement.ts"
 import { review } from "../../src/program/review.ts"
-import { codexReviewFindings } from "../fixtures/clients/codex-review-findings.ts"
+import * as codexFindings from "../fixtures/clients/codex-review-findings.ts"
 import {
   codexEdit,
   codexOnlyClients,
@@ -60,7 +60,7 @@ const codexCycle = (harness: Harness) =>
     const context = withScratch(harness)
     harness.client.enqueue(codexEdit)
     yield* implement(context, { waive: true })
-    harness.client.enqueue(codexReviewFindings)
+    harness.client.enqueue(codexFindings.codexReviewFindings)
     yield* review(context, { waive: true, attest: true })
     const findingsFile = yield* ownerFindings(harness)
     harness.client.enqueue(codexEdit)

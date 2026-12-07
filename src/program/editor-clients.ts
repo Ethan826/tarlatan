@@ -14,16 +14,13 @@
 // which the post-admission step adds, the handoff is its last-message
 // file, and its rollout is recorded as a review's is.
 import { type Cause, Effect, Match } from "effect"
-import { pinOf } from "../domain/client-pins.ts"
 import { type Client, Clients } from "../domain/clients.ts"
 import type {
   CodexHomeRefused,
   CodexLoginMissing,
 } from "../domain/codex-home.ts"
-import {
-  codexEditingArgv,
-  type WritablePathsNeedClaude,
-} from "../domain/codex-editing-profile.ts"
+import { codexEditingArgv } from "../domain/codex-editing-profile.ts"
+import type { WritablePathsNeedClaude } from "../domain/test-commands.ts"
 import type { Revision } from "../domain/ids.ts"
 import type { ProjectEvent } from "../domain/project-event.ts"
 import type { StdoutLine } from "../domain/process.ts"
@@ -33,10 +30,7 @@ import {
 } from "../domain/profiles.ts"
 import type { OpenSession } from "../domain/session-state.ts"
 import { reviewerEnvironment } from "../features/client-environment.ts"
-import {
-  configuredCodexPin,
-  requireVerifiedEditingPin,
-} from "../features/codex-home.ts"
+import { requireVerifiedEditingPinIn } from "../features/codex-home.ts"
 import type { ClaudeDecoded, CodexDecoded } from "../features/step-outcome.ts"
 import type {
   CheckCommandRefused,
@@ -76,7 +70,10 @@ export type EditorFailure =
   | Cause.NoSuchElementError
 
 /** The pieces of an editing launch that differ by client. */
-export interface Editor {
+export interface Editor extends EditorLaunch, EditorOutput {}
+
+/** An editor's checks, preparation, argv and environment. */
+interface EditorLaunch {
   /** The pin check run before the rules; stages nothing. */
   readonly verified: Effect.Effect<void, EditorFailure>
   /** The preparation before admission, from the session and start tree. */
@@ -94,6 +91,10 @@ export interface Editor {
   readonly environment: (
     parent: Readonly<Record<string, string>>,
   ) => Readonly<Record<string, string>>
+}
+
+/** How an editor's output is read, and what its exit adds to batch F. */
+interface EditorOutput {
   /** The handoff's bytes once the leader exited. */
   readonly handoff: (
     files: AttemptFiles,
@@ -135,9 +136,7 @@ const claudeEditor = (context: SessionContext): Editor => ({
 /** Codex's pieces (see the module comment). */
 const codexEditor = (context: SessionContext): Editor => ({
   verified: Effect.fromResult(
-    requireVerifiedEditingPin(
-      configuredCodexPin(pinOf(context.settings.pins, Clients.Codex)),
-    ),
+    requireVerifiedEditingPinIn(context.settings.pins),
   ),
   prepared: (session, start) => preparedCodexEditing(context, session, start),
   argv: (brief, files, session) =>

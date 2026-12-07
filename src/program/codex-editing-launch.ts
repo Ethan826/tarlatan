@@ -19,7 +19,7 @@
 // removed once the attempt has settled, as `tl-test`'s is.
 import { Array as Arr, Effect, Equivalence, Option } from "effect"
 import type { OpId } from "../domain/ids.ts"
-import { WritablePathsNeedClaude } from "../domain/codex-editing-profile.ts"
+import { WritablePathsNeedClaude } from "../domain/test-commands.ts"
 import type { Revision } from "../domain/ids.ts"
 import type { OpenSession } from "../domain/session-state.ts"
 import {
@@ -83,14 +83,12 @@ export const preparedCodexEditing = (
       onSome: (launch) => Effect.succeed(launch.scratchRoot),
     })
     const plan = { session, checked, scratchRoot, startTree }
-    const standIn = `${scratchRoot}/${session.opened.sessionId}.${profileCheckName}`
-    yield* Effect.fromResult(
-      codexEditingConfig(configInput(context, plan, standIn)),
-    )
-    return {
+    yield* profileChecked(context, plan)
+    const launch: EditingLaunch = {
       tests: Option.map(checked, testBriefOf),
       admitted: (opId) => admittedCodexEditing(context, plan, opId),
-    } satisfies EditingLaunch
+    }
+    return launch
   })
 
 /**
@@ -101,6 +99,20 @@ export const temporaryEnvironment = (
   tmpDir: string,
 ): Readonly<Record<string, string>> =>
   Object.fromEntries(Arr.map(temporaryVariables, (name) => [name, tmpDir]))
+
+/**
+ * Renders the profile against a stand-in temporary directory in the
+ * scratch directory, so every refusal but the directory's own name comes
+ * before admission.
+ */
+const profileChecked = (context: SessionContext, plan: CodexLaunchPlan) =>
+  Effect.fromResult(
+    codexEditingConfig(configInput(context, plan, standInOf(plan))),
+  )
+
+/** The stand-in: `<scratch>/<sessionId>.profile-check`, never made. */
+const standInOf = (plan: CodexLaunchPlan): string =>
+  `${plan.scratchRoot}/${plan.session.opened.sessionId}.${profileCheckName}`
 
 /** Refuses test commands that name `writablePaths` (D5). */
 const writablePathsRefused = (context: SessionContext) =>

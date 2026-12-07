@@ -9,8 +9,6 @@
 // the stream's last result as the handoff, and no rollout; its version is
 // checked only against the configured pin (`PinMismatch`), with no
 // verified-version refusal.
-import { configuredCodexPin } from "../features/codex-home.ts"
-import { pinOf } from "../domain/client-pins.ts"
 import { Effect, Match, Option } from "effect"
 import { type Client, Clients } from "../domain/clients.ts"
 import {
@@ -29,7 +27,7 @@ import {
   clientEnvironment,
   reviewerEnvironment,
 } from "../features/client-environment.ts"
-import { requireVerifiedPin } from "../features/codex-home.ts"
+import { requireVerifiedPinIn } from "../features/codex-home.ts"
 import type { ClaudeDecoded, CodexDecoded } from "../features/step-outcome.ts"
 import type { ProfilePathUnsafe } from "../format/claude-settings.ts"
 import type { StateFileFailed } from "../runtime/state-file-failure.ts"
@@ -107,11 +105,7 @@ export const reviewerFor = (context: SessionContext, client: Client) =>
  * last-message file, which holds the handoff, and the rollout is recorded.
  */
 const codexReviewer = (context: SessionContext): Reviewer => ({
-  verified: Effect.fromResult(
-    requireVerifiedPin(
-      configuredCodexPin(pinOf(context.settings.pins, Clients.Codex)),
-    ),
-  ),
+  verified: Effect.fromResult(requireVerifiedPinIn(context.settings.pins)),
   prepare: () => context.capabilities.prepareCodexHome,
   argv: (brief, files) =>
     codexReviewArgv({ brief, lastMessageFile: files.lastMessage }),

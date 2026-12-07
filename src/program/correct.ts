@@ -41,15 +41,11 @@ import {
 import { briefTests, type TestLaunchFailure } from "./test-launch-admitted.ts"
 import { type EditorFailure, editorFor } from "./editor-clients.ts"
 import { editingIntentEvents } from "./editing-intent.ts"
-import { type EditingPlan, startTreeOf } from "./editing-plan.ts"
+import { type EditingPlan, editorRun, startTreeOf } from "./editing-plan.ts"
 import type { TestLaunchRefusal } from "./test-launch.ts"
 import { correctBrief } from "../format/brief.ts"
 import { runAttemptFor } from "./attempt.ts"
-import {
-  type LaunchPlan,
-  noFinishedExtras,
-  type PrepareInput,
-} from "./launch-plan.ts"
+import { type LaunchPlan, type PrepareInput } from "./launch-plan.ts"
 import { withBriefsIntact } from "./brief-files.ts"
 import { briefWithin } from "./change-patches.ts"
 import { handoffFacts, handoffTextOf, takeSnapshot } from "./handoff-facts.ts"
@@ -165,16 +161,7 @@ const correctPlan = (
     snapshot: (session) => takeSnapshot(context, session),
     prepare: (input) =>
       prepared(context, options, input, { editor, command, choice }),
-    argv: editor.argv,
-    environment: editor.environment,
-    handoff: editor.handoff,
-    decode: (lines) => ({
-      client: editor.decoded(lines),
-      findings: Option.none(),
-    }),
-    afterHandoff: () => Effect.void,
-    finishedExtras: noFinishedExtras,
-    afterExit: editor.afterExit,
+    ...editorRun(editor),
   }
 }
 

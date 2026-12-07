@@ -35,7 +35,7 @@ import type { OpenSession } from "../domain/session-state.ts"
 import type { Sha256 } from "../domain/session.ts"
 import { classifyAttempt } from "../features/step-outcome.ts"
 import { strictUtf8 } from "../runtime/strict-utf8.ts"
-import type { LaunchPlan } from "./launch-plan.ts"
+import type { ExitInput, LaunchPlan } from "./launch-plan.ts"
 import { type Attempt, batchF } from "./attempt-batch-f.ts"
 import { checkedOutcome, keptEnd } from "./attempt-end.ts"
 import { type AttemptFiles, attemptFiles } from "./attempt-files.ts"
@@ -185,19 +185,13 @@ const finishAttempt = <E>(
   Effect.gen(function* () {
     const endedAt = yield* Clock.currentTimeMillis
     const endKept = yield* keptEnd(context, state.session, state.intent.opId)
-    const afterExit = yield* plan.afterExit({
-      session: state.session,
-      opId: state.intent.opId,
-      files: closing.files,
-      lines: closing.lines,
-    })
+    const afterExit = yield* plan.afterExit(exitInputOf(state, closing))
     const decoded = plan.decode(closing.lines, closing.published.handoffText)
     const verdict = classifyAttempt(plan.role, closing.exit, decoded)
     const checked = yield* judged(context, plan.role, state, endKept, verdict)
-    const { outcome } = checked
     const cost = yield* stepCost(context, state.intent, closing.files)
     const events = batchF(plan, closedAttempt(state, closing), {
-      outcome,
+      outcome: checked.outcome,
       decoded,
       endedAt,
       cost,
@@ -205,7 +199,7 @@ const finishAttempt = <E>(
       tail: [...afterExit, ...Option.toArray(endKept)],
     })
     yield* context.capabilities.log.append(closing.position, events)
-    return { outcome, cost: cost.reported }
+    return { outcome: checked.outcome, cost: cost.reported }
   })
 
 /**
@@ -226,6 +220,14 @@ const judged = (
     end,
     outcome: verdict,
   })
+
+/** What the plan's step after the exit reads of the attempt. */
+const exitInputOf = (state: LaunchState, closing: Closing): ExitInput => ({
+  session: state.session,
+  opId: state.intent.opId,
+  files: closing.files,
+  lines: closing.lines,
+})
 
 /** The attempt's cost, read back from its published raw file (ruling 3). */
 const stepCost = (

@@ -8,7 +8,12 @@ import type { Correct, Implement } from "../domain/session.ts"
 import type { EditingChoice } from "../features/command-rules-gate.ts"
 import type { SnapshotCheck } from "../features/command-checks.ts"
 import type { Editor } from "./editor-clients.ts"
-import type { PrepareInput } from "./launch-plan.ts"
+import type { StdoutLine } from "../domain/process.ts"
+import {
+  type LaunchPlan,
+  noFinishedExtras,
+  type PrepareInput,
+} from "./launch-plan.ts"
 
 /** An editing launch's command, its choice of editor and that editor. */
 export interface EditingPlan {
@@ -16,6 +21,18 @@ export interface EditingPlan {
   readonly choice: EditingChoice
   readonly editor: Editor
 }
+
+/** The steps of a plan that {@link editorRun} gives. */
+export type EditorRun = Pick<
+  LaunchPlan<never>,
+  | "argv"
+  | "environment"
+  | "handoff"
+  | "decode"
+  | "afterHandoff"
+  | "finishedExtras"
+  | "afterExit"
+>
 
 /**
  * The start tree: the snapshot step 2 took, which batch I keeps as the
@@ -26,3 +43,22 @@ export const startTreeOf = (input: PrepareInput) =>
   Effect.fromOption(
     Option.map(input.snapshot, (taken: SnapshotCheck): Revision => taken.tree),
   )
+
+/**
+ * The plan's client run, handoff and steps after the exit for `editor`:
+ * its argv, environment, handoff and decoding, no findings, nothing
+ * derived from the handoff, no extra events, and its events after the
+ * exit (a Codex editor's rollout).
+ */
+export const editorRun = (editor: Editor): EditorRun => ({
+  argv: editor.argv,
+  environment: editor.environment,
+  handoff: editor.handoff,
+  decode: (lines: ReadonlyArray<StdoutLine>) => ({
+    client: editor.decoded(lines),
+    findings: Option.none(),
+  }),
+  afterHandoff: () => Effect.void,
+  finishedExtras: noFinishedExtras,
+  afterExit: editor.afterExit,
+})

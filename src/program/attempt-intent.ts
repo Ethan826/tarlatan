@@ -29,6 +29,8 @@ export interface IntentInput<E> {
   readonly snapshot: SnapshotCheck
   readonly prepared: Prepared<E>
   readonly grant: Grant
+  /** What the post-admission step adds to the client's environment. */
+  readonly launchEnvironment: Readonly<Record<string, string>>
 }
 
 /**
@@ -71,7 +73,8 @@ export const recordIntent = <E>(
       brief: published.text,
       startTree: input.snapshot.tree,
       position,
-    } satisfies Omit<LaunchState, "launchEnvironment">
+      launchEnvironment: input.launchEnvironment,
+    } satisfies LaunchState
   })
 
 /**

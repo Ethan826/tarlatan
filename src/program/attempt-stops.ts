@@ -2,7 +2,6 @@
 // whether it is a deliberate refusal (every armed waiver expires) or a failure
 // to read, write or run (none expires); the groups make `isRefusal`'s table.
 // A rules refusal for `Drift` or a departure refusal keeps the waivers.
-import type { WritablePathsNeedClaude } from "../domain/codex-editing-profile.ts"
 import { Array as Arr, type Cause } from "effect"
 import { constant } from "effect/Function"
 import { keepsArmedWaiver } from "../features/command-refusals-gate.ts"
@@ -41,6 +40,7 @@ import type {
   TestLaunchPathRefused,
   TestProgramMissing,
   WritablePathRefused,
+  WritablePathsNeedClaude,
 } from "../domain/test-commands.ts"
 import type {
   CheckCommandRefused,
@@ -132,10 +132,8 @@ export type StoreStop =
   | RawOutputFailed
 
 /**
- * The failures of a launch's profile and of a launch with test commands
- * (dogfood-11 ruling 9): an unsafe profile path, a check or test command
- * the profile refuses, a program, Node or path refused before admission, and
- * the launch files it could not make after.
+ * A launch's profile and test commands (dogfood-11 ruling 9; Codex D5):
+ * refusals before admission, the launch files it could not make after.
  */
 export type TestLaunchStop =
   | CheckCommandRefused
@@ -155,16 +153,12 @@ export type TestLaunchStop =
 export type AttemptStop =
   RuleStop | FileStop | GitStop | StoreStop | TestLaunchStop
 
-// `refusal` and `failure` stay above the decision tables, which call them
-// as the module loads.
-/** A deliberate refusal: every armed waiver expires. */
+/** A deliberate refusal: every armed waiver expires (above the tables). */
 const refusal = constant(true)
 
 /**
- * A rules refusal expires every armed waiver unless one of its reasons
- * keeps it (`keepsArmedWaiver`): `Drift`, or one of `review`'s three
- * departure refusals, `DepartureNeedsReason`, `NoDeparture` and
- * `NoReviewedTree` (dogfood-23 owner ruling 21).
+ * A rules refusal expires every armed waiver unless a reason keeps it
+ * (`keepsArmedWaiver`): `Drift` or a departure refusal (ruling 21).
  */
 const unlessDrift = (refused: CommandRefused): boolean =>
   !Arr.some(refused.reasons, keepsArmedWaiver)

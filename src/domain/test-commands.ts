@@ -130,3 +130,17 @@ export const writableCacheRoots = [
  * Stack"; dogfood-11 ruling 4).
  */
 export const minimumNodeMajor = 26
+
+const writablePathsNeedClaudeClass =
+  Schema.TaggedError<WritablePathsNeedClaude>()
+/**
+ * A Codex `implement` or `correct` with test commands that name
+ * `writablePaths` (Codex editing design, "Environment and `HOME`"; owner,
+ * D5): the cache roots lie under the owner's `HOME`, which a Codex editor
+ * does not get, so `paths` would mean nothing to it. A refusal, raised
+ * before admission; such a launch needs Claude in v0.3.0.
+ */
+export class WritablePathsNeedClaude extends writablePathsNeedClaudeClass(
+  "WritablePathsNeedClaude",
+  { paths: Schema.NonEmptyArray(Schema.String) },
+) {}

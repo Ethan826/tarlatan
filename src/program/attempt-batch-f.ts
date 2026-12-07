@@ -53,20 +53,11 @@ export const batchF = <E>(
   attempt: Attempt,
   closed: Closed,
 ) => {
-  const { opId, session, files, digests } = attempt
+  const { opId, session } = attempt
   const finished = new Finished({
     opId,
     outcome: closed.outcome,
     endedAt: closed.endedAt,
-  })
-  const report = new ReportRecorded({
-    sessionId: session.opened.sessionId,
-    opId,
-    role: plan.role,
-    rawPath: files.raw,
-    rawSha256: digests.rawSha256,
-    handoffPath: files.handoff,
-    handoffSha256: digests.handoffSha256,
   })
   const extras = plan.finishedExtras({
     session,
@@ -76,10 +67,22 @@ export const batchF = <E>(
   })
   return [
     finished,
-    report,
+    reportOf(plan, attempt),
     closed.cost,
     ...Option.toArray(closed.deleted),
     ...extras,
     ...closed.tail,
   ]
 }
+
+/** The attempt's `ReportRecorded`: its role, files and their digests. */
+const reportOf = <E>(plan: LaunchPlan<E>, attempt: Attempt) =>
+  new ReportRecorded({
+    sessionId: attempt.session.opened.sessionId,
+    opId: attempt.opId,
+    role: plan.role,
+    rawPath: attempt.files.raw,
+    rawSha256: attempt.digests.rawSha256,
+    handoffPath: attempt.files.handoff,
+    handoffSha256: attempt.digests.handoffSha256,
+  })

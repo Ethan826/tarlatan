@@ -21,7 +21,7 @@ import {
   reviewChoiceOf,
   scheduledReviewOf,
 } from "../../src/features/command-rules-gate.ts"
-import { DepartureNeedsReason } from "../../src/features/command-refusals-gate.ts"
+import * as gateRefusals from "../../src/features/command-refusals-gate.ts"
 import { openSessionOf } from "../../src/features/session-phases.ts"
 import { foldSession } from "../../src/features/session.ts"
 import {
@@ -100,7 +100,7 @@ describe("departures against the recorded policy", () => {
     })
     const unreasoned = new Review({ client: Option.some(Codex) })
     expect(departureRefusals(unreasoned, stateAfterCorrection)).toEqual([
-      new DepartureNeedsReason({
+      new gateRefusals.DepartureNeedsReason({
         scheduled: { client: Claude, scope: Option.some(SinceLast) },
       }),
     ])

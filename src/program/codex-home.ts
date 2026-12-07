@@ -47,10 +47,7 @@ export interface CodexHomePaths extends ReviewerHomes {
   readonly login: string
   /** Where Codex writes its rollouts: `codex/sessions`. */
   readonly sessions: string
-  /**
-   * The editing profile's file, `codex/config.toml` (Codex editing design,
-   * D1): written before each Codex editing launch, ignored by a review.
-   */
+  /** The Codex editing profile, `codex/config.toml` (Codex editing D1). */
   readonly config: string
 }
 
@@ -79,11 +76,8 @@ export type MakeDirectory = (
 /** The name of the Codex home in the state directory. */
 const codexHomeName = "codex-home"
 
-/** The editing profile's file name under `CODEX_HOME`. */
-const configName = "config.toml"
-
-/** The directory under `CODEX_HOME` where Codex writes its rollouts. */
-const sessionsName = "sessions"
+/** Where Codex writes its rollouts, and the editing profile's file name. */
+const [sessionsName, configName] = ["sessions", "config.toml"] as const
 
 /** The Codex home's paths in the state directory `stateDir`. */
 export const codexHomePaths = (stateDir: string): CodexHomePaths => {

@@ -66,21 +66,29 @@ export const prepared = (
       since,
       searchWithRg: launch.searchWithRg,
       deletedPaths: deletedPathsOf(input.events, edit.intent.opId),
-      logged: {
-        ...logged,
-        ...reviewChangesHeldOf(
-          session,
-          keptSnapshotsIn(input.events),
-          edit.intent.opId,
-          tree,
-        ),
-      },
+      logged: withHeld(input, logged, edit.intent.opId, tree),
     })
     const consent = yield* consentEvents(input, awaited.opId, tree)
     return preparedOf(brief, session.corrections, consent, {
       intentEvents: intentEventsOf(session, launch),
     })
   })
+
+/** The changes shown, each with whether the edit's start or `tree` holds it. */
+const withHeld = (
+  input: PrepareInput,
+  logged: Effect.Success<ReturnType<typeof loggedChangesShown>>,
+  editOpId: OpId,
+  tree: Revision,
+): ReviewChanges => ({
+  ...logged,
+  ...reviewChangesHeldOf(
+    input.session,
+    keptSnapshotsIn(input.events),
+    editOpId,
+    tree,
+  ),
+})
 
 /** The review's preparation; nothing follows its admission. */
 const preparedOf = (
@@ -97,15 +105,14 @@ const preparedOf = (
 })
 
 /**
- * The brief's options beyond its recorded inputs, with the changes logged
- * since the last review, or since the open for a first review, their
- * patches (dogfood-25 owner ruling 5) and which of the review's trees
- * holds each (finding F1 of review mxdjoba3-z7tiuj).
+ * The brief's options beyond its recorded inputs: the paths the reviewed
+ * edit deleted (Codex editing, D3), and the changes logged since the last
+ * review, or since the open for a first review, with their patches
+ * (dogfood-25 owner ruling 5) and which of the review's trees holds each.
  */
 interface BriefOptions {
   readonly since: Option.Option<SinceLast>
   readonly searchWithRg: boolean
-  /** The paths the reviewed edit deleted (Codex editing, D3). */
   readonly deletedPaths: ReadonlyArray<string>
   readonly logged: ReviewChanges
 }

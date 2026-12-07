@@ -118,7 +118,7 @@ export type AttributeCheckFailure =
  * nothing is staged before them. It also reads the paths two trees differ
  * in ({@link PathChangesGit}).
  */
-export interface HandoffGit extends PathChangesGit {
+export interface HandoffGit extends PathChangesGit, TreeListingGit {
   /**
    * The worktree's HEAD, by `git rev-parse HEAD` alone: no identity or
    * attribute check (owner ruling of 2026-11-23, for `close --finished`).
@@ -142,6 +142,15 @@ export interface HandoffGit extends PathChangesGit {
   readonly snapshot: (
     base: Revision,
   ) => Effect.Effect<Revision, SnapshotFailure>
+  /** The raw run of `git diff-tree -r -z --name-status <base> <tree>`. */
+  readonly changedPaths: (
+    base: Revision,
+    tree: Revision,
+  ) => Effect.Effect<GitOutput, GitCommandFailed>
+}
+
+/** The git listing of a whole tree, directories included. */
+export interface TreeListingGit {
   /**
    * The raw run of `git ls-tree --full-tree -r -t -z <tree>`, every entry
    * of `tree`, trees included, through the pinned text runner: the start
@@ -149,11 +158,6 @@ export interface HandoffGit extends PathChangesGit {
    * editing design, "The named profile").
    */
   readonly listTree: (
-    tree: Revision,
-  ) => Effect.Effect<GitOutput, GitCommandFailed>
-  /** The raw run of `git diff-tree -r -z --name-status <base> <tree>`. */
-  readonly changedPaths: (
-    base: Revision,
     tree: Revision,
   ) => Effect.Effect<GitOutput, GitCommandFailed>
 }

@@ -30,12 +30,11 @@ import type { StateFileFailed } from "../runtime/state-file-failure.ts"
 import { briefTests, type TestLaunchFailure } from "./test-launch-admitted.ts"
 import { type EditorFailure, editorFor } from "./editor-clients.ts"
 import { editingIntentEvents } from "./editing-intent.ts"
-import { type EditingPlan, startTreeOf } from "./editing-plan.ts"
+import { type EditingPlan, editorRun, startTreeOf } from "./editing-plan.ts"
 import type { TestLaunchRefusal } from "./test-launch.ts"
 import { runAttemptFor } from "./attempt.ts"
 import {
   type LaunchPlan,
-  noFinishedExtras,
   noHandoffFacts,
   type PrepareInput,
 } from "./launch-plan.ts"
@@ -122,16 +121,7 @@ const implementPlan = (
     snapshot: (session) => takeSnapshot(context, session),
     prepare: (input) =>
       implementPrepared(context, input, { editor, command, choice }),
-    argv: editor.argv,
-    environment: editor.environment,
-    handoff: editor.handoff,
-    decode: (lines) => ({
-      client: editor.decoded(lines),
-      findings: Option.none(),
-    }),
-    afterHandoff: () => Effect.void,
-    finishedExtras: noFinishedExtras,
-    afterExit: editor.afterExit,
+    ...editorRun(editor),
   }
 }
 

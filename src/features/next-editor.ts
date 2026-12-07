@@ -25,8 +25,9 @@ export const withEditorRefusals = (
   Arr.map(lines, (line) =>
     Schema.is(JudgedCommand)(line)
       ? new JudgedCommand({
-          ...line,
+          command: line.command,
           verdict: withRefusals(line.verdict, refusalsOf(line.command)),
+          scheduled: line.scheduled,
         })
       : line,
   )

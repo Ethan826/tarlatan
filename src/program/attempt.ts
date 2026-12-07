@@ -149,9 +149,7 @@ const admittedLaunch = <E>(
 ) =>
   Effect.gen(function* () {
     const grant = yield* admitStep(context, plan, {
-      read: begun.read,
-      fold: begun.fold,
-      holds: begun.holds,
+      ...begun,
       waiverStep: begun.allowedNow.waiverStep,
     })
     const admitted = yield* prepared.admitted(grant.opId)
@@ -159,11 +157,9 @@ const admittedLaunch = <E>(
       ...begun,
       prepared,
       grant,
-    })
-    const ran = yield* runClient(context, plan, {
-      ...state,
       launchEnvironment: admitted.environment,
     })
+    const ran = yield* runClient(context, plan, state)
     yield* settleNow(context)
     yield* admitted.afterSettled
     return new AttemptRecorded({

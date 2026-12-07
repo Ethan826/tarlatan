@@ -10,7 +10,7 @@
 // other than the verified editing version refuses before anything is
 // staged. Counterexamples: Claude's argv under a Codex policy; a profile
 // written before admission; a temporary directory left behind.
-import { WritablePathsNeedClaude } from "../../src/domain/codex-editing-profile.ts"
+import { WritablePathsNeedClaude } from "../../src/domain/test-commands.ts"
 import {
   codexEdit,
   codexOnlyClients,
@@ -29,7 +29,7 @@ import { Clients } from "../../src/domain/clients.ts"
 import { Finished, Intended } from "../../src/domain/events.ts"
 import { Success } from "../../src/domain/outcomes.ts"
 import { CodexPinUnverified } from "../../src/domain/profiles.ts"
-import { ReviewRolloutRecorded } from "../../src/domain/session-review-events.ts"
+import { ReviewRolloutRecorded } from "../../src/domain/events.ts"
 import { codexDenialsRule } from "../../src/format/denials.ts"
 import { implement } from "../../src/program/implement.ts"
 import { status } from "../../src/program/status.ts"
