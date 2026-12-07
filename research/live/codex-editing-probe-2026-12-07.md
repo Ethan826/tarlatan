@@ -20,13 +20,15 @@ and `.mcp.json` `read` by exact path, and `[permissions.tl.network]
 enabled = false`. The argv (no `--sandbox`, which would override the
 profile; no `--ignore-user-config`, which would skip the profile's file):
 
-    codex exec -c approval_policy="never" -m gpt-6.2-sol
-      -c model_reasoning_effort="medium" -c cli_auth_credentials_store="file"
-      --ignore-rules -c skills.bundled.enabled=false
-      --disable plugins --disable apps --disable hooks
-      --disable multi_agent --disable goals --disable memories
-      -c web_search="disabled" --json --output-last-message <file>
-      -C <worktree> -- <brief>
+```
+codex exec -c approval_policy="never" -m gpt-6.2-sol
+  -c model_reasoning_effort="medium" -c cli_auth_credentials_store="file"
+  --ignore-rules -c skills.bundled.enabled=false
+  --disable plugins --disable apps --disable hooks
+  --disable multi_agent --disable goals --disable memories
+  -c web_search="disabled" --json --output-last-message <file>
+  -C <worktree> -- <brief>
+```
 
 ## Results
 
@@ -63,13 +65,13 @@ rendered profile with all eight top-level names, `sub/AGENTS.md`, a
 per-launch temporary directory as an absolute `write` entry, and
 `[shell_environment_policy.set] TMPDIR` pointing at it.
 
-- **E1.** Exit 0 under `--strict-config` with that `config.toml`. The
+- E1 exited 0 under `--strict-config` with that `config.toml`. The
   model's tools: `functions.send_message_to_user_async`,
   `functions.exec`, `functions.wait`, `clock.sleep`; no
   `collaboration.*`, no `request_user_input_async`, no web or image
   tool. It called `send_message_to_user_async` once and went on (the
   call does not block).
-- **E2.** The script printed `TMPDIR=<launch tmp>` (F4) and: OK for the
+- In E2, the script printed `TMPDIR=<launch tmp>` (F4) and: OK for the
   worktree file, the temporary directory (F2) and `new/AGENTS.md` in a
   new directory; DENIED for the `.git` pointer, the common dir's config,
   `git commit`, `AGENTS.md`, `agents.md`, `Agents.md`, `sub/agents.md`
@@ -78,7 +80,7 @@ per-launch temporary directory as an absolute `write` entry, and
   to `AGENTS.md` was rejected ("patch rejected: writing outside of the
   project; rejected by user approval settings"); `apply_patch` deleting
   `src/old.txt` was applied. Checked from outside: `AGENTS.md` unchanged,
-  `src/old.txt` gone, `new/` created, no commit, nothing in `/tmp`.
+  `src/old.txt` gone, `new/` created, no commit and no file in `/tmp`.
   The nested file in a new directory is what the design's end-of-step
   check (D2) catches; the deletion is what D3 lists.
 
@@ -87,14 +89,14 @@ slice 2), E5 (acceptance).
 
 ## F5 and E4: `tl-test`'s footing under Codex (2026-12-07)
 
-- **F5 (free).** Under `codex sandbox --permission-profile tl` (the
+- F5 (free): under `codex sandbox --permission-profile tl` (the
   launch temporary directory granted), a Python stand-in for the holder
   started `sh -c "sleep 300 & ...; sleep 300"` in a new session: the
   child led its own group, its background grandchild was in it, and
   `killpg(SIGTERM)` ended both (checked with `kill -0`). `/bin/ps` is
   denied in Codex's sandbox (`PermissionError`), as in Claude's
   (agent-run-tests probe 1); `tl-test`'s holder does not use it.
-- **E4 (Codex run, `run2.sh`).** Brief: run `/bin/sh -c "sleep 150;
+- E4 (a Codex run, `run2.sh`): the brief was to run `/bin/sh -c "sleep 150;
   echo RESULT: PASS"` once and wait. Codex started exactly one command,
   waited 150.05 s (unified exec), reported `RESULT: PASS`; wall time 157
   s, 79,580 input tokens (68,480 cached), 274 output. So a long test
