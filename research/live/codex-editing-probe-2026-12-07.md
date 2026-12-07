@@ -84,3 +84,19 @@ per-launch temporary directory as an absolute `write` entry, and
 
 Left: F1's stray-key failure, F5 and E4 (`tl-test` under Codex, with
 slice 2), E5 (acceptance).
+
+## F5 and E4: `tl-test`'s footing under Codex (2026-12-07)
+
+- **F5 (free).** Under `codex sandbox --permission-profile tl` (the
+  launch temporary directory granted), a Python stand-in for the holder
+  started `sh -c "sleep 300 & ...; sleep 300"` in a new session: the
+  child led its own group, its background grandchild was in it, and
+  `killpg(SIGTERM)` ended both (checked with `kill -0`). `/bin/ps` is
+  denied in Codex's sandbox (`PermissionError`), as in Claude's
+  (agent-run-tests probe 1); `tl-test`'s holder does not use it.
+- **E4 (Codex run, `run2.sh`).** Brief: run `/bin/sh -c "sleep 150;
+  echo RESULT: PASS"` once and wait. Codex started exactly one command,
+  waited 150.05 s (unified exec), reported `RESULT: PASS`; wall time 157
+  s, 79,580 input tokens (68,480 cached), 274 output. So a long test
+  command under Codex returns its result line without a second run, as
+  the design's D9 assumes; the real `tl-test` path is proved by E5.
