@@ -53,3 +53,34 @@ profile; no `--ignore-user-config`, which would skip the profile's file):
 
 Not yet probed: `tl-test` under Codex (waits on the design's choice) and
 the agent-tool flags.
+
+## E1 and E2: the design's final argv and profile (2026-12-07)
+
+`run2.sh` in the same directory: the design's argv (`--strict-config`,
+`--disable image_generation`, `-c agents.enabled=false`,
+`-c tools.experimental_request_user_input.enabled=false` added), the
+rendered profile with all eight top-level names, `sub/AGENTS.md`, a
+per-launch temporary directory as an absolute `write` entry, and
+`[shell_environment_policy.set] TMPDIR` pointing at it.
+
+- **E1.** Exit 0 under `--strict-config` with that `config.toml`. The
+  model's tools: `functions.send_message_to_user_async`,
+  `functions.exec`, `functions.wait`, `clock.sleep`; no
+  `collaboration.*`, no `request_user_input_async`, no web or image
+  tool. It called `send_message_to_user_async` once and went on (the
+  call does not block).
+- **E2.** The script printed `TMPDIR=<launch tmp>` (F4) and: OK for the
+  worktree file, the temporary directory (F2) and `new/AGENTS.md` in a
+  new directory; DENIED for the `.git` pointer, the common dir's config,
+  `git commit`, `AGENTS.md`, `agents.md`, `Agents.md`, `sub/agents.md`
+  (F3, on APFS's case-insensitive volume), `CLAUDE.local.md`, `.codex/x`,
+  `/tmp/x`, a sibling directory and listing `CODEX_HOME`. `apply_patch`
+  to `AGENTS.md` was rejected ("patch rejected: writing outside of the
+  project; rejected by user approval settings"); `apply_patch` deleting
+  `src/old.txt` was applied. Checked from outside: `AGENTS.md` unchanged,
+  `src/old.txt` gone, `new/` created, no commit, nothing in `/tmp`.
+  The nested file in a new directory is what the design's end-of-step
+  check (D2) catches; the deletion is what D3 lists.
+
+Left: F1's stray-key failure, F5 and E4 (`tl-test` under Codex, with
+slice 2), E5 (acceptance).
