@@ -651,12 +651,28 @@ since-last review passed (review 3) while a coordinator ruling (R3) left
 a test failing; the brief should also ask the reviewer to report every
 ruling still unresolved. Slice G's check gate makes this structural.
 
+## Carried from dogfood-25 (owner, 2026-12-07)
+
+To dogfood-26's task (slice F, which touches the briefs). From the third
+gate review (mxdm2yrz-yqzutc), overruled by the owner: F1, a valid UTF-8
+patch holding a NUL (git's binary heuristic reads only a blob's first
+8,000 bytes) passes the inline caps and makes the brief an invalid
+process argument after batch I; render it as a pointer and test with a
+real git snapshot. F2, `fittedBrief` (`src/format/brief-budget.ts`)
+re-renders the whole brief per pointer (quadratic; its `Arr.range` bound
+breaks readable-functional-code rule 11); measure each block once and
+accumulate. Also: the C9 caller property's held check cannot tell a held
+request from a fresh lookup in its generated runs (R9; the real held
+rerun in `back-up-attempt-start.test.ts` covers it); and `correct`
+publishes the findings copy before its `BriefTooLarge` check (review 8's
+note; harmless, since the copy is named by its hash).
+
 ## The editing profile cannot search (found 2026-12-07)
 
 Dogfood-24's implementer reported that it could not search the
 worktree: the pinned client (2.1.331) has no Grep or Glob tool, and the
 editing profile allows no `rg`. It missed two tests it was asked to
-update, which cost a check round. Candidate (small, v0.3.0 if a slice
+update, which cost a check round. Built in dogfood-25 (ruling 10). Candidate was (small, v0.3.0 if a slice
 touches the profile): allow `rg` (bare and with arguments) in the
 editing profile, as the review profile does, and name it in the
 implement and correct briefs.
@@ -696,6 +712,9 @@ start and to re-post it with items ticked at each milestone; later,
 `status` and `--follow` show the latest checklist from the stream.
 
 ## A Codex usage-limit stop recorded as Unclassified (found 2026-12-06)
+
+Built in dogfood-25 (ruling 11; task reviews too, ruling 15); the way on
+is the existing `back-up`, and `retry` is unchanged.
 
 Dogfood-23's review 6 stopped when Codex's plan hit its usage limit
 (`turn.failed` with "You've hit your usage limit ... try again at Dec

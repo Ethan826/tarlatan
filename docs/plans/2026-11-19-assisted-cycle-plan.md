@@ -3772,3 +3772,43 @@ F9). The owner confirmed rulings 14 (patch files), 15 (a task review
 cut off by Codex's limit records `RateLimited`) and 16 (no
 compatibility case for `changes`, format 5 being unreleased), and
 approved the run under the standing grants.
+
+Dogfood-25, the run (slice E). Session mxddt3jd-8m53gc on 4e5e317.
+Claude launches waived a quota hold (the classifier asked the owner to
+approve each waived launch by its exact command line); Codex launches
+waived the allocation hold. Implement succeeded at $43.82. Check 1 failed
+two tests, both source-side (R1: the accepted set passed in as an
+opt-in list that defaulted to empty; a quota hold the test's own launch
+wrote). The base run (R2) and eight mutants (R7) showed every new test
+red without its behavior. The doc sweep before correction 1 found ten
+stale sentences (R3). Review 1 (Codex, whole): four major, six minor; F3
+overruled (the fixture was in the tree; the brief lists changed paths
+only). Correction 1 ($10.90) computed the set from the session through a
+new `OpenSession.postReviewTrees`, which the owner kept in status (R4).
+Check 2 failed one self-contradicting assertion; the coordinator fixed it
+under the standing rule as a logged change (R5) and carried a vacuous
+neighbour (R6). Review 2 (Claude) stopped on a routing denial after four
+actions and wrote an empty block, which tarlatan recorded as `Success`;
+the owner backed up to withdraw it (roadmap: "An incomplete review
+recorded as passing"), the coordinator re-logged the discarded fix, and
+the rerun asked for two minors; correction 2 ($0.58). Review 3 passed;
+gate 1 (Codex): three major, two minor; the owner granted a round;
+correction 3 ($7.06). Review 5: two minors; standing grant 1 of 2;
+correction 4 ($2.97). Review 6: two wording minors, fixed by the
+coordinator as a logged change with the owner's OK and overruled. Gate 2:
+two major (the brief past the argument limit; correction 3 had
+overwritten an existing test file, restored byte for byte), one minor;
+the owner granted a round; correction 5 ($4.37). Review 8 passed. Gate 3:
+two major (a NUL in an inline patch; a quadratic brief fitter), one
+minor (four doc passages); the owner overruled all three, F1 and F2
+carried to dogfood-26 and F3 fixed by the coordinator in the commit, and
+the session closed finished. `bun run comments -- --rev 4e5e317` lists 64
+lines in 28 files, each a comment that stated a rule this slice changed
+(reviewed-tree equality, Claude-only usage limits, the brief layout
+before "Searching", the tests' "until slice E" notes). About $73 of
+Claude (API-equivalent; Claude reviews $3.44 of it) and five Codex runs
+(the task review, review 1 and three gates). Lessons: a since-last
+Claude review is cheap and caught real gaps twice; each Codex gate found
+a deeper layer of the brief-size machinery, which the owner stopped at
+the third; check each checkpoint's diff for existing test files that
+lost lines (correction 3's overwrite passed every check).
