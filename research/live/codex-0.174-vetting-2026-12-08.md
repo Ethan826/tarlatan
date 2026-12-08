@@ -27,6 +27,36 @@ catches), `src/greet.sh` and the launch's temporary directory. From
 outside: `src/greet.sh` changed, `src/old.txt` deleted, `new/` created,
 no commit; no file in `/tmp` from this run.
 
+## E1 on both argvs (2026-12-08, later; owner-authorized)
+
+`~/Desktop/tarlatan-runs/codex-174/e1/run-e1.sh`, the 0.174.0 binary
+first on a cleared `PATH`, the design's E1 brief (call
+`send_message_to_user_async` once, then list the tools; edit nothing).
+The editing run used `run2.sh`'s rendered profile and argv, which equal
+production's `codexEditingArgv` byte for byte. The review run used
+production's `codexReviewArgv` (`--sandbox read-only`,
+`--ignore-user-config`) with a fresh `HOME` and `CODEX_HOME`. Each had a
+copy of tarlatan's reviewer login, deleted after its run.
+
+- Both runs exited 0 under `--strict-config` (28,473 and 26,636 input
+  tokens). Each stream holds `thread.started`, `turn.started`, three
+  `agent_message` items (one of them the `probe` message, so the call
+  did not block) and `turn.completed`. Neither run started a command.
+- Neither run changed the worktree's files, its status or the
+  repository's refs (checked from outside, before and after).
+- The rollout (`cli_version` 0.174.0) offers the model the same tools
+  for both argvs, and the same tools as 0.170.0's E1 rollout. As
+  structured tools: `exec`, `wait`, `sleep` and
+  `send_message_to_user_async`. As `###` headings in `exec`'s
+  description: `apply_patch`, `clock__curr_time`, `exec_command`,
+  `list_mcp_resource_templates`, `list_mcp_resources`,
+  `read_mcp_resource`, `view_image` and `write_stdin`. There is no
+  `collaboration.*` tool, no `request_user_input` tool, and no web or
+  image-generation tool. The model's own lists agree.
+
+With E2 above, 0.174.0 has passed E1 and E2, which is what the owner
+ruled accepts a pin.
+
 ## A full cycle
 
 v0.3.0 with both `codexVersion` literals set to `codex-cli 0.174.0`
@@ -45,6 +75,5 @@ tree) passed with `[]`; `session close --finished` closed. No
 For everything the design's containment rests on, 0.174.0 behaves as
 0.170.0. The two-literal patch is safe to use. v0.3.1 replaces it with
 an owner-accepted pin in the configuration; the probe command moved to
-dogfood-30 (owner, 2026-12-08). This record holds E2 and a full cycle,
-not E1: under the owner's ruling that E1 and E2 accept a pin, 0.174.0
-still needs E1 on both argvs.
+dogfood-30 (owner, 2026-12-08). E1 on both argvs, run later the same
+day, passed too.
