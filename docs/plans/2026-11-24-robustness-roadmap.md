@@ -798,6 +798,13 @@ helps:
 - tag dispatch (`Schema.is(X)(v) ? … : …`) moves to `Match`;
 - plain-value ternaries with no Effect type or list stay allowed.
 
+Per release, from v0.3.1 (owner, 2026-12-08; not blocking v0.3.0): an
+idiom audit as a class sweep, a parser-based pass over `src/` for house
+idioms no lint enforces yet, whose findings feed new lint rules. And an
+independent pass over the skills (`effect-v4`, `readable-functional-code`
+and the skills that review or gate code) to strengthen the rules, their
+examples and their enforcement, proposed upstream for the owner's review.
+
 ## Review convergence: findings by cause, class sweeps, a stopping rule (owner, 2026-12-08)
 
 Motivating case: dogfood-27's gates 2, 3 and 4 each found a fresh
