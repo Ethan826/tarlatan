@@ -771,6 +771,17 @@ tree, with must-fail and near-miss fixtures, an empty allowlist, and a
 sweep of every existing site in the same slice. Planned as its own slice
 after the phase-table slice.
 
+The owner (2026-12-08): what this teaches about Effect goes back into the
+skills. The rule and the combinator catalog land first in the owner's
+skills repository (github.com/Ethan826/skills): `effect-v4`'s SKILL.md
+and its reference lint config (`skills/effect-v4/lint/`,
+`checks/effect-v4-lint/`), and `readable-functional-code`'s
+`typescript.md` (the two-arm rule extended to booleans). Tarlatan then
+refreshes its vendored copies as `docs/dependency-intake.md` describes
+(`.claude/skills/VENDORED.json`), never by editing a copy, and its
+`eslint.rules.js` follows the reference config. The research behind it
+(the coordinator's, 2026-12-08) is kept with the slice.
+
 ## Review convergence: findings by cause, class sweeps, a stopping rule (owner, 2026-12-08)
 
 Motivating case: dogfood-27's gates 2, 3 and 4 each found a fresh
