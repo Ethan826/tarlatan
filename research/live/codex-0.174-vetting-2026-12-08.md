@@ -75,5 +75,5 @@ tree) passed with `[]`; `session close --finished` closed. No
 For everything the design's containment rests on, 0.174.0 behaves as
 0.170.0. The two-literal patch is safe to use. v0.3.1 replaces it with
 an owner-accepted pin in the configuration; the probe command moved to
-dogfood-30 (owner, 2026-12-08). E1 on both argvs, run later the same
+dogfood-31 (owner, 2026-12-08). E1 on both argvs, run later the same
 day, passed too.

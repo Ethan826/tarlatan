@@ -4037,3 +4037,9 @@ The owner approved the dogfood-29 task at a3256f1 and its run to review
 exhaustion under the standing grants (2026-12-08). The owner also
 authorized E1 (both final argvs) against codex-cli 0.174.0, two short
 live Codex runs, to complete that version's vetting.
+
+Owner, 2026-12-08: the `.agents` protection (GitHub #4, confirmed by the
+coordinator) goes into v0.3.1 as dogfood-30 (task drafted, for task
+review once dogfood-29 lands); `tl codex probe` becomes dogfood-31; the
+cause on every finding moves to v0.3.2. So v0.3.1 is dogfood-28,
+dogfood-29 and dogfood-30.

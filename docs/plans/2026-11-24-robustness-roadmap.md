@@ -819,7 +819,7 @@ signal; capture-recapture over two independent inspectors (Eick et al.,
 ICSE 1992) estimates the defects left from their overlap; reliability
 growth reads convergence from the rate of new discoveries.
 
-- **v0.3.1 (owner):** a cause on every finding. The coordinator or the
+- **v0.3.2 (owner; moved from v0.3.1 on 2026-12-08):** a cause on every finding. The coordinator or the
   reviewer tags each finding with a cause; `status` groups findings by
   cause, and a cause seen in two reviews is named as a class to sweep
   rather than offered another correction.
@@ -874,7 +874,7 @@ each relates to current work follow each entry.
   *Note:* this is `acceptedPins` (dogfood-29) for the model rather than
   the version. The verified profiles pair a version with a model and
   effort, so the natural extension is accepting a (version, model)
-  pair. Dogfood-30's probe should take the model as input. All E1 and E2
+  pair. Dogfood-31's probe should take the model as input. All E1 and E2
   evidence so far, 0.174.0's included, is for `gpt-6.2-sol` only.
 - **#2 Managed approval policy.** Enterprise-managed requirements
   rejected `approval_policy="never"` and Codex fell back to `OnRequest`
@@ -884,7 +884,7 @@ each relates to current work follow each entry.
   for editing steps); status distinguishes "a read-only run succeeded"
   from "the approval behavior is verified". *Note:* a containment
   assumption the probes never exercised (they ran on a personal login).
-  Dogfood-30's E1 should observe the effective policy.
+  Dogfood-31's E1 should observe the effective policy.
 - **#3 Source bundles.** A task review could not read external sources
   named in the task (the brief limits reads to the worktree), and
   `--include` of nine sources (~144 KB) passed the 131,071-byte brief
@@ -900,7 +900,10 @@ each relates to current work follow each entry.
   `.agents`, plus a logged owner route to install a reviewed skill
   there (or link it to `.claude/skills`), with the installed tree
   checked before close. *Note:* the protection itself is a one-name
-  change with tests and docs; the owner route overlaps #6.
+  change with tests and docs; the owner route overlaps #6. **Owner,
+  2026-12-08:** the protection is in v0.3.1 as dogfood-30
+  (`2026-12-08-dogfood-30-task.md`); the owner route stays backlog with
+  #6.
 - **#5 `tl check` holder deaths.** Under Node 20 the holder failed to
   load `src/runtime/test-holder.ts` (`ERR_UNKNOWN_FILE_EXTENSION`).
   Under Node 26 it died about 5 s into `./build.sh` after its opening
@@ -918,7 +921,7 @@ each relates to current work follow each entry.
   brief holding the change and the resulting tree, with a current-tree
   check or waiver first.
 
-## `tl codex probe` (owner, 2026-12-08; dogfood-30)
+## `tl codex probe` (owner, 2026-12-08; dogfood-31)
 
 Split out of dogfood-29 after its task review (`task-review.mxf6iqgh-8vlr3`,
 `2026-12-08-dogfood-29-task-review.md`), which found the probe's design
