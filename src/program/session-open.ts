@@ -7,7 +7,6 @@ import type { Revision, TrancheId } from "../domain/ids.ts"
 import { KeptAtOpen } from "../domain/kept-points.ts"
 import { SessionId, SessionOpen, Sha256 } from "../domain/session.ts"
 import { foldSession } from "../features/session.ts"
-import { openedPolicy } from "../features/session-policy.ts"
 import { taskReviewCheck } from "../features/task-review-check.ts"
 import { taskReviewCheckLines } from "../format/task-review-check.ts"
 import { sha256Of } from "../runtime/state-file-publish.ts"
@@ -23,6 +22,11 @@ import { recordedWorktree, worktreeReading } from "./worktree-reading.ts"
 import { type SessionContext } from "./session-context.ts"
 import { WorktreeUnready } from "./session-git.ts"
 import { taskFileOf } from "./task-review-paths.ts"
+import {
+  commandOf,
+  pinnedPolicy,
+  policyRecorded,
+} from "./session-open-policy.ts"
 
 /** The owner's options for `session open`. */
 export interface OpenOptions {
@@ -46,9 +50,10 @@ interface OpenBatch {
 }
 
 /**
- * `session open`: with no session open, the worktree check passing and
- * no non-quota hold, reads the task file once, as `task ruling add` reads
- * it (resolved, a regular file, no byte cap; `NotARegularFile`
+ * `session open`: with no session open, a pin for every client the
+ * session's policy uses (`ClientUnpinned` otherwise), the worktree check
+ * passing and no non-quota hold, reads the task file once, as `task ruling
+ * add` reads it (resolved, a regular file, no byte cap; `NotARegularFile`
  * otherwise), checks it against its task reviews and rulings
  * (`taskReviewCheck`; dogfood-18 owner ruling 4), publishes a copy of
  * those bytes in the state directory, takes a snapshot of the worktree on
@@ -73,7 +78,7 @@ export const openSession = (context: SessionContext, options: OpenOptions) =>
     Effect.gen(function* () {
       yield* context.capabilities.lock
       const read = yield* readLog(context.capabilities.log)
-      const head = yield* admittedHead(context, read)
+      const head = yield* admittedHead(context, read, options)
       const identity = yield* worktreeIdentity(read.events)
       const reviewed = yield* taskReviewed(context, read.events, options, head)
       const { sessionId } = reviewed
@@ -99,36 +104,20 @@ export const openSession = (context: SessionContext, options: OpenOptions) =>
     }),
   )
 
-/** The command `options` carry, or one with no policy flag. */
-const commandOf = (options: OpenOptions): SessionOpen =>
-  Option.getOrElse(
-    Option.fromNullishOr(options.command),
-    () => new SessionOpen(),
-  )
-
 /**
- * The session's `PolicyRecorded` (dogfood-24 owner rulings 2 and 4): the
- * flags of `command` resolved over the configuration's `clients`, which
- * resolved over the default, with each field's source.
+ * The HEAD the worktree check passed on, once no session is open, the
+ * session's policy has its pins and no non-quota hold stands: the open
+ * rules asked twice, before and after the worktree and the holds are read
+ * (plan "Commands and their prerequisites").
  */
-const policyRecorded = (
+const admittedHead = (
   context: SessionContext,
-  sessionId: SessionId,
-  command: SessionOpen,
-) => {
-  const { policy, sources } = openedPolicy(context.settings.clients, command)
-  return new PolicyRecorded({ sessionId, policy, sources })
-}
-
-/**
- * The HEAD the worktree check passed on, once no session is open and no
- * non-quota hold stands: the open rules asked twice, before and after the
- * worktree and the holds are read (plan "Commands and their
- * prerequisites").
- */
-const admittedHead = (context: SessionContext, read: LogRead) =>
+  read: LogRead,
+  options: OpenOptions,
+) =>
   Effect.gen(function* () {
     const { state } = foldSession(read.events)
+    yield* pinnedPolicy(context, commandOf(options))
     yield* requireUnheld(new SessionOpen(), state, ownerChecks(true, []))
     const worktree = yield* worktreeReading(context, read.events)
     const holds = yield* holdsNow(context, read)

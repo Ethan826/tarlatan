@@ -53,6 +53,11 @@ built outside the dogfood loop: Codex implements and corrects.
   at each. An attempt that creates, changes or removes one, such as an
   ignored `pkg/AGENTS.md`, records `ProtectedPathChanged`; a listing that
   cannot be read records `Unclassified`.
+- Behaviour (review finding R2): `session open` checks the pins of the
+  policy its flags resolve. A Codex-only configuration opened with
+  `--implementer claude`, or with any flag that gives a role to a client
+  with no pin, is refused with `ClientUnpinned { role, client }` before
+  the task copy is published or the opening snapshot kept.
 
 Codex editing, slice 1 (design 2026-12-07, owner approval D1 to D14): the
 pure and Format parts, and the protected-path check for Claude's editing

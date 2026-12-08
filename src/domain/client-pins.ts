@@ -4,9 +4,9 @@
 // configuration names no Claude pin, and a configuration that uses Claude
 // still names Claude's. The task review is Codex's (dogfood-18), so it
 // always uses Codex.
-import { Array as Arr, Option } from "effect"
+import { Array as Arr, Option, Schema } from "effect"
 import type { ClientPolicy } from "./client-policy.ts"
-import { type Client, Clients } from "./clients.ts"
+import { Client, Clients } from "./clients.ts"
 
 /**
  * Each client's pinned `--version` output, trimmed (decision P4); a client
@@ -57,3 +57,16 @@ export const unpinnedInUse = (
   Arr.findFirst(clientsInUse(policy), (used) =>
     Option.isNone(pinOf(pins, used.client)),
   )
+
+const clientUnpinnedClass = Schema.TaggedError<ClientUnpinned>()
+
+/**
+ * `session open` refused: the policy its flags resolve, over the
+ * configuration's, gives `role` to `client`, for which the configuration
+ * names no pin (review finding R2 of 2026-12-08). The task copy was not
+ * published, no snapshot was kept and nothing was appended.
+ */
+export class ClientUnpinned extends clientUnpinnedClass("ClientUnpinned", {
+  role: Schema.String,
+  client: Client,
+}) {}
