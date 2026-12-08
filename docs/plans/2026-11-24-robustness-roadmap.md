@@ -782,6 +782,22 @@ refreshes its vendored copies as `docs/dependency-intake.md` describes
 `eslint.rules.js` follows the reference config. The research behind it
 (the coordinator's, 2026-12-08) is kept with the slice.
 
+Research and owner rulings (2026-12-08; the research in
+`~/Desktop/tarlatan-runs/research/conditionals-research-2026-12-08.md`,
+to be committed with the slice): a parser pass found 721 conditionals in
+`src/`, 246 ternaries with a branch that builds an `Option`, `Result` or
+`Effect`. The owner's scope is every conditional where a combinator
+exists and is not contrived, with our own small combinators where that
+helps:
+- generator guards (`if (bad) return yield* new E()`) are banned in
+  favour of `yield* Result.liftPredicate(value, ok, () => new E())` or
+  `Effect.filterOrFail`; `effect-v4`'s guidance changes upstream to match;
+- zero-or-one lists (`cond ? [x] : []`) become `Arr.filter` with a
+  refinement, `Arr.liftPredicate` (data-last only in 4.1.4), or a Domain
+  helper `when(cond, x)` for a bare boolean;
+- tag dispatch (`Schema.is(X)(v) ? … : …`) moves to `Match`;
+- plain-value ternaries with no Effect type or list stay allowed.
+
 ## Review convergence: findings by cause, class sweeps, a stopping rule (owner, 2026-12-08)
 
 Motivating case: dogfood-27's gates 2, 3 and 4 each found a fresh
@@ -827,6 +843,13 @@ Codex review whose task is an exhaustive inventory of every place `next`
 and a command disagree on phase order (the owner, 2026-12-08: treat
 findings as the input to the design, not as a gate to get past), then
 design from that list.
+
+The inventory (`research/next-phase-inventory-2026-12-08.md`) found
+fourteen gaps, five of which can flip the verdict. The owner then
+(2026-12-08) moved the shared phase list to the v0.4 design and kept
+before v0.3.0 only the verdict-level gaps the tree can observe (the Codex
+reviewer, task review, close's HEAD), as dogfood-28, with construction
+and file reads joining `next`'s stated presumed set.
 
 ## Carried from dogfood-27 (owner, 2026-12-08)
 
