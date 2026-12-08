@@ -21,12 +21,7 @@
 // decoder ignored could be a setting the owner believes is in force.
 import { Option, Result, Schema, String } from "effect"
 import { ApprovedAttributeAllowance } from "../domain/attribute-allowance.ts"
-import {
-  type ClientInUse,
-  type ClientPins,
-  unpinnedInUse,
-} from "../domain/client-pins.ts"
-import { Clients } from "../domain/clients.ts"
+import type { ClientPins } from "../domain/client-pins.ts"
 import { ProjectId } from "../domain/ids.ts"
 import {
   defaultTaskReviewSetting,
@@ -41,6 +36,7 @@ import { decodeClientsSetting } from "./clients-config.ts"
 import { decodeChecksSetting } from "./tarlatan-config-checks.ts"
 import type { ChecksSetting } from "../domain/check-endings.ts"
 import { AbsolutePath, ConfigUndecodable } from "./config-paths.ts"
+import { Pins, withPinsInUse } from "./config-pins.ts"
 
 /** The configuration's error and ledger directory; see config-paths.ts. */
 export { ConfigUndecodable, ledgerDirOf } from "./config-paths.ts"
@@ -146,20 +142,6 @@ const BranchName = Schema.String.check(
 /** The file name of the ledger in its directory. */
 export const ledgerFileName = "ledger.sqlite"
 
-/**
- * A client version pin: the client's `--version` output, trimmed (decision P4).
- */
-const Pin = Schema.String.check(Schema.isNonEmpty())
-
-/**
- * The pins as written: each client's optional, since only a client some
- * role uses needs one (client-pins.ts).
- */
-const Pins = Schema.Struct({
-  [Clients.Claude]: Schema.optionalKey(Pin),
-  [Clients.Codex]: Schema.optionalKey(Pin),
-})
-
 /** Where the supervisor worktree lives and the name of its branch. */
 const Supervisor = Schema.Struct({ path: AbsolutePath, name: BranchName })
 
@@ -192,7 +174,7 @@ const ConfigFile = Schema.Struct({
  * fails with tarlatan-config-checks.ts's reason, which names its path
  * (dogfood-26 ruling 1). A pin missing for a client the resolved policy
  * or the task review uses is refused, `pins: no pin for <client>, which
- * <role> uses` (client-pins.ts). One leading byte order mark is dropped
+ * <role> uses` (config-pins.ts). One leading byte order mark is dropped
  * first (focused re-review finding 2).
  */
 export const decodeTarlatanConfig = (
@@ -205,24 +187,6 @@ export const decodeTarlatanConfig = (
     ),
     withClients,
   ).pipe(Result.flatMap(withPinsInUse))
-
-/**
- * The configuration when every client in use has a pin; otherwise the
- * refusal naming the first role whose client has none.
- */
-const withPinsInUse = (
-  config: TarlatanConfig,
-): Result.Result<TarlatanConfig, ConfigUndecodable> =>
-  Option.match(unpinnedInUse(config.clients.policy, config.pins), {
-    onNone: () => Result.succeed(config),
-    onSome: (used) => Result.fail(unpinned(used)),
-  })
-
-/** The refusal of a configuration with no pin for `used`'s client. */
-const unpinned = (used: ClientInUse) =>
-  new ConfigUndecodable({
-    reason: `pins: no pin for ${used.client}, which ${used.role} uses`,
-  })
 
 /**
  * The file's `clients` key decoded into the resolved policy

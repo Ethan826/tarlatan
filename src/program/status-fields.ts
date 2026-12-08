@@ -1,10 +1,7 @@
 // The fields of a status report, built from one read of the log, the
 // worktree, the process listing and the ledger, grouped by what they show.
 import { sessionDeletions } from "../features/protected-paths.ts"
-import type { PinsMatch } from "./status-report.ts"
-import { Array as Arr, Effect, Option, Record, Result } from "effect"
-import { pinOf } from "../domain/client-pins.ts"
-import { Clients } from "../domain/clients.ts"
+import { Array as Arr, Effect, Option, Result } from "effect"
 import type { LedgerSnapshot } from "../domain/ledger.ts"
 import type { ProjectEvent } from "../domain/project-event.ts"
 import type { BackUpTarget } from "../domain/session-commands.ts"
@@ -31,12 +28,8 @@ import {
 } from "../features/step-cost-totals.ts"
 import { rateLimitedReport } from "../format/back-up-command.ts"
 import { snapshotCoverage } from "../format/brief.ts"
-import {
-  holdsFrom,
-  type LogRead,
-  pinReading,
-  readLog,
-} from "./command-start.ts"
+import { holdsFrom, type LogRead, readLog } from "./command-start.ts"
+import { pinsMatchOf } from "./status-pins.ts"
 import { type WorktreeReading } from "./worktree-reading.ts"
 import type { RecordedDigests } from "./recorded-files.ts"
 import { changeStatuses } from "./status-changes.ts"
@@ -108,26 +101,6 @@ export const sessionFields = (context: StatusContext, reads: StatusReads) =>
 
 /** The events of one read of the log. */
 const eventsOf = (read: LogRead): ReadonlyArray<ProjectEvent> => read.events
-
-/**
- * Each pinned client's pin check; a client with no pin configured is left
- * out and its version is not read, so a Codex-only configuration shows no
- * Claude line and starts no `claude` (client-pins.ts).
- */
-const pinsMatchOf = (context: StatusContext) =>
-  Effect.map(
-    Effect.forEach(
-      Arr.filter(Record.values(Clients), (client) =>
-        Option.isSome(pinOf(context.settings.pins, client)),
-      ),
-      (client) =>
-        Effect.map(
-          pinReading(context, client),
-          (matches) => [client, matches] as const,
-        ),
-    ),
-    (entries): PinsMatch => Record.fromEntries(entries),
-  )
 
 /** The fields from the startup worktree check: its verdict and a moved HEAD. */
 export const worktreeFields = (reads: StatusReads) => ({
