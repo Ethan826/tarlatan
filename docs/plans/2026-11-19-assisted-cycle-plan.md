@@ -3865,3 +3865,39 @@ and slice 2 in it; the remaining probes as one batch; the verdict fix,
 reviews included; keeping `send_message_to_user_async` and
 `clock.sleep`), and the roadmap item "Editing agents can read the
 owner's secrets".
+
+Dogfood-26, the run (slice F: `tl check`, with the carried dogfood-25
+findings, the progress checklist and the incomplete-review marker).
+Session mxdow5ms-p8fmn9 on 1c1bd29. Implement succeeded at $69.85. The
+owner ruled a command ended after the time limit's SIGTERM `TimedOut`
+(R1). Check 1 failed eight tests (R2); the base run showed the 22 new
+files red, 16 of them only at import (R3). Review 1 (Codex, whole):
+13 major, 1 minor; a Sonnet doc sweep found 25 stale passages.
+Correction 1 ($13.13) fixed all of them; check 2 failed two tests the
+corrector wrote (R4). Review 2 (Claude): R4's two items and one minor;
+correction 2 ($1.73); check 3 green (R5). An Opus subagent ran R3's owed
+mutation runs and the corrections' regression tests on a scratch copy:
+28 mutants, every behavior-changing one killed on an intended assertion
+(R6). Review 3 passed. Gate 1 (Codex): two major (a named await could
+miss a new holder; an indented backtick line hid the marker), two minor;
+the owner granted a round; correction 3 ($3.36); check 4 green and its
+four new files red on the earlier tree (R7). Review 5 passed. Gate 2:
+three major; the owner overruled F1 (the marker scanner's third round of
+fence cases; carried as a published-parser item) and granted a round for
+a status race and the follower running without `--follow`; correction 4
+($2.70); check 5 green, both fixes killed by mutants (R9). Review 7
+passed. Gate 3: four minors, all overruled and carried to dogfood-27, and
+the session closed finished. `bun run comments -- --rev 1c1bd29` lists
+57 lines in 22 files, on a skim each a comment reworded where this slice
+changed the rule it stated (the stop rule's rename, the brief budget,
+the one-pass slot fill, the holder's start). About $93 of Claude
+(API-equivalent; Claude reviews $2.10 of it) and five Codex runs (the
+task review, review 1 and three gates). Lessons: the coordinator
+proposed `review --reason` for a scheduled review and tl refused it
+`NoDeparture` (a reason only accompanies a departure); a corrector that
+cannot run tests should be asked to argue why a generator must reach a
+case, and the coordinator should run the new tests on the earlier tree
+before the next review; a hand-written parser for a published grammar
+drew a new Codex finding at every gate; the owner confirmed the
+standing authorization covers every normal-loop launch without
+per-command approval.

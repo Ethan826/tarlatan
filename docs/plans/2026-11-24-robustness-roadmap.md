@@ -686,7 +686,8 @@ snapshot-time refusal of files that look like keys.
 
 ## Carried from dogfood-25 (owner, 2026-12-07)
 
-To dogfood-26's task (slice F, which touches the briefs). From the third
+Built in dogfood-26 (F1 and F2; the held check made reachable by R4's
+generator fix). To dogfood-26's task (slice F, which touches the briefs). From the third
 gate review (mxdm2yrz-yqzutc), overruled by the owner: F1, a valid UTF-8
 patch holding a NUL (git's binary heuristic reads only a blob's first
 8,000 bytes) passes the inline caps and makes the brief an invalid
@@ -700,6 +701,26 @@ rerun in `back-up-attempt-start.test.ts` covers it); and `correct`
 publishes the findings copy before its `BriefTooLarge` check (review 8's
 note; harmless, since the copy is named by its hash).
 
+## Carried from dogfood-26 (owner, 2026-12-08)
+
+To dogfood-27's task. From the second gate (mxene088-rc78xu), overruled
+by the owner: F1, the `Review incomplete:` marker scan
+(`src/format/review-incomplete.ts`) still misreads fences: a line of
+three backticks whose info string holds a backtick opens a false fence
+and hides the marker, and a `>` inside an open top-level fence can close
+it. That was the third round of fixes to a hand-written CommonMark
+subset; replace it with a published CommonMark parser and keep both
+cases as regression tests. From the third gate (mxeo5liq-rcyp6s), all
+minor and overruled by the owner: F1, status's liveness reread can pair
+a newer check with the older current tree (build session and checks
+from one log position); F2, `--follow` rescans the whole unfinished line
+each poll (scan only new bytes); F3, `cli-check-c8` should probe cleanup
+at export and kill `tl` after `CheckEnded` before cleanup; F4, tests for
+`CurrentTreeUnknown` on `check` and `check waive` and for a successful
+waive's exact stdout. Also untested wiring (R9, review 7):
+`production-check.ts` passing `--follow` to `followerOf`, and
+`status-fields.ts` passing the reread to `stateWithRereadChecks`.
+
 ## The editing profile cannot search (found 2026-12-07)
 
 Dogfood-24's implementer reported that it could not search the
@@ -711,6 +732,9 @@ editing profile, as the review profile does, and name it in the
 implement and correct briefs.
 
 ## An incomplete review recorded as passing (found 2026-12-07)
+
+Built in dogfood-26 (the `Review incomplete:` marker; its scanner's
+remaining fence cases are carried to dogfood-27).
 
 Dogfood-25's review 2 (Claude, since-last) stopped after four actions
 when the review profile denied a compound Bash command (`f=$(find
@@ -728,6 +752,9 @@ does not read as a pass, such as a status line beside the findings
 block that classifies the review as unusable.
 
 ## A step's progress at a glance (owner, 2026-12-07)
+
+Built in dogfood-26 (the progress checklist in the implement and
+correct briefs).
 
 Following a step with `tl-watch` meant inferring the stage from single
 tool calls. The pinned client (2.1.331) gives the implementer no
