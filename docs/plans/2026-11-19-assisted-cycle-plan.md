@@ -4070,3 +4070,10 @@ the owner (the worked 0.174.0 entry is true, c8644ea), F2 minor
 overruled for a fix in the 0.3.1 release commit. Closed finished. The
 work came to `assisted` by a three-way patch; every slice file is
 identical to the worktree's.
+
+## Dogfood-30: task review and run (2026-12-08)
+
+Task review `task-review.mxfafge2-5qsk5i` (seven findings, none for the
+owner) answered in b7924bb, two production gaps confirmed in the source
+(Claude's directory rule, the Codex denials text). The owner approved
+the run without a second task review.
