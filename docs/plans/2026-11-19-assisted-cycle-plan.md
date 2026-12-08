@@ -3901,3 +3901,30 @@ before the next review; a hand-written parser for a published grammar
 drew a new Codex finding at every gate; the owner confirmed the
 standing authorization covers every normal-loop launch without
 per-command approval.
+
+## Dogfood-27: the task and its task review (2026-12-08)
+
+Codex editing landed on `main` (3ad741a, CI green). The coordinator
+refreshed the draft (9ca33a5: line references after slice F; the
+owner's rulings that a protected `AGENTS.md` or `CLAUDE.md` under
+`node_modules` ends an editing step `ProtectedPathChanged` as intended,
+and that dogfood-27 keeps its scope in v0.3.0; dogfood-26's carried
+findings as C1 to C5). For C1 the owner chose markdown-it 14.3.3, already
+locked through TypeDoc; the coordinator added it with
+`@types/markdown-it` 14.2.0 and its intake record (fd84f9e), and reset
+the supervisor worktree after checking it held only dogfood-26's work.
+The first `tl task review` was refused `CodexHomeRefused`: a
+coordinator-run `codex exec` at 08:01 (the Codex-editing review, outside
+tl) had used tarlatan's Codex home, and codex-cli 0.170.0 unpacked its
+system skills there. The coordinator moved `skills/` aside and relaunched.
+The review (run `task-review.mxerw7il-fkrdf2`;
+`2026-12-08-dogfood-27-task-review.md`) found eight findings, seven
+major. The coordinator answered them in the task (30316a9). The owner
+ruled: `CheckRequired` keeps an armed waiver (it joins
+`keepsArmedWaiver`, as `Drift` did), so the refusal appends nothing;
+`next` keeps `check` allowed on a waived tree; the brief's 8,192-byte
+bound is on the archived bytes, and the waiver line no longer says no
+command ran; and the other contracts as drafted (`CheckRequired { tree
+}`, close's `check` key, the output-file refusals by precedent, `check`
+between implement and review in `next`, the switch block subject to the
+dry run).
