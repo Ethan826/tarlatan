@@ -8,18 +8,27 @@ before the next tranche. It paces launches against the user's
 subscription windows, renews context with every step, and keeps durable
 checkpoints.
 
-Status (2026-11-24): the owner approved the design at revision 6.1; its
-open items stay open unless a later owner ruling resolves them. On
-`main`: Part A, Part B milestone 1 (B1 to B10), B11a to B11d, W1
-(Waxwing's attribute line) and the assisted cycle (MVP-D0 slices A1 and
-A2, `docs/plans/2026-11-19-assisted-cycle-plan.md`), followed by the
-dogfood cycles 1 to 4 run by tarlatan on itself; dogfood-4 renamed the
-project from foreman. The plan's execution record holds every ruling.
-Production git runs through `cleanGit`, `pinnedGitWith` and
-`snapshotGitWith` in `src/runtime/git.ts`, with a private git home that
-tarlatan creates and checks. The next work is Waxwing onboarding, item 1
-of `docs/plans/2026-11-24-robustness-roadmap.md`. Landing, push, each
-live client run, the rest of B11 and B12 to B18 each need the owner's
+Status (2026-12-08): the owner approved the design at revision 6.1; its
+open items stay open unless a later owner ruling resolves them. v0.3.0
+is tagged on `main` (`CHANGELOG.md`): the dogfood cycles 10 to 27 and
+Codex editing slices 1 and 2. It brings agent-run tests, task review,
+`tl next` and `tl await`, the shared session record (`tl change` and
+drift, the accepted set, `tl check` and its gates, log format 5), the
+recorded client policy with Claude reviewing the rounds between, and
+Codex as implementer and corrector. Targets take it between sessions,
+from its release worktree. The plans' execution records hold every
+ruling. Production git runs through `cleanGit`, `pinnedGitWith` and
+`snapshotGitWith` (`src/runtime/git.ts`,
+`src/runtime/git-environment.ts`), with a private git home that tarlatan
+creates and checks. The next work is v0.3.1: dogfood-28, which makes `tl
+next`'s verdicts match the commands for the Codex reviewer, task review
+and close's HEAD, and a cause on every review finding. Then v0.4: one
+phase list shared by `next` and the commands, review convergence, and
+the lint against manual conditionals at Effect type boundaries with its
+sweep (the roadmap, `docs/plans/2026-11-24-robustness-roadmap.md`).
+Tarlatan's own sessions still run the owner's check script; the switch
+to `tl check` waits on the owner's OK. Landing, push, each live client
+run, each release, the rest of B11 and B12 to B18 each need the owner's
 authorization; scoping a slice does not authorize it.
 
 Before any commit, `bun run check` (tsc, ESLint, the size limits,

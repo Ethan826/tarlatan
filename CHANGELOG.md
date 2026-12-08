@@ -6,7 +6,336 @@ counts as a breaking change, are in
 Each entry lists changes to on-disk formats, the CLI, the configuration
 and behaviour.
 
-## Unreleased
+## 0.3.0 (2026-12-08)
+
+The shared session record, client selection, agent-run tests and task
+review, agent-friendly commands, `tl check` and its gates (dogfood-10 to
+27), and Codex as implementer and corrector. A minor release: it changes
+the project log, the CLI, the configuration and the briefs. Read
+"Upgrading from 0.2.x" first.
+
+### Upgrading from 0.2.x
+
+- Formats: the project log's known format is now 5, up from 2. A log is
+  raised inside the append that needs it, never lowered. In practice:
+  the first launch or task review raises a log at 1 to 3 to 4
+  (`LauncherRecorded`, `StepCostRecorded`); the first `tl change`, the
+  first `tl check` or `tl check waive`, the first `session open`
+  (`PolicyRecorded`) or the first session review (`ReviewScoped`) raises
+  it to 5. A target's first `session open` under this release therefore
+  moves its log to 5. The shared ledger stays at format 1.
+- What older releases do with a format-5 log: v0.2.0 to v0.2.3 know only
+  format 2. Every command that opens a log above 2 fails with
+  `StoreVersionNewer` (`found` 3, 4 or 5, `known` 2), so an older build
+  never misreads it, and there is no way back. Take the release between
+  sessions, with no session open, and copy the state directory's
+  `log.sqlite` (with its `-wal` and `-shm` files, while no `tl` runs)
+  first if you may want to compare. A session opened under 0.2.x has no
+  `PolicyRecorded`; finish or close it before upgrading.
+- Configuration: this release reads `testCommands`, `taskReview`,
+  `clients` and `checks`. A 0.2.x build refuses a configuration that
+  names any of them, so a target that adds one cannot return to 0.2.x
+  either. A configuration with none of them reads as it did.
+- Runtime and dependencies: CI and the documented runtime move from Bun
+  1.3.6 to 1.4.5; on Linux, run `tl check` under Bun 1.4.5 or later.
+  markdown-it 14.3.3 is a new runtime dependency, for the `Review
+  incomplete:` marker scan. Its own dependencies were already installed
+  through TypeDoc, so `bun.lock` gains only its entry; run `bun install`
+  in the release worktree.
+- Default review schedule changed. With no `clients` key, a session
+  opened after the upgrade follows the default schedule: Codex reviews
+  first, on the whole tree; after a correction, Claude (Opus) reviews the
+  changes since the last review; after a passing review that is not the
+  gate, Codex reviews the whole tree as the gate. In 0.2.x every round
+  was Codex on the whole tree. To restore Codex on every round, set
+  `"clients": { "reviewer": "codex" }` in the configuration, or pass
+  `--reviewer codex` to `session open`. A session opened before the
+  upgrade keeps the plain map `reviewer: codex`, and its `review` with no
+  flags is Codex on the whole tree. The schedule is recorded at `session
+  open` (`PolicyRecorded`), so editing the configuration later changes
+  nothing for an open session.
+- A gate review is owed at close. `session close --finished` is refused
+  with `GateReviewOwed` until a review of the whole tree by the policy's
+  gate client (Codex by default) has passed and no usable correction
+  followed it. `--without-gate --note <text>` closes anyway and records
+  `GateWaived`. Under `reviewer: codex` every passing review is a gate
+  review.
+- With a `checks` block, a check is owed before every review and before
+  `session close --finished`: both are refused with `CheckRequired`
+  until a `tl check` has completed on the session's current tree or the
+  owner has waived it there with `tl check waive`. `review --waive` and
+  `--without-gate` do not skip it. A session open at the upgrade is not
+  migrated: its next review or finished close asks for `tl check`.
+  Without `checks` nothing is gated.
+- Hand edits must be logged. `implement`, `review`, `correct` and `close
+  --finished` refuse a worktree that differs from the session's current
+  tree with `Drift` (up to 50 paths listed). Log an edit with `tl change
+  --by owner|coordinator --note <reason>`, or put it back by hand. A
+  current tree that was never kept refuses with `CurrentTreeUnknown`.
+- Launch commands print less. `implement`, `review`, `correct` and `task
+  review` no longer echo the client's event stream on stdout: stdout is
+  one JSON result, the stream goes to the raw file, and `--follow` copies
+  it to stderr. A script that read the stream from stdout must read the
+  raw file or use `--follow`.
+- Pins and logins: a pin is required only for a client some role uses,
+  the task review counting as Codex's. A Codex review, implement or
+  correct needs the verified Codex pin (`codex-cli 0.170.0`) and the
+  reviewer's login, which the Codex editor shares; targets signed in
+  under 0.2.x need no new login. A Claude step needs only Claude's pin.
+  Claude's editing profile also changes (it allows `rg` and denies the
+  client's outward tools); the published settings file is rewritten at
+  the next launch.
+- Node 26 or later must be on `PATH` only for a target that configures
+  `testCommands`. Agent-run tests are claimed on macOS only.
+- Every Codex launch still needs `--waive`: the Codex windows are not in
+  the default policy.
+
+### Formats
+
+- Log format 5. Events by the format that needs them:
+  - 3: the task review events (`TaskReviewIntended`, `TaskReviewLaunched`,
+    `TaskReviewRecorded`), `TaskRulingAdded`, `TaskReviewChecked`, and a
+    `RulingAdded` with `fromTaskRuling`.
+  - 4: `StepCostRecorded` and `LauncherRecorded` (appended with a step's
+    or task review's intent).
+  - 5: `ChangeRecorded`; `SnapshotKept` at the point `KeptAtChange`;
+    `PolicyRecorded` (right after `SessionOpened`, with the six resolved
+    settings and where each came from); `ReviewScoped`; `ClientChosen`;
+    `GateWaived`; a `ReviewChecked` with `changes`; the check
+    events (`CheckIntended`, `CheckCommandStarted`,
+    `CheckCommandRecorded`, `CheckEnded`, `CheckWaived`); `PathsDeleted`;
+    and a `Finished` whose outcome is `ProtectedPathChanged`.
+- Each event needs a format; an append raises a log to the highest its
+  batch needs, only when that is at least 2 and above the log's version.
+  An event of an earlier format never raises a log past that format
+  (`ReviewChecked` without `changes` still needs 1, as does every other
+  `Finished`).
+- A change's tree is kept on `refs/tarlatan/<sessionId>/<opId>/change` and
+  its patch is published as `<sessionId>.<opId>.change.patch` in the state
+  directory. The state directory gains `claude-review-settings.json`, the
+  per-task-review `task-review.<opId>.*` files (mode 0600), each check
+  command's output as `<sessionId>.<opId>.check.<index>.output`, a
+  check's working directory under `checks/<opId>`, the Codex editing
+  profile at `codex-home/codex/config.toml`, and, for test commands,
+  `tl-test.sh`, `tl-test.json` and a kept
+  `<sessionId>.<opId>.tl-test.json` per launch.
+- New entry point: `node <release>/src/facade/tl-test.ts <launch file>
+  <name> <file>...` (see "Agent-run tests"). Its launch file is JSON,
+  `{ worktree, tmpDir, testCommands }`.
+
+### CLI
+
+- Session record: `tl change --by owner|coordinator --note <reason>`
+  logs a hand edit and prints a `ChangeLogged` object. `session close
+  --finished` also prints `postReviewChanges` and, with `checks`
+  configured, `check`. `status` gains `policy`, `policySources`,
+  `nextReview`, `costs`, `report.changes`,
+  `report.state.session.currentTree`, `report.state.session.checks`,
+  `postReviewChanges`, `postReviewTrees`, `awaitedFindings` (with
+  `qualifiedId`), `editingProfile`, `deletions` and the review's scope
+  and any departure.
+- Checks: `tl check [--again] [--follow]` runs the configured commands
+  on a fresh export of the session's current tree, records each
+  command's ending, duration and output, and prints `{ opId, tree,
+  outcome, commands }`, the outcome `Passed`, `Failed` or `NotRun`. It
+  exits 0 for every recorded outcome but `NotRun(OutputUnpublished)`.
+  `tl check waive --note <reason>` records the owner's waiver for the
+  current tree and prints `{ opId, tree, note }`. A check is not an
+  attempt; `tl await <opId>` and `--follow` work on it. A check is
+  refused while any check in the project log still runs
+  (`CheckStillRunning`), and on a tree that a completed check already
+  covers unless `--again` is given (`AlreadyChecked`).
+- Client selection: `session open` takes `--implementer`, `--corrector`,
+  `--reviewer`, `--first-reviewer`, `--between-reviewer`,
+  `--gate-reviewer` and `--between-scope`. `review` takes `--client
+  claude|codex`, `--scope whole|since-last` and `--reason <text>`;
+  `implement` and `correct` take `--client claude|codex` and `--reason`.
+  A client or scope other than the schedule's needs a `--reason`
+  (`DepartureNeedsReason`), and a reason with no departure is refused
+  (`NoDeparture`).
+- Task review: `task review <task file> [--include <file>]...`, `task
+  status <task file> [--json]` and `task ruling add --task <task file>
+  --text <text> [--supersedes <rulingId>] [--settles <opId>:<findingId>]...`.
+  `session open` copies the task's rulings in force into the session and
+  records `TaskReviewChecked`.
+- Agent-administered commands: `next [--json]` lists what the session's
+  rules allow now, with `check` between `implement` and `review` and the
+  editor on the `implement` and `correct` lines; `await [<opId>]
+  [--timeout <seconds>]` waits for an operation's end record;
+  `overrule [<reviewOpId>:]<findingId>` takes a qualified finding id;
+  `--follow` on `implement`, `review`, `correct`, `task review` and
+  `check`; a `{"_tag":"Launching","opId":...}` line on stderr once an
+  intent is in the log.
+- `next` follows owner ruling R9 (it reports what the command reports)
+  in the log phase: where `implement`, `correct`, `review` or `close
+  --finished` stops on the log alone, `next` shows those reasons alone.
+  The rest of R9 is not built; see "Known issues".
+- Printed results gain `rawPath` and `handoffPath` on `AttemptRecorded`
+  and `cost` on attempts and task reviews. `AttemptRecorded.cost` admits
+  `CostUnrecorded`, printed only by `await`.
+- New refusals include `Drift`, `CurrentTreeUnknown`, `NothingChanged`,
+  `GateReviewOwed`, `NoGateOwed`, `NoReviewOwed`, `ChangePatchChanged`,
+  `ChangePatchUnreadable`, `BriefTooLarge`, `DepartureNeedsReason`,
+  `NoDeparture`, `ClientUnpinned`, `WritablePathsNeedClaude`,
+  `CheckRequired`, `CheckOutputChanged`, `CheckOutputUnreadable`,
+  `ChecksNotConfigured`, `CheckStillRunning`, `AlreadyChecked`,
+  `AlreadyWaived`, `ProcessListingUnreadable`, `TaskNotReviewed`,
+  `NotARegularFile`, `TaskReviewBriefTooLarge`, `TaskRulingUnknown`,
+  `TestProgramMissing` and `TestLaunchPathRefused`.
+
+### Configuration
+
+- `testCommands`: a list of `{ name, command, files, timeLimitSeconds
+  (1 to 540), env?, maxFiles? (default 50), writablePaths? }`. A
+  malformed entry refuses the whole configuration. Not part of the target
+  binding.
+- `taskReview: { client: "codex", required }`: with `required`, `session
+  open` refuses a task with no usable review at its digest.
+- `clients`: `{ implementer?, corrector?, reviewer? }` or `{ implementer?,
+  corrector?, review?: { first?, between?, gate?, betweenScope? } }`,
+  each client `claude` or `codex`. `reviewer` with `review`, and an
+  unknown key, refuse the file, with the path in the reason. A
+  Codex-only configuration names no Claude pin; one that gives a role to
+  a client with no pin is refused (`pins: no pin for <client>, which
+  <role> uses`).
+- `checks: { setup?, commands }`: `setup` is an argv and
+  `timeoutSeconds`; each of at least one command has a `name`, an
+  `argv`, `timeoutSeconds` and an optional `stopOnFailure`, and none is
+  named `setup`. It is decoded strictly. It is configuration and stays out
+  of the binding, so a changed block voids no check.
+
+### Behaviour
+
+- Review selection. A review passes when it succeeded, or asked for changes with
+  at least one finding, every one overruled. A gate review is a review of the
+  whole tree by the policy's gate client (Codex by default) and stands until a
+  usable correction follows it. `review --client claude` runs Claude Opus
+  read-only, with Bash limited to read-only commands; tarlatan records its
+  findings and their draft as it records Codex's, with its cost, and no rollout.
+  A `since-last` brief adds "Since the last review": both trees, the paths
+  changed, the findings the last correction was given and the owner's rulings on
+  them, and asks the reviewer to report every ruling the tree does not yet
+  satisfy.
+- The accepted set. `correct`, the re-review after an overrule and
+  `session close --finished` accept every tree that changes logged with
+  `tl change` reached from the reviewed tree, so a change logged after a
+  review no longer refuses them with `TreeChanged`. A back-up to the step
+  before the line's last attempt restores that attempt's start; every
+  other back-up restores its target's own tree.
+- Checks. A check exports the current tree into the state directory,
+  runs the setup and each command there under the process-group holder
+  `tl-test` uses, with its time limit, and publishes each command's
+  output with its digest. With `checks` configured, `review` and
+  `session close --finished` need a completed check (`Passed` or
+  `Failed`) or a waiver of the open session on the current tree;
+  otherwise they are refused with `CheckRequired`, from the log alone.
+  The refusal appends nothing and keeps an armed quota waiver. A failing check
+  refuses nothing: the reviewer reads its endings.
+- Codex as implementer and corrector. `implement` and `correct` launch
+  Codex when the policy or a departure names it, on the verified Codex
+  pin, with the reviewer's Codex home and login. Tarlatan writes a
+  permission profile, `tl`, that lets commands read anywhere and write
+  only the worktree and a per-launch temporary directory (also `TMPDIR`,
+  `TMP` and `TEMP`), denies the Codex home, keeps the git directories and
+  the protected names read-only, and allows no network. Codex has no
+  command allow-list; the sandbox is the boundary. A test command that
+  names `writablePaths` refuses a Codex launch
+  (`WritablePathsNeedClaude`). `session open` checks the pins of the
+  policy its flags resolve (`ClientUnpinned`).
+- Protected paths. After every clean editing attempt, of either client,
+  tarlatan compares the start and end trees, and the ignored paths with
+  a protected name. A change to a path with a protected name
+  (`CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, `.claude`, `.codex`,
+  `.mcp.json`, `.gitattributes`, `.gitmodules`, at any depth, in any
+  letter case) makes the attempt unusable with `ProtectedPathChanged`;
+  the way on is `back-up`, or a logged `tl change` for a change the
+  owner wants. Paths a clean attempt deleted are recorded
+  (`PathsDeleted`) and listed in `status` and the next review brief.
+- A Codex run with a completed turn, no `turn.failed` and exit 0 is
+  clean even when its stream holds an `error` event, which Codex emits
+  for an error it retries; such a review was `Unclassified` before. The
+  Codex review argv gains `--strict-config`, turns web search off and
+  disables multi-agent, goals, memories, image generation, agents and
+  the user-input tool. A `codex/config.toml` in the Codex home is
+  allowed; a review still ignores it.
+- A Codex review or task review whose stream reports "hit your usage
+  limit" is `RateLimited` with no window (it was `Unclassified`); `status`
+  offers the back-up and no quota hold is written. A Claude step cut off
+  by the usage limit was already `RateLimited` since 0.2.2.
+- Each step and task review records its cost as its client reported it,
+  per model for Claude and summed over turns for Codex. A missing field is
+  left out and never fails the step.
+- Agent-run tests: with `testCommands`, `implement` and `correct` check
+  the programs, Node 26, the writable paths and the launch areas before
+  admission, make a temporary directory, write `tl-test.sh` and the
+  launch file, and launch with a raised Bash timeout; `tl-test` runs one
+  command on named files in its own process group, bounded by the time
+  limit, and prints the tail and a result line. Codex runs `tl-test`
+  from its shell.
+- Task review reads the task file through a descriptor that never blocks,
+  records the worktree's HEAD and a digest of its uncommitted changes, and
+  holds the project lock for the whole run. It needs neither a grant nor
+  `--waive`.
+- The process listing gains a `stat` column and a UTC-rendered copy beside
+  the local one `status` keeps using.
+
+### Briefs and profiles
+
+Briefs and the published profile are not a compatibility surface; the
+changes are listed here.
+
+- The implement and correct briefs open with "Progress", which asks the
+  agent for a numbered checklist, posted first and again, ticked, at
+  each milestone. They gain a "Denials" section (a refused read or edit
+  in the working directory goes to the file tools, a refused effect is
+  quoted in the handoff and stops the agent, a failed temporary or cache
+  write is not a denial, files to delete are listed for the coordinator)
+  and "Searching". The review briefs gain the stop rule.
+- A reviewer that stops writes `Review incomplete: <reason>` before its
+  final block. Such a review records `Unclassified`, no findings and no
+  draft, where before it could pass. The marker counts only outside code
+  and quotes, as markdown-it's CommonMark preset parses them.
+- The review brief shows "Logged changes since the last review" and the
+  correction brief "Changes logged since the review", with each change's who
+  logged it and why, with the paths it touched and its patch (inline up to 400
+  lines and 32 KiB, else a pointer; a patch holding a NUL is always a pointer),
+  within one argument's limit of 131,071 bytes. Past it, `review` and `correct`
+  refuse with `BriefTooLarge`.
+- Every session review brief has "Checks on this tree" when a check or waiver
+  stands on the reviewed tree. For a check it shows each command's argv and how
+  it ended, with its time and the tail of its output (at most 120 lines and
+  8,192 bytes); for a waiver, the owner's note. After an attempt that deleted
+  paths, the next review brief lists them under "Deleted by the previous step".
+- With test commands, the implement and correct briefs list each command
+  and the rules of a run; the review brief calls every test claim in the
+  handoff unverified. The task-review brief holds the task exactly as
+  decoded, the task's rulings in force and its include files labeled as
+  the drafter's material.
+- The editing briefs have Codex variants: "your shell" for "the Bash
+  tool", edits with `apply_patch`, and tests only through `tl-test`.
+- Claude's editing profile allows `rg`, bare and with arguments, and
+  denies the client's outward tools (`Task`, `Skill`, `Workflow`,
+  `SendMessage` and the rest slice 0's probe found).
+
+### Known issues
+
+- `tl next` can still disagree with a command; the places are listed in
+  `research/next-phase-inventory-2026-12-08.md`. For a Codex review (the
+  verified reviewer pin, the reviewer's Codex home or its login), for
+  `task review` (the verified pin, the login) and for `session close
+  --finished` when HEAD cannot be read the way the command reads it,
+  `next` can say allowed where the command then refuses. `next` also
+  presumes checks it does not model, such as the target's layout and git
+  home, some file reads and the Claude editor's launch preparation, so a
+  command it allows can still fail on one of them. Elsewhere `next` may
+  list extra refusal reasons beside the command's. 0.3.1 fixes the
+  verdict-level cases; 0.4 gives `next` and the commands one shared
+  phase list.
+
+### Changes in detail
+
+The entries below were written slice by slice, newest first. Where a
+later slice changed what an earlier entry says, the later entry stands.
 
 Dogfood-27, slice G of the shared session record: the check gates.
 
@@ -106,7 +435,7 @@ built outside the dogfood loop: Codex implements and corrects.
 
 Codex editing, slice 1 (design 2026-12-07, owner approval D1 to D14): the
 pure and Format parts, and the protected-path check for Claude's editing
-attempts. No Codex editing launch exists yet.
+attempts. Slice 1 had no Codex editing launch; slice 2, above, adds it.
 
 - Behaviour on upgrade: an implement or correct whose client ran cleanly
   is judged after the run by the paths it changed. When a changed path
@@ -130,9 +459,10 @@ attempts. No Codex editing launch exists yet.
   `--disable image_generation`, `-c agents.enabled=false`, `-c
   web_search="disabled"` and `-c
   tools.experimental_request_user_input.enabled=false`. Probe E1 ran
-  them in the editing argv; the review argv itself has not run yet.
+  them in the editing argv; the review argv has since run in probe E7's
+  live Codex reviews (2026-12-08).
 - Behaviour on upgrade: the Codex home no longer refuses a
-  `codex/config.toml`, where a Codex editing launch will write its
+  `codex/config.toml`, where a Codex editing launch writes its
   permission profile. A review never loads it, since its argv keeps
   `--ignore-user-config`. The global `AGENTS.md`, `AGENTS.override.md`
   and `skills` stay refused.
@@ -162,8 +492,9 @@ Bun 1.4.5 or later on Linux.
   its `CheckEnded`, or `NotRun(Interrupted)` once nothing of the check is
   listed, and is refused with `ProcessListingUnreadable` when the process
   listing cannot be read. Without `--follow`, a check never reads a
-  command's output while it runs. Neither a check nor a waiver gates
-  `review` or `session close --finished` yet.
+  command's output while it runs. In this slice neither a check nor a
+  waiver gated `review` or `session close --finished`; dogfood-27,
+  above, adds the gates.
 - Configuration: an optional `checks` block. `setup` is optional and has
   no name: an argv and `timeoutSeconds`. At least one command follows,
   each with a name, an argv, `timeoutSeconds` and an optional
@@ -277,18 +608,21 @@ schedule.
 - Configuration: an optional `clients` key, either `{ implementer?,
   corrector?, reviewer? }` or `{ implementer?, corrector?, review?: {
   first?, between?, gate?, betweenScope? } }`. `reviewer` and `review`
-  together, an unknown key at either level, and `codex` as implementer or
-  corrector refuse the file; the reason gives the path.
+  together, an unknown key at either level, and, until Codex editing
+  slice 2 (above), `codex` as implementer or corrector refuse the file;
+  the reason gives the path.
 - CLI: `session open` takes `--implementer`, `--corrector`, `--reviewer`,
   `--first-reviewer`, `--between-reviewer`, `--gate-reviewer` and
   `--between-scope`, each over the configuration for this session.
   `--reviewer` with one of the three reviewer flags, `codex` for an
-  editing role, and a flag of these commands whose value starts with `--`
-  are usage errors (exit 2). `implement` and `correct` take `--client` and `--reason`:
-  `--client codex` is refused with `NoEditingProfile`, and a reason with
-  no departure with `NoDeparture`, each before anything is staged and
-  keeping an armed waiver. `status` shows `policy`, `policySources` (absent
-  for a session with none recorded) and `nextReview` on the open session.
+  editing role (until Codex editing slice 2, above), and a flag of these
+  commands whose value starts with `--` are usage errors (exit 2).
+  `implement` and `correct` take `--client` and `--reason`: `--client
+  codex` was refused with `NoEditingProfile` until slice 2, and a reason
+  with no departure is refused with `NoDeparture`, each before anything
+  is staged and keeping an armed waiver. `status` shows `policy`,
+  `policySources` (absent for a session with none recorded) and
+  `nextReview` on the open session.
   `next` shows the review line as `review (<client>, <scope>): <verdict>`
   when the schedule names a review, and `--json` adds `scheduled` to that
   line; it judges that review by the scheduled client's pin and hold. With
@@ -330,7 +664,8 @@ review with no flags is Codex on the whole tree; a session with no
   `--attest`.
 - Behaviour: a review passes when it succeeded, or asked for changes,
   recorded at least one finding and has every finding overruled. A gate
-  review is a Codex review of the whole tree; it stands while it passes
+  review is a Codex review of the whole tree (since dogfood-24, a review
+  of the whole tree by the policy's gate client); it stands while it passes
   and no usable correction follows it on the line. `close --finished`
   is refused with `GateReviewOwed` while no gate review stands, from the
   log alone and before any observation; `--without-gate` closes anyway
@@ -641,7 +976,8 @@ plumbing plan), with three follow-ups from dogfood-18.
   shown as the same notice as before. It may stand anywhere among the
   command's flags, at most once; for `task review`, before, between or
   after the `--include <file>` pairs, the task file still the first
-  word that is no flag. On any other command it is a usage error.
+  word that is no flag. On any other command it was a usage error;
+  since dogfood-26, above, `tl check` takes it too.
 - CLI: once the operation's intent is in the log (`Intended`, or
   `TaskReviewIntended`), a launch writes one line on stderr, with or
   without `--follow`: `{"_tag":"Launching","opId":"<opId>"}`. A launch
@@ -715,9 +1051,10 @@ configuration, the profile, the launch and the briefs.
   is read, so a record that cannot be read neither stops nor blocks the
   review.
 - Without test commands, the profile, the argv, the environment and the
-  briefs are byte for byte v0.2.1's, and nothing new is created or
-  looked up. The project log, the ledger, the binding and the state
-  files are unchanged.
+  briefs were byte for byte v0.2.1's in this slice, and nothing new is
+  created or looked up; later slices, above, change the profile and the
+  briefs of every launch. The project log, the ledger, the binding and
+  the state files are unchanged.
 
 The first slice of agent-run tests (v0.3.0's first tranche,
 dogfood-10): `tl-test` on its own.
@@ -729,8 +1066,9 @@ dogfood-10): `tl-test` on its own.
   command's time limit, kills every process left in the group at the
   end, prints the output's last 60 lines (at most 16 KiB, each prefixed
   `| `) and one result line last, and exits 0 to 6 for PASSED, FAILED,
-  KILLED, TIMED OUT, REFUSED, DID NOT START and INTERRUPTED. Nothing
-  launches it yet; tests write its launch file by hand.
+  KILLED, TIMED OUT, REFUSED, DID NOT START and INTERRUPTED. In this
+  slice nothing launched it and tests wrote its launch file by hand;
+  dogfood-11, above, launches it.
 - Behaviour: control and format characters in the output's tail print
   as `?`, and the printed tail stays within 16 KiB. TIMED OUT needs the
   limit's SIGTERM to have been delivered. After its SIGKILL, `tl-test`
