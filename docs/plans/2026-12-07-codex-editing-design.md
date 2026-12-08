@@ -172,6 +172,7 @@ default_permissions = "tl"
 "CLAUDE.local.md" = "read"
 ".claude" = "read"
 ".codex" = "read"
+".agents" = "read"              # dogfood-30 (owner, 2026-12-08; #4)
 ".mcp.json" = "read"
 ".gitattributes" = "read"
 ".gitmodules" = "read"
@@ -182,8 +183,9 @@ enabled = false
 ```
 
 - It is p1's profile (VERIFIED) generalized: the protected names come
-  from `protectedNames` (`src/format/claude-settings-rules.ts:11-20`),
-  all eight at the top level whether present or not (an exact entry
+  from `protectedNames` (`src/domain/protected-names.ts`), all nine
+  since dogfood-30 added `.agents` (eight before), at the top level
+  whether present or not (an exact entry
   also blocks creating the file, section 8), plus every path in the
   step's start tree whose last component is a protected name, matched
   without regard to case. The start tree is the snapshot the launch
