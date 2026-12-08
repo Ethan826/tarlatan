@@ -12,7 +12,10 @@ import {
 } from "../../src/domain/ledger.ts"
 import { type SessionContext } from "../../src/program/session-context.ts"
 import { type ListKeptRefs } from "../../src/program/snapshot-keeper.ts"
-import type { StatusContext } from "../../src/program/status-context.ts"
+import type {
+  ReadSessionHead,
+  StatusContext,
+} from "../../src/program/status-context.ts"
 import type { GitInvocation } from "../../src/runtime/git-runners.ts"
 import { claudeSuccess } from "../fixtures/clients/claude-success.ts"
 import {
@@ -128,9 +131,17 @@ export const defaults: HarnessOptions = {
   clients: plainCodexClients,
 }
 
+/** Close's HEAD read over `context`'s handoff git, as close reads it. */
+const sessionHeadOf = (context: SessionContext): ReadSessionHead => {
+  const read: ReadSessionHead = (identity) =>
+    context.capabilities.handoffGit(identity).readHead()
+  return read
+}
+
 /**
  * A status context over `context`'s reads, with the ledger read by `ledgerRead`
- * and refs listed by `listKeptRefs`.
+ * and refs listed by `listKeptRefs`; close's HEAD read is `context`'s own
+ * (dogfood-28 ruling 4).
  */
 export const statusOver = (
   context: SessionContext,
@@ -146,6 +157,7 @@ export const statusOver = (
     nowMono: context.capabilities.nowMono,
     stateFiles: context.capabilities.stateFiles,
     listKeptRefs,
+    readSessionHead: Option.some(sessionHeadOf(context)),
   },
   settings: context.settings,
 })

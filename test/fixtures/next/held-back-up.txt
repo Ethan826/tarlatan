@@ -4,7 +4,7 @@ last attempt: implementer id-2 Success usable
 rounds: 0 used of 2, 2 remaining
 awaited review: none
 handoff: <dir>/id-1.id-2.handoff.md
-judged presuming the lock and --attest, the snapshot checks undecided
+judged presuming the lock, --attest, setup, settling, file reads, preparation and admission; the snapshot checks undecided
 task review <task file>: refused (RestoreHeld)
 task ruling add --task <task file>: refused (RestoreHeld)
 implement (claude): refused (RestoreHeld, WrongState)

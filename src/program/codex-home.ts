@@ -18,7 +18,7 @@
 // runs `codex login` or `logout`. The login command names each path as
 // one shell word (finding F1). Status judges the same reading without
 // creating anything.
-import { Array as Arr, Effect, Option, type Result, Schema } from "effect"
+import { Array as Arr, Effect, Option, Schema } from "effect"
 import {
   codexConfigHomeName,
   type CodexHomeRefused,
@@ -33,7 +33,6 @@ import {
   judgeCodexHome,
   judgeCodexHomeBeforeCreation,
   loginPresent,
-  nothingCreated,
 } from "../features/codex-home.ts"
 import { shellWord } from "../format/shell-word.ts"
 import { readCodexHome } from "../runtime/codex-home.ts"
@@ -51,16 +50,12 @@ export interface CodexHomePaths extends ReviewerHomes {
   readonly config: string
 }
 
-/** What `status` shows of the Codex home, judged without creating anything. */
-export interface CodexHomeJudged {
-  /** The home's judgment; refused, with every reason, when it is missing. */
-  readonly home: Result.Result<void, CodexHomeRefused>
-  /**
-   * Whether the reviewer's login file is there, a regular file under a real
-   * `codex/`, by `lstat` alone.
-   */
-  readonly loginPresent: boolean
-}
+/** Status's judgment of the Codex home; see codex-home-judged.ts. */
+export {
+  type CodexHomeJudged,
+  codexHomeJudgedOf,
+  judgedCodexHome,
+} from "./codex-home-judged.ts"
 
 /**
  * Makes one directory of the Codex home, mode 0700, or fails with why
@@ -161,20 +156,6 @@ export const preparedCodexHomeWith =
  * Runtime's `createHome`.
  */
 export const preparedCodexHome = preparedCodexHomeWith(createHome)
-
-/**
- * The Codex home at `paths` as status shows it (dogfood-9 owner ruling
- * 9): judged as {@link preparedCodexHome} judges it, without creating
- * anything, so a missing home is refused, and whether the login file is
- * there, found only under a real `codex/`. Never fails.
- */
-export const judgedCodexHome = (
-  paths: CodexHomePaths,
-): Effect.Effect<CodexHomeJudged> =>
-  Effect.map(readCodexHome(paths.root), (reading) => ({
-    home: judgeCodexHome(paths.root, reading, nothingCreated),
-    loginPresent: loginPresent(reading.login),
-  }))
 
 /**
  * Creates a directory, mode 0700, when nothing is at `path`, and returns

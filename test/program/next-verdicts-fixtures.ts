@@ -18,21 +18,13 @@ import {
   NoIncompleteAttempt,
 } from "../../src/domain/next.ts"
 import { defaultRoleClients, Roles } from "../../src/domain/roles.ts"
-import {
-  CloseKinds,
-  type SessionCommand,
-  StepEnded,
-} from "../../src/domain/session.ts"
+import { type SessionCommand, StepEnded } from "../../src/domain/session.ts"
 import type { SessionState } from "../../src/domain/session-state.ts"
 import { allowed, Refusal } from "../../src/features/command-rules.ts"
 import {
   type CommandChecks,
   SnapshotAwaited,
 } from "../../src/features/command-checks.ts"
-import {
-  holdRefusals,
-  logRefusals,
-} from "../../src/features/command-rules-restore.ts"
 import { openSessionOf } from "../../src/features/session-phases.ts"
 import {
   listingReadingOf,
@@ -51,6 +43,11 @@ import { type StatusObserved } from "../../src/program/status-report.ts"
 import type { StatusContext } from "../../src/program/status-context.ts"
 import { regularFilePresent } from "../../src/runtime/file-presence.ts"
 import { type Harness } from "./session-harness-types.ts"
+import {
+  firstPhaseRefuses,
+  isFinishedClose,
+  orderedVerdict,
+} from "./next-verdicts-order.ts"
 
 /** A HEAD other than the one the harness's worktree check reads. */
 export const movedHead = Revision.make("a".repeat(40))
@@ -83,52 +80,35 @@ const clientOf = (command: SessionCommand): Client =>
 /**
  * The checks of `command`, built in this test from `status`'s reads, with
  * the snapshot awaited for every command, so no verdict judges a snapshot
- * (dogfood-22 owner ruling 6). Where the command's log phase refuses on the
- * presumed checks, the presumed checks alone: the command reports that
- * phase's reasons only, and `next` reports what the command reports (owner
- * ruling R9 of dogfood-27, which supersedes dogfood-14 owner ruling 2).
+ * (dogfood-22 owner ruling 6). Where the command's first phase refuses on
+ * the presumed checks (`firstPhaseRefuses`, next-verdicts-order.ts), the
+ * presumed checks alone: the command reports that phase's reasons only,
+ * and `next` reports what the command reports (owner ruling R9 of
+ * dogfood-27, which supersedes dogfood-14 owner ruling 2). Returns whether
+ * that phase refused too.
  */
 const ruledChecks = (
   command: SessionCommand,
   observed: StatusObserved,
   intact: boolean,
-): CommandChecks => {
+) => {
   const { state } = observed.report
   const provider = clientOf(command)
   const presumed: CommandChecks = {
     ...presumedChecks(provider, true, ruledFacts(command, observed)),
     snapshot: new SnapshotAwaited(),
   }
-  return logPhaseRefuses(command, state, presumed)
+  const firstPhase = firstPhaseRefuses(command, state, presumed)
+  const checks = firstPhase
     ? presumed
     : observedOver(presumed, command, observed, intact)
+  return { checks, firstPhase }
 }
 
 /**
- * Whether the command's log phase refuses it on `presumed`, written here
- * apart from `next-checks.ts` so this reference stays independent: the
- * commands that judge the log before observing anything (`implement`,
- * `correct`, `review` and `close --finished`) refuse there when the hold
- * rules or the log rules give any reason.
+ * `presumed` with every observation as `status` read it; `close
+ * --finished`'s first check reads no HEAD (dogfood-28 ruling 4).
  */
-const logPhaseRefuses = (
-  command: SessionCommand,
-  state: SessionState,
-  presumed: CommandChecks,
-): boolean => {
-  const judgesLogFirst = Match.value(command).pipe(
-    Match.tag("Implement", "Correct", "Review", () => true),
-    Match.tag("SessionClose", (close) => close.how === CloseKinds.Finished),
-    Match.orElse(() => false),
-  )
-  return (
-    judgesLogFirst &&
-    (Arr.isReadonlyArrayNonEmpty(holdRefusals(command, state)) ||
-      Arr.isReadonlyArrayNonEmpty(logRefusals(command, state, presumed)))
-  )
-}
-
-/** `presumed` with every observation as `status` read it. */
 const observedOver = (
   presumed: CommandChecks,
   command: SessionCommand,
@@ -140,7 +120,7 @@ const observedOver = (
   return {
     ...presumed,
     worktreeCheckPassed: observed.report.worktree.passed,
-    head: observed.head,
+    head: Option.filter(observed.head, () => !isFinishedClose(command)),
     pinMatches: observed.report.pinsMatch[provider] === true,
     holds: observed.report.holds,
     reportsIntact: intact,
@@ -211,6 +191,7 @@ const intactOver = (context: StatusContext, state: SessionState) =>
  * Asserts that every verdict `next` shows over `context` is the command's
  * own: `allowed`'s on the checks `ruledChecks` builds, the log phase's
  * reasons alone where that phase refuses (owner ruling R9 of dogfood-27),
+ * in the command's order for dogfood-28's three lines (`orderedVerdict`),
  * and that the `step-ended` lines are one per incomplete attempt `status`
  * shows, or the line saying there is none. Returns the verdicts.
  */
@@ -220,13 +201,17 @@ export const verdictsAreAllowed = (harness: Harness, context: StatusContext) =>
     const observed = yield* statusObserved(context)
     const intact = yield* intactOver(context, observed.report.state)
     const judged = Arr.filter(summary.lines, Schema.is(JudgedCommand))
-    Arr.forEach(judged, (line) => {
-      expect(line.verdict).toEqual(
-        shownAs(
-          line.command,
-          observed.report.state,
-          ruledChecks(line.command, observed, intact),
+    const { state } = observed.report
+    yield* Effect.forEach(judged, (line) => {
+      const ruled = ruledChecks(line.command, observed, intact)
+      const ordered = { context, stateDir: harness.dir, state, line, ...ruled }
+      return Effect.map(
+        orderedVerdict(ordered, (checks) =>
+          shownAs(line.command, state, checks),
         ),
+        (verdict) => {
+          expect(line.verdict).toEqual(verdict)
+        },
       )
     })
     const stepEnded = Arr.filter(

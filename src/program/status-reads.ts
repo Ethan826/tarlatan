@@ -6,14 +6,12 @@
 // mxezsfjl-askovh).
 import { Array as Arr, Effect, Option, Record, Result } from "effect"
 import type { Scope } from "effect"
-import type { GitHomeRefused } from "../domain/git-home.ts"
 import { LogPosition } from "../domain/events.ts"
 import { defaultPolicy } from "../domain/policy.ts"
 import { allocationsInFallback } from "../features/admission.ts"
 import { clientEnvironment } from "../features/client-environment.ts"
 import { ownerOnly } from "../features/counting.ts"
 import { readClientVersionWith } from "../runtime/client-version.ts"
-import type { ReadProcesses } from "../runtime/processes.ts"
 import { stateFiles } from "../runtime/state-files.ts"
 import { openLogReader } from "../runtime/state-read.ts"
 import {
@@ -31,7 +29,11 @@ import {
   StateMissing,
 } from "./production-status-report.ts"
 import { configuredLayout, readConfiguration } from "./production-target.ts"
-import { checkFor, listFor } from "./status-checks.ts"
+import {
+  type GitHomeTaken,
+  gitReadsFor,
+  type StatusProbes,
+} from "./status-checks.ts"
 import type { StatusContext } from "./status-context.ts"
 import {
   type Adopted,
@@ -77,13 +79,11 @@ interface Over {
   readonly settled: Settled
   readonly reads: StatusLogReads
   readonly environment: Readonly<Record<string, string | undefined>>
-  readonly readProcesses: ReadProcesses
+  readonly probes: StatusProbes
 }
 
 /** What status read of git's HOME and the ledger. */
-interface HomeAndLedger {
-  readonly home: string
-  readonly homeJudged: Result.Result<void, GitHomeRefused>
+interface HomeAndLedger extends GitHomeTaken {
   readonly ledger: LedgerTaken
 }
 
@@ -102,7 +102,8 @@ export type StatusBuild<A, E> = (
  * `StateMissing` when the log is not there, otherwise what status shows
  * beside its report and `build`'s result. `status` and `next` both run
  * through it, so `next` reads exactly what `status` reads. Process
- * listings come from `readProcesses` (production passes Runtime's). The
+ * listings and the git of close's HEAD read come from `probes`
+ * (production passes Runtime's). The
  * log is read once before the context is built; a later read of it, the
  * liveness reread, is a fresh read-only snapshot, and the store version
  * shown is that of the read `build` adopted (correction 6, F1 of review
@@ -111,7 +112,7 @@ export type StatusBuild<A, E> = (
 export const statusReads = <A, E>(
   configPath: string,
   environment: Readonly<Record<string, string | undefined>>,
-  readProcesses: ReadProcesses,
+  probes: StatusProbes,
   build: StatusBuild<A, E>,
 ): Effect.Effect<StateMissing | StatusRead<A>, unknown, Scope.Scope> =>
   Effect.gen(function* () {
@@ -120,7 +121,7 @@ export const statusReads = <A, E>(
     if (Option.isNone(log)) return stateMissing(settled)
     const first = yield* log.value.versionedFrom(LogPosition.make(0))
     const reads = yield* statusLogReads(log.value, first)
-    const over = { settled, reads, environment, readProcesses }
+    const over = { settled, reads, environment, probes }
     return yield* statusOver(over, build)
   })
 
@@ -182,7 +183,7 @@ const contextOf = (over: Over, taken: HomeAndLedger): StatusContext => ({
   capabilities: {
     log: over.reads.log,
     ledgerRows: Effect.succeed(taken.ledger.rows),
-    readProcesses: over.readProcesses,
+    readProcesses: over.probes.readProcesses,
     readClientVersion: readClientVersionWith({
       cwd: over.settled.config.stateDir,
       env: clientEnvironment(
@@ -190,12 +191,12 @@ const contextOf = (over: Over, taken: HomeAndLedger): StatusContext => ({
       ),
     }),
     stateFiles,
-    checkWorktree: checkFor(
+    ...gitReadsFor(
       over.settled.target,
-      taken.homeJudged,
+      taken,
       over.settled.config.stateDir,
+      over.probes.headGit,
     ),
-    listKeptRefs: listFor(over.settled.target, taken.homeJudged, taken.home),
     nowMono: Effect.succeed(Option.none()),
   },
   settings: statusSettings(over.settled.config),

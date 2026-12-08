@@ -6,6 +6,34 @@ counts as a breaking change, are in
 Each entry lists changes to on-disk formats, the CLI, the configuration
 and behaviour.
 
+## Unreleased
+
+Dogfood-28: `next`'s verdicts for the Codex reviewer, task review and
+close's HEAD (owner ruling R9 of dogfood-27; the inventory of
+2026-12-08).
+
+- Behaviour: each `next` line shows what its command reports, in the
+  command's order: the first step that refuses decides, and its reasons
+  alone are shown. A `review` line whose reviewer is Codex (first,
+  between or gate) shows `CodexPinUnverified` alone when the Codex pin
+  is not the verified one, then the rules' reasons, then
+  `CodexHomeRefused` or `CodexLoginMissing` once the rules allow it; a
+  directory of the Codex home the review would create no longer refuses
+  it. The `task review` line shows the pin, then `RestoreHeld` alone
+  under a held restore, then the rules, then the home and login. A
+  Claude review is judged as before.
+- Behaviour: the `session close --finished` line judges its rules with
+  no HEAD and, only when they pass, reads the session worktree's HEAD as
+  close does and judges again, so it shows `HeadMoved` from close's own
+  read, or the read's failure as `GitCommandFailed` or
+  `GitOutputUndecodable`, in the text and in `--json`. `next` makes this
+  read at most once, never on a refused line, and not at all where
+  `status` skips its worktree check.
+- CLI: `next`'s line `judged presuming the lock and --attest, the
+  snapshot checks undecided` becomes `judged presuming the lock,
+  --attest, setup, settling, file reads, preparation and admission; the
+  snapshot checks undecided`.
+
 ## 0.3.0 (2026-12-08)
 
 The shared session record, client selection, agent-run tests and task

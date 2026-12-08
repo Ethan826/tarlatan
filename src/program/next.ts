@@ -13,29 +13,28 @@
 // raw checks, the reviewed tree, drift) decides a verdict (dogfood-22
 // owner ruling 6); every other check as `status` read it, except where
 // the command's log phase refuses, which reports its own reasons alone
-// (`checksFor`). Features chooses the commands and
+// (`checksFor`). Each line is judged in its command's order (dogfood-28
+// ruling 1, next-lines.ts): a Codex reviewer's pin, home and login, and
+// close's HEAD read as close reads it, the one read `next` makes beyond
+// status's (dogfood-28 owner ruling 4). The presumed set (the lock,
+// `--attest`, setup, settling, file reads, preparation and admission) is
+// stated in the Program README. Features chooses the commands and
 // their arguments and decides the rest (features/next.ts).
-import { withEditorRefusals } from "../features/next-editor.ts"
-import {
-  type CodexHomeJudged,
-  codexHomePaths,
-  judgedCodexHome,
-} from "./codex-home.ts"
+import { codexHomeJudgedOf, codexHomePaths } from "./codex-home.ts"
 import { Cache, Effect, Option } from "effect"
 import { type LastAttempt, NextSummary } from "../domain/next.ts"
 import type { OpenSession, SessionState } from "../domain/session-state.ts"
 import {
   gateOwedBy,
-  judgedLines,
   lastAttemptOnLine,
-  nextCandidates,
   nextRounds,
   stateName,
 } from "../features/next.ts"
+import { reviewerHomeRefusals } from "../features/next-phases.ts"
 import { openSessionOf } from "../features/session-phases.ts"
+import { readCodexHome } from "../runtime/codex-home.ts"
 import { briefsIntact } from "./brief-files.ts"
-import { checksFor, type Observed } from "./next-checks.ts"
-import { editorRefusalsFor } from "./next-editor-checks.ts"
+import { judgedLinesOf, type LineReads } from "./next-lines.ts"
 import { reportOf, reportsIntact } from "./handoff-facts.ts"
 import { findingsDraftPath } from "./review-findings.ts"
 import { digestsOf, type RecordedDigests } from "./recorded-files.ts"
@@ -62,14 +61,9 @@ export interface NextContext {
 }
 
 /** What `next` read: the observed state, the session and its last attempt. */
-interface NextReads {
-  readonly observed: StatusObserved
-  readonly state: SessionState
-  readonly reportsIntact: boolean
+interface NextReads extends LineReads {
   readonly session: ReturnType<typeof openSessionOf>
   readonly last: ReturnType<typeof lastAttemptOnLine>
-  /** The Codex home as `status` judges it, for a Codex editor's line. */
-  readonly codexHome: CodexHomeJudged
 }
 
 /**
@@ -112,15 +106,15 @@ const summaryFrom = (
     const intact = yield* intactReads(digests, state)
     const session = openSessionOf(state)
     const last = Option.flatMap(observed.line, lastAttemptOnLine)
-    const codexHome = yield* judgedCodexHome(codexHomePaths(context.stateDir))
+    const paths = codexHomePaths(context.stateDir)
+    const reading = yield* readCodexHome(paths.root)
     const present = yield* presentFiles(context, session, last)
-    return summaryOf(context, present, {
-      observed,
-      state,
-      reportsIntact: intact,
+    return yield* summaryOf(context, present, {
+      observed: { status: observed, state, reportsIntact: intact },
       session,
       last,
-      codexHome,
+      codexHome: codexHomeJudgedOf(paths, reading),
+      reviewerHome: () => reviewerHomeRefusals(paths.root, reading),
     })
   })
 
@@ -142,54 +136,32 @@ const presentFiles = (
     return { handoff, findingsDraft }
   })
 
-/** `next`'s summary from what it read and which files are there. */
+/**
+ * `next`'s summary from what it read and which files are there, its lines
+ * judged in each command's order (next-lines.ts).
+ */
 const summaryOf = (
   context: NextContext,
   present: Effect.Success<ReturnType<typeof presentFiles>>,
   reads: NextReads,
 ) =>
-  new NextSummary({
-    state: stateName(reads.state),
-    session: Option.map(reads.session, (open) => ({
-      sessionId: open.opened.sessionId,
-      tranche: open.opened.tranche,
-    })),
-    lastAttempt: reads.last,
-    rounds: Option.map(reads.session, nextRounds),
-    awaitedReview: reads.observed.awaitedReview,
-    ...present,
-    gateOwed: gateOwedBy(reads.state),
-    lines: linesOf(context, reads),
-  })
-
-/**
- * `next`'s judged lines: each candidate by the rules with the checks its
- * command builds, then a Codex editor's own checks (next-editor.ts) where
- * the command's log phase does not refuse it (correction 6, F2 of review
- * mxezsfjl-askovh).
- */
-const linesOf = (context: NextContext, reads: NextReads) => {
-  const observed: Observed = {
-    status: reads.observed,
-    state: reads.state,
-    reportsIntact: reads.reportsIntact,
-  }
-  return withEditorRefusals(
-    judgedLines(
-      nextCandidates(
-        reads.state,
-        Option.map(reads.observed.awaitedReview, (review) => review.opId),
-      ),
-      reads.state,
-      (command) => checksFor(command, observed),
-    ),
-    editorRefusalsFor(
-      observed,
-      reads.codexHome,
-      context.status.settings.testCommands,
-    ),
+  Effect.map(
+    judgedLinesOf(context.status, reads),
+    (lines) =>
+      new NextSummary({
+        state: stateName(reads.observed.state),
+        session: Option.map(reads.session, (open) => ({
+          sessionId: open.opened.sessionId,
+          tranche: open.opened.tranche,
+        })),
+        lastAttempt: reads.last,
+        rounds: Option.map(reads.session, nextRounds),
+        awaitedReview: reads.observed.status.awaitedReview,
+        ...present,
+        gateOwed: gateOwedBy(reads.observed.state),
+        lines,
+      }),
   )
-}
 
 /**
  * The recorded files' digests over `context`'s state-file read, each path

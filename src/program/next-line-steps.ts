@@ -1,0 +1,72 @@
+// The Codex reviewer's own steps around a line's rules, as `next` observes
+// them (dogfood-28 rulings 2 and 3): `review` with Codex as its client,
+// on a review the schedule names (F1 of correction 4), and `task
+// review`. Before the rules, the review pin, as `codexReviewer.verified`
+// and the task review check it; after them, the Codex home and login,
+// judged on the one read-only reading `next` makes, and only on a line
+// whose pin and rules pass
+// (features/next-phases.ts; F1 of correction 3). A `review` its log phase
+// refuses stops there, before its reviewer's checks; `task review`
+// checks its pin before even its hold.
+import { Boolean as Bool, Match, Option } from "effect"
+import type { ClientPins } from "../domain/client-pins.ts"
+import { Clients } from "../domain/clients.ts"
+import type { SessionCommand } from "../domain/session.ts"
+import {
+  type LineSteps,
+  noSteps,
+  reviewerPinRefusals,
+} from "../features/next-phases.ts"
+import { scheduledReviewOf } from "../features/review-schedule.ts"
+import { logPhaseRefuses, type Observed, providerOf } from "./next-checks.ts"
+
+/** What the Codex reviewer's steps are judged with. */
+export interface ReviewerReads {
+  /** What `status` and the integrity reads observed. */
+  readonly observed: Observed
+  /** The configured client pins. */
+  readonly pins: ClientPins
+  /**
+   * Judges the Codex home and login step over `next`'s one reading of the
+   * home (`reviewerHomeRefusals`), giving its refusal tags; called only on
+   * a line that reaches that step (F1 of correction 3).
+   */
+  readonly reviewerHome: () => ReadonlyArray<string>
+}
+
+/**
+ * The steps of `command`'s own around its rules (see the module comment):
+ * the Codex reviewer's for `task review` and for a scheduled `review` with
+ * Codex as its client whose log phase passes; none for any other command.
+ */
+export const lineStepsFor =
+  (reads: ReviewerReads) =>
+  (command: SessionCommand): LineSteps =>
+    Match.value(command).pipe(
+      Match.tag("TaskReview", () => codexSteps(reads)),
+      Match.tag("Review", () =>
+        Bool.match(codexReviewing(command, reads.observed), {
+          onFalse: () => noSteps,
+          onTrue: () => codexSteps(reads),
+        }),
+      ),
+      Match.orElse(() => noSteps),
+    )
+
+/** The Codex reviewer's steps: its pin before, its home and login after. */
+const codexSteps = (reads: ReviewerReads): LineSteps => ({
+  before: reviewerPinRefusals(reads.pins),
+  after: reads.reviewerHome,
+})
+
+/**
+ * Whether `review` is a review the schedule names (`scheduledReviewOf`),
+ * launches Codex, the client its flags or the schedule choose
+ * (`providerOf`), and its log phase passes. With no review scheduled the
+ * line keeps its rules' reasons (inventory #13, left to the v0.4 design;
+ * F1 of correction 4).
+ */
+const codexReviewing = (command: SessionCommand, observed: Observed) =>
+  Option.isSome(scheduledReviewOf(observed.state)) &&
+  providerOf(command, observed.state) === Clients.Codex &&
+  !logPhaseRefuses(command, observed)

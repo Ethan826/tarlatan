@@ -10,10 +10,11 @@ import {
   CloseKinds,
   type Review,
   type SessionCommand,
+  SessionClose,
 } from "../domain/session.ts"
 import { holdRefusals, logRefusals } from "../features/command-rules-restore.ts"
 import type { SessionState } from "../domain/session-state.ts"
-import { RunCheck, WaiveCheck } from "../domain/session-commands.ts"
+import { RunCheck, TaskReview, WaiveCheck } from "../domain/session-commands.ts"
 import {
   type CheckFactsRead,
   listingReadingOf,
@@ -53,7 +54,10 @@ export interface Observed {
  * session's checks and waivers in the read status adopted, and for `check`
  * and `check waive` the listing status judged them by. Where the command's
  * log phase refuses it, the presumed checks alone, as the command reports
- * that phase's reasons only (F1 of review mxeyxbs6-gide3w).
+ * that phase's reasons only (F1 of review mxeyxbs6-gide3w). `close
+ * --finished`'s first check reads no HEAD (handoff.ts), so its checks
+ * hold none; Program reads HEAD as close does once they pass (dogfood-28
+ * owner ruling 4, next-close-head.ts).
  */
 export const checksFor = (
   command: SessionCommand,
@@ -67,7 +71,7 @@ export const checksFor = (
     : {
         ...presumed,
         worktreeCheckPassed: report.worktree.passed,
-        head,
+        head: Option.filter(head, () => !isFinishedClose(command)),
         pinMatches: report.pinsMatch[provider] === true,
         holds: report.holds,
         reportsIntact: observed.reportsIntact,
@@ -95,25 +99,36 @@ const presumedFor = (
  * Whether `command`'s log phase (`requireLogPhase`) refuses it on the
  * presumed checks `next` builds from `observed`, for the commands that run
  * that phase before observing anything: `implement`, `correct`, `review`
- * and `close --finished` (F1 of review mxeyxbs6-gide3w). Such a command
- * reports that phase's reasons alone, so a moved HEAD, a failing worktree
- * check or a Codex editor's own check that status saw is not among them,
- * and `next` judges it on the presumed checks too (dogfood-27 owner ruling
- * R9; correction 6, F2 of review mxezsfjl-askovh).
+ * and `close --finished` (F1 of review mxeyxbs6-gide3w); and, for `task
+ * review`, whether its hold refuses it (`requireUnheld` on presumed checks,
+ * task-review-checks.ts; dogfood-28 ruling 3). Such a command reports that
+ * phase's reasons alone, so a moved HEAD, a failing worktree check or a
+ * Codex editor's own check that status saw is not among them, and `next`
+ * judges it on the presumed checks too (dogfood-27 owner ruling R9;
+ * correction 6, F2 of review mxezsfjl-askovh).
  */
 export const logPhaseRefuses = (
   command: SessionCommand,
   observed: Observed,
 ): boolean => {
   const presumed = presumedFor(command, observed)
-  return (
-    runsLogPhase(command) &&
-    (Arr.isReadonlyArrayNonEmpty(holdRefusals(command, observed.state)) ||
-      Arr.isReadonlyArrayNonEmpty(
-        logRefusals(command, observed.state, presumed),
-      ))
+  const held = Arr.isReadonlyArrayNonEmpty(
+    holdRefusals(command, observed.state),
   )
+  const fromLog = Arr.isReadonlyArrayNonEmpty(
+    logRefusals(command, observed.state, presumed),
+  )
+  return Schema.is(TaskReview)(command)
+    ? held
+    : runsLogPhase(command) && (held || fromLog)
 }
+
+/**
+ * Whether `command` is `close --finished`, whose first check reads no
+ * HEAD (handoff.ts).
+ */
+export const isFinishedClose = (command: SessionCommand): boolean =>
+  Schema.is(SessionClose)(command) && command.how === CloseKinds.Finished
 
 /**
  * Whether `command` runs `requireLogPhase` before its observations:
@@ -155,7 +170,10 @@ const observedCheckFacts = (
  * (dogfood-17 owner ruling 6); Claude for the rest, as `ownerChecks` sets
  * it.
  */
-const providerOf = (command: SessionCommand, state: SessionState): Client =>
+export const providerOf = (
+  command: SessionCommand,
+  state: SessionState,
+): Client =>
   Match.value(command).pipe(
     Match.tag("Implement", () => policyOf(state).implementer),
     Match.tag("Review", chosenClientIn(state)),

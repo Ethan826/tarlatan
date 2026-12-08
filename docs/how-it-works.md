@@ -186,6 +186,30 @@ After every clean implement or correct, of either client, tarlatan reads the pat
 
 `next` judges a Codex implement or correct by Codex's pin and holds, and also refuses it with `CodexPinUnverified`, `WritablePathsNeedClaude`, `CodexHomeRefused` or `CodexLoginMissing` when the command would.
 
+## What `next` judges and presumes
+
+`tl next` reports what each command would report, phases included, except in the cases listed at the end of this section. A command stops at the first step that refuses, and `next` shows that step's reasons alone, in the command's order. A `review` whose client is Codex checks, after what the log alone refuses, the verified review pin (`CodexPinUnverified`), then its rules on what `status` read, then the reviewer's Codex home and login (`CodexHomeRefused`, `CodexLoginMissing`); a directory of the home that the review would create counts as there. `task review <task file>` checks the pin, then a held restore (`RestoreHeld` alone), then its rules, then the home and login. `session close --finished` first judges its rules with no HEAD. Only when they pass does `next` read the session worktree's HEAD as close reads it. It reads it a single time and judges again, so a moved HEAD shows as `HeadMoved` and a failed read as `GitCommandFailed` or `GitOutputUndecodable`. Where `status` runs no worktree check (no target in force, a refused layout, or git's home unusable), `next` skips the HEAD read and judges the close without one.
+
+The steps `next` cannot take without running the command are presumed to pass:
+
+- the lock and `--attest`;
+- setup, what a command opens before its lock: the target, the layout, git's home and the ledger;
+- settling, the ledger's settle step;
+- file reads: the task file, findings, patches, handoff text, the since-last findings copy, the brief's size, and `task review`'s read of the worktree's uncommitted changes;
+- preparation: a client's (the Claude editor's test launch and profile, a Codex directory to create) and the restorer's pre-check;
+- admission: pacing and armed waivers.
+
+The snapshot checks (the raw checks, the reviewed tree, drift) stay undecided: `next` takes no snapshot, so none of them refuses a line and none is presumed to pass. Every other step is judged as the command judges it, except in the cases below. The text says this once, before the verdicts: `judged presuming the lock, --attest, setup, settling, file reads, preparation and admission; the snapshot checks undecided`.
+
+Some steps are judged, but `next` does not yet put them in the command's order. The v0.4 design takes them up, with one phase list per command that serves both the command and `next`:
+
+- the Codex editor's own checks, which `next` lists after the rules' reasons (inventory #2 to #4);
+- a retry under another command's hold (#9);
+- how `WorktreeCheckUnrun` is reported (#12);
+- the reviewer `next` names when no review is scheduled (#13).
+
+In these cases the reasons can differ from the command's, or come in another order. These are the inventory's reason-only cases, so the verdict does not change: `next` does not say a command is allowed when the command would refuse it.
+
 ## One launch attempt
 
 Before every step, the process that holds the project's lock runs the launch-attempt procedure. The numbers in the notes follow the design's list under "Launch attempt". A refusal or a created hold stops the attempt and consumes or expires the armed waiver, if any. A snapshot that fails the raw checks (`SnapshotRefused`) and a tree outside the accepted set (`TreeChanged`, the reviewed tree and the trees logged changes reached from it) are such refusals. `Drift` is not: it keeps the armed waiver, so the owner can log or undo the edit and launch with it. Neither are the launches' departure refusals (`DepartureNeedsReason` and `NoDeparture` of `review`, `implement` and `correct`, and `review`'s `NoReviewedTree`), which keep it too, since the command line was wrong and the launch never started. Nor is the check gate's `CheckRequired`: it keeps the armed waiver, even beside another reason, so the review that follows `tl check` uses it (see "The check gates").

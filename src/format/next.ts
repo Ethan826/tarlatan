@@ -35,13 +35,18 @@ import { none, unprintableMark, reviewLines } from "./next-findings.ts"
 
 /**
  * The one statement of what every verdict presumes (dogfood-14 owner
- * ruling 2): the checks `next` cannot make without running the command.
- * It takes no snapshot, so every snapshot check (the raw checks, the
- * reviewed tree, drift) is left undecided, never presumed to pass
- * (dogfood-22 owner ruling 6, correction finding 9).
+ * ruling 2; the set named by dogfood-28 owner ruling 5): the steps `next`
+ * cannot take without running the command, each presumed to pass: the
+ * lock, `--attest`, setup (what a command opens before its lock),
+ * settling (the ledger's settle step), file reads, preparation (a
+ * client's, and the restorer's precheck) and admission (pacing and armed
+ * waivers). It takes no snapshot, so every snapshot check (the raw
+ * checks, the reviewed tree, drift) is left undecided, never presumed to
+ * pass (dogfood-22 owner ruling 6, correction finding 9).
  */
 export const presumption =
-  "judged presuming the lock and --attest, the snapshot checks undecided"
+  "judged presuming the lock, --attest, setup, settling, file reads, " +
+  "preparation and admission; the snapshot checks undecided"
 
 /**
  * `next`'s report as JSON: {@link NextReport} through its JSON codec, which

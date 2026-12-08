@@ -102,7 +102,8 @@ describe("renderNext with unsafe characters in the values", () => {
     expect(Str.split(text, "\n")).toEqual([
       "state: missing; no project log at /state\\u{a}/log.sqlite",
       "state directory: /state\\u{1b}]0;x",
-      "judged presuming the lock and --attest, the snapshot checks undecided",
+      "judged presuming the lock, --attest, setup, settling, file reads, " +
+        "preparation and admission; the snapshot checks undecided",
       "task ruling add --task <task file>: allowed",
     ])
     expect(holdsNoUnsafe(text)).toBe(true)

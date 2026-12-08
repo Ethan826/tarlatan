@@ -54,6 +54,8 @@ import { foldSession } from "../features/session.ts"
 import { inspectPath, regularFilePresent } from "../runtime/file-presence.ts"
 import { type ReadProcesses, readProcesses } from "../runtime/processes.ts"
 import { readRegularFile } from "../runtime/regular-file-read.ts"
+import { startGit } from "../runtime/git.ts"
+import type { StartGit } from "../runtime/git-runners.ts"
 import { openLogReader } from "../runtime/state-read.ts"
 import { ownerChecks } from "./command-start.ts"
 import { nextAdopted } from "./next.ts"
@@ -67,6 +69,8 @@ import { readConfiguration } from "./production-target.ts"
 import { statusAdoptedWith } from "./status.ts"
 import { busyTimeoutMillis } from "./status-ledger.ts"
 import { eventsAfter } from "./status-log-reads.ts"
+import type { StatusProbes } from "./status-checks.ts"
+import type { StatusContext } from "./status-context.ts"
 import { statusReads } from "./status-reads.ts"
 import { taskStatusOf } from "./task-status.ts"
 
@@ -102,7 +106,7 @@ export const productionStatusWith =
     environment: Readonly<Record<string, string | undefined>>,
   ): Effect.Effect<StatusOutcome, unknown, Scope.Scope> =>
     Effect.map(
-      statusReads(configPath, environment, listing, (context) =>
+      statusReads(configPath, environment, probesOf(listing), (context) =>
         Effect.map(statusAdoptedWith(context, digestsOf(context)), (read) => ({
           result: read.result.report,
           logged: read.logged,
@@ -116,8 +120,9 @@ export const productionStatusWith =
 
 /**
  * Runs `next` in production for the configuration at `configPath`, over
- * the reads `status` makes there and nothing else (dogfood-14 owner
- * ruling 1): `NextStateMissing` when the state directory has no log, with
+ * the reads `status` makes there (dogfood-14 owner ruling 1) and close's
+ * own HEAD read, which `status` wires and does not call (dogfood-28 owner
+ * ruling 4): `NextStateMissing` when the state directory has no log, with
  * `task ruling add`, the command that can create the log, judged on the
  * empty state (dogfood-19 owner ruling 6); otherwise the summary. Whether
  * the handoff and the findings draft are there is read by `lstat` alone,
@@ -132,17 +137,21 @@ export const productionNext = (
 
 /**
  * {@link productionNext} with its process listings from `listing`, as
- * {@link productionStatusWith} takes them.
+ * {@link productionStatusWith} takes them, and close's HEAD read run
+ * through `headGit` (Runtime's `startGit` unless a test counts the reads).
  */
 export const productionNextWith =
-  (listing: ReadProcesses) =>
+  (listing: ReadProcesses, headGit: StartGit = startGit) =>
   (
     configPath: string,
     environment: Readonly<Record<string, string | undefined>>,
   ): Effect.Effect<NextReport, unknown, Scope.Scope> =>
     Effect.map(
-      statusReads(configPath, environment, listing, (context, stateDir) =>
-        nextAdopted({ status: context, stateDir, present: regularFilePresent }),
+      statusReads(
+        configPath,
+        environment,
+        { readProcesses: listing, headGit },
+        nextOver,
       ),
       (read): NextReport =>
         Schema.is(StateMissing)(read)
@@ -153,6 +162,19 @@ export const productionNextWith =
             })
           : read.result,
     )
+
+/**
+ * `next` over status's context in the state directory `stateDir`, a file
+ * counted as there only when `lstat` finds a regular file.
+ */
+const nextOver = (context: StatusContext, stateDir: string) =>
+  nextAdopted({ status: context, stateDir, present: regularFilePresent })
+
+/** Status's probes in production with the process listing `listing`. */
+const probesOf = (listing: ReadProcesses): StatusProbes => ({
+  readProcesses: listing,
+  headGit: startGit,
+})
 
 /**
  * The commands `next` judges with no project log (dogfood-19 owner ruling

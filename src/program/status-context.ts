@@ -9,7 +9,13 @@ import type {
   LogPosition,
   ProjectLogError,
 } from "../domain/events.ts"
+import type { Revision } from "../domain/ids.ts"
+import type { RecordedGitIdentity } from "../domain/session.ts"
 import type { StoreVersionNewer } from "../domain/store-version.ts"
+import type {
+  GitCommandFailed,
+  GitOutputUndecodable,
+} from "../domain/worktree-errors.ts"
 import type {
   LedgerBusy,
   LedgerError,
@@ -35,6 +41,17 @@ export interface StatusLog {
   >
 }
 
+/**
+ * `close --finished`'s HEAD read of the session worktree `identity`, as
+ * close reads it (`headRead`, handoff.ts): `git rev-parse HEAD` through
+ * the runner pinned to the recorded identity, read-only. A git failure
+ * keeps its `GitCommandFailed`, output that is not one revision is
+ * `GitOutputUndecodable`.
+ */
+export type ReadSessionHead = (
+  identity: RecordedGitIdentity,
+) => Effect.Effect<Revision, GitCommandFailed | GitOutputUndecodable>
+
 /** The read-only capabilities `status` runs over. */
 export interface StatusCapabilities extends Pick<
   SessionCapabilities,
@@ -58,6 +75,13 @@ export interface StatusCapabilities extends Pick<
    * git cannot run, which status reports as the listing skipped.
    */
   readonly listKeptRefs: ListKeptRefs
+  /**
+   * Close's HEAD read for `next` (dogfood-28 owner ruling 4): some where
+   * status runs its worktree check (a target in force, no layout refused,
+   * git's HOME usable), none where it does not, so there `next` reads
+   * nothing and judges close with no HEAD, its setup presumed.
+   */
+  readonly readSessionHead: Option.Option<ReadSessionHead>
 }
 
 /** The capabilities and settings `status` runs over. */
