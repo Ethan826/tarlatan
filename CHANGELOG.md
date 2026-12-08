@@ -4,7 +4,7 @@ Tarlatan follows semantic versioning, 0.x for now. The rules, and what
 counts as a breaking change, are in
 [the roadmap's "Versioning"](docs/plans/2026-11-24-robustness-roadmap.md).
 Each entry lists changes to on-disk formats, the CLI, the configuration
-and behaviour.
+and behavior.
 
 ## Unreleased
 
@@ -12,17 +12,18 @@ Dogfood-28: `next`'s verdicts for the Codex reviewer, task review and
 close's HEAD (owner ruling R9 of dogfood-27; the inventory of
 2026-12-08).
 
-- Behaviour: each `next` line shows what its command reports, in the
+- Behavior: each `next` line shows what its command reports, in the
   command's order: the first step that refuses decides, and its reasons
   alone are shown. A `review` line whose reviewer is Codex (first,
-  between or gate) shows `CodexPinUnverified` alone when the Codex pin
-  is not the verified one, then the rules' reasons, then
+  between or gate) shows `CodexPinUnverified` alone when the review
+  command would refuse the Codex pin (since dogfood-29, a pin neither
+  verified nor accepted by the owner), then the rules' reasons, then
   `CodexHomeRefused` or `CodexLoginMissing` once the rules allow it; a
   directory of the Codex home the review would create no longer refuses
   it. The `task review` line shows the pin, then `RestoreHeld` alone
   under a held restore, then the rules, then the home and login. A
   Claude review is judged as before.
-- Behaviour: the `session close --finished` line judges its rules with
+- Behavior: the `session close --finished` line judges its rules with
   no HEAD and, only when they pass, reads the session worktree's HEAD as
   close does and judges again, so it shows `HeadMoved` from close's own
   read, or the read's failure as `GitCommandFailed` or
@@ -33,6 +34,35 @@ close's HEAD (owner ruling R9 of dogfood-27; the inventory of
   snapshot checks undecided` becomes `judged presuming the lock,
   --attest, setup, settling, file reads, preparation and admission; the
   snapshot checks undecided`.
+
+Dogfood-29: an owner-accepted Codex pin (owner, 2026-12-08).
+
+- Configuration: an optional `acceptedPins`, a list of `{ "client":
+  "codex", "version": "codex-cli X.Y.Z", "note": "<why>" }`, the Codex
+  versions the owner accepted beside the verified `codex-cli 0.170.0`;
+  absent, it is empty. It is not part of the target binding. Decoding is
+  strict: an unknown or missing key, a client other than `codex`, a
+  version `codex --version` would not print, a note that breaks a
+  change's note rules, or a version given twice refuses the whole file
+  with `ConfigUndecodable`. The reason names `acceptedPins` and the
+  entry's index.
+  A release before v0.3.1 refuses a configuration that names it.
+- Behavior: a `pins.codex` equal to an accepted version passes the
+  review and the editing profile's pin check, in `review`, `task review`
+  (before its lock and under it), a Codex `implement` or `correct`, and
+  `next`, where v0.3.0 refused it with `CodexPinUnverified`. Any other
+  pin is refused as before, with the same fields. The installed-version
+  check (`PinMismatch`) is unchanged, and Claude is not affected. The
+  verified literals are unchanged.
+- Status: the report's `reviewProfile` and `editingProfile`, and
+  `StateMissing`'s `reviewProfile`, gain `trust` after `matches`:
+  `{"_tag":"PinVerified"}`, `{"_tag":"PinAccepted","note":"<note>"}` or
+  `{"_tag":"PinUnverified"}`. `matches` keeps its meaning and is `false`
+  for an accepted pin; read `trust` for whether a command will refuse.
+- Known limit: nothing ties an entry to a probe; the README gives the
+  procedure (E1 and E2 run against the version, the record kept, the
+  entry's note naming it). No event records a pin, so the log cannot
+  show whether a step ran under an accepted or a verified version.
 
 ## 0.3.0 (2026-12-08)
 
@@ -232,7 +262,7 @@ the project log, the CLI, the configuration and the briefs. Read
   named `setup`. It is decoded strictly. It is configuration and stays out
   of the binding, so a changed block voids no check.
 
-### Behaviour
+### Behavior
 
 - Review selection. A review passes when it succeeded, or asked for changes with
   at least one finding, every one overruled. A gate review is a review of the
@@ -367,7 +397,7 @@ later slice changed what an earlier entry says, the later entry stands.
 
 Dogfood-27, slice G of the shared session record: the check gates.
 
-- Behaviour: with a `checks` block configured, `review` (every kind, the
+- Behavior: with a `checks` block configured, `review` (every kind, the
   owed gate review included) and `session close --finished` are refused
   with `CheckRequired` for the current tree until a completed check
   (`Passed` or `Failed`) or a waiver of the session stands on that tree.
@@ -378,7 +408,7 @@ Dogfood-27, slice G of the shared session record: the check gates.
   names `CheckRequired` too. Without `checks` nothing changes. A
   session open at the release is not migrated: its next review or
   finished close asks for `tl check`.
-- Behaviour: every session review brief has "Checks on this tree" when a
+- Behavior: every session review brief has "Checks on this tree" when a
   check or waiver stands on the reviewed tree. For a check it shows each
   command with its recorded argv, then its ending with the time it took,
   then the tail of its output: at most 120 lines and 8,192 bytes, decoded
@@ -389,7 +419,7 @@ Dogfood-27, slice G of the shared session record: the check gates.
   with the check or waiver on the final tree, when `checks` is configured.
   `next` lists `check` between `implement` and `review`, judged as `tl
   check` judges it.
-- Behaviour: `status` adopts the log read it judged its checks over for
+- Behavior: `status` adopts the log read it judged its checks over for
   every field, its store version included; that later read is a fresh
   read-only read of the log. `next` shows the log phase's reasons alone
   where a command stops there, so a Codex `implement` under a held
@@ -412,7 +442,7 @@ built outside the dogfood loop: Codex implements and corrects.
   review counting as Codex's, so a Codex-only configuration names no
   Claude pin; one that uses a client with no pin is refused with `pins:
   no pin for <client>, which <role> uses`.
-- Behaviour: a Codex implement or correct is refused with
+- Behavior: a Codex implement or correct is refused with
   `CodexPinUnverified` unless the Codex pin is `codex-cli 0.170.0`, and
   with `WritablePathsNeedClaude` when a test command names
   `writablePaths`. It checks the Codex home and login as a review does,
@@ -422,9 +452,9 @@ built outside the dogfood loop: Codex implements and corrects.
   after admission and reads it back, and runs with `TMPDIR`, `TMP` and
   `TEMP` set to that directory, which it removes once the step settles.
   Its rollout is recorded with the review's rollout events.
-- Behaviour: the profile's `[shell_environment_policy.set]` names `TMP`
+- Behavior: the profile's `[shell_environment_policy.set]` names `TMP`
   and `TEMP` beside `TMPDIR`.
-- Behaviour: `status` reads the version only of a client with a pin and
+- Behavior: `status` reads the version only of a client with a pin and
   lists only those in `pinsMatch`; it shows `editingProfile`, the editing
   profile's pin check, and `deletions`; its `rollouts` include a Codex
   implement or correct. `next` also refuses a Codex implement or correct
@@ -435,7 +465,7 @@ built outside the dogfood loop: Codex implements and corrects.
   The next review's brief lists them in "Deleted by the previous step".
 - On-disk format: `PolicyRecorded` and `ClientChosen` may name `codex`
   as implementer or corrector (format 5, unreleased).
-- Behaviour (review finding R1): the end-of-step check also judges ignored
+- Behavior (review finding R1): the end-of-step check also judges ignored
   untracked files, which no snapshot holds. Before and after an implement
   or correct it lists the ignored paths with a protected component at any
   depth, in any letter case, with `git ls-files --others --ignored
@@ -443,12 +473,12 @@ built outside the dogfood loop: Codex implements and corrects.
   at each. An attempt that creates, changes or removes one, such as an
   ignored `pkg/AGENTS.md`, records `ProtectedPathChanged`; a listing that
   cannot be read records `Unclassified`.
-- Behaviour (review finding R2): `session open` checks the pins of the
+- Behavior (review finding R2): `session open` checks the pins of the
   policy its flags resolve. A Codex-only configuration opened with
   `--implementer claude`, or with any flag that gives a role to a client
   with no pin, is refused with `ClientUnpinned { role, client }` before
   the task copy is published or the opening snapshot kept.
-- Behaviour (review finding R3): `next` refuses a Codex implement or
+- Behavior (review finding R3): `next` refuses a Codex implement or
   correct line with `WritablePathsNeedClaude` when a configured test
   command names `writablePaths`, as the launch does, after
   `CodexPinUnverified` and before the Codex home's refusals.
@@ -465,7 +495,7 @@ Codex editing, slice 1 (design 2026-12-07, owner approval D1 to D14): the
 pure and Format parts, and the protected-path check for Claude's editing
 attempts. Slice 1 had no Codex editing launch; slice 2, above, adds it.
 
-- Behaviour on upgrade: an implement or correct whose client ran cleanly
+- Behavior on upgrade: an implement or correct whose client ran cleanly
   is judged after the run by the paths it changed. When a changed path
   holds a protected name (`CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`,
   `.claude`, `.codex`, `.mcp.json`, `.gitattributes`, `.gitmodules`) at
@@ -477,19 +507,19 @@ attempts. Slice 1 had no Codex editing launch; slice 2, above, adds it.
   command passed before. A changed-path read that fails records
   `Unclassified`. Each clean implement and correct runs one more `git
   diff-tree`.
-- Behaviour on upgrade: a Codex run with a completed turn, no
+- Behavior on upgrade: a Codex run with a completed turn, no
   `turn.failed` and exit code 0 is clean even when its stream holds an
   `error` event, which Codex emits for an error it retries. Such a review
   recorded `Unclassified` before. A usage-limit message is still
   `RateLimited`.
-- Behaviour on upgrade: the Codex review argv gains `--strict-config`,
+- Behavior on upgrade: the Codex review argv gains `--strict-config`,
   `--disable multi_agent`, `--disable goals`, `--disable memories`,
   `--disable image_generation`, `-c agents.enabled=false`, `-c
   web_search="disabled"` and `-c
   tools.experimental_request_user_input.enabled=false`. Probe E1 ran
   them in the editing argv; the review argv has since run in probe E7's
   live Codex reviews (2026-12-08).
-- Behaviour on upgrade: the Codex home no longer refuses a
+- Behavior on upgrade: the Codex home no longer refuses a
   `codex/config.toml`, where a Codex editing launch writes its
   permission profile. A review never loads it, since its argv keeps
   `--ignore-user-config`. The global `AGENTS.md`, `AGENTS.override.md`
@@ -560,13 +590,13 @@ Bun 1.4.5 or later on Linux.
   always a pointer in a brief. The brief's byte budget now renders the brief once
   and fills its patches in one pass, and an empty patch no longer counts
   toward it.
-- Behaviour: `correct` publishes the owner's findings copy only once its
+- Behavior: `correct` publishes the owner's findings copy only once its
   brief fits, so a `BriefTooLarge` refusal publishes nothing.
 
 The accepted set, the back-up to a step's start, and logged changes shown
 (dogfood-25, slice E of the shared session record plan).
 
-- Behaviour on upgrade: three commands now accept every tree that changes
+- Behavior on upgrade: three commands now accept every tree that changes
   logged with `tl change` reached from the reviewed tree. They are
   `correct`, the re-review after an overrule, and `session close
   --finished`. A change logged after a review no longer refuses them with
@@ -621,7 +651,7 @@ of the client selection plan). `session open` records who implements,
 corrects and reviews each round, and a review with no flags follows that
 schedule.
 
-- Behaviour on upgrade: with no `clients` key in the configuration, a
+- Behavior on upgrade: with no `clients` key in the configuration, a
   session opened after the upgrade follows the default schedule. Codex
   reviews first, on the whole tree. After a correction, Claude reviews the
   changes since the last review. After a passing review that is not the
@@ -690,7 +720,7 @@ review with no flags is Codex on the whole tree; a session with no
   note `--without-gate` with any close kind. A close with no waiver keeps
   its note as before: `--abandoned --note --attest` records the note
   `--attest`.
-- Behaviour: a review passes when it succeeded, or asked for changes,
+- Behavior: a review passes when it succeeded, or asked for changes,
   recorded at least one finding and has every finding overruled. A gate
   review is a Codex review of the whole tree (since dogfood-24, a review
   of the whole tree by the policy's gate client); it stands while it passes
@@ -740,7 +770,7 @@ slice D of the shared session record plan).
   It refuses with `NothingChanged` when the worktree equals the current
   tree, and with `WrongState` from the log alone, before any worktree
   check, in any other state.
-- Behaviour: the session fold computes the current tree. `implement`,
+- Behavior: the session fold computes the current tree. `implement`,
   `review`, `correct`, `close --finished` and, where the current tree is
   defined and known, `back-up` refuse a worktree that differs from it
   with `Drift`. The refusal lists up to 50 differing paths with their
@@ -774,7 +804,7 @@ coordinator plumbing plan).
   its intent. It holds the pid of the `tl` process running the launch and
   its start in UTC epoch seconds, absent when the one listing taken for
   it gave none; a failed listing never fails the launch.
-- Behaviour: the process listing gains a `stat` column, and a listing
+- Behavior: the process listing gains a `stat` column, and a listing
   rendered in UTC (`TZ=UTC0`) beside the local one `status` keeps using.
 - CLI: `tl await [<opId>] [--timeout <seconds>]` waits, reading the log
   read-only, until an operation's end record is in the log, and prints
@@ -799,7 +829,7 @@ coordinator plumbing plan).
   (`StoreVersionNewer`, found 4),
   so it never misreads the new event. A target upgrades between
   sessions and does not go back.
-- Behaviour: each step and task review records its cost as its client
+- Behavior: each step and task review records its cost as its client
   reported it, read from the published raw file: Claude's last `result`
   (`dollars` and the per-model `modelUsage`, with how many results there
   were and whether the stream ended on the last), or Codex's
@@ -950,7 +980,7 @@ brief.
   `fromTaskRuling { taskPath, rulingId, taskSha256 }`; with it the event
   needs format 3, and without it, 2 as before, encoded with no
   `fromTaskRuling` key.
-- Behaviour: `session open` reads the task file once, resolved, with no
+- Behavior: `session open` reads the task file once, resolved, with no
   size cap, and refuses one that is not a regular file
   (`NotARegularFile`). It copies the task rulings in force for the path
   into the session, after `SessionOpened` in the open batch, as `R1` to
@@ -1018,7 +1048,7 @@ plumbing plan), with three follow-ups from dogfood-18.
   ruling add --task <task file>`, the command that can create the log,
   with whether the rules allow it, in text and in JSON (`NextStateMissing` gains
   `lines`). It still exits 0 and creates nothing.
-- Behaviour: `task ruling add` settles its target as `step-ended` does.
+- Behavior: `task ruling add` settles its target as `step-ended` does.
   With a binding recorded it runs on the recorded target, whose layout
   is checked, so a configuration naming another target, or a configured
   ledger directory whose parent cannot be searched, no longer stops it;
@@ -1034,7 +1064,7 @@ configuration, the profile, the launch and the briefs.
   `writablePaths` under the cache roots. A malformed entry refuses the
   whole configuration and the reason names it. Absent, the list is
   empty. Test commands are not part of the target binding.
-- Behaviour: with test commands, `implement` and `correct` refuse to
+- Behavior: with test commands, `implement` and `correct` refuse to
   launch, before admission and expiring armed waivers, for a program
   preflight does not find (`TestProgramMissing`), a refused
   `writablePaths` entry (`WritablePathRefused`), a missing or too old
@@ -1087,7 +1117,7 @@ configuration, the profile, the launch and the briefs.
 The first slice of agent-run tests (v0.3.0's first tranche,
 dogfood-10): `tl-test` on its own.
 
-- Behaviour: a new entry, `node <release>/src/facade/tl-test.ts
+- Behavior: a new entry, `node <release>/src/facade/tl-test.ts
   <launch file> <name> <file>...`, runs one configured test command on
   the named files. It checks its arguments, runs the command without a
   shell in its own process group led by a holder, bounds the run by the
@@ -1097,7 +1127,7 @@ dogfood-10): `tl-test` on its own.
   KILLED, TIMED OUT, REFUSED, DID NOT START and INTERRUPTED. In this
   slice nothing launched it and tests wrote its launch file by hand;
   dogfood-11, above, launches it.
-- Behaviour: control and format characters in the output's tail print
+- Behavior: control and format characters in the output's tail print
   as `?`, and the printed tail stays within 16 KiB. TIMED OUT needs the
   limit's SIGTERM to have been delivered. After its SIGKILL, `tl-test`
   waits up to two seconds for the holder's exit, and without it prints
@@ -1105,7 +1135,7 @@ dogfood-10): `tl-test` on its own.
   during the second of cleanup after an exit gets the full five-second
   grace. A launch file that is not a regular file, or a command with an
   empty word, does not start.
-- Behaviour: the holder ignores every catchable signal that would end
+- Behavior: the holder ignores every catchable signal that would end
   or stop it, except the fault signals SIGSEGV, SIGBUS, SIGFPE and
   SIGILL, so a command that signals its own group with any other cannot
   orphan the group. A fault signal sent to the group kills the holder,
@@ -1114,7 +1144,7 @@ dogfood-10): `tl-test` on its own.
   clock. A launch with a file pattern picomatch cannot compile does not
   start. An exit above 128 shows the platform's signal name, such as
   SIGXCPU.
-- Behaviour: `tl-test` exits 74, result not delivered, when stdout
+- Behavior: `tl-test` exits 74, result not delivered, when stdout
   refuses its text or has not taken the tail and the result line within
   30 seconds in all. An interruption that arrives before the result line
   is written, even while stdout is full, prints INTERRUPTED. A command
@@ -1160,7 +1190,7 @@ dogfood-10): `tl-test` on its own.
   awaited, a qualified id naming another review is refused with
   `ReviewNotAwaited`, never beside a finding refusal; under a held
   restore `RestoreHeld` is listed with it, as for every command.
-- Behaviour: the findings draft heads each finding with its qualified
+- Behavior: the findings draft heads each finding with its qualified
   id, after a review and after a back-up to a review, so the corrector's
   brief shows qualified ids too. The reviewer's brief and the recorded
   `FindingsRecorded` are unchanged.
@@ -1178,7 +1208,7 @@ tree, and tarlatan never signals a process because of its output size
 - Formats: unchanged; so are the CLI and the configuration. A target
   may take this release between sessions, and 0.2.2 reads a 0.2.3 log
   as 0.2.3 does.
-- Behaviour: git, `ps` and the clients' `--version` reads start with
+- Behavior: git, `ps` and the clients' `--version` reads start with
   `spawn` and read both pipes to their end. Before, Bun's `execFile`
   limited output to 1 MiB and sent SIGTERM to a child past it, so a
   restore whose ignored-file listing passed 1 MiB (a copied
@@ -1195,7 +1225,7 @@ A patch: a Claude step cut off by the client's usage limit is named, and
 - Formats: unchanged; so are the CLI and the configuration. A target
   may take this release between sessions, and 0.2.1 reads a log 0.2.2
   wrote exactly as 0.2.2 does.
-- Behaviour: a Claude result with `is_error`, a 429 `rate_limit_error`
+- Behavior: a Claude result with `is_error`, a 429 `rate_limit_error`
   and `usage_limit_reached` is `RateLimited`, with the windows the last
   `rate_limit_event` rejected, instead of `Unclassified`. While the
   session sits on such an attempt, `status` reports `rateLimited`: the
@@ -1212,7 +1242,7 @@ A patch: the Codex login line tarlatan prints without double quotes
 
 - Formats: unchanged; so are the CLI and the configuration. A target
   may take this release between sessions.
-- Behaviour: when the reviewer's login is missing, `CodexLoginMissing`
+- Behavior: when the reviewer's login is missing, `CodexLoginMissing`
   and `status`'s `codexLogin.command` give
   `codex -c cli_auth_credentials_store=file login`, in place of the
   quoted `-c 'cli_auth_credentials_store="file"'`. When the state
@@ -1253,7 +1283,7 @@ environment for the Codex reviewer (dogfood-6 to 9).
   and the review profile.
 - Configuration: unchanged in shape. A Codex pin other than
   `codex-cli 0.170.0` now refuses `review` only.
-- Behaviour: a usable review records its findings in the log, and every
+- Behavior: a usable review records its findings in the log, and every
   brief includes the session's rulings. A session opened under v0.1.x has
   no recorded findings and no kept trees, so `overrule`, `retry` and
   `back-up` refuse there; finish or close such a session before
@@ -1284,7 +1314,7 @@ store written by a newer one instead of misreading it.
   read, and reports a newer or negative shared ledger as a finding
   without reading its rows, still exiting 0.
 - Configuration: unchanged.
-- Behaviour: opening the project log now takes its write lock briefly,
+- Behavior: opening the project log now takes its write lock briefly,
   as opening the ledger already did. `status` reads each store's version
   and rows from one snapshot.
 
@@ -1302,7 +1332,7 @@ can run a fixed tarlatan while its development continues.
 - Configuration: `projectId`, `stateDir`, `ownerCheckout`,
   `supervisor`, `ledgerDir`, `attributeAllowance` (none, or Waxwing's
   line), `pins` and optional `checkCommands`.
-- Behaviour: no retry after an interrupted step; the reviewer sees the
+- Behavior: no retry after an interrupted step; the reviewer sees the
   task but not the owner's findings files; only a review without
   findings allows `session close --finished`; pacing is not wired, so
   every launch needs `--waive`.

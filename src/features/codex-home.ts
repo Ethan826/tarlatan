@@ -20,12 +20,14 @@ import {
 import { HomeAbsent } from "../domain/git-home.ts"
 /** The pin checks; see codex-pin.ts. */
 export {
+  codexPinTrust,
   configuredCodexPin,
   noCodexPin,
+  requireTrustedEditingPin,
+  requireTrustedPin,
+  requireTrustedReviewPin,
   requireVerifiedEditingPin,
-  requireVerifiedEditingPinIn,
   requireVerifiedPin,
-  requireVerifiedPinIn,
 } from "./codex-pin.ts"
 import {
   entryReasons,

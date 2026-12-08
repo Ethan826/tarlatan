@@ -78,9 +78,14 @@ describe("the Codex reviewer's pin", () => {
   it("passes the verified pin and refuses another or none", () => {
     const verified = { [Clients.Codex]: "codex-cli 0.170.0" }
     const other = { [Clients.Codex]: "codex-cli 0.171.0" }
-    expect(reviewerPinRefusals(verified)).toEqual([])
-    expect(reviewerPinRefusals(other)).toEqual(["CodexPinUnverified"])
-    expect(reviewerPinRefusals({})).toEqual(["CodexPinUnverified"])
+    const none = { acceptedPins: [] }
+    expect(reviewerPinRefusals({ ...none, pins: verified })).toEqual([])
+    expect(reviewerPinRefusals({ ...none, pins: other })).toEqual([
+      "CodexPinUnverified",
+    ])
+    expect(reviewerPinRefusals({ ...none, pins: {} })).toEqual([
+      "CodexPinUnverified",
+    ])
   })
 })
 

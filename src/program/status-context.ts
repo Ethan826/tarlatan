@@ -89,6 +89,11 @@ export interface StatusContext {
   readonly capabilities: StatusCapabilities
   readonly settings: Pick<
     SessionSettings,
-    "pins" | "estimates" | "admission" | "testCommands" | "checks"
+    | "pins"
+    | "acceptedPins"
+    | "estimates"
+    | "admission"
+    | "testCommands"
+    | "checks"
   >
 }

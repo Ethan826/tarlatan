@@ -18,8 +18,9 @@
 //    built, so a refusal creates no state either (correction 1, F1), and
 //    so are the configured pin and, with no log, the rules (correction 2,
 //    F2).
-// 2. The configured Codex pin must be the verified one
-//    (`requireVerifiedPin`); then the `TaskReview` rules: the lock, no held
+// 2. The configured Codex pin must be the verified one or one the owner
+//    accepted in `acceptedPins` (`requireTrustedReviewPin`, dogfood-29);
+//    then the `TaskReview` rules: the lock, no held
 //    restore, the worktree check, the installed Codex against its pin, no
 //    non-quota hold. The holds are the log's; the shared ledger is never
 //    opened or read (correction 2, F3). Then whether the worktree is
@@ -63,7 +64,7 @@
 import { Effect, Option } from "effect"
 import { TaskReview } from "../domain/session-commands.ts"
 import { maxBriefBytes } from "../domain/task-review.ts"
-import { requireVerifiedPinIn } from "../features/codex-home.ts"
+import { requireTrustedReviewPin } from "../features/codex-home.ts"
 import { foldSession } from "../features/session.ts"
 import { type InspectPath, inspectPath } from "../runtime/file-presence.ts"
 import { startGit, startGitBytes } from "../runtime/git.ts"
@@ -148,7 +149,8 @@ export const taskReview = (
  * git home, no store. In the order of {@link taskReview}: every path, the
  * task's and each include's, inspected with the production `inspectPath`
  * (file-presence.ts); the configured Codex pin against the verified one
- * (`CodexPinUnverified`); and, when nothing is at the project log's path,
+ * and the owner's `acceptedPins` (`CodexPinUnverified`); and, when
+ * nothing is at the project log's path,
  * the `TaskReview` rules on an empty log, which refuse for the worktree
  * no log records (`CommandRefused`). With no log the installed Codex is
  * presumed to match its pin, since its version is read in the state
@@ -181,8 +183,9 @@ export const productionTaskReviewWith =
   ) =>
     Effect.gen(function* () {
       yield* inspectedPaths(inspect, options)
-      const { pins, stateDir } = yield* readConfiguration(configPath)
-      yield* Effect.fromResult(requireVerifiedPinIn(pins))
+      const { pins, acceptedPins, stateDir } =
+        yield* readConfiguration(configPath)
+      yield* Effect.fromResult(requireTrustedReviewPin({ pins, acceptedPins }))
       yield* rulesOnEmptyLog(stateDir)
       const built = yield* productionWithoutLedger(
         configPath,

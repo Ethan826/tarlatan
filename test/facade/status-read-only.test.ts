@@ -10,6 +10,7 @@ import { describe, expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
 import { existsSync, mkdirSync, readdirSync } from "node:fs"
 import { main } from "../../src/facade/cli.ts"
+import { PinUnverified, PinVerified } from "../../src/domain/profiles.ts"
 import {
   CodexHomeRefused,
   CodexLoginMissing,
@@ -57,6 +58,7 @@ const missingStateCreatesNothing = (dir: string) =>
           configured: verifiedCodex,
           verified: verifiedCodex,
           matches: true,
+          trust: new PinVerified(),
         },
         codexHome: new CodexHomeRefused({
           path: paths.root,
@@ -95,6 +97,7 @@ const missingStateShowsReviewer = (dir: string) =>
         configured: unverifiedCodex,
         verified: verifiedCodex,
         matches: false,
+        trust: new PinUnverified(),
       },
     })
     expect(

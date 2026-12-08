@@ -6,6 +6,7 @@
 // correction 6, F2 of review mxezsfjl-askovh).
 import { Array as Arr, Result, Schema } from "effect"
 import { Clients } from "../domain/clients.ts"
+import { PinUnverified } from "../domain/profiles.ts"
 import { Correct, Implement, type SessionCommand } from "../domain/session.ts"
 import type { SessionState } from "../domain/session-state.ts"
 import type { ConfiguredTestCommand } from "../domain/test-commands.ts"
@@ -18,7 +19,8 @@ import type { StatusReport } from "./status-report.ts"
 /**
  * The refusal tags of `command`'s own checks outside the rules: for an
  * `implement` or `correct` whose editor in `observed.state` is Codex, the
- * verified editing pin as `status` reported it, whether a test command of
+ * editing pin's trust as `status` reported it (verified or accepted
+ * passes; dogfood-29), whether a test command of
  * `testCommands` names `writablePaths` (D5; review finding R3 of
  * 2026-12-08), and the Codex home and login as `codexHome` judged them;
  * none for any other command or editor, and none where the command's log
@@ -55,13 +57,21 @@ const editorRefusalsOf =
     Schema.is(Implement)(command) || Schema.is(Correct)(command)
       ? editingChoiceOf(command, state).chosen === Clients.Codex
         ? codexEditorRefusals({
-            pinVerified: report.editingProfile.matches,
+            pinVerified: pinTrusted(report),
             writablePaths: Arr.some(testCommands, namesWritablePaths),
             homeUsable: Result.isSuccess(codexHome.home),
             loginPresent: codexHome.loginPresent,
           })
         : []
       : []
+
+/**
+ * Whether the editing profile's pin, as `status` reported it, is verified
+ * or accepted by the owner: judged by its trust, not by `matches`, as
+ * `codexEditor.verified` judges it (dogfood-29 ruling 4).
+ */
+const pinTrusted = (report: StatusReport): boolean =>
+  !Schema.is(PinUnverified)(report.editingProfile.trust)
 
 /** Whether `command` names any `writablePaths`. */
 const namesWritablePaths = (command: ConfiguredTestCommand): boolean =>

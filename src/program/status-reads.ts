@@ -154,7 +154,7 @@ const stateMissing = (settled: Settled) =>
     stateDir: settled.config.stateDir,
     logPath: settled.logPath,
     findings: settled.target.findings,
-    reviewProfile: reviewProfileStatus(settled.config.pins),
+    reviewProfile: reviewProfileStatus(settled.config),
     ...codexHomeShown(settled.codexPaths, settled.codexJudged),
   })
 
@@ -210,6 +210,7 @@ const contextOf = (over: Over, taken: HomeAndLedger): StatusContext => ({
  */
 const statusSettings = (config: Configuration): StatusContext["settings"] => ({
   pins: config.pins,
+  acceptedPins: config.acceptedPins,
   testCommands: config.testCommands,
   checks: config.checks,
   estimates: initialEstimates,

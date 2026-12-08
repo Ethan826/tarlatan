@@ -55,6 +55,7 @@ export const judgedLinesOf = (
     lineStepsFor({
       observed,
       pins: status.settings.pins,
+      acceptedPins: status.settings.acceptedPins,
       reviewerHome: reads.reviewerHome,
     }),
   )

@@ -14,6 +14,28 @@ import { Client, Clients } from "./clients.ts"
  */
 export type ClientPins = Readonly<Partial<Record<Client, string>>>
 
+/**
+ * A Codex version the owner accepted (dogfood-29 ruling 1): `version`
+ * exactly as `codex --version` prints it, and `note`, why, which names the
+ * probe record the owner keeps (ruling 7). Only Codex has a verified
+ * version to depart from, so no entry names Claude.
+ */
+export interface AcceptedPin {
+  readonly client: typeof Clients.Codex
+  readonly version: string
+  readonly note: string
+}
+
+/**
+ * What a Codex pin's trust is judged from (dogfood-29 ruling 4): the
+ * configured pins and the owner's accepted versions, empty when the
+ * configuration names none.
+ */
+export interface CodexPinSettings {
+  readonly pins: ClientPins
+  readonly acceptedPins: ReadonlyArray<AcceptedPin>
+}
+
 /** One role and the client that fills it, as a refusal names them. */
 export interface ClientInUse {
   /** The role as a reason names it, such as `the implementer`. */

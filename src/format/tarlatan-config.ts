@@ -15,7 +15,8 @@
 // `clients` (dogfood-24, clients-config.ts), not bound either; absent, the
 // default policy. It may name `checks` (dogfood-26,
 // tarlatan-config-checks.ts), the commands `tl check` runs, not bound
-// either; absent, `tl check` is refused. Decoding is
+// either; absent, `tl check` is refused. It may name `acceptedPins`
+// (dogfood-29, accepted-pins.ts), not bound either. Decoding is
 // strict: an unknown key, a relative path, a missing pin, a refused check
 // command or a malformed value refuses the whole file, because a key the
 // decoder ignored could be a setting the owner believes is in force.
@@ -37,6 +38,7 @@ import { decodeChecksSetting } from "./tarlatan-config-checks.ts"
 import type { ChecksSetting } from "../domain/check-endings.ts"
 import { AbsolutePath, ConfigUndecodable } from "./config-paths.ts"
 import { Pins, withPinsInUse } from "./config-pins.ts"
+import { type ConfigAcceptedPins, decodeAcceptedPins } from "./accepted-pins.ts"
 
 /** The configuration's error and ledger directory; see config-paths.ts. */
 export { ConfigUndecodable, ledgerDirOf } from "./config-paths.ts"
@@ -61,7 +63,7 @@ interface ConfigLocations {
 }
 
 /** What the configuration allows and pins about the clients. */
-interface ConfigClientRules {
+interface ConfigClientRules extends ConfigAcceptedPins {
   /** No root line, or Waxwing's one line (decision M09, batch review B06). */
   readonly attributeAllowance: ApprovedAttributeAllowance
   /**
@@ -121,8 +123,8 @@ export interface TarlatanConfig
 /** The file's fields as its schema decodes them. */
 type ConfigFileFields = typeof ConfigFile.Type
 
-/** The keys decoded in modules of their own (`clients`, `checks`). */
-type OwnModuleKeys = "clients" | "checks"
+/** The keys decoded in modules of their own. */
+type OwnModuleKeys = "clients" | "checks" | "acceptedPins"
 
 /** The file's fields besides those decoded in modules of their own. */
 type PlainFileFields = Omit<ConfigFileFields, OwnModuleKeys>
@@ -159,6 +161,7 @@ const ConfigFile = Schema.Struct({
   taskReview: Schema.optionalKey(TaskReviewSetting),
   clients: Schema.optionalKey(Schema.Unknown),
   checks: Schema.optionalKey(Schema.Unknown),
+  acceptedPins: Schema.optionalKey(Schema.Unknown),
 })
 
 /**
@@ -172,10 +175,11 @@ const ConfigFile = Schema.Struct({
  * default policy; a refused one fails with clients-config.ts's reason
  * (dogfood-24 owner ruling 18). An absent `checks` is none; a refused one
  * fails with tarlatan-config-checks.ts's reason, which names its path
- * (dogfood-26 ruling 1). A pin missing for a client the resolved policy
- * or the task review uses is refused, `pins: no pin for <client>, which
- * <role> uses` (config-pins.ts). One leading byte order mark is dropped
- * first (focused re-review finding 2).
+ * (dogfood-26 ruling 1). An absent `acceptedPins` is empty; a refused one
+ * fails with accepted-pins.ts's reason (dogfood-29). A pin missing for a
+ * client the resolved policy or the task review uses is refused, `pins:
+ * no pin for <client>, which <role> uses` (config-pins.ts). One leading
+ * byte order mark is dropped first (focused re-review finding 2).
  */
 export const decodeTarlatanConfig = (
   text: string,
@@ -198,12 +202,14 @@ export const decodeTarlatanConfig = (
 const withClients = ({
   clients,
   checks,
+  acceptedPins,
   ...file
 }: ConfigFileFields): Result.Result<TarlatanConfig, ConfigUndecodable> =>
   Result.mapBoth(
     Result.all({
       clients: decodeClientsSetting(clients),
       checks: decodeChecksSetting(checks),
+      acceptedPins: decodeAcceptedPins(acceptedPins),
     }),
     {
       onFailure: (reason) => new ConfigUndecodable({ reason }),

@@ -7,7 +7,8 @@
 // verified-version refusal, its editing profile (with test commands, its
 // test profile), the editing environment, the stream's last result as the
 // handoff and nothing after the exit. Codex's are the design's: the
-// configured pin must be the verified editing version, its home and
+// configured pin must be the verified editing version or one the owner
+// accepted in `acceptedPins` (dogfood-29), its home and
 // login are checked, the named profile is written after admission
 // (codex-editing-launch.ts), the environment is the reviewer's (its own
 // `HOME` and `CODEX_HOME`, D5) plus the temporary directory's variables,
@@ -30,7 +31,7 @@ import {
 } from "../domain/profiles.ts"
 import type { OpenSession } from "../domain/session-state.ts"
 import { reviewerEnvironment } from "../features/client-environment.ts"
-import { requireVerifiedEditingPinIn } from "../features/codex-home.ts"
+import { requireTrustedEditingPin } from "../features/codex-home.ts"
 import type { ClaudeDecoded, CodexDecoded } from "../features/step-outcome.ts"
 import type {
   CheckCommandRefused,
@@ -135,9 +136,7 @@ const claudeEditor = (context: SessionContext): Editor => ({
 
 /** Codex's pieces (see the module comment). */
 const codexEditor = (context: SessionContext): Editor => ({
-  verified: Effect.fromResult(
-    requireVerifiedEditingPinIn(context.settings.pins),
-  ),
+  verified: Effect.fromResult(requireTrustedEditingPin(context.settings)),
   prepared: (session, start) => preparedCodexEditing(context, session, start),
   argv: (brief, files, session) =>
     codexEditingArgv({

@@ -10,9 +10,15 @@ brackets is yours to choose; `<id>` is a short project id such as `foo`.
 
 - Bun 1.4.5 (`bun --version`). Bun 1.3.6 crashes some of tarlatan's
   tests and is not supported.
-- Codex at the verified pin: `codex --version` must print
-  `codex-cli 0.170.0`. A Codex launch on any other version refuses with
-  `CodexPinUnverified` before anything is staged.
+- Codex at the verified pin. A Codex launch makes two checks before
+  anything is staged. First, `pins.codex` in the configuration must be
+  `codex-cli 0.170.0`, the verified version; any other configured pin
+  refuses with `CodexPinUnverified`. Second, `codex --version` must
+  print the configured pin; a different installed Codex refuses with
+  `PinMismatch`. From v0.3.1 the first check also passes a configured
+  pin the owner has accepted, while the second still requires the
+  installed Codex to print that pin; see "A new Codex version (v0.3.1
+  or later)" below.
 - git, and `jq` for reading `status`.
 - Node 26 or later on `PATH`, only if you configure `testCommands`.
 - No Claude. A pin is required only for a client some role uses.
@@ -130,6 +136,45 @@ pacing policy yet. Log any edit you make by hand in the worktree with
 with `Drift`. A step that changes `AGENTS.md`, `CLAUDE.md`, `.codex`,
 `.gitattributes` or another protected name at any depth ends
 `ProtectedPathChanged`; make such a change by hand and log it.
+
+## A new Codex version (v0.3.1 or later)
+
+v0.3.0 accepts only `codex-cli 0.170.0`, and its strict decoder
+refuses a configuration that names `acceptedPins`. To run another Codex
+version, the release clone and the wrapper must be at v0.3.1 or later:
+clone that tag as in step 1 and put its tag in the wrapper in place of
+`v0.3.0`. The steps above for v0.3.0 are unchanged.
+
+Accepting a version is the owner's decision, and tarlatan does not check
+it against a probe:
+
+1. Install the version, so `codex --version` prints it.
+2. Have the containment probes E1 and E2 run against it, as the Codex
+   editing design defines them (its probe list, "E1. Both final argvs"
+   and "E2. p2's script"). The scripts are not in the repository; today
+   the coordinator runs them by hand.
+3. Keep the record of both runs beside the configuration.
+4. Add an entry naming the record in its note, and set the pin:
+
+```json
+"pins": { "codex": "codex-cli 0.174.0" },
+"acceptedPins": [
+  {
+    "client": "codex",
+    "version": "codex-cli 0.174.0",
+    "note": "E1 and E2 passed; record in <id>-probes/codex-0.174.0.md"
+  }
+]
+```
+
+`tl-<id> status | jq '(.report // .).reviewProfile.trust'` then shows
+`PinAccepted` with the note. The selector reads the profile under
+`report` on a target with a project log, and at the top level in
+`StateMissing`, before the first session. `PinUnverified` means the
+launch will refuse. `matches` stays `false` for an accepted version: it
+compares with the verified version only. The log records no pin, so it
+cannot show later which steps ran under an accepted version; keep the
+probe record.
 
 ## Known limits on this machine
 

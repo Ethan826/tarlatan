@@ -1,6 +1,7 @@
 // `next`'s judgment of a Codex editing step by the editor's own checks
 // (Codex editing design, "The pin"): the rules judge the client's pin and
-// holds; a Codex editor also needs the verified editing version and a
+// holds; a Codex editor also needs a verified or owner-accepted editing
+// pin (dogfood-29) and a
 // usable Codex home with its login and no test command that names
 // `writablePaths`, which `implement` and `correct` check
 // outside the rules. Program names the failed checks by their refusal
@@ -54,7 +55,11 @@ export const withRefusals = (
 
 /** What `next` read of a Codex editor's own checks. */
 export interface CodexEditorReading {
-  /** Whether the configured Codex pin is the verified editing version. */
+  /**
+   * Whether the configured Codex pin passes the editing profile's check:
+   * the verified editing version or one the owner accepted in
+   * `acceptedPins` (dogfood-29).
+   */
   readonly pinVerified: boolean
   /**
    * Whether a configured test command names `writablePaths`, which a Codex

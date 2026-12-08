@@ -6,7 +6,7 @@ import { CodexLoginMissing } from "../domain/codex-home.ts"
 import {
   judgeCodexHomeBeforeLogin,
   loginPresent,
-  requireVerifiedPinIn,
+  requireTrustedReviewPin,
 } from "../features/codex-home.ts"
 import { holdsOf } from "../features/holds.ts"
 import { foldSession } from "../features/session.ts"
@@ -37,7 +37,7 @@ import { reviewer, type TaskReviewContext } from "./task-review-context.ts"
  */
 export const allowedOn = (context: TaskReviewContext, read: LogRead) =>
   Effect.gen(function* () {
-    yield* Effect.fromResult(requireVerifiedPinIn(context.settings.pins))
+    yield* Effect.fromResult(requireTrustedReviewPin(context.settings))
     const { state } = foldSession(read.events)
     const command = new TaskReview()
     yield* requireUnheld(command, state, presumedChecks(reviewer, true))

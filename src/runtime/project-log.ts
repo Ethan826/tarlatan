@@ -26,13 +26,13 @@
 // `ProjectLogError` "project log busy" and writes nothing) is met by
 // setting `PRAGMA busy_timeout` to the configured value on every
 // connection the open makes, the read-only version check and the writer
-// alike. SQLite documents that behaviour: a statement that finds a table
+// alike. SQLite documents that behavior: a statement that finds a table
 // locked sleeps and retries until at least that many milliseconds have
 // passed, then returns SQLITE_BUSY
 // (sqlite.org/pragma.html#pragma_busy_timeout,
 // sqlite.org/c3ref/busy_timeout.html), which this module maps to "project
 // log busy"; an append's `BEGIN IMMEDIATE` meets it before anything is
-// written. That documented behaviour is the evidence; no test observes the
+// written. That documented behavior is the evidence; no test observes the
 // wait, since `bun:sqlite` offers no way to see that a write met the lock.
 // The tests check that the connection the production open makes carries
 // the configured value (read with `busyTimeoutOf` through
@@ -131,7 +131,7 @@ export const openProjectLogWith =
  * documents for `busy_timeout` (sqlite.org/pragma.html#pragma_busy_timeout,
  * sqlite.org/c3ref/busy_timeout.html), and then fails with
  * `ProjectLogError` ("project log busy") and writes nothing. SQLite's
- * documented behaviour is the evidence for the wait; no test observes it.
+ * documented behavior is the evidence for the wait; no test observes it.
  * The open takes the write lock briefly, so it can wait up to
  * `busyTimeoutMillis` and then fail with "project log busy". A log at
  * format version 0 (written by v0.1.0) is stamped 1 and a new one is

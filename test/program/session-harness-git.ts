@@ -131,6 +131,7 @@ export const harnessSettings = (
   project,
   stateDir: dir,
   pins,
+  acceptedPins: [],
   estimates: {
     [Roles.Implementer]: 15,
     [Roles.Reviewer]: 15,

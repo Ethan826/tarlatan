@@ -16,6 +16,7 @@ import {
 } from "../../src/domain/events.ts"
 import { GrantId, OpId, ThreadId } from "../../src/domain/ids.ts"
 import { Success } from "../../src/domain/outcomes.ts"
+import { PinUnverified, PinVerified } from "../../src/domain/profiles.ts"
 import { Roles } from "../../src/domain/roles.ts"
 import { Sha256 } from "../../src/domain/session.ts"
 import { status } from "../../src/program/status.ts"
@@ -132,6 +133,7 @@ const pinShown = (harness: Harness) =>
       configured: "codex-cli 0.170.0",
       verified: "codex-cli 0.170.0",
       matches: true,
+      trust: new PinVerified(),
     })
     const mismatched = {
       ...harness.status,
@@ -144,6 +146,7 @@ const pinShown = (harness: Harness) =>
       configured: "codex-cli 0.171.0",
       verified: "codex-cli 0.170.0",
       matches: false,
+      trust: new PinUnverified(),
     })
   })
 

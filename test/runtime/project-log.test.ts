@@ -88,7 +88,7 @@ const overlappingAppendsSerialize = (log: ProjectLog) =>
 /**
  * The busy-wait contract (Domain's `ProjectLog`; dogfood-6f, owner ruling
  * of 2026-11-28): the adapter meets it by setting SQLite's `busy_timeout`
- * to the configured value, and SQLite's documented behaviour is the
+ * to the configured value, and SQLite's documented behavior is the
  * evidence for the wait. This checks the adapter's half: the connection
  * the production open (`openProjectLogWith`, which `openProjectLog` is
  * with the real connect function) makes carries each configured value.

@@ -1,5 +1,5 @@
 // `next`'s text and JSON (dogfood-14 owner ruling 5). The text is one item
-// per line, in stable wording, with no colour or escape codes: the
+// per line, in stable wording, with no color or escape codes: the
 // session, the last attempt on the current line, the rounds, the awaited
 // review and its findings, the handoff and the findings draft when they
 // exist, the owed gate when it is owed (dogfood-23 owner ruling 12), the

@@ -27,7 +27,7 @@ import {
   clientEnvironment,
   reviewerEnvironment,
 } from "../features/client-environment.ts"
-import { requireVerifiedPinIn } from "../features/codex-home.ts"
+import { requireTrustedReviewPin } from "../features/codex-home.ts"
 import type { ClaudeDecoded, CodexDecoded } from "../features/step-outcome.ts"
 import type { ProfilePathUnsafe } from "../format/claude-settings.ts"
 import type { StateFileFailed } from "../runtime/state-file-failure.ts"
@@ -100,12 +100,13 @@ export const reviewerFor = (context: SessionContext, client: Client) =>
   )
 
 /**
- * Codex's pieces (dogfood-9): the configured pin must be the verified one,
- * the reviewer's home is prepared and checked, the argv names the
+ * Codex's pieces (dogfood-9): the configured pin must be the verified one
+ * or one the owner accepted in `acceptedPins` (dogfood-29), the
+ * reviewer's home is prepared and checked, the argv names the
  * last-message file, which holds the handoff, and the rollout is recorded.
  */
 const codexReviewer = (context: SessionContext): Reviewer => ({
-  verified: Effect.fromResult(requireVerifiedPinIn(context.settings.pins)),
+  verified: Effect.fromResult(requireTrustedReviewPin(context.settings)),
   prepare: () => context.capabilities.prepareCodexHome,
   argv: (brief, files) =>
     codexReviewArgv({ brief, lastMessageFile: files.lastMessage }),

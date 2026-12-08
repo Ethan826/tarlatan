@@ -35,10 +35,10 @@ export interface ReviewProfileInput {
 
 const codexPinUnverifiedClass = Schema.TaggedError<CodexPinUnverified>()
 /**
- * The configured Codex pin, `configured`, is not the version the review
- * profile was verified on, `verified` (dogfood-9 owner ruling 1), so
- * `review` is refused before anything is staged. `implement` and
- * `correct` are not affected; `status` shows the mismatch.
+ * The configured Codex pin, `configured`, is not the version a profile was
+ * verified on, `verified` (dogfood-9 owner ruling 1), nor one the owner
+ * accepted (dogfood-29 ruling 3), so the command is refused before
+ * anything is staged; `status` shows the pin's trust.
  */
 export class CodexPinUnverified extends codexPinUnverifiedClass(
   "CodexPinUnverified",
@@ -48,13 +48,51 @@ export class CodexPinUnverified extends codexPinUnverifiedClass(
   },
 ) {}
 
+/** The configured Codex pin is the version the profile was verified on. */
+export class PinVerified extends Schema.TaggedClass<PinVerified>()(
+  "PinVerified",
+  {},
+) {}
+
+/**
+ * The configured Codex pin is not the verified version but equals an
+ * `acceptedPins` entry's version exactly (dogfood-29 rulings 1 and 3);
+ * `note` is that entry's, the owner's reason for accepting it.
+ */
+export class PinAccepted extends Schema.TaggedClass<PinAccepted>()(
+  "PinAccepted",
+  { note: Schema.String },
+) {}
+
+/**
+ * The configured Codex pin is neither the verified version nor an
+ * accepted one, a missing pin included: the command is refused with
+ * {@link CodexPinUnverified}.
+ */
+export class PinUnverified extends Schema.TaggedClass<PinUnverified>()(
+  "PinUnverified",
+  {},
+) {}
+
+/**
+ * A Codex pin's trust against one profile's verified version (dogfood-29
+ * ruling 3): verified, accepted by the owner with the entry's note, or
+ * neither. Encoded as `{"_tag":"PinVerified"}`,
+ * `{"_tag":"PinAccepted","note":"<note>"}` or `{"_tag":"PinUnverified"}`.
+ */
+export const PinTrust = Schema.Union([PinVerified, PinAccepted, PinUnverified])
+/** A Codex pin's trust; see {@link PinTrust}. */
+export type PinTrust = typeof PinTrust.Type
+
 /**
  * The review profile as the coordinator verified it (dogfood-9 owner
  * ruling 1; research/live/codex-discovery-2026-11-29.md): the Codex
  * version it was checked on, `codex-cli 0.170.0`, exactly as `codex
  * --version` prints it, and the model and reasoning effort the argv pins.
- * A configured Codex pin other than `codexVersion` refuses `review`
- * ({@link CodexPinUnverified}); `implement` and `correct` do not read it.
+ * A configured Codex pin other than `codexVersion` refuses `review` and
+ * the task review ({@link CodexPinUnverified}) unless the configuration's
+ * `acceptedPins` names it ({@link PinAccepted}, dogfood-29 ruling 3);
+ * `implement` and `correct` do not read it.
  */
 export const verifiedReviewProfile = {
   codexVersion: "codex-cli 0.170.0",

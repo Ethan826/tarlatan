@@ -40,6 +40,7 @@ describe("decodeTarlatanConfig", () => {
       ledgerDir: Option.none(),
       attributeAllowance: { rootLines: [waxwingRootLine] },
       pins,
+      acceptedPins: [],
       checkCommands: [],
       testCommands: [],
       taskReview: { client: Clients.Codex, required: false },

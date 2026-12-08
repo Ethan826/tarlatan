@@ -42,8 +42,9 @@ import type { SessionContext } from "./session-context.ts"
  * findings file, an unsafe profile path, a check command the profile
  * refuses (owner ruling of 2026-11-24), refused attribute sources, the
  * snapshot's refusals, a kept ref's name refused for an unsafe id
- * (dogfood-8), and, for a review, a configured Codex pin other than the
- * verified one, a refused Codex home and a missing reviewer login
+ * (dogfood-8), and, for a review, a configured Codex pin neither the
+ * verified one nor one the owner accepted (dogfood-29), a refused Codex
+ * home and a missing reviewer login
  * (`CodexPinUnverified`, `CodexHomeRefused`, `CodexLoginMissing`;
  * dogfood-9, each judged from what was read, a home that could not be
  * read included, as git's home is). Attribute sources count as refused when any

@@ -5,13 +5,13 @@
 // like a report's files; missing, with the reason; or not recorded, for a
 // review before dogfood-9 or one that stopped before batch F. Reads only.
 import { Effect, Match, Option, Schema } from "effect"
-import { pinOf } from "../domain/client-pins.ts"
+import { type CodexPinSettings, pinOf } from "../domain/client-pins.ts"
 import { Clients } from "../domain/clients.ts"
 import { verifiedEditingProfile } from "../domain/codex-editing-profile.ts"
-import { configuredCodexPin } from "../features/codex-home.ts"
+import { codexPinTrust, configuredCodexPin } from "../features/codex-home.ts"
 import type { ProjectEvent } from "../domain/project-event.ts"
 import { OpId } from "../domain/ids.ts"
-import { verifiedReviewProfile } from "../domain/profiles.ts"
+import { PinTrust, verifiedReviewProfile } from "../domain/profiles.ts"
 import { Sha256 } from "../domain/session.ts"
 import type { OpenSession } from "../domain/session-state.ts"
 import {
@@ -20,17 +20,19 @@ import {
   type RolloutEvent,
 } from "../features/review-rollout.ts"
 import { fileIntact, type RecordedDigests } from "./recorded-files.ts"
-import type { SessionSettings } from "./session-context.ts"
 
 /**
- * The configured Codex pin beside the version the review profile was
- * verified on, and whether they are equal; `review` is refused when they
- * are not (dogfood-9 owner ruling 1).
+ * The configured Codex pin beside the version the profile was verified
+ * on, whether they are equal (`matches`, dogfood-9 owner ruling 1), and
+ * the pin's `trust` (dogfood-29 ruling 5): verified, accepted with the
+ * owner's note, or unverified. `matches` is false for an accepted pin;
+ * `trust` says whether the command will refuse with `CodexPinUnverified`.
  */
 export const ReviewProfileStatus = Schema.Struct({
   configured: Schema.String,
   verified: Schema.String,
   matches: Schema.Boolean,
+  trust: PinTrust,
 })
 /** The review profile's pin check; see {@link ReviewProfileStatus}. */
 export type ReviewProfileStatus = typeof ReviewProfileStatus.Type
@@ -83,30 +85,35 @@ export const ReviewRolloutStatus = Schema.Struct({
   ]),
 })
 
-/** The review profile's pin check against the configured `pins`. */
+/** The review profile's pin check against the configured `settings`. */
 export const reviewProfileStatus = (
-  pins: SessionSettings["pins"],
-): ReviewProfileStatus => profileStatus(pins, verifiedReviewProfile)
+  settings: CodexPinSettings,
+): ReviewProfileStatus => profileStatus(settings, verifiedReviewProfile)
 
 /**
- * Codex's editing profile's pin check against the configured `pins`
+ * Codex's editing profile's pin check against the configured `settings`
  * (Codex editing design, "The pin"): a Codex `implement` or `correct` is
- * refused when they differ. A missing Codex pin reads as `noCodexPin`.
+ * refused when the pin's trust is unverified. A missing Codex pin reads as
+ * `noCodexPin`.
  */
 export const editingProfileStatus = (
-  pins: SessionSettings["pins"],
-): ReviewProfileStatus => profileStatus(pins, verifiedEditingProfile)
+  settings: CodexPinSettings,
+): ReviewProfileStatus => profileStatus(settings, verifiedEditingProfile)
 
-/** The configured Codex pin beside `verified`'s version, and whether equal. */
+/**
+ * The configured Codex pin beside `verified`'s version, whether equal, and
+ * its trust as the commands judge it (`codexPinTrust`).
+ */
 const profileStatus = (
-  pins: SessionSettings["pins"],
+  settings: CodexPinSettings,
   verified: { readonly codexVersion: string },
 ): ReviewProfileStatus => {
-  const configured = configuredCodexPin(pinOf(pins, Clients.Codex))
+  const configured = configuredCodexPin(pinOf(settings.pins, Clients.Codex))
   return {
     configured,
     verified: verified.codexVersion,
     matches: configured === verified.codexVersion,
+    trust: codexPinTrust(settings, verified.codexVersion),
   }
 }
 

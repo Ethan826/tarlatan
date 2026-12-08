@@ -9,7 +9,7 @@
 // refuses stops there, before its reviewer's checks; `task review`
 // checks its pin before even its hold.
 import { Boolean as Bool, Match, Option } from "effect"
-import type { ClientPins } from "../domain/client-pins.ts"
+import type { CodexPinSettings } from "../domain/client-pins.ts"
 import { Clients } from "../domain/clients.ts"
 import type { SessionCommand } from "../domain/session.ts"
 import {
@@ -20,12 +20,14 @@ import {
 import { scheduledReviewOf } from "../features/review-schedule.ts"
 import { logPhaseRefuses, type Observed, providerOf } from "./next-checks.ts"
 
-/** What the Codex reviewer's steps are judged with. */
-export interface ReviewerReads {
+/**
+ * What the Codex reviewer's steps are judged with: the configured client
+ * pins and the owner's accepted Codex versions (dogfood-29 ruling 4), and
+ * the observations below.
+ */
+export interface ReviewerReads extends CodexPinSettings {
   /** What `status` and the integrity reads observed. */
   readonly observed: Observed
-  /** The configured client pins. */
-  readonly pins: ClientPins
   /**
    * Judges the Codex home and login step over `next`'s one reading of the
    * home (`reviewerHomeRefusals`), giving its refusal tags; called only on
@@ -55,7 +57,10 @@ export const lineStepsFor =
 
 /** The Codex reviewer's steps: its pin before, its home and login after. */
 const codexSteps = (reads: ReviewerReads): LineSteps => ({
-  before: reviewerPinRefusals(reads.pins),
+  before: reviewerPinRefusals({
+    pins: reads.pins,
+    acceptedPins: reads.acceptedPins,
+  }),
   after: reads.reviewerHome,
 })
 

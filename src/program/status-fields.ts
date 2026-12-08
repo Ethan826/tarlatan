@@ -199,8 +199,8 @@ export const reviewFields = (
   Effect.gen(function* () {
     const { read, fold } = reads
     return {
-      reviewProfile: reviewProfileStatus(context.settings.pins),
-      editingProfile: editingProfileStatus(context.settings.pins),
+      reviewProfile: reviewProfileStatus(context.settings),
+      editingProfile: editingProfileStatus(context.settings),
       rollouts: yield* reviewRolloutStatuses(
         digests,
         openSessionOf(fold.state),

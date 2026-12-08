@@ -5,7 +5,7 @@
 import { Effect, Option } from "effect"
 import type { Scope } from "effect"
 import type { ChecksSetting } from "../domain/check-endings.ts"
-import type { ClientPins } from "../domain/client-pins.ts"
+import type { CodexPinSettings } from "../domain/client-pins.ts"
 import type {
   CodexHomeRefused,
   CodexLoginMissing,
@@ -211,17 +211,14 @@ export interface TestRoots {
 
 /**
  * The settings a session command reads, from the configuration, with what
- * `session open` alone reads ({@link program/open-settings!OpenSettings}).
+ * `session open` alone reads ({@link program/open-settings!OpenSettings}),
+ * and the client pins beside the Codex versions the owner accepted
+ * (`CodexPinSettings`; dogfood-29 ruling 4).
  */
-export interface SessionSettings extends OpenSettings {
+export interface SessionSettings extends OpenSettings, CodexPinSettings {
   readonly project: ProjectId
   /** Where published state files go: task copies, raw output and handoffs. */
   readonly stateDir: string
-  /**
-   * Each client's pinned `--version` output, trimmed (decision P4); a
-   * client no role uses may have none (client-pins.ts).
-   */
-  readonly pins: ClientPins
   /** Each role's grant estimate in points (decision P5). */
   readonly estimates: Readonly<Record<Role, number>>
   readonly admission: AdmissionContext

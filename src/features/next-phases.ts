@@ -7,7 +7,7 @@
 // command would create presumed (preparation, ruling 5). Program observes
 // each and names a refusing step by its refusal tags.
 import { Array as Arr, Match, Result, Schema } from "effect"
-import type { ClientPins } from "../domain/client-pins.ts"
+import type { CodexPinSettings } from "../domain/client-pins.ts"
 import type { CodexHomeReading } from "../domain/codex-home.ts"
 import {
   JudgedCommand,
@@ -19,7 +19,7 @@ import type { SessionCommand } from "../domain/session.ts"
 import {
   judgeCodexHomeBeforeLogin,
   loginPresent,
-  requireVerifiedPinIn,
+  requireTrustedReviewPin,
 } from "./codex-home.ts"
 
 /**
@@ -84,12 +84,15 @@ export const withSteps = (
 
 /**
  * The Codex reviewer's pin step (dogfood-28 rulings 2 and 3):
- * `CodexPinUnverified` unless the Codex pin in `pins` is the version the
- * review profile was verified on (`requireVerifiedPinIn`, which
- * `codexReviewer.verified` and the task review run).
+ * `CodexPinUnverified` unless the Codex pin in `settings` is verified for
+ * the review profile or accepted by the owner (`requireTrustedReviewPin`,
+ * which `codexReviewer.verified` and the task review run; dogfood-29
+ * ruling 4).
  */
-export const reviewerPinRefusals = (pins: ClientPins): ReadonlyArray<string> =>
-  Result.match(requireVerifiedPinIn(pins), {
+export const reviewerPinRefusals = (
+  settings: CodexPinSettings,
+): ReadonlyArray<string> =>
+  Result.match(requireTrustedReviewPin(settings), {
     onFailure: () => ["CodexPinUnverified"],
     onSuccess: () => [],
   })

@@ -9,6 +9,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { Clients } from "../../src/domain/clients.ts"
+import { PinVerified } from "../../src/domain/profiles.ts"
 import { status } from "../../src/program/status.ts"
 import type { StatusContext } from "../../src/program/status-context.ts"
 import { codexOnlyClients } from "./codex-editing-fixtures.ts"
@@ -38,6 +39,7 @@ const showsCodexOnly = (harness: Harness) =>
       configured: pins[Clients.Codex],
       verified: "codex-cli 0.170.0",
       matches: true,
+      trust: new PinVerified(),
     })
     const unverified = yield* status(
       codexOnlyStatus(harness, "codex-cli 0.171.0"),

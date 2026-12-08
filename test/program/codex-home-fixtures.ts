@@ -107,7 +107,7 @@ export const modeOf = (path: string) => lstatSync(path).mode & permissionBits
 export const fullModeOf = (path: string) => lstatSync(path).mode & modeBits
 
 /**
- * The reasons the directory labelled `label` at `path`, a symbolic link,
+ * The reasons the directory labeled `label` at `path`, a symbolic link,
  * is refused with: the link itself and its own mode, which `lstat` reads
  * as 0755 on macOS and 0777 on Linux, never 0700 (ruling 4: every reason).
  */

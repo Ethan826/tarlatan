@@ -33,7 +33,7 @@ import {
  * The busy-wait contract (Domain's `LedgerStore`; dogfood-6f, owner
  * ruling of 2026-11-28): the adapter meets it by setting SQLite's
  * `busy_timeout` to the configured value, and SQLite's documented
- * behaviour is the evidence for the wait. This checks the adapter's half:
+ * behavior is the evidence for the wait. This checks the adapter's half:
  * the connection the production open (`openLedgerWith`, which `openLedger`
  * is with the real connect function) makes carries each configured value.
  * It replaces the timing test "waits within busy_timeout for another

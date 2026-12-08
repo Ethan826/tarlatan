@@ -18,7 +18,7 @@
 // `LedgerBusy` and writes nothing) is met by setting
 // `PRAGMA busy_timeout` to the configured value on every connection the
 // open makes, the read-only version check and the writer alike. SQLite
-// documents that behaviour: a statement that finds a table locked sleeps
+// documents that behavior: a statement that finds a table locked sleeps
 // and retries until at least that many milliseconds have passed, then
 // returns SQLITE_BUSY (sqlite.org/pragma.html#pragma_busy_timeout,
 // sqlite.org/c3ref/busy_timeout.html). Every write's `BEGIN IMMEDIATE`
@@ -26,7 +26,7 @@
 // this module maps it to `LedgerBusy`, and the transaction has written
 // nothing (a busy error after the lock is taken is `LedgerError`, "lock
 // lost inside a transaction", and rolls back). That documented
-// behaviour is the evidence; no test observes the wait, since `bun:sqlite`
+// behavior is the evidence; no test observes the wait, since `bun:sqlite`
 // offers no way to see that a write met the lock. The tests check that
 // the connection the production open makes carries the configured value
 // (read with `busyTimeoutOf` through `openLedgerWith`) and
@@ -114,7 +114,7 @@ export const openLedgerWith =
  * writer's lock waits up to `busyTimeoutMillis`, as SQLite documents for
  * `busy_timeout` (sqlite.org/pragma.html#pragma_busy_timeout,
  * sqlite.org/c3ref/busy_timeout.html), and then fails with
- * {@link LedgerBusy} and writes nothing. SQLite's documented behaviour is
+ * {@link LedgerBusy} and writes nothing. SQLite's documented behavior is
  * the evidence for the wait; no test observes it. The open itself takes
  * the write lock briefly, so it can wait as long and fail with
  * {@link LedgerBusy} too. A ledger at

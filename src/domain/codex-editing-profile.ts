@@ -29,8 +29,10 @@ export interface CodexEditingProfileInput {
  * E1, E2 of 2026-12-07 (research/live/codex-editing-probe-2026-12-07.md)
  * ran the argv and the named profile on `codex-cli 0.170.0`, exactly as
  * `codex --version` prints it, with `gpt-6.2-sol` at `medium` (owner,
- * D8). A new pin needs F1 to F5, E1 and E2 rerun, not only `--version`:
- * containment rests on defaults no flag shows (design "The pin").
+ * D8). A new pin needs E1 and E2 rerun, not only `--version`:
+ * containment rests on defaults no flag shows (design "The pin"; the
+ * owner ruled on 2026-12-08 that E1 and E2 alone suffice). The owner
+ * accepts it in the configuration's `acceptedPins` (dogfood-29).
  */
 export const verifiedEditingProfile = {
   codexVersion: "codex-cli 0.170.0",

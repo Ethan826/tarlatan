@@ -9,7 +9,14 @@
 // review's own check) judges them (rulings 2 and 3). `close --finished`:
 // the first check with no HEAD, then, once it passes, HEAD as status's
 // reader reads it (ruling 4).
-import { Array as Arr, Effect, Match, Option, Result, Schema } from "effect"
+import {
+  Array as Arr,
+  Boolean as Bool,
+  Effect,
+  Match,
+  Option,
+  Schema,
+} from "effect"
 import { Clients } from "../../src/domain/clients.ts"
 import { TaskReview } from "../../src/domain/session-commands.ts"
 import {
@@ -32,7 +39,11 @@ import {
   GitCommandFailed,
   GitOutputUndecodable,
 } from "../../src/domain/worktree-errors.ts"
-import { requireVerifiedPinIn } from "../../src/features/codex-home.ts"
+import {
+  PinUnverified,
+  verifiedReviewProfile,
+} from "../../src/domain/profiles.ts"
+import { codexPinTrust } from "../../src/features/codex-home.ts"
 import type { CommandChecks } from "../../src/features/command-checks.ts"
 import {
   holdRefusals,
@@ -151,15 +162,23 @@ const afterRules = (
     NextAllowedWithWaive: next,
   })
 
-/** `CodexPinUnverified` alone, else `then`. */
+/**
+ * `CodexPinUnverified` alone when the review pin's trust is unverified
+ * (dogfood-29 ruling 4), else `then`.
+ */
 const pinStep = (
   context: StatusContext,
   then: Effect.Effect<NextVerdict>,
 ): Effect.Effect<NextVerdict> =>
-  Result.match(requireVerifiedPinIn(context.settings.pins), {
-    onFailure: () => Effect.succeed(refusedWith("CodexPinUnverified")),
-    onSuccess: () => then,
-  })
+  Bool.match(
+    Schema.is(PinUnverified)(
+      codexPinTrust(context.settings, verifiedReviewProfile.codexVersion),
+    ),
+    {
+      onTrue: () => Effect.succeed(refusedWith("CodexPinUnverified")),
+      onFalse: () => then,
+    },
+  )
 
 /** The home and login as `requireLogin` judges them, else `rules`. */
 const loginStep = (stateDir: string, rules: NextVerdict) =>

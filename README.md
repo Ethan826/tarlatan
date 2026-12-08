@@ -55,7 +55,7 @@ bun src/facade/main.ts --config <file> task status <task file> [--json]
 
 The reviewer runs in a controlled environment. Codex gets a pinned model (`gpt-6.2-sol`) and effort (`medium`), no user configuration, no MCP server and no user skills. A configuration an administrator manages for the whole machine is the exception: Codex still loads its instructions or skills with fresh homes, so it is outside tarlatan's control. It runs in a home under the state directory, `<stateDir>/codex-home`, with `HOME` and `CODEX_HOME` pointed there and every `CODEX_*` and `OPENAI_*` variable removed. Each review's Codex rollout, which shows what the review loaded, is copied beside its other files and recorded in the log when it is found. When it is not, the log records why, the review's outcome stands, and `status` shows the missing rollout with its reason. The repository's vendored skills reach Codex through `.agents/skills`, a link to `.claude/skills`. The reviewer has its own login, which a Codex implementer or corrector shares, and which the owner makes once, in this order:
 
-1. Run a Codex launch that gets past its rules: a `review` with work awaiting review, or an `implement` or `correct` whose editor is Codex, in an open session with the verified Codex pin. It needs no `--waive`. In a fresh state directory it creates `codex-home`, `home/` and `codex/`, each mode 0700, and then stops with `CodexLoginMissing`, which prints the login command with the state directory filled in.
+1. Run a Codex launch that gets past its rules: a `review` with work awaiting review, or an `implement` or `correct` whose editor is Codex, in an open session with the verified or an accepted Codex pin. It needs no `--waive`. In a fresh state directory it creates `codex-home`, `home/` and `codex/`, each mode 0700, and then stops with `CodexLoginMissing`, which prints the login command with the state directory filled in.
 2. Run that command. It has this form:
 
    ```sh
@@ -66,7 +66,34 @@ The reviewer runs in a controlled environment. Codex gets a pinned model (`gpt-6
 
 3. Run the same command again, with `--waive`, which the launch itself still needs under the current pacing policy.
 
-Do not run the login command before step 1. The three directories would not exist, and Codex might create them with a mode other than 0700, which the home refuses. A Codex `review`, `implement` or `correct` refuses to run without the login, and when the configured Codex pin is not the version the review and editing profiles were verified on, `codex-cli 0.170.0`. A Claude step (`--client claude`) needs neither: it checks only Claude's configured pin. `status` shows the home, the login, the pin check and each review's rollout.
+Do not run the login command before step 1. The three directories would not exist, and Codex might create them with a mode other than 0700, which the home refuses. A Codex `review`, `implement` or `correct` refuses to run without the login. It also refuses when the configured Codex pin is neither `codex-cli 0.170.0`, the version the review and editing profiles were verified on, nor one the owner accepted (below). A Claude step (`--client claude`) needs neither: it checks only Claude's configured pin. `status` shows the home, the login, the pin check and each review's rollout.
+
+### Accepting a new Codex version
+
+Since v0.3.1 the owner can accept a Codex version other than the verified one without a code change. The configuration names it in `acceptedPins`:
+
+```json
+"pins": { "codex": "codex-cli 0.174.0" },
+"acceptedPins": [
+  {
+    "client": "codex",
+    "version": "codex-cli 0.174.0",
+    "note": "E1 and E2 passed on 0.174.0; record in probes/codex-0.174.0.md"
+  }
+]
+```
+
+A `pins.codex` equal to an entry's `version` passes the check that refuses an unverified pin, for reviews, the task review and Codex editing alike. The installed Codex must still print the pin exactly, or the step is refused with `PinMismatch`. Each entry holds exactly these three keys. `client` is `codex`; Claude has no verified version to depart from, so a `claude` entry is refused. `version` reads as `codex --version` prints it: `codex-cli <major>.<minor>.<patch>`, with no leading zeros. A pre-release may follow after a `-`: one or more parts of ASCII letters or digits, separated by single dots, none of them empty, as in `codex-cli 0.175.0-alpha.2`. `note` follows the rules of a change's note: 1 to 500 code points on one line, at least one of them visible. A version listed twice is refused. An entry may name the verified version, which then shows as verified. Any of these faults refuses the whole configuration with `ConfigUndecodable`, and the reason gives the entry's index. `acceptedPins` is not part of the target binding, so adding or removing an entry leaves the binding as it is.
+
+Nothing in tarlatan checks that a version was probed: an entry is the owner's word. Until a command runs the probe (planned for a later release), accept a version this way:
+
+1. Install the version.
+2. Have the containment probes E1 and E2 run against it, as the Codex editing design defines them (`docs/plans/2026-12-07-codex-editing-design.md`, "Probes still needed"). E1 runs both final argvs with a brief that lists its tools; E2 runs the containment script under the final argv and rendered profile. The scripts are not in this repository; the coordinator runs them by hand (`research/live/codex-editing-probe-2026-12-07.md` summarizes them).
+3. Keep the record of both runs beside the configuration.
+4. Add the entry, with a note that names the record.
+5. Set `pins.codex` to the version.
+
+`status` shows each profile's pin as `trust`: `PinVerified`, `PinAccepted` with the note, or `PinUnverified`, which the command refuses. Read `trust`, not `matches`, to know whether a command will refuse: `matches` still says only whether the pin is the verified version, so it is `false` for an accepted one. The project log records no pin, so it cannot show afterwards that a step ran under an accepted rather than a verified version. The configuration and the probe record are the only evidence.
 
 ### Test commands
 
