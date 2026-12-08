@@ -751,6 +751,26 @@ stop); and a reviewer that stops gets a way to say so that tarlatan
 does not read as a pass, such as a status line beside the findings
 block that classifies the review as unusable.
 
+## No manual conditionals at Effect type boundaries (owner, 2026-12-08)
+
+The owner: "look askance at manual conditionals, especially at
+boundaries between Effect library types." Prompted by `standingCheckOn`
+(`src/features/check-shown.ts`, dogfood-27): `facts.configured ? … :
+Option.none()` is `Option.flatMap(Option.liftPredicate(facts,
+isConfigured), …)`. About 116 conditional expressions in `src/` have an
+arm that builds an Effect type (`Option.none` or `some`, `Result.succeed`
+or `fail`, `Effect.succeed`, `fail` or `void`), and about 96 `if`
+statements need the same look. The owner approved an ESLint rule in
+`eslint.rules.js` (a change to lint configuration) that flags a
+conditional expression or `if` whose branch constructs one of those
+types and names the combinator (`Option.liftPredicate`, Effect's name,
+since 4.1.4 has no `Option.fromPredicate`; `Option.filter`,
+`Option.match`, `Result.fromOption`, `Effect.fromOption`, `Boolean.match`
+imported as `Bool`). Built under gate-integrity: decided on the syntax
+tree, with must-fail and near-miss fixtures, an empty allowlist, and a
+sweep of every existing site in the same slice. Planned as its own slice
+after the phase-table slice.
+
 ## Review convergence: findings by cause, class sweeps, a stopping rule (owner, 2026-12-08)
 
 Motivating case: dogfood-27's gates 2, 3 and 4 each found a fresh
