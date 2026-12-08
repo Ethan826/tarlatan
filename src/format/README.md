@@ -101,7 +101,7 @@ Anything else fails the whole output with `RawDiffUndecodable`: another letter s
 
 [`commondir-file.ts`](commondir-file.ts) holds `decodeCommonDirFile`, the decoder for a linked worktree's `commondir` file. It drops every trailing newline and carriage return, as git does, and gives the path as written, absolute or relative to the worktree's git directory. An empty file decodes to none. Git 2.50.1 finds the files backend's refs through this file even when `GIT_COMMON_DIR` is set, so the keeper reads it before deleting any ref (review F4A).
 
-[`path-list.ts`](path-list.ts) holds `decodePathList`, the strict decoder for a NUL-terminated path list as `git ls-files -z` prints it, which the snapshot's preflight reads (review finding B08). Each path is kept verbatim, a directory with its trailing slash. Output that does not end in a NUL, or holds an empty path, is `PathListUndecodable`, never a shorter list.
+[`path-list.ts`](path-list.ts) holds `decodePathList`, the strict decoder for a NUL-terminated path list as `git ls-files -z` prints it, which the snapshot's preflight reads (review finding B08), as does the end-of-step check's listing of ignored protected paths (review finding R1 of 2026-12-08). Each path is kept verbatim, a directory with its trailing slash. Output that does not end in a NUL, or holds an empty path, is `PathListUndecodable`, never a shorter list.
 
 ## Process listing
 

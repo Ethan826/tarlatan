@@ -45,6 +45,14 @@ built outside the dogfood loop: Codex implements and corrects.
   The next review's brief lists them in "Deleted by the previous step".
 - On-disk format: `PolicyRecorded` and `ClientChosen` may name `codex`
   as implementer or corrector (format 5, unreleased).
+- Behaviour (review finding R1): the end-of-step check also judges ignored
+  untracked files, which no snapshot holds. Before and after an implement
+  or correct it lists the ignored paths with a protected component at any
+  depth, in any letter case, with `git ls-files --others --ignored
+  --exclude-standard` and protected-name pathspecs, and compares what is
+  at each. An attempt that creates, changes or removes one, such as an
+  ignored `pkg/AGENTS.md`, records `ProtectedPathChanged`; a listing that
+  cannot be read records `Unclassified`.
 
 Codex editing, slice 1 (design 2026-12-07, owner approval D1 to D14): the
 pure and Format parts, and the protected-path check for Claude's editing

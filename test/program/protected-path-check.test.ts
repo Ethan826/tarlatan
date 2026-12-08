@@ -17,7 +17,10 @@ import {
   Unclassified,
 } from "../../src/domain/outcomes.ts"
 import { review } from "../../src/program/review.ts"
-import { CommandRefused } from "../../src/program/session-errors.ts"
+import {
+  ChangedPathsUnread,
+  CommandRefused,
+} from "../../src/program/session-errors.ts"
 import { claudeSuccess } from "../fixtures/clients/claude-success.ts"
 import type { ClientScript } from "../fixtures/clients/fake-client.ts"
 import { codexReviewClean } from "../fixtures/clients/codex-review-clean.ts"
@@ -102,6 +105,46 @@ const nearMissPasses = (harness: Harness) =>
     expect(recorded.outcome).toEqual(new Success())
   })
 
+/** Ignores `pkg/` in the worktree, with `pkg/Agents.md` already there. */
+const ignoringPkg = (harness: Harness) =>
+  Effect.sync(() => {
+    const root = harness.worktree.path
+    writeFileSync(`${root}/.gitignore`, "pkg/\n")
+    mkdirSync(`${root}/pkg`)
+    writeFileSync(`${root}/pkg/Agents.md`, "Before.\n")
+  })
+
+const ignoredPlanted = (harness: Harness) =>
+  Effect.gen(function* () {
+    yield* ignoringPkg(harness)
+    yield* opened(harness)
+    const recorded = yield* implemented(
+      harness,
+      writing(["pkg/deep/.Claude/settings.json", "pkg/ok.ts"]),
+    )
+    expect(recorded.outcome).toEqual(
+      new ProtectedPathChanged({ paths: ["pkg/deep/.Claude/settings.json"] }),
+    )
+  })
+
+const ignoredChanged = (harness: Harness) =>
+  Effect.gen(function* () {
+    yield* ignoringPkg(harness)
+    yield* opened(harness)
+    const recorded = yield* implemented(harness, writing(["pkg/Agents.md"]))
+    expect(recorded.outcome).toEqual(
+      new ProtectedPathChanged({ paths: ["pkg/Agents.md"] }),
+    )
+  })
+
+const ignoredUnchanged = (harness: Harness) =>
+  Effect.gen(function* () {
+    yield* ignoringPkg(harness)
+    yield* opened(harness)
+    const recorded = yield* implemented(harness, writing(["pkg/ok.ts"]))
+    expect(recorded.outcome).toEqual(new Success())
+  })
+
 const reviewNotJudged = (harness: Harness) =>
   Effect.gen(function* () {
     yield* afterImplement(harness)
@@ -130,6 +173,16 @@ const unreadIsUnclassified = (harness: Harness) =>
     expect(yield* finishedOutcomes(harness)).toEqual([new Unclassified()])
   })
 
+const ignoredUnreadIsUnclassified = (harness: Harness) =>
+  Effect.gen(function* () {
+    yield* opened(harness)
+    harness.snapshotScript.ignoredFail = Option.some(
+      new ChangedPathsUnread({ reason: "fatal: index file corrupt" }),
+    )
+    const recorded = yield* implemented(harness, claudeSuccess)
+    expect(recorded.outcome).toEqual(new Unclassified())
+  })
+
 describe("the end-of-step protected-path check (D2)", () => {
   it.effect(
     "makes an implement that plants pkg/AGENTS.md unusable",
@@ -148,11 +201,31 @@ describe("the end-of-step protected-path check (D2)", () => {
     repositoryHarnessMillis,
   )
   it.effect(
+    "makes an implement that plants an ignored nested .claude unusable",
+    () => withHarness({ repository: true }, ignoredPlanted),
+    repositoryHarnessMillis,
+  )
+  it.effect(
+    "makes an implement that changes an ignored AGENTS.md unusable",
+    () => withHarness({ repository: true }, ignoredChanged),
+    repositoryHarnessMillis,
+  )
+  it.effect(
+    "leaves an implement Success when an ignored AGENTS.md is unchanged",
+    () => withHarness({ repository: true }, ignoredUnchanged),
+    repositoryHarnessMillis,
+  )
+  it.effect(
     "does not judge a review that edits the worktree",
     () => withHarness({ repository: true }, reviewNotJudged),
     repositoryHarnessMillis,
   )
   it.effect("makes an attempt whose paths cannot be read Unclassified", () =>
     withHarness({}, unreadIsUnclassified),
+  )
+  it.effect(
+    "makes an attempt whose ignored protected paths cannot be read " +
+      "Unclassified",
+    () => withHarness({}, ignoredUnreadIsUnclassified),
   )
 })

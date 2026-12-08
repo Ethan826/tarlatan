@@ -60,3 +60,16 @@ const sameNameAs =
   (component: string) =>
   (name: string): boolean =>
     sameIgnoringCase(component, name)
+
+/**
+ * An ignored untracked path with a protected component and what was there
+ * (Codex editing design, D2; review finding R1 of 2026-12-08): the
+ * snapshots leave ignored files out, so the end-of-step check compares
+ * these before and after an editing attempt. `digest` names the entry's
+ * kind and content: a regular file's SHA-256, a link's text, or the kind
+ * alone for anything else.
+ */
+export interface IgnoredEntry {
+  readonly path: string
+  readonly digest: string
+}

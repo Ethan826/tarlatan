@@ -21,6 +21,7 @@ import {
 import { Roles } from "../../src/domain/roles.ts"
 import {
   checkedEditingOutcome,
+  ignoredProtectedChanged,
   deletedPaths,
   needsProtectedCheck,
   protectedPathsChanged,
@@ -116,7 +117,7 @@ describe("checkedEditingOutcome", () => {
   const nested = [change("pkg/AGENTS.md")]
 
   it("makes a clean implement or correct unusable on a protected path", () => {
-    const implemented = checkedEditingOutcome(new Success(), nested)
+    const implemented = checkedEditingOutcome(new Success(), nested, [])
     expect(implemented).toEqual(
       new ProtectedPathChanged({ paths: ["pkg/AGENTS.md"] }),
     )
@@ -126,10 +127,26 @@ describe("checkedEditingOutcome", () => {
 
   it("keeps a clean outcome when no protected path changed", () => {
     expect(
-      checkedEditingOutcome(new Success(), [
-        change("src/old.txt", PathChangeStatuses.Deleted),
-      ]),
+      checkedEditingOutcome(
+        new Success(),
+        [change("src/old.txt", PathChangeStatuses.Deleted)],
+        [],
+      ),
     ).toEqual(new Success())
+  })
+
+  it("adds the ignored protected paths after the tracked ones, once", () => {
+    expect(
+      checkedEditingOutcome(new Success(), nested, [
+        "pkg/AGENTS.md",
+        "out/.claude/x",
+      ]),
+    ).toEqual(
+      new ProtectedPathChanged({ paths: ["pkg/AGENTS.md", "out/.claude/x"] }),
+    )
+    expect(checkedEditingOutcome(new Success(), [], ["out/CLAUDE.md"])).toEqual(
+      new ProtectedPathChanged({ paths: ["out/CLAUDE.md"] }),
+    )
   })
 
   it.each([
@@ -138,7 +155,39 @@ describe("checkedEditingOutcome", () => {
     new Unclassified(),
     new ChangesRequested(),
   ])("keeps the client's verdict first: %o", (outcome) => {
-    expect(checkedEditingOutcome(outcome, nested)).toEqual(outcome)
+    expect(checkedEditingOutcome(outcome, nested, ["x/AGENTS.md"])).toEqual(
+      outcome,
+    )
+  })
+})
+
+describe("ignoredProtectedChanged", () => {
+  const entry = (path: string, digest: string) => ({ path, digest })
+
+  it("names a protected path added, changed or removed, in order", () => {
+    expect(
+      ignoredProtectedChanged(
+        [
+          entry("a/AGENTS.md", "file 1"),
+          entry("b/.Claude/s", "file 2"),
+          entry("c/CLAUDE.md", "file 3"),
+        ],
+        [
+          entry("c/CLAUDE.md", "link 3"),
+          entry("a/AGENTS.md", "file 1"),
+          entry("d/.mcp.json", "file 4"),
+        ],
+      ),
+    ).toEqual(["b/.Claude/s", "c/CLAUDE.md", "d/.mcp.json"])
+  })
+
+  it("passes over unchanged entries and unprotected paths", () => {
+    expect(
+      ignoredProtectedChanged(
+        [entry("a/AGENTS.md", "file 1"), entry("a/AGENTS.md.bak", "file 1")],
+        [entry("a/AGENTS.md", "file 1"), entry("a/AGENTS.md.bak", "file 2")],
+      ),
+    ).toEqual([])
   })
 })
 

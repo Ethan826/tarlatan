@@ -28,6 +28,7 @@ import type {
   SessionContext,
   SessionSettings,
 } from "../../src/program/session-context.ts"
+import type { ChangedPathsUnread } from "../../src/program/session-errors.ts"
 import type { HandoffGit } from "../../src/program/session-git.ts"
 import type { GitOutput } from "../../src/runtime/git-runners.ts"
 import { fakeKeptTree } from "./session-harness-fakes.ts"
@@ -40,13 +41,16 @@ import { pins, project, repositoryRoot } from "./session-harness-constants.ts"
  * `refused` fails the snapshot's raw checks; `pathChanges` is the raw
  * `diff-tree` output the drift paths decode, empty output when none;
  * `pathChangesFail`, when some, is the failure the pinned runner itself
- * returns instead, as it does for output that is not UTF-8.
+ * returns instead, as it does for output that is not UTF-8;
+ * `ignoredFail`, when some, is the failure of the ignored protected paths'
+ * read, which otherwise finds none.
  */
 export interface SnapshotScript {
   tree: Option.Option<Revision>
   refused: boolean
   pathChanges: Option.Option<GitOutput>
   pathChangesFail: Option.Option<GitCommandFailed>
+  ignoredFail: Option.Option<ChangedPathsUnread>
 }
 
 /** A fresh script: the fake tree, passing, no differing path. */
@@ -55,6 +59,7 @@ export const freshSnapshotScript = (): SnapshotScript => ({
   refused: false,
   pathChanges: Option.none(),
   pathChangesFail: Option.none(),
+  ignoredFail: Option.none(),
 })
 
 /** Empty, successful `diff-tree` output. */
@@ -63,8 +68,8 @@ const noPaths: GitOutput = { exitCode: 0, stdout: "", stderr: "" }
 /**
  * The made-up worktree's handoff git over `real`: the attribute checks
  * pass, the snapshot answers by `script` and records its base in `calls`,
- * the drift paths answer by `script`; HEAD and the changed paths are
- * `real`'s.
+ * the drift paths and the ignored protected paths answer by `script`;
+ * HEAD and the changed paths are `real`'s.
  */
 export const madeUpHandoffGit =
   (
@@ -75,6 +80,13 @@ export const madeUpHandoffGit =
   (identity): HandoffGit => ({
     ...real(identity),
     checkAttributes: () => Effect.void,
+    ignoredProtected: () =>
+      Effect.suspend(() =>
+        Option.match(script.ignoredFail, {
+          onNone: () => Effect.succeed([]),
+          onSome: Effect.fail,
+        }),
+      ),
     snapshot: (base) =>
       Effect.suspend(() => {
         calls.push(base)

@@ -5,11 +5,13 @@ import { Effect } from "effect"
 import { BriefRecorded, Intended } from "../domain/events.ts"
 import { type ProjectEvent } from "../domain/project-event.ts"
 import type { OpId } from "../domain/ids.ts"
+import type { Role } from "../domain/roles.ts"
 import { KeptAtStart } from "../domain/kept-points.ts"
 import type { OpenSession, SessionFold } from "../domain/session-state.ts"
 import type { SnapshotCheck } from "../features/command-checks.ts"
 import { cancelLostRace } from "./admission.ts"
 import { launcherRecord } from "./launcher-record.ts"
+import { ignoredAtStart } from "./attempt-end.ts"
 import type { Grant } from "./attempt-admission.ts"
 import { attemptFiles } from "./attempt-files.ts"
 import type { LaunchState } from "./attempt-run.ts"
@@ -53,7 +55,7 @@ export const recordIntent = <E>(
 ) =>
   Effect.gen(function* () {
     const intent = intentOf(plan, input.session, input.prepared, input.grant)
-    const published = yield* briefAndStart(context, input)
+    const published = yield* briefAndStart(context, plan.role, input)
     const launcher = yield* launcherRecord(context.capabilities, intent.opId)
     const around = input.prepared.intentEvents(intent.opId)
     const position = yield* appendIntent(context, input.grant, [
@@ -71,7 +73,7 @@ export const recordIntent = <E>(
       session: input.session,
       intent,
       brief: published.text,
-      startTree: input.snapshot.tree,
+      ...published.start,
       position,
       launchEnvironment: input.launchEnvironment,
     } satisfies LaunchState
@@ -165,8 +167,15 @@ const appendIntent = (
       ),
   )
 
-/** Publishes the brief, then keeps the start tree, both before batch I. */
-const briefAndStart = <E>(context: SessionContext, input: IntentInput<E>) =>
+/**
+ * Publishes the brief, then keeps the start tree and, for an attempt of an
+ * editing `role`, reads the ignored protected paths, all before batch I.
+ */
+const briefAndStart = <E>(
+  context: SessionContext,
+  role: Role,
+  input: IntentInput<E>,
+) =>
   Effect.gen(function* () {
     const { recorded, text } = yield* publishedBrief(
       context,
@@ -180,5 +189,7 @@ const briefAndStart = <E>(context: SessionContext, input: IntentInput<E>) =>
       input.grant.opId,
       input.snapshot,
     )
-    return { recorded, text, startKept }
+    const ignored = yield* ignoredAtStart(context, role, input.session)
+    const start = { startTree: input.snapshot.tree, ignoredAtStart: ignored }
+    return { recorded, text, startKept, start }
   })

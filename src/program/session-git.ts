@@ -8,6 +8,7 @@ import {
   AttributeSourcesUnread,
 } from "../domain/attributes.ts"
 import type { WorktreeCreated } from "../domain/events.ts"
+import type { IgnoredEntry } from "../domain/protected-names.ts"
 import { Revision } from "../domain/ids.ts"
 import type {
   SnapshotIndexFailed,
@@ -22,6 +23,7 @@ import type {
   PathUnreadable,
 } from "../domain/worktree-errors.ts"
 import type { GitOutput } from "../runtime/git-runners.ts"
+import type { ChangedPathsUnread } from "./session-errors.ts"
 
 /**
  * The startup worktree check (plans B11a to B11d) judged the recorded
@@ -118,7 +120,7 @@ export type AttributeCheckFailure =
  * nothing is staged before them. It also reads the paths two trees differ
  * in ({@link PathChangesGit}).
  */
-export interface HandoffGit extends PathChangesGit, TreeListingGit {
+export interface HandoffGit extends PathChangesGit, TreeListingGit, IgnoredGit {
   /**
    * The worktree's HEAD, by `git rev-parse HEAD` alone: no identity or
    * attribute check (owner ruling of 2026-11-23, for `close --finished`).
@@ -173,4 +175,24 @@ export interface PathChangesGit {
     from: Revision,
     to: Revision,
   ) => Effect.Effect<GitOutput, GitCommandFailed>
+}
+
+/**
+ * The read of the ignored untracked paths with a protected component, which
+ * no snapshot holds (Codex editing design, D2; review finding R1 of
+ * 2026-12-08).
+ */
+export interface IgnoredGit {
+  /**
+   * Every such path in the worktree, with what is there, from `git
+   * ls-files -z --others --ignored --exclude-standard` over the protected
+   * names through the pinned text runner, each entry read with `lstat`
+   * (ignored-protected.ts). Fails with `ChangedPathsUnread` when the run
+   * fails, exits non-zero or prints what does not decode, or an entry
+   * cannot be read.
+   */
+  readonly ignoredProtected: () => Effect.Effect<
+    ReadonlyArray<IgnoredEntry>,
+    ChangedPathsUnread
+  >
 }

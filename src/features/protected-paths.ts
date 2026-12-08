@@ -12,7 +12,7 @@ import { PathsDeleted } from "../domain/editing-events.ts"
 import type { OpId } from "../domain/ids.ts"
 import type { ProjectEvent } from "../domain/project-event.ts"
 import type { SessionId } from "../domain/session.ts"
-import { Array as Arr, Option, Schema } from "effect"
+import { Array as Arr, Equal, Option, Schema } from "effect"
 import { type PathChange, PathChangeStatuses } from "../domain/change-events.ts"
 import {
   ProtectedPathChanged,
@@ -20,7 +20,10 @@ import {
   Success,
   Unclassified,
 } from "../domain/outcomes.ts"
-import { hasProtectedComponent } from "../domain/protected-names.ts"
+import {
+  hasProtectedComponent,
+  type IgnoredEntry,
+} from "../domain/protected-names.ts"
 import { type Role, Roles } from "../domain/roles.ts"
 
 /**
@@ -66,26 +69,65 @@ export const needsProtectedCheck = (
 /**
  * An editing attempt's outcome after the check: a clean `Success` whose
  * attempt changed a protected path becomes {@link ProtectedPathChanged}
- * with those paths, which is unusable (D2). The client's own verdict comes
- * first, so any other outcome stays as it is, and a clean attempt that
- * changed no protected path stays `Success`.
+ * with those paths, which is unusable (D2): the changed paths of `changes`
+ * with a protected component, then each of `ignored` not among them, the
+ * ignored protected paths it changed ({@link ignoredProtectedChanged}).
+ * The client's own verdict comes first, so any other outcome stays as it
+ * is, and a clean attempt that changed no protected path stays `Success`.
  */
 export const checkedEditingOutcome = (
   outcome: StepOutcome,
   changes: ReadonlyArray<PathChange>,
+  ignored: ReadonlyArray<string>,
 ): StepOutcome =>
   Schema.is(Success)(outcome)
-    ? Option.getOrElse(protectedOutcome(changes), () => outcome)
+    ? Option.getOrElse(
+        protectedOutcome(Arr.union(protectedPathsChanged(changes), ignored)),
+        () => outcome,
+      )
     : outcome
 
-/** The protected outcome for `changes`; none when no protected path changed. */
+/** The protected outcome for `paths`; none when there is no path. */
 const protectedOutcome = (
-  changes: ReadonlyArray<PathChange>,
+  paths: ReadonlyArray<string>,
 ): Option.Option<StepOutcome> =>
-  Arr.match(protectedPathsChanged(changes), {
+  Arr.match(paths, {
     onEmpty: () => Option.none(),
-    onNonEmpty: (paths) => Option.some(new ProtectedPathChanged({ paths })),
+    onNonEmpty: (changed) =>
+      Option.some(new ProtectedPathChanged({ paths: changed })),
   })
+
+/**
+ * The ignored untracked paths with a protected component that an attempt
+ * changed (review finding R1 of 2026-12-08), from the listings taken
+ * before (`before`) and after it (`after`): each path, in the order of
+ * `before` then the paths only `after` lists, whose digest differs or that
+ * only one listing holds. A path without a protected component is never
+ * one, whatever the listings hold.
+ */
+export const ignoredProtectedChanged = (
+  before: ReadonlyArray<IgnoredEntry>,
+  after: ReadonlyArray<IgnoredEntry>,
+): ReadonlyArray<string> =>
+  Arr.filter(
+    Arr.union(Arr.map(before, entryPathOf), Arr.map(after, entryPathOf)),
+    (path) =>
+      hasProtectedComponent(path) &&
+      !Equal.equals(digestAt(before, path), digestAt(after, path)),
+  )
+
+/** The digest a listing holds for `path`; none when it does not list it. */
+const digestAt = (
+  entries: ReadonlyArray<IgnoredEntry>,
+  path: string,
+): Option.Option<string> =>
+  Option.map(
+    Arr.findFirst(entries, (entry) => entry.path === path),
+    (entry) => entry.digest,
+  )
+
+/** An ignored entry's path. */
+const entryPathOf = (entry: IgnoredEntry): string => entry.path
 
 /** A change's path. */
 const pathOf = (change: PathChange): string => change.path

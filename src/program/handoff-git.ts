@@ -3,7 +3,8 @@
 // HEAD read of `close --finished` (owner ruling of 2026-11-23), the
 // attribute-source check again, the snapshot and the review's changed
 // paths, each in the supervisor worktree with git pinned to the session's
-// recorded identity (plan B11d). The snapshot also points
+// recorded identity (plan B11d), and the ignored protected paths no
+// snapshot holds (review finding R1 of 2026-12-08). The snapshot also points
 // `GIT_INDEX_FILE` at a fresh temporary index in the state directory.
 import { Effect, Result } from "effect"
 import type { AttributeAllowance } from "../domain/attribute-allowance.ts"
@@ -17,6 +18,7 @@ import { restoreArgs } from "../runtime/kept-ref-args.ts"
 import { snapshotArgs } from "../runtime/snapshot.ts"
 import { readOwnerHeadWith, revParseArgs } from "../runtime/worktree.ts"
 import { checkAttributeSourcesWith } from "./attribute-sources.ts"
+import { ignoredProtectedWith } from "./ignored-protected.ts"
 import type { HandoffGit } from "./session-git.ts"
 import { snapshotProgramWith } from "./snapshot.ts"
 
@@ -49,6 +51,7 @@ export const handoffGitWith =
         pinned(identity.path, snapshotArgs.changedPaths(base, tree)),
       pathChanges: (from: Revision, to: Revision) =>
         pinned(identity.path, snapshotArgs.pathChanges(from, to)),
+      ignoredProtected: () => ignoredProtectedWith(pinned, identity.path),
     }
   }
 

@@ -79,7 +79,7 @@ classDiagram
 
 ## Outcomes
 
-A step ends in a `StepOutcome`. A commit ends in a `CommitOutcome`. A tranche ends in a `TrancheEnd`. Each member is a tagged class, and each union is a schema. `ProtectedPathChanged` (Codex editing, D2) is the outcome of an implement or correct whose client ran cleanly but whose changed paths hold a protected name at any depth; it lists those paths and is unusable, as `RateLimited` is. [`protected-names.ts`](protected-names.ts) holds `protectedNames`, the eight names no editing agent may write, moved from Format's `claude-settings-rules.ts` so that Claude's settings, Codex's profile and the end-of-step check share one list, with `hasProtectedComponent` (any component equals a protected name, ignoring letter case) and `endsInProtectedName`.
+A step ends in a `StepOutcome`. A commit ends in a `CommitOutcome`. A tranche ends in a `TrancheEnd`. Each member is a tagged class, and each union is a schema. `ProtectedPathChanged` (Codex editing, D2) is the outcome of an implement or correct whose client ran cleanly but whose changed paths hold a protected name at any depth; it lists those paths and is unusable, as `RateLimited` is. [`protected-names.ts`](protected-names.ts) holds `protectedNames`, the eight names no editing agent may write, moved from Format's `claude-settings-rules.ts` so that Claude's settings, Codex's profile and the end-of-step check share one list, with `hasProtectedComponent` (any component equals a protected name, ignoring letter case) and `endsInProtectedName`. `IgnoredEntry` is an ignored untracked path with a protected component and a digest of what is there, which the end-of-step check compares before and after an editing attempt (review finding R1 of 2026-12-08).
 
 ```mermaid
 classDiagram
