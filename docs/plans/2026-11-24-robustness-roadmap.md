@@ -790,8 +790,9 @@ to be committed with the slice): a parser pass found 721 conditionals in
 exists and is not contrived, with our own small combinators where that
 helps:
 - generator guards (`if (bad) return yield* new E()`) are banned in
-  favour of `yield* Result.liftPredicate(value, ok, () => new E())` or
-  `Effect.filterOrFail`; `effect-v4`'s guidance changes upstream to match;
+  favour of `yield* Effect.fromResult(Result.liftPredicate(value, ok, () =>
+  new E()))` or `Effect.filterOrFail` (a `Result` is not yieldable in
+  `Effect.gen` in 4.1.4: it does not compile); `effect-v4`'s guidance changes upstream to match;
 - zero-or-one lists (`cond ? [x] : []`) become `Arr.filter` with a
   refinement, `Arr.liftPredicate` (data-last only in 4.1.4), or a Domain
   helper `when(cond, x)` for a bare boolean;
