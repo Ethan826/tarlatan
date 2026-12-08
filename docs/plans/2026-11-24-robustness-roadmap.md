@@ -751,6 +751,45 @@ stop); and a reviewer that stops gets a way to say so that tarlatan
 does not read as a pass, such as a status line beside the findings
 block that classifies the review as unusable.
 
+## `next` and the commands share one phase order (owner, 2026-12-08)
+
+Before the v0.3.0 release. Owner ruling R9 of dogfood-27 (superseding
+dogfood-14's ruling 2): `next` reports what the command reports, phases
+included. Dogfood-27 made `next` follow the log phase, but three gate
+reviews in a row then found another place where a command stops at an
+earlier check than `next` copies: gate 3's F2 (Codex editor refusals
+after the log phase, fixed), and gate 4's F1 (`close --finished` stops at
+`WrongState` before reading HEAD; `next` adds `HeadMoved`) and F2 (a
+Codex `implement` stops at `CodexPinUnverified` before the login; `next`
+adds `CodexLoginMissing`), overruled by the owner and carried here. In
+each case both refuse; `next` only lists more reasons. The fix is
+structural: one phase table per command that both the command's
+admission and `next` read, so they cannot drift. Start the slice with a
+Codex review whose task is an exhaustive inventory of every place `next`
+and a command disagree on phase order (the owner, 2026-12-08: treat
+findings as the input to the design, not as a gate to get past), then
+design from that list.
+
+## Carried from dogfood-27 (owner, 2026-12-08)
+
+- Second gate (mxeyxbs6-gide3w), overruled as test-strength gaps (R7,
+  R8): F3, the release tests build their format-4 and format-5 logs with
+  the current writer, not fixtures captured from the historical
+  writers; F4, the output read-error case relies on mode 000, which a
+  root runner can read (inject `PathUnreadable` instead).
+- First gate's F1 fixed only for check outputs: the findings copy
+  (`findings-file.ts`) and change patches still read state files with
+  the blocking `readIfPresent`; move them to `readRegularFile`.
+- `stateWithRereadChecks` is now unused outside its own file and test,
+  since status adopts through `judgedLogRead` and the fresh read in
+  `status-log-reads.ts`.
+- The switch from `check.sh` to `tl check` (dogfood-27 ruling 11, Steps 5
+  and 6) is not done: the `checks` block and its dry run need the
+  owner's OK to edit `~/.config/tarlatan/tarlatan.json`.
+- The local `bun` is 1.3.6, which crashes Vitest workers with EXC_GUARD
+  (the defect behind the 1.4.5 pin); the coordinator ran the check with a
+  checksum-verified 1.4.5. Upgrading the global `bun` restores `check.sh`.
+
 ## A step's progress at a glance (owner, 2026-12-07)
 
 Built in dogfood-26 (the progress checklist in the implement and

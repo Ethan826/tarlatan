@@ -3928,3 +3928,49 @@ command ran; and the other contracts as drafted (`CheckRequired { tree
 }`, close's `check` key, the output-file refusals by precedent, `check`
 between implement and review in `next`, the switch block subject to the
 dry run).
+
+## Dogfood-27, the run (slice G: the check gates, with dogfood-26's carried findings)
+
+Session `mxesfkao-xtl13r`, opened from 29342ca with the default schedule.
+The first `implement` was refused `PinMismatch`: Claude Code's updater had
+deleted the pinned 2.1.331. With the owner's choice it was restored from
+Anthropic's release site, its SHA-256 checked against that version's
+manifest, into `~/.config/tarlatan/claude-versions/` where the updater
+cannot reach it. Implement (Claude, $42.31) built the slice and left C4,
+which the coordinator ruled be an in-process Program test (R2). The
+coordinator's base run showed every new-behavior file failing on the base;
+the mutation runs caught 22 of 25 mutants, and the three survivors became
+owed tests (R3).
+
+Reviews and corrections: review 1 (Codex) asked for ten changes (F1, the
+gate skipped when the state rule refused, and nine tests), corrected with
+six doc-sweep fixes; review 2 one minor test gap; review 3 passed. Gate 1
+(Codex) found a blocking read of check outputs (F1, major; a FIFO hangs
+review under the lock) and three minors; the owner granted a round. Gate 2
+found five minors: F3 and F4 were overruled as test-strength gaps under
+the standing rule, and the correction of F1 there (`next` follows the
+command's log phase) broke an existing test that encoded dogfood-14's
+ruling 2. The owner ruled R9, that `next` reports what the command
+reports, phases included, superseding it. Gate 3 found that production
+status served the liveness reread from cached events (C2 worked only in
+the harness) and that `next` added Codex editor refusals after the log
+phase; the owner granted a round. Correction 6's F2 test ran on a harness
+that ignores the scripted restore; with the owner's OK the coordinator
+rewrote it as a logged change, its mutation caught. Gate 4 found two more
+phase-order gaps in `next` (reasons only; both verdicts refuse). The owner
+chose to overrule them and carry the structural fix, one phase table
+shared by `next` and the commands, to a slice before the release, starting
+from a Codex inventory of every such gap. The owner noted that preferring
+not to run another gate for fear of new findings is the wrong reason;
+the right one is that the findings were instances of one structural
+defect, and the loop's stopping rule should be "every finding understood
+and classified by cause", not "the gate came back empty".
+
+The local `bun` 1.3.6 crashed Vitest workers with EXC_GUARD in
+`cli-check.test.ts` (the defect behind the 1.4.5 pin); the coordinator
+ran every later check with a checksum-verified 1.4.5. The first task
+review had been refused `CodexHomeRefused`: an earlier coordinator-run
+`codex exec` had planted Codex's system skills in tarlatan's Codex home.
+Closed finished; the work came to `assisted` as a patch from the worktree,
+identical file by file. Cost: Claude about $68 (implement $42.31,
+corrections $22.47, reviews $3.30); Codex one task review, five reviews.
