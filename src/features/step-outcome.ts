@@ -100,7 +100,10 @@ export type DecodedFindings = Result.Result<
 /**
  * What Program decoded from one attempt: the client's events and, for a
  * reviewer, `decodeFindingsBlock` of its final message (absent when there
- * was no final message to read). Other roles' findings are not read.
+ * was no final message to read), or `MalformedFindings` whatever its block
+ * holds when the message holds the `Review incomplete:` marker outside a
+ * fence or a quote (dogfood-26 ruling 11), so the review is
+ * `Unclassified`. Other roles' findings are not read.
  */
 export interface DecodedAttempt {
   readonly client: ClaudeDecoded | CodexDecoded

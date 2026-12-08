@@ -5,13 +5,15 @@
 // give the model's restored tree for every back-up target, and what a run
 // covers. A choice picks a step the model's state allows: a launch, which
 // may leave its start or its end unkept, a change, a back-up to a target
-// (held one time in four), or the rerun of a held back-up, which alone may
+// (held one time in four, on a flag chosen apart from the target, and then,
+// after building one when there is none, to the target whose recorded tree
+// differs from a fresh lookup; corrections F14 and R4(2),
+// back-up-start-witness.ts), or the rerun of a held back-up, which alone may
 // follow one. The model's rerun appends the result itself; Program's rerun
 // of a held request is tested over a real repository in
 // back-up-attempt-start.test.ts.
 import { expect } from "@effect/vitest"
 import { Arbitrary, Array as Arr, Option, Schema } from "effect"
-import { Roles, type Role } from "../../src/domain/roles.ts"
 import {
   backUpKept,
   keptSnapshotsIn,
@@ -22,8 +24,12 @@ import { lineOf } from "../../src/features/session-line.ts"
 import { openSessionOf } from "../../src/features/session-phases.ts"
 import { foldSession } from "../../src/features/session.ts"
 import { keptTargetOf } from "../../src/program/back-up.ts"
+import type { Revision } from "../../src/domain/ids.ts"
+import type { BackUpTarget } from "../../src/domain/session-commands.ts"
 import {
   atPosition,
+  isLastParent,
+  ownTree,
   restoredBy,
   runStart,
   runTargets,
@@ -42,6 +48,11 @@ import {
   StartCoverage,
   unkeptCovers,
 } from "./back-up-start-coverage.ts"
+import {
+  differingTarget,
+  launchesOf,
+  witnessed,
+} from "./back-up-start-witness.ts"
 
 /** The property's fixed run. */
 export const startRuns = 300
@@ -65,18 +76,6 @@ export const startChoices = Arbitrary.array(
   { minLength: 1, maxLength: stepsPerRun },
 )
 
-/** The launches the model's state allows at its position. */
-const launchesOf = (model: RunModel): ReadonlyArray<Role> =>
-  Option.match(atPosition(model), {
-    onNone: () => [Roles.Implementer],
-    onSome: (attempt) =>
-      !attempt.usable
-        ? []
-        : attempt.role === Roles.Reviewer
-          ? [Roles.Corrector, Roles.Reviewer]
-          : [Roles.Reviewer],
-  })
-
 /**
  * What a launch picked by `rest` keeps: its start dropped one time in
  * five and an editing attempt's end one time in seven, each independent
@@ -95,23 +94,67 @@ interface Stepped {
   readonly model: RunModel
 }
 
-/** A back-up to the target `choice` picks, when its tree was kept. */
-const backUpStep = (model: RunModel, choice: number): Stepped => {
+/**
+ * The stride that sets the held flag apart from the target (correction
+ * F14): the target is `choice` modulo the number of targets, the flag is
+ * read from `choice` divided by this prime, so neither decides the other.
+ */
+const heldStride = 97
+
+/**
+ * A back-up to the target `choice` picks, when its tree was kept; held one
+ * time in four, on a flag chosen apart from the target (correction F14). A
+ * held back-up first builds the witness when the model has none (a change
+ * and a launch from the position; `witnessed`, correction R4(2)), then goes
+ * to the target whose recorded tree differs from a fresh lookup (the last
+ * attempt's parent, its own tree kept and unlike the attempt's start)
+ * whenever there is one, so the callers' check meets that request;
+ * otherwise to the target `choice` picks.
+ */
+const backUpStep = (start: RunModel, choice: number): Stepped => {
+  const held = Math.floor(choice / heldStride) % 4 === 0
+  const model = held ? witnessed(start) : start
   const targets = runTargets(model)
-  const target = Arr.get(targets, choice % Arr.length(targets))
+  const picked = Arr.get(targets, choice % Arr.length(targets))
+  const target = held
+    ? Option.orElse(differingTarget(model), () => picked)
+    : picked
   return Option.match(
-    Option.flatMap(target, (picked) =>
-      Option.map(restoredBy(model, picked), (tree) => ({ picked, tree })),
+    Option.flatMap(target, (chosen) =>
+      Option.map(restoredBy(model, chosen), (tree) => ({ chosen, tree })),
     ),
     {
       onNone: () => ({ covers: [], model }),
-      onSome: ({ picked, tree }) => ({
-        covers: backUpCovers(model, picked),
-        model: backedUpTo(model, picked, tree, choice % 4 === 0),
+      onSome: ({ chosen, tree }) => ({
+        covers: backUpCovers(model, chosen),
+        model: backedUpTo(
+          model,
+          chosen,
+          requestedTree(model, chosen, tree, held),
+          held,
+        ),
       }),
     },
   )
 }
+
+/**
+ * The tree a back-up's request records (dogfood-26 ruling 9): the tree a
+ * fresh lookup gives, except that a held request to the last attempt's
+ * parent records the parent's own tree, kept and unlike the attempt's
+ * start, as a build from before dogfood-25 recorded it. A rerun restores
+ * the recorded tree, so a held request's tree then differs from a fresh
+ * lookup, which the callers' check must see.
+ */
+const requestedTree = (
+  model: RunModel,
+  target: BackUpTarget,
+  fresh: Revision,
+  held: boolean,
+): Revision =>
+  held && isLastParent(model, target)
+    ? Option.getOrElse(ownTree(model, target), () => fresh)
+    : fresh
 
 /** The step `choice` picks in `model`. */
 export const stepOf = (model: RunModel, choice: number): Stepped => {

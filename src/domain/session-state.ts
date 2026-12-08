@@ -29,6 +29,7 @@ import { ClientPolicy } from "./client-policy.ts"
 import { NextReview } from "./next-review.ts"
 import { PolicySourceMap } from "./policy-sources.ts"
 import { ChangeTrees, PostReviewChange } from "./change-events.ts"
+import { SessionChecks } from "./check-status.ts"
 import { ArmedWaivers } from "./session-line.ts"
 
 /**
@@ -129,8 +130,10 @@ export type ReviewedPoint = typeof ReviewedPoint.Type
  * since the open when there is no such review (dogfood-25 owner rulings 1
  * and 7); `postReviewTrees` are the same changes' trees, in the same
  * order, from which the rules compute the accepted set (coordinator
- * ruling R1). All are plain arrays and structs, since `status` prints the
- * state encoded.
+ * ruling R1). `checks` is the session's checks as `status` shows them
+ * (dogfood-26 ruling 8): the fold leaves it out, since whether a check is
+ * still running needs a process listing, and `status` adds it. All are
+ * plain arrays and structs, since `status` prints the state encoded.
  */
 export const OpenSession = Schema.Struct({
   opened: SessionOpened,
@@ -152,6 +155,7 @@ export const OpenSession = Schema.Struct({
   nextReview: NextReview,
   postReviewChanges: Schema.Array(PostReviewChange),
   postReviewTrees: Schema.Array(ChangeTrees),
+  checks: Schema.optionalKey(SessionChecks),
 })
 /** An open session's facts; see {@link OpenSession}. */
 export type OpenSession = typeof OpenSession.Type

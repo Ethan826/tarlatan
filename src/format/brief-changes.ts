@@ -4,8 +4,8 @@
 // "Changes logged since the review". Each change in log order shows who
 // logged it, the note, its paths with their status, and its patch, inline
 // or as a pointer, as brief-patch.ts shows it. The correction brief also
-// says, per change, whether the tree it corrects holds it, and
-// asks the corrector to keep those (finding F3 of review mxdipt2p-ex8mkr).
+// says, per change, whether the tree it corrects holds it, and asks the
+// corrector to keep those (finding F3 of review mxdipt2p-ex8mkr).
 // The review brief says whether the tree under review holds it, else
 // whether the agent's last step started from a tree that does (finding F1
 // of review mxdjoba3-z7tiuj). Of a change no tree holds, each says only
@@ -25,15 +25,12 @@ export interface LoggedChange {
   readonly patch: Uint8Array
 }
 
-/**
- * The changes a brief shows, in log order, with the strict decoder their
- * patches are read with, and those whose patches the brief's byte budget
- * shows as pointers (`pointers`, brief-budget.ts; none when absent).
- */
+/** A brief's changes in log order, decoder, `pointers` and `slots`. */
 export interface LoggedChanges {
   readonly changes: ReadonlyArray<LoggedChange>
   readonly utf8: StrictUtf8
   readonly pointers?: ReadonlyArray<OpId>
+  readonly slots?: ReadonlyArray<OpId>
 }
 
 /**
@@ -226,6 +223,7 @@ const changeText =
           logged.patch,
           given.utf8,
           given.pointers,
+          given.slots,
         ),
       ],
       paragraphBreak,

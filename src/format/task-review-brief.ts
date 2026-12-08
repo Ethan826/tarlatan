@@ -7,18 +7,20 @@
 // review mx8eleha-9lq3ss, F2), the task's text from the copy tarlatan
 // published, exactly as decoded (dogfood-18a ruling 4), the include copies'
 // paths, labeled as the drafter's material, the task path's rulings in
-// force (dogfood-18 owner ruling 3), the stop rule for a denied effect, the
-// design's five questions, and the findings block format the review brief
-// ends with. The stop rule is the review
-// brief's, from denials.ts. It does no I/O and writes nothing that was not
-// passed in, apart from its own fixed wording.
+// force (dogfood-18 owner ruling 3), the reviewer's denial rule (a denied
+// read is routing, a denied effect a stop, and a stopped review writes the
+// `Review incomplete:` marker; dogfood-26 ruling 11), the design's five
+// questions, and the findings block format the review brief ends with. The
+// denial rule is the review brief's, `reviewerDenialRule` from denials.ts.
+// It does no I/O and writes nothing that was not passed in, apart from its
+// own fixed wording.
 import { Array, Formatter, Match, String } from "effect"
 import type { Revision } from "../domain/ids.ts"
 import type { ReviewedWorktree } from "../domain/task-review-events.ts"
 import type { TaskRulingAdded } from "../domain/task-ruling-events.ts"
 import { findingsBlockFormat } from "./brief-instructions.ts"
 import { freshSession } from "./brief.ts"
-import { stopRule } from "./denials.ts"
+import { reviewerDenialRule } from "./denials.ts"
 
 /** What a task review's brief is built from; see {@link taskReviewBrief}. */
 export interface TaskReviewBriefInput {
@@ -141,7 +143,7 @@ export const taskReviewBrief = (input: TaskReviewBriefInput): string =>
       section("Task", taskText(input.task)),
       section("Include files", includesText(input.includeCopies)),
       section(rulingsHeading, rulingsText(input.rulings)),
-      section("If something is denied", stopRule),
+      section("If something is denied", reviewerDenialRule),
       section("Questions", questions),
       section("Your reply", `${replyLead} ${findingsBlockFormat}`),
     ],

@@ -54,8 +54,9 @@ export const v021EditingArgv = (
 
 /**
  * v0.2.1's implementer brief for the task `Add a greeting.` with no ruling
- * and no check command, followed by the "Searching" section dogfood-25 adds
- * (its ruling 10) and the "Denials" section dogfood-18 adds to every
+ * and no check command, with the "Progress" section dogfood-26 puts before
+ * the task (its ruling 10), followed by the "Searching" section dogfood-25
+ * adds (its ruling 10) and the "Denials" section dogfood-18 adds to every
  * implement brief (its ruling 6); the settings, argv and
  * environment stay v0.2.1's.
  */
@@ -63,6 +64,14 @@ export const v021ImplementBrief =
   "You are the implementer for one task in this repository.\n" +
   `You work in a fresh session: you have no transcript of any earlier
 session, and everything you need is in this brief.
+
+## Progress
+
+Post a checklist as your first message: one line per item of the
+task's Steps and of its Tests table, in their order, each in the form
+\`- [ ] <n>. <item>\`, numbered from 1. At each milestone, post the
+whole checklist again with every finished item ticked, as
+\`- [x] <n>. <item>\`, so the owner can follow your progress.
 
 ## Task
 

@@ -17,6 +17,7 @@ import type {
   CorrectionChanges,
   LoggedChanges,
 } from "../format/brief-changes.ts"
+import type { StateFileFailed } from "../runtime/state-file-failure.ts"
 import { loggedChangesShown } from "./change-patches.ts"
 import { ownerFindings } from "./findings-file.ts"
 import { awaitedHandoff, lastEdit } from "./handoff-facts.ts"
@@ -33,7 +34,12 @@ export interface CorrectionInputs {
   readonly tree: Revision
   readonly review: AwaitingHandoff
   readonly reviewedTree: Revision
-  readonly findings: { readonly text: string; readonly sha256: Sha256 }
+  readonly findings: {
+    readonly text: string
+    readonly sha256: Sha256
+    /** The copy's publication, run once the brief is known to fit. */
+    readonly publish: Effect.Effect<Sha256, StateFileFailed>
+  }
   readonly edit: SessionAttempt
   readonly logged: CorrectionChanges
 }

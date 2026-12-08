@@ -63,6 +63,13 @@ import {
   GateWaived,
   PolicyRecorded,
 } from "../../src/domain/events.ts"
+import {
+  CheckCommandRecorded,
+  CheckCommandStarted,
+  CheckEnded,
+  CheckIntended,
+  CheckWaived,
+} from "../../src/domain/check-events.ts"
 import { ProjectEvent } from "../../src/domain/project-event.ts"
 import { Schema, Array as Arr } from "effect"
 import {
@@ -132,6 +139,11 @@ const neutralKinds = [
   ReviewScoped,
   GateWaived,
   PolicyRecorded,
+  CheckIntended,
+  CheckCommandStarted,
+  CheckCommandRecorded,
+  CheckEnded,
+  CheckWaived,
 ] as const
 
 const releaseKinds = [

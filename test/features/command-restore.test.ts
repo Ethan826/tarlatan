@@ -56,6 +56,8 @@ import {
   TaskReview,
   AddTaskRuling,
   LogChange,
+  RunCheck,
+  WaiveCheck,
 } from "../../src/domain/session-commands.ts"
 import { opId } from "./session-fixtures.ts"
 import { openSessionOf } from "../../src/features/session-phases.ts"
@@ -91,6 +93,9 @@ const commands: ReadonlyArray<SessionCommand> = [
   new TaskReview(),
   new AddTaskRuling(),
   new LogChange(),
+  new RunCheck({ again: false }),
+  new RunCheck({ again: true }),
+  new WaiveCheck(),
 ]
 
 /** The `RestoreHeld` reasons among those `command` is refused for in `log`. */

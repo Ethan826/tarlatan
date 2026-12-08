@@ -41,10 +41,17 @@ export interface GroupStart {
 }
 
 /**
- * A started holder: its pid when it has one, and whether Node has reported its
- * exit.
+ * A started holder: its pid when it has one, whether Node has reported its
+ * exit, and the send of the run's request over its channel, which starts
+ * the command (false when it was not sent at once, or there is no
+ * channel).
  */
 export interface StartedHolder {
   readonly pid: Option.Option<number>
   readonly exited: MutableRef.MutableRef<boolean>
+  /**
+   * Sends the run's request over the channel, which starts the command;
+   * called only after the start is recorded (dogfood-26 ruling 5).
+   */
+  readonly send: (request: string) => boolean
 }

@@ -1,6 +1,7 @@
 // The owner's findings file for `correct`: its published copy, named by
 // its own hash, and the text and digest the correction records.
 import { Effect } from "effect"
+import { Sha256 } from "../domain/session.ts"
 import type { OpenSession } from "../domain/session-state.ts"
 import { sha256Of } from "../runtime/state-file-publish.ts"
 import { strictText } from "./client-output.ts"
@@ -31,11 +32,13 @@ export const findingsCopyPath = (
 ) => `${stateDir}/${sessionId}.${reviewOpId}.${sha256}.findings.md`
 
 /**
- * The owner's findings file, read and published in the state directory
- * at {@link findingsCopyPath}: its text and its SHA-256. A missing file or
- * bytes that are not UTF-8 are `FindingsFileUnreadable`, a refusal; a read
- * that fails for any other reason keeps its own `StateFileFailed`, a
- * failure (review item R01).
+ * The owner's findings file, read and decoded: its text, its SHA-256, and
+ * the publication of its copy at {@link findingsCopyPath}, which the
+ * caller runs once the brief is known to fit, so a refused correction
+ * publishes nothing (dogfood-26 ruling 9). A missing file or bytes that
+ * are not UTF-8 are `FindingsFileUnreadable`, a refusal; a read that fails
+ * for any other reason keeps its own `StateFileFailed`, a failure (review
+ * item R01).
  */
 export const ownerFindings = (
   context: SessionContext,
@@ -50,16 +53,16 @@ export const ownerFindings = (
       read,
       () => new FindingsFileUnreadable({ path, reason: findingsMissing }),
     )
+    const sha256 = Sha256.make(sha256Of(bytes))
     const copy = findingsCopyPath(
       context.settings.stateDir,
       session.opened.sessionId,
       reviewOpId,
-      sha256Of(bytes),
+      sha256,
     )
-    const sha256 = yield* stateFiles.publish(copy, bytes)
     const text = yield* Effect.mapError(
       strictText(path, bytes),
       () => new FindingsFileUnreadable({ path, reason: findingsNotUtf8 }),
     )
-    return { text, sha256 }
+    return { text, sha256, publish: stateFiles.publish(copy, bytes) }
   })

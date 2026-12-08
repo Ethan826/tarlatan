@@ -44,6 +44,7 @@ describe("decodeTarlatanConfig", () => {
       testCommands: [],
       taskReview: { client: Clients.Codex, required: false },
       clients: defaultSourcedPolicy,
+      checks: Option.none(),
     })
   })
 

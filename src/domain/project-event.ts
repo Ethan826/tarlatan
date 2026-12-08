@@ -43,6 +43,13 @@ import {
 } from "./session-events.ts"
 import { ChangeRecorded } from "./change-events.ts"
 import {
+  CheckCommandRecorded,
+  CheckCommandStarted,
+  CheckEnded,
+  CheckIntended,
+  CheckWaived,
+} from "./check-events.ts"
+import {
   ClientChosen,
   GateWaived,
   PolicyRecorded,
@@ -157,8 +164,18 @@ const taskEvents = [
  */
 const coordinatorEvents = [StepCostRecorded, LauncherRecorded] as const
 
-/** The shared session record's events (v0.3.0): a logged hand edit. */
-const sessionRecordEvents = [ChangeRecorded] as const
+/**
+ * The shared session record's events (v0.3.0): a logged hand edit
+ * (dogfood-22) and a check's events (dogfood-26).
+ */
+const sessionRecordEvents = [
+  ChangeRecorded,
+  CheckIntended,
+  CheckCommandStarted,
+  CheckCommandRecorded,
+  CheckEnded,
+  CheckWaived,
+] as const
 
 /**
  * Client selection's events (v0.3.0): a departure from the schedule, a

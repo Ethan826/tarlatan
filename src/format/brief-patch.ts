@@ -4,7 +4,7 @@
 // to the patch file; nothing for an empty patch. A patch the brief's byte
 // budget points to gets the pointer whatever its size (brief-budget.ts).
 // Apart from brief-changes.ts so that module stays within its length.
-import { Array as Arr, Option, String } from "effect"
+import { Array as Arr, Number, Option, Record, String } from "effect"
 import type { ChangeRecorded } from "../domain/change-events.ts"
 import type { OpId } from "../domain/ids.ts"
 import { lineBreak, paragraphBreak } from "./brief-layout.ts"
@@ -33,6 +33,12 @@ export const inlinePatchMaxLines = 400
  */
 export const inlinePatchMaxBytes = 32_768
 
+/** The sizes in bytes a patch shown inline may have: not empty, capped. */
+const inlineByteRange = { minimum: 1, maximum: inlinePatchMaxBytes }
+
+/** The opening of a patch's placeholder, before its operation. */
+const slotOpening = "\u0000tarlatan-patch-slot:"
+
 /** The fewest backticks a fence holds, as Markdown requires. */
 const shortestFence = 3
 
@@ -44,6 +50,9 @@ const noRun: BacktickRun = { current: 0, longest: 0 }
 
 /** The line before a patch shown inline. */
 const patchLead = "Patch:"
+
+/** The NUL character. */
+const nul = "\u0000"
 
 /**
  * How many lines `text` holds: one per newline, and one more for text
@@ -59,56 +68,139 @@ export const patchLineCount = (text: string): number =>
  * UTF-8 under `utf8` and it holds at most {@link inlinePatchMaxLines}
  * lines, and `pointers` does not name the change; else the pointer to its
  * file. The brief's byte budget chooses `pointers` (brief-budget.ts;
- * finding F1 of review mxdl9zjt-ac9eg2); none when absent. The byte limit
- * is judged first, so an oversized patch is never decoded.
+ * finding F1 of review mxdl9zjt-ac9eg2); none when absent. A change
+ * `slots` names shows its {@link patchSlot} instead, which the budget
+ * replaces once it has measured the brief. The byte limit is judged first,
+ * so an oversized patch is never decoded.
  */
 export const patchParagraph = (
   change: ChangeRecorded,
   patch: Uint8Array,
   utf8: StrictUtf8,
   pointers: ReadonlyArray<OpId> = [],
+  slots: ReadonlyArray<OpId> = [],
 ): ReadonlyArray<string> =>
   patch.byteLength === 0
     ? []
-    : [
-        Option.match(
-          Arr.contains(pointers, change.opId)
-            ? Option.none()
-            : inlineText(patch, utf8),
-          { onNone: () => pointerLine(change), onSome: inlinePatch },
-        ),
-      ]
+    : Arr.contains(slots, change.opId)
+      ? [patchSlot(change.opId)]
+      : [shownPatch(change, patch, utf8, pointers)]
 
 /**
  * Whether `patch` would be shown inline, in a fenced block, rather than as
  * a pointer or as nothing: it is not empty, holds at most
- * {@link inlinePatchMaxBytes} bytes, is UTF-8 under `utf8` and holds at
- * most {@link inlinePatchMaxLines} lines.
+ * {@link inlinePatchMaxBytes} bytes, is UTF-8 under `utf8`, holds no NUL
+ * and holds at most {@link inlinePatchMaxLines} lines.
  */
 export const showsInline = (patch: Uint8Array, utf8: StrictUtf8): boolean =>
-  patch.byteLength > 0 && Option.isSome(inlineText(patch, utf8))
+  Option.isSome(inlineText(patch, utf8))
 
 /**
- * `patch`'s text when it is few enough in bytes, UTF-8 and few enough in
- * lines; none otherwise. The byte limit is judged first, so an oversized
- * patch is never decoded.
+ * The fenced block `patch` is shown inline in, when it would be (see
+ * {@link showsInline}); none otherwise, an empty patch included, since a
+ * brief shows nothing for it (correction F7).
+ */
+export const inlineBlock = (
+  patch: Uint8Array,
+  utf8: StrictUtf8,
+): Option.Option<string> => Option.map(inlineText(patch, utf8), inlinePatch)
+
+/** The pointer to a patch not shown (dogfood-25 owner ruling 5). */
+export const pointerLine = (change: ChangeRecorded): string =>
+  `Patch in the session record: \`${change.patchFile}\``
+
+/**
+ * The placeholder a brief holds for change `opId`'s patch while the byte
+ * budget measures it (brief-budget.ts; dogfood-26 ruling 9): a NUL, a
+ * fixed word and the operation, then a NUL. No brief that is launched
+ * holds a NUL, so a placeholder never matches anything else.
+ */
+export const patchSlot = (opId: OpId): string => `${slotOpening}${opId}${nul}`
+
+/**
+ * `brief` with each {@link patchSlot} holding the text `texts` gives its
+ * operation, in one pass over the brief (correction F8): the brief is
+ * split once at every placeholder's opening, and each piece after the
+ * first begins with its operation and the NUL that closes the
+ * placeholder. A piece whose operation `texts` does not name keeps its
+ * opening as it was. The pieces are joined, never replaced, so no `$` in a
+ * text is read as a replacement pattern.
+ */
+export const filledSlots = (
+  brief: string,
+  texts: Record.ReadonlyRecord<string, string>,
+): string => {
+  const pieces = String.split(brief, slotOpening)
+  return Arr.join(
+    Arr.appendAll(
+      Arr.take(pieces, 1),
+      Arr.map(Arr.drop(pieces, 1), slotPiece(texts)),
+    ),
+    "",
+  )
+}
+
+/**
+ * One piece after a placeholder's opening: the text of its operation, then
+ * what follows the closing NUL; the piece with its opening put back when
+ * it has no closing NUL or `texts` does not name its operation.
+ */
+const slotPiece =
+  (texts: Record.ReadonlyRecord<string, string>) =>
+  (piece: string): string =>
+    Option.getOrElse(
+      Option.flatMap(String.indexOf(nul)(piece), slotTextAt(texts, piece)),
+      () => `${slotOpening}${piece}`,
+    )
+
+/** The piece's operation, ending at `closing`, replaced by its text. */
+const slotTextAt =
+  (texts: Record.ReadonlyRecord<string, string>, piece: string) =>
+  (closing: number): Option.Option<string> =>
+    Option.map(
+      Record.get(texts, String.slice(0, closing)(piece)),
+      followedBy(String.slice(closing + 1)(piece)),
+    )
+
+/** A slot's text with the brief's text after the slot behind it. */
+const followedBy = (rest: string) => (text: string) => `${text}${rest}`
+
+/** A non-empty patch inline, or its pointer when `pointers` names it. */
+const shownPatch = (
+  change: ChangeRecorded,
+  patch: Uint8Array,
+  utf8: StrictUtf8,
+  pointers: ReadonlyArray<OpId>,
+): string =>
+  Option.getOrElse(
+    Arr.contains(pointers, change.opId)
+      ? Option.none()
+      : inlineBlock(patch, utf8),
+    () => pointerLine(change),
+  )
+
+/**
+ * `patch`'s text when it is not empty, few enough in bytes, UTF-8, free of
+ * NUL and few enough in lines; none otherwise. The byte limits are judged
+ * first, so an empty or oversized patch is never decoded. A NUL is refused
+ * because git judges a blob binary from its first 8,000 bytes only, so a
+ * patch with a NUL past them is text to git, and a brief holding a NUL is
+ * no valid argument (dogfood-26 ruling 9).
  */
 const inlineText = (
   patch: Uint8Array,
   utf8: StrictUtf8,
 ): Option.Option<string> =>
   Option.filter(
-    patch.byteLength <= inlinePatchMaxBytes ? utf8(patch) : Option.none(),
-    fitsInLines,
+    Number.between(patch.byteLength, inlineByteRange)
+      ? utf8(patch)
+      : Option.none(),
+    fitsInline,
   )
 
-/** Whether a patch's text has few enough lines to show inline. */
-const fitsInLines = (text: string): boolean =>
-  patchLineCount(text) <= inlinePatchMaxLines
-
-/** The pointer to a patch not shown (dogfood-25 owner ruling 5). */
-const pointerLine = (change: ChangeRecorded): string =>
-  `Patch in the session record: \`${change.patchFile}\``
+/** Whether a patch's text has no NUL and few enough lines to show inline. */
+const fitsInline = (text: string): boolean =>
+  !String.includes(nul)(text) && patchLineCount(text) <= inlinePatchMaxLines
 
 /**
  * A patch inline in a fenced `diff` block whose fence is longer than any

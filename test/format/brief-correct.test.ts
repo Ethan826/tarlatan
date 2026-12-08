@@ -14,6 +14,7 @@ import {
   withDenials,
   insertedBefore,
 } from "./brief-fixtures.ts"
+import { correctProgressLines } from "./brief-progress-fixtures.ts"
 
 describe("correctBrief", () => {
   it("gives the tree, task, the owner's findings and the prior handoff", () => {
@@ -59,12 +60,16 @@ reply with a short handoff: what you changed for each finding and what
 you left open.
 `
     expect(Str.includes("Owner rulings")(originalCorrect)).toBe(false)
+    // Dogfood-26 (ruling 10) puts "Progress" before "Task".
     expect(Option.some(brief)).toEqual(
       Option.map(
-        insertedBefore(
-          originalCorrect,
-          "## Findings to address",
-          noRulingsLines,
+        Option.flatMap(
+          insertedBefore(
+            originalCorrect,
+            "## Findings to address",
+            noRulingsLines,
+          ),
+          (text) => insertedBefore(text, "## Task", correctProgressLines),
         ),
         withDenials,
       ),

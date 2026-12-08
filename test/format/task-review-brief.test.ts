@@ -70,9 +70,17 @@ describe("taskReviewBrief", () => {
     "says a tool's failed temporary or cache write, with the command's " +
       "result printed, is not a denial (owner, 2026-12-03)",
     () => {
+      // Since dogfood-26 (ruling 11) a denied read is routing, and a stop
+      // is marked as an incomplete review.
       expect(brief).toContain(
         "## If something is denied\n\n" +
-          "If a command, a read or any other action is denied, quote the " +
+          "If a read is denied, that is routing, not a stop: read the same " +
+          "file\n" +
+          "with another command you are allowed, or with your file-reading " +
+          "tool.\n" +
+          "If the effect itself is denied (a path outside the working " +
+          "directory,\n" +
+          "a protected path, the purpose of a refused command), quote the " +
           "denial\n" +
           "in your reply and stop. Do not reach the same effect another " +
           "way.\n" +
@@ -81,7 +89,13 @@ describe("taskReviewBrief", () => {
           "the command still ran and printed its result, is not a denial: " +
           "note " +
           "it\n" +
-          "in your reply and continue.\n\n## Questions",
+          "in your reply and continue. If you stop before the review is " +
+          "done,\n" +
+          "write the line `Review incomplete: <reason>` on its own line, " +
+          "outside\n" +
+          "any fence or quote, directly before your final JSON block, so " +
+          "the\n" +
+          "review is not read as passing.\n\n## Questions",
       )
     },
   )

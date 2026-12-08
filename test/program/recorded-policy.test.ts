@@ -123,6 +123,7 @@ const openedSessionShown = (harness: Harness) =>
         },
         postReviewChanges: [],
         postReviewTrees: [],
+        checks: {},
       },
     })
   })

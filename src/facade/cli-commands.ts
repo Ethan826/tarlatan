@@ -19,6 +19,10 @@ import type {
   RunImplement,
   RunReview,
 } from "./cli-launch-commands.ts"
+import type {
+  RunCheckCommand,
+  WaiveCheckCommand,
+} from "./cli-check-commands.ts"
 
 /** `worktree create`: create and record the supervisor worktree. */
 export class CreateWorktree extends Schema.TaggedClass<CreateWorktree>()(
@@ -197,8 +201,13 @@ export class RecordChange extends Schema.TaggedClass<RecordChange>()(
   { by: ChangeAuthor, note: ChangeNote },
 ) {}
 
+/** The check commands; see cli-check-commands.ts. */
+export { RunCheckCommand, WaiveCheckCommand } from "./cli-check-commands.ts"
+
 /** Any command the CLI reads. */
 export type CliCommand =
+  | RunCheckCommand
+  | WaiveCheckCommand
   | RecordChange
   | AwaitOperation
   | RecordTaskRuling

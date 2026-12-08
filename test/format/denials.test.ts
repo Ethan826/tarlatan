@@ -39,14 +39,25 @@ const denials =
   "coordinator deletes it.\n"
 
 /** The stop rule's section as the task-review brief has carried it since
- * 2026-12-03. */
+ * 2026-12-03, with the owner's 2026-12-01 routing ruling and the
+ * incomplete-review marker since dogfood-26 (its ruling 11). */
 const stopSection =
   "## If something is denied\n\n" +
-  "If a command, a read or any other action is denied, quote the denial\n" +
+  "If a read is denied, that is routing, not a stop: read the same file\n" +
+  "with another command you are allowed, or with your file-reading tool.\n" +
+  "If the effect itself is denied (a path outside the working directory,\n" +
+  "a protected path, the purpose of a refused command), quote the denial\n" +
   "in your reply and stop. Do not reach the same effect another way.\n" +
   "A warning that a tool could not write a temporary or cache file, when\n" +
   "the command still ran and printed its result, is not a denial: note it\n" +
-  "in your reply and continue.\n\n"
+  "in your reply and continue. If you stop before the review is done,\n" +
+  "write the line `Review incomplete: <reason>` on its own line, outside\n" +
+  "any fence or quote, directly before your final JSON block, so the\n" +
+  "review is not read as passing.\n\n"
+
+/** The stop rule's first line, which no brief module writes itself. */
+const stopRuleStart =
+  "If a read is denied, that is routing, not a stop: read the same file"
 
 const implement = implementBrief({
   task: "T.\n",
@@ -150,17 +161,15 @@ describe("the briefs' denial rules", () => {
     "takes the stop rule in both briefs from denials.ts, which imports " +
       "neither brief",
     () => {
-      expect(namesFrom(source("brief"), "./denials.ts")).toContain("stopRule")
+      expect(namesFrom(source("brief"), "./denials.ts")).toContain(
+        "reviewerDenialRule",
+      )
       expect(namesFrom(source("task-review-brief"), "./denials.ts")).toEqual([
-        "stopRule",
+        "reviewerDenialRule",
       ])
       expect(importsOf(source("denials"))).toEqual([])
-      expect(source("task-review-brief")).not.toContain(
-        "If a command, a read or any other action is denied",
-      )
-      expect(source("brief")).not.toContain(
-        "If a command, a read or any other action is denied",
-      )
+      expect(source("task-review-brief")).not.toContain(stopRuleStart)
+      expect(source("brief")).not.toContain(stopRuleStart)
     },
   )
 })

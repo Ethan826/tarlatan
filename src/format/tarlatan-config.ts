@@ -13,7 +13,9 @@
 // `taskReview: { client, required }` (dogfood-18), not bound either;
 // absent, the task reviewer is Codex and no review is required. It may name
 // `clients` (dogfood-24, clients-config.ts), not bound either; absent, the
-// default policy. Decoding is
+// default policy. It may name `checks` (dogfood-26,
+// tarlatan-config-checks.ts), the commands `tl check` runs, not bound
+// either; absent, `tl check` is refused. Decoding is
 // strict: an unknown key, a relative path, a missing pin, a refused check
 // command or a malformed value refuses the whole file, because a key the
 // decoder ignored could be a setting the owner believes is in force.
@@ -31,6 +33,8 @@ import { configuredTestCommands, TestCommandsField } from "./test-commands.ts"
 import { CheckCommands } from "./check-commands-field.ts"
 import type { SourcedPolicy } from "../domain/policy-sources.ts"
 import { decodeClientsSetting } from "./clients-config.ts"
+import { decodeChecksSetting } from "./tarlatan-config-checks.ts"
+import type { ChecksSetting } from "../domain/check-endings.ts"
 import { AbsolutePath, ConfigUndecodable } from "./config-paths.ts"
 
 /** The configuration's error and ledger directory; see config-paths.ts. */
@@ -95,12 +99,32 @@ interface ConfigCommands {
   readonly clients: SourcedPolicy
 }
 
+/** The checks the configuration names. */
+interface ConfigChecks {
+  /**
+   * The `checks` block `tl check` runs (tarlatan-config-checks.ts;
+   * dogfood-26 ruling 1): the setup, if any, and the commands; none when
+   * the key is absent. Not part of the target binding: each check records
+   * what it ran.
+   */
+  readonly checks: Option.Option<ChecksSetting>
+}
+
 /** The decoded configuration. */
 export interface TarlatanConfig
-  extends ConfigLocations, ConfigClientRules, ConfigCommands {}
+  extends ConfigLocations, ConfigClientRules, ConfigCommands, ConfigChecks {}
 
 /** The file's fields as its schema decodes them. */
 type ConfigFileFields = typeof ConfigFile.Type
+
+/** The keys decoded in modules of their own (`clients`, `checks`). */
+type OwnModuleKeys = "clients" | "checks"
+
+/** The file's fields besides those decoded in modules of their own. */
+type PlainFileFields = Omit<ConfigFileFields, OwnModuleKeys>
+
+/** The configuration besides the keys decoded in modules of their own. */
+type PlainConfig = Omit<TarlatanConfig, OwnModuleKeys>
 
 /**
  * The supervisor branch's `<name>` in `tarlatan/<name>`: letters, digits,
@@ -135,6 +159,7 @@ const ConfigFile = Schema.Struct({
   testCommands: Schema.optionalKey(TestCommandsField),
   taskReview: Schema.optionalKey(TaskReviewSetting),
   clients: Schema.optionalKey(Schema.Unknown),
+  checks: Schema.optionalKey(Schema.Unknown),
 })
 
 /**
@@ -146,7 +171,9 @@ const ConfigFile = Schema.Struct({
  * Codex with no review required; a `taskReview` must hold exactly
  * `client` (`codex`) and a boolean `required`. An absent `clients` is the
  * default policy; a refused one fails with clients-config.ts's reason
- * (dogfood-24 owner ruling 18). One leading byte order mark is dropped
+ * (dogfood-24 owner ruling 18). An absent `checks` is none; a refused one
+ * fails with tarlatan-config-checks.ts's reason, which names its path
+ * (dogfood-26 ruling 1). One leading byte order mark is dropped
  * first (focused re-review finding 2).
  */
 export const decodeTarlatanConfig = (
@@ -162,17 +189,26 @@ export const decodeTarlatanConfig = (
 
 /**
  * The file's `clients` key decoded into the resolved policy
- * (clients-config.ts; dogfood-24 owner ruling 18), its reason refusing the
- * whole file, then the rest of the configuration.
+ * (clients-config.ts; dogfood-24 owner ruling 18) and its `checks` key
+ * into the check setting (tarlatan-config-checks.ts; dogfood-26 ruling 1),
+ * the first reason refusing the whole file, then the rest of the
+ * configuration.
  */
 const withClients = ({
   clients,
+  checks,
   ...file
 }: ConfigFileFields): Result.Result<TarlatanConfig, ConfigUndecodable> =>
-  Result.mapBoth(decodeClientsSetting(clients), {
-    onFailure: (reason) => new ConfigUndecodable({ reason }),
-    onSuccess: (resolved) => ({ ...configOf(file), clients: resolved }),
-  })
+  Result.mapBoth(
+    Result.all({
+      clients: decodeClientsSetting(clients),
+      checks: decodeChecksSetting(checks),
+    }),
+    {
+      onFailure: (reason) => new ConfigUndecodable({ reason }),
+      onSuccess: (decoded) => ({ ...configOf(file), ...decoded }),
+    },
+  )
 
 /** The configuration with every absent key's default filled in. */
 const configOf = ({
@@ -181,7 +217,7 @@ const configOf = ({
   testCommands,
   taskReview,
   ...rest
-}: Omit<ConfigFileFields, "clients">): Omit<TarlatanConfig, "clients"> => ({
+}: PlainFileFields): PlainConfig => ({
   ...rest,
   ledgerDir: Option.fromNullishOr(ledgerDir),
   taskReview: Option.getOrElse(

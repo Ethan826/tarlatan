@@ -9,6 +9,7 @@ import type {
   StepEndRead,
 } from "../domain/await-operation.ts"
 import { TaskReviewRecorded } from "../domain/events.ts"
+import { CheckEnded } from "../domain/check-events.ts"
 import type { TimedProcess } from "../domain/launcher.ts"
 import type {
   ProcessListingUndecodable,
@@ -31,12 +32,18 @@ export interface AwaitReads<E> {
 }
 
 /**
- * What `await` prints: the step's result as the launch prints it, or the
+ * What `await` prints: the step's result as the launch prints it, the
  * task review's record as `task review` prints it (dogfood-21 owner
- * ruling 8). Encoding a member through this union gives what encoding it
+ * ruling 8), or a check's `CheckEnded`, `NotRun(Interrupted)` for one
+ * that reads as interrupted (dogfood-26 ruling 6). Encoding a member
+ * through this union gives what encoding it
  * through its own class gives.
  */
-export const AwaitedResult = Schema.Union([AttemptRecorded, TaskReviewRecorded])
+export const AwaitedResult = Schema.Union([
+  AttemptRecorded,
+  TaskReviewRecorded,
+  CheckEnded,
+])
 /** What `await` prints; see {@link AwaitedResult}. */
 export type AwaitedResult = typeof AwaitedResult.Type
 

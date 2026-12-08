@@ -109,9 +109,9 @@ const noChange = (harness: Harness) =>
 /**
  * The end of the encoded session `status` prints for `change`, the one
  * post-review change, as compact JSON: `postReviewChanges` and then
- * `postReviewTrees`, each with its exact fields in order, closing the
- * session (owner ruling R4 of dogfood-25; finding F2 of review
- * mxdic9te-yoa92j).
+ * `postReviewTrees`, each with its exact fields in order, then the
+ * session's `checks`, here none, closing the session (owner ruling R4 of
+ * dogfood-25; finding F2 of review mxdic9te-yoa92j; dogfood-26 ruling 8).
  */
 const shownKeys = (change: ChangeRecorded) =>
   `"postReviewChanges":[{"opId":${JSON.stringify(change.opId)},` +
@@ -122,7 +122,7 @@ const shownKeys = (change: ChangeRecorded) =>
   `"patchDigest":${JSON.stringify(change.patchDigest)}}],` +
   `"postReviewTrees":[{"opId":${JSON.stringify(change.opId)},` +
   `"from":${JSON.stringify(change.from)},` +
-  `"to":${JSON.stringify(change.to)}}]}`
+  `"to":${JSON.stringify(change.to)}}],"checks":{}}`
 
 const listedAfterBackUp = (harness: Harness) =>
   Effect.gen(function* () {

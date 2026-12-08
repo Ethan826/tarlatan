@@ -91,7 +91,8 @@ describe("the task-review brief's task rulings", () => {
         "## Task\n\nAdd a greeting.\n\n\n## Include files",
       )
       expect(brief).toContain(
-        "in your reply and continue.\n\n## Questions\n\n1. Can the implementer",
+        "review is not read as passing.\n\n## Questions\n\n" +
+          "1. Can the implementer",
       )
       expect(brief).toContain(
         "5. What needs the owner's decision rather than a change to the " +

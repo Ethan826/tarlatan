@@ -2,27 +2,40 @@
 // ruling 6; Pinnule item 15). The implement and correct briefs carry the
 // whole rule in their "Denials" section: route a refused read or edit
 // inside the working directory to the file tools, and stop on a refused
-// effect. The review and task-review briefs carry only the stop half, in
-// "If something is denied": a reviewer has no file tools to be routed to.
+// effect. The review and task-review briefs carry a reviewer's form, in
+// "If something is denied": a denied read is routed to another read, a
+// denied effect stops, and a stopped review says so (dogfood-26 ruling 11).
 // Both texts live here, in a module that imports neither brief, since
 // task-review-brief.ts already imports brief.ts and either home would make
 // a cycle.
 
 /**
- * The stop rule of a reviewer (design ruling 7, the stop half; review
- * M5): a reviewer has no file tools to be routed to, so a denial is a
- * stop. A tool's failed temporary or cache write, when the command still
- * ran and printed its result, is not a denial (owner, 2026-12-03): the
- * first live task review stopped on macOS git's `xcrun_db` cache warning
- * under Codex's read-only sandbox. The review brief and the task-review
- * brief both carry it, byte for byte (dogfood-18 owner ruling 6).
+ * The denial rule of a reviewer (design ruling 7; the owner's ruling of
+ * 2026-12-01, which dogfood-26 ruling 11 brings to the review briefs): a
+ * denied read is routing, so the reviewer reads the same file with
+ * another allowed command or its file-reading tool; a denied effect is a
+ * stop, quoted in the reply. A tool's failed temporary or cache write,
+ * when the command still ran and printed its result, is not a denial
+ * (owner, 2026-12-03). A reviewer that stops writes the line
+ * `Review incomplete: <reason>` on its own line, outside any fence or
+ * quote, right before its final JSON block, so the review is never read
+ * as passing (review-incomplete.ts). So it holds the routing, the stop and
+ * the marker, not the stop alone; it was `stopRule` before dogfood-26. The
+ * review brief and the task-review brief both carry it, byte for byte
+ * (dogfood-18 owner ruling 6).
  */
-export const stopRule =
-  "If a command, a read or any other action is denied, quote the denial\n" +
+export const reviewerDenialRule =
+  "If a read is denied, that is routing, not a stop: read the same file\n" +
+  "with another command you are allowed, or with your file-reading tool.\n" +
+  "If the effect itself is denied (a path outside the working directory,\n" +
+  "a protected path, the purpose of a refused command), quote the denial\n" +
   "in your reply and stop. Do not reach the same effect another way.\n" +
   "A warning that a tool could not write a temporary or cache file, when\n" +
   "the command still ran and printed its result, is not a denial: note it\n" +
-  "in your reply and continue."
+  "in your reply and continue. If you stop before the review is done,\n" +
+  "write the line `Review incomplete: <reason>` on its own line, outside\n" +
+  "any fence or quote, directly before your final JSON block, so the\n" +
+  "review is not read as passing."
 
 /**
  * The body of the implement and correct briefs' "Denials" section, in the

@@ -6,12 +6,16 @@ import { type Findings, MalformedFindings } from "../domain/findings.ts"
 import type { OpId } from "../domain/ids.ts"
 import type { OpenSession } from "../domain/session-state.ts"
 import { decodeFindingsBlock, renderFindingsDraft } from "../format/findings.ts"
+import { incompleteReason } from "../format/review-incomplete.ts"
 import type { StateFileFailed } from "../runtime/state-file-failure.ts"
 import { utf8Bytes } from "./client-output.ts"
 import type { SessionContext } from "./session-context.ts"
 
 /** Why the findings of a final message that is not UTF-8 are malformed. */
 const notUtf8Reason = "the final message is not valid UTF-8"
+
+/** What the findings of a review that said it stopped are malformed for. */
+const incompleteLead = "the reviewer marked the review incomplete: "
 
 /**
  * Publishes review `opId`'s findings draft when the final message's findings
@@ -71,12 +75,26 @@ export const findingsOfMessage = (handoff: Option.Option<string>) =>
 
 /**
  * The findings block of a final message; none when there was no message to
- * read.
+ * read. A message holding the marker `Review incomplete: <reason>` outside
+ * a fence and a quote has malformed findings whatever its block holds, so
+ * a stopped review is `Unclassified`, records no findings and publishes no
+ * draft (dogfood-26 ruling 11; review-incomplete.ts).
  */
 export const findingsOf = (handoff: string) =>
   String.isEmpty(handoff)
     ? Option.none()
-    : Option.some(decodeFindingsBlock(handoff))
+    : Option.some(blockOrIncomplete(handoff))
+
+/** A non-empty final message's block, or its marker's malformed findings. */
+const blockOrIncomplete = (handoff: string) =>
+  Option.match(incompleteReason(handoff), {
+    onNone: () => decodeFindingsBlock(handoff),
+    onSome: incompleteFindings,
+  })
+
+/** The findings of a review that said it stopped, for `reason`. */
+const incompleteFindings = (reason: string) =>
+  Result.fail(new MalformedFindings({ reason: `${incompleteLead}${reason}` }))
 
 /** The findings of a final message that is not UTF-8. */
 export const notUtf8Findings = () =>

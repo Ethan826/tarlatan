@@ -8,7 +8,7 @@
 // events.ts.
 import { Schema } from "effect"
 import { OpId } from "./ids.ts"
-import { ProcessId, ProcessState } from "./process.ts"
+import { type ProcessGroupId, ProcessId, ProcessState } from "./process.ts"
 
 /**
  * How far apart, in whole seconds, two readings of one process's start may
@@ -74,6 +74,15 @@ export interface TimedProcess {
   readonly pid: ProcessId
   readonly state: ProcessState
   readonly startedAt: EpochSeconds
+}
+
+/**
+ * One process of a UTC listing with its process group, as a check's
+ * liveness reads it (dogfood-26 ruling 5): a process in the group a check
+ * command's holder led keeps the check running after its `tl` died.
+ */
+export interface GroupedProcess extends TimedProcess {
+  readonly pgid: ProcessGroupId
 }
 
 /**

@@ -23,6 +23,7 @@ import {
   insertedBefore,
   reviewInput,
 } from "./brief-fixtures.ts"
+import { implementProgressLines } from "./brief-progress-fixtures.ts"
 
 /**
  * The golden implementer brief as it was before dogfood-6b, without the
@@ -57,7 +58,11 @@ describe("implementBrief", () => {
       ),
     ).toEqual(
       Option.map(
-        insertedBefore(originalImplement, "## What to do", noRulingsLines),
+        Option.flatMap(
+          insertedBefore(originalImplement, "## What to do", noRulingsLines),
+          // Dogfood-26 (ruling 10) puts "Progress" before "Task".
+          (text) => insertedBefore(text, "## Task", implementProgressLines),
+        ),
         withDenials,
       ),
     )

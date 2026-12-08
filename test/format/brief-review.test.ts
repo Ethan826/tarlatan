@@ -23,15 +23,22 @@ const rulingsSettleLine =
   "and say why the ruling does not cover the case, or be left out."
 
 /** The lines dogfood-18 adds to the review brief just before "Your reply": the
- * stop rule (its ruling 6). */
+ * stop rule (its ruling 6), with the routing of a denied read and the
+ * incomplete-review marker since dogfood-26 (its ruling 11). */
 const stopRuleLines = [
   "## If something is denied",
   "",
-  "If a command, a read or any other action is denied, quote the denial",
+  "If a read is denied, that is routing, not a stop: read the same file",
+  "with another command you are allowed, or with your file-reading tool.",
+  "If the effect itself is denied (a path outside the working directory,",
+  "a protected path, the purpose of a refused command), quote the denial",
   "in your reply and stop. Do not reach the same effect another way.",
   "A warning that a tool could not write a temporary or cache file, when",
   "the command still ran and printed its result, is not a denial: note it",
-  "in your reply and continue.",
+  "in your reply and continue. If you stop before the review is done,",
+  "write the line `Review incomplete: <reason>` on its own line, outside",
+  "any fence or quote, directly before your final JSON block, so the",
+  "review is not read as passing.",
   "",
 ]
 

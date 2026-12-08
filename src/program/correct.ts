@@ -18,9 +18,10 @@
 // and checked before batch I (correct-consent.ts, change-patches.ts), and
 // is bounded to one argument's limit, with the largest patches as pointers
 // as far as needed, else refused with `BriefTooLarge` before batch I.
-// Only the owner's findings file reaches
-// the corrector: it is published in the state directory and its SHA-256
-// is recorded in `HandoffApproved`. The prior handoff in the brief is the
+// Only the owner's findings file reaches the corrector: once the brief
+// fits, it is published in the state directory, so a refused correction
+// publishes nothing (dogfood-26 ruling 9), and its SHA-256 is recorded in
+// `HandoffApproved`. The prior handoff in the brief is the
 // last implementer's or corrector's, not the reviewer's, whose final
 // message holds the reviewer's own findings. The brief also lists the
 // session's owner rulings (v0.2.0). Claude's editing profile is
@@ -189,8 +190,10 @@ const prepared = (
   Effect.gen(function* () {
     const inputs = yield* correctionInputs(context, options.findingsFile, input)
     const launch = yield* preparedEditingLaunch(context, input.session)
+    const brief = yield* briefOf(context, input, inputs, launch)
+    yield* inputs.findings.publish
     return {
-      brief: yield* briefOf(context, input, inputs, launch),
+      brief,
       round: input.session.corrections + 1,
       consent: consentOf(input.session, inputs),
       intentEvents: noIntentEvents,

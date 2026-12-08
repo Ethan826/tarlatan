@@ -41,6 +41,13 @@ import {
   TaskRulingAdded,
 } from "../../src/domain/events.ts"
 import { ProjectEvent } from "../../src/domain/project-event.ts"
+import {
+  CheckCommandRecorded,
+  CheckCommandStarted,
+  CheckEnded,
+  CheckIntended,
+  CheckWaived,
+} from "../../src/domain/check-events.ts"
 import { OpId } from "../../src/domain/ids.ts"
 import { CloseKinds, SessionId } from "../../src/domain/session.ts"
 import {
@@ -88,8 +95,9 @@ describe("formatNeeded", () => {
       "FindingOverruled, RoundsGranted, SnapshotKept, the eight retry and " +
       "back-up events and the two review rollout events, 3 for the three " +
       "task review events, TaskRulingAdded and TaskReviewChecked, 4 for " +
-      "StepCostRecorded and LauncherRecorded, 5 for ChangeRecorded, " +
-      "ClientChosen, ReviewScoped, GateWaived and PolicyRecorded, and 1 for " +
+      "StepCostRecorded and LauncherRecorded, 5 for ChangeRecorded, the " +
+      "five check events, ClientChosen, ReviewScoped, GateWaived and " +
+      "PolicyRecorded, and 1 for " +
       "the rest, over every fixture row (the fixture's SnapshotKept is at a " +
       "start, so 2)",
     () => {
@@ -127,6 +135,11 @@ describe("formatNeeded", () => {
       const isFormatFive = Schema.is(
         Schema.Union([
           ChangeRecorded,
+          CheckIntended,
+          CheckCommandStarted,
+          CheckCommandRecorded,
+          CheckEnded,
+          CheckWaived,
           ClientChosen,
           ReviewScoped,
           GateWaived,
@@ -150,7 +163,7 @@ describe("formatNeeded", () => {
         Arr.length(
           Arr.filter(fixtureEvents, (event) => formatNeeded(event) === 5),
         ),
-      ).toBe(5)
+      ).toBe(10)
       expect(
         Arr.length(
           Arr.filter(fixtureEvents, (event) => formatNeeded(event) === 2),

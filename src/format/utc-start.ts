@@ -8,7 +8,11 @@
 // are built into a UTC date and read back, and any part that rolled over
 // refuses the text.
 import { Array as Arr, DateTime, Option, Result, String } from "effect"
-import type { EpochSeconds, TimedProcess } from "../domain/launcher.ts"
+import type {
+  EpochSeconds,
+  GroupedProcess,
+  TimedProcess,
+} from "../domain/launcher.ts"
 import {
   ProcessListingUndecodable,
   type ProcessRow,
@@ -84,6 +88,24 @@ export const decodeUtcPs = (
   Result.flatMap(decodePs(listing), (rows) =>
     Result.all(Arr.map(rows, timedRow)),
   )
+
+/**
+ * A UTC listing as its processes with their groups and their starts in
+ * epoch seconds, in listing order, for a check's liveness (dogfood-26
+ * ruling 5). Fails as {@link decodeUtcPs} does.
+ */
+export const decodeUtcGroupPs = (
+  listing: string,
+): Result.Result<ReadonlyArray<GroupedProcess>, ProcessListingUndecodable> =>
+  Result.flatMap(decodePs(listing), (rows) =>
+    Result.all(Arr.map(rows, groupedRow)),
+  )
+
+/** One row with its group and its start, or the failure naming it. */
+const groupedRow = (
+  row: ProcessRow,
+): Result.Result<GroupedProcess, ProcessListingUndecodable> =>
+  Result.map(timedRow(row), (timed) => ({ ...timed, pgid: row.pgid }))
 
 /** One row with its start in epoch seconds, or the failure naming it. */
 const timedRow = (

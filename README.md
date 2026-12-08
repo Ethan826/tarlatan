@@ -10,7 +10,7 @@ The website, [tarlatan.org](https://tarlatan.org), describes the project and how
 
 ## Status
 
-The owner approved the design at revision 6.1 on 2026-11-15. Its open items stay open unless a later owner ruling resolves them. Tarlatan now runs the assisted cycle on one repository: the owner opens a session on a task file, Claude implements in a locked supervisor worktree, a reviewer reviews a snapshot of the result (by default Codex first and at the gate, Claude in the rounds between), Claude corrects up to twice by default, a limit the owner can raise with `rounds grant`, and the owner closes the session and commits. Every launch passes through the usage ledger and the hold rules, and Claude Code runs under a sandboxed editing profile with no permission-bypass flag. Since dogfood-1 (2026-11-22) tarlatan has run cycles on its own code; dogfood-4 renamed the project from foreman.
+The owner approved the design at revision 6.1 on 2026-11-15. Its open items stay open unless a later owner ruling resolves them. Tarlatan now runs the assisted cycle on one repository: the owner opens a session on a task file, Claude implements in a locked supervisor worktree, a reviewer reviews a snapshot of the result (by default Codex first and at the gate, Claude in the rounds between), Claude corrects up to twice by default, a limit the owner can raise with `rounds grant`, and the owner closes the session and commits. Every launch passes through the usage ledger and the hold rules, and Claude Code runs under a sandboxed editing profile with no permission-bypass flag. Since dogfood-1 (2026-11-22) tarlatan has run cycles on its own code; dogfood-4 renamed the project from foreman. Since dogfood-26 `tl check` runs the target's configured checks on the session's current tree and records which tree was checked and how; no command requires a check yet.
 
 Launch admission is pacing. Tarlatan launches a step only when its own records leave room: the highest recent usage reading, plus a reservation for every step it has started and not yet retired, plus the new step's estimate, must stay under a cap below 100 percent. That bounds what tarlatan launches. It does not keep the provider's usage count under the cap or guarantee that the reserve is left for the user, because readings can be old and a running agent can use more than its estimate.
 
@@ -20,7 +20,7 @@ The record of each slice and cycle is in [the assisted-cycle plan](docs/plans/20
 
 ## Running it
 
-Tarlatan reads a JSON configuration naming the project, its target checkout, the supervisor worktree, the state and ledger directories, the pinned client versions, the check commands and any test commands. It may also set the client of each role and review round. One cycle, run from a terminal:
+Tarlatan reads a JSON configuration. It holds the project, its target checkout, the supervisor worktree, the state and ledger directories, the pinned client versions, the Bash check commands (the commands the agents may run in their sandbox) and any test commands. It may also set the client of each role and review round. An optional `checks` block lists what `tl check` runs: an optional `setup`, then at least one named command. Each has an argv and a time limit, and a command may set `stopOnFailure`. One cycle, run from a terminal:
 
 ```sh
 bun src/facade/main.ts --config <file> worktree create   # once per target
@@ -30,6 +30,16 @@ bun src/facade/main.ts --config <file> review --waive --attest
 bun src/facade/main.ts --config <file> correct --findings <file> --waive --attest
 bun src/facade/main.ts --config <file> session close --finished --attest
 ```
+
+Between steps, the configured checks can be run on the session's current tree, or waived for it:
+
+```sh
+bun src/facade/main.ts --config <file> check [--again] [--follow]
+bun src/facade/main.ts --config <file> check waive --note <reason>
+bun src/facade/main.ts --config <file> await <opId>
+```
+
+`check` exports the current tree into the state directory. It runs the setup and then each command there, under the process-group holder that `tl-test` uses. It records how each command ended and how long it took, and publishes its output. Then it prints the outcome: `Passed`, `Failed` or `NotRun`. A check that ran exits 0 whatever its outcome. `await <opId>` on a check, such as one started in the background, prints its end. `status` shows the check in progress, the latest check or waiver on the current tree, and the latest completed check or waiver there. No command requires a check yet.
 
 Before a session, a task file can be reviewed and ruled on:
 

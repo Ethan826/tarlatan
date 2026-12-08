@@ -203,6 +203,8 @@ const commandWords = (command: SessionCommand): string =>
     TaskReview: () => `task review ${placeholderTaskFile}`,
     AddTaskRuling: () => `task ruling add --task ${placeholderTaskFile}`,
     LogChange: () => "change",
+    RunCheck: (check) => (check.again ? "check --again" : "check"),
+    WaiveCheck: () => "check waive",
   })
 
 /**

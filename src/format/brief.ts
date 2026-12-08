@@ -19,7 +19,7 @@ import { Array } from "effect"
 import type { Revision } from "../domain/ids.ts"
 import { Roles, type Role } from "../domain/roles.ts"
 import type { Ruling } from "../domain/rulings.ts"
-import { denialsRule, stopRule } from "./denials.ts"
+import { denialsRule, reviewerDenialRule } from "./denials.ts"
 import type { ChangedPath } from "./name-status.ts"
 import { type TestBrief, testClaimsUnverified } from "./test-brief.ts"
 import { paragraphBreak, brief, section, fileText } from "./brief-layout.ts"
@@ -31,7 +31,9 @@ import {
 import { correctionScope, scopeOf } from "./brief-openings.ts"
 import {
   implementInstruction,
+  implementProgress,
   correctInstruction,
+  correctProgress,
   editingSearch,
   findingsRequest,
   rgRule,
@@ -73,8 +75,9 @@ const changesIntroduction =
 const noChanges = "No path changed between the base revision and the tree."
 
 /**
- * The implementer's brief: the task file's contents, the session's owner
- * `rulings`, and the instruction, which ends with the check commands
+ * The implementer's brief: first "Progress", the checklist request
+ * (dogfood-26 ruling 10), then the task file's contents, the session's
+ * owner `rulings`, and the instruction, which ends with the check commands
  * line when `checkCommands`, the configured check commands, is non-empty,
  * and then with the test commands' paragraphs when `tests` is given
  * (dogfood-11 ruling 10); then "Searching" (dogfood-25 owner ruling 10)
@@ -88,6 +91,7 @@ export const implementBrief = (input: {
 }): string =>
   brief([
     opening(Roles.Implementer),
+    section("Progress", implementProgress),
     section("Task", fileText(input.task)),
     rulingsSection(input.rulings),
     section(
@@ -108,13 +112,16 @@ export const implementBrief = (input: {
  * the request for findings. When `testClaims` is true, because the
  * reviewed attempt's kept launch file exists, the handoff is followed by
  * the sentence that every test statement in it is the agent's unverified
- * claim (A13; dogfood-11 ruling 10). The stop rule, "If something is
- * denied", comes just before the request (dogfood-18 owner ruling 6).
+ * claim (A13; dogfood-11 ruling 10). The reviewer's denial rule, "If
+ * something is denied", comes just before the request (dogfood-18 owner
+ * ruling 6); since dogfood-26 (ruling 11) it routes a denied read, stops
+ * on a denied effect and asks a stopped reviewer for the
+ * `Review incomplete:` marker.
  * With `sinceLast`, a scoped review's section "Since the last review"
  * follows the changed paths, which stay as context, and the opening names
  * the since-last scope (dogfood-23 owner ruling 11, review F1); with
- * `searchWithRg`, the Claude reviewer's "Searching" comes before the stop
- * rule (owner ruling 8). Without either the brief is as before. The
+ * `searchWithRg`, the Claude reviewer's "Searching" comes before the
+ * denial rule (owner ruling 8). Without either the brief is as before. The
  * `loggedChanges` since the last review, or since the open for a first
  * review, come after the paths (dogfood-25 owner ruling 5), each saying
  * whether `tree` or the reviewed edit's start holds it (finding F1 of
@@ -147,16 +154,17 @@ export const reviewBrief = (input: {
       handoffBody(input.lastHandoff, input.testClaims),
     ),
     ...(input.searchWithRg === true ? [section("Searching", rgRule)] : []),
-    section("If something is denied", stopRule),
+    section("If something is denied", reviewerDenialRule),
     section("Your reply", findingsRequest),
   ])
 
 /**
- * The corrector's brief for snapshot `tree`: the task, the session's
- * owner `rulings`, the owner's findings file (the only findings a
- * corrector sees), the `loggedChanges` since the review, if any
- * (dogfood-25 owner ruling 5), and the prior handoff, then the
- * instruction, which ends with the check commands line when
+ * The corrector's brief for snapshot `tree`: after its opening,
+ * "Progress", the checklist request over the findings (dogfood-26 ruling
+ * 10), then the task, the session's owner `rulings`, the owner's findings
+ * file (the only findings a corrector sees), the `loggedChanges` since
+ * the review, if any (dogfood-25 owner ruling 5), and the prior handoff,
+ * then the instruction, which ends with the check commands line when
  * `checkCommands` is non-empty and with the test commands' paragraphs
  * when `tests` is given, then "Searching" and "Denials", as in
  * {@link implementBrief}. Each logged change says whether `tree` holds
@@ -177,6 +185,7 @@ export const correctBrief = (input: {
   brief([
     opening(Roles.Corrector),
     correctionScope(input.tree, input.reviewedTree, input.loggedChanges),
+    section("Progress", correctProgress),
     section("Task", fileText(input.task)),
     rulingsSection(input.rulings),
     section("Findings to address", fileText(input.findingsFile)),

@@ -495,6 +495,73 @@
     "patchDigest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
   },
   {
+    "_tag": "CheckIntended",
+    "sessionId": "s-1",
+    "opId": "op-9",
+    "tree": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "setup": {
+      "argv": [
+        "cp",
+        "-cR",
+        "/deps/node_modules",
+        "."
+      ],
+      "timeoutSeconds": 300
+    },
+    "commands": [
+      {
+        "name": "check",
+        "argv": [
+          "bun",
+          "run",
+          "check"
+        ],
+        "timeoutSeconds": 900,
+        "stopOnFailure": true
+      }
+    ],
+    "again": false
+  },
+  {
+    "_tag": "CheckCommandStarted",
+    "opId": "op-9",
+    "index": 1,
+    "holderPid": 5151,
+    "holderStart": 1796289400
+  },
+  {
+    "_tag": "CheckCommandRecorded",
+    "opId": "op-9",
+    "index": 1,
+    "name": "check",
+    "argv": [
+      "bun",
+      "run",
+      "check"
+    ],
+    "ending": {
+      "_tag": "Exited",
+      "code": 1
+    },
+    "durationMs": 61250,
+    "outputFile": "/state/s-1.op-9.check.1.output",
+    "outputDigest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+  },
+  {
+    "_tag": "CheckEnded",
+    "opId": "op-9",
+    "outcome": {
+      "_tag": "Failed"
+    }
+  },
+  {
+    "_tag": "CheckWaived",
+    "sessionId": "s-1",
+    "opId": "op-10",
+    "tree": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "note": "the toolchain is broken on this machine"
+  },
+  {
     "_tag": "ClientChosen",
     "sessionId": "s-1",
     "opId": "op-8",

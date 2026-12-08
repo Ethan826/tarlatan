@@ -7,7 +7,10 @@
 // environment (dogfood-9 owner ruling 3) also drops every `CODEX_*` and
 // `OPENAI_*` variable and points `HOME` and `CODEX_HOME` at the home
 // tarlatan provisions. With test commands, `implement` and `correct` also
-// raise the client's default Bash timeout (dogfood-11 ruling 6).
+// raise the client's default Bash timeout (dogfood-11 ruling 6). A check's
+// commands (dogfood-26 ruling 4) get `checkEnvironment`: the same
+// environment without any `GIT_*` variable, the owner's `HOME` kept, and
+// `TMPDIR` pointed at the check's own `tmp` directory.
 import { Array as Arr, Record, String } from "effect"
 
 /**
@@ -90,6 +93,20 @@ export const testingEnvironment = (
 ): Readonly<Record<string, string>> => ({
   ...Record.remove(clientEnvironment(parent), bashMaxTimeoutVariable),
   [bashDefaultTimeoutVariable]: bashDefaultTimeoutMillis,
+})
+
+/**
+ * The environment of a check's commands (shared session record design,
+ * section 4; dogfood-26 ruling 4): the {@link clientEnvironment} of
+ * `parent`, so no `GIT_*` variable, with `TMPDIR` set to the check's own
+ * `tmpDir`. The owner's `HOME` and every other variable pass through.
+ */
+export const checkEnvironment = (
+  parent: Readonly<Record<string, string>>,
+  tmpDir: string,
+): Readonly<Record<string, string>> => ({
+  ...clientEnvironment(parent),
+  TMPDIR: tmpDir,
 })
 
 /**

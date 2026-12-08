@@ -30,6 +30,30 @@ export const editingSearch =
   "example `rg -n 'name' src`, rather than opening files one at a time to\n" +
   "look for it. Open a file with the Read tool once you know where to look."
 
+/**
+ * The implementer's "Progress" section (roadmap, "A step's progress at a
+ * glance"; dogfood-26 ruling 10): a numbered checklist from the task's
+ * Steps and Tests table as the first message, posted again with items
+ * ticked at each milestone, so `tl-watch` shows where the step stands.
+ */
+export const implementProgress =
+  "Post a checklist as your first message: one line per item of the\n" +
+  "task's Steps and of its Tests table, in their order, each in the form\n" +
+  "`- [ ] <n>. <item>`, numbered from 1. At each milestone, post the\n" +
+  "whole checklist again with every finished item ticked, as\n" +
+  "`- [x] <n>. <item>`, so the owner can follow your progress."
+
+/**
+ * The corrector's "Progress" section (dogfood-26 ruling 10): as the
+ * implementer's, its items the findings to address.
+ */
+export const correctProgress =
+  "Post a checklist as your first message: one line per finding to\n" +
+  "address, in their order, each in the form `- [ ] <n>. <finding>`,\n" +
+  "numbered from 1. At each milestone, post the whole checklist again\n" +
+  "with every finished item ticked, as `- [x] <n>. <finding>`, so the\n" +
+  "owner can follow your progress."
+
 /** The corrector's closing instruction. */
 export const correctInstruction =
   "Address each finding in the working directory. Do not commit. End your\n" +

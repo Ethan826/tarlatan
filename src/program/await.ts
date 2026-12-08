@@ -31,6 +31,8 @@ import { checkedLauncher, operationNamed } from "../features/await-operation.ts"
 import { readProcesses } from "../runtime/processes.ts"
 import type { LogReader, VersionedEvents } from "../runtime/state-read-types.ts"
 import { openLogReader } from "../runtime/state-read.ts"
+import { checkNamed } from "../features/check-record.ts"
+import { awaitCheck } from "./await-check.ts"
 import { waitForEnd } from "./await-loop.ts"
 import { type AwaitReads, endedIn, listedProcesses } from "./await-reads.ts"
 import { readConfiguration } from "./production-target.ts"
@@ -127,7 +129,10 @@ const eventsOf = (read: VersionedEvents) => Arr.map(read.events, eventOf)
 /** A logged event's event. */
 const eventOf = (logged: LoggedEvent) => logged.event
 
-/** `await <opId>`: see the module comment. */
+/**
+ * `await <opId>`: see the module comment; an op id that names a check is
+ * awaited as one (await-check.ts; dogfood-26 ruling 6).
+ */
 const awaitNamed = <E>(
   reads: AwaitReads<E>,
   opId: OpId,
@@ -135,6 +140,8 @@ const awaitNamed = <E>(
 ) =>
   Effect.gen(function* () {
     const events = yield* reads.readEvents
+    if (Option.isSome(checkNamed(events, opId)))
+      return yield* awaitCheck(reads, opId, timeoutSeconds)
     const operation = yield* Effect.fromOption(
       operationNamed(events, opId),
       () => new AwaitOpNotFound({ opId }),

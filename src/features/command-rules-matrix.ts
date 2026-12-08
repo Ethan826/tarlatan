@@ -53,6 +53,7 @@ import {
   supersedable,
 } from "./command-rules-rulings.ts"
 import { departure, editingClient, reviewState } from "./command-rules-gate.ts"
+import { checkRules } from "./command-rules-check.ts"
 
 /** The session commands with the given tags. */
 type CommandOf<Tag extends SessionCommand["_tag"]> = Extract<
@@ -84,6 +85,7 @@ export const rulesFor = (command: SessionCommand): ReadonlyArray<Rule> =>
     ),
     Match.tag("Retry", "BackUp", restoreRules),
     Match.tag("LogChange", changeRules),
+    Match.tag("RunCheck", "WaiveCheck", checkRules),
     Match.exhaustive,
   )
 

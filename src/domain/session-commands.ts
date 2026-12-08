@@ -138,3 +138,23 @@ export class LogChange extends Schema.TaggedClass<LogChange>()(
   "LogChange",
   {},
 ) {}
+
+/**
+ * `check [--again] [--follow]`: runs the configured checks on a fresh
+ * export of the session's current tree (shared session record design,
+ * section 4; dogfood-26 ruling 3). `again` is `--again`, which lets a
+ * completed check of the same tree run again. It takes no grant.
+ */
+export class RunCheck extends Schema.TaggedClass<RunCheck>()("RunCheck", {
+  again: Schema.Boolean,
+}) {}
+
+/**
+ * `check waive --note <reason>`: waives the check of the session's
+ * current tree (design section 4; dogfood-26 ruling 7). The note is not
+ * part of the command; the rules read only the state and the checks.
+ */
+export class WaiveCheck extends Schema.TaggedClass<WaiveCheck>()(
+  "WaiveCheck",
+  {},
+) {}

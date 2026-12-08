@@ -41,6 +41,7 @@ import {
   NoReviewedTree,
   NoReviewOwed,
 } from "./command-refusals-gate.ts"
+import { checkRefusalMembers } from "./command-refusals-check.ts"
 
 /** The command needs the project's lock, and the caller does not hold it. */
 export class LockNotHeld extends Schema.TaggedClass<LockNotHeld>()(
@@ -181,6 +182,7 @@ export const Refusal = Schema.Union([
   FindingOverruledAlready,
   ReviewNotAwaited,
   ...laterRefusals,
+  ...checkRefusalMembers,
 ])
 
 /**

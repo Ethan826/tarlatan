@@ -29,6 +29,9 @@
 //   task ruling add --task <task file> --text <text> [--supersedes <id>]
 //     [--settles <opId>:<findingId>]...
 //   await [<opId>] [--timeout <seconds>]
+//   change --by owner|coordinator --note <reason>
+//   check [--again] [--follow]
+//   check waive --note <reason>
 //
 // The texts of `ruling add`, `overrule`, `rounds grant`, `retry` and
 // `back-up` are required and kept as given, line breaks included; one that
@@ -42,8 +45,9 @@
 // and `--settles` any number of times, each `<opId>:<findingId>` split at
 // its first `:` (dogfood-18 owner ruling 1); its text, like the others, is
 // kept as given and may not be blank. `--follow` goes only with the four
-// launches, at most once and in any position; for `task review` the task
-// file is still the first word that is no flag and no flag's value
+// launches and `check` (dogfood-26), at most once and in any position;
+// `check waive`'s `--note` decodes as a change's note; for `task review`
+// the task file is still the first word that is no flag and no flag's value
 // (dogfood-19 owner ruling 2). `review`'s `--client`, `--scope` and
 // `--reason` decode as a client, a review scope and a change's note, and
 // `--without-gate` goes only with `--finished`, with a `--note` that is a
@@ -56,6 +60,7 @@
 import { Array as Arr, Option, Result } from "effect"
 import { awaitParsers } from "./cli-await-arguments.ts"
 import { changeParsers } from "./cli-change-arguments.ts"
+import { checkParsers } from "./cli-check-arguments.ts"
 import { type CliCommand } from "./cli-commands.ts"
 import { type CommandParser, type UsageError, failed } from "./cli-flags.ts"
 import { stepParsers } from "./cli-launch-arguments.ts"
@@ -78,6 +83,8 @@ export {
   RecordTaskRuling,
   RejectHandoff,
   RunBackUp,
+  RunCheckCommand,
+  WaiveCheckCommand,
   RunCorrect,
   RunImplement,
   RunReview,
@@ -108,7 +115,22 @@ const commands: ReadonlyArray<CommandParser> = [
   ...rulingParsers,
   ...taskParsers,
   ...changeParsers,
+  ...checkParsers,
 ]
+
+/**
+ * The owner's rule for a launch, which the usage text ends with (owner
+ * ruling on L01, 2026-11-20).
+ */
+const launchRule =
+  "\nA launch " +
+  "prints its result alone on stdout, and once its intent is recorded one " +
+  "Launching line naming its operation on stderr; --follow also shows the " +
+  "client's output on stderr as it arrives.\nA launch waits until its " +
+  "client's output closes, and tarlatan never signals a client. If a launch " +
+  "does not return after its client exited, a process the client started " +
+  "still holds its output: interrupt tarlatan, then run status, step-ended " +
+  "<opId> --grant <grantId>, then session close --interrupted."
 
 /**
  * The usage text printed with every usage error: the commands, then the
@@ -137,14 +159,8 @@ export const usage =
   "<task file> [--json] | task ruling add --task <task file> --text <text> " +
   "[--supersedes <rulingId>] [--settles <opId>:<findingId>]... | await " +
   "[<opId>] [--timeout <seconds>] | change --by owner|coordinator --note " +
-  "<reason>)\nA launch " +
-  "prints its result alone on stdout, and once its intent is recorded one " +
-  "Launching line naming its operation on stderr; --follow also shows the " +
-  "client's output on stderr as it arrives.\nA launch waits until its " +
-  "client's output closes, and tarlatan never signals a client. If a launch " +
-  "does not return after its client exited, a process the client started " +
-  "still holds its output: interrupt tarlatan, then run status, step-ended " +
-  "<opId> --grant <grantId>, then session close --interrupted."
+  "<reason> | check [--again] [--follow] | check waive --note <reason>)" +
+  launchRule
 
 /**
  * Reads `argv` (the words after the program) as an invocation, or says why not.

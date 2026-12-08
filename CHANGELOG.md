@@ -8,6 +8,63 @@ and behaviour.
 
 ## Unreleased
 
+`tl check` (dogfood-26, slice F of the shared session record plan).
+
+- CLI: `tl check [--again] [--follow]` runs the configured checks on a
+  fresh export of the session's current tree. It prints one JSON object,
+  `{ opId, tree, outcome, commands }`, and exits 0 for every recorded
+  outcome, `Failed` and `NotRun` included, with one exception: an output
+  that could not be published is recorded as `NotRun(OutputUnpublished)`
+  and then fails the command, with stdout empty and exit 1. A refusal
+  prints nothing on stdout and exits 1. A check is refused while any
+  check in the project log still runs, whichever session started it.
+  `tl check waive --note <reason>` records a waiver for the current tree
+  and prints `{ opId, tree, note }`. `tl await <opId>` on a check prints
+  its `CheckEnded`, or `NotRun(Interrupted)` once nothing of the check is
+  listed, and is refused with `ProcessListingUnreadable` when the process
+  listing cannot be read. Without `--follow`, a check never reads a
+  command's output while it runs. Neither a check nor a waiver gates
+  `review` or `session close --finished` yet.
+- Configuration: an optional `checks` block. `setup` is optional and has
+  no name: an argv and `timeoutSeconds`. At least one command follows,
+  each with a name, an argv, `timeoutSeconds` and an optional
+  `stopOnFailure`; no command may be named `setup`. It is decoded
+  strictly, and each refusal gives the path it refuses. It is not part of
+  the target binding.
+- On-disk format: five events of log format 5: `CheckIntended`,
+  `CheckCommandStarted`, `CheckCommandRecorded`, `CheckEnded` and
+  `CheckWaived`. The first of them appended, by the first `tl check` or
+  `tl check waive`, raises a log at 1 to 4 to 5 in the same transaction,
+  as the first `tl change` and the first `session open` since dogfood-24
+  do. Each command's output is published as a state file,
+  `<sessionId>.<opId>.check.<index>.output`. A command is sent to its
+  holder only after its `CheckCommandStarted` is in the log.
+- Status: `report.state.session.checks` shows `inProgress`, the running
+  check with the tree it checks, of any session, as `tl check` refuses
+  it, and the command running, absent between one command's record and
+  the next one's start; `latest`, the latest check that ended,
+  reads as interrupted (`NotRun(Interrupted)`) or was waived on the
+  current tree; `satisfied`, the latest completed check or waiver there;
+  and `listingFailed`, the reason the process listing could not be read
+  when a check with no end needed it. When the listing shows a check
+  gone, status reads the log again, and if the check started a new
+  holder meanwhile it judges that holder, as `tl await` does, rather than
+  report the check interrupted.
+- Briefs: the implement and correct briefs open with "Progress", which
+  asks the agent to post a numbered checklist as its first message and to
+  post it again, ticked, at each milestone. The review and task review
+  briefs say that a denied read is routing and a denied effect a stop.
+  A reviewer that stops writes `Review incomplete: <reason>` before its
+  final block. Such a review records `Unclassified`, no findings and no
+  draft; the marker is read anywhere outside a fence or a quote, fences in
+  list items and quotes included. A backtick line indented four or more
+  columns is indented code and opens no fence. A patch holding a NUL is
+  always a pointer in a brief. The brief's byte budget now renders the brief once
+  and fills its patches in one pass, and an empty patch no longer counts
+  toward it.
+- Behaviour: `correct` publishes the owner's findings copy only once its
+  brief fits, so a `BriefTooLarge` refusal publishes nothing.
+
 The accepted set, the back-up to a step's start, and logged changes shown
 (dogfood-25, slice E of the shared session record plan).
 

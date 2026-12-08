@@ -40,6 +40,12 @@ export interface CallersSeen {
   readonly held: boolean
   readonly refusedNoKeptTree: boolean
   readonly allowed: boolean
+  /**
+   * A held request whose recorded tree differs from the tree a fresh
+   * lookup gives (dogfood-26 ruling 9), so the command's request can only
+   * pass by reading the held request.
+   */
+  readonly heldDiffers: boolean
 }
 
 /** `next` allowing a back-up. */
@@ -131,6 +137,7 @@ export const callersChecked = (
         held: false,
         refusedNoKeptTree: Arr.some(expectedTrees, Option.isNone),
         allowed: Arr.some(expectedTrees, Option.isSome),
+        heldDiffers: false,
       }
     },
     onSome: (request) => {
@@ -141,7 +148,13 @@ export const callersChecked = (
           expect(judged(target, false).verdict).toEqual(heldElsewhere)
       })
       expect(requested(request.target)).toEqual(Option.some(request.tree))
-      return { held: true, refusedNoKeptTree: false, allowed: true }
+      const fresh = restoredBy(model, request.target)
+      return {
+        held: true,
+        refusedNoKeptTree: false,
+        allowed: true,
+        heldDiffers: !Option.contains(fresh, request.tree),
+      }
     },
   })
 }

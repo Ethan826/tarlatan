@@ -60,6 +60,7 @@ import {
   taskStatusPrinted,
 } from "./cli-print.ts"
 import { followOf, run } from "./cli-run.ts"
+import { type CheckCommand, checkPrinted } from "./cli-check-run.ts"
 
 /**
  * The commands past `status`, `next`, `task status` and `await`, which
@@ -73,7 +74,7 @@ type FileCommand = Exclude<
 /** The commands past the task commands and `change` ({@link executedExit}). */
 type ExitCommand = Exclude<
   FileCommand,
-  RunTaskReview | RecordTaskRuling | RecordChange
+  RunTaskReview | RecordTaskRuling | RecordChange | CheckCommand
 >
 
 /** The exit status of a command that failed. */
@@ -112,9 +113,8 @@ export const main = (
  * recorded target whatever the configured layout says and never prepare
  * git's HOME (batch review B04, re-review R02, focused review finding 2):
  * `step-ended` over `stepEndedProduction`, which opens only the log and
- * the lock, and `session close --abandoned | --interrupted |
- * --unconverged` over
- * `exitProduction`, which also opens the ledger. `task status` reads
+ * the lock, and `session close --abandoned | --interrupted | --unconverged`
+ * over `exitProduction`, which also opens the ledger. `task status` reads
  * only the configuration, the log and the files (correction 1, F7), as
  * `await` reads only the configuration and the log (dogfood-21), and
  * `task review` runs through `productionTaskReview`, which refuses a path
@@ -122,11 +122,9 @@ export const main = (
  * `task ruling add` runs through `productionAddTaskRuling`, which opens the
  * log and the lock and never the ledger or git's HOME (dogfood-18 owner
  * ruling 1), on the recorded target as `step-ended` runs (dogfood-19 owner
- * ruling 5); `change` runs through `productionChange`, which settles its
- * target the same way and never opens the ledger (dogfood-22 owner ruling
- * F18). `session open` prints its `SessionOpened` alone on stdout, as
- * before; its task-review check's lines go to stderr through Program's
- * `warn`.
+ * ruling 5); `change` (dogfood-22 F18) and `check` (dogfood-26) never open
+ * the ledger. `session open` prints its `SessionOpened` alone on stdout;
+ * its task-review check's lines go to stderr through Program's `warn`.
  * Every other command runs over `production`, which refuses a
  * configuration naming another target. A launch's `--follow` is passed to
  * the builder it runs over, which chooses `show` by it; a launch's stdout
@@ -201,6 +199,9 @@ const executedWithFiles = (
         ChangeLogged,
         productionChange(invocation.configPath, environment, options),
       ),
+    ),
+    Match.tag("RunCheckCommand", "WaiveCheckCommand", (check) =>
+      checkPrinted(invocation.configPath, environment, check),
     ),
     Match.orElse((rest) => executedExit(invocation, environment, rest)),
   )

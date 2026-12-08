@@ -54,7 +54,9 @@ const callersOverRun =
 /**
  * The callers' check over the fixed run, with one status read for the
  * observations the model's log does not decide; it must see a held
- * prefix, a target refused for its tree and an allowed back-up.
+ * prefix, a target refused for its tree, an allowed back-up and, since
+ * dogfood-26 (ruling 9), a held request whose tree differs from a fresh
+ * lookup.
  */
 const callersAgree = (harness: Harness) =>
   Effect.gen(function* () {
@@ -70,7 +72,8 @@ const callersAgree = (harness: Harness) =>
       Arr.some(seen, (prefix) => prefix.held),
       Arr.some(seen, (prefix) => prefix.refusedNoKeptTree),
       Arr.some(seen, (prefix) => !prefix.held && prefix.allowed),
-    ]).toEqual([true, true, true])
+      Arr.some(seen, (prefix) => prefix.heldDiffers),
+    ]).toEqual([true, true, true, true])
   })
 
 /** What the fixed run covers, run again into a set this run owns. */

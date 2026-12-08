@@ -9,15 +9,7 @@
 // interruption watch, the holder's start and the one guarded `kill`.
 // test-lifecycle.ts decides when to signal, through the handle built
 // here, which signals only while the holder has not exited.
-import {
-  Array as Arr,
-  Effect,
-  MutableRef,
-  Option,
-  Predicate,
-  Queue,
-  Result,
-} from "effect"
+import { Array as Arr, Effect, MutableRef, Option, Queue, Result } from "effect"
 import type { Scope } from "effect"
 import { type HolderChild, type ReportChannel, spawn } from "node:child_process"
 import { TestDidNotStart } from "../domain/test-runs.ts"
@@ -36,7 +28,13 @@ import {
   channelData,
   ignoreChannelError,
 } from "./test-group-channel.ts"
-import { encodedRequest, refuseLongGrace } from "./test-group-request.ts"
+import {
+  encodedRequest,
+  refuseLongGrace,
+  sentNowhere,
+  startNoticed,
+} from "./test-group-request.ts"
+import { reasonOf } from "./thrown-reason.ts"
 import type { GroupStart, RunWatch, StartedHolder } from "./test-group-types.ts"
 import { superviseRun } from "./test-lifecycle.ts"
 
@@ -58,9 +56,6 @@ const holderEnvironment: Readonly<Record<string, string>> = {}
 
 /** The index of the holder's fd 3, the channel, among its stdio. */
 const channelIndex = 3
-
-/** The reason recorded when a thrown value carries no message. */
-const unknownReason = "unknown error"
 
 /**
  * Installs the interruption watch for the scope (ruling 8): SIGTERM,
@@ -98,21 +93,29 @@ export const killGroup = (
 /**
  * Runs one command in its own group under a holder and ends the group
  * (design steps 2 to 5, ruling 6). Refuses a grace above 10 seconds.
- * Fails with {@link TestDidNotStart} when the holder or the command could
- * not start; otherwise says how the run ended (test-lifecycle.ts).
+ * Calls `started` with a spawned holder's pid before the command is sent
+ * to it (dogfood-26 ruling 5), so the command starts only once `started`
+ * has succeeded; when `started` fails, the holder's group is killed with
+ * nothing sent and the run fails as `started` did. Fails with
+ * {@link TestDidNotStart} when the holder or the command could not start;
+ * otherwise says how the run ended.
  */
-export const runTestGroup = (
+export const runTestGroup = <E = never>(
   start: GroupStart,
   watch: RunWatch,
-): Effect.Effect<EndedRun, TestDidNotStart> =>
+  started: (holderPid: number) => Effect.Effect<void, E> = () => Effect.void,
+): Effect.Effect<EndedRun, TestDidNotStart | E> =>
   Effect.gen(function* () {
     yield* refuseLongGrace(start)
     const request = yield* encodedRequest(start)
-    const startedAt = yield* monotonicMillis
-    const holder = yield* Effect.sync(() =>
-      startHolder(start, request, watch.events),
+    const holder = yield* Effect.sync(() => startHolder(start, watch.events))
+    const handle = handleOf(holder, watch.events)
+    yield* Effect.tapError(startNoticed(holder, started), () =>
+      handle.signal("SIGKILL"),
     )
-    return yield* superviseRun(handleOf(holder, watch.events), {
+    const startedAt = yield* monotonicMillis
+    yield* Effect.sync(() => holder.send(request))
+    return yield* superviseRun(handle, {
       startedAt,
       timeLimitSeconds: start.timeLimitSeconds,
       graceAfterExitSeconds: start.graceAfterExitSeconds,
@@ -164,12 +167,12 @@ const handleOf = (
 })
 
 /**
- * Starts the holder as a new session and group leader. A start that
- * throws, or fails later, is put on the queue as {@link HolderUnspawned}.
+ * Starts the holder as a new session and group leader, its channel
+ * attached and nothing sent on it yet. A start that throws, or fails
+ * later, is put on the queue as {@link HolderUnspawned}.
  */
 const startHolder = (
   start: GroupStart,
-  request: string,
   events: Queue.Queue<RunEvent>,
 ): StartedHolder => {
   const exited = MutableRef.make(false)
@@ -186,23 +189,21 @@ const startHolder = (
       events,
       new HolderUnspawned({ reason: reasonOf(spawned.failure) }),
     )
-  const pid = Result.match(spawned, {
-    onFailure: () => Option.none<number>(),
-    onSuccess: (holder) => watchHolder(holder, request, events, exited),
+  return Result.match(spawned, {
+    onFailure: () => ({ pid: Option.none(), exited, send: sentNowhere }),
+    onSuccess: (holder) => watchHolder(holder, events, exited),
   })
-  return { pid, exited }
 }
 
 /**
- * Listens for the holder's failure to start and its exit, attaches its channel,
- * and returns its pid.
+ * Listens for the holder's failure to start and its exit, attaches its
+ * channel, and returns its pid and the send of the request over it.
  */
 const watchHolder = (
   holder: HolderChild,
-  request: string,
   events: Queue.Queue<RunEvent>,
   exited: MutableRef.MutableRef<boolean>,
-): Option.Option<number> => {
+): StartedHolder => {
   holder.on("error", (error) => {
     Queue.offerUnsafe(events, new HolderUnspawned({ reason: error.message }))
   })
@@ -210,35 +211,38 @@ const watchHolder = (
     MutableRef.set(exited, true)
     Queue.offerUnsafe(events, new HolderExited())
   })
-  Option.match(Option.fromNullishOr(holder.stdio[channelIndex]), {
+  const channel = Option.fromNullishOr(holder.stdio[channelIndex])
+  Option.match(channel, {
     onNone: () =>
       Queue.offerUnsafe(
         events,
         new HolderUnspawned({ reason: "no channel to the holder" }),
       ),
-    onSome: (channel) => attachChannel(channel, request, events),
+    onSome: (open) => {
+      attachChannel(open, events)
+    },
   })
-  return Option.fromNullishOr(holder.pid)
+  return {
+    pid: Option.fromNullishOr(holder.pid),
+    exited,
+    send: (request) => Option.exists(channel, sentOver(request)),
+  }
 }
 
-/** A thrown value's message. */
-const reasonOf = (cause: unknown): string =>
-  Predicate.hasProperty(cause, "message") && Predicate.isString(cause.message)
-    ? cause.message
-    : unknownReason
+/** Sends `request` over a channel; false when its buffer is full. */
+const sentOver = (request: string) => (channel: ReportChannel) =>
+  channel.write(request)
 
 /**
- * Sends the request over fd 3 and puts each report, and the channel's close, on
- * the queue.
+ * Puts each report on fd 3, and the channel's close, on the queue; the
+ * request is sent later, through the started holder's `send`.
  */
 const attachChannel = (
   channel: ReportChannel,
-  request: string,
   events: Queue.Queue<RunEvent>,
-): boolean => {
+): void => {
   channel.setEncoding("utf8")
   channel.on("data", channelData(events))
   channel.on("error", ignoreChannelError)
   channel.on("close", channelClosed(events))
-  return channel.write(request)
 }

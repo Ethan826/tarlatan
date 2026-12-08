@@ -19,6 +19,8 @@ import {
   TaskReview,
   AddTaskRuling,
   LogChange,
+  RunCheck,
+  WaiveCheck,
 } from "./session-commands.ts"
 
 // A short slug, as in ids.ts: letters, digits, dot, underscore and
@@ -238,6 +240,8 @@ export const SessionCommand = Schema.Union([
   TaskReview,
   AddTaskRuling,
   LogChange,
+  RunCheck,
+  WaiveCheck,
 ])
 /** Any owner command; see {@link SessionCommand}. */
 export type SessionCommand = typeof SessionCommand.Type
