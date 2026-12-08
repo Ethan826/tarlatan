@@ -117,3 +117,25 @@ model listed `functions.exec`, `functions.wait`,
 `request_user_input` tool. The longer list than E1's is the model's
 self-report, which varies between runs; the read-only sandbox refuses
 any patch, and the isolated home configures no MCP server.
+
+## E5: a Codex editing step through tarlatan (2026-12-07)
+
+The `codex/slice2` build (Codex slices 1 and 2) on a scratch target
+(`~/Desktop/tarlatan-runs/e5/`: wrapper `tl`, configuration `e5.json`
+with `clients` implementer and corrector `codex`, reviewer `claude`,
+and the test command `greet-test`; a Codex home with a copy of the
+owner's login, deleted after). Session `mxdxonvq-4k14qc`.
+
+- `tl implement --waive` launched Codex as the implementer: `Success`,
+  53,055 input tokens (41,984 cached), 389 output. Codex changed only
+  `src/greet.sh` and ran the test through `tl-test` under its sandbox
+  (`tl-test greet-test: PASSED in 0.3s`). Tarlatan wrote the profile
+  into `codex-home/codex/config.toml`, and the step's temporary
+  directory was gone afterwards.
+- `tl review --waive --attest` (Claude): `Success`, $0.08, findings
+  `[]`, but the reviewer stopped after a denied Bash call (running the
+  test, which the review profile does not allow) and said so in prose:
+  the defect of "An incomplete review recorded as passing", fixed by
+  dogfood-26's `Review incomplete:` marker, which this build predates.
+  Its reading of the diff and the test was correct.
+- The session was closed abandoned (a scratch target).
