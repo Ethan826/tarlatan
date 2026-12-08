@@ -4032,3 +4032,8 @@ mismatch and `next` cases (F4 to F7) and a base recipe per assertion
 group (F8). The coordinator answered all eight in the task. It kept
 `next`'s parity with competing editor refusals out of scope, and noted
 in the 0.174.0 record that 0.174.0 has had no E1 run.
+
+The owner approved the dogfood-29 task at a3256f1 and its run to review
+exhaustion under the standing grants (2026-12-08). The owner also
+authorized E1 (both final argvs) against codex-cli 0.174.0, two short
+live Codex runs, to complete that version's vetting.
