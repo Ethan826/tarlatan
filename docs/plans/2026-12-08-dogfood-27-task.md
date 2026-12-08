@@ -11,7 +11,9 @@ check lines. Read the design's sections 4, 5, 6, 8 and 9, the plan's
 "Global constraints", "Review Focus" and "Slice G", and dogfood-26's
 task ([2026-12-07-dogfood-26-task.md](2026-12-07-dogfood-26-task.md))
 for the slice this one builds on; they are inside this worktree. This
-slice starts from the commit that lands dogfood-26.
+slice starts from the commit that lands Codex editing (3ad741a, after
+dogfood-26's 266b8d4 and the Bun 1.4.5 pin 4170c6d). It also carries
+dogfood-26's open findings (Carried from dogfood-26, below).
 
 Today `tl check` records a check and gates nothing: dogfood-26 left
 `review` and `close --finished` running with checks configured and no
@@ -25,28 +27,28 @@ sessions from `~/.config/tarlatan/check.sh` to `tl check`.
 
 The code this slice changes: the rules matrix
 (`src/features/command-rules-matrix.ts`, 249 lines after slice F:
-`review`'s row at `:120`, close's through `closeRules`,
+`review`'s row at `:122`, close's through `closeRules`,
 `src/features/command-rules-review.ts:117`); the log phase
 (`logRefusals`, `src/features/command-rules-restore.ts:75`, run by
-`requireLogPhase`, `src/program/command-start.ts:203`); the gate's
-neighbor `closeGate` (`src/features/command-rules-gate.ts:141`); the
-facts a rule reads (`CommandChecks`, `src/features/command-checks.ts:56`,
-and `presumedChecks`, `src/program/command-start.ts:148`); `next`
-(`nextCandidates`, `src/features/next.ts:94`, 235 lines; `checksFor`,
-`src/program/next-checks.ts:41`); the review brief (`reviewBrief`,
-`src/format/brief.ts:125`, 218 lines after slice F, built in
-`src/program/review-prepared.ts:161`, 236 lines); close
+`requireLogPhase`, `src/program/command-start.ts:210`); the gate's
+neighbor `closeGate` (`src/features/command-rules-gate.ts:183`, 246
+lines); the facts a rule reads (`CommandChecks`,
+`src/features/command-checks.ts:56`, and `presumedChecks`,
+`src/program/command-start.ts:155`); `next` (`nextCandidates`,
+`src/features/next.ts:96`, 236 lines; `checksFor`,
+`src/program/next-checks.ts:50`); the review brief (`reviewBrief`,
+`src/format/brief.ts:154`, 240 lines, built in
+`src/program/review-prepared.ts:173`, 248 lines); close
 (`src/program/handoff.ts`, its module comment's steps 1 to 5;
 `FinishedClose` and `shownClose`, `src/program/close-batch.ts:62`,
-`:107`). From slice F (names as it lands; today in
-`/Users/ethan/Desktop/tarlatan-wt/dogfood`): the check facts
-(`CheckFacts`, `completedOn`, `waivedOn`,
-`src/features/check-admission.ts`), the session's checks and waivers
-(`sessionCheckItems`, `src/features/check-record.ts`), status's
-`checks.satisfied` (`sessionChecksOf`, `src/features/check-status.ts`;
-`ShownCheck`, `ShownWaiver`, `src/domain/check-status.ts`), the
-`checks` setting, and `CheckCommandRecorded`'s `outputFile` and
-`outputDigest`. Where slice F renames any of these, use its names.
+`:107`). From slice F, as landed in 266b8d4: the check facts
+(`CheckFacts`, `runRefusals`, `waiveRefusals`, `completedOn`,
+`waivedOn`, `src/features/check-admission.ts`), the session's checks
+and waivers (`sessionCheckItems`, `src/features/check-record.ts`),
+status's `checks.satisfied` (`sessionChecksOf`,
+`src/features/check-status.ts`; `ShownCheck`, `ShownWaiver`,
+`src/domain/check-status.ts`), the `checks` setting, and
+`CheckCommandRecorded`'s `outputFile` and `outputDigest`.
 
 This task has not yet been reviewed with `tl task review`.
 
@@ -66,9 +68,10 @@ under and over 120 lines, with lines of a megabyte, bytes that are not
 UTF-8, NULs, runs of backticks, a final newline or none; output files
 missing, unreadable or changed since their digest.
 
-Out of scope (do not build): Codex as implementer and corrector (built
-separately, outside this loop, per the owner's 2026-12-07 ruling);
-changes to `tl check`, its events, the log format or status; a check
+Out of scope (do not build): changes to Codex editing (landed in
+3ad741a, built outside this loop per the owner's 2026-12-07 ruling);
+changes to `tl check`, its events, the log format or status beyond the
+carried findings C2 to C5 (ruling 14); a check
 gate on `implement`, `correct`, `change` or `back-up`; checks in the
 correction brief (the design names none); a Seatbelt profile for checks
 and a read-only drift probe for `status` (roadmap, after slice G); the
@@ -168,8 +171,10 @@ existing precedents.
    base run and the mutation runs, and returns each as a ruling.
 10. **Test-first; prose; existing tests** (as dogfood-26 ruling 13).
     No existing test file may lose a test or an assertion; new cases go
-    in new files. The one exception is slice F's "No gate yet" test,
-    which this slice inverts: its assertions become the gate's, listed
+    in new files. The one exception is slice F's "No gate yet" test
+    (`noGateYet`, `test/facade/cli-check.test.ts:94`, and its
+    `it` at `:123`), which this slice inverts: its assertions become the
+    gate's, listed
     in the handoff. Surgical updates that keep every assertion are
     allowed where `CommandChecks` is built literally and in the
     candidate lists of `next` (Rules lists each).
@@ -184,12 +189,54 @@ existing precedents.
     (`tools/prose/check.sh:13`, also run by `test/lint/prose.test.ts`'s
     whole-repository case), so `check` and `test` would fail there;
     TypeDoc's source links (`typedoc.json`, warnings as errors) may too.
-    Proposed: `setup` runs `sh -c 'cp -cR <path>/node_modules . && git
+    The plan: `setup` runs `sh -c 'cp -cR <path>/node_modules . && git
     init -q'`, which changes no gate (in a fresh repository `ls-files
     --others --exclude-standard` lists the snapshot's coverage). The
     alternative, a prose gate that falls back to `find`, changes a check
-    script and needs its own ruling. The coordinator settles it by the
-    dry run in Steps.
+    script and needs its own ruling; it is taken only if the dry run in
+    Steps shows `git init` does not make the two agree.
+12. **Protected paths under `node_modules`** (owner, 2026-12-08). An
+    editing step that changes an `AGENTS.md` or `CLAUDE.md` inside
+    `node_modules` ends `ProtectedPathChanged`, as Codex editing built
+    it; that is intended. The implementer does not install, update or
+    delete packages; the coordinator makes any `node_modules` change by
+    hand outside the session.
+13. **Scope** (owner, 2026-12-08). Dogfood-27 keeps its scope: slice G
+    and the carried findings below, all in v0.3.0. Nothing else joins
+    it; a new finding goes to the roadmap.
+14. **Carried from dogfood-26** (owner, 2026-12-08; the roadmap's
+    "Carried from dogfood-26"). Each keeps its finding's name.
+    - C1 (second gate F1): the `Review incomplete:` marker scan
+      (`src/format/review-incomplete.ts`, 250 lines) still misreads
+      fences: a line of three backticks whose info string holds a
+      backtick opens a false fence and hides the marker, and a `>`
+      inside an open top-level fence can close it. Replace the
+      hand-written CommonMark subset with markdown-it 14.3.3 in its
+      `commonmark` preset (owner, 2026-12-08: already locked as
+      TypeDoc's dependency; MIT; six small dependencies). The
+      coordinator records it in `docs/dependency-intake.md` and adds
+      it, pinned exactly, to `dependencies`, with `@types/markdown-it`
+      (markdown-it ships no types) to `devDependencies`, in the base
+      commit before implement. Format may import it, as Format imports
+      `picomatch` (`src/format/test-command-patterns.ts:4`); the
+      parser decides which lines are code; what counts as the marker
+      stays tarlatan's rule. Both cases, and
+      every existing case of the scanner's tests, stay as tests.
+    - C2 (third gate F1): status's liveness reread can pair a newer
+      check with the older current tree. Build the session and its
+      checks from one log position.
+    - C3 (third gate F2): `--follow` rescans the whole unfinished line
+      on each poll. Scan only the new bytes.
+    - C4 (third gate F3): `cli-check-c8` probes cleanup at the export,
+      and kills `tl` after `CheckEnded` and before cleanup (a test that
+      spawns `tl`, so the coordinator runs it, ruling 9).
+    - C5 (third gate F4 and review 7's R9): tests for
+      `CurrentTreeUnknown` on `check` and `check waive`; for a
+      successful waive's exact stdout; that
+      `src/program/production-check.ts:79` passes `--follow` to
+      `followerOf` (`src/program/check-follow.ts:96`); and that
+      `src/program/status-fields.ts:81` passes the reread to `stateWithRereadChecks`
+      (`src/program/status-check-state.ts:66`).
 
 ### Tests (each fact with a counterexample it must not pass)
 
@@ -207,6 +254,11 @@ existing precedents.
 | Close (ruling 7): literal JSON with a `Passed` check, a `Failed` check and a waiver, key order as stated; no `check` key without `checks`. | A second JSON document; the check of another tree. |
 | Next (ruling 8): `check` listed in its place; allowed before a check, `AlreadyChecked` after, `ChecksNotConfigured` without a block; `review` and `close --finished` refused with `CheckRequired` until a check stands and allowed after; at each prefix of the gate rows above, `next`'s verdict equals the command's. | `next` and the command disagreeing. |
 | *Guard:* tarlatan's block of ruling 11, with a placeholder path, decodes under slice F's decoder with `stopOnFailure` on `check` only. | A silent default. |
+| C1 (ruling 14): the marker after a line of three backticks whose info string holds a backtick is found; a `>` line inside an open top-level fence does not close it; every case of the scanner's existing tests still holds. | The hand-written fence rules kept beside the parser. |
+| C2: a check appended between status's two reads is never paired with the earlier current tree (session and checks read at one log position). | A reread of checks alone. |
+| C3: `--follow` over an unfinished line growing in several writes reads each byte once and prints each completed line once. | A rescan from the line's start. |
+| C4 (coordinator runs it): `cli-check-c8` probes cleanup at the export, and `tl` killed after `CheckEnded`, before cleanup, leaves no export behind on the next command. | A probe that passes with cleanup removed. |
+| C5: `check` and `check waive` refuse `CurrentTreeUnknown` with no kept tree; a waive prints exactly its stdout; the production wiring passes `--follow` and the reread (each test fails when that argument is dropped). | Tests of the callee alone. |
 
 ### Steps
 
@@ -218,8 +270,10 @@ existing precedents.
    `command-gate-close.test.ts`, `test/program/review-gate-flow.test.ts`).
 3. Test-first (rulings 9 and 10). Run `bun run docs` and `bun run
    check`. Put new cases in new focused test files; the 250-line limit
-   applies to tests too. `session-state.ts` is at 250 lines and the
-   matrix at 249: add nothing to the first, and split the second.
+   applies to tests too. `src/domain/session-state.ts` and
+   `src/format/review-incomplete.ts` are at 250 lines and the
+   matrix at 249: add nothing to the first, let C1 shrink the
+   second, and split the matrix.
 4. Documentation: the Features README (the gate and the log phase), the
    Format README (the section), the Program README (review's and
    close's steps, close's output, `next`), the Facade README (close's
@@ -263,7 +317,8 @@ existing precedents.
 - TSDoc on every export; Effect modules in new code; no casts,
   lint-disable comments or non-null assertions; no changes to lint
   configuration, check scripts (`tools/prose/check.sh` included),
-  `package.json`, `bun.lock` or CI.
+  `package.json`, `bun.lock` or CI (C1's parser is added by the
+  coordinator before implement, ruling 14).
 - Do not commit. Run no `git` yourself other than `git status` and
   `git diff`, except inside a test's own temporary repository; the git
   that the configured check commands run is theirs and allowed. Do not
