@@ -387,6 +387,38 @@ Added 2026-11-15. No new package: both ship inside the pinned `effect`.
   style the code already used: no semicolons, double quotes and
   trailing commas. A reformat changes only how lines wrap.
 
+## markdown-it 14.3.3 and @types/markdown-it 14.2.0 (2026-12-08)
+
+- Why: the `Review incomplete:` marker scan
+  (`src/format/review-incomplete.ts`) must skip fenced and indented
+  code. Its hand-written CommonMark subset needed a third round of fixes
+  and still misread two fence cases (dogfood-26's second gate, F1,
+  carried to dogfood-27 as C1). Which lines are code is CommonMark's
+  rule, so a published parser decides it.
+- Alternatives considered: commonmark.js 0.31 (the spec authors'
+  reference implementation; new to the lockfile, released less often);
+  micromark (fully spec-compliant, the largest footprint); keeping the
+  hand-written scanner (an invented parser, against "compose published
+  primitives"). The owner chose markdown-it (2026-12-08).
+- Footprint: markdown-it and its six dependencies (argparse, entities,
+  linkify-it, mdurl, punycode.js, uc.micro) were already installed
+  through TypeDoc at the same versions, so `bun.lock` gains only its
+  direct entry. `@types/markdown-it` (markdown-it ships no types) brings
+  `@types/linkify-it` 5.0.0 and `@types/mdurl` 2.0.0, dev-only, types
+  only.
+- Fit: imported only by the marker scan in Format, in the `commonmark`
+  preset, as Format imports picomatch. The scan reads the block tokens
+  to tell code from prose; what counts as the marker stays tarlatan's
+  rule.
+- Release cycle and maintenance: markdown-it organization, active; 14.x
+  since 2024. The types come from DefinitelyTyped.
+- Security and supply chain: no install scripts in any of these
+  packages (markdown-it's scripts are build, docs and tests only).
+- License: MIT for markdown-it, linkify-it, mdurl, punycode.js,
+  uc.micro and the types; BSD-2-Clause for entities; Python-2.0 for
+  argparse, which only markdown-it's command-line tool loads.
+- Pinning: exact `14.3.3` and `14.2.0`.
+
 ## Considered and declined
 
 - oxlint and biome: see above.
