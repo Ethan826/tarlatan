@@ -859,6 +859,17 @@ before v0.3.0 only the verdict-level gaps the tree can observe (the Codex
 reviewer, task review, close's HEAD), as dogfood-28, with construction
 and file reads joining `next`'s stated presumed set.
 
+## Carried from dogfood-28 (owner, 2026-12-08)
+
+- Second gate's F2 (overruled, test strength): no parity case for a task
+  file with an earlier task review.
+- Correction 3's stated gap: `next-reviewer-home-deferred` tests
+  `judgedLinesOf` directly, so an eager judgment in `next.ts` wrapped in
+  a thunk would pass; the judgment is pure and changes no verdict. With
+  the shared phase list (v0.4).
+- Fourth gate's F1 and F2 (doc wording), overruled by the owner and fixed
+  in the 0.3.1 release commit.
+
 ## Carried from dogfood-27 (owner, 2026-12-08)
 
 - Second gate (mxeyxbs6-gide3w), overruled as test-strength gaps (R7,

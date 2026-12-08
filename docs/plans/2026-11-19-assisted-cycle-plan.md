@@ -3974,3 +3974,26 @@ review had been refused `CodexHomeRefused`: an earlier coordinator-run
 Closed finished; the work came to `assisted` as a patch from the worktree,
 identical file by file. Cost: Claude about $68 (implement $42.31,
 corrections $22.47, reviews $3.30); Codex one task review, five reviews.
+
+## Dogfood-28, the run (`next`'s verdict-level fixes, for v0.3.1)
+
+Session `mxf1zdkd-hhml5q`, from 6633a41, after the task review
+(`mxf1oz94-b5wl3p`, seven majors, two minors, answered in the task) and
+the owner's approval. Implement (Claude, $17.52) built the three lines'
+order and the presumed set; the coordinator's base run failed every new
+fact and the mutation runs caught 12 of 12. Review 1 (Codex) asked for
+two README fixes and a test; the gate then asked for the parity promise
+qualified and the failure tag checked in text and JSON; a second gate
+for a deferred reviewer-home judgment and the Facade README's reads (F2,
+a test-strength gap, overruled under the fifth-review rule; one standing
+grant); a third gate found a regression (the reviewer pin step on an
+unscheduled review line, replacing `WrongState`), fixed with the second
+standing grant; a fourth gate found two doc wordings, which the owner
+overruled for a fix in the release commit. Every correction's test was
+shown by a mutation. Closed finished; the work came to `assisted` by a
+three-way patch (its changelog entry moved under "Unreleased", above the
+released 0.3.0), every other file identical to the worktree. Meanwhile
+v0.3.0 was released (tag on d6d8360), Codex 0.174.0 was vetted for the
+owner's work machine (`research/live/codex-0.174-vetting-2026-12-08.md`),
+and dogfood-29 (an owner-accepted Codex pin and `tl codex probe`) was
+drafted for v0.3.1.
