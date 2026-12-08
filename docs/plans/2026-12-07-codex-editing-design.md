@@ -461,7 +461,9 @@ model, effort, citing the probe record), and a Codex `implement` or
 judges a Codex editing step by it and by the Codex home. A new pin needs
 F1 to F5, E1 and E2 rerun, not only `--version`: containment rests on
 defaults no flag shows (the gitdir pointer protection, the model's
-multi-agent version, the web search default, the model's tool list).
+multi-agent version, the web search default, the model's tool list). Owner, 2026-12-08 (dogfood-29 task review): E1 and E2 alone are
+enough to accept a new pin, recorded in `acceptedPins`; F1 to F5 are no
+longer required for it.
 Deferred (**D10**): a `codex sandbox` self-test of the rendered profile
 before each launch. It costs seconds and a new Runtime path, and needs
 its own proof that `codex sandbox` applies `exec`'s policy (pre-work

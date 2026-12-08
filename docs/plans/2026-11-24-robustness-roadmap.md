@@ -859,6 +859,26 @@ before v0.3.0 only the verdict-level gaps the tree can observe (the Codex
 reviewer, task review, close's HEAD), as dogfood-28, with construction
 and file reads joining `next`'s stated presumed set.
 
+## `tl codex probe` (owner, 2026-12-08; dogfood-30)
+
+Split out of dogfood-29 after its task review (`task-review.mxf6iqgh-8vlr3`,
+`2026-12-08-dogfood-29-task-review.md`), which found the probe's design
+incomplete: inputs outside the worktree (F1), E1's evidence (F3), setup
+order and isolation (F4), per-run attribution and proof of each denied
+operation (F5), interruption and cleanup of a detached child (F6), the
+output for a run with no exit code and a failed probe's JSON (F7), the
+probe rows of F9 and the process-boundary and closed-vocabulary gates
+(F11). It gets a design pass, then a task. Owner rulings: the E1 and E2
+probes alone are enough to accept a Codex pin (F1 to F5 superseded for
+that purpose); E1's evidence source is decided in the design, from
+0.170.0 and 0.174.0 captures. Fact (coordinator, 2026-12-08, two 0.170.0
+rollouts): `additional_tools` lists `exec`, `wait`, `sleep` and
+`send_message_to_user_async` as structured tools; `exec_command`,
+`apply_patch`, `write_stdin`, `view_image` and the MCP-resource tools
+appear only as `###` headings in `exec`'s description, and `apply_patch`
+is listed even for the read-only review. The owner also asks whether the
+probe may stop its own client's process group on interruption.
+
 ## Carried from dogfood-28 (owner, 2026-12-08)
 
 - Second gate's F2 (overruled, test strength): no parity case for a task

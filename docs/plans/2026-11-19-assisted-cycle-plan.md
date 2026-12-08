@@ -3997,3 +3997,28 @@ v0.3.0 was released (tag on d6d8360), Codex 0.174.0 was vetted for the
 owner's work machine (`research/live/codex-0.174-vetting-2026-12-08.md`),
 and dogfood-29 (an owner-accepted Codex pin and `tl codex probe`) was
 drafted for v0.3.1.
+
+## Dogfood-29: the task review and the split (2026-12-08)
+
+`main` = 761b8ba (dogfood-28 landed). The coordinator checked the
+supervisor worktree before resetting it: its 42 slice files outside
+`CHANGELOG.md` were identical to 006ef97, and every other difference came
+from commits landed after its base. It then reset the worktree to 761b8ba.
+The task review (run `task-review.mxf6iqgh-8vlr3`;
+`2026-12-08-dogfood-29-task-review.md`) found eleven major findings. It
+judged the accepted-pin change implementable once the text is tightened,
+and found the probe's design incomplete: inputs outside the worktree, an
+unproved E1 evidence source, interruption of a detached child, and the
+output for a run with no exit code. The owner
+ruled: split `tl codex probe` out to dogfood-30, with a design pass first
+(roadmap, "`tl codex probe`"); the cause on every finding stays in
+v0.3.1; E1 and E2 alone are enough to accept a pin (F1 to F5 superseded
+for that purpose; the design notes it); E1's evidence source is decided
+in dogfood-30's design. The coordinator found that 0.170.0's
+`additional_tools` lists the shell and patch tools only as headings in
+`exec`'s description (recorded in the roadmap entry). It rewrote the
+task as `acceptedPins` only and answered F2 (base 761b8ba, with
+load-only stubs so a new file fails on an assertion), F9's pin rows, F10
+(a Domain `CodexPinSettings`, the `next` wiring, the surgical update of
+`next-phases.test.ts`) and F11's closed-vocabulary half (the trust tags
+are class tags). The revised task goes to a second task review.
