@@ -175,39 +175,68 @@ coordinator's.
    alone are enough to accept a pin; the design's F1 to F5 are no longer
    required for it. Until dogfood-30 automates the probe, the
    configuration docs and the Codex-only guide state the procedure:
-   install the version, run E1 (both argvs) and E2 by hand as the 0.174.0
-   vetting record did, keep the record, add the entry with a note naming
-   it, set `pins.codex`. Enforcing a passing probe is a v0.4 candidate,
-   since it needs a recorded result, a format change.
+   install the version; have E1 (both final argvs) and E2 run against it
+   as the design defines them (Codex editing design, the probe list:
+   "E1. Both final argvs ..." and "E2. p2's script ..."), which today is
+   the coordinator's manual work, since the scripts are not in the
+   repository (`research/live/codex-editing-probe-2026-12-07.md`
+   summarizes them); keep the record; add the entry with a note naming
+   it; set `pins.codex`. The docs do not cite the 0.174.0 vetting record
+   as the procedure: it holds E2 and a full cycle, not E1. Enforcing a
+   passing probe is a v0.4 candidate, since it needs a recorded result, a
+   format change.
 8. **Who runs what** (as dogfood-28 ruling 6). The implementer writes
    every test and runs only `bun run docs`, `bun run check` (whose own
    git calls, `git ls-files` among them, are allowed) and `rg`; it
    installs nothing and never starts `codex`, `claude` or `tl`.
-   Prerequisites the coordinator provides: `node_modules` preinstalled
-   in the worktree, and writable `src/`, `test/`, `docs/` and `site/`.
+   Prerequisites the coordinator provides and checks before dispatch:
+   `node_modules` preinstalled in the worktree; Bun 1.4.5 and
+   `python3` on `PATH`; the worktree's git metadata readable (the prose
+   gate runs `git ls-files`); and writable `src/`, `test/`, `docs/`,
+   `README.md`, `CHANGELOG.md` and `site/` (TypeDoc replaces
+   `site/api`). The humanizer skill AGENTS.md asks for on README prose
+   is not vendored; the implementer writes the prose to pass
+   `bun run prose`, and the coordinator's doc sweep runs the humanizer
+   before the first review. `bun run check` type-checks the tests, so
+   the settings, harness and oracle updates must compile; TypeDoc
+   refuses dangling links (to the removed helpers), undocumented exports
+   and references to unexported types, so the new status types are
+   exported and documented.
    The coordinator runs the full suite, the base run and the mutation
    runs (ruling 9).
 9. **The base run and mutations.** The base is 761b8ba (the dogfood-28
-   landing, before this slice). The coordinator exports it, copies in
-   the new and changed test files, and runs them. A new test file that
-   imports a symbol the base lacks (the trust function, `acceptedPins`)
-   cannot load there; for those facts the coordinator instead adds, at
-   the base, the least stub that lets the file load (the symbol present,
-   with the old behavior: the trust function returns `PinVerified` or
-   `PinUnverified` only, `acceptedPins` decoded and ignored), so the
-   failure is an assertion, not an import or type error; the handoff
-   names, for each new file, whether it needs that stub. Each
-   new-behavior fact must fail at the base for its own reason; each
-   guard (ruling 10's existing assertions) must pass there unchanged,
-   and a changed expectation (a status object gaining `trust`) is run at
-   the base without the added key. Mutations, each named with the test
-   that kills it: the trust function's accepted arm removed; verified
-   ranked below accepted; a match by prefix; a match ignoring case;
-   only the first entry consulted; each of the four Program callers and
-   `reviewerPinRefusals` left on the verified-only check in turn (the
-   task review's pre-lock and under-lock checks separately); the
-   decoder's duplicate, client, key and version checks each removed;
-   status's `trust` taken from `matches`.
+   landing, before this slice). The coordinator exports it and runs the
+   new and changed test files there, group by group, with the expected
+   observation for each, which the handoff states per test:
+   - Existing guards run at the base as they are at 761b8ba: original
+     signatures (bare pins to `reviewerPinRefusals`) and original
+     expected shapes (status objects without `trust`). They pass.
+   - Verified-only controls (a verified pin, the guard rows of the
+     tests table) run at the base unchanged and pass.
+   - New files that import a symbol the base lacks (the trust function
+     and its tags, `CodexPinSettings`) load against the least stub
+     added at the base: the symbols present, the trust function
+     returning only `PinVerified` or `PinUnverified`, `SessionSettings`
+     and the harness gaining `acceptedPins` that nothing reads. The
+     configuration decoder is left as at the base. Expected there:
+     accepted-pin cases fail on the assertion (`CodexPinUnverified`
+     where acceptance is expected); decoding cases that need
+     `acceptedPins` accepted fail with `ConfigUndecodable` naming an
+     unknown key; rejection cases pass at the base for the wrong reason
+     (the key itself refused), so the coordinator also checks each
+     rejection's reason names the field and index after the change, and
+     the defaults (absent, `[]`) are judged only after the change.
+   The handoff names, for each new file, whether it needs the stub.
+   Mutations, each named with the test that kills it: the trust
+   function's accepted arm removed; verified ranked below accepted; a
+   match by prefix; a match ignoring case; only the first entry
+   consulted; the first entry's note returned; each of the four Program
+   callers and `reviewerPinRefusals` left on the verified-only check in
+   turn; task review's pre-lock check deleted, and separately its
+   under-lock check deleted; the decoder's duplicate, client, key,
+   version and note checks each removed; status's `trust` taken from
+   `matches`; the configuration's `acceptedPins` not passed into the
+   settings.
 10. **Test-first; existing tests** (as dogfood-28 ruling 7). New cases
     in new files. Surgical updates that keep every assertion are allowed
     in: the expected `reviewProfile` and `editingProfile` objects that
@@ -234,13 +263,14 @@ coordinator's.
 
 | Fact | Counterexample |
 |---|---|
-| Decoding (ruling 2): absent and `[]` decode to the empty list; one valid entry, several distinct entries, a valid pre-release (`codex-cli 0.175.0-alpha.2`) and a note of exactly 500 code points with characters outside the Basic Multilingual Plane decode; each of a non-array `acceptedPins`, a non-object entry, an unknown key, a missing key, `client: "claude"`, a version `0.174.0`, `codex-cli 0.174`, `codex-cli 0.174.0 `, `codex-cli 0.074.0`, `(no Codex pin configured)`, a blank note, a note of 501 code points, a note with a newline, and two entries of one version refuses the whole configuration with `ConfigUndecodable` naming `acceptedPins` and the index; a bad entry after a good one names index 1. | A decoder that drops an unknown key or a `claude` entry; a version check by prefix; a note counted in UTF-16 units; an index always 0. |
-| Trust (ruling 3), pure: verified when equal to the literal, also when an entry names it; accepted with the entry's note when equal to an entry, the second of two entries included; unverified otherwise, with no Codex pin, with a configured pin differing from an entry only in letter case, and for 0.174.1 or `codex-cli 0.174.0-rc.1` against an entry for 0.174.0. | A match by prefix or ignoring case; only the first entry consulted; accepted ranked above verified. |
-| Each command through Program, with `pins.codex` 0.174.0 accepted and the fake Codex at 0.174.0: `review` (Codex), Codex `implement` and `correct` pass the pin step; `task review` passes both its pre-lock check and, exercised on its own, its under-lock check; the same with no entry refuse `CodexPinUnverified` as today, its fields unchanged, and in its place against a competing refusal (a missing Codex login): the refusal list and its order are those of 761b8ba. | Acceptance wired to the review profile only, or to the editing profile only; either task-review check left on, or deleted from, the old function. |
-| An accepted pin that differs from the installed Codex (accepted 0.174.0, `codex --version` 0.170.0) still refuses `PinMismatch` in each of `review`, `task review`, `implement` and `correct`, in the same position as at 761b8ba against a competing refusal. | Acceptance that skips, replaces or reorders the installed-version check. |
-| No leak to Claude: with an accepted Codex entry `codex-cli 0.174.0`, a Claude review and a Claude editor are judged exactly as today, also when the Claude pin string is `codex-cli 0.174.0`, with the installed Claude equal to that pin (passes) and different (`PinMismatch`); Claude's `pinsMatch` is unchanged; a `claude` entry is refused at decoding. | A trust function keyed by version alone, whatever the client. |
-| Status (ruling 5): `reviewProfile` and `editingProfile` show `PinVerified`, `PinAccepted` with the note, and `PinUnverified`, with `matches` false for the accepted pin; `StateMissing` shows the same; the facade's serialized `status` JSON holds `trust` after `matches`; `next`'s lines for a Codex review, task review and editor under an accepted pin give explicitly written expected verdicts (allowed), and under an unaccepted one `CodexPinUnverified`, and agree with the commands (dogfood-28's parity helper). | `next` still reading `matches`; `matches` redefined; `trust` missing from the serialized result. |
-| *Guard:* every existing pin test (`requireVerifiedPin`'s), status test and dogfood-28 parity test keeps its exact assertions, with only ruling 10's additions, and passes at 761b8ba (ruling 9). | A regression in the verified-only path. |
+| Decoding (ruling 2), defaults: absent and `[]` decode to the empty list. Accepted: one valid entry, several distinct entries, a valid pre-release (`codex-cli 0.175.0-alpha.2`), an entry naming the verified version, and a note of exactly 500 code points with characters outside the Basic Multilingual Plane. Refused, the whole configuration with `ConfigUndecodable` naming `acceptedPins`: a non-array `acceptedPins` (the field, no index); and, naming the entry's index, a non-object entry, an unknown key, a missing key, `client: "claude"`, a version `0.174.0`, `codex-cli 0.174`, `codex-cli 0.174.0 `, `codex-cli 0.074.0`, `(no Codex pin configured)`, an empty note, a blank note, a note of 501 code points, a note with a newline, a note with a tab, a note with U+2028; a bad entry after a good one names index 1; a duplicate names the later entry's index. | A decoder that drops an unknown key or a `claude` entry; a version check by prefix; a note counted in UTF-16 units or checked for newlines only; an index always 0; a duplicate reported at the first entry. |
+| Trust (ruling 3), pure, called with the verified version as a parameter, the production literal and also a different one (`codex-cli 9.9.9`), since today both profiles' literals are equal: verified when equal to it, also when an entry names it; accepted with the matched entry's note when equal to an entry, the second of two entries with different notes included (the second's note asserted); unverified otherwise, with no Codex pin, with a configured pin differing from an entry only in letter case, and for 0.174.1 or `codex-cli 0.174.0-rc.1` against an entry for 0.174.0. | A match by prefix or ignoring case; only the first entry consulted; the first entry's note returned; accepted ranked above verified; one profile's literal hard-coded. |
+| Each command through Program, with `pins.codex` 0.174.0 accepted and the fake Codex at 0.174.0: `review` (Codex), Codex `implement` and `correct` pass the pin step. Task review's two checks, each exercised on its own: the pre-lock check refuses an unaccepted pin with no project log present (so the refusal cannot come from the locked path) and passes an accepted one; the under-lock check (`task-review-checks.ts`) called directly refuses an unaccepted pin and passes an accepted one. Unaccepted, each command refuses `CodexPinUnverified` as today, its fields unchanged, and in its order against a competing refusal from the rules phase that is eligible after the log is read (a guard: the list and its order are those of 761b8ba). | Acceptance wired to the review profile only, or to the editing profile only; either task-review check left on, or deleted from, the old function. |
+| The installed-version check, in each of `review`, `task review`, `implement` and `correct`: a guard with the verified pin 0.170.0 and the installed Codex 0.174.0 refuses `PinMismatch`, its position against a competing rules-phase refusal and against a missing login (preparation, which comes later) asserted as at 761b8ba; then the same assertions with the pin 0.174.0 accepted and the installed Codex 0.170.0. | Acceptance that skips, replaces or reorders the installed-version check. |
+| No leak to Claude (regression controls): with an accepted Codex entry `codex-cli 0.174.0`, a Claude review and a Claude editor with an ordinary Claude pin are judged exactly as today; with the Claude pin string `codex-cli 0.174.0`, the installed Claude equal to it passes and a different one refuses `PinMismatch`; Claude's `pinsMatch` is unchanged; a `claude` entry is refused at decoding. | A trust function keyed by version alone, whatever the client; Codex trust applied to every Claude run. |
+| Status (ruling 5): `reviewProfile` and `editingProfile` show `PinVerified`, `PinAccepted` with the note, and `PinUnverified`, with `matches` false for the accepted pin; `StateMissing` shows the same; the facade's raw `status` JSON text holds `trust` as the key after `matches` (asserted on the text, not a parsed object). | `matches` redefined; `trust` missing from the serialized result or out of order. |
+| `next` under acceptance, with every other prerequisite satisfied (parity is scoped to such fixtures: with competing refusals the existing editor projection, `next-editor.ts:41`, appends to the rules verdict while the command can stop earlier, and that behavior is not changed here): for a Codex review, a task review, a Codex `implement` and a Codex `correct`, each separately, an accepted pin gives an explicitly written expected verdict (allowed) and an unaccepted one `CodexPinUnverified`, each compared with the actual command's result (`next-order-fixtures.ts:122`), not only the all-lines oracle, which shares the trust function. Through the production configuration: on a target already bound, adding an `acceptedPins` entry to the configuration changes `next`'s and the command's verdict and leaves the binding unchanged. | `next` still reading `matches`; the configuration's `acceptedPins` not wired into the settings; adding the entry changing the binding. |
+| *Guard:* every existing pin test (`requireVerifiedPin`'s), status test and dogfood-28 parity test keeps its exact assertions, with only ruling 10's additions, and passes at 761b8ba with its original signatures and shapes (ruling 9). | A regression in the verified-only path. |
 
 ### Steps
 
@@ -255,9 +285,15 @@ coordinator's.
 4. Documentation: the configuration in `README.md` and
    `docs/how-it-works.md` (`acceptedPins`, the procedure of ruling 7,
    the blind spot of ruling 6), `docs/codex-only-target.md` ("What you
-   need" and a section on a new Codex version), the Domain, Features,
-   Format and Program READMEs (trust, status's `trust`), and the
-   CHANGELOG under "Unreleased".
+   need" and a section on a new Codex version, labeled v0.3.1 or later:
+   v0.3.0's strict decoder refuses `acceptedPins`, so the section says
+   the release clone and wrapper must be at v0.3.1 or later, leaving the
+   v0.3.0 install steps as they are), the Domain, Features, Format,
+   Program and Facade READMEs (trust; status's `trust`, which predicts
+   the configured-pin check, beside `pinsMatch`, which reports the
+   installed-version comparison; the Facade README's `task review`
+   paragraph, which says the pin must be the verified one, and its
+   `reviewProfile` paragraph), and the CHANGELOG under "Unreleased".
 5. The coordinator, after implement: the full suite, the base run and
    the mutation runs (ruling 9).
 
@@ -299,4 +335,9 @@ alone suffice to accept a pin (F1 to F5 superseded for that purpose); and
 E1's evidence source is decided in dogfood-30's design, from 0.170.0 and
 0.174.0 captures. The coordinator answered F2 (ruling 9), F8 (the
 roadmap, design and this task's scope), F9's pin rows (the table), F10
-(rulings 4 and 10) and F11's closed-vocabulary half (ruling 3).
+(rulings 4 and 10) and F11's closed-vocabulary half (ruling 3). The
+second task review (run `task-review.mxf6z284-x91efk`, 8 major, no
+owner decision) is answered by the coordinator: F1 (ruling 8's
+prerequisites), F2 (ruling 7's procedure), F3 (step 4), F4 to F7 (the
+tests table) and F8 (ruling 9). Parity with competing Codex-editor
+refusals stays out of scope (the tests table's `next` row).

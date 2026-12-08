@@ -4022,3 +4022,13 @@ load-only stubs so a new file fails on an assertion), F9's pin rows, F10
 (a Domain `CodexPinSettings`, the `next` wiring, the surgical update of
 `next-phases.test.ts`) and F11's closed-vocabulary half (the trust tags
 are class tags). The revised task goes to a second task review.
+
+The second task review (run `task-review.mxf6z284-x91efk`;
+`2026-12-08-dogfood-29-task-review-2.md`) found eight major findings, none
+needing the owner: the implementer's writable paths and gates (F1), a
+manual procedure citing a record without E1 (F2), the operator docs'
+version labels and the Facade README (F3), sharper decoding, Program,
+mismatch and `next` cases (F4 to F7) and a base recipe per assertion
+group (F8). The coordinator answered all eight in the task. It kept
+`next`'s parity with competing editor refusals out of scope, and noted
+in the 0.174.0 record that 0.174.0 has had no E1 run.
