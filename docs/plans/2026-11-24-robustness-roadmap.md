@@ -751,6 +751,33 @@ stop); and a reviewer that stops gets a way to say so that tarlatan
 does not read as a pass, such as a status line beside the findings
 block that classifies the review as unusable.
 
+## Review convergence: findings by cause, class sweeps, a stopping rule (owner, 2026-12-08)
+
+Motivating case: dogfood-27's gates 2, 3 and 4 each found a fresh
+instance of one cause (`next` re-deriving each command's phase order),
+and the loop's stopping rule ("the gate comes back empty") rewarded not
+looking. An LLM reviewer samples the defects it could find; fixing one
+instance does not shrink the population, so a clean rerun is partly luck.
+Published practice: Orthogonal Defect Classification (Chillarege et al.,
+IBM, 1992) classifies by defect type so a recurring type shows as a
+signal; capture-recapture over two independent inspectors (Eick et al.,
+ICSE 1992) estimates the defects left from their overlap; reliability
+growth reads convergence from the rate of new discoveries.
+
+- **v0.3.1 (owner):** a cause on every finding. The coordinator or the
+  reviewer tags each finding with a cause; `status` groups findings by
+  cause, and a cause seen in two reviews is named as a class to sweep
+  rather than offered another correction.
+- **v0.4 (owner):** a class-sweep review kind (a stated class, an
+  exhaustive inventory as its task); a scoped final gate that is given
+  the session's dispositioned causes, so an instance of a carried cause
+  is recorded as such and the gate looks for new causes and regressions;
+  a convergence readout in `status` (overlap of Claude's and Codex's
+  findings on one tree, new causes per round); and a task-review check
+  that flags a ruling no mechanism enforces by construction (R9 was one).
+  Stopping rule: every finding dispositioned by cause, each cause fixed
+  with its sweep done or carried with a reason.
+
 ## `next` and the commands share one phase order (owner, 2026-12-08)
 
 Before the v0.3.0 release. Owner ruling R9 of dogfood-27 (superseding
