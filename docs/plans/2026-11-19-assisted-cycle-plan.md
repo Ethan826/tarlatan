@@ -4043,3 +4043,30 @@ coordinator) goes into v0.3.1 as dogfood-30 (task drafted, for task
 review once dogfood-29 lands); `tl codex probe` becomes dogfood-31; the
 cause on every finding moves to v0.3.2. So v0.3.1 is dogfood-28,
 dogfood-29 and dogfood-30.
+The owner authorized dogfood-30 ruling 4's live Codex run (2026-12-08).
+
+## Dogfood-29: run and close (2026-12-08)
+
+Session `mxf794zx-i3a2nc` (task a3256f1 as approved; base 9968ffa, whose
+`src` and `test` equal 761b8ba). Implement Success. Check 1: one failure
+(`codexPinTrust` accepted an entry naming the no-pin placeholder; R1:
+the test stands, fix in source). Review 1 (Codex): 2 major, 4 minor;
+correction 1 fixed all. Base run (R2, Opus agent on a stubbed 761b8ba
+export): every guard passes, no load errors; the corrected fixtures fail
+at the accepted step as ruling 9 requires. Check 2 green. Review 2
+(Claude): 1 minor (stale comments); correction 2. Check 3 green; review
+3 clean. Mutation runs (R3): 29 mutants, all killed. Owner-approved
+coordinator change before the gate: four humanizer clarity fixes and
+American spelling (owner: clean up the Britishisms). Gate 1 (Codex): F1
+major (empty pre-release identifiers accepted), F2 and F3 minor; owner
+granted one round; correction 3; check 4 green; the loosened pattern is
+killed (R4). Gate 2: 1 minor (two READMEs); standing grant; correction
+4. A Claude since-last review the coordinator mistook for the gate passed;
+`close` refused `GateReviewOwed`. Gate 4 (Codex): F1, F2 minor docs
+(standing grant, the second; correction 5); F3 (revert the spelling
+edits in three test files) overruled, R5, citing the owner's approval.
+Claude since-last review clean. Gate 5 (Codex): F1 major overruled by
+the owner (the worked 0.174.0 entry is true, c8644ea), F2 minor
+overruled for a fix in the 0.3.1 release commit. Closed finished. The
+work came to `assisted` by a three-way patch; every slice file is
+identical to the worktree's.

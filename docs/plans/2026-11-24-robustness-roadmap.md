@@ -941,6 +941,21 @@ appear only as `###` headings in `exec`'s description, and `apply_patch`
 is listed even for the read-only review. The owner also asks whether the
 probe may stop its own client's process group on interruption.
 
+## Carried from dogfood-29 (owner, 2026-12-08)
+
+- **Fix in the 0.3.1 release commit:** gate 5's F2 (`README.md` around
+  line 76): the configuration example shows a `pins` object with only
+  Codex; copied over a whole `pins` block it drops `pins.claude` and the
+  strict decoder refuses the file. Say to update `pins.codex` in place
+  and keep other client pins.
+- Gate 5's F1 (overruled): the README's worked `acceptedPins` entry for
+  0.174.0 is true; the gate read the session base's copy of the vetting
+  record, from before E1 ran (c8644ea).
+- Process: after a correction the default schedule's next review is
+  Claude since-last, not the gate; the coordinator launched one believing
+  it was the gate (gate "3"), and `close --finished` correctly refused
+  `GateReviewOwed`. Check `next` before calling a review the gate.
+
 ## Carried from dogfood-28 (owner, 2026-12-08)
 
 - Second gate's F2 (overruled, test strength): no parity case for a task
