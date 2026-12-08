@@ -26,6 +26,7 @@ import {
   storeDecisions,
   testLaunchDecisions,
 } from "./attempt-stops.ts"
+import { checkOutputDecisions } from "./attempt-stops-check.ts"
 import { readLog } from "./command-start.ts"
 import type { SessionContext } from "./session-context.ts"
 
@@ -70,7 +71,11 @@ import type { SessionContext } from "./session-context.ts"
  * (`TestLaunchPathRefused`), and, as the profile's second guard, a test
  * command the decoder would refuse (`TestCommandRefused`). The launch
  * files it could not make after admission (`TestLaunchFilesFailed`) are a
- * failure.
+ * failure. A review's check output file that changed or is missing
+ * (`CheckOutputChanged`, `CheckOutputUnreadable`) is a refusal; any other
+ * failure to read it is `StateFileFailed` (dogfood-27 ruling 6). A
+ * `CheckRequired`, refused from the log alone, keeps the waivers, as
+ * `Drift` does (dogfood-27 ruling 2).
  */
 export const isRefusal: (stop: AttemptStop) => boolean =
   Match.type<AttemptStop>().pipe(
@@ -80,6 +85,7 @@ export const isRefusal: (stop: AttemptStop) => boolean =
       ...gitDecisions,
       ...storeDecisions,
       ...testLaunchDecisions,
+      ...checkOutputDecisions,
     }),
   )
 

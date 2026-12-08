@@ -7,6 +7,7 @@ import type { Hold } from "../domain/holds.ts"
 import type { SnapshotKept } from "../domain/events.ts"
 import type { Revision } from "../domain/ids.ts"
 import type { SessionState } from "../domain/session-state.ts"
+import type { CheckFactsRead } from "./check-facts.ts"
 import { Refusal } from "./command-refusals.ts"
 
 /**
@@ -51,7 +52,11 @@ export type SnapshotReading = SnapshotAwaited | SnapshotObserved
  * `keptTarget` is, for `back-up`, the open session's `SnapshotKept` of the
  * tree its target restores (a review's start, another attempt's end, or
  * the open), none when the log has none or the command is not `back-up`
- * (dogfood-8c owner ruling 5).
+ * (dogfood-8c owner ruling 5); `checkFacts` are the check facts
+ * (dogfood-27 ruling 3): whether `checks` is configured and the session's
+ * checks and waivers for `review`, `close --finished`, `check` and `check
+ * waive`, and the process listing for the last two; `unconfiguredChecks`
+ * for every other command.
  */
 export interface CommandChecks {
   readonly lockHeld: boolean
@@ -65,6 +70,7 @@ export interface CommandChecks {
   readonly snapshot: SnapshotReading
   readonly keptStart: Option.Option<SnapshotKept>
   readonly keptTarget: Option.Option<SnapshotKept>
+  readonly checkFacts: CheckFactsRead
 }
 
 /** One prerequisite: the reasons it fails for, none when it holds. */

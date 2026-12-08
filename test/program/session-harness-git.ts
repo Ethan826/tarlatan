@@ -152,4 +152,5 @@ export const harnessSettings = (
   },
   taskReview: defaultTaskReviewSetting,
   clients,
+  checks: Option.none(),
 })

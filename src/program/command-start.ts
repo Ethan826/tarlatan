@@ -6,11 +6,7 @@
 import { Array as Arr, Clock, Effect, Option, Schema } from "effect"
 import { pinOf } from "../domain/client-pins.ts"
 import { type Client, Clients } from "../domain/clients.ts"
-import {
-  type LoggedEvent,
-  LogPosition,
-  type ProjectLog,
-} from "../domain/events.ts"
+import { type LoggedEvent, LogPosition } from "../domain/events.ts"
 import { type ProjectEvent } from "../domain/project-event.ts"
 import { Roles } from "../domain/roles.ts"
 import type { SessionCommand } from "../domain/session.ts"
@@ -21,6 +17,10 @@ import {
   SnapshotAwaited,
 } from "../features/command-checks.ts"
 import { holdRefusals, logRefusals } from "../features/command-rules-restore.ts"
+import {
+  type CheckFactsRead,
+  unconfiguredChecks,
+} from "../features/check-facts.ts"
 import { holdsInPlace, pinMatches } from "../features/launch-facts.ts"
 import type { LedgerSnapshot } from "../domain/ledger.ts"
 import type {
@@ -48,8 +48,15 @@ export interface HoldsContext {
   readonly settings: Pick<SessionSettings, "admission" | "estimates">
 }
 
-/** Reads the whole log; needs only the log's read. */
-export const readLog = (log: Pick<ProjectLog, "readFrom">) =>
+/**
+ * Reads the whole log; needs only the log's read, and fails as it fails
+ * (status's read-only log can also find a newer stamp, status-context.ts).
+ */
+export const readLog = <E>(log: {
+  readonly readFrom: (
+    position: LogPosition,
+  ) => Effect.Effect<ReadonlyArray<LoggedEvent>, E>
+}) =>
   Effect.map(log.readFrom(LogPosition.make(0)), (logged): LogRead => ({
     position: Option.getOrElse(
       Option.map(Arr.last(logged), (entry) => entry.position),
@@ -129,6 +136,7 @@ export const ownerChecks = (
   snapshot: new SnapshotAwaited(),
   keptStart: Option.none(),
   keptTarget: Option.none(),
+  checkFacts: unconfiguredChecks,
 })
 
 /** Fails with {@link CommandRefused} unless the rules allow `command`. */
@@ -148,17 +156,21 @@ export const requireAllowed = (
  * lock held, the worktree check passed, no HEAD read, `provider`'s pin
  * matching, no hold, the reports intact, the owner's attestation
  * `attested`, and the snapshot awaited, which no snapshot rule judges
- * (dogfood-22 owner ruling 6). {@link requireUnheld} and
+ * (dogfood-22 owner ruling 6); and the real check facts `checkFacts`, as
+ * the real `--attest` (dogfood-27 ruling 3), which a command without a
+ * check gate leaves as `unconfiguredChecks`. {@link requireUnheld} and
  * {@link requireFromLog} judge with them, before any observation; `next`
  * starts from them too.
  */
 export const presumedChecks = (
   provider: Client,
   attested: boolean,
+  checkFacts: CheckFactsRead = unconfiguredChecks,
 ): CommandChecks => ({
   ...ownerChecks(true, []),
   provider,
   attested,
+  checkFacts,
 })
 
 /**

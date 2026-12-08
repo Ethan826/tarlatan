@@ -29,6 +29,7 @@ import {
   editingRefusals,
   reviewNotOwed,
 } from "./command-rules-gate.ts"
+import { closeChecked, reviewChecked } from "./command-rules-checked.ts"
 import {
   NoKeptStart,
   NoKeptTree,
@@ -67,7 +68,9 @@ export const backUpBeforeWorktree = (backUp: BackUp): ReadonlyArray<Rule> => [
  * and the current tree was never kept (dogfood-22 owner ruling 6); for
  * `review`, also `NoReviewOwed` while a gate stands and no re-review applies
  * (review finding F2) and its flags' departure refusals, for `close`, its
- * gate rule (dogfood-23 owner rulings 20 and 21), and for `implement` and
+ * gate rule (dogfood-23 owner rulings 20 and 21), for both then the check
+ * gate's `CheckRequired`, from the log and the configuration that `checks`
+ * carries (dogfood-27 ruling 2), and for `implement` and
  * `correct`, their `--client` and `--reason` refusals (dogfood-24 owner
  * ruling 7), each read from the log and the flags alone. None for every
  * other command, and none when those rules pass.
@@ -88,10 +91,12 @@ export const logRefusals = (
       ...reviewNotOwed(state),
       ...currentTreeLogRefusals(command, state),
       ...departureRefusals(review, state),
+      ...reviewChecked(state, checks),
     ]),
     Match.tag("SessionClose", (close) => [
       ...currentTreeLogRefusals(command, state),
       ...closeGate(close)(state, checks),
+      ...closeChecked(close)(state, checks),
     ]),
     Match.tag("Implement", "Correct", (launch) => [
       ...currentTreeLogRefusals(command, state),

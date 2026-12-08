@@ -13,9 +13,12 @@
 // 1. From the log alone, before any observation: a held restore that does
 //    not let the close run, then what the log alone refuses, which is a
 //    current tree never kept (`CurrentTreeUnknown`, dogfood-22 owner ruling
-//    6) and the gate (`GateReviewOwed` while no gate review stands, or
+//    6), the gate (`GateReviewOwed` while no gate review stands, or
 //    `NoGateOwed` for `--without-gate` while one stands; dogfood-23 owner
-//    rulings 7 and 20). When one of those refuses, every rule is judged
+//    rulings 7 and 20), and, with `checks` configured, the check gate
+//    (`CheckRequired` with no completed check or waiver of the session on
+//    the current tree, which `--without-gate` does not skip; dogfood-27
+//    rulings 1 and 2). When one of those refuses, every rule is judged
 //    with every observation presumed to pass, so the state, the gate,
 //    `--attest` and the unknown tree are reported together; otherwise none
 //    of them is reported here.
@@ -36,7 +39,9 @@
 // logged since the review when the snapshot is not the reviewed tree,
 // `GateWaived` with `--without-gate`, `SessionClosed`] and a
 // `WaiverExpired` for every armed waiver (close-batch.ts), and prints the
-// `SessionClosed` with `postReviewChanges` (dogfood-25 owner ruling 6).
+// `SessionClosed` with its `check` on the final tree when `checks` is
+// configured (dogfood-27 ruling 7) and `postReviewChanges` (dogfood-25
+// owner ruling 6).
 // After its batch it deletes the session's kept
 // refs (dogfood-8); a ref left fails the command with `KeptRefsRemain`,
 // though the close stands. In a repository whose ref storage is not files,
@@ -62,6 +67,8 @@ import {
   requireLogPhase,
 } from "./command-start.ts"
 import { awaitedHandoff, takeSnapshot } from "./handoff-facts.ts"
+import { checkFactsOf } from "./attempt-checks.ts"
+import { standingCheckOn } from "../features/check-shown.ts"
 import type { SessionContext } from "./session-context.ts"
 
 /** The owner's options for `reject`. */
@@ -132,11 +139,16 @@ export const closeFinished = (
       const read = yield* readLog(capabilities.log)
       const fold = foldSession(read.events)
       const closing = yield* closeAllowed(context, options, { read, fold })
+      const { tree } = closing.snapshot
       const { batch, shown } = yield* finishedBatch(
         fold,
         closing.session,
-        closing.snapshot.tree,
-        { note: options.note, waiver },
+        tree,
+        {
+          note: options.note,
+          waiver,
+          check: standingCheckOn(closing.facts, tree),
+        },
       )
       yield* capabilities.log.append(read.position, batch)
       yield* removedRefs(context, closing.session)
@@ -156,14 +168,14 @@ const closeAllowed = (
   Effect.gen(function* () {
     const { read, fold } = reads
     const command = finishedClose(options)
-    const checks = closeChecks(options)
-    const presumed = presumedChecks(Clients.Claude, options.attest)
-    yield* requireLogPhase(command, fold.state, presumed)
-    yield* applySettle(
-      context.capabilities.ledger,
-      read.events,
-      context.settings.project,
+    const facts = checkFactsOf(context.settings, read.events, fold.state)
+    const checks = { ...closeChecks(options), checkFacts: facts }
+    yield* requireLogPhase(
+      command,
+      fold.state,
+      presumedChecks(Clients.Claude, options.attest, facts),
     )
+    yield* settledOver(context, read)
     yield* requireAllowed(command, fold.state, checks)
     const session = yield* Effect.fromOption(openSessionOf(fold.state))
     const head = yield* headRead(context, session)
@@ -176,8 +188,16 @@ const closeAllowed = (
       head,
       snapshot: new SnapshotObserved({ check: snapshot }),
     })
-    return { session, snapshot }
+    return { session, snapshot, facts }
   })
+
+/** The settle step over the log as the close read it. */
+const settledOver = (context: SessionContext, read: LogRead) =>
+  applySettle(
+    context.capabilities.ledger,
+    read.events,
+    context.settings.project,
+  )
 
 /** The rules' command: a finished close, with or without the gate. */
 const finishedClose = (options: FinishOptions) =>

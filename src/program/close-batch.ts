@@ -5,6 +5,7 @@
 // stays short.
 import { Effect, Option, Schema, Struct } from "effect"
 import { ChangeNote, PostReviewChange } from "../domain/change-events.ts"
+import { ShownCheckItem } from "../domain/check-status.ts"
 import { GateWaived, SessionClosed } from "../domain/events.ts"
 import { reviewCheckedOf } from "../features/session-changes.ts"
 import type { Revision } from "../domain/ids.ts"
@@ -54,13 +55,17 @@ const decodedWaiverNote = (note: string) =>
 
 /**
  * What `close --finished` prints (dogfood-25 owner ruling 6): the
- * `SessionClosed` as it encodes, with one more key, `postReviewChanges`,
- * the session's changes logged since the review, each with its `opId`,
- * `by`, `note`, `paths` and `patchDigest`; empty when there is none, as in
- * a session from before dogfood-25. One JSON document.
+ * `SessionClosed` as it encodes, then `check`, right after `attests`, the
+ * completed check or waiver on the final tree as status encodes
+ * `satisfied`, absent when there is none or `checks` is not configured
+ * (dogfood-27 ruling 7), then `postReviewChanges`, the session's changes
+ * logged since the review, each with its `opId`, `by`, `note`, `paths` and
+ * `patchDigest`; empty when there is none, as in a session from before
+ * dogfood-25. One JSON document.
  */
 export class FinishedClose extends finishedCloseClass("SessionClosed", {
   ...Struct.omit(SessionClosed.fields, ["_tag"]),
+  check: Schema.OptionFromOptionalKey(ShownCheckItem),
   postReviewChanges: Schema.Array(PostReviewChange),
 }) {}
 
@@ -70,13 +75,15 @@ export class FinishedClose extends finishedCloseClass("SessionClosed", {
  * the changes logged since the review when the snapshot is not the
  * reviewed tree (dogfood-25 owner ruling 2), then, with a gate waiver,
  * `GateWaived` with its note, which is also `SessionClosed`'s, then
- * `SessionClosed` and the waivers' expiries; and what the close prints.
+ * `SessionClosed` and the waivers' expiries; and what the close prints,
+ * with `check`, the check standing on the final tree (dogfood-27 ruling
+ * 7). No event records the check.
  */
 export const finishedBatch = (
   fold: SessionFold,
   session: OpenSession,
   currentTree: Revision,
-  close: CloseNote,
+  close: CloseNote & { readonly check: Option.Option<ShownCheckItem> },
 ) =>
   Effect.gen(function* () {
     const review = yield* Effect.fromOption(awaitedHandoff(fold.state))
@@ -100,16 +107,24 @@ export const finishedBatch = (
       closed,
       ...waiverExpiries(fold),
     ]
-    return { batch, shown: shownClose(closed, session) }
+    return { batch, shown: shownClose(closed, session, close.check) }
   })
 
-/** What the close prints: `closed` with the session's changes since review. */
-const shownClose = (closed: SessionClosed, session: OpenSession) =>
+/**
+ * What the close prints: `closed`, the check on the final tree and the
+ * session's changes since review.
+ */
+const shownClose = (
+  closed: SessionClosed,
+  session: OpenSession,
+  check: Option.Option<ShownCheckItem>,
+) =>
   new FinishedClose({
     sessionId: closed.sessionId,
     how: closed.how,
     note: closed.note,
     attests: closed.attests,
+    check,
     postReviewChanges: session.postReviewChanges,
   })
 

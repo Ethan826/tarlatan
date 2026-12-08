@@ -4,16 +4,15 @@
 // intent are review-intent.ts's.
 import { deletedPathsOf } from "../features/protected-paths.ts"
 import { Effect, Option } from "effect"
-import { HandoffApproved, SnapshotTaken } from "../domain/events.ts"
 import type { ProjectEvent } from "../domain/project-event.ts"
 import type { OpId, Revision } from "../domain/ids.ts"
 import { ReviewScopes } from "../domain/review-scope.ts"
-import { Roles } from "../domain/roles.ts"
-import { Attestations } from "../domain/session.ts"
-import type { OpenSession, SessionState } from "../domain/session-state.ts"
-import { awaitsReReview, gateOwed } from "../features/session-phases.ts"
-import { reviewCheckedOf } from "../features/session-changes.ts"
+import type { OpenSession } from "../domain/session-state.ts"
 import { reviewBrief, snapshotCoverage } from "../format/brief.ts"
+import type { ChecksOnTree } from "../format/brief-checks.ts"
+import { checkFactsOf } from "./attempt-checks.ts"
+import { checksOnTree } from "./review-checks.ts"
+import { consentEvents } from "./review-consent.ts"
 import { reviewChangesHeldOf } from "../features/changes-in-tree.ts"
 import { keptSnapshotsIn } from "../features/kept-trees.ts"
 import type { ReviewChanges } from "../format/brief-changes.ts"
@@ -67,6 +66,11 @@ export const prepared = (
       searchWithRg: launch.searchWithRg,
       deletedPaths: deletedPathsOf(input.events, edit.intent.opId),
       logged: withHeld(input, logged, edit.intent.opId, tree),
+      checks: yield* checksOnTree(
+        context.capabilities.readRegularFile,
+        checkFactsOf(context.settings, input.events, input.state),
+        tree,
+      ),
     })
     const consent = yield* consentEvents(input, awaited.opId, tree)
     return preparedOf(brief, session.corrections, consent, {
@@ -108,13 +112,15 @@ const preparedOf = (
  * The brief's options beyond its recorded inputs: the paths the reviewed
  * edit deleted (Codex editing, D3), and the changes logged since the last
  * review, or since the open for a first review, with their patches
- * (dogfood-25 owner ruling 5) and which of the review's trees holds each.
+ * (dogfood-25 owner ruling 5) and which of the review's trees holds each;
+ * and the check or waiver standing on the tree (dogfood-27 ruling 5).
  */
 interface BriefOptions {
   readonly since: Option.Option<SinceLast>
   readonly searchWithRg: boolean
   readonly deletedPaths: ReadonlyArray<string>
   readonly logged: ReviewChanges
+  readonly checks: Option.Option<ChecksOnTree>
 }
 
 /** The tree of the fresh snapshot, or no such element when none was taken. */
@@ -168,66 +174,12 @@ const briefOf = (
       }),
       searchWithRg: options.searchWithRg,
       deletedPaths: options.deletedPaths,
+      checks: options.checks,
     }
     return yield* briefWithin(options.logged, (loggedChanges) =>
       reviewBrief({ ...recorded, loggedChanges }),
     )
   })
-
-/**
- * Batch I's consent events: the snapshot taken for the awaited attempt
- * `awaitedOpId`, the re-review check, and the handoff approval to the
- * reviewer, which after a passing review approves that review.
- */
-const consentEvents = (
-  input: PrepareInput,
-  awaitedOpId: OpId,
-  tree: Revision,
-) =>
-  Effect.gen(function* () {
-    const { sessionId } = input.session.opened
-    return [
-      new SnapshotTaken({ sessionId, forOpId: awaitedOpId, tree }),
-      ...(yield* reReviewCheck(input.session, input.state, awaitedOpId, tree)),
-      new HandoffApproved({
-        sessionId,
-        fromOpId: awaitedOpId,
-        toRole: Roles.Reviewer,
-        tree,
-        findingsSha256: Option.none(),
-        attests: Attestations.QuiescenceAndInspection,
-      }),
-    ]
-  })
-
-/**
- * Batch I's `ReviewChecked` when the review runs again after an
- * overrule: the reviewed tree against the fresh snapshot `tree`, with the
- * changes logged since the review when they differ (dogfood-25 owner
- * rulings 2 and 3), as `correct` and `close --finished` append it. None
- * after an edit, and none for the gate review owed after a passing review,
- * which is judged on the current tree (dogfood-23 owner ruling 6).
- */
-const reReviewCheck = (
-  session: OpenSession,
-  state: SessionState,
-  reviewOpId: OpId,
-  tree: Revision,
-) =>
-  awaitsReReview(state) && !gateOwed(state)
-    ? Effect.map(
-        Effect.fromOption(session.reviewedTree),
-        (reviewedTree): ReadonlyArray<ProjectEvent> => [
-          reviewCheckedOf({
-            sessionId: session.opened.sessionId,
-            reviewOpId,
-            reviewedTree,
-            tree,
-            postReviewChanges: session.postReviewChanges,
-          }),
-        ],
-      )
-    : Effect.succeed<ReadonlyArray<ProjectEvent>>([])
 
 /**
  * Whether the reviewed attempt `opId` could run tests: its kept launch

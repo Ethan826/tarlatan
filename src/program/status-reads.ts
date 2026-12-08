@@ -1,17 +1,19 @@
 // The reads `status` makes in production, once, in the order the plan
 // fixes: configuration, target, Codex home, log, git's HOME and ledger;
-// `status`, `next` and `task status` share them, so each shows what the
-// others read.
+// `status` and `next` share them, so each shows what the other reads. The
+// one exception to "once" is the log's liveness reread, a fresh read-only
+// snapshot of it (status-log-reads.ts; correction 6, F1 of review
+// mxezsfjl-askovh).
 import { Array as Arr, Effect, Option, Record, Result } from "effect"
 import type { Scope } from "effect"
 import type { GitHomeRefused } from "../domain/git-home.ts"
-import { type LoggedEvent, LogPosition } from "../domain/events.ts"
+import { LogPosition } from "../domain/events.ts"
 import { defaultPolicy } from "../domain/policy.ts"
 import { allocationsInFallback } from "../features/admission.ts"
 import { clientEnvironment } from "../features/client-environment.ts"
 import { ownerOnly } from "../features/counting.ts"
 import { readClientVersionWith } from "../runtime/client-version.ts"
-import { readProcesses } from "../runtime/processes.ts"
+import type { ReadProcesses } from "../runtime/processes.ts"
 import { stateFiles } from "../runtime/state-files.ts"
 import { openLogReader } from "../runtime/state-read.ts"
 import {
@@ -31,6 +33,11 @@ import {
 import { configuredLayout, readConfiguration } from "./production-target.ts"
 import { checkFor, listFor } from "./status-checks.ts"
 import type { StatusContext } from "./status-context.ts"
+import {
+  type Adopted,
+  type StatusLogReads,
+  statusLogReads,
+} from "./status-log-reads.ts"
 import {
   busyTimeoutMillis,
   ledgerOf,
@@ -65,10 +72,12 @@ interface Settled {
   readonly codexJudged: CodexHomeJudged
 }
 
-/** What one read of the log gave: its events and the version it found. */
-interface LogReadOnce {
-  readonly events: ReadonlyArray<LoggedEvent>
-  readonly version: number
+/** What status reads its context over, once the log is open. */
+interface Over {
+  readonly settled: Settled
+  readonly reads: StatusLogReads
+  readonly environment: Readonly<Record<string, string | undefined>>
+  readonly readProcesses: ReadProcesses
 }
 
 /** What status read of git's HOME and the ledger. */
@@ -79,35 +88,41 @@ interface HomeAndLedger {
 }
 
 /**
+ * How status runs `build` over its context in the state directory: its
+ * result with the log read status adopted (see {@link Adopted}).
+ */
+export type StatusBuild<A, E> = (
+  context: StatusContext,
+  stateDir: string,
+) => Effect.Effect<Adopted<A>, E>
+
+/**
  * The reads `status` makes in production (see the module comment), then
  * `build` over the status context they make, in the state directory:
  * `StateMissing` when the log is not there, otherwise what status shows
  * beside its report and `build`'s result. `status` and `next` both run
- * through it, so `next` reads exactly what `status` reads.
+ * through it, so `next` reads exactly what `status` reads. Process
+ * listings come from `readProcesses` (production passes Runtime's). The
+ * log is read once before the context is built; a later read of it, the
+ * liveness reread, is a fresh read-only snapshot, and the store version
+ * shown is that of the read `build` adopted (correction 6, F1 of review
+ * mxezsfjl-askovh).
  */
 export const statusReads = <A, E>(
   configPath: string,
   environment: Readonly<Record<string, string | undefined>>,
-  build: (context: StatusContext, stateDir: string) => Effect.Effect<A, E>,
+  readProcesses: ReadProcesses,
+  build: StatusBuild<A, E>,
 ): Effect.Effect<StateMissing | StatusRead<A>, unknown, Scope.Scope> =>
   Effect.gen(function* () {
     const settled = yield* settledReads(configPath, environment)
     const log = yield* openLogReader(settled.logPath, busyTimeoutMillis)
     if (Option.isNone(log)) return stateMissing(settled)
-    const logRead = yield* log.value.versionedFrom(LogPosition.make(0))
-    return yield* statusOver(settled, logRead, environment, build)
+    const first = yield* log.value.versionedFrom(LogPosition.make(0))
+    const reads = yield* statusLogReads(log.value, first)
+    const over = { settled, reads, environment, readProcesses }
+    return yield* statusOver(over, build)
   })
-
-/**
- * The events of `events` after `position`, as the log's `readFrom` gives
- * them; status reads the log once, so the version it reports is the one
- * of the snapshot its events came from (review finding F6).
- */
-export const eventsAfter = (
-  events: ReadonlyArray<LoggedEvent>,
-  position: LogPosition,
-): ReadonlyArray<LoggedEvent> =>
-  Arr.filter(events, (entry) => entry.position > position)
 
 /** Decodes the configuration and settles the target and the Codex home. */
 const settledReads = (
@@ -142,66 +157,60 @@ const stateMissing = (settled: Settled) =>
     ...codexHomeShown(settled.codexPaths, settled.codexJudged),
   })
 
-/** Reads git's HOME and the ledger, then builds the context and runs it. */
-const statusOver = <A, E>(
-  settled: Settled,
-  logRead: LogReadOnce,
-  environment: Readonly<Record<string, string | undefined>>,
-  build: (context: StatusContext, stateDir: string) => Effect.Effect<A, E>,
-) =>
+/**
+ * Reads git's HOME and the ledger, then builds the context and runs it;
+ * what status shows carries the version of the log read `build` adopted.
+ */
+const statusOver = <A, E>(over: Over, build: StatusBuild<A, E>) =>
   Effect.gen(function* () {
+    const { settled } = over
     const { stateDir } = settled.config
     const home = gitHomePath(stateDir)
     const homeJudged = yield* judgedGitHome(home)
     const ledger = yield* ledgerOf(settled.target.inForce)
     const taken = { home, homeJudged, ledger }
-    const context = contextOf(settled, logRead, environment, taken)
-    const shown = shownOf(settled, logRead, taken)
+    const adopted = yield* build(contextOf(over, taken), stateDir)
+    const version = yield* over.reads.versionOf(adopted.logged)
     return {
-      shown,
-      result: yield* build(context, stateDir),
+      shown: shownOf(settled, version, taken),
+      result: adopted.result,
     } satisfies StatusRead<A>
   })
 
-/** The status context over the one log read and the reads of `taken`. */
-const contextOf = (
-  settled: Settled,
-  logRead: LogReadOnce,
-  environment: Readonly<Record<string, string | undefined>>,
-  taken: HomeAndLedger,
-): StatusContext => ({
+/** The status context over status's log reads and the reads of `taken`. */
+const contextOf = (over: Over, taken: HomeAndLedger): StatusContext => ({
   capabilities: {
-    log: {
-      readFrom: (position) =>
-        Effect.succeed(eventsAfter(logRead.events, position)),
-    },
+    log: over.reads.log,
     ledgerRows: Effect.succeed(taken.ledger.rows),
-    readProcesses,
+    readProcesses: over.readProcesses,
     readClientVersion: readClientVersionWith({
-      cwd: settled.config.stateDir,
+      cwd: over.settled.config.stateDir,
       env: clientEnvironment(
-        Record.getSomes(Record.map(environment, Option.fromNullishOr)),
+        Record.getSomes(Record.map(over.environment, Option.fromNullishOr)),
       ),
     }),
     stateFiles,
     checkWorktree: checkFor(
-      settled.target,
+      over.settled.target,
       taken.homeJudged,
-      settled.config.stateDir,
+      over.settled.config.stateDir,
     ),
-    listKeptRefs: listFor(settled.target, taken.homeJudged, taken.home),
+    listKeptRefs: listFor(over.settled.target, taken.homeJudged, taken.home),
     nowMono: Effect.succeed(Option.none()),
   },
-  settings: statusSettings(settled.config),
+  settings: statusSettings(over.settled.config),
 })
 
 /**
- * The settings status reads with: the pins, the fallback admission and the
- * test commands, which `next` judges a Codex editor by (review finding R3).
+ * The settings status reads with: the pins, the fallback admission, the
+ * test commands, which `next` judges a Codex editor by (review finding R3),
+ * and the `checks` block, which `next` judges the check gate and `tl
+ * check` by (dogfood-27 ruling 3).
  */
 const statusSettings = (config: Configuration): StatusContext["settings"] => ({
   pins: config.pins,
   testCommands: config.testCommands,
+  checks: config.checks,
   estimates: initialEstimates,
   admission: {
     policy: defaultPolicy,
@@ -210,10 +219,13 @@ const statusSettings = (config: Configuration): StatusContext["settings"] => ({
   },
 })
 
-/** What status shows beside its report, from the reads it made. */
+/**
+ * What status shows beside its report, from the reads it made, with
+ * `logVersion`, the version of the log read it adopted.
+ */
 const shownOf = (
   settled: Settled,
-  logRead: LogReadOnce,
+  logVersion: number,
   taken: HomeAndLedger,
 ): StatusShown => ({
   target: settled.target.target,
@@ -228,5 +240,5 @@ const shownOf = (
   }),
   ...codexHomeShown(settled.codexPaths, settled.codexJudged),
   checkCommands: settled.config.checkCommands,
-  storeVersions: { log: logRead.version, ledger: taken.ledger.version },
+  storeVersions: { log: logVersion, ledger: taken.ledger.version },
 })

@@ -94,7 +94,7 @@ export class CheckEnded extends Schema.TaggedClass<CheckEnded>()("CheckEnded", {
 /**
  * The owner waived the check of session `sessionId`'s current tree `tree`
  * as operation `opId`, for `note` (design section 4; dogfood-26 ruling 7):
- * one tree only. It satisfies no gate yet (slice G).
+ * one tree only. It satisfies the check gates of that tree (dogfood-27).
  */
 export class CheckWaived extends Schema.TaggedClass<CheckWaived>()(
   "CheckWaived",

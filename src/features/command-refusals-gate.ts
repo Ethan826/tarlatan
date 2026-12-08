@@ -4,6 +4,7 @@
 import { Schema } from "effect"
 import { ClientChoice } from "../domain/client-events.ts"
 import { Client } from "../domain/clients.ts"
+import { CheckRequired } from "./command-refusals-check.ts"
 import { Drift } from "./command-refusals-drift.ts"
 
 const departureNeedsReasonClass = Schema.TaggedClass<DepartureNeedsReason>()
@@ -78,8 +79,16 @@ export class NoGateOwed extends Schema.TaggedClass<NoGateOwed>()(
  * or undo the edit and launch with the same waiver; and the launches'
  * departure refusals, a command line written wrong for a launch that never
  * started (dogfood-23 owner ruling 21), `implement`'s and `correct`'s
- * among them (dogfood-24 owner ruling 7; Codex editing design).
+ * among them (dogfood-24 owner ruling 7; Codex editing design); and
+ * `CheckRequired`, so the review after `tl check` launches with the same
+ * waiver (dogfood-27 ruling 2).
  */
 export const keepsArmedWaiver = Schema.is(
-  Schema.Union([Drift, DepartureNeedsReason, NoDeparture, NoReviewedTree]),
+  Schema.Union([
+    Drift,
+    DepartureNeedsReason,
+    NoDeparture,
+    NoReviewedTree,
+    CheckRequired,
+  ]),
 )

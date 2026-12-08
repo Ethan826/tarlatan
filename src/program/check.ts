@@ -18,7 +18,6 @@ import { TreeRemoved } from "../runtime/remove-tree.ts"
 import { CheckEnded, CheckIntended } from "../domain/check-events.ts"
 import { OpId } from "../domain/ids.ts"
 import { RunCheck } from "../domain/session-commands.ts"
-import { runRefusals } from "../features/check-admission.ts"
 import { leavesDirectory } from "../features/check-outcome.ts"
 import type { CheckEnding } from "../domain/check-endings.ts"
 import type { CheckCommandRecorded } from "../domain/check-events.ts"
@@ -46,7 +45,6 @@ export const runCheck = (context: CheckContext, options: CheckOptions) =>
       const admitted = yield* checkAdmitted(
         context,
         new RunCheck({ again: options.again }),
-        (facts) => runRefusals(facts, options.again),
       )
       const checks = yield* Effect.fromOption(settings.checks)
       const intended = new CheckIntended({

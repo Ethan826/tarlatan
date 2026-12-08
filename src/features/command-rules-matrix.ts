@@ -1,22 +1,18 @@
 // The prerequisite matrix: which rules each session command checks, in the
 // order their reasons are reported.
-import { Match, Schema } from "effect"
+import { Match } from "effect"
 import type { SessionCommand } from "../domain/session.ts"
 import type { LogChange } from "../domain/session-commands.ts"
-import { OpenNoAttempt } from "../domain/session-state.ts"
 import {
   awaitsCorrection,
   awaitsUsable,
   noneOpen,
   openWithoutIncomplete,
-  reviewable,
 } from "./session-phases.ts"
 import { type Rule } from "./command-checks.ts"
 import {
   attest,
-  handoff,
   headOnBase,
-  launch,
   lock,
   noNonQuotaHold,
   pin,
@@ -28,7 +24,6 @@ import {
   currentTreeKnown,
   hasCurrentTree,
   inState,
-  onCurrentTree,
   somethingChanged,
 } from "./command-rules-drift.ts"
 import {
@@ -42,9 +37,6 @@ import {
 import {
   attestable,
   closeRules,
-  correctionsLeft,
-  onAcceptedTree,
-  reviewSnapshot,
   snapshotPasses,
 } from "./command-rules-review.ts"
 import {
@@ -52,8 +44,8 @@ import {
   overrulable,
   supersedable,
 } from "./command-rules-rulings.ts"
-import { departure, editingClient, reviewState } from "./command-rules-gate.ts"
 import { checkRules } from "./command-rules-check.ts"
+import { attemptRules } from "./command-rules-attempts.ts"
 
 /** The session commands with the given tags. */
 type CommandOf<Tag extends SessionCommand["_tag"]> = Extract<
@@ -112,53 +104,6 @@ const openingRules = (
     Match.tag("AddTaskRuling", () => [lock, heldFor(command)]),
     Match.exhaustive,
   )
-
-/** The rules of the commands that launch a client. */
-const attemptRules = (
-  command: CommandOf<"Implement" | "Review" | "Correct">,
-): ReadonlyArray<Rule> =>
-  Match.value(command).pipe(
-    Match.tag("Implement", implementRules),
-    Match.tag("Review", (review) => [
-      lock,
-      heldFor(command),
-      reviewState,
-      departure(review),
-      ...launch,
-      ...handoff,
-      reviewSnapshot,
-      inState(reviewable, onCurrentTree),
-    ]),
-    Match.tag("Correct", (correct) => [
-      lock,
-      heldFor(command),
-      stateIs(awaitsCorrection),
-      editingClient(correct),
-      correctionsLeft,
-      ...launch,
-      ...handoff,
-      onAcceptedTree,
-      inState(awaitsCorrection, onCurrentTree),
-    ]),
-    Match.exhaustive,
-  )
-
-/**
- * `implement`'s rules: its client flags (dogfood-24 owner ruling 7), the
- * launch's, then its start snapshot passing the raw checks and equal to
- * the current tree (dogfood-22 owner rulings 5 and 8).
- */
-const implementRules = (
-  command: CommandOf<"Implement">,
-): ReadonlyArray<Rule> => [
-  lock,
-  heldFor(command),
-  stateIs(Schema.is(OpenNoAttempt)),
-  editingClient(command),
-  ...launch,
-  snapshotPasses,
-  inState(Schema.is(OpenNoAttempt), onCurrentTree),
-]
 
 /**
  * `tl change`'s rules (dogfood-22 owner ruling 10), in its three phases:

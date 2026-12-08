@@ -15,6 +15,7 @@ import {
 } from "../../src/program/codex-home.ts"
 import { walkFiles } from "../../src/runtime/file-walk.ts"
 import { inspectPath } from "../../src/runtime/file-presence.ts"
+import { readRegularFile } from "../../src/runtime/regular-file-read.ts"
 import { plantedCodexLogin } from "./codex-home-fixtures.ts"
 import {
   freshSnapshotScript,
@@ -185,6 +186,7 @@ export const build = (dir: string, options: HarnessOptions) =>
         removeTree: removeTreeWith(systemPython),
         warn: (line) => Effect.sync(() => warned.push(line)),
         inspectPath,
+        readRegularFile,
       },
       settings: harnessSettings(dir, options.clients),
     }

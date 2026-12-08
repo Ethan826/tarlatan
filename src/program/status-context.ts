@@ -4,7 +4,12 @@
 // status from writing. Production builds it in production-status.ts over
 // stores opened read-only; a test passes its own.
 import type { Effect, Option } from "effect"
-import type { ProjectLog } from "../domain/events.ts"
+import type {
+  LoggedEvent,
+  LogPosition,
+  ProjectLogError,
+} from "../domain/events.ts"
+import type { StoreVersionNewer } from "../domain/store-version.ts"
 import type {
   LedgerBusy,
   LedgerError,
@@ -14,13 +19,29 @@ import type { StateFiles } from "../runtime/state-files.ts"
 import type { SessionCapabilities, SessionSettings } from "./session-context.ts"
 import type { ListKeptRefs } from "./snapshot-keeper.ts"
 
+/**
+ * The project log as `status` reads it, read only: every event after a
+ * position, in order. Each read may be its own snapshot, so in production
+ * a read may also find the log stamped newer since the open
+ * (`StoreVersionNewer`; correction 6, F1 of review mxezsfjl-askovh).
+ */
+export interface StatusLog {
+  /** Every event written after `position`, in order. */
+  readonly readFrom: (
+    position: LogPosition,
+  ) => Effect.Effect<
+    ReadonlyArray<LoggedEvent>,
+    ProjectLogError | StoreVersionNewer
+  >
+}
+
 /** The read-only capabilities `status` runs over. */
 export interface StatusCapabilities extends Pick<
   SessionCapabilities,
   "readProcesses" | "readClientVersion" | "checkWorktree" | "nowMono"
 > {
   /** The project log, read only. */
-  readonly log: Pick<ProjectLog, "readFrom">
+  readonly log: StatusLog
   /**
    * Every ledger row, read in one transaction that never takes the write
    * lock; none when there is no ledger file.
@@ -44,6 +65,6 @@ export interface StatusContext {
   readonly capabilities: StatusCapabilities
   readonly settings: Pick<
     SessionSettings,
-    "pins" | "estimates" | "admission" | "testCommands"
+    "pins" | "estimates" | "admission" | "testCommands" | "checks"
   >
 }

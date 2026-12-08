@@ -8,6 +8,39 @@ and behaviour.
 
 ## Unreleased
 
+Dogfood-27, slice G of the shared session record: the check gates.
+
+- Behaviour: with a `checks` block configured, `review` (every kind, the
+  owed gate review included) and `session close --finished` are refused
+  with `CheckRequired` for the current tree until a completed check
+  (`Passed` or `Failed`) or a waiver of the session stands on that tree.
+  The refusal comes from the log alone, appends nothing and keeps an armed
+  quota waiver. `review --waive` and `close --without-gate` do not skip it;
+  a failing check refuses nothing. It is judged beside the state rule, so
+  a review or finished close refused for its state on an unchecked tree
+  names `CheckRequired` too. Without `checks` nothing changes. A
+  session open at the release is not migrated: its next review or
+  finished close asks for `tl check`.
+- Behaviour: every session review brief has "Checks on this tree" when a
+  check or waiver stands on the reviewed tree. For a check it shows each
+  command with its recorded argv, then its ending with the time it took,
+  then the tail of its output: at most 120 lines and 8,192 bytes, decoded
+  leniently, a NUL shown as U+FFFD. For a waiver it shows the note. An
+  output file changed since its digest refuses the review with
+  `CheckOutputChanged`, a missing one with `CheckOutputUnreadable`.
+- CLI: `session close --finished` prints `check`, right after `attests`,
+  with the check or waiver on the final tree, when `checks` is configured.
+  `next` lists `check` between `implement` and `review`, judged as `tl
+  check` judges it.
+- Behaviour: `status` adopts the log read it judged its checks over for
+  every field, its store version included; that later read is a fresh
+  read-only read of the log. `next` shows the log phase's reasons alone
+  where a command stops there, so a Codex `implement` under a held
+  restore shows `RestoreHeld` without `CodexLoginMissing` beside it.
+  `tl check --follow` scans each byte of output once. The
+  `Review incomplete:` marker is found with markdown-it in CommonMark's
+  preset, which decides which lines are code or quoted.
+
 Codex editing, slice 2 (design 2026-12-07, owner approval D1 to D14),
 built outside the dogfood loop: Codex implements and corrects.
 

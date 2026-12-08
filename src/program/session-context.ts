@@ -4,6 +4,7 @@
 // in production.ts; a test passes its own, such as a fake `StartClient`.
 import { Effect, Option } from "effect"
 import type { Scope } from "effect"
+import type { ChecksSetting } from "../domain/check-endings.ts"
 import type { ClientPins } from "../domain/client-pins.ts"
 import type {
   CodexHomeRefused,
@@ -20,6 +21,7 @@ import type { AdmissionContext } from "../features/admission.ts"
 import type { ConfiguredTestCommand } from "../domain/test-commands.ts"
 import type { OpenSettings } from "./open-settings.ts"
 import type { InspectPath } from "../runtime/file-presence.ts"
+import type { ReadRegularFile } from "../runtime/regular-file-read.ts"
 import type {
   ReadClientVersion,
   ReadProgramVersion,
@@ -66,10 +68,11 @@ export interface LogCapabilities {
   readonly walkFiles: WalkFiles
   /**
    * Resolves a task path and reads the regular file there through one
-   * descriptor, as `task review` reads it (dogfood-18 owner ruling 4):
-   * `session open` reads its task file through it, with no byte cap.
+   * descriptor, as `task review` does: `session open` reads its task so.
    */
   readonly inspectPath: InspectPath
+  /** Reads a check's output for a review's brief, never blocking (F1). */
+  readonly readRegularFile: ReadRegularFile
 }
 
 /** What a command asks of git in the recorded worktree. */
@@ -236,6 +239,8 @@ export interface SessionSettings extends OpenSettings {
   readonly testCommands: ReadonlyArray<ConfiguredTestCommand>
   /** The roots of a launch with test commands; see {@link TestRoots}. */
   readonly testRoots: TestRoots
+  /** The `checks` block, none when not configured (dogfood-27 rulings). */
+  readonly checks: Option.Option<ChecksSetting>
 }
 
 /** A session command's capabilities and settings. */

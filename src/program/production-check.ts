@@ -9,7 +9,7 @@
 import { Effect, Record } from "effect"
 import type { ChangeNote } from "../domain/change-events.ts"
 import { TestDidNotStart, testLimits } from "../domain/test-runs.ts"
-import { checkFiles } from "../runtime/check-files.ts"
+import { type CheckFiles, checkFiles } from "../runtime/check-files.ts"
 import { startGit } from "../runtime/git.ts"
 import { runTestGroup, watchInterruptions } from "../runtime/test-group.ts"
 import { runCheck } from "./check.ts"
@@ -41,9 +41,26 @@ export const productionCheck = (
   environment: Readonly<Record<string, string | undefined>>,
   options: ProductionCheckOptions,
 ) =>
-  Effect.flatMap(
+  checkOverBuilt(
     productionWithoutLedger(configPath, environment, options.follow),
-    (built) => runCheck(checkContextOf(built, options.follow), options),
+    checkFiles,
+    options,
+  )
+
+/**
+ * `tl check` over the production capabilities `built` gives, with the
+ * check's files `files`, and `--follow` passed on to `followerOf` (C5 of
+ * dogfood-27). {@link productionCheck} passes the real files; a test passes
+ * files that count their reads, so it sees the follower read the output
+ * only for `--follow`.
+ */
+export const checkOverBuilt = <E, R>(
+  built: Effect.Effect<LedgerlessProduction, E, R>,
+  files: CheckFiles,
+  options: ProductionCheckOptions,
+) =>
+  Effect.flatMap(built, (production) =>
+    runCheck(checkContextOf(production, files, options.follow), options),
   )
 
 /** `tl check waive --note <reason>` for the configuration at `configPath`. */
@@ -54,16 +71,17 @@ export const productionWaive = (
 ) =>
   Effect.flatMap(
     productionWithoutLedger(configPath, environment, false),
-    (built) => waiveCheck(checkContextOf(built, false), note),
+    (built) => waiveCheck(checkContextOf(built, checkFiles, false), note),
   )
 
 /**
- * A check's context over the production capabilities `built`, its
- * follower started only when `follow` (correction F3 of review
- * mxene088-rc78xu).
+ * A check's context over the production capabilities `built` and the
+ * check's files `files`, its follower started only when `follow`
+ * (correction F3 of review mxene088-rc78xu).
  */
 const checkContextOf = (
   built: LedgerlessProduction,
+  files: CheckFiles,
   follow: boolean,
 ): CheckContext => {
   const { capabilities, settings } = built
@@ -75,8 +93,8 @@ const checkContextOf = (
         settings.stateDir,
       ),
       runEntry: entryRunner(built),
-      checkFiles,
-      followEntry: followerOf(follow, checkFiles, capabilities.show),
+      checkFiles: files,
+      followEntry: followerOf(follow, files, capabilities.show),
     },
     settings: { stateDir: settings.stateDir, checks: built.config.checks },
   }

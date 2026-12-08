@@ -6,12 +6,14 @@
 // 1); it only asks whether two files exist. It reads and hashes each state
 // file once and keeps only the digest, so `status`'s integrity lists and
 // the predicates judge the same read (review 2 F4, review 3 F3). Each
-// verdict is the command
-// rules' `allowed` with the checks each command's own first check builds
-// (owner ruling 2): the lock held and `--attest` given; the snapshot is
-// awaited, so no snapshot rule (the raw checks, the reviewed tree, drift)
-// decides a verdict (dogfood-22 owner ruling 6); every other check as
-// `status` read it. Features chooses the commands and
+// verdict is what the command reports, phases included (dogfood-27 owner
+// ruling R9, superseding dogfood-14 owner ruling 2): the rules' `allowed`
+// with the checks each command's own first check builds, the lock held
+// and `--attest` given; the snapshot is awaited, so no snapshot rule (the
+// raw checks, the reviewed tree, drift) decides a verdict (dogfood-22
+// owner ruling 6); every other check as `status` read it, except where
+// the command's log phase refuses, which reports its own reasons alone
+// (`checksFor`). Features chooses the commands and
 // their arguments and decides the rest (features/next.ts).
 import { withEditorRefusals } from "../features/next-editor.ts"
 import {
@@ -32,13 +34,15 @@ import {
 } from "../features/next.ts"
 import { openSessionOf } from "../features/session-phases.ts"
 import { briefsIntact } from "./brief-files.ts"
-import { checksFor, editorRefusalsFor, type Observed } from "./next-checks.ts"
+import { checksFor, type Observed } from "./next-checks.ts"
+import { editorRefusalsFor } from "./next-editor-checks.ts"
 import { reportOf, reportsIntact } from "./handoff-facts.ts"
 import { findingsDraftPath } from "./review-findings.ts"
 import { digestsOf, type RecordedDigests } from "./recorded-files.ts"
-import { statusObservedWith } from "./status.ts"
+import { statusAdoptedWith } from "./status.ts"
 import { type StatusObserved } from "./status-report.ts"
 import type { StatusContext } from "./status-context.ts"
+import type { Adopted } from "./status-log-reads.ts"
 
 /**
  * What `next` runs over: `status`'s read-only context, the state
@@ -79,9 +83,31 @@ const everyPath = Number.MAX_SAFE_INTEGER
  * Fails only as `status` fails: when the log or the ledger cannot be read.
  */
 export const next = (context: NextContext) =>
+  Effect.map(nextAdopted(context), (summary) => summary.result)
+
+/**
+ * {@link next}'s summary with the log read `status` adopted, as production
+ * builds it over status's reads (correction 6, F1 of review
+ * mxezsfjl-askovh).
+ */
+export const nextAdopted = (context: NextContext) =>
   Effect.gen(function* () {
     const digests = yield* digestEachOnce(context.status)
-    const observed = yield* statusObservedWith(context.status, digests)
+    const adopted = yield* statusAdoptedWith(context.status, digests)
+    const result = yield* summaryFrom(context, digests, adopted.result)
+    return { result, logged: adopted.logged } satisfies Adopted<NextSummary>
+  })
+
+/**
+ * `next`'s summary from what `status` observed, the files judged by
+ * `digests`.
+ */
+const summaryFrom = (
+  context: NextContext,
+  digests: RecordedDigests,
+  observed: StatusObserved,
+) =>
+  Effect.gen(function* () {
     const { state } = observed.report
     const intact = yield* intactReads(digests, state)
     const session = openSessionOf(state)
@@ -138,30 +164,32 @@ const summaryOf = (
 
 /**
  * `next`'s judged lines: each candidate by the rules with the checks its
- * command builds, then a Codex editor's own checks (next-editor.ts).
+ * command builds, then a Codex editor's own checks (next-editor.ts) where
+ * the command's log phase does not refuse it (correction 6, F2 of review
+ * mxezsfjl-askovh).
  */
-const linesOf = (context: NextContext, reads: NextReads) =>
-  withEditorRefusals(
+const linesOf = (context: NextContext, reads: NextReads) => {
+  const observed: Observed = {
+    status: reads.observed,
+    state: reads.state,
+    reportsIntact: reads.reportsIntact,
+  }
+  return withEditorRefusals(
     judgedLines(
       nextCandidates(
         reads.state,
         Option.map(reads.observed.awaitedReview, (review) => review.opId),
       ),
       reads.state,
-      (command) =>
-        checksFor(command, {
-          status: reads.observed,
-          state: reads.state,
-          reportsIntact: reads.reportsIntact,
-        } satisfies Observed),
+      (command) => checksFor(command, observed),
     ),
     editorRefusalsFor(
-      reads.state,
-      reads.observed.report,
+      observed,
       reads.codexHome,
       context.status.settings.testCommands,
     ),
   )
+}
 
 /**
  * The recorded files' digests over `context`'s state-file read, each path

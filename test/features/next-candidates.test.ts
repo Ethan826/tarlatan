@@ -19,6 +19,7 @@ import {
   BackUp,
   TaskReview,
   AddTaskRuling,
+  RunCheck,
 } from "../../src/domain/session-commands.ts"
 import { Option, Schema } from "effect"
 import {
@@ -42,7 +43,13 @@ import { stateOf } from "./next-fixtures.ts"
 describe("nextCandidates", () => {
   const close = (how: (typeof CloseKinds)[keyof typeof CloseKinds]) =>
     new SessionClose({ how })
-  const fixed = [new Implement(), new Review(), new Correct(), new Reject()]
+  const fixed = [
+    new Implement(),
+    new RunCheck({ again: false }),
+    new Review(),
+    new Correct(),
+    new Reject(),
+  ]
   const closes = [
     close(CloseKinds.Finished),
     close(CloseKinds.Abandoned),

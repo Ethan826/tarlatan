@@ -1,10 +1,12 @@
-// Every verdict `next` reports is the command rules' own (dogfood-14 owner
-// ruling 2; review 2 F5, review 3 F1 and F4). For each line the test
-// builds the checks from what `status` read, as the ruling states them,
-// calls `allowed` itself and turns its answer into the verdict it must
-// show, so a second table inside `nextVerdict` or `next` would disagree
-// here. Every command is compared, `step-ended`, `retry` and `back-up`
-// included, in sessions that vary each input the checks read: report
+// Every verdict `next` reports is the command's own, phases included
+// (dogfood-27 owner ruling R9, superseding dogfood-14's ruling 2; review 2
+// F5, review 3 F1 and F4). For each line the test builds the checks from
+// what `status` read, or the presumed checks alone where the command's log
+// phase refuses, calls `allowed` itself and turns its answer into the
+// verdict it must show, so a second table inside `nextVerdict` or `next`
+// would disagree here. Every command is compared, `step-ended`, `retry`
+// and `back-up` included, in sessions that vary each input the checks
+// read: report
 // integrity, brief integrity with the reports intact, the client's pin,
 // the HEAD, a failing worktree check, the holds, an incomplete attempt,
 // `retry` with and without a kept start, a back-up target with and
@@ -14,8 +16,8 @@
 // replaced after its first read cannot give `status`'s integrity list and
 // the verdicts two answers.
 
-// Every verdict `next` reports is the command rules' own (dogfood-14
-// owner ruling 2; review 2 F5, review 3 F1 and F4), in sessions that vary
+// Every verdict `next` reports is the command's own (dogfood-27 owner
+// ruling R9; review 2 F5, review 3 F1 and F4), in sessions that vary
 // the HEAD, the client's pin and the reports, the holds, and an incomplete
 // attempt. Each varied input changes at least one verdict or tells two
 // lines apart, so a `next` that ignored it fails.
@@ -107,7 +109,7 @@ const incompleteAttempt = (harness: Harness) =>
     yield* verdictsAreAllowed(harness, harness.status)
   })
 
-describe("next's verdicts are allowed's, with the presumed checks", () => {
+describe("next's verdicts are the command's, phases included", () => {
   it.effect(
     "after implement, with the HEAD moved, a pin mismatch and a replaced " +
       "report",

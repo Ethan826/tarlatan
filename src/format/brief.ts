@@ -48,6 +48,7 @@ import {
   type ReviewChanges,
 } from "./brief-changes.ts"
 import { rulingsSettle, rulingsSection } from "./brief-rulings.ts"
+import { type ChecksOnTree, checksSection } from "./brief-checks.ts"
 
 /**
  * The snapshot coverage statement (plan "Snapshot identity and raw
@@ -122,6 +123,7 @@ export interface ReviewBriefInput {
   readonly searchWithRg?: boolean
   readonly loggedChanges?: ReviewChanges
   readonly deletedPaths?: ReadonlyArray<string>
+  readonly checks?: Option.Option<ChecksOnTree>
 }
 
 /**
@@ -149,7 +151,9 @@ export interface ReviewBriefInput {
  * whether `tree` or the reviewed edit's start holds it (finding F1 of
  * review mxdjoba3-z7tiuj); none, no section. The `deletedPaths` of the
  * reviewed edit follow the changed paths (Codex editing, D3); none or
- * empty, no section.
+ * empty, no section. The `checks` standing on `tree` come after the logged
+ * changes, "Checks on this tree" (brief-checks.ts; dogfood-27 ruling 5);
+ * none, no section.
  */
 export const reviewBrief = (input: ReviewBriefInput): string =>
   brief([
@@ -164,6 +168,7 @@ export const reviewBrief = (input: ReviewBriefInput): string =>
     ),
     ...sinceLastSections(input.sinceLast),
     ...reviewChangesSection(changesOf(input.loggedChanges)),
+    ...checksSection(Option.flatten(Option.fromNullishOr(input.checks))),
     section(
       "Handoff from the previous step",
       handoffBody(input.lastHandoff, input.testClaims),

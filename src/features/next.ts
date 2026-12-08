@@ -42,6 +42,7 @@ import {
   AddTaskRuling,
   GrantRounds,
   Retry,
+  RunCheck,
   TaskReview,
 } from "../domain/session-commands.ts"
 import {
@@ -84,7 +85,9 @@ export const missingLogCandidates: ReadonlyArray<NextCandidate> = [
  * The commands `next` lists in `state`, in order (dogfood-14 owner ruling
  * 3): `task review`, which comes before a session's first step
  * (dogfood-17 owner ruling 6); `task ruling add` (dogfood-18 owner ruling
- * 8); `implement`, `review`, `correct`, `reject`; `step-ended` once per
+ * 8); `implement`; `check` without `--again`, always listed and judged by
+ * the rules like every line (dogfood-27 ruling 8); `review`, `correct`,
+ * `reject`; `step-ended` once per
  * incomplete attempt with its grant, or the line saying there is none;
  * `session close` once per close kind; `ruling add` with no
  * `--supersedes`; `overrule` of `overruleTarget`; `rounds grant 1`;
@@ -100,6 +103,7 @@ export const nextCandidates = (
   new TaskReview(),
   new AddTaskRuling(),
   new Implement(),
+  new RunCheck({ again: false }),
   new Review(),
   new Correct(),
   new Reject(),
@@ -113,10 +117,14 @@ export const nextCandidates = (
 ]
 
 /**
- * The verdict of `command` in `state` with `checks`: exactly
- * `allowed(command, state, checks)` (owner ruling 2), shown as allowed,
- * allowed with `--waive` when it runs only through the waiver step, or
- * refused with the tags of its reasons in the rules' order.
+ * The verdict of `command` in `state` with `checks`:
+ * `allowed(command, state, checks)`, shown as allowed, allowed with
+ * `--waive` when it runs only through the waiver step, or refused with the
+ * tags of its reasons in the rules' order. `next` reports what the command
+ * reports, phases included (dogfood-27 owner ruling R9, superseding
+ * dogfood-14 owner ruling 2): Program's `checksFor` passes the presumed
+ * checks alone where the command's log phase refuses, so only that phase's
+ * reasons show.
  */
 export const nextVerdict = (
   command: SessionCommand,

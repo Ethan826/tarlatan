@@ -1,22 +1,24 @@
 // The checks each command's own first check builds, as `next` judges
 // them from what `status` read; apart from `next` because only the
 // verdicts need them.
-import { editingChoiceOf } from "../features/command-rules-gate.ts"
-import { codexEditorRefusals } from "../features/next-editor.ts"
-import type { CodexHomeJudged } from "./codex-home.ts"
-import { Array as Arr, Match, Option, Result, Schema } from "effect"
+import { Array as Arr, Match, Option, Schema } from "effect"
 import { legacyPolicy } from "../domain/client-policy.ts"
 import { type Client, Clients } from "../domain/clients.ts"
 import type { ProjectEvent } from "../domain/project-event.ts"
 import { defaultRoleClients, Roles } from "../domain/roles.ts"
 import {
-  Correct,
-  Implement,
+  CloseKinds,
   type Review,
   type SessionCommand,
 } from "../domain/session.ts"
+import { holdRefusals, logRefusals } from "../features/command-rules-restore.ts"
 import type { SessionState } from "../domain/session-state.ts"
-import type { ConfiguredTestCommand } from "../domain/test-commands.ts"
+import { RunCheck, WaiveCheck } from "../domain/session-commands.ts"
+import {
+  type CheckFactsRead,
+  listingReadingOf,
+  logCheckFacts,
+} from "../features/check-facts.ts"
 import type { CommandChecks } from "../features/command-checks.ts"
 import {
   policyOf,
@@ -26,7 +28,7 @@ import {
 import { keptTargetOf } from "./back-up.ts"
 import { presumedChecks } from "./command-start.ts"
 import { keptStartOf } from "./retry.ts"
-import type { StatusObserved, StatusReport } from "./status-report.ts"
+import type { StatusObserved } from "./status-report.ts"
 
 /**
  * What a verdict reads besides the state and the command: what `status` and the
@@ -39,13 +41,19 @@ export interface Observed {
 }
 
 /**
- * The checks of `command` as its own first check builds them (owner
- * ruling 2): `presumedChecks` for the command's client with the owner's
- * attestation, the snapshot awaited, which no snapshot rule judges, so
+ * The checks of `command` as its own first check builds them (dogfood-27
+ * owner ruling R9, superseding dogfood-14 owner ruling 2): `presumedChecks`
+ * for the command's client with the owner's attestation, the snapshot
+ * awaited, which no snapshot rule judges, so
  * `next` takes none and shows no `Drift` or `TreeChanged` (dogfood-22
  * owner ruling 6), and every observation as `status` read it: the
  * worktree check, the HEAD, the client's pin, the holds, the reports and
- * briefs, and, for `retry` and `back-up`, the kept tree the rules read.
+ * briefs, for `retry` and `back-up` the kept tree the rules read, and the
+ * check facts (dogfood-27 ruling 3): the configuration's `checks`, the
+ * session's checks and waivers in the read status adopted, and for `check`
+ * and `check waive` the listing status judged them by. Where the command's
+ * log phase refuses it, the presumed checks alone, as the command reports
+ * that phase's reasons only (F1 of review mxeyxbs6-gide3w).
  */
 export const checksFor = (
   command: SessionCommand,
@@ -53,16 +61,88 @@ export const checksFor = (
 ): CommandChecks => {
   const provider = providerOf(command, observed.state)
   const { report, head, events } = observed.status
-  return {
-    ...presumedChecks(provider, true),
-    worktreeCheckPassed: report.worktree.passed,
-    head,
-    pinMatches: report.pinsMatch[provider] === true,
-    holds: report.holds,
-    reportsIntact: observed.reportsIntact,
-    keptStart: keptStartFor(command, events, observed.state),
-    keptTarget: keptTargetFor(command, events, observed.state),
-  }
+  const presumed = presumedFor(command, observed)
+  return logPhaseRefuses(command, observed)
+    ? presumed
+    : {
+        ...presumed,
+        worktreeCheckPassed: report.worktree.passed,
+        head,
+        pinMatches: report.pinsMatch[provider] === true,
+        holds: report.holds,
+        reportsIntact: observed.reportsIntact,
+        keptStart: keptStartFor(command, events, observed.state),
+        keptTarget: keptTargetFor(command, events, observed.state),
+      }
+}
+
+/**
+ * The checks `command`'s log phase judges, as `next` builds them:
+ * `presumedChecks` for its client with the owner's attestation and the
+ * check facts `status` read.
+ */
+const presumedFor = (
+  command: SessionCommand,
+  observed: Observed,
+): CommandChecks =>
+  presumedChecks(
+    providerOf(command, observed.state),
+    true,
+    observedCheckFacts(command, observed),
+  )
+
+/**
+ * Whether `command`'s log phase (`requireLogPhase`) refuses it on the
+ * presumed checks `next` builds from `observed`, for the commands that run
+ * that phase before observing anything: `implement`, `correct`, `review`
+ * and `close --finished` (F1 of review mxeyxbs6-gide3w). Such a command
+ * reports that phase's reasons alone, so a moved HEAD, a failing worktree
+ * check or a Codex editor's own check that status saw is not among them,
+ * and `next` judges it on the presumed checks too (dogfood-27 owner ruling
+ * R9; correction 6, F2 of review mxezsfjl-askovh).
+ */
+export const logPhaseRefuses = (
+  command: SessionCommand,
+  observed: Observed,
+): boolean => {
+  const presumed = presumedFor(command, observed)
+  return (
+    runsLogPhase(command) &&
+    (Arr.isReadonlyArrayNonEmpty(holdRefusals(command, observed.state)) ||
+      Arr.isReadonlyArrayNonEmpty(
+        logRefusals(command, observed.state, presumed),
+      ))
+  )
+}
+
+/**
+ * Whether `command` runs `requireLogPhase` before its observations:
+ * `implement`, `correct` and `review` through the launch, `close
+ * --finished` through the handoff. The other commands keep their own
+ * phases, which `next` judges on what status observed.
+ */
+const runsLogPhase = (command: SessionCommand): boolean =>
+  Match.value(command).pipe(
+    Match.tag("Implement", "Correct", "Review", () => true),
+    Match.tag("SessionClose", (close) => close.how === CloseKinds.Finished),
+    Match.orElse(() => false),
+  )
+
+/**
+ * The check facts `next` judges `command` with: those of the log and the
+ * configuration as `status` read them, with, for `check` and `check
+ * waive`, the listing status took (slice F's: only when a check lacks an
+ * end), as those commands' own admission reads them.
+ */
+const observedCheckFacts = (
+  command: SessionCommand,
+  observed: Observed,
+): CheckFactsRead => {
+  const { events, checksConfigured, checkListing } = observed.status
+  const facts = logCheckFacts(checksConfigured, events, observed.state)
+  return Schema.is(RunCheck)(command) || Schema.is(WaiveCheck)(command)
+    ? { ...facts, listing: listingReadingOf(events, checkListing) }
+    : facts
 }
 
 /**
@@ -122,34 +202,3 @@ const keptTargetFor = (
     Match.tag("BackUp", (backUp) => keptTargetOf(events, state, backUp.target)),
     Match.orElse(() => Option.none()),
   )
-
-/**
- * The refusal tags of `command`'s own checks outside the rules (Codex
- * editing design, "The pin"): for an `implement` or `correct` whose editor
- * in `state` is Codex, the verified editing pin as `status` reported it,
- * whether a test command of `testCommands` names `writablePaths` (D5;
- * review finding R3 of 2026-12-08), and the Codex home and login as
- * `codexHome` judged them; none for any other command or editor.
- */
-export const editorRefusalsFor =
-  (
-    state: SessionState,
-    report: StatusReport,
-    codexHome: CodexHomeJudged,
-    testCommands: ReadonlyArray<ConfiguredTestCommand>,
-  ) =>
-  (command: SessionCommand): ReadonlyArray<string> =>
-    Schema.is(Implement)(command) || Schema.is(Correct)(command)
-      ? editingChoiceOf(command, state).chosen === Clients.Codex
-        ? codexEditorRefusals({
-            pinVerified: report.editingProfile.matches,
-            writablePaths: Arr.some(testCommands, namesWritablePaths),
-            homeUsable: Result.isSuccess(codexHome.home),
-            loginPresent: codexHome.loginPresent,
-          })
-        : []
-      : []
-
-/** Whether `command` names any `writablePaths`. */
-const namesWritablePaths = (command: ConfiguredTestCommand): boolean =>
-  Arr.isReadonlyArrayNonEmpty(command.writablePaths)

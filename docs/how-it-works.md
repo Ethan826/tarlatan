@@ -102,7 +102,28 @@ Each entry ends in one of six ways. `Exited` and `Signaled` give the command's o
 
 `tl check` prints one JSON object with the operation, the tree, the outcome and each command's ending and duration, and exits 0 for every recorded outcome, `Failed` and `NotRun` included. One exception: an output that could not be published is recorded as `NotRun(OutputUnpublished)` and then fails the command, with stdout empty and exit 1. A refusal prints nothing on stdout and exits 1. With `--follow`, each command's output also goes to stderr, line by line, decoded leniently, as it arrives.
 
-A check whose `tl` died is still running while its launcher, or any process in the group its last holder led, is listed, so a new check is refused with `CheckStillRunning`. Once neither is listed, it reads as `NotRun(Interrupted)` in `status` and `tl await <opId>`, blocks nothing, and the next check removes its leftover directory before it exports. `status` shows the session's checks: the one in progress with the tree it checks, the latest on the current tree (an interrupted check included), and the latest completed check or waiver there. `tl check waive --note <reason>` records a waiver for the current tree when no completed check or waiver covers it. In this release neither a check nor a waiver gates `review` or `session close --finished`; slice G adds those gates.
+A check whose `tl` died is still running while its launcher, or any process in the group its last holder led, is listed, so a new check is refused with `CheckStillRunning`. Once neither is listed, it reads as `NotRun(Interrupted)` in `status` and `tl await <opId>`, blocks nothing, and the next check removes its leftover directory before it exports. `status` shows the session's checks: the one in progress with the tree it checks, the latest on the current tree (an interrupted check included), and the latest completed check or waiver there. `tl check waive --note <reason>` records a waiver for the current tree when no completed check or waiver covers it.
+
+### The check gates
+
+With a `checks` block in the configuration, `review` and `session close --finished` need a completed check, `Passed` or `Failed`, or a waiver of the open session on the session's current tree. Without one they are refused with `CheckRequired` for that tree, from the log alone: before the settle step, any process listing, pin check or snapshot, and with nothing appended. A failing check refuses nothing; the reviewer reads its endings. A `NotRun`, an interrupted check and a check still running do not count, and neither does a check or waiver of another tree or another session. Results are keyed by tree, so a back-up or a retry to a checked tree is not checked again, and a changed `checks` block voids nothing. `review --waive` and `close --finished --without-gate` do not skip the gate; `tl check waive` is the one way past it. The refusal keeps an armed quota waiver, so the review after `tl check` launches with it. The gate is judged beside each command's other rules, so a review or a finished close that is refused for the session's state on an unchecked tree names `CheckRequired` too. The other close kinds are never gated, and without a `checks` block nothing is gated whatever the log holds. A session open when this release lands is not migrated: its next review, or its finished close, asks for `tl check`.
+
+```json
+"checks": {
+  "setup": {
+    "argv": ["sh", "-c", "cp -cR <owner checkout>/node_modules . && git init -q"],
+    "timeoutSeconds": 300
+  },
+  "commands": [
+    { "name": "docs", "argv": ["bun", "run", "docs"], "timeoutSeconds": 600 },
+    { "name": "check", "argv": ["bun", "run", "check"], "timeoutSeconds": 900,
+      "stopOnFailure": true },
+    { "name": "test", "argv": ["bun", "run", "test"], "timeoutSeconds": 1800 }
+  ]
+}
+```
+
+Every session review brief then has a section "Checks on this tree". For a check it shows each command with its recorded argv and how it ended, then the last 120 lines of its output. The tail holds at most 8,192 bytes, is cut at the start on a character boundary, and is decoded leniently. For a waiver it shows the note. The review stops before it launches when an output file changed since its digest (`CheckOutputChanged`) or is missing (`CheckOutputUnreadable`). `session close --finished` prints the check on the final tree under `check`, and `next` lists `tl check` between `implement` and `review`.
 
 ## Choosing the reviewer and the gate
 
@@ -167,7 +188,7 @@ After every clean implement or correct, of either client, tarlatan reads the pat
 
 ## One launch attempt
 
-Before every step, the process that holds the project's lock runs the launch-attempt procedure. The numbers in the notes follow the design's list under "Launch attempt". A refusal or a created hold stops the attempt and consumes or expires the armed waiver, if any. A snapshot that fails the raw checks (`SnapshotRefused`) and a tree outside the accepted set (`TreeChanged`, the reviewed tree and the trees logged changes reached from it) are such refusals. `Drift` is not: it keeps the armed waiver, so the owner can log or undo the edit and launch with it. Neither are the launches' departure refusals (`DepartureNeedsReason` and `NoDeparture` of `review`, `implement` and `correct`, and `review`'s `NoReviewedTree`), which keep it too, since the command line was wrong and the launch never started.
+Before every step, the process that holds the project's lock runs the launch-attempt procedure. The numbers in the notes follow the design's list under "Launch attempt". A refusal or a created hold stops the attempt and consumes or expires the armed waiver, if any. A snapshot that fails the raw checks (`SnapshotRefused`) and a tree outside the accepted set (`TreeChanged`, the reviewed tree and the trees logged changes reached from it) are such refusals. `Drift` is not: it keeps the armed waiver, so the owner can log or undo the edit and launch with it. Neither are the launches' departure refusals (`DepartureNeedsReason` and `NoDeparture` of `review`, `implement` and `correct`, and `review`'s `NoReviewedTree`), which keep it too, since the command line was wrong and the launch never started. Nor is the check gate's `CheckRequired`: it keeps the armed waiver, even beside another reason, so the review that follows `tl check` uses it (see "The check gates").
 
 ```mermaid
 sequenceDiagram

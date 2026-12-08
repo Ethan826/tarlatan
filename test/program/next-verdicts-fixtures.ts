@@ -1,5 +1,6 @@
-// Shared steps of the `next` verdict tests: each verdict is the command
-// rules' own, built from the checks `status` read.
+// Shared steps of the `next` verdict tests: each verdict is the command's
+// own, judged on the checks `status` read, or on the presumed checks alone
+// where the command's log phase refuses (owner ruling R9 of dogfood-27).
 // Split from next-verdicts.test.ts; its full header is in
 // next-verdicts-holds.test.ts.
 import { expect } from "@effect/vitest"
@@ -17,14 +18,27 @@ import {
   NoIncompleteAttempt,
 } from "../../src/domain/next.ts"
 import { defaultRoleClients, Roles } from "../../src/domain/roles.ts"
-import { type SessionCommand, StepEnded } from "../../src/domain/session.ts"
+import {
+  CloseKinds,
+  type SessionCommand,
+  StepEnded,
+} from "../../src/domain/session.ts"
 import type { SessionState } from "../../src/domain/session-state.ts"
 import { allowed, Refusal } from "../../src/features/command-rules.ts"
 import {
   type CommandChecks,
   SnapshotAwaited,
 } from "../../src/features/command-checks.ts"
+import {
+  holdRefusals,
+  logRefusals,
+} from "../../src/features/command-rules-restore.ts"
 import { openSessionOf } from "../../src/features/session-phases.ts"
+import {
+  listingReadingOf,
+  logCheckFacts,
+} from "../../src/features/check-facts.ts"
+import { RunCheck, WaiveCheck } from "../../src/domain/session-commands.ts"
 import { keptTargetOf } from "../../src/program/back-up.ts"
 import { briefsIntact } from "../../src/program/brief-files.ts"
 import { presumedChecks } from "../../src/program/command-start.ts"
@@ -67,9 +81,12 @@ const clientOf = (command: SessionCommand): Client =>
   )
 
 /**
- * The checks of `command`, built in this test from `status`'s reads as owner
- * ruling 2 states them, with the snapshot awaited for every command, so no
- * verdict judges a snapshot (dogfood-22 owner ruling 6).
+ * The checks of `command`, built in this test from `status`'s reads, with
+ * the snapshot awaited for every command, so no verdict judges a snapshot
+ * (dogfood-22 owner ruling 6). Where the command's log phase refuses on the
+ * presumed checks, the presumed checks alone: the command reports that
+ * phase's reasons only, and `next` reports what the command reports (owner
+ * ruling R9 of dogfood-27, which supersedes dogfood-14 owner ruling 2).
  */
 const ruledChecks = (
   command: SessionCommand,
@@ -78,9 +95,50 @@ const ruledChecks = (
 ): CommandChecks => {
   const { state } = observed.report
   const provider = clientOf(command)
-  return {
-    ...presumedChecks(provider, true),
+  const presumed: CommandChecks = {
+    ...presumedChecks(provider, true, ruledFacts(command, observed)),
     snapshot: new SnapshotAwaited(),
+  }
+  return logPhaseRefuses(command, state, presumed)
+    ? presumed
+    : observedOver(presumed, command, observed, intact)
+}
+
+/**
+ * Whether the command's log phase refuses it on `presumed`, written here
+ * apart from `next-checks.ts` so this reference stays independent: the
+ * commands that judge the log before observing anything (`implement`,
+ * `correct`, `review` and `close --finished`) refuse there when the hold
+ * rules or the log rules give any reason.
+ */
+const logPhaseRefuses = (
+  command: SessionCommand,
+  state: SessionState,
+  presumed: CommandChecks,
+): boolean => {
+  const judgesLogFirst = Match.value(command).pipe(
+    Match.tag("Implement", "Correct", "Review", () => true),
+    Match.tag("SessionClose", (close) => close.how === CloseKinds.Finished),
+    Match.orElse(() => false),
+  )
+  return (
+    judgesLogFirst &&
+    (Arr.isReadonlyArrayNonEmpty(holdRefusals(command, state)) ||
+      Arr.isReadonlyArrayNonEmpty(logRefusals(command, state, presumed)))
+  )
+}
+
+/** `presumed` with every observation as `status` read it. */
+const observedOver = (
+  presumed: CommandChecks,
+  command: SessionCommand,
+  observed: StatusObserved,
+  intact: boolean,
+): CommandChecks => {
+  const { state } = observed.report
+  const provider = clientOf(command)
+  return {
+    ...presumed,
     worktreeCheckPassed: observed.report.worktree.passed,
     head: observed.head,
     pinMatches: observed.report.pinsMatch[provider] === true,
@@ -94,6 +152,19 @@ const ruledChecks = (
       Match.orElse(() => Option.none()),
     ),
   }
+}
+
+/**
+ * The check facts `status` read (dogfood-27 ruling 3): the configuration's
+ * `checks`, the session's checks and waivers in the events status adopted,
+ * and for `check` and `check waive` the listing status took.
+ */
+const ruledFacts = (command: SessionCommand, observed: StatusObserved) => {
+  const { events, checksConfigured, checkListing, report } = observed
+  const facts = logCheckFacts(checksConfigured, events, report.state)
+  return Schema.is(RunCheck)(command) || Schema.is(WaiveCheck)(command)
+    ? { ...facts, listing: listingReadingOf(events, checkListing) }
+    : facts
 }
 
 /** `retry`'s kept start as `retry` reads it; none for any other command. */
@@ -137,7 +208,9 @@ const intactOver = (context: StatusContext, state: SessionState) =>
   )
 
 /**
- * Asserts that every verdict `next` shows over `context` is `allowed`'s,
+ * Asserts that every verdict `next` shows over `context` is the command's
+ * own: `allowed`'s on the checks `ruledChecks` builds, the log phase's
+ * reasons alone where that phase refuses (owner ruling R9 of dogfood-27),
  * and that the `step-ended` lines are one per incomplete attempt `status`
  * shows, or the line saying there is none. Returns the verdicts.
  */

@@ -28,7 +28,8 @@ import {
 } from "../features/step-cost-totals.ts"
 import { rateLimitedReport } from "../format/back-up-command.ts"
 import { snapshotCoverage } from "../format/brief.ts"
-import { holdsFrom, type LogRead, readLog } from "./command-start.ts"
+import { holdsFrom, type LogRead } from "./command-start.ts"
+import type { GroupListing } from "../features/check-status.ts"
 import { pinsMatchOf } from "./status-pins.ts"
 import { type WorktreeReading } from "./worktree-reading.ts"
 import type { RecordedDigests } from "./recorded-files.ts"
@@ -53,11 +54,14 @@ import {
   reviewProfileStatus,
   reviewRolloutStatuses,
 } from "./status-review.ts"
-import { stateWithRereadChecks } from "./status-check-state.ts"
+import { stateJudgedWith } from "./status-check-state.ts"
 
 /** What one status read found, before any field of the report is built. */
 export interface StatusReads {
+  /** The read adopted (`judgedLogRead`): every field comes from it. */
   readonly read: LogRead
+  /** The UTC listing the open session's checks are judged by. */
+  readonly checkListing: GroupListing
   readonly fold: SessionFold
   readonly worktree: WorktreeReading
   readonly listing: Result.Result<string, { readonly reason: string }>
@@ -71,19 +75,14 @@ export interface StatusReads {
  * The fields from the session's state, ledger and clients: its attempts,
  * the holds in place, the armed waivers and each client's pin check. The
  * state's open session carries its checks (status-check-state.ts), judged
- * again over a later read of the log when the listing was judged against a
- * stale holder.
+ * over the read status adopted, a later read of the log when the listing
+ * was judged against a stale holder, with that read's listing.
  */
 export const sessionFields = (context: StatusContext, reads: StatusReads) =>
   Effect.gen(function* () {
     const { read, fold, listing, ledger } = reads
     return {
-      state: yield* stateWithRereadChecks(
-        context.capabilities.readProcesses,
-        Effect.map(readLog(context.capabilities.log), eventsOf),
-        read.events,
-        fold.state,
-      ),
+      state: stateJudgedWith(fold.state, read.events, reads.checkListing),
       ledgerFound: Option.isSome(ledger),
       incomplete: Arr.map(incompleteOf(fold.state), incompleteAttempt),
       launches: Arr.map(attemptsOf(fold.state), (attempt) =>
@@ -98,9 +97,6 @@ export const sessionFields = (context: StatusContext, reads: StatusReads) =>
       pinsMatch: yield* pinsMatchOf(context),
     }
   })
-
-/** The events of one read of the log. */
-const eventsOf = (read: LogRead): ReadonlyArray<ProjectEvent> => read.events
 
 /** The fields from the startup worktree check: its verdict and a moved HEAD. */
 export const worktreeFields = (reads: StatusReads) => ({

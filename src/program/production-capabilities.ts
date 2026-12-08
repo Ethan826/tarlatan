@@ -21,6 +21,7 @@ import {
   readVersionWith,
 } from "../runtime/client-version.ts"
 import { inspectPath } from "../runtime/file-presence.ts"
+import { readRegularFile } from "../runtime/regular-file-read.ts"
 import { walkFiles } from "../runtime/file-walk.ts"
 import { startGit } from "../runtime/git.ts"
 import { ownProcessId, readProcesses } from "../runtime/processes.ts"
@@ -65,6 +66,12 @@ export const initialEstimates: Readonly<Record<Role, number>> = {
 }
 
 /**
+ * The reads of a regular file through one descriptor that never blocks: a
+ * task path's (`inspectPath`) and a check output's (`readRegularFile`).
+ */
+const fileReads = { inspectPath, readRegularFile }
+
+/**
  * Every capability but the owner's shared ledger, wired from Runtime over
  * `wiring` and the opened project `log`. `follow` is whether the command
  * was given `--follow`, which chooses `show` (`showOf`).
@@ -97,7 +104,7 @@ export const capabilitiesOf = (
     env: withoutRuntimeSwitches(clientEnvironment(wiring.parentEnvironment)),
   }),
   removeTree: removeTreeWith(systemPython),
-  inspectPath,
+  ...fileReads,
 })
 
 /** The settings of every command, from the configuration and the target. */
@@ -120,6 +127,7 @@ export const settingsOf = (
   testRoots: testRootsOf(wiring.parentEnvironment, reads),
   taskReview: config.taskReview,
   clients: config.clients,
+  checks: config.checks,
 })
 
 /** The wiring of a settled target over its prepared git HOME. */

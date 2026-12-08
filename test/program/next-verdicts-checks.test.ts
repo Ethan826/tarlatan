@@ -1,8 +1,9 @@
-// Every verdict `next` reports is the command rules' own (dogfood-14
-// owner ruling 2), with a failing worktree check and with the brief
-// changed and the reports intact. `next` also hashes each state file once
-// (review 2 F4): a report replaced after its first read cannot give
-// `status`'s integrity list and the verdicts two answers.
+// Every verdict `next` reports is the command's own, phases included
+// (dogfood-27 owner ruling R9, superseding dogfood-14's ruling 2), with a
+// failing worktree check and with the brief changed and the reports
+// intact. `next` also hashes each state file once (review 2 F4): a report
+// replaced after its first read cannot give `status`'s integrity list and
+// the verdicts two answers.
 // Split from next-verdicts.test.ts; its full header is in
 // next-verdicts-holds.test.ts.
 import { describe, expect, it } from "@effect/vitest"
@@ -108,7 +109,7 @@ const readsEachFileOnce = (harness: Harness) =>
     )
   })
 
-describe("next's verdicts are allowed's, with the presumed checks", () => {
+describe("next's verdicts are the command's, phases included", () => {
   it.effect("after implement, with the worktree check failing", () =>
     withHarness({}, worktreeCheckRefused),
   )

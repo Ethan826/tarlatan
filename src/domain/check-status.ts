@@ -1,7 +1,7 @@
 // How `status` shows the open session's checks (shared session record
 // design, section 6; dogfood-26 ruling 8): a check in progress, the latest
 // check or waiver on the current tree, and the latest that satisfies the
-// check gates slice G adds. A check on another tree is never shown as the
+// check gates read (dogfood-27). A check on another tree is never shown as the
 // current tree's.
 import { Schema } from "effect"
 import { CheckArgv, CheckEnding, CheckOutcome } from "./check-endings.ts"
@@ -66,9 +66,10 @@ export type ShownCheckItem = typeof ShownCheckItem.Type
  * `inProgress`, a check with no end that is still running; `latest`, the
  * last check that ended (any outcome), read as interrupted, or was waived
  * on the current tree; `satisfied`, the last completed check (`Passed` or
- * `Failed`) or waiver on the current tree, which slice G's gates will
- * read; and `listingFailed`, the reason the process listing a check with
- * no end needs could not be read, when it could not, in which case no
+ * `Failed`) or waiver on the current tree, the rule the check gates, the
+ * review brief and close read (dogfood-27); and `listingFailed`, the
+ * reason the process listing a check with no end needs could not be
+ * read, when it could not, in which case no
  * such check is shown in progress or interrupted. Each is absent when
  * there is none.
  */

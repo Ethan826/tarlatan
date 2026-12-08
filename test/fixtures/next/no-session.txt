@@ -7,6 +7,7 @@ judged presuming the lock and --attest, the snapshot checks undecided
 task review <task file>: allowed
 task ruling add --task <task file>: allowed
 implement: refused (WrongState)
+check: refused (WrongState, ChecksNotConfigured)
 review: refused (WrongState)
 correct: refused (WrongState)
 reject: refused (WrongState)

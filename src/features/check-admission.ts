@@ -86,6 +86,14 @@ export const isCompleted = (record: CheckRecord): boolean =>
 /** Whether an item is a check, not a waiver. */
 export const isCheck = (item: CheckItem): item is CheckRecord => !isWaiver(item)
 
+/**
+ * A `CheckStillRunning` per check of `running`, naming its last holder:
+ * the listing's part of {@link runRefusals} and {@link waiveRefusals}.
+ */
+export const runningRefusals = (
+  running: ReadonlyArray<CheckRecord>,
+): ReadonlyArray<Refusal> => Arr.map(running, runningRefusal)
+
 /** Whether a check is on `tree` and completed. */
 const completedCheckOn =
   (tree: Option.Option<Revision>) =>
@@ -108,7 +116,7 @@ const notConfigured = (facts: CheckFacts): ReadonlyArray<Refusal> =>
 
 /** A `CheckStillRunning` per running check, naming its last holder. */
 const stillRunning = (facts: CheckFacts): ReadonlyArray<Refusal> =>
-  Arr.map(facts.running, runningRefusal)
+  runningRefusals(facts.running)
 
 /** The refusal of one running check. */
 const runningRefusal = (record: CheckRecord): Refusal =>

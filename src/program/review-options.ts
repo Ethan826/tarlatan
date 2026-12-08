@@ -5,6 +5,10 @@ import type { Review } from "../domain/session.ts"
 import type { ReviewerFailure } from "./review-clients.ts"
 import type { HandoffGitFailure } from "./session-git.ts"
 import type {
+  CheckOutputChanged,
+  CheckOutputUnreadable,
+} from "./check-output-errors.ts"
+import type {
   BriefTooLarge,
   ChangedPathsUnread,
   ChangePatchChanged,
@@ -36,12 +40,16 @@ export interface ReviewOptions {
 /**
  * Why a review stopped in its own steps, before or around the launch; a
  * logged change's patch that changed or cannot be read among them
- * (dogfood-25 owner ruling 14), and a brief too large for one argument
- * with every patch a pointer (finding F1 of review mxdl9zjt-ac9eg2).
+ * (dogfood-25 owner ruling 14), a brief too large for one argument
+ * with every patch a pointer (finding F1 of review mxdl9zjt-ac9eg2), and
+ * an output file of the check on the tree that changed or is missing
+ * (dogfood-27 ruling 6).
  */
 export type ReviewFailure =
   | HandoffGitFailure
   | BriefTooLarge
+  | CheckOutputChanged
+  | CheckOutputUnreadable
   | TaskFileChanged
   | RecordedFileChanged
   | FileNotUtf8

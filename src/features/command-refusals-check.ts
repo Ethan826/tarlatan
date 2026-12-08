@@ -1,10 +1,11 @@
 // Why `tl check` or `tl check waive` is refused (shared session record
 // design, section 4; dogfood-26 rulings 3, 5 and 7): no checks configured,
 // a check still running, a completed check or a waiver already on the
-// current tree, or a process listing that could not be read. Apart from
+// current tree, or a process listing that could not be read; and the gate
+// of `review` and `close --finished` (dogfood-27 ruling 1). Apart from
 // command-refusals.ts, which joins them to `Refusal`.
 import { Schema } from "effect"
-import { OpId } from "../domain/ids.ts"
+import { OpId, Revision } from "../domain/ids.ts"
 import { ProcessId } from "../domain/process.ts"
 
 const checksNotConfiguredClass = Schema.TaggedClass<ChecksNotConfigured>()
@@ -59,6 +60,19 @@ export class ProcessListingUnreadable extends processListingUnreadableClass(
   { reason: Schema.String },
 ) {}
 
+const checkRequiredClass = Schema.TaggedClass<CheckRequired>()
+/**
+ * `review` or `close --finished` with a `checks` block configured and no
+ * completed check (`Passed` or `Failed`) or waiver of this session on the
+ * session's current tree `tree` (design section 5; dogfood-27 ruling 1).
+ * `tl check`, or `tl check waive` when no check can run, is the way past;
+ * `review --waive` and `close --without-gate` are not. A refusal from the
+ * log alone, which keeps an armed waiver (dogfood-27 ruling 2).
+ */
+export class CheckRequired extends checkRequiredClass("CheckRequired", {
+  tree: Revision,
+}) {}
+
 /** The check refusals, in the order the union lists them. */
 export const checkRefusalMembers = [
   ChecksNotConfigured,
@@ -66,4 +80,5 @@ export const checkRefusalMembers = [
   AlreadyChecked,
   AlreadyWaived,
   ProcessListingUnreadable,
+  CheckRequired,
 ] as const

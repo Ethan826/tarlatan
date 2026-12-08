@@ -21,14 +21,16 @@
 // transaction that takes the write lock, and nothing that publishes or
 // appends (review item B11). So it works while another command runs and
 // whatever else is broken.
-import { Effect } from "effect"
+import { Effect, Option } from "effect"
 import { LocalZone } from "../domain/launcher.ts"
 import { lineOf } from "../features/session-line.ts"
 import { foldSession } from "../features/session.ts"
 import { readLog } from "./command-start.ts"
+import { judgedLogRead } from "./status-check-state.ts"
 import { headedReading } from "./worktree-reading.ts"
 import { digestsOf, type RecordedDigests } from "./recorded-files.ts"
 import type { StatusContext } from "./status-context.ts"
+import type { Adopted } from "./status-log-reads.ts"
 import {
   recordFields,
   reviewFields,
@@ -69,6 +71,16 @@ export const statusObserved = (context: StatusContext) =>
 export const statusObservedWith = (
   context: StatusContext,
   digests: RecordedDigests,
+) => Effect.map(statusAdoptedWith(context, digests), (read) => read.result)
+
+/**
+ * {@link statusObservedWith}'s result with the log read it adopted
+ * (`LogRead.logged`), by which production reports that read's store version
+ * (correction 6, F1 of review mxezsfjl-askovh).
+ */
+export const statusAdoptedWith = (
+  context: StatusContext,
+  digests: RecordedDigests,
 ) =>
   Effect.gen(function* () {
     const reads = yield* statusReads(context)
@@ -79,23 +91,34 @@ export const statusObservedWith = (
       ...(yield* recordFields(context, digests, reads)),
       ...(yield* reviewFields(context, digests, reads)),
     } satisfies StatusReport
-    return {
+    const observed = {
       report,
       events: reads.read.events,
+      checkListing: reads.checkListing,
+      checksConfigured: Option.isSome(context.settings.checks),
       head: reads.worktree.head,
       line: reads.line,
       awaitedReview: reads.awaited,
     } satisfies StatusObserved
+    return {
+      result: observed,
+      logged: reads.read.logged,
+    } satisfies Adopted<StatusObserved>
   })
 
 /**
- * The reads a status makes once: the log and its fold, the worktree check
- * (a check that could not run is still an answer), the process listing and
- * the ledger, then the session line and the awaited review folded from them.
+ * The reads a status makes once: the log, read again when its checks were
+ * judged against a stale holder (`judgedLogRead`), and the fold of the read
+ * adopted, so the state, the line, the awaited review and the check facts
+ * all come from one log position (C2 of dogfood-27); the worktree check (a
+ * check that could not run is still an answer), the process listing and
+ * the ledger, then the session line and the awaited review folded from
+ * them.
  */
 const statusReads = (context: StatusContext) =>
   Effect.gen(function* () {
-    const read = yield* readLog(context.capabilities.log)
+    const judged = yield* adoptedRead(context)
+    const { read } = judged
     const fold = foldSession(read.events)
     const worktree = yield* Effect.catch(
       headedReading(context, read.events),
@@ -108,6 +131,7 @@ const statusReads = (context: StatusContext) =>
     const line = lineOf(read.events)
     return {
       read,
+      checkListing: judged.listing,
       fold,
       worktree,
       listing,
@@ -117,3 +141,17 @@ const statusReads = (context: StatusContext) =>
       awaited: awaitedReviewIn(fold.state, line),
     } satisfies StatusReads
   })
+
+/**
+ * The read of the log status adopts, with the listing its checks are
+ * judged by: the first read, or the log read again when that listing was
+ * judged against a stale holder (`judgedLogRead`).
+ */
+const adoptedRead = (context: StatusContext) =>
+  Effect.flatMap(readLog(context.capabilities.log), (first) =>
+    judgedLogRead(
+      context.capabilities.readProcesses,
+      readLog(context.capabilities.log),
+      first,
+    ),
+  )

@@ -105,6 +105,17 @@ export const inlineBlock = (
   utf8: StrictUtf8,
 ): Option.Option<string> => Option.map(inlineText(patch, utf8), inlinePatch)
 
+/**
+ * One more than the longest run of backticks in `text`, at least three: a
+ * fence that no line of `text` can close. The check outputs' tails use it
+ * too (brief-checks.ts).
+ */
+export const fenceLength = (text: string): number =>
+  Math.max(
+    shortestFence,
+    Arr.reduce(Arr.fromIterable(text), noRun, runAfter).longest + 1,
+  )
+
 /** The pointer to a patch not shown (dogfood-25 owner ruling 5). */
 export const pointerLine = (change: ChangeRecorded): string =>
   `Patch in the session record: \`${change.patchFile}\``
@@ -211,13 +222,6 @@ const inlinePatch = (text: string): string => {
   const body = String.endsWith(lineBreak)(text) ? text : `${text}${lineBreak}`
   return `${patchLead}${paragraphBreak}${fence}diff${lineBreak}${body}${fence}`
 }
-
-/** One more than the longest run of backticks in `text`, at least three. */
-const fenceLength = (text: string): number =>
-  Math.max(
-    shortestFence,
-    Arr.reduce(Arr.fromIterable(text), noRun, runAfter).longest + 1,
-  )
 
 /** The run of backticks after one more character. */
 const runAfter = (run: BacktickRun, character: string): BacktickRun =>

@@ -6,8 +6,9 @@
 // 1. Take the lock, read the log, fold, build the plan from that fold (its
 //    client from the session's recorded policy; dogfood-24 ruling 13), refuse
 //    what the log alone refuses (a held restore, a current tree never kept, the
-//    launches' departures; dogfood-8b F1, dogfood-22 ruling 6, dogfood-23
-//    ruling 21, dogfood-24 ruling 7), settle, observe the plan's facts from the
+//    launches' departures, a review's check gate; dogfood-8b F1, dogfood-22
+//    ruling 6, dogfood-23 ruling 21, dogfood-24 ruling 7, dogfood-27 ruling
+//    2), settle, observe the plan's facts from the
 //    fold and the log (a scoped review verifies its findings copy, which its
 //    brief then takes without reading it again; dogfood-23 ruling 18), and
 //    check every prerequisite with the snapshot awaited. A refusal or failure
@@ -29,7 +30,8 @@
 //    `SnapshotKept(KeptAtStart)` and a `WaiverExpired` for every other
 //    armed waiver. A `PositionMoved` cancels the grant as a lost race. A
 //    refused attempt expires every armed waiver (waiver-expiry.ts) but on
-//    `Drift` or a departure refusal, which keep it (dogfood-23 ruling 21).
+//    `Drift`, a departure refusal or `CheckRequired`, which keep it
+//    (dogfood-23 ruling 21; dogfood-27 ruling 2).
 // 5-7. Start the client, batch L, publish the files, keep the end tree
 //    when its snapshot succeeds, batch F (attempt-run.ts).
 // 8. Settle again, so the grant is charged at its estimate. Then the
@@ -40,11 +42,10 @@
 // the state left matches the plan's crash table; nothing is replayed.
 // A2 adds `review` and `correct` by supplying a `LaunchPlan`: its facts
 // for the rules, its consent events, its brief, its handoff and decoding.
-import { Effect, Option, Result } from "effect"
+import { Effect, Option } from "effect"
 import type { Hold } from "../domain/holds.ts"
 import type { OpenSession, SessionFold } from "../domain/session-state.ts"
 import {
-  type CommandChecks,
   type SnapshotCheck,
   SnapshotObserved,
 } from "../features/command-checks.ts"
@@ -57,15 +58,13 @@ import { admitStep } from "./attempt-admission.ts"
 import { recordIntent } from "./attempt-intent.ts"
 import { runClient } from "./attempt-run.ts"
 import {
-  holdsNow,
   type LogRead,
-  pinReading,
   presumedChecks,
   readLog,
   requireAllowed,
   requireLogPhase,
 } from "./command-start.ts"
-import { worktreeReading } from "./worktree-reading.ts"
+import { checkFactsOf, firstChecks } from "./attempt-checks.ts"
 import type { LaunchPlan, Prepared } from "./launch-plan.ts"
 import type { SessionContext } from "./session-context.ts"
 import { expiringOnRefusal } from "./waiver-expiry.ts"
@@ -181,7 +180,11 @@ const beginLaunch = <E>(
 ) =>
   Effect.gen(function* () {
     const { capabilities, settings } = context
-    const presumed = presumedChecks(plan.provider, plan.attest)
+    const presumed = presumedChecks(
+      plan.provider,
+      plan.attest,
+      checkFactsOf(settings, read.events, fold.state),
+    )
     yield* requireLogPhase(plan.command, fold.state, presumed)
     yield* applySettle(capabilities.ledger, read.events, settings.project)
     const checked = yield* checkedLaunch(context, plan, read, fold)
@@ -211,31 +214,6 @@ const checkedLaunch = <E>(
       snapshot: new SnapshotObserved({ check: snapshot }),
     })
     return { allowedNow, holds, session, snapshot }
-  })
-
-/** The facts the first prerequisite check reads, with the holds in place. */
-const firstChecks = <E>(
-  context: SessionContext,
-  plan: LaunchPlan<E>,
-  read: LogRead,
-  fold: SessionFold,
-) =>
-  Effect.gen(function* () {
-    const facts = yield* plan.observe(fold, read.events)
-    const holds = yield* holdsNow(context, read)
-    const worktree = yield* worktreeReading(context, read.events)
-    const checks: CommandChecks = {
-      lockHeld: true,
-      worktreeCheckPassed: Result.isSuccess(worktree.verdict),
-      head: worktree.head,
-      provider: plan.provider,
-      pinMatches: yield* pinReading(context, plan.provider),
-      holds,
-      keptStart: Option.none(),
-      keptTarget: Option.none(),
-      ...facts,
-    }
-    return { checks, holds }
   })
 
 /** Step 8: settles against the log as it is now. */

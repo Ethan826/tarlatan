@@ -1,7 +1,7 @@
 // Every typed failure a launch attempt may stop with, in groups, and for each
 // whether it is a deliberate refusal (every armed waiver expires) or a failure
 // to read, write or run (none expires); the groups make `isRefusal`'s table.
-// A rules refusal for `Drift` or a departure refusal keeps the waivers.
+// A rules refusal for `Drift`, `CheckRequired` or a departure keeps them.
 import { Array as Arr, type Cause } from "effect"
 import { constant } from "effect/Function"
 import { keepsArmedWaiver } from "../features/command-refusals-gate.ts"
@@ -49,6 +49,7 @@ import type {
 import type { TestCommandRefused } from "../format/claude-test-settings.ts"
 import type { RawOutputFailed } from "../runtime/client-launch.ts"
 import type { StateFileFailed } from "../runtime/state-file-failure.ts"
+import type { CheckOutputStop } from "./attempt-stops-check.ts"
 import type {
   BriefTooLarge,
   ChangedPathsUnread,
@@ -151,7 +152,7 @@ export type TestLaunchStop =
  * stop with under the lock.
  */
 export type AttemptStop =
-  RuleStop | FileStop | GitStop | StoreStop | TestLaunchStop
+  RuleStop | FileStop | GitStop | StoreStop | TestLaunchStop | CheckOutputStop
 
 /** A deliberate refusal: every armed waiver expires (above the tables). */
 const refusal = constant(true)

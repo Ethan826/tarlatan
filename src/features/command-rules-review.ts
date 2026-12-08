@@ -24,6 +24,7 @@ import {
   openWithoutIncomplete,
 } from "./session-phases.ts"
 import { closeGate } from "./command-rules-gate.ts"
+import { closeChecked } from "./command-rules-checked.ts"
 import { correctionLimit, usedEveryCorrection } from "./correction-limit.ts"
 import { observedSnapshot, type Rule } from "./command-checks.ts"
 import { attest, headOnBase, stateIs } from "./command-prerequisites.ts"
@@ -108,7 +109,8 @@ export const attestable =
  * The close rules for one kind of close. `--finished` judges the gate
  * right after its state (dogfood-23 owner rulings 7 and 20), so a gate
  * owed and a current tree never kept are listed together, in this
- * order. `--unconverged` (v0.2.0 design,
+ * order, and the check gate right after it (dogfood-27 ruling 1), which
+ * `--without-gate` does not skip. `--unconverged` (v0.2.0 design,
  * "The correction limit") needs a review that asked for changes awaiting
  * its handoff with not every recorded finding overruled, and the
  * session's corrections at its limit; like `--abandoned` it needs no
@@ -121,6 +123,7 @@ export const closeRules = (close: SessionClose): ReadonlyArray<Rule> =>
     Match.when(CloseKinds.Finished, () => [
       stateIs(awaitsClose),
       closeGate(close),
+      closeChecked(close),
       attest,
       headOnBase,
       onAcceptedTree,

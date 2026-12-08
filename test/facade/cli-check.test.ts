@@ -4,9 +4,11 @@
 // document and exits 0 even when it `Failed`; `--follow` shows the
 // command's output on stderr and stdout still holds the one document; a
 // refusal (a check again on the same tree, a waiver over it, no `checks`
-// configured) exits 1 with stdout empty. And no gate yet: with `checks`
-// configured and no check run, `review` and `close --finished` run as
-// before (slice G adds the gates). Counterexample: a gate wired in early.
+// configured) exits 1 with stdout empty. And the gate (dogfood-27 ruling
+// 10 inverted slice F's "no gate yet"): with `checks` configured and no
+// check run, `review` exits 1 with `CheckRequired` and stdout empty; after
+// a `Failed` check, which refuses nothing, review and `close --finished`
+// run. Counterexample: a gate left unwired.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
 import { dirname } from "node:path"
@@ -95,6 +97,10 @@ const noGateYet = () =>
   withLayout((layout) =>
     Effect.gen(function* () {
       yield* implementedWith(layout, failingChecks)
+      const refused = yield* cli(layout, ["review", "--waive", "--attest"])
+      expect([refused.status, refused.out]).toEqual([1, []])
+      expect(refused.err.join("\n")).toContain("CheckRequired")
+      yield* succeeded(layout, ["check"], withNode(layout))
       yield* succeeded(layout, ["review", "--waive", "--attest"])
       yield* succeeded(layout, [
         "session",
@@ -120,7 +126,7 @@ describe("tl check through the CLI (dogfood-26)", () => {
     endToEndMillis,
   )
   it.live(
-    "gates neither review nor close --finished yet",
+    "gates review until a check, then review and close --finished run",
     noGateYet,
     endToEndMillis,
   )

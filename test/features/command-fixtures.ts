@@ -29,6 +29,7 @@ import {
   SnapshotObserved,
 } from "../../src/features/command-checks.ts"
 import { foldSession } from "../../src/features/session.ts"
+import { unconfiguredChecks } from "../../src/features/check-facts.ts"
 import { SnapshotKept } from "../../src/domain/events.ts"
 import {
   KeptAtEnd,
@@ -86,6 +87,7 @@ export const good: CommandChecks = {
   }),
   keptStart: Option.none(),
   keptTarget: Option.none(),
+  checkFacts: unconfiguredChecks,
 }
 /**
  * Every observed fact failing; a worktree check that failed read no HEAD,
@@ -106,6 +108,7 @@ export const broken: CommandChecks = {
   }),
   keptStart: Option.none(),
   keptTarget: Option.none(),
+  checkFacts: unconfiguredChecks,
 }
 export const codex: CommandChecks = { ...good, provider: Clients.Codex }
 

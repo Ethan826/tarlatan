@@ -16,7 +16,10 @@
 // log once, and the ledger of the target in force once, each read-only in
 // one deferred transaction, before it builds the status context, so status
 // answers while another process holds the ledger's write lock; a missing
-// ledger, or no target in force, reads as no rows.
+// ledger, or no target in force, reads as no rows. The log's liveness
+// reread is a fresh read-only transaction of its own, whose version status
+// shows when it adopts that read (status-log-reads.ts; correction 6, F1 of
+// review mxezsfjl-askovh).
 //
 // It reports each store's format version as the header read in the
 // snapshot its rows came from (`storeVersions`; dogfood-5, owner rulings
@@ -49,19 +52,22 @@ import {
 import { judgedLines, missingLogCandidates } from "../features/next.ts"
 import { foldSession } from "../features/session.ts"
 import { inspectPath, regularFilePresent } from "../runtime/file-presence.ts"
+import { type ReadProcesses, readProcesses } from "../runtime/processes.ts"
 import { readRegularFile } from "../runtime/regular-file-read.ts"
 import { openLogReader } from "../runtime/state-read.ts"
 import { ownerChecks } from "./command-start.ts"
-import { next } from "./next.ts"
+import { nextAdopted } from "./next.ts"
+import { digestsOf } from "./recorded-files.ts"
 import {
   ProductionStatusReport,
   StateMissing,
   type StatusOutcome,
 } from "./production-status-report.ts"
 import { readConfiguration } from "./production-target.ts"
-import { status } from "./status.ts"
+import { statusAdoptedWith } from "./status.ts"
 import { busyTimeoutMillis } from "./status-ledger.ts"
-import { eventsAfter, statusReads } from "./status-reads.ts"
+import { eventsAfter } from "./status-log-reads.ts"
+import { statusReads } from "./status-reads.ts"
 import { taskStatusOf } from "./task-status.ts"
 
 /**
@@ -82,11 +88,31 @@ export const productionStatus = (
   configPath: string,
   environment: Readonly<Record<string, string | undefined>>,
 ): Effect.Effect<StatusOutcome, unknown, Scope.Scope> =>
-  Effect.map(statusReads(configPath, environment, status), (read) =>
-    Schema.is(StateMissing)(read)
-      ? read
-      : new ProductionStatusReport({ ...read.shown, report: read.result }),
-  )
+  productionStatusWith(readProcesses)(configPath, environment)
+
+/**
+ * {@link productionStatus} with its process listings from `listing`;
+ * production passes Runtime's `readProcesses`, and a test one that acts
+ * when status lists (correction 6, F1 of review mxezsfjl-askovh).
+ */
+export const productionStatusWith =
+  (listing: ReadProcesses) =>
+  (
+    configPath: string,
+    environment: Readonly<Record<string, string | undefined>>,
+  ): Effect.Effect<StatusOutcome, unknown, Scope.Scope> =>
+    Effect.map(
+      statusReads(configPath, environment, listing, (context) =>
+        Effect.map(statusAdoptedWith(context, digestsOf(context)), (read) => ({
+          result: read.result.report,
+          logged: read.logged,
+        })),
+      ),
+      (read) =>
+        Schema.is(StateMissing)(read)
+          ? read
+          : new ProductionStatusReport({ ...read.shown, report: read.result }),
+    )
 
 /**
  * Runs `next` in production for the configuration at `configPath`, over
@@ -102,19 +128,31 @@ export const productionNext = (
   configPath: string,
   environment: Readonly<Record<string, string | undefined>>,
 ): Effect.Effect<NextReport, unknown, Scope.Scope> =>
-  Effect.map(
-    statusReads(configPath, environment, (context, stateDir) =>
-      next({ status: context, stateDir, present: regularFilePresent }),
-    ),
-    (read): NextReport =>
-      Schema.is(StateMissing)(read)
-        ? new NextStateMissing({
-            stateDir: read.stateDir,
-            logPath: read.logPath,
-            lines: missingLogLines(),
-          })
-        : read.result,
-  )
+  productionNextWith(readProcesses)(configPath, environment)
+
+/**
+ * {@link productionNext} with its process listings from `listing`, as
+ * {@link productionStatusWith} takes them.
+ */
+export const productionNextWith =
+  (listing: ReadProcesses) =>
+  (
+    configPath: string,
+    environment: Readonly<Record<string, string | undefined>>,
+  ): Effect.Effect<NextReport, unknown, Scope.Scope> =>
+    Effect.map(
+      statusReads(configPath, environment, listing, (context, stateDir) =>
+        nextAdopted({ status: context, stateDir, present: regularFilePresent }),
+      ),
+      (read): NextReport =>
+        Schema.is(StateMissing)(read)
+          ? new NextStateMissing({
+              stateDir: read.stateDir,
+              logPath: read.logPath,
+              lines: missingLogLines(),
+            })
+          : read.result,
+    )
 
 /**
  * The commands `next` judges with no project log (dogfood-19 owner ruling

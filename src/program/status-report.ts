@@ -14,6 +14,7 @@ import { HeldRestore, SessionState } from "../domain/session-state.ts"
 import { ArmedWaivers, LineReport } from "../domain/session-line.ts"
 import { SessionCosts } from "../domain/step-cost-totals.ts"
 import { HeadMoved } from "../features/command-refusals.ts"
+import type { GroupListing } from "../features/check-status.ts"
 import { type SessionLine } from "../features/session-line-model.ts"
 import { ReviewProfileStatus, ReviewRolloutStatus } from "./status-review.ts"
 import { ChangeStatus } from "./status-changes.ts"
@@ -211,6 +212,14 @@ export type StatusReport = typeof StatusReport.Type
 export interface StatusObserved {
   readonly report: StatusReport
   readonly events: ReadonlyArray<ProjectEvent>
+  /**
+   * The UTC listing the checks of `events` were judged by (an empty one
+   * when no check lacked an end), which `next` judges `check` with
+   * (dogfood-27 ruling 3).
+   */
+  readonly checkListing: GroupListing
+  /** Whether the configuration status read has a `checks` block. */
+  readonly checksConfigured: boolean
   readonly head: Option.Option<Revision>
   readonly line: Option.Option<SessionLine>
   readonly awaitedReview: Option.Option<AwaitedReview>
