@@ -859,6 +859,65 @@ before v0.3.0 only the verdict-level gaps the tree can observe (the Codex
 reviewer, task review, close's HEAD), as dogfood-28, with construction
 and file reads joining `next`'s stated presumed set.
 
+## From the work machine (GitHub #1 to #6, filed 2026-12-08)
+
+Filed by the owner from the Codex-only work machine (v0.3.0 with the
+0.174.0 pin patch). Not yet scheduled; the coordinator's notes on how
+each relates to current work follow each entry.
+
+- **#1 Codex model selection.** v0.3.0 hard-codes `gpt-6.2-sol`. That
+  login does not offer it: the first `task review` ended `Unclassified`.
+  A local change to `gpt-6-sol` ran every role, but that profile has not
+  passed containment. Asked: a configurable model checked at admission
+  (an unavailable model named with the alternatives), with a new model
+  needing verification, never treated as equal to the pinned one.
+  *Note:* this is `acceptedPins` (dogfood-29) for the model rather than
+  the version. The verified profiles pair a version with a model and
+  effort, so the natural extension is accepting a (version, model)
+  pair. Dogfood-30's probe should take the model as input. All E1 and E2
+  evidence so far, 0.174.0's included, is for `gpt-6.2-sol` only.
+- **#2 Managed approval policy.** Enterprise-managed requirements
+  rejected `approval_policy="never"` and Codex fell back to `OnRequest`
+  with only a warning. A non-interactive step that asks for approval
+  has no one to answer. Asked: detect and report the effective managed
+  policy before launch; define a safe outcome when it differs (above all
+  for editing steps); status distinguishes "a read-only run succeeded"
+  from "the approval behavior is verified". *Note:* a containment
+  assumption the probes never exercised (they ran on a personal login).
+  Dogfood-30's E1 should observe the effective policy.
+- **#3 Source bundles.** A task review could not read external sources
+  named in the task (the brief limits reads to the worktree), and
+  `--include` of nine sources (~144 KB) passed the 131,071-byte brief
+  limit. The owner copied them into the worktree with digests and later
+  removed them with `tl change`. Asked: a per-tranche source bundle,
+  digests recorded, the same bytes available to task review and the
+  session, kept out of the delivered tree.
+- **#4 `.agents` is not protected.** CONFIRMED by the coordinator:
+  `protectedNames` (`src/domain/protected-names.ts`) lacks `.agents`,
+  though Codex loads repository skills from `.agents/skills` (editing
+  design, "Provenance"). So an editing agent can write a skill the next
+  Codex agent loads, which is the gap D2 exists to close. Asked: protect
+  `.agents`, plus a logged owner route to install a reviewed skill
+  there (or link it to `.claude/skills`), with the installed tree
+  checked before close. *Note:* the protection itself is a one-name
+  change with tests and docs; the owner route overlaps #6.
+- **#5 `tl check` holder deaths.** Under Node 20 the holder failed to
+  load `src/runtime/test-holder.ts` (`ERR_UNKNOWN_FILE_EXTENSION`).
+  Under Node 26 it died about 5 s into `./build.sh` after its opening
+  timestamp, recorded `NotRun(CommandLost)`, and lint was skipped.
+  `./build.sh` run directly exited 0. The owner waived the gate. Asked:
+  a Node-version preflight, and the holder's exit or signal and stderr
+  published with `RunHolderDied`. The Node 26 death still needs
+  diagnosis (`root-cause-debugging`, raw data first).
+- **#6 Review after a logged owner change.** After a passing review the
+  owner logged a change moving the nine reviewed files into the
+  protected skill path, adding a Codex skill link and an `AGENTS.md`
+  note, and removing the source pack. `next` refused another review
+  with `NoReviewOwed`, so the installed tree was compared by hand, not
+  reviewed. Asked: an optional review after a logged owner change, its
+  brief holding the change and the resulting tree, with a current-tree
+  check or waiver first.
+
 ## `tl codex probe` (owner, 2026-12-08; dogfood-30)
 
 Split out of dogfood-29 after its task review (`task-review.mxf6iqgh-8vlr3`,
