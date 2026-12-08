@@ -139,3 +139,30 @@ owner's login, deleted after). Session `mxdxonvq-4k14qc`.
   dogfood-26's `Review incomplete:` marker, which this build predates.
   Its reading of the diff and the test was correct.
 - The session was closed abandoned (a scratch target).
+
+## E6 and E7: the rebased build, and an all-Codex cycle (2026-12-08)
+
+The `codex/slice2` build rebased onto dogfood-26 and the Bun 1.4.5 pin,
+on E5's scratch target, with a two-step task and a Tests table, so that
+the editing brief's Progress checklist has items.
+
+- E6 (session `mxepjhns-f6vbe2`, Codex implementer, configuration
+  `e5.json`): `Success` at 43,136 input tokens (21,248 cached) and 635
+  output. Codex changed only `src/greet.sh` and ran `greet-test` through
+  `tl-test`. It posted the checklist as its first message, then posted it
+  again with items ticked at each milestone, and `tl-watch` showed the
+  checklist as it does Claude's. Closed abandoned.
+- E7 (session `mxeraiks-rqvxje`, configuration `e7.json`: Codex the only
+  pinned client and the client of every role): Codex implemented
+  (`Success`; 76,620 input tokens, 65,024 cached, 767 output). The
+  coordinator then logged a change with `tl change --by coordinator`
+  that broke the no-name greeting (`World` for `world`). The Codex
+  review asked for one major change naming that line (43,424 input,
+  447 output). The Codex corrector fixed it (`Success`; 44,269 input,
+  415 output), and the test passed again. A second Codex review, the
+  gate, passed (42,221 input, 399 output), and `session close --finished`
+  closed the session. This is the design's all-Codex acceptance cycle,
+  with a live Codex correction after a logged change, and it ran with no
+  Claude pin configured.
+
+The copy of the owner's Codex login was deleted after each run.
