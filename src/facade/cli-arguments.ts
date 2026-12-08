@@ -139,14 +139,16 @@ const launchRule =
  */
 export const usage =
   "usage: tarlatan --config <path> (worktree create | session open --tranche " +
-  "<id> --task <path> [--implementer claude] [--corrector claude] " +
+  "<id> --task <path> [--implementer claude|codex] " +
+  "[--corrector claude|codex] " +
   "[--reviewer claude|codex] [--first-reviewer claude|codex] " +
   "[--between-reviewer claude|codex] [--gate-reviewer claude|codex] " +
-  "[--between-scope whole|since-last] | implement [--client claude] " +
+  "[--between-scope whole|since-last] | implement " +
+  "[--client claude|codex] " +
   "[--reason <text>] [--waive] [--follow] | review " +
   "[--client claude|codex] [--scope whole|since-last] [--reason <text>] " +
   "[--waive] --attest [--follow] | correct --findings <file> " +
-  "[--client claude] [--reason <text>] [--waive] " +
+  "[--client claude|codex] [--reason <text>] [--waive] " +
   "--attest [--follow] | reject [--note <text>] | status | next [--json] | " +
   "step-ended <opId> --grant <grantId> | session close " +
   "--abandoned|--interrupted|--unconverged [--note <text>] | session close " +

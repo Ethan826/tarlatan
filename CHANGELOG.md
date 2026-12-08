@@ -66,6 +66,10 @@ built outside the dogfood loop: Codex implements and corrects.
   `correct` lines of an open session, as `implement (<client>):` and
   `correct (<client>):`, like the review line's reviewer. `--json` adds
   `editor` to those lines.
+- CLI (review finding R6): the usage text and the facade's synopsis list
+  `claude|codex` for `session open --implementer` and `--corrector` and
+  for `implement` and `correct --client`. The login instructions say a
+  Codex `implement` or `correct` prepares the Codex home as a review does.
 
 Codex editing, slice 1 (design 2026-12-07, owner approval D1 to D14): the
 pure and Format parts, and the protected-path check for Claude's editing

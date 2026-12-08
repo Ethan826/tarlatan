@@ -158,9 +158,10 @@ export class SessionOpen extends Schema.TaggedClass<SessionOpen>()(
 /**
  * `implement [--client <client>] [--reason <text>]`: launches the
  * implementer, the session's first attempt (dogfood-24 owner ruling 7).
- * The policy's implementer is scheduled; `--client codex` is refused, since
- * Codex has no editing profile, and a reason with no departure is refused.
- * Both none by default.
+ * The policy's implementer is scheduled; either client may implement
+ * (Codex editing). A `--client` other than the scheduled one is a
+ * departure, which needs `reason`, and a reason with no departure is
+ * refused. Both none by default.
  */
 export class Implement extends Schema.TaggedClass<Implement>()("Implement", {
   client: clientFlag,
