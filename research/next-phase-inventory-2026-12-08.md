@@ -23,13 +23,13 @@ rules' (`next-editor-checks.ts:33-64`, `features/next-editor.ts`).
 
 | Command | The command's sequence | Where `next` differs |
 |---|---|---|
-| implement, correct (`attempt.ts`) | construction (target, git home, ledger; `facade/cli.ts:234`), lock (`:114`), log phase (`:188`), settle (`:189`), the editor's pin (`implement.ts:120`, `correct.ts:156-160`), for correct reports and briefs, holds, worktree and pin readings (`attempt-checks.ts:36-44`), first check (`:209`), snapshot (`:211`), check with it (`:212`), the task file (`implement.ts:143`) or findings and patches (`correct.ts:179`), the editor's preparation (writable paths, Codex home and login, test launch, profile; `codex-editing-launch.ts:71-86`), admission (`:150`) | rules, then the pin, writable paths and home or login appended; nothing between them modelled |
+| implement, correct (`attempt.ts`) | construction (`facade/cli.ts:234`); lock (`:114`); log phase (`:188`); settle (`:189`); the editor's pin (`implement.ts:120`, `correct.ts:156-160`); for correct, the report and brief digests; the observations (`attempt-checks.ts:36-44`); first check (`:209`); snapshot (`:211`); the check with it (`:212`); the task file (`implement.ts:143`) or the findings and patches (`correct.ts:179`); the editor's preparation (`codex-editing-launch.ts:71-86`); admission (`:150`) | the rules first, then the pin's refusal, then the preparation's; nothing between them modelled |
 | review (`review.ts`) | construction, lock, log phase, settle, the reviewer's pin (`:183`), the since-last findings copy (`:185`), reports and briefs (`:189`), observations, first check, snapshot, check, the reviewer's preparation (Codex home and login; `:113`), admission | no reviewer checks; the client is Codex when no review is scheduled |
 | close --finished (`handoff.ts`) | construction, `waiverNoteOf` (`:137`), lock, log phase (`:173`), settle (`:178`), first check with no HEAD (`:179`), `readHead` (`:181`), check with HEAD (`:184`), snapshot (`:185-186`) | after the log phase, status's HEAD from the worktree check |
 | task review (`task-review.ts:183-186`, `:119-124`) | task file, configuration, the review pin (before the lock), git home, lock, the pin again (`task-review-checks.ts:40`), `requireUnheld` on presumed checks (`:43`), worktree and pin readings, rules (`:51`), the uncommitted read (`:57`), the login (`task-review.ts:123`) | not a log-phase command in `next`; no pin, home or login |
 | retry, back-up (`restore-command.ts:60-86`, `restore-admission.ts:131-140`) | construction, lock, `requireUnheld`, `requireFromLog` (presumed, real `--attest`, kept trees), worktree reading, rules, back-up's admission snapshot, `restorer.precheck` | not a log-phase command in `next` |
 | check (`check-admission.ts:54-120`) | lock, phase 1, listing, phase 2, worktree reading, phase 3, snapshot | phases inside `allowed` (`command-rules-check.ts:61`): agree |
-| reject, ruling add, overrule, rounds grant | construction, lock, `requireAllowed(ownerChecks)` | agree; no rule reads an observation |
+| reject; ruling add; overrule; rounds grant | construction, lock, `requireAllowed(ownerChecks)` | agree; no rule reads an observation |
 | step-ended, task ruling add, close --abandoned, --interrupted, --unconverged | exit construction, lock, rules (the closes: `requireUnheld`, settle, rules; `session.ts:121-123`) | agree |
 
 ## The divergences (V: the verdict itself can differ)
@@ -95,17 +95,18 @@ editor's preparation; `restorer.precheck`; construction (10); the
 
 ## The smallest structure that agrees by construction (the agent's sketch)
 
-Features: `commandPhases(command)`, an ordered list of phases, each naming
-the facts it needs and the rules it judges, judged in turn as `phased`
-already does for `check` (`command-rules-check.ts:61`). The checks made
+Features: `commandPhases(command)`, an ordered list of phases. Each phase
+names the facts it needs and the rules it judges, and the phases are
+judged in turn as `phased` already does for `check`
+(`command-rules-check.ts:61`). The checks made
 outside the rules today become rules over new `CommandChecks` facts (the
 Codex pin for editing and review, writable paths, the Codex home and
 login, a HEAD with its source), each fact `Observed` or `Presumed`, a
 presumed fact never refusing; the presumed set is the one explicit
-exception list. Program: one interpreter walks the phases, observing each
-fact and stopping at the first refusal, in place of `requireLogPhase`,
+exception list. Program: one interpreter walks the phases; it observes each
+fact and stops at the first refusal, in place of `requireLogPhase`,
 `requireUnheld`, `requireFromLog`, `editor.verified` and the separate
 preparation checks. `next` calls the same judge over status's facts with
-the exception set presumed, replacing `runsLogPhase`, `logPhaseRefuses`
-and `withEditorRefusals`. A property test compares `next` with each
+the exception set presumed. That replaces `runsLogPhase`,
+`logPhaseRefuses` and `withEditorRefusals`. A property test compares `next` with each
 command run on fakes.
