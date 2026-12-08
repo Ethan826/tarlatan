@@ -7,9 +7,9 @@ handoff: <dir>/id-1.id-2.handoff.md
 judged presuming the lock and --attest, the snapshot checks undecided
 task review <task file>: allowed
 task ruling add --task <task file>: allowed
-implement: refused (WrongState)
+implement (claude): refused (WrongState)
 review (codex, whole): allowed
-correct: refused (WrongState)
+correct (claude): refused (WrongState)
 reject: allowed
 step-ended: no incomplete attempt
 session close --finished: refused (WrongState)

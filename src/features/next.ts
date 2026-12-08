@@ -52,7 +52,7 @@ import {
 import { allowed } from "./command-rules.ts"
 import { isOverruled, recordedFindings } from "./rulings.ts"
 import { awaitsCorrection } from "./session-phases.ts"
-import { scheduledFor } from "./next-schedule.ts"
+import { editorFor, scheduledFor } from "./next-schedule.ts"
 import { usable } from "./step-outcome.ts"
 import {
   backUpCandidates,
@@ -147,11 +147,12 @@ export const judgedLines = (
           command: candidate,
           verdict: nextVerdict(candidate, state, checksOf(candidate)),
           scheduled: scheduledFor(candidate, state),
+          editor: editorFor(candidate, state),
         }),
   )
 
 /** `next`'s schedule; see next-schedule.ts. */
-export { gateOwedBy, scheduledFor } from "./next-schedule.ts"
+export { editorFor, gateOwedBy, scheduledFor } from "./next-schedule.ts"
 
 /**
  * The awaited review (owner ruling 4): the review whose correction

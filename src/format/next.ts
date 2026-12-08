@@ -146,8 +146,8 @@ const roundsText = (rounds: NextRounds) =>
 const lineText = (line: NextLine): string =>
   Match.valueTags(line, {
     JudgedCommand: (judged) =>
-      `${commandWords(judged.command)}${scheduledText(judged.scheduled)}: ` +
-      verdictText(judged.verdict),
+      `${commandWords(judged.command)}${scheduledText(judged.scheduled)}` +
+      `${editorText(judged.editor)}: ${verdictText(judged.verdict)}`,
     NoIncompleteAttempt: () => "step-ended: no incomplete attempt",
   })
 
@@ -159,6 +159,17 @@ const scheduledText = (scheduled: Option.Option<ScheduledReview>): string =>
   Option.match(scheduled, {
     onNone: () => "",
     onSome: (review) => ` (${review.client}, ${review.scope})`,
+  })
+
+/**
+ * The editor a line is judged for, ` (<client>)` after the command words,
+ * as a review line names its reviewer (review finding R4 of 2026-12-08);
+ * nothing for a line with none.
+ */
+const editorText = (editor: Option.Option<Client>): string =>
+  Option.match(editor, {
+    onNone: () => "",
+    onSome: (client) => ` (${client})`,
   })
 
 /**

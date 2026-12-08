@@ -29,6 +29,7 @@ export const withEditorRefusals = (
           command: line.command,
           verdict: withRefusals(line.verdict, refusalsOf(line.command)),
           scheduled: line.scheduled,
+          editor: line.editor,
         })
       : line,
   )

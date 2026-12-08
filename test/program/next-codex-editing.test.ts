@@ -6,7 +6,9 @@
 // Codex home holds no login; with both in order it carries neither. With a
 // test command naming `writablePaths`, `implement` and `correct` are both
 // refused with `WritablePathsNeedClaude`, as the launches are (review
-// finding R3 of 2026-12-08).
+// finding R3 of 2026-12-08). Both lines name the scheduled editor, as the
+// review line names its reviewer, in the text and as `editor` in the JSON
+// (review finding R4).
 // Counterexample: a Codex `implement` shown allowed that the command would
 // refuse.
 import { describe, expect, it } from "@effect/vitest"
@@ -21,8 +23,10 @@ import {
 } from "../../src/domain/session.ts"
 import { codexHomePaths } from "../../src/program/codex-home.ts"
 import type { StatusContext } from "../../src/program/status-context.ts"
+import { renderNext } from "../../src/format/next.ts"
 import { codexOnlyClients } from "./codex-editing-fixtures.ts"
 import { summaryOver } from "./next-verdicts-fixtures.ts"
+import { encodedLine, isReviewLine } from "./recorded-policy-fixtures.ts"
 import { withHarness } from "./session-harness.ts"
 import type { Harness } from "./session-harness-types.ts"
 import { opened } from "./session-steps.ts"
@@ -115,7 +119,38 @@ const judgesCodexChecks = (harness: Harness) =>
     )
   })
 
+/** The lines of `next`'s text that start with `word` and a space. */
+const linesOf = (text: string, word: string) =>
+  Arr.filter(text.split("\n"), (line) => line.startsWith(`${word} `))
+
+const labelsEditors = (harness: Harness) =>
+  Effect.gen(function* () {
+    yield* opened(harness)
+    const summary = yield* summaryOver(harness, harness.status)
+    const text = renderNext(summary)
+    expect(linesOf(text, "implement")).toEqual(["implement (codex): allowed"])
+    expect(linesOf(text, "correct")).toEqual([
+      "correct (codex): refused (WrongState)",
+    ])
+    const judged = Arr.filter(summary.lines, Schema.is(JudgedCommand))
+    const editing = Arr.filter(
+      judged,
+      (line) =>
+        Schema.is(Implement)(line.command) || Schema.is(Correct)(line.command),
+    )
+    expect(Arr.map(editing, encodedLine)).toEqual([
+      expect.objectContaining({ editor: Clients.Codex }),
+      expect.objectContaining({ editor: Clients.Codex }),
+    ])
+    const review = Arr.map(Arr.filter(judged, isReviewLine), encodedLine)
+    expect(review).toHaveLength(1)
+    expect(review[0]).not.toHaveProperty("editor")
+  })
+
 describe("next for a Codex editor", () => {
+  it.effect("labels the implement and correct lines with the editor", () =>
+    withHarness({ clients: codexOnlyClients }, labelsEditors),
+  )
   it.effect("judges implement by the Codex editor's checks", () =>
     withHarness({ clients: codexOnlyClients }, judgesCodexChecks),
   )

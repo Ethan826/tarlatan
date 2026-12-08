@@ -130,7 +130,11 @@ export type ScheduledReview = typeof ScheduledReview.Type
  * verdict. `scheduled` is, on the `review` line, the review the schedule
  * names, which the verdict judges by its client's pin and hold (dogfood-24
  * owner ruling 14); none on every other line and where the schedule names
- * no review, and absent from the JSON then.
+ * no review, and absent from the JSON then. `editor` is, on the
+ * `implement` and `correct` lines of an open session, the session's
+ * editor for that step, which the verdict judges (Codex editing design,
+ * "Lifting the refusal"; review finding R4 of 2026-12-08); none and
+ * absent from the JSON otherwise.
  */
 export class JudgedCommand extends Schema.TaggedClass<JudgedCommand>()(
   "JudgedCommand",
@@ -138,6 +142,9 @@ export class JudgedCommand extends Schema.TaggedClass<JudgedCommand>()(
     command: SessionCommand,
     verdict: NextVerdict,
     scheduled: Schema.OptionFromOptionalKey(ScheduledReview).pipe(
+      Schema.withConstructorDefault(Effect.succeed(Option.none())),
+    ),
+    editor: Schema.OptionFromOptionalKey(Client).pipe(
       Schema.withConstructorDefault(Effect.succeed(Option.none())),
     ),
   },

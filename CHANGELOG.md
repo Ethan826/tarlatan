@@ -62,6 +62,10 @@ built outside the dogfood loop: Codex implements and corrects.
   correct line with `WritablePathsNeedClaude` when a configured test
   command names `writablePaths`, as the launch does, after
   `CodexPinUnverified` and before the Codex home's refusals.
+- CLI (review finding R4): `next` shows the editor on the `implement` and
+  `correct` lines of an open session, as `implement (<client>):` and
+  `correct (<client>):`, like the review line's reviewer. `--json` adds
+  `editor` to those lines.
 
 Codex editing, slice 1 (design 2026-12-07, owner approval D1 to D14): the
 pure and Format parts, and the protected-path check for Claude's editing
