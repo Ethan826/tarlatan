@@ -8,6 +8,13 @@ and behaviour.
 
 ## Unreleased
 
+Bun 1.4.5. CI and the documented runtime move from Bun 1.3.6 to 1.4.5:
+under 1.3.6 on Linux, a check with several commands could record a fast
+command after one ended by SIGTERM as `Lost(RunHolderDied)`, because Bun
+closed a dead holder's channel descriptor late, after its number was
+reused (docs/dependency-intake.md, "Bun 1.4.5"). Run `tl check` under
+Bun 1.4.5 or later on Linux.
+
 `tl check` (dogfood-26, slice F of the shared session record plan).
 
 - CLI: `tl check [--again] [--follow]` runs the configured checks on a

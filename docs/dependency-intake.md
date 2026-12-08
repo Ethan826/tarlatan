@@ -240,7 +240,7 @@ Added 2026-11-15. No new package: both ship inside the pinned `effect`.
   an abstraction the design does not need yet); a JSON file with a lock
   (no transactions, no unique keys).
 - Footprint: no new package. `bun:sqlite` ships inside the Bun runtime the
-  project already pins (1.3.6 in CI). Only `src/runtime/` may import it;
+  project already pins (1.4.5 in CI since 2026-12-08; 1.3.6 before). Only `src/runtime/` may import it;
   the lint layer table bars `bun:*` from every core layer.
 - Fit: synchronous calls, wrapped in Effect at the Runtime boundary;
   `PRAGMA journal_mode=WAL`, `PRAGMA busy_timeout`, and explicit
@@ -257,7 +257,45 @@ Added 2026-11-15. No new package: both ship inside the pinned `effect`.
   extension loading is compiled out (`OMIT_LOAD_EXTENSION` in the compile
   options observed).
 - License: SQLite is public domain; Bun is MIT.
-- Pinning: by the Bun version (`bun-version: 1.3.6` in CI).
+- Pinning: by the Bun version (`bun-version: 1.4.5` in CI since
+  2026-12-08; see "Bun 1.4.5" below). Under 1.4.5 the bundled SQLite on
+  Linux is 3.54.1; macOS uses the system library.
+
+## Bun 1.4.5 (upgrade from 1.3.6), 2026-12-08
+
+- Why: under Bun 1.3.6 on Linux, a dead holder's fd 3 channel socket
+  (`node:child_process` with an extra stdio pipe) is closed two or three
+  times, and the late close lands on the same descriptor number reused by
+  the next holder's channel. That holder reads EOF before its request,
+  kills its group and exits, so `tl check` recorded a fast command after
+  one ended by SIGTERM as `Lost(RunHolderDied)`. CI failed twice on
+  b6231ce (`check-output-real`); a Linux container reproduced it, and
+  strace showed `close(28)` return EBADF on the old socket and then close
+  the new channel's descriptor just after the spawn. `tl-test` runs one
+  holder per process and never met it. Tarlatan never closes the channel
+  itself. The owner chose the upgrade over a workaround.
+- Evidence: the repro passes under 1.4.5 (Linux container). The full
+  suite passes under 1.4.5 on the owner's Mac (632 files) and on Linux as
+  a non-root user in a git repository, except three timing-sensitive
+  files that fail under both versions when two containers share the VM
+  and pass under both when run alone. The closest release note is 1.4.0's
+  "Bun.spawn(): extra stdio file descriptors exposed via .stdio are no
+  longer double-closed"; whether it is this fix is unverified.
+- Changes reviewed (bun.com/blog, 1.3.7 to 1.4.5): 1.4.0 is Bun's Rust
+  rewrite; `bun --bun` no longer loads `.env` (the repository's `.env`
+  is ignored and unrelated to the code); `spawn()` ignores
+  `options.encoding`; `stdio: "ignore"` at fd 3 or above leaves that fd
+  closed (tarlatan uses "ignore" only at fd 0); fs opens with O_CLOEXEC
+  (1.4.3); bun:sqlite's `db.close()` finalizes statements, `exec()` stops
+  at the first failing statement, and pending writes commit at exit
+  (1.4.4); vitest is officially supported from 1.4.0. Security fixes in
+  1.4.0 to 1.4.5 (TLS, HTTP/2 and HTTP/3, DNS) touch no tarlatan path.
+- Release cycle: 1.4.5 was released 2026-11-19, more than two weeks
+  before this pin. A Bun upgrade stays a review of this record and of
+  bun:sqlite's.
+- Pinning: `bun-version: 1.4.5` in check.yml and docs.yml. The owner's
+  machine still runs 1.3.6 until it is upgraded there; macOS did not show
+  the fault.
 
 ## Vendored skills: effect-v4, readable-functional-code, decision-core-architecture (2026-11-29)
 
