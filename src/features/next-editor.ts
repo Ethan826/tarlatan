@@ -1,7 +1,8 @@
 // `next`'s judgment of a Codex editing step by the editor's own checks
 // (Codex editing design, "The pin"): the rules judge the client's pin and
 // holds; a Codex editor also needs the verified editing version and a
-// usable Codex home with its login, which `implement` and `correct` check
+// usable Codex home with its login and no test command that names
+// `writablePaths`, which `implement` and `correct` check
 // outside the rules. Program names the failed checks by their refusal
 // tags, and a line with any is refused with them after the rules' own.
 import { Array as Arr, Schema } from "effect"
@@ -54,6 +55,11 @@ export const withRefusals = (
 export interface CodexEditorReading {
   /** Whether the configured Codex pin is the verified editing version. */
   readonly pinVerified: boolean
+  /**
+   * Whether a configured test command names `writablePaths`, which a Codex
+   * editor refuses (D5).
+   */
+  readonly writablePaths: boolean
   /** Whether the Codex home passed its judgment. */
   readonly homeUsable: boolean
   /** Whether the login file is there. */
@@ -63,12 +69,14 @@ export interface CodexEditorReading {
 /**
  * The refusal tags of a Codex editing step from `reading`, in the order
  * the command meets them: `CodexPinUnverified` (before the rules), then
+ * `WritablePathsNeedClaude` (review finding R3 of 2026-12-08), then
  * `CodexHomeRefused`, else `CodexLoginMissing` (its preparation).
  */
 export const codexEditorRefusals = (
   reading: CodexEditorReading,
 ): ReadonlyArray<string> => [
   ...(reading.pinVerified ? [] : ["CodexPinUnverified"]),
+  ...(reading.writablePaths ? ["WritablePathsNeedClaude"] : []),
   ...(reading.homeUsable
     ? reading.loginPresent
       ? []

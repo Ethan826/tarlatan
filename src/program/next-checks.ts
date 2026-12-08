@@ -4,7 +4,7 @@
 import { editingChoiceOf } from "../features/command-rules-gate.ts"
 import { codexEditorRefusals } from "../features/next-editor.ts"
 import type { CodexHomeJudged } from "./codex-home.ts"
-import { Match, Option, Result, Schema } from "effect"
+import { Array as Arr, Match, Option, Result, Schema } from "effect"
 import { legacyPolicy } from "../domain/client-policy.ts"
 import { type Client, Clients } from "../domain/clients.ts"
 import type { ProjectEvent } from "../domain/project-event.ts"
@@ -16,6 +16,7 @@ import {
   type SessionCommand,
 } from "../domain/session.ts"
 import type { SessionState } from "../domain/session-state.ts"
+import type { ConfiguredTestCommand } from "../domain/test-commands.ts"
 import type { CommandChecks } from "../features/command-checks.ts"
 import {
   policyOf,
@@ -125,19 +126,30 @@ const keptTargetFor = (
 /**
  * The refusal tags of `command`'s own checks outside the rules (Codex
  * editing design, "The pin"): for an `implement` or `correct` whose editor
- * in `state` is Codex, the verified editing pin as `status` reported it
- * and the Codex home and login as `codexHome` judged them; none for any
- * other command or editor.
+ * in `state` is Codex, the verified editing pin as `status` reported it,
+ * whether a test command of `testCommands` names `writablePaths` (D5;
+ * review finding R3 of 2026-12-08), and the Codex home and login as
+ * `codexHome` judged them; none for any other command or editor.
  */
 export const editorRefusalsFor =
-  (state: SessionState, report: StatusReport, codexHome: CodexHomeJudged) =>
+  (
+    state: SessionState,
+    report: StatusReport,
+    codexHome: CodexHomeJudged,
+    testCommands: ReadonlyArray<ConfiguredTestCommand>,
+  ) =>
   (command: SessionCommand): ReadonlyArray<string> =>
     Schema.is(Implement)(command) || Schema.is(Correct)(command)
       ? editingChoiceOf(command, state).chosen === Clients.Codex
         ? codexEditorRefusals({
             pinVerified: report.editingProfile.matches,
+            writablePaths: Arr.some(testCommands, namesWritablePaths),
             homeUsable: Result.isSuccess(codexHome.home),
             loginPresent: codexHome.loginPresent,
           })
         : []
       : []
+
+/** Whether `command` names any `writablePaths`. */
+const namesWritablePaths = (command: ConfiguredTestCommand): boolean =>
+  Arr.isReadonlyArrayNonEmpty(command.writablePaths)

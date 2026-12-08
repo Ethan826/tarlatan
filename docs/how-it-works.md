@@ -163,7 +163,7 @@ The argv is `codex exec` with approvals off, `gpt-6.2-sol` at medium effort, `--
 
 After every clean implement or correct, of either client, tarlatan reads the paths changed between the step's start and end trees. A changed path with a protected name at any depth, in any letter case, makes the attempt `ProtectedPathChanged`, which is unusable. Deleted paths of any name are recorded as `PathsDeleted`; `status` lists them and the next review's brief has a section "Deleted by the previous step".
 
-`next` judges a Codex implement or correct by Codex's pin and holds, and also refuses it with `CodexPinUnverified`, `CodexHomeRefused` or `CodexLoginMissing` when the command would.
+`next` judges a Codex implement or correct by Codex's pin and holds, and also refuses it with `CodexPinUnverified`, `WritablePathsNeedClaude`, `CodexHomeRefused` or `CodexLoginMissing` when the command would.
 
 ## One launch attempt
 

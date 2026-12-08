@@ -133,14 +133,14 @@ const summaryOf = (
     awaitedReview: reads.observed.awaitedReview,
     ...present,
     gateOwed: gateOwedBy(reads.state),
-    lines: linesOf(reads),
+    lines: linesOf(context, reads),
   })
 
 /**
  * `next`'s judged lines: each candidate by the rules with the checks its
  * command builds, then a Codex editor's own checks (next-editor.ts).
  */
-const linesOf = (reads: NextReads) =>
+const linesOf = (context: NextContext, reads: NextReads) =>
   withEditorRefusals(
     judgedLines(
       nextCandidates(
@@ -155,7 +155,12 @@ const linesOf = (reads: NextReads) =>
           reportsIntact: reads.reportsIntact,
         } satisfies Observed),
     ),
-    editorRefusalsFor(reads.state, reads.observed.report, reads.codexHome),
+    editorRefusalsFor(
+      reads.state,
+      reads.observed.report,
+      reads.codexHome,
+      context.status.settings.testCommands,
+    ),
   )
 
 /**

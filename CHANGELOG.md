@@ -58,6 +58,10 @@ built outside the dogfood loop: Codex implements and corrects.
   `--implementer claude`, or with any flag that gives a role to a client
   with no pin, is refused with `ClientUnpinned { role, client }` before
   the task copy is published or the opening snapshot kept.
+- Behaviour (review finding R3): `next` refuses a Codex implement or
+  correct line with `WritablePathsNeedClaude` when a configured test
+  command names `writablePaths`, as the launch does, after
+  `CodexPinUnverified` and before the Codex home's refusals.
 
 Codex editing, slice 1 (design 2026-12-07, owner approval D1 to D14): the
 pure and Format parts, and the protected-path check for Claude's editing

@@ -3,7 +3,10 @@
 // Codex policy, `implement`'s line is judged by Codex's pin and holds, and
 // refused with `CodexPinUnverified` when the configured Codex pin is not
 // the verified editing version, and with `CodexLoginMissing` when the
-// Codex home holds no login; with both in order it carries neither.
+// Codex home holds no login; with both in order it carries neither. With a
+// test command naming `writablePaths`, `implement` and `correct` are both
+// refused with `WritablePathsNeedClaude`, as the launches are (review
+// finding R3 of 2026-12-08).
 // Counterexample: a Codex `implement` shown allowed that the command would
 // refuse.
 import { describe, expect, it } from "@effect/vitest"
@@ -11,7 +14,11 @@ import { Array as Arr, Effect, Option, Schema } from "effect"
 import { rmSync } from "node:fs"
 import { Clients } from "../../src/domain/clients.ts"
 import { JudgedCommand, NextRefused } from "../../src/domain/next.ts"
-import { Implement } from "../../src/domain/session.ts"
+import {
+  Correct,
+  Implement,
+  type SessionCommand,
+} from "../../src/domain/session.ts"
 import { codexHomePaths } from "../../src/program/codex-home.ts"
 import type { StatusContext } from "../../src/program/status-context.ts"
 import { codexOnlyClients } from "./codex-editing-fixtures.ts"
@@ -20,23 +27,64 @@ import { withHarness } from "./session-harness.ts"
 import type { Harness } from "./session-harness-types.ts"
 import { opened } from "./session-steps.ts"
 
-/** The refusal tags of `implement`'s line, none when it is allowed. */
-const implementRefusals = (harness: Harness, context: StatusContext) =>
+/**
+ * The refusal tags of the line of the command `isCommand` picks, none when
+ * it is allowed.
+ */
+const lineRefusals = (
+  harness: Harness,
+  context: StatusContext,
+  isCommand: (command: SessionCommand) => boolean,
+) =>
   Effect.map(summaryOver(harness, context), (summary) =>
     Option.getOrElse(
       Option.flatMap(
         Arr.findFirst(
           Arr.filter(summary.lines, Schema.is(JudgedCommand)),
-          (line) => Schema.is(Implement)(line.command),
+          (line) => isCommand(line.command),
         ),
         (line) =>
           Schema.is(NextRefused)(line.verdict)
             ? Option.some(line.verdict.refusals)
             : Option.some<ReadonlyArray<string>>([]),
       ),
-      (): ReadonlyArray<string> => ["no implement line"],
+      (): ReadonlyArray<string> => ["no such line"],
     ),
   )
+
+/** The refusal tags of `implement`'s line, none when it is allowed. */
+const implementRefusals = (harness: Harness, context: StatusContext) =>
+  lineRefusals(harness, context, Schema.is(Implement))
+
+/** `harness.status` with a test command that names `writablePaths`. */
+const writing = (harness: Harness): StatusContext => ({
+  ...harness.status,
+  settings: {
+    ...harness.status.settings,
+    testCommands: [
+      {
+        name: "unit",
+        command: ["bun", "test"],
+        files: ["test/**/*.test.ts"],
+        env: {},
+        timeLimitSeconds: 300,
+        maxFiles: 4,
+        writablePaths: ["/home/owner/.cache/x"],
+      },
+    ],
+  },
+})
+
+const judgesWritablePaths = (harness: Harness) =>
+  Effect.gen(function* () {
+    yield* opened(harness)
+    const tag = "WritablePathsNeedClaude"
+    expect(yield* implementRefusals(harness, harness.status)).not.toContain(tag)
+    expect(yield* implementRefusals(harness, writing(harness))).toEqual([tag])
+    expect(
+      yield* lineRefusals(harness, writing(harness), Schema.is(Correct)),
+    ).toContain(tag)
+  })
 
 /** `harness.status` with the Codex pin `codex`. */
 const pinned = (harness: Harness, codex: string): StatusContext => ({
@@ -70,5 +118,10 @@ const judgesCodexChecks = (harness: Harness) =>
 describe("next for a Codex editor", () => {
   it.effect("judges implement by the Codex editor's checks", () =>
     withHarness({ clients: codexOnlyClients }, judgesCodexChecks),
+  )
+  it.effect(
+    "refuses implement and correct when a test command names " +
+      "writablePaths (D5)",
+    () => withHarness({ clients: codexOnlyClients }, judgesWritablePaths),
   )
 })

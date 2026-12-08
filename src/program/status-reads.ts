@@ -195,9 +195,13 @@ const contextOf = (
   settings: statusSettings(settled.config),
 })
 
-/** The settings status reads with: the pins and the fallback admission. */
+/**
+ * The settings status reads with: the pins, the fallback admission and the
+ * test commands, which `next` judges a Codex editor by (review finding R3).
+ */
 const statusSettings = (config: Configuration): StatusContext["settings"] => ({
   pins: config.pins,
+  testCommands: config.testCommands,
   estimates: initialEstimates,
   admission: {
     policy: defaultPolicy,

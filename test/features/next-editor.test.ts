@@ -9,7 +9,12 @@ import {
   withRefusals,
 } from "../../src/features/next-editor.ts"
 
-const ready = { pinVerified: true, homeUsable: true, loginPresent: true }
+const ready = {
+  pinVerified: true,
+  writablePaths: false,
+  homeUsable: true,
+  loginPresent: true,
+}
 
 describe("a Codex editor's checks in next", () => {
   it("names each failed check, the home before the login", () => {
@@ -20,10 +25,26 @@ describe("a Codex editor's checks in next", () => {
     expect(
       codexEditorRefusals({
         pinVerified: false,
+        writablePaths: false,
         homeUsable: false,
         loginPresent: false,
       }),
     ).toEqual(["CodexPinUnverified", "CodexHomeRefused"])
+    expect(codexEditorRefusals({ ...ready, writablePaths: true })).toEqual([
+      "WritablePathsNeedClaude",
+    ])
+    expect(
+      codexEditorRefusals({
+        pinVerified: false,
+        writablePaths: true,
+        homeUsable: false,
+        loginPresent: true,
+      }),
+    ).toEqual([
+      "CodexPinUnverified",
+      "WritablePathsNeedClaude",
+      "CodexHomeRefused",
+    ])
     expect(codexEditorRefusals({ ...ready, loginPresent: false })).toEqual([
       "CodexLoginMissing",
     ])

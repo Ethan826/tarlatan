@@ -42,5 +42,8 @@ export interface StatusCapabilities extends Pick<
 /** The capabilities and settings `status` runs over. */
 export interface StatusContext {
   readonly capabilities: StatusCapabilities
-  readonly settings: Pick<SessionSettings, "pins" | "estimates" | "admission">
+  readonly settings: Pick<
+    SessionSettings,
+    "pins" | "estimates" | "admission" | "testCommands"
+  >
 }
