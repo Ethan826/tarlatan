@@ -377,6 +377,23 @@ recording such ids, and its worst outcome is a logged overrule of the
 wrong finding. Rejecting the ids at recording removes the class; it is a
 recording change, so it belongs with v0.4.0's reviewer triage.
 
+## Tech debt: Codex's command line in Domain (owner, 2026-12-09; after 1.0)
+
+Domain holds Codex's outside tokens: the review and editing argv
+(`codexReviewArgv` in `src/domain/profiles.ts`, the flag lists in
+`codex-flags.ts`) and, since dogfood-33, the reviewer's environment
+variable names (`src/domain/review-temporary.ts`: `TMPDIR`, `TMPPREFIX`,
+`xcrun_db`, the reserved `CODEX_HOME` and `CODEX_` prefix). AGENTS.md
+puts encoding in Format ("The outside token stays a constant in its
+decoder"); the layer gate does not catch it, since the strings import
+nothing. `Clients.Codex` and the decisions that depend on the client
+(roles, pin trust, `CodexPinUnverified`) stay in Domain. A refactor with
+no behavior change: Domain keeps the decisions (what a profile may read
+and write, which roles get it), Format renders flags and variable names,
+the byte-exact argv and environment goldens prove nothing changed, and a
+lint rule refuses a flag-shaped or environment-variable string in
+Domain. Owner: scheduled with other tech debt after 1.0.
+
 ## `tl task review` moves to v0.3.0 (owner, 2026-12-01)
 
 The owner asked for a reviewer of the plan or task before it enters the
