@@ -4118,3 +4118,4 @@ refused-model captures authorized and run (6909779). Task review
 record carries the model passed to `-m` (F2, checked in the source) and
 that `"models": {}` reads as absent; the coordinator answered the rest
 (69c994c).
+The owner approved the dogfood-31 run (2026-12-09).
