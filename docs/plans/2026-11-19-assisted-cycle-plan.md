@@ -4155,3 +4155,22 @@ probes authorized (4 to 8 short Codex runs); extra cache variables come
 from a configured list, empty by default; an incomplete review's
 findings kept for a correction becomes dogfood-34 (design note first);
 cause tags dogfood-35; the probe command dogfood-36.
+
+## Dogfood-32: run and close (2026-12-09)
+
+Session `mxg4eyp7-gqsh5a` (base 11562133; src and test equal e923928).
+Implement Success; the implementer caught the coordinator's ruling-4
+error (an unusable review is not a back-up target): the recovery names
+the latest back-up target before the review (R1). Check 1 green. Review
+1 (Codex): two majors (the task path unquoted in the recovery; hidden
+markers tested only in malformed streams), three minors; correction 1.
+Base run and mutations (R2): 19 of 21 killed, then 10 of 11 after the
+correction; survivor 8b closed by an owner-approved coordinator test,
+logged with three humanizer fixes. Gate 1: F1 major (control characters
+in the reason reached the terminal), two minors; correction 2; its
+mutant killed (R3). Gate 2: two minors, overruled by the owner and
+carried. Closed finished; every file identical on `assisted`.
+
+Meanwhile (owner, 2026-12-09): work-losing issues first; dogfood-33 (the
+Codex reviewer's writable temporary directory) drafted and probed; the
+review-convergence research and design draft written for the owner.

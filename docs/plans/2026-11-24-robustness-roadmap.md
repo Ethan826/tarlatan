@@ -985,6 +985,16 @@ Second ask: carry an unusable gate's findings into a correction. Today
 an incomplete review records no findings. With the v0.4 incomplete-review
 outcome (above), the reviewer's findings could be kept and corrected.
 
+## Carried from dogfood-32 (owner, 2026-12-09)
+
+- Gate 2 F1 (overruled, cosmetic): the `no-pattern-match` hint joins
+  patterns with ", ", which can occur inside a pattern; two different
+  lists can print the same hint. Delimit each pattern unambiguously and
+  add the collision as a regression case.
+- Gate 2 F2 (overruled, test strength): `test-launch-example.test.ts`
+  checks keys only; compare the complete fixed and kept launch documents
+  against the v0.3.2 shape and values.
+
 ## An incomplete review as an outcome (owner, 2026-12-09; v0.4)
 
 Dogfood-32 prints an incomplete review's reason and keeps `Unclassified`
