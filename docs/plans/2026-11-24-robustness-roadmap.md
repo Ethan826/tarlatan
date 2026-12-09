@@ -819,6 +819,12 @@ slices flagged at task review. Order: severity exit and budget first (a
 patch), then scoped and proof-carrying findings and the scoped re-gate,
 then slice size with the cause tags (cause, churn and scope on every
 finding).
+Codex economy (owner, 2026-12-09): Codex for the task review, the first
+review and the first gate; a later scoped re-gate on Claude by default.
+Every knob configurable and discoverable (configuration and session
+flags with documented defaults; `status`, `next` and `session open` show
+the policy and why a review goes to a client; roles reversible by one
+setting).
 
 ## Review convergence: findings by cause, class sweeps, a stopping rule (owner, 2026-12-08)
 

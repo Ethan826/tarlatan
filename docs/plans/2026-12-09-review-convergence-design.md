@@ -143,3 +143,29 @@ Order (the coordinator's recommendation, unless the owner says
 otherwise): changes 1 and 4 first, as a patch (printed and documented,
 no new event); then 2 with scoping, and 3; then 5 with the cause tags
 (dogfood-35 becomes cause, churn and scope on every finding).
+
+## Codex economy and configurability (owner, 2026-12-09)
+
+Adopted: spend the second family where it finds most. The defaults keep
+the task review, the first review and the first gate on Codex, and run
+a later (scoped) re-gate on Claude, returning to Codex only when the
+corrections were large or touched a containment path. Owner's proviso,
+for this and every knob in this design: **configurable and
+discoverable.** An owner may have equal Codex and Claude subscriptions,
+or the roles reversed. So:
+
+- each setting lives in the configuration, per session where the
+  existing policy allows it (`session open` flags, as the review
+  schedule's are), with the default documented: the client of the first
+  gate and of a re-gate, the gate budget, whether a minor-only gate
+  allows close, whether a blocking finding must carry proof and scope,
+  and the scoped re-gate's size threshold;
+- nothing is hard-wired to a client name: the defaults are a policy
+  over "the first review's family" and "the other family", so reversing
+  the roles is one setting;
+- `status` and `next` show the policy in force and, for the review owed,
+  which client and why (first gate, scoped re-gate, budget reached), so
+  an owner can see the rule without reading the code; `session open`
+  prints the policy it records;
+- the docs carry one table of these settings with their defaults and
+  the evidence for each default.
