@@ -4149,3 +4149,4 @@ review's reason shown, log unchanged), the cause tags are dogfood-33 in
 the next patch, the probe is dogfood-34.
 Owner, 2026-12-09, dogfood-32 task review: F3 recovery = back-up, check, review (task review: rerun with --include); F10 launch file unchanged (refusal shows patterns only).
 The owner approved the dogfood-32 run (2026-12-09).
+Owner, 2026-12-09: Pinnule's reviewer temp-write stops (and #7) become dogfood-33, a writable reviewer TMPDIR (design note and probe first); cause tags dogfood-34; probe dogfood-35.
