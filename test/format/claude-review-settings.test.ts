@@ -65,6 +65,7 @@ const expected = {
         `${worktree}/AGENTS.md`,
         `${worktree}/.claude`,
         `${worktree}/.codex`,
+        `${worktree}/.agents`,
         `${worktree}/.mcp.json`,
         `${worktree}/.gitattributes`,
         `${worktree}/.gitmodules`,

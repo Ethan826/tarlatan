@@ -7,7 +7,7 @@
 // directory writable and named as `TMPDIR`, `TMP` and `TEMP` for commands
 // (E2 ran `TMPDIR` alone; the other two follow the coordinator's ruling of
 // 2026-12-07), the worktree
-// writable but for the eight protected names at its top level, present or
+// writable but for the nine protected names at its top level, present or
 // not, and every nested protected path the start tree holds, each
 // read-only by its exact path; no network. The git directories need no
 // entry: Codex keeps the `.git` pointer and the gitdir read-only, and the

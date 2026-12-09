@@ -31,7 +31,7 @@ describe("codexDenialsRule", () => {
         "directory and `$TMPDIR`; the git directories are read-only; there\n" +
         "is no network. Do not create, change or delete any path with a\n" +
         "component named `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`,\n" +
-        "`.claude`, `.codex`, `.mcp.json`, `.gitattributes` or\n" +
+        "`.claude`, `.codex`, `.agents`, `.mcp.json`, `.gitattributes` or\n" +
         "`.gitmodules`, in any letter case, at any depth: tarlatan discards\n" +
         "an attempt that does. Edit with `apply_patch`, search with `rg`,\n" +
         "run the check commands exactly as written and tests only through\n" +

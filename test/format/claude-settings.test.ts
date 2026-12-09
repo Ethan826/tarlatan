@@ -53,7 +53,7 @@ const bindsEveryPath = () =>
       [...settings.permissions.allow, ...settings.permissions.deny],
       isFileRule,
     )
-    expect(fileRules.length).toBe(11)
+    expect(fileRules.length).toBe(12)
     expect(Arr.every(fileRules, boundRule)).toBe(true)
     expect(
       Arr.every(settings.sandbox.filesystem.denyWrite, boundSandboxPath),

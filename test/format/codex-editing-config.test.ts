@@ -62,6 +62,7 @@ describe("codexEditingConfig", () => {
         '"AGENTS.md" = "read"',
         '".claude" = "read"',
         '".codex" = "read"',
+        '".agents" = "read"',
         '".mcp.json" = "read"',
         '".gitattributes" = "read"',
         '".gitmodules" = "read"',
@@ -96,9 +97,9 @@ describe("codexEditingConfig", () => {
     expect(rendered(input)).not.toContain("pkg/AGENTS.md")
   })
 
-  it("lists an empty tree's eight top-level names alone", () => {
+  it("lists an empty tree's nine top-level names alone", () => {
     const text = rendered({ ...input, startTree: [] })
-    expect(text.match(/= "read"/g)?.length).toBe(9)
+    expect(text.match(/= "read"/g)?.length).toBe(10)
   })
 
   it.each([

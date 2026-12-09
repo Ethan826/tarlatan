@@ -167,7 +167,10 @@ describe("the briefs' denial rules", () => {
       expect(namesFrom(source("task-review-brief"), "./denials.ts")).toEqual([
         "reviewerDenialRule",
       ])
-      expect(importsOf(source("denials"))).toEqual([])
+      expect(importsOf(source("denials"))).toEqual([
+        "effect",
+        "../domain/protected-names.ts",
+      ])
       expect(source("task-review-brief")).not.toContain(stopRuleStart)
       expect(source("brief")).not.toContain(stopRuleStart)
     },

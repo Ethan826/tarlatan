@@ -4,7 +4,9 @@
 // shapes of one rule. Apart so each profile's module stays short. The
 // names protected from writes are Domain's `protectedNames`
 // (domain/protected-names.ts), which the Codex profile and the
-// end-of-step check share.
+// end-of-step check share; which of them are directories is Domain's
+// `protectedDirectoryNames` (dogfood-30 ruling 1).
+import { isProtectedDirectoryName } from "../domain/protected-names.ts"
 
 /**
  * Commands both profiles deny, each in its bare and its `<command> *`
@@ -22,7 +24,7 @@ export const deniedCommands = [
  * or the file itself.
  */
 export const protectedRuleIn = (worktree: string) => (name: string) =>
-  isProtectedDirectory(name)
+  isProtectedDirectoryName(name)
     ? `Edit(/${worktree}/**/${name}/**)`
     : `Edit(/${worktree}/**/${name})`
 
@@ -47,7 +49,3 @@ export const bareAndWithArguments = (command: string) => [
   `Bash(${command})`,
   `Bash(${command} *)`,
 ]
-
-/** The protected names that are directories, whose contents the rule covers. */
-const isProtectedDirectory = (name: string) =>
-  name === ".claude" || name === ".codex"

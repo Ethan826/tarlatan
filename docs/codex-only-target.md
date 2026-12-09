@@ -133,9 +133,15 @@ tl-<id> next                                  # what may run now, and why
 Every Codex launch needs `--waive`: Codex's usage windows are not in the
 pacing policy yet. Log any edit you make by hand in the worktree with
 `tl-<id> change --by owner --note <reason>`, or the next command refuses
-with `Drift`. A step that changes `AGENTS.md`, `CLAUDE.md`, `.codex`,
+with `Drift`. An implement or correct that Codex finishes cleanly but
+that changed `AGENTS.md`, `CLAUDE.md`, `.codex`, `.agents`,
 `.gitattributes` or another protected name at any depth ends
-`ProtectedPathChanged`; make such a change by hand and log it.
+`ProtectedPathChanged`, when the end snapshot was kept and the changed
+paths could be read. Codex's own failure verdicts stay as they are, and
+a comparison that cannot be read records `Unclassified`. Make such a
+change by hand and log it. Since
+v0.3.1 `.agents`, where Codex loads a repository's skills, is one of
+them; a link there that the step leaves as it was is fine.
 
 ## A new Codex version (v0.3.1 or later)
 

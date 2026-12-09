@@ -8,6 +8,33 @@ and behavior.
 
 ## Unreleased
 
+Dogfood-30: `.agents` is a protected name, a containment fix (GitHub #4,
+reported from the owner's work machine; owner, 2026-12-08).
+
+- Behavior: `.agents` joins the protected names, right after `.codex`,
+  at any depth and in any letter case. Codex loads a repository's skills
+  from `.agents/skills`, and v0.3.0 let an editing agent write a skill
+  there that the next Codex agent would load. Claude's editing settings
+  deny sandbox writes to the top-level `.agents` and
+  `Edit(/<worktree>/**/.agents/**)` at any depth; the review settings,
+  which reuse the editing sandbox, deny it too. Codex's editing profile
+  marks `.agents` read-only under `:workspace_roots`, with an exact entry
+  for each nested `.agents` in the start tree. The end-of-step check
+  turns a `Success` implement or correct that changed a path with an
+  `.agents` component, an ignored untracked file under it included, into
+  `ProtectedPathChanged`, when the end snapshot was kept and the changed
+  paths could be read. Any other client verdict stays as it is, and a
+  comparison that cannot be read records `Unclassified`. Codex's
+  implement and correct briefs name it.
+- Behavior: a worktree whose `.agents` or `.agents/skills` is a link,
+  as tarlatan's own is, still passes when the attempt leaves the link as
+  it was; a `Success` attempt that retargets or replaces the link ends
+  `ProtectedPathChanged` under the same conditions.
+- Which protected names are directories (`.claude`, `.codex`,
+  `.agents`) is defined once beside the list, and Codex's brief builds
+  its list of names from the list, so every consumer takes a name from
+  the one list.
+
 Dogfood-28: `next`'s verdicts for the Codex reviewer, task review and
 close's HEAD (owner ruling R9 of dogfood-27; the inventory of
 2026-12-08).
