@@ -47,7 +47,11 @@ describe("taskReviewBrief", () => {
           "read live, as it is now. Read only inside it and the include " +
           "files " +
           "listed\n" +
-          "below, and nothing else. Change nothing.\n",
+          "below, and nothing else. The one exception is `$TMPDIR`: you " +
+          "may\n" +
+          "create, write and read temporary files there, and write nowhere " +
+          "else.\n" +
+          "Change nothing else.\n",
       )
       expect(brief).toContain("quote the denial\nin your reply and stop.")
       expect(brief).not.toContain("uncommitted")
@@ -67,11 +71,12 @@ describe("taskReviewBrief", () => {
   )
 
   it(
-    "says a tool's failed temporary or cache write, with the command's " +
-      "result printed, is not a denial (owner, 2026-12-03)",
+    "puts temporary files and caches under $TMPDIR and calls a write " +
+      "refused anywhere a denial (dogfood-33 ruling 5)",
     () => {
       // Since dogfood-26 (ruling 11) a denied read is routing, and a stop
-      // is marked as an incomplete review.
+      // is marked as an incomplete review. Since dogfood-33 (ruling 5) the
+      // exception for a failed temporary or cache write is `$TMPDIR`.
       expect(brief).toContain(
         "## If something is denied\n\n" +
           "If a read is denied, that is routing, not a stop: read the same " +
@@ -84,17 +89,54 @@ describe("taskReviewBrief", () => {
           "denial\n" +
           "in your reply and stop. Do not reach the same effect another " +
           "way.\n" +
-          "A warning that a tool could not write a temporary or cache file, " +
-          "when\n" +
-          "the command still ran and printed its result, is not a denial: " +
-          "note " +
+          "A task fact you cannot verify with the commands you are " +
+          "allowed is\n" +
+          "not a reason to stop: name it in your reply (as a finding if " +
           "it\n" +
-          "in your reply and continue. If you stop before the review is " +
-          "done,\n" +
-          "write the line `Review incomplete: <reason>` on its own line, " +
-          "outside\n" +
-          "any fence or quote, directly before your final JSON block, so " +
-          "the\n" +
+          "matters), and continue.\n" +
+          "Put temporary files and caches under `$TMPDIR`; if a write " +
+          "you make\n" +
+          "anywhere else is refused, that is a denial. A write refused " +
+          "under\n" +
+          "`$TMPDIR` is not expected: it is a denial too, not a reason to " +
+          "write\n" +
+          "elsewhere.\n" +
+          "Process listing (`ps`, `pgrep`, `top`) is not available in the\n" +
+          "sandbox, so run each check in the foreground, bounded where you " +
+          "can\n" +
+          "(for example `timeout 600 <command>`), and read its output; " +
+          "never\n" +
+          "start a check in the background to watch it. In a `sh` or " +
+          "`bash`\n" +
+          "script, write a here-document's input to a file under " +
+          "`$TMPDIR`\n" +
+          "instead (zsh's here-documents work). If a check cannot finish " +
+          "or\n" +
+          "cannot run for one of these reasons, or a command fails " +
+          "because a\n" +
+          "tool it runs was refused a write, a process list or a system " +
+          "service\n" +
+          "outside `$TMPDIR` (a cache, a shim, a token, `ps`), that is " +
+          "not a\n" +
+          "denial and not a reason to stop: report that check as not " +
+          "runnable in\n" +
+          "the sandbox, with the error, and continue the review; the " +
+          "owner's\n" +
+          "check runs the full suite.\n" +
+          "Diagnostics from git, `python3`, `xcrun`, `xcodebuild` or " +
+          "another\n" +
+          "Xcode tool, such as a cache file it could not create or a " +
+          "cache or\n" +
+          "fs-event warning, are harmless when the command succeeds, and " +
+          "are not\n" +
+          "a denial.\n" +
+          "A denied effect of your own (a write you aim outside " +
+          "`$TMPDIR`, or at\n" +
+          "a protected path) still stops the review, as above. If you\n" +
+          "stop before the review is done, write the line\n" +
+          "`Review incomplete: <reason>` on its own line, outside any " +
+          "fence or\n" +
+          "quote, directly before your final JSON block, so the\n" +
           "review is not read as passing.\n\n## Questions",
       )
     },

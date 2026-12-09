@@ -1,10 +1,15 @@
 // What `status` shows of a review its reviewer stopped (dogfood-32 ruling
 // 4): the open session's latest review, when it stands on the line
-// recorded `Unclassified` (Features' `stoppedReviewAt`) and its recorded
+// recorded with an unusable outcome, `Unclassified`, `Crashed`,
+// `RateLimited` or `MaxTurns` alike (Features' `stoppedReviewAt`; owner
+// ruling R8 of dogfood-33), and its recorded
 // handoff, read once and at its recorded digest, holds the
 // `Review incomplete:` marker outside code and quotes before a findings
 // block that decodes. Then the reviewer's reason, its first 300
-// characters, and the recovery, a back-up to the step before the review.
+// characters, the recovery, a back-up to the step before the review, and,
+// when that block holds a finding, the file the launch kept them in
+// beside the handoff (owner ruling R3 of dogfood-33), named only when
+// lstat finds a regular file there, not a link (owner ruling R5).
 // None after a later review or a back-up, with no session open, or when
 // the handoff is missing, unreadable, changed or not UTF-8. No event
 // records it. The launch also judges the client's own end, which the log
@@ -31,7 +36,9 @@ import type { StateFiles } from "../runtime/state-files.ts"
 import { sha256Of } from "../runtime/state-file-publish.ts"
 import type { StateFileFailed } from "../runtime/state-file-failure.ts"
 import { strictUtf8 } from "../runtime/strict-utf8.ts"
+import { incompleteFindingsBeside } from "./attempt-files.ts"
 import type { RecordedDigests } from "./recorded-files.ts"
+import { reportedFindings } from "./review-incomplete-findings.ts"
 
 /** The open session with its line, as status folds them. */
 export interface OpenLine {
@@ -112,13 +119,24 @@ export const incompleteReviewFrom = (
   stopped: Option.Option<StoppedHandoff>,
 ): IncompleteReviewShown =>
   Option.flatMap(stopped, (handoff) =>
-    shownFrom(handoff.at)(
+    shownFrom(handoff)(
       Option.filter(
         Result.getSuccess(handoff.read),
         atDigest(handoff.report.handoffSha256),
       ),
     ),
   )
+
+/**
+ * `shown` with its findings file kept only when `present`, lstat's answer,
+ * finds a regular file at that path (owner ruling R5 of dogfood-33): a
+ * missing file, a link or anything else names none. Asks nothing when
+ * there is no review or no file to name.
+ */
+export const presentFindingsFile =
+  (present: (path: string) => Effect.Effect<boolean>) =>
+  (shown: IncompleteReviewShown): Effect.Effect<IncompleteReviewShown> =>
+    Effect.transposeOption(Option.map(shown, withFileIfPresent(present)))
 
 /** The line's stopped review with its `ReportRecorded`, if both exist. */
 const stoppedReport = (open: OpenLine): Option.Option<StoppedReport> =>
@@ -152,27 +170,52 @@ const handoffRead =
 const atDigest = (sha256: string) => (bytes: Uint8Array) =>
   sha256Of(bytes) === sha256
 
-/** What status shows for the stopped review `at` from its handoff's bytes. */
+/** What status shows for the stopped review `stopped` from its bytes. */
 const shownFrom =
-  (at: StoppedReviewAt) =>
+  (stopped: StoppedReport) =>
   (bytes: Option.Option<Uint8Array>): IncompleteReviewShown =>
-    Option.flatMap(Option.flatMap(bytes, strictUtf8), shownFor(at))
+    Option.flatMap(Option.flatMap(bytes, strictUtf8), shownFor(stopped))
 
 /**
- * The report for a handoff `text` of the stopped review `at`: the
+ * The report for a handoff `text` of the stopped review `stopped`: the
  * marker's reason when the findings block decodes, shown, with the
- * recovery through `at`'s back-up target.
+ * recovery through its back-up target and its incomplete-findings file
+ * when the block holds a finding.
  */
 const shownFor =
-  (at: StoppedReviewAt) =>
+  (stopped: StoppedReport) =>
   (text: string): IncompleteReviewShown =>
     Option.map(
       Option.filter(incompleteReason(text), () =>
         Result.isSuccess(decodeFindingsBlock(text)),
       ),
       (reason) => ({
-        opId: at.opId,
+        opId: stopped.at.opId,
         reason: shownIncompleteReason(reason),
-        recovery: sessionReviewRecovery(at.target),
+        recovery: sessionReviewRecovery(stopped.at.target),
+        findingsFile: Option.as(
+          reportedFindings(text),
+          findingsFileOf(stopped.report),
+        ),
       }),
+    )
+
+/** The incomplete-findings file of the review `report` records. */
+const findingsFileOf = (report: ReportRecorded): string =>
+  incompleteFindingsBeside(report.handoffPath, report.sessionId, report.opId)
+
+/** `report` with its findings file kept only when `present` finds it. */
+const withFileIfPresent =
+  (present: (path: string) => Effect.Effect<boolean>) =>
+  (report: IncompleteReviewReport): Effect.Effect<IncompleteReviewReport> =>
+    Effect.map(
+      Effect.transposeOption(Option.map(report.findingsFile, fileIf(present))),
+      (file) => ({ ...report, findingsFile: Option.flatten(file) }),
+    )
+
+/** `path` when `present` finds a regular file there; none otherwise. */
+const fileIf =
+  (present: (path: string) => Effect.Effect<boolean>) => (path: string) =>
+    Effect.map(present(path), (regular) =>
+      Option.liftPredicate(path, () => regular),
     )

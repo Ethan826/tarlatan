@@ -23,6 +23,7 @@ import {
   cycle,
   reviewArgv,
   lastMessageOf,
+  permissionsOf,
 } from "./assisted-cycle-fixtures.ts"
 
 const recordedBriefs = (harness: Harness) =>
@@ -59,6 +60,7 @@ const recordedBriefs = (harness: Harness) =>
         tree: firstTree ?? base,
         handoff: "Wrote the greeting.",
         lastMessageFile: lastMessageOf(harness, 1),
+        permissions: permissionsOf(harness, 1),
       }),
       claudeEditingArgv({
         brief: correctBrief({
@@ -77,6 +79,7 @@ const recordedBriefs = (harness: Harness) =>
         tree: secondTree ?? base,
         handoff: "Named Ada.",
         lastMessageFile: lastMessageOf(harness, 3),
+        permissions: permissionsOf(harness, 3),
       }),
     ])
   })

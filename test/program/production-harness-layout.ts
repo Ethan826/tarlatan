@@ -31,6 +31,14 @@ export interface Layout {
   readonly record: string
   readonly configPath: string
   readonly taskFile: string
+  /**
+   * A fixture-local `HOME` for a run that reaches the scratch directory (a
+   * Codex review, dogfood-33), made empty by `withHome`
+   * (production-harness-home.ts) only when a test asks for it, at a path
+   * no other test makes; the layout itself makes nothing there and the
+   * CLI harness passes no `HOME` (check C3).
+   */
+  readonly home: string
 }
 
 /** What one CLI run printed and its exit status. */
@@ -59,6 +67,7 @@ const makeLayout = Effect.gen(function* () {
     record: `${root}/record`,
     configPath: `${root}/config.json`,
     taskFile: `${root}/task.md`,
+    home: `${root}/fixture-home`,
   }
   for (const directory of [
     layout.state,

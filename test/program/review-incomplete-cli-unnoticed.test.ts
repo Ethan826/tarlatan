@@ -1,13 +1,15 @@
 // Dogfood-32 ruling 4, the reviews that print no incomplete notice,
 // through the CLI's `main`: a marker inside a fence or a quote in a review
 // that is `Unclassified` for a malformed stream (so the outcome cannot
-// hide a notice parser that reads such a marker); a real marker in a
-// malformed stream, a crashed run or one cut off by the usage limit, where
-// another failure decides the outcome first (dogfood-26's precedence); and
-// reviews that end `ChangesRequested` or `Success`. The reviews that print
-// one are in review-incomplete-cli.test.ts. Counterexamples: the line from
-// a quoted or fenced marker; the notice for a marker that is not why the
-// review is `Unclassified`.
+// hide a notice parser that reads such a marker); and reviews that end
+// `ChangesRequested` or `Success`. The reviews that print one are in
+// review-incomplete-cli.test.ts and, since owner ruling R5 of dogfood-33,
+// which prints the notice for a real marker in a malformed stream,
+// review-incomplete-marked-cli.test.ts. Owner ruling R8 moved the real
+// marker in a crashed run and in one cut off by the usage limit to
+// review-incomplete-outcome-cli.test.ts, which expects the notice.
+// Counterexamples: the line from a quoted or fenced marker; the notice
+// for a usable review.
 //
 // Regression guards against the new code, no base stub: each passes at
 // the base, which prints no notice at all.
@@ -15,8 +17,6 @@ import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import {
   ChangesRequested,
-  Crashed,
-  RateLimited,
   Success,
   Unclassified,
 } from "../../src/domain/outcomes.ts"
@@ -24,16 +24,13 @@ import { printedAttempt, printedTaskReview } from "./launch-output-fixtures.ts"
 import { endToEndMillis, script } from "./production-harness-clients.ts"
 import { type Layout, withLayout } from "./production-harness-layout.ts"
 import {
-  crashingCodex,
   fencedMessage,
   findingMessage,
   implemented,
-  limitedCodex,
   malformedCodex,
   orderedCli,
   quotedMessage,
   review,
-  stoppedMessage,
   taskReviewed,
   unnoticed,
 } from "./review-incomplete-cli-fixtures.ts"
@@ -82,45 +79,6 @@ const quotedInMalformed = () =>
     }),
   )
 
-const stoppedInMalformed = () =>
-  withLayout((layout) =>
-    Effect.gen(function* () {
-      const { run, recorded } = yield* sessionReviewWith(
-        layout,
-        malformedCodex,
-        stoppedMessage,
-      )
-      expect(recorded.outcome).toEqual(new Unclassified())
-      unnoticed(run)
-    }),
-  )
-
-const stoppedInCrash = () =>
-  withLayout((layout) =>
-    Effect.gen(function* () {
-      const { run, recorded } = yield* sessionReviewWith(
-        layout,
-        crashingCodex,
-        stoppedMessage,
-      )
-      expect(recorded.outcome).toEqual(new Crashed({ signal: "SIGKILL" }))
-      unnoticed(run)
-    }),
-  )
-
-const stoppedAtUsageLimit = () =>
-  withLayout((layout) =>
-    Effect.gen(function* () {
-      const { run, recorded } = yield* taskReviewWith(
-        layout,
-        limitedCodex,
-        stoppedMessage,
-      )
-      expect(recorded.outcome).toEqual(new RateLimited({ windows: [] }))
-      unnoticed(run)
-    }),
-  )
-
 const usableReviews = () =>
   withLayout((layout) =>
     Effect.gen(function* () {
@@ -148,17 +106,6 @@ describe("no incomplete notice (dogfood-32 ruling 4)", () => {
   it.effect(
     "for a quoted marker in a malformed stream",
     quotedInMalformed,
-    endToEndMillis,
-  )
-  it.effect(
-    "for a marker in a malformed stream, which decides the outcome first",
-    stoppedInMalformed,
-    endToEndMillis,
-  )
-  it.effect("for a marker in a crashed run", stoppedInCrash, endToEndMillis)
-  it.effect(
-    "for a marker in a run cut off by the usage limit",
-    stoppedAtUsageLimit,
     endToEndMillis,
   )
   it.effect("for ChangesRequested and Success", usableReviews, endToEndMillis)

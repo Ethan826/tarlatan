@@ -10,6 +10,7 @@ import { Effect } from "effect"
 import * as findings from "../fixtures/clients/codex-review-findings.ts"
 import { printedAttempt, printedTaskReview } from "./launch-output-fixtures.ts"
 import { endToEndMillis } from "./production-harness-clients.ts"
+import { withHome } from "./production-harness-home.ts"
 import { type Layout, withLayout } from "./production-harness-layout.ts"
 import { cli, openedSession } from "./production-harness-run.ts"
 
@@ -32,9 +33,13 @@ const stepsPrintedAgain = () =>
       yield* openedSession(layout)
       const implementRun = yield* cli(layout, ["implement", "--waive"])
       const implemented = yield* printedAttempt(implementRun)
-      const reviewRun = yield* cli(layout, ["review", "--waive", "--attest"], {
-        env: { FAKE_MESSAGE: findings.findingsReviewMessage },
-      })
+      const reviewRun = yield* cli(
+        layout,
+        ["review", "--waive", "--attest"],
+        withHome(layout, {
+          env: { FAKE_MESSAGE: findings.findingsReviewMessage },
+        }),
+      )
       const reviewed = yield* printedAttempt(reviewRun)
       expect(implemented.outcome).not.toEqual(reviewed.outcome)
       expect(implemented.cost).not.toEqual(reviewed.cost)
@@ -47,7 +52,11 @@ const taskReviewPrintedAgain = () =>
   withLayout((layout) =>
     Effect.gen(function* () {
       yield* openedSession(layout)
-      const run = yield* cli(layout, ["task", "review", layout.taskFile])
+      const run = yield* cli(
+        layout,
+        ["task", "review", layout.taskFile],
+        withHome(layout),
+      )
       const recorded = yield* printedTaskReview(run)
       yield* awaitPrints(layout, recorded.opId, run.out)
     }),

@@ -6,10 +6,12 @@
 // refunds the round unless `--keep-count`), running and recording the
 // checks the reviewer could not, then reviewing again; a task review by
 // running the checks and rerunning it with a file of their results
-// included. No admission rule changes. The launch prints the line after
-// its result (after-result.ts); `status` shows the reason and the
-// recovery.
-import { Array as Arr } from "effect"
+// included. No admission rule changes. Before the recovery, the line
+// names the file that keeps the findings the stopped review reported, or
+// says it left none (owner ruling R3 of dogfood-33). The launch prints
+// the line after its result (after-result.ts); `status` shows the reason,
+// the file and the recovery.
+import { Array as Arr, Option } from "effect"
 import type { OpId } from "../domain/ids.ts"
 import { reversiblyPrintable } from "../domain/printable.ts"
 import type { BackUpTarget } from "../domain/session-commands.ts"
@@ -58,26 +60,59 @@ export const taskReviewRecovery = (taskPath: string): string =>
 
 /**
  * The line a session review `opId` that stopped for `reason` prints after
- * its result, with the recovery through `target`.
+ * its result, naming `findingsFile`, the file that keeps its findings
+ * (none when it wrote none), with the recovery through `target`.
  */
 export const sessionReviewIncompleteLine = (
   opId: OpId,
   reason: string,
   target: BackUpTarget,
-): string => noticeLine(`review ${opId}`, reason, sessionReviewRecovery(target))
+  findingsFile: Option.Option<string>,
+): string =>
+  noticeLine(`review ${opId}`, reason, {
+    findingsFile,
+    recovery: sessionReviewRecovery(target),
+  })
 
 /**
  * The line a task review `opId` of `taskPath` that stopped for `reason`
- * prints after its result.
+ * prints after its result, naming `findingsFile` as the session review's
+ * line does.
  */
 export const taskReviewIncompleteLine = (
   opId: OpId,
   reason: string,
   taskPath: string,
+  findingsFile: Option.Option<string>,
 ): string =>
-  noticeLine(`task review ${opId}`, reason, taskReviewRecovery(taskPath))
+  noticeLine(`task review ${opId}`, reason, {
+    findingsFile,
+    recovery: taskReviewRecovery(taskPath),
+  })
 
-/** The notice for `review`, its shown reason and its `recovery`. */
-const noticeLine = (review: string, reason: string, recovery: string) =>
+/**
+ * The sentence naming the file that keeps a stopped review's findings,
+ * its path one shell word on one line (`oneLineShellWord`), or saying the
+ * review left none (owner ruling R3).
+ */
+export const incompleteFindingsSentence = (
+  findingsFile: Option.Option<string>,
+): string =>
+  Option.match(findingsFile, {
+    onNone: () => "The review left no findings.",
+    onSome: (path) =>
+      `The findings it reported are kept in ${oneLineShellWord(path)}.`,
+  })
+
+/** What a notice says after the reason: the findings file and recovery. */
+interface NoticeTail {
+  readonly findingsFile: Option.Option<string>
+  readonly recovery: string
+}
+
+/** The notice for `review`, its shown reason, its file and its recovery. */
+const noticeLine = (review: string, reason: string, tail: NoticeTail) =>
   `The reviewer marked ${review} incomplete: ` +
-  `${shownIncompleteReason(reason)}. To complete the review: ${recovery}`
+  `${shownIncompleteReason(reason)}. ` +
+  `${incompleteFindingsSentence(tail.findingsFile)} ` +
+  `To complete the review: ${tail.recovery}`

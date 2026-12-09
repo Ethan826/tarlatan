@@ -11,8 +11,13 @@ import {
   type EntryIdentity,
   entryIdentity,
 } from "../runtime/launch-entry-identity.ts"
-import type { SessionContext } from "./session-context.ts"
+import type { LaunchCapabilities } from "./session-context.ts"
 import { removedDirectoryName } from "./test-scratch.ts"
+
+/** What a removal uses: the tree removal and the warning line. */
+export interface RemovalContext {
+  readonly capabilities: Pick<LaunchCapabilities, "removeTree" | "warn">
+}
 
 /** Any run of whitespace, line breaks included. */
 const whitespaceRun = /\s+/g
@@ -23,7 +28,7 @@ const whitespaceRun = /\s+/g
  * not do is one warning line.
  */
 export const removedScratch = (
-  context: SessionContext,
+  context: RemovalContext,
   scratchRoot: string,
   made: MadeDirectory,
 ): Effect.Effect<void> =>
@@ -53,7 +58,7 @@ export const removedScratch = (
 
 /** The warning, if any, for how the removal of `target` ended. */
 const warnedRemoval =
-  (context: SessionContext, target: string) => (removal: TreeRemoval) =>
+  (context: RemovalContext, target: string) => (removal: TreeRemoval) =>
     Match.valueTags(removal, {
       TreeRemoved: () => Effect.void,
       TreeRemovalSkipped: () =>
@@ -73,7 +78,7 @@ const warnedRemoval =
  * the command's error output whatever a reason holds (ruling 8; review
  * finding F7).
  */
-const oneLineWarning = (context: SessionContext) => (line: string) =>
+const oneLineWarning = (context: RemovalContext) => (line: string) =>
   context.capabilities.warn(
     pipe(line, String.replace(whitespaceRun, " "), String.trim),
   )

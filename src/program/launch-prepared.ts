@@ -2,8 +2,9 @@
 // admission: the input it prepares from, the brief, the round, batch I's
 // events and the post-admission step. Apart from launch-plan.ts, which
 // re-exports it, so each module stays short.
-import { Effect, Option } from "effect"
+import { Effect, Option, type Scope } from "effect"
 import type { OpId } from "../domain/ids.ts"
+import type { ClientWatch } from "./client-watch.ts"
 import type { ProjectEvent } from "../domain/project-event.ts"
 import type { OpenSession, SessionState } from "../domain/session-state.ts"
 import type { SnapshotCheck } from "../features/command-checks.ts"
@@ -49,38 +50,40 @@ export interface Prepared<E> {
   readonly intentEvents: (opId: OpId) => IntentEvents
   /**
    * What must follow admission, run once the grant's op id `opId` exists
-   * and before the brief is published (dogfood-11 ruling 3): with test
-   * commands, the temporary directory, the launch files and the profile.
-   * Every check that can refuse ran in `prepare`. It returns the step that
-   * runs once the attempt has settled, after batch F and step 8: the
-   * temporary directory's removal. It never runs on a failure or an
-   * interruption. {@link nothingAdmitted} for a launch without test
-   * commands and for a review.
+   * and before the brief is published (dogfood-11 ruling 3): the
+   * temporary directory of a launch with test commands, a Codex editor's
+   * or a Codex review's, then the launch files and the profile. Every
+   * check that can refuse before admission ran in `prepare`. The
+   * directory's release is a finalizer of the launch's scope, which reads
+   * `watch` to remove the directory only once the client never started or
+   * has exited (dogfood-33 ruling 2; launch-scratch.ts).
+   * {@link nothingAdmitted} for a launch that makes nothing.
    */
-  readonly admitted: (opId: OpId) => Effect.Effect<AdmittedLaunch, E>
+  readonly admitted: (
+    opId: OpId,
+    watch: ClientWatch,
+  ) => Effect.Effect<AdmittedLaunch, E, Scope.Scope>
 }
 
-/** What the post-admission step leaves for after the step has settled. */
+/** What the post-admission step gives the client's launch. */
 export interface AdmittedLaunch {
-  /**
-   * Runs after step 8; never fails, and its warnings go to the owner, not the
-   * log.
-   */
-  readonly afterSettled: Effect.Effect<void>
   /**
    * The variables the launch adds to the client's environment: a Codex
    * editor's `TMPDIR`, `TMP` and `TEMP`, its launch's temporary directory
-   * (Codex editing design, D6); none for any other launch.
+   * (Codex editing design, D6), and a Codex review's temporary and cache
+   * variables (dogfood-33 ruling 3); none for any other launch.
    */
   readonly environment: Readonly<Record<string, string>>
+  /**
+   * A Codex review's permission profile arguments for its argv
+   * (dogfood-33 ruling 1); none for any other launch.
+   */
+  readonly permissions: ReadonlyArray<string>
 }
 
-/**
- * The post-admission step of a launch that makes nothing then: nothing runs
- * after the settle step either.
- */
+/** The post-admission step of a launch that makes nothing then. */
 export const nothingAdmitted = (): Effect.Effect<AdmittedLaunch> =>
-  Effect.succeed({ afterSettled: Effect.void, environment: {} })
+  Effect.succeed({ environment: {}, permissions: [] })
 
 /**
  * Batch I's events around the intent of a launch that records none there

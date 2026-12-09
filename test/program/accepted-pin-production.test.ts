@@ -30,6 +30,7 @@ import {
   withLayout,
   writeConfig,
 } from "./production-harness-layout.ts"
+import { withHome } from "./production-harness-home.ts"
 import {
   cli,
   failureTag,
@@ -104,7 +105,11 @@ const entryChangesVerdict = () =>
       ])
       configured(layout, [acceptedEntry])
       expect(yield* reviewLineOver(layout)).toEqual(Option.some(["allowed"]))
-      yield* succeeded(layout, ["review", "--waive", "--attest"])
+      yield* succeeded(
+        layout,
+        ["review", "--waive", "--attest"],
+        withHome(layout),
+      )
       expect(bindingBytes(layout)).toBe(bound)
     }),
   )

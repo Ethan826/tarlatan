@@ -21,6 +21,7 @@ import { sessionRecordFormat } from "../../src/domain/log-format.ts"
 import { ReviewChecked } from "../../src/domain/session-events.ts"
 import { Attestations, CloseKinds } from "../../src/domain/session.ts"
 import { endToEndMillis } from "../program/production-harness-clients.ts"
+import { withHome } from "../program/production-harness-home.ts"
 import { loggedEvents } from "../program/production-harness-ledger.ts"
 import {
   type Layout,
@@ -59,7 +60,11 @@ const reviewedSession = <E>(layout: Layout, before: Effect.Effect<void, E>) =>
     yield* openedSession(layout)
     yield* succeeded(layout, ["implement", "--waive"])
     yield* before
-    yield* succeeded(layout, ["review", "--waive", "--attest"])
+    yield* succeeded(
+      layout,
+      ["review", "--waive", "--attest"],
+      withHome(layout),
+    )
   })
 
 /** `session close --finished --attest --note done` through the CLI. */

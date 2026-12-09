@@ -9,22 +9,25 @@
 // `<stateDir>/<sessionId>.<opId>.tl-test.json`, both naming that
 // directory; the launcher `<stateDir>/tl-test.sh`; and the profile with
 // test commands. A failure here leaves the grant to the next settle step,
-// as a failed brief publication does, and the directory in the scratch
-// directory for the owner to remove.
+// as a failed brief publication does.
 //
-// Once the attempt has settled, after batch F and step 8 and never on an
-// interruption, the directory is removed: its identity is read without
-// following a link and compared with the one it was made with (a
-// mismatch leaves it and warns), it is renamed into the scratch
+// Once the directory is made its release is a finalizer of the command's
+// scope (launch-scratch.ts; dogfood-33 ruling 2): when the client never
+// started or has exited, whatever ended the command, the directory is
+// removed; while the client may still run, as after an interruption, it is
+// left in place and named in one line on stderr. Removal: its identity is
+// read without following a link and compared with the one it was made
+// with (a mismatch leaves it and warns), it is renamed into the scratch
 // directory's `removed` directory, out of the sandbox's reach, and then
 // removed by `shutil.rmtree` (remove-tree.ts). A removal that fails or is
 // skipped is one warning line on the command's error output, never an
 // event and never a failure of the step.
-import { Array as Arr, Effect, Option } from "effect"
+import { Array as Arr, Effect, Option, type Scope } from "effect"
 import type { OpId } from "../domain/ids.ts"
 import { TestLaunchFilesFailed } from "../domain/test-commands.ts"
 import type { OpenSession } from "../domain/session-state.ts"
-import { makeTemporaryDirectory } from "../runtime/test-launch-files.ts"
+import type { ClientWatch } from "./client-watch.ts"
+import { scopedTemporaryDirectory } from "./launch-scratch.ts"
 import {
   clientEnvironment,
   testingEnvironment,
@@ -44,7 +47,6 @@ import {
   testBriefOf,
   type TestLaunchRefusal,
 } from "./test-launch.ts"
-import { removedScratch } from "./test-scratch-removal.ts"
 import { launchFilesWritten, profilePublished } from "./test-launch-writing.ts"
 
 /**
@@ -68,10 +70,15 @@ export interface EditingLaunch {
    * is v0.2.1's.
    */
   readonly tests: Option.Option<TestBrief>
-  /** The post-admission step; makes nothing without test commands. */
+  /**
+   * The post-admission step; makes nothing without test commands. The
+   * temporary directory it makes is released with the scope, by `watch`
+   * (launch-scratch.ts).
+   */
   readonly admitted: (
     opId: OpId,
-  ) => Effect.Effect<AdmittedLaunch, TestLaunchFailure>
+    watch: ClientWatch,
+  ) => Effect.Effect<AdmittedLaunch, TestLaunchFailure, Scope.Scope>
 }
 
 /** An editing launch without test commands. */
@@ -136,20 +143,24 @@ export const preparedEditingLaunch = (
 
 /**
  * The post-admission step of a checked launch for the op `opId` (see the
- * module comment): makes the temporary directory, writes both launch
- * files, the launcher and the profile, and returns the removal to run once
- * the attempt has settled. Fails with `TestLaunchFilesFailed` for a file
- * it could not make, and as `claudeTestSettings` fails.
+ * module comment): makes the temporary directory, its release in the
+ * scope read by `watch` (launch-scratch.ts), then writes both launch
+ * files, the launcher and the profile. Fails with `TestLaunchFilesFailed`
+ * for a file it could not make, and as `claudeTestSettings` fails; the
+ * directory, once made, is removed on either.
  */
 export const admittedTestLaunch = (
   context: SessionContext,
   session: OpenSession,
   checked: CheckedTestLaunch,
   opId: OpId,
+  watch: ClientWatch,
 ) =>
   Effect.gen(function* () {
     const { sessionId } = session.opened
-    const made = yield* makeTemporaryDirectory(
+    const made = yield* scopedTemporaryDirectory(
+      context,
+      watch,
       checked.scratchRoot,
       `${sessionId}.${opId}.`,
     )
@@ -159,10 +170,7 @@ export const admittedTestLaunch = (
       tmpDir: made.path,
     })
     yield* profilePublished(context, checked, made.path)
-    return {
-      afterSettled: removedScratch(context, checked.scratchRoot, made),
-      environment: {},
-    } satisfies AdmittedLaunch
+    return { environment: {}, permissions: [] } satisfies AdmittedLaunch
   })
 
 /** An editing launch with the checked test commands. */
@@ -172,5 +180,6 @@ const withTests = (
   checked: CheckedTestLaunch,
 ): EditingLaunch => ({
   tests: Option.some(testBriefOf(checked)),
-  admitted: (opId) => admittedTestLaunch(context, session, checked, opId),
+  admitted: (opId, watch) =>
+    admittedTestLaunch(context, session, checked, opId, watch),
 })

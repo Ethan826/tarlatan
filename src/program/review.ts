@@ -109,13 +109,31 @@ const reviewPlan = (
     observe: observedBefore(context, options, reviewer, { scope, checkedCopy }),
     snapshot: (session) => takeSnapshot(context, session),
     prepare: (input) =>
-      Effect.andThen(
-        reviewer.prepare(input.session),
-        preparedWithCopy(context, input, launch, checkedCopy),
-      ),
+      reviewerPrepared(context, reviewer, input, { launch, checkedCopy }),
     ...clientRun(context, reviewer),
   }
 }
+
+/**
+ * The reviewer's own preparation, then the review's, which takes the
+ * reviewer's post-admission step: Codex's temporary directory (dogfood-33
+ * ruling 2), nothing for Claude.
+ */
+const reviewerPrepared = (
+  context: SessionContext,
+  reviewer: Reviewer,
+  input: PrepareInput,
+  copied: {
+    readonly launch: Omit<ReviewLaunch, "checkedCopy">
+    readonly checkedCopy: Ref.Ref<Option.Option<CheckedCopy>>
+  },
+) =>
+  Effect.flatMap(reviewer.prepare(input.session), (admitted) =>
+    Effect.map(
+      preparedWithCopy(context, input, copied.launch, copied.checkedCopy),
+      (prepared) => ({ ...prepared, admitted }),
+    ),
+  )
 
 /**
  * The review's preparation with the findings copy the observe step left

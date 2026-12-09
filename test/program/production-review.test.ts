@@ -1,7 +1,8 @@
 // A review through the CLI (dogfood-9): production launches the fake
 // `codex` with ruling 2's argv, `--` before the brief, and the reviewer's
-// own environment (no CODEX_* or OPENAI_* from tarlatan's, HOME and
-// CODEX_HOME in the state directory's Codex home); the fake writes its
+// own environment (no CODEX_* or OPENAI_* from tarlatan's, CODEX_HOME in
+// the state directory's Codex home and, since owner ruling R2, HOME the
+// launch's `<tmp>/home`); the fake writes its
 // rollout under that CODEX_HOME, and batch F records it. A review over a
 // state directory with no Codex home makes the home, 0700, and is refused
 // with the login command; tarlatan never logs in.
@@ -40,6 +41,7 @@ import {
 } from "./production-harness-layout.ts"
 import { endToEndMillis } from "./production-harness-clients.ts"
 import { recorded } from "./production-harness-ledger.ts"
+import { withHome } from "./production-harness-home.ts"
 
 /** How long a test's log read waits for a writer, in milliseconds. */
 const busyMillis = 1_000
@@ -49,6 +51,24 @@ const permissionBits = 0o777
 
 /** Owner read, write and search only. */
 const privateMode = 0o700
+
+/**
+ * Where the recorded argv's profile arguments start: the recording holds
+ * the arguments after the executable, so `exec` is at 0 and `-c`
+ * approval at 1 and 2; the three `-c` pairs follow at 3, immediately
+ * before `-m` (check C5). Their bytes are checked independently in
+ * `review-tmpdir-argv.test.ts` (dogfood-33 ruling 8).
+ */
+const permissionsFrom = 3
+
+/** The temporary directory the profile's `write` grant names in `lines`. */
+const writableIn = (lines: ReadonlyArray<string>): string =>
+  Option.getOrElse(
+    Option.flatMap(Arr.get(lines, permissionsFrom + 3), (grant) =>
+      Option.fromNullishOr(/,"([^"]+)"="write"\}$/.exec(grant)?.[1]),
+    ),
+    () => "",
+  )
 
 /**
  * Tarlatan's environment in these tests adds Codex's and the OpenAI client's
@@ -78,9 +98,11 @@ const reviewsControlled = () =>
       const paths = codexHomePaths(layout.state)
       yield* openedSession(layout)
       yield* succeeded(layout, ["implement", "--waive"])
-      yield* succeeded(layout, ["review", "--waive", "--attest"], {
-        env: leakingEnvironment,
-      })
+      yield* succeeded(
+        layout,
+        ["review", "--waive", "--attest"],
+        withHome(layout, { env: leakingEnvironment }),
+      )
       const lines = String.split(recorded(layout, "codex-argv") ?? "", "\n")
       const lastMessageFile = Option.getOrElse(
         Option.flatMap(Arr.findFirstIndex(lines, isLastMessageFlag), (flag) =>
@@ -94,6 +116,7 @@ const reviewsControlled = () =>
             brief: "",
             lastMessageFile,
             model: verifiedReviewProfile.model,
+            permissions: Arr.take(Arr.drop(lines, permissionsFrom), 6),
           }),
           1,
         ),
@@ -104,8 +127,9 @@ const reviewsControlled = () =>
       expect(
         Option.exists(Arr.get(lines, beforeBrief.length), String.isNonEmpty),
       ).toBe(true)
+      expect(writableIn(lines)).not.toBe("")
       expect(recorded(layout, "codex-env")).toBe(
-        `CODEX_HOME=${paths.codexHome}\nHOME=${paths.home}\n`,
+        `CODEX_HOME=${paths.codexHome}\nHOME=${writableIn(lines)}/home\n`,
       )
       const rollouts = Arr.filter(
         yield* loggedEvents(layout),

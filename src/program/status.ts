@@ -33,6 +33,7 @@ import { digestsOf, type RecordedDigests } from "./recorded-files.ts"
 import type { StatusContext } from "./status-context.ts"
 import {
   incompleteReviewFrom,
+  presentFindingsFile,
   stoppedHandoffOf,
   withStoppedHandoff,
 } from "./status-incomplete-review.ts"
@@ -107,7 +108,9 @@ export const statusAdoptedWith = (
       ...(yield* sessionFields(context, reads)),
       ...worktreeFields(reads),
       ...lineFields(reads),
-      incompleteReview: incompleteReviewFrom(stopped),
+      incompleteReview: yield* presentFindingsFile(
+        context.capabilities.regularFilePresent,
+      )(incompleteReviewFrom(stopped)),
       ...(yield* recordFields(context, judged, reads)),
       ...(yield* reviewFields(context, judged, reads)),
     } satisfies StatusReport

@@ -58,7 +58,7 @@ export const allowedOn = (context: TaskReviewContext, read: LogRead) =>
       recorded,
       head,
     )
-    return { head, worktree: recorded.path, uncommitted }
+    return { head, worktree: recorded.path, identity: recorded, uncommitted }
   })
 
 /**

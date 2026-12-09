@@ -12,6 +12,7 @@ import { claudeSuccess } from "../fixtures/clients/claude-success.ts"
 import { codexCompletedLines } from "../fixtures/clients/codex-events.ts"
 import { plantedCodexLogin } from "./codex-home-fixtures.ts"
 import { endToEndMillis } from "./production-harness-clients.ts"
+import { withHome } from "./production-harness-home.ts"
 import { type Layout, withLayout } from "./production-harness-layout.ts"
 import {
   cli,
@@ -43,7 +44,7 @@ const quietStep = (
   options: CliOptions = {},
 ) =>
   Effect.gen(function* () {
-    const run = yield* cli(layout, words, options)
+    const run = yield* cli(layout, words, withHome(layout, options))
     const result = yield* printedAttempt(run)
     expect(run.err).toEqual([launchingLine(result.opId)])
     return result
@@ -61,7 +62,7 @@ const followedStep = (
   stream: ReadonlyArray<string>,
 ) =>
   Effect.gen(function* () {
-    const run = yield* cli(layout, words, { env })
+    const run = yield* cli(layout, words, withHome(layout, { env }))
     const result = yield* printedAttempt(run)
     expect(run.err).toEqual([
       launchingLine(result.opId),
@@ -139,7 +140,7 @@ const taskReviewOutput = () =>
       plantedCodexLogin(layout.state)
       yield* succeeded(layout, ["worktree", "create"])
       const words = ["task", "review", layout.taskFile]
-      const quiet = yield* cli(layout, words, { env })
+      const quiet = yield* cli(layout, words, withHome(layout, { env }))
       const first = yield* printedTaskReview(quiet)
       expect(quiet.err).toEqual([launchingLine(first.opId)])
       rawKeepsBytes(first.files.raw.path)
@@ -148,7 +149,7 @@ const taskReviewOutput = () =>
       const followed = yield* cli(
         layout,
         [...words, "--follow", "--include", include],
-        { env },
+        withHome(layout, { env }),
       )
       const second = yield* printedTaskReview(followed)
       expect(followed.err).toEqual([

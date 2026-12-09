@@ -34,6 +34,7 @@ import {
   writeConfig,
 } from "../program/production-harness-layout.ts"
 import { endToEndMillis, pins } from "../program/production-harness-clients.ts"
+import { withHome } from "../program/production-harness-home.ts"
 import { ledgerPath, recorded } from "../program/production-harness-ledger.ts"
 import { filesOf } from "./state-snapshot.ts"
 
@@ -123,7 +124,11 @@ const runsDespiteLedger = () =>
       yield* succeeded(layout, ["worktree", "create"])
       plantedCodexLogin(layout.state)
       writeFileSync(ledgerPath(layout), notADatabase)
-      const run = yield* succeeded(layout, ["task", "review", layout.taskFile])
+      const run = yield* succeeded(
+        layout,
+        ["task", "review", layout.taskFile],
+        withHome(layout),
+      )
       expect(
         Arr.some(run.out, (line) =>
           line.includes('"_tag": "TaskReviewRecorded"'),
@@ -171,7 +176,11 @@ const runsWithoutLedgerParent = () =>
       yield* succeeded(layout, ["worktree", "create"])
       plantedCodexLogin(layout.state)
       rmSync(parent, { recursive: true, force: false })
-      const run = yield* succeeded(layout, ["task", "review", layout.taskFile])
+      const run = yield* succeeded(
+        layout,
+        ["task", "review", layout.taskFile],
+        withHome(layout),
+      )
       expect(
         Arr.some(run.out, (line) =>
           line.includes('"_tag": "TaskReviewRecorded"'),

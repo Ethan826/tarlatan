@@ -52,13 +52,28 @@ export type ReadSessionHead = (
   identity: RecordedGitIdentity,
 ) => Effect.Effect<Revision, GitCommandFailed | GitOutputUndecodable>
 
-/** The read-only capabilities `status` runs over. */
-export interface StatusCapabilities extends Pick<
-  SessionCapabilities,
-  "readProcesses" | "readClientVersion" | "checkWorktree" | "nowMono"
-> {
+/** What `status` reads of the state directory: the log and its files. */
+export interface StatusStoreReads {
   /** The project log, read only. */
   readonly log: StatusLog
+  /** The state files, read only. */
+  readonly stateFiles: Pick<StateFiles, "read">
+  /**
+   * Whether lstat finds a regular file, not a link, at a path; false for
+   * anything else and when lstat fails. Status names an incomplete
+   * review's findings file only then (owner ruling R5 of dogfood-33).
+   */
+  readonly regularFilePresent: (path: string) => Effect.Effect<boolean>
+}
+
+/** The read-only capabilities `status` runs over. */
+export interface StatusCapabilities
+  extends
+    StatusStoreReads,
+    Pick<
+      SessionCapabilities,
+      "readProcesses" | "readClientVersion" | "checkWorktree" | "nowMono"
+    > {
   /**
    * Every ledger row, read in one transaction that never takes the write
    * lock; none when there is no ledger file.
@@ -67,8 +82,6 @@ export interface StatusCapabilities extends Pick<
     Option.Option<LedgerSnapshot>,
     LedgerError | LedgerBusy
   >
-  /** The state files, read only. */
-  readonly stateFiles: Pick<StateFiles, "read">
   /**
    * Every ref under `refs/tarlatan/` in the recorded worktree's repository,
    * read only (dogfood-8 owner ruling 6); it fails with the reason when

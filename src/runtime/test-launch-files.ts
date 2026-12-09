@@ -4,19 +4,17 @@
 // whether a program is an executable regular file, without starting it;
 // real paths; the launcher, written with exclusive creation over a
 // removed predecessor; the temporary directory, mode 0700, with the device
-// and inode it was made with; an entry's identity read without following a
-// link; whether a directory is the user's own; a rename; and where the
-// running tarlatan's own files are. Features decides on what these read.
-import { Effect, Option, Predicate } from "effect"
+// and inode it was made with (temporary-directory.ts); an entry's identity
+// read without following a link; whether a directory is the user's own; a
+// rename; and where the running tarlatan's own files are. Features decides
+// on what these read.
+import { Effect, Option } from "effect"
 import {
   accessSync,
-  chmodSync,
   closeSync,
   constants,
   fchmodSync,
   fsyncSync,
-  lstatSync,
-  mkdtempSync,
   openSync,
   renameSync,
   rmSync,
@@ -25,27 +23,17 @@ import {
 } from "node:fs"
 import { resolve } from "node:path"
 import { TextEncoder } from "node:util"
-import { TestLaunchFilesFailed } from "../domain/test-commands.ts"
-import { exactIdentity } from "./launch-entry-identity.ts"
+import type { TestLaunchFilesFailed } from "../domain/test-commands.ts"
+import { fileCall } from "./file-call.ts"
 
-/**
- * A launch's temporary directory as made: its path and the exact device and
- * inode it was made with (ruling 8; finding F1).
- */
-export interface MadeDirectory {
-  readonly path: string
-  readonly device: bigint
-  readonly inode: bigint
-}
+/** A launch's temporary directory and its maker; see temporary-directory.ts. */
+export {
+  type MadeDirectory,
+  makeTemporaryDirectory,
+} from "./temporary-directory.ts"
 
 /** The launcher's mode: read and execute for its owner only (ruling 4). */
 const launcherMode = 0o500
-
-/** The temporary directory's mode: its owner only (ruling 3). */
-const privateDirectoryMode = 0o700
-
-/** The reason recorded when a thrown value carries no message. */
-const unknownReason = "unknown error"
 
 /**
  * The running tarlatan's root, as this module's location gives it:
@@ -94,41 +82,24 @@ export const writeLauncher = (
   text: string,
 ): Effect.Effect<void, TestLaunchFilesFailed> =>
   Effect.acquireUseRelease(
-    attempt(path, () => {
+    fileCall(path, () => {
       rmSync(path, { recursive: false, force: true })
       return openSync(path, exclusiveCreate(), launcherMode)
     }),
     (descriptor) =>
-      attempt(path, () => {
+      fileCall(path, () => {
         fchmodSync(descriptor, launcherMode)
         writeAll(descriptor, new TextEncoder().encode(text), 0)
         fsyncSync(descriptor)
       }),
     (descriptor) =>
       Effect.ignore(
-        attempt(path, () => {
+        fileCall(path, () => {
           closeSync(descriptor)
         }),
         { log: true },
       ),
   )
-
-/**
- * Makes a fresh directory named `<prefix><unique>` in `root` with mode
- * 0700, set again so the umask cannot change it, and reads its device and
- * inode for the check before removal (rulings 3 and 8). `root` must be a
- * real path, so the result is one. Fails with {@link TestLaunchFilesFailed}.
- */
-export const makeTemporaryDirectory = (
-  root: string,
-  prefix: string,
-): Effect.Effect<MadeDirectory, TestLaunchFilesFailed> =>
-  attempt(`${root}/${prefix}`, () => {
-    const path = mkdtempSync(`${root}/${prefix}`)
-    chmodSync(path, privateDirectoryMode)
-    const made = lstatSync(path, exactIdentity)
-    return { path, device: made.dev, inode: made.ino }
-  })
 
 /**
  * Renames `from` to `to` in one step (rename(2)). Fails with
@@ -138,7 +109,7 @@ export const renameEntry = (
   from: string,
   to: string,
 ): Effect.Effect<void, TestLaunchFilesFailed> =>
-  attempt(from, () => {
+  fileCall(from, () => {
     renameSync(from, to)
   })
 
@@ -178,23 +149,3 @@ const writeAll = (
         offset +
           writeSync(descriptor, bytes, offset, bytes.byteLength - offset),
       )
-
-/**
- * Runs a file call, turning what it throws into {@link TestLaunchFilesFailed}
- * for `path`.
- */
-const attempt = <A>(
-  path: string,
-  call: () => A,
-): Effect.Effect<A, TestLaunchFilesFailed> =>
-  Effect.try({
-    try: call,
-    catch: (cause) =>
-      new TestLaunchFilesFailed({ path, reason: reasonOf(cause) }),
-  })
-
-/** A thrown value's message. */
-const reasonOf = (cause: unknown): string =>
-  Predicate.hasProperty(cause, "message") && Predicate.isString(cause.message)
-    ? cause.message
-    : unknownReason

@@ -35,6 +35,13 @@ export interface ClientLaunch {
   readonly env: Readonly<Record<string, string>>
   /** The file every byte of output is appended to; created when missing. */
   readonly rawPath: string
+  /**
+   * Called once, synchronously, when the starter sees the client close (the
+   * child's `close`, also after a failed start), before `exit` completes and
+   * whether or not anything awaits it: the Runtime's report that the client
+   * has exited (dogfood-33 ruling 2, review F1). None when nobody asks.
+   */
+  readonly onClose?: () => void
 }
 
 /** A started client. */

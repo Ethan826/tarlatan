@@ -7,6 +7,7 @@ import { Effect } from "effect"
 import { existsSync, mkdirSync, writeFileSync } from "node:fs"
 import { dirname } from "node:path"
 import { cli, openedSession, succeeded } from "./production-harness-run.ts"
+import { withHome } from "./production-harness-home.ts"
 import {
   configOf,
   type Layout,
@@ -42,7 +43,11 @@ export const reviewedAfterWriting = (
     yield* succeeded(layout, ["implement", "--waive"], {
       env: { FAKE_EDIT: writing(path, content) },
     })
-    return yield* cli(layout, ["review", "--waive", "--attest"])
+    return yield* cli(
+      layout,
+      ["review", "--waive", "--attest"],
+      withHome(layout),
+    )
   })
 
 /**
@@ -65,5 +70,9 @@ export const reviewedAfterHandWrite = (
     const target = `${layout.supervisor}/${path}`
     if (!existsSync(dirname(target))) mkdirSync(dirname(target))
     writeFileSync(target, content)
-    return yield* cli(layout, ["review", "--waive", "--attest"])
+    return yield* cli(
+      layout,
+      ["review", "--waive", "--attest"],
+      withHome(layout),
+    )
   })

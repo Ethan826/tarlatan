@@ -148,7 +148,7 @@ export const harnessSettings = (
   testCommands: [],
   testRoots: {
     home: Option.none(),
-    scratchRoot: Option.none(),
+    scratchRoot: Option.some(`${dir}/scratch`),
     tarlatanRoot: repositoryRoot,
     workingDirectory: Effect.succeed(dir),
     clientArea: Effect.succeed(clientAreaOf(userInfo().uid)),
@@ -156,4 +156,5 @@ export const harnessSettings = (
   taskReview: defaultTaskReviewSetting,
   clients,
   checks: Option.none(),
+  reviewerCacheVariables: [],
 })

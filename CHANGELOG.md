@@ -8,6 +8,120 @@ and behavior.
 
 ## Unreleased
 
+Dogfood-33: a writable temporary directory for the Codex reviewer
+(Pinnule's report of reviews lost to refused temporary writes, and
+GitHub #7). A patch: the configuration gains one optional key, `status`'s
+`incompleteReview` gains `findingsFile`, and the project log and the
+target binding are unchanged.
+
+- A Codex review, a session review or a task review, gets a fresh
+  temporary directory, mode 0700, under `<HOME>/.tarlatan/scratch`, the
+  one place it may write. Its argv drops `--sandbox read-only` and passes
+  an inline permission profile with `-c`, before the model flags: every
+  path readable, the Codex home denied, the temporary directory
+  writable, no network. `--ignore-user-config` stays. The review can no
+  longer read `CODEX_HOME`, which holds the login; before, it could list
+  it.
+- The reviewer's environment gains `TMPDIR`, `TMP` and `TEMP` set to the
+  directory, `TMPPREFIX` set to `<tmp>/zsh`, `XDG_CACHE_HOME` set to
+  `<tmp>/cache`, `xcrun_db` set to `<tmp>/xcrun_db` (owner ruling R4),
+  and each configured `reviewerCacheVariables` name set to
+  `<tmp>/cache/<NAME>`, over any inherited value. `xcrun_db` moves the
+  cache Xcode's tools (git or the `python3` shim) try to create under
+  `/tmp`.
+- The Codex reviewer's `HOME` is `<tmp>/home`, an empty directory made
+  with mode 0700 in the temporary directory before Codex starts and
+  removed with it, in place of the Codex home's `home/`, which the
+  profile leaves read-only (owner ruling R2). A live gate had stopped
+  when Vitest 5.1 could not write its API token under `$HOME`.
+  `CODEX_HOME` is unchanged and still denied; the Claude reviewer and
+  the Codex editor are unchanged.
+- An incomplete review's findings are kept, a stopgap until a distinct
+  outcome (owner ruling R3). When a review recorded `Unclassified` holds
+  the marker on its own line, outside fences and quotes, and its findings
+  block decodes with at least one finding, the launch writes them in the
+  findings draft's format to
+  `<stateDir>/<sessionId>.<opId>.incomplete-findings.md`, or
+  `<stateDir>/task-review.<opId>.incomplete-findings.md`, at mode 0600.
+  The stderr notice names the file or says the review left no findings,
+  and `status`'s `incompleteReview` names it as `findingsFile`. The
+  session's findings draft is untouched, the outcome stays
+  `Unclassified` and no event is added.
+- The incomplete notice is printed for every review recorded
+  `Unclassified` whose final message holds the marker, whatever else
+  made it `Unclassified` (owner ruling R5). Before, a malformed stream
+  line, a non-zero exit or a findings block that did not decode hid the
+  notice and discarded the findings; now a malformed stream keeps them,
+  and a block that does not decode, or is missing, gets the notice
+  saying the review left no findings. `status` names the findings file
+  only when lstat finds a regular file at that path; for a missing file
+  or a link it names none.
+- The notice and the findings file follow the marker alone, whatever
+  the outcome (owner ruling R8): a review recorded `Crashed`, `RateLimited` or
+  `MaxTurns` whose final message holds the marker gets them as an
+  `Unclassified` one does, and `status` shows its `incompleteReview`.
+  The recorded outcome and its precedence are unchanged; a run with no
+  final message gets neither. Before, a crash, a usage limit or max
+  turns hid the notice and discarded the findings.
+- A spawn that throws instead of starting the client (Bun refuses a NUL
+  in argv so) fails the launch with `ClientStartFailed` and closes the
+  raw output file. Before, it ended the command with a defect, and a
+  Codex review, the Codex editor or Claude editing with test commands
+  left its temporary directory in place and warned that the client
+  might still run.
+- Configuration: `reviewerCacheVariables`, an optional list of variable
+  names, empty by default; a malformed, reserved or repeated name, or a
+  value that is not a list, refuses the file with `ConfigUndecodable`
+  naming the index. Not part of the target binding. v0.3.2 refuses a
+  configuration that holds it.
+- With `HOME` unset a Codex review is refused with `TestLaunchPathRefused`
+  ("HOME is unset"), as the Codex editor is; there is no fallback to the
+  system temporary directory. A temporary directory that would lie in,
+  or hold, the worktree, a git directory or the Codex home is refused
+  with `ProfilePathUnsafe` before Codex starts.
+- Briefs: the Codex review brief and the task review brief say that
+  temporary files and caches go under `$TMPDIR` and that a refused write
+  the reviewer makes anywhere else is a denial, in place of the exception for a failed
+  temporary or cache write. The task review's "Where you read" allows
+  `$TMPDIR`. Claude's review brief keeps the old exception.
+- Briefs: the same two briefs also say that process listing (`ps`,
+  `pgrep`, `top`) is not available in the sandbox, so the reviewer runs
+  each check in the foreground, bounded where it can (for example
+  `timeout 600 <command>`), and never starts one in the background to
+  watch it; that in a `sh` or `bash` script a here-document's input goes
+  to a file under `$TMPDIR` (zsh's here-documents work); and that a check
+  which cannot finish or run for these reasons is reported and the
+  review continues, with no stop. A denied effect still stops the
+  review. This follows Pinnule's third lost Codex gate and a probe under
+  the review profile
+  (`research/live/reviewer-process-probe-2026-12-09.md`), in which
+  process listing and `sh` and `bash` here-documents were refused
+  whatever the filesystem granted.
+- Briefs: the same two briefs also say that diagnostics from git,
+  `python3`, `xcrun`, `xcodebuild` or another Xcode tool, such as a
+  cache file it could not create or a cache or fs-event warning, are
+  harmless when the command succeeds and are not a denial (owner ruling
+  R4).
+- Briefs: the same two briefs also say that when a command fails because
+  a tool it runs was refused a write, a process list or a system service
+  outside `$TMPDIR` (a cache, a shim, a token, `ps`), the reviewer reports
+  that check as not runnable in the sandbox, with the error, and
+  continues the review, since the owner's check runs the full suite. A
+  write the reviewer itself aims outside `$TMPDIR`, or at a protected
+  path, still stops the review (owner ruling R6).
+- Briefs: every reviewer's denial rule, in Claude's review brief, the
+  Codex review brief and the task review brief, now says that a task
+  fact the reviewer cannot verify with the commands it is allowed is not
+  a reason to stop: it names the fact in its reply, as a finding if it
+  matters, and continues (owner ruling R7). Pinnule reported a Claude
+  review that stopped because it could not verify a fact its allowed
+  commands cannot check.
+- A launch's temporary directory, the reviews', the Codex editor's and
+  Claude's with test commands, is now removed whenever the client never
+  started or has exited, a failed step included, and left in place with
+  one line on stderr naming it while the client may still run. Before,
+  it was removed only after a clean run.
+
 Dogfood-32: a valid test argument in the brief, and an incomplete review
 explained (GitHub #8, and the reporting half of #7). A patch: the
 configuration and `status` gain fields, nothing is removed, and the

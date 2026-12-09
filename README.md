@@ -105,6 +105,16 @@ When Codex ends a run because the login does not offer the configured model, the
 
 The cost a Codex step records holds the model passed to `-m`. A step with no cost record, because no turn completed, does not show it. The project log records no pin and no trust, so it cannot show afterwards whether a step ran under a verified pair or an accepted one. The configuration and the probe record are the only evidence for that.
 
+### The Codex reviewer's temporary directory
+
+Each Codex review, a session review or a task review, gets a fresh temporary directory under `<HOME>/.tarlatan/scratch`, and it is the only place the reviewer may write. Tarlatan therefore needs `HOME` set to launch a Codex review. Codex gets `TMPDIR`, `TMP` and `TEMP` set to it, `TMPPREFIX` set to `<tmp>/zsh` for zsh's here-documents, `XDG_CACHE_HOME` set to `<tmp>/cache`, `HOME` set to `<tmp>/home`, an empty directory made with mode 0700, since a tool such as Vitest writes under `$HOME`, and `xcrun_db` set to `<tmp>/xcrun_db`, the cache Xcode's tools (git or the `python3` shim) would otherwise try to create under `/tmp`. `CODEX_HOME` stays the reviewer's own Codex home. A tool whose cache ignores `XDG_CACHE_HOME`, such as Go's, needs its own variable, which the configuration may list:
+
+```json
+"reviewerCacheVariables": ["GOCACHE", "GOLANGCI_LINT_CACHE"]
+```
+
+Each listed name is set to `<tmp>/cache/<NAME>` for the reviewer, over any value tarlatan had. A name is 1 to 64 characters of `A-Z`, `0-9` and `_` and may not start with a digit. It may not be one of the variables the review sets itself, nor `HOME`, `CODEX_HOME` or `PATH`, nor start with `GIT_`, `CODEX_` or `OPENAI_`, which the reviewer's environment strips. A name may appear once. Anything else refuses the configuration with `ConfigUndecodable`, and the reason gives the name's index. Absent, the list is empty. It is not part of the target binding. The directory is removed after the review, or left and named on stderr when Codex may still be running. The Claude reviewer gets none of this.
+
 ### Test commands
 
 The configuration may also name test commands, which the implementer and the corrector run on files they choose, through `tl-test`, inside their Bash sandbox. A run is the agent's own feedback and never a gate: the owner's check stays the gate. Each entry looks like this:

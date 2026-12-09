@@ -23,6 +23,7 @@ import {
   differingIndices,
   reviewArgvV031,
   withModel,
+  withReviewProfile,
 } from "../fixtures/clients/codex-argv-v031.ts"
 import { codexReviewClean } from "../fixtures/clients/codex-review-clean.ts"
 import { acceptedVersion, verifiedVersion } from "./accepted-pin-harness.ts"
@@ -55,14 +56,26 @@ const unacceptedRefusal = new CodexPinUnverified({
   verified: verifiedVersion,
 })
 
+/** Where the captured profile arguments start: after `-c` approval. */
+const permissionsFrom = 4
+
+/** The profile's three `-c` pairs (dogfood-33 ruling 1). */
+const permissionsLength = 6
+
 /**
  * v0.3.1's review argv with the captured `argv`'s final-message file and
- * brief, which change from launch to launch, in their places.
+ * brief, which change from launch to launch, in their places, and with
+ * dogfood-33's profile delta: `--sandbox read-only` dropped and the
+ * captured profile, which names the launch's temporary directory,
+ * inserted before `-m` (`withReviewProfile`).
  */
 const v031Of = (argv: ReadonlyArray<string>) =>
-  reviewArgvV031(
-    argv[argv.indexOf("--output-last-message") + 1] ?? "",
-    argv.at(-1) ?? "",
+  withReviewProfile(
+    reviewArgvV031(
+      argv[argv.indexOf("--output-last-message") + 1] ?? "",
+      argv.at(-1) ?? "",
+    ),
+    argv.slice(permissionsFrom, permissionsFrom + permissionsLength),
   )
 
 /**

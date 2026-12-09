@@ -21,6 +21,7 @@ import { type Harness } from "./session-harness-types.ts"
 import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 import { opened } from "./session-steps.ts"
 import { testStateDir, withTestCommands } from "./test-launch-fixtures.ts"
+import { scratchVariables, tmpDirOf } from "./review-tmpdir-fixtures.ts"
 
 /** Whether a launch was the reviewer's. */
 const isReview = (launch: ClientLaunch) => launch.argv[0] === Clients.Codex
@@ -57,9 +58,15 @@ const reviewAndCorrect = (harness: Harness) =>
     )
     expect(reviewLaunch?.argv.at(-1)).toContain(testClaimsUnverified)
     const homes = codexHomePaths(testStateDir(harness))
-    expect(reviewLaunch?.env).toEqual(
-      reviewerEnvironment(tested.context.capabilities.parentEnvironment, homes),
-    )
+    const tmp = tmpDirOf(reviewLaunch)
+    expect(reviewLaunch?.env).toEqual({
+      ...reviewerEnvironment(
+        tested.context.capabilities.parentEnvironment,
+        homes,
+      ),
+      ...scratchVariables(tmp),
+      HOME: `${tmp}/home`,
+    })
     expect(reviewLaunch?.env.BASH_DEFAULT_TIMEOUT_MS).toBeUndefined()
     const findings = yield* ownerFindingsIn(tested)
     yield* correctedFrom(tested, findings)

@@ -19,7 +19,7 @@ import { Array, Option } from "effect"
 import type { Revision } from "../domain/ids.ts"
 import { Roles, type Role } from "../domain/roles.ts"
 import type { Ruling } from "../domain/rulings.ts"
-import { reviewerDenialRule } from "./denials.ts"
+import { reviewDenials } from "./denials.ts"
 import type { Client } from "../domain/clients.ts"
 import { editorTexts } from "./editor-texts.ts"
 import { deletionsSection } from "./brief-deletions.ts"
@@ -124,6 +124,7 @@ export interface ReviewBriefInput {
   readonly loggedChanges?: ReviewChanges
   readonly deletedPaths?: ReadonlyArray<string>
   readonly checks?: Option.Option<ChecksOnTree>
+  readonly client?: Client
 }
 
 /**
@@ -153,7 +154,8 @@ export interface ReviewBriefInput {
  * reviewed edit follow the changed paths (Codex editing, D3); none or
  * empty, no section. The `checks` standing on `tree` come after the logged
  * changes, "Checks on this tree" (brief-checks.ts; dogfood-27 ruling 5);
- * none, no section.
+ * none, no section. "If something is denied" is `reviewDenials(client)`:
+ * Codex's names `$TMPDIR` (dogfood-33 ruling 5), Claude's is as before.
  */
 export const reviewBrief = (input: ReviewBriefInput): string =>
   brief([
@@ -174,7 +176,7 @@ export const reviewBrief = (input: ReviewBriefInput): string =>
       handoffBody(input.lastHandoff, input.testClaims),
     ),
     ...(input.searchWithRg === true ? [section("Searching", rgRule)] : []),
-    section("If something is denied", reviewerDenialRule),
+    section("If something is denied", reviewDenials(input.client)),
     section("Your reply", findingsRequest),
   ])
 

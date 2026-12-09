@@ -15,8 +15,10 @@
 // launcher, naming it; then the profile, written to the Codex home's
 // `config.toml` with the state files' atomic write (0600), read back and
 // compared byte for byte, a mismatch `StateFileFailed`. The launch's
-// environment gains `TMPDIR`, `TMP` and `TEMP`, the directory, which is
-// removed once the attempt has settled, as `tl-test`'s is.
+// environment gains `TMPDIR`, `TMP` and `TEMP`, the directory, whose
+// release is a finalizer of the command's scope, as `tl-test`'s is: removed
+// once the client never started or has exited, otherwise left and named
+// (launch-scratch.ts; dogfood-33 ruling 2).
 import { Array as Arr, Effect, Equivalence, Option } from "effect"
 import type { OpId } from "../domain/ids.ts"
 import { WritablePathsNeedClaude } from "../domain/test-commands.ts"
@@ -27,8 +29,9 @@ import {
   codexEditingConfig,
   temporaryVariables,
 } from "../format/codex-editing-config.ts"
-import { makeTemporaryDirectory } from "../runtime/test-launch-files.ts"
 import { StateFileFailed } from "../runtime/state-file-failure.ts"
+import type { ClientWatch } from "./client-watch.ts"
+import { scopedTemporaryDirectory } from "./launch-scratch.ts"
 import { utf8Bytes } from "./client-output.ts"
 import { codexHomePaths } from "./codex-home.ts"
 import type { SessionContext } from "./session-context.ts"
@@ -41,7 +44,6 @@ import {
 } from "./test-launch.ts"
 import { launchFilesWritten } from "./test-launch-writing.ts"
 import { preparedScratchRoot } from "./test-scratch.ts"
-import { removedScratch } from "./test-scratch-removal.ts"
 
 /** What the post-admission step binds, every check passed. */
 interface CodexLaunchPlan {
@@ -86,7 +88,8 @@ export const preparedCodexEditing = (
     yield* profileChecked(context, plan)
     const launch: EditingLaunch = {
       tests: Option.map(checked, testBriefOf),
-      admitted: (opId) => admittedCodexEditing(context, plan, opId),
+      admitted: (opId, watch) =>
+        admittedCodexEditing(context, plan, opId, watch),
     }
     return launch
   })
@@ -128,15 +131,21 @@ const writablePathsRefused = (context: SessionContext) =>
     },
   )
 
-/** The post-admission step for the op `opId` (see the module comment). */
+/**
+ * The post-admission step for the op `opId` (see the module comment); the
+ * directory's release is in the scope, read by `watch`.
+ */
 const admittedCodexEditing = (
   context: SessionContext,
   plan: CodexLaunchPlan,
   opId: OpId,
+  watch: ClientWatch,
 ) =>
   Effect.gen(function* () {
     const { sessionId } = plan.session.opened
-    const made = yield* makeTemporaryDirectory(
+    const made = yield* scopedTemporaryDirectory(
+      context,
+      watch,
       plan.scratchRoot,
       `${sessionId}.${opId}.`,
     )
@@ -150,10 +159,7 @@ const admittedCodexEditing = (
         }),
     })
     yield* profileWritten(context, configInput(context, plan, made.path))
-    return {
-      afterSettled: removedScratch(context, plan.scratchRoot, made),
-      environment: temporaryEnvironment(made.path),
-    }
+    return { environment: temporaryEnvironment(made.path), permissions: [] }
   })
 
 /** The profile's inputs for the launch with temporary directory `tmpDir`. */

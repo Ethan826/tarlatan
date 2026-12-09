@@ -20,6 +20,7 @@ import {
   writeConfig,
 } from "./production-harness-layout.ts"
 import { endToEndMillis } from "./production-harness-clients.ts"
+import { withHome } from "./production-harness-home.ts"
 
 const id = (n: number) => RulingId.make(`R${String(n)}`)
 
@@ -60,9 +61,13 @@ const printedAndShown = () =>
       writeConfig(layout, configOf(layout, codexEveryRound))
       yield* openedSession(layout)
       yield* succeeded(layout, ["implement", "--waive"])
-      yield* succeeded(layout, ["review", "--waive", "--attest"], {
-        env: { FAKE_MESSAGE: twoFindings.twoFindingsReviewMessage },
-      })
+      yield* succeeded(
+        layout,
+        ["review", "--waive", "--attest"],
+        withHome(layout, {
+          env: { FAKE_MESSAGE: twoFindings.twoFindingsReviewMessage },
+        }),
+      )
       const first = yield* printedAs(
         RulingAdded,
         yield* succeeded(layout, ["ruling", "add", "--text", "Keep it short."]),
@@ -104,9 +109,13 @@ const printedAndShown = () =>
         id(3),
         Option.some(id(2)),
       ])
-      yield* succeeded(layout, ["review", "--waive", "--attest"], {
-        env: { FAKE_MESSAGE: twoFindings.twoFindingsReviewMessage },
-      })
+      yield* succeeded(
+        layout,
+        ["review", "--waive", "--attest"],
+        withHome(layout, {
+          env: { FAKE_MESSAGE: twoFindings.twoFindingsReviewMessage },
+        }),
+      )
       const again = yield* printedAs(
         FindingOverruled,
         yield* succeeded(layout, ["overrule", "F2", "--note", note]),

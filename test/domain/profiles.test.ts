@@ -20,10 +20,25 @@ const claude = claudeEditingArgv({
   brief,
   settingsFile: "/state/claude-settings.json",
 })
+/** The rendered profile's filesystem table for `/c` and `/t`. */
+const filesystem =
+  'permissions.tl-review.filesystem={":root"="read","/c"="deny","/t"="write"}'
+
+/** A rendered review profile, as Program passes it in (dogfood-33). */
+const permissions = [
+  "-c",
+  'default_permissions="tl-review"',
+  "-c",
+  filesystem,
+  "-c",
+  "permissions.tl-review.network.enabled=false",
+]
+
 const codex = codexReviewArgv({
   brief,
   lastMessageFile: "/state/op-1.last.txt",
   model: verifiedReviewProfile.model,
+  permissions,
 })
 
 describe("claudeEditingArgv", () => {
@@ -66,10 +81,14 @@ describe("codexReviewArgv", () => {
       expect(codex).toEqual([
         Clients.Codex,
         "exec",
-        "--sandbox",
-        "read-only",
         "-c",
         'approval_policy="never"',
+        "-c",
+        'default_permissions="tl-review"',
+        "-c",
+        filesystem,
+        "-c",
+        "permissions.tl-review.network.enabled=false",
         "-m",
         "gpt-6.2-sol",
         "-c",
@@ -119,6 +138,7 @@ describe("codexReviewArgv", () => {
         brief: dashBrief,
         lastMessageFile: "/state/op-1.last.txt",
         model: verifiedReviewProfile.model,
+        permissions,
       })
       expect(Arr.takeRight(argv, 2)).toEqual(["--", dashBrief])
       expect(Arr.filter(argv, (arg) => arg === "--")).toEqual(["--"])

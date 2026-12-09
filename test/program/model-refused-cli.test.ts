@@ -19,6 +19,7 @@ import { offeredModel } from "./codex-model-harness.ts"
 import { printedAttempt, printedTaskReview } from "./launch-output-fixtures.ts"
 import { refusingCodex } from "./model-refused-cli-fixtures.ts"
 import { endToEndMillis, pins, script } from "./production-harness-clients.ts"
+import { fixtureHome } from "./production-harness-home.ts"
 import {
   type CliRun,
   configOf,
@@ -102,6 +103,7 @@ const orderedCli = (layout: Layout, words: ReadonlyArray<string>) =>
       main(["--config", layout.configPath, ...words], {
         PATH: `${layout.bin}:/usr/bin:/bin`,
         FAKE_RECORD: layout.record,
+        HOME: fixtureHome(layout),
       }),
       Console.Console,
       console,

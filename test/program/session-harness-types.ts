@@ -16,6 +16,7 @@ import type {
   ReadSessionHead,
   StatusContext,
 } from "../../src/program/status-context.ts"
+import { regularFilePresent } from "../../src/runtime/file-presence.ts"
 import type { GitInvocation } from "../../src/runtime/git-runners.ts"
 import { claudeSuccess } from "../fixtures/clients/claude-success.ts"
 import {
@@ -156,6 +157,7 @@ export const statusOver = (
     checkWorktree: context.capabilities.checkWorktree,
     nowMono: context.capabilities.nowMono,
     stateFiles: context.capabilities.stateFiles,
+    regularFilePresent,
     listKeptRefs,
     readSessionHead: Option.some(sessionHeadOf(context)),
   },

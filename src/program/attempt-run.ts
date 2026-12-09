@@ -34,7 +34,8 @@ import type { ClientExit, StdoutLine } from "../domain/process.ts"
 import type { Sha256 } from "../domain/session.ts"
 import { classifyAttempt } from "../features/step-outcome.ts"
 import { strictUtf8 } from "../runtime/strict-utf8.ts"
-import type { ExitInput, LaunchPlan } from "./launch-plan.ts"
+import { clientLaunchOf } from "./attempt-client-launch.ts"
+import type { AdmittedLaunch, ExitInput, LaunchPlan } from "./launch-plan.ts"
 import { type Attempt, batchF } from "./attempt-batch-f.ts"
 import { type AttemptStart, checkedOutcome, keptEnd } from "./attempt-end.ts"
 import { type AttemptFiles, attemptFiles } from "./attempt-files.ts"
@@ -55,10 +56,12 @@ export interface LaunchState extends AttemptStart {
   /** The log position after batch I. */
   readonly position: LogPosition
   /**
-   * What the post-admission step adds to the client's environment over the
-   * plan's (a Codex editor's temporary directory variables; D6).
+   * What the post-admission step gives the launch: the variables it adds
+   * to the client's environment over the plan's (a Codex editor's
+   * temporary directory variables, D6; a Codex review's, dogfood-33), and
+   * a Codex review's permission profile arguments for its argv.
    */
-  readonly launchEnvironment: Readonly<Record<string, string>>
+  readonly admitted: AdmittedLaunch
 }
 
 /** What publishing the raw and handoff files leaves for batch F. */
@@ -122,15 +125,9 @@ const launchAndShow = <E>(
 ) =>
   Effect.gen(function* () {
     const { capabilities } = context
-    const running = yield* capabilities.startClient({
-      argv: plan.argv(state.brief, files, state.session),
-      cwd: state.session.opened.worktree.path,
-      env: {
-        ...plan.environment(capabilities.parentEnvironment),
-        ...state.launchEnvironment,
-      },
-      rawPath: files.streaming,
-    })
+    const running = yield* capabilities.startClient(
+      clientLaunchOf(context, plan, state, files),
+    )
     const launched = new Launched({
       opId: state.intent.opId,
       pgid: running.pgid,
@@ -198,7 +195,7 @@ const finishAttempt = <E>(
     })
     yield* context.capabilities.log.append(closing.position, events)
     yield* modelRefusedNotice(context.settings, decoded.client, closing.exit)
-    yield* sessionReviewNotice(state, plan.role, decoded.client, closing)
+    yield* sessionReviewNotice(context, state, plan, checked.outcome, closing)
     return { outcome: checked.outcome, cost: cost.reported }
   })
 

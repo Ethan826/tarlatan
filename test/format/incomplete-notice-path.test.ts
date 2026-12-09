@@ -9,6 +9,7 @@
 // New behavior, no base stub: the module is new at the base, so each case
 // fails at its import there.
 import { describe, expect, it } from "@effect/vitest"
+import { Option } from "effect"
 import { spawnSync } from "node:child_process"
 import { OpId } from "../../src/domain/ids.ts"
 import {
@@ -61,6 +62,7 @@ describe("the task review recovery's path", () => {
       OpId.make("op-review"),
       "denied",
       "/owner/two\nlines.md",
+      Option.none(),
     )
     expect(line).not.toContain("\n")
     expect(pathWord(line)).toBe("$'/owner/two\\x0Alines.md'")

@@ -29,6 +29,8 @@ export interface TaskReviewCapabilities extends Pick<
   | "parentEnvironment"
   | "prepareCodexHome"
   | "walkFiles"
+  | "removeTree"
+  | "warn"
 > {
   /**
    * Makes a path absolute, resolves it and says whether a regular file is there
@@ -50,7 +52,12 @@ export interface TaskReviewContext {
   readonly capabilities: TaskReviewCapabilities
   readonly settings: Pick<
     SessionSettings,
-    "stateDir" | "pins" | "acceptedPins" | "models"
+    | "stateDir"
+    | "pins"
+    | "acceptedPins"
+    | "models"
+    | "testRoots"
+    | "reviewerCacheVariables"
   >
 }
 

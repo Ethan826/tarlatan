@@ -6,6 +6,7 @@
 import { expect } from "@effect/vitest"
 import { Array as Arr, Effect, Option } from "effect"
 import { readFileSync } from "node:fs"
+import { Clients } from "../../src/domain/clients.ts"
 import type { Revision } from "../../src/domain/ids.ts"
 import { ChangesRequested, Success } from "../../src/domain/outcomes.ts"
 import {
@@ -48,8 +49,9 @@ export const cycle = (harness: Harness) =>
   })
 
 /**
- * The review argv for `tree`, the previous handoff and the launch's
- * final-message file.
+ * The review argv for `tree`, the previous handoff, the launch's
+ * final-message file and its rendered profile `permissions` (dogfood-33),
+ * with the Codex review brief.
  */
 export const reviewArgv = (input: {
   readonly task: string
@@ -57,6 +59,7 @@ export const reviewArgv = (input: {
   readonly tree: Revision
   readonly handoff: string
   readonly lastMessageFile: string
+  readonly permissions: ReadonlyArray<string>
 }) =>
   codexReviewArgv({
     brief: reviewBrief({
@@ -69,9 +72,29 @@ export const reviewArgv = (input: {
       ],
       lastHandoff: input.handoff,
       coverage: snapshotCoverage,
+      client: Clients.Codex,
     }),
     lastMessageFile: input.lastMessageFile,
     model: verifiedReviewProfile.model,
+    permissions: input.permissions,
+  })
+
+/** Where a review argv's profile arguments start: after `-c` approval. */
+const permissionsFrom = 4
+
+/** How many profile arguments a review argv holds: three `-c` pairs. */
+const permissionsLength = 6
+
+/**
+ * The profile arguments the launch at `index` was given, which name its
+ * temporary directory; the argv's whole bytes are checked against
+ * independently written ones in `test/program/review-tmpdir-argv.test.ts`.
+ */
+export const permissionsOf = (harness: Harness, index: number) =>
+  Option.match(Arr.get(harness.client.launches, index), {
+    onNone: (): ReadonlyArray<string> => [],
+    onSome: (launch) =>
+      Arr.take(Arr.drop(launch.argv, permissionsFrom), permissionsLength),
   })
 
 /**

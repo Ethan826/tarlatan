@@ -20,6 +20,7 @@ import { BackUpToAttempt } from "../../src/domain/session-commands.ts"
 import { sessionReviewRecovery } from "../../src/format/incomplete-notice.ts"
 import { printedAttempt } from "./launch-output-fixtures.ts"
 import { endToEndMillis } from "./production-harness-clients.ts"
+import { withHome } from "./production-harness-home.ts"
 import {
   configOf,
   type Layout,
@@ -96,6 +97,7 @@ const stoppedReview = (layout: Layout) =>
         recovery: sessionReviewRecovery(
           new BackUpToAttempt({ opId: implementOp }),
         ),
+        findingsFile: Option.none(),
       }),
     )
     return { implementOp, expected, handoffPath: recorded.handoffPath }
@@ -122,7 +124,7 @@ const noneAfterLaterReview = () =>
         "--attest",
       ])
       expect(yield* shownIncomplete(layout)).toEqual(yield* printedNone)
-      yield* succeeded(layout, review)
+      yield* succeeded(layout, review, withHome(layout))
       expect(yield* shownIncomplete(layout)).toEqual(yield* printedNone)
     }),
   )

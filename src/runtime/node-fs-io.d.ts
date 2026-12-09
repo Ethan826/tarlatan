@@ -117,6 +117,15 @@ declare module "node:fs" {
 
 declare module "node:fs" {
   /**
+   * Removes the empty directory `path` (rmdir(2)); throws when it is not
+   * there, not a directory or not empty (ENOTEMPTY). A launch's temporary
+   * directory is rolled back with it (dogfood-33, review F7).
+   */
+  export function rmdirSync(path: string): void
+}
+
+declare module "node:fs" {
+  /**
    * Writes `length` bytes of `buffer` from `offset` to the descriptor and
    * returns how many were written, which may be fewer. Throws on failure.
    */

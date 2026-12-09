@@ -20,6 +20,7 @@ import { openLogReader } from "../../src/runtime/state-read.ts"
 import { busyMillis } from "../runtime/state-read-files-fixtures.ts"
 import { printedAttempt } from "./launch-output-fixtures.ts"
 import { endToEndMillis } from "./production-harness-clients.ts"
+import { withHome } from "./production-harness-home.ts"
 import { type Layout, withLayout } from "./production-harness-layout.ts"
 import { cli, openedSession } from "./production-harness-run.ts"
 
@@ -75,7 +76,7 @@ const eachPrintsItsOwn = () =>
         yield* cli(layout, ["implement", "--waive"]),
       )
       const review = yield* printedAttempt(
-        yield* cli(layout, ["review", "--waive", "--attest"]),
+        yield* cli(layout, ["review", "--waive", "--attest"], withHome(layout)),
       )
       expect(implement.cost).toEqual(claudeKnown)
       expect(review.cost).toEqual(codexKnown)

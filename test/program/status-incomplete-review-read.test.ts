@@ -100,6 +100,7 @@ describe("status judges a stopped review's handoff from one read", () => {
           opId: report.opId,
           reason: "the module cache was read-only",
           recovery: sessionReviewRecovery(target),
+          findingsFile: Option.none(),
         }),
       )
       expect(asked).toEqual([])

@@ -77,13 +77,16 @@ interface LaunchBefore<E> {
 /** What a plan says about the client's run and its output. */
 interface LaunchClientRun {
   /**
-   * The client's argv from the brief, the attempt's files and the open
-   * session, whose worktree a Codex editor names (a fixed profile).
+   * The client's argv from the brief, the attempt's files, the open
+   * session, whose worktree a Codex editor names (a fixed profile), and
+   * the post-admission step's `permissions`, which a Codex review's argv
+   * takes (dogfood-33 ruling 1).
    */
   readonly argv: (
     brief: string,
     files: AttemptFiles,
     session: OpenSession,
+    permissions: ReadonlyArray<string>,
   ) => readonly [string, ...Array<string>]
   /**
    * The client's whole environment from tarlatan's own: `clientEnvironment`

@@ -16,7 +16,7 @@ import type { Grant } from "./attempt-admission.ts"
 import { attemptFiles } from "./attempt-files.ts"
 import type { LaunchState } from "./attempt-run.ts"
 import { strictText, utf8Bytes } from "./client-output.ts"
-import type { LaunchPlan, Prepared } from "./launch-plan.ts"
+import type { AdmittedLaunch, LaunchPlan, Prepared } from "./launch-plan.ts"
 import type { SessionContext } from "./session-context.ts"
 import { LostRace } from "./session-errors.ts"
 import { expiriesBeside } from "./waiver-expiry.ts"
@@ -31,8 +31,11 @@ export interface IntentInput<E> {
   readonly snapshot: SnapshotCheck
   readonly prepared: Prepared<E>
   readonly grant: Grant
-  /** What the post-admission step adds to the client's environment. */
-  readonly launchEnvironment: Readonly<Record<string, string>>
+  /**
+   * What the post-admission step gives the launch: environment variables
+   * and a Codex review's profile arguments (dogfood-33).
+   */
+  readonly admitted: AdmittedLaunch
 }
 
 /**
@@ -75,7 +78,7 @@ export const recordIntent = <E>(
       brief: published.text,
       ...published.start,
       position,
-      launchEnvironment: input.launchEnvironment,
+      admitted: input.admitted,
     } satisfies LaunchState
   })
 

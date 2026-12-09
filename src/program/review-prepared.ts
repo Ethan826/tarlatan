@@ -4,6 +4,7 @@
 // intent are review-intent.ts's.
 import { deletedPathsOf } from "../features/protected-paths.ts"
 import { Effect, Option } from "effect"
+import type { Client } from "../domain/clients.ts"
 import type { ProjectEvent } from "../domain/project-event.ts"
 import type { OpId, Revision } from "../domain/ids.ts"
 import { ReviewScopes } from "../domain/review-scope.ts"
@@ -63,6 +64,7 @@ export const prepared = (
     const logged = yield* loggedChangesShown(session, input.events)
     const brief = yield* briefOf(context, session, tree, edit.intent.opId, {
       since,
+      client: launch.choice.chosen.client,
       searchWithRg: launch.searchWithRg,
       deletedPaths: deletedPathsOf(input.events, edit.intent.opId),
       logged: withHeld(input, logged, edit.intent.opId, tree),
@@ -117,6 +119,8 @@ const preparedOf = (
  */
 interface BriefOptions {
   readonly since: Option.Option<SinceLast>
+  /** The reviewing client, whose denial section the brief takes. */
+  readonly client: Client
   readonly searchWithRg: boolean
   readonly deletedPaths: ReadonlyArray<string>
   readonly logged: ReviewChanges
@@ -177,7 +181,7 @@ const briefOf = (
       checks: options.checks,
     }
     return yield* briefWithin(options.logged, (loggedChanges) =>
-      reviewBrief({ ...recorded, loggedChanges }),
+      reviewBrief({ ...recorded, loggedChanges, client: options.client }),
     )
   })
 

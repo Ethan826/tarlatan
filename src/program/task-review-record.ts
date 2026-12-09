@@ -96,7 +96,7 @@ export const recordedTaskReview = (
     const cost = yield* taskReviewCost(context, files)
     yield* context.capabilities.log.append(input.position, [recorded, cost])
     yield* modelRefusedNotice(context.settings, classified.client, ran.exit)
-    yield* taskReviewNotice(input, ran, classified.client, published)
+    yield* taskReviewNotice(context, input, classified.outcome, published)
     return recorded
   })
 

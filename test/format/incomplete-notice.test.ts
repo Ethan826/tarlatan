@@ -10,6 +10,7 @@
 // New behavior, no base stub: the module is new, so each case fails at
 // its import there.
 import { describe, expect, it } from "@effect/vitest"
+import { Option } from "effect"
 import { OpId } from "../../src/domain/ids.ts"
 import {
   BackUpToAttempt,
@@ -69,12 +70,18 @@ describe("the notice lines", () => {
   it("name the review, the shown reason and the recovery on one line", () => {
     const target = new BackUpToAttempt({ opId: implementOp })
     const reason = "r".repeat(310)
-    expect(sessionReviewIncompleteLine(reviewOp, reason, target)).toBe(
+    expect(
+      sessionReviewIncompleteLine(reviewOp, reason, target, Option.none()),
+    ).toBe(
       `The reviewer marked review op-review incomplete: ${"r".repeat(300)}. ` +
+        "The review left no findings. " +
         `To complete the review: ${sessionReviewRecovery(target)}`,
     )
-    expect(taskReviewIncompleteLine(reviewOp, "denied", "t.md")).toBe(
+    expect(
+      taskReviewIncompleteLine(reviewOp, "denied", "t.md", Option.none()),
+    ).toBe(
       "The reviewer marked task review op-review incomplete: denied. " +
+        "The review left no findings. " +
         `To complete the review: ${taskReviewRecovery("t.md")}`,
     )
   })

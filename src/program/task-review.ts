@@ -32,7 +32,9 @@
 // 3. A Codex home that is there must pass `review`'s judgment and the
 //    reviewer's login must be in it, both judged without creating
 //    anything (correction 2, F2; correction 4, F4); then the home is
-//    prepared.
+//    prepared, then the scratch directory, and the review's profile is
+//    checked against a stand-in in it for the worktree's full recorded
+//    identity (review-scratch.ts; dogfood-33 ruling 1).
 // 4. The brief is built from the task's bytes, holding the task's text
 //    exactly as decoded (dogfood-18a ruling 4) and the task path's
 //    rulings in force from the log (dogfood-18 owner ruling 3), and refused
@@ -41,13 +43,18 @@
 //    the copies (`task-review.<opId>.task.md`, `.include-<n>`) and the
 //    brief (`.brief.md`) are published, flat in the state directory, at
 //    mode 0600, as is every later file of the review (correction 3, F4).
-// 5. One UTC process listing for the launcher record, then
+// 5. The temporary directory `task-review.<opId>.<unique>`, named from
+//    the intended op id, its profile checked on it by identity; a failed
+//    creation appends nothing, and its release is a finalizer
+//    (launch-scratch.ts; dogfood-33 ruling 2). Then one UTC process
+//    listing for the launcher record, then
 //    `TaskReviewIntended`, with the copies' digests, and right after it in
 //    the same append `LauncherRecorded` (dogfood-21 owner ruling 4); once
 //    it is appended the review is announced (`announce`, dogfood-19 owner
 //    ruling 3).
 // 6. Codex starts in the worktree with `codexReviewArgv`, the configured
-//    model, and `reviewerEnvironment`; `TaskReviewLaunched`; once it exits,
+//    model and the review's profile, and `reviewerEnvironment` with the
+//    temporary directory's variables; `TaskReviewLaunched`; once it exits,
 //    the raw
 //    output, the final message Codex wrote to
 //    `.last-message.txt.streaming`, the handoff and, when findings decoded
@@ -62,29 +69,27 @@
 // intended review with no record is shown as incomplete by `task status`.
 // A failure to start Codex names the brief's copy in place of the brief,
 // which holds the task's text (owner ruling R4, F2).
-import { Effect, Option } from "effect"
-import { TaskReview } from "../domain/session-commands.ts"
-import { maxBriefBytes } from "../domain/task-review.ts"
+import { Effect } from "effect"
 import { requireTrustedReviewPin } from "../features/codex-home.ts"
-import { foldSession } from "../features/session.ts"
 import { type InspectPath, inspectPath } from "../runtime/file-presence.ts"
 import { startGit, startGitBytes } from "../runtime/git.ts"
-import { entryPresent } from "../runtime/launch-entry-identity.ts"
-import { ownerChecks, readLog, requireAllowed } from "./command-start.ts"
+import { readLog } from "./command-start.ts"
 import { productionWithoutLedger } from "./production.ts"
 import { readConfiguration } from "./production-target.ts"
 import { gitHomePath } from "./git-home.ts"
 import { readWorktreeEntry } from "./worktree-entries.ts"
 import { readUncommittedWith } from "./worktree-uncommitted.ts"
-import { reviewer } from "./task-review-context.ts"
 import type {
   TaskReviewContext,
   TaskReviewOptions,
 } from "./task-review-context.ts"
-import { regularFile, taskFileOf } from "./task-review-paths.ts"
+import { inspectedPaths, rulesOnEmptyLog } from "./task-review-before.ts"
 import { allowedOn, requireLogin } from "./task-review-checks.ts"
-import { launched } from "./task-review-launch.ts"
-import { launcherRecord } from "./launcher-record.ts"
+import {
+  intendedAndLaunched,
+  taskReviewScratchPrefix,
+} from "./task-review-launch.ts"
+import { preparedReviewScratch } from "./review-scratch.ts"
 import { inspectedInputs } from "./task-review-paths.ts"
 import { publishedReview } from "./task-review-stage.ts"
 
@@ -96,9 +101,6 @@ import { publishedReview } from "./task-review-stage.ts"
 export interface ProductionTaskReviewOptions extends TaskReviewOptions {
   readonly follow: boolean
 }
-
-/** The project log's name in the state directory, as production opens it. */
-const logFileName = "log.sqlite"
 
 /**
  * Runs `task review` (see the module comment) and returns its
@@ -124,18 +126,16 @@ export const taskReview = (
       const allowed = yield* allowedOn(context, read)
       yield* requireLogin(settings.stateDir)
       yield* capabilities.prepareCodexHome
+      const scratch = yield* preparedReviewScratch(
+        context,
+        allowed.identity,
+        taskReviewScratchPrefix,
+      )
       const ready = yield* publishedReview(context, read, inputs, allowed)
-      const launcher = yield* launcherRecord(capabilities, ready.intended.opId)
-      const position = yield* capabilities.log.append(read.position, [
-        ready.intended,
-        launcher,
-      ])
-      yield* capabilities.announce(ready.intended.opId)
-      return yield* launched(context, {
-        intended: ready.intended,
-        files: ready.files,
-        position,
-        brief: ready.brief,
+      return yield* intendedAndLaunched(context, {
+        ready,
+        scratch,
+        position: read.position,
         worktree: allowed.worktree,
       })
     }),
@@ -218,33 +218,3 @@ const productionUncommitted = readUncommittedWith(
   startGitBytes,
   readWorktreeEntry,
 )
-
-/**
- * Step 1 before the context is built: the task's path with the cap and each
- * include's path inspected, so a refusal creates no state (correction 1,
- * finding F1).
- */
-const inspectedPaths = (inspect: InspectPath, options: TaskReviewOptions) =>
-  Effect.gen(function* () {
-    yield* taskFileOf(inspect, options.taskFile, Option.some(maxBriefBytes))
-    yield* Effect.forEach(
-      options.includes,
-      (path) => regularFile(inspect(path)),
-      { discard: true },
-    )
-  })
-
-/**
- * With nothing at the project log's path, the `TaskReview` rules on an empty
- * log, which refuse for the worktree no log records (`CommandRefused`).
- */
-const rulesOnEmptyLog = (stateDir: string) =>
-  Effect.gen(function* () {
-    if (yield* entryPresent(`${stateDir}/${logFileName}`)) return
-    const { state } = foldSession([])
-    yield* requireAllowed(new TaskReview(), state, {
-      ...ownerChecks(false, []),
-      provider: reviewer,
-      pinMatches: true,
-    })
-  })

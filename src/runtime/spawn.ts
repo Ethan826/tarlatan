@@ -8,7 +8,10 @@
 // spawn, through the injected process listing (plan "Process evidence").
 // Nothing here sends a signal: the declared child type has no `kill`, and
 // interrupting a consumer leaves the client running (plan "Global
-// constraints").
+// constraints"). A spawn that throws instead of starting (Bun refuses a
+// NUL in argv so) started nothing: it fails with `ClientStartFailed`, the
+// raw file closed, as a start that emits `error` does (dogfood-33 ruling
+// 2; gate mxgn2izy-fbgl2w, F1).
 import {
   type Cause,
   Deferred,
@@ -44,17 +47,32 @@ import { stdoutLines } from "./stdout-lines.ts"
 const clientStdio = ["ignore", "pipe", "pipe"] as const
 
 /**
- * The client starter over injected raw-file calls, process listing and
- * start-time reading. Production uses {@link startClientWith}; a test
- * injects raw-file calls that fail.
+ * Starts a child as `node:child_process`'s `spawn` does: it returns the
+ * child, or throws when it refuses the call outright.
  */
-export const startClientOver =
-  (files: RawFileCalls) =>
+export type SpawnChild = (
+  file: string,
+  args: ReadonlyArray<string>,
+  options: {
+    readonly cwd: string
+    readonly env: Readonly<Record<string, string>>
+    readonly detached: true
+    readonly stdio: readonly ["ignore", "pipe", "pipe"]
+  },
+) => ChildProcess
+
+/**
+ * The client starter over injected raw-file calls, child spawning, process
+ * listing and start-time reading. Production uses {@link startClientWith};
+ * a test injects raw-file calls that fail or a spawn that throws.
+ */
+export const startClientSpawning =
+  (files: RawFileCalls, spawnChild: SpawnChild) =>
   (readProcesses: ReadProcesses, readStartTime: ReadStartTime): StartClient =>
   (launch) =>
     Effect.gen(function* () {
       const sinks = yield* sinksFor(files, launch)
-      const pid = yield* started(launch, sinks)
+      const pid = yield* started(launch, sinks, spawnChild)
       const listing = yield* Effect.option(readProcesses(new LocalZone()))
       return {
         pid,
@@ -66,6 +84,25 @@ export const startClientOver =
         exit: Deferred.await(sinks.exit),
       }
     })
+
+/**
+ * `node:child_process`'s `spawn` as a {@link SpawnChild}: the process gate
+ * lets the name be used only as a callee, so it is called here.
+ */
+const spawnClient: SpawnChild = (file, args, options) =>
+  spawn(file, args, {
+    cwd: options.cwd,
+    env: options.env,
+    detached: true,
+    stdio: clientStdio,
+  })
+
+/**
+ * {@link startClientSpawning} with `node:child_process`'s `spawn`; a test
+ * injects raw-file calls that fail.
+ */
+export const startClientOver = (files: RawFileCalls) =>
+  startClientSpawning(files, spawnClient)
 
 /**
  * The client starter Program receives with `readProcesses` and Format's
@@ -91,39 +128,90 @@ const sinksFor = (files: RawFileCalls, launch: ClientLaunch) =>
     } satisfies OutputSinks
   })
 
+/** Resumes a start with its pid or its failure. */
+type ResumeStart = (started: Effect.Effect<number, ClientStartFailed>) => void
+
 /**
  * Spawns the client with its handlers attached before any output can
  * arrive, and resumes with its pid once it has started or with the
  * failure when it could not. After a failed start the child still emits
- * `close`, which closes the raw file.
+ * `close`, which closes the raw file; a spawn that throws leaves no child,
+ * so the raw file is closed here.
  */
-const started = (launch: ClientLaunch, sinks: OutputSinks) =>
+const started = (
+  launch: ClientLaunch,
+  sinks: OutputSinks,
+  spawnChild: SpawnChild,
+) =>
   Effect.callback<number, ClientStartFailed>((resume) => {
     const [file, ...args] = launch.argv
-    const child = spawn(file, args, {
-      cwd: launch.cwd,
-      env: launch.env,
-      detached: true,
-      stdio: clientStdio,
-    })
-    attachOutput(child, sinks)
-    child.on("spawn", () => {
-      resume(pidOf(launch, child))
-    })
-    child.on("error", (error) => {
-      resume(
-        Effect.fail(
-          new ClientStartFailed({ argv: launch.argv, reason: error.message }),
-        ),
-      )
+    const spawned = Result.try(() =>
+      spawnChild(file, args, {
+        cwd: launch.cwd,
+        env: launch.env,
+        detached: true,
+        stdio: clientStdio,
+      }),
+    )
+    Result.match(spawned, {
+      onSuccess: (child) => {
+        watchStart(child, sinks, launch, resume)
+      },
+      onFailure: (cause) => {
+        resume(refusedSpawn(launch, sinks, cause))
+      },
     })
   })
 
+/** Attaches the output, then resumes once the child starts or fails to. */
+const watchStart = (
+  child: ChildProcess,
+  sinks: OutputSinks,
+  launch: ClientLaunch,
+  resume: ResumeStart,
+) => {
+  attachOutput(child, sinks, launch)
+  child.on("spawn", () => {
+    resume(pidOf(launch, child))
+  })
+  child.on("error", (error) => {
+    resume(
+      Effect.fail(
+        new ClientStartFailed({ argv: launch.argv, reason: error.message }),
+      ),
+    )
+  })
+}
+
 /**
- * Appends both streams to the raw file, queues stdout, and settles the exit on
- * `close`.
+ * A spawn that threw: nothing started, so the raw file is closed, a close
+ * failure unreported, and the start fails with the thrown reason.
  */
-const attachOutput = (child: ChildProcess, sinks: OutputSinks) => {
+const refusedSpawn = (
+  launch: ClientLaunch,
+  sinks: OutputSinks,
+  cause: unknown,
+) =>
+  Effect.andThen(
+    Effect.sync(() =>
+      Result.try(() => {
+        sinks.files.close(sinks.raw)
+      }),
+    ),
+    Effect.fail(
+      new ClientStartFailed({ argv: launch.argv, reason: reasonOf(cause) }),
+    ),
+  )
+
+/**
+ * Appends both streams to the raw file, queues stdout, and on `close`
+ * first reports it to `launch.onClose`, then settles the exit.
+ */
+const attachOutput = (
+  child: ChildProcess,
+  sinks: OutputSinks,
+  launch: ClientLaunch,
+) => {
   child.stdout.on("data", (chunk) => {
     appendRaw(sinks, chunk)
     Queue.offerUnsafe(sinks.stdout, chunk)
@@ -132,6 +220,7 @@ const attachOutput = (child: ChildProcess, sinks: OutputSinks) => {
     appendRaw(sinks, chunk)
   })
   child.on("close", (code, signal) => {
+    launch.onClose?.()
     Queue.endUnsafe(sinks.stdout)
     recordRawFailure(
       sinks,

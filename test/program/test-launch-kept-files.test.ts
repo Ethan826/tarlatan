@@ -13,6 +13,7 @@ import {
   keptLaunchPath,
 } from "../../src/program/test-launch.ts"
 import { admittedTestLaunch } from "../../src/program/test-launch-admitted.ts"
+import { clientWatch } from "../../src/program/client-watch.ts"
 import type { ClientLaunch } from "../../src/runtime/client-launch.ts"
 import { sessionIdOf } from "./handoff-steps.ts"
 import { eventsOf, withHarness } from "./session-harness.ts"
@@ -52,7 +53,10 @@ const leftOnInterruption = (harness: Harness) =>
       ),
     )
     expect(existsSync(kept.tmpDir)).toBe(true)
-    expect(harness.warned).toEqual([])
+    expect(harness.warned).toEqual([
+      `tarlatan: left ${kept.tmpDir} in place: ` +
+        "the client may still be running",
+    ])
   })
 
 const freshPerLaunch = (harness: Harness) =>
@@ -63,8 +67,11 @@ const freshPerLaunch = (harness: Harness) =>
       openSessionOf(foldSession(yield* eventsOf(harness)).state),
     )
     const checked = yield* checkedTestLaunch(context, session)
-    yield* admittedTestLaunch(context, session, checked, OpId.make("op-a"))
-    yield* admittedTestLaunch(context, session, checked, OpId.make("op-b"))
+    const watch = yield* clientWatch
+    const opA = OpId.make("op-a")
+    const opB = OpId.make("op-b")
+    yield* admittedTestLaunch(context, session, checked, opA, watch)
+    yield* admittedTestLaunch(context, session, checked, opB, watch)
     const { sessionId } = session.opened
     const first = yield* launchAt(
       keptLaunchPath(checked.stateDir, sessionId, "op-a"),
@@ -85,8 +92,8 @@ const freshPerLaunch = (harness: Harness) =>
 
 describe("implement with test commands (owner's check)", () => {
   it.effect(
-    "leaves the temporary directory, and warns nothing, when the attempt " +
-      "is interrupted",
+    "leaves the temporary directory, and names it in one warning, when " +
+      "the attempt is interrupted (dogfood-33 ruling 2)",
     () => withHarness({}, leftOnInterruption),
   )
 })

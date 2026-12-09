@@ -238,6 +238,8 @@ export interface SessionSettings extends OpenSettings, CodexPinSettings {
   readonly testRoots: TestRoots
   /** The `checks` block, none when not configured (dogfood-27 rulings). */
   readonly checks: Option.Option<ChecksSetting>
+  /** Names a Codex review points at `<tmp>/cache/<NAME>` (dogfood-33). */
+  readonly reviewerCacheVariables: ReadonlyArray<string>
 }
 
 /** A session command's capabilities and settings. */

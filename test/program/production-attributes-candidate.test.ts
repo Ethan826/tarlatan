@@ -20,6 +20,7 @@ import {
   succeeded,
 } from "./production-harness-run.ts"
 import { endToEndMillis } from "./production-harness-clients.ts"
+import { withHome } from "./production-harness-home.ts"
 import { type Layout, withLayout } from "./production-harness-layout.ts"
 import { recorded } from "./production-harness-ledger.ts"
 import {
@@ -106,7 +107,11 @@ const waxwingCandidatePasses = () =>
       })
       writeFileSync(`${layout.supervisor}/.gitattributes`, `${waxwingLine}\n`)
       yield* succeeded(layout, ["change", "--by", "owner", "--note", "Line."])
-      const run = yield* cli(layout, ["review", "--waive", "--attest"])
+      const run = yield* cli(
+        layout,
+        ["review", "--waive", "--attest"],
+        withHome(layout),
+      )
       expect(run.status).toBe(0)
       expect(recorded(layout, "codex-launches")).toBe("ran\n")
     }),

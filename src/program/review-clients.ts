@@ -9,8 +9,13 @@
 // the stream's last result as the handoff, and no rollout; its version is
 // checked only against the configured pin (`PinMismatch`), with no
 // verified-version refusal.
-import { Effect, Match, Option } from "effect"
+import { Effect, Match, Option, type Scope } from "effect"
 import { type Client, Clients } from "../domain/clients.ts"
+import type { OpId } from "../domain/ids.ts"
+import type {
+  TestLaunchFilesFailed,
+  TestLaunchPathRefused,
+} from "../domain/test-commands.ts"
 import {
   claudeReviewArgv,
   type CodexPinUnverified,
@@ -38,8 +43,17 @@ import {
 } from "./claude-profile.ts"
 import { claudeDecoded, claudeHandoff, codexDecoded } from "./client-output.ts"
 import { codexHomePaths } from "./codex-home.ts"
-import type { ExitInput } from "./launch-plan.ts"
+import type { ClientWatch } from "./client-watch.ts"
+import {
+  type AdmittedLaunch,
+  type ExitInput,
+  nothingAdmitted,
+} from "./launch-plan.ts"
 import { rolloutEvents } from "./review-rollout.ts"
+import {
+  admittedReviewScratch,
+  preparedReviewScratch,
+} from "./review-scratch.ts"
 import type { SessionContext } from "./session-context.ts"
 
 /** Why a reviewer's own checks and preparation stop a review. */
@@ -49,6 +63,18 @@ export type ReviewerFailure =
   | CodexLoginMissing
   | ProfilePathUnsafe
   | StateFileFailed
+  | TestLaunchPathRefused
+  | TestLaunchFilesFailed
+
+/**
+ * A reviewer's post-admission step for the op `opId`: Codex's temporary
+ * directory, its release read by `watch` (dogfood-33 ruling 2); nothing
+ * for Claude.
+ */
+export type ReviewerAdmitted = (
+  opId: OpId,
+  watch: ClientWatch,
+) => Effect.Effect<AdmittedLaunch, ReviewerFailure, Scope.Scope>
 
 /** The pieces of a review launch that differ by client. */
 export interface Reviewer extends ReviewerLaunch, ReviewerOutput {}
@@ -57,14 +83,22 @@ export interface Reviewer extends ReviewerLaunch, ReviewerOutput {}
 interface ReviewerLaunch {
   /** The pin check run before the rules; stages nothing. */
   readonly verified: Effect.Effect<void, ReviewerFailure>
-  /** The client's preparation once the rules allow the review. */
+  /**
+   * The client's preparation once the rules allow the review, before
+   * admission; returns its post-admission step.
+   */
   readonly prepare: (
     session: OpenSession,
-  ) => Effect.Effect<void, ReviewerFailure>
-  /** The client's argv from the brief and the attempt's files. */
+  ) => Effect.Effect<ReviewerAdmitted, ReviewerFailure>
+  /**
+   * The client's argv from the brief, the attempt's files and the
+   * post-admission step's permission arguments (Codex's alone).
+   */
   readonly argv: (
     brief: string,
     files: AttemptFiles,
+    session: OpenSession,
+    permissions: ReadonlyArray<string>,
   ) => readonly [string, ...Array<string>]
   /** The client's whole environment from tarlatan's own. */
   readonly environment: (
@@ -108,12 +142,17 @@ export const reviewerFor = (context: SessionContext, client: Client) =>
  */
 const codexReviewer = (context: SessionContext): Reviewer => ({
   verified: Effect.fromResult(requireTrustedReviewPin(context.settings)),
-  prepare: () => context.capabilities.prepareCodexHome,
-  argv: (brief, files) =>
+  prepare: (session) =>
+    Effect.andThen(
+      context.capabilities.prepareCodexHome,
+      codexScratchPrepared(context, session),
+    ),
+  argv: (brief, files, _session, permissions) =>
     codexReviewArgv({
       brief,
       lastMessageFile: files.lastMessage,
       model: context.settings.models[Clients.Codex],
+      permissions,
     }),
   environment: (parent) =>
     reviewerEnvironment(parent, codexHomePaths(context.settings.stateDir)),
@@ -132,10 +171,13 @@ const codexReviewer = (context: SessionContext): Reviewer => ({
 const claudeReviewer = (context: SessionContext): Reviewer => ({
   verified: Effect.void,
   prepare: (session) =>
-    publishClaudeReviewProfile(
-      context.capabilities.stateFiles,
-      context.settings.stateDir,
-      session.opened.worktree,
+    Effect.as(
+      publishClaudeReviewProfile(
+        context.capabilities.stateFiles,
+        context.settings.stateDir,
+        session.opened.worktree,
+      ),
+      nothingAdmitted,
     ),
   argv: (brief) =>
     claudeReviewArgv({
@@ -148,6 +190,25 @@ const claudeReviewer = (context: SessionContext): Reviewer => ({
   afterExit: () => Effect.succeed([]),
   searchWithRg: true,
 })
+
+/**
+ * Codex's scratch directory prepared and its profile checked against the
+ * stand-in `<scratch>/<sessionId>.profile-check` for the session's
+ * recorded identity, before admission; the post-admission step makes
+ * `<scratch>/<sessionId>.<opId>.<unique>` (review-scratch.ts).
+ */
+const codexScratchPrepared = (
+  context: SessionContext,
+  session: OpenSession,
+) => {
+  const { sessionId, worktree } = session.opened
+  return Effect.map(
+    preparedReviewScratch(context, worktree, `${sessionId}.`),
+    (scratch): ReviewerAdmitted =>
+      (opId, watch) =>
+        admittedReviewScratch(context, scratch, watch, `${sessionId}.${opId}.`),
+  )
+}
 
 /**
  * Codex's final message, from the file it was told to write; empty only

@@ -16,6 +16,7 @@ import {
   editingArgvV031,
   reviewArgvV031,
   withModel,
+  withReviewProfile,
 } from "../fixtures/clients/codex-argv-v031.ts"
 
 const brief = "Review the change."
@@ -23,15 +24,26 @@ const brief = "Review the change."
 /** The model the work machine's login offers. */
 const offered = "gpt-6-sol"
 
-/** v0.3.1's review argv for `brief`, written out. */
-const reviewV031 = reviewArgvV031("/state/op-1.last.txt", brief)
+/** A rendered review profile, as Program passes it in (dogfood-33). */
+const permissions = ["-c", 'default_permissions="tl-review"']
+
+/** v0.3.1's review argv for `brief`, written out, with the profile delta. */
+const reviewV031 = withReviewProfile(
+  reviewArgvV031("/state/op-1.last.txt", brief),
+  permissions,
+)
 
 /** v0.3.1's editing argv for `brief`, written out. */
 const editingV031 = editingArgvV031("/state/op-1.last.txt", "/work/tree", brief)
 
 /** The review argv with `model`. */
 const reviewWith = (model: string) =>
-  codexReviewArgv({ brief, lastMessageFile: "/state/op-1.last.txt", model })
+  codexReviewArgv({
+    brief,
+    lastMessageFile: "/state/op-1.last.txt",
+    model,
+    permissions,
+  })
 
 /** The editing argv with `model`. */
 const editingWith = (model: string) =>

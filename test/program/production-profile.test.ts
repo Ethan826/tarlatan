@@ -22,6 +22,7 @@ import {
 } from "./production-harness-layout.ts"
 import { recorded } from "./production-harness-ledger.ts"
 import { endToEndMillis } from "./production-harness-clients.ts"
+import { withHome } from "./production-harness-home.ts"
 import {
   gitDirectoriesOf,
   expectedProfile,
@@ -71,9 +72,11 @@ const correctionUsesProfile = () =>
   withLayout((layout) =>
     Effect.gen(function* () {
       yield* implementedOver(layout, "{}")
-      yield* succeeded(layout, ["review", "--waive", "--attest"], {
-        env: { FAKE_MESSAGE: oneFinding },
-      })
+      yield* succeeded(
+        layout,
+        ["review", "--waive", "--attest"],
+        withHome(layout, { env: { FAKE_MESSAGE: oneFinding } }),
+      )
       writeFileSync(`${layout.root}/findings.md`, "Fix it.\n")
       writeFileSync(publishedPath(layout), '{"sandbox": {"enabled": false}}')
       yield* succeeded(layout, [

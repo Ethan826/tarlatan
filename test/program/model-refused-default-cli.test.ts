@@ -13,6 +13,7 @@ import { Unclassified } from "../../src/domain/outcomes.ts"
 import { printedAttempt, printedTaskReview } from "./launch-output-fixtures.ts"
 import { refusingCodex } from "./model-refused-cli-fixtures.ts"
 import { endToEndMillis, script } from "./production-harness-clients.ts"
+import { withHome } from "./production-harness-home.ts"
 import { type CliRun, withLayout } from "./production-harness-layout.ts"
 import { cli, openedSession, succeeded } from "./production-harness-run.ts"
 
@@ -28,7 +29,11 @@ const sessionReviewUnchanged = () =>
       yield* openedSession(layout)
       yield* succeeded(layout, ["implement", "--waive"])
       script(`${layout.bin}/codex`, refusingCodex)
-      const run = yield* cli(layout, ["review", "--waive", "--attest"])
+      const run = yield* cli(
+        layout,
+        ["review", "--waive", "--attest"],
+        withHome(layout),
+      )
       const recorded = yield* printedAttempt(run)
       expect(recorded.outcome).toEqual(new Unclassified())
       awaitedSame(yield* cli(layout, ["await", recorded.opId]), run)
@@ -40,7 +45,11 @@ const taskReviewUnchanged = () =>
     Effect.gen(function* () {
       yield* openedSession(layout)
       script(`${layout.bin}/codex`, refusingCodex)
-      const run = yield* cli(layout, ["task", "review", layout.taskFile])
+      const run = yield* cli(
+        layout,
+        ["task", "review", layout.taskFile],
+        withHome(layout),
+      )
       const recorded = yield* printedTaskReview(run)
       expect(recorded.outcome).toEqual(new Unclassified())
       awaitedSame(yield* cli(layout, ["await", recorded.opId]), run)

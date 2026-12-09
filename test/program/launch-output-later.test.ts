@@ -14,6 +14,7 @@ import { ReportRecorded } from "../../src/domain/session-events.ts"
 import type { AttemptRecorded } from "../../src/program/attempt.ts"
 import { plantedCodexLogin } from "./codex-home-fixtures.ts"
 import { endToEndMillis } from "./production-harness-clients.ts"
+import { fixtureHome, withHome } from "./production-harness-home.ts"
 import { loggedEvents, recorded } from "./production-harness-ledger.ts"
 import {
   type CliRun,
@@ -46,7 +47,11 @@ const oneFinding =
 const whileRunning = (layout: Layout, words: ReadonlyArray<string>) =>
   Effect.gen(function* () {
     const marker = `${layout.root}/seen`
-    const env = { ...wrappedClients(layout), FAKE_WAIT_FOR: marker }
+    const env = {
+      ...wrappedClients(layout),
+      FAKE_WAIT_FOR: marker,
+      HOME: fixtureHome(layout),
+    }
     const run = yield* watchedCli(layout, words, {
       env,
       line: "first line",
@@ -62,9 +67,11 @@ const reviewedOnce = (layout: Layout) =>
   Effect.gen(function* () {
     yield* openedSession(layout)
     yield* succeeded(layout, ["implement", "--waive"])
-    yield* succeeded(layout, ["review", "--waive", "--attest"], {
-      env: { FAKE_MESSAGE: oneFinding },
-    })
+    yield* succeeded(
+      layout,
+      ["review", "--waive", "--attest"],
+      withHome(layout, { env: { FAKE_MESSAGE: oneFinding } }),
+    )
     const findings = `${layout.root}/findings.md`
     writeFileSync(findings, "Fix it.\n")
     return findings

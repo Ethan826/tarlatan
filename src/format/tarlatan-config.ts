@@ -16,14 +16,15 @@
 // default policy. It may name `checks` (dogfood-26,
 // tarlatan-config-checks.ts), the commands `tl check` runs, not bound
 // either; absent, `tl check` is refused. It may name `acceptedPins`
-// (dogfood-29, accepted-pins.ts) and `models` (dogfood-31,
-// config-models.ts), not bound either. Decoding is
+// (dogfood-29, accepted-pins.ts), `models` (dogfood-31,
+// config-models.ts) and `reviewerCacheVariables` (dogfood-33,
+// reviewer-cache-variables.ts), not bound either. The decoded shape is
+// tarlatan-config-shape.ts. Decoding is
 // strict: an unknown key, a relative path, a missing pin, a refused check
 // command or a malformed value refuses the whole file, because a key the
 // decoder ignored could be a setting the owner believes is in force.
 import { Option, Result, Schema, String } from "effect"
 import { ApprovedAttributeAllowance } from "../domain/attribute-allowance.ts"
-import type { ClientPins } from "../domain/client-pins.ts"
 import { ProjectId } from "../domain/ids.ts"
 import {
   defaultTaskReviewSetting,
@@ -33,100 +34,29 @@ import { withoutByteOrderMark } from "./byte-order-mark.ts"
 import type { ConfiguredTestCommand } from "../domain/test-commands.ts"
 import { configuredTestCommands, TestCommandsField } from "./test-commands.ts"
 import { CheckCommands } from "./check-commands-field.ts"
-import type { SourcedPolicy } from "../domain/policy-sources.ts"
 import { decodeClientsSetting } from "./clients-config.ts"
 import { decodeChecksSetting } from "./tarlatan-config-checks.ts"
-import type { ChecksSetting } from "../domain/check-endings.ts"
 import { AbsolutePath, ConfigUndecodable, Supervisor } from "./config-paths.ts"
 import { Pins, withPinsInUse } from "./config-pins.ts"
-import { type ConfigAcceptedPins, decodeAcceptedPins } from "./accepted-pins.ts"
-import { type ConfigModels, decodeModels } from "./config-models.ts"
+import { decodeAcceptedPins } from "./accepted-pins.ts"
+import { decodeModels } from "./config-models.ts"
+import { decodeReviewerCacheVariables } from "./reviewer-cache-variables.ts"
+import type { TarlatanConfig } from "./tarlatan-config-shape.ts"
 
 /** The configuration's error and ledger directory; see config-paths.ts. */
 export { ConfigUndecodable, ledgerDirOf } from "./config-paths.ts"
 
-/** Where the project keeps its state, its checkout, its worktree and ledger. */
-interface ConfigLocations {
-  readonly projectId: ProjectId
-  /** Holds the project's log and lock and every published state file. */
-  readonly stateDir: string
-  /**
-   * The owner's checkout, read only when the supervisor worktree is created.
-   */
-  readonly ownerCheckout: string
-  /** The supervisor worktree's path and the `<name>` of `tarlatan/<name>`. */
-  readonly supervisor: { readonly path: string; readonly name: string }
-  /**
-   * The directory of the owner's one ledger, shared by every project
-   * (design "Where the ledger lives"); none means the default,
-   * `<HOME>/.tarlatan` (see {@link ledgerDirOf}).
-   */
-  readonly ledgerDir: Option.Option<string>
-}
-
-/** What the configuration allows and pins about the clients. */
-interface ConfigClientRules extends ConfigAcceptedPins, ConfigModels {
-  /** No root line, or Waxwing's one line (decision M09, batch review B06). */
-  readonly attributeAllowance: ApprovedAttributeAllowance
-  /**
-   * Each client's pinned `--version` output, trimmed (decision P4); only a
-   * client some role uses must have one (client-pins.ts).
-   */
-  readonly pins: ClientPins
-}
-
-/** The commands and the task review setting the configuration names. */
-interface ConfigCommands {
-  /**
-   * The commands Claude's editing profile allows as exact `Bash(...)`
-   * rules, in the file's order; empty when the key is absent. Not part
-   * of the target binding (dogfood-3b).
-   */
-  readonly checkCommands: ReadonlyArray<string>
-  /**
-   * The test commands `tl-test` may run for `implement` and `correct`, in
-   * the file's order, every default filled in; empty when the key is
-   * absent (dogfood-11 ruling 1). Not part of the target binding: the
-   * kept launch file records what an agent could run (ruling 11).
-   */
-  readonly testCommands: ReadonlyArray<ConfiguredTestCommand>
-  /**
-   * The task reviewer's client, only Codex, and whether `session open`
-   * requires a usable review at the task's digest; Codex and not required
-   * when the key is absent (dogfood-18 owner ruling 5). Not part of the
-   * target binding (design ruling 2).
-   */
-  readonly taskReview: TaskReviewSetting
-  /**
-   * The client policy the `clients` key gives, resolved over the default,
-   * with each field's source (clients-config.ts; dogfood-24 owner rulings 3
-   * and 18): the default, every source `default`, when the key is absent.
-   * `session open` resolves its flags over it and records the result. Not
-   * part of the target binding.
-   */
-  readonly clients: SourcedPolicy
-}
-
-/** The checks the configuration names. */
-interface ConfigChecks {
-  /**
-   * The `checks` block `tl check` runs (tarlatan-config-checks.ts;
-   * dogfood-26 ruling 1): the setup, if any, and the commands; none when
-   * the key is absent. Not part of the target binding: each check records
-   * what it ran.
-   */
-  readonly checks: Option.Option<ChecksSetting>
-}
-
-/** The decoded configuration. */
-export interface TarlatanConfig
-  extends ConfigLocations, ConfigClientRules, ConfigCommands, ConfigChecks {}
+/** The decoded configuration; see tarlatan-config-shape.ts. */
+export type { TarlatanConfig } from "./tarlatan-config-shape.ts"
 
 /** The file's fields as its schema decodes them. */
 type ConfigFileFields = typeof ConfigFile.Type
 
+/** The keys decoded in modules of their own before dogfood-33. */
+type EarlierModuleKeys = "clients" | "checks" | "acceptedPins" | "models"
+
 /** The keys decoded in modules of their own. */
-type OwnModuleKeys = "clients" | "checks" | "acceptedPins" | "models"
+type OwnModuleKeys = EarlierModuleKeys | "reviewerCacheVariables"
 
 /** The file's fields besides those decoded in modules of their own. */
 type PlainFileFields = Omit<ConfigFileFields, OwnModuleKeys>
@@ -153,6 +83,7 @@ const ConfigFile = Schema.Struct({
   checks: Schema.optionalKey(Schema.Unknown),
   acceptedPins: Schema.optionalKey(Schema.Unknown),
   models: Schema.optionalKey(Schema.Unknown),
+  reviewerCacheVariables: Schema.optionalKey(Schema.Unknown),
 })
 
 /**
@@ -168,7 +99,9 @@ const ConfigFile = Schema.Struct({
  * fails with tarlatan-config-checks.ts's reason, which names its path
  * (dogfood-26 ruling 1). An absent `acceptedPins` is empty; a refused one
  * fails with accepted-pins.ts's reason (dogfood-29); an absent `models` is
- * the verified model, a refused one config-models.ts's. A pin missing for a
+ * the verified model, a refused one config-models.ts's. An absent
+ * `reviewerCacheVariables` is empty; a refused one fails with
+ * reviewer-cache-variables.ts's reason (dogfood-33). A pin missing for a
  * client the resolved policy or the task review uses is refused, `pins:
  * no pin for <client>, which <role> uses` (config-pins.ts). One leading
  * byte order mark is dropped first (focused re-review finding 2).
@@ -188,14 +121,15 @@ export const decodeTarlatanConfig = (
  * The file's `clients` key decoded into the resolved policy
  * (clients-config.ts; dogfood-24 owner ruling 18) and its `checks` key
  * into the check setting (tarlatan-config-checks.ts; dogfood-26 ruling 1),
- * the first reason refusing the whole file, then the rest of the
- * configuration.
+ * with the other keys decoded in modules of their own, the first reason
+ * refusing the whole file, then the rest of the configuration.
  */
 const withClients = ({
   clients,
   checks,
   acceptedPins,
   models,
+  reviewerCacheVariables: cacheNames,
   ...file
 }: ConfigFileFields): Result.Result<TarlatanConfig, ConfigUndecodable> =>
   Result.mapBoth(
@@ -204,6 +138,7 @@ const withClients = ({
       checks: decodeChecksSetting(checks),
       acceptedPins: decodeAcceptedPins(acceptedPins),
       models: decodeModels(models),
+      reviewerCacheVariables: decodeReviewerCacheVariables(cacheNames),
     }),
     {
       onFailure: (reason) => new ConfigUndecodable({ reason }),

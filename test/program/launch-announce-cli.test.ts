@@ -16,6 +16,7 @@ import { Array as Arr, Effect, Schema } from "effect"
 import { Intended, TaskReviewIntended } from "../../src/domain/events.ts"
 import { rawExec } from "../runtime/store-version-fixtures.ts"
 import { endToEndMillis } from "./production-harness-clients.ts"
+import { withHome } from "./production-harness-home.ts"
 import { withLayout } from "./production-harness-layout.ts"
 import { cli, openedSession } from "./production-harness-run.ts"
 import {
@@ -58,7 +59,7 @@ const taskReviewAppendFails = () =>
       const trigger = refusingTrigger("TaskReviewIntended")
       yield* rawExec(`${layout.state}/log.sqlite`, trigger)
       const words = ["task", "review", layout.taskFile]
-      failedAtAppend(yield* cli(layout, words))
+      failedAtAppend(yield* cli(layout, words, withHome(layout)))
       const ops = yield* loggedOps(layout, Schema.is(TaskReviewIntended))
       expect(ops).toEqual([])
     }),
@@ -71,7 +72,7 @@ const taskReviewStartFails = () =>
       wrapUnstartable(layout)
       const env = { FAKE_UNSTARTABLE: "1" }
       const words = ["task", "review", layout.taskFile]
-      const run = yield* cli(layout, words, { env })
+      const run = yield* cli(layout, words, withHome(layout, { env }))
       const ops = yield* loggedOps(layout, Schema.is(TaskReviewIntended))
       expect(Arr.length(ops)).toBe(1)
       failedAnnounced(run, ops[0] ?? "")

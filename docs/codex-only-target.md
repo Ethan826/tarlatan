@@ -220,6 +220,29 @@ offer the model, the outcome stays `Unclassified`, and the launch prints
 one line on stderr after its result naming the model and the fix. The
 cost a step records names the model it ran.
 
+## Go caches and other tool caches in a review (after v0.3.2)
+
+Before dogfood-33 the Codex reviewer could write nothing, so a review
+whose checks ran `go test` or `golangci-lint` stopped incomplete: those
+tools write a cache, and Go's default cache on macOS is
+`~/Library/Caches`, outside the temporary directory. Now each Codex review
+gets a fresh temporary directory, `$TMPDIR`, which is the one place it
+may write, under `<HOME>/.tarlatan/scratch` (so tarlatan needs `HOME`
+set). `XDG_CACHE_HOME` points into it, and so does each variable named in
+`reviewerCacheVariables`, each at `<tmp>/cache/<NAME>`:
+
+```json
+"reviewerCacheVariables": ["GOCACHE", "GOLANGCI_LINT_CACHE"]
+```
+
+Each name is 1 to 64 characters of `A-Z`, `0-9` and `_`, starts with a
+letter or `_`, and appears once. The variables the review sets itself
+(`TMPDIR`, `TMP`, `TEMP`, `TMPPREFIX`, `XDG_CACHE_HOME`), `HOME`,
+`CODEX_HOME`, `PATH` and any name starting `GIT_`, `CODEX_` or `OPENAI_`
+are refused with `ConfigUndecodable`. The list is not part of the target
+binding. The reviewer can no longer list its Codex home, which holds the
+login.
+
 ## Known limits on this machine
 
 - Secrets: an editor's commands can read your whole disk, `~/.ssh` and

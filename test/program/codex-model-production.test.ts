@@ -24,6 +24,7 @@ import {
 } from "./codex-model-production-fixtures.ts"
 import { endToEndMillis, script } from "./production-harness-clients.ts"
 import { type Layout, withLayout } from "./production-harness-layout.ts"
+import { withHome } from "./production-harness-home.ts"
 import {
   cli,
   failureTag,
@@ -59,7 +60,11 @@ const pairChangesVerdict = () =>
       ])
       configured(layout, [acceptedEntry, pairEntry], offeredModel)
       expect(yield* reviewLineOver(layout)).toEqual(Option.some(["allowed"]))
-      yield* succeeded(layout, ["review", "--waive", "--attest"])
+      yield* succeeded(
+        layout,
+        ["review", "--waive", "--attest"],
+        withHome(layout),
+      )
       const argv = recordedArgv(layout)
       expect(argv[argv.indexOf("-m") + 1]).toBe(offeredModel)
       expect(argv).toContain('model_reasoning_effort="medium"')

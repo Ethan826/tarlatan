@@ -5,40 +5,61 @@
 // effect. The review and task-review briefs carry a reviewer's form, in
 // "If something is denied": a denied read is routed to another read, a
 // denied effect stops, and a stopped review says so (dogfood-26 ruling 11).
-// Both texts live here, in a module that imports neither brief, since
+// Since dogfood-33 (ruling 5) the Codex reviewer, with a writable `$TMPDIR`,
+// has its own form, in both Codex briefs; Claude's keeps its bytes.
+// Every text lives here, in a module that imports neither brief, since
 // task-review-brief.ts already imports brief.ts and either home would make
-// a cycle. Codex's rule names Domain's protected names, rendered here from
-// the list (dogfood-30 ruling 1).
-import { Array as Arr, String } from "effect"
+// a cycle. The reviewers' two rules live in reviewer-denials.ts, which
+// also imports neither, and are re-exported here: owner rulings R6 and R7
+// would have taken this module past 250 lines. The Codex editor's rule names
+// Domain's protected names, rendered here from the list (dogfood-30
+// ruling 1).
+import { Array as Arr, Match, Option, String } from "effect"
+import { type Client, Clients } from "../domain/clients.ts"
 import { protectedNames } from "../domain/protected-names.ts"
+import {
+  codexReviewerDenialRule,
+  reviewerDenialRule,
+} from "./reviewer-denials.ts"
+
+export {
+  codexReviewerDenialRule,
+  reviewerDenialRule,
+} from "./reviewer-denials.ts"
 
 /**
- * The denial rule of a reviewer (design ruling 7; the owner's ruling of
- * 2026-12-01, which dogfood-26 ruling 11 brings to the review briefs): a
- * denied read is routing, so the reviewer reads the same file with
- * another allowed command or its file-reading tool; a denied effect is a
- * stop, quoted in the reply. A tool's failed temporary or cache write,
- * when the command still ran and printed its result, is not a denial
- * (owner, 2026-12-03). A reviewer that stops writes the line
- * `Review incomplete: <reason>` on its own line, outside any fence or
- * quote, right before its final JSON block, so the review is never read
- * as passing (review-incomplete.ts). So it holds the routing, the stop and
- * the marker, not the stop alone; it was `stopRule` before dogfood-26. The
- * review brief and the task-review brief both carry it, byte for byte
- * (dogfood-18 owner ruling 6).
+ * The sandbox sentence of the Codex session review brief (dogfood-33
+ * ruling 5; review F6): what the reviewer may read (the working directory
+ * and the git directories, not Codex's home, which the profile denies),
+ * and `$TMPDIR` as the one writable path.
  */
-export const reviewerDenialRule =
-  "If a read is denied, that is routing, not a stop: read the same file\n" +
-  "with another command you are allowed, or with your file-reading tool.\n" +
-  "If the effect itself is denied (a path outside the working directory,\n" +
-  "a protected path, the purpose of a refused command), quote the denial\n" +
-  "in your reply and stop. Do not reach the same effect another way.\n" +
-  "A warning that a tool could not write a temporary or cache file, when\n" +
-  "the command still ran and printed its result, is not a denial: note it\n" +
-  "in your reply and continue. If you stop before the review is done,\n" +
-  "write the line `Review incomplete: <reason>` on its own line, outside\n" +
-  "any fence or quote, directly before your final JSON block, so the\n" +
-  "review is not read as passing."
+const codexReviewSandbox =
+  "Your commands run in a sandbox. You may read the working directory and\n" +
+  "the git directories, but not Codex's home. You may also create, write\n" +
+  "and read temporary files under `$TMPDIR`; nothing else is writable,\n" +
+  "and there is no network."
+
+/**
+ * The Codex variant of the review brief's denial section (dogfood-33
+ * ruling 5, task review 2, F5): the sandbox sentence naming `$TMPDIR` as
+ * writable, then {@link codexReviewerDenialRule}.
+ */
+export const codexReviewDenials =
+  codexReviewSandbox + "\n" + codexReviewerDenialRule
+
+/**
+ * The review brief's "If something is denied" for the reviewing
+ * `client`: {@link codexReviewDenials} for Codex, and for Claude or none
+ * {@link reviewerDenialRule}, whose bytes dogfood-33 keeps.
+ */
+export const reviewDenials = (client: Client | undefined): string =>
+  Match.value(
+    Option.getOrElse(Option.fromNullishOr(client), () => Clients.Claude),
+  ).pipe(
+    Match.when(Clients.Codex, () => codexReviewDenials),
+    Match.when(Clients.Claude, () => reviewerDenialRule),
+    Match.exhaustive,
+  )
 
 /**
  * The body of the implement and correct briefs' "Denials" section, in the

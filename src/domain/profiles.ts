@@ -36,6 +36,13 @@ export interface ReviewProfileInput {
    * model when none is configured (dogfood-31 ruling 4).
    */
   readonly model: string
+  /**
+   * The rendered permission profile's arguments, inserted before the model
+   * flags: three `-c` pairs selecting `tl-review`, its filesystem table and
+   * its network switch (dogfood-33 ruling 1). Format renders and checks
+   * them (`codexReviewPermissions`); Program passes them in.
+   */
+  readonly permissions: ReadonlyArray<string>
 }
 
 const codexPinUnverifiedClass = Schema.TaggedError<CodexPinUnverified>()
@@ -106,12 +113,6 @@ export const verifiedReviewProfile = {
   model: "gpt-6.2-sol",
   effort: "medium",
 } as const
-
-/**
- * The flag that makes Codex's sandbox read-only (dogfood-9 owner ruling
- * 2).
- */
-const codexReadOnlyFlags = ["--sandbox", "read-only"]
 
 /**
  * The flag that leaves out the user configuration (dogfood-9 owner ruling
@@ -198,8 +199,8 @@ export const claudeReviewArgv = (
 ]
 
 /**
- * Codex's read-only review profile (dogfood-9 owner ruling 2): `codex
- * exec --sandbox read-only -c approval_policy="never" -m <model> -c
+ * Codex's review profile (dogfood-9 owner ruling 2; dogfood-33 ruling 1):
+ * `codex exec -c approval_policy="never" <permissions> -m <model> -c
  * model_reasoning_effort="<effort>" -c cli_auth_credentials_store="file"
  * --ignore-user-config --strict-config --ignore-rules -c
  * skills.bundled.enabled=false --disable plugins --disable apps --disable
@@ -207,9 +208,12 @@ export const claudeReviewArgv = (
  * Codex editing design, "The review profile's gaps"), then `--json
  * --output-last-message <file> -- <brief>`, with the input's model, the
  * configured one (dogfood-31 ruling 4), and the effort of
- * {@link verifiedReviewProfile}; with the verified model it is v0.3.1's
- * argv byte for byte. Each `-c` value is one argument, quotes
- * included, so Codex parses `"never"`, `"medium"` and `"file"` as TOML
+ * {@link verifiedReviewProfile}. The `permissions` replaced `--sandbox
+ * read-only` (dogfood-33): everything readable but the Codex home, only
+ * the launch's temporary directory writable, no network (probe P2,
+ * research/live/reviewer-tmpdir-probe-2026-12-09.md); with the verified
+ * model the argv is otherwise v0.3.1's. Each `-c` value is one argument,
+ * quotes included, so Codex parses `"never"`, `"medium"` and `"file"` as TOML
  * strings; no element holds shell quotes. File storage of the login lets
  * tarlatan see whether the reviewer's own login exists. The user
  * configuration, exec-policy rules, bundled skills, plugins, apps and
@@ -228,8 +232,8 @@ export const codexReviewArgv = (
 ): Arr.NonEmptyReadonlyArray<string> => [
   Clients.Codex,
   "exec",
-  ...codexReadOnlyFlags,
   ...codexApprovalFlags,
+  ...input.permissions,
   ...codexModelFlags({
     model: input.model,
     effort: verifiedReviewProfile.effort,

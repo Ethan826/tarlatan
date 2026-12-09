@@ -25,7 +25,32 @@ export interface AttemptFiles {
    * `ReviewRolloutRecorded.rolloutPath` (dogfood-9).
    */
   readonly rollout: string
+  /**
+   * The findings a review its reviewer marked incomplete reported, in the
+   * findings draft's format (owner ruling R3 of dogfood-33).
+   */
+  readonly incompleteFindings: string
 }
+
+/** The kind of an incomplete review's findings file (owner ruling R3). */
+const incompleteFindingsKind = "incomplete-findings.md"
+
+/**
+ * Where `status` finds the incomplete-findings file of the review whose
+ * handoff was recorded at `handoffPath`: beside it in the state directory,
+ * `<directory>/<sessionId>.<opId>.incomplete-findings.md`, the name
+ * {@link attemptFiles} gives (owner ruling R3).
+ */
+export const incompleteFindingsBeside = (
+  handoffPath: string,
+  sessionId: string,
+  opId: string,
+): string =>
+  `${directoryOf(handoffPath)}/${sessionId}.${opId}.${incompleteFindingsKind}`
+
+/** The directory part of `path`: all before its last `/`. */
+const directoryOf = (path: string): string =>
+  path.slice(0, path.lastIndexOf("/"))
 
 /**
  * The attempt files of `opId` in `session`:
@@ -44,5 +69,6 @@ export const attemptFiles = (
     handoff: `${stem}.handoff.md`,
     lastMessage: `${stem}.last-message.txt`,
     rollout: `${stem}.rollout.jsonl`,
+    incompleteFindings: `${stem}.${incompleteFindingsKind}`,
   }
 }

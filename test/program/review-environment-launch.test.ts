@@ -1,5 +1,6 @@
 // The reviewer's launch environment: `HOME` and `CODEX_HOME` set for the
-// reviewer from a parent without them, and the ruling-2 launch.
+// reviewer from a parent without them, and the ruling-2 launch. Since
+// owner ruling R2, `HOME` is the launch's `<tmp>/home`.
 // Split from review-environment.test.ts; its full header is in
 // review-environment-refusals.test.ts.
 import { describe, expect, it } from "@effect/vitest"
@@ -24,6 +25,11 @@ import { withHarness } from "./session-harness.ts"
 import { type Harness } from "./session-harness-types.ts"
 import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 import { opened } from "./session-steps.ts"
+import {
+  permissionsIn,
+  scratchVariables,
+  tmpDirOf,
+} from "./review-tmpdir-fixtures.ts"
 
 /**
  * Tarlatan's environment in these tests, with Codex's and the OpenAI client's
@@ -59,6 +65,7 @@ const launchesControlled = (harness: Harness) =>
     harness.client.enqueue(codexReviewClean)
     const recorded = yield* review(context, { waive: true, attest: true })
     const [implementLaunch, reviewLaunch] = harness.client.launches
+    const tmp = tmpDirOf(reviewLaunch)
     expect(implementLaunch?.env).toEqual(clientEnvironment(ownerEnvironment))
     expect(implementLaunch?.env).toMatchObject({
       HOME: "/home/owner",
@@ -67,14 +74,16 @@ const launchesControlled = (harness: Harness) =>
     expect(reviewLaunch?.env).toEqual({
       PATH: "/usr/bin",
       LANG: "en_US.UTF-8",
-      HOME: `${harness.dir}/codex-home/home`,
+      HOME: `${tmp}/home`,
       CODEX_HOME: `${harness.dir}/codex-home/codex`,
+      ...scratchVariables(tmp),
     })
     expect(reviewLaunch?.env).toEqual({
       PATH: "/usr/bin",
       LANG: "en_US.UTF-8",
-      HOME: paths.home,
+      HOME: `${tmp}/home`,
       CODEX_HOME: paths.codexHome,
+      ...scratchVariables(tmp),
     })
     const sessionId = yield* sessionIdOf(harness)
     const brief = Option.getOrElse(
@@ -90,6 +99,7 @@ const launchesControlled = (harness: Harness) =>
         brief,
         lastMessageFile,
         model: verifiedReviewProfile.model,
+        permissions: permissionsIn(reviewLaunch),
       }),
     )
     expect(Arr.takeRight(reviewLaunch?.argv ?? [], 2)).toEqual(["--", brief])
@@ -100,10 +110,12 @@ const defaultParentReview = (harness: Harness) =>
     yield* afterImplement(harness)
     yield* reviewed(harness, codexReviewClean)
     const reviewLaunch = harness.client.launches[1]
+    const tmp = tmpDirOf(reviewLaunch)
     expect(reviewLaunch?.env).toEqual({
       PATH: "/usr/bin",
-      HOME: `${harness.dir}/codex-home/home`,
+      HOME: `${tmp}/home`,
       CODEX_HOME: `${harness.dir}/codex-home/codex`,
+      ...scratchVariables(tmp),
     })
   })
 

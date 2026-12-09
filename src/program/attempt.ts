@@ -17,10 +17,12 @@
 //    again and the snapshot (every launch). The prerequisites are
 //    checked again with the real snapshot, drift included.
 // 3. Admission and the waiver step (attempt-admission.ts): batches Q, W.
-//    Then the plan's post-admission step (dogfood-11 ruling 3): with test
-//    commands, the temporary directory, the launch files and the profile,
-//    which names the directory; every check that can refuse ran before
-//    admission.
+//    Then the plan's post-admission step (dogfood-11 ruling 3): the
+//    temporary directory of a launch with test commands, a Codex editor's
+//    or a Codex review's, the launch files and the profile, which names
+//    the directory; every check that can refuse before admission ran
+//    then. The directory's release is a finalizer of the command's scope
+//    (launch-scratch.ts; dogfood-33 ruling 2).
 // 4. The brief's exact bytes are published (review item B14), then the
 //    start tree is kept by ref (snapshot-keeper.ts; dogfood-8): the
 //    step-2 snapshot. Then one UTC process listing for the launcher record
@@ -34,9 +36,11 @@
 //    (dogfood-23 ruling 21; dogfood-27 ruling 2).
 // 5-7. Start the client, batch L, publish the files, keep the end tree
 //    when its snapshot succeeds, batch F (attempt-run.ts).
-// 8. Settle again, so the grant is charged at its estimate. Then the
-//    post-admission step's last part: the temporary directory's removal,
-//    whose failure is a warning, never a failure (dogfood-11 ruling 8).
+// 8. Settle again, so the grant is charged at its estimate. The temporary
+//    directory, if any, is released when the scope closes, however the
+//    command ended: removed when the client never started or has exited,
+//    otherwise left and named on stderr; a failed removal is a warning,
+//    never a failure (dogfood-11 ruling 8; dogfood-33 ruling 2).
 //
 // A failure at any point stops the command and records nothing more, so
 // the state left matches the plan's crash table; nothing is replayed.
@@ -69,6 +73,7 @@ import type { LaunchPlan, Prepared } from "./launch-plan.ts"
 import type { SessionContext } from "./session-context.ts"
 import { expiringOnRefusal } from "./waiver-expiry.ts"
 import { type AttemptStop } from "./attempt-stops.ts"
+import { type ClientWatch, clientWatch } from "./client-watch.ts"
 import { AttemptRecorded } from "./attempt-recorded.ts"
 
 /** A launch's result; see attempt-recorded.ts. */
@@ -151,16 +156,16 @@ const admittedLaunch = <E>(
       ...begun,
       waiverStep: begun.allowedNow.waiverStep,
     })
-    const admitted = yield* prepared.admitted(grant.opId)
+    const watch = yield* clientWatch
+    const admitted = yield* prepared.admitted(grant.opId, watch)
     const state = yield* recordIntent(context, plan, {
       ...begun,
       prepared,
       grant,
-      launchEnvironment: admitted.environment,
+      admitted,
     })
-    const ran = yield* runClient(context, plan, state)
+    const ran = yield* runClient(watchedContext(context, watch), plan, state)
     yield* settleNow(context)
-    yield* admitted.afterSettled
     return new AttemptRecorded({
       opId: state.intent.opId,
       grantId: state.intent.grantId,
@@ -215,6 +220,18 @@ const checkedLaunch = <E>(
     })
     return { allowedNow, holds, session, snapshot }
   })
+
+/** `context` with its client starter kept by `watch` (client-watch.ts). */
+const watchedContext = (
+  context: SessionContext,
+  watch: ClientWatch,
+): SessionContext => ({
+  ...context,
+  capabilities: {
+    ...context.capabilities,
+    startClient: watch.watched(context.capabilities.startClient),
+  },
+})
 
 /** Step 8: settles against the log as it is now. */
 const settleNow = (context: SessionContext) =>

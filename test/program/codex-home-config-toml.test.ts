@@ -62,6 +62,7 @@ describe("the Codex home's config.toml (D1)", () => {
       brief: "b",
       lastMessageFile: "/m",
       model: "gpt-6.2-sol",
+      permissions: ["-c", 'default_permissions="tl-review"'],
     })
     expect(argv).toContain("--ignore-user-config")
   })

@@ -26,6 +26,7 @@ import {
 } from "./production-harness-layout.ts"
 import { ledgerPath, ledgerRowsAt } from "./production-harness-ledger.ts"
 import { endToEndMillis } from "./production-harness-clients.ts"
+import { withHome } from "./production-harness-home.ts"
 
 /** A review that asks for one change, so `correct` may follow. */
 const oneFinding =
@@ -45,9 +46,11 @@ const everyRoleAtFifteen = () =>
     Effect.gen(function* () {
       yield* openedSession(layout)
       yield* succeeded(layout, ["implement", "--waive"])
-      yield* succeeded(layout, ["review", "--waive", "--attest"], {
-        env: { FAKE_MESSAGE: oneFinding },
-      })
+      yield* succeeded(
+        layout,
+        ["review", "--waive", "--attest"],
+        withHome(layout, { env: { FAKE_MESSAGE: oneFinding } }),
+      )
       const findings = `${layout.root}/findings.md`
       writeFileSync(findings, "Fix it.\n")
       yield* succeeded(layout, [

@@ -12,6 +12,7 @@ import { claudeReview } from "../fixtures/clients/claude-review.ts"
 import { claudeSuccess } from "../fixtures/clients/claude-success.ts"
 import { codexCompletedLines } from "../fixtures/clients/codex-events.ts"
 import { fakeClaude, fakeCodex, printed } from "./production-harness-clients.ts"
+import { fixtureHome } from "./production-harness-home.ts"
 import type { CliRun, Layout } from "./production-harness-layout.ts"
 import { openedSession, succeeded } from "./production-harness-run.ts"
 import { printedAttempt, printedTaskReview } from "./launch-output-fixtures.ts"
@@ -133,7 +134,11 @@ const orderedConsole = (
   },
 })
 
-/** Runs `words` as the CLI does, with `env` added, keeping the order. */
+/**
+ * Runs `words` as the CLI does, with `env` and the layout's own `HOME`
+ * added (a Codex review reaches the scratch directory; dogfood-33),
+ * keeping the order.
+ */
 export const orderedCli = (
   layout: Layout,
   words: ReadonlyArray<string>,
@@ -147,6 +152,7 @@ export const orderedCli = (
       main(["--config", layout.configPath, ...words], {
         PATH: `${layout.bin}:/usr/bin:/bin`,
         FAKE_RECORD: layout.record,
+        HOME: fixtureHome(layout),
         ...env,
       }),
       Console.Console,

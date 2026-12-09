@@ -61,10 +61,17 @@ describe("the reason shown escaped (F1)", () => {
       op,
       hostileReason,
       new BackUpToOpen(),
+      Option.none(),
     )
-    const task = taskReviewIncompleteLine(op, hostileReason, "/owner/t.md")
-    expect(session).toContain(`incomplete: ${escapedReason}. To complete`)
-    expect(task).toContain(`incomplete: ${escapedReason}. To complete`)
+    const task = taskReviewIncompleteLine(
+      op,
+      hostileReason,
+      "/owner/t.md",
+      Option.none(),
+    )
+    const shown = `incomplete: ${escapedReason}. The review left no findings.`
+    expect(session).toContain(`${shown} To complete`)
+    expect(task).toContain(`${shown} To complete`)
     expect(holdsControl(session)).toBe(false)
     expect(holdsControl(task)).toBe(false)
   })
@@ -97,6 +104,7 @@ describe("status shows the same rendering (F1)", () => {
         opId: report.opId,
         reason: escapedReason,
         recovery: sessionReviewRecovery(target),
+        findingsFile: Option.none(),
       }),
     )
   })

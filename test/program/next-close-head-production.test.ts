@@ -24,6 +24,7 @@ import { readProcesses } from "../../src/runtime/processes.ts"
 import { emptyCommit } from "../runtime/git-repo.ts"
 import { lineOf } from "./next-order-fixtures.ts"
 import { endToEndMillis } from "./production-harness-clients.ts"
+import { withHome } from "./production-harness-home.ts"
 import { type Layout, withLayout } from "./production-harness-layout.ts"
 import {
   ledgerPath,
@@ -84,7 +85,11 @@ const readsOnceWritesNothing = () =>
     Effect.gen(function* () {
       yield* openedSession(layout)
       yield* succeeded(layout, ["implement", "--waive"])
-      yield* succeeded(layout, ["review", "--waive", "--attest"])
+      yield* succeeded(
+        layout,
+        ["review", "--waive", "--attest"],
+        withHome(layout),
+      )
       const before = yield* stored(layout)
       const calls: Array<GitInvocation> = []
       expect(yield* closeVerdictOver(layout, calls)).toEqual(

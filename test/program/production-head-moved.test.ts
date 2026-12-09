@@ -17,6 +17,7 @@ import {
   succeeded,
 } from "./production-harness-run.ts"
 import { endToEndMillis } from "./production-harness-clients.ts"
+import { withHome } from "./production-harness-home.ts"
 import { type Layout, withLayout } from "./production-harness-layout.ts"
 import { recorded } from "./production-harness-ledger.ts"
 import { treeOf } from "./state-tree.ts"
@@ -29,7 +30,11 @@ const movedAfterCleanReview = (layout: Layout) =>
   Effect.gen(function* () {
     yield* openedSession(layout)
     yield* succeeded(layout, ["implement", "--waive"])
-    yield* succeeded(layout, ["review", "--waive", "--attest"])
+    yield* succeeded(
+      layout,
+      ["review", "--waive", "--attest"],
+      withHome(layout),
+    )
     const base = yield* git(layout.supervisor, "rev-parse", "HEAD")
     yield* emptyCommit(layout.supervisor, "moved by the agent")
     return { base, head: yield* git(layout.supervisor, "rev-parse", "HEAD") }

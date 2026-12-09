@@ -1,30 +1,35 @@
-// Dogfood-32 ruling 4, the decisions apart from their wiring. A review is
-// stopped by its marker only when, its findings block read without the
-// marker, classification would give `Success` or `ChangesRequested`: the
-// client ran cleanly and the block decodes. A signal, a malformed line, a
-// usage limit, a non-zero exit or a block that does not decode decides the
-// outcome first, and the review is not one. `stoppedReviewAt` gives the
-// line's last attempt when it is an `Unclassified` review the position
-// stands on, with the latest back-up target before it; none after a
-// later attempt or a back-up, for another role or another outcome.
-// Counterexample: the notice for a marker that is not why the review is
-// `Unclassified`.
+// Dogfood-32 ruling 4, the decisions apart from their wiring, as owner
+// rulings R5 and R8 of dogfood-33 refine them. A review whose final
+// message holds the marker gets the incomplete notice whatever unusable
+// outcome it was recorded: `Unclassified` for any reason (a malformed
+// line, a non-zero exit, a block that does not decode), `Crashed`,
+// `RateLimited` or `MaxTurns` (R8). `stoppedReviewAt` gives the line's
+// last attempt when it is such a review the position stands on, with the
+// latest back-up target before it; none after a later attempt or a
+// back-up, for another role or a usable outcome. Counterexamples: the
+// notice withheld because a signal, a usage limit or max turns decided
+// the outcome (dogfood-32's rule before R8).
 //
 // New behavior, no base stub: the module is new, so each case fails at
 // its import there.
 import { describe, expect, it } from "@effect/vitest"
 import { Option, Result } from "effect"
+import { MalformedFindings } from "../../src/domain/findings.ts"
 import {
-  MalformedFindings,
-  NoFindingsBlock,
-} from "../../src/domain/findings.ts"
-import { Success, Unclassified } from "../../src/domain/outcomes.ts"
+  ChangesRequested,
+  Crashed,
+  MaxTurns,
+  RateLimited,
+  Success,
+  Unclassified,
+} from "../../src/domain/outcomes.ts"
 import type { ProjectEvent } from "../../src/domain/project-event.ts"
 import { Roles } from "../../src/domain/roles.ts"
 import {
-  stoppedByMarker,
+  markerNoticed,
   stoppedReviewAt,
 } from "../../src/features/review-stopped.ts"
+import { classifyAttempt } from "../../src/features/step-outcome.ts"
 import { lineOf } from "../../src/features/session-line.ts"
 import { backUp, toAttempt, toOpen } from "./line-requests.ts"
 import { finished, intended, opened, opId } from "./session-fixtures.ts"
@@ -36,56 +41,61 @@ import {
   killedBy,
 } from "./step-outcome-fixtures.ts"
 
-/** A block holding no findings. */
-const noFindings = Result.succeed([])
+/**
+ * The findings of a reviewer's final message that holds the marker: always
+ * malformed (dogfood-26 ruling 11), whatever its block holds.
+ */
+const marked = Option.some(
+  Result.fail(new MalformedFindings({ reason: "Review incomplete: x" })),
+)
 
-/** A block holding one finding. */
-const oneFinding = Result.succeed([
-  {
-    id: "F1",
-    severity: "major",
-    file: Option.some("a.ts"),
-    summary: "Wrong.",
-  },
-])
+/** Whether a marked review that ended as `exit` with `client` is noticed. */
+const noticedFor = (
+  exit: Parameters<typeof classifyAttempt>[1],
+  client: Parameters<typeof classifyAttempt>[2]["client"],
+) =>
+  markerNoticed(
+    classifyAttempt(Roles.Reviewer, exit, { client, findings: marked }),
+  )
 
 /** A clean Codex run. */
 const cleanCodex = codex(true, false)
 
-describe("stoppedByMarker", () => {
-  it("holds for a clean Codex or Claude run whose block decodes", () => {
-    expect(stoppedByMarker(exitedWith(0), cleanCodex, noFindings)).toBe(true)
-    expect(stoppedByMarker(exitedWith(0), cleanCodex, oneFinding)).toBe(true)
-    expect(stoppedByMarker(exitedWith(0), claudeSuccess, noFindings)).toBe(true)
+// Owner ruling R5 (dogfood-33) replaced dogfood-32's `stoppedByMarker`:
+// a marked review is noticed whenever it is recorded `Unclassified`,
+// whatever else made it so. Owner ruling R8 extends it to a signal, a
+// usage limit or max turns, which still decide the outcome first: the
+// marker decides the notice, not the outcome.
+describe("markerNoticed", () => {
+  it("holds for a marked review of a clean Codex or Claude run", () => {
+    expect(noticedFor(exitedWith(0), cleanCodex)).toBe(true)
+    expect(noticedFor(exitedWith(0), claudeSuccess)).toBe(true)
   })
 
-  it("fails when the block does not decode or is absent", () => {
-    const malformed = Result.fail(new MalformedFindings({ reason: "no" }))
-    const absent = Result.fail(new NoFindingsBlock())
-    expect(stoppedByMarker(exitedWith(0), cleanCodex, malformed)).toBe(false)
-    expect(stoppedByMarker(exitedWith(0), cleanCodex, absent)).toBe(false)
+  it("holds when a malformed line, an exit or no turn made it so", () => {
+    expect(noticedFor(exitedWith(1), cleanCodex)).toBe(true)
+    expect(noticedFor(exitedWith(0), codex(true, false, ["bad"]))).toBe(true)
+    expect(noticedFor(exitedWith(0), codex(false, false))).toBe(true)
   })
 
-  it("fails when the client's own end decides the outcome", () => {
-    const run = (exit: Parameters<typeof stoppedByMarker>[0]) =>
-      stoppedByMarker(exit, cleanCodex, noFindings)
-    expect(run(killedBy("SIGKILL"))).toBe(false)
-    expect(run(exitedWith(1))).toBe(false)
+  it("holds when a signal, the usage limit or max turns decides (R8)", () => {
+    expect(noticedFor(killedBy("SIGKILL"), cleanCodex)).toBe(true)
+    expect(noticedFor(exitedWith(0), codex(true, true, [], true))).toBe(true)
     expect(
-      stoppedByMarker(exitedWith(0), codex(true, false, ["bad"]), noFindings),
-    ).toBe(false)
-    expect(
-      stoppedByMarker(exitedWith(0), codex(true, true, [], true), noFindings),
-    ).toBe(false)
-    const noTurn = codex(false, false)
-    expect(stoppedByMarker(exitedWith(0), noTurn, noFindings)).toBe(false)
-    expect(
-      stoppedByMarker(
+      noticedFor(
         exitedWith(0),
         claudeResult({ subtype: "error_max_turns", is_error: true }),
-        noFindings,
       ),
-    ).toBe(false)
+    ).toBe(true)
+  })
+
+  it("holds for every unusable outcome, not a usable one (R8)", () => {
+    expect(markerNoticed(new Unclassified())).toBe(true)
+    expect(markerNoticed(new Crashed({ signal: "SIGKILL" }))).toBe(true)
+    expect(markerNoticed(new RateLimited({ windows: [] }))).toBe(true)
+    expect(markerNoticed(new MaxTurns())).toBe(true)
+    expect(markerNoticed(new Success())).toBe(false)
+    expect(markerNoticed(new ChangesRequested())).toBe(false)
   })
 })
 
@@ -136,6 +146,20 @@ describe("stoppedReviewAt", () => {
       ]),
     ).toEqual(Option.none())
     expect(reportFor(stopped.slice(0, -1))).toEqual(Option.none())
+  })
+
+  it("reports a review that crashed, hit the limit or max turns (R8)", () => {
+    const outcomes = [
+      new Crashed({ signal: "SIGKILL" }),
+      new RateLimited({ windows: [] }),
+      new MaxTurns(),
+    ]
+    outcomes.forEach((outcome) => {
+      const events = [...stopped.slice(0, -1), finished(2, outcome)]
+      expect(reportFor(events)).toEqual(
+        Option.some({ opId: opId(2), target: toAttempt(1) }),
+      )
+    })
   })
 
   it("reports none for an unclassified implementation", () => {

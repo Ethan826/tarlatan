@@ -50,6 +50,11 @@ export interface TaskReviewFiles extends TaskReviewInputFiles {
   readonly draft: string
   /** The published copy of the review's Codex rollout. */
   readonly rollout: string
+  /**
+   * The findings a review its reviewer marked incomplete reported, in the
+   * findings draft's format (owner ruling R3 of dogfood-33).
+   */
+  readonly incompleteFindings: string
 }
 
 /** The files of task review `opId` in `stateDir` (design review M1). */
@@ -70,5 +75,6 @@ export const taskReviewFilesOf = (
     lastMessageStaging: `${stem}.last-message.txt.streaming`,
     draft: `${stem}.findings-draft.md`,
     rollout: `${stem}.rollout.jsonl`,
+    incompleteFindings: `${stem}.incomplete-findings.md`,
   }
 }

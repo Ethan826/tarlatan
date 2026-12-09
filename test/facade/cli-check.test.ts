@@ -14,6 +14,7 @@ import { Effect, Schema } from "effect"
 import { dirname } from "node:path"
 import { CheckResult } from "../../src/program/check-context.ts"
 import { endToEndMillis } from "../program/production-harness-clients.ts"
+import { withHome } from "../program/production-harness-home.ts"
 import {
   configOf,
   type Layout,
@@ -101,7 +102,11 @@ const noGateYet = () =>
       expect([refused.status, refused.out]).toEqual([1, []])
       expect(refused.err.join("\n")).toContain("CheckRequired")
       yield* succeeded(layout, ["check"], withNode(layout))
-      yield* succeeded(layout, ["review", "--waive", "--attest"])
+      yield* succeeded(
+        layout,
+        ["review", "--waive", "--attest"],
+        withHome(layout),
+      )
       yield* succeeded(layout, [
         "session",
         "close",

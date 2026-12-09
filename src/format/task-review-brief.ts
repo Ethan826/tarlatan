@@ -11,7 +11,10 @@
 // read is routing, a denied effect a stop, and a stopped review writes the
 // `Review incomplete:` marker; dogfood-26 ruling 11), the design's five
 // questions, and the findings block format the review brief ends with. The
-// denial rule is the review brief's, `reviewerDenialRule` from denials.ts.
+// denial rule is the Codex review brief's, `codexReviewerDenialRule` from
+// denials.ts: temporary files and caches go under `$TMPDIR`, the one path
+// the reviewer may write, and a write refused anywhere is a denial
+// (dogfood-33 ruling 5).
 // It does no I/O and writes nothing that was not passed in, apart from its
 // own fixed wording.
 import { Array, Formatter, Match, String } from "effect"
@@ -20,7 +23,7 @@ import type { ReviewedWorktree } from "../domain/task-review-events.ts"
 import type { TaskRulingAdded } from "../domain/task-ruling-events.ts"
 import { findingsBlockFormat } from "./brief-instructions.ts"
 import { freshSession } from "./brief.ts"
-import { reviewerDenialRule } from "./denials.ts"
+import { codexReviewerDenialRule } from "./denials.ts"
 
 /** What a task review's brief is built from; see {@link taskReviewBrief}. */
 export interface TaskReviewBriefInput {
@@ -121,19 +124,21 @@ const rulingsIntroduction =
  * The task-review brief (dogfood-17 owner ruling 4): the lead sentence and
  * the fresh-session statement; where the reviewer may read, which is the
  * working directory, the live supervisor worktree, and the include
- * copies, and nothing else, followed by what tarlatan observed when the
- * review began: `headRevision`, clean or HEAD plus uncommitted changes as
- * `worktree` says, which the worktree may no longer match; the task's
- * text exactly as decoded, trailing whitespace included, or `(empty)` for
- * a task of zero bytes (dogfood-18a ruling 4); each include copy's path as
- * a JSON string, so a newline cannot pass for another entry, after the
- * label that they are the drafter's material, to check rather than trust,
- * or `None.`; the task path's rulings in force, each with its id, digest,
- * settled ids and text, under a heading saying they are the owner's and
- * not to be reopened, or `None.` (dogfood-18 owner ruling 3); the stop
- * rule; the five questions; and the reply, which ends with the
- * {@link findingsBlockFormat}. Paragraphs are joined by blank lines and the
- * brief ends in one newline.
+ * copies, and nothing else, with `$TMPDIR` the one exception, where it
+ * may create, write and read temporary files, writing nowhere else
+ * (dogfood-33 ruling 5; review F6), followed by what tarlatan observed
+ * when the review began: `headRevision`, clean or HEAD plus uncommitted
+ * changes as `worktree` says, which the worktree may no longer match; the
+ * task's text exactly as decoded, trailing whitespace included, or
+ * `(empty)` for a task of zero bytes (dogfood-18a ruling 4); each include
+ * copy's path as a JSON string, so a newline cannot pass for another
+ * entry, after the label that they are the drafter's material, to check
+ * rather than trust, or `None.`; the task path's rulings in force, each
+ * with its id, digest, settled ids and text, under a heading saying they
+ * are the owner's and not to be reopened, or `None.` (dogfood-18 owner
+ * ruling 3); the stop rule; the five questions; and the reply, which ends
+ * with the {@link findingsBlockFormat}. Paragraphs are joined by blank
+ * lines and the brief ends in one newline.
  */
 export const taskReviewBrief = (input: TaskReviewBriefInput): string =>
   `${Array.join(
@@ -143,7 +148,7 @@ export const taskReviewBrief = (input: TaskReviewBriefInput): string =>
       section("Task", taskText(input.task)),
       section("Include files", includesText(input.includeCopies)),
       section(rulingsHeading, rulingsText(input.rulings)),
-      section("If something is denied", reviewerDenialRule),
+      section("If something is denied", codexReviewerDenialRule),
       section("Questions", questions),
       section("Your reply", `${replyLead} ${findingsBlockFormat}`),
     ],
@@ -165,7 +170,9 @@ const readScope = (head: Revision, worktree: ReviewedWorktree) =>
   "The working directory is the repository's supervisor worktree, which you\n" +
   "read live, as it is now. Read only inside it and the include files " +
   "listed\n" +
-  "below, and nothing else. Change nothing.\n" +
+  "below, and nothing else. The one exception is `$TMPDIR`: you may\n" +
+  "create, write and read temporary files there, and write nowhere else.\n" +
+  "Change nothing else.\n" +
   "When this review began, tarlatan observed the worktree at\n" +
   `${observedText(head, worktree)}. It may have changed since.`
 

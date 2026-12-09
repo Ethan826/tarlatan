@@ -130,6 +130,7 @@ export const settingsOf = (
   taskReview: config.taskReview,
   clients: config.clients,
   checks: config.checks,
+  reviewerCacheVariables: config.reviewerCacheVariables,
 })
 
 /** The wiring of a settled target over its prepared git HOME. */

@@ -10,6 +10,7 @@ import { plantedCodexLogin } from "./codex-home-fixtures.ts"
 import { type Layout } from "./production-harness-layout.ts"
 import { loggedEvents } from "./production-harness-ledger.ts"
 import { succeeded } from "./production-harness-run.ts"
+import { withHome } from "./production-harness-home.ts"
 
 /** A review's final message asking for changes, with findings F1 and F2. */
 export const twoFindings =
@@ -43,7 +44,10 @@ export const reviewed = (layout: Layout, message?: string) =>
     yield* succeeded(
       layout,
       ["task", "review", layout.taskFile],
-      message === undefined ? {} : { env: { FAKE_MESSAGE: message } },
+      withHome(
+        layout,
+        message === undefined ? {} : { env: { FAKE_MESSAGE: message } },
+      ),
     )
     return yield* Effect.fromOption(
       Arr.findLast(yield* loggedEvents(layout), Schema.is(TaskReviewRecorded)),

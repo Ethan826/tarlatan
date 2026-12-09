@@ -90,6 +90,29 @@ export const editingArgvV031 = (
   brief,
 ]
 
+/**
+ * v0.3.1's review argv `argv` with dogfood-33's profile delta: `--sandbox
+ * read-only` dropped and `permissions` inserted immediately before `-m`.
+ */
+export const withReviewProfile = (
+  argv: ReadonlyArray<string>,
+  permissions: ReadonlyArray<string>,
+): ReadonlyArray<string> => {
+  const withoutSandbox = Arr.filter(argv, isNotSandboxFlag(argv))
+  const at = withoutSandbox.indexOf("-m")
+  return [
+    ...Arr.take(withoutSandbox, at),
+    ...permissions,
+    ...Arr.drop(withoutSandbox, at),
+  ]
+}
+
+/** Whether the element at `index` is neither `--sandbox` nor its value. */
+const isNotSandboxFlag =
+  (argv: ReadonlyArray<string>) =>
+  (arg: string, index: number): boolean =>
+    arg !== "--sandbox" && argv[index - 1] !== "--sandbox"
+
 /** `argv` with the element after `-m` replaced by `model`. */
 export const withModel = (
   argv: ReadonlyArray<string>,

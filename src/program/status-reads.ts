@@ -12,6 +12,7 @@ import { allocationsInFallback } from "../features/admission.ts"
 import { clientEnvironment } from "../features/client-environment.ts"
 import { ownerOnly } from "../features/counting.ts"
 import { readClientVersionWith } from "../runtime/client-version.ts"
+import { regularFilePresent } from "../runtime/file-presence.ts"
 import { stateFiles } from "../runtime/state-files.ts"
 import { openLogReader } from "../runtime/state-read.ts"
 import {
@@ -191,6 +192,7 @@ const contextOf = (over: Over, taken: HomeAndLedger): StatusContext => ({
       ),
     }),
     stateFiles,
+    regularFilePresent,
     ...gitReadsFor(
       over.settled.target,
       taken,
