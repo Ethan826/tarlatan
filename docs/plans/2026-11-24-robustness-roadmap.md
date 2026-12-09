@@ -945,6 +945,13 @@ each relates to current work follow each entry.
   pattern with an accepted example in the refusal; or accept
   repository-relative paths and translate them.
 
+## A refused Codex model as an outcome (owner, 2026-12-09; v0.4)
+
+Dogfood-31 reports a model the login does not offer with a printed
+line and keeps the recorded outcome (a patch keeps the log format).
+With v0.4's format changes: `ModelRefused { model }` as a step outcome,
+from the same words (`research/live/model-refused-2026-12-09.md`).
+
 ## `tl codex probe` (owner, 2026-12-08; dogfood-32, renumbered 2026-12-09)
 
 Split out of dogfood-29 after its task review (`task-review.mxf6iqgh-8vlr3`,

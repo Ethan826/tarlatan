@@ -188,4 +188,6 @@ Bash runs only `bun run docs`, `bun run check` and `rg`.
 `models.codex` with the pair checked against `acceptedPins`, not the
 model implied by an entry; effort stays `medium`; a refused model is
 reported from Codex's failure message, with no reading of
-`models_cache.json`. Open: ruling 6's release scope.
+`models_cache.json`. Then: a printed line now and the typed outcome in
+v0.4 (ruling 6); the captures authorized and done (ruling 9); a Codex
+task review next.
