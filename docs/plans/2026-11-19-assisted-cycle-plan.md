@@ -4138,3 +4138,12 @@ depth: the stream reader already drops them; R5). Gate 4: two minors and
 the coordinator's ruling-11 finding (a ternary building an Option); the
 owner granted a round (R6); correction 6; blank-message mutant killed
 (R7). Gate 5 clean. Closed finished; every file identical on `assisted`.
+
+## v0.3.2 released; dogfood-32 drafted (2026-12-09)
+
+v0.3.2 tagged on e923928 (dogfood-31), release worktree verified,
+RELEASES.md carries the work machine's configuration, Pinnule told.
+Owner: #5's code waits for the work machine's data, #8 and #7's
+reporting half are dogfood-32 (a configured `example`; the incomplete
+review's reason shown, log unchanged), the cause tags are dogfood-33 in
+the next patch, the probe is dogfood-34.
