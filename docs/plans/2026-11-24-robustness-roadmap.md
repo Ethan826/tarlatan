@@ -956,6 +956,31 @@ machine's data (`2026-12-09-holder-death-diagnosis.md`); the holder's
 exit code and signal are already available (`test-group.ts:210`
 discards them) and go in the log with v0.4.
 
+## The Codex reviewer cannot write a temporary file (Pinnule, 2026-12-08 and 09; with #7)
+
+Pinnule on v0.3.1 lost two of three Codex gate runs in one tranche
+(session mxfeoymp-h0ul23): a test's `mkdtemp` under `os.tmpdir()` and a
+zsh here-document were refused by the read-only review sandbox (EPERM),
+Codex applied the stop rule, wrote `Review incomplete`, and the gate was
+`Unclassified`; the first run's two valid findings were discarded, and
+the owner closed the second time `--without-gate`. Details:
+`~/Desktop/tarlatan-feedback/pinnule.md`, last two entries.
+
+Coordinator's reading: the brief's rule excuses a failed temporary or
+cache write only "when the command still ran and printed its result";
+here the command could not run, so Codex followed the brief. Wording
+alone would not fix it. The fix is a writable launch temporary directory
+for the reviewer, as the Codex editor has (`TMPDIR`, `TMP`, `TEMP` and a
+`write` grant on it), which the review's `--sandbox read-only` with
+`--ignore-user-config` cannot express: it needs a named review profile
+(the editing profile without the worktree's write), a containment change
+needing a design note and an E1/E2-style probe. The same directory
+serves #7's tool caches if `GOCACHE` and the like point there.
+
+Second ask: carry an unusable gate's findings into a correction. Today
+an incomplete review records no findings. With the v0.4 incomplete-review
+outcome (above), the reviewer's findings could be kept and corrected.
+
 ## An incomplete review as an outcome (owner, 2026-12-09; v0.4)
 
 Dogfood-32 prints an incomplete review's reason and keeps `Unclassified`
