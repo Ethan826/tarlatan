@@ -4147,3 +4147,4 @@ Owner: #5's code waits for the work machine's data, #8 and #7's
 reporting half are dogfood-32 (a configured `example`; the incomplete
 review's reason shown, log unchanged), the cause tags are dogfood-33 in
 the next patch, the probe is dogfood-34.
+Owner, 2026-12-09, dogfood-32 task review: F3 recovery = back-up, check, review (task review: rerun with --include); F10 launch file unchanged (refusal shows patterns only).
