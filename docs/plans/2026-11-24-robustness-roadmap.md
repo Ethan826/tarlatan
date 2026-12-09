@@ -874,7 +874,7 @@ each relates to current work follow each entry.
   *Note:* this is `acceptedPins` (dogfood-29) for the model rather than
   the version. The verified profiles pair a version with a model and
   effort, so the natural extension is accepting a (version, model)
-  pair. Dogfood-31's probe should take the model as input. All E1 and E2
+  pair. The probe (dogfood-32) should take the model as input; #1 itself is dogfood-31 (`2026-12-09-dogfood-31-task.md`). All E1 and E2
   evidence so far, 0.174.0's included, is for `gpt-6.2-sol` only.
 - **#2 Managed approval policy.** Enterprise-managed requirements
   rejected `approval_policy="never"` and Codex fell back to `OnRequest`
@@ -884,7 +884,7 @@ each relates to current work follow each entry.
   for editing steps); status distinguishes "a read-only run succeeded"
   from "the approval behavior is verified". *Note:* a containment
   assumption the probes never exercised (they ran on a personal login).
-  Dogfood-31's E1 should observe the effective policy.
+  Dogfood-32's E1 should observe the effective policy.
 - **#3 Source bundles.** A task review could not read external sources
   named in the task (the brief limits reads to the worktree), and
   `--include` of nine sources (~144 KB) passed the 131,071-byte brief
@@ -945,7 +945,7 @@ each relates to current work follow each entry.
   pattern with an accepted example in the refusal; or accept
   repository-relative paths and translate them.
 
-## `tl codex probe` (owner, 2026-12-08; dogfood-31)
+## `tl codex probe` (owner, 2026-12-08; dogfood-32, renumbered 2026-12-09)
 
 Split out of dogfood-29 after its task review (`task-review.mxf6iqgh-8vlr3`,
 `2026-12-08-dogfood-29-task-review.md`), which found the probe's design
