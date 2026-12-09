@@ -4177,3 +4177,15 @@ review-convergence research and design draft written for the owner.
 Owner, 2026-12-09: dogfood-32 pushed; 0.3.3 waits for dogfood-33 so Pinnule upgrades once.
 Owner, 2026-12-09: the five review-convergence changes adopted; a blocking finding must also be in scope (the task's criteria or a regression the slice introduced; pre-existing defects carried). Order as the coordinator recommended.
 Owner, 2026-12-09: Codex economy adopted (Codex for task review, first review, first gate; later scoped re-gates on Claude by default), every knob configurable and discoverable, roles reversible.
+
+## Dogfood-33: task reviews and run (2026-12-09)
+
+Three task reviews (`2026-12-09-dogfood-33-task-review{,-2,-3}.md`),
+answered in 1a913d6, fd37d62 and c2a1938. Owner rulings: no scratch
+fallback; scratch removed only when the client never started or its
+close was observed, otherwise left and named; a terminal signal leaves
+it silently; a failed creation costs a session review's admission, as
+today; `GIT_`, `CODEX_` and `OPENAI_` cache names refused; two live
+acceptance runs from the slice's build before close (the loop's first
+Codex gate and a task review with a `$TMPDIR` include). The owner
+approved the dogfood-33 run without a fourth task review (2026-12-09).
