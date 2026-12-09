@@ -1078,6 +1078,27 @@ Fix in the 0.3.1 release commit (gate 4, overruled by the owner):
   it was the gate (gate "3"), and `close --finished` correctly refused
   `GateReviewOwed`. Check `next` before calling a review the gate.
 
+## Carried from dogfood-33 (owner, 2026-12-09)
+
+- The command set reviewers and editors need (design note first). The
+  tally of 719 runs: editors' exact-command allowlist refused 1006 Bash
+  calls (pipes, `grep`, `head`, redirects) and every test run; letting
+  editors run targeted tests would have saved dogfood-33's check-1
+  round. `codex sandbox -P <profile>` replays exec's policy for free
+  checks of a profile change (pre-work D10).
+- Bun's `--bun` writes its `node` shim to `/private/tmp/bun-node-*`
+  regardless of `TMPDIR`; a Bun project's tests cannot run in a Codex
+  review (R6 makes the reviewer report and continue).
+- Interruption by a terminal signal (Ctrl-C) runs no finalizer; a signal
+  bridge at the entry would need the process gate's member list.
+- `status`'s `incompleteReview` still needs a decodable block, while the
+  launch notice now prints for an undecodable one.
+- Task review `mxgpft1i-qc64yt` F3 (a typed launch-record append failure
+  apart from interruption) and F6 (ruling 8's list of surgical updates
+  in full).
+- A live check of the scratch environment from inside a task review
+  (acceptance (b) showed collection and cleanup only).
+
 ## Left scratch directories (owner, 2026-12-09, dogfood-33)
 
 From dogfood-33 on, a launch interrupted, or failing after its client

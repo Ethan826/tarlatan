@@ -4189,3 +4189,32 @@ today; `GIT_`, `CODEX_` and `OPENAI_` cache names refused; two live
 acceptance runs from the slice's build before close (the loop's first
 Codex gate and a task review with a `$TMPDIR` include). The owner
 approved the dogfood-33 run without a fourth task review (2026-12-09).
+
+## Dogfood-33: run and close (2026-12-09)
+
+Session `mxgdmkz3-a8uy3x` (base 25b397e; test base fe5c0d1). Implement
+Success; check 1 failed on five test-side bugs (C1 to C5), folded with
+Codex review 1's eight findings into correction 1; correction 2 (R1,
+the process rule, from Pinnule's third lost gate and a probe: `ps`,
+`pgrep`, `top`, `sysctl` and bash 3.2 here-documents are refused under
+any profile; `codex sandbox -P` replays `codex exec`'s policy). A tally
+of 719 logged runs (`tarlatan-runs/dogfood-33/tally/report.md`): editors
+had 1006 Bash denials from the exact-command allowlist and could never
+run tests. Gates from the slice's build (`tl-d33`): gate 1 stopped on
+Vitest's token under the read-only `HOME` (R2, with R3 the
+incomplete-findings stopgap), gate 2 on an xcrun cache warning (R4, R5;
+its findings kept by R3), a dry run under `codex sandbox` found Bun's
+`--bun` node shim and tarlatan's `ps`-bound tests (R6, R7 after
+Pinnule's lost Claude review). Gate 3 (Codex 0.174) was usable:
+ChangesRequested, F1 (a synchronous spawn throw), F2 (R8), F3;
+correction 3; corrections 4 and 5 (minors, standing grants); scoped
+Claude gates 4 and 5 clean. Mutations: 59, 48, 18, 14 and 16 mutants
+across the rounds, one survivor (CF3) closed by a test-only change.
+Acceptance (a) passed on gate 3; (b) task review `mxgpft1i-qc64yt`:
+collection and cleanup passed, the scratch environment not shown live
+(Codex declined the include's commands; CLI tests and gates 2 and 3
+show it). Owner: closed finished without the Codex gate under the
+convergence design. Every file identical on `assisted`.
+Owner, 2026-12-09: Codex pinned to 0.174.0 for tarlatan and Pinnule
+(`~/.config/tarlatan/bin-codex174`); the v0.2 targets stay on 0.170.0
+until they upgrade.

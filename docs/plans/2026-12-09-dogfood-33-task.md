@@ -340,3 +340,33 @@ acceptance runs through tarlatan from the slice's build: the loop's
 first Codex gate and a task review with a `$TMPDIR` include; no
 provoked denial). The coordinator answered F3 to F6 (rulings 2 and 4,
 the tests table), F7 and F8 (ruling 8).
+
+### Session rulings (mxgdmkz3-a8uy3x, 2026-12-09)
+
+The run added eight owner rulings, recorded in the session's log (task
+review `mxgpft1i-qc64yt`, F2, asked that the task name them):
+
+- R1: the Codex reviewer's denial rule says process listing is not
+  available; checks run in the foreground, bounded (`timeout`), never
+  watched in the background; a `sh` or `bash` here-document's input goes
+  to a file under `$TMPDIR`; a check that cannot run for these reasons
+  is reported and the review continues
+  (`research/live/reviewer-process-probe-2026-12-09.md`).
+- R2: the Codex reviewer's `HOME` is `<tmp>/home` (Vitest 5.1 writes its
+  API token under `$HOME/Library/Application Support`).
+- R3: an incomplete review's findings go to
+  `<sessionId>.<opId>.incomplete-findings.md` (task review:
+  `task-review.<opId>.…`), named by the notice and `status`; the session
+  draft and the log are unchanged (stopgap until dogfood-34).
+- R4: `xcrun_db=<tmp>/xcrun_db`; Xcode tools' diagnostics are harmless
+  when the command succeeds.
+- R5: the file and notice for any marked review, a malformed stream
+  included; `status` names the file only when a regular file is there.
+- R6: a command that fails because a tool it runs was refused a write, a
+  process list or a service outside `$TMPDIR` is reported as not
+  runnable and the review continues; a write the reviewer aims outside
+  `$TMPDIR` still stops it.
+- R7 (all reviewers, Claude included): a task fact the reviewer cannot
+  verify with its allowed commands is named, not a reason to stop.
+- R8: the file and notice follow the marker for every unusable outcome
+  (`Unclassified`, `Crashed`, `RateLimited`, `MaxTurns`).
