@@ -83,6 +83,8 @@ Since v0.3.1 the owner can accept a Codex version other than the verified one wi
 ]
 ```
 
+The example shows only the keys that change. Set `pins.codex` inside your existing `pins` object and keep its other entries: a `pins` object without `claude` is refused when a Claude role is configured.
+
 A `pins.codex` equal to an entry's `version` passes the check that refuses an unverified pin, for reviews, the task review and Codex editing alike. The installed Codex must still print the pin exactly, or the step is refused with `PinMismatch`. Each entry holds exactly these three keys. `client` is `codex`; Claude has no verified version to depart from, so a `claude` entry is refused. `version` reads as `codex --version` prints it: `codex-cli <major>.<minor>.<patch>`, with no leading zeros. A pre-release may follow after a `-`: one or more parts of ASCII letters or digits, separated by single dots, none of them empty, as in `codex-cli 0.175.0-alpha.2`. `note` follows the rules of a change's note: 1 to 500 code points on one line, at least one of them visible. A version listed twice is refused. An entry may name the verified version, which then shows as verified. Any of these faults refuses the whole configuration with `ConfigUndecodable`, and the reason gives the entry's index. `acceptedPins` is not part of the target binding, so adding or removing an entry leaves the binding as it is.
 
 Nothing in tarlatan checks that a version was probed: an entry is the owner's word. Until a command runs the probe (planned for a later release), accept a version this way:

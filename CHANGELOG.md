@@ -6,7 +6,14 @@ counts as a breaking change, are in
 Each entry lists changes to on-disk formats, the CLI, the configuration
 and behavior.
 
-## Unreleased
+## 0.3.1 (2026-12-08)
+
+`next`'s verdicts for the Codex reviewer, the task review and close's
+HEAD (dogfood-28); owner-accepted Codex versions with `acceptedPins` and
+the pin's `trust` in `status` (dogfood-29); and `.agents` protected from
+editing agents, a containment fix (dogfood-30, GitHub #4). A patch
+release: the configuration and `status` gain fields, nothing is removed,
+and the project log is unchanged.
 
 Dogfood-30: `.agents` is a protected name, a containment fix (GitHub #4,
 reported from the owner's work machine; owner, 2026-12-08).
@@ -55,8 +62,9 @@ close's HEAD (owner ruling R9 of dogfood-27; the inventory of
   close does and judges again, so it shows `HeadMoved` from close's own
   read, or the read's failure as `GitCommandFailed` or
   `GitOutputUndecodable`, in the text and in `--json`. `next` makes this
-  read at most once, never on a refused line, and not at all where
-  `status` skips its worktree check.
+  read at most once, skips it when an earlier check has already refused
+  the line, and does not make it where `status` skips its worktree
+  check.
 - CLI: `next`'s line `judged presuming the lock and --attest, the
   snapshot checks undecided` becomes `judged presuming the lock,
   --attest, setup, settling, file reads, preparation and admission; the
