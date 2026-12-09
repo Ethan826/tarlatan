@@ -865,7 +865,7 @@ Filed by the owner from the Codex-only work machine (v0.3.0 with the
 0.174.0 pin patch). Not yet scheduled; the coordinator's notes on how
 each relates to current work follow each entry.
 
-- **#1 Codex model selection.** v0.3.0 hard-codes `gpt-6.2-sol`. That
+- **#1 Codex model selection.** DONE in dogfood-31 (v0.3.2): `models.codex`, the (version, model) pair in `acceptedPins`, a refused model on stderr; `ModelRefused` as an outcome is a v0.4 candidate. v0.3.0 hard-codes `gpt-6.2-sol`. That
   login does not offer it: the first `task review` ended `Unclassified`.
   A local change to `gpt-6-sol` ran every role, but that profile has not
   passed containment. Asked: a configurable model checked at admission

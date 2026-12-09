@@ -4119,3 +4119,22 @@ record carries the model passed to `-m` (F2, checked in the source) and
 that `"models": {}` reads as absent; the coordinator answered the rest
 (69c994c).
 The owner approved the dogfood-31 run (2026-12-09).
+
+Session `mxffh10h-igst73` (base 6f57889). Implement Success; check 1
+green. Review 1 (Codex): F1 major (the refused-model notice followed any
+matching error, not the failure that ended the run), F2 major (production
+`next` exercised only the review line), three minors; correction 1. Check
+2: the corrector's new production-lines test lacked a HOME (R1); review 2
+restated it; correction 2. Base run and mutations (R2): new-behavior
+cases fail at 6f57889 as predicted (one production case cannot reach an
+assertion there, its configuration being a duplicate under the old
+rule), 15 mutants and the reruns killed. Owner-approved humanizer pass
+(logged change). Gate 1: F1 major (item-only streams), two minors; owner
+granted a round; correction 3; F1's mutant killed (R3). Gate 2: two
+minors (a message-free turn.failed; the rule into Features); standing
+grant; correction 4; both sides mutated (R4). Review 5: lifecycle events
+taken as failures; second standing grant; correction 5 (defense in
+depth: the stream reader already drops them; R5). Gate 4: two minors and
+the coordinator's ruling-11 finding (a ternary building an Option); the
+owner granted a round (R6); correction 6; blank-message mutant killed
+(R7). Gate 5 clean. Closed finished; every file identical on `assisted`.
