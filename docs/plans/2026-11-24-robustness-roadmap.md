@@ -859,7 +859,7 @@ before v0.3.0 only the verdict-level gaps the tree can observe (the Codex
 reviewer, task review, close's HEAD), as dogfood-28, with construction
 and file reads joining `next`'s stated presumed set.
 
-## From the work machine (GitHub #1 to #6, filed 2026-12-08)
+## From the work machine (GitHub #1 to #8, filed 2026-12-08 and 09)
 
 Filed by the owner from the Codex-only work machine (v0.3.0 with the
 0.174.0 pin patch). Not yet scheduled; the coordinator's notes on how
@@ -920,6 +920,30 @@ each relates to current work follow each entry.
   reviewed. Asked: an optional review after a logged owner change, its
   brief holding the change and the resulting tree, with a current-tree
   check or waiver first.
+
+- **#7 Codex reviewer checks need tool caches** (filed 2026-12-09).
+  On a Go target under v0.3.0, the Codex reviewer found no code issue,
+  then ran `go test` and `golangci-lint run`, which failed before running
+  because the read-only review sandbox could not create their caches
+  (`operation not permitted`); the review ended `Unclassified`,
+  incomplete. The configured `tl check` had ended `NotRun(CommandLost)`
+  (#5), so the owner waived it with the direct results, which the
+  reviewer saw but could not verify. Asked: a writable cache location
+  for a reviewer expected to run checks, or check results it can rely
+  on; and a verification limit reported apart from code findings, with
+  how the owner completes the review. *Note:* the intended route is the
+  check gate (dogfood-26/27): the reviewer reads `tl check`'s recorded
+  result rather than rerunning. #5's holder death removed it here, so #5
+  comes first; a review that cannot verify should not read as
+  `Unclassified`.
+- **#8 Test runner arguments in briefs** (filed 2026-12-09). A
+  `testCommands.files` pattern that matched Go import paths; the brief
+  said to pass matching "files" with no example; the agent passed a
+  repository-relative test path, `tl-test` refused it `no-pattern-match`
+  (correctly), and the denial rule stopped verification. Asked: one
+  valid argument beside each test command in the brief, and the expected
+  pattern with an accepted example in the refusal; or accept
+  repository-relative paths and translate them.
 
 ## `tl codex probe` (owner, 2026-12-08; dogfood-31)
 
