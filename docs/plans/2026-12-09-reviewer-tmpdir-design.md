@@ -97,3 +97,12 @@ settings are a separate profile; not reported as a problem.
 
 1. Probe runs: authorized (owner, 2026-12-09).
 2. Question 2: a configured list (owner, 2026-12-09).
+
+## Probe outcome (2026-12-09)
+
+`research/live/reviewer-tmpdir-probe-2026-12-09.md`: option (b), an
+inline `-c` profile under `--ignore-user-config`, works on 0.170.0 and
+0.174.0 with containment intact and the same tool inventory; option (c)
+does not (`--add-dir` is ignored in read-only mode). The environment
+also needs `TMPPREFIX` (zsh's here-document directory). Today's review
+can list `CODEX_HOME`, which holds the login; the new profile denies it.
