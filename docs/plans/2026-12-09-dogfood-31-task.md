@@ -98,20 +98,21 @@ change, ruling 7).
    configured model) after `configured` and `verifiedModel` after
    `verified`; `matches` keeps its meaning for the version and gains no
    model; `trust` judges the pair. Additive.
-6. **A refused model (owner: a typed report, no cache).** The
-   coordinator first captures the stream Codex writes when the login
-   does not offer the model (ruling 9), and the fixture is built from
-   it. Classification recognizes it as `reportsUsageLimit` recognizes a
-   usage limit: from the failure message's words, never the model's
-   prose. **Open for the owner (release scope):** a new outcome tag is
-   a log format change, so it needs a minor release (roadmap,
-   "Versioning"). Either (a) 0.3.2 keeps the recorded outcome
-   `Unclassified` and the launch prints, on stderr after its result, a
-   line naming the configured model and the fix (set `models.codex` to
-   a model the login offers and accept the pair), and `status` says the
-   same for the step from its handoff text; or (b) a new outcome
-   `ModelRefused { model }` in v0.4.0 with the other format changes. The
-   coordinator recommends (a) now and (b) with v0.4.
+6. **A refused model (owner, 2026-12-09: a printed line now, a typed
+   outcome in v0.4).** The recorded outcome stays what classification
+   gives today (`Unclassified`; the log format is unchanged, so this is
+   a patch). Classification also recognizes a refused model, as
+   `reportsUsageLimit` recognizes a usage limit, from the failure
+   message's words (the captured streams, ruling 9: "model is not
+   supported when using Codex with", in an `error` event's `message` or
+   a `turn.failed`'s `error.message`), never the model's prose, and not
+   from the "Model metadata ... not found" item. When it does, the
+   launch prints on stderr, after its result, one line naming the
+   configured model and the fix: set `models.codex` to a model the login
+   offers, and accept the (version, model) pair after vetting it. The
+   line is built in Format; no event records it. A usage limit keeps
+   `RateLimited`, which ranks first. `ModelRefused { model }` as an
+   outcome is a v0.4 candidate (roadmap).
 7. **The log.** No event records the model, as no event records the
    pin (dogfood-29 ruling 6): the log cannot show which model a past
    step ran. Stated in the docs as a blind spot.
@@ -120,13 +121,13 @@ change, ruling 7).
    base run (the commit that lands this task, with the least stub for
    new symbols, existing goldens left as they are there), the mutation
    runs and ruling 9's live run.
-9. **Live evidence (owner authorization needed).** The coordinator
-   captures, with Codex 0.170.0 and 0.174.0, one run each with
-   `-m` set to a model the login does not offer, and records the
-   stream's failure events in `research/live/`; the owner is asked for
-   the work machine's own failure line, sanitized, if it differs. No
-   other live run: the default argv is unchanged, and `gpt-6-sol` is
-   vetted.
+9. **Live evidence (done, owner-authorized 2026-12-09).** The
+   coordinator ran Codex 0.170.0 and 0.174.0 once each with a model the
+   login does not offer; the streams are in-tree
+   (`research/live/model-refused-2026-12-09/`, with
+   `research/live/model-refused-2026-12-09.md`). The implementer copies
+   them into `test/fixtures/clients/` as fixtures. No other live run:
+   the default argv is unchanged, and `gpt-6-sol` is vetted.
 10. **Existing tests** (as dogfood-29 ruling 10). New cases in new
     files. Surgical updates allowed: status objects gaining `model` and
     `verifiedModel`, decoded configurations gaining the default model,
@@ -144,7 +145,7 @@ change, ruling 7).
 | Argv: with the default model both argvs equal v0.3.1's byte for byte; with `gpt-6-sol` only the `-m` value differs; the review argv, the task review's and the editing argv all carry the configured model. | One caller left on the profile's constant. |
 | Each command through Program with the pair (0.174.0, `gpt-6-sol`) accepted and the fake Codex at 0.174.0: review, task review (both checks), implement and correct pass the pin step and launch with `-m gpt-6-sol`; with only `0.174.0` accepted (no model) they refuse `CodexPinUnverified`. | Acceptance by version alone. |
 | Status: `model` and `verifiedModel` in both profiles and in `StateMissing`, in key order in the raw JSON; `trust` judged on the pair; `next` agrees with the commands. | `trust` from the version alone. |
-| A refused model: the captured stream classifies as ruling 6 decides (the launch's line naming the model, or the new outcome), the model's own message saying otherwise; a usage-limit stream stays `RateLimited`; a clean run is unaffected. | Detection from prose; a usage limit taken for a refused model. |
+| A refused model: each captured stream (0.170.0, 0.174.0) is recognized and the launch prints ruling 6's line naming the configured model on stderr, the recorded outcome unchanged; a stream with only the "Model metadata ... not found" item and a clean turn is not recognized; the words in an agent message alone are not; a usage-limit stream stays `RateLimited` with no line. | Detection from prose or from the metadata item; a usage limit taken for a refused model. |
 | Claude unaffected: `models` holds no Claude key, and a Claude step is judged and launched exactly as before. | A Claude argv carrying a model flag. |
 | *Guard:* every existing pin, trust, argv and status test keeps its assertions, with ruling 10's additions only. | A regression in the default path. |
 
