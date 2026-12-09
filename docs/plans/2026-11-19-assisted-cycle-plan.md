@@ -4095,3 +4095,13 @@ handoff). Gates 2 and 3: two minors each, the two standing grants
 (corrections 3 and 4). Gate 4: two doc-precision minors, overruled by
 the owner for the 0.3.1 release commit. Closed finished; the work came
 to `assisted` by a three-way patch, every file identical.
+
+## After v0.3.1: sequencing (owner, 2026-12-09)
+
+v0.3.1 released (tag on 5e6c89a). Owner approved the coordinator's
+order: vet `gpt-6-sol` by hand first (E1 on both argvs and E2, Codex
+0.174.0; the work machine's login lacks `gpt-6.2-sol` and runs a local
+patch to `gpt-6-sol`, GitHub #1), authorizing those live Codex runs;
+then #5 (holder deaths) diagnosis; #1 as a (version, model) extension of
+`acceptedPins`; #8 with #7's reporting half; cause tags; then dogfood-31
+(`tl codex probe`, with #2).
