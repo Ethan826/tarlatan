@@ -70,7 +70,7 @@ Do not run the login command before step 1. The three directories would not exis
 
 ### Accepting a new Codex version or model
 
-Since v0.3.1 the owner can accept a Codex version other than the verified one without a code change. In releases after v0.3.1 (now unreleased) the configuration can also choose the model every Codex launch runs, for a login that does not offer `gpt-6.2-sol`; v0.3.1 refuses a configuration that names `models` or an entry's `model`. The configuration names the model in `models.codex` and the accepted pair in `acceptedPins`:
+Since v0.3.1 the owner can accept a Codex version other than the verified one without a code change. Since v0.3.2 the configuration can also choose the model every Codex launch runs, for a login that does not offer `gpt-6.2-sol`; v0.3.1 refuses a configuration that names `models` or an entry's `model`. The configuration names the model in `models.codex` and the accepted pair in `acceptedPins`:
 
 ```json
 "pins": { "codex": "codex-cli 0.174.0" },

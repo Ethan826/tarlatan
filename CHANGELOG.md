@@ -6,7 +6,12 @@ counts as a breaking change, are in
 Each entry lists changes to on-disk formats, the CLI, the configuration
 and behavior.
 
-## Unreleased
+## 0.3.2 (2026-12-09)
+
+A configurable Codex model, for a login that does not offer
+`gpt-6.2-sol` (dogfood-31, GitHub #1). A patch release: the
+configuration and `status` gain fields, nothing is removed, and the
+project log is unchanged.
 
 Dogfood-31: a configurable Codex model (owner, 2026-12-09; GitHub #1).
 A patch: the configuration and `status` gain fields, nothing is

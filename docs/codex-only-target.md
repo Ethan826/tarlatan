@@ -184,14 +184,13 @@ an accepted model at the verified version shows `matches: true` beside
 cannot show later which steps ran under an accepted version; keep the
 probe record.
 
-## A login that does not offer the model (after v0.3.1)
+## A login that does not offer the model (v0.3.2 and later)
 
 Every Codex launch runs `gpt-6.2-sol` unless the configuration names
 another model. Some logins do not offer it: on such a machine the first
-`task review` ended `Unclassified` (GitHub #1). A release after v0.3.1
-(now unreleased) reads `models.codex`; v0.3.1 refuses a configuration
-that names it, so put that release's tag in the release clone and the
-wrapper first.
+`task review` ended `Unclassified` (GitHub #1). v0.3.2 and later read
+`models.codex`; v0.3.1 refuses a configuration that names it, so put
+v0.3.2 or later in the release clone and the wrapper first.
 
 Then set the model and accept the (version, model) pair after vetting
 it, as for a new version above: run E1 and E2 against the installed
@@ -233,5 +232,5 @@ cost a step records names the model it ran.
   command then refuses on the pin or the login (CHANGELOG, "Known
   issues"); the command's own refusal is the authority. v0.3.1 fixes it.
 - Codex runs `gpt-6.2-sol` at medium effort, the verified editing
-  profile, with no network in the sandbox; after v0.3.1, the model
+  profile, with no network in the sandbox; since v0.3.2, the model
   `models.codex` names, at the same effort.
