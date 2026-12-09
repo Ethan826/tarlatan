@@ -874,7 +874,7 @@ each relates to current work follow each entry.
   *Note:* this is `acceptedPins` (dogfood-29) for the model rather than
   the version. The verified profiles pair a version with a model and
   effort, so the natural extension is accepting a (version, model)
-  pair. The probe (dogfood-35) should take the model as input; #1 itself is dogfood-31 (`2026-12-09-dogfood-31-task.md`). All E1 and E2
+  pair. The probe (dogfood-36) should take the model as input; #1 itself is dogfood-31 (`2026-12-09-dogfood-31-task.md`). All E1 and E2
   evidence so far, 0.174.0's included, is for `gpt-6.2-sol` only. (Historical, as of 2026-12-08. On 2026-12-09 `gpt-6-sol` passed E1 and E2 on 0.174.0, `research/live/gpt-6-sol-vetting-2026-12-09.md`, and #1 became dogfood-31.)
 - **#2 Managed approval policy.** Enterprise-managed requirements
   rejected `approval_policy="never"` and Codex fell back to `OnRequest`
@@ -884,7 +884,7 @@ each relates to current work follow each entry.
   for editing steps); status distinguishes "a read-only run succeeded"
   from "the approval behavior is verified". *Note:* a containment
   assumption the probes never exercised (they ran on a personal login).
-  Dogfood-35's E1 should observe the effective policy.
+  Dogfood-36's E1 should observe the effective policy.
 - **#3 Source bundles.** A task review could not read external sources
   named in the task (the brief limits reads to the worktree), and
   `--include` of nine sources (~144 KB) passed the 131,071-byte brief
@@ -951,8 +951,11 @@ Dogfood-32: #8 (a configured `example` per test command, shown in the
 brief and in a `no-pattern-match` refusal; a `REFUSED` result is not a
 denial) and #7's reporting half (an incomplete review's reason and next
 steps printed and in `status`). Dogfood-33 (owner, later the same day): a writable temporary directory
-for the Codex reviewer (Pinnule's report and #7). Dogfood-34: the cause
-on every finding. Dogfood-35: `tl codex probe` with #2. #5's code waits for the work
+for the Codex reviewer (Pinnule's report and #7). Owner (2026-12-09): issues
+that lose work come first. Dogfood-34: an incomplete review's findings
+kept for a correction (Pinnule's second ask, pulled from v0.4; design
+note first). Dogfood-35: the cause on every finding. Dogfood-36:
+`tl codex probe` with #2. #5's code waits for the work
 machine's data (`2026-12-09-holder-death-diagnosis.md`); the holder's
 exit code and signal are already available (`test-group.ts:210`
 discards them) and go in the log with v0.4.
@@ -996,7 +999,7 @@ line and keeps the recorded outcome (a patch keeps the log format).
 With v0.4's format changes: `ModelRefused { model }` as a step outcome,
 from the same words (`research/live/model-refused-2026-12-09.md`).
 
-## `tl codex probe` (owner, 2026-12-08; dogfood-35, renumbered 2026-12-09)
+## `tl codex probe` (owner, 2026-12-08; dogfood-36, renumbered 2026-12-09)
 
 Split out of dogfood-29 after its task review (`task-review.mxf6iqgh-8vlr3`,
 `2026-12-08-dogfood-29-task-review.md`), which found the probe's design

@@ -4150,3 +4150,8 @@ the next patch, the probe is dogfood-34.
 Owner, 2026-12-09, dogfood-32 task review: F3 recovery = back-up, check, review (task review: rerun with --include); F10 launch file unchanged (refusal shows patterns only).
 The owner approved the dogfood-32 run (2026-12-09).
 Owner, 2026-12-09: Pinnule's reviewer temp-write stops (and #7) become dogfood-33, a writable reviewer TMPDIR (design note and probe first); cause tags dogfood-34; probe dogfood-35.
+Owner, 2026-12-09: issues that lose work come first. Dogfood-33's
+probes authorized (4 to 8 short Codex runs); extra cache variables come
+from a configured list, empty by default; an incomplete review's
+findings kept for a correction becomes dogfood-34 (design note first);
+cause tags dogfood-35; the probe command dogfood-36.

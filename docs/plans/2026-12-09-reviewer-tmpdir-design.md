@@ -61,9 +61,8 @@ Everything else about the review stays: the model, the tool switches,
    `XDG_CACHE_HOME`), `golangci-lint` has `GOLANGCI_LINT_CACHE`. Either
    the review sets a fixed list of such variables to subdirectories of
    the temporary directory, or the configuration names extra variables
-   per target (for example `review.cacheVariables`). Owner's choice;
-   the coordinator recommends the configured list, empty by default,
-   since a fixed list would grow with every toolchain.
+   per target (for example `review.cacheVariables`). Owner (2026-12-09):
+   the configured list, empty by default.
 3. **The brief.** With a writable temporary directory, the stop rule's
    exception should name it: a write refused outside `$TMPDIR` is a
    denial; put temporary files and caches under `$TMPDIR`.
@@ -96,7 +95,5 @@ settings are a separate profile; not reported as a problem.
 
 ## Owner decisions needed
 
-1. Authorize the probe runs (about four to eight short Codex runs across
-   the options and both versions).
-2. Question 2: a configured list of cache variables (recommended) or a
-   fixed list.
+1. Probe runs: authorized (owner, 2026-12-09).
+2. Question 2: a configured list (owner, 2026-12-09).
