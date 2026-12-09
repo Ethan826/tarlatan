@@ -1,0 +1,5 @@
+{"type":"thread.started","thread_id":"01a2584c-d835-7592-b67f-cc2fb62d139c"}
+{"type":"item.completed","item":{"id":"item_0","type":"error","message":"Model metadata for `gpt-not-offered-probe` not found. Defaulting to fallback metadata; this can degrade performance and cause issues."}}
+{"type":"turn.started"}
+{"type":"error","message":"The 'gpt-not-offered-probe' model is not supported when using Codex with a ChatGPT account."}
+{"type":"turn.failed","error":{"message":"The 'gpt-not-offered-probe' model is not supported when using Codex with a ChatGPT account."}}

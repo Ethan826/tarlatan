@@ -23,6 +23,7 @@ const claude = claudeEditingArgv({
 const codex = codexReviewArgv({
   brief,
   lastMessageFile: "/state/op-1.last.txt",
+  model: verifiedReviewProfile.model,
 })
 
 describe("claudeEditingArgv", () => {
@@ -117,6 +118,7 @@ describe("codexReviewArgv", () => {
       const argv = codexReviewArgv({
         brief: dashBrief,
         lastMessageFile: "/state/op-1.last.txt",
+        model: verifiedReviewProfile.model,
       })
       expect(Arr.takeRight(argv, 2)).toEqual(["--", dashBrief])
       expect(Arr.filter(argv, (arg) => arg === "--")).toEqual(["--"])

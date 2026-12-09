@@ -22,6 +22,11 @@ export interface CodexEditingProfileInput {
   readonly lastMessageFile: string
   /** The supervisor worktree, Codex's working root (`-C`). */
   readonly worktree: string
+  /**
+   * The model passed to `-m`: the configured `models.codex`, the verified
+   * model when none is configured (dogfood-31 ruling 4).
+   */
+  readonly model: string
 }
 
 /**
@@ -29,10 +34,11 @@ export interface CodexEditingProfileInput {
  * E1, E2 of 2026-12-07 (research/live/codex-editing-probe-2026-12-07.md)
  * ran the argv and the named profile on `codex-cli 0.170.0`, exactly as
  * `codex --version` prints it, with `gpt-6.2-sol` at `medium` (owner,
- * D8). A new pin needs E1 and E2 rerun, not only `--version`:
+ * D8). A new pin or model needs E1 and E2 rerun, not only `--version`:
  * containment rests on defaults no flag shows (design "The pin"; the
  * owner ruled on 2026-12-08 that E1 and E2 alone suffice). The owner
- * accepts it in the configuration's `acceptedPins` (dogfood-29).
+ * accepts the pair in the configuration's `acceptedPins` (dogfood-29,
+ * dogfood-31).
  */
 export const verifiedEditingProfile = {
   codexVersion: "codex-cli 0.170.0",
@@ -46,8 +52,10 @@ export const verifiedEditingProfile = {
  * -c cli_auth_credentials_store="file" --strict-config --ignore-rules -c
  * skills.bundled.enabled=false --disable plugins --disable apps --disable
  * hooks`, the tool switches, then `--json --output-last-message <file> -C
- * <worktree> -- <brief>`, with the model and effort of
- * {@link verifiedEditingProfile}. It has no `--sandbox`, which would
+ * <worktree> -- <brief>`, with the input's model, the configured one
+ * (dogfood-31 ruling 4), and the effort of {@link verifiedEditingProfile};
+ * with the verified model it is v0.3.1's argv byte for byte. It has no
+ * `--sandbox`, which would
  * override the named profile (SOURCE
  * `config/src/permission_config.rs:45-47`), and no `--ignore-user-config`,
  * which would skip the profile's file (SOURCE
@@ -61,7 +69,10 @@ export const codexEditingArgv = (
   Clients.Codex,
   "exec",
   ...codexApprovalFlags,
-  ...codexModelFlags(verifiedEditingProfile),
+  ...codexModelFlags({
+    model: input.model,
+    effort: verifiedEditingProfile.effort,
+  }),
   ...codexIsolationFlags,
   ...codexToolFlags,
   "--json",

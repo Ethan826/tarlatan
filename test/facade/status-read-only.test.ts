@@ -56,7 +56,9 @@ const missingStateCreatesNothing = (dir: string) =>
         findings: [],
         reviewProfile: {
           configured: verifiedCodex,
+          model: "gpt-6.2-sol",
           verified: verifiedCodex,
+          verifiedModel: "gpt-6.2-sol",
           matches: true,
           trust: new PinVerified(),
         },

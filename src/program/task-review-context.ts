@@ -48,7 +48,10 @@ export interface TaskReviewCapabilities extends Pick<
  */
 export interface TaskReviewContext {
   readonly capabilities: TaskReviewCapabilities
-  readonly settings: Pick<SessionSettings, "stateDir" | "pins" | "acceptedPins">
+  readonly settings: Pick<
+    SessionSettings,
+    "stateDir" | "pins" | "acceptedPins" | "models"
+  >
 }
 
 /**

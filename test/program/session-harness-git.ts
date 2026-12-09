@@ -7,6 +7,7 @@
 import { Effect, Option } from "effect"
 import { userInfo } from "node:os"
 import { Clients } from "../../src/domain/clients.ts"
+import { defaultClientModels } from "../../src/domain/codex-model.ts"
 import { type Revision } from "../../src/domain/ids.ts"
 import {
   defaultSourcedPolicy,
@@ -132,6 +133,7 @@ export const harnessSettings = (
   stateDir: dir,
   pins,
   acceptedPins: [],
+  models: defaultClientModels,
   estimates: {
     [Roles.Implementer]: 15,
     [Roles.Reviewer]: 15,

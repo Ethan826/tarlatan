@@ -1,7 +1,8 @@
 // The configuration's paths and its one error (plan "Slice A1", decision
 // P3; batch review B05), apart from tarlatan-config.ts so the decoder of
 // the file stays within its length: an absolute, normalized path, the
-// ledger's directory with its default, and `ConfigUndecodable`.
+// supervisor's path and branch name, the ledger's directory with its
+// default, and `ConfigUndecodable`.
 import { Option, Result, Schema } from "effect"
 
 /** The configuration file could not be decoded; `reason` says where. */
@@ -19,6 +20,24 @@ export class ConfigUndecodable extends Schema.TaggedError<ConfigUndecodable>()(
 export const AbsolutePath = Schema.String.check(
   Schema.isPattern(/^(?:\/(?!\.\.?(?:\/|$))[^/\0]+)+$/),
 )
+
+/**
+ * The supervisor branch's `<name>` in `tarlatan/<name>`: letters, digits,
+ * dot, underscore and hyphen, 1 to 64 characters, the first a letter or
+ * digit, so the branch name needs no quoting.
+ */
+const BranchName = Schema.String.check(
+  Schema.isPattern(/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/),
+)
+
+/**
+ * Where the supervisor worktree lives and the name of its branch; moved
+ * here from tarlatan-config.ts to keep that module within its length.
+ */
+export const Supervisor = Schema.Struct({
+  path: AbsolutePath,
+  name: BranchName,
+})
 
 /** The default ledger directory's name under `HOME`. */
 const defaultLedgerName = ".tarlatan"

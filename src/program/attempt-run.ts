@@ -18,13 +18,16 @@
 // then the plan's `finishedExtras` (a usable review's
 // `FindingsRecorded`), then the events of the step after the exit (a
 // review's `ReviewRolloutRecorded` or `ReviewRolloutMissing`), then
-// `SnapshotKept(KeptAtEnd)` when the end tree was kept, in one batch. The
+// `SnapshotKept(KeptAtEnd)` when the end tree was kept, in one batch;
+// then, when Codex refused the configured model, the line that says so
+// goes to be printed after the result (after-result.ts). The
 // raw output streams into `<raw>.streaming`; the published raw file is a
 // copy made atomically once the leader is done. The handoff's text is
 // strict UTF-8 (review finding R04): a handoff that is not UTF-8 is
 // published as it is, nothing is derived from it, and the plan decodes
 // it as none.
 import { Array as Arr, Clock, Effect, Option, Stream } from "effect"
+import { Clients } from "../domain/clients.ts"
 import { type Intended, Launched, type LogPosition } from "../domain/events.ts"
 import type { ClientExit, StdoutLine } from "../domain/process.ts"
 import type { Sha256 } from "../domain/session.ts"
@@ -34,6 +37,7 @@ import type { ExitInput, LaunchPlan } from "./launch-plan.ts"
 import { type Attempt, batchF } from "./attempt-batch-f.ts"
 import { type AttemptStart, checkedOutcome, keptEnd } from "./attempt-end.ts"
 import { type AttemptFiles, attemptFiles } from "./attempt-files.ts"
+import { modelRefusedNotice } from "./after-result.ts"
 import { shown } from "./client-output.ts"
 import type { SessionContext } from "./session-context.ts"
 import { recordedCost } from "./step-cost.ts"
@@ -191,6 +195,7 @@ const finishAttempt = <E>(
       tail: [...afterExit, ...Option.toArray(kept)],
     })
     yield* context.capabilities.log.append(closing.position, events)
+    yield* modelRefusedNotice(context.settings, decoded.client, closing.exit)
     return { outcome: checked.outcome, cost: cost.reported }
   })
 
@@ -202,7 +207,10 @@ const exitInputOf = (state: LaunchState, closing: Closing): ExitInput => ({
   lines: closing.lines,
 })
 
-/** The attempt's cost, read back from its published raw file (ruling 3). */
+/**
+ * The attempt's cost, read back from its published raw file (ruling 3); a
+ * Codex cost names the configured model (dogfood-31 ruling 7).
+ */
 const stepCost = (
   context: SessionContext,
   intent: Intended,
@@ -212,7 +220,12 @@ const stepCost = (
     opId: intent.opId,
     client: intent.client,
     rawPath: files.raw,
+    codexModel: codexModelOf(context),
   })
+
+/** The configured Codex model, the one the argv passed to `-m`. */
+const codexModelOf = (context: SessionContext) =>
+  context.settings.models[Clients.Codex]
 
 /** What batch F reads of the attempt that `closing` closes. */
 const closedAttempt = (state: LaunchState, closing: Closing): Attempt => ({

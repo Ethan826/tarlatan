@@ -211,6 +211,7 @@ const contextOf = (over: Over, taken: HomeAndLedger): StatusContext => ({
 const statusSettings = (config: Configuration): StatusContext["settings"] => ({
   pins: config.pins,
   acceptedPins: config.acceptedPins,
+  models: config.models,
   testCommands: config.testCommands,
   checks: config.checks,
   estimates: initialEstimates,

@@ -7,7 +7,6 @@
 import { Effect, Match, Result } from "effect"
 import { type Client, Clients } from "../domain/clients.ts"
 import type { OpId } from "../domain/ids.ts"
-import { verifiedReviewProfile } from "../domain/profiles.ts"
 import {
   CostRawUnreadable,
   type ReportedCost,
@@ -25,6 +24,12 @@ export interface CostSource {
   readonly opId: OpId
   readonly client: Client
   readonly rawPath: string
+  /**
+   * The model the launch passed to Codex's `-m`, the configured one, which
+   * a Codex cost records (dogfood-31 ruling 7); a Claude cost reads its
+   * models from the stream and ignores it.
+   */
+  readonly codexModel: string
 }
 
 /**
@@ -44,25 +49,25 @@ export const recordedCost = (
         opId: source.opId,
         client: source.client,
         reported: Result.match(read, {
-          onSuccess: reportedBy(source.client),
+          onSuccess: reportedBy(source),
           onFailure: unreadable,
         }),
       }),
   )
 
-/** The cost `client`'s raw file `bytes` report. */
+/**
+ * The cost `source.client`'s raw file `bytes` report; a Codex cost names
+ * `source.codexModel`, the model the launch passed to `-m`.
+ */
 const reportedBy =
-  (client: Client) =>
+  (source: CostSource) =>
   (bytes: Uint8Array): ReportedCost =>
-    Match.value(client).pipe(
+    Match.value(source.client).pipe(
       Match.when(Clients.Claude, () =>
         claudeReported(claudeCostLines(strictUtf8)(bytes)),
       ),
       Match.when(Clients.Codex, () =>
-        codexReported(
-          verifiedReviewProfile.model,
-          codexCostTurns(strictUtf8)(bytes),
-        ),
+        codexReported(source.codexModel, codexCostTurns(strictUtf8)(bytes)),
       ),
       Match.exhaustive,
     )

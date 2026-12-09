@@ -19,6 +19,7 @@ const argv = codexEditingArgv({
   brief,
   lastMessageFile: "/state/op-1.last.txt",
   worktree: "/work/tree",
+  model: verifiedEditingProfile.model,
 })
 
 describe("codexEditingArgv", () => {
@@ -86,6 +87,7 @@ describe("codexEditingArgv", () => {
       brief: dashBrief,
       lastMessageFile: "/state/op-1.last.txt",
       worktree: "/work/tree",
+      model: verifiedEditingProfile.model,
     })
     expect(Arr.takeRight(dashed, 2)).toEqual(["--", dashBrief])
   })

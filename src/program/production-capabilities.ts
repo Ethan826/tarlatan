@@ -117,6 +117,7 @@ export const settingsOf = (
   stateDir: wiring.stateDir,
   pins: config.pins,
   acceptedPins: config.acceptedPins,
+  models: config.models,
   estimates: initialEstimates,
   admission: {
     policy: defaultPolicy,

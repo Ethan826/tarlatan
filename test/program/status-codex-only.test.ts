@@ -37,7 +37,9 @@ const showsCodexOnly = (harness: Harness) =>
     expect(report.pinsMatch).toEqual({ [Clients.Codex]: true })
     expect(report.editingProfile).toEqual({
       configured: pins[Clients.Codex],
+      model: "gpt-6.2-sol",
       verified: "codex-cli 0.170.0",
+      verifiedModel: "gpt-6.2-sol",
       matches: true,
       trust: new PinVerified(),
     })

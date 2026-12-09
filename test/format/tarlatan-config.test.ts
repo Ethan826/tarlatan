@@ -41,6 +41,7 @@ describe("decodeTarlatanConfig", () => {
       attributeAllowance: { rootLines: [waxwingRootLine] },
       pins,
       acceptedPins: [],
+      models: { [Clients.Codex]: "gpt-6.2-sol" },
       checkCommands: [],
       testCommands: [],
       taskReview: { client: Clients.Codex, required: false },

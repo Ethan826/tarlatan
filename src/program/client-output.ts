@@ -17,6 +17,7 @@ import {
   reportsFailedTurn,
   reportsUsageLimit,
 } from "../format/codex.ts"
+import { codexFailureOf } from "../format/codex-failure.ts"
 import {
   type EventEnvelope,
   eventEnvelope,
@@ -71,7 +72,9 @@ export const claudeHandoff = (lines: ReadonlyArray<StdoutLine>) =>
 /**
  * Codex's `--json` lines as classification reads them: whether an event
  * reports a completed turn, a failed turn or the usage limit (dogfood-25
- * owner ruling 11), and the malformed lines.
+ * owner ruling 11), each failure event in order as Format reads it, from
+ * which Features judges a refused model (dogfood-31 ruling 6; review
+ * mxfj0i23 F2), and the malformed lines.
  */
 export const codexDecoded = (
   lines: ReadonlyArray<StdoutLine>,
@@ -81,6 +84,7 @@ export const codexDecoded = (
     turnCompleted: Arr.some(events, reportsCompletedTurn),
     turnFailed: Arr.some(events, reportsFailedTurn),
     usageLimitReported: Arr.some(events, reportsUsageLimit),
+    failures: Arr.getSomes(Arr.map(events, codexFailureOf)),
     malformed,
   })
 }

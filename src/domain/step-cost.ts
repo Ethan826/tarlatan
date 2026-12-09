@@ -98,8 +98,10 @@ export class ClaudeCost extends claudeCostClass("ClaudeCost", {
 
 /**
  * Codex's cost: `turns` counts the `turn.completed` lines that decoded,
- * `model` is the model the review profile pins, and `tokens` the sums over
- * those turns. Codex reports no dollars.
+ * `model` is the model the launch passed to `-m`, the configured
+ * `models.codex` (dogfood-31 ruling 7; before it, the review profile's
+ * model, which every launch then ran), and `tokens` the sums over those
+ * turns. Codex reports no dollars.
  */
 export class CodexCost extends Schema.TaggedClass<CodexCost>()("CodexCost", {
   turns: eventCount,

@@ -7,13 +7,14 @@
 // verified-version refusal, its editing profile (with test commands, its
 // test profile), the editing environment, the stream's last result as the
 // handoff and nothing after the exit. Codex's are the design's: the
-// configured pin must be the verified editing version or one the owner
-// accepted in `acceptedPins` (dogfood-29), its home and
-// login are checked, the named profile is written after admission
-// (codex-editing-launch.ts), the environment is the reviewer's (its own
-// `HOME` and `CODEX_HOME`, D5) plus the temporary directory's variables,
-// which the post-admission step adds, the handoff is its last-message
-// file, and its rollout is recorded as a review's is.
+// configured pin and model must be the verified editing pair or one the
+// owner accepted in `acceptedPins` (dogfood-29, dogfood-31), its argv runs
+// the configured model, its home and login are checked, the named profile
+// is written after admission (codex-editing-launch.ts), the environment
+// is the reviewer's (its own `HOME` and `CODEX_HOME`, D5) plus the
+// temporary directory's variables, which the post-admission step adds, the
+// handoff is its last-message file, and its rollout is recorded as a
+// review's is.
 import { type Cause, Effect, Match } from "effect"
 import { type Client, Clients } from "../domain/clients.ts"
 import type {
@@ -143,6 +144,7 @@ const codexEditor = (context: SessionContext): Editor => ({
       brief,
       lastMessageFile: files.lastMessage,
       worktree: session.opened.worktree.path,
+      model: context.settings.models[Clients.Codex],
     }),
   environment: (parent) =>
     reviewerEnvironment(parent, codexHomePaths(context.settings.stateDir)),

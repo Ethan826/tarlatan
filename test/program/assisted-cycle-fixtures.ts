@@ -8,7 +8,10 @@ import { Array as Arr, Effect, Option } from "effect"
 import { readFileSync } from "node:fs"
 import type { Revision } from "../../src/domain/ids.ts"
 import { ChangesRequested, Success } from "../../src/domain/outcomes.ts"
-import { codexReviewArgv } from "../../src/domain/profiles.ts"
+import {
+  codexReviewArgv,
+  verifiedReviewProfile,
+} from "../../src/domain/profiles.ts"
 import { reviewBrief, snapshotCoverage } from "../../src/format/brief.ts"
 import { codexReviewClean } from "../fixtures/clients/codex-review-clean.ts"
 import { corrected, finished, implemented, reviewed } from "./handoff-steps.ts"
@@ -68,6 +71,7 @@ export const reviewArgv = (input: {
       coverage: snapshotCoverage,
     }),
     lastMessageFile: input.lastMessageFile,
+    model: verifiedReviewProfile.model,
   })
 
 /**

@@ -7,7 +7,10 @@
 // codex-editing-profile.ts build from these lists, so a switch added for
 // one reaches both.
 
-/** A verified Codex profile's model and reasoning effort. */
+/**
+ * The model a Codex launch runs, the configured one (dogfood-31 ruling 4),
+ * and its profile's reasoning effort.
+ */
 export interface CodexModelChoice {
   readonly model: string
   readonly effort: string
@@ -71,8 +74,9 @@ export const codexToolFlags: ReadonlyArray<string> = [
 ]
 
 /**
- * The flags that pin the model, its reasoning effort and file storage of
- * the login, for a verified profile's `choice`.
+ * The flags that name the model, its reasoning effort and file storage of
+ * the login, for `choice`: `-m <model> -c
+ * model_reasoning_effort="<effort>"`, the model one argument.
  */
 export const codexModelFlags = (
   choice: CodexModelChoice,

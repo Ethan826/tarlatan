@@ -131,7 +131,9 @@ const pinShown = (harness: Harness) =>
   Effect.gen(function* () {
     expect((yield* status(harness.status)).reviewProfile).toEqual({
       configured: "codex-cli 0.170.0",
+      model: "gpt-6.2-sol",
       verified: "codex-cli 0.170.0",
+      verifiedModel: "gpt-6.2-sol",
       matches: true,
       trust: new PinVerified(),
     })
@@ -144,7 +146,9 @@ const pinShown = (harness: Harness) =>
     }
     expect((yield* status(mismatched)).reviewProfile).toEqual({
       configured: "codex-cli 0.171.0",
+      model: "gpt-6.2-sol",
       verified: "codex-cli 0.170.0",
+      verifiedModel: "gpt-6.2-sol",
       matches: false,
       trust: new PinUnverified(),
     })

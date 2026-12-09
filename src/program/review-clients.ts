@@ -100,16 +100,21 @@ export const reviewerFor = (context: SessionContext, client: Client) =>
   )
 
 /**
- * Codex's pieces (dogfood-9): the configured pin must be the verified one
- * or one the owner accepted in `acceptedPins` (dogfood-29), the
- * reviewer's home is prepared and checked, the argv names the
- * last-message file, which holds the handoff, and the rollout is recorded.
+ * Codex's pieces (dogfood-9): the configured pin and model must be the
+ * verified pair or one the owner accepted in `acceptedPins` (dogfood-29,
+ * dogfood-31), the reviewer's home is prepared and checked, the argv names
+ * the configured model and the last-message file, which holds the
+ * handoff, and the rollout is recorded.
  */
 const codexReviewer = (context: SessionContext): Reviewer => ({
   verified: Effect.fromResult(requireTrustedReviewPin(context.settings)),
   prepare: () => context.capabilities.prepareCodexHome,
   argv: (brief, files) =>
-    codexReviewArgv({ brief, lastMessageFile: files.lastMessage }),
+    codexReviewArgv({
+      brief,
+      lastMessageFile: files.lastMessage,
+      model: context.settings.models[Clients.Codex],
+    }),
   environment: (parent) =>
     reviewerEnvironment(parent, codexHomePaths(context.settings.stateDir)),
   handoff: (files) => lastMessage(context, files),

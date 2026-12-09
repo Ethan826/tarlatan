@@ -194,7 +194,7 @@ export const codexThreadStarts = (
  * `turn.failed`'s `error.message` when that is a string; none for any
  * other event or without one.
  */
-const failureMessageOf = (event: CodexEvent): Option.Option<string> =>
+export const failureMessageOf = (event: CodexEvent): Option.Option<string> =>
   Match.value(event).pipe(
     Match.when({ type: CodexEventTypes.Error }, (error) =>
       Option.fromNullishOr(error.message),

@@ -6,6 +6,51 @@ counts as a breaking change, are in
 Each entry lists changes to on-disk formats, the CLI, the configuration
 and behavior.
 
+## Unreleased
+
+Dogfood-31: a configurable Codex model (owner, 2026-12-09; GitHub #1).
+A patch: the configuration and `status` gain fields, nothing is
+removed, and the project log is unchanged.
+
+- Configuration: an optional `models`, `{ "codex": "<model>" }`, the
+  model each Codex launch passes to `-m`, whatever its role; absent or
+  `{}`, it is the verified `gpt-6.2-sol`, so a v0.3.1 configuration
+  reads as before. A model is 1 to 100 ASCII letters, digits, `.`, `-`
+  and `_`. Its first character is a letter or digit. Another key, a
+  `models` that is not an object or a malformed model refuses the file
+  with `ConfigUndecodable`, whose reason gives the field. `models` is
+  not part of the target binding. v0.3.1 refuses a configuration that
+  holds it.
+- Configuration: an `acceptedPins` entry may hold `model`, under the
+  same rule. An entry without it accepts its version with the verified
+  model only. Two entries with the same version and model (an absent
+  model counting as the verified one) are refused; one version may be
+  accepted with several models.
+- Behavior: the configured (`pins.codex`, `models.codex`) pair is
+  judged against each profile's verified pair: verified when both are
+  equal, accepted when an entry names that version with that model,
+  else refused with `CodexPinUnverified`, whose fields still name the
+  pins alone. The effort stays `medium`. With the default model every
+  Codex argv is v0.3.1's byte for byte. Claude is not affected.
+- Behavior: when Codex ends a run because the login does not offer the
+  model ("model is not supported when using Codex with", in the failure
+  that ended the run: the last `turn.failed` with a message, or the last
+  `error` when no `turn.failed` has one; a missing, empty or blank
+  message names no cause), the outcome stays `Unclassified` and the launch
+  prints one line on stderr after its result. The line gives the
+  configured model and the fix. A usage limit still ranks first
+  (`RateLimited`). `ModelRefused` as an outcome is a v0.4 candidate.
+- Behavior: `CodexCost.model` in `StepCostRecorded` is the model passed
+  to `-m`, for session steps and task reviews; before, it was the review
+  profile's model whatever ran.
+- Status: `reviewProfile` and `editingProfile`, and `StateMissing`'s
+  `reviewProfile`, gain `model` after `configured` and `verifiedModel`
+  after `verified`. `matches` still compares the versions alone;
+  `trust` judges the pair.
+- Known limit: no event records whether a pair was verified or
+  accepted, and a step with no cost record (no completed turn) does not
+  show the model it ran.
+
 ## 0.3.1 (2026-12-08)
 
 `next`'s verdicts for the Codex reviewer, the task review and close's

@@ -5,7 +5,8 @@
 // success, 1 when the command failed, 2 on a usage error. `next` alone prints
 // text by default, rendered by Format, and JSON with `--json` (dogfood-14). A
 // launch's client output and its `Launching` line go to stderr through
-// Program's `show` and `announce`, never to stdout (dogfood-19). It decides
+// Program's `show` and `announce`, never to stdout (dogfood-19); a line
+// Program holds for after the result follows it (dogfood-31). It decides
 // nothing.
 //
 // The entry statement that runs `main` with `process.argv` and
@@ -54,9 +55,9 @@ import {
   usage,
 } from "./cli-arguments.ts"
 import {
-  described,
   nextPrinted,
   printed,
+  printedWithStatus,
   taskStatusPrinted,
 } from "./cli-print.ts"
 import { followOf, run } from "./cli-run.ts"
@@ -77,8 +78,6 @@ type ExitCommand = Exclude<
   RunTaskReview | RecordTaskRuling | RecordChange | CheckCommand
 >
 
-/** The exit status of a command that failed. */
-const failedStatus = 1
 /** The exit status of a usage error. */
 const usageStatus = 2
 
@@ -95,14 +94,7 @@ export const main = (
     onFailure: (error) =>
       Effect.as(Console.error(`${error.message}\n${usage}`), usageStatus),
     onSuccess: (invocation) =>
-      Effect.matchCauseEffect(
-        Effect.scoped(executed(invocation, environment)),
-        {
-          onFailure: (cause) =>
-            Effect.as(Console.error(described(cause)), failedStatus),
-          onSuccess: (text) => Effect.as(Console.log(text), 0),
-        },
-      ),
+      printedWithStatus(Effect.scoped(executed(invocation, environment))),
   })
 
 /**

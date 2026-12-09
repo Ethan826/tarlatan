@@ -25,8 +25,8 @@ import { recordedFindings } from "../features/task-review-log.ts"
 import { renderFindingsDraft } from "../format/findings.ts"
 import type { RunningClient } from "../runtime/client-launch.ts"
 import { strictUtf8 } from "../runtime/strict-utf8.ts"
-import { shown } from "./client-output.ts"
-import { codexDecoded, utf8Bytes } from "./client-output.ts"
+import { modelRefusedNotice } from "./after-result.ts"
+import { codexDecoded, shown, utf8Bytes } from "./client-output.ts"
 import { findingsOfMessage } from "./review-findings.ts"
 import { type FoundRollout, foundRollout } from "./review-rollout.ts"
 import type { SessionCapabilities, SessionSettings } from "./session-context.ts"
@@ -42,7 +42,7 @@ export interface TaskReviewRecordContext {
     SessionCapabilities,
     "log" | "stateFiles" | "show" | "walkFiles"
   >
-  readonly settings: Pick<SessionSettings, "stateDir">
+  readonly settings: Pick<SessionSettings, "stateDir" | "models">
 }
 
 /**
@@ -92,13 +92,15 @@ export const recordedTaskReview = (
     })
     const cost = yield* taskReviewCost(context, files)
     yield* context.capabilities.log.append(input.position, [recorded, cost])
+    yield* modelRefusedNotice(context.settings, classified.client, ran.exit)
     return recorded
   })
 
 /**
  * The review's cost, read back from its published raw file, never from the
  * lines shown; appended right after `TaskReviewRecorded` (dogfood-20 owner
- * rulings 3 and 4). The reviewer is always Codex.
+ * rulings 3 and 4). The reviewer is always Codex, and its cost names the
+ * configured model (dogfood-31 ruling 7).
  */
 const taskReviewCost = (
   context: TaskReviewRecordContext,
@@ -108,7 +110,12 @@ const taskReviewCost = (
     opId: files.opId,
     client: Clients.Codex,
     rawPath: files.raw,
+    codexModel: codexModelOf(context),
   })
+
+/** The configured Codex model, the one the argv passed to `-m`. */
+const codexModelOf = (context: TaskReviewRecordContext) =>
+  context.settings.models[Clients.Codex]
 
 /** The reviewer's output lines, each shown, and its exit once it ends. */
 const ranOutput = (context: TaskReviewRecordContext, running: RunningClient) =>
@@ -163,7 +170,11 @@ const classifiedOutput = (
     findings: findingsOfMessage(strictUtf8(handoffBytes)),
   }
   const outcome = classifyAttempt(Roles.Reviewer, ran.exit, decoded)
-  return { outcome, findings: recordedFindings(outcome, decoded.findings) }
+  return {
+    outcome,
+    findings: recordedFindings(outcome, decoded.findings),
+    client: decoded.client,
+  }
 }
 
 /**

@@ -49,6 +49,15 @@ const entry = (version: string, note: string): AcceptedPin => ({
 /** Claude's pin, which no Codex trust reads. */
 const claudePin = "2.1.328 (Claude Code)"
 
+/** The verified model, which the settings configure (dogfood-31). */
+const models = { [Clients.Codex]: verifiedReviewProfile.model }
+
+/** The verified pair of `version` with the verified model (dogfood-31). */
+const pair = (version: string) => ({
+  codexVersion: version,
+  model: verifiedReviewProfile.model,
+})
+
 /** Settings with the Codex pin `codex` and the entries `accepted`. */
 const settings = (
   codex: string,
@@ -56,12 +65,14 @@ const settings = (
 ): CodexPinSettings => ({
   pins: { [Clients.Claude]: claudePin, [Clients.Codex]: codex },
   acceptedPins: accepted,
+  models,
 })
 
 /** Settings with no Codex pin and the entries `accepted`. */
 const unpinned = (accepted: ReadonlyArray<AcceptedPin>): CodexPinSettings => ({
   pins: { [Clients.Claude]: claudePin },
   acceptedPins: accepted,
+  models,
 })
 
 const first = entry("codex-cli 0.174.0", "First: E1 and E2, probe-0174.md.")
@@ -70,7 +81,7 @@ const second = entry("codex-cli 0.175.0", "Second: E1 and E2, probe-0175.md.")
 describe("codexPinTrust (ruling 3)", () => {
   it("is verified when the pin equals the given verified version", () => {
     for (const verified of [production, other]) {
-      expect(codexPinTrust(settings(verified, []), verified)).toEqual(
+      expect(codexPinTrust(settings(verified, []), pair(verified))).toEqual(
         new PinVerified(),
       )
     }
@@ -79,32 +90,38 @@ describe("codexPinTrust (ruling 3)", () => {
   it("is verified, not accepted, when an entry also names that version", () => {
     for (const verified of [production, other]) {
       const named = [entry(verified, "Named too.")]
-      expect(codexPinTrust(settings(verified, named), verified)).toEqual(
+      expect(codexPinTrust(settings(verified, named), pair(verified))).toEqual(
         new PinVerified(),
       )
     }
   })
   it("reads the verified version from its parameter alone", () => {
-    expect(codexPinTrust(settings(production, []), other)).toEqual(
+    expect(codexPinTrust(settings(production, []), pair(other))).toEqual(
       new PinUnverified(),
     )
-    expect(codexPinTrust(settings(other, []), production)).toEqual(
+    expect(codexPinTrust(settings(other, []), pair(production))).toEqual(
       new PinUnverified(),
     )
   })
   it("is accepted with the matched entry's note", () => {
     const both = [first, second]
     for (const verified of [production, other]) {
-      const onFirst = codexPinTrust(settings(first.version, both), verified)
+      const onFirst = codexPinTrust(
+        settings(first.version, both),
+        pair(verified),
+      )
       expect(onFirst).toEqual(new PinAccepted({ note: first.note }))
-      const onSecond = codexPinTrust(settings(second.version, both), verified)
+      const onSecond = codexPinTrust(
+        settings(second.version, both),
+        pair(verified),
+      )
       expect(onSecond).toEqual(new PinAccepted({ note: second.note }))
     }
   })
   it("is unverified with no Codex pin, even beside entries", () => {
     const placeholder = entry(noCodexPin, "Placeholder.")
     for (const accepted of [[], [first], [placeholder]]) {
-      expect(codexPinTrust(unpinned(accepted), production)).toEqual(
+      expect(codexPinTrust(unpinned(accepted), pair(production))).toEqual(
         new PinUnverified(),
       )
     }
@@ -120,7 +137,9 @@ describe("codexPinTrust (ruling 3)", () => {
       "codex-cli 0.17",
     ]) {
       const given = settings(configured, [first, second])
-      expect(codexPinTrust(given, production)).toEqual(new PinUnverified())
+      expect(codexPinTrust(given, pair(production))).toEqual(
+        new PinUnverified(),
+      )
     }
   })
 })

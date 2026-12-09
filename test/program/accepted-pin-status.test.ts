@@ -42,6 +42,7 @@ import {
   withLayout,
   writeConfig,
 } from "./production-harness-layout.ts"
+import { profileKeyOrder } from "./codex-model-harness.ts"
 import { capturing, cli, openedSession } from "./production-harness-run.ts"
 import { withHarness } from "./session-harness.ts"
 import { type Harness } from "./session-harness-types.ts"
@@ -50,13 +51,15 @@ import { opened } from "./session-steps.ts"
 /** A profile's pin as status shows it, with `trust`. */
 const shown = (configured: string, matches: boolean, trust: unknown) => ({
   configured,
+  model: "gpt-6.2-sol",
   verified: verifiedVersion,
+  verifiedModel: "gpt-6.2-sol",
   matches,
   trust,
 })
 
 /** The keys of a profile's pin, in the order status gives them. */
-const keyOrder = ["configured", "verified", "matches", "trust"]
+const keyOrder = profileKeyOrder
 
 const profilesShowTrust = (harness: Harness) =>
   Effect.gen(function* () {
@@ -160,7 +163,9 @@ const rawTextHoldsTrust = (dir: string) =>
     expect(text).toMatch(
       new RegExp(
         '"configured": "codex-cli 0\\.174\\.0",\\s*' +
+          '"model": "gpt-6\\.2-sol",\\s*' +
           '"verified": "codex-cli 0\\.170\\.0",\\s*' +
+          '"verifiedModel": "gpt-6\\.2-sol",\\s*' +
           '"matches": false,\\s*' +
           '"trust": \\{\\s*"_tag": "PinAccepted",\\s*' +
           `"note": "${acceptedNote.replaceAll(".", "\\.")}"\\s*\\}\\s*\\}`,
@@ -184,14 +189,17 @@ const codexAt174 = fakeCodex.replace(
 const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 
 /**
- * The serialized profile `name` with the accepted pin, its four keys in
- * order: `trust` after `matches`.
+ * The serialized profile `name` with the accepted pin, its keys in
+ * order: `trust` after `matches`, and since dogfood-31 `model` after
+ * `configured` and `verifiedModel` after `verified`.
  */
 const acceptedProfileText = (name: string) =>
   new RegExp(
     `"${name}": \\{\\s*` +
       `"configured": "${literal(acceptedVersion)}",\\s*` +
+      '"model": "gpt-6\\.2-sol",\\s*' +
       `"verified": "${literal(verifiedVersion)}",\\s*` +
+      '"verifiedModel": "gpt-6\\.2-sol",\\s*' +
       '"matches": false,\\s*' +
       '"trust": \\{\\s*"_tag": "PinAccepted",\\s*' +
       `"note": "${literal(acceptedNote)}"\\s*\\}\\s*\\}`,

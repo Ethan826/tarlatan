@@ -172,7 +172,7 @@ const pinStep = (
 ): Effect.Effect<NextVerdict> =>
   Bool.match(
     Schema.is(PinUnverified)(
-      codexPinTrust(context.settings, verifiedReviewProfile.codexVersion),
+      codexPinTrust(context.settings, verifiedReviewProfile),
     ),
     {
       onTrue: () => Effect.succeed(refusedWith("CodexPinUnverified")),

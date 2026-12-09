@@ -31,14 +31,20 @@ export interface ReviewProfileInput {
   readonly brief: string
   /** Where Codex writes its final message, the reviewer's handoff. */
   readonly lastMessageFile: string
+  /**
+   * The model passed to `-m`: the configured `models.codex`, the verified
+   * model when none is configured (dogfood-31 ruling 4).
+   */
+  readonly model: string
 }
 
 const codexPinUnverifiedClass = Schema.TaggedError<CodexPinUnverified>()
 /**
- * The configured Codex pin, `configured`, is not the version a profile was
- * verified on, `verified` (dogfood-9 owner ruling 1), nor one the owner
- * accepted (dogfood-29 ruling 3), so the command is refused before
- * anything is staged; `status` shows the pin's trust.
+ * The configured (Codex pin, model) pair is not the one a profile was
+ * verified on nor one the owner accepted (dogfood-29 ruling 3; dogfood-31
+ * ruling 2), so the command is refused before anything is staged; the
+ * fields name the pins alone, `configured` and the profile's `verified`,
+ * and `status` shows both models and the pair's trust.
  */
 export class CodexPinUnverified extends codexPinUnverifiedClass(
   "CodexPinUnverified",
@@ -48,16 +54,17 @@ export class CodexPinUnverified extends codexPinUnverifiedClass(
   },
 ) {}
 
-/** The configured Codex pin is the version the profile was verified on. */
+/** The configured pin and model are the pair the profile was verified on. */
 export class PinVerified extends Schema.TaggedClass<PinVerified>()(
   "PinVerified",
   {},
 ) {}
 
 /**
- * The configured Codex pin is not the verified version but equals an
- * `acceptedPins` entry's version exactly (dogfood-29 rulings 1 and 3);
- * `note` is that entry's, the owner's reason for accepting it.
+ * The configured pair is not the verified one, but an `acceptedPins`
+ * entry's version equals the pin exactly and its model the configured
+ * model, an entry without one standing for the verified model (dogfood-29
+ * ruling 3; dogfood-31 ruling 2); `note` is that entry's.
  */
 export class PinAccepted extends Schema.TaggedClass<PinAccepted>()(
   "PinAccepted",
@@ -65,8 +72,8 @@ export class PinAccepted extends Schema.TaggedClass<PinAccepted>()(
 ) {}
 
 /**
- * The configured Codex pin is neither the verified version nor an
- * accepted one, a missing pin included: the command is refused with
+ * The configured pair is neither the verified one nor an accepted one, a
+ * missing pin included: the command is refused with
  * {@link CodexPinUnverified}.
  */
 export class PinUnverified extends Schema.TaggedClass<PinUnverified>()(
@@ -75,8 +82,8 @@ export class PinUnverified extends Schema.TaggedClass<PinUnverified>()(
 ) {}
 
 /**
- * A Codex pin's trust against one profile's verified version (dogfood-29
- * ruling 3): verified, accepted by the owner with the entry's note, or
+ * A Codex (pin, model) pair's trust against one profile's verified pair
+ * (dogfood-29 ruling 3): verified, accepted with the entry's note, or
  * neither. Encoded as `{"_tag":"PinVerified"}`,
  * `{"_tag":"PinAccepted","note":"<note>"}` or `{"_tag":"PinUnverified"}`.
  */
@@ -88,11 +95,11 @@ export type PinTrust = typeof PinTrust.Type
  * The review profile as the coordinator verified it (dogfood-9 owner
  * ruling 1; research/live/codex-discovery-2026-11-29.md): the Codex
  * version it was checked on, `codex-cli 0.170.0`, exactly as `codex
- * --version` prints it, and the model and reasoning effort the argv pins.
- * A configured Codex pin other than `codexVersion` refuses `review` and
- * the task review ({@link CodexPinUnverified}) unless the configuration's
- * `acceptedPins` names it ({@link PinAccepted}, dogfood-29 ruling 3);
- * `implement` and `correct` do not read it.
+ * --version` prints it, the model it was checked with, which the argv runs
+ * when `models.codex` is absent, and the reasoning effort the argv pins. A
+ * configured pair other than (`codexVersion`, `model`) refuses `review`
+ * and the task review ({@link CodexPinUnverified}) unless `acceptedPins`
+ * names it ({@link PinAccepted}); `implement` and `correct` do not read it.
  */
 export const verifiedReviewProfile = {
   codexVersion: "codex-cli 0.170.0",
@@ -198,8 +205,10 @@ export const claudeReviewArgv = (
  * skills.bundled.enabled=false --disable plugins --disable apps --disable
  * hooks`, the tool switches the editing argv shares (codex-flags.ts;
  * Codex editing design, "The review profile's gaps"), then `--json
- * --output-last-message <file> -- <brief>`, with the model and effort of
- * {@link verifiedReviewProfile}. Each `-c` value is one argument, quotes
+ * --output-last-message <file> -- <brief>`, with the input's model, the
+ * configured one (dogfood-31 ruling 4), and the effort of
+ * {@link verifiedReviewProfile}; with the verified model it is v0.3.1's
+ * argv byte for byte. Each `-c` value is one argument, quotes
  * included, so Codex parses `"never"`, `"medium"` and `"file"` as TOML
  * strings; no element holds shell quotes. File storage of the login lets
  * tarlatan see whether the reviewer's own login exists. The user
@@ -221,7 +230,10 @@ export const codexReviewArgv = (
   "exec",
   ...codexReadOnlyFlags,
   ...codexApprovalFlags,
-  ...codexModelFlags(verifiedReviewProfile),
+  ...codexModelFlags({
+    model: input.model,
+    effort: verifiedReviewProfile.effort,
+  }),
   codexIgnoreUserConfig,
   ...codexIsolationFlags,
   ...codexToolFlags,

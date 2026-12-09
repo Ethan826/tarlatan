@@ -1,6 +1,7 @@
 // Step 6 of a task review: Codex started on the brief with its start failure
 // redacted, and the launch recorded before the run is followed to its end.
 import { Array as Arr, Effect } from "effect"
+import { Clients } from "../domain/clients.ts"
 import {
   TaskReviewIntended,
   TaskReviewLaunched,
@@ -57,9 +58,10 @@ export const launched = (context: TaskReviewContext, input: LaunchInput) =>
   })
 
 /**
- * Codex started in the worktree with the review profile and the reviewer's
- * environment, its raw output streaming into the staging file; a start
- * failure has the brief redacted ({@link briefRedacted}).
+ * Codex started in the worktree with the review profile, running the
+ * configured model (dogfood-31 ruling 4), and the reviewer's environment,
+ * its raw output streaming into the staging file; a start failure has the
+ * brief redacted ({@link briefRedacted}).
  */
 const clientStarted = (context: TaskReviewContext, input: LaunchInput) => {
   const { capabilities, settings } = context
@@ -67,6 +69,7 @@ const clientStarted = (context: TaskReviewContext, input: LaunchInput) => {
     argv: codexReviewArgv({
       brief: input.brief,
       lastMessageFile: input.files.lastMessageStaging,
+      model: settings.models[Clients.Codex],
     }),
     cwd: input.worktree,
     env: reviewerEnvironment(

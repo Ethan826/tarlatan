@@ -91,6 +91,7 @@ export interface StatusContext {
     SessionSettings,
     | "pins"
     | "acceptedPins"
+    | "models"
     | "estimates"
     | "admission"
     | "testCommands"

@@ -5,7 +5,11 @@
 // like a report's files; missing, with the reason; or not recorded, for a
 // review before dogfood-9 or one that stopped before batch F. Reads only.
 import { Effect, Match, Option, Schema } from "effect"
-import { type CodexPinSettings, pinOf } from "../domain/client-pins.ts"
+import {
+  type CodexPinSettings,
+  pinOf,
+  type VerifiedCodexPair,
+} from "../domain/client-pins.ts"
 import { Clients } from "../domain/clients.ts"
 import { verifiedEditingProfile } from "../domain/codex-editing-profile.ts"
 import { codexPinTrust, configuredCodexPin } from "../features/codex-home.ts"
@@ -22,15 +26,23 @@ import {
 import { fileIntact, type RecordedDigests } from "./recorded-files.ts"
 
 /**
- * The configured Codex pin beside the version the profile was verified
- * on, whether they are equal (`matches`, dogfood-9 owner ruling 1), and
- * the pin's `trust` (dogfood-29 ruling 5): verified, accepted with the
- * owner's note, or unverified. `matches` is false for an accepted pin;
- * `trust` says whether the command will refuse with `CodexPinUnverified`.
+ * The configured Codex pin and `model` beside the version and
+ * `verifiedModel` the profile was verified on (dogfood-31 ruling 5),
+ * whether the pins are equal (`matches`, dogfood-9 owner ruling 1; it
+ * reads no model), and the pair's `trust` (dogfood-29 ruling 5):
+ * verified, accepted with the owner's note, or unverified. `matches`
+ * depends on version equality alone: true exactly when the configured
+ * version is the verified one, whatever the model and the trust, so an
+ * accepted pair at another version has it false, and an accepted pair at
+ * the verified version with another model has it true beside
+ * `PinAccepted`. `trust` says whether the command will refuse with
+ * `CodexPinUnverified`.
  */
 export const ReviewProfileStatus = Schema.Struct({
   configured: Schema.String,
+  model: Schema.String,
   verified: Schema.String,
+  verifiedModel: Schema.String,
   matches: Schema.Boolean,
   trust: PinTrust,
 })
@@ -101,19 +113,22 @@ export const editingProfileStatus = (
 ): ReviewProfileStatus => profileStatus(settings, verifiedEditingProfile)
 
 /**
- * The configured Codex pin beside `verified`'s version, whether equal, and
- * its trust as the commands judge it (`codexPinTrust`).
+ * The configured Codex pin and model beside `verified`'s, whether the pins
+ * are equal, and the pair's trust as the commands judge it
+ * (`codexPinTrust`).
  */
 const profileStatus = (
   settings: CodexPinSettings,
-  verified: { readonly codexVersion: string },
+  verified: VerifiedCodexPair,
 ): ReviewProfileStatus => {
   const configured = configuredCodexPin(pinOf(settings.pins, Clients.Codex))
   return {
     configured,
+    model: settings.models[Clients.Codex],
     verified: verified.codexVersion,
+    verifiedModel: verified.model,
     matches: configured === verified.codexVersion,
-    trust: codexPinTrust(settings, verified.codexVersion),
+    trust: codexPinTrust(settings, verified),
   }
 }
 

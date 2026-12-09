@@ -7,6 +7,7 @@
 import { Array as Arr, Option, Schema } from "effect"
 import type { ClientPolicy } from "./client-policy.ts"
 import { Client, Clients } from "./clients.ts"
+import type { ClientModels } from "./codex-model.ts"
 
 /**
  * Each client's pinned `--version` output, trimmed (decision P4); a client
@@ -18,22 +19,39 @@ export type ClientPins = Readonly<Partial<Record<Client, string>>>
  * A Codex version the owner accepted (dogfood-29 ruling 1): `version`
  * exactly as `codex --version` prints it, and `note`, why, which names the
  * probe record the owner keeps (ruling 7). Only Codex has a verified
- * version to depart from, so no entry names Claude.
+ * version to depart from, so no entry names Claude. `model`, when present,
+ * is the model the version is accepted with (dogfood-31 ruling 2); an
+ * entry without it accepts its version with the verified model only
+ * (`entryModel`). The key is optional, not an `Option`, because the entry
+ * mirrors the configuration's own entry, which omits it.
  */
 export interface AcceptedPin {
   readonly client: typeof Clients.Codex
   readonly version: string
   readonly note: string
+  readonly model?: string
 }
 
 /**
- * What a Codex pin's trust is judged from (dogfood-29 ruling 4): the
- * configured pins and the owner's accepted versions, empty when the
- * configuration names none.
+ * What a Codex pin's trust is judged from (dogfood-29 ruling 4;
+ * dogfood-31 ruling 2): the configured pins, the owner's accepted
+ * versions, empty when the configuration names none, and the configured
+ * models, the verified model when it names none.
  */
 export interface CodexPinSettings {
   readonly pins: ClientPins
   readonly acceptedPins: ReadonlyArray<AcceptedPin>
+  readonly models: ClientModels
+}
+
+/**
+ * A profile's verified Codex version and model (dogfood-31 ruling 2), as
+ * `verifiedReviewProfile` and `verifiedEditingProfile` hold them: the pair
+ * a configured (pin, model) is verified when it equals.
+ */
+export interface VerifiedCodexPair {
+  readonly codexVersion: string
+  readonly model: string
 }
 
 /** One role and the client that fills it, as a refusal names them. */

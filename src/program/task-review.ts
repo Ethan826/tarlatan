@@ -18,8 +18,8 @@
 //    built, so a refusal creates no state either (correction 1, F1), and
 //    so are the configured pin and, with no log, the rules (correction 2,
 //    F2).
-// 2. The configured Codex pin must be the verified one or one the owner
-//    accepted in `acceptedPins` (`requireTrustedReviewPin`, dogfood-29);
+// 2. The configured Codex pin and model must be the verified pair or one
+//    the owner accepted (`requireTrustedReviewPin`, dogfood-29 and -31);
 //    then the `TaskReview` rules: the lock, no held
 //    restore, the worktree check, the installed Codex against its pin, no
 //    non-quota hold. The holds are the log's; the shared ledger is never
@@ -46,8 +46,9 @@
 //    the same append `LauncherRecorded` (dogfood-21 owner ruling 4); once
 //    it is appended the review is announced (`announce`, dogfood-19 owner
 //    ruling 3).
-// 6. Codex starts in the worktree with `codexReviewArgv` and
-//    `reviewerEnvironment`; `TaskReviewLaunched`; once it exits, the raw
+// 6. Codex starts in the worktree with `codexReviewArgv`, the configured
+//    model, and `reviewerEnvironment`; `TaskReviewLaunched`; once it exits,
+//    the raw
 //    output, the final message Codex wrote to
 //    `.last-message.txt.streaming`, the handoff and, when findings decoded
 //    on a usable outcome, the draft with qualified ids are published
@@ -148,9 +149,9 @@ export const taskReview = (
  * creates nothing: no state or ledger directory, no target binding, no
  * git home, no store. In the order of {@link taskReview}: every path, the
  * task's and each include's, inspected with the production `inspectPath`
- * (file-presence.ts); the configured Codex pin against the verified one
- * and the owner's `acceptedPins` (`CodexPinUnverified`); and, when
- * nothing is at the project log's path,
+ * (file-presence.ts); the configured Codex pin and model against the
+ * verified pair and the owner's `acceptedPins` (`CodexPinUnverified`);
+ * and, when nothing is at the project log's path,
  * the `TaskReview` rules on an empty log, which refuse for the worktree
  * no log records (`CommandRefused`). With no log the installed Codex is
  * presumed to match its pin, since its version is read in the state
@@ -183,10 +184,9 @@ export const productionTaskReviewWith =
   ) =>
     Effect.gen(function* () {
       yield* inspectedPaths(inspect, options)
-      const { pins, acceptedPins, stateDir } =
-        yield* readConfiguration(configPath)
-      yield* Effect.fromResult(requireTrustedReviewPin({ pins, acceptedPins }))
-      yield* rulesOnEmptyLog(stateDir)
+      const config = yield* readConfiguration(configPath)
+      yield* Effect.fromResult(requireTrustedReviewPin(config))
+      yield* rulesOnEmptyLog(config.stateDir)
       const built = yield* productionWithoutLedger(
         configPath,
         environment,

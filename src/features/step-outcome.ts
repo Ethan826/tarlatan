@@ -33,6 +33,7 @@ import {
   Schema,
   String,
 } from "effect"
+import type { CodexFailure } from "../domain/codex-failure.ts"
 import type {
   Findings,
   MalformedFindings,
@@ -54,6 +55,7 @@ import {
   isUsageLimitCutoff,
 } from "./usage-limit-cutoff.ts"
 import { roleVerdict } from "./role-verdict.ts"
+import { codexRanCleanly } from "./codex-clean-run.ts"
 
 /**
  * How the leader process ended: its exit code, or the signal that ended
@@ -81,12 +83,15 @@ export class ClaudeDecoded extends Data.TaggedClass("ClaudeDecoded")<{
  * completed turn, whether any reports a failed turn (`turn.failed`; an
  * `error` event does not, since Codex emits one for a retried error too:
  * owner, D13 of 2026-12-07), whether an `error` or a `turn.failed`
- * reports the usage limit, and why each malformed line is malformed.
+ * reports the usage limit, each failure event in order, for whether
+ * Codex refused the model (dogfood-31 ruling 6; no outcome reads it), and
+ * why each malformed line is malformed.
  */
 export class CodexDecoded extends Data.TaggedClass("CodexDecoded")<{
   readonly turnCompleted: boolean
   readonly turnFailed: boolean
   readonly usageLimitReported: boolean
+  readonly failures: ReadonlyArray<CodexFailure>
   readonly malformed: ReadonlyArray<string>
 }> {}
 
@@ -227,7 +232,7 @@ const claudeResultVerdict = (
 const codexVerdict = (codex: CodexDecoded, exit: AttemptExit): ClientVerdict =>
   codex.usageLimitReported
     ? endedWith(new RateLimited({ windows: [] }))
-    : cleanIf(codex.turnCompleted && !codex.turnFailed && exitedZero(exit))
+    : cleanIf(codexRanCleanly(codex, exit))
 
 /** Clean when `ranCleanly`, otherwise `Unclassified`. */
 const cleanIf = (ranCleanly: boolean): ClientVerdict =>

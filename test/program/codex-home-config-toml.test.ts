@@ -58,7 +58,11 @@ describe("the Codex home's config.toml (D1)", () => {
   })
 
   it("is never loaded by a review, whose argv ignores user config", () => {
-    const argv = codexReviewArgv({ brief: "b", lastMessageFile: "/m" })
+    const argv = codexReviewArgv({
+      brief: "b",
+      lastMessageFile: "/m",
+      model: "gpt-6.2-sol",
+    })
     expect(argv).toContain("--ignore-user-config")
   })
 

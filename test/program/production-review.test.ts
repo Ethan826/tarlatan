@@ -16,7 +16,10 @@ import {
 } from "node:fs"
 import { tmpdir } from "node:os"
 import { LogPosition, ReviewRolloutRecorded } from "../../src/domain/events.ts"
-import { codexReviewArgv } from "../../src/domain/profiles.ts"
+import {
+  codexReviewArgv,
+  verifiedReviewProfile,
+} from "../../src/domain/profiles.ts"
 import { shellWord } from "../../src/format/shell-word.ts"
 import { codexHomePaths } from "../../src/program/codex-home.ts"
 import { openProjectLog } from "../../src/runtime/project-log.ts"
@@ -86,7 +89,14 @@ const reviewsControlled = () =>
         () => "",
       )
       const beforeBrief = Arr.drop(
-        Arr.dropRight(codexReviewArgv({ brief: "", lastMessageFile }), 1),
+        Arr.dropRight(
+          codexReviewArgv({
+            brief: "",
+            lastMessageFile,
+            model: verifiedReviewProfile.model,
+          }),
+          1,
+        ),
         1,
       )
       expect(Arr.take(lines, beforeBrief.length)).toEqual(beforeBrief)

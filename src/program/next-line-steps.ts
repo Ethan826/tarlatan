@@ -22,8 +22,8 @@ import { logPhaseRefuses, type Observed, providerOf } from "./next-checks.ts"
 
 /**
  * What the Codex reviewer's steps are judged with: the configured client
- * pins and the owner's accepted Codex versions (dogfood-29 ruling 4), and
- * the observations below.
+ * pins, the owner's accepted Codex versions (dogfood-29 ruling 4) and the
+ * configured Codex model (dogfood-31), and the observations below.
  */
 export interface ReviewerReads extends CodexPinSettings {
   /** What `status` and the integrity reads observed. */
@@ -60,6 +60,7 @@ const codexSteps = (reads: ReviewerReads): LineSteps => ({
   before: reviewerPinRefusals({
     pins: reads.pins,
     acceptedPins: reads.acceptedPins,
+    models: reads.models,
   }),
   after: reads.reviewerHome,
 })

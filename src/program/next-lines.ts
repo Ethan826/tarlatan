@@ -56,6 +56,7 @@ export const judgedLinesOf = (
       observed,
       pins: status.settings.pins,
       acceptedPins: status.settings.acceptedPins,
+      models: status.settings.models,
       reviewerHome: reads.reviewerHome,
     }),
   )

@@ -41,6 +41,7 @@ const codex = (turnCompleted: boolean, turnFailed: boolean) =>
     turnCompleted,
     turnFailed,
     usageLimitReported: false,
+    failures: [],
     malformed: [],
   })
 const claudeSuccess = new ClaudeDecoded({

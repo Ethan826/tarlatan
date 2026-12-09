@@ -42,6 +42,7 @@ export const codex = (
     turnCompleted,
     turnFailed,
     usageLimitReported,
+    failures: [],
     malformed,
   })
 

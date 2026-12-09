@@ -4,7 +4,10 @@
 // review-environment-refusals.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option } from "effect"
-import { codexReviewArgv } from "../../src/domain/profiles.ts"
+import {
+  codexReviewArgv,
+  verifiedReviewProfile,
+} from "../../src/domain/profiles.ts"
 import { clientEnvironment } from "../../src/features/client-environment.ts"
 import { codexHomePaths } from "../../src/program/codex-home.ts"
 import { implement } from "../../src/program/implement.ts"
@@ -83,7 +86,11 @@ const launchesControlled = (harness: Harness) =>
     const lastMessageFile =
       `${harness.dir}/` + `${sessionId}.${recorded.opId}.last-message.txt`
     expect(reviewLaunch?.argv).toEqual(
-      codexReviewArgv({ brief, lastMessageFile }),
+      codexReviewArgv({
+        brief,
+        lastMessageFile,
+        model: verifiedReviewProfile.model,
+      }),
     )
     expect(Arr.takeRight(reviewLaunch?.argv ?? [], 2)).toEqual(["--", brief])
   })

@@ -16,7 +16,8 @@
 // default policy. It may name `checks` (dogfood-26,
 // tarlatan-config-checks.ts), the commands `tl check` runs, not bound
 // either; absent, `tl check` is refused. It may name `acceptedPins`
-// (dogfood-29, accepted-pins.ts), not bound either. Decoding is
+// (dogfood-29, accepted-pins.ts) and `models` (dogfood-31,
+// config-models.ts), not bound either. Decoding is
 // strict: an unknown key, a relative path, a missing pin, a refused check
 // command or a malformed value refuses the whole file, because a key the
 // decoder ignored could be a setting the owner believes is in force.
@@ -36,9 +37,10 @@ import type { SourcedPolicy } from "../domain/policy-sources.ts"
 import { decodeClientsSetting } from "./clients-config.ts"
 import { decodeChecksSetting } from "./tarlatan-config-checks.ts"
 import type { ChecksSetting } from "../domain/check-endings.ts"
-import { AbsolutePath, ConfigUndecodable } from "./config-paths.ts"
+import { AbsolutePath, ConfigUndecodable, Supervisor } from "./config-paths.ts"
 import { Pins, withPinsInUse } from "./config-pins.ts"
 import { type ConfigAcceptedPins, decodeAcceptedPins } from "./accepted-pins.ts"
+import { type ConfigModels, decodeModels } from "./config-models.ts"
 
 /** The configuration's error and ledger directory; see config-paths.ts. */
 export { ConfigUndecodable, ledgerDirOf } from "./config-paths.ts"
@@ -63,7 +65,7 @@ interface ConfigLocations {
 }
 
 /** What the configuration allows and pins about the clients. */
-interface ConfigClientRules extends ConfigAcceptedPins {
+interface ConfigClientRules extends ConfigAcceptedPins, ConfigModels {
   /** No root line, or Waxwing's one line (decision M09, batch review B06). */
   readonly attributeAllowance: ApprovedAttributeAllowance
   /**
@@ -124,7 +126,7 @@ export interface TarlatanConfig
 type ConfigFileFields = typeof ConfigFile.Type
 
 /** The keys decoded in modules of their own. */
-type OwnModuleKeys = "clients" | "checks" | "acceptedPins"
+type OwnModuleKeys = "clients" | "checks" | "acceptedPins" | "models"
 
 /** The file's fields besides those decoded in modules of their own. */
 type PlainFileFields = Omit<ConfigFileFields, OwnModuleKeys>
@@ -132,20 +134,8 @@ type PlainFileFields = Omit<ConfigFileFields, OwnModuleKeys>
 /** The configuration besides the keys decoded in modules of their own. */
 type PlainConfig = Omit<TarlatanConfig, OwnModuleKeys>
 
-/**
- * The supervisor branch's `<name>` in `tarlatan/<name>`: letters, digits,
- * dot, underscore and hyphen, 1 to 64 characters, the first a letter or
- * digit, so the branch name needs no quoting.
- */
-const BranchName = Schema.String.check(
-  Schema.isPattern(/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/),
-)
-
 /** The file name of the ledger in its directory. */
 export const ledgerFileName = "ledger.sqlite"
-
-/** Where the supervisor worktree lives and the name of its branch. */
-const Supervisor = Schema.Struct({ path: AbsolutePath, name: BranchName })
 
 /** The file as written. */
 const ConfigFile = Schema.Struct({
@@ -162,6 +152,7 @@ const ConfigFile = Schema.Struct({
   clients: Schema.optionalKey(Schema.Unknown),
   checks: Schema.optionalKey(Schema.Unknown),
   acceptedPins: Schema.optionalKey(Schema.Unknown),
+  models: Schema.optionalKey(Schema.Unknown),
 })
 
 /**
@@ -176,7 +167,8 @@ const ConfigFile = Schema.Struct({
  * (dogfood-24 owner ruling 18). An absent `checks` is none; a refused one
  * fails with tarlatan-config-checks.ts's reason, which names its path
  * (dogfood-26 ruling 1). An absent `acceptedPins` is empty; a refused one
- * fails with accepted-pins.ts's reason (dogfood-29). A pin missing for a
+ * fails with accepted-pins.ts's reason (dogfood-29); an absent `models` is
+ * the verified model, a refused one config-models.ts's. A pin missing for a
  * client the resolved policy or the task review uses is refused, `pins:
  * no pin for <client>, which <role> uses` (config-pins.ts). One leading
  * byte order mark is dropped first (focused re-review finding 2).
@@ -203,6 +195,7 @@ const withClients = ({
   clients,
   checks,
   acceptedPins,
+  models,
   ...file
 }: ConfigFileFields): Result.Result<TarlatanConfig, ConfigUndecodable> =>
   Result.mapBoth(
@@ -210,6 +203,7 @@ const withClients = ({
       clients: decodeClientsSetting(clients),
       checks: decodeChecksSetting(checks),
       acceptedPins: decodeAcceptedPins(acceptedPins),
+      models: decodeModels(models),
     }),
     {
       onFailure: (reason) => new ConfigUndecodable({ reason }),
