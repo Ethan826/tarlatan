@@ -41,8 +41,10 @@ trust classes (`src/domain/profiles.ts`), `AcceptedPin` and
 `task-review-launch.ts:67`. Codex's stream classification:
 `src/format/codex.ts` (`reportsUsageLimit`, `:178`, is the pattern).
 
-Prior art: none beyond dogfood-29; the configuration and trust follow
-its rulings.
+Prior art: the "pinned versions" row of
+`docs/plans/2026-11-23-prior-art-lessons.md` (a profile is re-vetted when
+what it runs changes), which the owner's acceptance discipline follows;
+the configuration and trust follow dogfood-29's rulings.
 
 ### Input domain
 
@@ -70,8 +72,9 @@ change, ruling 7).
    `"models": { "codex": "<model>" }`; absent, the verified model. A
    model is 1 to 100 characters of ASCII letters, digits, `.`, `-` and
    `_`, starting with a letter or digit (every model name so far fits;
-   it is passed to `-m` as one argument). Any other key under `models`,
-   or a malformed value, refuses the configuration with
+   it is passed to `-m` as one argument). `"models": {}` reads as absent
+   (owner, 2026-12-09). Any other key under `models`, a `models` that is
+   not an object, or a malformed value refuses the configuration with
    `ConfigUndecodable` naming the field. It is not part of the target
    binding.
 2. **The accepted pair (owner).** An `acceptedPins` entry may hold an
@@ -113,14 +116,33 @@ change, ruling 7).
    line is built in Format; no event records it. A usage limit keeps
    `RateLimited`, which ranks first. `ModelRefused { model }` as an
    outcome is a v0.4 candidate (roadmap).
-7. **The log.** No event records the model, as no event records the
-   pin (dogfood-29 ruling 6): the log cannot show which model a past
-   step ran. Stated in the docs as a blind spot.
-8. **Who runs what** (as dogfood-29 ruling 8 and dogfood-30 ruling 5,
-   prerequisites included). The coordinator runs the full suite, the
-   base run (the commit that lands this task, with the least stub for
-   new symbols, existing goldens left as they are there), the mutation
-   runs and ruling 9's live run.
+7. **The cost record carries the model (owner, 2026-12-09; task review
+   F2).** `CodexCost.model` (`src/domain/step-cost.ts:99`), an existing
+   string field of `StepCostRecorded`, today holds the review profile's
+   constant whatever ran (`src/program/step-cost.ts`). It carries the
+   model passed to `-m`, for session steps (`attempt-run.ts:205`) and
+   task reviews (`task-review-record.ts:98`) alike; its TSDoc says so.
+   No schema change, so a patch. The blind spot narrows to a step with
+   no cost record (no completed turn) and to whether the pair was
+   verified or accepted, which no event records (dogfood-29 ruling 6);
+   the docs say so.
+8. **Who runs what** (as dogfood-29 ruling 8 and dogfood-30 ruling 5).
+   The implementer writes every test and runs only `bun run docs`,
+   `bun run check` (whose own git calls, `git ls-files` among them, are
+   allowed) and `rg`. The coordinator provides, and checks before
+   dispatch, `node_modules`, Bun 1.4.5 and `python3` on `PATH`, readable
+   git metadata, and writable `src/`, `test/`, `docs/`, `README.md`,
+   `CHANGELOG.md` and `site/` (TypeDoc replaces `site/api`); runs the
+   humanizer on README prose before the first review; and runs the full
+   suite, the base run and the mutation runs. Ruling 9's live evidence
+   is already in the tree; no other live run. Base: the commit that
+   lands this task, with existing goldens as they are there; each
+   new-behavior case must fail at its named assertion and each guard
+   pass. Where the base decoder refuses `models` before a test reaches
+   trust or argv, the base gets the least stub (the decoder accepting
+   `models` and ignoring it; new symbols present with the old
+   behavior), and the handoff names, per new file, whether it needs it
+   and the assertion it is expected to fail on.
 9. **Live evidence (done, owner-authorized 2026-12-09).** The
    coordinator ran Codex 0.170.0 and 0.174.0 once each with a model the
    login does not offer; the streams are in-tree
@@ -128,26 +150,44 @@ change, ruling 7).
    `research/live/model-refused-2026-12-09.md`). The implementer copies
    them into `test/fixtures/clients/` as fixtures. No other live run:
    the default argv is unchanged, and `gpt-6-sol` is vetted.
-10. **Existing tests** (as dogfood-29 ruling 10). New cases in new
-    files. Surgical updates allowed: status objects gaining `model` and
-    `verifiedModel`, decoded configurations gaining the default model,
-    harness settings gaining `models`, and argv goldens only where the
-    builder's input shape changes (their expected argv must stay byte
-    for byte). Each listed in the handoff.
+10. **Existing tests** (as dogfood-29 ruling 10; task review F8). New
+    cases in new files. Surgical updates that keep every assertion's
+    intent are allowed, each listed in the handoff with its line:
+    status objects and their `Object.keys` and raw-JSON order checks
+    gaining `model` after `configured` and `verifiedModel` after
+    `verified`, the old fields keeping their values and relative order
+    (`test/program/accepted-pin-status.test.ts:59`, `:153`, and the
+    other status goldens); decoded configurations gaining the default
+    model; harness settings gaining `models`; direct trust tests, the
+    `next-phases` calls and the verdict-order oracle passing the model
+    and the verified pair (`test/features/codex-pin-trust.test.ts:55`,
+    `test/features/next-phases.test.ts:77`,
+    `test/program/next-verdicts-order.ts:169`); argv goldens and
+    expected-argv builders in integration tests
+    (`test/program/production-review.test.ts:89` and the like) where the
+    builder's input shape changes, the expected argv byte for byte
+    v0.3.1's for the default model; and, if refusal detection adds a
+    field to `CodexDecoded`, its default in the two fixture constructors
+    (`test/features/step-outcome-fixtures.ts:41`,
+    `test/features/usage-limit-cutoff.test.ts:40`). Files near the
+    250-line limit (`tarlatan-config.ts`, `task-review.ts`, `cli.ts`,
+    `status-reads.ts`) may have small extractions; new types stay
+    TypeDoc-clean.
 11. **Effect style** (owner, 2026-12-08), as dogfood-29 ruling 11.
 
 ### Tests (each fact with a counterexample it must not pass)
 
 | Fact | Counterexample |
 |---|---|
-| Decoding: `models` absent decodes to the verified model; `gpt-6-sol` decodes; each of an empty, blank, 101-character, whitespace-holding or non-string model, a key other than `codex`, and an entry `model` with the same faults refuses with `ConfigUndecodable` naming the field (and the entry's index). Two entries `0.174.0` without a model and `0.174.0` with `gpt-6.2-sol` (the verified model) are duplicates; `0.174.0`/`gpt-6-sol` beside `0.174.0`/absent is not. | A model check that accepts spaces; duplicates judged by version alone. |
-| Trust, pure, with the verified pair as a parameter (and a different one, since both profiles' pairs are equal today): verified pair; accepted pair with the matching entry's note (the second of two entries for one version); an entry without `model` accepts only the verified model; an accepted version with an unaccepted model is unverified; a verified version with another model is unverified unless an entry names that pair. | The model ignored; an entry without `model` accepting any model; the first entry for a version consulted only. |
-| Argv: with the default model both argvs equal v0.3.1's byte for byte; with `gpt-6-sol` only the `-m` value differs; the review argv, the task review's and the editing argv all carry the configured model. | One caller left on the profile's constant. |
-| Each command through Program with the pair (0.174.0, `gpt-6-sol`) accepted and the fake Codex at 0.174.0: review, task review (both checks), implement and correct pass the pin step and launch with `-m gpt-6-sol`; with only `0.174.0` accepted (no model) they refuse `CodexPinUnverified`. | Acceptance by version alone. |
-| Status: `model` and `verifiedModel` in both profiles and in `StateMissing`, in key order in the raw JSON; `trust` judged on the pair; `next` agrees with the commands. | `trust` from the version alone. |
-| A refused model: each captured stream (0.170.0, 0.174.0) is recognized and the launch prints ruling 6's line naming the configured model on stderr, the recorded outcome unchanged; a stream with only the "Model metadata ... not found" item and a clean turn is not recognized; the words in an agent message alone are not; a usage-limit stream stays `RateLimited` with no line. | Detection from prose or from the metadata item; a usage limit taken for a refused model. |
-| Claude unaffected: `models` holds no Claude key, and a Claude step is judged and launched exactly as before. | A Claude argv carrying a model flag. |
-| *Guard:* every existing pin, trust, argv and status test keeps its assertions, with ruling 10's additions only. | A regression in the default path. |
+| Decoding: `models` absent and `{}` decode to the verified model; `gpt-6-sol`, a 1-character and a 100-character model decode; each of a `models` that is not an object, a key other than `codex`, an empty, blank, 101-character, whitespace-holding, non-string, non-ASCII, control-character or leading-punctuation model refuses with `ConfigUndecodable` naming the field; the same faults in an entry's `model` name `acceptedPins[i].model`, with a bad entry after a good one naming index 1. Duplicates: `codex-cli 0.174.0` without a model beside `codex-cli 0.174.0` with `gpt-6.2-sol` (the verified model); and `codex-cli 0.174.0`/`gpt-6-sol` twice. Not duplicates: `codex-cli 0.174.0`/`gpt-6-sol` beside `codex-cli 0.174.0`/absent. | A model check that accepts spaces or non-ASCII; duplicates judged by version alone. |
+| Trust, pure, with the verified pair as a parameter, varying the verified model independently of the version: the verified pair is `PinVerified`, also when an entry names it; an accepted pair gives the matching entry's note (the second of two entries for one version); an entry without `model` accepts only the verified model; an accepted version with an unaccepted model and a verified version with another model are `PinUnverified` unless an entry names that pair. | The model ignored; a hard-coded model; an entry without `model` accepting any model; acceptance ranked above verification; the first entry for a version consulted only. |
+| Argv: with the default model the review, task-review and editing argvs equal v0.3.1's byte for byte; with `gpt-6-sol` only the `-m` value differs; each caller's argv, captured by the fake client, carries the configured model. | One caller left on the profile's constant. |
+| Each command through Program with (`codex-cli 0.174.0`, `gpt-6-sol`) accepted and the fake Codex at 0.174.0: review, implement and correct pass the pin step and launch with `-m gpt-6-sol`; task review's pre-lock and under-lock checks each pass it, exercised separately (as `accepted-pin-task-review-checks.test.ts`); with only `codex-cli 0.174.0` accepted (no model) each refuses `CodexPinUnverified`. With that pair accepted and the installed Codex at 0.170.0, each refuses `PinMismatch` in its place, before launch. | Acceptance by version alone; one task-review check missing; acceptance skipping the installed-version check. |
+| Status and `next`: `model` and `verifiedModel` in both profiles and `StateMissing`, the old fields' values and order kept, in the raw JSON; with the verified version and an unaccepted model, `matches` is true and `trust` is `PinUnverified`; production `next` agrees with each eligible Codex command (review, task review, implement, correct); a model-only configuration change leaves the binding's bytes unchanged. | `trust` from the version alone; `matches` redefined; the binding holding the model. |
+| The cost record (ruling 7): a clean Codex run with `gpt-6-sol` records `CodexCost.model` `gpt-6-sol`, through a session step and through a task review; with the default model it records `gpt-6.2-sol` as before. | The writer left on the profile's constant; one recording path only. |
+| A refused model (ruling 6): each captured stream (0.170.0, 0.174.0) is recognized; so is each envelope alone (only the `error` event; only the `turn.failed`); the phrase in an ignored item (an `agent_message` or the metadata `error` item) is not; a matching `error` followed by a completed turn and exit 0 is not; a stream with both the refusal and a usage limit stays `RateLimited` with no line. Through the CLI without `--follow`, for a session launch and for `task review`: stdout's JSON and the recorded outcome are as without detection, and stderr holds exactly one line naming the configured model, after the result. | Detection from prose, an item or a recovered error; a usage limit taken for a refused model; the line printed before stdout or twice. |
+| Claude unaffected: with `models.codex` set and an accepted pair, the Claude review argv (which already passes `--model claude-opus-5-5`) and the Claude editing argv, and their pin verdicts, equal those without it. | A Claude argv or verdict changed by the Codex model. |
+| *Guard:* every existing pin, trust, argv, cost and status test keeps its assertions, with ruling 10's updates only; checked at the base (ruling 8) and by diff. | A regression in the default path. |
 
 ### Steps
 
@@ -161,10 +201,13 @@ change, ruling 7).
    version and model), `docs/how-it-works.md`, `docs/codex-only-target.md`
    (the work machine's case: set `models.codex` and accept the pair),
    the layer READMEs, the CHANGELOG under "Unreleased".
-5. The coordinator: the full suite, the base run, the mutations (the
-   model ignored in trust; an entry without `model` matching any model;
-   each argv caller on the constant; the duplicate rule by version
-   alone; the classification by prose), and ruling 9's capture.
+5. The coordinator: the full suite, the base run, and the mutations,
+   each with the test expected to kill it: the model ignored in trust;
+   an entry without `model` matching any model; acceptance before
+   verification; each argv caller on the constant; the cost writer on
+   the constant (each path); the duplicate rule by version alone; the
+   refusal detected from item text or from an `error` alone when the
+   turn completed; the stderr line before stdout.
 
 ### Rules
 
@@ -191,3 +234,13 @@ reported from Codex's failure message, with no reading of
 `models_cache.json`. Then: a printed line now and the typed outcome in
 v0.4 (ruling 6); the captures authorized and done (ruling 9); a Codex
 task review next.
+
+### Task review (2026-12-09)
+
+Run `task-review.mxff5ngx-tb3g1k` (`2026-12-09-dogfood-31-task-review.md`):
+eight findings. The owner ruled F2 (the cost record carries the model
+passed to `-m`; ruling 7) and `"models": {}` (as absent; ruling 1). The
+coordinator answered F1 (ruling 8), F3 (prior art; `codex-cli` spelled
+in versions; the roadmap note marked historical), F4 to F7 (the tests
+table), F8 (ruling 10). F2's claim was checked in the source
+(`step-cost.ts`, `CodexCost.model` set from the review profile).

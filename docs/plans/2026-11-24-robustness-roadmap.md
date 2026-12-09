@@ -875,7 +875,7 @@ each relates to current work follow each entry.
   the version. The verified profiles pair a version with a model and
   effort, so the natural extension is accepting a (version, model)
   pair. The probe (dogfood-32) should take the model as input; #1 itself is dogfood-31 (`2026-12-09-dogfood-31-task.md`). All E1 and E2
-  evidence so far, 0.174.0's included, is for `gpt-6.2-sol` only.
+  evidence so far, 0.174.0's included, is for `gpt-6.2-sol` only. (Historical, as of 2026-12-08. On 2026-12-09 `gpt-6-sol` passed E1 and E2 on 0.174.0, `research/live/gpt-6-sol-vetting-2026-12-09.md`, and #1 became dogfood-31.)
 - **#2 Managed approval policy.** Enterprise-managed requirements
   rejected `approval_policy="never"` and Codex fell back to `OnRequest`
   with only a warning. A non-interactive step that asks for approval
