@@ -4105,3 +4105,16 @@ patch to `gpt-6-sol`, GitHub #1), authorizing those live Codex runs;
 then #5 (holder deaths) diagnosis; #1 as a (version, model) extension of
 `acceptedPins`; #8 with #7's reporting half; cause tags; then dogfood-31
 (`tl codex probe`, with #2).
+
+## Dogfood-31: the task and its review (2026-12-09)
+
+`gpt-6-sol` vetted on 0.174.0 (a3bd762). Owner answers to the draft:
+`models.codex` with the (version, model) pair checked against
+`acceptedPins`; effort stays `medium`; a refused model reported from
+Codex's failure words with no `models_cache.json`; as a printed line in
+0.3.2 (the log unchanged) with `ModelRefused` a v0.4 candidate; the
+refused-model captures authorized and run (6909779). Task review
+`task-review.mxff5ngx-tb3g1k`: eight findings; the owner ruled the cost
+record carries the model passed to `-m` (F2, checked in the source) and
+that `"models": {}` reads as absent; the coordinator answered the rest
+(69c994c).
