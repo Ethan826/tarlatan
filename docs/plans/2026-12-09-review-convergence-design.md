@@ -114,3 +114,32 @@ is found (points 6 and 9).
 3. Whether 1 (severity-gated exit) changes the log (a carried-findings
    event) and so waits for v0.4, or is done in a patch by printing and
    documenting the carry.
+
+## Owner rulings (2026-12-09)
+
+The owner adopted all five changes and refined change 2: a blocking
+finding must also be **in scope**. A finding blocks only when it is
+
+- major;
+- proof-carrying (a failing input, a failing test, or a quoted
+  contradiction between the code and a ruling or the task); and
+- in scope: it violates one of the task's acceptance criteria, facts or
+  rulings, or it is a regression this slice introduced (provable by a
+  test or input that passes at the session's base and fails at the
+  reviewed tree).
+
+A defect that predates the slice and that the slice neither causes nor
+promises to fix, even in code the slice touched, is recorded as
+pre-existing and carried to the backlog automatically: never lost, never
+blocking. When the task's own criteria cover a behavior (the slice
+changes how a function handles X), a pre-existing defect in that
+behavior is in scope, because the task promises it works. Google's code
+review guidance (a pre-existing problem in touched code does not block a
+change) and inspection practice (defects counted against the work
+product's own requirements) support the rule; the data can show how many
+late findings were pre-existing once the cause tags record it.
+
+Order (the coordinator's recommendation, unless the owner says
+otherwise): changes 1 and 4 first, as a patch (printed and documented,
+no new event); then 2 with scoping, and 3; then 5 with the cause tags
+(dogfood-35 becomes cause, churn and scope on every finding).

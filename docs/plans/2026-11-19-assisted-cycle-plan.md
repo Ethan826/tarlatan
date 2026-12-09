@@ -4174,3 +4174,5 @@ carried. Closed finished; every file identical on `assisted`.
 Meanwhile (owner, 2026-12-09): work-losing issues first; dogfood-33 (the
 Codex reviewer's writable temporary directory) drafted and probed; the
 review-convergence research and design draft written for the owner.
+Owner, 2026-12-09: dogfood-32 pushed; 0.3.3 waits for dogfood-33 so Pinnule upgrades once.
+Owner, 2026-12-09: the five review-convergence changes adopted; a blocking finding must also be in scope (the task's criteria or a regression the slice introduced; pre-existing defects carried). Order as the coordinator recommended.

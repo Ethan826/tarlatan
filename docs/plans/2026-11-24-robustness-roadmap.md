@@ -806,6 +806,20 @@ independent pass over the skills (`effect-v4`, `readable-functional-code`
 and the skills that review or gate code) to strengthen the rules, their
 examples and their enforcement, proposed upstream for the owner's review.
 
+## Review convergence, researched and adopted (owner, 2026-12-09)
+
+Superseding the plan below where they differ: research in
+`docs/plans/2026-12-09-review-convergence/` and design
+`docs/plans/2026-12-09-review-convergence-design.md`. Adopted: a
+severity-gated exit; blocking findings must be major, proof-carrying
+and in scope (the task's criteria, facts or rulings, or a regression
+the slice introduced; a pre-existing defect is carried, never lost);
+a scoped re-gate on the corrections' diff; a two-gate budget; small
+slices flagged at task review. Order: severity exit and budget first (a
+patch), then scoped and proof-carrying findings and the scoped re-gate,
+then slice size with the cause tags (cause, churn and scope on every
+finding).
+
 ## Review convergence: findings by cause, class sweeps, a stopping rule (owner, 2026-12-08)
 
 Motivating case: dogfood-27's gates 2, 3 and 4 each found a fresh
