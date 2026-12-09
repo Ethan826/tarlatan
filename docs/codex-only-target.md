@@ -220,7 +220,7 @@ offer the model, the outcome stays `Unclassified`, and the launch prints
 one line on stderr after its result naming the model and the fix. The
 cost a step records names the model it ran.
 
-## Go caches and other tool caches in a review (after v0.3.2)
+## Go caches and other tool caches in a review (v0.3.3 and later)
 
 Before dogfood-33 the Codex reviewer could write nothing, so a review
 whose checks ran `go test` or `golangci-lint` stopped incomplete: those

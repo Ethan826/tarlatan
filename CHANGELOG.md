@@ -6,7 +6,7 @@ counts as a breaking change, are in
 Each entry lists changes to on-disk formats, the CLI, the configuration
 and behavior.
 
-## Unreleased
+## 0.3.3 (2026-12-09)
 
 Dogfood-33: a writable temporary directory for the Codex reviewer
 (Pinnule's report of reviews lost to refused temporary writes, and
