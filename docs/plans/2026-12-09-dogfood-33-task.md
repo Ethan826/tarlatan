@@ -73,13 +73,20 @@ directory; moving admission after scratch creation (ruling 2).
    recorded git identity (worktree, git directory, common directory),
    not the worktree alone (`src/program/task-review-checks.ts:56`);
    overlap is refused in both directions (the temporary directory
-   inside a protected path, or a protected path inside it), on the
-   real paths, so the macOS aliases (`/var` and `/private/var`,
-   `src/domain/path-containment.ts:12`) cannot slip past a text
-   comparison; a sibling that only shares a prefix (`<wt>-x`) is
-   allowed. The check runs on a stand-in path under the prepared
-   scratch root, as the editor's `profile-check` stand-in does, before
-   the directory is made; nothing is made or launched when it refuses.
+   inside a protected path, or a protected path inside it), by
+   `liesInByTextOrIdentity` (`src/domain/path-containment.ts:145`):
+   case-folded text and, for existing paths and their ancestors, device
+   and inode, so a symlink alias (`/var`, `/private/var`) and a macOS
+   firmlink, which `realpath` leaves in place
+   (`src/domain/path-containment.ts:12`), cannot slip past (task review
+   2, F2). A sibling that only shares a prefix (`<wt>-x`) is allowed.
+   The check runs twice: on a stand-in path under the prepared scratch
+   root, as the editor's `profile-check` stand-in does, before the
+   directory is made; and on the made directory itself, by identity,
+   before the client starts. On a refusal no temporary directory is
+   made (or the made one is removed) and no client starts; preparing
+   the scratch root may already have made the root and its `removed/`,
+   as the editor's preparation does.
    **Layers (F9):** Format renders the inline TOML and owns
    `ProfilePathUnsafe`; Program passes the rendered arguments into the
    Domain argv builder, and Domain imports nothing from Format. The
@@ -93,20 +100,39 @@ directory; moving admission after scratch creation (ruling 2).
    behavior on a failed removal. **No root (owner, 2026-12-09, F2):** as
    the editor does: with `HOME` unset the launch is refused with the
    editor's `homeUnset` error before the client starts; there is no
-   system-temporary fallback. **Cleanup on every exit (owner, F4):**
-   once `mkdtemp` succeeds, the removal runs as a finalizer
-   (`Effect.acquireRelease` or `Effect.ensuring`) on success, failure
-   (the client failing to start, recording after exit failing) and
-   interruption, after the client process has exited or was never
-   started. The shared hook changes for the Codex editor too
-   (`src/program/attempt.ts:158`), which today removes only on the
-   success path. If `chmod` or `lstat` fails after `mkdtemp`
+   system-temporary fallback. Only a launch that reaches scratch
+   preparation can be refused so: in production, with neither `HOME`
+   nor `ledgerDir`, setup already refuses `ConfigUndecodable`
+   (`src/format/config-paths.ts:51`); the `homeUnset` fixture sets
+   `ledgerDir`. **Cleanup on every exit (owner, F4; owner, task review
+   2, F1):** once `mkdtemp` succeeds, the removal runs as a finalizer
+   (`Effect.acquireRelease` or `Effect.ensuring`) whenever the client
+   never started or is known to have exited: success, a preparation
+   step failing after the directory is made (launch files, profile), the
+   client failing to start, and a failure after its exit is observed
+   (recording, settling). When the client may still be running (an
+   interruption or a failure after spawn and before its exit is
+   observed, such as the `Launched` append), the directory is left in
+   place and one line on stderr names it; the client is detached by
+   design and nothing signals it or waits for it
+   (`src/runtime/spawn.ts:9`). The same rule replaces the shared
+   success-only hook (`src/program/attempt.ts:158`) for all its users:
+   the Codex editor, Claude editing with test commands
+   (`src/program/test-launch-admitted.ts:144`) and the reviews.
+   Sweeping left directories is a roadmap item. If `chmod` or `lstat`
+   fails after `mkdtemp`
    (`src/runtime/test-launch-files.ts:126`), the step removes the empty
    directory it made before failing, and names a failed removal in its
-   reason. **A failed creation (owner, F4):** admission is already
-   recorded and any waiver used, as for the editor today; the failure
-   is the existing `TestLaunchFilesFailed` naming the path, so the owner
-   sees the cause. Moving admission after creation is its own slice.
+   reason. **A failed creation (owner, F4):** for a session review,
+   admission is already recorded and any waiver used, as for the editor
+   today; the failure is the existing `TestLaunchFilesFailed` naming the
+   path, so the owner sees the cause. Moving admission after creation
+   is its own slice. A task review has no pacing admission or waiver
+   (task review 2, F3): its directory is made after the brief is
+   published and before `TaskReviewIntended` and the launcher record
+   are appended (`src/program/task-review.ts:128`), named from the
+   intended op id, so a failed creation appends nothing; if the append
+   fails, the client never started and the directory is removed.
    Under dogfood-28's presumed set, preparing the root and making the
    directory are preparation, as for the editor.
 3. **The environment.** `TMPDIR`, `TMP`, `TEMP` set to it;
@@ -126,7 +152,14 @@ directory; moving admission after scratch creation (ruling 2).
 5. **The brief.** The Codex review brief's and the task review brief's
    sandbox sentence names `$TMPDIR` as writable and the stop rule's
    exception becomes: temporary files and caches go under `$TMPDIR`; a
-   write refused anywhere else is a denial. **The task review's read
+   write refused anywhere else is a denial. **Placement (task review 2,
+   F5):** in a Codex session review brief the new sentence and exception
+   are the Codex review variant of the "Denials" section's text
+   (`src/format/brief.ts`, `texts.denials`); in the task review brief,
+   the `$TMPDIR` permission is in "Where you read" and the exception in
+   "If something is denied" (`src/format/task-review-brief.ts:142`).
+   Each launch's test asserts that the launch selects its variant.
+   **The task review's read
    scope (F5):** its "Read only inside it and the include files ...
    Change nothing." passage (`src/format/task-review-brief.ts:164`)
    becomes: read only inside the worktree and the include files; you
@@ -146,11 +179,19 @@ directory; moving admission after scratch creation (ruling 2).
    unchanged tool inventory. They did not record a network attempt, a
    configured Go cache variable reaching a tool, or production's
    `--output-last-message` and rollout collection under the profile.
-   The fake-client tests cover the argv and environment; the first live
-   Codex review after this lands (the coordinator's, in the loop) is the
-   check on output and rollout collection, as the prior-art lesson on
-   re-vetting a changed profile asks
-   (`docs/plans/2026-11-23-prior-art-lessons.md:53`).
+   The fake-client tests cover the argv and the client's environment.
+   **Live acceptance before close (owner, task review 2, F4):** the
+   editing design requires one exec run of a new review argv before it
+   ships (`docs/plans/2026-12-07-codex-editing-design.md:482`). Before
+   `close --finished`, the coordinator makes two live Codex runs from
+   the slice's build: a task review of this task file (the task review's
+   staging output, `--output-last-message` and rollout), and the
+   captured production session-review argv run through `codex exec` on a
+   scratch copy (the session output path, `src/program/attempt-files.ts`,
+   and rollout), each recording that the scratch variables reached a
+   tool and that a write outside `$TMPDIR` was denied. The loop's own
+   reviews run `tl` from the main checkout and do not exercise the
+   slice.
 7. **Who runs what** as dogfood-32 ruling 5 (prerequisites included:
    `node_modules`, Bun 1.4.5, `python3`, Node 26, usable temporary
    directories, readable git metadata, writable `src/`, `test/`,
@@ -158,7 +199,7 @@ directory; moving admission after scratch creation (ruling 2).
    fe5c0d1, dogfood-32's slice (main 37926df adds only its record); the
    task was reviewed at a720c4d. The handoff names, per new file, the
    expected result at the base. No live run beyond the probes already
-   made.
+   made and ruling 6's two acceptance runs.
 8. **Existing tests (F8)** as dogfood-32 ruling 6. New cases in new
    files. Allowed surgical updates, each listed with its line: the
    review argv goldens (Codex session review and task review) and the
@@ -173,7 +214,18 @@ directory; moving admission after scratch creation (ruling 2).
    (`test/format/denials.test.ts:147`); the decoded-config equality
    gains the empty default (`test/format/tarlatan-config.test.ts:35`);
    harnesses get explicit scratch roots where needed
-   (`test/program/session-harness-git.ts:147`). **Size (F9):**
+   (`test/program/session-harness-git.ts:147`). **Also (task review 2,
+   F6):** the direct argv callers gain the rendered-profile input
+   (`test/domain/codex-model-argv.test.ts:32`,
+   `test/program/codex-home-config-toml.test.ts:60`); the v0.3.1
+   captured-argv comparison accounts for the profile delta and keeps
+   its model-only assertion (`test/program/codex-model-review.test.ts:73`);
+   `test/program/production-review.test.ts:84` derives its expectation
+   from the production builder, so the independent argv oracle lives in
+   a new test; the production CLI harness gets a fixture-local `HOME`
+   (`test/program/production-harness-run.ts:69`); the task read-scope
+   golden changes by the new sentence only
+   (`test/format/task-review-brief.test.ts:44`). **Size (F9):**
    `task-review.ts` is at 250 lines and the config decoder, review brief
    and profiles modules are close; focused extractions are allowed; new
    exports are TSDoc'd and TypeDoc-clean.
@@ -183,13 +235,13 @@ directory; moving admission after scratch creation (ruling 2).
 
 | Fact | Counterexample |
 |---|---|
-| The review argv, session and task review, each captured from production wiring: equal to independently written expected bytes, with no `--sandbox` and the three `-c` profile arguments immediately before the model flags. Refusals, each with zero reviewer starts and nothing made: a relative or malformed path; the temporary directory inside the worktree, the git directory, the common directory or the Codex home, and each of those inside it, in a different letter case; a protected path reached through a macOS alias. A sibling sharing a prefix (`<wt>-x`) is allowed. | `--sandbox read-only` left in (it overrides the profile); the worktree granted `write`; overlap checked in one direction only; a task review checked against the worktree alone. |
-| Through Program with a fake Codex that records its environment and argv: the directory exists during the launch, is 0700 and lies under the scratch root with the launch's prefix; two launches get distinct paths, including after the first is removed; `TMPDIR`, `TMP`, `TEMP` equal it exactly, `TMPPREFIX` and `XDG_CACHE_HOME` equal their exact paths, overriding inherited values; two configured cache variables, set through the production config wiring, get distinct paths. | A shared directory across launches; an inherited `TMPDIR` winning; a cache variable unset or two sharing a path. |
-| Lifecycle: the directory is gone (and not left under `removed/`) after each outcome, after the client fails to start, after the recording after exit fails, and after an interruption, both for a review and for the Codex editor; a `chmod` failure after `mkdtemp` leaves no directory; a failed removal gives the editor's warning; with `HOME` unset the launch is refused `homeUnset` and no client starts. | Removal on the success path only; the partly made directory left behind; a fallback to the system temporary directory. |
-| Decoding `reviewerCacheVariables`: absent and `[]` decode to empty; `["GOCACHE"]` and valid names of 1 and 64 characters decode; each refuses naming its index: a lower-case and a mixed-case name, a bad first character (`1A`), a bad later character (`A-B`), an empty name, a 65-character name, a non-string element, every reserved name, `GIT_DIR`, `CODEX_X`, `OPENAI_KEY`, and a duplicate at a later index; a non-array value refuses. | Any string accepted; a reserved name or prefix accepted; only the first element checked. |
-| The briefs: the rendered Codex session review and task review briefs equal their full expected text, with the marker, read routing and sections in place; the task review's scope allows `$TMPDIR` only. | The Claude brief changed; the old exception left beside the new; "Change nothing" kept unqualified. |
-| Claude unchanged: a Claude review with a configured cache list and a scratch root that would refuse a Codex launch runs with argv, environment and brief equal to the base's. | The Codex profile or variables applied to Claude; Claude sharing the Codex preparation step. |
-| *Guard:* the existing review, task review and brief tests keep their assertions (checked by diff against fe5c0d1) and pass at the base, with ruling 8's updates only; changing only `reviewerCacheVariables` leaves the target binding's bytes unchanged; a review leaves the shared `config.toml` untouched. | An existing assertion weakened; the cache list entering the binding; the review writing Codex's shared config. |
+| The review argv, session and task review, each captured from production wiring: equal to independently written expected bytes, with no `--sandbox` and the three `-c` profile arguments immediately before the model flags. Refusals, each failing `ProfilePathUnsafe` naming the offending path, with zero reviewer starts and no temporary directory: a relative or malformed path; the temporary directory inside the worktree, the git directory, the common directory or the Codex home, and each of those inside it, in a different letter case; a protected path reached through a symlink alias (resolved by `realpath`) and one by identity only (a fixture where text differs and device and inode match). A sibling sharing a prefix (`<wt>-x`) is allowed. | `--sandbox read-only` left in (it overrides the profile); the worktree granted `write`; overlap checked in one direction only; a task review checked against the worktree alone. |
+| Through Program with a fake Codex that records its environment and argv: the directory exists during the launch, is 0700 and lies under the scratch root with the launch's prefix; two launches get distinct paths, including after the first is removed; `TMPDIR`, `TMP`, `TEMP` equal it exactly, `TMPPREFIX` and `XDG_CACHE_HOME` equal their exact paths, overriding inherited values; two configured cache variables, set through the production config wiring for both a session review and a task review, equal exactly `<tmp>/cache/<NAME>`, overriding inherited values. | A shared directory across launches; an inherited `TMPDIR` winning; a cache variable unset or two sharing a path. |
+| Lifecycle, for a review, the Codex editor and Claude editing with tests: the directory is gone (and not left under `removed/`) after each outcome, after a preparation step fails once it is made, after the client fails to start, and after the recording after exit fails. With a fake client held live, an interruption leaves the directory in place with the stderr line naming it, and the client still sees it; the directory is never removed before the client's exit is observed. A failure before `mkdtemp`, a `chmod` and an `lstat` failure after it, and a failed removal of the partly made directory each fail naming the path and cause, with zero starts and no directory; for a session review the admission and waiver state match today's, for a task review the log gains nothing. A failed removal gives the editor's warning. With `ledgerDir` set and `HOME` unset the launch is refused `homeUnset` and no client starts. | Removal on the success path only; removal while the client runs; the partly made directory left behind; a task review appending before creation; a fallback to the system temporary directory. |
+| Decoding `reviewerCacheVariables`: absent and `[]` decode to empty; `["GOCACHE"]` and valid names of 1 and 64 characters decode; each refuses naming its index: a lower-case and a mixed-case name, a bad first character (`1A`), a bad later character (`A-B`), an empty name, a 65-character name, a non-string element, every reserved name, `GIT_DIR`, `CODEX_X`, `OPENAI_KEY`, and a duplicate at a later index, each placed after a valid name as well as first, with the exact `reviewerCacheVariables[i]` diagnostic; a non-array value refuses. | Any string accepted; a reserved name or prefix accepted; only the first element checked. |
+| The briefs: the rendered Codex session review and task review briefs equal their full expected text, with the marker, read routing and sections in place and the new text where ruling 5 places it; each launch selects its variant; the task review's scope allows `$TMPDIR` only. | The Claude brief changed; the old exception left beside the new; "Change nothing" kept unqualified. |
+| Claude unchanged: a Claude review with a configured cache list and a scratch root that would refuse a Codex launch runs with argv, environment and brief equal to independently written base expectations, and makes no scratch-preparation call or write. | The Codex profile or variables applied to Claude; Claude sharing the Codex preparation step. |
+| *Guard:* the existing review, task review and brief tests keep their assertions (checked by diff against fe5c0d1) and pass at the base, with ruling 8's updates only; changing only `reviewerCacheVariables` leaves the target binding's bytes unchanged; with a non-empty `config.toml` seeded, a review makes no write to it during the launch (observed, not only its final bytes). | An existing assertion weakened; the cache list entering the binding; the review writing Codex's shared config. |
 
 ### Steps
 
@@ -206,7 +258,8 @@ directory; moving admission after scratch creation (ruling 2).
    with the assertion that kills it named in the handoff: `--sandbox`
    kept; the worktree writable; overlap checked one way only; the task
    review checked against the worktree alone; the directory shared;
-   removal on the success path only; a cache variable unset; a reserved
+   removal on the success path only; removal while the client may run;
+   a task review appending before creation; a cache variable unset; a reserved
    name or prefix accepted; only the first list element checked; the
    Claude brief changed; the task review's "Change nothing" left
    unqualified.
@@ -234,3 +287,11 @@ naming the cause) and F10 (the `GIT_`, `CODEX_` and `OPENAI_` prefixes
 refused). The coordinator answered F1 and F6 (rulings 6 and 7), F3 and
 F9 (rulings 1 and 8), F5 (ruling 5), F7 (the tests table and step 5)
 and F8 (ruling 8).
+
+Run `task-review.mxgcq7s0-wl5gk1` (`2026-12-09-dogfood-33-task-review-2.md`):
+six major findings. The owner ruled F1 (remove only when the client
+never started or has exited; otherwise leave the directory and name it;
+no signal, no wait; one rule for every user of the shared hook) and F4
+(two live acceptance runs from the slice's build before close). The
+coordinator answered F2 (ruling 1), F3 (ruling 2), F5 (ruling 5 and the
+tests table) and F6 (ruling 8).

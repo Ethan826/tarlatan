@@ -1078,6 +1078,16 @@ Fix in the 0.3.1 release commit (gate 4, overruled by the owner):
   it was the gate (gate "3"), and `close --finished` correctly refused
   `GateReviewOwed`. Check `next` before calling a review the gate.
 
+## Left scratch directories (owner, 2026-12-09, dogfood-33)
+
+From dogfood-33 on, a launch interrupted, or failing after its client
+starts and before its exit is observed, leaves its temporary directory
+under the scratch root and names it on stderr, because the detached
+client may still be using it. Nothing removes those directories later.
+Candidate: a sweep (at `session open`, `next` or a settle) that removes
+a scratch directory once the process group recorded for its op is known
+to have ended, with the editor's identity checks.
+
 ## Carried from dogfood-28 (owner, 2026-12-08)
 
 - Second gate's F2 (overruled, test strength): no parity case for a task
