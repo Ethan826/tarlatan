@@ -6,6 +6,52 @@ counts as a breaking change, are in
 Each entry lists changes to on-disk formats, the CLI, the configuration
 and behavior.
 
+## Unreleased
+
+Dogfood-32: a valid test argument in the brief, and an incomplete review
+explained (GitHub #8, and the reporting half of #7). A patch: the
+configuration and `status` gain fields, nothing is removed, and the
+project log, the launch file and the target binding are unchanged.
+
+- Configuration: a `testCommands` entry may hold `example`, one file
+  argument that must pass `tl-test`'s own argument check for that
+  command. It must be a non-empty string, must not start with `-`, must
+  be a plain relative path and must match one of the command's own
+  `files` patterns. Anything else refuses the file with
+  `ConfigUndecodable`, whose reason gives `testCommands[i].example` and
+  why. The check reads the
+  text only: it does not prove the file exists or selects a test.
+  Absent, the decoded command has no `example` key. It is not part of
+  the target binding or the launch file. v0.3.2 refuses a configuration
+  that holds it.
+- Briefs: in the implement and correct briefs, Claude's and Codex's, a
+  command with an example shows `; e.g.` after its call, followed by the
+  call with the example; a command without one keeps v0.3.2's line. The rules of a run
+  gain one: `tl-test`'s REFUSED result concerns the arguments and is no
+  denial, so the agent fixes them and runs again.
+- `tl-test`: a `no-pattern-match` refusal prints one line that lists the
+  selected command's patterns before its result line, which stays last
+  and unchanged, exit 4. The patterns are shown as configured, with
+  non-ASCII characters kept; only a character that would break the line
+  is escaped. Every other refusal prints as before.
+- When a review is recorded `Unclassified` only because its reviewer
+  wrote `Review incomplete: <reason>` (its client ran cleanly and its
+  findings block decodes), the launch prints one line on stderr after
+  its result:
+  the reason's first 300 characters, with control characters escaped
+  and backslashes doubled, and how to complete the review. For
+  a session review it names `tl back-up` to the step before the
+  review, the checks (`tl check` or `tl check waive`) and `tl review
+  --waive --attest`; for a task review it names the checks and a rerun
+  with `--include`, the task's path quoted as one shell argument on
+  one line. A crash, a
+  signal, a usage limit, a refused model or a malformed stream decides
+  first and prints no such line. The outcome stays `Unclassified`.
+- `status`: the report gains `incompleteReview`, the open session's
+  latest review when it is such a review and its handoff is still at its
+  recorded digest, with the reason and the recovery; none otherwise.
+  One read of that handoff judges both this and its `handoffIntact`.
+
 ## 0.3.2 (2026-12-09)
 
 A configurable Codex model, for a login that does not offer

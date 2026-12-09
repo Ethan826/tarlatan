@@ -5,16 +5,29 @@
 // before Runtime looks at the worktree. The command's environment and
 // the refusal of the client's own scratch area are decided here too.
 // None of this is a boundary: the agent can still put any code in a file
-// a pattern allows (design, "Threat model").
-import { Array as Arr, Option, Predicate, Result, String, pipe } from "effect"
-import picomatch from "picomatch"
-import { testPatternOptions } from "../domain/test-commands.ts"
+// a pattern allows (design, "Threat model"). The check of one file is
+// Domain's (test-file-check.ts; dogfood-32 ruling 1), re-exported here
+// with its names unchanged.
+import { Array as Arr, Option, Predicate, Result } from "effect"
+import {
+  compiledTestPattern,
+  compileTestPatterns,
+  isTestFlag,
+  testFileRefusal,
+} from "../domain/test-file-check.ts"
 import {
   TestRefusalReasons,
   TestRefused,
   type TestCommandSpec,
   type TestRun,
 } from "../domain/test-runs.ts"
+
+export {
+  compileTestPatterns,
+  isPlainTestPath,
+  testFileRefusal,
+  type TestPathMatcher,
+} from "../domain/test-file-check.ts"
 
 /**
  * The entry's words, once checked: the launch file's path, the command's name
@@ -26,23 +39,11 @@ export interface EntryArguments {
   readonly files: ReadonlyArray<string>
 }
 
-/** Whether one path matches any of a command's patterns. */
-export type TestPathMatcher = (path: string) => boolean
-
-/** The characters a component of a plain path may hold (D1). */
-const plainComponent = /^[A-Za-z0-9._-]+$/
-
-/** Components that name a directory itself or its parent, never plain (D1). */
-const relativeComponents: ReadonlyArray<string> = [".", ".."]
-
 /**
  * The index of the first file among the entry's words, after the launch path
  * and the name.
  */
 const firstFileIndex = 2
-
-/** What marks a word as a flag: its first character (D1, F1). */
-const flagMark = "-"
 
 /**
  * Checks the words after `tl-test`'s script (C8, D3, A5): the launch
@@ -53,7 +54,7 @@ const flagMark = "-"
 export const checkEntryArguments = (
   words: ReadonlyArray<string>,
 ): Result.Result<EntryArguments, TestRefused> =>
-  Option.match(Arr.findFirst(Arr.drop(words, 1), isFlag), {
+  Option.match(Arr.findFirst(Arr.drop(words, 1), isTestFlag), {
     onSome: (flag) => Result.fail(refused(TestRefusalReasons.ExtraFlag, flag)),
     onNone: () => entryOf(words),
   })
@@ -76,20 +77,6 @@ export const checkTestArguments = (
   })
 
 /**
- * Compiles a command's patterns once with picomatch (A12): a path
- * matches when any pattern does; no pattern matches nothing. A pattern
- * picomatch cannot compile, such as one above its 65,536 characters,
- * matches nothing rather than throwing, so the check stays total; the
- * launch is refused for it first ({@link uncompilablePattern}).
- */
-export const compileTestPatterns = (
-  patterns: ReadonlyArray<string>,
-): TestPathMatcher => {
-  const matchers = Arr.map(patterns, totalPattern)
-  return (path) => Arr.some(matchers, matching(path))
-}
-
-/**
  * Why the first pattern of the launch's commands that picomatch cannot
  * compile fails, naming its command, if one cannot (A12, review finding
  * F3 of correction 2). Program refuses such a launch as DID NOT START
@@ -98,32 +85,6 @@ export const compileTestPatterns = (
 export const uncompilablePattern = (
   specs: ReadonlyArray<TestCommandSpec>,
 ): Option.Option<string> => Arr.head(Arr.flatMap(specs, compileFailures))
-
-/**
- * Whether `path` is a plain relative path (D1, dogfood-10 ruling 3): one
- * or more components joined by single `/`, each non-empty, not `.` or
- * `..`, and made of `A-Z a-z 0-9 . _ -` only.
- */
-export const isPlainTestPath = (path: string): boolean =>
-  Arr.every(String.split(path, "/"), isPlainComponent)
-
-/**
- * Why one file may not be passed, if it may not: `leading-dash` for a
- * path that begins with `-`, checked first, since only an argument's
- * first character makes it a flag (F1); then `not-plain-path`; then
- * `no-pattern-match`. A later component may begin with `-`.
- */
-export const testFileRefusal = (
-  matcher: TestPathMatcher,
-  file: string,
-): Option.Option<TestRefused> =>
-  isFlag(file)
-    ? Option.some(refused(TestRefusalReasons.LeadingDash, file))
-    : !isPlainTestPath(file)
-      ? Option.some(refused(TestRefusalReasons.NotPlainPath, file))
-      : matcher(file)
-        ? Option.none()
-        : Option.some(refused(TestRefusalReasons.NoPatternMatch, file))
 
 /**
  * Reads the launch path, the name and the files once no word after the launch
@@ -178,31 +139,8 @@ const firstBeyond = (files: ReadonlyArray<string>, limit: number): string =>
 const refused = (reason: TestRefused["reason"], argument: string) =>
   new TestRefused({ reason, argument })
 
-/** Whether a word is a flag: its first character is `-`. */
-const isFlag = (word: string): boolean =>
-  pipe(word, String.startsWith(flagMark))
-
 /** Whether a command is named `name`. */
 const hasName = (name: string) => (spec: TestCommandSpec) => spec.name === name
-
-/**
- * One pattern, compiled with Domain's `testPatternOptions`; the error picomatch
- * throws when it cannot.
- */
-const compiledPattern = (
-  pattern: string,
-): Result.Result<TestPathMatcher, unknown> =>
-  Result.try(() => picomatch(pattern, testPatternOptions))
-
-/**
- * One pattern's matcher, or one that matches nothing when the pattern cannot be
- * compiled.
- */
-const totalPattern = (pattern: string): TestPathMatcher =>
-  Result.getOrElse(compiledPattern(pattern), () => matchesNothing)
-
-/** The matcher of a pattern that cannot be compiled: no path matches it. */
-const matchesNothing: TestPathMatcher = () => false
 
 /**
  * Why each of one command's patterns that cannot be compiled fails, naming the
@@ -216,7 +154,7 @@ const compileFailure =
   (name: string) =>
   (pattern: string): Option.Option<string> =>
     Option.map(
-      Result.getFailure(compiledPattern(pattern)),
+      Result.getFailure(compiledTestPattern(pattern)),
       (cause) =>
         `a file pattern of ${name} cannot be compiled (${messageOf(cause)})`,
     )
@@ -226,10 +164,3 @@ const messageOf = (cause: unknown): string =>
   Predicate.hasProperty(cause, "message") && Predicate.isString(cause.message)
     ? cause.message
     : "unknown error"
-
-/** Whether one component of a path is plain (D1). */
-const isPlainComponent = (component: string): boolean =>
-  plainComponent.test(component) && !Arr.contains(relativeComponents, component)
-
-/** Whether a compiled pattern matches `path`. */
-const matching = (path: string) => (matches: TestPathMatcher) => matches(path)

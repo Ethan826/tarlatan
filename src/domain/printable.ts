@@ -124,8 +124,12 @@ const escaped = (character: string): string =>
     Match.orElse((kept) => kept),
   )
 
-/** Whether one character is one `printable` replaces. */
-const isUnsafe = (character: string): boolean => unsafeCharacter.test(character)
+/**
+ * Whether one character is one {@link printable} replaces: a character
+ * that could move the cursor, start a new line or reorder the text.
+ */
+export const isUnsafe = (character: string): boolean =>
+  unsafeCharacter.test(character)
 
 /** One character written as its code point, `\u{1b}` for escape. */
 const codePointEscape = (character: string): string =>

@@ -22,6 +22,11 @@ import {
 } from "effect"
 import { type ConfiguredTestCommand } from "../domain/test-commands.ts"
 import { testLimits } from "../domain/test-runs.ts"
+import {
+  exampleField,
+  exampleRefusal,
+  exampleTypeRefusal,
+} from "./test-command-example.ts"
 import { filesFlaw } from "./test-command-patterns.ts"
 import { commandFlaw, nameFlaw } from "./test-command-words.ts"
 import {
@@ -40,6 +45,7 @@ const WrittenTestCommand = Schema.Struct({
   timeLimitSeconds: Schema.Number,
   maxFiles: Schema.optionalKey(Schema.Number),
   writablePaths: Schema.optionalKey(Schema.Array(Schema.String)),
+  example: Schema.optionalKey(Schema.String),
 })
 /** One test command as written, before its rules and defaults. */
 export type WrittenTestCommand = typeof WrittenTestCommand.Type
@@ -80,15 +86,15 @@ export const configuredTestCommands = (
  * The first refusal of a test command list, naming the entry by index and
  * name, or none when it passes (dogfood-11 ruling 1). Entries are checked
  * in order, each field in order: the name, the argv and its program, the
- * patterns, `env`, the time limit, `maxFiles` and `writablePaths`. Then a
- * name listed twice is refused.
+ * patterns, `env`, the time limit, `maxFiles` and `writablePaths`, then
+ * the `example` against the entry's own patterns, named
+ * `testCommands[i].example` (dogfood-32 ruling 1). Then a name listed
+ * twice is refused.
  */
 export const testCommandsRefusal = (
   commands: ReadonlyArray<TestCommandDraft>,
 ): Option.Option<string> =>
-  Option.orElse(Arr.head(Arr.getSomes(Arr.map(commands, entryRefusal))), () =>
-    duplicateName(commands),
-  )
+  Option.orElse(firstRefusal(commands), () => duplicateName(commands))
 
 // The functions below stay above `TestCommandsField`, which is built from
 // them as the module loads.
@@ -143,15 +149,18 @@ export const TestCommandsField = Schema.Array(Schema.Unknown)
   .pipe(Schema.refine(haveCommands))
 
 /**
- * Why the entry at `index` has no written command's shape, naming it, if it has
- * none.
+ * Why the entry at `index` has no written command's shape, naming it, if it
+ * has none. An `example` that is not a string is named as its field first
+ * (dogfood-32 ruling 1).
  */
 const shapeRefusal = (entry: unknown, index: number): Option.Option<string> =>
-  Option.map(
-    Result.getFailure(decodeWritten(entry)),
-    (error) =>
-      `the test command at index ${globalThis.String(index)}` +
-      `${nameOf(entry)} is malformed: ${String.trim(error.message)}`,
+  Option.orElse(exampleTypeRefusal(entry, index), () =>
+    Option.map(
+      Result.getFailure(decodeWritten(entry)),
+      (error) =>
+        `the test command at index ${globalThis.String(index)}` +
+        `${nameOf(entry)} is malformed: ${String.trim(error.message)}`,
+    ),
   )
 
 /** ` ("name")` for an entry whose `name` is a string; empty otherwise. */
@@ -162,7 +171,7 @@ const nameOf = (entry: unknown): string =>
 
 /**
  * A written command with its defaults: `env` `{}`, `maxFiles` 50,
- * `writablePaths` empty.
+ * `writablePaths` empty; `example` only when written (dogfood-32).
  */
 const draftOf = (entry: WrittenTestCommand): TestCommandDraft => ({
   name: entry.name,
@@ -178,7 +187,26 @@ const draftOf = (entry: WrittenTestCommand): TestCommandDraft => ({
     Option.fromNullishOr(entry.writablePaths),
     (): ReadonlyArray<string> => [],
   ),
+  ...exampleField(entry.example),
 })
+
+/** The first entry's refusal, in order. */
+const firstRefusal = (
+  commands: ReadonlyArray<TestCommandDraft>,
+): Option.Option<string> =>
+  Arr.head(Arr.getSomes(Arr.map(commands, commandRefusal)))
+
+/**
+ * Why the entry at `index` is refused, if it is: its fields' flaw, named by
+ * index and name, then its example's, named as the field.
+ */
+const commandRefusal = (
+  command: TestCommandDraft,
+  index: number,
+): Option.Option<string> =>
+  Option.orElse(entryRefusal(command, index), () =>
+    exampleRefusal(command, index),
+  )
 
 /** Why the entry at `index` is refused, naming it, if it is. */
 const entryRefusal = (

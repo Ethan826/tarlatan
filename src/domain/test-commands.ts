@@ -12,11 +12,18 @@ import type { TestCommandSpec } from "./test-runs.ts"
 /**
  * One configured test command (design, "Configuration"): Domain's
  * {@link TestCommandSpec}, which the launch file carries, and the
- * `writablePaths` the launch grants, which it does not. An absent `env` is
- * `{}`, an absent `maxFiles` 50 and absent `writablePaths` an empty list.
+ * `writablePaths` the launch grants and the `example` the briefs show,
+ * which it does not (dogfood-32 rulings 1 and 3). An absent `env` is
+ * `{}`, an absent `maxFiles` 50 and absent `writablePaths` an empty list;
+ * an absent `example` leaves the key out, so a command configured without
+ * one decodes as before. An `example` passed `tl-test`'s argument check
+ * for its own command (test-file-check.ts) when the configuration was
+ * decoded: its text would be accepted, which says nothing of whether the
+ * file exists in the worktree or selects a test.
  */
 export type ConfiguredTestCommand = TestCommandSpec & {
   readonly writablePaths: ReadonlyArray<string>
+  readonly example?: string
 }
 
 /**

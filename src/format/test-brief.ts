@@ -5,9 +5,19 @@
 // that a run is the agent's own feedback; the review brief, when the
 // reviewed attempt's kept launch file exists, states that every test
 // claim in the handoff is unverified. Without test commands nothing here
-// reaches a brief, so the briefs stay v0.2.1's byte for byte.
-import { Array as Arr } from "effect"
+// reaches a brief, so the briefs stay v0.2.1's byte for byte. Since
+// dogfood-32 a command's configured example follows its call, and the run
+// rules say that `tl-test`'s REFUSED is about the arguments.
+import { Array as Arr, Option } from "effect"
 import type { TestCommandSpec } from "../domain/test-runs.ts"
+
+/**
+ * A test command as a brief shows it: the launch file's spec and the
+ * configured `example`, if any (dogfood-32 ruling 2).
+ */
+export type BriefedTestCommand = TestCommandSpec & {
+  readonly example?: string
+}
 
 /**
  * What the implement and correct briefs say about test commands: the launcher
@@ -17,7 +27,7 @@ export interface TestBrief {
   /** `<stateDir>/tl-test.sh`, the call the profile allows with arguments. */
   readonly launcher: string
   /** The configured test commands, in configuration order. */
-  readonly commands: ReadonlyArray<TestCommandSpec>
+  readonly commands: ReadonlyArray<BriefedTestCommand>
 }
 
 /**
@@ -63,8 +73,19 @@ const codexWaitRule =
   "tl-test prints its result line, and do not start a second run meanwhile."
 
 /**
+ * The rule that `tl-test`'s REFUSED is not a denial (dogfood-32 ruling 2,
+ * GitHub #8): it concerns the arguments, so the agent reads the reason,
+ * fixes them and runs again; the briefs' rule to quote a refusal and stop
+ * is the sandbox's.
+ */
+const refusedRule =
+  "tl-test's REFUSED result is about your arguments, not a denial: read " +
+  "its reason, fix the arguments and run again; the rule to quote a " +
+  "refusal and stop applies to the sandbox, not to it."
+
+/**
  * The rules of a run, one per line (dogfood-11 ruling 10), with the
- * client's waiting rule third.
+ * client's waiting rule third and the REFUSED rule last.
  */
 const runRulesWith = (waitRule: string) =>
   Arr.join(
@@ -77,6 +98,7 @@ const runRulesWith = (waitRule: string) =>
       "A command with at most 1 file per run (maxFiles 1) takes one file.",
       "Never start a background service from a test.",
       "On macOS, mktemp -d without a template ignores TMPDIR.",
+      refusedRule,
     ],
     "\n",
   )
@@ -129,14 +151,27 @@ const commandLines = (brief: TestBrief): string =>
 
 /**
  * One command: its name, its patterns, its time limit in seconds, the
- * most files per run and the exact call.
+ * most files per run and the exact call, then the call with its example
+ * when one is configured (dogfood-32 ruling 2); without one the line is
+ * v0.3.2's byte for byte.
  */
-const commandLine = (launcher: string, command: TestCommandSpec): string =>
+const commandLine = (launcher: string, command: BriefedTestCommand): string =>
   `- \`${command.name}\`: files matching ${patternList(command.files)}; ` +
   `time limit ${String(command.timeLimitSeconds)} s; ` +
   `at most ${String(command.maxFiles)} files per run ` +
   `(maxFiles ${String(command.maxFiles)}). ` +
-  `Call: \`${launcher} ${command.name} <file>...\``
+  `Call: \`${launcher} ${command.name} <file>...\`` +
+  exampleNote(launcher, command)
+
+/**
+ * The note after a command's call: `; e.g.` and the call with its example,
+ * as code; empty for a command without one.
+ */
+const exampleNote = (launcher: string, command: BriefedTestCommand): string =>
+  Option.match(Option.fromNullishOr(command.example), {
+    onNone: () => "",
+    onSome: (example) => `; e.g. \`${launcher} ${command.name} ${example}\``,
+  })
 
 /** The patterns, each in backticks, separated by commas. */
 const patternList = (patterns: ReadonlyArray<string>): string =>

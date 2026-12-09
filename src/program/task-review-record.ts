@@ -28,6 +28,7 @@ import { strictUtf8 } from "../runtime/strict-utf8.ts"
 import { modelRefusedNotice } from "./after-result.ts"
 import { codexDecoded, shown, utf8Bytes } from "./client-output.ts"
 import { findingsOfMessage } from "./review-findings.ts"
+import { taskReviewNotice } from "./review-incomplete-notice.ts"
 import { type FoundRollout, foundRollout } from "./review-rollout.ts"
 import type { SessionCapabilities, SessionSettings } from "./session-context.ts"
 import { recordedCost } from "./step-cost.ts"
@@ -46,13 +47,15 @@ export interface TaskReviewRecordContext {
 }
 
 /**
- * What steps 6 to 8 run from: the running reviewer, the review's files and the
- * log position after its launch.
+ * What steps 6 to 8 run from: the running reviewer, the review's files, the
+ * log position after its launch and the task's path as recorded, which a
+ * stopped review's notice names (dogfood-32 ruling 4).
  */
 export interface RecordInput {
   readonly running: RunningClient
   readonly files: TaskReviewFiles
   readonly position: LogPosition
+  readonly taskPath: string
 }
 
 /**
@@ -93,6 +96,7 @@ export const recordedTaskReview = (
     const cost = yield* taskReviewCost(context, files)
     yield* context.capabilities.log.append(input.position, [recorded, cost])
     yield* modelRefusedNotice(context.settings, classified.client, ran.exit)
+    yield* taskReviewNotice(input, ran, classified.client, published)
     return recorded
   })
 

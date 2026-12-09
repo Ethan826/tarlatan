@@ -7,11 +7,11 @@
 // are refused there too; the files are
 // checked as text and then in the worktree's real path, computed once;
 // the run gets its own directory and output file; the group runs; and
-// the tail and then the result line are written to stdout within one
-// deadline, with the interruption watch still installed, the verdict read
-// only after the tail was taken. Nothing is read from the current
-// directory.
-import { Array as Arr, Effect, Match, MutableRef, Option } from "effect"
+// the tail, a refusal's hint (dogfood-32 ruling 3) and then the result
+// line are written to stdout within one deadline, with the interruption
+// watch still installed, the verdict read only after the tail was taken.
+// Nothing is read from the current directory.
+import { Array as Arr, Effect, Match, MutableRef, Option, Result } from "effect"
 import type { Scope } from "effect"
 import { dirname } from "node:path"
 import {
@@ -20,6 +20,7 @@ import {
   type TestRun,
   testLimits,
 } from "../domain/test-runs.ts"
+import { refusalHint } from "../features/test-refusal-hint.ts"
 import {
   checkEntryArguments,
   checkTestArguments,
@@ -100,25 +101,67 @@ const printedRun = (
     },
   )
 
-/** Reads the launch, checks the files, and runs the command. */
+/**
+ * Reads the launch, checks the files as text, and runs the command; a text
+ * refusal is printed with its hint (dogfood-32 ruling 3).
+ */
 const namedRun = (
   argv: ReadonlyArray<string>,
   env: Environment,
   watch: RunWatch,
   entry: EntryArguments,
 ) =>
-  Effect.gen(function* () {
-    const launched = yield* launchedFrom(argv, entry.launchPath)
-    const run = yield* Effect.fromResult(
-      checkTestArguments(launched.launch.testCommands, entry.name, entry.files),
-    )
-    yield* Effect.forEach(
+  Effect.flatMap(launchedFrom(argv, entry.launchPath), (launched) =>
+    argumentsRun(launched, entry, env, watch),
+  )
+
+/**
+ * The run of the entry's files once they pass as text, or their refusal
+ * with its hint.
+ */
+const argumentsRun = (
+  launched: Launched,
+  entry: EntryArguments,
+  env: Environment,
+  watch: RunWatch,
+): Effect.Effect<Printed, TestRefused | TestDidNotStart, Scope.Scope> =>
+  Result.match(
+    checkTestArguments(launched.launch.testCommands, entry.name, entry.files),
+    {
+      onFailure: (refused) =>
+        Effect.succeed(hintedRefusal(launched, entry.name, refused)),
+      onSuccess: (run) => inspectedRun(launched, run, env, watch),
+    },
+  )
+
+/** Checks the files in the worktree, then runs the command. */
+const inspectedRun = (
+  launched: Launched,
+  run: TestRun,
+  env: Environment,
+  watch: RunWatch,
+): Effect.Effect<Printed, TestRefused | TestDidNotStart, Scope.Scope> =>
+  Effect.andThen(
+    Effect.forEach(
       run.files,
       (file) => inspectTestFile(launched.worktree, file),
       { discard: true },
-    )
-    return yield* startedRun(launched, run, env, watch)
-  })
+    ),
+    startedRun(launched, run, env, watch),
+  )
+
+/**
+ * A refusal of the files as text, with the line naming the command's
+ * patterns before the result line when it is `no-pattern-match`.
+ */
+const hintedRefusal = (
+  launched: Launched,
+  name: string,
+  refused: TestRefused,
+): Printed => ({
+  ...stopped(Option.some(name), refused),
+  hint: refusalHint(launched.launch.testCommands, name, refused),
+})
 
 /**
  * Makes the run's directory and output file, runs the group, and classifies the
@@ -149,7 +192,8 @@ const startedRun = (
       interruption,
       signalNumbers: platformSignalNumbers,
     })
-    return { name: Option.some(run.spec.name), tail, verdict } satisfies Printed
+    const name = Option.some(run.spec.name)
+    return { name, tail, hint: Option.none(), verdict } satisfies Printed
   })
 
 /** Runs the group over the files, within the run's time limit and graces. */
@@ -189,6 +233,7 @@ const stopped = (
 ): Printed => ({
   name,
   tail: "",
+  hint: Option.none(),
   verdict: Match.valueTags(failure, {
     TestRefused: (refused) => refusedVerdict(name, refused),
     TestDidNotStart: (unstarted) => didNotStartVerdict(name, unstarted.reason),

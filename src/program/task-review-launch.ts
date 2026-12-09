@@ -54,6 +54,7 @@ export const launched = (context: TaskReviewContext, input: LaunchInput) =>
       running,
       files: input.files,
       position,
+      taskPath: input.intended.taskPath,
     })
   })
 

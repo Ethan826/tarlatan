@@ -88,7 +88,7 @@ export const nextAdopted = (context: NextContext) =>
   Effect.gen(function* () {
     const digests = yield* digestEachOnce(context.status)
     const adopted = yield* statusAdoptedWith(context.status, digests)
-    const result = yield* summaryFrom(context, digests, adopted.result)
+    const result = yield* summaryFrom(context, adopted.digests, adopted.result)
     return { result, logged: adopted.logged } satisfies Adopted<NextSummary>
   })
 

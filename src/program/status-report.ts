@@ -6,6 +6,7 @@ import { Clients } from "../domain/clients.ts"
 import { TaskReviewChecked } from "../domain/events.ts"
 import { type ProjectEvent } from "../domain/project-event.ts"
 import { Hold } from "../domain/holds.ts"
+import { IncompleteReviewReport } from "../domain/incomplete-review.ts"
 import { OpId, type Revision } from "../domain/ids.ts"
 import { AwaitedFinding, type AwaitedReview } from "../domain/next.ts"
 import { BackUpTarget } from "../domain/session-commands.ts"
@@ -106,6 +107,16 @@ const followFields = {
    * with no session open, no review on the line, or none recorded.
    */
   awaitedFindings: Schema.Array(AwaitedFinding),
+  /**
+   * The open session's latest review when its reviewer stopped it
+   * (dogfood-32 ruling 4): the line stands on it, recorded `Unclassified`,
+   * and its handoff, at its recorded digest, holds the `Review incomplete:`
+   * marker before a findings block that decodes. Its operation, the
+   * reason's first 300 characters and the recovery; none after a later
+   * review or a back-up, with no session open, or when the handoff is
+   * missing or changed (status-incomplete-review.ts).
+   */
+  incompleteReview: Schema.Option(IncompleteReviewReport),
 }
 
 /** The report's fields about kept refs and the integrity of recorded files. */

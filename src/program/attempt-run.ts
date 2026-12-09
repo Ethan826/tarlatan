@@ -20,7 +20,8 @@
 // review's `ReviewRolloutRecorded` or `ReviewRolloutMissing`), then
 // `SnapshotKept(KeptAtEnd)` when the end tree was kept, in one batch;
 // then, when Codex refused the configured model, the line that says so
-// goes to be printed after the result (after-result.ts). The
+// goes to be printed after the result (after-result.ts), as does a
+// stopped review's reason and recovery (review-incomplete-notice.ts). The
 // raw output streams into `<raw>.streaming`; the published raw file is a
 // copy made atomically once the leader is done. The handoff's text is
 // strict UTF-8 (review finding R04): a handoff that is not UTF-8 is
@@ -38,6 +39,7 @@ import { type Attempt, batchF } from "./attempt-batch-f.ts"
 import { type AttemptStart, checkedOutcome, keptEnd } from "./attempt-end.ts"
 import { type AttemptFiles, attemptFiles } from "./attempt-files.ts"
 import { modelRefusedNotice } from "./after-result.ts"
+import { sessionReviewNotice } from "./review-incomplete-notice.ts"
 import { shown } from "./client-output.ts"
 import type { SessionContext } from "./session-context.ts"
 import { recordedCost } from "./step-cost.ts"
@@ -196,6 +198,7 @@ const finishAttempt = <E>(
     })
     yield* context.capabilities.log.append(closing.position, events)
     yield* modelRefusedNotice(context.settings, decoded.client, closing.exit)
+    yield* sessionReviewNotice(state, plan.role, decoded.client, closing)
     return { outcome: checked.outcome, cost: cost.reported }
   })
 

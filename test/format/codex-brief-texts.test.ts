@@ -98,6 +98,9 @@ describe("codexTestCommandsParagraphs", () => {
           "A command with at most 1 file per run (maxFiles 1) takes one file.",
           "Never start a background service from a test.",
           "On macOS, mktemp -d without a template ignores TMPDIR.",
+          "tl-test's REFUSED result is about your arguments, not a denial: " +
+            "read its reason, fix the arguments and run again; the rule to " +
+            "quote a refusal and stop applies to the sandbox, not to it.",
         ].join("\n"),
         "In your handoff, list each run (the command's name, the files and " +
           "the result line) under the heading \"Test runs (the agent's " +

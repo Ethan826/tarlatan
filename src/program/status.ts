@@ -14,7 +14,8 @@
 // end tree (dogfood-8), the integrity of each recorded report and brief,
 // the review profile's pin check and each review's rollout record
 // (dogfood-9, status-review.ts), the open session's own task-review
-// check as its open recorded it (dogfood-18), the
+// check as its open recorded it (dogfood-18), the latest review when its
+// reviewer stopped it, with the reason and the recovery (dogfood-32), the
 // snapshot coverage statement, and the advisory process evidence for
 // every attempt of the open session, finished ones included. It runs
 // over a `StatusContext`, which holds reads only: no lock, no ledger
@@ -30,6 +31,11 @@ import { judgedLogRead } from "./status-check-state.ts"
 import { headedReading } from "./worktree-reading.ts"
 import { digestsOf, type RecordedDigests } from "./recorded-files.ts"
 import type { StatusContext } from "./status-context.ts"
+import {
+  incompleteReviewFrom,
+  stoppedHandoffOf,
+  withStoppedHandoff,
+} from "./status-incomplete-review.ts"
 import type { Adopted } from "./status-log-reads.ts"
 import {
   recordFields,
@@ -74,9 +80,20 @@ export const statusObservedWith = (
 ) => Effect.map(statusAdoptedWith(context, digests), (read) => read.result)
 
 /**
+ * {@link statusAdoptedWith}'s result: the adopted read, and the digests
+ * the report was judged by, `digests` with a stopped review's handoff
+ * judged by status's one read of it (F4 of review mxg5wfhv-semdxg), so a
+ * caller that judges the files again, as `next` does, sees that read.
+ */
+export interface JudgedAdopted extends Adopted<StatusObserved> {
+  readonly digests: RecordedDigests
+}
+
+/**
  * {@link statusObservedWith}'s result with the log read it adopted
  * (`LogRead.logged`), by which production reports that read's store version
- * (correction 6, F1 of review mxezsfjl-askovh).
+ * (correction 6, F1 of review mxezsfjl-askovh), and the digests it judged
+ * the recorded files by.
  */
 export const statusAdoptedWith = (
   context: StatusContext,
@@ -84,12 +101,15 @@ export const statusAdoptedWith = (
 ) =>
   Effect.gen(function* () {
     const reads = yield* statusReads(context)
+    const stopped = yield* stoppedHandoffOf(context, reads)
+    const judged = withStoppedHandoff(digests, stopped)
     const report = {
       ...(yield* sessionFields(context, reads)),
       ...worktreeFields(reads),
       ...lineFields(reads),
-      ...(yield* recordFields(context, digests, reads)),
-      ...(yield* reviewFields(context, digests, reads)),
+      incompleteReview: incompleteReviewFrom(stopped),
+      ...(yield* recordFields(context, judged, reads)),
+      ...(yield* reviewFields(context, judged, reads)),
     } satisfies StatusReport
     const observed = {
       report,
@@ -100,10 +120,8 @@ export const statusAdoptedWith = (
       line: reads.line,
       awaitedReview: reads.awaited,
     } satisfies StatusObserved
-    return {
-      result: observed,
-      logged: reads.read.logged,
-    } satisfies Adopted<StatusObserved>
+    const { logged } = reads.read
+    return { result: observed, logged, digests: judged } satisfies JudgedAdopted
   })
 
 /**

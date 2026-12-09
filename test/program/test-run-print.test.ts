@@ -21,6 +21,7 @@ import {
 const passedRun: Printed = {
   name: Option.some("unit"),
   tail: "ok\n",
+  hint: Option.none(),
   verdict: {
     outcome: TestOutcomes.Passed,
     line: "tl-test unit: PASSED in 0.1s",
