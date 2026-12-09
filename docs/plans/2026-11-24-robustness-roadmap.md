@@ -941,6 +941,20 @@ appear only as `###` headings in `exec`'s description, and `apply_patch`
 is listed even for the read-only review. The owner also asks whether the
 probe may stop its own client's process group on interruption.
 
+## Carried from dogfood-30 (owner, 2026-12-08)
+
+Fix in the 0.3.1 release commit (gate 4, overruled by the owner):
+
+- F1: `docs/how-it-works.md` (around line 185) says deleted paths are
+  recorded whenever the changed paths were read; `PathsDeleted` needs
+  both the tree diff and the ignored-path read to succeed
+  (`src/program/attempt-end.ts:153`).
+- F2: `src/format/README.md` (around lines 170 and 172) states the
+  end-of-step catch without ruling 7's conditions (a Success editing
+  verdict, a kept end snapshot, a readable comparison), and describes
+  the Codex gap as a new parent directory; it is a nested protected name
+  absent from the start tree. Use `docs/how-it-works.md`'s wording.
+
 ## Carried from dogfood-29 (owner, 2026-12-08)
 
 - **Fix in the 0.3.1 release commit:** gate 5's F2 (`README.md` around

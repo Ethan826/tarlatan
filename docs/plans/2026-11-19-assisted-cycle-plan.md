@@ -4077,3 +4077,21 @@ Task review `task-review.mxfafge2-5qsk5i` (seven findings, none for the
 owner) answered in b7924bb, two production gaps confirmed in the source
 (Claude's directory rule, the Codex denials text). The owner approved
 the run without a second task review.
+
+Session `mxfbazne-35x7vr` (base b9f8572; `src` and `test` equal
+a458655). Implement Success. R1: Claude's file-rule count 11 to 12
+confirmed under ruling 6, and ruling 1's "72 columns" corrected to the
+existing 66. Check 1: one failure, an exact-imports assertion fixed by
+the coordinator under the standing rule (R2, logged change). Review 1
+(Codex): F1 major (the brief test would pass a frozen nine-name text),
+three minors; correction 1. Base run and mutations (R3): 47 new-behavior
+cases fail at a458655 on assertions; 12 mutants killed, mutants 1-6 and
+a frozen-literal mutant rerun on the corrected tree, all killed. Live E2
+regression (R4): passed; its record, first written to the owner's
+checkout by mistake, moved into the tree by a logged change after review
+2 noted its absence (finding overruled as addressed). Gate 1: F1 doc
+(correction 2), F2 overruled (the inventory is in the implement
+handoff). Gates 2 and 3: two minors each, the two standing grants
+(corrections 3 and 4). Gate 4: two doc-precision minors, overruled by
+the owner for the 0.3.1 release commit. Closed finished; the work came
+to `assisted` by a three-way patch, every file identical.
