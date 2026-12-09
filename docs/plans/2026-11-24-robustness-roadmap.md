@@ -377,22 +377,61 @@ recording such ids, and its worst outcome is a logged overrule of the
 wrong finding. Rejecting the ids at recording removes the class; it is a
 recording change, so it belongs with v0.4.0's reviewer triage.
 
-## Tech debt: Codex's command line in Domain (owner, 2026-12-09; after 1.0)
+## Tech debt: architecture sanity checks (owner, 2026-12-09; after 1.0)
 
-Domain holds Codex's outside tokens: the review and editing argv
-(`codexReviewArgv` in `src/domain/profiles.ts`, the flag lists in
-`codex-flags.ts`) and, since dogfood-33, the reviewer's environment
-variable names (`src/domain/review-temporary.ts`: `TMPDIR`, `TMPPREFIX`,
-`xcrun_db`, the reserved `CODEX_HOME` and `CODEX_` prefix). AGENTS.md
-puts encoding in Format ("The outside token stays a constant in its
-decoder"); the layer gate does not catch it, since the strings import
-nothing. `Clients.Codex` and the decisions that depend on the client
-(roles, pin trust, `CodexPinUnverified`) stay in Domain. A refactor with
-no behavior change: Domain keeps the decisions (what a profile may read
-and write, which roles get it), Format renders flags and variable names,
-the byte-exact argv and environment goldens prove nothing changed, and a
-lint rule refuses a flag-shaped or environment-variable string in
-Domain. Owner: scheduled with other tech debt after 1.0.
+A read-only audit (`~/Desktop/tarlatan-runs/arch-audit/report.md`, at
+7991869) found drift from the decision-core rules that every current
+gate misses: the gates check imports, closed vocabularies, syntax and
+size, not what a string means, what a function passed into the core
+does, or where a branch or an error class lives. Each item gets its
+gate, with must-fail fixtures and a baseline that may only shrink, in
+this order:
+
+1. Sync disk reads in "pure" core code (High): Program passes
+   `lstatSync` and `realpathSync` lookups into Domain, Features and
+   Format (4 sites, 6 modules). Read the facts as an Effect first, or
+   make the lookup an Effect capability. Gate: no Runtime value as an
+   argument to a core call.
+2. Core imports (Med): Domain imports `picomatch`, though the layer
+   rule's message says the core imports only `effect`. Gate: Domain and
+   Features import `effect` and relative paths only; Format lists its
+   packages, each with its reason.
+3. Refusals decided in Runtime (High): `runtime/test-paths.ts` builds 5
+   `TestRefused`. Runtime returns facts and Features decides.
+4. Duplicated tokens and rules (Med): 13 tokens defined in 2 to 8
+   modules each (the temporary-variable lists in 3 layers), and path
+   containment by text written 4 times, case-folded once and
+   case-sensitive three times. Gate: one defining module per outside
+   token.
+5. Outside tokens in Domain and Features (High/Med): Codex's argv, flag
+   lists and environment variable names (`src/domain/profiles.ts`,
+   `codex-flags.ts`, `review-temporary.ts`; AGENTS.md: "The outside
+   token stays a constant in its decoder"); values Claude, Codex, `ps`
+   and `node` print, compared in Features; 55 more file names,
+   environment names and git modes. Format decoders return Domain facts.
+   `Clients.Codex` and the decisions that depend on the client stay in
+   Domain. Gate: an ESLint `no-outside-token` rule and a ban on regex
+   literals in Features.
+6. The layer READMEs disagree on whether Program decides anything; fix
+   the sentences and pin them in the README test.
+7. Refusal and hold errors defined in Program (13) and Format (3) move
+   to Domain. Gate: a refusal-style suffix only in Domain.
+8. 16 Program modules that are pure tables and decisions (two with no
+   test) move to Features, with 12 Program branches on closed
+   vocabularies. Gate: each Program module exports something Effectful.
+9. git exit codes compared in Program and Features (38 comparisons) move
+   into one Format decoder per command. Gate: `.exitCode` comparisons in
+   Format only.
+10. Policy in Format: the denied and allowed command lists and refusals
+    built inside renderers. Needs the owner's ruling on where profile
+    policy lives.
+11. Core tests that import Runtime or Program (23): the layer table
+    applies to `test/` too.
+
+Left as judgment, not gates: the protected-name set, the persisted cost
+field names (dogfood-20), the CLI's flag-combination rules and bare
+words such as `exec`. Each move is a refactor with no behavior change,
+proved by the existing goldens.
 
 ## `tl task review` moves to v0.3.0 (owner, 2026-12-01)
 
