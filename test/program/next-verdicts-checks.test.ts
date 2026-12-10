@@ -83,6 +83,7 @@ const readsEachFileOnce = (harness: Harness) =>
     const reads = new Map<string, number>()
     const changing = varied(harness, (capabilities) => ({
       stateFiles: {
+        ...capabilities.stateFiles,
         read: (path: string) =>
           Effect.suspend(() => {
             const count = (reads.get(path) ?? 0) + 1

@@ -50,6 +50,7 @@ import { Effect, Option } from "effect"
 import type { Hold } from "../domain/holds.ts"
 import type { OpenSession, SessionFold } from "../domain/session-state.ts"
 import {
+  type CommandChecks,
   type SnapshotCheck,
   SnapshotObserved,
 } from "../features/command-checks.ts"
@@ -63,12 +64,15 @@ import { recordIntent } from "./attempt-intent.ts"
 import { runClient } from "./attempt-run.ts"
 import {
   type LogRead,
-  presumedChecks,
   readLog,
   requireAllowed,
   requireLogPhase,
 } from "./command-start.ts"
-import { checkFactsOf, firstChecks } from "./attempt-checks.ts"
+import {
+  firstChecks,
+  type LaunchReads,
+  logPhaseChecks,
+} from "./attempt-checks.ts"
 import type { LaunchPlan, Prepared } from "./launch-plan.ts"
 import type { SessionContext } from "./session-context.ts"
 import { expiringOnRefusal } from "./waiver-expiry.ts"
@@ -88,6 +92,7 @@ interface Begun {
   readonly allowedNow: Effect.Success<ReturnType<typeof requireAllowed>>
   readonly session: OpenSession
   readonly snapshot: SnapshotCheck
+  readonly stoppedReview: CommandChecks["stoppedReview"]
 }
 
 /**
@@ -140,6 +145,7 @@ const launched = <E>(
       line: begun.line,
       snapshot: Option.some(begun.snapshot),
       events: read.events,
+      stoppedReview: begun.stoppedReview,
     })
     return yield* admittedLaunch(context, plan, begun, prepared)
   })
@@ -174,9 +180,10 @@ const admittedLaunch = <E>(
   })
 
 /**
- * Steps 1 and 2 with the log read and folded: refuse a held session from
- * the log alone, settle, then check the prerequisites and take the plan's
- * snapshot.
+ * Steps 1 and 2 with the log read and folded: the plan's one read before
+ * the log phase (`correct`'s stopped review; F3 of review
+ * mxgu14uj-is0agc), refuse a held session from the log alone, settle, then
+ * check the prerequisites and take the plan's snapshot.
  */
 const beginLaunch = <E>(
   context: SessionContext,
@@ -185,14 +192,11 @@ const beginLaunch = <E>(
 ) =>
   Effect.gen(function* () {
     const { capabilities, settings } = context
-    const presumed = presumedChecks(
-      plan.provider,
-      plan.attest,
-      checkFactsOf(settings, read.events, fold.state),
-    )
+    const stopped = yield* plan.readBefore(fold.state)
+    const presumed = logPhaseChecks(settings, plan, { read, fold, stopped })
     yield* requireLogPhase(plan.command, fold.state, presumed)
     yield* applySettle(capabilities.ledger, read.events, settings.project)
-    const checked = yield* checkedLaunch(context, plan, read, fold)
+    const checked = yield* checkedLaunch(context, plan, { read, fold, stopped })
     const line = yield* Effect.fromOption(lineOf(read.events))
     return { read, fold, line, ...checked }
   })
@@ -206,11 +210,11 @@ const beginLaunch = <E>(
 const checkedLaunch = <E>(
   context: SessionContext,
   plan: LaunchPlan<E>,
-  read: LogRead,
-  fold: SessionFold,
+  reads: LaunchReads,
 ) =>
   Effect.gen(function* () {
-    const { checks, holds } = yield* firstChecks(context, plan, read, fold)
+    const { fold } = reads
+    const { checks, holds } = yield* firstChecks(context, plan, reads)
     yield* requireAllowed(plan.command, fold.state, checks)
     const session = yield* Effect.fromOption(openSessionOf(fold.state))
     const snapshot = yield* plan.snapshot(session)
@@ -218,7 +222,8 @@ const checkedLaunch = <E>(
       ...checks,
       snapshot: new SnapshotObserved({ check: snapshot }),
     })
-    return { allowedNow, holds, session, snapshot }
+    const { stoppedReview } = checks
+    return { allowedNow, holds, session, snapshot, stoppedReview }
   })
 
 /** `context` with its client starter kept by `watch` (client-watch.ts). */

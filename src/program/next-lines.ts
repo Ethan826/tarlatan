@@ -5,14 +5,17 @@
 // Codex reviewer's pin before them and its home and login after them
 // (next-line-steps.ts); a Codex editor's own refusals after the rules'
 // (next-editor-checks.ts; its order is the v0.4 design's, inventory #2 to
-// #4); and close's HEAD once its first check passes (next-close-head.ts).
-// Split from next.ts.
-import { Effect, Option } from "effect"
+// #4), except on a line whose step before the rules refuses, which that
+// step decides alone, as the command stops there (`correct`'s failed read
+// of a stopped review's handoff precedes its editor's pin; F1 of review
+// mxgw1knp-etwsmu); and close's HEAD once its first check passes
+// (next-close-head.ts). Split from next.ts.
+import { Array as Arr, Effect, Option } from "effect"
 import type { NextLine } from "../domain/next.ts"
 import type { SessionCommand } from "../domain/session.ts"
 import { judgedLines, nextCandidates } from "../features/next.ts"
 import { withEditorRefusals } from "../features/next-editor.ts"
-import { withSteps } from "../features/next-phases.ts"
+import { type LineSteps, withSteps } from "../features/next-phases.ts"
 import type { CodexHomeJudged } from "./codex-home.ts"
 import { checksFor, type Observed } from "./next-checks.ts"
 import { withCloseHead } from "./next-close-head.ts"
@@ -35,6 +38,29 @@ export interface LineReads {
   readonly reviewerHome: () => ReadonlyArray<string>
 }
 
+/** A Codex editor's own refusals over `status`'s settings and `reads`. */
+const editorRefusalsOf = (status: StatusContext, reads: LineReads) =>
+  editorRefusalsFor(
+    reads.observed,
+    reads.codexHome,
+    status.settings.testCommands,
+  )
+
+/**
+ * The editor's refusals `editorOf` gives for a command, or none where the
+ * step `stepsOf` gives before its rules refuses: that step decides alone
+ * (F1 of review mxgw1knp-etwsmu).
+ */
+const afterBeforeSteps =
+  (
+    stepsOf: (command: SessionCommand) => LineSteps,
+    editorOf: (command: SessionCommand) => ReadonlyArray<string>,
+  ) =>
+  (command: SessionCommand): ReadonlyArray<string> =>
+    Arr.isReadonlyArrayNonEmpty(stepsOf(command).before)
+      ? []
+      : editorOf(command)
+
 /**
  * `next`'s judged lines over `status`'s context and `reads` (see the
  * module comment). Reads close's HEAD at most once, and only where close's
@@ -50,19 +76,16 @@ export const judgedLinesOf = (
     observed.state,
     Option.map(observed.status.awaitedReview, (review) => review.opId),
   )
-  const stepped = withSteps(
-    judgedLines(candidates, observed.state, checksOf),
-    lineStepsFor({
-      observed,
-      pins: status.settings.pins,
-      acceptedPins: status.settings.acceptedPins,
-      models: status.settings.models,
-      reviewerHome: reads.reviewerHome,
-    }),
-  )
+  const stepsOf = lineStepsFor({
+    observed,
+    pins: status.settings.pins,
+    acceptedPins: status.settings.acceptedPins,
+    models: status.settings.models,
+    reviewerHome: reads.reviewerHome,
+  })
   const edited = withEditorRefusals(
-    stepped,
-    editorRefusalsFor(observed, reads.codexHome, status.settings.testCommands),
+    withSteps(judgedLines(candidates, observed.state, checksOf), stepsOf),
+    afterBeforeSteps(stepsOf, editorRefusalsOf(status, reads)),
   )
   return withCloseHead(edited, {
     state: observed.state,

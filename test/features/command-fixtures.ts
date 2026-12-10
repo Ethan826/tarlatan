@@ -30,6 +30,7 @@ import {
 } from "../../src/features/command-checks.ts"
 import { foldSession } from "../../src/features/session.ts"
 import { unconfiguredChecks } from "../../src/features/check-facts.ts"
+import { NotStoppedReview } from "../../src/features/stopped-review-fact.ts"
 import { SnapshotKept } from "../../src/domain/events.ts"
 import {
   KeptAtEnd,
@@ -70,6 +71,13 @@ export const failure = new Failure({
 })
 
 /**
+ * What the fixtures' checks say of an unusable review's handoff: it holds
+ * no `Review incomplete:` marker, as every handoff did before dogfood-34,
+ * so `correct` after one stays `WrongState`.
+ */
+export const notStopped = Option.some(new NotStoppedReview())
+
+/**
  * Every prerequisite met: HEAD is the session's base, the review handed out
  * treeA and the snapshot is treeA.
  */
@@ -88,6 +96,7 @@ export const good: CommandChecks = {
   keptStart: Option.none(),
   keptTarget: Option.none(),
   checkFacts: unconfiguredChecks,
+  stoppedReview: notStopped,
 }
 /**
  * Every observed fact failing; a worktree check that failed read no HEAD,
@@ -109,6 +118,7 @@ export const broken: CommandChecks = {
   keptStart: Option.none(),
   keptTarget: Option.none(),
   checkFacts: unconfiguredChecks,
+  stoppedReview: notStopped,
 }
 export const codex: CommandChecks = { ...good, provider: Clients.Codex }
 

@@ -7,10 +7,13 @@
 // whose pin and rules pass
 // (features/next-phases.ts; F1 of correction 3). A `review` its log phase
 // refuses stops there, before its reviewer's checks; `task review`
-// checks its pin before even its hold.
-import { Boolean as Bool, Match, Option } from "effect"
+// checks its pin before even its hold. `correct` after an unusable review
+// has one step before its rules: its read of that review's handoff, which
+// fails the command when it fails (F2 of review mxgu14uj-is0agc).
+import { Boolean as Bool, Match, Option, Result } from "effect"
 import type { CodexPinSettings } from "../domain/client-pins.ts"
 import { Clients } from "../domain/clients.ts"
+import { memberName } from "../domain/member-name.ts"
 import type { SessionCommand } from "../domain/session.ts"
 import {
   type LineSteps,
@@ -18,6 +21,7 @@ import {
   reviewerPinRefusals,
 } from "../features/next-phases.ts"
 import { scheduledReviewOf } from "../features/review-schedule.ts"
+import { StateFileFailed } from "../runtime/state-file-failure.ts"
 import { logPhaseRefuses, type Observed, providerOf } from "./next-checks.ts"
 
 /**
@@ -52,8 +56,32 @@ export const lineStepsFor =
           onTrue: () => codexSteps(reads),
         }),
       ),
+      Match.tag("Correct", () => stoppedReadSteps(command, reads.observed)),
       Match.orElse(() => noSteps),
     )
+
+/**
+ * `correct`'s read of the awaited unusable review's handoff, a step before
+ * its rules (F2 of review mxgu14uj-is0agc): where its log phase passes and
+ * that read failed for a reason other than a missing file, the command
+ * fails with the read's failure, which the line names by its tag; no step
+ * otherwise.
+ */
+const stoppedReadSteps = (
+  command: SessionCommand,
+  observed: Observed,
+): LineSteps =>
+  Option.match(Result.getFailure(observed.status.stoppedReview), {
+    onNone: () => noSteps,
+    onSome: (failure) =>
+      Bool.match(logPhaseRefuses(command, observed), {
+        onFalse: () => ({
+          ...noSteps,
+          before: [memberName([StateFileFailed], failure)],
+        }),
+        onTrue: () => noSteps,
+      }),
+  })
 
 /** The Codex reviewer's steps: its pin before, its home and login after. */
 const codexSteps = (reads: ReviewerReads): LineSteps => ({

@@ -9,6 +9,7 @@ import type { ProjectEvent } from "../domain/project-event.ts"
 import type { OpenSession, SessionState } from "../domain/session-state.ts"
 import type { SnapshotCheck } from "../features/command-checks.ts"
 import type { SessionLine } from "../features/session-line-model.ts"
+import type { StoppedReviewFact } from "../features/stopped-review-fact.ts"
 
 /**
  * What a plan prepares from: the open session, its state, its line and the
@@ -22,6 +23,12 @@ export interface PrepareInput {
   readonly snapshot: Option.Option<SnapshotCheck>
   /** The log as the launch read it, which the fold folded. */
   readonly events: ReadonlyArray<ProjectEvent>
+  /**
+   * What the rules judged of a stopped review's handoff (dogfood-34
+   * ruling 2): the fact the plan observed, none for every other launch.
+   * The correction brief takes the reviewer's reason from it (ruling 8).
+   */
+  readonly stoppedReview: Option.Option<StoppedReviewFact>
 }
 
 /**

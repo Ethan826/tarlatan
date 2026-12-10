@@ -119,7 +119,9 @@ export const holdsFrom = (
 /**
  * The checks of a command that launches nothing: the lock is held, the
  * worktree check passed or not, these holds are in place, and no HEAD
- * was read. `close --finished` adds its own HEAD read (handoff.ts).
+ * was read. `close --finished` adds its own HEAD read (handoff.ts). No
+ * stopped review's handoff was read (dogfood-34), so presumed checks hold
+ * none either.
  */
 export const ownerChecks = (
   worktreePassed: boolean,
@@ -137,6 +139,7 @@ export const ownerChecks = (
   keptStart: Option.none(),
   keptTarget: Option.none(),
   checkFacts: unconfiguredChecks,
+  stoppedReview: Option.none(),
 })
 
 /** Fails with {@link CommandRefused} unless the rules allow `command`. */

@@ -34,9 +34,18 @@ import type { StatusContext } from "./status-context.ts"
 import {
   incompleteReviewFrom,
   presentFindingsFile,
+  type StoppedHandoff,
   stoppedHandoffOf,
+  withFindingsRecovery,
   withStoppedHandoff,
 } from "./status-incomplete-review.ts"
+import {
+  digestsWithStopped,
+  readerReusing,
+  type StoppedReading,
+  stoppedReadingOf,
+  stoppedReviewSeen,
+} from "./stopped-review-observed.ts"
 import type { Adopted } from "./status-log-reads.ts"
 import {
   recordFields,
@@ -102,15 +111,13 @@ export const statusAdoptedWith = (
 ) =>
   Effect.gen(function* () {
     const reads = yield* statusReads(context)
-    const stopped = yield* stoppedHandoffOf(context, reads)
-    const judged = withStoppedHandoff(digests, stopped)
+    const stops = yield* stoppedReads(context, reads, digests)
+    const { awaited, stopped, judged } = stops
     const report = {
       ...(yield* sessionFields(context, reads)),
       ...worktreeFields(reads),
       ...lineFields(reads),
-      incompleteReview: yield* presentFindingsFile(
-        context.capabilities.regularFilePresent,
-      )(incompleteReviewFrom(stopped)),
+      incompleteReview: yield* incompleteReviewShown(context, stopped),
       ...(yield* recordFields(context, judged, reads)),
       ...(yield* reviewFields(context, judged, reads)),
     } satisfies StatusReport
@@ -122,10 +129,45 @@ export const statusAdoptedWith = (
       head: reads.worktree.head,
       line: reads.line,
       awaitedReview: reads.awaited,
+      stoppedReview: stoppedReviewSeen(awaited),
     } satisfies StatusObserved
     const { logged } = reads.read
     return { result: observed, logged, digests: judged } satisfies JudgedAdopted
   })
+
+/**
+ * Status's reads of stopped reviews' handoffs: `awaited`, the awaited
+ * unusable review's, read once for `correct`'s fact (dogfood-34; F2 of
+ * review mxgu14uj-is0agc); `stopped`, the line's stopped review's, which
+ * reuses that read when it is the same handoff; and `judged`, `digests`
+ * with both handoffs answered by those reads.
+ */
+const stoppedReads = (
+  context: StatusContext,
+  reads: Effect.Success<ReturnType<typeof statusReads>>,
+  digests: RecordedDigests,
+) =>
+  Effect.gen(function* () {
+    const awaited = yield* stoppedReadingOf(context, reads.fold.state)
+    const stopped = yield* stoppedHandoffOf(reusing(context, awaited), reads)
+    const judged = digestsWithStopped(
+      withStoppedHandoff(digests, stopped),
+      awaited,
+    )
+    return { awaited, stopped, judged }
+  })
+
+/**
+ * `context`'s state files for status's read of the line's stopped review,
+ * the awaited review's handoff answered by `awaited`, the one read of it
+ * (F2 of review mxgu14uj-is0agc): the same review on the line is not read
+ * twice, and a missing file reads as `read` fails on one.
+ */
+const reusing = (context: StatusContext, awaited: StoppedReading) => ({
+  capabilities: {
+    stateFiles: readerReusing(context.capabilities.stateFiles, awaited),
+  },
+})
 
 /**
  * The reads a status makes once: the log, read again when its checks were
@@ -162,6 +204,23 @@ const statusReads = (context: StatusContext) =>
       awaited: awaitedReviewIn(fold.state, line),
     } satisfies StatusReads
   })
+
+/**
+ * The incomplete review status shows from `stopped`, its one read of the
+ * stopped review's handoff: its findings file named only when a regular
+ * file is there (owner ruling R5 of dogfood-33), then the recovery naming
+ * the correction from that file too (dogfood-34 ruling 9).
+ */
+const incompleteReviewShown = (
+  context: StatusContext,
+  stopped: Option.Option<StoppedHandoff>,
+) =>
+  Effect.map(
+    presentFindingsFile(context.capabilities.regularFilePresent)(
+      incompleteReviewFrom(stopped),
+    ),
+    withFindingsRecovery(stopped),
+  )
 
 /**
  * The read of the log status adopts, with the listing its checks are

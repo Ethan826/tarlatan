@@ -193,14 +193,22 @@ const intactOver = (context: StatusContext, state: SessionState) =>
  * reasons alone where that phase refuses (owner ruling R9 of dogfood-27),
  * in the command's order for dogfood-28's three lines (`orderedVerdict`),
  * and that the `step-ended` lines are one per incomplete attempt `status`
- * shows, or the line saying there is none. Returns the verdicts.
+ * shows, or the line saying there is none. A line whose command `skip`
+ * accepts is not compared (none by default). Returns the verdicts.
  */
-export const verdictsAreAllowed = (harness: Harness, context: StatusContext) =>
+export const verdictsAreAllowed = (
+  harness: Harness,
+  context: StatusContext,
+  skip: (command: SessionCommand) => boolean = () => false,
+) =>
   Effect.gen(function* () {
     const summary = yield* summaryOver(harness, context)
     const observed = yield* statusObserved(context)
     const intact = yield* intactOver(context, observed.report.state)
-    const judged = Arr.filter(summary.lines, Schema.is(JudgedCommand))
+    const judged = Arr.filter(
+      Arr.filter(summary.lines, Schema.is(JudgedCommand)),
+      (line) => !skip(line.command),
+    )
     const { state } = observed.report
     yield* Effect.forEach(judged, (line) => {
       const ruled = ruledChecks(line.command, observed, intact)

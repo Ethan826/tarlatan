@@ -8,27 +8,38 @@ import type { StepOutcome } from "../domain/outcomes.ts"
 import type { StdoutLine } from "../domain/process.ts"
 import type { Role } from "../domain/roles.ts"
 import type { Correct, Implement, Review } from "../domain/session.ts"
-import type { OpenSession, SessionFold } from "../domain/session-state.ts"
+import type {
+  OpenSession,
+  SessionFold,
+  SessionState,
+} from "../domain/session-state.ts"
 import {
   type SnapshotCheck,
   SnapshotAwaited,
   type SnapshotReading,
 } from "../features/command-checks.ts"
 import type { DecodedAttempt } from "../features/step-outcome.ts"
+import type { StoppedReviewFact } from "../features/stopped-review-fact.ts"
 import type { StateFileFailed } from "../runtime/state-file-failure.ts"
 import type { AttemptFiles } from "./attempt-files.ts"
 import type { PrepareInput, Prepared } from "./launch-prepared.ts"
+import type { StoppedReading } from "./stopped-review-observed.ts"
+
+/** What a launch that reads no stopped review reads before its log phase. */
+export { nothingRead } from "./stopped-review-observed.ts"
 
 /**
  * The facts a handoff command observes before the rules, without staging
  * anything: the owner's `--attest`, whether the recorded reports are
  * intact, and the snapshot, awaited until step 2 takes it (dogfood-22
- * owner ruling 6).
+ * owner ruling 6); and, for `correct` after an unusable review, what that
+ * review's handoff shows (dogfood-34 ruling 2), none for every other launch.
  */
 export interface HandoffFacts {
   readonly attested: boolean
   readonly reportsIntact: boolean
   readonly snapshot: SnapshotReading
+  readonly stoppedReview: Option.Option<StoppedReviewFact>
 }
 
 /** What a plan prepares; see launch-prepared.ts. */
@@ -56,14 +67,24 @@ interface LaunchIdentity {
 /** The steps a plan runs before admission. */
 interface LaunchBefore<E> {
   /**
-   * The handoff facts before the rules, from the fold and the log `events`
-   * it folds; runs after the settle step and stages nothing. A recorded
-   * file the launch reads that is missing or changed fails it here, before
-   * the snapshot (dogfood-23 owner ruling 18).
+   * The one read made before the log phase: `correct`'s read of an awaited
+   * unusable review's handoff (stopped-review-observed.ts; F1 and F3 of
+   * review mxgu14uj-is0agc), whose fact the log phase judges too and which
+   * `observe` takes; `nothingRead` for the other launches. Never
+   * fails: a failed read is kept for `observe`.
+   */
+  readonly readBefore: (state: SessionState) => Effect.Effect<StoppedReading>
+  /**
+   * The handoff facts before the rules, from the fold, the log `events` it
+   * folds and what `readBefore` read; runs after the
+   * settle step and stages nothing. A recorded file the launch reads that
+   * is missing or changed fails it here, before the snapshot (dogfood-23
+   * owner ruling 18).
    */
   readonly observe: (
     fold: SessionFold,
     events: ReadonlyArray<ProjectEvent>,
+    stopped: StoppedReading,
   ) => Effect.Effect<HandoffFacts, E>
   /**
    * Step 2, once every prerequisite passed: the snapshot taken, which the
@@ -190,6 +211,7 @@ export const noHandoffFacts: HandoffFacts = {
   attested: false,
   reportsIntact: true,
   snapshot: new SnapshotAwaited(),
+  stoppedReview: Option.none(),
 }
 
 /**

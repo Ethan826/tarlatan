@@ -53,6 +53,7 @@ import { runAttemptFor } from "./attempt.ts"
 import {
   type FinishedInput,
   type LaunchPlan,
+  nothingRead,
   type PrepareInput,
 } from "./launch-plan.ts"
 import { withBriefsIntact } from "./brief-files.ts"
@@ -106,6 +107,7 @@ const reviewPlan = (
     provider: choice.chosen.client,
     waive: options.waive,
     attest: options.attest,
+    readBefore: () => nothingRead,
     observe: observedBefore(context, options, reviewer, { scope, checkedCopy }),
     snapshot: (session) => takeSnapshot(context, session),
     prepare: (input) =>

@@ -2,7 +2,9 @@
 // [--waive] --attest` (plan "Slice A2"; dogfood-24 owner ruling 7; Codex
 // editing design): the session's recorded corrector, or the `--client`
 // a reason departs to, corrects the reviewed tree after a review that
-// asked for changes, by default at most twice per session (decision P9),
+// asked for changes, or after one its reviewer stopped with findings
+// (dogfood-34; stopped-review-observed.ts reads that review's handoff for
+// the rules), by default at most twice per session (decision P9),
 // a limit `rounds grant` raises (v0.2.0). The protocol is attempt.ts; this
 // file is the corrector's plan. Its rules are checked with the snapshot
 // awaited before anything is staged (dogfood-22 owner ruling 6); then the
@@ -22,34 +24,39 @@
 // published in the state directory, so a refused correction publishes
 // nothing (dogfood-26 ruling 9), and its SHA-256 is recorded in
 // `HandoffApproved`. The prior handoff is the last implementer's or
-// corrector's. The brief also lists the session's owner rulings. What
+// corrector's. The brief also lists the session's owner rulings
+// (correct-brief.ts). What
 // differs by client (the pin check, the profile and temporary directory,
 // the argv, the environment, the handoff, the decoding and the rollout)
 // is editor-clients.ts.
 import { type Cause, Effect, Option } from "effect"
-import type { Client } from "../domain/clients.ts"
 import { Roles } from "../domain/roles.ts"
 import { editingChoiceOf } from "../features/command-rules-gate.ts"
 import { Correct } from "../domain/session.ts"
 import type { SessionFold } from "../domain/session-state.ts"
-import {
-  briefTreesOf,
-  consentOf,
-  type CorrectionInputs,
-  correctionInputs,
-} from "./correct-consent.ts"
-import { briefTests, type TestLaunchFailure } from "./test-launch-admitted.ts"
+import { correctionBriefOf } from "./correct-brief.ts"
+import { consentOf, correctionInputs } from "./correct-consent.ts"
+import type { TestLaunchFailure } from "./test-launch-admitted.ts"
 import { type EditorFailure, editorFor } from "./editor-clients.ts"
 import { editingIntentEvents } from "./editing-intent.ts"
 import { type EditingPlan, editorRun, startTreeOf } from "./editing-plan.ts"
 import type { TestLaunchRefusal } from "./test-launch.ts"
-import { correctBrief } from "../format/brief.ts"
 import { runAttemptFor } from "./attempt.ts"
-import { type LaunchPlan, type PrepareInput } from "./launch-plan.ts"
+import {
+  type HandoffFacts,
+  type LaunchPlan,
+  type PrepareInput,
+} from "./launch-plan.ts"
 import { withBriefsIntact } from "./brief-files.ts"
-import { briefWithin } from "./change-patches.ts"
-import { handoffFacts, handoffTextOf, takeSnapshot } from "./handoff-facts.ts"
-import { recordedTask } from "./implement.ts"
+import { handoffFactsBy, takeSnapshot } from "./handoff-facts.ts"
+import { digestsOf } from "./recorded-files.ts"
+import {
+  digestsWithStopped,
+  requireStoppedRead,
+  type StoppedReading,
+  stoppedFactOf,
+  stoppedReadingOf,
+} from "./stopped-review-observed.ts"
 import type {
   CheckCommandRefused,
   ProfilePathUnsafe,
@@ -124,20 +131,44 @@ const correctCommand = (options: CorrectOptions): Correct =>
 
 /**
  * The handoff facts before the rules: the owner's `--attest`, the reports
- * and briefs intact, and the snapshot awaited (dogfood-22 owner ruling 6).
+ * and briefs intact, the snapshot awaited (dogfood-22 owner ruling 6), and,
+ * after an unusable review, what its handoff shows (dogfood-34 ruling 2),
+ * all from `stopped`, the one read of that handoff made before the log
+ * phase (F1 of review mxgu14uj-is0agc): its fact, and its digest for
+ * `reportsIntact`.
  */
-const observedFacts =
-  (context: SessionContext, options: CorrectOptions) => (fold: SessionFold) =>
+const observedFacts = (
+  context: SessionContext,
+  options: CorrectOptions,
+  fold: SessionFold,
+  stopped: StoppedReading,
+) =>
+  Effect.map(
     withBriefsIntact(
       context,
       fold.state,
-    )(handoffFacts(context, fold.state, options.attest))
+    )(
+      handoffFactsBy(
+        digestsWithStopped(digestsOf(context), stopped),
+        fold.state,
+        options.attest,
+      ),
+    ),
+    (facts): HandoffFacts => ({
+      ...facts,
+      stoppedReview: stoppedFactOf(stopped),
+    }),
+  )
 
 /**
  * The corrector's launch plan from the fold the launch reads under the
  * lock: the editor the flags choose over the session's recorded corrector
  * (Codex editing design, "Lifting the refusal"), with its pieces from
- * `editorFor`; its pin check runs before the handoff facts.
+ * `editorFor`. Once the log phase passes, a read of the stopped review's
+ * handoff that failed for a reason other than a missing file fails first
+ * with its `StateFileFailed`, the step `next` shows before the rules
+ * (F1 of review mxgw1knp-etwsmu); then the editor's pin check, then the
+ * handoff facts.
  */
 const correctPlan = (
   context: SessionContext,
@@ -153,10 +184,11 @@ const correctPlan = (
     provider: choice.chosen,
     waive: options.waive,
     attest: options.attest,
-    observe: (observed) =>
-      Effect.andThen(
-        editor.verified,
-        observedFacts(context, options)(observed),
+    readBefore: (state) => stoppedReadingOf(context, state),
+    observe: (observed, _events, stopped) =>
+      requireStoppedRead(stopped).pipe(
+        Effect.andThen(editor.verified),
+        Effect.andThen(observedFacts(context, options, observed, stopped)),
       ),
     snapshot: (session) => takeSnapshot(context, session),
     prepare: (input) =>
@@ -179,7 +211,7 @@ const prepared = (
     const inputs = yield* correctionInputs(context, options.findingsFile, input)
     const start = yield* startTreeOf(input)
     const launch = yield* plan.editor.prepared(input.session, start)
-    const brief = yield* briefOf(context, input, inputs, {
+    const brief = yield* correctionBriefOf(context, input, inputs, {
       launch,
       client: plan.choice.chosen,
     })
@@ -195,42 +227,4 @@ const prepared = (
       ),
       admitted: launch.admitted,
     }
-  })
-
-/**
- * The corrector's brief from the recorded task, the session's rulings,
- * `inputs` and the prior handoff, bounded to one argument's limit with the
- * largest patches as pointers as far as needed; `BriefTooLarge` when it
- * does not fit with every patch a pointer (finding F1 of review
- * mxdl9zjt-ac9eg2).
- */
-const briefOf = (
-  context: SessionContext,
-  input: PrepareInput,
-  inputs: CorrectionInputs,
-  editing: {
-    readonly launch: Parameters<typeof briefTests>[0]
-    readonly client: Client
-  },
-) =>
-  Effect.gen(function* () {
-    const task = yield* recordedTask(context, input.session)
-    const priorHandoff = yield* handoffTextOf(
-      context,
-      input.session,
-      inputs.edit.intent.opId,
-    )
-    return yield* briefWithin(inputs.logged, (loggedChanges) =>
-      correctBrief({
-        task,
-        rulings: input.session.rulings,
-        findingsFile: inputs.findings.text,
-        priorHandoff,
-        ...briefTreesOf(inputs),
-        loggedChanges,
-        checkCommands: context.settings.checkCommands,
-        client: editing.client,
-        ...briefTests(editing.launch),
-      }),
-    )
   })

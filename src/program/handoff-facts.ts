@@ -44,22 +44,35 @@ import type { HandoffGit } from "./session-git.ts"
  * The facts of a handoff command before anything is staged: the owner's
  * `attest`, whether the session's reports are intact, and the snapshot
  * awaited, which no rule judges until it is taken (dogfood-22 owner ruling
- * 6).
+ * 6). No stopped review's handoff is read here; `correct` adds that fact
+ * (stopped-review-observed.ts; dogfood-34 ruling 2).
  */
 export const handoffFacts = (
   context: SessionContext,
+  state: SessionState,
+  attest: boolean,
+) => handoffFactsBy(digestsOf(context), state, attest)
+
+/**
+ * {@link handoffFacts} with the reports judged by `digests`: `correct`
+ * passes digests that answer a stopped review's handoff by the one read
+ * its fact comes from (F1 of review mxgu14uj-is0agc).
+ */
+export const handoffFactsBy = (
+  digests: RecordedDigests,
   state: SessionState,
   attest: boolean,
 ) =>
   Effect.map(
     Option.match(openSessionOf(state), {
       onNone: () => Effect.succeed(true),
-      onSome: (session) => reportsIntact(digestsOf(context), session),
+      onSome: (session) => reportsIntact(digests, session),
     }),
     (intact): HandoffFacts => ({
       attested: attest,
       reportsIntact: intact,
       snapshot: new SnapshotAwaited(),
+      stoppedReview: Option.none(),
     }),
   )
 

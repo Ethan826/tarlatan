@@ -61,6 +61,10 @@ export {
   NoReviewedTree,
   NoReviewOwed,
 } from "./command-refusals-gate.ts"
+export {
+  NoFindingsToCorrect,
+  noFindingsToCorrectNext,
+} from "./command-refusals-stopped.ts"
 
 /**
  * The command may run. `waiverStep` is true when a quota hold of the
@@ -82,7 +86,8 @@ export class Refused extends Schema.TaggedClass<Refused>()("Refused", {
  * an open session with no attempt; `review` after a usable implement or
  * correct, or again on the reviewed tree after a review asking for
  * changes once one of its findings is overruled; `correct` after a
- * review asking for changes, up to the session's
+ * review asking for changes, or after one its reviewer stopped with
+ * findings (dogfood-34, command-rules-correct.ts), up to the session's
  * {@link features/correction-limit!correctionLimit};
  * `reject` while a usable attempt awaits its handoff; `step-ended` for
  * an incomplete attempt and its grant, once; `close` by the close rules;

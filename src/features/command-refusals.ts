@@ -41,6 +41,7 @@ import {
   NoReviewOwed,
 } from "./command-refusals-gate.ts"
 import { checkRefusalMembers } from "./command-refusals-check.ts"
+import { NoFindingsToCorrect } from "./command-refusals-stopped.ts"
 
 /** The command needs the project's lock, and the caller does not hold it. */
 export class LockNotHeld extends Schema.TaggedClass<LockNotHeld>()(
@@ -137,8 +138,8 @@ export class WorktreeCheckFailed extends worktreeCheckFailedClass(
 
 /**
  * The reasons of restore and the current tree (dogfood-8b to dogfood-22)
- * and of the schedule and the gate (dogfood-23), last of the union's
- * members.
+ * and of the schedule and the gate (dogfood-23), then a stopped review
+ * that left no findings (dogfood-34), last of the union's members.
  */
 const laterRefusals = [
   RestoreHeld,
@@ -154,6 +155,7 @@ const laterRefusals = [
   NoReviewOwed,
   GateReviewOwed,
   NoGateOwed,
+  NoFindingsToCorrect,
 ] as const
 
 /** Schema for any reason a command is refused. */

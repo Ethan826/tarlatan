@@ -6,6 +6,42 @@ counts as a breaking change, are in
 Each entry lists changes to on-disk formats, the CLI, the configuration
 and behavior.
 
+## Unreleased
+
+Dogfood-34: a stopped review's findings feed a correction (Pinnule lost
+two valid findings this way, session mxfeoymp-h0ul23). A patch (0.3.4):
+the project log, its format and the target binding are unchanged, and a
+log written by 0.3.3 folds to the same state.
+
+- `tl correct --findings <file> --waive --attest` also runs after a
+  review whose outcome is unusable (`Unclassified`, `Crashed`,
+  `RateLimited` or `MaxTurns`) when its recorded handoff holds the
+  `Review incomplete:` marker outside fences and quotes and a findings
+  block with at least one finding. The owner still gives the file,
+  usually the kept `<sessionId>.<opId>.incomplete-findings.md` after
+  editing it. Batch I is the usual one; its `ReviewChecked` and
+  `HandoffApproved` hold the stopped review's op. The correction counts
+  against `maxCorrections`. The schedule is unchanged.
+- Without the marker `correct` is still refused with `WrongState`. With
+  the marker and no finding it is refused with the new
+  `NoFindingsToCorrect`, whose `next` gives the back-up. A missing or
+  changed handoff is refused once, with `ReportsNotIntact`. A handoff
+  that cannot be read for another reason fails with `StateFileFailed`,
+  before a Codex corrector's pin check, and `next` shows that failure
+  alone. The handoff is read once, before `correct`'s first checks, so a refusal
+  for its flags after a review with no marker still lists `WrongState`.
+- After a stopped review the correction brief's "Findings to address"
+  opens with one paragraph: the review stopped before it finished
+  verifying, and the reviewer's reason, its first 300 characters
+  escaped. After a review that asked for changes the brief is unchanged.
+- When a stopped session review kept findings, the launch's stderr line
+  and `status`'s `incompleteReview.recovery` name the correction from
+  the kept file first, then the back-up. Without kept findings both are
+  as in 0.3.3, and a task review's line is unchanged.
+- `next`'s `correct` line follows the new rule, from the same one read
+  of the awaited review's handoff that `correct` makes; a read that
+  fails shows as `StateFileFailed`.
+
 ## 0.3.3 (2026-12-09)
 
 Dogfood-33: a writable temporary directory for the Codex reviewer

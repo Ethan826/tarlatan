@@ -8,7 +8,9 @@
 // running the checks and rerunning it with a file of their results
 // included. No admission rule changes. Before the recovery, the line
 // names the file that keeps the findings the stopped review reported, or
-// says it left none (owner ruling R3 of dogfood-33). The launch prints
+// says it left none (owner ruling R3 of dogfood-33). Since dogfood-34
+// (ruling 9) a session review that kept findings names two recoveries: a
+// correction from the kept file, then the back-up. The launch prints
 // the line after its result (after-result.ts); `status` shows the reason,
 // the file and the recovery.
 import { Array as Arr, Option } from "effect"
@@ -48,6 +50,26 @@ export const sessionReviewRecovery = (target: BackUpTarget): string =>
   "tl check waive --note <reason>; then tl review --waive --attest."
 
 /**
+ * The recovery of a session review that stopped (dogfood-34 ruling 9): with
+ * `findingsFile`, the file that keeps the findings it reported, first a
+ * correction from that file, `tl correct --findings <file> --waive
+ * --attest` after the owner edits it, the path one shell word on one line
+ * (`oneLineShellWord`), then the back-up of {@link sessionReviewRecovery};
+ * with none, that back-up alone, as before.
+ */
+export const sessionReviewRecoveryFrom = (
+  target: BackUpTarget,
+  findingsFile: Option.Option<string>,
+): string =>
+  Option.match(findingsFile, {
+    onNone: () => sessionReviewRecovery(target),
+    onSome: (path) =>
+      "edit the kept findings to those to correct, then " +
+      `tl correct --findings ${oneLineShellWord(path)} --waive --attest; ` +
+      `or ${sessionReviewRecovery(target)}`,
+  })
+
+/**
  * How the owner completes a task review of `taskPath` that stopped: the
  * checks run, their results in a file, and the review run again with
  * that file included. The path is one shell word on one line
@@ -61,7 +83,8 @@ export const taskReviewRecovery = (taskPath: string): string =>
 /**
  * The line a session review `opId` that stopped for `reason` prints after
  * its result, naming `findingsFile`, the file that keeps its findings
- * (none when it wrote none), with the recovery through `target`.
+ * (none when it wrote none), with the recovery through `target` and that
+ * file ({@link sessionReviewRecoveryFrom}).
  */
 export const sessionReviewIncompleteLine = (
   opId: OpId,
@@ -71,7 +94,7 @@ export const sessionReviewIncompleteLine = (
 ): string =>
   noticeLine(`review ${opId}`, reason, {
     findingsFile,
-    recovery: sessionReviewRecovery(target),
+    recovery: sessionReviewRecoveryFrom(target, findingsFile),
   })
 
 /**

@@ -56,8 +56,13 @@ export type ReadSessionHead = (
 export interface StatusStoreReads {
   /** The project log, read only. */
   readonly log: StatusLog
-  /** The state files, read only. */
-  readonly stateFiles: Pick<StateFiles, "read">
+  /**
+   * The state files, read only: `read`, and `readIfPresent`, through which
+   * an awaited unusable review's handoff is read once for `correct`'s
+   * fact, a missing file apart from a failed read (dogfood-34; F2 of
+   * review mxgu14uj-is0agc).
+   */
+  readonly stateFiles: Pick<StateFiles, "read" | "readIfPresent">
   /**
    * Whether lstat finds a regular file, not a link, at a path; false for
    * anything else and when lstat fails. Status names an incomplete

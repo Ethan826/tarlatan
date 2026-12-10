@@ -7,8 +7,10 @@
 // an empty block it says the review left no findings and writes no file;
 // with two findings it writes them to the review's file and names it.
 // `status` shows the crashed session review's incomplete review with that
-// file. These replace dogfood-32's "for a marker in a crashed run" and
-// "for a marker in a run cut off by the usage limit", which expected no
+// file and, since dogfood-34 (ruling 9), a recovery that names the
+// correction from that file before the back-up. These replace
+// dogfood-32's "for a marker in a crashed run" and "for a marker in a run
+// cut off by the usage limit", which expected no
 // notice (moved from review-incomplete-cli-unnoticed.test.ts).
 // Counterexamples: the notice or the file withheld because a signal or a
 // usage limit decided the outcome; the outcome changed to `Unclassified`.
@@ -21,7 +23,7 @@ import { Clients } from "../../src/domain/clients.ts"
 import { IncompleteReviewReport } from "../../src/domain/incomplete-review.ts"
 import { Crashed, RateLimited } from "../../src/domain/outcomes.ts"
 import { BackUpToAttempt } from "../../src/domain/session-commands.ts"
-import { sessionReviewRecovery } from "../../src/format/incomplete-notice.ts"
+import * as notice from "../../src/format/incomplete-notice.ts"
 import { printedAttempt } from "./launch-output-fixtures.ts"
 import { endToEndMillis, script } from "./production-harness-clients.ts"
 import {
@@ -150,8 +152,9 @@ const crashedKept = () =>
       const expected = yield* printedReport({
         opId: recorded.opId,
         reason: shownReason,
-        recovery: sessionReviewRecovery(
+        recovery: notice.sessionReviewRecoveryFrom(
           new BackUpToAttempt({ opId: implementOp }),
+          Option.some(path),
         ),
         findingsFile: Option.some(path),
       })

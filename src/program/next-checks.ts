@@ -1,7 +1,7 @@
 // The checks each command's own first check builds, as `next` judges
 // them from what `status` read; apart from `next` because only the
 // verdicts need them.
-import { Array as Arr, Match, Option, Schema } from "effect"
+import { Array as Arr, Match, Option, Result, Schema } from "effect"
 import { legacyPolicy } from "../domain/client-policy.ts"
 import { type Client, Clients } from "../domain/clients.ts"
 import type { ProjectEvent } from "../domain/project-event.ts"
@@ -49,7 +49,8 @@ export interface Observed {
  * `next` takes none and shows no `Drift` or `TreeChanged` (dogfood-22
  * owner ruling 6), and every observation as `status` read it: the
  * worktree check, the HEAD, the client's pin, the holds, the reports and
- * briefs, for `retry` and `back-up` the kept tree the rules read, and the
+ * briefs, for `retry` and `back-up` the kept tree the rules read, for
+ * `correct` the stopped review's fact (dogfood-34 task review F3), and the
  * check facts (dogfood-27 ruling 3): the configuration's `checks`, the
  * session's checks and waivers in the read status adopted, and for `check`
  * and `check waive` the listing status judged them by. Where the command's
@@ -83,17 +84,21 @@ export const checksFor = (
 /**
  * The checks `command`'s log phase judges, as `next` builds them:
  * `presumedChecks` for its client with the owner's attestation and the
- * check facts `status` read.
+ * check facts `status` read, and for `correct` the stopped review's fact,
+ * which `correct` reads before its log phase (F3 of review
+ * mxgu14uj-is0agc).
  */
 const presumedFor = (
   command: SessionCommand,
   observed: Observed,
-): CommandChecks =>
-  presumedChecks(
+): CommandChecks => ({
+  ...presumedChecks(
     providerOf(command, observed.state),
     true,
     observedCheckFacts(command, observed),
-  )
+  ),
+  stoppedReview: stoppedReviewFor(command, observed.status),
+})
 
 /**
  * Whether `command`'s log phase (`requireLogPhase`) refuses it on the
@@ -204,6 +209,21 @@ const keptStartFor = (
 ) =>
   Match.value(command).pipe(
     Match.tag("Retry", () => keptStartOf(events, state)),
+    Match.orElse(() => Option.none()),
+  )
+
+/**
+ * `correct`'s stopped-review fact, from status's one read of the awaited
+ * unusable review's handoff (dogfood-34 task review F3; F2 of review
+ * mxgu14uj-is0agc); none when that read failed, which the line's step
+ * before the rules names (next-line-steps.ts), and for any other command,
+ * whose rules read none.
+ */
+const stoppedReviewFor = (command: SessionCommand, status: StatusObserved) =>
+  Match.value(command).pipe(
+    Match.tag("Correct", () =>
+      Result.getOrElse(status.stoppedReview, () => Option.none()),
+    ),
     Match.orElse(() => Option.none()),
   )
 

@@ -36,6 +36,7 @@ import { runAttemptFor } from "./attempt.ts"
 import {
   type LaunchPlan,
   noHandoffFacts,
+  nothingRead,
   type PrepareInput,
 } from "./launch-plan.ts"
 import { recordedText } from "./recorded-files.ts"
@@ -117,6 +118,7 @@ const implementPlan = (
     provider: choice.chosen,
     waive: options.waive,
     attest: false,
+    readBefore: () => nothingRead,
     observe: () => Effect.as(editor.verified, noHandoffFacts),
     snapshot: (session) => takeSnapshot(context, session),
     prepare: (input) =>

@@ -15,7 +15,7 @@
 // Implement and correct end with a "Denials" section and the review brief
 // has "If something is denied" just before "Your reply" (design ruling 7;
 // dogfood-18 owner ruling 6); both texts come from denials.ts.
-import { Array, Option } from "effect"
+import { Option } from "effect"
 import type { Revision } from "../domain/ids.ts"
 import { Roles, type Role } from "../domain/roles.ts"
 import type { Ruling } from "../domain/rulings.ts"
@@ -24,13 +24,11 @@ import type { Client } from "../domain/clients.ts"
 import { editorTexts } from "./editor-texts.ts"
 import { deletionsSection } from "./brief-deletions.ts"
 import type { ChangedPath } from "./name-status.ts"
-import { type TestBrief, testClaimsUnverified } from "./test-brief.ts"
+import type { TestBrief } from "./test-brief.ts"
 import { paragraphBreak, brief, section, fileText } from "./brief-layout.ts"
-import {
-  changeLines,
-  type SinceLast,
-  sinceLastSections,
-} from "./brief-since.ts"
+import { type SinceLast, sinceLastSections } from "./brief-since.ts"
+import { changesText, handoffBody } from "./brief-review-parts.ts"
+import { findingsSection } from "./brief-stopped.ts"
 import { correctionScope, scopeOf } from "./brief-openings.ts"
 import {
   implementInstruction,
@@ -67,14 +65,6 @@ export const snapshotCoverage =
 export const freshSession =
   "You work in a fresh session: you have no transcript of any earlier\n" +
   "session, and everything you need is in this brief."
-
-/** The line before a non-empty list of changed paths. */
-const changesIntroduction =
-  "From `git diff-tree -r --name-status` between the base revision and the\n" +
-  "tree, each path as a JSON string:"
-
-/** What the review brief says when the diff lists nothing. */
-const noChanges = "No path changed between the base revision and the tree."
 
 /**
  * The implementer's brief: first "Progress", the checklist request
@@ -180,6 +170,21 @@ export const reviewBrief = (input: ReviewBriefInput): string =>
     section("Your reply", findingsRequest),
   ])
 
+/** What {@link correctBrief} is built from; see its comment. */
+export interface CorrectBriefInput {
+  readonly task: string
+  readonly rulings: ReadonlyArray<Ruling>
+  readonly findingsFile: string
+  readonly stoppedReason?: string
+  readonly priorHandoff: string
+  readonly tree: Revision
+  readonly reviewedTree?: Revision
+  readonly loggedChanges?: CorrectionChanges
+  readonly checkCommands: ReadonlyArray<string>
+  readonly tests?: TestBrief
+  readonly client?: Client
+}
+
 /**
  * The corrector's brief for snapshot `tree`: after its opening,
  * "Progress", the checklist request over the findings (dogfood-26 ruling
@@ -192,20 +197,13 @@ export const reviewBrief = (input: ReviewBriefInput): string =>
  * {@link implementBrief}. Each logged change says whether `tree` holds
  * it; when `tree` holds some, the opening says the findings were made
  * against `reviewedTree` and the tree also holds them. `client` chooses
- * the editor's texts as in {@link implementBrief}.
+ * the editor's texts as in {@link implementBrief}. With `stoppedReason`,
+ * the correction follows a review its reviewer stopped (dogfood-34 ruling
+ * 8): "Findings to address" opens with one paragraph saying so, with the
+ * reason as `status` shows it (brief-stopped.ts); without it the brief is
+ * as before, byte for byte.
  */
-export const correctBrief = (input: {
-  readonly task: string
-  readonly rulings: ReadonlyArray<Ruling>
-  readonly findingsFile: string
-  readonly priorHandoff: string
-  readonly tree: Revision
-  readonly reviewedTree?: Revision
-  readonly loggedChanges?: CorrectionChanges
-  readonly checkCommands: ReadonlyArray<string>
-  readonly tests?: TestBrief
-  readonly client?: Client
-}): string => {
+export const correctBrief = (input: CorrectBriefInput): string => {
   const texts = editorTexts(input.client)
   return brief([
     opening(Roles.Corrector),
@@ -213,7 +211,7 @@ export const correctBrief = (input: {
     section("Progress", correctProgress),
     section("Task", fileText(input.task)),
     rulingsSection(input.rulings),
-    section("Findings to address", fileText(input.findingsFile)),
+    findingsSection(input.findingsFile, input.stoppedReason),
     ...correctionChangesSection(input.tree, input.loggedChanges),
     section("Handoff from the previous step", fileText(input.priorHandoff)),
     section(
@@ -225,23 +223,6 @@ export const correctBrief = (input: {
   ])
 }
 
-/**
- * The body of "Handoff from the previous step": the handoff, then, when
- * `testClaims` is true, a blank line and the sentence that every test
- * statement in it is an unverified claim (A13). Otherwise the handoff
- * alone, byte for byte.
- */
-const handoffBody = (handoff: string, testClaims: boolean | undefined) =>
-  testClaims === true
-    ? `${fileText(handoff)}${paragraphBreak}${testClaimsUnverified}`
-    : fileText(handoff)
-
 /** The first paragraph: the role, and that the session is fresh. */
 const opening = (role: Role) =>
   `You are the ${role} for one task in this repository.\n${freshSession}`
-
-/** The changed paths, one per line, or the statement that there are none. */
-const changesText = (changes: ReadonlyArray<ChangedPath>) =>
-  Array.isReadonlyArrayNonEmpty(changes)
-    ? `${changesIntroduction}${paragraphBreak}${changeLines(changes)}`
-    : noChanges

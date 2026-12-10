@@ -19,7 +19,12 @@ import {
   SessionEnded,
   type SessionState,
 } from "../domain/session-state.ts"
+import { markerNoticed } from "./review-stopped.ts"
 import { everyFindingOverruled, someFindingOverruled } from "./rulings.ts"
+import {
+  type StoppedReviewFact,
+  stoppedWithFindings,
+} from "./stopped-review-fact.ts"
 
 /** The open session's facts in `state`, or none when no session is open. */
 export const openSessionOf = (
@@ -68,6 +73,38 @@ export const awaitsCorrection = (state: SessionState): boolean =>
   Schema.is(AwaitingHandoff)(state) &&
   state.role === Roles.Reviewer &&
   Schema.is(ChangesRequested)(state.outcome)
+
+/**
+ * The review whose outcome is unusable and whose handoff `state` awaits:
+ * one its reviewer may have stopped, by Features' `markerNoticed` (owner
+ * ruling R8 of dogfood-33), `Unclassified`, `Crashed`, `RateLimited` and
+ * `MaxTurns` alike; none in every other state. Program reads its handoff
+ * for `correct` only then (dogfood-34 ruling 2).
+ */
+export const unusableReviewAwaited = (
+  state: SessionState,
+): Option.Option<AwaitingHandoff> =>
+  Option.filter(
+    Option.liftPredicate(state, Schema.is(AwaitingHandoff)),
+    isUnusableReview,
+  )
+
+/** Whether {@link unusableReviewAwaited} finds a review in `state`. */
+export const awaitsUnusableReview = (state: SessionState): boolean =>
+  Option.isSome(unusableReviewAwaited(state))
+
+/**
+ * A review its reviewer stopped with findings awaits its correction
+ * (`correct`; dogfood-34 ruling 1): an unusable review awaits its handoff
+ * ({@link awaitsUnusableReview}) and `stopped`, what Program read of that
+ * handoff, says it holds the marker and a findings block with at least one
+ * finding. No fact, or any other, does not qualify.
+ */
+export const awaitsCorrectionAfterStop = (
+  state: SessionState,
+  stopped: Option.Option<StoppedReviewFact>,
+): boolean =>
+  awaitsUnusableReview(state) && Option.exists(stopped, stoppedWithFindings)
 
 /**
  * Whether review `attempt` of `session` passes (client selection design,
@@ -138,6 +175,10 @@ export const awaitsReReview = (state: SessionState): boolean =>
  */
 export const reviewable = (state: SessionState): boolean =>
   awaitsReview(state) || awaitsReReview(state) || gateOwed(state)
+
+/** Whether the awaited attempt is a review with an unusable outcome. */
+const isUnusableReview = (awaiting: AwaitingHandoff): boolean =>
+  awaiting.role === Roles.Reviewer && markerNoticed(awaiting.outcome)
 
 /**
  * The verdict of a review's outcome: it succeeded, or it asked for

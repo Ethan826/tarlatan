@@ -9,7 +9,9 @@
 // characters, the recovery, a back-up to the step before the review, and,
 // when that block holds a finding, the file the launch kept them in
 // beside the handoff (owner ruling R3 of dogfood-33), named only when
-// lstat finds a regular file there, not a link (owner ruling R5).
+// lstat finds a regular file there, not a link (owner ruling R5). Then,
+// only with that file named, the recovery also names the correction from
+// it (dogfood-34 ruling 9, `withFindingsRecovery`).
 // None after a later review or a back-up, with no session open, or when
 // the handoff is missing, unreadable, changed or not UTF-8. No event
 // records it. The launch also judges the client's own end, which the log
@@ -29,6 +31,7 @@ import type { SessionLine } from "../features/session-line-model.ts"
 import { decodeFindingsBlock } from "../format/findings.ts"
 import {
   sessionReviewRecovery,
+  sessionReviewRecoveryFrom,
   shownIncompleteReason,
 } from "../format/incomplete-notice.ts"
 import { incompleteReason } from "../format/review-incomplete.ts"
@@ -137,6 +140,28 @@ export const presentFindingsFile =
   (present: (path: string) => Effect.Effect<boolean>) =>
   (shown: IncompleteReviewShown): Effect.Effect<IncompleteReviewShown> =>
     Effect.transposeOption(Option.map(shown, withFileIfPresent(present)))
+
+/**
+ * `shown` with its recovery naming both recoveries when it still names its
+ * findings file after {@link presentFindingsFile}'s check (dogfood-34
+ * ruling 9; task review F6): a correction from that file, then the back-up
+ * to `stopped`'s target (Format's `sessionReviewRecoveryFrom`). With no
+ * file, a file removed or a link in its place, the recovery is the back-up
+ * alone, as before.
+ */
+export const withFindingsRecovery =
+  (stopped: Option.Option<StoppedHandoff>) =>
+  (shown: IncompleteReviewShown): IncompleteReviewShown =>
+    Option.map(Option.product(shown, stopped), bothRecoveries)
+
+/** `report` with the recovery through its file and `handoff`'s target. */
+const bothRecoveries = ([report, handoff]: readonly [
+  IncompleteReviewReport,
+  StoppedHandoff,
+]): IncompleteReviewReport => ({
+  ...report,
+  recovery: sessionReviewRecoveryFrom(handoff.at.target, report.findingsFile),
+})
 
 /** The line's stopped review with its `ReportRecorded`, if both exist. */
 const stoppedReport = (open: OpenLine): Option.Option<StoppedReport> =>

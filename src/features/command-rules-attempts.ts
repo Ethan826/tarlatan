@@ -4,8 +4,9 @@
 import { Match, Schema } from "effect"
 import type { Correct, Implement, Review } from "../domain/session.ts"
 import { OpenNoAttempt } from "../domain/session-state.ts"
-import { awaitsCorrection, reviewable } from "./session-phases.ts"
+import { reviewable } from "./session-phases.ts"
 import { type Rule } from "./command-checks.ts"
+import { correctOnCurrentTree, correctState } from "./command-rules-correct.ts"
 import { handoff, launch, lock, stateIs } from "./command-prerequisites.ts"
 import { inState, onCurrentTree } from "./command-rules-drift.ts"
 import { heldFor } from "./command-rules-restore.ts"
@@ -28,13 +29,13 @@ export const attemptRules = (
     Match.tag("Correct", (correct) => [
       lock,
       heldFor(command),
-      stateIs(awaitsCorrection),
+      correctState,
       editingClient(correct),
       correctionsLeft,
       ...launch,
       ...handoff,
       onAcceptedTree,
-      inState(awaitsCorrection, onCurrentTree),
+      correctOnCurrentTree,
     ]),
     Match.exhaustive,
   )

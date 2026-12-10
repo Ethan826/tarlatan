@@ -9,6 +9,7 @@ import type { Revision } from "../domain/ids.ts"
 import type { SessionState } from "../domain/session-state.ts"
 import type { CheckFactsRead } from "./check-facts.ts"
 import { Refusal } from "./command-refusals.ts"
+import type { StoppedReviewFact } from "./stopped-review-fact.ts"
 
 /**
  * A snapshot taken for this command: its tree, whether it passed the raw
@@ -56,7 +57,11 @@ export type SnapshotReading = SnapshotAwaited | SnapshotObserved
  * (dogfood-27 ruling 3): whether `checks` is configured and the session's
  * checks and waivers for `review`, `close --finished`, `check` and `check
  * waive`, and the process listing for the last two; `unconfiguredChecks`
- * for every other command.
+ * for every other command. `stoppedReview` is what the awaited review's
+ * handoff shows when that review is unusable (stopped-review-fact.ts;
+ * dogfood-34 ruling 2), read for `correct` only; none when nothing was
+ * read, the handoff was missing or not at its digest, or the checks are
+ * presumed. Only `correct`'s state rule reads it.
  */
 export interface CommandChecks {
   readonly lockHeld: boolean
@@ -71,6 +76,7 @@ export interface CommandChecks {
   readonly keptStart: Option.Option<SnapshotKept>
   readonly keptTarget: Option.Option<SnapshotKept>
   readonly checkFacts: CheckFactsRead
+  readonly stoppedReview: Option.Option<StoppedReviewFact>
 }
 
 /** One prerequisite: the reasons it fails for, none when it holds. */

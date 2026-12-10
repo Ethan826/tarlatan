@@ -17,6 +17,7 @@ import { SessionCosts } from "../domain/step-cost-totals.ts"
 import { HeadMoved } from "../features/command-refusals.ts"
 import type { GroupListing } from "../features/check-status.ts"
 import { type SessionLine } from "../features/session-line-model.ts"
+import type { StoppedReviewSeen } from "./stopped-review-observed.ts"
 import { ReviewProfileStatus, ReviewRolloutStatus } from "./status-review.ts"
 import { ChangeStatus } from "./status-changes.ts"
 import {
@@ -234,4 +235,10 @@ export interface StatusObserved {
   readonly head: Option.Option<Revision>
   readonly line: Option.Option<SessionLine>
   readonly awaitedReview: Option.Option<AwaitedReview>
+  /**
+   * `correct`'s stopped-review fact from status's one read of the awaited
+   * unusable review's handoff, or that read's failure (dogfood-34; F2 of
+   * review mxgu14uj-is0agc).
+   */
+  readonly stoppedReview: StoppedReviewSeen
 }
