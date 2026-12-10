@@ -998,6 +998,15 @@ each relates to current work follow each entry.
   a Node-version preflight, and the holder's exit or signal and stderr
   published with `RunHolderDied`. The Node 26 death still needs
   diagnosis (`root-cause-debugging`, raw data first).
+  *Update (GitHub #5 comment, 2026-12-10, ENG-440, v0.3.3, Node 26,
+  `tl-tillservice`):* two more deaths, one with `--follow` and one
+  without: `build` `Lost(RunHolderDied)` after about 9 s with only the
+  opening timestamp in its output, lint `Skipped`, `NotRun(CommandLost)`;
+  waived after a direct focused Go test and lint passed. The skill entry
+  `Exited(1)` first (Python lacks PyYAML; a local dependency, separate).
+  Still none of the diagnosis plan's five items
+  (`2026-12-09-holder-death-diagnosis.md`, "What to collect"); the
+  holder's exit and signal are still not recorded.
 - **#6 Review after a logged owner change.** After a passing review the
   owner logged a change moving the nine reviewed files into the
   protected skill path, adding a Codex skill link and an `AGENTS.md`
@@ -1030,6 +1039,19 @@ each relates to current work follow each entry.
   valid argument beside each test command in the brief, and the expected
   pattern with an accepted example in the refusal; or accept
   repository-relative paths and translate them.
+  *Update (GitHub #8 comment, 2026-12-10, ENG-440):* dogfood-32's
+  `example` does not reach the cause. `tl-test` admits an argument only
+  when it matches the pattern AND is a regular file inside the worktree
+  (`src/runtime/test-paths.ts:86`): the repository-relative path
+  `app/services/identity/adapters/socure_test.go` failed
+  `no-pattern-match`, and the module-prefixed
+  `github.com/tillfinancial/tillservice/app/...` matched but failed
+  `not-regular-file`. With a pattern over import paths no argument can
+  pass; a pattern over `_test.go` files would pass the file, but `go
+  test` on one file omits the rest of its package. Needs a design: a
+  runner that maps an admitted file to its package (for example `./dir`)
+  before running, or package-directory arguments checked as directories.
+  Verification was blocked; the focused test passed run directly.
 
 ## Order after v0.3.2 (owner, 2026-12-09)
 
@@ -1230,6 +1252,22 @@ under v0.3.3" (main 96943550). In order of weight:
   usable review" and should suggest `task ruling add --settles`.
 - Document the file `correct --findings` takes (a Markdown file holding
   the review's findings block works).
+
+## A property test near the default timeout (dogfood-35, 2026-12-10)
+
+`test/features/session-line.test.ts`, "matches the model's parents,
+position, ...", takes about 4 s alone and runs under vitest's default
+5,000 ms limit. At a load average of 160 to 190 (several sessions at
+once) it timed out in the owner's check of dogfood-35's slice. Paired
+runs, slice against `v0.3.4`: 7.9/3.9/3.9/4.5 s against
+4.7/3.8/3.5/4.0 s, and the base took 6.0 s once, so the slice did not
+cause it. Owner decision needed: a stated timeout for this test (with
+the reason), fewer runs per property, or a faster model; raising a limit
+is the owner's call. The same load also took
+`test/features/check-gate-next-actual.test.ts` and
+`check-gate-next.test.ts` past their own 60 s limit
+(`repositoryHarnessMillis`) in dogfood-35's mutation runs, unmutated
+baseline included; each passed when rerun alone.
 
 ## Left scratch directories (owner, 2026-12-09, dogfood-33)
 

@@ -228,3 +228,42 @@ task.
   dogfood-35 is this task, the cause on every finding is dogfood-36 and
   `tl codex probe` dogfood-37. Upgrades stay between sessions (ruling
   3).
+
+### Session record (mxhw4s46-9acptj, 2026-12-10)
+
+Closed `finished --without-gate` with the owner's OK, under the Codex
+economy (Codex runs the first review and the first gate; later gates run
+on Claude). The steps:
+
+| Step | Client | Result |
+|---|---|---|
+| implement | Claude | Success |
+| review 1 (`mxhyg3uw-e2bo42`) | Codex, whole | 3 major, 2 minor; correction 1 |
+| review 2 (`mxi0x63p-xtdn59`) | Claude, since-last | no findings |
+| gate 1 (`mxi0yoxw-stbsef`) | Codex, whole | 1 major, 2 minor; correction 2 |
+| review 3 (`mxi1ktmq-l0ue7e`) | Claude, since-last | no findings |
+
+Review 1's findings: the append and fold checks compared two runs of
+the new build instead of fixed 0.3.4 expectations (F1); the CLI close
+refusal ran before any review (F2); no CLI assertions for `await` and
+no `OutputUnpublished` guard (F3); setup-timeout and `stopOnFailure`
+fixtures that did not match their intents (F4); README, CHANGELOG and
+the `TimedOut` comment overstating the reading (F5). Gate 1's: the log
+guards could not load on 0.3.4 (F1); every recorded-`NotRun` precedence
+row held a `Lost` entry, so a timeout overriding a recorded `NotRun`
+without one survived (F2); `how-it-works.md` said a timed-out command
+never finished (F3).
+
+The owner's check failed once, on the first slice, when
+`test/features/session-line.test.ts` timed out at 5,000 ms under a load
+average near 190; paired runs showed the base as slow, so it is recorded
+in the roadmap ("A property test near the default timeout"). It passed
+after each correction (last: 6021 passed, 1 skipped).
+
+Mutations (`~/Desktop/tarlatan-runs/dogfood-35/base-and-mutations.md`,
+run on the slice before correction 1): 15 run, 15 killed, every mutant
+of Steps item 5 among them; the base run failed every new-behavior test
+and passed every guard. After correction 2 the coordinator confirmed on
+copies that the split log guards (`test/domain/check-log-codec.test.ts`)
+pass on `v0.3.4` (3 of 3), and that gate 1's F2 mutant fails 12 rows of
+`test/features/check-read-outcome.test.ts`.
