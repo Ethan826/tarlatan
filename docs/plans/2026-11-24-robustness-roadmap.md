@@ -877,6 +877,16 @@ then slice size with the cause tags (cause, churn and scope on every
 finding).
 Codex economy (owner, 2026-12-09): Codex for the task review, the first
 review and the first gate; a later scoped re-gate on Claude by default.
+The scoped re-gate's scope is the corrections' diff since the gate, which
+`tl` cannot name today: `since-last` means since the last usable review,
+and after the scheduled Claude review of a correction that diff is empty
+(durable-effect, de-10, 2026-12-09). Until a since-the-gate scope exists,
+the practice note says to re-gate on Claude with `--scope whole`. Task
+review is in scope too (owner, 2026-12-10): de-10's task took four task
+reviews, each `ChangesRequested`, the later ones mostly finding defects
+in the previous round's answers. Give task review the same severity
+exit and budget. `task status` should say when to stop and open the
+session.
 Every knob configurable and discoverable (configuration and session
 flags with documented defaults; `status`, `next` and `session open` show
 the policy and why a review goes to a client; roles reversible by one
@@ -1188,6 +1198,37 @@ messages). Ship it as `tl watch [--once | --story]`: the state directory
 from the configuration rather than a default path, the stream decoded
 with the clients' own Schemas (Format), not ad hoc JSON reads, and tests
 on recorded Claude and Codex streams.
+
+## Carried from Waxwing-10 (owner, 2026-12-10)
+
+Waxwing's notes: `~/Desktop/tarlatan-feedback/waxwing.md`, "Waxwing-10
+under v0.3.3" (main 96943550). In order of weight:
+
+- A check command that times out is recorded `Failed` and satisfies
+  `CheckRequired`, though it gave no verdict (op mxgtlal8-b1cr1y, verify
+  at 7,200 s with nothing failed). A timed-out check is its own outcome
+  and does not satisfy the gate; a green check must mean the commands
+  ran to a verdict. First in the next patch.
+- Logged changes reach only the briefs whose window holds them: the
+  review brief lists changes since the last review, the correction
+  brief those since the review it answers (`src/format/brief-changes.ts`).
+  A coordinator change logged earlier drops out of every later brief, so
+  two correctors and a reviewer listed Waxwing's AGENTS.md edit as still
+  open. Every brief should list the session's logged changes, or at
+  least those that answer the task's requirements.
+- `task review` or `session open` should flag a task that asks for an
+  edit under a protected path (AGENTS.md here), which the editor's
+  sandbox will refuse.
+- Reviewers need read-only git (`git status`, `git diff` on paths); a
+  Claude reviewer was refused `git status test/fixtures`. Joins the
+  editors' command set item (Carried from dogfood-33), with targeted
+  `node --test` for editors.
+- After a setup failure, `check` refuses `AlreadyChecked` without
+  naming `check --again`.
+- A revised task file loses its review: `session open` prints "no
+  usable review" and should suggest `task ruling add --settles`.
+- Document the file `correct --findings` takes (a Markdown file holding
+  the review's findings block works).
 
 ## Left scratch directories (owner, 2026-12-09, dogfood-33)
 
