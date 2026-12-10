@@ -1156,6 +1156,19 @@ Fix in the 0.3.1 release commit (gate 4, overruled by the owner):
 - A live check of the scratch environment from inside a task review
   (acceptance (b) showed collection and cleanup only).
 
+## A git-aware check tree (Waxwing, owner, 2026-12-09)
+
+`tl check` runs on an export of the session's tree with no `.git`
+(`src/program/check-run.ts:97`). Waxwing's first `tl check` (op
+mxgskzvh-legfbg) failed on `git rev-parse --show-toplevel`, and its
+verify also uses `git ls-files`, `git archive` and `merge-base` on older
+commits. The stopgap is a hand-written setup in `waxwing.json`: `git
+init`, an alternates file pointing at the target's object store, `HEAD`
+set to the supervisor worktree's `HEAD`, `git read-tree HEAD`. Give the
+`checks` block a configurable option that builds this itself, with the
+session's base revision as `HEAD`, so a project needs no setup script
+and the base cannot be read from the wrong place.
+
 ## Left scratch directories (owner, 2026-12-09, dogfood-33)
 
 From dogfood-33 on, a launch interrupted, or failing after its client
