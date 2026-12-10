@@ -55,9 +55,14 @@ any existing file check or its order, a change to `example`'s check.
    tokens: Domain names the vocabulary with its own distinctive names
    (AGENTS.md, "Closed vocabularies"), and the decoder keeps the tokens
    in a constant at its top.
-2. **Launch file.** `TestCommandSpec` carries the form as decoded, so
-   `tl-test` reads it from the launch file, never the configuration. A
-   launch file without the field reads as `"files"`.
+2. **Launch file (owner, 2026-12-10, task review F4).** `TestCommandSpec`
+   carries the form as a required field, so `tl-test` reads it from the
+   launch file, never the configuration. The writer always writes it, for
+   `"files"` commands too, and a launch file without it is refused with
+   the existing launch-decoding refusal. That is the guard behind the
+   owner's patch exception (the design's "Launch file"): writer and
+   reader are the same release within one launch, and a stale launch
+   file is refused, never misread.
 3. **The checks are unchanged.** Every refusal `tl-test` gives today it
    gives, in the same order and with the same reason, for a `"package"`
    command too. `maxFiles` counts the files the agent named, before any
@@ -66,13 +71,24 @@ any existing file check or its order, a change to `example`'s check.
    Features takes the checked files, in the order given, and returns the
    runner's arguments: for `"files"`, the files unchanged; for
    `"package"`, each file's directory (POSIX `dirname` of the checked
-   relative path), written `.` when that is the root and `./<dir>`
+   relative path, computed with string operations, since Features may
+   not import `node:path`; task review F5), written `.` when that is
+   the root and `./<dir>`
    otherwise, duplicates dropped with the first occurrence kept
    (`Array.dedupe`). `test-run.ts` appends its result to the command.
    Nothing else reaches the argv.
-5. **What is printed and recorded.** Wherever `tl-test` prints or
-   records the argv it ran, it shows the mapped arguments. Where it
-   names the files the agent passed, it keeps the files.
+5. **Where the argv shows (task review F8).** `tl-test` prints no argv
+   and records none; it sends the argv to the holder in its request
+   (`src/runtime/test-group-request.ts`). The tests observe the argv
+   through that request and through a stub runner that prints its
+   argv. Text that names the files the agent passed keeps the files.
+5a. **A wildcard refused (owner, 2026-12-10, task review F3).** In
+   package mode, after every existing check passes, a file whose
+   directory contains `...` anywhere is refused with a new
+   `TestRefusalReasons` member (named by the builder, its token
+   `package-pattern`), naming the file, and the runner does not start.
+   `go help packages`: "An import path is a pattern if it includes one
+   or more \"...\" wildcards". File mode is unchanged.
 6. **Brief.** For a `"package"` command, the brief's line for it says
    that `tl-test` runs the package of each named file. A `"files"`
    command's line, and the whole brief with no `"package"` command, are
@@ -87,18 +103,24 @@ any existing file check or its order, a change to `example`'s check.
 
 | Fact | Counterexample |
 |---|---|
-| Decoding: absent and `"files"` decode to the files form; `"package"` to the package form; `"dir"`, `""`, `1` and `null` refuse `ConfigUndecodable` naming `testCommands[i].passAs`. An existing configuration with no `passAs` decodes byte for byte to the same specs as 0.3.5. | An unknown value accepted or silently defaulted. |
-| The mapping, table-driven: `["a/b/x_test.go"]` gives `["./a/b"]`; `["x_test.go"]` gives `["."]`; `["a/x_test.go", "b/y_test.go", "a/z_test.go"]` gives `["./a", "./b"]`; `["b/y_test.go", "a/x_test.go"]` keeps `./b` first; the files form returns its input unchanged. | Order sorted; duplicates kept; `a/b` without `./`; the root as `./` or `""`. |
-| The checks first, through `tl-test` on the real holder with a stub runner that prints its argv: a `"package"` command with a file that fails each existing check refuses with the same reason as a `"files"` command, and the runner does not start. More files than `maxFiles` under one directory still refuses. | A mapped directory checked in place of the file; `maxFiles` counting directories. |
+| Decoding: absent and `"files"` decode to the files form; `"package"` to the package form; `"dir"`, `""`, `1` and `null`, each in the second entry, refuse `ConfigUndecodable` whose reason names `testCommands[1].passAs` and the value (not the generic excess-key message). An existing configuration with no `passAs` decodes to the same specs as 0.3.5 plus the files form. | An unknown value accepted or silently defaulted; a reason that 0.3.5's excess-key error would also give. |
+| The mapping, table-driven: `["a/b/x_test.go"]` gives `["./a/b"]`; `["x_test.go"]` gives `["."]`; `["a/x_test.go", "b/y_test.go", "a/z_test.go"]` gives `["./a", "./b"]`; `["b/y_test.go", "a/x_test.go"]` keeps `./b` first; the files form returns `["b/y_test.go", "a/x_test.go", "b/y_test.go"]` unchanged. | Order sorted; duplicates kept; `a/b` without `./`; the root as `./` or `""`. |
+| The checks first, through `tl-test` on the real holder with a stub runner that prints its argv and writes a start marker: a `"package"` command with a file that fails each existing check refuses with the same reason, argument and exit code as a `"files"` command, and no marker appears. Competing failures keep today's precedence: an earlier disk failure before a later text failure, and a valid file followed by an invalid sibling in the same directory. Exactly `maxFiles` files (repeated names under one directory) runs; one more refuses. The early flag and empty-input guards hold. `outside-worktree` through the existing Runtime oracle (`test/runtime/test-paths-oracle.test.ts`). A file under `app/.../` refuses with `package-pattern` in package mode and runs in file mode. | A mapped directory checked in place of the file; `maxFiles` counting directories; the wildcard passed to the runner. |
 | The argv, through the same path: a `"package"` command given two files in one directory runs the command with one `./<dir>`; a `"files"` command runs with the files, as in 0.3.5. The printed and recorded argv matches what the stub runner printed. | The files passed to a `"package"` command; the printed argv differing from the run. |
-| Launch file: written with the form; a launch file without the field reads as `"files"`. | A launch file without the field refused. |
-| Brief: a `"package"` command's line says the package runs; every other line and a brief with no such command are as in 0.3.5 (existing goldens unchanged). | The note on a `"files"` command; a changed golden. |
-| Go, end to end (coordinator, not the implementer's sandbox): on a scratch module like the design's, `tl-test` with `["go", "test"]`, `**/*_test.go` and `"package"`, given the test file, exits 0 and the output shows `ok`. | The file passed to `go test`. |
+| Launch file, from a production configuration with one command of each form: both the launch file and its kept copy hold each form, and the real runner's argv differs accordingly. A raw launch file without the field is refused. | A writer that omits the form; a hand-written launch fixture standing in for the writer; a missing field read as `"files"`. |
+| Brief: the exact text for a mixed list (a `"package"` command with an `example`, a `"files"` command), and a byte comparison against `v0.3.5` for an all-files brief, for Claude's and Codex's implement and correct briefs, with the value carried from a production configuration through the launch. | The note on a `"files"` command; a changed all-files brief. |
+| Go, end to end (coordinator, not the implementer's sandbox): on a scratch module whose test calls a function defined in a sibling source file, `tl-test` with `["go", "test"]`, the pattern `app/**/*_test.go` (a configured pattern may not start with a wildcard; task review F2), `"package"` and a writable Go build cache, given the test file, exits 0 and shows `ok` for that package; the same command in file mode fails to build. | The file passed to `go test`. |
 
 ### Steps
 
 1. Read `AGENTS.md`; load the vendored skills it names. Do not edit
-   `AGENTS.md`, `CLAUDE.md`, the lint configuration or `.claude/`.
+   `AGENTS.md`, `CLAUDE.md` or `.claude/`. The lint configuration stays
+   as it is, with one exception (owner, 2026-12-10, task review F11):
+   register the new vocabulary's names and module in
+   `eslint.rules.vocabularies.js` (`closedNames`, `canonicalModules`),
+   add one line per name to `lint-fixtures/src/features/bare-names.ts`,
+   and update the name count in `test/lint/fixtures.test.ts`, as
+   AGENTS.md's "Closed vocabularies" requires. No rule changes.
 2. Read the design and the code named above.
 3. Test-first. Run `bun run docs` and `bun run check`. Keep files under
    250 lines; `src/format/test-commands.ts` (250) and
@@ -109,8 +131,9 @@ any existing file check or its order, a change to `example`'s check.
    to end run, and the mutations (the mapping returning the files for
    `"package"`; sorting; keeping duplicates; dropping the `./`; the root
    as `./`; the checks run on the mapped directories; `maxFiles` counted
-   after mapping; an unknown `passAs` defaulted to `"files"`; the brief
-   note on every command), each with its killing test.
+   after mapping; an unknown `passAs` defaulted to `"files"`; a launch file
+   without the form read as `"files"`; the `...` refusal dropped; the
+   `...` refusal applied in file mode; the brief note on every command), each with its killing test.
 
 ### Rules
 
@@ -123,3 +146,39 @@ As dogfood-32's Rules (which dogfood-33, 34 and 35 kept).
 - `bun run docs` and `bun run check` pass.
 - The handoff lists every file changed and every existing test changed,
   with its line and why.
+
+### Task review (2026-12-10)
+
+Task review `mxi2z6gi-6m6r34` (Codex, worktree at `3c37d48`, whose
+`src/` and `test/` match `v0.3.5`) found nine major and three minor
+findings. The owner ruled F3, F4 and F11; the coordinator answers the
+rest. These answers are rulings of this task.
+
+- F1, dispatch: dogfood-32's ruling 5 holds. The implementer writes the
+  code, tests and docs and runs only `bun run docs`, `bun run check` and
+  `rg`. The coordinator supplies `node_modules`, Bun 1.4.5, Python 3,
+  Node 26 or later, Go 1.26 on `PATH`, readable Git metadata and
+  writable deliverables, `site/` included. It runs the full suite, the
+  base run on `v0.3.5` (`f0b75bd`), the mutations, the README humanizer
+  and the Go case. Real-holder fixtures use scratch paths outside
+  `/private/tmp/claude-`. No live client run.
+- F2: the Go row's pattern is `app/**/*_test.go`. The root-file case
+  stays in the mapping table.
+- F3 (owner): ruling 5a.
+- F4 (owner): ruling 2 and the design's "Launch file".
+- F5: ruling 4 says how `dirname` is computed.
+- F6 to F10: the Tests rows for decoding, mapping, the checks, the
+  launch file and the brief now hold the reviewer's cases. Ruling 5
+  names where the argv shows.
+- F11 (owner): Steps item 1.
+- F12, defaults: `TestCommandSpec.passAs` is required. The
+  configuration decoder fills the files form when the key is absent,
+  and the launch writer writes it for every command. Surgical updates
+  allowed, each listed in the handoff: the configuration goldens
+  (`test/format/test-commands.test.ts`), the decoded launch equality
+  (`test/program/test-launch-writes.test.ts`), the raw launch key lists
+  on both copies, and the typed `TestCommandSpec` fixtures
+  (`test/facade/tl-test-fixture.ts`, `test/format/test-brief.test.ts`,
+  `test/program/test-launch-fixtures.ts`, and any other the type
+  checker names), each gaining the files form and nothing else. The
+  absent-configuration assertion stays.

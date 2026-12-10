@@ -69,6 +69,19 @@ the focused test was run outside tarlatan. The README's advice to use
 - Documentation: README's `testCommands` section (the new key, and the
   `example` sentence about Go import paths corrected), `how-it-works.md`,
   the layer READMEs, and the CHANGELOG.
+- A wildcard refused (owner, 2026-12-10, task review F3): a directory
+  may be named `...`, and `go help packages` reads `...` in a path as a
+  wildcard, so `./app/...` would run other packages. In package mode a
+  file whose directory contains `...` anywhere is refused before the
+  runner starts, with a refusal reason of its own. File mode is
+  unchanged.
+- Launch file (owner, 2026-12-10, task review F4): the launch file is a
+  state file, which the versioning rule ties to a minor release. The
+  owner grants a patch exception: tarlatan writes `tl-test.json` and
+  `tl-test.sh` for the release that runs the launch, and `tl-test`
+  reads them within that launch, so the writer and the reader are the
+  same release. The writer always writes the form, and the reader
+  requires it, so a launch file without it is refused, not misread.
 - Version: a patch. The log, its format, the target binding and the
   state files are unchanged; the configuration gains an optional key, as
   0.3.3 did with `reviewerCacheVariables`, so an older release refuses a
@@ -80,11 +93,13 @@ the focused test was run outside tarlatan. The README's advice to use
 |---|---|---|
 | A file's package is its directory, written `./<dir>` | `go help packages`: an import path that "begins with a . or .. element is interpreted as a file system path and denotes the package in that directory"; a list of `.go` files is "a single synthesized package made up of exactly those files" (the observed failure) | faithful |
 | Directory of a path | POSIX `dirname` on the already checked relative path | faithful |
+| `...` is a wildcard in a package path | `go help packages`: "An import path is a pattern if it includes one or more \"...\" wildcards" | faithful |
 | Order-keeping de-duplication | Effect's `Array.dedupe` | faithful |
 
-No adversarial review: the design adds no procedure that decides
-admission. The file check is unchanged, and the mapping runs only on
-files that passed it.
+No adversarial review: the file check is unchanged, the mapping runs
+only on files that passed it, and the one new refusal is a substring
+test on text that already passed. The task review found the wildcard
+case that the first version of this design missed.
 
 ## Left to the builder
 
