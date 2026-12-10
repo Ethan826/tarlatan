@@ -6,7 +6,7 @@ counts as a breaking change, are in
 Each entry lists changes to on-disk formats, the CLI, the configuration
 and behavior.
 
-## Unreleased
+## 0.3.5 (2026-12-10)
 
 Dogfood-35: a timed-out check does not satisfy the gate (Waxwing-10's
 check `mxgtlal8-b1cr1y` stopped at its 7,200 s limit, was recorded
