@@ -1153,6 +1153,13 @@ Fix in the 0.3.1 release commit (gate 4, overruled by the owner):
   apart from interruption) and F6 (ruling 8's list of surgical updates
   in full).
 - `next` has no line for `session open`, so with no session open it lists only `task review` and `task ruling add` (durable-effect, 2026-12-09).
+- With no session open, `next` judges `implement` and `correct` by the
+  legacy policy's clients (Claude), not the configuration's `clients`
+  (`providerOf`, `src/program/next-checks.ts:173`). On a Codex-only
+  machine with no Claude installed it shows `PinMismatch` that
+  `session open` would not raise (the owner's work machine, v0.3.3,
+  2026-12-09). Judge by the policy the configuration would record, or
+  leave the pin out of the verdict until a session is open.
 - A live check of the scratch environment from inside a task review
   (acceptance (b) showed collection and cleanup only).
 
