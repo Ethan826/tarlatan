@@ -6,7 +6,7 @@ counts as a breaking change, are in
 Each entry lists changes to on-disk formats, the CLI, the configuration
 and behavior.
 
-## Unreleased
+## 0.3.4 (2026-12-09)
 
 Dogfood-34: a stopped review's findings feed a correction (Pinnule lost
 two valid findings this way, session mxfeoymp-h0ul23). A patch (0.3.4):
