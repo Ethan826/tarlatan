@@ -1,7 +1,8 @@
 // The Program call of `tl check` and `tl check waive` (dogfood-26 rulings
 // 6 and 7), each over its own construction, which never opens the owner's
 // shared ledger, its result printed as one JSON document. A check that ran
-// prints its result whatever its outcome, so `Failed` and `NotRun` exit 0,
+// prints its result, with its read outcome, whatever that outcome, so
+// `Failed` and `NotRun` (`NotRun(TimedOut)` included) exit 0,
 // except an output that could not be published: Program records
 // `NotRun(OutputUnpublished)` and then fails, so stdout is empty and the
 // exit is 1. A refusal prints nothing on stdout and exits 1. `--follow` is

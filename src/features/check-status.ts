@@ -2,16 +2,19 @@
 // design, section 6; dogfood-26 ruling 8), pure: the check in progress,
 // with the tree it checks, the latest check that ended, reads as
 // interrupted or was waived on the current tree, and the latest completed
-// check or waiver there. Results are keyed by tree, so a check on another
-// tree is never shown as the current tree's, and a back-up or retry to a
-// checked tree shows that check again (design section 9).
+// check or waiver there. A check's outcome is its read outcome
+// (check-read-outcome.ts), so a check whose command timed out is shown as
+// `NotRun(TimedOut)` and never as the satisfying one (dogfood-35). Results
+// are keyed by tree, so a check on another tree is never shown as the
+// current tree's, and a back-up or retry to a checked tree shows that
+// check again (design section 9).
 import { Array as Arr, Match, Option, Predicate, Result } from "effect"
 import {
   CheckNotRunReasons,
-  type CheckOutcome,
   NotRun,
   setupEntryName,
 } from "../domain/check-endings.ts"
+import type { ReadCheckOutcome } from "../domain/check-read-outcome.ts"
 import type {
   CheckCommandRecorded,
   CheckCommandStarted,
@@ -45,7 +48,7 @@ interface StandingItem {
 }
 
 /** How an interrupted check reads (dogfood-26 ruling 5). */
-const interrupted: CheckOutcome = new NotRun({
+const interrupted: ReadCheckOutcome = new NotRun({
   reason: CheckNotRunReasons.Interrupted,
 })
 
@@ -196,8 +199,10 @@ const shownWhenSatisfying = (
     ? shownWhenSettled(standing)
     : Option.none()
 
-/** The outcome a settled check is shown with; none while it runs. */
-const settledOutcome = (standing: CheckStanding): Option.Option<CheckOutcome> =>
+/** The read outcome a settled check is shown with; none while it runs. */
+const settledOutcome = (
+  standing: CheckStanding,
+): Option.Option<ReadCheckOutcome> =>
   Match.valueTags(standing, {
     CheckEndedWith: (ended) => Option.some(ended.outcome),
     CheckInterrupted: () => Option.some(interrupted),
@@ -211,7 +216,7 @@ const isRunning = (standing: Option.Option<CheckStanding>): boolean =>
 /** A check as shown with `outcome` and its entries in order. */
 const checkShown =
   (record: CheckRecord) =>
-  (outcome: CheckOutcome): ShownCheckItem =>
+  (outcome: ReadCheckOutcome): ShownCheckItem =>
     new ShownCheck({
       opId: record.intended.opId,
       tree: record.intended.tree,

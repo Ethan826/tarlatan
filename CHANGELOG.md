@@ -6,6 +6,36 @@ counts as a breaking change, are in
 Each entry lists changes to on-disk formats, the CLI, the configuration
 and behavior.
 
+## Unreleased
+
+Dogfood-35: a timed-out check does not satisfy the gate (Waxwing-10's
+check `mxgtlal8-b1cr1y` stopped at its 7,200 s limit, was recorded
+`Failed`, and let the next review launch). For a patch (0.3.5): the
+project log, its format and the target binding are unchanged, and a log
+written by 0.3.4 folds to the same state.
+
+- A check recorded `Failed` in which any command ended `TimedOut` now
+  reads `NotRun(TimedOut)`, whatever the other commands did, one that
+  exited non-zero included. Its `CheckEnded` still records `Failed`, so
+  the log is what 0.3.4 appends, and `CheckEnded` refuses a
+  `NotRun(TimedOut)`. Only a recorded `Failed` is read again: a recorded
+  `NotRun` keeps its own reason, such as `CommandLost` when a later
+  command was lost, even when a command timed out, and a setup that timed
+  out stays `NotRun(SetupFailed)`.
+- Such a check does not satisfy the check gate of `review` and
+  `session close --finished`, does not refuse `tl check` or
+  `tl check waive` with `AlreadyChecked`, is never `status`'s
+  `satisfied`, and does not stand in the review brief's "Checks on this
+  tree" or close's `check`. `status`'s `latest`, `tl await <checkOpId>`
+  (same shape, `{_tag: "CheckEnded", opId, outcome}`) and `tl check`
+  print `NotRun(TimedOut)`; the entries still show each command's own
+  `TimedOut`. `tl check` exits 0 for it, as for any `NotRun`.
+- Compatibility: the reading applies to every check in the log, those
+  0.3.4 ended included. A session opened under 0.3.4 and continued
+  under this release, whose current tree's only check timed out, owes
+  `tl check` or `tl check waive` again before its next review or
+  finished close.
+
 ## 0.3.4 (2026-12-09)
 
 Dogfood-34: a stopped review's findings feed a correction (Pinnule lost

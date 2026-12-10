@@ -6,12 +6,9 @@
 // so a test passes its own; the settings;
 // and the result `tl check` prints.
 import { type Effect, type Option, Schema } from "effect"
-import {
-  CheckEnding,
-  CheckOutcome,
-  type ChecksSetting,
-} from "../domain/check-endings.ts"
+import { CheckEnding, type ChecksSetting } from "../domain/check-endings.ts"
 import { DurationMillis } from "../domain/check-events.ts"
+import { ReadCheckOutcome } from "../domain/check-read-outcome.ts"
 import type { PositionMoved, ProjectLogError } from "../domain/events.ts"
 import { OpId, Revision } from "../domain/ids.ts"
 import type { RecordedGitIdentity } from "../domain/session.ts"
@@ -136,14 +133,15 @@ export type PrintedEntry = typeof PrintedEntry.Type
 
 /**
  * What `tl check` prints as its one JSON document (dogfood-26 ruling 6):
- * the check's operation, the tree it exported, its outcome and each entry
- * it recorded with its ending and duration. Printed with exit 0 for every
- * recorded outcome, `Failed` and `NotRun` included.
+ * the check's operation, the tree it exported, its read outcome
+ * (`NotRun(TimedOut)` when a command timed out, dogfood-35 ruling 5) and
+ * each entry it recorded with its own ending and duration. Printed with
+ * exit 0 for every outcome, `Failed` and `NotRun` included.
  */
 export const CheckResult = Schema.Struct({
   opId: OpId,
   tree: Revision,
-  outcome: CheckOutcome,
+  outcome: ReadCheckOutcome,
   commands: Schema.Array(PrintedEntry),
 })
 /** What `tl check` prints; see {@link CheckResult}. */

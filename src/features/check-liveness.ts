@@ -7,8 +7,8 @@
 // a check's standing here, and `status` and `await` judge here whether a
 // listing was read against a stale holder.
 import { Array as Arr, Data, Option, String } from "effect"
-import type { CheckOutcome } from "../domain/check-endings.ts"
 import type { CheckCommandStarted } from "../domain/check-events.ts"
+import type { ReadCheckOutcome } from "../domain/check-read-outcome.ts"
 import {
   type GroupedProcess,
   type LauncherRecorded,
@@ -16,12 +16,16 @@ import {
 } from "../domain/launcher.ts"
 import type { ProjectEvent } from "../domain/project-event.ts"
 import { launcherWithStart } from "./await-operation.ts"
+import { endedOutcome } from "./check-read-outcome.ts"
 import { type CheckRecord, checkNamed } from "./check-record.ts"
 import { launcherAlive } from "./launcher-liveness.ts"
 
-/** The check ended with `outcome`, appended in its `CheckEnded`. */
+/**
+ * The check's `CheckEnded` is in the log, and it reads `outcome`: the
+ * recorded outcome, or `NotRun(TimedOut)` (check-read-outcome.ts).
+ */
 export class CheckEndedWith extends Data.TaggedClass("CheckEndedWith")<{
-  readonly outcome: CheckOutcome
+  readonly outcome: ReadCheckOutcome
 }> {}
 
 /** The check has no end, and its launcher or holder group is listed. */
@@ -40,16 +44,16 @@ export type CheckStanding = CheckEndedWith | CheckRunning | CheckInterrupted
 const zombieStatePrefix = "Z"
 
 /**
- * How `record` stands given the listing `rows`: ended when its
- * `CheckEnded` is in the log, else running while {@link checkAlive} says
- * so, else interrupted.
+ * How `record` stands given the listing `rows`: ended, with its read
+ * outcome (dogfood-35 ruling 1), when its `CheckEnded` is in the log, else
+ * running while {@link checkAlive} says so, else interrupted.
  */
 export const checkStanding = (
   record: CheckRecord,
   rows: ReadonlyArray<GroupedProcess>,
 ): CheckStanding =>
-  Option.match(record.ended, {
-    onSome: (ended) => new CheckEndedWith({ outcome: ended.outcome }),
+  Option.match(endedOutcome(record), {
+    onSome: (outcome) => new CheckEndedWith({ outcome }),
     onNone: () =>
       checkAlive(record, rows) ? new CheckRunning() : new CheckInterrupted(),
   })

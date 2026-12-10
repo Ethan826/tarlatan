@@ -28,8 +28,8 @@ export interface CheckEndings {
  * An entry's ending from how its run ended (dogfood-26 ruling 4, owner
  * confirmed, amended by owner ruling R1): a reported end is `Exited` or
  * `Signaled`, except that an end the holder reports after the limit's
- * SIGTERM was sent is `TimedOut` whatever its exit, as `tl-test` reads it,
- * so such a command fails the check; the limit passing with no end is
+ * SIGTERM was sent is `TimedOut` whatever its exit, as `tl-test` reads it;
+ * the limit passing with no end is
  * `TimedOut`; a holder that died, a group that survived its kill and
  * `tl`'s own interruption are `Lost`, naming the result.
  */
@@ -56,9 +56,11 @@ export const stopsTheRest = (
  * The check's outcome from its endings (design section 4; dogfood-26
  * ruling 4): `NotRun(CommandLost)` when any entry is `Lost`;
  * `NotRun(SetupFailed)` when a setup did not exit 0; `Passed` when every
- * command exited 0; `Failed` otherwise, a skipped command included. An
- * export that failed is `NotRun(ExportFailed)`, decided before any entry
- * runs.
+ * command exited 0; `Failed` otherwise, a skipped command and one that
+ * timed out included. This is what `CheckEnded` records, as in 0.3.4; a
+ * recorded `Failed` with a command that timed out reads `NotRun(TimedOut)`
+ * (`readOutcome`, check-read-outcome.ts; dogfood-35 ruling 1). An export
+ * that failed is `NotRun(ExportFailed)`, decided before any entry runs.
  */
 export const checkOutcome = (endings: CheckEndings): CheckOutcome =>
   Arr.some(allEndings(endings), Schema.is(Lost))

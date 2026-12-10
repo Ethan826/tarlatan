@@ -1,8 +1,9 @@
 // The check gate property's judgment and coverage (design section 8.2;
 // dogfood-27 ruling 1). The reference (P2, P4) is written here in the
 // test's own words, apart from src/features: a check intent of the open
-// session on the current tree whose end is `Passed` or `Failed`, or a
-// waiver of the open session on that tree. At each boundary `review` and
+// session on the current tree whose end is `Passed`, or `Failed` with no
+// command of that check ending `TimedOut` (dogfood-35), or a waiver of the
+// open session on that tree. At each boundary `review` and
 // `close --finished` are judged with `checks` configured and without; the
 // gate adds `CheckRequired` exactly where a session is open, its current
 // tree is known and the reference finds nothing, whatever the command's
@@ -16,8 +17,9 @@ import {
   Option,
   Schema,
 } from "effect"
-import { Failed, Passed } from "../../src/domain/check-endings.ts"
+import { Failed, Passed, TimedOut } from "../../src/domain/check-endings.ts"
 import {
+  CheckCommandRecorded,
   CheckEnded,
   CheckIntended,
   CheckWaived,
@@ -70,9 +72,21 @@ const judged: ReadonlyArray<Judged> = [
   ["close", new SessionClose({ how: CloseKinds.Finished })],
 ]
 
-/** Whether an end is `Passed` or `Failed`. */
-const completes = (ended: CheckEnded) =>
-  Schema.is(Passed)(ended.outcome) || Schema.is(Failed)(ended.outcome)
+/**
+ * Whether an end is `Passed`, or `Failed` with no command of its own check
+ * in `events` ending `TimedOut`, which reads `NotRun(TimedOut)`
+ * (dogfood-35 rulings 1 and 2).
+ */
+const completes =
+  (events: ReadonlyArray<ProjectEvent>) => (ended: CheckEnded) =>
+    Schema.is(Passed)(ended.outcome) ||
+    (Schema.is(Failed)(ended.outcome) &&
+      !events.some(
+        (event) =>
+          Schema.is(CheckCommandRecorded)(event) &&
+          event.opId === ended.opId &&
+          Schema.is(TimedOut)(event.ending),
+      ))
 
 /** The reference (P2, P4): see the module comment. */
 export const referenceSatisfied = (
@@ -85,7 +99,7 @@ export const referenceSatisfied = (
   const owner = open.value.opened.sessionId
   const completed = events
     .filter(Schema.is(CheckEnded))
-    .filter(completes)
+    .filter(completes(events))
     .map((ended) => ended.opId)
   return events.some(
     (event) =>

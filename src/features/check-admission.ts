@@ -2,14 +2,16 @@
 // `tl check waive` (shared session record design, section 4; dogfood-26
 // rulings 3 and 7), beside the session rules of command-rules-check.ts:
 // no checks configured, a check of any session still running, and, on the
-// current tree, a completed check (`Passed` or `Failed`; a `NotRun` or a
-// waiver never counts for `check`) unless `--again`, or for a waiver a
+// current tree, a completed check (one that reads `Passed` or `Failed`; a
+// `NotRun`, `NotRun(TimedOut)` included, or a waiver never counts for
+// `check`) unless `--again`, or for a waiver a
 // completed check or another waiver. Results are keyed by tree, so a
 // back-up or a retry to a checked tree finds that check again (design
 // section 9), and a changed configuration does not void it.
 import { Array as Arr, Option, Schema } from "effect"
 import { Failed, Passed } from "../domain/check-endings.ts"
-import type { CheckEnded, CheckWaived } from "../domain/check-events.ts"
+import type { CheckWaived } from "../domain/check-events.ts"
+import type { ReadCheckOutcome } from "../domain/check-read-outcome.ts"
 import type { Revision } from "../domain/ids.ts"
 import {
   AlreadyChecked,
@@ -18,6 +20,7 @@ import {
   ChecksNotConfigured,
 } from "./command-refusals-check.ts"
 import type { Refusal } from "./command-refusals.ts"
+import { endedOutcome } from "./check-read-outcome.ts"
 import { type CheckItem, type CheckRecord, isWaiver } from "./check-record.ts"
 
 /**
@@ -79,9 +82,13 @@ export const waivedOn = (
 ): Option.Option<CheckWaived> =>
   Arr.findLast(Arr.filter(items, isWaiver), waiverOn(tree))
 
-/** Whether a check ended `Passed` or `Failed`. */
+/**
+ * Whether a check reads `Passed` or `Failed` (dogfood-35 ruling 1): a
+ * check recorded `Failed` whose command timed out reads
+ * `NotRun(TimedOut)` and is not completed.
+ */
 export const isCompleted = (record: CheckRecord): boolean =>
-  Option.exists(record.ended, completedEnd)
+  Option.exists(endedOutcome(record), completedOutcome)
 
 /** Whether an item is a check, not a waiver. */
 export const isCheck = (item: CheckItem): item is CheckRecord => !isWaiver(item)
@@ -106,9 +113,9 @@ const waiverOn =
   (waived: CheckWaived): boolean =>
     Option.contains(tree, waived.tree)
 
-/** Whether an end's outcome is `Passed` or `Failed`. */
-const completedEnd = (ended: CheckEnded): boolean =>
-  Schema.is(Passed)(ended.outcome) || Schema.is(Failed)(ended.outcome)
+/** Whether a read outcome is `Passed` or `Failed`. */
+const completedOutcome = (outcome: ReadCheckOutcome): boolean =>
+  Schema.is(Passed)(outcome) || Schema.is(Failed)(outcome)
 
 /** `ChecksNotConfigured` when no `checks` block is configured. */
 const notConfigured = (facts: CheckFacts): ReadonlyArray<Refusal> =>

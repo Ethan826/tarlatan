@@ -3,7 +3,9 @@
 // with groups, judged by Features (await-check.ts): the check alive waits
 // on, and the check seen gone reads the log once more, giving its
 // `CheckEnded` if one was appended meanwhile, another round if a new
-// holder was recorded meanwhile, else `NotRun(Interrupted)`.
+// holder was recorded meanwhile, else `NotRun(Interrupted)`. Both paths
+// that return an end give it with the read outcome, so a check whose
+// command timed out ends `NotRun(TimedOut)` (dogfood-35 ruling 4).
 // A listing that cannot be read or decoded fails the wait at once with
 // `CommandRefused(ProcessListingUnreadable)` (ruling 5), never a retry or
 // a guess, before any timeout is checked. After each round the timeout, if
@@ -13,11 +15,14 @@
 import { Clock, Duration, Effect, Match, Option } from "effect"
 import type { Cause } from "effect"
 import type { AwaitTimedOut, WaitState } from "../domain/await.ts"
-import type { CheckEnded } from "../domain/check-events.ts"
+import type { CheckEndRead } from "../domain/check-read-outcome.ts"
 import type { OpId } from "../domain/ids.ts"
 import type { ProjectEvent } from "../domain/project-event.ts"
-import { checkListingVerdict } from "../features/await-check.ts"
-import { interruptedEnd } from "../features/await-check.ts"
+import {
+  awaitedEndOf,
+  checkListingVerdict,
+  interruptedEnd,
+} from "../features/await-check.ts"
 import { deadlineOf, initialWaitState } from "../features/await-wait.ts"
 import { holderStartedSince } from "../features/check-liveness.ts"
 import { nextPause, type WaitTerms } from "../features/await-wait.ts"
@@ -40,7 +45,7 @@ export type CheckWaitFailures<E> = E | WaitStop | Cause.NoSuchElementError
 
 /** What a round left: the end found, or the state of the wait. */
 interface CheckRound {
-  readonly ended: Option.Option<CheckEnded>
+  readonly ended: Option.Option<CheckEndRead>
   readonly state: WaitState
 }
 
@@ -66,7 +71,7 @@ const checkWait = <E>(
   reads: AwaitReads<E>,
   terms: WaitTerms,
   state: WaitState,
-): Effect.Effect<CheckEnded, CheckWaitFailures<E>> =>
+): Effect.Effect<CheckEndRead, CheckWaitFailures<E>> =>
   Effect.flatMap(checkRound(reads, terms.opId, state), (round) =>
     Option.match(round.ended, {
       onSome: (ended) => Effect.succeed(ended),
@@ -79,7 +84,7 @@ const nextCheckRound = <E>(
   reads: AwaitReads<E>,
   terms: WaitTerms,
   state: WaitState,
-): Effect.Effect<CheckEnded, CheckWaitFailures<E>> =>
+): Effect.Effect<CheckEndRead, CheckWaitFailures<E>> =>
   Effect.flatMap(paused(terms, state), () => checkWait(reads, terms, state))
 
 /** A round: the log, then, with no end, one listing and its verdict. */
@@ -93,9 +98,9 @@ const checkRound = <E>(reads: AwaitReads<E>, opId: OpId, state: WaitState) =>
     })
   })
 
-/** A round that found the check's end. */
+/** A round that found the check's end: the end with its read outcome. */
 const endedIn = (record: CheckRecord, state: WaitState): CheckRound => ({
-  ended: record.ended,
+  ended: awaitedEndOf(record),
   state,
 })
 
@@ -132,7 +137,8 @@ const goneRead = <E>(
 
 /**
  * The round once the check `judged` was seen gone, from the log read
- * after: its `CheckEnded` if appended; else, when the log names a holder
+ * after: its `CheckEnded` if appended, with its read outcome; else, when
+ * the log names a holder
  * that started after `judged` was read, the listing was judged against
  * a stale holder, so the wait goes on and the next round judges the new
  * one (correction F1 of review mxe4ebka-qkut4m); else
@@ -145,7 +151,7 @@ const goneRound =
   (events: ReadonlyArray<ProjectEvent>): CheckRound => {
     const opId = judged.intended.opId
     const reread = checkNamed(events, opId)
-    return Option.match(Option.flatMap(reread, endOf), {
+    return Option.match(Option.flatMap(reread, awaitedEndOf), {
       onSome: (ended) => ({ ended: Option.some(ended), state }),
       onNone: () =>
         Option.exists(reread, holderStartedSince(judged))
@@ -153,9 +159,6 @@ const goneRound =
           : { ended: Option.some(interruptedEnd(opId)), state },
     })
   }
-
-/** A check's end, if appended. */
-const endOf = (record: CheckRecord): Option.Option<CheckEnded> => record.ended
 
 /** The clock read, then the timeout's failure or the sleep. */
 const paused = (terms: WaitTerms, state: WaitState) =>

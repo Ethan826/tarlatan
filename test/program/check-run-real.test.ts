@@ -8,15 +8,19 @@
 // check's own `TMPDIR` and the owner's `HOME`; stdin is at its end; setup
 // runs first; `false`, a command past its limit, a signaled one, a missing
 // executable and a stopping one give their endings, and a command after
-// the stop never runs; outputs are published with their digests; and the
-// check's directory is gone. Counterexample: an export of HEAD or of the
-// worktree.
+// the stop never runs; the check prints `NotRun(TimedOut)` while its
+// appended `CheckEnded` holds `Failed` (dogfood-35); outputs are published
+// with their digests; and the check's directory is gone. Counterexample:
+// an export of HEAD or of the worktree.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option, Schema } from "effect"
 import { createHash } from "node:crypto"
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
-import { CheckCommandRecorded } from "../../src/domain/check-events.ts"
-import type { ChecksSetting } from "../../src/domain/check-endings.ts"
+import {
+  CheckCommandRecorded,
+  CheckEnded,
+} from "../../src/domain/check-events.ts"
+import { type ChecksSetting, Failed } from "../../src/domain/check-endings.ts"
 import { changed } from "./change-steps.ts"
 import {
   afterWaivedImplement,
@@ -95,7 +99,9 @@ const realRun = (harness: Harness) =>
       },
     })
     const result = yield* checked(context)
-    expect(result.outcome).toMatchObject({ _tag: "Failed" })
+    expect(result.outcome).toMatchObject({ _tag: "NotRun", reason: "TimedOut" })
+    const ends = yield* eventsWhere(harness, Schema.is(CheckEnded))
+    expect(ends.map((ended) => ended.outcome)).toEqual([new Failed()])
     expect(result.commands).toMatchObject([
       { name: "setup", ending: { _tag: "Exited", code: 0 } },
       { name: "env", ending: { _tag: "Exited", code: 0 } },

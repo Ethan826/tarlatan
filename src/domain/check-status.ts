@@ -4,8 +4,9 @@
 // check gates read (dogfood-27). A check on another tree is never shown as the
 // current tree's.
 import { Schema } from "effect"
-import { CheckArgv, CheckEnding, CheckOutcome } from "./check-endings.ts"
+import { CheckArgv, CheckEnding } from "./check-endings.ts"
 import { DurationMillis } from "./check-events.ts"
+import { ReadCheckOutcome } from "./check-read-outcome.ts"
 import { ChangeNote } from "./change-events.ts"
 import { OpId, Revision } from "./ids.ts"
 import { ProcessId } from "./process.ts"
@@ -36,13 +37,14 @@ export const ShownEntry = Schema.Struct({
 export type ShownEntry = typeof ShownEntry.Type
 
 /**
- * A check that ended, or reads as interrupted, on `tree`: its outcome and
- * every entry it recorded, in order.
+ * A check that ended, or reads as interrupted, on `tree`: its read outcome
+ * (`NotRun(TimedOut)` for one whose command timed out, dogfood-35) and
+ * every entry it recorded, in order, each with its own ending.
  */
 export class ShownCheck extends Schema.TaggedClass<ShownCheck>()("ShownCheck", {
   opId: OpId,
   tree: Revision,
-  outcome: CheckOutcome,
+  outcome: ReadCheckOutcome,
   entries: Schema.Array(ShownEntry),
 }) {}
 
@@ -65,8 +67,9 @@ export type ShownCheckItem = typeof ShownCheckItem.Type
  * The open session's checks as `status` shows them (dogfood-26 ruling 8):
  * `inProgress`, a check with no end that is still running; `latest`, the
  * last check that ended (any outcome), read as interrupted, or was waived
- * on the current tree; `satisfied`, the last completed check (`Passed` or
- * `Failed`) or waiver on the current tree, the rule the check gates, the
+ * on the current tree; `satisfied`, the last completed check (one that
+ * reads `Passed` or `Failed`, so never one whose command timed out,
+ * dogfood-35) or waiver on the current tree, the rule the check gates, the
  * review brief and close read (dogfood-27); and `listingFailed`, the
  * reason the process listing a check with no end needs could not be
  * read, when it could not, in which case no

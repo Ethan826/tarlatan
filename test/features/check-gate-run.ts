@@ -2,27 +2,16 @@
 // the standing gate's model (gate-model.ts, gate-step-groups.ts) walks
 // implements, reviews of both clients and scopes with every ending,
 // corrections, overrules, changes, back-ups and retries; between its steps
-// the run inserts checks of every outcome and waivers, of the current tree
-// or another, by this session or another. At every step's boundary the
+// the run inserts checks of every outcome (a timed-out one included,
+// dogfood-35) and waivers, of the current tree or another, by this session
+// or another (check-gate-inserts.ts). At every step's boundary the
 // rules judge `review` and `close --finished` with `checks` configured and
 // without, and a reference written here (P2) says whether a completed
 // check or a waiver of the open session stands on the current tree.
 import { expect } from "@effect/vitest"
 import { Arbitrary, Array as Arr, Option, Schema } from "effect"
-import {
-  type CheckOutcome,
-  CheckNotRunReasons,
-  Failed,
-  NotRun,
-  Passed,
-} from "../../src/domain/check-endings.ts"
-import {
-  CheckEnded,
-  CheckIntended,
-  CheckWaived,
-} from "../../src/domain/check-events.ts"
 import { Clients } from "../../src/domain/clients.ts"
-import { OpId, type Revision } from "../../src/domain/ids.ts"
+import type { Revision } from "../../src/domain/ids.ts"
 import type { ProjectEvent } from "../../src/domain/project-event.ts"
 import type { SessionState } from "../../src/domain/session-state.ts"
 import {
@@ -32,17 +21,16 @@ import {
 } from "./gate-step-groups.ts"
 import type { GateModel } from "./gate-model.ts"
 import { changeTree } from "./line-changes.ts"
-import { sessionId, treeA } from "./session-fixtures.ts"
-import { otherSession } from "./check-gate-fixtures.ts"
+import { treeA } from "./session-fixtures.ts"
+import {
+  type CheckInsert,
+  insertedEvents,
+  insertKinds,
+} from "./check-gate-inserts.ts"
 import { openSessionOf } from "../../src/features/session-phases.ts"
 import { foldSession } from "../../src/features/session.ts"
 
-/** One check event the run inserts: after which boundary, of what. */
-export interface CheckInsert {
-  readonly after: number
-  readonly tree: number
-  readonly kind: number
-}
+export { type CheckInsert, insertKinds } from "./check-gate-inserts.ts"
 
 /** One boundary of a run: the events so far and the step that led there. */
 export interface Boundary {
@@ -57,17 +45,6 @@ export const checkRuns = 400
 /** The seed of the fixed run. */
 export const checkSeed = 20261208
 
-/** The kinds of inserted check events, by index. */
-export const insertKinds = [
-  "Passed",
-  "Failed",
-  "NotRun",
-  "no end",
-  "waiver",
-  "their Passed",
-  "their waiver",
-] as const
-
 /** The largest step choice; a choice picks a group, then a step. */
 const maxChoice = 1_000_000
 
@@ -76,51 +53,6 @@ const stepsPerRun = 12
 
 /** The restoring opening: a change, then a back-up to the implement. */
 const restoreOpening = ["change", "back-up 1"]
-
-/** The outcomes of the first three kinds, in their order. */
-const outcomes: ReadonlyArray<CheckOutcome> = [
-  new Passed(),
-  new Failed(),
-  new NotRun({ reason: CheckNotRunReasons.SetupFailed }),
-]
-
-/** The outcome each kind ends with; none for no end and the waivers. */
-const outcomeOf = (kind: number): Option.Option<CheckOutcome> =>
-  kind === 5 ? Option.some(new Passed()) : Arr.get(outcomes, kind)
-
-/** The end of check `opId` with an outcome. */
-const endedWith = (opId: OpId) => (outcome: CheckOutcome) =>
-  new CheckEnded({ opId, outcome })
-
-/** The check events of insert `insert`, numbered `n`, on `tree`. */
-const insertedEvents = (
-  insert: CheckInsert,
-  n: number,
-  tree: Revision,
-): ReadonlyArray<ProjectEvent> => {
-  const opId = OpId.make(`ck-${String(n)}`)
-  const owner = insert.kind >= 5 ? otherSession : sessionId
-  return insert.kind === 4 || insert.kind === 6
-    ? [new CheckWaived({ sessionId: owner, opId, tree, note: "down" })]
-    : [
-        new CheckIntended({
-          sessionId: owner,
-          opId,
-          tree,
-          setup: Option.none(),
-          commands: [
-            {
-              name: "test",
-              argv: ["true"],
-              timeoutSeconds: 5,
-              stopOnFailure: false,
-            },
-          ],
-          again: false,
-        }),
-        ...Option.toArray(Option.map(outcomeOf(insert.kind), endedWith(opId))),
-      ]
-}
 
 /** The current tree the fold gives in `state`, none when it gives none. */
 export const currentTreeIn = (state: SessionState): Option.Option<Revision> =>

@@ -10,15 +10,19 @@
 // nothing, unless an entry was `Lost`, whose group may still be using the
 // directory: it is left for the next check to remove (ruling 4). It takes
 // no grant, ledger charge, quota hold or waiver, and never touches the
-// session line. A check that ran is a result whatever its outcome; only an
-// output that could not be published fails the command, after
-// `CheckEnded(NotRun(OutputUnpublished))`, with stdout empty and exit 1.
+// session line. It prints the check's read outcome, so a check whose
+// command timed out prints `NotRun(TimedOut)` while its `CheckEnded` holds
+// `Failed` (dogfood-35 rulings 1 and 5). A check that ran is a result
+// whatever its outcome; only an output that could not be published fails
+// the command, after `CheckEnded(NotRun(OutputUnpublished))`, with stdout
+// empty and exit 1.
 import { Array as Arr, Effect, Option, Schema } from "effect"
 import { TreeRemoved } from "../runtime/remove-tree.ts"
 import { CheckEnded, CheckIntended } from "../domain/check-events.ts"
 import { OpId } from "../domain/ids.ts"
 import { RunCheck } from "../domain/session-commands.ts"
 import { leavesDirectory } from "../features/check-outcome.ts"
+import { readOutcome } from "../features/check-read-outcome.ts"
 import type { CheckEnding } from "../domain/check-endings.ts"
 import type { CheckCommandRecorded } from "../domain/check-events.ts"
 import { appenderAt } from "./check-append.ts"
@@ -92,7 +96,7 @@ const checkRan = (
     return {
       opId: intended.opId,
       tree: intended.tree,
-      outcome: ran.outcome,
+      outcome: readOutcome(ended, ran.entries),
       commands: Arr.map(ran.entries, printedEntry),
     } satisfies CheckResult
   })

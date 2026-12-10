@@ -1,5 +1,6 @@
 // The check that stands on a tree (dogfood-27 rulings 5 and 7): the last
-// completed check (`Passed` or `Failed`) or waiver of the session on it, as
+// completed check (one that reads `Passed` or `Failed`, never one whose
+// command timed out, dogfood-35) or waiver of the session on it, as
 // status's `satisfied` shows it, which the review brief's "Checks on this
 // tree" and close's `check` show. Without `checks` configured there is none,
 // whatever the log holds, so a target without the block sees what it saw

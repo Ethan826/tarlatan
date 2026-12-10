@@ -62,7 +62,11 @@ export class Exited extends Schema.TaggedClass<Exited>()("Exited", {
  * The command's time limit passed (dogfood-26 ruling 4, amended by owner
  * ruling R1): it was still running at its limit, or the holder reported
  * its end after the limit's SIGTERM was sent, whatever that end was, as
- * `tl-test` reads it. Such a command fails the check.
+ * `tl-test` reads it. When the check is otherwise one the log records
+ * `Failed`, as 0.3.4 did, it reads `NotRun(TimedOut)`, whatever the other
+ * commands did, and so is not a completed check; a check recorded `NotRun`,
+ * such as `CommandLost` after a later command was lost, keeps that reason
+ * (dogfood-35 rulings 1, 2 and 6, check-read-outcome.ts).
  */
 export class TimedOut extends Schema.TaggedClass<TimedOut>()("TimedOut", {}) {}
 
@@ -108,8 +112,10 @@ export type CheckEnding = typeof CheckEnding.Type
  * Why a check gives no result (dogfood-26 rulings 4 and 5): the export
  * failed, setup did not exit 0, a command was lost, an output could not
  * be published, or the check was interrupted (a reading of a check with no
- * end whose processes are gone, never appended). Left out of the
- * closed-name lint list, as `ChangeAuthors` is.
+ * end whose processes are gone, never appended). The log's vocabulary:
+ * the read-only reason `TimedOut` (check-read-outcome.ts, dogfood-35) is
+ * not here, so `CheckEnded` refuses it. Left out of the closed-name lint
+ * list, as `ChangeAuthors` is.
  */
 export const CheckNotRunReasons = {
   ExportFailed: "ExportFailed",
@@ -140,7 +146,10 @@ export class NotRun extends Schema.TaggedClass<NotRun>()("NotRun", {
   reason: CheckNotRunReason,
 }) {}
 
-/** How a check ended; see the members. */
+/**
+ * How a check ended, as its `CheckEnded` records it; see the members. What
+ * is printed and judged is its read outcome (check-read-outcome.ts).
+ */
 export const CheckOutcome = Schema.Union([Passed, Failed, NotRun])
 /** How a check ended; see {@link CheckOutcome}. */
 export type CheckOutcome = typeof CheckOutcome.Type

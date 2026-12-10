@@ -1,7 +1,9 @@
 // The check gate of `review` and `close --finished` (shared session record
 // design, section 5; dogfood-27 rulings 1 and 2): with a `checks` block
-// configured, the session's current tree needs a completed check (`Passed`
-// or `Failed`) or a waiver of this session on that very tree. Results are
+// configured, the session's current tree needs a completed check (one that
+// reads `Passed` or `Failed`; one whose command timed out reads
+// `NotRun(TimedOut)` and does not count, dogfood-35) or a waiver of this
+// session on that very tree. Results are
 // keyed by tree, so a back-up or a retry to a checked tree passes with no
 // new check (design section 9), a later `NotRun` on the tree takes nothing
 // away, and a changed configuration voids nothing. The gate reads the log
