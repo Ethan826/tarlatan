@@ -1176,6 +1176,19 @@ set to the supervisor worktree's `HEAD`, `git read-tree HEAD`. Give the
 session's base revision as `HEAD`, so a project needs no setup script
 and the base cannot be read from the wrong place.
 
+## `tl watch` (owner, 2026-12-09)
+
+The coordinator follows a running step with `tl-watch`, a 257-line
+Python script kept outside the repository (`~/.config/tarlatan/tl-watch`
+on the owner's own Mac). A release clone does not install it, so the
+owner's work machine has none. It reads the newest step's client stream
+in the state directory and prints one line per action (`--once` for a
+summary with the agent's checklist, `--story` for the agent's own
+messages). Ship it as `tl watch [--once | --story]`: the state directory
+from the configuration rather than a default path, the stream decoded
+with the clients' own Schemas (Format), not ad hoc JSON reads, and tests
+on recorded Claude and Codex streams.
+
 ## Left scratch directories (owner, 2026-12-09, dogfood-33)
 
 From dogfood-33 on, a launch interrupted, or failing after its client
