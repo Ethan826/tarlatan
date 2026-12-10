@@ -1,0 +1,125 @@
+# Dogfood-36: a test file passed as its package (GitHub #8)
+
+## Task
+
+On a Go target the implementer and the corrector cannot run a focused
+test through `tl-test`. `tl-test` gives the runner exactly the files the
+agent names (`src/program/test-run.ts:211`,
+`Arr.appendAll(run.spec.command, run.files)`), after checking each is a
+regular file in the worktree that matches one of the command's `files`
+patterns (`src/runtime/test-paths.ts`). `go test` given a `_test.go`
+file builds "a single synthesized package made up of exactly those
+files" (`go help packages`), so a test that uses its package's code
+fails to build; `./<dir>` runs the package.
+
+After this task a test command may set `"passAs": "package"`. The agent
+still names test files, every existing check runs on them unchanged, and
+the runner gets each file's directory as `./<dir>` (`.` at the
+worktree's root), once per directory, in first-seen order.
+
+Read the approved design, `2026-12-10-go-package-tests-design.md`
+(Approaches, Design, Provenance), and the code it touches:
+`src/domain/test-runs.ts` (`TestCommandSpec`, `TestLaunch`, `TestRun`),
+`src/format/test-commands.ts` and `test-command-settings.ts` (the
+configuration's decoder and its per-entry refusals),
+`src/format/test-command-example.ts`, `src/program/test-launch-writing.ts`
+(the launch file), `src/features/test-arguments.ts` (the text checks),
+`src/program/test-run.ts` and `test-run-print.ts` (the run and what it
+prints), and `src/format/test-brief.ts` (the brief's test section).
+
+Prior art: none beyond the design. The lessons note
+(`docs/plans/2026-11-23-prior-art-lessons.md`) has no row on test
+runners.
+
+### Input domain
+
+A command's `passAs` is absent, `"files"`, `"package"`, another string,
+or not a string. The agent names one or several files, under one
+directory or several, at the worktree's root or nested, with
+duplicates, up to `maxFiles` and beyond it. Each file passes the
+existing checks or fails one (pattern, plain path, link on the path, not
+a regular file, outside the worktree). The launch file was written by
+this build, with or without `passAs`.
+
+Out of scope (do not build): directory or module-path arguments, any
+argument template, `-run` or any flag (flags stay refused), a change to
+any existing file check or its order, a change to `example`'s check.
+
+### Rulings for this task (do not reopen)
+
+1. **Configuration (owner, design).** `testCommands[i].passAs` is
+   optional: `"files"` (the default, today's behavior) or `"package"`.
+   Any other value, or a value that is not a string, refuses the
+   configuration with `ConfigUndecodable`, naming `testCommands[i].passAs`
+   and why, as the other entry errors do. The two tokens are outside
+   tokens: Domain names the vocabulary with its own distinctive names
+   (AGENTS.md, "Closed vocabularies"), and the decoder keeps the tokens
+   in a constant at its top.
+2. **Launch file.** `TestCommandSpec` carries the form as decoded, so
+   `tl-test` reads it from the launch file, never the configuration. A
+   launch file without the field reads as `"files"`.
+3. **The checks are unchanged.** Every refusal `tl-test` gives today it
+   gives, in the same order and with the same reason, for a `"package"`
+   command too. `maxFiles` counts the files the agent named, before any
+   mapping.
+4. **The mapping (design; provenance faithful).** One pure function in
+   Features takes the checked files, in the order given, and returns the
+   runner's arguments: for `"files"`, the files unchanged; for
+   `"package"`, each file's directory (POSIX `dirname` of the checked
+   relative path), written `.` when that is the root and `./<dir>`
+   otherwise, duplicates dropped with the first occurrence kept
+   (`Array.dedupe`). `test-run.ts` appends its result to the command.
+   Nothing else reaches the argv.
+5. **What is printed and recorded.** Wherever `tl-test` prints or
+   records the argv it ran, it shows the mapped arguments. Where it
+   names the files the agent passed, it keeps the files.
+6. **Brief.** For a `"package"` command, the brief's line for it says
+   that `tl-test` runs the package of each named file. A `"files"`
+   command's line, and the whole brief with no `"package"` command, are
+   byte for byte as in 0.3.5.
+7. **Documentation.** README's "Test commands": the new key, and the
+   `example` sentence that recommends it for "Go's import paths" is
+   corrected (a Go command sets `passAs` and names a `_test.go` file).
+   `docs/how-it-works.md`, the layer READMEs and the CHANGELOG under
+   "Unreleased". A patch release.
+
+### Tests (each fact with a counterexample it must not pass)
+
+| Fact | Counterexample |
+|---|---|
+| Decoding: absent and `"files"` decode to the files form; `"package"` to the package form; `"dir"`, `""`, `1` and `null` refuse `ConfigUndecodable` naming `testCommands[i].passAs`. An existing configuration with no `passAs` decodes byte for byte to the same specs as 0.3.5. | An unknown value accepted or silently defaulted. |
+| The mapping, table-driven: `["a/b/x_test.go"]` gives `["./a/b"]`; `["x_test.go"]` gives `["."]`; `["a/x_test.go", "b/y_test.go", "a/z_test.go"]` gives `["./a", "./b"]`; `["b/y_test.go", "a/x_test.go"]` keeps `./b` first; the files form returns its input unchanged. | Order sorted; duplicates kept; `a/b` without `./`; the root as `./` or `""`. |
+| The checks first, through `tl-test` on the real holder with a stub runner that prints its argv: a `"package"` command with a file that fails each existing check refuses with the same reason as a `"files"` command, and the runner does not start. More files than `maxFiles` under one directory still refuses. | A mapped directory checked in place of the file; `maxFiles` counting directories. |
+| The argv, through the same path: a `"package"` command given two files in one directory runs the command with one `./<dir>`; a `"files"` command runs with the files, as in 0.3.5. The printed and recorded argv matches what the stub runner printed. | The files passed to a `"package"` command; the printed argv differing from the run. |
+| Launch file: written with the form; a launch file without the field reads as `"files"`. | A launch file without the field refused. |
+| Brief: a `"package"` command's line says the package runs; every other line and a brief with no such command are as in 0.3.5 (existing goldens unchanged). | The note on a `"files"` command; a changed golden. |
+| Go, end to end (coordinator, not the implementer's sandbox): on a scratch module like the design's, `tl-test` with `["go", "test"]`, `**/*_test.go` and `"package"`, given the test file, exits 0 and the output shows `ok`. | The file passed to `go test`. |
+
+### Steps
+
+1. Read `AGENTS.md`; load the vendored skills it names. Do not edit
+   `AGENTS.md`, `CLAUDE.md`, the lint configuration or `.claude/`.
+2. Read the design and the code named above.
+3. Test-first. Run `bun run docs` and `bun run check`. Keep files under
+   250 lines; `src/format/test-commands.ts` (250) and
+   `src/program/test-run.ts` (241) are at or near the limit, so extract
+   before adding.
+4. Documentation as ruling 7.
+5. The coordinator: the full suite, the base run on `v0.3.5`, the Go end
+   to end run, and the mutations (the mapping returning the files for
+   `"package"`; sorting; keeping duplicates; dropping the `./`; the root
+   as `./`; the checks run on the mapped directories; `maxFiles` counted
+   after mapping; an unknown `passAs` defaulted to `"files"`; the brief
+   note on every command), each with its killing test.
+
+### Rules
+
+As dogfood-32's Rules (which dogfood-33, 34 and 35 kept).
+
+### Done when
+
+- Every fact has its test, written before its code, labeled new behavior
+  or regression guard, with whether it needs the base stub.
+- `bun run docs` and `bun run check` pass.
+- The handoff lists every file changed and every existing test changed,
+  with its line and why.
