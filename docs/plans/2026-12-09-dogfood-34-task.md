@@ -230,3 +230,44 @@ of this task.
   extract before adding.
 - F9: The owner's answer means the marker identifies the stop;
   admission also needs at least one decoded finding (ruling 1).
+
+### Session record (mxgs0p96-vtlhq6, 2026-12-09)
+
+Closed `finished --without-gate` with the owner's OK, under the Codex
+economy (Codex runs the first gate; later gates run on Claude). The
+steps:
+
+| Step | Client | Result |
+|---|---|---|
+| implement | Claude | Success |
+| review 1 | Codex, whole | 2 major, 3 minor; correction 1 |
+| review 2 | Claude, since-last | no findings |
+| gate 1 | Codex, whole | 1 major, 2 minor; correction 2 |
+| review 3 | Claude, since-last | no findings |
+| gate 2 | Claude, whole (departure for the economy) | no findings |
+
+The owner's check passed after every step (last: 5941 passed, 1
+skipped). Review 1's findings: the stopped handoff read twice (F1),
+`next` reading another handoff than `correct` (F2), an early refusal
+hiding `WrongState` (F3), the brief saying more than ruling 8 (F4),
+weak guards (F5). Gate 1's: `next` and `correct` ordering their
+refusals differently with an unreadable handoff and a failing Codex
+editor check (F1), the read trace not telling the read method apart
+(F2), and no Codex correction through the CLI (F3).
+
+Mutations (`~/Desktop/tarlatan-runs/dogfood-34/base-and-mutations.md`,
+run on the slice before correction 1): 39 run, 31 killed, every mutant
+of Steps item 5 among them. Six survivors are equivalent or need a log
+tarlatan never writes. Two were real gaps, F2c and F3b: no test edited
+the handoff in a way that changes the fact, so the digest check before
+the fact went untested. The coordinator added one row each to
+`correct-after-stop-refusals` and `next-correct-stopped` (a handoff
+edited to drop the marker gives `ReportsNotIntact` alone), as change
+`mxgxhmd2-iialhq` with the owner's OK. On a copy of the final tree, the
+mutant that drops the digest check fails exactly those two rows with
+`[WrongState, ReportsNotIntact]`, and the other 15 tests of the two
+files pass.
+
+`test/program/session-line.test.ts` timed out twice under the mutation
+runs' load, with mutants that do not touch it; it passed in every
+check.
