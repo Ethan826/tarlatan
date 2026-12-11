@@ -73,12 +73,16 @@ patch bounds; any selection by task requirement.
    order, to the same or differs: differs exactly when that path is among
    the paths the run returned. The comparisons run before batch I, beside
    the patch reads.
-3. **A failed comparison.** Any `ChangedPathsUnread` from a comparison
-   refuses the command with a new tagged error in
-   `session-errors.ts` (named by the builder) carrying the change's
-   `opId` and the reason, before batch I: no `Intended`, no launch, the
-   same exit code and stderr shape as `ChangePatchUnreadable`. No partial
-   section.
+3. **A failed comparison (owner, 2026-12-11, task review F2).** Any
+   `ChangedPathsUnread` from a comparison stops the command with a new
+   tagged error in `session-errors.ts` (named by the builder) carrying
+   the change's `opId` and the reason, before batch I. It is classified
+   as `ChangedPathsUnread` is (`failure` in `attempt-stops.ts`, a git
+   read that failed, not a refusal): nothing is appended to the log, an
+   armed waiver stays armed, no client starts, and the CLI prints it with
+   the exit code and stderr shape of the other session errors. No partial
+   section. The comparisons run in log order and the first failure stops
+   the command.
 4. **The section (exact text).** It follows the existing changes section
    (or stands where that section would, when that one is absent) and
    precedes everything that followed that section in 0.3.6. Heading:
@@ -112,17 +116,61 @@ patch bounds; any selection by task requirement.
    the briefs' changes), and the CHANGELOG under "Unreleased". A patch
    release.
 
+8. **Who runs what (task review F1; as dogfood-31 ruling 8).** The
+   implementer writes every test and runs only `bun run docs`, `bun run
+   check` (whose own git calls, `git ls-files` among them, are allowed)
+   and `rg`. The coordinator provides, and checks before dispatch,
+   `node_modules`, Bun 1.4.5 and `python3` on `PATH`, readable git
+   metadata of the linked worktree, and writable `src/`, `test/`,
+   `docs/`, `CHANGELOG.md` and `site/`; and runs the full suite, the base
+   run and the mutation runs. No live client run. "The Waxwing replay"
+   is a synthetic session in a new temporary repository through the
+   existing harness (`test/program/session-harness.ts`, real changes as
+   in `test/program/change-real-fixtures.ts`) with scripted clients; the
+   Waxwing state directory is not an input.
+9. **The 0.3.6 baseline (task review F3; owner ruling R2 of dogfood-36:
+   no git tags or history in tests).** The implementer writes a scenario
+   module whose sessions log changes only inside the briefs' windows: a
+   first review after a logged change, and a correction after a change
+   logged since the review on a snapshot other than the reviewed tree,
+   for Claude and Codex. A generator renders those briefs, with machine
+   paths and op ids replaced by stable placeholders, to
+   `test/fixtures/briefs/v036-window-briefs.json`, and a test compares
+   the current build's briefs with that file. The implementer does not
+   write the file. The coordinator runs the generator against the
+   `v0.3.6` release worktree's `src/`, checks the output is stable over
+   two runs, and adds it with `tl change --by coordinator`.
+10. **An existing test that must change (task review F6).**
+    `preReviewChangeShownOnce` in `test/program/review-after-change.test.ts`
+    asserts the correction brief holds neither the earlier op id nor its
+    path anywhere (lines 120 and 121). Replace those two assertions with:
+    absent from the "Changes logged since the review" section, present
+    exactly once in the new section; keep every other assertion, and
+    update the test's title and TSDoc to match. No other existing
+    expected text changes.
+11. **Wiring and layers (task review F7).** The new error joins
+    `ReviewFailure` (`src/program/review-options.ts`), `CorrectFailure`
+    (`src/program/correct.ts`) and `AttemptStop` with an entry in the
+    exhaustive classification (`attempt-stops.ts`, `waiver-expiry.ts`).
+    `attempt-stops.ts` is at 250 lines and `session-errors.ts` at 247:
+    extract before adding. Format may not import Features: the per-path
+    result the section takes is a Domain type (or a Format input shape
+    Program fills), never a Features import.
+
 ### Tests (each fact with a counterexample it must not pass)
 
 | Fact | Counterexample |
 |---|---|
-| Selection, pure: changes A (before review 1), B (between reviews 1 and 2), C (after review 2): a review of the line after review 2 gets earlier A and B, window C; a correction answering review 2 gets earlier A and B; a first review gets none; another session's change with A's op id is never earlier; log order kept when the window is empty. | Only the changes before review 1; a cross-session change listed; sorted by op id; the window's changes listed twice. |
-| Comparison, pure: change paths `[AGENTS.md (modified), docs/x.md (added), old.md (deleted)]` against differing `[docs/x.md, other.md]` gives same, differs, same, in the change's order; an empty differing list gives all same; a differing path the change did not write changes nothing. | One differing path marking every path; a path outside the change listed; reordering. |
-| Format, exact text: the section for one change of each kind, the review and correction introductions, the pointer always used for a one-line UTF-8 patch, the placement after the existing section and before what followed it in 0.3.6, and no section with none. | An inline patch; the existing section's heading or remarks reused; a section with no change. |
-| Program, real repository, the Waxwing replay: a session logs a change to `AGENTS.md` before review 1; correction 1's brief, review 2's brief (Claude, since-last) and review 2's brief for Codex each list it with "has what the change wrote"; after a corrector edit that changes `AGENTS.md` again, the next brief says "differs" for that path and "has" for the change's other path. | A brief without the change; "has" after the path changed; the comparison against the reviewed tree instead of the brief's tree. |
-| A failed comparison: the change's kept `to` tree made unreadable, or the runner stubbed to exit non-zero or print undecodable output, refuses `review` and `correct` with the new error naming the op, exit code as `ChangePatchUnreadable`, nothing appended to the log, no client started. | A brief launched without the section; a section with some changes missing; the generic `ChangedPathsUnread` without the op. |
-| Unchanged where nothing is earlier: every existing brief test's expected text passes unchanged; a session whose changes are all in the window gives briefs byte for byte as 0.3.6's (the committed golden `test/fixtures/briefs/v035-all-files-briefs.json` and the existing brief goldens); `status`'s encoded state and `close --finished`'s output for the replay session are byte for byte as 0.3.6 would print. | An edited expected string; a new `OpenSession` key; `ReviewChecked.changes` gaining earlier changes. |
-| Budget: with an earlier change whose paths fill a large part of the limit, the existing section's largest patch becomes a pointer first, and a brief that cannot fit refuses `BriefTooLarge` before batch I. | The earlier section truncated or dropped to fit. |
+| Selection, pure: changes A (before review 1), B (between reviews 1 and 2), C (after review 2), with op ids whose sort order reverses log order: a review after review 2 gets earlier [A, B], window [C]; a correction answering review 2 the same; a first review none; another session's change with A's op id never; after a back-up that moves the cutoff to an earlier review, the selection follows that cutoff on every line: a change on the discarded line logged before it is earlier, one logged after it is in the window. Assert the exact records. | Only the changes before review 1; a cross-session change listed; sorted by op id; a window change listed twice; the discarded line's change dropped. |
+| Comparison, pure: change paths in the order `[docs/z.md (modified), AGENTS.md (modified), old.md (deleted)]` against differing path names `[AGENTS.md, other.md]` (given as path names only) gives same, differs, same, in the change's order; an empty differing list gives all same; a differing path the change did not write changes nothing. | One differing path marking every path; a path outside the change listed; alphabetical reordering. |
+| Comparison, real trees: a change that deleted `old.md` compares same while the tree lacks it, and differs once `old.md` is recreated; a recreated identical `docs/z.md` after an intervening edit compares same. | Deletion read as differs; content compared by mtime or presence. |
+| Format, exact text: two earlier changes (separator), one with a note and a path that need the existing quoting; the review and correction introductions; the pointer used for a one-line UTF-8 patch; placement with and without the existing section, for both roles; no section with none. | An inline patch; the existing heading or remarks reused; a section with no change; wrong placement when the existing section is absent. |
+| Program, the replay (ruling 8): the owner logs one change writing `AGENTS.md` and `docs/progress.md` before review 1. Correction 1's brief (Claude), review 2's brief (Claude, `since-last`) and a Codex `whole` review's brief each list it once, both paths "has". The corrector then edits `docs/progress.md` (not `AGENTS.md`, which the editing check protects); the next review brief says `AGENTS.md` has, `docs/progress.md` differs. A Codex correction brief lists it too. A correction after an admissible stopped review lists it. | A brief without the change; "has" after the path changed; a client or scope without the section. |
+| Program, the two trees of a correction: after review N, an accepted owner change edits `docs/progress.md` so that the reviewed tree and the correction snapshot disagree at that path; the correction brief's earlier entry reflects the snapshot. | The comparison against the reviewed tree. |
+| Pointer only: an earlier change whose patch file was made unreadable after it was shown still renders its entry and the command launches; the same unreadable patch on a window change still refuses `ChangePatchUnreadable` as today. | The earlier section reading its patches. |
+| A failed comparison (ruling 3), each injected at the earlier comparison's `(to, tree)` pair with drift and the review's other reads succeeding: the runner failing, a non-zero exit, undecodable output; and a second earlier change failing after the first succeeds. Each stops `review` and `correct` with the new tag, the op id and the reason; the CLI's stderr and exit code; no event appended; an armed waiver still armed afterwards; no client started. | A brief launched without the section; a partial section; the generic `ChangedPathsUnread` without the op; a `WaiverExpired` appended. |
+| Unchanged where nothing is earlier: every existing brief test's expected text passes unchanged except ruling 10's; the 0.3.6 baseline (ruling 9) matches; `status`'s encoded state read twice from the same recorded log of the replay is the state 0.3.6's fold gives that log (the `OpenSession` keys and `postReviewChanges` unchanged); `close --finished`'s output for the replay keeps `postReviewChanges` to the window; `ReviewChecked.changes` on a correction snapshot other than the reviewed tree holds exactly the window's op ids. | An edited expected string; a new `OpenSession` key; `ReviewChecked.changes` gaining earlier changes. |
+| Budget: window patches that fit without the earlier section, plus an earlier section (multibyte paths) that makes exactly one pointer necessary: the largest window patch becomes the pointer, the smaller stay inline, the earlier section is intact. A brief that crosses the limit even with every window patch a pointer refuses `BriefTooLarge` before batch I. | The earlier section truncated or dropped; a character count in place of bytes. |
 
 ### Steps
 
@@ -131,17 +179,20 @@ patch bounds; any selection by task requirement.
 2. Read the design and the code named above.
 3. Test-first. Run `bun run docs` and `bun run check`. Keep files under
    250 lines: `src/format/brief-changes.ts` (247), `brief-patch.ts`
-   (236), `brief.ts` (228) and `brief-budget.ts` (218) are near the
-   limit, so put the new section in its own module and extract before
-   adding.
+   (236), `brief.ts` (228), `brief-budget.ts` (218),
+   `src/program/attempt-stops.ts` (250) and `session-errors.ts` (247)
+   are at or near the limit, so put the new section in its own module
+   and extract before adding.
 4. Documentation as ruling 7.
-5. The coordinator: the full suite, the base run on `v0.3.6`, and the
-   mutations (earlier changes limited to those before the first review;
-   the cross-session guard dropped; the comparison against the reviewed
-   tree; any differing path marking all; "has" and "differs" swapped; an
-   inline patch for a small earlier change; a failed comparison skipped
-   with the section omitted; the section on a first review), each with
-   its killing test.
+5. The coordinator (ruling 8): the 0.3.6 baseline (ruling 9), the full
+   suite, the base run on `v0.3.6` (`c17b734`), and the mutations
+   (earlier changes limited to those before the first review; the
+   cross-session guard dropped; the discarded line's change dropped; the
+   comparison against the reviewed tree; any differing path marking all;
+   "has" and "differs" swapped; an inline patch for a small earlier
+   change; the earlier section reading its patches; a failed comparison
+   skipped with the section omitted; a failed comparison expiring the
+   waiver; the section on a first review), each with its killing test.
 
 ### Rules
 
@@ -158,3 +209,24 @@ Bash runs only `bun run docs`, `bun run check` and `rg`.
 - `bun run docs` and `bun run check` pass.
 - The handoff lists every file changed and every existing test changed,
   with its line and why.
+
+### Task review (2026-12-11)
+
+Task review `mxjhvyw7-ucs3k7` (Codex, worktree at `f5a733c`, whose
+`src/` and `test/` match `v0.3.6`) found six major and two minor
+findings. The owner ruled F2; the coordinator answers the rest. These
+answers are rulings of this task.
+
+- F1: ruling 8.
+- F2 (owner): ruling 3. A failed comparison is a git read failure: no
+  event, the waiver stays armed.
+- F3: ruling 9 and the "Unchanged" row: `status` is compared on the
+  same recorded log, since a brief's recorded hash changes with its
+  bytes; a 0.3.6 baseline with window changes is generated from the
+  release worktree.
+- F4: the replay and two-tree rows; the corrector edits an ordinary
+  path, since an `AGENTS.md` edit is `ProtectedPathChanged`.
+- F5: the Tests rows hold the reviewer's cases.
+- F6: ruling 10.
+- F7: ruling 11 and Steps item 3.
+- F8: the design note's status and provenance now match.

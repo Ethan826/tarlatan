@@ -1,7 +1,8 @@
 # Earlier logged changes in every later brief (Waxwing-10)
 
-Short design, 2026-12-11. Status: proposed; the owner picked the
-approach (compact section, per-path content check).
+Short design, 2026-12-11. Status: approved by the owner (compact
+section, per-path content check); the comparison revised while drafting
+the task (see Approach); task `2026-12-11-dogfood-37-task.md`.
 
 ## Intent
 
@@ -119,7 +120,7 @@ earlier changes must stay byte-identical.
 
 | Component | Source | Fidelity |
 |---|---|---|
-| Per-path tree comparison | `git diff-tree` with pathspecs (git documentation) | Faithful |
+| Per-path tree comparison | `git diff-tree -r -z --no-renames` of whole trees (git documentation), through the existing `pathChangesBetween`, intersected with the change's paths | Faithful reuse |
 | Kept change trees | the existing `KeptAtChange` refs | Faithful reuse |
 | Changes and cutoff | the existing session fold (`postReviewChangesOf`) | Faithful reuse |
 
