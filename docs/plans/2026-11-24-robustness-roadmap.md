@@ -1270,6 +1270,9 @@ is the owner's call. The same load also took
 `check-gate-next.test.ts` past their own 60 s limit
 (`repositoryHarnessMillis`) in dogfood-35's mutation runs, unmutated
 baseline included; each passed when rerun alone.
+On 2026-12-11 dogfood-36's final check failed twice on timeouts (104,
+then 156 tests) at a load average of 137 to 152, with the Mac sleeping
+mid-run; the slice landed on CI's suite.
 
 ## Left scratch directories (owner, 2026-12-09, dogfood-33)
 

@@ -182,3 +182,52 @@ rest. These answers are rulings of this task.
   `test/program/test-launch-fixtures.ts`, and any other the type
   checker names), each gaining the files form and nothing else. The
   absent-configuration assertion stays.
+
+### Session record (mxi84ewz-94ve6m, 2026-12-10 and 11)
+
+Closed `finished --without-gate` with the owner's OK, under the Codex
+economy. The steps:
+
+| Step | Client | Result |
+|---|---|---|
+| implement | Claude | Success |
+| coordinator change 1 (owner OK) | | six assertions missed `tl-test`'s `\| ` output prefix; `TestArgumentForms` missing from the test's vocabulary list |
+| review 1 (`mxiddp9d-nf5pjh`) | Codex, whole | 2 major, 3 minor; correction 1 |
+| coordinator change 2 (owner OK) | | a Codex brief assertion contradicted the denial and waiting rules, which have named `tl-test` since 0.3.5 |
+| review 2 (`mxiek3vm-ae3cz1`) | Claude, since-last | no findings |
+| gate 1 (`mxif0tol-t029cn`) | Codex, whole | 1 major, 1 minor; correction 2 |
+| review 3 (`mxig48tc-91jxmp`) | Claude, since-last | 1 major (ruling R2); `rounds grant 1` (owner); correction 3 |
+| coordinator change 3 (R2) | | golden generated, unused helper deleted |
+| review 4 (`mxiyv6b8-dy10ez`) | Claude, since-last | no findings |
+
+Review 1's findings: an integration test under the 5 s default (F1),
+briefs proven for Claude's implement launch only (F2), no assertion on
+the holder request (F3), the mapping evaluated before the disk checks
+(F4), and the README overstating the stale-launch guard (F5). Gate 1's:
+no whole-brief comparison with 0.3.5 (F1) and a partial inventory in
+the handoff (F2). Correction 2 answered gate 1's F1 by rendering 0.3.5's
+brief at test time with `git archive v0.3.5`, which passes in a full
+clone and fails in CI's tagless depth-1 checkout (shown in such a clone).
+The owner ruled (R2) that tests may not depend on git tags or history;
+the comparison now reads a committed golden,
+`test/fixtures/briefs/v035-all-files-briefs.json`, generated once with
+the command it records, holding no machine path or op id, stable over
+two further runs, and passing in a tagless depth-1 clone.
+
+Mutations (`~/Desktop/tarlatan-runs/dogfood-36/base-and-mutations.md`,
+run before correction 1): 13 run, 13 killed; the base run on `v0.3.5`
+failed every new-behavior test and passed every guard, and the
+hand-copied 0.3.5 brief golden matched v0.3.5's renderer. The Go case
+(coordinator): `go test` through `tl-test` in package form passes on a
+module whose test uses a sibling file's function; the same file in file
+form fails to build (`undefined: Double`). A directory named `...`
+under a `**` pattern is refused `no-pattern-match`, since `**` skips
+dot directories; `package-pattern` refuses it under a pattern that
+names it.
+
+The final check on `assisted`, with the slice applied (51 files, each
+identical to the supervisor worktree's, which passed the owner's check at
+07:28 with 6092 tests), failed twice on timeouts: 104 tests, then 156,
+in unrelated program and runtime tests, while the Mac slept mid-run and
+the load average stood at 137 to 152. By the owner's ruling the slice
+landed on CI's full suite instead; the tag waited for it.
