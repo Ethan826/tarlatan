@@ -18,7 +18,9 @@ import type {
   LoggedChanges,
 } from "../format/brief-changes.ts"
 import type { StateFileFailed } from "../runtime/state-file-failure.ts"
+import type { EarlierChange } from "../domain/earlier-changes.ts"
 import { loggedChangesShown } from "./change-patches.ts"
+import { earlierChangesCompared } from "./earlier-changes.ts"
 import { ownerFindings } from "./findings-file.ts"
 import { awaitedHandoff, lastEdit } from "./handoff-facts.ts"
 import type { PrepareInput } from "./launch-plan.ts"
@@ -42,15 +44,22 @@ export interface CorrectionInputs {
   }
   readonly edit: SessionAttempt
   readonly logged: CorrectionChanges
+  /**
+   * The changes logged before the review, each compared with the snapshot
+   * `tree`, never the reviewed tree (dogfood-37 ruling 2).
+   */
+  readonly earlier: ReadonlyArray<EarlierChange>
 }
 
 /**
  * The snapshot's tree, the awaited review, its reviewed tree, the changes
  * logged since the review with their patches, read before the findings
  * file so a patch missing or changed stops the correction before anything
- * is published or batch I appended (dogfood-25 owner ruling 14), the
- * owner's findings file at `findingsFile` (published) and the last edit,
- * each refused when missing.
+ * is published or batch I appended (dogfood-25 owner ruling 14), then the
+ * changes logged before the review compared with the snapshot, whose
+ * failed read stops it the same way (dogfood-37 ruling 3), the owner's
+ * findings file at `findingsFile` (published) and the last edit, each
+ * refused when missing.
  */
 export const correctionInputs = (
   context: SessionContext,
@@ -70,6 +79,7 @@ export const correctionInputs = (
       tree,
       yield* loggedChangesShown(session, input.events),
     )
+    const earlier = yield* earlierAgainst(context, input, tree)
     const findings = yield* ownerFindings(
       context,
       session,
@@ -77,18 +87,36 @@ export const correctionInputs = (
       findingsFile,
     )
     const edit = yield* Effect.fromOption(lastEdit(session, input.line))
-    return { tree, review, reviewedTree, findings, edit, logged }
+    return { tree, review, reviewedTree, findings, edit, logged, earlier }
   })
 
 /**
+ * The changes logged before the review, each compared with the snapshot
+ * `tree` through the handoff git (dogfood-37 ruling 2).
+ */
+const earlierAgainst = (
+  context: SessionContext,
+  input: PrepareInput,
+  tree: Revision,
+) =>
+  earlierChangesCompared(
+    context.capabilities.handoffGit(input.session.opened.worktree),
+    input.session,
+    input.events,
+    tree,
+  )
+
+/**
  * What the correction brief takes from `inputs` about its trees: the tree,
- * the reviewed tree and the changes logged since the review with their
- * patches (dogfood-25 owner ruling 5).
+ * the reviewed tree, the changes logged since the review with their
+ * patches (dogfood-25 owner ruling 5) and those logged before it,
+ * compared (dogfood-37).
  */
 export const briefTreesOf = (inputs: CorrectionInputs) => ({
   tree: inputs.tree,
   reviewedTree: inputs.reviewedTree,
   loggedChanges: inputs.logged,
+  earlierChanges: inputs.earlier,
 })
 
 /**

@@ -18,6 +18,8 @@ import { reviewChangesHeldOf } from "../features/changes-in-tree.ts"
 import { keptSnapshotsIn } from "../features/kept-trees.ts"
 import type { ReviewChanges } from "../format/brief-changes.ts"
 import { briefWithin, loggedChangesShown } from "./change-patches.ts"
+import type { EarlierChange } from "../domain/earlier-changes.ts"
+import { earlierChangesCompared } from "./earlier-changes.ts"
 import type { SinceLast } from "../format/brief-since.ts"
 import { entryPresent } from "../runtime/launch-entry-identity.ts"
 import {
@@ -64,6 +66,7 @@ export const prepared = (
     const logged = yield* loggedChangesShown(session, input.events)
     const brief = yield* briefOf(context, session, tree, edit.intent.opId, {
       since,
+      earlier: yield* earlierOf(context, input, tree),
       client: launch.choice.chosen.client,
       searchWithRg: launch.searchWithRg,
       deletedPaths: deletedPathsOf(input.events, edit.intent.opId),
@@ -79,6 +82,22 @@ export const prepared = (
       intentEvents: intentEventsOf(session, launch),
     })
   })
+
+/**
+ * The changes logged before the last review, each compared with `tree`,
+ * the tree under review, through the handoff git (dogfood-37 ruling 2).
+ */
+const earlierOf = (
+  context: SessionContext,
+  input: PrepareInput,
+  tree: Revision,
+) =>
+  earlierChangesCompared(
+    context.capabilities.handoffGit(input.session.opened.worktree),
+    input.session,
+    input.events,
+    tree,
+  )
 
 /** The changes shown, each with whether the edit's start or `tree` holds it. */
 const withHeld = (
@@ -115,10 +134,13 @@ const preparedOf = (
  * edit deleted (Codex editing, D3), and the changes logged since the last
  * review, or since the open for a first review, with their patches
  * (dogfood-25 owner ruling 5) and which of the review's trees holds each;
- * and the check or waiver standing on the tree (dogfood-27 ruling 5).
+ * the changes logged before the last review, compared with the tree
+ * (dogfood-37); and the check or waiver standing on the tree (dogfood-27
+ * ruling 5).
  */
 interface BriefOptions {
   readonly since: Option.Option<SinceLast>
+  readonly earlier: ReadonlyArray<EarlierChange>
   /** The reviewing client, whose denial section the brief takes. */
   readonly client: Client
   readonly searchWithRg: boolean
@@ -144,6 +166,13 @@ const scopedInput = (
         Option.some,
       )
     : Effect.succeed(Option.none<SinceLast>())
+
+/** The scoped section's input as the brief takes it; no field for none. */
+const sinceFieldOf = (since: Option.Option<SinceLast>) =>
+  Option.match(since, {
+    onNone: () => ({}),
+    onSome: (sinceLast) => ({ sinceLast }),
+  })
 
 /**
  * The review's brief from the recorded task, the session's rulings, the tree,
@@ -172,11 +201,9 @@ const briefOf = (
       lastHandoff: yield* handoffTextOf(context, session, editOpId),
       coverage: snapshotCoverage,
       testClaims: yield* couldRunTests(context, session, editOpId),
-      ...Option.match(options.since, {
-        onNone: () => ({}),
-        onSome: (sinceLast) => ({ sinceLast }),
-      }),
+      ...sinceFieldOf(options.since),
       searchWithRg: options.searchWithRg,
+      earlierChanges: options.earlier,
       deletedPaths: options.deletedPaths,
       checks: options.checks,
     }

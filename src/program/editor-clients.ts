@@ -48,7 +48,7 @@ import type { ExitInput } from "./launch-plan.ts"
 import { lastMessage } from "./review-clients.ts"
 import { rolloutEvents } from "./review-rollout.ts"
 import type { SessionContext } from "./session-context.ts"
-import type { StartTreeUnlisted } from "./session-errors.ts"
+import type { StartTreeUnlisted } from "./start-tree-errors.ts"
 import {
   editingEnvironment,
   type EditingLaunch,

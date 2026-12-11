@@ -8,7 +8,7 @@ import { Array as Arr, Effect, Match } from "effect"
 import type { TreeEntry } from "../domain/attributes.ts"
 import type { Revision } from "../domain/ids.ts"
 import { decodeTreeRun } from "../format/tree-listing.ts"
-import { StartTreeUnlisted } from "./session-errors.ts"
+import { StartTreeUnlisted } from "./start-tree-errors.ts"
 import type { HandoffGit } from "./session-git.ts"
 
 /**

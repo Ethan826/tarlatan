@@ -13,6 +13,7 @@ import type {
   ChangedPathsUnread,
   ChangePatchChanged,
   ChangePatchUnreadable,
+  EarlierChangeUncompared,
   FileNotUtf8,
   RecordedFileChanged,
   TaskFileChanged,
@@ -41,9 +42,10 @@ export interface ReviewOptions {
  * Why a review stopped in its own steps, before or around the launch; a
  * logged change's patch that changed or cannot be read among them
  * (dogfood-25 owner ruling 14), a brief too large for one argument
- * with every patch a pointer (finding F1 of review mxdl9zjt-ac9eg2), and
- * an output file of the check on the tree that changed or is missing
- * (dogfood-27 ruling 6).
+ * with every patch a pointer (finding F1 of review mxdl9zjt-ac9eg2), an
+ * output file of the check on the tree that changed or is missing
+ * (dogfood-27 ruling 6), and an earlier change whose paths could not be
+ * compared with the tree (dogfood-37 ruling 3).
  */
 export type ReviewFailure =
   | HandoffGitFailure
@@ -56,5 +58,6 @@ export type ReviewFailure =
   | ChangedPathsUnread
   | ChangePatchChanged
   | ChangePatchUnreadable
+  | EarlierChangeUncompared
   | ReviewerFailure
   | Cause.NoSuchElementError

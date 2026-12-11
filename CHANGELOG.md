@@ -6,6 +6,34 @@ counts as a breaking change, are in
 Each entry lists changes to on-disk formats, the CLI, the configuration
 and behavior.
 
+## Unreleased
+
+Dogfood-37: earlier logged changes in every later brief. A change logged
+with `tl change` reached only the briefs whose window held it, so in
+Waxwing-10 a corrector called an edit the coordinator had logged before
+the review "still open". For a patch: the project log, its events, the
+target binding and the state files are unchanged, and so are `status`
+and `close --finished`.
+
+- Briefs: every review brief and every correction brief, Claude's and
+  Codex's, `whole` and `since-last`, lists in a new section, "Changes
+  logged earlier in this session", each change of the session logged
+  before its window, in log order. Each entry gives the change's header
+  line, then one line per path the change wrote saying whether the
+  brief's tree (the tree under review, or the snapshot a correction
+  corrects) has at that path what the change wrote, then the pointer to
+  its patch, never the patch itself. The section follows the existing
+  changes section and counts toward the brief's byte limit; only the
+  window's patches become pointers. With no earlier change the briefs
+  are 0.3.6's byte for byte.
+- Commands: for each earlier change `review` and `correct` run `git
+  diff-tree -r -z --no-renames <change tree> <tree>` before batch I. A
+  run that fails, exits non-zero or prints what does not decode stops
+  the command with the new `EarlierChangeUncompared`. The error holds the
+  change's operation and the reason, and the CLI prints it on stderr with
+  exit 1. It is a failed git read: nothing is appended, an armed waiver
+  stays armed, and no client starts.
+
 ## 0.3.6 (2026-12-11)
 
 Dogfood-36: a test file passed as its package (GitHub #8). On a Go target

@@ -229,8 +229,8 @@ const changeText =
       paragraphBreak,
     )
 
-/** The change's operation, who logged it and its note. */
-const headerLine = (change: ChangeRecorded): string =>
+/** The change's operation, who logged it and its note (brief-earlier.ts). */
+export const headerLine = (change: ChangeRecorded): string =>
   `Change ${change.opId}, logged by ${change.by}: ${quoted(change.note)}`
 
 /** The change's paths, one per line with its status. */

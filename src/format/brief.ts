@@ -45,6 +45,11 @@ import {
   reviewChangesSection,
   type ReviewChanges,
 } from "./brief-changes.ts"
+import type { EarlierChange } from "../domain/earlier-changes.ts"
+import {
+  correctionEarlierSection,
+  reviewEarlierSection,
+} from "./brief-earlier.ts"
 import { rulingsSettle, rulingsSection } from "./brief-rulings.ts"
 import { type ChecksOnTree, checksSection } from "./brief-checks.ts"
 
@@ -112,6 +117,7 @@ export interface ReviewBriefInput {
   readonly sinceLast?: SinceLast
   readonly searchWithRg?: boolean
   readonly loggedChanges?: ReviewChanges
+  readonly earlierChanges?: ReadonlyArray<EarlierChange>
   readonly deletedPaths?: ReadonlyArray<string>
   readonly checks?: Option.Option<ChecksOnTree>
   readonly client?: Client
@@ -146,6 +152,8 @@ export interface ReviewBriefInput {
  * changes, "Checks on this tree" (brief-checks.ts; dogfood-27 ruling 5);
  * none, no section. "If something is denied" is `reviewDenials(client)`:
  * Codex's names `$TMPDIR` (dogfood-33 ruling 5), Claude's is as before.
+ * The `earlierChanges`, logged before the last review, follow the logged
+ * changes (brief-earlier.ts; dogfood-37 ruling 4); none, no section.
  */
 export const reviewBrief = (input: ReviewBriefInput): string =>
   brief([
@@ -160,6 +168,7 @@ export const reviewBrief = (input: ReviewBriefInput): string =>
     ),
     ...sinceLastSections(input.sinceLast),
     ...reviewChangesSection(changesOf(input.loggedChanges)),
+    ...reviewEarlierSection(input.earlierChanges),
     ...checksSection(Option.flatten(Option.fromNullishOr(input.checks))),
     section(
       "Handoff from the previous step",
@@ -180,6 +189,7 @@ export interface CorrectBriefInput {
   readonly tree: Revision
   readonly reviewedTree?: Revision
   readonly loggedChanges?: CorrectionChanges
+  readonly earlierChanges?: ReadonlyArray<EarlierChange>
   readonly checkCommands: ReadonlyArray<string>
   readonly tests?: TestBrief
   readonly client?: Client
@@ -201,7 +211,8 @@ export interface CorrectBriefInput {
  * the correction follows a review its reviewer stopped (dogfood-34 ruling
  * 8): "Findings to address" opens with one paragraph saying so, with the
  * reason as `status` shows it (brief-stopped.ts); without it the brief is
- * as before, byte for byte.
+ * as before, byte for byte. The `earlierChanges`, logged before the
+ * review, follow the logged changes (dogfood-37 ruling 4).
  */
 export const correctBrief = (input: CorrectBriefInput): string => {
   const texts = editorTexts(input.client)
@@ -213,6 +224,7 @@ export const correctBrief = (input: CorrectBriefInput): string => {
     rulingsSection(input.rulings),
     findingsSection(input.findingsFile, input.stoppedReason),
     ...correctionChangesSection(input.tree, input.loggedChanges),
+    ...correctionEarlierSection(input.earlierChanges),
     section("Handoff from the previous step", fileText(input.priorHandoff)),
     section(
       "What to do",

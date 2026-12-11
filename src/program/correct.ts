@@ -69,6 +69,7 @@ import {
   type ChangedPathsUnread,
   type ChangePatchChanged,
   type ChangePatchUnreadable,
+  type EarlierChangeUncompared,
   type FileNotUtf8,
   type FindingsFileUnreadable,
   type RecordedFileChanged,
@@ -109,6 +110,7 @@ export type CorrectFailure =
   | FindingsFileUnreadable
   | ChangePatchChanged
   | ChangePatchUnreadable
+  | EarlierChangeUncompared
   | StateFileFailed
   | ProfilePathUnsafe
   | CheckCommandRefused

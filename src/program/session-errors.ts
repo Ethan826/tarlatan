@@ -204,16 +204,18 @@ export class BriefTooLarge extends briefTooLargeClass("BriefTooLarge", {
   limit: Schema.Int,
 }) {}
 
-const startTreeUnlistedClass = Schema.TaggedError<StartTreeUnlisted>()
+const earlierChangeUncomparedClass =
+  Schema.TaggedError<EarlierChangeUncompared>()
+
 /**
- * `git ls-tree -r -t` of a Codex editing launch's start tree failed, exited
- * non-zero or printed what does not decode; `reason` says which (Codex
- * editing design, "The named profile"). Nothing was admitted or recorded:
- * the profile could not name the start tree's nested protected paths.
+ * The paths that differ between earlier change `opId`'s tree and the
+ * brief's tree could not be read, for `ChangedPathsUnread`'s `reason`
+ * (dogfood-37 ruling 3). A failure, as that one is: `review` or `correct`
+ * stops before batch I, appends nothing and expires no waiver.
  */
-export class StartTreeUnlisted extends startTreeUnlistedClass(
-  "StartTreeUnlisted",
-  { reason: Schema.String },
+export class EarlierChangeUncompared extends earlierChangeUncomparedClass(
+  "EarlierChangeUncompared",
+  { opId: OpId, reason: Schema.String },
 ) {}
 
 const changedPathsUnreadClass = Schema.TaggedError<ChangedPathsUnread>()

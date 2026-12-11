@@ -49,22 +49,20 @@ import type {
 import type { TestCommandRefused } from "../format/claude-test-settings.ts"
 import type { RawOutputFailed } from "../runtime/client-launch.ts"
 import type { StateFileFailed } from "../runtime/state-file-failure.ts"
+import type { ChangeStop } from "./attempt-stops-changes.ts"
 import type { CheckOutputStop } from "./attempt-stops-check.ts"
 import type {
-  BriefTooLarge,
   ChangedPathsUnread,
-  ChangePatchChanged,
-  ChangePatchUnreadable,
   CommandRefused,
   FileNotUtf8,
   FindingsFileUnreadable,
   LostRace,
   QuotaHeld,
   RecordedFileChanged,
-  StartTreeUnlisted,
   TaskFileChanged,
   WaiverRefused,
 } from "./session-errors.ts"
+import type { StartTreeUnlisted } from "./start-tree-errors.ts"
 
 /**
  * The failures of the command's rules and consents: the rules, quota, a
@@ -83,14 +81,11 @@ export type RuleStop =
 /**
  * The failures of the files a launch reads: a recorded file that changed, a
  * file that is not UTF-8, a findings file that is missing or undecodable,
- * a change's patch that changed or cannot be read (dogfood-25 owner ruling
- * 14), a brief too large for one argument, and state or paths unread.
+ * and state or paths unread; the changes a brief shows are
+ * attempt-stops-changes.ts's.
  */
 export type FileStop =
-  | BriefTooLarge
   | ChangedPathsUnread
-  | ChangePatchChanged
-  | ChangePatchUnreadable
   | FileNotUtf8
   | FindingsFileUnreadable
   | PathUnreadable
@@ -152,7 +147,13 @@ export type TestLaunchStop =
  * stop with under the lock.
  */
 export type AttemptStop =
-  RuleStop | FileStop | GitStop | StoreStop | TestLaunchStop | CheckOutputStop
+  | RuleStop
+  | FileStop
+  | ChangeStop
+  | GitStop
+  | StoreStop
+  | TestLaunchStop
+  | CheckOutputStop
 
 /** A deliberate refusal: every armed waiver expires (above the tables). */
 const refusal = constant(true)
@@ -187,14 +188,10 @@ const failure = constant(false)
 
 /**
  * The missing or changed files are refusals; an unread one is a failure,
- * but a change's patch, missing or unread, is a refusal, as the findings
- * file is (dogfood-25 owner ruling 14), as is a brief too large (F1).
+ * but a findings file that cannot be read is a refusal.
  */
 export const fileDecisions = {
-  BriefTooLarge: refusal,
   ChangedPathsUnread: failure,
-  ChangePatchChanged: refusal,
-  ChangePatchUnreadable: refusal,
   FileNotUtf8: refusal,
   FindingsFileUnreadable: refusal,
   PathUnreadable: failure,

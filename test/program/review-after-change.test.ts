@@ -93,8 +93,10 @@ const reReviewAfterChange = (harness: Harness) =>
 /**
  * Through Program: a change logged before the first review is in that
  * review's brief, which shows the changes since the open, and left out of
- * the correction's brief, which shows only the change logged after the
- * review (dogfood-25 owner ruling 5; finding F7 of review mxdgizrc-u04zr5).
+ * the correction's "Changes logged since the review", which shows only the
+ * change logged after the review (dogfood-25 owner ruling 5; finding F7 of
+ * review mxdgizrc-u04zr5); the correction lists it once, in "Changes
+ * logged earlier in this session" (dogfood-37 ruling 10).
  */
 const preReviewChangeShownOnce = (harness: Harness) =>
   Effect.gen(function* () {
@@ -117,9 +119,30 @@ const preReviewChangeShownOnce = (harness: Harness) =>
     expect(correction).toContain("## Changes logged since the review")
     expect(correction).toContain(`Change ${after.opId}, logged by owner`)
     expect(correction).toContain('- Added "after.txt"')
-    expect(correction).not.toContain(`Change ${before.opId}`)
-    expect(correction).not.toContain('- Added "before.txt"')
+    const [, sinceReview = ""] = correction.split(sinceHeading)
+    const [windowSection = "", earlierRest = ""] =
+      sinceReview.split(earlierHeading)
+    expect(earlierRest).toContain(nextHeading)
+    const [earlierSection = ""] = earlierRest.split(nextHeading)
+    expect(windowSection).not.toContain(`Change ${before.opId}`)
+    expect(windowSection).not.toContain('"before.txt"')
+    expect(occurrences(earlierSection, `Change ${before.opId}`)).toBe(1)
+    expect(occurrences(earlierSection, '"before.txt"')).toBe(1)
+    expect(occurrences(correction, `Change ${before.opId}`)).toBe(1)
+    expect(occurrences(correction, '"before.txt"')).toBe(1)
   })
+
+/** The correction brief's heading of the changes since the review. */
+const sinceHeading = "## Changes logged since the review"
+
+/** The heading of the changes logged before the window (dogfood-37). */
+const earlierHeading = "## Changes logged earlier in this session"
+
+/** Where the section after the earlier changes' section begins. */
+const nextHeading = "\n## "
+
+/** How many times `part` occurs in `text`. */
+const occurrences = (text: string, part: string) => text.split(part).length - 1
 
 const gateAfterChange = (harness: Harness) =>
   Effect.gen(function* () {
@@ -144,7 +167,7 @@ describe("a review after a logged change (dogfood-25)", () => {
     repositoryHarnessMillis,
   )
   it.effect(
-    "a change before the first review is in its brief, not the correction's",
+    "a change before the first review: in its brief, earlier in the correction",
     () => withHarness({ repository: true, clients }, preReviewChangeShownOnce),
     repositoryHarnessMillis,
   )

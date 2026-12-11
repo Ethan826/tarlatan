@@ -26,6 +26,7 @@ import {
   storeDecisions,
   testLaunchDecisions,
 } from "./attempt-stops.ts"
+import { changeDecisions } from "./attempt-stops-changes.ts"
 import { checkOutputDecisions } from "./attempt-stops-check.ts"
 import { readLog } from "./command-start.ts"
 import type { SessionContext } from "./session-context.ts"
@@ -76,13 +77,16 @@ import type { SessionContext } from "./session-context.ts"
  * (`CheckOutputChanged`, `CheckOutputUnreadable`) is a refusal; any other
  * failure to read it is `StateFileFailed` (dogfood-27 ruling 6). A
  * `CheckRequired`, refused from the log alone, keeps the waivers, as
- * `Drift` does (dogfood-27 ruling 2).
+ * `Drift` does (dogfood-27 ruling 2). An earlier change whose paths could
+ * not be compared with the brief's tree (`EarlierChangeUncompared`) is a
+ * git read that failed (dogfood-37 ruling 3).
  */
 export const isRefusal: (stop: AttemptStop) => boolean =
   Match.type<AttemptStop>().pipe(
     Match.tagsExhaustive({
       ...ruleDecisions,
       ...fileDecisions,
+      ...changeDecisions,
       ...gitDecisions,
       ...storeDecisions,
       ...testLaunchDecisions,
