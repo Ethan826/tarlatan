@@ -6,7 +6,7 @@ counts as a breaking change, are in
 Each entry lists changes to on-disk formats, the CLI, the configuration
 and behavior.
 
-## Unreleased
+## 0.3.6 (2026-12-11)
 
 Dogfood-36: a test file passed as its package (GitHub #8). On a Go target
 the implementer and the corrector could not run a focused test through
