@@ -13,6 +13,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Clients } from "../../src/domain/clients.ts"
 import { Revision } from "../../src/domain/ids.ts"
+import { TestArgumentForms } from "../../src/domain/test-runs.ts"
 import { correctBrief, implementBrief } from "../../src/format/brief.ts"
 import type { TestBrief } from "../../src/format/test-brief.ts"
 
@@ -26,6 +27,7 @@ const goCommand = {
   env: {},
   timeLimitSeconds: 300,
   maxFiles: 10,
+  passAs: TestArgumentForms.Files,
   example: "app/services/identity/ssn/ssn_test.go",
 }
 
@@ -37,6 +39,7 @@ const unitCommand = {
   env: {},
   timeLimitSeconds: 120,
   maxFiles: 50,
+  passAs: TestArgumentForms.Files,
 }
 
 const tests: TestBrief = { launcher, commands: [goCommand, unitCommand] }

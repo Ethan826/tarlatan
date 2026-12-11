@@ -7,9 +7,15 @@
 // claim in the handoff is unverified. Without test commands nothing here
 // reaches a brief, so the briefs stay v0.2.1's byte for byte. Since
 // dogfood-32 a command's configured example follows its call, and the run
-// rules say that `tl-test`'s REFUSED is about the arguments.
-import { Array as Arr, Option } from "effect"
-import type { TestCommandSpec } from "../domain/test-runs.ts"
+// rules say that `tl-test`'s REFUSED is about the arguments. Since
+// dogfood-36 a package-form command's line ends with a note that
+// `tl-test` runs each named file's package.
+import { Array as Arr, Option, type Record } from "effect"
+import {
+  TestArgumentForms,
+  type TestArgumentForm,
+  type TestCommandSpec,
+} from "../domain/test-runs.ts"
 
 /**
  * A test command as a brief shows it: the launch file's spec and the
@@ -103,6 +109,18 @@ const runRulesWith = (waitRule: string) =>
     "\n",
   )
 
+/**
+ * What a command's line ends with for each form (dogfood-36 ruling 6):
+ * nothing for the files form, so its line is unchanged; for the package
+ * form, the sentence that `tl-test` runs the package of each named file.
+ */
+const formNotes: Record.ReadonlyRecord<TestArgumentForm, string> = {
+  [TestArgumentForms.Files]: "",
+  [TestArgumentForms.Package]:
+    ". tl-test runs the package of each named file: the runner gets the " +
+    "file's directory as ./<dir>, once per directory.",
+}
+
 /** The handoff's instruction for the runs. */
 const handoffInstruction =
   "In your handoff, list each run (the command's name, the files and " +
@@ -152,8 +170,10 @@ const commandLines = (brief: TestBrief): string =>
 /**
  * One command: its name, its patterns, its time limit in seconds, the
  * most files per run and the exact call, then the call with its example
- * when one is configured (dogfood-32 ruling 2); without one the line is
- * v0.3.2's byte for byte.
+ * when one is configured (dogfood-32 ruling 2), then, for the package
+ * form only, the note that `tl-test` runs each named file's package
+ * (dogfood-36 ruling 6). A files-form command's line is 0.3.5's byte for
+ * byte.
  */
 const commandLine = (launcher: string, command: BriefedTestCommand): string =>
   `- \`${command.name}\`: files matching ${patternList(command.files)}; ` +
@@ -161,7 +181,8 @@ const commandLine = (launcher: string, command: BriefedTestCommand): string =>
   `at most ${String(command.maxFiles)} files per run ` +
   `(maxFiles ${String(command.maxFiles)}). ` +
   `Call: \`${launcher} ${command.name} <file>...\`` +
-  exampleNote(launcher, command)
+  exampleNote(launcher, command) +
+  formNotes[command.passAs]
 
 /**
  * The note after a command's call: `; e.g.` and the call with its example,

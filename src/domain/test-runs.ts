@@ -26,7 +26,10 @@ export type TestOutcome = typeof TestOutcome.Type
 
 /**
  * Why `tl-test` refused its arguments (design step 1, D1, C1, C8). The
- * REFUSED line prints the value and the argument it concerns.
+ * REFUSED line prints the value and the argument it concerns. Since
+ * dogfood-36 (ruling 5a), `package-pattern` refuses, in package form, a
+ * file whose directory holds `...`, which `go help packages` reads as a
+ * wildcard.
  */
 export const TestRefusalReasons = {
   UnknownCommand: "unknown-command",
@@ -40,6 +43,7 @@ export const TestRefusalReasons = {
   OutsideWorktree: "outside-worktree",
   ExtraFlag: "extra-flag",
   NoArguments: "no-arguments",
+  PackagePattern: "package-pattern",
 } as const
 /** One of {@link TestRefusalReasons}. */
 export const TestRefusalReason = Schema.Literals(
@@ -47,6 +51,25 @@ export const TestRefusalReason = Schema.Literals(
 )
 /** One of {@link TestRefusalReasons}. */
 export type TestRefusalReason = typeof TestRefusalReason.Type
+
+/**
+ * How `tl-test` passes a run's checked files to the runner (dogfood-36
+ * ruling 1; design 2026-12-10-go-package-tests-design.md): `Files` passes
+ * them as named, `Package` passes the directory of each, written `./<dir>`
+ * or `.`, once per directory. The configuration writes them `"files"` and
+ * `"package"`; those outside tokens stay in the decoder
+ * (src/format/test-command-pass-as.ts).
+ */
+export const TestArgumentForms = {
+  Files: "pass-as-files",
+  Package: "pass-as-package",
+} as const
+/** One of {@link TestArgumentForms}. */
+export const TestArgumentForm = Schema.Literals(
+  Record.values(TestArgumentForms),
+)
+/** One of {@link TestArgumentForms}. */
+export type TestArgumentForm = typeof TestArgumentForm.Type
 
 /**
  * The longest time limit a test command may have, in seconds (design, "The time
@@ -64,9 +87,11 @@ const nonEmptyText = Schema.String.check(Schema.isNonEmpty())
  * One configured test command, as the launch file holds it (design,
  * "Configuration"): what the agent types, the argv it runs, the patterns of
  * files it may pass, fixed environment additions, its time limit in whole
- * seconds (1 to 540) and the most files per run. No word of the argv is empty:
- * Node's `spawn` throws on an empty program before any listener could report
- * it.
+ * seconds (1 to 540), the most files per run and how the files reach the
+ * runner. No word of the argv is empty: Node's `spawn` throws on an empty
+ * program before any listener could report it. `passAs` is required
+ * (dogfood-36 ruling 2): the writer always writes it, so a launch file
+ * without it is refused, never read as the files form.
  */
 export const TestCommandSpec = Schema.Struct({
   name: nonEmptyText,
@@ -77,6 +102,7 @@ export const TestCommandSpec = Schema.Struct({
     Schema.isBetween({ minimum: 1, maximum: maxTimeLimitSeconds }),
   ),
   maxFiles: Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)),
+  passAs: TestArgumentForm,
 })
 /** One configured test command; see {@link TestCommandSpec}. */
 export type TestCommandSpec = typeof TestCommandSpec.Type

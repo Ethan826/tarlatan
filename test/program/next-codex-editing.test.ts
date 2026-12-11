@@ -16,6 +16,7 @@ import { Array as Arr, Effect, Option, Schema } from "effect"
 import { rmSync } from "node:fs"
 import { Clients } from "../../src/domain/clients.ts"
 import { JudgedCommand, NextRefused } from "../../src/domain/next.ts"
+import { TestArgumentForms } from "../../src/domain/test-runs.ts"
 import {
   Correct,
   Implement,
@@ -73,6 +74,7 @@ const writing = (harness: Harness): StatusContext => ({
         env: {},
         timeLimitSeconds: 300,
         maxFiles: 4,
+        passAs: TestArgumentForms.Files,
         writablePaths: ["/home/owner/.cache/x"],
       },
     ],

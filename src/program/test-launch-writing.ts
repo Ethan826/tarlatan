@@ -95,7 +95,9 @@ const publishedLaunch = (
 
 /**
  * A configured command as the launch file holds it: Domain's spec, without
- * `writablePaths`.
+ * `writablePaths` or `example`, and always with `passAs`, the files form
+ * too, so `tl-test` reads the form from the launch, never the
+ * configuration (dogfood-36 ruling 2).
  */
 const specOf = (command: ConfiguredTestCommand): TestCommandSpec => ({
   name: command.name,
@@ -104,4 +106,5 @@ const specOf = (command: ConfiguredTestCommand): TestCommandSpec => ({
   env: command.env,
   timeLimitSeconds: command.timeLimitSeconds,
   maxFiles: command.maxFiles,
+  passAs: command.passAs,
 })

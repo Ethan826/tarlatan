@@ -76,7 +76,10 @@ const commandKeysAt = (path: string) =>
     (launch) => launch.testCommands.map((command) => Object.keys(command)),
   )
 
-/** The keys of a launch file's command in v0.3.2. */
+/**
+ * The keys of a launch file's command in v0.3.2, and since dogfood-36
+ * `passAs`, which the writer always writes (ruling 2).
+ */
 const v032Keys = [
   "name",
   "command",
@@ -84,6 +87,7 @@ const v032Keys = [
   "env",
   "timeLimitSeconds",
   "maxFiles",
+  "passAs",
 ]
 
 /** The settings' reads; this test reads neither through them. */

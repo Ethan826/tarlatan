@@ -11,7 +11,11 @@ import {
   AttributeRefusalReasons,
 } from "../../src/domain/attributes.ts"
 import { CloseKinds, Attestations } from "../../src/domain/session.ts"
-import { TestOutcomes, TestRefusalReasons } from "../../src/domain/test-runs.ts"
+import {
+  TestArgumentForms,
+  TestOutcomes,
+  TestRefusalReasons,
+} from "../../src/domain/test-runs.ts"
 import { ReviewScopes } from "../../src/domain/review-scope.ts"
 import { PolicySources } from "../../src/domain/policy-sources.ts"
 import { type RawModule, rawTexts } from "../raw-modules.ts"
@@ -47,6 +51,7 @@ export const closedNames = [
   Attestations,
   TestOutcomes,
   TestRefusalReasons,
+  TestArgumentForms,
   ReviewScopes,
   PolicySources,
 ].flatMap((vocabulary): ReadonlyArray<string> => Object.values(vocabulary))

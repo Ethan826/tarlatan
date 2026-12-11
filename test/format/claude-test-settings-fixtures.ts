@@ -6,6 +6,7 @@ import { Option } from "effect"
 import type { IdentityLookup } from "../../src/domain/path-containment.ts"
 import type { ConfiguredTestCommand } from "../../src/domain/test-commands.ts"
 import type { RecordedGitIdentity } from "../../src/domain/session.ts"
+import { TestArgumentForms } from "../../src/domain/test-runs.ts"
 import {
   type TestProfileInput,
   type TestProfilePlan,
@@ -73,6 +74,7 @@ export const unit: ConfiguredTestCommand = {
   env: {},
   timeLimitSeconds: 120,
   maxFiles: 50,
+  passAs: TestArgumentForms.Files,
   writablePaths: [bunCache],
 }
 

@@ -9,6 +9,7 @@ import { codexWhatToDoWithTests } from "../../src/format/brief-instructions.ts"
 import { codexDenialsRule, denialsRule } from "../../src/format/denials.ts"
 import { codexTestCommandsParagraphs } from "../../src/format/test-brief.ts"
 import { protectedNames } from "../../src/domain/protected-names.ts"
+import { TestArgumentForms } from "../../src/domain/test-runs.ts"
 
 const testBrief = {
   launcher: "/state/tl-test.sh",
@@ -20,6 +21,7 @@ const testBrief = {
       env: {},
       timeLimitSeconds: 300,
       maxFiles: 4,
+      passAs: TestArgumentForms.Files,
     },
   ],
 }

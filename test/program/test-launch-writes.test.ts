@@ -20,6 +20,7 @@ import {
   readFileSync,
   realpathSync,
 } from "node:fs"
+import { TestArgumentForms } from "../../src/domain/test-runs.ts"
 import { claudeTestSettings } from "../../src/format/claude-test-settings.ts"
 import { implement } from "../../src/program/implement.ts"
 import type { SessionContext } from "../../src/program/session-context.ts"
@@ -131,6 +132,7 @@ const launchesWithTests = (harness: Harness) =>
         env: {},
         timeLimitSeconds: 60,
         maxFiles: 1,
+        passAs: TestArgumentForms.Files,
       },
     ])
     expect(yield* launchAt(`${state}/tl-test.json`)).toEqual(kept)

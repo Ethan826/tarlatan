@@ -4,6 +4,7 @@
 // entry of each shape decodes with its defaults filled in.
 import { describe, expect, it } from "@effect/vitest"
 import { Formatter, Result } from "effect"
+import { TestArgumentForms } from "../../src/domain/test-runs.ts"
 import { entry, decodedCommands, reasonFor } from "./test-commands-fixtures.ts"
 
 /** Requires that a list holding a good entry, then `bad`, is refused naming
@@ -31,6 +32,7 @@ describe("testCommands in the configuration (dogfood-11 ruling 1)", () => {
           env: {},
           timeLimitSeconds: 120,
           maxFiles: 50,
+          passAs: TestArgumentForms.Files,
           writablePaths: [],
         },
       ]),
@@ -60,9 +62,10 @@ describe("testCommands in the configuration (dogfood-11 ruling 1)", () => {
             ...entry({ timeLimitSeconds: 1 }),
             env: {},
             maxFiles: 50,
+            passAs: TestArgumentForms.Files,
             writablePaths: [],
           },
-          { ...full },
+          { ...full, passAs: TestArgumentForms.Files },
         ]),
       )
     },
@@ -152,6 +155,7 @@ describe("testCommands in the configuration (dogfood-11 ruling 1)", () => {
             ...entry({ files: ["./test/*.ts"] }),
             env: {},
             maxFiles: 50,
+            passAs: TestArgumentForms.Files,
             writablePaths: [],
           },
         ]),

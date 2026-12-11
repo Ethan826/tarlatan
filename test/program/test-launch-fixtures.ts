@@ -19,6 +19,7 @@ import {
 import { userInfo } from "node:os"
 import { clientAreaOf } from "../../src/features/test-launch-paths.ts"
 import type { ConfiguredTestCommand } from "../../src/domain/test-commands.ts"
+import { TestArgumentForms } from "../../src/domain/test-runs.ts"
 import type { ReadProgramVersion } from "../../src/runtime/client-version.ts"
 import { stateFiles } from "../../src/runtime/state-files.ts"
 import { publishClaudeProfileWith } from "../../src/program/claude-profile.ts"
@@ -41,6 +42,7 @@ export const shCommand = (
   env: {},
   timeLimitSeconds: 60,
   maxFiles: 1,
+  passAs: TestArgumentForms.Files,
   writablePaths: [],
   ...overrides,
 })

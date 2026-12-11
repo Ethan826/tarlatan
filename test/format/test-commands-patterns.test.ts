@@ -7,6 +7,7 @@ import { describe, expect, it } from "@effect/vitest"
 import { Formatter, Option, Result } from "effect"
 import picomatch from "picomatch"
 import { testPatternOptions } from "../../src/domain/test-commands.ts"
+import { TestArgumentForms } from "../../src/domain/test-runs.ts"
 import { testCommandsRefusal } from "../../src/format/test-commands.ts"
 import { entry, decodedCommands, reasonFor } from "./test-commands-fixtures.ts"
 
@@ -28,7 +29,13 @@ describe("testCommands in the configuration (dogfood-11 ruling 1)", () => {
       expect(reason).toContain(
         `the test command at index 1 ("unit-b") runs ${name}`,
       )
-      const draft = { ...entry(), env: {}, maxFiles: 50, writablePaths: [] }
+      const draft = {
+        ...entry(),
+        env: {},
+        maxFiles: 50,
+        passAs: TestArgumentForms.Files,
+        writablePaths: [],
+      }
       expect(testCommandsRefusal([{ ...draft, command: [program] }])).toEqual(
         Option.some(`the test command at index 0 ("unit") runs ${name}`),
       )
@@ -47,6 +54,7 @@ describe("testCommands in the configuration (dogfood-11 ruling 1)", () => {
             ...entry({ files: ["test/[a+].ts"] }),
             env: {},
             maxFiles: 50,
+            passAs: TestArgumentForms.Files,
             writablePaths: [],
           },
         ]),
@@ -131,7 +139,13 @@ describe("testCommands in the configuration (dogfood-11 ruling 1)", () => {
   })
 
   it("is the same rule the profile's second guard applies", () => {
-    const draft = { ...entry(), env: {}, maxFiles: 50, writablePaths: [] }
+    const draft = {
+      ...entry(),
+      env: {},
+      maxFiles: 50,
+      passAs: TestArgumentForms.Files,
+      writablePaths: [],
+    }
     expect(testCommandsRefusal([draft])).toEqual(Option.none())
     expect(testCommandsRefusal([{ ...draft, command: ["git"] }])).toEqual(
       Option.some('the test command at index 0 ("unit") runs git'),
@@ -146,7 +160,13 @@ describe("testCommands in the configuration (dogfood-11 ruling 1)", () => {
         'the test command at index 0 ("unit") has the file pattern ' +
           '"t/[z-a].ts", which cannot be compiled',
       )
-      const draft = { ...entry(), env: {}, maxFiles: 50, writablePaths: [] }
+      const draft = {
+        ...entry(),
+        env: {},
+        maxFiles: 50,
+        passAs: TestArgumentForms.Files,
+        writablePaths: [],
+      }
       expect(
         testCommandsRefusal([{ ...draft, files: ["t/[z-a].ts"] }]),
       ).toEqual(
@@ -161,6 +181,7 @@ describe("testCommands in the configuration (dogfood-11 ruling 1)", () => {
             ...entry({ files: ["t/[a-z].ts"] }),
             env: {},
             maxFiles: 50,
+            passAs: TestArgumentForms.Files,
             writablePaths: [],
           },
         ]),

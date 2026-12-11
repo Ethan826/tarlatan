@@ -11,6 +11,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Option, Record } from "effect"
 import {
+  TestArgumentForms,
   type TestCommandSpec,
   TestRefusalReasons,
   TestRefused,
@@ -28,6 +29,7 @@ const command = (
   env: {},
   timeLimitSeconds: 60,
   maxFiles: 5,
+  passAs: TestArgumentForms.Files,
 })
 
 const specs = [

@@ -6,19 +6,19 @@
 // decoded, and the worktree's and the temporary directory's real paths
 // are refused there too; the files are
 // checked as text and then in the worktree's real path, computed once;
-// the run gets its own directory and output file; the group runs; and
-// the tail, a refusal's hint (dogfood-32 ruling 3) and then the result
-// line are written to stdout within one deadline, with the interruption
-// watch still installed, the verdict read only after the tail was taken.
-// Nothing is read from the current directory.
-import { Array as Arr, Effect, Match, MutableRef, Option, Result } from "effect"
+// then the runner's arguments are made from the checked files (dogfood-36
+// rulings 4 and 5a: the files, or each file's package) and appended to the
+// command; the run gets its own directory and output file; the group
+// runs; and the tail, a refusal's hint (dogfood-32 ruling 3) and then the
+// result line are written to stdout within one deadline, with the
+// interruption watch still installed, the verdict read only after the
+// tail was taken. Nothing is read from the current directory.
+import { Array as Arr, Effect, Match, Option, Result } from "effect"
 import type { Scope } from "effect"
-import { dirname } from "node:path"
 import {
-  TestDidNotStart,
+  type TestDidNotStart,
   type TestRefused,
   type TestRun,
-  testLimits,
 } from "../domain/test-runs.ts"
 import { refusalHint } from "../features/test-refusal-hint.ts"
 import {
@@ -26,42 +26,20 @@ import {
   checkTestArguments,
   type EntryArguments,
 } from "../features/test-arguments.ts"
-import {
-  commandEnvironment,
-  type Environment,
-} from "../features/test-environment.ts"
-import {
-  classifyRun,
-  didNotStartVerdict,
-  refusedVerdict,
-} from "../features/test-outcome.ts"
-import { platformSignalNumbers } from "../runtime/test-events.ts"
-import { runTestGroup, watchInterruptions } from "../runtime/test-group.ts"
+import { type Environment } from "../features/test-environment.ts"
+import { didNotStartVerdict, refusedVerdict } from "../features/test-outcome.ts"
+import { checkedRunnerArguments } from "../features/test-runner-arguments.ts"
+import { watchInterruptions } from "../runtime/test-group.ts"
 import { type RunWatch } from "../runtime/test-group-types.ts"
-import {
-  closeDescriptor,
-  makeRunDirectory,
-  openOutputFile,
-  outputFileName,
-  readOutputTail,
-} from "../runtime/test-output.ts"
 import { standardOutputSink } from "../runtime/test-stdout.ts"
 import { inspectTestFile } from "../runtime/test-paths.ts"
 import { type Launched, launchedFrom } from "./test-run-launch.ts"
 import { printRun } from "./test-run-print.ts"
 import type { Printed } from "./test-run-print.ts"
-
-/** Where a run's output goes: its directory and the open output file. */
-interface RunFiles {
-  readonly runDirectory: string
-  readonly output: number
-}
+import { startedRun } from "./test-run-start.ts"
 
 /** The words before the agent's: Node's path and the script's. */
 const leadingWords = 2
-
-/** The holder's script, relative to the directory above the facade's. */
-const holderScriptPath = "runtime/test-holder.ts"
 
 /**
  * Runs `tl-test` for its whole argv and environment, prints the tail and
@@ -134,21 +112,47 @@ const argumentsRun = (
     },
   )
 
-/** Checks the files in the worktree, then runs the command. */
+/**
+ * Checks the files in the worktree, then makes the runner's arguments from
+ * them, which in the package form may still refuse a wildcard (dogfood-36
+ * ruling 5a), and runs the command followed by those arguments (ruling 4).
+ * The arguments are made only once every file has passed in the worktree
+ * (correction F4).
+ */
 const inspectedRun = (
   launched: Launched,
   run: TestRun,
   env: Environment,
   watch: RunWatch,
 ): Effect.Effect<Printed, TestRefused | TestDidNotStart, Scope.Scope> =>
-  Effect.andThen(
-    Effect.forEach(
-      run.files,
-      (file) => inspectTestFile(launched.worktree, file),
-      { discard: true },
+  Effect.flatMap(
+    Effect.flatMap(
+      Effect.forEach(
+        run.files,
+        (file) => inspectTestFile(launched.worktree, file),
+        { discard: true },
+      ),
+      () => Effect.fromResult(checkedRunnerArguments(run)),
     ),
-    startedRun(launched, run, env, watch),
+    runWith(launched, run, env, watch),
   )
+
+/**
+ * Starts the run with the command followed by `runnerArguments`, the only
+ * words the holder gets after the command (dogfood-36 ruling 4).
+ */
+const runWith =
+  (launched: Launched, run: TestRun, env: Environment, watch: RunWatch) =>
+  (runnerArguments: ReadonlyArray<string>) =>
+    startedRun(
+      launched,
+      {
+        spec: run.spec,
+        argv: Arr.appendAll(run.spec.command, runnerArguments),
+      },
+      env,
+      watch,
+    )
 
 /**
  * A refusal of the files as text, with the line naming the command's
@@ -162,66 +166,6 @@ const hintedRefusal = (
   ...stopped(Option.some(name), refused),
   hint: refusalHint(launched.launch.testCommands, name, refused),
 })
-
-/**
- * Makes the run's directory and output file, runs the group, and classifies the
- * run (ruling 12).
- */
-const startedRun = (
-  launched: Launched,
-  run: TestRun,
-  env: Environment,
-  watch: RunWatch,
-) =>
-  Effect.gen(function* () {
-    const runDirectory = yield* makeRunDirectory(launched.tmpDir)
-    const output = yield* Effect.acquireRelease(
-      openOutputFile(`${runDirectory}/${outputFileName}`),
-      closeDescriptor,
-    )
-    const ended = yield* groupEnded(launched, run, env, watch, {
-      runDirectory,
-      output,
-    })
-    const tail = yield* readOutputTail(output)
-    const interruption = MutableRef.get(watch.received)
-    const verdict = classifyRun({
-      name: run.spec.name,
-      timeLimitSeconds: run.spec.timeLimitSeconds,
-      run: ended,
-      interruption,
-      signalNumbers: platformSignalNumbers,
-    })
-    const name = Option.some(run.spec.name)
-    return { name, tail, hint: Option.none(), verdict } satisfies Printed
-  })
-
-/** Runs the group over the files, within the run's time limit and graces. */
-const groupEnded = (
-  launched: Launched,
-  run: TestRun,
-  env: Environment,
-  watch: RunWatch,
-  files: RunFiles,
-) =>
-  runTestGroup(
-    {
-      node: launched.node,
-      holderScript: `${holderRoot(launched)}/${holderScriptPath}`,
-      argv: Arr.appendAll(run.spec.command, run.files),
-      cwd: launched.worktree,
-      env: commandEnvironment(env, run.spec.env, files.runDirectory),
-      runDirectory: files.runDirectory,
-      outputDescriptor: files.output,
-      timeLimitSeconds: run.spec.timeLimitSeconds,
-      graceAfterExitSeconds: testLimits.graceAfterExitSeconds,
-      graceAtEndSeconds: testLimits.graceAtEndSeconds,
-    },
-    watch,
-  )
-
-/** The directory above the facade's, where the holder's script lives. */
-const holderRoot = (launched: Launched) => dirname(dirname(launched.script))
 
 /**
  * The verdict for a run that stopped before its group ran: REFUSED or DID NOT

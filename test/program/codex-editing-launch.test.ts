@@ -30,6 +30,7 @@ import { Finished, Intended } from "../../src/domain/events.ts"
 import { Success } from "../../src/domain/outcomes.ts"
 import { CodexPinUnverified } from "../../src/domain/profiles.ts"
 import { ReviewRolloutRecorded } from "../../src/domain/events.ts"
+import { TestArgumentForms } from "../../src/domain/test-runs.ts"
 import { codexDenialsRule } from "../../src/format/denials.ts"
 import { implement } from "../../src/program/implement.ts"
 import { status } from "../../src/program/status.ts"
@@ -121,6 +122,7 @@ const refusesWritablePaths = (harness: Harness) =>
             env: {},
             timeLimitSeconds: 300,
             maxFiles: 4,
+            passAs: TestArgumentForms.Files,
             writablePaths: ["/home/owner/.cache/x"],
           },
         ],

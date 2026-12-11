@@ -6,6 +6,43 @@ counts as a breaking change, are in
 Each entry lists changes to on-disk formats, the CLI, the configuration
 and behavior.
 
+## Unreleased
+
+Dogfood-36: a test file passed as its package (GitHub #8). On a Go target
+the implementer and the corrector could not run a focused test through
+`tl-test`: given a `_test.go` file, `go test` builds that file alone, so a
+test that uses its package's code fails to build. For a patch: the project
+log, its format, the target binding and the state files the versioning
+rule covers are unchanged.
+
+- Configuration: a `testCommands` entry may set `passAs`, `"files"` (the
+  default, the behavior so far) or `"package"`. Any other value, or one
+  that is not a string, refuses the configuration with
+  `ConfigUndecodable`, the reason naming `testCommands[i].passAs` and the
+  value. A configuration without it decodes as before. 0.3.5 refuses a
+  configuration that sets it, so move the release clone first.
+- `tl-test`: the agent still names test files, and every check runs on
+  them as before, in the same order, with the same refusals; `maxFiles`
+  counts the files named. For a `"package"` command the runner then gets
+  each file's directory, `./<dir>` (`.` at the worktree's root), once
+  per directory in the order first named, in place of the files. In that
+  form a file whose directory holds `...`, which Go reads as a wildcard,
+  is refused with the new reason `package-pattern`, and the runner does
+  not start. A `"files"` command runs as before.
+- Launch file: each test command in `tl-test.json` and its kept copy now
+  holds `passAs`, written for every command, and `tl-test` reads it from
+  there. A launch file without it is refused as not a valid launch file
+  (DID NOT START). The owner granted a patch for this: the launch file is
+  written and read by the same release within one launch.
+- Briefs: a `"package"` command's line in the implement and correct
+  briefs, Claude's and Codex's, ends with a sentence saying that
+  `tl-test` runs the package of each named file. A `"files"` command's
+  line, and every brief without a `"package"` command, are 0.3.5's byte
+  for byte.
+- README: the advice to use `example` for Go's import paths is
+  corrected. A Go command sets `passAs` to `"package"`, and its example
+  names a `_test.go` file.
+
 ## 0.3.5 (2026-12-10)
 
 Dogfood-35: a timed-out check does not satisfy the gate (Waxwing-10's

@@ -83,6 +83,7 @@ describe("a test command's example (dogfood-32 ruling 1)", () => {
       "env",
       "timeLimitSeconds",
       "maxFiles",
+      "passAs",
       "writablePaths",
     ])
   })

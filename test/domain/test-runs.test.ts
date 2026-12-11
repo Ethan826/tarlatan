@@ -5,6 +5,7 @@ import { describe, expect, it } from "@effect/vitest"
 import { Result, Schema } from "effect"
 import { Attestations, CloseKinds } from "../../src/domain/session.ts"
 import {
+  TestArgumentForms,
   TestLaunch,
   TestOutcomes,
   TestRefusalReasons,
@@ -66,6 +67,7 @@ describe("the launch file", () => {
         env: {},
         timeLimitSeconds,
         maxFiles: 1,
+        passAs: TestArgumentForms.Files,
       },
     ],
   })

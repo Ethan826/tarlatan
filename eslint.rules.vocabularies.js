@@ -68,6 +68,9 @@ export const closedNames = [
   "outside-worktree",
   "extra-flag",
   "no-arguments",
+  "package-pattern",
+  "pass-as-files",
+  "pass-as-package",
   "whole",
   "since-last",
   "default",
@@ -90,7 +93,8 @@ export const bareNames = [
     "Bare closed vocabulary string: refer to the named constant (Clients, " +
       "Roles, WorktreeConditions, TreeEntryTypes, FileKinds, " +
       "AttributeSources, AttributeRefusalReasons, CloseKinds, Attestations, " +
-      "TestOutcomes, TestRefusalReasons, ReviewScopes, PolicySources) " +
+      "TestOutcomes, TestRefusalReasons, TestArgumentForms, ReviewScopes, " +
+      "PolicySources) " +
       "from src/domain/clients.ts, roles.ts, worktree.ts, attributes.ts, " +
       "session.ts, test-runs.ts, review-scope.ts or policy-sources.ts.",
   ),

@@ -9,7 +9,10 @@ import {
   writeFileSync,
 } from "node:fs"
 import { tmpdir } from "node:os"
-import type { TestCommandSpec } from "../../src/domain/test-runs.ts"
+import {
+  TestArgumentForms,
+  type TestCommandSpec,
+} from "../../src/domain/test-runs.ts"
 import { node } from "./tl-test-environment.ts"
 
 /** One fixture: its root, the worktree, the launch's temporary directory, the
@@ -33,6 +36,7 @@ export const unitCommand = (
   env: {},
   timeLimitSeconds: 20,
   maxFiles: 1,
+  passAs: TestArgumentForms.Files,
   ...overrides,
 })
 

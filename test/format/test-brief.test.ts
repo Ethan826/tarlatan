@@ -7,6 +7,7 @@
 // rule.
 import { describe, expect, it } from "@effect/vitest"
 import { Revision } from "../../src/domain/ids.ts"
+import { TestArgumentForms } from "../../src/domain/test-runs.ts"
 import {
   correctBrief,
   implementBrief,
@@ -33,6 +34,7 @@ const tests: TestBrief = {
       env: {},
       timeLimitSeconds: 120,
       maxFiles: 50,
+      passAs: TestArgumentForms.Files,
     },
     {
       name: "script",
@@ -41,6 +43,7 @@ const tests: TestBrief = {
       env: {},
       timeLimitSeconds: 60,
       maxFiles: 1,
+      passAs: TestArgumentForms.Files,
     },
   ],
 }
