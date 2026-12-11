@@ -1236,8 +1236,8 @@ under v0.3.3" (main 96943550). In order of weight:
   at 7,200 s with nothing failed). A timed-out check is its own outcome
   and does not satisfy the gate; a green check must mean the commands
   ran to a verdict. First in the next patch.
-- (Dogfood-37, design `2026-12-11-earlier-logged-changes-design.md`.)
-  Logged changes reach only the briefs whose window holds them: the
+- Done in dogfood-37 (design `2026-12-11-earlier-logged-changes-design.md`).
+  Logged changes reached only the briefs whose window holds them: the
   review brief lists changes since the last review, the correction
   brief those since the review it answers (`src/format/brief-changes.ts`).
   A coordinator change logged earlier drops out of every later brief, so
@@ -1257,6 +1257,20 @@ under v0.3.3" (main 96943550). In order of weight:
   usable review" and should suggest `task ruling add --settles`.
 - Document the file `correct --findings` takes (a Markdown file holding
   the review's findings block works).
+
+## Carried from dogfood-37 (owner, 2026-12-11)
+
+- Second gate's F1 (overruled, test tooling): the documented command
+  that regenerates `test/fixtures/briefs/v036-window-briefs.json`
+  (`generateCommand` in `test/program/window-briefs-golden.ts`) returns
+  the status of its final `rm`, not Vitest's, so a failed run can leave
+  a mix of fresh and stale entries. Generate into a fresh file, keep
+  Vitest's exit status through the cleanup, and replace the golden only
+  on success.
+- Mutant 3 (a change on a line a back-up discarded) has one killer, the
+  Features back-up case; no Program test covers a back-up.
+- The implementer's brief still lists no logged change (design
+  non-goal).
 
 ## A property test near the default timeout (dogfood-35, 2026-12-10)
 

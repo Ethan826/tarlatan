@@ -230,3 +230,39 @@ answers are rulings of this task.
 - F6: ruling 10.
 - F7: ruling 11 and Steps item 3.
 - F8: the design note's status and provenance now match.
+
+### Session record (mxjib97h-6ifsj3, 2026-12-11)
+
+Closed `finished` with the owner's OK after the second Codex gate, whose
+one minor finding the owner overruled and carried.
+
+| Step | Client | Result |
+|---|---|---|
+| implement | Claude | Success ($14.99); tests unrun by ruling 8 |
+| coordinator change 1 | | ruling 9's golden (first generator) |
+| check 1 | | 2 new tests failed (replay `QuotaHeld`; budget fixture fit) |
+| review 1 (`mxjk5qq8-e4kvwn`) | Codex, whole | 4 major, 2 minor; correction 1 |
+| coordinator change 2 | | golden regenerated end to end in the `v0.3.6` release worktree |
+| check 2 | | 1 failed: live `status` keys against 0.3.6's fold keys (R3) |
+| review 2 (`mxjkxbp3-2psxef`) | Claude, since-last | 1 major (R3); correction 2 |
+| check 3 | | green |
+| review 3 | Claude, since-last | no findings |
+| gate 1 (`mxjlnvad-toy8ia`) | Codex, whole | 4 minor (test strength); standing grant; correction 3 |
+| coordinator change 3 | | golden regenerated with the replay's `status` |
+| check 4 | | green, 6146 passed |
+| review 4 | Claude, since-last | no findings |
+| gate 2 (`mxjm8zdo-bqz4y4`) | Codex, whole | 1 minor, overruled and carried (owner) |
+
+Review 1's majors: the two failing fixtures; a golden rendered by 0.3.6's
+Format from this build's Program inputs, so not independent (now
+generated end to end by copying the scenario modules into the `v0.3.6`
+release worktree); and a `status` guard comparing the current fold with
+itself. Gate 1's minors: the `status` projection unchecked against
+0.3.6, mutant 8 killed by a thrown error, the ruling 10 slice unbounded,
+and a heading test that searched its own expected text.
+
+Base run on `v0.3.6` with the stubs of correction 1's handoff: every
+guard passed and every failing new test failed at a named assertion;
+after correction 3 the two tests that passed vacuously fail there too.
+Mutations: all eleven killed at assertions (mutant 8 after correction
+3). Report: `~/Desktop/tarlatan-runs/dogfood-37/base-and-mutations.md`.
