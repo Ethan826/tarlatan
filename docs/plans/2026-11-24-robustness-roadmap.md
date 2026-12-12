@@ -1258,6 +1258,81 @@ under v0.3.3" (main 96943550). In order of weight:
 - Document the file `correct --findings` takes (a Markdown file holding
   the review's findings block works).
 
+## From the Fable drafts and audit (owner, 2026-12-11)
+
+The owner approved, as recommended, the decisions on six read-only
+drafts written that night: `research/fable-audit-2026-12-11.md`,
+`2026-12-11-agent-command-set-design.md`,
+`2026-12-11-shared-phase-table-design.md`,
+`research/review-convergence-check-2026-12-11.md`,
+`2026-12-11-mutation-testing-design.md` and
+`2026-12-11-accepted-set-dossier.md`. Each draft's open questions are
+answered by its own recommendations. Slices, in order:
+
+1. Lint inline configuration (audit F3): `eslint.config.js` sets no
+   `noInlineConfig`, so an `eslint-disable` comment silences every house
+   rule (only `eslint.limits.rules.js:164` sets it). Set it, with a
+   must-fail fixture.
+2. `denyRead` for credential paths (command-set draft): neither Claude
+   profile has one, and Codex reads from the root. With it, the brief's
+   denial sections name the refused shapes (shell variables, here
+   documents, programs outside the set) instead of "Bash runs only the
+   commands named above" (`src/format/denials.ts:76`), which the streams
+   contradict. Reviewer git gains `rev-parse`, `ls-files`, `ls-tree`.
+3. SQLite durability (audit F1): nothing sets `PRAGMA synchronous` or
+   `fullfsync`, so WAL at its default can lose the last appends on power
+   loss. Set `synchronous=FULL` and `fullfsync`, with a test on the
+   pragmas and a latency check.
+4. The mutation and base-run harness (mutation design): `bun run
+   mutants` and `bun run base-run` as repository tooling, the assertion
+   kill rule from Vitest's JSON. The Stryker trial waits for it.
+5. Holding by content (dossier questions 2 and 3): the correction and
+   review briefs' "holds" and "Keep it" rest on a per-path comparison of
+   the tree with each change's `to`, as dogfood-37 does for earlier
+   changes. Fixes K1 (the brief's definition omits the chain's
+   restriction, `src/format/brief-changes.ts:91-107`) and K2 ("Keep it"
+   of a change a later change reverted, pinned at
+   `test/features/changes-in-tree.test.ts:76-79`). Add K1 as a fixture,
+   an independent check of the reviewed point, and amend the shared
+   session record design's provenance row (reachability is published;
+   the holding rule is invented).
+6. Dogfood-38, cause tags, in the convergence check's order; the
+   owner decides whether the log field makes it a minor release.
+7. The shared phase table (v0.4), seven slices, after an independent
+   adversarial review of the design. Its fifteenth gap: on a Codex
+   `implement` or `correct` line `next` judges the Codex home with
+   `nothingCreated` (`src/program/codex-home-judged.ts:50`) and refuses
+   an absent directory the command creates (`codex-home.ts:132-145`).
+
+Configuration (the owner's edit): `testCommands` for tarlatan's own
+`tarlatan.json` as the command-set draft gives it, after a free check
+that `bun --bun vitest run` works under `tl-test` in the editing
+sandbox; then tarlatan's own tasks drop the rule that editors run no
+tests.
+
+Practice, for the next three sessions (convergence check): a
+test-strength, fixture or tooling finding is settled by the
+coordinator's evidence (check, base run, the finding as a mutant killed
+at an assertion) and owes no gate; a correction that touches no
+product path gets no Claude since-last review. Judge it on those
+sessions' cause tags.
+
+Smaller items, to check or carry:
+- Audit F2: settling cancels any open grant of the project that its own
+  log has no `Intended` for (`src/features/settle.ts:172`); two state
+  directories with one `projectId` would cancel each other's
+  reservations. No configuration does that today. Bind a project id to
+  one log.
+- Audit F4: `check.yml` does not run `bun run docs`, and `land.yml`
+  lands on `check` alone.
+- Audit suspicions: the findings decoder takes the last `json` block (a
+  trailing empty `[]` would record a pass), a failed `Launched` append
+  after the client started, state directories under an iCloud-synced
+  Desktop, `@ts-expect-error` with a description, `fsyncSync` on macOS
+  not being `F_FULLFSYNC`.
+- After the `step-ended` recovery, a finished run's output exists only
+  in `<raw>.streaming`.
+
 ## Carried from dogfood-37 (owner, 2026-12-11)
 
 - Second gate's F1 (overruled, test tooling): the documented command
