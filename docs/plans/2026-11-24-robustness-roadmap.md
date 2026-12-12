@@ -960,7 +960,7 @@ each relates to current work follow each entry.
   *Note:* this is `acceptedPins` (dogfood-29) for the model rather than
   the version. The verified profiles pair a version with a model and
   effort, so the natural extension is accepting a (version, model)
-  pair. The probe (dogfood-40) should take the model as input; #1 itself is dogfood-31 (`2026-12-09-dogfood-31-task.md`). All E1 and E2
+  pair. The probe (dogfood-41) should take the model as input; #1 itself is dogfood-31 (`2026-12-09-dogfood-31-task.md`). All E1 and E2
   evidence so far, 0.174.0's included, is for `gpt-6.2-sol` only. (Historical, as of 2026-12-08. On 2026-12-09 `gpt-6-sol` passed E1 and E2 on 0.174.0, `research/live/gpt-6-sol-vetting-2026-12-09.md`, and #1 became dogfood-31.)
 - **#2 Managed approval policy.** Enterprise-managed requirements
   rejected `approval_policy="never"` and Codex fell back to `OnRequest`
@@ -1068,8 +1068,9 @@ satisfy the gate (Carried from Waxwing-10). Dogfood-36 (owner,
 `2026-12-10-go-package-tests-design.md`). Dogfood-37 (owner,
 2026-12-11): earlier logged changes in every later brief (Carried from
 Waxwing-10, `2026-12-11-earlier-logged-changes-design.md`). Dogfood-38 (owner,
-2026-12-11): durability. Dogfood-39: the cause on every finding.
-Dogfood-40: `tl codex probe` with #2. #5's code waits for the work
+2026-12-11): durability. Dogfood-39 (owner, 2026-12-12): the gates.
+Dogfood-40: the cause on every finding. Dogfood-41: `tl codex probe`
+with #2. #5's code waits for the work
 machine's data (`2026-12-09-holder-death-diagnosis.md`); the holder's
 exit code and signal are already available (`test-group.ts:210`
 discards them) and go in the log with v0.4.
@@ -1123,7 +1124,7 @@ line and keeps the recorded outcome (a patch keeps the log format).
 With v0.4's format changes: `ModelRefused { model }` as a step outcome,
 from the same words (`research/live/model-refused-2026-12-09.md`).
 
-## `tl codex probe` (owner, 2026-12-08; dogfood-40, renumbered 2026-12-09, twice 2026-12-10 and twice 2026-12-11)
+## `tl codex probe` (owner, 2026-12-08; dogfood-41, renumbered 2026-12-09, twice 2026-12-10, twice 2026-12-11 and 2026-12-12)
 
 Split out of dogfood-29 after its task review (`task-review.mxf6iqgh-8vlr3`,
 `2026-12-08-dogfood-29-task-review.md`), which found the probe's design
@@ -1289,7 +1290,11 @@ then the gates, then the rest. Slices, in order:
    must-fail fixture and the rule lifted into the skills repository;
    `bun run docs` in `check.yml` (audit F4); a fixture for the findings
    decoder taking the last `json` block (a trailing empty `[]` would
-   record a pass).
+   record a pass). Dogfood-39 (owner, 2026-12-12), task
+   `2026-12-12-dogfood-39-task.md`, with two additions: `@ts-expect-error`
+   refused like `@ts-ignore`, and a reply with two or more `json` blocks
+   malformed (superseding plan decision P8; the owner is strict on
+   input).
 3. `denyRead` for the six paths probe 1 already checked
    (`research/live/agent-run-tests-probe-2026-11-30.md`), for Claude and
    for Codex (`src/format/codex-editing-config.ts:132` already takes a
@@ -1316,7 +1321,7 @@ then the gates, then the rest. Slices, in order:
    fixture. Fixes K1 (`src/format/brief-changes.ts:91-107`) and K2
    (`test/features/changes-in-tree.test.ts:76-79`); amend the shared
    session record design's provenance row.
-8. Dogfood-39, cause tags, in the convergence check's order; the owner
+8. Dogfood-40, cause tags, in the convergence check's order; the owner
    decides whether the log field makes it a minor release.
 9. The shared phase table (v0.4), seven slices, after an independent
    adversarial review of the design. Its fifteenth gap (read from code,
@@ -1325,7 +1330,7 @@ then the gates, then the rest. Slices, in order:
    (`src/program/codex-home-judged.ts:50`) and refuses an absent
    directory the command creates (`codex-home.ts:132-145`); fix it
    sooner if a target meets it (the work machine is Codex-only).
-10. Dogfood-40, `tl codex probe`; the rest of "Carried from Waxwing-10";
+10. Dogfood-41, `tl codex probe`; the rest of "Carried from Waxwing-10";
     the load-sensitive tests decision (both the `testCommands` entry and
     the harness inherit the 5 s default).
 
@@ -1375,6 +1380,28 @@ Smaller items, to check or carry:
   extra rounds, though `rounds grant` adds them; the header comment of
   `src/facade/cli-arguments.ts` shows only `claude` for `--implementer`
   and `--client`, though Codex edits since v0.3.0. Both fixed in 0.3.8.
+
+## From Pinnule (2026-12-12, v0.3.8, P3-T02c)
+
+Pinnule's log (`~/Desktop/tarlatan-feedback/pinnule.md`, last two
+sections). Not yet ordered by the owner.
+
+- A logged hand edit does not settle the finding it fixes. At rounds 5
+  of 5 the owner fixed a docs-only major (review `mxkok41d-s1gmqp` F1)
+  by hand with `change --by owner`; the gate review was then refused
+  `WrongState` with F1 open, and the only way on was `overrule`, so the
+  log records a fixed finding as overruled. Asked for: a settlement that
+  names the change, such as `change --settles <op>:<F>`.
+- That refusal printed about 1,800 lines of state; the blocking fact
+  ("finding ... major open") was shown only by `next`. Asked for: a
+  `WrongState` that names the blocking finding or step briefly.
+- Still open from 2026-12-10 (checked on `v0.3.9`): the re-gate brief
+  cites a stale owner check where later green checks exist;
+  `session open` prints `task review: no usable review` after the
+  normal fold-in of task review findings, where naming the reviewed
+  digest and saying the file changed would read as intended; and
+  `task review` has no `--client`, so a Codex usage limit blocks it
+  (`RateLimited` with empty windows and handoff, `mxiylry6-vz0kzp`).
 
 ## Carried from dogfood-38 (owner, 2026-12-12)
 
