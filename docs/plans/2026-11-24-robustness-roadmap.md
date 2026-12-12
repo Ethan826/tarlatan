@@ -1360,6 +1360,15 @@ Smaller items, to check or carry:
   not being `F_FULLFSYNC`.
 - After the `step-ended` recovery, a finished run's output exists only
   in `<raw>.streaming`.
+- A first task review on a fresh target (skills repository, v0.3.7,
+  2026-12-11) returned `CodexLoginMissing`, and the owner could not log
+  Codex in. He then made `codex-home` and `codex/` by hand, at 0755, so
+  the next task review refused `CodexHomeRefused` until both were set
+  to 0700. The modes were the manual step's, not tarlatan's. Still to
+  check: whether `task review` creates the home's directories at 0700
+  before it returns `CodexLoginMissing`, as the README's login steps
+  assume a launch has (the state directory had no `codex-home` after
+  that first task review), and why the login could not run.
 - Stale docs found by the skills repository's coordinator rewrite
   (2026-12-11): `docs/how-it-works.md:63` says the design allows no
   extra rounds, though `rounds grant` adds them; the header comment of
