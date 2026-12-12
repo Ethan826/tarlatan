@@ -20,6 +20,8 @@ The record of each slice and cycle is in [the assisted-cycle plan](docs/plans/20
 
 ## Running it
 
+[Coordinating a session](docs/coordinating.md) walks through a session in the order the commands run, with where each result is written and what to do about the common refusals.
+
 Tarlatan reads a JSON configuration. It holds the project, its target checkout, the supervisor worktree, the state and ledger directories, the pinned client versions, the Bash check commands (the commands the agents may run in their sandbox) and any test commands. It may also set the client of each role and review round. An optional `checks` block lists what `tl check` runs: an optional `setup`, then at least one named command. Each has an argv and a time limit, and a command may set `stopOnFailure`. One cycle, run from a terminal:
 
 ```sh

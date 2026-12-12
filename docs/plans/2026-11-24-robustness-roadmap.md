@@ -259,7 +259,7 @@ proposal awaiting the owner, not a ruling.
 | Earlier steps' evidence reaches later steps: a per-step command log (command, exit, denied or not) taken from the raw stream, and prior handoffs in the correct and review briefs | C1, 9 | New candidate; completes the shared-session-record row with the check-results and owner-change rows |
 | A usage-limit exit classified as its own outcome, refunded, with the way out named | L1 | Built in v0.2.2 (dogfood-13): `RateLimited` with its windows and the `back-up` command in `status`. The refund still takes the owner's `back-up` |
 | The review brief notes commits on the owner's branch since the session's base, so records outside the snapshot are not reported missing | S1, summary 5 | New candidate, a brief change |
-| `QuotaHeld` gives each window's reset time and the way to retry | 6 (repeated at the v0.2.2 switch) | New candidate, small; `QuotaHeld` carries only the provider today. Near the pacing-policy row |
+| `QuotaHeld` gives each window's reset time and the way to retry | 6 (repeated at the v0.2.2 switch; durable-effect de-18, 2026-12-11: two failed launches before `--waive`) | New candidate, small; `QuotaHeld` carries only the provider today, and its message should name `--waive` while usage readings are not wired into admission (README "Status"). Near the pacing-policy row |
 | Implementers see the tail of long check output (kept by the client, or a fixed `2>&1 \| tail -n N` allowed) | 10 | New candidate; to settle with agent-run tests' sandbox design |
 | A configured check run after each step, its result in the outcome and `status` | 12 | Joins the check-step and check-results rows (v0.3.0) |
 | Finding ids unique in the session; a short status; the findings draft named | 11, 13, 14 | Built on `main` (dogfood-14: qualified finding ids, `tl next`) |
@@ -1360,6 +1360,11 @@ Smaller items, to check or carry:
   not being `F_FULLFSYNC`.
 - After the `step-ended` recovery, a finished run's output exists only
   in `<raw>.streaming`.
+- Stale docs found by the skills repository's coordinator rewrite
+  (2026-12-11): `docs/how-it-works.md:63` says the design allows no
+  extra rounds, though `rounds grant` adds them; the header comment of
+  `src/facade/cli-arguments.ts` shows only `claude` for `--implementer`
+  and `--client`, though Codex edits since v0.3.0.
 
 ## Carried from dogfood-37 (owner, 2026-12-11)
 
