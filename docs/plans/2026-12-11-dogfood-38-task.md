@@ -256,3 +256,52 @@ the rest. These answers are rulings of this task.
   narrows "nothing appended" to the naming record.
 - F11: ruling 2 names the process and layer gates, the ambient
   declarations and the `DirectoryCalls` tests.
+
+### Session record (mxjtndol-5l90pi, 2026-12-11 to 2026-12-12)
+
+Closed `finished` with the owner's OK after the third Codex gate, whose
+two minor findings the owner overruled: F1 is fixed in the 0.3.9
+release commit, F2 is carried.
+
+| Step | Client | Result |
+|---|---|---|
+| implement | Claude (`claude-fable-5-2`, the account's default then) | Success ($13.57); tests unrun by ruling |
+| check 1 | | 2 failed: the characterization fixture lacked a waiver (`QuotaHeld`); a session-line timeout under load, passing alone (R1) |
+| review 1 (`mxjvnw55-k2rhra`) | Codex, whole | 4 major, 2 minor; owner amended ruling 3 to two symbols (R2); correction 1 ($1.67, Opus) |
+| check 2 | | green, 6836 passed |
+| review 2 | Claude, since-last | no findings |
+| gate 1 (`mxjwh3kh-ye3ger`) | Codex, whole | 3 minor (two product, one test strength, R4); correction 2 ($1.71) |
+| check 3 | | green, 6837 passed |
+| review 3 | Claude, since-last | no findings |
+| coordinator verification | | base run, mutations, latency, compatibility, Linux (R6) |
+| gate 2 (`mxjyz4io-rtrfvn`) | Codex, whole | 1 major (docs), 3 minor (test strength); owner granted 1 round (R7); correction 3 ($1.33) |
+| check 4 | | green, 6837 passed |
+| review 4 | Claude, since-last | no findings |
+| gate 3 (`mxknfzuh-6lye4p`) | Codex, whole | 2 minor, overruled (owner, R10 and R11) |
+
+Review 1's cause tags (R2): F1 test fixture, F2 product (the fallback's
+warning ordered after `fsync`), F3 settled by the owner's two-symbol
+ruling, F4 and F5 test strength, F6 docs. Gate 1's: the fallback
+notice's wording and its unescaped path (product), and a stderr test
+that read its own spy (test strength). Gate 2's major: the docs said
+Apple's SQLite issues `F_FULLFSYNC` on every commit, which nothing
+verified; the docs now state only the pragmas set and read back, and
+call the per-commit primitive an open question. Its minors and the
+verifier's gaps (three `Effect.flip` cases, a made-up descriptor that
+threw EBADF) were fixed in correction 3.
+
+Base run on `v0.3.7` with the stubs of the implementer's handoff: every
+guard passed and every new test failed at a named assertion, apart from
+the gaps above. Mutations: all eighteen killed at an assertion.
+Latency on APFS: append p95 1.13 ms (0.23 ms at `v0.3.7`), publish p95
+7.93 ms (0.43 ms), under the 100 ms threshold. Stores written by the
+slice and by `v0.3.7` dump identically and each reads the other's.
+Linux (`oven/bun:1.4.5`, arm64): the flush takes `fsync` with no loader
+call; three `test-launcher` failures need a newer Node than the
+container's and fail the same way on `v0.3.7`. Report:
+`~/Desktop/tarlatan-runs/dogfood-38/base-and-mutations.md`.
+
+The implementer ran on the account's default, Claude Fable 5.2, with no
+one choosing it, and corrections 1 and 2 on the default once it was
+Opus 5.5 again; that led to the 0.3.8 hotfix. Correction 3 ran under
+0.3.8's pin (R5).

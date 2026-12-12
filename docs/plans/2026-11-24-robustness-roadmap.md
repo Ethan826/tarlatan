@@ -1282,7 +1282,8 @@ then the gates, then the rest. Slices, in order:
    since Bun 1.4.5's `fsyncSync` is libc `fsync` (`oven-sh/bun`
    `src/sys/lib.rs:3120`), which does not flush the drive's cache; a
    characterization test of a failed `Launched` append after the client
-   started. Task `2026-12-11-dogfood-38-task.md`.
+   started. Task `2026-12-11-dogfood-38-task.md`. Done in dogfood-38
+   (0.3.9).
 2. Gates: lint inline configuration (audit F3: `eslint.config.js` sets
    no `noInlineConfig`, only `eslint.limits.rules.js:164` does), with a
    must-fail fixture and the rule lifted into the skills repository;
@@ -1373,7 +1374,21 @@ Smaller items, to check or carry:
   (2026-12-11): `docs/how-it-works.md:63` says the design allows no
   extra rounds, though `rounds grant` adds them; the header comment of
   `src/facade/cli-arguments.ts` shows only `claude` for `--implementer`
-  and `--client`, though Codex edits since v0.3.0.
+  and `--client`, though Codex edits since v0.3.0. Both fixed in 0.3.8.
+
+## Carried from dogfood-38 (owner, 2026-12-12)
+
+- Third gate's F2 (overruled, test strength): the publish failure cases
+  in `test/runtime/full-flush.test.ts` stop at the temporary file's
+  flush. Add a case where the file's flush succeeds and the directory's
+  fallback `fsync` fails, asserting `StateFileFailed` and no
+  `SessionOpened`; a mutant that ignores `flushDirectoryWith`'s failure
+  in `src/runtime/state-file-publish.ts` survives the current cases.
+- Open question: which primitive Apple's SQLite (3.51.0, loaded by Bun
+  on macOS) issues per WAL commit with `fullfsync=ON`. A commit costs
+  about 0.25 ms against about 3 ms for a direct `F_FULLFSYNC`, which
+  suggests something lighter, such as `F_BARRIERFSYNC`. Settling it
+  needs `fs_usage` or `dtruss` as root. The docs call it unverified.
 
 ## Carried from dogfood-37 (owner, 2026-12-11)
 
