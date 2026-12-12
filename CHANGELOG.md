@@ -6,7 +6,7 @@ counts as a breaking change, are in
 Each entry lists changes to on-disk formats, the CLI, the configuration
 and behavior.
 
-## Unreleased
+## 0.3.9 (2026-12-12)
 
 Dogfood-38: durable appends and state files (audit F1). A power loss or
 kernel panic could roll back appends tarlatan had treated as done, and
@@ -42,8 +42,8 @@ configuration are unchanged.
   fails the publish, as in 0.3.7). When the native symbol cannot be
   loaded the publish fails; it is never skipped. On other platforms the
   flush is `fsync`, as in 0.3.7.
-- Cost: each append and each publish now waits for the drive; the
-  coordinator's measurement is in the task's execution record.
+- Cost: measured on APFS, an append's p95 rose from 0.23 ms to 1.13 ms
+  and a publish's from 0.43 ms to 7.93 ms (the task's session record).
 - Dependency: `bun:ffi`, built into Bun and marked experimental
   (`docs/dependency-intake.md`); two libc symbols, loaded on macOS only.
 - Order: unchanged. A file is flushed and renamed, then its directory is
