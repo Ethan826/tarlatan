@@ -11,8 +11,8 @@ import { verifiedReviewProfile } from "./profiles.ts"
 
 /**
  * The model each client runs, as the configuration names it: Codex's
- * alone (dogfood-31 ruling 1). Claude's review model is fixed
- * (`claudeReviewModel`) and its editing argv names none.
+ * alone (dogfood-31 ruling 1). Claude's model is fixed (`claudeModel`) for
+ * every Claude launch, editing and review alike.
  */
 export type ClientModels = Readonly<Record<typeof Clients.Codex, string>>
 

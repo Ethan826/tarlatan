@@ -7,6 +7,7 @@ import { Array as Arr, String } from "effect"
 import { Clients } from "../../src/domain/clients.ts"
 import {
   claudeEditingArgv,
+  claudeModel,
   codexReviewArgv,
   verifiedReviewProfile,
 } from "../../src/domain/profiles.ts"
@@ -41,6 +42,9 @@ const codex = codexReviewArgv({
   permissions,
 })
 
+/** Whether `arg` is the model flag. */
+const isModelFlag = (arg: string): boolean => arg === "--model"
+
 describe("claudeEditingArgv", () => {
   it("is exactly the editing profile's argv, executable first", () => {
     expect(claude).toEqual([
@@ -50,6 +54,8 @@ describe("claudeEditingArgv", () => {
       "--output-format",
       "stream-json",
       "--verbose",
+      "--model",
+      "claude-opus-5-5",
       "--permission-mode",
       "dontAsk",
       "--permission-prompts",
@@ -60,6 +66,12 @@ describe("claudeEditingArgv", () => {
       "project,local",
       "--strict-mcp-config",
     ])
+  })
+
+  it("names the model once, so the account default never applies", () => {
+    expect(claude.filter(isModelFlag)).toEqual(["--model"])
+    expect(claude[claude.indexOf("--model") + 1]).toBe(claudeModel)
+    expect(claudeModel).toBe("claude-opus-5-5")
   })
 
   it("loads no MCP configuration of its own", () => {

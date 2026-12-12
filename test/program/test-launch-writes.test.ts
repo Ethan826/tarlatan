@@ -20,6 +20,7 @@ import {
   readFileSync,
   realpathSync,
 } from "node:fs"
+import { claudeModel } from "../../src/domain/profiles.ts"
 import { TestArgumentForms } from "../../src/domain/test-runs.ts"
 import { claudeTestSettings } from "../../src/format/claude-test-settings.ts"
 import { implement } from "../../src/program/implement.ts"
@@ -152,6 +153,11 @@ const launchesWithTests = (harness: Harness) =>
     const [launch] = harness.client.launches
     expect(launch?.env.BASH_DEFAULT_TIMEOUT_MS).toBe("600000")
     expect(Object.keys(launch?.env ?? {})).not.toContain("BASH_MAX_TIMEOUT_MS")
+    expect(launch?.argv.slice(5, 8)).toEqual([
+      "--verbose",
+      "--model",
+      claudeModel,
+    ])
     expect(launch?.argv[2]).toContain(
       `Call: \`${state}/tl-test.sh unit <file>...\``,
     )

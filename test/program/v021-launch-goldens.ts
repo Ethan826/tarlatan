@@ -8,7 +8,9 @@
 // still fails here. Since dogfood-23 the settings also deny the outward
 // tools, by the owner's ruling of 2026-12-06 (owner ruling 9); since
 // dogfood-25 they allow `rg` and the brief holds "Searching" before
-// "Denials" (owner ruling 10); nothing else of v0.2.1's bytes changed.
+// "Denials" (owner ruling 10); since 0.3.8 the argv names the model
+// (`v021EditingArgvWithModel`, owner 2026-12-11); nothing else of
+// v0.2.1's bytes changed.
 import { Formatter } from "effect"
 import { Clients } from "../../src/domain/clients.ts"
 import { outwardToolNames } from "../format/claude-outward-fixtures.ts"
@@ -51,6 +53,25 @@ export const v021EditingArgv = (
   "project,local",
   "--strict-mcp-config",
 ]
+
+/**
+ * {@link v021EditingArgv} with the one change 0.3.8 made (owner,
+ * 2026-12-11): `--model claude-opus-5-5` after `--verbose`, so the editors
+ * never run the account's default model. Every other element is v0.2.1's.
+ */
+export const v021EditingArgvWithModel = (
+  brief: string,
+  settingsFile: string,
+): ReadonlyArray<string> => {
+  const argv = v021EditingArgv(brief, settingsFile)
+  const verbose = argv.indexOf("--verbose") + 1
+  return [
+    ...argv.slice(0, verbose),
+    "--model",
+    "claude-opus-5-5",
+    ...argv.slice(verbose),
+  ]
+}
 
 /**
  * v0.2.1's implementer brief for the task `Add a greeting.` with no ruling

@@ -6,6 +6,20 @@ counts as a breaking change, are in
 Each entry lists changes to on-disk formats, the CLI, the configuration
 and behavior.
 
+## Unreleased
+
+Claude's editors name their model. The implementer and the corrector
+passed no `--model`, so they ran the account's default model, which
+changed from Claude Opus 5.5 to Claude Fable 5.2 between two steps of one
+session with no one choosing it. For a patch: the log, the configuration,
+the target binding and the state files are unchanged.
+
+- Argv: `implement` and `correct` launch Claude with `--model
+  claude-opus-5-5` after `--verbose`, the model the Claude reviewer has
+  run since dogfood-23. The reviewer's argv is now the editing argv
+  itself, with the review settings. One constant, `claudeModel`, names
+  the model for every Claude launch.
+
 ## 0.3.7 (2026-12-11)
 
 Dogfood-37: earlier logged changes in every later brief. A change logged

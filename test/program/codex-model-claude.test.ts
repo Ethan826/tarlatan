@@ -16,7 +16,7 @@ import { defaultSourcedPolicy } from "../../src/domain/policy-sources.ts"
 import {
   claudeEditingArgv,
   claudeReviewArgv,
-  claudeReviewModel,
+  claudeModel,
 } from "../../src/domain/profiles.ts"
 import { Implement, Review } from "../../src/domain/session.ts"
 import { implement } from "../../src/program/implement.ts"
@@ -138,7 +138,7 @@ const claudeReview = (variant: Variant) => (harness: Harness) =>
     const argv = lastArgv(harness)
     expect(argv[0]).toBe(Clients.Claude)
     expect(argv).toEqual(rebuilt(argv, claudeReviewArgv))
-    expect(after(argv, "--model")).toBe(claudeReviewModel)
+    expect(after(argv, "--model")).toBe(claudeModel)
     noCodexModel(argv)
     return normalized(harness, argv)
   })

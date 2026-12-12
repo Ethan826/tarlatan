@@ -22,7 +22,7 @@ import { opened } from "./session-steps.ts"
 import { neverCalled } from "./test-launch-fixtures.ts"
 import {
   v021ClientEnvironment,
-  v021EditingArgv,
+  v021EditingArgvWithModel,
   v021ImplementBrief,
   v021Settings,
 } from "./v021-launch-goldens.ts"
@@ -87,7 +87,7 @@ const unchangedWithout = (harness: Harness) =>
     const [launch] = harness.client.launches
     const settingsFile = `${harness.dir}/claude-settings.json`
     expect(launch?.argv).toEqual(
-      v021EditingArgv(v021ImplementBrief, settingsFile),
+      v021EditingArgvWithModel(v021ImplementBrief, settingsFile),
     )
     expect(launch?.env).toEqual(v021ClientEnvironment)
     const brief = implementBrief({
@@ -105,8 +105,9 @@ const unchangedWithout = (harness: Harness) =>
 /**
  * `correct` without test commands (correction 2, F6): the whole cycle
  * with a version read that dies if called; the corrector's launch has
- * v0.2.1's argv around the corrector's brief, which brief.test.ts pins
- * byte for byte, v0.2.1's environment, with an inherited
+ * v0.2.1's argv, with 0.3.8's model, around the corrector's brief,
+ * which brief.test.ts pins byte for byte, v0.2.1's environment, with an
+ * inherited
  * `BASH_MAX_TIMEOUT_MS` kept and no `BASH_DEFAULT_TIMEOUT_MS` added, and
  * the settings file is v0.2.1's bytes.
  */
@@ -145,7 +146,7 @@ const unchangedCorrectWithout = (plain: Harness) =>
     })
     const corrector = harness.client.launches[2]
     expect(corrector?.argv).toEqual(
-      v021EditingArgv(brief, `${harness.dir}/claude-settings.json`),
+      v021EditingArgvWithModel(brief, `${harness.dir}/claude-settings.json`),
     )
     expect(corrector?.env).toEqual(inherited)
     expect(harness.warned).toEqual([])
@@ -154,12 +155,12 @@ const unchangedCorrectWithout = (plain: Harness) =>
 describe("without test commands (C10)", () => {
   it.effect(
     "creates and looks up nothing new, and gives v0.2.1's settings " +
-      "bytes, argv and environment",
+      "bytes and environment, and its argv with 0.3.8's model",
     () => withHarness({}, unchangedWithout),
   )
   it.effect(
-    "gives correct v0.2.1's settings bytes, argv and environment, " +
-      "looking up nothing new (correction 2, F6)",
+    "gives correct v0.2.1's settings bytes and environment, its argv " +
+      "with 0.3.8's model, looking up nothing new (correction 2, F6)",
     () => withHarness({ repository: true }, unchangedCorrectWithout),
     repositoryHarnessMillis,
   )

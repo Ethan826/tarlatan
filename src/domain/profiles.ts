@@ -122,10 +122,20 @@ export const verifiedReviewProfile = {
 const codexIgnoreUserConfig = "--ignore-user-config"
 
 /**
+ * The model every Claude launch runs, editing and review alike (client
+ * selection design, "The Claude reviewer"; dogfood-23 owner ruling 8;
+ * owner, 2026-12-11, for the editors): Claude Opus 5.5, which slice 0's
+ * probe saw the pinned client honor (the init event's `model`). No launch
+ * leaves the model to the account's default.
+ */
+export const claudeModel = "claude-opus-5-5"
+
+/**
  * Claude's editing profile, for the implementer and the corrector:
  * `claude -p <brief> --output-format stream-json --verbose
- * --permission-mode dontAsk --permission-prompts none --settings
- * <settings-file> --setting-sources project,local --strict-mcp-config`.
+ * --model claude-opus-5-5 --permission-mode dontAsk --permission-prompts
+ * none --settings <settings-file> --setting-sources project,local
+ * --strict-mcp-config`.
  * Anything that would prompt is denied (`dontAsk`, and
  * `--permission-prompts none`, so no one is asked); the allow and deny
  * lists and the sandbox come from the settings file. No bypass flag, no
@@ -138,6 +148,11 @@ const codexIgnoreUserConfig = "--ignore-user-config"
  * `--mcp-config` starts no MCP server: none from a project `.mcp.json`, none at
  * user scope and no claude.ai connector. The target repository's project and
  * local settings still load.
+ *
+ * `--model` {@link claudeModel} follows `--verbose` (owner, 2026-12-11):
+ * without it the client runs the account's default model, which changed
+ * under a running session from Claude Opus 5.5 to Claude Fable 5.2 with
+ * no one choosing it.
  *
  * The exact flags are confirmed only by the L3 subset run
  * (research/live/l3-subset/plan.md), which has not run. A brief that
@@ -152,6 +167,8 @@ export const claudeEditingArgv = (
   "--output-format",
   "stream-json",
   "--verbose",
+  "--model",
+  claudeModel,
   "--permission-mode",
   "dontAsk",
   "--permission-prompts",
@@ -164,39 +181,14 @@ export const claudeEditingArgv = (
 ]
 
 /**
- * The model the Claude reviewer runs (client selection design, "The Claude
- * reviewer"; dogfood-23 owner ruling 8): Claude Opus 5.5, which slice 0's
- * probe saw the pinned client honor (the init event's `model`).
- */
-export const claudeReviewModel = "claude-opus-5-5"
-
-/**
  * Claude's read-only review profile (dogfood-23 owner ruling 8): the
- * editing argv with `--model` {@link claudeReviewModel} after `--verbose`,
- * and `settingsFile` the review settings, which allow no write. As for the
+ * editing argv, `--model` {@link claudeModel} included, with
+ * `settingsFile` the review settings, which allow no write. As for the
  * editing profile, no bypass flag, no `--resume` and no `--continue`.
  */
 export const claudeReviewArgv = (
   input: EditingProfileInput,
-): Arr.NonEmptyReadonlyArray<string> => [
-  Clients.Claude,
-  "-p",
-  input.brief,
-  "--output-format",
-  "stream-json",
-  "--verbose",
-  "--model",
-  claudeReviewModel,
-  "--permission-mode",
-  "dontAsk",
-  "--permission-prompts",
-  "none",
-  "--settings",
-  input.settingsFile,
-  "--setting-sources",
-  "project,local",
-  "--strict-mcp-config",
-]
+): Arr.NonEmptyReadonlyArray<string> => claudeEditingArgv(input)
 
 /**
  * Codex's review profile (dogfood-9 owner ruling 2; dogfood-33 ruling 1):

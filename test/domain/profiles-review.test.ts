@@ -1,12 +1,12 @@
 // Claude's review profile (dogfood-23 owner ruling 8): the argv's exact
-// elements, the editing argv's with `--model claude-opus-5-5` after
-// `--verbose`, and no bypass, resume or continue flag.
+// elements, the editing argv's own (which names `--model claude-opus-5-5`
+// after `--verbose` since 0.3.8), and no bypass, resume or continue flag.
 import { describe, expect, it } from "@effect/vitest"
 import { Clients } from "../../src/domain/clients.ts"
 import {
   claudeEditingArgv,
   claudeReviewArgv,
-  claudeReviewModel,
+  claudeModel,
 } from "../../src/domain/profiles.ts"
 
 const input = {
@@ -35,18 +35,11 @@ describe("claudeReviewArgv", () => {
       "project,local",
       "--strict-mcp-config",
     ])
-    expect(claudeReviewModel).toBe("claude-opus-5-5")
+    expect(claudeModel).toBe("claude-opus-5-5")
   })
 
-  it("is the editing argv with the model after --verbose", () => {
-    const editing = claudeEditingArgv(input)
-    const verbose = editing.indexOf("--verbose") + 1
-    expect(claudeReviewArgv(input)).toEqual([
-      ...editing.slice(0, verbose),
-      "--model",
-      claudeReviewModel,
-      ...editing.slice(verbose),
-    ])
+  it("is the editing argv, model included", () => {
+    expect(claudeReviewArgv(input)).toEqual(claudeEditingArgv(input))
   })
 
   it("holds no bypass, resume or continue flag", () => {
