@@ -1298,7 +1298,24 @@ then the gates, then the rest. Slices, in order:
    adopted review convergence ("Review convergence, researched and
    adopted"), the severity-gated exit and the two-gate budget, printed
    and documented with no new event. No list since 2026-12-09 had
-   carried it.
+   carried it. Its design note starts from the owner's framing
+   (2026-12-12): the owner, supervising work too large to hold in his
+   head, must be able to say why every file changed, and review loops
+   whose scope grows take that away. So the note also covers a per-path
+   account (for each path in the session's diff, the step that changed
+   it and the task item, finding or ruling behind it) and a scope alarm
+   (a correction touching a path no finding or ruling names is flagged
+   in `status` before the next review). And it separates two questions
+   a finding answers, which the loop conflates today. Urgency: a real
+   defect such as a replay attack or unsanitized SQL must be fixed, and
+   fast. Scope: it may still belong to another workstream; the loop
+   should say "urgent, out of scope: open its own fix" rather than fold
+   it into the slice or drop it. The opposite failure is the small
+   finding argued up into a correctness claim and folded into the
+   current work; it should become a tech-debt ticket or be dropped. The
+   bar for blocking scales with the prior: a reviewer that screens
+   every line will flag much that is not wrong (base rates), so a
+   blocking claim carries proof, as the adopted rule already says.
 3. `denyRead` for the six paths probe 1 already checked
    (`research/live/agent-run-tests-probe-2026-11-30.md`), for Claude and
    for Codex (`src/format/codex-editing-config.ts:132` already takes a
