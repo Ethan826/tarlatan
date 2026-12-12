@@ -9,9 +9,10 @@ import {
 import type { TestCommandSpec } from "../domain/test-runs.ts"
 import { claudeTestSettings } from "../format/claude-test-settings.ts"
 import { testLauncherText, testLaunchText } from "../format/test-launcher.ts"
-import { writeLauncher } from "../runtime/test-launch-files.ts"
+import { writeLauncherWith } from "../runtime/test-launch-files.ts"
 import { claudeSettingsPath } from "./claude-profile.ts"
 import { utf8Bytes } from "./client-output.ts"
+import { productionFlush } from "./production-flush.ts"
 import type { SessionContext } from "./session-context.ts"
 import {
   type CheckedTestLaunch,
@@ -53,7 +54,7 @@ export const launchFilesWritten = (
       keptLaunchPath(checked.stateDir, names.sessionId, names.opId),
       bytes,
     )
-    yield* writeLauncher(
+    yield* writeLauncherWith(productionFlush)(
       testLauncherPath(checked.stateDir),
       testLauncherText({
         node: checked.node,

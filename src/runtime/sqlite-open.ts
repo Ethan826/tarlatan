@@ -10,6 +10,7 @@ import {
   type StoreVersionDecision,
   type StoreVersionNewer,
 } from "../domain/store-version.ts"
+import { durabilityRefusal } from "./sqlite-durability.ts"
 import { attempt, closed, timed, type StoreWriter } from "./sqlite-store.ts"
 import { transaction } from "./sqlite-transaction.ts"
 import {
@@ -24,7 +25,9 @@ import { keepWalFiles, walRefusal } from "./sqlite-wal.ts"
  * the file exists, its version is read on a read-only connection, and a
  * newer or negative store is refused before anything else. (2) A
  * read-write connection is opened, creating a missing file, with
- * `busy_timeout`, kept WAL files and WAL mode. (3) One `BEGIN IMMEDIATE`
+ * `busy_timeout`, kept WAL files, WAL mode and the durability settings
+ * (`synchronous=FULL`, `fullfsync`, `checkpoint_fullfsync`, each read
+ * back; dogfood-38 ruling 1). (3) One `BEGIN IMMEDIATE`
  * transaction reads the version again, refuses on that read, creates the
  * tables and stamps a store that read 0. A newer store fails with
  * `StoreVersionNewer`; every other failure is the store's own error, and
@@ -112,18 +115,17 @@ const tablesCreated = <E>(store: StoreWriter<E>, db: Database) =>
 
 /**
  * Ruling P1, step 2: sets `busy_timeout`, keeps the WAL files on close
- * ({@link keepWalFiles}) and takes WAL mode, refusing when either does not
- * take. The journal mode cannot change inside a transaction, so this runs
- * before step 3's.
+ * ({@link keepWalFiles}) and takes WAL mode, then sets and reads back the
+ * durability settings ({@link durabilityRefusal}; dogfood-38 ruling 1),
+ * refusing when any of them does not take. The journal mode cannot change
+ * inside a transaction, so this runs before step 3's; a refusal here
+ * begins no transaction, and `preparedOrClosed` closes the connection.
  */
 const walTaken = <E>(store: StoreWriter<E>, db: Database) =>
   Effect.flatMap(
     Effect.andThen(
       timed(store, db),
-      attempt(store, () => {
-        const walKept = keepWalFiles(db)
-        return walRefusal(db.query("PRAGMA journal_mode=WAL").get(), walKept)
-      }),
+      attempt(store, () => writerRefusal(db)),
     ),
     (refusal) =>
       Option.match(refusal, {
@@ -131,6 +133,20 @@ const walTaken = <E>(store: StoreWriter<E>, db: Database) =>
         onSome: (reason) => Effect.fail(store.refused(reason)),
       }),
   )
+
+/**
+ * Why the new writer `db` cannot be used: the WAL refusal when there is
+ * one, otherwise the durability refusal, otherwise none. The durability
+ * settings are set only once WAL mode has taken.
+ */
+const writerRefusal = (db: Database): Option.Option<string> =>
+  Option.orElse(walRefusalOf(db), () => durabilityRefusal(db))
+
+/** Keeps the WAL files, takes WAL mode and gives the refusal of either. */
+const walRefusalOf = (db: Database): Option.Option<string> => {
+  const walKept = keepWalFiles(db)
+  return walRefusal(db.query("PRAGMA journal_mode=WAL").get(), walKept)
+}
 
 /**
  * Ruling P1, step 1: when the store's file exists, reads its version on a

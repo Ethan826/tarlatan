@@ -297,6 +297,55 @@ Added 2026-11-15. No new package: both ship inside the pinned `effect`.
   machine still runs 1.3.6 until it is upgraded there; macOS did not show
   the fault.
 
+## bun:ffi (built into Bun 1.4.5), 2026-12-11
+
+- Why: on macOS fsync(2) hands data to the drive and does not flush the
+  drive's cache; only `fcntl(fd, F_FULLFSYNC)` does (fsync(2), fcntl(2)).
+  Bun 1.4.5's `fsyncSync` is libc `fsync` (`oven-sh/bun` at
+  `bun-v1.4.5`, `src/sys/lib.rs:3120`), and `node:fs` offers no call for
+  the full flush. Dogfood-38 ruling 2 (owner, 2026-12-11) has every file
+  flush on macOS call it through `bun:ffi`.
+- Alternatives considered: a native npm addon (an install step and a
+  binary to trust, for one system call); starting a helper process per
+  flush (a process on every publish, and the process gate); SQLite's
+  `fullfsync` alone (it covers the log and the ledger; the state files
+  their records name would stay on `fsync`).
+- Footprint: no new package and nothing outside Bun. The import says
+  `import { dlopen, read } from "bun:ffi"`, in
+  `src/runtime/full-flush-native.ts` only; the lint layer table bars
+  `bun:*` from every core layer. The project declares the parts it uses
+  itself (`src/runtime/bun-ffi-os.d.ts`).
+- How much is used: `dlopen` of `/usr/lib/libSystem.B.dylib` and two
+  symbols. `fcntl` is bound as `(i32, i32) -> i32` and called with
+  `F_FULLFSYNC` (51, `MacOSX.sdk/usr/include/sys/fcntl.h:259`) and no
+  third argument: the prototype is `int fcntl(int, int, ...)` (`:605`),
+  and on Apple arm64 the two fixed arguments go in registers, while a
+  variadic one would go on the stack, which this binding cannot express,
+  so none may be added. `__error`, bound as `() -> ptr`, gives the
+  address of errno, read with `read.i32` right after a failed `fcntl`,
+  for the fallback's stderr line and never to decide anything. Ruling 3
+  first counted one symbol; the owner amended it (2026-12-11, review
+  `mxjvnw55-k2rhra` F3) to these two, `fcntl` and `__error`, since the
+  errno the stderr line must name needs the second.
+- Limits: `bun:ffi` is marked experimental by Bun. Nothing is loaded
+  until the first flush on macOS, and on another platform the loader is
+  never called. A load failure fails the flush; it is never skipped.
+  Between the failed `fcntl` and the errno read the engine could make a
+  system call of its own that fails and overwrites errno; the errno is
+  used only in the stderr line, never to decide the fallback.
+- Tripwire: `test/program/production-flush.test.ts` covers both symbols.
+  It checks the declared signatures of `fcntl` and `__error`. On macOS it
+  loads the production binding, flushes a real file through `fcntl`, and
+  calls `fcntl` on a bad descriptor and then `__error`, which must read
+  back EBADF. A Bun upgrade that breaks either symbol or its declaration
+  fails it.
+- Release cycle and maintenance: Bun's, already pinned at 1.4.5; a Bun
+  upgrade is a review of this record.
+- Security and supply chain: nothing downloaded; the library opened is
+  the system's libc, by absolute path.
+- License: Bun is MIT.
+- Pinning: by the Bun version.
+
 ## Vendored skills: effect-v4, readable-functional-code, decision-core-architecture (2026-11-29)
 
 - Why: tarlatan launches Claude with `--setting-sources project,local`

@@ -6,6 +6,49 @@ counts as a breaking change, are in
 Each entry lists changes to on-disk formats, the CLI, the configuration
 and behavior.
 
+## Unreleased
+
+Dogfood-38: durable appends and state files (audit F1). A power loss or
+kernel panic could roll back appends tarlatan had treated as done, and
+could lose the bytes of files its log refers to. For a patch: the project
+log, its events, tables and store version, the ledger, the target
+binding's format, the state files' contents, the CLI and the
+configuration are unchanged.
+
+- Log and ledger: every writer connection sets `PRAGMA
+  synchronous=FULL`, `PRAGMA fullfsync=ON` and `PRAGMA
+  checkpoint_fullfsync=ON` before its first transaction and reads each
+  back. SQLite's documentation says FULL syncs the WAL on every commit,
+  where the default, NORMAL, syncs only at a checkpoint. It also says
+  the two `fullfsync` settings select `F_FULLFSYNC` on systems that
+  support it. Whether Apple's SQLite build issues `F_FULLFSYNC` on every
+  commit is not verified and stays an open question. A setting that does not read
+  back as set refuses the open with `ProjectLogError` or `LedgerError`,
+  whose reason gives the pragma and the value read. The refused open
+  runs no initialization transaction, so that transaction creates no
+  tables and stamps no version, and its connection is closed. The open
+  may already have created the file and switched it to WAL before the
+  check.
+- Files: every flush of a state-file publish (the file and its
+  directory), of the target binding's creation and of the `tl-test`
+  launcher goes through one flush. On macOS it calls
+  `fcntl(fd, F_FULLFSYNC)` through `bun:ffi`, since `fsync` there does
+  not flush the drive's cache. When that call fails with an errno, such
+  as ENOTSUP, the flush falls back to `fsync`, the durability of 0.3.7,
+  and the first fallback in a process prints one line on stderr with the
+  path and the errno. The line says the flush is falling back to `fsync`,
+  and each control character in the path is escaped as `\u{..}`. It comes
+  before the `fsync`, so it is printed even when that `fsync` fails (which
+  fails the publish, as in 0.3.7). When the native symbol cannot be
+  loaded the publish fails; it is never skipped. On other platforms the
+  flush is `fsync`, as in 0.3.7.
+- Cost: each append and each publish now waits for the drive; the
+  coordinator's measurement is in the task's execution record.
+- Dependency: `bun:ffi`, built into Bun and marked experimental
+  (`docs/dependency-intake.md`); two libc symbols, loaded on macOS only.
+- Order: unchanged. A file is flushed and renamed, then its directory is
+  flushed, before the record that gives its path is appended.
+
 ## 0.3.8 (2026-12-11)
 
 Claude's editors name their model. The implementer and the corrector

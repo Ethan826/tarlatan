@@ -14,7 +14,6 @@ import {
   closeSync,
   constants,
   fchmodSync,
-  fsyncSync,
   openSync,
   renameSync,
   rmSync,
@@ -25,6 +24,7 @@ import { resolve } from "node:path"
 import { TextEncoder } from "node:util"
 import type { TestLaunchFilesFailed } from "../domain/test-commands.ts"
 import { fileCall } from "./file-call.ts"
+import type { Flush } from "./full-flush.ts"
 
 /** A launch's temporary directory and its maker; see temporary-directory.ts. */
 export {
@@ -75,31 +75,31 @@ export const isExecutableFile = (path: string): Effect.Effect<boolean> =>
  * removed, then a new one is created exclusively, without following a
  * link, at mode 0500, so no descriptor open on a predecessor sees the new
  * text; the mode is set again on the descriptor, the text written and
- * flushed. Fails with {@link TestLaunchFilesFailed}.
+ * flushed with `flush` (full-flush.ts; dogfood-38 ruling 2). Fails with
+ * {@link TestLaunchFilesFailed}.
  */
-export const writeLauncher = (
-  path: string,
-  text: string,
-): Effect.Effect<void, TestLaunchFilesFailed> =>
-  Effect.acquireUseRelease(
-    fileCall(path, () => {
-      rmSync(path, { recursive: false, force: true })
-      return openSync(path, exclusiveCreate(), launcherMode)
-    }),
-    (descriptor) =>
+export const writeLauncherWith =
+  (flush: Flush) =>
+  (path: string, text: string): Effect.Effect<void, TestLaunchFilesFailed> =>
+    Effect.acquireUseRelease(
       fileCall(path, () => {
-        fchmodSync(descriptor, launcherMode)
-        writeAll(descriptor, new TextEncoder().encode(text), 0)
-        fsyncSync(descriptor)
+        rmSync(path, { recursive: false, force: true })
+        return openSync(path, exclusiveCreate(), launcherMode)
       }),
-    (descriptor) =>
-      Effect.ignore(
+      (descriptor) =>
         fileCall(path, () => {
-          closeSync(descriptor)
+          fchmodSync(descriptor, launcherMode)
+          writeAll(descriptor, new TextEncoder().encode(text), 0)
+          flush(descriptor, path)
         }),
-        { log: true },
-      ),
-  )
+      (descriptor) =>
+        Effect.ignore(
+          fileCall(path, () => {
+            closeSync(descriptor)
+          }),
+          { log: true },
+        ),
+    )
 
 /**
  * Renames `from` to `to` in one step (rename(2)). Fails with

@@ -1,14 +1,15 @@
 // The atomic publish of a state file: write a temporary file, flush it,
 // rename it over the final path and flush the directory, then hash. The
 // shared and the private (mode 0600) temporary files differ only in how
-// they are opened. state-files.ts builds the production capability on it.
+// they are opened. Both flushes go through the injected `Flush`
+// (full-flush.ts; dogfood-38 ruling 2). state-files.ts builds the
+// capability on it.
 import { Effect, Schema } from "effect"
 import { createHash } from "node:crypto"
 import {
   closeSync,
   constants,
   fchmodSync,
-  fsyncSync,
   openSync,
   renameSync,
   rmSync,
@@ -16,6 +17,7 @@ import {
 } from "node:fs"
 import { dirname } from "node:path"
 import { Sha256 } from "../domain/session.ts"
+import type { Flush } from "./full-flush.ts"
 import { attempt, StateFileFailed } from "./state-file-failure.ts"
 
 /**
@@ -69,27 +71,24 @@ export const temporarySuffix = ".tmp"
  */
 export const privateFileMode = 0o600
 
-/** The directory calls over the local file system. */
-const localDirectory: DirectoryCalls = {
-  open: (path) => openSync(path, "r"),
-  fsync: fsyncSync,
-  close: closeSync,
-}
-
 /**
- * Writes through a temporary file opened as `file` says, flushes and
- * renames, then flushes the directory, then hashes.
+ * Writes through a temporary file opened as `file` says, flushes it with
+ * `flush`, renames, then flushes the directory with `flush`, then hashes.
  */
 export const publishWith =
-  (file: TemporaryFile) =>
+  (flush: Flush, file: TemporaryFile) =>
   (path: string, bytes: Uint8Array): Effect.Effect<Sha256, StateFileFailed> =>
     Effect.gen(function* () {
       const temporary = temporaryPathOf(path)
-      yield* writeFlushed(path, temporary, bytes, file)
+      const directory = dirname(path)
+      yield* writeFlushed(flush, file)(path, temporary, bytes)
       yield* attempt(path, () => {
         renameSync(temporary, path)
       })
-      yield* flushDirectoryWith(localDirectory)(path, dirname(path))
+      yield* flushDirectoryWith(localDirectory(flush, directory))(
+        path,
+        directory,
+      )
       return yield* digestOf(path, bytes)
     })
 
@@ -126,6 +125,18 @@ export const flushDirectoryWith =
     )
 
 /**
+ * The directory calls over the local file system, `directory`'s
+ * descriptor flushed with `flush`.
+ */
+const localDirectory = (flush: Flush, directory: string): DirectoryCalls => ({
+  open: (path) => openSync(path, "r"),
+  fsync: (descriptor) => {
+    flush(descriptor, directory)
+  },
+  close: closeSync,
+})
+
+/**
  * The bytes' SHA-256 as Domain's {@link Sha256}. The decode cannot fail
  * for a hex digest; if it did, the failure is reported for `path`.
  */
@@ -149,32 +160,29 @@ const exclusiveCreate = (): number =>
 
 /**
  * Writes `bytes` to `temporary`, opened and prepared as `file` says, and
- * flushes them to storage. The descriptor is closed on every path; a
- * failure to close after the flush is logged and ignored, since the data
- * is already stored.
+ * flushes them to storage with `flush`. The descriptor is closed on every
+ * path; a failure to close after the flush is logged and ignored, since
+ * the data is already stored.
  */
-const writeFlushed = (
-  path: string,
-  temporary: string,
-  bytes: Uint8Array,
-  file: TemporaryFile,
-) =>
-  Effect.acquireUseRelease(
-    attempt(path, () => file.open(temporary)),
-    (descriptor) =>
-      attempt(path, () => {
-        file.prepare(descriptor)
-        writeAll(descriptor, bytes, 0)
-        fsyncSync(descriptor)
-      }),
-    (descriptor) =>
-      Effect.ignore(
+const writeFlushed =
+  (flush: Flush, file: TemporaryFile) =>
+  (path: string, temporary: string, bytes: Uint8Array) =>
+    Effect.acquireUseRelease(
+      attempt(path, () => file.open(temporary)),
+      (descriptor) =>
         attempt(path, () => {
-          closeSync(descriptor)
+          file.prepare(descriptor)
+          writeAll(descriptor, bytes, 0)
+          flush(descriptor, temporary)
         }),
-        { log: true },
-      ),
-  )
+      (descriptor) =>
+        Effect.ignore(
+          attempt(path, () => {
+            closeSync(descriptor)
+          }),
+          { log: true },
+        ),
+    )
 
 /**
  * Writes `bytes` from `offset` to the end, repeating while `writeSync`

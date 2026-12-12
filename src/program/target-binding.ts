@@ -16,9 +16,10 @@ import {
   decodeTargetBinding,
   encodeTargetBinding,
 } from "../format/target-binding.ts"
-import { createExclusive, readIfPresent } from "../runtime/binding-file.ts"
+import { createExclusiveWith, readIfPresent } from "../runtime/binding-file.ts"
 import type { StateFileFailed } from "../runtime/state-file-failure.ts"
 import { strictText, utf8Bytes } from "./client-output.ts"
+import { productionFlush } from "./production-flush.ts"
 
 /**
  * How a command settles its target from the recorded and the configured
@@ -110,7 +111,11 @@ const recordedOnce = (stateDir: string, configured: TargetBinding) =>
     const nonce = yield* Random.nextIntBetween(0, nonceBound)
     const bytes = yield* utf8Bytes(encodeTargetBinding(configured))
     const created = yield* Effect.mapError(
-      createExclusive(path, `${path}.${String(nonce)}.tmp`, bytes),
+      createExclusiveWith(productionFlush)(
+        path,
+        `${path}.${String(nonce)}.tmp`,
+        bytes,
+      ),
       fileFailed(path),
     )
     if (created) return configured

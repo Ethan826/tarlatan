@@ -26,7 +26,8 @@ import {
   testLauncherText,
   testLaunchText,
 } from "../../src/format/test-launcher.ts"
-import { writeLauncher } from "../../src/runtime/test-launch-files.ts"
+import { fsyncFlush } from "../../src/runtime/full-flush.ts"
+import { writeLauncherWith } from "../../src/runtime/test-launch-files.ts"
 import { scriptOf } from "../facade/tl-test-harness.ts"
 import {
   baseEnv,
@@ -96,7 +97,7 @@ const didNotStartStatus = 5
 
 /** Writes the launcher for `paths` with the real Node and `tl-test`. */
 const writtenLauncher = (paths: ReturnType<typeof layout>) =>
-  writeLauncher(
+  writeLauncherWith(fsyncFlush)(
     paths.launcher,
     testLauncherText({
       node: node.path,
@@ -235,7 +236,10 @@ describe("end to end (owner's check: outside /private/tmp/claude-)", () => {
       Effect.gen(function* () {
         const paths = layout()
         yield* writtenLauncher(paths)
-        yield* writeLauncher(paths.launcher, "#!/bin/sh\nexit 7\n")
+        yield* writeLauncherWith(fsyncFlush)(
+          paths.launcher,
+          "#!/bin/sh\nexit 7\n",
+        )
         expect(readFileSync(paths.launcher, "utf8")).toBe("#!/bin/sh\nexit 7\n")
         expect(lstatSync(paths.launcher).mode & 0o777).toBe(0o500)
         rmSync(paths.root, { recursive: true, force: true })

@@ -4,11 +4,11 @@
 // link(2), which fails when the name exists; so the final name holds a
 // complete file or nothing, and two first uses cannot both win. The
 // temporary file is then removed and the directory flushed. An existing
-// binding is never replaced.
+// binding is never replaced. Both flushes go through the injected `Flush`
+// (full-flush.ts; dogfood-38 ruling 2).
 import { Effect, Option, Predicate } from "effect"
 import {
   closeSync,
-  fsyncSync,
   linkSync,
   openSync,
   readFileSync,
@@ -16,6 +16,7 @@ import {
   writeSync,
 } from "node:fs"
 import { dirname } from "node:path"
+import type { Flush } from "./full-flush.ts"
 import { StateFileFailed } from "./state-file-failure.ts"
 
 /** The reason recorded when a thrown value carries no message. */
@@ -42,31 +43,35 @@ export const readIfPresent = (
 /**
  * Creates `path` holding `bytes` unless something is already there, and
  * returns whether it did. `temporary` is a fresh name in the same
- * directory, which the caller makes unique.
+ * directory, which the caller makes unique. The temporary file and then
+ * the directory are flushed with `flush`.
  */
-export const createExclusive = (
-  path: string,
-  temporary: string,
-  bytes: Uint8Array,
-): Effect.Effect<boolean, StateFileFailed> =>
-  Effect.ensuring(
-    Effect.gen(function* () {
-      yield* writeFlushed(path, temporary, bytes)
-      const created = yield* linked(temporary, path)
-      yield* flushed(path, dirname(path), (descriptor) =>
-        attempt(path, () => {
-          fsyncSync(descriptor)
-        }),
-      )
-      return created
-    }),
-    Effect.ignore(
-      attempt(temporary, () => {
-        unlinkSync(temporary)
+export const createExclusiveWith =
+  (flush: Flush) =>
+  (
+    path: string,
+    temporary: string,
+    bytes: Uint8Array,
+  ): Effect.Effect<boolean, StateFileFailed> =>
+    Effect.ensuring(
+      Effect.gen(function* () {
+        const directory = dirname(path)
+        yield* writeFlushed(flush)(path, temporary, bytes)
+        const created = yield* linked(temporary, path)
+        yield* flushed(path, directory, (descriptor) =>
+          attempt(path, () => {
+            flush(descriptor, directory)
+          }),
+        )
+        return created
       }),
-      { log: true },
-    ),
-  )
+      Effect.ignore(
+        attempt(temporary, () => {
+          unlinkSync(temporary)
+        }),
+        { log: true },
+      ),
+    )
 
 /**
  * Links `temporary` to `path`: true when linked, false when `path` already
@@ -88,19 +93,20 @@ const linked = (temporary: string, path: string) =>
   )
 
 /**
- * Writes every byte to a new file at `temporary` and flushes it; failures are
- * reported for `path`.
+ * Writes every byte to a new file at `temporary` and flushes it with
+ * `flush`; failures are reported for `path`.
  */
-const writeFlushed = (path: string, temporary: string, bytes: Uint8Array) =>
-  Effect.acquireUseRelease(
-    attempt(path, () => openSync(temporary, "w")),
-    (descriptor) =>
-      attempt(path, () => {
-        writeAll(descriptor, bytes, 0)
-        fsyncSync(descriptor)
-      }),
-    closed(path),
-  )
+const writeFlushed =
+  (flush: Flush) => (path: string, temporary: string, bytes: Uint8Array) =>
+    Effect.acquireUseRelease(
+      attempt(path, () => openSync(temporary, "w")),
+      (descriptor) =>
+        attempt(path, () => {
+          writeAll(descriptor, bytes, 0)
+          flush(descriptor, temporary)
+        }),
+      closed(path),
+    )
 
 /**
  * Opens `target` for reading, runs `use` on it, and closes it on every path.

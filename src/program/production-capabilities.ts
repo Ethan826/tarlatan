@@ -28,10 +28,10 @@ import { ownProcessId, readProcesses } from "../runtime/processes.ts"
 import { tryLock } from "../runtime/project-lock.ts"
 import { removeTreeWith, systemPython } from "../runtime/remove-tree.ts"
 import { startClientWith } from "../runtime/spawn.ts"
-import { stateFiles } from "../runtime/state-files.ts"
 import { publishClaudeProfileWith } from "./claude-profile.ts"
 import { codexHomePaths, preparedCodexHome } from "./codex-home.ts"
 import { handoffGitWith } from "./handoff-git.ts"
+import { productionStateFiles } from "./production-flush.ts"
 import { newId, type TestRootReads, testRootsOf } from "./production-reads.ts"
 import { restorerWith } from "./restore.ts"
 import type { SessionCapabilities, SessionSettings } from "./session-context.ts"
@@ -70,6 +70,13 @@ export const initialEstimates: Readonly<Record<Role, number>> = {
  * task path's (`inspectPath`) and a check output's (`readRegularFile`).
  */
 const fileReads = { inspectPath, readRegularFile }
+
+/**
+ * The state files every command publishes through: Program's, flushed
+ * with the platform's mechanism (dogfood-38 ruling 2), never Runtime's
+ * fsync-only constant.
+ */
+const stateFiles = productionStateFiles
 
 /**
  * Every capability but the owner's shared ledger, wired from Runtime over

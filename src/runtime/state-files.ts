@@ -13,10 +13,13 @@
 // file is always a new one, created exclusively at 0600 after a stale
 // one is removed, never a stale one truncated (review D9-REVIEW-16): a
 // reader that opened a stale 0644 file keeps that file, which never
-// receives the new bytes.
+// receives the new bytes. Every flush of a publish goes through the
+// `Flush` the capability is built over (full-flush.ts; dogfood-38 ruling
+// 2): Program builds production's with the platform's mechanism.
 import { Effect, Option, Predicate } from "effect"
 import { readFileSync } from "node:fs"
 import type { Sha256 } from "../domain/session.ts"
+import { type Flush, fsyncFlush } from "./full-flush.ts"
 import { attempt, reasonOf, StateFileFailed } from "./state-file-failure.ts"
 import {
   privateTemporary,
@@ -65,16 +68,17 @@ interface StateReading {
 }
 
 /**
- * Reads and publishes state files. Program receives {@link stateFiles};
- * a test may inject another.
+ * Reads and publishes state files. Production's is Program's
+ * `productionStateFiles`, built with {@link stateFilesWith}; a test may
+ * inject another.
  */
 export interface StateFiles extends StatePublishing, StateReading {}
 
 /** The error code of a path that does not exist. */
 const missingCode = "ENOENT"
 
-// The functions below stay above `stateFiles`, which lists them as the
-// module loads.
+// The functions below stay above `stateFiles`, which lists them, through
+// `stateFilesWith`, as the module loads.
 /** Reads the file at `path`. */
 const read = (path: string): Effect.Effect<Uint8Array, StateFileFailed> =>
   attempt(path, () => readFileSync(path))
@@ -98,10 +102,21 @@ const readIfPresent = (
     ),
   )
 
-/** The production state files over the local file system. */
-export const stateFiles: StateFiles = {
-  publish: publishWith(sharedTemporary),
-  publishPrivate: publishWith(privateTemporary),
+/**
+ * The state files over the local file system whose publishes flush the
+ * file and the directory with `flush` (dogfood-38 ruling 2).
+ */
+export const stateFilesWith = (flush: Flush): StateFiles => ({
+  publish: publishWith(flush, sharedTemporary),
+  publishPrivate: publishWith(flush, privateTemporary),
   read,
   readIfPresent,
-}
+})
+
+/**
+ * The state files whose publishes flush with fsync(2) alone, on every
+ * platform: production's reads, and the publishes of tests. A production
+ * publish goes through Program's `productionStateFiles`, never this
+ * (test/program/production-flush-wiring.test.ts).
+ */
+export const stateFiles: StateFiles = stateFilesWith(fsyncFlush)
