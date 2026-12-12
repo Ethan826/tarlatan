@@ -77,20 +77,30 @@ review outcome kinds, the log or its format.
 
 1. **Inline configuration (owner, roadmap item 2).** `buildConfig` in
    `eslint.rules.js` sets `linterOptions: { noInlineConfig: true }` for
-   every file it lints. A must-fail fixture under `lint-fixtures/src/`
-   holds a violation of a house rule (one the root configuration
-   reports as an error today, for example a `no-restricted-syntax` ban)
-   under each of the four comment forms in the input domain, and the
-   fixture test expects the rule reported on each line. A second
-   fixture under `lint-fixtures/test/` does the same for a rule that
-   applies to tests, so the setting covers both trees.
+   every file it lints. Must-fail fixtures under `lint-fixtures/src/`
+   hold a violation of a house rule (one the root configuration reports
+   as an error today, for example a `no-restricted-syntax` ban) under
+   each of the four comment forms in the input domain, one form per
+   fixture file, so a file-wide directive cannot mask another form
+   (task review F4); the fixture test expects the rule reported, at
+   error severity, on each line. The same set under
+   `lint-fixtures/test/` covers a rule that applies to tests. With
+   `noInlineConfig`, ESLint also reports each ignored directive as a
+   warning with a null rule id, which `parseErrorsIn`
+   (`test/lint/fixtures.test.ts:93`) now counts as a parse error (task
+   review F3). The runner may change only so that a fixture's manifest
+   entry can expect that warning on its designated line, as
+   `test/lint/limits.test.ts:62` already expects it for the limits
+   fixture; any other null-rule message still fails as a parse error.
 2. **`@ts-expect-error` (owner, 2026-12-12).** `ban-ts-comment` refuses
    `@ts-expect-error` as it refuses `@ts-ignore`, with or without a
-   description, in every file `buildConfig` lints. A must-fail fixture
-   holds `@ts-expect-error` with and without a description, and the
-   test expects `@typescript-eslint/ban-ts-comment` on each line.
-   `@ts-ignore` and `@ts-nocheck` stay refused: the fixture shows them
-   too. If a fixture's comment also needs a type error to compile, the
+   description, in every file `buildConfig` lints. Must-fail fixtures in
+   both `lint-fixtures/src/` and `lint-fixtures/test/` hold
+   `@ts-expect-error` with no description and with a description of at
+   least 10 characters (so a description-only allowance fails, task
+   review F4), and the test expects `@typescript-eslint/ban-ts-comment`
+   on each line. `@ts-ignore` and `@ts-nocheck` stay refused, each in
+   its own fixture, so each ban is checked alone, at the base too. If a fixture's comment also needs a type error to compile, the
    type error is the fixture's own and is named in its manifest entry.
 3. **One `json` block (owner, 2026-12-12; supersedes plan decision P8's
    "earlier blocks are not read").** The owner's rule: a malformed or
@@ -105,13 +115,18 @@ review outcome kinds, the log or its format.
    does not count, and a block left open at the end of the message
    counts. The review is then `Unclassified` and records no findings,
    as every `MalformedFindings` does today; the final message stays in
-   the published handoff file, so no reviewer text is lost.
+   the published handoff file, so no reviewer text is lost. The doc
+   comment on `NoFindingsBlock` (`src/domain/findings.ts:39`) and the
+   decoder's TSDoc state the new rule (task review F5).
 4. **The decoder's other callers.** The incomplete review's stopgap
    (`review-incomplete-findings.ts`, dogfood-34) and `status`'s
    incomplete-review view (`status-incomplete-review.ts`) use the same
    decoder: a two-block incomplete reply keeps no findings file, and
-   `status` reports it as it reports a malformed block today. No second,
-   lenient decoder.
+   `status` reports it as it reports a malformed block today. So does
+   the task review (`src/program/task-review.ts`, its own record and
+   draft path): a doubled reply records no findings and writes no
+   draft, and its handoff holds the whole message. No second, lenient
+   decoder (task review F6).
 5. **The brief.** `findingsBlockFormat` says the reply ends with
    exactly one fenced block tagged json, and that a reply with more than
    one is not read. Every brief that embeds it changes with it. The
@@ -124,13 +139,25 @@ review outcome kinds, the log or its format.
    and the replacement asserted to have happened, so every other byte is
    still compared. The 0.3.5 golden (`v035-all-files-briefs.json`) holds
    editing briefs only; if any of them embeds the paragraph, the same
-   rule applies.
+   rule applies. The substitution applies only when the test compares
+   against the stored golden, never in its `TL_WINDOW_GOLDEN_OUT`
+   generation mode, whose self-comparison stays as it is. The
+   independent expected texts in `test/format/brief-review.test.ts:146`
+   and `test/format/review-tmpdir-briefs.test.ts:197`, `:210` and `:226`
+   change only in the ruled wording; their equality assertions stay
+   (task review F7).
 6. **CI (owner, roadmap item 2).** `.github/workflows/check.yml` runs
    `bun run docs` after `bun run check` and before `bun run test`. A
    test parses `check.yml` (Bun's `Bun.YAML.parse`, available under
    `bun --bun vitest`; no new dependency) and asserts the job's `run`
    steps, in order, include `bun run check`, `bun run docs` and
-   `bun run test`. No text search of the workflow.
+   `bun run test`, and that the docs step has no `if` and no
+   `continue-on-error` (nor has the job), since `land.yml` trusts the
+   job's success (task review F8). No text search of the workflow.
+   `Bun.YAML.parse` gets a test-only ambient declaration returning
+   `unknown`, its result decoded with Schema; `test/program/bun-heap.d.ts`
+   declares only `Bun.gc` today, so extend that declaration or give the
+   new member its own merged interface, never `any`.
 7. **Documentation.** `src/format/README.md` and `src/domain/README.md`
    (the decoder's paragraphs), `docs/how-it-works.md` where it describes
    the findings block, AGENTS.md is not edited (its rule already says
@@ -141,28 +168,43 @@ review outcome kinds, the log or its format.
    every test and runs only `bun run docs`, `bun run check` (its own git
    calls and `python3` for the prose gate are allowed) and `rg`. The
    coordinator provides and checks before dispatch `node_modules`, Bun
-   1.4.5 and `python3` on `PATH`. The coordinator runs the full suite,
+   1.4.5 and `python3` on `PATH`, readable git metadata of the linked
+   worktree, and writable `src/`, `test/`, `docs/`, `lint-fixtures/`,
+   `eslint.rules.js`, `.github/workflows/check.yml`, `CHANGELOG.md` and
+   `site/` (task review F1). The coordinator runs the full suite,
    the base run on `v0.3.9` and the mutations. No golden is
    regenerated (ruling 5). No live client run.
+9. **The skills repository (owner, 2026-12-12; task review F2).**
+   AGENTS.md asks that a rule like these two be lifted into its owning
+   skill in the same piece of work. The owner's skills repository lifts
+   both (`noInlineConfig` in the reference configuration's
+   `buildConfig`, and `ban-ts-comment` refusing `@ts-expect-error`),
+   each with its own must-fail check, in parallel, through that
+   repository's own session. Dogfood-39 does not close until that
+   change has landed there; the implementer does not touch it.
 
 ### Tests (each fact with a counterexample it must not pass)
 
 | Fact | Counterexample |
 |---|---|
-| Each of the four disable forms, over a house rule, in `lint-fixtures/src/` and in `lint-fixtures/test/`, still reports that rule at that line. | `noInlineConfig` set only for `src/`; only the block form covered; a fixture whose rule is not an error without the comment. |
-| `@ts-expect-error` with and without a description, `@ts-ignore` and `@ts-nocheck` each report `@typescript-eslint/ban-ts-comment`. | `ts-expect-error: "allow-with-description"`; a ban on `src/` only. |
+| Each of the four disable forms, each in its own file, over a house rule, in `lint-fixtures/src/` and in `lint-fixtures/test/`, still reports that rule at error severity at that line, and the ignored directive's null-rule warning is expected on its line only. At the base (`v0.3.9`) each directive suppresses its target, which the base run shows. | `noInlineConfig` set only for `src/`; only the block form covered; one file whose file-wide directive masks the others; a fixture whose rule is not an error without the comment; a runner that ignores every null-rule message. |
+| `@ts-expect-error` with no description and with a description of at least 10 characters, in both trees, and `@ts-ignore` and `@ts-nocheck` each in their own fixture, report `@typescript-eslint/ban-ts-comment`. | `ts-expect-error: "allow-with-description"`; a ban on `src/` only. |
 | The clean controls still pass, and the repository's own `bun run lint` is clean (no file in `src/`, `test/`, `tools/` or the root configurations relied on a comment). | A rule set so wide it fails clean code. |
-| Decoder: zero blocks gives `NoFindingsBlock`; one valid, one empty, one malformed block decode as today; two valid blocks, valid then `[]`, `[]` then valid, malformed then valid, and three blocks each give `MalformedFindings` naming the count; a `json` block beside a `ts` block, and a `json` fence inside a four-backtick block, decode as one block; an unclosed second `json` block counts. | A rule that refuses only when the blocks differ; a count that includes other info strings or nested fences; a scanner that drops an unclosed block. |
-| Through a real caller: a review's final message with findings then `[]` is recorded `Unclassified` with no `FindingsRecorded` and no findings draft, and its handoff file holds the whole message. | A test of the decoder alone; a draft written from either block. |
-| The stopgap (ruling 4): an incomplete reply with two `json` blocks writes no incomplete-findings file; with one block it writes it as today. | A lenient second decoder. |
+| Decoder: zero blocks gives `NoFindingsBlock`; one valid, one empty, one malformed block decode as today; a whitespace-padded `json` info string counts; two identical valid bodies, two different valid blocks, valid then `[]`, `[]` then valid, malformed then valid, and three blocks each give `MalformedFindings` with the exact reason for two and for three; a `json` block beside a `ts` block, and a `json` fence inside a four-backtick block, decode as one block; an unclosed second `json` block counts. | A rule that refuses only when the blocks differ (killed by the identical bodies); a count that includes other info strings or nested fences; a scanner that drops an unclosed block. |
+| Through a real caller: a review's final message with findings then `[]` is recorded `Unclassified` with no `FindingsRecorded` and no findings draft, and its handoff file holds the whole message; a task review whose reply is doubled records no findings and no draft, with its full handoff. | A test of the decoder alone; a draft written from either block; the task review left on the old decoder. |
+| The stopgap (ruling 4): an incomplete reply with two `json` blocks, the last one nonempty (so the old decoder would write a file), writes no incomplete-findings file, `status` shows no `incompleteReview` for it, and `correct` after it is refused `NoFindingsToCorrect`; with one block each behaves as today. | A lenient second decoder; a fixture whose last block is empty, which the old decoder also skips. |
 | The brief states the one-block rule, in every brief kind that embeds `findingsBlockFormat`; the 0.3.6 baseline compares every other byte after ruling 5's one substitution, which it asserts happened. | One brief kind left with the old text; a substitution that silently matches nothing; a regenerated golden. |
-| `check.yml`, parsed: the check job's steps run `check`, `docs`, `test` in that order. | A text `includes` on the file; `docs` placed after `test` or in another job. |
+| `check.yml`, parsed: the check job's steps run `check`, `docs`, `test` in that order, and neither the docs step nor the job has an `if` or `continue-on-error`. | A text `includes` on the file; `docs` placed after `test` or in another job; a docs step with `if: false` or `continue-on-error: true`. |
 | Unchanged: every existing decoder, review and brief test passes, apart from the two cases ruling 3 reverses, `test/format/findings.test.ts:109` ("uses the last json block when there are two") and `:121` ("... even when an earlier one is malformed"): each now expects `MalformedFindings` naming the count, and the handoff lists both as changed assertions, not deleted ones. | Any other loosened or deleted assertion. |
 
 ### Steps
 
-1. Read `AGENTS.md`; load the vendored skills it names (gate-integrity
-   above all). Do not edit `AGENTS.md`, `CLAUDE.md` or `.claude/`.
+1. Read `AGENTS.md`; load the vendored skills it names. The
+   gate-integrity skill is not vendored here (task review F1); what
+   this task needs of it is in the rulings: every new rule has a
+   must-fail fixture that fails at the base for the stated reason, the
+   clean controls still pass, and no exemption is added. Do not edit
+   `AGENTS.md`, `CLAUDE.md` or `.claude/`.
 2. Read the audit, the roadmap item and the code named above.
 3. Test-first. Run `bun run docs` and `bun run check`. Keep every file
    under 250 lines; the fixture manifests (`fixture-must-fail-*.ts`)
@@ -175,17 +217,20 @@ review outcome kinds, the log or its format.
    the last block; refusing only when blocks differ; counting a `ts`
    block; ignoring an unclosed block; the stopgap given a lenient
    decoder; the `docs` step removed from `check.yml`; `docs` moved after
-   `test`), each with its killing test at an assertion.
+   `test`; `continue-on-error` on the docs step; the fixture runner
+   ignoring every null-rule message), each with its killing test at an
+   assertion.
 
 ### Rules
 
 As dogfood-38's Rules, with one exception: this task may change exactly
 `eslint.rules.js` (ruling 1 and 2 only), `lint-fixtures/` and
-`test/lint/` (new fixtures and their manifest entries), and
+`test/lint/` (new fixtures, their manifest entries, and ruling 1's
+runner change), and
 `.github/workflows/check.yml` (ruling 6 only). No other lint
 configuration, check script, `package.json`, `bun.lock`, `land.yml` or
-other workflow. No deleted or loosened assertion (ruling 3's one case is
-changed, and listed); TSDoc on every export; no casts or lint-disable
+other workflow. No deleted or loosened assertion (ruling 3's two
+reversed cases are changed, and listed); TSDoc on every export; no casts or lint-disable
 comments outside the must-fail fixtures; no commits, no `git` but
 `status` and `diff`; no `claude`, `codex` or `tl`; Bash runs only
 `bun run docs`, `bun run check` and `rg`.
@@ -215,3 +260,30 @@ only such findings gets no Claude since-last review once that evidence
 is recorded. This task's lint configuration and CI changes are tooling
 under `src/`-equivalent rules: a correction touching `eslint.rules.js`
 or `check.yml` is reviewed as before.
+
+### Task review (2026-12-12)
+
+Task review `mxkqjsbe-97qjyz` (Codex, worktree at `585569e`) found six
+major and two minor findings, each checked against the tree. The owner
+ruled F2 (ruling 9: the skills repository lifts both rules in parallel,
+and dogfood-39 waits for it); the coordinator answers the rest. These
+answers are rulings of this task.
+
+- F1: ruling 8's preflight restored, with every path this task writes;
+  step 1 states what the task needs of gate-integrity, which is not
+  vendored.
+- F3: ruling 1 allows the fixture runner to expect the ignored
+  directive's null-rule warning, confirmed by
+  `test/lint/limits.test.ts:62`, and nothing wider.
+- F4: rulings 1 and 2 put each directive form and each suppression
+  comment in its own fixture, with a described `@ts-expect-error` in
+  both trees.
+- F5: the decoder row adds identical bodies, a padded info string and
+  the exact reasons; ruling 3 updates the `NoFindingsBlock` comment.
+- F6: ruling 4 and the stopgap row cover the task review, `status` and
+  `NoFindingsToCorrect`, with a nonempty last block.
+- F7: ruling 5 names the independent expected texts and limits the
+  golden substitution to the comparison mode; the Rules count two
+  reversed cases.
+- F8: ruling 6 and its row refuse a skippable docs step and type
+  `Bun.YAML.parse` for tests only.
