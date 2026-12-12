@@ -960,7 +960,7 @@ each relates to current work follow each entry.
   *Note:* this is `acceptedPins` (dogfood-29) for the model rather than
   the version. The verified profiles pair a version with a model and
   effort, so the natural extension is accepting a (version, model)
-  pair. The probe (dogfood-39) should take the model as input; #1 itself is dogfood-31 (`2026-12-09-dogfood-31-task.md`). All E1 and E2
+  pair. The probe (dogfood-40) should take the model as input; #1 itself is dogfood-31 (`2026-12-09-dogfood-31-task.md`). All E1 and E2
   evidence so far, 0.174.0's included, is for `gpt-6.2-sol` only. (Historical, as of 2026-12-08. On 2026-12-09 `gpt-6-sol` passed E1 and E2 on 0.174.0, `research/live/gpt-6-sol-vetting-2026-12-09.md`, and #1 became dogfood-31.)
 - **#2 Managed approval policy.** Enterprise-managed requirements
   rejected `approval_policy="never"` and Codex fell back to `OnRequest`
@@ -970,7 +970,7 @@ each relates to current work follow each entry.
   for editing steps); status distinguishes "a read-only run succeeded"
   from "the approval behavior is verified". *Note:* a containment
   assumption the probes never exercised (they ran on a personal login).
-  Dogfood-39's E1 should observe the effective policy.
+  Dogfood-40's E1 should observe the effective policy.
 - **#3 Source bundles.** A task review could not read external sources
   named in the task (the brief limits reads to the worktree), and
   `--include` of nine sources (~144 KB) passed the 131,071-byte brief
@@ -1067,8 +1067,9 @@ satisfy the gate (Carried from Waxwing-10). Dogfood-36 (owner,
 2026-12-10): a test file passed as its package (#8,
 `2026-12-10-go-package-tests-design.md`). Dogfood-37 (owner,
 2026-12-11): earlier logged changes in every later brief (Carried from
-Waxwing-10, `2026-12-11-earlier-logged-changes-design.md`). Dogfood-38:
-the cause on every finding. Dogfood-39: `tl codex probe` with #2. #5's code waits for the work
+Waxwing-10, `2026-12-11-earlier-logged-changes-design.md`). Dogfood-38 (owner,
+2026-12-11): durability. Dogfood-39: the cause on every finding.
+Dogfood-40: `tl codex probe` with #2. #5's code waits for the work
 machine's data (`2026-12-09-holder-death-diagnosis.md`); the holder's
 exit code and signal are already available (`test-group.ts:210`
 discards them) and go in the log with v0.4.
@@ -1122,7 +1123,7 @@ line and keeps the recorded outcome (a patch keeps the log format).
 With v0.4's format changes: `ModelRefused { model }` as a step outcome,
 from the same words (`research/live/model-refused-2026-12-09.md`).
 
-## `tl codex probe` (owner, 2026-12-08; dogfood-39, renumbered 2026-12-09, twice 2026-12-10 and 2026-12-11)
+## `tl codex probe` (owner, 2026-12-08; dogfood-40, renumbered 2026-12-09, twice 2026-12-10 and twice 2026-12-11)
 
 Split out of dogfood-29 after its task review (`task-review.mxf6iqgh-8vlr3`,
 `2026-12-08-dogfood-29-task-review.md`), which found the probe's design
@@ -1267,55 +1268,82 @@ drafts written that night: `research/fable-audit-2026-12-11.md`,
 `research/review-convergence-check-2026-12-11.md`,
 `2026-12-11-mutation-testing-design.md` and
 `2026-12-11-accepted-set-dossier.md`. Each draft's open questions are
-answered by its own recommendations. Slices, in order:
+answered by its own recommendation, except where that recommendation
+leaves the call to the owner (where a cause lives, `HOME` for test runs,
+the Stryker trial, the fifteenth gap's timing). Amended the same night
+after a Fable review of this synthesis
+(`2026-12-11-synthesis-review.md`, owner approved): work loss first,
+then the gates, then the rest. Slices, in order:
 
-1. Lint inline configuration (audit F3): `eslint.config.js` sets no
-   `noInlineConfig`, so an `eslint-disable` comment silences every house
-   rule (only `eslint.limits.rules.js:164` sets it). Set it, with a
-   must-fail fixture.
-2. `denyRead` for credential paths (command-set draft): neither Claude
-   profile has one, and Codex reads from the root. With it, the brief's
-   denial sections name the refused shapes (shell variables, here
-   documents, programs outside the set) instead of "Bash runs only the
-   commands named above" (`src/format/denials.ts:76`), which the streams
-   contradict. Reviewer git gains `rev-parse`, `ls-files`, `ls-tree`.
-3. SQLite durability (audit F1): nothing sets `PRAGMA synchronous` or
-   `fullfsync`, so WAL at its default can lose the last appends on power
-   loss. Set `synchronous=FULL` and `fullfsync`, with a test on the
-   pragmas and a latency check.
-4. The mutation and base-run harness (mutation design): `bun run
-   mutants` and `bun run base-run` as repository tooling, the assertion
-   kill rule from Vitest's JSON. The Stryker trial waits for it.
-5. Holding by content (dossier questions 2 and 3): the correction and
-   review briefs' "holds" and "Keep it" rest on a per-path comparison of
-   the tree with each change's `to`, as dogfood-37 does for earlier
-   changes. Fixes K1 (the brief's definition omits the chain's
-   restriction, `src/format/brief-changes.ts:91-107`) and K2 ("Keep it"
-   of a change a later change reverted, pinned at
-   `test/features/changes-in-tree.test.ts:76-79`). Add K1 as a fixture,
-   an independent check of the reviewed point, and amend the shared
-   session record design's provenance row (reachability is published;
-   the holding rule is invented).
-6. Dogfood-38, cause tags, in the convergence check's order; the
-   owner decides whether the log field makes it a minor release.
-7. The shared phase table (v0.4), seven slices, after an independent
-   adversarial review of the design. Its fifteenth gap: on a Codex
-   `implement` or `correct` line `next` judges the Codex home with
-   `nothingCreated` (`src/program/codex-home-judged.ts:50`) and refuses
-   an absent directory the command creates (`codex-home.ts:132-145`).
+1. Dogfood-38, durability (audit F1 and two of its suspicions):
+   `synchronous=FULL`, `fullfsync` and `checkpoint_fullfsync` on every
+   log and ledger writer, read back; every file flush through
+   `fcntl(F_FULLFSYNC)` on macOS via `bun:ffi` (owner, 2026-12-11),
+   since Bun 1.4.5's `fsyncSync` is libc `fsync` (`oven-sh/bun`
+   `src/sys/lib.rs:3120`), which does not flush the drive's cache; a
+   characterization test of a failed `Launched` append after the client
+   started. Task `2026-12-11-dogfood-38-task.md`.
+2. Gates: lint inline configuration (audit F3: `eslint.config.js` sets
+   no `noInlineConfig`, only `eslint.limits.rules.js:164` does), with a
+   must-fail fixture and the rule lifted into the skills repository;
+   `bun run docs` in `check.yml` (audit F4); a fixture for the findings
+   decoder taking the last `json` block (a trailing empty `[]` would
+   record a pass).
+3. `denyRead` for the six paths probe 1 already checked
+   (`research/live/agent-run-tests-probe-2026-11-30.md`), for Claude and
+   for Codex (`src/format/codex-editing-config.ts:132` already takes a
+   `deny` entry). No launch needed.
+4. Tests for tarlatan's own editors: the `testCommands` entry from the
+   command-set draft, in `tarlatan.json` and `tarlatan-d33.json` (the
+   owner's edit); the free Codex replay; then one owner-authorized Claude
+   probe launch, since no free check exists for Claude's sandbox and
+   probe 1 found `/private/tmp` not writable there (Bun's shim); then
+   tarlatan's tasks drop the rule that editors run no tests. The `HOME`
+   question and the 5 s default timeout are decided here.
+5. The mutation and base-run harness (`bun run mutants`,
+   `bun run base-run`, the assertion-kill rule from Vitest's JSON), with
+   the golden generator fixed first (Carried from dogfood-37: it returns
+   `rm`'s status). The Stryker trial waits for it.
+6. The brief's denial wording (it is the owner's ruled wording,
+   `src/format/denials.ts:64`, so the owner approves the new text), the
+   probed extra `denyRead` paths, and reviewer git (`rev-parse`,
+   `ls-files`, `ls-tree`), after step 4's probe.
+7. Holding by content (dossier questions 2 and 3), design note first:
+   a per-path comparison can under-hold a path a corrector rightly
+   edited further, so the wording for a differing path is the owner's;
+   decide whether the walk definition stays, and if it does add K1 as a
+   fixture. Fixes K1 (`src/format/brief-changes.ts:91-107`) and K2
+   (`test/features/changes-in-tree.test.ts:76-79`); amend the shared
+   session record design's provenance row.
+8. Dogfood-39, cause tags, in the convergence check's order; the owner
+   decides whether the log field makes it a minor release.
+9. The shared phase table (v0.4), seven slices, after an independent
+   adversarial review of the design. Its fifteenth gap (read from code,
+   not run): on a Codex `implement` or `correct` line `next` judges the
+   Codex home with `nothingCreated`
+   (`src/program/codex-home-judged.ts:50`) and refuses an absent
+   directory the command creates (`codex-home.ts:132-145`); fix it
+   sooner if a target meets it (the work machine is Codex-only).
+10. Dogfood-40, `tl codex probe`; the rest of "Carried from Waxwing-10";
+    the load-sensitive tests decision (both the `testCommands` entry and
+    the harness inherit the 5 s default).
 
-Configuration (the owner's edit): `testCommands` for tarlatan's own
-`tarlatan.json` as the command-set draft gives it, after a free check
-that `bun --bun vitest run` works under `tl-test` in the editing
-sandbox; then tarlatan's own tasks drop the rule that editors run no
-tests.
-
-Practice, for the next three sessions (convergence check): a
-test-strength, fixture or tooling finding is settled by the
-coordinator's evidence (check, base run, the finding as a mutant killed
-at an assertion) and owes no gate; a correction that touches no
-product path gets no Claude since-last review. Judge it on those
-sessions' cause tags.
+Practice, for the next three sessions, from dogfood-38 (convergence
+check, section 3, with its guards): a finding the coordinator tags test
+strength, fixture or tooling (tag and reason recorded with `ruling add`;
+product when in doubt; a coverage finding with no stated wrong
+implementation is product, or checked against the task's fact) owes no
+gate and is settled by the coordinator's evidence: the check green, the
+finding stated as a mutant run before the fix and killed at an assertion
+after it, the whole mutant list rerun, and the base run (guards pass,
+new tests fail at a named assertion, no file collects zero tests). A
+correction whose diff is confined to `test/` and `docs/` and answers
+only such findings gets no Claude since-last review once that evidence
+is recorded; a correction touching `src/`, lint or CI configuration, or
+`tools/` is reviewed as before. A strengthened test that fails on real
+code becomes a product finding. By hand, recording each kill's
+assertion, until step 5's harness. Judged on those sessions' cause
+tags.
 
 Smaller items, to check or carry:
 - Audit F2: settling cancels any open grant of the project that its own
