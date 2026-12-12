@@ -6,7 +6,7 @@ counts as a breaking change, are in
 Each entry lists changes to on-disk formats, the CLI, the configuration
 and behavior.
 
-## Unreleased
+## 0.3.8 (2026-12-11)
 
 Claude's editors name their model. The implementer and the corrector
 passed no `--model`, so they ran the account's default model, which
