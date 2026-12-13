@@ -1303,8 +1303,11 @@ then the gates, then the rest. Slices, in order:
    carried it. Recut on 2026-12-13 after two adversarial reviews of the
    design (`2026-12-13-dogfood-40-convergence-design.md`, revision 3):
    dogfood-40a is the findings file contract
-   (`2026-12-13-dogfood-40a-task.md`, done), dogfood-40b is `tl account`
-   (`2026-12-13-dogfood-40b-task.md`), both with no log format change;
+   (`2026-12-13-dogfood-40a-task.md`, done), dogfood-40b is `tl account`,
+   split by the owner after its task review into 40b1, the walk
+   (`2026-12-13-dogfood-40b1-task.md`), and 40b2, what justified each
+   step (`2026-12-13-dogfood-40b2-task.md`), all with no log format
+   change;
    the severity exit, the gate budget, settlement (with Pinnule's
    `change --settles`), urgency, scope and proof are dogfood-41, with one
    format raise. Its design note starts from the owner's framing

@@ -1,5 +1,11 @@
 # Dogfood-40b: `tl account`
 
+Superseded (owner, 2026-12-13): after its task review
+(`mxmf88w4-l0iaoq`, 8 major, 2 minor) this task is split into
+`2026-12-13-dogfood-40b1-task.md` (the walk) and
+`2026-12-13-dogfood-40b2-task.md` (what justified each step), each with
+its own task review. Kept for the record; do not run it.
+
 ## Task
 
 The owner must be able to say why every file in a slice's diff changed,
