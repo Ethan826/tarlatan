@@ -14,9 +14,9 @@ launch.
 
 Design: `docs/plans/2026-12-13-dogfood-40-convergence-design.md`,
 revision 3, section "Dogfood-40", with its owner rulings; its two
-adversarial reviews are in `~/Desktop/tarlatan-runs/dogfood-40/` (the
-coordinator supplies them with `--include`; their numbers are measured on
-the live logs). The owner split dogfood-40 in two (2026-12-13): 40a, the
+adversarial reviews are beside it in `docs/plans/2026-12-13-dogfood-40/`
+(`design-review-1.md`, `design-review-2.md`; their numbers are measured
+on the live logs). The owner split dogfood-40 in two (2026-12-13): 40a, the
 findings file contract, lands first; 40b, `tl account`, reads what it
 makes possible.
 
@@ -26,8 +26,10 @@ review 2's B1, I4 and I7; then `src/program/correct.ts`,
 `src/program/correct-brief.ts`, `src/format/findings.ts`
 (`renderFindingsDraft`, whose headings this contract reads back),
 `src/program/review-incomplete-findings.ts` and
-`src/program/stopped-review-observed.ts` (the stopped review's kept
-file), and the refusal `FindingsFileUnreadable`.
+`src/program/stopped-review-observed.ts` and
+`src/features/stopped-review-fact.ts` (the stopped review's handoff and
+its reported findings), `src/program/attempt-stops.ts` (which refusals
+expire a waiver), and the refusal `FindingsFileUnreadable`.
 
 ### Input domain
 
@@ -46,27 +48,50 @@ Out of scope (do not build): any new event or log format change;
 
 ### Rulings for this task (do not reopen)
 
-1. **The contract (owner, 2026-12-13).** A findings file is: the line
-   `# Findings`; then one `## <reviewOpId>:<findingId> (<severity>)`
-   section per finding to answer, its body free (the draft renders a
-   `File:` line and the summary, either of which may be edited); then at
-   most one `## Owner's notes` section of free text, which may also come
-   first. Nothing else at heading level 2, and no text before
-   `# Findings` but blank lines. Each heading's qualified id must be a
-   finding that the review being corrected recorded
-   (`FindingsRecorded`), or, after a stopped review (dogfood-34), one
-   its kept incomplete-findings file holds; the severity in the heading
-   is the recorded one. A file with no finding section is refused too:
-   a correction answers something. Every violation refuses `correct`
-   before the log phase with a new refusal, `FindingsFileMalformed`,
-   whose reason names the first violation and its line; an armed waiver
-   stays armed (as `FindingsFileUnreadable` does). The rules are judged
-   in Features from the parsed file and the session state; the parse is
-   Format's, the strict inverse of `renderFindingsDraft`.
-2. **The brief.** The corrector's brief shows the findings sections and
+1. **The contract (owner, 2026-12-13; task review F3, F4).** A findings
+   file is: the line `# Findings`; then one section per finding to
+   answer; then at most one section headed exactly `## Owner's notes`,
+   of free text, which may also come first. A finding section's heading
+   line must equal, byte for byte, the heading `renderFindingsDraft`
+   renders for one finding of the review being corrected: for a usable
+   review, a finding its `FindingsRecorded` holds; after a stopped
+   review (dogfood-34), a finding decoded from that review's handoff at
+   its recorded digest (`reportedFindings`, as `stopped-review-fact.ts`
+   reads it), never from the editable kept file, which is only a
+   starting draft. Ids and severities are therefore never parsed, only
+   compared, and a heading with a changed severity or an id of another
+   review matches nothing. Each finding may appear once. A section's
+   body is free (the draft renders a `File:` line and the summary,
+   either of which may be edited). Every line that begins `## ` is a
+   heading; `renderFindingsDraft` therefore writes a body line that
+   begins with `#` (after up to three spaces) with a backslash before
+   the `#`, so a summary cannot open a section. Nothing else at heading
+   level 2, no text before `# Findings` but blank lines, and at least
+   one finding section: a correction answers something. A finding whose
+   rendered heading would span lines cannot be named; it is overruled
+   or left out.
+2. **The refusal and its place (task review F2, F5).** A violation
+   refuses `correct` with a new refusal, `FindingsFileMalformed`, whose
+   reason names the first violation in file order and its line. It is a
+   refusal of the owner's file, as `FindingsFileUnreadable` is, so like
+   it it expires an armed waiver (`fileDecisions` in
+   `src/program/attempt-stops.ts:192`; the existing missing-file test
+   keeps its behavior). Order: every refusal `correct` gives today
+   before reading the file (state, the stopped review's fact, reports
+   not intact, and the rest, in today's order) comes first; then
+   `FindingsFileUnreadable` as today; then the shape (the heading
+   rules); then membership (each heading matched to a finding). So a
+   file read in the prepare step, as today, and nothing is staged or
+   appended when it is refused. The parsed file is a Domain type that
+   Format produces and Features judges (task review F8); place the
+   modules within the import and size gates, adding modules rather than
+   growing `correct.ts` (232 lines) or the refusal modules past 250.
+3. **The brief.** The corrector's brief shows the findings sections and
    the owner's notes as today's brief shows the file, so a corrector
-   sees what it saw before; the notes keep their heading.
-3. **Documentation and release.** `src/program/README.md`,
+   sees what it saw before; the notes keep their heading. The copy whose
+   SHA-256 `HandoffApproved` records is still the submitted bytes,
+   unchanged.
+4. **Documentation and release.** `src/program/README.md`,
    `src/format/README.md` and `src/features/README.md` where the
    modules are; `docs/how-it-works.md` and `docs/coordinating.md` (writing
    the findings file); CHANGELOG under "Unreleased", the refusal first,
@@ -74,33 +99,52 @@ Out of scope (do not build): any new event or log format change;
    format change. The coordinator tells every target and the skills
    repository (`tl-coordinator`, `SKILL.md:210-214`) before the release;
    the skill's update lands with it.
-4. **Who runs what (as dogfood-39 ruling 8).** The implementer writes
-   every test and runs only `bun run docs`, `bun run check` and `rg`. The
-   coordinator runs the full suite, the base run on the release before
-   this one, and the mutations. No live client run.
+5. **Existing tests (task review F7).** Tests that drive `correct`
+   with a free-form or heading-only findings file (among them the
+   scoped review, copy-once, back-up, brief budget, brief before
+   publication and the production CLI paths) would now be refused
+   before their own assertions. Each gets a draft-shaped fixture, from
+   one shared helper that renders the draft for the review the test
+   recorded, and keeps every original assertion; the handoff lists each
+   test changed, its line and why. A Format test that renders a brief
+   from findings text without `correct` is unchanged.
+6. **Who runs what (as dogfood-39 ruling 8; task review F1).** The
+   implementer writes every test and runs only `bun run docs`,
+   `bun run check` and `rg`. The coordinator provides and checks before
+   dispatch `node_modules`, Bun 1.4.5 and `python3` on `PATH`, readable
+   git metadata of the linked worktree, and writable `src/`, `test/`,
+   `docs/`, `CHANGELOG.md` and `site/`. The coordinator runs the full
+   suite, the base run on the session's base revision with the stubs the
+   handoff lists (every guard passes; every new test fails at a named
+   assertion), and the mutations, each kill at an assertion. No live
+   client run.
 
 ### Tests (each fact with a counterexample it must not pass)
 
 | Fact | Counterexample |
 |---|---|
-| the unedited draft, the draft with findings deleted, with edited bodies, with `## Owner's notes` first or last, each pass. | A parser that requires every recorded finding; one that rejects edited bodies. |
-| each violation refuses with `FindingsFileMalformed` naming it and its line: an unknown id, another review's id, `coordinator:C1`, a severity other than the recorded one, two notes sections, another level-2 heading, text before `# Findings`, no finding section, an empty file. | A refusal that names no line; one that launches anyway; a lenient parse that skips unknown headings. |
-| after a stopped review, ids from its incomplete-findings file pass; ids not in it are refused. | The stopped-review case refused (no `FindingsRecorded`). |
-| the refusal keeps an armed waiver and appends nothing. | A waiver consumed by a refused correction. |
-| the corrector's brief shows the sections and notes as before. | Notes dropped from the brief. |
+| The unedited draft passes; so do the draft with findings deleted, with edited bodies, and with `## Owner's notes` first, and last, each checked separately. | A parser that requires every recorded finding; one that rejects edited bodies; notes accepted only in one position. |
+| Each violation refuses with `FindingsFileMalformed`, naming the first violation and its exact line, through `correct`: an unknown id, `coordinator:C1`, a heading whose severity differs from the recorded one, the id of an earlier real review that reuses the same local id (`F1`), a finding section twice, two notes sections, another level-2 heading, text before `# Findings`, no finding section, an empty file; and a file with a shape violation after a membership one names the earlier line. | A refusal that names no line or the wrong one; one that launches anyway; a parse of ids that accepts another review's `F1`. |
+| A summary holding a line `## X (major)` renders escaped in the draft, and the draft passes unedited. | A summary that opens a section. |
+| After a stopped review, a finding reported in its handoff passes; an id invented in the kept file, and a severity changed there, are refused even when that edited kept file is the one passed. | The kept file trusted as its own authority. |
+| Order: a state refusal, and reports not intact, win over a malformed file; a missing file still gives `FindingsFileUnreadable`; nothing is staged or appended on any of them. | A malformed-file refusal that hides a state refusal; a check after the log phase. |
+| The refusal expires an armed waiver, as `FindingsFileUnreadable` does. | A waiver left armed by one and expired by the other. |
+| The corrector's brief shows the sections and notes as before, and `HandoffApproved`'s digest is the submitted bytes'. | Notes dropped from the brief; a digest of a rewritten file. |
 
 ### Steps
 
 1. Read `AGENTS.md`; load the vendored skills it names. Do not edit
    `AGENTS.md`, `CLAUDE.md` or `.claude/`.
-2. Read the design note, review 2 and the code named above.
+2. Read the design note, its two reviews and the code named above.
 3. Test-first. Run `bun run docs` and `bun run check`. Keep every file
    under 250 lines.
-4. Documentation (ruling 3).
-5. The coordinator (ruling 4), with mutations: the parser accepting an
-   unknown id, another review's id or a wrong severity; a second notes
-   section accepted; the stopped-review source ignored; the waiver
-   consumed; notes dropped from the brief.
+4. Documentation (ruling 4).
+5. The coordinator (ruling 6), with mutations: a heading matched by id
+   alone (severity ignored); ids matched across reviews; a duplicate
+   finding section accepted; a second notes section accepted; the kept
+   file used as the stopped review's authority; the body escape
+   dropped; the malformed check after a state refusal's place; the
+   waiver kept armed; notes dropped from the brief.
 
 ### Rules
 
@@ -122,3 +166,26 @@ but `status` and `diff`; no `claude`, `codex` or `tl`; Bash runs only
 
 Session 3 of the three-session convergence practice, with dogfood-38's
 guards, as dogfood-39's task states them.
+
+### Task review (2026-12-13)
+
+Task review `mxm8jaev-dwmcm` (Codex, worktree at `caba378`) found seven
+major and one minor finding, each checked against the tree. The
+coordinator answers them; these answers are rulings of this task.
+
+- F1: the design reviews are now beside the task, inside the worktree;
+  ruling 6 restores dogfood-39's preflight and fixes the base run and
+  its evidence.
+- F2: confirmed (`attempt-stops.ts:194`, `FindingsFileUnreadable` is a
+  refusal and expires a waiver); ruling 2 gives the new refusal the same
+  behavior and says so.
+- F3: ruling 1 compares heading lines with the rendered heading instead
+  of parsing ids and severities, and escapes `#` at the start of a body
+  line, so no grammar for free text is needed.
+- F4: ruling 1 takes a stopped review's findings from its handoff at the
+  recorded digest, never from the editable kept file.
+- F5: ruling 2 orders the refusals.
+- F6: the Tests rows now hold each control the review named.
+- F7: ruling 5 covers the existing tests and their fixtures.
+- F8: ruling 2 places the parsed file in Domain and keeps modules within
+  the gates.

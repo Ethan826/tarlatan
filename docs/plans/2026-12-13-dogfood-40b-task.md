@@ -14,9 +14,9 @@ owner ruled (2026-12-13) that every landed slice's record includes it.
 
 Design: `docs/plans/2026-12-13-dogfood-40-convergence-design.md`,
 revision 3, section "Dogfood-40", with its owner rulings; its two
-adversarial reviews are in `~/Desktop/tarlatan-runs/dogfood-40/` (the
-coordinator supplies them with `--include`; their numbers are measured on
-the live logs). The owner split dogfood-40 in two (2026-12-13): 40a, the
+adversarial reviews are beside it in `docs/plans/2026-12-13-dogfood-40/`
+(`design-review-1.md`, `design-review-2.md`; their numbers are measured
+on the live logs). The owner split dogfood-40 in two (2026-12-13): 40a, the
 findings file contract, lands first; 40b, `tl account`, reads what it
 makes possible. Dogfood-40a has landed: findings copies from its release on
 follow the draft's shape.
