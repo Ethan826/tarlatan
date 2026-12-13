@@ -6,7 +6,7 @@ counts as a breaking change, are in
 Each entry lists changes to on-disk formats, the CLI, the configuration
 and behavior.
 
-## Unreleased
+## 0.3.11 (2026-12-13)
 
 Dogfood-40a: a findings file the log can read (owner, 2026-12-13). A
 patch: the project log, the ledger, the target binding, the state files'
