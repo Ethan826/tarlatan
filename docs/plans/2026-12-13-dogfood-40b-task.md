@@ -18,7 +18,7 @@ adversarial reviews are beside it in `docs/plans/2026-12-13-dogfood-40/`
 (`design-review-1.md`, `design-review-2.md`; their numbers are measured
 on the live logs). The owner split dogfood-40 in two (2026-12-13): 40a, the
 findings file contract, lands first; 40b, `tl account`, reads what it
-makes possible. Dogfood-40a has landed: findings copies from its release on
+makes possible. Dogfood-40a has landed (0.3.11): findings copies from that release on
 follow the draft's shape.
 
 Read the design note's dogfood-40 section and both reviews; then
@@ -67,9 +67,11 @@ dogfood-40); settlement, exit, budget, urgency and scope (dogfood-41).
    correction's findings come from the copy whose SHA-256 its
    `HandoffApproved` records, found by digest among the state
    directory's `*.findings.md` files (review 2 I7), verified, and parsed
-   by dogfood-40a's parser; a copy that does not parse is printed whole as
-   "free-form" (every copy before this release), a missing one as
-   missing. A finding a correction answered reads "answered by
+   by dogfood-40a's contract (`findingsFileParts` in
+   `src/format/findings-file.ts`, judged against the corrected review's
+   findings by `src/features/findings-file-judged.ts`); a copy that does
+   not satisfy it is printed whole as "free-form" (every copy written
+   before 0.3.11), a missing one as missing. A finding a correction answered reads "answered by
    correction N; not overruled; no settlement recorded", or "overruled"
    with its ruling; never "open" (review 2 B4). Per correction, each
    path is listed with the answered finding ids whose `file` names it
