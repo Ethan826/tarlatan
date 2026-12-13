@@ -6,6 +6,45 @@ counts as a breaking change, are in
 Each entry lists changes to on-disk formats, the CLI, the configuration
 and behavior.
 
+## Unreleased
+
+Dogfood-40a: a findings file the log can read (owner, 2026-12-13). A
+patch: the project log, the ledger, the target binding, the state files'
+formats, the CLI and the configuration are unchanged.
+
+- Behavior change, which every coordinator meets: `correct --findings
+  <file>` takes only a file in the findings draft's shape and refuses any
+  other before launch with the new refusal `FindingsFileMalformed`
+  (`path`, `line`, and a `reason` that names the first violation in file
+  order as `line <n>: ...`). The file is `# Findings`, with only blank
+  lines before it; then one section per finding the correction answers,
+  under the heading line the draft renders for it,
+  `## <reviewOpId>:<findingId> (<severity>)`, compared byte for byte with
+  the findings the corrected review recorded, or after a stopped review
+  with those its handoff reported at its recorded digest, never the kept
+  file's; and at most one `## Owner's notes` section of free text, first
+  or last. Bodies are free. Refused: a heading that matches no such
+  finding (a changed severity, another review's id, an id such as
+  `coordinator:C1`, any other level-2 heading) or that two such findings
+  render alike, a finding's second section, a second notes section, a
+  notes section between two sections (named at its heading), a line
+  that holds a carriage return anywhere (a CRLF line ending or a lone CR,
+  which Markdown reads as a line end; so a finding whose id holds one
+  cannot be named), text before `# Findings` or between it and the first
+  heading, no finding section, and an empty file. Free-form
+  files, accepted until now, are refused: put their text in the notes
+  section of the draft. The refusal comes after every refusal `correct`
+  gave before reading the file and after `FindingsFileUnreadable`;
+  nothing is published or appended, and like `FindingsFileUnreadable` it
+  expires an armed waiver.
+- The findings draft, and a stopped review's kept file, write a body line
+  that begins with `#` after up to three spaces with a backslash before
+  the `#`, so a summary cannot open a section, and end a summary's lines
+  with LF even when the reviewer wrote CRLF.
+- The corrector's brief shows the findings file as given, the owner's
+  notes under their heading, and `HandoffApproved` still records the
+  SHA-256 of the bytes given.
+
 ## 0.3.10 (2026-12-13)
 
 Dogfood-39: gates that a comment or a second block cannot pass (audit F3,

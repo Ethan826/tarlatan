@@ -25,6 +25,7 @@ import {
 import { type Role, Roles } from "../../src/domain/roles.ts"
 import { findingsCopyPath } from "../../src/program/findings-file.ts"
 import { sha256Of } from "../../src/runtime/state-file-publish.ts"
+import { withNotes } from "./findings-draft-fixture.ts"
 import {
   afterFindings,
   corrected,
@@ -49,9 +50,12 @@ const implementedGreeting = "Hello, world.\n"
 
 /**
  * The owner's second findings, different from the draft the first correction
- * was given.
+ * was given: that draft, R1's, with the owner's notes after it (dogfood-40a
+ * ruling 5: the file keeps the draft's shape; it held only the title and
+ * the line below before).
  */
-const otherFindings = "# Findings\n\n- F1: name Grace instead.\n"
+const otherFindingsOf = (firstDraft: string) =>
+  withNotes(firstDraft, "- F1: name Grace instead.\n")
 
 /**
  * The implementer's handoff in `implementerEdit`, which the second correction's
@@ -114,6 +118,7 @@ const correctedAgainAfterBackUp = (harness: Harness) =>
     yield* afterFindings(harness)
     yield* corrected(harness, supersededEdit, { waive: true })
     const firstFindings = readFileSync(findingsFileOf(harness), "utf8")
+    const otherFindings = otherFindingsOf(firstFindings)
     expect(firstFindings).not.toBe(otherFindings)
     yield* reviewed(harness)
     const firstReview = yield* Effect.fromOption(

@@ -11,6 +11,7 @@ import { writeFileSync } from "node:fs"
 import { claudeSuccess } from "../fixtures/clients/claude-success.ts"
 import { codexCompletedLines } from "../fixtures/clients/codex-events.ts"
 import { plantedCodexLogin } from "./codex-home-fixtures.ts"
+import { productionDraftAt } from "./findings-draft-fixture.ts"
 import { endToEndMillis } from "./production-harness-clients.ts"
 import { withHome } from "./production-harness-home.ts"
 import { type Layout, withLayout } from "./production-harness-layout.ts"
@@ -117,7 +118,7 @@ const followedCorrect = () =>
         env: { FAKE_MESSAGE: oneFinding },
       })
       const findings = `${layout.root}/findings.md`
-      writeFileSync(findings, "Fix it.\n")
+      yield* productionDraftAt(layout, findings, "Fix it.\n")
       yield* followedStep(
         layout,
         ["correct", "--findings", findings, "--waive", "--attest", "--follow"],

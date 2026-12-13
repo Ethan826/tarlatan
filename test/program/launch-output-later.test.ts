@@ -9,10 +9,11 @@
 // reports already in the log.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Schema } from "effect"
-import { existsSync, writeFileSync } from "node:fs"
+import { existsSync } from "node:fs"
 import { ReportRecorded } from "../../src/domain/session-events.ts"
 import type { AttemptRecorded } from "../../src/program/attempt.ts"
 import { plantedCodexLogin } from "./codex-home-fixtures.ts"
+import { productionDraftAt } from "./findings-draft-fixture.ts"
 import { endToEndMillis } from "./production-harness-clients.ts"
 import { fixtureHome, withHome } from "./production-harness-home.ts"
 import { loggedEvents, recorded } from "./production-harness-ledger.ts"
@@ -73,8 +74,7 @@ const reviewedOnce = (layout: Layout) =>
       withHome(layout, { env: { FAKE_MESSAGE: oneFinding } }),
     )
     const findings = `${layout.root}/findings.md`
-    writeFileSync(findings, "Fix it.\n")
-    return findings
+    return yield* productionDraftAt(layout, findings, "Fix it.\n")
   })
 
 /**

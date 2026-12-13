@@ -33,6 +33,7 @@ import {
   reviewed,
   sessionIdOf,
 } from "./handoff-steps.ts"
+import { onlyF1Of, onlyF2Of, recordedDraft } from "./findings-draft-fixture.ts"
 import { claudeSinceLast, reviewCommand, reviewedWith } from "./gate-steps.ts"
 import { failAppendOf, retried } from "./retry-fixtures.ts"
 import { lastWhere, overruled } from "./rulings-fixtures.ts"
@@ -41,11 +42,13 @@ import { type Harness } from "./session-harness-types.ts"
 import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 import { failsWith } from "./session-steps.ts"
 
-/** The findings file the owner passes on, with only F1 kept. */
-const onlyF1 = "- F1: The task asks for a period at the end. Keep this one.\n"
-
-/** Another findings file, for a correction that is withdrawn. */
-const otherFindings = "- F2: A withdrawn correction's finding.\n"
+/**
+ * Another findings file, for a correction that is withdrawn: F2's section
+ * alone, with a line added (dogfood-40a ruling 5; it held
+ * `- F2: A withdrawn correction's finding.` before).
+ */
+const otherFindingsOf = (draft: string) =>
+  `${onlyF2Of(draft)}A withdrawn correction's finding.\n`
 
 /** The `BriefRecorded` of attempt `opId`. */
 const briefRecordOf = (harness: Harness, opId: string) =>
@@ -92,24 +95,32 @@ const pathsAndHashChecked = (harness: Harness, opId: string) =>
     )
   })
 
-/** Writes `text` as the owner's findings file and corrects from it. */
-const correctedWith = (harness: Harness, text: string) =>
-  Effect.suspend(() => {
+/**
+ * Writes the findings file `of` makes of the recorded draft as the owner's,
+ * corrects from it, and gives its text.
+ */
+const correctedWith = (harness: Harness, of: (draft: string) => string) =>
+  Effect.gen(function* () {
+    const text = of(yield* recordedDraft(harness))
     writeFileSync(findingsFileOf(harness), text)
-    return correctedFrom(harness, findingsFileOf(harness))
+    yield* correctedFrom(harness, findingsFileOf(harness))
+    return text
   })
 
-/** A Codex review with two findings, then a correction given only F1. */
+/**
+ * A Codex review with two findings, then a correction given only F1; gives
+ * the findings file's text.
+ */
 const correctedOnF1 = (harness: Harness) =>
   Effect.gen(function* () {
     yield* afterImplement(harness)
     yield* reviewed(harness, twoFindings.codexReviewTwoFindings)
-    yield* correctedWith(harness, onlyF1)
+    return yield* correctedWith(harness, onlyF1Of)
   })
 
 const correctionsFile = (harness: Harness) =>
   Effect.gen(function* () {
-    yield* correctedOnF1(harness)
+    const onlyF1 = yield* correctedOnF1(harness)
     const scoped = yield* reviewedWith(
       harness,
       claudeSinceLast,
@@ -129,13 +140,13 @@ const withdrawnCorrection = (harness: Harness) =>
     yield* afterImplement(harness)
     yield* reviewed(harness, twoFindings.codexReviewTwoFindings)
     failAppendOf(harness, Schema.is(Finished))
-    const ended = yield* Effect.exit(correctedWith(harness, otherFindings))
+    const ended = yield* Effect.exit(correctedWith(harness, otherFindingsOf))
     expect(Exit.isFailure(ended)).toBe(true)
     harness.inject.appendFails = Option.none()
     const intent = yield* lastWhere(harness, Schema.is(Intended))
     yield* stepEnded(harness.context, intent)
     yield* retried(harness)
-    yield* correctedWith(harness, onlyF1)
+    const onlyF1 = yield* correctedWith(harness, onlyF1Of)
     const scoped = yield* reviewedWith(
       harness,
       claudeSinceLast,

@@ -71,10 +71,10 @@ import {
   type ChangePatchUnreadable,
   type EarlierChangeUncompared,
   type FileNotUtf8,
-  type FindingsFileUnreadable,
   type RecordedFileChanged,
   type TaskFileChanged,
 } from "./session-errors.ts"
+import type { FindingsFileRefusal } from "./findings-file.ts"
 
 /** The owner's options for `correct`. */
 export interface CorrectOptions {
@@ -107,7 +107,7 @@ export type CorrectFailure =
   | TaskFileChanged
   | RecordedFileChanged
   | FileNotUtf8
-  | FindingsFileUnreadable
+  | FindingsFileRefusal
   | ChangePatchChanged
   | ChangePatchUnreadable
   | EarlierChangeUncompared

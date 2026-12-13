@@ -6,9 +6,10 @@
 // fits publishes its copy as before (a guard).
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Schema, String as Str } from "effect"
-import { readdirSync, writeFileSync } from "node:fs"
+import { readdirSync } from "node:fs"
 import { maxBriefBytes } from "../../src/domain/task-review.ts"
 import { BriefTooLarge } from "../../src/program/session-errors.ts"
+import { draftFileAt } from "./findings-draft-fixture.ts"
 import {
   afterFindings,
   correctedFrom,
@@ -39,9 +40,12 @@ const filesIn = (harness: Harness) =>
 const refusedPublishesNothing = (harness: Harness) =>
   Effect.gen(function* () {
     yield* afterFindings(harness)
-    writeFileSync(
+    // The draft, with the padding as the owner's notes (dogfood-40a ruling
+    // 5: the file keeps the draft's shape).
+    yield* draftFileAt(
+      harness,
       findingsFileOf(harness),
-      `# Findings\n\n${"x".repeat(maxBriefBytes)}\n`,
+      `${"x".repeat(maxBriefBytes)}\n`,
     )
     const before = filesIn(harness)
     const failure = yield* Effect.flip(

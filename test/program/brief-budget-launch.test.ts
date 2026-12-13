@@ -23,6 +23,7 @@ import {
   freshPatchScript,
   type PatchCall,
 } from "./change-steps.ts"
+import { recordedDraft, withNotes } from "./findings-draft-fixture.ts"
 import {
   afterFindings,
   correctedFrom,
@@ -42,9 +43,13 @@ const patchOf = (count: number) =>
     ),
   )
 
-/** The owner's findings, padded to `bytes` bytes. */
-const findingsOf = (bytes: number) =>
-  `# Findings\n\n${"f".repeat(bytes - "# Findings\n\n\n".length)}\n`
+/**
+ * The owner's findings, the review's `draft` with the owner's notes
+ * padding it to `bytes` bytes (dogfood-40a ruling 5: the file keeps the
+ * draft's shape).
+ */
+const findingsOf = (draft: string, bytes: number) =>
+  withNotes(draft, `${"f".repeat(bytes - withNotes(draft, "\n").length)}\n`)
 
 /**
  * After a review, four changes, each a new file in the worktree, logged
@@ -75,7 +80,8 @@ const pointsTheLargest = (harness: Harness) =>
     yield* fourChanges(harness, [396, 400, 399, 398])
     const changes = yield* eventsWhere(harness, Schema.is(ChangeRecorded))
     expect(changes).toHaveLength(4)
-    writeFileSync(findingsFileOf(harness), findingsOf(10_000))
+    const draft = yield* recordedDraft(harness)
+    writeFileSync(findingsFileOf(harness), findingsOf(draft, 10_000))
     yield* correctedFrom(harness, findingsFileOf(harness))
     const intent = yield* launchedAt(harness, Roles.Corrector, 0)
     const brief = yield* briefOf(harness, intent)
@@ -92,7 +98,8 @@ const pointsTheLargest = (harness: Harness) =>
 const refusesTooLarge = (harness: Harness) =>
   Effect.gen(function* () {
     yield* fourChanges(harness, [400])
-    writeFileSync(findingsFileOf(harness), findingsOf(maxBriefBytes + 1))
+    const draft = yield* recordedDraft(harness)
+    writeFileSync(findingsFileOf(harness), findingsOf(draft, maxBriefBytes + 1))
     const before = yield* eventsOf(harness)
     const launches = harness.client.launches.length
     const exit = yield* Effect.exit(

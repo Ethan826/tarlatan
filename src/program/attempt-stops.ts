@@ -51,6 +51,7 @@ import type { RawOutputFailed } from "../runtime/client-launch.ts"
 import type { StateFileFailed } from "../runtime/state-file-failure.ts"
 import type { ChangeStop } from "./attempt-stops-changes.ts"
 import type { CheckOutputStop } from "./attempt-stops-check.ts"
+import type { FindingsFileStop } from "./attempt-stops-findings.ts"
 import type {
   ChangedPathsUnread,
   CommandRefused,
@@ -154,6 +155,7 @@ export type AttemptStop =
   | StoreStop
   | TestLaunchStop
   | CheckOutputStop
+  | FindingsFileStop
 
 /** A deliberate refusal: every armed waiver expires (above the tables). */
 const refusal = constant(true)

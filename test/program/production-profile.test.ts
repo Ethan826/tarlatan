@@ -20,6 +20,7 @@ import {
   withLayout,
   writeConfig,
 } from "./production-harness-layout.ts"
+import { productionDraftAt } from "./findings-draft-fixture.ts"
 import { recorded } from "./production-harness-ledger.ts"
 import { endToEndMillis } from "./production-harness-clients.ts"
 import { withHome } from "./production-harness-home.ts"
@@ -77,7 +78,8 @@ const correctionUsesProfile = () =>
         ["review", "--waive", "--attest"],
         withHome(layout, { env: { FAKE_MESSAGE: oneFinding } }),
       )
-      writeFileSync(`${layout.root}/findings.md`, "Fix it.\n")
+      const findings = `${layout.root}/findings.md`
+      yield* productionDraftAt(layout, findings, "Fix it.\n")
       writeFileSync(publishedPath(layout), '{"sandbox": {"enabled": false}}')
       yield* succeeded(layout, [
         "correct",

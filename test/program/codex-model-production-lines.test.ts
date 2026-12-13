@@ -14,7 +14,7 @@
 // that disagrees with its command.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option, Schema } from "effect"
-import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, rmSync } from "node:fs"
 import { Clients } from "../../src/domain/clients.ts"
 import { Correct, Implement } from "../../src/domain/session.ts"
 import { TaskReview } from "../../src/domain/session-commands.ts"
@@ -27,6 +27,7 @@ import {
   lineOver,
   recordedModel,
 } from "./codex-model-production-fixtures.ts"
+import { productionDraftAt } from "./findings-draft-fixture.ts"
 import { endToEndMillis, script } from "./production-harness-clients.ts"
 import { type Layout, withLayout } from "./production-harness-layout.ts"
 import {
@@ -121,7 +122,7 @@ const correctLine = () =>
         FAKE_MESSAGE: twoFindings.twoFindingsReviewMessage,
       })
       const findings = `${layout.root}/findings.md`
-      writeFileSync(findings, "Fix both.\n")
+      yield* productionDraftAt(layout, findings, "Fix both.\n")
       const words = ["correct", "--findings", findings, "--waive", "--attest"]
       versionOnly(layout)
       expect(yield* lineOver(layout, Schema.is(Correct))).toEqual(unverified)

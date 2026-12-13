@@ -92,8 +92,8 @@ fail by the hundred on timeouts.
 
 Check each finding against the code before acting on it. Then:
 
-- pass it to the corrector in the findings file: your notes, then the
-  review's findings block verbatim;
+- pass it to the corrector in the findings file, written as described
+  below;
 - first record any decision the corrector would otherwise guess, with
   `tl ruling add --text <text>`, so the corrector and every later
   reviewer see it;
@@ -108,6 +108,40 @@ with no findings, `correct` is refused; put the requirement in a ruling
 and let the next review raise it. Corrections are limited per session;
 `tl rounds grant <n> --note <reason>` adds more, and `session close
 --unconverged` ends a session that will not converge.
+
+### Writing the findings file
+
+Since dogfood-40a, `correct --findings <file>` takes only a file in the
+draft's shape, and refuses any other before it launches. Start from a
+copy of `<session>.findings-draft.md`, or of the kept file after a
+stopped review, and edit it:
+
+- keep the line `# Findings` first; only blank lines may come before it;
+- keep one section per finding the correction must answer, under the
+  heading the draft gives it, `## <reviewOpId>:<findingId> (<severity>)`,
+  unchanged. Delete a finding's whole section to leave it out;
+- edit a section's body freely: the `File:` line, the summary, your own
+  instructions for that finding;
+- put anything else (what to fix first, what not to touch) in one section
+  headed exactly `## Owner's notes`, first or last, never between two
+  sections.
+
+Tarlatan compares each heading with the headings the draft renders for
+the review being corrected, so a heading with another severity, another
+review's id or an id of your own, such as `coordinator:C1`, matches
+nothing. After a stopped review the headings come from what its handoff
+reported, never from the kept file, so a finding added to the kept file
+is refused too. Each finding may have one section, and the file needs at
+least one. Any other line that begins `## `, text before `# Findings` or
+between it and the first heading, a second notes section and a notes
+section between two sections are refused, and so is a line that holds a
+carriage return anywhere, at its end or inside it: save the file with LF
+line endings and no CR. So is a heading that two
+findings of the review render alike, since it cannot say which one it
+answers. The refusal is `FindingsFileMalformed`, whose `reason` names the
+first such line, as `line <n>: ...`. Nothing is launched or recorded, and
+an armed waiver expires, as for a missing file. The corrector's brief
+shows the file as you wrote it, notes included.
 
 ## Edits between steps
 

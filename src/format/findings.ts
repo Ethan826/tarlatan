@@ -11,6 +11,10 @@
 // end of the message. A fence inside another block is that block's text.
 import { Array, HashSet, Option, Result, Schema, pipe } from "effect"
 import {
+  findingsFileTitle,
+  sectionHeadingPrefix,
+} from "../domain/findings-file.ts"
+import {
   Findings,
   MalformedFindings,
   NoFindingsBlock,
@@ -19,15 +23,13 @@ import {
 } from "../domain/findings.ts"
 import type { OpId } from "../domain/ids.ts"
 import { jsonBodies, noBlock } from "./findings-block.ts"
+import { escapedBody } from "./findings-file.ts"
 
 /** A pass over the ids: those seen so far and the first repeated one. */
 interface IdScan {
   readonly seen: HashSet.HashSet<string>
   readonly repeated: Option.Option<string>
 }
-
-/** The draft's heading. */
-const draftHeading = "# Findings"
 
 /** The draft's text when the reviewer reported nothing. */
 const noFindings = "No findings."
@@ -63,13 +65,28 @@ export const decodeFindingsBlock = (
  * (severity)` heading, the qualified id `overrule` takes (dogfood-14
  * owner ruling 7), a `File:` line when it names a file, and its summary,
  * separated by blank lines and ending in one newline. An empty list
- * renders as "No findings." under the heading.
+ * renders as "No findings." under the heading. A line of the `File:` line
+ * or the summary that begins with `#` after up to three spaces gets a
+ * backslash before that `#`, so no body line opens a section of the
+ * findings file `correct` reads (dogfood-40a ruling 1).
  */
 export const renderFindingsDraft = (
   reviewOpId: OpId,
   findings: Findings,
 ): string =>
   `${Array.join(draftParagraphs(reviewOpId, findings), paragraphBreak)}\n`
+
+/**
+ * The heading line the draft renders for `finding` of review `reviewOpId`:
+ * `## <reviewOpId>:<id> (<severity>)`. `correct` compares the findings
+ * file's heading lines with it byte for byte and never parses an id or a
+ * severity out of one (dogfood-40a ruling 1).
+ */
+export const findingHeading =
+  (reviewOpId: OpId) =>
+  (finding: Finding): string =>
+    `${sectionHeadingPrefix}${qualifiedFindingId(reviewOpId, finding.id)} ` +
+    `(${finding.severity})`
 
 const decodeFindings = Schema.decodeUnknownResult(
   Schema.fromJsonString(Findings),
@@ -97,7 +114,7 @@ const tooManyBlocks = (count: number) =>
 
 /** The draft's heading, then the paragraphs of its body. */
 const draftParagraphs = (reviewOpId: OpId, findings: Findings) => [
-  draftHeading,
+  findingsFileTitle,
   ...draftBody(reviewOpId, findings),
 ]
 
@@ -167,9 +184,11 @@ const draftBody = (
 const findingParagraphs =
   (reviewOpId: OpId) =>
   (finding: Finding): ReadonlyArray<string> => [
-    `## ${qualifiedFindingId(reviewOpId, finding.id)} (${finding.severity})`,
-    ...Option.toArray(Option.map(finding.file, fileLine)),
-    finding.summary,
+    findingHeading(reviewOpId)(finding),
+    ...Array.map(
+      [...Option.toArray(Option.map(finding.file, fileLine)), finding.summary],
+      escapedBody,
+    ),
   ]
 
 /** The line naming a finding's file, as inline code. */

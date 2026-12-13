@@ -19,14 +19,12 @@ import {
   reviewed,
   sessionIdOf,
 } from "./handoff-steps.ts"
+import { onlyF1Of, recordedDraft } from "./findings-draft-fixture.ts"
 import { claudeSinceLast, reviewedWith } from "./gate-steps.ts"
 import { lastWhere } from "./rulings-fixtures.ts"
 import { withHarness } from "./session-harness.ts"
 import { type Harness } from "./session-harness-types.ts"
 import { repositoryHarnessMillis } from "./session-harness-constants.ts"
-
-/** The findings file the owner passes on. */
-const onlyF1 = "- F1: The task asks for a period at the end. Keep this one.\n"
 
 /** What replaces the copy once the observe step has read it. */
 const replacement = "- F9: A finding the owner never gave.\n"
@@ -64,6 +62,11 @@ const readOnce = (harness: Harness) =>
   Effect.gen(function* () {
     yield* afterImplement(harness)
     yield* reviewed(harness, twoFindings.codexReviewTwoFindings)
+    // The findings file the owner passes on keeps the draft's shape
+    // (dogfood-40a ruling 5); it held `- F1: ... Keep this one.` before.
+    const onlyF1 = onlyF1Of(yield* recordedDraft(harness))
+    expect(onlyF1).toContain(":F1 (minor)\n")
+    expect(onlyF1).not.toContain(":F2")
     writeFileSync(findingsFileOf(harness), onlyF1)
     yield* correctedFrom(harness, findingsFileOf(harness))
     const copy = yield* copyPathOf(harness)

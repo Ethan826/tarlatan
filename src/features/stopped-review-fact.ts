@@ -7,6 +7,7 @@
 // digest gives no fact (`CommandChecks.stoppedReview` is none), and the
 // handoff rules refuse it (`ReportsNotIntact`).
 import { Option, Schema } from "effect"
+import { Findings } from "../domain/findings.ts"
 
 const notStoppedReviewClass = Schema.TaggedClass<NotStoppedReview>()
 
@@ -26,11 +27,14 @@ const stoppedWithFindingsClass = Schema.TaggedClass<StoppedWithFindings>()
  * The reviewer stopped the awaited review with the marker, and its findings
  * block, read without the marker, decodes with at least one finding.
  * `reason` is the marker's reason as the reviewer wrote it; the correction
- * brief shows its first 300 characters (dogfood-34 ruling 8).
+ * brief shows its first 300 characters (dogfood-34 ruling 8). `findings`
+ * are the findings that block reported, decoded from the handoff at its
+ * recorded digest: the ones a correction may answer, never the editable
+ * kept file's (dogfood-40a ruling 1).
  */
 export class StoppedWithFindings extends stoppedWithFindingsClass(
   "StoppedWithFindings",
-  { reason: Schema.String },
+  { reason: Schema.String, findings: Findings },
 ) {}
 
 const stoppedWithoutFindingsClass = Schema.TaggedClass<StoppedWithoutFindings>()

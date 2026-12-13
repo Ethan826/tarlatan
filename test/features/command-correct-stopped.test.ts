@@ -76,7 +76,15 @@ const unusable: ReadonlyArray<readonly [string, StepOutcome]> = [
 /** The back-up recovery Program renders for the refusal. */
 const recovery = "tl back-up op-1 --note <reason> --attest, which restores"
 
-const withFindings = new StoppedWithFindings({ reason: "cache denied" })
+/** The findings the stop reported (dogfood-40a ruling 1). */
+const findings = [
+  { id: "F1", severity: "major", file: Option.none(), summary: "S." },
+]
+
+const withFindings = new StoppedWithFindings({
+  reason: "cache denied",
+  findings,
+})
 const withoutFindings = new StoppedWithoutFindings({ recovery })
 
 /** `good` with the stopped review's fact `fact`. */

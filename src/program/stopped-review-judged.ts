@@ -51,5 +51,5 @@ const stopFact = (
           latestBackUpTarget(session.backUpTargets),
         ),
       }),
-    onSome: () => new StoppedWithFindings({ reason }),
+    onSome: (findings) => new StoppedWithFindings({ reason, findings }),
   })

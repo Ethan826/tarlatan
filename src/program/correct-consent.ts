@@ -12,6 +12,7 @@ import type {
   SessionAttempt,
 } from "../domain/session-state.ts"
 import { changesInTreeOf } from "../features/changes-in-tree.ts"
+import { answerableFindings } from "../features/findings-file-judged.ts"
 import { reviewCheckedOf } from "../features/session-changes.ts"
 import type {
   CorrectionChanges,
@@ -21,7 +22,7 @@ import type { StateFileFailed } from "../runtime/state-file-failure.ts"
 import type { EarlierChange } from "../domain/earlier-changes.ts"
 import { loggedChangesShown } from "./change-patches.ts"
 import { earlierChangesCompared } from "./earlier-changes.ts"
-import { ownerFindings } from "./findings-file.ts"
+import { type CorrectedReview, ownerFindings } from "./findings-file.ts"
 import { awaitedHandoff, lastEdit } from "./handoff-facts.ts"
 import type { PrepareInput } from "./launch-plan.ts"
 import type { SessionContext } from "./session-context.ts"
@@ -58,8 +59,9 @@ export interface CorrectionInputs {
  * is published or batch I appended (dogfood-25 owner ruling 14), then the
  * changes logged before the review compared with the snapshot, whose
  * failed read stops it the same way (dogfood-37 ruling 3), the owner's
- * findings file at `findingsFile` (published) and the last edit, each
- * refused when missing.
+ * findings file at `findingsFile` (published), judged against the findings
+ * the correction may answer (dogfood-40a), and the last edit, each refused
+ * when missing.
  */
 export const correctionInputs = (
   context: SessionContext,
@@ -83,7 +85,7 @@ export const correctionInputs = (
     const findings = yield* ownerFindings(
       context,
       session,
-      review.opId,
+      correctedReview(input, review),
       findingsFile,
     )
     const edit = yield* Effect.fromOption(lastEdit(session, input.line))
@@ -105,6 +107,23 @@ const earlierAgainst = (
     input.events,
     tree,
   )
+
+/**
+ * The awaited `review` as the findings file is judged against it: its op
+ * id and the findings the correction may answer, a stopped review's from
+ * the fact the rules judged (dogfood-40a ruling 1).
+ */
+const correctedReview = (
+  input: PrepareInput,
+  review: AwaitingHandoff,
+): CorrectedReview => ({
+  reviewOpId: review.opId,
+  answerable: answerableFindings(
+    input.session,
+    review.opId,
+    input.stoppedReview,
+  ),
+})
 
 /**
  * What the correction brief takes from `inputs` about its trees: the tree,

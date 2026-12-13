@@ -53,11 +53,16 @@ const unusable: ReadonlyArray<readonly [string, StepOutcome]> = [
   ["MaxTurns", new MaxTurns()],
 ]
 
+/** The findings a stop with findings reported (dogfood-40a ruling 1). */
+const findings = [
+  { id: "F1", severity: "major", file: Option.none(), summary: "S." },
+]
+
 /** Every fact `correct` may be given, and none. */
 const everyFact: ReadonlyArray<Option.Option<StoppedReviewFact>> = [
   Option.none(),
   Option.some(new NotStoppedReview()),
-  Option.some(new StoppedWithFindings({ reason: "cache denied" })),
+  Option.some(new StoppedWithFindings({ reason: "cache denied", findings })),
   Option.some(new StoppedWithoutFindings({ recovery: "tl back-up op-1" })),
 ]
 

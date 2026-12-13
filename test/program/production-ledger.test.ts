@@ -9,7 +9,7 @@
 // none.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Record, Schema } from "effect"
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, readdirSync } from "node:fs"
 import { Roles } from "../../src/domain/roles.ts"
 import { Grant } from "../../src/domain/ledger-rows.ts"
 import {
@@ -24,6 +24,7 @@ import {
   withLayout,
   writeConfig,
 } from "./production-harness-layout.ts"
+import { productionDraftAt } from "./findings-draft-fixture.ts"
 import { ledgerPath, ledgerRowsAt } from "./production-harness-ledger.ts"
 import { endToEndMillis } from "./production-harness-clients.ts"
 import { withHome } from "./production-harness-home.ts"
@@ -52,7 +53,7 @@ const everyRoleAtFifteen = () =>
         withHome(layout, { env: { FAKE_MESSAGE: oneFinding } }),
       )
       const findings = `${layout.root}/findings.md`
-      writeFileSync(findings, "Fix it.\n")
+      yield* productionDraftAt(layout, findings, "Fix it.\n")
       yield* succeeded(layout, [
         "correct",
         "--findings",

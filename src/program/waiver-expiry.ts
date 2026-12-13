@@ -28,6 +28,7 @@ import {
 } from "./attempt-stops.ts"
 import { changeDecisions } from "./attempt-stops-changes.ts"
 import { checkOutputDecisions } from "./attempt-stops-check.ts"
+import { findingsFileDecisions } from "./attempt-stops-findings.ts"
 import { readLog } from "./command-start.ts"
 import type { SessionContext } from "./session-context.ts"
 
@@ -40,12 +41,14 @@ import type { SessionContext } from "./session-context.ts"
  * 3, dogfood-22 correction finding 3), quota, a
  * refused `--waive`, a lost race at batch I, a missing or changed
  * recorded file, a file that is not UTF-8, a missing or undecodable
- * findings file, an unsafe profile path, a check command the profile
- * refuses (owner ruling of 2026-11-24), refused attribute sources, the
- * snapshot's refusals, a kept ref's name refused for an unsafe id
- * (dogfood-8), and, for a review, a configured Codex pin neither the
- * verified one nor one the owner accepted (dogfood-29), a refused Codex
- * home and a missing reviewer login
+ * findings file or one that breaks the findings file contract
+ * (`FindingsFileMalformed`, dogfood-40a ruling 2), an unsafe profile
+ * path, a check command the profile refuses (owner ruling of
+ * 2026-11-24), refused attribute sources, the snapshot's refusals, a
+ * kept ref's name refused for an unsafe id (dogfood-8), and, for a
+ * review, a configured Codex pin neither the verified one nor one the
+ * owner accepted (dogfood-29), a refused Codex home and a missing
+ * reviewer login
  * (`CodexPinUnverified`, `CodexHomeRefused`, `CodexLoginMissing`;
  * dogfood-9, each judged from what was read, a home that could not be
  * read included, as git's home is). Attribute sources count as refused when any
@@ -91,6 +94,7 @@ export const isRefusal: (stop: AttemptStop) => boolean =
       ...storeDecisions,
       ...testLaunchDecisions,
       ...checkOutputDecisions,
+      ...findingsFileDecisions,
     }),
   )
 

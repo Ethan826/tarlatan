@@ -1,11 +1,12 @@
 // The one-attempt waiver rule against every kind of stop (design
 // "Waivers"; review items B15 and R01). A launch attempt that a
 // deliberate refusal stops before `Intended` expires every armed waiver:
-// a changed task file, a task that is not UTF-8, an unreadable findings
-// file, an unsafe profile path, a refused check command, refused attribute
-// sources and a snapshot preflight refusal, as well as the rules' own
-// refusals. A storage failure or a crash expires nothing, so the retry after
-// batch W still launches with its waiver.
+// a changed task file, a task that is not UTF-8, an unreadable or a
+// malformed findings file (dogfood-40a ruling 2), an unsafe profile path,
+// a refused check command, refused attribute sources and a snapshot
+// preflight refusal, as well as the rules' own refusals. A storage
+// failure or a crash expires nothing, so the retry after batch W still
+// launches with its waiver.
 
 // The one-attempt waiver rule against kinds of stop (design "Waivers";
 // review items B15 and R01). A launch attempt that a deliberate refusal
@@ -19,6 +20,7 @@ import { writeFileSync } from "node:fs"
 import { AttributeSourcesRefused } from "../../src/domain/attributes.ts"
 import { Clients } from "../../src/domain/clients.ts"
 import { SessionOpened } from "../../src/domain/events.ts"
+import { FindingsFileMalformed } from "../../src/domain/findings-file.ts"
 import { type ProjectEvent } from "../../src/domain/project-event.ts"
 import * as preflight from "../../src/domain/snapshot-preflight.ts"
 import { correct } from "../../src/program/correct.ts"
@@ -127,6 +129,31 @@ const findingsMissing = (harness: Harness) =>
     )
   })
 
+/**
+ * A findings file that breaks the contract (dogfood-40a ruling 2): a
+ * refusal of the owner's file, as a missing one is, so it expires the
+ * armed waiver too. New behavior: at the base the file is taken and the
+ * correction launches, so `expiresWaiver`'s `failsWith` fails.
+ */
+const findingsMalformed = (harness: Harness) =>
+  Effect.gen(function* () {
+    yield* afterFindings(harness)
+    yield* armed(harness, Clients.Claude)
+    const findingsFile = `${harness.dir}/free-form.md`
+    writeFileSync(findingsFile, "Fix F1. Do not edit docs/progress.md.\n")
+    const malformed = correct(harness.context, {
+      findingsFile,
+      waive: false,
+      attest: true,
+    })
+    yield* expiresWaiver(
+      harness,
+      Clients.Claude,
+      malformed,
+      Schema.is(FindingsFileMalformed),
+    )
+  })
+
 describe(
   "a deliberate refusal before Intended " + "expires every armed waiver",
   () => {
@@ -149,6 +176,11 @@ describe(
     it.effect(
       "an unreadable findings file, with Claude's waiver armed",
       () => withHarness({ repository: true }, findingsMissing),
+      repositoryHarnessMillis,
+    )
+    it.effect(
+      "a malformed findings file, with Claude's waiver armed",
+      () => withHarness({ repository: true }, findingsMalformed),
       repositoryHarnessMillis,
     )
   },
