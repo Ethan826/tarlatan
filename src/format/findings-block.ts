@@ -1,4 +1,4 @@
-// Finding the last fenced json block of a reviewer's reply, apart from
+// Finding the fenced json blocks of a reviewer's reply, apart from
 // findings.ts because it is a small line scanner with its own state.
 import { Array, Option, Record, String, pipe } from "effect"
 import { NoFindingsBlock } from "../domain/findings.ts"
@@ -16,10 +16,10 @@ interface OpenBlock {
   readonly body: ReadonlyArray<string>
 }
 
-/** The scan of a message: the open block and the last closed json body. */
+/** The scan of a message: the open block and the closed json bodies. */
 interface Scan {
   readonly open: Option.Option<OpenBlock>
-  readonly lastJson: Option.Option<ReadonlyArray<string>>
+  readonly jsonBodies: ReadonlyArray<ReadonlyArray<string>>
 }
 
 /** The info string that marks the findings block. */
@@ -35,15 +35,21 @@ const tildeOpening = /^ {0,3}(?<marker>~{3,})(?<info>.*)$/
 const closingFence = /^ {0,3}(?<marker>`{3,}|~{3,})[ \t]*$/
 
 /** The scan before the first line: no open block, no json body yet. */
-const emptyScan: Scan = { open: Option.none(), lastJson: Option.none() }
+const emptyScan: Scan = { open: Option.none(), jsonBodies: [] }
 
-/** The text of the last json block in `text`, its lines joined. */
-export const lastJsonBody = (text: string): Option.Option<string> =>
+/**
+ * The text of every json block in `text`, in order, each block's lines
+ * joined. A block whose trimmed info string is not `json`, and a json fence
+ * inside another block, add nothing; a json block left open at the end of
+ * the message is closed there and counts (CommonMark 0.31.2, 4.5). The
+ * decoder reads one block and refuses more (dogfood-39 ruling 3).
+ */
+export const jsonBodies = (text: string): ReadonlyArray<string> =>
   pipe(
     Array.fromIterable(String.linesIterator(text)),
     Array.reduce(emptyScan, scanLine),
     endOfMessage,
-    joinedLastJson,
+    joinedJsonBodies,
   )
 
 /** The failure for a message with no json block. */
@@ -80,10 +86,12 @@ const openedBy =
     }),
   })
 
-/** The scan with `open` closed; a json block becomes the last json body. */
+/** The scan with `open` closed; a json block's body joins the list. */
 const closeBlock = (scan: Scan, open: OpenBlock): Scan => ({
   open: Option.none(),
-  lastJson: open.isJson ? Option.some(open.body) : scan.lastJson,
+  jsonBodies: open.isJson
+    ? Array.append(scan.jsonBodies, open.body)
+    : scan.jsonBodies,
 })
 
 /** The scan with `line` added to the open block's text. */
@@ -99,9 +107,9 @@ const endOfMessage = (scan: Scan): Scan =>
     onSome: (open) => closeBlock(scan, open),
   })
 
-/** The last json body's lines joined by newlines. */
-const joinedLastJson = (scan: Scan): Option.Option<string> =>
-  Option.map(scan.lastJson, Array.join("\n"))
+/** Each json body's lines joined by newlines. */
+const joinedJsonBodies = (scan: Scan): ReadonlyArray<string> =>
+  Array.map(scan.jsonBodies, Array.join("\n"))
 
 /** The fence `line` opens, if it opens one. */
 const openingFence = (line: string): Option.Option<Fence> =>

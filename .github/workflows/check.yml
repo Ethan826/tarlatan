@@ -22,4 +22,7 @@ jobs:
           node-version: 26.6.0
       - run: bun install --frozen-lockfile
       - run: bun run check
+      # land.yml lands assisted on main once this job passes, so the docs
+      # build is a gate here too (dogfood-39 ruling 6; audit F4).
+      - run: bun run docs
       - run: bun run test

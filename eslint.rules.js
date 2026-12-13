@@ -44,7 +44,7 @@
 //
 // Exported as a factory so the gate-integrity fixtures (lint-fixtures/) run
 // the same rules under their own tsconfig. No rule here may be switched off
-// by a comment; AGENTS.md forbids lint-disable comments.
+// by a comment (AGENTS.md); see the block after the **/*.ts one.
 import js from "@eslint/js"
 import functional from "eslint-plugin-functional"
 import { defineConfig } from "eslint/config"
@@ -102,6 +102,7 @@ const testGroupsWith = (bans) => [failures, asynchrony, bans, bareNames]
 const testGroups = testGroupsWith(effectBans)
 
 const immutableData = ["error", { ignoreClasses: true }]
+const allSuppressions = ["error", { "ts-expect-error": true }]
 
 export const buildConfig = ({ tsconfigRootDir, ignores = [] }) =>
   defineConfig([
@@ -139,6 +140,13 @@ export const buildConfig = ({ tsconfigRootDir, ignores = [] }) =>
         // and callbacks reached through a named helper escape.
         "max-nested-callbacks": ["error", 3],
       },
+    },
+    {
+      // Every file linted, .ts or .js (dogfood-39): no inline directive and no
+      // @ts-* comment. After **/*.ts, so strictTypeChecked's default loses.
+      linterOptions: { noInlineConfig: true },
+      plugins: { "@typescript-eslint": tseslint.plugin },
+      rules: { "@typescript-eslint/ban-ts-comment": allSuppressions },
     },
     {
       // Numbers other than 0 and 1 are named constants, and durations are

@@ -18,6 +18,13 @@
 // key added or dropped; a different fold of the same log. Regression
 // guard; needs no base stub (it imports only modules v0.3.6 has). Until
 // the coordinator writes the golden, each comparison fails naming it.
+//
+// Dogfood-39 ruling 5: the golden is not regenerated. When comparing (not
+// when generating), each golden review brief has v0.3.6's findings request
+// replaced by the one-block request, exactly once, which the test asserts
+// (window-briefs-one-block.ts); every other byte is compared as before.
+// At the base (v0.3.9) the two review cases fail at that comparison, since
+// its briefs still hold the old request; the rest stay regression guards.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option } from "effect"
 import { eventsOf, withHarness } from "./session-harness.ts"
@@ -31,6 +38,7 @@ import {
   writeGoldenReplay,
   writingTo,
 } from "./window-briefs-golden.ts"
+import { requestsIn, substituted } from "./window-briefs-one-block.ts"
 import { recordedReplay, storedReplayCompared } from "./window-briefs-replay.ts"
 import {
   replayLogged,
@@ -50,8 +58,22 @@ const matchesBaseline = (scenario: WindowScenario) => (harness: Harness) =>
       events,
     )
     if (Option.isSome(writingTo)) writeGoldenBrief(scenario.key, brief)
-    expect(brief).toBe(goldenBrief(scenario.key))
+    expect(brief).toBe(expectedBrief(scenario.key))
   })
+
+/**
+ * The golden brief under `key` as this build must give it: as stored when
+ * generating, so the self-comparison is unchanged; otherwise with v0.3.6's
+ * findings request replaced by the one-block request (dogfood-39 ruling 5),
+ * which must occur exactly once in each review brief and not elsewhere.
+ */
+const expectedBrief = (key: string) => {
+  const golden = goldenBrief(key)
+  if (Option.isSome(writingTo)) return golden
+  const ruled = substituted(golden)
+  expect({ key, found: ruled.found }).toEqual({ key, found: requestsIn(key) })
+  return ruled.text
+}
 
 /**
  * Runs the replay; stores its log and state when generating; compares

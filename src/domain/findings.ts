@@ -30,16 +30,22 @@ export const Findings = Schema.Array(Finding)
 /** A review's findings; see {@link Findings}. */
 export type Findings = typeof Findings.Type
 
-/** The reviewer's final message holds no fenced block tagged `json`. */
+/**
+ * The reviewer's final message holds no fenced block tagged `json`. The
+ * brief asks for exactly one: two or more are {@link MalformedFindings},
+ * whatever they hold (dogfood-39 ruling 3), so no block of a doubled reply
+ * is read.
+ */
 export class NoFindingsBlock extends Schema.TaggedError<NoFindingsBlock>()(
   "NoFindingsBlock",
   {},
 ) {}
 
 /**
- * The last `json` block in the reviewer's final message is not a list of
- * findings: it is not JSON, or an entry lacks a field or has an empty
- * one. `reason` is the decoder's message.
+ * The reviewer's final message holds two or more `json` blocks (dogfood-39
+ * ruling 3), or its one `json` block is not a list of findings: it is not
+ * JSON, or an entry lacks a field or has an empty one. `reason` is the
+ * decoder's message.
  */
 export class MalformedFindings extends Schema.TaggedError<MalformedFindings>()(
   "MalformedFindings",

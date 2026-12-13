@@ -75,19 +75,20 @@ export const correctInstruction =
   "you left open."
 
 /**
- * The findings block format every reviewer is asked for: a final fenced
- * `json` block holding an array of findings in the shape
+ * The findings block format every reviewer is asked for: exactly one final
+ * fenced `json` block holding an array of findings in the shape
  * `decodeFindingsBlock` (findings.ts) accepts, with an example in that
  * shape, the rule that each finding's id is distinct (a repeated id makes
- * the block malformed; v0.2.0 design, "Commands and events"), and the rule
+ * the block malformed; v0.2.0 design, "Commands and events"), the rule
  * that an empty array requests no changes (plan "Outcomes and usable
- * attempts"). The review brief and the task-review brief both end with it
- * (dogfood-17 owner ruling 4); it begins mid-line, after each brief's own
- * lead sentence.
+ * attempts"), and the rule that a reply with more than one json block is
+ * not read (dogfood-39 ruling 5; the decoder refuses it). The review
+ * brief and the task-review brief both end with it (dogfood-17 owner
+ * ruling 4); it begins mid-line, after each brief's own lead sentence.
  */
 export const findingsBlockFormat = Array.join(
   [
-    "End your reply with a fenced code",
+    "End your reply with exactly one fenced code",
     "block tagged json that holds an array of findings. Each finding is an",
     'object with "id", "severity", an optional "file" and "summary", and',
     "every value is a non-empty string. For example:",
@@ -105,6 +106,7 @@ export const findingsBlockFormat = Array.join(
     "",
     "Each finding's \"id\" must be distinct from every other finding's id.",
     "An empty array, [], means you request no changes.",
+    "A reply with more than one json block is not read.",
   ],
   lineBreak,
 )

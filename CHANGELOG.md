@@ -6,6 +6,37 @@ counts as a breaking change, are in
 Each entry lists changes to on-disk formats, the CLI, the configuration
 and behavior.
 
+## Unreleased
+
+Dogfood-39: gates that a comment or a second block cannot pass (audit F3,
+F4 and two of its suspicions). A patch: the project log, the ledger, the
+target binding, the state files' formats, the CLI and the configuration
+are unchanged.
+
+- Behavior change: a reviewer's final message with two or more fenced
+  blocks tagged `json` is malformed, whatever they hold, with the reason
+  `the reply holds <n> json blocks; the brief asks for one`. The review
+  is `Unclassified` and records no findings and no draft. The stopped
+  review's kept findings and `status`'s incomplete review treat it as a
+  block that does not decode. A task review so ended records no findings
+  and no draft too. The handoff file still holds the whole message.
+  Until now only the last block was read, so findings followed by a
+  second block holding `[]` recorded a passing review. Blocks with another
+  info string, and a `json` fence inside another block, are not counted.
+- Briefs: the findings request asks for exactly one fenced block tagged
+  json and says a reply with more than one is not read, in the review
+  briefs and the task-review brief.
+- Lint: the main configuration sets `noInlineConfig`, so no
+  `eslint-disable`, `eslint-disable-next-line`, `eslint-disable-line` or
+  rule configuration comment switches a house rule off in any file it
+  lints, `.ts` or `.js`; ESLint reports each such comment as a warning
+  that it has no effect. `@typescript-eslint/ban-ts-comment` now refuses
+  `@ts-expect-error`, with or without a description, as it refuses
+  `@ts-ignore` and `@ts-nocheck`, in `.js` files too. Each form has its
+  own must-fail fixture.
+- CI: `check.yml` runs `bun run docs` between `bun run check` and
+  `bun run test`, so nothing lands on `main` with a broken docs build.
+
 ## 0.3.9 (2026-12-12)
 
 Dogfood-38: durable appends and state files (audit F1). A power loss or

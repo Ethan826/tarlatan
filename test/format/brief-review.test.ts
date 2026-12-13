@@ -47,8 +47,9 @@ const stopRuleLines = [
 
 /**
  * The golden review brief as it was before dogfood-6, without the line
- * on distinct ids. The expected brief derives from it below, so every
- * byte of it stays pinned.
+ * on distinct ids, and with dogfood-39's one-block wording (ruling 5:
+ * "exactly one" and the last line). The expected brief derives from it
+ * below, so every byte of it stays pinned.
  */
 const originalReview = `You are the reviewer for one task in this repository.
 ${fresh}
@@ -81,7 +82,7 @@ Added greet().
 
 ## Your reply
 
-Review the changes against the task. End your reply with a fenced code
+Review the changes against the task. End your reply with exactly one fenced code
 block tagged json that holds an array of findings. Each finding is an
 object with "id", "severity", an optional "file" and "summary", and
 every value is a non-empty string. For example:
@@ -98,6 +99,7 @@ every value is a non-empty string. For example:
 \`\`\`
 
 An empty array, [], means you request no changes.
+A reply with more than one json block is not read.
 `
 
 /** The one line dogfood-6 adds to the review brief (its ruling 6). */

@@ -1,7 +1,8 @@
 // The reviewer's findings block (plan "Outcomes and usable attempts",
-// decision P8; "Profiles, environment and briefs", Findings): the last
-// fenced code block whose info string is `json` in the reviewer's final
-// message, decoded as a list of findings, and the owner's draft
+// decision P8, as dogfood-39 ruling 3 amends it; "Profiles, environment and
+// briefs", Findings): the one fenced code block whose info string is `json`
+// in the reviewer's final message, a second making the reply malformed,
+// decoded as a list of findings, and the owner's draft
 // findings.md rendered from that list. Fences follow CommonMark 0.31.2,
 // section 4.5 (fenced code blocks): an opening fence is three or more
 // backticks or tildes indented at most three spaces; a backtick fence's
@@ -17,7 +18,7 @@ import {
   type Finding,
 } from "../domain/findings.ts"
 import type { OpId } from "../domain/ids.ts"
-import { lastJsonBody, noBlock } from "./findings-block.ts"
+import { jsonBodies, noBlock } from "./findings-block.ts"
 
 /** A pass over the ids: those seen so far and the first repeated one. */
 interface IdScan {
@@ -38,22 +39,23 @@ const paragraphBreak = "\n\n"
 const emptyIdScan: IdScan = { seen: HashSet.empty(), repeated: Option.none() }
 
 /**
- * Decodes the findings block of a reviewer's final message `text`: the
- * last fenced block whose info string, trimmed, is exactly `json`. Fails
- * with {@link NoFindingsBlock} when there is none, and with
- * {@link MalformedFindings} when its text is not a JSON list of findings
- * or two findings share an id (the reason names the first repeated id).
- * An empty list decodes to no findings. Earlier blocks are not read, so
- * a malformed draft followed by a valid block decodes.
+ * Decodes the findings block of a reviewer's final message `text`: the one
+ * fenced block whose info string, trimmed, is exactly `json`. Fails with
+ * {@link NoFindingsBlock} when there is none, and with
+ * {@link MalformedFindings} when there are two or more, whatever they hold
+ * (the reason `the reply holds <n> json blocks; the brief asks for one`;
+ * dogfood-39 ruling 3, superseding plan decision P8's "earlier blocks are
+ * not read": a doubled reply suggests a confused reviewer), when the one
+ * block's text is not a JSON list of findings, or when two findings share
+ * an id (the reason names the first repeated id). A block with another
+ * info string, or a fence inside another block, is not counted; a block
+ * left open at the end of the message is. An empty list decodes to no
+ * findings.
  */
 export const decodeFindingsBlock = (
   text: string,
 ): Result.Result<Findings, NoFindingsBlock | MalformedFindings> =>
-  pipe(
-    lastJsonBody(text),
-    Result.fromOption(noBlock),
-    Result.flatMap(decodeBody),
-  )
+  pipe(jsonBodies(text), onlyBody, Result.flatMap(decodeBody))
 
 /**
  * The owner's draft findings.md for `findings`, which review `reviewOpId`
@@ -72,6 +74,26 @@ export const renderFindingsDraft = (
 const decodeFindings = Schema.decodeUnknownResult(
   Schema.fromJsonString(Findings),
 )
+
+/**
+ * The one json body of a reply: {@link NoFindingsBlock} when there is none,
+ * {@link MalformedFindings} naming the count when there are more than one
+ * (dogfood-39 ruling 3).
+ */
+const onlyBody = (
+  bodies: ReadonlyArray<string>,
+): Result.Result<string, NoFindingsBlock | MalformedFindings> =>
+  Array.length(bodies) > 1
+    ? Result.fail(tooManyBlocks(Array.length(bodies)))
+    : Result.fromOption(Array.head(bodies), noBlock)
+
+/** The failure for a reply holding `count` json blocks, more than one. */
+const tooManyBlocks = (count: number) =>
+  new MalformedFindings({
+    reason:
+      `the reply holds ${String(count)} json blocks; ` +
+      "the brief asks for one",
+  })
 
 /** The draft's heading, then the paragraphs of its body. */
 const draftParagraphs = (reviewOpId: OpId, findings: Findings) => [

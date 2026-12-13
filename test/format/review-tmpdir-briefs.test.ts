@@ -27,7 +27,7 @@ import { base, fresh, reviewInput, tree } from "./brief-fixtures.ts"
  * sentence on the same line, written out: the example's fence, then the
  * reply's closing sentences and the brief's final newline (check C1).
  */
-const findingsFormat = `End your reply with a fenced code
+const findingsFormat = `End your reply with exactly one fenced code
 block tagged json that holds an array of findings. Each finding is an
 object with "id", "severity", an optional "file" and "summary", and
 every value is a non-empty string. For example:
@@ -45,6 +45,7 @@ every value is a non-empty string. For example:
 
 Each finding's "id" must be distinct from every other finding's id.
 An empty array, [], means you request no changes.
+A reply with more than one json block is not read.
 `
 
 /** The findings request every review brief ends with, written out. */
@@ -225,7 +226,7 @@ describe("the task review brief (ruling 5)", () => {
   it("equals its full expected text, the reply's sentences last", () => {
     expect(brief).toBe(taskReview(tree))
     expect(
-      brief.endsWith("An empty array, [], means you request no changes.\n"),
+      brief.endsWith("A reply with more than one json block is not read.\n"),
     ).toBe(true)
   })
 

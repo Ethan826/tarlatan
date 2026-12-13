@@ -6,14 +6,17 @@ import { layer, expect } from "@effect/vitest"
 import { Effect, Context, Layer } from "effect"
 import { ESLint } from "eslint"
 import { type Expected, closedNames, nameLine } from "./fixture-expectations.ts"
+import { mustFailComments } from "./fixture-must-fail-comments.ts"
 import { mustFailEntries } from "./fixture-must-fail-entries.ts"
 import { mustFailStyle } from "./fixture-must-fail-style.ts"
 import { mustFailSyntax } from "./fixture-must-fail-syntax.ts"
+import { isReported, parseErrorsIn } from "./fixture-reports.ts"
 
 const mustFail: Record<string, ReadonlyArray<Expected>> = {
   ...mustFailSyntax,
   ...mustFailStyle,
   ...mustFailEntries,
+  ...mustFailComments,
 }
 
 const clean: ReadonlyArray<string> = [
@@ -50,7 +53,8 @@ class LintedFixtures extends Context.Service<
 const lintFixtures = Effect.gen(function* () {
   const eslint = new ESLint({ cwd: fixtureRoot })
   const results = yield* Effect.tryPromise({
-    try: () => eslint.lintFiles(["src/**/*.ts", "test/**/*.ts"]),
+    try: () =>
+      eslint.lintFiles(["src/**/*.ts", "test/**/*.ts", "scripts/**/*.js"]),
     catch: (cause) => new LintFailed("eslint did not run", { cause }),
   })
   return Object.fromEntries(
@@ -66,18 +70,7 @@ const lintedFixtures = Layer.effect(LintedFixtures, lintFixtures)
 type Linted = Readonly<Record<string, ESLint.LintResult>>
 
 // The checks below are named helpers so the tests stay within the nesting
-// limit (max-nested-callbacks).
-const isReported = (
-  result: ESLint.LintResult | undefined,
-  want: Expected,
-): boolean =>
-  (result?.messages ?? []).some(
-    (found) =>
-      found.ruleId === want.ruleId &&
-      (want.message === undefined || found.message.includes(want.message)) &&
-      (want.line === undefined || found.line === want.line),
-  )
-
+// limit (max-nested-callbacks); the shared ones are in fixture-reports.ts.
 const missingIn = (linted: Linted): ReadonlyArray<string> =>
   Object.entries(mustFail).flatMap(([file, expected]) =>
     expected.flatMap((want) =>
@@ -85,16 +78,9 @@ const missingIn = (linted: Linted): ReadonlyArray<string> =>
         ? []
         : [
             `${file}:${String(want.line ?? "")} ` +
-              `${want.ruleId} ${want.message ?? ""}`,
+              `${String(want.ruleId)} ${want.message ?? ""}`,
           ],
     ),
-  )
-
-const parseErrorsIn = (linted: Linted): ReadonlyArray<string> =>
-  Object.entries(linted).flatMap(([file, result]) =>
-    result.messages
-      .filter((found) => found.ruleId === null)
-      .map((found) => `${file}:${String(found.line)}: ${found.message}`),
   )
 
 const reportedIn = (linted: Linted): ReadonlyArray<string> =>
@@ -144,7 +130,7 @@ layer(lintedFixtures, { timeout: 120_000 })("lint fixtures", (it) => {
       Effect.gen(function* () {
         const linted = yield* LintedFixtures
         const missing = missingIn(linted)
-        const parseErrors = parseErrorsIn(linted)
+        const parseErrors = parseErrorsIn(mustFail, linted)
         const reported = reportedIn(linted)
         expect({
           missing,

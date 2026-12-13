@@ -1,7 +1,7 @@
 // The reviewer's findings block (plan "Outcomes and usable attempts",
-// "Profiles, environment and briefs"): the last fenced block whose info
-// string is `json` in the final message, decoded as a list of findings,
-// and the owner's draft findings.md rendered from it.
+// "Profiles, environment and briefs"): the one fenced block whose info
+// string is `json` in the final message (dogfood-39 ruling 3), decoded as a
+// list of findings, and the owner's draft findings.md rendered from it.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Option, Result, Schema } from "effect"
 import {
@@ -25,6 +25,11 @@ const decodedTwo = [
     summary: "Name is unclear.",
   },
 ]
+
+/** The failure for a reply with two json blocks (dogfood-39 ruling 3). */
+const twoBlocks = new MalformedFindings({
+  reason: "the reply holds 2 json blocks; the brief asks for one",
+})
 
 /** Whether `result` failed with a {@link MalformedFindings}. */
 const failedMalformed = (result: ReturnType<typeof decodeFindingsBlock>) =>
@@ -106,7 +111,10 @@ describe("decodeFindingsBlock", () => {
     },
   )
 
-  it("uses the last json block when there are two", () => {
+  // Dogfood-39 ruling 3 reverses the next two cases (plan decision P8's
+  // "earlier blocks are not read"): a reply with two json blocks is
+  // malformed, whatever they hold.
+  it("fails with MalformedFindings when there are two json blocks", () => {
     const earlierFindings = JSON.stringify([
       { id: "F0", severity: "minor", summary: "Superseded." },
     ])
@@ -115,12 +123,12 @@ describe("decodeFindingsBlock", () => {
       "On reflection:",
       block("json", twoFindings),
     )
-    expect(decodeFindingsBlock(text)).toEqual(Result.succeed(decodedTwo))
+    expect(decodeFindingsBlock(text)).toEqual(Result.fail(twoBlocks))
   })
 
-  it("uses the last json block even when an earlier one is malformed", () => {
+  it("fails with MalformedFindings when the first of two is malformed", () => {
     const text = message(block("json", "not json"), block("json", "[]"))
-    expect(decodeFindingsBlock(text)).toEqual(Result.succeed([]))
+    expect(decodeFindingsBlock(text)).toEqual(Result.fail(twoBlocks))
   })
 
   it("ignores a fence whose info string is not json", () => {

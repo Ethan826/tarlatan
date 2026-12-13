@@ -21,9 +21,12 @@ import { PolicySources } from "../../src/domain/policy-sources.ts"
 import { type RawModule, rawTexts } from "../raw-modules.ts"
 
 export interface Expected {
-  readonly ruleId: string
+  // null only for the warning ESLint gives for an inline directive that
+  // noInlineConfig ignores, which must then name its line (dogfood-39)
+  readonly ruleId: string | null
   readonly message?: string
   readonly line?: number // where one file holds several cases
+  readonly severity?: number // 2 for an error, 1 for a warning
 }
 
 // Each native method must be reported by name, so dropping one from the
