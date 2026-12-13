@@ -1379,7 +1379,11 @@ is recorded; a correction touching `src/`, lint or CI configuration, or
 `tools/` is reviewed as before. A strengthened test that fails on real
 code becomes a product finding. By hand, recording each kill's
 assertion, until step 5's harness. Judged on those sessions' cause
-tags.
+tags. After its three sessions (dogfood-38, 39 and 40a) the
+owner kept it, by hand, until dogfood-41 builds the loop's rules in
+(2026-12-13): it kept test-strength findings from forcing gates, and the
+cause tags made 40a's carriage-return class visible; its gap is that
+`tl` still demanded the reviews and gates it ruled out.
 
 Smaller items, to check or carry:
 - Audit F2: settling cancels any open grant of the project that its own
