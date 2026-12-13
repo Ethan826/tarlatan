@@ -189,3 +189,47 @@ coordinator answers them; these answers are rulings of this task.
 - F7: ruling 5 covers the existing tests and their fixtures.
 - F8: ruling 2 places the parsed file in Domain and keeps modules within
   the gates.
+
+### Session record (mxma5chw-374zkf, 2026-12-13)
+
+Closed `finished` with the owner's OK after the Codex re-gate, whose one
+minor finding the owner overruled and carried. Session 3 of the
+convergence practice.
+
+| Step | Client | Result |
+|---|---|---|
+| implement (`mxma5hpu-e44s3y`) | Claude, Opus 5.5 | Success ($14.18); 39 paths in scope; 13 existing tests converted to draft fixtures |
+| check 1 | | green, 6931 passed |
+| review 1 (`mxmbfwzw-mloe22`) | Codex, whole | 3 major, 1 minor; correction 1 ($1.01) |
+| check 2 | | green, 6937 passed |
+| review 2 | Claude, since-last | no findings |
+| gate (`mxmc2wsl-utz8dk`) | Codex, whole | 1 major, 3 minor (F3 fixed by the owner's choice); correction 2 ($2.01) |
+| check 3 | | 8 timing failures under load, none in the slice's files; the six files pass alone |
+| coordinator verification | | base run and 14 mutants; m12, m15 to m17 rerun after correction 2 |
+| review 3 (`mxmdg6wx-a3yyps`) | Claude, since-last | 1 minor, the third carriage-return instance; standing grant; correction 3 swept the class ($0.80) |
+| check 4 | | green, 6952 passed; m18 killed |
+| review 4 | Claude, since-last | no findings |
+| re-gate (`mxme2dxj-xn705q`) | Codex, whole | 1 minor (diagnostic line only), overruled and carried (owner) |
+
+Review 1: a notes section between findings passed (F1); a heading two
+recorded findings render alike passed (F2); the base stubs missed a
+constructor change (F3, tooling); a cross-review case changed two things
+at once (F4, test strength). The gate: a carriage return inside a body
+passed (F1, major); the first violation in file order (F2); a lone
+surrogate written as U+FFFD let the unedited draft miss its own finding,
+or another finding claim the heading (F3); test labels (F4, tooling).
+Carriage returns came back three times (review 1's interpretation, the
+gate's F1, review 3's lone CR mid-line), so correction 3 refused any CR
+anywhere in the file instead of fixing the instance.
+
+Base run on `v0.3.10` with the handoffs' stubs: it type-checks; the 13
+converted tests keep every assertion; 30 new tests fail at assertions.
+Mutations: 13 of 14 killed at assertions before correction 2, the
+survivor being the gate's F1; after the corrections, m12 and the new
+m15 to m18 all killed at assertions. Report:
+`~/Desktop/tarlatan-runs/dogfood-40a/base-and-mutations.md`. Notes, not
+findings: the refusals through `correct` share one test case, and m06,
+m07 and m10 each have one killing test.
+
+Carried (owner): the re-gate's F1, a whitespace-only file whose carriage
+return follows line 1 is refused as blank at line 1, not at the CR's line.

@@ -1303,7 +1303,7 @@ then the gates, then the rest. Slices, in order:
    carried it. Recut on 2026-12-13 after two adversarial reviews of the
    design (`2026-12-13-dogfood-40-convergence-design.md`, revision 3):
    dogfood-40a is the findings file contract
-   (`2026-12-13-dogfood-40a-task.md`), dogfood-40b is `tl account`
+   (`2026-12-13-dogfood-40a-task.md`, done), dogfood-40b is `tl account`
    (`2026-12-13-dogfood-40b-task.md`), both with no log format change;
    the severity exit, the gate budget, settlement (with Pinnule's
    `change --settles`), urgency, scope and proof are dogfood-41, with one
@@ -1451,6 +1451,23 @@ recommendation): let the Claude editor delete inside the worktree,
 reusing that handling. Others raised: deletions declared in a handoff
 and applied at step end; a deletion-only coordinator change without the
 owner's OK. Not yet ordered by the owner.
+
+## Carried from dogfood-40a (owner, 2026-12-13)
+
+- The re-gate's F1 (overruled): a whitespace-only findings file whose
+  carriage return follows line 1 is refused as blank at line 1, not at
+  the carriage return's line (`src/features/findings-file-judged.ts`).
+  The file is refused either way.
+- Test strength, noted by the verifier: the refusals through `correct`
+  share one test case (`test/program/findings-contract-refusals.test.ts`),
+  so a base run stops at the first; mutants m06 (the first of several
+  matching headings), m07 (the kept file as a stopped review's
+  authority) and m10 (the waiver kept armed) each have one killing test.
+- For dogfood-41: one cause, carriage returns, came back in three
+  reviews (review 1's interpretation, the gate's F1, review 3); sweeping
+  the class on the third (refuse any carriage return) ended it, and the
+  re-gate found only a diagnostic's line. The minor exit, applied by
+  hand, closed the session.
 
 ## Carried from dogfood-39 (owner, 2026-12-13)
 
