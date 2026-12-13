@@ -10,7 +10,12 @@ records each restore, but nothing turns them into an account of the
 diff. After this task a read-only command, `tl account`, walks one
 chain of a session's tree events in log order and prints, for every path,
 each event that changed it, with a self-check that the rows compose to
-the session's diff. Dogfood-40b2 then adds what justified each step.
+the session's diff. It accounts the common case only, and refuses to
+guess at the rest: any event or state outside the supported set stops
+the walk with a row that names it, and the account exits nonzero
+(owner, 2026-12-13, after this task's first review found more recovery
+states). Later slices widen the supported set one state at a time.
+Dogfood-40b2 then adds what justified each step.
 
 Design: `docs/plans/2026-12-13-dogfood-40-convergence-design.md`,
 revision 3, section "Dogfood-40", with its owner rulings, and its two
@@ -38,18 +43,26 @@ replaying it (event sourcing); `git diff-tree --raw -M` for each link.
 
 ### Input domain
 
-Sessions open or closed, named or the default; with and without
-uncommitted work at open; with retries and back-ups requested and
-completed, incomplete or unverified (dogfood-25's `mxddt3jd` logged a
-change, backed up over it and logged it again); with logged changes
-between steps and while a review ran; an attempt still running; a
-finished attempt with no kept end tree; a kept tree whose object git no
-longer has (a finished close deletes kept refs); renames, mode-only
-changes, the empty blob, a path changed and changed back.
+Supported: sessions open or closed, named or the default; with and
+without uncommitted work at open; attempts (implement, correct, review)
+finished with kept start and end trees; logged changes, between steps or
+while a review ran; completed retries and back-ups (`StepRetried`,
+`BackedUp`), including one that ends the session and a back-up over a
+logged change (dogfood-25's `mxddt3jd`); renames, mode-only changes, the
+empty blob, a path changed and changed back; a gap between one kept tree
+and the next start.
 
-Out of scope (do not build): justification of steps (dogfood-40b2);
-any new event or log format change; anything written by `tl account`;
-a scope alarm.
+Unsupported, each a row that stops the walk: a restore requested with no
+result, with an incomplete or unverified result, or with more than one
+result; a step the owner ended (`StepEndedByOwner`), retried or not; an
+attempt with an `Intended` and no `Finished`; a finished attempt with no
+kept end tree; a kept tree whose object git does not have; a read that
+fails or does not decode; a gitlink (mode 160000).
+
+Out of scope (do not build): justification of steps, including which
+earlier session or commit left the work present at open (dogfood-40b2);
+widening the supported set; any new event or log format change;
+anything written by `tl account`; a scope alarm.
 
 ### Rulings for this task (do not reopen)
 
@@ -57,35 +70,46 @@ a scope alarm.
    the named session; by default the open session, else the session
    closed last in log order. A named id the log does not hold is refused
    with a new refusal, `SessionUnknown`.
-2. **The chain (F2).** Every event that sets the session's tree, in log
-   order: `SnapshotKept` at open, at each attempt's start and end, and at
-   each logged change; and each restore paired to its request, a
-   completed one (`StepRetried`, `BackedUp`) setting the tree it
-   restored, an incomplete or unverified one a row of its own that sets
-   nothing. Each link is the difference between two consecutive trees.
-   The final tree is resolved on its own, as the tree of the last kept
-   point in log order, and the self-check compares the composition of
-   every link with base-to-final at the level of content (each path's
-   final object id and mode), not path names.
-3. **States (F2).** A finished attempt with no kept end tree is a row
-   "end tree not kept", and the chain resumes at the next kept tree; an
-   attempt with an `Intended` and no `Finished` is a row "running"; a
-   kept tree whose object git does not have is a row "tree missing",
-   and the links on either side of it are not computed, never shown as
-   an empty diff. Consecutive snapshots whose `excludeDigest` differs
-   add a row "exclude rules changed".
-4. **The git read (F7).** A new read, `git diff-tree -r -z --raw -M`,
-   decoded in Format, that keeps both modes, both object ids, the status
-   and, for a rename, both paths. `pathChangesBetween` and its tested
-   callers are unchanged. The empty blob is never paired as a rename; a
-   mode-only change is a row.
+2. **The chain (task review F2; second review F3, F5).** Every event
+   that sets the session's tree, in log order: `SnapshotKept` at open,
+   at each attempt's start and end, and at each logged change; and each
+   completed restore (`StepRetried`, `BackedUp`), paired to its request,
+   setting the tree it restored. Each link is the difference between
+   two consecutive trees. Where a link's start differs from the
+   previous link's end, the difference is a row "between steps,
+   unlogged". The final tree is the last tree the chain reaches, a
+   restore's included, so a restore that ends the session is the end.
+   The self-check compares the composition of every link with
+   base-to-final at the level of content (each path's final object id
+   and mode), not path names, and prints its result. Consecutive kept
+   trees whose `excludeDigest` differs add a row "exclude rules
+   changed", which is supported.
+3. **Unsupported, fail closed (owner, 2026-12-13; second review F4,
+   F6).** At the first event or state the input domain lists as
+   unsupported, the walk stops with a row "unsupported: <what>, at
+   <event position or op>", the rows before it stand, no self-check is
+   claimed, and the account exits with its incomplete status (ruling
+   7). A missing object, a failed read and an undecodable read are
+   three distinct reasons, never folded into each other or into an
+   empty diff.
+4. **The git read (F7; second review F6).** A new read,
+   `git diff-tree -r -z --raw --no-abbrev -M`, decoded in Format, that
+   keeps both modes, both full object ids, the status and, for a rename,
+   both paths, each path as the bytes git prints between NULs. The empty
+   blob is never paired as a rename; a mode-only change is a row; a
+   gitlink is unsupported (ruling 3). `pathChangesBetween` and its tested
+   callers are unchanged.
 5. **Read-only (F6).** The account reuses `readLog` and nothing else of
    `status`: no ledger, no client home, no worktree read, no lock, no
    settle, no snapshot. Git is read with commands that write no object
    and no ref. A test runs the account against a session's log and
-   repository and shows the log file, its `-wal` and `-shm` files when
-   present, the state directory and the refs byte-identical afterwards.
-   For an open session it says the worktree was not compared.
+   repository and shows the log file and its `-wal`, the state directory
+   but `-shm`, and the refs byte-identical afterwards: SQLite's `-shm`
+   coordination file is excepted, as the owner ruled for `status` (B11;
+   `test/program/production-status-findings.test.ts:9`); second review
+   F1. A test also shows the account never calls the ledger, client
+   home or worktree reads (second review F8). For an open session it
+   says the worktree was not compared.
 6. **Output (F8).** Program builds a structured account (Domain types);
    Format renders it as Markdown; `--json` prints the structured form;
    both come from one structure. The header states the session, the
@@ -99,41 +123,59 @@ a scope alarm.
    computed; otherwise with a distinct nonzero status, named in the
    docs, so an incomplete or inconsistent account cannot pass silently
    (a running attempt, an end tree not kept, a tree missing, a failed
-   self-check). Landing a slice whose account is incomplete needs the
-   owner's OK, recorded in the slice's record; `docs/coordinating.md`
-   says so, and that the landing coordinator captures the account into
-   the record (F10).
+   self-check, an unsupported row). Landing a slice whose account is
+   incomplete needs the owner's OK, recorded in the slice's record;
+   `docs/coordinating.md` says so, and that the landing coordinator runs
+   `tl account --session <id>` after the session closes and before the
+   slice lands, and puts the output in the record with any such OK
+   (F10; second review F10). This slice's own session is the first
+   captured this way, by the coordinator, with the release built from
+   it.
 8. **Documentation.** `src/program/README.md`, `src/format/README.md`,
    `src/features/README.md`, `src/domain/README.md`,
    `src/facade/README.md`, `docs/how-it-works.md`,
    `docs/coordinating.md`; CHANGELOG under "Unreleased". A patch
-   release: no log format change. The handoff carries the boundary,
-   size, diagram and documentation gates it ran (F8).
+   release: no log format change. The handoff names the gates it ran:
+   the layer boundaries, the size and line limits, the CLI size and exit
+   gates, the diagram, TypeDoc and the READMEs (F8; second review F9). A
+   new closed vocabulary (the row kinds, the unsupported reasons) is
+   registered where the vocabulary rules require, with the fixture
+   counts those rules fix updated to match; that is the one lint-side
+   change allowed.
 9. **Who runs what (F1).** The implementer writes every test and runs
    only `bun run docs`, `bun run check` and `rg`. The coordinator
    provides and checks before dispatch `node_modules`, Bun 1.4.5 and
-   `python3` on `PATH`, readable git metadata of the linked worktree,
-   and writable `src/`, `test/`, `docs/`, `CHANGELOG.md` and `site/`.
+   `python3` on `PATH`, readable git metadata of the linked worktree
+   (the prose gate runs `git ls-files`), and writable `src/`, `test/`,
+   `docs/`, `CHANGELOG.md` and `site/`; and for its own live-log run, the
+   configurations, state directories and repositories of the sessions
+   named below, read-only, with each session's id and expected exit
+   recorded before the run (second review F2).
    The coordinator runs the full suite, the base run on the session's
    base revision with the stubs the handoff lists (every guard passes;
    every new test fails at a named assertion), the mutations (each kill
    at an assertion), and the account read-only against the live logs of
    dogfood-25, 37, 38, 39 and 40a and skills' semver-gate, recording each
-   self-check and exit status. No live client run.
+   self-check, any unsupported row and the exit status. No live client
+   run.
 
 ### Tests (each fact with a counterexample it must not pass)
 
+Each row drives `tl account` through the CLI as well as its parts, and
+asserts exact event identity (positions or op ids), path transitions and
+the exit status, not counts (second review F7, F8).
+
 | Fact | Counterexample |
 |---|---|
-| Default selection is the open session, else the last closed; `--session` names one; an unknown id is `SessionUnknown`. | The first session; a silent empty account. |
-| For a constructed session the rows are exactly, in order: present at open, implementer, a logged change, a completed back-up's restore, correction, changed during review; the self-check passes. | A walk using each step's own start and end (an edit during a review counted twice); a restore with no row; rows compared by count. |
-| Dogfood-25's sequence (change logged, backed up over, logged again; a fixture shaped like `mxddt3jd`) gives one row per tree change in that order. | Two rows for one change, none for the restore. |
-| An incomplete or unverified restore is its own row and sets no tree. | A requested restore treated as done. |
-| A running attempt, an end tree not kept, a tree missing: each its row, the adjacent links not computed, exit nonzero. | A missing tree shown as an empty diff; exit 0. |
-| The self-check fails, printed and exit nonzero, when a link is altered so paths match but one path's final content differs. | A path-name comparison that passes it. |
-| A rename shows both paths; a mode-only change is a row; two empty files are not paired; a path changed and changed back shows both rows. | `--no-renames` output; a pairing by the empty blob; net-zero history dropped. |
-| Read-only: the log, `-wal`, `-shm`, state directory and refs are byte-identical after a run on an open session. | Any write, lock or settle. |
-| `--json` and Markdown come from one structure: a fixture row present in one is present in the other, field for field. | A renderer that omits a row kind the other shows. |
+| Default selection is the open session, else the one closed last; `--session` names one; an unknown id is `SessionUnknown`. Fixtures with two closed sessions and one open. | The first session; a silent empty account. |
+| A constructed session gives exactly, in order and by op: present at open, implementer, a logged change, a completed back-up's restore, correction, changed during review, between steps unlogged; the self-check passes; exit 0. | Each step's own start and end used (an edit during a review counted twice); a restore with no row; rows compared by count. |
+| Dogfood-25's sequence (change logged, backed up over, logged again; a fixture shaped like `mxddt3jd`) gives one row per tree change, in order, with each path's before and after. | Two rows for one change, none for the restore. |
+| A completed restore that ends the session: the final tree is the restored one, the self-check passes against it, exit 0. | The last kept point used as the final tree. |
+| Each unsupported case of the input domain (restore with no result, incomplete, unverified, two results; owner-ended step, then retried; running attempt; no kept end tree; missing object; failed read; undecodable read; gitlink) stops the walk with its own reason at the right position, keeps the rows before it, and exits nonzero. | One reason for all; a missing object as an empty diff; walking past it; exit 0. |
+| The self-check fails, printed and exit nonzero, when a link is altered so paths match but one path's content differs, and when only a mode differs. | A path-name comparison. |
+| Raw read: full 40-character ids; a rename shows both paths; a mode-only change is a row; two empty files are not paired; a file name with a space and a newline round-trips; a path changed and changed back shows both rows; an `excludeDigest` change is a row. | Abbreviated ids; `--no-renames`; pairing by the empty blob; net-zero history dropped. |
+| Read-only: the log and `-wal`, the state directory but `-shm`, and the refs are byte-identical after a run on an open session; no ledger, client-home or worktree read is called. | Any write, lock, settle or forbidden read. |
+| `--json` and Markdown come from one structure: every row kind and every unsupported reason in a fixture appears in both, field for field. | A renderer that omits a row kind the other shows. |
 
 ### Steps
 
@@ -147,14 +189,18 @@ a scope alarm.
 4. Documentation (ruling 8).
 5. The coordinator (ruling 9), with mutations: each step's own trees
    used; the restore row dropped; an incomplete restore setting the
-   tree; a missing tree as empty; the self-check comparing paths only;
-   the self-check always passing; `--no-renames`; the empty blob paired;
-   exit 0 on an incomplete account; any write.
+   tree; the last kept point as the final tree; walking past an
+   unsupported event; one reason for every unsupported case; a missing
+   object as empty; the self-check comparing paths only, or ignoring
+   modes, or always passing; abbreviated ids; `--no-renames`; the empty
+   blob paired; exit 0 on an incomplete account; a forbidden read; any
+   write.
 
 ### Rules
 
-As dogfood-40a's Rules: no change to lint configuration, check scripts,
-`package.json`, `bun.lock` or CI; no deleted or loosened assertion;
+As dogfood-40a's Rules: no change to lint configuration (but ruling
+8's vocabulary registration), check scripts, `package.json`, `bun.lock`
+or CI; no deleted or loosened assertion;
 TSDoc on every export; no casts or lint-disable comments; no commits, no
 `git` but `status` and `diff`; no `claude`, `codex` or `tl`; Bash runs
 only `bun run docs`, `bun run check` and `rg`.
@@ -175,3 +221,18 @@ overruled and carried, a nit never earns a round, any further round
 needs the owner except one to sweep a cause's third instance, and past
 about ten rulings or with new-domain majors the coordinator brings the
 owner a task revision.
+
+### Task reviews (2026-12-13)
+
+The first review was of dogfood-40b (`mxmf88w4-l0iaoq`); see the
+introduction. The second, of this task (`mxmfgrk6-3hwf0h`, 6 major, 4
+minor), found mostly further recovery states. By the owner's round rule
+the coordinator stopped and brought a revision: the owner bounded the
+task to the common case and made everything else fail closed (ruling 3).
+F1: the `-shm` exception of the owner's ruling on B11 (ruling 5). F2:
+the preflight and live-run inputs (ruling 9). F3: the final tree is the
+chain's last (ruling 2). F4 and F6: unsupported and distinct (rulings 3
+and 4). F5: the unlogged gap row (ruling 2); the earlier session behind
+work present at open is dogfood-40b2's. F7 and F8: the Tests rows. F9:
+the gates and the vocabulary registration (ruling 8). F10: capture
+(ruling 7).
