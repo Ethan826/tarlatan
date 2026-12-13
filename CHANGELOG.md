@@ -6,7 +6,7 @@ counts as a breaking change, are in
 Each entry lists changes to on-disk formats, the CLI, the configuration
 and behavior.
 
-## Unreleased
+## 0.3.10 (2026-12-13)
 
 Dogfood-39: gates that a comment or a second block cannot pass (audit F3,
 F4 and two of its suspicions). A patch: the project log, the ledger, the
