@@ -960,7 +960,7 @@ each relates to current work follow each entry.
   *Note:* this is `acceptedPins` (dogfood-29) for the model rather than
   the version. The verified profiles pair a version with a model and
   effort, so the natural extension is accepting a (version, model)
-  pair. The probe (dogfood-42) should take the model as input; #1 itself is dogfood-31 (`2026-12-09-dogfood-31-task.md`). All E1 and E2
+  pair. The probe (dogfood-43) should take the model as input; #1 itself is dogfood-31 (`2026-12-09-dogfood-31-task.md`). All E1 and E2
   evidence so far, 0.174.0's included, is for `gpt-6.2-sol` only. (Historical, as of 2026-12-08. On 2026-12-09 `gpt-6-sol` passed E1 and E2 on 0.174.0, `research/live/gpt-6-sol-vetting-2026-12-09.md`, and #1 became dogfood-31.)
 - **#2 Managed approval policy.** Enterprise-managed requirements
   rejected `approval_policy="never"` and Codex fell back to `OnRequest`
@@ -1069,8 +1069,10 @@ satisfy the gate (Carried from Waxwing-10). Dogfood-36 (owner,
 2026-12-11): earlier logged changes in every later brief (Carried from
 Waxwing-10, `2026-12-11-earlier-logged-changes-design.md`). Dogfood-38 (owner,
 2026-12-11): durability. Dogfood-39 (owner, 2026-12-12): the gates.
-Dogfood-40: the severity-gated exit and the gate budget. Dogfood-41:
-the cause on every finding. Dogfood-42: `tl codex probe` with #2. #5's code waits for the work
+Dogfood-40a and 40b: the findings file contract and `tl account`.
+Dogfood-41: the loop's rules, settlement, urgency, scope and proof.
+Dogfood-42: the cause on every finding. Dogfood-43: `tl codex probe`
+with #2. #5's code waits for the work
 machine's data (`2026-12-09-holder-death-diagnosis.md`); the holder's
 exit code and signal are already available (`test-group.ts:210`
 discards them) and go in the log with v0.4.
@@ -1124,7 +1126,7 @@ line and keeps the recorded outcome (a patch keeps the log format).
 With v0.4's format changes: `ModelRefused { model }` as a step outcome,
 from the same words (`research/live/model-refused-2026-12-09.md`).
 
-## `tl codex probe` (owner, 2026-12-08; dogfood-42, renumbered 2026-12-09, twice 2026-12-10, twice 2026-12-11 and twice 2026-12-12)
+## `tl codex probe` (owner, 2026-12-08; dogfood-43, renumbered 2026-12-09, twice 2026-12-10, twice 2026-12-11, twice 2026-12-12 and 2026-12-13)
 
 Split out of dogfood-29 after its task review (`task-review.mxf6iqgh-8vlr3`,
 `2026-12-08-dogfood-29-task-review.md`), which found the probe's design
@@ -1294,11 +1296,18 @@ then the gates, then the rest. Slices, in order:
    `2026-12-12-dogfood-39-task.md`, with two additions: `@ts-expect-error`
    refused like `@ts-ignore`, and a reply with two or more `json` blocks
    malformed (superseding plan decision P8; the owner is strict on
-   input). Then dogfood-40 (owner, 2026-12-12): the first patch of the
+   input). Done in dogfood-39. Then dogfood-40 (owner, 2026-12-12): the first patch of the
    adopted review convergence ("Review convergence, researched and
    adopted"), the severity-gated exit and the two-gate budget, printed
    and documented with no new event. No list since 2026-12-09 had
-   carried it. Its design note starts from the owner's framing
+   carried it. Recut on 2026-12-13 after two adversarial reviews of the
+   design (`2026-12-13-dogfood-40-convergence-design.md`, revision 3):
+   dogfood-40a is the findings file contract
+   (`2026-12-13-dogfood-40a-task.md`), dogfood-40b is `tl account`
+   (`2026-12-13-dogfood-40b-task.md`), both with no log format change;
+   the severity exit, the gate budget, settlement (with Pinnule's
+   `change --settles`), urgency, scope and proof are dogfood-41, with one
+   format raise. Its design note starts from the owner's framing
    (2026-12-12): the owner, supervising work too large to hold in his
    head, must be able to say why every file changed, and review loops
    whose scope grows take that away. So the note also covers a per-path
@@ -1342,7 +1351,7 @@ then the gates, then the rest. Slices, in order:
    fixture. Fixes K1 (`src/format/brief-changes.ts:91-107`) and K2
    (`test/features/changes-in-tree.test.ts:76-79`); amend the shared
    session record design's provenance row.
-8. Dogfood-41, cause tags, in the convergence check's order; the owner
+8. Dogfood-42, cause tags, in the convergence check's order; the owner
    decides whether the log field makes it a minor release.
 9. The shared phase table (v0.4), seven slices, after an independent
    adversarial review of the design. Its fifteenth gap (read from code,
@@ -1351,7 +1360,7 @@ then the gates, then the rest. Slices, in order:
    (`src/program/codex-home-judged.ts:50`) and refuses an absent
    directory the command creates (`codex-home.ts:132-145`); fix it
    sooner if a target meets it (the work machine is Codex-only).
-10. Dogfood-42, `tl codex probe`; the rest of "Carried from Waxwing-10";
+10. Dogfood-43, `tl codex probe`; the rest of "Carried from Waxwing-10";
     the load-sensitive tests decision (both the `testCommands` entry and
     the harness inherit the 5 s default).
 
@@ -1423,6 +1432,46 @@ sections). Not yet ordered by the owner.
   digest and saying the file changed would read as intended; and
   `task review` has no `--client`, so a Codex usage limit blocks it
   (`RateLimited` with empty windows and handoff, `mxiylry6-vz0kzp`).
+
+## Claude editors cannot delete files (Skills and dogfood-39, 2026-12-13)
+
+Claude's editing profile allows only `git status`, `git diff`, `rg` and
+the configured check commands (`src/format/claude-settings.ts:116`), so
+a Claude implementer or corrector cannot delete a file, and a finding
+whose fix is a deletion cannot be fixed inside the loop. In the skills
+repository's lint lift (session `mxm5tswd-l2o3ez`) a corrector asked to
+move a fixture left a duplicate, which the gate then flagged
+(`mxm70fff-7vdw1r` F1); in dogfood-39 correction 1 left three
+placeholders for the coordinator. Each time the coordinator deleted
+outside a step under `tl change`, which in the skills repository needs
+the owner's OK. A Codex editor can delete, and tarlatan already handles
+it: `PathsDeleted`, the protected-name check, `status`, and the next
+brief's "Deleted by the previous step". Candidate (coordinator's
+recommendation): let the Claude editor delete inside the worktree,
+reusing that handling. Others raised: deletions declared in a handoff
+and applied at step end; a deletion-only coordinator change without the
+owner's OK. Not yet ordered by the owner.
+
+## Carried from dogfood-39 (owner, 2026-12-13)
+
+- The gate's F2 (overruled, R5): the json-block scanner
+  (`src/format/findings-block.ts`) copies the growing list of bodies at
+  each closing fence, quadratic in block count; real, without practical
+  cost (replies hold one to three blocks). Keep a count and the one
+  candidate body.
+- To item 5 (R9): the 0.3.6 golden's substitution applied in its
+  generation mode is not covered by the normal suite (survivor m16b),
+  and `generateCommand` in `test/program/window-briefs-golden.ts` does
+  not copy the new `window-briefs-one-block.ts`, so regenerating as
+  documented fails until it does (with the fifth file the golden
+  regenerates byte-identical).
+- For dogfood-41: a correction the owner exempted from a gate, settled
+  by the coordinator's evidence, still needed a Claude review before its
+  finding counted as closed, and close still said `GateReviewOwed`.
+  Evidence from the skills repository's semver-gate session
+  (`mxkqmh2h-vqtfgb`, tl 0.3.9): 5 corrections and 11 reviews, every
+  finding after the first review minor, each a narrower test gap than the
+  last, ended by the owner's overrule.
 
 ## Carried from dogfood-38 (owner, 2026-12-12)
 

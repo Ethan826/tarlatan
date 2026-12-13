@@ -287,3 +287,45 @@ answers are rulings of this task.
   reversed cases.
 - F8: ruling 6 and its row refuse a skippable docs step and type
   `Bun.YAML.parse` for tests only.
+
+### Session record (mxkqyvqy-1ty5u8, 2026-12-12 to 2026-12-13)
+
+Closed `finished` with the owner's OK and without a further gate, after
+the skills repository landed the lint lift (ruling 9: `f3ba4f0`, released
+as v2.0.0 at `15640e2`). Session 2 of the convergence practice.
+
+| Step | Client | Result |
+|---|---|---|
+| implement (`mxkqz61b-7j95b8`) | Claude, Opus 5.5 | Success ($8.49); 43 paths, all in the task's permitted set |
+| check 1 | | green, 6867 passed |
+| review 1 (`mxkrxfls-eur4wz`) | Codex, whole | 1 major, 1 minor; correction 1 ($1.68) |
+| coordinator change (`mxksgu4z-qlh60i`) | | deleted three placeholders correction 1 could not delete |
+| check 2 | | green, 6872 passed |
+| review 2 | Claude, since-last | no findings |
+| gate (`mxksspmz-7gh8p1`) | Codex, whole | 2 minor: F1 to correction 2 ($0.37, `test/lint/` only); F2 overruled and carried (owner, R5) |
+| check 3 | | green, 6876 passed |
+| review 3 | Claude, since-last | no findings |
+| coordinator verification | | base run and 24 mutants (R8) |
+
+Review 1: F1 (major, product, in scope) the comment protections covered
+`.ts` files only, while `bun run lint` also lints `.js`, the root
+configurations among them; F2 (minor, test strength) the fixture runner
+excused a null-rule message by its line alone. The gate's F1 was a
+second instance of that cause (matching the warning by substring), fixed
+by exact equality and settled by evidence (R6, R7): the substring mutant
+killed at two assertions after the fix, check 3 green. `tl` still
+required a Claude review before the finding counted as closed, and close
+still said `GateReviewOwed`; dogfood-41 takes both.
+
+Base run on `v0.3.9` with the slice's 33 test and fixture paths, no
+stubs: 189 tests, 162 pass, 27 fail, each at an assertion; at the base
+each disable directive suppresses its target and the check job has no
+docs step. Mutations: 23 of 24 killed at assertions. Report:
+`~/Desktop/tarlatan-runs/dogfood-39/base-and-mutations.md`.
+
+Carried (owner): the gate's F2 (R5), the json-block scanner copying the
+growing list of bodies at each closing fence, quadratic in block count,
+without practical cost; the survivor m16b (the 0.3.6 golden's
+substitution applied in generation mode is not covered) and the
+generator command missing `window-briefs-one-block.ts`, both to roadmap
+item 5 (R9).
