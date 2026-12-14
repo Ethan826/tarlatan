@@ -43,6 +43,26 @@ Out of scope (do not build): settlement of findings (dogfood-41); any
 new event or log format change; anything written by `tl account`; a
 scope alarm.
 
+### Carried from dogfood-40b1 (owner, 2026-12-13)
+
+Overruled there and carried here, each to be fixed with its test:
+
+- The walk caches a `KeptAtChange` without checking that a
+  `ChangeRecorded` consumes it, so a malformed log with an unmatched
+  change snapshot passes without reading that tree; stop on it (re-gate
+  `mxmniwkq-g2b3o1` F1).
+- The rename-then-edit-then-delete case and the two Unicode spellings are
+  tested below the CLI only; drive them through the CLI (re-gate F2).
+- `test/program/production-account-reads.test.ts` does not wrap
+  `node:fs`, so a direct read of the worktree, the ledger or a client
+  home goes undetected (review `mxmngsce-r5cvar` F1; the verifier's
+  m16b).
+- Full 40-character ids are enforced only by git's arguments, not by the
+  decoder (m10b).
+- Review `mxml0ey0-tof2hb` F1's op-id matching has no test of an
+  interleaving (one op's end tree kept while another's is awaited)
+  (f1-adjacency).
+
 ### Rulings for this task (do not reopen)
 
 1. **Finding the copy (task review F3).** A correction's copy is the

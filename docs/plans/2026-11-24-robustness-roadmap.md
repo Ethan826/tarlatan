@@ -1459,6 +1459,29 @@ reusing that handling. Others raised: deletions declared in a handoff
 and applied at step end; a deletion-only coordinator change without the
 owner's OK. Not yet ordered by the owner.
 
+## Found while designing dogfood-41 (2026-12-13)
+
+From the schedule inventory, the adversarial reviews and the executable
+model (`2026-12-13-dogfood-41/`):
+
+- **The back-up trap, today.** G1 (minor only), correction, between
+  review, G2 (majors), `back-up` to G1, overrule G1's minors, close: G1
+  stands again and the session closes over G2's majors. Needs the
+  owner's overrule. The model also finds `review` (major), `back-up` to
+  the open, `review` (pass), close, closing over a superseded major, and
+  `--without-gate` closing over an undisposed major of an earlier review.
+  Dogfood-41's rule set closes all three.
+- `docs/how-it-works.md:71` says the back-up after a stopped review
+  refunds the round; the code does not when the target is a correction.
+- A change logged after the standing gate enters the closed session
+  unreviewed; close lists it in `postReviewChanges`.
+- Heald (2026-12-13): a cause recurring within one claim; at a cause's
+  third instance, ask whether its class is bounded: bounded, sweep it in
+  one round (dogfood-40a's carriage returns); unbounded, narrow the claim
+  (heald's no-D5 claim against same-realm JavaScript tampering).
+- Claude editors cannot delete files: dogfood-40b1's implementer left 13
+  scratch stubs for the coordinator, the third instance.
+
 ## Carried from dogfood-40a (owner, 2026-12-13)
 
 - The re-gate's F1 (overruled): a whitespace-only findings file whose

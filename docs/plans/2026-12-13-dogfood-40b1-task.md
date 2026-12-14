@@ -273,3 +273,69 @@ vocabulary files and the preflight (rulings 8, 9). F2, F3, F5: the input
 domain and ruling 2. F4: the whole-log failure (ruling 5). F6: byte
 paths and reversible output (ruling 4). F7: objects, lock and spies
 (ruling 5). F8: refusals and the output contract (ruling 7).
+
+### Session record (mxminum8-6axpd3, 2026-12-13)
+
+Closed `finished` with the owner's OK after the Codex re-gate, whose two
+minor findings, with review 3's one, the owner overruled and carried to
+dogfood-40b2.
+
+| Step | Client | Result |
+|---|---|---|
+| implement (`mxmio1ef-bb5nr1`) | Claude, Opus 5.5 | Success ($28.26); 13 scratch stubs left for the coordinator |
+| coordinator change (`mxmktbgh-yhzmfj`) | | deleted the stubs |
+| check 1 | | green, 7034 passed |
+| review 1 (`mxml0ey0-tof2hb`) | Codex, whole | 6 major, 1 minor; correction 1 ($9.73) |
+| check 2 | | green, 7054 passed; live accounts of dogfood-37 to 40a correct |
+| review 2 | Claude, since-last | no findings |
+| gate (`mxmmlu4z-2f4wyc`) | Codex, whole | 4 major, 2 minor; correction 2 ($3.60) |
+| check 3 | | green, 7060 passed |
+| coordinator verification | | base run, 28 mutants, live runs of dogfood-25 and skills' semver-gate |
+| review 3 (`mxmngsce-r5cvar`) | Claude, since-last | 1 minor, overruled and carried (owner's round rule) |
+| re-gate (`mxmniwkq-g2b3o1`) | Codex, whole | 2 minor, overruled and carried (owner) |
+
+Review 1's F1 was the slice's largest defect: the walk required the kept
+start tree before `Intended` and the end tree before `Finished`, while
+production appends them the other way round (`attempt-intent.ts:64`,
+`attempt-batch-f.ts:68`); the shared fixture had reversed both pairs, so
+every test passed on an order production never writes. The live-log run
+of ruling 9 is what such a fixture cannot fake: on copies of the real
+state, the accounts of dogfood-37, 38, 39 and 40a exit 0 with the
+self-check passed, and 39's and 40a's final trees equal the trees of
+their landed slice commits (38's differs by the 0.3.8 changes its 3-way
+landing carried); dogfood-25 stops at "unsupported: back-up requested, at
+3824" with its earlier rows, exit 3; skills' semver-gate exits 0, its
+diff's patch id equal to its landing's. The real logs' checksums were
+unchanged. The gate added git's lazy fetching and replacement refs,
+disabled for every account read in one place.
+
+Verifier (`~/Desktop/tarlatan-runs/dogfood-40b1/base-and-mutations.md`):
+25 of 28 mutants killed at assertions. The handoff's stub list was
+incomplete and 12 tests labeled new behavior pass at the base. Survivors
+(op-id interleaving for review 1's F1, full ids at the decoder, a direct
+filesystem read) are carried to dogfood-40b2 with the re-gate's minors.
+
+#### The account of this session (ruling 7)
+
+`tl account --session mxminum8-6axpd3`, run after the close, read-only
+against the real log (checksum unchanged): exit 0, complete.
+
+- Session: mxminum8-6axpd3, closed
+- Base: 9c3215531c485464429b593a558d584190a1150c
+- Final tree: c03a54c9b8d752b4375429c84bd4a29bcd995e01
+- Self-check: passed
+- Complete: yes
+- Not covered: ignored and excluded files are never in a kept tree
+- Not covered: anything outside the snapshots is not covered
+- Not covered: a case-only rename on a case-insensitive file system may not reach the tree
+
+Rows:
+
+1. implementer, at 7051 (op mxmio1ef-bb5nr1): e457d850b77b454f02ccf5c9912fcc1b75c65cc3 to 65b4e447bd2dc51c0933edac3998854a8793aca6, 61 paths
+2. logged change, at 7053 (op mxmktbgh-yhzmfj): 65b4e447bd2dc51c0933edac3998854a8793aca6 to 06c74bae7b11c778160bbc5a8ae0c46345984041, 13 paths
+3. correction 1, at 7085 (op mxml4ci5-pp2wlt): 06c74bae7b11c778160bbc5a8ae0c46345984041 to 966111820d2355e901677bed3b1bc979e139f751, 32 paths
+4. correction 2, at 7131 (op mxmmqavg-1447l3): 966111820d2355e901677bed3b1bc979e139f751 to c03a54c9b8d752b4375429c84bd4a29bcd995e01, 16 paths
+
+
+The full account, per path, is committed beside this task as
+`2026-12-13-dogfood-40b1-account.md`.
