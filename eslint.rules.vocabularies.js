@@ -76,6 +76,39 @@ export const closedNames = [
   "default",
   "configuration",
   "flag",
+  "row-present-at-open",
+  "row-implementer",
+  "row-correction",
+  "row-changed-during-review",
+  "row-logged-change",
+  "row-between-steps-unlogged",
+  "row-exclude-rules-changed",
+  "unsupported-retry-request",
+  "unsupported-retry-result",
+  "unsupported-back-up-request",
+  "unsupported-back-up-result",
+  "unsupported-step-ended-by-owner",
+  "unsupported-attempt-running",
+  "unsupported-open-tree-not-kept",
+  "unsupported-start-tree-not-kept",
+  "unsupported-end-tree-not-kept",
+  "unsupported-change-tree-not-kept",
+  "unsupported-attempt-unknown",
+  "unsupported-change-from-another-tree",
+  "unsupported-tree-missing",
+  "unsupported-git-read-failed",
+  "unsupported-git-read-undecodable",
+  "unsupported-path-not-utf8",
+  "unsupported-gitlink-changed",
+  "path-added",
+  "path-deleted",
+  "path-modified",
+  "path-mode-only",
+  "path-type-changed",
+  "path-renamed",
+  "self-check-passed",
+  "self-check-failed",
+  "self-check-not-run",
 ]
 export const canonicalModules = [
   "src/domain/clients.ts",
@@ -86,6 +119,7 @@ export const canonicalModules = [
   "src/domain/test-runs.ts",
   "src/domain/review-scope.ts",
   "src/domain/policy-sources.ts",
+  "src/domain/account-vocabularies.ts",
 ]
 export const bareNames = [
   message(
@@ -94,8 +128,10 @@ export const bareNames = [
       "Roles, WorktreeConditions, TreeEntryTypes, FileKinds, " +
       "AttributeSources, AttributeRefusalReasons, CloseKinds, Attestations, " +
       "TestOutcomes, TestRefusalReasons, TestArgumentForms, ReviewScopes, " +
-      "PolicySources) " +
+      "PolicySources, AccountRowKinds, UnsupportedReasons, TransitionKinds, " +
+      "SelfCheckResults) " +
       "from src/domain/clients.ts, roles.ts, worktree.ts, attributes.ts, " +
-      "session.ts, test-runs.ts, review-scope.ts or policy-sources.ts.",
+      "session.ts, test-runs.ts, review-scope.ts, policy-sources.ts or " +
+      "account-vocabularies.ts.",
   ),
 ]

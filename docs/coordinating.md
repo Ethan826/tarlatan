@@ -186,6 +186,32 @@ does every push, tag and release. Apply the session's work to the target's
 branch, run the full checks there, and stage named files, never a
 directory.
 
+## Accounting for the diff
+
+After the session closes and before the slice lands, run
+
+```sh
+tl account --session <id>
+```
+
+and put its output in the slice's record. It walks the session's kept
+trees in log order and prints, for every path, each step that changed
+it, with a self-check that the rows compose to the session's diff. It
+reads the log and git objects only: it takes no lock and writes nothing,
+so it also runs while a launch holds the lock. Without `--session` it
+accounts for the open session, or else the one closed last; `--json`
+prints the same account as JSON.
+
+It exits 0 only when the self-check passed and every link was read.
+Exit 3 means the account is incomplete or inconsistent: it still prints
+in full, with a row `unsupported: <what>, at <position>` where the walk
+stopped (a retry, a back-up, a step the owner ended, a running attempt,
+a tree git no longer has, among others), or the paths the self-check
+found inconsistent. Landing a slice whose account exits 3 needs the
+owner's OK, recorded in the slice's record beside the output. A
+finished close deletes the session's kept refs, and a later `git gc`
+can prune their trees, so run the account soon after the close.
+
 ## Traps
 
 - Each launch needs the target's dependencies in the supervisor

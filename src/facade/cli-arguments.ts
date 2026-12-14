@@ -34,6 +34,7 @@
 //   change --by owner|coordinator --note <reason>
 //   check [--again] [--follow]
 //   check waive --note <reason>
+//   account [--session <id>] [--json]
 //
 // The texts of `ruling add`, `overrule`, `rounds grant`, `retry` and
 // `back-up` are required and kept as given, line breaks included; one that
@@ -60,6 +61,7 @@
 // flag followed by another flag word lacks its value (dogfood-24 owner
 // rulings 4, 7 and 19).
 import { Array as Arr, Option, Result } from "effect"
+import { accountParsers } from "./cli-account-arguments.ts"
 import { awaitParsers } from "./cli-await-arguments.ts"
 import { changeParsers } from "./cli-change-arguments.ts"
 import { checkParsers } from "./cli-check-arguments.ts"
@@ -92,6 +94,7 @@ export {
   RunReview,
   RunRetry,
   RunTaskReview,
+  ShowAccount,
   ShowNext,
   ShowStatus,
   ShowTaskStatus,
@@ -118,6 +121,7 @@ const commands: ReadonlyArray<CommandParser> = [
   ...taskParsers,
   ...changeParsers,
   ...checkParsers,
+  ...accountParsers,
 ]
 
 /**
@@ -163,7 +167,8 @@ export const usage =
   "<task file> [--json] | task ruling add --task <task file> --text <text> " +
   "[--supersedes <rulingId>] [--settles <opId>:<findingId>]... | await " +
   "[<opId>] [--timeout <seconds>] | change --by owner|coordinator --note " +
-  "<reason> | check [--again] [--follow] | check waive --note <reason>)" +
+  "<reason> | check [--again] [--follow] | check waive --note <reason> | " +
+  "account [--session <id>] [--json])" +
   launchRule
 
 /**

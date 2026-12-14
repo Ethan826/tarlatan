@@ -1,0 +1,58 @@
+// `tl account` in production (dogfood-40b1 ruling 5): the configuration's
+// state directory, its project log opened read-only and only when it is
+// there (no log reads as no session), and git's HOME judged as `status`
+// judges it, never made. It opens no ledger, takes no lock, settles
+// nothing, reads no client home and no worktree, and writes nothing.
+import { Effect, Option } from "effect"
+import type { LoggedEvent, LogPosition } from "../domain/events.ts"
+import type { SessionId } from "../domain/session.ts"
+import { startGitBytes } from "../runtime/git.ts"
+import type { LogReader } from "../runtime/state-read-types.ts"
+import { openLogReader } from "../runtime/state-read.ts"
+import { account } from "./account.ts"
+import { accountGitWith } from "./account-git.ts"
+import { gitHomePath, judgedGitHome } from "./git-home.ts"
+import { busyTimeoutMillis } from "./production-capabilities.ts"
+import { readConfiguration } from "./production-target.ts"
+
+/**
+ * The account of session `named`, or of the default session, for the
+ * configuration at `configPath` (see the module comment). Fails when the
+ * configuration or the log cannot be read, the log is stamped newer than
+ * this release knows, no session is there, or `named` is unknown. git's
+ * HOME is judged only when a link needs git, and an unusable one is a
+ * failed read in the account (review mxml0ey0-tof2hb F3).
+ */
+export const productionAccount = (
+  configPath: string,
+  named: Option.Option<SessionId>,
+) =>
+  Effect.gen(function* () {
+    const { stateDir } = yield* readConfiguration(configPath)
+    const logPath = `${stateDir}/log.sqlite`
+    const reader = yield* openLogReader(logPath, busyTimeoutMillis)
+    const home = gitHomePath(stateDir)
+    return yield* account(
+      {
+        capabilities: { log: logOf(reader), prepareGit: preparedGit(home) },
+        settings: { logPath },
+      },
+      named,
+    )
+  })
+
+/** The log's read; a log that is not there holds no event. */
+const logOf = (reader: Option.Option<LogReader>) => ({
+  readFrom: (position: LogPosition) =>
+    Option.match(reader, {
+      onNone: () => Effect.succeed<ReadonlyArray<LoggedEvent>>([]),
+      onSome: (opened) => opened.readFrom(position),
+    }),
+})
+
+/** The account's git once git's HOME at `home` is judged usable. */
+const preparedGit = (home: string) =>
+  Effect.as(
+    Effect.flatMap(judgedGitHome(home), Effect.fromResult),
+    accountGitWith(startGitBytes)(home),
+  )

@@ -6,6 +6,45 @@ counts as a breaking change, are in
 Each entry lists changes to on-disk formats, the CLI, the configuration
 and behavior.
 
+## Unreleased
+
+Dogfood-40b1: `tl account`, the walk (owner, 2026-12-12 and 13). A patch:
+the project log, the ledger, the target binding and the state files'
+formats and the configuration are unchanged; the CLI gains a command.
+
+- New command `tl account [--session <id>] [--json]`, read-only. It
+  accounts for the session named, or else the open session, or else the
+  one closed last, and walks one chain of its kept trees in log order:
+  present at open, the implementer, each correction, a review that
+  changed the tree, each logged change whose recorded `from` is the
+  chain's tree, and a row between steps, unlogged, where a link's start
+  is not the chain's tree; a change of the exclude rules is a row too.
+  For every path it lists each row that changed it, and it checks that
+  the rows compose to the base-to-final diff by object id and mode.
+- It fails closed: a retry or back-up, a step the owner ended, a running
+  attempt, a start or end tree not kept, a change recorded from another
+  tree, a missing tree, a failed or undecodable git read (a raw header
+  that breaks its status's grammar among them), a path that is not
+  UTF-8 and a changed gitlink each stop the walk with a row naming it.
+  No git command runs after a read that stopped it, and git's private
+  HOME is judged only when a link needs git: an unusable one is a failed
+  read of the first link, the account still printed. A running attempt
+  keeps only the rows before its intent.
+- Markdown writes each path as a code span, a changed gitlink's path in
+  its stop among them; JSON always holds
+  `finalTree`, `"unknown"` when the walk stopped.
+- Exit status: 0 for a complete account, 3 (new) for one printed in full
+  that is incomplete or inconsistent. The refusals `SessionUnknown` and
+  `NoSessionToAccount` exit 1 with stdout empty.
+- It takes no lock, opens no ledger, reads no worktree and writes no
+  file, object or ref; SQLite's `-shm` file may change, as for `status`.
+  Its git reads run with lazy fetching and replacement refs off, so a
+  partial clone gains no pack and a recorded tree reads as recorded.
+- `docs/coordinating.md`: the landing coordinator runs `tl account
+  --session <id>` after the session closes and before the slice lands,
+  and puts its output in the slice's record; landing with an incomplete
+  account needs the owner's OK, recorded there.
+
 ## 0.3.11 (2026-12-13)
 
 Dogfood-40a: a findings file the log can read (owner, 2026-12-13). A

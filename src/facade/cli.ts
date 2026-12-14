@@ -2,7 +2,8 @@
 // the arguments (cli-arguments.ts), builds the production context in Program,
 // calls the one Program function the command names, prints the result as JSON
 // on stdout or the failure on stderr, and returns the exit status: 0 on
-// success, 1 when the command failed, 2 on a usage error. `next` alone prints
+// success, 1 when the command failed, 2 on a usage error, 3 for an account
+// printed in full that is incomplete (cli-print.ts). `next` alone prints
 // text by default, rendered by Format, and JSON with `--json` (dogfood-14). A
 // launch's client output and its `Launching` line go to stderr through
 // Program's `show` and `announce`, never to stdout (dogfood-19); a line
@@ -24,6 +25,7 @@ import { AwaitedResult } from "../program/await-reads.ts"
 import { productionTaskReview } from "../program/task-review.ts"
 import { productionAddTaskRuling } from "../program/task-ruling.ts"
 import { ChangeLogged } from "../program/change.ts"
+import { productionAccount } from "../program/production-account.ts"
 import { productionChange } from "../program/production-change.ts"
 import { production } from "../program/production.ts"
 import {
@@ -49,12 +51,14 @@ import {
   type RecordChange,
   type RecordTaskRuling,
   type RunTaskReview,
+  type ShowAccount,
   type ShowNext,
   type ShowStatus,
   type ShowTaskStatus,
   usage,
 } from "./cli-arguments.ts"
 import {
+  accountPrinted,
   nextPrinted,
   printed,
   printedWithStatus,
@@ -63,14 +67,11 @@ import {
 import { followOf, run } from "./cli-run.ts"
 import { type CheckCommand, checkPrinted } from "./cli-check-run.ts"
 
-/**
- * The commands past `status`, `next`, `task status` and `await`, which
- * {@link executedWithFiles} and the helpers after it run.
- */
-type FileCommand = Exclude<
-  CliCommand,
-  ShowStatus | ShowNext | ShowTaskStatus | AwaitOperation
->
+/** The commands that only show: `status`, `next`, `task status`, `account`. */
+type ShowCommand = ShowStatus | ShowNext | ShowTaskStatus | ShowAccount
+
+/** The commands past those and `await` ({@link executedWithFiles}). */
+type FileCommand = Exclude<CliCommand, ShowCommand | AwaitOperation>
 
 /** The commands past the task commands and `change` ({@link executedExit}). */
 type ExitCommand = Exclude<
@@ -142,6 +143,12 @@ const executed = (
         productionTaskStatus(invocation.configPath, shown.taskFile),
       ),
     ),
+    Match.tag("ShowAccount", (shown) =>
+      accountPrinted(
+        shown,
+        productionAccount(invocation.configPath, shown.session),
+      ),
+    ),
     Match.orElse((command) => executedAwait(invocation, environment, command)),
   )
 
@@ -155,7 +162,7 @@ const executed = (
 const executedAwait = (
   invocation: Invocation,
   environment: Readonly<Record<string, string | undefined>>,
-  command: Exclude<CliCommand, ShowStatus | ShowNext | ShowTaskStatus>,
+  command: Exclude<CliCommand, ShowCommand>,
 ) =>
   Match.value(command).pipe(
     Match.tag("AwaitOperation", (awaited) =>

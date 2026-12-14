@@ -18,6 +18,12 @@ import {
 } from "../../src/domain/test-runs.ts"
 import { ReviewScopes } from "../../src/domain/review-scope.ts"
 import { PolicySources } from "../../src/domain/policy-sources.ts"
+import {
+  AccountRowKinds,
+  SelfCheckResults,
+  TransitionKinds,
+  UnsupportedReasons,
+} from "../../src/domain/account-vocabularies.ts"
 import { type RawModule, rawTexts } from "../raw-modules.ts"
 
 export interface Expected {
@@ -57,6 +63,10 @@ export const closedNames = [
   TestArgumentForms,
   ReviewScopes,
   PolicySources,
+  AccountRowKinds,
+  UnsupportedReasons,
+  TransitionKinds,
+  SelfCheckResults,
 ].flatMap((vocabulary): ReadonlyArray<string> => Object.values(vocabulary))
 
 const bareNamesText = Object.values(
