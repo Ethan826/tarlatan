@@ -1481,6 +1481,10 @@ model (`2026-12-13-dogfood-41/`):
   (heald's no-D5 claim against same-realm JavaScript tampering).
 - Claude editors cannot delete files: dogfood-40b1's implementer left 13
   scratch stubs for the coordinator, the third instance.
+- Deferred from dogfood-40b2 (owner, 2026-12-14; its task review F3):
+  `tl account` attributing work present at open to the earlier session
+  that made it (design revision 3, "What justified each step"). Until
+  then those paths read "prior work" with no source.
 
 ## Carried from dogfood-40a (owner, 2026-12-13)
 

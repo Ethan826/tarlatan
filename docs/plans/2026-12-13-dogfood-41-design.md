@@ -1,241 +1,237 @@
-# Dogfood-41: every finding disposed of, and a loop that stops (design draft, 0.4.0)
+# Dogfood-41: every finding disposed of, and a loop that stops (design, 0.4.0)
 
-**Owner ruling, 2026-12-13, after the second adversarial review**
-(`~/Desktop/tarlatan-runs/dogfood-41/design-review-2.md`: 7 blocking, 11
-improve; paper review of these rules is not converging). The design is
-re-cut:
+Revision 3, 2026-12-14: rewritten around rule set R8, the repaired rules
+the executable model checked (owner, 2026-12-14). Revision 2 and the
+owner's ruling that re-cut it are in git history (`c136f0e`); the ruling
+stands and is summarized below. Where this note and the model disagree,
+the model's code is the reference and this note is wrong.
 
-- **The reviewer's unifying fix is adopted.** `overrule` may name any
-  finding of the set (a superseded review's, a stopped review's, an
-  earlier review's), and it is the only way to dismiss a finding;
-  superseded findings block until disposed of; settlement and assessment
-  never dismiss anything by themselves.
-- **41a is the finding ledger alone:** the set, its dispositions,
-  overrule of any finding, settlement recorded (by correction with
-  evidence, by change with evidence), shown by `status`, `next` and
-  `tl account`. It changes neither the close rules nor the schedule.
-- **41b, the exit and the budget, is designed against a small
-  executable model** of the session's command rules and the ledger,
-  checked exhaustively on bounded command sequences (the
-  adversarial-procedure-review method: stated properties such as "every
-  finding has exactly one disposition", "close implies no blocking
-  finding", "no state with no way to close"), instead of further paper
-  rounds. The hand practice keeps stopping loops meanwhile.
+## Owner ruling, 2026-12-13 (stands)
 
-The sections below are revision 2, kept as input to that work; where
-they disagree with this ruling, the ruling wins.
+After the second adversarial review (7 blocking, 11 improve; paper
+review was not converging):
 
-Draft revision 2, 2026-12-13. Revision 1 judged "the latest gate" and was
-broken by an adversarial review
-(`~/Desktop/tarlatan-runs/dogfood-41/design-review.md`: 8 blocking, 12
-improve, checked by the coordinator against the code). Most of its
-blocking findings had one cause: no single notion of an open finding. The
-owner chose to rebuild the design around one (2026-12-13). Inputs, all
-in `~/Desktop/tarlatan-runs/dogfood-41/`: `inventory-schedule.md` (the
-review schedule's state space, cited), `format-raise.md` (format
-mechanics), `findings-evidence.md` and its scripts (six targets' logs).
+- `overrule` may name any finding of the set (a superseded review's, a
+  stopped review's, an earlier review's), and it is the only way to
+  dismiss a finding; superseded findings block until disposed of.
+- 41a is the finding ledger alone (`2026-12-13-dogfood-41a-design.md`):
+  the set, its dispositions, overrule of any finding, settlement, shown
+  by `status`, `next` and `tl account`. It leaves admission as it is.
+- 41b, the close rules and the budget, is designed against an
+  executable model checked exhaustively on bounded command sequences
+  instead of further paper rounds.
 
-The log format is raised to 6, with new events only, so this is 0.4.0.
+## The model and what it found
 
-## Why
+`~/Desktop/tarlatan-runs/dogfood-41/model/` (Python, standard library;
+`python3 -I search.py --profile core --depth 8 --live 6 R8`). Results,
+counterexamples and limits: `2026-12-13-dogfood-41/model-results.md`.
+It models one session under today's command rules, the 41a ledger and
+candidate close and budget rules, and searches every command sequence to
+depth 8 (core alphabet) or 7 (full alphabet, with crashes, owner-ended
+steps, retries and departures), up to 4.1 million states.
 
-The owner's goals: the loop must stop, and every changed file must be
-explainable (2026-12-12 and 13). Today a finding is either overruled or,
-implicitly, answered by the next correction; nothing says whether every
-finding of the session has been dealt with, so the rules judge whichever
-review happens to be last, and a fix can be recorded only as an
-overrule. Evidence (the evidence report's numbers, corrected by the
-review): the skills repository's semver-gate (5 corrections, 11
-reviews, every finding after the first review minor, each a narrower
-test gap); exact-and-total (18 rulings, 4 gates by the human count);
-fourth-out T01 (38 rulings, 23 of them the session's own, 7 grants, one
-for a nit); dogfood-39 and 40a, where a fix settled by evidence still
-needed a review before close.
+The properties:
 
-## The core: the session's findings, each with one disposition
+- P1: every finding has exactly one disposition;
+- P2: no `close --finished` (normal, exit or `--without-gate`) while a
+  finding blocks;
+- P3: no finding lost at any close: each is disposed of or carried;
+- P4: from every reached state, a finished close is reachable;
+- P5: gates charged never exceed the budget plus grants;
+- P6: the back-up trap (below) is refused;
+- P7: no blocking finding is disposed of at a finished close only by
+  a settlement no usable review has seen.
 
-**The set.** Every finding of every usable review the session ran, on
-any line (a back-up's superseded reviews included), and every finding a
-stopped review reported in its handoff at the recorded digest. Each is
-known by its qualified id, `<reviewOpId>:<findingId>`.
+Today's rules (R0) fail P2 and P3. Revision 2 (R1, R1b, R2) fails P2,
+P3, P5, P6 and P7. R8 holds all seven, under the default and the plain
+policy, with budget 2 or 3 and with or without the dogfood-27 guard.
+"Holds" means to the depth searched. The model knows findings but
+never defects, and it leaves out what its limits section lists.
 
-**The disposition** of each, derived from the log, exactly one of:
+## The rules (R8)
 
-| Disposition | When | Blocks close |
-|---|---|---|
-| open | none of the below | if blocking (below) |
-| answered, unreviewed | a usable correction on the current line answered it (its findings copy holds its section, dogfood-40a's contract) and no usable review of a later tree has run | if blocking, unless settled |
-| answered, reviewed | answered, and a usable review of a tree after that correction ran (it had the chance to report it again) | no |
-| settled | `FindingSettled` on the current line (below) | no |
-| overruled | `FindingOverruled`, with its ruling, as today | no |
-| superseded | its review is on a superseded line | no; see "the exit" |
-| carried | recorded at close, `FindingsCarried` | no (session closed) |
+Each rule names the property it secures and the shortest counterexample
+it removes. Every one was added alone and the search rerun.
 
-Precedence, when several apply: overruled, then settled, then answered
-(reviewed, then unreviewed), then superseded, then open. A settlement
-whose cause (a correction or a change) a back-up supersedes lapses, and
-the finding returns to what the rest of the log says.
+### 1. Every `--finished` reads the set
 
-**Blocking**, defined once: a finding blocks when its severity is not
-`minor` (owner, 2026-12-13: an out-of-set label is recorded as given,
-counts as blocking and is flagged; **owner decision 1** on the low
-labels), and its assessment (below) does not say out of scope or
-pre-existing, and it has not been ruled unproven. Nothing else makes a
-finding non-blocking; missing or malformed evidence never does.
+`close --finished` is refused while any finding of the set blocks, on
+every path: today's normal path, the exit (rule 5) and `--without-gate`.
+A finding blocks when its severity is not `minor` and its disposition is
+open, answered-unreviewed or superseded (41a). Secures P2 and P6.
 
-Everything below is a predicate over this set. `next`, `status` and
-`tl account` print it, finding by finding, with what would dispose of
-each open one.
+Removed: `review M; back-up 0; review P; close`, where a rerun first
+review closes over the superseded major on today's normal path; and
+`review Mm; correct answering the minor; review P; close
+--without-gate`, where the waiver closes over a major left out of the
+findings file (today's tl accepts both).
 
-## Gates and the budget
+This changes the owner's waiver: `--without-gate` no longer closes over
+a blocking finding. The owner disposes of it first, by overrule (rule
+6), which records why.
 
-**A gate**, defined once: a review by the policy's gate client of the
-whole tree that is not the session's first usable review (counted over
-every line, so a review after a back-up to the open is not "first"
-again), whatever slot or departure launched it; this is the evidence's
-human count (D1). Under a plain or legacy policy, where the gate client
-reviews everything, the same rule applies. No new event records slots:
-the definition reads what the log already records (client, scope,
-order). Revision 1's `ReviewSlotted` is dropped.
+### 2. Every close records what is undisposed
 
-**The budget** (`review.gateBudget`, recorded per session) counts gates
-over every line whose outcome is usable or stopped by the reviewer
-(review I1: a reviewer that stops every round is charged); a crash, a
-rate limit or max turns is not charged. A back-up never refunds a gate;
-to discard a wrong gate's findings, overrule them, never back up over
-them (review I6). With the budget spent, `review` as a gate is refused
-`GateBudgetSpent` unless the owner grants more with
-`tl gates grant <n> --note <reason>`, recorded as `GatesGranted` (format
-6, with the actor). `close --without-gate` stays the owner's only other
-way out, as today. **Owner decision 2**: two gates or three.
+At every close (finished, without gate, unconverged, abandoned,
+interrupted), `FindingsCarried` (format 6) lists each finding not
+overruled, settled in force or answered-reviewed, with its disposition,
+superseded findings included. `status`, the record and `tl account` list
+them. Secures P3.
 
-## The exit
+Removed: `review m; back-up 0; review m; close` (the first minor,
+superseded, vanishes) and `review m; close --abandoned` (nothing
+recorded).
 
-`close --finished` is allowed, by a new close-only admission path that
-leaves every other command's rules as they are (review B2), when:
+### 3. A gate is charged at launch, by the test that refuses it
 
-1. a gate stands on the current tree: its tree is the current tree, it
-   was launched after the session's last restore and after its last
-   usable correction (review B3: a gate revived by a back-up does not
-   stand), and it finished usable;
-2. no finding of the set blocks (any review, not only the gate; review
-   B1, I10);
-3. **owner decision 3**, the dogfood-27 guard, if adopted: a usable
-   Claude since-last review after the last correction found nothing
-   blocking.
+A review by the policy's gate client of the whole tree is charged
+against the budget when it is launched while a usable review already
+exists in the session, on any line, whatever its outcome except a crash.
+The launch is refused `GateBudgetSpent` by the same test. A stopped
+first review is not charged, nor is a retried (owner-ended) launch.
+Secures P5.
 
-Its open, non-blocking findings are then carried: `FindingsCarried` is
-appended with the close (format 6), and `status`, the record and
-`tl account` list them. Answered-unreviewed findings that block are the
-case of dogfood-39 and 40a: they need a settlement, or a review, before
-the exit; nothing closes over a correction no review saw unless each
-blocking finding it answered was settled by evidence (below).
+Removed: three stopped first reviews in a row, each charged by
+revision 2's rule and none refused at launch.
 
-## Settlement
+### 4. A settlement counts only once a review has seen its cause
 
-`FindingSettled` (format 6) records a finding fixed, with its cause and
-actor, never as an overrule:
+A settlement disposes of a finding only when a usable review on the
+current line ran on a tree holding its cause, and it lapses when the
+cause leaves the line or the current tree. Until then the finding keeps
+the disposition the rest of the log gives it. Secures P7.
 
-- **By a correction, with evidence:**
-  `tl settle <op>:<F> --by-correction <opId> --evidence <text>`. Refused
-  unless that correction answered the finding (its findings copy holds
-  the finding's section) and is on the current line (review B5). The
-  evidence is text: a check, a mutant killed at an assertion, a review.
-  By the convergence practice's guard, a settlement may stand in for a
-  review of the correction only when the correction's diff is confined to
-  `test/` and `docs/`; otherwise the correction is reviewed as today.
-  **Owner decision 4** (this replaces dogfood-25 ruling 1 for that case
-  only).
-- **By a logged change:** `tl change --settles <op>:<F> --evidence
-  <text>` (Pinnule, 2026-12-12); the change is the cause.
+Removed: `review M; back-up 0; review P; change --settles M; close`,
+where a change no review saw disposes of the major.
 
-A settlement lapses when its cause is superseded (above). The actor is
-the configured owner or the coordinator, recorded on the event (review
-I5).
+Consequences, carried into 41a: a settlement by a correction is then
+the same as answered-reviewed and never changes a disposition, so 41a
+drops `tl settle --by-correction` (owner decision 4). A settlement never
+stands in for a review, so revision 2's decision 4 (evidence settles a
+correction confined to `test/` and `docs/`) is answered no by this rule,
+and dogfood-25 ruling 1 stands. A test-only correction that answered a
+major needs a review on its tree, or the owner's overrule with the
+evidence as the ruling, before any close.
 
-## Assessment: scope, proof and urgency
+### 5. The exit
 
-The reviewer states, per finding, in its findings block: `scope`
-(`in-scope`, `pre-existing`, `out-of-scope`), `proof` (the failing
-input, failing test or quoted contradiction, as text) and `urgency`
-(`urgent` or `normal`). They are recorded in `FindingsAssessed` (format
-6), beside `FindingsRecorded`, which is unchanged. A value out of
-vocabulary is recorded as given, flagged, and treated as not stated; a
-missing field is not stated; neither ever makes the review malformed, so
-no finding is lost to them (review B6). Not stated means in scope and
-blocking as its severity says: missing evidence never loosens the loop.
+`close --finished` is also admitted, by a close-only path that leaves
+every other command's rules unchanged, when:
 
-A finding with no proof stated still blocks; it shows as "major, no
-proof stated", and stops blocking only when the owner or coordinator
-rules it unproven with `tl assess <op>:<F> --unproven --ruling <text>`,
-which records the ruling and keeps the reviewer's values beside the new
-ones (review B8: no reassessment without a ruling, nothing erased). An
-`urgent` finding out of scope blocks nothing in the slice, and `next`,
-`status` and close print it as "urgent, out of scope: open its own fix"
-(owner, 2026-12-12). Task reviews keep today's block: their brief does
-not ask for the fields and nothing records them (review I8).
+1. a gate (below) stands on the current tree: its tree is the current
+   tree, it finished usable, and it was launched after the last usable
+   correction on the current line;
+2. no finding of the set blocks (rule 1);
+3. owner decision 3, the dogfood-27 guard, if adopted.
+
+Revision 2's "after the last restore" clause is dropped: superseded
+findings block until disposed of, so a gate revived by a back-up cannot
+close over anything, and the clause charged a new gate when a back-up
+removed a crashed or bad correction. Measuring the last correction on
+the current line rather than over the session is what separates R8 from R7;
+both hold P1 to P7, and R8 charges one gate fewer in that case.
+
+**A gate**, defined once: a review by the gate client of the whole tree
+that is not the session's first usable review, counted over every line,
+whatever slot or departure launched it. It reads only what the log
+records today.
+
+### 6. Overrule names any finding of the set
+
+Kept from the ruling (41a). Without it P4 fails at length 3:
+`review M; back-up -1` leaves a superseded major that blocks and that
+nothing can dispose of.
+
+## The budget
+
+`review.gateBudget` (owner decision 2: two or three), recorded per
+session at open, counted by rule 3. A back-up never refunds a gate; to
+discard a wrong gate's findings, overrule them. With the budget spent,
+the owner grants more with `tl gates grant <n> --note <reason>`
+(`GatesGranted`, format 6, with the actor), or closes another way. Under
+the plain policy, where the gate client reviews everything, the review
+owed after a correction can meet a spent budget; the grant is the way
+out, which is why P4 counts grants as available (model case N8).
 
 ## The policy, recorded at open
 
 `session open` records `ReviewPolicyRecorded` (format 6): the gate
 budget, the low-label rule, the guard. A configuration edit never
 changes a running session. A session opened by 0.3.x has no such event,
-keeps 0.3.x's rules to its close, and the new commands (`settle`,
-`gates grant`, `assess`, `change --settles`) are refused there with
-`LegacySession` (review I7). New configuration keys make the
-configuration unreadable to 0.3.x (`src/format/config-fields.ts:36`);
-the release note says so. No development build writes format 6 to a
-live log before the shapes are final: the coordinator runs 41a and 41b
-on scratch state directories until 0.4.0 is released.
-
-## What the coordinator sees
-
-`next` and `status`: the findings set with dispositions and what would
-dispose of each open one; gates used of the budget; urgent out-of-scope
-findings apart; the session's own rulings counted apart from those copied
-from task rulings, with a notice above about ten (the owner's practice,
-a signal only); a recurrence prompt when a finding shares a file and two
-rare words with an earlier review's (a prompt, not a sweep).
+keeps 0.3.x's rules to its close, and refuses 41b's commands with
+`LegacySession`. New configuration keys make the configuration
+unreadable to 0.3.x (`src/format/config-fields.ts:36`); the release note
+says so. No development build writes format 6 to a live log: 41a and
+41b run on scratch state directories until 0.4.0 is released.
 
 ## Format 6, in all
 
-`ReviewPolicyRecorded`, `GatesGranted`, `FindingSettled`,
-`FindingsAssessed`, `FindingsCarried`: new events only, each classified
-in `formatNeeded`; no new key on any existing event; the ledger stays at
-1.
+41a: `FindingSettled`, `FindingOverruledElsewhere` (name open). 41b:
+`ReviewPolicyRecorded`, `GatesGranted`, `FindingsCarried`. New events
+only, each classified in `formatNeeded`; no new key on an existing
+event; the ledger stays at 1.
+
+## The loop still has one unbounded cycle
+
+`correct; review M; back-up; review M; back-up; ...` runs under every
+rule set: between reviews are not charged, and back-ups are free. Under
+R8 it cannot buy a close, since each superseded major blocks until
+overruled, so it is not a safety hole, but nothing stops it short of the
+owner. Termination of every infinite run is not a bounded property and
+the search does not check it. Owner decision 5.
+
+## The back-up trap today
+
+Today's tl accepts: G1 (minor only), correction, between review, G2
+(majors), `back-up` to G1, overrule G1's minors, close. G1 stands again
+and the session closes over G2's majors. It needs the owner's overrule,
+so no agent does it alone. Rule 1 closes it (G2's majors are superseded
+and block); until 0.4.0 it stays on the roadmap.
+
+## What the model cannot settle
+
+- Assessment (scope, proof, urgency; `FindingsAssessed`;
+  `tl assess --unproven`). Revision 2's section is input; it
+  adds a second way to stop a finding blocking, which rule 6 and the
+  ruling reserve to overrule. Owner decision 6.
+- Evidence and paths: whether a change touches the finding's file
+  (41a's guard on `change --settles`), evidence text, ground truth.
+- Actors: who may settle, grant or overrule is enforced outside the
+  model (41a open question 2).
+- State files: a missing or edited handoff or findings copy (41a
+  gives each a row; the model reads them directly).
+- What the coordinator sees beyond the ledger: gates used of the
+  budget, rulings counted apart from task rulings with a notice above
+  about ten, a recurrence prompt. Display only; no admission reads them.
+
+## Owner decisions
+
+1. **Low labels**: any label but `minor` blocks (the ruling's default),
+   or `nit`, `low`, `info`, `moderate` count as minor. The data has 9 low
+   labels in session findings, one `moderate` at a first gate.
+2. **Budget**: two gates or three. Both hold P1 to P7. Budget 2 asks for
+   a grant in 10 of the 21 sessions that reached a second gate, budget 3
+   in 5.
+3. **The dogfood-27 guard**: holds P1 to P7 with or without it.
+   Dogfood-27's and waxwing-8's minor-only gates were each followed by
+   majors later fixed.
+4. **`settle --by-correction`**: drop it (recommended; under rule 4 it
+   never changes a disposition), or keep it as a record of evidence the
+   account prints.
+5. **The unbounded loop**: leave it to the owner (recommended for 0.4.0),
+   or stop it mechanically by counting back-ups or charging every review
+   launched after one; either needs the model rerun.
+6. **Assessment**: a later slice after 41b (recommended), designed and
+   modeled on its own, or in 0.4.0 with `assess --unproven` as a second
+   dismissal beside overrule.
+7. **Build order**: 41a (the ledger) then 41b (rules 1 to 5, the budget,
+   the policy), both before 0.4.0, with the model's properties turned
+   into tests: each counterexample above is a test that must be refused.
 
 ## Not in this slice
 
 The scoped re-gate; slice size at task review; exit and budget for task
 review; restores and owner-ended steps in the account; cause tags
 (dogfood-42); carried and urgent findings surviving into later sessions
-beyond the record and the account (review I9: a project-level list is a
-later slice).
-
-## The back-up trap today (review B3)
-
-Independently of this design, today's `tl` accepts: G1 (minor only),
-correction, between review, G2 (majors), `back-up` to G1, overrule G1's
-minors, close. G1 stands again, and the session closes over G2's majors.
-It needs the owner's overrule, so no agent can do it alone. The exit
-above closes it (a gate revived by a back-up does not stand); until
-0.4.0 it is on the roadmap.
-
-## Owner decisions
-
-1. **Low labels**: any label but `minor` blocks (the ruling), or
-   `nit`, `low`, `info`, `moderate` count as minor. In the data, 9 low
-   labels in session findings, one of them `moderate` at a first gate
-   (dogfood-6e).
-2. **Budget**: two gates (the ruling) or three. Budget 2 asks for a
-   grant in 10 of the 21 sessions that reached a second gate, budget 3 in
-   5 (the evidence's numbers for the exit and budget together).
-3. **The dogfood-27 guard**: dogfood-27's and waxwing-8's minor-only
-   gates were each followed by majors later fixed.
-4. **Settlement for test-only corrections**: may an evidence settlement
-   stand in for a review of a correction confined to `test/` and
-   `docs/`? It is today's practice; it replaces dogfood-25 ruling 1 for
-   that case.
-5. **Build**: 41a (the set, dispositions, gates, budget, exit,
-   settlement, policy) then 41b (assessment, what the coordinator sees),
-   both before 0.4.0.
+beyond the record and the account.

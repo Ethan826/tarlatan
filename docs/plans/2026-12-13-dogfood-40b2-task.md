@@ -57,8 +57,12 @@ Overruled there and carried here, each to be fixed with its test:
   `node:fs`, so a direct read of the worktree, the ledger or a client
   home goes undetected (review `mxmngsce-r5cvar` F1; the verifier's
   m16b).
-- Full 40-character ids are enforced only by git's arguments, not by the
-  decoder (m10b).
+- The decoder accepts two abbreviated ids of equal length: its only
+  abbreviated-id test pairs a 7-digit id with a 40-digit one, which
+  "ids of different lengths" refuses first, so the full-width rule is
+  never exercised (the verifier's surviving m10b; task review F7). Add
+  equal-length invalid-width cases for each side, keeping the 40- and
+  64-character contract.
 - Review `mxml0ey0-tof2hb` F1's op-id matching has no test of an
   interleaving (one op's end tree kept while another's is awaited)
   (f1-adjacency).
@@ -75,11 +79,20 @@ Overruled there and carried here, each to be fixed with its test:
    to it, never by its age or name; one that does not is printed whole,
    labeled "free-form", and is not incomplete on that account. No copy
    with that digest is a row "findings copy missing", which makes the
-   account incomplete (exit as dogfood-40b1 ruling 7).
+   account incomplete (exit as dogfood-40b1 ruling 7). Only regular
+   files directly in the configured state directory are candidates,
+   judged by `lstat` (as `src/program/status-context.ts:67`): a link,
+   a FIFO or anything else is skipped unread. A failure to list the
+   directory or read a candidate is a row naming the path and the error,
+   and makes the account incomplete (task review F2).
 2. **Which findings, and their paths (F4).** The findings a correction
    could answer are, after a usable review, those its `FindingsRecorded`
    holds; after a stopped review, those its handoff reports at the
-   recorded digest, never the editable copy. The path a finding names is
+   recorded digest, never the editable copy. When that handoff is
+   missing, or its bytes do not match the recorded digest, or its
+   findings cannot be read, the row is "handoff unreadable: <op>" and the
+   account is incomplete; nothing falls back to the editable copy or to
+   a free-form reading (task review F1). The path a finding names is
    the recorded finding's `file`, with a trailing `:<digits>` removed; a
    copy's edited `File:` line, when it differs or is missing, is shown
    beside it as edited, never in its place.
@@ -94,15 +107,29 @@ Overruled there and carried here, each to be fixed with its test:
    overruled reads "answered by correction N; not overruled; no
    settlement recorded", an overruled one "overruled" with its ruling;
    none reads "open". Dogfood-40b1's net-zero and exclude rows are kept.
+   A row with no justification reads "no justification recorded" and
+   does not make the account incomplete; the design's attribution of
+   prior work to an earlier session is deferred to the roadmap (owner,
+   2026-12-14; task review F3).
 4. **`--to <rev>` (design; F9).** The landed commit's own diff
    (`rev^..rev`, through dogfood-40b1's raw read) is compared with the
    session's final tree path by path and by content: a path the commit
    changes that the session did not, or to other content, is "landed,
-   not in the session"; nothing else is.
-5. **Landing (F10).** `docs/coordinating.md` states that the landing
-   coordinator runs `tl account --to <landed rev>` and puts its output
-   in the slice's record, and that an incomplete account lands only with
-   the owner's OK, recorded there.
+   not in the session"; nothing else is. `<rev>` is resolved by git to
+   one full commit id, printed in the output; anything that does not
+   resolve to a commit is refused. Two states of a path are equal when
+   mode and object id both match; absent is a state, so a deletion
+   equals a deletion. A path the session changed and restored (net zero)
+   is not in the session's diff, so the commit changing it is "landed,
+   not in the session". With no verified final tree (the account already
+   incomplete), the comparison is not made: the row is "landing not
+   compared" and the exit stays nonzero (task review F4).
+5. **Landing (F10; task review F5).** `docs/coordinating.md`, "Accounting
+   for the diff", is revised to this order: commit the slice locally on
+   the landing branch; run `tl account --session <id> --to <that
+   commit>`, the session named explicitly; put its output in the slice's
+   record; then push. An account that exits nonzero blocks the push
+   until the owner's OK, recorded in the record beside the output.
 6. **Documentation and who runs what.** As dogfood-40b1's rulings 8 and
    9, with the live-log run covering corrections given legacy-named and
    free-form copies.
@@ -118,6 +145,10 @@ Overruled there and carried here, each to be fixed with its test:
 | The implementer row shows the task's path and digest; a logged change naming `<op>:F2` appears beside F2. | A task row with no digest; a note's id ignored. |
 | An answered, not overruled finding never reads "open"; an overruled one shows its ruling. | "open" for an answered finding. |
 | `--to` on a landing whose parent is not the session's base marks only that commit's extra paths, and a path both changed to different content. | Other commits on the branch blamed; a same-path, other-content change missed. |
+| `--to`: a mode-only difference is marked; a deletion in both is not; a net-zero path the commit changes is marked; an incomplete account prints "landing not compared" and exits nonzero; a revision that is not a commit is refused. | Comparison by object id alone; absence treated as a difference; a comparison made on an unverified tree. |
+| A stopped review's missing, altered or unreadable handoff is "handoff unreadable: <op>" and exit nonzero. | A complete account; the editable copy used instead. |
+| A link and a FIFO in the state directory whose names qualify are skipped unread; an unreadable candidate is a row and exit nonzero. | Following the link; blocking on the FIFO; a read failure ignored. |
+| Positively: after a stopped review the account attributes each reported finding to the correction; each correction is paired with the copy of its own digest; qualified ids and per-path associations are exact; an overruled finding's ruling text appears in both the text and `--json` output, with the exit code asserted (task review F6). | A renderer that attributes nothing; a status that omits the ruling; text checked and JSON not. |
 
 ### Steps
 
@@ -132,7 +163,13 @@ Overruled there and carried here, each to be fixed with its test:
    trusted; the editable copy as a stopped review's authority; the
    edited `File:` line used as the path; left-out findings dropped;
    "open" for an answered finding; `--to` comparing whole trees or paths
-   only; free-form counted as incomplete.
+   only; free-form counted as incomplete. And the carried guards (task
+   review F8): an unmatched `KeptAtChange` not stopped on (the stop
+   position and retained rows checked), a wrong-op snapshot consumed, the
+   CLI's rename and Unicode output changed, a direct `node:fs` read of
+   the worktree on a new read path (the path-aware spy must see it), the
+   equal-length abbreviated id accepted, and the interleaved op-id match
+   broken.
 
 ### Rules
 
@@ -149,3 +186,13 @@ As dogfood-40b1's Rules.
 ### Practice for this session (owner, 2026-12-13)
 
 As dogfood-40b1's.
+
+### Task review (2026-12-14)
+
+`mxmpivaj-gmqwga` (5 major, 3 minor), answered by the owner (2026-12-14).
+F1: an unreadable handoff (ruling 2). F2: regular files only, read
+failures (ruling 1). F3: the no-justification row; prior-work
+attribution deferred (ruling 3). F4: revisions, equality, net zero, no
+final tree (ruling 4). F5: commit, account, then push (ruling 5). F6 and
+the further `--to` cases: the Tests rows. F7: the carried decoder item
+restated. F8: the carried guards in step 5's mutations.
