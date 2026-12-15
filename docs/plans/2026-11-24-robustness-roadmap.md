@@ -1968,3 +1968,14 @@ measurement wave, so the default-model baseline exists first.
   so a configuration read through `production-target.ts`'s internal
   calls is caught only because the configuration path is missing. Spy
   at the file-read level, or run with a readable configuration.
+
+Heald's extra rounds, T02d, T02c and T02e (heald, 2026-12-15, on
+v0.3.9; per-review data in `~/Desktop/projects/heald-checks/review-log.md`):
+all eight owner-approved rounds followed a Codex whole-tree gate after a
+clean Claude since-last review. The commonest class was fail-open input
+handling (hand-written rules over Lean, JSON, UTF-8, Markdown), which
+converged only after a structural ruling (Lean's own parser, one strict
+Effect Schema over the parse output). Asks: gate-client whole reviews
+while rounds remain; the structural ruling earlier; a per-target setting
+for how many minor rounds the coordinator may grant (heald's two ran out
+in every session).
