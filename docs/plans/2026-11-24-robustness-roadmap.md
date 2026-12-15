@@ -1946,3 +1946,25 @@ The protocol was negotiated and signed by both models and approved by
 the owner (2026-12-14): `docs/plans/2026-12-14-measurement/protocol.md`,
 with every round's text beside it. It supersedes the four steps above
 where they differ.
+
+## Smaller models by role, within each vendor (owner, 2026-12-14; later)
+
+Follow-up to the measurement protocol: whether a smaller or cheaper
+model, or a lower reasoning effort, does as well in some roles (the
+reviews between rounds, test-only or docs-only corrections, the
+mechanical part of a correction) as the default does, per vendor.
+Model tier becomes one more factor, measured the same way: the frozen
+seeded panel first (cheap, repeatable), then randomized live
+assignments. Needs per-role model configuration in tl, with each
+model's editing and review profiles verified (issue #1, Codex model
+selection; Claude launches today always pass `--model
+claude-opus-5-5`, and no unintended model may run). After the first
+measurement wave, so the default-model baseline exists first.
+
+## Carried from issue 9 (owner's round rule, 2026-12-14)
+
+- Re-gate `mxo6wffr-yqijxu` F1 (minor, test strength):
+  `test/facade/version-no-reads.test.ts` replaces module exports only,
+  so a configuration read through `production-target.ts`'s internal
+  calls is caught only because the configuration path is missing. Spy
+  at the file-read level, or run with a readable configuration.
