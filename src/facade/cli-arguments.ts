@@ -1,5 +1,6 @@
 // The CLI's arguments (plans "Slice A1" and "Slice A2", facade):
-// `--config <path>` first, then one command. Parsing converts words into
+// `--version` can stand alone. Other commands require `--config <path>`
+// first, then one command. Parsing converts words into
 // a command (cli-commands.ts) and decides nothing else; each command
 // maps to one Program call in cli.ts.
 //
@@ -34,7 +35,7 @@
 //   change --by owner|coordinator --note <reason>
 //   check [--again] [--follow]
 //   check waive --note <reason>
-//   account [--session <id>] [--to <rev>] [--json]
+//   account [--session <id>] [--to <commit id>] [--json]
 //
 // The texts of `ruling add`, `overrule`, `rounds grant`, `retry` and
 // `back-up` are required and kept as given, line breaks included; one that
@@ -110,6 +111,7 @@ export interface Invocation {
 const configFlag = "--config"
 /** How many words `--config <path>` takes. */
 const configWords = 2
+const versionFlag = "--version"
 
 /** The parsers of the commands, by their leading words. */
 const commands: ReadonlyArray<CommandParser> = [
@@ -168,8 +170,16 @@ export const usage =
   "[--supersedes <rulingId>] [--settles <opId>:<findingId>]... | await " +
   "[<opId>] [--timeout <seconds>] | change --by owner|coordinator --note " +
   "<reason> | check [--again] [--follow] | check waive --note <reason> | " +
-  "account [--session <id>] [--to <rev>] [--json])" +
+  "account [--session <id>] [--to <commit id>] [--json])\n" +
+  "       tarlatan [--config <path>] --version" +
   launchRule
+
+/** The standalone version request may follow an unused config path. */
+export const isVersionInvocation = (words: ReadonlyArray<string>): boolean =>
+  (Arr.length(words) === 1 && Option.contains(Arr.head(words), versionFlag)) ||
+  (Arr.length(words) === configWords + 1 &&
+    Option.contains(Arr.head(words), configFlag) &&
+    Option.contains(Arr.get(words, configWords), versionFlag))
 
 /**
  * Reads `argv` (the words after the program) as an invocation, or says why not.

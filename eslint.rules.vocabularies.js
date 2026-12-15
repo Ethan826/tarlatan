@@ -110,6 +110,9 @@ export const closedNames = [
   "self-check-passed",
   "self-check-failed",
   "self-check-not-run",
+  "Release",
+  "Development",
+  "Unverified",
 ]
 export const canonicalModules = [
   "src/domain/clients.ts",
@@ -121,6 +124,7 @@ export const canonicalModules = [
   "src/domain/review-scope.ts",
   "src/domain/policy-sources.ts",
   "src/domain/account-vocabularies.ts",
+  "src/domain/tarlatan-identity.ts",
 ]
 export const bareNames = [
   message(

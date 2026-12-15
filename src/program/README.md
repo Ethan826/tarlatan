@@ -211,6 +211,8 @@ The owner's recovery step: inspect `git log <base>..HEAD` in the supervisor work
 
 ## Production wiring
 
+[`production-version.ts`](production-version.ts) resolves the running checkout's real path and reads its package version before probing git (issue 9). `--version` and both status outcomes use the resulting identity. The probe checks attribute sources before reading porcelain and confirms that HEAD still matches the observed commit. [`version-git.ts`](version-git.ts) requires git discovery to return that exact checkout root, then pins reads of the full HEAD, matching tag and worktree status to its git directories. Every git call disables optional locks. The porcelain read uses the task review arguments and an empty attribute tree.
+
 [`production.ts`](production.ts) builds the context in four steps. Nothing is opened or run before the first two finish, and nothing is made before them except a missing state or ledger directory, just before the binding is recorded.
 
 Its parts stand in their own modules: [`production-capabilities.ts`](production-capabilities.ts) wires every capability and the settings from Runtime, [`production-reads.ts`](production-reads.ts) holds the reads of tarlatan's own process (ids and test roots) and [`startup-check.ts`](startup-check.ts) holds the startup worktree check, `checkedHead`.

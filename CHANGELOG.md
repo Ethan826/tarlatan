@@ -6,6 +6,18 @@ counts as a breaking change, are in
 Each entry lists changes to on-disk formats, the CLI, the configuration
 and behavior.
 
+## Unreleased
+
+Issue 9: the running release, read-only (owner, 2026-12-14). A
+patch: the project log, the ledger, the target binding, the
+configuration and the state files are unchanged; it adds one CLI flag
+and one additive key in `tl status`'s JSON.
+
+- `tl --version` prints the running checkout's release, development commit
+  and dirty marker, or the reason its identity could not be verified.
+  It works without a configuration. `tl status` includes the same
+  identity and its fields under `tarlatan` in the JSON output.
+
 ## 0.3.12 (2026-12-14)
 
 Dogfood-40b2: `tl account`, what justified each step (owner, 2026-12-12

@@ -3,9 +3,10 @@
 // calls the one Program function the command names, prints the result as JSON
 // on stdout or the failure on stderr, and returns the exit status: 0 on
 // success, 1 when the command failed, 2 on a usage error, 3 for an account
-// printed in full that is incomplete (cli-print.ts). `next` alone prints
-// text by default, rendered by Format, and JSON with `--json` (dogfood-14). A
-// launch's client output and its `Launching` line go to stderr through
+// printed in full that is incomplete (cli-print.ts). `next` prints text by
+// default, rendered by Format, and JSON with `--json` (dogfood-14).
+// `--version` prints the running release on one line without reading config.
+// A launch's client output and its `Launching` line go to stderr through
 // Program's `show` and `announce`, never to stdout (dogfood-19); a line
 // Program holds for after the result follows it (dogfood-31). It decides
 // nothing.
@@ -66,6 +67,7 @@ import {
 } from "./cli-print.ts"
 import { followOf, run } from "./cli-run.ts"
 import { type CheckCommand, checkPrinted } from "./cli-check-run.ts"
+import { withVersion } from "./cli-version.ts"
 
 /** The commands that only show: `status`, `next`, `task status`, `account`. */
 type ShowCommand = ShowStatus | ShowNext | ShowTaskStatus | ShowAccount
@@ -83,20 +85,18 @@ type ExitCommand = Exclude<
 const usageStatus = 2
 
 /**
- * Runs the command `argv` names (the owner's words, `--config` first)
- * with tarlatan's own `environment`, and returns the exit status. Never
- * fails: a failure is printed and becomes status 1.
+ * Runs the command `argv` names with tarlatan's own `environment`, and
+ * returns the exit status. Configured commands take `--config` first.
+ * A command failure is printed and becomes status 1.
  */
-export const main = (
-  argv: ReadonlyArray<string>,
-  environment: Readonly<Record<string, string | undefined>>,
-): Effect.Effect<number> =>
+export const main = withVersion((argv, environment) =>
   Result.match(parseArguments(argv), {
     onFailure: (error) =>
       Effect.as(Console.error(`${error.message}\n${usage}`), usageStatus),
     onSuccess: (invocation) =>
       printedWithStatus(Effect.scoped(executed(invocation, environment))),
-  })
+  }),
+)
 
 /**
  * The command run and printed. `status` has its own construction, which

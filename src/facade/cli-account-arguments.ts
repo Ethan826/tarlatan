@@ -1,10 +1,10 @@
-// The command `tl account [--session <id>] [--to <rev>] [--json]`
+// The command `tl account [--session <id>] [--to <commit id>] [--json]`
 // (dogfood-40b1 rulings 1 and 6; dogfood-40b2 ruling 4) and its parser,
 // apart from cli-commands.ts, which re-exports the command: it carries the
 // owner's words as given and decides nothing. Each flag at most once and in
 // any position; any other word, a missing value or a session id that is
-// not a slug is a usage error. `--to`'s revision is carried as given; git
-// resolves it in Program, which refuses one that names no commit.
+// not a slug is a usage error. The parser carries `--to` as given. Program
+// requires a full commit id.
 import { Array as Arr, Effect, Option, Record, Result, Schema } from "effect"
 import { SessionId } from "../domain/session.ts"
 import {
@@ -26,8 +26,8 @@ const jsonFlag = "--json"
 const showAccountClass = Schema.TaggedClass<ShowAccount>()
 
 /**
- * `account [--session <id>] [--to <rev>] [--json]`: the session named,
- * none for the default one; the revision of the landed commit, none
+ * `account [--session <id>] [--to <commit id>] [--json]`: the session named,
+ * none for the default one; the full id of the landed commit, none
  * without `--to`; and whether to print JSON instead of Markdown.
  */
 export class ShowAccount extends showAccountClass("ShowAccount", {
@@ -51,7 +51,7 @@ export const accountParsers: ReadonlyArray<CommandParser> = [
 ]
 
 /**
- * `account`: the session decoded when given, the revision `--to` names as
+ * `account`: the session decoded when given, the commit id `--to` names as
  * given, and whether `--json` was.
  */
 const accountOf = (flags: Flags) =>

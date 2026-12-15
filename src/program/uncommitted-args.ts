@@ -6,15 +6,20 @@ import type { Revision } from "../domain/ids.ts"
  * Git's global option that keeps a read-only command from taking the index lock
  * or rewriting the index.
  */
-const noOptionalLocks = "--no-optional-locks"
+export const noOptionalLocks = "--no-optional-locks"
 
-/** Step 1's command: every change, each untracked file listed by itself. */
-export const uncommittedStatusArgs: ReadonlyArray<string> = [
-  noOptionalLocks,
+/** Porcelain status for a runner that supplies the global lock option. */
+export const uncommittedStatusCommand: ReadonlyArray<string> = [
   "status",
   "--porcelain=v1",
   "-z",
   "--untracked-files=all",
+]
+
+/** Step 1's command: every change, each untracked file listed by itself. */
+export const uncommittedStatusArgs: ReadonlyArray<string> = [
+  noOptionalLocks,
+  ...uncommittedStatusCommand,
 ]
 
 /**

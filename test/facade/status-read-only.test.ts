@@ -24,6 +24,7 @@ import {
   CodexHomeUsable,
   CodexLoginPresent,
   StateMissing,
+  StatusWithoutLog,
 } from "../../src/program/production-status-report.ts"
 import { endToEndMillis } from "../program/production-harness-clients.ts"
 import { plantedCodexLogin } from "../program/codex-home-fixtures.ts"
@@ -49,8 +50,10 @@ const missingStateCreatesNothing = (dir: string) =>
     expect(yield* main(["--config", config, "status"], noClients)).toBe(0)
     const paths = codexHomePaths(stateDir)
     const outcome = yield* Effect.scoped(productionStatus(config, noClients))
+    expect(outcome).toBeInstanceOf(StateMissing)
+    expect(typeof outcome.tarlatan.identity).toBe("string")
     expect(outcome).toEqual(
-      new StateMissing({
+      new StatusWithoutLog({
         stateDir,
         logPath: `${stateDir}/log.sqlite`,
         findings: [],
@@ -74,6 +77,7 @@ const missingStateCreatesNothing = (dir: string) =>
           path: paths.login,
           command: codexLoginCommand(paths),
         }),
+        tarlatan: outcome.tarlatan,
       }),
     )
     expect(outcome).toMatchObject({

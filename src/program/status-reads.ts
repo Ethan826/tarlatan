@@ -1,9 +1,8 @@
 // The reads `status` makes in production, once, in the order the plan
 // fixes: configuration, target, Codex home, log, git's HOME and ledger;
 // `status` and `next` share them, so each shows what the other reads. The
-// one exception to "once" is the log's liveness reread, a fresh read-only
-// snapshot of it (status-log-reads.ts; correction 6, F1 of review
-// mxezsfjl-askovh).
+// exception is the log's fresh liveness reread (status-log-reads.ts,
+// correction 6, F1 of review mxezsfjl-askovh).
 import { Array as Arr, Effect, Option, Record, Result } from "effect"
 import type { Scope } from "effect"
 import { LogPosition } from "../domain/events.ts"
@@ -49,10 +48,11 @@ import {
 import { reviewProfileStatus } from "./status-review.ts"
 import { type StatusTarget, statusTarget } from "./status-target.ts"
 
-/**
- * What `status` shows beside its report; see {@link ProductionStatusReport}.
- */
-export type StatusShown = Omit<ProductionStatusReport, "report" | "_tag">
+/** The status fields assembled from the configured target's reads. */
+export type StatusShown = Omit<
+  ProductionStatusReport,
+  "report" | "_tag" | "tarlatan"
+>
 
 /**
  * What {@link statusReads} built over a log that is there: what status shows

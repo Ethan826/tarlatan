@@ -11,6 +11,10 @@ run it through.
 
 ## Before a session
 
+Run `tl --version` through the wrapper you intend to use and confirm it
+reports the expected release. An identity containing `+dev.` identifies a
+development checkout. An unverified identity gives the reason on the same line.
+
 Write the task as a file in the target repository and commit it. A
 session hashes its task at `session open`, so a change to the file
 afterward means a new session. A task that converges states:

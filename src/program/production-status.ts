@@ -38,9 +38,9 @@
 // file is there, by `lstat` alone (dogfood-9). The git-based worktree check
 // runs as production.ts runs it (`checkedHead`, the attribute check included,
 // batch review B07) only when a target is in force, no layout is refused and
-// the HOME is usable; otherwise status reports why and runs no git command. The
-// read-only listing of kept refs (dogfood-8) runs under the same conditions and
-// is reported as skipped, with the reason, otherwise.
+// the HOME is usable; otherwise status reports why and runs no target git
+// command. The read-only listing of kept refs (dogfood-8) runs under the same
+// conditions and is reported as skipped, with the reason, otherwise.
 import { Array as Arr, Effect, Option, Schema } from "effect"
 import type { Scope } from "effect"
 import { type LoggedEvent, LogPosition } from "../domain/events.ts"
@@ -61,11 +61,13 @@ import { ownerChecks } from "./command-start.ts"
 import { nextAdopted } from "./next.ts"
 import { digestsOf } from "./recorded-files.ts"
 import {
+  missingWithIdentity,
   ProductionStatusReport,
   StateMissing,
   type StatusOutcome,
 } from "./production-status-report.ts"
 import { readConfiguration } from "./production-target.ts"
+import { productionVersion } from "./production-version.ts"
 import { statusAdoptedWith } from "./status.ts"
 import { busyTimeoutMillis } from "./status-ledger.ts"
 import { eventsAfter } from "./status-log-reads.ts"
@@ -97,7 +99,8 @@ export const productionStatus = (
 /**
  * {@link productionStatus} with its process listings from `listing`;
  * production passes Runtime's `readProcesses`, and a test one that acts
- * when status lists (correction 6, F1 of review mxezsfjl-askovh).
+ * when status lists (correction 6, F1 of review mxezsfjl-askovh). The
+ * running release probe and the configured target reads run concurrently.
  */
 export const productionStatusWith =
   (listing: ReadProcesses) =>
@@ -105,18 +108,29 @@ export const productionStatusWith =
     configPath: string,
     environment: Readonly<Record<string, string | undefined>>,
   ): Effect.Effect<StatusOutcome, unknown, Scope.Scope> =>
-    Effect.map(
-      statusReads(configPath, environment, probesOf(listing), (context) =>
-        Effect.map(statusAdoptedWith(context, digestsOf(context)), (read) => ({
-          result: read.result.report,
-          logged: read.logged,
-        })),
-      ),
-      (read) =>
-        Schema.is(StateMissing)(read)
-          ? read
-          : new ProductionStatusReport({ ...read.shown, report: read.result }),
-    )
+    Effect.gen(function* () {
+      const [read, tarlatan] = yield* Effect.all(
+        [
+          statusReads(configPath, environment, probesOf(listing), statusOver),
+          productionVersion(),
+        ],
+        { concurrency: "unbounded" },
+      )
+      return Schema.is(StateMissing)(read)
+        ? missingWithIdentity(read, tarlatan)
+        : new ProductionStatusReport({
+            ...read.shown,
+            report: read.result,
+            tarlatan,
+          })
+    })
+
+/** Builds the status report over the log snapshot that the reads adopted. */
+const statusOver = (context: StatusContext) =>
+  Effect.map(statusAdoptedWith(context, digestsOf(context)), (read) => ({
+    result: read.result.report,
+    logged: read.logged,
+  }))
 
 /**
  * Runs `next` in production for the configuration at `configPath`, over

@@ -4,6 +4,7 @@
 import { Result, Schema } from "effect"
 import { CodexHomeRefused, CodexLoginMissing } from "../domain/codex-home.ts"
 import { GitHomeRefused } from "../domain/git-home.ts"
+import { TarlatanIdentity } from "../domain/tarlatan-identity.ts"
 import type { CodexHomeJudged, CodexHomePaths } from "./codex-home.ts"
 import { codexLoginCommand } from "./codex-home.ts"
 import { StatusReport } from "./status-report.ts"
@@ -134,12 +135,35 @@ export class ProductionStatusReport extends productionStatusReportClass(
     report: StatusReport,
     checkCommands: Schema.Array(Schema.String),
     storeVersions: StoreVersions,
+    tarlatan: TarlatanIdentity,
   },
 ) {}
 
-/** What `status` prints: the report, or that the state is missing. */
+const missingClass = StateMissing.extend<StatusWithoutLog>("StatusWithoutLog")
+
+/** The public status result when no project log exists. */
+export class StatusWithoutLog extends missingClass({
+  tarlatan: TarlatanIdentity,
+}) {}
+
+/** Adds the running identity to the facts available without a project log. */
+export const missingWithIdentity = (
+  missing: StateMissing,
+  tarlatan: TarlatanIdentity,
+) =>
+  new StatusWithoutLog({
+    stateDir: missing.stateDir,
+    logPath: missing.logPath,
+    findings: missing.findings,
+    reviewProfile: missing.reviewProfile,
+    codexHome: missing.codexHome,
+    codexLogin: missing.codexLogin,
+    tarlatan,
+  })
+
+/** What `status` prints, with the running identity even if state is missing. */
 export const StatusOutcome = Schema.Union([
-  StateMissing,
+  StatusWithoutLog,
   ProductionStatusReport,
 ])
 

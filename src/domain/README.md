@@ -298,6 +298,8 @@ Read next: [Format](../format/README.md) and [Features](../features/README.md), 
 
 ## Production boundaries
 
+[`tarlatan-identity.ts`](tarlatan-identity.ts) defines the running code's identity (issue 9). A matching tag and a clean checkout give `Release`. Other verified checkouts give `Development` with the first twelve hex digits of the commit and `.dirty` when the checkout has changes. `Unverified` keeps the reason and the full commit if it was already read. Both CLI views use the identity line built here.
+
 [`worktree-errors.ts`](worktree-errors.ts) holds the refusals and failures of creating and checking the supervisor worktree, apart from [`worktree.ts`](worktree.ts), which holds its readings. Both take their text git printed from [`git-text.ts`](git-text.ts). [`ledger-rows.ts`](ledger-rows.ts) holds the ledger's rows, what each kind records and the union of them, apart from [`ledger.ts`](ledger.ts), which builds on them.
 
 [`git-home.ts`](git-home.ts) holds what Runtime reads at git's private `HOME` (batch review B02). The path is empty (`HomeAbsent`), holds an entry (`HomeFound`), or could not be read (`HomeUnreadable`). A found entry records whether it is a link or a directory, its permission bits, its owner and how many names it holds. The refusal, `GitHomeRefused`, lists each reason the home cannot be used.
