@@ -1851,3 +1851,98 @@ outcome, never `Success`, keeping the client's raw text. Priority: before
 the next Codex editing run on the work machine and before dogfood-41.
 Until then, on the work machine read every Codex editing step's handoff
 before trusting its `Success`, and prefer Claude editing steps there.
+
+## Measuring clients by role and task kind (owner, 2026-12-14)
+
+Part of ordinary design and implementation, not a separate program. The
+open question: how Codex and Claude compare as implementer, corrector
+and reviewer, by task kind (parsing and input boundaries, domain logic,
+IO and sandbox, docs, proofs). Today's evidence (heald's T02c and T02d,
+dogfood-40b2: the Codex gate finds what clean Claude reviews missed) is
+confounded: client, scope (whole against since-last) and position in
+the loop changed together.
+
+Measures, mostly in the logs already: cost per launch; rounds, grants,
+gates and owner decisions per session; per finding, answered, overruled
+as wrong, or missed by one review and found by a later one; mutant kill
+rate; defects found after landing.
+
+1. Mine the existing logs across targets into one table per launch
+   (client, role, scope, task kind, cost, outcomes), extending
+   `~/Desktop/tarlatan-runs/dogfood-41/extract.py`. Observational only.
+2. Paired reviewer trials: at a gate, the other client reviews the same
+   tree with the same scope, recorded but non-binding (a small tl
+   feature: a shadow review the schedule ignores).
+3. Seeded defects: mutants with known status put back into a landed
+   tree, reviewed by each client and scope; recall against ground truth.
+4. Implementer A/B, sparingly: one small task per kind, implemented by
+   each client in scratch state, reviewed identically.
+
+Other targets' coordinators collaborate for range (owner, 2026-12-14):
+each labels its sessions' task kinds and reports client, role and scope
+outcomes. Small samples: paired designs and descriptive counts with
+intervals. Issue 9's session (Codex implements, Claude reviews) is the
+first deliberate data point.
+
+First backfill (skills, 2026-12-14): maintenance session
+`mxmo59r1-cm7wct`, 11 reviews labeled, in the skills repository's
+`AUDIT.local.md` ("Tranche 5: maintenance", "Measurement record"). A
+counterpoint: correction 3's ARG_MAX fail-open was seen and missed by a
+Claude since-last review and by a Codex whole-tree gate, and found only
+by the next Codex gate. Roles were not varied.
+
+Repeatability (owner, 2026-12-14: results will shift as models change):
+every launch's row carries its model, effort and client version, so
+results split by model as well as client. The seeded-defect corpus is
+the repeatable instrument: frozen trees at commits, their planted
+mutants, the expected findings and the brief, versioned and rerun on
+each new model. Its cases grow from real escapes (a defect one review
+missed and a later one found) once their fixes land. The mined table
+cites the raw logs, rollouts and handoffs it came from. Order: labels
+now; the issue-9 pilot; the role-variation note; the corpus once the
+data shows patterns.
+
+Safeguards (owner, 2026-12-14). The coordinator is a Claude model
+judging Claude against another client: a structural conflict of
+interest, and self-preference in model judges is documented, so the
+design does not rest on its judgment.
+
+1. Pre-registration: metrics, task-kind labels, corpus selection rules
+   and the analysis are fixed and owner-approved before data comes in.
+2. Mechanical scoring wherever possible: seeded-defect recall by a
+   script against the planted mutants.
+3. Every judgment call (same defect, overruled as wrong) recorded per
+   finding with its evidence, checkable.
+4. Codex reviews the analysis and the corpus selection; every number
+   cites its source for the owner's spot checks.
+
+Adversarial collaboration for the design ("each side appoints an
+expert"; owner, 2026-12-14):
+
+- Claude and Codex each write a pre-registration independently, neither
+  seeing the other's: metrics, labels, designs, corpus rules, analysis,
+  and what result would change their view.
+- They exchange, each critiques the other's in writing, then they draft
+  a joint protocol; every point they cannot agree on is listed with
+  both positions.
+- The third party decides the disagreements: the owner, or an arbiter
+  both sides name in their pre-registrations (another provider's model,
+  or a named human) with the owner's OK.
+- Mechanics: the coordinator drives Codex through `codex exec` with its
+  own scratch `CODEX_HOME`, never tarlatan's state (direct runs there
+  plant skills and tl refuses), on read-only inputs; every round's text
+  is kept verbatim. The joint protocol is committed beside the plan and
+  is what step 1's table and the corpus follow.
+
+Deferred, for much later (owner, 2026-12-14): if tarlatan becomes a
+popular project, reconsider external human review: an outside verifier
+for contested findings and an outside arbiter for design disputes, as
+Codex's pre-registration proposed. Today the owner is the only human and
+the budget is the two subscriptions, so the protocol relies on a
+scripted evidence ledger and the owner's spot checks instead
+(`docs/plans/2026-12-14-measurement/`).
+
+The protocol was negotiated and signed by both models and approved by
+the owner (2026-12-14): `docs/plans/2026-12-14-measurement/protocol.md`,
+with every round's text beside it. It supersedes the four steps above
+where they differ.
