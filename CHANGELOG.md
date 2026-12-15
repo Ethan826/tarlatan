@@ -6,7 +6,7 @@ counts as a breaking change, are in
 Each entry lists changes to on-disk formats, the CLI, the configuration
 and behavior.
 
-## Unreleased
+## 0.3.12 (2026-12-14)
 
 Dogfood-40b2: `tl account`, what justified each step (owner, 2026-12-12
 to 14). A patch: the project log, the ledger, the target binding, the
