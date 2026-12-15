@@ -1828,3 +1828,26 @@ can compare it with the release its guidance names.
   (`src/format/findings-copy-sections.ts`).
 - Re-gate `mxnx51fi-ue99gl` F3 (minor, test strength): the fs guard wraps
   synchronous reads only (`test/program/production-account-fs.test.ts`).
+
+## Codex profile substituted under managed requirements (issue #2; owner, 2026-12-14)
+
+On the owner's work machine (tarlatan v0.3.11, `codex-cli 0.174.0`),
+enterprise-managed Codex requirements rejected the configured
+`permission_profile` (`tl`) and fell back to `:workspace`, and rejected
+`approval_policy=never`, falling back to `OnRequest`. tl launched the
+editor anyway, under a profile it never verified. The editor's
+`git stash apply` was denied, its escalation failed ("approval request
+failed"), it stopped without changing anything, and tl recorded
+`Success`; only the handoff showed nothing was done. No sign of it on
+the home machine (no fallback notice in 2026-12-14's raw logs, though
+the notice may go to stderr, which the raw log may not keep).
+
+Wanted, failing closed (owner's strict-input rule): detect the effective
+managed requirements before a Codex launch where Codex allows it, refuse
+with a named reason when the profile or approval policy tl needs is
+rejected, and show the effective values in `tl status`; during a launch,
+treat a fallback notice or a failed approval request as a recorded
+outcome, never `Success`, keeping the client's raw text. Priority: before
+the next Codex editing run on the work machine and before dogfood-41.
+Until then, on the work machine read every Codex editing step's handoff
+before trusting its `Success`, and prefer Claude editing steps there.
