@@ -20,31 +20,31 @@ import type { OpId, Revision } from "../domain/ids.ts"
 import type { Step } from "../domain/roles.ts"
 import type { Sha256 } from "../domain/session.ts"
 import { attemptLink, excludeRow, plainLink } from "./account-links.ts"
+import { changeAwaited, type Pending } from "./account-walk-pending.ts"
 
-/**
- * The tree an event of operation `opId` awaits: production appends
- * `Intended` before its start's `SnapshotKept` (batch I) and `Finished`
- * before its end's (batch F), so the next tree event must be that kept
- * tree; `stop` is the walk's stop, at the awaiting event, when it is not.
- */
-export interface Pending {
+export type { Pending } from "./account-walk-pending.ts"
+
+/** A change's kept tree: its operation, where, and the event (keptBy). */
+export interface KeptChange {
   readonly opId: OpId
-  readonly stop: Unsupported
+  readonly position: LogPosition
+  readonly snapshot: SnapshotKept
 }
 
 /**
  * What the walk has read so far: the chain's tree (none before the tree
  * kept at open), the last kept tree's exclude digest, each attempt's kept
- * start and end, each change's kept tree, each attempt's step, the
- * intents not yet finished, the kept tree an intent or a finish awaits,
- * the rows and the stop.
+ * start and end, the change's kept tree no record has consumed yet (each
+ * pairs with exactly one record; owner ruling R11), each attempt's step,
+ * the intents not yet finished, the kept tree an intent or a finish
+ * awaits, the rows and the stop.
  */
 export interface WalkState {
   readonly chain: Option.Option<Revision>
   readonly digest: Option.Option<Sha256>
   readonly starts: HashMap.HashMap<OpId, Revision>
   readonly ends: HashMap.HashMap<OpId, Revision>
-  readonly changes: HashMap.HashMap<OpId, Revision>
+  readonly changeKept: Option.Option<KeptChange>
   readonly steps: HashMap.HashMap<OpId, Step>
   readonly running: ReadonlyArray<AtEvent>
   readonly pending: Option.Option<Pending>
@@ -58,7 +58,7 @@ export const emptyWalk: WalkState = {
   digest: Option.none(),
   starts: HashMap.empty(),
   ends: HashMap.empty(),
-  changes: HashMap.empty(),
+  changeKept: Option.none(),
   steps: HashMap.empty(),
   running: [],
   pending: Option.none(),
@@ -82,8 +82,11 @@ export const stopped = (
 
 /**
  * A tree kept at `position`: an exclude-rules row first when its digest
- * differs from the last kept tree's, then its point's step. `base` is
- * the session's base, the start of the link to the tree kept at open.
+ * differs from the last kept tree's, then its point's step. A change's
+ * tree only awaits its record: its exclude-rules row comes once that
+ * record matches it, so a walk that stops at an unmatched change's tree
+ * keeps no row of it (review mxnbusg2-bevhyn F8). `base` is the session's
+ * base, the start of the link to the tree kept at open.
  */
 export const keptBy = (
   base: Revision,
@@ -91,7 +94,8 @@ export const keptBy = (
   position: LogPosition,
   kept: SnapshotKept,
 ): WalkState => {
-  const excluded = excludeStep(state, position, kept.excludeDigest)
+  const excluded = (): WalkState =>
+    excludeStep(state, position, kept.excludeDigest)
   const opened = plainLink(
     AccountRowKinds.PresentAtOpen,
     position,
@@ -99,12 +103,14 @@ export const keptBy = (
     base,
   )
   return Match.valueTags(kept.point, {
-    KeptAtOpen: () => appended(excluded, opened)(kept.tree),
-    KeptAtStart: (start) => startBy(excluded, position, start.opId, kept.tree),
-    KeptAtEnd: (end) => endBy(excluded, position, end.opId, kept.tree),
-    KeptAtChange: (change) => ({
-      ...excluded,
-      changes: HashMap.set(excluded.changes, change.opId, kept.tree),
+    KeptAtOpen: () => appended(excluded(), opened)(kept.tree),
+    KeptAtStart: (start) =>
+      startBy(excluded(), position, start.opId, kept.tree),
+    KeptAtEnd: (end) => endBy(excluded(), position, end.opId, kept.tree),
+    KeptAtChange: ({ opId }) => ({
+      ...state,
+      changeKept: Option.some({ opId, position, snapshot: kept }),
+      pending: Option.some(changeAwaited(position, opId)),
     }),
   })
 }
@@ -220,7 +226,7 @@ const gapTo = (
   )
 
 /** An exclude-rules row when `digest` differs from the last kept one's. */
-const excludeStep = (
+export const excludeStep = (
   state: WalkState,
   position: LogPosition,
   digest: Sha256,

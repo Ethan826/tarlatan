@@ -188,29 +188,58 @@ directory.
 
 ## Accounting for the diff
 
-After the session closes and before the slice lands, run
+After the session closes, land the slice in this order:
 
-```sh
-tl account --session <id>
-```
+1. Commit the slice locally on the landing branch.
+2. Run the account against that commit. Give the session's id
+   explicitly, and the commit's full id (`git rev-parse <branch>` prints
+   it):
 
-and put its output in the slice's record. It walks the session's kept
-trees in log order and prints, for every path, each step that changed
-it, with a self-check that the rows compose to the session's diff. It
-reads the log and git objects only: it takes no lock and writes nothing,
-so it also runs while a launch holds the lock. Without `--session` it
-accounts for the open session, or else the one closed last; `--json`
-prints the same account as JSON.
+   ```sh
+   tl account --session <id> --to <that commit's full id>
+   ```
 
-It exits 0 only when the self-check passed and every link was read.
+3. Put its output in the slice's record.
+4. Then push.
+
+An account that exits nonzero blocks the push until the owner says it
+may go ahead; record that OK in the slice's record beside the output.
+
+The account walks the session's kept trees in log order and prints, for
+every path, each step that changed it, with a self-check that the rows
+compose to the session's diff. It says what justified each step: the
+task for the implementer; for a correction, the findings copy its
+approval names, found by its bytes in the state directory, with each
+finding answered or left out and the owner's notes; for a logged change,
+its note and the findings it names. A row nothing justifies reads "no
+justification recorded". With `--to` it compares the landed commit's
+own diff, from its first parent, with the session's diff and marks each
+path the commit changed that the session did not, or changed otherwise,
+as "landed, not in the session"; other commits on the branch are not
+counted. It reads the log, the state directory's findings copies and git
+objects only: it takes no lock and writes nothing, so it also runs while
+a launch holds the lock. Without `--session` it accounts for the open
+session, or else the one closed last; `--json` prints the same account
+as JSON.
+
+It exits 0 only when the self-check passed, every link was read, every
+correction's copy was found and read, and, when `--to` is supplied, the
+landing was compared.
 Exit 3 means the account is incomplete or inconsistent: it still prints
-in full, with a row `unsupported: <what>, at <position>` where the walk
-stopped (a retry, a back-up, a step the owner ended, a running attempt,
-a tree git no longer has, among others), or the paths the self-check
-found inconsistent. Landing a slice whose account exits 3 needs the
-owner's OK, recorded in the slice's record beside the output. A
-finished close deletes the session's kept refs, and a later `git gc`
-can prune their trees, so run the account soon after the close.
+in full. The row that says why may be `unsupported: <what>, at
+<position>` where the walk stopped (a retry, a back-up, a step the owner
+ended, a running attempt, a tree git no longer has, among others), the
+paths the self-check found inconsistent, a findings copy missing, a
+stopped review's handoff unreadable, a candidate file that could not be
+read, or a landing not compared. `--to` takes only a full commit id, 40
+or 64 lowercase hexadecimal digits. Anything else is refused, exit 1,
+before git is asked: a branch, `HEAD`, `@{upstream}`, `:/text`, or an
+abbreviated id. The account reads only the repository's common
+directory, and some revisions resolve differently in each worktree. An
+id that names no commit is refused the same way. A finished close
+deletes the session's kept refs, and a
+later `git gc` can prune their trees, so run the account soon after the
+close.
 
 ## Traps
 

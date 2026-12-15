@@ -11,6 +11,8 @@ import type { ProjectEvent } from "../../src/domain/project-event.ts"
 import { account } from "../../src/program/account.ts"
 import type { AccountGit } from "../../src/program/account-git.ts"
 import { logOf } from "../features/account-fixtures.ts"
+import { constructedFiles } from "./account-copy-fixtures.ts"
+import { fakeStateFiles, stateDir } from "./account-state-files.ts"
 
 /** A path's mode and object id. */
 export type Entry = readonly [string, string]
@@ -100,7 +102,8 @@ export const fakeGit = (
 
 /**
  * The account of `events` over the made-up `trees` with `faults`, for
- * session `named` or the default one.
+ * session `named` or the default one, its state directory holding the
+ * constructed session's copy (dogfood-40b2).
  */
 export const accountOver = (
   events: ReadonlyArray<ProjectEvent>,
@@ -113,8 +116,9 @@ export const accountOver = (
       capabilities: {
         log: { readFrom: () => Effect.succeed(logOf(events)) },
         prepareGit: Effect.succeed(() => fakeGit(trees, faults).git),
+        stateFiles: fakeStateFiles(constructedFiles).files,
       },
-      settings: { logPath: "/state/log.sqlite" },
+      settings: { logPath: "/state/log.sqlite", stateDir },
     },
     named,
   )

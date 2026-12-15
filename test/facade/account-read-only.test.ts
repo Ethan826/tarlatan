@@ -16,6 +16,8 @@ import { account } from "../../src/program/account.ts"
 import { logOf } from "../features/account-fixtures.ts"
 import { endToEndMillis } from "../program/production-harness-clients.ts"
 import { fakeGit } from "../program/account-fake-git.ts"
+import { constructedFiles } from "../program/account-copy-fixtures.ts"
+import { fakeStateFiles, stateDir } from "../program/account-state-files.ts"
 import { constructed, repository } from "../program/account-trees.ts"
 import { startChild } from "../runtime/child-process.ts"
 import {
@@ -86,9 +88,10 @@ describe("tl account reads only", () => {
         checkWorktree: forbidden("checkWorktree"),
         log: { readFrom: () => Effect.succeed(logOf(constructed)) },
         prepareGit: Effect.succeed(() => fakeGit(repository).git),
+        stateFiles: fakeStateFiles(constructedFiles).files,
       }
       const built = yield* account(
-        { capabilities, settings: { logPath: "/state/log.sqlite" } },
+        { capabilities, settings: { logPath: "/state/log.sqlite", stateDir } },
         Option.none(),
       )
       expect(called).toEqual([])

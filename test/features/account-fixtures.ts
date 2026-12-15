@@ -144,13 +144,18 @@ export const attempt = (
   atEnd(n, end),
 ]
 
-/** Change n's record, from `from` to `to`. */
-export const changeRecord = (n: number, from: Revision, to: Revision) =>
+/** Change n's record, from `from` to `to`, with `note`. */
+export const changeRecord = (
+  n: number,
+  from: Revision,
+  to: Revision,
+  note = "fixed by hand",
+) =>
   new ChangeRecorded({
     sessionId: accountSession,
     opId: op(n),
     by: ChangeAuthors.Owner,
-    note: "fixed by hand",
+    note,
     from,
     to,
     paths: [],

@@ -8,6 +8,56 @@ and behavior.
 
 ## Unreleased
 
+Dogfood-40b2: `tl account`, what justified each step (owner, 2026-12-12
+to 14). A patch: the project log, the ledger, the target binding, the
+state files' formats and the configuration are unchanged; `tl account`
+gains a flag and reads the state directory's findings copies.
+
+- The account says what justified each row. The implementer shows the
+  task's path and recorded digest, and the paths present at open as
+  prior work. A correction shows the findings copy its approval's digest
+  names. The copy is found by its bytes among the regular files in the
+  state directory whose names hold `findings` and end `.md`, never by a
+  file's name, so copies under the older names are found. A copy that
+  keeps the findings file contract shows each finding answered and each
+  left out, by qualified id and recorded severity, with the path the
+  recorded `file` names and any edited `File:` line beside it, and the
+  owner's notes verbatim. An answered finding reads "answered by
+  correction N; not overruled; no settlement recorded", or shows its
+  overrule and ruling, never "open". Each path the correction changed
+  lists the answered findings naming it. Any other copy is printed whole
+  as free-form. After a stopped review the findings come from its
+  handoff at the recorded digest. A logged change shows its note and the
+  findings it names, beside those findings. A note names a finding only
+  by a token, split on white space, equal to its qualified id, with no
+  punctuation stripped, so `op:F2.` names `op:F2.` and never `op:F2`.
+  Any other row reads "no justification recorded".
+- New flag `--to <commit id>`: the landed commit's own diff, from its
+  first parent, is compared with the session's diff path by path, by
+  mode and object id, and each path the commit changed that the session
+  did not, or left otherwise, is "landed, not in the session". `--to`
+  takes only a full commit id, 40 or 64 lowercase hexadecimal digits.
+  Anything else is refused with `LandingRefused`, exit 1, before git is
+  asked: a branch, `HEAD`, `@{upstream}`, `:/text`, an abbreviated or
+  uppercase id, or any other revision syntax. Some of these resolve
+  differently in each worktree. An id that git does not find to be a
+  commit, such as a tree's or a tag's, is refused the same way. Pass the
+  slice's commit id.
+- Exit 3 now also covers a findings copy missing, a stopped review's
+  handoff unreadable, a candidate copy or the state directory that could
+  not be read, and a landing not compared. A free-form copy does not
+  make the account incomplete.
+- The walk stops at a change's kept tree that is not followed by its own
+  record (`unsupported: change's tree kept with no change recorded`),
+  and at one whose record's `to` is another tree. A second record of one
+  kept tree, or a record with no kept tree of its own, stops it at that
+  record (`unsupported: change's tree not kept`). A change row's note
+  is its own record's.
+- `docs/coordinating.md`: commit the slice locally, run `tl account
+  --session <id> --to <that commit's id>`, put its output in the slice's
+  record, then push; an account that exits nonzero blocks the push until
+  the owner's OK, recorded there.
+
 Dogfood-40b1: `tl account`, the walk (owner, 2026-12-12 and 13). A patch:
 the project log, the ledger, the target binding and the state files'
 formats and the configuration are unchanged; the CLI gains a command.

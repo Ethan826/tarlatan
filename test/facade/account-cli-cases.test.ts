@@ -13,6 +13,7 @@
 // the stop; each step's own trees used.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option } from "effect"
+import { writeFileSync } from "node:fs"
 import {
   AccountRowKinds,
   SelfCheckResults,
@@ -23,6 +24,10 @@ import {
 import type { Revision } from "../../src/domain/ids.ts"
 import { Roles } from "../../src/domain/roles.ts"
 import { attempt, change, closed, op } from "../features/account-fixtures.ts"
+import {
+  constructedCopy,
+  constructedCopyName,
+} from "../program/account-copy-fixtures.ts"
 import { endToEndMillis } from "../program/production-harness-clients.ts"
 import {
   at,
@@ -57,6 +62,7 @@ import {
 const constructedThroughCli = (state: AccountState) =>
   Effect.gen(function* () {
     const made = yield* realTrees(state.repo)
+    writeFileSync(`${state.stateDir}/${constructedCopyName}`, constructedCopy)
     const run = yield* throughCli(
       state,
       constructedOver(openedOver(state), made),
@@ -65,10 +71,10 @@ const constructedThroughCli = (state: AccountState) =>
     expect(rowsOf(run.account)).toEqual([
       [AccountRowKinds.PresentAtOpen, 2, null],
       [AccountRowKinds.Implementer, 6, op(1)],
-      [AccountRowKinds.Review, 10, op(2)],
-      [AccountRowKinds.Change, 12, op(3)],
-      [AccountRowKinds.Correction, 16, op(4)],
-      [AccountRowKinds.Unlogged, 18, op(5)],
+      [AccountRowKinds.Review, 11, op(2)],
+      [AccountRowKinds.Change, 13, op(3)],
+      [AccountRowKinds.Correction, 18, op(4)],
+      [AccountRowKinds.Unlogged, 20, op(5)],
     ])
     expect(linkTreesOf(run.account)).toEqual([
       [state.base, made.open],

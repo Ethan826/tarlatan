@@ -27,6 +27,8 @@ import {
   file,
   type Tree,
 } from "./account-fake-git.ts"
+import { constructedFiles } from "./account-copy-fixtures.ts"
+import { fakeStateFiles, stateDir } from "./account-state-files.ts"
 import {
   at,
   constructed,
@@ -49,8 +51,9 @@ const accountWith = (
       capabilities: {
         log: { readFrom: () => Effect.succeed(logOf(events)) },
         prepareGit,
+        stateFiles: fakeStateFiles(constructedFiles).files,
       },
-      settings: { logPath: "/state/log.sqlite" },
+      settings: { logPath: "/state/log.sqlite", stateDir },
     },
     Option.none(),
   )

@@ -2,7 +2,11 @@
 // (dogfood-40b1): a base, the tree kept at open with work present, an
 // implementer, a review that ends on another tree, a logged change from
 // the chain's tree, a correction, and a review whose start differs from
-// the correction's end (an unlogged gap) and which changes nothing.
+// the correction's end (an unlogged gap) and which changes nothing. Since
+// dogfood-40b2 the review records its finding and the correction's
+// approval names the digest of its free-form copy, which the state
+// directory of every test holds (`constructedFiles`), so the correction is
+// justified and the account stays complete.
 import { Option, Schema } from "effect"
 import { AccountLink, type Account, AtEvent } from "../../src/domain/account.ts"
 import { LogPosition, type SessionOpened } from "../../src/domain/events.ts"
@@ -20,6 +24,8 @@ import {
   treeOf,
 } from "../features/account-fixtures.ts"
 import { file, type Tree } from "./account-fake-git.ts"
+import { constructedCopy, finding } from "./account-copy-fixtures.ts"
+import { correction, review } from "./account-justify-fixtures.ts"
 
 /** The trees of the constructed session, by the step that made each. */
 export const trees = {
@@ -68,16 +74,20 @@ export const implementedOver = (
 
 /**
  * The constructed session over `made`, opened by `open`: positions 1 to
- * 21 (see the module comment).
+ * 23 (see the module comment). The review's findings are at 10, its end
+ * at 11, the change at 12 and 13, the correction's approval at 14 and the
+ * correction at 15 to 18, the last review at 19 to 22.
  */
 export const constructedOver = (
   open: SessionOpened,
   made: Trees,
 ): ReadonlyArray<ProjectEvent> => [
   ...implementedOver(open, made),
-  ...attempt(2, Roles.Reviewer, made.implemented, made.reviewed),
+  ...review(2, made.implemented, made.reviewed, [
+    finding("F1", "major", "a.txt:3"),
+  ]),
   ...change(3, made.reviewed, made.changed),
-  ...attempt(4, Roles.Corrector, made.changed, made.corrected, 1),
+  ...correction(4, 2, made.changed, made.corrected, 1, constructedCopy),
   ...attempt(5, Roles.Reviewer, made.gap, made.gap),
   closed(),
 ]
@@ -85,7 +95,7 @@ export const constructedOver = (
 /** The opening, the tree kept at open and the implementer: positions 1-6. */
 export const implemented = implementedOver(opened(), trees)
 
-/** The constructed session, positions 1 to 21 (see the module comment). */
+/** The constructed session, positions 1 to 23 (see the module comment). */
 export const constructed = constructedOver(opened(), trees)
 
 /** Where the walk stopped: the event at `position`, of operation `n`. */

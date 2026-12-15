@@ -34,7 +34,7 @@
 //   change --by owner|coordinator --note <reason>
 //   check [--again] [--follow]
 //   check waive --note <reason>
-//   account [--session <id>] [--json]
+//   account [--session <id>] [--to <rev>] [--json]
 //
 // The texts of `ruling add`, `overrule`, `rounds grant`, `retry` and
 // `back-up` are required and kept as given, line breaks included; one that
@@ -168,7 +168,7 @@ export const usage =
   "[--supersedes <rulingId>] [--settles <opId>:<findingId>]... | await " +
   "[<opId>] [--timeout <seconds>] | change --by owner|coordinator --note " +
   "<reason> | check [--again] [--follow] | check waive --note <reason> | " +
-  "account [--session <id>] [--json])" +
+  "account [--session <id>] [--to <rev>] [--json])" +
   launchRule
 
 /**

@@ -10,18 +10,19 @@
 // (domain/printable.ts), so two names that differ never print alike; each
 // path is then a code span (account-markdown-path.ts), so Markdown reads
 // none of it and a rename's two paths are delimited (review
-// mxml0ey0-tof2hb F4).
+// mxml0ey0-tof2hb F4). Since dogfood-40b2 the rows are followed by what
+// justified each (account-justification.ts), each correction's path entry
+// names the answered findings that name its path, and with `--to` the
+// landing's comparison closes the account (account-landing.ts).
 import { Array as Arr, Match, Option, String as Str } from "effect"
 import {
-  AccountRowKinds,
-  type AccountRowKind,
-  type SelfCheckResult,
-  SelfCheckResults,
-  type TransitionKind,
   TransitionKinds,
-  type UnsupportedReason,
   UnsupportedReasons,
 } from "../domain/account-vocabularies.ts"
+import type {
+  PathFindings,
+  RowJustification,
+} from "../domain/account-justification.ts"
 import {
   type Account,
   type AccountRow,
@@ -34,58 +35,22 @@ import {
   type Unsupported,
 } from "../domain/account.ts"
 import { reversiblyPrintable } from "../domain/printable.ts"
-import { Roles } from "../domain/roles.ts"
+import { whyLines } from "./account-justification.ts"
+import { landingLines } from "./account-landing.ts"
 import { markdownPath } from "./account-markdown-path.ts"
+import {
+  checkWords,
+  reasonWords,
+  rowWords,
+  transitionWords,
+} from "./account-words.ts"
 
-/** The words of each row kind (ruling 2); a correction adds its round. */
-export const rowWords: Readonly<Record<AccountRowKind, string>> = {
-  [AccountRowKinds.PresentAtOpen]: "present at open",
-  [AccountRowKinds.Implementer]: Roles.Implementer,
-  [AccountRowKinds.Correction]: "correction",
-  [AccountRowKinds.Review]: "changed during review",
-  [AccountRowKinds.Change]: "logged change",
-  [AccountRowKinds.Unlogged]: "between steps, unlogged",
-  [AccountRowKinds.ExcludeRules]: "exclude rules changed",
-}
-
-/** The words of each reason the walk stops (ruling 3). */
-export const reasonWords: Readonly<Record<UnsupportedReason, string>> = {
-  [UnsupportedReasons.RetryRequested]: "retry requested",
-  [UnsupportedReasons.RetryResult]: "retry result",
-  [UnsupportedReasons.BackUpRequested]: "back-up requested",
-  [UnsupportedReasons.BackUpResult]: "back-up result",
-  [UnsupportedReasons.EndedByOwner]: "step ended by the owner",
-  [UnsupportedReasons.AttemptRunning]: "attempt running",
-  [UnsupportedReasons.OpenNotKept]: "tree at open not kept",
-  [UnsupportedReasons.StartNotKept]: "start tree not kept",
-  [UnsupportedReasons.EndNotKept]: "end tree not kept",
-  [UnsupportedReasons.ChangeNotKept]: "change's tree not kept",
-  [UnsupportedReasons.AttemptUnknown]: "attempt with no intent",
-  [UnsupportedReasons.ChangeFromAnotherTree]:
-    "change recorded from another tree",
-  [UnsupportedReasons.TreeMissing]: "tree missing",
-  [UnsupportedReasons.ReadFailed]: "git read failed",
-  [UnsupportedReasons.ReadUndecodable]: "git read undecodable",
-  [UnsupportedReasons.PathNotUtf8]: "path not UTF-8",
-  [UnsupportedReasons.GitlinkChanged]: "gitlink changed",
-}
-
-/** The words of each way a path changed. */
-export const transitionWords: Readonly<Record<TransitionKind, string>> = {
-  [TransitionKinds.Added]: "added",
-  [TransitionKinds.Deleted]: "deleted",
-  [TransitionKinds.Modified]: "modified",
-  [TransitionKinds.ModeOnly]: "mode changed",
-  [TransitionKinds.TypeChanged]: "type changed",
-  [TransitionKinds.Renamed]: "renamed",
-}
-
-/** The words of each self-check result. */
-export const checkWords: Readonly<Record<SelfCheckResult, string>> = {
-  [SelfCheckResults.Passed]: "passed",
-  [SelfCheckResults.Failed]: "failed",
-  [SelfCheckResults.NotRun]: "not run",
-}
+export {
+  checkWords,
+  reasonWords,
+  rowWords,
+  transitionWords,
+} from "./account-words.ts"
 
 /** The account as Markdown (see the module comment). */
 export const renderAccount = (account: Account): string =>
@@ -96,9 +61,11 @@ export const renderAccount = (account: Account): string =>
       "## Rows",
       "",
       ...rowLines(account),
+      ...whyLines(account),
       "",
       "## Paths",
-      ...Arr.flatMap(account.paths, pathLines(account.rows)),
+      ...Arr.flatMap(account.paths, pathLines(account)),
+      ...landingLines(account),
     ],
     "\n",
   )
@@ -203,20 +170,60 @@ const detailText = (stop: Unsupported): string =>
 
 /** One path's section: its name, then each row that changed it. */
 const pathLines =
-  (rows: ReadonlyArray<AccountRow>) =>
+  (account: Account) =>
   (history: PathHistory): ReadonlyArray<string> => [
     "",
     `### ${markdownPath(history.path)}`,
     "",
-    ...Arr.map(history.entries, entryLine(rows)),
+    ...Arr.map(history.entries, entryLine(account, history.path)),
   ]
 
-/** One row's change of a path. */
+/**
+ * One row's change of `path`, then the answered findings that name the
+ * path, when the row is a correction's and any does (ruling 3).
+ */
 const entryLine =
-  (rows: ReadonlyArray<AccountRow>) =>
+  (account: Account, path: string) =>
   (entry: PathEntry): string =>
-    `- row ${String(entry.row + 1)}, ${rowNameAt(rows, entry.row)}: ` +
-    transitionText(entry.transition)
+    `- row ${String(entry.row + 1)}, ${rowNameAt(account.rows, entry.row)}: ` +
+    transitionText(entry.transition) +
+    answersText(Arr.get(account.justifications, entry.row), path)
+
+/** The answered findings of a correction that name `path`, if any. */
+const answersText = (
+  justification: Option.Option<RowJustification>,
+  path: string,
+): string =>
+  Option.match(Option.flatMap(justification, findingsNaming(path)), {
+    onNone: () => "",
+    onSome: answersList,
+  })
+
+/** Finding ids after "answers", written reversibly. */
+const answersList = (ids: ReadonlyArray<string>): string =>
+  `; answers ${Arr.join(Arr.map(ids, reversiblyPrintable), ", ")}`
+
+/** The answered findings of a correction's justification naming `path`. */
+const findingsNaming =
+  (path: string) =>
+  (justification: RowJustification): Option.Option<ReadonlyArray<string>> =>
+    Match.valueTags(justification, {
+      CorrectionJustified: (correction) =>
+        Option.map(Arr.findFirst(correction.paths, isPath(path)), findingsOf),
+      TaskJustified: () => Option.none(),
+      ChangeJustified: () => Option.none(),
+      NotJustified: () => Option.none(),
+    })
+
+/** Whether a correction's path entry is `path`'s. */
+const isPath =
+  (path: string) =>
+  (named: PathFindings): boolean =>
+    named.path === path
+
+/** A path entry's findings. */
+const findingsOf = (named: PathFindings): ReadonlyArray<string> =>
+  named.findings
 
 /** The words of the row at `index`. */
 const rowNameAt = (rows: ReadonlyArray<AccountRow>, index: number): string =>

@@ -4,27 +4,32 @@
 // start's `SnapshotKept` (batch I, attempt-intent.ts) and `Finished`
 // before its end's (batch F, attempt-batch-f.ts): each is matched to its
 // kept tree by operation id, at its own log position, and the next tree
-// event must be that kept tree (review mxml0ey0-tof2hb F1).
+// event must be that kept tree (review mxml0ey0-tof2hb F1). A change's kept
+// tree is matched the same way to its own `ChangeRecorded`, which must come
+// next (dogfood-40b2, re-gate mxmniwkq-g2b3o1 F1), and is consumed by it:
+// each pairs with exactly one record, whose `to` is the kept tree (owner
+// ruling R11, re-gate mxnw35x3-77oa45 F1).
 import { Array as Arr, HashMap, Match, Option, Schema } from "effect"
 import {
   AccountRowKinds,
-  type UnsupportedReason,
   UnsupportedReasons,
 } from "../domain/account-vocabularies.ts"
-import { AtEvent, Unsupported } from "../domain/account.ts"
-import type { ChangeRecorded } from "../domain/change-events.ts"
+import { AtEvent } from "../domain/account.ts"
+import { ChangeRecorded } from "../domain/change-events.ts"
 import {
   type Finished,
   type Intended,
   type LogPosition,
   SnapshotKept,
 } from "../domain/events.ts"
-import type { OpId, Revision } from "../domain/ids.ts"
+import type { Revision } from "../domain/ids.ts"
 import type { ProjectEvent } from "../domain/project-event.ts"
 import { plainLink } from "./account-links.ts"
+import { type Pending, pendingOf } from "./account-walk-pending.ts"
 import {
   appended,
-  type Pending,
+  excludeStep,
+  type KeptChange,
   stopped,
   type WalkState,
 } from "./account-walk-steps.ts"
@@ -95,24 +100,24 @@ export const pendingStopped = (state: WalkState): WalkState =>
     onSome: (pending) => ({ ...state, stop: Option.some(pending.stop) }),
   })
 
-/** The kept tree awaited for `reason` by the event at `position`. */
-const pendingOf = (
-  reason: UnsupportedReason,
-  position: LogPosition,
-  opId: OpId,
-): Pending => ({
-  opId,
-  stop: new Unsupported({
-    reason,
-    where: new AtEvent({ position, opId: Option.some(opId) }),
-    detail: "",
-  }),
-})
-
-/** Whether `event` keeps the tree `pending` awaits. */
+/**
+ * Whether `event` is the tree event `pending` awaits: the kept tree of its
+ * operation's start or end, or its change's record.
+ */
 const keeps = (pending: Pending, event: ProjectEvent): boolean =>
-  Schema.is(SnapshotKept)(event) &&
-  Match.valueTags(event.point, {
+  Schema.is(SnapshotKept)(event)
+    ? keptAwaited(pending, event)
+    : recordAwaited(pending, event)
+
+/** Whether `event` is the record of the change `pending` awaits. */
+const recordAwaited = (pending: Pending, event: ProjectEvent): boolean =>
+  Schema.is(ChangeRecorded)(event) &&
+  event.opId === pending.opId &&
+  pending.stop.reason === UnsupportedReasons.ChangeSnapshotUnmatched
+
+/** Whether `kept` is the start or end tree `pending` awaits. */
+const keptAwaited = (pending: Pending, kept: SnapshotKept): boolean =>
+  Match.valueTags(kept.point, {
     KeptAtOpen: () => false,
     KeptAtStart: (start) =>
       start.opId === pending.opId &&
@@ -124,9 +129,10 @@ const keeps = (pending: Pending, event: ProjectEvent): boolean =>
   })
 
 /**
- * A logged change: its tree must have been kept and its recorded `from`
- * must be the chain's tree (ruling 2); then it links the chain's tree to
- * its kept tree.
+ * A logged change: it consumes the change's kept tree no record has
+ * consumed yet, which must be of its operation (owner ruling R11), so a
+ * second record of one kept tree, or a record with none, stops the walk at
+ * the record; its recorded `from` must be the chain's tree (ruling 2).
  */
 export const changedBy = (
   state: WalkState,
@@ -134,7 +140,10 @@ export const changedBy = (
   change: ChangeRecorded,
 ): WalkState =>
   Option.match(
-    Option.all([state.chain, HashMap.get(state.changes, change.opId)]),
+    Option.all([
+      state.chain,
+      Option.filter(state.changeKept, (kept) => kept.opId === change.opId),
+    ]),
     {
       onNone: () =>
         stopped(
@@ -146,10 +155,44 @@ export const changedBy = (
           Option.some(change.opId),
           "",
         ),
-      onSome: ([chain, tree]) =>
-        changeLinked(state, position, change, chain)(tree),
+      onSome: ([chain, kept]) =>
+        keptConsumed(
+          { ...state, changeKept: Option.none() },
+          position,
+          change,
+          chain,
+        )(kept),
     },
   )
+
+/**
+ * The change's kept tree `kept` consumed by its record at `position`: the
+ * record's `to` must be the kept tree, or the walk stops at the kept tree
+ * (owner ruling R11); then, after the exclude-rules row the kept tree
+ * deferred, if any, the change links the chain's tree to it.
+ */
+const keptConsumed =
+  (
+    state: WalkState,
+    position: LogPosition,
+    change: ChangeRecorded,
+    chain: Revision,
+  ) =>
+  (kept: KeptChange): WalkState =>
+    kept.snapshot.tree === change.to
+      ? changeLinked(
+          excludeStep(state, kept.position, kept.snapshot.excludeDigest),
+          position,
+          change,
+          chain,
+        )(kept.snapshot.tree)
+      : stopped(
+          state,
+          UnsupportedReasons.ChangeSnapshotUnmatched,
+          kept.position,
+          Option.some(change.opId),
+          `its record at ${String(position)} is to ${change.to}`,
+        )
 
 /**
  * The change's link from the chain's tree `chain`, or the stop when its

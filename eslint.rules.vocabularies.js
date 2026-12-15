@@ -100,6 +100,7 @@ export const closedNames = [
   "unsupported-git-read-undecodable",
   "unsupported-path-not-utf8",
   "unsupported-gitlink-changed",
+  "unsupported-change-snapshot-unmatched",
   "path-added",
   "path-deleted",
   "path-modified",

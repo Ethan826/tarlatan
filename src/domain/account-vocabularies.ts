@@ -33,8 +33,9 @@ export type AccountRowKind = typeof AccountRowKind.Type
  * kept (at open, at an attempt's start or end, at a change), a kept tree
  * or a finish of an attempt with no intent, a change recorded from a tree
  * that is not the chain's, a tree git does not have, a git read that
- * failed or did not decode, a path that is not UTF-8, and a gitlink that
- * changed.
+ * failed or did not decode, a path that is not UTF-8, a gitlink that
+ * changed, and a change's tree kept with no `ChangeRecorded` of its
+ * operation after it (dogfood-40b2, re-gate mxmniwkq-g2b3o1 F1).
  */
 export const UnsupportedReasons = {
   RetryRequested: "unsupported-retry-request",
@@ -54,6 +55,7 @@ export const UnsupportedReasons = {
   ReadUndecodable: "unsupported-git-read-undecodable",
   PathNotUtf8: "unsupported-path-not-utf8",
   GitlinkChanged: "unsupported-gitlink-changed",
+  ChangeSnapshotUnmatched: "unsupported-change-snapshot-unmatched",
 } as const
 
 /** Why the walk stopped; see {@link UnsupportedReasons}. */

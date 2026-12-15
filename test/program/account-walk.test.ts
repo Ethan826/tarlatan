@@ -45,10 +45,10 @@ describe("tl account's walk", () => {
       expect(rowsOf(account)).toEqual([
         [AccountRowKinds.PresentAtOpen, 2, null],
         [AccountRowKinds.Implementer, 6, op(1)],
-        [AccountRowKinds.Review, 10, op(2)],
-        [AccountRowKinds.Change, 12, op(3)],
-        [AccountRowKinds.Correction, 16, op(4)],
-        [AccountRowKinds.Unlogged, 18, op(5)],
+        [AccountRowKinds.Review, 11, op(2)],
+        [AccountRowKinds.Change, 13, op(3)],
+        [AccountRowKinds.Correction, 18, op(4)],
+        [AccountRowKinds.Unlogged, 20, op(5)],
       ])
       expect(linkTreesOf(account)).toEqual([
         [base, trees.open],

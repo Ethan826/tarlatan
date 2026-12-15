@@ -24,6 +24,10 @@ import type { ProjectEvent } from "../../src/domain/project-event.ts"
 import { type Role, Roles } from "../../src/domain/roles.ts"
 import { spansOf } from "../../src/features/account-session.ts"
 import { walkSession } from "../../src/features/account-walk.ts"
+import {
+  type CorrectionNeed,
+  correctionNeeds,
+} from "../../src/features/account-corrections.ts"
 import { attempt, op, treeOf } from "../features/account-fixtures.ts"
 import { afterFindings, corrected } from "./handoff-steps.ts"
 import { withHarness } from "./session-harness.ts"
@@ -103,7 +107,17 @@ const walksProductionOrder = (harness: Harness) =>
         intent.opId,
       ]),
     )
+    const needs = correctionNeeds(span, walk.rows)
+    expect(needs.map(approvedDigestOf)).toEqual([true])
   })
+
+/**
+ * Whether a correction's approval was found where the account looks for
+ * it, right before its intent, with the digest of its copy (dogfood-40b2
+ * ruling 1; regression guard).
+ */
+const approvedDigestOf = (need: CorrectionNeed) =>
+  Option.isSome(Option.flatMap(need.approval, (each) => each.findingsSha256))
 
 describe("tl account over the order production appends", () => {
   it.effect(

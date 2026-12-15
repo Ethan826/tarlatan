@@ -3,7 +3,14 @@
 // JSON from this one structure (ruling 6), with the refusals of its session
 // selection (rulings 1 and 7). The vocabularies are in
 // account-vocabularies.ts.
-import { Option, Schema, SchemaTransformation } from "effect"
+import { Effect, Option, Schema, SchemaTransformation } from "effect"
+import {
+  CandidateUnreadable,
+  CorrectionJustified,
+  RowJustification,
+  ShownFinding,
+} from "./account-justification.ts"
+import { Landing } from "./account-landing.ts"
 import {
   AccountRowKind,
   AccountRowKinds,
@@ -170,7 +177,15 @@ const FinalTree = Schema.String.pipe(
  * with the paths it found inconsistent, whether the account is complete
  * (the self-check passed and every link was computed), the blind spots,
  * the rows in log order, the row that stopped the walk, and each path with
- * the rows that changed it, ordered by path.
+ * the rows that changed it, ordered by path. Since dogfood-40b2 it also
+ * holds what justified each row, in row order, the state directory's
+ * candidate copies that could not be read, and the landing's comparison
+ * with `--to`; each is empty, or none, until Features adds it, and an
+ * incomplete justification or landing leaves the account incomplete.
+ * `unchangedCorrections` justifies each correction that changed no path,
+ * which has no row, and `namedFindings` shows each recorded finding a
+ * logged change names that no contract copy shows (review mxnbusg2-bevhyn
+ * F3 and F4).
  */
 export class Account extends Schema.TaggedClass<Account>()("Account", {
   sessionId: SessionId,
@@ -184,6 +199,21 @@ export class Account extends Schema.TaggedClass<Account>()("Account", {
   rows: Schema.Array(AccountRow),
   stop: Schema.OptionFromOptionalKey(Unsupported),
   paths: Schema.Array(PathHistory),
+  justifications: Schema.Array(RowJustification).pipe(
+    Schema.withConstructorDefault(Effect.succeed([])),
+  ),
+  copyProblems: Schema.Array(CandidateUnreadable).pipe(
+    Schema.withConstructorDefault(Effect.succeed([])),
+  ),
+  landing: Schema.OptionFromOptionalKey(Landing).pipe(
+    Schema.withConstructorDefault(Effect.succeed(Option.none())),
+  ),
+  unchangedCorrections: Schema.Array(CorrectionJustified).pipe(
+    Schema.withConstructorDefault(Effect.succeed([])),
+  ),
+  namedFindings: Schema.Array(ShownFinding).pipe(
+    Schema.withConstructorDefault(Effect.succeed([])),
+  ),
 }) {}
 
 /** A git read of one link that did not give its changes, and why. */

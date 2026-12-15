@@ -146,7 +146,7 @@ const executed = (
     Match.tag("ShowAccount", (shown) =>
       accountPrinted(
         shown,
-        productionAccount(invocation.configPath, shown.session),
+        productionAccount(invocation.configPath, shown.session, shown.to),
       ),
     ),
     Match.orElse((command) => executedAwait(invocation, environment, command)),

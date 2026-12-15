@@ -20,13 +20,13 @@ import {
 } from "../domain/account.ts"
 
 /** A path's state: its mode and object id; absent when the mode is zeros. */
-interface PathState {
+export interface PathState {
   readonly mode: string
   readonly id: string
 }
 
 /** One path's state before and after one change. */
-interface PathStep {
+export interface PathStep {
   readonly path: string
   readonly before: PathState
   readonly after: PathState
@@ -106,8 +106,13 @@ export const pathHistories = (
     },
   )
 
-/** A change's steps: a rename leaves one path and makes another. */
-const pathSteps = (transition: PathTransition): ReadonlyArray<PathStep> =>
+/**
+ * A change's steps: a rename leaves one path and makes another; any other
+ * change takes its path from one state to the next.
+ */
+export const pathSteps = (
+  transition: PathTransition,
+): ReadonlyArray<PathStep> =>
   transition.kind === TransitionKinds.Renamed
     ? [
         {
@@ -184,9 +189,10 @@ const agrees = (
 
 /**
  * Whether two states are one: both absent, or the same mode and the same
- * object id.
+ * object id, so a mode-only difference is a difference and a deletion
+ * equals a deletion.
  */
-const sameState = (a: PathState, b: PathState): boolean =>
+export const sameState = (a: PathState, b: PathState): boolean =>
   isAbsent(a) || isAbsent(b)
     ? isAbsent(a) && isAbsent(b)
     : a.mode === b.mode && a.id === b.id
