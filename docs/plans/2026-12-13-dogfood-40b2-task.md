@@ -196,3 +196,50 @@ attribution deferred (ruling 3). F4: revisions, equality, net zero, no
 final tree (ruling 4). F5: commit, account, then push (ruling 5). F6 and
 the further `--to` cases: the Tests rows. F7: the carried decoder item
 restated. F8: the carried guards in step 5's mutations.
+
+### Session record (mxn999hj-u5lza5, 2026-12-14)
+
+Opened on `05888f3`, task ruling T1 in force. Claude implemented and
+corrected; Codex ran the first review and the gates; Claude ran the
+reviews between. Claude cost $51.34 (implement $35.22; corrections
+$5.61, $3.47, $3.97, $1.36; reviews $0.56, $0.80, $0.35).
+
+- Implement: 72 paths. Check 1: one test compared a Buffer with a
+  Uint8Array (R2).
+- Review 1 (Codex, `mxnbusg2-bevhyn`) stopped on a denied `$TMPDIR`
+  write with 4 major and 4 minor findings; correction 1 answered them.
+  Check 2 green (R3).
+- Review 2 (Codex, `mxncve6r-hqjbjs`, the first usable review): 2 major,
+  3 minor; correction 2. Check 3 failed one test: the fake git recorded
+  a command when its effect was built. The owner approved a test-only
+  fix by the coordinator (R4, logged change); check 4 green (R5).
+- Review 3 (Claude): one minor, the changelog's `--to` entry; fixed by
+  an owner-approved coordinator change and overruled as fixed (R6).
+- Gate 1 (Codex, `mxnuzell-xkvex0`): 4 major, 1 minor. The owner granted
+  a round with two rulings that end two hand-written parsers: `--to`
+  takes only a full commit id (R7), and a note names a finding only by an
+  exact whitespace-separated token (R8). Correction 3; check 5 green
+  (R9). Review 4 (Claude): one minor, `--to`'s `<rev>` placeholder,
+  overruled and carried into the issue-9 task (R10).
+- Gate 2 (Codex, `mxnw35x3-77oa45`): 1 major, 2 minor. The owner granted
+  a round sweeping the change-snapshot pairing class, its third instance
+  (R11); the minors were overruled and carried (R12, R13). Correction 4;
+  check 6 green (R14); review 5 (Claude) clean.
+- Gate 3 (Codex, `mxnx51fi-ue99gl`): 1 major, 2 minor. The owner
+  overruled the major, a rejected duplicate record's note still
+  attributed, because the duplicate already stops the walk with exit 3
+  (R15); the minors under the round rule (R16, R17). All three are
+  carried to the roadmap.
+- Closed finished by the owner. Rulings: 16 of the session's own (R2 to
+  R17), past the owner's threshold of about ten; 4 correction rounds,
+  2 of them granted.
+
+What converged it, as in heald's T02a: rulings that replace a
+hand-written parser of a large syntax (git revisions, finding ids in
+prose) with a fail-closed rule, and a class sweep at a cause's third
+instance.
+
+Landed as `c1d7df9` after the final check on `assisted` (867 files;
+7185 passed, 1 skipped). `tl account --session mxn999hj-u5lza5 --to
+c1d7df9c69f5c5847a280d0399426286280336ba` exited 0 with no path landed outside the session; its output is
+`2026-12-14-dogfood-40b2-account.md`.

@@ -1486,6 +1486,54 @@ model (`2026-12-13-dogfood-41/`):
   that made it (design revision 3, "What justified each step"). Until
   then those paths read "prior work" with no source.
 
+## From heald T02a (2026-12-14)
+
+Session `mxmptpdd-43mzc2`, 6 correction rounds, landed `1cd7a40`:
+
+- A `tl change --by coordinator` fixed the awaited review's only open
+  finding, and `review` stayed refused `WrongState` until the finding
+  was overruled "fixed by coordinator change". Dogfood-41a's
+  `change --settles` is the honest record; evidence for it.
+- Every review after the first found a new way past hand-written
+  Markdown and Lean scanning; per-case fixes never converged. What
+  converged: a fail-closed ruling on the subset the input actually uses,
+  and the real parser instead of a word list. For the coordinating
+  guide: when a gate keeps finding variants in one parsing domain, scope
+  the input by such a ruling or use the real parser before granting
+  rounds (compare heald's third-instance class question above).
+- The implementer's sandbox denies edits to `AGENTS.md`, so a task
+  asking for one cannot be done in session; say so in the task-writing
+  guidance (the coordinator makes it at landing).
+- Claude since-last reviewers could run no command ("don't ask" mode)
+  and judged by reading; the owner's check, recorded as a ruling before
+  each review, covered it.
+- A corrector did not show its new fixture failing on the old code; the
+  coordinator ran the mutant. A brief line asking correctors to show each
+  new fixture kills its mutant would save the step.
+
+Heald T02d (`mxnl5rbt-2oheh5`, landed) and T02c (`mxnplp3c-5wgtsy`), on
+v0.3.9, 2026-12-14:
+
+- The Codex whole-tree gate kept finding real cases after clean Claude
+  since-last reviews, each time with rounds spent, so the owner granted
+  six rounds in a day (dogfood-40b2 the same: three gates with majors
+  after clean Claude reviews). Asks: the gate client's whole review
+  after each correction, or every other one, while rounds remain; a
+  per-target or per-kind minor grant limit. Input to dogfood-41.
+- Mutants: the editing profile allows only the check commands, so agents
+  cannot make an isolated copy; the coordinator ran 93 mutants by hand.
+  Asks: a profile-sanctioned scratch directory, or a `tl mutant` step
+  that runs a named patch on a copy and records the verdict.
+- The reviewer cannot remove its scratch copy under `~/.tarlatan/scratch`
+  and tells the coordinator to; its brief should say tarlatan cleans it.
+- `task review --waive` is a usage error while `implement`, `review` and
+  `correct` need `--waive`; accept it or name it in the error.
+- `session open`'s "task review: no usable review" reads as a warning
+  after an answered review; show the count of task rulings settling it.
+- A Claude reviewer rated a library claim made from memory major; it was
+  false. A major resting on an unverified library claim should be probed
+  or marked unverified and downgraded.
+
 ## Carried from dogfood-40a (owner, 2026-12-13)
 
 - The re-gate's F1 (overruled): a whitespace-only findings file whose
@@ -1727,3 +1775,56 @@ CLI, configuration, behaviour), is tagged on `main` after Linux CI
 passes, and gets a release worktree at `~/Desktop/tarlatan-release/<tag>`.
 Tags are pushed only with the owner's leave.
 
+
+## Parallel tranches on one target (owner, via heald, 2026-12-14)
+
+The owner wants independent tranches on one target to run at the same
+time, eventually. Today a target has one state directory, one supervisor
+worktree and one project lock held for every launch. Heald's T02c (Lean
+in `proofs/`) and T02d (a TypeScript cross-check) share only
+`docs/backlog.md`, yet ran one after the other; there, the shared
+3-minute `bun run proofs` rebuild would contend anyway. Asked for:
+
+1. More than one open session per target, each in its own worktree,
+   sharing the log and lock only while writing.
+2. A declared file scope per task; overlapping sessions refused or
+   flagged.
+3. Landing the second session: rebase onto the first's landed commit,
+   then the check again before landing.
+4. Resource-heavy check steps declared, run one at a time across
+   sessions while agent work runs in parallel.
+
+## The running release, read-only (issue #9; owner, 2026-12-14)
+
+Approved plan: `tl --version` (no config, no session) and the same
+identity as a field of `tl status`. The identity is the package version
+plus a git read of the directory tl's own source runs from, never the
+target: a clean checkout on the release tag reports the release
+(`0.3.11`); otherwise `<version>+dev.<short commit>`, with `.dirty` for
+a changed tree; with no git, `<version> (unverified)`. No event, no
+format change. Tests: tagged clean, a commit past the tag, dirty, no
+git, each distinct. After dogfood-40b2, its own small slice or with the
+0.3.12 release. Then the skills repository's `tl-coordinator` preflight
+can compare it with the release its guidance names.
+
+## Carried from dogfood-40b2 (owner's round rule, 2026-12-14)
+
+- Re-gate `mxnw35x3-77oa45` F2 (minor): a recorded path holding U+2028
+  or U+2029 is reported as an edited `File:` line; the pattern's dot
+  stops at the separator (`src/format/findings-copy-sections.ts:30`).
+- Re-gate F3 (minor, test strength): the production fs guard records an
+  `openSync` path only after the open succeeds, so a caught failed open
+  of a forbidden path leaves no trace
+  (`test/program/production-account-fs.test.ts:83`).
+- Review `mxnw1a07-dy6sw9` F1 (minor): `--to`'s `<rev>` placeholder in
+  the usage text and comments; carried into the issue-9 task.
+- Re-gate `mxnx51fi-ue99gl` F1 (major, overruled by the owner: exit 3
+  already covers it): the reverse finding index reads every
+  `ChangeRecorded`, a rejected duplicate's included; build both
+  directions of attribution from the accepted records only
+  (`src/features/account-justified.ts`).
+- Re-gate `mxnx51fi-ue99gl` F2 (minor): a reviewer summary starting
+  `File: ` is read as an owner's edit
+  (`src/format/findings-copy-sections.ts`).
+- Re-gate `mxnx51fi-ue99gl` F3 (minor, test strength): the fs guard wraps
+  synchronous reads only (`test/program/production-account-fs.test.ts`).
