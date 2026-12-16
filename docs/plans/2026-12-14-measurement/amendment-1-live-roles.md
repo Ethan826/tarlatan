@@ -22,13 +22,14 @@ wrote this text from Codex's answer (`codex-amendment-1.md`).
    domain-separated HMAC under the sealed key, keyed by role, wave, and
    draw index, with rejection sampling so that 1/2 and 1/3 are exact.
    Without the sealed key, no one can predict a draw from the draws
-   before it. 2. **Binding.** The coordinator freezes the task and its
-   checks before an independent Bernoulli draw at the committed p, binds
-   the draw to its role, its wave, and the frozen task's ID, and logs it
-   before anyone sees it. A retry with the same role, wave, and frozen
-   task ID returns the original assignment and receipt. The coordinator
-   keeps every draw, including any that a later deviation overrides. 3.
-   **Owner's controls.** p starts at 1/2. The owner may set p to 1/2 or
+   before it.
+2. **Binding.** The coordinator freezes the task and its checks before
+   an independent Bernoulli draw at the committed p, binds the draw to
+   its role, its wave, and the frozen task's ID, and logs it before
+   anyone sees it. A retry with the same role, wave, and frozen task ID
+   returns the original assignment and receipt. The coordinator keeps
+   every draw, including any that a later deviation overrides.
+3. **Owner's controls.** p starts at 1/2. The owner may set p to 1/2 or
    1/3, or pause, whenever he judges that usage or availability requires
    it, with no notice, thresholds, or scheduled checks. Before showing
    the next draw, the coordinator logs the change, its time, any usage
@@ -48,32 +49,34 @@ wrote this text from Codex's answer (`codex-amendment-1.md`).
    implementing with Claude reviewing, and the reverse. The coordinator
    keeps the paired study's outputs isolated from production and from
    the seeded panel, and freezes launch and scoring rules that are the
-   same for both clients before the first draw. 5. **Corrector.** For
-   the first eligible correction, the coordinator draws the corrector
-   separately, after freezing the incoming tree, packet, verified
-   failing witnesses, and round allowance, as correction 5 says. The
-   reviewing client keeps its role. When the reviewing client and the
-   drawn corrector are the same client, the coordinator reports which
-   reviews, the gate included, judged that client's own correction.
+   same for both clients before the first draw.
+5. **Corrector.** For the first eligible correction, the coordinator
+   draws the corrector separately, after freezing the incoming tree,
+   packet, verified failing witnesses, and round allowance, as
+   correction 5 says. The reviewing client keeps its role. When the
+   reviewing client and the drawn corrector are the same client, the
+   coordinator reports which reviews, the gate included, judged that
+   client's own correction.
 
 ## Screening, opt-outs, and deviations
 
 6. **Screening.** Before enrollment, the coordinator freezes the intake
    order and the objective compatibility rules. The coordinator logs
    every screened task, its family (protocol item 8), and what happened
-   to it. 7. **Opt-outs.** Before a task is drawn, the owner may choose
-   the task's roles himself. The coordinator logs the opt-out before
-   showing any draw, takes the task out of the live queue, and reports
-   opt-outs by family. With each opt-out, the randomized results apply
-   to a narrower set of tasks. 8. **Deviations.** The coordinator logs
-   waits, cancellations, overrides, times, assigned and actual roles,
-   and fallbacks. The scoring script scores the assigned first attempt
-   under correction 5's frozen checks. The attempt scores zero after a
-   documented cancellation, after an override that displaces it, or if
-   the assigned client did not attempt it by the evidence deadline. If
-   none of these conditions applies and the scoring evidence is missing,
-   the script marks the attempt unresolved. The coordinator reports
-   fallback outcomes separately.
+   to it.
+7. **Opt-outs.** Before a task is drawn, the owner may choose the task's
+   roles himself. The coordinator logs the opt-out before showing any
+   draw, takes the task out of the live queue, and reports opt-outs by
+   family. With each opt-out, the randomized results apply to a narrower
+   set of tasks.
+8. **Deviations.** The coordinator logs waits, cancellations, overrides,
+   times, assigned and actual roles, and fallbacks. The scoring script
+   scores the assigned first attempt under correction 5's frozen checks.
+   The attempt scores zero after a documented cancellation, after an
+   override that displaces it, or if the assigned client did not attempt
+   it by the evidence deadline. If none of these conditions applies and
+   the scoring evidence is missing, the script marks the attempt
+   unresolved. The coordinator reports fallback outcomes separately.
 
 ## Limits
 
@@ -81,12 +84,15 @@ wrote this text from Codex's answer (`codex-amendment-1.md`).
    across all periods. At the start of each wave, the owner fixes the
    model and effort for both clients for the whole wave. The owner
    approves a new wave's cap before either expert, Claude or Codex, sees
-   results (protocol Round 2 D). 10. **Deadlines.** The coordinator
-   makes no draws after 2027-01-10 23:59:00 and accepts no scoring
-   evidence after 2027-01-24 23:59:00, both inclusive, America/New_York
-   time. 11. **Targets.** The coordinator does not enroll Heald or
-   Skills tasks, the targets `study.json` excludes. The historical
-   cohort still includes every target (protocol item 2).
+   results (protocol Round 2 D).
+10. **Deadlines.** The coordinator makes no draws after 2027-01-10
+    23:59:00 and accepts no scoring evidence after 2027-01-24 23:59:00,
+    both inclusive, America/New_York time.
+11. **Targets.** The coordinator does not enroll Skills tasks, which
+    have no package-level test command. Heald, which `study.json`
+    excludes from the seeded panel, is part of live enrollment (owner,
+    2026-12-16). The historical cohort still includes every target
+    (protocol item 2).
 
 ## Analysis
 
@@ -116,15 +122,15 @@ synthetic fixtures with known answers before the first draw.
   order, pauses, caps, the cutoff, and idempotent retries. It appends
   typed events to a hash chain, verifies the chain, and checkpoints the
   chain's head independently, to detect rollback, before showing each
-  draw. It draws as item 1 describes. - `analyze.py`: Codex replaces the
-  live block test with the summary in item 12. The script joins outcomes
-  to draws by receipt and refuses duplicate or orphaned records. -
-  Before the first draw, Codex and Claude freeze the schemas and scripts
-  together with the Round 2 E fixtures. The tests that run on the
-  fixtures cover six cases: a task ID reused across roles; a legacy call
-  that attempts live enrollment and is refused; recovery after a crash;
-  rollback of the log; a stop that depends on earlier assignments; and
-  bounds for one-arm periods.
+  draw. It draws as item 1 describes.
+- `analyze.py`: Codex replaces the live block test with the summary in
+  item 12. The script joins outcomes to draws by receipt and refuses
+  duplicate or orphaned records. - Before the first draw, Codex and
+  Claude freeze the schemas and scripts together with the Round 2 E
+  fixtures. The tests that run on the fixtures cover six cases: a task
+  ID reused across roles; a legacy call that attempts live enrollment
+  and is refused; recovery after a crash; rollback of the log; a stop
+  that depends on earlier assignments; and bounds for one-arm periods.
 
 ## Anchor
 

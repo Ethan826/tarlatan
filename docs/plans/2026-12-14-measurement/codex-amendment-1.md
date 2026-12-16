@@ -101,3 +101,10 @@ DO NOT SIGN
 ### Pass 4
 
 SIGN
+
+## Item 11: Heald in the live arm (owner, 2026-12-16)
+
+SIGN
+
+Heald’s parser work can enter under the same pre-draw compatibility and runnable-check rules as other tasks. Including it changes the task mix represented by the descriptive live estimate. Correction: amendment 1 uses independent draws by role and wave. Task family is recorded before assignment. I verified that the list reflow changed only whitespace outside item 11.
+
