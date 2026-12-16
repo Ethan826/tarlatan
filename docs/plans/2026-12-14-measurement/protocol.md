@@ -209,3 +209,5 @@ extra paired review launches (16 per client) and a seeded panel of about
 week; cutoff 2027-01-10 23:59 Eastern. Next: the historical extraction
 (no launches), then the scripts (packet preparer, matcher, ledger,
 analysis) and their synthetic fixtures for the reciprocal check (E).
+
+Amended 2026-12-16 by `amendment-1-live-roles.md`, signed by Codex (`codex-amendment-1.md`): an independent draw for each task replaces the permuted blocks of item 5 and correction 5, and the live arm is reported descriptively.
