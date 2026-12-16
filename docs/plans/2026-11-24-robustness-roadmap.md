@@ -1979,3 +1979,15 @@ Effect Schema over the parse output). Asks: gate-client whole reviews
 while rounds remain; the structural ruling earlier; a per-target setting
 for how many minor rounds the coordinator may grant (heald's two ran out
 in every session).
+
+Heald T02e, later rounds (heald, 2026-12-15): five owner-approved
+extra rounds in T02e (ten across T02c/d/e), each after a Codex
+whole-tree gate that followed a clean Claude since-last review. The
+structural ruling about Lean's parse output took three rounds to reach
+its final form: a strict Schema (round 7) still allowed an untagged
+union; tagged variants (round 8) still allowed duplicate JSON keys and
+spans outside the source. The ruling that held names every layer of an
+external input at once (raw text, shape, and meaning against the input
+it describes) behind one entry point both readers call. Ask: when a
+task ruling settles input handling, write it at that level the first
+time.
