@@ -1991,3 +1991,32 @@ external input at once (raw text, shape, and meaning against the input
 it describes) behind one entry point both readers call. Ask: when a
 task ruling settles input handling, write it at that level the first
 time.
+
+## Asks from heald's P-a0 session (heald, 2026-12-16, on v0.3.12)
+
+Session `mxqm3bmf-m94e96` (a check of Lean proofs and its TypeScript
+counterpart) used both corrections, then needed a third round that the
+owner approved. Outside tl, heald's coordinator ran 46 mutants, with none
+surviving. The coordinator then tried the next task's first step in a
+clone and found four defects, two of them in the checking tool itself.
+The implementer, two Codex reviews, a Claude review, the full check and
+the mutants had not found those defects. The task existed so that a
+later task could add a second module, and no one had tried adding one:
+the unit tests used an invented module that never went through the
+Lean stage. Asks:
+
+1. For a task that prepares for a later one, the task file includes an
+   acceptance check that the coordinator writes before the session
+   opens: do the later task's first step in a clone.
+2. A way for the coordinator to enter its own findings for the next
+   correction. Today tl runs `correct` only after a reviewer has asked
+   for changes, so heald recorded the defects as a ruling and paid for
+   a review to repeat them as findings.
+3. Rulings that only record a passing check, or a settled task point,
+   should not count toward the limit on rulings. Most of P-a0's rulings
+   were of that kind, so the session hit the limit early.
+
+The mutant runs and the trial of the next step ran outside tl, so tl's
+events do not record them. The measurement study takes per-session costs
+from those events, so its cost for this session is too low (feedback
+log: `~/Desktop/tarlatan-feedback/heald.md`).
