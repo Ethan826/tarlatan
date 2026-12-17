@@ -211,3 +211,18 @@ week; cutoff 2027-01-10 23:59 Eastern. Next: the historical extraction
 analysis) and their synthetic fixtures for the reciprocal check (E).
 
 Amended 2026-12-16 by `amendment-1-live-roles.md`, signed by Codex (`codex-amendment-1.md`): an independent draw for each task replaces the permuted blocks of item 5 and correction 5, and the live arm is reported descriptively.
+
+## Frozen: seeded panel (2026-12-17)
+
+The seeded review panel is frozen at measurement commit
+`0e75ee4e97d1173c186f2ea39755e95de634aa82`. `FREEZE.md` there gives the
+seed, the live key commitment, the review models, and the manifest
+digest
+`a59e5c7acd59410d6c698da0aeb29ccd62a20e1cb1b086612103a5bc4a4ce5c4` (213
+files: scripts, prompts, fixtures, `study.json`, `pool.json`,
+`panel.json`, and the witnesses). The panel has 20 trees: tarlatan 7,
+pinnule 7, durable-effect 6. The owner switched the Codex review and
+judge model from `gpt-6.3-astra` to `gpt-6.2-sol` at the freeze, so the
+whole study uses one Codex model; Codex's judge reran its 15 check cases
+on Sol and agreed on all 15. Step 3, the 40 panel reviews, waits for the
+owner.

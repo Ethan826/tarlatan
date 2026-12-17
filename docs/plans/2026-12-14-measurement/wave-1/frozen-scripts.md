@@ -40,3 +40,17 @@ rewrite it. The measurement repository is now at commit
 | `tests/test_enroll.py` | `cf05fdac48de886c292f3bc0088614239081a1ad538e8475f6e27a8f7bddce7c` |
 | `tests/test_analyze.py` | `515eb2eab8fa5af94f776c10f5391fd19bf617fc61ce6a6e518d4e19da612838` |
 | `tests/test_fixtures_claude_live.py` | `6782b6c85ce075e93f6289513d92c1c473b67cdb1abdb5d25131ecc7b7814f1e` (unchanged) |
+
+## `study.json` changed at the panel freeze (2026-12-17)
+
+The seeded panel's freeze changed `study.json` only in
+`models.review.codex` and `models.judge.codex`, from `gpt-6.3-astra` to
+`gpt-6.2-sol` (owner). The live path does not read those keys; the
+wave's models are recorded in its freeze event. `scripts/enroll.py` and
+`scripts/analyze.py` are unchanged, so the hashes above still hold for
+them. The measurement repository is now at commit
+`0e75ee4e97d1173c186f2ea39755e95de634aa82`.
+
+| File | SHA-256 |
+|---|---|
+| `study.json` | `e830403f65db8eaca072052fb0a28daba8abee56589982dfa8072a0f3f1d84a3` |
