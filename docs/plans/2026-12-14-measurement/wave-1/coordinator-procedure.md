@@ -69,7 +69,15 @@ gate.
   command and tell the owner.
 - Never open, list, or copy anything under `sealed/` in the measurement
   repository. The scripts read it; agents must not.
-- Before the first draw, check that `scripts/enroll.py` matches the hash
-  in `frozen-scripts.md`.
+- Before each draw, check that `scripts/enroll.py` matches the hash in
+  the latest section of `frozen-scripts.md`.
+- When you write a correction's packet and witnesses, make each witness
+  test only what the packet states. If a witness needs an exact string
+  or name, write that into the packet. Once you freeze the witnesses at
+  the screen, the scoring script scores each one as written. If you
+  later judge a witness narrower than its finding, record the outcome by
+  the witness's own wording. Then write a note beside the run with the
+  witness, the packet wording, and your reasons, so the report can list
+  that outcome (owner, 2026-12-16).
 - If a command fails with "live log rolled back" or an anchor error,
   stop and tell the owner. Do not retry around it.
