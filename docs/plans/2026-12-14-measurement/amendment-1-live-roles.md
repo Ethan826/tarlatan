@@ -77,6 +77,16 @@ wrote this text from Codex's answer (`codex-amendment-1.md`).
    it by the evidence deadline. If none of these conditions applies and
    the scoring evidence is missing, the script marks the attempt
    unresolved. The coordinator reports fallback outcomes separately.
+   Until the evidence deadline, the coordinator may record a later
+   outcome for the same receipt to update the latest unresolved outcome.
+   The live path refuses an update whose number of check slots differs
+   from the first outcome for that receipt, or that contradicts any
+   value an earlier outcome settled, the commit status included. Once
+   the coordinator has recorded success or failure for an attempt, the
+   live path rejects a new cancellation, no-attempt, or displacing
+   override for it, and returns the existing record when an identical
+   deviation is retried. The analysis script scores the latest outcome
+   unless a zeroing deviation applies (owner, 2026-12-16).
 
 ## Limits
 
@@ -124,24 +134,41 @@ synthetic fixtures with known answers before the first draw.
   chain's head independently, to detect rollback, before showing each
   draw. It draws as item 1 describes.
 - `analyze.py`: Codex replaces the live block test with the summary in
-  item 12. The script joins outcomes to draws by receipt and refuses
-  duplicate or orphaned records. - Before the first draw, Codex and
-  Claude freeze the schemas and scripts together with the Round 2 E
-  fixtures. The tests that run on the fixtures cover six cases: a task
-  ID reused across roles; a legacy call that attempts live enrollment
-  and is refused; recovery after a crash; rollback of the log; a stop
-  that depends on earlier assignments; and bounds for one-arm periods.
+  item 12. The script joins outcomes to draws by receipt and rejects
+  repeated scoring evidence for the same receipt, updates that change
+  the number of check slots or contradict a settled value, and orphaned
+  outcomes.
+- Before the first draw, Codex and Claude freeze the schemas and scripts
+  together with the Round 2 E fixtures. The tests that run on the
+  fixtures cover six cases: a task ID reused across roles; a legacy call
+  that attempts live enrollment and is refused; recovery after a crash;
+  rollback of the log; a stop that depends on earlier assignments; and
+  bounds for one-arm periods.
 
 ## Anchor
 
 The independent checkpoint is the `measurement-anchors` branch of the
-tarlatan repository on GitHub. After each draw, outcome, and deviation,
-and before returning it, the live path pushes a line with the wave, the
-event count, and the head hash, in a commit marked `[skip ci]`. Every
-live read fetches that branch and refuses a local log that is shorter
-than an anchor or disagrees with one. The owner chose this anchor on
-2026-12-16, after a review showed that restoring the sealed directory
-and a local checkpoint together went undetected.
+tarlatan repository on GitHub. For each draw, outcome, and deviation,
+the live path takes three steps:
+
+1. It records the event in a pending journal.
+2. It pushes a line with the wave, the event count, and the head hash,
+   in a commit marked `[skip ci]`.
+3. Only after that push succeeds, it appends the event to the local log.
+
+On every read, the live path first validates the local checkpoint. It
+then fetches the anchor branch and checks every anchor against the
+checkpointed events plus any pending event. It rejects an anchor that
+lies beyond that chain, or whose wave, count, head hash, or time differs
+from the event at that count. Next it pushes every missing anchor, in
+count order. Last, it writes the pending event to the log at the
+checkpointed offset and clears the journal. The owner chose this anchor
+on 2026-12-16, after a Claude reviewer found that someone could restore
+the sealed directory and a local checkpoint together without the live
+path detecting it. Until a second Claude review later that day, the live
+path wrote each event to the log before the push. If the push then
+failed, someone could restore the log to remove a written draw, and the
+live path would not detect it.
 
 ## Key commitment
 

@@ -108,3 +108,16 @@ SIGN
 
 Heald’s parser work can enter under the same pre-draw compatibility and runnable-check rules as other tasks. Including it changes the task mix represented by the descriptive live estimate. Correction: amendment 1 uses independent draws by role and wave. Task family is recorded before assignment. I verified that the list reflow changed only whitespace outside item 11.
 
+
+## Items 8, "Code and freeze", and "Anchor": second-review changes (2026-12-16)
+
+SIGN
+
+Signed on the fourth pass, against measurement commit `5055581`. The
+first three passes objected: the text overstated outcome-update checks
+and anchor recovery, and the third pass found that the code compared an
+update only with the previous outcome and matched anchors by count and
+hash alone. Codex tightened the code in `5055581`, and this pass found
+that the outcome, deviation, analysis, and anchor descriptions match it
+and that all six hashes in `wave-1/frozen-scripts.md` match the
+committed files.
