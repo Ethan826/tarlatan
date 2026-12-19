@@ -93,10 +93,10 @@ adopted here (for example the suite timing out in the export), then
 edit the configuration with the owner's OK between sessions, and run
 one `tl check` on the landed tree before relying on it.
 
-Small, from dogfood-42's live Claude task review (`mxtxv92p-lfq26v`):
-`taskReview`'s "Fails with" comment in `src/program/task-review.ts`
-names `CodexPinUnverified` but not `ClientUnpinned`, which
-`reviewerPin` now raises for either client.
+Done (2026-12-19), from dogfood-42's live Claude task review
+(`mxtxv92p-lfq26v`): `taskReview`'s "Fails with" comment in
+`src/program/task-review.ts` now names `ClientUnpinned`, which
+`reviewerPin` raises for either client.
 
 ## Progress
 

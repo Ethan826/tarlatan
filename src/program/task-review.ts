@@ -110,11 +110,10 @@ export interface ProductionTaskReviewOptions extends TaskReviewOptions {
 /**
  * Runs `task review` (see the module comment) and returns its
  * `TaskReviewRecorded`. Fails with `NotARegularFile`, `PathUnreadable`,
- * `CodexPinUnverified`, `CommandRefused`, `GitCommandFailed`,
- * `GitOutputUndecodable`, `UncommittedEntryUnreadable`,
- * `WorktreeHeadMoved`, `CodexHomeRefused`,
- * `CodexLoginMissing`, `FileNotUtf8`, `TaskReviewBriefTooLarge` or
- * `TaskReviewBriefHasNul` before
+ * `ClientUnpinned`, `CodexPinUnverified`, `CommandRefused`,
+ * `GitCommandFailed`, `GitOutputUndecodable`, `UncommittedEntryUnreadable`,
+ * `WorktreeHeadMoved`, `CodexHomeRefused`, `CodexLoginMissing`,
+ * `FileNotUtf8`, `TaskReviewBriefTooLarge` or `TaskReviewBriefHasNul` before
  * anything is published or appended, and with any capability's failure,
  * after which nothing more is written.
  */
