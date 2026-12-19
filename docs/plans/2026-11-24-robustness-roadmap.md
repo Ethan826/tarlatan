@@ -77,6 +77,22 @@ restart, live). Each is in the [implementation plan](2026-11-15-implementation-p
 Items 1 to 3 make Waxwing work comfortable; 4 to 8 are what "pretty
 reliably in another repository" needs.
 
+## Up next after dogfood-42 (owner, 2026-12-18)
+
+Give tarlatan's own configuration a `checks` block. Its configuration
+has only `checkCommands`, the commands agents may run in their sandbox,
+so its own sessions never use the check gate that dogfood-26 and
+dogfood-27 built: `review` and `session close --finished` are not
+refused `CheckRequired`, and the coordinator runs
+`~/.config/tarlatan/check.sh` by hand and records each result with
+`ruling add`. The block would run that script's three steps
+(`bun run docs`, `bun run check`, `bun run test`) with `stopOnFailure`
+and time limits that fit the full suite, plus a `setup` if the exported
+tree needs `node_modules`. First find out why the block was never
+adopted here (for example the suite timing out in the export), then
+edit the configuration with the owner's OK between sessions, and run
+one `tl check` on the landed tree before relying on it.
+
 ## Progress
 
 ### Waxwing onboarding (2026-11-24)
