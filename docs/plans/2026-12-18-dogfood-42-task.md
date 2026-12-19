@@ -265,3 +265,21 @@ now puts the pinned client directory first on `PATH`.
   passed).
 - Review 3 (Claude, whole): clean. Closed finished by the owner: 2
   built-in rounds, no grants, 4 session rulings.
+
+### Live Claude task review (2026-12-18, after landing)
+
+With the owner's OK, the coordinator ran `tl task review --client
+claude` on this file at `75d8097` (op `mxtxv92p-lfq26v`) as a real-world
+test. It launched Claude under the read-only review profile and
+recorded `TaskReviewRecorded` (`ChangesRequested`) with
+`RolloutMissing("Claude keeps no rollout")`, and its findings block
+parsed. Its six findings concern the landed record rather than the
+feature, and none needs a session: the "as the code stands" citations now
+describe replaced code (nit); ruling 8's "nothing keyed to the chosen
+client's provider" reads against rulings 2 and 10, which key the pin
+check to it (minor); ruling 5(b) and row 9 omit the `rgRule` section
+the review 2 ruling added (minor); `taskReview`'s "Fails with" comment
+names `CodexPinUnverified` but not `ClientUnpinned` (nit); row 7's "no
+Codex login" is shown in-process only (nit); and the task's list of
+expected test changes misses about 15 files edited to pass the now
+required client (minor). The comment fix goes on the roadmap.
