@@ -989,7 +989,7 @@ each relates to current work follow each entry.
   *Note:* this is `acceptedPins` (dogfood-29) for the model rather than
   the version. The verified profiles pair a version with a model and
   effort, so the natural extension is accepting a (version, model)
-  pair. The probe (dogfood-43) should take the model as input; #1 itself is dogfood-31 (`2026-12-09-dogfood-31-task.md`). All E1 and E2
+  pair. The probe (dogfood-44, renumbered 2026-12-19) should take the model as input; #1 itself is dogfood-31 (`2026-12-09-dogfood-31-task.md`). All E1 and E2
   evidence so far, 0.174.0's included, is for `gpt-6.2-sol` only. (Historical, as of 2026-12-08. On 2026-12-09 `gpt-6-sol` passed E1 and E2 on 0.174.0, `research/live/gpt-6-sol-vetting-2026-12-09.md`, and #1 became dogfood-31.)
 - **#2 Managed approval policy.** Enterprise-managed requirements
   rejected `approval_policy="never"` and Codex fell back to `OnRequest`
@@ -1100,7 +1100,9 @@ Waxwing-10, `2026-12-11-earlier-logged-changes-design.md`). Dogfood-38 (owner,
 2026-12-11): durability. Dogfood-39 (owner, 2026-12-12): the gates.
 Dogfood-40a and 40b: the findings file contract and `tl account`.
 Dogfood-41: the loop's rules, settlement, urgency, scope and proof.
-Dogfood-42: the cause on every finding. Dogfood-43: `tl codex probe`
+Dogfood-42: the cause on every finding.
+Dogfood-43b closed Heald feedback item 5 (Codex's test rule without test commands).
+Dogfood-44: `tl codex probe`
 with #2. #5's code waits for the work
 machine's data (`2026-12-09-holder-death-diagnosis.md`); the holder's
 exit code and signal are already available (`test-group.ts:210`
@@ -1155,7 +1157,7 @@ line and keeps the recorded outcome (a patch keeps the log format).
 With v0.4's format changes: `ModelRefused { model }` as a step outcome,
 from the same words (`research/live/model-refused-2026-12-09.md`).
 
-## `tl codex probe` (owner, 2026-12-08; dogfood-43, renumbered 2026-12-09, twice 2026-12-10, twice 2026-12-11, twice 2026-12-12 and 2026-12-13)
+## `tl codex probe` (owner, 2026-12-08; dogfood-44, renumbered 2026-12-09, twice 2026-12-10, twice 2026-12-11, twice 2026-12-12, 2026-12-13 and 2026-12-19)
 
 Split out of dogfood-29 after its task review (`task-review.mxf6iqgh-8vlr3`,
 `2026-12-08-dogfood-29-task-review.md`), which found the probe's design
@@ -1392,7 +1394,7 @@ then the gates, then the rest. Slices, in order:
    (`src/program/codex-home-judged.ts:50`) and refuses an absent
    directory the command creates (`codex-home.ts:132-145`); fix it
    sooner if a target meets it (the work machine is Codex-only).
-10. Dogfood-43, `tl codex probe`; the rest of "Carried from Waxwing-10";
+10. Dogfood-44, `tl codex probe`; the rest of "Carried from Waxwing-10";
     the load-sensitive tests decision (both the `testCommands` entry and
     the harness inherit the 5 s default).
 

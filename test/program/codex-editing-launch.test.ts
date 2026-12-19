@@ -14,6 +14,7 @@ import { WritablePathsNeedClaude } from "../../src/domain/test-commands.ts"
 import {
   codexEdit,
   codexOnlyClients,
+  withChecksOnly,
   withScratch,
 } from "./codex-editing-fixtures.ts"
 import { describe, expect, it } from "@effect/vitest"
@@ -31,10 +32,11 @@ import { Success } from "../../src/domain/outcomes.ts"
 import { CodexPinUnverified } from "../../src/domain/profiles.ts"
 import { ReviewRolloutRecorded } from "../../src/domain/events.ts"
 import { TestArgumentForms } from "../../src/domain/test-runs.ts"
-import { codexDenialsRule } from "../../src/format/denials.ts"
+import { denialsWithoutTests } from "../format/codex-denials-goldens.ts"
 import { implement } from "../../src/program/implement.ts"
 import { status } from "../../src/program/status.ts"
 import { codexHomePaths } from "../../src/program/codex-home.ts"
+import { briefOf } from "./back-up-repository-fixtures.ts"
 import { eventsWhere } from "./handoff-steps.ts"
 import { withHarness } from "./session-harness.ts"
 import type { Harness } from "./session-harness-types.ts"
@@ -46,7 +48,7 @@ const launchesCodex = (harness: Harness) =>
     mkdirSync(`${harness.worktree.path}/pkg`)
     writeFileSync(`${harness.worktree.path}/pkg/AGENTS.md`, "rules\n")
     yield* opened(harness)
-    const context = withScratch(harness)
+    const context = withChecksOnly(harness)
     harness.client.enqueue(codexEdit)
     const result = yield* implement(context, { waive: true })
     expect(result.outcome).toEqual(new Success())
@@ -67,10 +69,16 @@ const launchesCodex = (harness: Harness) =>
     expect(config).toContain(`TMPDIR = "${tmpDir}"`)
     expect(config).toContain('"pkg/AGENTS.md" = "read"')
     expect(Option.getOrElse(Arr.last(launch.argv), () => "")).toEqual(
-      expect.stringContaining(codexDenialsRule),
+      expect.stringContaining(denialsWithoutTests),
     )
     const intents = yield* eventsWhere(harness, Schema.is(Intended))
     expect(Arr.map(intents, (intent) => intent.client)).toEqual([Clients.Codex])
+    const brief = yield* briefOf(harness, Arr.getUnsafe(intents, 0))
+    expect(brief.split("\n\n## Denials\n\n")[1]).toBe(
+      `${denialsWithoutTests}\n`,
+    )
+    expect(brief).toContain("`bun run docs`, `bun run check`")
+    expect(brief).not.toContain("tl-test")
     const rollouts = yield* eventsWhere(
       harness,
       Schema.is(ReviewRolloutRecorded),

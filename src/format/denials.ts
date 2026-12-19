@@ -13,10 +13,10 @@
 // also imports neither, and are re-exported here: owner rulings R6 and R7
 // would have taken this module past 250 lines. The Codex editor's rule names
 // Domain's protected names, rendered here from the list (dogfood-30
-// ruling 1).
+// ruling 1) that editor-texts.ts passes in with the launch's tests
+// (dogfood-43b).
 import { Array as Arr, Match, Option, String } from "effect"
 import { type Client, Clients } from "../domain/clients.ts"
-import { protectedNames } from "../domain/protected-names.ts"
 import {
   codexReviewerDenialRule,
   reviewerDenialRule,
@@ -101,11 +101,17 @@ const beforeNames =
   "is no network. Do not create, change or delete any path with a " +
   "component named"
 
+/** The test rule for the launch (dogfood-43b ruling 2). */
+const testsRule = (hasTests: boolean): string =>
+  hasTests
+    ? " and tests only through `tl-test`"
+    : ", and run tests only through them"
+
 /** The words of Codex's denials rule after the protected names. */
-const afterNames =
+const afterNames = (hasTests: boolean): string =>
   "in any letter case, at any depth: tarlatan discards an attempt that " +
   "does. Edit with `apply_patch`, search with `rg`, run the check " +
-  "commands exactly as written and tests only through `tl-test`. Do not " +
+  `commands exactly as written${testsRule(hasTests)}. Do not ` +
   "install packages, start services, commit, push or change git " +
   "configuration. When a write or command is refused and its effect is " +
   "what you need, quote the refusal in your handoff and stop. A warning " +
@@ -121,22 +127,28 @@ const afterNames =
  * the sandbox is the stated boundary (the working directory and `$TMPDIR`
  * writable, the git directories read-only, no network); a protected name
  * at any depth, in any letter case, makes the attempt unusable (D2);
- * edits go through `apply_patch`, searches through `rg`, tests only
- * through `tl-test`; no installs, services, commits, pushes or git
- * configuration; a refused effect is quoted and stops the agent. Its last
- * two sentences are {@link denialsRule}'s: a failed temporary or cache
- * write is not a denial, and the agent lists files to delete rather than
- * deleting them (owner's ruling 4 of 2026-12-03). Each name is in
+ * edits go through `apply_patch`, searches through `rg`; tests run only
+ * through `tl-test` when `hasTests` is true, otherwise only through the
+ * check commands (dogfood-43b ruling 2); no installs, services, commits,
+ * pushes or git configuration; a refused effect is quoted and stops the
+ * agent. Its last two sentences are {@link denialsRule}'s: a failed
+ * temporary or cache write is not a denial, and the agent lists files to
+ * delete (owner's ruling 4 of 2026-12-03). Each name is in
  * backticks, separated by commas, with `or` before the last; the text is
- * filled word by word into lines of at most 66 characters. `names` is
- * nonempty by its type, since the sentence needs a name to be complete.
+ * filled word by word into lines of at most 66 characters when its words
+ * fit that width. `names` is nonempty by its type, since the sentence
+ * needs a name to be complete.
  */
 export const codexDenialsRuleFor = (
   names: Arr.NonEmptyReadonlyArray<string>,
+  hasTests: boolean,
 ): string =>
   Arr.join(
     Arr.reduce(
-      String.split(`${beforeNames} ${nameList(names)}, ${afterNames}`, " "),
+      String.split(
+        `${beforeNames} ${nameList(names)}, ${afterNames(hasTests)}`,
+        " ",
+      ),
       noLines,
       withWord,
     ),
@@ -183,11 +195,3 @@ const lastLineWith = (
   String.length(last) + 1 + String.length(word) <= codexRuleWidth
     ? Arr.append(init, `${last} ${word}`)
     : Arr.appendAll(init, [last, word])
-
-/**
- * Codex's denials rule for Domain's `protectedNames`
- * (domain/protected-names.ts), in its order (dogfood-30 ruling 1): a name
- * added there is named here with no other edit. Last in the module because
- * it is computed when the module loads, after the helpers above exist.
- */
-export const codexDenialsRule = codexDenialsRuleFor(protectedNames)

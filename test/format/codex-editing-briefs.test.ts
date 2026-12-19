@@ -13,17 +13,18 @@ import {
   codexWhatToDoWithTests,
   implementInstruction,
 } from "../../src/format/brief-instructions.ts"
-import { codexDenialsRule } from "../../src/format/denials.ts"
-import { treeA } from "../features/session-fixtures.ts"
-
-const checkCommands = ["bun run check"]
-const implementInput = { task: "Add a greeting.\n", rulings: [], checkCommands }
-const correctInput = {
-  ...implementInput,
-  findingsFile: "F1: fix it.\n",
-  priorHandoff: "Done.\n",
-  tree: treeA,
-}
+import { denialsWithoutTests } from "./codex-denials-goldens.ts"
+import {
+  claudeWithoutTests,
+  claudeWithTests,
+  codexWithoutTests,
+  codexWithTests,
+  correctInput,
+  correctOpening,
+  implementInput,
+  implementOpening,
+  tests,
+} from "./editing-brief-goldens.ts"
 
 describe("a Codex editor's brief", () => {
   it("takes Codex's sections in implement", () => {
@@ -31,20 +32,33 @@ describe("a Codex editor's brief", () => {
     expect(text).toContain(
       `## What to do\n\n${codexWhatToDoWithTests(
         implementInstruction,
-        checkCommands,
+        implementInput.checkCommands,
         undefined,
       )}`,
     )
     expect(text).toContain(`## Searching\n\n${codexEditingSearch}`)
-    expect(text).toContain(`## Denials\n\n${codexDenialsRule}`)
+    expect(text.split("\n\n## Denials\n\n")[1]).toBe(`${denialsWithoutTests}\n`)
+    expect(text).toBe(codexWithoutTests(implementOpening))
+    expect(text).not.toContain("tl-test")
     expect(text).not.toContain("Bash")
   })
 
   it("takes Codex's sections in correct", () => {
     const text = correctBrief({ ...correctInput, client: Clients.Codex })
-    expect(text).toContain(`## Denials\n\n${codexDenialsRule}`)
+    expect(text.split("\n\n## Denials\n\n")[1]).toBe(`${denialsWithoutTests}\n`)
+    expect(text).toBe(codexWithoutTests(correctOpening))
+    expect(text).not.toContain("tl-test")
     expect(text).toContain(`## Searching\n\n${codexEditingSearch}`)
     expect(text).not.toContain("Bash")
+  })
+
+  it("keeps both Codex goldens with test commands", () => {
+    expect(
+      implementBrief({ ...implementInput, client: Clients.Codex, tests }),
+    ).toBe(codexWithTests(implementOpening))
+    expect(
+      correctBrief({ ...correctInput, client: Clients.Codex, tests }),
+    ).toBe(codexWithTests(correctOpening))
   })
 
   it("keeps Claude's bytes with no client or Claude", () => {
@@ -54,5 +68,23 @@ describe("a Codex editor's brief", () => {
     expect(correctBrief({ ...correctInput, client: Clients.Claude })).toBe(
       correctBrief(correctInput),
     )
+  })
+
+  it("keeps both Claude goldens without test commands", () => {
+    expect(implementBrief({ ...implementInput, client: Clients.Claude })).toBe(
+      claudeWithoutTests(implementOpening),
+    )
+    expect(correctBrief({ ...correctInput, client: Clients.Claude })).toBe(
+      claudeWithoutTests(correctOpening),
+    )
+  })
+
+  it("keeps both Claude goldens with test commands", () => {
+    expect(
+      implementBrief({ ...implementInput, client: Clients.Claude, tests }),
+    ).toBe(claudeWithTests(implementOpening))
+    expect(
+      correctBrief({ ...correctInput, client: Clients.Claude, tests }),
+    ).toBe(claudeWithTests(correctOpening))
   })
 })

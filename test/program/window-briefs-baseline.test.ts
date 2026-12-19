@@ -25,8 +25,14 @@
 // (window-briefs-one-block.ts); every other byte is compared as before.
 // At the base (v0.3.9) the two review cases fail at that comparison, since
 // its briefs still hold the old request; the rest stay regression guards.
+// Dogfood-43b ruling 5: substitute the old Codex correction Denials once
+// with the no-tests Denials, also only when comparing the stored golden.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option } from "effect"
+import {
+  denialsWithoutTests,
+  denialsWithTests,
+} from "../format/codex-denials-goldens.ts"
 import { eventsOf, withHarness } from "./session-harness.ts"
 import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 import type { Harness } from "./session-harness-types.ts"
@@ -65,14 +71,21 @@ const matchesBaseline = (scenario: WindowScenario) => (harness: Harness) =>
  * The golden brief under `key` as this build must give it: as stored when
  * generating, so the self-comparison is unchanged; otherwise with v0.3.6's
  * findings request replaced by the one-block request (dogfood-39 ruling 5),
- * which must occur exactly once in each review brief and not elsewhere.
+ * which must occur exactly once in each review brief and not elsewhere,
+ * and the old Codex editing Denials replaced exactly once in the Codex
+ * correction brief and nowhere else (dogfood-43b ruling 5).
  */
 const expectedBrief = (key: string) => {
   const golden = goldenBrief(key)
   if (Option.isSome(writingTo)) return golden
   const ruled = substituted(golden)
   expect({ key, found: ruled.found }).toEqual({ key, found: requestsIn(key) })
-  return ruled.text
+  const parts = ruled.text.split(denialsWithTests)
+  expect({ key, found: parts.length - 1 }).toEqual({
+    key,
+    found: key === "codex-correctBrief" ? 1 : 0,
+  })
+  return parts.join(denialsWithoutTests)
 }
 
 /**

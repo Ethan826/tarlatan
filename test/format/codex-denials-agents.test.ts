@@ -9,11 +9,11 @@ import { describe, expect, it } from "@effect/vitest"
 import { Clients } from "../../src/domain/clients.ts"
 import { protectedNames } from "../../src/domain/protected-names.ts"
 import { correctBrief, implementBrief } from "../../src/format/brief.ts"
-import {
-  codexDenialsRule,
-  codexDenialsRuleFor,
-} from "../../src/format/denials.ts"
+import { codexDenialsRuleFor } from "../../src/format/denials.ts"
 import { treeA } from "../features/session-fixtures.ts"
+import { denialsWithoutTests } from "./codex-denials-goldens.ts"
+
+const codexDenialsRule = codexDenialsRuleFor(protectedNames, false)
 
 const implementInput = {
   task: "Add a greeting.\n",
@@ -76,18 +76,18 @@ describe("codexDenialsRule's protected names", () => {
 
 describe("codexDenialsRuleFor", () => {
   it("is codexDenialsRule for the protected names", () => {
-    expect(codexDenialsRuleFor(protectedNames)).toBe(codexDenialsRule)
+    expect(codexDenialsRuleFor(protectedNames, false)).toBe(denialsWithoutTests)
   })
 
   it("changes with the list: a name added is named last", () => {
-    const changed = codexDenialsRuleFor([...protectedNames, "extra.md"])
+    const changed = codexDenialsRuleFor([...protectedNames, "extra.md"], false)
     expect(changed).not.toBe(codexDenialsRule)
     expect(flat(changed)).toContain("`.gitattributes`, `.gitmodules` or")
     expect(flat(changed)).toContain("`.gitmodules` or `extra.md`, in any")
   })
 
   it("keeps the sentence and its wrapping for the eight earlier names", () => {
-    expect(codexDenialsRuleFor(eightNames)).toBe(
+    expect(codexDenialsRuleFor(eightNames, true)).toBe(
       "Your commands run in a sandbox: you can write only in the working\n" +
         "directory and `$TMPDIR`; the git directories are read-only; there\n" +
         "is no network. Do not create, change or delete any path with a\n" +
@@ -104,5 +104,35 @@ describe("codexDenialsRuleFor", () => {
         "not a denial: note it and continue. Do not delete files: list each\n" +
         "file to delete in your handoff, and the coordinator deletes it.",
     )
+  })
+})
+
+const longerNames = [...protectedNames, "extra.md", "extra-rules.json"] as const
+
+describe("greedy filling without test commands (dogfood-43b ruling 2)", () => {
+  it.each([
+    {
+      names: protectedNames,
+      words: flat(denialsWithoutTests),
+    },
+    {
+      names: longerNames,
+      words: flat(denialsWithoutTests).replace(
+        "`.gitattributes` or `.gitmodules`",
+        "`.gitattributes`, `.gitmodules`, `extra.md` or `extra-rules.json`",
+      ),
+    },
+  ])("fills the words for $names", ({ names, words }) => {
+    const rendered = codexDenialsRuleFor(names, false)
+    expect(flat(rendered)).toBe(words)
+    const lines = rendered.split("\n")
+    lines.forEach((line, index) => {
+      expect(line.length).toBeLessThanOrEqual(66)
+      const next = lines[index + 1]
+      if (next !== undefined) {
+        const firstWord = next.split(" ")[0] ?? ""
+        expect(line.length + 1 + firstWord.length).toBeGreaterThan(66)
+      }
+    })
   })
 })

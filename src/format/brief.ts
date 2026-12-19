@@ -89,7 +89,7 @@ export const implementBrief = (input: {
   readonly tests?: TestBrief
   readonly client?: Client
 }): string => {
-  const texts = editorTexts(input.client)
+  const texts = editorTexts(input.client, input.tests)
   return brief([
     opening(Roles.Implementer),
     section("Progress", implementProgress),
@@ -215,7 +215,7 @@ export interface CorrectBriefInput {
  * review, follow the logged changes (dogfood-37 ruling 4).
  */
 export const correctBrief = (input: CorrectBriefInput): string => {
-  const texts = editorTexts(input.client)
+  const texts = editorTexts(input.client, input.tests)
   return brief([
     opening(Roles.Corrector),
     correctionScope(input.tree, input.reviewedTree, input.loggedChanges),

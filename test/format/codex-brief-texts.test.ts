@@ -6,10 +6,14 @@
 // existing brief tests pin.
 import { describe, expect, it } from "@effect/vitest"
 import { codexWhatToDoWithTests } from "../../src/format/brief-instructions.ts"
-import { codexDenialsRule, denialsRule } from "../../src/format/denials.ts"
+import { codexDenialsRuleFor, denialsRule } from "../../src/format/denials.ts"
 import { codexTestCommandsParagraphs } from "../../src/format/test-brief.ts"
 import { protectedNames } from "../../src/domain/protected-names.ts"
 import { TestArgumentForms } from "../../src/domain/test-runs.ts"
+import {
+  denialsWithTests,
+  denialsWithoutTests,
+} from "./codex-denials-goldens.ts"
 
 const testBrief = {
   launcher: "/state/tl-test.sh",
@@ -26,25 +30,15 @@ const testBrief = {
   ],
 }
 
-describe("codexDenialsRule", () => {
+const codexDenialsRule = codexDenialsRuleFor(protectedNames, true)
+
+describe("codexDenialsRuleFor", () => {
   it("is the design's sandbox rule, then the shared last sentences", () => {
-    expect(codexDenialsRule).toBe(
-      "Your commands run in a sandbox: you can write only in the working\n" +
-        "directory and `$TMPDIR`; the git directories are read-only; there\n" +
-        "is no network. Do not create, change or delete any path with a\n" +
-        "component named `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`,\n" +
-        "`.claude`, `.codex`, `.agents`, `.mcp.json`, `.gitattributes` or\n" +
-        "`.gitmodules`, in any letter case, at any depth: tarlatan discards\n" +
-        "an attempt that does. Edit with `apply_patch`, search with `rg`,\n" +
-        "run the check commands exactly as written and tests only through\n" +
-        "`tl-test`. Do not install packages, start services, commit, push\n" +
-        "or change git configuration. When a write or command is refused\n" +
-        "and its effect is what you need, quote the refusal in your handoff\n" +
-        "and stop. A warning that a tool could not write a temporary or\n" +
-        "cache file, when the command still ran and printed its result, is\n" +
-        "not a denial: note it and continue. Do not delete files: list each\n" +
-        "file to delete in your handoff, and the coordinator deletes it.",
-    )
+    expect(codexDenialsRule).toBe(denialsWithTests)
+  })
+
+  it("names only the check commands when tests are absent", () => {
+    expect(codexDenialsRuleFor(protectedNames, false)).toBe(denialsWithoutTests)
   })
 
   it.each(protectedNames)("names the protected name %s", (name) => {

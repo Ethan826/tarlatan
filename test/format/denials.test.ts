@@ -237,7 +237,6 @@ describe("the briefs' denial rules", () => {
       expect(importsOf(source("denials"))).toEqual([
         "effect",
         "../domain/clients.ts",
-        "../domain/protected-names.ts",
         "./reviewer-denials.ts",
       ])
       expect(importsOf(source("reviewer-denials"))).toEqual([])

@@ -43,6 +43,19 @@ export const withScratch = (harness: Harness): SessionContext => {
   }
 }
 
+/** Tarlatan's own configuration shape, with check commands and no tests. */
+export const withChecksOnly = (harness: Harness): SessionContext => {
+  const context = withScratch(harness)
+  return {
+    ...context,
+    settings: {
+      ...context.settings,
+      checkCommands: ["bun run docs", "bun run check"],
+      testCommands: [],
+    },
+  }
+}
+
 /** A Codex edit: writes the greeting and hands off its last message. */
 export const codexEdit: ClientScript = {
   ...codexReview("Wrote the greeting."),

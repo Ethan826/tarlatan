@@ -12,7 +12,7 @@ import { Clients } from "../../src/domain/clients.ts"
 import { ClientChosen, Intended } from "../../src/domain/events.ts"
 import { defaultSourcedPolicy } from "../../src/domain/policy-sources.ts"
 import { Correct, Implement } from "../../src/domain/session.ts"
-import { codexDenialsRule } from "../../src/format/denials.ts"
+import { denialsWithoutTests } from "../format/codex-denials-goldens.ts"
 import { correct } from "../../src/program/correct.ts"
 import { implement } from "../../src/program/implement.ts"
 import { review } from "../../src/program/review.ts"
@@ -20,8 +20,10 @@ import * as codexFindings from "../fixtures/clients/codex-review-findings.ts"
 import {
   codexEdit,
   codexOnlyClients,
+  withChecksOnly,
   withScratch,
 } from "./codex-editing-fixtures.ts"
+import { briefOf } from "./back-up-repository-fixtures.ts"
 import { eventsWhere, ownerFindings } from "./handoff-steps.ts"
 import { withHarness } from "./session-harness.ts"
 import type { Harness } from "./session-harness-types.ts"
@@ -57,7 +59,7 @@ const departsToCodex = (harness: Harness) =>
 const codexCycle = (harness: Harness) =>
   Effect.gen(function* () {
     yield* opened(harness)
-    const context = withScratch(harness)
+    const context = withChecksOnly(harness)
     harness.client.enqueue(codexEdit)
     yield* implement(context, { waive: true })
     harness.client.enqueue(codexFindings.codexReviewFindings)
@@ -80,8 +82,14 @@ const codexCycle = (harness: Harness) =>
     const corrector = Arr.getUnsafe(harness.client.launches, 2)
     expect(Arr.take(corrector.argv, 2)).toEqual([Clients.Codex, "exec"])
     expect(Option.getOrElse(Arr.last(corrector.argv), () => "")).toEqual(
-      expect.stringContaining(codexDenialsRule),
+      expect.stringContaining(denialsWithoutTests),
     )
+    const brief = yield* briefOf(harness, Arr.getUnsafe(intents, 2))
+    expect(brief.split("\n\n## Denials\n\n")[1]).toBe(
+      `${denialsWithoutTests}\n`,
+    )
+    expect(brief).toContain("`bun run docs`, `bun run check`")
+    expect(brief).not.toContain("tl-test")
   })
 
 describe("Codex editing departures and a Codex cycle", () => {

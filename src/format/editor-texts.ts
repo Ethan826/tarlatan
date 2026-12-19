@@ -6,13 +6,14 @@
 // `Match.exhaustive`, as Program chooses the editor's other pieces.
 import { Match, Option } from "effect"
 import { type Client, Clients } from "../domain/clients.ts"
+import { protectedNames } from "../domain/protected-names.ts"
 import {
   codexEditingSearch,
   codexWhatToDoWithTests,
   editingSearch,
   whatToDoWithTests,
 } from "./brief-instructions.ts"
-import { codexDenialsRule, denialsRule } from "./denials.ts"
+import { codexDenialsRuleFor, denialsRule } from "./denials.ts"
 import type { TestBrief } from "./test-brief.ts"
 
 /** The texts of an editing brief that differ by client. */
@@ -36,19 +37,25 @@ const claudeTexts: EditorTexts = {
   denials: denialsRule,
 }
 
-/** Codex's texts: the shell, the sandbox and `tl-test`'s waiting rule. */
-const codexTexts: EditorTexts = {
+/** Codex's texts, with the denials rule for this launch's test commands. */
+const codexTexts = (tests: TestBrief | undefined): EditorTexts => ({
   whatToDo: codexWhatToDoWithTests,
   search: codexEditingSearch,
-  denials: codexDenialsRule,
-}
+  denials: codexDenialsRuleFor(
+    protectedNames,
+    Option.isSome(Option.fromNullishOr(tests)),
+  ),
+})
 
-/** The texts for `client`; Claude's when none is given. */
-export const editorTexts = (client: Client | undefined): EditorTexts =>
+/** The texts for `client` and `tests`; Claude's when no client is given. */
+export const editorTexts = (
+  client: Client | undefined,
+  tests: TestBrief | undefined,
+): EditorTexts =>
   Match.value(
     Option.getOrElse(Option.fromNullishOr(client), () => Clients.Claude),
   ).pipe(
     Match.when(Clients.Claude, () => claudeTexts),
-    Match.when(Clients.Codex, () => codexTexts),
+    Match.when(Clients.Codex, () => codexTexts(tests)),
     Match.exhaustive,
   )

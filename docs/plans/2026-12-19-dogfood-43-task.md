@@ -1,4 +1,4 @@
-# dogfood-43: name `tl-test` in Codex's brief only when it exists
+# dogfood-43b: name `tl-test` in Codex's brief only when it exists
 
 Owner approval (2026-12-19): the coordinator's queue, item 2 ("I approve
 of all of that"). Reported by Heald's coordinator as feedback item 5
@@ -34,9 +34,12 @@ each reported "Full suite — unrun because `tl-test` is unavailable".
 ## The task
 
 Make the Codex editing brief's "Denials" sentence about tests depend on
-whether the launch has test commands, so that it never names `tl-test`
-when the brief does not describe it, and never contradicts a check
-command that runs tests.
+whether the launch has test commands, so that the instructions tarlatan
+writes never name `tl-test` when the brief does not describe it, and,
+for a launch without test commands, never contradict a check command
+that runs tests. A launch with test commands keeps today's text and
+policy (ruling 1), even when a check command also runs tests; changing
+that mixed case is outside this task.
 
 ## Input domain
 
@@ -55,36 +58,58 @@ command that runs tests.
    becomes "run the check commands exactly as written, and run tests
    only through them". No other word of the rule changes, and the text
    is filled word by word into lines of at most 66 characters as today
-   (`codexRuleWidth`). This stays as strict as before: no test runner
-   outside the configured commands. A check command that runs tests is
-   now consistent with the rule.
+   (`codexRuleWidth`), for any protected-name list whose words fit that
+   filling as today. This stays as strict as before: no test runner
+   outside the configured commands, so in tarlatan's own configuration
+   (check commands `bun run docs` and `bun run check`, no test commands)
+   the editor still cannot run the suite; the owner's check runs it
+   after each step. A check command that runs tests, as in Heald's
+   configuration, is now consistent with the rule.
 3. (coordinator) `codexDenialsRuleFor` takes whether test commands are
    present (or the `TestBrief | undefined` itself); `editorTexts` builds
    Codex's denials for the launch rather than using one constant. Keep
    the module and declaration limits; no ternary or `if` that builds an
    Option, Result or Effect.
 4. (coordinator) Documentation in the same change: the `denials.ts`
-   TSDoc, `src/format/README.md` (`:124`, `:186`), and a `CHANGELOG.md`
+   TSDoc, `src/format/README.md` (`:124`, `:186`), `docs/how-it-works.md`
+   (`:215`, "tests only through `tl-test`"), an amendment note in
+   `docs/plans/2026-12-07-codex-editing-design.md` beside the quoted rule
+   (`:391`) naming dogfood-43b and ruling 2, and a `CHANGELOG.md`
    "Unreleased" entry (briefs are not a compatibility surface but go in
-   the changelog). Mark Heald item 5 as done in the roadmap if it is
-   listed there; otherwise add one line saying dogfood-43 closed it.
+   the changelog). In the roadmap, the `tl codex probe` heading (`:1158`)
+   and its mention at `:992` say the probe is renumbered dogfood-44
+   (2026-12-19); add one line that dogfood-43b closed Heald item 5.
+5. (coordinator, task review F6) The historical v0.3.6 Codex correction
+   golden in `test/program/window-briefs-baseline.test.ts` has no test
+   commands and pins the old Denials text. Keep the stored golden
+   unchanged; at comparison time substitute the old Denials text with the
+   ruling-2 text, specified independently in the test (not read from the
+   code under test), and assert the exact number of occurrences replaced,
+   as `expectedBrief` already does for dogfood-39 ruling 5.
 
 ## Tests
 
 | # | Fact | Counterexample the test must reject |
 |---|---|---|
 | 1 | a Codex implement brief and a Codex correct brief built with test commands are byte-identical to today's goldens | the with-tests text changed |
-| 2 | the complete Codex implement brief built without test commands never mentions `tl-test`, and its "Denials" section has the ruling-2 sentence, asserted as the whole section text | `tl-test` still named, or only a substring asserted |
+| 2 | the complete Codex implement brief built without test commands, with a check command that runs tests (as Heald's `bun run test`), has a "Denials" section equal to an expected text written out in the test (not built by the code under test), and the instructions tarlatan writes never mention `tl-test` (verbatim task text may) | `tl-test` still named, only a substring asserted, or an expectation derived from the implementation |
 | 3 | the same for the correct brief | only implement fixed |
-| 4 | without test commands, every line of the Denials section is at most 66 characters and the words equal ruling 2's in order, for the real `protectedNames` and for a longer list | a hard-coded wrapped string that breaks when the list grows |
+| 4 | without test commands, the Denials words equal ruling 2's in order and the lines are filled greedily to at most 66 characters, for the real `protectedNames` and for a longer list, each line as long as the next word allows | a hard-coded wrapped string that breaks when the list grows, or filling that is not greedy |
 | 5 | Claude's implement and correct briefs are byte-identical to today's, whether or not test commands are configured | Claude's text touched |
-| 6 | a Codex launch through the production brief path, configured without test commands (tarlatan's own configuration shape), gets the ruling-2 sentence | the choice made only in a unit, with the launch still passing the constant |
+| 6 | a Codex implement launch and a Codex correct launch through the production paths (`src/program/implement.ts`, `src/program/correct-brief.ts`), configured without test commands (tarlatan's own configuration shape), each publish a brief whose Denials section has the ruling-2 sentence, asserted on the captured brief | the choice made only in a unit, or only one path fixed |
+| 7 | the v0.3.6 Codex correction baseline still matches after ruling 5's substitution, with the occurrence count asserted | the stored golden edited, or the substitution matching zero or many places |
 
 ## Rules
 
 - Do not loosen, delete or skip an existing test. Tests that pin the
-  Codex denials text with test commands stay as they are; name in the
-  handoff each test you changed and why.
+  Codex denials text with test commands stay as they are. Expected to
+  be touched, each named in the handoff with why: the no-tests cases in
+  `test/format/codex-brief-texts.test.ts`,
+  `test/format/codex-denials-agents.test.ts`,
+  `test/format/codex-editing-briefs.test.ts`,
+  `test/program/codex-editing-launch.test.ts` and
+  `test/program/codex-editing-departure.test.ts` move to the ruling-2
+  text; their with-tests expectations stay exact.
 - House style (AGENTS.md): readable-functional-code and effect-v4,
   module and declaration limits, 80 columns, TSDoc on exports, no
   lint-disable comments, no ternaries or ifs that build an Option,
@@ -100,3 +125,17 @@ command that runs tests.
   changed.
 - The handoff lists every file changed and why, and which test covers
   each row.
+
+## Task review
+
+Codex task review `mxuocetu-p2duuu` (2026-12-19, at d969e9c) requested
+changes with seven findings, each checked against the code. F1 (who
+runs the suite): ruling 2 now says the editor still cannot run it in
+tarlatan and the owner's check does. F2 (the mixed case): the task
+limits its promise to launches without test commands. F3: ruling 4
+lists `docs/how-it-works.md`, the design's amendment note and the
+roadmap's renumbering (the probe held the name dogfood-43, so this task
+is dogfood-43b). F4: rows 2, 3, 4 and 6 strengthened. F5: the absence
+requirement covers generated instructions only, and the wrapping
+promise covers lists that fit today's filling. F6: ruling 5 and row 7.
+F7: the Rules list the tests expected to change.

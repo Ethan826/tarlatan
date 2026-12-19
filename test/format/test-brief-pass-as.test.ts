@@ -3,7 +3,9 @@
 // example, that `tl-test` runs the package of each named file; a
 // files-form command's line is 0.3.5's. A brief whose commands are all in
 // the files form equals, byte for byte, the brief without test commands
-// with 0.3.5's test paragraphs inserted where "What to do" ends; the
+// with 0.3.5's test paragraphs inserted where "What to do" ends and, in
+// Codex's, the Denials a launch with test commands keeps (dogfood-43b
+// rulings 1 and 2); the
 // paragraphs, in test-brief-035.ts, were copied from v0.3.5's
 // src/format/test-brief.ts. The production path, from the configuration
 // through each of the four launches, is
@@ -19,6 +21,10 @@ import { Revision } from "../../src/domain/ids.ts"
 import { TestArgumentForms } from "../../src/domain/test-runs.ts"
 import { correctBrief, implementBrief } from "../../src/format/brief.ts"
 import type { TestBrief } from "../../src/format/test-brief.ts"
+import {
+  denialsWithTests,
+  denialsWithoutTests,
+} from "./codex-denials-goldens.ts"
 import {
   occurrences,
   packageNote,
@@ -122,6 +128,22 @@ const withParagraphs = (without: string, paragraphs: string) => {
   return `${without.slice(0, end)}\n\n${paragraphs}${without.slice(end)}`
 }
 
+/**
+ * The brief without test commands with its Denials as a launch with test
+ * commands has them: Codex's ruling-2 Denials, written out in
+ * codex-denials-goldens.ts, replaced by the pre-dogfood-43b text, which a
+ * brief with test commands keeps (dogfood-43b ruling 1). The Codex brief
+ * holds the ruling-2 text exactly once, Claude's none.
+ */
+const withTestsDenials = (name: string, without: string) => {
+  const parts = without.split(denialsWithoutTests)
+  expect({ name, found: parts.length - 1 }).toEqual({
+    name,
+    found: name.startsWith("Codex") ? 1 : 0,
+  })
+  return parts.join(denialsWithTests)
+}
+
 describe("a package-form command in the briefs (dogfood-36 ruling 6)", () => {
   it.each(briefsFor({ tests: mixed }))(
     "%s gives the package command its note and the files command none",
@@ -149,9 +171,11 @@ describe("a package-form command in the briefs (dogfood-36 ruling 6)", () => {
     ),
   )(
     "%s with only files-form commands is 0.3.5's byte for byte",
-    (_, text, without, paragraphs) => {
+    (name, text, without, paragraphs) => {
       expect(without.indexOf(searchingHeading)).toBeGreaterThan(0)
-      expect(text).toBe(withParagraphs(without, paragraphs))
+      expect(text).toBe(
+        withParagraphs(withTestsDenials(name, without), paragraphs),
+      )
       expect(occurrences(text, packageNote)).toBe(0)
     },
   )

@@ -394,6 +394,12 @@ above" (`denialsRule`, `src/format/denials.ts`) becomes, for Codex:
 > refusal in your handoff and stop. [The temporary-file warning and
 > "Do not delete files" sentences as today.]
 
+Amendment (dogfood-43b, 2026-12-19, ruling 2): when the launch has no
+test commands, the clause reads "run the check commands exactly as
+written, and run tests only through them". When test commands are
+configured, the wording and policy of the quoted clause stay as before
+(ruling 1).
+
 `checkCommandsLine` (`src/format/brief-instructions.ts:106-115`) and the
 test brief (`src/format/test-brief.ts:42-52`) name "the Bash tool" and a
 600000 ms timeout; the Codex variants say "your shell". The brief takes

@@ -6,6 +6,14 @@ counts as a breaking change, are in
 Each entry lists changes to on-disk formats, the CLI, the configuration
 and behavior.
 
+## Unreleased
+
+- Dogfood-43b fixes Codex implement and correct briefs when no test
+  commands are configured. Their Denials section tells the editor to run
+  tests only through the configured check commands, so a check command
+  that runs tests is consistent with the brief. With test commands
+  configured, the brief keeps the existing `tl-test` rule.
+
 ## 0.3.13 (2026-12-19)
 
 Dogfood-42 adds Claude task reviews. Choose the client with
