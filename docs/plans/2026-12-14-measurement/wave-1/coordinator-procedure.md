@@ -50,7 +50,10 @@ each with one JSON object on stdin. The wave is `"w1"`.
    `python3 -m scripts.enroll outcome` with `{"receipt", "committed",
    "required", "regression"}`: whether the attempt was committed, one
    true or false per acceptance check, one per other check, and null for
-   a missing record.
+   a missing record. "Committed" means that tl kept the attempt's end
+   tree and recorded the attempt as usable. A git commit is not needed,
+   since targets commit only at landing (owner, 2026-12-19, as
+   fourth-out's V01 outcomes were already recorded).
 
 The first correction gets its own draw: intake with `"role":
 "corrector"` and `"parent_receipt"` set to the implementer's receipt,
