@@ -139,3 +139,44 @@ is dogfood-43b). F4: rows 2, 3, 4 and 6 strengthened. F5: the absence
 requirement covers generated instructions only, and the wrapping
 promise covers lists that fit today's filling. F6: ruling 5 and row 7.
 F7: the Rules list the tests expected to change.
+
+### Session record (mxuoqkpx-tdlcbq, 2026-12-19)
+
+Tarlatan's first live-drawn session (wave w1, period 2, p 1/2) and its
+first with the `checks` block, so `tl check` replaced the coordinator's
+`check.sh` between steps. Opened on `1423617` with task rulings T1 to
+T7. Implementer draw `46605711` (anchored, count 17): Codex
+(`gpt-6.2-sol`) implemented, Claude (Opus 5.5) ran every review.
+Corrector draw `fca25366`: Claude, which also reviewed its own
+correction (`self_review`). Claude cost $1.30 (reviews $0.37 and $0.49,
+correction $0.44); Codex used its plan.
+
+- Implement (Codex): `bun run check` and `bun run docs` passed in its
+  sandbox; it could not run the suite (no test commands, the gap this
+  task rewords). `tl check` 1: 3 of 7247 failed, three stale
+  expectations. Live outcome: committed, required [check, docs, suite]
+  [true, true, false], success false (`54783b28`).
+- Review 1 (Claude, whole): 2 major, 2 minor (the stale tests and the
+  handoff). Before the corrector draw the coordinator froze the incoming
+  tree `c7615c1f`, the packet, a witness script that runs the three
+  failing tests by exact name (each matched its test and failed there),
+  and the round allowance (`~/Desktop/tarlatan-runs/dogfood-43/`).
+- Correction 1 (Claude): fixed the three tests' expected sides without
+  loosening them. All three witnesses pass on `921f2762`. `tl check` 2
+  and 3 on that tree: only `session-current-tree-property` failed, a
+  pre-existing intermittent test outside the task (2 of 6 failures run
+  alone on `main`, 0 of 6 on the session's tree). Corrector outcome
+  recorded literally: required [true, true, true], regression [check,
+  docs, suite] [true, true, false], success false (`753fb471`), with a
+  note naming the flaky test.
+- Review 2 (Claude, whole): 2 nits (a stale test header comment and a
+  shortened TSDoc sentence), overruled under the standing rule that a
+  nit never earns a round, and fixed by the coordinator at landing.
+  Review 2 stood as the gate. Closed finished by the owner: 1 built-in
+  round, no grants.
+
+A coordinator error: the task-review revisions to this file were left
+uncommitted (a rename commit staged only the rename), so git held the
+pre-review text from `72e6070` until this record. The session's copy,
+the draw's task ID and the task rulings all used the revised text
+(SHA-256 `022e4947...`), which this commit records.
