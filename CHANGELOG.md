@@ -6,7 +6,7 @@ counts as a breaking change, are in
 Each entry lists changes to on-disk formats, the CLI, the configuration
 and behavior.
 
-## Unreleased
+## 0.3.13 (2026-12-19)
 
 Dogfood-42 adds Claude task reviews. Choose the client with
 `tl task review --client claude|codex` or `taskReview.client` in the
