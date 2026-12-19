@@ -98,6 +98,14 @@ Done (2026-12-19), from dogfood-42's live Claude task review
 `src/program/task-review.ts` now names `ClientUnpinned`, which
 `reviewerPin` raises for either client.
 
+Small, docs (Heald's coordinator, 2026-12-19): `docs/coordinating.md`
+says a flagless review runs what the schedule owes, but not that after a
+correction the owed review is since-last and the whole-tree gate is a
+further plain `tl review` (`tl next` shows "gate owed"), nor that a gate
+launched with `--client`, `--scope whole` and `--reason` restating a
+`--gate-reviewer` choice is refused `NoDeparture`. One or two sentences
+near lines 62-68; the prose loop applies.
+
 ## Progress
 
 ### Waxwing onboarding (2026-11-24)
