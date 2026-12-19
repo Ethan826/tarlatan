@@ -10,7 +10,7 @@
     "comments": "python3 tools/comments/lost_comments.py",
     "lint": "eslint . --max-warnings 0",
     "diagram": "bun -e 'import { renderOnion } from \"./docs/diagrams/onion.ts\"; await Bun.write(\"docs/diagrams/onion.svg\", renderOnion())'",
-    "test": "bun --bun vitest run",
+    "test": "BUN_JSC_useFTLJIT=false bun --bun vitest run",
     "docs": "typedoc && cp -R web/. site/",
     "verify": "bun run docs && bun run check && bun run test",
     "format": "prettier --write 'src/**/*.ts' 'test/**/*.ts' 'docs/**/*.ts' '*.js' 'lint-fixtures/**/eslint.config.js'",
