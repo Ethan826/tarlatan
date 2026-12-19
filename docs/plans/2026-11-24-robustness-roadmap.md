@@ -98,6 +98,18 @@ Done (2026-12-19), from dogfood-42's live Claude task review
 `src/program/task-review.ts` now names `ClientUnpinned`, which
 `reviewerPin` raises for either client.
 
+Small, task review (durable-effect's coordinator, 2026-12-19; de-21
+implement 1, op `mxuslvz8-qowrw8`, lost to it, as dogfood-16 lost one
+in 2026-12): a task that tells the implementer to read a path outside
+the worktree (de-21's task ruling 12 named
+`~/.claude/skills/effect-v4/SKILL.md`) fails at the first read, since
+the editing profile allows reads only inside the worktree ("Permission
+to use Read has been denied because Claude Code is running in don't
+ask mode"). `tl task review` could flag every absolute or `~` path the
+task cites outside the worktree, and point to a vendored copy inside
+it. A configuration key for extra read paths would widen the profile,
+which needs its own probe and the owner's ruling.
+
 Small, docs (Heald's coordinator, 2026-12-19): `docs/coordinating.md`
 says a flagless review runs what the schedule owes, but not that after a
 correction the owed review is since-last and the whole-tree gate is a
