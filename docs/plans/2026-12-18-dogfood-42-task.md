@@ -60,13 +60,14 @@ reviews already use for a Claude reviewer.
 1. (owner, 2026-12-18) Both a switch and a configuration default:
    `tl task review --client claude|codex <task file> ...` and
    `taskReview.client` in the configuration, with the precedence above.
-   Choosing a client that differs from the configured one needs no
+   A client that differs from the configured one is chosen without
    `--reason`; a task review has no role schedule to depart from.
 2. (coordinator) A Claude task review reuses the session review's
    Claude reviewer: `claudeReviewArgv`, the read-only review settings
    published by `publishClaudeReviewProfile`, the environment and pin
    check a Claude session review gets (the configured pin only,
-   `PinMismatch`; no verified-version refusal), the stream's last result
+   `PinMismatch`; no verified-version refusal; a chosen client with no
+   pin at all is ruling 10's), the stream's last result
    as the final message and handoff, published at the task review's
    existing `lastMessage` and handoff paths. Do not write a second Claude
    reviewer profile. Share code with `review-clients.ts` through a
@@ -79,32 +80,79 @@ reviews already use for a Claude reviewer.
 4. (coordinator) Rollout: a Claude task review records
    `RolloutMissing` with the exact reason
    `"Claude keeps no rollout"`. No new event tag and no new field, so
-   the log format stays 5 and `formatNeeded` does not change. A Codex
-   task review records its rollout as today.
-5. (coordinator) The brief: one task-review brief for both clients,
-   except the "If something is denied" section, which takes the chosen
-   client's reviewer denial rule (`reviewDenials(client)` or its
-   equivalent). The findings block the reviewer writes, its parser and
-   the outcome classification (`classifyAttempt(Roles.Reviewer, ...)`)
-   are the same for both clients.
+   `formatNeeded` does not change and a Claude task review raises the
+   log exactly as a Codex one does: a log already at format 5 stays 5,
+   and a fresh log reaches format 4 through `LauncherRecorded` and
+   `StepCostRecorded` (`src/domain/log-format.ts:41-49`). A Codex task
+   review records its rollout as today.
+5. (owner, 2026-12-18; it replaces the coordinator's first wording)
+   The brief: one task-review brief for both clients, with two
+   client-specific parts. (a) The Codex brief keeps its bytes exactly:
+   its "If something is denied" section stays `codexReviewerDenialRule`
+   (not `reviewDenials(Clients.Codex)`, which adds `codexReviewSandbox`),
+   and its read-scope paragraph keeps the `$TMPDIR` sentence
+   (`src/format/task-review-brief.ts:169-175`). (b) The Claude brief
+   states the read-only review profile Claude actually runs under: no
+   `$TMPDIR` sentence and no promise of any write, and its denial
+   section is `reviewerDenialRule`. Claude's review profile is not
+   widened. The findings block the reviewer writes, its parser and the
+   outcome classification (`classifyAttempt(Roles.Reviewer, ...)`) are
+   the same for both clients.
 6. (coordinator) `session open`'s check uses the latest usable task
    review at the task's digest whichever client ran it, and its stderr
    line names that review's client. `task status` shows each review's
-   client. `taskReview.required` is satisfied by either client.
+   client. `taskReview.required` is satisfied by either client. The
+   persisted `CheckedReview` (`src/domain/task-ruling-events.ts:45-49`)
+   gains no field: the renderer takes the client from the selected
+   review's `TaskReviewIntended`, so every recorded `TaskReviewChecked`
+   still decodes and the log format does not change.
 7. (coordinator) The Claude task reviewer uses the Claude model a
-   Claude session reviewer uses; this task adds no model setting.
-8. (coordinator) Admission is unchanged: whatever holds a task review
-   today applies, keyed to the chosen client's provider. This task adds
-   no new hold or waiver.
+   Claude session reviewer uses; this task leaves the model settings as
+   they are.
+8. (coordinator) Admission is unchanged for both clients: a task
+   review refuses each hold that is not a quota hold, whatever its
+   provider (`src/features/command-prerequisites.ts:21-26`), ignores
+   every quota hold, and never reads the shared ledger
+   (`src/program/task-review-checks.ts:28-36`). Nothing becomes keyed
+   to the chosen client's provider. Holds and waivers stay as they are.
 9. (coordinator) Documentation in the same change: README ("Running
    it", the `task review` usage line and paragraph, the `taskReview`
    key), `docs/coordinating.md` (task review section),
-   `src/domain/README.md` (the `task-rulings.ts` entry and the events
-   entry's rollout sentence), `src/program/README.md`, and a
+   `src/domain/README.md` (the `task-rulings.ts` entry, the
+   `client-pins.ts` entry and the events entry's rollout sentence),
+   `src/program/README.md`, `src/format/README.md` (`:152`, `:170`),
+   `src/features/README.md` (`:160`), `src/facade/README.md` (`:203`,
+   `:220`), the usage string at `src/facade/cli-arguments.ts:168`, and a
    `CHANGELOG.md` "Unreleased" entry. Remove every sentence that says
    the task reviewer is only Codex. Mark the roadmap line at
    `docs/plans/2026-11-24-robustness-roadmap.md:1440` as done by
    dogfood-42.
+10. (owner, 2026-12-18) Pins follow the chosen client. `clientsInUse`
+    (`src/domain/client-pins.ts:78-90`) lists the configured task
+    reviewer (`taskReview.client`, Codex when absent) instead of the
+    constant Codex, so the configuration check (`withPinsInUse`) and
+    `session open`'s `pinnedPolicy` require a pin for the client the
+    configuration actually uses for task review, and a configuration
+    using only Claude decodes without a Codex pin. A `--client` for a client
+    with no pin is refused `ClientUnpinned` with role
+    `"the task reviewer"` before any intent is appended or client
+    started; a pinned client whose binary differs stays `PinMismatch`.
+11. (coordinator) `tl next` agrees with the command it lists. It judges
+    `task review` for the configured default client (`taskReview.client`,
+    else Codex): `providerOf` (`src/program/next-checks.ts:185`) returns
+    that client, and `lineStepsFor`
+    (`src/program/next-line-steps.ts:52`) applies the Codex steps only
+    when that client is Codex.
+12. (coordinator) Cost: a task review's `StepCostRecorded` records the
+    client that ran it (`src/program/task-review-record.ts:109-118`); a
+    Claude review's cost is decoded from its published raw output with
+    the existing Claude cost reader (`src/program/step-cost.ts:62-73`),
+    and the event stays in the same atomic append right after
+    `TaskReviewRecorded`.
+13. (coordinator) Failure paths are shared: a Claude task review's
+    incomplete marker and usage-limit outcome go through the existing
+    classification and recovery (`src/program/review-incomplete-notice.ts`,
+    `src/domain/task-status.ts:102-119`), as a Codex one's do.
 
 ## Tests
 
@@ -113,25 +161,43 @@ without the fact.
 
 | # | Fact | Counterexample the test must reject |
 |---|---|---|
-| 1 | `task review --client claude` starts Claude with `claudeReviewArgv` and the review settings file, in the worktree | Codex started, or Claude started with the editing profile |
-| 2 | `taskReview.client: "claude"` and no flag starts Claude | the configuration read but the constant reviewer used |
+| 1 | `task review --client claude` starts Claude with exactly `claudeReviewArgv`'s arguments, the published review settings file (contents asserted), the worktree as working directory, and the Claude review environment | Codex started, or Claude started with the editing profile or another directory |
+| 2 | `taskReview.client: "claude"` and no flag starts Claude, with the configuration read through the production decoder | the configuration read but the constant reviewer used |
 | 3 | `--client codex` with `taskReview.client: "claude"` starts Codex, and `--client claude` with `"codex"` starts Claude | the flag ignored in either direction |
-| 4 | no flag and no `taskReview` starts Codex exactly as before | existing task review goldens changed |
-| 5 | the Claude review's `TaskReviewIntended` records `client: "claude"` | the client hard-coded in the event |
-| 6 | a Claude stream whose last result ends in a valid findings block records `TaskReviewRecorded` with those findings and `RolloutMissing("Claude keeps no rollout")` | findings read from an empty last-message file, or a rollout search run |
-| 7 | a Claude task review with no Codex home, no Codex login and no accepted pin entry launches | refused `CodexHomeRefused`, `CodexLoginMissing` or a pin refusal |
-| 8 | a Claude binary whose version is not the configured pin is refused `PinMismatch` before launch | the Claude pin unchecked |
-| 9 | the Claude brief's denial section is the Claude reviewer's rule and the Codex brief's is unchanged | one rule in both briefs |
-| 10 | `session open` with only a usable Claude task review at the digest finds it, satisfies `required: true`, and names `claude` on stderr | `TaskNotReviewed`, or the client omitted |
-| 11 | `task status` shows each review's client | the client absent from the report |
-| 12 | `--client gpt`, `--client` with no value, and `--client` twice exit 2; `taskReview.client: "gpt"` is `ConfigUndecodable` | a bad value read as the default |
-| 13 | a Claude task review leaves the log at format 5 | the format raised |
+| 4 | no flag and no `taskReview` starts Codex exactly as before: the Codex brief golden (`test/format/review-tmpdir-briefs.test.ts:217-227`) and launch goldens unchanged | existing task review goldens changed |
+| 5 | the Claude review's persisted `TaskReviewIntended` records `client: "claude"` | the client hard-coded in the event |
+| 6 | a Claude stream with two distinct result messages, the last ending in a valid findings block, records `TaskReviewRecorded` with the last one's findings, publishes both message files with their hashes, records `RolloutMissing("Claude keeps no rollout")`, and runs no rollout search | findings read from the first result or an empty file, or a rollout search run |
+| 7 | a Claude task review launches with no Codex home, no Codex login and an unverified Codex pin/model pair; Codex preparation and scratch-home creation never run | refused `CodexHomeRefused`, `CodexLoginMissing` or a pin refusal, or a Codex check run and passed |
+| 8 | a Claude binary whose version is not the configured pin is refused `PinMismatch` before launch, with no intent appended and nothing started | the Claude pin unchecked |
+| 9 | the complete Claude brief has no `$TMPDIR` sentence and `reviewerDenialRule` as its denial section; the complete Codex brief is byte-identical to today's | one brief for both, or the Codex brief gaining `codexReviewSandbox` |
+| 10 | `session open` picks the latest usable review across clients: a usable Claude review after a Codex one, and a usable Codex review after a Claude one, each found and named on stderr; a later unusable review does not displace an earlier usable one; a lone usable Claude review satisfies `required: true` | `TaskNotReviewed`, the client omitted, or selection that works only for one-client histories |
+| 11 | `task status`, structured and rendered, shows the client of completed and incomplete reviews of both clients | the client absent from the report |
+| 12 | `--client gpt`, `--client` with no value or `--client` twice exits 2; `--client` is accepted in any position among the `--include`s and with `--follow`; `--include --client` keeps `--client` as an include filename; `taskReview.client: "gpt"` is `ConfigUndecodable` | a bad value read as the default, or a literal filename eaten as a flag |
+| 13 | a Claude task review on a log at format 5 leaves it at 5, and on a fresh log raises it to 4, as a Codex review does | the format raised or a new requirement added |
+| 14 | a configuration with `taskReview.client: "claude"` and every role on Claude decodes and opens a session with no Codex pin; `taskReview.client: "codex"` with no Codex pin is refused at decode; `--client codex` with no Codex pin is refused `ClientUnpinned` for the task reviewer, with no intent appended | the Codex pin still required, or the unpinned override reaching `PinMismatch` |
+| 15 | with `taskReview.client: "claude"`, `tl next` reports `task review` allowed where the command launches, and with Codex it still applies the Codex steps; both directions checked against the command | `next` refusing a command that launches, or the reverse |
+| 16 | a Claude task review's `StepCostRecorded` names Claude and the cost decoded from its raw output, in the same append as `TaskReviewRecorded` | the cost attributed to Codex |
+| 17 | for a Claude task review: a quota hold for either provider and an unreadable ledger do not refuse it; a non-quota hold refuses it | admission changed to key on Claude's provider |
+| 18 | a Claude task review that ends with the incomplete marker, and one lost to a usage limit, are classified and offered recovery as a Codex one is | Claude failures recorded as a plain success or crash |
 
 ## Rules
 
 - Do not loosen, delete or skip an existing test. Tests that assert
   "Codex only" for the task reviewer change; name each in the handoff
-  with why.
+  with why. Expected to change, and why each is touched:
+  `test/format/tarlatan-config-task-review.test.ts:64` (refuses Claude;
+  becomes acceptance, unknown clients still refused);
+  `test/format/codex-editing-config-roles.test.ts:47-70` (extend for the
+  task reviewer's pin); `test/facade/cli-task.test.ts:28,45,99` and
+  `test/facade/cli-follow.test.ts:104,126,137,208` (command shape and
+  usage text); `test/format/task-review-check.test.ts:53,62` and
+  `test/program/production-open-check-output.test.ts:47,67,81` (stderr
+  names the client); `test/program/task-status-reviews.test.ts:75-78,101-104`
+  (client in status). Keep unchanged in behavior:
+  `test/format/review-tmpdir-briefs.test.ts:217-227` (Codex brief),
+  `test/program/step-cost-recorded.test.ts:70-75` (Codex cost and atomic
+  append), `test/fixtures/events/encoded-events.json:429` (still
+  decodes), `test/domain/store-version-format.test.ts:98-111`.
 - House style (AGENTS.md): readable-functional-code and effect-v4,
   module and declaration limits, 80 columns, TSDoc on exports, no
   lint-disable comments, no ternaries or ifs that build an Option,
@@ -150,3 +216,23 @@ without the fact.
 - After the session: the owner's check, then a live Claude task review
   of this task file run by the coordinator, outside the loop, with the
   owner's OK.
+
+## Task review
+
+Codex task review `mxts0llt-7nue0e` (2026-12-18, at 472501c) requested
+changes with nine findings; each was checked against the code.
+
+- F1 (pins hard-code Codex as task reviewer): ruling 10 (owner chose
+  `ClientUnpinned` for an unpinned `--client`); row 14.
+- F2 (`next` judges Codex): ruling 11; row 15.
+- F3 (`CheckedReview` has no client): ruling 6, client from the intent,
+  no schema change.
+- F4 (`$TMPDIR` promise; `reviewDenials(Codex)` adds the sandbox text):
+  ruling 5 (owner chose the read-only Claude brief); row 9.
+- F5 (cost hard-codes Codex): ruling 12; row 16.
+- F6 (fresh log reaches format 4, not 5): ruling 4; row 13.
+- F7 (admission semantics): ruling 8 reworded; row 17.
+- F8 (mixed histories, Claude failures): ruling 13; rows 10, 11, 18.
+- F9 (documentation inventory): ruling 9 extended.
+
+Rows 1, 6, 7, 8 and 12 strengthened as the review's table asked.
