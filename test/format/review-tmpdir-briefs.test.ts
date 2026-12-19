@@ -216,6 +216,7 @@ describe("the Codex session review brief (ruling 5)", () => {
 
 describe("the task review brief (ruling 5)", () => {
   const brief = taskReviewBrief({
+    client: Clients.Codex,
     task: "Add a greeting.",
     includeCopies: [],
     headRevision: tree,

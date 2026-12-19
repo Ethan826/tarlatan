@@ -78,7 +78,8 @@ export class BackUp extends Schema.TaggedClass<BackUp>()("BackUp", {
 }) {}
 
 /**
- * `task review <task file> [--include <file>]...`: Codex reviews a task
+ * `task review <task file> [--include <file>]...`: the chosen client reviews
+ * a task
  * file before a session opens, with or without a session open (dogfood-17;
  * design "The commands"). The rules read no argument of it, so the files
  * are not part of the command.

@@ -34,10 +34,14 @@ and never your checkout, so a stale worktree gets a stale review.
 Then run the task review and record the owner's answers:
 
 ```sh
-tl task review <task file> [--include <design file>]... > task-review.out 2>&1
+tl task review [--client claude|codex] <task file> [--include <design file>]... > task-review.out 2>&1
 tl task ruling add --task <task file> --text <answer> --settles <opId>:<findingId>...
 tl task status <task file>
 ```
+
+Choose the reviewer with `--client`, or set `taskReview.client` in the
+configuration. The default is Codex. The chosen client needs a version pin.
+Claude uses its read-only session review profile and needs no Codex login.
 
 The findings are in `<stateDir>/task-review.<opId>.last-message.txt`,
 with a JSON block at the end. When you revise the task to answer them,

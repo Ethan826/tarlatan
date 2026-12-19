@@ -1,8 +1,8 @@
 // The events of a task review (`tl task review`, dogfood-17; design
-// "The log", "The launch protocol"): Codex reviews a task file before a
-// session opens, outside any session. `TaskReviewIntended` records the
+// "The log", "The launch protocol"): the chosen client reviews a task file
+// before a session opens, outside any session. `TaskReviewIntended` records the
 // published copies of the task and its includes with their digests, the
-// worktree's HEAD and the brief; `TaskReviewLaunched` the Codex process
+// worktree's HEAD and the brief; `TaskReviewLaunched` the reviewer's process
 // group; `TaskReviewRecorded` the outcome, the findings when usable, the
 // rollout and the review's files. All three need log format 3, so v0.2.x
 // refuses a log that holds one as newer rather than dropping it.
@@ -84,9 +84,9 @@ export type TaskReviewRollout = typeof TaskReviewRollout.Type
 
 /**
  * A task review's files, each published before its record (owner ruling
- * on review I8): the raw output, the handoff (the final message, empty
- * when Codex wrote none), the final message's own file as Codex wrote
- * it, always present and empty when Codex wrote none (correction 3,
+ * on review I8): the raw output, the handoff and the final message's own
+ * file, both holding Codex's staged message or Claude's last result,
+ * always present and empty when there was no message (correction 3,
  * finding F5), and the findings draft, present
  * exactly when the record carries findings (correction 2, finding F5), so
  * `task status` judges the draft's integrity as it judges every other
@@ -114,7 +114,7 @@ const worktreeUncommittedClass = Schema.TaggedClass<WorktreeUncommitted>()
  * the net diff omits (a staged change edited back to HEAD), entries git
  * does not list, the kind and contents of special entries (each recorded
  * as `other`) and files written while they are read are not covered. The
- * reviewer reads the live worktree, which Codex reads after the
+ * reviewer reads the live worktree, which the reviewer reads after the
  * observation, under the project lock.
  */
 export class WorktreeUncommitted extends worktreeUncommittedClass(
@@ -148,8 +148,8 @@ const taskReviewIntendedClass = Schema.TaggedClass<TaskReviewIntended>()
  * the worktree check returned, which the observation's tracked diff names
  * and which was still HEAD when it read HEAD again after its last read
  * (dogfood-18a rulings 3 and 6; the owner's ruling R4 on review
- * mx8e5h5t-2yddoz, F3). It is not a record of the HEAD Codex reads:
- * Codex launches afterwards on the live worktree, and HEAD may move
+ * mx8e5h5t-2yddoz, F3). It is not a record of the HEAD the reviewer
+ * reads: the reviewer launches afterwards, and HEAD may move
  * between the final check and the launch.
  */
 export class TaskReviewIntended extends taskReviewIntendedClass(

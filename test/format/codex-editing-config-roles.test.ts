@@ -68,6 +68,24 @@ describe("the pins a configuration must name", () => {
     expect(reasonOf(file({ clients: claudeOnly, pins: claudePin }))).toBe(
       "pins: no pin for codex, which the task reviewer uses",
     )
+    expect(
+      reasonOf(
+        file({
+          clients: claudeOnly,
+          pins: claudePin,
+          taskReview: { client: Clients.Claude, required: true },
+        }),
+      ),
+    ).toBe("decoded")
+    expect(
+      reasonOf(
+        file({
+          clients: claudeOnly,
+          pins: claudePin,
+          taskReview: { client: Clients.Codex, required: false },
+        }),
+      ),
+    ).toBe("pins: no pin for codex, which the task reviewer uses")
   })
 
   it("keeps both pins as before when every client is in use", () => {

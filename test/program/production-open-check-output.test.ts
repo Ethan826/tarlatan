@@ -44,7 +44,8 @@ const headsDifferWithUnsettled = () =>
       const headNow = yield* headOf(layout)
       const { run } = yield* openedWith(layout)
       expect(run.err).toEqual([
-        `task review: ${review.opId} ChangesRequested at HEAD ${reviewedHead}`,
+        `task review: ${review.opId} codex ChangesRequested ` +
+          `at HEAD ${reviewedHead}`,
         `HEAD now: ${headNow}`,
         `unsettled: ${review.opId}:F2`,
       ])
@@ -64,7 +65,7 @@ const bothUnsettled = () =>
       const head = yield* headOf(layout)
       const { run } = yield* openedWith(layout)
       expect(run.err).toEqual([
-        `task review: ${review.opId} ChangesRequested at HEAD ${head}`,
+        `task review: ${review.opId} codex ChangesRequested at HEAD ${head}`,
         `unsettled: ${review.opId}:F1`,
         `unsettled: ${review.opId}:F2`,
       ])
@@ -78,7 +79,8 @@ const headsAgree = () =>
       const review = yield* reviewed(layout)
       const { run } = yield* openedWith(layout)
       expect(run.err).toEqual([
-        `task review: ${review.opId} Success at HEAD ${yield* headOf(layout)}`,
+        `task review: ${review.opId} codex Success ` +
+          `at HEAD ${yield* headOf(layout)}`,
       ])
     }),
   )

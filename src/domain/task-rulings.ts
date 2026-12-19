@@ -5,7 +5,7 @@
 // is required and missing, and the configuration's `taskReview`. Features
 // decides each refusal; Program and the facade raise and print them.
 import { Option, Schema, String } from "effect"
-import { Clients } from "./clients.ts"
+import { Client, Clients } from "./clients.ts"
 import { findingReference } from "./findings.ts"
 import { OpId, TaskRulingId } from "./ids.ts"
 import { Sha256 } from "./session.ts"
@@ -14,12 +14,12 @@ const nonEmpty = Schema.String.check(Schema.isNonEmpty())
 
 /**
  * The task-review setting of the configuration (dogfood-18 owner ruling
- * 5; design ruling 1): the task reviewer's `client`, only Codex in
- * v0.3.0, and whether `session open` requires a usable review at the
+ * 5; design ruling 1): the task reviewer's client, and whether
+ * `session open` requires a usable review at the
  * task's digest. Not bound in the target binding (design ruling 2).
  */
 export const TaskReviewSetting = Schema.Struct({
-  client: Schema.Literal(Clients.Codex),
+  client: Client,
   required: Schema.Boolean,
 })
 /** The task-review setting; see {@link TaskReviewSetting}. */
@@ -122,6 +122,13 @@ export const defaultTaskReviewSetting: TaskReviewSetting = {
   client: Clients.Codex,
   required: false,
 }
+
+/** Chooses the explicit task reviewer, else the configured default. */
+export const taskReviewerOf = (
+  setting: TaskReviewSetting,
+  client?: Client,
+): Client =>
+  Option.getOrElse(Option.fromNullishOr(client), () => setting.client)
 
 /**
  * Reads `word` as a `--settles` reference (dogfood-18 owner ruling 1):

@@ -4,6 +4,7 @@
 // findings block format `review` ends with, which the review brief keeps
 // byte for byte (brief.test.ts).
 import { describe, expect, it } from "@effect/vitest"
+import { Clients } from "../../src/domain/clients.ts"
 import { WorktreeClean, WorktreeUncommitted } from "../../src/domain/events.ts"
 import { Revision } from "../../src/domain/ids.ts"
 import { Sha256 } from "../../src/domain/session.ts"
@@ -13,6 +14,7 @@ import { taskReviewBrief } from "../../src/format/task-review-brief.ts"
 const head = Revision.make("a".repeat(40))
 
 const brief = taskReviewBrief({
+  client: Clients.Codex,
   task: "# Task\n\nAdd a greeting.\n\n",
   includeCopies: [
     "/state/task-review.op-1.include-1",
@@ -147,6 +149,7 @@ describe("taskReviewBrief", () => {
       "ruling R4, F3)",
     () => {
       const dirty = taskReviewBrief({
+        client: Clients.Codex,
         task: "Add a greeting.\n",
         includeCopies: [],
         headRevision: head,
@@ -192,6 +195,7 @@ describe("taskReviewBrief", () => {
 
   it("says None. with no include, and (empty) for an empty task", () => {
     const bare = taskReviewBrief({
+      client: Clients.Codex,
       task: "",
       includeCopies: [],
       headRevision: head,

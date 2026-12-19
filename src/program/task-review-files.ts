@@ -18,7 +18,7 @@ interface TaskReviewInputFiles {
    * from 0 and named from 1.
    */
   readonly include: (index: number) => string
-  /** The exact brief Codex receives. */
+  /** The exact brief the reviewer receives. */
   readonly brief: string
 }
 
@@ -29,17 +29,17 @@ interface TaskReviewInputFiles {
 export interface TaskReviewFiles extends TaskReviewInputFiles {
   /** The published raw output. */
   readonly raw: string
-  /** Where the raw output streams while Codex runs. */
+  /** Where the raw output streams while the reviewer runs. */
   readonly streaming: string
-  /** The published handoff: the final message, empty when Codex wrote none. */
+  /** The published handoff: the final message, empty when there is none. */
   readonly handoff: string
   /**
-   * The published final message: what Codex wrote to its staging file, empty
-   * when it wrote nothing (correction 3, finding F5).
+   * The published final message from Codex's staging file or Claude's
+   * last result, empty when there is no message (correction 3, finding F5).
    */
   readonly lastMessage: string
   /**
-   * Where Codex writes its final message, before it is published at
+   * For Codex, where it writes its final message before publication at
    * `lastMessage` (correction 1, finding F9).
    */
   readonly lastMessageStaging: string

@@ -1,5 +1,5 @@
 // The configuration's `taskReview` (dogfood-18 owner ruling 5): optional,
-// with `client` only Codex and `required` a boolean, both keys required
+// with either `client` and `required` a boolean, both keys required
 // when it is there; absent, Codex and not required. The strict decoder
 // refuses `{}`, each missing key, `null`, another client, a non-boolean
 // and an extra key at either level.
@@ -48,6 +48,11 @@ describe("the configuration's taskReview", () => {
           file({ taskReview: { client: Clients.Codex, required: false } }),
         ),
       ).toEqual(Result.succeed({ client: Clients.Codex, required: false }))
+      expect(
+        taskReviewOf(
+          file({ taskReview: { client: Clients.Claude, required: true } }),
+        ),
+      ).toEqual(Result.succeed({ client: Clients.Claude, required: true }))
       expect(taskReviewOf(file())).toEqual(
         Result.succeed({ client: Clients.Codex, required: false }),
       )
@@ -61,7 +66,7 @@ describe("the configuration's taskReview", () => {
       expect(refused({ client: Clients.Codex })).toBe(true)
       expect(refused({ required: true })).toBe(true)
       expect(refused(null)).toBe(true)
-      expect(refused({ client: Clients.Claude, required: true })).toBe(true)
+      expect(refused({ client: "gpt", required: true })).toBe(true)
       expect(refused({ client: Clients.Codex, required: "true" })).toBe(true)
       expect(refused({ client: Clients.Codex, required: 1 })).toBe(true)
     },

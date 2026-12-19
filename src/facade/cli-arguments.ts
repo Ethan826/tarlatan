@@ -27,7 +27,8 @@
 //   rounds grant <n> --note <reason>
 //   retry --note <reason> --attest
 //   back-up open|<opId> [--keep-count] --note <reason> --attest
-//   task review <task file> [--include <file>]... [--follow]
+//   task review [--client claude|codex] <task file>
+//     [--include <file>]... [--follow]
 //   task status <task file> [--json]
 //   task ruling add --task <task file> --text <text> [--supersedes <id>]
 //     [--settles <opId>:<findingId>]...
@@ -165,7 +166,8 @@ export const usage =
   "[--supersedes <rulingId>] | overrule [<reviewOpId>:]<findingId> --note " +
   "<reason> | rounds grant <n> --note <reason> | retry --note <reason> " +
   "--attest | back-up open|<opId> [--keep-count] --note <reason> --attest | " +
-  "task review <task file> [--include <file>]... [--follow] | task status " +
+  "task review [--client claude|codex] <task file> " +
+  "[--include <file>]... [--follow] | task status " +
   "<task file> [--json] | task ruling add --task <task file> --text <text> " +
   "[--supersedes <rulingId>] [--settles <opId>:<findingId>]... | await " +
   "[<opId>] [--timeout <seconds>] | change --by owner|coordinator --note " +

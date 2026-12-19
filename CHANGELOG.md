@@ -8,6 +8,13 @@ and behavior.
 
 ## Unreleased
 
+Dogfood-42 adds Claude task reviews. Choose the client with
+`tl task review --client claude|codex` or `taskReview.client` in the
+configuration. Claude uses its read-only session review profile, and both
+clients satisfy the task-review requirement. Status and session-open
+output name the reviewer. The persisted event schemas and log format
+requirements are unchanged.
+
 Issue 9: the running release, read-only (owner, 2026-12-14). A
 patch: the project log, the ledger, the target binding, the
 configuration and the state files are unchanged; it adds one CLI flag

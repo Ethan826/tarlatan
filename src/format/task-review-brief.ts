@@ -1,40 +1,29 @@
 // The brief of a task review (dogfood-17 owner ruling 4; design "The
-// task-review brief"): its own lead sentence, where the reviewer may read
-// (only the working directory, the live supervisor worktree, and the
-// include copies) and what tarlatan observed of that worktree when the
-// review began, its HEAD and whether it was clean, named as an
-// observation the worktree may no longer match (the owner's ruling R6 on
-// review mx8eleha-9lq3ss, F2), the task's text from the copy tarlatan
-// published, exactly as decoded (dogfood-18a ruling 4), the include copies'
-// paths, labeled as the drafter's material, the task path's rulings in
-// force (dogfood-18 owner ruling 3), the reviewer's denial rule (a denied
-// read is routing, a denied effect a stop, and a stopped review writes the
-// `Review incomplete:` marker; dogfood-26 ruling 11), the design's five
-// questions, and the findings block format the review brief ends with. The
-// denial rule is the Codex review brief's, `codexReviewerDenialRule` from
-// denials.ts: temporary files and caches go under `$TMPDIR`, the one path
-// the reviewer may write, and a write refused anywhere is a denial
-// (dogfood-33 ruling 5).
+// task-review brief"). See taskReviewBrief for its sections and read scope.
+// A denied read is routing, a denied effect a stop, and a stopped review
+// writes the `Review incomplete:` marker (dogfood-26 ruling 11).
 // It does no I/O and writes nothing that was not passed in, apart from its
 // own fixed wording.
 import { Array, Formatter, Match, String } from "effect"
+import { type Client, Clients } from "../domain/clients.ts"
 import type { Revision } from "../domain/ids.ts"
 import type { ReviewedWorktree } from "../domain/task-review-events.ts"
 import type { TaskRulingAdded } from "../domain/task-ruling-events.ts"
-import { findingsBlockFormat } from "./brief-instructions.ts"
+import { findingsBlockFormat, rgRule } from "./brief-instructions.ts"
 import { freshSession } from "./brief.ts"
-import { codexReviewerDenialRule } from "./denials.ts"
+import { codexReviewerDenialRule, reviewerDenialRule } from "./denials.ts"
 
 /** What a task review's brief is built from; see {@link taskReviewBrief}. */
 export interface TaskReviewBriefInput {
+  readonly client: Client
   /** The task's text, decoded from the published copy's bytes. */
   readonly task: string
   /** The include copies' paths, in the owner's order. */
   readonly includeCopies: ReadonlyArray<string>
   /**
    * The supervisor worktree's HEAD as the task review's observation
-   * checked it; Codex reads the live worktree afterwards (dogfood-18a, the
-   * owner's ruling R4, F3).
+   * checked it; the reviewer reads the live worktree afterwards (dogfood-18a,
+   * the owner's ruling R4, F3).
    */
   readonly headRevision: Revision
   /**
@@ -124,9 +113,9 @@ const rulingsIntroduction =
  * The task-review brief (dogfood-17 owner ruling 4): the lead sentence and
  * the fresh-session statement; where the reviewer may read, which is the
  * working directory, the live supervisor worktree, and the include
- * copies, and nothing else, with `$TMPDIR` the one exception, where it
- * may create, write and read temporary files, writing nowhere else
- * (dogfood-33 ruling 5; review F6), followed by what tarlatan observed
+ * copies, and nothing else. Codex may also create, write and read temporary
+ * files under `$TMPDIR` (dogfood-33 ruling 5; review F6). Claude's scope is
+ * read-only (dogfood-42 ruling 5). Next comes what tarlatan observed
  * when the review began: `headRevision`, clean or HEAD plus uncommitted
  * changes as `worktree` says, which the worktree may no longer match; the
  * task's text exactly as decoded, trailing whitespace included, or
@@ -136,7 +125,8 @@ const rulingsIntroduction =
  * rather than trust, or `None.`; the task path's rulings in force, each
  * with its id, digest, settled ids and text, under a heading saying they
  * are the owner's and not to be reopened, or `None.` (dogfood-18 owner
- * ruling 3); the stop rule; the five questions; and the reply, which ends
+ * ruling 3); Claude's search rule (dogfood-42 R12); the stop rule; the five
+ * questions; and the reply, which ends
  * with the {@link findingsBlockFormat}. Paragraphs are joined by blank
  * lines and the brief ends in one newline.
  */
@@ -144,11 +134,14 @@ export const taskReviewBrief = (input: TaskReviewBriefInput): string =>
   `${Array.join(
     [
       `${lead}\n${freshSession}`,
-      section("Where you read", readScope(input.headRevision, input.worktree)),
+      section("Where you read", readScope(input)),
       section("Task", taskText(input.task)),
       section("Include files", includesText(input.includeCopies)),
       section(rulingsHeading, rulingsText(input.rulings)),
-      section("If something is denied", codexReviewerDenialRule),
+      ...(input.client === Clients.Claude
+        ? [section("Searching", rgRule)]
+        : []),
+      section("If something is denied", denialRule(input.client)),
       section("Questions", questions),
       section("Your reply", `${replyLead} ${findingsBlockFormat}`),
     ],
@@ -166,15 +159,28 @@ const section = (heading: string, body: string) =>
  * F3), which the worktree may no longer match (the owner's ruling R6 on
  * review mx8eleha-9lq3ss, F2).
  */
-const readScope = (head: Revision, worktree: ReviewedWorktree) =>
+const readScope = (input: TaskReviewBriefInput) =>
   "The working directory is the repository's supervisor worktree, which you\n" +
   "read live, as it is now. Read only inside it and the include files " +
   "listed\n" +
-  "below, and nothing else. The one exception is `$TMPDIR`: you may\n" +
-  "create, write and read temporary files there, and write nowhere else.\n" +
-  "Change nothing else.\n" +
+  "below, and nothing else." +
+  readPermission(input.client) +
   "When this review began, tarlatan observed the worktree at\n" +
-  `${observedText(head, worktree)}. It may have changed since.`
+  `${observedText(input.headRevision, input.worktree)}. ` +
+  "It may have changed since."
+
+/** The writable exception belongs only to the Codex review profile. */
+const readPermission = (client: Client) =>
+  client === Clients.Claude
+    ? "\nChange nothing.\n"
+    : " The one exception is `$TMPDIR`: you may\n" +
+      "create, write and read temporary files there, " +
+      "and write nowhere else.\n" +
+      "Change nothing else.\n"
+
+/** The denial rule of the profile the review will run under. */
+const denialRule = (client: Client) =>
+  client === Clients.Claude ? reviewerDenialRule : codexReviewerDenialRule
 
 /**
  * The observed revision, with the worktree's state then: clean, or HEAD plus

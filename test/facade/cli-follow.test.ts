@@ -205,7 +205,8 @@ describe("usage", () => {
         "[--gate-reviewer claude|codex] [--between-scope whole|since-last]",
     )
     expect(usage).toContain(
-      "task review <task file> [--include <file>]... [--follow]",
+      "task review [--client claude|codex] <task file> " +
+        "[--include <file>]... [--follow]",
     )
   })
 })

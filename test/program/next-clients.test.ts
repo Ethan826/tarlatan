@@ -57,7 +57,12 @@ const verdictWith = (
       ...observed,
       report: { ...observed.report, pinsMatch, holds },
     }
-    const checks = checksFor(command, { status, state, reportsIntact: true })
+    const checks = checksFor(command, {
+      status,
+      state,
+      reportsIntact: true,
+      taskReviewer: Clients.Codex,
+    })
     return nextVerdict(command, state, checks)
   })
 

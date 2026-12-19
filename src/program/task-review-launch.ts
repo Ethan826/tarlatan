@@ -1,8 +1,8 @@
 // Steps 5 and 6 of a task review: the temporary directory, the intent and
-// the launcher record, then Codex started on the brief with its start
+// the launcher record, then the reviewer started on the brief with its start
 // failure redacted, and the launch recorded before the run is followed to
 // its end.
-import { Array as Arr, Effect } from "effect"
+import { Array as Arr, Effect, Match } from "effect"
 import { Clients } from "../domain/clients.ts"
 import {
   TaskReviewIntended,
@@ -17,10 +17,8 @@ import { type ClientWatch, clientWatch } from "./client-watch.ts"
 import { codexHomePaths } from "./codex-home.ts"
 import type { AdmittedLaunch } from "./launch-prepared.ts"
 import { launcherRecord } from "./launcher-record.ts"
-import {
-  admittedReviewScratch,
-  type PreparedReviewScratch,
-} from "./review-scratch.ts"
+import { claudeReviewPieces } from "./claude-reviewer.ts"
+import type { ReviewerAdmitted } from "./review-clients.ts"
 import type { TaskReviewFiles } from "./task-review-files.ts"
 import { recordedTaskReview } from "./task-review-record.ts"
 import type { TaskReviewContext } from "./task-review-context.ts"
@@ -40,7 +38,7 @@ export interface LaunchInput {
 /** What step 5 runs with: the published review and its scratch. */
 export interface IntentInput {
   readonly ready: Effect.Success<ReturnType<typeof publishedReview>>
-  readonly scratch: PreparedReviewScratch
+  readonly admitted: ReviewerAdmitted
   /** The log position the review read. */
   readonly position: LogPosition
   readonly worktree: string
@@ -68,12 +66,7 @@ export const intendedAndLaunched = (
     const { capabilities } = context
     const { intended } = input.ready
     const watch = yield* clientWatch
-    const admitted = yield* admittedReviewScratch(
-      context,
-      input.scratch,
-      watch,
-      `${taskReviewScratchPrefix}${intended.opId}.`,
-    )
+    const admitted = yield* input.admitted(intended.opId, watch)
     const launcher = yield* launcherRecord(capabilities, intended.opId)
     const position = yield* capabilities.log.append(input.position, [
       intended,
@@ -92,7 +85,7 @@ export const intendedAndLaunched = (
 
 /**
  * Step 6's launch: the two staging files made empty at mode 0600 first,
- * then Codex in the worktree with the review profile and the reviewer's
+ * then the client in the worktree with its review profile and the reviewer's
  * environment, then `TaskReviewLaunched`, then the run to its end and
  * steps 6 to 8 after it (task-review-record.ts). The raw output streams
  * into its staging file by appending, and Codex writes its final message
@@ -117,6 +110,7 @@ export const launched = (context: TaskReviewContext, input: LaunchInput) =>
     const position = yield* capabilities.log.append(input.position, [launch])
     return yield* recordedTaskReview(context, {
       running,
+      client: input.intended.client,
       files: input.files,
       position,
       taskPath: input.intended.taskPath,
@@ -136,22 +130,47 @@ const watchedContext = (
 })
 
 /**
- * Codex started in the worktree with the review profile, running the
- * configured model (dogfood-31 ruling 4), and the reviewer's environment
- * with the temporary directory's variables over it (dogfood-33 ruling 3),
+ * Starts the chosen reviewer in the worktree with its profile and
+ * environment. Codex receives the configured model and scratch variables,
  * its raw output streaming into the staging file; a start failure has the
  * brief redacted ({@link briefRedacted}).
  */
 const clientStarted = (context: TaskReviewContext, input: LaunchInput) => {
-  const { capabilities, settings } = context
+  const { capabilities } = context
+  const pieces = launchPieces(context, input)
   const started = capabilities.startClient({
+    ...pieces,
+    cwd: input.worktree,
+    rawPath: input.files.streaming,
+  })
+  return Effect.mapError(started, (failed) => briefRedacted(failed, input))
+}
+
+/** Arguments and environment from the selected review profile. */
+const launchPieces = (context: TaskReviewContext, input: LaunchInput) =>
+  Match.value(input.intended.client).pipe(
+    Match.when(Clients.Claude, () => claudeLaunch(context, input)),
+    Match.when(Clients.Codex, () => codexLaunch(context, input)),
+    Match.exhaustive,
+  )
+
+const claudeLaunch = (context: TaskReviewContext, input: LaunchInput) => {
+  const pieces = claudeReviewPieces(context)
+  return {
+    argv: pieces.argv(input.brief),
+    env: pieces.environment(context.capabilities.parentEnvironment),
+  }
+}
+
+const codexLaunch = (context: TaskReviewContext, input: LaunchInput) => {
+  const { capabilities, settings } = context
+  return {
     argv: codexReviewArgv({
       brief: input.brief,
       lastMessageFile: input.files.lastMessageStaging,
       model: settings.models[Clients.Codex],
       permissions: input.admitted.permissions,
     }),
-    cwd: input.worktree,
     env: {
       ...reviewerEnvironment(
         capabilities.parentEnvironment,
@@ -159,9 +178,7 @@ const clientStarted = (context: TaskReviewContext, input: LaunchInput) => {
       ),
       ...input.admitted.environment,
     },
-    rawPath: input.files.streaming,
-  })
-  return Effect.mapError(started, (failed) => briefRedacted(failed, input))
+  }
 }
 
 /**

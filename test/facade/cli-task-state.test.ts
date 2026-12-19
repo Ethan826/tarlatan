@@ -172,8 +172,9 @@ const historyDespiteLedger = (dir: string) =>
     const result = yield* run(config, ["task", "status", taskPath])
     expect([result.status, result.err]).toEqual([0, ""])
     expect(result.text).toContain(`task: ${taskPath}`)
-    expect(result.text).toContain(
-      `review ${plantedOpId} incomplete launch not recorded`,
+    expect(result.text.split("\n")).toContain(
+      `  review ${plantedOpId} codex incomplete launch not recorded ` +
+        `head ${"b".repeat(40)}`,
     )
   })
 

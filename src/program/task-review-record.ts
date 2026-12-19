@@ -1,23 +1,12 @@
-// A task review's files and the steps after its reviewer started
-// (dogfood-17 owner ruling 3, steps 6 to 8): the output shown and kept,
-// the raw output, the final message Codex wrote to its staging path
-// (correction 1, F9), empty when it wrote none (correction 3, F5), and the
-// handoff, each published at mode 0600 through the atomic, flushed
-// private state-file writer once the leader exited (correction 3, F4), the
-// outcome classified as a reviewer's, the findings draft published when
-// the record carries findings, the rollout found as `review` finds it,
-// and `TaskReviewRecorded` with the review's `StepCostRecorded` after it in
-// the same append (dogfood-20). Every file is flat in the state directory,
-// named `task-review.<opId>.<kind>` (design review M1).
-import { Array as Arr, Effect, Option, Result, Stream } from "effect"
+// A task review's output files, outcome and atomic record and cost append
+// (dogfood-17 owner ruling 3, steps 6 to 8).
+import { Array as Arr, Effect, Match, Option, Stream } from "effect"
 import {
   type LogPosition,
   type RecordedFile,
-  RolloutMissing,
-  RolloutRecorded,
   TaskReviewRecorded,
 } from "../domain/events.ts"
-import { Clients } from "../domain/clients.ts"
+import { type Client, Clients } from "../domain/clients.ts"
 import type { Findings } from "../domain/findings.ts"
 import { Roles } from "../domain/roles.ts"
 import { classifyAttempt } from "../features/step-outcome.ts"
@@ -26,10 +15,16 @@ import { renderFindingsDraft } from "../format/findings.ts"
 import type { RunningClient } from "../runtime/client-launch.ts"
 import { strictUtf8 } from "../runtime/strict-utf8.ts"
 import { modelRefusedNotice } from "./after-result.ts"
-import { codexDecoded, shown, utf8Bytes } from "./client-output.ts"
+import {
+  claudeDecoded,
+  claudeHandoff,
+  codexDecoded,
+  shown,
+  utf8Bytes,
+} from "./client-output.ts"
 import { findingsOfMessage } from "./review-findings.ts"
 import { taskReviewNotice } from "./review-incomplete-notice.ts"
-import { type FoundRollout, foundRollout } from "./review-rollout.ts"
+import { rolloutRecord } from "./task-review-rollout.ts"
 import type { SessionCapabilities, SessionSettings } from "./session-context.ts"
 import { recordedCost } from "./step-cost.ts"
 import type { TaskReviewFiles } from "./task-review-files.ts"
@@ -52,6 +47,7 @@ export interface TaskReviewRecordContext {
  * stopped review's notice names (dogfood-32 ruling 4).
  */
 export interface RecordInput {
+  readonly client: Client
   readonly running: RunningClient
   readonly files: TaskReviewFiles
   readonly position: LogPosition
@@ -59,29 +55,51 @@ export interface RecordInput {
 }
 
 /**
- * Steps 6 to 8 once the reviewer started and its launch was appended:
- * shows each output line, waits for the leader's exit, publishes the raw
- * output, the final message and the handoff, each at mode 0600 (the final
- * message and the handoff empty when Codex wrote none, or removed its
- * staging file, so the record always names and hashes all three;
- * correction 3, findings F4 and F5), classifies the outcome as a
- * reviewer's, publishes the draft when the record carries findings, finds
- * the rollout, reads the review's cost back from the published raw file,
- * and appends `TaskReviewRecorded` with its `StepCostRecorded` right after
- * it, then returns `TaskReviewRecorded`, which is printed unchanged.
+ * Steps 6 to 8: shows each line, waits for the leader's exit, publishes
+ * output, classifies the review, publishes any recorded findings' draft,
+ * records the rollout and reads cost from the published raw file. Appends
+ * `TaskReviewRecorded` then `StepCostRecorded` atomically (dogfood-20),
+ * reports recovery notices and returns the record to be printed unchanged.
  */
 export const recordedTaskReview = (
   context: TaskReviewRecordContext,
   input: RecordInput,
 ) =>
   Effect.gen(function* () {
-    const { files } = input
     const ran = yield* ranOutput(context, input.running)
-    const published = yield* publishedOutput(context, files)
-    const classified = classifiedOutput(ran, published.handoffBytes)
+    const published = yield* publishedOutput(context, input, ran.lines)
+    const classified = classifiedOutput(
+      ran,
+      published.handoffBytes,
+      input.client,
+    )
+    const recorded = yield* reviewRecord(
+      context,
+      input,
+      ran,
+      published,
+      classified,
+    )
+    const cost = yield* taskReviewCost(context, input)
+    yield* context.capabilities.log.append(input.position, [recorded, cost])
+    yield* modelRefusedNotice(context.settings, classified.client, ran.exit)
+    yield* taskReviewNotice(context, input, classified.outcome, published)
+    return recorded
+  })
+
+/** Publishes the findings and rollout and assembles the review record. */
+const reviewRecord = (
+  context: TaskReviewRecordContext,
+  input: RecordInput,
+  ran: Effect.Success<ReturnType<typeof ranOutput>>,
+  published: Effect.Success<ReturnType<typeof publishedOutput>>,
+  classified: ReturnType<typeof classifiedOutput>,
+) =>
+  Effect.gen(function* () {
+    const { files } = input
     const draft = yield* publishedDraft(context, files, classified.findings)
-    const rollout = yield* rolloutRecord(context, ran.lines, files)
-    const recorded = new TaskReviewRecorded({
+    const rollout = yield* rolloutRecord(context, ran.lines, input)
+    return new TaskReviewRecorded({
       opId: files.opId,
       outcome: classified.outcome,
       findings: classified.findings,
@@ -93,27 +111,18 @@ export const recordedTaskReview = (
         draft,
       },
     })
-    const cost = yield* taskReviewCost(context, files)
-    yield* context.capabilities.log.append(input.position, [recorded, cost])
-    yield* modelRefusedNotice(context.settings, classified.client, ran.exit)
-    yield* taskReviewNotice(context, input, classified.outcome, published)
-    return recorded
   })
 
 /**
  * The review's cost, read back from its published raw file, never from the
  * lines shown; appended right after `TaskReviewRecorded` (dogfood-20 owner
- * rulings 3 and 4). The reviewer is always Codex, and its cost names the
- * configured model (dogfood-31 ruling 7).
+ * rulings 3 and 4). Codex's cost names its configured model.
  */
-const taskReviewCost = (
-  context: TaskReviewRecordContext,
-  files: TaskReviewFiles,
-) =>
+const taskReviewCost = (context: TaskReviewRecordContext, input: RecordInput) =>
   recordedCost(context.capabilities.stateFiles, {
-    opId: files.opId,
-    client: Clients.Codex,
-    rawPath: files.raw,
+    opId: input.files.opId,
+    client: input.client,
+    rawPath: input.files.raw,
     codexModel: codexModelOf(context),
   })
 
@@ -134,24 +143,24 @@ const ranOutput = (context: TaskReviewRecordContext, running: RunningClient) =>
   })
 
 /**
- * The raw output, the final message and the handoff published, each at mode
- * 0600; the final message and the handoff are empty when Codex wrote none or
- * removed its staging file, so the record always names and hashes all three
- * (correction 3, findings F4 and F5). `handoffBytes` are the message's bytes.
+ * Raw output, final message and handoff at mode 0600. Empty message files
+ * if none was left (or Codex removed its staging file) ensure the record
+ * names and hashes all three (correction 3, F4 and F5).
  */
 const publishedOutput = (
   context: TaskReviewRecordContext,
-  files: TaskReviewFiles,
+  input: RecordInput,
+  lines: Parameters<typeof claudeHandoff>[0],
 ) =>
   Effect.gen(function* () {
+    const { files } = input
     const { stateFiles } = context.capabilities
     const raw = yield* publishedFile(
       context,
       files.raw,
       yield* stateFiles.read(files.streaming),
     )
-    const message = yield* stateFiles.readIfPresent(files.lastMessageStaging)
-    const handoffBytes = Option.getOrElse(message, () => new Uint8Array())
+    const handoffBytes = yield* handoffOf(context, input, lines)
     const lastMessage = yield* publishedFile(
       context,
       files.lastMessage,
@@ -161,6 +170,25 @@ const publishedOutput = (
     return { raw, lastMessage, handoff, handoffBytes }
   })
 
+/** Reads the final message using the selected client's output protocol. */
+const handoffOf = (
+  context: TaskReviewRecordContext,
+  input: RecordInput,
+  lines: Parameters<typeof claudeHandoff>[0],
+) =>
+  Match.value(input.client).pipe(
+    Match.when(Clients.Claude, () => claudeHandoff(lines)),
+    Match.when(Clients.Codex, () =>
+      Effect.map(
+        context.capabilities.stateFiles.readIfPresent(
+          input.files.lastMessageStaging,
+        ),
+        Option.getOrElse(() => new Uint8Array()),
+      ),
+    ),
+    Match.exhaustive,
+  )
+
 /**
  * The outcome classified as a reviewer's from the exit and the decoded
  * output, and the findings the record carries.
@@ -168,9 +196,13 @@ const publishedOutput = (
 const classifiedOutput = (
   ran: Effect.Success<ReturnType<typeof ranOutput>>,
   handoffBytes: Uint8Array,
+  client: Client,
 ) => {
   const decoded = {
-    client: codexDecoded(ran.lines),
+    client:
+      client === Clients.Claude
+        ? claudeDecoded(ran.lines)
+        : codexDecoded(ran.lines),
     findings: findingsOfMessage(strictUtf8(handoffBytes)),
   }
   const outcome = classifyAttempt(Roles.Reviewer, ran.exit, decoded)
@@ -182,10 +214,9 @@ const classifiedOutput = (
 }
 
 /**
- * Publishes `bytes` at `path` at mode 0600 and returns the file with the
- * digest the publication gave. Every file a task review publishes after
- * its reviewer ran can quote the task, so none is left for the umask to
- * decide (correction 3, finding F4).
+ * Publishes `bytes` at `path` atomically, flushed, at mode 0600, returning
+ * the path and digest. Every output file can quote the task, so none is
+ * left for the umask to decide (correction 3, F4).
  */
 const publishedFile = (
   context: TaskReviewRecordContext,
@@ -217,29 +248,3 @@ const publishedDraft = (
       ),
     ),
   )
-
-/** The rollout found and copied, or the reason it is not recorded. */
-const rolloutRecord = (
-  context: TaskReviewRecordContext,
-  lines: Parameters<typeof foundRollout>[1],
-  files: TaskReviewFiles,
-) =>
-  Effect.map(
-    Effect.result(foundRollout(context, lines, files.rollout)),
-    Result.match({
-      onSuccess: rolloutRecorded(files),
-      onFailure: rolloutMissing,
-    }),
-  )
-
-/** The record of a rollout found and copied to the review's rollout file. */
-const rolloutRecorded = (files: TaskReviewFiles) => (found: FoundRollout) =>
-  new RolloutRecorded({
-    threadId: found.threadId,
-    sourcePath: found.sourcePath,
-    rolloutPath: files.rollout,
-    rolloutSha256: found.rolloutSha256,
-  })
-
-/** The record of a rollout not recorded, for `reason`. */
-const rolloutMissing = (reason: string) => new RolloutMissing({ reason })

@@ -42,14 +42,18 @@ export interface ReviewerReads extends CodexPinSettings {
 
 /**
  * The steps of `command`'s own around its rules (see the module comment):
- * the Codex reviewer's for `task review` and for a scheduled `review` with
+ * the Codex reviewer's for `task review` using Codex and for `review` with
  * Codex as its client whose log phase passes; none for any other command.
  */
 export const lineStepsFor =
   (reads: ReviewerReads) =>
   (command: SessionCommand): LineSteps =>
     Match.value(command).pipe(
-      Match.tag("TaskReview", () => codexSteps(reads)),
+      Match.tag("TaskReview", () =>
+        reads.observed.taskReviewer === Clients.Codex
+          ? codexSteps(reads)
+          : noSteps,
+      ),
       Match.tag("Review", () =>
         Bool.match(codexReviewing(command, reads.observed), {
           onFalse: () => noSteps,
@@ -102,5 +106,6 @@ const codexSteps = (reads: ReviewerReads): LineSteps => ({
  */
 const codexReviewing = (command: SessionCommand, observed: Observed) =>
   Option.isSome(scheduledReviewOf(observed.state)) &&
-  providerOf(command, observed.state) === Clients.Codex &&
+  providerOf(command, observed.state, observed.taskReviewer) ===
+    Clients.Codex &&
   !logPhaseRefuses(command, observed)

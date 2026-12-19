@@ -1,9 +1,8 @@
 // What every brief says a denial means (design ruling 7; dogfood-18 owner
 // ruling 6): the implement and correct briefs carry the "Denials" section,
 // in the owner's exact wording, after "What to do" and, since dogfood-25,
-// "Searching"; the review
-// brief carries the stop rule just before "Your reply", byte for byte the
-// task-review brief's; and both briefs take the stop rule from the one
+// "Searching"; each review brief carries its client's stop rule, and
+// both briefs take the stop rules from the one
 // Format module, which imports neither brief, read from each module's
 // import declarations on the TypeScript syntax tree.
 import { describe, expect, it } from "@effect/vitest"
@@ -136,6 +135,7 @@ const reviewInput = {
 const review = reviewBrief(reviewInput)
 const codexReview = reviewBrief({ ...reviewInput, client: Clients.Codex })
 const taskReview = taskReviewBrief({
+  client: Clients.Codex,
   task: "T.\n",
   includeCopies: [],
   headRevision: tree,
@@ -216,6 +216,7 @@ describe("the briefs' denial rules", () => {
         `## If something is denied\n\n${codexStopRule}## Questions\n`,
       )
       expect(taskReview).not.toContain(stopSection)
+      expect(taskReview).not.toContain(codexSandbox)
       expect(codexReview).not.toContain(stopSection)
       expect(review).not.toContain("## Denials")
       expect(codexReview).not.toContain("## Denials")
@@ -231,6 +232,7 @@ describe("the briefs' denial rules", () => {
       )
       expect(namesFrom(source("task-review-brief"), "./denials.ts")).toEqual([
         "codexReviewerDenialRule",
+        "reviewerDenialRule",
       ])
       expect(importsOf(source("denials"))).toEqual([
         "effect",

@@ -3,6 +3,7 @@
 // as given and decide nothing; `--attest` in particular is passed on, and
 // Program refuses a handoff without it.
 import { Effect, Schema } from "effect"
+import { Client } from "../domain/clients.ts"
 import { ChangeAuthor, ChangeNote } from "../domain/change-events.ts"
 import {
   GrantId,
@@ -139,14 +140,14 @@ export class RunBackUp extends Schema.TaggedClass<RunBackUp>()("RunBackUp", {
 }) {}
 
 /**
- * `task review <task file> [--include <file>]... [--follow]` (dogfood-17;
- * dogfood-19 owner ruling 2): the task file and each include as the owner
- * wrote them, in their order, and whether `--follow` was given.
+ * `task review` (dogfood-17; dogfood-19 ruling 2; dogfood-42 ruling 1): task
+ * and ordered include paths as written, client override and `--follow`.
  */
 export class RunTaskReview extends Schema.TaggedClass<RunTaskReview>()(
   "RunTaskReview",
   {
     taskFile: Schema.String,
+    client: Schema.optionalKey(Client),
     includes: Schema.Array(Schema.String),
     follow: Schema.Boolean,
   },

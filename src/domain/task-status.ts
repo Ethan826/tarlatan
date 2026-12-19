@@ -1,6 +1,7 @@
 // What `task status` reports: the files a task review published, each review
 // as shown, and the report, apart from task-review.ts because status is a
 // read-only view of the records.
+import { Client } from "./clients.ts"
 import { Schema } from "effect"
 import { OpId, Revision } from "./ids.ts"
 import { StepOutcome } from "./outcomes.ts"
@@ -25,12 +26,12 @@ export type FileIntegrity = typeof FileIntegrity.Type
  * the revision checked during the worktree observation and whether the
  * worktree then held that revision alone or it plus uncommitted changes
  * (owner ruling R4, F3), as `TaskReviewIntended` records them; not a
- * record of the HEAD Codex read, since Codex launches afterwards on the
+ * record of the HEAD the reviewer read, since the reviewer launches on the
  * live worktree. Then its outcome and whether that outcome is usable for a
  * reviewer (`Success` or `ChangesRequested`), how many findings it recorded
  * (none when it recorded no findings), its rollout record, and each of its
  * files with its integrity: the task copy, each include copy, the brief, the
- * raw output, the handoff, the final message when Codex wrote one, and the
+ * raw output, the handoff, the final message, and the
  * rollout copy when one was recorded. Last, its `cost`: the review's
  * recorded `StepCostRecorded` value, or `CostUnrecorded` for a review
  * recorded before this release (dogfood-20 owner ruling 7).
@@ -39,6 +40,7 @@ export class TaskReviewDone extends Schema.TaggedClass<TaskReviewDone>()(
   "TaskReviewDone",
   {
     opId: OpId,
+    client: Client,
     taskCopy: Schema.String,
     headRevision: Revision,
     worktree: ReviewedWorktree,
@@ -103,6 +105,7 @@ export class TaskReviewIncomplete extends taskReviewIncompleteClass(
   "TaskReviewIncomplete",
   {
     opId: OpId,
+    client: Client,
     taskCopy: Schema.String,
     headRevision: Revision,
     worktree: ReviewedWorktree,

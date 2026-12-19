@@ -9,6 +9,7 @@ import {
   unpinnedInUse,
 } from "../domain/client-pins.ts"
 import { Clients } from "../domain/clients.ts"
+import type { TaskReviewSetting } from "../domain/task-rulings.ts"
 import type { SourcedPolicy } from "../domain/policy-sources.ts"
 import { ConfigUndecodable } from "./config-paths.ts"
 
@@ -30,6 +31,7 @@ export const Pins = Schema.Struct({
 export interface PinnedConfig {
   readonly clients: SourcedPolicy
   readonly pins: ClientPins
+  readonly taskReview: TaskReviewSetting
 }
 
 /**
@@ -40,10 +42,13 @@ export interface PinnedConfig {
 export const withPinsInUse = <Config extends PinnedConfig>(
   config: Config,
 ): Result.Result<Config, ConfigUndecodable> =>
-  Option.match(unpinnedInUse(config.clients.policy, config.pins), {
-    onNone: () => Result.succeed(config),
-    onSome: (used) => Result.fail(unpinned(used)),
-  })
+  Option.match(
+    unpinnedInUse(config.clients.policy, config.pins, config.taskReview.client),
+    {
+      onNone: () => Result.succeed(config),
+      onSome: (used) => Result.fail(unpinned(used)),
+    },
+  )
 
 /** The refusal of a configuration with no pin for `used`'s client. */
 const unpinned = (used: ClientInUse) =>

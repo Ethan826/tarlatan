@@ -78,7 +78,7 @@ export const briefFits = (bytes: number): boolean => bytes <= maxBriefBytes
 /**
  * Where the first NUL byte in the brief's UTF-8 `bytes` is, as a byte
  * offset; none when it has none. A brief with one cannot be an argument
- * of Codex's argv (correction 1, finding F3), so the task review refuses
+ * of the reviewer's argv (correction 1, finding F3), so the task review refuses
  * it before publishing. In UTF-8 a 0 byte is only ever the NUL character.
  */
 export const briefNulOffset = (

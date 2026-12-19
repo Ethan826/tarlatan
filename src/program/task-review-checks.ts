@@ -1,6 +1,12 @@
 // Steps 2 and 3 of a task review: the rules and the worktree's state, and
 // the reviewer's Codex home and login, judged before anything is created.
-import { Effect, Result } from "effect"
+import { Effect, Match, Result } from "effect"
+import {
+  ClientUnpinned,
+  type CodexPinSettings,
+  pinOf,
+} from "../domain/client-pins.ts"
+import { type Client, Clients } from "../domain/clients.ts"
 import { TaskReview } from "../domain/session-commands.ts"
 import { CodexLoginMissing } from "../domain/codex-home.ts"
 import {
@@ -22,7 +28,7 @@ import {
 } from "./command-start.ts"
 import { recordedWorktree, worktreeReading } from "./worktree-reading.ts"
 import { WorktreeUnready } from "./session-git.ts"
-import { reviewer, type TaskReviewContext } from "./task-review-context.ts"
+import { type TaskReviewContext } from "./task-review-context.ts"
 
 /**
  * Step 2: the configured pin, then the rules of `TaskReview` on the log as
@@ -35,9 +41,13 @@ import { reviewer, type TaskReviewContext } from "./task-review-context.ts"
  * unreadable ledger cannot refuse a task review (correction 2, finding
  * F3).
  */
-export const allowedOn = (context: TaskReviewContext, read: LogRead) =>
+export const allowedOn = (
+  context: TaskReviewContext,
+  read: LogRead,
+  reviewer: Client,
+) =>
   Effect.gen(function* () {
-    yield* Effect.fromResult(requireTrustedReviewPin(context.settings))
+    yield* reviewerPin(context.settings, reviewer)
     const { state } = foldSession(read.events)
     const command = new TaskReview()
     yield* requireUnheld(command, state, presumedChecks(reviewer, true))
@@ -60,6 +70,22 @@ export const allowedOn = (context: TaskReviewContext, read: LogRead) =>
     )
     return { head, worktree: recorded.path, identity: recorded, uncommitted }
   })
+
+/** Requires a pin for the chosen reviewer and verifies Codex's pair. */
+export const reviewerPin = (settings: CodexPinSettings, client: Client) =>
+  Effect.andThen(
+    Effect.fromOption(
+      pinOf(settings.pins, client),
+      () => new ClientUnpinned({ role: "the task reviewer", client }),
+    ),
+    Match.value(client).pipe(
+      Match.when(Clients.Codex, () =>
+        Effect.fromResult(requireTrustedReviewPin(settings)),
+      ),
+      Match.when(Clients.Claude, () => Effect.void),
+      Match.exhaustive,
+    ),
+  )
 
 /**
  * Step 3's first check (correction 2, finding F2; correction 4, finding

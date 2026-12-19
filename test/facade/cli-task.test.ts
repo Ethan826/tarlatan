@@ -4,6 +4,7 @@
 // error. The usage text names both commands.
 import { describe, expect, it } from "@effect/vitest"
 import { Result } from "effect"
+import { Clients } from "../../src/domain/clients.ts"
 import {
   parseArguments,
   RunTaskReview,
@@ -23,6 +24,60 @@ const refused = (...words: ReadonlyArray<string>) => {
 }
 
 describe("task review", () => {
+  it("reads the client override anywhere among include pairs", () => {
+    const argumentsOf = [
+      [
+        "--client",
+        Clients.Claude,
+        "/t.md",
+        "--include",
+        "--client",
+        "--follow",
+      ],
+      [
+        "/t.md",
+        "--include",
+        "--client",
+        "--client",
+        Clients.Claude,
+        "--follow",
+      ],
+      [
+        "--include",
+        "--client",
+        "--follow",
+        "/t.md",
+        "--client",
+        Clients.Claude,
+      ],
+    ]
+    for (const words of argumentsOf) {
+      expect(parsed("task", "review", ...words)).toEqual(
+        new RunTaskReview({
+          taskFile: "/t.md",
+          includes: ["--client"],
+          client: Clients.Claude,
+          follow: true,
+        }),
+      )
+    }
+  })
+
+  it("refuses invalid, missing and duplicate client values", () => {
+    refused("task", "review", "/t.md", "--client", "gpt")
+    refused("task", "review", "/t.md", "--client")
+    refused("task", "review", "/t.md", "--client", "--follow")
+    refused(
+      "task",
+      "review",
+      "/t.md",
+      "--client",
+      Clients.Claude,
+      "--client",
+      Clients.Codex,
+    )
+  })
+
   it("parses the task file alone and with repeated includes, in order", () => {
     expect(parsed("task", "review", "/plans/task.md")).toEqual(
       new RunTaskReview({
@@ -96,7 +151,9 @@ describe("task status", () => {
 
 describe("usage", () => {
   it("names task review and task status", () => {
-    expect(usage).toContain("task review <task file> [--include <file>]...")
+    expect(usage).toContain(
+      "task review [--client claude|codex] <task file> [--include <file>]...",
+    )
     expect(usage).toContain("task status <task file> [--json]")
   })
 })

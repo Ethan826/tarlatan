@@ -9,6 +9,7 @@
 // hidden by an earlier refusal.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option, Schema } from "effect"
+import { Clients } from "../../src/domain/clients.ts"
 import { BackUpToOpen } from "../../src/domain/events.ts"
 import {
   JudgedCommand,
@@ -54,6 +55,7 @@ const linesCounted = (harness: Harness) =>
         status: observed,
         state: observed.report.state,
         reportsIntact: true,
+        taskReviewer: Clients.Codex,
       },
       codexHome: yield* judgedCodexHome(paths),
       reviewerHome: () => {

@@ -31,6 +31,7 @@ const briefs: ReadonlyArray<readonly [string, string]> = [
   [
     "the task review brief",
     taskReviewBrief({
+      client: Clients.Codex,
       task: "Add a greeting.",
       includeCopies: [],
       headRevision: tree,

@@ -5,6 +5,7 @@
 // (`usableTaskReview`) and of the path itself, never another path with the
 // same bytes; a finding is named by its qualified id. Pure; Program reads
 // the log and the task file and passes in what it found.
+import type { Client } from "../domain/clients.ts"
 import { Array as Arr, Option, Result, Schema } from "effect"
 import {
   type RulingAdded,
@@ -61,6 +62,7 @@ export interface TaskCheckInput {
 export interface TaskCheckOutcome {
   readonly copies: ReadonlyArray<RulingAdded>
   readonly check: Option.Option<TaskReviewChecked>
+  readonly client: Option.Option<Client>
 }
 
 /**
@@ -156,6 +158,7 @@ export const taskReviewCheck = (
     ) || Arr.isReadonlyArrayNonEmpty(taskRulingsOfPath(events, input.taskPath))
   const check = checkOf(input, review, inForce)
   const outcome: TaskCheckOutcome = {
+    client: Option.map(review, (found) => found.entry.intended.client),
     copies: copiedRulings(inForce, input.sessionId),
     check: hasHistory || input.required ? Option.some(check) : Option.none(),
   }

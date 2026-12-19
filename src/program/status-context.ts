@@ -107,6 +107,7 @@ export interface StatusContext {
   readonly capabilities: StatusCapabilities
   readonly settings: Pick<
     SessionSettings,
+    | "taskReview"
     | "pins"
     | "acceptedPins"
     | "models"

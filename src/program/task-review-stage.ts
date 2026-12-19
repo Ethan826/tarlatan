@@ -16,7 +16,8 @@ import { briefFits, briefNulOffset } from "../features/task-review-log.ts"
 import { taskReviewBrief } from "../format/task-review-brief.ts"
 import { strictText, utf8Bytes } from "./client-output.ts"
 import type { TaskReviewFiles } from "./task-review-files.ts"
-import { reviewer, type TaskReviewContext } from "./task-review-context.ts"
+import type { Client } from "../domain/clients.ts"
+import { type TaskReviewContext } from "./task-review-context.ts"
 import type { RegularFile } from "./task-review-paths.ts"
 import { OpId } from "../domain/ids.ts"
 import { rulingsInForce, taskRulingsOfPath } from "../features/task-rulings.ts"
@@ -28,6 +29,7 @@ import { taskReviewFilesOf } from "./task-review-files.ts"
  * the worktree's HEAD and whether it held uncommitted changes.
  */
 interface StageInput {
+  readonly client: Client
   readonly task: RegularFile
   readonly includes: ReadonlyArray<RegularFile>
   readonly files: TaskReviewFiles
@@ -67,6 +69,7 @@ export const publishedReview = (
     readonly head: Revision
     readonly uncommitted: ReviewedWorktree
   },
+  client: Client,
 ) =>
   Effect.gen(function* () {
     const { stateDir } = context.settings
@@ -76,6 +79,7 @@ export const publishedReview = (
     )
     const staged = yield* stagedReview({
       ...inputs,
+      client,
       files,
       head: allowed.head,
       worktree: allowed.uncommitted,
@@ -97,6 +101,7 @@ export const publishedReview = (
 const stagedReview = (input: StageInput) =>
   Effect.gen(function* () {
     const text = taskReviewBrief({
+      client: input.client,
       task: yield* strictText(input.task.path, input.task.bytes),
       includeCopies: Arr.map(input.includes, (_include, index) =>
         input.files.include(index),
@@ -155,7 +160,7 @@ const published = (context: TaskReviewContext, staged: Staged) =>
       includes,
       headRevision: staged.input.head,
       worktree: staged.input.worktree,
-      client: reviewer,
+      client: staged.input.client,
       brief: { path: files.brief, sha256: briefSha256 },
     })
   })

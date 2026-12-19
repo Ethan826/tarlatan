@@ -8,6 +8,7 @@
 // the command requests the held request's tree.
 import { expect } from "@effect/vitest"
 import { Array as Arr, Option } from "effect"
+import { Clients } from "../../src/domain/clients.ts"
 import { NextAllowed, NextRefused } from "../../src/domain/next.ts"
 import { BackUp, type BackUpTarget } from "../../src/domain/session-commands.ts"
 import type {
@@ -116,7 +117,11 @@ export const callersChecked = (
   const observed = { status: observedOver(callers, model), state }
   const judged = (target: BackUpTarget, keepCount: boolean) => {
     const command = new BackUp({ target, keepCount })
-    const checks = checksFor(command, { ...observed, reportsIntact: true })
+    const checks = checksFor(command, {
+      ...observed,
+      reportsIntact: true,
+      taskReviewer: Clients.Codex,
+    })
     return { checks, verdict: nextVerdict(command, state, checks) }
   }
   const requested = (target: BackUpTarget) =>

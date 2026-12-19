@@ -110,7 +110,12 @@ const summaryFrom = (
     const reading = yield* readCodexHome(paths.root)
     const present = yield* presentFiles(context, session, last)
     return yield* summaryOf(context, present, {
-      observed: { status: observed, state, reportsIntact: intact },
+      observed: {
+        status: observed,
+        state,
+        reportsIntact: intact,
+        taskReviewer: context.status.settings.taskReview.client,
+      },
       session,
       last,
       codexHome: codexHomeJudgedOf(paths, reading),

@@ -174,13 +174,14 @@ const costLine = (cost: ShownCost): string =>
 const incompleteLines = (
   incomplete: TaskReviewIncomplete,
 ): ReadonlyArray<string> => [
-  `${indent}review ${incomplete.opId} incomplete ${Option.getOrElse(
-    Option.map(
-      incomplete.group,
-      (group) => `group ${String(group.pgid)} started ${startedText(group)}`,
-    ),
-    () => "launch not recorded",
-  )} ${reviewedText(incomplete.headRevision, incomplete.worktree)}`,
+  `${indent}review ${incomplete.opId} ${incomplete.client} incomplete ` +
+    `${Option.getOrElse(
+      Option.map(
+        incomplete.group,
+        (group) => `group ${String(group.pgid)} started ${startedText(group)}`,
+      ),
+      () => "launch not recorded",
+    )} ${reviewedText(incomplete.headRevision, incomplete.worktree)}`,
   costLine(incomplete.cost),
   ...Arr.map(incomplete.files, fileLine),
 ]
@@ -199,7 +200,7 @@ const reviewedText = (head: Revision, worktree: ReviewedWorktree): string =>
 
 /** A recorded review's outcome line: outcome, usability, findings, scope. */
 const doneLine = (done: TaskReviewDone): string =>
-  `${indent}review ${done.opId} ${outcomeName(done)} ` +
+  `${indent}review ${done.opId} ${done.client} ${outcomeName(done)} ` +
   `${done.usable ? "usable" : "not usable"} findings ${findingsText(done)} ` +
   reviewedText(done.headRevision, done.worktree)
 

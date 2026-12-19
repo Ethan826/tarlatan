@@ -2,8 +2,7 @@
 // must name (coordinator ruling of 2026-12-07, Codex editing slice 2): a
 // pin is required only for a client some role uses, so a Codex-only
 // configuration names no Claude pin, and a configuration that uses Claude
-// still names Claude's. The task review is Codex's (dogfood-18), so it
-// always uses Codex.
+// still names Claude's. Task review uses its configured client.
 import { Array as Arr, Option, Schema } from "effect"
 import type { ClientPolicy } from "./client-policy.ts"
 import { Client, Clients } from "./clients.ts"
@@ -73,17 +72,18 @@ export const pinOf = (
 /**
  * Every role of `policy` with its client, in the order a refusal names
  * the first: the implementer, the corrector, the first, between and gate
- * reviewers, then the task reviewer, which is always Codex.
+ * reviewers, then the configured task reviewer.
  */
 export const clientsInUse = (
   policy: ClientPolicy,
+  taskReviewer: Client,
 ): ReadonlyArray<ClientInUse> => [
   { role: "the implementer", client: policy.implementer },
   { role: "the corrector", client: policy.corrector },
   { role: "the first reviewer", client: policy.review.first },
   { role: "the between reviewer", client: policy.review.between },
   { role: "the gate reviewer", client: policy.review.gate },
-  { role: "the task reviewer", client: Clients.Codex },
+  { role: "the task reviewer", client: taskReviewer },
 ]
 
 /**
@@ -93,8 +93,9 @@ export const clientsInUse = (
 export const unpinnedInUse = (
   policy: ClientPolicy,
   pins: ClientPins,
+  taskReviewer: Client,
 ): Option.Option<ClientInUse> =>
-  Arr.findFirst(clientsInUse(policy), (used) =>
+  Arr.findFirst(clientsInUse(policy, taskReviewer), (used) =>
     Option.isNone(pinOf(pins, used.client)),
   )
 

@@ -116,6 +116,7 @@ const incompleteShown = (
   const { opId, taskCopy, headRevision, worktree } = entry.intended
   return new TaskReviewIncomplete({
     opId,
+    client: entry.intended.client,
     taskCopy,
     headRevision,
     worktree,
@@ -137,6 +138,7 @@ const doneShown = (
   const { opId, taskCopy, headRevision, worktree } = entry.intended
   return new TaskReviewDone({
     opId,
+    client: entry.intended.client,
     taskCopy,
     headRevision,
     worktree,

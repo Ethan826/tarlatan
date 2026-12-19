@@ -3,6 +3,7 @@
 // included, then the brief's blank line before the next heading; only a
 // task of zero bytes shows `(empty)`.
 import { describe, expect, it } from "@effect/vitest"
+import { Clients } from "../../src/domain/clients.ts"
 import { WorktreeClean } from "../../src/domain/events.ts"
 import { Revision } from "../../src/domain/ids.ts"
 import { taskReviewBrief } from "../../src/format/task-review-brief.ts"
@@ -12,6 +13,7 @@ const head = Revision.make("a".repeat(40))
 /** The brief of a task review of `task` with no include. */
 const briefOf = (task: string) =>
   taskReviewBrief({
+    client: Clients.Codex,
     task,
     includeCopies: [],
     headRevision: head,

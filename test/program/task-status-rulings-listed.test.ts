@@ -109,7 +109,8 @@ const reviewBesideRulings = (
       ]),
     ).toEqual([[current, ["op-1"]]])
     expect(text).toContain(
-      `digest ${current} current\n  review op-1 ChangesRequested usable ` +
+      `digest ${current} current\n` +
+        "  review op-1 codex ChangesRequested usable " +
         `findings 1 `,
     )
     expect(text).not.toContain(`\ndigest ${digestB}`)

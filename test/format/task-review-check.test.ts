@@ -5,6 +5,7 @@
 // settled ids and text, every line printable.
 import { describe, expect, it } from "@effect/vitest"
 import { Option } from "effect"
+import { Clients } from "../../src/domain/clients.ts"
 import { TaskReviewChecked } from "../../src/domain/events.ts"
 import { OpId, Revision, TaskRulingId } from "../../src/domain/ids.ts"
 import { ChangesRequested } from "../../src/domain/outcomes.ts"
@@ -48,9 +49,12 @@ describe("taskReviewCheckLines", () => {
       "unsettled id",
     () => {
       expect(
-        taskReviewCheckLines(check(true, headA, ["op-2:F1", "op-2:F3"])),
+        taskReviewCheckLines(
+          check(true, headA, ["op-2:F1", "op-2:F3"]),
+          Option.some(Clients.Claude),
+        ),
       ).toEqual([
-        `task review: op-2 ChangesRequested at HEAD ${headA}`,
+        `task review: op-2 claude ChangesRequested at HEAD ${headA}`,
         "unsettled: op-2:F1",
         "unsettled: op-2:F3",
       ])
@@ -58,22 +62,27 @@ describe("taskReviewCheckLines", () => {
   )
 
   it("adds the HEAD now when it differs from the reviewed one", () => {
-    expect(taskReviewCheckLines(check(true, headB, []))).toEqual([
-      `task review: op-2 ChangesRequested at HEAD ${headA}`,
+    expect(
+      taskReviewCheckLines(check(true, headB, []), Option.some(Clients.Codex)),
+    ).toEqual([
+      `task review: op-2 codex ChangesRequested at HEAD ${headA}`,
       `HEAD now: ${headB}`,
     ])
   })
 
   it("says no usable review when there is none", () => {
-    expect(taskReviewCheckLines(check(false, headB, []))).toEqual([
-      "task review: no usable review",
-    ])
+    expect(
+      taskReviewCheckLines(check(false, headB, []), Option.none()),
+    ).toEqual(["task review: no usable review"])
   })
 
   it("prints an unsettled id holding a line feed escaped, on one line", () => {
-    expect(taskReviewCheckLines(check(true, headA, ["op-2:F\n1"]))).toContain(
-      "unsettled: op-2:F\\u{a}1",
-    )
+    expect(
+      taskReviewCheckLines(
+        check(true, headA, ["op-2:F\n1"]),
+        Option.some(Clients.Claude),
+      ),
+    ).toContain("unsettled: op-2:F\\u{a}1")
   })
 })
 

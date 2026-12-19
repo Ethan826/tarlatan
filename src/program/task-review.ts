@@ -1,9 +1,7 @@
-// `task review <task file> [--include <file>]...` (dogfood-17; design "The
-// launch protocol"): Codex reviews a task file, in the controlled
-// read-only environment `review` uses, on the supervisor worktree, with or
-// without a session open. It is not a session attempt: no admission or
-// grant, no snapshot or kept ref, no session line, rounds or handoff
-// approval. Under the project lock, in this order (owner ruling 3):
+// Task review (dogfood-17; design "The launch protocol") runs on the
+// supervisor worktree with the chosen client's review profile, with or
+// without a session open. No session attempt, grant, snapshot, kept ref,
+// session line, rounds or handoff approval. Under the project lock:
 //
 // 1. Every path, the task's and each include's, is made absolute, resolved
 //    without opening anything, opened once without blocking or following
@@ -18,18 +16,19 @@
 //    built, so a refusal creates no state either (correction 1, F1), and
 //    so are the configured pin and, with no log, the rules (correction 2,
 //    F2).
-// 2. The configured Codex pin and model must be the verified pair or one
+// 2. For Codex, the configured pin and model must be the verified pair or one
 //    the owner accepted (`requireTrustedReviewPin`, dogfood-29 and -31);
 //    then the `TaskReview` rules: the lock, no held
-//    restore, the worktree check, the installed Codex against its pin, no
+//    restore, the worktree check, the chosen client against its pin, no
 //    non-quota hold. The holds are the log's; the shared ledger is never
 //    opened or read (correction 2, F3). Then whether the worktree is
 //    clean, or the digest of its uncommitted changes against the revision
 //    the worktree check returned, which the intent records and the brief
 //    names, with HEAD read again after the observation's last read (owner
 //    ruling R4, F3; dogfood-18a; worktree-uncommitted.ts): the reviewer
-//    reads the live worktree, and Codex launches after the observation.
-// 3. A Codex home that is there must pass `review`'s judgment and the
+//    reads the live worktree, launching after the observation.
+// 3. For Claude, publish the review settings. For Codex, the home must pass
+//    `review`'s judgment and the
 //    reviewer's login must be in it, both judged without creating
 //    anything (correction 2, F2; correction 4, F4); then the home is
 //    prepared, then the scratch directory, and the review's profile is
@@ -43,34 +42,37 @@
 //    the copies (`task-review.<opId>.task.md`, `.include-<n>`) and the
 //    brief (`.brief.md`) are published, flat in the state directory, at
 //    mode 0600, as is every later file of the review (correction 3, F4).
-// 5. The temporary directory `task-review.<opId>.<unique>`, named from
-//    the intended op id, its profile checked on it by identity; a failed
-//    creation appends nothing, and its release is a finalizer
-//    (launch-scratch.ts; dogfood-33 ruling 2). Then one UTC process
-//    listing for the launcher record, then
-//    `TaskReviewIntended`, with the copies' digests, and right after it in
-//    the same append `LauncherRecorded` (dogfood-21 owner ruling 4); once
-//    it is appended the review is announced (`announce`, dogfood-19 owner
-//    ruling 3).
-// 6. Codex starts in the worktree with `codexReviewArgv`, the configured
-//    model and the review's profile, and `reviewerEnvironment` with the
-//    temporary directory's variables; `TaskReviewLaunched`; once it exits,
-//    the raw
-//    output, the final message Codex wrote to
-//    `.last-message.txt.streaming`, the handoff and, when findings decoded
-//    on a usable outcome, the draft with qualified ids are published
+// 5. For Codex, the temporary directory `task-review.<opId>.<unique>` is
+//    named from the intended op id, its profile checked on it by identity;
+//    a failed creation appends nothing, and release is a scoped finalizer
+//    (launch-scratch.ts; dogfood-33 ruling 2). Then for either client, one
+//    UTC process listing for the launcher record; `TaskReviewIntended`
+//    with the copies' digests and `LauncherRecorded` in the same append
+//    (dogfood-21 owner ruling 4); announce once appended (dogfood-19 ruling 3).
+// 6. The chosen client starts in the worktree with its review profile:
+//    Codex with `codexReviewArgv`, its configured model and
+//    `reviewerEnvironment` with the scratch variables; Claude with
+//    `claudeReviewArgv` and the Claude review environment. Then
+//    `TaskReviewLaunched`; once it exits, publish the raw output, final
+//    message (Codex's `.last-message.txt.streaming` or Claude's last
+//    result), handoff and, when findings decoded on a usable outcome,
+//    the draft with qualified ids
 //    (`.raw.jsonl`, `.last-message.txt`, `.handoff.md`,
 //    `.findings-draft.md`).
-// 7. The rollout is found as `review` finds it and copied to
+// 7. For Codex, the rollout is found as `review` finds it and copied to
 //    `.rollout.jsonl`.
 // 8. `TaskReviewRecorded`.
 //
 // A failure at any point stops the command and records nothing more: an
 // intended review with no record is shown as incomplete by `task status`.
-// A failure to start Codex names the brief's copy in place of the brief,
+// A failure to start the client names the brief's copy in place of the brief,
 // which holds the task's text (owner ruling R4, F2).
-import { Effect } from "effect"
-import { requireTrustedReviewPin } from "../features/codex-home.ts"
+import { Effect, Match } from "effect"
+import { type Client, Clients } from "../domain/clients.ts"
+import { taskReviewerOf } from "../domain/task-rulings.ts"
+import type { RecordedGitIdentity } from "../domain/session.ts"
+import { claudeReviewPieces } from "./claude-reviewer.ts"
+import type { ReviewerAdmitted } from "./review-clients.ts"
 import { type InspectPath, inspectPath } from "../runtime/file-presence.ts"
 import { startGit, startGitBytes } from "../runtime/git.ts"
 import { readLog } from "./command-start.ts"
@@ -84,12 +86,15 @@ import type {
   TaskReviewOptions,
 } from "./task-review-context.ts"
 import { inspectedPaths, rulesOnEmptyLog } from "./task-review-before.ts"
-import { allowedOn, requireLogin } from "./task-review-checks.ts"
+import { allowedOn, requireLogin, reviewerPin } from "./task-review-checks.ts"
 import {
   intendedAndLaunched,
   taskReviewScratchPrefix,
 } from "./task-review-launch.ts"
-import { preparedReviewScratch } from "./review-scratch.ts"
+import {
+  admittedReviewScratch,
+  preparedReviewScratch,
+} from "./review-scratch.ts"
 import { inspectedInputs } from "./task-review-paths.ts"
 import { publishedReview } from "./task-review-stage.ts"
 
@@ -117,50 +122,38 @@ export const taskReview = (
   context: TaskReviewContext,
   options: TaskReviewOptions,
 ) =>
-  Effect.scoped(
-    Effect.gen(function* () {
-      const { capabilities, settings } = context
-      yield* capabilities.lock
-      const inputs = yield* inspectedInputs(context, options)
-      const read = yield* readLog(capabilities.log)
-      const allowed = yield* allowedOn(context, read)
-      yield* requireLogin(settings.stateDir)
-      yield* capabilities.prepareCodexHome
-      const scratch = yield* preparedReviewScratch(
-        context,
-        allowed.identity,
-        taskReviewScratchPrefix,
-      )
-      const ready = yield* publishedReview(context, read, inputs, allowed)
-      return yield* intendedAndLaunched(context, {
-        ready,
-        scratch,
-        position: read.position,
-        worktree: allowed.worktree,
-      })
-    }),
-  )
+  Effect.gen(function* () {
+    const { capabilities, settings } = context
+    yield* capabilities.lock
+    const inputs = yield* inspectedInputs(context, options)
+    const read = yield* readLog(capabilities.log)
+    const client = taskReviewerOf(settings.taskReview, options.client)
+    const allowed = yield* allowedOn(context, read, client)
+    const admitted = yield* preparedReviewer(context, client, allowed.identity)
+    const ready = yield* publishedReview(context, read, inputs, allowed, client)
+    return yield* intendedAndLaunched(context, {
+      ready,
+      admitted,
+      position: read.position,
+      worktree: allowed.worktree,
+    })
+  }).pipe(Effect.scoped)
 
 /**
- * `task review` in production for the configuration at `configPath`
- * (correction 1, finding F1; correction 2, findings F2 and F3). What can
- * be refused from the paths, the configuration and the log alone is
- * refused before the production context is built, so such a refusal
- * creates nothing: no state or ledger directory, no target binding, no
- * git home, no store. In the order of {@link taskReview}: every path, the
- * task's and each include's, inspected with the production `inspectPath`
- * (file-presence.ts); the configured Codex pin and model against the
- * verified pair and the owner's `acceptedPins` (`CodexPinUnverified`);
- * and, when nothing is at the project log's path,
- * the `TaskReview` rules on an empty log, which refuse for the worktree
- * no log records (`CommandRefused`). With no log the installed Codex is
- * presumed to match its pin, since its version is read in the state
- * directory, which may not exist yet; it is read once the state is
- * there. Then the context is built without the shared ledger
- * (`productionWithoutLedger`), which a task review never reads, and
- * {@link taskReview} runs over it, inspecting every path and checking
- * the pin again under the lock (owner ruling 3, steps 1 and 2); its
- * login check creates nothing either.
+ * `task review` for the configuration at `configPath` (correction 1, F1;
+ * correction 2, F2 and F3). Refusals from the paths, configuration and log
+ * alone precede context construction: they create no state or ledger
+ * directory, target binding, git home or store. Inspect every task and
+ * include path with `inspectPath`, require the chosen client's pin
+ * (`ClientUnpinned`) and, for Codex, the verified or accepted pin/model pair
+ * (`CodexPinUnverified`), then apply the `TaskReview` rules if no log exists,
+ * refusing for the worktree no log records (`CommandRefused`). With no log
+ * the installed client is presumed to match its pin because its version is
+ * read in the state directory, which may not exist yet. Build the context
+ * with `productionWithoutLedger`, since task review never reads the shared
+ * ledger, then {@link taskReview} inspects the paths and checks the pin
+ * again under the lock (owner ruling 3, steps 1 and 2). The Codex login
+ * check creates nothing either.
  */
 export const productionTaskReview = (
   configPath: string,
@@ -185,8 +178,9 @@ export const productionTaskReviewWith =
     Effect.gen(function* () {
       yield* inspectedPaths(inspect, options)
       const config = yield* readConfiguration(configPath)
-      yield* Effect.fromResult(requireTrustedReviewPin(config))
-      yield* rulesOnEmptyLog(config.stateDir)
+      const client = taskReviewerOf(config.taskReview, options.client)
+      yield* reviewerPin(config, client)
+      yield* rulesOnEmptyLog(config.stateDir, client)
       const built = yield* productionWithoutLedger(
         configPath,
         environment,
@@ -204,6 +198,42 @@ export const productionTaskReviewWith =
         options,
       )
     })
+
+/** Prepares only the selected client's review profile. */
+const preparedReviewer = (
+  context: TaskReviewContext,
+  client: Client,
+  identity: RecordedGitIdentity,
+) =>
+  Match.value(client).pipe(
+    Match.when(Clients.Claude, () =>
+      claudeReviewPieces(context).prepare(identity),
+    ),
+    Match.when(Clients.Codex, () => preparedCodex(context, identity)),
+    Match.exhaustive,
+  )
+
+/** Codex alone checks its login and prepares its per-review scratch. */
+const preparedCodex = (
+  context: TaskReviewContext,
+  identity: RecordedGitIdentity,
+) =>
+  Effect.gen(function* () {
+    yield* requireLogin(context.settings.stateDir)
+    yield* context.capabilities.prepareCodexHome
+    const scratch = yield* preparedReviewScratch(
+      context,
+      identity,
+      taskReviewScratchPrefix,
+    )
+    return ((opId, watch) =>
+      admittedReviewScratch(
+        context,
+        scratch,
+        watch,
+        `${taskReviewScratchPrefix}${opId}.`,
+      )) satisfies ReviewerAdmitted
+  })
 
 /**
  * The production reading of the worktree's uncommitted changes, run with

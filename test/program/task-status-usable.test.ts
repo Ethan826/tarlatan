@@ -52,10 +52,12 @@ const changesWithoutFindings = (harness: Harness) =>
     ])
     const text = renderTaskStatus(report)
     expect(text).toContain(
-      "review op-1 ChangesRequested not usable findings none",
+      "review op-1 codex ChangesRequested not usable findings none",
     )
-    expect(text).toContain("review op-2 ChangesRequested usable findings 1")
-    expect(text).toContain("review op-3 Success usable findings 0")
+    expect(text).toContain(
+      "review op-2 codex ChangesRequested usable findings 1",
+    )
+    expect(text).toContain("review op-3 codex Success usable findings 0")
   })
 
 describe("task status's usable reviews", () => {

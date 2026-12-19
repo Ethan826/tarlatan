@@ -78,6 +78,7 @@ const unwrapped = (text: string): string => text.replaceAll("\n", " ")
 
 const codexReview = reviewBrief({ ...reviewInput, client: Clients.Codex })
 const taskReview = taskReviewBrief({
+  client: Clients.Codex,
   task: "Add a greeting.",
   includeCopies: [],
   headRevision: tree,

@@ -17,6 +17,7 @@ import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option, Schema } from "effect"
 import { readFileSync, writeFileSync } from "node:fs"
 import { TextDecoder, TextEncoder } from "node:util"
+import { Clients } from "../../src/domain/clients.ts"
 import { TaskReviewIntended, WorktreeClean } from "../../src/domain/events.ts"
 import { TaskReviewBriefTooLarge } from "../../src/domain/task-review.ts"
 import { taskReviewBrief } from "../../src/format/task-review-brief.ts"
@@ -90,6 +91,7 @@ const paddedTask = (spaces: number) => `${multibyte}${" ".repeat(spaces)}`
 const briefBytes = (harness: Harness, task: string) =>
   encoder.encode(
     taskReviewBrief({
+      client: Clients.Codex,
       task,
       includeCopies: [],
       headRevision: harness.base,

@@ -1453,8 +1453,9 @@ sections). Not yet ordered by the owner.
   `session open` prints `task review: no usable review` after the
   normal fold-in of task review findings, where naming the reviewed
   digest and saying the file changed would read as intended; and
-  `task review` has no `--client`, so a Codex usage limit blocks it
+  `task review` had no `--client`, so a Codex usage limit blocked it
   (`RateLimited` with empty windows and handoff, `mxiylry6-vz0kzp`).
+  Done by dogfood-42: the command accepts either client.
 
 ## Claude editors cannot delete files (Skills and dogfood-39, 2026-12-13)
 

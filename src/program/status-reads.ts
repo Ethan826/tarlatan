@@ -211,6 +211,7 @@ const contextOf = (over: Over, taken: HomeAndLedger): StatusContext => ({
  * check` by (dogfood-27 ruling 3).
  */
 const statusSettings = (config: Configuration): StatusContext["settings"] => ({
+  taskReview: config.taskReview,
   pins: config.pins,
   acceptedPins: config.acceptedPins,
   models: config.models,

@@ -20,6 +20,7 @@ import {
   symlinkSync,
   writeFileSync,
 } from "node:fs"
+import { type Client, Clients } from "../../src/domain/clients.ts"
 import { ProjectLogError, TaskReviewRecorded } from "../../src/domain/events.ts"
 import {
   TaskFileAbsent,
@@ -28,12 +29,14 @@ import {
   TaskReviewIncomplete,
 } from "../../src/domain/task-status.ts"
 import { renderTaskStatus } from "../../src/format/task-status.ts"
+import { taskReview } from "../../src/program/task-review.ts"
+import { claudeReviewClean } from "../fixtures/clients/claude-review.ts"
 import { codexReview } from "../fixtures/clients/codex-events.ts"
 import { codexReviewClean } from "../fixtures/clients/codex-review-clean.ts"
 import { fakePid, fakeStartedAt } from "../fixtures/clients/fake-client.ts"
 import { withHarness } from "./session-harness.ts"
 import { type Harness } from "./session-harness-types.ts"
-import { reviewedTask } from "./task-review-fixtures.ts"
+import { reviewContext, reviewedTask } from "./task-review-fixtures.ts"
 import { digestOf, statusOf, reviewsOf } from "./task-status-fixtures.ts"
 
 const usableAndNot = (harness: Harness) =>
@@ -58,11 +61,13 @@ const usableAndNot = (harness: Harness) =>
     ]).toEqual([true, true])
     expect(first).toMatchObject({
       opId: clean.opId,
+      client: Clients.Codex,
       usable: true,
       findings: Option.some(0),
     })
     expect(second).toMatchObject({
       opId: unclassified.opId,
+      client: Clients.Codex,
       usable: false,
       findings: Option.none(),
     })
@@ -72,26 +77,38 @@ const usableAndNot = (harness: Harness) =>
       ),
     ).toBe(true)
     const text = renderTaskStatus(report)
-    expect(text).toContain(`review ${clean.opId} Success usable findings 0`)
     expect(text).toContain(
-      `review ${unclassified.opId} Unclassified not usable findings none`,
+      `review ${clean.opId} codex Success usable findings 0`,
+    )
+    expect(text).toContain(
+      `review ${unclassified.opId} codex Unclassified not usable findings none`,
     )
   })
 
-const incompleteShown = (harness: Harness) =>
+const incompleteShown = (client: Client) => (harness: Harness) =>
   Effect.gen(function* () {
     harness.inject.appendFails = Option.some((events) =>
       events.some(Schema.is(TaskReviewRecorded))
         ? Option.some(new ProjectLogError({ reason: "injected" }))
         : Option.none(),
     )
-    yield* Effect.exit(reviewedTask(harness, codexReviewClean))
+    harness.client.enqueue(
+      client === Clients.Claude ? claudeReviewClean : codexReviewClean,
+    )
+    yield* Effect.exit(
+      taskReview(reviewContext(harness), {
+        taskFile: harness.taskFile,
+        includes: [],
+        client,
+      }),
+    )
     const report = yield* statusOf(harness)
     const shown = reviewsOf(report)
     expect(shown).toHaveLength(1)
     const incomplete = yield* Effect.fromOption(
       Option.filter(Arr.head(shown), Schema.is(TaskReviewIncomplete)),
     )
+    expect(incomplete.client).toBe(client)
     expect(incomplete.group).toEqual(
       Option.some({
         pgid: fakePid,
@@ -99,7 +116,8 @@ const incompleteShown = (harness: Harness) =>
       }),
     )
     expect(renderTaskStatus(report)).toContain(
-      `review ${incomplete.opId} incomplete group ${String(fakePid)} ` +
+      `review ${incomplete.opId} ${client} incomplete ` +
+        `group ${String(fakePid)} ` +
         `started ${fakeStartedAt}`,
     )
   })
@@ -169,7 +187,10 @@ describe("task status", () => {
   )
   it.effect(
     "shows an incomplete review with its process group and start time",
-    () => withHarness({}, incompleteShown),
+    () => withHarness({}, incompleteShown(Clients.Codex)),
+  )
+  it.effect("shows an incomplete Claude review with its client", () =>
+    withHarness({}, incompleteShown(Clients.Claude)),
   )
   it.effect(
     "shows the current digest first, then an earlier one, with a path of " +

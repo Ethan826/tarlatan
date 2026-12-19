@@ -218,7 +218,9 @@ const appendedOpen = (
       approved,
     ])
     yield* Effect.forEach(
-      Arr.flatMap(check, taskReviewCheckLines),
+      Arr.flatMap(check, (entry) =>
+        taskReviewCheckLines(entry, checked.client),
+      ),
       context.capabilities.warn,
       { discard: true },
     )

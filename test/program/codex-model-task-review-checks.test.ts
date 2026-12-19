@@ -98,7 +98,7 @@ const preLockCheck = () =>
 /** The task review's check under the lock, over `harness`'s whole log. */
 const underLock = (harness: Harness) =>
   Effect.flatMap(readLog(harness.context.capabilities.log), (read) =>
-    allowedOn(reviewContext(harness), read),
+    allowedOn(reviewContext(harness), read, Clients.Codex),
   )
 
 const underLockCheck = (harness: Harness) =>

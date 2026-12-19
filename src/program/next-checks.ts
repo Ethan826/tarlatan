@@ -5,7 +5,6 @@ import { Array as Arr, Match, Option, Result, Schema } from "effect"
 import { legacyPolicy } from "../domain/client-policy.ts"
 import { type Client, Clients } from "../domain/clients.ts"
 import type { ProjectEvent } from "../domain/project-event.ts"
-import { defaultRoleClients, Roles } from "../domain/roles.ts"
 import {
   CloseKinds,
   type Review,
@@ -39,6 +38,7 @@ export interface Observed {
   readonly status: StatusObserved
   readonly state: SessionState
   readonly reportsIntact: boolean
+  readonly taskReviewer: Client
 }
 
 /**
@@ -64,7 +64,7 @@ export const checksFor = (
   command: SessionCommand,
   observed: Observed,
 ): CommandChecks => {
-  const provider = providerOf(command, observed.state)
+  const provider = providerOf(command, observed.state, observed.taskReviewer)
   const { report, head, events } = observed.status
   const presumed = presumedFor(command, observed)
   return logPhaseRefuses(command, observed)
@@ -93,7 +93,7 @@ const presumedFor = (
   observed: Observed,
 ): CommandChecks => ({
   ...presumedChecks(
-    providerOf(command, observed.state),
+    providerOf(command, observed.state, observed.taskReviewer),
     true,
     observedCheckFacts(command, observed),
   ),
@@ -171,18 +171,19 @@ const observedCheckFacts = (
  * owner ruling 7); for `review`, the client its flags choose, the
  * schedule's when none is given (dogfood-23 owner ruling 12; dogfood-24
  * owner rulings 6 and 14), so a scheduled Claude review is judged by
- * Claude's pin and hold; the reviewer's (Codex) for `task review`
+ * Claude's pin and hold; the configured task reviewer's for `task review`
  * (dogfood-17 owner ruling 6); Claude for the rest, as `ownerChecks` sets
  * it.
  */
 export const providerOf = (
   command: SessionCommand,
   state: SessionState,
+  taskReviewer: Client,
 ): Client =>
   Match.value(command).pipe(
     Match.tag("Implement", () => policyOf(state).implementer),
     Match.tag("Review", chosenClientIn(state)),
-    Match.tag("TaskReview", () => defaultRoleClients[Roles.Reviewer]),
+    Match.tag("TaskReview", () => taskReviewer),
     Match.tag("Correct", () => policyOf(state).corrector),
     Match.orElse(() => Clients.Claude),
   )

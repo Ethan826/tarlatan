@@ -6,6 +6,7 @@
 // printable, as `task status` renders, so a finding id can neither add a
 // line nor reach the terminal as an escape sequence.
 import { Array as Arr, Option } from "effect"
+import type { Client } from "../domain/clients.ts"
 import type {
   CheckedReview,
   TaskReviewChecked,
@@ -26,12 +27,13 @@ export const noUsableReview = "task review: no usable review"
  */
 export const taskReviewCheckLines = (
   check: TaskReviewChecked,
+  client: Option.Option<Client>,
 ): ReadonlyArray<string> =>
   Arr.map(
     [
       ...Option.match(check.review, {
         onNone: () => [noUsableReview],
-        onSome: (review) => reviewLines(review, check),
+        onSome: (review) => reviewLines(review, check, client),
       }),
       ...Arr.map(check.unsettled, (id) => `unsettled: ${id}`),
     ],
@@ -44,8 +46,11 @@ export const taskReviewCheckLines = (
 const reviewLines = (
   review: CheckedReview,
   check: TaskReviewChecked,
+  client: Option.Option<Client>,
 ): ReadonlyArray<string> => [
-  `task review: ${review.opId} ${outcomeName(review)} ` +
+  `task review: ${review.opId} ` +
+    `${Option.getOrElse(client, () => "unknown client")} ` +
+    `${outcomeName(review)} ` +
     `at HEAD ${review.headRevision}`,
   ...(review.headRevision === check.headNow
     ? []

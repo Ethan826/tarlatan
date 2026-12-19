@@ -34,6 +34,7 @@ const briefs = [
   {
     name: "the task review brief",
     text: taskReviewBrief({
+      client: Clients.Codex,
       task: "Add a greeting.",
       includeCopies: [],
       headRevision: tree,

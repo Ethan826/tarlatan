@@ -1,7 +1,7 @@
 // What a task review runs over and is asked: its capabilities, context and
 // options, and the reviewer's client; apart so that each step's module can
 // name them without the command.
-import { defaultRoleClients, Roles } from "../domain/roles.ts"
+import type { Client } from "../domain/clients.ts"
 import { type InspectPath } from "../runtime/file-presence.ts"
 import {
   type SessionCapabilities,
@@ -52,6 +52,7 @@ export interface TaskReviewContext {
   readonly capabilities: TaskReviewCapabilities
   readonly settings: Pick<
     SessionSettings,
+    | "taskReview"
     | "stateDir"
     | "pins"
     | "acceptedPins"
@@ -66,12 +67,7 @@ export interface TaskReviewContext {
  * their order.
  */
 export interface TaskReviewOptions {
+  readonly client?: Client
   readonly taskFile: string
   readonly includes: ReadonlyArray<string>
 }
-
-/**
- * The reviewer's client: Codex, the only task reviewer in v0.3.0 (design ruling
- * 1).
- */
-export const reviewer = defaultRoleClients[Roles.Reviewer]

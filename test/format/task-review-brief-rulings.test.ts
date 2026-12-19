@@ -7,6 +7,7 @@
 // labeled as the drafter's material, to check rather than to trust.
 import { describe, expect, it } from "@effect/vitest"
 import { Option } from "effect"
+import { Clients } from "../../src/domain/clients.ts"
 import { TaskRulingAdded, WorktreeClean } from "../../src/domain/events.ts"
 import { Revision, TaskRulingId } from "../../src/domain/ids.ts"
 import { Sha256 } from "../../src/domain/session.ts"
@@ -39,6 +40,7 @@ const briefWith = (
   includeCopies: ReadonlyArray<string> = [],
 ) =>
   taskReviewBrief({
+    client: Clients.Codex,
     task: "Add a greeting.\n",
     includeCopies,
     headRevision: head,

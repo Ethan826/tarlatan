@@ -16,11 +16,7 @@ import type {
   TestLaunchFilesFailed,
   TestLaunchPathRefused,
 } from "../domain/test-commands.ts"
-import {
-  claudeReviewArgv,
-  type CodexPinUnverified,
-  codexReviewArgv,
-} from "../domain/profiles.ts"
+import { type CodexPinUnverified, codexReviewArgv } from "../domain/profiles.ts"
 import type { ProjectEvent } from "../domain/project-event.ts"
 import type { StdoutLine } from "../domain/process.ts"
 import type { OpenSession } from "../domain/session-state.ts"
@@ -28,27 +24,17 @@ import type {
   CodexHomeRefused,
   CodexLoginMissing,
 } from "../domain/codex-home.ts"
-import {
-  clientEnvironment,
-  reviewerEnvironment,
-} from "../features/client-environment.ts"
+import { reviewerEnvironment } from "../features/client-environment.ts"
 import { requireTrustedReviewPin } from "../features/codex-home.ts"
 import type { ClaudeDecoded, CodexDecoded } from "../features/step-outcome.ts"
 import type { ProfilePathUnsafe } from "../format/claude-settings.ts"
 import type { StateFileFailed } from "../runtime/state-file-failure.ts"
 import type { AttemptFiles } from "./attempt-files.ts"
-import {
-  claudeReviewSettingsPath,
-  publishClaudeReviewProfile,
-} from "./claude-profile.ts"
-import { claudeDecoded, claudeHandoff, codexDecoded } from "./client-output.ts"
+import { claudeReviewPieces } from "./claude-reviewer.ts"
+import { codexDecoded } from "./client-output.ts"
 import { codexHomePaths } from "./codex-home.ts"
 import type { ClientWatch } from "./client-watch.ts"
-import {
-  type AdmittedLaunch,
-  type ExitInput,
-  nothingAdmitted,
-} from "./launch-plan.ts"
+import { type AdmittedLaunch, type ExitInput } from "./launch-plan.ts"
 import { rolloutEvents } from "./review-rollout.ts"
 import {
   admittedReviewScratch,
@@ -168,28 +154,16 @@ const codexReviewer = (context: SessionContext): Reviewer => ({
  * review argv naming them, the editing roles' environment, the stream's last
  * result as the handoff, and nothing after the exit.
  */
-const claudeReviewer = (context: SessionContext): Reviewer => ({
-  verified: Effect.void,
-  prepare: (session) =>
-    Effect.as(
-      publishClaudeReviewProfile(
-        context.capabilities.stateFiles,
-        context.settings.stateDir,
-        session.opened.worktree,
-      ),
-      nothingAdmitted,
-    ),
-  argv: (brief) =>
-    claudeReviewArgv({
-      brief,
-      settingsFile: claudeReviewSettingsPath(context.settings.stateDir),
-    }),
-  environment: clientEnvironment,
-  handoff: (_files, lines) => claudeHandoff(lines),
-  decoded: claudeDecoded,
-  afterExit: () => Effect.succeed([]),
-  searchWithRg: true,
-})
+const claudeReviewer = (context: SessionContext): Reviewer => {
+  const pieces = claudeReviewPieces(context)
+  return {
+    ...pieces,
+    prepare: (session) => pieces.prepare(session.opened.worktree),
+    handoff: (_files, lines) => pieces.handoff(lines),
+    afterExit: () => Effect.succeed([]),
+    searchWithRg: true,
+  }
+}
 
 /**
  * Codex's scratch directory prepared and its profile checked against the

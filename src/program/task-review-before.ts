@@ -9,7 +9,8 @@ import { foldSession } from "../features/session.ts"
 import type { InspectPath } from "../runtime/file-presence.ts"
 import { entryPresent } from "../runtime/launch-entry-identity.ts"
 import { ownerChecks, requireAllowed } from "./command-start.ts"
-import { reviewer, type TaskReviewOptions } from "./task-review-context.ts"
+import type { Client } from "../domain/clients.ts"
+import { type TaskReviewOptions } from "./task-review-context.ts"
 import { regularFile, taskFileOf } from "./task-review-paths.ts"
 
 /** The project log's name in the state directory, as production opens it. */
@@ -37,7 +38,7 @@ export const inspectedPaths = (
  * With nothing at the project log's path, the `TaskReview` rules on an empty
  * log, which refuse for the worktree no log records (`CommandRefused`).
  */
-export const rulesOnEmptyLog = (stateDir: string) =>
+export const rulesOnEmptyLog = (stateDir: string, reviewer: Client) =>
   Effect.gen(function* () {
     if (yield* entryPresent(`${stateDir}/${logFileName}`)) return
     const { state } = foldSession([])

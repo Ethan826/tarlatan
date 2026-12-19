@@ -42,6 +42,7 @@ export const pinnedPolicy = (context: SessionContext, command: SessionOpen) =>
     unpinnedInUse(
       openedPolicy(context.settings.clients, command).policy,
       context.settings.pins,
+      context.settings.taskReview.client,
     ),
     {
       onNone: () => Effect.void,

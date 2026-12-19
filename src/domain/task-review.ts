@@ -91,7 +91,7 @@ export class UncommittedEntryUnreadable extends uncommittedEntryUnreadableClass(
  * The longest brief a task review launches with, in bytes of UTF-8: Linux
  * limits one argument, the brief included, to `MAX_ARG_STRLEN`, 32 pages
  * of 4 KiB, 131072 bytes, which counts the terminating NUL (design review
- * I8). The brief is one argument of Codex's argv, so it may hold at most
+ * I8). The brief is one argument of the reviewer's argv, so it may hold at most
  * 131071 bytes.
  */
 export const maxBriefBytes = 131_071

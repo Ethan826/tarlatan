@@ -60,7 +60,7 @@ interface ConfigCommands {
    */
   readonly testCommands: ReadonlyArray<ConfiguredTestCommand>
   /**
-   * The task reviewer's client, only Codex, and whether `session open`
+   * The task reviewer's client and whether `session open`
    * requires a usable review at the task's digest; Codex and not required
    * when the key is absent (dogfood-18 owner ruling 5). Not part of the
    * target binding (design ruling 2).
