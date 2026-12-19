@@ -133,7 +133,8 @@ const afterNames = (hasTests: boolean): string =>
  * pushes or git configuration; a refused effect is quoted and stops the
  * agent. Its last two sentences are {@link denialsRule}'s: a failed
  * temporary or cache write is not a denial, and the agent lists files to
- * delete (owner's ruling 4 of 2026-12-03). Each name is in
+ * delete rather than deleting them (owner's ruling 4 of 2026-12-03). Each
+ * name is in
  * backticks, separated by commas, with `or` before the last; the text is
  * filled word by word into lines of at most 66 characters when its words
  * fit that width. `names` is nonempty by its type, since the sentence

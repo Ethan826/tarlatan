@@ -2,11 +2,12 @@
 // review mxfc2cmj-24nyxp, F1): this file replaces Domain's
 // `protected-names.ts` with its real module whose `protectedNames` has one
 // name added at the end, so every module that reads the list, Format's
-// denials and both brief renderers among them, sees the changed list. Then
-// Codex's implement and correct briefs, rendered by `implementBrief` and
+// editor texts (which pass it to `codexDenialsRuleFor`, dogfood-43b) and
+// both brief renderers among them, sees the changed list. Then Codex's
+// implement and correct briefs, rendered by `implementBrief` and
 // `correctBrief` themselves, must name the added name last in their
 // "Denials" section. Counterexample: a hand-written name list in
-// `codexDenialsRule`, which would leave both briefs without the name.
+// `codexDenialsRuleFor`, which would leave both briefs without the name.
 import { describe, expect, it } from "@effect/vitest"
 import { vi } from "vitest"
 import { Clients } from "../../src/domain/clients.ts"
