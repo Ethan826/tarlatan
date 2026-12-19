@@ -5,7 +5,7 @@
 // is one bounded task driven by owner commands; every handoff waits for
 // one. The session's states are in session-state.ts, its log events in
 // session-events.ts.
-import { Effect, Option, Record, Schema } from "effect"
+import { Effect, Option, Schema } from "effect"
 import { EditingClient } from "./client-policy.ts"
 import { Client } from "./clients.ts"
 import { GrantId, OpId } from "./ids.ts"
@@ -92,14 +92,14 @@ export type Sha256 = typeof Sha256.Type
  * recorded findings is overruled, and the session's corrections reached
  * its limit.
  */
-export const CloseKinds = {
+export const CloseKind = Schema.Enum({
   Finished: "finished",
   Abandoned: "abandoned",
   Interrupted: "interrupted",
   Unconverged: "unconverged",
-} as const
-/** Schema for a close kind, one of {@link CloseKinds}. */
-export const CloseKind = Schema.Literals(Record.values(CloseKinds))
+})
+/** Named members of {@link CloseKind}. */
+export const CloseKinds = CloseKind.enums
 /** A close kind, one of the values of {@link CloseKinds}. */
 export type CloseKind = typeof CloseKind.Type
 
@@ -109,11 +109,11 @@ export type CloseKind = typeof CloseKind.Type
  * a preceding attempt still runs and that the protected inputs were
  * inspected since the last attempt.
  */
-export const Attestations = {
+export const Attestation = Schema.Enum({
   QuiescenceAndInspection: "quiescence-and-inspection",
-} as const
-/** Schema for an attestation, one of {@link Attestations}. */
-export const Attestation = Schema.Literals(Record.values(Attestations))
+})
+/** Named members of {@link Attestation}. */
+export const Attestations = Attestation.enums
 /** An attestation, one of the values of {@link Attestations}. */
 export type Attestation = typeof Attestation.Type
 

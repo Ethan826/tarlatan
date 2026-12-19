@@ -1,19 +1,19 @@
 // Roles and the configurable role-to-client mapping (design "Scope").
-import { Record, Schema } from "effect"
+import { Schema } from "effect"
 import { Client, Clients } from "./clients.ts"
 
 /**
  * The role names, spelled once here: implementer, reviewer and corrector.
  * `Clients` (clients.ts) holds the client names.
  */
-export const Roles = {
+export const Role = Schema.Enum({
   Implementer: "implementer",
   Reviewer: "reviewer",
   Corrector: "corrector",
-} as const
+})
 
-/** Schema for a role name, one of the values of {@link Roles}. */
-export const Role = Schema.Literals(Record.values(Roles))
+/** Named members of {@link Role}. */
+export const Roles = Role.enums
 /** A role name, one of the values of {@link Roles}. */
 export type Role = typeof Role.Type
 

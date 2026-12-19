@@ -28,8 +28,16 @@
 //   node_modules). Exit 0 when every exported declaration has TSDoc and at
 //   least N were scanned (default 1); exit 1 with one line per finding.
 import { readdirSync, readFileSync, statSync } from "node:fs"
-import { join } from "node:path"
-import ts from "typescript"
+import { join, resolve } from "node:path"
+// Every TypeScript import of the gate and its check is here. TypeScript 7.0's
+// package root exports only `version`; the syntax tree and the API are under
+// `typescript/unstable/*`, which 7.0 marks unstable. TypeScript 7.1 renames
+// `typescript/unstable/*` to `typescript/*` (`typescript/ast`,
+// `typescript/async`): moving to 7.1 is dropping `unstable/` from these two
+// paths, and the check fails until that is done, because 7.1 does not resolve
+// the old ones.
+import { API } from "typescript/unstable/async"
+import * as ts from "typescript/unstable/ast"
 
 /** One problem the gate reports, as `file:line: message`. */
 export interface Finding {
@@ -45,8 +53,7 @@ export interface FileResult {
 }
 
 const hasExportModifier = (node: ts.Node): boolean =>
-  ts.canHaveModifiers(node) &&
-  (ts.getModifiers(node) ?? []).some(
+  ((node as ts.Node & { modifiers?: ReadonlyArray<ts.Node> }).modifiers ?? []).some(
     (modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword,
   )
 
@@ -121,25 +128,62 @@ const sourcesUnder = (dir: string): string[] =>
     return /\.tsx?$/.test(entry) && !entry.endsWith(".d.ts") ? [path] : []
   })
 
+/** A parsed file and its syntax errors; `file` is undefined if TypeScript returned none. */
+export interface Parsed {
+  readonly file: ts.SourceFile | undefined
+  readonly syntax: ReadonlyArray<unknown>
+}
+
+/**
+ * Parses each text in `sources`, keyed by absolute path (the extension picks
+ * TS or TSX), with TypeScript's own parser. TypeScript 7.0 parses only in its
+ * native server, so this starts one, serves it these texts and an in-memory
+ * tsconfig.json through a virtual file system that reports every other file
+ * missing, reads each file's tree and syntax errors, and stops the server.
+ */
+export const parseSources = async (sources: ReadonlyMap<string, string>): Promise<Map<string, Parsed>> => {
+  const config = join(process.cwd(), "tsdoc-gate.virtual", "tsconfig.json")
+  const settings = JSON.stringify({
+    compilerOptions: { noResolve: true, noLib: true, types: [], jsx: "preserve" },
+    files: [...sources.keys()],
+  })
+  const api = new API({
+    fs: {
+      readFile: (path) => (path === config ? settings : (sources.get(path) ?? null)),
+      fileExists: (path) => path === config || sources.has(path),
+      realpath: (path) => path,
+    },
+  })
+  try {
+    const program = (await api.updateSnapshot({ openProjects: [config] })).getProject(config)?.program
+    const parsed = new Map<string, Parsed>()
+    for (const path of sources.keys()) {
+      const file = await program?.getSourceFile(path)
+      const syntax = file === undefined ? [] : ((await program?.getSyntacticDiagnostics(path)) ?? [])
+      parsed.set(path, { file, syntax })
+    }
+    return parsed
+  } finally {
+    await api.close()
+  }
+}
+
 /**
  * Checks every source file under `dirs`. Fails closed: a syntax error, no
  * files, or fewer than `min` exported declarations is a finding.
  */
-export const checkDirs = (dirs: ReadonlyArray<string>, min: number): { findings: Finding[]; exported: number; files: number } => {
+export const checkDirs = async (dirs: ReadonlyArray<string>, min: number): Promise<{ findings: Finding[]; exported: number; files: number }> => {
   const paths = dirs.flatMap(sourcesUnder)
-  const program = ts.createProgram(paths, { noResolve: true, noLib: true, types: [], jsx: ts.JsxEmit.Preserve })
+  const parsed = await parseSources(new Map(paths.map((path) => [resolve(path), readFileSync(path, "utf8")])))
   const findings: Finding[] = []
   let exported = 0
   for (const path of paths) {
-    const file = program.getSourceFile(path)
-    const syntax = file === undefined ? [] : program.getSyntacticDiagnostics(file)
+    const { file, syntax } = parsed.get(resolve(path)) ?? { file: undefined, syntax: [] }
     if (file === undefined || syntax.length > 0) {
       findings.push({ file: path, line: 0, message: "does not parse; the gate cannot check it" })
       continue
     }
-    // Program files have no parent pointers; re-parse with them for names.
-    const parsed = ts.createSourceFile(path, file.text, ts.ScriptTarget.Latest, true)
-    const result = checkFile(parsed, path)
+    const result = checkFile(file, path)
     findings.push(...result.findings)
     exported += result.exported
   }
@@ -157,7 +201,7 @@ if (import.meta.main) {
     console.error("usage: bun tsdoc-gate.ts [--min N] DIR...   (N a positive integer)")
     process.exit(2)
   }
-  const { findings, exported, files } = checkDirs(dirs, min)
+  const { findings, exported, files } = await checkDirs(dirs, min)
   for (const f of findings) console.log(`${f.file}:${f.line}: ${f.message}`)
   if (findings.length > 0) {
     console.log(`tsdoc gate: FAIL (${findings.length} findings, ${exported} exported declarations in ${files} files)`)

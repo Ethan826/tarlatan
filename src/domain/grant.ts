@@ -2,7 +2,7 @@
 // launch's estimate before the step runs; it counts at its amount (the
 // estimate while open, the charged amount once charged) until it is
 // canceled or the owner retires it.
-import { Record, Schema } from "effect"
+import { Schema } from "effect"
 import { Client } from "./clients.ts"
 import { GrantId } from "./ids.ts"
 import { Window } from "./window.ts"
@@ -27,14 +27,12 @@ export type GrantPoints = typeof GrantPoints.Type
  * compare-and-append race, `orphan` when the settle step found no
  * `Intended` naming it (design "Grant lifecycle").
  */
-export const GrantCancelCauses = {
+export const GrantCancelCause = Schema.Enum({
   LostRace: "lostRace",
   Orphan: "orphan",
-} as const
+})
 
-/** Schema for a grant cancel cause, one of {@link GrantCancelCauses}. */
-export const GrantCancelCause = Schema.Literals(
-  Record.values(GrantCancelCauses),
-)
+/** Named members of {@link GrantCancelCause}. */
+export const GrantCancelCauses = GrantCancelCause.enums
 /** A grant cancel cause, one of the values of {@link GrantCancelCauses}. */
 export type GrantCancelCause = typeof GrantCancelCause.Type

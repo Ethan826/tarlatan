@@ -22,6 +22,27 @@ REQUIRED = ("id", "tier", "ref", "pattern", "probes", "near_misses")
 PARTICIPIAL = re.compile(
     r",\s+(?!including\b|according\b|during\b|following\b|regarding\b"
     r"|concerning\b|pending\b)[a-z]+ing\b(?!,| and\b| or\b)")
+# A "series" rule skips a match that is one short item of a comma list:
+# two short items stand before it, each followed by a comma, and its own
+# item is short. An earlier item never opens with "and" or "or", so a
+# clause such as ", and then it stopped" does not count as one, and it
+# must read as a noun phrase (see CLAUSE_ITEM).
+SHORT_ITEM = r"[^\s,.;:!?()]+(?:\s+[^\s,.;:!?()]+){0,2}"
+SERIES_BEFORE = re.compile("(" + SHORT_ITEM + r"),\s+(?!and\b|or\b)("
+                           + SHORT_ITEM + r")\s*$")
+# An earlier item is a clause, not a list item, when it holds a subject
+# pronoun, opens with a sequencing adverb, or is two or more words ending
+# in a past-tense verb ("CI ran", "the deploy failed"). This is a word
+# test, not a parse: it reads a noun phrase that ends in -ed ("the seed")
+# as a clause, and misses a clause with a noun subject and a present or
+# irregular verb it does not list ("CI fails", "the build broke").
+CLAUSE_ITEM = re.compile(
+    r"\b(?:I|we|you|he|she|it|they)\b|^(?:then|so|next|later|finally)\b"
+    r"|\S\s+(?:\w+ed|ran|went|did|made|took|got|came|left|began)$",
+    re.IGNORECASE)
+BLANK_LINE = re.compile(r"\n[ \t]*\n")
+SERIES_ITEM = re.compile(r",\s+(?:and\s+|or\s+)?" + SHORT_ITEM
+                         + r"\s*(?:[,.;:!?)]|\band\b|\bor\b|$)")
 
 
 class LintError(Exception):
@@ -39,7 +60,7 @@ def load_rules(path=RULES_PATH):
         missing = [key for key in REQUIRED if key not in rule]
         if missing:
             raise LintError("rule %s lacks %s" % (rule.get("id"), ", ".join(missing)))
-        if rule["tier"] not in ("strong", "weak"):
+        if rule["tier"] not in ("strong", "weak", "note"):
             raise LintError("rule %s has unknown tier" % rule["id"])
         flags = re.MULTILINE | (0 if rule.get("case") else re.IGNORECASE)
         try:
@@ -53,12 +74,17 @@ def blank(match):
     return re.sub(r"[^\n]", " ", match.group(0))
 
 
-def mask(text, plain=False):
-    """Blank what is not prose, keeping every offset and line number."""
+def mask(text, plain=False, spans=True):
+    """Blank what is not prose, keeping every offset and line number.
+
+    spans=False keeps inline code visible, for rules whose tell is what the
+    prose says about a code span (a "code" rule); fences stay blank.
+    """
     text = re.sub(r"\A---\n.*?\n---\n", blank, text, flags=re.S)
     if not plain:
         text = re.sub(r"^(```|~~~)[^\n]*\n.*?^\1[ \t]*$", blank, text, flags=re.S | re.M)
-        text = re.sub(r"`[^`\n]+`", blank, text)
+        if spans:
+            text = re.sub(r"`[^`\n]+`", blank, text)
     return re.sub(r"\bhttps?://[^\s)>\]]+", blank, text)
 
 
@@ -83,12 +109,35 @@ def is_quoted(text, offset):
     return before.lstrip().startswith(">") or len(re.findall("[\"“”]", before)) % 2 == 1
 
 
-def find(text, masked, rule):
+def in_quotation(text, offset):
+    """True when offset is quoted on its line, or inside double quotes that
+    opened earlier in the same paragraph and wrapped onto this line."""
+    breaks = [m.end() for m in BLANK_LINE.finditer(text, 0, offset)]
+    paragraph = text[breaks[-1] if breaks else 0:offset]
+    return is_quoted(text, offset) or len(re.findall("[\"“”]", paragraph)) % 2 == 1
+
+
+def in_series(source, start):
+    """True when the match at start is an item of a comma list of three or more."""
+    before = SERIES_BEFORE.search(source, max(0, start - 120), start)
+    return bool(before and not any(CLAUSE_ITEM.search(item) for item in before.groups())
+                and SERIES_ITEM.match(source, start))
+
+
+def find(text, masked, rule, spans_visible=None):
     source = text if rule.get("raw") else masked
+    if rule.get("code"):
+        source = spans_visible
     for match in rule["regex"].finditer(source):
         if rule.get("kind") == "isbn" and isbn_valid(match.group(1)):
             continue
         start = match.start()
+        if rule.get("series") and in_series(source, start):
+            continue
+        # An "unquoted" rule skips a match inside double quotes or a
+        # blockquote: there the words are an example, not the writer's claim.
+        if rule.get("unquoted") and in_quotation(text, start):
+            continue
         line_start = text.rfind("\n", 0, start) + 1
         yield {
             "rule": rule["id"], "tier": rule["tier"], "ref": rule["ref"],
@@ -122,8 +171,11 @@ def apply_keep(text, findings, keep):
 
 
 def choose_blocking(findings):
-    """A strong tell blocks alone; a weak one needs a different tell beside it."""
-    live = [f for f in findings if not f["quoted"]]
+    """A strong tell blocks alone; a weak one needs a different tell beside it.
+
+    A note never blocks and is not company for a weak tell.
+    """
+    live = [f for f in findings if not f["quoted"] and f["tier"] != "note"]
     company = {}
     for finding in live:
         company.setdefault(finding["paragraph"], set()).add(finding["rule"])
@@ -158,11 +210,12 @@ def metrics(masked):
 def scan(text, plain=False, keep=(), rules=None):
     rules = load_rules() if rules is None else rules
     masked = mask(text, plain)
+    spans_visible = mask(text, plain, spans=False)
     findings = []
     for rule in rules:
         if rule.get("plain") and not plain:
             continue
-        findings.extend(find(text, masked, rule))
+        findings.extend(find(text, masked, rule, spans_visible))
     findings.sort(key=lambda f: (f["offset"], f["rule"]))
     kept = apply_keep(text, findings, keep)
     return {

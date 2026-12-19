@@ -11,7 +11,7 @@
 // the only reason to stop, it is `AttributeSourcesUnread`, not a refusal
 // (owner ruling on B11c and R01, 2026-11-20). A per-target allowance may permit
 // exact lines in the root `.gitattributes` only (owner decision M09, option a).
-import { Record, Schema } from "effect"
+import { Schema } from "effect"
 import { Revision } from "./ids.ts"
 import { GitText } from "./git-text.ts"
 import {
@@ -26,25 +26,25 @@ import {
  * tarlatan's own, distinct from the words git prints, which only the
  * tree-listing decoder knows and maps to these.
  */
-export const TreeEntryTypes = {
+export const TreeEntryType = Schema.Enum({
   Blob: "blob-entry",
   Tree: "tree-entry",
   Commit: "commit-entry",
-} as const
-/** One tree entry type; see {@link TreeEntryTypes}. */
-export const TreeEntryType = Schema.Literals(Record.values(TreeEntryTypes))
+})
+/** Named members of {@link TreeEntryType}. */
+export const TreeEntryTypes = TreeEntryType.enums
 /** One tree entry type. */
 export type TreeEntryType = typeof TreeEntryType.Type
 
 /** What `lstat` found at a path that exists, without following a symlink. */
-export const FileKinds = {
+export const FileKind = Schema.Enum({
   File: "regular-file",
   Directory: "directory-kind",
   SymbolicLink: "symbolic-link",
   Other: "other-kind",
-} as const
-/** One file kind; see {@link FileKinds}. */
-export const FileKind = Schema.Literals(Record.values(FileKinds))
+})
+/** Named members of {@link FileKind}. */
+export const FileKinds = FileKind.enums
 /** One file kind. */
 export type FileKind = typeof FileKind.Type
 
@@ -79,14 +79,14 @@ export type FileReading = typeof FileReading.Type
  * conditional include counts as one because it can set
  * `core.attributesFile` in a context the check does not evaluate.
  */
-export const AttributeSources = {
+export const AttributeSource = Schema.Enum({
   Tree: "revision-gitattributes",
   InfoAttributes: "info-attributes",
   AttributesFile: "core-attributes-file",
   ConditionalInclude: "conditional-include",
-} as const
-/** One attribute source; see {@link AttributeSources}. */
-export const AttributeSource = Schema.Literals(Record.values(AttributeSources))
+})
+/** Named members of {@link AttributeSource}. */
+export const AttributeSources = AttributeSource.enums
 /** One attribute source. */
 export type AttributeSource = typeof AttributeSource.Type
 
@@ -96,16 +96,14 @@ export type AttributeSource = typeof AttributeSource.Type
  * file or blob, the setting or a conditional include is configured, or
  * reading it failed.
  */
-export const AttributeRefusalReasons = {
+export const AttributeRefusalReason = Schema.Enum({
   Content: "has-content",
   NotRegular: "not-regular",
   Configured: "is-configured",
   ReadFailed: "read-failed",
-} as const
-/** One refusal reason; see {@link AttributeRefusalReasons}. */
-export const AttributeRefusalReason = Schema.Literals(
-  Record.values(AttributeRefusalReasons),
-)
+})
+/** Named members of {@link AttributeRefusalReason}. */
+export const AttributeRefusalReasons = AttributeRefusalReason.enums
 /** One refusal reason. */
 export type AttributeRefusalReason = typeof AttributeRefusalReason.Type
 

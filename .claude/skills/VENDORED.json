@@ -1,17 +1,17 @@
 {
   "source": "https://github.com/Ethan826/skills",
-  "commit": "a76e6ef3a33a086e144ca5f8b1d9460efd3ff5bb",
+  "commit": "b2de7fbf1ca97975361b148814604c1d75eb8ee2",
   "path": "skills/",
   "files": {
-    "decision-core-architecture/SKILL.md": "1fc12b49303332fecf774b6c9c961bf7ed73bb3344fa85c0186ebcf726fce012",
+    "decision-core-architecture/SKILL.md": "4d43d1430573549cdf16c658fc40def96b7818c509538fe5ba1fa38ed6d4adf3",
     "decision-core-architecture/diagram/onion.svg": "edbeb815fbb8486a3f76a43df9e19f201f7e348ce07829dd3bc940d564a764c7",
     "decision-core-architecture/diagram/onion.ts": "a1521687711810980746c47d6d612546eaa44111b7205804df8f9e8e12049445",
     "decision-core-architecture/prose.keep.json": "116e60fe540cba94eaa7e69edba3d4de6ee81cb9dfda0be11e820b41146a5bc3",
-    "effect-v4/SKILL.md": "7e21128b913f66c96a37c9d7fa0dfad76d2f28a5c79e8e8b8c201adff27035c5",
-    "effect-v4/lint/README.md": "68b807a6e164702040ac131f8bd4f19ca6518cc36f1728b841fd936137d21abc",
-    "effect-v4/lint/eslint.rules.js": "947c1b325901c2dc830c20772659ca3df342d3ab39a3629a8565e734ccda0d89",
-    "readable-functional-code/SKILL.md": "37b1c9e3d4aaf3e74366888533149f7f30f223cb0aba2bf31b6fe53e853779eb",
-    "readable-functional-code/tsdoc/tsdoc-gate.ts": "37649ab23c6a124c6f5f598e37570918f28fb574fa279da312e08234ba14aacd",
-    "readable-functional-code/typescript.md": "ff2c5524ef7b5832b8502cae0fdee20bb024eb97464e8d9efebcabc6da0ab662"
+    "effect-v4/SKILL.md": "c57b8d9bd7420820fc4bdbd898133fb0558748dfa9ef898ac69a8d602a83331f",
+    "effect-v4/lint/README.md": "b89f153813a6735164dc97c387b66997f08bda455dd640daaea04d4d48eb55d8",
+    "effect-v4/lint/eslint.rules.js": "d539eb4c8951ea36f93cf3473f659321e54bb8b371a42653a104d655f8c8703d",
+    "readable-functional-code/SKILL.md": "32121b3414ad8386b5d4fcddb34890d0bc0deb9050f16533d3b3651a07c15a22",
+    "readable-functional-code/tsdoc/tsdoc-gate.ts": "23f0f556fdea7a31790cf52d5fc51beeaf0b04f5f34e8861f2535ae92e8e32f1",
+    "readable-functional-code/typescript.md": "ac356f4ee50a470a0b23a60549d89b7884fe2e09f71a613253f8840cbe4363a2"
   }
 }

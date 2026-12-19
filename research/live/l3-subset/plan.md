@@ -1336,7 +1336,7 @@ Estimate for this package (a forecast; the caps are the turn limits):
 
 ## Open questions for the owner
 
-1. User settings. `~/.claude/settings.json` holds hooks on ten events
+1. User settings. `~/.claude/settings.json` defines hooks on ten events
    (among them `PreToolUse` and `PermissionRequest`, which run a
    terminal status command), one allow rule for a different repository
    and an enabled plugin; a hook that answered a permission request

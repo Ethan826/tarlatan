@@ -23,7 +23,7 @@ rules' (`next-editor-checks.ts:33-64`, `features/next-editor.ts`).
 
 | Command | The command's sequence | Where `next` differs |
 |---|---|---|
-| implement, correct (`attempt.ts`) | construction (`facade/cli.ts:234`); lock (`:114`); log phase (`:188`); settle (`:189`); the editor's pin (`implement.ts:120`, `correct.ts:156-160`); for correct, the report and brief digests; the observations (`attempt-checks.ts:36-44`); first check (`:209`); snapshot (`:211`); the check with it (`:212`); the task file (`implement.ts:143`) or the findings and patches (`correct.ts:179`); the editor's preparation (`codex-editing-launch.ts:71-86`); admission (`:150`) | the rules first, then the pin's refusal, then the preparation's; nothing between them modelled |
+| implement, correct (`attempt.ts`) | construction (`facade/cli.ts:234`); lock (`:114`); log phase (`:188`); settle (`:189`); the editor's pin (`implement.ts:120`, `correct.ts:156-160`); for correct, the report and brief digests; the observations (`attempt-checks.ts:36-44`); first check (`:209`); snapshot (`:211`); the check with it (`:212`); the task file (`implement.ts:143`) or the findings and patches (`correct.ts:179`); the editor's preparation (`codex-editing-launch.ts:71-86`); admission (`:150`) | the rules first, then the pin's refusal, then the preparation's; nothing between them modeled |
 | review (`review.ts`) | construction, lock, log phase, settle, the reviewer's pin (`:183`), the since-last findings copy (`:185`), reports and briefs (`:189`), observations, first check, snapshot, check, the reviewer's preparation (Codex home and login; `:113`), admission | no reviewer checks; the client is Codex when no review is scheduled |
 | close --finished (`handoff.ts`) | construction, `waiverNoteOf` (`:137`), lock, log phase (`:173`), settle (`:178`), first check with no HEAD (`:179`), `readHead` (`:181`), check with HEAD (`:184`), snapshot (`:185-186`) | after the log phase, status's HEAD from the worktree check |
 | task review (`task-review.ts:183-186`, `:119-124`) | task file, configuration, the review pin (before the lock), git home, lock, the pin again (`task-review-checks.ts:40`), `requireUnheld` on presumed checks (`:43`), worktree and pin readings, rules (`:51`), the uncommitted read (`:57`), the login (`task-review.ts:123`) | not a log-phase command in `next`; no pin, home or login |
@@ -45,13 +45,12 @@ rules' (`next-editor-checks.ts:33-64`, `features/next-editor.ts`).
    Reasons only.
 4. Codex implement or correct: the preparation stops at its first
    failure; `next` lists several. The task file and the findings and
-   patch reads before it are not modelled. Reasons only.
-5. **V.** Codex review: the reviewer's pin, home and login are not
-   modelled; a review `next` calls allowed can fail. Status already
+   patch reads before it are not modeled. Reasons only.
+5. **V.** Codex review: the model omits the reviewer's pin and home as well as the login; a review `next` calls allowed can fail. Status already
    reports the review pin (`reviewProfile.matches`,
    `status-fields.ts:202`).
 6. **V.** Task review: the pin (`requireVerifiedPinIn`, before even the
-   hold) and the login are not modelled.
+   hold) and the login are not modeled.
 7. **V.** close --finished reads HEAD itself; `next` uses the worktree
    check's HEAD, which is none when identification fails, the check
    cannot run, or git's home is refused and the check skipped. In
@@ -82,11 +81,11 @@ rules' (`next-editor-checks.ts:33-64`, `features/next-editor.ts`).
 14. The log phase (fixed in dogfood-27): implement, correct, review and
     close --finished agree; it does not cover 8 or 9.
 
-## Presumed or unmodelled observations
+## Presumed or unmodeled observations
 
 Presumed on purpose: the lock, `--attest`, the snapshot (`SnapshotRefused`,
 `Drift`, `TreeChanged`, back-up's admission snapshot) and `--waive`.
-Unmodelled, with no ruling either way: settle and ledger failures and
+Unmodeled, with no ruling either way: settle and ledger failures and
 admission refusals other than `QuotaHeld`; file reads (task file,
 findings, patches, handoff text, the since-last copy, brief size); the
 Codex review and task-review pin, home and login (5, 6); the Claude

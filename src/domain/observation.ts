@@ -1,22 +1,20 @@
 // A usage reading (design "Pacing" and its definitions table).
-import { Record, Schema } from "effect"
+import { Schema } from "effect"
 import { Client } from "./clients.ts"
 import { MonoStamp } from "./clock.ts"
 import { LedgerSeq } from "./ids.ts"
 import { Window } from "./window.ts"
 
 /** Where a reading came from. */
-export const ObservationSources = {
+export const ObservationSource = Schema.Enum({
   ClaudeRateLimitEvent: "claudeRateLimitEvent",
   ClaudeStatusline: "claudeStatusline",
   ClaudeUsagePrompt: "claudeUsagePrompt",
   CodexAppServer: "codexAppServer",
-} as const
+})
 
-/** Schema for a reading source, one of {@link ObservationSources}. */
-export const ObservationSource = Schema.Literals(
-  Record.values(ObservationSources),
-)
+/** Named members of {@link ObservationSource}. */
+export const ObservationSources = ObservationSource.enums
 /** A reading source, one of the values of {@link ObservationSources}. */
 export type ObservationSource = typeof ObservationSource.Type
 

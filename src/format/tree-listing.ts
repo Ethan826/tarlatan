@@ -22,10 +22,10 @@ import { Revision } from "../domain/ids.ts"
 import { GitText } from "../domain/git-text.ts"
 
 /** The object types as `git ls-tree` prints them (git-ls-tree(1)). */
-const gitTypes = { Blob: "blob", Tree: "tree", Commit: "commit" } as const
+const GitType = Schema.Enum({ Blob: "blob", Tree: "tree", Commit: "commit" })
 
-/** One object type as git prints it. */
-const GitType = Schema.Literals(Record.values(gitTypes))
+/** Named members of {@link GitType}. */
+const gitTypes = GitType.enums
 
 /** Domain's value for each type git prints. */
 const entryTypes: Record.ReadonlyRecord<typeof GitType.Type, TreeEntryType> = {

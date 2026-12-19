@@ -15,10 +15,10 @@ import {
 } from "../domain/test-runs.ts"
 
 /** The tokens the configuration writes for `passAs`. */
-const passAsTokens = { Files: "files", Package: "package" } as const
+export const PassAsToken = Schema.Enum({ Files: "files", Package: "package" })
 
-/** One of the tokens the configuration may write for `passAs`. */
-export const PassAsToken = Schema.Literals(Record.values(passAsTokens))
+/** Named members of {@link PassAsToken}. */
+const passAsTokens = PassAsToken.enums
 /** One of the tokens the configuration may write for `passAs`. */
 export type PassAsToken = typeof PassAsToken.Type
 

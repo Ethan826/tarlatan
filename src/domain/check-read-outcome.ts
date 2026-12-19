@@ -5,7 +5,7 @@
 // log's vocabulary, so `CheckEnded` refuses it and the log is byte for byte
 // what 0.3.4 appends. Apart from check-endings.ts, whose `CheckOutcome` the
 // log's `CheckEnded` holds.
-import { Record, Schema } from "effect"
+import { Schema } from "effect"
 import { Failed, NotRun, Passed } from "./check-endings.ts"
 import { OpId } from "./ids.ts"
 
@@ -15,14 +15,12 @@ import { OpId } from "./ids.ts"
  * a verdict. Only ever read, never appended. Left out of the closed-name
  * lint list, as `CheckNotRunReasons` is.
  */
-export const CheckReadNotRunReasons = {
+export const CheckReadNotRunReason = Schema.Enum({
   TimedOut: "TimedOut",
-} as const
+})
 
-/** A read-only reason; see {@link CheckReadNotRunReasons}. */
-export const CheckReadNotRunReason = Schema.Literals(
-  Record.values(CheckReadNotRunReasons),
-)
+/** Named members of {@link CheckReadNotRunReason}. */
+export const CheckReadNotRunReasons = CheckReadNotRunReason.enums
 
 const notRunTimedOutClass = Schema.TaggedClass<NotRunTimedOut>("NotRunTimedOut")
 /**

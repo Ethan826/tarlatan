@@ -1,6 +1,6 @@
 // The ledger's rows: what each kind records and the union of them, apart from
 // ledger.ts because they are plain data that the store's interface builds on.
-import { Record, Schema, Struct } from "effect"
+import { Schema, Struct } from "effect"
 import { Client } from "./clients.ts"
 import { GrantCancelCause } from "./grant.ts"
 import { GrantId, LedgerSeq, OpId, PeriodSeq, ProjectId } from "./ids.ts"
@@ -18,15 +18,13 @@ export type WindowPoints = typeof WindowPoints.Type
  * Why a spend-down ended early: the owner's `spend-down --cancel`, or a
  * loosening spend-down whose period's reset time tarlatan observed passed.
  */
-export const SpendDownEndCauses = {
+export const SpendDownEndCause = Schema.Enum({
   Owner: "owner",
   ResetPassed: "resetPassed",
-} as const
+})
 
-/** Schema for a spend-down end cause, one of {@link SpendDownEndCauses}. */
-export const SpendDownEndCause = Schema.Literals(
-  Record.values(SpendDownEndCauses),
-)
+/** Named members of {@link SpendDownEndCause}. */
+export const SpendDownEndCauses = SpendDownEndCause.enums
 /** A spend-down end cause; see {@link SpendDownEndCauses}. */
 export type SpendDownEndCause = typeof SpendDownEndCause.Type
 /** Any ledger row; see {@link LedgerRow}. */

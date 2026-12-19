@@ -3,7 +3,7 @@
 // changed in one row, and the self-check's result. Each is defined once
 // here and registered with the closed-name lint, so no other module spells
 // the values; the words the Markdown prints are Format's.
-import { Record, Schema } from "effect"
+import { Schema } from "effect"
 
 /**
  * The kinds of row a supported chain gives (ruling 2): the base to the
@@ -11,7 +11,7 @@ import { Record, Schema } from "effect"
  * its end, a logged change, a gap between one link's end and the next
  * link's start, and a change in the exclude rules between two kept trees.
  */
-export const AccountRowKinds = {
+export const AccountRowKind = Schema.Enum({
   PresentAtOpen: "row-present-at-open",
   Implementer: "row-implementer",
   Correction: "row-correction",
@@ -19,10 +19,10 @@ export const AccountRowKinds = {
   Change: "row-logged-change",
   Unlogged: "row-between-steps-unlogged",
   ExcludeRules: "row-exclude-rules-changed",
-} as const
+})
 
-/** A row's kind; see {@link AccountRowKinds}. */
-export const AccountRowKind = Schema.Literals(Record.values(AccountRowKinds))
+/** Named members of {@link AccountRowKind}. */
+export const AccountRowKinds = AccountRowKind.enums
 /** A row's kind; see {@link AccountRowKinds}. */
 export type AccountRowKind = typeof AccountRowKind.Type
 
@@ -37,7 +37,7 @@ export type AccountRowKind = typeof AccountRowKind.Type
  * changed, and a change's tree kept with no `ChangeRecorded` of its
  * operation after it (dogfood-40b2, re-gate mxmniwkq-g2b3o1 F1).
  */
-export const UnsupportedReasons = {
+export const UnsupportedReason = Schema.Enum({
   RetryRequested: "unsupported-retry-request",
   RetryResult: "unsupported-retry-result",
   BackUpRequested: "unsupported-back-up-request",
@@ -56,12 +56,10 @@ export const UnsupportedReasons = {
   PathNotUtf8: "unsupported-path-not-utf8",
   GitlinkChanged: "unsupported-gitlink-changed",
   ChangeSnapshotUnmatched: "unsupported-change-snapshot-unmatched",
-} as const
+})
 
-/** Why the walk stopped; see {@link UnsupportedReasons}. */
-export const UnsupportedReason = Schema.Literals(
-  Record.values(UnsupportedReasons),
-)
+/** Named members of {@link UnsupportedReason}. */
+export const UnsupportedReasons = UnsupportedReason.enums
 /** Why the walk stopped; see {@link UnsupportedReasons}. */
 export type UnsupportedReason = typeof UnsupportedReason.Type
 
@@ -72,17 +70,17 @@ export type UnsupportedReason = typeof UnsupportedReason.Type
  * without an edit, which the two ids show). git's letters stay in the
  * Format decoder.
  */
-export const TransitionKinds = {
+export const TransitionKind = Schema.Enum({
   Added: "path-added",
   Deleted: "path-deleted",
   Modified: "path-modified",
   ModeOnly: "path-mode-only",
   TypeChanged: "path-type-changed",
   Renamed: "path-renamed",
-} as const
+})
 
-/** How one path changed; see {@link TransitionKinds}. */
-export const TransitionKind = Schema.Literals(Record.values(TransitionKinds))
+/** Named members of {@link TransitionKind}. */
+export const TransitionKinds = TransitionKind.enums
 /** How one path changed; see {@link TransitionKinds}. */
 export type TransitionKind = typeof TransitionKind.Type
 
@@ -90,13 +88,13 @@ export type TransitionKind = typeof TransitionKind.Type
  * The self-check's result (ruling 2): the rows compose to the base-to-final
  * diff, they do not, or it was not run because the walk stopped.
  */
-export const SelfCheckResults = {
+export const SelfCheckResult = Schema.Enum({
   Passed: "self-check-passed",
   Failed: "self-check-failed",
   NotRun: "self-check-not-run",
-} as const
+})
 
-/** The self-check's result; see {@link SelfCheckResults}. */
-export const SelfCheckResult = Schema.Literals(Record.values(SelfCheckResults))
+/** Named members of {@link SelfCheckResult}. */
+export const SelfCheckResults = SelfCheckResult.enums
 /** The self-check's result; see {@link SelfCheckResults}. */
 export type SelfCheckResult = typeof SelfCheckResult.Type

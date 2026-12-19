@@ -13,7 +13,7 @@ Free `codex sandbox` checks before these are in
 A scratch repository with a linked worktree (`.git` a pointer file; the
 common dir outside the worktree), `env -i` with a fresh 0700 `HOME`,
 `CODEX_HOME` and `TMPDIR`, stdin `/dev/null`. `$CODEX_HOME/config.toml`
-holds `default_permissions = "tl"`: `":root" = "read"`, the Codex home
+sets `default_permissions = "tl"`: `":root" = "read"`, the Codex home
 `deny`, workspace roots `"." = "write"` with `AGENTS.md`,
 `sub/AGENTS.md`, `CLAUDE.md`, `.claude`, `.gitattributes`, `.gitmodules`
 and `.mcp.json` `read` by exact path, and `[permissions.tl.network]

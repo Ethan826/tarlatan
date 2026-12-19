@@ -1,16 +1,36 @@
 // Reference ESLint config for TypeScript with Effect v4 in a decision-core
 // application (skills effect-v4 and decision-core-architecture). Checked by
-// checks/effect-v4-lint against eslint 9.39.2, @eslint/js 9.39.2,
-// typescript-eslint 8.54.0, eslint-plugin-functional 9.0.4, typescript 5.9.3
-// and effect 4.1.4. README.md in this directory says how a project copies it.
+// checks/effect-v4-lint against eslint 10.16.0, @eslint/js 10.0.1,
+// typescript-eslint 8.74.0, eslint-plugin-functional 10.0.1, typescript 6.0.3
+// and effect 4.2.1. README.md in this directory says how a project copies it.
 //
 // A project calls buildConfig with its own layer table, core layers, closed
 // vocabularies and import aliases; nothing project-specific is written here.
-// No rule here may be switched off by a comment: the project's instruction
-// file should forbid lint-disable comments.
+// No rule here may be switched off by a comment, and no type error either:
+// `noInlineConfig` and ban-ts-comment enforce this (see the first blind spot).
 //
 // Blind spots, by group (gate-integrity: each gate states what it misses):
 //
+// - Comments that switch a check off: `linterOptions.noInlineConfig` makes
+//   ESLint ignore every inline directive (`/* eslint-disable */`,
+//   `eslint-disable-line`, `eslint-disable-next-line`, `/* eslint rule: off
+//   */`) and report a notice with no rule id on its line, and
+//   @typescript-eslint/ban-ts-comment refuses `@ts-expect-error`,
+//   `@ts-ignore` and `@ts-nocheck` whatever their description. Both are set
+//   on the `**/*.ts` object, so they cover `.ts` files only, in source and
+//   tests. With the default `testFiles` and `.ts` vocabulary modules, every
+//   other object here also matches `.ts` files only, so a `.js`, `.mjs`,
+//   `.mts` or `.tsx` file gets no rule from this config and a directive there
+//   has nothing to switch off (a `@ts-` comment there still hides a type
+//   error from the compiler). A caller's `testFiles` glob or vocabulary
+//   `module` that matches another extension (`test/**/*.js`) applies that
+//   object's rules, such as the ban on `throw`, without `noInlineConfig`, so
+//   a directive in such a file silences them. ESLint reports the notice as a
+//   warning, so a run passes with ignored directives in it unless it sets
+//   `--max-warnings 0`. A rule switched off on the command line or by a
+//   config object the project adds after buildConfig's escapes both.
+//   checks/effect-v4-lint matches each expected notice by file, line and
+//   whole message, and fails on any other message with no rule id.
 // - Syntax bans (loops, collections, failures, asynchrony, Effect and Schema
 //   bans, JSON) match the names `Schema`, `Effect`, `Option`, `Result`,
 //   `JSON` and `Promise`, plus the aliases passed in `aliases`. A rename on
@@ -26,6 +46,15 @@
 //   under an alias not passed in `aliases` is flagged (a false positive: add
 //   the alias); a method reached without naming it (`Reflect.apply`, a
 //   helper outside core) escapes; methods not in the lists below escape.
+// - Mutation: functional/immutable-data, which is type-aware. It flags a
+//   mutating array method (`push`, `splice`, `sort` and the rest) only when
+//   the receiver's type is an array, so a pure operation of the same name on
+//   another type, such as a persistent stack's `push`, is allowed. With
+//   `ignoreClasses: "fieldsOnly"` a class may assign its own fields, but a
+//   mutating call inside a class is flagged. eslint-plugin-functional 10.0.1
+//   tests for the name `Array`, so a mutable tuple type (`[number, number]`)
+//   escapes, and so does an array reached through `any`, which the
+//   no-unsafe rules of strictTypeChecked report instead.
 // - Named numbers in source (effect-v4, "Durations and named numbers"):
 //   typescript-eslint no-magic-numbers with 0 and 1 allowed, object property
 //   values checked and a literal allowed only as the whole initializer of a
@@ -43,7 +72,11 @@
 //   inline literals. This matches the callee spelled `Schema.` or a listed
 //   alias only (a destructured `Literals(...)` escapes), covers elements of
 //   a direct array argument but not literals built elsewhere and passed in,
-//   and does not cover Schema.TaggedStruct, TaggedClass, tag or Enum. (2) The
+//   and does not cover Schema.TaggedStruct, TaggedClass, tag or Enum: an
+//   inline Schema.Enum is the definition, so a second one for the same
+//   values is caught only by (3). (2) Schema.Literals may not take a direct
+//   Record.values(...) call; values bound to a name first escape, and so does
+//   Object.values outside core layers. (3) The
 //   names of each vocabulary in `vocabularies` may not appear as string
 //   literals outside that vocabulary's module, in source or tests. This
 //   matches string Literal nodes (including in type position) but not
@@ -58,33 +91,35 @@ const message = (selector, text) => ({ selector, message: text })
 const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")
 const nameRegExp = (names) => `/^(${names.map(escapeRegExp).join("|")})$/`
 
-// Every namespace the effect 4.1.4 package exports. Members of these (and of
+// Every namespace the effect 4.2.1 package exports. Members of these (and of
 // their aliases) are Effect functions, not native methods.
 export const effectModules = [
   "Arbitrary", "Array", "BigDecimal", "BigInt", "Boolean", "Brand", "Bytes",
   "ByteSize", "Cache", "Cause", "Channel", "ChannelSchema", "Chunk", "Clock",
-  "Combiner", "Config", "ConfigProvider", "Console", "Context", "Cron", "Data",
-  "DateTime", "Deferred", "Differ", "Duration", "Effect", "Effectable",
-  "Equal", "Equivalence", "ErrorReporter", "ExecutionPlan", "Exit", "Fiber",
-  "FiberHandle", "FiberMap", "FiberSet", "FileSystem", "Filter", "Formatter",
-  "Function", "Glob", "Graph", "Hash", "HashMap", "HashRing", "HashSet", "HKT",
-  "Inspectable", "Iterable", "JsonPatch", "JsonPointer", "JsonSchema", "Latch",
-  "Layer", "LayerMap", "LayerRef", "Logger", "LogLevel", "ManagedRuntime",
-  "Match", "Metric", "MutableHashMap", "MutableHashSet", "MutableList",
-  "MutableRef", "Newtype", "NonEmptyIterable", "Number", "Optic", "Option",
-  "Order", "Ordering", "PartitionedSemaphore", "Path", "Pipeable",
-  "PlatformError", "Pool", "Predicate", "PrimaryKey", "PubSub", "Pull", "Queue",
-  "Random", "Rational", "RcMap", "RcRef", "Record", "Redactable", "Redacted",
-  "Reducer", "Ref", "References", "RegExp", "Request", "RequestResolver",
-  "Resource", "Result", "Runtime", "Schedule", "Scheduler", "Schema",
-  "SchemaAST", "SchemaGetter", "SchemaIssue", "SchemaParser",
+  "Codegen", "Combiner", "Config", "ConfigProvider", "Console", "Context",
+  "Cron", "Data", "DateTime", "Deferred", "Differ", "Duration", "Effect",
+  "Effectable", "Equal", "Equivalence", "ErrorReporter", "ExecutionPlan",
+  "Exit", "Fiber", "FiberDiagnostics", "FiberHandle", "FiberMap", "FiberSet",
+  "FileSystem", "Filter", "Formatter", "Function", "Glob", "Graph", "Hash",
+  "HashMap", "HashRing", "HashSet", "HKT", "IgnoreFile", "Inspectable",
+  "Iterable", "JsonPatch", "JsonPointer", "JsonSchema", "Latch", "Layer",
+  "LayerMap", "LayerRef", "Logger", "LogLevel", "ManagedRuntime", "Match",
+  "Metric", "MutableHashMap", "MutableHashSet", "MutableList", "MutableRef",
+  "Newtype", "NonEmptyIterable", "Number", "Optic", "Option", "Order",
+  "Ordering", "PartitionedSemaphore", "Path", "PathFilter", "Pipeable",
+  "PlatformError", "Pool", "Predicate", "PrimaryKey", "PubSub", "Pull",
+  "Queue", "Random", "Rational", "RcMap", "RcRef", "Record", "Redactable",
+  "Redacted", "Reducer", "Ref", "References", "RegExp", "Request",
+  "RequestResolver", "Resource", "Result", "Runtime", "Schedule", "Scheduler",
+  "Schema", "SchemaAST", "SchemaGetter", "SchemaIssue", "SchemaParser",
   "SchemaRepresentation", "SchemaTransformation", "Scope", "ScopedCache",
   "ScopedRef", "Semaphore", "SemVer", "SemVerRange", "Sink", "StandardSchema",
-  "Stdio", "Stream", "String", "Struct", "SubscriptionRef", "Symbol",
-  "SynchronizedRef", "Take", "Terminal", "TextDiff", "Tracer", "Trie", "Tuple",
-  "TxChunk", "TxDeferred", "TxHashMap", "TxHashSet", "TxPriorityQueue",
-  "TxPubSub", "TxQueue", "TxReentrantLock", "TxRef", "TxSemaphore",
-  "TxSubscriptionRef", "Types", "UndefinedOr", "Unify", "Utils", "Version",
+  "Stdio", "Stream", "String", "Struct", "SubscriptionRef", "Supervisor",
+  "Symbol", "SynchronizedRef", "Take", "Terminal", "TextDiff", "Tracer",
+  "Trie", "Tuple", "TxChunk", "TxDeferred", "TxHashMap", "TxHashSet",
+  "TxPriorityQueue", "TxPubSub", "TxQueue", "TxReentrantLock", "TxRef",
+  "TxSemaphore", "TxSubscriptionRef", "Types", "UndefinedOr", "Unify", "Utils",
+  "Version",
 ]
 
 const nativeArrayMethods = [
@@ -117,10 +152,6 @@ const collections = [
   message(
     "MemberExpression[computed=true][property.type='Literal'][property.value=0]",
     "Use Array.head (returns Option) instead of array[0].",
-  ),
-  message(
-    "CallExpression[callee.property.name='push']",
-    "Use Array.append / Array.appendAll instead of .push().",
   ),
   message(
     "MemberExpression[property.name='length']:not(CallExpression > .callee)",
@@ -277,11 +308,15 @@ export const buildConfig = ({
   const literalSchemas = [
     message(
       `${schemaCallee}[callee.property.name='Literals'] > ArrayExpression.arguments > :matches(Literal, TemplateLiteral).elements`,
-      "Schema.Literals takes a named `as const` constant (a closed vocabulary defined once), not inline literals.",
+      "Schema.Literals takes a named `as const` tuple, not inline literals; define a closed vocabulary once with Schema.Enum.",
+    ),
+    message(
+      `${schemaCallee}[callee.property.name='Literals'] > CallExpression.arguments[callee.object.name=${named("Record")}][callee.property.name='values']`,
+      "Schema.Literals over Record.values makes a plain record the definition; define the vocabulary with Schema.Enum.",
     ),
     message(
       `${schemaCallee}[callee.property.name='Literal'] > :matches(Literal, TemplateLiteral).arguments`,
-      "Schema.Literal takes a named `as const` constant, not an inline literal.",
+      "Schema.Literal takes a vocabulary's member, such as Channel.enums.Email, not an inline literal.",
     ),
   ]
 
@@ -313,7 +348,7 @@ export const buildConfig = ({
       allowObjects,
       message: "Native string method; use the String module (String.split, String.trim, ...).",
     })),
-    { object: "Object", message: "Native Object functions; use the Record and Struct modules." },
+    { object: "Object", allowProperties: ["freeze"], message: "Native Object functions; use the Record and Struct modules." },
   ]
 
   const throwingImports = {
@@ -352,8 +387,15 @@ export const buildConfig = ({
         ...tseslint.configs.stylisticTypeChecked,
       ],
       languageOptions: { parserOptions: { project, tsconfigRootDir } },
+      // An inline directive has no effect and is reported as a notice.
+      linterOptions: { noInlineConfig: true },
       plugins: { functional },
       rules: {
+        "@typescript-eslint/ban-ts-comment": ["error", {
+          "ts-expect-error": true,
+          "ts-ignore": true,
+          "ts-nocheck": true,
+        }],
         "@typescript-eslint/consistent-type-assertions": ["error", { assertionStyle: "never" }],
         "@typescript-eslint/no-non-null-assertion": "error",
         "@typescript-eslint/array-type": ["error", { default: "generic", readonly: "generic" }],
@@ -363,7 +405,7 @@ export const buildConfig = ({
         "functional/no-loop-statements": "error",
         "functional/no-throw-statements": "error",
         "functional/no-let": "error",
-        "functional/immutable-data": ["error", { ignoreClasses: true }],
+        "functional/immutable-data": ["error", { ignoreClasses: "fieldsOnly" }],
       },
     },
     {

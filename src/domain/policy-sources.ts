@@ -2,7 +2,7 @@
 // selection design, "Session"; dogfood-24 owner rulings 2 to 4): the
 // default, the configuration or a `session open` flag, and how one level's
 // settings resolve over the level below it, field by field.
-import { Option, Record, Schema } from "effect"
+import { Option, Schema } from "effect"
 import {
   ClientPolicy,
   defaultPolicy,
@@ -16,14 +16,14 @@ import { type ReviewScope, ReviewScopes } from "./review-scope.ts"
  * `clients` key, or a `session open` flag (dogfood-24 owner ruling 2). Each
  * level overrides the one before it, field by field.
  */
-export const PolicySources = {
+export const PolicySource = Schema.Enum({
   Default: "default",
   Configuration: "configuration",
   Flag: "flag",
-} as const
+})
 
-/** Schema for a setting's source, one of {@link PolicySources}. */
-export const PolicySource = Schema.Literals(Record.values(PolicySources))
+/** Named members of {@link PolicySource}. */
+export const PolicySources = PolicySource.enums
 /** A setting's source, one of the values of {@link PolicySources}. */
 export type PolicySource = typeof PolicySource.Type
 

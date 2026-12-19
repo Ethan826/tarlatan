@@ -1,7 +1,7 @@
 // Outcomes: how a step ends (design "Operations, checkpoints and
 // recovery"), how a commit ends, and how a tranche ends (design "Scope",
 // ruling 1).
-import { Record, Schema } from "effect"
+import { Schema } from "effect"
 import { Revision } from "./ids.ts"
 import { Window } from "./window.ts"
 
@@ -46,12 +46,12 @@ export class NothingToCommit extends Schema.TaggedClass<NothingToCommit>()(
   {},
 ) {}
 /** Why tarlatan refused a commit: a protected path changed, or HEAD moved. */
-export const CommitRefusals = {
+export const CommitRefusal = Schema.Enum({
   ProtectedPath: "protectedPath",
   HeadMoved: "headMoved",
-} as const
-/** Schema for a commit refusal reason, one of {@link CommitRefusals}. */
-export const CommitRefusal = Schema.Literals(Record.values(CommitRefusals))
+})
+/** Named members of {@link CommitRefusal}. */
+export const CommitRefusals = CommitRefusal.enums
 /** A commit refusal reason, one of the values of {@link CommitRefusals}. */
 export type CommitRefusal = typeof CommitRefusal.Type
 

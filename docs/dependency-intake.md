@@ -6,7 +6,7 @@ installed entries (many are platform-specific optional binaries of the
 bundler; only the host's are loaded). The versions were chosen by the
 author; this record reviews the choice.
 
-## effect 4.1.4
+## effect 4.2.1
 
 - Why: Effect v4 is the project's chosen language runtime (AGENTS.md).
   Schema decodes the foreign formats and validates identifiers; Order and
@@ -22,9 +22,47 @@ author; this record reviews the choice.
   and rename APIs, so every upgrade is a review.
 - Security and supply chain: no install scripts, no downloaded binaries.
 - License: MIT.
-- Pinning: exact `4.1.4`.
+- Pinning: exact `4.2.1`.
+- Upgrade review (2026-12-18, from 4.1.4): the lockfile changes only
+  the two Effect packages, with the same dependency footprint and peers.
+  Checked the 4.1.5 through 4.2.1 release notes against the call sites:
+  - `Record.filter` now reads each property once instead of twice
+    (#11352), which matters only for getters or mutation during the
+    predicate. The client and test environment predicates read plain
+    records and do neither.
+  - `DateTime.make` accepts more date strings (#10562, #10620, #11611).
+    The UTC process start decoder supplies validated date parts.
+    The changed DST setters, format and zone parser are unused.
+  - `Schema.NumberFromString` encodes negative zero distinctly (#10721).
+    The CLI round and wait arguments and process IDs use decoding.
+  - `Result.Success` prints its payload under `success` (#10663).
+    The code accesses the typed result and encodes domain values directly.
+  - `String.linesIterator` resumes from its position (#10829).
+    The findings decoder consumes it once. Match handlers take one input
+    (#10875); existing tag handlers accept that input.
+  - Cache expiry, lookup and invalidation fixes (#10606, #11550) apply to
+    the task digest cache. Its lookups need neither custom clock handling
+    nor duplicated invalidations.
+  - Arbitrary shrinking, exhaustion diagnostics and filtered generation
+    changed (#10639, #10401, #11525). Tests consume generated values
+    and reports without constructing exhaustion errors or replay tokens.
+  - Equal's structural comparisons and hashing changed (#10925, #11445).
+    The domain compares ordinary records and schema values. Hash set keys
+    are strings, and sorted arrays contain defined values. The code uses
+    no custom hashes, mutable hash map batches or symbol field ordering.
+  - Schema enums replace literal unions built from record values for the
+    new vocabulary gate. Each former member object aliases the schema's
+    `enums` field.
+  - The expanded String overloads, Effect callback option, catchTag
+    inference and runtime allocation and scheduling fixes preserve the
+    existing call shapes. No new scheduling assumptions were introduced.
+- Verification on 2026-12-18: `bun run check` passed, and the full suite
+  (`bun --bun vitest run --maxWorkers 2`) passed 7,215 tests with 1
+  skipped. The lint fixture run first expected a new `@ts-ignore`
+  diagnostic; restoring the installed plugin's existing diagnostic
+  expectation made the lint and TSDoc gates pass (677 tests).
 
-## @effect/vitest 4.1.4
+## @effect/vitest 4.2.1
 
 - Why: Effect-aware test helpers (`it.effect`, layers, test clock) for the
   Runtime and Program tests to come. Pure tests use only its re-exports of
@@ -36,7 +74,11 @@ author; this record reviews the choice.
 - Release cycle and maintenance: versioned in lockstep with `effect`.
 - Security and supply chain: no install scripts.
 - License: MIT.
-- Pinning: exact `4.1.4`, equal to `effect`.
+- Pinning: exact `4.2.1`, equal to `effect`.
+- Upgrade review (2026-12-18): its Effect peer is now ^4.2.1 and its
+  Vitest peer remains >=5.0.0 <6.0.0. The project uses Effect tests,
+  layer fixtures and ordinary assertions; it uses no benchmark API.
+  The test suite exercises these entry points.
 
 ## vitest 5.1.0
 
@@ -168,7 +210,7 @@ covered either. The fixtures list each method by name in
 from the rule fails that test (checked by deleting `toSpliced` from the
 rule: the test failed).
 
-## effect/workflow and effect/cluster (subpaths of effect 4.1.4)
+## effect/workflow and effect/cluster (subpaths of effect 4.2.1)
 
 Added 2026-11-15. No new package: both ship inside the pinned `effect`.
 
@@ -184,8 +226,9 @@ Added 2026-11-15. No new package: both ship inside the pinned `effect`.
   supplies the engine and storage: `SingleRunner`, `SqlMessageStorage`,
   `SqlRunnerStorage`, `ClusterWorkflowEngine`, `MessageStorage`,
   `RunnerStorage`.
-- Stability: every module in both folders (50 files, including the index
-  files) has `@stability unstable` in its module doc comment, and Effect
+- Stability: the 2026-12-18 scan of 4.2.1 found the same 50 modules
+  with unchanged stability and since tags. Every module in both folders
+  (including the index files) has `@stability unstable` in its module doc comment, and Effect
   may change or remove them in any release. The owner had accepted that
   status on 2026-11-15 when asking for the evaluation; the later ruling
   above declined to build on them.
@@ -358,9 +401,19 @@ Added 2026-11-15. No new package: both ship inside the pinned `effect`.
   (github.com/Ethan826/skills), `skills/effect-v4`,
   `skills/readable-functional-code` and
   `skills/decision-core-architecture`, at commit
-  a76e6ef3a33a086e144ca5f8b1d9460efd3ff5bb, taken with `git archive`
-  of that commit (not a working tree), copied unchanged into
+  b2de7fbf1ca97975361b148814604c1d75eb8ee2 (v3.0.0, owner request
+  2026-12-18), read from the tag with `git show` and copied unchanged into
   `.claude/skills/`.
+- Gate review: the local ESLint rules now forbid direct
+  `Schema.Literals(Record.values(...))`, restrict class mutation to field
+  assignments and explicitly forbid all three type-error suppression
+  directives. They include the new Effect namespaces and fail on warnings.
+  Existing no-inline-config coverage includes JavaScript. The stricter
+  Format import rule and local rule messages stay. The existing bans on
+  `.push()` and `Object.freeze` stay because the requested changes concern
+  additions and tightening. The TSDoc gate uses the installed TypeScript
+  5.9.3 parser; the reference gate's new TypeScript 7 native API is absent
+  here. The declaration budgets are unchanged.
 - Footprint: ten text files (Markdown, JSON, an SVG, and the skills'
   bundled lint config, diagram generator and TSDoc gate). None is
   imported by `src/` or run by any script.
@@ -442,7 +495,7 @@ Added 2026-11-15. No new package: both ship inside the pinned `effect`.
   (`src/format/review-incomplete.ts`) must skip fenced and indented
   code. Its hand-written CommonMark subset needed a third round of fixes
   and still misread two fence cases (dogfood-26's second gate, F1,
-  carried to dogfood-27 as C1). Which lines are code is CommonMark's
+  still open in dogfood-27 as C1). Which lines are code is CommonMark's
   rule, so a published parser decides it.
 - Alternatives considered: commonmark.js 0.31 (the spec authors'
   reference implementation; new to the lockfile, released less often);
@@ -462,7 +515,8 @@ Added 2026-11-15. No new package: both ship inside the pinned `effect`.
 - Release cycle and maintenance: markdown-it organization, active; 14.x
   since 2024. The types come from DefinitelyTyped.
 - Security and supply chain: no install scripts in any of these
-  packages (markdown-it's scripts are build, docs and tests only).
+  packages (markdown-it's scripts are only for building, documentation
+  and testing).
 - License: MIT for markdown-it, linkify-it, mdurl, punycode.js,
   uc.micro and the types; BSD-2-Clause for entities; Python-2.0 for
   argparse, which only markdown-it's command-line tool loads.

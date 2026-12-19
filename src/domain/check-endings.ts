@@ -3,7 +3,7 @@
 // and 4): the configured setup and commands as a check records them, each
 // command's ending and the check's outcome. Apart from check-events.ts,
 // which holds the events that carry them.
-import { type Array as Arr, type Option, Record, Schema } from "effect"
+import { type Array as Arr, type Option, Schema } from "effect"
 
 /** A configured check command's argv: at least one word, program first. */
 export const CheckArgv = Schema.NonEmptyArray(Schema.String)
@@ -117,18 +117,16 @@ export type CheckEnding = typeof CheckEnding.Type
  * not here, so `CheckEnded` refuses it. Left out of the closed-name lint
  * list, as `ChangeAuthors` is.
  */
-export const CheckNotRunReasons = {
+export const CheckNotRunReason = Schema.Enum({
   ExportFailed: "ExportFailed",
   SetupFailed: "SetupFailed",
   CommandLost: "CommandLost",
   OutputUnpublished: "OutputUnpublished",
   Interrupted: "Interrupted",
-} as const
+})
 
-/** Why a check gives no result; see {@link CheckNotRunReasons}. */
-export const CheckNotRunReason = Schema.Literals(
-  Record.values(CheckNotRunReasons),
-)
+/** Named members of {@link CheckNotRunReason}. */
+export const CheckNotRunReasons = CheckNotRunReason.enums
 /** Why a check gives no result; see {@link CheckNotRunReasons}. */
 export type CheckNotRunReason = typeof CheckNotRunReason.Type
 

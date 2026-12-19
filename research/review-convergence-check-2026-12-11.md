@@ -295,7 +295,7 @@ path by which this rule can still catch a product defect.
 
 - 35: gate 1 owes evidence and no gate. Correction 2 and the
   coordinator's two confirmations (T35, lines 266-269) end it. Saves
-  review 3; the close is `finished` rather than `--without-gate`.
+  review 3; the close is `finished`, with the gate.
 - 36: gate 1's F1 becomes "run the mutant". It survives, so the
   whole-brief golden is owed, and item 6 makes it the coordinator's
   artifact from the start. One test-only correction and one logged
@@ -304,7 +304,7 @@ path by which this rule can still catch a product defect.
   6 removes the `git archive` detour only because R2 now exists.
 - 37: gate 1's four minors and the coordinator's item are fixed by one
   test-only correction, accepted on R6's evidence. No gate 2, no review
-  4, and nothing weak is carried. This beats the adopted severity exit
+  4, and no weak finding remains. This improves on the adopted severity exit
   on this session.
 - 34: unchanged. Its gate major is a product defect.
 
@@ -346,7 +346,7 @@ In order. Each step is useful without the next.
    is settled by a mutant and the other by a check run. The reviewer
    proposes, the coordinator sets. Needs from the log: the cause and
    who set it, per finding id.
-2. **A file on every finding and a proof kind** (input, failing test,
+2. **A file on every finding and a proof kind** (input or a test failure,
    quoted ruling or criterion with its id, mutant, base run). 36's gate
    F2 has no file; 36's gate F1 has no checkable proof. Needs: the two
    fields; the brief asks for them.
@@ -354,7 +354,7 @@ In order. Each step is useful without the next.
    correction's diff, from the step trees the log already holds. Needs:
    step 2's file.
 4. **`status` by cause**, print only: open findings as "blocking
-   (product or regression)", "evidence owed (test classes)", "carried";
+   (product or regression)", "evidence owed (test classes)", `carried`;
    and per session the count by cause. This is the readout that would
    have shown "0 product majors" in 35 to 37. Needs: steps 1 to 3.
 5. **A link from a finding to the ruling it restates**, when the

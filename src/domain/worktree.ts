@@ -3,7 +3,7 @@
 // of `git worktree list --porcelain -z` as the core sees it, the reading
 // of the worktree directory, the conditions of the startup check, and the
 // typed failures of creating and identifying the worktree.
-import { Record, Schema } from "effect"
+import { Schema } from "effect"
 import { Revision } from "./ids.ts"
 import { GitText } from "./git-text.ts"
 
@@ -80,17 +80,15 @@ export type WorktreeDirectory = typeof WorktreeDirectory.Type
  * does not show the worktree exists. Values are spelled so they cannot be
  * mistaken for porcelain keys.
  */
-export const WorktreeConditions = {
+export const WorktreeCondition = Schema.Enum({
   Listed: "path-listed",
   Present: "directory-present",
   Identity: "git-identity",
   OnBranch: "on-branch",
   Locked: "is-locked",
-} as const
-/** One condition of the startup check; see {@link WorktreeConditions}. */
-export const WorktreeCondition = Schema.Literals(
-  Record.values(WorktreeConditions),
-)
+})
+/** Named members of {@link WorktreeCondition}. */
+export const WorktreeConditions = WorktreeCondition.enums
 /** One condition of the startup check. */
 export type WorktreeCondition = typeof WorktreeCondition.Type
 

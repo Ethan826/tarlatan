@@ -26,6 +26,11 @@ and `| r` leaves a record or row open to further fields. See
 purescript-rows-and-newtypes for the same rules written out in
 PureScript, with rows, `Variant` errors and newtypes.
 
+[exact-and-total](../exact-and-total/SKILL.md) states, for any language, the principles behind the
+total core and decoding a boundary value once: input parsed at the
+boundary into exact types, no partial functions or divergence in the
+core, and no swallowed errors.
+
 ## The layers
 
 Name each layer for what would make it change. A name that only gives a
@@ -123,6 +128,31 @@ A UI framework or a rendering format is never a reason to keep a decision out
 of the core. Do not make up for it by building a second functional discipline
 in the shell. Move the logic to the core, where the tooling already enforces
 that discipline.
+
+## Facts in, decisions out
+
+Runtime and Program report what they observed. They never decide what
+it means. A Runtime function that finds a symbolic link where a file
+should be returns that fact (a link, at this path); a Features function
+decides that a link there is a refusal, and Domain defines the
+refusal's type. Built inside Runtime, the refusal can only be tested
+against a real disk, and its rule sits in the layer whose tests are
+slowest.
+
+Program's job is the same in miniature. It reads the facts a decision
+needs, as effects, calls the core with them, and carries out what the
+core returned. A Program function that compares a vocabulary member,
+picks between two refusals, or holds a table of which failure cancels
+which is a decision. Move it to Features. A Program module whose
+exports are all plain functions or tables, with nothing effectful among
+them, is usually a Features module filed in the wrong place.
+
+A lookup passed into the core is a capability, and its type must say
+so. A function typed `Path → Identity` that calls `lstat` performs IO
+while the core runs, though every signature on the way calls it pure.
+Either read the facts first and pass the core a map from path to
+identity, or give the lookup an effectful type, so every caller can see
+the read. A core test that needs a real file system is the symptom.
 
 ## The core is pure and total
 
@@ -234,6 +264,22 @@ how Effect's error channel combines them.
 - Never report a failure that can only be a bug as an ordinary outcome such
   as "no match". If you do, a bug looks the same as bad input.
 
+Place each error with the layer that knows why it happened:
+
+- A refusal or a hold is the core deciding no. It is a Domain error
+  type, built by Features, and its name says what was refused.
+- A value that will not decode is Format's error, and says so in its
+  name (`…Undecodable`). Format has no other errors; a Format function
+  that builds a refusal is making a decision.
+- A capability that failed (a process that would not start, a write
+  that failed) is declared with the capability in Domain and raised in
+  Runtime. It holds the facts, such as the command and its error
+  output. Whether those facts refuse anything is for Features to
+  decide.
+
+Program passes these errors on, wrapping one only to add context, and
+defines no refusals of its own.
+
 ## The facade
 
 - Only plain data crosses. Records and arrays cross unchanged, as do numbers and
@@ -264,17 +310,40 @@ shape again, fix the boundary that handed it over.
 
 A closed vocabulary is a fixed set of values the code branches on:
 clients, roles, kinds, refusal reasons, the tags of a wire format.
-Define it once, as named constants, in Domain. The exception is a
+Define it once, with named members, in Domain, in whatever form the
+language gives a closed union: a sum type, or a schema where the
+codebase has a schema library. The exception is a
 vocabulary that only one boundary module uses, such as the tags a single
 Format decoder reads; it sits at the top of that module. Schemas, the
-keys of records and structs, and defaults all derive from those
-constants, and no other file writes the values again. A second copy is
+keys of records and structs, orders and defaults all derive from that
+definition, and no other file writes the values again. A second copy is
 a second definition, and the two drift apart with no error to say so.
 
 Enforce this mechanically where the language allows: ban each
 vocabulary's values as literals outside the module that defines it, and
-ban inline lists of literals where a schema should take the constant.
+ban inline lists of literals where a schema should take the definition.
 For TypeScript with Effect, effect-v4 has a lint config that does both.
+
+## Outside tokens belong in Format
+
+An outside token is a value another program defines: a command-line
+flag, an environment variable's name, a file name a tool reads, a field
+of a vendor's wire format, a status a tool prints, an exit code. The
+core should not spell one. When Domain compares `"rate_limit_error"` or
+builds `--sandbox`, a vendor's rename changes a product decision, and
+no type or test in the core says which outside program the value
+belongs to.
+
+Give the core the meaning and Format the spelling. Format decodes a
+tool's output into a Domain fact (`RateLimited`, `Zombie`,
+`NotFound`), and encodes a Domain intention (read-only, these writable
+paths) into that tool's arguments or configuration. A value the
+product itself owns and persists, such as its own log's field names, is
+not an outside token.
+
+Each outside token is defined in one module. Two copies of an
+environment-variable list, or one setting spelled two ways in two
+layers, drift apart as two vocabularies do.
 
 ## Round each figure once, in the core
 
@@ -295,11 +364,35 @@ include:
 - the facade contract test, which confirms that each declared name exists
   and is the kind of value declared;
 - the closed-vocabulary bans, where the language allows them;
+- an import allowlist for the core: Domain and Features import their
+  own modules and a short named list, such as the one effect library the
+  project chose, and nothing else. A ban on known IO modules is weaker:
+  it misses a third-party package that throws or reads the disk. Format
+  keeps a named list of the parsing packages it may use, each with its
+  reason;
+- the layer table applied to tests as well. A Domain or Features test
+  that imports Runtime or Program shows, from the inside, a core that
+  needs the real world;
+- a check that Program holds no decisions, such as one requiring each
+  Program module to export something effectful, with today's
+  exceptions in a dated list that may only shrink;
+- a rule on outside tokens in the core, by shape (flags,
+  environment-variable names, dotted file names, `refs/` paths,
+  snake_case wire fields), with must-fail fixtures for each shape and
+  near misses that must pass. State its blind spots: bare words, numbers
+  such as exit codes, and strings built at run time;
 - a ban on escape hatches in shell and facade code: lint-disable comments,
   type-checker suppressions, type assertions, non-null assertions, skipped
   or focused tests, and calls to partial functions;
 - for every new test, a run showing it fail without its fix, before anyone
   relies on it.
+
+An import check sees only which module imports which. It is blind to
+what a string means, to what a function passed into the core does, and
+to where an error or a branch is defined. A project can pass every
+import check and still keep decisions in Runtime, IO in the core and
+a vendor's spellings in Domain. The rules above that name those cases
+need their own checks.
 
 Never switch a check off in place, because a disabled check stops guarding
 every later change too. If a rule seems wrong for a case, stop and raise it
@@ -336,3 +429,14 @@ cases a heuristic can follow, write the one that reports every case.
     or lack the issue that will replace it?
 11. Does any file other than a vocabulary's defining module write one of
     its values?
+12. Does Domain or Features spell an outside token (a flag, an
+    environment variable, a tool's file name, a vendor's status or an
+    exit code) that Format should decode or encode?
+13. Does Runtime or Program decide anything: build a refusal, compare a
+    vocabulary member, or choose between outcomes?
+14. Is any lookup passed into the core typed as pure while it does IO?
+    Does any core test need a real disk or process?
+15. Is each new error in the layer that knows why it happened: refusals
+    in Domain, decode failures in Format, capability failures declared
+    in Domain and raised in Runtime?
+16. Does the core import a package outside its allowlist?

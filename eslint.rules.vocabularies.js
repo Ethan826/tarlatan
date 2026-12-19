@@ -12,6 +12,13 @@ export const literalSchemas = [
       "vocabulary defined once), not inline literals.",
   ),
   message(
+    `${schemaCallee}[callee.property.name='Literals'] > ` +
+      "CallExpression.arguments[callee.object.name='Record']" +
+      "[callee.property.name='values']",
+    "Schema.Literals over Record.values: define the vocabulary " +
+      "with Schema.Enum.",
+  ),
+  message(
     `${schemaCallee}[callee.property.name='Literal'] > ` +
       `:matches(Literal, TemplateLiteral).arguments`,
     "Schema.Literal takes a named `as const` constant, not an inline literal.",

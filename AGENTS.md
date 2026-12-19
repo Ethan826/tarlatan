@@ -106,7 +106,7 @@ leaves wide are rewrapped by hand without changing a word. A class header
 Prettier cannot break gets a module-private factory above it,
 `const xClass = Schema.TaggedClass<X>()`, then
 `export class X extends xClass("X", { ... }) {}`.
-`lint-fixtures/` holds must-fail files that `test/lint/fixtures.test.ts`
+`lint-fixtures/` contains must-fail files that `test/lint/fixtures.test.ts`
 checks; a new rule group needs a fixture there. No lint-disable comments.
 
 The shared source of these rules is the owner's skills repository
@@ -123,13 +123,15 @@ lift it into the owning skill with its check in the same piece of work
 ### Closed vocabularies
 
 A closed vocabulary (clients, roles, windows, observation sources, commit
-refusal reasons) is defined once as a named `as const` object in Domain
-(`Clients`, `Roles`, `Windows`, ...). Its schema, struct keys and defaults
-derive from that object, and no other file retypes the strings. A tag that
+refusal reasons) with a schema is defined once as a `Schema.Enum` in Domain
+(`Client`, `Role`, `Window`, ...). Existing plural exports such as
+`Clients` alias the schema's `enums`. Struct keys and defaults refer to
+those members, and no other file retypes the strings. A tag that
 only one Format decoder knows lives in a constant at the top of that
-decoder. Two rules in `eslint.rules.js` enforce this, with their lists in
+decoder. The rules in `eslint.rules.js` enforce this, with their lists in
 `eslint.rules.vocabularies.js`: `Schema.Literals` and
-`Schema.Literal` in `src/` may not take inline literals, and no name in
+`Schema.Literal` in `src/` may not take inline literals,
+`Schema.Literals` may not take `Record.values`, and no name in
 `closedNames` may appear as a string literal outside the modules in
 `canonicalModules`. The list has 53 names from thirteen constants in eight
 modules: `Clients` and `Roles` (`src/domain/clients.ts`, `roles.ts`),

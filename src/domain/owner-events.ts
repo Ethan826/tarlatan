@@ -2,7 +2,7 @@
 // "Pre-approved backlog"): approvals, pre-approvals, waivers, releases,
 // adoption and reconciliation. Re-exported by events.ts, which holds the
 // union.
-import { Record, Schema } from "effect"
+import { Schema } from "effect"
 import { Client } from "./clients.ts"
 import { OpId, Revision, TrancheId, WaiverId } from "./ids.ts"
 
@@ -59,14 +59,14 @@ export class Adopted extends Schema.TaggedClass<Adopted>()("Adopted", {
 }) {}
 
 /** How the owner resolved an uncertain operation. */
-export const Reconciliations = {
+export const Reconciliation = Schema.Enum({
   Accept: "accept",
   Discard: "discard",
   Abandon: "abandon",
-} as const
+})
 
-/** Schema for a reconciliation, one of {@link Reconciliations}. */
-export const Reconciliation = Schema.Literals(Record.values(Reconciliations))
+/** Named members of {@link Reconciliation}. */
+export const Reconciliations = Reconciliation.enums
 /** A reconciliation; see {@link Reconciliations}. */
 export type Reconciliation = typeof Reconciliation.Type
 

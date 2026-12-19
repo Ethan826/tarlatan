@@ -1,5 +1,5 @@
 {
-  "effectVersion": "4.1.4",
+  "effectVersion": "4.2.1",
   "modules": {
     "cluster/ClusterCron": {
       "stability": "unstable",

@@ -30,8 +30,9 @@
 // variable that holds undefined escapes.
 //
 // Added for closed vocabularies (AGENTS.md, "Closed vocabularies"): (1)
-// Schema.Literals / Schema.Literal in src/ may not take inline literals,
-// so a vocabulary is a named `as const` constant; (2) the strings of the
+// Schema.Literals / Schema.Literal in src/ may not take inline literals;
+// Schema.Literals may not use Record.values. Define vocabularies with
+// Schema.Enum. (2) The strings of the
 // vocabularies in `closedNames` may not appear as string literals in src/
 // or test/ outside their canonical modules. Blind spots: (1) matches the
 // callee spelled `Schema.` or `S.` only (a destructured `Literals(...)`
@@ -81,7 +82,6 @@ import { importRule, layers } from "./eslint.rules.layers.js"
 // Re-exported: test/docs/readmes.test.ts and test/docs/onion.test.ts read
 // the layer table from here.
 export { layers, mayImport } from "./eslint.rules.layers.js"
-
 /**
  * The syntax groups core code keeps, with a given asynchrony group and set
  * of effect bans.
@@ -100,9 +100,11 @@ const coreGroups = coreGroupsWith(asynchrony, effectBans)
 /** The syntax groups tests keep, with a given set of effect bans. */
 const testGroupsWith = (bans) => [failures, asynchrony, bans, bareNames]
 const testGroups = testGroupsWith(effectBans)
-
-const immutableData = ["error", { ignoreClasses: true }]
-const allSuppressions = ["error", { "ts-expect-error": true }]
+const immutableData = ["error", { ignoreClasses: "fieldsOnly" }]
+const allSuppressions = [
+  "error",
+  { "ts-expect-error": true, "ts-ignore": true, "ts-nocheck": true },
+]
 
 export const buildConfig = ({ tsconfigRootDir, ignores = [] }) =>
   defineConfig([

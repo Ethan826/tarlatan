@@ -34,7 +34,7 @@ tool execution only. Codex still reads:
 On the owner's machine (2026-11-29): `~/.codex/config.toml` sets
 `model = "gpt-6.2-sol"` and `model_reasoning_effort = "medium"` and
 configures the MCP servers `node_repl` and `computer-use`;
-`~/.agents/skills` holds the owner's 37 user skills; `~/.codex` has no
+`~/.agents/skills` contains the owner's 37 user skills; `~/.codex` has no
 `AGENTS.md`. Every tarlatan review so far ran with that model, effort,
 skill catalog and those MCP servers available, none of it recorded by
 tarlatan.

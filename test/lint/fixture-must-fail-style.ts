@@ -76,6 +76,9 @@ export const mustFailStyle: Record<string, ReadonlyArray<Expected>> = {
   "src/facade/import-runtime.ts": [
     { ruleId: "no-restricted-imports", message: "facade may import only" },
   ],
+  "src/domain/literals-record-values.ts": [
+    { ruleId: "no-restricted-syntax", message: "Schema.Enum" },
+  ],
   "src/domain/literals-inline-array.ts": [
     { ruleId: "no-restricted-syntax", message: "Schema.Literals" },
   ],

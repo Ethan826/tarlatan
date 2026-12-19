@@ -10,7 +10,7 @@ import { Data, Record, Schema } from "effect"
  * (C7). Each value is distinct from every other closed name: the session's
  * close kinds already hold `interrupted`.
  */
-export const TestOutcomes = {
+export const TestOutcome = Schema.Enum({
   Passed: "test-passed",
   Failed: "test-failed",
   Killed: "test-killed",
@@ -18,9 +18,9 @@ export const TestOutcomes = {
   Refused: "test-refused",
   DidNotStart: "test-did-not-start",
   Interrupted: "test-interrupted",
-} as const
-/** One of {@link TestOutcomes}. */
-export const TestOutcome = Schema.Literals(Record.values(TestOutcomes))
+})
+/** Named members of {@link TestOutcome}. */
+export const TestOutcomes = TestOutcome.enums
 /** One of {@link TestOutcomes}. */
 export type TestOutcome = typeof TestOutcome.Type
 
@@ -31,7 +31,7 @@ export type TestOutcome = typeof TestOutcome.Type
  * file whose directory holds `...`, which `go help packages` reads as a
  * wildcard.
  */
-export const TestRefusalReasons = {
+export const TestRefusalReason = Schema.Enum({
   UnknownCommand: "unknown-command",
   NoFiles: "no-files",
   TooManyFiles: "too-many-files",
@@ -44,11 +44,9 @@ export const TestRefusalReasons = {
   ExtraFlag: "extra-flag",
   NoArguments: "no-arguments",
   PackagePattern: "package-pattern",
-} as const
-/** One of {@link TestRefusalReasons}. */
-export const TestRefusalReason = Schema.Literals(
-  Record.values(TestRefusalReasons),
-)
+})
+/** Named members of {@link TestRefusalReason}. */
+export const TestRefusalReasons = TestRefusalReason.enums
 /** One of {@link TestRefusalReasons}. */
 export type TestRefusalReason = typeof TestRefusalReason.Type
 
@@ -60,14 +58,12 @@ export type TestRefusalReason = typeof TestRefusalReason.Type
  * `"package"`; those outside tokens stay in the decoder
  * (src/format/test-command-pass-as.ts).
  */
-export const TestArgumentForms = {
+export const TestArgumentForm = Schema.Enum({
   Files: "pass-as-files",
   Package: "pass-as-package",
-} as const
-/** One of {@link TestArgumentForms}. */
-export const TestArgumentForm = Schema.Literals(
-  Record.values(TestArgumentForms),
-)
+})
+/** Named members of {@link TestArgumentForm}. */
+export const TestArgumentForms = TestArgumentForm.enums
 /** One of {@link TestArgumentForms}. */
 export type TestArgumentForm = typeof TestArgumentForm.Type
 

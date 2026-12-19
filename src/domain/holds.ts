@@ -1,6 +1,6 @@
 // Holds (design "Holds (S7)"). The payloads follow the holds table. The
 // release rules belong to Features (plan Task B6).
-import { Array as Arr, Record, Schema } from "effect"
+import { Array as Arr, Schema } from "effect"
 import { Client } from "./clients.ts"
 import { MonoStamp } from "./clock.ts"
 import { LedgerSeq, OpId, Revision, TrancheId } from "./ids.ts"
@@ -8,13 +8,13 @@ import { CommitOutcome, StepOutcome } from "./outcomes.ts"
 import { Window } from "./window.ts"
 
 /** The worktrees a drift hold can name: the supervisor's or the review one. */
-export const WorktreeKinds = {
+export const WorktreeKind = Schema.Enum({
   Supervisor: "supervisor",
   Review: "review",
-} as const
+})
 
-/** Schema for a worktree kind, one of {@link WorktreeKinds}. */
-export const WorktreeKind = Schema.Literals(Record.values(WorktreeKinds))
+/** Named members of {@link WorktreeKind}. */
+export const WorktreeKinds = WorktreeKind.enums
 /** A worktree kind, one of the values of {@link WorktreeKinds}. */
 export type WorktreeKind = typeof WorktreeKind.Type
 /** Any hold; see {@link Hold}. */

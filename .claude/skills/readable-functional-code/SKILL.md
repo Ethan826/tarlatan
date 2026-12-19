@@ -1,6 +1,6 @@
 ---
 name: readable-functional-code
-description: Rules for writing functional code that reads top-down and can be tested a piece at a time, in PureScript, Haskell or TypeScript (including TypeScript with Effect). Covers where over let-in, named transformations and named lambdas, branches that call named functions, maybe and either over two-arm matches, named numbers, per-declaration complexity budgets, file length and line width, module order, a denylist of abbreviations, tail recursion, range bounds, how docstrings and comments are written, and TSDoc on TypeScript exports with a syntax-tree gate. Use it whenever writing, refactoring or reviewing PureScript, Haskell or TypeScript, including Effect code, when a function grows past one screen or a branch holds a formula, when briefing an agent to write functional code, and when building a lint for any of these rules. For TypeScript, its typescript.md applies the house style (budgets, file length and width, named steps, arrow functions, TSDoc, no lint-disable comments) in a project that has adopted it; Effect API names and practice are in effect-v4. These are a house style. In a project with its own conventions, apply them only where the project has adopted them or the user asks.
+description: Rules for writing functional code that reads top-down and can be tested a piece at a time, in PureScript, Haskell or TypeScript (including TypeScript with Effect). Covers where over let-in, named transformations and named lambdas, branches that call named functions, maybe and either over two-arm matches, lmap and bimap over an either that rebuilds the Either, named numbers and named identity values (mempty, never a bare empty string or a sum from 0), per-declaration complexity budgets, file length and line width, module order, a denylist of abbreviations, tail recursion, range bounds, how docstrings and comments are written, and TSDoc on TypeScript exports with a syntax-tree gate. Use it whenever writing, refactoring or reviewing PureScript, Haskell or TypeScript, including Effect code, when a function grows past one screen or a branch holds a formula, when briefing an agent to write functional code, and when building a lint for any of these rules. For TypeScript, its typescript.md applies the house style (budgets, file length and width, named steps, arrow functions, TSDoc, no lint-disable comments) in a project that has adopted it; For a project on effect 4, Effect API names and practice are in effect-v4. These are a house style. In a project with its own conventions, apply them only where the project has adopted them or the user asks.
 license: MIT
 ---
 
@@ -25,20 +25,25 @@ restyle code the task didn't touch.
 Related skills: decision-core-architecture says where pure functions go
 in an application, and purescript-rows-and-newtypes covers how their
 types record requirements and errors.
+[exact-and-total](../exact-and-total/SKILL.md) states the shared principles these rules assume: exact
+types, no partial functions, no swallowed errors and exhaustive case
+analysis.
 
 ## Versions
 
 | Tool or package | Version |
 |---|---|
-| effect | 4.1.4 |
+| effect | 4.2.1 |
 | typescript | 7.0.2 |
-| typescript (tsdoc gate) | 5.9.3 |
+| typescript (tsdoc gate) | 7.0.2 |
 
 The TypeScript examples in typescript.md compile against effect and
 typescript 7.0.2, and `checks/effect-v4` in this repository checks them.
-The TSDoc gate in [`tsdoc/`](tsdoc/tsdoc-gate.ts) needs the compiler API,
-which TypeScript 7.0 does not yet publish as a stable entry point, so
-`checks/readable-functional-code-tsdoc` runs it with 5.9.3.
+The TSDoc gate in [`tsdoc/`](tsdoc/tsdoc-gate.ts) parses with
+TypeScript 7.0.2 through `typescript/unstable/ast` and
+`typescript/unstable/async`, the entry points 7.0 marks unstable, and
+`checks/readable-functional-code-tsdoc` runs it with 7.0.2. TypeScript 7.1
+renames them to `typescript/ast` and `typescript/async`.
 
 ## Lint, or review
 
@@ -55,8 +60,9 @@ modules, each marked to pass or to fail with a given message, because a
 checker can be wrong like any other code.
 
 A new rule lands together with the refactor that satisfies it, with no
-allowlist. When a rule is wrong for some case, change the lint; never
-switch it off at the line. gate-integrity covers that discipline.
+allowlist. When a rule is wrong for some case, raise it so the owner
+changes the lint; never switch it off at the line. gate-integrity covers
+that discipline.
 
 ## 1. `where` over `let … in`
 
@@ -162,10 +168,27 @@ crashes. Keep the `case`, or use the lazy variants `maybe'` and
 `Nothing`. Haskell's arguments are lazy, so there the plain eliminator
 is safe.
 
+**An `either` that rebuilds the `Either` is a map.** When both arms of
+`either` only put the value back in its constructor, perhaps after a
+function, the call is changing one side or both, and the bifunctor maps
+say so:
+
+| Written | Write instead |
+|---|---|
+| `either (Left <<< f) Right x` | `lmap f x` |
+| `either Left (Right <<< g) x` | `map g x` |
+| `either (Left <<< f) (Right <<< g) x` | `bimap f g x` |
+| `either (Left <<< f) g x`, where `g` returns an `Either` | `lmap f x >>= g` |
+
+The same holds for a two-arm `case` whose arms are `Left e -> Left (f
+e)` and `Right a -> Right a` or `Right (g a)`. In PureScript, `lmap`
+and `bimap` come from `Data.Bifunctor` in the `bifunctors` package; in
+Haskell they are `first` and `bimap` from `Data.Bifunctor`.
+
 Treat the rule as a default. Where a match genuinely reads better, or
 both arms do real work, the shapes above already leave it alone.
 
-## 5. Name every number except 0, 1 and 2
+## 5. Name every number except 0, 1 and 2, and every identity
 
 A number literal belongs in a named top-level constant: a value with no
 arguments, or a field of a settings record, where the field names it.
@@ -187,6 +210,27 @@ hoursFor seconds = seconds / secondsPerHour
 A published coefficient is named with its source, in the constant's
 docstring. Unit conversions live in one module, so each is written once.
 Test modules are exempt, because a test's inputs are data.
+
+An identity value is not one of those exempt numbers: written bare, it is
+a magic constant. `""`, `[]`, `0` at the start of a sum, `1` at the start
+of a product, and `true` or `false` at the start of an all or an any are
+each the identity of an operation, and the language names it. Write
+`mempty`, and fold with `foldMap`, `fold` or `mconcat` rather than a fold
+from a bare start. A piece that a flag decides is `guard flag piece` in
+PureScript (`Data.Monoid`) and `bool mempty piece flag` in Haskell
+(`Data.Bool`), never `if flag then piece else ""`. An optional piece is a
+`Maybe` folded with `foldMap`. A 0, 1 or 2 that is a count, an index or a
+bound stays bare, as above. In TypeScript with Effect, the names are in
+effect-v4, "Identity values have names"; without Effect, name each identity
+once, as a constant beside the operation it belongs to.
+
+```purescript
+marked :: Pitch -> String
+marked pitch = guard pitch.blocked "*" <> pitch.letter
+
+runMarks :: Array (Maybe String) -> String
+runMarks = foldMap fold
+```
 
 ## 6. Budgets per declaration
 
@@ -255,7 +299,7 @@ Enforce this with a denylist. A minimum length fails, because the
 same letter is a placeholder in one function and a terse concept in the next: `x` means
 any value in `square x = x * x` and a position elsewhere. No length
 threshold separates those, so deciding which short names stand for a
-concept takes a reader. The list holds what a lint can catch, for
+concept takes a reader. The list includes what a lint can catch, for
 example:
 
 `acc`, `sofar`, `lo`, `hi`, `expr`, `decl`, `env`, `dir`, `pts`

@@ -87,7 +87,8 @@ export const estimate = (increases: ReadonlyArray<number>) =>
 Check the exports with a gate that reads the syntax tree.
 [`tsdoc/tsdoc-gate.ts`](tsdoc/tsdoc-gate.ts) is a reference: copy it
 into the project and run it from the check command with a scan minimum,
-as in `bun tsdoc-gate.ts --min 60 src`. It fails on an export with no
+as in `bun tsdoc-gate.ts --min 60 src`. It needs TypeScript 7.0, whose
+parser it reaches through `typescript/unstable/*`. It fails on an export with no
 TSDoc, an empty TSDoc, a line comment between the TSDoc and the
 declaration, a file that does not parse, and a scan below the minimum.
 The top of the file states its blind spots: it sees only that a comment
@@ -99,5 +100,5 @@ gate's own must-fail cases and mutants.
 ## Never switch a lint rule off
 
 No comment may switch a lint rule off, in source or in tests. If a rule
-is wrong for a case, change the rule. gate-integrity covers that
-discipline.
+is wrong for a case, raise it so the owner changes the lint.
+gate-integrity covers that discipline.

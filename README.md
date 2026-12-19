@@ -173,7 +173,7 @@ Imports point inward. Domain imports nothing. Features and Format are the pure c
 
 ## How it works
 
-For sequence diagrams of a tranche and of a launch attempt, the hold states, a plain-words account of pacing, and what exists today, read [docs/how-it-works.md](docs/how-it-works.md). Each `src/` layer has a README linked from there. `bun run docs` builds the [API reference](https://tarlatan.org/api/) from the TSDoc in `src/`.
+[How it works](docs/how-it-works.md) covers sequence diagrams for a tranche and a launch attempt, the hold states, pacing in plain words, and the current implementation. Each `src/` layer has a README linked from there. `bun run docs` builds the [API reference](https://tarlatan.org/api/) from the TSDoc in `src/`.
 
 ## Why not Ralph
 

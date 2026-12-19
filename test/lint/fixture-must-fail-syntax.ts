@@ -105,5 +105,6 @@ export const mustFailSyntax: Record<string, ReadonlyArray<Expected>> = {
   ],
   "src/domain/while.ts": [{ ruleId: "functional/no-loop-statements" }],
   "src/domain/let.ts": [{ ruleId: "functional/no-let" }],
+  "src/domain/mutate-class.ts": [{ ruleId: "functional/immutable-data" }],
   "src/domain/mutate.ts": [{ ruleId: "functional/immutable-data" }],
 }

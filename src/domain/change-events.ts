@@ -3,7 +3,7 @@
 // the trees before and after, every path that changed with its status, and
 // the published patch. Apart from the other event modules because it is
 // the first event of format 5 and carries its own vocabularies.
-import { Array as Arr, Option, Record, Schema, String, pipe } from "effect"
+import { Array as Arr, Option, Schema, String, pipe } from "effect"
 import { OpId, Revision } from "./ids.ts"
 import { SessionId, Sha256 } from "./session.ts"
 import { pathText } from "./session-event-fields.ts"
@@ -13,13 +13,13 @@ import { pathText } from "./session-event-fields.ts"
  * authorization (design section 2). Left out of the closed-name lint list,
  * as `SpendDownEndCauses` is (dogfood-22 owner ruling 2).
  */
-export const ChangeAuthors = {
+export const ChangeAuthor = Schema.Enum({
   Owner: "owner",
   Coordinator: "coordinator",
-} as const
+})
 
-/** Who logged a change; see {@link ChangeAuthors}. */
-export const ChangeAuthor = Schema.Literals(Record.values(ChangeAuthors))
+/** Named members of {@link ChangeAuthor}. */
+export const ChangeAuthors = ChangeAuthor.enums
 /** Who logged a change; see {@link ChangeAuthors}. */
 export type ChangeAuthor = typeof ChangeAuthor.Type
 
@@ -30,18 +30,16 @@ export type ChangeAuthor = typeof ChangeAuthor.Type
  * executable bit set alone). git's own letters stay in the Format decoder
  * (`format/raw-diff.ts`).
  */
-export const PathChangeStatuses = {
+export const PathChangeStatus = Schema.Enum({
   Added: "Added",
   Modified: "Modified",
   Deleted: "Deleted",
   TypeChanged: "TypeChanged",
   ModeChanged: "ModeChanged",
-} as const
+})
 
-/** How one path differs; see {@link PathChangeStatuses}. */
-export const PathChangeStatus = Schema.Literals(
-  Record.values(PathChangeStatuses),
-)
+/** Named members of {@link PathChangeStatus}. */
+export const PathChangeStatuses = PathChangeStatus.enums
 /** How one path differs; see {@link PathChangeStatuses}. */
 export type PathChangeStatus = typeof PathChangeStatus.Type
 
