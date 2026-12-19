@@ -236,3 +236,32 @@ changes with nine findings; each was checked against the code.
 - F9 (documentation inventory): ruling 9 extended.
 
 Rows 1, 6, 7, 8 and 12 strengthened as the review's table asked.
+
+### Session record (mxts826q-u0eixu, 2026-12-18)
+
+Opened on `5ba60ce` with task rulings T1 to T9 in force, implemented
+and corrected by Codex (`gpt-6.2-sol`, codex-cli 0.174.0), and reviewed
+and gated by Claude (Opus 5.5): `--implementer codex --corrector codex
+--reviewer claude`, owner-approved. Claude cost $3.68 (reviews $1.11,
+$1.46 and $1.11); Codex used its plan. The task review before it
+(Codex, `mxts0llt-7nue0e`) first launched against Homebrew's codex
+0.170.0 and was refused `PinMismatch` before starting; the coordinator
+now puts the pinned client directory first on `PATH`.
+
+- Implement (Codex): `bun run check` and `bun run docs` passed in its
+  sandbox; it could not run the suite (no `tl-test`). Check 1: 3 of
+  7238 tests failed: two Codex-only assertions the change had to update,
+  and the `session-current-tree-property` property test in unchanged
+  code, which passed alone twice and in every later run (ruling).
+- Review 1 (Claude): 1 major (the two stale tests), 4 minor (`if` and
+  a ternary building a Result; stale doc comments; client parameters
+  that defaulted to Codex; row 18's recovery untested). Correction 1
+  (Codex) fixed all five; check 2 green (7239 passed). The first
+  `correct` was refused `FindingsFileMalformed` because the
+  coordinator's notes preceded `# Findings`; nothing launched.
+- Review 2 (Claude): 2 minor (the Claude brief lacked the `rgRule`
+  search section, settled by a coordinator ruling; deleted rationale
+  comments). Correction 2 (Codex) fixed both; check 3 green (7240
+  passed).
+- Review 3 (Claude, whole): clean. Closed finished by the owner: 2
+  built-in rounds, no grants, 4 session rulings.
