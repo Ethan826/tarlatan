@@ -6,7 +6,13 @@ counts as a breaking change, are in
 Each entry lists changes to on-disk formats, the CLI, the configuration
 and behavior.
 
-## Unreleased
+## 0.3.14 (2026-12-20)
+
+A patch: the project log, the ledger, the target binding, the
+configuration and the state files are unchanged. `tl account --json`
+gains the row kind `row-back-up`; the editing briefs gain the
+`Work incomplete:` paragraph and, without test commands, lose the
+`tl-test` rule.
 
 - Dogfood-46 lets `tl account` follow completed back-ups accepted by the
   session's line. The new `--json` row kind is `row-back-up`, with
