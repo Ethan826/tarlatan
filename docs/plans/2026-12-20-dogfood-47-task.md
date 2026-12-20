@@ -28,7 +28,8 @@ editor for something its sandbox forbids:
 ## The task
 
 Make `tl task review` compute two lists from the task file's text and
-give them to the reviewer in a new brief section, with an instruction to
+the text of every task ruling in force that the brief already includes,
+and give them to the reviewer in a new brief section, with an instruction to
 judge each entry: paths the task cites outside the worktree, and paths
 the task cites that have a protected name as a component. tl decides
 nothing itself; the reviewer judges each entry in its findings.
@@ -48,11 +49,25 @@ nothing itself; the reviewer judges each entry in its findings.
 
 ## Rulings (settled)
 
-1. (coordinator) Outside the worktree: an absolute or home-relative
-   candidate (`~` expanded to the reviewing user's home) whose lexical
-   normalization is not the worktree root or under it. No file system
-   access decides it: a path that does not exist is still listed, and no
-   link is followed. Relative candidates are inside by definition.
+1. (owner, 2026-12-20) Outside the worktree: an absolute or
+   home-relative candidate whose lexical normalization is not the
+   worktree root or under it, component by component (so
+   `<worktree>-other/x` is outside). `~/` expands with tl's own `HOME`
+   as tl read it at start (never the reviewer's temporary `HOME`, which
+   `src/features/review-temporary-environment.ts:40-51` sets for Codex);
+   with no `HOME`, every `~/` candidate is listed as outside. `~user/`
+   is not a candidate. No file system access decides it: a path that
+   does not exist is still listed, and no link is followed. Relative
+   candidates are inside by definition.
+1a. (owner, 2026-12-20) The scan covers the task file and every task
+   ruling in force that the brief includes
+   (`src/program/task-review-stage.ts:80-87`); a path found in both is
+   listed once.
+1b. (owner, 2026-12-20) The rule is the same for both editing clients:
+   the implementer is drawn after the task review, so a task must not
+   depend on reading outside the worktree even though a Codex editor
+   can (`src/format/codex-editing-config.ts:130-137`). The section's
+   instruction says so.
 2. (coordinator) Protected: a candidate, of any kind, one of whose
    path components equals a protected name in any letter case
    (`protectedNames`, the same list and comparison the protected-path
@@ -62,16 +77,25 @@ nothing itself; the reviewer judges each entry in its findings.
    duplicates, every path written as the task wrote it: "Outside the
    worktree" and "With a protected name". An empty list reads `none`.
    The section ends with this instruction: "For each path listed, say
-   whether the implementer must read it (outside the worktree it
-   cannot) or change it (a protected path it cannot). Each one it must
-   is a finding. A path cited only as a source or for the record is
-   not." Question 1's wording is unchanged.
+   whether the implementer must read it or change it. Either client may
+   be drawn to implement, so treat a path outside the worktree as one
+   it cannot read, and a protected path as one it cannot change. Each
+   one it must use is a finding. A path cited only as a source or for
+   the record is not." Question 1's wording is unchanged.
 4. (coordinator) The same section goes into both clients' task-review
    briefs. No other byte of either brief changes; the session review
    and editing briefs are unchanged.
-5. (coordinator) Nothing is refused and nothing new is recorded: no
-   event, field, exit code or log format change. `tl task review`'s
-   stdout and stderr are unchanged.
+5. (owner, 2026-12-20) No new refusal and nothing new recorded: no
+   event, field, exit code or log format change, and `tl task review`'s
+   stdout and stderr are unchanged. The section counts toward the
+   brief's existing byte limit (`src/program/task-review-stage.ts:113-119`),
+   so a task that now overflows gets the existing
+   `TaskReviewBriefTooLarge` refusal.
+5a. (coordinator, task review F7) Layers: the classification is pure
+   (Features or Format), taking the text, the worktree path and the
+   home as values; Program passes the recorded worktree and tl's `HOME`;
+   rendering is its own function in Format. Keep the module and
+   declaration limits and the layer rules of `eslint.rules.layers.js`.
 6. (coordinator) Documentation in the same change: the README's
    `task review` paragraph, `docs/coordinating.md` (task review
    section), the Format README, and a `CHANGELOG.md` "Unreleased" entry.
@@ -82,20 +106,24 @@ nothing itself; the reviewer judges each entry in its findings.
 
 | # | Fact | Counterexample the test must reject |
 |---|---|---|
-| 1 | a task citing `~/.claude/skills/effect-v4/SKILL.md`, `/Users/x/elsewhere/file.ts:12` and a worktree path `<worktree>/src/a.ts` lists the first two (as written, suffix removed) under "Outside the worktree", and leaves the third out | inside paths listed, or `~` not expanded |
-| 2 | `<worktree>/../sibling/f` and `<worktree>/x/../../y` are outside; `<worktree>/x/../y` is inside, judged lexically with no file read | `..` not normalized, or the disk consulted |
-| 3 | `AGENTS.md`, `docs/AGENTS.md`, `./agents.md`, `.claude/settings.json` and `/abs/.github/CLAUDE.md` are listed under "With a protected name"; `AGENTS.mdx` and `src/agents/x.ts` are not | a substring match, or letter case not folded |
-| 4 | a path in prose, in backticks, in a fenced block and in a Markdown link is found; `https://example.com/a/b` is not | a URL listed, or fenced text skipped |
-| 5 | each list is sorted and deduplicated, an empty list reads `none`, and the instruction text is exactly ruling 3's | duplicates, or a missing instruction |
-| 6 | the Codex and the Claude task-review briefs each hold the section once, right before "Questions", and are otherwise byte-identical to today's (asserted against expected texts written out in the test) | the section in only one client's brief, or other bytes changed |
-| 7 | session review and editing briefs are byte-identical to today's | the section leaking into other briefs |
-| 8 | a task with no candidates gives both lists as `none`, and a task review's events and exit code are unchanged | a refusal or a new event |
+| 1 | a task citing `~/.claude/skills/effect-v4/SKILL.md`, `/Users/x/elsewhere/file.ts:12` and a worktree path `<worktree>/src/a.ts` lists the first two under "Outside the worktree", written as the task wrote them less the `:12` suffix, and leaves the third out | inside paths listed, `~` left unexpanded, or the spelling rewritten |
+| 2 | `<worktree>/../sibling/f`, `<worktree>/x/../../y` and `<worktree>-other/x` are outside; `<worktree>/x/../y` and `<worktree>` itself are inside, judged lexically with no file read | `..` not normalized, a prefix match, or the disk consulted |
+| 3 | `~/a` expands with the `HOME` given; with no `HOME` it is listed as outside; `~user/a` and a bare `~` are not candidates | the reviewer's temporary `HOME` used, or `~user` treated as a home path |
+| 4 | `AGENTS.md`, `docs/AGENTS.md`, `./agents.md`, `.claude/settings.json` and `/abs/.github/CLAUDE.md` are listed under "With a protected name"; `AGENTS.mdx` and `src/agents/x.ts` are not | a substring match, or letter case not folded |
+| 5 | paths are found in prose, backticks, fenced blocks and Markdown links; a trailing `.`, `:` or `;` is removed; `https://example.com/a/b` and `file:///x` are not candidates | a URL listed, fenced text skipped, or punctuation kept |
+| 6 | a path that appears only in a task ruling in force is listed; one in both the task and a ruling is listed once | rulings not scanned, or duplicates |
+| 7 | each list is sorted and deduplicated, an empty list reads `none`, and the instruction text is exactly ruling 3's | duplicates, or a missing instruction |
+| 8 | each client's task-review brief holds the section once, right before "Questions"; every other byte matches today's, for a task with paths as for one without (expected texts written out in the test) | the section in only one client's brief, or other bytes changed |
+| 9 | session review and editing briefs are byte-identical to today's | the section leaking into other briefs |
+| 10 | a task just under today's limit whose section pushes it over is refused `TaskReviewBriefTooLarge`, as an over-limit task is today; with lists populated or empty, the recorded events and the command's output are as today | a new refusal kind, or the limit ignoring the section |
 
 ## Rules
 
 - Do not loosen, delete or skip an existing test. Task-review brief
-  goldens change only by the new section; name each changed test in the
-  handoff with why.
+  goldens and the section-adjacency assertions (among them
+  `test/format/denials.test.ts:216-218`) change only by the new section,
+  to exact new expectations; the byte-limit tests keep their contracts.
+  Name each changed test in the handoff with why.
 - House style (AGENTS.md): readable-functional-code and effect-v4,
   module and declaration limits, 80 columns, TSDoc on exports, no
   lint-disable comments, no ternaries or ifs that build an Option,
@@ -110,3 +138,13 @@ nothing itself; the reviewer judges each entry in its findings.
   lists the tests it wrote or changed.
 - The handoff lists every file changed and why, and which test covers
   each row.
+
+## Task review
+
+Codex task review `mxwf79vm-zg9j4e` (2026-12-20, at the task's first
+commit) requested changes with seven findings, each checked against the
+code. The owner settled F1 (the section counts toward the byte limit,
+ruling 5, row 10), F2 (rulings are scanned, ruling 1a, row 6) and F3/F4
+(home expansion and one rule for both clients, rulings 1 and 1b, row
+3). F5: rows 1 to 5 discriminate. F6: the Rules name the adjacency
+tests. F7: ruling 5a.
