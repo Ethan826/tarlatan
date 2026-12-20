@@ -58,7 +58,12 @@ each with one JSON object on stdin. The wave is `"w1"`.
 The first correction gets its own draw: intake with `"role":
 "corrector"` and `"parent_receipt"` set to the implementer's receipt,
 screen with `frozen` also holding the `tree`, `packet`, `witnesses`,
-and `roundAllowance` hashes, then draw. That corrector makes every
+and `roundAllowance` hashes, then draw. Compute each the same way on
+every target (owner, 2026-12-20): `tree` is the SHA-256 of the output of
+`git ls-tree -r <tree>`, where `<tree>` is the session's current tree in
+`tl status`; `packet` and `witnesses` are the SHA-256 of the findings
+file's bytes and of the witness script's bytes; `roundAllowance` is the
+SHA-256 of compact JSON such as `{"allowed":2,"used":0}`. That corrector makes every
 later correction in the session, including rounds granted after the
 gate.
 
