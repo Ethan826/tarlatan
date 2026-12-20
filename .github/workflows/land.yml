@@ -38,11 +38,26 @@ jobs:
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
           fetch-depth: 0
+      # `check` runs can finish out of order, so a newer commit may land
+      # first; this run's commit is then already on `main` and there is
+      # nothing to land (2026-12-20: such runs failed as non-fast-forward
+      # pushes). A commit that is neither on `main` nor ahead of it is
+      # still refused by the push.
       - name: Fast-forward main to the tested commit
+        id: push
         env:
           SHA: ${{ github.event.workflow_run.head_sha }}
-        run: git push origin "$SHA:refs/heads/main"
+        run: |
+          git fetch origin main
+          if git merge-base --is-ancestor "$SHA" origin/main; then
+            echo "$SHA is already on main; nothing to land"
+            echo "landed=false" >> "$GITHUB_OUTPUT"
+          else
+            git push origin "$SHA:refs/heads/main"
+            echo "landed=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Deploy the docs from main
+        if: steps.push.outputs.landed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run docs.yml --ref main
