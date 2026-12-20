@@ -41,28 +41,51 @@ session.
 
 ## Input domain
 
-- A session whose log holds zero or more back-ups, each a
-  `BackUpRequested` followed by the `BackedUp` that completes it (same
-  session, same target) and that the line accepts, as
-  `session-current-tree.ts` decides.
-- Outside the domain, still unsupported (fail closed, unchanged rows):
-  a `BackUpIncomplete` or `BackUpUnverified`; a `BackUpRequested` with no
-  completing `BackedUp` (pending at the end of the log, or followed by
-  another event that ends the request); a `BackedUp` the line does not
-  accept; every retry event; `StepEndedByOwner`.
+The supported back-up is a pair, read as the session fold reads it
+(`src/features/session-restore-steps.ts:24-73`):
+
+- a `BackUpRequested` for the account's session, which holds the
+  session; then, with no other restore event of the session between
+  them (no second request, retry event, incomplete or unverified
+  result), the `BackedUp` of the same session and the same target that
+  releases it, accepted by the line at that event;
+- events of other kinds may stand between the two (rulings and owner
+  events the log allows while a restore is held); they are walked as
+  today.
+
+Everything else that involves a restore stays unsupported and stops the
+walk with today's row, at the position of the first event that breaks
+the pair: a `BackUpIncomplete` or `BackUpUnverified` (even if a later
+`BackedUp` follows: a failed restore followed by a successful rerun is
+outside this slice); a request still held at the end of the log; a
+second request before the first completes; a `BackedUp` with no held
+request, for another session or target, or refused by the line; a
+duplicate completion; every retry event; `StepEndedByOwner`. The
+reason names the event, as the existing reasons do (`back-up requested`
+for an unpaired request, `back-up result` for an unpaired or failed
+result).
 
 ## Rulings (settled)
 
-1. (coordinator) A completed, accepted back-up is one row, kind
-   "back-up", from the chain's tree before the request to the
+1. (coordinator) A completed, accepted back-up is one row, JSON kind
+   `row-back-up`, shown as "back-up", following the row kinds in
+   `src/domain/account-vocabularies.ts:14-22` (do not register the bare
+   word `back-up` as a closed name: it collides with the CLI's command
+   word, `src/facade/cli-owner-arguments.ts:53`). It runs from the chain's tree before the request to the
    `BackUpRequested.tree`. It shows the target, the note, `keepCount`,
    and the request's and completion's log positions. It is not a gap
    row, even when its trees differ. Its justification is the owner's
-   note; it names no findings.
+   note; it names no findings, even when the note quotes a qualified
+   finding id (unlike a logged change,
+   `src/features/account-justified.ts:179-205`). The row's tree is the
+   request's recorded `tree`, which can differ from the target's own kept
+   tree (`src/program/back-up.ts:132-149`); the account reads that tree's
+   paths like any other link, and a failed read stops the walk as a
+   failed read does today.
 2. (coordinator) The decision whether a back-up is accepted is the
    session fold's: reuse `backUpAccepted` and the request-matching rule
-   of `session-current-tree.ts` through a shared function. Do not write a
-   second rule that can disagree.
+   of `session-current-tree.ts` through a shared function, evaluated at
+   the completion event. Do not write a second rule that can disagree.
 3. (coordinator) The steps a back-up supersedes keep their rows, in log
    order, as they stand today. The self-check composes every row,
    back-ups included, so the composition still equals the session's
@@ -72,23 +95,43 @@ session.
    files and the configuration do not change. List the new kind in the
    Format README's account section.
 5. (coordinator) Documentation in the same change: `docs/coordinating.md`
-   ("Accounting for the diff": a back-up no longer stops the walk; a
-   pending, incomplete or unverified one still does), the Features and
-   Format layer READMEs, and a `CHANGELOG.md` "Unreleased" entry. On the
-   roadmap, mark Heald item 4 done by dogfood-46 and cite de-21.
+   ("Accounting for the diff": a completed back-up no longer stops the
+   walk; the cases outside the input domain still do),
+   `docs/how-it-works.md:108` (its blanket rejection of back-ups), the
+   Domain README's enumerations (`src/domain/README.md:353-355`), the
+   Features and Format layer READMEs, and a `CHANGELOG.md` "Unreleased"
+   entry that lists the new `--json` row kind (printed JSON is part of
+   the compatibility surface, so the release notes must mention it). Add a roadmap
+   line that dogfood-46 answered Heald's feedback item 4 and de-21's
+   report.
+6. (coordinator) Landing discrepancies stay as today: a complete account
+   that finds landing differences still exits 0 and lists them
+   (`test/program/account-landing-git.test.ts:111-148`). The exit
+   policy stays as it is.
+7. (coordinator, task review F1) Who runs what, as in dogfood-40b1's
+   ruling 9: the implementer writes every test and runs only
+   `bun run docs`, `bun run check` and `rg`; the coordinator runs
+   `tl check` (the full suite) and, after the session, the account
+   read-only against the closed sessions it can read. Every input the
+   implementer needs is in the worktree; the feedback files cited above
+   are provenance only.
+8. (coordinator, task review F10) Registering `row-back-up` in the closed
+   vocabulary is in scope: `eslint.rules.vocabularies.js`,
+   `lint-fixtures/src/features/bare-names.ts`, and the distinct-name
+   count in `test/lint/fixtures.test.ts:114` (90 to 91).
 
 ## Tests
 
 | # | Fact | Counterexample the test must reject |
 |---|---|---|
 | 1 | a session with implement, `back-up open` (accepted), implement, review, close: the account exits 0, has one back-up row from the first implement's end tree to the open tree, a final tree, a passing self-check and a landing comparison | the walk stopping at the back-up, or no back-up row |
-| 2 | the same with a back-up to an earlier attempt (not `open`), and with two back-ups in one session | only `open` handled, or only one back-up |
+| 2 | the same with a back-up to an earlier attempt (not `open`), and with two completed back-ups in one session (converting the fixture at `test/program/account-unsupported-cases.ts:148-159` and dogfood-25's case in `account-unsupported.test.ts:78` to successful coverage) | only `open` handled, or only one back-up |
 | 3 | a back-up whose restored tree equals the chain's tree still gets its back-up row, and no gap row | an empty row dropped, or a gap row invented |
-| 4 | the superseded steps keep their rows unchanged, and the self-check composes to the session's diff | superseded rows dropped, or a self-check that skips them |
-| 5 | `BackUpIncomplete`, `BackUpUnverified`, a pending `BackUpRequested` at the end of the log, and a `BackedUp` the line refuses each still stop the walk with today's unsupported row and exit 3 | a failed or unaccepted back-up followed |
-| 6 | a retry and `StepEndedByOwner` still stop the walk as today | retry support slipped in |
-| 7 | the account and the session fold agree on acceptance: a property over generated logs, where the account follows a back-up exactly when `session-current-tree.ts` moves the current tree to its request's tree | a second acceptance rule that can drift |
-| 8 | `--json` shows the back-up row's kind, trees, target, note, `keepCount` and positions | the row only in text output |
+| 4 | the superseded steps keep their rows unchanged, and the self-check composes to the session's diff, including a back-up whose request `tree` differs from the target's kept tree; a failed read of the restored tree stops the walk | superseded rows dropped, a self-check that skips them, or the target's kept tree used in place of the request's |
+| 5 | each case outside the input domain (incomplete, unverified, pending at the end, second request, completion without request, other session, other target, refused by the line, duplicate completion, failure then completion) stops the walk with today's reason at the exact position, the rows before it unchanged, final tree unknown, no self-check, no landing comparison, exit 3 | a failed or unpaired back-up followed |
+| 6 | a retry and `StepEndedByOwner` still stop the walk as today; the shared CLI coverage and the exhaustive rendering fixture still pass | retry support slipped in |
+| 7 | over generated logs restricted to the supported domain, the account follows a back-up exactly when the session fold accepts its completion event (judged at that event; a change in the current tree's value proves nothing on its own) | a second acceptance rule that can drift |
+| 8 | text and `--json` both show the back-up row's kind, trees, target, note, `keepCount` (both values tested) and both positions, asserted separately; a note quoting a qualified finding id attributes no finding | the row only in one output, or a note read as findings |
 
 ## Rules
 
@@ -109,3 +152,14 @@ session.
   lists the tests it wrote or changed.
 - The handoff lists every file changed and why, and which test covers
   each row.
+
+## Task review
+
+Codex task review `mxw6psxo-661z3x` (2026-12-20, at a1cb627) requested
+changes with ten findings, each checked against the code; none needed
+the owner. F1: ruling 7. F2: the input domain defines the pair and every
+unsupported case with its position. F3: ruling 1 names `row-back-up`.
+F4: ruling 5. F5: row 7 restricted to the supported domain and judged
+at the completion event. F6: row 5. F7: ruling 1 and row 4 (the
+request's tree, a failed read). F8: row 8. F9: row 2 names the fixtures
+to convert. F10: ruling 8.
