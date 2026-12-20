@@ -156,3 +156,29 @@ cover refusals and the client's own failures. F5: ruling 3 and rows 3
 and 4 cover the final message only and the scanner's controls. F6:
 ruling 7. F7: ruling 2 allows a transient decoded fact; ruling 6 adds
 the Program README.
+
+### Session record (mxw1hoav-lvdyk2, 2026-12-20)
+
+Opened on `ccc7814` with task rulings T1 to T7, the owner's precedence
+ruling (3a) among them. Live draws, wave w1, period 2: implementer
+`69e710d6`, Codex (`gpt-6.2-sol`); corrector `9018c143`, Codex; Claude
+(Opus 5.5) ran every review, so no client reviewed its own work. Claude
+cost $1.42 (reviews $0.86 and $0.56); Codex used its plan. Tarlatan's
+first session on Bun 1.5.0 with `tl check` gating every step.
+
+- Implement (Codex): `tl check` `mxw23fja-czf358` passed every command on
+  the first attempt. Live outcome: required [check, docs, suite] all
+  true, success true (`168fde07`), tarlatan's first live success.
+- Review 1 (Claude, whole): 2 minor (the README paragraph in the wrong
+  section; the event baseline pinned only a Claude implement), 3 nits.
+  Before the corrector draw the coordinator froze the incoming tree
+  `0afd755f` (`git ls-tree -r` digest), a packet stating each
+  requirement exactly, five witnesses (one per requirement) and the
+  round allowance (`~/Desktop/tarlatan-runs/dogfood-45/`). All five
+  failed on the incoming tree, and four passed on a copy that met their
+  requirements; the fifth reads test results by title.
+- Correction 1 (Codex): `tl check` `mxw2q59r-4lhylz` passed; all five
+  witnesses pass on `5108f9be`. Live outcome: required [5 witnesses] and
+  regression [check, docs, suite] all true, success true (`2c68190a`).
+- Review 2 (Claude): clean, standing as the gate. Closed finished by the
+  owner: 1 built-in round, no grants, no overrules.
