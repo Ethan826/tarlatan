@@ -19,7 +19,11 @@ import { Roles } from "../domain/roles.ts"
 import type { RestoreRequest, SessionState } from "../domain/session-state.ts"
 import { sameTarget } from "./command-rules-exemptions.ts"
 import { targetPosition } from "./session-line.ts"
-import { acceptingAttempt, type LineAttempt } from "./session-line-model.ts"
+import {
+  acceptingAttempt,
+  type LineAttempt,
+  type SessionLine,
+} from "./session-line-model.ts"
 import { openSessionOf } from "./session-phases.ts"
 import { names, type OpenRunning } from "./session-running.ts"
 import { usable } from "./step-outcome.ts"
@@ -178,7 +182,7 @@ const afterRetry = (open: OpenRunning, retried: StepRetried): TreeSource =>
  * the same target, else unknown.
  */
 const afterBackUp = (open: OpenRunning, backedUp: BackedUp): TreeSource =>
-  backUpAccepted(open, backedUp)
+  backUpAccepted(open.line, backedUp)
     ? requestTree(open, backedUpBy(backedUp))
     : open.currentTree
 
@@ -195,9 +199,12 @@ const retryAccepted = (open: OpenRunning, retried: StepRetried): boolean =>
  * Whether the line of the open session accepts `backedUp`: it names the
  * session, and its target is a position the line can move to.
  */
-const backUpAccepted = (open: OpenRunning, backedUp: BackedUp): boolean =>
-  names(open, backedUp.sessionId) &&
-  Option.isSome(targetPosition(open.line, backedUp.target))
+export const backUpAccepted = (
+  line: SessionLine,
+  backedUp: BackedUp,
+): boolean =>
+  line.sessionId === backedUp.sessionId &&
+  Option.isSome(targetPosition(line, backedUp.target))
 
 /** Whether `request` is the retry `retried` completes. */
 const retriedBy =
@@ -207,7 +214,7 @@ const retriedBy =
     request.endedOpId === retried.endedOpId
 
 /** Whether `request` is the back-up `backedUp` completes. */
-const backedUpBy =
+export const backedUpBy =
   (backedUp: BackedUp) =>
   (request: RestoreRequest): boolean =>
     Schema.is(BackUpRequested)(request) &&

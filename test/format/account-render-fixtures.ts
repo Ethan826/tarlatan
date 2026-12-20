@@ -20,7 +20,7 @@ import {
   type PathTransition,
   Unsupported,
 } from "../../src/domain/account.ts"
-import { LogPosition } from "../../src/domain/events.ts"
+import { BackUpToOpen, LogPosition } from "../../src/domain/events.ts"
 import { pathHistories } from "../../src/features/account-check.ts"
 import {
   base,
@@ -80,6 +80,16 @@ const link = (
     fromTree: treeOf("1"),
     toTree: treeOf("2"),
     transitions,
+    ...(kind === AccountRowKinds.BackUp
+      ? {
+          backUp: {
+            target: new BackUpToOpen(),
+            note: "restore",
+            requestedAt: LogPosition.make(position - 1),
+            keepCount: false,
+          },
+        }
+      : {}),
   })
 
 /** Whether a row kind is a link's. */

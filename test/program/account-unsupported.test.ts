@@ -3,15 +3,14 @@
 // reason, at its own event, the rows before it standing, the self-check not
 // run and the account incomplete. A missing object, a failed read and an
 // undecodable read are three reasons, never an empty diff. Dogfood-25's
-// sequence (a change, a back-up over it, the change again) stops at its
-// back-up. Counterexamples: one reason for all; a missing object read as
+// sequence (a change, a back-up over it, the change again) now composes.
+// Counterexamples: one reason for all; a missing object read as
 // no change; walking past the event; a complete account.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option } from "effect"
 import {
   AccountRowKinds,
   SelfCheckResults,
-  UnsupportedReasons,
 } from "../../src/domain/account-vocabularies.ts"
 import type { Account } from "../../src/domain/account.ts"
 import { Roles } from "../../src/domain/roles.ts"
@@ -23,9 +22,10 @@ import {
   op,
 } from "../features/account-fixtures.ts"
 import { accountOver } from "./account-fake-git.ts"
+import { constructedCopy, finding } from "./account-copy-fixtures.ts"
+import { correction, review } from "./account-justify-fixtures.ts"
 import { before, type Case, cases } from "./account-unsupported-cases.ts"
 import {
-  at,
   implemented,
   repository,
   rowsOf,
@@ -75,12 +75,21 @@ describe("tl account outside the supported set", () => {
     }),
   )
 
-  it.effect("stops dogfood-25's sequence at its back-up", () =>
+  it.effect("composes dogfood-25's sequence through its back-up", () =>
     Effect.gen(function* () {
       const events = [
         ...implemented,
-        ...attempt(2, Roles.Reviewer, trees.implemented, trees.implemented),
-        ...attempt(3, Roles.Corrector, trees.implemented, trees.reviewed, 1),
+        ...review(2, trees.implemented, trees.implemented, [
+          finding("F1", "major", "a.txt:3"),
+        ]),
+        ...correction(
+          3,
+          2,
+          trees.implemented,
+          trees.reviewed,
+          1,
+          constructedCopy,
+        ),
         ...change(4, trees.reviewed, trees.changed),
         ...attempt(5, Roles.Reviewer, trees.changed, trees.changed),
         backUpRequested(3, trees.reviewed),
@@ -90,14 +99,15 @@ describe("tl account outside the supported set", () => {
       const account = yield* accountOver(events, repository)
       expect(rowsOf(account)).toEqual([
         ...before,
-        [AccountRowKinds.Correction, 14, op(3)],
-        [AccountRowKinds.Change, 16, op(4)],
+        [AccountRowKinds.Correction, 16, op(3)],
+        [AccountRowKinds.Change, 18, op(4)],
+        [AccountRowKinds.BackUp, 24, null],
+        [AccountRowKinds.Change, 26, op(6)],
       ])
-      expect(stopOf(account)).toEqual([
-        UnsupportedReasons.BackUpRequested,
-        at(21),
-      ])
-      expect(account.complete).toBe(false)
+      expect(stopOf(account)).toBeNull()
+      expect(account.finalTree).toEqual(Option.some(trees.changed))
+      expect(account.selfCheck).toBe(SelfCheckResults.Passed)
+      expect(account.complete).toBe(true)
     }),
   )
 })

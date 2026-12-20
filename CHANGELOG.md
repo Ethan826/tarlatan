@@ -8,6 +8,13 @@ and behavior.
 
 ## Unreleased
 
+- Dogfood-46 lets `tl account` follow completed back-ups accepted by the
+  session's line. The new `--json` row kind is `row-back-up`, with
+  the target, note, keep-count decision and request and completion
+  positions. Superseded steps remain in the account and the self-check
+  includes the restore. Unpaired, failed and refused restores still stop
+  the walk.
+
 - Dogfood-45 adds the `Work incomplete: <reason>` marker to implement and
   correct handoffs. A clean stopped edit is `Unclassified` and cannot be
   reviewed. Client outcomes and protected-path violations take precedence,

@@ -40,6 +40,7 @@ import { landingLines } from "./account-landing.ts"
 import { markdownPath } from "./account-markdown-path.ts"
 import {
   checkWords,
+  backUpText,
   reasonWords,
   rowWords,
   transitionWords,
@@ -115,7 +116,8 @@ const rowText = (row: AccountRow): string =>
     AccountLink: (link) =>
       `${rowName(row)}, at ${String(link.position)}${opText(link.opId)}: ` +
       `${link.fromTree} to ${link.toTree}, ` +
-      `${String(Arr.length(link.transitions))} paths`,
+      `${String(Arr.length(link.transitions))} paths` +
+      backUpText(link),
     ExcludeRulesChanged: (changed) =>
       `${rowName(row)}, at ${String(changed.position)}: ` +
       `${changed.fromDigest} to ${changed.toDigest}`,
@@ -212,6 +214,7 @@ const findingsNaming =
         Option.map(Arr.findFirst(correction.paths, isPath(path)), findingsOf),
       TaskJustified: () => Option.none(),
       ChangeJustified: () => Option.none(),
+      BackUpJustified: () => Option.none(),
       NotJustified: () => Option.none(),
     })
 

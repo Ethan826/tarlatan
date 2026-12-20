@@ -90,6 +90,7 @@ export const closedNames = [
   "row-logged-change",
   "row-between-steps-unlogged",
   "row-exclude-rules-changed",
+  "row-back-up",
   "unsupported-retry-request",
   "unsupported-retry-result",
   "unsupported-back-up-request",

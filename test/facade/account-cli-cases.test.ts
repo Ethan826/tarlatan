@@ -12,7 +12,7 @@
 // Counterexamples: exit 0 on a stop; a stop at another event; rows past
 // the stop; each step's own trees used.
 import { describe, expect, it } from "@effect/vitest"
-import { Effect, Option } from "effect"
+import { Effect, Option, Schema } from "effect"
 import { writeFileSync } from "node:fs"
 import {
   AccountRowKinds,
@@ -23,6 +23,8 @@ import {
 } from "../../src/domain/account-vocabularies.ts"
 import type { Revision } from "../../src/domain/ids.ts"
 import { Roles } from "../../src/domain/roles.ts"
+import { LandingNotCompared } from "../../src/domain/account-landing.ts"
+import { git } from "../runtime/git-repo.ts"
 import { attempt, change, closed, op } from "../features/account-fixtures.ts"
 import {
   constructedCopy,
@@ -132,8 +134,17 @@ const changeFromAnotherTree = (state: AccountState) =>
 const everyEventCase = (state: AccountState) =>
   Effect.gen(function* () {
     const made = yield* realTrees(state.repo)
+    const landed = yield* git(
+      state.repo,
+      "commit-tree",
+      made.implemented,
+      "-p",
+      state.base,
+      "-m",
+      "landing",
+    )
     for (const testCase of eventCasesOver(openedOver(state), made)) {
-      const run = yield* throughCli(state, testCase.events)
+      const run = yield* throughCli(state, testCase.events, "--to", landed)
       expect([testCase.name, ...streamsOf(run)]).toEqual([
         testCase.name,
         ...incompleteStreams,
@@ -141,6 +152,11 @@ const everyEventCase = (state: AccountState) =>
       expect(rowsOf(run.account)).toEqual(testCase.rows)
       expect(stopOf(run.account)).toEqual([testCase.reason, testCase.where])
       expect(run.account.selfCheck).toBe(SelfCheckResults.NotRun)
+      expect(run.account.finalTree).toEqual(Option.none())
+      expect(
+        Option.exists(run.account.landing, Schema.is(LandingNotCompared)),
+      ).toBe(true)
+      expect(run.markdown.out).toContain("landing not compared")
       expect(run.markdown.out).toContain(
         stopLine(testCase.reason, testCase.where),
       )

@@ -239,12 +239,18 @@ a launch holds the lock. Without `--session` it accounts for the open
 session, or else the one closed last; `--json` prints the same account
 as JSON.
 
+A completed back-up accepted by the session's line has its own row, even
+when it restores the same tree. It shows the target, the owner's note,
+the keep-count decision and both log positions. The superseded steps
+keep their rows, and the self-check includes the restore.
+
 It exits 0 only when the self-check passed, every link was read, every
 correction's copy was found and read, and, when `--to` is supplied, the
 landing was compared.
 Exit 3 means the account is incomplete or inconsistent: it still prints
 in full. The row that says why may be `unsupported: <what>, at
-<position>` where the walk stopped (a retry, a back-up, a step the owner
+<position>` where the walk stopped (a retry, an unpaired, incomplete,
+unverified or refused back-up, a step the owner
 ended, a running attempt, a tree git no longer has, among others), the
 paths the self-check found inconsistent, a findings copy missing, a
 stopped review's handoff unreadable, a candidate file that could not be

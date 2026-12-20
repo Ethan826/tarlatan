@@ -13,6 +13,7 @@ import type { LoggedEvent } from "../domain/events.ts"
 import type { Revision } from "../domain/ids.ts"
 import type { ProjectEvent } from "../domain/project-event.ts"
 import type { SessionSpan } from "./account-session.ts"
+import { walkingWithBackUps } from "./account-walk-back-up.ts"
 import {
   awaitedBy,
   changedBy,
@@ -20,12 +21,7 @@ import {
   intendedBy,
   pendingStopped,
 } from "./account-walk-events.ts"
-import {
-  emptyWalk,
-  keptBy,
-  stopped,
-  type WalkState,
-} from "./account-walk-steps.ts"
+import { keptBy, stopped, type WalkState } from "./account-walk-steps.ts"
 
 /**
  * The walk of one session: its rows in log order (links with no paths yet,
@@ -46,7 +42,7 @@ export interface Walk {
  * was never kept stops at its open.
  */
 export const walkSession = (span: SessionSpan): Walk =>
-  endOf(span, Arr.reduce(span.events, emptyWalk, stepOf(span)))
+  endOf(span, walkingWithBackUps(span.opened, span.events, stepOf(span)))
 
 /**
  * One event's effect on the walk; nothing once it has stopped, and nothing
@@ -91,9 +87,9 @@ const counts = (span: SessionSpan, event: ProjectEvent): boolean =>
   )
 
 /**
- * The reason an event is outside the supported set (ruling 3): any retry
- * or back-up request or result, and a step the owner ended; none for every
- * other event.
+ * The reason an event is outside the supported set: any retry, a failed
+ * back-up result, or a step the owner ended. The back-up pair is handled
+ * by account-walk-back-up.ts.
  */
 export const unsupportedReason = (event: ProjectEvent) =>
   Match.value(event).pipe(
@@ -103,10 +99,7 @@ export const unsupportedReason = (event: ProjectEvent) =>
     Match.tag("StepRetried", "RetryIncomplete", "RetryUnverified", () =>
       Option.some(UnsupportedReasons.RetryResult),
     ),
-    Match.tag("BackUpRequested", () =>
-      Option.some(UnsupportedReasons.BackUpRequested),
-    ),
-    Match.tag("BackedUp", "BackUpIncomplete", "BackUpUnverified", () =>
+    Match.tag("BackUpIncomplete", "BackUpUnverified", () =>
       Option.some(UnsupportedReasons.BackUpResult),
     ),
     Match.tag("StepEndedByOwner", () =>

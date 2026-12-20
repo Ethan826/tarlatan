@@ -168,6 +168,12 @@ export class ChangeJustified extends Schema.TaggedClass<ChangeJustified>()(
   { note: Schema.String, named: Schema.Array(Schema.String) },
 ) {}
 
+/** A back-up's justification is the owner's note. */
+export class BackUpJustified extends Schema.TaggedClass<BackUpJustified>()(
+  "BackUpJustified",
+  { note: Schema.String },
+) {}
+
 /** A row nothing recorded justifies; the account is not incomplete for it. */
 export class NotJustified extends Schema.TaggedClass<NotJustified>()(
   "NotJustified",
@@ -179,6 +185,7 @@ export const RowJustification = Schema.Union([
   TaskJustified,
   CorrectionJustified,
   ChangeJustified,
+  BackUpJustified,
   NotJustified,
 ])
 /** A row's justification; see {@link RowJustification}. */

@@ -3,7 +3,7 @@
 // for an implementer, the task and the work present at open; for a
 // correction, its copy (account-correction-copy.ts), from what Program read
 // for it (account-known.ts); for a logged change,
-// its note and the findings it names; for every other row, nothing. A
+// its note and the findings it names; for a back-up, its note. A
 // missing copy, an unreadable handoff or a candidate that could not be
 // read leaves the account incomplete; a free-form copy and a row nothing
 // justifies do not. Pure and total.
@@ -14,6 +14,7 @@ import {
 } from "../domain/account-vocabularies.ts"
 import {
   type CandidateUnreadable,
+  BackUpJustified,
   ChangeJustified,
   CopyMissing,
   type CopyShown,
@@ -193,6 +194,13 @@ const changeRow: Justifier = (context, link) =>
 /** A row nothing recorded justifies (ruling 3). */
 const notJustified: Justifier = () => new NotJustified()
 
+/** A restore's owner's note carries no finding attribution. */
+const backUpRow: Justifier = (_, link) =>
+  Option.match(Option.fromUndefinedOr(link.backUp), {
+    onNone: () => new NotJustified(),
+    onSome: (backUp) => new BackUpJustified({ note: backUp.note }),
+  })
+
 /** How each kind of link is justified. */
 const justifiers: Readonly<Record<AccountRowKind, Justifier>> = {
   [AccountRowKinds.PresentAtOpen]: notJustified,
@@ -200,6 +208,7 @@ const justifiers: Readonly<Record<AccountRowKind, Justifier>> = {
   [AccountRowKinds.Correction]: correctionRow,
   [AccountRowKinds.Review]: notJustified,
   [AccountRowKinds.Change]: changeRow,
+  [AccountRowKinds.BackUp]: backUpRow,
   [AccountRowKinds.Unlogged]: notJustified,
   [AccountRowKinds.ExcludeRules]: notJustified,
 }

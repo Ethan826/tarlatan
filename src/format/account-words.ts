@@ -1,6 +1,8 @@
 // The words `tl account`'s Markdown prints for each value of its closed
 // vocabularies (dogfood-40b1 rulings 2, 3 and 4; dogfood-40b2), apart from
 // account.ts so the renderer stays short; account.ts re-exports them.
+import { Match, Option } from "effect"
+import type { AccountLink } from "../domain/account.ts"
 import {
   AccountRowKinds,
   type AccountRowKind,
@@ -13,6 +15,19 @@ import {
 } from "../domain/account-vocabularies.ts"
 import { Roles } from "../domain/roles.ts"
 
+/** The restore target, request position and keep-count decision. */
+export const backUpText = (link: AccountLink): string =>
+  Option.match(Option.fromUndefinedOr(link.backUp), {
+    onNone: () => "",
+    onSome: (backUp) =>
+      `, requested at ${String(backUp.requestedAt)}, target ` +
+      Match.valueTags(backUp.target, {
+        BackUpToOpen: () => "open",
+        BackUpToAttempt: (target) => target.opId,
+      }) +
+      `, keepCount ${String(backUp.keepCount)}`,
+  })
+
 /** The words of each row kind (ruling 2); a correction adds its round. */
 export const rowWords: Readonly<Record<AccountRowKind, string>> = {
   [AccountRowKinds.PresentAtOpen]: "present at open",
@@ -20,6 +35,7 @@ export const rowWords: Readonly<Record<AccountRowKind, string>> = {
   [AccountRowKinds.Correction]: "correction",
   [AccountRowKinds.Review]: "changed during review",
   [AccountRowKinds.Change]: "logged change",
+  [AccountRowKinds.BackUp]: "back-up",
   [AccountRowKinds.Unlogged]: "between steps, unlogged",
   [AccountRowKinds.ExcludeRules]: "exclude rules changed",
 }

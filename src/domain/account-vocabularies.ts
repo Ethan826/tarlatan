@@ -8,8 +8,9 @@ import { Schema } from "effect"
 /**
  * The kinds of row a supported chain gives (ruling 2): the base to the
  * tree kept at open, an implement, correction or review attempt's start to
- * its end, a logged change, a gap between one link's end and the next
- * link's start, and a change in the exclude rules between two kept trees.
+ * its end, a logged change, a completed back-up, a gap between one link's
+ * end and the next link's start, and a change in the exclude rules between
+ * two kept trees.
  */
 export const AccountRowKind = Schema.Enum({
   PresentAtOpen: "row-present-at-open",
@@ -17,6 +18,7 @@ export const AccountRowKind = Schema.Enum({
   Correction: "row-correction",
   Review: "row-changed-during-review",
   Change: "row-logged-change",
+  BackUp: "row-back-up",
   Unlogged: "row-between-steps-unlogged",
   ExcludeRules: "row-exclude-rules-changed",
 })

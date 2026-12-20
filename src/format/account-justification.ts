@@ -88,6 +88,9 @@ const justifiedLines =
         `${lead}: note: ${reversiblyPrintable(change.note)}`,
         `${lead}: names ${idList(change.named)}`,
       ],
+      BackUpJustified: (backUp) => [
+        `${lead}: note: ${reversiblyPrintable(backUp.note)}`,
+      ],
       NotJustified: () => [`${lead}: ${noJustification}`],
     })
 

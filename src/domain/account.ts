@@ -21,6 +21,7 @@ import {
 import { LogPosition } from "./events.ts"
 import { OpId, Revision } from "./ids.ts"
 import { SessionId, Sha256 } from "./session.ts"
+import { BackUpTarget } from "./session-commands.ts"
 
 /** The mode git prints for the side of a change where the path is absent. */
 export const absentMode = "000000"
@@ -73,7 +74,9 @@ const accountLinkClass = Schema.TaggedClass<AccountLink>()
  * One link of the chain (ruling 2): of `kind`, produced by the event at
  * `position` (and operation `opId`, for an attempt, a change or a gap
  * before an attempt), from tree `fromTree` to `toTree`, with each path
- * that changed. `round` is a correction's round.
+ * that changed. `round` is a correction's round. A back-up's `position`
+ * names its completion, and `backUp` keeps its request's position,
+ * target, owner note and keep-count decision.
  */
 export class AccountLink extends accountLinkClass("AccountLink", {
   kind: AccountRowKind,
@@ -83,6 +86,14 @@ export class AccountLink extends accountLinkClass("AccountLink", {
   fromTree: Revision,
   toTree: Revision,
   transitions: Schema.Array(PathTransition),
+  backUp: Schema.optionalKey(
+    Schema.Struct({
+      target: BackUpTarget,
+      note: Schema.String,
+      keepCount: Schema.Boolean,
+      requestedAt: LogPosition,
+    }),
+  ),
 }) {}
 
 const excludeRulesChangedClass = Schema.TaggedClass<ExcludeRulesChanged>()

@@ -1,11 +1,14 @@
 // The account of one session (dogfood-40b1 rulings 2, 3 and 7), from its
 // walk and the git reads Program made for it: each link with its paths,
-// in log order, a link that changed no path left out; the first read that
+// in log order, an empty link left out except a back-up; the first read that
 // failed, or a gitlink that changed, stops the account there, before any
 // later stop of the walk; then the self-check, run only when nothing
 // stopped. Pure and total.
-import { Array as Arr, Option, Result, Schema } from "effect"
-import { SelfCheckResults } from "../domain/account-vocabularies.ts"
+import { Array as Arr, Option, Result, Schema, Struct } from "effect"
+import {
+  AccountRowKinds,
+  SelfCheckResults,
+} from "../domain/account-vocabularies.ts"
 import {
   Account,
   accountBlindSpots,
@@ -122,7 +125,7 @@ const rowStep = (state: RowsRead, rowRead: RowRead): RowsRead =>
       })
 
 /**
- * The row with its paths: a link that changed none is left out; an
+ * The row with its paths: an empty link is left out except a back-up; an
  * exclude-rules row is shown as it is.
  */
 const shownRow = (
@@ -131,12 +134,12 @@ const shownRow = (
 ): ReadonlyArray<AccountRow> =>
   Schema.is(AccountLink)(row) ? linkShown(row, transitions) : [row]
 
-/** A link with its paths, or nothing when it changed no path. */
+/** A link with its paths, or nothing for an empty non-restore link. */
 const linkShown = (
   link: AccountLink,
   transitions: ReadonlyArray<PathTransition>,
 ): ReadonlyArray<AccountRow> =>
-  Arr.isReadonlyArrayEmpty(transitions)
+  Arr.isReadonlyArrayEmpty(transitions) && link.kind !== AccountRowKinds.BackUp
     ? []
     : [withTransitions(link, transitions)]
 
@@ -146,12 +149,7 @@ const withTransitions = (
   transitions: ReadonlyArray<PathTransition>,
 ): AccountLink =>
   new AccountLink({
-    kind: link.kind,
-    position: link.position,
-    opId: link.opId,
-    round: link.round,
-    fromTree: link.fromTree,
-    toTree: link.toTree,
+    ...Struct.omit(link, ["_tag", "transitions"]),
     transitions,
   })
 

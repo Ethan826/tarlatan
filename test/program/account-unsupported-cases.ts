@@ -44,6 +44,7 @@ import {
   type Trees,
   trees,
 } from "./account-trees.ts"
+import { restoreCases } from "./account-restore-cases.ts"
 
 /** The rows the walk keeps before a stop after the implementer. */
 export const before = [
@@ -102,8 +103,7 @@ const notUtf8 = new Uint8Array([
 ])
 
 /**
- * Every case an event makes, over the trees `made`, opened by `open`; two
- * back-ups to one target among them.
+ * Every case an unsupported event makes, over `made`, opened by `open`.
  */
 export const eventCasesOver = (
   open: SessionOpened,
@@ -144,19 +144,7 @@ export const eventCasesOver = (
       reason: UnsupportedReasons.BackUpResult,
       where: at(7),
     },
-    {
-      name: "two back-ups to one target",
-      events: [
-        ...done,
-        backUpRequested(1, made.implemented),
-        backedUp(1),
-        backUpRequested(1, made.implemented),
-        backedUp(1),
-      ],
-      rows: before,
-      reason: UnsupportedReasons.BackUpRequested,
-      where: at(7),
-    },
+    ...restoreCases(done, made, before),
     {
       name: "a step the owner ended",
       events: [

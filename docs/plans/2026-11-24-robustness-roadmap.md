@@ -1120,6 +1120,9 @@ machine's data (`2026-12-09-holder-death-diagnosis.md`); the holder's
 exit code and signal are already available (`test-group.ts:210`
 discards them) and go in the log with v0.4.
 
+Dogfood-46 follows completed, accepted back-ups in `tl account`, answering
+Heald's feedback item 4 and durable-effect's de-21 report.
+
 ## The Codex reviewer cannot write a temporary file (Pinnule, 2026-12-08 and 09; with #7; dogfood-33)
 
 Pinnule on v0.3.1 lost two of three Codex gate runs in one tranche

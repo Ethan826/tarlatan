@@ -43,12 +43,13 @@ const freshLog = (state: AccountState) =>
 export const throughCli = (
   state: AccountState,
   events: ReadonlyArray<ProjectEvent>,
+  ...words: ReadonlyArray<string>
 ) =>
   Effect.gen(function* () {
     yield* freshLog(state)
     yield* logged(state, events)
-    const json = yield* accountCli(state, "--json")
-    const markdown = yield* accountCli(state)
+    const json = yield* accountCli(state, "--json", ...words)
+    const markdown = yield* accountCli(state, ...words)
     const account = yield* decodedJson(json.out)
     return { json, markdown, account }
   })
