@@ -163,3 +163,32 @@ F4: ruling 5. F5: row 7 restricted to the supported domain and judged
 at the completion event. F6: row 5. F7: ruling 1 and row 4 (the
 request's tree, a failed read). F8: row 8. F9: row 2 names the fixtures
 to convert. F10: ruling 8.
+
+### Session record (mxw75923-wgbwbj, 2026-12-20)
+
+Opened on `7c26f09` with task rulings T1 to T10. Live draws, wave w1,
+period 2: implementer `fc15c589`, Codex (`gpt-6.2-sol`); corrector
+`fe4b249f`, Claude (Opus 5.5), which also reviewed (`self_review`).
+Claude cost $3.41 (reviews $0.91, $0.85 and $0.67; corrections $0.68 and
+$0.30); Codex used its plan.
+
+- Implement (Codex): `tl check` `mxw7j0rm-ic7m31` failed one test,
+  `tl-test-signals` "on SIGHUP kills the group" (no heartbeat before the
+  signal), outside the task; the file passed 5 of 5 alone right after,
+  and the load average was about 14 during the check. Live outcome
+  recorded literally: required [check, docs, suite] [true, true,
+  false], success false (`7d3d43ad`), with a note.
+- Review 1 (Claude, whole): 1 minor. Row 7's property generated only
+  back-ups the line accepts, so it could not fail. The witness frozen
+  for the corrector draw was a mutant: replacing the account's
+  `backUpAccepted(state.line, result)` with `true` must make the
+  property fail at an assertion (false on the incoming tree
+  `de371c9f`).
+- Correction 1 (Claude): the property now generates refused
+  completions; `tl check` `mxw87kps-7i9ftm` passed; the witness passes on
+  `a5f45f43`. Live outcome: success (`a9d9344a`).
+- Review 2 (Claude): 1 minor (a garbled TSDoc sentence), 2 nits (a
+  roadmap line inside another paragraph, a missing blank line).
+  Correction 2 (Claude, comments and docs only); `tl check` passed.
+- Review 3 (Claude, whole): clean, the gate. Closed finished by the
+  owner: 2 built-in rounds, no grants, no overrules.
