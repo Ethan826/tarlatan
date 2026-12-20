@@ -59,11 +59,29 @@ message that holds it outside a fence or a quote makes the attempt
    and `correct` are refused as for any unusable attempt, and the
    recovery is the existing one (`back-up`, `ruling add`, `rounds grant`,
    `close --abandoned`, and `retry` where its rules already allow it).
-   Add no outcome, event, field or command; the log format does not
-   change.
-3. (coordinator) A clean editor run without the marker stays `Success`,
-   byte for byte in every recorded event. A marker inside a fence or a
-   quote, or with a blank reason, is not a marker.
+   Add no outcome, event, persisted field or command; the log format
+   does not change. A transient decoded fact (the marker's reason, or
+   whether one was found) may pass from Program to the Features
+   decision, as the reviewer's findings already do; it is never
+   written to the log.
+3. (coordinator) A clean editor run without the marker records the same
+   events, in the same order, with the same contents as today, except
+   `BriefRecorded.briefSha256`, which changes because the brief gains
+   ruling 4's paragraph. A marker inside a fence or a quote, or with a
+   blank reason, is not a marker. Only the attempt's final message is
+   read (the handoff tl publishes); a marker in earlier output of the
+   run does not count, and an absent or empty final message never
+   counts as marked.
+3a. (owner, 2026-12-20, task review F2) Precedence. What the client
+   itself reports still comes first: a crash, rate limit or turn limit keeps
+   its outcome whatever the message says. On a clean run, the
+   protected-path check (Codex editing design D2) and deletion
+   reporting (D3) run on every editing attempt, marked or not; a
+   protected-path violation keeps its outcome `ProtectedPathChanged`;
+   otherwise a marked attempt is `Unclassified`. Deletions are reported
+   in either case. So `needsProtectedCheck`
+   (`src/features/protected-paths.ts:64-67`) judges a clean editing
+   run before the marker is weighed, rather than its final outcome.
 4. (coordinator) The implement and correct briefs, for Claude and for
    Codex, gain one paragraph in their "Your reply" (or handoff)
    instructions, worded alike for both clients: if you stop before the
@@ -76,22 +94,36 @@ message that holds it outside a fence or a quote makes the attempt
    reason.
 6. (coordinator) Documentation in the same change: README (the outcomes
    paragraph), `docs/how-it-works.md` (outcomes), `docs/coordinating.md`
-   ("When a launch fails"), the Features and Format layer READMEs, and a
-   `CHANGELOG.md` "Unreleased" entry. On the roadmap, mark Heald item 3
-   done by dogfood-45.
+   ("When a launch fails"), the layer READMEs of Features, Format and
+   Program (including `src/program/README.md:70` on classification and
+   the classification contract AC6 it cites), and a `CHANGELOG.md`
+   "Unreleased" entry. On the roadmap, record that dogfood-45 answered
+   the stopped-editor report (Heald's P-a0b, op `mxqzy1m7-bky5pm`); do
+   not close the unrelated Heald P-a0 item 3 on rulings
+   (`docs/plans/2026-11-24-robustness-roadmap.md:2059-2061`).
+7. (coordinator, task review F6) Historical brief fixtures stay as
+   stored. Where a test compares a whole editing brief with a
+   historical golden (`test/program/window-briefs-baseline.test.ts:67-88`,
+   `test/program/test-brief-launch-pass-as.test.ts:220-225`), insert
+   ruling 4's paragraph at comparison time from a text written out in
+   the test, and assert it is inserted exactly once, as
+   `expectedBrief` already does for dogfood-39 ruling 5. Current
+   goldens and handoff-adjacency assertions change only by that
+   paragraph.
 
 ## Tests
 
 | # | Fact | Counterexample the test must reject |
 |---|---|---|
-| 1 | a Claude implement whose final result holds `Work incomplete: proofs failed` on its own line records `Unclassified`, and `tl next` then refuses `review` | the marker ignored, the attempt `Success` |
+| 1 | a Claude implement whose final result holds `Work incomplete: proofs failed` on its own line records `Unclassified`, keeps its handoff, and `review` and `correct` are then refused without launching anything | the marker ignored, the attempt `Success`, or a launch started |
 | 2 | the same for a Codex implement (its last message) and for a correct of each client | only one client or one role handled |
-| 3 | the marker inside a fenced block, an indented block or a `>` quote, and `Work incomplete:` with a blank reason, leave the attempt `Success` | a quoted brief or an empty marker read as a stop |
-| 4 | a clean editor run with no marker records exactly the events it records today | any event or field changed for the ordinary case |
+| 3 | the marker inside a fenced, nested-fence or indented block, a `>` or lazy-continued quote, and `Work incomplete:` with a blank reason leave the attempt `Success`; CRLF line ends read as LF do; the same controls give the same answers for `Review incomplete:` | a quoted brief or an empty marker read as a stop, or the two markers parsed differently |
+| 4 | a clean editor run with no marker records the same events as today except `briefSha256`; a marker only in earlier output, with a clean unmarked final message, leaves it `Success`; an absent or empty final message never counts as marked | any other event content changed, or output other than the final message read |
 | 5 | `Review incomplete:` in an editor's message does not stop it, and `Work incomplete:` in a reviewer's message does not stop the review | the two markers confused |
-| 6 | each of the four editing briefs (both roles for both clients) holds the ruling-4 paragraph exactly once; the test compares each whole brief with an expected text it writes out, and every other byte matches today's goldens | a substring check, or the paragraph built by the code under test |
+| 6 | each of the four editing briefs (both roles for both clients) holds the ruling-4 paragraph exactly once; the test compares each whole brief with an expected text it writes out, and every other byte matches today's goldens; historical baselines pass with ruling 7's counted insertion | a substring check, the paragraph built by the code under test, or a historical fixture edited |
 | 7 | review and task-review briefs are byte-identical to today's | the marker paragraph leaking into a reviewer's brief |
 | 8 | the scanner is shared: one function decides both markers, called with the marker word | a copied scanner that can drift |
+| 9 | a marked clean attempt that changed a protected path records `ProtectedPathChanged`; a marked clean attempt that deleted files records `Unclassified` and reports the deletions; a marked crash, rate limit and turn limit keep those outcomes | the marker skipping the safety check, deletions lost, or the client's own outcome overridden |
 
 ## Rules
 
@@ -112,3 +144,15 @@ message that holds it outside a fence or a quote makes the attempt
   lists the tests it wrote or changed.
 - The handoff lists every file changed and why, and which test covers
   each row.
+
+## Task review
+
+Codex task review `mxvzuf54-d08gyg` (2026-12-20, at 8c80c0d) requested
+changes with seven findings, each checked against the code. F1: ruling 3
+allows the brief digest to change. F2 (owner): ruling 3a sets the
+precedence, protected-path check first, row 9. F3: ruling 6 names the
+incident and leaves the unrelated roadmap item open. F4: rows 1 and 9
+cover refusals and the client's own failures. F5: ruling 3 and rows 3
+and 4 cover the final message only and the scanner's controls. F6:
+ruling 7. F7: ruling 2 allows a transient decoded fact; ruling 6 adds
+the Program README.
