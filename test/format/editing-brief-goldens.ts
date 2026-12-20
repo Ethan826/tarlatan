@@ -12,6 +12,7 @@ import {
   denialsWithTests,
   denialsWithoutTests,
 } from "./codex-denials-goldens.ts"
+import { incompleteWorkParagraph } from "./work-incomplete-brief.ts"
 
 /** The launch's test commands, when configured. */
 export const tests = {
@@ -63,7 +64,9 @@ None.
 
 Carry out the task in the working directory. Do not commit. End your
 reply with a short handoff: what you changed, what you left undone, and
-what the reviewer should check.`
+what the reviewer should check.
+
+${incompleteWorkParagraph}`
 
 /** The common correction brief, through the handoff instruction. */
 export const correctOpening =
@@ -95,7 +98,9 @@ Done.
 
 Address each finding in the working directory. Do not commit. End your
 reply with a short handoff: what you changed for each finding and what
-you left open.`
+you left open.
+
+${incompleteWorkParagraph}`
 
 const codexChecks =
   "You may run these check commands in your shell, each exactly as " +

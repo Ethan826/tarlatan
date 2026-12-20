@@ -2036,6 +2036,16 @@ it describes) behind one entry point both readers call. Ask: when a
 task ruling settles input handling, write it at that level the first
 time.
 
+## An editor that stops early is recorded as successful (answered by dogfood-45)
+
+Heald's P-a0b session on v0.3.12 (feedback item 3, operation
+`mxqzy1m7-bky5pm`) recorded an implement as `Success` even though its
+handoff reported stopping when `bun run proofs` failed before the identity
+fixtures. Dogfood-45 implements the owner's choice of marker, shared with
+the reviewer's scanner. A clean editor with `Work incomplete: <reason>`
+in its final handoff becomes unusable, subject to the protected-path check
+and the client's own verdict. See the dogfood-45 task's rulings.
+
 ## Asks from heald's P-a0 session (heald, 2026-12-16, on v0.3.12)
 
 Session `mxqm3bmf-m94e96` (a check of Lean proofs and its TypeScript

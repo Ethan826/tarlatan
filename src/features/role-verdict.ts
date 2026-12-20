@@ -1,8 +1,7 @@
 // A clean run's outcome by its role (plan "Outcomes and usable attempts";
-// decision P8): a reviewer's decoded findings block decides, every other
-// role succeeds. Apart from step-outcome.ts so that module stays within its
-// length.
-import { Array as Arr, Option, Result } from "effect"
+// decision P8; dogfood-45): a reviewer's decoded findings block decides.
+// An editor's initial Success is subject to the path and handoff checks.
+import { Array as Arr, Option, Result, Schema } from "effect"
 import type { Findings } from "../domain/findings.ts"
 import {
   ChangesRequested,
@@ -13,15 +12,26 @@ import {
 import { type Role, Roles } from "../domain/roles.ts"
 
 /**
- * A clean run's outcome: for a reviewer, an empty findings list is
+ * A clean run's initial outcome: for a reviewer, an empty findings list is
  * `Success`, a non-empty one `ChangesRequested`, and an absent block or
- * one that did not decode `Unclassified`; every other role succeeds.
+ * one that did not decode `Unclassified`. Editors start with `Success`.
  */
 export const roleVerdict = (
   role: Role,
   findings: Option.Option<Result.Result<Findings, unknown>>,
 ): StepOutcome =>
   role === Roles.Reviewer ? reviewVerdict(findings) : new Success()
+
+/**
+ * Dogfood-45 ruling 3a: after the protected-path check, a clean editor
+ * that reported incomplete work is unusable. Client failures and the
+ * protected-path refusal take precedence.
+ */
+export const editingVerdict = (
+  outcome: StepOutcome,
+  workIncomplete: boolean,
+): StepOutcome =>
+  workIncomplete && Schema.is(Success)(outcome) ? new Unclassified() : outcome
 
 /**
  * No findings is Success, some is ChangesRequested, none decoded is

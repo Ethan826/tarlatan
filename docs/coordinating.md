@@ -177,6 +177,15 @@ rather than editing files by hand.
 | `GateReviewOwed` | `close --finished` needs a gate review that stands | run the review `tl next` names, or close `--without-gate --note` with the owner's agreement |
 | `PinMismatch` | the installed client is not the pinned version | restore the pinned binary; never edit the pin to match |
 
+## When a launch fails
+
+If an implementer or corrector reports `Work incomplete: <reason>` in its
+final handoff, a clean run is recorded `Unclassified` unless it changed a
+protected path. Read the handoff for the reason and the work completed.
+Review and correction are refused after an unusable edit. Use `tl next`
+to see the available recovery commands, including `back-up` to restore
+an earlier point or `session close --abandoned`.
+
 ## When a launch does not return
 
 A launch waits until the client's output closes, which can be later

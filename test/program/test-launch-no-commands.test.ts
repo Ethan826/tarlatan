@@ -20,6 +20,7 @@ import { type Harness } from "./session-harness-types.ts"
 import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 import { opened } from "./session-steps.ts"
 import { neverCalled } from "./test-launch-fixtures.ts"
+import { withIncompleteWork } from "../format/work-incomplete-brief.ts"
 import {
   v021ClientEnvironment,
   v021EditingArgvWithModel,
@@ -87,7 +88,10 @@ const unchangedWithout = (harness: Harness) =>
     const [launch] = harness.client.launches
     const settingsFile = `${harness.dir}/claude-settings.json`
     expect(launch?.argv).toEqual(
-      v021EditingArgvWithModel(v021ImplementBrief, settingsFile),
+      v021EditingArgvWithModel(
+        withIncompleteWork(v021ImplementBrief),
+        settingsFile,
+      ),
     )
     expect(launch?.env).toEqual(v021ClientEnvironment)
     const brief = implementBrief({

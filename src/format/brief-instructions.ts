@@ -9,11 +9,19 @@ import {
 } from "./test-brief.ts"
 import { lineBreak, paragraphBreak } from "./brief-layout.ts"
 
+/** The handoff instruction for an editor that stops early (dogfood-45). */
+const incompleteWorkInstruction =
+  "If you stop before the task is done, write the line\n" +
+  "`Work incomplete: <reason>` on its own line, outside any code block or\n" +
+  "quote, then say what you finished and what stopped you."
+
 /** The implementer's closing instruction. */
 export const implementInstruction =
   "Carry out the task in the working directory. Do not commit. End your\n" +
   "reply with a short handoff: what you changed, what you left undone, and\n" +
-  "what the reviewer should check."
+  "what the reviewer should check." +
+  paragraphBreak +
+  incompleteWorkInstruction
 
 /**
  * How the Claude reviewer searches (dogfood-23 owner ruling 8): the pinned
@@ -72,7 +80,9 @@ export const codexEditingSearch =
 export const correctInstruction =
   "Address each finding in the working directory. Do not commit. End your\n" +
   "reply with a short handoff: what you changed for each finding and what\n" +
-  "you left open."
+  "you left open." +
+  paragraphBreak +
+  incompleteWorkInstruction
 
 /**
  * The findings block format every reviewer is asked for: exactly one final

@@ -15,6 +15,10 @@ import {
   insertedBefore,
 } from "./brief-fixtures.ts"
 import { correctProgressLines } from "./brief-progress-fixtures.ts"
+import {
+  incompleteWorkParagraph,
+  withIncompleteWork,
+} from "./work-incomplete-brief.ts"
 
 describe("correctBrief", () => {
   it("gives the tree, task, the owner's findings and the prior handoff", () => {
@@ -71,7 +75,7 @@ you left open.
           ),
           (text) => insertedBefore(text, "## Task", correctProgressLines),
         ),
-        withDenials,
+        (text) => withDenials(withIncompleteWork(text)),
       ),
     )
   })
@@ -96,7 +100,8 @@ you left open.
         insertedBefore(without, "## Searching", [twoCommandsLine, ""]),
       )
       expect(withCommands).toContain(
-        `you left open.\n\n${twoCommandsLine}\n\n## Searching\n`,
+        `you left open.\n\n${incompleteWorkParagraph}\n\n` +
+          `${twoCommandsLine}\n\n## Searching\n`,
       )
     },
   )

@@ -24,6 +24,10 @@ import {
   reviewInput,
 } from "./brief-fixtures.ts"
 import { implementProgressLines } from "./brief-progress-fixtures.ts"
+import {
+  incompleteWorkParagraph,
+  withIncompleteWork,
+} from "./work-incomplete-brief.ts"
 
 /**
  * The golden implementer brief as it was before dogfood-6b, without the
@@ -63,7 +67,7 @@ describe("implementBrief", () => {
           // Dogfood-26 (ruling 10) puts "Progress" before "Task".
           (text) => insertedBefore(text, "## Task", implementProgressLines),
         ),
-        withDenials,
+        (text) => withDenials(withIncompleteWork(text)),
       ),
     )
   })
@@ -92,7 +96,8 @@ describe("implementBrief", () => {
         insertedBefore(without, "## Searching", [twoCommandsLine, ""]),
       )
       expect(withCommands).toContain(
-        `what the reviewer should check.\n\n${twoCommandsLine}\n\n` +
+        `what the reviewer should check.\n\n${incompleteWorkParagraph}\n\n` +
+          `${twoCommandsLine}\n\n` +
           "## Searching\n",
       )
     },

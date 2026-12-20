@@ -32,7 +32,6 @@ import { Clients } from "../domain/clients.ts"
 import { type Intended, Launched, type LogPosition } from "../domain/events.ts"
 import type { ClientExit, StdoutLine } from "../domain/process.ts"
 import type { Sha256 } from "../domain/session.ts"
-import { classifyAttempt } from "../features/step-outcome.ts"
 import { strictUtf8 } from "../runtime/strict-utf8.ts"
 import { clientLaunchOf } from "./attempt-client-launch.ts"
 import type { AdmittedLaunch, ExitInput, LaunchPlan } from "./launch-plan.ts"
@@ -182,8 +181,10 @@ const finishAttempt = <E>(
     const kept = yield* keptEnd(context, state.session, state.intent.opId)
     const afterExit = yield* plan.afterExit(exitInputOf(state, closing))
     const decoded = plan.decode(closing.lines, closing.published.handoffText)
-    const verdict = classifyAttempt(plan.role, closing.exit, decoded)
-    const checked = yield* checkedOutcome(context, plan, state, kept, verdict)
+    const checked = yield* checkedOutcome(context, plan, state, kept, {
+      exit: closing.exit,
+      decoded,
+    })
     const cost = yield* stepCost(context, state.intent, closing.files)
     const events = batchF(plan, closedAttempt(state, closing), {
       outcome: checked.outcome,

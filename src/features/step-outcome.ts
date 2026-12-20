@@ -109,11 +109,14 @@ export type DecodedFindings = Result.Result<
  * was no final message to read), or `MalformedFindings` whatever its block
  * holds when the message holds the `Review incomplete:` marker outside a
  * fence or a quote (dogfood-26 ruling 11), so the review is
- * `Unclassified`. Other roles' findings are not read.
+ * `Unclassified`. Other roles' findings are not read. Editing plans decode
+ * whether the handoff holds `Work incomplete:` (dogfood-45); absence of
+ * that fact means no marker was reported. It is never persisted.
  */
 export interface DecodedAttempt {
   readonly client: ClaudeDecoded | CodexDecoded
   readonly findings: Option.Option<DecodedFindings>
+  readonly workIncomplete?: boolean
 }
 
 /** The client's own verdict: it ran cleanly, or this outcome. */
@@ -142,7 +145,8 @@ const clean: ClientVerdict = Option.none()
  * else is `Unclassified`.
  * A clean run is `Success`, except for a reviewer, whose findings decide:
  * an empty list is `Success`, a non-empty one `ChangesRequested`, and an
- * absent or malformed block `Unclassified`.
+ * absent or malformed block `Unclassified`. For editors this is the
+ * verdict before the protected-path check and incomplete-work decision.
  */
 export const classifyAttempt = (
   role: Role,

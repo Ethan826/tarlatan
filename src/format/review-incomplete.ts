@@ -14,8 +14,9 @@
 // every line its `fence`, `code_block` and `blockquote_open` tokens cover is
 // set aside, containers (list items, quotes) and their ends included. What
 // counts as the marker stays tarlatan's rule: the trimmed line matches
-// {@link markerPattern}. The line ends are normalized as markdown-it
-// normalizes them, so its line numbers name the same lines.
+// the marker pattern. The line ends are normalized as markdown-it
+// normalizes them, so its line numbers name the same lines. Dogfood-45
+// uses the same scan with `Work incomplete:` for editing handoffs.
 import MarkdownIt from "markdown-it"
 import { Array as Arr, Option, Order, Record, String, Struct } from "effect"
 
@@ -28,8 +29,8 @@ interface BlockToken {
   readonly map: LineRange | null
 }
 
-/** The marker line, its reason not blank. */
-const markerPattern = /^Review incomplete: (?<reason>.*\S.*)$/u
+/** The marker words for reviews and editing handoffs (dogfood-45). */
+type Marker = "Review" | "Work"
 
 /**
  * The block tokens whose lines hold no marker: fenced code, indented code
@@ -54,14 +55,26 @@ const parser = new MarkdownIt("commonmark")
  * The reason of the last marker in `message` outside code and quotes; none
  * when it holds no such line.
  */
-export const incompleteReason = (message: string): Option.Option<string> => {
+export const incompleteReason = (message: string): Option.Option<string> =>
+  scanIncomplete(message, "Review")
+
+/** The editor's incomplete-work reason, under the same CommonMark rule. */
+export const workIncompleteReason = (message: string): Option.Option<string> =>
+  scanIncomplete(message, "Work")
+
+/** The last eligible marker for the given marker word, with a reason. */
+const scanIncomplete = (
+  message: string,
+  marker: Marker,
+): Option.Option<string> => {
   const source = String.replace(carriageReturn, lineEnd)(message)
   const lines = String.split(source, lineEnd)
   const hidden = hiddenLines(
     hiddenRanges(parser.parse(source, {})),
     Arr.length(lines),
   )
-  const reasons = Arr.zipWith(lines, hidden, reasonOutside)
+  const pattern = new RegExp(`^${marker} incomplete: (?<reason>.*\\S.*)$`, "u")
+  const reasons = Arr.zipWith(lines, hidden, reasonOutside(pattern))
   return Arr.last(Arr.getSomes(reasons))
 }
 
@@ -124,12 +137,15 @@ const rangeOf = (token: BlockToken): ReadonlyArray<LineRange> =>
  * The reason `line` gives when it is a marker and no hidden range covers
  * it; none otherwise.
  */
-const reasonOutside = (line: string, hidden: boolean): Option.Option<string> =>
-  hidden ? Option.none() : markerReason(line)
+const reasonOutside = (pattern: RegExp) => (line: string, hidden: boolean) =>
+  Option.flatMap(
+    Option.filter(Option.some(line), () => !hidden),
+    markerReason(pattern),
+  )
 
 /** The reason a marker line gives; none for any other line. */
-const markerReason = (line: string): Option.Option<string> =>
-  Option.flatMap(String.match(markerPattern)(String.trim(line)), reasonGroup)
+const markerReason = (pattern: RegExp) => (line: string) =>
+  Option.flatMap(String.match(pattern)(String.trim(line)), reasonGroup)
 
 /** The text the marker's `reason` group captured, if it captured any. */
 const reasonGroup = (found: RegExpMatchArray): Option.Option<string> =>

@@ -31,6 +31,7 @@ import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option } from "effect"
 import { vi } from "vitest"
 import type * as BriefModule from "../../src/format/brief.ts"
+import { withIncompleteWork } from "../format/work-incomplete-brief.ts"
 import { implement } from "../../src/program/implement.ts"
 import {
   occurrences,
@@ -222,7 +223,7 @@ const allFilesParagraphs = (editor: Editor) => (harness: Harness) =>
       if (Option.isSome(generatingFrom)) {
         yield* generated(generatingFrom.value, key, brief, renderer, normalize)
       }
-      expect(normalize(brief)).toBe(goldenBrief(key))
+      expect(normalize(brief)).toBe(withIncompleteWork(goldenBrief(key)))
     }
   })
 

@@ -25,6 +25,12 @@ import {
   needsProtectedCheck,
   uncheckedOutcome,
 } from "../features/protected-paths.ts"
+import { editingVerdict } from "../features/role-verdict.ts"
+import {
+  type AttemptExit,
+  type DecodedAttempt,
+  classifyAttempt,
+} from "../features/step-outcome.ts"
 import { pathChangesBetween } from "./path-changes.ts"
 import type { ChangedPathsUnread } from "./session-errors.ts"
 import type { SessionContext } from "./session-context.ts"
@@ -116,21 +122,33 @@ export interface CheckedAttempt {
  * tracked or ignored, with the tracked paths it deleted (D3). A failed
  * read of the changed paths or of the ignored ones, at the start or now,
  * warns and gives `Unclassified`, so an attempt the check could not judge
- * is never usable. Never fails.
+ * is never usable. Finally a clean edit that reported incomplete work
+ * becomes `Unclassified` (dogfood-45 ruling 3a). Never fails.
  */
 export const checkedOutcome = (
   context: SessionContext,
   step: { readonly role: Role },
   start: AttemptStart,
   end: Option.Option<SnapshotKept>,
-  outcome: StepOutcome,
-): Effect.Effect<CheckedAttempt> =>
-  needsProtectedCheck(step.role, outcome)
+  observed: { readonly exit: AttemptExit; readonly decoded: DecodedAttempt },
+): Effect.Effect<CheckedAttempt> => {
+  const outcome = classifyAttempt(step.role, observed.exit, observed.decoded)
+  return needsProtectedCheck(step.role, outcome)
     ? Option.match(end, {
         onNone: () => Effect.succeed(unjudged(outcome)),
         onSome: (kept) => judged(context, { start, end, outcome }, kept.tree),
-      })
+      }).pipe(
+        Effect.map(completeEditing(observed.decoded.workIncomplete ?? false)),
+      )
     : Effect.succeed(unjudged(outcome))
+}
+
+/** Weighs the handoff marker only after the clean editor's path check. */
+const completeEditing =
+  (workIncomplete: boolean) => (checked: CheckedAttempt) => ({
+    ...checked,
+    outcome: editingVerdict(checked.outcome, workIncomplete),
+  })
 
 /** An outcome the check did not read paths for: no deletions. */
 const unjudged = (outcome: StepOutcome): CheckedAttempt => ({

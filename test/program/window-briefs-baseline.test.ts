@@ -45,6 +45,7 @@ import {
   writingTo,
 } from "./window-briefs-golden.ts"
 import { requestsIn, substituted } from "./window-briefs-one-block.ts"
+import { withIncompleteWork } from "../format/work-incomplete-brief.ts"
 import { recordedReplay, storedReplayCompared } from "./window-briefs-replay.ts"
 import {
   replayLogged,
@@ -73,7 +74,9 @@ const matchesBaseline = (scenario: WindowScenario) => (harness: Harness) =>
  * findings request replaced by the one-block request (dogfood-39 ruling 5),
  * which must occur exactly once in each review brief and not elsewhere,
  * and the old Codex editing Denials replaced exactly once in the Codex
- * correction brief and nowhere else (dogfood-43b ruling 5).
+ * correction brief and nowhere else (dogfood-43b ruling 5). For
+ * dogfood-45 ruling 7, the counted insertion of the incomplete-work
+ * paragraph occurs exactly once in each -correctBrief key.
  */
 const expectedBrief = (key: string) => {
   const golden = goldenBrief(key)
@@ -85,7 +88,8 @@ const expectedBrief = (key: string) => {
     key,
     found: key === "codex-correctBrief" ? 1 : 0,
   })
-  return parts.join(denialsWithoutTests)
+  const text = parts.join(denialsWithoutTests)
+  return key.endsWith("-correctBrief") ? withIncompleteWork(text) : text
 }
 
 /**

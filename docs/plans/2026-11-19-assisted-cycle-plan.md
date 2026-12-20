@@ -292,8 +292,13 @@ Waxwing has 15 tracked symbolic links (`.claude/skills/*` to
 
 `src/features/step-outcome.ts` owns classification:
 `classifyAttempt(role, exit, decoded): StepOutcome`, from the leader's
-exit and the decoded client events (existing Format decoders), never from
-the client's prose.
+exit and the decoded client events (existing Format decoders), and for a
+review the decoded findings. For implement and correct, dogfood-45 adds a
+decision after the protected-path check: `editingVerdict` in
+`src/features/role-verdict.ts` changes a clean edit to `Unclassified` when
+the final handoff reports `Work incomplete: <reason>` outside code or
+quotes. Client failures and `ProtectedPathChanged` retain precedence, and
+deletions are recorded as before. The decoded marker is transient.
 
 | Role | Usable outcomes | Next |
 |---|---|---|

@@ -8,6 +8,12 @@ and behavior.
 
 ## Unreleased
 
+- Dogfood-45 adds the `Work incomplete: <reason>` marker to implement and
+  correct handoffs. A clean stopped edit is `Unclassified` and cannot be
+  reviewed. Client outcomes and protected-path violations take precedence,
+  and clean editing attempts still report deletions. The log format is
+  unchanged.
+
 - Dogfood-43b fixes Codex implement and correct briefs when no test
   commands are configured. Their Denials section tells the editor to run
   tests only through the configured check commands, so a check command

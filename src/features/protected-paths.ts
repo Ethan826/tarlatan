@@ -58,7 +58,8 @@ export const deletedPaths = (
  * Whether an attempt of `role` that the client classified `outcome` is
  * judged by the check: an implement or correct whose client verdict is
  * `Success` (D2: "after every implement and correct attempt"; the client's
- * verdict comes first). A review is not judged: its profiles allow no
+ * verdict comes first, before the incomplete-work marker decision of
+ * dogfood-45). A review is not judged: its profiles allow no
  * write, and the next step's snapshot judges drift.
  */
 export const needsProtectedCheck = (

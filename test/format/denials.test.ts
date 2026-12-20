@@ -2,9 +2,8 @@
 // ruling 6): the implement and correct briefs carry the "Denials" section,
 // in the owner's exact wording, after "What to do" and, since dogfood-25,
 // "Searching"; each review brief carries its client's stop rule, and
-// both briefs take the stop rules from the one
-// Format module, which imports neither brief, read from each module's
-// import declarations on the TypeScript syntax tree.
+// both briefs take the stop rules from the one Format module, which imports
+// neither brief, checked on the TypeScript syntax tree's import declarations.
 import { describe, expect, it } from "@effect/vitest"
 import ts from "typescript"
 import { Clients } from "../../src/domain/clients.ts"
@@ -19,12 +18,13 @@ import {
 import { taskReviewBrief } from "../../src/format/task-review-brief.ts"
 import { type RawModule, rawTexts } from "../raw-modules.ts"
 import { searchingSection } from "./brief-fixtures.ts"
+import { incompleteWorkParagraph } from "./work-incomplete-brief.ts"
 
 const tree = Revision.make("a".repeat(40))
 const base = Revision.make("b".repeat(40))
 
-/** The section in the owner's wording (dogfood-18 ruling 6), written out here.
- * */
+/** The section in the owner's wording (dogfood-18 ruling 6),
+ * written out here. */
 const denials =
   "## Denials\n\n" +
   "Bash runs only the commands named above. Read and edit files inside\n" +
@@ -192,9 +192,10 @@ describe("the briefs' denial rules", () => {
             `of 600000 ms.\n\n${searchingSection}\n\n${denials}`,
         ),
       ).toBe(true)
-      expect(
-        correct.endsWith(`you left open.\n\n${searchingSection}\n\n${denials}`),
-      ).toBe(true)
+      const suffix =
+        `you left open.\n\n${incompleteWorkParagraph}\n\n` +
+        `${searchingSection}\n\n${denials}`
+      expect(correct.endsWith(suffix)).toBe(true)
     },
   )
 
