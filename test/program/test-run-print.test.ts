@@ -101,9 +101,9 @@ describe("the print's one deadline (R4(b), F1 of correction 3)", () => {
 
   it.effect("gives 74 when a write fails for good", () =>
     Effect.gen(function* () {
-      const broken = descriptorSink(() =>
-        Result.fail({ code: "EPIPE", message: "EPIPE: write failed" }),
-      )
+      const brokenWrite: BytesWrite = () =>
+        Result.fail({ code: "EPIPE", message: "EPIPE: write failed" })
+      const broken = descriptorSink(brokenWrite)
       expect(yield* printRun(broken, passedRun, notInterrupted())).toBe(74)
     }),
   )

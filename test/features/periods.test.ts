@@ -195,16 +195,15 @@ describe("currentPeriod properties (C16)", () => {
     { generated: Generated },
     ({ generated }) => {
       const steps = Arr.getSomes(prefixes(build(generated)))
+      const sameMicros = (x: { micros: number }, y: { micros: number }) =>
+        x.micros === y.micros
       return Arr.every(
         Arr.zip(steps, Arr.drop(steps, 1)),
         ([a, b]) =>
           Arr.length(b.earlier) <= Arr.length(a.earlier) ||
           (b.periodSeq === a.periodSeq &&
             b.highest === a.highest &&
-            Option.makeEquivalence(
-              (x: { micros: number }, y: { micros: number }) =>
-                x.micros === y.micros,
-            )(a.freshest, b.freshest)),
+            Option.makeEquivalence(sameMicros)(a.freshest, b.freshest)),
       )
     },
     runs,

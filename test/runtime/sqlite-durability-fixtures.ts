@@ -111,34 +111,52 @@ const answering = (row: unknown): Statement => ({
 
 /**
  * `db` with each `exec`, `query` and `close` recorded in `trace` before it
- * runs, as `exec <sql>`, `query <sql>` and `close`; a query `answer`
- * answers never reaches SQLite.
+ * runs, as `exec <sql>`, `query <sql>` and `close`; a query with an injected
+ * answer never reaches SQLite. The proxy uses the original connection and
+ * exposes only `exec`, `query`, `close`, `fileControl` and `inTransaction`;
+ * every other key reads as `undefined`.
  */
 const traced = (
   db: Database,
   trace: Array<string>,
   answer: Answer,
-): Database => ({
-  exec: (sql) => {
+): Database => {
+  const exec: Database["exec"] = (sql) => {
     trace.push(`exec ${sql}`)
     db.exec(sql)
-  },
-  query: (sql) => {
+  }
+  const query: Database["query"] = (sql) => {
     trace.push(`query ${sql}`)
     return Option.match(answer(sql), {
       onNone: () => db.query(sql),
       onSome: answering,
     })
-  },
-  close: () => {
+  }
+  const close: Database["close"] = () => {
     trace.push("close")
     db.close()
-  },
-  get inTransaction() {
-    return db.inTransaction
-  },
-  fileControl: (op, value) => db.fileControl(op, value),
-})
+  }
+  const fileControl: Database["fileControl"] = (op, value) =>
+    db.fileControl(op, value)
+  return new Proxy(db, {
+    get: (target, key): unknown => {
+      switch (key) {
+        case "exec":
+          return exec
+        case "query":
+          return query
+        case "close":
+          return close
+        case "fileControl":
+          return fileControl
+        case "inTransaction":
+          return target.inTransaction
+        default:
+          return undefined
+      }
+    },
+  })
+}
 
 /**
  * A connect function over production's `connectSqlite`. Each connection

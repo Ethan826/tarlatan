@@ -123,8 +123,9 @@ describe("renderNext with unsafe characters in the values", () => {
         fromUtf8(utf8.encode(text)),
       )
       expect(decodedThroughUtf8).toEqual(summary)
+      const qualifiedId = (id: string) => `${reviewOp}:${id}`
       expect(qualifiedIdsOf(decodedThroughUtf8)).toEqual(
-        Arr.map(findingIds, (id) => `${reviewOp}:${id}`),
+        Arr.map(findingIds, qualifiedId),
       )
     }),
   )

@@ -106,8 +106,9 @@ describe("writing the printed text (F4 of correction 2)", () => {
     () =>
       Effect.gen(function* () {
         const attempts = MutableRef.make(0)
+        const increment = (count: number) => count + 1
         const write: BytesWrite = () => {
-          MutableRef.update(attempts, (count) => count + 1)
+          MutableRef.update(attempts, increment)
           return failedWith("EPIPE")
         }
         const exit = yield* Effect.exit(writeThrough(write, printed))

@@ -37,6 +37,8 @@ const listedOf = (stop: AttributeSourcesRefused | AttributeSourcesUnread) =>
     AttributeSourcesUnread: (unread) => unread.failures,
   })
 
+const sourceOf = (each: AttributeRefusal) => each.source
+
 describe("checkAttributeSources", () => {
   it(
     "refuses info/attributes with any content or of another kind, and " +
@@ -178,7 +180,7 @@ describe("checkAttributeSources", () => {
       )
       expect(
         Result.map(Result.flip(result), (failure) =>
-          listedOf(failure).map((each) => each.source),
+          listedOf(failure).map(sourceOf),
         ),
       ).toEqual(
         Result.succeed([

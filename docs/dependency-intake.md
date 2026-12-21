@@ -98,19 +98,25 @@ author; this record reviews the choice.
 - License: MIT.
 - Pinning: exact `5.1.0`.
 
-## typescript 5.9.3
+## typescript 6.0.3
 
 - Why: type checking (`bun run check` is `tsc --noEmit`); the strictest
   settings, including `exactOptionalPropertyTypes`, are part of the design.
-- Alternatives considered: none; the effect-v4 skill is checked against
-  this version.
+- Alternatives considered: none. The effect-v4 v4.0.0 lint bundle is
+  verified with TypeScript 6.0.3.
 - Footprint: dev-only; no dependencies.
 - Fit: compiler only; nothing is emitted.
 - Release cycle and maintenance: Microsoft; minor releases every few
   months.
 - Security and supply chain: no install scripts.
 - License: Apache-2.0 (compatible with the project's use).
-- Pinning: exact `5.9.3`.
+- Pinning: exact `6.0.3`.
+- Upgrade review (2026-12-20, from 5.9.3): dogfood-49a moves TypeScript
+  and the four lint packages to the versions verified by the skills
+  v4.0.0 lint bundle. The combined upgrade reduces `bun pm ls --all`
+  from 195 to 192 entries. The scratch run found no compiler errors.
+  The 13 lint findings and their fixes are recorded under the lint stack
+  below. Effect stays at 4.2.1, and TypeDoc 0.28.20 supports TypeScript 6.0.
 
 ## Lint stack (2026-11-14, branch `lint`)
 
@@ -121,21 +127,21 @@ went from 71 to 202 entries (+131). Measured apart in a scratch project,
 eslint, @eslint/js and typescript-eslint account for nearly all of it
 (about 105 entries beyond typescript); eslint-plugin-functional adds
 about 5. No package here declares an install script; no native binaries.
-Versions equal the ones the owner's lsatchapelhill project resolves
+The initial versions equal the ones the owner's lsatchapelhill project resolves
 (`^9.39.2`, `^8.54.0`, `^9.0.4`), pinned exactly. License of all four: MIT.
 
-- eslint 9.39.2 and @eslint/js 9.39.2: the linter and its
-  recommended preset (same version, as eslint requires). Alternative:
+- eslint 10.16.0 and @eslint/js 10.0.1: the linter and its
+  recommended preset, pinned independently. Alternative:
   oxlint or biome (no type-aware typescript-eslint rules, none of the
   owner's existing rules to reuse). Release cycle: OpenJS Foundation,
-  frequent minors; upgrades are reviews. ESLint 10 is out of scope until
-  typescript-eslint supports it.
-- typescript-eslint 8.54.0: parser and the strictTypeChecked and
+  frequent minors; upgrades are reviews. typescript-eslint 8.74.0
+  supports ESLint 10.
+- typescript-eslint 8.74.0: parser and the strictTypeChecked and
   stylisticTypeChecked presets (type-aware: no-unsafe-*, no-floating-promises,
   consistent-type-assertions, no-non-null-assertion). Peer range accepts
-  typescript 5.9.3. Pulls @typescript-eslint/{parser,eslint-plugin,utils,
+  typescript 6.0.3. Pulls @typescript-eslint/{parser,eslint-plugin,utils,
   typescript-estree} and ts-api-utils.
-- eslint-plugin-functional 9.0.4: only for `no-loop-statements`,
+- eslint-plugin-functional 10.0.1: only for `no-loop-statements`,
   `no-throw-statements`, `no-let` and `immutable-data`. The first two are also
   covered by core syntax selectors, so the plugin is redundant for them;
   `immutable-data` (assignment to properties, and array methods that mutate, such as
@@ -143,6 +149,22 @@ Versions equal the ones the owner's lsatchapelhill project resolves
   deepmerge-ts, is-immutable-type, ts-declaration-location,
   escape-string-regexp. Declined alternative: write the two rules ourselves
   (invented machinery; the plugin is published and used in lsatchapelhill).
+- Upgrade review (2026-12-20): eslint 9.39.2 to 10.16.0, @eslint/js
+  9.39.2 to 10.0.1, typescript-eslint 8.54.0 to 8.74.0 and
+  eslint-plugin-functional 9.0.4 to 10.0.1, with TypeScript 5.9.3 to
+  6.0.3. These are the exact pins the skills v4.0.0 effect-v4 lint
+  bundle's check requires. `bun pm ls --all` goes from 195 to 192
+  entries. The scratch lint run reported 13 errors, all in tests:
+  - `max-nested-callbacks` (11): named the nested callbacks in the
+    tests or at module scope, keeping their invocation timing.
+  - `@typescript-eslint/no-unnecessary-template-expression` (1): used
+    the digest string directly in the existing concatenation.
+  - `@typescript-eslint/no-unsafe-class-instance-assignment` (1): used
+    a recording proxy over the existing SQLite connection. It forwards
+    the same operations, including injected query answers and close.
+
+  The lint configuration remains byte-identical to the base. The
+  vendored skills upgrade follows in dogfood-49b.
 
 Taken from lsatchapelhill (`eslint-fp-rules.js`, `apps/api/eslint.config.js`):
 the loop, `array[0]`, `.push`, `.length`, try, throw, instanceof, Promise,
@@ -260,7 +282,7 @@ Added 2026-11-15. No new package: both ship inside the pinned `effect`.
   docs build also fails on an undocumented declaration or a broken link.
 - Release cycle and maintenance: TypeStrong organization, frequent
   releases; 0.28.20 was released 2026-07-05 and supports TypeScript 5.0
-  to 6.0 (this project pins 5.9.3). Minor releases change options, so
+  to 6.0 (this project pins 6.0.3). Minor releases change options, so
   every upgrade is a review.
 - Security and supply chain: no install scripts. It runs in CI with read
   access only; the deploy job alone has `pages: write` and
@@ -412,7 +434,7 @@ Added 2026-11-15. No new package: both ship inside the pinned `effect`.
   Format import rule and local rule messages stay. The existing bans on
   `.push()` and `Object.freeze` stay because the requested changes concern
   additions and tightening. The TSDoc gate uses the installed TypeScript
-  5.9.3 parser; the reference gate's new TypeScript 7 native API is absent
+  6.0.3 parser; the reference gate's new TypeScript 7 native API is absent
   here. The declaration budgets are unchanged.
 - Footprint: ten text files (Markdown, JSON, an SVG, and the skills'
   bundled lint config, diagram generator and TSDoc gate). None is

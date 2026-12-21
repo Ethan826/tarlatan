@@ -48,6 +48,11 @@ const inputWith = (
 /** The refusal naming `path`. */
 const refusedAt = (path: string) => Result.fail(new ProfilePathUnsafe({ path }))
 
+const removeRoot = (root: string) =>
+  Effect.sync(() => {
+    rmSync(root, { recursive: true, force: true })
+  })
+
 describe("codexReviewPermissions renders (ruling 1)", () => {
   it("the three -c pairs, byte for byte", () => {
     expect(codexReviewPermissions(inputWith("/t/s.op.abc"))).toEqual(
@@ -156,59 +161,55 @@ describe("codexReviewPermissions refuses by identity (ruling 1, F2)", () => {
     )
   })
 
-  it.effect("a protected path reached through a symlink alias on disk", () =>
-    Effect.acquireUseRelease(
+  it.effect("a protected path reached through a symlink alias on disk", () => {
+    const checkAlias = (root: string) =>
+      Effect.sync(() => {
+        mkdirSync(`${root}/home`)
+        mkdirSync(`${root}/home/codex`)
+        symlinkSync(`${root}/home`, `${root}/alias`)
+        const real = realpathSync(`${root}/alias`)
+        expect(real).not.toBe(`${root}/alias`)
+        const input: ReviewPermissionsInput = {
+          identity,
+          codexHome: `${root}/home/codex`,
+          tmpDir: `${real}/codex/tmp`,
+          identityOf: diskIdentity,
+        }
+        expect(codexReviewPermissions(input)).toEqual(
+          refusedAt(`${real}/codex/tmp`),
+        )
+      })
+    return Effect.acquireUseRelease(
       Effect.sync(() => realpathSync(mkdtempSync(`${tmpdir()}/tl-alias-`))),
-      (root) =>
-        Effect.sync(() => {
-          mkdirSync(`${root}/home`)
-          mkdirSync(`${root}/home/codex`)
-          symlinkSync(`${root}/home`, `${root}/alias`)
-          const real = realpathSync(`${root}/alias`)
-          expect(real).not.toBe(`${root}/alias`)
-          const input: ReviewPermissionsInput = {
-            identity,
-            codexHome: `${root}/home/codex`,
-            tmpDir: `${real}/codex/tmp`,
-            identityOf: diskIdentity,
-          }
-          expect(codexReviewPermissions(input)).toEqual(
-            refusedAt(`${real}/codex/tmp`),
-          )
-        }),
-      (root) =>
-        Effect.sync(() => {
-          rmSync(root, { recursive: true, force: true })
-        }),
-    ),
-  )
+      checkAlias,
+      removeRoot,
+    )
+  })
 
-  it.effect("a firmlink-like second spelling, by identity on disk", () =>
-    Effect.acquireUseRelease(
+  it.effect("a firmlink-like second spelling, by identity on disk", () => {
+    const checkSpelling = (root: string) =>
+      Effect.sync(() => {
+        mkdirSync(`${root}/home`)
+        mkdirSync(`${root}/home/codex`)
+        symlinkSync(`${root}/home/codex`, `${root}/link`)
+        const spelled: IdentityLookup = (path) =>
+          path === `${root}/link`
+            ? diskIdentity(`${root}/home/codex`)
+            : diskIdentity(path)
+        const input: ReviewPermissionsInput = {
+          identity,
+          codexHome: `${root}/home/codex`,
+          tmpDir: `${root}/link/tmp`,
+          identityOf: spelled,
+        }
+        expect(codexReviewPermissions(input)).toEqual(
+          refusedAt(`${root}/link/tmp`),
+        )
+      })
+    return Effect.acquireUseRelease(
       Effect.sync(() => realpathSync(mkdtempSync(`${tmpdir()}/tl-alias-`))),
-      (root) =>
-        Effect.sync(() => {
-          mkdirSync(`${root}/home`)
-          mkdirSync(`${root}/home/codex`)
-          symlinkSync(`${root}/home/codex`, `${root}/link`)
-          const spelled: IdentityLookup = (path) =>
-            path === `${root}/link`
-              ? diskIdentity(`${root}/home/codex`)
-              : diskIdentity(path)
-          const input: ReviewPermissionsInput = {
-            identity,
-            codexHome: `${root}/home/codex`,
-            tmpDir: `${root}/link/tmp`,
-            identityOf: spelled,
-          }
-          expect(codexReviewPermissions(input)).toEqual(
-            refusedAt(`${root}/link/tmp`),
-          )
-        }),
-      (root) =>
-        Effect.sync(() => {
-          rmSync(root, { recursive: true, force: true })
-        }),
-    ),
-  )
+      checkSpelling,
+      removeRoot,
+    )
+  })
 })

@@ -81,7 +81,7 @@ const dirtyWorktree = (harness: Harness) =>
     )
     expect(renderTaskStatus(report)).toContain(
       `head ${harness.base} plus uncommitted changes ` +
-        `${Option.getOrElse(untrackedEdited, () => "")}`,
+        Option.getOrElse(untrackedEdited, () => ""),
     )
   })
 

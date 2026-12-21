@@ -81,13 +81,14 @@ describe("tl account reads only", () => {
         called.push(name)
         return Effect.die(`${name} called`)
       }
+      const prepareGit = () => fakeGit(repository).git
       const capabilities = {
         lock: forbidden("lock"),
         ledger: forbidden("ledger"),
         readCodexHome: forbidden("readCodexHome"),
         checkWorktree: forbidden("checkWorktree"),
         log: { readFrom: () => Effect.succeed(logOf(constructed)) },
-        prepareGit: Effect.succeed(() => fakeGit(repository).git),
+        prepareGit: Effect.succeed(prepareGit),
         stateFiles: fakeStateFiles(constructedFiles).files,
       }
       const built = yield* account(

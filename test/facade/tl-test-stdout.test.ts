@@ -93,6 +93,10 @@ describe("a stdout that never drains (R4(b), F1 of correction 3)", () => {
         )
         closeSync(stdout)
         closeSync(stderr)
+        const killIfRunning = () => {
+          if (child.exitCode === null && child.signalCode === null)
+            child.kill("SIGKILL")
+        }
         yield* Effect.ensuring(
           Effect.timeout(
             Effect.tryPromise({
@@ -101,10 +105,7 @@ describe("a stdout that never drains (R4(b), F1 of correction 3)", () => {
             }),
             Duration.millis(deadlineMillis + runBoundMillis),
           ),
-          Effect.sync(() => {
-            if (child.exitCode === null && child.signalCode === null)
-              child.kill("SIGKILL")
-          }),
+          Effect.sync(killIfRunning),
         )
         const elapsedMillis = Date.now() - startedAt
         closeSync(filler)
