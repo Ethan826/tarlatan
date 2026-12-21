@@ -6,6 +6,13 @@ counts as a breaking change, are in
 Each entry lists changes to on-disk formats, the CLI, the configuration
 and behavior.
 
+## Unreleased
+
+- Dogfood-47 adds "Paths to check" to both task-review briefs, listing
+  cited paths outside the worktree and paths with a protected name from
+  the task and its rulings in force. The reviewer judges each entry.
+  The section counts toward the existing brief byte limit.
+
 ## 0.3.14 (2026-12-20)
 
 A patch: the project log, the ledger, the target binding, the

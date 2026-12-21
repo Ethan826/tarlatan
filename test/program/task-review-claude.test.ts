@@ -32,6 +32,7 @@ import * as findings from "../fixtures/clients/codex-review-findings.ts"
 import { claudeCostOf, costFixture } from "../features/step-cost-fixtures.ts"
 import { countingFiles, diskReviewScratchFiles } from "./review-tmpdir-files.ts"
 import { eventsOf, logBatch, withHarness } from "./session-harness.ts"
+import { emptyPaths } from "../format/task-review-path-fixtures.ts"
 import type { Harness } from "./session-harness-types.ts"
 import { append, failureHold, quotaHold } from "./session-steps.ts"
 import { refusedBefore, reviewContext } from "./task-review-fixtures.ts"
@@ -105,7 +106,8 @@ const launched = (harness: Harness) =>
     expect(brief).not.toContain("$TMPDIR")
     expect(brief).toContain("below, and nothing else.\nChange nothing.\n")
     expect(brief).toContain(
-      `## If something is denied\n\n${reviewerDenialRule}\n\n## Questions`,
+      `## If something is denied\n\n${reviewerDenialRule}\n\n` +
+        `${emptyPaths}\n\n## Questions`,
     )
     expect(recorded.rollout).toEqual(
       new RolloutMissing({ reason: "Claude keeps no rollout" }),

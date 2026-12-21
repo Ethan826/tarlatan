@@ -7,12 +7,14 @@ import { Clients } from "../../src/domain/clients.ts"
 import { WorktreeClean } from "../../src/domain/events.ts"
 import { Revision } from "../../src/domain/ids.ts"
 import { taskReviewBrief } from "../../src/format/task-review-brief.ts"
+import { taskPathLocation } from "./task-review-path-fixtures.ts"
 
 const head = Revision.make("a".repeat(40))
 
 /** The brief of a task review of `task` with no include. */
 const briefOf = (task: string) =>
   taskReviewBrief({
+    ...taskPathLocation,
     client: Clients.Codex,
     task,
     includeCopies: [],

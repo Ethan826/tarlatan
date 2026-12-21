@@ -129,6 +129,23 @@ export const findingsBlockFormat = Array.join(
 export const findingsRequest =
   "Review the changes against the task. " + findingsBlockFormat
 
+/** The design's five questions (design "The task-review brief"). */
+export const taskReviewQuestions = Array.join(
+  [
+    "1. Can the implementer carry the task out inside its sandbox, with every",
+    "   input inside the worktree? What can only the coordinator or the",
+    "   owner provide?",
+    "2. Is the task faithful to the documents it cites? Name contradictions",
+    "   and gaps.",
+    "3. For each fact in its tests table: does the counterexample separate",
+    "   the fact from its nearest weaker variant? Which facts are missing?",
+    "4. Which existing tests and gates will the change break that the task",
+    "   does not list?",
+    "5. What needs the owner's decision rather than a change to the text?",
+  ],
+  lineBreak,
+)
+
 /**
  * `whatToDo`, then, when `tests` is given, a blank line and the
  * test commands' paragraphs (dogfood-11 ruling 10). Without `tests` it is

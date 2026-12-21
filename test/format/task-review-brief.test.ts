@@ -10,10 +10,12 @@ import { Revision } from "../../src/domain/ids.ts"
 import { Sha256 } from "../../src/domain/session.ts"
 import { findingsBlockFormat } from "../../src/format/brief-instructions.ts"
 import { taskReviewBrief } from "../../src/format/task-review-brief.ts"
+import { emptyPaths, taskPathLocation } from "./task-review-path-fixtures.ts"
 
 const head = Revision.make("a".repeat(40))
 
 const brief = taskReviewBrief({
+  ...taskPathLocation,
   client: Clients.Codex,
   task: "# Task\n\nAdd a greeting.\n\n",
   includeCopies: [
@@ -139,7 +141,7 @@ describe("taskReviewBrief", () => {
           "`Review incomplete: <reason>` on its own line, outside any " +
           "fence or\n" +
           "quote, directly before your final JSON block, so the\n" +
-          "review is not read as passing.\n\n## Questions",
+          `review is not read as passing.\n\n${emptyPaths}\n\n## Questions`,
       )
     },
   )
@@ -149,6 +151,7 @@ describe("taskReviewBrief", () => {
       "ruling R4, F3)",
     () => {
       const dirty = taskReviewBrief({
+        ...taskPathLocation,
         client: Clients.Codex,
         task: "Add a greeting.\n",
         includeCopies: [],
@@ -195,6 +198,7 @@ describe("taskReviewBrief", () => {
 
   it("says None. with no include, and (empty) for an empty task", () => {
     const bare = taskReviewBrief({
+      ...taskPathLocation,
       client: Clients.Codex,
       task: "",
       includeCopies: [],

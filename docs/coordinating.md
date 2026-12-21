@@ -43,6 +43,13 @@ Choose the reviewer with `--client`, or set `taskReview.client` in the
 configuration. The default is Codex. The chosen client needs a version pin.
 Claude uses its read-only session review profile and needs no Codex login.
 
+Both task-review briefs list cited paths outside the worktree and paths
+with a protected name, from the task and its rulings in force. The
+reviewer checks which paths the implementer must read or change. Any
+required outside input or protected edit belongs among the findings.
+Keep required inputs inside the worktree and arrange protected edits
+with the coordinator.
+
 The findings are in `<stateDir>/task-review.<opId>.last-message.txt`,
 with a JSON block at the end. When you revise the task to answer them,
 the task's digest changes and the review no longer matches the task.

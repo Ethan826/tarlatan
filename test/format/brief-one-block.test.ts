@@ -10,6 +10,7 @@ import { Clients } from "../../src/domain/clients.ts"
 import { WorktreeClean } from "../../src/domain/events.ts"
 import { reviewBrief } from "../../src/format/brief.ts"
 import { taskReviewBrief } from "../../src/format/task-review-brief.ts"
+import { taskPathLocation } from "./task-review-path-fixtures.ts"
 import { reviewInput, tree } from "./brief-fixtures.ts"
 
 /** The request for one block, as it opens the format. */
@@ -31,6 +32,7 @@ const briefs: ReadonlyArray<readonly [string, string]> = [
   [
     "the task review brief",
     taskReviewBrief({
+      ...taskPathLocation,
       client: Clients.Codex,
       task: "Add a greeting.",
       includeCopies: [],

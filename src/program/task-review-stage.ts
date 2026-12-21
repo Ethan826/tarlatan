@@ -1,6 +1,6 @@
 // Step 4 of a task review: the brief built from the bytes step 1 read, and
 // the copies and the brief published at mode 0600 with the intent naming them.
-import { Array as Arr, Effect, Option } from "effect"
+import { Array as Arr, Effect, Option, Record } from "effect"
 import {
   type ReviewedWorktree,
   TaskReviewIntended,
@@ -23,12 +23,14 @@ import { OpId } from "../domain/ids.ts"
 import { rulingsInForce, taskRulingsOfPath } from "../features/task-rulings.ts"
 import type { LogRead } from "./command-start.ts"
 import { taskReviewFilesOf } from "./task-review-files.ts"
+import type { TaskPathLocation } from "../format/task-review-paths.ts"
 
 /**
  * What step 4 starts from: the files step 1 read, the review's files,
  * the worktree's HEAD and whether it held uncommitted changes.
  */
 interface StageInput {
+  readonly location: TaskPathLocation
   readonly client: Client
   readonly task: RegularFile
   readonly includes: ReadonlyArray<RegularFile>
@@ -53,6 +55,13 @@ interface Staged {
   readonly brief: string
 }
 
+/** Observed revision, recorded root and whether the worktree was clean. */
+export interface ReviewObservation {
+  readonly head: Revision
+  readonly worktree: string
+  readonly uncommitted: ReviewedWorktree
+}
+
 /**
  * Step 4 with its inputs: the review's fresh files named, the brief staged
  * with the rulings in force on the task's path (dogfood-18 owner
@@ -65,10 +74,7 @@ export const publishedReview = (
     readonly task: RegularFile
     readonly includes: ReadonlyArray<RegularFile>
   },
-  allowed: {
-    readonly head: Revision
-    readonly uncommitted: ReviewedWorktree
-  },
+  allowed: ReviewObservation,
   client: Client,
 ) =>
   Effect.gen(function* () {
@@ -83,11 +89,21 @@ export const publishedReview = (
       files,
       head: allowed.head,
       worktree: allowed.uncommitted,
+      location: reviewLocation(context, allowed.worktree),
       rulings: rulingsInForce(taskRulingsOfPath(read.events, inputs.task.path)),
     })
     const intended = yield* published(context, staged)
     return { files, brief: staged.brief, intended }
   })
+
+/** The recorded root and tl's parent HOME before wiring the reviewer. */
+const reviewLocation = (
+  context: TaskReviewContext,
+  worktreeRoot: string,
+): TaskPathLocation => ({
+  worktreeRoot,
+  home: Record.get(context.capabilities.parentEnvironment, "HOME"),
+})
 
 /**
  * Step 4's brief, built from the task's bytes as step 1 read them, which
@@ -109,6 +125,7 @@ const stagedReview = (input: StageInput) =>
       headRevision: input.head,
       worktree: input.worktree,
       rulings: input.rulings,
+      ...input.location,
     })
     const briefBytes = yield* utf8Bytes(text)
     if (!briefFits(briefBytes.byteLength)) {

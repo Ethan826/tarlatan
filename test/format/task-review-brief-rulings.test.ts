@@ -12,6 +12,7 @@ import { TaskRulingAdded, WorktreeClean } from "../../src/domain/events.ts"
 import { Revision, TaskRulingId } from "../../src/domain/ids.ts"
 import { Sha256 } from "../../src/domain/session.ts"
 import { taskReviewBrief } from "../../src/format/task-review-brief.ts"
+import { emptyPaths, taskPathLocation } from "./task-review-path-fixtures.ts"
 
 const head = Revision.make("a".repeat(40))
 const earlier = Sha256.make("b".repeat(64))
@@ -40,6 +41,7 @@ const briefWith = (
   includeCopies: ReadonlyArray<string> = [],
 ) =>
   taskReviewBrief({
+    ...taskPathLocation,
     client: Clients.Codex,
     task: "Add a greeting.\n",
     includeCopies,
@@ -86,14 +88,14 @@ describe("the task-review brief's task rulings", () => {
 
   it(
     "keeps the task directly before Include files and the stop rule " +
-      "directly before the questions",
+      "directly before the paths to check and then the questions",
     () => {
       const brief = briefWith([t2])
       expect(brief).toContain(
         "## Task\n\nAdd a greeting.\n\n\n## Include files",
       )
       expect(brief).toContain(
-        "review is not read as passing.\n\n## Questions\n\n" +
+        `review is not read as passing.\n\n${emptyPaths}\n\n## Questions\n\n` +
           "1. Can the implementer",
       )
       expect(brief).toContain(

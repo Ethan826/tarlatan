@@ -27,17 +27,17 @@ const listedInForce = (harness: Harness) =>
     const path = resolved(harness.taskFile)
     const before = digestNow(harness.taskFile)
     yield* append(harness, [
-      ruling({ id: 1, path, digest: before, text: "Superseded text." }),
+      ruling({ id: 1, path, digest: before, text: "Superseded text. /old/f" }),
       ruling({
         id: 2,
         path,
         digest: before,
         supersedes: 1,
         settles: ["op-1:F2"],
-        text: "In force.\nSecond line.",
+        text: "In force.\nSecond line. /ruling/f /shared/f",
       }),
     ])
-    writeFileSync(harness.taskFile, "Add a greeting, edited.\n")
+    writeFileSync(harness.taskFile, "Add a greeting, edited. /shared/f\n")
     yield* reviewedTask(harness, codexReviewClean)
     const intended = yield* Effect.fromOption(
       Arr.findFirst(yield* eventsOf(harness), Schema.is(TaskReviewIntended)),
@@ -46,7 +46,7 @@ const listedInForce = (harness: Harness) =>
     expect(intended.taskSha256).not.toBe(before)
     expect(brief).toContain(
       `T2, made at digest ${before}, settles "op-1:F2":\nIn force.\n` +
-        `Second line.\n\n## If something is denied`,
+        `Second line. /ruling/f /shared/f\n\n## If something is denied`,
     )
     expect(brief).toContain(
       "## Owner's task rulings (not to be reopened)\n\nThese rulings are " +
@@ -54,6 +54,11 @@ const listedInForce = (harness: Harness) =>
     )
     expect(brief).not.toContain("Superseded text.")
     expect(brief).not.toContain("T1,")
+    expect(brief).toContain(
+      "## Paths to check\n\nOutside the worktree\n- /ruling/f\n" +
+        "- /shared/f\n\nWith a protected name\nnone\n\n",
+    )
+    expect(brief).not.toContain("/old/f")
   })
 
 const tooLargeByRuling = (harness: Harness) =>

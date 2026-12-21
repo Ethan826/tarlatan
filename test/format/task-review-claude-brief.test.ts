@@ -6,9 +6,11 @@ import { Clients } from "../../src/domain/clients.ts"
 import { WorktreeClean } from "../../src/domain/events.ts"
 import { reviewerDenialRule } from "../../src/format/denials.ts"
 import { taskReviewBrief } from "../../src/format/task-review-brief.ts"
+import { pathCases, taskPathLocation } from "./task-review-path-fixtures.ts"
 import { fresh, tree } from "./brief-fixtures.ts"
 
-const expected = `You are the task reviewer: you \
+const expected = (task: string, paths: string) =>
+  `You are the task reviewer: you \
 review one task file before an implementer is given it.
 ${fresh}
 
@@ -23,7 +25,7 @@ revision ${tree}, clean. It may have changed since.
 
 ## Task
 
-Add a greeting.
+${task}
 
 ## Include files
 
@@ -41,6 +43,8 @@ or \`cat\`; nothing in this session may write.
 ## If something is denied
 
 ${reviewerDenialRule}
+
+${paths}
 
 ## Questions
 
@@ -80,16 +84,20 @@ A reply with more than one json block is not read.
 `
 
 describe("the Claude task review brief", () => {
-  it("equals the complete read-only brief with search guidance", () => {
-    expect(
-      taskReviewBrief({
-        client: Clients.Claude,
-        task: "Add a greeting.",
-        includeCopies: [],
-        headRevision: tree,
-        worktree: new WorktreeClean(),
-        rulings: [],
-      }),
-    ).toBe(expected)
-  })
+  it.each(pathCases)(
+    "equals the complete brief for $task",
+    ({ task, paths }) => {
+      expect(
+        taskReviewBrief({
+          ...taskPathLocation,
+          client: Clients.Claude,
+          task,
+          includeCopies: [],
+          headRevision: tree,
+          worktree: new WorktreeClean(),
+          rulings: [],
+        }),
+      ).toBe(expected(task, paths))
+    },
+  )
 })

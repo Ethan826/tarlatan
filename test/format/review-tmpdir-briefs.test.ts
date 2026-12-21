@@ -1,25 +1,18 @@
-// Dogfood-33 ruling 5: the Codex session review brief and the task review
-// brief, each equal to its full expected text, written out here. The
-// session review's "If something is denied" holds the Codex variant: the
-// sandbox sentence naming `$TMPDIR` as the one writable path, then the
-// reviewer's rule with the old exception replaced (temporary files and
-// caches under `$TMPDIR`; a refused write the reviewer makes anywhere
-// else is a denial, and one refused under `$TMPDIR` is a denial too, so
-// the reviewer stops and writes the marker), and, before the marker,
-// session ruling R1's sentences on process listing and `sh` or `bash`
-// here-documents, and R6's on a tool refused in the sandbox
-// (review-process-rule.test.ts). The task review's "Where you read" allows
-// `$TMPDIR` only and qualifies "Change nothing", and its "If something is
-// denied" holds the same rule. The marker, read routing and sections keep
-// their place. Claude's review brief keeps its bytes (brief-review.test.ts).
-// Counterexamples: the Claude brief changed; the old exception left beside
-// the new; "Change nothing" kept unqualified. New behavior; at the base
-// (fe5c0d1) neither brief names `$TMPDIR`.
+// Dogfood-33 ruling 5: exact Codex session and task-review brief goldens.
+// Both keep the TMPDIR exception, denial rule, process-listing and
+// here-document guidance (R1, R6). The task review alone qualifies
+// "Change nothing" and gains Paths to check (dogfood-47).
+// Claude's session review keeps its bytes (brief-review.test.ts).
 import { describe, expect, it } from "@effect/vitest"
 import { Clients } from "../../src/domain/clients.ts"
 import { WorktreeClean } from "../../src/domain/events.ts"
 import { reviewBrief } from "../../src/format/brief.ts"
 import { taskReviewBrief } from "../../src/format/task-review-brief.ts"
+import {
+  emptyPaths,
+  pathCases,
+  taskPathLocation,
+} from "./task-review-path-fixtures.ts"
 import { base, fresh, reviewInput, tree } from "./brief-fixtures.ts"
 
 /**
@@ -143,7 +136,8 @@ ${codexRule}
 ${reply}`
 
 /** The task review brief for a clean worktree and no includes. */
-const taskReview = (head: string) => `You are the task reviewer: you \
+const taskReview = (head: string, task: string, paths: string) =>
+  `You are the task reviewer: you \
 review one task file before an implementer is given it.
 ${fresh}
 
@@ -159,7 +153,7 @@ revision ${head}, clean. It may have changed since.
 
 ## Task
 
-Add a greeting.
+${task}
 
 ## Include files
 
@@ -172,6 +166,8 @@ None.
 ## If something is denied
 
 ${codexRule}
+
+${paths}
 
 ## Questions
 
@@ -215,21 +211,27 @@ describe("the Codex session review brief (ruling 5)", () => {
 })
 
 describe("the task review brief (ruling 5)", () => {
-  const brief = taskReviewBrief({
-    client: Clients.Codex,
-    task: "Add a greeting.",
-    includeCopies: [],
-    headRevision: tree,
-    worktree: new WorktreeClean(),
-    rulings: [],
-  })
+  const briefOf = (task: string) =>
+    taskReviewBrief({
+      ...taskPathLocation,
+      client: Clients.Codex,
+      task,
+      includeCopies: [],
+      headRevision: tree,
+      worktree: new WorktreeClean(),
+      rulings: [],
+    })
+  const brief = briefOf("Add a greeting.")
 
-  it("equals its full expected text, the reply's sentences last", () => {
-    expect(brief).toBe(taskReview(tree))
-    expect(
-      brief.endsWith("A reply with more than one json block is not read.\n"),
-    ).toBe(true)
-  })
+  it.each(pathCases)(
+    "equals its full expected text for $task",
+    ({ task, paths }) => {
+      expect(briefOf(task)).toBe(taskReview(tree, task, paths))
+      expect(
+        brief.endsWith("A reply with more than one json block is not read.\n"),
+      ).toBe(true)
+    },
+  )
 
   it("allows $TMPDIR only and qualifies Change nothing", () => {
     expect(brief).toContain("Change nothing else.")
@@ -237,7 +239,9 @@ describe("the task review brief (ruling 5)", () => {
     expect(brief).not.toContain("A warning that a tool could not write")
   })
 
-  it("keeps the stop rule's last line just before the questions", () => {
-    expect(brief).toContain("review is not read as passing.\n\n## Questions")
+  it("keeps the paths between the stop rule and questions", () => {
+    expect(brief).toContain(
+      `review is not read as passing.\n\n${emptyPaths}\n\n## Questions`,
+    )
   })
 })

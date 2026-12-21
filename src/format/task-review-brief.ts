@@ -1,5 +1,6 @@
 // The brief of a task review (dogfood-17 owner ruling 4; design "The
-// task-review brief"). See taskReviewBrief for its sections and read scope.
+// task-review brief"). See taskReviewBrief for its sections and read scope,
+// including "Paths to check" (dogfood-47).
 // A denied read is routing, a denied effect a stop, and a stopped review
 // writes the `Review incomplete:` marker (dogfood-26 ruling 11).
 // It does no I/O and writes nothing that was not passed in, apart from its
@@ -9,12 +10,18 @@ import { type Client, Clients } from "../domain/clients.ts"
 import type { Revision } from "../domain/ids.ts"
 import type { ReviewedWorktree } from "../domain/task-review-events.ts"
 import type { TaskRulingAdded } from "../domain/task-ruling-events.ts"
-import { findingsBlockFormat, rgRule } from "./brief-instructions.ts"
+import {
+  findingsBlockFormat,
+  rgRule,
+  taskReviewQuestions,
+} from "./brief-instructions.ts"
 import { freshSession } from "./brief.ts"
 import { codexReviewerDenialRule, reviewerDenialRule } from "./denials.ts"
+import type { TaskPathLocation } from "./task-review-paths.ts"
+import { pathsText } from "./task-review-path-section.ts"
 
 /** What a task review's brief is built from; see {@link taskReviewBrief}. */
-export interface TaskReviewBriefInput {
+export interface TaskReviewBriefInput extends TaskPathLocation {
   readonly client: Client
   /** The task's text, decoded from the published copy's bytes. */
   readonly task: string
@@ -54,23 +61,6 @@ const emptyText = "(empty)"
 const lead =
   "You are the task reviewer: you review one task file before an " +
   "implementer is given it."
-
-/** The design's five questions (design "The task-review brief"). */
-const questions = Array.join(
-  [
-    "1. Can the implementer carry the task out inside its sandbox, with every",
-    "   input inside the worktree? What can only the coordinator or the",
-    "   owner provide?",
-    "2. Is the task faithful to the documents it cites? Name contradictions",
-    "   and gaps.",
-    "3. For each fact in its tests table: does the counterexample separate",
-    "   the fact from its nearest weaker variant? Which facts are missing?",
-    "4. Which existing tests and gates will the change break that the task",
-    "   does not list?",
-    "5. What needs the owner's decision rather than a change to the text?",
-  ],
-  lineBreak,
-)
 
 /**
  * The lead of "Your reply", before the findings block format on the same line.
@@ -125,8 +115,8 @@ const rulingsIntroduction =
  * rather than trust, or `None.`; the task path's rulings in force, each
  * with its id, digest, settled ids and text, under a heading saying they
  * are the owner's and not to be reopened, or `None.` (dogfood-18 owner
- * ruling 3); Claude's search rule (dogfood-42 R12); the stop rule; the five
- * questions; and the reply, which ends
+ * ruling 3); Claude's search rule (dogfood-42 R12); the stop rule; the cited
+ * paths to check (dogfood-47); the five questions; and the reply, which ends
  * with the {@link findingsBlockFormat}. Paragraphs are joined by blank
  * lines and the brief ends in one newline.
  */
@@ -142,7 +132,8 @@ export const taskReviewBrief = (input: TaskReviewBriefInput): string =>
         ? [section("Searching", rgRule)]
         : []),
       section("If something is denied", denialRule(input.client)),
-      section("Questions", questions),
+      section("Paths to check", pathsText(input.task, input.rulings, input)),
+      section("Questions", taskReviewQuestions),
       section("Your reply", `${replyLead} ${findingsBlockFormat}`),
     ],
     paragraphBreak,

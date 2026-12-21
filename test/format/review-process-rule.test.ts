@@ -24,6 +24,7 @@ import {
   reviewBrief,
 } from "../../src/format/brief.ts"
 import { taskReviewBrief } from "../../src/format/task-review-brief.ts"
+import { taskPathLocation } from "./task-review-path-fixtures.ts"
 import { reviewInput, tree } from "./brief-fixtures.ts"
 
 /** Each sentence of the ruling's text, written out, lines joined. */
@@ -78,6 +79,7 @@ const unwrapped = (text: string): string => text.replaceAll("\n", " ")
 
 const codexReview = reviewBrief({ ...reviewInput, client: Clients.Codex })
 const taskReview = taskReviewBrief({
+  ...taskPathLocation,
   client: Clients.Codex,
   task: "Add a greeting.",
   includeCopies: [],

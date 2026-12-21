@@ -98,16 +98,16 @@ Done (2026-12-19), from dogfood-42's live Claude task review
 `src/program/task-review.ts` now names `ClientUnpinned`, which
 `reviewerPin` raises for either client.
 
-Small, task review (durable-effect's coordinator, 2026-12-19; de-21
+Done by dogfood-47 (durable-effect's coordinator, 2026-12-19; de-21
 implement 1, op `mxuslvz8-qowrw8`, lost to it, as dogfood-16 lost one
 in 2026-12): a task that tells the implementer to read a path outside
 the worktree (de-21's task ruling 12 named
 `~/.claude/skills/effect-v4/SKILL.md`) fails at the first read, since
 the editing profile allows reads only inside the worktree ("Permission
 to use Read has been denied because Claude Code is running in don't
-ask mode"). `tl task review` could flag every absolute or `~` path the
-task cites outside the worktree, and point to a vendored copy inside
-it. A configuration key for extra read paths would widen the profile,
+ask mode"). `tl task review` lists absolute and home-relative paths
+cited outside the worktree in the task and its rulings for the reviewer
+to judge. A configuration key for extra read paths would widen the profile,
 which needs its own probe and the owner's ruling.
 
 Small, from the Skills coordinator (2026-12-20, skills v4.0.0, four
@@ -1310,9 +1310,9 @@ under v0.3.3" (main 96943550). In order of weight:
   two correctors and a reviewer listed Waxwing's AGENTS.md edit as still
   open. Every brief should list the session's logged changes, or at
   least those that answer the task's requirements.
-- `task review` or `session open` should flag a task that asks for an
-  edit under a protected path (AGENTS.md here), which the editor's
-  sandbox will refuse.
+- Done by dogfood-47 (Waxwing-10): `task review` lists
+  cited paths with a protected name (AGENTS.md here) for the reviewer
+  to judge whether the implementer must edit them.
 - Reviewers need read-only git (`git status`, `git diff` on paths); a
   Claude reviewer was refused `git status test/fixtures`. Joins the
   editors' command set item (Carried from dogfood-33), with targeted
@@ -1564,9 +1564,12 @@ Session `mxmptpdd-43mzc2`, 6 correction rounds, landed `1cd7a40`:
   guide: when a gate keeps finding variants in one parsing domain, scope
   the input by such a ruling or use the real parser before granting
   rounds (compare heald's third-instance class question above).
-- The implementer's sandbox denies edits to `AGENTS.md`, so a task
-  asking for one cannot be done in session; say so in the task-writing
-  guidance (the coordinator makes it at landing).
+- Done by dogfood-47 (Heald feedback item 6): the implementer's
+  sandbox denies edits to `AGENTS.md`, so a task asking for one cannot
+  be done in session (the coordinator makes it at landing). The
+  coordinating guide says to arrange protected edits outside the
+  session, and `task review` lists cited paths with a protected name
+  for the reviewer to judge whether the implementer must edit them.
 - Claude since-last reviewers could run no command ("don't ask" mode)
   and judged by reading; the owner's check, recorded as a ruling before
   each review, covered it.

@@ -1,9 +1,6 @@
-// What every brief says a denial means (design ruling 7; dogfood-18 owner
-// ruling 6): the implement and correct briefs carry the "Denials" section,
-// in the owner's exact wording, after "What to do" and, since dogfood-25,
-// "Searching"; each review brief carries its client's stop rule, and
-// both briefs take the stop rules from the one Format module, which imports
-// neither brief, checked on the TypeScript syntax tree's import declarations.
+// Exact denial wording (design ruling 7, dogfood-18 ruling 6): editing
+// briefs place Denials after What to do and Searching (dogfood-25).
+// Both review briefs take their stop rule from the same Format module.
 import { describe, expect, it } from "@effect/vitest"
 import ts from "typescript"
 import { Clients } from "../../src/domain/clients.ts"
@@ -16,6 +13,7 @@ import {
   snapshotCoverage,
 } from "../../src/format/brief.ts"
 import { taskReviewBrief } from "../../src/format/task-review-brief.ts"
+import { emptyPaths, taskPathLocation } from "./task-review-path-fixtures.ts"
 import { type RawModule, rawTexts } from "../raw-modules.ts"
 import { searchingSection } from "./brief-fixtures.ts"
 import { incompleteWorkParagraph } from "./work-incomplete-brief.ts"
@@ -23,8 +21,7 @@ import { incompleteWorkParagraph } from "./work-incomplete-brief.ts"
 const tree = Revision.make("a".repeat(40))
 const base = Revision.make("b".repeat(40))
 
-/** The section in the owner's wording (dogfood-18 ruling 6),
- * written out here. */
+/** The section in the owner's exact wording (dogfood-18 ruling 6). */
 const denials =
   "## Denials\n\n" +
   "Bash runs only the commands named above. Read and edit files inside\n" +
@@ -135,6 +132,7 @@ const reviewInput = {
 const review = reviewBrief(reviewInput)
 const codexReview = reviewBrief({ ...reviewInput, client: Clients.Codex })
 const taskReview = taskReviewBrief({
+  ...taskPathLocation,
   client: Clients.Codex,
   task: "T.\n",
   includeCopies: [],
@@ -214,7 +212,8 @@ describe("the briefs' denial rules", () => {
           `## Your reply\n`,
       )
       expect(taskReview).toContain(
-        `## If something is denied\n\n${codexStopRule}## Questions\n`,
+        `## If something is denied\n\n${codexStopRule}${emptyPaths}\n\n` +
+          "## Questions\n",
       )
       expect(taskReview).not.toContain(stopSection)
       expect(taskReview).not.toContain(codexSandbox)

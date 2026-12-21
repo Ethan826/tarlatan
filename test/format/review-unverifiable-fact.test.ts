@@ -13,6 +13,7 @@ import { Clients } from "../../src/domain/clients.ts"
 import { WorktreeClean } from "../../src/domain/events.ts"
 import { reviewBrief } from "../../src/format/brief.ts"
 import { taskReviewBrief } from "../../src/format/task-review-brief.ts"
+import { taskPathLocation } from "./task-review-path-fixtures.ts"
 import { reviewInput, tree } from "./brief-fixtures.ts"
 
 /** Ruling R7's sentence, written out, as every reviewer's rule wraps it. */
@@ -34,6 +35,7 @@ const briefs = [
   {
     name: "the task review brief",
     text: taskReviewBrief({
+      ...taskPathLocation,
       client: Clients.Codex,
       task: "Add a greeting.",
       includeCopies: [],

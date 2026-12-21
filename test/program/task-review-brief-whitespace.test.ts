@@ -26,6 +26,10 @@ import { codexReviewClean } from "../fixtures/clients/codex-review-clean.ts"
 import { eventsOf, withHarness } from "./session-harness.ts"
 import { type Harness } from "./session-harness-types.ts"
 import { refusedBefore, reviewedTask } from "./task-review-fixtures.ts"
+import {
+  populatedPaths,
+  taskWithPaths,
+} from "../format/task-review-path-fixtures.ts"
 
 const encoder = new TextEncoder()
 
@@ -92,6 +96,8 @@ const briefBytes = (harness: Harness, task: string) =>
   encoder.encode(
     taskReviewBrief({
       client: Clients.Codex,
+      worktreeRoot: harness.worktree.path,
+      home: Option.some("/home/owner"),
       task,
       includeCopies: [],
       headRevision: harness.base,
@@ -129,6 +135,25 @@ const pastLimitRefused = (harness: Harness) =>
     )
   })
 
+const pathsPushOverLimit = (harness: Harness) =>
+  Effect.suspend(() => {
+    const task = taskWithPaths + "\n" + multibyte
+    const sectionBytes = encoder.encode(populatedPaths + "\n\n").byteLength
+    const oldBytes = briefBytes(harness, task) - sectionBytes
+    const padded = task + " ".repeat(131_070 - oldBytes)
+    const expectedBytes = 131_070 + sectionBytes
+    expect(briefBytes(harness, padded)).toBe(expectedBytes)
+    writeFileSync(harness.taskFile, padded)
+    return refusedBefore(
+      harness,
+      reviewedTask(harness, codexReviewClean),
+      (error) =>
+        Schema.is(TaskReviewBriefTooLarge)(error) &&
+        error.bytes === expectedBytes &&
+        error.limit === 131_071,
+    )
+  })
+
 describe("the task's text in a task review's brief", () => {
   it.effect(
     "keeps trailing whitespace, in the brief published and launched",
@@ -140,6 +165,9 @@ describe("the task's text in a task review's brief", () => {
 })
 
 describe("the brief's limit with the task's trailing whitespace kept", () => {
+  it.effect("refuses a task pushed over the old limit by Paths to check", () =>
+    withHarness({}, pathsPushOverLimit),
+  )
   it.effect("reviews a task whose brief is exactly 131071 bytes", () =>
     withHarness({}, atLimitReviewed),
   )
