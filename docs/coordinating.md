@@ -288,6 +288,15 @@ close.
   the lockfile changes.
 - The pinned Claude must be the one on `PATH`. An updater that replaces
   it makes the next launch refuse `PinMismatch`.
+- Tarlatan runs each check command with the owner's environment, less
+  any `GIT_*` variable. GitHub Actions sets `CI=true` and a local shell
+  does not, and some tools read that variable: under `CI=true`,
+  typescript-eslint infers single-run mode. If the target's CI sets
+  `CI`, start each check command's argv with `env`, as in
+  `["env", "CI=true", "bun", "run", "check"]`, so that `tl check` runs
+  the commands as CI does. On 2026-12-20 the Skills target's lint audit
+  crashed under `CI=true` in the target's first CI run; no local check
+  or review had shown the crash.
 - Never run `codex` directly against `<stateDir>/codex-home`: it plants
   files there, and the next Codex launch refuses `CodexHomeRefused`.
 - A subagent or script that runs git for you should name the repository
