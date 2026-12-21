@@ -126,7 +126,7 @@ tarlatan sessions S01a to S01d):
   for the skills target, or a documented way for a Codex editor to run
   Bun checks, would remove that load.
 
-Small, docs (Heald's coordinator, 2026-12-19): `docs/coordinating.md`
+Done (2026-12-20, coordinator, docs only), small, docs (Heald's coordinator, 2026-12-19): `docs/coordinating.md`
 says a flagless review runs what the schedule owes, but not that after a
 correction the owed review is since-last and the whole-tree gate is a
 further plain `tl review` (`tl next` shows "gate owed"), nor that a gate

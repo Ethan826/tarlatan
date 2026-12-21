@@ -74,6 +74,16 @@ between rounds and at the gate, and on what scope
 launched with no flags runs what the schedule owes; restating the
 schedule with `--reason` is refused with `NoDeparture`.
 
+After a correction, the schedule owes the review between rounds, which
+by default reads only the changes since the last review. When a review
+passes and no gate review stands yet, the gate is owed: a review of the
+whole tree by the gate client. `tl next` then prints `gate owed:
+<client>; the review below is the gate review`, and a further
+`tl review` with no flags runs it. The clients chosen at `session open`,
+such as `--gate-reviewer claude`, are part of the schedule, so a gate
+launched with `--client`, `--scope whole` and a `--reason` that restates
+the schedule is refused with `NoDeparture`. Launch it with no flags.
+
 Before each launch, run `tl next`. It lists every command with
 `allowed` or the reasons it would be refused, and names the review the
 schedule owes. `tl status` gives the whole state as JSON.
