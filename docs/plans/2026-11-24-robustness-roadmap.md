@@ -129,6 +129,13 @@ tarlatan sessions S01a to S01d):
   for the skills target, or a documented way for a Codex editor to run
   Bun checks, would remove that load.
 
+Small, from the dogfood-49b1 task review (2026-12-21): `writeThrough`
+in `src/runtime/test-stdout.ts:127-131` makes its first write while the
+effect is built, not when it runs (the review's probe saw offset `[0]`
+after construction alone). Dogfood-49b1 keeps that timing. Whether the
+first write should be suspended like the rest is open; any caller that
+builds the effect and runs it later, or twice, sees the difference.
+
 Done (2026-12-20, coordinator, docs only), small, docs (Heald's coordinator, 2026-12-19): `docs/coordinating.md`
 says a flagless review runs what the schedule owes, but not that after a
 correction the owed review is since-last and the whole-tree gate is a
