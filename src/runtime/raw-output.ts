@@ -14,6 +14,7 @@ import {
 import { closeSync, openSync, writeSync } from "node:fs"
 import type { ClientExit } from "../domain/process.ts"
 import { RawOutputFailed, type RawFileCalls } from "./client-launch.ts"
+import { writeAllWith } from "./partial-write.ts"
 
 /** Where a client's output goes while it runs. */
 export interface OutputSinks {
@@ -83,21 +84,5 @@ export const reasonOf = (cause: unknown): string =>
     ? cause.message
     : unknownReason
 
-/**
- * Writes `bytes` from `offset` to the end, repeating while `writeSync`
- * writes fewer than asked; returns the bytes written. A self tail call,
- * which Bun runs without growing the stack.
- */
-const writeAll = (
-  descriptor: number,
-  bytes: Uint8Array,
-  offset: number,
-): number =>
-  offset >= bytes.byteLength
-    ? offset
-    : writeAll(
-        descriptor,
-        bytes,
-        offset +
-          writeSync(descriptor, bytes, offset, bytes.byteLength - offset),
-      )
+/** Writes through to the end, retrying short and zero-byte writes. */
+const writeAll = writeAllWith(writeSync)

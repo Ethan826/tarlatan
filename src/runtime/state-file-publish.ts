@@ -18,6 +18,7 @@ import {
 import { dirname } from "node:path"
 import { Sha256 } from "../domain/session.ts"
 import type { Flush } from "./full-flush.ts"
+import { writeAllWith } from "./partial-write.ts"
 import { attempt, StateFileFailed } from "./state-file-failure.ts"
 
 /**
@@ -184,21 +185,5 @@ const writeFlushed =
         ),
     )
 
-/**
- * Writes `bytes` from `offset` to the end, repeating while `writeSync`
- * writes fewer than asked, and returns the number of bytes in the file.
- * A self tail call, which Bun runs without growing the stack.
- */
-const writeAll = (
-  descriptor: number,
-  bytes: Uint8Array,
-  offset: number,
-): number =>
-  offset >= bytes.byteLength
-    ? offset
-    : writeAll(
-        descriptor,
-        bytes,
-        offset +
-          writeSync(descriptor, bytes, offset, bytes.byteLength - offset),
-      )
+/** Writes through to the end, retrying short and zero-byte writes. */
+const writeAll = writeAllWith(writeSync)

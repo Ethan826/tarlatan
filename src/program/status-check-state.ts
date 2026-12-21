@@ -9,7 +9,8 @@
 // judged again over a later read of the log when that read shows the check
 // moved on, as `tl await` does (correction F2 of review mxene088-rc78xu).
 // Status writes nothing.
-import { Array as Arr, Effect, Result } from "effect"
+import { Array as Arr, Boolean, Effect, Ref, Result } from "effect"
+import { constVoid } from "effect/Function"
 import type { GroupedProcess } from "../domain/launcher.ts"
 import type { ProjectEvent } from "../domain/project-event.ts"
 import type { SessionState } from "../domain/session-state.ts"
@@ -116,15 +117,46 @@ const judgedOver = <R, E>(
   first: R,
 ): Effect.Effect<JudgedRead<R>, E> =>
   Effect.gen(function* () {
+    const current = yield* Ref.make(yield* judgedRound(rereading, first))
+    yield* Effect.whileLoop({
+      while: () => Result.isFailure(Ref.getUnsafe(current)),
+      body: () => nextJudgement(rereading, current),
+      step: constVoid,
+    })
+    return yield* Effect.orDie(Effect.fromResult(Ref.getUnsafe(current)))
+  })
+
+/** Judges the next read when the previous round found a stale holder. */
+const nextJudgement = <R, E>(
+  rereading: Rereading<R, E>,
+  current: Ref.Ref<Result.Result<JudgedRead<R>, R>>,
+) =>
+  Effect.flatMap(Ref.get(current), (round) =>
+    Result.match(round, {
+      onSuccess: () => Effect.void,
+      onFailure: (read) =>
+        Effect.flatMap(judgedRound(rereading, read), (next) =>
+          Ref.set(current, next),
+        ),
+    }),
+  )
+
+/** One listing and, when needed, a reread to detect a stale judgement. */
+const judgedRound = <R, E>(
+  rereading: Rereading<R, E>,
+  first: R,
+): Effect.Effect<Result.Result<JudgedRead<R>, R>, E> =>
+  Effect.gen(function* () {
     const checks = checksIn(rereading.eventsOf(first))
     const listing = yield* listingFor(rereading.readProcesses, checks)
     const judged: JudgedRead<R> = { read: first, listing }
     return yield* Result.match(listing, {
-      onFailure: () => Effect.succeed(judged),
+      onFailure: () => Effect.succeed(Result.succeed(judged)),
       onSuccess: (rows) =>
-        Arr.some(checks, seenGone(rows))
-          ? rereadJudged(rereading, judged, rows)
-          : Effect.succeed(judged),
+        Boolean.match(Arr.some(checks, seenGone(rows)), {
+          onTrue: () => rereadJudged(rereading, judged, rows),
+          onFalse: () => Effect.succeed(Result.succeed(judged)),
+        }),
     })
   })
 
@@ -136,11 +168,13 @@ const rereadJudged = <R, E>(
   rereading: Rereading<R, E>,
   judged: JudgedRead<R>,
   rows: ReadonlyArray<GroupedProcess>,
-): Effect.Effect<JudgedRead<R>, E> =>
-  Effect.flatMap(rereading.readAgain, (reread) =>
-    movedOn(rereading, judged.read, rows, reread)
-      ? judgedOver(rereading, reread)
-      : Effect.succeed(judged),
+): Effect.Effect<Result.Result<JudgedRead<R>, R>, E> =>
+  Effect.map(rereading.readAgain, (reread) =>
+    Result.liftPredicate(
+      judged,
+      () => !movedOn(rereading, judged.read, rows, reread),
+      () => reread,
+    ),
   )
 
 /**

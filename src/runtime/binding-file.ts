@@ -17,6 +17,7 @@ import {
 } from "node:fs"
 import { dirname } from "node:path"
 import type { Flush } from "./full-flush.ts"
+import { writeAllWith } from "./partial-write.ts"
 import { StateFileFailed } from "./state-file-failure.ts"
 
 /** The reason recorded when a thrown value carries no message. */
@@ -134,22 +135,8 @@ const closed = (path: string) => (descriptor: number) =>
     { log: true },
   )
 
-/**
- * Writes `bytes` from `offset` to the end, repeating while a write is short.
- */
-const writeAll = (
-  descriptor: number,
-  bytes: Uint8Array,
-  offset: number,
-): number =>
-  offset >= bytes.byteLength
-    ? offset
-    : writeAll(
-        descriptor,
-        bytes,
-        offset +
-          writeSync(descriptor, bytes, offset, bytes.byteLength - offset),
-      )
+/** Writes through to the end, retrying short and zero-byte writes. */
+const writeAll = writeAllWith(writeSync)
 
 /** Runs a file call, turning what it throws into {@link StateFileFailed}. */
 const attempt = <A>(path: string, call: () => A) =>

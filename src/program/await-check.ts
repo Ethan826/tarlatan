@@ -12,7 +12,8 @@
 // any, is checked, and the sleep is the poll interval or the time left, as
 // for any other operation (await-wait.ts). Another operation's end never
 // counts, since every match is by op id.
-import { Clock, Duration, Effect, Match, Option } from "effect"
+import { Clock, Duration, Effect, Match, Option, Ref } from "effect"
+import { constVoid } from "effect/Function"
 import type { Cause } from "effect"
 import type { AwaitTimedOut, WaitState } from "../domain/await.ts"
 import type { CheckEndRead } from "../domain/check-read-outcome.ts"
@@ -66,26 +67,33 @@ export const awaitCheck = <E>(
     return yield* checkWait(reads, terms, initialWaitState(true))
   })
 
-/** One round, then the timeout check and the next round, by `flatMap`. */
+/** Repeats rounds with a timeout check and pause between them. */
 const checkWait = <E>(
   reads: AwaitReads<E>,
   terms: WaitTerms,
   state: WaitState,
 ): Effect.Effect<CheckEndRead, CheckWaitFailures<E>> =>
-  Effect.flatMap(checkRound(reads, terms.opId, state), (round) =>
-    Option.match(round.ended, {
-      onSome: (ended) => Effect.succeed(ended),
-      onNone: () => nextCheckRound(reads, terms, round.state),
-    }),
-  )
+  Effect.gen(function* () {
+    const current = yield* Ref.make(yield* checkRound(reads, terms.opId, state))
+    yield* Effect.whileLoop({
+      while: () => Option.isNone(Ref.getUnsafe(current).ended),
+      body: () => nextCheckRound(reads, terms, current),
+      step: constVoid,
+    })
+    return yield* Effect.orDie(Effect.fromOption(Ref.getUnsafe(current).ended))
+  })
 
-/** The pause, then the next round, chained by `flatMap`. */
+/** The pause, then the next round, stored for the following iteration. */
 const nextCheckRound = <E>(
   reads: AwaitReads<E>,
   terms: WaitTerms,
-  state: WaitState,
-): Effect.Effect<CheckEndRead, CheckWaitFailures<E>> =>
-  Effect.flatMap(paused(terms, state), () => checkWait(reads, terms, state))
+  current: Ref.Ref<CheckRound>,
+) =>
+  Effect.gen(function* () {
+    const { state } = yield* Ref.get(current)
+    yield* paused(terms, state)
+    yield* Ref.set(current, yield* checkRound(reads, terms.opId, state))
+  })
 
 /** A round: the log, then, with no end, one listing and its verdict. */
 const checkRound = <E>(reads: AwaitReads<E>, opId: OpId, state: WaitState) =>

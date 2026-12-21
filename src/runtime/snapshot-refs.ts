@@ -5,15 +5,20 @@
 // refs under `refs/tarlatan/`, which find a ref git cannot resolve and
 // `for-each-ref` skips (review 2 F2), with the reads of the ref format git
 // uses and of a ref name's validity (review 3 F3 and F4). Runtime builds the
-// arguments; Format decodes what they print; Program decides.
-import { Array as Arr, Effect, Option, Predicate, String } from "effect"
-import { createHash } from "node:crypto"
-import { lstatSync, readdirSync, readFileSync } from "node:fs"
+// arguments; Format decodes what they print; Program decides. The digest
+// lives in snapshot-exclude.ts (dogfood-49b1) and is re-exported here.
 import {
-  ExcludeUnreadable,
-  LooseRefsUnreadable,
-} from "../domain/kept-ref-errors.ts"
-import { stateFiles } from "./state-files.ts"
+  Array as Arr,
+  Boolean,
+  Effect,
+  Option,
+  Predicate,
+  String,
+} from "effect"
+import { lstatSync, readdirSync, readFileSync } from "node:fs"
+import { LooseRefsUnreadable } from "../domain/kept-ref-errors.ts"
+import { reasonOf } from "./thrown-reason.ts"
+export { excludePath, readExcludeDigest } from "./snapshot-exclude.ts"
 
 /**
  * The suffix of a lock file git writes beside a ref; never a ref itself (`git
@@ -23,9 +28,6 @@ const lockSuffix = ".lock"
 
 /** The error code of a path that does not exist. */
 const missingCode = "ENOENT"
-
-/** The reason recorded when a thrown value carries no message. */
-const unknownReason = "unknown error"
 
 /**
  * The file in a linked worktree's git directory that names the common git
@@ -69,7 +71,8 @@ export const readLooseRefNames = (
     (root) =>
       Option.isSome(root) && root.value.isDirectory()
         ? Effect.try({
-            try: () => looseNamesUnder(commonDir, prefix),
+            try: () =>
+              looseNamesUnder(readdirSync, lstatSync)(commonDir, prefix),
             catch: unreadable,
           })
         : Effect.succeed([]),
@@ -166,29 +169,6 @@ export const allPlainDirectories = (
     Arr.every((plain) => plain),
   )
 
-/** The path of `.git/info/exclude` in the common git directory `commonDir`. */
-export const excludePath = (commonDir: string): string =>
-  `${commonDir}/info/exclude`
-
-/**
- * The SHA-256, lowercase hexadecimal, of `.git/info/exclude` in
- * `commonDir`, or of the empty input when the file is absent (dogfood-8
- * owner ruling 2). Fails with `ExcludeUnreadable` when the file exists
- * and cannot be read.
- */
-export const readExcludeDigest = (
-  commonDir: string,
-): Effect.Effect<string, ExcludeUnreadable> => {
-  const path = excludePath(commonDir)
-  return Effect.map(
-    Effect.mapError(
-      stateFiles.readIfPresent(path),
-      (failed) => new ExcludeUnreadable({ path, reason: failed.reason }),
-    ),
-    (bytes) => sha256Hex(Option.getOrElse(bytes, () => new Uint8Array())),
-  )
-}
-
 /**
  * Every loose ref name below `<commonDir>/<prefix>`, depth first; a failed
  * `readdir` or `lstat` throws. A regular file is a loose ref, and so is a
@@ -197,33 +177,73 @@ export const readExcludeDigest = (
  * followed, so a dangling one is found as a dangling textual one is
  * (review 3 F3 re-review).
  */
-const looseNamesUnder = (
+export const looseNamesUnder =
+  (read: ReadNames, stat: ReadKind) =>
+  (commonDir: string, prefix: string): ReadonlyArray<string> =>
+    Arr.getSomes(
+      Arr.unfold(
+        pendingUnder(commonDir, prefix, read, Option.none()),
+        looseStep(commonDir, read, stat),
+      ),
+    )
+
+/** Reads one directory's entry names in listing order. */
+export type ReadNames = (path: string) => ReadonlyArray<string>
+/** Reads the kind of one entry, without following a link. */
+export type ReadKind = (
+  path: string,
+) => Pick<
+  ReturnType<typeof lstatSync>,
+  "isDirectory" | "isFile" | "isSymbolicLink"
+>
+type Pending = Option.Option<{
+  readonly name: string
+  readonly ref: string
+  readonly rest: Pending
+}>
+
+/** Prepends a directory's children in listing order, sharing the old tail. */
+const pendingUnder = (
   commonDir: string,
   prefix: string,
-): ReadonlyArray<string> =>
-  Arr.flatMap(readdirSync(`${commonDir}/${prefix}`), (name) => {
-    const ref = `${prefix}${name}`
-    const stats = lstatSync(`${commonDir}/${ref}`)
-    if (stats.isDirectory()) return looseNamesUnder(commonDir, `${ref}/`)
-    return (stats.isFile() || stats.isSymbolicLink()) &&
-      !String.endsWith(lockSuffix)(name)
-      ? [ref]
-      : []
-  })
+  read: ReadNames,
+  rest: Pending,
+): Pending =>
+  Arr.reduceRight(read(`${commonDir}/${prefix}`), rest, pendingName(prefix))
+
+/** Adds a child before the remaining entries. */
+const pendingName =
+  (prefix: string) =>
+  (rest: Pending, name: string): Pending =>
+    Option.some({ name, ref: `${prefix}${name}`, rest })
+
+/** Visits one entry, prepending a directory's children before its siblings. */
+const looseStep =
+  (commonDir: string, read: ReadNames, stat: ReadKind) =>
+  (
+    current: Pending,
+  ): Option.Option<readonly [Option.Option<string>, Pending]> =>
+    Option.map(current, ({ name, ref, rest }) => {
+      const stats = stat(`${commonDir}/${ref}`)
+      return Boolean.match(stats.isDirectory(), {
+        onTrue: () =>
+          [
+            Option.none(),
+            pendingUnder(commonDir, `${ref}/`, read, rest),
+          ] as const,
+        onFalse: () =>
+          [
+            Option.liftPredicate(
+              ref,
+              () =>
+                (stats.isFile() || stats.isSymbolicLink()) &&
+                !String.endsWith(lockSuffix)(name),
+            ),
+            rest,
+          ] as const,
+      })
+    })
 
 /** Whether a thrown value is the file system's "no such file" error. */
 const isMissing = (cause: unknown): boolean =>
   Predicate.hasProperty(cause, "code") && cause.code === missingCode
-
-/** A thrown value's message. */
-const reasonOf = (cause: unknown): string =>
-  Predicate.hasProperty(cause, "message") && Predicate.isString(cause.message)
-    ? cause.message
-    : unknownReason
-
-/**
- * The platform SHA-256 of `bytes`, as 64 lowercase hexadecimal digits (FIPS
- * 180-4, through `node:crypto`).
- */
-const sha256Hex = (bytes: Uint8Array): string =>
-  createHash("sha256").update(bytes).digest("hex")

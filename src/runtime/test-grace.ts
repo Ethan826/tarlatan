@@ -3,7 +3,8 @@
 // bounded wait for the holder's exit (F2, F3). They run on the monotonic
 // clock, so a test clock moves them. test-lifecycle.ts decides when to
 // start each.
-import { Duration, Effect, Option, Queue } from "effect"
+import { Boolean, Duration, Effect, Option, Queue, Ref } from "effect"
+import { constVoid } from "effect/Function"
 import {
   type GroupHandle,
   monotonicMillis,
@@ -24,6 +25,13 @@ import {
  */
 const holderExitWaitSeconds = 2
 
+/** The accumulated events, current deadline and whether the wait ended. */
+interface GraceRound {
+  readonly ending: Ending
+  readonly until: number
+  readonly done: boolean
+}
+
 /**
  * Takes events until `until`, keeping what they say, and stops early when
  * the holder is gone. The first interruption sends SIGTERM again and
@@ -35,22 +43,40 @@ export const watchGrace = (
   until: number,
   ending: Ending,
 ): Effect.Effect<Ending> =>
-  Effect.flatMap(nextEventBefore(handle.events, until), (event) =>
-    Option.match(event, {
-      onNone: () => Effect.succeed(ending),
+  Effect.gen(function* () {
+    const current = yield* Ref.make<GraceRound>({ ending, until, done: false })
+    yield* Effect.whileLoop({
+      while: () => !Ref.getUnsafe(current).done,
+      body: () => graceStep(handle, timing, current),
+      step: constVoid,
+    })
+    return Ref.getUnsafe(current).ending
+  })
+
+/** Reads one event before the current grace deadline and records it. */
+const graceStep = (
+  handle: GroupHandle,
+  timing: RunTiming,
+  current: Ref.Ref<GraceRound>,
+) =>
+  Effect.gen(function* () {
+    const round = yield* Ref.get(current)
+    const event = yield* nextEventBefore(handle.events, round.until)
+    const next = yield* Option.match(event, {
+      onNone: () => Effect.succeed({ ...round, done: true }),
       onSome: (arrived) =>
         Effect.flatMap(monotonicMillis, (now) =>
           afterGraceEvent(
             handle,
             timing,
-            until,
-            ending,
-            recorded(ending, arrived, now),
+            round,
+            recorded(round.ending, arrived, now),
             now,
           ),
         ),
-    }),
-  )
+    })
+    yield* Ref.set(current, next)
+  })
 
 /**
  * SIGKILL to the group unless the holder is gone, then the bounded wait for the
@@ -94,24 +120,29 @@ export const nextEventBefore = (
 const afterGraceEvent = (
   handle: GroupHandle,
   timing: RunTiming,
-  until: number,
-  before: Ending,
+  before: GraceRound,
   after: Ending,
   now: number,
-): Effect.Effect<Ending> =>
-  holderGone(after)
-    ? Effect.succeed(after)
-    : isFirstInterruption(before, after)
-      ? Effect.andThen(
-          handle.signal("SIGTERM"),
-          watchGrace(
-            handle,
-            timing,
-            Math.max(until, now + millisOf(timing.graceAtEndSeconds)),
-            after,
+): Effect.Effect<GraceRound> =>
+  Boolean.match(holderGone(after), {
+    onTrue: () => Effect.succeed({ ...before, ending: after, done: true }),
+    onFalse: () =>
+      Boolean.match(isFirstInterruption(before.ending, after), {
+        onTrue: () =>
+          Effect.andThen(
+            handle.signal("SIGTERM"),
+            Effect.succeed({
+              ending: after,
+              until: Math.max(
+                before.until,
+                now + millisOf(timing.graceAtEndSeconds),
+              ),
+              done: false,
+            }),
           ),
-        )
-      : watchGrace(handle, timing, until, after)
+        onFalse: () => Effect.succeed({ ...before, ending: after }),
+      }),
+  })
 
 /**
  * Takes events until the holder's exit is reported or `until` passes, keeping
@@ -122,14 +153,35 @@ const awaitHolderExit = (
   until: number,
   ending: Ending,
 ): Effect.Effect<Ending> =>
-  ending.holderExited
-    ? Effect.succeed(ending)
-    : Effect.flatMap(nextEventBefore(events, until), (event) =>
-        Option.match(event, {
-          onNone: () => Effect.succeed(ending),
-          onSome: (arrived) =>
-            Effect.flatMap(monotonicMillis, (now) =>
-              awaitHolderExit(events, until, recorded(ending, arrived, now)),
-            ),
+  Effect.gen(function* () {
+    const current = yield* Ref.make<GraceRound>({
+      ending,
+      until,
+      done: ending.holderExited,
+    })
+    yield* Effect.whileLoop({
+      while: () => !Ref.getUnsafe(current).done,
+      body: () => holderExitStep(events, current),
+      step: constVoid,
+    })
+    return Ref.getUnsafe(current).ending
+  })
+
+/** Records one event until the holder exits or the deadline passes. */
+const holderExitStep = (
+  events: Queue.Queue<RunEvent>,
+  current: Ref.Ref<GraceRound>,
+) =>
+  Effect.gen(function* () {
+    const round = yield* Ref.get(current)
+    const event = yield* nextEventBefore(events, round.until)
+    const next = yield* Option.match(event, {
+      onNone: () => Effect.succeed({ ...round, done: true }),
+      onSome: (arrived) =>
+        Effect.map(monotonicMillis, (now) => {
+          const ending = recorded(round.ending, arrived, now)
+          return { ...round, ending, done: ending.holderExited }
         }),
-      )
+    })
+    yield* Ref.set(current, next)
+  })

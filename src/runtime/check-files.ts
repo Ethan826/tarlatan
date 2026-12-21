@@ -8,6 +8,7 @@ import { Effect, Schema } from "effect"
 import { fstatSync, mkdirSync, readSync } from "node:fs"
 import type { TestDidNotStart } from "../domain/test-runs.ts"
 import { entryPresent } from "./launch-entry-identity.ts"
+import { readAllWith } from "./partial-read.ts"
 import { closeDescriptor, openOutputFile } from "./test-output.ts"
 import { reasonOf } from "./thrown-reason.ts"
 
@@ -91,22 +92,5 @@ const newBytes = (descriptor: number, position: number): Uint8Array => {
   return bytes.subarray(0, filled(descriptor, bytes, 0, position))
 }
 
-/**
- * Fills `bytes` from `offset` with the file's bytes from `position`,
- * repeating while a read returns fewer than asked and stopping at the end
- * of the file; returns how many were filled. A self tail call.
- */
-const filled = (
-  descriptor: number,
-  bytes: Uint8Array,
-  offset: number,
-  position: number,
-): number => {
-  const read =
-    offset >= bytes.byteLength
-      ? 0
-      : readSync(descriptor, bytes, offset, bytes.byteLength - offset, position)
-  return read === 0
-    ? offset
-    : filled(descriptor, bytes, offset + read, position + read)
-}
+/** Fills the buffer through the descriptor, stopping at a zero-byte read. */
+const filled = readAllWith(readSync)

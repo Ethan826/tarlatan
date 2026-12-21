@@ -3,7 +3,15 @@
 // 2, finding F2): the injected file system calls, the walk that follows
 // links, and the production resolution on the disk. It stands apart from
 // the launch's other file work in test-launch-files.ts.
-import { Array as Arr, Effect, Option } from "effect"
+import {
+  Array as Arr,
+  Boolean,
+  Combiner,
+  Effect,
+  Iterable,
+  Match,
+  Option,
+} from "effect"
 import { lstatSync, readlinkSync } from "node:fs"
 import { strictUtf8 } from "./strict-utf8.ts"
 
@@ -119,10 +127,17 @@ export const realPathIfAny = (
 ): Effect.Effect<Option.Option<string>> =>
   Effect.sync(() => realPathOfFileOrDirectory(path))
 
+/** The link-free prefix and the cursor into the pending components. */
+interface Walk {
+  readonly resolved: ReadonlyArray<string>
+  readonly pending: ReadonlyArray<string>
+  readonly index: number
+  readonly linksLeft: number
+}
+
 /**
- * The walk of {@link resolvedPathWith}: `resolved`, the link-free
- * directories so far, then the `pending` components, with `linksLeft`
- * links still allowed; a self tail call.
+ * The walk of {@link resolvedPathWith}, with a cursor into the pending
+ * components and the remaining link budget. Stops on refusal or exhaustion.
  */
 const walked = (
   resolution: PathResolution,
@@ -130,15 +145,44 @@ const walked = (
   pending: ReadonlyArray<string>,
   linksLeft: number,
 ): Option.Option<ReadonlyArray<string>> => {
-  const [component, ...rest] = pending
-  return component === undefined
-    ? Option.some(resolved)
-    : component === "" || component === currentComponent
-      ? walked(resolution, resolved, rest, linksLeft)
-      : component === parentComponent
-        ? walked(resolution, Arr.dropRight(resolved, 1), rest, linksLeft)
-        : steppedInto(resolution, resolved, component, rest, linksLeft)
+  const initial = Option.some<Walk>({ resolved, pending, index: 0, linksLeft })
+  return Option.map(
+    Iterable.reduce(
+      Iterable.unfold(initial, walkStep(resolution)),
+      initial,
+      Combiner.last<Option.Option<Walk>>().combine,
+    ),
+    (walk) => walk.resolved,
+  )
 }
+
+/** Advances one component, retaining the pending array until a link. */
+const walkStep =
+  (resolution: PathResolution) => (current: Option.Option<Walk>) =>
+    Option.flatMap(current, (walk) =>
+      Option.map(Arr.get(walk.pending, walk.index), (component) => {
+        const next = stepped(
+          resolution,
+          { ...walk, index: walk.index + 1 },
+          component,
+        )
+        return [next, next] as const
+      }),
+    )
+
+/** Walks a dot, parent, or named component. */
+const stepped = (
+  resolution: PathResolution,
+  walk: Walk,
+  component: string,
+): Option.Option<Walk> =>
+  Match.value(component).pipe(
+    Match.when(Match.is("", currentComponent), () => Option.some(walk)),
+    Match.when(parentComponent, () =>
+      Option.some({ ...walk, resolved: Arr.dropRight(walk.resolved, 1) }),
+    ),
+    Match.orElse(() => steppedInto(resolution, walk, component)),
+  )
 
 /**
  * One named component looked at with lstat: a directory entered, a link walked
@@ -146,18 +190,21 @@ const walked = (
  */
 const steppedInto = (
   resolution: PathResolution,
-  resolved: ReadonlyArray<string>,
+  walk: Walk,
   component: string,
-  rest: ReadonlyArray<string>,
-  linksLeft: number,
-): Option.Option<ReadonlyArray<string>> => {
-  const entry = [...resolved, component]
+): Option.Option<Walk> => {
+  const entry = [...walk.resolved, component]
   return Option.flatMap(resolution.kindOf(asPath(entry)), (kind) =>
-    kind.link
-      ? followedLink(resolution, resolved, asPath(entry), rest, linksLeft)
-      : kind.directory || (kind.file && Arr.isReadonlyArrayEmpty(rest))
-        ? walked(resolution, entry, rest, linksLeft)
-        : Option.none(),
+    Boolean.match(kind.link, {
+      onTrue: () => followedLink(resolution, walk, asPath(entry)),
+      onFalse: () =>
+        Option.liftPredicate(
+          { ...walk, resolved: entry },
+          () =>
+            kind.directory ||
+            (kind.file && walk.index === Arr.length(walk.pending)),
+        ),
+    }),
   )
 }
 
@@ -167,21 +214,22 @@ const steppedInto = (
  */
 const followedLink = (
   resolution: PathResolution,
-  resolved: ReadonlyArray<string>,
+  walk: Walk,
   path: string,
-  rest: ReadonlyArray<string>,
-  linksLeft: number,
-): Option.Option<ReadonlyArray<string>> =>
-  linksLeft === 0
-    ? Option.none()
-    : Option.flatMap(resolution.linkText(path), (text) =>
-        walked(
-          resolution,
-          text.startsWith(rootDirectory) ? [] : resolved,
-          [...text.split(rootDirectory), ...rest],
-          linksLeft - 1,
-        ),
-      )
+): Option.Option<Walk> =>
+  Option.flatMap(
+    Option.liftPredicate(walk.linksLeft, (left) => left > 0),
+    () =>
+      Option.map(resolution.linkText(path), (text) => ({
+        resolved: text.startsWith(rootDirectory) ? [] : walk.resolved,
+        pending: [
+          ...text.split(rootDirectory),
+          ...walk.pending.slice(walk.index),
+        ],
+        index: 0,
+        linksLeft: walk.linksLeft - 1,
+      })),
+  )
 
 /** The absolute path of link-free directories. */
 const asPath = (components: ReadonlyArray<string>): string =>

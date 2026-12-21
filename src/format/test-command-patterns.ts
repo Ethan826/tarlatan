@@ -1,6 +1,14 @@
 // The rules for the file patterns of a test command, apart from
 // test-commands.ts because they hold the picomatch compile check.
-import { Array as Arr, Formatter, Option, Result, String, pipe } from "effect"
+import {
+  Array as Arr,
+  Combiner,
+  Formatter,
+  Iterable,
+  Option,
+  Result,
+  String,
+} from "effect"
 import picomatch from "picomatch"
 import { testPatternOptions } from "../domain/test-commands.ts"
 
@@ -75,17 +83,31 @@ const patternWhy = (pattern: string): Option.Option<string> => {
 }
 
 /**
- * A pattern with every leading `./` removed, a self tail call: what
+ * A pattern with every leading `./` removed: what
  * picomatch matches, since it strips that prefix (correction 4, finding
  * F3). Removing every repeat, not only the first picomatch strips, is the
  * stricter reading.
  */
 const effectivePattern = (pattern: string): string =>
-  pipe(pattern, String.startsWith(currentDirectoryPrefix))
-    ? effectivePattern(
-        String.slice(String.length(currentDirectoryPrefix))(pattern),
-      )
-    : pattern
+  String.slice(
+    Iterable.reduce(
+      Iterable.unfold(0, prefixStep(pattern)),
+      0,
+      Combiner.last<number>().combine,
+    ),
+  )(pattern)
+
+/** Advances past one leading prefix at the current offset. */
+const prefixStep = (pattern: string) => (offset: number) => {
+  const next = offset + String.length(currentDirectoryPrefix)
+  return Option.map(
+    Option.liftPredicate(
+      next,
+      () => String.slice(offset, next)(pattern) === currentDirectoryPrefix,
+    ),
+    (index) => [index, index] as const,
+  )
+}
 
 /**
  * A brace, a negation, an extended glob, a `..` component, or a pattern

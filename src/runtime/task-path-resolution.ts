@@ -1,9 +1,20 @@
 // The resolution of a task path, link by link, opening nothing: the walk
 // of its components in file system order with the links followed. It stands
 // apart from file-presence.ts, which reads the file the resolved path names.
-import { Array as Arr, Option, String as Str } from "effect"
+import {
+  Array as Arr,
+  Boolean,
+  Combiner,
+  Iterable,
+  Match,
+  Option,
+  String as Str,
+} from "effect"
 import { resolve } from "node:path"
-import { diskResolution } from "./launch-path-resolution.ts"
+import {
+  diskResolution,
+  type PathResolution,
+} from "./launch-path-resolution.ts"
 
 /**
  * The most links one resolution follows, as macOS's MAXSYMLINKS; the one
@@ -44,15 +55,26 @@ const parentComponent = ".."
  * Never fails.
  */
 export const resolvedTaskPath = (path: string): string =>
-  Str.startsWith(rootDirectory)(path)
-    ? Option.getOrElse(
-        Option.map(
-          walked([], Str.split(path, rootDirectory), maximumLinks),
-          asPath,
-        ),
-        () => path,
-      )
-    : path
+  resolvedTaskPathWith(diskResolution)(path)
+
+/** Resolves a task path using the supplied lstat and readlink operations. */
+export const resolvedTaskPathWith =
+  (resolution: PathResolution) =>
+  (path: string): string =>
+    Str.startsWith(rootDirectory)(path)
+      ? Option.getOrElse(
+          Option.map(
+            walked(
+              resolution,
+              [],
+              Str.split(path, rootDirectory),
+              maximumLinks,
+            ),
+            asPath,
+          ),
+          () => path,
+        )
+      : path
 
 /**
  * `path` absolute: as given when it is, otherwise after the working directory,
@@ -63,26 +85,62 @@ export const absoluteAsWritten = (path: string): string =>
     ? path
     : `${resolve(currentComponent)}${rootDirectory}${path}`
 
+/** The link-free prefix, pending component cursor and remaining link budget. */
+interface Walk {
+  readonly resolved: ReadonlyArray<string>
+  readonly pending: ReadonlyArray<string>
+  readonly index: number
+  readonly linksLeft: number
+}
+
 /**
- * The walk of {@link resolvedTaskPath}: `resolved`, the link-free
- * directories so far, then the `pending` components, with `linksLeft`
- * links still allowed; none when the file system cannot resolve the
- * path. A self tail call.
+ * The walk of {@link resolvedTaskPath}: iterates through pending components,
+ * stopping when exhausted or when the file system cannot resolve the path.
  */
 const walked = (
+  resolution: PathResolution,
   resolved: ReadonlyArray<string>,
   pending: ReadonlyArray<string>,
   linksLeft: number,
 ): Option.Option<ReadonlyArray<string>> => {
-  const [component, ...rest] = pending
-  return component === undefined
-    ? Option.some(resolved)
-    : component === "" || component === currentComponent
-      ? walked(resolved, rest, linksLeft)
-      : component === parentComponent
-        ? walked(Arr.dropRight(resolved, 1), rest, linksLeft)
-        : steppedInto(resolved, component, rest, linksLeft)
+  const initial = Option.some<Walk>({ resolved, pending, index: 0, linksLeft })
+  return Option.map(
+    Iterable.reduce(
+      Iterable.unfold(initial, walkStep(resolution)),
+      initial,
+      Combiner.last<Option.Option<Walk>>().combine,
+    ),
+    (walk) => walk.resolved,
+  )
 }
+
+/** Advances one component without copying the pending array. */
+const walkStep =
+  (resolution: PathResolution) => (current: Option.Option<Walk>) =>
+    Option.flatMap(current, (walk) =>
+      Option.map(Arr.get(walk.pending, walk.index), (component) => {
+        const next = stepped(
+          resolution,
+          { ...walk, index: walk.index + 1 },
+          component,
+        )
+        return [next, next] as const
+      }),
+    )
+
+/** Walks a dot, parent, or named component. */
+const stepped = (
+  resolution: PathResolution,
+  walk: Walk,
+  component: string,
+): Option.Option<Walk> =>
+  Match.value(component).pipe(
+    Match.when(Match.is("", currentComponent), () => Option.some(walk)),
+    Match.when(parentComponent, () =>
+      Option.some({ ...walk, resolved: Arr.dropRight(walk.resolved, 1) }),
+    ),
+    Match.orElse(() => steppedInto(resolution, walk, component)),
+  )
 
 /**
  * One named component looked at with lstat: a directory entered, a link
@@ -90,41 +148,46 @@ const walked = (
  * missing entry kept with the rest as written.
  */
 const steppedInto = (
-  resolved: ReadonlyArray<string>,
+  resolution: PathResolution,
+  walk: Walk,
   component: string,
-  rest: ReadonlyArray<string>,
-  linksLeft: number,
-): Option.Option<ReadonlyArray<string>> => {
-  const entry = [...resolved, component]
-  return Option.match(diskResolution.kindOf(asPath(entry)), {
-    onNone: () => missingTail(entry, rest),
+): Option.Option<Walk> => {
+  const entry = [...walk.resolved, component]
+  return Option.match(resolution.kindOf(asPath(entry)), {
+    onNone: () => missingTail(walk, entry),
     onSome: (kind) =>
-      kind.link
-        ? followedLink(resolved, asPath(entry), rest, linksLeft)
-        : kind.directory
-          ? walked(entry, rest, linksLeft)
-          : Arr.isReadonlyArrayEmpty(rest)
-            ? Option.some(entry)
-            : Option.none(),
+      Boolean.match(kind.link, {
+        onTrue: () => followedLink(resolution, walk, asPath(entry)),
+        onFalse: () =>
+          Option.liftPredicate(
+            { ...walk, resolved: entry },
+            () => kind.directory || walk.index === Arr.length(walk.pending),
+          ),
+      }),
   })
 }
 
 /**
- * The path past a missing `entry`: the rest's named components appended
+ * The path past a missing entry: the rest's named components appended
  * as written; none when one is `..`, which the file system cannot take
  * from a directory that is not there.
  */
 const missingTail = (
+  walk: Walk,
   entry: ReadonlyArray<string>,
-  rest: ReadonlyArray<string>,
-): Option.Option<ReadonlyArray<string>> => {
+): Option.Option<Walk> => {
   const named = Arr.filter(
-    rest,
+    Arr.drop(walk.pending, walk.index),
     (component) => component !== "" && component !== currentComponent,
   )
-  return Arr.contains(named, parentComponent)
-    ? Option.none()
-    : Option.some([...entry, ...named])
+  return Option.liftPredicate(
+    {
+      ...walk,
+      resolved: [...entry, ...named],
+      index: Arr.length(walk.pending),
+    },
+    () => !Arr.contains(named, parentComponent),
+  )
 }
 
 /**
@@ -132,20 +195,23 @@ const missingTail = (
  * link allowed or when the text cannot be read.
  */
 const followedLink = (
-  resolved: ReadonlyArray<string>,
+  resolution: PathResolution,
+  walk: Walk,
   path: string,
-  rest: ReadonlyArray<string>,
-  linksLeft: number,
-): Option.Option<ReadonlyArray<string>> =>
-  linksLeft === 0
-    ? Option.none()
-    : Option.flatMap(diskResolution.linkText(path), (text) =>
-        walked(
-          Str.startsWith(rootDirectory)(text) ? [] : resolved,
-          [...Str.split(text, rootDirectory), ...rest],
-          linksLeft - 1,
-        ),
-      )
+): Option.Option<Walk> =>
+  Option.flatMap(
+    Option.liftPredicate(walk.linksLeft, (left) => left > 0),
+    () =>
+      Option.map(resolution.linkText(path), (text) => ({
+        resolved: Str.startsWith(rootDirectory)(text) ? [] : walk.resolved,
+        pending: [
+          ...Str.split(text, rootDirectory),
+          ...Arr.drop(walk.pending, walk.index),
+        ],
+        index: 0,
+        linksLeft: walk.linksLeft - 1,
+      })),
+  )
 
 /** The absolute path of link-free directories and a last component. */
 const asPath = (components: ReadonlyArray<string>): string =>

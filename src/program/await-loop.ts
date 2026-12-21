@@ -15,7 +15,8 @@
 // timeout or the sleep (`await-wait.ts`); this module reads, reads the
 // clock, sleeps and acts on those decisions. Time and sleep come from
 // Effect's `Clock`, so a test drives the loop with `TestClock`.
-import { Clock, Duration, Effect, Match, Option, Result } from "effect"
+import { Clock, Duration, Effect, Match, Option, Ref, Result } from "effect"
+import { constVoid } from "effect/Function"
 import {
   type AwaitEndedByOwner,
   AwaitLauncherGone,
@@ -89,24 +90,23 @@ export const waitForEnd = <E>(
   })
 
 /**
- * One round, then the timeout check and the next round. The rounds chain
- * through `Effect.flatMap`, never through a generator's `yield*`: the fiber
- * pops a `flatMap`'s continuation before it runs the effect the continuation
- * returns, so a wait of any length holds only the current round, where a
- * generator delegating to the next round would stay suspended on the fiber's
- * stack until the whole wait ended.
+ * One round, then the timeout check and the next round. The loop keeps
+ * only the current round, so a wait of any length uses bounded heap.
  */
 const round = <E>(
   reads: AwaitReads<E>,
   plan: WaitPlan,
   state: WaitState,
 ): Effect.Effect<AwaitedResult, E | AwaitFailure> =>
-  Effect.flatMap(roundChecked(reads, plan, state), (checked) =>
-    Option.match(checked.ended, {
-      onSome: (result) => Effect.succeed(result),
-      onNone: () => nextRound(reads, plan, checked.state),
-    }),
-  )
+  Effect.gen(function* () {
+    const current = yield* Ref.make(yield* roundChecked(reads, plan, state))
+    yield* Effect.whileLoop({
+      while: () => Option.isNone(Ref.getUnsafe(current).ended),
+      body: () => nextRound(reads, plan, current),
+      step: constVoid,
+    })
+    return yield* Effect.orDie(Effect.fromOption(Ref.getUnsafe(current).ended))
+  })
 
 /** A round's reads: the log, then the launcher check if it is made. */
 const roundChecked = <E>(
@@ -183,16 +183,19 @@ const goneEnd = <E>(reads: AwaitReads<E>, plan: WaitPlan) =>
   })
 
 /**
- * After a round: the pause, then the next round, chained by `flatMap` so
- * the pause's generator has ended before the next round starts (see
- * `round`).
+ * After a round: the pause, then the next round, stored for the following
+ * iteration.
  */
 const nextRound = <E>(
   reads: AwaitReads<E>,
   plan: WaitPlan,
-  state: WaitState,
-): Effect.Effect<AwaitedResult, E | AwaitFailure> =>
-  Effect.flatMap(paused(plan, state), () => round(reads, plan, state))
+  current: Ref.Ref<Checked>,
+) =>
+  Effect.gen(function* () {
+    const { state } = yield* Ref.get(current)
+    yield* paused(plan, state)
+    yield* Ref.set(current, yield* roundChecked(reads, plan, state))
+  })
 
 /**
  * The clock read, then Features' decision: the timeout's failure or the

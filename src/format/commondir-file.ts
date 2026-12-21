@@ -5,7 +5,7 @@
 // `GIT_COMMON_DIR` is set, so the keeper reads it before any deletion. Git
 // drops every trailing newline and carriage return and nothing else, and
 // refuses a file left empty; this decoder does the same.
-import { Option, String } from "effect"
+import { Combiner, Iterable, Option, String } from "effect"
 
 /** The line ends git drops from the end of the file. */
 const newline = "\n"
@@ -30,6 +30,26 @@ export const decodeCommonDirFile = (text: string): Option.Option<string> => {
  * the file.
  */
 const withoutLineEnds = (text: string): string =>
-  String.endsWith(newline)(text) || String.endsWith(carriageReturn)(text)
-    ? withoutLineEnds(String.slice(0, -lineEndLength)(text))
-    : text
+  String.slice(
+    0,
+    Iterable.reduce(
+      Iterable.unfold(String.length(text), previousEnd(text)),
+      String.length(text),
+      Combiner.last<number>().combine,
+    ),
+  )(text)
+
+/** Moves past one trailing line end, without copying the remaining text. */
+const previousEnd = (text: string) => (end: number) => {
+  const previous = end - lineEndLength
+  const character = String.charAt(previous)(text)
+  return Option.map(
+    Option.liftPredicate(previous, () =>
+      Option.exists(
+        character,
+        (value) => value === newline || value === carriageReturn,
+      ),
+    ),
+    (index) => [index, index] as const,
+  )
+}

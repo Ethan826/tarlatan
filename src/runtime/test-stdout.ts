@@ -3,19 +3,22 @@
 // pipe, `writeSync` for anything else, and a write that waits while the
 // descriptor is full. test-output.ts holds the run's directory and output
 // file, which this was split from (review finding F11).
+// stdout-write-errors.ts says which write errors are temporary.
 import {
-  Array as Arr,
+  Boolean,
   Data,
   Duration,
   Effect,
   Option,
-  Predicate,
+  Ref,
   Result,
   String,
 } from "effect"
+import { constVoid } from "effect/Function"
 import { writeSync } from "node:fs"
 import { Socket } from "node:net"
 import { TextEncoder } from "node:util"
+import { isTemporary } from "./stdout-write-errors.ts"
 import { reasonOf } from "./thrown-reason.ts"
 
 /**
@@ -79,16 +82,6 @@ export const standardOutputSink: Effect.Effect<TextSink> = Effect.sync(() =>
 const standardOutput = 1
 
 /**
- * A write's temporary errors (a full nonblocking descriptor, a signal), tried
- * again after a pause; others are permanent.
- */
-const temporaryWriteErrors: ReadonlyArray<string> = [
-  "EAGAIN",
-  "EWOULDBLOCK",
-  "EINTR",
-]
-
-/**
  * The pause before a refused write is tried again, in milliseconds; the print's
  * deadline bounds the wait (R4(b)).
  */
@@ -122,13 +115,25 @@ export const descriptorWrite =
  * its own: the caller's deadline ends the wait (R4(b)). Any other failure
  * fails with {@link StandardOutputFailed}, so the entry never reports an
  * outcome whose result line it dropped. The seam tests pass a write that
- * refuses for a while, or for good.
+ * refuses for a while, or for good. The first write happens during
+ * construction, with subsequent writes advancing the offset during
+ * execution.
  */
 export const writeThrough = (
   write: BytesWrite,
   text: string,
-): Effect.Effect<void, StandardOutputFailed> =>
-  writeFrom(write, encoder.encode(text), 0)
+): Effect.Effect<void, StandardOutputFailed> => {
+  const bytes = encoder.encode(text)
+  const first = pendingAt(write, bytes, 0)
+  return Effect.gen(function* () {
+    const current = yield* Ref.make(first)
+    yield* Effect.whileLoop({
+      while: () => !Ref.getUnsafe(current).done,
+      body: () => writeStep(write, bytes, current),
+      step: constVoid,
+    })
+  })
+}
 
 /**
  * A {@link TextSink} over a socket on stdout: each piece is done when
@@ -175,25 +180,42 @@ const writeResult = (
  */
 const ignoreSocketError = (): void => undefined
 
-/**
- * Writes `bytes` from `offset` through `write`, pausing while it cannot take
- * them, until all are written.
- */
-const writeFrom = (
+/** The eager write's result, or completion when the buffer was exhausted. */
+interface PendingWrite {
+  readonly offset: number
+  readonly done: boolean
+  readonly result: Effect.Effect<number, StandardOutputFailed>
+}
+
+/** Makes the next write eagerly, unless the buffer is exhausted. */
+const pendingAt = (
   write: BytesWrite,
   bytes: Uint8Array,
   offset: number,
-): Effect.Effect<void, StandardOutputFailed> =>
-  offset >= bytes.byteLength
-    ? Effect.void
-    : Effect.flatMap(writeOnce(write, bytes, offset), (written) =>
-        written === 0
-          ? Effect.andThen(
-              Effect.sleep(Duration.millis(busyPauseMillis)),
-              writeFrom(write, bytes, offset),
-            )
-          : writeFrom(write, bytes, offset + written),
-      )
+): PendingWrite => {
+  const done = offset >= bytes.byteLength
+  const result = Boolean.match(done, {
+    onTrue: () => Effect.succeed(0),
+    onFalse: () => writeOnce(write, bytes, offset),
+  })
+  return { offset, done, result }
+}
+
+/** Advances one write, preparing a retry before the busy pause as before. */
+const writeStep = (
+  write: BytesWrite,
+  bytes: Uint8Array,
+  current: Ref.Ref<PendingWrite>,
+) =>
+  Effect.gen(function* () {
+    const { offset, result } = yield* Ref.get(current)
+    const written = yield* result
+    yield* Ref.set(current, pendingAt(write, bytes, offset + written))
+    yield* Effect.when(
+      Effect.sleep(Duration.millis(busyPauseMillis)),
+      Effect.succeed(written === 0),
+    )
+  })
 
 /**
  * One write of the rest of `bytes`: how many were written, 0 when the write
@@ -211,12 +233,3 @@ const writeOnce = (
         ? Effect.succeed(0)
         : Effect.fail(new StandardOutputFailed({ reason: reasonOf(cause) })),
   })
-
-/**
- * Whether a write's error is one stdout recovers from: a full pipe or an
- * interruption.
- */
-const isTemporary = (cause: unknown): boolean =>
-  Predicate.hasProperty(cause, "code") &&
-  Predicate.isString(cause.code) &&
-  Arr.contains(temporaryWriteErrors, cause.code)

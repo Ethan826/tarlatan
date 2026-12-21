@@ -5,7 +5,8 @@
 // an unsearchable directory, is a failure, never treated as absent. The
 // path must be absolute and normalized; the configuration decoder
 // refuses `.`, `..` and doubled or trailing slashes.
-import { Effect, Predicate } from "effect"
+import { Effect, Predicate, Ref, String } from "effect"
+import { constVoid } from "effect/Function"
 import { lstatSync, realpathSync } from "node:fs"
 import { basename, dirname } from "node:path"
 import { PathUnreadable } from "../domain/worktree-errors.ts"
@@ -16,6 +17,21 @@ const unknownReason = "unknown error"
 /** The root directory, which always exists. */
 const root = "/"
 
+/** The ancestor being inspected and suffix below it, with its leading slash. */
+interface Ancestor {
+  readonly path: string
+  readonly suffix: string
+  readonly found: boolean
+}
+
+/** The two observations made while resolving the nearest existing ancestor. */
+export interface CanonicalReads {
+  /** Inspects the entry without following a link. */
+  readonly exists: (path: string) => Effect.Effect<boolean, PathUnreadable>
+  /** Resolves the existing ancestor through its links. */
+  readonly resolve: (path: string) => Effect.Effect<string, PathUnreadable>
+}
+
 /**
  * `path` canonical: its nearest existing ancestor (itself, if it exists)
  * resolved, then the rest. Fails with {@link PathUnreadable} when an
@@ -24,15 +40,50 @@ const root = "/"
 export const canonicalPathOf = (
   path: string,
 ): Effect.Effect<string, PathUnreadable> =>
-  Effect.flatMap(entryExists(path), (exists) =>
-    exists || path === root
-      ? resolved(path)
-      : Effect.map(canonicalPathOf(dirname(path)), joinedWith(path)),
-  )
+  canonicalPathWith({ exists: entryExists, resolve: resolved })(path)
 
-/** The parent's canonical path joined with `path`'s last component. */
-const joinedWith = (path: string) => (parent: string) =>
-  `${parent === root ? "" : parent}/${basename(path)}`
+/** Resolves a path using the supplied ancestor inspection and realpath. */
+export const canonicalPathWith = (reads: CanonicalReads) => (path: string) =>
+  Effect.gen(function* () {
+    const current = yield* Ref.make<Ancestor>({
+      path,
+      suffix: String.empty,
+      found: false,
+    })
+    yield* Effect.whileLoop({
+      while: () => !Ref.getUnsafe(current).found,
+      body: () => ancestorStep(reads, current),
+      step: constVoid,
+    })
+    const ancestor = yield* Ref.get(current)
+    return joinedWith(ancestor.suffix)(yield* reads.resolve(ancestor.path))
+  })
+
+/** Checks one ancestor, retaining the components that were absent. */
+const ancestorStep = (reads: CanonicalReads, current: Ref.Ref<Ancestor>) =>
+  Effect.gen(function* () {
+    const ancestor = yield* Ref.get(current)
+    const exists = yield* reads.exists(ancestor.path)
+    yield* Ref.set(
+      current,
+      exists || ancestor.path === root
+        ? { ...ancestor, found: true }
+        : parentOf(ancestor),
+    )
+  })
+
+/** Moves one level up and prepends the absent component. */
+const parentOf = (ancestor: Ancestor): Ancestor => ({
+  path: dirname(ancestor.path),
+  suffix: `/${basename(ancestor.path)}${ancestor.suffix}`,
+  found: false,
+})
+
+/** The parent's canonical path joined with the absent suffix. */
+const joinedWith = (suffix: string) => (parent: string) =>
+  String.isEmpty(suffix)
+    ? parent
+    : `${parent === root ? String.empty : parent}${suffix}`
 
 /**
  * Whether anything, a dangling link included, is at `path`; fails on any error

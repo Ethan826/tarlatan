@@ -16,6 +16,7 @@ import {
 } from "node:fs"
 import { TextDecoder } from "node:util"
 import { TestDidNotStart, testLimits } from "../domain/test-runs.ts"
+import { readAllWith } from "./partial-read.ts"
 import { reasonOf } from "./thrown-reason.ts"
 
 /** The name of the output file inside the run's directory. */
@@ -122,22 +123,5 @@ const tailOf = (descriptor: number): string => {
   return lenientDecoder.decode(bytes)
 }
 
-/**
- * Fills `bytes` from `offset` with the file's bytes from `position`,
- * repeating while a read returns fewer than asked and stopping at the
- * end of the file. A self tail call.
- */
-const readFrom = (
-  descriptor: number,
-  bytes: Uint8Array,
-  offset: number,
-  position: number,
-): number => {
-  const read =
-    offset >= bytes.byteLength
-      ? 0
-      : readSync(descriptor, bytes, offset, bytes.byteLength - offset, position)
-  return read === 0
-    ? offset
-    : readFrom(descriptor, bytes, offset + read, position + read)
-}
+/** Fills the buffer through the descriptor, stopping at a zero-byte read. */
+const readFrom = readAllWith(readSync)

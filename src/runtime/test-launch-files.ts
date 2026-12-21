@@ -25,6 +25,7 @@ import { TextEncoder } from "node:util"
 import type { TestLaunchFilesFailed } from "../domain/test-commands.ts"
 import { fileCall } from "./file-call.ts"
 import type { Flush } from "./full-flush.ts"
+import { writeAllWith } from "./partial-write.ts"
 
 /** A launch's temporary directory and its maker; see temporary-directory.ts. */
 export {
@@ -132,20 +133,5 @@ const exclusiveCreate = (): number =>
   constants.O_EXCL |
   constants.O_NOFOLLOW
 
-/**
- * Writes `bytes` from `offset` to the end, repeating while `writeSync` writes
- * fewer; a self tail call.
- */
-const writeAll = (
-  descriptor: number,
-  bytes: Uint8Array,
-  offset: number,
-): number =>
-  offset >= bytes.byteLength
-    ? offset
-    : writeAll(
-        descriptor,
-        bytes,
-        offset +
-          writeSync(descriptor, bytes, offset, bytes.byteLength - offset),
-      )
+/** Writes through to the end, retrying short and zero-byte writes. */
+const writeAll = writeAllWith(writeSync)

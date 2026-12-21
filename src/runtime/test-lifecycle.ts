@@ -11,7 +11,8 @@
 // normal verdict without it (F2). Whether the limit's SIGTERM was sent is
 // kept for the classification (F1). Every deadline, grace and elapsed time
 // is monotonic, so no wall-clock change moves them (F2 of correction 2).
-import { Effect, Match, Option } from "effect"
+import { Effect, Match, Option, Ref } from "effect"
+import { constVoid } from "effect/Function"
 import { TestDidNotStart } from "../domain/test-runs.ts"
 import {
   type CommandEnd,
@@ -49,22 +50,47 @@ const running = (
   timing: RunTiming,
   deadline: number,
 ): Effect.Effect<EndedRun, TestDidNotStart> =>
-  Effect.flatMap(nextEventBefore(handle.events, deadline), (event) =>
-    Option.match(event, {
-      onNone: () => atLimit(handle, timing),
-      onSome: (arrived) => onRunningEvent(handle, timing, deadline, arrived),
-    }),
-  )
+  Effect.gen(function* () {
+    const current = yield* Ref.make<Option.Option<EndedRun>>(Option.none())
+    yield* Effect.whileLoop({
+      while: () => Option.isNone(Ref.getUnsafe(current)),
+      body: () => runningStep(handle, timing, deadline, current),
+      step: constVoid,
+    })
+    return yield* Effect.orDie(Effect.fromOption(Ref.getUnsafe(current)))
+  })
+
+/** Reads and acts on one event, continuing when the command started. */
+const runningStep = (
+  handle: GroupHandle,
+  timing: RunTiming,
+  deadline: number,
+  current: Ref.Ref<Option.Option<EndedRun>>,
+) =>
+  Effect.gen(function* () {
+    const event = yield* nextEventBefore(handle.events, deadline)
+    const ended = yield* Option.match(event, {
+      onNone: () => Effect.map(atLimit(handle, timing), Option.some),
+      onSome: (arrived) =>
+        Match.value(arrived).pipe(
+          Match.tag("CommandStarted", () =>
+            Effect.succeed(Option.none<EndedRun>()),
+          ),
+          Match.orElse((ended) =>
+            Effect.map(onRunningEvent(handle, timing, ended), Option.some),
+          ),
+        ),
+    })
+    yield* Ref.set(current, ended)
+  })
 
 /** What the run does on each event before the command has ended. */
 const onRunningEvent = (
   handle: GroupHandle,
   timing: RunTiming,
-  deadline: number,
-  event: RunEvent,
+  event: Exclude<RunEvent, { readonly _tag: "CommandStarted" }>,
 ): Effect.Effect<EndedRun, TestDidNotStart> =>
   Match.valueTags(event, {
-    CommandStarted: () => running(handle, timing, deadline),
     CommandExited: (end) => afterEnd(handle, timing, end),
     CommandSignaled: (end) => afterEnd(handle, timing, end),
     CommandUnstarted: (unstarted) => commandUnstarted(handle, unstarted.reason),
