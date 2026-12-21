@@ -40,7 +40,16 @@ all in test files:
 - `@typescript-eslint/no-unsafe-class-instance-assignment`, 1:
   `test/runtime/sqlite-durability-fixtures.ts:121`.
 
-The full suite was not run on the new pins.
+The full suite was not run on the new pins. Under `CI=true` the same
+13 lint errors appear, and no others.
+
+Base evidence on the old pins, for comparison (task ruling 6):
+
+- Full suite, macOS, on cea5c25 (dogfood-47's final check; 0de9515
+  adds only documentation): 884 test files passed; 7307 tests passed,
+  1 skipped (`test/facade/tl-test-refusals.test.ts:37`, which runs only
+  on Linux), 7308 in all.
+- `bun pm ls --all`: 195 entries on the old pins, 192 on the new.
 
 ## The task
 
@@ -59,7 +68,7 @@ if something does, the handoff says what and why.
 
 ## Rulings (settled)
 
-1. (Coordinator; the `tl change` needs the owner's OK.) The editor has no
+1. (Coordinator; owner OK for the `tl change`, 2026-12-21.) The editor has no
    network, so it cannot install packages. Before implement, the
    coordinator sets the five pins in `package.json`, runs
    `bun install` to write `bun.lock`, copies the new `node_modules`
@@ -81,9 +90,23 @@ if something does, the handoff says what and why.
    how it was fixed, and why (the skills v4 lint bundle's verified
    versions). Replace the sentence "ESLint 10 is out of scope until
    typescript-eslint supports it" with the fact that 8.74.0 supports
-   it. Update the pinned versions named in those entries.
+   it. Update the pinned versions named in those entries, the claim
+   at lines 127-128 that eslint and @eslint/js share one version (10.16.0
+   and 10.0.1 do not), and the other places that name TypeScript 5.9.3
+   as installed (lines 263 and 414-416).
 5. (Coordinator.) The vendored skills in `.claude/skills/` and their
    manifest stay as they are; dogfood-49b moves them.
+6. (Coordinator, from task review F1 and F5.) The base evidence above
+   is what the handoff compares against; the implementer need not
+   reinstall the old pins. Before implement, the coordinator also
+   confirms the installed versions equal the five pins and that
+   `bun install --frozen-lockfile` passes on the new lockfile, and
+   records both with `tl ruling add`. Test counts are compared on
+   macOS, where the Linux-only test is skipped.
+7. (Coordinator, from task review F2.) The coordinator runs the lint
+   once under `CI=true` on the final tree, as GitHub CI does, and
+   records the result with `tl ruling add`. The configured checks are
+   not changed.
 
 ## Tests
 
@@ -92,8 +115,8 @@ No new behavior, so no new test. The facts a reviewer checks:
 | # | Fact | Counterexample |
 |---|---|---|
 | 1 | `bun run lint` passes with `eslint.rules.js`, `eslint.limits.*` and every other lint config byte-identical to the base | a limit raised, a rule turned off or overridden for tests |
-| 2 | each test changed for lint has the same `it`/`test` names, inputs and expectations as on the base | an assertion dropped, weakened or moved out of a test |
-| 3 | the full suite passes on the new pins, with the same test count as the base | a test skipped, deleted or filtered |
+| 2 | each test changed for lint has the same `it`/`test` names, inputs and expectations as on the base; a shared fixture changed for lint (such as `traced` in `test/runtime/sqlite-durability-fixtures.ts:112-163`) keeps the same connection, records the same operations in the same order, returns the same injected answers and closes the same way | an assertion dropped, weakened or moved out of a test; a fixture that runs a callback at another time or skips a recorded step |
+| 3 | the full suite passes on the new pins with 884 files and 7307 passed, 1 skipped, on macOS, as the base | a test skipped, deleted or filtered |
 | 4 | `tsc --noEmit` and `bun run docs` pass | |
 
 ## Rules
@@ -114,3 +137,18 @@ No new behavior, so no new test. The facts a reviewer checks:
   lists the tests it changed.
 - The handoff lists every file changed and why, and which lint error
   each test change fixes.
+
+## Task review
+
+Codex task review `mxxflu7g-zc85o1` (2026-12-21), five findings, each
+checked against the tree and answered here:
+
+- F1 (major): base evidence. Added the base counts and the entry
+  counts above, and ruling 6.
+- F2 (major): `CI=true`. Checked on the scratch copy (same 13
+  errors); ruling 7 has the coordinator lint under `CI=true` once.
+- F3 (minor): stale version claims in `docs/dependency-intake.md`.
+  Added to ruling 4.
+- F4 (major): the SQLite fixture's behavior. Added to test fact 2.
+- F5 (minor): pins, frozen install and counts on one platform. Ruling
+  6 and test fact 3.
