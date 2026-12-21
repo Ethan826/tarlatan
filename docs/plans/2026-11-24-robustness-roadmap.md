@@ -129,6 +129,23 @@ tarlatan sessions S01a to S01d):
   for the skills target, or a documented way for a Codex editor to run
   Bun checks, would remove that load.
 
+Small, carried from dogfood-49b1 (2026-12-21, review 3 F1, minor):
+`src/runtime/snapshot-refs.ts:21` re-exports `excludePath` and
+`readExcludeDigest` from `snapshot-exclude.ts`; their callers should
+import them from the defining module, as the Runtime README's layout
+rule asks, and the re-export go.
+
+Small, from the Skills coordinator (2026-12-21, skills v5.0.0 sessions):
+
+- `session close --finished` pruned `refs/tarlatan/<session>/*` for the
+  closed session. The objects stayed, so the coordinator applied the
+  slice from the commit id, but a landing that reads the session's refs
+  after the close finds none.
+- A session opened with no client flags ran on the default policy
+  silently; the coordinator abandoned it and reopened with flags. A
+  `session open` result that names the resolved policy, or a per-target
+  default in the configuration, would have caught it.
+
 Small, from the dogfood-49b1 task review (2026-12-21): `writeThrough`
 in `src/runtime/test-stdout.ts:127-131` makes its first write while the
 effect is built, not when it runs (the review's probe saw offset `[0]`

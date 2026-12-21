@@ -175,3 +175,46 @@ checked against the tree and answered here:
 - F7 (major): Effect coverage and linear time. Test fact 2 and the input
   domain.
 - F8 (minor): 11 synchronous and 8 Effect components. Corrected.
+
+### Session record (mxxt8r3r-83lry5, 2026-12-21)
+
+Enrolled in wave w2. Implementer draw b45d9c25 (p 1/2): Codex
+(`gpt-6.2-sol`) implemented and Claude (Opus 5.5) ran every review.
+Corrector draw 5ccbd31d: Claude. Opened on `2fc8e8a` with task ruling
+T1 (settling the task review's F1 to F8). Claude cost $4.54 (reviews
+$1.02, $0.84 and $0.96, corrections $1.53 and $0.19); Codex used its
+plan.
+
+- Implement (Codex): all 19 components rewritten, 3 new modules and 10
+  new test files; the recursion rule reported 0 components (19 on the
+  base). `tl check` `mxxubosl-bwlygq` failed only in
+  `test/features/session-line.test.ts`, a property test that timed out
+  at a load average of 76 to 108; it passed alone 3 of 3, and none of
+  the 128 files it imports changed. The implementer outcome is recorded
+  literally as a failure, with a note.
+- Review 1 (Claude, whole): 2 minor and a nit. The handoff did not
+  state the base result of each new test (the coordinator ran the five
+  that use production exports on the base: all pass, since Bun runs the
+  base's tail calls in constant stack); the Runtime README was stale;
+  comments had been cut to fit the module limit. Correction 1 (Claude)
+  answered all three; its three witnesses passed, `tl check`
+  `mxxvkmr5-jxq9zj` passed (895 files, 7340 passed, 1 skipped), and the
+  rule still reported 0.
+- Review 2 (Claude, whole), the gate: 1 minor, an import order.
+  Correction 2 (Claude) fixed it. `tl check` `mxxw9fr5-vhehej` failed
+  three timing assertions at a load average of 110 to 166; the three
+  files passed alone.
+- Review 3 (Claude, whole): 1 minor, overruled and carried under the
+  owner's standing round rule (below). Closed finished by the owner: 2
+  built-in rounds, no grants.
+
+The final check on `assisted` passed `bun run check` and `bun run docs`;
+the suite failed only `test/lint/prose.test.ts` by its 30-second timeout
+at a load average near 60, and the file passed alone in 10 seconds.
+
+Carried from dogfood-49b1 (review 3 F1, minor):
+`src/runtime/snapshot-refs.ts:21` re-exports `excludePath` and
+`readExcludeDigest` from `snapshot-exclude.ts`, so
+`src/program/restore-ignore-reads.ts`, `src/program/snapshot-keeping.ts`
+and three test files import them from a module that does not define
+them, against the Runtime README's module-layout rule.
