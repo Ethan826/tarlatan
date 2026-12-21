@@ -110,6 +110,22 @@ task cites outside the worktree, and point to a vendored copy inside
 it. A configuration key for extra read paths would widen the profile,
 which needs its own probe and the owner's ruling.
 
+Small, from the Skills coordinator (2026-12-20, skills v4.0.0, four
+tarlatan sessions S01a to S01d):
+
+- Checks under `CI=true`. The first GitHub CI run caught a defect no
+  local check or review had: typescript-eslint infers single-run mode
+  when `CI=true`, and the audit crashed; local checks never set `CI`.
+  A `checks` option that sets `CI=true`, or a line in
+  `docs/coordinating.md` telling the owner's check to run once with it,
+  would close the gap.
+- Codex editors cannot run Bun in the delegated runner, so every Bun
+  check went through coordinator rulings; in S01d the coordinator had to
+  find a root cause before launch, and refused the implementer's request
+  to record test oracles from its own build. Test commands (`tl-test`)
+  for the skills target, or a documented way for a Codex editor to run
+  Bun checks, would remove that load.
+
 Small, docs (Heald's coordinator, 2026-12-19): `docs/coordinating.md`
 says a flagless review runs what the schedule owes, but not that after a
 correction the owed review is since-last and the whole-tree gate is a
