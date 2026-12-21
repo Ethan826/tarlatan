@@ -152,3 +152,34 @@ checked against the tree and answered here:
 - F4 (major): the SQLite fixture's behavior. Added to test fact 2.
 - F5 (minor): pins, frozen install and counts on one platform. Ruling
   6 and test fact 3.
+
+### Session record (mxxfqun2-vv4fht, 2026-12-21)
+
+Enrolled in wave w2, the wave's first draws. Implementer draw 49348d4e
+(p 1/2): Codex (`gpt-6.2-sol`) implemented and Claude (Opus 5.5) ran
+every review. Corrector draw b037b86b: Claude. Both first attempts
+scored success. Opened on `6202617` with task ruling T1 (settling the
+task review's F1 to F5). Claude cost $1.00 (reviews $0.39 and $0.34,
+correction $0.27); Codex used its plan.
+
+- Before implement, the coordinator's logged change `mxxfr67g-x2bj0j`
+  moved the five pins and the lockfile (task ruling 1, owner OK).
+- Implement (Codex): fixed the 13 lint findings and wrote the upgrade
+  review. `tl check` `mxxfxb64-r8nb6k` passed: 884 files, 7307 passed,
+  1 skipped, the base's counts; lint under `CI=true` passed.
+- Review 1 (Claude, whole): 2 minor. A paragraph joined the nested list
+  in `docs/dependency-intake.md`, and the SQLite fixture's new `Proxy`
+  forwarded members the base fixture never had. Correction 1 (Claude)
+  fixed both; both witnesses passed and `tl check` `mxxgdnvy-dwgy1s`
+  passed with the same counts.
+- Review 2 (Claude, whole): clean, the gate. Closed finished by the
+  owner: 1 of 2 built-in rounds, no grants.
+
+A coordinator error: the task review, the session open, the rulings
+before implement, the change and the implement ran through the
+`tl-d33` wrapper (tarlatan from the supervisor worktree's source, with
+the dogfood-33 probe configuration) instead of `tl`. The state
+directory, pins and check commands are the same, the worktree's source
+equalled the main checkout's at each of those steps, and the implement
+brief lists only the check commands, so no launch differed; session
+ruling R4 records it.
