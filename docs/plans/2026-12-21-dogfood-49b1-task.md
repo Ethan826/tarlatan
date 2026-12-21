@@ -43,11 +43,14 @@ first member's line:
 | 18 | `src/runtime/test-output.ts:130` | sync | `readFrom` |
 | 19 | `src/runtime/test-stdout.ts:182` | Effect | `writeFrom` and one callback |
 
-The 12 synchronous components grow the call stack with their input:
-the number of partial writes or reads, path components, links,
-trailing line ends, leading `./` prefixes or directory depth. The 7
-Effect components are already stack-safe under Effect's runtime, but
-the rule cannot tell, and the skill asks for the named combinator.
+The 11 synchronous components recurse once per partial write or read,
+path component, link, trailing line end, leading `./` prefix or
+directory level. Most are self tail calls, which Bun's JavaScriptCore
+runs in constant stack (the task review probed rows 1 and 2 at 200,000
+iterations on Bun 1.5.0, and both returned the right result); under
+another engine they would overflow. The 8 Effect components are
+stack-safe under Effect's runtime. The rule cannot tell either case,
+and the skill asks for the named combinator in both.
 
 ## The task
 
@@ -64,9 +67,21 @@ Add the stack tests below.
   arguments, the same pauses and polling intervals, the same limits
   (for example the link limit `maximumLinks` in the path walks), the
   same error values.
-- Inputs large enough to overflow the stack today (rows 1, 2, 6, 8 to
-  13, 16 and 18) must now complete with the result the old code gives
-  on inputs small enough to finish.
+- Large inputs (rows 1, 2, 6, 8 to 13, 16 and 18) complete with the
+  result the base gives, in time linear in the input: no copying of the
+  remaining input at each step, such as `[first, ...rest]` over a long
+  array.
+- The four `writeAll` functions (rows 6, 10, 12, 16) call `writeSync`
+  again at the same offset when it returns 0, as the base does (for
+  example `src/runtime/binding-file.ts:140-152`); the two readers (rows
+  8, 18) stop when a read returns 0. Both behaviors stay.
+- `writeThrough` in `src/runtime/test-stdout.ts:127-131` makes its first
+  write while the effect is built, not when it runs (task review F6
+  probed offsets `[0]` after construction, `[0,1,2]` after one run).
+  That timing stays; it goes to the roadmap as a separate question.
+- The path walks allow exactly 32 links (`maximumLinks`): 32 resolve,
+  33 are refused, and `resolvedTaskPath` then returns the original path
+  (`src/runtime/task-path-resolution.ts:46-54`).
 
 ## Rulings (settled)
 
@@ -79,8 +94,11 @@ Add the stack tests below.
    `Iterable.unfold`, `Array.reduce` and `Array.reduceRight` for
    synchronous iteration; `Effect.whileLoop`, `Effect.repeat` with a
    `Schedule`, or `Effect.forever` with an exit condition for effectful
-   loops. Use no loop statements, `let`, mutation, `throw`, `try` or
-   lint-disable comments; the existing lint already bans them.
+   loops. Use no loop statements, `let`, direct mutation, `throw`,
+   `try` or lint-disable comments; the existing lint already bans them.
+   State local to one run of an effectful loop may live in an Effect
+   `Ref` made inside that run, as `src/program/check-follow.ts:102-110`
+   does; no state outlives the run or is shared across runs.
 3. (Coordinator.) Each rewrite stays in its own module. The four
    `writeAll` functions (rows 6, 10, 12, 16) and the two readers (rows
    8, 18) may each share one new helper in `src/runtime/`, in a module
@@ -95,18 +113,27 @@ Add the stack tests below.
    `unapproved-scc` reports with `tl ruling add`. The implementer
    cannot run it, because it lives outside the worktree. The
    acceptance count is zero, or the components ruling 1 lets stand.
+6. (Coordinator, from task review F3.) A module whose loop calls the
+   file system directly (rows 6, 8, 10, 11, 12, 16, 18) may take those
+   calls as an injected seam: a function that accepts the operations,
+   with the production function passing `node:fs`'s. The production
+   export keeps its name, signature and behavior. Tests drive the loop
+   through the seam (a write or read that moves one byte at a time, a
+   deep fake directory tree). For row 11 a fake `readdirSync` and
+   `lstatSync` stand in for a real deep tree, which path limits forbid.
 
 ## Tests
 
 | # | Fact | Counterexample the test must reject |
 |---|---|---|
-| 1 | each synchronous component in rows 1, 2, 6, 8 to 13, 16 and 18 finishes on an input that overflows the stack on 33d3402, with the result the old code gives on a small input of the same shape: for example `withoutLineEnds` on 200,000 trailing `\n`, `effectivePattern` on 200,000 leading `./`, a `writeAll` or reader whose injected write or read moves one byte at a time over 200,000 bytes, a path walk over 200,000 `.` components | a test that passes on 33d3402 (input too small), or that compares only the type or length of the result |
-| 2 | each Effect component in rows 3, 4, 5, 7, 14, 15, 17 and 19 keeps its existing tests passing unchanged; where a component has no test of its loop running more than once, one is added that runs it at least three rounds and checks each round's effect in order | a loop that stops after one round, skips the pause, or reorders its reads |
-| 3 | the path walks keep their link limit: a chain of `maximumLinks + 1` links is refused exactly as on the base | a limit off by one, or links followed without limit |
-| 4 | `writeAll` and the readers still stop at the end: a write or read that returns 0 ends the loop with the same offset as the base | an endless loop on a zero return |
+| 1 | each synchronous component in rows 1, 2, 6, 8 to 13, 16 and 18 gives the base's result on a large input of its shape, through the production function or its seam (ruling 6): `withoutLineEnds` on 200,000 trailing `\n`, `effectivePattern` on 200,000 leading `./`, a `writeAll` or reader whose write or read moves one byte at a time over 200,000 bytes, a path walk over 200,000 `.` components, a fake tree 2,000 directories deep for `looseNamesUnder` | a test that compares only the type or length of the result, or a walk that copies the remaining input at each step (the 200,000-component case then times out) |
+| 2 | each Effect component in rows 3, 4, 5, 7, 14, 15, 17 and 19 has tests of its continuation, its end, its pauses or deadlines and the order of its effects, over at least three rounds; existing tests that cover this stay unchanged, and the bounded live heap of `test/program/await-heap.test.ts:116-141` still holds | a loop that stops after one round, skips a pause, misses a deadline or reorders its reads |
+| 3 | both path walks resolve a chain of exactly 32 links and refuse 33, and `resolvedTaskPath` returns the original path on the refusal | a limit off by one in either direction |
+| 4 | a `writeAll` whose write returns 0 and then progresses finishes with every byte written at the right offsets; a reader whose read returns 0 stops with the offset so far | a writer that stops on 0, or a reader that retries |
+| 5 | `writeThrough`'s first write happens when the effect is built, as on the base, and the rest when it runs | the first write moved into the run |
 
-For each row-1 test, the handoff names the base behavior on 33d3402
-(stack overflow), so the coordinator can confirm it fails there.
+Where a test is new, the handoff says what it shows on the base (33d3402),
+so the coordinator can run it there.
 
 ## Rules
 
@@ -128,3 +155,23 @@ For each row-1 test, the handoff names the base behavior on 33d3402
 - The handoff lists every file changed and why, maps each of the 19
   rows to its rewrite and test, and names any component left under
   ruling 1.
+
+## Task review
+
+Codex task review `mxxt39jy-ogp14a` (2026-12-21), eight findings, each
+checked against the tree and answered here:
+
+- F1 (major): Bun runs self tail calls in constant stack. The problem
+  section now says so, and test fact 1 asks for large-input results, not
+  a base overflow.
+- F2 (major): the writers retry on a zero write. The input domain keeps
+  it, and test fact 4 tests it.
+- F3 (major): direct file-system calls. Ruling 6 allows an injected seam.
+- F4 (major): `Effect.whileLoop` needs state. Ruling 2 allows a `Ref`
+  local to one run.
+- F5 (major): the link limit. Test fact 3 tests 32 and 33 in both walks.
+- F6 (major): `writeThrough`'s eager first write. The input domain keeps
+  it, test fact 5 tests it, and the roadmap gets the question.
+- F7 (major): Effect coverage and linear time. Test fact 2 and the input
+  domain.
+- F8 (minor): 11 synchronous and 8 Effect components. Corrected.
