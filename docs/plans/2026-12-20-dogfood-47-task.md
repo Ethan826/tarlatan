@@ -148,3 +148,32 @@ ruling 5, row 10), F2 (rulings are scanned, ruling 1a, row 6) and F3/F4
 (home expansion and one rule for both clients, rulings 1 and 1b, row
 3). F5: rows 1 to 5 discriminate. F6: the Rules name the adjacency
 tests. F7: ruling 5a.
+
+### Session record (mxwj5nkx-z8396t, 2026-12-20)
+
+Not enrolled in the study: its implementer draw was refused because
+wave w1's cap of 12 implementer draws was reached, and the owner chose
+the usual roles (an `opt-out` with that reason is in the measurement
+log). Opened on `c15b12a` with task rulings T1 to T7; Codex
+(`gpt-6.2-sol`) implemented and corrected, Claude (Opus 5.5) reviewed.
+Claude cost $1.69 (reviews $0.47, $0.69 and $0.53); Codex used its
+plan.
+
+- Implement (Codex): `tl check` `mxwjpbgz-3v2wcs` passed (the suite took
+  593 s at a load average near 59).
+- Review 1 (Claude, whole): 1 minor; the implementer deleted the
+  module's header and two doc comments of `task-review-brief.ts` to stay
+  under the 250-line limit. Correction 1 (Codex) restored them and moved
+  code out; `tl check` passed.
+- Review 2 (Claude): 1 minor; the roadmap marked a Waxwing item done
+  under Heald's name. Correction 2 (Codex) fixed the attribution; `tl
+  check` passed.
+- Review 3 (Claude, whole): clean, the gate. Closed finished by the
+  owner: 2 built-in rounds, no grants.
+
+A coordinator error: a refused draw's empty output was committed and
+pushed as the receipt (0863f56, removed in c15b12a); the steps are now
+chained so a refused draw commits nothing.
+
+The account's one landing difference is the roadmap: the landed file also
+holds the Skills field notes (927e525), committed outside the session.
