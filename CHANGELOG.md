@@ -6,7 +6,11 @@ counts as a breaking change, are in
 Each entry lists changes to on-disk formats, the CLI, the configuration
 and behavior.
 
-## Unreleased
+## 0.3.15 (2026-12-20)
+
+A patch: the project log, the ledger, the target binding, the
+configuration and the state files are unchanged. Both task-review
+briefs gain the "Paths to check" section.
 
 - Dogfood-47 adds "Paths to check" to both task-review briefs, listing
   cited paths outside the worktree and paths with a protected name from
