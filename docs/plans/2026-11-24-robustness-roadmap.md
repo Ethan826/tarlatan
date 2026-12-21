@@ -118,7 +118,10 @@ tarlatan sessions S01a to S01d):
   when `CI=true`, and the audit crashed; local checks never set `CI`.
   A `checks` option that sets `CI=true`, or a line in
   `docs/coordinating.md` telling the owner's check to run once with it,
-  would close the gap.
+  would close the gap. Answered 2026-12-20 (dogfood-48, docs only):
+  check commands inherit the owner's environment, so an argv can start
+  with `env`, `CI=true`; the Skills target's checks now do, and
+  `docs/coordinating.md` says so under "Traps".
 - Codex editors cannot run Bun in the delegated runner, so every Bun
   check went through coordinator rulings; in S01d the coordinator had to
   find a root cause before launch, and refused the implementer's request
