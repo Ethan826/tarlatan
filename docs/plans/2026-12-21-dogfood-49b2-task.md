@@ -64,10 +64,14 @@ vendored copies are refreshed before implement (ruling 1).
    `VENDORED.json` to that commit and its 35 digests, and logs the edit
    with `tl change --by coordinator`. The implementer does not edit
    anything under `.claude/`.
-2. (Coordinator.) ESLint imports the rule from the vendored copy,
-   `.claude/skills/effect-v4/lint/recursion.rule.js`, after calling the
-   bundle's `verifyBundle` from `bundle.verify.js` on that directory, so
-   a changed vendored file fails the lint before the rule loads. The
+2. (Coordinator, sharpened by task review F3.) The ESLint configuration
+   first imports only `bundle.verify.js` from
+   `.claude/skills/effect-v4/lint/` and calls its `verifyBundle` on that
+   directory; only after it returns does it load `recursion.rule.js`,
+   with a dynamic `import()` (top-level `await` in the ESM config). A
+   vendored runtime file changed in a way that keeps it valid
+   JavaScript, such as an added comment line, then fails the lint with
+   `verifyBundle`'s error, before any rule loads. The
    rule's `boundedRecursions` option is the literal empty array in the
    configuration: there are no approvals, and an approval later changes
    the configuration, the owner's manifest and CI together.
@@ -85,13 +89,20 @@ vendored copies are refreshed before implement (ruling 1).
    `{"schemaVersion":1,"boundedRecursions":[]}` to a file in
    `$RUNNER_TEMP`, then runs `bun run recursion` with
    `TARLATAN_RECURSION_APPROVALS` set to it, after `bun run check`.
-5. (Coordinator.) Port the recursion must-fail cases into
-   `lint-fixtures/` under tarlatan's own names, in the existing fixture
-   format (`test/lint/fixtures.test.ts`): at least a direct self call, a
+5. (Coordinator, from task review F1 and F5.) Write recursion must-fail
+   fixtures in `lint-fixtures/` under tarlatan's own names, in the
+   existing fixture format (`test/lint/fixtures.test.ts`), from the
+   shapes listed here; the upstream fixtures are outside the worktree
+   and need not be read. At least a direct self call, a
    mutual pair, a self tail call, a call through a callback passed to an
    array method, and a recursive `Effect.flatMap` loop; and a clean
    control with the same shapes written as combinators. Each must-fail
-   fixture expects `rigor/no-unbounded-recursion` by rule id.
+   fixture expects `rigor/no-unbounded-recursion` by rule id at
+   severity 2 (error), stated explicitly, since
+   `test/lint/fixture-reports.ts:43-47` accepts a warning when severity
+   is left out. The fixtures run through tarlatan's production rule
+   setup (the same `recursion.rule.js` options as `eslint.config.js`),
+   not a fixture-only copy.
 6. (Coordinator.) `docs/dependency-intake.md`'s vendored-skills entry
    records the refresh: the new commit, the files added (the lint
    bundle), why (owner, 2026-12-21), and that tarlatan uses only the
@@ -104,16 +115,24 @@ vendored copies are refreshed before implement (ruling 1).
    and creates the owner's manifest at
    `~/.config/tarlatan/recursion-approvals.json` with no approvals.
    During the session, the coordinator runs `bun run recursion` itself
-   on each checked tree and records the result with `tl ruling add`.
+   on each checked tree, once plainly and once under `CI=true` (task
+   review F4), and records both results with `tl ruling add`.
+8. (Coordinator, from task review F2.) Test fact 4's tamper case is the
+   coordinator's: an editor may not change a file under `.claude/`. The
+   coordinator adds a comment line to one vendored runtime file in a
+   disposable copy of the checked tree, runs `bun run lint` there, and
+   records that it fails with `verifyBundle`'s error.
 
 ## Tests
 
 | # | Fact | Counterexample the test must reject |
 |---|---|---|
-| 1 | each ported must-fail fixture produces `rigor/no-unbounded-recursion` and the clean control produces none | a fixture that passes because the rule is not loaded, or a control that fails |
-| 2 | `bun run lint` fails when a recursive function is added to a file under `src/` (shown by a fixture or a test that lints a temporary copy) | the rule configured for `lint-fixtures/` only |
-| 3 | `bun run recursion` with `TARLATAN_RECURSION_APPROVALS` unset exits nonzero and names the variable; with a valid empty manifest outside the worktree it exits 0 on the tree | a default manifest used when the variable is unset |
-| 4 | a vendored bundle file changed by one byte makes `bun run lint` fail before linting (`verifyBundle`), and `test/docs/vendored-skills.test.ts` still pins every vendored file | the rule loaded from an unverified copy |
+| 1 | each recursion must-fail fixture (ruling 5) produces `rigor/no-unbounded-recursion` at severity 2, and the clean control produces none | a fixture that passes because the rule is not loaded, a warning accepted as the report, or a control that fails |
+| 2 | the production configuration (`eslint.config.js`) reports a recursive function at severity 2 when one is placed in a file under `src/`: a test lints a temporary copy of a `src/` file with a self call added, through the production configuration | the rule configured for `lint-fixtures/` only |
+| 3 | `bun run recursion` exits nonzero with a message naming `TARLATAN_RECURSION_APPROVALS` when it is unset or empty; exits nonzero when it names a missing file, an unreadable file or malformed JSON; and exits 0 with a valid empty manifest outside the worktree, including at a path with a space in it | a default manifest used, or a path with a space split |
+| 4 | the audit rejects recursion: run on a small temporary project (its own `--root`, `--min-files 1`) with one recursive source file, it exits 1 with an `unapproved-scc` finding; with a `--min-files` above the file count, or an `--expect-file` that does not exist, it exits nonzero | an audit that only checks the variable, or ignores the floor and named files |
+| 5 | `test/docs/check-workflow.test.ts` asserts that `check.yml` writes the empty manifest under `$RUNNER_TEMP`, runs `bun run recursion` with `TARLATAN_RECURSION_APPROVALS` set to it, after `bun run check`, and with no `if`, `continue-on-error` or `|| true` | a step that can be skipped or allowed to fail |
+| 6 | `test/docs/vendored-skills.test.ts` pins every vendored file at b04148e (the coordinator's tamper run, ruling 8, shows `verifyBundle` failing the lint) | the rule loaded from an unverified copy |
 
 ## Rules
 
@@ -134,3 +153,26 @@ vendored copies are refreshed before implement (ruling 1).
 - The handoff lists every file changed and why, maps each test fact to
   its test, and gives the exact `bun run recursion` command line for the
   coordinator.
+- Before the session closes, the coordinator's `bun run recursion` on
+  the final checked tree exits 0 with zero approved components, both
+  plainly and under `CI=true`, and the tamper run of ruling 8 fails as
+  it should (task review F9).
+
+## Task review
+
+Codex task review `mxy0iig6-cky5ac` (2026-12-21), nine findings, each
+checked against the tree and answered here:
+
+- F1 (major): upstream fixtures and the v5 bundle. Ruling 1 supplies the
+  bundle; ruling 5 now names the shapes to write instead of porting.
+- F2 (major): the tamper test needs a protected path. Ruling 8 makes it
+  the coordinator's.
+- F3 (major): verification before the rule loads. Ruling 2 now orders
+  the static verify and a dynamic import, and names the mutation.
+- F4 (minor): `CI=true`. Ruling 7 runs the audit both ways.
+- F5 (major): severity and the production configuration. Ruling 5 and
+  test facts 1 and 2.
+- F6 (major): bad manifests. Test fact 3.
+- F7 (major): the audit must reject recursion. Test fact 4.
+- F8 (major): the workflow gate. Test fact 5.
+- F9 (major): the audit as a completion condition. "Done when".
