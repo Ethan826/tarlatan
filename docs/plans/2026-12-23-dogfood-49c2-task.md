@@ -48,16 +48,22 @@ prints, writes or hashes stays the same.
 
 1. (Coordinator.) A site changes only from `[]` to `Arr.empty()`, or to
    `empty()` on the name the file already imports the `Array` module
-   under. A conditional that chooses between a list and `[]` stays a
+   under, apart from the empty tuple in ruling 2. A conditional that chooses between a list and `[]` stays a
    conditional: the lint does not ask for `Boolean.match` there, and
    142 rewritten branches would hide the change under review.
 2. (Coordinator.) Where the element type is not inferred, the site names
    it, as in `Arr.empty<Refusal>()`. The three unsafe returns are fixed
    that way or by typing the function around them, never by a cast or a
-   lint-disable comment. `Schema.Tuple([])` in
-   `src/domain/attribute-allowance.ts:42` is an empty tuple, not a list:
-   after the change the schema still accepts an empty list there and
-   refuses any other, and the handoff names the test that shows it.
+   lint-disable comment.
+   One site is not a list. `Schema.Tuple([])` in
+   `src/domain/attribute-allowance.ts:42` takes a fixed-length tuple,
+   and Effect documents a widened array there as unsupported
+   (`node_modules/effect/src/Schema.ts:4464-4470`). It becomes
+   `Schema.Tuple(Tuple.make())`, with Effect's `Tuple` module. The
+   coordinator checked that this decodes to `readonly []` and accepts
+   and refuses the same inputs. The existing tests guard it:
+   `test/format/tarlatan-config.test.ts:33-51`, `:174-194` and
+   `:196-203`.
 3. (Coordinator.) A module or declaration that would pass its size limit
    makes room by moving code to a module of its own, or by splitting the
    declaration into named steps. No comment is cut or shortened to fit.
@@ -80,8 +86,8 @@ prints, writes or hashes stays the same.
 | # | Fact | Counterexample the test must reject |
 |---|---|---|
 | 1 | a must-fail fixture of its own reports a bare `[]` as an initializer, a returned value, an argument, an object field and a branch of `? :`, each exactly once, at severity 2, with the message that names `Arr.empty()` | a selector that sees only one position, or a second report on one expression |
-| 2 | a `[]` as a fold seed is still reported once, with the seed's message and not this one | two reports on one seed |
-| 3 | the clean fixture passes with `Arr.empty()`, a list that is not empty, an array type and an empty destructuring pattern | a selector that bans every bracket pair |
+| 2 | a `[]` as a fold seed is still reported once, with the seed's message and not this one, in each form the selector knows: `xs.reduce(f, [])`, `Arr.reduce(xs, [], f)` and `Arr.reduce([], f)` | two reports on one seed in any of the three |
+| 3 | the clean fixture passes with `Arr.empty()` and a list that is not empty; and in a test that runs the identity selectors alone, an empty destructuring pattern and an array type written with brackets are not reported | a selector that bans every bracket pair |
 | 4 | the production configuration holds all seven pairs, in every kind of file dogfood-49c1's test names, and none in the two exempt kinds | the seventh missing from one block |
 
 `test/lint/identity-config.test.ts` and `lint-fixtures/src/runtime/`
@@ -90,6 +96,15 @@ hold dogfood-49c1's tests and fixtures; extend them. The clean fixture
 moves to the must-fail fixture. Other existing fixtures that hold a bare
 `[]` gain the expected report, or are rewritten where they are clean
 controls.
+
+ESLint's own `no-empty-pattern` rejects an empty destructuring pattern
+(`eslint.rules.js:115-119` takes the recommended rules), so that half of
+fact 3 cannot be a clean fixture; the rule stays on.
+`lint-fixtures/src/domain/mutate-class.ts:2`,
+`lint-fixtures/src/domain/native-evasions.ts:5` and
+`lint-fixtures/src/facade/other-entry.ts:8` hold a bare `[]` and gain
+its report. The must-fail matcher ignores reports it does not expect, so
+nothing fails if they are forgotten.
 
 Existing tests of printed output are the guard for "no behavior
 changes".
@@ -114,6 +129,24 @@ changes".
   is more than `[]` to `empty()` with its reason, and maps each test
   fact to its test.
 - Before the session closes, the coordinator runs all seven vendored
-  selectors on the final tree and finds nothing outside `test/` and
-  `lint-fixtures/`, and confirms that the rest of the change to `src/`
+  selectors on the final tree and finds nothing in `src/` and
+  `docs/`. That is every `.ts` file production lint covers outside
+  `test/`: `eslint.config.js:10` ignores `lint-fixtures/`, `research/`
+  and `.claude/skills/`, and the vendored files there hold such sites.
+  The coordinator also runs `bun run recursion` with the owner's
+  approvals manifest, as CI does, and it passes; and confirms that the rest of the change to `src/`
   is what the handoff lists.
+
+## Task review
+
+Codex task review `my0cpm63-f5z9ot` (2026-12-23), five findings, each
+checked against the tree and answered here:
+
+- F1 (minor): the final scan's scope. "Done when" names it.
+- F2 (major): a widened array in `Schema.Tuple`. Ruling 2 uses
+  `Tuple.make()`, so the rule needs no exception.
+- F3 (minor): one fold form out of three. Test fact 2.
+- F4 (major): an empty pattern cannot pass the full lint. Test fact 3
+  checks it against the identity selectors alone.
+- F5 (minor): the recursion audit. "Done when" gives it to the
+  coordinator.
