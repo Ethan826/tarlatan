@@ -7,7 +7,7 @@
 // naming `testCommands[i].passAs` and the value, before the entry's shape
 // is decoded, so the reason names the field rather than the decoder's
 // path.
-import { Formatter, Option, Predicate, Record, Schema } from "effect"
+import { Formatter, Option, Predicate, Record, Schema, String } from "effect"
 import { constant } from "effect/Function"
 import {
   TestArgumentForms,
@@ -29,9 +29,10 @@ const formOfToken: Record.ReadonlyRecord<PassAsToken, TestArgumentForm> = {
 }
 
 /** What the reason says a value must be. */
-const expectedWords =
-  `expected ${Formatter.formatJson(passAsTokens.Files)} or ` +
-  Formatter.formatJson(passAsTokens.Package)
+const expectedWords = String.ReducerConcat.combineAll([
+  `expected ${Formatter.formatJson(passAsTokens.Files)} or `,
+  Formatter.formatJson(passAsTokens.Package),
+])
 
 /**
  * Why the written entry at `index` has a `passAs` that is not one of the
@@ -45,8 +46,10 @@ export const passAsRefusal = (
   Option.map(
     Option.filter(writtenPassAs(entry), Predicate.not(Schema.is(PassAsToken))),
     (value) =>
-      `testCommands[${globalThis.String(index)}].passAs: ${expectedWords}, ` +
-      `got ${Formatter.formatJson(value)}`,
+      String.ReducerConcat.combineAll([
+        `testCommands[${globalThis.String(index)}].passAs: ${expectedWords}, `,
+        `got ${Formatter.formatJson(value)}`,
+      ]),
   )
 
 /**

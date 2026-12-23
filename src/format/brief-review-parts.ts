@@ -1,16 +1,17 @@
 // Two bodies of the review brief (brief.ts): "Changed paths" and "Handoff
 // from the previous step". Apart from brief.ts so it stays within its
 // length; the words are as before.
-import { Array } from "effect"
+import { Array, String } from "effect"
 import { paragraphBreak, fileText } from "./brief-layout.ts"
 import { changeLines } from "./brief-since.ts"
 import type { ChangedPath } from "./name-status.ts"
 import { testClaimsUnverified } from "./test-brief.ts"
 
 /** The line before a non-empty list of changed paths. */
-const changesIntroduction =
-  "From `git diff-tree -r --name-status` between the base revision and the\n" +
-  "tree, each path as a JSON string:"
+const changesIntroduction = String.ReducerConcat.combineAll([
+  "From `git diff-tree -r --name-status` between the base revision and the\n",
+  "tree, each path as a JSON string:",
+])
 
 /** What the review brief says when the diff lists nothing. */
 const noChanges = "No path changed between the base revision and the tree."

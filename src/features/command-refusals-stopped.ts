@@ -2,13 +2,14 @@
 // findings (dogfood-34 ruling 4): there is nothing to correct, so the
 // recovery is the back-up the notice and `status` give. Apart from
 // command-refusals.ts, which joins it to `Refusal`.
-import { Schema } from "effect"
+import { Schema, String } from "effect"
 import { OpId } from "../domain/ids.ts"
 
 /** What {@link NoFindingsToCorrect} says before the recovery. */
-const noFindingsWords =
-  "the review stopped before it finished and left no findings to correct; " +
-  "to complete it: "
+const noFindingsWords = String.ReducerConcat.combineAll([
+  "the review stopped before it finished and left no findings to correct; ",
+  "to complete it: ",
+])
 
 /**
  * What {@link NoFindingsToCorrect} tells the owner: that the stopped review

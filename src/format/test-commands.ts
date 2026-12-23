@@ -12,7 +12,7 @@
 // guard. The cache-root check of `writablePaths` needs the file system and
 // runs at launch (src/features/test-launch.ts). An entry's shape, and the
 // refusal of a malformed one, are in test-command-shape.ts.
-import { Array as Arr, Formatter, Option, Schema } from "effect"
+import { Array as Arr, Formatter, Option, Schema, String } from "effect"
 import { type ConfiguredTestCommand } from "../domain/test-commands.ts"
 import { testLimits } from "../domain/test-runs.ts"
 import { exampleField, exampleRefusal } from "./test-command-example.ts"
@@ -141,11 +141,11 @@ const entryRefusal = (
   command: TestCommandDraft,
   index: number,
 ): Option.Option<string> =>
-  Option.map(
-    fieldFlaw(command),
-    (why) =>
-      `the test command at index ${globalThis.String(index)} ` +
+  Option.map(fieldFlaw(command), (why) =>
+    String.ReducerConcat.combineAll([
+      `the test command at index ${globalThis.String(index)} `,
       `(${Formatter.formatJson(command.name)}) ${why}`,
+    ]),
   )
 
 /** The first flaw of one entry's fields, in order. */

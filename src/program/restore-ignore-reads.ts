@@ -2,7 +2,7 @@
 // worktree: the path equivalence, the exclude digest, the ignored files and
 // `core.excludesFile`; each refuses with its reason when a read fails.
 import type { RestoreRefused } from "../domain/restore.ts"
-import { Effect, Result } from "effect"
+import { Effect, Result, String } from "effect"
 import type { PathKey } from "../features/restore.ts"
 import { caseFoldedPathKey, normalizedPathKey } from "../features/restore.ts"
 import { decodeConfigBool } from "../format/config-bool.ts"
@@ -66,8 +66,10 @@ export const excludeUnchanged = (site: RestoreSite, target: RestoreTarget) =>
   Effect.flatMap(
     Effect.mapError(readExcludeDigest(site.worktree.commonDir), (failure) =>
       refused(
-        `${excludePath(site.worktree.commonDir)} could not be read: ` +
+        String.ReducerConcat.combineAll([
+          `${excludePath(site.worktree.commonDir)} could not be read: `,
           failure.reason,
+        ]),
         [excludeName],
       ),
     ),

@@ -5,7 +5,7 @@
 // and the pointer to its patch. The patch is never inline and never a slot
 // of the byte budget, so the section counts as text (ruling 6). Program
 // compares the trees and passes the result; nothing here reads a file.
-import { Array as Arr, Option } from "effect"
+import { Array as Arr, Option, String } from "effect"
 import type { ComparedPath, EarlierChange } from "../domain/earlier-changes.ts"
 import { headerLine } from "./brief-changes.ts"
 import { lineBreak, paragraphBreak, quoted, section } from "./brief-layout.ts"
@@ -19,11 +19,13 @@ const earlierHeading = "Changes logged earlier in this session"
  * are not the agent's work, and the path lines compare only those paths.
  */
 const introductionAfter = (when: string) =>
-  `The owner or the coordinator made these edits ${when}\n` +
-  "and logged them with `tl change`, in this order. They are not the\n" +
-  "agent's work. For each path a change wrote, the line says whether this\n" +
-  "tree has at that path what the change wrote there; nothing else is\n" +
-  "compared."
+  String.ReducerConcat.combineAll([
+    `The owner or the coordinator made these edits ${when}\n`,
+    "and logged them with `tl change`, in this order. They are not the\n",
+    "agent's work. For each path a change wrote, the line says whether this\n",
+    "tree has at that path what the change wrote there; nothing else is\n",
+    "compared.",
+  ])
 
 /** The review brief's introduction. */
 const reviewIntroduction = introductionAfter("before the last review")
@@ -97,5 +99,7 @@ const earlierText = (earlier: EarlierChange): string =>
 
 /** One path: its status, the path quoted, and what this tree has there. */
 const pathLine = (compared: ComparedPath): string =>
-  `- ${compared.changed.status} ${quoted(compared.changed.path)}: ` +
-  (compared.treeHasIt ? hasIt : differsFromIt)
+  String.ReducerConcat.combineAll([
+    `- ${compared.changed.status} ${quoted(compared.changed.path)}: `,
+    compared.treeHasIt ? hasIt : differsFromIt,
+  ])

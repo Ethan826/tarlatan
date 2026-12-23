@@ -18,7 +18,7 @@
 // runs `codex login` or `logout`. The login command names each path as
 // one shell word (finding F1). Status judges the same reading without
 // creating anything.
-import { Array as Arr, Effect, Option, Schema } from "effect"
+import { Array as Arr, Effect, Option, Schema, String } from "effect"
 import {
   codexConfigHomeName,
   type CodexHomeRefused,
@@ -110,9 +110,11 @@ export const codexHomePaths = (stateDir: string): CodexHomePaths => {
  * checks the parsing.
  */
 export const codexLoginCommand = (paths: CodexHomePaths): string =>
-  `HOME=${shellWord(paths.home)} ` +
-  `CODEX_HOME=${shellWord(paths.codexHome)} ` +
-  "codex -c cli_auth_credentials_store=file login"
+  String.ReducerConcat.combineAll([
+    `HOME=${shellWord(paths.home)} `,
+    `CODEX_HOME=${shellWord(paths.codexHome)} `,
+    "codex -c cli_auth_credentials_store=file login",
+  ])
 
 /**
  * Prepares the Codex home at `paths` (see the module comment), making

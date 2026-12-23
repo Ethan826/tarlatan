@@ -85,8 +85,10 @@ const checkedWritablePath = (
       ? Result.fail(
           writableRefused(
             path,
-            "does not lie under ~/.cache, ~/Library/Caches or " +
+            String.ReducerConcat.combineAll([
+              "does not lie under ~/.cache, ~/Library/Caches or ",
               "~/.bun/install/cache",
+            ]),
           ),
         )
       : Option.match(real.realPath(path), {
@@ -107,8 +109,10 @@ const realUnderRoots = (
     ? Result.fail(
         writableRefused(
           path,
-          `has the real path ${resolved}, which does not lie strictly ` +
+          String.ReducerConcat.combineAll([
+            `has the real path ${resolved}, which does not lie strictly `,
             "under a cache root",
+          ]),
         ),
       )
     : Option.match(identityWhy(resolved, real), {

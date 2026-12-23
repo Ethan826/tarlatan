@@ -16,9 +16,10 @@ export const none = "none"
  * (dogfood-14 review 4 F1, review 5 F1 and F2, the owner's rulings R7 and
  * R8).
  */
-export const unprintableMark =
-  "(id has unprintable characters; no argument offered: " +
-  "take it from the findings file)"
+export const unprintableMark = String.ReducerConcat.combineAll([
+  "(id has unprintable characters; no argument offered: ",
+  "take it from the findings file)",
+])
 
 /**
  * The awaited review's line, then one line per finding; one line saying none
@@ -42,9 +43,11 @@ export const reviewLines = (
  * (the owner's rulings R7 and R8).
  */
 const findingText = (finding: AwaitedFinding) =>
-  `finding ${finding.qualifiedId} ${finding.severity} ` +
-  overruledWord(finding) +
-  markOf(finding)
+  String.ReducerConcat.combineAll([
+    `finding ${finding.qualifiedId} ${finding.severity} `,
+    overruledWord(finding),
+    markOf(finding),
+  ])
 
 /** The mark after a finding whose id may not be offered as an argument. */
 const markOf = (finding: AwaitedFinding) =>

@@ -3,7 +3,7 @@
 // in the check's directory and in the state directory, its duration in
 // whole milliseconds, and its `CheckCommandRecorded`. Apart from
 // check-entry.ts, which runs the entry.
-import { Option, Schema } from "effect"
+import { Option, Schema, String as Str } from "effect"
 import { type CheckEnding, Skipped } from "../domain/check-endings.ts"
 import {
   CheckCommandRecorded,
@@ -48,8 +48,10 @@ export const publishedPathOf = (
   place: EntryPlace,
   entry: PlannedEntry,
 ): string =>
-  `${stateDirectory}/${place.intended.sessionId}.${place.intended.opId}` +
-  `.check.${String(entry.index)}.output`
+  Str.ReducerConcat.combineAll([
+    `${stateDirectory}/${place.intended.sessionId}.${place.intended.opId}`,
+    `.check.${String(entry.index)}.output`,
+  ])
 
 /**
  * An entry's duration in whole ms, never negative: from its start to its

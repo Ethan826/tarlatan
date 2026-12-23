@@ -3,7 +3,7 @@
 // configuration that changes the owner's checkout, the supervisor
 // worktree, the project id, the ledger or the attribute allowance is
 // refused, each difference listed.
-import { Array as Arr, Formatter, Result } from "effect"
+import { Array as Arr, Formatter, Result, String } from "effect"
 import { type TargetBinding, TargetMismatch } from "../domain/target.ts"
 
 /**
@@ -65,6 +65,8 @@ const differenceIn =
     field.value(recorded) === field.value(configured)
       ? Arr.empty()
       : [
-          `${field.name}: recorded ${field.value(recorded)}, ` +
+          String.ReducerConcat.combineAll([
+            `${field.name}: recorded ${field.value(recorded)}, `,
             `configured ${field.value(configured)}`,
+          ]),
         ]

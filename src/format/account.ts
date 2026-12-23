@@ -111,13 +111,17 @@ const numberedRow = (row: AccountRow, index: number): string =>
 const rowText = (row: AccountRow): string =>
   Match.valueTags(row, {
     AccountLink: (link) =>
-      `${rowName(row)}, at ${String(link.position)}${opText(link.opId)}: ` +
-      `${link.fromTree} to ${link.toTree}, ` +
-      `${String(Arr.length(link.transitions))} paths` +
-      backUpText(link),
+      Str.ReducerConcat.combineAll([
+        `${rowName(row)}, at ${String(link.position)}${opText(link.opId)}: `,
+        `${link.fromTree} to ${link.toTree}, `,
+        `${String(Arr.length(link.transitions))} paths`,
+        backUpText(link),
+      ]),
     ExcludeRulesChanged: (changed) =>
-      `${rowName(row)}, at ${String(changed.position)}: ` +
-      `${changed.fromDigest} to ${changed.toDigest}`,
+      Str.ReducerConcat.combineAll([
+        `${rowName(row)}, at ${String(changed.position)}: `,
+        `${changed.fromDigest} to ${changed.toDigest}`,
+      ]),
   })
 
 /** A row's words: its kind's, with a correction's round. */
@@ -136,8 +140,10 @@ const roundText = (round: Option.Option<number>): string =>
 
 /** The row that stopped the walk: why, where, and what was said. */
 const stopText = (stop: Unsupported): string =>
-  `unsupported: ${reasonWords[stop.reason]}, at ${whereText(stop.where)}` +
-  detailText(stop)
+  Str.ReducerConcat.combineAll([
+    `unsupported: ${reasonWords[stop.reason]}, at ${whereText(stop.where)}`,
+    detailText(stop),
+  ])
 
 /** Where the walk stopped: an event's position and operation, or the check. */
 const whereText = (where: AtEvent | AtSelfCheck): string =>
@@ -186,9 +192,11 @@ const pathLines =
 const entryLine =
   (account: Account, path: string) =>
   (entry: PathEntry): string =>
-    `- row ${String(entry.row + 1)}, ${rowNameAt(account.rows, entry.row)}: ` +
-    transitionText(entry.transition) +
-    answersText(Arr.get(account.justifications, entry.row), path)
+    Str.ReducerConcat.combineAll([
+      `- row ${String(entry.row + 1)}, ${rowNameAt(account.rows, entry.row)}: `,
+      transitionText(entry.transition),
+      answersText(Arr.get(account.justifications, entry.row), path),
+    ])
 
 /** The answered findings of a correction that name `path`, if any. */
 const answersText = (

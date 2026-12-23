@@ -70,9 +70,10 @@ export const nodeVersionVerdict = (
     onNone: () =>
       Result.fail(
         new NodeUnusable({
-          reason:
-            `${node} --version printed ${String.trim(stdout)}, ` +
+          reason: String.ReducerConcat.combineAll([
+            `${node} --version printed ${String.trim(stdout)}, `,
             `not Node ${globalThis.String(minimumNodeMajor)} or later`,
+          ]),
         }),
       ),
     onSome: Result.succeed,

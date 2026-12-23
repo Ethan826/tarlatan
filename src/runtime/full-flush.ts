@@ -16,7 +16,7 @@
 // and it never calls the native loader. Domain's `flushMechanismFor`
 // chooses between them from the platform's name, which Program reads
 // from `hostPlatform`.
-import { MutableRef, Option } from "effect"
+import { MutableRef, Option, String as Str } from "effect"
 import { fsyncSync, writeSync } from "node:fs"
 import { platform } from "node:os"
 import { TextEncoder } from "node:util"
@@ -99,9 +99,11 @@ export const productionFlushCalls: FlushCalls = {
  * split or alter the one line, and the errno `F_FULLFSYNC` failed with.
  */
 export const fallbackLine = (path: string, errno: number): string =>
-  `tarlatan: F_FULLFSYNC failed on ${reversiblyPrintable(path)} ` +
-  `(errno ${String(errno)}); falling back to fsync, which does not flush ` +
-  "the drive's cache"
+  Str.ReducerConcat.combineAll([
+    `tarlatan: F_FULLFSYNC failed on ${reversiblyPrintable(path)} `,
+    `(errno ${String(errno)}); falling back to fsync, which does not flush `,
+    "the drive's cache",
+  ])
 
 /**
  * The fsync mechanism over `calls`: fsync(2) on the descriptor and

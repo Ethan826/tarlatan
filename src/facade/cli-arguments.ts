@@ -62,7 +62,7 @@
 // `implement` and `correct` take `--client` and `--reason`; for these a
 // flag followed by another flag word lacks its value (dogfood-24 owner
 // rulings 4, 7 and 19).
-import { Array as Arr, Option, Result } from "effect"
+import { Array as Arr, Option, Result, String } from "effect"
 import { accountParsers } from "./cli-account-arguments.ts"
 import { awaitParsers } from "./cli-await-arguments.ts"
 import { changeParsers } from "./cli-change-arguments.ts"
@@ -131,50 +131,52 @@ const commands: ReadonlyArray<CommandParser> = [
  * The owner's rule for a launch, which the usage text ends with (owner
  * ruling on L01, 2026-11-20).
  */
-const launchRule =
-  "\nA launch " +
-  "prints its result alone on stdout, and once its intent is recorded one " +
-  "Launching line naming its operation on stderr; --follow also shows the " +
-  "client's output on stderr as it arrives.\nA launch waits until its " +
-  "client's output closes, and tarlatan never signals a client. If a launch " +
-  "does not return after its client exited, a process the client started " +
-  "still holds its output: interrupt tarlatan, then run status, step-ended " +
-  "<opId> --grant <grantId>, then session close --interrupted."
+const launchRule = String.ReducerConcat.combineAll([
+  "\nA launch ",
+  "prints its result alone on stdout, and once its intent is recorded one ",
+  "Launching line naming its operation on stderr; --follow also shows the ",
+  "client's output on stderr as it arrives.\nA launch waits until its ",
+  "client's output closes, and tarlatan never signals a client. If a launch ",
+  "does not return after its client exited, a process the client started ",
+  "still holds its output: interrupt tarlatan, then run status, step-ended ",
+  "<opId> --grant <grantId>, then session close --interrupted.",
+])
 
 /**
  * The usage text printed with every usage error: the commands, then the
  * owner's rule for a launch that does not return after its client
  * exited (owner ruling on L01, 2026-11-20).
  */
-export const usage =
-  "usage: tarlatan --config <path> (worktree create | session open --tranche " +
-  "<id> --task <path> [--implementer claude|codex] " +
-  "[--corrector claude|codex] " +
-  "[--reviewer claude|codex] [--first-reviewer claude|codex] " +
-  "[--between-reviewer claude|codex] [--gate-reviewer claude|codex] " +
-  "[--between-scope whole|since-last] | implement " +
-  "[--client claude|codex] " +
-  "[--reason <text>] [--waive] [--follow] | review " +
-  "[--client claude|codex] [--scope whole|since-last] [--reason <text>] " +
-  "[--waive] --attest [--follow] | correct --findings <file> " +
-  "[--client claude|codex] [--reason <text>] [--waive] " +
-  "--attest [--follow] | reject [--note <text>] | status | next [--json] | " +
-  "step-ended <opId> --grant <grantId> | session close " +
-  "--abandoned|--interrupted|--unconverged [--note <text>] | session close " +
-  "--finished --attest [--without-gate] [--note <text>] | ruling add --text " +
-  "<text> " +
-  "[--supersedes <rulingId>] | overrule [<reviewOpId>:]<findingId> --note " +
-  "<reason> | rounds grant <n> --note <reason> | retry --note <reason> " +
-  "--attest | back-up open|<opId> [--keep-count] --note <reason> --attest | " +
-  "task review [--client claude|codex] <task file> " +
-  "[--include <file>]... [--follow] | task status " +
-  "<task file> [--json] | task ruling add --task <task file> --text <text> " +
-  "[--supersedes <rulingId>] [--settles <opId>:<findingId>]... | await " +
-  "[<opId>] [--timeout <seconds>] | change --by owner|coordinator --note " +
-  "<reason> | check [--again] [--follow] | check waive --note <reason> | " +
-  "account [--session <id>] [--to <commit id>] [--json])\n" +
-  "       tarlatan [--config <path>] --version" +
-  launchRule
+export const usage = String.ReducerConcat.combineAll([
+  "usage: tarlatan --config <path> (worktree create | session open --tranche ",
+  "<id> --task <path> [--implementer claude|codex] ",
+  "[--corrector claude|codex] ",
+  "[--reviewer claude|codex] [--first-reviewer claude|codex] ",
+  "[--between-reviewer claude|codex] [--gate-reviewer claude|codex] ",
+  "[--between-scope whole|since-last] | implement ",
+  "[--client claude|codex] ",
+  "[--reason <text>] [--waive] [--follow] | review ",
+  "[--client claude|codex] [--scope whole|since-last] [--reason <text>] ",
+  "[--waive] --attest [--follow] | correct --findings <file> ",
+  "[--client claude|codex] [--reason <text>] [--waive] ",
+  "--attest [--follow] | reject [--note <text>] | status | next [--json] | ",
+  "step-ended <opId> --grant <grantId> | session close ",
+  "--abandoned|--interrupted|--unconverged [--note <text>] | session close ",
+  "--finished --attest [--without-gate] [--note <text>] | ruling add --text ",
+  "<text> ",
+  "[--supersedes <rulingId>] | overrule [<reviewOpId>:]<findingId> --note ",
+  "<reason> | rounds grant <n> --note <reason> | retry --note <reason> ",
+  "--attest | back-up open|<opId> [--keep-count] --note <reason> --attest | ",
+  "task review [--client claude|codex] <task file> ",
+  "[--include <file>]... [--follow] | task status ",
+  "<task file> [--json] | task ruling add --task <task file> --text <text> ",
+  "[--supersedes <rulingId>] [--settles <opId>:<findingId>]... | await ",
+  "[<opId>] [--timeout <seconds>] | change --by owner|coordinator --note ",
+  "<reason> | check [--again] [--follow] | check waive --note <reason> | ",
+  "account [--session <id>] [--to <commit id>] [--json])\n",
+  "       tarlatan [--config <path>] --version",
+  launchRule,
+])
 
 /** The standalone version request may follow an unused config path. */
 export const isVersionInvocation = (words: ReadonlyArray<string>): boolean =>

@@ -135,9 +135,10 @@ export const namesAsWritten = (recorded: string, path: string): boolean =>
  * link, which the caller checks (review F5A).
  */
 export const isLinkedGitDirOf = (recorded: string, gitDir: string): boolean => {
-  const base =
-    `${withoutTrailingSlash(recorded)}${segmentSeparator}` +
-    `${worktreesDirectory}${segmentSeparator}`
+  const base = String.ReducerConcat.combineAll([
+    `${withoutTrailingSlash(recorded)}${segmentSeparator}`,
+    `${worktreesDirectory}${segmentSeparator}`,
+  ])
   const path = withoutTrailingSlash(gitDir)
   const name = String.slice(String.length(base))(path)
   return (

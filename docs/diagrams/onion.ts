@@ -96,9 +96,9 @@ const radiusOf = (ring: number): number => radii[ring] ?? outerRadius
 const innerRadiusOf = (ring: number): number =>
   ring === 0 ? 0 : radiusOf(ring - 1)
 
-const style =
+const style = String.ReducerConcat.combineAll([
   `
-    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", ` +
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", `,
   `Helvetica, Arial, sans-serif; fill: #1f2328; }
     .name { font-size: 15px; font-weight: 600; }
     .note, .small { font-size: 12px; fill: #59636e; }
@@ -123,28 +123,32 @@ const style =
       .f2 { fill: #3a3210; }
       .f3 { fill: #3b1d33; }
       .f4 { fill: #1e2530; }
-    }`
+    }`,
+])
 
 const num = (n: number): string => n.toFixed(2).replace(/\.?0+$/, String.empty)
 
 const circle = (ring: number): string => {
   const planned = (rings[ring] ?? Arr.empty()).some((layer) => layer.planned)
-  return (
+  return String.ReducerConcat.combineAll([
     `<circle class="ring f${num(ring)}${Boolean.match(planned, {
       onTrue: () => " planned",
       onFalse: () => String.empty,
-    })}" ` + `cx="${num(cx)}" cy="${num(cy)}" r="${num(radiusOf(ring))}"/>`
-  )
+    })}" `,
+    `cx="${num(cx)}" cy="${num(cy)}" r="${num(radiusOf(ring))}"/>`,
+  ])
 }
 
 const label = (x: number, y: number, layer: Layer): string =>
-  `<text x="${num(x)}" y="${num(y)}" text-anchor="middle">` +
-  `<tspan class="name" x="${num(x)}">${layer.name}</tspan>` +
-  `<tspan class="note" x="${num(x)}" dy="16">${layer.note}` +
-  `${Boolean.match(layer.planned, {
-    onTrue: () => " (planned)",
-    onFalse: () => String.empty,
-  })}</tspan></text>`
+  String.ReducerConcat.combineAll([
+    `<text x="${num(x)}" y="${num(y)}" text-anchor="middle">`,
+    `<tspan class="name" x="${num(x)}">${layer.name}</tspan>`,
+    `<tspan class="note" x="${num(x)}" dy="16">${layer.note}`,
+    `${Boolean.match(layer.planned, {
+      onTrue: () => " (planned)",
+      onFalse: () => String.empty,
+    })}</tspan></text>`,
+  ])
 
 const ringLabels = (ring: number): ReadonlyArray<string> => {
   const layers = rings[ring] ?? Arr.empty()
@@ -159,22 +163,24 @@ const ringLabels = (ring: number): ReadonlyArray<string> => {
 }
 
 const divider = (ring: number): string =>
-  `<line class="divider" x1="${num(cx)}" y1="${num(cy - radiusOf(ring))}" ` +
-  `x2="${num(cx)}" y2="${num(cy - innerRadiusOf(ring))}"/>` +
-  `<line class="divider" x1="${num(cx)}" ` +
-  `y1="${num(cy + innerRadiusOf(ring))}" ` +
-  `x2="${num(cx)}" y2="${num(cy + radiusOf(ring))}"/>`
+  String.ReducerConcat.combineAll([
+    `<line class="divider" x1="${num(cx)}" y1="${num(cy - radiusOf(ring))}" `,
+    `x2="${num(cx)}" y2="${num(cy - innerRadiusOf(ring))}"/>`,
+    `<line class="divider" x1="${num(cx)}" `,
+    `y1="${num(cy + innerRadiusOf(ring))}" `,
+    `x2="${num(cx)}" y2="${num(cy + radiusOf(ring))}"/>`,
+  ])
 
 const arrow = (): string => {
   const d = Math.SQRT1_2
   const from = outerRadius - 8
   const to = innerRadiusOf(1) + 6
-  return (
-    `<line class="arrow" x1="${num(cx + from * d)}" ` +
-    `y1="${num(cy + from * d)}" ` +
-    `x2="${num(cx + to * d)}" y2="${num(cy + to * d)}" ` +
-    `marker-end="url(#head)"/>`
-  )
+  return String.ReducerConcat.combineAll([
+    `<line class="arrow" x1="${num(cx + from * d)}" `,
+    `y1="${num(cy + from * d)}" `,
+    `x2="${num(cx + to * d)}" y2="${num(cy + to * d)}" `,
+    `marker-end="url(#head)"/>`,
+  ])
 }
 
 // Outermost layer first.
@@ -190,34 +196,45 @@ const legend = (): ReadonlyArray<string> => {
   const entries = flat.flatMap((layer, i) => {
     const y = 40 + i * 52
     return [
-      `<text class="name" x="${num(legendX)}" y="${num(y)}">` +
+      String.ReducerConcat.combineAll([
+        `<text class="name" x="${num(legendX)}" y="${num(y)}">`,
         `${layer.name}</text>`,
-      `<text class="small" x="${num(legendX)}" y="${num(y + 17)}">` +
+      ]),
+      String.ReducerConcat.combineAll([
+        `<text class="small" x="${num(legendX)}" y="${num(y + 17)}">`,
         `imports ${importList(layer)}</text>`,
+      ]),
     ]
   })
   const captionY = 40 + Arr.length(flat) * 52 + 24
-  const lines = caption.map(
-    (line, i) =>
-      `<text class="small" x="${num(legendX)}" ` +
+  const lines = caption.map((line, i) =>
+    String.ReducerConcat.combineAll([
+      `<text class="small" x="${num(legendX)}" `,
       `y="${num(captionY + i * 17)}">${line}</text>`,
+    ]),
   )
   return [...entries, ...lines]
 }
 
 export const renderOnion = (): string =>
   [
-    `<svg xmlns="http://www.w3.org/2000/svg" ` +
-      `viewBox="0 0 ${num(width)} ${num(height)}" ` +
-      `width="${num(width)}" height="${num(height)}" ` +
+    String.ReducerConcat.combineAll([
+      `<svg xmlns="http://www.w3.org/2000/svg" `,
+      `viewBox="0 0 ${num(width)} ${num(height)}" `,
+      `width="${num(width)}" height="${num(height)}" `,
       `role="img" aria-labelledby="t">`,
-    `<title id="t">Onion architecture: Domain at the center, ` +
-      `then Features and Format, Runtime, Program and Facade; ` +
+    ]),
+    String.ReducerConcat.combineAll([
+      `<title id="t">Onion architecture: Domain at the center, `,
+      `then Features and Format, Runtime, Program and Facade; `,
       `imports point inward</title>`,
+    ]),
     `<style>${style}\n  </style>`,
-    `<defs><marker id="head" viewBox="0 0 10 10" refX="9" refY="5" ` +
-      `markerWidth="8" markerHeight="8" orient="auto">` +
+    String.ReducerConcat.combineAll([
+      `<defs><marker id="head" viewBox="0 0 10 10" refX="9" refY="5" `,
+      `markerWidth="8" markerHeight="8" orient="auto">`,
       `<path class="arrowhead" d="M 0 0 L 10 5 L 0 10 z"/></marker></defs>`,
+    ]),
     ...rings.map((_, i) => outermost - i).map(circle),
     divider(1),
     ...rings.flatMap((_, i) => ringLabels(i)),

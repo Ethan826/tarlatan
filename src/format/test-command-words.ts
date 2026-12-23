@@ -28,8 +28,10 @@ export const nameFlaw = (name: string): Option.Option<string> =>
   plainName.test(name)
     ? Option.none()
     : Option.some(
-        "has a name other than a lowercase letter then lowercase " +
+        String.ReducerConcat.combineAll([
+          "has a name other than a lowercase letter then lowercase ",
           "letters, digits and -",
+        ]),
       )
 
 /** An empty argv, a refused word, or a refused program. */
@@ -53,14 +55,18 @@ const wordFlaw = (word: string): Option.Option<string> =>
     ? Option.some("has an empty word in its command")
     : String.length(word) > maxWordLength
       ? Option.some(
-          "has a command word longer than " +
+          String.ReducerConcat.combineAll([
+            "has a command word longer than ",
             `${globalThis.String(maxWordLength)} characters`,
+          ]),
         )
       : plainWord.test(word)
         ? Option.none()
         : Option.some(
-            `has the command word ${Formatter.formatJson(word)}, ` +
+            String.ReducerConcat.combineAll([
+              `has the command word ${Formatter.formatJson(word)}, `,
               "holding a character other than letters, digits and ._/:=@+-",
+            ]),
           )
 
 /** A program whose basename is `git`, `curl` or `env`. */

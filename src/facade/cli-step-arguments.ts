@@ -140,14 +140,18 @@ const closeOf = (flags: Flags) =>
     {
       onEmpty: () =>
         failed(
-          "session close needs --abandoned, --interrupted, --unconverged " +
+          String.ReducerConcat.combineAll([
+            "session close needs --abandoned, --interrupted, --unconverged ",
             "or --finished",
+          ]),
         ),
       onNonEmpty: (kinds) =>
         Arr.length(kinds) > 1
           ? failed(
-              "session close takes one of --abandoned, --interrupted, " +
+              String.ReducerConcat.combineAll([
+                "session close takes one of --abandoned, --interrupted, ",
                 "--unconverged and --finished",
+              ]),
             )
           : closeKindOf(Arr.headNonEmpty(kinds), flags),
     },

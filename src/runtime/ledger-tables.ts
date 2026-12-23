@@ -1,7 +1,7 @@
 // The ledger's tables: their names, which table holds each row kind, and
 // the SQL that creates them and reads them back as one union. It stands
 // apart from the connection and the transaction in ledger-sqlite.ts.
-import { Array as Arr, Effect, Option, Schema } from "effect"
+import { Array as Arr, Effect, Option, Schema, String } from "effect"
 import { LedgerError } from "../domain/ledger.ts"
 import {
   Allocation,
@@ -83,16 +83,20 @@ export const oppositeOf = (table: Table): Table =>
 // `tableSql` and `uniqueGrantSql` stay above `schemaSql`, which calls them
 // as the module loads.
 const tableSql = (table: Table) =>
-  `CREATE TABLE IF NOT EXISTS ${table} ` +
-  "(seq INTEGER PRIMARY KEY, body TEXT NOT NULL, grantId TEXT)"
+  String.ReducerConcat.combineAll([
+    `CREATE TABLE IF NOT EXISTS ${table} `,
+    "(seq INTEGER PRIMARY KEY, body TEXT NOT NULL, grantId TEXT)",
+  ])
 
 const uniqueGrantSql = (table: Table) =>
   `CREATE UNIQUE INDEX IF NOT EXISTS ${table}_grantId ON ${table} (grantId)`
 
 /** The statements that create the ledger's tables and seed `ledgerSeq`. */
 export const schemaSql: ReadonlyArray<string> = [
-  "CREATE TABLE IF NOT EXISTS ledgerSeq " +
+  String.ReducerConcat.combineAll([
+    "CREATE TABLE IF NOT EXISTS ledgerSeq ",
     "(id INTEGER PRIMARY KEY CHECK (id = 1), last INTEGER NOT NULL)",
+  ]),
   "INSERT OR IGNORE INTO ledgerSeq (id, last) VALUES (1, 0)",
   ...Arr.map(tables, tableSql),
   ...Arr.map(settleTables, uniqueGrantSql),

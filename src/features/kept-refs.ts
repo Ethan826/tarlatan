@@ -6,7 +6,15 @@
 // whether the listing is complete for the repository's ref storage
 // (review 3 F3); and the attempts of the open session with no kept end
 // tree, finished or not. Pure.
-import { Array as Arr, Match, Option, Order, Record, Schema } from "effect"
+import {
+  Array as Arr,
+  Match,
+  Option,
+  Order,
+  Record,
+  Schema,
+  String,
+} from "effect"
 import { OpId, type Revision } from "../domain/ids.ts"
 import {
   filesRefStorage,
@@ -113,9 +121,11 @@ export const listingGap = (
   Option.map(
     Option.filter(storage, (name) => name !== filesRefStorage),
     (name) =>
-      `the repository keeps its refs in ${name} storage, where git lists ` +
-      "no ref that resolves to no object, so a dangling symbolic ref " +
-      `under ${keptRefRoot} may be missing`,
+      String.ReducerConcat.combineAll([
+        `the repository keeps its refs in ${name} storage, where git lists `,
+        "no ref that resolves to no object, so a dangling symbolic ref ",
+        `under ${keptRefRoot} may be missing`,
+      ]),
   )
 
 /**

@@ -5,7 +5,15 @@
 // link's read in row order until one stops the account, after which no
 // git command runs (F2); then the base-to-final read; and the account the
 // walk and those reads build, in Features.
-import { Array as Arr, Effect, Match, Option, Result, Schema } from "effect"
+import {
+  Array as Arr,
+  Effect,
+  Match,
+  Option,
+  Result,
+  Schema,
+  String,
+} from "effect"
 import { UnsupportedReasons } from "../domain/account-vocabularies.ts"
 import {
   type Account,
@@ -127,9 +135,10 @@ const failingRead =
 const homeUnusable = (refused: GitHomeRefused) =>
   new LinkReadFailed({
     reason: UnsupportedReasons.ReadFailed,
-    detail:
-      `git's HOME at ${refused.path} is not usable: ` +
+    detail: String.ReducerConcat.combineAll([
+      `git's HOME at ${refused.path} is not usable: `,
       Arr.join(refused.reasons, ", "),
+    ]),
   })
 
 /** The next row's read; none once a read has stopped the account. */

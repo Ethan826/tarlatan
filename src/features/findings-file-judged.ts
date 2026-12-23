@@ -9,7 +9,7 @@
 // section, the owner's notes one, first or last, never between two
 // sections, and at least one finding section is required: a correction
 // answers something.
-import { Array as Arr, HashSet, Option } from "effect"
+import { Array as Arr, HashSet, Option, String as Str } from "effect"
 import {
   type FindingsFileLine,
   type FindingsFileParts,
@@ -53,21 +53,25 @@ const emptyScan: HeadingScan = {
 const blankFile = `no \`${findingsFileTitle}\` line; the file is blank`
 
 /** Why text before the title breaks it. */
-const textBefore =
-  `text before \`${findingsFileTitle}\`; ` + "only blank lines may precede it"
+const textBefore = Str.ReducerConcat.combineAll([
+  `text before \`${findingsFileTitle}\`; `,
+  "only blank lines may precede it",
+])
 
 /** Why text between the title and the first heading breaks it. */
-const looseText =
-  `text outside a section, between \`${findingsFileTitle}\` and the ` +
-  "first heading"
+const looseText = Str.ReducerConcat.combineAll([
+  `text outside a section, between \`${findingsFileTitle}\` and the `,
+  "first heading",
+])
 
 /** Why a second notes section breaks it. */
 const secondNotes = `a second \`${ownerNotesHeading}\` section`
 
 /** Why a notes section between two sections breaks it. */
-const middleNotes =
-  `\`${ownerNotesHeading}\` between two sections; ` +
-  "the notes come first or last"
+const middleNotes = Str.ReducerConcat.combineAll([
+  `\`${ownerNotesHeading}\` between two sections; `,
+  "the notes come first or last",
+])
 
 /** Why a line holding a CR, anywhere, breaks it (owner rulings R3, R9). */
 const crHeld = "the line holds a carriage return; lines end with LF only"

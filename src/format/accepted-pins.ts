@@ -70,8 +70,10 @@ const allowedKeys: ReadonlyArray<string> = [...entryKeys, modelKey]
 const CodexVersion = Schema.String.check(
   Schema.isPattern(
     new RegExp(
-      `^codex-cli ${versionNumber}\\.${versionNumber}\\.${versionNumber}` +
+      String.ReducerConcat.combineAll([
+        `^codex-cli ${versionNumber}\\.${versionNumber}\\.${versionNumber}`,
         `(-${preReleasePart}(\\.${preReleasePart})*)?$`,
+      ]),
     ),
   ),
 )

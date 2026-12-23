@@ -4,8 +4,9 @@
 // A denied read is routing, a denied effect a stop, and a stopped review
 // writes the `Review incomplete:` marker (dogfood-26 ruling 11).
 // It does no I/O and writes nothing that was not passed in, apart from its
-// own fixed wording.
-import { Array, Formatter, Match, String } from "effect"
+// own fixed wording. The "Where you read" section is in
+// task-review-read-scope.ts.
+import { Array, Formatter, String } from "effect"
 import { type Client, Clients } from "../domain/clients.ts"
 import type { Revision } from "../domain/ids.ts"
 import type { ReviewedWorktree } from "../domain/task-review-events.ts"
@@ -19,6 +20,7 @@ import { freshSession } from "./brief.ts"
 import { codexReviewerDenialRule, reviewerDenialRule } from "./denials.ts"
 import type { TaskPathLocation } from "./task-review-paths.ts"
 import { pathsText } from "./task-review-path-section.ts"
+import { readScope } from "./task-review-read-scope.ts"
 
 /** What a task review's brief is built from; see {@link taskReviewBrief}. */
 export interface TaskReviewBriefInput extends TaskPathLocation {
@@ -58,25 +60,28 @@ const emptyText = "(empty)"
  * The brief's lead sentence (owner ruling 4): who the reviewer is and what it
  * reviews.
  */
-const lead =
-  "You are the task reviewer: you review one task file before an " +
-  "implementer is given it."
+const lead = String.ReducerConcat.combineAll([
+  "You are the task reviewer: you review one task file before an ",
+  "implementer is given it.",
+])
 
 /**
  * The lead of "Your reply", before the findings block format on the same line.
  */
-const replyLead =
-  "Answer the five questions, each finding citing the file and line " +
-  "it rests on."
+const replyLead = String.ReducerConcat.combineAll([
+  "Answer the five questions, each finding citing the file and line ",
+  "it rests on.",
+])
 
 /**
  * The line before the include copies' paths: they are the drafter's
  * material, to check rather than to trust (dogfood-18 owner ruling 3;
  * Pinnule item 20).
  */
-const includesIntroduction =
-  "These files are the drafter's material: check what they say rather than\n" +
-  "trust it. Each include file, by the path of its copy, as a JSON string:"
+const includesIntroduction = String.ReducerConcat.combineAll([
+  "These files are the drafter's material: check what they say rather than\n",
+  "trust it. Each include file, by the path of its copy, as a JSON string:",
+])
 
 /**
  * What the brief says when the task review has no include, or the task no
@@ -95,9 +100,10 @@ const rulingsHeading = "Owner's task rulings (not to be reopened)"
  * The line before the task rulings in force: they are the owner's and
  * are not to be reopened (dogfood-18 owner ruling 3; design ruling 3).
  */
-const rulingsIntroduction =
-  "These rulings are the owner's, made on this task file. Each settles its\n" +
-  "point: do not reopen it, and do not report again a finding it settles."
+const rulingsIntroduction = String.ReducerConcat.combineAll([
+  "These rulings are the owner's, made on this task file. Each settles its\n",
+  "point: do not reopen it, and do not report again a finding it settles.",
+])
 
 /**
  * The task-review brief (dogfood-17 owner ruling 4): the lead sentence and
@@ -143,46 +149,9 @@ export const taskReviewBrief = (input: TaskReviewBriefInput): string =>
 const section = (heading: string, body: string) =>
   `## ${heading}${paragraphBreak}${body}`
 
-/**
- * Where the reviewer reads: the live worktree, as it is when read, and the
- * include copies, read-only; then what tarlatan observed when the review
- * began, `head` clean or `head` plus uncommitted changes (owner ruling R4,
- * F3), which the worktree may no longer match (the owner's ruling R6 on
- * review mx8eleha-9lq3ss, F2).
- */
-const readScope = (input: TaskReviewBriefInput) =>
-  "The working directory is the repository's supervisor worktree, which you\n" +
-  "read live, as it is now. Read only inside it and the include files " +
-  "listed\n" +
-  "below, and nothing else." +
-  readPermission(input.client) +
-  "When this review began, tarlatan observed the worktree at\n" +
-  `${observedText(input.headRevision, input.worktree)}. ` +
-  "It may have changed since."
-
-/** The writable exception belongs only to the Codex review profile. */
-const readPermission = (client: Client) =>
-  client === Clients.Claude
-    ? "\nChange nothing.\n"
-    : " The one exception is `$TMPDIR`: you may\n" +
-      "create, write and read temporary files there, " +
-      "and write nowhere else.\n" +
-      "Change nothing else.\n"
-
 /** The denial rule of the profile the review will run under. */
 const denialRule = (client: Client) =>
   client === Clients.Claude ? reviewerDenialRule : codexReviewerDenialRule
-
-/**
- * The observed revision, with the worktree's state then: clean, or HEAD plus
- * uncommitted changes.
- */
-const observedText = (head: Revision, worktree: ReviewedWorktree) =>
-  Match.valueTags(worktree, {
-    WorktreeClean: () => `revision ${head}, clean`,
-    WorktreeUncommitted: () =>
-      `revision ${head}, HEAD plus uncommitted changes`,
-  })
 
 /**
  * The task's text exactly as decoded, trailing whitespace, final newlines
@@ -197,9 +166,11 @@ const taskText = (task: string) => (String.isEmpty(task) ? emptyText : task)
  */
 const includesText = (copies: ReadonlyArray<string>) =>
   Array.isReadonlyArrayNonEmpty(copies)
-    ? includesIntroduction +
-      paragraphBreak +
-      Array.join(Array.map(copies, includeLine), lineBreak)
+    ? String.ReducerConcat.combineAll([
+        includesIntroduction,
+        paragraphBreak,
+        Array.join(Array.map(copies, includeLine), lineBreak),
+      ])
     : noneText
 
 /** One include copy's line: its path as a JSON string. */
@@ -212,9 +183,11 @@ const includeLine = (copy: string) => `- ${Formatter.formatJson(copy)}`
  */
 const rulingsText = (rulings: ReadonlyArray<TaskRulingAdded>) =>
   Array.isReadonlyArrayNonEmpty(rulings)
-    ? rulingsIntroduction +
-      paragraphBreak +
-      Array.join(Array.map(rulings, rulingEntry), paragraphBreak)
+    ? String.ReducerConcat.combineAll([
+        rulingsIntroduction,
+        paragraphBreak,
+        Array.join(Array.map(rulings, rulingEntry), paragraphBreak),
+      ])
     : noneText
 
 /**
@@ -223,9 +196,11 @@ const rulingsText = (rulings: ReadonlyArray<TaskRulingAdded>) =>
  * text exactly as recorded on the lines after.
  */
 const rulingEntry = (ruling: TaskRulingAdded) =>
-  `${ruling.rulingId}, made at digest ${ruling.taskSha256}, ` +
-  `settles ${settlesText(ruling.settles)}:` +
-  `${lineBreak}${ruling.text}`
+  String.ReducerConcat.combineAll([
+    `${ruling.rulingId}, made at digest ${ruling.taskSha256}, `,
+    `settles ${settlesText(ruling.settles)}:`,
+    `${lineBreak}${ruling.text}`,
+  ])
 
 /** The settled ids as JSON strings joined by `, `, or `none`. */
 const settlesText = (settles: ReadonlyArray<string>) =>

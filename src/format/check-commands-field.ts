@@ -1,7 +1,7 @@
 // The `checkCommands` field of the configuration file, apart from
 // tarlatan-config.ts because it is a decoder of its own with its own
 // refusal wording.
-import { Array as Arr, Option, Predicate, Schema } from "effect"
+import { Array as Arr, Option, Predicate, Schema, String } from "effect"
 import { checkCommandsRefusal } from "./check-command.ts"
 
 /**
@@ -57,8 +57,10 @@ const nonStringReason = (
   Predicate.isString(entry)
     ? Option.none()
     : Option.some(
-        `the check command at index ${globalThis.String(index)} ` +
+        String.ReducerConcat.combineAll([
+          `the check command at index ${globalThis.String(index)} `,
           `is ${kindOf(entry)}, not a string`,
+        ]),
       )
 
 /** Narrows a list that {@link allStrings} passed to a list of strings. */

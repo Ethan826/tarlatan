@@ -13,7 +13,7 @@
 // platform than macOS SQLite keeps the two full-sync flags and does
 // nothing with them, so they still read back as set.
 import type { Database } from "bun:sqlite"
-import { Array as Arr, Option, Predicate } from "effect"
+import { Array as Arr, Option, Predicate, String as Str } from "effect"
 
 /** One setting: its pragma, the word that sets it, the value it reads. */
 export interface DurabilityPragma {
@@ -52,8 +52,10 @@ export const pragmaRefusal = (
   Option.contains(valueRead(pragma.name, row), pragma.wanted)
     ? Option.none()
     : Option.some(
-        `PRAGMA ${pragma.name} read back ` +
+        Str.ReducerConcat.combineAll([
+          `PRAGMA ${pragma.name} read back `,
           `${shown(valueRead(pragma.name, row))}, not ${String(pragma.wanted)}`,
+        ]),
       )
 
 /**

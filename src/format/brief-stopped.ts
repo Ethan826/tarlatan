@@ -8,7 +8,7 @@
 // nothing else from the stopped review: not the checks it could not run.
 // After any other review the section is the findings file alone, as
 // before.
-import { Option } from "effect"
+import { Option, String } from "effect"
 import { paragraphBreak, fileText, section } from "./brief-layout.ts"
 import { shownIncompleteReason } from "./incomplete-notice.ts"
 
@@ -17,8 +17,10 @@ import { shownIncompleteReason } from "./incomplete-notice.ts"
  * `shownIncompleteReason`: the stop and its recorded reason alone.
  */
 export const stoppedReviewParagraph = (reason: string): string =>
-  "The review stopped before it finished verifying. The reviewer's " +
-  `reason: ${shownIncompleteReason(reason)}`
+  String.ReducerConcat.combineAll([
+    "The review stopped before it finished verifying. The reviewer's ",
+    `reason: ${shownIncompleteReason(reason)}`,
+  ])
 
 /**
  * The section "Findings to address": the owner's `findingsFile`, after
@@ -34,7 +36,9 @@ export const findingsSection = (
     Option.match(Option.fromNullishOr(stoppedReason), {
       onNone: () => fileText(findingsFile),
       onSome: (reason) =>
-        `${stoppedReviewParagraph(reason)}${paragraphBreak}` +
-        fileText(findingsFile),
+        String.ReducerConcat.combineAll([
+          `${stoppedReviewParagraph(reason)}${paragraphBreak}`,
+          fileText(findingsFile),
+        ]),
     }),
   )

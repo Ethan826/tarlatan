@@ -5,7 +5,7 @@
 // named by its review's opId and its finding id together, since finding
 // ids repeat across reviews. Pure; the command rules, the phases and
 // Program ask these.
-import { Array as Arr, Option } from "effect"
+import { Array as Arr, Option, String as Str } from "effect"
 import type { Finding, Findings } from "../domain/findings.ts"
 import { type OpId, RulingId } from "../domain/ids.ts"
 import type { Ruling } from "../domain/rulings.ts"
@@ -116,5 +116,7 @@ export const overruleText = (
   finding: Finding,
   note: string,
 ): string =>
-  `Finding ${finding.id} of review ${reviewOpId} is overruled: ` +
-  `${note} (the finding: ${finding.summary})`
+  Str.ReducerConcat.combineAll([
+    `Finding ${finding.id} of review ${reviewOpId} is overruled: `,
+    `${note} (the finding: ${finding.summary})`,
+  ])

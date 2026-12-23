@@ -5,7 +5,7 @@
 // `SessionOpened` alone, byte for byte. Every line is made reversibly
 // printable, as `task status` renders, so a finding id can neither add a
 // line nor reach the terminal as an escape sequence.
-import { Array as Arr, Option } from "effect"
+import { Array as Arr, Option, String } from "effect"
 import type { Client } from "../domain/clients.ts"
 import type {
   CheckedReview,
@@ -48,10 +48,12 @@ const reviewLines = (
   check: TaskReviewChecked,
   client: Option.Option<Client>,
 ): ReadonlyArray<string> => [
-  `task review: ${review.opId} ` +
-    `${Option.getOrElse(client, () => "unknown client")} ` +
-    `${outcomeName(review)} ` +
+  String.ReducerConcat.combineAll([
+    `task review: ${review.opId} `,
+    `${Option.getOrElse(client, () => "unknown client")} `,
+    `${outcomeName(review)} `,
     `at HEAD ${review.headRevision}`,
+  ]),
   ...(review.headRevision === check.headNow
     ? Arr.empty()
     : [`HEAD now: ${check.headNow}`]),

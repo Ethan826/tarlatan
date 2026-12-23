@@ -36,11 +36,12 @@ const jsonIndent = 2
  * it. A name holding a character other than letters, digits and `_` is
  * not matched, and no runtime reads one.
  */
-const unsetRuntimeSwitches =
-  "for v in $(/usr/bin/env | /usr/bin/sed -n " +
-  "'s/^\\(NODE_[A-Za-z0-9_]*\\)=.*/\\1/p;" +
-  "s/^\\(BUN_[A-Za-z0-9_]*\\)=.*/\\1/p'); " +
-  'do unset "$v"; done'
+const unsetRuntimeSwitches = String.ReducerConcat.combineAll([
+  "for v in $(/usr/bin/env | /usr/bin/sed -n ",
+  "'s/^\\(NODE_[A-Za-z0-9_]*\\)=.*/\\1/p;",
+  "s/^\\(BUN_[A-Za-z0-9_]*\\)=.*/\\1/p'); ",
+  'do unset "$v"; done',
+])
 
 /**
  * The launcher's text (dogfood-11 ruling 4): `#!/bin/sh`, `unset IFS` so
@@ -54,8 +55,10 @@ export const testLauncherText = (input: LauncherInput): string =>
       "#!/bin/sh",
       "unset IFS",
       unsetRuntimeSwitches,
-      `exec ${quoted(input.node)} ${quoted(input.script)} ` +
+      String.ReducerConcat.combineAll([
+        `exec ${quoted(input.node)} ${quoted(input.script)} `,
         `${quoted(input.launchFile)} "$@"`,
+      ]),
       String.empty,
     ],
     "\n",

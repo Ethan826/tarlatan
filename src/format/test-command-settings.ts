@@ -57,9 +57,11 @@ export const limitFlaw = (seconds: number): Option.Option<string> =>
   Schema.is(TestCommandSpec.fields.timeLimitSeconds)(seconds)
     ? Option.none()
     : Option.some(
-        `has timeLimitSeconds ${globalThis.String(seconds)}, ` +
-          "not a whole number from 1 to " +
+        String.ReducerConcat.combineAll([
+          `has timeLimitSeconds ${globalThis.String(seconds)}, `,
+          "not a whole number from 1 to ",
           globalThis.String(testLimits.maxTimeLimitSeconds),
+        ]),
       )
 
 /** A file count that is not a whole number from 1. */
@@ -77,8 +79,10 @@ export const writablePathsFlaw = (
   Option.map(
     Arr.findFirst(paths, (path) => !isPlainAbsolutePath(path)),
     (path) =>
-      `has the writable path ${Formatter.formatJson(path)}, ` +
-      "which is not a plain absolute path",
+      String.ReducerConcat.combineAll([
+        `has the writable path ${Formatter.formatJson(path)}, `,
+        "which is not a plain absolute path",
+      ]),
   )
 
 /** Why one variable may not be set, if it may not. */
@@ -88,16 +92,20 @@ const variableFlaw = ([name, value]: readonly [
 ]): Option.Option<string> =>
   !plainVariable.test(name)
     ? Option.some(
-        `sets the variable ${Formatter.formatJson(name)}, ` +
+        String.ReducerConcat.combineAll([
+          `sets the variable ${Formatter.formatJson(name)}, `,
           "which is not a plain name",
+        ]),
       )
     : isReserved(name)
       ? Option.some(`sets ${name}, which tl-test or the sandbox sets`)
       : plainValue.test(value)
         ? Option.none()
         : Option.some(
-            `sets ${name} to a value holding a character other than ` +
+            String.ReducerConcat.combineAll([
+              `sets ${name} to a value holding a character other than `,
               "letters, digits and ._/:=@+-",
+            ]),
           )
 
 /**

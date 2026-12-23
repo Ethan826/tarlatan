@@ -20,12 +20,14 @@ export const backUpText = (link: AccountLink): string =>
   Option.match(Option.fromUndefinedOr(link.backUp), {
     onNone: () => Str.empty,
     onSome: (backUp) =>
-      `, requested at ${String(backUp.requestedAt)}, target ` +
-      Match.valueTags(backUp.target, {
-        BackUpToOpen: () => "open",
-        BackUpToAttempt: (target) => target.opId,
-      }) +
-      `, keepCount ${String(backUp.keepCount)}`,
+      Str.ReducerConcat.combineAll([
+        `, requested at ${String(backUp.requestedAt)}, target `,
+        Match.valueTags(backUp.target, {
+          BackUpToOpen: () => "open",
+          BackUpToAttempt: (target) => target.opId,
+        }),
+        `, keepCount ${String(backUp.keepCount)}`,
+      ]),
   })
 
 /** The words of each row kind (ruling 2); a correction adds its round. */

@@ -68,7 +68,7 @@ const outsideOf =
     }
     if (String.startsWith(homePrefix)(candidate)) {
       const outsideHome = (value: string) =>
-        outsideAbsolute(root, value + String.slice(1)(candidate))
+        outsideAbsolute(root, `${value}${String.slice(1)(candidate)}`)
       return Option.match(home, {
         onNone: () => true,
         onSome: outsideHome,
@@ -83,17 +83,19 @@ const outsideAbsolute = (root: string, candidate: string): boolean => {
   return (
     root !== separator &&
     path !== root &&
-    !String.startsWith(root + separator)(path)
+    !String.startsWith(`${root}${separator}`)(path)
   )
 }
 
 /** Lexically normalize an absolute path, clamping parent steps at root. */
 const normalizedAbsolute = (path: string): string =>
-  separator +
-  Chunk.join(
-    Arr.reduce(String.split(path, separator), Chunk.empty<string>(), addPart),
+  String.ReducerConcat.combineAll([
     separator,
-  )
+    Chunk.join(
+      Arr.reduce(String.split(path, separator), Chunk.empty<string>(), addPart),
+      separator,
+    ),
+  ])
 
 /** Keep a stack of components so long citations need no recursive walk. */
 const addPart = (parts: Chunk.Chunk<string>, part: string) => {

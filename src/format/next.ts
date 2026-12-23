@@ -40,9 +40,10 @@ import { none, reviewLines } from "./next-findings.ts"
  * checks, the reviewed tree, drift) is left undecided, never presumed to
  * pass (dogfood-22 owner ruling 6, correction finding 9).
  */
-export const presumption =
-  "judged presuming the lock, --attest, setup, settling, file reads, " +
-  "preparation and admission; the snapshot checks undecided"
+export const presumption = Str.ReducerConcat.combineAll([
+  "judged presuming the lock, --attest, setup, settling, file reads, ",
+  "preparation and admission; the snapshot checks undecided",
+])
 
 /**
  * `next`'s report as JSON: {@link NextReport} through its JSON codec, which
@@ -130,8 +131,10 @@ const outcomeName = (outcome: StepOutcome) =>
 
 /** The rounds: used, limit and remaining. */
 const roundsText = (rounds: NextRounds) =>
-  `${String(rounds.used)} used of ${String(rounds.limit)}, ` +
-  `${String(rounds.remaining)} remaining`
+  Str.ReducerConcat.combineAll([
+    `${String(rounds.used)} used of ${String(rounds.limit)}, `,
+    `${String(rounds.remaining)} remaining`,
+  ])
 
 /**
  * One command line: its words and its verdict, or the step-ended line with no
@@ -140,8 +143,10 @@ const roundsText = (rounds: NextRounds) =>
 const lineText = (line: NextLine): string =>
   Match.valueTags(line, {
     JudgedCommand: (judged) =>
-      `${commandWords(judged.command)}${scheduledText(judged.scheduled)}` +
-      `${editorText(judged.editor)}: ${verdictText(judged.verdict)}`,
+      Str.ReducerConcat.combineAll([
+        `${commandWords(judged.command)}${scheduledText(judged.scheduled)}`,
+        `${editorText(judged.editor)}: ${verdictText(judged.verdict)}`,
+      ]),
     NoIncompleteAttempt: () => "step-ended: no incomplete attempt",
   })
 

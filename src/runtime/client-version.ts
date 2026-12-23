@@ -8,7 +8,7 @@
 // compares it with the pin. Both pipes are read to their end and only a
 // bounded prefix is kept (dogfood-15): output past the bound fails the
 // read, and the program is never signaled.
-import { Effect, Option } from "effect"
+import { Effect, Option, String as Str } from "effect"
 import { spawn } from "node:child_process"
 import type { Client } from "../domain/clients.ts"
 import { ClientStartFailed } from "../domain/process.ts"
@@ -124,8 +124,10 @@ const versionOutcome =
       return Effect.fail(
         notRun(
           program,
-          `${program} printed more than the ${String(maxBytes)} bytes kept ` +
+          Str.ReducerConcat.combineAll([
+            `${program} printed more than the ${String(maxBytes)} bytes kept `,
             `and ${endingOf(child)}`,
+          ]),
         ),
       )
     return Option.match(child.code, {

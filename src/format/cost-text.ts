@@ -3,7 +3,7 @@
 // review's cost as `--json` does, one line per review. Each client keeps its
 // own field names, as the record does; a field the record does not hold is
 // left out of the line, never shown as 0.
-import { Array as Arr, Match, Option } from "effect"
+import { Array as Arr, Match, Option, String as Str } from "effect"
 import type {
   ClaudeCost,
   ClaudeModelUsage,
@@ -32,19 +32,23 @@ export const costText = (cost: ShownCost): string =>
 
 /** A Claude cost: results, whether it ended on one, dollars and models. */
 const claudeText = (cost: ClaudeCost): string =>
-  `claude results ${String(cost.results)} ` +
-  `${cost.endedOnResult ? "ended on result" : "not ended on result"} ` +
-  `dollars ${dollarsText(cost.dollars)} models ${modelsText(cost.byModel)}`
+  Str.ReducerConcat.combineAll([
+    `claude results ${String(cost.results)} `,
+    `${cost.endedOnResult ? "ended on result" : "not ended on result"} `,
+    `dollars ${dollarsText(cost.dollars)} models ${modelsText(cost.byModel)}`,
+  ])
 
 /** A Codex cost: the pinned model, its turns and its token sums. */
 const codexText = (cost: CodexCost): string =>
-  `codex model ${cost.model} turns ${String(cost.turns)} tokens ` +
-  valuesText([
-    ["input_tokens", cost.tokens.input_tokens],
-    ["cached_input_tokens", cost.tokens.cached_input_tokens],
-    ["cache_write_input_tokens", cost.tokens.cache_write_input_tokens],
-    ["output_tokens", cost.tokens.output_tokens],
-    ["reasoning_output_tokens", cost.tokens.reasoning_output_tokens],
+  Str.ReducerConcat.combineAll([
+    `codex model ${cost.model} turns ${String(cost.turns)} tokens `,
+    valuesText([
+      ["input_tokens", cost.tokens.input_tokens],
+      ["cached_input_tokens", cost.tokens.cached_input_tokens],
+      ["cache_write_input_tokens", cost.tokens.cache_write_input_tokens],
+      ["output_tokens", cost.tokens.output_tokens],
+      ["reasoning_output_tokens", cost.tokens.reasoning_output_tokens],
+    ]),
   ])
 
 /** A raw file that could not be read, with the read's reason. */
@@ -64,14 +68,16 @@ const modelsText = (models: ReadonlyArray<ClaudeModelUsage>): string =>
 
 /** One model's name and the fields its entry holds. */
 const modelText = (usage: ClaudeModelUsage): string =>
-  `${usage.model} ` +
-  valuesText([
-    ["inputTokens", usage.inputTokens],
-    ["cacheReadInputTokens", usage.cacheReadInputTokens],
-    ["cacheCreationInputTokens", usage.cacheCreationInputTokens],
-    ["outputTokens", usage.outputTokens],
-    ["thinkingTokens", usage.thinkingTokens],
-    ["costUSD", usage.costUSD],
+  Str.ReducerConcat.combineAll([
+    `${usage.model} `,
+    valuesText([
+      ["inputTokens", usage.inputTokens],
+      ["cacheReadInputTokens", usage.cacheReadInputTokens],
+      ["cacheCreationInputTokens", usage.cacheCreationInputTokens],
+      ["outputTokens", usage.outputTokens],
+      ["thinkingTokens", usage.thinkingTokens],
+      ["costUSD", usage.costUSD],
+    ]),
   ])
 
 /** The present values as `<name> <value>`, joined by `, `, or `none`. */

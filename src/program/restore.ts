@@ -29,7 +29,7 @@
 // Steps 3 and 4 depend only on the target and the worktree, so running
 // `applyRestore` again on any intermediate worktree reaches the same
 // result (claim C4).
-import { Array as Arr, Effect, Option, Result } from "effect"
+import { Array as Arr, Effect, Option, Result, String as Str } from "effect"
 import type { AttributeAllowance } from "../domain/attribute-allowance.ts"
 import type { Revision } from "../domain/ids.ts"
 import {
@@ -173,8 +173,10 @@ const stepMessage = (run: RunGit, cwd: string, args: ReadonlyArray<string>) =>
       output.exitCode === successExit
         ? Option.none()
         : Option.some(
-            `git ${Arr.join(args, " ")} exited ` +
+            Str.ReducerConcat.combineAll([
+              `git ${Arr.join(args, " ")} exited `,
               `${String(output.exitCode)}: ${output.stderr}`,
+            ]),
           ),
   })
 
@@ -218,8 +220,10 @@ const unreadPaths =
     new RestoreUnverified({
       reason: Arr.join(
         [
-          `the fresh tree ${input.fresh} differs from the target ` +
+          Str.ReducerConcat.combineAll([
+            `the fresh tree ${input.fresh} differs from the target `,
             `${input.target}, and its paths could not be read`,
+          ]),
           `git ${Arr.join(input.args, " ")}: ${reason}`,
           ...input.messages,
         ],

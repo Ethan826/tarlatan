@@ -46,10 +46,12 @@ export const shownIncompleteReason = (reason: string): string =>
  * `tl check` or waived, then `tl review --waive --attest`.
  */
 export const sessionReviewRecovery = (target: BackUpTarget): string =>
-  `tl ${backUpCommand(target)}, which restores the state before the ` +
-  "review and refunds the round unless --keep-count is given; then run " +
-  "the checks the reviewer could not and record them with tl check, or " +
-  "tl check waive --note <reason>; then tl review --waive --attest."
+  String.ReducerConcat.combineAll([
+    `tl ${backUpCommand(target)}, which restores the state before the `,
+    "review and refunds the round unless --keep-count is given; then run ",
+    "the checks the reviewer could not and record them with tl check, or ",
+    "tl check waive --note <reason>; then tl review --waive --attest.",
+  ])
 
 /**
  * The recovery of a session review that stopped (dogfood-34 ruling 9): with
@@ -66,9 +68,11 @@ export const sessionReviewRecoveryFrom = (
   Option.match(findingsFile, {
     onNone: () => sessionReviewRecovery(target),
     onSome: (path) =>
-      "edit the kept findings to those to correct, then " +
-      `tl correct --findings ${oneLineShellWord(path)} --waive --attest; ` +
-      `or ${sessionReviewRecovery(target)}`,
+      String.ReducerConcat.combineAll([
+        "edit the kept findings to those to correct, then ",
+        `tl correct --findings ${oneLineShellWord(path)} --waive --attest; `,
+        `or ${sessionReviewRecovery(target)}`,
+      ]),
   })
 
 /**
@@ -79,8 +83,10 @@ export const sessionReviewRecoveryFrom = (
  * space or a line feed reaches the rerun as one argument.
  */
 export const taskReviewRecovery = (taskPath: string): string =>
-  "run the checks the reviewer could not, write their results to a file, " +
-  `and run tl task review ${oneLineShellWord(taskPath)} --include <file>.`
+  String.ReducerConcat.combineAll([
+    "run the checks the reviewer could not, write their results to a file, ",
+    `and run tl task review ${oneLineShellWord(taskPath)} --include <file>.`,
+  ])
 
 /**
  * The line a session review `opId` that stopped for `reason` prints after
@@ -137,7 +143,9 @@ interface NoticeTail {
 
 /** The notice for `review`, its shown reason, its file and its recovery. */
 const noticeLine = (review: string, reason: string, tail: NoticeTail) =>
-  `The reviewer marked ${review} incomplete: ` +
-  `${shownIncompleteReason(reason)}. ` +
-  `${incompleteFindingsSentence(tail.findingsFile)} ` +
-  `To complete the review: ${tail.recovery}`
+  String.ReducerConcat.combineAll([
+    `The reviewer marked ${review} incomplete: `,
+    `${shownIncompleteReason(reason)}. `,
+    `${incompleteFindingsSentence(tail.findingsFile)} `,
+    `To complete the review: ${tail.recovery}`,
+  ])

@@ -30,17 +30,20 @@ const lineEndLength = 1
 const headerPattern = /^ *PID +PGID +STAT +STARTED +COMMAND$/
 
 /** The fixed layout of `ps`'s lstart: `Mon Jan  2 15:04:05 2006`. */
-const lstartLayout =
-  globalThis.String.raw`[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d ` +
-  globalThis.String.raw`\d{2}:\d{2}:\d{2} \d{4}`
+const lstartLayout = String.ReducerConcat.combineAll([
+  globalThis.String.raw`[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d `,
+  globalThis.String.raw`\d{2}:\d{2}:\d{2} \d{4}`,
+])
 
 /**
  * One row: pid, pgid, a non-empty state with no spaces, lstart in its fixed
  * layout, then a non-empty command.
  */
 const rowPattern = new RegExp(
-  globalThis.String.raw`^ *(?<pid>\d+) +(?<pgid>\d+) +(?<state>\S+) +` +
+  String.ReducerConcat.combineAll([
+    globalThis.String.raw`^ *(?<pid>\d+) +(?<pgid>\d+) +(?<state>\S+) +`,
     globalThis.String.raw`(?<startedAt>${lstartLayout}) +(?<command>\S.*)$`,
+  ]),
 )
 
 /** A row's captured columns, with the ids decoded from their digits. */

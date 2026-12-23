@@ -3,7 +3,7 @@
 // raise) and inserts the encoded events. It stands apart from the open and
 // the read in project-log.ts.
 import type { Database } from "bun:sqlite"
-import { Array as Arr, Effect, Match, Option } from "effect"
+import { Array as Arr, Effect, Match, Option, String as Str } from "effect"
 import {
   LogPosition,
   PositionMoved,
@@ -94,9 +94,10 @@ const versionStep = (
  */
 const unwritableVersion = (found: number) =>
   new ProjectLogError({
-    reason:
-      `project log format version ${String(found)} is not one this ` +
+    reason: Str.ReducerConcat.combineAll([
+      `project log format version ${String(found)} is not one this `,
       `release appends to (it knows ${String(knownLogVersion)})`,
+    ]),
   })
 
 /**

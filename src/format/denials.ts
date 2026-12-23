@@ -33,19 +33,23 @@ export {
  * and the git directories, not Codex's home, which the profile denies),
  * and `$TMPDIR` as the one writable path.
  */
-const codexReviewSandbox =
-  "Your commands run in a sandbox. You may read the working directory and\n" +
-  "the git directories, but not Codex's home. You may also create, write\n" +
-  "and read temporary files under `$TMPDIR`; nothing else is writable,\n" +
-  "and there is no network."
+const codexReviewSandbox = String.ReducerConcat.combineAll([
+  "Your commands run in a sandbox. You may read the working directory and\n",
+  "the git directories, but not Codex's home. You may also create, write\n",
+  "and read temporary files under `$TMPDIR`; nothing else is writable,\n",
+  "and there is no network.",
+])
 
 /**
  * The Codex variant of the review brief's denial section (dogfood-33
  * ruling 5, task review 2, F5): the sandbox sentence naming `$TMPDIR` as
  * writable, then {@link codexReviewerDenialRule}.
  */
-export const codexReviewDenials =
-  codexReviewSandbox + "\n" + codexReviewerDenialRule
+export const codexReviewDenials = String.ReducerConcat.combineAll([
+  codexReviewSandbox,
+  "\n",
+  codexReviewerDenialRule,
+])
 
 /**
  * The review brief's "If something is denied" for the reviewing
@@ -71,17 +75,18 @@ export const reviewDenials = (client: Client | undefined): string =>
  * failed temporary or cache write, when the command still ran, is not a
  * denial; and files to delete are listed for the coordinator.
  */
-export const denialsRule =
-  "Bash runs only the commands named above. Read and edit files inside\n" +
-  "the working directory with the Read, Edit and Write tools: when Bash\n" +
-  "refuses such a read or edit, use those tools instead. When the effect\n" +
-  "itself is refused (a path outside the working directory, a protected\n" +
-  "path, the purpose of a refused command such as `git commit`), quote\n" +
-  "the denial in your handoff and stop. A warning that a tool could not\n" +
-  "write a temporary or cache file, when the command still ran and\n" +
-  "printed its result, is not a denial: note it and continue. Do not\n" +
-  "delete files: list each file to delete in your handoff, and the\n" +
-  "coordinator deletes it."
+export const denialsRule = String.ReducerConcat.combineAll([
+  "Bash runs only the commands named above. Read and edit files inside\n",
+  "the working directory with the Read, Edit and Write tools: when Bash\n",
+  "refuses such a read or edit, use those tools instead. When the effect\n",
+  "itself is refused (a path outside the working directory, a protected\n",
+  "path, the purpose of a refused command such as `git commit`), quote\n",
+  "the denial in your handoff and stop. A warning that a tool could not\n",
+  "write a temporary or cache file, when the command still ran and\n",
+  "printed its result, is not a denial: note it and continue. Do not\n",
+  "delete files: list each file to delete in your handoff, and the\n",
+  "coordinator deletes it.",
+])
 
 /**
  * The longest line of Codex's denials rule, in characters: the owner's
@@ -95,11 +100,12 @@ const codexRuleWidth = 66
 const noLines: ReadonlyArray<string> = Arr.empty()
 
 /** The words of Codex's denials rule before the protected names. */
-const beforeNames =
-  "Your commands run in a sandbox: you can write only in the working " +
-  "directory and `$TMPDIR`; the git directories are read-only; there " +
-  "is no network. Do not create, change or delete any path with a " +
-  "component named"
+const beforeNames = String.ReducerConcat.combineAll([
+  "Your commands run in a sandbox: you can write only in the working ",
+  "directory and `$TMPDIR`; the git directories are read-only; there ",
+  "is no network. Do not create, change or delete any path with a ",
+  "component named",
+])
 
 /** The test rule for the launch (dogfood-43b ruling 2). */
 const testsRule = (hasTests: boolean): string =>
@@ -109,16 +115,18 @@ const testsRule = (hasTests: boolean): string =>
 
 /** The words of Codex's denials rule after the protected names. */
 const afterNames = (hasTests: boolean): string =>
-  "in any letter case, at any depth: tarlatan discards an attempt that " +
-  "does. Edit with `apply_patch`, search with `rg`, run the check " +
-  `commands exactly as written${testsRule(hasTests)}. Do not ` +
-  "install packages, start services, commit, push or change git " +
-  "configuration. When a write or command is refused and its effect is " +
-  "what you need, quote the refusal in your handoff and stop. A warning " +
-  "that a tool could not write a temporary or cache file, when the " +
-  "command still ran and printed its result, is not a denial: note it " +
-  "and continue. Do not delete files: list each file to delete in your " +
-  "handoff, and the coordinator deletes it."
+  String.ReducerConcat.combineAll([
+    "in any letter case, at any depth: tarlatan discards an attempt that ",
+    "does. Edit with `apply_patch`, search with `rg`, run the check ",
+    `commands exactly as written${testsRule(hasTests)}. Do not `,
+    "install packages, start services, commit, push or change git ",
+    "configuration. When a write or command is refused and its effect is ",
+    "what you need, quote the refusal in your handoff and stop. A warning ",
+    "that a tool could not write a temporary or cache file, when the ",
+    "command still ran and printed its result, is not a denial: note it ",
+    "and continue. Do not delete files: list each file to delete in your ",
+    "handoff, and the coordinator deletes it.",
+  ])
 
 /**
  * The body of the Codex implement and correct briefs' "Denials" section

@@ -68,15 +68,19 @@ export const singleRollout = (
   Arr.match(Arr.filter(paths, isRolloutOf(threadId)), {
     onEmpty: () =>
       Result.fail(
-        `no rollout-*-${threadId}.jsonl is under the reviewer's ` +
+        String.ReducerConcat.combineAll([
+          `no rollout-*-${threadId}.jsonl is under the reviewer's `,
           "sessions directory",
+        ]),
       ),
     onNonEmpty: (found) =>
       Arr.isReadonlyArrayEmpty(Arr.tailNonEmpty(found))
         ? Result.succeed(Arr.headNonEmpty(found))
         : Result.fail(
-            `${globalThis.String(Arr.length(found))} rollouts of thread ` +
+            String.ReducerConcat.combineAll([
+              `${globalThis.String(Arr.length(found))} rollouts of thread `,
               `${threadId}: ${Arr.join(found, ", ")}`,
+            ]),
           ),
   })
 
@@ -111,9 +115,11 @@ const oneId = (ids: ReadonlyArray<ThreadId>): Result.Result<ThreadId, string> =>
       Arr.isReadonlyArrayEmpty(Arr.tailNonEmpty(found))
         ? Result.succeed(Arr.headNonEmpty(found))
         : Result.fail(
-            `the review's stream started ` +
-              `${globalThis.String(Arr.length(found))} threads: ` +
+            String.ReducerConcat.combineAll([
+              `the review's stream started `,
+              `${globalThis.String(Arr.length(found))} threads: `,
               Arr.join(found, ", "),
+            ]),
           ),
   })
 

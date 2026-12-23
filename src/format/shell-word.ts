@@ -53,7 +53,7 @@ const replacementBytes = "%EF%BF%BD"
 export const shellWord = (text: string): string =>
   plainWord.test(text)
     ? text
-    : singleQuote + escapeApostrophes(text) + singleQuote
+    : `${singleQuote}${escapeApostrophes(text)}${singleQuote}`
 
 /**
  * `text` as one shell word on one line: as {@link shellWord} when it holds
@@ -65,7 +65,7 @@ export const shellWord = (text: string): string =>
  */
 export const oneLineShellWord = (text: string): string =>
   Arr.some(Arr.fromIterable(text), isUnsafe)
-    ? ansiCOpening + ansiCEscaped(text) + singleQuote
+    ? `${ansiCOpening}${ansiCEscaped(text)}${singleQuote}`
     : shellWord(text)
 
 /** `text` with each apostrophe closed, escaped and reopened. */
@@ -82,7 +82,7 @@ const ansiCEscaped = (text: string): string =>
 const ansiCCharacter = (character: string): string =>
   Match.value(character).pipe(
     Match.when(isUnsafe, byteEscapes),
-    Match.when(isAnsiCSpecial, (special) => ansiCEscape + special),
+    Match.when(isAnsiCSpecial, (special) => `${ansiCEscape}${special}`),
     Match.orElse((kept) => kept),
   )
 

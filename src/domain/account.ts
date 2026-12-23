@@ -10,6 +10,7 @@ import {
   Option,
   Schema,
   SchemaTransformation,
+  String,
 } from "effect"
 import {
   CandidateUnreadable,
@@ -54,8 +55,10 @@ export const emptyBlobIds: ReadonlyArray<string> = [
 export const accountBlindSpots: ReadonlyArray<string> = [
   "ignored and excluded files are never in a kept tree",
   "anything outside the snapshots is not covered",
-  "a case-only rename on a case-insensitive file system may not reach " +
+  String.ReducerConcat.combineAll([
+    "a case-only rename on a case-insensitive file system may not reach ",
     "the tree",
+  ]),
 ]
 
 /**

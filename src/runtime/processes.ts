@@ -12,7 +12,7 @@
 // and procps print the whole command line. Both pipes are read to their
 // end and only a bounded prefix is kept (dogfood-15): a listing past the
 // bound fails, and `ps` is never signaled.
-import { Effect, Match, Option } from "effect"
+import { Effect, Match, Option, String as Str } from "effect"
 import { spawn } from "node:child_process"
 import type { ListingZone } from "../domain/launcher.ts"
 import { ProcessReadFailed } from "../domain/process.ts"
@@ -150,8 +150,10 @@ const failureReason = (
 ): Option.Option<string> =>
   overflowed(child)
     ? Option.some(
-        `ps printed more than the ${String(maxBytes)} bytes kept ` +
+        Str.ReducerConcat.combineAll([
+          `ps printed more than the ${String(maxBytes)} bytes kept `,
           `and ${endingOf(child)}`,
+        ]),
       )
     : Option.contains(child.code, 0)
       ? Option.none()

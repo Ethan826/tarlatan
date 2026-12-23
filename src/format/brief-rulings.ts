@@ -12,10 +12,11 @@ const noRulings = "None."
  * one unwrapped line, exactly as owner ruling 7 (dogfood-6b) words it
  * (v0.2.0 design, "Briefs").
  */
-export const rulingsSettle =
-  "A ruling settles its point. A finding that contradicts a ruling must " +
-  "cite the ruling's id " +
-  "and say why the ruling does not cover the case, or be left out."
+export const rulingsSettle = String.ReducerConcat.combineAll([
+  "A ruling settles its point. A finding that contradicts a ruling must ",
+  "cite the ruling's id ",
+  "and say why the ruling does not cover the case, or be left out.",
+])
 
 /** The "Owner rulings" section, placed right after the task in every brief. */
 export const rulingsSection = (rulings: ReadonlyArray<Ruling>) =>

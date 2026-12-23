@@ -6,7 +6,7 @@
 // Domain's `CodexModel` rule refuses the whole file, the reason naming the
 // field. Not part of the target binding. Apart from tarlatan-config.ts so
 // that module stays within its length.
-import { Option, Record, Result, Schema } from "effect"
+import { Option, Record, Result, Schema, String } from "effect"
 import { Clients } from "../domain/clients.ts"
 import {
   type ClientModels,
@@ -38,9 +38,10 @@ const decodeModel = Schema.decodeUnknownResult(CodexModel)
  * What a model must be, as the reasons say it (dogfood-31 ruling 1);
  * shared with an `acceptedPins` entry's `model`.
  */
-export const modelExpected =
-  'expected 1 to 100 ASCII letters, digits, ".", "-" or "_", ' +
-  "starting with a letter or digit"
+export const modelExpected = String.ReducerConcat.combineAll([
+  'expected 1 to 100 ASCII letters, digits, ".", "-" or "_", ',
+  "starting with a letter or digit",
+])
 
 /**
  * Decodes the configuration's `models` value, `undefined` when the key is

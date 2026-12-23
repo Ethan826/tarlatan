@@ -165,5 +165,7 @@ const concatenated = (left: Uint8Array, right: Uint8Array): Uint8Array => {
  * file keeps its bytes.
  */
 const undecodableNotice = (line: UndecodableLine): string =>
-  `[tarlatan: a line of ${String(line.byteLength)} bytes is not valid ` +
-  "UTF-8; the raw file keeps it]"
+  Str.ReducerConcat.combineAll([
+    `[tarlatan: a line of ${String(line.byteLength)} bytes is not valid `,
+    "UTF-8; the raw file keeps it]",
+  ])

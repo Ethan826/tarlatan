@@ -45,9 +45,10 @@ const listPath = "reviewerCacheVariables"
 const variableName = /^[A-Z_][A-Z0-9_]{0,63}$/
 
 /** What a name must be, as the reasons say it. */
-const nameExpected =
-  "expected 1 to 64 characters of A-Z, 0-9 and _, " +
-  "starting with a letter or _"
+const nameExpected = String.ReducerConcat.combineAll([
+  "expected 1 to 64 characters of A-Z, 0-9 and _, ",
+  "starting with a letter or _",
+])
 
 /** Decodes a list. */
 const decodeList = Schema.decodeUnknownResult(Schema.Array(Schema.Unknown))

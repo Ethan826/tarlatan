@@ -10,6 +10,7 @@ import { mayImport } from "../../eslint.rules.js"
 import { repositoryRoot } from "./recursion-run.ts"
 
 const restrictedSyntax = "no-restricted-syntax"
+const concatRuleId = "rigor/no-string-concatenation"
 const allIdentities = [...stringAndSeedIdentities, emptyArrayIdentity]
 const identity = Schema.Struct({
   selector: Schema.String,
@@ -108,6 +109,22 @@ describe("identity selector configuration (dogfood-49c)", () => {
         const rule = config?.rules?.[restrictedSyntax]
         expect(rule, file).toBeDefined()
         expect(identityOptions(rule), file).toEqual([])
+      }
+    }),
+  )
+
+  // Dogfood-49d test fact 3: the string-concatenation rule is an error in
+  // each enforced kind of file and off or absent in both exempt kinds.
+  // Counterexample: the rule set in one block and missing from another.
+  it.effect("turns the concatenation rule on where the selectors are", () =>
+    Effect.gen(function* () {
+      for (const file of enforced) {
+        const config = yield* configOf(file)
+        expect(config?.rules?.[concatRuleId], file).toEqual([2])
+      }
+      for (const file of exempt) {
+        const config = yield* configOf(file)
+        expect(config?.rules?.[concatRuleId]?.[0] ?? 0, file).toBe(0)
       }
     }),
   )

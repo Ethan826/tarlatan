@@ -3,7 +3,7 @@
 // so an agent that passed a path of another form sees the form the
 // command takes. The launch file is unchanged, so the configured example
 // is not known here. Every other refusal prints as before.
-import { Array as Arr, Option } from "effect"
+import { Array as Arr, Option, String } from "effect"
 import {
   type TestCommandSpec,
   TestRefusalReasons,
@@ -45,5 +45,11 @@ const isNoPatternMatch = (refused: TestRefused): boolean =>
  * (F2 of review mxg5wfhv-semdxg).
  */
 const patternsLine = (spec: TestCommandSpec): string =>
-  `${lead(Option.some(spec.name))} a file must be a path in the worktree ` +
-  `matching one of: ${Arr.join(Arr.map(spec.files, reversiblyPrintable), ", ")}`
+  String.ReducerConcat.combineAll([
+    `${lead(Option.some(spec.name))} a file must be a path in the worktree `,
+    `matching one of: ${printedPatterns(spec)}`,
+  ])
+
+/** A command's patterns, each printed as {@link patternsLine} says. */
+const printedPatterns = (spec: TestCommandSpec): string =>
+  Arr.join(Arr.map(spec.files, reversiblyPrintable), ", ")

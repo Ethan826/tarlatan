@@ -8,7 +8,7 @@
 // client is detached by design and may still be using it. One rule for
 // every launch that makes one: the Codex editor, Claude editing with test
 // commands and the Codex reviews.
-import { Boolean as Bool, Effect } from "effect"
+import { Boolean as Bool, Effect, String } from "effect"
 import type { TestLaunchFilesFailed } from "../domain/test-commands.ts"
 import { makeTemporaryDirectory } from "../runtime/test-launch-files.ts"
 import type { MadeDirectory } from "../runtime/test-launch-files.ts"
@@ -57,8 +57,10 @@ const released = (
     Bool.match(mayRun, {
       onTrue: () =>
         context.capabilities.warn(
-          `tarlatan: left ${made.path} in place: ` +
+          String.ReducerConcat.combineAll([
+            `tarlatan: left ${made.path} in place: `,
             "the client may still be running",
+          ]),
         ),
       onFalse: () => removedScratch(context, root, made),
     }),

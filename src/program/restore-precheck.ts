@@ -1,6 +1,6 @@
 // The pre-checks of a restore, in order, touching nothing: the first
 // refusal stops them (design step 1; pre-checks 1 and 2).
-import { Array as Arr, Effect, Match, Option } from "effect"
+import { Array as Arr, Effect, Match, Option, String } from "effect"
 import type { TreeEntry } from "../domain/attributes.ts"
 import type { AttributeAllowance } from "../domain/attribute-allowance.ts"
 import type { Revision } from "../domain/ids.ts"
@@ -125,8 +125,10 @@ const ignoreFilesAgree = (
     const targetEntries = yield* blobsOf(reads.run, cwd, target.tree)
     yield* refusedFor(
       ambiguousIgnoreFiles(currentEntries, targetEntries, reads.key),
-      "two .gitignore paths of one tree are the same path under the " +
+      String.ReducerConcat.combineAll([
+        "two .gitignore paths of one tree are the same path under the ",
         "worktree's path equivalence",
+      ]),
     )
     yield* refusedFor(
       differingIgnoreFiles(currentEntries, targetEntries, reads.key),

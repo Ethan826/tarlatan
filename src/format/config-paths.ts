@@ -3,7 +3,7 @@
 // the file stays within its length: an absolute, normalized path, the
 // supervisor's path and branch name, the ledger's directory with its
 // default, and `ConfigUndecodable`.
-import { Option, Result, Schema } from "effect"
+import { Option, Result, Schema, String } from "effect"
 
 /** The configuration file could not be decoded; `reason` says where. */
 export class ConfigUndecodable extends Schema.TaggedError<ConfigUndecodable>()(
@@ -76,8 +76,9 @@ const defaultLedgerDir = (path: string) =>
     Schema.decodeUnknownResult(AbsolutePath)(path),
     () =>
       new ConfigUndecodable({
-        reason:
-          `the default ledger directory ${path} ` +
+        reason: String.ReducerConcat.combineAll([
+          `the default ledger directory ${path} `,
           "is not an absolute, normalized path",
+        ]),
       }),
   )

@@ -1,4 +1,4 @@
-import { Array as Arr } from "effect"
+import { Array as Arr, String } from "effect"
 import type { TaskRulingAdded } from "../domain/task-ruling-events.ts"
 import {
   classifyTaskPaths,
@@ -18,15 +18,17 @@ export const pathsText = (
 
 /** The body of "Paths to check", shared by both task reviewers. */
 export const taskPathSection = (paths: TaskPathChecks): string =>
-  "Outside the worktree\n" +
-  pathList(paths.outside) +
-  "\n\nWith a protected name\n" +
-  pathList(paths.protected) +
-  "\n\nFor each path listed, say whether the implementer must read it or " +
-  "change it. Either client may be drawn to implement, so treat a path " +
-  "outside the worktree as one it cannot read, and a protected path as one " +
-  "it cannot change. Each one it must use is a finding. A path cited only " +
-  "as a source or for the record is not."
+  String.ReducerConcat.combineAll([
+    "Outside the worktree\n",
+    pathList(paths.outside),
+    "\n\nWith a protected name\n",
+    pathList(paths.protected),
+    "\n\nFor each path listed, say whether the implementer must read it or ",
+    "change it. Either client may be drawn to implement, so treat a path ",
+    "outside the worktree as one it cannot read, and a protected path as one ",
+    "it cannot change. Each one it must use is a finding. A path cited only ",
+    "as a source or for the record is not.",
+  ])
 
 /** Each cleaned path as written, one per line, or none. */
 const pathList = (paths: ReadonlyArray<string>): string =>

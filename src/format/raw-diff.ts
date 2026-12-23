@@ -49,9 +49,11 @@ const idLayout = "[0-9a-f]{40}|[0-9a-f]{64}"
  * The status is checked apart, so an unknown one is named in the failure.
  */
 const headerPattern = new RegExp(
-  `^:(?<sourceMode>${modeLayout}) (?<targetMode>${modeLayout}) ` +
-    `(?<sourceId>${idLayout}) (?<targetId>${idLayout}) ` +
+  String.ReducerConcat.combineAll([
+    `^:(?<sourceMode>${modeLayout}) (?<targetMode>${modeLayout}) `,
+    `(?<sourceId>${idLayout}) (?<targetId>${idLayout}) `,
     "(?<letter>[A-Z][0-9]*)$",
+  ]),
 )
 
 /** A raw header's captured fields. */

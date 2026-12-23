@@ -52,8 +52,10 @@ const pathLines = (paths: ReadonlyArray<LandedPath>): ReadonlyArray<string> =>
 
 /** One path landed outside the session, with both states. */
 const landedLine = (landed: LandedPath): string =>
-  `- ${markdownPath(landed.path)}: ${landedOutside}; the commit left ` +
-  `${stateText(landed.landed)}, the session ${sessionText(landed)}`
+  String.ReducerConcat.combineAll([
+    `- ${markdownPath(landed.path)}: ${landedOutside}; the commit left `,
+    `${stateText(landed.landed)}, the session ${sessionText(landed)}`,
+  ])
 
 /** The session's state of the path, or that it did not change it. */
 const sessionText = (landed: LandedPath): string =>

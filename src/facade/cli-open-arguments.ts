@@ -9,7 +9,7 @@
 // scope as a review scope. `--reviewer` with any of the three reviewer
 // flags and a flag followed by a flag-shaped word are usage errors. How
 // the flags resolve over the configuration is Features' to decide.
-import { Array as Arr, Record, Result } from "effect"
+import { Array as Arr, Record, Result, String } from "effect"
 import { Client } from "../domain/clients.ts"
 import { TrancheId } from "../domain/ids.ts"
 import { ReviewScope } from "../domain/review-scope.ts"
@@ -71,8 +71,10 @@ const openOf = (flags: Flags): Result.Result<CliCommand, UsageError> =>
 const policyFlagsOf = (flags: Flags): Result.Result<SessionOpen, UsageError> =>
   reviewerConflict(flags)
     ? failed(
-        "--reviewer goes with none of --first-reviewer, --between-reviewer " +
+        String.ReducerConcat.combineAll([
+          "--reviewer goes with none of --first-reviewer, --between-reviewer ",
           "and --gate-reviewer",
+        ]),
       )
     : Result.map(
         Result.all({

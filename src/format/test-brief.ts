@@ -48,20 +48,23 @@ export const testRunsHeading =
  * (A13; dogfood-11 ruling 10): every test statement in the handoff is a
  * claim, whatever heading it sits under.
  */
-export const testClaimsUnverified =
-  "Every statement in the handoff about tests or their results is the " +
-  "agent's unverified claim, " +
-  "whatever heading it sits under."
+export const testClaimsUnverified = Str.ReducerConcat.combineAll([
+  "Every statement in the handoff about tests or their results is the ",
+  "agent's unverified claim, ",
+  "whatever heading it sits under.",
+])
 
 /** The paragraph before the list of commands. */
-const introduction =
-  "You may run these test commands with the Bash tool, through " +
-  "tarlatan's test runner, tl-test:"
+const introduction = Str.ReducerConcat.combineAll([
+  "You may run these test commands with the Bash tool, through ",
+  "tarlatan's test runner, tl-test:",
+])
 
 /** The paragraph before the list of commands, for Codex's shell. */
-const codexIntroduction =
-  "You may run these test commands in your shell, through " +
-  "tarlatan's test runner, tl-test:"
+const codexIntroduction = Str.ReducerConcat.combineAll([
+  "You may run these test commands in your shell, through ",
+  "tarlatan's test runner, tl-test:",
+])
 
 /**
  * Claude's waiting rule: the Bash tool's maximum timeout covers
@@ -74,9 +77,10 @@ const bashTimeoutRule = "Give the Bash tool its maximum timeout, 600000 ms."
  * a shell call yields within seconds while the process runs on, so the
  * agent keeps reading until the result line and starts no second run.
  */
-const codexWaitRule =
-  "A run can outlast one shell call: keep reading its output until " +
-  "tl-test prints its result line, and do not start a second run meanwhile."
+const codexWaitRule = Str.ReducerConcat.combineAll([
+  "A run can outlast one shell call: keep reading its output until ",
+  "tl-test prints its result line, and do not start a second run meanwhile.",
+])
 
 /**
  * The rule that `tl-test`'s REFUSED is not a denial (dogfood-32 ruling 2,
@@ -84,10 +88,11 @@ const codexWaitRule =
  * fixes them and runs again; the briefs' rule to quote a refusal and stop
  * is the sandbox's.
  */
-const refusedRule =
-  "tl-test's REFUSED result is about your arguments, not a denial: read " +
-  "its reason, fix the arguments and run again; the rule to quote a " +
-  "refusal and stop applies to the sandbox, not to it."
+const refusedRule = Str.ReducerConcat.combineAll([
+  "tl-test's REFUSED result is about your arguments, not a denial: read ",
+  "its reason, fix the arguments and run again; the rule to quote a ",
+  "refusal and stop applies to the sandbox, not to it.",
+])
 
 /**
  * The rules of a run, one per line (dogfood-11 ruling 10), with the
@@ -96,10 +101,14 @@ const refusedRule =
 const runRulesWith = (waitRule: string) =>
   Arr.join(
     [
-      "A run is your own feedback, not a gate, and tl-test's argument " +
+      Str.ReducerConcat.combineAll([
+        "A run is your own feedback, not a gate, and tl-test's argument ",
         "check is not a security boundary.",
-      "Read the result line tl-test prints last, not which files ran: the " +
+      ]),
+      Str.ReducerConcat.combineAll([
+        "Read the result line tl-test prints last, not which files ran: the ",
         "runner decides which tests the files you name select.",
+      ]),
       waitRule,
       "A command with at most 1 file per run (maxFiles 1) takes one file.",
       "Never start a background service from a test.",
@@ -116,16 +125,18 @@ const runRulesWith = (waitRule: string) =>
  */
 const formNotes: Record.ReadonlyRecord<TestArgumentForm, string> = {
   [TestArgumentForms.Files]: Str.empty,
-  [TestArgumentForms.Package]:
-    ". tl-test runs the package of each named file: the runner gets the " +
+  [TestArgumentForms.Package]: Str.ReducerConcat.combineAll([
+    ". tl-test runs the package of each named file: the runner gets the ",
     "file's directory as ./<dir>, once per directory.",
+  ]),
 }
 
 /** The handoff's instruction for the runs. */
-const handoffInstruction =
-  "In your handoff, list each run (the command's name, the files and " +
-  "the result line) " +
-  `under the heading "${testRunsHeading}".`
+const handoffInstruction = Str.ReducerConcat.combineAll([
+  "In your handoff, list each run (the command's name, the files and ",
+  "the result line) ",
+  `under the heading "${testRunsHeading}".`,
+])
 
 /**
  * The paragraphs "What to do" ends with when test commands are
@@ -176,13 +187,15 @@ const commandLines = (brief: TestBrief): string =>
  * byte.
  */
 const commandLine = (launcher: string, command: BriefedTestCommand): string =>
-  `- \`${command.name}\`: files matching ${patternList(command.files)}; ` +
-  `time limit ${String(command.timeLimitSeconds)} s; ` +
-  `at most ${String(command.maxFiles)} files per run ` +
-  `(maxFiles ${String(command.maxFiles)}). ` +
-  `Call: \`${launcher} ${command.name} <file>...\`` +
-  exampleNote(launcher, command) +
-  formNotes[command.passAs]
+  Str.ReducerConcat.combineAll([
+    `- \`${command.name}\`: files matching ${patternList(command.files)}; `,
+    `time limit ${String(command.timeLimitSeconds)} s; `,
+    `at most ${String(command.maxFiles)} files per run `,
+    `(maxFiles ${String(command.maxFiles)}). `,
+    `Call: \`${launcher} ${command.name} <file>...\``,
+    exampleNote(launcher, command),
+    formNotes[command.passAs],
+  ])
 
 /**
  * The note after a command's call: `; e.g.` and the call with its example,

@@ -2,7 +2,7 @@
 // record design, sections 1 to 3; dogfood-22 owner ruling 5): the worktree
 // differs from it, it was never kept, or a change would log nothing. Apart
 // from command-refusals.ts, which joins them to `Refusal`.
-import { Schema } from "effect"
+import { Schema, String } from "effect"
 import { PathChange } from "../domain/change-events.ts"
 import { Revision } from "../domain/ids.ts"
 
@@ -16,17 +16,19 @@ export const driftPathsShown = 50
  * What {@link Drift} tells the owner to do (dogfood-22 owner ruling 14):
  * log the edit, or put it back by hand.
  */
-export const driftNext =
-  "log the edit with `tl change --by owner|coordinator --note <reason>`, " +
-  "or put the edit back by hand"
+export const driftNext = String.ReducerConcat.combineAll([
+  "log the edit with `tl change --by owner|coordinator --note <reason>`, ",
+  "or put the edit back by hand",
+])
 
 /**
  * What {@link CurrentTreeUnknown} tells the owner to do (design section 1):
  * back up to a kept tree, or abandon the session.
  */
-export const currentTreeUnknownNext =
-  "back up to a kept tree with `tl back-up`, or close the session with " +
-  "`tl session close --abandoned`"
+export const currentTreeUnknownNext = String.ReducerConcat.combineAll([
+  "back up to a kept tree with `tl back-up`, or close the session with ",
+  "`tl session close --abandoned`",
+])
 
 const driftClass = Schema.TaggedClass<Drift>()
 

@@ -1,7 +1,7 @@
 // The reasons a Codex home or one of its directories is refused, as text:
 // a pure mapping from a reading to reasons, apart from the judgments that
 // combine them.
-import { Array as Arr, Match, Schema } from "effect"
+import { Array as Arr, Match, Schema, String as Str } from "effect"
 import {
   CodexEntryFound,
   type CodexEntryReading,
@@ -57,8 +57,10 @@ const plantedReason = (relative: string): string =>
  * The reason a forbidden entry that could not be inspected refuses the home.
  */
 const uninspectedReason = (uninspected: CodexEntryUninspected): string =>
-  `could not inspect ${uninspected.entry}, ` +
-  `which the reviewer would load if present: ${uninspected.reason}`
+  Str.ReducerConcat.combineAll([
+    `could not inspect ${uninspected.entry}, `,
+    `which the reviewer would load if present: ${uninspected.reason}`,
+  ])
 
 /** The reasons a found directory cannot be used; its entries are allowed. */
 const foundReasons = (found: CodexEntryFound): ReadonlyArray<string> =>

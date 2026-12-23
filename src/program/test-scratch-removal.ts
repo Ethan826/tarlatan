@@ -33,23 +33,42 @@ export const removedScratch = (
   made: MadeDirectory,
 ): Effect.Effect<void> =>
   Effect.gen(function* () {
-    const { removeTree } = context.capabilities
     const warn = oneLineWarning(context)
     const now = yield* entryIdentity(made.path)
     if (!Option.exists(now, isSameDirectory(made))) {
       return yield* warn(
-        `tarlatan: left ${made.path} in place: ` +
+        String.ReducerConcat.combineAll([
+          `tarlatan: left ${made.path} in place: `,
           "it is not the directory this launch made",
+        ]),
       )
     }
+    return yield* movedAndRemoved(context, scratchRoot, made)
+  })
+
+/**
+ * The second step of {@link removedScratch}: renames `made` aside under
+ * `scratchRoot`, out of the sandbox's reach, then removes it; one warning
+ * line when either step fails.
+ */
+const movedAndRemoved = (
+  context: RemovalContext,
+  scratchRoot: string,
+  made: MadeDirectory,
+): Effect.Effect<void> =>
+  Effect.gen(function* () {
+    const { removeTree } = context.capabilities
+    const warn = oneLineWarning(context)
     const removed = `${scratchRoot}/${removedDirectoryName}`
     const target = `${removed}/${basename(made.path)}`
     const renamed = yield* Effect.result(renameEntry(made.path, target))
     return yield* Result.match(renamed, {
       onFailure: (failed) =>
         warn(
-          `tarlatan: left ${made.path} in place: ` +
+          String.ReducerConcat.combineAll([
+            `tarlatan: left ${made.path} in place: `,
             `it could not be moved aside (${failed.reason})`,
+          ]),
         ),
       onSuccess: () =>
         Effect.flatMap(removeTree(target), warnedRemoval(context, target)),
@@ -63,8 +82,10 @@ const warnedRemoval =
       TreeRemoved: () => Effect.void,
       TreeRemovalSkipped: () =>
         oneLineWarning(context)(
-          `tarlatan: left ${target}: this Python's shutil.rmtree ` +
+          String.ReducerConcat.combineAll([
+            `tarlatan: left ${target}: this Python's shutil.rmtree `,
             "does not avoid symlink attacks",
+          ]),
         ),
       TreeRemovalFailed: (failed) =>
         oneLineWarning(context)(

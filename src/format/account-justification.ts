@@ -50,15 +50,19 @@ const unchangedLead = "- changed no path, correction"
  * mxnbusg2-bevhyn F4): id, severity, path, overrule, changes.
  */
 const namedFindingLine = (finding: ShownFinding): string =>
-  `- finding ${reversiblyPrintable(finding.qualifiedId)} ` +
-  `(${reversiblyPrintable(finding.severity)})${pathText(finding)}: ` +
-  `shown by no correction's copy${overruledText(finding)}` +
-  namedText(finding)
+  Str.ReducerConcat.combineAll([
+    `- finding ${reversiblyPrintable(finding.qualifiedId)} `,
+    `(${reversiblyPrintable(finding.severity)})${pathText(finding)}: `,
+    `shown by no correction's copy${overruledText(finding)}`,
+    namedText(finding),
+  ])
 
 /** A candidate copy that could not be read (ruling 1). */
 const problemLine = (problem: CandidateUnreadable): string =>
-  `- findings copy unreadable: ${markdownPath(problem.path)}: ` +
-  reversiblyPrintable(problem.detail)
+  Str.ReducerConcat.combineAll([
+    `- findings copy unreadable: ${markdownPath(problem.path)}: `,
+    reversiblyPrintable(problem.detail),
+  ])
 
 /** The lines of row `index`'s justification. */
 const rowJustification =
@@ -79,8 +83,10 @@ const justifiedLines =
   (justification: RowJustification): ReadonlyArray<string> =>
     Match.valueTags(justification, {
       TaskJustified: (task) => [
-        `${lead}: task ${markdownPath(task.taskPath)}, ` +
+        Str.ReducerConcat.combineAll([
+          `${lead}: task ${markdownPath(task.taskPath)}, `,
           `digest ${task.taskSha256}`,
+        ]),
         `${lead}: prior work present at open: ${pathList(task.priorWork)}`,
       ],
       CorrectionJustified: (correction) => correctionLines(lead, correction),
@@ -117,8 +123,10 @@ const copyLines = (lead: string, copy: CopyShown): ReadonlyArray<string> =>
     ],
     CopyMissing: (missing) => [missingLine(lead, missing.sha256)],
     HandoffUnreadable: (unreadable) => [
-      `${lead}: handoff unreadable: ${unreadable.reviewOpId}: ` +
+      Str.ReducerConcat.combineAll([
+        `${lead}: handoff unreadable: ${unreadable.reviewOpId}: `,
         reversiblyPrintable(unreadable.detail),
+      ]),
       ...Option.match(unreadable.copyMissing, {
         onNone: () => Arr.empty(),
         onSome: (missing) => [missingLine(lead, missing.sha256)],
@@ -154,9 +162,11 @@ const contractLines = (
 const findingLine =
   (lead: string) =>
   (finding: ShownFinding): string =>
-    `${lead}: finding ${reversiblyPrintable(finding.qualifiedId)} ` +
-    `(${reversiblyPrintable(finding.severity)})${pathText(finding)}` +
-    `${editedText(finding)}: ${statusText(finding)}${namedText(finding)}`
+    Str.ReducerConcat.combineAll([
+      `${lead}: finding ${reversiblyPrintable(finding.qualifiedId)} `,
+      `(${reversiblyPrintable(finding.severity)})${pathText(finding)}`,
+      `${editedText(finding)}: ${statusText(finding)}${namedText(finding)}`,
+    ])
 
 /** The path a finding names, when it names one. */
 const pathText = (finding: ShownFinding): string =>
@@ -179,7 +189,7 @@ const editedText = (finding: ShownFinding): string =>
 
 /** Answered or left out, then overruled or not; never "open" (ruling 3). */
 const statusText = (finding: ShownFinding): string =>
-  answeredText(finding) + overruledText(finding)
+  `${answeredText(finding)}${overruledText(finding)}`
 
 /** Answered by a correction's round, or left out by the copy. */
 const answeredText = (finding: ShownFinding): string =>
@@ -203,9 +213,11 @@ const notOverruled = (finding: ShownFinding): string =>
 
 /** An overrule with its ruling. */
 const overruleText = (overrule: OverruleShown): string =>
-  `; overruled, ruling ${overrule.rulingId}: ` +
-  `${reversiblyPrintable(overrule.ruling)}; note: ` +
-  reversiblyPrintable(overrule.note)
+  Str.ReducerConcat.combineAll([
+    `; overruled, ruling ${overrule.rulingId}: `,
+    `${reversiblyPrintable(overrule.ruling)}; note: `,
+    reversiblyPrintable(overrule.note),
+  ])
 
 /** The logged changes whose note names the finding, if any. */
 const namedText = (finding: ShownFinding): string =>

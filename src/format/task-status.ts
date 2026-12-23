@@ -3,7 +3,7 @@
 // reversibly printable, so a path or a reason can neither add a line nor
 // reach the terminal as an escape sequence. `--json` is the report encoded
 // through `TaskStatusJson`, so a script decodes it with the same schema.
-import { Array as Arr, Match, Option, Schema } from "effect"
+import { Array as Arr, Match, Option, Schema, String as Str } from "effect"
 import { memberName } from "../domain/member-name.ts"
 import { StepOutcome } from "../domain/outcomes.ts"
 import {
@@ -174,7 +174,8 @@ const costLine = (cost: ShownCost): string =>
 const incompleteLines = (
   incomplete: TaskReviewIncomplete,
 ): ReadonlyArray<string> => [
-  `${indent}review ${incomplete.opId} ${incomplete.client} incomplete ` +
+  Str.ReducerConcat.combineAll([
+    `${indent}review ${incomplete.opId} ${incomplete.client} incomplete `,
     `${Option.getOrElse(
       Option.map(
         incomplete.group,
@@ -182,6 +183,7 @@ const incompleteLines = (
       ),
       () => "launch not recorded",
     )} ${reviewedText(incomplete.headRevision, incomplete.worktree)}`,
+  ]),
   costLine(incomplete.cost),
   ...Arr.map(incomplete.files, fileLine),
 ]
@@ -200,9 +202,11 @@ const reviewedText = (head: Revision, worktree: ReviewedWorktree): string =>
 
 /** A recorded review's outcome line: outcome, usability, findings, scope. */
 const doneLine = (done: TaskReviewDone): string =>
-  `${indent}review ${done.opId} ${done.client} ${outcomeName(done)} ` +
-  `${done.usable ? "usable" : "not usable"} findings ${findingsText(done)} ` +
-  reviewedText(done.headRevision, done.worktree)
+  Str.ReducerConcat.combineAll([
+    `${indent}review ${done.opId} ${done.client} ${outcomeName(done)} `,
+    `${done.usable ? "usable" : "not usable"} findings ${findingsText(done)} `,
+    reviewedText(done.headRevision, done.worktree),
+  ])
 
 /** The name of a recorded review's outcome. */
 const outcomeName = (done: TaskReviewDone): string =>

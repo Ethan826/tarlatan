@@ -15,7 +15,7 @@
 // Implement and correct end with a "Denials" section and the review brief
 // has "If something is denied" just before "Your reply" (design ruling 7;
 // dogfood-18 owner ruling 6); both texts come from denials.ts.
-import { Array as Arr, Option } from "effect"
+import { Array as Arr, Option, String } from "effect"
 import type { Revision } from "../domain/ids.ts"
 import { Roles, type Role } from "../domain/roles.ts"
 import type { Ruling } from "../domain/rulings.ts"
@@ -58,18 +58,20 @@ import { type ChecksOnTree, checksSection } from "./brief-checks.ts"
  * checks", Coverage) that `status` and every review brief state: what a
  * snapshot tree holds, and what it leaves out.
  */
-export const snapshotCoverage =
-  "The tree covers tracked files and untracked files that git does not\n" +
-  "ignore. It does not cover ignored files, empty directories, anything\n" +
-  "outside the working directory, or the git directory."
+export const snapshotCoverage = String.ReducerConcat.combineAll([
+  "The tree covers tracked files and untracked files that git does not\n",
+  "ignore. It does not cover ignored files, empty directories, anything\n",
+  "outside the working directory, or the git directory.",
+])
 
 /**
  * The statement that the agent has no earlier transcript; the task-review brief
  * states it too.
  */
-export const freshSession =
-  "You work in a fresh session: you have no transcript of any earlier\n" +
-  "session, and everything you need is in this brief."
+export const freshSession = String.ReducerConcat.combineAll([
+  "You work in a fresh session: you have no transcript of any earlier\n",
+  "session, and everything you need is in this brief.",
+])
 
 /**
  * The implementer's brief: first "Progress", the checklist request

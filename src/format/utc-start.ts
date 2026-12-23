@@ -40,9 +40,11 @@ const months = [
 
 /** The layout, with a group for each field; the day may be space-padded. */
 const lstartPattern = new RegExp(
-  globalThis.String.raw`^(?<weekday>[A-Z][a-z]{2}) (?<month>[A-Z][a-z]{2}) ` +
-    globalThis.String.raw`(?<day>[ \d]\d) (?<hour>\d{2}):(?<minute>\d{2}):` +
+  String.ReducerConcat.combineAll([
+    globalThis.String.raw`^(?<weekday>[A-Z][a-z]{2}) (?<month>[A-Z][a-z]{2}) `,
+    globalThis.String.raw`(?<day>[ \d]\d) (?<hour>\d{2}):(?<minute>\d{2}):`,
     globalThis.String.raw`(?<second>\d{2}) (?<year>\d{4})$`,
+  ]),
 )
 
 /** The calendar parts of a text, with the weekday it names. */

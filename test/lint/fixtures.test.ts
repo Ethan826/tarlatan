@@ -7,6 +7,11 @@ import { Effect, Context, Layer } from "effect"
 import { ESLint } from "eslint"
 import { type Expected, closedNames, nameLine } from "./fixture-expectations.ts"
 import { mustFailComments } from "./fixture-must-fail-comments.ts"
+import {
+  concatReports,
+  concatRuleId,
+  mustFailConcat,
+} from "./fixture-must-fail-concat.ts"
 import { mustFailIdentities } from "./fixture-identities.ts"
 import { mustFailEntries } from "./fixture-must-fail-entries.ts"
 import { mustFailRecursion } from "./fixture-must-fail-recursion.ts"
@@ -21,6 +26,7 @@ const mustFail: Record<string, ReadonlyArray<Expected>> = {
   ...mustFailComments,
   ...mustFailRecursion,
   ...mustFailIdentities,
+  ...mustFailConcat,
 }
 
 const clean: ReadonlyArray<string> = [
@@ -35,6 +41,7 @@ const clean: ReadonlyArray<string> = [
   "src/runtime/native-ok.ts",
   "src/runtime/recursion-ok.ts",
   "src/runtime/identities-ok.ts",
+  "src/runtime/concat-ok.ts",
   "src/format/ok.ts",
   "test/relaxed.ts",
 ]
@@ -118,6 +125,33 @@ const identityReports = (result: ESLint.LintResult | undefined) =>
       message,
     }))
 
+// Dogfood-49d test facts 1 and 2: the string-concatenation rule's reports
+// in every linted fixture, and the ones concatReports expects there (none
+// in any other fixture), compared exactly by rule id, severity, line and
+// message.
+const concatReportsIn = (result: ESLint.LintResult | undefined) =>
+  (result?.messages ?? [])
+    .filter((found) => found.ruleId === concatRuleId)
+    .map(({ ruleId, severity, line, message }) => ({
+      ruleId,
+      severity,
+      line,
+      message,
+    }))
+
+const concatFound = (linted: Linted) =>
+  Object.fromEntries(
+    Object.entries(linted).map(([file, result]) => [
+      file,
+      concatReportsIn(result),
+    ]),
+  )
+
+const concatExpected = (linted: Linted) =>
+  Object.fromEntries(
+    Object.keys(linted).map((file) => [file, concatReports[file] ?? []]),
+  )
+
 layer(lintedFixtures, { timeout: 120_000 })("lint fixtures", (it) => {
   it(
     "each closed vocabulary name has its own line in the bare-names " +
@@ -168,6 +202,16 @@ layer(lintedFixtures, { timeout: 120_000 })("lint fixtures", (it) => {
         for (const [file, expected] of Object.entries(mustFailIdentities)) {
           expect(identityReports(linted[file]), file).toEqual(expected)
         }
+      }),
+    120_000,
+  )
+
+  it.effect(
+    "each string join reports exactly its own error, and nothing else does",
+    () =>
+      Effect.gen(function* () {
+        const linted = yield* LintedFixtures
+        expect(concatFound(linted)).toEqual(concatExpected(linted))
       }),
     120_000,
   )

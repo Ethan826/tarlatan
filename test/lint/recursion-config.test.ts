@@ -12,6 +12,10 @@
 // `unapproved-scc` diagnostic on its line, and reports nothing of the rule
 // in an untouched file linted beside it. Counterexample: the rule
 // configured for lint-fixtures/ only, or at warning severity.
+// Dogfood-49d fact 3 adds a `+` of two strings to the same copy: the
+// string-concatenation rule reports it once, as an error on its line, and
+// nothing in the control. Counterexample: a rule of that name that does
+// nothing.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
 import { ESLint, type Linter } from "eslint"
@@ -48,6 +52,18 @@ const probe = [
   "",
 ].join("\n")
 
+/** The string-concatenation rule's id (dogfood-49d). */
+const concatRuleId = "rigor/no-string-concatenation"
+
+/** A `+` of two strings, appended to the copy of `target` (fact 3). */
+const joinProbe = [
+  "",
+  "/** A join of two strings the concatenation test adds (dogfood-49d). */",
+  "export const probeJoin = (left: string, right: string): string =>",
+  "  left + right",
+  "",
+].join("\n")
+
 /** ESLint did not run. */
 class LintFailed extends Schema.TaggedError<LintFailed>()("LintFailed", {
   reason: Schema.String,
@@ -79,12 +95,19 @@ const copyProject = (copy: string): void => {
 /** Whether `line` declares the probe. */
 const isProbeLine = (line: string) => line.startsWith("export const probeDepth")
 
-/** Appends the probe to the copy's `target`; returns the probe's line. */
-const addProbe = (copy: string): number => {
-  const text = `${readFileSync(`${copy}/${target}`, "utf8")}${probe}`
+/** Whether `line` holds the join probe's `+`. */
+const isJoinLine = (line: string) => line === "  left + right"
+
+/** Appends both probes to the copy's `target`; returns each probe's line. */
+const addProbe = (copy: string) => {
+  const original = readFileSync(`${copy}/${target}`, "utf8")
+  const text = `${original}${probe}${joinProbe}`
   writeFileSync(`${copy}/${target}`, text)
   const lines = text.split("\n")
-  return lines.findIndex(isProbeLine) + 1
+  return {
+    line: lines.findIndex(isProbeLine) + 1,
+    joinLine: lines.findIndex(isJoinLine) + 1,
+  }
 }
 
 /** What a report of the rule says, for comparison. */
@@ -110,6 +133,25 @@ const reportsIn = (
 ): ReadonlyArray<Report> =>
   (result?.messages ?? []).filter(isRecursion).map(reportOf)
 
+/** Whether `found` is the concatenation rule's. */
+const isJoin = (found: Linter.LintMessage) => found.ruleId === concatRuleId
+
+/** The concatenation rule's reports in `result`, by line and severity. */
+const joinsIn = (result: ESLint.LintResult | undefined) =>
+  (result?.messages ?? [])
+    .filter(isJoin)
+    .map(({ line, severity }) => ({ line, severity }))
+
+/** Both rules' reports in a probed copy's `target` and `control`. */
+interface Probed {
+  readonly line: number
+  readonly joinLine: number
+  readonly target: ReadonlyArray<Report>
+  readonly control: ReadonlyArray<Report>
+  readonly targetJoins: ReturnType<typeof joinsIn>
+  readonly controlJoins: ReturnType<typeof joinsIn>
+}
+
 /** Lints `files` under `cwd` through the configuration found there. */
 const lint = (cwd: string, files: ReadonlyArray<string>) =>
   Effect.tryPromise({
@@ -121,26 +163,34 @@ const lint = (cwd: string, files: ReadonlyArray<string>) =>
 const probedReports = (copy: string) =>
   Effect.gen(function* () {
     copyProject(copy)
-    const line = addProbe(copy)
+    const { line, joinLine } = addProbe(copy)
     const results = yield* lint(copy, [target, control])
     const byFile = (file: string) =>
-      reportsIn(results.find((result) => result.filePath === `${copy}/${file}`))
-    return { line, target: byFile(target), control: byFile(control) }
+      results.find((result) => result.filePath === `${copy}/${file}`)
+    return {
+      line,
+      joinLine,
+      target: reportsIn(byFile(target)),
+      control: reportsIn(byFile(control)),
+      targetJoins: joinsIn(byFile(target)),
+      controlJoins: joinsIn(byFile(control)),
+    }
   })
 
 /** The rule's reports from a probed copy, in a directory then removed. */
 const probed = withDirectory("tl-recursion-copy-", probedReports)
 
-/** The probe is reported once, as an error on its line; the control not. */
-const expectProbeReported = (reports: {
-  readonly line: number
-  readonly target: ReadonlyArray<Report>
-  readonly control: ReadonlyArray<Report>
-}): void => {
+/**
+ * Each probe is reported once, as an error on its line, by its own rule;
+ * the control not (dogfood-49d fact 3 adds the join).
+ */
+const expectProbeReported = (reports: Probed): void => {
   expect(reports.target).toEqual([
     { line: reports.line, severity: 2, unapproved: true },
   ])
   expect(reports.control).toEqual([])
+  expect(reports.targetJoins).toEqual([{ line: reports.joinLine, severity: 2 }])
+  expect(reports.controlJoins).toEqual([])
 }
 
 /** The effective configuration of `file` under `cwd`. */

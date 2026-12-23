@@ -4,7 +4,7 @@
 // them, the findings in play with the owner's rulings on them, and what to
 // do with them. Also the changed-path lines both of a review brief's path
 // lists use. Program passes every value in; nothing here reads a file.
-import { Array, Option } from "effect"
+import { Array, Option, String } from "effect"
 import type { Revision } from "../domain/ids.ts"
 import type { Ruling } from "../domain/rulings.ts"
 import {
@@ -34,9 +34,10 @@ export interface SinceLast {
 }
 
 /** The line before a non-empty list of paths changed since the last review. */
-const sinceIntroduction =
-  "From `git diff-tree -r --name-status` between the two trees, each\n" +
-  "path as a JSON string:"
+const sinceIntroduction = String.ReducerConcat.combineAll([
+  "From `git diff-tree -r --name-status` between the two trees, each\n",
+  "path as a JSON string:",
+])
 
 /** What the section says when no path changed since the last review. */
 const noChangeSince = "No path changed since the last review."
@@ -57,13 +58,14 @@ const rulingsIntroduction = "The owner's rulings on them:"
  * yet satisfy, whether or not it rules on one of those findings
  * (dogfood-25 owner ruling 9).
  */
-const sinceInstruction =
-  "Check that each finding above is fixed or ruled on. Also report, as a\n" +
-  "finding, every owner or coordinator ruling given in this brief that the\n" +
-  "tree does not yet satisfy, whether or not it rules on one of those\n" +
-  "findings. Review the changed paths and what they touch; read other files\n" +
-  "only to follow a change. Report new findings in the same block as any\n" +
-  "other."
+const sinceInstruction = String.ReducerConcat.combineAll([
+  "Check that each finding above is fixed or ruled on. Also report, as a\n",
+  "finding, every owner or coordinator ruling given in this brief that the\n",
+  "tree does not yet satisfy, whether or not it rules on one of those\n",
+  "findings. Review the changed paths and what they touch; read other files\n",
+  "only to follow a change. Report new findings in the same block as any\n",
+  "other.",
+])
 
 /** The section "Since the last review" for `since`. */
 export const sinceLastSection = (since: SinceLast): string =>

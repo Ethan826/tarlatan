@@ -49,6 +49,8 @@ const absoluteLedger = (
   String.startsWith(root)(target.ledger)
     ? Result.succeed(target)
     : Result.fail(
-        `the ledger path ${Formatter.formatJson(target.ledger)} ` +
+        String.ReducerConcat.combineAll([
+          `the ledger path ${Formatter.formatJson(target.ledger)} `,
           "is not absolute",
+        ]),
       )

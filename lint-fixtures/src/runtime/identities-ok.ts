@@ -10,7 +10,6 @@ export const namedArray = Arr.empty<string>()
 export const ordinaryArray: ReadonlyArray<string> = ["value"]
 export const zero = (count: number) => count === 0
 export const template = (text: string) => `text: ${text}`
-export const concatenate = (left: string, right: string) => left + right
 export const marked = (flag: boolean) =>
   Boolean.match(flag, { onTrue: () => "*", onFalse: () => String.empty })
 export const joined = (pieces: ReadonlyArray<string>) =>

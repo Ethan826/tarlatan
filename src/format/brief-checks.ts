@@ -54,12 +54,13 @@ export type ChecksOnTree = CheckedTree | WaivedTree
 const heading = "Checks on this tree"
 
 /** The lead before a check's entries (dogfood-27 ruling 5, owner's words). */
-export const checkLead =
-  "Tarlatan ran these commands on a fresh export of this tree; their\n" +
-  "endings are recorded, not claimed. Report each command that did not\n" +
-  "exit 0 (a nonzero exit, `TimedOut`, `Signaled`, `NotStarted` or\n" +
-  "`Lost`) as a finding unless a ruling covers it; `Skipped` means an\n" +
-  "earlier command stopped the check."
+export const checkLead = String.ReducerConcat.combineAll([
+  "Tarlatan ran these commands on a fresh export of this tree; their\n",
+  "endings are recorded, not claimed. Report each command that did not\n",
+  "exit 0 (a nonzero exit, `TimedOut`, `Signaled`, `NotStarted` or\n",
+  "`Lost`) as a finding unless a ruling covers it; `Skipped` means an\n",
+  "earlier command stopped the check.",
+])
 
 /** The line a waiver is shown with (dogfood-27 ruling 5, owner's words). */
 export const waiverLine = "The owner waived the check of this tree."

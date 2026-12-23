@@ -11,10 +11,20 @@
 // of review mxdjoba3-z7tiuj). Of a change no tree holds, each says only
 // that it is on no chain of logged changes to that tree (finding F2).
 // Program reads each patch file and passes its bytes, with the strict
-// UTF-8 decoder Runtime owns; nothing here reads a file.
+// UTF-8 decoder Runtime owns; nothing here reads a file. The introductions
+// and what a section says of each change are in brief-changes-words.ts.
 import { Array as Arr, Option } from "effect"
 import type { ChangeRecorded } from "../domain/change-events.ts"
 import type { OpId, Revision } from "../domain/ids.ts"
+import {
+  correctionIntroduction,
+  heldRemark,
+  notHeldRemark,
+  reviewHeldRemark,
+  reviewIntroduction,
+  reviewNotHeldRemark,
+  startHeldRemark,
+} from "./brief-changes-words.ts"
 import { lineBreak, paragraphBreak, quoted, section } from "./brief-layout.ts"
 import { patchParagraph } from "./brief-patch.ts"
 import type { StrictUtf8 } from "./cost-lines.ts"
@@ -70,57 +80,6 @@ const reviewHeading = "Logged changes since the last review"
 
 /** The heading of the correction brief's section. */
 const correctionHeading = "Changes logged since the review"
-
-/**
- * What the review brief says before the changes: they are not the agent's
- * work, and each says which tree holds it (finding F1 of review
- * mxdjoba3-z7tiuj), with what holding means.
- */
-const reviewIntroduction =
-  "The owner or the coordinator made these edits between steps and logged\n" +
-  "them with `tl change`, in this order. They are not the agent's work.\n" +
-  "Each says which tree holds it: this tree, or the tree the agent's last\n" +
-  "step started from. A tree holds a change when it is the tree the change\n" +
-  "produced, or a chain of logged changes through the change reaches it."
-
-/**
- * What the correction brief says before the changes: they are the
- * session's history since the review, each says whether `tree` holds it,
- * with what holding means, and the corrector keeps those it holds.
- */
-const correctionIntroduction = (tree: Revision) =>
-  "The owner or the coordinator made these edits after the review and\n" +
-  "logged them with `tl change`, in this order. Each says whether tree\n" +
-  `${tree} holds it: whether it is the tree the change produced, or a chain\n` +
-  "of logged changes from the reviewed tree through the change reaches\n" +
-  "it. Keep the changes it holds: do not undo them."
-
-/** What the correction brief says of a change the tree holds. */
-const heldRemark = "This tree holds this change. Keep it."
-
-/**
- * What the correction brief says of a change the tree does not hold: only
- * what is known (finding F2 of review mxdjoba3-z7tiuj).
- */
-const notHeldRemark =
-  "This change is on no chain of logged changes from the reviewed tree\n" +
-  "to this tree."
-
-/** What the review brief says of a change the tree under review holds. */
-const reviewHeldRemark = "This tree holds this change."
-
-/**
- * What the review brief says of a change only the reviewed edit's start
- * holds.
- */
-const startHeldRemark =
-  "The tree the agent's last step started from holds this change; this\n" +
-  "tree is on no chain of logged changes through it."
-
-/** What the review brief says of a change neither tree holds. */
-const reviewNotHeldRemark =
-  "This change is on no chain of logged changes to this tree or to the\n" +
-  "tree the agent's last step started from."
 
 /** The line before a change's paths. */
 const pathsLead = "Paths:"

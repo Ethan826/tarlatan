@@ -8,15 +8,19 @@ import { transitionWords } from "./account-words.ts"
 
 /** A change: how, both modes and ids, and a rename's two paths. */
 export const transitionText = (transition: PathTransition): string =>
-  `${transitionWords[transition.kind]} ` +
-  `${transition.fromMode} ${transition.fromId} to ` +
-  `${transition.toMode} ${transition.toId}${renameText(transition)}`
+  String.ReducerConcat.combineAll([
+    `${transitionWords[transition.kind]} `,
+    `${transition.fromMode} ${transition.fromId} to `,
+    `${transition.toMode} ${transition.toId}${renameText(transition)}`,
+  ])
 
 /** A rename's source and target, each a code span; nothing otherwise. */
 const renameText = (transition: PathTransition): string =>
   Boolean.match(transition.kind === TransitionKinds.Renamed, {
     onTrue: () =>
-      `, from ${markdownPath(transition.fromPath)} ` +
-      `to ${markdownPath(transition.toPath)}`,
+      String.ReducerConcat.combineAll([
+        `, from ${markdownPath(transition.fromPath)} `,
+        `to ${markdownPath(transition.toPath)}`,
+      ]),
     onFalse: () => String.empty,
   })

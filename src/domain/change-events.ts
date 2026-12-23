@@ -93,9 +93,10 @@ const visibleCharacter = /\S/u
  */
 export const ChangeNote = Schema.String.check(
   Schema.makeFilter((text: string) => isChangeNote(text), {
-    expected:
-      "a note of 1 to 500 code points, not all whitespace, on one line " +
+    expected: String.ReducerConcat.combineAll([
+      "a note of 1 to 500 code points, not all whitespace, on one line ",
       "with no control character",
+    ]),
   }),
 )
 /** A change's note; see {@link ChangeNote}. */

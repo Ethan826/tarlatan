@@ -8,7 +8,7 @@
 // snapshot holds (review finding R1 of 2026-12-08); Features decides.
 // With no end tree kept there is nothing to judge: the next launch already
 // refuses a current tree never kept (`CurrentTreeUnknown`).
-import { Array as Arr, Effect, Option, Result } from "effect"
+import { Array as Arr, Effect, Option, Result, String } from "effect"
 import type { PathChange } from "../domain/change-events.ts"
 import { PathsDeleted } from "../domain/editing-events.ts"
 import type { OpId, Revision } from "../domain/ids.ts"
@@ -218,9 +218,11 @@ const uncheckedWith = (
 ) =>
   Effect.as(
     context.capabilities.warn(
-      `tarlatan: could not read the paths attempt ${opId} changed ` +
-        `(${unread.reason}), so the protected-path check could not judge ` +
+      String.ReducerConcat.combineAll([
+        `tarlatan: could not read the paths attempt ${opId} changed `,
+        `(${unread.reason}), so the protected-path check could not judge `,
         "it; it is recorded Unclassified",
+      ]),
     ),
     uncheckedOutcome,
   )

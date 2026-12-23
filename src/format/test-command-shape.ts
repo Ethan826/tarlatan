@@ -81,11 +81,11 @@ const shapeRefusal = (entry: unknown, index: number): Option.Option<string> =>
       passAsRefusal(entry, index),
     ),
     () =>
-      Option.map(
-        Result.getFailure(decodeWritten(entry)),
-        (error) =>
-          `the test command at index ${globalThis.String(index)}` +
+      Option.map(Result.getFailure(decodeWritten(entry)), (error) =>
+        String.ReducerConcat.combineAll([
+          `the test command at index ${globalThis.String(index)}`,
           `${nameOf(entry)} is malformed: ${String.trim(error.message)}`,
+        ]),
       ),
   )
 

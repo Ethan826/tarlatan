@@ -80,9 +80,11 @@ const presentModes: ReadonlyArray<string> = [
  * score is judged by the letter's rule.
  */
 const headerPattern = new RegExp(
-  "^:(?<fromMode>[0-7]{6}) (?<toMode>[0-7]{6}) " +
-    "(?<fromId>[0-9a-f]{40}|[0-9a-f]{64}) " +
+  Str.ReducerConcat.combineAll([
+    "^:(?<fromMode>[0-7]{6}) (?<toMode>[0-7]{6}) ",
+    "(?<fromId>[0-9a-f]{40}|[0-9a-f]{64}) ",
     "(?<toId>[0-9a-f]{40}|[0-9a-f]{64}) (?<letter>[A-Z])(?<score>[0-9]*)$",
+  ]),
 )
 
 /** A rename's score: three digits. */
@@ -209,8 +211,10 @@ const ruledBy =
       ? Result.succeed(rule.kind(fields))
       : Result.fail(
           undecodable(
-            `a malformed ${fields.letter}${fields.score} header: ` +
-              `${fields.fromMode} ${fields.toMode} ` +
+            Str.ReducerConcat.combineAll([
+              `a malformed ${fields.letter}${fields.score} header: `,
+              `${fields.fromMode} ${fields.toMode} `,
               `${fields.fromId} ${fields.toId}`,
+            ]),
           ),
         )

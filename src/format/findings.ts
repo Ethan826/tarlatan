@@ -9,7 +9,15 @@
 // info string holds no backtick; the block closes at a fence of the same
 // character at least as long with nothing after it but spaces, or at the
 // end of the message. A fence inside another block is that block's text.
-import { Array, HashSet, Option, Result, Schema, pipe } from "effect"
+import {
+  Array,
+  HashSet,
+  Option,
+  Result,
+  Schema,
+  String as Str,
+  pipe,
+} from "effect"
 import {
   findingsFileTitle,
   sectionHeadingPrefix,
@@ -85,8 +93,10 @@ export const renderFindingsDraft = (
 export const findingHeading =
   (reviewOpId: OpId) =>
   (finding: Finding): string =>
-    `${sectionHeadingPrefix}${qualifiedFindingId(reviewOpId, finding.id)} ` +
-    `(${finding.severity})`
+    Str.ReducerConcat.combineAll([
+      `${sectionHeadingPrefix}${qualifiedFindingId(reviewOpId, finding.id)} `,
+      `(${finding.severity})`,
+    ])
 
 const decodeFindings = Schema.decodeUnknownResult(
   Schema.fromJsonString(Findings),
@@ -107,9 +117,10 @@ const onlyBody = (
 /** The failure for a reply holding `count` json blocks, more than one. */
 const tooManyBlocks = (count: number) =>
   new MalformedFindings({
-    reason:
-      `the reply holds ${String(count)} json blocks; ` +
+    reason: Str.ReducerConcat.combineAll([
+      `the reply holds ${String(count)} json blocks; `,
       "the brief asks for one",
+    ]),
   })
 
 /** The draft's heading, then the paragraphs of its body. */

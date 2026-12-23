@@ -89,11 +89,12 @@ export const diagnosticLimitBytes = 4096
  * is true; otherwise remove the tree with `shutil.rmtree`, which refuses a
  * link at the top and never follows one below it.
  */
-export const removalProgram =
-  "import shutil, sys\n" +
-  "if not shutil.rmtree.avoids_symlink_attacks:\n" +
-  `    sys.exit(${String(removalSkippedExit)})\n` +
-  "shutil.rmtree(sys.argv[1])\n"
+export const removalProgram = Str.ReducerConcat.combineAll([
+  "import shutil, sys\n",
+  "if not shutil.rmtree.avoids_symlink_attacks:\n",
+  `    sys.exit(${String(removalSkippedExit)})\n`,
+  "shutil.rmtree(sys.argv[1])\n",
+])
 
 /** The directory the interpreter runs in, which it never reads. */
 const rootDirectory = "/"
@@ -130,8 +131,10 @@ export const removeTreeWith =
         resume(
           Effect.succeed(
             new TreeRemovalFailed({
-              reason:
-                "the interpreter did not start: " + oneLine(error.message),
+              reason: Str.ReducerConcat.combineAll([
+                "the interpreter did not start: ",
+                oneLine(error.message),
+              ]),
             }),
           ),
         )

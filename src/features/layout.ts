@@ -103,7 +103,9 @@ const brokenRule =
   (rule: OutsideRule<Key>): ReadonlyArray<string> =>
     isWithin(layout[rule.inner], layout[rule.outer])
       ? [
-          `${rule.reason}: ${layout[rule.inner]} is within ` +
+          String.ReducerConcat.combineAll([
+            `${rule.reason}: ${layout[rule.inner]} is within `,
             layout[rule.outer],
+          ]),
         ]
       : Arr.empty()

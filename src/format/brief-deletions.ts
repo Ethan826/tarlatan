@@ -3,13 +3,14 @@
 // a deletion is listed, never refused, so the reviewer judges whether the
 // task called for it. Each path is a JSON string on its own line, so a
 // newline cannot pass for a new entry.
-import { Array as Arr } from "effect"
+import { Array as Arr, String } from "effect"
 import { lineBreak, paragraphBreak, quoted, section } from "./brief-layout.ts"
 
 /** The sentence before the list of deleted paths. */
-const deletionsIntroduction =
-  "The previous step deleted these paths, each as a JSON string. Judge\n" +
-  "whether the task called for each deletion."
+const deletionsIntroduction = String.ReducerConcat.combineAll([
+  "The previous step deleted these paths, each as a JSON string. Judge\n",
+  "whether the task called for each deletion.",
+])
 
 /**
  * The section "Deleted by the previous step" for `paths`, as a list of

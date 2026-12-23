@@ -7,12 +7,11 @@
 import { Match, Option } from "effect"
 import { type Client, Clients } from "../domain/clients.ts"
 import { protectedNames } from "../domain/protected-names.ts"
+import { codexEditingSearch, editingSearch } from "./brief-instructions.ts"
 import {
-  codexEditingSearch,
   codexWhatToDoWithTests,
-  editingSearch,
   whatToDoWithTests,
-} from "./brief-instructions.ts"
+} from "./brief-what-to-do.ts"
 import { codexDenialsRuleFor, denialsRule } from "./denials.ts"
 import type { TestBrief } from "./test-brief.ts"
 

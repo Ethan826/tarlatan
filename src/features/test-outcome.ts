@@ -177,8 +177,10 @@ const endedVerdict = (input: RunToClassify): TestVerdict =>
     RunGroupSurvived: () =>
       verdict(
         TestOutcomes.Killed,
-        `${lead(Option.some(input.name))} KILLED ` +
+        String.ReducerConcat.combineAll([
+          `${lead(Option.some(input.name))} KILLED `,
           "(the run's group did not end after SIGKILL)",
+        ]),
       ),
   })
 
@@ -186,16 +188,20 @@ const endedVerdict = (input: RunToClassify): TestVerdict =>
 const holderDied = (name: string): TestVerdict =>
   verdict(
     TestOutcomes.Killed,
-    `${lead(Option.some(name))} KILLED ` +
+    String.ReducerConcat.combineAll([
+      `${lead(Option.some(name))} KILLED `,
       "(the run's holder died before reporting)",
+    ]),
   )
 
 /** TIMED OUT after the command's limit, exit 3. */
 const timedOut = (input: RunToClassify): TestVerdict =>
   verdict(
     TestOutcomes.TimedOut,
-    `${lead(Option.some(input.name))} TIMED OUT after ` +
+    String.ReducerConcat.combineAll([
+      `${lead(Option.some(input.name))} TIMED OUT after `,
       `${input.timeLimitSeconds.toString()}s`,
+    ]),
   )
 
 /** PASSED, FAILED or KILLED from how the command itself ended. */
@@ -211,8 +217,10 @@ const commandVerdict = (input: RunToClassify, ended: RunEnded): TestVerdict =>
     CommandSignaled: (signaled) =>
       verdict(
         TestOutcomes.Killed,
-        `${lead(Option.some(input.name))} KILLED ` +
+        String.ReducerConcat.combineAll([
+          `${lead(Option.some(input.name))} KILLED `,
           `(signal ${shown(signaled.signal)})`,
+        ]),
       ),
   })
 
@@ -227,9 +235,11 @@ const failed = (
 ): TestVerdict =>
   verdict(
     TestOutcomes.Failed,
-    `${lead(Option.some(input.name))} FAILED ` +
-      `(exit ${code.toString()}${possibly(input.signalNumbers, code)}) ` +
+    String.ReducerConcat.combineAll([
+      `${lead(Option.some(input.name))} FAILED `,
+      `(exit ${code.toString()}${possibly(input.signalNumbers, code)}) `,
       `in ${seconds(ended)}s`,
+    ]),
   )
 
 /** A verdict for `outcome` with its line and its exit code. */

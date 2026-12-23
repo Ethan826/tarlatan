@@ -36,8 +36,10 @@ export const exampleTypeRefusal = (
   Option.map(
     Option.filter(writtenExample(entry), Predicate.not(Predicate.isString)),
     (example) =>
-      `${fieldName(index)}: expected a string, ` +
-      `got ${Formatter.formatJson(example)}`,
+      String.ReducerConcat.combineAll([
+        `${fieldName(index)}: expected a string, `,
+        `got ${Formatter.formatJson(example)}`,
+      ]),
   )
 
 /**
@@ -105,7 +107,9 @@ const exampleFlaw = (
 const refusalWords =
   (example: string) =>
   (refused: TestRefused): string =>
-    `tl-test would refuse ${Formatter.formatJson(example)} for this ` +
-    `command (${refused.reason}): an example must be a plain relative ` +
-    "path, not beginning with -, that matches one of the command's " +
-    "patterns"
+    String.ReducerConcat.combineAll([
+      `tl-test would refuse ${Formatter.formatJson(example)} for this `,
+      `command (${refused.reason}): an example must be a plain relative `,
+      "path, not beginning with -, that matches one of the command's ",
+      "patterns",
+    ])

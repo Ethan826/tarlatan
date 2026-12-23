@@ -434,17 +434,19 @@ Added 2026-11-15. No new package: both ship inside the pinned `effect`.
   digests in `VENDORED.json`. The refresh adds the effect-v4 lint bundle
   in `effect-v4/lint/`: `bundle.json`, its verifier `bundle.verify.js`,
   the recursion rule and audit (`recursion.*.js`) and the
-  string-concatenation rule (`concat.rule.js`). Tarlatan uses only the
-  recursion rule and its audit from the bundle.
-  `eslint.rules.recursion.js` checks the whole bundle with
-  `verifyBundle` before it loads `recursion.rule.js`, and turns
-  `rigor/no-unbounded-recursion` on at severity 2 for `src/**/*.ts`,
-  with no approved recursions. `bun run recursion` runs the audit, with
-  the approvals manifest named by `TARLATAN_RECURSION_APPROVALS` and no
-  default. Since dogfood-49c Tarlatan enforces the identity-value rules
-  through its own copy, `eslint.rules.identities.js`, which a parity test
-  compares with the bundle. `rigor/no-string-concatenation` waits for
-  dogfood-49d.
+  string-concatenation rule (`concat.rule.js`). Tarlatan uses the
+  recursion rule, its audit and the string-concatenation rule from the
+  bundle. `eslint.rules.recursion.js` checks the whole bundle with
+  `verifyBundle` before it loads `recursion.rule.js` and `concat.rule.js`,
+  and turns `rigor/no-unbounded-recursion` on at severity 2 for
+  `src/**/*.ts`, with no approved recursions. `bun run recursion` runs the
+  audit, with the approvals manifest named by
+  `TARLATAN_RECURSION_APPROVALS` and no default. Since dogfood-49c Tarlatan
+  enforces the identity-value rules through its own copy,
+  `eslint.rules.identities.js`, which a parity test compares with the
+  bundle. Since dogfood-49d `rigor/no-string-concatenation` is on at
+  severity 2 for every linted `.ts` file outside `test/`, in the same
+  `rigor` plugin object as the recursion rule.
 - Gate review: the local ESLint rules now forbid direct
   `Schema.Literals(Record.values(...))`, restrict class mutation to field
   assignments and explicitly forbid all three type-error suppression
@@ -458,8 +460,9 @@ Added 2026-11-15. No new package: both ship inside the pinned `effect`.
 - Footprint: at v3.0.0, ten text files (Markdown, JSON, an SVG, and the
   skills' bundled lint config, diagram generator and TSDoc gate), none
   imported by `src/` or run by any script. Since v5.0.0, 35 files; the
-  ESLint configuration imports the lint bundle's verifier and recursion
-  rule, and `bun run recursion` runs its audit. `src/` imports none of
+  ESLint configuration imports the lint bundle's verifier, its recursion
+  rule and, since dogfood-49d, its string-concatenation rule, and
+  `bun run recursion` runs its audit. `src/` imports none of
   them.
 - Pinning: `.claude/skills/VENDORED.json` names the source and the full
   commit and records each file's SHA-256;

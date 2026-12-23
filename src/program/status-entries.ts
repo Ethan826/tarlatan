@@ -1,7 +1,7 @@
 // The entries of a status report that have a schema of their own: process
 // evidence, incomplete attempts, integrity of recorded files, kept refs and
 // the worktree check; apart from the report that gathers them.
-import { Schema } from "effect"
+import { Schema, String } from "effect"
 import { Launched } from "../domain/events.ts"
 import { GrantId, OpId } from "../domain/ids.ts"
 import { SessionKeptRefs } from "../domain/kept-ref-reading.ts"
@@ -130,12 +130,13 @@ export const KeptRefsStatus = Schema.Union([
  * What `status` says about process evidence every time it shows some (plan
  * "Process evidence").
  */
-export const evidenceCaveat =
-  "Advisory evidence, not proof: a listed group may be an unrelated one " +
-  "reusing the id, a descendant that left the group is not listed, and " +
-  "nothing listed does not establish that the client's processes stopped. " +
-  "An attempt with no recorded launch may still have started, since the " +
-  "client is spawned before its launch is recorded. Tarlatan never signals."
+export const evidenceCaveat = String.ReducerConcat.combineAll([
+  "Advisory evidence, not proof: a listed group may be an unrelated one ",
+  "reusing the id, a descendant that left the group is not listed, and ",
+  "nothing listed does not establish that the client's processes stopped. ",
+  "An attempt with no recorded launch may still have started, since the ",
+  "client is spawned before its launch is recorded. Tarlatan never signals.",
+])
 
 /**
  * The startup worktree check: whether it passed, and the HEAD or the reason.

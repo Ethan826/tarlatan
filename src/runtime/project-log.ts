@@ -40,7 +40,7 @@
 // evidence against the Domain contract (dogfood-6f, owner ruling of
 // 2026-11-28).
 import type { Database } from "bun:sqlite"
-import { Effect, Semaphore } from "effect"
+import { Effect, Semaphore, String } from "effect"
 import type { Scope } from "effect"
 import {
   type LoggedEvent,
@@ -65,8 +65,10 @@ import { transaction } from "./sqlite-transaction.ts"
 
 /** The statements that create the log's table. */
 const schemaSql: ReadonlyArray<string> = [
-  "CREATE TABLE IF NOT EXISTS events " +
+  String.ReducerConcat.combineAll([
+    "CREATE TABLE IF NOT EXISTS events ",
     "(position INTEGER PRIMARY KEY, body TEXT NOT NULL)",
+  ]),
 ]
 
 /**
@@ -79,8 +81,10 @@ export const readFromDb = (db: Database, position: LogPosition) =>
       withDb(() =>
         db
           .query(
-            "SELECT position, body FROM events WHERE position > ? " +
+            String.ReducerConcat.combineAll([
+              "SELECT position, body FROM events WHERE position > ? ",
               "ORDER BY position",
+            ]),
           )
           .all(position),
       ),
