@@ -91,20 +91,26 @@ prints, writes, sends to a client or hashes stays the same.
 
 | # | Fact | Counterexample the test must reject |
 |---|---|---|
-| 1 | a must-fail fixture reports `rigor/no-string-concatenation` at severity 2 for two literals, a string variable with a literal, a template literal with a string, a string enum member with a string, and `+=` on a string | a rule that sees only literals, or only `+` |
-| 2 | the clean fixture passes with `combineAll`, a template literal with text, and a sum of two numbers | a rule that bans every `+` |
-| 3 | the production configuration has the rule at severity 2 in each enforced kind of file, and off or absent in both exempt kinds | the rule set in one block and missing from another |
-| 4 | the recursion rule still has its severity and its options in the production configuration, beside this one | one rule displacing the other in the shared plugin |
-| 5 | a changed vendored `concat.rule.js` stops the lint before the rule is loaded | the rule loaded from an unverified file |
+| 1 | a must-fail fixture reports `rigor/no-string-concatenation` at severity 2, each on its own line, for: a string on the left only, and on the right only, with the other operand of a type the rule does not know as a string; two literals; a template literal; a string enum member; a union and an intersection that hold a string; a type parameter constrained to a string; and `+=` on a string. In each case only the operand named is string-like | a rule that reads one side, or that misses a type while another string in the same expression hides the miss |
+| 2 | the clean fixture passes with `combineAll`, a template literal with text, and `+` and `+=` on numbers | a rule that bans every `+` or every `+=` |
+| 3 | the production configuration has the rule at severity 2 in each enforced kind of file, and off or absent in both exempt kinds; production and fixtures hold the same rule object, the vendored `concatRule`; and a `+` of two strings placed in a copy of a `src/` file is reported through the production configuration | the rule set in one block and missing from another, or a rule of the right name that does nothing |
+| 4 | the recursion rule still has its severity, its options and its rule object in the production configuration for `src/`, beside this one, and is still absent for `docs/` and `test/` | one rule displacing the other in the shared plugin, or the recursion rule spread to more files |
+| 5 | the configuration module imports `concat.rule.js` only by a dynamic `import()` that comes after the call of `verifyBundle`, and has no static import of it | the rule's module run before it is verified |
 
 Extend `test/lint/identity-config.test.ts`, `recursion-config.test.ts`
 and the fixtures where they already hold the case.
 `lint-fixtures/src/runtime/identities-ok.ts` holds a `+` of two strings
 that was allowed until now: it moves to the must-fail fixture. Other
 existing fixtures that join strings gain the expected report, or are
-rewritten where they are clean controls. For fact 5, a test may show
-that the verification comes first; the coordinator's tamper run shows
-the lint failing, since no editor may change a file under `.claude/`.
+rewritten where they are clean controls. `test/lint/fixtures.test.ts:111-119`
+and `:164-170` compare identity reports only, by rule id, so this rule's
+reports need entries of their own, compared as exactly.
+`test/lint/recursion-config.test.ts:163-190` has the checks of the rule
+object and the production probe that facts 3 and 4 extend.
+`test/lint/recursion-audit.test.ts:43-55` writes a configuration that
+calls `recursionConfig(root)`: keep that call working. `restrict-plus-operands`
+may report the same expressions in fact 1's fixture; expect those
+reports too.
 
 Existing tests of the briefs and the printed output are the guard for
 "no behavior changes".
@@ -129,9 +135,26 @@ Existing tests of the briefs and the printed output are the guard for
   fact to its test.
 - Before the session closes, on the final tree, the coordinator:
   - runs the vendored rule over `src/` and `docs/` and finds nothing;
-  - compares every exported string constant in `src/` with the base's,
-    byte for byte;
+  - compares the text of every string expression in `src/` and `docs/`
+    with the base's, exported or not: each join, `combineAll` and
+    template is folded to its literal text and the source of its
+    expressions, in order. Every difference is explained, by the handoff
+    or by reading;
   - runs `bun run recursion` with the owner's approvals manifest, and it
     passes;
-  - adds a comment line to the vendored `concat.rule.js` in a disposable
-    copy, and `bun run lint` fails there with `bundle-digest-mismatch`.
+  - adds a line that prints a marker to the vendored `concat.rule.js` in
+    a disposable copy: `bun run lint` fails there with
+    `bundle-digest-mismatch`, and the marker is not printed.
+
+## Task review
+
+Codex task review `my0lpzyx-y1mly6` (2026-12-23), four findings, each
+checked against the tree and answered here:
+
+- F1 (major): operand types hidden by each other. Test facts 1 and 2.
+- F2 (major): a rule of the right name that does nothing, and the
+  recursion rule's scope. Test facts 3 and 4.
+- F3 (major): a comment-only tamper cannot show the import order. Test
+  fact 5 and the coordinator's tamper run, which now prints a marker.
+- F4 (minor): text built at run time. The coordinator's comparison now
+  covers every string expression, not only exported constants.
