@@ -158,3 +158,39 @@ checked against the tree and answered here:
   fact 5 and the coordinator's tamper run, which now prints a marker.
 - F4 (minor): text built at run time. The coordinator's comparison now
   covers every string expression, not only exported constants.
+
+### Session record (my0lvl1x-ikgtym, 2026-12-23)
+
+Enrolled in wave w2. Implementer draw 72399f0d (p 1/2): Claude (Opus
+5.5) implemented and Codex (`gpt-6.2-sol`) ran the review. No correction
+was needed, so no corrector was drawn. Opened on `365fec2` with task
+ruling T1 (settling the task review's F1 to F4). Claude cost $17.17 (the
+implementation); Codex used its plan.
+
+- Implement (Claude): 200 joins. 188 became one `combineAll` each and 12
+  became template literals, 6 of them in `reviewer-denials.ts`, which
+  keeps no imports (ruling 2). `brief-changes-words.ts`,
+  `brief-what-to-do.ts` and `task-review-read-scope.ts` were split out
+  for the size limit, and two helpers for line width and declaration
+  length. Both vendored rules now sit in one `rigor` plugin object
+  (ruling 5). `tl check` `my0n5rr4-8mu7q3` passed (900 files, 7394
+  passed, 1 skipped). The implementer outcome is a success.
+- Review 1 (Codex, whole), the gate: no findings. Closed finished with
+  the owner's OK: no corrections, no grants.
+
+On the final tree `c5ff39e4` the coordinator:
+
+- ran the vendored rule over `src/` and `docs/`: nothing (417 reports on
+  the base);
+- compared the text of every string expression with the base's: 3671 of
+  3674 unchanged, and the other three, restructured for the size limits,
+  read against the base and found the same;
+- added a line that prints a marker to `concat.rule.js` in a disposable
+  copy: `bun run lint` failed with `bundle-digest-mismatch`, and the
+  marker was not printed.
+
+This finishes dogfood-49, the move to skills v5.0.0.
+
+The final check on `assisted` passed: `bun run check`, `bun run docs`,
+`bun run recursion` and the suite (900 files, 7394 passed, 1 skipped).
+The slice commit's tree is the reviewed tree.
