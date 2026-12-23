@@ -108,16 +108,27 @@ the same.
 
 | # | Fact | Counterexample the test must reject |
 |---|---|---|
-| 1 | each of the six kinds, in a must-fail fixture of its own, reports `no-restricted-syntax` at severity 2 with that kind's message; an empty template literal counts as an empty string | a kind whose selector never matches, or one reported with another kind's message |
-| 2 | a clean fixture passes that holds the named forms, `type Token = ""`, `count === 0`, a template with text, and a join with a real separator | selectors so broad that they ban what the README allows |
-| 3 | the production configuration (`eslint.config.js`) reports a bare `""` in each kind of file ruling 2 names: a core module, a canonical module, a runtime module, the CLI entry point and `docs/diagrams/` | the group missing from one block because a later block replaced it |
-| 4 | the same `""` in a file under `test/` is not reported | the exemption lost |
-| 5 | the selectors in `eslint.rules.identities.js` equal those the vendored `buildConfig` produces with the same module aliases | a mistyped copy, or a vendored refresh that leaves tarlatan's copy behind |
-| 6 | each sum gives its old result on an empty list: the correction limit with no grants is the built-in two, and an empty text counts as 0 bytes in `brief-budget.ts`; and a test-command pattern with nothing to strip comes back whole | a sum that starts at 1, or an offset seed that strips a character |
+| 1 | each of the six kinds, in a must-fail fixture of its own, reports `no-restricted-syntax` at severity 2 with that kind's message, and exactly one identity report per offending expression; an empty template literal counts as an empty string | a kind whose selector never matches, one reported with another kind's message, or two selectors reporting one expression |
+| 2 | a clean fixture passes that holds the named forms, `type Token = ""`, an empty-string key in an interface, `count === 0`, a template with text, a join with a real separator, an ordinary `[]` and a `+` of two strings | selectors so broad that they ban what the README allows, or a rule of dogfood-49c2 or 49d switched on early |
+| 3 | in the production configuration (`eslint.config.js`), all six kinds are in force in each kind of file ruling 2 names: a core module, a canonical module, a runtime module, the CLI entry point and `docs/diagrams/` | a later block that keeps the general empty-string selector and loses another, or loses the whole group |
+| 4 | none of the six is in force for an ordinary file under `test/`, nor for the lock-child entry point, which has a block of its own (`eslint.rules.js`, `lockChildEntrypoint`) | the exemption lost in one of the two |
+| 5 | all seven selector and message pairs in `eslint.rules.identities.js` equal those the vendored `buildConfig` produces with the same module aliases; the test calls `verifyBundle` before it imports the vendored file, in the order of `eslint.rules.recursion.js:16-25` | a mistyped copy, a vendored refresh that leaves tarlatan's copy behind, or an unverified file run by the test |
+| 6 | each fold gives its old result on an empty list: the correction limit with no grants is the built-in two; an empty text counts as 0 bytes; a brief with no candidates, exactly at the byte limit, is accepted (`src/format/brief-budget.ts:128`); and a test-command pattern with nothing to strip comes back whole | a sum that starts at 1, or an offset seed that strips a character |
 
 An existing test that already shows a fact is named in the handoff
 instead of written again. Existing tests of printed output are the guard
-for "no behavior changes".
+for "no behavior changes". The task review found these: for fact 6,
+`test/features/command-rounds-correction-limit.test.ts:24` (no grants)
+and `test/format/test-commands.test.ts:109-111` (nothing to strip); for
+ruling 4's file read, `test/program/attribute-startup.test.ts:71-79`;
+and for the diagram, `test/docs/onion.test.ts:15-17`.
+
+The fixture matcher (`test/lint/fixture-reports.ts:43-53`) passes when
+the expected report is present and ignores others, so fact 1's "exactly
+one" needs an assertion of its own. Every new fixture must be in the
+manifest (`test/lint/fixtures.test.ts:120-126`). A test that imports
+`buildConfig` in TypeScript needs a declaration
+(`test/docs/raw.d.ts:9-12` has the existing ones).
 
 ## Rules
 
@@ -146,3 +157,17 @@ for "no behavior changes".
 - Before the session closes, the coordinator runs the vendored selectors
   on the final tree and finds none of this slice's six kinds outside
   `test/` and `lint-fixtures/`, and `bun run recursion` still passes.
+
+## Task review
+
+Codex task review `mxzm0o1i-v4ldq5` (2026-12-22), four findings, each
+checked against the tree and answered here:
+
+- F1 (major): the candidate-size sum. Test fact 6 adds a brief with no
+  candidates at the exact byte limit.
+- F2 (major): overlapping reports and the slice's boundary. Test facts 1
+  and 2, and the note on the fixture matcher.
+- F3 (major): one selector probed out of six. Test facts 3 and 4 now
+  check all six, and the lock-child entry point.
+- F4 (minor): the parity test runs vendored code. Test fact 5 orders the
+  verification first and compares all seven pairs.
