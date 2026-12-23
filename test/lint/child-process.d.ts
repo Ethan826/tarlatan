@@ -20,4 +20,27 @@ declare module "node:child_process" {
     readonly stderr: string
     readonly error?: Error
   }
+
+  /**
+   * Runs a timed test command with an explicit output buffer in bytes.
+   * The output streams can be undefined when the child fails to start.
+   */
+  export function spawnSync(
+    command: string,
+    args: ReadonlyArray<string>,
+    options: {
+      readonly cwd: string
+      readonly env: Readonly<Record<string, string>>
+      readonly encoding: "utf8"
+      readonly timeout: number
+      readonly killSignal: "SIGKILL"
+      readonly maxBuffer: number
+    },
+  ): {
+    readonly status: number | null
+    readonly signal: string | null
+    readonly stdout: string | undefined
+    readonly stderr: string | undefined
+    readonly error?: Error & { readonly code?: string }
+  }
 }

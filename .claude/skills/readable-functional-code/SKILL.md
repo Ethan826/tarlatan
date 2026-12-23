@@ -1,6 +1,6 @@
 ---
 name: readable-functional-code
-description: Rules for writing functional code that reads top-down and can be tested a piece at a time, in PureScript, Haskell or TypeScript (including TypeScript with Effect). Covers where over let-in, named transformations and named lambdas, branches that call named functions, maybe and either over two-arm matches, lmap and bimap over an either that rebuilds the Either, named numbers and named identity values (mempty, never a bare empty string or a sum from 0), per-declaration complexity budgets, file length and line width, module order, a denylist of abbreviations, tail recursion, range bounds, how docstrings and comments are written, and TSDoc on TypeScript exports with a syntax-tree gate. Use it whenever writing, refactoring or reviewing PureScript, Haskell or TypeScript, including Effect code, when a function grows past one screen or a branch holds a formula, when briefing an agent to write functional code, and when building a lint for any of these rules. For TypeScript, its typescript.md applies the house style (budgets, file length and width, named steps, arrow functions, TSDoc, no lint-disable comments) in a project that has adopted it; For a project on effect 4, Effect API names and practice are in effect-v4. These are a house style. In a project with its own conventions, apply them only where the project has adopted them or the user asks.
+description: Rules for writing functional code that reads top-down and can be tested a piece at a time, in PureScript, Haskell or TypeScript (including TypeScript with Effect). Covers where over let-in, named transformations and named lambdas, branches that call named functions, maybe and either over two-arm matches, lmap and bimap over an either that rebuilds the Either, named numbers and named identity values (mempty, never a bare empty string or a sum from 0), per-declaration complexity budgets, file length and line width, module order, a denylist of abbreviations, stack-safe recursion in PureScript and Haskell, stack-safe combinators or owner-approved fixed recursion bounds in TypeScript, range bounds, how docstrings and comments are written, and TSDoc on TypeScript exports with a syntax-tree gate. Use it whenever writing, refactoring or reviewing PureScript, Haskell or TypeScript, including Effect code, when a function grows past one screen or a branch holds a formula, when briefing an agent to write functional code, and when building a lint for any of these rules. For TypeScript, its typescript.md applies the house style (budgets, file length and width, named steps, arrow functions, TSDoc, no lint-disable comments) in a project that has adopted it; For a project on effect 4, Effect API names and practice are in effect-v4. These are a house style. In a project with its own conventions, apply them only where the project has adopted them or the user asks.
 license: MIT
 ---
 
@@ -47,8 +47,11 @@ renames them to `typescript/ast` and `typescript/async`.
 
 ## Lint, or review
 
-Rules 2 and 10, marked "review", and the writing conventions need a
-reviewer. A lint can check the rest: a line count for rule 7, and for
+Rules 2 and 10 and the writing conventions need a reviewer. For
+TypeScript, rule 10 also has `rigor/no-unbounded-recursion`, which checks
+resolved same-module callable cycles. Replace recursion with a stack-safe
+combinator or obtain an owner-reviewed fixed bound. Review the audit's
+limit sites. A lint can check the rest: a line count for rule 7, and for
 the others a lint that parses each module and decides on its syntax
 tree. Each rule states exactly what counts as a finding, so a lint and a
 reviewer draw the same line.
@@ -59,10 +62,13 @@ construct split across lines. Test the lint with a suite of small
 modules, each marked to pass or to fail with a given message, because a
 checker can be wrong like any other code.
 
-A new rule lands together with the refactor that satisfies it, with no
-allowlist. When a rule is wrong for some case, raise it so the owner
-changes the lint; never switch it off at the line. gate-integrity covers
-that discipline.
+A new rule lands together with the refactor that satisfies it, without
+an allowlist that switches the check off. The recursion rule also admits
+components with a fixed bound through an
+owner-reviewed `boundedRecursions` record and the audit. Each such record
+is checked against the source and the graph on every run. When a rule is
+wrong for some case, raise it so the owner changes the lint. Never switch
+a rule off at the line. gate-integrity covers that discipline.
 
 ## 1. `where` over `let … in`
 
@@ -320,11 +326,21 @@ the compiler finds. When warnings are errors, the compiler may reject
 the obvious spelling for shadowing an import, and a longer name is
 needed.
 
-## 10. Recursion that grows with the input is a tail call (review)
+## 10. Keep call-stack depth independent of input size
 
-A loop whose length grows with the input (characters, tokens, records)
-is a self tail call, which purs 0.15 compiles to a loop, or `tailRecM`
-from `Control.Monad.Rec.Class` when it runs in a monad. Ordinary
+In TypeScript, replace recursion with a stack-safe combinator or obtain
+owner approval for a fixed bound on the number of simultaneous
+activations, including the initial and base-case calls. The ceiling is
+64. The `rigor/no-unbounded-recursion` rule checks the supported local
+callable graph and the mandatory audit lists the limits of that analysis
+for review. Follow the admission procedure in effect-v4's
+[lint README](../effect-v4/lint/README.md). Where the project uses the
+reference config, loop statements are errors outside configured test
+files. Use combinators in core code.
+
+In PureScript, a loop whose length grows with the input (characters,
+tokens, records) is a self tail call, which purs 0.15 compiles to a loop,
+or `tailRecM` from `Control.Monad.Rec.Class` when it runs in a monad. Ordinary
 recursion of that depth overflows the stack on large input. Accumulate
 without copying: `Array.snoc`, `uncons` and `drop` copy the array on
 every item, so build a `List` and reverse it once, or index into the
@@ -392,7 +408,11 @@ humanized-prose-review covers longer prose.
 8. Does any module move back through types, constants, exported and
    private functions?
 9. Does any binding use a denylisted or unexplained abbreviation?
-10. Does any recursion that grows with the input lack a tail call, or
-    copy the array per item?
+10. Can a stack-safe combinator replace TypeScript recursion? Does any
+    remaining recursion lack an owner-approved fixed bound of at most 64,
+    with its proof and audit? Does PureScript recursion that grows with
+    input lack a compiler-optimized self-tail call or `tailRecM`? Does a
+    Haskell fold need a strict accumulator? Does recursion copy the
+    array per item?
 11. Does any `range` have a computed bound?
 12. Do the docstrings and comments say why, in plain words?

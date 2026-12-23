@@ -8,6 +8,7 @@ import { ESLint } from "eslint"
 import { type Expected, closedNames, nameLine } from "./fixture-expectations.ts"
 import { mustFailComments } from "./fixture-must-fail-comments.ts"
 import { mustFailEntries } from "./fixture-must-fail-entries.ts"
+import { mustFailRecursion } from "./fixture-must-fail-recursion.ts"
 import { mustFailStyle } from "./fixture-must-fail-style.ts"
 import { mustFailSyntax } from "./fixture-must-fail-syntax.ts"
 import { isReported, parseErrorsIn } from "./fixture-reports.ts"
@@ -17,6 +18,7 @@ const mustFail: Record<string, ReadonlyArray<Expected>> = {
   ...mustFailStyle,
   ...mustFailEntries,
   ...mustFailComments,
+  ...mustFailRecursion,
 }
 
 const clean: ReadonlyArray<string> = [
@@ -29,6 +31,7 @@ const clean: ReadonlyArray<string> = [
   "src/features/names-ok.ts",
   "src/domain/effect-modules.ts",
   "src/runtime/native-ok.ts",
+  "src/runtime/recursion-ok.ts",
   "src/format/ok.ts",
   "test/relaxed.ts",
 ]

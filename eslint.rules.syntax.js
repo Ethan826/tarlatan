@@ -9,8 +9,11 @@ export const loops = [
     "Use Record.keys / Record.toEntries, not for...in.",
   ),
   message("ForOfStatement", "Use Array.map / Effect.forEach, not for...of."),
-  message("WhileStatement", "Use a combinator or recursion, not while."),
-  message("DoWhileStatement", "Use a combinator or recursion, not do...while."),
+  message("WhileStatement", "Replace while with a stack-safe combinator."),
+  message(
+    "DoWhileStatement",
+    "Replace do...while with a stack-safe combinator.",
+  ),
 ]
 
 export const collections = [

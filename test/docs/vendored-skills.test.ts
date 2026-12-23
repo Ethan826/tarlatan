@@ -17,6 +17,7 @@
 // that text's UTF-8 bytes, which equals the file's bytes for valid UTF-8.
 import { describe, it, expect } from "@effect/vitest"
 import manifest from "../../.claude/skills/VENDORED.json"
+import bundle from "../../.claude/skills/effect-v4/lint/bundle.json"
 import { Array as Arr, Record as Rec, Order, Effect, String } from "effect"
 import { existsSync, readFileSync, statSync, readdirSync } from "node:fs"
 import { createHash } from "node:crypto"
@@ -34,6 +35,15 @@ const skillsRoot = `${import.meta.dirname}/../../.claude/skills`
 
 /** The manifest's file name inside the skills directory. */
 const manifestName = "VENDORED.json"
+
+/** Skills v5.0.0, the commit vendored by dogfood-49b2. */
+const v5Commit = "b04148ee01b07596017ea7a376387199a8fd93ae"
+
+/** The files of the three skill directories at v5.0.0. */
+const v5FileCount = 35
+
+/** The lint bundle's directory inside the skills directory. */
+const bundleDirectory = "effect-v4/lint"
 
 /** The SHA-256 of a file's bytes, in hex. */
 const digestOf = (path: string): string =>
@@ -91,6 +101,27 @@ describe("vendored skills", () => {
       digestOf(`${skillsRoot}/${path}`),
     )
     expect(actual).toEqual(manifest.files)
+  })
+
+  // Dogfood-49b2 (owner, 2026-12-21; test fact 6): the copies are skills
+  // v5.0.0, whose 35 files include the lint bundle, and the bundle's own
+  // manifest, which eslint.rules.recursion.js verifies before it loads the
+  // recursion rule, lists each runtime file with the digest pinned here.
+  // Counterexamples: another commit; a bundle file missing from the pin; a
+  // bundle manifest whose digests differ from the pinned files.
+  it("pins skills v5.0.0 (b04148e) and its lint bundle", () => {
+    expect(manifest.commit).toBe(v5Commit)
+    expect(Rec.keys(manifest.files)).toHaveLength(v5FileCount)
+    const pinned: Readonly<Record<string, string>> = manifest.files
+    const listed = Arr.map(bundle.files, (entry) => ({
+      path: entry.path,
+      sha256: pinned[`${bundleDirectory}/${entry.path}`],
+    }))
+    expect(Arr.isReadonlyArrayNonEmpty(listed)).toBe(true)
+    expect(listed).toEqual(bundle.files)
+    expect(pinned[`${bundleDirectory}/bundle.json`]).toBe(
+      digestOf(`${skillsRoot}/${bundleDirectory}/bundle.json`),
+    )
   })
 })
 

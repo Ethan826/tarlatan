@@ -1,7 +1,13 @@
 import { fileURLToPath } from "node:url"
 import { buildConfig } from "./eslint.rules.js"
+import { recursionConfig } from "./eslint.rules.recursion.js"
 
-export default buildConfig({
-  tsconfigRootDir: fileURLToPath(new URL(".", import.meta.url)),
-  ignores: ["lint-fixtures/**", "research/**", ".claude/skills/**"],
-})
+const root = fileURLToPath(new URL(".", import.meta.url))
+
+export default [
+  ...buildConfig({
+    tsconfigRootDir: root,
+    ignores: ["lint-fixtures/**", "research/**", ".claude/skills/**"],
+  }),
+  recursionConfig(root),
+]

@@ -102,3 +102,12 @@ gate's own must-fail cases and mutants.
 No comment may switch a lint rule off, in source or in tests. If a rule
 is wrong for a case, raise it so the owner changes the lint.
 gate-integrity covers that discipline.
+
+For `rigor/no-unbounded-recursion`, replace recursion with a stack-safe
+combinator or obtain a record in the owner-controlled external approval
+manifest's `boundedRecursions` array. The owner reviews the proof of a
+fixed `maxDepth` of at most 64. A `@recursionBound` tag cannot switch the
+check off. Every project check runs the uncached audit as described in
+[effect-v4's lint README](../effect-v4/lint/README.md), for example
+`bun lint-bundle/recursion.audit.js --root . --source-root src --approvals ../approved.json --min-files 25 --expect-file src/domain/known.ts`,
+with the project's reviewed source root, scan floor and named files.

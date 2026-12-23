@@ -426,6 +426,25 @@ Added 2026-11-15. No new package: both ship inside the pinned `effect`.
   b2de7fbf1ca97975361b148814604c1d75eb8ee2 (v3.0.0, owner request
   2026-12-18), read from the tag with `git show` and copied unchanged into
   `.claude/skills/`.
+- Refresh to v5.0.0 (dogfood-49b2): the owner approved vendoring skills
+  v5.0.0 when dogfood-49b1 closed (2026-12-21, "When 49b1 closes you
+  should vendor 5"). The copies are now commit
+  b04148ee01b07596017ea7a376387199a8fd93ae (tag `v5.0.0`), replaced by
+  the coordinator from `git archive` of that commit, 35 files with their
+  digests in `VENDORED.json`. The refresh adds the effect-v4 lint bundle
+  in `effect-v4/lint/`: `bundle.json`, its verifier `bundle.verify.js`,
+  the recursion rule and audit (`recursion.*.js`) and the
+  string-concatenation rule (`concat.rule.js`). Tarlatan uses only the
+  recursion rule and its audit from the bundle.
+  `eslint.rules.recursion.js` checks the whole bundle with
+  `verifyBundle` before it loads `recursion.rule.js`, and turns
+  `rigor/no-unbounded-recursion` on at severity 2 for `src/**/*.ts`,
+  with no approved recursions. `bun run recursion` runs the audit, with
+  the approvals manifest named by `TARLATAN_RECURSION_APPROVALS` and no
+  default. The identity-value rules wait for dogfood-49c and
+  `rigor/no-string-concatenation` for dogfood-49d; until then the
+  bundle's `eslint.rules.js` and `concat.rule.js` are vendored but not
+  loaded.
 - Gate review: the local ESLint rules now forbid direct
   `Schema.Literals(Record.values(...))`, restrict class mutation to field
   assignments and explicitly forbid all three type-error suppression
@@ -436,9 +455,12 @@ Added 2026-11-15. No new package: both ship inside the pinned `effect`.
   additions and tightening. The TSDoc gate uses the installed TypeScript
   6.0.3 parser; the reference gate's new TypeScript 7 native API is absent
   here. The declaration budgets are unchanged.
-- Footprint: ten text files (Markdown, JSON, an SVG, and the skills'
-  bundled lint config, diagram generator and TSDoc gate). None is
-  imported by `src/` or run by any script.
+- Footprint: at v3.0.0, ten text files (Markdown, JSON, an SVG, and the
+  skills' bundled lint config, diagram generator and TSDoc gate), none
+  imported by `src/` or run by any script. Since v5.0.0, 35 files; the
+  ESLint configuration imports the lint bundle's verifier and recursion
+  rule, and `bun run recursion` runs its audit. `src/` imports none of
+  them.
 - Pinning: `.claude/skills/VENDORED.json` names the source and the full
   commit and records each file's SHA-256;
   `test/docs/vendored-skills.test.ts` fails when a file is edited, added
@@ -446,7 +468,7 @@ Added 2026-11-15. No new package: both ship inside the pinned `effect`.
   a reviewed commit, replace the directories, rewrite the manifest, and
   record the new commit here.
 - Gates: `.claude/skills/**` is excluded from the prose gate
-  (`tools/prose/check.sh`) and from ESLint (`eslint.config.js`), as
+  (`tools/prose/check.sh`) and from being linted (`eslint.config.js`), as
   `node_modules` is, by the owner's ruling of 2026-11-29: their quality
   gate is their own repository's (decision-core-architecture keeps
   reviewed prose exceptions there), and the hash pin stops local edits.

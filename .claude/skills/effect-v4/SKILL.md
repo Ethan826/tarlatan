@@ -185,10 +185,17 @@ have written `xs.filter(f)`. The module functions are dual, so they work
 in a pipe, and where a native method returns `undefined` for a missing
 element, the module function returns an `Option`.
 
+The reference config forbids loop statements outside configured test
+files. Use combinators in core code to avoid both loops and recursion
+whose call-stack depth grows with input. `rigor/no-unbounded-recursion`
+also requires approval for detected fixed-bound recursion. See
+[lint/README.md](lint/README.md) for the admission procedure.
+
 | Instead of | Write |
 |---|---|
 | `for` or `for...of` | `Array.map`, `Array.filter`, `Array.reduce`, `Effect.forEach` |
 | `for...in` | `Record.keys`, `Record.toEntries` |
+| `while`, `do...while` or recursive traversal | `Array.unfold`, `Iterable.unfold`, `Array.reduce`, `Array.reduceRight` |
 | `array[0]` | `Array.head`, which returns an `Option` |
 | `array.length === 0` | `Array.isReadonlyArrayEmpty`, `Array.isReadonlyArrayNonEmpty` |
 | `array.push(x)` | `Array.append`, `Array.appendAll` |
@@ -288,13 +295,20 @@ syntax, and the exception says how to gate it:
   domain error at the boundary.
 - non-null assertions (`x!`) and type assertions other than `as const`.
 - loops, `.push` on an array, `.length`, `array[0]`, `throw`, `try`, and `async`
-  away from a boundary. The table in "Reach for the combinator" gives
-  the replacement for each.
+  away from a boundary. Loop statements are errors throughout ordinary
+  source under the reference config. The table in "Reach for the
+  combinator" gives replacements.
 
 Test files may relax the loop, mutation, parsing and native-method
 rules, since mutable fixtures, test data that needs parsing and plain array
 helpers are normal there.
 They keep the rest.
+
+In `checks/effect-v4/runtime/stack-safe-idioms.ts`, four runtime claims
+exercise `Array.unfold`, `Array.reduce`, `Array.reduceRight` and
+`Iterable.unfold` on 100,000-element inputs with Effect 4.2.1 on Bun
+1.5.0. They cover ordinary arrays and nonreentrant callbacks. Review
+callback stack depth and termination separately.
 
 ## Lift Option and Result into Effect
 
@@ -559,6 +573,12 @@ imports the module under another name (`String as Str`).
 A join with a real separator, such as `Arr.join(parts, ";")`, is not a
 concatenation and stays as it is. A `0` or `1` that is a count, an index
 or a bound is a number, which "Durations and named numbers" covers.
+
+The reference lint enforces named identities outside configured test
+files. It covers empty string values (including empty templates), empty
+array expressions and bare identities in recognized fold seed positions.
+Other identity uses require review as described
+in [the lint README](lint/README.md#bare-identity-values).
 
 ## Write effectful functions with Effect.fn
 
@@ -864,7 +884,19 @@ and ESLint reports a notice in its place. It also makes `@ts-expect-error`,
 `@ts-ignore` and `@ts-nocheck` lint errors whatever their description, in
 `.ts` source and tests.
 
-Every exemption from such a gate sits in an allowlist next to the gate,
+The config also enables `rigor/no-unbounded-recursion` at severity 2
+for TypeScript files under `sourceRoot`. It detects resolved cycles
+within a module in the supported grammar. Review the audit's limit
+sites and establish stack depth and termination for code beyond that
+grammar. Follow [lint/README.md](lint/README.md) for the required audit
+and approval procedure.
+
+For recursion, the owner reviews the proof of a fixed `maxDepth` from
+1 to 64 and adds a `boundedRecursions` record to the external manifest.
+The rule and audit verify the record on every check. The approval tag
+cannot disable the rule. An agent that needs a record stops and reports.
+
+Every exemption from the other gates sits in an allowlist next to the gate,
 with the argument for it. The owner adds each entry; an agent that needs
 one stops and reports. When the allowlist empties, keep the gate as a
 flat ban. gate-integrity covers proving that each of these checks can

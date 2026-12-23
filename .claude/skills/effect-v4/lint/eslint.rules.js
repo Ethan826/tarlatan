@@ -62,6 +62,14 @@
 //   = 10` is the place for it. Tests are out of scope: their numbers are
 //   example data. A number parsed from a string or read from data escapes,
 //   and so does a const whose name says nothing.
+// - Identity values in source: empty strings and arrays as values and bare
+//   identities at recognized reduce/reduceRight seed positions. Fold and
+//   join selectors use member names and the configured module aliases.
+//   Computed member names, destructured calls and unlisted aliases escape
+//   that context recognition. Counter initializers, empty objects outside
+//   fold seeds, other numeric or Boolean identities and badly named
+//   constants require review. String concatenation with + is outside this
+//   group. Globs in testFiles exempt literals in the matched files.
 // - Null checks in core layers match the literal `null`, the identifier
 //   `undefined` and `typeof x === "undefined"`; a comparison against a
 //   variable that holds undefined escapes.
@@ -86,6 +94,10 @@ import js from "@eslint/js"
 import functional from "eslint-plugin-functional"
 import { defineConfig } from "eslint/config"
 import tseslint from "typescript-eslint"
+import { realpathSync } from "node:fs"
+import { recursionRule } from "./recursion.rule.js"
+import { concatRule } from "./concat.rule.js"
+import { requireApprovals, requireSourceRoot } from "./recursion.validation.js"
 
 const message = (selector, text) => ({ selector, message: text })
 const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")
@@ -144,8 +156,8 @@ const loops = [
   message("ForStatement", "Use Array.map / filter / Effect.forEach, not for."),
   message("ForInStatement", "Use Record.keys / Record.toEntries, not for...in."),
   message("ForOfStatement", "Use Array.map / Effect.forEach, not for...of."),
-  message("WhileStatement", "Use a combinator or recursion, not while."),
-  message("DoWhileStatement", "Use a combinator or recursion, not do...while."),
+  message("WhileStatement", "Use Array.unfold / Array.reduce or another combinator, not while."),
+  message("DoWhileStatement", "Use Array.unfold / Array.reduce or another combinator, not do...while."),
 ]
 
 const collections = [
@@ -229,6 +241,8 @@ const requireArray = (name, value) => {
   return value
 }
 
+/** @typedef {import("./recursion.records.js").Approval} Approval */
+
 /**
  * Builds the flat config.
  *
@@ -255,6 +269,7 @@ const requireArray = (name, value) => {
  * @param {string[]} [options.project]  tsconfig paths (default
  *   ["./tsconfig.json"])
  * @param {string[]} [options.ignores]  extra ignore globs
+ * @param {Approval[]} [options.boundedRecursions] external manifest mirror
  */
 export const buildConfig = ({
   tsconfigRootDir,
@@ -267,7 +282,11 @@ export const buildConfig = ({
   platformImports = ["node:*", "bun", "bun:*"],
   project = ["./tsconfig.json"],
   ignores = [],
+  boundedRecursions = [],
 }) => {
+  requireSourceRoot(sourceRoot)
+  requireApprovals(boundedRecursions)
+  const projectRoot = realpathSync(tsconfigRootDir)
   const layerNames = Object.keys(layers ?? {})
   if (layerNames.length === 0) throw new TypeError("buildConfig: layers must name at least one layer")
   for (const layer of layerNames) {
@@ -320,6 +339,67 @@ export const buildConfig = ({
     ),
   ]
 
+  // Match argument positions before matching the identity itself. The module
+  // and method forms of a fold have different argument orders.
+  const foldModules = nameRegExp(["Array", "Iterable", ...aliasesOf("Array"), ...aliasesOf("Iterable")])
+  const foldCall = "CallExpression[callee.type='MemberExpression'][callee.property.name=/^(reduce|reduceRight)$/]"
+  const moduleFold = `${foldCall}[callee.object.name=${foldModules}]`
+  const foldSeed = [
+    `${foldCall}:not([callee.object.name=${foldModules}])[arguments.length=2] > .arguments:nth-child(2)`,
+    `${moduleFold}[arguments.length=3] > .arguments:nth-child(2)`,
+    `${moduleFold}[arguments.length=2] > .arguments:nth-child(1)`,
+  ].join(", ")
+  const emptyString = ":matches(Literal[value=''], TemplateLiteral[expressions.length=0][quasis.0.value.raw=''])"
+  const emptyArray = "ArrayExpression[elements.length=0]"
+  const identitySeed = [
+    "Literal[value=0][value=type(number)]",
+    "Literal[value=1][value=type(number)]",
+    "Literal[value=true][value=type(boolean)]",
+    "Literal[value=false][value=type(boolean)]",
+    emptyString,
+    emptyArray,
+    "ObjectExpression[properties.length=0]",
+  ].join(", ")
+  const emptinessTest = "BinaryExpression[operator=/^[!=]==?$/] > :matches(.left, .right)"
+  const joinCall = "CallExpression[callee.type='MemberExpression'][callee.property.name='join']"
+  const joinSeparator = [
+    `${joinCall}:not([callee.object.name=${named("Array")}])[arguments.length=1] > .arguments:nth-child(1)`,
+    `${joinCall}[callee.object.name=${named("Array")}][arguments.length=2] > .arguments:nth-child(2)`,
+    `${joinCall}[callee.object.name=${named("Array")}][arguments.length=1] > .arguments:nth-child(1)`,
+  ].join(", ")
+  const conditionalBranch = "ConditionalExpression > :matches(.consequent, .alternate)"
+  const nullishFallback = "LogicalExpression[operator='??'] > .right"
+  const identities = [
+    message(
+      `:matches(${identitySeed}):matches(${foldSeed})`,
+      "Use the reducer's combineAll (such as Number.ReducerSum or Number.ReducerMax), or a named seed fixed by the domain.",
+    ),
+    message(
+      `${emptyArray}:not(${foldSeed})`,
+      "Use Arr.empty() (the Array module or its configured alias).",
+    ),
+    message(
+      `${emptyString}:matches(${emptinessTest})`,
+      "Use String.isEmpty or String.isNonEmpty.",
+    ),
+    message(
+      `${emptyString}:matches(${joinSeparator})`,
+      "Use String.ReducerConcat.combineAll.",
+    ),
+    message(
+      `${emptyString}:matches(${conditionalBranch})`,
+      "Use Boolean.match with String.empty.",
+    ),
+    message(
+      `${emptyString}:matches(${nullishFallback})`,
+      "Use an Option, or String.empty.",
+    ),
+    message(
+      `${emptyString}:not(TSLiteralType > .literal, :matches(TSPropertySignature, TSMethodSignature) > .key, ${foldSeed}, ${emptinessTest}, ${joinSeparator}, ${conditionalBranch}, ${nullishFallback})`,
+      "Use String.empty.",
+    ),
+  ]
+
   // One selector per vocabulary, so the message names the constant to use.
   const bareNamesExcept = (module) =>
     vocabularies
@@ -333,7 +413,7 @@ export const buildConfig = ({
 
   const coreGlobs = coreLayers.map((layer) => `${sourceRoot}/${layer}/**/*.ts`)
   const isCore = (file) => coreLayers.some((layer) => file.startsWith(`${sourceRoot}/${layer}/`))
-  const baseGroups = [loops, collections, failures, asynchrony, effectBans, parsing, literalSchemas]
+  const baseGroups = [loops, collections, failures, asynchrony, effectBans, parsing, literalSchemas, identities]
   const coreOnly = [nullish, nativeCollections]
   const testGroups = [failures, asynchrony, effectBans]
 
@@ -386,11 +466,18 @@ export const buildConfig = ({
         ...tseslint.configs.strictTypeChecked,
         ...tseslint.configs.stylisticTypeChecked,
       ],
-      languageOptions: { parserOptions: { project, tsconfigRootDir } },
+      languageOptions: { parserOptions: { project, tsconfigRootDir: projectRoot } },
       // An inline directive has no effect and is reported as a notice.
       linterOptions: { noInlineConfig: true },
-      plugins: { functional },
+      plugins: {
+        functional,
+        rigor: { rules: {
+          "no-unbounded-recursion": recursionRule,
+          "no-string-concatenation": concatRule,
+        } },
+      },
       rules: {
+        "rigor/no-string-concatenation": "error",
         "@typescript-eslint/ban-ts-comment": ["error", {
           "ts-expect-error": true,
           "ts-ignore": true,
@@ -411,6 +498,7 @@ export const buildConfig = ({
     {
       files: [`${sourceRoot}/**/*.ts`],
       rules: {
+        "rigor/no-unbounded-recursion": ["error", { projectRoot, sourceRoot, boundedRecursions }],
         "@typescript-eslint/no-magic-numbers": ["error", {
           ignore: [0, 1],
           detectObjects: true,
@@ -448,10 +536,11 @@ export const buildConfig = ({
       },
     })),
     {
-      // Tests relax the loop, mutation, parsing, native-method and
-      // null-check rules, and nothing else.
+      // Tests relax the loop, mutation, parsing, native-method,
+      // null-check and identity rules.
       files: testFiles,
       rules: {
+        "rigor/no-string-concatenation": "off",
         "no-restricted-syntax": noRestrictedSyntax(...testGroups, bareNamesExcept(null)),
         "no-restricted-imports": ["error", { paths: [throwingImports] }],
         "functional/no-loop-statements": "off",

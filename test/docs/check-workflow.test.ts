@@ -26,6 +26,7 @@ const skippable = { if: Schema.Unknown, "continue-on-error": Schema.Unknown }
 /** A step, with the keys this test reads; others are ignored. */
 const Step = Schema.Struct({
   run: Schema.optionalKey(Schema.String),
+  env: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
   if: Schema.optionalKey(skippable.if),
   "continue-on-error": Schema.optionalKey(skippable["continue-on-error"]),
 })
@@ -92,6 +93,74 @@ describe("check.yml builds the docs (dogfood-39 ruling 6)", () => {
         job: skippableKeys(job),
         steps: gateSteps.map(skippableKeys),
       }).toEqual({ job: [], steps: [[], [], []] })
+    }),
+  )
+})
+
+// Dogfood-49b2 ruling 4 (task review F8): after `bun run check`, the job
+// writes the empty approvals manifest under the runner's temporary
+// directory, then runs `bun run recursion` with
+// TARLATAN_RECURSION_APPROVALS naming that file. Counterexamples: either
+// step missing, before `check` or out of order; the variable unset or
+// naming another file; either step with an `if` or a `continue-on-error`;
+// a command that swallows its failure with `|| true`.
+
+/** The manifest's path, as the shell and as the workflow expression. */
+const manifestFile = "recursion-approvals.json"
+
+/** The step that writes the empty manifest, exactly. */
+const writeManifest =
+  `printf '%s' '{"schemaVersion":1,"boundedRecursions":[]}' ` +
+  `> "$RUNNER_TEMP/${manifestFile}"`
+
+/** The audit's command. */
+const recursion = "bun run recursion"
+
+/** The index of the first step that runs `run`, or -1. */
+const indexOf = (steps: ReadonlyArray<Step>, run: string) =>
+  steps.findIndex((step) => step.run === run)
+
+/** Whether a step was found. */
+const isFound = (index: number) => index >= 0
+
+/** Ascending numeric order. */
+const ascending = (a: number, b: number) => a - b
+
+/** Whether `step` writes the manifest or runs the audit. */
+const isAuditStep = (step: Step) =>
+  step.run === writeManifest || step.run === recursion
+
+/** Whether `run` could swallow a failure with `||`. */
+const swallows = (run: string) => run.includes("||")
+
+/** The variable the audit step must set, to the written manifest. */
+const auditEnvironment = {
+  TARLATAN_RECURSION_APPROVALS: `\${{ runner.temp }}/${manifestFile}`,
+}
+
+describe("check.yml runs the recursion audit (dogfood-49b2 ruling 4)", () => {
+  it.effect("writes the manifest, then audits with it, after check", () =>
+    Effect.gen(function* () {
+      const { steps } = yield* checkJob
+      const order = [
+        indexOf(steps, "bun run check"),
+        indexOf(steps, writeManifest),
+        indexOf(steps, recursion),
+      ]
+      expect(order.every(isFound)).toBe(true)
+      expect([...order].sort(ascending)).toEqual(order)
+      expect(steps[order[2] ?? -1]?.env).toEqual(auditEnvironment)
+    }),
+  )
+
+  it.effect("neither step can be skipped or allowed to fail", () =>
+    Effect.gen(function* () {
+      const { steps } = yield* checkJob
+      const audit = steps.filter(isAuditStep)
+      const runs = audit.flatMap(runOf)
+      expect(runs).toEqual([writeManifest, recursion])
+      expect(audit.map(skippableKeys)).toEqual([[], []])
+      expect(runs.filter(swallows)).toEqual([])
     }),
   )
 })

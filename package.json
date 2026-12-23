@@ -15,7 +15,8 @@
     "verify": "bun run docs && bun run check && bun run test",
     "format": "prettier --write 'src/**/*.ts' 'test/**/*.ts' 'docs/**/*.ts' '*.js' 'lint-fixtures/**/eslint.config.js'",
     "format:check": "prettier --check 'src/**/*.ts' 'test/**/*.ts' 'docs/**/*.ts' '*.js' 'lint-fixtures/**/eslint.config.js'",
-    "limits": "eslint --config eslint.limits.config.js ."
+    "limits": "eslint --config eslint.limits.config.js .",
+    "recursion": "bun .claude/skills/effect-v4/lint/recursion.audit.js --root . --source-root src --approvals \"${TARLATAN_RECURSION_APPROVALS:?TARLATAN_RECURSION_APPROVALS must name the recursion approvals manifest}\" --min-files 600 --expect-file src/facade/main.ts --expect-file src/domain/protected-names.ts"
   },
   "dependencies": {
     "effect": "4.2.1",
