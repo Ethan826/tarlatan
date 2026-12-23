@@ -171,3 +171,36 @@ checked against the tree and answered here:
   check all six, and the lock-child entry point.
 - F4 (minor): the parity test runs vendored code. Test fact 5 orders the
   verification first and compares all seven pairs.
+
+### Session record (mxzm4omk-hdwj9g, 2026-12-22 to 2026-12-23)
+
+Enrolled in wave w2. Implementer draw 589ac9e3 (p 1/2): Codex
+(`gpt-6.2-sol`) implemented and Claude (Opus 5.5) ran every review.
+Corrector draw 9e5b0d2f: Codex. Opened on `b81acb0` with task ruling T1
+(settling the task review's F1 to F4). Claude cost $1.85 (the reviews,
+$1.06 and $0.80); Codex used its plan.
+
+- Implement (Codex): 100 sites in 56 source files and 5 in
+  `docs/diagrams/onion.ts`. The three sums became `Number.ReducerSum`;
+  the two other seeds kept their reduce with a named constant (ruling
+  3). `next-command-words.ts` and `account-transition.ts` were split out
+  for the size limit. `tl check` `mxzmkd5x-kiwqhq` passed (899 files,
+  7370 passed, 1 skipped). The implementer outcome is a success.
+- Review 1 (Claude, whole): 1 minor and 2 nits. The two new modules had
+  no opening comment and the Format README did not name them; `nameOf`
+  in `test-command-shape.ts` had gained an `undefined`; and a wildcard
+  type declaration gave tarlatan's `buildConfig` the vendored signature.
+  Correction 1 (Codex) fixed all three, and its three witnesses passed.
+  `tl check` `mxzn2rim-3ley5h` passed with the same counts. The
+  corrector outcome is a success.
+- Review 2 (Claude, whole), the gate: no findings. Closed finished with
+  the owner's OK: 1 built-in round of 2, no grants.
+
+On the final tree `2d333215`, the coordinator's scan with the vendored
+selectors found none of the six string and seed kinds in `src/` or
+`docs/`. The empty arrays are unchanged for dogfood-49c2: 304 in `src/`
+and 3 in `docs/diagrams/onion.ts`.
+
+The final check on `assisted` passed: `bun run check`, `bun run docs`,
+`bun run recursion` and the suite (899 files, 7370 passed, 1 skipped).
+The slice commit's tree is the reviewed tree.
