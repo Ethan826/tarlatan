@@ -176,3 +176,52 @@ checked against the tree and answered here:
 - F7 (major): the audit must reject recursion. Test fact 4.
 - F8 (major): the workflow gate. Test fact 5.
 - F9 (major): the audit as a completion condition. "Done when".
+
+### Session record (mxy0o7s3-i2in63, 2026-12-21 to 2026-12-22)
+
+Enrolled in wave w2. Implementer draw f0276fb8 (p 1/2): Claude (Opus
+5.5) implemented and Codex (`gpt-6.2-sol`) ran every review. Corrector
+draw 1258a5df: Codex. Opened on `192a144` with task ruling T1 (settling
+the task review's F1 to F9). The coordinator vendored v5.0.0 as change
+`mxy0olh8-oh39s` (ruling 1). Claude cost $10.66 (the two implement
+attempts, $5.79 and $4.88); Codex used its plan.
+
+- Implement 1 (Claude) ended `Unclassified`. Claude Code had created an
+  empty `.claude/.cc-writes/` directory in the shell's working
+  directory, inside the vendored lint bundle, and `verifyBundle` refused
+  the extra entry. Backed up to the open tree, with a ruling to run
+  shell commands from the worktree root only. The implementer outcome is
+  recorded literally as a failure; the owner had the cause logged as the
+  study's deviation 7.
+- Implement 2 (Claude): the whole task. `tl check` `mxy1wkqx-gop42z`
+  failed one test, the full audit run from
+  `test/lint/recursion-script.test.ts`.
+- Review 1 (Codex, whole): 1 major, 1 minor. The major was that failing
+  test: the audit prints 3,779,688 bytes and `spawnSync` keeps 1 MiB, so
+  it killed the audit with `ENOBUFS`. The coordinator had first put the
+  failure down to machine load (R4), and R5 corrects that. The minor:
+  the `while` and `do...while` lint messages recommended recursion.
+  Correction 1 (Codex) answered both, and its three witnesses passed.
+  `tl check` `mxzjilye-xf0rnq` failed one new test of its own, so the
+  corrector outcome is recorded literally as a failure, with a note.
+- Review 2 (Codex, whole): 1 major, that new test: `stderr` is undefined
+  when a child never starts, though the types said it was a string.
+  Correction 2 (Codex) fixed the types and the diagnosis. `tl check`
+  `mxzk21yo-p8lp41` passed (898 files, 7358 passed, 1 skipped).
+- Review 3 (Codex, whole), the gate: no findings. Closed finished with
+  the owner's OK: 2 built-in rounds, no grants.
+
+On the final tree `d8b4d5c5`, the coordinator's `bun run recursion`
+passed plainly and under `CI=true` with zero findings and zero
+approvals (ruling 7), and a comment line added to
+`recursion.walk.js` in a disposable copy failed `bun run lint` with
+`bundle-digest-mismatch` (ruling 8).
+
+The final check on `assisted` passed: `bun run check`, `bun run docs`,
+`bun run recursion` and the suite (898 files, 7358 passed, 1 skipped).
+The slice commit's tree is the reviewed tree.
+
+Carried from dogfood-49b2 (coordinator, outside the slice): the first
+`spawnSync` overload in `test/lint/child-process.d.ts` and the one in
+`test/program/raw-spawn-sync.d.ts` declare stdout and stderr always
+present, but both are undefined when the child never starts.

@@ -135,6 +135,21 @@ Small, carried from dogfood-49b1 (2026-12-21, review 3 F1, minor):
 import them from the defining module, as the Runtime README's layout
 rule asks, and the re-export go.
 
+Small, carried from dogfood-49b2 (2026-12-22, coordinator): the first
+`spawnSync` overload in `test/lint/child-process.d.ts` and the one in
+`test/program/raw-spawn-sync.d.ts` declare stdout and stderr always
+present. Both are undefined when the child never starts (reproduced
+under Bun 1.5.0 and Node), so the types should say so, as the overload
+`runBun` uses now does.
+
+Candidate, from dogfood-49b2 (2026-12-22): Claude Code creates an empty
+`.claude/.cc-writes/` directory in its shell's working directory. When
+that directory lies inside a bundle whose verifier refuses extra
+entries, the check fails and the editor cannot delete the directory,
+since `.claude` is protected. It cost one implement launch ($5.79). A
+line in the implement and correct briefs to run shell commands from the
+worktree root only would prevent it; the session used a ruling.
+
 Small, from the Skills coordinator (2026-12-21, skills v5.0.0 sessions):
 
 - `session close --finished` pruned `refs/tarlatan/<session>/*` for the
