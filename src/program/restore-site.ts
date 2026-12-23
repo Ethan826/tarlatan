@@ -1,7 +1,7 @@
 // What every part of a restore shares: where it runs, what it puts back,
 // how a refusal and a failure read, and the fresh snapshot both the
 // pre-checks and the steps take.
-import { Formatter } from "effect"
+import { Array as Arr, Formatter } from "effect"
 import type { AttributeAllowance } from "../domain/attribute-allowance.ts"
 import type { Revision } from "../domain/ids.ts"
 import { RestoreRefused } from "../domain/restore.ts"
@@ -36,8 +36,10 @@ export interface RestoreTarget {
 }
 
 /** A refusal with `why` and the paths to move. */
-export const refused = (why: string, paths: ReadonlyArray<string> = []) =>
-  new RestoreRefused({ paths, why })
+export const refused = (
+  why: string,
+  paths: ReadonlyArray<string> = Arr.empty(),
+) => new RestoreRefused({ paths, why })
 
 /** A failure as words: its fields as JSON. */
 export const described = (failure: unknown): string =>

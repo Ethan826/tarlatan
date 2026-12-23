@@ -2,7 +2,7 @@
 // admission: the input it prepares from, the brief, the round, batch I's
 // events and the post-admission step. Apart from launch-plan.ts, which
 // re-exports it, so each module stays short.
-import { Effect, Option, type Scope } from "effect"
+import { Array as Arr, Effect, Option, type Scope } from "effect"
 import type { OpId } from "../domain/ids.ts"
 import type { ClientWatch } from "./client-watch.ts"
 import type { ProjectEvent } from "../domain/project-event.ts"
@@ -90,13 +90,13 @@ export interface AdmittedLaunch {
 
 /** The post-admission step of a launch that makes nothing then. */
 export const nothingAdmitted = (): Effect.Effect<AdmittedLaunch> =>
-  Effect.succeed({ environment: {}, permissions: [] })
+  Effect.succeed({ environment: {}, permissions: Arr.empty() })
 
 /**
  * Batch I's events around the intent of a launch that records none there
  * (`implement`, `correct`).
  */
 export const noIntentEvents = (): IntentEvents => ({
-  first: [],
-  afterIntent: [],
+  first: Arr.empty(),
+  afterIntent: Arr.empty(),
 })

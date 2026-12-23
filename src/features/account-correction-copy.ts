@@ -68,7 +68,7 @@ export const correctionJustified = (
         round: Option.getOrElse(link.round, () => unknownRound),
         reviewOpId: Option.none(),
         copy: new CopyMissing({ sha256: Option.none() }),
-        paths: [],
+        paths: Arr.empty(),
       }),
     onSome: (read) => {
       const copy = copyShown(records, read)
@@ -94,7 +94,7 @@ export const unchangedJustified = (
     round: read.need.round,
     reviewOpId: reviewOf(read.need),
     copy: copyShown(records, read),
-    paths: [],
+    paths: Arr.empty(),
   })
 
 /** Whether `read` is correction `opId`'s. */
@@ -223,7 +223,7 @@ const pathsAnswered = (
 
 /** The findings a contract copy answered; none for any other copy. */
 const answeredOf = (copy: CopyShown): ReadonlyArray<ShownFinding> =>
-  Schema.is(ContractCopy)(copy) ? copy.answered : []
+  Schema.is(ContractCopy)(copy) ? copy.answered : Arr.empty()
 
 /** A path with the ids of the `answered` findings that name it. */
 const pathFindings =

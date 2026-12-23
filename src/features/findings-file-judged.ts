@@ -1,5 +1,6 @@
 // The findings file contract judged (dogfood-40a ruling 1): which findings
-// a correction may answer, and the first place a findings file's parts
+// a correction may answer (defined in findings-answerable.ts and
+// re-exported here), and the first place a findings file's parts
 // (Format's `findingsFileParts`) break the contract. A heading line is
 // compared whole with the headings the draft renders for those findings,
 // so an id or a severity is never parsed out of one: another review's F1,
@@ -16,14 +17,7 @@ import {
   findingsFileTitle,
   ownerNotesHeading,
 } from "../domain/findings-file.ts"
-import type { Findings } from "../domain/findings.ts"
-import type { OpId } from "../domain/ids.ts"
-import type { OpenSession } from "../domain/session-state.ts"
-import { recordedFindings } from "./rulings.ts"
-import {
-  type StoppedReviewFact,
-  stoppedWithFindings,
-} from "./stopped-review-fact.ts"
+export { answerableFindings } from "./findings-answerable.ts"
 
 /**
  * The notes section as a pass has seen it: its heading's line, and whether
@@ -81,24 +75,6 @@ const crHeld = "the line holds a carriage return; lines end with LF only"
 /** Why a file with no finding section breaks it. */
 const noFindingSection =
   "no finding section; a correction answers at least one finding"
-
-/**
- * The findings a correction of review `reviewOpId` may answer: after a
- * review its reviewer stopped with findings (dogfood-34), those its
- * handoff reported at its recorded digest, as the fact `stopped` holds
- * them, never the kept file's; otherwise those the review recorded in its
- * `FindingsRecorded`, none when it recorded none.
- */
-export const answerableFindings = (
-  session: OpenSession,
-  reviewOpId: OpId,
-  stopped: Option.Option<StoppedReviewFact>,
-): Findings =>
-  Option.match(Option.filter(stopped, stoppedWithFindings), {
-    onNone: () =>
-      Option.getOrElse(recordedFindings(session, reviewOpId), () => []),
-    onSome: (fact) => fact.findings,
-  })
 
 /**
  * The first violation of the findings file contract in `parts`, in file

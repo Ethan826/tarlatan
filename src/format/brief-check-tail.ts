@@ -96,7 +96,7 @@ const newlinesFrom = (
   Arr.flatMap(Arr.fromIterable(bytes.subarray(floor)), (byte, offset) =>
     byte === newlineByte && floor + offset < bytes.byteLength - 1
       ? [floor + offset]
-      : [],
+      : Arr.empty(),
   )
 
 /**

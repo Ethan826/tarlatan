@@ -33,7 +33,7 @@ const root = "/"
 export const judgeStoreDirectory = (
   path: string,
   reading: StoreDirectoryReading,
-  creating: ReadonlyArray<string> = [],
+  creating: ReadonlyArray<string> = Arr.empty(),
 ): Result.Result<
   StoreDirectoryAction,
   StoreDirectoryParentMissing | StoreDirectoryRefused

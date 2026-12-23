@@ -11,7 +11,7 @@
 // holds `WrongState`, as in 0.3.3 (F3 of review mxgu14uj-is0agc); no fact
 // never stands for a fact not yet read. Every other state is `WrongState`,
 // as before.
-import { Match, Option } from "effect"
+import { Array as Arr, Match, Option } from "effect"
 import type { AwaitingHandoff, SessionState } from "../domain/session-state.ts"
 import { type Refusal, WrongState } from "./command-refusals.ts"
 import {
@@ -46,7 +46,7 @@ export const correctionAwaited = (
  */
 export const correctState: Rule = (state, checks) =>
   correctionAwaited(state, checks)
-    ? []
+    ? Arr.empty()
     : Option.match(unusableReviewAwaited(state), {
         onNone: () => [new WrongState({ state })],
         onSome: (awaiting) => stopRefusals(awaiting, checks.stoppedReview),
@@ -60,7 +60,7 @@ export const correctState: Rule = (state, checks) =>
  * (task review F1).
  */
 export const correctOnCurrentTree: Rule = (state, checks) =>
-  correctionAwaited(state, checks) ? onCurrentTree(state, checks) : []
+  correctionAwaited(state, checks) ? onCurrentTree(state, checks) : Arr.empty()
 
 /**
  * Why the unusable review `awaiting` refuses `correct`, from `stopped`:
@@ -72,11 +72,11 @@ const stopRefusals = (
   stopped: Option.Option<StoppedReviewFact>,
 ): ReadonlyArray<Refusal> =>
   Option.match(stopped, {
-    onNone: () => [],
+    onNone: () => Arr.empty(),
     onSome: (fact) =>
       Match.valueTags(fact, {
         NotStoppedReview: () => [new WrongState({ state: awaiting })],
-        StoppedWithFindings: () => [],
+        StoppedWithFindings: () => Arr.empty(),
         StoppedWithoutFindings: (without) => [
           noFindingsFor(awaiting, without.recovery),
         ],

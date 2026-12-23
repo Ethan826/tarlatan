@@ -29,7 +29,7 @@ export const acceptedTreesOf = (
   session: OpenSession,
 ): ReadonlyArray<Revision> =>
   Option.match(session.reviewedTree, {
-    onNone: () => [],
+    onNone: () => Arr.empty(),
     onSome: (reviewed) =>
       Arr.fromIterable(reachedFrom(reviewed, session.postReviewTrees)),
   })
@@ -70,7 +70,7 @@ const nextLayer = (
 ): Reach => {
   const changesFrom = (tree: Revision): ReadonlyArray<Revision> =>
     Option.match(Record.get(byFrom, tree), {
-      onNone: () => [],
+      onNone: () => Arr.empty(),
       onSome: (group) => Arr.map(group, toOf),
     })
   const added = HashSet.difference(

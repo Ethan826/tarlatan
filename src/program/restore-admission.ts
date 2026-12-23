@@ -3,7 +3,7 @@
 // then, for `back-up` where the current tree is known, with the admission
 // snapshot (dogfood-22 owner ruling 8), and the request the restore will
 // run for.
-import { Effect, Option, Result } from "effect"
+import { Array as Arr, Effect, Option, Result } from "effect"
 import type { SnapshotKept } from "../domain/events.ts"
 import type { ProjectEvent } from "../domain/project-event.ts"
 import type {
@@ -128,12 +128,12 @@ const rulesAllow = <
   Effect.gen(function* () {
     const { state } = foldSession(read.events)
     const owner = { attested: restore.attested, ...restore.keptChecks(kept) }
-    const presumed = { ...ownerChecks(true, []), ...owner }
+    const presumed = { ...ownerChecks(true, Arr.empty()), ...owner }
     yield* requireUnheld(restore.command, state, presumed)
     yield* requireFromLog(restore.command, state, presumed)
     const worktree = yield* worktreeReading(context, read.events)
     const checks = {
-      ...ownerChecks(Result.isSuccess(worktree.verdict), []),
+      ...ownerChecks(Result.isSuccess(worktree.verdict), Arr.empty()),
       ...owner,
     }
     yield* requireAllowed(restore.command, state, checks)

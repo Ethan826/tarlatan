@@ -138,7 +138,7 @@ const unlessIgnored = (
 ): Effect.Effect<ReadonlyArray<PreflightFinding>, WalkFailure> =>
   step.unlessIgnored
     ? Effect.flatMap(isIgnored(run, cwd, step.path), (ignored) =>
-        ignored ? Effect.succeed([]) : then,
+        ignored ? Effect.succeed(Arr.empty()) : then,
       )
     : then
 

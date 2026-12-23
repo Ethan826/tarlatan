@@ -60,9 +60,9 @@ export const emptyWalk: WalkState = {
   ends: HashMap.empty(),
   changeKept: Option.none(),
   steps: HashMap.empty(),
-  running: [],
+  running: Arr.empty(),
   pending: Option.none(),
-  rows: [],
+  rows: Arr.empty(),
   stop: Option.none(),
 }
 

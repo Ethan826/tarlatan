@@ -155,8 +155,12 @@ export const directoriesToCreate = (
   reading: CodexHomeReading,
 ): ReadonlyArray<string> =>
   Arr.flatten([
-    Schema.is(HomeAbsent)(reading.home) ? [codexUserHomeName] : [],
-    Schema.is(HomeAbsent)(reading.codex) ? [codexConfigHomeName] : [],
+    Schema.is(HomeAbsent)(reading.home)
+      ? [codexUserHomeName]
+      : Arr.empty<string>(),
+    Schema.is(HomeAbsent)(reading.codex)
+      ? [codexConfigHomeName]
+      : Arr.empty<string>(),
   ])
 
 /**

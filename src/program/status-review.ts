@@ -4,7 +4,7 @@
 // batch F recorded it: recorded, with the copy's path and digest checked
 // like a report's files; missing, with the reason; or not recorded, for a
 // review before dogfood-9 or one that stopped before batch F. Reads only.
-import { Effect, Match, Option, Schema } from "effect"
+import { Array as Arr, Effect, Match, Option, Schema } from "effect"
 import {
   type CodexPinSettings,
   pinOf,
@@ -143,7 +143,7 @@ export const reviewRolloutStatuses = (
   events: ReadonlyArray<ProjectEvent>,
 ): Effect.Effect<ReadonlyArray<ReviewRolloutStatus>> =>
   Option.match(session, {
-    onNone: () => Effect.succeed([]),
+    onNone: () => Effect.succeed(Arr.empty()),
     onSome: (open) =>
       Effect.forEach(reviewRollouts(open, events), statusOf(digests)),
   })

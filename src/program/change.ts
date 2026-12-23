@@ -10,7 +10,7 @@
 // [`SnapshotKept(KeptAtChange)`, `ChangeRecorded`] at the position it read.
 // A failure after the ref appends nothing and leaves the ref an orphan,
 // and any published patch unnamed; a rerun takes a fresh op id.
-import { Effect, Result, Schema } from "effect"
+import { Array as Arr, Effect, Result, Schema } from "effect"
 import {
   type ChangeAuthor,
   ChangeRecorded,
@@ -158,7 +158,7 @@ const observedChecks = (
   events: ReadonlyArray<ProjectEvent>,
 ) =>
   Effect.map(worktreeReading(context, events), (worktree): CommandChecks => ({
-    ...ownerChecks(Result.isSuccess(worktree.verdict), []),
+    ...ownerChecks(Result.isSuccess(worktree.verdict), Arr.empty()),
     head: worktree.head,
   }))
 

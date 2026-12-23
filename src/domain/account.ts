@@ -1,9 +1,16 @@
 // The account of a session's diff (dogfood-40b1): what `tl account` prints,
 // built once by Features and rendered by Format as Markdown or encoded as
 // JSON from this one structure (ruling 6), with the refusals of its session
-// selection (rulings 1 and 7). The vocabularies are in
+// selection (rulings 1 and 7), defined in account-selection.ts and
+// re-exported here. The vocabularies are in
 // account-vocabularies.ts.
-import { Effect, Option, Schema, SchemaTransformation } from "effect"
+import {
+  Array as Arr,
+  Effect,
+  Option,
+  Schema,
+  SchemaTransformation,
+} from "effect"
 import {
   CandidateUnreadable,
   CorrectionJustified,
@@ -22,6 +29,7 @@ import { LogPosition } from "./events.ts"
 import { OpId, Revision } from "./ids.ts"
 import { SessionId, Sha256 } from "./session.ts"
 import { BackUpTarget } from "./session-commands.ts"
+export { NoSessionToAccount, SessionUnknown } from "./account-selection.ts"
 
 /** The mode git prints for the side of a change where the path is absent. */
 export const absentMode = "000000"
@@ -211,19 +219,19 @@ export class Account extends Schema.TaggedClass<Account>()("Account", {
   stop: Schema.OptionFromOptionalKey(Unsupported),
   paths: Schema.Array(PathHistory),
   justifications: Schema.Array(RowJustification).pipe(
-    Schema.withConstructorDefault(Effect.succeed([])),
+    Schema.withConstructorDefault(Effect.succeed(Arr.empty())),
   ),
   copyProblems: Schema.Array(CandidateUnreadable).pipe(
-    Schema.withConstructorDefault(Effect.succeed([])),
+    Schema.withConstructorDefault(Effect.succeed(Arr.empty())),
   ),
   landing: Schema.OptionFromOptionalKey(Landing).pipe(
     Schema.withConstructorDefault(Effect.succeed(Option.none())),
   ),
   unchangedCorrections: Schema.Array(CorrectionJustified).pipe(
-    Schema.withConstructorDefault(Effect.succeed([])),
+    Schema.withConstructorDefault(Effect.succeed(Arr.empty())),
   ),
   namedFindings: Schema.Array(ShownFinding).pipe(
-    Schema.withConstructorDefault(Effect.succeed([])),
+    Schema.withConstructorDefault(Effect.succeed(Arr.empty())),
   ),
 }) {}
 
@@ -231,18 +239,4 @@ export class Account extends Schema.TaggedClass<Account>()("Account", {
 export class LinkReadFailed extends Schema.TaggedClass<LinkReadFailed>()(
   "LinkReadFailed",
   { reason: UnsupportedReason, detail: Schema.String },
-) {}
-
-/** `tl account --session <id>` named a session the log does not hold. */
-export class SessionUnknown extends Schema.TaggedError<SessionUnknown>()(
-  "SessionUnknown",
-  { sessionId: SessionId },
-) {}
-
-const noSessionToAccountClass = Schema.TaggedError<NoSessionToAccount>()
-
-/** `tl account` found no session in the log to account for. */
-export class NoSessionToAccount extends noSessionToAccountClass(
-  "NoSessionToAccount",
-  { logPath: Schema.String },
 ) {}

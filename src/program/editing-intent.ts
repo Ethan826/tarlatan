@@ -4,7 +4,7 @@
 // owner's reason comes first, as a review's does (dogfood-23 owner ruling
 // 17), its choices with no scope; a launch that follows the policy records
 // none.
-import { Option } from "effect"
+import { Array as Arr, Option } from "effect"
 import { ClientChosen } from "../domain/events.ts"
 import type { OpId } from "../domain/ids.ts"
 import type { Correct, Implement } from "../domain/session.ts"
@@ -36,7 +36,7 @@ export const editingIntentEvents =
           }),
       ),
     ),
-    afterIntent: [],
+    afterIntent: Arr.empty(),
   })
 
 /** The command's reason when `choice` departs; none when it follows. */

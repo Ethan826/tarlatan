@@ -7,7 +7,7 @@ export interface Keys {
 
 export const empty = String.empty
 export const namedArray = Arr.empty<string>()
-export const ordinaryArray: ReadonlyArray<string> = []
+export const ordinaryArray: ReadonlyArray<string> = ["value"]
 export const zero = (count: number) => count === 0
 export const template = (text: string) => `text: ${text}`
 export const concatenate = (left: string, right: string) => left + right

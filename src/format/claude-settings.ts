@@ -201,7 +201,7 @@ export const sandboxFor = ({
       gitDir,
     ],
   },
-  network: { allowedDomains: [] },
+  network: { allowedDomains: Arr.empty() },
 })
 
 /**

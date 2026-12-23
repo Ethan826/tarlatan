@@ -1,8 +1,9 @@
 // The real path of a file or directory resolved one component at a time
 // with lstat and readlink, opening nothing (review finding F4; correction
 // 2, finding F2): the injected file system calls, the walk that follows
-// links, and the production resolution on the disk. It stands apart from
-// the launch's other file work in test-launch-files.ts.
+// links, and the production resolution on the disk, defined in
+// launch-path-disk.ts. It stands apart from the launch's other file work
+// in test-launch-files.ts.
 import {
   Array as Arr,
   Boolean,
@@ -13,8 +14,7 @@ import {
   Option,
   String,
 } from "effect"
-import { lstatSync, readlinkSync } from "node:fs"
-import { strictUtf8 } from "./strict-utf8.ts"
+import { diskResolution } from "./launch-path-disk.ts"
 
 /**
  * What lstat(2) finds at a path, without following a link there; all false for
@@ -63,28 +63,6 @@ const currentComponent = "."
 const parentComponent = ".."
 
 /**
- * The file system as {@link resolvedPathWith} reads it: lstat and readlink,
- * neither throwing.
- */
-export const diskResolution: PathResolution = {
-  kindOf: (path) =>
-    Option.map(
-      Option.flatMap(
-        Option.liftThrowable(() =>
-          lstatSync(path, { throwIfNoEntry: false }),
-        )(),
-        Option.fromNullishOr,
-      ),
-      kindOfEntry,
-    ),
-  linkText: (path) =>
-    Option.flatMap(
-      Option.liftThrowable(() => readlinkSync(path, { encoding: "buffer" }))(),
-      strictUtf8,
-    ),
-}
-
-/**
  * The real path of the absolute `path` when it names a regular file or a
  * directory, resolved one component at a time through `resolution`, the
  * walk POSIX realpath(3) describes, without opening anything (review
@@ -109,7 +87,12 @@ export const resolvedPathWith =
   (path: string): Option.Option<string> =>
     path.startsWith(rootDirectory)
       ? Option.map(
-          walked(resolution, [], path.split(rootDirectory), maximumLinks),
+          walked(
+            resolution,
+            Arr.empty(),
+            path.split(rootDirectory),
+            maximumLinks,
+          ),
           asPath,
         )
       : Option.none()
@@ -224,7 +207,7 @@ const followedLink = (
     Option.liftPredicate(walk.linksLeft, (left) => left > 0),
     () =>
       Option.map(resolution.linkText(path), (text) => ({
-        resolved: text.startsWith(rootDirectory) ? [] : walk.resolved,
+        resolved: text.startsWith(rootDirectory) ? Arr.empty() : walk.resolved,
         pending: [
           ...text.split(rootDirectory),
           ...walk.pending.slice(walk.index),
@@ -237,14 +220,3 @@ const followedLink = (
 /** The absolute path of link-free directories. */
 const asPath = (components: ReadonlyArray<string>): string =>
   `${rootDirectory}${components.join(rootDirectory)}`
-
-/** The kind of an entry lstat read. */
-const kindOfEntry = (entry: {
-  isSymbolicLink(): boolean
-  isDirectory(): boolean
-  isFile(): boolean
-}): EntryKind => ({
-  link: entry.isSymbolicLink(),
-  directory: entry.isDirectory(),
-  file: entry.isFile(),
-})

@@ -87,7 +87,7 @@ export const checksSection = (
   checks: Option.Option<ChecksOnTree>,
 ): ReadonlyArray<string> =>
   Option.match(checks, {
-    onNone: () => [],
+    onNone: () => Arr.empty(),
     onSome: (standing) => [section(heading, sectionBody(standing))],
   })
 
@@ -165,10 +165,10 @@ const outputParagraphs = (
 ): ReadonlyArray<string> =>
   showsOutput(shown.entry.ending)
     ? Option.match(shown.output, {
-        onNone: () => [],
+        onNone: () => Arr.empty(),
         onSome: (tail) => shownOutput(tail, utf8),
       })
-    : []
+    : Arr.empty()
 
 /**
  * The paragraphs of a non-empty output's tail, or `(no output)` for an
@@ -182,7 +182,7 @@ const shownOutput = (
     ? [`Output: ${noOutputLine}`]
     : [
         "Output:",
-        ...(tail.cut ? [omittedLine] : []),
+        ...(tail.cut ? [omittedLine] : Arr.empty()),
         fenced(String.replaceAll(nul, replacement)(utf8(tail.bytes))),
       ]
 

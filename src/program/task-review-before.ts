@@ -2,7 +2,7 @@
 // (correction 1, F1; correction 2, F2): the paths, and the rules on an
 // empty log when no log exists. Apart from task-review.ts so that module
 // stays within its length (dogfood-33 ruling 8).
-import { Effect, Option } from "effect"
+import { Array as Arr, Effect, Option } from "effect"
 import { TaskReview } from "../domain/session-commands.ts"
 import { maxBriefBytes } from "../domain/task-review.ts"
 import { foldSession } from "../features/session.ts"
@@ -41,9 +41,9 @@ export const inspectedPaths = (
 export const rulesOnEmptyLog = (stateDir: string, reviewer: Client) =>
   Effect.gen(function* () {
     if (yield* entryPresent(`${stateDir}/${logFileName}`)) return
-    const { state } = foldSession([])
+    const { state } = foldSession(Arr.empty())
     yield* requireAllowed(new TaskReview(), state, {
-      ...ownerChecks(false, []),
+      ...ownerChecks(false, Arr.empty()),
       provider: reviewer,
       pinMatches: true,
     })

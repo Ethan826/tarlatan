@@ -89,7 +89,7 @@ export const sinceLastOf = (
 const recordedFindingsText = (session: OpenSession, last: ReviewedPoint) =>
   renderFindingsDraft(
     last.opId,
-    Option.getOrElse(recordedFindings(session, last.opId), () => []),
+    Option.getOrElse(recordedFindings(session, last.opId), () => Arr.empty()),
   )
 
 /** The owner's rulings that overrule a finding of review `reviewOpId`. */

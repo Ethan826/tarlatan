@@ -1,6 +1,6 @@
 // The per-target allowance for the root `.gitattributes` and its approved
 // forms, apart from attributes.ts because the allowance is configuration.
-import { Schema } from "effect"
+import { Array as Arr, Schema, Tuple } from "effect"
 
 /**
  * One line an allowance permits: any text holding neither `\n` nor `\r`,
@@ -39,7 +39,7 @@ export const waxwingRootLine = "*.wxw linguist-language=Rust"
  */
 export const ApprovedAttributeAllowance = Schema.Struct({
   rootLines: Schema.Union([
-    Schema.Tuple([]),
+    Schema.Tuple(Tuple.make()),
     Schema.Tuple([Schema.Literal(waxwingRootLine)]),
   ]),
 })
@@ -50,4 +50,6 @@ export const ApprovedAttributeAllowance = Schema.Struct({
 export type ApprovedAttributeAllowance = typeof ApprovedAttributeAllowance.Type
 
 /** The allowance that permits no line: option A unchanged. */
-export const noAttributeAllowance: AttributeAllowance = { rootLines: [] }
+export const noAttributeAllowance: AttributeAllowance = {
+  rootLines: Arr.empty(),
+}

@@ -28,7 +28,7 @@ export const changeParsers: ReadonlyArray<CommandParser> = [
       pipe(
         noFlagAsValue(rest),
         Result.flatMap(() =>
-          flagsOf(rest, { valued: changeFlags, switches: [] }),
+          flagsOf(rest, { valued: changeFlags, switches: Arr.empty() }),
         ),
         Result.flatMap(changeOf),
       ),

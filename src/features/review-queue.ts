@@ -50,7 +50,9 @@ export const unwindTargets = (
   queue: ReadonlyArray<QueueEntry>,
   outcome: StepOutcome | TrancheEnd,
 ): ReadonlyArray<TrancheId> =>
-  unwinds(outcome) ? Arr.map(Arr.drop(queue, 1), (entry) => entry.tranche) : []
+  unwinds(outcome)
+    ? Arr.map(Arr.drop(queue, 1), (entry) => entry.tranche)
+    : Arr.empty()
 
 /** The queue after `ReviewQueued`: replace the tranche's entry, else append. */
 const enqueue = (queue: ReadonlyArray<QueueEntry>, event: ReviewQueued) => {
@@ -70,7 +72,7 @@ const removed = (event: ProjectEvent): ReadonlyArray<TrancheId> =>
     ? [event.tranche]
     : Schema.is(Unwound)(event)
       ? event.tranches
-      : []
+      : Arr.empty()
 
 const step = (queue: ReadonlyArray<QueueEntry>, event: ProjectEvent) =>
   Schema.is(ReviewQueued)(event)

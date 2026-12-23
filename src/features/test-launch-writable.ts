@@ -53,7 +53,7 @@ export const checkWritablePaths = (
 ): Result.Result<ReadonlyArray<string>, WritablePathRefused> => {
   const roots = rootsUnder(home)
   const realRoots = Option.match(realPath(home), {
-    onNone: (): ReadonlyArray<string> => [],
+    onNone: (): ReadonlyArray<string> => Arr.empty(),
     onSome: rootsUnder,
   })
   const rootIdentities = Arr.getSomes(Arr.map(realRoots, identityOf))

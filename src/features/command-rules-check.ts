@@ -32,7 +32,7 @@ import { snapshotPasses } from "./command-rules-review.ts"
 import { awaitsUsable, openSessionOf } from "./session-phases.ts"
 
 /** No reason to refuse: where {@link phased} starts. */
-const noRefusal: ReadonlyArray<Refusal> = []
+const noRefusal: ReadonlyArray<Refusal> = Arr.empty()
 
 /**
  * The rules of `check` and `check waive` (see the module comment) as one
@@ -94,7 +94,7 @@ const logFactsOf = (
   configured: facts.configured,
   tree: Option.flatMap(openSessionOf(state), (open) => open.currentTree),
   items: facts.items,
-  running: [],
+  running: Arr.empty(),
 })
 
 /**

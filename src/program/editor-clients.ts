@@ -15,7 +15,7 @@
 // temporary directory's variables, which the post-admission step adds, the
 // handoff is its last-message file, and its rollout is recorded as a
 // review's is.
-import { type Cause, Effect, Match } from "effect"
+import { Array as Arr, type Cause, Effect, Match } from "effect"
 import { type Client, Clients } from "../domain/clients.ts"
 import type {
   CodexHomeRefused,
@@ -132,7 +132,7 @@ const claudeEditor = (context: SessionContext): Editor => ({
   environment: editingEnvironment(context),
   handoff: (_files, lines) => claudeHandoff(lines),
   decoded: claudeDecoded,
-  afterExit: () => Effect.succeed([]),
+  afterExit: () => Effect.succeed(Arr.empty()),
 })
 
 /** Codex's pieces (see the module comment). */

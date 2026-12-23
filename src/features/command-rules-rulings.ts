@@ -1,6 +1,6 @@
 // The rules of the ruling, overrule and rounds commands: what a ruling, a
 // finding or a grant must show, apart from the review and close rules.
-import { Option, Schema } from "effect"
+import { Array as Arr, Option, Schema } from "effect"
 import type { OpId } from "../domain/ids.ts"
 import type {
   AddRuling,
@@ -31,14 +31,14 @@ export const supersedable =
   (add: AddRuling): Rule =>
   (state) =>
     Option.match(Option.product(openSessionOf(state), add.supersedes), {
-      onNone: () => [],
+      onNone: () => Arr.empty(),
       onSome: ([session, rulingId]) =>
         Option.match(rulingOf(session, rulingId), {
           onNone: () => [new RulingUnknown({ rulingId })],
           onSome: (ruling) =>
             Option.isSome(ruling.supersededBy)
               ? [new RulingSuperseded({ rulingId })]
-              : [],
+              : Arr.empty(),
         }),
     })
 
@@ -67,7 +67,7 @@ export const overrulable =
             ],
           },
         )
-      : []
+      : Arr.empty()
 
 /**
  * `rounds grant`: the raised correction limit, {@link
@@ -81,7 +81,7 @@ export const exactLimit =
   (grant: GrantRounds): Rule =>
   (state) =>
     Option.match(openSessionOf(state), {
-      onNone: () => [],
+      onNone: () => Arr.empty(),
       onSome: (session) =>
         grant.count > Number.MAX_SAFE_INTEGER - correctionLimit(session)
           ? [
@@ -90,7 +90,7 @@ export const exactLimit =
                 count: grant.count,
               }),
             ]
-          : [],
+          : Arr.empty(),
     })
 
 /**
@@ -106,4 +106,4 @@ const findingRefusals = (
     ? [new FindingNotRecorded({ findingId })]
     : isOverruled(session, reviewOpId, findingId)
       ? [new FindingOverruledAlready({ findingId })]
-      : []
+      : Arr.empty()

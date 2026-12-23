@@ -106,7 +106,7 @@ export const takeSnapshot = (
     yield* git.checkAttributes(base)
     const taken = yield* git.snapshot(base).pipe(
       Effect.tap((tree) => git.checkAttributes(tree)),
-      Effect.map((tree): SnapshotCheck => passedCheck(tree, [])),
+      Effect.map((tree): SnapshotCheck => passedCheck(tree, Arr.empty())),
       Effect.catchTag("SnapshotRefused", (refused) =>
         Effect.succeed(refusedCheck(refused)),
       ),
@@ -199,7 +199,7 @@ const reportFilesIntact = (digests: RecordedDigests, report: ReportRecorded) =>
 const refusedCheck = (refused: SnapshotRefused): SnapshotCheck => ({
   tree: refused.tree,
   passedRawChecks: false,
-  driftPaths: [],
+  driftPaths: Arr.empty(),
 })
 
 /**

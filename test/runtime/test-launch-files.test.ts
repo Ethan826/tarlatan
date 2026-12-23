@@ -19,8 +19,8 @@ import {
 } from "node:fs"
 import { tmpdir } from "node:os"
 import { isExecutableFile } from "../../src/runtime/test-launch-files.ts"
+import { diskResolution } from "../../src/runtime/launch-path-disk.ts"
 import {
-  diskResolution,
   type PathResolution,
   realPathIfAny,
   resolvedPathWith,

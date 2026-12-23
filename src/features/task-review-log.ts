@@ -162,7 +162,9 @@ export const taskReviewFiles = (
     sha256: include.sha256,
   })),
   entry.intended.brief,
-  ...Option.getOrElse(Option.map(entry.recorded, recordFiles), () => []),
+  ...Option.getOrElse(Option.map(entry.recorded, recordFiles), () =>
+    Arr.empty(),
+  ),
 ]
 
 /**
@@ -195,4 +197,4 @@ const rolloutFiles = (
           sha256: recorded.rollout.rolloutSha256,
         },
       ]
-    : []
+    : Arr.empty()

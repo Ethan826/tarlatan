@@ -13,7 +13,7 @@
 // argument would go on the stack, which this binding cannot express: a
 // third argument must never be added here.
 import { dlopen, read } from "bun:ffi"
-import { Predicate } from "effect"
+import { Array as Arr, Predicate } from "effect"
 
 /** The two native calls of the full flush. */
 export interface NativeFullFlush {
@@ -48,7 +48,7 @@ export const systemLibrary = "/usr/lib/libSystem.B.dylib"
  */
 export const fullFlushSymbols = {
   fcntl: { args: ["i32", "i32"], returns: "i32" },
-  __error: { args: [], returns: "ptr" },
+  __error: { args: Arr.empty(), returns: "ptr" },
 } as const
 
 /**

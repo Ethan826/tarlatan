@@ -58,7 +58,7 @@ export const correctionReads = (
   needs: ReadonlyArray<CorrectionNeed>,
 ): Effect.Effect<CorrectionReads> =>
   Arr.isReadonlyArrayEmpty(needs)
-    ? Effect.succeed({ reads: [], problems: [] })
+    ? Effect.succeed({ reads: Arr.empty(), problems: Arr.empty() })
     : Effect.flatMap(
         foundCopies(files, stateDir),
         readsWith({ files, stateDir }, needs),

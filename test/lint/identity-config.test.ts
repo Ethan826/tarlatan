@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Schema } from "effect"
-import { ESLint, type Linter } from "eslint"
+import { ESLint, Linter } from "eslint"
+import tseslint from "typescript-eslint"
 import {
   emptyArrayIdentity,
   stringAndSeedIdentities,
@@ -69,18 +70,36 @@ const vendoredOptions = Effect.gen(function* () {
   })
 })
 
-describe("identity selector configuration (dogfood-49c1)", () => {
-  it.effect("enforces all six selectors in each production block", () =>
+describe("identity selector configuration (dogfood-49c)", () => {
+  it.effect("enforces all seven selectors in each production block", () =>
     Effect.gen(function* () {
-      expect(stringAndSeedIdentities).toHaveLength(6)
+      expect(allIdentities).toHaveLength(7)
       for (const file of enforced) {
         const config = yield* configOf(file)
         const rule = config?.rules?.[restrictedSyntax]
         expect(rule?.[0], file).toBe(2)
-        expect(identityOptions(rule), file).toEqual(stringAndSeedIdentities)
+        expect(identityOptions(rule), file).toEqual(allIdentities)
       }
     }),
   )
+
+  it("allows array patterns and types with brackets", () => {
+    const linter = new Linter()
+    const reports = linter.verify(
+      "const [] = [1]\nexport type Items = string[]",
+      [
+        {
+          files: ["**/*.ts"],
+          languageOptions: { parser: tseslint.parser },
+          rules: {
+            [restrictedSyntax]: ["error", ...allIdentities],
+          },
+        },
+      ],
+      { filename: "control.ts" },
+    )
+    expect(reports).toEqual([])
+  })
 
   it.effect("exempts the test and lock-child blocks", () =>
     Effect.gen(function* () {

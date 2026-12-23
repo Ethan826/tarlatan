@@ -161,7 +161,7 @@ const observationOf = (entry: LedgerEntry): ReadonlyArray<Observation> =>
           seq: entry.seq,
         },
       ]
-    : []
+    : Arr.empty()
 
 /** The request's estimate for `window`, or the policy's initial estimate. */
 const estimateFor =

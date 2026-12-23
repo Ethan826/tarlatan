@@ -197,8 +197,8 @@ const probesOf = (listing: ReadProcesses): StatusProbes => ({
  * and no hold (task-ruling.ts).
  */
 const missingLogLines = () =>
-  judgedLines(missingLogCandidates, foldSession([]).state, () =>
-    ownerChecks(false, []),
+  judgedLines(missingLogCandidates, foldSession(Arr.empty()).state, () =>
+    ownerChecks(false, Arr.empty()),
   )
 
 /**

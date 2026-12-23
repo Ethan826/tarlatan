@@ -51,7 +51,7 @@ export const claudeRejectedWindows = (
 const decodeWindowStatus = Schema.decodeUnknownOption(WindowStatus)
 
 /** No rejected window. */
-const noWindows = (): ReadonlyArray<Window> => []
+const noWindows = (): ReadonlyArray<Window> => Arr.empty()
 
 /**
  * The last `rate_limit_event` before the last `result` event; none when either

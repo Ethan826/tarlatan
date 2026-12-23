@@ -201,7 +201,7 @@ const linesBefore = (
   split: Option.Option<number>,
 ): ReadonlyArray<string> =>
   Option.match(split, {
-    onNone: () => [],
+    onNone: () => Arr.empty(),
     onSome: (index) => {
       const line = pendingWith(pending, arrived.subarray(0, index))
       return String.split(lenientUtf8(pendingBytes(line)), "\n")

@@ -170,7 +170,7 @@ export const presumedChecks = (
   attested: boolean,
   checkFacts: CheckFactsRead = unconfiguredChecks,
 ): CommandChecks => ({
-  ...ownerChecks(true, []),
+  ...ownerChecks(true, Arr.empty()),
   provider,
   attested,
   checkFacts,

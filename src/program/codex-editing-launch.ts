@@ -159,7 +159,10 @@ const admittedCodexEditing = (
         }),
     })
     yield* profileWritten(context, configInput(context, plan, made.path))
-    return { environment: temporaryEnvironment(made.path), permissions: [] }
+    return {
+      environment: temporaryEnvironment(made.path),
+      permissions: Arr.empty(),
+    }
   })
 
 /** The profile's inputs for the launch with temporary directory `tmpDir`. */

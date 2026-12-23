@@ -106,4 +106,4 @@ const brokenRule =
           `${rule.reason}: ${layout[rule.inner]} is within ` +
             layout[rule.outer],
         ]
-      : []
+      : Arr.empty()

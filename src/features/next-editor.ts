@@ -81,11 +81,11 @@ export interface CodexEditorReading {
 export const codexEditorRefusals = (
   reading: CodexEditorReading,
 ): ReadonlyArray<string> => [
-  ...(reading.pinVerified ? [] : ["CodexPinUnverified"]),
-  ...(reading.writablePaths ? ["WritablePathsNeedClaude"] : []),
+  ...(reading.pinVerified ? Arr.empty() : ["CodexPinUnverified"]),
+  ...(reading.writablePaths ? ["WritablePathsNeedClaude"] : Arr.empty()),
   ...(reading.homeUsable
     ? reading.loginPresent
-      ? []
+      ? Arr.empty()
       : ["CodexLoginMissing"]
     : ["CodexHomeRefused"]),
 ]

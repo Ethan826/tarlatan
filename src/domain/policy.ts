@@ -108,7 +108,7 @@ export const defaultPolicy: Policy = {
         { window: Windows.Weekly, reservePercent: weeklyReservePercent },
       ],
     },
-    [Clients.Codex]: { windows: [] },
+    [Clients.Codex]: { windows: Arr.empty() },
   },
   freshnessMillis: Duration.toMillis(Duration.minutes(freshnessMinutes)),
   initialEstimate: initialEstimatePoints,

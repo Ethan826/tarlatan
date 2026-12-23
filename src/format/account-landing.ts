@@ -22,7 +22,7 @@ export const notCompared = "landing not compared"
 /** The landing section's lines; none without `--to`. */
 export const landingLines = (account: Account): ReadonlyArray<string> =>
   Option.match(account.landing, {
-    onNone: () => [],
+    onNone: () => Arr.empty(),
     onSome: (landing) => [
       String.empty,
       "## Landing",

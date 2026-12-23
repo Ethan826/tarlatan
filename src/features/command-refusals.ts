@@ -242,4 +242,4 @@ const attemptRefusals =
         ? [new WrongGrant({ opId: ended.opId, grantId: ended.grantId })]
         : Option.isSome(attempt.endedByOwner)
           ? [new AlreadyAttested({ opId: ended.opId })]
-          : []
+          : Arr.empty()

@@ -110,7 +110,11 @@ export const reject = (context: SessionContext, options: RejectOptions) =>
       yield* capabilities.lock
       const read = yield* readLog(capabilities.log)
       const { state } = foldSession(read.events)
-      yield* requireAllowed(new Reject(), state, ownerChecks(false, []))
+      yield* requireAllowed(
+        new Reject(),
+        state,
+        ownerChecks(false, Arr.empty()),
+      )
       const awaited = yield* Effect.fromOption(awaitedHandoff(state))
       const rejected = new HandoffRejected({
         sessionId: awaited.session.opened.sessionId,
@@ -212,7 +216,7 @@ const withoutGateOf = (options: FinishOptions): boolean =>
 
 /** The checks of `close --finished`: `--attest`, the snapshot awaited. */
 const closeChecks = (options: FinishOptions) => ({
-  ...ownerChecks(false, []),
+  ...ownerChecks(false, Arr.empty()),
   attested: options.attest,
 })
 

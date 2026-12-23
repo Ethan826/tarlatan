@@ -186,7 +186,7 @@ export const awaitedReview = (
 ): AwaitedReview => ({
   opId: reviewOpId,
   findings: Arr.map(
-    Option.getOrElse(recordedFindings(session, reviewOpId), () => []),
+    Option.getOrElse(recordedFindings(session, reviewOpId), () => Arr.empty()),
     (finding): AwaitedFinding => ({
       qualifiedId: qualifiedFindingId(reviewOpId, finding.id),
       severity: finding.severity,

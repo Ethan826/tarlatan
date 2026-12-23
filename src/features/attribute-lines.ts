@@ -37,7 +37,7 @@ export const allowedIn = (
   entry: TreeEntry,
   allowance: AttributeAllowance,
 ): ReadonlyArray<string> =>
-  entry.path === attributesFileName ? allowance.rootLines : []
+  entry.path === attributesFileName ? allowance.rootLines : Arr.empty()
 
 /**
  * A read blob's refusals: a failed `cat-file`, or each line with content that
@@ -76,7 +76,7 @@ const linesRefusals = (
   ): ReadonlyArray<AttributeRefusal> =>
     isInert(line) ||
     Arr.contains(allowed, withoutTerminator(line, index < lastIndex))
-      ? []
+      ? Arr.empty()
       : [
           refusal(
             AttributeSources.Tree,

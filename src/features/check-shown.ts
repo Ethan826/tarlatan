@@ -13,7 +13,7 @@ import { type CheckItem, isWaiver } from "./check-record.ts"
 import { type GroupListing, sessionChecksOf } from "./check-status.ts"
 
 /** No listing: a completed check and a waiver are read from the log alone. */
-const noListing: GroupListing = Result.succeed([])
+const noListing: GroupListing = Result.succeed(Arr.empty())
 
 /**
  * The check or waiver standing on `tree` among `facts.items`, as status's
@@ -27,7 +27,8 @@ export const standingCheckOn = (
   tree: Revision,
 ): Option.Option<ShownCheckItem> =>
   facts.configured
-    ? sessionChecksOf(facts.items, Option.some(tree), noListing, []).satisfied
+    ? sessionChecksOf(facts.items, Option.some(tree), noListing, Arr.empty())
+        .satisfied
     : Option.none()
 
 /**

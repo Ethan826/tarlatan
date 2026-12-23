@@ -156,7 +156,7 @@ const backUpLink = (position: LogPosition, held: Held): AccountLink =>
     round: Option.none(),
     fromTree: held.fromTree,
     toTree: held.request.tree,
-    transitions: [],
+    transitions: Arr.empty(),
     backUp: {
       requestedAt: held.position,
       target: held.request.target,

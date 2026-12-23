@@ -1,6 +1,7 @@
 // The lint fixtures' must-fail table for the entry files: the rules and
 // messages each fixture under `src/facade` must raise, by line.
 import { type Expected } from "./fixture-expectations.ts"
+import { emptyArrayMessage } from "./fixture-identities.ts"
 
 export const mustFailEntries: Record<string, ReadonlyArray<Expected>> = {
   "src/facade/other-entry.ts": [
@@ -10,6 +11,12 @@ export const mustFailEntries: Record<string, ReadonlyArray<Expected>> = {
       line: 8,
     },
     { ruleId: "no-restricted-syntax", message: "running them", line: 8 },
+    {
+      ruleId: "no-restricted-syntax",
+      message: emptyArrayMessage,
+      line: 8,
+      severity: 2,
+    },
   ],
   "src/facade/main.ts": [
     { ruleId: "no-restricted-syntax", message: "runs one Effect", line: 8 },

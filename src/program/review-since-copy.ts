@@ -86,7 +86,7 @@ export const correctionAfter = (
 ): Option.Option<OpId> => {
   const onLine = currentLine(line)
   const after = Option.match(Arr.findFirstIndex(onLine, isOp(reviewOpId)), {
-    onNone: () => [],
+    onNone: () => Arr.empty(),
     onSome: (index) => Arr.drop(onLine, index + 1),
   })
   return Arr.findLast(after, (opId) => isUsableCorrection(line, opId))

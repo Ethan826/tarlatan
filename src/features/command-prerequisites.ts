@@ -37,7 +37,7 @@ export const headOnBase: Rule = (state, checks) =>
 export const stateIs =
   (accepts: (state: SessionState) => boolean): Rule =>
   (state) =>
-    accepts(state) ? [] : [new WrongState({ state })]
+    accepts(state) ? Arr.empty() : [new WrongState({ state })]
 
 /** Whether the command launches a client. */
 export const isLaunch = (command: SessionCommand): boolean =>
@@ -62,7 +62,7 @@ const requires =
     reason: (checks: CommandChecks) => Refusal,
   ): Rule =>
   (_state, checks) =>
-    fact(checks) ? [] : [reason(checks)]
+    fact(checks) ? Arr.empty() : [reason(checks)]
 
 /** Requires that: the lock is held. */
 export const lock = requires(

@@ -64,7 +64,7 @@ const onePathStatus = /^[ADMT]$/
 const twoPathStatus = /^[RC](?:0[0-9]{2}|100)$/
 
 /** The scan before the first field. */
-const emptyScan: Scan = { records: [], pending: Option.none() }
+const emptyScan: Scan = { records: Array.empty(), pending: Option.none() }
 
 /**
  * Decodes the output of `git diff-tree -r --name-status -z` into its

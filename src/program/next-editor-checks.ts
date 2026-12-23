@@ -34,7 +34,7 @@ export const editorRefusalsFor =
   ) =>
   (command: SessionCommand): ReadonlyArray<string> =>
     logPhaseRefuses(command, observed)
-      ? []
+      ? Arr.empty()
       : editorRefusalsOf(
           observed.state,
           observed.status.report,
@@ -62,8 +62,8 @@ const editorRefusalsOf =
             homeUsable: Result.isSuccess(codexHome.home),
             loginPresent: codexHome.loginPresent,
           })
-        : []
-      : []
+        : Arr.empty()
+      : Arr.empty()
 
 /**
  * Whether the editing profile's pin, as `status` reported it, is verified

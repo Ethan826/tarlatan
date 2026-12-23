@@ -149,7 +149,7 @@ const executableChecks = (
   executable: boolean,
 ): ReadonlyArray<SnapshotMismatch> =>
   executable === (entry.mode === executableMode)
-    ? []
+    ? Arr.empty()
     : [new ExecutableMismatch({ entry, executable })]
 
 /** A mismatch when the blob id on disk differs from the entry's object id. */
@@ -157,4 +157,4 @@ const contentChecks = (
   entry: TreeEntry,
   blob: string,
 ): ReadonlyArray<SnapshotMismatch> =>
-  blob === entry.object ? [] : [new ContentMismatch({ entry, blob })]
+  blob === entry.object ? Arr.empty() : [new ContentMismatch({ entry, blob })]

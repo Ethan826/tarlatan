@@ -118,7 +118,7 @@ const commandsOf = (
 }
 
 /** No command decoded yet. */
-const noCommands = (): CommandsFound => Result.succeed([])
+const noCommands = (): CommandsFound => Result.succeed(Arr.empty())
 
 /** The commands so far with the entry at `index` decoded and added. */
 const commandAdded =

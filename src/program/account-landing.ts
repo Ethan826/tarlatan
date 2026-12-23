@@ -8,7 +8,14 @@
 // The commit's own diff, `rev^..rev`, is read through dogfood-40b1's raw
 // read and compared in Features, only on a verified final tree; with none,
 // or a commit with no parent, the comparison is not made.
-import { Effect, Option, Result, Schema, String as Str } from "effect"
+import {
+  Array as Arr,
+  Effect,
+  Option,
+  Result,
+  Schema,
+  String as Str,
+} from "effect"
 import {
   type Landing,
   LandingNotCompared,
@@ -96,7 +103,9 @@ const landingOf = (
 
 /** The session's base-to-final changes; none when they were not read. */
 const sessionChanges = (session: Option.Option<LinkRead>) =>
-  Option.getOrElse(Option.flatMap(session, Result.getSuccess), () => [])
+  Option.getOrElse(Option.flatMap(session, Result.getSuccess), () =>
+    Arr.empty(),
+  )
 
 /** A landing not compared, for `detail`. */
 const notCompared = (target: LandingTarget, detail: string): Landing =>

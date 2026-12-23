@@ -101,7 +101,7 @@ export const decodeAcceptedPins = (
   value: unknown,
 ): Result.Result<ReadonlyArray<AcceptedPin>, string> =>
   Option.match(Option.fromUndefinedOr(value), {
-    onNone: (): EntriesFound => Result.succeed([]),
+    onNone: (): EntriesFound => Result.succeed(Arr.empty()),
     onSome: entriesOf,
   })
 
@@ -116,7 +116,7 @@ const entriesOf = (value: unknown): EntriesFound =>
   )
 
 /** No entry decoded yet. */
-const noEntries = (): EntriesFound => Result.succeed([])
+const noEntries = (): EntriesFound => Result.succeed(Arr.empty())
 
 /** The entries so far with the entry at `index` decoded and added. */
 const entryAdded = (

@@ -83,7 +83,7 @@ const pathEntries = (
   searchPath: Option.Option<string>,
 ): ReadonlyArray<string> =>
   Option.match(searchPath, {
-    onNone: () => [],
+    onNone: () => Arr.empty(),
     onSome: String.split(pathListSeparator),
   })
 

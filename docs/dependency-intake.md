@@ -441,10 +441,10 @@ Added 2026-11-15. No new package: both ship inside the pinned `effect`.
   `rigor/no-unbounded-recursion` on at severity 2 for `src/**/*.ts`,
   with no approved recursions. `bun run recursion` runs the audit, with
   the approvals manifest named by `TARLATAN_RECURSION_APPROVALS` and no
-  default. The identity-value rules wait for dogfood-49c and
-  `rigor/no-string-concatenation` for dogfood-49d; until then the
-  bundle's `eslint.rules.js` and `concat.rule.js` are vendored but not
-  loaded.
+  default. Since dogfood-49c Tarlatan enforces the identity-value rules
+  through its own copy, `eslint.rules.identities.js`, which a parity test
+  compares with the bundle. `rigor/no-string-concatenation` waits for
+  dogfood-49d.
 - Gate review: the local ESLint rules now forbid direct
   `Schema.Literals(Record.values(...))`, restrict class mutation to field
   assignments and explicitly forbid all three type-error suppression

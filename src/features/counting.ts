@@ -67,7 +67,7 @@ export const grantViews = (
             canceled: isCanceled(snapshot, entry.row.grantId),
           },
         ]
-      : [],
+      : Arr.empty(),
   )
 
 /**
@@ -107,7 +107,7 @@ const chargeOf = (
 ): Option.Option<Charged> =>
   Arr.findFirst(
     Arr.flatMap(snapshot.entries, (e) =>
-      Schema.is(Charged)(e.row) ? [e.row] : [],
+      Schema.is(Charged)(e.row) ? [e.row] : Arr.empty(),
     ),
     (charge) => charge.grantId === grantId,
   )
@@ -136,7 +136,7 @@ const countedWindows =
   (view: GrantView): ReadonlyArray<GrantPoints> =>
     Arr.flatMap(view.grant.points, (estimate): ReadonlyArray<GrantPoints> =>
       rule(view, estimate.window, snapshot)
-        ? []
+        ? Arr.empty()
         : [
             {
               grantId: view.grant.grantId,

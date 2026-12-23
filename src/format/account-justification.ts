@@ -120,7 +120,7 @@ const copyLines = (lead: string, copy: CopyShown): ReadonlyArray<string> =>
       `${lead}: handoff unreadable: ${unreadable.reviewOpId}: ` +
         reversiblyPrintable(unreadable.detail),
       ...Option.match(unreadable.copyMissing, {
-        onNone: () => [],
+        onNone: () => Arr.empty(),
         onSome: (missing) => [missingLine(lead, missing.sha256)],
       }),
     ],

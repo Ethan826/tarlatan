@@ -36,10 +36,10 @@ import { openSessionOf } from "./session-phases.ts"
 export const onCheckedTree: Rule = (state, checks) =>
   checks.checkFacts.configured
     ? Option.match(openSessionOf(state), {
-        onNone: () => [],
+        onNone: () => Arr.empty(),
         onSome: (session) => gateOn(session, checks.checkFacts.items),
       })
-    : []
+    : Arr.empty()
 
 /**
  * {@link onCheckedTree} for `review`, judged beside its state rule in every
@@ -57,7 +57,9 @@ export const reviewChecked: Rule = onCheckedTree
 export const closeChecked =
   (close: SessionClose): Rule =>
   (state, checks) =>
-    close.how === CloseKinds.Finished ? onCheckedTree(state, checks) : []
+    close.how === CloseKinds.Finished
+      ? onCheckedTree(state, checks)
+      : Arr.empty()
 
 /**
  * Whether `items` hold a completed check or a waiver of session
@@ -75,10 +77,10 @@ const gateOn = (
   items: ReadonlyArray<CheckItem>,
 ): ReadonlyArray<Refusal> =>
   Option.match(session.currentTree, {
-    onNone: () => [],
+    onNone: () => Arr.empty(),
     onSome: (tree) =>
       satisfiedOn(session.opened.sessionId, tree, items)
-        ? []
+        ? Arr.empty()
         : [new CheckRequired({ tree })],
   })
 

@@ -20,7 +20,7 @@ export const deletionsSection = (
   paths: ReadonlyArray<string>,
 ): ReadonlyArray<string> =>
   Arr.match(paths, {
-    onEmpty: () => [],
+    onEmpty: () => Arr.empty(),
     onNonEmpty: (deleted) => [
       section(
         "Deleted by the previous step",

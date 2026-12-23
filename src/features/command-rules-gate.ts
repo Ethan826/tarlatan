@@ -6,7 +6,7 @@
 // client, and `close --finished`'s gate. Each reads the log and the
 // command's flags alone, so Program judges them before any observation and
 // stages nothing on a refusal.
-import { Option, Schema } from "effect"
+import { Array as Arr, Option, Schema } from "effect"
 import { ChangeNote } from "../domain/change-events.ts"
 import { type ReviewScope, ReviewScopes } from "../domain/review-scope.ts"
 import type { ClientChoice } from "../domain/client-events.ts"
@@ -158,7 +158,7 @@ const noReviewOwed = new NoReviewOwed({ next: noReviewOwedNext })
  */
 export const reviewState: Rule = (state) =>
   reviewable(state)
-    ? []
+    ? Arr.empty()
     : awaitsClose(state)
       ? [noReviewOwed]
       : [new WrongState({ state })]
@@ -171,7 +171,7 @@ export const reviewState: Rule = (state) =>
  * stays with the rest of the state rule.
  */
 export const reviewNotOwed = (state: SessionState): ReadonlyArray<Refusal> =>
-  awaitsClose(state) && !reviewable(state) ? [noReviewOwed] : []
+  awaitsClose(state) && !reviewable(state) ? [noReviewOwed] : Arr.empty()
 
 /**
  * `close`'s gate rule (dogfood-23 owner rulings 7 and 20): for a finished
@@ -185,7 +185,7 @@ export const closeGate =
   (state) =>
     close.how === CloseKinds.Finished && awaitsClose(state)
       ? gateRefusals(close.withoutGate, gateOwed(state), state)
-      : []
+      : Arr.empty()
 
 /** The gate's refusal with or without the waiver, as the gate is owed. */
 const gateRefusals = (
@@ -195,11 +195,11 @@ const gateRefusals = (
 ): ReadonlyArray<Refusal> =>
   withoutGate
     ? owed
-      ? []
+      ? Arr.empty()
       : [new NoGateOwed()]
     : owed
       ? [new GateReviewOwed({ gate: policyOf(state).review.gate })]
-      : []
+      : Arr.empty()
 
 /**
  * A departure needs a reason, and a reason needs a departure. The reason
@@ -224,11 +224,11 @@ const reasonRefusalsFor = (
 ): ReadonlyArray<Refusal> =>
   departed
     ? Option.exists(reason, isChangeNote)
-      ? []
+      ? Arr.empty()
       : [new DepartureNeedsReason({ scheduled })]
     : Option.isSome(reason)
       ? [new NoDeparture()]
-      : []
+      : Arr.empty()
 
 /** Whether a reason is a note `tl change` would accept. */
 const isChangeNote = Schema.is(ChangeNote)
@@ -243,4 +243,4 @@ const baseRefusals = (
     Option.isNone(session.lastReview),
   )
     ? [new NoReviewedTree()]
-    : []
+    : Arr.empty()

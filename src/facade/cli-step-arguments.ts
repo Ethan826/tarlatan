@@ -58,13 +58,19 @@ export const outcomeParsers: ReadonlyArray<CommandParser> = [
   [
     ["reject"],
     (rest) =>
-      Result.map(flagsOf(rest, { valued: ["--note"], switches: [] }), rejectOf),
+      Result.map(
+        flagsOf(rest, { valued: ["--note"], switches: Arr.empty() }),
+        rejectOf,
+      ),
   ],
   [["status"], (rest) => withNoArguments(rest, new ShowStatus())],
   [
     ["next"],
     (rest) =>
-      Result.map(flagsOf(rest, { valued: [], switches: ["--json"] }), nextOf),
+      Result.map(
+        flagsOf(rest, { valued: Arr.empty(), switches: ["--json"] }),
+        nextOf,
+      ),
   ],
   [["step-ended"], (rest) => stepEndedOf(rest)],
 ]
@@ -208,7 +214,10 @@ const stepEndedOf = (
       onNone: () => failed("step-ended needs an operation id"),
       onSome: (opId) =>
         Result.flatMap(
-          flagsOf(Arr.drop(rest, 1), { valued: ["--grant"], switches: [] }),
+          flagsOf(Arr.drop(rest, 1), {
+            valued: ["--grant"],
+            switches: Arr.empty(),
+          }),
           (flags) =>
             Result.flatMap(required(flags, "--grant"), (grantId) =>
               endStepOf(opId, grantId),

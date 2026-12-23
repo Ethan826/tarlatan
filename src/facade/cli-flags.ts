@@ -40,7 +40,7 @@ export const followFlag = "--follow"
 /** No flag found yet. */
 const noFlags: Result.Result<Flags, UsageError> = Result.succeed({
   values: {},
-  switches: [],
+  switches: Arr.empty(),
   pending: Option.none(),
 })
 

@@ -40,7 +40,7 @@ export const walkFiles: WalkFiles = (root) =>
   Effect.flatMap(rootPresent(root), (present) =>
     present
       ? attempt(root, () => filesAt(root))
-      : Effect.succeed<ReadonlyArray<string>>([]),
+      : Effect.succeed<ReadonlyArray<string>>(Arr.empty()),
   )
 
 /**
@@ -83,7 +83,7 @@ const filesIn =
 const filesAt = (path: string): ReadonlyArray<string> => {
   const entry = lstatSync(path)
   if (entry.isDirectory() && !entry.isSymbolicLink()) return filesUnder(path)
-  return entry.isFile() ? [path] : []
+  return entry.isFile() ? [path] : Arr.empty()
 }
 
 /** Whether a thrown value is `lstat`'s report that nothing is at the path. */

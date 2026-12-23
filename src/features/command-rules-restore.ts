@@ -38,7 +38,7 @@ import {
 } from "./command-refusals-restore.ts"
 
 /** No reason to refuse: where {@link inTurn} starts. */
-const noRefusal: ReadonlyArray<Refusal> = []
+const noRefusal: ReadonlyArray<Refusal> = Arr.empty()
 
 /**
  * `back-up`'s rules judged in turn before its worktree check (dogfood-8c
@@ -127,7 +127,7 @@ export const treeKept =
   (backUp: BackUp): Rule =>
   (_state, checks) =>
     Option.isSome(checks.keptTarget)
-      ? []
+      ? Arr.empty()
       : [new NoKeptTree({ target: backUp.target })]
 
 /**
@@ -162,10 +162,10 @@ export const heldRefusals = (
   Option.match(
     Option.flatMap(openSessionOf(state), (session) => session.heldRestore),
     {
-      onNone: () => [],
+      onNone: () => Arr.empty(),
       onSome: (held) =>
         exempt(held.request)
-          ? []
+          ? Arr.empty()
           : [new RestoreHeld({ request: held.request })],
     },
   )
@@ -207,10 +207,10 @@ export const retriable = (state: SessionState): boolean =>
  */
 export const startKept: Rule = (state, checks) =>
   Option.match(retriedAttempt(state), {
-    onNone: () => [],
+    onNone: () => Arr.empty(),
     onSome: (attempt) =>
       Option.isSome(checks.keptStart)
-        ? []
+        ? Arr.empty()
         : [new NoKeptStart({ opId: attempt.intent.opId })],
   })
 
@@ -224,11 +224,11 @@ const isBackUpTarget =
   (backUp: BackUp): Rule =>
   (state) =>
     Option.match(openSessionOf(state), {
-      onNone: () => [],
+      onNone: () => Arr.empty(),
       onSome: (session) =>
         Arr.some(session.backUpTargets, (target) =>
           sameTarget(target, backUp.target),
         )
-          ? []
+          ? Arr.empty()
           : [new NotABackUpTarget({ target: backUp.target })],
     })

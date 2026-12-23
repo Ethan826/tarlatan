@@ -35,7 +35,7 @@ const tildeOpening = /^ {0,3}(?<marker>~{3,})(?<info>.*)$/
 const closingFence = /^ {0,3}(?<marker>`{3,}|~{3,})[ \t]*$/
 
 /** The scan before the first line: no open block, no json body yet. */
-const emptyScan: Scan = { open: Option.none(), jsonBodies: [] }
+const emptyScan: Scan = { open: Option.none(), jsonBodies: Array.empty() }
 
 /**
  * The text of every json block in `text`, in order, each block's lines
@@ -82,7 +82,7 @@ const openedBy =
     open: Option.some({
       marker: fence.marker,
       isJson: String.trim(fence.info) === jsonInfo,
-      body: [],
+      body: Array.empty(),
     }),
   })
 

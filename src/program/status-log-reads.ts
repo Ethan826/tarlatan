@@ -71,7 +71,7 @@ export const statusLogReads = (
   Effect.map(
     Effect.zip(
       Ref.make(Option.some(first)),
-      Ref.make<ReadonlyArray<VersionedEvents>>([]),
+      Ref.make<ReadonlyArray<VersionedEvents>>(Arr.empty()),
     ),
     ([unserved, given]) => ({
       log: { readFrom: readKept(reader, unserved, given) },

@@ -80,17 +80,34 @@ export const admitStep = <E>(
         armed.value,
         input.read.position,
       )
-    if (!input.waiverStep) {
-      const verdict = yield* admitWith(context, plan, ids, Option.none())
-      if (Schema.is(Admitted)(verdict))
-        return {
-          ...ids,
-          waiverId: Option.none(),
-          position: input.read.position,
-        }
-      return yield* afterRefusal(context, plan, ids, input, verdict)
-    }
-    return yield* waiverStep(context, plan, ids, input, input.read.position, [])
+    if (!input.waiverStep)
+      return yield* admitUnwaived(context, plan, ids, input)
+    return yield* waiverStep(
+      context,
+      plan,
+      ids,
+      input,
+      input.read.position,
+      Arr.empty(),
+    )
+  })
+
+/** Admits without a waiver, or records the refusal and enters the hold. */
+const admitUnwaived = <E>(
+  context: SessionContext,
+  plan: LaunchPlan<E>,
+  ids: Ids,
+  input: AdmissionInput,
+) =>
+  Effect.gen(function* () {
+    const verdict = yield* admitWith(context, plan, ids, Option.none())
+    if (Schema.is(Admitted)(verdict))
+      return {
+        ...ids,
+        waiverId: Option.none(),
+        position: input.read.position,
+      }
+    return yield* afterRefusal(context, plan, ids, input, verdict)
   })
 
 /** Draws the fresh ids of this launch from the capability. */

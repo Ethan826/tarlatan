@@ -77,11 +77,11 @@ export const patchParagraph = (
   change: ChangeRecorded,
   patch: Uint8Array,
   utf8: StrictUtf8,
-  pointers: ReadonlyArray<OpId> = [],
-  slots: ReadonlyArray<OpId> = [],
+  pointers: ReadonlyArray<OpId> = Arr.empty(),
+  slots: ReadonlyArray<OpId> = Arr.empty(),
 ): ReadonlyArray<string> =>
   patch.byteLength === 0
-    ? []
+    ? Arr.empty()
     : Arr.contains(slots, change.opId)
       ? [patchSlot(change.opId)]
       : [shownPatch(change, patch, utf8, pointers)]

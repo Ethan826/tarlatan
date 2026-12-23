@@ -113,7 +113,7 @@ const draftOf = (entry: WrittenTestCommand): TestCommandDraft => ({
   passAs: passAsForm(entry.passAs),
   writablePaths: Option.getOrElse(
     Option.fromNullishOr(entry.writablePaths),
-    (): ReadonlyArray<string> => [],
+    (): ReadonlyArray<string> => Arr.empty(),
   ),
   ...exampleField(entry.example),
 })

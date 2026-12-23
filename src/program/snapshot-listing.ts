@@ -78,7 +78,7 @@ export const listingWith = (
     const onFiles = Option.isNone(incomplete)
     const loose = onFiles
       ? yield* readLooseRefNames(identity.commonDir, prefix)
-      : []
+      : Arr.empty()
     const listed = yield* listedByGit(run, identity, prefix)
     const extra = yield* looseResolved(run, identity.path, listed, loose)
     const listing = {

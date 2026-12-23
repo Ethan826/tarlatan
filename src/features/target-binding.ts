@@ -63,7 +63,7 @@ const differenceIn =
   (recorded: TargetBinding, configured: TargetBinding) =>
   (field: BoundField) =>
     field.value(recorded) === field.value(configured)
-      ? []
+      ? Arr.empty()
       : [
           `${field.name}: recorded ${field.value(recorded)}, ` +
             `configured ${field.value(configured)}`,

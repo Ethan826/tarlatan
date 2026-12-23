@@ -72,12 +72,12 @@ interface Checked extends SelfCheck {
 }
 
 /** No row read yet. */
-const noRows: RowsRead = { rows: [], stop: Option.none() }
+const noRows: RowsRead = { rows: Arr.empty(), stop: Option.none() }
 
 /** The self-check not run, and no stop of its own. */
 const notRun: Checked = {
   result: SelfCheckResults.NotRun,
-  mismatches: [],
+  mismatches: Arr.empty(),
   stop: Option.none(),
 }
 
@@ -140,7 +140,7 @@ const linkShown = (
   transitions: ReadonlyArray<PathTransition>,
 ): ReadonlyArray<AccountRow> =>
   Arr.isReadonlyArrayEmpty(transitions) && link.kind !== AccountRowKinds.BackUp
-    ? []
+    ? Arr.empty()
     : [withTransitions(link, transitions)]
 
 /** A link with its paths. */
@@ -195,4 +195,4 @@ const checkedOf = (
 
 /** A row's changes; none for an exclude-rules row. */
 const transitionsOf = (row: AccountRow): ReadonlyArray<PathTransition> =>
-  Schema.is(AccountLink)(row) ? row.transitions : []
+  Schema.is(AccountLink)(row) ? row.transitions : Arr.empty()

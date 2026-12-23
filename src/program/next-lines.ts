@@ -58,7 +58,7 @@ const afterBeforeSteps =
   ) =>
   (command: SessionCommand): ReadonlyArray<string> =>
     Arr.isReadonlyArrayNonEmpty(stepsOf(command).before)
-      ? []
+      ? Arr.empty()
       : editorOf(command)
 
 /**

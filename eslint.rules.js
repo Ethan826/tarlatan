@@ -51,7 +51,10 @@ import functional from "eslint-plugin-functional"
 import { defineConfig } from "eslint/config"
 import tseslint from "typescript-eslint"
 import { noRestrictedSyntax } from "./eslint.rules.message.js"
-import { stringAndSeedIdentities } from "./eslint.rules.identities.js"
+import {
+  emptyArrayIdentity,
+  stringAndSeedIdentities,
+} from "./eslint.rules.identities.js"
 import {
   asynchrony,
   asynchronyExceptAwait,
@@ -96,6 +99,7 @@ const coreGroupsWith = (asynchronyGroup, bans) => [
   parsing,
   literalSchemas,
   stringAndSeedIdentities,
+  [emptyArrayIdentity],
 ]
 const coreGroups = [...coreGroupsWith(asynchrony, effectBans), bareNames]
 /** The syntax groups tests keep, with a given set of effect bans. */

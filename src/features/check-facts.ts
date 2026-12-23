@@ -62,7 +62,7 @@ export interface CheckFactsRead {
  */
 export const unconfiguredChecks: CheckFactsRead = {
   configured: false,
-  items: [],
+  items: Arr.empty(),
   listing: new ListingAwaited(),
 }
 
@@ -80,7 +80,7 @@ export const logCheckFacts = (
 ): CheckFactsRead => ({
   configured,
   items: Option.match(openSessionOf(state), {
-    onNone: (): ReadonlyArray<CheckItem> => [],
+    onNone: (): ReadonlyArray<CheckItem> => Arr.empty(),
     onSome: (open) => sessionCheckItems(events, open.opened.sessionId),
   }),
   listing: new ListingAwaited(),

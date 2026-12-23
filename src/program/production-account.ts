@@ -6,7 +6,7 @@
 // dogfood-40b2 it reads the state directory's names, judges each by lstat
 // and reads only regular files, without blocking or following a link
 // (state-directory-read.ts, regular-file-read.ts).
-import { Effect, Option } from "effect"
+import { Array as Arr, Effect, Option } from "effect"
 import type { LoggedEvent, LogPosition } from "../domain/events.ts"
 import type { SessionId } from "../domain/session.ts"
 import { startGitBytes } from "../runtime/git.ts"
@@ -65,7 +65,7 @@ export const productionAccount = (
 const logOf = (reader: Option.Option<LogReader>) => ({
   readFrom: (position: LogPosition) =>
     Option.match(reader, {
-      onNone: () => Effect.succeed<ReadonlyArray<LoggedEvent>>([]),
+      onNone: () => Effect.succeed<ReadonlyArray<LoggedEvent>>(Arr.empty()),
       onSome: (opened) => opened.readFrom(position),
     }),
 })

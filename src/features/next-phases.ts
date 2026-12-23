@@ -40,7 +40,10 @@ export interface LineSteps {
 }
 
 /** No step of the command's own around its rules. */
-export const noSteps: LineSteps = { before: [], after: () => [] }
+export const noSteps: LineSteps = {
+  before: Arr.empty(),
+  after: () => Arr.empty(),
+}
 
 /**
  * `rules`, the rules' verdict, in the command's order with `steps`: the
@@ -94,7 +97,7 @@ export const reviewerPinRefusals = (
 ): ReadonlyArray<string> =>
   Result.match(requireTrustedReviewPin(settings), {
     onFailure: () => ["CodexPinUnverified"],
-    onSuccess: () => [],
+    onSuccess: () => Arr.empty(),
   })
 
 /**
@@ -114,7 +117,8 @@ export const reviewerHomeRefusals = (
 ): ReadonlyArray<string> =>
   Result.match(judgeCodexHomeBeforeLogin(root, reading), {
     onFailure: () => ["CodexHomeRefused"],
-    onSuccess: () => (loginPresent(reading.login) ? [] : ["CodexLoginMissing"]),
+    onSuccess: () =>
+      loginPresent(reading.login) ? Arr.empty() : ["CodexLoginMissing"],
   })
 
 /**

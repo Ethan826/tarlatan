@@ -13,7 +13,7 @@ import type { ReadProcesses } from "../runtime/processes.ts"
 import { CommandRefused } from "./session-errors.ts"
 
 /** A listing with nothing in it, for when no check needs one. */
-const noRows: GroupListing = Result.succeed([])
+const noRows: GroupListing = Result.succeed(Arr.empty())
 
 /**
  * The listing `records` need: one UTC listing, read and decoded, when one

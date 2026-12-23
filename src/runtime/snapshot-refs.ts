@@ -75,7 +75,7 @@ export const readLooseRefNames = (
               looseNamesUnder(readdirSync, lstatSync)(commonDir, prefix),
             catch: unreadable,
           })
-        : Effect.succeed([]),
+        : Effect.succeed(Arr.empty()),
   )
 }
 

@@ -86,7 +86,7 @@ export const quotaHoldFor = (
 const windowsOf = (
   refusal: Refused | AllocationRefused,
 ): ReadonlyArray<Window> =>
-  Schema.is(Refused)(refusal) ? refusal.decision.windows : []
+  Schema.is(Refused)(refusal) ? refusal.decision.windows : Arr.empty()
 
 /** Whether `hold` is a quota hold that readings release now. */
 const releasedByReadings = (

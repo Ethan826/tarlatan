@@ -235,7 +235,7 @@ const claudeResultVerdict = (
  */
 const codexVerdict = (codex: CodexDecoded, exit: AttemptExit): ClientVerdict =>
   codex.usageLimitReported
-    ? endedWith(new RateLimited({ windows: [] }))
+    ? endedWith(new RateLimited({ windows: Arr.empty() }))
     : cleanIf(codexRanCleanly(codex, exit))
 
 /** Clean when `ranCleanly`, otherwise `Unclassified`. */

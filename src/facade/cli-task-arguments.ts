@@ -55,8 +55,8 @@ const flagWords = 2
 /** No flag of `task ruling add` found yet. */
 const noTaskRulingFlags: Result.Result<TaskRulingFlags, UsageError> =
   Result.succeed({
-    flags: { values: {}, switches: [], pending: Option.none() },
-    settles: [],
+    flags: { values: {}, switches: Arr.empty(), pending: Option.none() },
+    settles: Arr.empty(),
   })
 
 /**
@@ -76,7 +76,10 @@ const taskStatusOf = (
       onNone: () => failed("task status needs a task file"),
       onSome: (taskFile) =>
         Result.map(
-          flagsOf(Arr.drop(rest, 1), { valued: [], switches: ["--json"] }),
+          flagsOf(Arr.drop(rest, 1), {
+            valued: Arr.empty(),
+            switches: ["--json"],
+          }),
           (flags) =>
             new ShowTaskStatus({
               taskFile,

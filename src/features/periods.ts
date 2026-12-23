@@ -110,8 +110,8 @@ const opened = (periodSeq: PeriodSeq, reading: Observation): WindowPeriod => ({
   resetsAt: reading.resetsAt,
   highest: reading.usedPercent,
   freshest: reading.observedMono,
-  drops: [],
-  earlier: [],
+  drops: Arr.empty(),
+  earlier: Arr.empty(),
 })
 
 /**

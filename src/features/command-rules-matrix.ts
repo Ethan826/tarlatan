@@ -1,6 +1,6 @@
 // The prerequisite matrix: which rules each session command checks, in the
 // order their reasons are reported.
-import { Match } from "effect"
+import { Array as Arr, Match } from "effect"
 import type { SessionCommand } from "../domain/session.ts"
 import type { LogChange } from "../domain/session-commands.ts"
 import {
@@ -86,7 +86,7 @@ const openingRules = (
   command: CommandOf<"Status" | "SessionOpen" | "TaskReview" | "AddTaskRuling">,
 ): ReadonlyArray<Rule> =>
   Match.value(command).pipe(
-    Match.tag("Status", () => []),
+    Match.tag("Status", () => Arr.empty()),
     Match.tag("SessionOpen", () => [
       lock,
       heldFor(command),

@@ -53,7 +53,7 @@ const reviewLines = (
     `${outcomeName(review)} ` +
     `at HEAD ${review.headRevision}`,
   ...(review.headRevision === check.headNow
-    ? []
+    ? Arr.empty()
     : [`HEAD now: ${check.headNow}`]),
 ]
 

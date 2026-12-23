@@ -4,7 +4,7 @@
 // rules and appends one batch, [`RoundsGranted`]; it launches nothing,
 // reads no HEAD and stages nothing. The session's correction limit is
 // then `maxCorrections` plus every grant of the session.
-import { Effect } from "effect"
+import { Array as Arr, Effect } from "effect"
 import { RoundsGranted } from "../domain/events.ts"
 import { GrantRounds } from "../domain/session-commands.ts"
 import { openSessionOf } from "../features/session-phases.ts"
@@ -44,7 +44,7 @@ export const grantRounds = (
       yield* requireAllowed(
         new GrantRounds({ count: options.count }),
         state,
-        ownerChecks(false, []),
+        ownerChecks(false, Arr.empty()),
       )
       const session = yield* Effect.fromOption(openSessionOf(state))
       const granted = new RoundsGranted({

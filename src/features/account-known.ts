@@ -83,7 +83,7 @@ export const priorWorkOf = (
 export const changedPaths = (row: AccountRow): ReadonlyArray<string> =>
   Schema.is(AccountLink)(row)
     ? Arr.dedupe(Arr.map(Arr.flatMap(row.transitions, pathSteps), stepPath))
-    : []
+    : Arr.empty()
 
 /** Whether `row` is the link from the base to the tree kept at open. */
 const isPresentAtOpen = (row: AccountRow): boolean =>

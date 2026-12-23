@@ -11,10 +11,8 @@ import {
   String as Str,
 } from "effect"
 import { resolve } from "node:path"
-import {
-  diskResolution,
-  type PathResolution,
-} from "./launch-path-resolution.ts"
+import { diskResolution } from "./launch-path-disk.ts"
+import type { PathResolution } from "./launch-path-resolution.ts"
 
 /**
  * The most links one resolution follows, as macOS's MAXSYMLINKS; the one
@@ -66,7 +64,7 @@ export const resolvedTaskPathWith =
           Option.map(
             walked(
               resolution,
-              [],
+              Arr.empty(),
               Str.split(path, rootDirectory),
               maximumLinks,
             ),
@@ -203,7 +201,9 @@ const followedLink = (
     Option.liftPredicate(walk.linksLeft, (left) => left > 0),
     () =>
       Option.map(resolution.linkText(path), (text) => ({
-        resolved: Str.startsWith(rootDirectory)(text) ? [] : walk.resolved,
+        resolved: Str.startsWith(rootDirectory)(text)
+          ? Arr.empty()
+          : walk.resolved,
         pending: [
           ...Str.split(text, rootDirectory),
           ...Arr.drop(walk.pending, walk.index),

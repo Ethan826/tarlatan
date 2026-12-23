@@ -65,9 +65,11 @@ const earlierSection = (
   introduction: string,
   earlier: ReadonlyArray<EarlierChange> | undefined,
 ): ReadonlyArray<string> => {
-  const changes = Option.getOrElse(Option.fromNullishOr(earlier), () => [])
+  const changes = Option.getOrElse(Option.fromNullishOr(earlier), () =>
+    Arr.empty(),
+  )
   return Arr.isReadonlyArrayEmpty(changes)
-    ? []
+    ? Arr.empty()
     : [
         section(
           earlierHeading,

@@ -71,7 +71,7 @@ export const decodeReviewerCacheVariables = (value: unknown): NamesFound =>
   })
 
 /** No name decoded yet. */
-const noNames = (): NamesFound => Result.succeed([])
+const noNames = (): NamesFound => Result.succeed(Arr.empty())
 
 /** The names of a present list, refused as the module says. */
 const namesOf = (value: unknown): NamesFound =>

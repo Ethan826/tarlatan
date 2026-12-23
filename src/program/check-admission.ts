@@ -106,7 +106,7 @@ const observedSession = (
     const { state, facts } = judged
     const worktree = yield* worktreeReading(context, events)
     const checks: CommandChecks = {
-      ...ownerChecks(Result.isSuccess(worktree.verdict), []),
+      ...ownerChecks(Result.isSuccess(worktree.verdict), Arr.empty()),
       head: worktree.head,
       checkFacts: facts,
     }
@@ -126,7 +126,7 @@ const observedSession = (
  * already refused.
  */
 const rowsOf = (listing: GroupListing): ReadonlyArray<GroupedProcess> =>
-  Result.getOrElse(listing, () => [])
+  Result.getOrElse(listing, () => Arr.empty())
 
 /** Whether a check is not among `running`. */
 const notIn =

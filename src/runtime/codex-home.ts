@@ -134,7 +134,7 @@ const forbiddenUnderWith =
           Effect.forEach(names, findingIn(lstat, path, label)),
           Arr.getSomes,
         )
-      : Effect.succeed([])
+      : Effect.succeed(Arr.empty())
 
 /** `name` with the directory's label in front. */
 const prefixedWith =

@@ -187,14 +187,14 @@ const infoRefusals = (
     ),
   ]
   return Match.valueTags(reading, {
-    FileAbsent: () => [],
+    FileAbsent: () => Arr.empty(),
     FileUnreadable: (failed) =>
       refuse(AttributeRefusalReasons.ReadFailed, failed.reason),
     FileFound: (found) =>
       found.kind !== FileKinds.File
         ? refuse(AttributeRefusalReasons.NotRegular, found.kind)
         : String.isEmpty(found.content)
-          ? []
+          ? Arr.empty()
           : refuse(AttributeRefusalReasons.Content, found.content),
   })
 }
@@ -207,7 +207,7 @@ const configRefusals = (
   source: AttributeSource,
   run: GitResult,
 ): ReadonlyArray<AttributeRefusal> => {
-  if (run.exitCode === configExits.unset) return []
+  if (run.exitCode === configExits.unset) return Arr.empty()
   return run.exitCode === configExits.printed
     ? [configRefusal(source, AttributeRefusalReasons.Configured, run.stdout)]
     : [

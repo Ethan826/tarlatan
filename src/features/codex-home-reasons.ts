@@ -34,7 +34,7 @@ export const entryReasons = (
 export const presentReasons = (
   reading: CodexEntryReading,
 ): ReadonlyArray<string> =>
-  Schema.is(HomeAbsent)(reading) ? [] : directoryReasons(reading)
+  Schema.is(HomeAbsent)(reading) ? Arr.empty() : directoryReasons(reading)
 
 /** Every reason one directory reading cannot be used. */
 export const directoryReasons = (
@@ -63,12 +63,14 @@ const uninspectedReason = (uninspected: CodexEntryUninspected): string =>
 /** The reasons a found directory cannot be used; its entries are allowed. */
 const foundReasons = (found: CodexEntryFound): ReadonlyArray<string> =>
   Arr.flatten([
-    found.link ? ["is a symbolic link"] : [],
-    !found.link && !found.directory ? ["is not a directory"] : [],
+    found.link ? ["is a symbolic link"] : Arr.empty<string>(),
+    !found.link && !found.directory
+      ? ["is not a directory"]
+      : Arr.empty<string>(),
     found.ownerUid === found.userUid
-      ? []
+      ? Arr.empty<string>()
       : [`is owned by uid ${String(found.ownerUid)}, not tarlatan's`],
     found.mode === privateHomeMode
-      ? []
+      ? Arr.empty<string>()
       : [`has mode ${found.mode.toString(octal)}, not 700`],
   ])

@@ -125,7 +125,7 @@ const standingOfCheck = (
   listing: GroupListing,
 ): Option.Option<CheckStanding> =>
   Option.isSome(record.ended)
-    ? Option.some(checkStanding(record, []))
+    ? Option.some(checkStanding(record, Arr.empty()))
     : Option.map(Result.getSuccess(listing), standingWith(record))
 
 /** A check's standing over the listing `rows`. */

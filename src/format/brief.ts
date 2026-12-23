@@ -15,7 +15,7 @@
 // Implement and correct end with a "Denials" section and the review brief
 // has "If something is denied" just before "Your reply" (design ruling 7;
 // dogfood-18 owner ruling 6); both texts come from denials.ts.
-import { Option } from "effect"
+import { Array as Arr, Option } from "effect"
 import type { Revision } from "../domain/ids.ts"
 import { Roles, type Role } from "../domain/roles.ts"
 import type { Ruling } from "../domain/rulings.ts"
@@ -164,7 +164,9 @@ export const reviewBrief = (input: ReviewBriefInput): string =>
     `${rulingsSection(input.rulings)}${paragraphBreak}${rulingsSettle}`,
     section("Changed paths", changesText(input.changedPaths)),
     ...deletionsSection(
-      Option.getOrElse(Option.fromNullishOr(input.deletedPaths), () => []),
+      Option.getOrElse(Option.fromNullishOr(input.deletedPaths), () =>
+        Arr.empty(),
+      ),
     ),
     ...sinceLastSections(input.sinceLast),
     ...reviewChangesSection(changesOf(input.loggedChanges)),
@@ -174,7 +176,9 @@ export const reviewBrief = (input: ReviewBriefInput): string =>
       "Handoff from the previous step",
       handoffBody(input.lastHandoff, input.testClaims),
     ),
-    ...(input.searchWithRg === true ? [section("Searching", rgRule)] : []),
+    ...(input.searchWithRg === true
+      ? [section("Searching", rgRule)]
+      : Arr.empty()),
     section("If something is denied", reviewDenials(input.client)),
     section("Your reply", findingsRequest),
   ])

@@ -64,7 +64,7 @@ export const onAcceptedTree: Rule = (state, checks) =>
   Option.match(
     Option.product(openSessionOf(state), observedSnapshot(checks.snapshot)),
     {
-      onNone: () => [],
+      onNone: () => Arr.empty(),
       onSome: ([session, snapshot]) =>
         snapshot.passedRawChecks
           ? acceptedTree(session, snapshot.tree)
@@ -82,7 +82,7 @@ export const snapshotPasses: Rule = (_state, checks) =>
     (snapshot) => !snapshot.passedRawChecks,
   )
     ? [new SnapshotRefused()]
-    : []
+    : Arr.empty()
 
 /**
  * Refuses once the session has used its corrections, up to its
@@ -90,7 +90,7 @@ export const snapshotPasses: Rule = (_state, checks) =>
  */
 export const correctionsLeft: Rule = (state) =>
   Option.match(Option.filter(openSessionOf(state), usedEveryCorrection), {
-    onNone: () => [],
+    onNone: () => Arr.empty(),
     onSome: (session) => [
       new CorrectionsExhausted({
         corrections: session.corrections,
@@ -142,7 +142,7 @@ const acceptedTree = (
   current: Revision,
 ): ReadonlyArray<Refusal> =>
   Arr.contains(acceptedTreesOf(session), current)
-    ? []
+    ? Arr.empty()
     : [new TreeChanged({ reviewed: session.reviewedTree, current })]
 
 /**
@@ -157,7 +157,7 @@ const correctionsReached: Rule = (state) =>
       (session) => !usedEveryCorrection(session),
     ),
     {
-      onNone: () => [],
+      onNone: () => Arr.empty(),
       onSome: (session) => [
         new CorrectionsRemain({
           corrections: session.corrections,

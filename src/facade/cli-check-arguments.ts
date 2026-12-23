@@ -26,7 +26,7 @@ export const checkParsers: ReadonlyArray<CommandParser> = [
     ["check", "waive"],
     (rest) =>
       Result.flatMap(
-        flagsOf(rest, { valued: ["--note"], switches: [] }),
+        flagsOf(rest, { valued: ["--note"], switches: Arr.empty() }),
         waiveOf,
       ),
   ],
@@ -34,7 +34,10 @@ export const checkParsers: ReadonlyArray<CommandParser> = [
     ["check"],
     (rest) =>
       Result.map(
-        flagsOf(rest, { valued: [], switches: [againFlag, followFlag] }),
+        flagsOf(rest, {
+          valued: Arr.empty(),
+          switches: [againFlag, followFlag],
+        }),
         runOf,
       ),
   ],

@@ -23,7 +23,7 @@
 // strict: an unknown key, a relative path, a missing pin, a refused check
 // command or a malformed value refuses the whole file, because a key the
 // decoder ignored could be a setting the owner believes is in force.
-import { Option, Result, Schema, String } from "effect"
+import { Array as Arr, Option, Result, Schema, String } from "effect"
 import { ApprovedAttributeAllowance } from "../domain/attribute-allowance.ts"
 import { ProjectId } from "../domain/ids.ts"
 import {
@@ -162,10 +162,10 @@ const configOf = ({
   ),
   checkCommands: Option.getOrElse(
     Option.fromNullishOr(checkCommands),
-    (): ReadonlyArray<string> => [],
+    (): ReadonlyArray<string> => Arr.empty(),
   ),
   testCommands: Option.match(Option.fromNullishOr(testCommands), {
-    onNone: (): ReadonlyArray<ConfiguredTestCommand> => [],
+    onNone: (): ReadonlyArray<ConfiguredTestCommand> => Arr.empty(),
     onSome: configuredTestCommands,
   }),
 })

@@ -2,7 +2,7 @@
 // string, object, Set and Map members, comparisons with null or undefined,
 // `??`, `?.`, casts, throw, try, loops, `let` and mutation, by fixture.
 import { type Expected, restricted } from "./fixture-expectations.ts"
-import { seedMessage } from "./fixture-identities.ts"
+import { emptyArrayMessage, seedMessage } from "./fixture-identities.ts"
 
 export const mustFailSyntax: Record<string, ReadonlyArray<Expected>> = {
   "src/domain/native-array-iterate.ts": [
@@ -73,7 +73,15 @@ export const mustFailSyntax: Record<string, ReadonlyArray<Expected>> = {
     { ruleId: "no-restricted-properties", message: "'Object.keys'" },
     { ruleId: "no-restricted-properties", message: "'Object.entries'" },
   ],
-  "src/domain/native-evasions.ts": restricted(["map", "filter"]),
+  "src/domain/native-evasions.ts": [
+    ...restricted(["map", "filter"]),
+    {
+      ruleId: "no-restricted-syntax",
+      message: emptyArrayMessage,
+      line: 5,
+      severity: 2,
+    },
+  ],
   "src/domain/native-set.ts": [
     { ruleId: "no-restricted-syntax", message: "Native Set and Map" },
   ],
@@ -120,6 +128,14 @@ export const mustFailSyntax: Record<string, ReadonlyArray<Expected>> = {
   ],
   "src/domain/while.ts": [{ ruleId: "functional/no-loop-statements" }],
   "src/domain/let.ts": [{ ruleId: "functional/no-let" }],
-  "src/domain/mutate-class.ts": [{ ruleId: "functional/immutable-data" }],
+  "src/domain/mutate-class.ts": [
+    { ruleId: "functional/immutable-data" },
+    {
+      ruleId: "no-restricted-syntax",
+      message: emptyArrayMessage,
+      line: 2,
+      severity: 2,
+    },
+  ],
   "src/domain/mutate.ts": [{ ruleId: "functional/immutable-data" }],
 }

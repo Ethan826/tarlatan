@@ -92,7 +92,7 @@ export const denialsRule =
 const codexRuleWidth = 66
 
 /** No lines yet: where filling the rule's words starts. */
-const noLines: ReadonlyArray<string> = []
+const noLines: ReadonlyArray<string> = Arr.empty()
 
 /** The words of Codex's denials rule before the protected names. */
 const beforeNames =

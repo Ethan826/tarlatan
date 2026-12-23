@@ -125,7 +125,9 @@ const directoryFailures = (
 ): ReadonlyArray<WorktreeCondition> => {
   if (!Option.exists(directory.stat, isDirectoryStat))
     return [WorktreeConditions.Present]
-  return hasIdentity(recorded, directory) ? [] : [WorktreeConditions.Identity]
+  return hasIdentity(recorded, directory)
+    ? Arr.empty()
+    : [WorktreeConditions.Identity]
 }
 
 /** Whether `stat` found a directory, as opposed to a file. */
@@ -163,8 +165,10 @@ const failedConditions = (
   entry: WorktreeEntry,
 ): ReadonlyArray<WorktreeCondition> =>
   Arr.appendAll(
-    isOnBranch(recorded.branch, entry) ? [] : [WorktreeConditions.OnBranch],
-    Option.isSome(entry.lock) ? [] : [WorktreeConditions.Locked],
+    isOnBranch(recorded.branch, entry)
+      ? Arr.empty()
+      : [WorktreeConditions.OnBranch],
+    Option.isSome(entry.lock) ? Arr.empty() : [WorktreeConditions.Locked],
   )
 
 /** Whether the entry's ref is exactly `refs/heads/<branch>`. */

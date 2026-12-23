@@ -96,7 +96,7 @@ const openedBy = (opened: SessionOpened): Running => ({
     currentTree: new FromOpen(),
     keptTrees: noKeptTrees(),
     pendingChosen: Option.none(),
-    changes: [],
+    changes: Arr.empty(),
   }),
   ended: Option.none(),
 })
@@ -104,24 +104,24 @@ const openedBy = (opened: SessionOpened): Running => ({
 /** The facts of a session just opened: nothing in it yet. */
 const sessionOpenedBy = (opened: SessionOpened): OpenSession => ({
   opened,
-  attempts: [],
-  reports: [],
+  attempts: Arr.empty(),
+  reports: Arr.empty(),
   corrections: 0,
   reviewedTree: Option.none(),
   currentTree: Option.none(),
-  rulings: [],
-  findings: [],
-  overrules: [],
-  roundsGranted: [],
+  rulings: Arr.empty(),
+  findings: Arr.empty(),
+  overrules: Arr.empty(),
+  roundsGranted: Arr.empty(),
   heldRestore: Option.none(),
-  backUpTargets: [],
+  backUpTargets: Arr.empty(),
   lastReview: Option.none(),
   standingGate: Option.none(),
   policy: legacySessionPolicy,
   policySources: Option.none(),
   nextReview: notYetFolded,
-  postReviewChanges: [],
-  postReviewTrees: [],
+  postReviewChanges: Arr.empty(),
+  postReviewTrees: Arr.empty(),
 })
 
 /** Closes the open session when the close names it. */

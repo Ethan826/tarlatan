@@ -43,7 +43,7 @@ const sessionChanges = (
   events: ReadonlyArray<ProjectEvent>,
 ): ReadonlyArray<ChangeRecorded> =>
   Option.match(openSessionOf(state), {
-    onNone: () => [],
+    onNone: () => Arr.empty(),
     onSome: (session) =>
       Arr.filter(
         Arr.filter(events, Schema.is(ChangeRecorded)),

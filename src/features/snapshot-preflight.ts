@@ -121,7 +121,7 @@ const stepFor =
             unlessIgnored: !isKept(coverage, path),
           }),
         ]
-      : []
+      : Arr.empty()
   }
 
 /**

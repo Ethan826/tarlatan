@@ -1,7 +1,7 @@
 // A review's consent events in batch I: the snapshot taken, the re-review
 // check and the handoff approval. Apart from review-prepared.ts so each
 // stays short.
-import { Effect, Option } from "effect"
+import { Array as Arr, Effect, Option } from "effect"
 import { HandoffApproved, SnapshotTaken } from "../domain/events.ts"
 import type { ProjectEvent } from "../domain/project-event.ts"
 import type { OpId, Revision } from "../domain/ids.ts"
@@ -65,4 +65,4 @@ const reReviewCheck = (
           }),
         ],
       )
-    : Effect.succeed<ReadonlyArray<ProjectEvent>>([])
+    : Effect.succeed<ReadonlyArray<ProjectEvent>>(Arr.empty())

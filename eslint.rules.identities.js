@@ -43,7 +43,6 @@ const conditionalBranch =
   "ConditionalExpression > :matches(.consequent, .alternate)"
 const nullishFallback = "LogicalExpression[operator='??'] > .right"
 
-// Enabled in dogfood-49c2.
 export const emptyArrayIdentity = message(
   `${emptyArray}:not(${foldSeed})`,
   "Use Arr.empty() (the Array module or its configured alias).",

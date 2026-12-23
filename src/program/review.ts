@@ -39,7 +39,7 @@
 // `SnapshotKept(KeptAtEnd)`, when its fresh snapshot was kept. What differs
 // by client (the pin check, the home or settings, the argv, the
 // environment, the handoff and the decoding) is review-clients.ts.
-import { Effect, Option, Ref, Result } from "effect"
+import { Array as Arr, Effect, Option, Ref, Result } from "effect"
 import { FindingsRecorded } from "../domain/events.ts"
 import { type ProjectEvent } from "../domain/project-event.ts"
 import { Roles } from "../domain/roles.ts"
@@ -233,4 +233,4 @@ const findingsRecorded = (input: FinishedInput): ReadonlyArray<ProjectEvent> =>
             }),
         ),
       )
-    : []
+    : Arr.empty()

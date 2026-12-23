@@ -105,7 +105,7 @@ const exportedInto = (
 const notExported = (context: CheckContext, reason: string) =>
   Effect.as(context.capabilities.warn(`check export failed: ${reason}`), {
     outcome: new NotRun({ reason: CheckNotRunReasons.ExportFailed }),
-    entries: [],
+    entries: Arr.empty(),
     unpublished: Option.none(),
   } satisfies RanCheck)
 
@@ -118,7 +118,7 @@ const entriesRan = (
   Effect.map(
     Effect.reduce(
       plannedEntries(place.intended),
-      (): RunSoFar => ({ results: [], stopped: false }),
+      (): RunSoFar => ({ results: Arr.empty(), stopped: false }),
       nextEntry(context, append, place),
     ),
     (soFar): RanCheck => ranFrom(place.intended, soFar.results),

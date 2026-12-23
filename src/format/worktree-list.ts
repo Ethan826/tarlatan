@@ -40,7 +40,7 @@ const attributeSeparator = " "
 const fieldEnd = "\0"
 
 /** The fold's start: one empty record. */
-const oneEmptyRecord: Records = [[]]
+const oneEmptyRecord: Records = [Arr.empty()]
 
 /**
  * Decodes the text of `git worktree list --porcelain -z` into its entries,
@@ -74,7 +74,7 @@ const recordsOf = (text: string): ReadonlyArray<ReadonlyArray<string>> =>
  */
 const addField = (records: Records, field: string): Records =>
   String.isEmpty(field)
-    ? Arr.append(records, [])
+    ? Arr.append(records, Arr.empty())
     : Arr.modifyLastNonEmpty(records, Arr.append(field))
 
 /**

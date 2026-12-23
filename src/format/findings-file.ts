@@ -45,7 +45,7 @@ export const findingsFileParts = (text: string): FindingsFileParts => {
   const lines = Arr.map(String.split(text, lineEnd), numbered)
   const openingIndex = Arr.findFirstIndex(lines, isNotBlank)
   const after = Option.match(openingIndex, {
-    onNone: () => [],
+    onNone: () => Arr.empty(),
     onSome: (index) => Arr.drop(lines, index + 1),
   })
   return {

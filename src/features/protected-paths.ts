@@ -148,7 +148,7 @@ export const deletedPathsOf = (
 ): ReadonlyArray<string> =>
   Option.match(
     Arr.findLast(deletionsIn(events), (deleted) => deleted.opId === opId),
-    { onNone: () => [], onSome: (deleted) => deleted.paths },
+    { onNone: () => Arr.empty(), onSome: (deleted) => deleted.paths },
   )
 
 /**

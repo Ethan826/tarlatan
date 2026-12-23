@@ -9,7 +9,7 @@
 // the stream's last result as the handoff, and no rollout; its version is
 // checked only against the configured pin (`PinMismatch`), with no
 // verified-version refusal.
-import { Effect, Match, Option, type Scope } from "effect"
+import { Array as Arr, Effect, Match, Option, type Scope } from "effect"
 import { type Client, Clients } from "../domain/clients.ts"
 import type { OpId } from "../domain/ids.ts"
 import type {
@@ -160,7 +160,7 @@ const claudeReviewer = (context: SessionContext): Reviewer => {
     ...pieces,
     prepare: (session) => pieces.prepare(session.opened.worktree),
     handoff: (_files, lines) => pieces.handoff(lines),
-    afterExit: () => Effect.succeed([]),
+    afterExit: () => Effect.succeed(Arr.empty()),
     searchWithRg: true,
   }
 }

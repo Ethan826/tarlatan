@@ -8,7 +8,7 @@
 // `FindingOverruled`] for a finding of the review awaiting its handoff,
 // the ruling's text quoting the finding's summary and the owner's note.
 // Ruling ids are `R1`, `R2`, ... in session order, counting both kinds.
-import { Effect, Option } from "effect"
+import { Array as Arr, Effect, Option } from "effect"
 import { FindingOverruled, RulingAdded } from "../domain/events.ts"
 import type { OpId, RulingId } from "../domain/ids.ts"
 import { AddRuling, Overrule } from "../domain/session-commands.ts"
@@ -66,7 +66,7 @@ export const addRuling = (context: SessionContext, options: AddRulingOptions) =>
       yield* requireAllowed(
         new AddRuling({ supersedes: options.supersedes }),
         state,
-        ownerChecks(false, []),
+        ownerChecks(false, Arr.empty()),
       )
       const session = yield* Effect.fromOption(openSessionOf(state))
       const added = new RulingAdded({
@@ -97,7 +97,7 @@ export const overrule = (context: SessionContext, options: OverruleOptions) =>
         findingId: options.findingId,
         reviewOpId: options.reviewOpId,
       })
-      yield* requireAllowed(command, state, ownerChecks(false, []))
+      yield* requireAllowed(command, state, ownerChecks(false, Arr.empty()))
       const { ruling, overruled } = yield* overruleEvents(state, options)
       yield* capabilities.log.append(read.position, [ruling, overruled])
       return overruled

@@ -25,7 +25,7 @@ export const rings: ReadonlyArray<ReadonlyArray<Layer>> = [
       name: "Domain",
       note: "types and policy",
       planned: false,
-      imports: [],
+      imports: Arr.empty(),
     },
   ],
   [
@@ -128,7 +128,7 @@ const style =
 const num = (n: number): string => n.toFixed(2).replace(/\.?0+$/, String.empty)
 
 const circle = (ring: number): string => {
-  const planned = (rings[ring] ?? []).some((layer) => layer.planned)
+  const planned = (rings[ring] ?? Arr.empty()).some((layer) => layer.planned)
   return (
     `<circle class="ring f${num(ring)}${Boolean.match(planned, {
       onTrue: () => " planned",
@@ -147,7 +147,7 @@ const label = (x: number, y: number, layer: Layer): string =>
   })}</tspan></text>`
 
 const ringLabels = (ring: number): ReadonlyArray<string> => {
-  const layers = rings[ring] ?? []
+  const layers = rings[ring] ?? Arr.empty()
   const mid = (radiusOf(ring) + innerRadiusOf(ring)) / 2
   return Arr.length(layers) === 1
     ? layers.map((layer) =>

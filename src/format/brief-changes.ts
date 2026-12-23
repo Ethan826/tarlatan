@@ -59,10 +59,10 @@ type ChangeRemark = (change: ChangeRecorded) => string
 
 /** No change, read with no decoder, since there is no patch to read. */
 const noChanges: ReviewChanges = {
-  changes: [],
+  changes: Arr.empty(),
   utf8: () => Option.none(),
-  inTree: [],
-  inStart: [],
+  inTree: Arr.empty(),
+  inStart: Arr.empty(),
 }
 
 /** The heading of the review brief's section. */
@@ -160,7 +160,7 @@ export const correctionChangesSection = (
   logged: CorrectionChanges | undefined,
 ): ReadonlyArray<string> =>
   Option.match(Option.fromNullishOr(logged), {
-    onNone: () => [],
+    onNone: () => Arr.empty(),
     onSome: (given) =>
       changesSection(
         correctionHeading,
@@ -191,7 +191,7 @@ const changesSection = (
   remark: ChangeRemark,
 ): ReadonlyArray<string> =>
   Arr.isReadonlyArrayEmpty(logged.changes)
-    ? []
+    ? Arr.empty()
     : [
         section(
           heading,

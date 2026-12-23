@@ -101,7 +101,7 @@ export const reviewChangesHeldOf = (
   return {
     inTree: changesHeldBy(edges, Arr.appendAll(since, end), tree),
     inStart: Option.match(keptTree(new KeptAtStart({ opId: editOpId })), {
-      onNone: () => [],
+      onNone: () => Arr.empty(),
       onSome: (start) => changesHeldBy(edges, since, start),
     }),
   }
@@ -166,7 +166,7 @@ const nextLayer = (
     HashSet.fromIterable(
       Arr.flatMap(reach.frontier, (tree) =>
         Arr.map(
-          Option.getOrElse(Record.get(byTree, tree), () => []),
+          Option.getOrElse(Record.get(byTree, tree), () => Arr.empty()),
           next,
         ),
       ),

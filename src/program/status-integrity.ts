@@ -1,6 +1,6 @@
 // The status report's per-attempt facts: incomplete attempts, launch
 // evidence and the integrity of recorded reports and briefs.
-import { Effect, Option, Result } from "effect"
+import { Array as Arr, Effect, Option, Result } from "effect"
 import { Launched } from "../domain/events.ts"
 import type { ReportRecorded } from "../domain/session-events.ts"
 import { type SessionAttempt, SessionState } from "../domain/session-state.ts"
@@ -20,7 +20,7 @@ import {
 /** The open session's recorded reports. */
 export const reportsOf = (state: SessionState): ReadonlyArray<ReportRecorded> =>
   Option.match(openSessionOf(state), {
-    onNone: () => [],
+    onNone: () => Arr.empty(),
     onSome: (session) => session.reports,
   })
 
@@ -54,7 +54,7 @@ export const attemptsOf = (
   state: SessionState,
 ): ReadonlyArray<SessionAttempt> =>
   Option.match(openSessionOf(state), {
-    onNone: () => [],
+    onNone: () => Arr.empty(),
     onSome: (session) => session.attempts,
   })
 

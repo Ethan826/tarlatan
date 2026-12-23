@@ -75,7 +75,7 @@ export const ignoredAtStart = (
   session: OpenSession,
 ): Effect.Effect<IgnoredAtStart> =>
   role === Roles.Reviewer
-    ? Effect.succeed(Result.succeed([]))
+    ? Effect.succeed(Result.succeed(Arr.empty()))
     : Effect.result(
         context.capabilities
           .handoffGit(session.opened.worktree)

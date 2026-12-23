@@ -130,7 +130,7 @@ export const taskReviewBrief = (input: TaskReviewBriefInput): string =>
       section(rulingsHeading, rulingsText(input.rulings)),
       ...(input.client === Clients.Claude
         ? [section("Searching", rgRule)]
-        : []),
+        : Array.empty()),
       section("If something is denied", denialRule(input.client)),
       section("Paths to check", pathsText(input.task, input.rulings, input)),
       section("Questions", taskReviewQuestions),

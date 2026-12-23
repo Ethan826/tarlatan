@@ -125,14 +125,18 @@ export const ownerSettle = (
 /** The `Intended` event that names `view`'s grant, if any. */
 const intendedFor = (log: ReadonlyArray<ProjectEvent>, view: GrantView) =>
   Arr.findFirst(
-    Arr.flatMap(log, (event) => (Schema.is(Intended)(event) ? [event] : [])),
+    Arr.flatMap(log, (event) =>
+      Schema.is(Intended)(event) ? [event] : Arr.empty(),
+    ),
     (intent) => intent.grantId === view.grant.grantId,
   )
 
 /** The `Finished` event of operation `opId`, if any. */
 const finishedOf = (log: ReadonlyArray<ProjectEvent>, opId: OpId) =>
   Arr.findFirst(
-    Arr.flatMap(log, (event) => (Schema.is(Finished)(event) ? [event] : [])),
+    Arr.flatMap(log, (event) =>
+      Schema.is(Finished)(event) ? [event] : Arr.empty(),
+    ),
     (finish) => finish.opId === opId,
   )
 
@@ -144,7 +148,7 @@ const ownerEndedOf = (
 ) =>
   Arr.findFirst(
     Arr.flatMap(log, (event) =>
-      Schema.is(StepEndedByOwner)(event) ? [event] : [],
+      Schema.is(StepEndedByOwner)(event) ? [event] : Arr.empty(),
     ),
     (ended) => ended.opId === opId && ended.grantId === grantId,
   )
@@ -198,7 +202,9 @@ const pgidOf = (
 ): Option.Option<number> =>
   Option.map(
     Arr.findFirst(
-      Arr.flatMap(log, (event) => (Schema.is(Launched)(event) ? [event] : [])),
+      Arr.flatMap(log, (event) =>
+        Schema.is(Launched)(event) ? [event] : Arr.empty(),
+      ),
       (launch) => launch.opId === opId,
     ),
     (launch) => launch.pgid,
@@ -209,11 +215,11 @@ const inFlightOf =
   (log: ReadonlyArray<ProjectEvent>) =>
   (view: GrantView): ReadonlyArray<InFlight> =>
     Option.match(intendedFor(log, view), {
-      onNone: () => [],
+      onNone: () => Arr.empty(),
       onSome: (intent) =>
         Option.isSome(finishedOf(log, intent.opId)) ||
         Option.isSome(ownerEndedOf(log, intent.opId, view.grant.grantId))
-          ? []
+          ? Arr.empty()
           : [
               {
                 opId: intent.opId,

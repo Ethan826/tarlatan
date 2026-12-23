@@ -1,6 +1,6 @@
 // What a launch plan is: the facts, steps and events that differ by role,
 // which the launch protocol (attempt.ts) and each role's plan share.
-import { Effect, Option } from "effect"
+import { Array as Arr, Effect, Option } from "effect"
 import type { Client } from "../domain/clients.ts"
 import type { OpId } from "../domain/ids.ts"
 import type { ProjectEvent } from "../domain/project-event.ts"
@@ -217,7 +217,7 @@ export const noHandoffFacts: HandoffFacts = {
 /**
  * Batch F's extra events for a role that records none (`implement`, `correct`).
  */
-export const noFinishedExtras = (): ReadonlyArray<ProjectEvent> => []
+export const noFinishedExtras = (): ReadonlyArray<ProjectEvent> => Arr.empty()
 
 /**
  * The step after the leader's exit for a role that records nothing then
@@ -225,4 +225,4 @@ export const noFinishedExtras = (): ReadonlyArray<ProjectEvent> => []
  */
 export const nothingAfterExit = (): Effect.Effect<
   ReadonlyArray<ProjectEvent>
-> => Effect.succeed([])
+> => Effect.succeed(Arr.empty())

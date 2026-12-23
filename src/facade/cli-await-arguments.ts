@@ -52,7 +52,11 @@ const TimeoutWord = timeoutDigits.pipe(
 )
 
 /** No word read yet. */
-const noWords: AwaitWords = { opIds: [], flagWords: [], expectsValue: false }
+const noWords: AwaitWords = {
+  opIds: Arr.empty(),
+  flagWords: Arr.empty(),
+  expectsValue: false,
+}
 
 /** `await`'s words as a command, or the usage error that refuses them. */
 const awaitOf = (
@@ -62,7 +66,7 @@ const awaitOf = (
   if (Arr.length(words.opIds) > 1)
     return failed("await takes at most one op id")
   return Result.flatMap(
-    flagsOf(words.flagWords, { valued: [timeoutFlag], switches: [] }),
+    flagsOf(words.flagWords, { valued: [timeoutFlag], switches: Arr.empty() }),
     (flags) =>
       commandOf(Arr.head(words.opIds), Record.get(flags.values, timeoutFlag)),
   )

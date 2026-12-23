@@ -1,7 +1,7 @@
 // Questions the command rules ask of a session state (plan "Commands and
 // their prerequisites"): whether a session is open, and which handoff,
 // if any, the last attempt awaits, overrules included (v0.2.0).
-import { Match, Option, Schema } from "effect"
+import { Array as Arr, Match, Option, Schema } from "effect"
 import type { OpId } from "../domain/ids.ts"
 import {
   ChangesRequested,
@@ -45,7 +45,7 @@ export const incompleteOf = (
 ): ReadonlyArray<SessionAttempt> =>
   Match.value(state).pipe(
     Match.tag("AttemptIncomplete", "Interrupted", (open) => open.incomplete),
-    Match.orElse(() => []),
+    Match.orElse(() => Arr.empty()),
   )
 
 /** No session is open: none was opened, or the last one closed. */

@@ -135,7 +135,7 @@ export const spendDownsToExpire = (
         expiredSpendDown(snapshot, provider, window, current, now, policy),
       ),
       {
-        onNone: () => [],
+        onNone: () => Arr.empty(),
         onSome: (entry) => [
           new SpendDownCanceled({
             provider,

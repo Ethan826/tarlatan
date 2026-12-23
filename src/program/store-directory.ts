@@ -11,7 +11,7 @@
 // all its store directories before it creates any (owner finding F7,
 // dogfood-2). An existing directory is used as it is. `status` never calls
 // this: it creates nothing.
-import { Effect, Option, Schema } from "effect"
+import { Array as Arr, Effect, Option, Schema } from "effect"
 import { UseStoreDirectory } from "../domain/store-directory.ts"
 import {
   judgeCreatedStoreDirectory,
@@ -45,7 +45,11 @@ export const preparedStoreDirectory = (path: string) =>
  */
 export const preparedStoreDirectories = (paths: ReadonlyArray<string>) =>
   Effect.flatMap(
-    Effect.reduce(paths, (): ReadonlyArray<string> => [], judgedStoreDirectory),
+    Effect.reduce(
+      paths,
+      (): ReadonlyArray<string> => Arr.empty(),
+      judgedStoreDirectory,
+    ),
     (creating) =>
       Effect.forEach(creating, createdStoreDirectory, { discard: true }),
   )

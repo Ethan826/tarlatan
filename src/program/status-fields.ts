@@ -91,7 +91,7 @@ export const sessionFields = (context: StatusContext, reads: StatusReads) =>
       holds: yield* holdsFrom(
         context,
         read,
-        Option.getOrElse(ledger, () => ({ entries: [] })),
+        Option.getOrElse(ledger, () => ({ entries: Arr.empty() })),
       ),
       armedWaivers: fold.armedWaivers,
       pinsMatch: yield* pinsMatchOf(context),
@@ -127,7 +127,7 @@ export const lineFields = (reads: StatusReads) => {
       rateLimitedReport,
     ),
     awaitedFindings: Option.match(awaited, {
-      onNone: () => [],
+      onNone: () => Arr.empty(),
       onSome: (review) => review.findings,
     }),
   }
@@ -149,7 +149,7 @@ export const recordFields = (
     return {
       keptRefs: yield* keptRefsOf(context, read.events),
       noKeptEndTree: Option.match(openSessionOf(fold.state), {
-        onNone: () => [],
+        onNone: () => Arr.empty(),
         onSome: (session) =>
           attemptsWithoutEndTree(session, keptSnapshotsIn(read.events)),
       }),
@@ -163,7 +163,7 @@ export const recordFields = (
       costs: sessionCosts(openAttempts(fold.state), read.events),
       changes: yield* changeStatuses(digests, fold.state, read.events),
       deletions: Option.match(openSessionOf(fold.state), {
-        onNone: () => [],
+        onNone: () => Arr.empty(),
         onSome: (session) =>
           sessionDeletions(read.events, session.opened.sessionId),
       }),
@@ -182,7 +182,7 @@ export const noKeptBackUpTreeOf = (
   events: ReadonlyArray<ProjectEvent>,
 ): ReadonlyArray<BackUpTarget> =>
   Option.match(openLine, {
-    onNone: () => [],
+    onNone: () => Arr.empty(),
     onSome: ({ session, line }) =>
       targetsWithoutKeptTree(session, line, keptSnapshotsIn(events)),
   })
@@ -221,7 +221,7 @@ export const reviewFields = (
  */
 const openAttempts = (state: SessionState): ReadonlyArray<CostedAttempt> =>
   Option.match(openSessionOf(state), {
-    onNone: () => [],
+    onNone: () => Arr.empty(),
     onSome: (session) => Arr.map(session.attempts, costedAttempt),
   })
 

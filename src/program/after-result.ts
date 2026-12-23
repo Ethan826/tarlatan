@@ -44,7 +44,7 @@ export const AfterResult = Context.Reference<AfterResultLines>(
  * result on stdout (or the failure on stderr).
  */
 export const linesAfterResult = <A, E, R>(run: Effect.Effect<A, E, R>) =>
-  Effect.flatMap(Ref.make<ReadonlyArray<string>>([]), (held) =>
+  Effect.flatMap(Ref.make<ReadonlyArray<string>>(Arr.empty()), (held) =>
     Effect.ensuring(
       Effect.provideService(run, AfterResult, heldIn(held)),
       Effect.flatMap(Ref.get(held), printedInOrder),

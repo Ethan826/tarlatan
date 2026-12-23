@@ -115,7 +115,7 @@ const usableGit =
     )
 
 /** No read yet. */
-const noReads = (): ReadsSoFar => ({ reads: [], stopped: false })
+const noReads = (): ReadsSoFar => ({ reads: Arr.empty(), stopped: false })
 
 /** A read that fails with `failed`, running no git command. */
 const failingRead =
@@ -154,7 +154,7 @@ const rowRead =
           read: linked,
         })),
       ExcludeRulesChanged: () =>
-        Effect.succeed({ row, read: Result.succeed([]) }),
+        Effect.succeed({ row, read: Result.succeed(Arr.empty()) }),
     })
 
 /** The read from the base to the final tree, when the walk reached one. */

@@ -22,7 +22,7 @@
 // It never opens the shared ledger and never prepares or judges git's
 // HOME, so a ledger that cannot be read or a refused git home does not
 // stop it.
-import { Effect, Option } from "effect"
+import { Array as Arr, Effect, Option } from "effect"
 import type { Scope } from "effect"
 import { TaskRulingAdded } from "../domain/events.ts"
 import { type ProjectEvent } from "../domain/project-event.ts"
@@ -105,7 +105,7 @@ export const addTaskRuling = (
       yield* requireAllowed(
         new AddTaskRuling(),
         foldSession(read.events).state,
-        ownerChecks(false, []),
+        ownerChecks(false, Arr.empty()),
       )
       const task = yield* taskFileOf(
         capabilities.inspectPath,

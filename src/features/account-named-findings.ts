@@ -115,11 +115,13 @@ const contractFindings = (
 ): ReadonlyArray<ShownFinding> =>
   Schema.is(CorrectionJustified)(justification)
     ? copyFindings(justification.copy)
-    : []
+    : Arr.empty()
 
 /** The findings a contract copy shows; none for any other copy. */
 const copyFindings = (copy: CopyShown): ReadonlyArray<ShownFinding> =>
-  Schema.is(ContractCopy)(copy) ? [...copy.answered, ...copy.leftOut] : []
+  Schema.is(ContractCopy)(copy)
+    ? [...copy.answered, ...copy.leftOut]
+    : Arr.empty()
 
 /** A shown finding's qualified id. */
 const idOf = (finding: ShownFinding): string => finding.qualifiedId

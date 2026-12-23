@@ -118,7 +118,11 @@ const admittedHead = (
   Effect.gen(function* () {
     const { state } = foldSession(read.events)
     yield* pinnedPolicy(context, commandOf(options))
-    yield* requireUnheld(new SessionOpen(), state, ownerChecks(true, []))
+    yield* requireUnheld(
+      new SessionOpen(),
+      state,
+      ownerChecks(true, Arr.empty()),
+    )
     const worktree = yield* worktreeReading(context, read.events)
     const holds = yield* holdsNow(context, read)
     yield* requireAllowed(
@@ -206,7 +210,7 @@ const appendedOpen = (
     const approved = new Approved({
       tranche: batch.opened.tranche,
       revision: batch.head,
-      permits: [],
+      permits: Arr.empty(),
       base: Option.none(),
     })
     yield* context.capabilities.log.append(read.position, [

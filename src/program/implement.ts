@@ -16,7 +16,7 @@
 // by client (the pin check, the profile and temporary directory, the
 // argv, the environment, the handoff, the decoding and the rollout) is
 // editor-clients.ts.
-import { Effect, Option } from "effect"
+import { Array as Arr, Effect, Option } from "effect"
 import { Roles } from "../domain/roles.ts"
 import { Implement } from "../domain/session.ts"
 import { editingChoiceOf } from "../features/command-rules-gate.ts"
@@ -156,7 +156,7 @@ const implementPrepared = (
     return {
       brief,
       round: 0,
-      consent: [],
+      consent: Arr.empty(),
       intentEvents: editingIntentEvents(session, launch.command, launch.choice),
       admitted: prepared.admitted,
     }

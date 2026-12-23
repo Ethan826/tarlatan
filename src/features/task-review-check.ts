@@ -194,7 +194,7 @@ const checkOf = (
     required: input.required,
     unsettled: Option.getOrElse(
       Option.map(review, (found) => unsettledOf(found, inForce)),
-      () => [],
+      () => Arr.empty(),
     ),
   })
 
@@ -210,7 +210,7 @@ const unsettledOf = (
 ): ReadonlyArray<string> => {
   const settled = settledByRulings(inForce)
   const qualified = Arr.map(
-    Option.getOrElse(review.recorded.findings, () => []),
+    Option.getOrElse(review.recorded.findings, () => Arr.empty()),
     (finding) => qualifiedFindingId(review.recorded.opId, finding.id),
   )
   return Arr.filter(qualified, (id) => !Arr.contains(settled, id))

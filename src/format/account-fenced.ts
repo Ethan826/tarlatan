@@ -66,7 +66,7 @@ const fenceLength = (text: string): number =>
 /** Every run of backticks in `text`. */
 const runsOf = (text: string): ReadonlyArray<string> =>
   Option.match(String.match(backtickRuns)(text), {
-    onNone: () => [],
+    onNone: () => Arr.empty(),
     onSome: (runs) => Arr.fromIterable(runs),
   })
 

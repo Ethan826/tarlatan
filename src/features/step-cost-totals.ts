@@ -206,4 +206,7 @@ const modelTotals = (
 
 // Built as the module loads from the functions above it, so it stays last.
 /** The costs of an open session with no attempts, and of no session. */
-export const noSessionCosts: SessionCosts = sessionCosts([], [])
+export const noSessionCosts: SessionCosts = sessionCosts(
+  Arr.empty(),
+  Arr.empty(),
+)

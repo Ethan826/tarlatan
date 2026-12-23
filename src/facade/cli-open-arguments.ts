@@ -47,7 +47,7 @@ export const sessionOpenOf = (
   rest: ReadonlyArray<string>,
 ): Result.Result<CliCommand, UsageError> =>
   Result.flatMap(
-    strictFlagsOf(rest, { valued: openValued, switches: [] }),
+    strictFlagsOf(rest, { valued: openValued, switches: Arr.empty() }),
     openOf,
   )
 

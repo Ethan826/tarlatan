@@ -45,7 +45,7 @@ export const hasCurrentTree = (state: SessionState): boolean =>
 export const inState =
   (accepts: (state: SessionState) => boolean, rule: Rule): Rule =>
   (state, checks) =>
-    accepts(state) ? rule(state, checks) : []
+    accepts(state) ? rule(state, checks) : Arr.empty()
 
 /**
  * Refuses with `CurrentTreeUnknown` where the current tree is defined but
@@ -66,7 +66,7 @@ export const onCurrentTree: Rule = (state, checks) =>
         onNone: () => unknownTreeRefusals(state),
         onSome: (current) => observedDrift(current, checks),
       })
-    : []
+    : Arr.empty()
 
 /**
  * `tl change`'s last rule (design section 2): `NothingChanged` when the
@@ -81,7 +81,7 @@ export const somethingChanged: Rule = (state, checks) =>
         snapshot.passedRawChecks && snapshot.tree === current,
     ),
     {
-      onNone: () => [],
+      onNone: () => Arr.empty(),
       onSome: ([current]) => [new NothingChanged({ tree: current })],
     },
   )
@@ -127,7 +127,7 @@ export const backUpOnCurrentTree: Rule = (state, checks) =>
   Option.match(
     Option.product(backUpDriftTree(state), observedSnapshot(checks.snapshot)),
     {
-      onNone: () => [],
+      onNone: () => Arr.empty(),
       onSome: ([current, snapshot]) =>
         snapshot.passedRawChecks
           ? driftFrom(current, snapshot)
@@ -148,7 +148,7 @@ export const currentTreeLogRefusals = (
 ): ReadonlyArray<Refusal> =>
   Option.exists(stateRuleOf(command), (accepts) => accepts(state))
     ? unknownTreeRefusals(state)
-    : []
+    : Arr.empty()
 
 /**
  * `CurrentTreeUnknown` where the current tree is defined in `state` but was
@@ -157,7 +157,7 @@ export const currentTreeLogRefusals = (
 const unknownTreeRefusals = (state: SessionState): ReadonlyArray<Refusal> =>
   hasCurrentTree(state) && Option.isNone(currentTreeIn(state))
     ? [new CurrentTreeUnknown({ next: currentTreeUnknownNext })]
-    : []
+    : Arr.empty()
 
 /**
  * The state each drift-checking command accepts, none for a command that
@@ -185,7 +185,7 @@ const observedDrift = (
   checks: CommandChecks,
 ): ReadonlyArray<Refusal> =>
   Option.match(observedSnapshot(checks.snapshot), {
-    onNone: () => [],
+    onNone: () => Arr.empty(),
     onSome: (snapshot) => driftFrom(current, snapshot),
   })
 
@@ -215,4 +215,4 @@ const driftFrom = (
           next: driftNext,
         }),
       ]
-    : []
+    : Arr.empty()

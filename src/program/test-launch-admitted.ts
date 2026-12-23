@@ -170,7 +170,10 @@ export const admittedTestLaunch = (
       tmpDir: made.path,
     })
     yield* profilePublished(context, checked, made.path)
-    return { environment: {}, permissions: [] } satisfies AdmittedLaunch
+    return {
+      environment: {},
+      permissions: Arr.empty(),
+    } satisfies AdmittedLaunch
   })
 
 /** An editing launch with the checked test commands. */

@@ -40,11 +40,11 @@ import { supersededAttempts } from "./session-line-walk.ts"
 /** The line of a session just opened: no attempt, the position at the open. */
 export const openLine = (opened: SessionOpened): SessionLine => ({
   sessionId: opened.sessionId,
-  attempts: [],
+  attempts: Arr.empty(),
   position: Option.none(),
-  withdrawn: [],
-  decided: [],
-  keptCounted: [],
+  withdrawn: Arr.empty(),
+  decided: Arr.empty(),
+  keptCounted: Arr.empty(),
   requestedKeepCount: false,
   handedTree: Option.none(),
 })

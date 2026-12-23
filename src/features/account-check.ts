@@ -97,7 +97,7 @@ export const pathHistories = (
       Order.mapInput(Order.String, (placed: Placed) => placed.path),
     ),
     {
-      onEmpty: () => [],
+      onEmpty: () => Arr.empty(),
       onNonEmpty: (placed) =>
         Arr.map(
           Arr.groupWith(placed, (a, b) => a.path === b.path),
@@ -221,7 +221,7 @@ const rowPlaced = (row: AccountRow, index: number): ReadonlyArray<Placed> =>
           entry: { row: index, transition },
         })),
       )
-    : []
+    : Arr.empty()
 
 /** The paths a change names: both of a rename's, one otherwise. */
 const pathsOf = (transition: PathTransition): ReadonlyArray<string> =>

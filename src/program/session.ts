@@ -91,7 +91,7 @@ export const stepEnded = (
       yield* requireAllowed(
         command,
         foldSession(read.events).state,
-        ownerChecks(false, []),
+        ownerChecks(false, Arr.empty()),
       )
       const endedAt = yield* Clock.currentTimeMillis
       const ended = new StepEndedByOwner({
@@ -118,9 +118,13 @@ export const closeSession = (context: ExitContext, options: CloseOptions) =>
       const read = yield* readLog(capabilities.log)
       const fold = foldSession(read.events)
       const command = new SessionClose({ how: options.how })
-      yield* requireUnheld(command, fold.state, ownerChecks(false, []))
+      yield* requireUnheld(command, fold.state, ownerChecks(false, Arr.empty()))
       yield* applySettle(capabilities.ledger, read.events, settings.project)
-      yield* requireAllowed(command, fold.state, ownerChecks(false, []))
+      yield* requireAllowed(
+        command,
+        fold.state,
+        ownerChecks(false, Arr.empty()),
+      )
       const session = yield* Effect.fromOption(openSessionOf(fold.state))
       const closed = new SessionClosed({
         sessionId: session.opened.sessionId,

@@ -12,7 +12,9 @@
 // eslint.config.js and lint-fixtures/eslint.config.js both take the rule
 // from `recursionConfig`, so the must-fail fixtures run the production
 // setup. Tarlatan uses only this rule and the audit (`bun run recursion`)
-// from the bundle until dogfood-49c and 49d.
+// from the bundle. Tarlatan enforces the identity-value rules through
+// eslint.rules.identities.js, which a parity test compares with the bundle.
+// The string-concatenation rule waits for dogfood-49d.
 import { realpathSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import { verifyBundle } from "./.claude/skills/effect-v4/lint/bundle.verify.js"

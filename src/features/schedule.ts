@@ -172,19 +172,19 @@ const changesRequested = (view: ProjectView) =>
 /** The review and implement candidates, when no correction is due. */
 const ordinaryCandidates = (view: ProjectView): ReadonlyArray<Candidate> => [
   ...Option.match(Arr.head(view.queue), {
-    onNone: () => [],
+    onNone: () => Arr.empty(),
     onSome: (head) => [
       candidate(view, CandidateKinds.Review, head.tranche, Roles.Reviewer),
     ],
   }),
   ...(view.nextApproved && view.implementAllowed
     ? Option.match(view.nextTranche, {
-        onNone: () => [],
+        onNone: () => Arr.empty(),
         onSome: (tranche) => [
           candidate(view, CandidateKinds.Implement, tranche, Roles.Implementer),
         ],
       })
-    : []),
+    : Arr.empty()),
 ]
 
 /**

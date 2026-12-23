@@ -49,7 +49,7 @@ export const runRefusals = (
 ): ReadonlyArray<Refusal> => [
   ...notConfigured(facts),
   ...stillRunning(facts),
-  ...(again ? [] : alreadyChecked(facts)),
+  ...(again ? Arr.empty() : alreadyChecked(facts)),
 ]
 
 /**
@@ -119,7 +119,7 @@ const completedOutcome = (outcome: ReadCheckOutcome): boolean =>
 
 /** `ChecksNotConfigured` when no `checks` block is configured. */
 const notConfigured = (facts: CheckFacts): ReadonlyArray<Refusal> =>
-  facts.configured ? [] : [new ChecksNotConfigured()]
+  facts.configured ? Arr.empty() : [new ChecksNotConfigured()]
 
 /** A `CheckStillRunning` per running check, naming its last holder. */
 const stillRunning = (facts: CheckFacts): ReadonlyArray<Refusal> =>
@@ -135,13 +135,13 @@ const runningRefusal = (record: CheckRecord): Refusal =>
 /** `AlreadyChecked` naming the last completed check on the tree. */
 const alreadyChecked = (facts: CheckFacts): ReadonlyArray<Refusal> =>
   Option.match(completedOn(facts.tree, facts.items), {
-    onNone: () => [],
+    onNone: () => Arr.empty(),
     onSome: (record) => [new AlreadyChecked({ opId: record.intended.opId })],
   })
 
 /** `AlreadyWaived` naming the last waiver on the tree. */
 const alreadyWaived = (facts: CheckFacts): ReadonlyArray<Refusal> =>
   Option.match(waivedOn(facts.tree, facts.items), {
-    onNone: () => [],
+    onNone: () => Arr.empty(),
     onSome: (waived) => [new AlreadyWaived({ opId: waived.opId })],
   })

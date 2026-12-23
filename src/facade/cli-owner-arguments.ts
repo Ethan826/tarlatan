@@ -36,7 +36,10 @@ export const rulingParsers: ReadonlyArray<CommandParser> = [
     ["ruling", "add"],
     (rest) =>
       Result.flatMap(
-        flagsOf(rest, { valued: ["--text", "--supersedes"], switches: [] }),
+        flagsOf(rest, {
+          valued: ["--text", "--supersedes"],
+          switches: Arr.empty(),
+        }),
         rulingOf,
       ),
   ],
@@ -99,7 +102,10 @@ const overruleOf = (
       onNone: () => failed("overrule needs a finding id"),
       onSome: ({ findingId, reviewOpId }) =>
         Result.flatMap(
-          flagsOf(Arr.drop(rest, 1), { valued: ["--note"], switches: [] }),
+          flagsOf(Arr.drop(rest, 1), {
+            valued: ["--note"],
+            switches: Arr.empty(),
+          }),
           (flags) =>
             Result.map(
               requiredText(flags, "--note"),
@@ -125,7 +131,10 @@ const roundsGrantOf = (
     onSome: (word) =>
       Result.flatMap(roundCountOf(word), (count) =>
         Result.flatMap(
-          flagsOf(Arr.drop(rest, 1), { valued: ["--note"], switches: [] }),
+          flagsOf(Arr.drop(rest, 1), {
+            valued: ["--note"],
+            switches: Arr.empty(),
+          }),
           (flags) =>
             Result.map(
               requiredText(flags, "--note"),

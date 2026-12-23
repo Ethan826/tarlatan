@@ -66,7 +66,7 @@ const markdownSuffix = ".md"
 /** No candidate read yet. */
 const noCopies = (): FoundCopies => ({
   byDigest: HashMap.empty(),
-  problems: [],
+  problems: Arr.empty(),
 })
 
 /**

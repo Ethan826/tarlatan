@@ -150,7 +150,7 @@ const candidate =
   (utf8: StrictUtf8) =>
   (shown: LoggedChange, index: number): ReadonlyArray<Candidate> =>
     Option.match(inlineBlock(shown.patch, utf8), {
-      onNone: () => [],
+      onNone: () => Arr.empty(),
       onSome: (inline) => [measured(shown, index, inline)],
     })
 

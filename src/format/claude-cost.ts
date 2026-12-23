@@ -117,7 +117,7 @@ const modelsOf = (fields: Fields): ReadonlyArray<ClaudeModelUsage> =>
   )
 
 /** No `modelUsage` entries. */
-const noEntries = (): ReadonlyArray<ModelEntry> => []
+const noEntries = (): ReadonlyArray<ModelEntry> => Arr.empty()
 
 /** No fields: the usage of an entry that is not an object. */
 const noFields = (): Fields => ({})

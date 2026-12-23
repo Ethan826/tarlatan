@@ -1,7 +1,7 @@
 // The rows `tl account`'s walk makes (dogfood-40b1 ruling 2), apart from
 // the walk's steps: a link of each kind, with no paths until Program has
 // read them, and the exclude-rules row.
-import { Option } from "effect"
+import { Array as Arr, Option } from "effect"
 import {
   AccountRowKinds,
   type AccountRowKind,
@@ -34,7 +34,7 @@ export const attemptLink =
         step.role === Roles.Corrector ? Option.some(step.round) : Option.none(),
       fromTree: start,
       toTree: tree,
-      transitions: [],
+      transitions: Arr.empty(),
     })
 
 /**
@@ -56,7 +56,7 @@ export const plainLink =
       round: Option.none(),
       fromTree: from,
       toTree: tree,
-      transitions: [],
+      transitions: Arr.empty(),
     })
 
 /** The exclude-rules row of the tree kept at `position`. */
