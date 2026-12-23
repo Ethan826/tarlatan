@@ -203,7 +203,10 @@ const ambiguousIn = (
 /** The proper ancestors of `path`: `a` and `a/b` for `a/b/c`. */
 const properAncestors = (path: string): ReadonlyArray<string> =>
   Arr.dropRight(
-    Arr.drop(Arr.scan(String.split(path, pathSeparator), "", joinedPath), 1),
+    Arr.drop(
+      Arr.scan(String.split(path, pathSeparator), String.empty, joinedPath),
+      1,
+    ),
     1,
   )
 

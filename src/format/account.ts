@@ -14,11 +14,8 @@
 // justified each (account-justification.ts), each correction's path entry
 // names the answered findings that name its path, and with `--to` the
 // landing's comparison closes the account (account-landing.ts).
-import { Array as Arr, Match, Option, String as Str } from "effect"
-import {
-  TransitionKinds,
-  UnsupportedReasons,
-} from "../domain/account-vocabularies.ts"
+import { Array as Arr, Boolean, Match, Option, String as Str } from "effect"
+import { UnsupportedReasons } from "../domain/account-vocabularies.ts"
 import type {
   PathFindings,
   RowJustification,
@@ -30,7 +27,6 @@ import {
   type AtSelfCheck,
   type PathEntry,
   type PathHistory,
-  type PathTransition,
   unknownField,
   type Unsupported,
 } from "../domain/account.ts"
@@ -43,8 +39,8 @@ import {
   backUpText,
   reasonWords,
   rowWords,
-  transitionWords,
 } from "./account-words.ts"
+import { transitionText } from "./account-transition.ts"
 
 export {
   checkWords,
@@ -58,12 +54,12 @@ export const renderAccount = (account: Account): string =>
   Arr.join(
     [
       ...headerLines(account),
-      "",
+      Str.empty,
       "## Rows",
-      "",
+      Str.empty,
       ...rowLines(account),
       ...whyLines(account),
-      "",
+      Str.empty,
       "## Paths",
       ...Arr.flatMap(account.paths, pathLines(account)),
       ...landingLines(account),
@@ -74,7 +70,7 @@ export const renderAccount = (account: Account): string =>
 /** The header's lines. */
 const headerLines = (account: Account): ReadonlyArray<string> => [
   `# Account of session ${account.sessionId}`,
-  "",
+  Str.empty,
   `- Session: ${account.sessionId}, ${openWords(account)}`,
   `- Base: ${account.base}`,
   `- Final tree: ${Option.getOrElse(account.finalTree, () => unknownField)}`,
@@ -92,9 +88,10 @@ const openWords = (account: Account): string =>
 
 /** The paths a failed self-check found inconsistent, if any. */
 const mismatched = (account: Account): string =>
-  Arr.isReadonlyArrayEmpty(account.mismatches)
-    ? ""
-    : `; inconsistent: ${printedList(account.mismatches)}`
+  Boolean.match(Arr.isReadonlyArrayEmpty(account.mismatches), {
+    onTrue: () => Str.empty,
+    onFalse: () => `; inconsistent: ${printedList(account.mismatches)}`,
+  })
 
 /** Paths as code spans, joined by commas. */
 const printedList = (paths: ReadonlyArray<string>): string =>
@@ -133,7 +130,7 @@ const rowName = (row: AccountRow): string =>
 /** A correction's round, after a space; nothing for another row. */
 const roundText = (round: Option.Option<number>): string =>
   Option.match(round, {
-    onNone: () => "",
+    onNone: () => Str.empty,
     onSome: (count) => ` ${String(count)}`,
   })
 
@@ -152,7 +149,7 @@ const whereText = (where: AtEvent | AtSelfCheck): string =>
 /** An operation, when there is one. */
 const opText = (opId: Option.Option<string>): string =>
   Option.match(opId, {
-    onNone: () => "",
+    onNone: () => Str.empty,
     onSome: (operation) => ` (op ${operation})`,
   })
 
@@ -162,21 +159,23 @@ const opText = (opId: Option.Option<string>): string =>
  * mxmmlu4z-2f4wyc F5).
  */
 const detailText = (stop: Unsupported): string =>
-  Str.isEmpty(stop.detail)
-    ? ""
-    : `: ${
+  Boolean.match(Str.isEmpty(stop.detail), {
+    onTrue: () => Str.empty,
+    onFalse: () =>
+      `: ${
         stop.reason === UnsupportedReasons.GitlinkChanged
           ? markdownPath(stop.detail)
           : reversiblyPrintable(stop.detail)
-      }`
+      }`,
+  })
 
 /** One path's section: its name, then each row that changed it. */
 const pathLines =
   (account: Account) =>
   (history: PathHistory): ReadonlyArray<string> => [
-    "",
+    Str.empty,
     `### ${markdownPath(history.path)}`,
-    "",
+    Str.empty,
     ...Arr.map(history.entries, entryLine(account, history.path)),
   ]
 
@@ -197,7 +196,7 @@ const answersText = (
   path: string,
 ): string =>
   Option.match(Option.flatMap(justification, findingsNaming(path)), {
-    onNone: () => "",
+    onNone: () => Str.empty,
     onSome: answersList,
   })
 
@@ -234,16 +233,3 @@ const rowNameAt = (rows: ReadonlyArray<AccountRow>, index: number): string =>
     onNone: () => unknownField,
     onSome: rowName,
   })
-
-/** A change: how, both modes and ids, and a rename's two paths. */
-const transitionText = (transition: PathTransition): string =>
-  `${transitionWords[transition.kind]} ` +
-  `${transition.fromMode} ${transition.fromId} to ` +
-  `${transition.toMode} ${transition.toId}${renameText(transition)}`
-
-/** A rename's source and target, each a code span; nothing otherwise. */
-const renameText = (transition: PathTransition): string =>
-  transition.kind === TransitionKinds.Renamed
-    ? `, from ${markdownPath(transition.fromPath)} ` +
-      `to ${markdownPath(transition.toPath)}`
-    : ""

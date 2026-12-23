@@ -17,7 +17,7 @@
 // written, because Codex would read a glob character as a glob, and a glob
 // takes only `deny` (pre-work section 8). Same inputs, same bytes: the
 // nested paths are sorted by code unit without repeats.
-import { Array as Arr, Option, Order, Result } from "effect"
+import { Array as Arr, Option, Order, Result, String } from "effect"
 import {
   isPlainAbsolutePath,
   liesInIgnoringCase,
@@ -120,25 +120,25 @@ const configText = (
   Arr.join(
     [
       `default_permissions = ${quoted(profileName)}`,
-      "",
+      String.empty,
       "[shell_environment_policy.set]",
       ...Arr.map(
         temporaryVariables,
         (name) => `${name} = ${quoted(input.tmpDir)}`,
       ),
-      "",
+      String.empty,
       `[permissions.${profileName}.filesystem]`,
       entry(":root", "read"),
       entry(input.codexHome, "deny"),
       entry(input.tmpDir, "write"),
-      "",
+      String.empty,
       `[permissions.${profileName}.filesystem.${quoted(":workspace_roots")}]`,
       entry(".", "write"),
       ...Arr.map([...protectedNames, ...nested], readOnly),
-      "",
+      String.empty,
       `[permissions.${profileName}.network]`,
       "enabled = false",
-      "",
+      String.empty,
     ],
     "\n",
   )

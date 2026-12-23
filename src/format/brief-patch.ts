@@ -142,12 +142,11 @@ export const filledSlots = (
   texts: Record.ReadonlyRecord<string, string>,
 ): string => {
   const pieces = String.split(brief, slotOpening)
-  return Arr.join(
+  return String.ReducerConcat.combineAll(
     Arr.appendAll(
       Arr.take(pieces, 1),
       Arr.map(Arr.drop(pieces, 1), slotPiece(texts)),
     ),
-    "",
   )
 }
 

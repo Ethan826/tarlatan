@@ -61,7 +61,7 @@ const failedExit = 1
 const unknownReason = "unknown error"
 
 /** What has arrived of the request so far, before its line break. */
-const pending = MutableRef.make("")
+const pending = MutableRef.make(Str.empty)
 
 /** Whether the request has been read, so a second line is ignored. */
 const requested = MutableRef.make(false)

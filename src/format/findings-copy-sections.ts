@@ -78,7 +78,7 @@ const headingIndex = (line: string, index: number): Option.Option<number> =>
 const sectionBetween =
   (lines: ReadonlyArray<string>) =>
   (start: number, end: number): Section => ({
-    heading: Option.getOrElse(Arr.get(lines, start), () => ""),
+    heading: Option.getOrElse(Arr.get(lines, start), () => String.empty),
     body: Arr.take(Arr.drop(lines, start + 1), end - start - 1),
   })
 

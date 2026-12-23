@@ -96,7 +96,7 @@ const fromDirectory =
   (entry: string): string =>
     isAbsolute(entry)
       ? entry
-      : entry === ""
+      : String.isEmpty(entry)
         ? directory
         : `${directory}/${entry}`
 

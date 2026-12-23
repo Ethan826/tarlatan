@@ -1,6 +1,6 @@
 // A path's real path in a named role, and the refusals a launch with test
 // commands gives for one that has none or for an unset HOME.
-import { Effect, Option } from "effect"
+import { Effect, Option, String } from "effect"
 import { TestLaunchPathRefused } from "../domain/test-commands.ts"
 import { realPathIfAny } from "../runtime/launch-path-resolution.ts"
 
@@ -16,7 +16,11 @@ export const realOf = (role: string, path: string) =>
 
 /** The refusal of a launch with test commands while `HOME` is unset. */
 export const homeUnset = (role: string) =>
-  new TestLaunchPathRefused({ role, path: "", reason: "HOME is unset" })
+  new TestLaunchPathRefused({
+    role,
+    path: String.empty,
+    reason: "HOME is unset",
+  })
 
 /** Fails with the refusal an option holds, if it holds one. */
 export const failWhenSome = <E>(

@@ -4,7 +4,7 @@
 // each path's state before the first row that changed it and after the
 // last, as a mode and an object id, never its name alone. A path the rows
 // changed and changed back must be absent from the base-to-final diff.
-import { Array as Arr, HashMap, Option, Order, Schema } from "effect"
+import { Array as Arr, HashMap, Option, Order, Schema, String } from "effect"
 import {
   type SelfCheckResult,
   SelfCheckResults,
@@ -55,7 +55,7 @@ interface Placed {
 }
 
 /** An absent path's state. */
-const absent: PathState = { mode: absentMode, id: "" }
+const absent: PathState = { mode: absentMode, id: String.empty }
 
 /**
  * Compares the composition of `links`, every row's changes in row order,

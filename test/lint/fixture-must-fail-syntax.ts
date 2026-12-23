@@ -2,23 +2,38 @@
 // string, object, Set and Map members, comparisons with null or undefined,
 // `??`, `?.`, casts, throw, try, loops, `let` and mutation, by fixture.
 import { type Expected, restricted } from "./fixture-expectations.ts"
+import { seedMessage } from "./fixture-identities.ts"
 
 export const mustFailSyntax: Record<string, ReadonlyArray<Expected>> = {
-  "src/domain/native-array-iterate.ts": restricted([
-    "map",
-    "filter",
-    "some",
-    "every",
-    "find",
-    "findIndex",
-    "findLast",
-    "findLastIndex",
-    "reduce",
-    "reduceRight",
-    "flatMap",
-    "flat",
-    "forEach",
-  ]),
+  "src/domain/native-array-iterate.ts": [
+    ...restricted([
+      "map",
+      "filter",
+      "some",
+      "every",
+      "find",
+      "findIndex",
+      "findLast",
+      "findLastIndex",
+      "reduce",
+      "reduceRight",
+      "flatMap",
+      "flat",
+      "forEach",
+    ]),
+    {
+      ruleId: "no-restricted-syntax",
+      line: 18,
+      message: seedMessage,
+      severity: 2,
+    },
+    {
+      ruleId: "no-restricted-syntax",
+      line: 19,
+      message: seedMessage,
+      severity: 2,
+    },
+  ],
   "src/features/native-array-access.ts": restricted([
     "includes",
     "indexOf",

@@ -39,7 +39,7 @@ export interface Coverage {
 }
 
 /** The worktree's top level, as the walk names it. */
-export const rootDirectory = ""
+export const rootDirectory = String.empty
 
 /** The name of git's directory or file inside a repository's top level. */
 const gitEntry = ".git"
@@ -172,7 +172,7 @@ const isDirectoryListing = (path: string): boolean =>
 
 /** The path without its trailing slash. */
 const withoutSlash = (path: string): string =>
-  String.replace(trailingSlash, "")(path)
+  String.replace(trailingSlash, String.empty)(path)
 
 /** Whether the base entry is a gitlink. */
 const isGitlink = (entry: TreeEntry): boolean =>

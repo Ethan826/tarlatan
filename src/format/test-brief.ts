@@ -10,7 +10,7 @@
 // rules say that `tl-test`'s REFUSED is about the arguments. Since
 // dogfood-36 a package-form command's line ends with a note that
 // `tl-test` runs each named file's package.
-import { Array as Arr, Option, type Record } from "effect"
+import { Array as Arr, Option, type Record, String as Str } from "effect"
 import {
   TestArgumentForms,
   type TestArgumentForm,
@@ -115,7 +115,7 @@ const runRulesWith = (waitRule: string) =>
  * form, the sentence that `tl-test` runs the package of each named file.
  */
 const formNotes: Record.ReadonlyRecord<TestArgumentForm, string> = {
-  [TestArgumentForms.Files]: "",
+  [TestArgumentForms.Files]: Str.empty,
   [TestArgumentForms.Package]:
     ". tl-test runs the package of each named file: the runner gets the " +
     "file's directory as ./<dir>, once per directory.",
@@ -190,7 +190,7 @@ const commandLine = (launcher: string, command: BriefedTestCommand): string =>
  */
 const exampleNote = (launcher: string, command: BriefedTestCommand): string =>
   Option.match(Option.fromNullishOr(command.example), {
-    onNone: () => "",
+    onNone: () => Str.empty,
     onSome: (example) => `; e.g. \`${launcher} ${command.name} ${example}\``,
   })
 

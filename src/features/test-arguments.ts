@@ -8,7 +8,7 @@
 // a pattern allows (design, "Threat model"). The check of one file is
 // Domain's (test-file-check.ts; dogfood-32 ruling 1), re-exported here
 // with its names unchanged.
-import { Array as Arr, Option, Predicate, Result } from "effect"
+import { Array as Arr, Option, Predicate, Result, String } from "effect"
 import {
   compiledTestPattern,
   compileTestPatterns,
@@ -96,7 +96,8 @@ const entryOf = (
   Option.match(
     Option.all({ launchPath: Arr.get(words, 0), name: Arr.get(words, 1) }),
     {
-      onNone: () => Result.fail(refused(TestRefusalReasons.NoArguments, "")),
+      onNone: () =>
+        Result.fail(refused(TestRefusalReasons.NoArguments, String.empty)),
       onSome: (named) =>
         Result.succeed({ ...named, files: Arr.drop(words, firstFileIndex) }),
     },
@@ -108,7 +109,7 @@ const checkFiles = (
   files: ReadonlyArray<string>,
 ): Result.Result<TestRun, TestRefused> =>
   Arr.isReadonlyArrayEmpty(files)
-    ? Result.fail(refused(TestRefusalReasons.NoFiles, ""))
+    ? Result.fail(refused(TestRefusalReasons.NoFiles, String.empty))
     : Arr.length(files) > spec.maxFiles
       ? Result.fail(
           refused(
@@ -133,7 +134,7 @@ const eachFile = (
 
 /** The first file past the limit, which the `too-many-files` refusal names. */
 const firstBeyond = (files: ReadonlyArray<string>, limit: number): string =>
-  Option.getOrElse(Arr.get(files, limit), () => "")
+  Option.getOrElse(Arr.get(files, limit), () => String.empty)
 
 /** A refusal for `reason` concerning `argument`. */
 const refused = (reason: TestRefused["reason"], argument: string) =>

@@ -121,7 +121,10 @@ const oneId = (ids: ReadonlyArray<ThreadId>): Result.Result<ThreadId, string> =>
 const isRolloutOf =
   (threadId: ThreadId) =>
   (path: string): boolean => {
-    const name = Option.getOrElse(Arr.last(String.split(path, "/")), () => "")
+    const name = Option.getOrElse(
+      Arr.last(String.split(path, "/")),
+      () => String.empty,
+    )
     const suffix = `-${threadId}${rolloutSuffix}`
     return (
       String.startsWith(rolloutPrefix)(name) &&

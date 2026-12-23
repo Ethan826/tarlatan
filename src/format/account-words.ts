@@ -1,7 +1,7 @@
 // The words `tl account`'s Markdown prints for each value of its closed
 // vocabularies (dogfood-40b1 rulings 2, 3 and 4; dogfood-40b2), apart from
 // account.ts so the renderer stays short; account.ts re-exports them.
-import { Match, Option } from "effect"
+import { Match, Option, String as Str } from "effect"
 import type { AccountLink } from "../domain/account.ts"
 import {
   AccountRowKinds,
@@ -18,7 +18,7 @@ import { Roles } from "../domain/roles.ts"
 /** The restore target, request position and keep-count decision. */
 export const backUpText = (link: AccountLink): string =>
   Option.match(Option.fromUndefinedOr(link.backUp), {
-    onNone: () => "",
+    onNone: () => Str.empty,
     onSome: (backUp) =>
       `, requested at ${String(backUp.requestedAt)}, target ` +
       Match.valueTags(backUp.target, {

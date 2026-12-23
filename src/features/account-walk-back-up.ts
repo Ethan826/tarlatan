@@ -1,6 +1,6 @@
 // A back-up's request and completion are paired while the session's line
 // advances over the same events as the session fold.
-import { Array as Arr, Match, Option } from "effect"
+import { Array as Arr, Match, Option, String } from "effect"
 import { AccountLink } from "../domain/account.ts"
 import {
   AccountRowKinds,
@@ -63,7 +63,7 @@ const unpaired = (walk: WalkState, position: LogPosition): WalkState =>
     UnsupportedReasons.BackUpRequested,
     position,
     Option.none(),
-    "",
+    String.empty,
   )
 
 /** Judge completion against the line immediately before its event. */
@@ -125,7 +125,7 @@ const completionStep = (
         UnsupportedReasons.BackUpResult,
         position,
         Option.none(),
-        "",
+        String.empty,
       ),
     }),
     onSome: (held) => completed({ ...state, walk }, position, held),

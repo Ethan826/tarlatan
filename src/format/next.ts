@@ -8,12 +8,10 @@
 // client and scope it is scheduled as (dogfood-24 owner ruling 14).
 // `--json` is the report encoded through `NextReportJson`, so a script
 // decodes it with the same
-// schema. The command words are the parser's spelling (`back-up open`
-// through `openTargetWord`).
-import { Array as Arr, Match, Option, Schema } from "effect"
+// schema. next-command-words.ts spells the commands as the parser reads
+// them (`back-up open` through `openTargetWord`).
+import { Array as Arr, Match, Option, Schema, String as Str } from "effect"
 import type { Client } from "../domain/clients.ts"
-import { qualifiedFindingId } from "../domain/findings.ts"
-import type { OpId } from "../domain/ids.ts"
 import { memberName } from "../domain/member-name.ts"
 import {
   type LastAttempt,
@@ -24,14 +22,12 @@ import {
   type NextStateMissing,
   type NextSummary,
   type NextVerdict,
-  placeholderFindingId,
   type ScheduledReview,
 } from "../domain/next.ts"
 import { StepOutcome } from "../domain/outcomes.ts"
-import { copyableArgument, reversiblyPrintable } from "../domain/printable.ts"
-import type { SessionCommand } from "../domain/session.ts"
-import { openTargetWord } from "./back-up-command.ts"
-import { none, unprintableMark, reviewLines } from "./next-findings.ts"
+import { reversiblyPrintable } from "../domain/printable.ts"
+import { commandWords } from "./next-command-words.ts"
+import { none, reviewLines } from "./next-findings.ts"
 
 /**
  * The one statement of what every verdict presumes (dogfood-14 owner
@@ -53,13 +49,6 @@ export const presumption =
  * decodes what it encodes.
  */
 export const NextReportJson = Schema.toCodecJson(NextReport)
-
-/**
- * The argument `task review` and `task ruling add --task` are shown with:
- * the owner names the task file (dogfood-17 owner ruling 6; dogfood-18
- * owner ruling 8).
- */
-const placeholderTaskFile = "<task file>"
 
 /**
  * `report` as the owner reads it: one item per line, the lines joined by
@@ -162,7 +151,7 @@ const lineText = (line: NextLine): string =>
  */
 const scheduledText = (scheduled: Option.Option<ScheduledReview>): string =>
   Option.match(scheduled, {
-    onNone: () => "",
+    onNone: () => Str.empty,
     onSome: (review) => ` (${review.client}, ${review.scope})`,
   })
 
@@ -173,7 +162,7 @@ const scheduledText = (scheduled: Option.Option<ScheduledReview>): string =>
  */
 const editorText = (editor: Option.Option<Client>): string =>
   Option.match(editor, {
-    onNone: () => "",
+    onNone: () => Str.empty,
     onSome: (client) => ` (${client})`,
   })
 
@@ -185,63 +174,4 @@ const verdictText = (verdict: NextVerdict): string =>
     NextAllowed: () => "allowed",
     NextAllowedWithWaive: () => "allowed with --waive",
     NextRefused: (refused) => `refused (${Arr.join(refused.refusals, ", ")})`,
-  })
-
-/**
- * A command as the owner types it, with the arguments `next` judged it
- * with; the note, `--attest`, `--waive` and the findings file are left
- * out, since no rule reads them as arguments.
- */
-const commandWords = (command: SessionCommand): string =>
-  Match.valueTags(command, {
-    Status: () => "status",
-    SessionOpen: () => "session open",
-    Implement: () => "implement",
-    Review: () => "review",
-    Correct: () => "correct",
-    Reject: () => "reject",
-    StepEnded: (ended) => `step-ended ${ended.opId} --grant ${ended.grantId}`,
-    SessionClose: (close) => `session close --${close.how}`,
-    AddRuling: (add) =>
-      `ruling add${Option.getOrElse(
-        Option.map(add.supersedes, (id) => ` --supersedes ${id}`),
-        () => "",
-      )}`,
-    Overrule: (overrule) =>
-      `overrule ${overruleWord(overrule.reviewOpId, overrule.findingId)}`,
-    GrantRounds: (grant) => `rounds grant ${String(grant.count)}`,
-    Retry: () => "retry",
-    BackUp: (backUp) =>
-      `back-up ${Match.valueTags(backUp.target, {
-        BackUpToOpen: () => openTargetWord,
-        BackUpToAttempt: (to) => to.opId,
-      })}${backUp.keepCount ? " --keep-count" : ""}`,
-    TaskReview: () => `task review ${placeholderTaskFile}`,
-    AddTaskRuling: () => `task ruling add --task ${placeholderTaskFile}`,
-    LogChange: () => "change",
-    RunCheck: (check) => (check.again ? "check --again" : "check"),
-    WaiveCheck: () => "check waive",
-  })
-
-/**
- * The finding word of `overrule`: qualified by the review's op when there
- * is one, the placeholder `<findingId>` as it is; {@link unprintableMark}
- * in its place when the finding id is not made only of A-Z a-z 0-9 . _ -,
- * so no word a shell could change is offered as an argument (the owner's
- * rulings R7 and R8). Features offers only such ids, so this guards a
- * report built elsewhere.
- */
-const overruleWord = (
-  reviewOpId: Option.Option<OpId>,
-  findingId: string,
-): string =>
-  Option.match(reviewOpId, {
-    onNone: () =>
-      findingId === placeholderFindingId || copyableArgument(findingId)
-        ? findingId
-        : unprintableMark,
-    onSome: (opId) =>
-      copyableArgument(findingId)
-        ? qualifiedFindingId(opId, findingId)
-        : unprintableMark,
   })

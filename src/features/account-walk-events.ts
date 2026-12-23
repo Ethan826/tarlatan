@@ -9,7 +9,14 @@
 // next (dogfood-40b2, re-gate mxmniwkq-g2b3o1 F1), and is consumed by it:
 // each pairs with exactly one record, whose `to` is the kept tree (owner
 // ruling R11, re-gate mxnw35x3-77oa45 F1).
-import { Array as Arr, HashMap, Match, Option, Schema } from "effect"
+import {
+  Array as Arr,
+  HashMap,
+  Match,
+  Option,
+  Schema,
+  String as Str,
+} from "effect"
 import {
   AccountRowKinds,
   UnsupportedReasons,
@@ -76,7 +83,7 @@ export const finishedBy = (
         UnsupportedReasons.AttemptUnknown,
         position,
         Option.some(finish.opId),
-        "",
+        Str.empty,
       )
 
 /**
@@ -153,7 +160,7 @@ export const changedBy = (
             : UnsupportedReasons.ChangeNotKept,
           position,
           Option.some(change.opId),
-          "",
+          Str.empty,
         ),
       onSome: ([chain, kept]) =>
         keptConsumed(

@@ -105,7 +105,7 @@ const lastBytes = (line: string, budget: number): string => {
     Arr.map(Arr.reverse(characters), characterBytes),
     budget,
   )
-  return Arr.join(Arr.takeRight(characters, count), "")
+  return String.ReducerConcat.combineAll(Arr.takeRight(characters, count))
 }
 
 /** How many of `costs`, from the first, fit together within `budget`. */

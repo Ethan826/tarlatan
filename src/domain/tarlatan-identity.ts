@@ -1,6 +1,6 @@
 // The running code's release identity (issue 9). Both CLI views use the
 // same classification and display line, derived from the checkout facts.
-import { Schema, String } from "effect"
+import { Boolean, Schema, String } from "effect"
 import { Revision } from "./ids.ts"
 
 /** Issue 9's closed vocabulary for the running code's identity. */
@@ -73,6 +73,9 @@ export const unverifiedIdentity = (
 
 /** The development line uses the first twelve hex digits of the full id. */
 const developmentLine = (version: string, commit: Revision, dirty: boolean) =>
-  `${version}+dev.${shortCommit(commit)}${dirty ? ".dirty" : ""}`
+  `${version}+dev.${shortCommit(commit)}${Boolean.match(dirty, {
+    onTrue: () => ".dirty",
+    onFalse: () => String.empty,
+  })}`
 
 const shortCommit = String.slice(0, shortCommitLength)

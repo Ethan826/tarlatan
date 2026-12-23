@@ -10,7 +10,7 @@
 // a path that begins or ends with a backtick gets one space inside each
 // end, which CommonMark strips. The text never begins or ends with a
 // space of its own, so no parser's stripping can take one from it.
-import { Array as Arr, String } from "effect"
+import { Array as Arr, Boolean, String } from "effect"
 import { escapeMark, reversiblyPrintable } from "../domain/printable.ts"
 
 /** The character a code span's delimiters are made of. */
@@ -38,7 +38,10 @@ export const markdownPath = (path: string): string => {
     escapedSpace,
   )(reversiblyPrintable(path))
   const fence = String.repeat(longestRun(text) + 1)(backtick)
-  const pad = edgedByBacktick(text) ? space : ""
+  const pad = Boolean.match(edgedByBacktick(text), {
+    onTrue: () => space,
+    onFalse: () => String.empty,
+  })
   return `${fence}${pad}${text}${pad}${fence}`
 }
 

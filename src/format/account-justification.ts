@@ -6,7 +6,7 @@
 // of them can close. Paths are code spans and other text is written
 // reversibly, as everywhere in the account (account.ts); text printed whole
 // is fenced by account-fenced.ts.
-import { Array as Arr, Match, Option } from "effect"
+import { Array as Arr, Boolean, Match, Option, String as Str } from "effect"
 import type {
   CandidateUnreadable,
   ContractCopy,
@@ -31,9 +31,9 @@ export const noJustification = "no justification recorded"
 
 /** The justification section's lines (see the module comment). */
 export const whyLines = (account: Account): ReadonlyArray<string> => [
-  "",
+  Str.empty,
   "## Justification",
-  "",
+  Str.empty,
   ...Arr.map(account.copyProblems, problemLine),
   ...Arr.flatMap(account.rows, rowJustification(account.justifications)),
   ...Arr.flatMap(account.unchangedCorrections, (correction) =>
@@ -161,14 +161,14 @@ const findingLine =
 /** The path a finding names, when it names one. */
 const pathText = (finding: ShownFinding): string =>
   Option.match(finding.path, {
-    onNone: () => "",
+    onNone: () => Str.empty,
     onSome: (path) => `, path ${markdownPath(path)}`,
   })
 
 /** The copy's edited or missing `File:` line, beside the path. */
 const editedText = (finding: ShownFinding): string =>
   Option.match(finding.edited, {
-    onNone: () => "",
+    onNone: () => Str.empty,
     onSome: (edited) =>
       Match.valueTags(edited, {
         FileLineEdited: (line) =>
@@ -209,9 +209,11 @@ const overruleText = (overrule: OverruleShown): string =>
 
 /** The logged changes whose note names the finding, if any. */
 const namedText = (finding: ShownFinding): string =>
-  Arr.isReadonlyArrayEmpty(finding.namedBy)
-    ? ""
-    : `; named by logged change ${Arr.join(finding.namedBy, ", ")}`
+  Boolean.match(Arr.isReadonlyArrayEmpty(finding.namedBy), {
+    onTrue: () => Str.empty,
+    onFalse: () =>
+      `; named by logged change ${Arr.join(finding.namedBy, ", ")}`,
+  })
 
 /** Paths as code spans, or "none". */
 const pathList = (paths: ReadonlyArray<string>): string =>

@@ -3,7 +3,7 @@
 // steps of an intent, a finish and a logged change
 // (account-walk-events.ts): the state they share, a stop, a kept tree, a
 // link appended and a gap row.
-import { Array as Arr, HashMap, Match, Option } from "effect"
+import { Array as Arr, HashMap, Match, Option, String } from "effect"
 import {
   AccountRowKinds,
   type UnsupportedReason,
@@ -142,7 +142,7 @@ const startBy = (
           : UnsupportedReasons.AttemptUnknown,
         position,
         Option.some(opId),
-        "",
+        String.empty,
       )
     : {
         ...gapTo(state, position, opId, tree),
@@ -195,7 +195,7 @@ const unlinkedEnd = (
       : UnsupportedReasons.AttemptUnknown,
     position,
     Option.some(opId),
-    "",
+    String.empty,
   )
 
 /**

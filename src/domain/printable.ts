@@ -66,7 +66,7 @@ export const printable = (text: string): string =>
  * print as one finding id. Text with neither prints as it is.
  */
 export const reversiblyPrintable = (text: string): string =>
-  Arr.join(Arr.map(Arr.fromIterable(text), escaped), "")
+  String.ReducerConcat.combineAll(Arr.map(Arr.fromIterable(text), escaped))
 
 /**
  * Whether `next` may offer finding id `text` as an `overrule` argument
@@ -90,9 +90,8 @@ export const copyableArgument = (text: string): boolean =>
  * which would double its escapes (finding F1 of review mx91kr17-de631f).
  */
 export const printableJsonString = (text: string): string =>
-  Arr.join(
+  String.ReducerConcat.combineAll(
     Arr.map(Arr.fromIterable(Formatter.formatJson(text)), jsonEscaped),
-    "",
   )
 
 /**
@@ -101,7 +100,9 @@ export const printableJsonString = (text: string): string =>
  */
 const jsonEscaped = (character: string): string =>
   isUnsafe(character)
-    ? Arr.join(Arr.map(codeUnitsOf(character), codeUnitEscape), "")
+    ? String.ReducerConcat.combineAll(
+        Arr.map(codeUnitsOf(character), codeUnitEscape),
+      )
     : character
 
 /** The UTF-16 code units of one character. */

@@ -66,6 +66,17 @@ const taskOver = (extra: number) => {
 }
 
 describe("an empty patch at the budget's boundary (correction F7)", () => {
+  it("counts an empty text as zero bytes", () => {
+    expect(briefBytes("")).toBe(0)
+  })
+
+  it("accepts a brief without candidates at exactly the byte limit", () => {
+    const empty = { changes: [], utf8: strictUtf8, inTree: [], inStart: [] }
+    const brief = "t".repeat(maxBriefBytes)
+    expect(briefBytes(brief)).toBe(maxBriefBytes)
+    expect(fittedBrief(empty, () => brief)).toEqual(Result.succeed(brief))
+  })
+
   it("has no inline block", () => {
     expect(inlineBlock(new Uint8Array(), strictUtf8)).toEqual(Option.none())
   })

@@ -27,6 +27,9 @@ const patternStarts: ReadonlyArray<readonly [string, string]> = [
 /** The prefix picomatch removes from a pattern before matching. */
 const currentDirectoryPrefix = "./"
 
+/** The offset when no leading prefix has been stripped. */
+const unstrippedOffset = 0
+
 /**
  * An extended glob: one of picomatch's extglob markers `@`, `+`, `*`, `?`
  * and `!` before `(`, which ruling 1 refuses though the shared options
@@ -92,7 +95,7 @@ const effectivePattern = (pattern: string): string =>
   String.slice(
     Iterable.reduce(
       Iterable.unfold(0, prefixStep(pattern)),
-      0,
+      unstrippedOffset,
       Combiner.last<number>().combine,
     ),
   )(pattern)

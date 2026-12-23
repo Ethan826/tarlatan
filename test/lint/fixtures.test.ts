@@ -7,6 +7,7 @@ import { Effect, Context, Layer } from "effect"
 import { ESLint } from "eslint"
 import { type Expected, closedNames, nameLine } from "./fixture-expectations.ts"
 import { mustFailComments } from "./fixture-must-fail-comments.ts"
+import { mustFailIdentities } from "./fixture-identities.ts"
 import { mustFailEntries } from "./fixture-must-fail-entries.ts"
 import { mustFailRecursion } from "./fixture-must-fail-recursion.ts"
 import { mustFailStyle } from "./fixture-must-fail-style.ts"
@@ -19,6 +20,7 @@ const mustFail: Record<string, ReadonlyArray<Expected>> = {
   ...mustFailEntries,
   ...mustFailComments,
   ...mustFailRecursion,
+  ...mustFailIdentities,
 }
 
 const clean: ReadonlyArray<string> = [
@@ -32,6 +34,7 @@ const clean: ReadonlyArray<string> = [
   "src/domain/effect-modules.ts",
   "src/runtime/native-ok.ts",
   "src/runtime/recursion-ok.ts",
+  "src/runtime/identities-ok.ts",
   "src/format/ok.ts",
   "test/relaxed.ts",
 ]
@@ -105,6 +108,16 @@ const dirtyIn = (linted: Linted): ReadonlyArray<string> =>
         )
   })
 
+const identityReports = (result: ESLint.LintResult | undefined) =>
+  (result?.messages ?? [])
+    .filter((found) => found.ruleId === "no-restricted-syntax")
+    .map(({ ruleId, severity, line, message }) => ({
+      ruleId,
+      severity,
+      line,
+      message,
+    }))
+
 layer(lintedFixtures, { timeout: 120_000 })("lint fixtures", (it) => {
   it(
     "each closed vocabulary name has its own line in the bare-names " +
@@ -143,6 +156,18 @@ layer(lintedFixtures, { timeout: 120_000 })("lint fixtures", (it) => {
           reported: [],
         })
         expect(parseErrors).toEqual([])
+      }),
+    120_000,
+  )
+
+  it.effect(
+    "each identity expression reports exactly its own error",
+    () =>
+      Effect.gen(function* () {
+        const linted = yield* LintedFixtures
+        for (const [file, expected] of Object.entries(mustFailIdentities)) {
+          expect(identityReports(linted[file]), file).toEqual(expected)
+        }
       }),
     120_000,
   )

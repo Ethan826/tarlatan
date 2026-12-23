@@ -6,7 +6,7 @@
 // The import lists below restate the layer edges in eslint.rules.js
 // (`mayImport`); test/docs/onion.test.ts fails if the two differ.
 
-import { Array as Arr } from "effect"
+import { Array as Arr, Boolean, String } from "effect"
 
 interface Layer {
   readonly dir: string // directory under src/
@@ -125,13 +125,15 @@ const style =
       .f4 { fill: #1e2530; }
     }`
 
-const num = (n: number): string => n.toFixed(2).replace(/\.?0+$/, "")
+const num = (n: number): string => n.toFixed(2).replace(/\.?0+$/, String.empty)
 
 const circle = (ring: number): string => {
   const planned = (rings[ring] ?? []).some((layer) => layer.planned)
   return (
-    `<circle class="ring f${num(ring)}${planned ? " planned" : ""}" ` +
-    `cx="${num(cx)}" cy="${num(cy)}" r="${num(radiusOf(ring))}"/>`
+    `<circle class="ring f${num(ring)}${Boolean.match(planned, {
+      onTrue: () => " planned",
+      onFalse: () => String.empty,
+    })}" ` + `cx="${num(cx)}" cy="${num(cy)}" r="${num(radiusOf(ring))}"/>`
   )
 }
 
@@ -139,7 +141,10 @@ const label = (x: number, y: number, layer: Layer): string =>
   `<text x="${num(x)}" y="${num(y)}" text-anchor="middle">` +
   `<tspan class="name" x="${num(x)}">${layer.name}</tspan>` +
   `<tspan class="note" x="${num(x)}" dy="16">${layer.note}` +
-  `${layer.planned ? " (planned)" : ""}</tspan></text>`
+  `${Boolean.match(layer.planned, {
+    onTrue: () => " (planned)",
+    onFalse: () => String.empty,
+  })}</tspan></text>`
 
 const ringLabels = (ring: number): ReadonlyArray<string> => {
   const layers = rings[ring] ?? []
@@ -175,7 +180,7 @@ const arrow = (): string => {
 // Outermost layer first.
 const flat = rings.reduceRight<ReadonlyArray<Layer>>(
   (acc, ring) => [...acc, ...ring],
-  [],
+  Arr.empty<Layer>(),
 )
 
 const importList = (layer: Layer): string =>
@@ -219,5 +224,5 @@ export const renderOnion = (): string =>
     arrow(),
     ...legend(),
     `</svg>`,
-    ``,
+    String.empty,
   ].join("\n")

@@ -74,7 +74,9 @@ const escapeApostrophes = (text: string): string =>
 
 /** `text` with each character escaped as ANSI-C quotes need. */
 const ansiCEscaped = (text: string): string =>
-  Arr.join(Arr.map(Arr.fromIterable(text), ansiCCharacter), "")
+  String.ReducerConcat.combineAll(
+    Arr.map(Arr.fromIterable(text), ansiCCharacter),
+  )
 
 /** One character as ANSI-C quotes hold it. */
 const ansiCCharacter = (character: string): string =>

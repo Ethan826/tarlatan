@@ -13,7 +13,7 @@
 // correction from the kept file, then the back-up. The launch prints
 // the line after its result (after-result.ts); `status` shows the reason,
 // the file and the recovery.
-import { Array as Arr, Option } from "effect"
+import { Array as Arr, Option, String } from "effect"
 import type { OpId } from "../domain/ids.ts"
 import { reversiblyPrintable } from "../domain/printable.ts"
 import type { BackUpTarget } from "../domain/session-commands.ts"
@@ -35,7 +35,9 @@ const shownReasonCharacters = 300
  */
 export const shownIncompleteReason = (reason: string): string =>
   reversiblyPrintable(
-    Arr.join(Arr.take(Arr.fromIterable(reason), shownReasonCharacters), ""),
+    String.ReducerConcat.combineAll(
+      Arr.take(Arr.fromIterable(reason), shownReasonCharacters),
+    ),
   )
 
 /**

@@ -4,7 +4,7 @@
 // bytes, already decoded; this module chooses the outcome, writes the
 // result line exactly as the design's table has it, and puts it after the
 // tail test-tail.ts renders.
-import { Array as Arr, Match, Option, Record } from "effect"
+import { Array as Arr, Match, Option, Record, String } from "effect"
 import {
   type TestOutcome,
   TestOutcomes,
@@ -137,7 +137,7 @@ export const printedText = (tail: string, result: TestVerdict): string =>
  * (rulings 7 and 8; correction 3, F3).
  */
 export const printedTail = (tail: string): string =>
-  Arr.join(Arr.map(outputTail(tail), lineWithBreak), "")
+  String.ReducerConcat.combineAll(Arr.map(outputTail(tail), lineWithBreak))
 
 /**
  * The last part of what `tl-test` prints: the result line and its line break

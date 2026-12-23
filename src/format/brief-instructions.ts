@@ -1,7 +1,7 @@
 // What each brief tells the agent to do: the findings block format, the
 // check commands line and the "What to do" body, apart from brief.ts
 // because they are the long fixed wording.
-import { Array, Option } from "effect"
+import { Array, Option, String } from "effect"
 import {
   codexTestCommandsParagraphs,
   type TestBrief,
@@ -102,7 +102,7 @@ export const findingsBlockFormat = Array.join(
     "block tagged json that holds an array of findings. Each finding is an",
     'object with "id", "severity", an optional "file" and "summary", and',
     "every value is a non-empty string. For example:",
-    "",
+    String.empty,
     "```json",
     "[",
     "  {",
@@ -113,7 +113,7 @@ export const findingsBlockFormat = Array.join(
     "  }",
     "]",
     "```",
-    "",
+    String.empty,
     "Each finding's \"id\" must be distinct from every other finding's id.",
     "An empty array, [], means you request no changes.",
     "A reply with more than one json block is not read.",

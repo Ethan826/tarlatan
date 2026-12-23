@@ -90,7 +90,14 @@ const shapeRefusal = (entry: unknown, index: number): Option.Option<string> =>
   )
 
 /** ` ("name")` for an entry whose `name` is a string; empty otherwise. */
-const nameOf = (entry: unknown): string =>
-  Predicate.hasProperty(entry, "name") && Predicate.isString(entry.name)
-    ? ` (${Formatter.formatJson(entry.name)})`
-    : ""
+const nameOf = (entry: unknown): string => {
+  const readName = (written: { name: unknown }) => written.name
+  const name = Option.map(
+    Option.liftPredicate(entry, Predicate.hasProperty("name")),
+    readName,
+  )
+  return Option.match(Option.filter(name, Predicate.isString), {
+    onSome: (text) => ` (${Formatter.formatJson(text)})`,
+    onNone: () => String.empty,
+  })
+}

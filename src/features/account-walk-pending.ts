@@ -4,7 +4,7 @@
 // kept tree, a finish its end's, and a change's kept tree its own record.
 // Apart from account-walk-steps.ts and account-walk-events.ts, which both
 // make one, so each stays short.
-import { Option } from "effect"
+import { Option, String } from "effect"
 import {
   type UnsupportedReason,
   UnsupportedReasons,
@@ -36,7 +36,7 @@ export const pendingOf = (
   stop: new Unsupported({
     reason,
     where: new AtEvent({ position, opId: Option.some(opId) }),
-    detail: "",
+    detail: String.empty,
   }),
 })
 

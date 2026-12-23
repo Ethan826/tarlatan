@@ -7,7 +7,14 @@
 // classification makes `Unclassified`. An absent result is itself
 // `Unclassified`. Text read from a file's bytes is strict UTF-8 too:
 // bytes that are not UTF-8 never become U+FFFD.
-import { Array as Arr, Effect, Option, Result, Stream } from "effect"
+import {
+  Array as Arr,
+  Effect,
+  Option,
+  Result,
+  Stream,
+  String as Str,
+} from "effect"
 import type { StdoutLine, UndecodableLine } from "../domain/process.ts"
 import { claudeStreamEvent, resultText } from "../format/claude.ts"
 import { claudeRejectedWindows } from "../format/claude-rejected-windows.ts"
@@ -65,7 +72,7 @@ export const claudeHandoff = (lines: ReadonlyArray<StdoutLine>) =>
         Arr.last(separated(envelopesOf(lines), claudeStreamEvent)[1]),
         resultText,
       ),
-      () => "",
+      () => Str.empty,
     ),
   )
 

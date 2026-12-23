@@ -1,6 +1,6 @@
 // The "Owner rulings" section every brief carries right after the task, apart
 // from brief.ts because it has its own wording and mark rules.
-import { Array, Option } from "effect"
+import { Array, Option, String } from "effect"
 import type { Ruling } from "../domain/rulings.ts"
 import { paragraphBreak, section } from "./brief-layout.ts"
 
@@ -37,7 +37,7 @@ export const rulingsText = (rulings: ReadonlyArray<Ruling>) =>
  * one, then `(superseded by Rm)` when a later one superseded it.
  */
 const rulingMarks = (ruling: Ruling) =>
-  Array.join(
+  String.ReducerConcat.combineAll(
     Array.appendAll(
       Option.toArray(
         Option.map(ruling.supersedes, (id) => ` (supersedes ${id})`),
@@ -46,7 +46,6 @@ const rulingMarks = (ruling: Ruling) =>
         Option.map(ruling.supersededBy, (id) => ` (superseded by ${id})`),
       ),
     ),
-    "",
   )
 
 /**

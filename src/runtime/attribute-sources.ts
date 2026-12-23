@@ -7,7 +7,7 @@
 // Features judges. Every command runs through an injected `RunGit`;
 // production passes the clean runner of `git.ts` (plan B11b), and none of
 // these commands applies attributes.
-import { Array as Arr, Effect, Predicate } from "effect"
+import { Array as Arr, Boolean, Effect, Predicate, String } from "effect"
 import { lstatSync, readFileSync } from "node:fs"
 import type { FileKind, FileReading } from "../domain/attributes.ts"
 import {
@@ -123,7 +123,10 @@ const found = (path: string, stats: EntryStatus): FileReading => {
   const kind = kindOf(stats)
   return new FileFound({
     kind,
-    content: kind === FileKinds.File ? readFileSync(path, "utf8") : "",
+    content: Boolean.match(kind === FileKinds.File, {
+      onTrue: () => readFileSync(path, "utf8"),
+      onFalse: () => String.empty,
+    }),
   })
 }
 

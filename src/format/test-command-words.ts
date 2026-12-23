@@ -87,7 +87,7 @@ const isRefusedProgram = (name: string): boolean =>
 const basenameOf = (path: string): string =>
   Option.getOrElse(
     Arr.last(Arr.filter(String.split(path, "/"), isNamedSegment)),
-    () => "",
+    () => String.empty,
   )
 
 /** Whether a path segment names an entry: not empty and not `.`. */

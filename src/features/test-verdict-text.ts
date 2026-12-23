@@ -1,6 +1,6 @@
 // The words of a result line: the lead, the printable argument, the elapsed
 // seconds and the signal names, apart from choosing the verdict they go in.
-import { Array as Arr, Option, Record, String, pipe } from "effect"
+import { Array as Arr, Boolean, Option, pipe, Record, String } from "effect"
 import type { RunEnded } from "../domain/test-holder.ts"
 
 /**
@@ -25,9 +25,11 @@ export const possibly = (
   signalNumbers: Record.ReadonlyRecord<string, number>,
   code: number,
 ): string =>
-  code > signalExitOffset
-    ? `, possibly ${signalName(signalNumbers, code - signalExitOffset)}`
-    : ""
+  Boolean.match(code > signalExitOffset, {
+    onTrue: () =>
+      `, possibly ${signalName(signalNumbers, code - signalExitOffset)}`,
+    onFalse: () => String.empty,
+  })
 
 /** The run's elapsed time in seconds, to one decimal place. */
 export const seconds = (ended: RunEnded): string =>
@@ -45,7 +47,10 @@ export const lead = (name: Option.Option<string>): string =>
 
 /** ": <argument>" for a refusal that concerns one; nothing otherwise. */
 export const argumentNote = (argument: string): string =>
-  String.isEmpty(argument) ? "" : `: ${shown(argument)}`
+  Boolean.match(String.isEmpty(argument), {
+    onTrue: () => String.empty,
+    onFalse: () => `: ${shown(argument)}`,
+  })
 
 /**
  * Text as a result line shows it, every character outside printable ASCII as

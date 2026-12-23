@@ -94,7 +94,9 @@ const linesRefusals = (
  * final CR, a last line nothing.
  */
 const withoutTerminator = (line: string, terminated: boolean): string =>
-  terminated ? String.replace(terminatorCarriageReturn, "")(line) : line
+  terminated
+    ? String.replace(terminatorCarriageReturn, String.empty)(line)
+    : line
 
 /**
  * Whether a line declares nothing under option A: blank, or a comment from its

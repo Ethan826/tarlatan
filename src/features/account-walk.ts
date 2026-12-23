@@ -6,7 +6,7 @@
 // the first event or state the input domain does not support the walk
 // stops with a row that names it (ruling 3); the rows before it stand.
 // Pure and total: the rows carry no paths yet, which Program reads.
-import { Array as Arr, Match, Option } from "effect"
+import { Array as Arr, Match, Option, String } from "effect"
 import { UnsupportedReasons } from "../domain/account-vocabularies.ts"
 import { AtEvent, type AccountRow, Unsupported } from "../domain/account.ts"
 import type { LoggedEvent } from "../domain/events.ts"
@@ -67,7 +67,7 @@ const eventStep = (
     : Option.match(unsupportedReason(entry.event), {
         onNone: () => treeStep(span, state, entry),
         onSome: (reason) =>
-          stopped(state, reason, entry.position, Option.none(), ""),
+          stopped(state, reason, entry.position, Option.none(), String.empty),
       })
 
 /**
@@ -161,7 +161,7 @@ const unfinished = (span: SessionSpan, state: WalkState): WalkState =>
             UnsupportedReasons.OpenNotKept,
             span.openedAt,
             Option.none(),
-            "",
+            String.empty,
           )
         : state,
   })
@@ -178,7 +178,7 @@ const stoppedAt = (state: WalkState, running: AtEvent): WalkState => ({
     new Unsupported({
       reason: UnsupportedReasons.AttemptRunning,
       where: running,
-      detail: "",
+      detail: String.empty,
     }),
   ),
 })

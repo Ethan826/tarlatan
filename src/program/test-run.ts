@@ -13,7 +13,7 @@
 // result line are written to stdout within one deadline, with the
 // interruption watch still installed, the verdict read only after the
 // tail was taken. Nothing is read from the current directory.
-import { Array as Arr, Effect, Match, Option, Result } from "effect"
+import { Array as Arr, Effect, Match, Option, Result, String } from "effect"
 import type { Scope } from "effect"
 import {
   type TestDidNotStart,
@@ -176,7 +176,7 @@ const stopped = (
   failure: TestRefused | TestDidNotStart,
 ): Printed => ({
   name,
-  tail: "",
+  tail: String.empty,
   hint: Option.none(),
   verdict: Match.valueTags(failure, {
     TestRefused: (refused) => refusedVerdict(name, refused),

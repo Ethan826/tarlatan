@@ -11,7 +11,7 @@
 // That is safe because the bytes of `\n` and `\r` never occur inside a
 // UTF-8 multi-byte sequence, so the line ends found in byte text are the
 // line ends of the decoded text.
-import { Option, Result, Stream } from "effect"
+import { Option, Result, Stream, String as Str } from "effect"
 import { type StdoutLine, UndecodableLine } from "../domain/process.ts"
 import { strictUtf8 } from "./strict-utf8.ts"
 
@@ -30,7 +30,7 @@ export const stdoutLines = <E>(
  * code.
  */
 const byteText = (chunk: Uint8Array): string =>
-  Array.from(chunk, byteCharacter).join("")
+  Str.ReducerConcat.combineAll(Array.from(chunk, byteCharacter))
 
 /** The character whose code is `byte`. */
 const byteCharacter = (byte: number): string => String.fromCharCode(byte)

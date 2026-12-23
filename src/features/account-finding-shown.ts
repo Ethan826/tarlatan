@@ -71,7 +71,7 @@ export const shownFinding = (
  * `:<digits>` removed (ruling 2).
  */
 export const namedPath = (file: string): string =>
-  String.replace(lineSuffix, "")(file)
+  String.replace(lineSuffix, String.empty)(file)
 
 /**
  * Whether the finding path `named` names `path`: it is that path, or a
@@ -155,7 +155,7 @@ const rulingText = (
   overrule: FindingOverruled,
 ): string =>
   Option.match(Arr.findLast(rulings, isRuling(overrule.rulingId)), {
-    onNone: () => "",
+    onNone: () => String.empty,
     onSome: textOf,
   })
 

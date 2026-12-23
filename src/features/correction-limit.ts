@@ -2,6 +2,7 @@
 // grant, plus the rounds the owner granted, saturated at the largest safe
 // integer.
 import { Array as Arr, Number as Num } from "effect"
+import type { GrantedRounds } from "../domain/rulings.ts"
 import type { OpenSession } from "../domain/session-state.ts"
 
 /**
@@ -35,9 +36,7 @@ export const correctionLimit = (session: OpenSession): number =>
  * the saturated result is exact.
  */
 export const roundsGrantedIn = (session: OpenSession): number =>
-  saturated(
-    Arr.reduce(session.roundsGranted, 0, (sum, granted) => sum + granted.count),
-  )
+  saturated(Num.ReducerSum.combineAll(Arr.map(session.roundsGranted, countOf)))
 
 /**
  * Whether the session launched its last allowed correction, counting its
@@ -45,6 +44,8 @@ export const roundsGrantedIn = (session: OpenSession): number =>
  */
 export const usedEveryCorrection = (session: OpenSession): boolean =>
   session.corrections >= correctionLimit(session)
+
+const countOf = (granted: GrantedRounds): number => granted.count
 
 /** `n`, or `Number.MAX_SAFE_INTEGER` if `n` is larger. */
 const saturated = (n: number): number => Num.min(n, Number.MAX_SAFE_INTEGER)

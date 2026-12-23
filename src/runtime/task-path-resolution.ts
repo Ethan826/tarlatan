@@ -135,7 +135,7 @@ const stepped = (
   component: string,
 ): Option.Option<Walk> =>
   Match.value(component).pipe(
-    Match.when(Match.is("", currentComponent), () => Option.some(walk)),
+    Match.when(Match.is(Str.empty, currentComponent), () => Option.some(walk)),
     Match.when(parentComponent, () =>
       Option.some({ ...walk, resolved: Arr.dropRight(walk.resolved, 1) }),
     ),
@@ -178,7 +178,7 @@ const missingTail = (
 ): Option.Option<Walk> => {
   const named = Arr.filter(
     Arr.drop(walk.pending, walk.index),
-    (component) => component !== "" && component !== currentComponent,
+    (component) => Str.isNonEmpty(component) && component !== currentComponent,
   )
   return Option.liftPredicate(
     {

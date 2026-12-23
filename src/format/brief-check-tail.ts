@@ -3,7 +3,7 @@
 // last `tailMaxLines` lines and the last `tailMaxBytes` bytes, the start
 // cut on a UTF-8 character boundary. Apart from brief-checks.ts, which
 // renders it, so each stays short.
-import { Array as Arr, Option } from "effect"
+import { Array as Arr, Option, String as Str } from "effect"
 
 /**
  * The tail of an output: its bytes, a copy of their own that holds no
@@ -130,7 +130,7 @@ const wellFormedAt = (bytes: Uint8Array, at: number, end: number): boolean =>
 
 /** `bytes` as text, one character per byte, for {@link wellFormedSequence}. */
 const byteText = (bytes: Uint8Array): string =>
-  Arr.join(Arr.map(Arr.fromIterable(bytes), byteCharacter), "")
+  Str.ReducerConcat.combineAll(Arr.map(Arr.fromIterable(bytes), byteCharacter))
 
 /** The character that stands for `byte`: the code point of its value. */
 const byteCharacter = (byte: number): string => String.fromCharCode(byte)

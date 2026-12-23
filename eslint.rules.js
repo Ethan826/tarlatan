@@ -51,6 +51,7 @@ import functional from "eslint-plugin-functional"
 import { defineConfig } from "eslint/config"
 import tseslint from "typescript-eslint"
 import { noRestrictedSyntax } from "./eslint.rules.message.js"
+import { stringAndSeedIdentities } from "./eslint.rules.identities.js"
 import {
   asynchrony,
   asynchronyExceptAwait,
@@ -94,9 +95,9 @@ const coreGroupsWith = (asynchronyGroup, bans) => [
   bans,
   parsing,
   literalSchemas,
-  bareNames,
+  stringAndSeedIdentities,
 ]
-const coreGroups = coreGroupsWith(asynchrony, effectBans)
+const coreGroups = [...coreGroupsWith(asynchrony, effectBans), bareNames]
 /** The syntax groups tests keep, with a given set of effect bans. */
 const testGroupsWith = (bans) => [failures, asynchrony, bans, bareNames]
 const testGroups = testGroupsWith(effectBans)
@@ -203,13 +204,7 @@ export const buildConfig = ({ tsconfigRootDir, ignores = [] }) =>
       files: canonicalModules,
       rules: {
         "no-restricted-syntax": noRestrictedSyntax(
-          loops,
-          collections,
-          failures,
-          asynchrony,
-          effectBans,
-          parsing,
-          literalSchemas,
+          ...coreGroupsWith(asynchrony, effectBans),
           nullish,
           nativeCollections,
         ),
@@ -243,6 +238,7 @@ export const buildConfig = ({ tsconfigRootDir, ignores = [] }) =>
             asynchronyExceptAwait,
             effectBansExcept(cliEntrypoint.permitted),
           ),
+          bareNames,
           entryRunRules,
         ),
       },

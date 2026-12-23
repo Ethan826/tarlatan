@@ -84,7 +84,7 @@ export const valueGiven = (
 
 /** The `--note` given, or an empty note. */
 export const noteOf = (flags: Flags) =>
-  Option.getOrElse(Record.get(flags.values, "--note"), () => "")
+  Option.getOrElse(Record.get(flags.values, "--note"), () => String.empty)
 
 /**
  * The value of a required text flag, kept as given; one that is empty or

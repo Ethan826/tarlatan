@@ -11,6 +11,7 @@ import {
   Iterable,
   Match,
   Option,
+  String,
 } from "effect"
 import { lstatSync, readlinkSync } from "node:fs"
 import { strictUtf8 } from "./strict-utf8.ts"
@@ -177,7 +178,9 @@ const stepped = (
   component: string,
 ): Option.Option<Walk> =>
   Match.value(component).pipe(
-    Match.when(Match.is("", currentComponent), () => Option.some(walk)),
+    Match.when(Match.is(String.empty, currentComponent), () =>
+      Option.some(walk),
+    ),
     Match.when(parentComponent, () =>
       Option.some({ ...walk, resolved: Arr.dropRight(walk.resolved, 1) }),
     ),

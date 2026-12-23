@@ -3,7 +3,7 @@
 // not, or to another state, as "landed, not in the session" with both
 // states; or that no path did; or why the comparison was not made. Paths
 // are code spans, as everywhere in the account.
-import { Array as Arr, Match, Option } from "effect"
+import { Array as Arr, Match, Option, String } from "effect"
 import type {
   Landing,
   LandedPath,
@@ -23,7 +23,12 @@ export const notCompared = "landing not compared"
 export const landingLines = (account: Account): ReadonlyArray<string> =>
   Option.match(account.landing, {
     onNone: () => [],
-    onSome: (landing) => ["", "## Landing", "", ...landedLines(landing)],
+    onSome: (landing) => [
+      String.empty,
+      "## Landing",
+      String.empty,
+      ...landedLines(landing),
+    ],
   })
 
 /** The comparison's lines, or why it was not made. */

@@ -1,6 +1,6 @@
 // The point a kept ref names: its session id, its operation and whether it
 // is the open or one end of an attempt, read from the ref text alone.
-import { Array as Arr, Match, Option, Schema } from "effect"
+import { Array as Arr, Match, Option, Schema, String } from "effect"
 import { OpId } from "../domain/ids.ts"
 import {
   KeptAtChange,
@@ -34,7 +34,7 @@ const thirdIndex = 2
  * The session id a ref sits under: its first segment after `refs/tarlatan/`.
  */
 export const sessionIdOf = (ref: string): string =>
-  Option.getOrElse(Arr.head(segmentsOf(ref)), () => "")
+  Option.getOrElse(Arr.head(segmentsOf(ref)), () => String.empty)
 
 /**
  * The point a ref's name reads as, by the writer's segments

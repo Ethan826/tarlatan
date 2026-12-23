@@ -20,6 +20,9 @@ const backtick = "`"
 /** The shortest fence of a fenced code block. */
 const shortestFence = 3
 
+/** The longest run when no backticks occur. */
+const noBackticks = 0
+
 /** What ends a line. */
 const lineEnd = "\n"
 
@@ -33,11 +36,19 @@ export const escapedInfo = "escaped"
  * fence marked {@link escapedInfo}.
  */
 export const fenced = (text: string): ReadonlyArray<string> => {
-  const fence = Arr.join(Arr.replicate(backtick, fenceLength(text)), "")
+  const fence = String.ReducerConcat.combineAll(
+    Arr.replicate(backtick, fenceLength(text)),
+  )
   const lines = String.split(text, lineEnd)
   return Arr.some(lines, holdsUnsafe)
-    ? ["", `${fence}${escapedInfo}`, ...escapedLines(lines), fence, ""]
-    : ["", fence, ...lines, fence, ""]
+    ? [
+        String.empty,
+        `${fence}${escapedInfo}`,
+        ...escapedLines(lines),
+        fence,
+        String.empty,
+      ]
+    : [String.empty, fence, ...lines, fence, String.empty]
 }
 
 /** Each line written reversibly. */
@@ -50,7 +61,7 @@ const holdsUnsafe = (line: string): boolean =>
 
 /** A fence longer than the longest run of backticks in `text`. */
 const fenceLength = (text: string): number =>
-  Math.max(shortestFence, 1 + Arr.reduce(runsOf(text), 0, longerRun))
+  Math.max(shortestFence, 1 + Arr.reduce(runsOf(text), noBackticks, longerRun))
 
 /** Every run of backticks in `text`. */
 const runsOf = (text: string): ReadonlyArray<string> =>

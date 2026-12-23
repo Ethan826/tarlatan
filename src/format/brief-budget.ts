@@ -10,7 +10,7 @@
 // refuses the command before batch I when the brief does not fit even
 // with every patch a pointer. An empty patch is shown as nothing, so it is
 // never a candidate and adds no bytes to the estimate.
-import { Array as Arr, Option, Order, Record, Result } from "effect"
+import { Array as Arr, Number, Option, Order, Record, Result } from "effect"
 import type { OpId } from "../domain/ids.ts"
 import { maxBriefBytes } from "../domain/task-review.ts"
 import type { LoggedChange, LoggedChanges } from "./brief-changes.ts"
@@ -42,10 +42,7 @@ interface Candidate {
  * lone surrogate included, which an encoder writes as U+FFFD), four above.
  */
 export const briefBytes = (text: string): number =>
-  Arr.reduce(Arr.map(Arr.fromIterable(text), utf8Length), 0, plus)
-
-/** The sum of two counts. */
-const plus = (total: number, more: number): number => total + more
+  Number.ReducerSum.combineAll(Arr.map(Arr.fromIterable(text), utf8Length))
 
 /** The bytes UTF-8 writes a code point from U+0080 to U+07FF in. */
 const twoBytes = 2
@@ -125,7 +122,8 @@ export const fittedBrief = <A extends LoggedChanges>(
   const slotted = render({ ...logged, slots: Arr.map(candidates, opIdOf) })
   const sizes = Arr.scan(
     candidates,
-    briefBytes(slotted) + Arr.reduce(candidates, 0, slotSaving),
+    briefBytes(slotted) +
+      Number.ReducerSum.combineAll(Arr.map(candidates, slotSaving)),
     withPointer,
   )
   return Option.match(Arr.findFirstIndex(sizes, fitsBudget), {
@@ -175,11 +173,11 @@ const measured = (
 }
 
 /**
- * The size so far, with the placeholder of `next` taken out and its inline
- * block put in.
+ * The change in size when the placeholder of `next` is replaced by its
+ * inline block.
  */
-const slotSaving = (total: number, next: Candidate): number =>
-  total - briefBytes(patchSlot(next.opId)) + next.inlineBytes
+const slotSaving = (next: Candidate): number =>
+  next.inlineBytes - briefBytes(patchSlot(next.opId))
 
 /** The size so far with `next` turned from its inline block to a pointer. */
 const withPointer = (total: number, next: Candidate): number =>

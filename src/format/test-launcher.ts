@@ -13,7 +13,7 @@
 // environment or from the agent's words (D3). Every path is a plain
 // absolute path, checked before rendering, and is single-quoted all the
 // same.
-import { Array as Arr, Formatter } from "effect"
+import { Array as Arr, Formatter, String } from "effect"
 import type { TestLaunch } from "../domain/test-runs.ts"
 
 /**
@@ -56,7 +56,7 @@ export const testLauncherText = (input: LauncherInput): string =>
       unsetRuntimeSwitches,
       `exec ${quoted(input.node)} ${quoted(input.script)} ` +
         `${quoted(input.launchFile)} "$@"`,
-      "",
+      String.empty,
     ],
     "\n",
   )

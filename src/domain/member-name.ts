@@ -2,7 +2,7 @@
 // and JSON that show a state, a refusal or an outcome by name
 // (dogfood-14). It is read through each member's schema and identifier,
 // never through the value's tag field.
-import { Array as Arr, Option, Schema } from "effect"
+import { Array as Arr, Option, Schema, String } from "effect"
 
 /**
  * The identifier of the first of `members` whose schema accepts `value`.
@@ -19,5 +19,5 @@ export const memberName = (
       Arr.findFirst(members, (member) => Schema.is(member)(value)),
       (member) => member.identifier,
     ),
-    () => "",
+    () => String.empty,
   )

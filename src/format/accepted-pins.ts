@@ -20,6 +20,7 @@ import {
   Record,
   Result,
   Schema,
+  String,
 } from "effect"
 import type { AcceptedPin } from "../domain/client-pins.ts"
 import { Clients } from "../domain/clients.ts"
@@ -148,7 +149,7 @@ const uniquelyAdded = (
     entry.version === added.version &&
     entryModel(entry, defaultCodexModel) === model
   const withModel = Option.match(Option.fromUndefinedOr(added.model), {
-    onNone: () => "",
+    onNone: () => String.empty,
     onSome: (named) => ` with model "${named}"`,
   })
   return Bool.match(Arr.some(entries, samePair), {

@@ -1,7 +1,7 @@
 // What `tl-test` prints: the tail, a refusal's hint, then the result line,
 // within one deadline, with the verdict read only after the tail and the
 // hint were taken.
-import { Duration, Effect, MutableRef, Option } from "effect"
+import { Duration, Effect, MutableRef, Option, String } from "effect"
 import {
   printedLine,
   printedTail,
@@ -74,4 +74,7 @@ const printedParts = (
 
 /** The hint with its line break; empty without one. */
 const printedHint = (hint: Option.Option<string>): string =>
-  Option.match(hint, { onNone: () => "", onSome: (line) => `${line}\n` })
+  Option.match(hint, {
+    onNone: () => String.empty,
+    onSome: (line) => `${line}\n`,
+  })

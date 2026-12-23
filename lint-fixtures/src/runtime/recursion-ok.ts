@@ -1,7 +1,7 @@
 // Clean control for the recursion fixtures (dogfood-49b2): the shapes of
 // recursion-*.ts written with combinators, which
 // rigor/no-unbounded-recursion leaves alone.
-import { Array as Arr, Effect, Option } from "effect"
+import { Array as Arr, Effect, Number, Option } from "effect"
 
 interface Tree {
   readonly value: number
@@ -14,10 +14,8 @@ export const depth = (n: number): number => Math.max(n, 0)
 
 export const isOdd = (n: number): boolean => Math.abs(n % two) === 1
 
-const add = (total: number, k: number): number => total + k
-
 export const sumTo = (n: number): number =>
-  Arr.reduce(Arr.range(0, Math.max(n, 0)), 0, add)
+  Number.ReducerSum.combineAll(Arr.range(0, Math.max(n, 0)))
 
 const step = (
   stack: ReadonlyArray<Tree>,

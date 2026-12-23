@@ -2,7 +2,7 @@
 // decoded and put on the run's queue, and the channel's close. They name
 // no process module, so they stand apart from test-group.ts, which
 // attaches them to the channel.
-import { Array as Arr, MutableRef, Queue, Result } from "effect"
+import { Array as Arr, MutableRef, Queue, Result, String } from "effect"
 import {
   ChannelClosed,
   completeLines,
@@ -15,7 +15,7 @@ import {
  * each report on the queue.
  */
 export const channelData = (events: Queue.Queue<RunEvent>) => {
-  const pending = MutableRef.make("")
+  const pending = MutableRef.make(String.empty)
   return (chunk: string): void => {
     Arr.forEach(completeLines(pending, chunk), offerReport(events))
   }

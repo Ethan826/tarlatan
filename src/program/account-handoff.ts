@@ -10,7 +10,7 @@
 // directly in the configured state directory is read: any other is
 // unreadable unopened, so a report naming a file elsewhere, or an account
 // run against a copied state directory, never reads outside it.
-import { Effect, Option, pipe, Result } from "effect"
+import { Effect, Option, pipe, Result, String } from "effect"
 import type { ReportRecorded } from "../domain/events.ts"
 import type { Findings } from "../domain/findings.ts"
 import type { PathUnreadable } from "../domain/worktree-errors.ts"
@@ -59,7 +59,7 @@ export const reportedIn = (
   })
 
 /** Names that never name an entry of a directory. */
-const notEntryNames: ReadonlyArray<string> = ["", ".", ".."]
+const notEntryNames: ReadonlyArray<string> = [String.empty, ".", ".."]
 
 /**
  * Whether `path` names an entry directly in `directory`: all before its

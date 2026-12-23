@@ -1,6 +1,6 @@
 // The awaited review's lines of `next`'s text and the unprintable-id mark,
 // apart from next.ts because they hold the finding rules.
-import { Array as Arr, Option } from "effect"
+import { Array as Arr, Boolean, Option, String } from "effect"
 import { findingReference } from "../domain/findings.ts"
 import type { AwaitedFinding, AwaitedReview } from "../domain/next.ts"
 import { copyableArgument } from "../domain/printable.ts"
@@ -48,7 +48,10 @@ const findingText = (finding: AwaitedFinding) =>
 
 /** The mark after a finding whose id may not be offered as an argument. */
 const markOf = (finding: AwaitedFinding) =>
-  copyableQualifiedId(finding.qualifiedId) ? "" : ` ${unprintableMark}`
+  Boolean.match(copyableQualifiedId(finding.qualifiedId), {
+    onTrue: () => String.empty,
+    onFalse: () => ` ${unprintableMark}`,
+  })
 
 /** Whether a finding is overruled, in the word `next` prints. */
 const overruledWord = (finding: AwaitedFinding) =>
