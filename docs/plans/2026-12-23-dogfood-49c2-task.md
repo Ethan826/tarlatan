@@ -150,3 +150,36 @@ checked against the tree and answered here:
   checks it against the identity selectors alone.
 - F5 (minor): the recursion audit. "Done when" gives it to the
   coordinator.
+
+### Session record (my0cv6v9-7hr2qf, 2026-12-23)
+
+Enrolled in wave w2. Implementer draw dbd7bd8c (p 1/2): Codex
+(`gpt-6.2-sol`) implemented and Claude (Opus 5.5) ran every review.
+Corrector draw 466c1a61: Codex. Opened on `aad5b59` with task ruling T1
+(settling the task review's F1 to F5). Claude cost $1.30 (the reviews,
+$0.68 and $0.61); Codex used its plan.
+
+- Implement (Codex): 307 sites in 149 files. 142 of the files hold only
+  the swap, `effect` imports and formatting, by a script that undoes the
+  swap and compares. The rest: `Tuple.make()` for the empty tuple;
+  `account-selection.ts`, `findings-answerable.ts` and
+  `launch-path-disk.ts` split out for the size limit; `admitUnwaived`
+  split from `admitStep`; and two files where the formatter also dropped
+  parentheses. `tl check` `my0d5me7-8bmxoo` passed (899 files, 7380
+  passed, 1 skipped). The implementer outcome is a success.
+- Review 1 (Claude, whole): 1 minor, two module headers that still
+  claimed the code moved out of them. The coordinator added a third such
+  header, and the re-export of `diskResolution`, which the Runtime
+  README's import rule forbids. Correction 1 (Codex) fixed all of it,
+  and its three witnesses passed. `tl check` `my0dnwq5-1tsthb` passed
+  with the same counts. The corrector outcome is a success.
+- Review 2 (Claude, whole), the gate: no findings. Closed finished with
+  the owner's OK: 1 built-in round of 2, no grants.
+
+On the final tree `607e860a`, the coordinator's scan with all seven
+vendored selectors found nothing in `src/` or `docs/`. This finishes
+dogfood-49c.
+
+The final check on `assisted` passed: `bun run check`, `bun run docs`,
+`bun run recursion` and the suite (899 files, 7380 passed, 1 skipped).
+The slice commit's tree is the reviewed tree.
