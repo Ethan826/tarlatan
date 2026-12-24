@@ -19,6 +19,7 @@ import { changeGitWith } from "../../src/program/change-git.ts"
 import { type ChangeContext, logChange } from "../../src/program/change.ts"
 import { startGitBytes } from "../../src/runtime/git.ts"
 import { emptyHome } from "../runtime/git-repo.ts"
+import { tmpdirVariables } from "../runtime/git-temporary-directory-fixture.ts"
 import { eventsOf } from "./session-harness.ts"
 import { type Harness } from "./session-harness-types.ts"
 
@@ -154,12 +155,16 @@ export const written = (
 /** How long the test's own git run may take, in milliseconds. */
 const gitMillis = 30_000
 
-/** The environment of the test's own git run: no global or system config. */
+/**
+ * The environment of the test's own git run: no global or system config,
+ * and `TMPDIR`, as tarlatan's own git runs get it (dogfood-50 ruling 4).
+ */
 export const testGitEnvironment = {
   PATH: "/usr/bin:/bin",
   HOME: emptyHome,
   GIT_CONFIG_NOSYSTEM: "1",
   GIT_CONFIG_GLOBAL: "/dev/null",
+  ...tmpdirVariables(),
 }
 
 /** The test's own git run in the worktree, its stdout as bytes. */

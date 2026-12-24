@@ -1,16 +1,18 @@
 // The snapshot git runner (plan "Snapshot identity and raw checks", slice
 // A2): the B11d pinned runner plus `GIT_INDEX_FILE`, so the snapshot's
 // staging writes a temporary index and never the worktree's own. Checked
-// with a recording process call beneath it: exactly nine variables, and
-// the three `-c` overrides before the command's own args.
+// with a recording process call beneath it: nine fixed variables, optional
+// `TMPDIR` (dogfood-50), and the three `-c` overrides before the
+// command's own args.
 import { describe, expect, it } from "@effect/vitest"
-import { Effect, Option } from "effect"
+import { Effect, Option, Record } from "effect"
 import { GitCommandFailed } from "../../src/domain/worktree-errors.ts"
 import { snapshotGitWith } from "../../src/runtime/git-environment.ts"
 import {
   type GitInvocation,
   type StartGit,
 } from "../../src/runtime/git-runners.ts"
+import { tmpdirVariables } from "./git-temporary-directory-fixture.ts"
 
 /** A process call that records each invocation and reports exit 0 with no
  * output. */
@@ -40,13 +42,13 @@ const recorded = {
 }
 
 const indexFile = "/state/snapshot-1/index"
+const snapshotVariablesWithoutTemporary = 9
 
 const argsOf = (call: GitInvocation) => call.args
 
 describe("snapshotGitWith", () => {
   it.effect(
-    "runs each command with exactly nine variables, the pinned eight and " +
-      "GIT_INDEX_FILE",
+    "runs each command with exactly the pinned variables and GIT_INDEX_FILE",
     () =>
       Effect.gen(function* () {
         const calls: Array<GitInvocation> = []
@@ -54,7 +56,8 @@ describe("snapshotGitWith", () => {
           recorded,
         )(indexFile)
         yield* run("/state/worktree", ["add", "-A"])
-        expect(calls).toEqual([
+        const temporary = tmpdirVariables()
+        expect(calls).toStrictEqual([
           {
             cwd: "/state/worktree",
             args: [...overrides, "add", "-A"],
@@ -68,10 +71,13 @@ describe("snapshotGitWith", () => {
               GIT_WORK_TREE: "/state/worktree",
               GIT_COMMON_DIR: "/owner/.git",
               GIT_INDEX_FILE: indexFile,
+              ...temporary,
             },
           },
         ])
-        expect(Object.keys(calls[0]?.env ?? {})).toHaveLength(9)
+        expect(Object.keys(calls[0]?.env ?? Record.empty())).toHaveLength(
+          snapshotVariablesWithoutTemporary + Object.keys(temporary).length,
+        )
       }),
   )
 

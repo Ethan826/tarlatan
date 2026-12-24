@@ -1410,6 +1410,7 @@ Enforcement has two layers:
 Git environment (E7). Every shell git command runs as `env -i
 PATH=/usr/bin:/bin HOME=<empty directory> GIT_CONFIG_NOSYSTEM=1
 GIT_CONFIG_GLOBAL=/dev/null GIT_ATTR_SOURCE=4b825dc642cb6eb9a060e54bf8d69288fbe24904
+TMPDIR=<tarlatan's temporary directory>
 git -c core.hooksPath=/dev/null -c core.fsmonitor=false -c
 commit.gpgsign=false ...` (the hash is git's empty tree), with
 `--no-verify` where it applies, and, for the supervisor's tree, the
@@ -1424,6 +1425,16 @@ also drops line-ending and encoding conversion, startup refuses a
 repository whose attribute files declare `filter`, `text`, `eol`,
 `ident` or `working-tree-encoding` (restriction table), and `approve
 --base` refuses a base commit whose attribute files do.
+
+`TMPDIR` is the owner's exception of 2026-12-23 (dogfood-50). The list
+stays closed: its names are fixed in the code, and nothing else is
+inherited, not `TMP` or `TEMP` either. The value is what `tmpdir()` of
+`node:os` reports, passed exactly as reported when it is an absolute
+path; when it is not, git gets no `TMPDIR`. On macOS `/usr/bin/git`
+caches where the real git is in the user's temporary directory. An
+editor's sandbox refuses that directory, and without `TMPDIR` the
+wrapper starts `xcodebuild` on every call, 2 to 6 seconds against 0.02
+(`research/live/agent-run-tests-tarlatan-2026-12-23.md`).
 
 ### Git probes (2026-11-14, git 2.50.1, Apple Git-155)
 

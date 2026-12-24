@@ -1,11 +1,12 @@
 // The git command environments (design "Git environment", E7; plans B11b
-// and B11d). Every git command tarlatan runs gets exactly the five
-// variables of {@link runtime/git-environment!cleanGitEnvironment} and
-// nothing from the parent, and the three `-c` overrides come before the
-// command's own args: through
-// `cleanGitWith`, or through `pinnedGitWith`, which adds the recorded
-// `GIT_DIR`, `GIT_WORK_TREE` and `GIT_COMMON_DIR` of one worktree, or
-// through `snapshotGitWith`, which adds `GIT_INDEX_FILE` to that (plan A2,
+// and B11d). {@link runtime/git-environment!cleanGitEnvironment} holds
+// the five fixed variables and the optional sixth, `TMPDIR`, set to
+// tarlatan's own temporary directory when `tmpdir()` reports an absolute
+// one (dogfood-50). Every git command gets this base environment and the
+// three `-c` overrides before its own args. `cleanGitWith` uses the base
+// environment as is. `pinnedGitWith` adds the recorded
+// `GIT_DIR`, `GIT_WORK_TREE` and `GIT_COMMON_DIR` of one worktree.
+// `snapshotGitWith` adds `GIT_INDEX_FILE` to that (plan A2,
 // "Snapshot identity and raw checks"). This is the one module that starts
 // a process for git (`test/runtime/git-process-gate.test.ts`), through one
 // `spawn` call that the text and raw runners share. `--no-verify` is not

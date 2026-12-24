@@ -10,6 +10,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option } from "effect"
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
+import { resolve } from "node:path"
 import { noAttributeAllowance } from "../../src/domain/attribute-allowance.ts"
 import {
   worktreeProgram,
@@ -17,6 +18,7 @@ import {
 } from "../../src/program/worktree.ts"
 import { startGit } from "../../src/runtime/git.ts"
 import { git, repositoryMillis, withRepo } from "../runtime/git-repo.ts"
+import { tmpdirLines } from "../runtime/git-temporary-directory-fixture.ts"
 
 /**
  * Commits `a.txt`, makes `/usr/bin/env` its smudge filter through
@@ -64,10 +66,9 @@ const productionMatchesFactory = (dir: string, owner: string) =>
       noAttributeAllowance,
     )(home).createWorktree(request("reference"))
     yield* worktreeProgram(home).identifyWorktree(production)
-    expect(filterEnvironment(production.path)).toEqual(
-      filterEnvironment(reference.path),
-    )
-    expect(filterEnvironment(production.path)).toEqual(
+    const environment = filterEnvironment(production.path)
+    expect(environment).toEqual(filterEnvironment(reference.path))
+    expect(environment).toEqual(
       expect.arrayContaining([
         `HOME=${home}`,
         "GIT_CONFIG_NOSYSTEM=1",
@@ -75,13 +76,19 @@ const productionMatchesFactory = (dir: string, owner: string) =>
         "GIT_ATTR_SOURCE=4b825dc642cb6eb9a060e54bf8d69288fbe24904",
       ]),
     )
+    expect(environment.filter((line) => line.startsWith("TMPDIR="))).toEqual(
+      tmpdirLines(),
+    )
   })
 
 describe("Program's git commands", () => {
   it.effect(
     "the production entry points run git with the same environment as the " +
       "factory over startGit",
-    () => withRepo(productionMatchesFactory),
+    () =>
+      withRepo((dir, owner) =>
+        productionMatchesFactory(resolve(dir), resolve(owner)),
+      ),
     repositoryMillis,
   )
 })

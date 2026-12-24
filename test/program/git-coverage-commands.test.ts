@@ -11,6 +11,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option } from "effect"
 import { writeFileSync } from "node:fs"
+import { resolve } from "node:path"
 import { noAttributeAllowance } from "../../src/domain/attribute-allowance.ts"
 import { worktreeProgramWith } from "../../src/program/worktree.ts"
 import { startGit } from "../../src/runtime/git.ts"
@@ -24,6 +25,7 @@ import {
   repositoryMillis,
   withRepo,
 } from "../runtime/git-repo.ts"
+import { tmpdirVariables } from "../runtime/git-temporary-directory-fixture.ts"
 import {
   command,
   startsWithOverrides,
@@ -105,6 +107,7 @@ const createdAndIdentified = (dir: string, owner: string) =>
       GIT_CONFIG_NOSYSTEM: "1",
       GIT_CONFIG_GLOBAL: "/dev/null",
       GIT_ATTR_SOURCE: "4b825dc642cb6eb9a060e54bf8d69288fbe24904",
+      ...tmpdirVariables(),
     }
     const pinned = {
       ...clean,
@@ -113,7 +116,7 @@ const createdAndIdentified = (dir: string, owner: string) =>
       GIT_COMMON_DIR: created.commonDir,
     }
     const unpinnedCount = calls.length - attributeReads.length
-    expect(calls.map((each) => each.env)).toEqual([
+    expect(calls.map((each) => each.env)).toStrictEqual([
       ...calls.slice(0, unpinnedCount).map(() => clean),
       ...attributeReads.map(() => pinned),
     ])
@@ -123,7 +126,10 @@ describe("Program's git commands", () => {
   it.effect(
     "every git command runs clean with the overrides first, and only the " +
       "startup attribute reads are pinned",
-    () => withRepo(createdAndIdentified),
+    () =>
+      withRepo((dir, owner) =>
+        createdAndIdentified(resolve(dir), resolve(owner)),
+      ),
     repositoryMillis,
   )
 })

@@ -13,6 +13,7 @@ import {
   writeFileSync,
 } from "node:fs"
 import { tmpdir } from "node:os"
+import { resolve } from "node:path"
 import { GitCommandFailed } from "../../src/domain/worktree-errors.ts"
 import { startGit } from "../../src/runtime/git.ts"
 import {
@@ -20,13 +21,14 @@ import {
   pinnedGitWith,
 } from "../../src/runtime/git-environment.ts"
 import type * as gitRunners from "../../src/runtime/git-runners.ts"
+import { tmpdirVariables } from "./git-temporary-directory-fixture.ts"
 
 /** Runs `use` with a fresh temporary directory, removed afterwards. */
 const withTemporaryDirectory = <A, E>(
   use: (dir: string) => Effect.Effect<A, E>,
 ) =>
   Effect.acquireUseRelease(
-    Effect.sync(() => mkdtempSync(`${tmpdir()}/tarlatan-git-`)),
+    Effect.sync(() => mkdtempSync(resolve(`${tmpdir()}/tarlatan-git-`))),
     use,
     (dir) =>
       Effect.sync(() => {
@@ -117,6 +119,7 @@ const cleanEnvironment = {
   GIT_CONFIG_NOSYSTEM: "1",
   GIT_CONFIG_GLOBAL: "/dev/null",
   GIT_ATTR_SOURCE: "4b825dc642cb6eb9a060e54bf8d69288fbe24904",
+  ...tmpdirVariables(),
 }
 
 const overrides = [
@@ -153,7 +156,7 @@ describe("cleanGitWith", () => {
           "status",
           "--porcelain",
         ])
-        expect(calls).toEqual([
+        expect(calls).toStrictEqual([
           {
             cwd: "/repo",
             args: [...overrides, "status", "--porcelain"],
@@ -185,7 +188,7 @@ const recorded = {
 
 describe("pinnedGitWith", () => {
   it.effect(
-    "runs each command with exactly the five clean variables and the three " +
+    "runs each command with exactly the clean variables and the three " +
       "recorded ones",
     () =>
       Effect.gen(function* () {
@@ -198,16 +201,12 @@ describe("pinnedGitWith", () => {
           "--get",
           "core.attributesFile",
         ])
-        expect(calls).toEqual([
+        expect(calls).toStrictEqual([
           {
             cwd: "/state/worktree",
             args: [...overrides, "config", "--get", "core.attributesFile"],
             env: {
-              PATH: "/usr/bin:/bin",
-              HOME: "/injected/home",
-              GIT_CONFIG_NOSYSTEM: "1",
-              GIT_CONFIG_GLOBAL: "/dev/null",
-              GIT_ATTR_SOURCE: "4b825dc642cb6eb9a060e54bf8d69288fbe24904",
+              ...cleanEnvironment,
               GIT_DIR: "/owner/.git/worktrees/worktree",
               GIT_WORK_TREE: "/state/worktree",
               GIT_COMMON_DIR: "/owner/.git",
