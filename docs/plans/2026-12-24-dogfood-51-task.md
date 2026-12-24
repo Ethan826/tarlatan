@@ -172,3 +172,32 @@ checked against the tree and answered here:
 - F5 (minor): the goldens that use the shared text. Ruling 6 lists them.
 - F6 (minor): the humanizer skill is not in the worktree. Ruling 5 gives
   the sentence.
+
+### Session record (my1uuxy3-p02hu1, 2026-12-24)
+
+Outside the measurement study: the draw was refused because wave w2's
+implementer cap was already reached. The owner opted the task out and
+chose the normal schedule. That replaces "enrolled in the measurement
+study" at the top. Claude implemented and Codex (`gpt-6.2-sol`) reviewed.
+Opened on `1c11d21` with task ruling T1 (settling the task review's F1 to
+F6). Claude cost $0.97 (the implementation); Codex used its plan.
+
+- Implement (Claude): rulings 1 to 5 as written, with a new test file for
+  fact 3, `test/program/work-incomplete-untested.test.ts`. This was the
+  first launch whose editor could run tarlatan's tests: 18 files in two
+  `tl-test` runs, both passed.
+- `tl check` `my1v4h93-2q99st` passed (904 files, 7402 passed, 1
+  skipped).
+- Review 1 (Codex, whole), the gate: no findings. Closed finished with
+  the owner's OK: no corrections, no grants.
+
+On the final tree `132cd8ac` the coordinator:
+
+- ran the five environment files with a newline in `TMPDIR` and with an
+  ordinary one: 15 tests passed in each run (fact 4);
+- planted each of fact 5's six faults alone in a disposable copy: each
+  failed at the assertion the table names, and none in setup.
+
+The final check on `assisted` passed: `bun run check`, `bun run docs`,
+`bun run recursion` and the suite (904 files, 7402 passed, 1 skipped).
+The slice commit's tree is the reviewed tree.
