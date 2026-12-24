@@ -226,3 +226,9 @@ judge model from `gpt-6.3-astra` to `gpt-6.2-sol` at the freeze, so the
 whole study uses one Codex model; Codex's judge reran its 15 check cases
 on Sol and agreed on all 15. Step 3, the 40 panel reviews, waits for the
 owner.
+
+## Closed early in part (owner, 2026-12-23)
+
+The paired review study (item 3) is not run, and the live draws end with
+wave w2. The reasons are in `paired-reviews-plan.md`. The text above is
+unchanged.

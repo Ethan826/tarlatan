@@ -6,6 +6,26 @@ counts as a breaking change, are in
 Each entry lists changes to on-disk formats, the CLI, the configuration
 and behavior.
 
+## Unreleased
+
+Patch-level so far: the project log, the ledger, the target binding, the
+configuration, the state files and the CLI are unchanged.
+
+- Dogfood-50 gives every git command tarlatan's own temporary directory
+  as `TMPDIR`, when that directory is an absolute path. Nothing else is
+  added to git's environment. On macOS, `/usr/bin/git` without `TMPDIR`
+  took 2 to 6 seconds a call in Codex's sandbox, against 0.02 with it.
+  This speeds up tarlatan's own tests there. Other targets' tests do not
+  use this git runner, so they are unaffected.
+- Dogfood-49 changes tarlatan's own code and lint, with no intended
+  change to what it prints or records. `src/` has no recursive
+  functions, and lint now refuses recursion, bare empty strings and
+  arrays, bare fold seeds and joining strings with `+`. The development
+  toolchain moves to ESLint 10 and TypeScript 6; the runtime
+  dependencies are unchanged.
+- The README says which environment `tl check` gives its commands, and
+  how to run one as CI does.
+
 ## 0.3.15 (2026-12-20)
 
 A patch: the project log, the ledger, the target binding, the
