@@ -74,3 +74,15 @@ suite there.
 Outside a sandbox, `git --version` takes 0.02 seconds with and without
 `TMPDIR`, and the wrapper writes no cache in the directory `TMPDIR`
 names; it uses the user's own.
+
+## After dogfood-50
+
+Dogfood-50 put `TMPDIR` in the clean git environment. The whole suite of
+its final tree (`9d612a29`) then ran in Codex's sandbox, started by Bun
+directly: 889 of 903 files passed, and the 14 that failed are all among
+the 16 listed above that do not pin the environment.
+
+Tests run slower in the sandbox, so a busy machine can push them past
+Vitest's 5 second limit. In an earlier replay, at a load average near
+100, 18 files outside that list hit time limits. All 18 passed when they
+were run again alone, one of them only once the machine was quieter.

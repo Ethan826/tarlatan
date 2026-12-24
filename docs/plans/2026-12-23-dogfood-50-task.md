@@ -151,3 +151,48 @@ checked against the tree and answered here:
   variables. Test facts 1, 2 and 4.
 - F7 (minor): the design and the README. Ruling 5.
 - F8 (minor): the gate's name. Ruling 6.
+
+### Session record (my0yclxj-jb98j8, 2026-12-23)
+
+Enrolled in wave w2. Implementer draw 2638b0a2: Claude implemented, and
+Codex (`gpt-6.2-sol`) ran every review. Corrector draw e6e05d39: Codex.
+Claude cost $3.12 (the implementation); Codex used its plan.
+
+- Implement (Claude): `TMPDIR` in the clean git environment, read from
+  `tmpdir()` as each command starts, with the tests for facts 1 to 4.
+  `tl check` passed (903 files, 7400 passed, 1 skipped). The implementer
+  outcome is a success.
+- Review 1 (Codex, whole): 1 major, 2 minor, all accepted. The major:
+  the test for fact 4 did not run the real command line.
+- Correct 1 (Codex): every edit was made, but the handoff said `Work
+  incomplete:` because its session could not run the tests, so the
+  attempt was unusable. The corrector outcome is recorded as not
+  committed. Backed up to review 1 and corrected again under ruling R5,
+  which says that tests an editor cannot run do not make the work
+  incomplete. The second attempt succeeded, and `tl check` passed.
+- Review 2 (Codex, whole): 1 major, 3 minor, all accepted. The major was
+  the coordinator's: the sandbox replay had to run on the final tree.
+- Correct 2 (Codex), the last of two: the tests accept a relative
+  `tmpdir()`, and the empty environment is `Record.empty()`.
+- Review 3 (Codex, whole), the gate: 1 major, 1 minor, both overruled
+  with the owner's OK. F1 (R8): a runner now takes its arguments and
+  identity when the command runs, not when it is built. Both are
+  read-only types, and the lint forbids mutation in `src/`, so
+  tarlatan's code cannot reach the difference. F2 (R9): the real-git
+  test misreads a `TMPDIR` that contains a newline; carried to the
+  roadmap. Closed finished with the owner's OK, with no grants.
+
+On the final tree `9d612a29` the coordinator:
+
+- ran `tl check` `my10jvaq-d1wfsn`: passed (903 files, 7400 passed, 1
+  skipped);
+- checked the three frozen witnesses: all true;
+- ran the five test files of review 2's F2 with an absolute and with a
+  relative `TMPDIR`: all passed;
+- ran the whole suite in Codex's sandbox with ruling 6's command: 889 of
+  903 files passed, and the 14 that failed are all among the 16 the
+  probe's record lists.
+
+The final check on `assisted` passed: `bun run check`, `bun run docs`,
+`bun run recursion` and the suite (903 files, 7400 passed, 1 skipped).
+The slice commit's tree is the reviewed tree.

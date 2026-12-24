@@ -2138,3 +2138,15 @@ The mutant runs and the trial of the next step ran outside tl, so tl's
 events do not record them. The measurement study takes per-session costs
 from those events, so its cost for this session is too low (feedback
 log: `~/Desktop/tarlatan-feedback/heald.md`).
+
+## Carried from dogfood-50 (owner, 2026-12-23)
+
+1. Review 3 F2 (minor, overruled and carried, R9):
+   `test/runtime/git-temporary-directory-real.test.ts` splits git's
+   environment on newlines, so it misreads an absolute `TMPDIR` that
+   contains one. Git gets the full value. Read the variable with a
+   delimiter no path can hold.
+2. The briefs should say that tests an editor cannot run are reported as
+   not run and do not make the work incomplete. Codex wrote `Work
+   incomplete:` for that reason alone, and the attempt, whose edits were
+   complete, became unusable. It cost one more correction launch.
