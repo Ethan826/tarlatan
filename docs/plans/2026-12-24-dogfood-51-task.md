@@ -39,8 +39,9 @@ the two items the roadmap carries from dogfood-50.
   (`review-incomplete.ts`, `role-verdict.ts`, `step-outcome.ts`): a
   handoff that holds the marker is still `Unclassified`, whatever its
   reason.
-- Part 2: any environment value a process can hold. It never holds a NUL
-  byte, so NUL is the delimiter. Only the five files named are in it.
+- Part 2: any environment value that is valid UTF-8, a newline included.
+  A value never holds a NUL byte, so NUL is the delimiter. The tests'
+  readers decode text, so values that are not UTF-8 are outside it. Only the five files named are in it.
   Other tests that read `/usr/bin/env` print variables they set
   themselves, and stay as they are.
 - `git-pinned-environment.test.ts` fails with a relative `TMPDIR` today,
@@ -48,8 +49,13 @@ the two items the roadmap carries from dogfood-50.
 
 ## Rulings (settled)
 
-1. (Owner, 2026-12-24.) The paragraph in `incompleteWorkInstruction` becomes exactly this, with
-   these line breaks. No other byte of any brief changes.
+1. (Owner, 2026-12-24.) The paragraph in `incompleteWorkInstruction`
+   becomes exactly this, with these line breaks. No other wording of any
+   brief changes. The paragraph is 276 bytes longer and counts toward the
+   existing brief limits (131071 bytes; the largest brief in tarlatan's
+   log so far is 64191). A correction brief that was within 276 bytes of
+   a limit may now show a patch as a pointer or be refused as today's
+   rules say. Those rules do not change.
 
    ```text
    If you stop before the task is done, write the line
@@ -74,14 +80,27 @@ the two items the roadmap carries from dogfood-50.
    worktrees. Drop what the shell adds with `-u PWD -u SHLVL -u _`, as
    `envScript` in `test/runtime/git.test.ts` does for the first two, and
    say in the comment that a leak of those three cannot be seen there.
-5. (Coordinator.) Documentation: the sentence on the marker in the
-   README, `docs/how-it-works.md` and `docs/coordinating.md` ("When a
-   launch fails") each gain the rule, in one sentence. `CHANGELOG.md`
+5. (Coordinator.) Documentation: beside the marker in the README,
+   `docs/how-it-works.md` and `docs/coordinating.md` ("When a launch
+   fails"), add this sentence, wrapped as each file wraps: "An editor that
+   finished its edits but could not run a check or a test says so in the
+   handoff and does not write the marker." The wording is given, so the
+   README edit needs no humanizer pass. `CHANGELOG.md`
    gains an entry under "Unreleased". The two roadmap items ("Carried
    from dogfood-50") are marked done by dogfood-51.
-6. (Coordinator.) This is the first task whose editors may run tests.
-   Run the test files you change through `tl-test`, and give its result
-   lines in the handoff. The runs with a newline in `TMPDIR` are the
+6. (Coordinator.) This is the first task whose editors may run tests:
+   the `unit` test command of dogfood-50's ruling 6 is in tarlatan's
+   configuration (owner, 2026-12-23), with the check commands `bun run
+   check` and `bun run docs`. Through `tl-test`, run the test files you
+   change and the ones that pin the briefs, at most 20 files a run, and
+   give the result lines in the handoff. The ones that pin the briefs, in
+   `test/format/`: `brief.test.ts`, `brief-correct.test.ts`,
+   `brief-review.test.ts`, `codex-editing-briefs.test.ts`,
+   `denials.test.ts`, `review-tmpdir-briefs.test.ts` and
+   `task-review-claude-brief.test.ts`; and in `test/program/`:
+   `window-briefs-baseline.test.ts`, `test-launch-no-commands.test.ts`,
+   `test-brief-launch-pass-as.test.ts` and
+   `work-incomplete-event-baseline.test.ts`. The runs with a newline in `TMPDIR` are the
    coordinator's, since the launch sets `TMPDIR`.
    Run every shell command from the worktree root.
 
@@ -93,7 +112,18 @@ the two items the roadmap carries from dogfood-50.
 | 2 | review and task-review briefs are byte-identical to today's | the paragraph reaching a reviewer |
 | 3 | a handoff whose marker's reason is only that tests could not run is still `Unclassified` | the judging loosened along with the wording |
 | 4 | with a newline in `TMPDIR`, the five files pass; with an ordinary `TMPDIR` they pass as before | a value cut at the newline |
-| 5 | the five files still fail when their fault is planted: `TMPDIR` missing from git's environment, or a parent variable let through | a parser that finds nothing and compares nothing |
+| 5 | each of the five files fails at the named assertion when its fault, in the table below, is planted | a parser that finds nothing and compares nothing, or a setup error taken for a failed assertion |
+
+Fact 5's faults, each planted alone in a disposable copy:
+
+| Test file | Fault | Assertion that must fail |
+|---|---|---|
+| `git-temporary-directory-real.test.ts` | `cleanGitEnvironmentIn` leaves `TMPDIR` out | the `TMPDIR` entries, in both tests |
+| `git-coverage-environment.test.ts` | the same | the `TMPDIR` entries |
+| `git-temporary-directory-entry.test.ts` | the same | the planted `TMPDIR` is present |
+| `git-temporary-directory-entry.test.ts` | `cleanGitEnvironmentIn` passes `TARLATAN_PARENT_ONLY` on | no planted value is present |
+| `git-pinned-environment.test.ts` | the same | no parent-only variable |
+| `git.test.ts` | `startGit`'s `spawn` adds a variable | the exact environment |
 
 Existing tests cover facts 1 and 2 once ruling 2's text changes. Fact 3
 needs a case beside those in `test/program/work-incomplete.test.ts` or
@@ -119,9 +149,26 @@ its neighbors. The coordinator runs facts 4 and 5 apart from the suite.
 
 ## What the coordinator tried
 
-In a scratch clone of 42310ae, 2026-12-24, with a wording that differs
-from ruling 1 only in its last sentence: rulings 2 to 4 made the 44
-brief, marker and test-launch files pass (220 tests), and the five environment
-files pass (15 tests) with an ordinary `TMPDIR` and with one that holds a
-newline. Only line width failed the lint, at the filter's command. `env
--0` was not tried on Linux; CI will show it.
+In a scratch clone of 42310ae, 2026-12-24: with rulings 1 to 4 applied,
+`test/format` and the program tests that pin the briefs pass, and so do
+the five environment files, with an ordinary `TMPDIR` and with one that
+holds a newline. All six of fact 5's faults fail at the assertion the
+table names. The only lint report was the width of the smudge filter's
+line. `env -0` was not tried on Linux; CI will show it.
+
+## Task review
+
+Codex task review `my1uglkz-juzbsz` (2026-12-24), six findings, each
+checked against the tree and answered here:
+
+- F1 (major): no fault or assertion named for each probe. The second
+  table under "Tests" names them; the coordinator ran all six.
+- F2 (minor): the longer paragraph counts toward the brief limits. Ruling
+  1 says so. The wording and the limits are unchanged.
+- F3 (minor): values that are not UTF-8. They are outside the domain.
+- F4 (minor): launch preparation. Ruling 6 names the configuration, which
+  the coordinator confirmed. Whether `env -0` runs in the sandbox shows in
+  the editor's own test runs.
+- F5 (minor): the goldens that use the shared text. Ruling 6 lists them.
+- F6 (minor): the humanizer skill is not in the worktree. Ruling 5 gives
+  the sentence.
