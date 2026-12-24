@@ -18,17 +18,20 @@ import {
 } from "./git-repo.ts"
 import { tmpdirLines } from "./git-temporary-directory-fixture.ts"
 
-/** A shell alias that prints the environment git's child process got. */
+/**
+ * A shell alias that prints the environment git's child process got, each
+ * variable ended by NUL so a value holding a newline stays whole.
+ */
 const printEnvironment = [
   "-c",
-  "alias.environment=!/usr/bin/env",
+  "alias.environment=!/usr/bin/env -0",
   "environment",
 ]
 
-/** The `TMPDIR` lines of the environment git's child got through `run`. */
+/** The `TMPDIR` entries of the environment git's child got through `run`. */
 const temporaryLines = (run: RunGit, cwd: string) =>
   Effect.map(gitWith(run)(cwd, ...printEnvironment), (text) =>
-    text.split("\n").filter((line) => line.startsWith("TMPDIR=")),
+    text.split("\0").filter((entry) => entry.startsWith("TMPDIR=")),
   )
 
 const cleanSeesTemporary = (_dir: string, owner: string) =>

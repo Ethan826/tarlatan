@@ -11,6 +11,13 @@ and behavior.
 Patch-level so far: the project log, the ledger, the target binding, the
 configuration, the state files and the CLI are unchanged.
 
+- Dogfood-51 adds to the implement and correct briefs, for both clients,
+  that a check or test the editor may not run, or that the sandbox keeps
+  from working, does not by itself call for `Work incomplete:`; the
+  editor finishes the rest and lists what it did not run. The paragraph
+  is 276 bytes longer and counts toward the existing brief limits. A
+  handoff with the marker is judged as before. Five of tarlatan's own
+  tests now read git's environment whole when a value holds a newline.
 - Dogfood-50 gives every git command tarlatan's own temporary directory
   as `TMPDIR`, when that directory is an absolute path. Nothing else is
   added to git's environment. On macOS, `/usr/bin/git` without `TMPDIR`

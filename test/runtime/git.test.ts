@@ -43,9 +43,10 @@ const withTemporaryDirectory = <A, E>(
  * `git` (CI run 44537828893). The script runs `env` by its own path and
  * has it drop only `PWD` and `SHLVL`, which `/bin/sh` itself adds (bash
  * re-exports `SHLVL` on `exec` even after `unset`). An inherited copy of
- * those two is the one leak this check cannot see.
+ * those two is the one leak this check cannot see. `-0` ends each variable
+ * with NUL, so a value holding a newline stays whole.
  */
-const envScript = "#!/bin/sh\nexec /usr/bin/env -u PWD -u SHLVL\n"
+const envScript = "#!/bin/sh\nexec /usr/bin/env -0 -u PWD -u SHLVL\n"
 
 /**
  * The time budget, in milliseconds, of the tests that start a process
@@ -69,11 +70,11 @@ const envNamedGit = (dir: string) => {
   return `${dir}/bin`
 }
 
-/** The non-empty lines of `env` output, sorted. */
+/** The non-empty NUL-ended entries of `env -0` output, sorted. */
 const variables = (stdout: string) =>
   stdout
-    .split("\n")
-    .filter((line) => line !== "")
+    .split("\0")
+    .filter((entry) => entry !== "")
     .sort()
 
 const passesExactEnvironment = (dir: string) =>

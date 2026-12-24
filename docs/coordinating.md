@@ -199,9 +199,11 @@ rather than editing files by hand.
 If an implementer or corrector reports `Work incomplete: <reason>` in its
 final handoff, a clean run is recorded `Unclassified` unless it changed a
 protected path. Read the handoff for the reason and the work completed.
-Review and correction are refused after an unusable edit. Use `tl next`
-to see the available recovery commands, including `back-up` to restore
-an earlier point or `session close --abandoned`.
+An editor that finished its edits but could not run a check or a test
+says so in the handoff and does not write the marker. Review and
+correction are refused after an unusable edit. Use `tl next` to see the
+available recovery commands, including `back-up` to restore an earlier
+point or `session close --abandoned`.
 
 ## When a launch does not return
 

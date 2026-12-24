@@ -14,7 +14,11 @@ export {
 const incompleteWorkInstruction = String.ReducerConcat.combineAll([
   "If you stop before the task is done, write the line\n",
   "`Work incomplete: <reason>` on its own line, outside any code block or\n",
-  "quote, then say what you finished and what stopped you.",
+  "quote, then say what you finished and what stopped you. Do not write it\n",
+  "only because you may not run a check or a test here, or because the\n",
+  "sandbox keeps one from working: finish the rest, and list in the handoff\n",
+  "what you did not run. If one ran and failed, or you cannot go on without\n",
+  "its output, the first sentence still applies.",
 ])
 
 /** The implementer's closing instruction. */

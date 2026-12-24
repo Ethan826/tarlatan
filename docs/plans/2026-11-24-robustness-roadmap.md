@@ -2145,8 +2145,11 @@ log: `~/Desktop/tarlatan-feedback/heald.md`).
    `test/runtime/git-temporary-directory-real.test.ts` splits git's
    environment on newlines, so it misreads an absolute `TMPDIR` that
    contains one. Git gets the full value. Read the variable with a
-   delimiter no path can hold.
+   delimiter no path can hold. Done by dogfood-51: that file and four
+   others print the environment with `env -0` and split it on NUL.
 2. The briefs should say that tests an editor cannot run are reported as
    not run and do not make the work incomplete. Codex wrote `Work
    incomplete:` for that reason alone, and the attempt, whose edits were
-   complete, became unusable. It cost one more correction launch.
+   complete, became unusable. It cost one more correction launch. Done
+   by dogfood-51: the editing briefs say so; the marker is judged as
+   before.

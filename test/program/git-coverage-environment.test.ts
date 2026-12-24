@@ -21,7 +21,16 @@ import { git, repositoryMillis, withRepo } from "../runtime/git-repo.ts"
 import { tmpdirLines } from "../runtime/git-temporary-directory-fixture.ts"
 
 /**
- * Commits `a.txt`, makes `/usr/bin/env` its smudge filter through
+ * The smudge filter: `env -0` ends each variable with NUL, so a value
+ * holding a newline stays whole. Git runs a one-word filter directly and
+ * one with arguments through a shell, which adds `PWD` (it differs between
+ * the two worktrees), `SHLVL` and `_`; `-u` drops those three, so a leak of
+ * any of them is the one this check cannot see.
+ */
+const environmentFilter = "/usr/bin/env -0 -u PWD -u SHLVL -u _"
+
+/**
+ * Commits `a.txt`, makes {@link environmentFilter} its smudge filter through
  * `<home>/.config/git/attributes`, and returns `home`, a new directory
  * under `dir`.
  */
@@ -35,18 +44,18 @@ const plantEnvironmentProbe = (dir: string, owner: string) =>
     mkdirSync(`${home}/.config`)
     mkdirSync(`${home}/.config/git`)
     writeFileSync(`${home}/.config/git/attributes`, "a.txt filter=probe\n")
-    yield* git(owner, "config", "filter.probe.smudge", "/usr/bin/env")
+    yield* git(owner, "config", "filter.probe.smudge", environmentFilter)
     return home
   })
 
 /**
- * The environment the smudge filter saw, as sorted lines, without
+ * The environment the smudge filter saw, as sorted entries, without
  * `GIT_DIR`, which git sets to the new worktree's own directory.
  */
 const filterEnvironment = (worktree: string) =>
   readFileSync(`${worktree}/a.txt`, "utf8")
-    .split("\n")
-    .filter((line) => line !== "" && !line.startsWith("GIT_DIR="))
+    .split("\0")
+    .filter((entry) => entry !== "" && !entry.startsWith("GIT_DIR="))
     .sort()
 
 const productionMatchesFactory = (dir: string, owner: string) =>

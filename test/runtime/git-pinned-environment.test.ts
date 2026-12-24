@@ -54,14 +54,15 @@ const readUnderParent =
       }),
     )
 
-/** A shell alias that prints the environment git's child process got. */
+/** A shell alias that prints the environment git's child process got, each
+ * variable ended by NUL so a value holding a newline stays whole. */
 const printEnvironment = [
   "-c",
-  "alias.environment=!/usr/bin/env",
+  "alias.environment=!/usr/bin/env -0",
   "environment",
 ]
 
-/** The child's environment lines through `run`, under the hostile parent
+/** The child's environment entries through `run`, under the hostile parent
  * environment from the start. */
 const childEnvironment =
   (run: (setting: Setting) => RunGit) => (dir: string, owner: string) =>
@@ -73,7 +74,7 @@ const childEnvironment =
           setting.recorded.path,
           ...printEnvironment,
         )
-        return { setting, lines: text.split("\n") }
+        return { setting, lines: text.split("\0") }
       }),
     )
 

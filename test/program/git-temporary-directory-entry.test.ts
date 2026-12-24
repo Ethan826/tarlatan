@@ -38,7 +38,7 @@ const prepareFetchProbe = Effect.fnUntraced(function* (layout: Layout) {
 
   script(
     uploadPack,
-    `#!/bin/sh\n/usr/bin/env > ${shellWord(captured)}\n` +
+    `#!/bin/sh\n/usr/bin/env -0 > ${shellWord(captured)}\n` +
       'exec git-upload-pack "$@"\n',
   )
   yield* git(owner, "config", "core.repositoryformatversion", "1")
@@ -79,7 +79,9 @@ const plantedReachGit = Effect.fnUntraced(function* (layout: Layout) {
   // shows that git itself never received the planted nonexistent GIT_DIR.
   expect(child.status, child.stderr).toBe(0)
   expect(readFileSync(`${layout.supervisor}/a.txt`, "utf8")).toBe(fileContent)
-  const seen = readFileSync(captured, "utf8").split("\n")
+  // `env -0` ends each variable with NUL, so a value holding a newline,
+  // such as a TMPDIR under a directory whose name has one, stays whole.
+  const seen = readFileSync(captured, "utf8").split("\0")
   expect(seen).toContain(`TMPDIR=${planted.TMPDIR}`)
   const others = [
     planted.TMP,

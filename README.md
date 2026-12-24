@@ -33,7 +33,7 @@ bun src/facade/main.ts --config <file> correct --findings <file> --waive --attes
 bun src/facade/main.ts --config <file> session close --finished --attest
 ```
 
-When an implementer or corrector stops early, its final handoff can report `Work incomplete: <reason>` on its own line outside code blocks and quotes. A clean run with that marker is recorded `Unclassified`, so the session cannot proceed to review or correction. Client failures and protected-path violations keep their outcomes, and deletions are still recorded. The reason is in the handoff file.
+When an implementer or corrector stops early, its final handoff can report `Work incomplete: <reason>` on its own line outside code blocks and quotes. An editor that finished its edits but could not run a check or a test says so in the handoff and does not write the marker. A clean run with that marker is recorded `Unclassified`, so the session cannot proceed to review or correction. Client failures and protected-path violations keep their outcomes, and deletions are still recorded. The reason is in the handoff file.
 
 Between steps, the configured checks can be run on the session's current tree, or waived for it:
 
