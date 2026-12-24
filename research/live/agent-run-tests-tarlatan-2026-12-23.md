@@ -48,8 +48,14 @@ refused.
      `version.test.ts` and `version-status.test.ts` in `test/facade/`;
    - `test/runtime/remove-tree-output.test.ts` compares Apple Python's
      exact error output, which gains a warning in the sandbox;
-   - 8 timed out twice. The machine's load average was near 40 from
-     other work, so whether they pass on a quiet one is not known.
+   - 8 failed twice, all but one by a time limit: in `test/program/`,
+     `inherited-pipe.test.ts`, `review-tmpdir-environment.test.ts`,
+     `snapshot-preflight-special-files.test.ts`,
+     `step-cost-published.test.ts`, `task-status-costs.test.ts`,
+     `task-status-reviews.test.ts` and `test-launch-kept-files.test.ts`;
+     and `test/facade/cli-check-c8.test.ts` ("the holder never came").
+     The machine's load average was near 40 from other work, so whether
+     they pass on a quiet one is not known.
 
 By layer, the second run passed every file in `domain`, `features`,
 `lint` and `docs`, 110 of 111 in `format`, 75 of 83 in `runtime`, 33 of
