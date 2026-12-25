@@ -6,10 +6,11 @@ counts as a breaking change, are in
 Each entry lists changes to on-disk formats, the CLI, the configuration
 and behavior.
 
-## Unreleased
+## 0.3.16 (2026-12-25)
 
-Patch-level so far: the project log, the ledger, the target binding, the
-configuration, the state files and the CLI are unchanged.
+A patch: the project log, the ledger, the target binding, the
+configuration, the state files and the CLI are unchanged. The implement
+and correct briefs change for both clients (dogfood-51).
 
 - Dogfood-51 adds to the implement and correct briefs, for both clients,
   that a check or test the editor may not run, or that the sandbox keeps
