@@ -49,26 +49,39 @@ measurement study, whose draws are finished.
 2. (Coordinator.) That module's header says it is the reviewer's. Correct
    it to say that an editing launch takes the zsh prefix from it. Rename
    and move nothing.
-3. (Owner, 2026-12-25.) In `denialsRule` (`src/format/denials.ts`), after "Bash runs only the
-   commands named above." and before "Read and edit files inside", add
-   exactly:
+3. (Owner, 2026-12-25; the wrapping is the coordinator's.) `denialsRule`
+   (`src/format/denials.ts`) gains one sentence, "Run each one from the
+   working directory itself, never from a directory inside it: the shell
+   leaves a scratch directory where it stands, and a check can fail on
+   it.", after its first. The whole text becomes exactly this, with these
+   line breaks and no newline at the end:
 
    ```text
-   Run each one from the working directory itself, never from a directory
-   inside it: the shell leaves a scratch directory where it stands, and a
-   check can fail on it.
+   Bash runs only the commands named above. Run each one from the working
+   directory itself, never from a directory inside it: the shell leaves a
+   scratch directory where it stands, and a check can fail on it. Read
+   and edit files inside the working directory with the Read, Edit and
+   Write tools: when Bash refuses such a read or edit, use those tools
+   instead. When the effect itself is refused (a path outside the working
+   directory, a protected path, the purpose of a refused command such as
+   `git commit`), quote the denial in your handoff and stop. A warning
+   that a tool could not write a temporary or cache file, when the
+   command still ran and printed its result, is not a denial: note it and
+   continue. Do not delete files: list each file to delete in your
+   handoff, and the coordinator deletes it.
    ```
 
-   The paragraph is wrapped again at its present width. No other word of
-   any brief changes. The longer text counts toward the existing brief
-   limits.
+   No other word of any brief changes. The longer text counts toward the
+   existing brief limits, whose rules do not change.
 4. (Coordinator.) Stored historical fixtures are not edited. Where a test
    compares a brief with one, the new sentence is added to the expected
    text at comparison time from one place in `test/format/`, written out
    by hand and asserted to be added exactly once, as
    `test/format/work-incomplete-brief.ts` does.
 5. (Coordinator.) Documentation: the Format README on
-   `codex-editing-config.ts`, the doc comments and test headers that list
+   `codex-editing-config.ts` and on the "Denials" section, the Program
+   README and `docs/how-it-works.md` where they list what a Codex editing
+   launch's environment holds, the doc comments and test headers that list
    the three variables for an editing launch, and a `CHANGELOG.md` entry
    under a new "Unreleased" heading. On the roadmap, mark the
    `.cc-writes` candidate done by dogfood-52.
@@ -80,12 +93,18 @@ measurement study, whose draws are finished.
 
 | # | Fact | Counterexample the test must reject |
 |---|---|---|
-| 1 | a Codex implement and a Codex correct launch have `TMPPREFIX` equal to `<TMPDIR>/zsh` in their environment | the variable missing, set to the directory itself, or an inherited value kept |
-| 2 | the profile written for that launch sets the same value, and the whole profile is otherwise today's | only one of the two places changed, or another line moved |
-| 3 | with `TMPPREFIX` planted in tarlatan's own environment, the launch still has its own value | the inherited one winning |
-| 4 | Claude's editing launches and every review launch have today's environments | the variable reaching a launch outside part 1 |
-| 5 | Claude's implement and correct briefs hold ruling 3's text exactly once, and every other word is today's | the sentence missing from one brief, or twice in one |
-| 6 | Codex's editing briefs and all review briefs are byte-identical to today's | the sentence reaching another brief |
+| 1 | for a Codex implement and a Codex correct, each with and without test commands, the launch's whole environment equals today's plus `TMPPREFIX` set to `<TMPDIR>/zsh` | the variable missing from one of the four, set to the directory itself, or another variable added |
+| 2 | the `config.toml` published for that same launch sets `TMPDIR` and `TMPPREFIX` to that launch's own values, and the rendered profile is otherwise today's, with `TMPPREFIX` right after `TEMP` | only one of the two places changed, a profile that names the stand-in or another launch's directory, or a line moved |
+| 3 | with another `TMPPREFIX` planted in tarlatan's own environment, the launched client gets the launch's value | the inherited one winning after the merge |
+| 4 | with `TMPPREFIX` planted, Claude's editing launches still pass the inherited value on, and Codex's session and task reviews still set their own | a value added, changed or removed outside part 1 |
+| 5 | Claude's implement and correct briefs, with and without test commands, equal today's with the "Denials" text of ruling 3, as whole texts | the sentence missing or repeated, or one byte changed elsewhere |
+| 6 | Codex's editing briefs, and both clients' session and task review briefs, are byte-identical to today's | one byte changed in any of them |
+
+Facts 4 to 6 hold today or follow from existing whole-text goldens. Use
+those tests where they already reject the counterexample, and say in the
+handoff which they are. `test/format/codex-editing-config-temp.test.ts`
+would still pass unchanged, since its text ends after `TEMP`: make it
+expect `TMPPREFIX` next.
 
 ## Rules
 
@@ -132,3 +151,18 @@ editing briefs: `brief.test.ts`, `brief-correct.test.ts`,
 The three small items carried from dogfood-49b1 and 49b2 stay on the
 roadmap. The prototype showed that the `spawnSync` types alone change
 seven other test files, so they get a task of their own.
+
+## Task review
+
+Codex task review `my3di13u-n8fjns` (2026-12-25), four findings, each
+checked against the tree and answered here:
+
+- F1 (minor): the wrapping was ambiguous. Ruling 3 gives the whole text.
+- F2 (minor): three passages missing from the documentation. Ruling 5
+  names them.
+- F3 (major): partial comparisons. Test facts 1 to 4 compare the whole
+  environment, tie it to the published profile, and cover both roles with
+  and without test commands.
+- F4 (minor): a brief at the exact byte limit. Not added. This task does
+  not change the limits or how a brief is fitted to them, and the fitting
+  has its own tests.
