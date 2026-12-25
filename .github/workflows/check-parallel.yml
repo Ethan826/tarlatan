@@ -17,6 +17,8 @@ jobs:
     strategy:
       # A failure in one part must not hide the result of another.
       fail-fast: false
+      # All of the owner's projects share GitHub's limit of 20 jobs at once.
+      max-parallel: 6
       matrix:
         run:
           - bun run check
