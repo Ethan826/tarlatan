@@ -157,6 +157,14 @@ coordinator records the result with `tl check waive`. A check command
 that does this itself would record a real result instead of a waiver. CI
 runs Linux only, so a macOS job is part of the question.
 
+Small (2026-12-25, from a question of Waxwing's coordinator):
+`check-parallel.yml` repeats `check.yml`'s commands by hand, and nothing
+fails when one gains a command the other lacks, or when a test shard is
+missing. A test beside `test/docs/check-workflow.test.ts` should parse
+both files and require the same commands, every shard from 1 to n once,
+and no `if` or `continue-on-error`. Landing does not depend on it, since
+`land.yml` waits for `check.yml` alone; a `ci/` branch's green does.
+
 Done by dogfood-52 (2026-12-25), which puts that line in Claude's
 "Denials" (owner ruling 3) as advice; tarlatan does not detect or
 remove the directory. Candidate, from dogfood-49b2 (2026-12-22):
