@@ -6,6 +6,10 @@ import { Array as Arr, Option, String as Str } from "effect"
 import { Revision } from "../../src/domain/ids.ts"
 import { snapshotCoverage } from "../../src/format/brief.ts"
 import type { ChangedPath } from "../../src/format/name-status.ts"
+import {
+  denialsBeforeRunFromRoot,
+  withRunFromRoot,
+} from "./run-from-root-brief.ts"
 
 export const tree = Revision.make("4b825dc642cb6eb9a060e54bf8d69288fbee4904")
 
@@ -43,21 +47,10 @@ export const noRulingsLines = ["## Owner rulings", "", "None.", ""]
 
 /**
  * The section dogfood-18 adds after "What to do" in the implement and
- * correct briefs (its ruling 6), written out here, so a change of the
- * text in Format fails this test.
+ * correct briefs (its ruling 6), written out in run-from-root-brief.ts, so
+ * a change of the text in Format fails this test.
  */
-const denialsSection =
-  "## Denials\n\n" +
-  "Bash runs only the commands named above. Read and edit files inside\n" +
-  "the working directory with the Read, Edit and Write tools: when Bash\n" +
-  "refuses such a read or edit, use those tools instead. When the effect\n" +
-  "itself is refused (a path outside the working directory, a protected\n" +
-  "path, the purpose of a refused command such as `git commit`), quote\n" +
-  "the denial in your handoff and stop. A warning that a tool could not\n" +
-  "write a temporary or cache file, when the command still ran and\n" +
-  "printed its result, is not a denial: note it and continue. Do not\n" +
-  "delete files: list each file to delete in your handoff, and the\n" +
-  "coordinator deletes it."
+const denialsSection = `## Denials\n\n${denialsBeforeRunFromRoot}`
 
 /**
  * The section dogfood-25 adds before "Denials" in the implement and correct
@@ -74,10 +67,10 @@ export const searchingSection =
 /**
  * `brief`, which ends in one newline, with {@link searchingSection} and
  * {@link denialsSection} after it, each after a blank line (dogfood-25 put
- * "Searching" before "Denials").
+ * "Searching" before "Denials"), the section taking dogfood-52's text.
  */
 export const withDenials = (brief: string) =>
-  `${brief}\n${searchingSection}\n\n${denialsSection}\n`
+  withRunFromRoot(`${brief}\n${searchingSection}\n\n${denialsSection}\n`)
 
 /**
  * `text` with `inserted` added as lines of their own just before the

@@ -6,12 +6,13 @@
 // `:root` readable, the Codex home denied, the launch's temporary
 // directory writable and named as `TMPDIR`, `TMP` and `TEMP` for commands
 // (E2 ran `TMPDIR` alone; the other two follow the coordinator's ruling of
-// 2026-12-07), the worktree
-// writable but for the nine protected names at its top level, present or
-// not, and every nested protected path the start tree holds, each
-// read-only by its exact path; no network. The git directories need no
-// entry: Codex keeps the `.git` pointer and the gitdir read-only, and the
-// common dir lies outside every writable entry (probe p2).
+// 2026-12-07), and zsh's here-document prefix `TMPPREFIX` set to
+// `<tmpDir>/zsh` (dogfood-52 ruling 1), the worktree writable but for
+// the nine protected names at its top level, present or not, and every
+// nested protected path the start tree holds, each read-only by its exact
+// path; no network. The git directories need no entry: Codex keeps the
+// `.git` pointer and the gitdir read-only, and the common dir lies
+// outside every writable entry (probe p2).
 //
 // A nested protected path that is not plain is refused rather than
 // written, because Codex would read a glob character as a glob, and a glob
@@ -26,6 +27,7 @@ import {
   endsInProtectedName,
   protectedNames,
 } from "../domain/protected-names.ts"
+import { zshPrefixName, zshPrefixVariable } from "../domain/review-temporary.ts"
 import type { RecordedGitIdentity } from "../domain/session.ts"
 import { ProfilePathUnsafe, unsafePathOf } from "./claude-settings.ts"
 
@@ -54,6 +56,14 @@ const plainRelativePath =
  * the launch's own (D6; coordinator ruling of 2026-12-07).
  */
 export const temporaryVariables = ["TMPDIR", "TMP", "TEMP"] as const
+
+/**
+ * zsh's here-document prefix in the launch's temporary directory `tmpDir`:
+ * `<tmpDir>/zsh`, since zsh ignores `TMPDIR` and its default, `/tmp/zsh`,
+ * is denied (dogfood-52 ruling 1).
+ */
+export const zshPrefixOf = (tmpDir: string): string =>
+  `${tmpDir}/${zshPrefixName}`
 
 /** The profile's name, which `default_permissions` selects. */
 const profileName = "tl"
@@ -126,6 +136,7 @@ const configText = (
         temporaryVariables,
         (name) => `${name} = ${quoted(input.tmpDir)}`,
       ),
+      `${zshPrefixVariable} = ${quoted(zshPrefixOf(input.tmpDir))}`,
       String.empty,
       `[permissions.${profileName}.filesystem]`,
       entry(":root", "read"),

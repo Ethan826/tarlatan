@@ -21,6 +21,7 @@ import { repositoryHarnessMillis } from "./session-harness-constants.ts"
 import { opened } from "./session-steps.ts"
 import { neverCalled } from "./test-launch-fixtures.ts"
 import { withIncompleteWork } from "../format/work-incomplete-brief.ts"
+import { withRunFromRoot } from "../format/run-from-root-brief.ts"
 import {
   v021ClientEnvironment,
   v021EditingArgvWithModel,
@@ -67,8 +68,9 @@ const nothingNewAndV021Settings = (harness: Harness) => {
 /**
  * `implement` without test commands against v0.2.1's settings bytes,
  * argv, brief and environment written out by hand (correction 2, F6),
- * the brief with dogfood-18's "Denials" section added (its ruling 6), and
- * against today's renderers, which must agree.
+ * the brief with dogfood-18's "Denials" section added (its ruling 6), in
+ * dogfood-52's text (its ruling 3), and against today's renderers, which
+ * must agree.
  */
 const unchangedWithout = (harness: Harness) =>
   Effect.gen(function* () {
@@ -89,7 +91,7 @@ const unchangedWithout = (harness: Harness) =>
     const settingsFile = `${harness.dir}/claude-settings.json`
     expect(launch?.argv).toEqual(
       v021EditingArgvWithModel(
-        withIncompleteWork(v021ImplementBrief),
+        withRunFromRoot(withIncompleteWork(v021ImplementBrief)),
         settingsFile,
       ),
     )

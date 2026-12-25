@@ -77,7 +77,8 @@ export interface AdmittedLaunch {
   /**
    * The variables the launch adds to the client's environment: a Codex
    * editor's `TMPDIR`, `TMP` and `TEMP`, its launch's temporary directory
-   * (Codex editing design, D6), and a Codex review's temporary and cache
+   * (Codex editing design, D6), with `TMPPREFIX` in it (dogfood-52), and a
+   * Codex review's temporary and cache
    * variables (dogfood-33 ruling 3); none for any other launch.
    */
   readonly environment: Readonly<Record<string, string>>

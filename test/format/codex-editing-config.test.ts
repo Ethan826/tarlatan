@@ -1,5 +1,6 @@
 // The Codex editing profile's `config.toml` (Codex editing design, "The
-// named profile"; probe E2's file, `run2.sh`): pinned byte for byte for a
+// named profile"; probe E2's file, `run2.sh`; `TMPPREFIX` since dogfood-52
+// ruling 1): pinned byte for byte for a
 // start tree with nested protected names; the same inputs give the same
 // bytes; nested protected paths come from the start tree, matched without
 // letter case, each listed once and none repeating a top-level name;
@@ -49,6 +50,7 @@ describe("codexEditingConfig", () => {
         'TMPDIR = "/state/scratch/launch-1"',
         'TMP = "/state/scratch/launch-1"',
         'TEMP = "/state/scratch/launch-1"',
+        'TMPPREFIX = "/state/scratch/launch-1/zsh"',
         "",
         "[permissions.tl.filesystem]",
         '":root" = "read"',

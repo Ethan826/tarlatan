@@ -69,23 +69,27 @@ export const reviewDenials = (client: Client | undefined): string =>
  * The body of the implement and correct briefs' "Denials" section, in the
  * owner's wording (design ruling 7; dogfood-18 owner ruling 6, with the
  * owner's ruling 4 of 2026-12-03 that the agent does not delete files):
- * Bash runs only the commands the brief names; a refused read or edit
+ * Bash runs only the commands the brief names; each runs from the working
+ * directory itself, since Claude Code's shell leaves a scratch directory
+ * where it stands (dogfood-52 owner ruling 3); a refused read or edit
  * inside the working directory goes to the Read, Edit and Write tools; a
  * refused effect is quoted in the handoff and stops the agent; a tool's
  * failed temporary or cache write, when the command still ran, is not a
  * denial; and files to delete are listed for the coordinator.
  */
 export const denialsRule = String.ReducerConcat.combineAll([
-  "Bash runs only the commands named above. Read and edit files inside\n",
-  "the working directory with the Read, Edit and Write tools: when Bash\n",
-  "refuses such a read or edit, use those tools instead. When the effect\n",
-  "itself is refused (a path outside the working directory, a protected\n",
-  "path, the purpose of a refused command such as `git commit`), quote\n",
-  "the denial in your handoff and stop. A warning that a tool could not\n",
-  "write a temporary or cache file, when the command still ran and\n",
-  "printed its result, is not a denial: note it and continue. Do not\n",
-  "delete files: list each file to delete in your handoff, and the\n",
-  "coordinator deletes it.",
+  "Bash runs only the commands named above. Run each one from the working\n",
+  "directory itself, never from a directory inside it: the shell leaves a\n",
+  "scratch directory where it stands, and a check can fail on it. Read\n",
+  "and edit files inside the working directory with the Read, Edit and\n",
+  "Write tools: when Bash refuses such a read or edit, use those tools\n",
+  "instead. When the effect itself is refused (a path outside the working\n",
+  "directory, a protected path, the purpose of a refused command such as\n",
+  "`git commit`), quote the denial in your handoff and stop. A warning\n",
+  "that a tool could not write a temporary or cache file, when the\n",
+  "command still ran and printed its result, is not a denial: note it and\n",
+  "continue. Do not delete files: list each file to delete in your\n",
+  "handoff, and the coordinator deletes it.",
 ])
 
 /**

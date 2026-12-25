@@ -46,6 +46,7 @@ import {
 } from "./window-briefs-golden.ts"
 import { requestsIn, substituted } from "./window-briefs-one-block.ts"
 import { withIncompleteWork } from "../format/work-incomplete-brief.ts"
+import { withRunFromRoot } from "../format/run-from-root-brief.ts"
 import { recordedReplay, storedReplayCompared } from "./window-briefs-replay.ts"
 import {
   replayLogged,
@@ -76,7 +77,9 @@ const matchesBaseline = (scenario: WindowScenario) => (harness: Harness) =>
  * and the old Codex editing Denials replaced exactly once in the Codex
  * correction brief and nowhere else (dogfood-43b ruling 5). For
  * dogfood-45 ruling 7, the counted insertion of the incomplete-work
- * paragraph occurs exactly once in each -correctBrief key.
+ * paragraph occurs exactly once in each -correctBrief key. For dogfood-52
+ * (rulings 3 and 4), Claude's correction brief takes the new "Denials"
+ * text, replaced exactly once.
  */
 const expectedBrief = (key: string) => {
   const golden = goldenBrief(key)
@@ -89,7 +92,8 @@ const expectedBrief = (key: string) => {
     found: key === "codex-correctBrief" ? 1 : 0,
   })
   const text = parts.join(denialsWithoutTests)
-  return key.endsWith("-correctBrief") ? withIncompleteWork(text) : text
+  const worked = key.endsWith("-correctBrief") ? withIncompleteWork(text) : text
+  return key === "claude-correctBrief" ? withRunFromRoot(worked) : worked
 }
 
 /**

@@ -6,6 +6,29 @@ counts as a breaking change, are in
 Each entry lists changes to on-disk formats, the CLI, the configuration
 and behavior.
 
+## Unreleased
+
+The project log, the ledger, the target binding, the configuration, the
+state files and the CLI are unchanged. Claude's implement and correct
+briefs and a Codex editing launch's environment and profile change
+(dogfood-52).
+
+- Dogfood-52 sets `TMPPREFIX` to `<tmp>/zsh` for a Codex implement or
+  correct, where `<tmp>` is the launch's temporary directory, both in
+  the launch's environment and in the profile's
+  `[shell_environment_policy.set]`, after `TEMP`. zsh writes a
+  here-document under `TMPPREFIX`, `/tmp/zsh` by default, and ignores
+  `TMPDIR`; the sandbox refuses `/tmp`, so a zsh here-document failed
+  for a Codex editor. Codex review launches have set it since
+  dogfood-33. Claude's launches and the reviews are unchanged.
+- Dogfood-52 adds one sentence to the "Denials" section of Claude's
+  implement and correct briefs: run each command from the working
+  directory itself, never from a directory inside it, since the shell
+  leaves a scratch directory (`.claude/.cc-writes/`) where it stands,
+  and a check can fail on it. It is advice: tarlatan does not detect or
+  remove the directory. The longer text counts toward the existing brief
+  limits. Codex's briefs and every review brief are unchanged.
+
 ## 0.3.16 (2026-12-25)
 
 A patch: the project log, the ledger, the target binding, the

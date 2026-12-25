@@ -142,7 +142,10 @@ present. Both are undefined when the child never starts (reproduced
 under Bun 1.5.0 and Node), so the types should say so, as the overload
 `runBun` uses now does.
 
-Candidate, from dogfood-49b2 (2026-12-22): Claude Code creates an empty
+Done by dogfood-52 (2026-12-25), which puts that line in Claude's
+"Denials" (owner ruling 3) as advice; tarlatan does not detect or
+remove the directory. Candidate, from dogfood-49b2 (2026-12-22):
+Claude Code creates an empty
 `.claude/.cc-writes/` directory in its shell's working directory. When
 that directory lies inside a bundle whose verifier refuses extra
 entries, the check fails and the editor cannot delete the directory,
@@ -368,7 +371,7 @@ proposal awaiting the owner, not a ruling.
 | `tl-watch` treats a mid-step `result` (the agent waiting on a background command) as the end of the step | 12-02 note (P2-T04b correct 2) | The stopgap `~/.config/tarlatan/tl-watch`, not tarlatan; same cause as the row above, and the same trap for any await in the machine output mode |
 | The project's formatter, style gate and slow tests run inside a step (`purs-tidy`, `node scripts/style.mjs`, `npm run test:slow`); without them steps hand off code that fails `npm run check` | 12-03 report (P2-T04b and earlier) | Configuration, not tarlatan: `checkCommands` lists only `check`, `test` and `denylist`. Pinnule told (2026-12-03) it may add exact commands between sessions with the owner shown the diff, and wrap globbed or redirecting commands in project scripts (see O3) |
 | Deleting files inside the worktree from a step | 12-03 report | New candidate: the item-15 ruling routes `cp` and edits to the file tools, but no file tool deletes, so deletions fall to the supervisor |
-| A client-made `.claude/.cc-writes` directory in the worktree makes a project gate fail with EPERM | 12-03 report | Unconfirmed; Pinnule asked for when it appears and the full error. Then decide between the profile and the project's gate |
+| A client-made `.claude/.cc-writes` directory in the worktree makes a project gate fail with EPERM | 12-03 report | Done by dogfood-52: confirmed in dogfood-49b2 (the shell's working directory), and Claude's "Denials" now says to run each command from the working directory itself |
 | A way to try `task review` without leaving v0.2.x: a dry run, a review recorded outside the target's log, or a documented upgrade path between tranches | 17 (12-03, a hand-run Codex review of P2-T04d's task on v0.2.3) | New candidate; the first task review moves the log to format 3, which v0.2.x refuses. For the v0.3.0 release notes at least |
 | A configured pre-send check on every brief (the project's private denylist), refusing the launch when it fails | 18 | New candidate; today the supervisor scans briefs by hand. Applies to every role's brief, not only task review |
 | Owner-side work committed before `session open` (P2-T04d's font build): whether the task review comes before or after it, and whether a HEAD change makes the review stale | 19 | For slice 2's `session open` output, which prints the reviewed HEAD beside the current one; the design does not yet call a review stale on a HEAD change |

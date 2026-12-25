@@ -15,19 +15,22 @@
 // launcher, naming it; then the profile, written to the Codex home's
 // `config.toml` with the state files' atomic write (0600), read back and
 // compared byte for byte, a mismatch `StateFileFailed`. The launch's
-// environment gains `TMPDIR`, `TMP` and `TEMP`, the directory, whose
+// environment gains `TMPDIR`, `TMP` and `TEMP`, the directory, and
+// `TMPPREFIX`, `<directory>/zsh` (dogfood-52 ruling 1); the directory's
 // release is a finalizer of the command's scope, as `tl-test`'s is: removed
 // once the client never started or has exited, otherwise left and named
 // (launch-scratch.ts; dogfood-33 ruling 2).
-import { Array as Arr, Effect, Equivalence, Option } from "effect"
+import { Array as Arr, Effect, Equivalence, Option, Record } from "effect"
 import type { OpId } from "../domain/ids.ts"
 import { WritablePathsNeedClaude } from "../domain/test-commands.ts"
 import type { Revision } from "../domain/ids.ts"
+import { zshPrefixVariable } from "../domain/review-temporary.ts"
 import type { OpenSession } from "../domain/session-state.ts"
 import {
   type CodexEditingConfigInput,
   codexEditingConfig,
   temporaryVariables,
+  zshPrefixOf,
 } from "../format/codex-editing-config.ts"
 import { StateFileFailed } from "../runtime/state-file-failure.ts"
 import type { ClientWatch } from "./client-watch.ts"
@@ -96,12 +99,16 @@ export const preparedCodexEditing = (
 
 /**
  * The variables a Codex editor's launch adds to its environment: each of
- * `TMPDIR`, `TMP` and `TEMP` set to `tmpDir` (D6).
+ * `TMPDIR`, `TMP` and `TEMP` set to `tmpDir` (D6), and `TMPPREFIX` set to
+ * `<tmpDir>/zsh` (dogfood-52 ruling 1).
  */
 export const temporaryEnvironment = (
   tmpDir: string,
 ): Readonly<Record<string, string>> =>
-  Object.fromEntries(Arr.map(temporaryVariables, (name) => [name, tmpDir]))
+  Record.fromEntries([
+    ...Arr.map(temporaryVariables, (name) => [name, tmpDir] as const),
+    [zshPrefixVariable, zshPrefixOf(tmpDir)] as const,
+  ])
 
 /**
  * Renders the profile against a stand-in temporary directory in the

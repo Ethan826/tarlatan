@@ -1,15 +1,17 @@
 // The editors of test-brief-launch-pass-as.test.ts (dogfood-36 ruling 6):
 // Claude and Codex as editor, each with its harness options, its
 // implementer's and corrector's scripts and whether its launches need a
-// waiver; the owner's findings file a correction reads; and the brief a
-// launch carried.
+// waiver; the owner's findings file a correction reads; the brief a
+// launch carried; and the stored golden as this build gives it.
 import { Array as Arr, Effect, Option } from "effect"
 import { readFileSync, writeFileSync } from "node:fs"
 import { type Client, Clients } from "../../src/domain/clients.ts"
 import type { ClientLaunch } from "../../src/runtime/client-launch.ts"
 import { codexReview } from "../fixtures/clients/codex-events.ts"
 import type { ClientScript } from "../fixtures/clients/fake-client.ts"
+import { withRunFromRoot } from "../format/run-from-root-brief.ts"
 import { searchingHeading } from "../format/test-brief-035.ts"
+import { withIncompleteWork } from "../format/work-incomplete-brief.ts"
 import { codexEdit, codexOnlyClients } from "./codex-editing-fixtures.ts"
 import { correctorEdit, implementerEdit, sessionIdOf } from "./handoff-steps.ts"
 import type { Harness, HarnessOptions } from "./session-harness-types.ts"
@@ -49,6 +51,17 @@ export const editors: ReadonlyArray<Editor> = [
     waive: true,
   },
 ]
+
+/**
+ * The stored 0.3.5 golden `golden` of `editor`'s brief as this build gives
+ * it: with the counted incomplete-work paragraph, and for Claude with
+ * dogfood-52's "Denials" text (its rulings 3 and 4); Codex's keeps its
+ * bytes.
+ */
+export const expected035 = (editor: Editor, golden: string) => {
+  const text = withIncompleteWork(golden)
+  return editor.name === Clients.Claude ? withRunFromRoot(text) : text
+}
 
 /**
  * Copies the session's findings draft in the test-commands state directory

@@ -3,9 +3,10 @@
 // under a policy with Codex implementing, `implement` launches Codex's
 // editing argv in the worktree with the reviewer's `HOME` and
 // `CODEX_HOME` and the launch's temporary directory as `TMPDIR`, `TMP` and
-// `TEMP`; the named profile is written to the Codex home's `config.toml`,
-// naming that directory and the start tree's nested protected paths; the
-// brief is Codex's; the handoff is the last-message file; the rollout is
+// `TEMP`, with `TMPPREFIX` as `<directory>/zsh` (dogfood-52); the named
+// profile is written to the Codex home's `config.toml`, naming that
+// directory and the start tree's nested protected paths; the brief is
+// Codex's; the handoff is the last-message file; the rollout is
 // recorded; the directory is removed once the step settles. A Codex pin
 // other than the verified editing version refuses before anything is
 // staged. Counterexamples: Claude's argv under a Codex policy; a profile
@@ -61,6 +62,7 @@ const launchesCodex = (harness: Harness) =>
     expect(launch.env.CODEX_HOME).toBe(homes.codexHome)
     const tmpDir = launch.env.TMPDIR ?? "none"
     expect([launch.env.TMP, launch.env.TEMP]).toEqual([tmpDir, tmpDir])
+    expect(launch.env.TMPPREFIX).toBe(`${tmpDir}/zsh`)
     expect(tmpDir.startsWith(`${realpathSync(harness.dir)}/scratch/`)).toBe(
       true,
     )

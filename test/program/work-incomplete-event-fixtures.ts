@@ -10,6 +10,7 @@ import { codexReview } from "../fixtures/clients/codex-events.ts"
 import { denialsWithoutTests } from "../format/codex-denials-goldens.ts"
 import { implementOpening } from "../format/editing-brief-goldens.ts"
 import { withIncompleteWork } from "../format/work-incomplete-brief.ts"
+import { withRunFromRoot } from "../format/run-from-root-brief.ts"
 import { head } from "./session-harness-constants.ts"
 import { emptyDigest, fakeKeptTree } from "./session-harness-fakes.ts"
 import { tranche } from "./session-steps.ts"
@@ -41,7 +42,10 @@ export interface ExpectedAttempt {
   readonly snapshot: Pick<SnapshotKept, "tree" | "excludeDigest">
 }
 
-/** The original Claude implement baseline, with the counted brief insertion. */
+/**
+ * The original Claude implement baseline, with the counted brief insertion
+ * and dogfood-52's "Denials" text.
+ */
 export const claudeImplement = (): ExpectedAttempt => ({
   opId,
   grantId,
@@ -49,7 +53,7 @@ export const claudeImplement = (): ExpectedAttempt => ({
   baseRevision: head,
   client: Clients.Claude,
   waiverId: Option.none(),
-  brief: withIncompleteWork(v021ImplementBrief),
+  brief: withRunFromRoot(withIncompleteWork(v021ImplementBrief)),
   snapshot: fakeSnapshot,
 })
 

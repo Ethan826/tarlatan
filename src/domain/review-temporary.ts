@@ -3,7 +3,9 @@
 // `reviewerCacheVariables` may not take. A review launch makes the
 // directory fresh after admission; every temporary file, zsh
 // here-document and cache a check writes goes there, the one writable
-// path the review's profile grants.
+// path the review's profile grants. A Codex editing launch takes the zsh
+// prefix from here too (dogfood-52 ruling 1), as `<tmp>/zsh` in its own
+// temporary directory; its other variables are codex-editing-config.ts's.
 
 /**
  * The variables a command reads its temporary directory from, each set to

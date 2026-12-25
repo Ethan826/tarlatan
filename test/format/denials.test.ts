@@ -17,23 +17,17 @@ import { emptyPaths, taskPathLocation } from "./task-review-path-fixtures.ts"
 import { type RawModule, rawTexts } from "../raw-modules.ts"
 import { searchingSection } from "./brief-fixtures.ts"
 import { incompleteWorkParagraph } from "./work-incomplete-brief.ts"
+import { denialsRunFromRoot } from "./run-from-root-brief.ts"
 
 const tree = Revision.make("a".repeat(40))
 const base = Revision.make("b".repeat(40))
 
-/** The section in the owner's exact wording (dogfood-18 ruling 6). */
-const denials =
-  "## Denials\n\n" +
-  "Bash runs only the commands named above. Read and edit files inside\n" +
-  "the working directory with the Read, Edit and Write tools: when Bash\n" +
-  "refuses such a read or edit, use those tools instead. When the effect\n" +
-  "itself is refused (a path outside the working directory, a protected\n" +
-  "path, the purpose of a refused command such as `git commit`), quote\n" +
-  "the denial in your handoff and stop. A warning that a tool could not\n" +
-  "write a temporary or cache file, when the command still ran and\n" +
-  "printed its result, is not a denial: note it and continue. Do not\n" +
-  "delete files: list each file to delete in your handoff, and the\n" +
-  "coordinator deletes it.\n"
+/**
+ * The section in the owner's exact wording (dogfood-18 ruling 6), with
+ * the sentence of dogfood-52 owner ruling 3, written out in
+ * run-from-root-brief.ts.
+ */
+const denials = `## Denials\n\n${denialsRunFromRoot}\n`
 
 /** The stop rule's section as the task-review brief has carried it since
  * 2026-12-03, with the owner's 2026-12-01 routing ruling and the
