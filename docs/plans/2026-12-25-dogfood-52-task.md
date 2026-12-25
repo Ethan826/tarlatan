@@ -166,3 +166,42 @@ checked against the tree and answered here:
 - F4 (minor): a brief at the exact byte limit. Not added. This task does
   not change the limits or how a brief is fitted to them, and the fitting
   has its own tests.
+
+### Session record (my3dmcrq-x5l0sz, 2026-12-25)
+
+Outside the measurement study. The default schedule: Claude implemented
+and corrected; Codex (`gpt-6.2-sol`) reviewed first and at the gate, and
+Claude reviewed the correction. Opened on `467e127`. Claude cost $5.19
+(implement $4.03, correct $0.96, review $0.20); Codex used its plan.
+
+Full checks ran on GitHub CI (Linux), not on this machine, by the
+owner's ruling of 2026-12-25: 8 Claude sessions were running and the load
+average was 135 on 10 cores. Each run checked the step's exact tree on a
+throwaway `ci/` branch and was recorded with `tl check waive`. The full
+suite did not run on macOS.
+
+- Implement (Claude, `my3dml4i-26tlm6`): both parts, tree `ce207852`.
+  `denialsRule` equals ruling 3's text byte for byte. CI passed (run
+  51840458453).
+- Review 1 (Codex, whole, `my3firim-bga37w`): two minor findings in the
+  new tests, both accepted. F1: the expected directory came from the
+  launch's own `TMPDIR`. F2: unnamed callbacks.
+- Correct 1 (Claude, `my3flcqq-q3b18u`): three test files, tree
+  `eb113624`. The directory now comes from the file system; with the
+  stand-in planted in both places, the environment assertion fails. CI
+  passed (run 51843156704).
+- Review 2 (Claude, since the last review, `my3ga8gb-fwa849`): no
+  findings.
+- Review 3 (Codex, whole, the gate, `my3gb158-wgdqu9`): two minor
+  findings, both overruled under the owner's standing rule of 2026-12-13.
+  F1 said the handoff lacked test results, the file list and the fact
+  mapping; the implement handoff has them. F2, two unnamed callbacks, is
+  carried to the roadmap.
+- Closed finished with the owner's OK: one correction, no grants.
+
+On both trees the coordinator ran the `codex sandbox` probe of "Done
+when" on macOS (codex-cli 0.174.0): a zsh here-document prints its text
+under `zsh -c` and `zsh -lc` and leaves no file behind. On `5b7029b`'s
+tree the same probe fails.
+
+The slice commit's tree is the reviewed tree.

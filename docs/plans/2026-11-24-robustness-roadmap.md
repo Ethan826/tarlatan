@@ -142,6 +142,21 @@ present. Both are undefined when the child never starts (reproduced
 under Bun 1.5.0 and Node), so the types should say so, as the overload
 `runBun` uses now does.
 
+Small, carried from dogfood-52 (2026-12-25, gate F2, minor): name two
+inline callbacks, as rule 2 of readable-functional-code asks: the
+`onSome` of `directoriesIn` in
+`test/program/editing-zsh-prefix-fixtures.ts`, and the one
+`temporaryEnvironment` in `src/program/codex-editing-launch.ts` passes to
+`Arr.map`.
+
+Candidate (2026-12-25, coordinator): `tl check` runs its commands on this
+machine, whose load makes timing-sensitive tests fail. The owner ruled
+that full checks run on GitHub's runners. For now a script outside the
+repository pushes the exact tree to a throwaway `ci/` branch, and the
+coordinator records the result with `tl check waive`. A check command
+that does this itself would record a real result instead of a waiver. CI
+runs Linux only, so a macOS job is part of the question.
+
 Done by dogfood-52 (2026-12-25), which puts that line in Claude's
 "Denials" (owner ruling 3) as advice; tarlatan does not detect or
 remove the directory. Candidate, from dogfood-49b2 (2026-12-22):
