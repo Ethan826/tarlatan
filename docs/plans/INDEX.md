@@ -20,29 +20,31 @@ record is [the backlog](../backlog.md).
 - `2026-12-13-dogfood-41-design.md`: the close rules and the gate budget
   (the 41b rule set), as amended by the decisions note.
 - `2026-12-25-triage-docket.md`: the first docket of decisions for the
-  owner.
+  owner, with his rulings of 2026-12-26.
+- `2026-12-26-measurement-report.md`: the draft final report of the study
+  that compared Claude Code and Codex CLI by role, with
+  `2026-12-26-measurement-report-cohort.md` as its table of past launches.
+  The owner has not accepted it.
 
-## Parked (on the docket)
+## Closed by the docket
 
-The code builds none of these designs as drafted. Test commands, `rg`,
-and the denial rules, which the command-set design also covers, shipped
-in 0.3.0. The roadmap records that the owner approved the recommendations
-of the four 2026-12-11 drafts on that day; the recommendations left four
-questions to him. The docket puts each design to him again and recommends
-an outcome, and a kill or a Someday there reverses that design's
-approval. The approvals stand until he rules. The owner has not approved
-the panel proposal.
+The owner ruled on these designs on 2026-12-26. The code builds none of
+them as drafted. Test commands, `rg`, and the denial rules, which the
+command-set design also covers, shipped in 0.3.0. The first three rulings
+below reverse approvals of 2026-12-11.
 
 - `2026-12-11-agent-command-set-design.md`: which commands editors and
-  reviewers may run.
+  reviewers may run. Killed, except `denyRead`, which is Q10 in the
+  backlog.
 - `2026-12-11-shared-phase-table-design.md`: one phase table for a command's
-  admission and for `next`.
+  admission and for `next`. Moved to Someday.
 - `2026-12-11-mutation-testing-design.md`: mutation testing and the base run
-  as commands.
+  as commands. Killed.
 - `2026-12-11-accepted-set-dossier.md`: statements about the accepted set
-  and the holding rule. None is proved.
+  and the holding rule. None is proved. Adopted with a wording fix, which
+  is part of Q13 in the backlog.
 - `2026-12-16-implementation-panel-proposal.md`: a panel comparing the two
-  clients as implementers. The owner approved only the drafting.
+  clients as implementers. Killed.
 
 ## Dormant
 
