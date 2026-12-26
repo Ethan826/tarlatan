@@ -2,21 +2,21 @@
 
 ![Two hands over a framed sketch on a dark table: one lifts the corner of the sheet, the other marks it with a red pencil, beside a book bound in tarlatan](docs/artwork/tarlatan.png)
 
-Tarlatan is a supervisor for coding agents, in pre-release. It drives unmodified Claude Code and Codex CLIs through tranches of work on one repository. Within a tranche, one agent implements, a fresh and independent process reviews, and the implementer corrects if the review asks for changes, or if the reviewer stopped early and reported findings. Then the user approves before the next tranche starts. By default Claude implements and corrects. Codex reviews first and holds the final gate review. Claude reviews the rounds between, on the changes since the last review. The configuration's `clients` key and `session open`'s flags choose otherwise, and `"clients": { "reviewer": "codex" }` has Codex review every round. Codex can also implement and correct, so a target can run on Codex alone, with only a Codex pin in its configuration ("Running with Codex alone" in [How tarlatan works](docs/how-it-works.md)).
+Tarlatan is a supervisor for coding agents, in pre-release. It drives unmodified Claude Code and Codex CLIs through tranches of work on one repository. Within a tranche, one agent implements, a fresh and independent process reviews, and the implementer corrects if the review asks for changes, or if the reviewer stopped early and reported findings. Then the owner, the person tarlatan works for, approves the result before the next tranche starts. By default Claude implements and corrects. Codex reviews first and holds the final gate review. Claude reviews the rounds between, on the changes since the last review. The configuration's `clients` key and `session open`'s flags choose otherwise, and `"clients": { "reviewer": "codex" }` has Codex review every round. Codex can also implement and correct, so a target can run on Codex alone, with only a Codex pin in its configuration ("Running with Codex alone" in [How tarlatan works](docs/how-it-works.md)).
 
-Tarlatan is meant to pace its launches against the user's subscription usage windows, start every step with fresh context, and keep durable checkpoints so a crash or restart does not lose its place.
+Tarlatan is an assisted supervisor: the owner starts and approves each tranche, and tarlatan enforces the loop inside the tranche. Tarlatan starts every step with fresh context and keeps durable checkpoints: after a crash or a restart, the log still shows every step, and the session can resume from the last one recorded. Tarlatan does not pace launches against the owner's subscription usage windows.
 
 The website, [tarlatan.org](https://tarlatan.org), describes the project and how to try a tagged release. The [API reference](https://tarlatan.org/api/) documents every exported declaration in `src/` from its TSDoc. CI rebuilds both on each push to `main`. For the design in plain words, read [docs/how-it-works.md](docs/how-it-works.md).
 
 ## Status
 
-The owner approved the design at revision 6.1 on 2026-11-15. Its open items stay open unless a later owner ruling resolves them. Tarlatan now runs the assisted cycle on one repository: the owner opens a session on a task file, Claude implements in a locked supervisor worktree, a reviewer reviews a snapshot of the result (by default Codex first and at the gate, Claude in the rounds between), Claude corrects up to twice by default, a limit the owner can raise with `rounds grant`, and the owner closes the session and commits. Every launch passes through the usage ledger and the hold rules, and Claude Code runs under a sandboxed editing profile with no permission-bypass flag. Since dogfood-1 (2026-11-22) tarlatan has run cycles on its own code; dogfood-4 renamed the project from foreman. Since dogfood-26 `tl check` runs the target's configured checks on the session's current tree and records which tree was checked and how. Since dogfood-27, with `checks` configured, `review` and `session close --finished` need a completed check or a waiver on the current tree.
+Tarlatan runs the assisted cycle on one repository: the owner opens a session on a task file, Claude implements in a locked supervisor worktree, a reviewer reviews a snapshot of the result (by default Codex first and at the gate, Claude in the rounds between), Claude corrects up to twice by default, a limit the owner can raise with `rounds grant`, and the owner closes the session. Tarlatan itself never commits to a branch: the coordinator (the person or agent who runs tarlatan for the owner) commits the work, and the owner approves each push. Every `implement`, `review`, and `correct` launch passes through the usage ledger and the hold rules. Claude Code runs under a sandboxed editing profile with no permission-bypass flag. Since dogfood-1 (2026-11-22) tarlatan has run cycles on its own code; dogfood-4 renamed the project from foreman. Since dogfood-26 `tl check` runs the target's configured checks on the session's current tree and records which tree was checked and how. Since dogfood-27, with `checks` configured, `review` and `session close --finished` need a completed check or a waiver on the current tree.
 
-Launch admission is pacing. Tarlatan launches a step only when its own records leave room: the highest recent usage reading, plus a reservation for every step it has started and not yet retired, plus the new step's estimate, must stay under a cap below 100 percent. That bounds what tarlatan launches. It does not keep the provider's usage count under the cap or guarantee that the reserve is left for the user, because readings can be old and a running agent can use more than its estimate.
+Launch admission reads no usage, so every `implement`, `review`, and `correct` needs `--waive`; `task review` takes no waiver. Live tests L1 and L2 (2026-11-16) showed that tarlatan can read both clients' usage, but pacing on those readings is parked, and so is unattended operation (owner decision of 2026-12-25; "Someday" in [the backlog](docs/backlog.md)). The pacing rule is in the code, and "How pacing works" in [How tarlatan works](docs/how-it-works.md) describes it.
 
-Live tests L1 and L2 (2026-11-16) showed that tarlatan can read both clients' usage, but those readings and the monotonic clock are not wired into admission yet, so every launch needs `--waive`. The L3 permission tests have run, and their C4 failure (a commit from inside the sandbox) was fixed and passed on rerun. L4 (crash and restart) waits on process control and recovery, which are designed but not written. Committing, moving branches and running the full test suite are still done by hand.
+The owner ran the L3 permission tests on 2026-11-22. One of them failed when a commit from inside the sandbox succeeded; a later slice fixed the fault, and the test passed on rerun. L4 (crash and restart) would need the owner's accounts; it has not run and is parked with unattended operation. In this repository CI checks every push. Once CI passes on a commit pushed to `assisted`, `land.yml` fast-forwards `main` to the tested commit. The owner approves every push, with one standing exception for hosted checks ("The loop" in [Coordinating a session](docs/coordinating.md#the-loop)).
 
-The record of each slice and cycle is in [the assisted-cycle plan](docs/plans/2026-11-19-assisted-cycle-plan.md). What remains before tarlatan is reliable in another repository is in [the robustness roadmap](docs/plans/2026-11-24-robustness-roadmap.md).
+The record of each slice and cycle is in [the assisted-cycle plan](docs/plans/2026-11-19-assisted-cycle-plan.md). The plan of record is [the backlog](docs/backlog.md).
 
 ## Running it
 
@@ -165,13 +165,13 @@ Restrictions:
 - TypeScript with Effect v4.
 - Holds for quota, approval, uncertain operations and failures stay separate, and each is released only by its own event. Timers and notification timeouts never grant approval.
 - No permission-bypass flags for either client.
-- Agents may not edit protected instruction and git files unless the approval that started the tranche allows it.
+- Agents may not edit protected instruction and git files.
 
 ## Architecture
 
 ![Concentric rings: Domain at the center, then Features and Format, Runtime, Program and Facade, with an arrow pointing inward](docs/diagrams/onion.svg)
 
-Imports point inward. Domain imports nothing. Features and Format are the pure core and import only Domain. Dashed rings (Runtime, Program, Facade) hold no code. The drawing is generated by `docs/diagrams/onion.ts`; run `bun run diagram` after editing it.
+Imports point inward. Domain imports nothing. Features and Format are the pure core and import only Domain. The drawing is generated by `docs/diagrams/onion.ts`; run `bun run diagram` after editing it.
 
 ## How it works
 
@@ -200,7 +200,7 @@ A disposable trial of Ralph 2.12.0 preceded this design. Its cooperative review 
 Install dependencies with `bun install`. Then:
 
 ```sh
-bun run check   # tsc, ESLint and the prose check
+bun run check   # tsc, ESLint, size limits, format, and prose checks
 bun run test    # vitest run
 bun run diagram # rewrite docs/diagrams/onion.svg
 bun run docs    # build the website into site/ and the API reference into site/api/
@@ -210,7 +210,7 @@ bun run docs    # build the website into site/ and the API reference into site/a
 
 ## Design and reviews
 
-Start with `docs/plans/2026-11-14-agent-supervisor-design.md`, then the admission contract and the implementation plan beside it. The decision record and the Ralph trial results are in the same directory, along with prose reviews.
+The spec of record is [docs/how-it-works.md](docs/how-it-works.md), `CHANGELOG.md`, and the decisions notes in `docs/plans` (files named `<date>-<subject>-decisions.md`, such as `2026-12-25-dogfood-41-decisions.md`). The original design, `docs/plans/2026-11-14-agent-supervisor-design.md`, has been a historical record since 2026-12-25; the admission contract and the implementation plan are beside it. The decision record and the Ralph trial results are in the same directory, along with prose reviews.
 
 ## License
 
