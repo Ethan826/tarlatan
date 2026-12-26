@@ -9,10 +9,30 @@ and behavior.
 ## Unreleased
 
 The project log, the ledger, the target binding, the configuration, the
-state files and the CLI are unchanged. Claude's implement and correct
-briefs and a Codex editing launch's environment and profile change
-(dogfood-52).
+state files and the CLI's commands and flags are unchanged. Claude's
+implement and correct briefs and a Codex editing launch's environment and
+profile change (dogfood-52), and `tl account` prints one more section
+(dogfood-53).
 
+- Dogfood-53 ends `tl account` with a section "Findings", in its text
+  and as the key `findings` of `--json`: every finding of every review of
+  the session that left a report, once each, in log order and in the
+  reviewer's order, by qualified id, with its recorded severity and path
+  and one disposition. A finding is overruled; answered by a usable
+  correction on the current line, and reviewed when a usable review
+  stands after it on that line, which is cited; not attributable when
+  such a correction's copy is missing or free-form; superseded when its
+  review is off the current line; or open. A review from before
+  `FindingsRecorded` gives the findings of its handoff's last json block,
+  the rule it was judged by, and a stopped review whose handoff holds the
+  `Review incomplete:` marker those of its one block, each read at the
+  recorded digest. Only the session's own events count: an event of
+  another session that names one of its reviews is left out. A review
+  whose findings cannot be read gives one "findings unreadable" row
+  with the reason, and the
+  account exits 3. The section ends with a count of each disposition.
+  Everything the account printed before is unchanged, in text and in
+  JSON; nothing in it decides a command. The log stays at format 5.
 - Dogfood-52 sets `TMPPREFIX` to `<tmp>/zsh` for a Codex implement or
   correct, where `<tmp>` is the launch's temporary directory, both in
   the launch's environment and in the profile's

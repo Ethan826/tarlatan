@@ -9,7 +9,9 @@
 // row. Since dogfood-40b2 it then reads, from the state directory alone,
 // what justified each correction (account-correction-reads.ts), and with
 // `--to <rev>` resolves the landed commit before any link is read and
-// compares its own diff with the session's (account-landing.ts).
+// compares its own diff with the session's (account-landing.ts). Since
+// dogfood-53 it adds, before the landing, what became of every finding of
+// the session (account-ledger-reads.ts).
 import { Effect, Option, type Result } from "effect"
 import type { Account, LinkReadFailed } from "../domain/account.ts"
 import type { LandingRefused } from "../domain/account-landing.ts"
@@ -29,6 +31,7 @@ import {
   correctionReads,
 } from "./account-correction-reads.ts"
 import type { AccountGit } from "./account-git.ts"
+import type { StateDirectory } from "./account-handoff.ts"
 import {
   landedOn,
   type LandingTarget,
@@ -39,8 +42,10 @@ import {
   type PreparedGit,
   preparedFor,
   readerOf,
+  type Walked,
   walkedAccount,
 } from "./account-reads.ts"
+import { ledgeredAccount } from "./account-ledger-reads.ts"
 import { readLog } from "./command-start.ts"
 
 /**
@@ -101,13 +106,38 @@ export const account = <E>(
     )
     const target = yield* targetOf(git, to)
     const walked = yield* walkedAccount(span, walk, readerOf(git))
-    const justified = yield* justifiedOf(context, span, walk, walked.account)
+    const explained = yield* explainedOf(context, span, walk, walked)
     return yield* Option.match(target, {
-      onNone: () => Effect.succeed(justified),
+      onNone: () => Effect.succeed(explained),
       onSome: (landing) =>
-        landedOn(justified, landing, walked.baseToFinal, readerOf(git)),
+        landedOn(explained, landing, walked.baseToFinal, readerOf(git)),
     })
   })
+
+/**
+ * The walk's account justified, then with what became of every finding
+ * (dogfood-53), from the same reads of its corrections.
+ */
+const explainedOf = <E>(
+  context: AccountContext<E>,
+  span: SessionSpan,
+  walk: Walk,
+  walked: Walked,
+): Effect.Effect<Account> =>
+  Effect.flatMap(correctionsOf(context, span, walk, walked), (corrections) =>
+    ledgeredAccount(
+      stateOf(context),
+      span,
+      justifiedWith(walked.account, span)(corrections),
+      corrections.reads,
+    ),
+  )
+
+/** The state directory the account reads, and how. */
+const stateOf = <E>(context: AccountContext<E>): StateDirectory => ({
+  files: context.capabilities.stateFiles,
+  stateDir: context.settings.stateDir,
+})
 
 /** The landing `to` names, resolved; none without `--to`. */
 const targetOf = (
@@ -123,24 +153,21 @@ const resolvedWith =
     landingTarget(git, revision)
 
 /**
- * `account` with what justified each row: the findings and copy of every
+ * What justifies each row of `walked`: the findings and copy of every
  * correction the walk reached, a correction that changed no path and so
  * has no row among them (review mxnbusg2-bevhyn F3), read from the state
- * directory, then judged in Features.
+ * directory, to be judged in Features.
  */
-const justifiedOf = <E>(
+const correctionsOf = <E>(
   context: AccountContext<E>,
   span: SessionSpan,
   walk: Walk,
-  account: Account,
-): Effect.Effect<Account> =>
-  Effect.map(
-    correctionReads(
-      context.capabilities.stateFiles,
-      context.settings.stateDir,
-      correctionNeeds(span, reachedRows(walk.rows, account.stop)),
-    ),
-    justifiedWith(account, span),
+  walked: Walked,
+): Effect.Effect<CorrectionReads> =>
+  correctionReads(
+    context.capabilities.stateFiles,
+    context.settings.stateDir,
+    correctionNeeds(span, reachedRows(walk.rows, walked.account.stop)),
   )
 
 /** `account` justified with what was read for its corrections. */

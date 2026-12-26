@@ -19,6 +19,7 @@ import {
   ShownFinding,
 } from "./account-justification.ts"
 import { Landing } from "./account-landing.ts"
+import { LedgerEntries } from "./account-ledger.ts"
 import {
   AccountRowKind,
   AccountRowKinds,
@@ -207,7 +208,9 @@ const FinalTree = Schema.String.pipe(
  * `unchangedCorrections` justifies each correction that changed no path,
  * which has no row, and `namedFindings` shows each recorded finding a
  * logged change names that no contract copy shows (review mxnbusg2-bevhyn
- * F3 and F4).
+ * F3 and F4). Since dogfood-53, `findings` says what became of every
+ * finding the session's reviews raised, in log order, with an entry for a
+ * review whose findings cannot be known (account-ledger.ts).
  */
 export class Account extends Schema.TaggedClass<Account>()("Account", {
   sessionId: SessionId,
@@ -236,6 +239,7 @@ export class Account extends Schema.TaggedClass<Account>()("Account", {
   namedFindings: Schema.Array(ShownFinding).pipe(
     Schema.withConstructorDefault(Effect.succeed(Arr.empty())),
   ),
+  findings: LedgerEntries,
 }) {}
 
 /** A git read of one link that did not give its changes, and why. */

@@ -1,6 +1,7 @@
 // An account rebuilt with some of its fields changed (dogfood-40b2): the
-// justification and the landing are added to the account the walk built,
-// each step deciding its own fields and keeping every other as it was.
+// justification, the findings (dogfood-53) and the landing are added to
+// the account the walk built, each step deciding its own fields and keeping
+// every other as it was.
 import { Account } from "../domain/account.ts"
 
 /** The fields an account is built from, as its constructor takes them. */
@@ -28,5 +29,6 @@ export const accountWith = (
     landing: account.landing,
     unchangedCorrections: account.unchangedCorrections,
     namedFindings: account.namedFindings,
+    findings: account.findings,
     ...changes,
   })

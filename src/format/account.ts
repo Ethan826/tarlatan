@@ -13,7 +13,8 @@
 // mxml0ey0-tof2hb F4). Since dogfood-40b2 the rows are followed by what
 // justified each (account-justification.ts), each correction's path entry
 // names the answered findings that name its path, and with `--to` the
-// landing's comparison closes the account (account-landing.ts).
+// landing's comparison follows (account-landing.ts). Since dogfood-53 the
+// section "Findings" closes the account (account-ledger.ts).
 import { Array as Arr, Boolean, Match, Option, String as Str } from "effect"
 import { UnsupportedReasons } from "../domain/account-vocabularies.ts"
 import type {
@@ -33,6 +34,7 @@ import {
 import { reversiblyPrintable } from "../domain/printable.ts"
 import { whyLines } from "./account-justification.ts"
 import { landingLines } from "./account-landing.ts"
+import { ledgerLines } from "./account-ledger.ts"
 import { markdownPath } from "./account-markdown-path.ts"
 import {
   checkWords,
@@ -63,6 +65,7 @@ export const renderAccount = (account: Account): string =>
       "## Paths",
       ...Arr.flatMap(account.paths, pathLines(account)),
       ...landingLines(account),
+      ...ledgerLines(account),
     ],
     "\n",
   )

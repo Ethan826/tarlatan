@@ -252,9 +252,9 @@ justification recorded". With `--to` it compares the landed commit's
 own diff, from its first parent, with the session's diff and marks each
 path the commit changed that the session did not, or changed otherwise,
 as "landed, not in the session"; other commits on the branch are not
-counted. It reads the log, the state directory's findings copies and git
-objects only: it takes no lock and writes nothing, so it also runs while
-a launch holds the lock. Without `--session` it accounts for the open
+counted. It reads the log, the state directory's findings copies and
+review handoffs, and git objects only: it takes no lock and writes
+nothing, so it also runs while a launch holds the lock. Without `--session` it accounts for the open
 session, or else the one closed last; `--json` prints the same account
 as JSON.
 
@@ -263,17 +263,37 @@ when it restores the same tree. It shows the target, the owner's note,
 the keep-count decision and both log positions. The superseded steps
 keep their rows, and the self-check includes the restore.
 
+The account ends with a section "Findings": every finding of every
+review of the session that left a report, task reviews aside, in log
+order, each once, with its severity, its path and one disposition.
+"Overruled" gives the ruling. "Answered, reviewed" means a usable
+correction on the current line has a section for the finding in its
+copy, and a usable review after it on that line saw the answer; the
+correction and the first such review are named. "Answered, not reviewed"
+means no such review came after the correction. "Not attributable" means
+a usable correction followed the review, but its copy is missing or
+free-form, so the log cannot say which findings it answered.
+"Superseded" means a back-up or a retry left the review off the current
+line, and "open" means none of these. The section covers the whole
+session, also past a retry where the walk stops. A review whose findings
+cannot be read, its handoff missing or changed, or its findings block
+absent or broken where the findings must come from it, gives one
+"findings unreadable" row with the reason. The closing line counts each
+disposition, and the unreadable reviews on their own, since the list may
+then not be complete.
+
 It exits 0 only when the self-check passed, every link was read, every
-correction's copy was found and read, and, when `--to` is supplied, the
-landing was compared.
+correction's copy was found and read, every review's findings were read,
+and, when `--to` is supplied, the landing was compared.
 Exit 3 means the account is incomplete or inconsistent: it still prints
 in full. The row that says why may be `unsupported: <what>, at
 <position>` where the walk stopped (a retry, an unpaired, incomplete,
 unverified or refused back-up, a step the owner
 ended, a running attempt, a tree git no longer has, among others), the
 paths the self-check found inconsistent, a findings copy missing, a
-stopped review's handoff unreadable, a candidate file that could not be
-read, or a landing not compared. `--to` takes only a full commit id, 40
+stopped review's handoff unreadable, a review whose findings are
+unreadable, a candidate file that could not be read, or a landing not
+compared. `--to` takes only a full commit id, 40
 or 64 lowercase hexadecimal digits. Anything else is refused, exit 1,
 before git is asked: a branch, `HEAD`, `@{upstream}`, `:/text`, or an
 abbreviated id. The account reads only the repository's common

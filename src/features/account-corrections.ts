@@ -51,6 +51,24 @@ export const correctionNeeds = (
   Arr.getSomes(Arr.map(rows, needOf(Arr.map(span.events, eventOf))))
 
 /**
+ * The record of every correction launched in `span`, in the order of its
+ * `Intended`, in the round that records (dogfood-53): the finding ledger
+ * covers the whole span, also where the walk stops earlier.
+ */
+export const spanCorrectionNeeds = (
+  span: SessionSpan,
+): ReadonlyArray<CorrectionNeed> => {
+  const events = Arr.map(span.events, eventOf)
+  return Arr.map(Arr.filter(events, isCorrectorIntent), (intended) =>
+    needFor(events, intended.step.round)(intended.opId),
+  )
+}
+
+/** Whether `event` is a corrector's intent. */
+const isCorrectorIntent = (event: ProjectEvent): event is Intended =>
+  Schema.is(Intended)(event) && event.step.role === Roles.Corrector
+
+/**
  * The walk's `rows` the account reached: every one before the event its
  * read stopped at, or all when no read stopped it. A correction among them
  * that changed no path has no row but is still justified (review

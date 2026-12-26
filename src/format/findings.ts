@@ -68,6 +68,24 @@ export const decodeFindingsBlock = (
   pipe(jsonBodies(text), onlyBody, Result.flatMap(decodeBody))
 
 /**
+ * Decodes the findings block of `text` as the decoder read it before
+ * dogfood-39 (ruling 3): the last fenced json block, earlier ones not
+ * read. Fails with {@link NoFindingsBlock} when there is none, and with
+ * {@link MalformedFindings} when that block is not a list of findings or
+ * two of them share an id; no earlier block is then tried. Only the
+ * finding ledger reads with it, a usable review that recorded no findings
+ * (dogfood-53, owner ruling R3); every other reader keeps
+ * {@link decodeFindingsBlock}.
+ */
+export const decodeLastFindingsBlock = (
+  text: string,
+): Result.Result<Findings, NoFindingsBlock | MalformedFindings> =>
+  pipe(
+    Result.fromOption(Array.last(jsonBodies(text)), noBlock),
+    Result.flatMap(decodeBody),
+  )
+
+/**
  * The owner's draft findings.md for `findings`, which review `reviewOpId`
  * recorded: a heading, then for each finding a `## <reviewOpId>:<id>
  * (severity)` heading, the qualified id `overrule` takes (dogfood-14

@@ -1,0 +1,141 @@
+// What became of each finding of a session (dogfood-53; design 41a, "The
+// set" and "Dispositions"): `tl account`'s section "Findings", one entry
+// per finding of every review that left a report, each with exactly one
+// disposition and what it rests on, and one entry for a review whose
+// findings cannot be known. Built by Features into the one account
+// structure, rendered by Format; nothing here decides a command.
+import { Array as Arr, Effect, Schema } from "effect"
+import { OverruleShown } from "./account-justification.ts"
+import { OpId } from "./ids.ts"
+
+/**
+ * The correction a disposition rests on: its operation and its round.
+ */
+export const CitedCorrection = Schema.Struct({
+  opId: OpId,
+  round: Schema.Int,
+})
+/** A correction cited; see {@link CitedCorrection}. */
+export type CitedCorrection = typeof CitedCorrection.Type
+
+const ledgerOverruledClass = Schema.TaggedClass<LedgerOverruled>()
+
+/**
+ * A `FindingOverruled` names the finding's review and id: the last such
+ * overrule, with its ruling's text and the owner's note (ruling 1).
+ */
+export class LedgerOverruled extends ledgerOverruledClass("LedgerOverruled", {
+  overrule: OverruleShown,
+}) {}
+
+const ledgerAnsweredReviewedClass = Schema.TaggedClass<LedgerAnsweredReviewed>()
+
+/**
+ * A usable correction on the current line answered the finding, and
+ * `reviewOpId`, the first usable review after it on that line, saw the
+ * answer (ruling 1).
+ */
+export class LedgerAnsweredReviewed extends ledgerAnsweredReviewedClass(
+  "LedgerAnsweredReviewed",
+  { correction: CitedCorrection, reviewOpId: OpId },
+) {}
+
+const ledgerAnsweredNotReviewedClass =
+  Schema.TaggedClass<LedgerAnsweredNotReviewed>()
+
+/**
+ * A usable correction on the current line answered the finding, and no
+ * usable review stands after it on that line (ruling 1).
+ */
+export class LedgerAnsweredNotReviewed extends ledgerAnsweredNotReviewedClass(
+  "LedgerAnsweredNotReviewed",
+  { correction: CitedCorrection },
+) {}
+
+const ledgerNotAttributableClass = Schema.TaggedClass<LedgerNotAttributable>()
+
+/**
+ * A usable correction on the current line followed the finding's review,
+ * and its approved copy is missing or free-form, so the log cannot say
+ * which findings it answered (rulings 1 and 2).
+ */
+export class LedgerNotAttributable extends ledgerNotAttributableClass(
+  "LedgerNotAttributable",
+  { correction: CitedCorrection },
+) {}
+
+const ledgerSupersededClass = Schema.TaggedClass<LedgerSuperseded>()
+
+/**
+ * The finding's review is not on the current line: a back-up superseded
+ * it, or a retry withdrew it (ruling 1).
+ */
+export class LedgerSuperseded extends ledgerSupersededClass(
+  "LedgerSuperseded",
+  {},
+) {}
+
+/** None of the other dispositions applies to the finding (ruling 1). */
+export class LedgerOpen extends Schema.TaggedClass<LedgerOpen>()(
+  "LedgerOpen",
+  {},
+) {}
+
+/**
+ * A finding's one disposition, the first that applies in the order the
+ * members are listed (ruling 1).
+ */
+export const FindingDisposition = Schema.Union([
+  LedgerOverruled,
+  LedgerAnsweredReviewed,
+  LedgerAnsweredNotReviewed,
+  LedgerNotAttributable,
+  LedgerSuperseded,
+  LedgerOpen,
+])
+/** A finding's disposition; see {@link FindingDisposition}. */
+export type FindingDisposition = typeof FindingDisposition.Type
+
+/**
+ * One finding of review `reviewOpId` (ruling 4): its qualified id, its
+ * reviewer's id and severity as recorded, the path its recorded `file`
+ * names (a trailing `:<digits>` removed), and its disposition.
+ */
+export class LedgerFinding extends Schema.TaggedClass<LedgerFinding>()(
+  "LedgerFinding",
+  {
+    qualifiedId: Schema.String,
+    reviewOpId: OpId,
+    findingId: Schema.String,
+    severity: Schema.String,
+    path: Schema.OptionFromOptionalKey(Schema.String),
+    disposition: FindingDisposition,
+  },
+) {}
+
+const ledgerUnreadableClass = Schema.TaggedClass<LedgerUnreadable>()
+
+/**
+ * Review `reviewOpId`'s findings cannot be known, for `reason` (ruling
+ * 5): its handoff cannot be read at its digest, or its findings block is
+ * absent or does not decode where the findings must come from it. Not a
+ * finding: the findings listed may not be all, and the account is
+ * incomplete.
+ */
+export class LedgerUnreadable extends ledgerUnreadableClass(
+  "LedgerUnreadable",
+  { reviewOpId: OpId, reason: Schema.String },
+) {}
+
+/** One entry of the section: a finding, or a review unreadable. */
+export const LedgerEntry = Schema.Union([LedgerFinding, LedgerUnreadable])
+/** An entry of the section; see {@link LedgerEntry}. */
+export type LedgerEntry = typeof LedgerEntry.Type
+
+/**
+ * The section's entries as an account holds them: none until Features adds
+ * them, as the account's other added fields are (ruling 6).
+ */
+export const LedgerEntries = Schema.Array(LedgerEntry).pipe(
+  Schema.withConstructorDefault(Effect.succeed(Arr.empty())),
+)
