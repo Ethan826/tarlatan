@@ -254,9 +254,9 @@ path the commit changed that the session did not, or changed otherwise,
 as "landed, not in the session"; other commits on the branch are not
 counted. It reads the log, the state directory's findings copies and
 review handoffs, and git objects only: it takes no lock and writes
-nothing, so it also runs while a launch holds the lock. Without `--session` it accounts for the open
-session, or else the one closed last; `--json` prints the same account
-as JSON.
+nothing, so it also runs while a launch holds the lock. Without
+`--session` it accounts for the open session, or else the one closed
+last; `--json` prints the same account as JSON.
 
 A completed back-up accepted by the session's line has its own row, even
 when it restores the same tree. It shows the target, the owner's note,
@@ -271,10 +271,10 @@ correction on the current line has a section for the finding in its
 copy, and a usable review after it on that line saw the answer; the
 correction and the first such review are named. "Answered, not reviewed"
 means no such review came after the correction. "Not attributable" means
-a usable correction followed the review, but its copy is missing or
-free-form, so the log cannot say which findings it answered.
-"Superseded" means a back-up or a retry left the review off the current
-line, and "open" means none of these. The section covers the whole
+a usable correction on the current line followed the review, but its
+copy is missing or free-form, so the log cannot say which findings it
+answered. "Superseded" means a back-up or a retry left the review off
+the current line, and "open" means none of these. The section covers the whole
 session, also past a retry where the walk stops. A review whose findings
 cannot be read, its handoff missing or changed, or its findings block
 absent or broken where the findings must come from it, gives one

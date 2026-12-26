@@ -157,6 +157,18 @@ coordinator records the result with `tl check waive`. A check command
 that does this itself would record a real result instead of a waiver. CI
 runs Linux only, so a macOS job is part of the question.
 
+Small, carried from dogfood-53 (2026-12-25, gate 2, two minors), tests
+only:
+
+- F1: the generator of the finding ledger's property
+  (`test/features/finding-ledger-history.ts`) puts overrules inside a
+  review's finish batch and a task review without its intent and launch.
+  Place overrules after the batch, and give the task review all three.
+- F2: `reviewed` in `test/program/account-ledger-fixtures.ts` records
+  `Success` for a review with findings, where production records
+  `ChangesRequested`. The retry history of fact 12 then needs its retried
+  correction completed before the later review.
+
 Small (2026-12-25, from a question of Waxwing's coordinator):
 `check-parallel.yml` repeats `check.yml`'s commands by hand, and nothing
 fails when one gains a command the other lacks, or when a test shard is

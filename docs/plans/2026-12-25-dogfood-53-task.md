@@ -201,3 +201,66 @@ or changed; no record repeats an id; no review has two records.
 - F7 (minor): the humanizer skill is not in the worktree. The top-level
   README does not describe `tl account`, so it does not change. The
   other documents are written under `bun run prose`, as before.
+
+### Session record (my3hvj2b-hktgmb, 2026-12-25)
+
+Outside the measurement study. The default schedule: Claude implemented
+and corrected; Codex (`gpt-6.2-sol`) reviewed first and at each gate, and
+Claude reviewed after each correction. Opened on `3bd33c5` with task
+ruling T1. Claude cost $20.81 (implement $12.00, corrections $6.51 and
+$1.48, reviews $0.51 and $0.32); Codex used its plan.
+
+Full checks ran on GitHub CI (Linux), not on this machine, by the
+owner's ruling of 2026-12-25, each on the step's exact tree on a
+throwaway `ci/` branch, and were recorded with `tl check waive`. The full
+suite did not run on macOS.
+
+- Implement (Claude, `my3hw0fv-gq9tzb`), tree `3ba9e12d`. CI passed (run
+  51854018809, 912 test files).
+- Review 1 (Codex, whole, `my3jkw6e-ikfuod`): one major, four minors, all
+  accepted. F1: a review from before `FindingsRecorded` was read by
+  today's one-block rule, not by the last block it was judged by (ruling
+  R3). F2: events of another session (R4). F3 to F5: tests weaker than
+  facts 12, 10 and 9 ask.
+- Correct 1 (Claude, `my3jpz62-ggefwc`), tree `eca396a6`. CI passed (run
+  51860557198, 913 test files).
+- Review 2 (Claude, since the last review, `my3levb1-t46500`): no
+  findings.
+- Review 3 (Codex, whole, gate 1, `my3lglmp-ctvbfh`): one major, one
+  minor. F1: a foreign approval still reached the ledger through a read
+  reused from the justification. No command writes such an event, and
+  tarlatan's log has none. The owner chose to fix both (R6).
+- Correct 2 (Claude, `my3oxbg9-2s8xvf`), tree `bb097433`. CI passed (run
+  51872802300, 913 test files).
+- Review 4 (Claude, since the last review, `my3pck1f-wkhhnp`): one minor,
+  a line of `docs/coordinating.md` too wide.
+- Review 5 (Codex, whole, gate 2, `my3pdv86-c1s31d`): three minors. F1 and
+  F2 are test strength; F3 is a missing condition in
+  `docs/coordinating.md`.
+- The four minors of reviews 4 and 5 were overruled under the owner's
+  standing rule of 2026-12-13 and carried. The record commit makes the two
+  documentation fixes, which no review has seen; the two about tests are
+  on the roadmap.
+- Closed finished with the owner's OK: two corrections, no grants.
+
+On the final tree `bb097433` the coordinator ran `tl account` on
+tarlatan's 70 closed sessions, with this code and with the base's:
+
+- each session's ids, in order, equal those a separate script takes from
+  the log and the handoffs: 841 findings, no unreadable review;
+- by disposition: 322 answered and reviewed, 379 not attributable, 108
+  overruled, 30 open and 2 superseded. None is "not attributable" after
+  dogfood-38, the last session before the findings-file contract of
+  0.3.11;
+- dogfood-50 lists nine: seven answered and reviewed, two overruled;
+- the old text is an exact prefix of the new, and the other JSON fields
+  and the exit codes are the same.
+
+The literals of fact 10 were taken from the new build, so the coordinator
+ran the base's own code (`3bd33c5`) on the four cases in a scratch copy:
+text and JSON are equal byte for byte. The prefix files did not change
+after that.
+
+The slice commit applies the reviewed diff exactly; its parent has two
+commits the session's base lacks, which change only the roadmap and
+`.github/workflows/check-parallel.yml`.
