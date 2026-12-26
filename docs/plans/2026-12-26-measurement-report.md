@@ -1,12 +1,14 @@
 # Final report: Claude Code and Codex CLI by role
 
 Draft of 2026-12-26, written by Claude. Codex checked it against the
-evidence three times, and Claude revised it after each check. Codex has
-not signed it. In the third check Codex said that the report still
-claimed too much from the faulty briefs and from the reviews of a
-client's own corrections. Claude then added the limits Codex asked for,
-and Codex has not read that last revision. The owner has not accepted
-the report.
+evidence four times, and Claude revised it after each check. Codex has
+not signed it. In the fourth check Codex's main objections were that the
+report claimed too much from the ten flagged briefs of deviation 5 and
+from the reviews of a client's own corrections. Claude then changed both
+passages, and Codex has not read those changes. Claude did not adopt two
+smaller corrections, which would have called the check of the script
+hashes and the absence of fallbacks unverified, because the coordinator
+had checked both. The owner has not yet said that he accepts the report.
 
 The protocol, its amendment, and the other procedure files are in
 `2026-12-14-measurement/`.
@@ -60,7 +62,8 @@ give no reason for the unused draw.
 
 Under the frozen settings for the panel reviews and the live draws,
 Claude Code ran `claude-opus-5-5` at its default effort and Codex ran
-`gpt-6.2-sol` at medium effort. The cohort covers whatever model each
+`gpt-6.2-sol` at medium effort. The settings of individual launches were
+not checked for this report. The cohort covers whatever model each
 session ran.
 
 ## The seeded panel
@@ -183,15 +186,17 @@ replacement, or a fallback.
 
 ### Results without the affected attempts
 
-Deviations 5, 7 and 8, described below, each affected some attempts. Two
-other attempts, Claude's corrections of Fourth Out's tasks V01 and T09f,
-count as failures because of a witness. The coordinator later wrote that
-each of the two witnesses was narrower than the finding it tested.
+Deviations 7 and 8, described below, each affected one attempt. For
+deviation 5, the tables leave out the ten attempts whose briefs were
+flagged by a check of the text, also described below. Two other
+attempts, Claude's corrections of Fourth Out's tasks V01 and T09f, count
+as failures because of a witness. The coordinator later wrote that each
+of the two witnesses was narrower than the finding it tested.
 
 | Left out | Codex implements | Claude implements | Codex corrects | Claude corrects |
 |---|---:|---:|---:|---:|
 | Nothing | 10 of 15 | 6 of 9 | 10 of 13 | 7 of 10 |
-| Deviation 5 | 5 of 8 | 6 of 9 | 7 of 10 | 7 of 10 |
+| Deviation 5, ten flagged attempts | 5 of 8 | 6 of 9 | 7 of 10 | 7 of 10 |
 | Deviation 7 | 10 of 15 | 6 of 8 | 10 of 13 | 7 of 10 |
 | Deviation 8 | 10 of 15 | 6 of 9 | 10 of 12 | 7 of 10 |
 | The two narrow witnesses | 10 of 15 | 6 of 9 | 10 of 13 | 7 of 8 |
@@ -199,8 +204,8 @@ each of the two witnesses was narrower than the finding it tested.
 
 | Left out | Row that changes | Frozen estimate, before and after |
 |---|---|---|
-| Deviation 5, all ten attempts | Implementer, first wave | +67 to -40 |
-| Deviation 5, all ten attempts | Corrector, first wave | +17 to -44 |
+| Deviation 5, ten flagged attempts | Implementer, first wave | +67 to -40 |
+| Deviation 5, ten flagged attempts | Corrector, first wave | +17 to -44 |
 | Deviation 5, only the two in `DEVIATIONS.md` | Implementer, first wave | +67 to +80 |
 | Deviation 7 | Implementer, second wave | 0 to 0 |
 | Deviation 8 | Corrector, second wave | +36 to +40 |
@@ -210,10 +215,10 @@ each of the two witnesses was narrower than the finding it tested.
 | All of them | Corrector, first wave | +17 to -57 |
 | All of them | Corrector, second wave | +36 to +40 |
 
-Leaving out the ten attempts under deviation 5 removes only Codex draws,
-so it also changes the balance between the clients. The change of sign
-therefore does not show the effect of the faulty brief, and the result
-depends heavily on which attempts are left out.
+Leaving out the ten flagged attempts removes only Codex draws, so it
+also changes the balance between the clients. The change of sign
+therefore does not show the effect of the brief, and the result depends
+heavily on which attempts are left out.
 
 ### Limits
 
@@ -225,11 +230,13 @@ did not implement did the reviews.
 In 12 of the 23 corrections, the drawn corrector was also the session's
 reviewer: Claude in 7, Codex in 5. Under the amendment, the coordinators
 had to report every review in which a client judged its own correction.
-They logged none. The session logs show 22 such reviews, 11 by each
-client, all launched and finished. Of the 22, 20 covered the whole tree,
-as a gate review does, and 2 covered only the changes since the last
-review. The coordinator did not work out which of the 20 served as
-gates, or match each review to the correction it judged.
+They logged none. The session logs show 22 reviews by the drawn
+corrector after its first correction, 11 by each client, all launched
+and finished. For 20 of them, the logs show that the reviewed tree was
+the one the client's own correction had produced. The other two have no
+record of the reviewed tree. By scope, 20 covered the whole tree and 2
+covered only the changes since the last review. The coordinator did not
+work out which served as gates.
 
 ## The historical cohort
 
@@ -291,17 +298,17 @@ repository, which exists only on the owner's machine.
    different ways. Both forms identify the tree.
 5. Tarlatan 0.3.13 told Codex editors to run tests only through
    `tl-test`, even in projects that had not set it up. `DEVIATIONS.md`
-   lists two drawn implementations as affected, which is too few. For
-   this report, the coordinator read the logged brief of each drawn
-   Codex attempt. Tarlatan describes `tl-test` in a brief only when the
-   project has set it up, so this report counts a brief as faulty if it
-   required `tl-test` without describing it. The projects' settings at
-   the time of each launch were not checked separately. Ten briefs met
-   that test: seven of Codex's 15 implementations and three of Codex's
-   13 corrections, all in the first wave. All ten were launched, and the
-   session logs record all ten as usable. Eight succeeded under the
-   study's scoring, which also required the checks to pass. Whether the
-   fault caused the two failures was not established.
+   lists two drawn implementations as affected. For this report, the
+   coordinator read the logged brief of each drawn Codex attempt.
+   Tarlatan describes `tl-test` in a brief only when the project has set
+   it up, so the coordinator flagged each brief that required `tl-test`
+   without describing it. The projects' settings at the time of each
+   launch were not checked, so a flag is not proof of the fault. Ten
+   briefs were flagged: seven of Codex's 15 implementations and three of
+   Codex's 13 corrections, all in the first wave. All ten were launched,
+   and the session logs record all ten as usable. Eight succeeded under
+   the study's scoring, which also required the checks to pass. Whether
+   the brief caused the two failures was not established.
 6. The coordinator listed the sealed directory and printed three rows of
    settings from the live log, but no draws or outcomes.
 7. Claude Code left a scratch directory that failed a check, so one of
@@ -323,7 +330,7 @@ Three more departures are missing from `DEVIATIONS.md`:
   log. `2026-12-14-measurement/wave-1/frozen-scripts.md` has the
   details. Before computing this report's totals, the coordinator
   confirmed that the two scripts matched the hashes recorded there.
-- The coordinators did not log the 22 reviews in which a client judged
+- The coordinators logged none of the reviews in which a client judged
   its own correction.
 - Under the protocol, the owner was to spot-check a tenth of the
   verdicts. The coordinator found no record of a spot check of the
@@ -333,7 +340,7 @@ Three more departures are missing from `DEVIATIONS.md`:
 
 Claude wrote the report, coordinated the study, and is one of the two
 clients compared. Codex, the other client, wrote much of the scoring and
-analysis code and checked three drafts. The numbers for the panel and
-the live draws come from the study's own scripts, and the breakdowns
-from short scripts that call them. The cohort numbers come from
+analysis code and checked four drafts. The numbers for the panel and the
+live draws come from the study's own scripts, and the breakdowns from
+short scripts that call them. The cohort numbers come from
 `cohort-labeled.json`.
