@@ -1,7 +1,7 @@
 # Triage docket: every parked decision and open item
 
-Date: 2026-12-25. Status: recommendations; the owner has ruled on nothing
-here.
+Date: 2026-12-25. Status: ruled. On 2026-12-26 the owner adopted every
+recommendation in this docket as written (see Rulings at the end).
 
 This docket puts every parked decision and every open roadmap item in front of
 the owner once. Its bias is to kill by default: an item earns its place by
@@ -381,3 +381,30 @@ and 34 done?.
 
 Section 2 recommends 89 kills, 27 somedays, 10 queues, and 34 done?s.
 Section 1 adds no further queue items; its survivors are rows of the table.
+
+## Rulings
+
+On 2026-12-26 the owner adopted all ten recommendations of section 1 as
+written, in one sitting, knowing that decisions 2 to 4 partly reverse
+his approvals of 2026-12-11. He also adopted section 2's table as
+written: 89 kills, 27 somedays, 10 queue rows, and 34 done?s. In
+particular:
+
+1. The dossier is adopted; its wording fix is queued as N4.
+2. The agent command-set design is killed; `denyRead` is queued as N1.
+3. The shared phase table goes to Someday.
+4. The mutation-testing harness is killed, the StrykerJS trial included.
+5. The implementation panel is killed; its intent folds into the study's
+   final report. Committing the owner's proposal file here (ac2a2e0) is
+   ratified.
+6. The holder-death diagnosis stays dormant; N2 is queued.
+7. Pinnule's G3 and Fourth Out's V02 run on the default schedule.
+8. Train 1 ships as release 0.3.17, after one full macOS suite run.
+9. The study's final report is written next, naming deviations 1 to 8.
+10. The AGENTS.md amendment is adopted (committed as b95daab).
+
+N1 to N4 entered `docs/backlog.md` as Q10 to Q13, bringing the Queue to
+13 of 20. The ruling was given through the coordinator's decision
+interview of 2026-12-26; the owner chose the recommended option on each
+of its four questions (AGENTS.md, the docket, landing with Train 1, and
+running the macOS suite at once).

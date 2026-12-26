@@ -75,11 +75,17 @@ to him at each train. The first docket is
 | Q7 | Split five modules near the line limit | refactor | reform | T1 | T3 |
 | Q8 | An `account/` subdirectory | refactor | reform | T1 | T3 |
 | Q9 | `tl check` on GitHub runners | feature | roadmap | T1 | T3 |
+| Q10 | Deny agents reads of the owner's credential files | feature | docket N1 | T1 | T3 |
+| Q11 | Record the holder's exit; check the Node version | feature | docket N2 | T1 | T3 |
+| Q12 | Refuse a launch under a replaced Codex profile | feature | docket N3 | T1 | T3 |
+| Q13 | Correct the misleading brief and notice wording | feature | docket N4 | T1 | T3 |
 
 In the notes below, "41 decisions" is
 [the decisions note](plans/2026-12-25-dogfood-41-decisions.md), "reform"
-is the owner's reform of 2026-12-25, and "D4-B" is the owner's decision
-of the same day to park pacing and unattended operation.
+is the owner's reform of 2026-12-25, "D4-B" is the owner's decision
+of the same day to park pacing and unattended operation, and "docket"
+is [the triage docket](plans/2026-12-25-triage-docket.md), whose items
+N1 to N4 the owner admitted on 2026-12-26.
 
 ### Q1. 41a, the rest
 
@@ -196,6 +202,43 @@ candidate of 2026-12-25
 script as it was before this repository versioned it. CI runs only Linux,
 and the open question for this item's task is whether CI adds a macOS
 job.
+
+### Q10. Deny agents reads of the owner's credential files
+
+Docket N1, from its table's T9. Neither client's agents are denied
+reads of the owner's credential files; `src/` has no `denyRead`. The
+gap was raised three times (2026-11-24, 12-07, 12-11). The command-set
+design around it was killed (docket decision 2); this item ships
+`denyRead` alone, one small slice, and a probe already passed six of
+the paths.
+
+### Q11. Record the holder's exit; check the Node version
+
+Docket N2, from its table's T100. Record the holder's exit or signal,
+and check the Node version before `tl check` starts. Three holder
+deaths under Node 26 disabled a gate without a reason (GitHub #5). The
+holder-death diagnosis itself stays dormant (docket decision 6). The
+new log field ships in 0.4.0, so that logs change format once.
+
+### Q12. Refuse a launch under a replaced Codex profile
+
+Docket N3, from its table's T95. Refuse a Codex launch whose permission
+profile or approval policy the machine's managed requirements replace.
+An editor once ran under an unverified profile and `Success` was
+recorded (GitHub #2, 2026-12-08; again 12-14).
+
+### Q13. Correct the misleading brief and notice wording
+
+Docket N4, from its decision 1 and its table's T117. Reword the
+held-change remarks in `src/format/brief-changes-words.ts:44-73` as
+decision 1 says: the held remark states that the change is on a logged
+path to this tree and that the corrector must look at the tree before
+keeping or redoing it; the introductions drop "do not undo them"; the
+other remarks say "not held" without the claim about chains. No proof,
+and no content comparison. Also correct the "no usable review" line
+that `session open` prints as if it were a warning, and the untrue
+refund sentence `src/format/incomplete-notice.ts:51` prints after a
+back-up. One small patch: strings, their tests, and the brief goldens.
 
 ## Someday
 
