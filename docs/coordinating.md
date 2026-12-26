@@ -58,6 +58,20 @@ expected. To record that the findings were answered, add a ruling with
 `--settles` for each finding, recorded against the revised file; `task
 status` shows it in force on the current digest.
 
+### Planning sessions
+
+Every fourth session on the tarlatan repository itself is a sweep slice,
+under the rule in [the backlog](backlog.md), and the coordinator keeps
+the count in the backlog's preamble.
+
+The configured default assignment of clients to roles changes only when
+the owner rules on it at a release train ([Releasing](releasing.md)), on
+evidence in the train's docket, and the coordinator records the ruling. The
+default never changes for one task (owner, 2026-12-25). This rule covers
+only the default. A choice of clients for one session at `session open`,
+and a departure for one launch with its `--reason`, follow
+[The loop](#the-loop) as before.
+
 ## The loop
 
 ```sh
@@ -108,10 +122,41 @@ Between steps, run the project's checks on the session's tree with `tl
 check`, or record a waiver with `tl check waive --note <reason>`. When
 a `checks` block is configured, a review waits for a check or a
 waiver (`CheckRequired`). Tarlatan refuses to rerun a check whose setup
-failed, with `AlreadyChecked`; `tl check --again` runs it once more. If you run
-the checks yourself instead, run them on the supervisor worktree, and
-keep the machine awake for the whole run: a check that spans a sleep can
-fail by the hundred on timeouts.
+failed, with `AlreadyChecked`; `tl check --again` runs it once more.
+
+When the target is tarlatan itself, you run the full checks on GitHub CI
+(owner, 2026-12-25). The owner's standing authorization of 2026-12-25
+covers two actions: pushing throwaway `ci/` branches, and pushing or
+merging changes whose only purpose is keeping the hosted checks working
+(the workflow files and `tools/coordinator`). Ask the owner before any
+other push.
+
+```sh
+tools/coordinator/ci-check.sh <tree> <name>
+```
+
+`<tree>` is the id of the session's current tree, which `tl status`
+prints. At a landing, `git rev-parse <branch>^{tree}` prints the id.
+[The script](../tools/coordinator/ci-check.sh) commits exactly that tree
+onto a throwaway branch, `ci/<name>`, pushes it, and waits for the check
+workflow: the faster
+[`check-parallel.yml`](../.github/workflows/check-parallel.yml) when the
+tree contains that file, otherwise `check.yml`. With the parallel
+workflow the script also cancels the duplicate `check.yml` run the push
+started. The script prints the run's URL and a `RESULT` line, and deletes
+the branch when it exits. Only `RESULT completed success` is a pass. The
+runners are Linux, so a pass says nothing about macOS.
+
+Before the review, record the run's result, pass or fail, with
+`tl check waive --note <run URL and tree>` and a ruling
+(`tl ruling add --text <text>`) that states the result. The review's
+brief shows the waiver and the ruling.
+
+If you run the checks locally instead, because GitHub is down or its queue
+would outlast the session, say so in the waiver note. If you run any
+target's checks yourself, run them on the supervisor worktree, and keep
+the machine awake for the whole run: when a check spans a sleep, its tests
+can fail by the hundred on timeouts.
 
 ## Findings
 
@@ -128,11 +173,24 @@ Check each finding against the code before acting on it. Then:
   [<reviewOpId>:]<findingId> --note <reason>`, when the owner agrees;
 - bring a product question to the owner.
 
-A correction follows a review that asked for changes. After a review
-with no findings, `correct` is refused; put the requirement in a ruling
-and let the next review raise it. Corrections are limited per session;
+A correction follows a review that asked for changes, or one whose
+reviewer stopped early and reported findings. After a review with no
+findings, tarlatan refuses `correct`; if you or the owner still want a change
+the review did not ask for, put it in a ruling and let the
+next review raise it. Corrections are limited per session;
 `tl rounds grant <n> --note <reason>` adds more, and `session close
 --unconverged` ends a session that will not converge.
+
+### Recurring causes
+
+When one cause produces its third finding, the coordinator must propose a
+root-cause task for [the backlog](backlog.md) instead of deferring the
+instance again (owner, 2026-12-25). The owner decides whether to
+admit the task, as with any item; at the cap, he chooses what it
+displaces. Count occurrences of the cause: an occurrence is a finding a
+review records, whatever its severity, counted across the target's
+sessions. Reviews repeating the same unfixed instance within one session
+count it once, and deferrals do not count.
 
 ### Writing the findings file
 
@@ -218,16 +276,27 @@ status`, and once the client's processes have stopped, record that with
 ## Closing
 
 `tl session close --finished --attest` needs the owner's decision, and so
-does every push, tag and release. Apply the session's work to the target's
-branch, run the full checks there, and stage named files, never a
-directory.
+does every tag, every release, and every push except those the owner's
+standing authorization of 2026-12-25 covers ([The loop](#the-loop)).
+
+Apply the session's work to the target's branch, and stage named files,
+never a directory. You make local commits as part of recorded work,
+without a separate OK. Then land by the numbered list under
+[Accounting for the diff](#accounting-for-the-diff); for tarlatan, the
+checks there take the CI route of [The loop](#the-loop), including its
+local fallback.
 
 ## Accounting for the diff
 
 After the session closes, land the slice in this order:
 
 1. Commit the slice locally on the landing branch.
-2. Run the account against that commit. Give the session's id
+2. Run the target's full checks on that commit's tree. For tarlatan,
+   give `ci-check.sh` the id that `git rev-parse <branch>^{tree}` prints,
+   and put the run's URL in the session record at the end of the task
+   file. A failed check, or none, blocks the push until the owner says it
+   may go ahead; record that OK beside the URL.
+3. Run the account against that commit. Give the session's id
    explicitly, and the commit's full id (`git rev-parse <branch>` prints
    it):
 
@@ -235,11 +304,13 @@ After the session closes, land the slice in this order:
    tl account --session <id> --to <that commit's full id>
    ```
 
-3. Put its output in the slice's record.
-4. Then push.
+4. Put the account's output in its own file beside the task file, and
+   name that file in the session record.
+5. Push, with the owner's OK.
 
 An account that exits nonzero blocks the push until the owner says it
-may go ahead; record that OK in the slice's record beside the output.
+may go ahead; record that OK in the session record, beside the account
+file's name.
 
 The account walks the session's kept trees in log order and prints, for
 every path, each step that changed it, with a self-check that the rows
@@ -263,9 +334,9 @@ when it restores the same tree. It shows the target, the owner's note,
 the keep-count decision and both log positions. The superseded steps
 keep their rows, and the self-check includes the restore.
 
-The account ends with a section "Findings": every finding of every
-review of the session that left a report, task reviews aside, in log
-order, each once, with its severity, its path and one disposition.
+The account ends with a section "Findings" (since 0.3.17): every finding
+of every review that left a report in the session, task reviews aside, in
+log order, each once, with its severity, its path and one disposition.
 "Overruled" gives the ruling. "Answered, reviewed" means a usable
 correction on the current line has a section for the finding in its
 copy, and a usable review after it on that line saw the answer; the
@@ -283,8 +354,8 @@ disposition, and the unreadable reviews on their own, since the list may
 then not be complete.
 
 It exits 0 only when the self-check passed, every link was read, every
-correction's copy was found and read, every review's findings were read,
-and, when `--to` is supplied, the landing was compared.
+correction's copy was found and read, every review's findings were read
+(since 0.3.17), and, when `--to` is supplied, the landing was compared.
 Exit 3 means the account is incomplete or inconsistent: it still prints
 in full. The row that says why may be `unsupported: <what>, at
 <position>` where the walk stopped (a retry, an unpaired, incomplete,
