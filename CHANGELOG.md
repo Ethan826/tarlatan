@@ -59,7 +59,9 @@ Train 1 closed on 2026-12-26:
 - Switched to 0.3.17: Heald (from 0.3.15), and Pinnule, durable-effect
   and Waxwing (from 0.3.16).
 - Postponed, because a session was open: Fourth Out and Skills, both on
-  0.3.16.
+  0.3.16. Both switched later the same day, after their sessions closed.
+- Hodos, left out of the first round of switches, also switched that day
+  (from 0.3.16).
 - Backlog rows expired: none. Backlog rows shipped: none.
 
 ## 0.3.16 (2026-12-25)
