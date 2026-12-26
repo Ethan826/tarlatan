@@ -6,13 +6,18 @@ counts as a breaking change, are in
 Each entry lists changes to on-disk formats, the CLI, the configuration
 and behavior.
 
-## Unreleased
+## 0.3.17 (2026-12-26)
 
-The project log, the ledger, the target binding, the configuration, the
-state files and the CLI's commands and flags are unchanged. Claude's
-implement and correct briefs and a Codex editing launch's environment and
-profile change (dogfood-52), and `tl account` prints one more section
-(dogfood-53).
+A patch, and train 1. The project log, the ledger, the target binding,
+the configuration, the state files and the CLI's commands and flags are
+unchanged. Claude's implement and correct briefs and a Codex editing
+launch's environment and profile change (dogfood-52), and `tl account`
+prints one more section (dogfood-53). The release also ships the
+documents of the owner's reform of 2026-12-25: `docs/backlog.md` is the
+plan of record, `docs/releasing.md` holds the versioning rules and the
+release train, `docs/coordinating.md` documents the practice sessions
+follow, `tools/coordinator/` versions the hosted-check script, the
+roadmap is archived, and the triage docket of 2026-12-25 is ruled.
 
 - Dogfood-53 ends `tl account` with a section "Findings", in its text
   and as the key `findings` of `--json`: every finding of every review of
