@@ -1,33 +1,14 @@
 # Tarlatan: agent instructions
 
-Tarlatan is a small personal supervisor. It drives unmodified Claude Code
-and Codex clients through tranches of work on one target repository:
-Claude implements and corrects; Codex reviews first and at the gate and
-Claude reviews the rounds between, by default; and the user approves
-before the next tranche. It paces launches against the user's
-subscription windows, renews context with every step, and keeps durable
-checkpoints.
+Tarlatan is an assisted supervisor that drives unmodified Claude Code and
+Codex clients through tranches of work on one target repository: it paces
+nothing, and the owner approves each tranche.
 
-Status (2026-12-08): the owner approved the design at revision 6.1; its
-open items stay open unless a later owner ruling resolves them. v0.3.0
-is tagged on `main` (`CHANGELOG.md`): the dogfood cycles 10 to 27 and
-Codex editing slices 1 and 2. It brings agent-run tests, task review,
-`tl next` and `tl await`, the shared session record (`tl change` and
-drift, the accepted set, `tl check` and its gates, log format 5), the
-recorded client policy with Claude reviewing the rounds between, and
-Codex as implementer and corrector. Targets take it between sessions,
-from its release worktree. The plans' execution records hold every
-ruling. Production git runs through `cleanGit`, `pinnedGitWith` and
-`snapshotGitWith` (`src/runtime/git.ts`,
-`src/runtime/git-environment.ts`), with a private git home that tarlatan
-creates and checks. The next work is v0.3.1: dogfood-28, which makes `tl
-next`'s verdicts match the commands for the Codex reviewer, task review
-and close's HEAD, and a cause on every review finding. Then v0.4: one
-phase list shared by `next` and the commands, review convergence, and
-the lint against manual conditionals at Effect type boundaries with its
-sweep (the roadmap, `docs/plans/2026-11-24-robustness-roadmap.md`).
-Tarlatan's own sessions still run the owner's check script; the switch
-to `tl check` waits on the owner's OK. Landing, push, each live client
+The spec of record is `docs/how-it-works.md`, `CHANGELOG.md`, and the
+decisions notes in `docs/plans/`, with `docs/backlog.md` as the plan of
+record.
+
+Landing, push, each live client
 run, each release, the rest of B11 and B12 to B18 each need the owner's
 authorization; scoping a slice does not authorize it.
 
@@ -51,17 +32,17 @@ update.
 Until the Codex windows enter the default policy, every Codex launch
 needs a waiver.
 
-Start with `docs/plans/2026-11-14-agent-supervisor-design.md`; its
-decision record and the finished Ralph trial are beside it. Do not repeat
-the Ralph trial.
+Start with `docs/how-it-works.md`. The 2026-11-14 design and its decision
+record are historical provenance beside the finished Ralph trial. Do not
+repeat the Ralph trial.
 
 ## Releases
 
 Targets other than tarlatan itself run a tagged release from its own
 worktree (`~/Desktop/tarlatan-release/<tag>`), never this checkout.
 Tarlatan follows semantic versioning; the compatibility surface, the
-patch and minor rules, and the release steps are in the roadmap's
-"Versioning" (`docs/plans/2026-11-24-robustness-roadmap.md`). A change
+patch and minor rules, and the release steps are in
+`docs/releasing.md`. A change
 to the project log, the ledger, the target binding or the state files
 needs a minor release and a migration or an explicit refusal, never a
 silent misread. Record each release in `CHANGELOG.md`.
@@ -73,7 +54,10 @@ pure, total Domain and Features; Format for decoding and encoding;
 Runtime in Effect for processes and storage and for the clock, git and
 notification; Program wires capabilities; the facade (CLI) converts input
 and leaves every decision to the core. Persistent state lives in the shell and passes through the
-pure functions.
+pure functions. Production git runs through `cleanGit`, `pinnedGitWith`
+and `snapshotGitWith` (`src/runtime/git.ts`,
+`src/runtime/git-environment.ts`), with a private git home that tarlatan
+creates and checks.
 
 Load the skills `effect-v4` and `readable-functional-code` before writing
 or reviewing code in `src/` or `test/`. Copies of them and of
@@ -193,6 +177,10 @@ and the design rule it implements. So does substantial private code: a
 helper with a rule in it, though a one-line adapter needs none. File-level
 `//` comments do not count. `test/docs/tsdoc.test.ts` fails on an exported
 declaration without TSDoc; private code rests on review.
+
+A slice that changes behavior updates the documents that make claims
+about it (`docs/how-it-works.md`, `docs/coordinating.md`, and `README.md`)
+in the same slice, and reviewers check this.
 
 ## Writing
 
