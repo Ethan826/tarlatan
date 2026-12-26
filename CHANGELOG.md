@@ -14,7 +14,7 @@ unchanged. Claude's implement and correct briefs and a Codex editing
 launch's environment and profile change (dogfood-52), and `tl account`
 prints one more section (dogfood-53). The release also ships the
 documents of the owner's reform of 2026-12-25: `docs/backlog.md` is the
-plan of record, `docs/releasing.md` holds the versioning rules and the
+plan of record, `docs/releasing.md` gives the versioning rules and the
 release train, `docs/coordinating.md` documents the practice sessions
 follow, `tools/coordinator/` versions the hosted-check script, the
 roadmap is archived, and the triage docket of 2026-12-25 is ruled.
