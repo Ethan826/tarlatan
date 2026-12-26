@@ -6,14 +6,14 @@ This file is the plan of record (owner, 2026-12-25). It supersedes
 Releases run as a weekly train. A train is one release and the steps
 around it ([Releasing](releasing.md)). Every release is a train, whether
 it ships on a Friday or on another day, and expiries count trains. Trains
-are numbered, and T1 is the next release, 0.3.17.
+are numbered, and T1 was release 0.3.17.
 
-The current train is T1. The coordinator advances this line in the
+The current train is T2. The coordinator advances this line in the
 train's closing commit ([Releasing](releasing.md#the-release-train),
 step 6), which also appends to the just-released train's `CHANGELOG.md`
 entry.
 
-T1 itself ships only the two landed slices, dogfood-52 and dogfood-53,
+T1 itself shipped only the two landed slices, dogfood-52 and dogfood-53,
 and the documents of the owner's reform of 2026-12-25, this file among
 them.
 

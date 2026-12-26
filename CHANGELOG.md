@@ -54,6 +54,14 @@ roadmap is archived, and the triage docket of 2026-12-25 is ruled.
   remove the directory. The longer text counts toward the existing brief
   limits. Codex's briefs and every review brief are unchanged.
 
+Train 1 closed on 2026-12-26:
+
+- Switched to 0.3.17: Heald (from 0.3.15), and Pinnule, durable-effect
+  and Waxwing (from 0.3.16).
+- Postponed, because a session was open: Fourth Out and Skills, both on
+  0.3.16.
+- Backlog rows expired: none. Backlog rows shipped: none.
+
 ## 0.3.16 (2026-12-25)
 
 A patch: the project log, the ledger, the target binding, the
