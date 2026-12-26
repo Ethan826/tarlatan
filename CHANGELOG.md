@@ -2,7 +2,7 @@
 
 Tarlatan follows semantic versioning, 0.x for now. The rules, and what
 counts as a breaking change, are in
-[the roadmap's "Versioning"](docs/plans/2026-11-24-robustness-roadmap.md).
+[Versioning](docs/releasing.md#versioning).
 Each entry lists changes to on-disk formats, the CLI, the configuration
 and behavior.
 

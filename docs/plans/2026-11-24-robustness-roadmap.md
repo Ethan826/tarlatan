@@ -1,5 +1,11 @@
 # Roadmap: from dogfooding to running reliably in another repository
 
+ARCHIVED 2026-12-25 by the owner's direction. The plan of record is
+[the backlog](../backlog.md). An item below binds only where
+docs/backlog.md cites it. To revive one, anyone proposes it as a new
+backlog item with evidence of a new instance of the problem, and the owner
+admits it. The "Versioning" rules are now in [Releasing](../releasing.md).
+
 Status: proposal, 2026-11-24, written at the owner's request. Each item
 needs its own task and authorization. Order is a recommendation.
 

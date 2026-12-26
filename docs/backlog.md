@@ -1,0 +1,249 @@
+# Backlog
+
+This file is the plan of record (owner, 2026-12-25). It supersedes
+[the roadmap](plans/2026-11-24-robustness-roadmap.md), which is archived.
+
+Releases run as a weekly train. A train is one release and the steps
+around it ([Releasing](releasing.md)). Every release is a train, whether
+it ships on a Friday or on another day, and expiries count trains. Trains
+are numbered, and T1 is the next release, 0.3.17.
+
+The current train is T1. The coordinator advances this line in the
+train's closing commit ([Releasing](releasing.md#the-release-train),
+step 6), which also appends to the just-released train's `CHANGELOG.md`
+entry.
+
+T1 itself ships only the two landed slices, dogfood-52 and dogfood-53,
+and the documents of the owner's reform of 2026-12-25, this file among
+them.
+
+Sessions since the last sweep slice: 0. The coordinator updates this
+line when a session opens on this repository.
+
+The spine is the decided work, Q1 to Q4; it does not expire and counts
+toward the cap of 20 items. It ships as 0.4.0, except that Q1's
+first remaining slice, the ledger shown by `status` and `next`, changes
+no format and may ship earlier.
+
+In the Queue's table, "Entered" is the train that was current when the
+item joined the Queue. "Expires" is the item's expiry train: when that
+train becomes the current one, the coordinator deletes the item.
+
+- Anyone may propose an item. The owner admits it, and the coordinator
+  records it.
+- The Queue holds at most 20 items. The coordinator refuses a new item
+  past 20; the owner may kill an item (its row is deleted) or displace it to
+  Someday, to admit another; the train's entry lists both.
+- An item expires two trains after the one it entered at. An item that
+  entered at T1 expires at T3.
+- Scheduling renews an item. When an item is named in a session's task,
+  the coordinator sets the item's "Expires" two trains ahead of the train
+  then current.
+- Expiry is automatic, and no one confirms it. At each train's close the
+  coordinator advances the current-train line, deletes every row whose
+  expiry train has become current, and lists the deleted items by name in
+  the just-released train's `CHANGELOG.md` entry. Anyone may propose a
+  deleted item again, as a new item, with evidence of a new instance of
+  the problem, and the owner decides whether to admit it.
+- A shipped item leaves the same way: the coordinator deletes its row at
+  the close of the train that ships the work, and lists the item as
+  shipped in that train's `CHANGELOG.md` entry. A spine item, which never
+  expires, leaves the Queue only this way.
+- A sweep slice is a session whose task holds only Queue items outside
+  the spine. Every fourth session on the tarlatan repository itself is a
+  sweep slice. The coordinator keeps the count, and the first session
+  after this reform lands is number one. The coordinator proposes the
+  slice's items, and the owner approves the task as he does any other.
+- Someday items are exempt from the cap and from expiry.
+
+## Decision docket
+
+The coordinator collects the decisions the owner must make and puts them
+to him at each train. The first docket is
+[the triage docket of 2026-12-25](plans/2026-12-25-triage-docket.md).
+
+## Queue
+
+| Id | Item | Class | Origin | Entered | Expires |
+|---|---|---|---|---|---|
+| Q1 | 41a, the rest | feature | 41 decisions | T1 | spine |
+| Q2 | 41b: close rules and gate budget | feature | 41 decisions | T1 | spine |
+| Q3 | Assisted-mode admission | removal | D4-B | T1 | spine |
+| Q4 | Release 0.4.0 | release | 41 decisions | T1 | spine |
+| Q5 | A gate test for this file | gate | reform | T1 | T3 |
+| Q6 | A test that the two check workflows agree | gate | roadmap | T1 | T3 |
+| Q7 | Split five modules near the line limit | refactor | reform | T1 | T3 |
+| Q8 | An `account/` subdirectory | refactor | reform | T1 | T3 |
+| Q9 | `tl check` on GitHub runners | feature | roadmap | T1 | T3 |
+
+In the notes below, "41 decisions" is
+[the decisions note](plans/2026-12-25-dogfood-41-decisions.md), "reform"
+is the owner's reform of 2026-12-25, and "D4-B" is the owner's decision
+of the same day to park pacing and unattended operation.
+
+### Q1. 41a, the rest
+
+41a is the finding ledger: every finding of a session gets exactly one
+disposition. Add `tl change --settles`, let `tl overrule` name any finding of the
+session, and add the two events these need, `FindingSettled` and
+`FindingOverruledElsewhere`, which make log format 6.
+
+The behavior is in `docs/plans/2026-12-13-dogfood-41a-design.md:57-117`.
+The owner's answers A1 to A3 are in
+`docs/plans/2026-12-25-dogfood-41-decisions.md:46-55`. The first slice
+landed as dogfood-53 (see its entry in `CHANGELOG.md`), in `tl account`
+only. This item is the rest of 41a, probably two sessions: first the
+ledger shown by `status` and `next`, which changes no format and may
+ship in a 0.3.x train; then the two events, which make format 6
+(`docs/plans/2026-12-25-dogfood-53-task.md:6-11`).
+
+### Q2. 41b: close rules and gate budget
+
+Build the close rules, the gate budget, and a record at every close of
+the findings still undisposed (the `FindingsCarried` event). Generate test
+histories from the command layer, so that they have the shape tarlatan's
+own commands write.
+
+The owner's answers B1 to B5 are in
+`docs/plans/2026-12-25-dogfood-41-decisions.md:57-74`, and the order of
+work is at lines 76-82. The need for production-shaped histories comes
+from two findings of dogfood-53's second gate
+(`docs/plans/2026-12-25-dogfood-53-task.md:237-243`), described in
+the roadmap at `docs/plans/2026-11-24-robustness-roadmap.md:166-176`.
+
+### Q3. Assisted-mode admission
+
+Remove the quota hold and the `--waive` step from launches the owner
+supervises. `tl check waive` is a separate command and stays. Delete the
+TODOs at `src/domain/window.ts:7` and `src/domain/policy.ts:96`. This
+ships in 0.4.0 (owner decision D4-B, 2026-12-25).
+
+Until this item ships, every `implement`, `review`, and `correct` launch
+still takes `--waive`, on either client. Nothing supplies the monotonic clock
+(`src/program/production-capabilities.ts:104`), so pacing always answers
+Unknown, and the default policy lists no windows for Codex
+(`src/domain/policy.ts:96-101`). The launch commands declare the
+`--waive` flag in `src/facade/cli-launch-arguments.ts:29` and `:45`.
+
+### Q4. Release 0.4.0
+
+Bundle Q1 to Q3 in one release, so that the log format changes once.
+
+On 2026-12-25 the owner accepted the decisions note's recommendations,
+which include one release with both 41a and 41b
+(`docs/plans/2026-12-25-dogfood-41-decisions.md:82`).
+
+From the landing of Q1's event slice until 0.4.0, the coordinator runs
+tarlatan's own sessions from the newest release worktree, so that a new
+event cannot raise the live log to format 6. The decisions note (lines
+38-44) named v0.3.16, the newest release when the note was written.
+
+### Q5. A gate test for this file
+
+Add `test/docs/backlog.test.ts`. It parses this file and fails on a Queue
+over the cap, a row without an expiry, or an expired row still present.
+It reads the current train from the preamble and accepts "spine" as an
+expiry.
+
+The pattern to follow is `test/docs/check-workflow.test.ts`, which parses
+its file, decodes it with Schema, and names its counterexamples (lines
+1-11).
+
+### Q6. A test that the two check workflows agree
+
+Require `.github/workflows/check.yml` and
+`.github/workflows/check-parallel.yml` to run the same commands, with
+every shard from 1 to n exactly once and no `if` or `continue-on-error`.
+
+The roadmap's entry of 2026-12-25 asks for it
+(`docs/plans/2026-11-24-robustness-roadmap.md:178-184`). The parallel
+workflow repeats the commands by hand, in five test shards
+(`.github/workflows/check-parallel.yml:24-31`).
+
+### Q7. Split five modules near the line limit
+
+Decompose five modules that are at or near the limit of 250 lines a
+module (`AGENTS.md`, "Lint"). Each has had 14 to 19 commits since
+2026-12-01 (`git log --oneline --since=2026-12-01`). Line counts are from
+`wc -l` on 2026-12-25:
+
+- `src/program/attempt.ts`, 249 lines;
+- `src/program/correct.ts`, 232 lines;
+- `src/format/brief.ts`, 246 lines;
+- `src/facade/cli-arguments.ts`, 229 lines;
+- `src/facade/cli-commands.ts`, 250 lines.
+
+### Q8. An `account/` subdirectory
+
+Move the 40 flat `account-*.ts` modules into an `account/` subdirectory
+of each layer: 5 in `src/domain`, 19 in `src/features`, 9 in
+`src/format`, and 7 in `src/program`.
+
+One of them is listed by path in `canonicalModules`
+(`eslint.rules.vocabularies.js:134`,
+`src/domain/account-vocabularies.ts`). Check that the vocabulary rule
+still covers it after the move.
+
+### Q9. `tl check` on GitHub runners
+
+Let `tl check` run its commands on GitHub's runners itself, so that the
+log records a check where today it records a waiver.
+
+Today the coordinator does this by hand with
+[`ci-check.sh`](../tools/coordinator/ci-check.sh). The roadmap's
+candidate of 2026-12-25
+(`docs/plans/2026-11-24-robustness-roadmap.md:158-164`) describes that
+script as it was before this repository versioned it. CI runs only Linux,
+and the open question for this item's task is whether CI adds a macOS
+job.
+
+## Someday
+
+These entries are not commitments. Each entry says what the capability
+was, why it is parked, and what would revive it.
+
+### Pacing and unattended operation
+
+What it was: admission that reads usage against the subscription windows,
+and the unattended loop. In the implementation plan these are parts B12
+to B18 (`docs/plans/2026-11-15-implementation-plan.md:1770-1869`) and
+live test L4 (line 2033).
+
+Why parked: the owner parked it on 2026-12-25 (decision D4-B). Six weeks
+of practice showed supervision to be interactive: the owner was present
+for every tranche, and each `implement`, `review`, and `correct` launch
+needed `--waive` because admission does not read usage. The owner also
+decided to remove the launches' `--waive` flag; until Q3 ships, those
+launches still take it. The capability waits here.
+
+What would revive it: the owner deciding he wants overnight or unattended
+tranches.
+
+Where to start reading:
+
+- the approved design,
+  `docs/plans/2026-11-14-agent-supervisor-design.md`, "Pacing" (line 444)
+  and "Admission rule" (line 965);
+- the owner's ruling on what admission may claim,
+  `docs/plans/2026-11-15-admission-contract.md`;
+- the live readings of both clients' windows,
+  `research/live/results-2026-11-16.md`. An idle Codex window's reset
+  time appears to roll forward, and the owner has not decided how to
+  treat that (lines 116-124);
+- the TODOs at `src/domain/window.ts:7` and `src/domain/policy.ts:96`,
+  until Q3 deletes them; after that, git history has them.
+
+### Parallel tranches on one target
+
+What it was: several open sessions on one target, each in its own
+worktree with a declared file scope
+(`docs/plans/2026-11-24-robustness-roadmap.md:1931-1947`, 2026-12-14).
+
+Why parked: the owner parked it with the reform of 2026-12-25. Sessions
+wait on his rulings, so several sessions at once would not finish the
+work sooner: the first docket
+([2026-12-25](plans/2026-12-25-triage-docket.md)) lists decisions that
+had waited two weeks and more.
+
+What would revive it: the Queue is empty for two trains in a row while
+the owner still has work he wants done.
