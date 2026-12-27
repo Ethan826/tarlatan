@@ -21,10 +21,10 @@ record is [the backlog](../backlog.md).
   (the 41b rule set), as amended by the decisions note.
 - `2026-12-25-triage-docket.md`: the first docket of decisions for the
   owner, with his rulings of 2026-12-26.
-- `2026-12-26-measurement-report.md`: the draft final report of the study
+- `2026-12-26-measurement-report.md`: the final report of the study
   that compared Claude Code and Codex CLI by role, with
   `2026-12-26-measurement-report-cohort.md` as its table of past launches.
-  The owner has not accepted it.
+  Codex signed it, and the owner accepted it on 2026-12-26.
 
 ## Closed by the docket
 

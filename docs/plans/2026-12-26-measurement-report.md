@@ -2,8 +2,8 @@
 
 Written by Claude on 2026-12-26. Codex checked five drafts against the
 evidence and signed the report on condition of five wording corrections,
-all of which are made here word for word. The owner's acceptance is
-pending.
+all of which are made here word for word. The owner accepted the report
+the same day.
 
 The protocol, its amendment, and the other procedure files are in
 `2026-12-14-measurement/`.
