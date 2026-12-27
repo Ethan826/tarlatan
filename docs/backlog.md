@@ -166,6 +166,19 @@ The roadmap's entry of 2026-12-25 asks for it
 workflow repeats the commands by hand, in five test shards
 (`.github/workflows/check-parallel.yml:24-31`).
 
+The comparison with the `hosted-ci` skill (Skills v6.1.0) on 2026-12-27
+found three gaps to settle in the same task:
+
+- A push to a `ci/` branch starts `check.yml` too, so seven jobs can run
+  at once until `ci-check.sh` cancels it. The skill's cap is six for each
+  push. Excluding `ci/**` from `check.yml` would fix it, but
+  `ci-check.sh` falls back to `check.yml` for a tree that lacks the
+  parallel workflow, and that fallback would have to go.
+- No job proves that the five test parts together ran every test file.
+  `ci-check.sh` does require every part to succeed.
+- GitHub sets `CI=true`, and the hosted suite never runs with `CI` unset.
+  Only a run on the Mac covers that.
+
 ### Q7. Split five modules near the line limit
 
 Decompose five modules that are at or near the limit of 250 lines a
@@ -290,3 +303,38 @@ had waited two weeks and more.
 
 What would revive it: the Queue is empty for two trains in a row while
 the owner still has work he wants done.
+
+### Smaller items from the first docket
+
+The owner moved 27 items to Someday on 2026-12-26, when he adopted
+[the triage docket](plans/2026-12-25-triage-docket.md). T4, T5, T14 and
+T16 belong to "Pacing and unattended operation" above, and T150 to
+"Parallel tranches on one target". The other 22 are below. T is the row
+in the docket's table, which cites the roadmap for each item. Where the
+docket gave no condition for bringing an item back, the last column says
+so, and the owner decides.
+
+| T | Item | Why parked | What would revive it |
+|---|---|---|---|
+| T35 | Claude editors can delete files in the worktree | the owner ruled on 2026-12-03 that agents do not delete; `tl change` covers it | none given |
+| T40 | Approve a loop once, with the acting party logged | standing authorizations work | unattended runs, where it matters most |
+| T43 | Findings record their scope and proof, and how urgent they are | postponed by decision B5 of 2026-12-25 | its own slice, once modeled (B5) |
+| T60 | Choose a model for each role, smaller ones included | waited for the study's report | the report exists since 2026-12-26 and does not favor either client; the owner decides |
+| T63 | Agent launches on Linux with tests in a sandbox | no target needs it | a target that needs it |
+| T64 | Typed tools for coordinators (MCP) and a plugin | no coordinator has asked for it | a coordinator who asks |
+| T66 | Network access for agent-run tests | the sandbox cannot shut off the keychain | a sandbox that can |
+| T68 | Eleven architecture drift checks and their moves | the owner placed it after 1.0 | 1.0, and Q7 and Q8 done |
+| T73 | Reports on cost and rounds by model over time | waited for the study's report | the report exists since 2026-12-26; the owner decides |
+| T76 | `next` suggests when to start a fresh coordinator | only a convenience | none given |
+| T87 | Lint against conditionals that build Effect types | 246 sites to change, and no defect behind it | none given |
+| T89 | A re-gate scoped to the changes since the gate | Q2's budget is to be measured first | results from Q2 |
+| T90 | Severity exit and round budget for task review | depends on Q2 | Q2's rules working for sessions |
+| T93 | One phase order for `next` and the commands | Q1 and Q2 change the same rules (docket decision 3) | a target reports a wrong answer from `next`; start with the parity test |
+| T99 | Find the cause of the `tl check` holder deaths | dormant (docket decision 6); Q11 records the next death | data from a new death |
+| T101 | Review again after an owner's change to a passing tree | one report, and close lists such changes | none given |
+| T106 | `tl codex probe` | never started; accepted pins work | none given |
+| T112 | `next` before a session: no open line, wrong client | goes with T93 | T93, or a second report |
+| T114 | Ship `tl watch` | `--follow` covers most of it | none given |
+| T125 | `WrongState` names what blocks, briefly | `next` already names it; one report | none given |
+| T158 | Try the next task's first step before opening | found four defects, once | a second case |
+| T159 | The coordinator enters its own findings | one case, which cost one review | none given |
