@@ -1,8 +1,9 @@
 # dogfood-54: `tl status` and `tl next` say what became of every finding
 
-Draft, 2026-12-27. That day the owner approved rulings 1 to 3 as
-recommended, and the Codex task review. The task was then revised from
-that review's findings. He has not yet approved opening a session.
+Owner approval (2026-12-27): rulings 1 to 3, the task as revised after the
+Codex task review, and running it on the default schedule through the gate
+review. The coordinator asks him again before the close, the landing and
+any push to `assisted`.
 
 This is the second slice of dogfood-41a, the finding ledger
 (`2026-12-13-dogfood-41a-design.md`, with the owner's answers in
@@ -52,8 +53,8 @@ Show the finding ledger of the open session in `status`, in `next`, and in
 
 ## Rulings
 
-Rulings 1 to 3 are the owner's (2026-12-27) and settled. The others are
-the coordinator's, and are settled once he approves the task.
+Rulings 1 to 3 are the owner's (2026-12-27). The others are the
+coordinator's. All are settled.
 
 1. (Owner; differs from design 41a, "What is shown".) The
    text of `next` lists only the findings that still need something: those
