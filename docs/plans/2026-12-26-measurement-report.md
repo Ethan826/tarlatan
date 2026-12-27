@@ -1,14 +1,9 @@
 # Final report: Claude Code and Codex CLI by role
 
-Draft of 2026-12-26, written by Claude. Codex checked it against the
-evidence four times, and Claude revised it after each check. Codex has
-not signed it. In the fourth check Codex's main objections were that the
-report claimed too much from the ten flagged briefs of deviation 5 and
-from the reviews of a client's own corrections. Claude then changed both
-passages, and Codex has not read those changes. Claude did not adopt two
-smaller corrections, which would have called the check of the script
-hashes and the absence of fallbacks unverified, because the coordinator
-had checked both. The owner has not yet said that he accepts the report.
+Written by Claude on 2026-12-26. Codex checked five drafts against the
+evidence and signed the report on condition of five wording corrections,
+all of which are made here word for word. The owner's acceptance is
+pending.
 
 The protocol, its amendment, and the other procedure files are in
 `2026-12-14-measurement/`.
@@ -60,9 +55,9 @@ On 2026-12-23 the owner decided to end the live draws with the second
 wave, which stopped one corrector draw short of its cap. The records
 give no reason for the unused draw.
 
-Under the frozen settings for the panel reviews and the live draws,
-Claude Code ran `claude-opus-5-5` at its default effort and Codex ran
-`gpt-6.2-sol` at medium effort. The settings of individual launches were
+The frozen settings for the panel reviews and live draws specified
+`claude-opus-5-5` at Claude Code's default effort and `gpt-6.2-sol` at
+medium effort for Codex CLI. The settings of individual launches were
 not checked for this report. The cohort covers whatever model each
 session ran.
 
@@ -184,7 +179,7 @@ other 47 were drawn: tarlatan 19, Fourth Out 14, Heald 8, and
 durable-effect 6. The log has no entry for a wait, a cancellation, a
 replacement, or a fallback.
 
-### Results without the affected attempts
+### Results with selected attempts excluded
 
 Deviations 7 and 8, described below, each affected one attempt. For
 deviation 5, the tables leave out the ten attempts whose briefs were
@@ -230,13 +225,13 @@ did not implement did the reviews.
 In 12 of the 23 corrections, the drawn corrector was also the session's
 reviewer: Claude in 7, Codex in 5. Under the amendment, the coordinators
 had to report every review in which a client judged its own correction.
-They logged none. The session logs show 22 reviews by the drawn
-corrector after its first correction, 11 by each client, all launched
-and finished. For 20 of them, the logs show that the reviewed tree was
-the one the client's own correction had produced. The other two have no
-record of the reviewed tree. By scope, 20 covered the whole tree and 2
-covered only the changes since the last review. The coordinator did not
-work out which served as gates.
+The live study log contains no self-review entries. The session logs
+show 22 reviews launched and finished by the drawn corrector after the
+first correction attempt began, 11 by each client. For 20 of them, the
+logs show that the reviewed tree was the one the client's own correction
+had produced. The other two have no record of the reviewed tree. By
+scope, 20 covered the whole tree and 2 covered only the changes since
+the last review. The coordinator did not work out which served as gates.
 
 ## The historical cohort
 
@@ -328,10 +323,11 @@ Three more departures are missing from `DEVIATIONS.md`:
   instead of working out success from the evidence. One draw and its
   outcome, Fourth Out's V01, came before the fix, and both remain in the
   log. `2026-12-14-measurement/wave-1/frozen-scripts.md` has the
-  details. Before computing this report's totals, the coordinator
-  confirmed that the two scripts matched the hashes recorded there.
-- The coordinators logged none of the reviews in which a client judged
-  its own correction.
+  details. The SHA-256 digests the coordinator recorded on December 26
+  for `scripts/enroll.py` and `scripts/analyze.py` match the post-fix
+  hashes in `frozen-scripts.md`. The coordinator reports making the same
+  comparison before computing this report's totals.
+- The live study log contains no self-review entries.
 - Under the protocol, the owner was to spot-check a tenth of the
   verdicts. The coordinator found no record of a spot check of the
   panel's verdicts.
@@ -340,7 +336,7 @@ Three more departures are missing from `DEVIATIONS.md`:
 
 Claude wrote the report, coordinated the study, and is one of the two
 clients compared. Codex, the other client, wrote much of the scoring and
-analysis code and checked four drafts. The numbers for the panel and the
+analysis code and checked five drafts. The numbers for the panel and the
 live draws come from the study's own scripts, and the breakdowns from
 short scripts that call them. The cohort numbers come from
 `cohort-labeled.json`.
