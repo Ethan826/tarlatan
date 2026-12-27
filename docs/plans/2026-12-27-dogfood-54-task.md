@@ -1,8 +1,8 @@
 # dogfood-54: `tl status` and `tl next` say what became of every finding
 
 Draft, 2026-12-27. That day the owner approved rulings 1 to 3 as
-recommended, and the Codex task review. He has not yet approved opening a
-session.
+recommended, and the Codex task review. The task was then revised from
+that review's findings. He has not yet approved opening a session.
 
 This is the second slice of dogfood-41a, the finding ledger
 (`2026-12-13-dogfood-41a-design.md`, with the owner's answers in
@@ -66,8 +66,12 @@ the coordinator's, and are settled once he approves the task.
 2. (Owner.) In the text of `next`, the word after each
    finding of the awaited review becomes its disposition in the ledger, in
    the account's words, in place of "open" or "overruled". The JSON keeps
-   `overruled` as it is. A finding of the awaited review is then not
-   listed a second time.
+   `overruled` as it is. Every finding of the awaited review keeps its
+   line, also when it is overruled or answered and reviewed: ruling 1's
+   filter applies to the findings of the other reviews, which are listed
+   after them. So each entry of the ledger is printed at most once. A
+   record that lists one id twice has two entries, and both are printed
+   (dogfood-53, "Input domain").
 3. (Owner; differs from design 41a, "What is shown".) No
    command is printed beside a finding. The design asks for "the commands
    that would dispose of it". Today `overrule` accepts only a finding of
@@ -82,25 +86,38 @@ the coordinator's, and are settled once he approves the task.
    a review's findings are unreadable.
 6. `status` gains one field, and `next --json` gains one with the same
    shape. No existing field changes, moves or goes. In `next`'s report the
-   new field has a constructor default, as `gateOwed` has.
-7. One read, one answer. Within one run, a handoff that the ledger reads
-   and that the integrity lists or the stopped-review reading also judge
-   gives one answer in both places (dogfood-14 review 2 F4; F4 of review
-   `mxg5wfhv-semdxg`).
+   new field has two defaults, both empty: one when the report is built and
+   one when JSON without the key is decoded. `gateOwed` has only the first,
+   because `Schema.withConstructorDefault` does not apply to decoding.
+7. One read, one answer. Within one run, a handoff that is a regular file
+   directly in the state directory is read once, and the ledger, the
+   integrity lists and the stopped-review reading all judge those bytes
+   (dogfood-14 review 2 F4; F4 of review `mxg5wfhv-semdxg`).
+
+   Any other handoff path is the one exception. Today's `status` follows a
+   link and reads outside the state directory; `tl account` does neither.
+   There ruling 5 comes first: the existing fields and verdicts stay as
+   they are, and the ledger gives an unreadable entry, as the account does.
+   No tarlatan command writes such a path.
 8. A problem is shown. `tl account` names a findings copy it could not
    read, and a state directory it could not list, in its justification,
    which `status` and `next` do not have. So the new field also names each
    such problem, with its path and reason, and the text of `next` prints a
    line for each. Otherwise a failed read would show only as "not
-   attributable".
+   attributable". The problems are those of the ledger's own scan of the
+   directory, which `correctionsFor` (`account-ledger-reads.ts`) drops
+   today. An approved copy that no file matches is not a problem of this
+   kind, since it has no path to name: it shows as "not attributable", as
+   today. What `tl account` prints and its exit codes do not change.
 9. Reads only. No lock, no write, no file created, and no git command that
    today's `status` does not run. The state directory is listed only when
    the session has a correction whose review has findings. Files are read
    without blocking and without following a link, as `tl account` reads
    them. All of these reads go through the read-only `StatusContext`.
 10. Every new value in the text of `next` is printed through
-    `reversiblyPrintable`. A finding id that `overrule` cannot take keeps
-    today's mark (`unprintableMark`).
+    `reversiblyPrintable`, once: `renderNext` already escapes each line, so
+    a value must not be escaped before it. A finding id that `overrule`
+    cannot take keeps today's mark (`unprintableMark`).
 11. Four modules this change is likely to touch are near the limit of 250
     lines: `src/program/status-reads.ts` (250), `src/features/next.ts` and
     `src/program/status-report.ts` (244 each), and `src/program/status.ts`
@@ -120,24 +137,30 @@ the coordinator's, and are settled once he approves the task.
 | 2 | after the next usable review, `next`'s text leaves F1 out of its list but counts it as "answered, reviewed"; `status` and `next --json` still list it, with the correction and the review | a finding that leaves the text and the count, or leaves the JSON |
 | 3 | a finding of an earlier review that no copy answered is still listed as open when a later review is the awaited one | a list built from the awaited review alone |
 | 4 | after a back-up over a review, `next` lists that review's findings as superseded | findings dropped with their review |
-| 5 | no finding appears twice in `next`'s text, and a finding of the awaited review never reads "open" on one line and something else on another | the new list printed beside the old lines |
-| 6 | for any history the commands can produce, up to a session still open, the entries of `status`, `next --json` and `tl account` are equal | a second rule for dispositions, or inputs built differently |
-| 7 | for the same histories, every verdict of `next`, and every field of `status` and `next` but the new one, equal those of the base | a ledger that changes a verdict or an existing field |
-| 8 | a review whose handoff is missing gives an unreadable entry in `status` and `next`, and so does one whose handoff changed; exit codes and verdicts stay as they were | a crash, a silent skip, or a new refusal |
+| 5 | each ledger entry has at most one line in `next`'s text; an overruled finding of the awaited review keeps its line; a record with one id twice gives two lines | the new list printed beside the old lines; the filter applied to the awaited review; lines merged by id |
+| 6 | for any history the commands can produce, up to a session still open, the entries of `status`, `next --json` and `tl account` are equal, in order | a second rule for dispositions, or inputs built differently |
+| 7 | for the same histories, changing only what the ledger reads (each copy and each needed handoff present, missing or changed) changes no verdict of `next` and no field of `status` or `next` but the new one, except the fields that judge that same handoff today | a ledger that changes a verdict or an existing field |
+| 8 | a review that recorded no findings and whose handoff is missing gives an unreadable entry in `status` and `next`, and so does one whose handoff changed; a review with recorded findings still lists them after its handoff is lost; exit codes and verdicts stay as they were | a crash, a silent skip, a new refusal, or recorded findings thrown away |
 | 9 | `status`, `next --json` and `next`'s text give the path and reason of a findings copy that cannot be read; the same holds for a state directory that cannot be listed | the finding shown as "not attributable" with nothing said about the failed read |
-| 10 | a handoff replaced between two reads of one run is judged the same way everywhere that run shows it | intact in one list and changed in another |
-| 11 | with no session open, the ledger is empty, `next`'s text is what it is today, and the state directory is not listed | the ledger of the last closed session, or a read made for nothing |
-| 12 | an open session with no correction does not list the state directory | a listing on every run |
-| 13 | a FIFO named as a findings copy does not block `status`, and a link is not followed | a plain read of whatever has the name |
-| 14 | while another process holds the session lock and appends to the log, `status` and `next` still answer, and they write nothing | a lock taken, or a second log read whose events differ from the state shown |
-| 15 | a finding id, a severity and a path that hold a line break or an escape add no line to `next`'s text | a value printed as it is |
-| 16 | a `next --json` report from before this change still decodes with the new schema | a new field that is required |
+| 10 | a reader that gives other bytes on a second read shows that each handoff's content is read once in a run, on the digest path and on the stopped-review path; a handoff that is a link to the right bytes keeps today's fields and verdicts and gives an unreadable entry | two reads that happen to agree; a link that changes an existing field |
+| 11 | after a session with findings has closed, the ledger and its problems are empty, `next`'s text is what it is today, and the state directory is not listed | the ledger of the last closed session, or a read made for nothing |
+| 12 | an open session with no correction does not list the state directory, nor does one whose only correction followed a review with no findings; with two corrections that qualify it is listed once | a listing on every run, or one for each correction |
+| 13 | a FIFO or a link named as a findings copy is skipped; a regular file replaced by a FIFO or a link after it was inspected neither blocks nor is followed, and is named as a problem | a safe inspection followed by a plain open |
+| 14 | while another process holds the session lock and appends to the log, `status` and `next` still answer, and they write nothing; when `status` adopts a second log read, the ledger is built from that read's events; no git command runs that today's `status` does not run | a lock taken, a ledger from the read that was dropped, or a new git call |
+| 15 | a finding id, a severity, a path and a problem's reason that hold a line break, an escape or a backslash are printed in exactly the reversible form | a value printed as it is, or escaped twice |
+| 16 | a `NextSummary` report saved from the base, without the new key, decodes, and the new field is empty | a new field that is required; a default that only the constructor applies |
 
 Facts 6 and 7 are property tests on the histories of
-`test/features/finding-ledger-history.ts`, extended to sessions that are
-still open. The fixed run must cover a running attempt, a held back-up, a
-superseded review and a stopped review. For fact 7, the expected
-values come from the base's code; the new build must not produce them.
+`test/features/finding-ledger-history.ts`, extended in two ways: to
+sessions that are still open, and with correction copies that have the
+approved digest and keep the findings-file contract, which the generator
+does not write today. The fixed run must cover a running attempt, a held
+back-up, a superseded review and a stopped review. It must also reach
+"answered, reviewed", "answered, not reviewed" and "not attributable" at
+least once each, since three empty ledgers are also equal.
+
+The comparison with the base's own code is the coordinator's (see "Done
+when"), because an editor has no copy of the base to run.
 
 ## Rules
 
@@ -145,8 +168,11 @@ values come from the base's code; the new build must not produce them.
   only as rulings 1, 2 and 6 say. The tests that fix `next`'s "open" and
   "overruled" words may change where ruling 2 changes the word:
   `test/format/next.test.ts`, `test/format/next-escapes.test.ts` and
-  `test/program/next-unprintable.test.ts`. The handoff lists every
-  expected value changed.
+  `test/program/next-unprintable.test.ts`. So may the three texts that
+  `test/program/next.test.ts` compares, in `test/fixtures/next/`:
+  `correction-awaited.txt`, `corrections-exhausted.txt` and
+  `backed-up-past-review.txt`. The handoff lists every expected value
+  changed.
 - House style (AGENTS.md): decision-core-architecture,
   readable-functional-code and effect-v4, module and declaration limits,
   80 columns, TSDoc on exports, no lint-disable comments.
@@ -163,13 +189,20 @@ values come from the base's code; the new build must not produce them.
   each step's exact tree.
 - The handoff lists every file changed and why, and maps each test fact
   to its test.
-- Before the gate review, the coordinator runs the final tree on a copy of
-  tarlatan's state directory and records two results:
+- Before the gate review, the coordinator runs the final tree and the
+  session's base commit on copies of tarlatan's state directory, and
+  records the results. The account and the ledger read a handoff only
+  directly in the state directory, so in each copy the recorded paths are
+  rewritten to the copy. First the coordinator checks the copy itself: a
+  stopped review whose handoff is known to be intact gives its findings.
+  Then:
   - with the log cut at the end of dogfood-53's first correction, `next`
     calls the five findings of review `my3jkw6e-ikfuod` "answered, not
     reviewed";
   - with the log cut before the close of each of tarlatan's 71 sessions,
-    the entries of `status` equal those of `tl account` on the same cut.
+    the entries of `status` equal those of `tl account` on the same cut;
+  - on the same cuts, `status` and `next --json` equal the base's once the
+    new field is removed.
 
 ## Scope
 
@@ -182,3 +215,35 @@ can ship in a 0.3.x release.
 
 This is the first session on tarlatan after the reform, so it is number
 one in the count toward the next sweep slice.
+
+## What each side provides
+
+The implementer reads `AGENTS.md` and the three house-style skills under
+`.claude/skills/` (Codex reaches them through `.agents/skills`), and edits
+none of them. `bun run check` calls `git ls-files`, and `bun run docs`
+writes `site/`. The coordinator provides `tl-test`, and runs any of these
+that the sandbox refuses.
+
+## Task review
+
+Codex task review `my5f9tl9-oeaonx` (2026-12-27), eleven findings. The
+coordinator checked F3 to F7, F9 and F10 against the code, and accepted
+all eleven.
+
+- F1, F2 and F11 (minor): inputs and prerequisites. "What each side
+  provides".
+- F3 (major): on a copied state directory, both commands could agree only
+  because both refuse the recorded paths. "Done when" rewrites the paths
+  and first checks that a known handoff reads.
+- F4 (major): `status` follows a link that the account refuses, so rulings
+  5, 7 and 9 conflicted. Ruling 7 now says which comes first; facts 10 and
+  13 test it.
+- F5 (major): two readings of rulings 1 and 2. Ruling 2 now says that the
+  awaited review keeps every line, and that repeated ids are kept.
+- F6 (minor): which problems are shown. Ruling 8.
+- F7 (major): the property could pass on empty ledgers, and an editor
+  cannot run the base. "Tests" and "Done when".
+- F8 (major): reads, listings, replaced files and git calls. Facts 10, 12,
+  13, 14 and 15.
+- F9 (minor): the three expected texts. "Rules".
+- F10 (minor): a default for decoding too. Ruling 6 and fact 16.
