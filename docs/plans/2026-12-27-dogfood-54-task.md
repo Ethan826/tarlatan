@@ -248,3 +248,58 @@ all eleven.
   13, 14 and 15.
 - F9 (minor): the three expected texts. "Rules".
 - F10 (minor): a default for decoding too. Ruling 6 and fact 16.
+
+### Session record (my61qrfs-fseef0, 2026-12-27)
+
+The default schedule: Claude implemented and corrected; Codex
+(`gpt-6.2-sol`) reviewed first and at the gate, and Claude reviewed after
+the correction. Opened on `cac4ea5` with task ruling T1. Claude cost
+$28.38 (implement $24.01, correction $3.72, review $0.65); Codex used its
+plan.
+
+Full checks ran on GitHub CI (Linux), each on the step's exact tree on a
+throwaway `ci/` branch, and were recorded with `tl check waive`. The full
+suite did not run on macOS.
+
+- Implement (Claude, `my61rgkg-3mo2nt`), tree `b02d7f35`. CI failed (run
+  52149101540) on one test, `production-flush-wiring.test.ts`: its list of
+  the modules that may import Runtime's `stateFiles` named
+  `status-reads.ts`, and the import had moved to `status-state-reads.ts`.
+  Ruling R2 set the fix, one entry replaced.
+- Review 1 (Codex, whole, `my65rq5m-kr97d1`): two majors, five minors, all
+  accepted. F1: the failed test. F2: five scratch files left by the
+  implementer. F3: a handoff whose first read failed was read again by the
+  older readers, so one run could call it both unreadable and intact
+  (ruling R6). F4 to F6: tests weaker than facts 10, 13 and 14 ask. F7: two
+  documents behind the new wording.
+- Correct 1 (Claude, `my65wj24-wk0327`): all but F2. The coordinator then
+  deleted the five scratch files, since an editor cannot, and logged it
+  (`my67a929-87fu0`, ruling R5). The account therefore lists F2 as open.
+  Tree `53017e2b`. CI passed (run 52154825711).
+- Review 2 (Claude, since the last review, `my67hl98-vdgh0m`): no
+  findings.
+- Review 3 (Codex, whole, gate, `my67jci9-quvwyu`): three minors. F1: the
+  lines of earlier reviews' findings leave out `unprintableMark`, against
+  ruling 10. F2: the property of fact 7 tries at most one of missing or
+  changed for each handoff on one history. F3: `openSpanOf` builds every
+  session's span to take the last (21 ms on tarlatan's log of 9,407
+  events, 223 ms on ten times that).
+- The owner approved overruling the three and carrying them to the next
+  slice of Q1, whose entry in `docs/backlog.md` lists them.
+- Closed finished with the owner's OK: one correction, no grants.
+
+The comparisons of "Done when" ran on copies of the state directory, on
+the implementer's tree and again on the final one, and all hold on both:
+
+- the copies read: each session's ids equal those a separate script takes
+  from the log and the handoffs (71 sessions, 852 findings), the intact
+  handoffs of 11 stopped reviews among them;
+- with the log cut at the end of dogfood-53's first correction, `next`
+  calls the five findings of `my3jkw6e-ikfuod` "answered, not reviewed";
+- with the log cut before the close of each session, the entries of
+  `status` and `next --json` equal those of `tl account`;
+- on all 72 cuts, `status` and `next --json` equal the base's in value and
+  key order once the new field is removed, with the same exit codes.
+
+The tree of the slice commit is the reviewed tree. The account is
+`2026-12-27-dogfood-54-account.md`; it is complete, exit 0.

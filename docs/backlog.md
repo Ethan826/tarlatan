@@ -17,13 +17,13 @@ T1 itself shipped only the two landed slices, dogfood-52 and dogfood-53,
 and the documents of the owner's reform of 2026-12-25, this file among
 them.
 
-Sessions since the last sweep slice: 0. The coordinator updates this
+Sessions since the last sweep slice: 1. The coordinator updates this
 line when a session opens on this repository.
 
 The spine is the decided work, Q1 to Q4; it does not expire and counts
-toward the cap of 20 items. It ships as 0.4.0, except that Q1's
-first remaining slice, the ledger shown by `status` and `next`, changes
-no format and may ship earlier.
+toward the cap of 20 items. It ships as 0.4.0, except that the ledger
+shown by `status` and `next`, which landed as dogfood-54 and changes no
+format, may ship earlier.
 
 In the Queue's table, "Entered" is the train that was current when the
 item joined the Queue. "Expires" is the item's expiry train: when that
@@ -96,12 +96,22 @@ session, and add the two events these need, `FindingSettled` and
 
 The behavior is in `docs/plans/2026-12-13-dogfood-41a-design.md:57-117`.
 The owner's answers A1 to A3 are in
-`docs/plans/2026-12-25-dogfood-41-decisions.md:46-55`. The first slice
-landed as dogfood-53 (see its entry in `CHANGELOG.md`), in `tl account`
-only. This item is the rest of 41a, probably two sessions: first the
-ledger shown by `status` and `next`, which changes no format and may
-ship in a 0.3.x train; then the two events, which make format 6
-(`docs/plans/2026-12-25-dogfood-53-task.md:6-11`).
+`docs/plans/2026-12-25-dogfood-41-decisions.md:46-55`. Two slices have
+landed (see `CHANGELOG.md`): dogfood-53 put the ledger in `tl account`,
+and dogfood-54 put it in `status` and `next`, which may ship in a 0.3.x
+train. This item is the rest of 41a: the two events, which make format 6.
+
+The next slice also takes the three minor findings of dogfood-54's gate
+review, `my67jci9-quvwyu`, which the owner carried on 2026-12-27:
+
+- F1, required: in the text of `next`, print `unprintableMark` after an
+  earlier review's finding id that `overrule` cannot take
+  (`src/format/next-ledger.ts`), and correct the escaping test that
+  expects the mark to be absent.
+- F2: in `test/program/status-ledger-property.test.ts`, try each copy and
+  handoff as present, missing, and changed on the same history.
+- F3: make `openSpanOf` (`src/features/finding-ledger-session.ts`) find
+  the last opening first and build only that session's span.
 
 ### Q2. 41b: close rules and gate budget
 
