@@ -348,3 +348,20 @@ so, and the owner decides.
 | T125 | `WrongState` names what blocks, briefly | `next` already names it; one report | none given |
 | T158 | Try the next task's first step before opening | found four defects, once | a second case |
 | T159 | The coordinator enters its own findings | one case, which cost one review | none given |
+
+### A clearer name for the `assisted` branch
+
+The branch is named after the assisted cycle, the first version of
+tarlatan it was made to build
+(`docs/plans/2026-11-19-assisted-cycle-plan.md`). It is now the branch
+where finished work is checked before it lands on `main`, and its name
+does not say so. A rename changes `.github/workflows/land.yml`, a comment
+in `check-parallel.yml`, `test/docs/check-workflow.test.ts`, and
+`docs/releasing.md`. GitHub runs `land.yml` from `main`, so the change
+to it must land under the old name first.
+
+Why parked: the name bothers the owner, who gave it a low priority on
+2026-12-27.
+
+What would revive it: a slice that already changes `land.yml`, or the
+owner's word.
