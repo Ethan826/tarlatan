@@ -2,7 +2,8 @@
 // review item B11): only reads. It has no lock, no ledger transaction and
 // no capability that publishes or appends, so the type itself keeps
 // status from writing. Production builds it in production-status.ts over
-// stores opened read-only; a test passes its own.
+// stores opened read-only; a test passes its own. Since dogfood-54 it also
+// holds the state directory's reads the finding ledger is built from.
 import type { Effect, Option } from "effect"
 import type {
   LoggedEvent,
@@ -22,6 +23,7 @@ import type {
   LedgerSnapshot,
 } from "../domain/ledger.ts"
 import type { StateFiles } from "../runtime/state-files.ts"
+import type { StateDirectory } from "./account-handoff.ts"
 import type { SessionCapabilities, SessionSettings } from "./session-context.ts"
 import type { ListKeptRefs } from "./snapshot-keeper.ts"
 
@@ -69,6 +71,12 @@ export interface StatusStoreReads {
    * review's findings file only then (owner ruling R5 of dogfood-33).
    */
   readonly regularFilePresent: (path: string) => Effect.Effect<boolean>
+  /**
+   * The state directory and its reads as `tl account` makes them: names,
+   * lstat, and regular files read without blocking or following a link.
+   * The finding ledger is read through them (dogfood-54 ruling 9).
+   */
+  readonly stateDirectory: StateDirectory
 }
 
 /** The read-only capabilities `status` runs over. */

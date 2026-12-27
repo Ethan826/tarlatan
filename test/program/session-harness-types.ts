@@ -11,6 +11,7 @@ import {
   type LedgerStore,
 } from "../../src/domain/ledger.ts"
 import { type SessionContext } from "../../src/program/session-context.ts"
+import { accountStateFiles } from "../../src/program/production-account.ts"
 import { type ListKeptRefs } from "../../src/program/snapshot-keeper.ts"
 import type {
   ReadSessionHead,
@@ -158,6 +159,10 @@ export const statusOver = (
     nowMono: context.capabilities.nowMono,
     stateFiles: context.capabilities.stateFiles,
     regularFilePresent,
+    stateDirectory: {
+      files: accountStateFiles,
+      stateDir: context.settings.stateDir,
+    },
     listKeptRefs,
     readSessionHead: Option.some(sessionHeadOf(context)),
   },

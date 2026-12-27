@@ -13,99 +13,19 @@
 // Counterexamples: a reread of checks alone; the events, the line or the
 // awaited review taken from the first read.
 import { describe, expect, it } from "@effect/vitest"
-import { Array as Arr, Effect, Option, Schema } from "effect"
-import { Passed } from "../../src/domain/check-endings.ts"
-import {
-  CheckCommandStarted,
-  CheckEnded,
-  CheckIntended,
-} from "../../src/domain/check-events.ts"
-import { LogPosition } from "../../src/domain/events.ts"
+import { Effect, Option, Schema } from "effect"
+import { OpId } from "../../src/domain/ids.ts"
 import { NextRefused, JudgedCommand } from "../../src/domain/next.ts"
-import { OpId, type Revision } from "../../src/domain/ids.ts"
-import type { ProjectEvent } from "../../src/domain/project-event.ts"
 import { RunCheck } from "../../src/domain/session-commands.ts"
 import { lineOf } from "../../src/features/session-line.ts"
 import { openSessionOf } from "../../src/features/session-phases.ts"
 import { statusObserved } from "../../src/program/status.ts"
-import type { StatusContext } from "../../src/program/status-context.ts"
-import { changesAsked, implemented } from "../features/command-fixtures.ts"
-import { changeTree, loggedChange } from "../features/line-changes.ts"
-import { opId, sessionId, treeA } from "../features/session-fixtures.ts"
-import { launcherOf, listingOf, row, startSeconds } from "./await-fixtures.ts"
-import { gateChecks } from "./check-gate-steps.ts"
+import { changeTree } from "../features/line-changes.ts"
+import { opId } from "../features/session-fixtures.ts"
 import { summaryOver } from "./next-verdicts-fixtures.ts"
 import { withHarness } from "./session-harness.ts"
 import { type Harness } from "./session-harness-types.ts"
-
-/** A check `op` of `tree` by the fixtures' session. */
-const intent = (op: string, tree: Revision) =>
-  new CheckIntended({
-    sessionId,
-    opId: OpId.make(op),
-    tree,
-    setup: Option.none(),
-    commands: [
-      { name: "test", argv: ["true"], timeoutSeconds: 5, stopOnFailure: false },
-    ],
-    again: false,
-  })
-
-/** The first read: a check of tree A, its holder 700 running. */
-const firstRead: ReadonlyArray<ProjectEvent> = [
-  ...implemented,
-  intent("ck-1", treeA),
-  launcherOf("ck-1"),
-  new CheckCommandStarted({
-    opId: OpId.make("ck-1"),
-    index: 0,
-    holderPid: 700,
-    holderStart: Option.some(startSeconds),
-  }),
-]
-
-/**
- * The later read: that check ended, a review of attempt 1 that asked for
- * changes (op-2), a change, a check of the new tree.
- */
-const laterRead: ReadonlyArray<ProjectEvent> = [
-  ...firstRead,
-  new CheckEnded({ opId: OpId.make("ck-1"), outcome: new Passed() }),
-  ...Arr.drop(changesAsked, implemented.length),
-  ...loggedChange(firstRead.length, treeA, changeTree(1)),
-  intent("ck-2", changeTree(1)),
-  new CheckEnded({ opId: OpId.make("ck-2"), outcome: new Passed() }),
-]
-
-/** `events` as the log gives them, positions from 1. */
-const loggedOf = (events: ReadonlyArray<ProjectEvent>) =>
-  events.map((event, at) => ({ position: LogPosition.make(at + 1), event }))
-
-/**
- * Status over `harness` with checks configured, a log whose first read is
- * `firstRead` and every later one `laterRead`, and a listing that shows
- * neither the launcher nor group 700.
- */
-const staleStatus = (harness: Harness): StatusContext => {
-  let reads = 0
-  return {
-    capabilities: {
-      ...harness.status.capabilities,
-      log: {
-        readFrom: () =>
-          Effect.sync(() => {
-            reads += 1
-            return loggedOf(reads === 1 ? firstRead : laterRead)
-          }),
-      },
-      readProcesses: () => Effect.succeed(listingOf(row(1))),
-    },
-    settings: {
-      ...harness.status.settings,
-      checks: Option.some(gateChecks),
-    },
-  }
-}
+import { firstRead, laterRead, staleStatus } from "./status-reread-reads.ts"
 
 const adoptsLaterRead = (harness: Harness) =>
   Effect.gen(function* () {

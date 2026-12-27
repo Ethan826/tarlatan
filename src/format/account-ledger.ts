@@ -74,6 +74,27 @@ export const ledgerLines = (account: Account): ReadonlyArray<string> => [
     : [...Arr.map(account.findings, entryLine), countLine(account.findings)]),
 ]
 
+/**
+ * The count of `entries`: the findings, each disposition's count in the
+ * order of ruling 1, and the unreadable reviews on their own, when any.
+ * The text of `next` ends its findings with it too (dogfood-54 ruling 1).
+ */
+export const ledgerCount = (entries: ReadonlyArray<LedgerEntry>): string => {
+  const findings = Arr.filter(entries, Schema.is(LedgerFinding))
+  const unreadable = Arr.length(
+    Arr.filter(entries, Schema.is(LedgerUnreadable)),
+  )
+  return Str.ReducerConcat.combineAll([
+    `${counted(Arr.length(findings), "finding", "findings")}: `,
+    Arr.join(Arr.map(dispositionKinds, kindCount(findings)), "; "),
+    unreadable === 0 ? Str.empty : unreadableText(unreadable),
+  ])
+}
+
+/** The closing line: the count, as a list item. */
+const countLine = (entries: ReadonlyArray<LedgerEntry>): string =>
+  `- ${ledgerCount(entries)}`
+
 /** One entry's line: a finding, or a review unreadable. */
 const entryLine = (entry: LedgerEntry): string =>
   Match.valueTags(entry, {
@@ -126,22 +147,6 @@ const groundText = (disposition: FindingDisposition): string =>
 /** A correction cited: its round and its operation. */
 const correctionText = (cited: CitedCorrection): string =>
   `by correction ${String(cited.round)} (op ${cited.opId})`
-
-/**
- * The closing line: the findings, each disposition's count in the order
- * of ruling 1, and the unreadable reviews on their own, when any.
- */
-const countLine = (entries: ReadonlyArray<LedgerEntry>): string => {
-  const findings = Arr.filter(entries, Schema.is(LedgerFinding))
-  const unreadable = Arr.length(
-    Arr.filter(entries, Schema.is(LedgerUnreadable)),
-  )
-  return Str.ReducerConcat.combineAll([
-    `- ${counted(Arr.length(findings), "finding", "findings")}: `,
-    Arr.join(Arr.map(dispositionKinds, kindCount(findings)), "; "),
-    unreadable === 0 ? Str.empty : unreadableText(unreadable),
-  ])
-}
 
 /** A disposition's count among `findings`, with its words. */
 const kindCount =

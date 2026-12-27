@@ -6,6 +6,7 @@
 // whole refusal: the reasons' fields are `status`'s to show.
 import { Effect, Option, Schema } from "effect"
 import { Client } from "./clients.ts"
+import { FindingLedgerField } from "./finding-ledger-report.ts"
 import { OpId, TrancheId } from "./ids.ts"
 import { StepOutcome } from "./outcomes.ts"
 import { ReviewScope } from "./review-scope.ts"
@@ -189,7 +190,9 @@ export class NextStateMissing extends Schema.TaggedClass<NextStateMissing>()(
  * owner ruling 12; since dogfood-24 whenever `nextReview` owes it, an
  * unusable gate attempt awaiting `back-up` included), so the `review` line
  * is the gate review; none otherwise, and none by default. Then one line
- * per command, in a fixed order.
+ * per command, in a fixed order. `findingLedger` is `status`'s field of
+ * that name (dogfood-54 ruling 6), empty by default and when decoded from
+ * JSON without it.
  */
 export class NextSummary extends Schema.TaggedClass<NextSummary>()(
   "NextSummary",
@@ -205,6 +208,7 @@ export class NextSummary extends Schema.TaggedClass<NextSummary>()(
       Schema.withConstructorDefault(Effect.succeed(Option.none())),
     ),
     lines: Schema.Array(NextLine),
+    findingLedger: FindingLedgerField,
   },
 ) {}
 

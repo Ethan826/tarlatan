@@ -4,6 +4,7 @@ last attempt: reviewer id-4 ChangesRequested usable
 rounds: 0 used of 2, 2 remaining
 awaited review: id-4
 finding id-4:F1 major open
+finding ledger: 1 finding: 0 overruled; 0 answered, reviewed; 0 answered, not reviewed; 0 not attributable; 0 superseded; 1 open
 handoff: <dir>/id-1.id-4.handoff.md
 findings draft: <dir>/id-1.findings-draft.md
 judged presuming the lock, --attest, setup, settling, file reads, preparation and admission; the snapshot checks undecided

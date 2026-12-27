@@ -6,6 +6,42 @@ counts as a breaking change, are in
 Each entry lists changes to on-disk formats, the CLI, the configuration
 and behavior.
 
+## Unreleased
+
+The project log, the ledger, the target binding, the configuration, the
+state files and the CLI's commands and flags are unchanged; the log
+stays at format 5. `tl status` and `tl next` say what became of every
+finding of the open session (dogfood-54).
+
+- `tl status` gains one field, `findingLedger`, last in its JSON: the
+  open session's finding ledger, the entries `tl account` shows in its
+  section "Findings", built by the same function from the same reads,
+  and each findings copy or state directory its scan could not read,
+  with the path and the reason. With no session open it is empty. No
+  existing field changes, moves or goes.
+- `tl next --json` gains the same field, last in `NextSummary`. A report
+  saved without it still decodes, with the field empty.
+- In `tl next`'s text, the word after each finding of the awaited review
+  is its disposition in the ledger, in the account's words, in place of
+  `open` or `overruled`: `answered, not reviewed` after a correction
+  answered it, for example. Every finding of the awaited review keeps its
+  line. After them come the other reviews' findings whose disposition is
+  `answered, not reviewed`, `not attributable`, `superseded` or `open`,
+  then a line
+  `could not read <path>: <reason>` for each problem, then `finding
+  ledger:` with the count of every disposition. With no finding the
+  text is as before. The JSON keeps the awaited findings' `overruled`.
+- No command rule reads the ledger, so what `tl next` allows or refuses
+  stays as before, and so do the other fields and the exit codes. The
+  ledger is read without the lock, and nothing is written. The state
+  directory is listed only when a correction followed a review
+  with findings. Each handoff the ledger needs is read once, without
+  blocking or following a link, and the integrity lists and the
+  stopped-review reading judge those same bytes. When that read fails,
+  they judge the same failure, and nothing reads the handoff again. A
+  handoff that is a link keeps today's fields and gives the ledger an
+  unreadable entry.
+
 ## 0.3.17 (2026-12-26)
 
 A patch, and train 1. The project log, the ledger, the target binding,

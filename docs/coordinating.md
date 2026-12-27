@@ -102,6 +102,19 @@ Before each launch, run `tl next`. It lists every command with
 `allowed` or the reasons it would be refused, and names the review the
 schedule owes. `tl status` gives the whole state as JSON.
 
+Both also say what became of every finding of the open session, as `tl
+account` does. After each finding of the awaited review, `tl next`
+prints its disposition, such as `answered, not reviewed` once a
+correction has answered it. It then lists the earlier reviews' findings
+that still need something, names any findings copy it could not read,
+and ends with a count of every disposition. A finding of an earlier
+review that was overruled, or answered and then reviewed, is only
+counted; a finding of the awaited review keeps its line, whatever
+became of it. `tl status`
+and `tl next --json` list every finding under `findingLedger`. The
+findings change no verdict: they tell you what is still open before you
+write the next findings file.
+
 Send each launch's output to a file and read the result at the end of
 the file. A launch prints one `{"_tag":"Launching","opId":...}` line on
 stderr when it records its intent, then its result alone on stdout; `--follow`

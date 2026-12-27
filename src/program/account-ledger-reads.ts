@@ -11,9 +11,14 @@
 // retry, say, for a review from before `FindingsRecorded`, or where an
 // event of another session changed its need). Those reads change no
 // justification, copy diagnostic or stop: their candidate problems are the
-// justification's to name. The ledger is then built in Features.
+// justification's to name. The ledger is then built in Features. Since
+// dogfood-54, `status` and `next` build the open session's ledger through
+// the same function (`sessionLedger`), and keep the problems of its own
+// scan of the directory, which the account leaves to its justification.
 import { Array as Arr, Effect, Match, Option, Result } from "effect"
 import type { Account } from "../domain/account.ts"
+import type { CandidateUnreadable } from "../domain/account-justification.ts"
+import type { FindingLedgerReport } from "../domain/finding-ledger-report.ts"
 import type { MalformedFindings, NoFindingsBlock } from "../domain/findings.ts"
 import type { ProjectEvent } from "../domain/project-event.ts"
 import type { CorrectionNeed } from "../features/account-corrections.ts"
@@ -59,6 +64,22 @@ export const ledgeredAccount = (
   account: Account,
   known: ReadonlyArray<CorrectionRead>,
 ): Effect.Effect<Account> =>
+  Effect.map(sessionLedger(state, selected, known), (ledger) =>
+    withFindings(account, ledger.entries),
+  )
+
+/**
+ * The ledger of `selected` from what was read in `state` (see the module
+ * comment), with each problem of the scan of the directory made for the
+ * corrections not among `known`. `tl account`, `status` and `next` all
+ * build it here (dogfood-54 ruling 4); the account drops the problems,
+ * which its justification names.
+ */
+export const sessionLedger = (
+  state: StateDirectory,
+  selected: SessionSpan,
+  known: ReadonlyArray<CorrectionRead>,
+): Effect.Effect<FindingLedgerReport> =>
   Effect.gen(function* () {
     const span = ownSpan(selected)
     const events = Arr.map(span.events, eventOf)
@@ -66,14 +87,17 @@ export const ledgeredAccount = (
       ledgerReviews(events),
       reviewRead(state),
     )
-    const corrections = yield* correctionsFor(
+    const read = yield* correctionsFor(
       state,
       ledgerNeeds(span, Arr.map(reviews, reviewFindingsOf)),
       known,
     )
     const line = spanLine(span)
-    const entries = findingLedger({ events, line, reviews, corrections })
-    return withFindings(account, entries)
+    const { corrections, problems } = read
+    return {
+      entries: findingLedger({ events, line, reviews, corrections }),
+      problems,
+    }
   })
 
 /** A logged event's event. */
@@ -108,13 +132,17 @@ const blockReason = (error: NoFindingsBlock | MalformedFindings): string =>
 
 /**
  * The read of each of `needs`: the justification's among `known` when it
- * was made for the same need, else read here, the directory listed once.
+ * was made for the same need, else read here, the directory listed once,
+ * with the problems of that listing and its reads (dogfood-54 ruling 8).
  */
 const correctionsFor = (
   state: StateDirectory,
   needs: ReadonlyArray<CorrectionNeed>,
   known: ReadonlyArray<CorrectionRead>,
-): Effect.Effect<ReadonlyArray<CorrectionRead>> => {
+): Effect.Effect<{
+  readonly corrections: ReadonlyArray<CorrectionRead>
+  readonly problems: ReadonlyArray<CandidateUnreadable>
+}> => {
   const reused = Arr.getSomes(
     Arr.map(needs, (need) => knownReadOf(known, need)),
   )
@@ -123,6 +151,9 @@ const correctionsFor = (
   )
   return Effect.map(
     correctionReads(state.files, state.stateDir, fresh),
-    (read) => Arr.appendAll(reused, read.reads),
+    (read) => ({
+      corrections: Arr.appendAll(reused, read.reads),
+      problems: read.problems,
+    }),
   )
 }

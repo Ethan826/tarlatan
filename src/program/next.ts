@@ -165,6 +165,7 @@ const summaryOf = (
         ...present,
         gateOwed: gateOwedBy(reads.observed.state),
         lines,
+        findingLedger: reads.observed.status.report.findingLedger,
       }),
   )
 

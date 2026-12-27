@@ -16,8 +16,10 @@
 // (dogfood-9, status-review.ts), the open session's own task-review
 // check as its open recorded it (dogfood-18), the latest review when its
 // reviewer stopped it, with the reason and the recovery (dogfood-32), the
-// snapshot coverage statement, and the advisory process evidence for
-// every attempt of the open session, finished ones included. It runs
+// snapshot coverage statement, the advisory process evidence for
+// every attempt of the open session, finished ones included, and what
+// became of every finding of it (dogfood-54, status-finding-ledger.ts,
+// each handoff the ledger needs read once for every use). It runs
 // over a `StatusContext`, which holds reads only: no lock, no ledger
 // transaction that takes the write lock, and nothing that publishes or
 // appends (review item B11). So it works while another command runs and
@@ -47,6 +49,12 @@ import {
   stoppedReviewSeen,
 } from "./stopped-review-observed.ts"
 import type { Adopted } from "./status-log-reads.ts"
+import {
+  digestsOnce,
+  ledgerHandoffReads,
+  openFindingLedger,
+  readingOnce,
+} from "./status-finding-ledger.ts"
 import {
   recordFields,
   reviewFields,
@@ -120,6 +128,7 @@ export const statusAdoptedWith = (
       incompleteReview: yield* incompleteReviewShown(context, stopped),
       ...(yield* recordFields(context, judged, reads)),
       ...(yield* reviewFields(context, judged, reads)),
+      findingLedger: yield* openFindingLedger(context, stops.once),
     } satisfies StatusReport
     const observed = {
       report,
@@ -136,11 +145,13 @@ export const statusAdoptedWith = (
   })
 
 /**
- * Status's reads of stopped reviews' handoffs: `awaited`, the awaited
- * unusable review's, read once for `correct`'s fact (dogfood-34; F2 of
- * review mxgu14uj-is0agc); `stopped`, the line's stopped review's, which
- * reuses that read when it is the same handoff; and `judged`, `digests`
- * with both handoffs answered by those reads.
+ * Status's reads of handoffs: `once`, each the finding ledger reads, read
+ * once first (dogfood-54 ruling 7), which answers every later read of a
+ * regular file it read; `awaited`, the awaited unusable review's, read
+ * once for `correct`'s fact (dogfood-34; F2 of review mxgu14uj-is0agc);
+ * `stopped`, the line's stopped review's, which reuses that read when it
+ * is the same handoff; and `judged`, `digests` with every handoff answered
+ * by those reads.
  */
 const stoppedReads = (
   context: StatusContext,
@@ -148,13 +159,15 @@ const stoppedReads = (
   digests: RecordedDigests,
 ) =>
   Effect.gen(function* () {
-    const awaited = yield* stoppedReadingOf(context, reads.fold.state)
-    const stopped = yield* stoppedHandoffOf(reusing(context, awaited), reads)
+    const once = yield* ledgerHandoffReads(context, reads.read.logged)
+    const onceRead = readingOnce(context, once)
+    const awaited = yield* stoppedReadingOf(onceRead, reads.fold.state)
+    const stopped = yield* stoppedHandoffOf(reusing(onceRead, awaited), reads)
     const judged = digestsWithStopped(
-      withStoppedHandoff(digests, stopped),
+      withStoppedHandoff(digestsOnce(digests, once), stopped),
       awaited,
     )
-    return { awaited, stopped, judged }
+    return { awaited, stopped, judged, once }
   })
 
 /**

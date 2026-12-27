@@ -17,7 +17,7 @@ const importsRuntimeStateFiles =
 /** The Program modules that may: each only reads through it. */
 const readers = [
   "../../src/program/production-target.ts",
-  "../../src/program/status-reads.ts",
+  "../../src/program/status-state-reads.ts",
 ]
 
 const textOf = (path: string) => sources[path] ?? ""

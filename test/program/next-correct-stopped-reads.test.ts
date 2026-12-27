@@ -25,6 +25,11 @@
 // case `next` reads no handoff through `readIfPresent` and `correct` is
 // refused with `WrongState`. The last is a regression guard that passes
 // there. None needs a stub.
+//
+// Since dogfood-54 (ruling 7), the one read of the stopped review's
+// handoff is the finding ledger's, without blocking or following a link,
+// and the observation `correct` makes judges those bytes; so the trace
+// counts that read too, and still finds the handoff read once.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Exit, Option, Schema } from "effect"
 import { existsSync, mkdirSync, rmSync } from "node:fs"
@@ -64,6 +69,7 @@ import {
   tracedCorrection,
   twoFindings,
 } from "./stop-correction-fixtures.ts"
+import { tracedStatus } from "./traced-status.ts"
 
 /** The verdict of `next`'s `correct` line over `context`. */
 const correctLine = (harness: Harness, context: StatusContext) =>
@@ -78,34 +84,6 @@ const correctLine = (harness: Harness, context: StatusContext) =>
       ),
     ),
   )
-
-/**
- * `harness`'s status context with every state-file read kept in `reads`
- * as `read <path>` or `readIfPresent <path>`.
- */
-const tracedStatus = (
-  harness: Harness,
-  reads: Array<string>,
-): StatusContext => {
-  const { capabilities } = harness.status
-  const { stateFiles } = capabilities
-  return {
-    ...harness.status,
-    capabilities: {
-      ...capabilities,
-      stateFiles: {
-        read: (path) => {
-          reads.push(`read ${path}`)
-          return stateFiles.read(path)
-        },
-        readIfPresent: (path) => {
-          reads.push(`readIfPresent ${path}`)
-          return stateFiles.readIfPresent(path)
-        },
-      },
-    },
-  }
-}
 
 const directoryFails = (harness: Harness) =>
   Effect.gen(function* () {
@@ -156,7 +134,7 @@ const factReadAfterRetry = (harness: Harness) =>
     const shown = yield* correctLine(harness, tracedStatus(harness, reads))
     expect(shown).toEqual(new NextAllowed())
     expect(Arr.filter(reads, (read) => read.endsWith(` ${handoff}`))).toEqual([
-      `readIfPresent ${handoff}`,
+      `readRegularFile ${handoff}`,
     ])
     yield* tracedCorrection(harness, kept, [])
   })

@@ -1,14 +1,16 @@
 // `next`'s text and JSON (dogfood-14 owner ruling 5). The text is one item
 // per line, in stable wording, with no color or escape codes: the
 // session, the last attempt on the current line, the rounds, the awaited
-// review and its findings, the handoff and the findings draft when they
-// exist, the owed gate when it is owed (dogfood-23 owner ruling 12), the
-// one statement of what the verdicts presume, then one line per
-// command with its arguments and its verdict, the `review` line with the
-// client and scope it is scheduled as (dogfood-24 owner ruling 14).
-// `--json` is the report encoded through `NextReportJson`, so a script
-// decodes it with the same
-// schema. next-command-words.ts spells the commands as the parser reads
+// review and its findings, each with its disposition in the finding
+// ledger, then the ledger's other findings that still need something,
+// what its scan could not read and its count (dogfood-54), the handoff
+// and the findings draft when they exist, the owed gate when it is owed
+// (dogfood-23 owner ruling 12), the one statement of what the verdicts
+// presume, then one line per command with its arguments and its verdict,
+// the `review` line with the client and scope it is scheduled as
+// (dogfood-24 owner ruling 14). `--json` is the report encoded through
+// `NextReportJson`, so a script decodes it with the same schema.
+// next-command-words.ts spells the commands as the parser reads
 // them (`back-up open` through `openTargetWord`).
 import { Array as Arr, Match, Option, Schema, String as Str } from "effect"
 import type { Client } from "../domain/clients.ts"
@@ -92,7 +94,7 @@ const summaryLines = (summary: NextSummary): ReadonlyArray<string> => [
   `session: ${shown(summary.session, sessionText)}`,
   `last attempt: ${shown(summary.lastAttempt, attemptText)}`,
   `rounds: ${shown(summary.rounds, roundsText)}`,
-  ...reviewLines(summary.awaitedReview),
+  ...reviewLines(summary.awaitedReview, summary.findingLedger),
   ...Option.toArray(Option.map(summary.handoff, (path) => `handoff: ${path}`)),
   ...Option.toArray(
     Option.map(summary.findingsDraft, (path) => `findings draft: ${path}`),

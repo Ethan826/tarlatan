@@ -4,6 +4,7 @@ import { PathsDeleted } from "../domain/editing-events.ts"
 import { Option, Schema } from "effect"
 import { Clients } from "../domain/clients.ts"
 import { TaskReviewChecked } from "../domain/events.ts"
+import { findingLedgerFields } from "../domain/finding-ledger-report.ts"
 import { type ProjectEvent } from "../domain/project-event.ts"
 import { Hold } from "../domain/holds.ts"
 import { IncompleteReviewReport } from "../domain/incomplete-review.ts"
@@ -208,6 +209,7 @@ export const StatusReport = Schema.Struct({
   ...recordFields,
   ...costFields,
   ...reviewFields,
+  ...findingLedgerFields,
 })
 /** A status report; see {@link StatusReport}. */
 export type StatusReport = typeof StatusReport.Type

@@ -21,8 +21,12 @@ import { gitHomePath, judgedGitHome } from "./git-home.ts"
 import { busyTimeoutMillis } from "./production-capabilities.ts"
 import { readConfiguration } from "./production-target.ts"
 
-/** The state directory's reads: names, lstat, and regular files only. */
-const stateFiles: AccountStateFiles = {
+/**
+ * The state directory's reads: names, lstat, and regular files only,
+ * which `status` and `next` read the finding ledger with too (dogfood-54
+ * ruling 9).
+ */
+export const accountStateFiles: AccountStateFiles = {
   listNames,
   regularFileAt,
   readRegularFile,
@@ -52,7 +56,7 @@ export const productionAccount = (
         capabilities: {
           log: logOf(reader),
           prepareGit: preparedGit(home),
-          stateFiles,
+          stateFiles: accountStateFiles,
         },
         settings: { logPath, stateDir },
       },
