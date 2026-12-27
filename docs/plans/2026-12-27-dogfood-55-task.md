@@ -1,8 +1,9 @@
 # dogfood-55: `tl overrule` takes any finding of the session
 
-Status: draft, 2026-12-27. The owner approved rulings 1 to 3 and a Codex
-review of this task, whose eight findings are answered below ("Task
-review"). He has not yet approved the task or its run.
+Owner approval (2026-12-27): rulings 1 to 3, the task as revised after the
+Codex task review, and running it on the default schedule through the gate
+review. The coordinator asks him again before the close, the landing and
+any push to `assisted`. The landing waits for release 0.3.18 (ruling 3).
 
 This is the third slice of dogfood-41a, the finding ledger
 (`2026-12-13-dogfood-41a-design.md`, with the owner's answers in
