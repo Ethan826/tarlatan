@@ -1,7 +1,7 @@
 # dogfood-55: `tl overrule` takes any finding of the session
 
-Status: draft, 2026-12-27. Not approved, and not reviewed. Rulings 1 to 3
-wait for the owner.
+Status: draft, 2026-12-27. The owner approved rulings 1 to 3 and a Codex
+review of this task. He has not yet approved the task or its run.
 
 This is the third slice of dogfood-41a, the finding ledger
 (`2026-12-13-dogfood-41a-design.md`, with the owner's answers in
@@ -26,8 +26,9 @@ after it adds `tl change --settles` (see "Scope").
 - The case is not frequent. In the 71 sessions closed before dogfood-54,
   with 852 findings, 30 are open and 2 superseded. All 30 are of the last
   review of their session that raised any, so those two majors are the
-  only ones an earlier review left behind. It matters because 41b's close rules will block
-  on findings that nobody disposed of, and need a way to dispose of them.
+  only ones an earlier review left behind. It matters because 41b's close
+  rules will block on findings that nobody disposed of, and need a way to
+  dispose of them.
 
 ## The task
 
@@ -57,19 +58,20 @@ that finding and nothing about which commands may run.
 
 ## Rulings
 
-Rulings 1 to 3 are for the owner. The others are the coordinator's.
+Rulings 1 to 3 are the owner's (2026-12-27). The others are the
+coordinator's. All are settled.
 
-1. (OPEN, owner; recommended.) The rest of 41a is two sessions, not one.
+1. (Owner.) The rest of 41a is two sessions, not one.
    This one adds the overrule. The next adds the settlement, which needs
    rules this one does not: which change a tree still holds after a
    back-up, and which review saw it.
-2. (OPEN, owner; recommended.) `next` keeps its one `overrule` line. With
+2. (Owner.) `next` keeps its one `overrule` line. With
    a review awaited, the line names the finding it names today. With none,
    it names the first finding of the ledger that is open or superseded and
    whose id may be offered as an argument, or the placeholder when there
    is none. Dogfood-54's ruling 3 left it to this slice to show the
    command; one line for each finding would make the text long.
-3. (OPEN, owner; recommended.) Release 0.3.18, with dogfood-54, before
+3. (Owner.) Release 0.3.18, with dogfood-54, before
    this slice lands. After it lands, `main` holds format 6, and the next
    release has to be 0.4.0. Tarlatan's own sessions then run from the
    newest release worktree until 0.4.0 (owner, 2026-12-25), so without
