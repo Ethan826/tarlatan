@@ -1,7 +1,8 @@
 # dogfood-54: `tl status` and `tl next` say what became of every finding
 
-Draft, 2026-12-27. The owner has not approved this task. Rulings 1 to 3
-differ from the approved design and need his answer first.
+Draft, 2026-12-27. That day the owner approved rulings 1 to 3 as
+recommended, and the Codex task review. He has not yet approved opening a
+session.
 
 This is the second slice of dogfood-41a, the finding ledger
 (`2026-12-13-dogfood-41a-design.md`, with the owner's answers in
@@ -51,10 +52,10 @@ Show the finding ledger of the open session in `status`, in `next`, and in
 
 ## Rulings
 
-Rulings 1 to 3 are proposed to the owner. The others are the coordinator's
-and are settled once he approves the task.
+Rulings 1 to 3 are the owner's (2026-12-27) and settled. The others are
+the coordinator's, and are settled once he approves the task.
 
-1. (Proposed to the owner; differs from design 41a, "What is shown".) The
+1. (Owner; differs from design 41a, "What is shown".) The
    text of `next` lists only the findings that still need something: those
    answered but not reviewed, not attributable, superseded, or open. It
    ends with the count of every disposition, as the account does. `status`
@@ -62,12 +63,12 @@ and are settled once he approves the task.
    seven targets a session raised up to 45 findings, and in tarlatan one
    session in ten raised 27 or more, while the text of `next` is read
    before every launch.
-2. (Proposed to the owner.) In the text of `next`, the word after each
+2. (Owner.) In the text of `next`, the word after each
    finding of the awaited review becomes its disposition in the ledger, in
    the account's words, in place of "open" or "overruled". The JSON keeps
    `overruled` as it is. A finding of the awaited review is then not
    listed a second time.
-3. (Proposed to the owner; differs from design 41a, "What is shown".) No
+3. (Owner; differs from design 41a, "What is shown".) No
    command is printed beside a finding. The design asks for "the commands
    that would dispose of it". Today `overrule` accepts only a finding of
    the awaited review, which `next` already judges on its own line, and
