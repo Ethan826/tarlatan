@@ -1,61 +1,69 @@
 # Releasing
 
-This page is for the coordinator and the owner. It holds the versioning
-rules and the steps of a release. [Coordinating a
-session](coordinating.md) covers the work between releases.
+This page tells the coordinator and the owner how to number a release and
+how to publish one. For the work between releases, see [Coordinating a
+session](coordinating.md).
 
 ## Versioning
 
-Moved here on 2026-12-25 from "Versioning" in
-[the robustness roadmap](plans/2026-11-24-robustness-roadmap.md).
-
 Tarlatan follows semantic versioning, 0.x for now. Its compatibility
-surface is the CLI (commands, flags, exit codes and printed JSON), the
+surface is the CLI (commands, flags, exit codes, and printed JSON), the
 configuration schema, and what it writes to disk (the project log, the
-shared ledger, the target binding and the state files). Briefs and the
+shared ledger, the target binding, and the state files). Briefs and the
 published profile are not a compatibility surface, but changes to them
 go in the changelog.
 
-- A patch release reads and writes the same on-disk formats and makes
-  no incompatible change to the CLI or configuration, so a target may
-  take it between sessions (the wrapper switch still takes the owner's
-  OK, step 4 below).
-- A minor release may change formats or commands, with a migration or
-  an explicit refusal: a release refuses a log or ledger written by a
-  newer one and never misreads it. Tarlatan checks the ledger version
-  and refuses, so the rule does not depend on anyone remembering it.
-- 1.0 follows when the owner judges that the formats and the session
-  model have held across several cycles on tarlatan and at least one other target.
+- In a patch release, tarlatan reads and writes the same on-disk formats,
+  and nothing in the CLI or configuration changes incompatibly. The
+  coordinator may therefore switch a target to a patch release between
+  sessions, with the owner's OK (step 4 below).
+- In a minor release, formats or commands may change. Tarlatan then either
+  migrates the old format or refuses it explicitly. It also checks the
+  version of every log and ledger, and refuses to read one that a newer
+  release wrote.
+- 1.0 follows when the owner judges that the formats and the session model
+  have stayed stable through several cycles of work on tarlatan and at
+  least one other target.
 
-Each release bumps `package.json`, adds a `CHANGELOG.md` entry (formats,
-CLI, configuration, behavior), is tagged on `main` after Linux CI
-passes, and gets a release worktree at `~/Desktop/tarlatan-release/<tag>`.
-Tags are pushed only with the owner's OK.
+For each release, the coordinator bumps the version in `package.json` and
+adds a `CHANGELOG.md` entry (formats, CLI, configuration, behavior). After
+Linux CI passes, the coordinator tags the commit on `main` and makes a
+release worktree at `~/Desktop/tarlatan-release/<tag>`.
 
-The coordinator makes the version bump, the changelog entry, the tag, and
-the release worktree. The owner gives three OKs to publish a
-release: one for the push of the release commit, one for the tag and its
-push, and one for the release worktree. The wrapper switches of step 4
-add one OK per target, and the closing commit of step 6 adds one for its
-push.
+The owner gives three OKs to publish a release: one for the push of the
+release commit, one for the tag and its push, and one for the release
+worktree. The owner also gives one OK for each target's wrapper switch in
+step 4, and one for the push of the closing commit in step 6.
 
 ## The release train
 
-The coordinator does these steps, and every push, tag, release, and
-wrapper switch happens on the owner's OK. The one standing exception is
-the CI authorization ([Coordinating, "The
+A release train is one release and the steps around it. The coordinator
+does the steps, and asks for the owner's OK before every push, tag,
+release, and wrapper switch. The owner has already approved two exceptions:
+pushing throwaway `ci/` branches, and pushing or merging changes whose only
+purpose is to keep the hosted checks working ([Coordinating, "The
 loop"](coordinating.md#the-loop)).
 
-A release ships on any day of the week. The owner said on 2026-12-27: "I
-didn't mean to restrict releases to a particular day of the week." When a
-landed slice is not yet in a release, the coordinator may propose a
-release, and prepares it when the owner agrees. The steps, in order:
+When the work of a finished session is on `main` but not yet in a release,
+the coordinator may propose a release, and prepares it when the owner
+agrees. Any day of the week will do. The owner said on 2026-12-27: "I
+didn't mean to restrict releases to a particular day of the week."
 
-1. Sweep the documents that make claims about behavior against what this
-   train ships: [README.md](../README.md),
+The coordinator does these steps in order:
+
+1. Check what [README.md](../README.md),
    [how it works](how-it-works.md), and
-   [Coordinating a session](coordinating.md). Correct each claim the
-   train makes false.
+   [Coordinating a session](coordinating.md) say about tarlatan's behavior
+   against the changes in this release, and correct each claim that is no
+   longer true.
+
+   Then check the `tl-coordinator` skill, which coordinators on other
+   projects follow. Compare it with the corrected `coordinating.md`, and
+   with every changelog entry newer than the release that the skill
+   describes. Send the Skills project a list of what is missing or wrong,
+   and say which release introduced each change. Go on with the release
+   without waiting for the skill to be updated.
+
 2. In [CHANGELOG.md](../CHANGELOG.md), move what is under "Unreleased"
    below a heading with the new version and its date. Choose a patch or
    a minor release by the rules above, and bump the version in
@@ -67,26 +75,30 @@ release, and prepares it when the owner agrees. The steps, in order:
      happens once `check` passes.
    - Tag the landed commit and push the tag, with the owner's OK.
    - Make the release worktree, with the owner's OK.
-4. Switch the wrapper of every target without an open session to the new
-   release in one sitting, with one OK from the owner per target. Never
-   switch a target that has an open session: switch it right after that
-   session closes, and note the postponed switch in the `CHANGELOG.md`
-   entry of the train that shipped the release. `tl --version` through the
-   wrapper then reports the new release
+4. For every target with no open session, switch the target's wrapper to
+   the new release. Make all these switches in one sitting, with one OK from
+   the owner per target. When a target has an open session, switch its
+   wrapper right after that session closes, never before, and note the
+   postponed switch in the new release's `CHANGELOG.md` entry. After a
+   switch, `tl --version` through the wrapper reports the new release
    ([Before a session](coordinating.md#before-a-session)).
 5. Present the decision docket to the owner ([the backlog](backlog.md),
-   "Decision docket"), and say so when it is empty. The closing entry of
-   step 6 records it in a line that starts with "Decision docket:".
-6. Advance the current-train line in [the backlog](backlog.md), and
-   delete the rows whose expiry day has come and the rows of items this
-   train shipped. The rules for both are in the backlog's preamble.
-   In the same commit, append the wrapper switches, the killed rows, and
-   the shipped rows to the just-released train's `CHANGELOG.md` entry.
-   The tag exists already, so this commit follows the tagged one; push it
-   with the owner's OK.
+   "Decision docket"), and say so when it is empty. In step 6, write what
+   the owner decided, or that the docket was empty, in a line that starts
+   with "Decision docket:".
+6. Make the closing commit, by the rules in the preamble of
+   [the backlog](backlog.md):
+   - In the backlog, change the current-train line to the next train.
+     Delete the rows whose expiry date is today or earlier, and the rows
+     of items that are in this release.
+   - In the new release's `CHANGELOG.md` entry, append the wrapper switches,
+     the "Decision docket:" line, and both kinds of deleted rows.
 
-The 0.3.16 release is a worked example. The first paragraph of its entry
-in `CHANGELOG.md` says that the release is a patch and which surfaces are
-unchanged, and the items below that paragraph are mostly one per slice.
+   The release is already tagged, so the closing commit comes after the
+   tagged commit. Push the closing commit with the owner's OK.
+
+For an example, see the 0.3.16 entry in `CHANGELOG.md`. Its first
+paragraph says that the release is a patch and which surfaces are
+unchanged, and most of the items below describe one session's work each.
 The 0.3.16 release commit, `5b7029b`, changes only `CHANGELOG.md` and
 `package.json`, and is tagged `v0.3.16`.
