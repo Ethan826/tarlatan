@@ -46,9 +46,10 @@ wrapper switch happens on the owner's OK. The one standing exception is
 the CI authorization ([Coordinating, "The
 loop"](coordinating.md#the-loop)).
 
-A release ships on any day of the week (owner, 2026-12-27). Once a slice
-has landed that no release holds, the coordinator may propose one, and
-prepares it when the owner agrees. The steps, in order:
+A release ships on any day of the week. The owner said on 2026-12-27: "I
+didn't mean to restrict releases to a particular day of the week." When a
+landed slice is not yet in a release, the coordinator may propose a
+release, and prepares it when the owner agrees. The steps, in order:
 
 1. Sweep the documents that make claims about behavior against what this
    train ships: [README.md](../README.md),
@@ -74,11 +75,11 @@ prepares it when the owner agrees. The steps, in order:
    wrapper then reports the new release
    ([Before a session](coordinating.md#before-a-session)).
 5. Present the decision docket to the owner ([the backlog](backlog.md),
-   "Decision docket").
+   "Decision docket"), and say so when it is empty. The closing entry of
+   step 6 records it in a line that starts with "Decision docket:".
 6. Advance the current-train line in [the backlog](backlog.md), and
-   delete the rows whose expiry train is now current and the rows of
-   items this train shipped. The backlog's preamble has the rule by which
-   scheduling renews an item, and the one by which a shipped row leaves.
+   delete the rows whose expiry day has come and the rows of items this
+   train shipped. The rules for both are in the backlog's preamble.
    In the same commit, append the wrapper switches, the killed rows, and
    the shipped rows to the just-released train's `CHANGELOG.md` entry.
    The tag exists already, so this commit follows the tagged one; push it

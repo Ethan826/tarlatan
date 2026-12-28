@@ -67,10 +67,10 @@ the count in the backlog's preamble.
 The configured default assignment of clients to roles changes only when
 the owner rules on it at a release train ([Releasing](releasing.md)), on
 evidence in the train's docket, and the coordinator records the ruling. The
-default never changes for one task (owner, 2026-12-25). This rule covers
-only the default. A choice of clients for one session at `session open`,
-and a departure for one launch with its `--reason`, follow
-[The loop](#the-loop) as before.
+default never changes for one task. The coordinator proposed this rule,
+and the owner agreed on 2026-12-25. It covers only the default. A choice
+of clients for one session at `session open`, and a departure for one
+launch with its `--reason`, follow [The loop](#the-loop) as before.
 
 ## The loop
 
@@ -137,12 +137,13 @@ a `checks` block is configured, a review waits for a check or a
 waiver (`CheckRequired`). Tarlatan refuses to rerun a check whose setup
 failed, with `AlreadyChecked`; `tl check --again` runs it once more.
 
-When the target is tarlatan itself, you run the full checks on GitHub CI
-(owner, 2026-12-25). The owner's standing authorization of 2026-12-25
-covers two actions: pushing throwaway `ci/` branches, and pushing or
-merging changes whose only purpose is keeping the hosted checks working
-(the workflow files and `tools/coordinator`). Ask the owner before any
-other push.
+When the target is tarlatan itself, you run the full checks on GitHub CI.
+The owner said on 2026-12-25: "I approve standing authority to push to CI
+branches and open PRs, and merge, all in order to facilitate this." Read
+that as covering two actions: pushing throwaway `ci/` branches, and
+pushing or merging changes whose only purpose is keeping the hosted
+checks working (the workflow files and `tools/coordinator`). Ask the
+owner before any other push.
 
 ```sh
 tools/coordinator/ci-check.sh <tree> <name>
@@ -213,12 +214,21 @@ next review raise it. Corrections are limited per session;
 
 When one cause produces its third finding, the coordinator must propose a
 root-cause task for [the backlog](backlog.md) instead of deferring the
-instance again (owner, 2026-12-25). The owner decides whether to
-admit the task, as with any item; at the cap, he chooses what it
-displaces. Count occurrences of the cause: an occurrence is a finding a
-review records, whatever its severity, counted across the target's
-sessions. Reviews repeating the same unfixed instance within one session
-count it once, and deferrals do not count.
+instance again. The coordinator proposed this rule, and the owner agreed
+on 2026-12-25. The owner decides whether to admit the task, as with any
+item; at the cap, he chooses what it displaces. Count occurrences of the
+cause: an occurrence is a finding a review records, whatever its
+severity, counted across the target's sessions. Reviews repeating the
+same unfixed instance within one session count it once, and deferrals do
+not count.
+
+### Naming the source of a rule
+
+Credit a rule to the owner alone, as "(owner, <date>)", only beside his
+own words in quotation marks. If you proposed the rule and he agreed, say
+that instead. A reader can then tell what he asked for from what he
+accepted, and knows which rules to raise with him again. Rules written
+before 2026-12-28 may not follow this.
 
 ### Writing the findings file
 
@@ -306,6 +316,12 @@ status`, and once the client's processes have stopped, record that with
 `tl session close --finished --attest` needs the owner's decision, and so
 does every tag, every release, and every push except those the owner's
 standing authorization of 2026-12-25 covers ([The loop](#the-loop)).
+
+Ask for a push in the last paragraph of a message, and name the branch.
+If the owner writes "Approved" to a message that asked nothing, he has
+not approved a push: ask him, and push after he answers. The coordinator
+proposed this rule after pushing a release on such an "Approved", and the
+owner agreed on 2026-12-28.
 
 Apply the session's work to the target's branch, and stage named files,
 never a directory. You make local commits as part of recorded work,
@@ -421,6 +437,13 @@ close.
   or review had shown the crash.
 - Never run `codex` directly against `<stateDir>/codex-home`: it plants
   files there, and the next Codex launch refuses `CodexHomeRefused`.
+- A check that ended in an error counts as not run, and so does a search
+  that failed. Fix it and run it again before you report a result, in the
+  log as well as to the owner. Say what you did: "I searched for these
+  words" is a smaller claim than "I compared the documents". When you
+  edit a check after it fails, say so beside the pass. The coordinator
+  proposed this rule after breaking it, and the owner agreed on
+  2026-12-28.
 - A subagent or script that runs git for you should name the repository
   on every call (`git -C <absolute path>`), so that no git command runs
   in the wrong repository.

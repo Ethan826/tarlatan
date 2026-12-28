@@ -4,13 +4,13 @@ This file is the plan of record (owner, 2026-12-25). It supersedes
 [the roadmap](plans/2026-11-24-robustness-roadmap.md), which is archived.
 
 Releases run as trains. A train is one release and the steps around it
-([Releasing](releasing.md)). It has no fixed day of the week, and
-expiries count trains. Trains are numbered, and T1 was release 0.3.17.
+([Releasing](releasing.md)). It has no fixed day of the week.
+Trains are numbered, and T1 was release 0.3.17.
 
-The current train is T3. The coordinator advances this line in the
-train's closing commit ([Releasing](releasing.md#the-release-train),
-step 6), which also appends to the just-released train's `CHANGELOG.md`
-entry.
+The current train is T3, and T2 closed on 2026-12-28. The coordinator
+updates this line in the train's closing commit
+([Releasing](releasing.md#the-release-train), step 6), which also appends
+to the just-released train's `CHANGELOG.md` entry.
 
 T1 itself shipped only the two landed slices, dogfood-52 and dogfood-53,
 and the documents of the owner's reform of 2026-12-25, this file among
@@ -24,31 +24,31 @@ toward the cap of 20 items. It ships as 0.4.0, except for the ledger
 shown by `status` and `next` (dogfood-54), which changes no format and
 shipped in 0.3.18.
 
-In the Queue's table, "Entered" is the train that was current when the
-item joined the Queue. "Expires" is the item's expiry train: when that
-train becomes the current one, the coordinator deletes the item.
+In the Queue's table, "Entered" is the day the item joined the Queue, and
+"Expires" is the day four weeks later.
 
 - Anyone may propose an item. The owner admits it, and the coordinator
   records it.
 - The Queue holds at most 20 items. The coordinator refuses a new item
-  past 20; the owner may kill an item (its row is deleted) or displace it to
-  Someday, to admit another; the train's entry lists both.
-- An item expires two trains after the one it entered at. An item that
-  entered at T1 expires at T3. On 2026-12-27 the owner moved Q5 to Q13
-  to T5, since releases no longer keep to a week.
-- Scheduling renews an item. When an item is named in a session's task,
-  the coordinator sets the item's "Expires" two trains ahead of the train
-  then current.
-- Expiry is automatic, and no one confirms it. At each train's close the
-  coordinator advances the current-train line, deletes every row whose
-  expiry train has become current, and lists the deleted items by name in
-  the just-released train's `CHANGELOG.md` entry. Anyone may propose a
-  deleted item again, as a new item, with evidence of a new instance of
-  the problem, and the owner decides whether to admit it.
-- A shipped item leaves the same way: the coordinator deletes its row at
-  the close of the train that ships the work, and lists the item as
-  shipped in that train's `CHANGELOG.md` entry. A spine item, which never
-  expires, leaves the Queue only this way.
+  past 20. To admit another, the owner may kill an item (its row is
+  deleted) or displace it to Someday. The train's entry lists the killed
+  and the displaced items.
+- An item expires four weeks after it entered. The coordinator proposed
+  this rule, and the owner agreed on 2026-12-28. Items used to expire
+  after two trains, which came too soon once releases were frequent.
+- When an item is part of a session's task, the coordinator renews it and
+  sets the item's "Expires" to four weeks after the day
+  the session opens.
+- The coordinator deletes expired items without asking the owner. At each
+  train's close the coordinator advances the current-train line, deletes
+  every row whose "Expires" is that day or earlier, and lists the deleted
+  items by name in the just-released train's `CHANGELOG.md` entry. Anyone
+  may propose a deleted item again, as a new item, with evidence of a new
+  instance of the problem, and the owner decides whether to admit it.
+- When a train ships an item's work, the coordinator deletes the item's
+  row at that train's close and lists the item as shipped in the train's
+  `CHANGELOG.md` entry. A spine item, which never expires, leaves the
+  Queue only this way.
 - A sweep slice is a session whose task holds only Queue items outside
   the spine. Every fourth session on the tarlatan repository itself is a
   sweep slice. The coordinator keeps the count, and the first session
@@ -66,22 +66,22 @@ to him at each train. The first docket is
 
 | Id | Item | Class | Origin | Entered | Expires |
 |---|---|---|---|---|---|
-| Q1 | 41a, the rest | feature | 41 decisions | T1 | spine |
-| Q2 | 41b: close rules and gate budget | feature | 41 decisions | T1 | spine |
-| Q3 | Assisted-mode admission | removal | D4-B | T1 | spine |
-| Q4 | Release 0.4.0 | release | 41 decisions | T1 | spine |
-| Q5 | A gate test for this file | gate | reform | T1 | T5 |
-| Q6 | A test that the two check workflows agree | gate | roadmap | T1 | T5 |
-| Q7 | Split five modules near the line limit | refactor | reform | T1 | T5 |
-| Q8 | An `account/` subdirectory | refactor | reform | T1 | T5 |
-| Q9 | `tl check` on GitHub runners | feature | roadmap | T1 | T5 |
-| Q10 | Deny agents reads of the owner's credential files | feature | docket N1 | T1 | T5 |
-| Q11 | Record the holder's exit; check the Node version | feature | docket N2 | T1 | T5 |
-| Q12 | Refuse a launch under a replaced Codex profile | feature | docket N3 | T1 | T5 |
-| Q13 | Correct the misleading brief and notice wording | feature | docket N4 | T1 | T5 |
-| Q14 | Ask reviewers to open every changed file | feature | Hodos trial | T2 | T4 |
-| Q15 | Report the changed files a reviewer never read | feature | Hodos trial | T2 | T4 |
-| Q16 | Let a Claude task reviewer read `--include` files | feature | Hodos report | T2 | T4 |
+| Q1 | 41a, the rest | feature | 41 decisions | 2026-12-25 | spine |
+| Q2 | 41b: close rules and gate budget | feature | 41 decisions | 2026-12-25 | spine |
+| Q3 | Assisted-mode admission | removal | D4-B | 2026-12-25 | spine |
+| Q4 | Release 0.4.0 | release | 41 decisions | 2026-12-25 | spine |
+| Q5 | A gate test for this file | gate | reform | 2026-12-25 | 2027-01-22 |
+| Q6 | A test that the two check workflows agree | gate | roadmap | 2026-12-25 | 2027-01-22 |
+| Q7 | Split five modules near the line limit | refactor | reform | 2026-12-25 | 2027-01-22 |
+| Q8 | An `account/` subdirectory | refactor | reform | 2026-12-25 | 2027-01-22 |
+| Q9 | `tl check` on GitHub runners | feature | roadmap | 2026-12-25 | 2027-01-22 |
+| Q10 | Deny agents reads of the owner's credential files | feature | docket N1 | 2026-12-26 | 2027-01-23 |
+| Q11 | Record the holder's exit; check the Node version | feature | docket N2 | 2026-12-26 | 2027-01-23 |
+| Q12 | Refuse a launch under a replaced Codex profile | feature | docket N3 | 2026-12-26 | 2027-01-23 |
+| Q13 | Correct the misleading brief and notice wording | feature | docket N4 | 2026-12-26 | 2027-01-23 |
+| Q14 | Ask reviewers to open every changed file | feature | Hodos trial | 2026-12-27 | 2027-01-24 |
+| Q15 | Report the changed files a reviewer never read | feature | Hodos trial | 2026-12-27 | 2027-01-24 |
+| Q16 | Let a Claude task reviewer read `--include` files | feature | Hodos report | 2026-12-27 | 2027-01-24 |
 
 In the notes below, "41 decisions" is
 [the decisions note](plans/2026-12-25-dogfood-41-decisions.md), "reform"
@@ -106,27 +106,28 @@ dogfood-54 put it in `status` and `next`, shipped in 0.3.18; and
 dogfood-55 let `tl overrule` name any finding of the session, with the
 event `FindingOverruledElsewhere`, which makes the log format 6. The
 task for the last slice says when a change is still in the tree after a
-back-up, which review saw it, and whether the review's brief shows the
+back-up, which review covered it, and whether the review's brief shows the
 settlement.
 
-That slice also takes the five minor findings deferred from dogfood-55 on
-2026-12-27:
+That slice also fixes the five minor findings deferred from dogfood-55
+on 2026-12-27:
 
 - `my6mjs2a-ft5lqp:F1`: the TSDoc of `FindingOverruledElsewhere`
   (`src/domain/session-review-events.ts`) says that no command rule reads
   the event. The rule of `overrule` does, through the ledger.
-- `my6mm57i-qdhfyb:F1`: in fact 4's property, add a held back-up run again
-  with another `--keep-count`, a superseded ruling, and `check --again`
-  after a completed check.
-- `my6mm57i-qdhfyb:F2`: that property's generated overrules should hold
-  the text `overrule` writes (`overruleText`).
-- `my6mm57i-qdhfyb:F3`: test `next`'s bare placeholder under a held
-  restore, which gives `RestoreHeld` and `WrongState`.
+- `my6mm57i-qdhfyb:F1`: the property test for dogfood-55's fact 4 needs
+  three more cases: a second run of a held back-up with a different
+  `--keep-count`, a superseded ruling, and `check --again` after a
+  completed check.
+- `my6mm57i-qdhfyb:F2`: the overrules that property test generates should
+  contain the text `overrule` writes (`overruleText`).
+- `my6mm57i-qdhfyb:F3`: `next` needs a test under a held restore with the
+  bare placeholder. The line should show `RestoreHeld` and `WrongState`.
 - `my6mm57i-qdhfyb:F4`, before 0.4.0: `docs/coordinating.md`,
-  `docs/how-it-works.md`, `CHANGELOG.md` and `src/features/README.md`
-  should say that a second overrule of one finding is refused.
-  `src/features/README.md` should also say that `next` takes a finding
-  from the ledger when no review is awaited.
+  `docs/how-it-works.md` and `src/features/README.md` should say that a
+  second overrule of one finding is refused. `src/features/README.md`
+  should also say that `next` takes a finding from the ledger when no
+  review is awaited.
 
 ### Q2. 41b: close rules and gate budget
 
@@ -172,9 +173,14 @@ event cannot raise the live log to format 6. The decisions note (lines
 ### Q5. A gate test for this file
 
 Add `test/docs/backlog.test.ts`. It parses this file and fails on a Queue
-over the cap, a row without an expiry, or an expired row still present.
-It reads the current train from the preamble and accepts "spine" as an
-expiry.
+over the cap, a row without an expiry, or a row whose expiry is on or
+before the day the last train closed. It reads that day from the
+preamble, never the clock, and accepts "spine" as an expiry.
+
+The same test reads `CHANGELOG.md`. From train 2 on, it fails when a
+train's closing list has no line that starts with "Decision docket:".
+The coordinator closed train 2 without presenting the docket, and
+no check caught it.
 
 The pattern to follow is `test/docs/check-workflow.test.ts`, which parses
 its file, decodes it with Schema, and names its counterexamples (lines
@@ -406,6 +412,13 @@ so, and the owner decides.
 | T125 | `WrongState` names what blocks, briefly | `next` already names it; one report | none given |
 | T158 | Try the next task's first step before opening | found four defects, once | a second case |
 | T159 | The coordinator enters its own findings | one case, which cost one review | none given |
+
+### A command that summarizes a session
+
+A read-only command would print a session's launches, reviews, checks
+and costs. The Skills project's coordinator asked for it, then wrote a
+script of its own and is not waiting. The owner put it here on
+2026-12-28. A second coordinator who asks would revive it.
 
 ### A clearer name for the `assisted` branch
 

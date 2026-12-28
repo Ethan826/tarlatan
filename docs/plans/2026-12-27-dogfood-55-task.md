@@ -305,40 +305,43 @@ suite did not run on macOS.
 - Implement (Claude, `my6gz86b-g9nzlj`), tree `761c2820`. CI failed (run
   52197499422) on two tests whose expectations the slice made stale:
   `holds-property.test.ts` did not classify the new event, and
-  `await-production.test.ts` took 6 for the first unknown format.
+  `await-production.test.ts` expected 6 to be the first unknown format.
 - Review 1 (Codex, whole, `my6kbe5p-e48kp6`): three majors, six minors,
-  all accepted. F1 and F2: the two failed tests. F3: fact 4 judged only
-  the commands `next` lists, with ruling ids no command would give. F4:
-  `rulingsOn` read overrules from every span of a session id. F5 to F8:
-  tests weaker than facts 5, 11, 7 and 9 ask. F9: the Runtime README named
-  5 as the newest format.
+  all accepted. F1 and F2: the two failed tests. F3: the test of fact 4
+  checked only the commands `next` lists, with ruling ids no command
+  would give. F4: `rulingsOn` read overrules from every span of a session
+  id. F5 to F8: tests that check less than facts 5, 11, 7 and 9 require.
+  F9: the Runtime README named 5 as the newest format.
 - Correct 1 (Claude, `my6kfm04-3vf03j`): all nine. Tree `7366766a`. CI
   passed (run 52200627928).
 - Review 2 (Claude, since the last review, `my6l7ufg-niglp3`): no
   findings.
 - Review 3 (Codex, whole, gate, `my6l8y1u-5lgh21`): one major, three
-  minors, all accepted. F1: fact 4's generated histories put an overrule
+  minors, all accepted. F1: the generator for fact 4 put an overrule
   inside another command's batch. F2 and F3: cases missing from facts 4
   and 3. F4: READMEs that said no command rule reads the ledger.
 - Correct 2 (Claude, `my6lclcg-tbnlic`): all four. Tree `bb673aff`.
   CI passed (run 52205139201).
 - Review 4 (Claude, since the last review, `my6mjs2a-ft5lqp`): one minor,
-  overruled and deferred. By its raw log this review saw about 8 percent of
-  the new lines of `test/features/overrule-elsewhere-checks.ts`; ruling
-  R13 asked the gate to read that file in full.
+  overruled and deferred. The raw log shows that the reviewer was shown
+  about 8 percent of the new lines of
+  `test/features/overrule-elsewhere-checks.ts`. The coordinator asked the
+  gate reviewer, in ruling R13, to read that file in full, and the gate's
+  raw log shows all 85 of those lines.
 - Review 5 (Codex, whole, gate, `my6mm57i-qdhfyb`): four minors, overruled
   and deferred under the owner's standing rule of 2026-12-13. The entry of
   Q1 in `docs/backlog.md` lists all five deferred findings.
 - Closed finished with the owner's OK: two corrections, no grants.
 
 The comparisons of "Done when" ran on copies of the state directory after
-each editing step, and all hold on the final tree:
+each editing step, and all pass on the final tree:
 
 - on 73 log cuts (dogfood-54's 72 and its own session), `status` equals
   the base's, and `next --json` differs only in the `overrule` line, which
-  is what ruling 2 gives. On correction 1's tree, `status` first differed
+  is what ruling 2 requires. On correction 1's tree, `status` first differed
   on two cuts: a later process had taken the id of a launch that had
-  ended. The comparison now reads that case as no process listed;
+  ended. The coordinator changed the comparison to treat a reused
+  id as "nothing listed", and all 73 cuts then passed;
 - on the copy cut before dogfood-54's close, `overrule
   my65rq5m-kr97d1:F2` is accepted, the ledger reads "overruled", and the
   log is at format 6;
@@ -347,9 +350,11 @@ each editing step, and all hold on the final tree:
 - `openSpanOf` takes 0.15 ms on tarlatan's log (9,522 events) and 0.07 ms
   on ten times that log.
 
-The slice landed after release 0.3.18, as ruling 3 says. Its tree is the
-reviewed tree on top of that release: only the release's own changes
-differ, and in `CHANGELOG.md` the slice's entries stand under
-"Unreleased", without the two sentences that placed them before 0.3.18.
+The slice landed after release 0.3.18, as ruling 3 says. The landed tree
+is the reviewed tree with that release's own changes added. In
+`CHANGELOG.md` the slice's entries are under "Unreleased", without the two
+sentences that placed them before 0.3.18, and a later commit reworded
+them.
 The account is `2026-12-27-dogfood-55-account.md`; it is complete, exit 0,
-and names `CHANGELOG.md` as the one file that landed otherwise.
+and lists `CHANGELOG.md` as the one file whose landed content differs
+from the session's final tree.

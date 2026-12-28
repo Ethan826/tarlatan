@@ -14,40 +14,41 @@ and behavior.
 
 - The project log's format becomes 6. A new event,
   `FindingOverruledElsewhere`, records an overrule of a finding outside
-  its review's correction, with the fields of `FindingOverruled`. A log
-  at 1 to 5 is read and written as before until the first such overrule,
-  which raises it to 6 in its own append. A release that knows only
-  format 5, 0.3.18 and every earlier one, refuses a log at 6 with
-  `StoreVersionNewer` and leaves its bytes as they were; it never
-  misreads it. No existing event gains a field.
+  its review's correction, with the fields of `FindingOverruled`. This
+  release reads and writes a log at 1 to 5 as before. The first such
+  overrule raises the log to 6 in the append that records it. Release
+  0.3.18 and every earlier one refuse a log at 6 with `StoreVersionNewer`
+  and leave its bytes as they were. No existing event gains a field.
 - `overrule <reviewOpId>:<findingId> --note <reason>` accepts a finding
-  of any review of the open session that left a report: a finding a
-  correction left out, one of a superseded review, one a stopped review
-  reported, or one of a review from before `FindingsRecorded`. It runs in
-  any state in which `ruling add` runs. The overrule of a finding of the
-  awaited review's recorded findings, by a bare or a qualified id, still
-  appends `FindingOverruled`, as before. Any other appends
-  `RulingAdded` and `FindingOverruledElsewhere` in one batch, the
-  ruling's text as before, and the command prints the event it appended.
-- The new event changes what the finding ledger, `tl account`'s
-  justification lines and the since-last brief's rulings say of the
-  finding, and nothing about which commands may run: a review still
-  passes only on `FindingOverruled`. After a back-up makes the finding's
-  review the awaited one, `overrule` takes it again and appends
-  `FindingOverruled`.
-- Refusals: `ReviewNotAwaited` goes. A qualified id of a review the
+  from any review in the open session, provided the review left a report.
+  The finding may be one that a correction left out, one from a
+  superseded or a stopped review, or one from a review recorded before
+  `FindingsRecorded` existed. The command runs in any state in which
+  `ruling add` runs. When you overrule a finding that the awaited review
+  recorded, by a bare or a qualified id, the command still appends
+  `FindingOverruled`. For any other finding it appends `RulingAdded` and
+  `FindingOverruledElsewhere` in one batch, with the ruling's text as
+  before. It prints the overrule event it appended.
+- After the new event, the finding ledger, `tl account`'s justification
+  lines and the rulings in a since-last brief show the finding as
+  overruled. Only `overrule` itself decides anything by the event: a
+  review still passes only on `FindingOverruled`. If a back-up makes the
+  finding's review the awaited one, `overrule` accepts the finding again
+  and appends `FindingOverruled`.
+- Refusals: `ReviewNotAwaited` is removed. A qualified id of a review the
   ledger does not list, or a finding it does not list, is refused with
   `FindingNotListed`, which gives the review and the finding. A review
   whose findings the ledger cannot read is refused with
   `FindingsUnreadable` and the ledger's reason. A second overrule of a
   finding outside a correction is refused with
-  `FindingOverruledAlready`. A bare id outside a correction keeps
-  `WrongState`.
+  `FindingOverruledAlready`. Outside a correction, a bare id is refused
+  with `WrongState`, as before.
 - `tl next`'s `overrule` line, with no correction awaited, offers the
   ledger's first open or superseded finding whose id may be offered as
-  an argument, or the placeholder when there is none. The line of another
-  review's finding whose id may not be offered gets the same mark as
-  the awaited review's lines.
+  an argument, or the placeholder when there is none. When the id of
+  another review's finding may not be offered, its line now says so in the
+  words the awaited review's lines use: "id has unprintable characters; no
+  argument offered".
 
 ## 0.3.18 (2026-12-27)
 
@@ -91,9 +92,14 @@ Train 2 closed on 2026-12-28:
 - Switched to 0.3.18 (from 0.3.17): durable-effect, Fourth Out, Hodos,
   Skills and Waxwing.
 - Postponed, because a session was open: Heald and Pinnule, both on
-  0.3.17.
-- Backlog rows expired: none. The owner moved Q5 to Q13, which were to
-  expire as this train closed, to T5. Backlog rows shipped: none.
+  0.3.17. Pinnule switched later the same day, after its session closed.
+- Decision docket: the coordinator presented it late, after writing the
+  closing commit.
+  The owner ruled that a Queue item expires four weeks after it entered,
+  and no longer after two trains; that GitHub issues #1, #4 and #8 be
+  closed if they had shipped, as they had; and that a command that
+  summarizes a session go to Someday.
+- Backlog rows expired: none. Backlog rows shipped: none.
 
 ## 0.3.17 (2026-12-26)
 
