@@ -37,15 +37,30 @@ the task review:
    replaces that rule, reuses it, or leaves it in place, and why.
 3. Run the `adversarial-procedure-review` skill, one of the owner's own
    skills, on the procedure. Put the procedure's claims, known limits, and
-   open items in the task. If the skill's decision is to reject, change the
-   procedure and run the skill again before the task review.
+   open items in the task. Do not send a procedure that the skill rejects to
+   the task review.
 
-If an answer to the task review changes the procedure, say in the task
-whether the claims still hold, and why. A target can ask for more: tarlatan's
-`AGENTS.md` also requires a look at the prior-art lessons. The coordinator
-proposed this rule, and the owner agreed on 2026-12-28, after the
-adversarial review of dogfood-56's draft found faults in a procedure that
-the coordinator had not marked as invented.
+When the procedure then changes in what it decides, have another agent, one
+that has not read any version of it, try to break the new version. Do this
+before the task review, or, if the change comes later, before the next
+`implement`, `review`, or `correct`. A change of wording alone does not need
+it.
+
+When you report that a brute-force check of the procedure passed, say which
+of its properties could have failed, and which cases it leaves out.
+
+If the text of the task also gets a prose review, run the procedure review
+first, so that the prose reviewer reads the rules in their final form.
+
+The coordinator proposed and worded these rules about invented procedures,
+and the owner agreed on 2026-12-28 to what they ask for. In dogfood-56 the
+coordinator had not marked a procedure as invented. An adversarial review
+found faults in it, and nobody but the coordinator read the changed version
+before the task review. A target can ask for more: tarlatan's `AGENTS.md`
+also requires a look at the prior-art lessons.
+
+Before you write in a ruling how tarlatan or the target behaves today, check
+it as [Stating how something behaves](#stating-how-something-behaves) says.
 
 Bring the supervisor worktree to the commit that contains the task before
 anything reads it. `task review` and every launch read that worktree
@@ -242,15 +257,16 @@ severity, counted across the target's sessions. Reviews repeating the
 same unfixed instance within one session count it once, and deferrals do
 not count.
 
-### Asking the owner to decide
+### Stating how something behaves
 
-When your question rests on how tarlatan or the target behaves today, read
-the code that decides that behavior, or run it, before you ask. Cite the
-file and line, or the run, in the question. A comment in the source is not
-enough. The coordinator proposed this rule, and the owner agreed on
-2026-12-28. In dogfood-56 the coordinator had described the review schedule
-wrongly, and the owner had to confirm the ruling again once the description
-was corrected.
+Before you tell the owner how tarlatan or the target behaves today, or write
+it into a ruling, read the code that decides that behavior in the case you
+mean, or run it. The same goes for an explanation you give beside a question
+or after an answer. Cite the file and line, or the run. A comment in the
+source is not enough. The coordinator proposed this rule, and the owner
+agreed on 2026-12-28. In dogfood-56 the coordinator had described the review
+schedule wrongly while recommending a ruling, and then in the ruling itself.
+The owner had to confirm the ruling again once the description was corrected.
 
 ### Naming the source of a rule
 

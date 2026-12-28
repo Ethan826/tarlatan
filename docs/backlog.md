@@ -16,7 +16,7 @@ T1 itself shipped only the two landed slices, dogfood-52 and dogfood-53,
 and the documents of the owner's reform of 2026-12-25, this file among
 them.
 
-Sessions since the last sweep slice: 2. The coordinator updates this
+Sessions since the last sweep slice: 3. The coordinator updates this
 line when a session opens on this repository.
 
 The spine is the decided work, Q1 to Q4; it does not expire and counts
@@ -142,6 +142,15 @@ work is at lines 76-82. The need for production-shaped histories comes
 from two findings of dogfood-53's second gate
 (`docs/plans/2026-12-25-dogfood-53-task.md:237-243`), described in
 the roadmap at `docs/plans/2026-11-24-robustness-roadmap.md:166-176`.
+
+The task for this work also settles one open question, which the owner
+agreed on 2026-12-28 to add here: what a hand edit after the last review
+does to a finding that the ledger lists as "answered, reviewed". Today
+`close --finished` accepts a tree that logged changes reached from the
+reviewed tree (`src/features/accepted-set.ts:28`). Such an edit can
+therefore undo the fix, and the session can still close with the finding
+listed that way. T101, under Someday, asks for a review after such an edit.
+Answer the two together.
 
 ### Q3. Assisted-mode admission
 
