@@ -27,6 +27,26 @@ afterward means a new session. A task that converges states:
   must not pass;
 - the steps, the rules the agent works under, and when it is done.
 
+When you invent a procedure for a ruling in the task file, such as a rule
+that decides which logged changes a tree includes, do three things before
+the task review:
+
+1. Say in the ruling that you invented the procedure.
+2. Search the source of the repository the task changes for a rule that
+   already answers the same question. Say in the task whether your procedure
+   replaces that rule, reuses it, or leaves it in place, and why.
+3. Run the `adversarial-procedure-review` skill, one of the owner's own
+   skills, on the procedure. Put the procedure's claims, known limits, and
+   open items in the task. If the skill's decision is to reject, change the
+   procedure and run the skill again before the task review.
+
+If an answer to the task review changes the procedure, say in the task
+whether the claims still hold, and why. A target can ask for more: tarlatan's
+`AGENTS.md` also requires a look at the prior-art lessons. The coordinator
+proposed this rule, and the owner agreed on 2026-12-28, after the
+adversarial review of dogfood-56's draft found faults in a procedure that
+the coordinator had not marked as invented.
+
 Bring the supervisor worktree to the commit that contains the task before
 anything reads it. `task review` and every launch read that worktree
 and never your checkout, so a stale worktree gets a stale review.
@@ -221,6 +241,16 @@ cause: an occurrence is a finding a review records, whatever its
 severity, counted across the target's sessions. Reviews repeating the
 same unfixed instance within one session count it once, and deferrals do
 not count.
+
+### Asking the owner to decide
+
+When your question rests on how tarlatan or the target behaves today, read
+the code that decides that behavior, or run it, before you ask. Cite the
+file and line, or the run, in the question. A comment in the source is not
+enough. The coordinator proposed this rule, and the owner agreed on
+2026-12-28. In dogfood-56 the coordinator had described the review schedule
+wrongly, and the owner had to confirm the ruling again once the description
+was corrected.
 
 ### Naming the source of a rule
 
