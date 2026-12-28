@@ -6,12 +6,13 @@ counts as a breaking change, are in
 Each entry lists changes to on-disk formats, the CLI, the configuration
 and behavior.
 
-## Unreleased
+## 0.3.18 (2026-12-27)
 
-The project log, the ledger, the target binding, the configuration, the
-state files and the CLI's commands and flags are unchanged; the log
-stays at format 5. `tl status` and `tl next` say what became of every
-finding of the open session (dogfood-54).
+A patch, and train 2. The project log, the ledger, the target binding,
+the configuration, the state files and the CLI's commands and flags are
+unchanged; the log stays at format 5. `tl status` and `tl next` say what
+became of every finding of the open session (dogfood-54). A release no
+longer waits for a Friday (`docs/releasing.md`).
 
 - `tl status` gains one field, `findingLedger`, last in its JSON: the
   open session's finding ledger, the entries `tl account` shows in its
