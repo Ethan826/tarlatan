@@ -95,28 +95,38 @@ report" are two messages the Hodos project's coordinator sent on
 ### Q1. 41a, the rest
 
 41a is the finding ledger: every finding of a session gets exactly one
-disposition. Add `tl change --settles`, let `tl overrule` name any finding of the
-session, and add the two events these need, `FindingSettled` and
-`FindingOverruledElsewhere`, which make log format 6.
+disposition. What is left is `tl change --settles` and its event,
+`FindingSettled`, in log format 6.
 
 The behavior is in `docs/plans/2026-12-13-dogfood-41a-design.md:57-117`.
 The owner's answers A1 to A3 are in
-`docs/plans/2026-12-25-dogfood-41-decisions.md:46-55`. Two slices have
-landed (see `CHANGELOG.md`): dogfood-53 put the ledger in `tl account`,
-and dogfood-54 put it in `status` and `next`, shipped in 0.3.18. This
-item is the rest of 41a: the two events, which make format 6.
+`docs/plans/2026-12-25-dogfood-41-decisions.md:46-55`. Three slices have
+landed (see `CHANGELOG.md`): dogfood-53 put the ledger in `tl account`;
+dogfood-54 put it in `status` and `next`, shipped in 0.3.18; and
+dogfood-55 let `tl overrule` name any finding of the session, with the
+event `FindingOverruledElsewhere`, which makes the log format 6. The
+task for the last slice says when a change is still in the tree after a
+back-up, which review saw it, and whether the review's brief shows the
+settlement.
 
-The next slice also takes the three minor findings of dogfood-54's gate
-review, `my67jci9-quvwyu`, which the owner carried on 2026-12-27:
+That slice also takes the five minor findings deferred from dogfood-55 on
+2026-12-27:
 
-- F1, required: in the text of `next`, print `unprintableMark` after an
-  earlier review's finding id that `overrule` cannot take
-  (`src/format/next-ledger.ts`), and correct the escaping test that
-  expects the mark to be absent.
-- F2: in `test/program/status-ledger-property.test.ts`, try each copy and
-  handoff as present, missing, and changed on the same history.
-- F3: make `openSpanOf` (`src/features/finding-ledger-session.ts`) find
-  the last opening first and build only that session's span.
+- `my6mjs2a-ft5lqp:F1`: the TSDoc of `FindingOverruledElsewhere`
+  (`src/domain/session-review-events.ts`) says that no command rule reads
+  the event. The rule of `overrule` does, through the ledger.
+- `my6mm57i-qdhfyb:F1`: in fact 4's property, add a held back-up run again
+  with another `--keep-count`, a superseded ruling, and `check --again`
+  after a completed check.
+- `my6mm57i-qdhfyb:F2`: that property's generated overrules should hold
+  the text `overrule` writes (`overruleText`).
+- `my6mm57i-qdhfyb:F3`: test `next`'s bare placeholder under a held
+  restore, which gives `RestoreHeld` and `WrongState`.
+- `my6mm57i-qdhfyb:F4`, before 0.4.0: `docs/coordinating.md`,
+  `docs/how-it-works.md`, `CHANGELOG.md` and `src/features/README.md`
+  should say that a second overrule of one finding is refused.
+  `src/features/README.md` should also say that `next` takes a finding
+  from the ledger when no review is awaited.
 
 ### Q2. 41b: close rules and gate budget
 

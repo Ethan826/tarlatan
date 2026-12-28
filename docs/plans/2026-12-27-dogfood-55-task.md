@@ -289,3 +289,67 @@ coordinator checked each against the code and accepted all eight.
 - F7 (minor): weak facts. Facts 1, 3, 5, 7, 9, 11 and 14.
 - F8 (minor): the raise in one transaction, and coverage. Facts 8, 12 and
   13.
+
+### Session record (my6gy9q5-z6waa1, 2026-12-27)
+
+The default schedule: Claude implemented and corrected; Codex
+(`gpt-6.2-sol`) reviewed first and at the gate, and Claude reviewed after
+each correction. Opened on `44cb7e0` with task ruling T1. Claude cost
+$47.56 (implement $34.83, corrections $6.04 and $5.27, reviews $0.62 and
+$0.79); Codex used its plan.
+
+Full checks ran on GitHub CI (Linux), each on the step's exact tree on a
+throwaway `ci/` branch, and were recorded with `tl check waive`. The full
+suite did not run on macOS.
+
+- Implement (Claude, `my6gz86b-g9nzlj`), tree `761c2820`. CI failed (run
+  52197499422) on two tests whose expectations the slice made stale:
+  `holds-property.test.ts` did not classify the new event, and
+  `await-production.test.ts` took 6 for the first unknown format.
+- Review 1 (Codex, whole, `my6kbe5p-e48kp6`): three majors, six minors,
+  all accepted. F1 and F2: the two failed tests. F3: fact 4 judged only
+  the commands `next` lists, with ruling ids no command would give. F4:
+  `rulingsOn` read overrules from every span of a session id. F5 to F8:
+  tests weaker than facts 5, 11, 7 and 9 ask. F9: the Runtime README named
+  5 as the newest format.
+- Correct 1 (Claude, `my6kfm04-3vf03j`): all nine. Tree `7366766a`. CI
+  passed (run 52200627928).
+- Review 2 (Claude, since the last review, `my6l7ufg-niglp3`): no
+  findings.
+- Review 3 (Codex, whole, gate, `my6l8y1u-5lgh21`): one major, three
+  minors, all accepted. F1: fact 4's generated histories put an overrule
+  inside another command's batch. F2 and F3: cases missing from facts 4
+  and 3. F4: READMEs that said no command rule reads the ledger.
+- Correct 2 (Claude, `my6lclcg-tbnlic`): all four. Tree `bb673aff`.
+  CI passed (run 52205139201).
+- Review 4 (Claude, since the last review, `my6mjs2a-ft5lqp`): one minor,
+  overruled and deferred. By its raw log this review saw about 8 percent of
+  the new lines of `test/features/overrule-elsewhere-checks.ts`; ruling
+  R13 asked the gate to read that file in full.
+- Review 5 (Codex, whole, gate, `my6mm57i-qdhfyb`): four minors, overruled
+  and deferred under the owner's standing rule of 2026-12-13. The entry of
+  Q1 in `docs/backlog.md` lists all five deferred findings.
+- Closed finished with the owner's OK: two corrections, no grants.
+
+The comparisons of "Done when" ran on copies of the state directory after
+each editing step, and all hold on the final tree:
+
+- on 73 log cuts (dogfood-54's 72 and its own session), `status` equals
+  the base's, and `next --json` differs only in the `overrule` line, which
+  is what ruling 2 gives. On correction 1's tree, `status` first differed
+  on two cuts: a later process had taken the id of a launch that had
+  ended. The comparison now reads that case as no process listed;
+- on the copy cut before dogfood-54's close, `overrule
+  my65rq5m-kr97d1:F2` is accepted, the ledger reads "overruled", and the
+  log is at format 6;
+- v0.3.17 refuses that copy with `StoreVersionNewer` for `status`, `next`
+  and `ruling add`, and leaves its bytes unchanged;
+- `openSpanOf` takes 0.15 ms on tarlatan's log (9,522 events) and 0.07 ms
+  on ten times that log.
+
+The slice landed after release 0.3.18, as ruling 3 says. Its tree is the
+reviewed tree on top of that release: only the release's own changes
+differ, and in `CHANGELOG.md` the slice's entries stand under
+"Unreleased", without the two sentences that placed them before 0.3.18.
+The account is `2026-12-27-dogfood-55-account.md`; it is complete, exit 0,
+and names `CHANGELOG.md` as the one file that landed otherwise.
