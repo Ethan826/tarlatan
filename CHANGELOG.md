@@ -43,6 +43,15 @@ longer waits for a Friday (`docs/releasing.md`).
   handoff that is a link keeps today's fields and gives the ledger an
   unreadable entry.
 
+Train 2 closed on 2026-12-28:
+
+- Switched to 0.3.18 (from 0.3.17): durable-effect, Fourth Out, Hodos,
+  Skills and Waxwing.
+- Postponed, because a session was open: Heald and Pinnule, both on
+  0.3.17.
+- Backlog rows expired: none. The owner moved Q5 to Q13, which were to
+  expire as this train closed, to T5. Backlog rows shipped: none.
+
 ## 0.3.17 (2026-12-26)
 
 A patch, and train 1. The project log, the ledger, the target binding,

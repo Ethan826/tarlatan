@@ -7,7 +7,7 @@ Releases run as trains. A train is one release and the steps around it
 ([Releasing](releasing.md)). It has no fixed day of the week, and
 expiries count trains. Trains are numbered, and T1 was release 0.3.17.
 
-The current train is T2. The coordinator advances this line in the
+The current train is T3. The coordinator advances this line in the
 train's closing commit ([Releasing](releasing.md#the-release-train),
 step 6), which also appends to the just-released train's `CHANGELOG.md`
 entry.
@@ -16,13 +16,13 @@ T1 itself shipped only the two landed slices, dogfood-52 and dogfood-53,
 and the documents of the owner's reform of 2026-12-25, this file among
 them.
 
-Sessions since the last sweep slice: 1. The coordinator updates this
+Sessions since the last sweep slice: 2. The coordinator updates this
 line when a session opens on this repository.
 
 The spine is the decided work, Q1 to Q4; it does not expire and counts
-toward the cap of 20 items. It ships as 0.4.0, except that the ledger
-shown by `status` and `next`, which landed as dogfood-54 and changes no
-format, may ship earlier.
+toward the cap of 20 items. It ships as 0.4.0, except for the ledger
+shown by `status` and `next` (dogfood-54), which changes no format and
+shipped in 0.3.18.
 
 In the Queue's table, "Entered" is the train that was current when the
 item joined the Queue. "Expires" is the item's expiry train: when that
@@ -34,7 +34,8 @@ train becomes the current one, the coordinator deletes the item.
   past 20; the owner may kill an item (its row is deleted) or displace it to
   Someday, to admit another; the train's entry lists both.
 - An item expires two trains after the one it entered at. An item that
-  entered at T1 expires at T3.
+  entered at T1 expires at T3. On 2026-12-27 the owner moved Q5 to Q13
+  to T5, since releases no longer keep to a week.
 - Scheduling renews an item. When an item is named in a session's task,
   the coordinator sets the item's "Expires" two trains ahead of the train
   then current.
@@ -69,15 +70,15 @@ to him at each train. The first docket is
 | Q2 | 41b: close rules and gate budget | feature | 41 decisions | T1 | spine |
 | Q3 | Assisted-mode admission | removal | D4-B | T1 | spine |
 | Q4 | Release 0.4.0 | release | 41 decisions | T1 | spine |
-| Q5 | A gate test for this file | gate | reform | T1 | T3 |
-| Q6 | A test that the two check workflows agree | gate | roadmap | T1 | T3 |
-| Q7 | Split five modules near the line limit | refactor | reform | T1 | T3 |
-| Q8 | An `account/` subdirectory | refactor | reform | T1 | T3 |
-| Q9 | `tl check` on GitHub runners | feature | roadmap | T1 | T3 |
-| Q10 | Deny agents reads of the owner's credential files | feature | docket N1 | T1 | T3 |
-| Q11 | Record the holder's exit; check the Node version | feature | docket N2 | T1 | T3 |
-| Q12 | Refuse a launch under a replaced Codex profile | feature | docket N3 | T1 | T3 |
-| Q13 | Correct the misleading brief and notice wording | feature | docket N4 | T1 | T3 |
+| Q5 | A gate test for this file | gate | reform | T1 | T5 |
+| Q6 | A test that the two check workflows agree | gate | roadmap | T1 | T5 |
+| Q7 | Split five modules near the line limit | refactor | reform | T1 | T5 |
+| Q8 | An `account/` subdirectory | refactor | reform | T1 | T5 |
+| Q9 | `tl check` on GitHub runners | feature | roadmap | T1 | T5 |
+| Q10 | Deny agents reads of the owner's credential files | feature | docket N1 | T1 | T5 |
+| Q11 | Record the holder's exit; check the Node version | feature | docket N2 | T1 | T5 |
+| Q12 | Refuse a launch under a replaced Codex profile | feature | docket N3 | T1 | T5 |
+| Q13 | Correct the misleading brief and notice wording | feature | docket N4 | T1 | T5 |
 | Q14 | Ask reviewers to open every changed file | feature | Hodos trial | T2 | T4 |
 | Q15 | Report the changed files a reviewer never read | feature | Hodos trial | T2 | T4 |
 | Q16 | Let a Claude task reviewer read `--include` files | feature | Hodos report | T2 | T4 |
@@ -102,8 +103,8 @@ The behavior is in `docs/plans/2026-12-13-dogfood-41a-design.md:57-117`.
 The owner's answers A1 to A3 are in
 `docs/plans/2026-12-25-dogfood-41-decisions.md:46-55`. Two slices have
 landed (see `CHANGELOG.md`): dogfood-53 put the ledger in `tl account`,
-and dogfood-54 put it in `status` and `next`, which may ship in a 0.3.x
-train. This item is the rest of 41a: the two events, which make format 6.
+and dogfood-54 put it in `status` and `next`, shipped in 0.3.18. This
+item is the rest of 41a: the two events, which make format 6.
 
 The next slice also takes the three minor findings of dogfood-54's gate
 review, `my67jci9-quvwyu`, which the owner carried on 2026-12-27:
