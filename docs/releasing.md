@@ -46,10 +46,9 @@ wrapper switch happens on the owner's OK. The one standing exception is
 the CI authorization ([Coordinating, "The
 loop"](coordinating.md#the-loop)).
 
-On any Friday with landed slices, the coordinator prepares a release. The
-coordinator may propose an off-Friday release to fix something that
-breaks a target in use (owner, 2026-12-25). An off-Friday release is a
-train like any other. The steps, in order:
+A release ships on any day of the week (owner, 2026-12-27). Once a slice
+has landed that no release holds, the coordinator may propose one, and
+prepares it when the owner agrees. The steps, in order:
 
 1. Sweep the documents that make claims about behavior against what this
    train ships: [README.md](../README.md),

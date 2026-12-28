@@ -3,10 +3,9 @@
 This file is the plan of record (owner, 2026-12-25). It supersedes
 [the roadmap](plans/2026-11-24-robustness-roadmap.md), which is archived.
 
-Releases run as a weekly train. A train is one release and the steps
-around it ([Releasing](releasing.md)). Every release is a train, whether
-it ships on a Friday or on another day, and expiries count trains. Trains
-are numbered, and T1 was release 0.3.17.
+Releases run as trains. A train is one release and the steps around it
+([Releasing](releasing.md)). It has no fixed day of the week, and
+expiries count trains. Trains are numbered, and T1 was release 0.3.17.
 
 The current train is T2. The coordinator advances this line in the
 train's closing commit ([Releasing](releasing.md#the-release-train),
