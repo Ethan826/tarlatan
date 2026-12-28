@@ -4,7 +4,6 @@ import { Array as Arr, Match } from "effect"
 import type { SessionCommand } from "../domain/session.ts"
 import type { LogChange } from "../domain/session-commands.ts"
 import {
-  awaitsCorrection,
   awaitsUsable,
   noneOpen,
   openWithoutIncomplete,
@@ -45,6 +44,7 @@ import {
   supersedable,
 } from "./command-rules-rulings.ts"
 import { checkRules } from "./command-rules-check.ts"
+import { overruleAllowedIn } from "./overrule-kind.ts"
 import { attemptRules } from "./command-rules-attempts.ts"
 
 /** The session commands with the given tags. */
@@ -156,7 +156,7 @@ const sessionRules = (
     Match.tag("Overrule", (overrule) => [
       lock,
       heldFor(command),
-      stateIs(awaitsCorrection),
+      stateIs(overruleAllowedIn(overrule)),
       overrulable(overrule),
     ]),
     Match.tag("GrantRounds", (grant) => [

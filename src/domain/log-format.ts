@@ -4,13 +4,17 @@
 import { Array as Arr, Match, Option, Schema } from "effect"
 import { KeptAtChange } from "./kept-points.ts"
 import { finishedFormat } from "./log-format-finished.ts"
+import {
+  formatFiveEvents,
+  formatFourEvents,
+  formatSixEvents,
+} from "./log-format-newest.ts"
 import type { ProjectEvent } from "./project-event.ts"
 import type { SnapshotKept } from "./retry-events.ts"
 import { CloseKinds } from "./session.ts"
 import type { RulingAdded } from "./session-review-events.ts"
 import type { ReviewChecked, SessionClosed } from "./session-events.ts"
 import {
-  coordinatorFormat,
   type LogFormat,
   sessionRecordFormat,
   taskReviewFormat,
@@ -21,6 +25,7 @@ import {
 /** The format numbers; see log-formats.ts. */
 export {
   coordinatorFormat,
+  findingLedgerFormat,
   type LogFormat,
   sessionRecordFormat,
   taskReviewFormat,
@@ -51,7 +56,9 @@ export {
  * (dogfood-25 owner ruling 2), one without staying 1, for the five check
  * events (dogfood-26 ruling 2), for a `Finished` whose outcome is
  * `ProtectedPathChanged` (Codex editing, D2), any other staying 1, and
- * for `PathsDeleted` (D3); 1 for every other event.
+ * for `PathsDeleted` (D3); 6 for `FindingOverruledElsewhere` (dogfood-55
+ * ruling 4); 1 for every other event. The tables of 4 to 6 are in
+ * log-format-newest.ts.
  * The match names every event tag, so a new event fails to compile until it
  * is classified here; a new value of a closed vocabulary inside an older
  * event needs its own case, as the close kind has.
@@ -64,6 +71,7 @@ export const formatNeeded = (event: ProjectEvent): LogFormat =>
     ...formatThreeEvents,
     ...formatFourEvents,
     ...formatFiveEvents,
+    ...formatSixEvents,
   })
 
 /**
@@ -138,36 +146,6 @@ const formatThreeEvents = {
   TaskReviewRecorded: formatThree,
   TaskRulingAdded: formatThree,
   TaskReviewChecked: formatThree,
-}
-
-/** An event no release before v0.3.0 decodes: format 4. */
-const formatFour = (): LogFormat => coordinatorFormat
-
-/** The coordinator's events, which no release before v0.3.0 decodes (4). */
-const formatFourEvents = {
-  StepCostRecorded: formatFour,
-  LauncherRecorded: formatFour,
-}
-
-/** An event no build before the shared session record decodes: format 5. */
-const formatFive = (): LogFormat => sessionRecordFormat
-
-/**
- * The shared session record's events and client selection's (5): no build
- * before them decodes any of them (dogfood-23 owner ruling 3).
- */
-const formatFiveEvents = {
-  ChangeRecorded: formatFive,
-  CheckIntended: formatFive,
-  CheckCommandStarted: formatFive,
-  CheckCommandRecorded: formatFive,
-  CheckEnded: formatFive,
-  CheckWaived: formatFive,
-  ClientChosen: formatFive,
-  ReviewScoped: formatFive,
-  GateWaived: formatFive,
-  PolicyRecorded: formatFive,
-  PathsDeleted: formatFive,
 }
 
 /**

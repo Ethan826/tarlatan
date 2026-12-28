@@ -5,8 +5,8 @@
 import { Match, Option } from "effect"
 import {
   BackedUp,
-  FindingOverruled,
   HandoffRejected,
+  OverruleAppended,
   RoundsGranted,
   RulingAdded,
   SessionOpened,
@@ -127,7 +127,7 @@ const runRuling = (command: RulingCommand) => (env: Production) =>
       printed(RulingAdded, addRuling(env.context, ruling)),
     ),
     Match.tag("OverruleFinding", (finding) =>
-      printed(FindingOverruled, overrule(env.context, finding)),
+      printed(OverruleAppended, overrule(env.context, finding)),
     ),
     Match.tag("GrantRoundsCommand", (grant) =>
       printed(RoundsGranted, grantRounds(env.context, grant)),

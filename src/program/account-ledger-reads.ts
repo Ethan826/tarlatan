@@ -19,7 +19,13 @@ import { Array as Arr, Effect, Match, Option, Result } from "effect"
 import type { Account } from "../domain/account.ts"
 import type { CandidateUnreadable } from "../domain/account-justification.ts"
 import type { FindingLedgerReport } from "../domain/finding-ledger-report.ts"
-import type { MalformedFindings, NoFindingsBlock } from "../domain/findings.ts"
+import type { LedgerEntry } from "../domain/account-ledger.ts"
+import type {
+  Findings,
+  MalformedFindings,
+  NoFindingsBlock,
+} from "../domain/findings.ts"
+import type { OpId } from "../domain/ids.ts"
 import type { ProjectEvent } from "../domain/project-event.ts"
 import type { CorrectionNeed } from "../features/account-corrections.ts"
 import { withFindings } from "../features/account-findings.ts"
@@ -39,6 +45,7 @@ import {
   needsHandoff,
   type ReviewRead,
   reviewFindingsOf,
+  reviewSetOf,
 } from "../features/finding-ledger-set.ts"
 import {
   decodeFindingsBlock,
@@ -46,7 +53,20 @@ import {
 } from "../format/findings.ts"
 import { incompleteReason } from "../format/review-incomplete.ts"
 import { correctionReads } from "./account-correction-reads.ts"
-import { handoffTextIn, type StateDirectory } from "./account-handoff.ts"
+import {
+  type HandoffDirectory,
+  handoffTextIn,
+  type StateDirectory,
+} from "./account-handoff.ts"
+
+/**
+ * What the ledger lists for one review (see {@link reviewLedger}): its
+ * entries, and its findings as read, with their summaries.
+ */
+export interface ReviewLedger {
+  readonly entries: ReadonlyArray<LedgerEntry>
+  readonly findings: Findings
+}
 
 /** Why a handoff's findings block gives no findings. */
 export const blockReasons = {
@@ -100,13 +120,55 @@ export const sessionLedger = (
     }
   })
 
+/**
+ * What the ledger of `selected` lists for review `reviewOpId`, the one
+ * an overrule elsewhere names (dogfood-55 ruling 10): its entries, built
+ * by the ledger's own function from that review alone, and its findings
+ * as the ledger reads them, none when it is not in the set or cannot be
+ * read. Its handoff is read only when its findings were not recorded, with
+ * the ledger's reader and decoder for its case. No correction is read: the
+ * rule reads whether a finding is listed and whether it is overruled, the
+ * first disposition, which no correction changes.
+ */
+export const reviewLedger = (
+  state: HandoffDirectory,
+  selected: SessionSpan,
+  reviewOpId: OpId,
+): Effect.Effect<ReviewLedger> =>
+  Effect.gen(function* () {
+    const span = ownSpan(selected)
+    const events = Arr.map(span.events, eventOf)
+    const named = Arr.filter(ledgerReviews(events), isReview(reviewOpId))
+    const reviews = yield* Effect.forEach(named, reviewRead(state))
+    const line = spanLine(span)
+    const corrections = Arr.empty<CorrectionRead>()
+    return {
+      entries: findingLedger({ events, line, reviews, corrections }),
+      findings: Arr.flatMap(reviews, findingsRead),
+    }
+  })
+
 /** A logged event's event. */
 const eventOf = (entry: { readonly event: ProjectEvent }): ProjectEvent =>
   entry.event
 
-/** A review with its handoff read, when its findings were not recorded. */
+/** Whether `review` is review `reviewOpId`. */
+const isReview =
+  (reviewOpId: OpId) =>
+  (review: LedgerReview): boolean =>
+    review.opId === reviewOpId
+
+/** A review's findings as the ledger reads them; none when unreadable. */
+const findingsRead = (read: ReviewRead): Findings =>
+  Result.getOrElse(reviewSetOf(read), () => Arr.empty())
+
+/**
+ * A review with its handoff read, when its findings were not recorded;
+ * with none read when they were, so a record is never checked against a
+ * handoff.
+ */
 const reviewRead =
-  (state: StateDirectory) =>
+  (state: HandoffDirectory) =>
   (review: LedgerReview): Effect.Effect<ReviewRead> =>
     needsHandoff(review)
       ? Effect.map(handoffTextIn(state, review.report), (text) => ({

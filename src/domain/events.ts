@@ -67,6 +67,8 @@ export {
   FindingsRecorded,
   RulingAdded,
   FindingOverruled,
+  FindingOverruledElsewhere,
+  OverruleAppended,
   RoundsGranted,
   ReviewRolloutRecorded,
   ReviewRolloutMissing,

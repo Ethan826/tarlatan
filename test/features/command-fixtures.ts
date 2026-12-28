@@ -97,6 +97,7 @@ export const good: CommandChecks = {
   keptTarget: Option.none(),
   checkFacts: unconfiguredChecks,
   stoppedReview: notStopped,
+  ledger: [],
 }
 /**
  * Every observed fact failing; a worktree check that failed read no HEAD,
@@ -119,6 +120,7 @@ export const broken: CommandChecks = {
   keptTarget: Option.none(),
   checkFacts: unconfiguredChecks,
   stoppedReview: notStopped,
+  ledger: [],
 }
 export const codex: CommandChecks = { ...good, provider: Clients.Codex }
 

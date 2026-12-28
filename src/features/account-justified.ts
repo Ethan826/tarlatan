@@ -29,17 +29,17 @@ import {
   AccountLink,
   type AccountRow,
 } from "../domain/account.ts"
-import {
-  ChangeRecorded,
-  FindingOverruled,
-  RulingAdded,
-} from "../domain/events.ts"
+import { ChangeRecorded } from "../domain/events.ts"
 import type { ProjectEvent } from "../domain/project-event.ts"
 import {
   correctionJustified,
   unchangedJustified,
 } from "./account-correction-copy.ts"
-import { type FindingRecords, namedIds } from "./account-finding-shown.ts"
+import {
+  type FindingRecords,
+  findingRecordsOf,
+  namedIds,
+} from "./account-finding-shown.ts"
 import { type CorrectionRead, knownIds, priorWorkOf } from "./account-known.ts"
 import { namedFindings } from "./account-named-findings.ts"
 import { accountWith } from "./account-rebuilt.ts"
@@ -142,11 +142,7 @@ const contextOf = (
   return {
     justifying,
     events,
-    records: {
-      overrules: Arr.filter(events, Schema.is(FindingOverruled)),
-      rulings: Arr.filter(events, Schema.is(RulingAdded)),
-      changes: Arr.filter(events, Schema.is(ChangeRecorded)),
-    },
+    records: findingRecordsOf(events),
     known: knownIds(events, justifying.corrections),
     priorWork: priorWorkOf(account.rows),
   }

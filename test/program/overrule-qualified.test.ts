@@ -3,13 +3,24 @@
 // the findings draft names each finding by its review's op, after the
 // review and again after a back-up past the later review; `status` shows
 // the awaited review's findings with their qualified ids; `overrule` with
-// the earlier review's op is refused with `ReviewNotAwaited` alone, so a
-// qualifier that was parsed and then ignored fails here, and with the
-// awaited review's op it overrules that review's finding.
+// the awaited review's op overrules that review's finding.
+//
+// Changed by dogfood-55 ("Rules"): `overrule` with the earlier review's op
+// was refused with `ReviewNotAwaited`; it is now accepted as an overrule
+// elsewhere (ruling 9), appending `FindingOverruledElsewhere` for that
+// review's finding, so a qualifier that was parsed and then ignored still
+// fails here, and an id that review did not report is refused with
+// `FindingNotListed`. After the back-up to the earlier review, its bare
+// `F1` takes a `FindingOverruled` too (ruling 6).
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Effect, Option, Schema } from "effect"
 import { readFileSync } from "node:fs"
-import { BackUpToAttempt, Intended } from "../../src/domain/events.ts"
+import {
+  BackUpToAttempt,
+  FindingOverruled,
+  FindingOverruledElsewhere,
+  Intended,
+} from "../../src/domain/events.ts"
 import { Roles } from "../../src/domain/roles.ts"
 import { backUp } from "../../src/program/back-up.ts"
 import { overrule } from "../../src/program/rulings.ts"
@@ -58,17 +69,25 @@ const twoReviews = (harness: Harness) =>
     yield* refusedFor(
       harness,
       overrule(harness.context, {
-        findingId: "F1",
+        findingId: "F9",
         note,
         reviewOpId: Option.some(firstOp),
       }),
-      ["ReviewNotAwaited"],
+      ["FindingNotListed"],
     )
+    const elsewhere = yield* overrule(harness.context, {
+      findingId: "F1",
+      note,
+      reviewOpId: Option.some(firstOp),
+    })
+    expect(Schema.is(FindingOverruledElsewhere)(elsewhere)).toBe(true)
+    expect(elsewhere).toMatchObject({ reviewOpId: firstOp, findingId: "F1" })
     const overruled = yield* overrule(harness.context, {
       findingId: "F1",
       note,
       reviewOpId: Option.some(second),
     })
+    expect(Schema.is(FindingOverruled)(overruled)).toBe(true)
     expect(overruled).toMatchObject({ reviewOpId: second, findingId: "F1" })
     expect((yield* status(harness.status)).awaitedFindings).toEqual([
       { qualifiedId: `${second}:F1`, severity: "major", overruled: true },
@@ -86,6 +105,13 @@ const twoReviews = (harness: Harness) =>
     expect((yield* status(harness.status)).awaitedFindings).toEqual([
       { qualifiedId: `${firstOp}:F1`, severity: "major", overruled: false },
     ])
+    const again = yield* overrule(harness.context, {
+      findingId: "F1",
+      note: "Again, now that it is awaited.",
+      reviewOpId: Option.none(),
+    })
+    expect(Schema.is(FindingOverruled)(again)).toBe(true)
+    expect(again).toMatchObject({ reviewOpId: firstOp, findingId: "F1" })
   })
 
 describe("qualified finding ids over a real repository", () => {

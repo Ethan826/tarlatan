@@ -21,8 +21,10 @@ export type CitedCorrection = typeof CitedCorrection.Type
 const ledgerOverruledClass = Schema.TaggedClass<LedgerOverruled>()
 
 /**
- * A `FindingOverruled` names the finding's review and id: the last such
- * overrule, with its ruling's text and the owner's note (ruling 1).
+ * A `FindingOverruled` or, since dogfood-55, a `FindingOverruledElsewhere`
+ * names the finding's review and id: the last such overrule of either
+ * kind, with its ruling's text and the owner's note (ruling 1; dogfood-55
+ * ruling 7).
  */
 export class LedgerOverruled extends ledgerOverruledClass("LedgerOverruled", {
   overrule: OverruleShown,

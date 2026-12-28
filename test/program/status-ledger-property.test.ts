@@ -3,7 +3,7 @@
 // extended to its open session's state directory, copies and handoffs
 // written as the commands write them (status-ledger-history.ts), the
 // entries of `status`, of `next --json` read back and of `tl account` are
-// equal, in order, over the directory as written and over a variant of it.
+// equal, in order, over the directory as written and over its variants.
 // Changing only the copies changes nothing of `status` or `next` but the
 // ledger; changing copies and handoffs changes nothing of them but the
 // ledger beyond what the same run shows with the ledger reading nothing,
@@ -12,6 +12,12 @@
 // a stopped review, and "answered, reviewed", "answered, not reviewed" and
 // "not attributable". Counterexamples: a second rule for dispositions, or
 // inputs built differently; a ledger that changes a verdict or a field.
+//
+// Changed by dogfood-55: `next` is compared without its `overrule` line,
+// which now depends on the ledger, and the line is asserted on its own
+// ("Rules", ruling 10). Each history is run over three variants of each
+// kind, so each copy and needed handoff is present, missing and changed on
+// it, and that is checked per path and history (ruling 11, F2; fact 13).
 import { describe, expect, it } from "@effect/vitest"
 import { Arbitrary, Array as Arr, Effect, Option, Schema } from "effect"
 import { LedgerFinding } from "../../src/domain/account-ledger.ts"
@@ -36,13 +42,23 @@ import {
   type StatusDirectory,
   statusFiles,
 } from "./status-ledger-directory.ts"
-import { filedHistoryOf, variantOf } from "./status-ledger-history.ts"
+import {
+  conditionsMet,
+  everyCondition,
+  type FiledHistory,
+  filedHistoryOf,
+  turns,
+  variantOf,
+} from "./status-ledger-history.ts"
+import {
+  assertOverruleLine,
+  nextWithoutOverrule,
+} from "./status-ledger-overrule-line.ts"
 import {
   accountEntries,
   jsonEntriesOf,
   ledgerContext,
   nextOver,
-  nextWithoutLedger,
   statusWithoutLedger,
 } from "./status-ledger-run.ts"
 
@@ -70,13 +86,19 @@ const shownOver = (
     return { report, summary } satisfies Shown
   })
 
-/** A run without its ledger, for comparing everything else. */
+/**
+ * A run without its ledger and `next`'s `overrule` line, for comparing
+ * everything else.
+ */
 const withoutLedger = (shown: Shown) => ({
   report: statusWithoutLedger(shown.report),
-  summary: nextWithoutLedger(shown.summary),
+  summary: nextWithoutOverrule(shown.summary),
 })
 
-/** Asserts that `status`, `next --json` and `tl account` give one ledger. */
+/**
+ * Asserts that `status`, `next --json` and `tl account` give one ledger,
+ * and `next`'s `overrule` line on its own.
+ */
 const oneLedger = (
   events: ReadonlyArray<ProjectEvent>,
   directory: StatusDirectory,
@@ -86,7 +108,22 @@ const oneLedger = (
     const account = yield* accountEntries(events, statusFiles(directory).files)
     expect(shown.report.findingLedger.entries).toEqual(account)
     expect(yield* jsonEntriesOf(shown.summary)).toEqual(account)
+    assertOverruleLine(shown.report, shown.summary)
   })
+
+/**
+ * Asserts that each of `names` met all three conditions over `variants`,
+ * on this history (fact 13).
+ */
+const metEveryCondition = (
+  filed: FiledHistory,
+  variants: ReadonlyArray<StatusDirectory>,
+  names: ReadonlyArray<string>,
+) => {
+  expect(conditionsMet(filed, variants, names)).toEqual(
+    names.map(() => everyCondition),
+  )
+}
 
 /**
  * A generated history and its prefix up to its last launch's intent, a
@@ -116,24 +153,41 @@ const compared = (harness: Harness, choices: ReadonlyArray<number>) => {
 const comparedWith = (harness: Harness, shift: number) => (history: History) =>
   comparedHistory(harness, history, shift)
 
-/** One history compared (see the module comment), and its runs. */
+/**
+ * One history compared (see the module comment), over three variants of
+ * each kind, and its runs.
+ */
 const comparedHistory = (harness: Harness, history: History, shift: number) =>
   Effect.gen(function* () {
     const filed = filedHistoryOf(history)
     const { events } = filed
     const base = yield* shownOver(harness, events, filed.directory)
     yield* oneLedger(events, filed.directory, base)
-    const copiesOnly = variantOf(filed, filed.copies, shift)
-    const copied = yield* shownOver(harness, events, copiesOnly)
-    expect(withoutLedger(copied)).toEqual(withoutLedger(base))
-    yield* oneLedger(events, copiesOnly, copied)
     const names = [...filed.copies, ...filed.handoffs]
-    const varied = variantOf(filed, names, shift + 1)
-    const seen = yield* shownOver(harness, events, varied)
-    const blind = yield* shownOver(harness, events, varied, blindFiles)
-    expect(withoutLedger(seen)).toEqual(withoutLedger(blind))
-    yield* oneLedger(events, varied, seen)
-    return [base, copied, seen]
+    const copyVariants = turns.map((turn) =>
+      variantOf(filed, filed.copies, shift + turn),
+    )
+    const nameVariants = turns.map((turn) =>
+      variantOf(filed, names, shift + 1 + turn),
+    )
+    metEveryCondition(filed, copyVariants, filed.copies)
+    metEveryCondition(filed, nameVariants, names)
+    const runsOf: Array<Shown> = [base]
+    for (const copiesOnly of copyVariants) {
+      const copied = yield* shownOver(harness, events, copiesOnly)
+      expect(withoutLedger(copied)).toEqual(withoutLedger(base))
+      yield* oneLedger(events, copiesOnly, copied)
+      runsOf.push(copied)
+    }
+    for (const varied of nameVariants) {
+      const seen = yield* shownOver(harness, events, varied)
+      const blind = yield* shownOver(harness, events, varied, blindFiles)
+      expect(withoutLedger(seen)).toEqual(withoutLedger(blind))
+      yield* oneLedger(events, varied, seen)
+      assertOverruleLine(blind.report, blind.summary)
+      runsOf.push(seen)
+    }
+    return runsOf
   })
 
 /** Every disposition's words among the runs' findings. */

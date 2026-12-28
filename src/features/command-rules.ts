@@ -40,7 +40,8 @@ export {
   RulingSuperseded,
   FindingNotRecorded,
   FindingOverruledAlready,
-  ReviewNotAwaited,
+  FindingNotListed,
+  FindingsUnreadable,
 } from "./command-refusals-rulings.ts"
 export {
   RestoreHeld,
@@ -92,10 +93,12 @@ export class Refused extends Schema.TaggedClass<Refused>()("Refused", {
  * `reject` while a usable attempt awaits its handoff; `step-ended` for
  * an incomplete attempt and its grant, once; `close` by the close rules;
  * `ruling add` in an open session with no incomplete attempt,
- * superseding only a recorded ruling not yet superseded; `overrule` of a
- * recorded finding, not yet overruled, of a review asking for changes
- * that awaits its handoff (v0.2.0), a qualified id naming that review
- * (dogfood-14); `rounds grant` in an open session
+ * superseding only a recorded ruling not yet superseded; `overrule` where
+ * `ruling add` runs: of a recorded finding, not yet overruled, of a
+ * review asking for changes that awaits its handoff (v0.2.0), by a bare
+ * id or a qualified one (dogfood-14), and, by a qualified id, of any
+ * other finding `checks.ledger` lists, not yet overruled (dogfood-55);
+ * `rounds grant` in an open session
  * with no incomplete attempt, while the raised limit stays a safe
  * integer; `retry` in `Interrupted` with exactly one ended attempt,
  * attested, with the worktree check passing and the attempt's start tree

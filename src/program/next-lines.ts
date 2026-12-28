@@ -10,7 +10,7 @@
 // of a stopped review's handoff precedes its editor's pin; F1 of review
 // mxgw1knp-etwsmu); and close's HEAD once its first check passes
 // (next-close-head.ts). Split from next.ts.
-import { Array as Arr, Effect, Option } from "effect"
+import { Array as Arr, Effect } from "effect"
 import type { NextLine } from "../domain/next.ts"
 import type { SessionCommand } from "../domain/session.ts"
 import { judgedLines, nextCandidates } from "../features/next.ts"
@@ -74,7 +74,7 @@ export const judgedLinesOf = (
   const checksOf = (command: SessionCommand) => checksFor(command, observed)
   const candidates = nextCandidates(
     observed.state,
-    Option.map(observed.status.awaitedReview, (review) => review.opId),
+    observed.status.report.findingLedger.entries,
   )
   const stepsOf = lineStepsFor({
     observed,

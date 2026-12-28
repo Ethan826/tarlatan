@@ -1,7 +1,7 @@
 // The store format version decision (dogfood-5, owner rulings P2 and
 // P3; v0.2.0, dogfood-6): total over every 32-bit `user_version`, decided
-// per store against its own known version (the ledger 1, the log 5 since
-// dogfood-22), and no outcome lowers a version, since only a store that
+// per store against its own known version (the ledger 1, the log 6 since
+// dogfood-55), and no outcome lowers a version, since only a store that
 // read 0 is stamped. The format each event needs is checked over every row
 // of the golden encoding fixture; v0.2.x's decision (known version 2)
 // refuses a log a task review raised.
@@ -19,12 +19,27 @@ import {
   StoreUnstamped,
   StoreVersionInvalid,
 } from "../../src/domain/store-version.ts"
-import { formatNeeded } from "../../src/domain/log-format.ts"
+import {
+  formatNeeded,
+  sessionRecordFormat,
+} from "../../src/domain/log-format.ts"
+import { FindingOverruledElsewhere } from "../../src/domain/events.ts"
+import { OpId, RulingId } from "../../src/domain/ids.ts"
+import { SessionId } from "../../src/domain/session.ts"
 import {
   findingsRecorded,
   taskReviewIntended,
 } from "./store-version-fixtures.ts"
 import { changeRecorded } from "./change-fixtures.ts"
+
+/** An overrule elsewhere, which needs format 6 (dogfood-55 ruling 4). */
+const elsewhere = new FindingOverruledElsewhere({
+  sessionId: SessionId.make("s-1"),
+  reviewOpId: OpId.make("op-2"),
+  findingId: "F2",
+  rulingId: RulingId.make("R1"),
+  note: "Fixed by a logged change.",
+})
 
 /** The bounds of SQLite's signed 32-bit `user_version`. */
 const int32Max = 2_147_483_647
@@ -52,11 +67,13 @@ describe("decideStoreVersion", () => {
     },
   )
 
+  // dogfood-55 ("Rules"): the current version became 6; it was 5 from
+  // dogfood-22, the shared session record.
   it(
-    "knows log format version 5 since the shared session record " +
-      "(dogfood-22)",
+    "knows log format version 6 since the finding ledger's overrule " +
+      "(dogfood-55)",
     () => {
-      expect(knownLogVersion).toBe(5)
+      expect(knownLogVersion).toBe(6)
     },
   )
 
@@ -85,9 +102,12 @@ describe("decideStoreVersion", () => {
     expect(decideStoreVersion(2, v02Known)).toEqual(new StoreCurrent())
   })
 
+  // dogfood-55 ("Rules"): the current version became 6, so 5 is now a
+  // readable older version and 6 the current one; it was "2, 3 and 4 as
+  // older readable and 5 as current" since dogfood-22.
   it(
-    "decides 2, 3 and 4 as older readable and 5 as current for the log " +
-      "since dogfood-22",
+    "decides 2, 3, 4 and 5 as older readable and 6 as current for the " +
+      "log since dogfood-55",
     () => {
       expect(decideStoreVersion(2, knownLogVersion)).toEqual(
         new StoreOlderReadable({ found: 2 }),
@@ -98,7 +118,10 @@ describe("decideStoreVersion", () => {
       expect(decideStoreVersion(4, knownLogVersion)).toEqual(
         new StoreOlderReadable({ found: 4 }),
       )
-      expect(decideStoreVersion(5, knownLogVersion)).toEqual(new StoreCurrent())
+      expect(decideStoreVersion(5, knownLogVersion)).toEqual(
+        new StoreOlderReadable({ found: 5 }),
+      )
+      expect(decideStoreVersion(6, knownLogVersion)).toEqual(new StoreCurrent())
     },
   )
 
@@ -118,11 +141,26 @@ describe("decideStoreVersion", () => {
     )
   })
 
-  it("decides 6 as newer for the log since dogfood-22", () => {
-    expect(decideStoreVersion(6, knownLogVersion)).toEqual(
-      new StoreNewer({ found: 6 }),
+  // dogfood-55 ("Rules"): the first unknown version became 7; it was 6
+  // from dogfood-22.
+  it("decides 7 as newer for the log since dogfood-55", () => {
+    expect(decideStoreVersion(7, knownLogVersion)).toEqual(
+      new StoreNewer({ found: 7 }),
     )
   })
+
+  it(
+    "refuses a log at 6 under a release that knows 5, such as " +
+      "dogfood-54's, with the version found",
+    () => {
+      expect(decideStoreVersion(6, sessionRecordFormat)).toEqual(
+        new StoreNewer({ found: 6 }),
+      )
+      expect(
+        decideStoreVersion(formatNeeded(elsewhere), sessionRecordFormat),
+      ).toEqual(new StoreNewer({ found: 6 }))
+    },
+  )
 
   it(
     "refuses a log at 5 under the dogfood-21 build's decision (known 4), " +

@@ -86,6 +86,40 @@ export class FindingOverruled extends Schema.TaggedClass<FindingOverruled>()(
   },
 ) {}
 
+const overruledElsewhereClass = Schema.TaggedClass<FindingOverruledElsewhere>()
+/**
+ * The owner overruled finding `findingId` of review `reviewOpId` in
+ * session `sessionId` outside that review's correction (dogfood-55; design
+ * 41a, "Overrule, of any finding"): a finding of a superseded or stopped
+ * review, one a correction left out, or one of a review from before
+ * `FindingsRecorded`. The fields are those of {@link FindingOverruled}.
+ * It changes what the finding ledger says of the finding and nothing
+ * about which commands may run: no command rule reads it (ruling 5). No
+ * release before dogfood-55 decodes it, so it needs log format 6, and one
+ * that knows only 5 refuses the log as newer.
+ */
+export class FindingOverruledElsewhere extends overruledElsewhereClass(
+  "FindingOverruledElsewhere",
+  {
+    sessionId: SessionId,
+    reviewOpId: OpId,
+    findingId: nonEmptyText,
+    rulingId: RulingId,
+    note: nonEmptyText,
+  },
+) {}
+
+/**
+ * The overrule `overrule` appends, of either kind (dogfood-55 ruling 8):
+ * the command prints it as it prints any event it appended.
+ */
+export const OverruleAppended = Schema.Union([
+  FindingOverruled,
+  FindingOverruledElsewhere,
+])
+/** An overrule of either kind; see {@link OverruleAppended}. */
+export type OverruleAppended = typeof OverruleAppended.Type
+
 /**
  * The owner granted `count` more correction rounds to session
  * `sessionId`, with `note`, never empty or blank, saying why (v0.2.0

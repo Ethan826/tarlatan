@@ -57,7 +57,7 @@ export interface StoreCase {
   readonly versions: ReadonlyArray<number>
 }
 
-/** The log, at versions 0 to 5. */
+/** The log, at versions 0 to 6 (6 since dogfood-55). */
 export const logCase: StoreCase = {
   name: "log",
   openWith: openProjectLogWith,
@@ -66,7 +66,7 @@ export const logCase: StoreCase = {
       Effect.andThen(afterOpen, log.append(at(0), [bound])),
     ),
   isRefusal: Schema.is(ProjectLogError),
-  versions: [0, 1, 2, 3, 4, 5],
+  versions: [0, 1, 2, 3, 4, 5, 6],
 }
 
 /** The ledger, at versions 0 and 1. */

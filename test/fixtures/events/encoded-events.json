@@ -616,5 +616,13 @@
     "paths": [
       "src/old.ts"
     ]
+  },
+  {
+    "_tag": "FindingOverruledElsewhere",
+    "sessionId": "s-1",
+    "reviewOpId": "op-2",
+    "findingId": "F1",
+    "rulingId": "R4",
+    "note": "A logged change fixed it."
   }
 ]

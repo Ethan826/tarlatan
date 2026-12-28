@@ -4,8 +4,8 @@
 // SQLite's `PRAGMA user_version` header field
 // (sqlite.org/pragma.html#pragma_user_version). v0.1.0 never wrote the
 // field, so a store it wrote reads 0 and already has format 1. Each store
-// has its own known version: the ledger 1 and the project log 5
-// (dogfood-22). This module holds those versions, the pure decision from a
+// has its own known version: the ledger 1 and the project log 6
+// (dogfood-55). This module holds those versions, the pure decision from a
 // version read to what a store may do with it, the refusal of a store
 // stamped by a newer release, the format each log event needs, and the
 // version an append raises the log to. Runtime reads the pragma and
@@ -116,21 +116,22 @@ export const firstStoreVersion = 1
 export const knownLedgerVersion = 1
 
 /**
- * The project log's format version this release reads and writes: 5, the
- * format of the shared session record (`ChangeRecorded` and a
- * `SnapshotKept` at `KeptAtChange`, dogfood-22 owner ruling 1) and, since
- * dogfood-23, of `ClientChosen`, `ReviewScoped` and `GateWaived`, which no
- * earlier build decodes; 4 was the coordinator's events'
- * (`StepCostRecorded`, dogfood-20; `LauncherRecorded`, dogfood-21) and 3
- * the task review's (dogfood-17). A log at 1 to 4 is read as it is; an
- * append raises it to the highest format its batch needs, in that
- * append's transaction, and only when that format is at least 2 and above
- * the log's, so the first review this release launches raises a log below
- * 5 to 5, since its batch I holds `ReviewScoped` (see
- * {@link domain/log-format!formatNeeded} and {@link
+ * The project log's format version this release reads and writes: 6, the
+ * format of `FindingOverruledElsewhere` (dogfood-55 ruling 4), which no
+ * earlier build decodes; 5 was the shared session record's
+ * (`ChangeRecorded` and a `SnapshotKept` at `KeptAtChange`, dogfood-22
+ * owner ruling 1, and since dogfood-23 `ClientChosen`, `ReviewScoped` and
+ * `GateWaived`), 4 the coordinator's events' (`StepCostRecorded`,
+ * dogfood-20; `LauncherRecorded`, dogfood-21) and 3 the task review's
+ * (dogfood-17). A log at 1 to 5 is read as it is; an append raises it to
+ * the highest format its batch needs, in that append's transaction, and
+ * only when that format is at least 2 and above the log's, so the first
+ * review this release launches raises a log below 5 to 5, since its batch
+ * I holds `ReviewScoped`, and only the first overrule elsewhere raises it
+ * to 6 (see {@link domain/log-format!formatNeeded} and {@link
  * domain/log-format!raisedLogVersion}).
  */
-export const knownLogVersion = 5
+export const knownLogVersion = 6
 
 /**
  * Decides what a store whose `user_version` reads `version` (an integer)

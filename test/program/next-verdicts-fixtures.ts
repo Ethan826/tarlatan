@@ -85,7 +85,9 @@ const clientOf = (command: SessionCommand): Client =>
  * presumed checks alone: the command reports that phase's reasons only,
  * and `next` reports what the command reports (owner ruling R9 of
  * dogfood-27, which supersedes dogfood-14 owner ruling 2). Returns whether
- * that phase refused too.
+ * that phase refused too. Since dogfood-55 (ruling 10) `overrule`'s rule
+ * reads the open session's finding ledger as a fact, which this test
+ * takes from `status`'s report, as `overrule` and `next` both read it.
  */
 const ruledChecks = (
   command: SessionCommand,
@@ -97,6 +99,7 @@ const ruledChecks = (
   const presumed: CommandChecks = {
     ...presumedChecks(provider, true, ruledFacts(command, observed)),
     snapshot: new SnapshotAwaited(),
+    ledger: observed.report.findingLedger.entries,
   }
   const firstPhase = firstPhaseRefuses(command, state, presumed)
   const checks = firstPhase

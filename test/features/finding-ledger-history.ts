@@ -2,8 +2,10 @@
 // generated history of the session-line property (reviews, corrections,
 // back-ups and retries, as the commands append them), in which every record
 // that holds findings holds several distinct ones, in an order not sorted
-// by id, with an overrule after every other such record and a task review
-// with findings near the open; and the handoffs of its state directory.
+// by id, with an overrule after the step of every other such record and a
+// task review with findings right after the open batch; the log cut into
+// its steps, so that no overrule falls inside a command's batches; and the
+// handoffs of its state directory.
 // Each review that recorded no findings (in the generator, each unusable
 // one) has a handoff: every other one marked, reporting several findings,
 // the rest unmarked, with a block the ledger must not read.
@@ -29,9 +31,16 @@ export interface Handoff {
   readonly findings: ReadonlyArray<Finding>
 }
 
-/** A generated log, and the handoffs its state directory holds by op. */
+/**
+ * A generated log, and the handoffs its state directory holds by op.
+ * `steps` are the log cut where one command ends and the next starts: the
+ * open batch, each step of the generated run, the task review and each
+ * overrule, each a whole number of command batches, in the log's order;
+ * `events` is their concatenation.
+ */
 export interface History {
   readonly events: ReadonlyArray<ProjectEvent>
+  readonly steps: ReadonlyArray<ReadonlyArray<ProjectEvent>>
   readonly handoffs: ReadonlyMap<string, Handoff>
 }
 
@@ -66,55 +75,74 @@ const findingOf = (id: string): Finding => ({
 
 /** The history `choices` generate (see the module comment). */
 export const historyOf = (choices: ReadonlyArray<number>): History => {
-  const generated = Option.match(Arr.last(run(choices)), {
-    onNone: () => [],
-    onSome: (step) => step.model.events,
-  })
-  const events = withOverrules(withSeveral(generated))
-  const [head, tail] = Arr.splitAt(events, 3)
+  const [open = [], ...rest] = withOverrules(withSeveral(stepsOf(choices)))
+  const generated = [open, ...rest].flat()
   const taskReview = record(
     taskReviewOp,
     new ChangesRequested(),
     Option.some(taskReviewIds),
   )
+  const steps = [open, [taskReview], ...rest]
   return {
-    events: [...head, taskReview, ...tail],
-    handoffs: handoffsOf(events),
+    events: steps.flat(),
+    steps,
+    handoffs: handoffsOf(generated),
   }
 }
+
+/**
+ * The events each step of the run `choices` generate appended, the open
+ * batch first: each a whole number of command batches, as the model's
+ * actions append them.
+ */
+const stepsOf = (
+  choices: ReadonlyArray<number>,
+): ReadonlyArray<ReadonlyArray<ProjectEvent>> =>
+  run(choices).map((step, index) =>
+    index === 0
+      ? step.model.events
+      : step.model.events.slice(step.before.events.length),
+  )
 
 /** Whether `event` records at least one finding. */
 const holdsFindings = (event: ProjectEvent): event is FindingsRecorded =>
   isRecord(event) && Arr.isReadonlyArrayNonEmpty(event.findings)
 
-/** `events` with each record that holds findings holding several. */
+/** `steps` with each record that holds findings holding several. */
 const withSeveral = (
-  events: ReadonlyArray<ProjectEvent>,
-): ReadonlyArray<ProjectEvent> => {
+  steps: ReadonlyArray<ReadonlyArray<ProjectEvent>>,
+): ReadonlyArray<ReadonlyArray<ProjectEvent>> => {
   let records = 0
-  return events.map((event) => {
-    if (!holdsFindings(event)) return event
-    records += 1
-    const ids = recordedIds[records % recordedIds.length] ?? []
-    return new FindingsRecorded({
-      sessionId: event.sessionId,
-      reviewOpId: event.reviewOpId,
-      findings: ids.map(findingOf),
-    })
-  })
+  return steps.map((step) =>
+    step.map((event) => {
+      if (!holdsFindings(event)) return event
+      records += 1
+      const ids = recordedIds[records % recordedIds.length] ?? []
+      return new FindingsRecorded({
+        sessionId: event.sessionId,
+        reviewOpId: event.reviewOpId,
+        findings: ids.map(findingOf),
+      })
+    }),
+  )
 }
 
-/** `events` with an overrule of the first finding after every other record. */
+/**
+ * `steps` with an overrule of the first finding of every other record, as
+ * a step of its own after the step that holds the record, so it follows
+ * the whole finish batch, its kept end tree included (coordinator ruling
+ * R9).
+ */
 const withOverrules = (
-  events: ReadonlyArray<ProjectEvent>,
-): ReadonlyArray<ProjectEvent> => {
-  const out: Array<ProjectEvent> = []
+  steps: ReadonlyArray<ReadonlyArray<ProjectEvent>>,
+): ReadonlyArray<ReadonlyArray<ProjectEvent>> => {
+  const out: Array<ReadonlyArray<ProjectEvent>> = []
   let records = 0
-  for (const event of events) {
-    out.push(event)
-    if (holdsFindings(event)) {
+  for (const step of steps) {
+    out.push(step)
+    for (const event of step.filter(holdsFindings)) {
       records += 1
-      if (records % 2 === 0) out.push(...overrule(event, records))
+      if (records % 2 === 0) out.push(overrule(event, records))
     }
   }
   return out

@@ -12,6 +12,7 @@ import {
   Record,
   Schema,
 } from "effect"
+import type { LedgerEntry } from "../domain/account-ledger.ts"
 import { qualifiedFindingId } from "../domain/findings.ts"
 import type { OpId } from "../domain/ids.ts"
 import { memberName } from "../domain/member-name.ts"
@@ -94,11 +95,13 @@ export const missingLogCandidates: ReadonlyArray<NextCandidate> = [
  * `retry`; and `back-up`: under a held back-up its held target and
  * `keepCount`, otherwise each of the session's back-up targets (the open
  * first) with `keepCount` false, or the open alone with no session.
- * `awaited` is the awaited review's op, if any (see {@link awaitedReviewOf}).
+ * `ledger` is the open session's finding ledger, from which the
+ * `overrule` line is chosen when no correction is awaited (dogfood-55
+ * ruling 2).
  */
 export const nextCandidates = (
   state: SessionState,
-  awaited: Option.Option<OpId>,
+  ledger: ReadonlyArray<LedgerEntry>,
 ): ReadonlyArray<NextCandidate> => [
   new TaskReview(),
   new AddTaskRuling(),
@@ -110,7 +113,7 @@ export const nextCandidates = (
   ...stepEndedCandidates(state),
   ...Arr.map(Record.values(CloseKinds), (how) => new SessionClose({ how })),
   new AddRuling({ supersedes: Option.none() }),
-  overruleTarget(state, awaited),
+  overruleTarget(state, ledger),
   new GrantRounds({ count: grantedForVerdict }),
   new Retry(),
   ...backUpCandidates(state),

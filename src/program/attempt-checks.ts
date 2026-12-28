@@ -4,7 +4,7 @@
 // the plan's one read before it (`correct`'s stopped review, F3 of review
 // mxgu14uj-is0agc), and the first check's observations. Apart from
 // attempt.ts so each stays short.
-import { Effect, Option, Result } from "effect"
+import { Array as Arr, Effect, Option, Result } from "effect"
 import type { ProjectEvent } from "../domain/project-event.ts"
 import type { SessionFold, SessionState } from "../domain/session-state.ts"
 import { type CheckFactsRead, logCheckFacts } from "../features/check-facts.ts"
@@ -86,6 +86,7 @@ export const firstChecks = <E>(
       keptStart: Option.none(),
       keptTarget: Option.none(),
       checkFacts: checkFactsOf(context.settings, read.events, fold.state),
+      ledger: Arr.empty(),
       ...facts,
     }
     return { checks, holds }

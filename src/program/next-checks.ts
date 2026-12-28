@@ -86,7 +86,8 @@ export const checksFor = (
  * `presumedChecks` for its client with the owner's attestation and the
  * check facts `status` read, and for `correct` the stopped review's fact,
  * which `correct` reads before its log phase (F3 of review
- * mxgu14uj-is0agc).
+ * mxgu14uj-is0agc); and the open session's finding ledger as `status`
+ * read it, which only `overrule`'s rule reads (dogfood-55 ruling 10).
  */
 const presumedFor = (
   command: SessionCommand,
@@ -98,6 +99,7 @@ const presumedFor = (
     observedCheckFacts(command, observed),
   ),
   stoppedReview: stoppedReviewFor(command, observed.status),
+  ledger: observed.status.report.findingLedger.entries,
 })
 
 /**

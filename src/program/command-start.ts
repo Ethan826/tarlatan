@@ -140,6 +140,7 @@ export const ownerChecks = (
   keptTarget: Option.none(),
   checkFacts: unconfiguredChecks,
   stoppedReview: Option.none(),
+  ledger: Arr.empty(),
 })
 
 /** Fails with {@link CommandRefused} unless the rules allow `command`. */

@@ -1,25 +1,25 @@
 // The rules of the ruling, overrule and rounds commands: what a ruling, a
 // finding or a grant must show, apart from the review and close rules.
-import { Array as Arr, Option, Schema } from "effect"
+import { Array as Arr, Match, Option } from "effect"
 import type { OpId } from "../domain/ids.ts"
 import type {
   AddRuling,
   GrantRounds,
   Overrule,
 } from "../domain/session-commands.ts"
-import { AwaitingHandoff, type OpenSession } from "../domain/session-state.ts"
+import type { OpenSession } from "../domain/session-state.ts"
 import { Refusal } from "./command-refusals.ts"
 import { isOverruled, recordedFinding, rulingOf } from "./rulings.ts"
-import { awaitsCorrection, openSessionOf } from "./session-phases.ts"
+import { openSessionOf } from "./session-phases.ts"
 import { correctionLimit, roundsGrantedIn } from "./correction-limit.ts"
 import { type Rule } from "./command-checks.ts"
 import {
   FindingNotRecorded,
   FindingOverruledAlready,
-  ReviewNotAwaited,
   RulingSuperseded,
   RulingUnknown,
 } from "./command-refusals-rulings.ts"
+import { elsewhereRefusals, overruleKindOf } from "./overrule-kind.ts"
 import { RoundsLimitUnsafe } from "./command-refusals-rounds.ts"
 
 /**
@@ -43,31 +43,36 @@ export const supersedable =
     })
 
 /**
- * `overrule`: a qualified id names the review awaiting its handoff, else
- * `ReviewNotAwaited` alone, naming both reviews (dogfood-14 owner ruling
- * 6); then that review recorded the finding in its `FindingsRecorded`,
- * and the finding is not already overruled. Judged only while a review
- * that asked for changes awaits its handoff; in any other state the state
- * rule alone refuses, a qualified id included.
+ * `overrule` (dogfood-55 ruling 9, replacing dogfood-14's ruling 6 on
+ * qualified ids): a finding of the awaited review's recorded findings,
+ * named by a bare id or by its qualified id, is judged as before: that
+ * review recorded it (`FindingNotRecorded`), and no `FindingOverruled`
+ * already overrules it (`FindingOverruledAlready`). Any other qualified id
+ * is judged by what `checks.ledger` lists for its review
+ * (`elsewhereRefusals`). Judged only where the state allows the command
+ * (`overruleAllowedIn`); elsewhere the state rule alone refuses.
  */
 export const overrulable =
   (overrule: Overrule): Rule =>
-  (state) =>
-    Schema.is(AwaitingHandoff)(state) && awaitsCorrection(state)
-      ? Option.match(
-          Option.filter(overrule.reviewOpId, (named) => named !== state.opId),
-          {
-            onNone: () =>
-              findingRefusals(state.session, state.opId, overrule.findingId),
-            onSome: (named) => [
-              new ReviewNotAwaited({
-                reviewOpId: named,
-                awaitedOpId: state.opId,
-              }),
-            ],
-          },
-        )
-      : Arr.empty()
+  (state, checks) =>
+    Option.match(overruleKindOf(state, overrule), {
+      onNone: () => Arr.empty(),
+      onSome: (kind) =>
+        Match.valueTags(kind, {
+          OverruleAwaited: (awaited) =>
+            findingRefusals(
+              awaited.session,
+              awaited.reviewOpId,
+              awaited.findingId,
+            ),
+          OverruleElsewhere: (elsewhere) =>
+            elsewhereRefusals(
+              checks.ledger,
+              elsewhere.reviewOpId,
+              elsewhere.findingId,
+            ),
+        }),
+    })
 
 /**
  * `rounds grant`: the raised correction limit, {@link

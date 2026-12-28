@@ -19,6 +19,7 @@ import {
   stillNeeded,
 } from "../domain/finding-ledger-report.ts"
 import type { OpId } from "../domain/ids.ts"
+import { copyableArgument } from "../domain/printable.ts"
 import {
   dispositionWords,
   findingsUnreadable,
@@ -30,6 +31,20 @@ export const ledgerCountLabel = "finding ledger"
 
 /** What starts the line of a problem of the ledger's scan. */
 export const problemLabel = "could not read"
+
+/**
+ * What follows a finding whose id is not made only of A-Z a-z 0-9 . _ -
+ * (Domain's `copyableArgument`), or stands in for such an id as an
+ * `overrule` argument: the id as shown is for reading only, since typed
+ * or pasted back through a shell it could name a different id
+ * (dogfood-14 review 4 F1, review 5 F1 and F2, the owner's rulings R7 and
+ * R8). Since dogfood-55 a finding of another review is marked so too
+ * (ruling 11, F1), since `overrule` takes it by its qualified id.
+ */
+export const unprintableMark = Str.ReducerConcat.combineAll([
+  "(id has unprintable characters; no argument offered: ",
+  "take it from the findings file)",
+])
 
 /**
  * A finding's line: its qualified id, severity and disposition in the
@@ -106,7 +121,16 @@ const otherNeeded = (
 
 /** One entry listed after the awaited review's lines. */
 const otherEntryText = (entry: LedgerEntry): string =>
-  isFinding(entry) ? entryFindingText(entry) : unreadableText(entry)
+  isFinding(entry) ? markedEntryText(entry) : unreadableText(entry)
+
+/**
+ * A finding of another review, marked with {@link unprintableMark} when
+ * `overrule` cannot be offered its id (dogfood-55 ruling 11, F1).
+ */
+const markedEntryText = (entry: LedgerFinding): string =>
+  copyableArgument(entry.findingId)
+    ? entryFindingText(entry)
+    : `${entryFindingText(entry)} ${unprintableMark}`
 
 /** A review whose findings cannot be known, with the reason. */
 const unreadableText = (unreadable: LedgerUnreadable): string =>

@@ -22,18 +22,28 @@ export class RulingSuperseded extends Schema.TaggedClass<RulingSuperseded>()(
 ) {}
 
 /**
- * `overrule <reviewOpId>:<findingId>` names review `reviewOpId`, which is
- * not `awaitedOpId`, the review whose correction the session awaits
- * (dogfood-14 owner ruling 6). Finding ids restart in each review, so a
- * finding of an earlier review is never overruled in the awaited one's
- * name.
+ * `overrule <reviewOpId>:<findingId>`, outside the awaited review's
+ * recorded findings, names a finding the open session's ledger does not
+ * list (dogfood-55 ruling 9): the review is not in the ledger (unknown, a
+ * task review, or another session's), or its findings, which could be
+ * read, hold no `findingId`.
  */
-export class ReviewNotAwaited extends Schema.TaggedClass<ReviewNotAwaited>()(
-  "ReviewNotAwaited",
-  {
-    reviewOpId: OpId,
-    awaitedOpId: OpId,
-  },
+export class FindingNotListed extends Schema.TaggedClass<FindingNotListed>()(
+  "FindingNotListed",
+  { reviewOpId: OpId, findingId: Schema.String },
+) {}
+
+const findingsUnreadableClass = Schema.TaggedClass<FindingsUnreadable>()
+/**
+ * `overrule <reviewOpId>:<findingId>`, outside the awaited review's
+ * recorded findings, names a review whose findings the ledger cannot read,
+ * for `reason`, the ledger's own: its handoff is missing, changed, or
+ * holds a block that does not decode (dogfood-55 ruling 9). Never "not
+ * recorded", since nobody could read what the review reported.
+ */
+export class FindingsUnreadable extends findingsUnreadableClass(
+  "FindingsUnreadable",
+  { reviewOpId: OpId, findingId: Schema.String, reason: Schema.String },
 ) {}
 
 const findingNotRecordedClass = Schema.TaggedClass<FindingNotRecorded>()
@@ -50,7 +60,9 @@ export class FindingNotRecorded extends findingNotRecordedClass(
 const findingOverruledAlreadyClass =
   Schema.TaggedClass<FindingOverruledAlready>()
 /**
- * Finding `findingId` of the review awaiting its handoff is already overruled.
+ * Finding `findingId` is already overruled (dogfood-55 ruling 6): during
+ * its review's correction, by a `FindingOverruled`; elsewhere, by an
+ * overrule of either kind.
  */
 export class FindingOverruledAlready extends findingOverruledAlreadyClass(
   "FindingOverruledAlready",

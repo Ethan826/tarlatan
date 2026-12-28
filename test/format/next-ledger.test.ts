@@ -98,10 +98,18 @@ const unsafeLedger: FindingLedgerReport = {
 /** The awaited finding's line up to its word, before escaping. */
 const awaitedHead = `finding ${awaitedOp}:${brokenId} ${coloredSeverity}`
 
-/** The lines `next` must print for `unsafeLedger`, before escaping. */
+/** The earlier review's finding's line up to its word, before escaping. */
+const earlierHead = `finding ${earlierOp}:${brokenId} ${coloredSeverity}`
+
+/**
+ * The lines `next` must print for `unsafeLedger`, before escaping. Changed
+ * by dogfood-55 (ruling 11, F1 of review my67jci9-quvwyu): the earlier
+ * review's finding, whose id `overrule` cannot be offered, now carries
+ * {@link unprintableMark} as the awaited review's does; it had none.
+ */
 const rawLines = [
   `${awaitedHead} open ${unprintableMark}`,
-  `finding ${earlierOp}:${brokenId} ${coloredSeverity} open`,
+  `${earlierHead} open ${unprintableMark}`,
   `review ${earlierOp}: findings unreadable: no file\nat \\${escape}`,
   `could not read /state/a\nb\\.findings.md: de${escape}nied`,
 ]

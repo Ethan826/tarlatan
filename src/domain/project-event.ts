@@ -26,6 +26,7 @@ import {
 import {
   BriefRecorded,
   FindingOverruled,
+  FindingOverruledElsewhere,
   FindingsRecorded,
   ReviewRolloutMissing,
   ReviewRolloutRecorded,
@@ -194,7 +195,13 @@ const clientSelectionEvents = [
 const codexEditingEvents = [PathsDeleted] as const
 
 /**
- * Any project log event: the members of the eight groups above, in the
+ * The finding ledger's events (v0.4.0): an overrule of a finding outside
+ * its review's correction (dogfood-55).
+ */
+const findingLedgerEvents = [FindingOverruledElsewhere] as const
+
+/**
+ * Any project log event: the members of the nine groups above, in the
  * order the log's format grew.
  */
 export const ProjectEvent = Schema.Union([
@@ -206,6 +213,7 @@ export const ProjectEvent = Schema.Union([
   ...sessionRecordEvents,
   ...clientSelectionEvents,
   ...codexEditingEvents,
+  ...findingLedgerEvents,
 ])
 /** Any project log event; see {@link ProjectEvent}. */
 export type ProjectEvent = typeof ProjectEvent.Type

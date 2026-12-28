@@ -5,11 +5,19 @@
 // named by its review's opId and its finding id together, since finding
 // ids repeat across reviews. Pure; the command rules, the phases and
 // Program ask these.
-import { Array as Arr, Option, String as Str } from "effect"
+import { Array as Arr, Option, Schema, String as Str } from "effect"
+import {
+  FindingOverruledElsewhere,
+  type LoggedEvent,
+  LogPosition,
+} from "../domain/events.ts"
 import type { Finding, Findings } from "../domain/findings.ts"
+import type { ProjectEvent } from "../domain/project-event.ts"
 import { type OpId, RulingId } from "../domain/ids.ts"
 import type { Ruling } from "../domain/rulings.ts"
 import type { OpenSession } from "../domain/session-state.ts"
+import type { SessionSpan } from "./account-session.ts"
+import { openSpanOf, ownSpan } from "./finding-ledger-session.ts"
 
 /**
  * The id the next ruling of `session` takes: `R` and one more than the
@@ -106,6 +114,30 @@ export const someFindingOverruled = (
   )
 
 /**
+ * The rulings of `session` that overrule a finding of review
+ * `reviewOpId`, in the session's order: those an overrule during its
+ * correction cites, and since dogfood-55 (ruling 8) those a
+ * `FindingOverruledElsewhere` in the open session's span of `events`
+ * cites. A
+ * finding is matched by its review and the ruling's id, never by the
+ * finding's short id, which repeats across reviews.
+ */
+export const rulingsOn = (
+  session: OpenSession,
+  events: ReadonlyArray<ProjectEvent>,
+  reviewOpId: OpId,
+): ReadonlyArray<Ruling> => {
+  const cited = Arr.map(
+    Arr.filter(
+      [...session.overrules, ...elsewhereIn(session, events)],
+      (overrule) => overrule.reviewOpId === reviewOpId,
+    ),
+    (overrule) => overrule.rulingId,
+  )
+  return Arr.filter(session.rulings, (ruling) => Arr.contains(cited, ruling.id))
+}
+
+/**
  * The text of the ruling an overrule adds (owner ruling 3, dogfood-6b):
  * `Finding <id> of review <reviewOpId> is overruled: <note> (the
  * finding: <summary>)`, with the note and the finding's summary exactly
@@ -120,3 +152,35 @@ export const overruleText = (
     `Finding ${finding.id} of review ${reviewOpId} is overruled: `,
     `${note} (the finding: ${finding.summary})`,
   ])
+
+/**
+ * The overrules elsewhere of `session` in its own span of `events`, the
+ * open session's span by the rules the ledger reads it by
+ * ({@link openSpanOf}, {@link ownSpan}), in log order. An earlier span of
+ * the same session id, whose ruling ids repeat, is never read (dogfood-55,
+ * review my6kbe5p-e48kp6 F4).
+ */
+const elsewhereIn = (
+  session: OpenSession,
+  events: ReadonlyArray<ProjectEvent>,
+): ReadonlyArray<FindingOverruledElsewhere> =>
+  Arr.filter(
+    Arr.filter(
+      Arr.flatMap(Option.toArray(openSpanOf(loggedOf(events))), spanEvents),
+      Schema.is(FindingOverruledElsewhere),
+    ),
+    (overrule) => overrule.sessionId === session.opened.sessionId,
+  )
+
+/** The events of `span`'s own session, its opening left out. */
+const spanEvents = (span: SessionSpan): ReadonlyArray<ProjectEvent> =>
+  Arr.map(ownSpan(span).events, (entry) => entry.event)
+
+/** `events` numbered as a log from 1, for the span rules. */
+const loggedOf = (
+  events: ReadonlyArray<ProjectEvent>,
+): ReadonlyArray<LoggedEvent> =>
+  Arr.map(events, (event, index) => ({
+    position: LogPosition.make(index + 1),
+    event,
+  }))

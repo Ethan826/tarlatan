@@ -26,7 +26,8 @@ import {
   placeholderFindingId,
   NoIncompleteAttempt,
 } from "../../src/domain/next.ts"
-import { nextCandidates, awaitedReviewOf } from "../../src/features/next.ts"
+import type { LedgerEntry } from "../../src/domain/account-ledger.ts"
+import { nextCandidates } from "../../src/features/next.ts"
 import {
   toOpen,
   toAttempt,
@@ -36,9 +37,16 @@ import {
 import { implementing, changesAsked, implemented } from "./command-fixtures.ts"
 import { opId, grantId } from "./session-fixtures.ts"
 import { recorded, overruled } from "./rulings-fixtures.ts"
-import { lineOf } from "../../src/features/session-line.ts"
 import type { ProjectEvent } from "../../src/domain/project-event.ts"
 import { stateOf } from "./next-fixtures.ts"
+
+/**
+ * No finding ledger: these cases choose the `overrule` line from the
+ * awaited review's record, or have none to choose from (dogfood-55 ruling
+ * 2 reads the ledger only with no correction awaited; see
+ * next-overrule-line.test.ts).
+ */
+const noLedger: ReadonlyArray<LedgerEntry> = []
 
 describe("nextCandidates", () => {
   const close = (how: (typeof CloseKinds)[keyof typeof CloseKinds]) =>
@@ -73,7 +81,7 @@ describe("nextCandidates", () => {
     "lists every command in order, with the open alone as a back-up " +
       "target with no session",
     () => {
-      expect(nextCandidates(stateOf([]), Option.none())).toEqual([
+      expect(nextCandidates(stateOf([]), noLedger)).toEqual([
         new TaskReview(),
         new AddTaskRuling(),
         ...fixed,
@@ -86,7 +94,7 @@ describe("nextCandidates", () => {
   )
 
   it("lists one step-ended per incomplete attempt, with its grant", () => {
-    expect(nextCandidates(stateOf(implementing), Option.none())).toEqual([
+    expect(nextCandidates(stateOf(implementing), noLedger)).toEqual([
       new TaskReview(),
       new AddTaskRuling(),
       ...fixed,
@@ -102,9 +110,8 @@ describe("nextCandidates", () => {
       "its first, qualified by its op",
     () => {
       const two = [...changesAsked, recorded(2, ["F1", "F2"])]
-      const awaited = awaitedReviewOf(stateOf(two), lineOf(two))
       const overruleOf = (log: ReadonlyArray<ProjectEvent>) =>
-        nextCandidates(stateOf(log), awaited).filter(Schema.is(Overrule))
+        nextCandidates(stateOf(log), noLedger).filter(Schema.is(Overrule))
       const qualified = (findingId: string) =>
         new Overrule({ findingId, reviewOpId: Option.some(opId(2)) })
       expect(overruleOf(two)).toEqual([qualified("F1")])
@@ -135,10 +142,9 @@ describe("nextCandidates", () => {
       ]
       const overruleOf = (findingIds: ReadonlyArray<string>) => {
         const log = [...changesAsked, recorded(2, findingIds)]
-        return nextCandidates(
-          stateOf(log),
-          awaitedReviewOf(stateOf(log), lineOf(log)),
-        ).filter(Schema.is(Overrule))
+        return nextCandidates(stateOf(log), noLedger).filter(
+          Schema.is(Overrule),
+        )
       }
       expect(overruleOf([...outsideAlphabet, "F-3.a_b"])).toEqual([
         new Overrule({
@@ -155,7 +161,7 @@ describe("nextCandidates", () => {
       "alone",
     () => {
       const backUps = (log: ReadonlyArray<ProjectEvent>) =>
-        nextCandidates(stateOf(log), Option.none()).filter(Schema.is(BackUp))
+        nextCandidates(stateOf(log), noLedger).filter(Schema.is(BackUp))
       expect(backUps(implemented)).toEqual([plain(toOpen), plain(toAttempt(1))])
       const held = [
         ...implemented,

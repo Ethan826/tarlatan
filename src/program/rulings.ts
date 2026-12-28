@@ -6,22 +6,23 @@
 // launches nothing, reads no HEAD and stages nothing. `ruling add`
 // appends [`RulingAdded`]. `overrule` appends [`RulingAdded`,
 // `FindingOverruled`] for a finding of the review awaiting its handoff,
-// the ruling's text quoting the finding's summary and the owner's note.
-// Ruling ids are `R1`, `R2`, ... in session order, counting both kinds.
+// and since dogfood-55 [`RulingAdded`, `FindingOverruledElsewhere`] for
+// any other finding of the open session's ledger, the ruling's text
+// quoting the finding's summary and the owner's note. Ruling ids are
+// `R1`, `R2`, ... in session order, counting both kinds.
 import { Array as Arr, Effect, Option } from "effect"
-import { FindingOverruled, RulingAdded } from "../domain/events.ts"
+import { type LoggedEvent, RulingAdded } from "../domain/events.ts"
 import type { OpId, RulingId } from "../domain/ids.ts"
 import { AddRuling, Overrule } from "../domain/session-commands.ts"
 import type { SessionState } from "../domain/session-state.ts"
-import {
-  nextRulingId,
-  overruleText,
-  recordedFinding,
-} from "../features/rulings.ts"
+import { openSpanOf } from "../features/finding-ledger-session.ts"
+import { overruleBatch } from "../features/overrule-batch.ts"
+import { ledgerReviewOf, overruleKindOf } from "../features/overrule-kind.ts"
+import { nextRulingId } from "../features/rulings.ts"
 import { openSessionOf } from "../features/session-phases.ts"
 import { foldSession } from "../features/session.ts"
+import { type ReviewLedger, reviewLedger } from "./account-ledger-reads.ts"
 import { ownerChecks, readLog, requireAllowed } from "./command-start.ts"
-import { awaitedHandoff } from "./handoff-facts.ts"
 import type { SessionContext } from "./session-context.ts"
 
 /** The owner's options for `ruling add`. */
@@ -37,12 +38,13 @@ export interface AddRulingOptions {
 
 /** The owner's options for `overrule`. */
 export interface OverruleOptions {
-  /** The finding's id within the review awaiting its handoff. */
+  /** The finding's id within its review. */
   readonly findingId: string
   /**
    * The review a qualified id names, `<reviewOpId>:<findingId>`; none for
-   * a bare id (dogfood-14 owner ruling 6). The rules refuse any review but
-   * the awaited one.
+   * a bare id, which names the awaited review's finding (dogfood-14 owner
+   * ruling 6). Since dogfood-55 it may name any review of the open
+   * session's ledger.
    */
   readonly reviewOpId: Option.Option<OpId>
   /**
@@ -50,6 +52,12 @@ export interface OverruleOptions {
    * one.
    */
   readonly note: string
+}
+
+/** Nothing read of the ledger: no entry and no finding. */
+const nothingListed: ReviewLedger = {
+  entries: Arr.empty(),
+  findings: Arr.empty(),
 }
 
 /**
@@ -81,10 +89,13 @@ export const addRuling = (context: SessionContext, options: AddRulingOptions) =>
   )
 
 /**
- * `overrule`: with a review that asked for changes awaiting its handoff,
- * and the finding recorded in it and not yet overruled, appends
- * `RulingAdded` and `FindingOverruled` in one batch. Returns the
- * `FindingOverruled`.
+ * `overrule` (dogfood-55): where the rules allow it, appends `RulingAdded`
+ * and the overrule in one batch, `FindingOverruled` for a finding of the
+ * awaited review's recorded findings, `FindingOverruledElsewhere` for any
+ * other finding the open session's ledger lists. For the second, it first
+ * reads, under the lock, what the ledger lists for the named review, and
+ * passes that to the rules as a fact (ruling 10); with no session open or
+ * an incomplete attempt it reads nothing. Returns the overrule appended.
  */
 export const overrule = (context: SessionContext, options: OverruleOptions) =>
   Effect.scoped(
@@ -97,39 +108,46 @@ export const overrule = (context: SessionContext, options: OverruleOptions) =>
         findingId: options.findingId,
         reviewOpId: options.reviewOpId,
       })
-      yield* requireAllowed(command, state, ownerChecks(false, Arr.empty()))
-      const { ruling, overruled } = yield* overruleEvents(state, options)
-      yield* capabilities.log.append(read.position, [ruling, overruled])
-      return overruled
+      const listed = yield* listedFor(context, read.logged, state, command)
+      yield* requireAllowed(command, state, {
+        ...ownerChecks(false, Arr.empty()),
+        ledger: listed.entries,
+      })
+      const kind = yield* Effect.fromOption(overruleKindOf(state, command))
+      const batch = yield* Effect.fromOption(
+        overruleBatch(kind, options.note, listed.findings),
+      )
+      yield* capabilities.log.append(read.position, [
+        batch.ruling,
+        batch.overruled,
+      ])
+      return batch.overruled
     }),
   )
 
 /**
- * The two events of an overrule: a `RulingAdded` with the owner's note and
- * the `FindingOverruled` that cites it, for the finding recorded in the
- * review awaiting its handoff in `state`.
+ * What the open session's ledger lists for the review `command` names,
+ * when it is an overrule elsewhere (`ledgerReviewOf`), read through the
+ * state directory's regular files; nothing otherwise.
  */
-const overruleEvents = (state: SessionState, options: OverruleOptions) =>
-  Effect.gen(function* () {
-    const review = yield* Effect.fromOption(awaitedHandoff(state))
-    const { session } = review
-    const finding = yield* Effect.fromOption(
-      recordedFinding(session, review.opId, options.findingId),
-    )
-    const rulingId = nextRulingId(session)
-    const { sessionId } = session.opened
-    const ruling = new RulingAdded({
-      sessionId,
-      rulingId,
-      text: overruleText(review.opId, finding, options.note),
-      supersedes: Option.none(),
-    })
-    const overruled = new FindingOverruled({
-      sessionId,
-      reviewOpId: review.opId,
-      findingId: finding.id,
-      rulingId,
-      note: options.note,
-    })
-    return { ruling, overruled }
-  })
+const listedFor = (
+  context: SessionContext,
+  logged: ReadonlyArray<LoggedEvent>,
+  state: SessionState,
+  command: Overrule,
+): Effect.Effect<ReviewLedger> =>
+  Option.match(
+    Option.product(ledgerReviewOf(state, command), openSpanOf(logged)),
+    {
+      onNone: () => Effect.succeed(nothingListed),
+      onSome: ([reviewOpId, span]) =>
+        reviewLedger(
+          {
+            files: { readRegularFile: context.capabilities.readRegularFile },
+            stateDir: context.settings.stateDir,
+          },
+          span,
+          reviewOpId,
+        ),
+    },
+  )

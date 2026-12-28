@@ -4,7 +4,10 @@
 // edited or missing `File:` line beside it, never in its place; answered by
 // a correction or left out by its copy; overruled with its ruling, or not;
 // and each logged change whose note names its qualified id. Pure and total.
-import { Array as Arr, Option, String } from "effect"
+// Since dogfood-55 an overrule is either event, `FindingOverruled` or
+// `FindingOverruledElsewhere`, and the last of either kind is shown
+// (ruling 7).
+import { Array as Arr, Option, Schema, String } from "effect"
 import {
   type CopySectionRead,
   FileLineEdited,
@@ -12,20 +15,29 @@ import {
   type OverruleShown,
   type ShownFinding,
 } from "../domain/account-justification.ts"
-import type {
+import {
   ChangeRecorded,
   FindingOverruled,
+  FindingOverruledElsewhere,
   RulingAdded,
 } from "../domain/events.ts"
 import { type Finding, qualifiedFindingId } from "../domain/findings.ts"
 import type { OpId } from "../domain/ids.ts"
+import type { ProjectEvent } from "../domain/project-event.ts"
+
+/**
+ * An overrule as the ledger and the account read it, of either kind:
+ * during its review's correction or elsewhere (dogfood-55 ruling 7).
+ */
+export type OverruleRecord = FindingOverruled | FindingOverruledElsewhere
 
 /**
  * What the session recorded that a finding's showing reads: the owner's
- * overrules and rulings, and the logged changes.
+ * overrules of either kind and rulings, and the logged changes, each in
+ * log order.
  */
 export interface FindingRecords {
-  readonly overrules: ReadonlyArray<FindingOverruled>
+  readonly overrules: ReadonlyArray<OverruleRecord>
   readonly rulings: ReadonlyArray<RulingAdded>
   readonly changes: ReadonlyArray<ChangeRecorded>
 }
@@ -41,6 +53,26 @@ const tokenSeparators = /\s+/u
 
 /** What a directory's path and the paths under it are joined by. */
 const pathSeparator = "/"
+
+/**
+ * The records of `events` a finding's showing reads: the overrules of
+ * either kind, the rulings and the changes, in log order. The ledger and
+ * the justification both read them so.
+ */
+export const findingRecordsOf = (
+  events: ReadonlyArray<ProjectEvent>,
+): FindingRecords => ({
+  overrules: Arr.filter(events, isOverruleRecord),
+  rulings: Arr.filter(events, Schema.is(RulingAdded)),
+  changes: Arr.filter(events, Schema.is(ChangeRecorded)),
+})
+
+/** Whether `event` is an overrule of either kind. */
+export const isOverruleRecord = (
+  event: ProjectEvent,
+): event is OverruleRecord =>
+  Schema.is(FindingOverruled)(event) ||
+  Schema.is(FindingOverruledElsewhere)(event)
 
 /**
  * Finding `finding` of review `reviewOpId` as shown, with the copy's
@@ -121,8 +153,8 @@ const editedLine =
     })
 
 /**
- * The last overrule of finding `findingId` of review `reviewOpId`, with
- * the text of the ruling appended beside it.
+ * The last overrule of either kind, in log order, of finding `findingId`
+ * of review `reviewOpId`, with the text of the ruling appended beside it.
  */
 const overruleOf = (
   records: FindingRecords,
@@ -137,13 +169,13 @@ const overruleOf = (
 /** Whether `overrule` overrules finding `findingId` of `reviewOpId`. */
 const isOverruleOf =
   (reviewOpId: OpId, findingId: string) =>
-  (overrule: FindingOverruled): boolean =>
+  (overrule: OverruleRecord): boolean =>
     overrule.reviewOpId === reviewOpId && overrule.findingId === findingId
 
 /** An overrule as shown, with its ruling's text. */
 const overruleShown =
   (rulings: ReadonlyArray<RulingAdded>) =>
-  (overrule: FindingOverruled): OverruleShown => ({
+  (overrule: OverruleRecord): OverruleShown => ({
     rulingId: overrule.rulingId,
     ruling: rulingText(rulings, overrule),
     note: overrule.note,
@@ -152,7 +184,7 @@ const overruleShown =
 /** The text of the ruling an overrule appended; empty when not recorded. */
 const rulingText = (
   rulings: ReadonlyArray<RulingAdded>,
-  overrule: FindingOverruled,
+  overrule: OverruleRecord,
 ): string =>
   Option.match(Arr.findLast(rulings, isRuling(overrule.rulingId)), {
     onNone: () => String.empty,

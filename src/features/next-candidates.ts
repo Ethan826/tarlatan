@@ -2,6 +2,12 @@
 // step-ended, overrule and back-up commands it can name, apart from how
 // the verdict is chosen among them.
 import { Array as Arr, Option, Schema } from "effect"
+import {
+  type LedgerEntry,
+  LedgerFinding,
+  LedgerOpen,
+  LedgerSuperseded,
+} from "../domain/account-ledger.ts"
 import { BackUpRequested } from "../domain/events.ts"
 import type { OpId } from "../domain/ids.ts"
 import { copyableArgument } from "../domain/printable.ts"
@@ -14,9 +20,17 @@ import {
   BackUpToOpen,
   Overrule,
 } from "../domain/session-commands.ts"
-import { type OpenSession, SessionState } from "../domain/session-state.ts"
+import {
+  AwaitingHandoff,
+  type OpenSession,
+  SessionState,
+} from "../domain/session-state.ts"
 import { isOverruled, recordedFindings } from "./rulings.ts"
-import { incompleteOf, openSessionOf } from "./session-phases.ts"
+import {
+  awaitsCorrection,
+  incompleteOf,
+  openSessionOf,
+} from "./session-phases.ts"
 import { attemptOf, type SessionLine } from "./session-line-model.ts"
 import { currentLine } from "./session-line-walk.ts"
 
@@ -57,27 +71,28 @@ export const stepEndedCandidates = (
 
 /**
  * `overrule` as `next` judges it (owner ruling 3, the owner's rulings R7
- * and R8): of the awaited review's findings whose id is made only of
- * A-Z a-z 0-9 . _ - (`copyableArgument`), the first not overruled, else
- * the first, qualified by the review's op; the literal placeholder
- * `<findingId>`, bare, when no review is awaited or it recorded no such
- * finding. Any other id is never offered as an argument, since a shell,
- * an encoding or the escaped form could turn it into a different id.
+ * and R8; dogfood-55 ruling 2). While a review that asked for changes
+ * awaits its handoff (`awaitsCorrection`): of its recorded findings whose
+ * id is made only of A-Z a-z 0-9 . _ - (`copyableArgument`), the first
+ * not overruled, else the first. With none awaited: the first finding of
+ * `ledger` that is open or superseded and whose id may be offered so.
+ * Either is qualified by its review's op; the literal placeholder
+ * `<findingId>`, bare, when there is no such finding. Any other id is
+ * never offered as an argument, since a shell, an encoding or the escaped
+ * form could turn it into a different id.
  */
 export const overruleTarget = (
   state: SessionState,
-  awaited: Option.Option<OpId>,
+  ledger: ReadonlyArray<LedgerEntry>,
 ): Overrule =>
   Option.getOrElse(
-    Option.flatMap(
-      Option.product(openSessionOf(state), awaited),
-      ([session, reviewOpId]) =>
-        Option.map(
-          firstFindingId(session, reviewOpId),
-          (findingId) =>
-            new Overrule({ findingId, reviewOpId: Option.some(reviewOpId) }),
+    Schema.is(AwaitingHandoff)(state) && awaitsCorrection(state)
+      ? Option.map(firstFindingId(state.session, state.opId), (findingId) =>
+          qualified(state.opId, findingId),
+        )
+      : Option.map(firstOpenListed(ledger), (entry) =>
+          qualified(entry.reviewOpId, entry.findingId),
         ),
-    ),
     () =>
       new Overrule({
         findingId: placeholderFindingId,
@@ -132,6 +147,26 @@ const firstFindingId = (
         () => Arr.head(findings),
       ).pipe(Option.map((finding) => finding.id)),
   )
+
+/** `overrule` of finding `findingId` of review `reviewOpId`, qualified. */
+const qualified = (reviewOpId: OpId, findingId: string): Overrule =>
+  new Overrule({ findingId, reviewOpId: Option.some(reviewOpId) })
+
+/**
+ * The first finding of `ledger` that is open or superseded and whose id
+ * `next` may offer as an argument (dogfood-55 ruling 2); none otherwise.
+ * The search goes on past a finding whose id may not be offered.
+ */
+const firstOpenListed = (
+  ledger: ReadonlyArray<LedgerEntry>,
+): Option.Option<LedgerFinding> =>
+  Arr.findFirst(Arr.filter(ledger, Schema.is(LedgerFinding)), isOfferedOpen)
+
+/** Whether `entry` is open or superseded, with an id `next` may offer. */
+const isOfferedOpen = (entry: LedgerFinding): boolean =>
+  copyableArgument(entry.findingId) &&
+  (Schema.is(LedgerOpen)(entry.disposition) ||
+    Schema.is(LedgerSuperseded)(entry.disposition))
 
 /**
  * The findings whose id `next` may offer as an `overrule` argument

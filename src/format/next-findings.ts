@@ -17,6 +17,7 @@ import {
   findingsOfReview,
   ledgerFindingText,
   otherLedgerLines,
+  unprintableMark,
 } from "./next-ledger.ts"
 
 /** Anything that names a finding by its qualified id. */
@@ -27,18 +28,8 @@ interface Named {
 /** What a line says when the report has nothing to show there. */
 export const none = "none"
 
-/**
- * What follows a finding whose id is not made only of A-Z a-z 0-9 . _ -
- * (Domain's `copyableArgument`), or stands in for such an id as an
- * `overrule` argument: the id as shown is for reading only, since typed
- * or pasted back through a shell it could name a different id
- * (dogfood-14 review 4 F1, review 5 F1 and F2, the owner's rulings R7 and
- * R8).
- */
-export const unprintableMark = String.ReducerConcat.combineAll([
-  "(id has unprintable characters; no argument offered: ",
-  "take it from the findings file)",
-])
+/** The unprintable-id mark; see next-ledger.ts. */
+export { unprintableMark } from "./next-ledger.ts"
 
 /**
  * The awaited review's line, then one line per finding of it, then the

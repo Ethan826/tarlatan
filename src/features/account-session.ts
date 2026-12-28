@@ -47,6 +47,21 @@ export const spansOf = (
   logged: ReadonlyArray<LoggedEvent>,
 ): ReadonlyArray<SessionSpan> => Arr.getSomes(Arr.map(logged, spanAt(logged)))
 
+/**
+ * The span of the last opening in `logged`, found first and built alone
+ * by the rules of every span (dogfood-55 ruling 11, F3), so it equals the
+ * last of {@link spansOf} without building the others; none with no
+ * opening.
+ */
+export const lastSpanOf = (
+  logged: ReadonlyArray<LoggedEvent>,
+): Option.Option<SessionSpan> =>
+  Option.flatMap(Arr.findLastIndex(logged, isOpening), (index) =>
+    Option.flatMap(Arr.get(logged, index), (entry) =>
+      spanAt(logged)(entry, index),
+    ),
+  )
+
 /** The last span of session `sessionId`, or `SessionUnknown`. */
 const namedSpan = (
   spans: ReadonlyArray<SessionSpan>,
@@ -126,6 +141,10 @@ const endsSpan =
 /** Whether `event` is the close of session `sessionId`. */
 const closes = (sessionId: SessionId, event: ProjectEvent): boolean =>
   Schema.is(SessionClosed)(event) && event.sessionId === sessionId
+
+/** Whether `entry` is an opening. */
+const isOpening = (entry: LoggedEvent): boolean =>
+  Schema.is(SessionOpened)(entry.event)
 
 /** Whether `entry` is a close. */
 const isClose = (entry: LoggedEvent): boolean =>

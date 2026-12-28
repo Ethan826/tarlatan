@@ -11,10 +11,9 @@
 // rendered as the draft renders them. Also the changed paths between two
 // trees, which both path lists of a review brief read.
 import { Array as Arr, Effect, Option } from "effect"
-import type { OpId, Revision } from "../domain/ids.ts"
-import type { Ruling } from "../domain/rulings.ts"
+import type { Revision } from "../domain/ids.ts"
 import type { OpenSession, ReviewedPoint } from "../domain/session-state.ts"
-import { recordedFindings } from "../features/rulings.ts"
+import { recordedFindings, rulingsOn } from "../features/rulings.ts"
 import type { SinceLast } from "../format/brief-since.ts"
 import { renderFindingsDraft } from "../format/findings.ts"
 import { decodeNameStatus } from "../format/name-status.ts"
@@ -80,7 +79,7 @@ export const sinceLastOf = (
         onSome: (opId) => Effect.fromOption(copyTextOf(copy, opId)),
       }),
       fromCorrection: Option.isSome(correction),
-      rulings: rulingsOn(session, last.opId),
+      rulings: rulingsOn(session, input.events, last.opId),
     }
     return since
   })
@@ -90,17 +89,4 @@ const recordedFindingsText = (session: OpenSession, last: ReviewedPoint) =>
   renderFindingsDraft(
     last.opId,
     Option.getOrElse(recordedFindings(session, last.opId), () => Arr.empty()),
-  )
-
-/** The owner's rulings that overrule a finding of review `reviewOpId`. */
-const rulingsOn = (
-  session: OpenSession,
-  reviewOpId: OpId,
-): ReadonlyArray<Ruling> =>
-  Arr.filter(session.rulings, (ruling) =>
-    Arr.some(
-      session.overrules,
-      (overrule) =>
-        overrule.reviewOpId === reviewOpId && overrule.rulingId === ruling.id,
-    ),
   )

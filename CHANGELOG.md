@@ -6,6 +6,49 @@ counts as a breaking change, are in
 Each entry lists changes to on-disk formats, the CLI, the configuration
 and behavior.
 
+## Unreleased
+
+`tl overrule` takes any finding of the open session's ledger
+(dogfood-55). The project log's format becomes 6, so the next release is
+0.4.0.
+
+- The project log's format becomes 6. A new event,
+  `FindingOverruledElsewhere`, records an overrule of a finding outside
+  its review's correction, with the fields of `FindingOverruled`. A log
+  at 1 to 5 is read and written as before until the first such overrule,
+  which raises it to 6 in its own append. A release that knows only
+  format 5, 0.3.18 and every earlier one, refuses a log at 6 with
+  `StoreVersionNewer` and leaves its bytes as they were; it never
+  misreads it. No existing event gains a field.
+- `overrule <reviewOpId>:<findingId> --note <reason>` accepts a finding
+  of any review of the open session that left a report: a finding a
+  correction left out, one of a superseded review, one a stopped review
+  reported, or one of a review from before `FindingsRecorded`. It runs in
+  any state in which `ruling add` runs. The overrule of a finding of the
+  awaited review's recorded findings, by a bare or a qualified id, still
+  appends `FindingOverruled`, as before. Any other appends
+  `RulingAdded` and `FindingOverruledElsewhere` in one batch, the
+  ruling's text as before, and the command prints the event it appended.
+- The new event changes what the finding ledger, `tl account`'s
+  justification lines and the since-last brief's rulings say of the
+  finding, and nothing about which commands may run: a review still
+  passes only on `FindingOverruled`. After a back-up makes the finding's
+  review the awaited one, `overrule` takes it again and appends
+  `FindingOverruled`.
+- Refusals: `ReviewNotAwaited` goes. A qualified id of a review the
+  ledger does not list, or a finding it does not list, is refused with
+  `FindingNotListed`, which gives the review and the finding. A review
+  whose findings the ledger cannot read is refused with
+  `FindingsUnreadable` and the ledger's reason. A second overrule of a
+  finding outside a correction is refused with
+  `FindingOverruledAlready`. A bare id outside a correction keeps
+  `WrongState`.
+- `tl next`'s `overrule` line, with no correction awaited, offers the
+  ledger's first open or superseded finding whose id may be offered as
+  an argument, or the placeholder when there is none. The line of another
+  review's finding whose id may not be offered gets the same mark as
+  the awaited review's lines.
+
 ## 0.3.18 (2026-12-27)
 
 A patch, and train 2. The project log, the ledger, the target binding,

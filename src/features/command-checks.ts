@@ -1,6 +1,7 @@
 // What Program observes before a command is decided, and the shape of one
 // prerequisite rule over it, apart from the rules themselves.
 import { Data, Match, Option } from "effect"
+import type { LedgerEntry } from "../domain/account-ledger.ts"
 import type { PathChange } from "../domain/change-events.ts"
 import type { Client } from "../domain/clients.ts"
 import type { Hold } from "../domain/holds.ts"
@@ -61,7 +62,12 @@ export type SnapshotReading = SnapshotAwaited | SnapshotObserved
  * handoff shows when that review is unusable (stopped-review-fact.ts;
  * dogfood-34 ruling 2), read for `correct` only; none when nothing was
  * read, the handoff was missing or not at its digest, or the checks are
- * presumed. Only `correct`'s state rule reads it.
+ * presumed. Only `correct`'s state rule reads it. `ledger` is what the
+ * open session's finding ledger lists for the review an `overrule`'s
+ * qualified id names (dogfood-55 ruling 10): its entries, read under the
+ * lock, or in `next` the whole ledger `status` read; empty when nothing
+ * was read, which lists no finding. Only `overrule`'s rule reads it, and
+ * only for a finding outside the awaited review's recorded findings.
  */
 export interface CommandChecks {
   readonly lockHeld: boolean
@@ -77,6 +83,7 @@ export interface CommandChecks {
   readonly keptTarget: Option.Option<SnapshotKept>
   readonly checkFacts: CheckFactsRead
   readonly stoppedReview: Option.Option<StoppedReviewFact>
+  readonly ledger: ReadonlyArray<LedgerEntry>
 }
 
 /** One prerequisite: the reasons it fails for, none when it holds. */

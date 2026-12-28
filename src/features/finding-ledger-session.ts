@@ -9,7 +9,7 @@
 // once for every use in a run (dogfood-54 ruling 7). Pure and total.
 import { Array as Arr, Option, Predicate } from "effect"
 import type { LoggedEvent, ReportRecorded } from "../domain/events.ts"
-import { type SessionSpan, spansOf } from "./account-session.ts"
+import { lastSpanOf, type SessionSpan } from "./account-session.ts"
 import { ledgerReviews, needsHandoff } from "./finding-ledger-set.ts"
 
 /** `span` with every event that names another session left out. */
@@ -24,14 +24,13 @@ export const ownSpan = (span: SessionSpan): SessionSpan => ({
  * The open session's span in `logged`, as `tl account` selects it with no
  * session named (dogfood-54 ruling 4): the last opening, while it has no
  * close; none when no session is open, so a closed session's ledger is
- * `tl account`'s alone.
+ * `tl account`'s alone. Only the last opening's span is built
+ * (dogfood-55 ruling 11, F3).
  */
 export const openSpanOf = (
   logged: ReadonlyArray<LoggedEvent>,
 ): Option.Option<SessionSpan> =>
-  Option.filter(Arr.last(spansOf(logged)), (span) =>
-    Option.isNone(span.closedAt),
-  )
+  Option.filter(lastSpanOf(logged), (span) => Option.isNone(span.closedAt))
 
 /**
  * The report of each review of `span`'s set whose findings come from its

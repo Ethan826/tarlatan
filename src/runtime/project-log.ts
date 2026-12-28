@@ -6,9 +6,9 @@
 // `user_version` header field (dogfood-5): `open` reads it before it opens
 // the file for writing, and again inside a `BEGIN IMMEDIATE` transaction
 // that creates the table and stamps a log at 0 with 1, so every open takes
-// the write lock briefly; a log stamped newer than `knownLogVersion` (5
-// since dogfood-22), or below 0, is refused and left untouched
-// (`openWriter` in `sqlite.ts`). A log at 1, 2, 3 or 4 is read and
+// the write lock briefly; a log stamped newer than `knownLogVersion` (6
+// since dogfood-55), or below 0, is refused and left untouched
+// (`openWriter` in `sqlite.ts`). A log at 1, 2, 3, 4 or 5 is read and
 // appended to as it is. The raise (v0.2.0
 // design, "Constraints"; dogfood-17 owner ruling 1; dogfood-20 owner
 // ruling 1): an append sets the log to the highest format its batch needs
@@ -19,7 +19,9 @@
 // log at 1, 2 or 3 to 4; the end batch's `StepCostRecorded` needs 4 too.
 // Since dogfood-22 `tl change`'s append, which holds `ChangeRecorded` and
 // a `SnapshotKept` at `KeptAtChange`, raises a log at 1 to 4 to 5, and a
-// release built before dogfood-22, which knows 4, then refuses it.
+// release built before dogfood-22, which knows 4, then refuses it. Since
+// dogfood-55 an `overrule` whose append holds `FindingOverruledElsewhere`
+// raises a log at 1 to 5 to 6, and a release that knows 5 refuses it.
 //
 // Domain's busy-wait contract (`ProjectLog`: a write that meets another
 // writer's lock waits up to the configured busy timeout, then fails with

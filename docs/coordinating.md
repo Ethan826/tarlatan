@@ -184,7 +184,22 @@ Check each finding against the code before acting on it. Then:
   the next review reads it in its brief;
 - overrule a finding that is wrong or out of scope with `tl overrule
   [<reviewOpId>:]<findingId> --note <reason>`, when the owner agrees;
+- give an answer to a finding nobody disposed of, such as one a
+  correction left out, one a logged change fixed, or one of a superseded
+  or stopped review, with `tl overrule <reviewOpId>:<findingId> --note
+  <reason>` (since dogfood-55). It runs whenever `ruling add` does. Its
+  `FindingOverruledElsewhere` makes the ledger read "overruled" and
+  changes no command rule: a review does not pass on it. After a back-up
+  to that review, overrule the finding again by its id if the close
+  should count it;
 - bring a product question to the owner.
+
+`overrule` refuses a qualified id the ledger does not list with
+`FindingNotListed`, a review whose findings it cannot read with
+`FindingsUnreadable` and the reason, and a second overrule of one
+finding with `FindingOverruledAlready`. The first overrule outside a
+correction raises the project log to format 6, which releases before
+0.4.0 refuse.
 
 A correction follows a review that asked for changes, or one whose
 reviewer stopped early and reported findings. After a review with no
@@ -350,7 +365,8 @@ keep their rows, and the self-check includes the restore.
 The account ends with a section "Findings" (since 0.3.17): every finding
 of every review that left a report in the session, task reviews aside, in
 log order, each once, with its severity, its path and one disposition.
-"Overruled" gives the ruling. "Answered, reviewed" means a usable
+"Overruled" gives the ruling and note of the last overrule, during the
+correction or outside it (since dogfood-55). "Answered, reviewed" means a usable
 correction on the current line has a section for the finding in its
 copy, and a usable review after it on that line saw the answer; the
 correction and the first such review are named. "Answered, not reviewed"

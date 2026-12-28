@@ -77,8 +77,10 @@ const newerRefusedUnread = (dir: string) =>
     const ledger = yield* Effect.flip(
       openLedgerReader(ledgerAt(dir), busyMillis),
     )
+    // dogfood-55 ("Rules"): known 6, so the first unknown version is 7;
+    // it was found 6 and known 5 from dogfood-22.
     expect(log).toEqual(
-      new StoreVersionNewer({ path: logAt(dir), found: 6, known: 5 }),
+      new StoreVersionNewer({ path: logAt(dir), found: 7, known: 6 }),
     )
     expect(ledger).toEqual(
       new StoreVersionNewer({ path: ledgerAt(dir), found: 2, known: 1 }),

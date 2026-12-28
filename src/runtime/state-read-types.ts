@@ -38,8 +38,8 @@ export interface LogReader extends LogReaderVersion {
   /**
    * Every event after `position`, in order, read in one deferred
    * transaction whose first statement reads the version and decides on it
-   * (review finding F6). At 0, 1, 2, 3, 4 or 5, each a format this release
-   * reads, the events are read.
+   * (review finding F6). At 0, 1, 2, 3, 4, 5 or 6, each a format this
+   * release reads, the events are read.
    * A newer log fails with `StoreVersionNewer` and one below 0 with
    * ProjectLogError (owner ruling P2), and no event is read.
    */
@@ -65,7 +65,7 @@ export interface LogReader extends LogReaderVersion {
  */
 export interface VersionedEvents {
   /**
-   * The header's `user_version` as the snapshot read it: 0, 1, 2, 3, 4 or 5.
+   * The header's `user_version` as the snapshot read it: 0 to 6.
    */
   readonly version: number
   /** The events, in order. */

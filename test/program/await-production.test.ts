@@ -6,7 +6,7 @@
 // second connection holding the project lock once its first polling round
 // has read the log, so it reads each round afresh rather than one cached
 // snapshot, and holds no lock that would stop the append. A
-// log stamped 6 is refused with its own failure, and a state directory
+// log stamped 7 is refused with its own failure, and a state directory
 // with no log gives `AwaitStateMissing` and is left as it was. Real time:
 // the loop polls every 2 seconds, so the end is seen in the second round.
 import { describe, expect, it } from "@effect/vitest"
@@ -197,7 +197,7 @@ const newerLogRefused = (dir: string) =>
       ),
     )
     expect(Schema.is(StoreVersionNewer)(failure)).toBe(true)
-    expect(failure).toMatchObject({ found: 6, known: 5 })
+    expect(failure).toMatchObject({ found: 7, known: 6 })
   })
 
 const missingLogRefused = (dir: string) =>
@@ -237,7 +237,7 @@ describe("await over the production reader (dogfood-21 ruling 6)", () => {
     endToEndMillis,
   )
   it.live(
-    "refuses a log stamped 6 with its failure",
+    "refuses a log stamped 7 with its failure",
     () => withDirectory(newerLogRefused),
     endToEndMillis,
   )

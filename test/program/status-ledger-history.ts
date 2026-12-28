@@ -117,6 +117,41 @@ export const variantOf = (
   )
 }
 
+/**
+ * The three turns of a variant from one shift: over them, each name
+ * {@link variantOf} varies is present once, removed once and changed once
+ * (dogfood-55 ruling 11, F2).
+ */
+export const turns = [0, 1, 2]
+
+/** The conditions a path can be in, in a variant of the directory. */
+export const everyCondition = ["changed", "missing", "present"]
+
+/** What became of `name` in `variant`: present, missing or changed. */
+const conditionOf = (
+  filed: FiledHistory,
+  variant: StatusDirectory,
+  name: string,
+) =>
+  !(name in variant)
+    ? "missing"
+    : variant[name] === filed.directory[name]
+      ? "present"
+      : "changed"
+
+/**
+ * For each of `names`, the conditions it met over `variants`, sorted and
+ * without repeats, so a test can check each path on each history.
+ */
+export const conditionsMet = (
+  filed: FiledHistory,
+  variants: ReadonlyArray<StatusDirectory>,
+  names: ReadonlyArray<string>,
+): ReadonlyArray<ReadonlyArray<string>> =>
+  names.map((name) =>
+    [...new Set(variants.map((each) => conditionOf(filed, each, name)))].sort(),
+  )
+
 /** `report` naming a handoff with `digest`. */
 const reportWith = (report: ReportRecorded, digest: Sha256) =>
   new ReportRecorded({

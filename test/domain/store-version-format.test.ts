@@ -1,10 +1,11 @@
-// The log format a batch needs: `formatNeeded` is 5 for `ChangeRecorded`
+// The log format a batch needs: `formatNeeded` is 6 for
+// `FindingOverruledElsewhere` (dogfood-55), 5 for `ChangeRecorded`
 // (dogfood-22; a `SnapshotKept` at a change is in change-events.test.ts),
 // 4 for `StepCostRecorded`
 // (dogfood-20) and `LauncherRecorded` (dogfood-21), 3 for the task review's
 // events, `TaskRulingAdded` and `TaskReviewChecked`, 2 for the members that
-// raise a log to 2 and 1 for the rest, `batchFormat` takes the highest, and
-// `raisedLogVersion` never lowers a log's version.
+// raise a log to 2 and 1 for the rest; `batchFormat` and
+// `raisedLogVersion` are in log-format-raise.test.ts since dogfood-55.
 // Split from store-version.test.ts; its full header is in
 // store-version.test.ts.
 import { describe, expect, it } from "@effect/vitest"
@@ -21,12 +22,12 @@ import {
   BackUpRequested,
   BackUpUnverified,
   FindingOverruled,
+  FindingOverruledElsewhere,
   FindingsRecorded,
   LauncherRecorded,
   RetryIncomplete,
   RetryRequested,
   RetryUnverified,
-  Released,
   ReviewRolloutMissing,
   ReviewRolloutRecorded,
   RoundsGranted,
@@ -49,17 +50,8 @@ import {
   CheckIntended,
   CheckWaived,
 } from "../../src/domain/check-events.ts"
-import { OpId } from "../../src/domain/ids.ts"
 import { CloseKinds, SessionId } from "../../src/domain/session.ts"
-import {
-  batchFormat,
-  formatNeeded,
-  raisedLogVersion,
-} from "../../src/domain/log-format.ts"
-import {
-  findingsRecorded,
-  taskReviewIntended,
-} from "./store-version-fixtures.ts"
+import { formatNeeded } from "../../src/domain/log-format.ts"
 import { type RawModule, rawTexts } from "../raw-modules.ts"
 
 /** The fixture's text: one encoded row of every ProjectEvent member. */
@@ -98,7 +90,8 @@ describe("formatNeeded", () => {
       "task review events, TaskRulingAdded and TaskReviewChecked, 4 for " +
       "StepCostRecorded and LauncherRecorded, 5 for ChangeRecorded, the " +
       "five check events, ClientChosen, ReviewScoped, GateWaived, " +
-      "PolicyRecorded and PathsDeleted, and 1 for " +
+      "PolicyRecorded and PathsDeleted, 6 for FindingOverruledElsewhere " +
+      "(dogfood-55), and 1 for " +
       "the rest, over every fixture row (the fixture's SnapshotKept is at a " +
       "start, so 2)",
     () => {
@@ -148,19 +141,27 @@ describe("formatNeeded", () => {
           PathsDeleted,
         ]),
       )
+      const isFormatSix = Schema.is(FindingOverruledElsewhere)
       const expectedFormat = (event: ProjectEvent) =>
-        isFormatFive(event)
-          ? 5
-          : isCoordinator(event)
-            ? 4
-            : isTaskReview(event)
-              ? 3
-              : isNewFormat(event)
-                ? 2
-                : 1
+        isFormatSix(event)
+          ? 6
+          : isFormatFive(event)
+            ? 5
+            : isCoordinator(event)
+              ? 4
+              : isTaskReview(event)
+                ? 3
+                : isNewFormat(event)
+                  ? 2
+                  : 1
       expect(Arr.map(fixtureEvents, formatNeeded)).toEqual(
         Arr.map(fixtureEvents, expectedFormat),
       )
+      expect(
+        Arr.length(
+          Arr.filter(fixtureEvents, (event) => formatNeeded(event) === 6),
+        ),
+      ).toBe(1)
       expect(
         Arr.length(
           Arr.filter(fixtureEvents, (event) => formatNeeded(event) === 5),
@@ -209,39 +210,5 @@ describe("formatNeeded", () => {
   )
 })
 
-describe("batchFormat and raisedLogVersion", () => {
-  const released = new Released({ opId: OpId.make("op-1") })
-
-  it(
-    "is the highest format in the batch, and 1 for a batch of v0.1 events " +
-      "or none",
-    () => {
-      expect(batchFormat([])).toBe(1)
-      expect(batchFormat([released])).toBe(1)
-      expect(batchFormat([released, findingsRecorded])).toBe(2)
-      expect(
-        batchFormat([findingsRecorded, taskReviewIntended, released]),
-      ).toBe(3)
-    },
-  )
-
-  it(
-    "raises to the batch's format only when it is at least 2 and above the " +
-      "log's version",
-    () => {
-      expect(raisedLogVersion(0, 1)).toEqual(Option.none())
-      expect(raisedLogVersion(1, 1)).toEqual(Option.none())
-      expect(raisedLogVersion(0, 2)).toEqual(Option.some(2))
-      expect(raisedLogVersion(1, 2)).toEqual(Option.some(2))
-      expect(raisedLogVersion(2, 2)).toEqual(Option.none())
-      expect(raisedLogVersion(1, 3)).toEqual(Option.some(3))
-      expect(raisedLogVersion(2, 3)).toEqual(Option.some(3))
-    },
-  )
-
-  it("never lowers a version: a log at 3 stays at 3 for every format", () => {
-    expect(raisedLogVersion(3, 1)).toEqual(Option.none())
-    expect(raisedLogVersion(3, 2)).toEqual(Option.none())
-    expect(raisedLogVersion(3, 3)).toEqual(Option.none())
-  })
-})
+// The cases of `batchFormat` and `raisedLogVersion` moved to
+// log-format-raise.test.ts (dogfood-55), unchanged.

@@ -77,8 +77,10 @@ const stampedAfterOpenRefused = (dir: string) =>
     )
     yield* undecodableStampedRaw(dir, knownLogVersion + 1, 2)
     expect([log.version, ledger.version]).toEqual([1, 1])
+    // dogfood-55 ("Rules"): known 6, so the first unknown version is 7;
+    // it was found 6 and known 5 from dogfood-22.
     expect(yield* Effect.flip(log.readFrom(LogPosition.make(0)))).toEqual(
-      new StoreVersionNewer({ path: logAt(dir), found: 6, known: 5 }),
+      new StoreVersionNewer({ path: logAt(dir), found: 7, known: 6 }),
     )
     expect(yield* Effect.flip(ledger.read)).toEqual(
       new StoreVersionNewer({ path: ledgerAt(dir), found: 2, known: 1 }),

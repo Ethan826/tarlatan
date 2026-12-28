@@ -45,6 +45,15 @@ export interface StateDirectory {
 }
 
 /**
+ * The state directory as a handoff is read from it: its regular files
+ * alone. `overrule` reads a review's handoff so (dogfood-55 ruling 10).
+ */
+export interface HandoffDirectory {
+  readonly files: Pick<AccountStateFiles, "readRegularFile">
+  readonly stateDir: string
+}
+
+/**
  * The findings `report`'s handoff holds, read only when its path is
  * directly in the state directory, or why not (module comment).
  */
@@ -65,7 +74,7 @@ export const reportedIn = (
  * not UTF-8). The finding ledger reads it so too (dogfood-53).
  */
 export const handoffTextIn = (
-  state: StateDirectory,
+  state: HandoffDirectory,
   report: ReportRecorded,
 ): Effect.Effect<Result.Result<string, string>> =>
   isDirectlyIn(state.stateDir, report.handoffPath)
@@ -91,7 +100,7 @@ export const isDirectlyIn = (directory: string, path: string): boolean => {
 
 /** `report`'s handoff, read once, as text at its digest. */
 const handoffRead = (
-  files: AccountStateFiles,
+  files: HandoffDirectory["files"],
   report: ReportRecorded,
 ): Effect.Effect<Result.Result<string, string>> =>
   Effect.map(

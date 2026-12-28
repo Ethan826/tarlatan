@@ -121,7 +121,8 @@ const opensDurably =
 
 describe("a writer's durability settings (dogfood-38 ruling 1)", () => {
   it("covers every version each store knows", () => {
-    expect(logCase.versions).toEqual([0, 1, 2, 3, 4, 5])
+    // dogfood-55 ("Rules"): the list gains 6 and keeps 5.
+    expect(logCase.versions).toEqual([0, 1, 2, 3, 4, 5, 6])
     expect(logCase.versions.at(-1)).toBe(knownLogVersion)
     expect(ledgerCase.versions).toEqual([0, 1])
     expect(ledgerCase.versions.at(-1)).toBe(knownLedgerVersion)

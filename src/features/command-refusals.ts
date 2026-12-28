@@ -13,7 +13,8 @@ import {
   RulingUnknown,
   RulingSuperseded,
   FindingNotRecorded,
-  ReviewNotAwaited,
+  FindingNotListed,
+  FindingsUnreadable,
   FindingOverruledAlready,
 } from "./command-refusals-rulings.ts"
 import {
@@ -180,7 +181,8 @@ export const Refusal = Schema.Union([
   RulingSuperseded,
   FindingNotRecorded,
   FindingOverruledAlready,
-  ReviewNotAwaited,
+  FindingNotListed,
+  FindingsUnreadable,
   ...laterRefusals,
   ...checkRefusalMembers,
 ])

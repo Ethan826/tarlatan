@@ -1,19 +1,32 @@
 // Shared events of the store-version format tests: one `FindingsRecorded`,
-// one `TaskReviewIntended` and one `StepCostRecorded`, the members that raise
-// a log's format.
+// one `TaskReviewIntended`, one `StepCostRecorded` and one
+// `FindingOverruledElsewhere`, the members that raise a log's format.
 // Split from store-version.test.ts; its full header is in
 // store-version.test.ts.
 import { Option } from "effect"
 import {
   ClaudeCost,
+  FindingOverruledElsewhere,
   FindingsRecorded,
   StepCostRecorded,
   TaskReviewIntended,
   WorktreeClean,
 } from "../../src/domain/events.ts"
 import { Clients } from "../../src/domain/clients.ts"
-import { OpId, Revision } from "../../src/domain/ids.ts"
+import { OpId, Revision, RulingId } from "../../src/domain/ids.ts"
 import { SessionId, Sha256 } from "../../src/domain/session.ts"
+
+/**
+ * A format-6 event (dogfood-55): an overrule of a finding outside its
+ * review's correction.
+ */
+export const overruledElsewhere = new FindingOverruledElsewhere({
+  sessionId: SessionId.make("s-1"),
+  reviewOpId: OpId.make("op-2"),
+  findingId: "F2",
+  rulingId: RulingId.make("R1"),
+  note: "A logged change fixed it.",
+})
 
 /** A v0.2 event: a review's findings. */
 export const findingsRecorded = new FindingsRecorded({

@@ -85,9 +85,9 @@ describe("the change events in the log", () => {
 
   it(
     "needs format 5 for each of them alone, 2 for any other SnapshotKept, " +
-      "and the release knows 5",
+      "and the release knows 6 (5 until dogfood-55)",
     () => {
-      expect(knownLogVersion).toBe(5)
+      expect(knownLogVersion).toBe(6)
       expect(formatNeeded(changeRecorded)).toBe(5)
       expect(formatNeeded(keptAtChange)).toBe(5)
       expect(formatNeeded(keptAtEnd)).toBe(2)

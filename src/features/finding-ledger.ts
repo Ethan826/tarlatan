@@ -12,7 +12,7 @@
 // the current line; else open. A review whose findings cannot be known
 // gives one unreadable entry in its place (ruling 5). A record listing
 // one id twice gives a row for each, each with the disposition of that id.
-import { Array as Arr, Option, Result, Schema } from "effect"
+import { Array as Arr, Option, Result } from "effect"
 import type {
   OverruleShown,
   ShownFinding,
@@ -30,16 +30,11 @@ import {
   LedgerSuperseded,
   LedgerUnreadable,
 } from "../domain/account-ledger.ts"
-import {
-  ChangeRecorded,
-  FindingOverruled,
-  RulingAdded,
-} from "../domain/events.ts"
 import type { Finding } from "../domain/findings.ts"
 import type { OpId } from "../domain/ids.ts"
 import type { ProjectEvent } from "../domain/project-event.ts"
 import type { FindingRecords } from "./account-finding-shown.ts"
-import { shownFinding } from "./account-finding-shown.ts"
+import { findingRecordsOf, shownFinding } from "./account-finding-shown.ts"
 import type { CorrectionRead } from "./account-known.ts"
 import { type ReviewRead, reviewSetOf } from "./finding-ledger-set.ts"
 import { type LineAnswer, lineAnswers } from "./finding-ledger-line.ts"
@@ -69,7 +64,7 @@ interface LedgerContext {
 export const findingLedger = (
   input: LedgerInput,
 ): ReadonlyArray<LedgerEntry> => {
-  const records = recordsOf(input.events)
+  const records = findingRecordsOf(input.events)
   const context: LedgerContext = {
     records,
     isCurrent: onCurrentLine(input.line),
@@ -77,13 +72,6 @@ export const findingLedger = (
   }
   return Arr.flatMap(input.reviews, entriesOf(context))
 }
-
-/** The overrules, rulings and changes of `events`. */
-const recordsOf = (events: ReadonlyArray<ProjectEvent>): FindingRecords => ({
-  overrules: Arr.filter(events, Schema.is(FindingOverruled)),
-  rulings: Arr.filter(events, Schema.is(RulingAdded)),
-  changes: Arr.filter(events, Schema.is(ChangeRecorded)),
-})
 
 /** A review's entries: its findings, or one entry naming why not. */
 const entriesOf =

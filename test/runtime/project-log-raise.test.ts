@@ -24,10 +24,13 @@ import {
 // append that holds an event v0.1.1 does not decode, inside that append's
 // transaction, and by nothing else.
 
-/** The message of the append's refusal when its transaction reads `found`. */
+/**
+ * The message of the append's refusal when its transaction reads `found`;
+ * the release knows 6 since dogfood-55 ("Rules"; 5 from dogfood-22).
+ */
 const unwritableReason = (found: number) =>
   `project log format version ${String(found)} is not one this release ` +
-  `appends to (it knows 5)`
+  `appends to (it knows 6)`
 
 const existingEventsKeepOne = (dir: string) =>
   Effect.gen(function* () {
@@ -100,19 +103,19 @@ const stampedNewerAfterOpen = (dir: string) =>
         yield* setVersion(path, knownLogVersion + 1)
         const refused = yield* Effect.flip(log.append(at(1), [released]))
         expect(refused).toEqual(
-          new ProjectLogError({ reason: unwritableReason(6) }),
+          new ProjectLogError({ reason: unwritableReason(7) }),
         )
         const raising = yield* Effect.flip(
           log.append(at(1), [findingsRecorded]),
         )
         expect(raising).toEqual(
-          new ProjectLogError({ reason: unwritableReason(6) }),
+          new ProjectLogError({ reason: unwritableReason(7) }),
         )
         return yield* eventsOf(log)
       }),
     )
     expect(events).toEqual([[1, bound]])
-    expect(yield* versionOf(path)).toBe(6)
+    expect(yield* versionOf(path)).toBe(7)
   })
 
 const resetToZeroRaised = (dir: string) =>
@@ -159,11 +162,12 @@ describe("project log format raise", () => {
     "rolls the raise back with an insert that fails in the same transaction",
     () => withDir(failedInsertKeepsOne),
   )
-  // The body stamps `knownLogVersion + 1`, 6 since format 5 (dogfood-22);
-  // the title names that version (dogfood-22 correction finding 6).
+  // The body stamps `knownLogVersion + 1`, 7 since format 6 (dogfood-55;
+  // 6 from dogfood-22); the title names that version (dogfood-22
+  // correction finding 6).
   it.effect(
-    "fails an append with ProjectLogError naming 6 when the log was stamped " +
-      "6 after the open",
+    "fails an append with ProjectLogError naming 7 when the log was stamped " +
+      "7 after the open",
     () => withDir(stampedNewerAfterOpen),
   )
   it.effect("treats a log reset to 0 after the open as 1 and raises it", () =>

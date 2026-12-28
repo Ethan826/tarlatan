@@ -67,9 +67,9 @@ import type {
 /**
  * Opens the project log at `path` read-only for the scope, or gives none
  * when no file is there; creates nothing and stamps nothing. A log stamped
- * newer than `knownLogVersion` (5 since dogfood-22) fails with
+ * newer than `knownLogVersion` (6 since dogfood-55) fails with
  * `StoreVersionNewer`, and one stamped below 0 with `ProjectLogError`,
- * before any event is read; a log at 1, 2, 3 or 4 is read as it is.
+ * before any event is read; a log at 1, 2, 3, 4 or 5 is read as it is.
  */
 export const openLogReader = (
   path: string,
