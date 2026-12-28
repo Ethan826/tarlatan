@@ -72,14 +72,17 @@ review.
   (`src/features/session-current-tree.ts`) tracks. Unlike
   `session.currentTree`, it is still known after an unusable review.
 - A settlement is in one of three states:
-  - *in force*: its change is in the current change list, and a review
-    covers the change;
-  - *awaiting*: its change is in the current change list, and no review
-    covers the change;
+  - *in force*: its change is in the current change list, a review covers
+    the change, and the current tree is not the tree that was handed to the
+    review that raised the finding;
+  - *awaiting*: its change is in the current change list, and the settlement
+    is not in force;
   - *lapsed*: its change is not in the current change list.
 
-  So every later edit puts a settlement that was in force back to awaiting,
-  until a review sees the new tree.
+  So a later edit that makes a new tree puts a settlement that was in force
+  back to awaiting, until a review sees that tree. An edit that returns to a
+  tree which a covering review was handed puts the settlement in force again
+  at once, while that review is on the current line.
 
 ## Input domain
 
@@ -87,11 +90,12 @@ review.
   open session with no attempt, or with a usable attempt awaiting its
   handoff, where the current tree is known and no restore is pending
   (`hasCurrentTree`, `heldFor`).
-- A finding can be settled when all three of these are true:
+- A finding can be settled when all four of these are true:
   - the open session's ledger lists it, by the lookup that `overrule` uses
     for an overrule elsewhere (`reviewLedger`, `elsewhereRefusals`);
   - it is not overruled;
-  - it names a file.
+  - it names a file;
+  - the ledger lists its id once. No record in tarlatan's log repeats an id.
 - A finding that already has a settlement can get another one, whatever the
   state of the earlier settlement. The coordinator may need a second change
   to finish the fix.
@@ -115,15 +119,17 @@ made the others. The implementer treats every ruling as final. The task
 reviewer may question the coordinator's.
 
 1. (Owner.) After a review has ended in `ChangesRequested`, and before its
-   correction, the `review` command may also run if one of that review's
-   recorded findings has an awaiting settlement. Today the command may run
-   there if one of those findings is overruled. The scheduled review is the
-   same in both cases: by the gate client, on the whole tree
-   (`scheduledFor`, `src/features/next-schedule.ts`). No other command
-   becomes allowed or refused because of a settlement. In particular, a
-   settlement never makes the review that raised the finding pass, so it
-   never allows `close --finished`. The 41a design says that 41a leaves
-   every admission rule as it was; this ruling is the one exception.
+   correction, the `review` command may also run if at least one of that
+   review's recorded findings has an awaiting settlement. Today the command
+   may run there if at least one of those findings is overruled
+   (`awaitsReReview`). Change only that condition. Leave the schedule
+   (`nextReview`, `src/features/next-review.ts`) as it is: a settlement never
+   makes a review pass, so the scheduled review is the between review, on
+   the between scope. When some findings are settled and others are overruled,
+   the scheduled review is the one the overrules alone give today. No other
+   command becomes allowed or refused because of a settlement, and a
+   settlement never allows `close --finished`. The 41a design says that 41a
+   leaves every admission rule as it was; this ruling is the one exception.
    Without it, the coordinator would still have had to overrule the four
    findings above to get the first three changes reviewed.
 2. (A1.) No command settles a finding by a correction.
@@ -137,8 +143,8 @@ reviewer may question the coordinator's.
    `reviewOpId`, `findingId`, `changeOpId`, `evidence`, and `summary`, and no
    others. `evidence` follows the rules of `ChangeNote`. `summary` is a copy
    of the finding's summary, so that tarlatan can quote it in a brief without
-   reading a handoff. The person who settled the finding is the `by` of the
-   `ChangeRecorded` in the same batch.
+   reading a handoff. The design also lists the actor. Take it from the `by`
+   of the `ChangeRecorded` with the same `changeOpId`.
 6. One change may settle several findings, since a change can be logged only
    once. `--settles` repeats, as it does for `task ruling add`, and one
    `--evidence` applies to every finding given. The batch is `SnapshotKept`,
@@ -155,8 +161,10 @@ reviewer may question the coordinator's.
    2. for each finding, in the order given, the refusals of an overrule
       elsewhere (`FindingsUnreadable`, `FindingNotListed`,
       `FindingOverruledAlready`), then a new refusal for a finding that
-      names no file. Tarlatan reads the ledger under the lock for these
-      refusals;
+      names no file, and another for an id that the ledger lists more than
+      once, since the two findings may differ in file and summary. The
+      coordinator can still overrule such a finding. Tarlatan reads the
+      ledger under the lock for these refusals;
    3. the checks `change` makes today after those on the log, up to and
       including the check that something changed;
    4. for each finding, in the order given, two more new refusals. The first
@@ -172,7 +180,7 @@ reviewer may question the coordinator's.
    span (`ownSpan`). Keep the last list of every tree that has been current
    in the session, on any line. `currentTreeStep` already says when the
    current tree moves, and to which tree; build on it, so that an event the
-   line does not accept changes no list.
+   line does not accept leaves every list as it was.
    - When the session opens, the list of the opening tree is empty. That
      tree is in `SnapshotKept(KeptAtOpen)`.
    - When a change is logged, take the last list of its `to`, if that tree
@@ -192,20 +200,22 @@ reviewer may question the coordinator's.
      that attempt.
    - When an attempt starts, when a review ends, or when any attempt ends
      unusable, the current change list stays as it is. A
-     `SnapshotKept(KeptAtEnd)` of such an attempt makes no tree current.
+     `SnapshotKept(KeptAtEnd)` of such an attempt does not make its
+     tree current.
    - When the current tree is unknown (`FromUnknown`, or an opening or end
      tree that was not kept), the current change list is empty.
 
    For example, change C1 turns tree A into B, C2 turns B back into A, and
    C3 turns A into B again. The lists are then [C1], [C2], and [C1, C3].
 
-   So a change leaves the list only when the session returns to the exact
-   tree from before it. An edit that undoes part of the change, or that
-   undoes all of it and also edits something else, makes a new tree, and the
-   change stays in the list. The settlement is then awaiting, and the next
-   reviewer judges the new tree.
-9. Any review that covers the change puts the settlement in force, whatever
-   the review's scope, and also when it ended in `ChangesRequested`. Where
+   So a change leaves the list only when the session goes to a tree whose last
+   list does not have it: a tree from before the change, or one first made
+   on a branch without the change. An edit that undoes part of the change,
+   or that undoes all of it and also edits something else, makes a new
+   tree, and the change stays in the list. The settlement is then awaiting,
+   and the next reviewer judges the new tree.
+9. A review can cover a change whatever the review's scope, and also when it
+   ended in `ChangesRequested`. Where
    tarlatan cites one review, it cites the first such review on the line.
 10. The ledger gains the disposition `LedgerSettled`, after
     `LedgerOverruled` and before `LedgerAnsweredReviewed` in the order of
@@ -217,7 +227,9 @@ reviewer may question the coordinator's.
     finding's last awaiting settlement. The key is absent from the JSON
     when the finding has no such settlement, and when the finding is
     overruled. A finding can be "settled" by one change and have a later
-    settlement awaiting; the entry then has both. The ledger does not list
+    settlement awaiting; the entry then has both. For example, C1 settles
+    the finding on tree B, a review covers it, a change makes D, and C2
+    returns to B and settles the same finding. The ledger does not list
     lapsed settlements.
 12. Tarlatan prints `LedgerSettled` as "settled". Where the text
     of `tl next`, or the section "Findings" of `tl account`, gives a finding's
@@ -234,10 +246,14 @@ reviewer may question the coordinator's.
     so for an answered finding, for one the correction left out, and for an
     overruled one, after the words the line has today. The words "no
     settlement recorded" are printed where they are today, but only for a
-    finding with no `FindingSettled`. A change's own row lists every finding
-    that the change was logged as settling, with the evidence, whatever the
-    settlement's state, and even when the change's note does not mention the
-    finding.
+    finding with no `FindingSettled`. Today a finding that no correction's
+    copy shows gets a line of its own only when a change's note names it
+    (`src/features/account-named-findings.ts`). It now also gets one when
+    it has a `FindingSettled`, if the ledger can read the finding. If the
+    ledger cannot read it, only the change's row shows the settlement, from
+    the event. A change's own row lists every finding that the change was
+    logged as settling, with the evidence, whatever the settlement's state,
+    and even when the change's note does not mention the finding.
 14. Leave `changesHeldBy` (`src/features/changes-in-tree.ts`) and the
     remarks built on it as they are. It answers a narrower question: which
     changes lie on a chain of logged changes since the last review. Do not
@@ -268,8 +284,12 @@ reviewer may question the coordinator's.
     either to its own module, and may put ruling 8 in a new module.
 18. Update these documents in the same slice: the README of every layer
     under `src/` that the slice changes; `CHANGELOG.md` under "Unreleased",
-    where the entry on format 6 gains the event; `docs/how-it-works.md`; and
-    `docs/coordinating.md`, "Findings" and "Edits between steps".
+    where the entry on format 6 gains the event; `docs/how-it-works.md`;
+    `docs/coordinating.md`, "Findings" and "Edits between steps"; and the
+    root `README.md`, where it says when a review follows a review. For the
+    deferred finding `my6mm57i-qdhfyb:F4`, keep dogfood-55's exception: after
+    a back-up makes a finding's review the awaited one, a finding overruled
+    elsewhere may be overruled again.
 
 ### Ruling 8: claims and limits
 
@@ -285,13 +305,13 @@ findings. The scripts, their grammars, and their output are in
 | A change is not in the list of a tree that was current before the change was logged, unless the change ended on that tree | the models; fact 8 |
 | A change is in the list right after it is logged, and is never in it twice | the models; fact 8 |
 | When a settlement is in force, a usable review on the current line, launched after the change, was handed exactly the current tree | `run3.py`, `run4.py`; fact 8 |
-| A settlement is never in force on the tree that its finding was raised against | `run3.py`, `run4.py`; fact 3 |
+| A settlement is never in force on the tree that was handed to the review that raised its finding, when the log has that tree | the definition of "in force"; `run3.py`, `run4.py`; fact 8 |
 
 | Limit | Why it is accepted |
 |---|---|
 | A change can be in the list although a later edit undid it. If a review then sees that tree, the settlement is in force | the brief asks that reviewer to check the fix, and to raise a finding if it is gone. An "answered, reviewed" finding has the same limit today |
 | A tree can include a fix that its list leaves out, for example when an earlier edit had already made that exact tree. No settlement can then be logged, since `change` refuses with `NothingChanged` | the finding stays as it was, and the coordinator has to overrule it, as today. This should be rare |
-| Releases before 0.3.0 let a session start a review on an edit that nobody logged. A list can then be wrong in a session opened under one of them | such a session would have to be open still when 0.4.0 is installed |
+| Releases before 0.3.0 let a session start a review on an edit that nobody logged. A list can then be wrong in a session opened under one of them, but the third and fourth claims still hold | such a session would have to be open still when 0.4.0 is installed |
 | `changesHeldBy` can say that a tree holds a change which ruling 8 leaves out, when a chain of changes goes through an earlier tree | the brief then lists no settlement for that change, which is the safe side |
 
 No row of `2026-11-23-prior-art-lessons.md` applies: its one row on
@@ -301,32 +321,35 @@ findings is about which of them go to the fixer.
 
 | # | Fact | Counterexample the test must reject |
 |---|---|---|
-| 1 | through the CLI, a `tl change` that settles two findings exits 0, prints both ids, and appends four events in one transaction, which also raises the log from 3 to 6 and, on another log, from 5 to 6 | one event for both findings; a second append; the version raised in a separate transaction |
-| 2 | a change without `--settles` appends what it does today and leaves a log at 5 | every change raising the log to 6 |
-| 3 | each refusal of ruling 7's steps 2 and 4 has its own test. One settles a finding with a change that restores the tree the finding was raised against. When one finding of two is refused, nothing is appended, and no ref or patch file is left | the path checked after the patch is published; the other finding recorded alone |
-| 4 | the command accepts a finding whose `file` is a changed file, that file with a line number, a directory above it, or a deleted file. `src/a.ts` does not match `src/a.tsx` | a match by plain prefix |
+| 1 | through the CLI, a `tl change` that settles two findings exits 0, prints both ids in the order given, and appends four events in the order of ruling 6 in one transaction, which also raises the log from 3 to 6 and, on another log, from 5 to 6 | one event for both findings; a second append; the version raised in a separate transaction; a version left at 6 after the third insert fails |
+| 2 | a change without `--settles` appends what it does today, prints no `settled` key, raises a log at 3 to 5, and leaves a log at 5 or 6 as it is | every change raising the log to 6 |
+| 3 | each refusal of ruling 7's steps 2 and 4 has its own test. A change that restores the tree the finding was raised against is refused, and is accepted when the log does not have that tree. When two steps, or two checks of one step, would each refuse, the test expects the one that ruling 7 puts first. Each usage error of ruling 6 has a test, including empty evidence, and an id with an empty finding part. When one finding of two is refused, nothing is appended, and no ref or patch file is left | two checks made in the wrong order; the path checked after the patch is published; the other finding recorded alone |
+| 4 | the command accepts a finding whose `file` is a changed file, that file with a line number, a directory above it, a deleted file, or a file whose mode alone changed. `src/a.ts` does not match `src/a.tsx` | a match by plain prefix |
 | 5 | in the JSON of `status` and `next`, and in `tl account`, the finding is "open" with an awaiting settlement, then "settled" after a usable review. The text of `next` prints the finding with the awaiting settlement, and after the review only counts it. After an unusable review, and while a review runs, a settlement keeps the state it had. While a correction runs, and after an unusable one, no settlement is in force | "settled" with no review; an unusable review counted; a settlement that lapses because `session.currentTree` is none |
-| 6 | after a back-up to a point before the change, the settlement has lapsed. When the change was logged, then an attempt ran, and then a back-up went to that attempt's parent, the change is still in the tree; the settlement is awaiting, since no review covers the change. After a back-up that restores the tree a covering review was handed, the settlement is in force. After a back-up to a tree that has no list, the list is empty | a list computed from the target's position on the line alone; the current change list used for a tree with no list |
-| 7 | a settlement in force lapses when a later change or a correction returns the worktree to a tree from before the settling change. One case returns to the settling change's `from`, and another to an earlier tree that is no logged change's `from`. When a later change or a correction makes a new tree, the settlement is awaiting until a usable review sees that tree. This sequence has its own test: a review raises the finding on A, a settling change makes B, a change that removes the fix makes D, a usable review runs on D, and a change makes B again. The settlement is awaiting | a review of D that settles the finding on B; a return noticed only at a change's `from` |
-| 8 | for any history the commands can produce, the change lists equal the lists that the generator records while it builds the history (see below the table). All four claims of "Ruling 8: claims and limits" hold. The histories include retries. They include unusable attempts | a rule that is right only without retries, back-ups, or undoing; a settlement in force on a tree that no review saw |
-| 9 | when every finding of the awaited review has an awaiting settlement, `review` is allowed and scheduled as after an overrule, and `close --finished` is refused. When a change undoes the settling change, `review` is refused again | a review that passes because of a settlement; a change with no settlement that allows `review` |
-| 10 | take any history, and the same history without its `FindingSettled` events, and judge the same command with the same arguments in both. In the state of ruling 1, `review` may be allowed in one and refused in the other, and the scheduled review may differ. Everywhere else, both are equal. A separate test covers `next`'s `overrule` line, which may offer another finding, and so may be refused, by ruling 15 | a close or gate rule that reads the event; a schedule that reads it outside the state of ruling 1 |
-| 11 | a finding settled and then overruled is "overruled", with no awaiting settlement shown. An answered finding whose settlement is in force is "settled", and has its "answered" disposition again when the settlement is awaiting or lapsed. For a finding with one settlement in force and a later one awaiting, the entry has both | a wrong order of precedence; one of the two hidden |
-| 12 | the brief of the first review after the change has the finding, its summary, and the evidence. When that review was unusable, the next review's brief has the change in its "earlier" section, with the same text. A correction's brief has the same text. A lapsed settlement, and one whose finding is overruled, are in no brief, even when `changesHeldBy` says that the tree holds the change | settlements shown in one section only; a reviewer asked to check a change that the tree does not include |
-| 13 | for a log with no `FindingSettled`, the briefs and the output of `status`, `next --json` and `tl account --json` equal the base commit's | a key or a line added for every finding |
-| 14 | a justification line lists two settlements of one finding with their states, and the tests cover all three states. The row of a change lists the findings that the change settles, although the change's note mentions none | "no settlement recorded" beside a settlement; only the last settlement listed |
+| 6 | after a back-up to a point before the change, the settlement has lapsed. When the change was logged, then an attempt ran, and then a back-up went to that attempt's parent, the change is still in the tree; the settlement is awaiting, since no review covers the change. After a back-up that restores the tree a covering review was handed, the settlement is in force. After a back-up to a tree that has no list, the list is empty; the fixture is a log from before 0.3.0, whose review was handed an edit that nobody logged | a list computed from the target's position on the line alone; the current change list used for a tree with no list |
+| 7 | a settlement in force lapses when a later change or a correction returns the worktree to a tree from before the settling change. One case returns to the settling change's `from`, and another to an earlier tree that is no logged change's `from`. When a later change or a correction makes a new tree, the settlement is awaiting until a usable review sees that tree. This sequence has its own test: a review raises the finding on A, a settling change makes B, a change that removes the fix makes D, a usable review runs on D, and a change makes B again. The settlement is awaiting. In another test, a covering review saw B, a change makes D, and a change makes B again; the settlement is in force again at once. On that old log, a settling change and then an ordinary change back to the raised tree, with a usable review there, leave the settlement awaiting | a review of D that settles the finding on B; a return noticed only at a change's `from` |
+| 8 | for any history the commands can produce, the change lists equal the lists that the generator records while it builds the history (see below the table). All four claims of "Ruling 8: claims and limits" hold. The histories include retries, a restore still pending, and unusable attempts. Fixed cases cover an interrupted editor, two sessions in one log, two covering reviews (the first is cited), and a covering `since-last` review that ended in `ChangesRequested` | a rule that is right only without retries, back-ups, or undoing; a settlement in force on a tree that no review saw |
+| 9 | a review with two findings, one of them with an awaiting settlement and the other open: `review` is allowed. Both `next` and the launch choose the between review on the between scope. `close --finished` is refused. The policy of the test has different clients for the between review and the gate. The same holds when both findings have one, and when one is settled and the other overruled. When a change undoes the settling change, `review` is refused again | a rule that asks for every finding to be settled; a review that passes because of a settlement; a change with no settlement that allows `review` |
+| 10 | take any history, and the same history without its `FindingSettled` events, and judge the same command with the same arguments in both. Compare what the command rules decide, given the same observations. In the state of ruling 1, `review` may be allowed in one and refused in the other. Everywhere else the refusals are equal, and the scheduled review is equal everywhere. `BriefTooLarge` is outside this fact, since the brief is built after the rules; fact 12 covers it. A separate test covers `next`'s `overrule` line, which may offer another finding, and so may be refused, by ruling 15 | a close, gate, or schedule rule that reads the event |
+| 11 | a finding settled and then overruled is "overruled", with no awaiting settlement shown. An answered finding whose settlement is in force is "settled", and has its "answered" disposition again when the settlement is awaiting or lapsed. For a finding with one settlement in force and a later one awaiting, the entry has both. With two in force, the entry has the last: its change, who logged it, the evidence, and the review cited. The key `awaitingSettlement` is absent after an overrule, and when only lapsed settlements are left | a wrong order of precedence; one of the two hidden |
+| 12 | the brief of the first review after the change has the finding, its summary, and the evidence. For the "earlier" section: a change settles a finding, a review stops early with findings, a usable correction follows, and the next review's brief has the change in that section, with the same text. A review's brief has the request to check the fix. When patches are shortened to pointers, every settlement is still whole. When the settlements alone are too long, the launch is refused with `BriefTooLarge` and nothing is published. A correction's brief has the same text. A lapsed settlement, and one whose finding is overruled, are in no brief, even when `changesHeldBy` says that the tree holds the change | settlements shown in one section only; a reviewer asked to check a change that the tree does not include |
+| 13 | for a log with no `FindingSettled`, the briefs and the output of `status`, `next --json` and `tl account --json` equal output saved from the base commit. One of the logs is at format 6, with an elsewhere overrule | a key or a line added for every finding |
+| 14 | a justification line lists two settlements of one finding with their states, and the tests cover all three states. The row of a change lists the findings that the change settles, although the change's note mentions none. A finding with a settlement, no correction copy, and no mention in a note gets a line of its own; when its handoff is unreadable, only the change's row shows the settlement | "no settlement recorded" beside a settlement; only the last settlement listed |
 | 15 | the cases that the deferred findings say are missing | as Q1 describes them |
 
 For fact 8, the generator builds each history as a sequence of file
 contents, and records the expected list for each point without reading the
-log. New content gets the previous point's list, with the change appended
-when the edit is a logged change. To undo, the generator picks an earlier
-point and uses its content again. The expected list is then the one recorded
-at the latest point with that content, with the change appended when the
-undoing edit is a logged change. After a back-up or a retry, the expected
-list is the one recorded at the latest point with the restored content. The
-test judges the four claims from the generated contents and events, without
-calling the code that computes lists or states.
+log. It keeps the content of the worktree apart from the content of the
+current tree. A point is recorded only when the current tree moves, so the
+content of a running or unusable edit never becomes one. New content gets
+the previous point's list, with the change appended when the edit is a
+logged change. To undo, the generator picks an earlier point and uses its
+content again. The expected list is then the one recorded at the latest
+point with that content, with the change appended when the undoing edit is
+a logged change. After a back-up or a retry, the expected list is the one
+recorded at the latest point with the restored content. The test judges the
+four claims from the generated contents and events, without calling the
+code that computes lists or states.
 
 Facts 8 and 10 are property tests. Build them on the generators of dogfood-55
 (`test/features/overrule-elsewhere-history.ts`), extended with settling
@@ -387,3 +410,32 @@ scratch state directories until 0.4.0 is released.
 The implementer reads `AGENTS.md` and the three house-style skills under
 `.claude/skills/`. The coordinator provides `tl-test`, and runs `bun run
 check`, `bun run docs`, or the suite when the sandbox refuses one of them.
+
+## Task review
+
+Codex task review `my7jvpk9-tr0g2s` (2026-12-28), ten findings. The
+coordinator checked each against the code and accepted all ten.
+
+- F1 (major): ruling 1 gave the wrong review for the state it describes: the
+  scheduled review there is the between review. The coordinator had told the
+  owner the same wrong thing, corrected it, and the owner confirmed ruling 1
+  as it now reads (2026-12-28). Ruling 1 and fact 9.
+- F2 (major): a settlement could be in force on the tree its finding was
+  raised against, in a session from before 0.3.0. The definition of "in
+  force", and facts 7 and 8. The new condition only takes states away from
+  "in force", so the claims checked for ruling 8 still hold.
+- F3 (minor): two sentences said more than the rules do. "Terms" and ruling
+  8, with an example in ruling 11.
+- F4 (major): two findings with one id may differ in file and summary.
+  Ruling 7 refuses to settle such an id.
+- F5 (minor): when a settled finding gets its own line in `tl account`.
+  Ruling 13 and fact 14.
+- F6 (minor): the root README, the actor, and the exception to deferred F4.
+  Rulings 5 and 18.
+- F7 (minor): the order of refusals, and missing cases. Facts 1 to 4.
+- F8 (major): the oracle of fact 8 keeps the worktree apart from the current
+  tree. Fact 8 and the text below the table.
+- F9 (minor): one settled finding of two, and what fact 10 compares. Facts 9
+  and 10.
+- F10 (minor): the history for the "earlier" section, and the two outcomes
+  of a long brief. Fact 12.
