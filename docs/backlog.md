@@ -79,13 +79,18 @@ to him at each train. The first docket is
 | Q11 | Record the holder's exit; check the Node version | feature | docket N2 | T1 | T3 |
 | Q12 | Refuse a launch under a replaced Codex profile | feature | docket N3 | T1 | T3 |
 | Q13 | Correct the misleading brief and notice wording | feature | docket N4 | T1 | T3 |
+| Q14 | Ask reviewers to open every changed file | feature | Hodos trial | T2 | T4 |
+| Q15 | Report the changed files a reviewer never read | feature | Hodos trial | T2 | T4 |
+| Q16 | Let a Claude task reviewer read `--include` files | feature | Hodos report | T2 | T4 |
 
 In the notes below, "41 decisions" is
 [the decisions note](plans/2026-12-25-dogfood-41-decisions.md), "reform"
 is the owner's reform of 2026-12-25, "D4-B" is the owner's decision
 of the same day to park pacing and unattended operation, and "docket"
 is [the triage docket](plans/2026-12-25-triage-docket.md), whose items
-N1 to N4 the owner admitted on 2026-12-26.
+N1 to N4 the owner admitted on 2026-12-26. "Hodos trial" and "Hodos
+report" are two messages the Hodos project's coordinator sent on
+2026-12-27; the owner admitted the three items from them that day.
 
 ### Q1. 41a, the rest
 
@@ -262,6 +267,49 @@ and no content comparison. Also correct the "no usable review" line
 that `session open` prints as if it were a warning, and the untrue
 refund sentence `src/format/incomplete-notice.ts:51` prints after a
 back-up. One small patch: strings, their tests, and the brief goldens.
+
+### Q14. Ask reviewers to open every changed file
+
+Tell the reviewer, in the review brief, to open every changed file and
+to list each one it did not read. The owner decides, when he approves
+the task, whether an unread file makes the review incomplete, as a
+`Review incomplete:` line does now.
+
+The brief lists the changed paths (`src/format/brief.ts:167`) and says
+"Review the changes against the task"
+(`src/format/brief-instructions.ts:143`). It never asks the reviewer to
+open each file. The Hodos project's coordinator planted 12 defects in a
+change of 118 files and ran one Claude review of it. The reviewer found
+5 of them. The other 7 were in files it had not opened, and its reply
+did not say so.
+
+### Q15. Report the changed files a reviewer never read
+
+Work out from a review's raw log which changed files the reviewer never
+read, and show them in the handoff, in `tl status`, and before a close.
+Q14 depends on the reviewer to report its own gaps.
+
+In review `my6mjs2a-ft5lqp` of dogfood-55, the Claude reviewer saw about
+8 percent of the new lines of
+`test/features/overrule-elsewhere-checks.ts` and did not say so.
+Tarlatan's coordinator found that by comparing the raw log with the
+diff. The coordinator has tried this on Claude's logs only. Whoever
+drafts the task must first check what Codex's log records, since Codex
+runs the gate review by default.
+
+### Q16. Let a Claude task reviewer read `--include` files
+
+Allow a Claude task reviewer to read the copies that
+`tl task review --include` makes, and no other file outside the
+worktree.
+
+`tl` puts the copies in the state directory, and the brief lists their
+paths. Claude's review settings allow the Read tool in the worktree only
+(`src/format/claude-review-settings.ts:73`), so each read is denied. In
+the Hodos task review `my6ju5w5-4h7xe0` the reviewer quoted the denial
+and stopped. Until this ships, commit the files, move the worktree to
+that commit, and leave `--include` out. Nobody has checked whether a
+Codex task reviewer can read the copies.
 
 ## Someday
 
