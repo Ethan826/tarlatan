@@ -15,7 +15,9 @@ authorization; scoping a slice does not authorize it.
 Before any commit, `bun run check` (tsc, ESLint, the size limits,
 Prettier's format check and the prose gate),
 `bun run test` and `bun run docs` must pass; the docs build must also be
-free of warnings, as CI's docs workflow requires.
+free of warnings, as CI's docs workflow requires. These commands may run
+locally or on GitHub, where the coordinator starts them with
+`tools/coordinator/ci-check.sh`.
 
 Live tests L1 (Claude usage readings) and L2 (Codex usage windows) ran on
 2026-11-16 and both came back positive; results and limits are in
