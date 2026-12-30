@@ -24,6 +24,12 @@ toward the cap of 20 items. It ships as 0.4.0, except for the ledger
 shown by `status` and `next` (dogfood-54), which changes no format and
 shipped in 0.3.18.
 
+The owner set the order of the next sessions on 2026-12-29: the sweep
+slice, then Q20, Q9, Q2, and Q3, and then release 0.4.0 (Q4). Q20 and Q9
+come before Q2 because the projects that use tarlatan lose launches and
+manual work to those two problems now. Q20 and Q9 then ship in 0.4.0, with Q1
+to Q3.
+
 In the Queue's table, "Entered" is the day the item joined the Queue, and
 "Expires" is the day four weeks later.
 
@@ -85,6 +91,7 @@ to him at each train. The first docket is
 | Q17 | Open findings from dogfood-56 | fix | dogfood-56 | 2026-12-29 | 2027-01-26 |
 | Q18 | Put the mutant script in the repository | gate | dogfood-56 | 2026-12-29 | 2027-01-26 |
 | Q19 | Upgrade Effect past the `forEach` fault | fix | durable-effect | 2026-12-29 | 2027-01-26 |
+| Q20 | Stop losing work to "Work incomplete" | feature | interviews | 2026-12-29 | 2027-01-26 |
 
 In the notes below, "41 decisions" is
 [the decisions note](plans/2026-12-25-dogfood-41-decisions.md), "reform"
@@ -94,6 +101,9 @@ is [the triage docket](plans/2026-12-25-triage-docket.md), whose items
 N1 to N4 the owner admitted on 2026-12-26. "Hodos trial" and "Hodos
 report" are two messages the Hodos project's coordinator sent on
 2026-12-27; the owner admitted the three items from them that day.
+"Interviews" are the answers that the coordinators of all eight projects
+that use tarlatan gave on 2026-12-29. Condensed copies are in
+`~/Desktop/tarlatan-runs/interviews-2026-12-29`, outside the repository.
 
 ### Q1. 41a, the rest
 
@@ -132,6 +142,19 @@ reviewed tree (`src/features/accepted-set.ts:28`). Such an edit can
 therefore undo the fix, and the session can still close with the finding
 listed that way. T101, under Someday, asks for a review after such an edit.
 Answer the two together.
+
+The owner moved two more questions here on 2026-12-29:
+
+- From Q17: tarlatan shows a finding as "answered, reviewed" even when the
+  tree changed during the review that followed the correction. It shows a
+  finding as "settled" only if the tree at the end of that review is the
+  tree the review was given.
+- From the interviews: the gate review, which reads the whole tree, can come
+  after the last correction is used. In each of Cringle's two sessions, a
+  gate review after the last correction raised a major finding
+  (`my6vegw2-hp9nbp`, `my7g1kte-2z9sb8`). Cringle's coordinator asked for a
+  gate review while a correction remains, or for a correction kept in
+  reserve.
 
 ### Q3. Assisted-mode admission
 
@@ -236,6 +259,14 @@ candidate of 2026-12-25
 script as it was before this repository versioned it. CI runs only Linux,
 and the open question for this item's task is whether CI adds a macOS
 job.
+
+In the interviews, the coordinators of Heald, Hodos, and Waxwing put one
+request first: `tl check` should accept a GitHub run on the exact tree.
+Hodos's log says "waived" for trees that passed eight jobs. Pinnule's
+coordinator asked for a way to record evidence about a named tree, apart
+from the rulings, and to show it in briefs. Whoever drafts the task
+proposes to the owner whether one event can record both the GitHub run and
+that evidence.
 
 ### Q10. Deny agents reads of the owner's credential files
 
@@ -343,24 +374,19 @@ leave them to the next session:
   `command-refusals-gate.ts` and `command-rules-gate.ts` for the same
   mistake.
 
-The coordinator noted two more on 2026-12-28:
+The coordinator noted one more on 2026-12-28:
 
 - When a review ran but did not count for a settlement, `next`,
   `status`, and `tl account` still say that the settlement "awaits a
   review", with no reason.
-- A finding reads "answered, reviewed" even when the tree changed during
-  the review that followed the correction. A finding reads "settled"
-  only if the tree at the end of that review is the tree the review was
-  given.
-
 ### Q18. Put the mutant script in the repository
 
 `ci_mutants.py` plants faults in a tree, one at a time, and runs the
 named tests on GitHub. It passes only if the tests pass with no fault
 and an assertion fails under every fault. The script and its two
-companion files are in `~/Desktop/tarlatan-runs/ci-mutants`, outside the
-repository, and have no tests of their own. Move them to
-`tools/coordinator`, describe them in its README, and add tests for a
+companion files, `runner.py` and `mutants.yml`, have no tests of their own.
+The coordinator put the three files in `tools/coordinator` on 2026-12-29.
+Describe them in the README there, and add tests for a
 fault that survives, a test file that does not load, and a fault that
 does not apply. The coordinator tried the first two cases once by hand
 on 2026-12-29, and the script failed the run for both, as it should (run
@@ -380,6 +406,26 @@ limited concurrency to `src/`. To upgrade, follow [the dependency
 intake](dependency-intake.md), and put the new version in
 `docs/stability-watch.json`. The test of that file fails when it names
 another version than the one installed.
+
+### Q20. Stop losing work to "Work incomplete"
+
+When an implementer or corrector writes `Work incomplete: <reason>`,
+tarlatan records the attempt as `Unclassified` and refuses `review` and
+`correct`. Coordinators of five projects reported this in the interviews.
+The item has two parts, which may be two sessions:
+
+- Warn before the launch when the task or a ruling names a command that the
+  agent cannot run, or a path that it cannot read. In de-21, a session of
+  durable-effect, the coordinator's ruling was to read `~/.claude/skills`;
+  the implementer could not, and the launch was lost. In `my1ugsdi-yr71dd`,
+  a launch of Skills, the implementer could not run a command from the task,
+  because the configuration does not allow it. The "Paths to check" of the
+  task-review brief (0.3.15) may already warn about some of these cases;
+  whoever drafts the task first checks which.
+- Let the coordinator accept the tree of such an attempt and go on to a
+  review or a correction. Pinnule's correction `my9ckoyn-1e6dzm` left a
+  tree that later passed every test. To keep it, the coordinator had to back
+  up, restore the tree with git, log it with `tl change`, and grant a round.
 
 ## Someday
 
@@ -465,7 +511,16 @@ so, and the owner decides.
 | T114 | Ship `tl watch` | `--follow` covers most of it | none given |
 | T125 | `WrongState` names what blocks, briefly | `next` already names it; one report | none given |
 | T158 | Try the next task's first step before opening | found four defects, once | a second case |
-| T159 | The coordinator enters its own findings | one case, which cost one review | none given |
+| T159 | The coordinator enters its own findings | after a clean review, tarlatan refuses `correct`; Fourth Out needed a back-up, and Pinnule another review | the owner decides; he kept it here on 2026-12-29 |
+
+### A command that moves the worktree
+
+Before a session, one command would move tarlatan's worktree to a named
+commit and refresh the dependencies installed there. The command would
+refuse if anything would be lost. The coordinators of Cringle, Hodos, and
+durable-effect move the worktree by hand or with a script. The
+owner put it here on 2026-12-29 and gave no condition for bringing it
+back.
 
 ### A command that summarizes a session
 
