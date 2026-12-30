@@ -48,22 +48,32 @@ implementer treats all of them as final.
 1. Do not change a command rule. What `tl next` allows or refuses stays
    the same.
 2. An awaiting settlement gains an optional reason, which tarlatan prints
-   after "awaits a review". The reason concerns the last usable review on
-   the current line that was launched after the change was logged. When
-   there is none, no reason is given, and the output is as it is today.
-   Otherwise the reason is the first of these that is true:
-   - the current tree is the tree that the finding was raised against;
-   - the review was given another tree than the current one;
+   wherever it prints that state: after "awaits a review"
+   (`src/format/account-ledger.ts`) and after "awaiting a review"
+   (`src/format/account-settlements.ts`). The coordinator invented the
+   procedure below; "Ruling 2: claims and limits" says what was checked. The
+   reason concerns one review: the last usable review on the current line
+   that was launched after the change was logged. When there is none, tarlatan gives no
+   reason, and the output is as it is today. Otherwise the reason is the
+   first of these that is true:
+   - the review was given another tree than the current one, which is the
+     tree that `resolvedTree` gives, also when `worktreeTrusted` is false;
    - tarlatan kept no tree at the end of the review;
-   - the tree changed while the review ran;
+   - the tree at the end of the review is not the tree the review was given;
    - `worktreeTrusted` (`src/features/settlement-states.ts`) is false: an
      implementation or correction is running, was interrupted, or ended
      unusable, or a restore is pending.
 
-   Where a reason is about the review, it names the review. In JSON the
-   reason is a new optional key beside the settlement's other fields. Use
-   the code that decides the state to decide the reason, so that the two
-   cannot disagree.
+   When none of the four is true, or the log does not have the tree that the
+   review was given, tarlatan gives no reason. Every reason is a tagged
+   value with the review's id. It is the optional key `notCounted` of
+   `SettlementAwaiting`, and `awaitingSettlement` in the ledger has the same
+   key with the same value. The key is absent when there is no reason. The
+   text gives the review's id for the first three reasons.
+
+   `covers` in `src/features/settlement-states.ts` already tests the same
+   facts to decide the state. Leave its answers as they are, and build the
+   reason from the same tests, so that the two cannot disagree.
 3. F4: correct the comments in `src/domain/next-review.ts`,
    `src/features/review-schedule.ts`,
    `src/features/command-refusals-gate.ts`, and
@@ -97,6 +107,29 @@ implementer treats all of them as final.
    `test/docs/check-workflow.test.ts` to expect the new command. The changed
    test fails until the coordinator edits the workflows.
 
+### Ruling 2: claims and limits
+
+On 2026-12-29 the coordinator checked ruling 2 by brute force, on every
+history of up to five operations over three contents, and of up to six over
+two. An independent reviewer then tried to break it, also on 11,413
+generated histories with tarlatan's own code, and found no false reason.
+Its five findings led to the exact wording of ruling 2 and to the first
+three limits below. The models, their grammar, and their output are in
+`~/Desktop/tarlatan-runs/dogfood-57/ruling-2`, outside the repository.
+
+| Claim | Checked by |
+|---|---|
+| A settlement in force never has a reason | the model; fact 4 |
+| When a reason is given, it is true, and because of it the review it concerns does not count for the settlement | the model; fact 4 |
+| In a session opened under 0.3.0 or later, an awaiting settlement has a reason whenever a usable review on the line was launched after the change | the model; fact 4 |
+
+| Limit | Why it is accepted |
+|---|---|
+| A review that a back-up took off the current line gives no reason, even when it was given the current tree. For example, a settling change makes B, a review of B is usable, and a back-up goes to the review before the change | `tl status` lists the attempts that were backed up. The next review of B settles the finding |
+| Only the last usable review is explained. A later review that ended unusable, or an earlier usable one, is not | the reason names the review it is about |
+| After an unusable review with no usable one, there is no reason. `next` shows the outcome of that review only while it is the last attempt | `status` keeps the outcome |
+| The model has no running edit and no pending restore. It treats both as it treats an edit that ended unusable | `worktreeTrusted` combines the three in one answer |
+
 ## Tests
 
 | # | Fact | Counterexample the test must reject |
@@ -104,7 +137,7 @@ implementer treats all of them as final.
 | 1 | F1: `overrule` with an explicit qualified id gets the same verdict on a log with settlements and on that log without them, each judged with its own ledger. One case has a finding whose settlement is in force | `overrule` left out of the comparison; one ledger used for both logs |
 | 2 | F2: `test/program/account-settled-handoff.test.ts` records a review that really stopped, and checks both outcomes of dogfood-56's fact 14 | a review recorded as `Success` and called stopped |
 | 3 | F3: a launch refused with `BriefTooLarge` leaves no brief file | a brief published before the refusal |
-| 4 | each reason of ruling 2 has its own case, in the text and in the JSON of `next`, and in `tl account`; when two reasons are true, the first in the list is given; with no review after the change, the output equals today's | one reason for all; a reason shown for a settlement in force |
+| 4 | each reason of ruling 2 has its own case, in the text and in the JSON of `next`, and in both places where `tl account` prints the state. After a covering review and then a correction that ended unusable, the reason is the fourth; when two reasons are true, the first in the list is given; with no review after the change, the output equals today's | one reason for all; a reason shown for a settlement in force; "another tree" given because the current tree is unknown after an unusable correction |
 | 5 | the test fails on a Queue with 21 rows, with a row that has no expiry, with an expiry on the day the last train closed or earlier, and with no rows at all; it passes with 20 rows and with "spine" as an expiry | an unreadable row skipped; an empty table that passes |
 | 6 | from train 2 on, a closing list with no line that starts with "Decision docket:" fails; the list of train 1 passes without that line; a preamble whose train or day differs from the changelog's fails | the words found in another train's list |
 | 7 | the repository's own two files pass facts 5 and 6 | the test run on its fixtures only |
