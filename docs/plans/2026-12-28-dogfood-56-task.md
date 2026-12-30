@@ -439,3 +439,95 @@ coordinator checked each against the code and accepted all ten.
   and 10.
 - F10 (minor): the history for the "earlier" section, and the two outcomes
   of a long brief. Fact 12.
+
+### Session record (my7khckh-m13h14, 2026-12-28 and 2026-12-29)
+
+The session used the default schedule. Claude implemented and corrected.
+Codex (`gpt-6.2-sol`) reviewed first and at each gate, and Claude
+reviewed after each correction. The session opened on `db77695` with
+task ruling T1. Claude cost $77.49 (implement $30.53 and $11.30;
+corrections $10.05, $1.29, $9.93, and $10.87; reviews $0.44, $0.86,
+$0.99, and $1.23). Codex ran on the owner's subscription, so tarlatan
+recorded no cost in dollars for it.
+
+Full checks ran on GitHub CI (Linux), each on the step's exact tree, and
+the coordinator recorded them with `tl check waive`. The full suite did
+not run on macOS.
+
+- Implement (Claude, `my7khqui-i7n7xb`) ran out of context and reported
+  incomplete work, tree `b37aa048`. CI failed on it (run 52364034492).
+  With the owner's agreement, the coordinator returned the session to
+  its opening tree with `tl back-up open`, put the work back as a logged
+  change, and launched the implementer again (`my7nvs9p-6xp01b`). Tree
+  `d7c59b06`, after a logged change that generated fact 13's golden
+  file. CI passed (run 52376744909).
+- Before the first review, a fresh agent reviewed ruling 8 again, and
+  the coordinator answered its six findings with rulings A to F. By
+  ruling A, a review covers a change only if tarlatan kept the tree at
+  the end of the review, and that tree is the one the review was given.
+- Review 1 (Codex, whole, `my7pzfyl-g3mm42`): three majors, two minors.
+- Correct 1 (`my7q4ixq-m266zk`): all five. Tree `5f7e9f19`. CI failed
+  because one test took longer than its time limit (run 52384863405),
+  and the tests missed two of eight faults that the coordinator planted.
+- Review 2 (Claude, `my7rpj8a-frgroz`): two majors, the two uncaught
+  faults.
+- Correct 2 (`my7rrhop-c60ssm`): both, and the time limit. Tree
+  `ba8efb5e`. CI passed (run 52386996410), and the tests caught all
+  eight faults.
+- Review 3 (Claude, `my7scdop-evxpi0`): no findings.
+- The coordinator changed the nine documents of the slice, tree
+  `bdc6050e`. The prose review of the new text reached its limit of
+  three rounds without a clean result. The coordinator fixed the last
+  two strong findings, and no new auditor read those edits. Another
+  agent compared the new text with the code and the rest of the
+  documents, and found 14 older statements that the slice had made false
+  or incomplete. The coordinator corrected them. CI passed (run
+  52597884440).
+- Review 4 (Codex, whole, gate, `my943vyd-qvyyy3`): two majors, two
+  minors. The majors were gaps in the tests of facts 8 and 10. The owner
+  granted one more correction.
+- Correct 3 (`my94dckd-q7q5ub`): all four. Tree `85970d7a`. CI passed (run
+  52605466600).
+- Review 5 (Claude, `my95mn8s-wl2o88`): no findings.
+- Review 6 (Codex, whole, gate, `my95ox2f-f12lh8`): two majors, five
+  minors, none a fault in how settlements work. The coordinator planted
+  three of the faults that Codex described, and the tests missed two.
+  The owner granted a last correction and agreed to a stopping rule. If
+  the next gate found a fault in behavior, the coordinator would stop
+  and ask him. If it found only gaps in tests, comments, or documents,
+  the coordinator would overrule them and leave them to the next
+  session.
+- Correct 4 (`my9ckxlq-bsfbn1`): all seven. Tree `ebbbc7d7`. CI passed (run
+  52643721400), and the tests caught all sixteen planted faults.
+- Review 7 (Claude, `my9eaj7h-6hzvfy`): one minor finding, about two
+  stale comments. The coordinator corrected them and a third by hand,
+  tree `5d0c8511`, and overruled the finding as fixed. CI passed (run
+  52646210673).
+- Review 8 (Codex, whole, gate, `my9ekknj-kbdqgt`): four minors. Under
+  the stopping rule, the coordinator overruled them and left them to the
+  next session. Q17 in `docs/backlog.md` lists them.
+- The coordinator closed the session as finished, with the owner's OK,
+  after four corrections. The owner had granted two of them beyond the
+  limit.
+
+The comparisons of "Done when" ran on copies of the state directory, on
+tree `ba8efb5e`. Later steps changed only three things in `src/`: how a
+brief prints a finding's id, the usage text, and comments. The
+coordinator therefore did not run the comparisons again. The results
+were:
+
+- on 74 log cuts, `status` and `next --json` print the same as at the
+  base;
+- `my67a929-87fu0` is a logged change of dogfood-54 that deleted files.
+  On the copy cut before it, the coordinator logged the same deletion
+  with `--settles my65rq5m-kr97d1:F2`. The settlement then awaits a
+  review, and the log is at format 6;
+- v0.3.18 refuses that copy with `StoreVersionNewer` and leaves its bytes
+  unchanged.
+
+The landed tree is the session's final tree merged with two commits that
+the coordinator had pushed to `assisted` since the session's base. The
+account is `2026-12-28-dogfood-56-account.md`. `tl account` exited 0 and
+reported the account complete. The account lists `docs/coordinating.md`
+as the one file whose landed content differs from the session's final
+tree.

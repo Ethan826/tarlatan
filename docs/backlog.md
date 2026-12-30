@@ -82,6 +82,7 @@ to him at each train. The first docket is
 | Q14 | Ask reviewers to open every changed file | feature | Hodos trial | 2026-12-27 | 2027-01-24 |
 | Q15 | Report the changed files a reviewer never read | feature | Hodos trial | 2026-12-27 | 2027-01-24 |
 | Q16 | Let a Claude task reviewer read `--include` files | feature | Hodos report | 2026-12-27 | 2027-01-24 |
+| Q17 | Open findings from dogfood-56 | fix | dogfood-56 | 2026-12-29 | 2027-01-26 |
 
 In the notes below, "41 decisions" is
 [the decisions note](plans/2026-12-25-dogfood-41-decisions.md), "reform"
@@ -95,39 +96,17 @@ report" are two messages the Hodos project's coordinator sent on
 ### Q1. 41a, the rest
 
 41a is the finding ledger: every finding of a session gets exactly one
-disposition. What is left is `tl change --settles` and its event,
-`FindingSettled`, in log format 6.
+disposition. All four of its slices have landed. Q1 stays in the Queue
+until 0.4.0 ships the last two (see `CHANGELOG.md`). `tl account` has
+shown the ledger since dogfood-53 (release 0.3.17), and `status` and
+`next` have shown it since dogfood-54 (release 0.3.18). The last two
+slices are unreleased: `tl overrule` accepts any finding of the session
+(dogfood-55), and `tl change --settles` records a hand edit as a
+finding's fix (dogfood-56). Each adds an event that needs log format 6.
 
 The behavior is in `docs/plans/2026-12-13-dogfood-41a-design.md:57-117`.
 The owner's answers A1 to A3 are in
-`docs/plans/2026-12-25-dogfood-41-decisions.md:46-55`. Three slices have
-landed (see `CHANGELOG.md`): dogfood-53 put the ledger in `tl account`;
-dogfood-54 put it in `status` and `next`, shipped in 0.3.18; and
-dogfood-55 let `tl overrule` name any finding of the session, with the
-event `FindingOverruledElsewhere`, which makes the log format 6. The
-task for the last slice says when a change is still in the tree after a
-back-up, which review covered it, and whether the review's brief shows the
-settlement.
-
-That slice also fixes the five minor findings deferred from dogfood-55
-on 2026-12-27:
-
-- `my6mjs2a-ft5lqp:F1`: the TSDoc of `FindingOverruledElsewhere`
-  (`src/domain/session-review-events.ts`) says that no command rule reads
-  the event. The rule of `overrule` does, through the ledger.
-- `my6mm57i-qdhfyb:F1`: the property test for dogfood-55's fact 4 needs
-  three more cases: a second run of a held back-up with a different
-  `--keep-count`, a superseded ruling, and `check --again` after a
-  completed check.
-- `my6mm57i-qdhfyb:F2`: the overrules that property test generates should
-  contain the text `overrule` writes (`overruleText`).
-- `my6mm57i-qdhfyb:F3`: `next` needs a test under a held restore with the
-  bare placeholder. The line should show `RestoreHeld` and `WrongState`.
-- `my6mm57i-qdhfyb:F4`, before 0.4.0: `docs/coordinating.md`,
-  `docs/how-it-works.md` and `src/features/README.md` should say that a
-  second overrule of one finding is refused. `src/features/README.md`
-  should also say that `next` takes a finding from the ledger when no
-  review is awaited.
+`docs/plans/2026-12-25-dogfood-41-decisions.md:46-55`.
 
 ### Q2. 41b: close rules and gate budget
 
@@ -335,6 +314,42 @@ the Hodos task review `my6ju5w5-4h7xe0` the reviewer quoted the denial
 and stopped. Until this ships, commit the files, move the worktree to
 that commit, and leave `--include` out. Nobody has checked whether a
 Codex task reviewer can read the copies.
+
+### Q17. Open findings from dogfood-56
+
+The third gate review of dogfood-56 (`my9ekknj-kbdqgt`) raised four minor
+findings, none a fault in behavior. The owner agreed on 2026-12-29 to
+leave them to the next session:
+
+- F1: the check of fact 10 (`test/features/settlement-rules-checks.ts`)
+  compares every command but `overrule` with and without settlements.
+  Add `overrule` with an explicit qualified id. Judge it on the log with
+  settlements and on the log without them, each time with the ledger of
+  that log, and expect the same verdict. Include a finding whose
+  settlement is in force.
+- F2: the comments of `test/program/account-settled-handoff.test.ts` say
+  that its review was stopped, but the test records `Success`. Record a
+  stopped review, and check both outcomes of fact 14.
+- F3: the test of a brief that is too long
+  (`test/program/brief-settlements-launch.test.ts`) needs one more
+  assertion: the refused command publishes no brief file.
+- F4: comments in `src/domain/next-review.ts` and
+  `src/features/review-schedule.ts` say that a settlement can let
+  `review` run in the state `NoReviewOwed`. That is wrong. In that state
+  the last review passes, and a settlement alone lets `review` run only
+  after a review that asked for changes. Read the comments of
+  `command-refusals-gate.ts` and `command-rules-gate.ts` for the same
+  mistake.
+
+The coordinator noted two more on 2026-12-28:
+
+- When a review ran but did not count for a settlement, `next`,
+  `status`, and `tl account` still say that the settlement "awaits a
+  review", with no reason.
+- A finding reads "answered, reviewed" even when the tree changed during
+  the review that followed the correction. A finding reads "settled"
+  only if the tree at the end of that review is the tree the review was
+  given.
 
 ## Someday
 
