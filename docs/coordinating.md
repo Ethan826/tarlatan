@@ -208,6 +208,42 @@ target's checks yourself, run them on the supervisor worktree, and keep
 the machine awake for the whole run: when a check spans a sleep, its tests
 can fail by the hundred on timeouts.
 
+### Before the first gate review
+
+A change to a rule can make older statements false, and a review of the
+diff does not show them. Before the first gate review, have an agent
+search the documents and the comments in the source for statements about
+each rule the session changed, and compare them with the code. Correct the
+ones that are false, and log the edit with `tl change`.
+
+Also agree with the owner, when the session opens, what you will do if a
+gate review finds only gaps in tests, comments, or documents. For
+example, you could overrule the findings and leave them to the next
+session. Without such an agreement, corrections and gate reviews can go
+on without end, because each review may find another small gap. Do not
+put the agreement in the task or in a ruling. Reviewers read those, and
+might then report less.
+
+### Quoting the cost of a review
+
+Before you ask the owner to approve a review by several agents, multiply
+the number of agents by the tokens that one agent used in earlier
+reviews. The estimate that the prose review's script prints is too low.
+On 2026-12-29 the script counted about 65,000 tokens for each auditor,
+and the auditors used 68,000 to 107,000. Give a separate figure for
+every other agent you offer in the same message, or say that you have
+none.
+
+Before each round, add the tokens used so far to the expected cost of the
+round. If the sum passes what the owner approved, ask him, and wait for
+his answer before you start the round.
+
+The coordinator proposed the rules of this section and the one before
+it, and the owner agreed on 2026-12-29. In dogfood-56, three reviews
+missed 14 statements that the session's changes had made false or
+incomplete, and the coordinator used 476,000 tokens for a prose review
+for which the owner had approved 387,000.
+
 ## Findings
 
 Check each finding against the code before acting on it. Then:
@@ -256,15 +292,17 @@ such a finding instead. You cannot settle a finding with a change back
 to the tree the finding was raised against. The first settlement raises
 the project log to format 6.
 
-After a usable review of a tree that includes the change, the ledger
-lists the finding as "settled". Until then the finding's disposition
-stays the same, and `next`, `status` and `tl account` say that the
-settlement awaits a review. Before the correction of the review that
-raised the finding, such a settlement also lets you run `review` again,
-as an overrule does. You then get the between review, and no review
-passes because of a settlement. After a later edit that makes a new
-tree, the settlement needs a review again. After a back-up or an edit to
-a tree without the change, the settlement has lapsed.
+The ledger lists the finding as "settled" once a usable review has run
+on a tree that includes the change. The tree at the end of that review
+must be the tree the review was given, and tarlatan must have kept that
+end tree. Until then the finding's disposition stays the same, and
+`next`, `status`, and `tl account` say that the settlement awaits a
+review. While it does, you may run `review` again before you correct the
+findings of the review that raised it, as you may after an overrule.
+That run is the between review. No review passes because of a
+settlement. A later edit that makes a new tree means that the settlement
+awaits a review again. If a back-up or an edit returns to a tree without
+the change, the settlement has lapsed.
 
 - Settle a finding before the gate review. After a gate review that
   passes, tarlatan refuses another review with `NoReviewOwed`, so a
@@ -288,6 +326,32 @@ the review did not ask for, put it in a ruling and let the
 next review raise it. Corrections are limited per session;
 `tl rounds grant <n> --note <reason>` adds more, and `session close
 --unconverged` ends a session that will not converge.
+
+### Testing a finding and its correction
+
+When a reviewer says that the tests would miss a fault, plant that fault in
+a copy of the tree and run the tests before you accept the finding. If a
+test fails on an assertion, the tests do not miss the fault. If a fault
+survives, tell the owner that it did, and why. Do not report another fault
+in its place.
+
+Before you call a correction complete, go through its findings and
+rulings point by point. For each point, name the evidence that it is
+done, such as a line of the diff or a test that fails without the
+correction. The corrector's handoff and a passing CI run are not enough.
+
+When you tell a corrector to change a statement wherever it occurs, name
+the cases in which the statement is still true.
+
+After you reword a technical document, have an agent compare the new
+version with the code. If you change its meaning again after the
+comparison, have the changed sentences compared too.
+
+The coordinator proposed these rules, and the owner agreed on
+2026-12-29. In dogfood-56 the coordinator reported a finding as fixed
+when only part of it was, and told a corrector to change a statement
+everywhere, which made three comments false. The coordinator also
+introduced six false statements while rewording documents.
 
 ### Recurring causes
 
@@ -432,12 +496,14 @@ local fallback.
 
 After the session closes, land the slice in this order:
 
-1. Commit the slice locally on the landing branch.
-2. Run the target's full checks on that commit's tree. For tarlatan,
-   give `ci-check.sh` the id that `git rev-parse <branch>^{tree}` prints,
-   and put the run's URL in the session record at the end of the task
-   file. A failed check, or none, blocks the push until the owner says it
-   may go ahead; record that OK beside the URL.
+1. Merge the slice with the landing branch without committing, and run
+   the target's full checks on the merged tree. For tarlatan, give
+   `ci-check.sh` the tree id that `git merge-tree --write-tree` prints.
+   Put the run's URL in the session record at the end of the task file.
+   If a check failed, or did not run, do not commit until the owner says
+   that you may; record that OK beside the URL.
+2. Look back at the session with the `retrospective` skill, where it is
+   installed. Then commit the checked tree locally on the landing branch.
 3. Run the account against that commit. Give the session's id
    explicitly, and the commit's full id (`git rev-parse <branch>` prints
    it):
@@ -449,6 +515,10 @@ After the session closes, land the slice in this order:
 4. Put the account's output in its own file beside the task file, and
    name that file in the session record.
 5. Push, with the owner's OK.
+
+Tarlatan's `AGENTS.md` requires the checks to pass before the commit.
+The coordinator proposed the order of steps 1 and 2, and the owner
+agreed on 2026-12-29.
 
 An account that exits nonzero blocks the push until the owner says it
 may go ahead; record that OK in the session record, beside the account

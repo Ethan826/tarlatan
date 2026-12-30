@@ -83,6 +83,8 @@ to him at each train. The first docket is
 | Q15 | Report the changed files a reviewer never read | feature | Hodos trial | 2026-12-27 | 2027-01-24 |
 | Q16 | Let a Claude task reviewer read `--include` files | feature | Hodos report | 2026-12-27 | 2027-01-24 |
 | Q17 | Open findings from dogfood-56 | fix | dogfood-56 | 2026-12-29 | 2027-01-26 |
+| Q18 | Put the mutant script in the repository | gate | dogfood-56 | 2026-12-29 | 2027-01-26 |
+| Q19 | Upgrade Effect past the `forEach` fault | fix | durable-effect | 2026-12-29 | 2027-01-26 |
 
 In the notes below, "41 decisions" is
 [the decisions note](plans/2026-12-25-dogfood-41-decisions.md), "reform"
@@ -350,6 +352,34 @@ The coordinator noted two more on 2026-12-28:
   the review that followed the correction. A finding reads "settled"
   only if the tree at the end of that review is the tree the review was
   given.
+
+### Q18. Put the mutant script in the repository
+
+`ci_mutants.py` plants faults in a tree, one at a time, and runs the
+named tests on GitHub. It passes only if the tests pass with no fault
+and an assertion fails under every fault. The script and its two
+companion files are in `~/Desktop/tarlatan-runs/ci-mutants`, outside the
+repository, and have no tests of their own. Move them to
+`tools/coordinator`, describe them in its README, and add tests for a
+fault that survives, a test file that does not load, and a fault that
+does not apply. The coordinator tried the first two cases once by hand
+on 2026-12-29, and the script failed the run for both, as it should (run
+52593860498).
+
+### Q19. Upgrade Effect past the `forEach` fault
+
+In Effect 4.2.1, which tarlatan pins, a concurrent `Effect.forEach` can
+run one item twice when its concurrency limit is lower than the number
+of items. The durable-effect project reported the fault on 2026-12-29,
+and tarlatan's coordinator reproduced it on 4.2.1. According to the
+report, 4.2.2 does not have it.
+
+No code in `src/` sets such a limit: the one concurrent call, in
+`src/program/production-status.ts`, has none. Until the upgrade, add no
+limited concurrency to `src/`. To upgrade, follow [the dependency
+intake](dependency-intake.md), and put the new version in
+`docs/stability-watch.json`. The test of that file fails when it names
+another version than the one installed.
 
 ## Someday
 
