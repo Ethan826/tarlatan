@@ -16,10 +16,13 @@
 // - `session close`: each kind, and `--finished` without the gate
 //   (`closeGate`, the close exemptions);
 // - `ruling add`: no `--supersedes`, one naming the ruling the last
-//   overrule elsewhere cites, and one naming no ruling (`supersedable`);
+//   overrule elsewhere cites, one naming no ruling, and one naming the
+//   last ruling already superseded (`supersedable`; review my6mm57i-qdhfyb
+//   F1);
 // - `rounds grant`: 1, and a count past the safe limit (`exactLimit`);
-// - `back-up`: to the open, to the last overrule elsewhere's review and to
-//   an attempt not in the log, each with and without `--keep-count`;
+// - `back-up`: to the open, to the last overrule elsewhere's review, to
+//   an attempt not in the log and to a held back-up's target, each with
+//   and without `--keep-count`;
 // - `check`: with and without `--again`.
 // `session open`, `retry`, `task review`, `task ruling`, `change`, `check
 // waive`, `status` and `reject` have no field a rule reads, and run once.
@@ -61,6 +64,7 @@ import {
   Status,
   StepEnded,
 } from "../../src/domain/session.ts"
+import { heldBackUpOf, supersededRulingOf } from "./overrule-elsewhere-cases.ts"
 
 /** The ruling `ruling add --supersedes` names when no overrule cites one. */
 const firstRuling = RulingId.make("R1")
@@ -77,8 +81,18 @@ const unknownRuling = RulingId.make("R9999")
 /** An attempt no log of the property holds. */
 const unknownOp = OpId.make("op-999")
 
-/** `ruling add`: no `--supersedes`, one of a cited ruling, one unknown. */
+/**
+ * `ruling add`: no `--supersedes`, one of a cited ruling, one unknown, and
+ * one of the last ruling already superseded, when there is one (review
+ * my6mm57i-qdhfyb F1).
+ */
 const rulingAdds = (events: ReadonlyArray<ProjectEvent>) => [
+  ...Option.toArray(
+    Option.map(
+      supersededRulingOf(events),
+      (superseded) => new AddRuling({ supersedes: Option.some(superseded) }),
+    ),
+  ),
   new AddRuling({ supersedes: Option.none() }),
   new AddRuling({
     supersedes: Option.some(
@@ -140,12 +154,14 @@ const backUps = (target: BackUpTarget) => [
 ]
 
 /**
- * The back-up targets: the open, the last overrule's review, and an
- * attempt not in the log.
+ * The back-up targets: the open, the last overrule's review, an attempt
+ * not in the log, and the held back-up's target, so its second run is
+ * judged with either `--keep-count` (review my6mm57i-qdhfyb F1).
  */
 const backUpTargets = (
   events: ReadonlyArray<ProjectEvent>,
 ): ReadonlyArray<BackUpTarget> => [
+  ...Option.toArray(Option.map(heldBackUpOf(events), (held) => held.target)),
   new BackUpToOpen(),
   ...Option.toArray(
     Option.map(

@@ -17,6 +17,7 @@ import {
   FindingsUnreadable,
   FindingOverruledAlready,
 } from "./command-refusals-rulings.ts"
+import { settleRefusalMembers } from "./command-refusals-settle.ts"
 import {
   RestoreHeld,
   NoKeptStart,
@@ -183,6 +184,7 @@ export const Refusal = Schema.Union([
   FindingOverruledAlready,
   FindingNotListed,
   FindingsUnreadable,
+  ...settleRefusalMembers,
   ...laterRefusals,
   ...checkRefusalMembers,
 ])

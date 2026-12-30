@@ -57,7 +57,8 @@ export {
  * events (dogfood-26 ruling 2), for a `Finished` whose outcome is
  * `ProtectedPathChanged` (Codex editing, D2), any other staying 1, and
  * for `PathsDeleted` (D3); 6 for `FindingOverruledElsewhere` (dogfood-55
- * ruling 4); 1 for every other event. The tables of 4 to 6 are in
+ * ruling 4) and `FindingSettled` (dogfood-56 ruling 5); 1 for every
+ * other event. The tables of 4 to 6 are in
  * log-format-newest.ts.
  * The match names every event tag, so a new event fails to compile until it
  * is classified here; a new value of a closed vocabulary inside an older

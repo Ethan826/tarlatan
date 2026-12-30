@@ -1,6 +1,7 @@
 // The accepted set (shared session record design, section 5; dogfood-25
-// owner ruling 1): the trees `correct`, the re-review after an overrule and
-// `close --finished` accept, computed from the open session alone so that
+// owner ruling 1): the trees `correct`, the re-review after an overrule or,
+// since dogfood-56, a settlement (ruling 1), and `close --finished`
+// accept, computed from the open session alone so that
 // every caller of the rules, `next` among them, gets the same set
 // (coordinator ruling R1).
 import { Array as Arr, HashSet, Option, Record } from "effect"

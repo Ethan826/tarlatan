@@ -40,7 +40,8 @@ export const consentEvents = (
 
 /**
  * Batch I's `ReviewChecked` when the review runs again after an
- * overrule: the reviewed tree against the fresh snapshot `tree`, with the
+ * overrule, or a settlement that awaits a review (dogfood-56 ruling 1):
+ * the reviewed tree against the fresh snapshot `tree`, with the
  * changes logged since the review when they differ (dogfood-25 owner
  * rulings 2 and 3), as `correct` and `close --finished` append it. None
  * after an edit, and none for the gate review owed after a passing review,

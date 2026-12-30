@@ -23,6 +23,7 @@ import { correctionsCounted } from "./session-line-walk.ts"
 import { isWithdrawn, type SessionLine } from "./session-line-model.ts"
 import { resolvedTree } from "./session-current-tree.ts"
 import { postReviewFieldsOf } from "./session-changes.ts"
+import { settlementsOf } from "./settlement-states.ts"
 import type { Revision } from "../domain/ids.ts"
 
 /** The state the running fold ends in. */
@@ -51,6 +52,7 @@ const openState = (open: OpenRunning): SessionState => {
       backUpTargets: backUpTargets(open.line),
       lastReview: lastReviewOf(open.line),
       ...postReviewFieldsOf(open.line, open.changes),
+      ...settlementsField(open),
     },
     open.line,
   )
@@ -66,6 +68,19 @@ const openState = (open: OpenRunning): SessionState => {
         onNone: () => positionState(session, open.line, resolvedTree(open)),
       })
 }
+
+/**
+ * The session's settlements with their states (settlement-states.ts;
+ * dogfood-56), as a field only when there is one, so a session with none
+ * encodes as before.
+ */
+const settlementsField = (
+  open: OpenRunning,
+): Pick<OpenSession, "settlements"> =>
+  Arr.match(settlementsOf(open), {
+    onEmpty: () => ({}),
+    onNonEmpty: (settlements) => ({ settlements }),
+  })
 
 /**
  * `session` with the gate review standing on `line` and what the schedule

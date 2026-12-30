@@ -58,6 +58,7 @@ const linesNaming = (lines: ReadonlyArray<string>, qualifiedId: string) =>
 /** The dispositions in the order the count line gives them. */
 const dispositionNames = [
   "overruled",
+  "settled",
   "answered, reviewed",
   "answered, not reviewed",
   "not attributable",
@@ -90,7 +91,7 @@ const answeredNotReviewed = (harness: Harness) =>
     expect(linesNaming(lines, "op-2:F2")).toEqual([
       "finding op-2:F2 minor open",
     ])
-    expect(lines).toContain(counted(2, [0, 0, 1, 0, 0, 1]))
+    expect(lines).toContain(counted(2, [0, 0, 0, 1, 0, 0, 1]))
   })
 
 const reviewedCountedOnly = (harness: Harness) =>
@@ -101,7 +102,7 @@ const reviewedCountedOnly = (harness: Harness) =>
     expect(linesNaming(lines, "op-2:F2")).toEqual([
       "finding op-2:F2 minor open",
     ])
-    expect(lines).toContain(counted(2, [0, 1, 0, 0, 0, 1]))
+    expect(lines).toContain(counted(2, [0, 0, 1, 0, 0, 0, 1]))
     const entries = report.findingLedger.entries
     expect(entries.map(Schema.is(LedgerFinding))).toEqual([true, true])
     expect(entries[0]).toMatchObject({
@@ -129,7 +130,7 @@ const supersededListed = (harness: Harness) =>
     expect(linesNaming(lines, "op-2:F2")).toEqual([
       "finding op-2:F2 minor superseded",
     ])
-    expect(lines).toContain(counted(2, [0, 0, 0, 0, 2, 0]))
+    expect(lines).toContain(counted(2, [0, 0, 0, 0, 0, 2, 0]))
   })
 
 const overruledKeepsLine = (harness: Harness) =>

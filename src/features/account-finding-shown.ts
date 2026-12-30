@@ -15,6 +15,8 @@ import {
   type OverruleShown,
   type ShownFinding,
 } from "../domain/account-justification.ts"
+import type { SettlementShown } from "../domain/settlement-events.ts"
+import { settlementMarks } from "./account-change-settles.ts"
 import {
   ChangeRecorded,
   FindingOverruled,
@@ -40,6 +42,8 @@ export interface FindingRecords {
   readonly overrules: ReadonlyArray<OverruleRecord>
   readonly rulings: ReadonlyArray<RulingAdded>
   readonly changes: ReadonlyArray<ChangeRecorded>
+  /** The settlements with their states, in log order (dogfood-56). */
+  readonly settlements: ReadonlyArray<SettlementShown>
 }
 
 /** The copy's `File:` line where it differs from the recorded `file`. */
@@ -56,15 +60,18 @@ const pathSeparator = "/"
 
 /**
  * The records of `events` a finding's showing reads: the overrules of
- * either kind, the rulings and the changes, in log order. The ledger and
- * the justification both read them so.
+ * either kind, the rulings and the changes, in log order, with the
+ * session's `settlements` as the fold judged them (dogfood-56). The ledger
+ * and the justification both read them so.
  */
 export const findingRecordsOf = (
   events: ReadonlyArray<ProjectEvent>,
+  settlements: ReadonlyArray<SettlementShown>,
 ): FindingRecords => ({
   overrules: Arr.filter(events, isOverruleRecord),
   rulings: Arr.filter(events, Schema.is(RulingAdded)),
   changes: Arr.filter(events, Schema.is(ChangeRecorded)),
+  settlements,
 })
 
 /** Whether `event` is an overrule of either kind. */
@@ -95,6 +102,7 @@ export const shownFinding = (
     answeredBy,
     overruled: overruleOf(records, reviewOpId, finding.id),
     namedBy: changesNaming(records, qualifiedId),
+    ...settlementMarks(records.settlements, reviewOpId, finding.id),
   }
 }
 

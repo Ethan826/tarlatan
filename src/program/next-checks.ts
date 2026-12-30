@@ -87,7 +87,9 @@ export const checksFor = (
  * check facts `status` read, and for `correct` the stopped review's fact,
  * which `correct` reads before its log phase (F3 of review
  * mxgu14uj-is0agc); and the open session's finding ledger as `status`
- * read it, which only `overrule`'s rule reads (dogfood-55 ruling 10).
+ * read it, which of these checks only `overrule`'s rule reads (dogfood-55
+ * ruling 10). Step 2 of `change --settles` reads the ledger apart from
+ * them (dogfood-56 ruling 7), and `next` offers no `--settles`.
  */
 const presumedFor = (
   command: SessionCommand,

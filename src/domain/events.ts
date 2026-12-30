@@ -74,6 +74,7 @@ export {
   ReviewRolloutMissing,
   FromTaskRuling,
 } from "./session-review-events.ts"
+export { FindingSettled } from "./settlement-events.ts"
 export {
   SnapshotTaken,
   SnapshotKept,

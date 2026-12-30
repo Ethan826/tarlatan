@@ -12,7 +12,6 @@ import type {
   ContractCopy,
   CopyShown,
   CorrectionJustified,
-  OverruleShown,
   RowJustification,
   ShownFinding,
 } from "../domain/account-justification.ts"
@@ -25,6 +24,11 @@ import { reversiblyPrintable } from "../domain/printable.ts"
 import { fenced } from "./account-fenced.ts"
 import { markdownPath } from "./account-markdown-path.ts"
 import { rowWords } from "./account-words.ts"
+import {
+  overruledText,
+  settlementsText,
+  settlesLines,
+} from "./account-settlements.ts"
 
 /** What a row with no justification reads (ruling 3). */
 export const noJustification = "no justification recorded"
@@ -54,6 +58,7 @@ const namedFindingLine = (finding: ShownFinding): string =>
     `- finding ${reversiblyPrintable(finding.qualifiedId)} `,
     `(${reversiblyPrintable(finding.severity)})${pathText(finding)}: `,
     `shown by no correction's copy${overruledText(finding)}`,
+    settlementsText(finding),
     namedText(finding),
   ])
 
@@ -93,6 +98,7 @@ const justifiedLines =
       ChangeJustified: (change) => [
         `${lead}: note: ${reversiblyPrintable(change.note)}`,
         `${lead}: names ${idList(change.named)}`,
+        ...settlesLines(lead, change),
       ],
       BackUpJustified: (backUp) => [
         `${lead}: note: ${reversiblyPrintable(backUp.note)}`,
@@ -187,9 +193,12 @@ const editedText = (finding: ShownFinding): string =>
       }),
   })
 
-/** Answered or left out, then overruled or not; never "open" (ruling 3). */
+/**
+ * Answered or left out, then overruled or not; never "open" (ruling 3).
+ * Since dogfood-56, the finding's settlements follow (ruling 13).
+ */
 const statusText = (finding: ShownFinding): string =>
-  `${answeredText(finding)}${overruledText(finding)}`
+  `${answeredText(finding)}${overruledText(finding)}${settlementsText(finding)}`
 
 /** Answered by a correction's round, or left out by the copy. */
 const answeredText = (finding: ShownFinding): string =>
@@ -197,27 +206,6 @@ const answeredText = (finding: ShownFinding): string =>
     onNone: () => "left out",
     onSome: (round) => `answered by correction ${String(round)}`,
   })
-
-/** The finding's overrule with its ruling, or that it was not overruled. */
-const overruledText = (finding: ShownFinding): string =>
-  Option.match(finding.overruled, {
-    onNone: () => notOverruled(finding),
-    onSome: overruleText,
-  })
-
-/** A finding not overruled: an answered one has no settlement recorded. */
-const notOverruled = (finding: ShownFinding): string =>
-  Option.isSome(finding.answeredBy)
-    ? "; not overruled; no settlement recorded"
-    : "; not overruled"
-
-/** An overrule with its ruling. */
-const overruleText = (overrule: OverruleShown): string =>
-  Str.ReducerConcat.combineAll([
-    `; overruled, ruling ${overrule.rulingId}: `,
-    `${reversiblyPrintable(overrule.ruling)}; note: `,
-    reversiblyPrintable(overrule.note),
-  ])
 
 /** The logged changes whose note names the finding, if any. */
 const namedText = (finding: ShownFinding): string =>

@@ -9,12 +9,10 @@ import type {
   BackedUp,
   ChangeRecorded,
   Finished,
-  SnapshotKept,
   StepRetried,
 } from "../domain/events.ts"
 import type { OpId, Revision } from "../domain/ids.ts"
 import { type ProjectEvent } from "../domain/project-event.ts"
-import type { SessionId } from "../domain/session.ts"
 import { Roles } from "../domain/roles.ts"
 import type { RestoreRequest, SessionState } from "../domain/session-state.ts"
 import { sameTarget } from "./command-rules-exemptions.ts"
@@ -64,61 +62,28 @@ export const currentTreeStep = (
   open: OpenRunning,
   event: ProjectEvent,
 ): TreeSource =>
+  Option.getOrElse(treeMoveOf(open, event), () => open.currentTree)
+
+/**
+ * Where `event` moves the current tree, by {@link currentTreeStep}'s
+ * rules; none when it leaves the tree where it was, so an event the line
+ * does not accept moves nothing. The change lists build on it
+ * (change-lists.ts; dogfood-56 ruling 8).
+ */
+export const treeMoveOf = (
+  open: OpenRunning,
+  event: ProjectEvent,
+): Option.Option<TreeSource> =>
   Match.value(event).pipe(
     Match.tag("Finished", (finish) => afterFinish(open, finish)),
     Match.tag("ChangeRecorded", (change) => afterChange(open, change)),
     Match.tag("StepRetried", (retried) => afterRetry(open, retried)),
     Match.tag("BackedUp", (backedUp) => afterBackUp(open, backedUp)),
-    Match.orElse(() => open.currentTree),
+    Match.orElse(() => Option.none<TreeSource>()),
   )
 
-/**
- * The kept trees a source resolves against, and only those: the open
- * session's latest `KeptAtOpen` tree and its latest `KeptAtEnd` tree for
- * each attempt. A change's tree is its `ChangeRecorded`'s `to` and a
- * start's is never read, so neither is held, and each step costs no copy
- * of the history (F4 of review mxbvqw33-4dt0dy).
- */
-export interface KeptTrees {
-  readonly open: Option.Option<Revision>
-  readonly ends: HashMap.HashMap<OpId, Revision>
-}
-
-/** No tree kept yet. */
-export const noKeptTrees = (): KeptTrees => ({
-  open: Option.none(),
-  ends: HashMap.empty(),
-})
-
-/**
- * The kept trees of the open session `sessionId` after `event`: its
- * `SnapshotKept` at its open, or at an attempt's end, replaces the tree
- * held there, the latest counting; another session's, and any other point
- * or event, changes nothing.
- */
-export const keptStep = (
-  sessionId: SessionId,
-  kept: KeptTrees,
-  event: ProjectEvent,
-): KeptTrees =>
-  Match.value(event).pipe(
-    Match.tag("SnapshotKept", (snapshot) =>
-      snapshot.sessionId === sessionId ? withKept(kept, snapshot) : kept,
-    ),
-    Match.orElse(() => kept),
-  )
-
-/** `kept` with `snapshot`'s tree held at its point, when it is held. */
-const withKept = (kept: KeptTrees, snapshot: SnapshotKept): KeptTrees =>
-  Match.valueTags(snapshot.point, {
-    KeptAtOpen: () => ({ ...kept, open: Option.some(snapshot.tree) }),
-    KeptAtEnd: (end) => ({
-      ...kept,
-      ends: HashMap.set(kept.ends, end.opId, snapshot.tree),
-    }),
-    KeptAtStart: () => kept,
-    KeptAtChange: () => kept,
-  })
+/** The kept trees a source resolves against; see session-kept-trees.ts. */
+export { keptStep, type KeptTrees, noKeptTrees } from "./session-kept-trees.ts"
 
 /**
  * The tree the source resolves to when the fold ends: the open to the
@@ -146,15 +111,15 @@ export const currentTreeOf = (state: SessionState): Option.Option<Revision> =>
  * A `Finished` the line accepts (its attempt known, unfinished and not
  * withdrawn) of a usable implementation or correction: that attempt's end.
  */
-const afterFinish = (open: OpenRunning, finish: Finished): TreeSource =>
-  Option.match(
+const afterFinish = (
+  open: OpenRunning,
+  finish: Finished,
+): Option.Option<TreeSource> =>
+  Option.map(
     Option.filter(acceptingAttempt(open.line, finish.opId), (attempt) =>
       movesTree(attempt, finish),
     ),
-    {
-      onNone: () => open.currentTree,
-      onSome: (attempt) => new FromEnd({ opId: attempt.opId }),
-    },
+    (attempt): TreeSource => new FromEnd({ opId: attempt.opId }),
   )
 
 /** Whether an accepted finish of `attempt` makes its end the current tree. */
@@ -162,8 +127,13 @@ const movesTree = (attempt: LineAttempt, finish: Finished): boolean =>
   attempt.role !== Roles.Reviewer && usable(attempt.role, finish.outcome)
 
 /** A change of the open session: its `to`. */
-const afterChange = (open: OpenRunning, change: ChangeRecorded): TreeSource =>
-  names(open, change.sessionId) ? knownTree(change.to) : open.currentTree
+const afterChange = (
+  open: OpenRunning,
+  change: ChangeRecorded,
+): Option.Option<TreeSource> =>
+  names(open, change.sessionId)
+    ? Option.some(knownTree(change.to))
+    : Option.none()
 
 /** The source of a known tree. */
 const knownTree = (tree: Revision): TreeSource => new FromTree({ tree })
@@ -172,19 +142,25 @@ const knownTree = (tree: Revision): TreeSource => new FromTree({ tree })
  * A `StepRetried` the line accepts: the tree of the held `RetryRequested`
  * for the same attempt, else unknown.
  */
-const afterRetry = (open: OpenRunning, retried: StepRetried): TreeSource =>
+const afterRetry = (
+  open: OpenRunning,
+  retried: StepRetried,
+): Option.Option<TreeSource> =>
   retryAccepted(open, retried)
-    ? requestTree(open, retriedBy(retried))
-    : open.currentTree
+    ? Option.some(requestTree(open, retriedBy(retried)))
+    : Option.none()
 
 /**
  * A `BackedUp` the line accepts: the tree of the held `BackUpRequested` for
  * the same target, else unknown.
  */
-const afterBackUp = (open: OpenRunning, backedUp: BackedUp): TreeSource =>
+const afterBackUp = (
+  open: OpenRunning,
+  backedUp: BackedUp,
+): Option.Option<TreeSource> =>
   backUpAccepted(open.line, backedUp)
-    ? requestTree(open, backedUpBy(backedUp))
-    : open.currentTree
+    ? Option.some(requestTree(open, backedUpBy(backedUp)))
+    : Option.none()
 
 /**
  * Whether the line of the open session accepts `retried`: it names the

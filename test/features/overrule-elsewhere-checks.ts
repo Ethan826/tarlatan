@@ -126,21 +126,37 @@ export const rulingsWritable = (events: ReadonlyArray<ProjectEvent>) => {
   })
 }
 
+/** How many events the insertion `each` put in the log. */
+const sizeOf = (each: Inserted) => (each.superseded ? 3 : 2)
+
+/** Whether `event` is a `RulingAdded` that supersedes a ruling. */
+const isSuperseding = (event: ProjectEvent | undefined) =>
+  event !== undefined &&
+  Schema.is(RulingAdded)(event) &&
+  Option.isSome(event.supersedes)
+
 /**
  * Asserts that each overrule elsewhere was put between two of the
  * history's steps, or at its end, and so between two complete command
  * batches: its `at` is where a step ends, and the log holds its batch
- * there, the history's own events and the earlier insertions before it.
+ * there, the history's own events and the earlier insertions before it,
+ * followed by the superseding ruling when there is one (review
+ * my6mm57i-qdhfyb F1), a batch of its own.
  */
 export const insertedAtBoundaries = (elsewhere: ElsewhereHistory) => {
   const ends = Arr.scan(elsewhere.history.steps, 0, (n, s) => n + s.length)
+  const sizes = elsewhere.inserted.map(sizeOf)
+  const offsets = Arr.scan(sizes, 0, (n, size) => n + size)
   elsewhere.inserted.forEach((each, k) => {
     expect(ends.slice(1)).toContain(each.at)
-    const [ruling, overrule] = elsewhere.events.slice(each.at + 2 * k)
+    const [ruling, overrule, after] = elsewhere.events.slice(
+      each.at + (offsets[k] ?? 0),
+    )
     expect(Schema.is(RulingAdded)(ruling)).toBe(true)
     expect(overrule !== undefined && isOverruleOf(each)(overrule)).toBe(true)
+    if (each.superseded) expect(isSuperseding(after)).toBe(true)
   })
   expect(elsewhere.events.length).toEqual(
-    elsewhere.history.events.length + 2 * elsewhere.inserted.length,
+    elsewhere.history.events.length + (offsets.at(-1) ?? 0),
   )
 }

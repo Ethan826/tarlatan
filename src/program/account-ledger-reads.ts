@@ -29,15 +29,17 @@ import type { OpId } from "../domain/ids.ts"
 import type { ProjectEvent } from "../domain/project-event.ts"
 import type { CorrectionNeed } from "../features/account-corrections.ts"
 import { withFindings } from "../features/account-findings.ts"
+import { withLedgerSettled } from "../features/account-named-findings.ts"
 import type { CorrectionRead } from "../features/account-known.ts"
 import type { SessionSpan } from "../features/account-session.ts"
-import { findingLedger } from "../features/finding-ledger.ts"
+import { findingLedger, type LedgerInput } from "../features/finding-ledger.ts"
 import {
   knownReadOf,
   ledgerNeeds,
 } from "../features/finding-ledger-corrections.ts"
 import { spanLine } from "../features/finding-ledger-line.ts"
 import { ownSpan } from "../features/finding-ledger-session.ts"
+import { spanSettlements } from "../features/span-settlements.ts"
 import {
   type HandoffContent,
   type LedgerReview,
@@ -84,8 +86,12 @@ export const ledgeredAccount = (
   account: Account,
   known: ReadonlyArray<CorrectionRead>,
 ): Effect.Effect<Account> =>
-  Effect.map(sessionLedger(state, selected, known), (ledger) =>
-    withFindings(account, ledger.entries),
+  Effect.map(ledgerRead(state, selected, known), (read) =>
+    withLedgerSettled(
+      withFindings(account, read.report.entries),
+      selected,
+      read.reviews,
+    ),
   )
 
 /**
@@ -100,6 +106,20 @@ export const sessionLedger = (
   selected: SessionSpan,
   known: ReadonlyArray<CorrectionRead>,
 ): Effect.Effect<FindingLedgerReport> =>
+  Effect.map(ledgerRead(state, selected, known), (read) => read.report)
+
+/**
+ * {@link sessionLedger}'s ledger and the reviews it read, whose settled
+ * findings the account also shows (ruling 13; review my7pzfyl-g3mm42 F1).
+ */
+const ledgerRead = (
+  state: StateDirectory,
+  selected: SessionSpan,
+  known: ReadonlyArray<CorrectionRead>,
+): Effect.Effect<{
+  readonly report: FindingLedgerReport
+  readonly reviews: ReadonlyArray<ReviewRead>
+}> =>
   Effect.gen(function* () {
     const span = ownSpan(selected)
     const events = Arr.map(span.events, eventOf)
@@ -107,17 +127,28 @@ export const sessionLedger = (
       ledgerReviews(events),
       reviewRead(state),
     )
-    const read = yield* correctionsFor(
+    const { corrections, problems } = yield* correctionsFor(
       state,
       ledgerNeeds(span, Arr.map(reviews, reviewFindingsOf)),
       known,
     )
-    const line = spanLine(span)
-    const { corrections, problems } = read
-    return {
-      entries: findingLedger({ events, line, reviews, corrections }),
-      problems,
-    }
+    const entries = ledgerOf(selected, { events, reviews, corrections })
+    return { report: { entries, problems }, reviews }
+  })
+
+/**
+ * The ledger of `selected` from its own `events`, its reviews read and
+ * the reads of its corrections, with its line and its settlements
+ * (dogfood-56).
+ */
+const ledgerOf = (
+  selected: SessionSpan,
+  read: Pick<LedgerInput, "events" | "reviews" | "corrections">,
+): ReadonlyArray<LedgerEntry> =>
+  findingLedger({
+    ...read,
+    line: spanLine(ownSpan(selected)),
+    settlements: spanSettlements(selected),
   })
 
 /**
@@ -138,12 +169,14 @@ export const reviewLedger = (
   Effect.gen(function* () {
     const span = ownSpan(selected)
     const events = Arr.map(span.events, eventOf)
-    const named = Arr.filter(ledgerReviews(events), isReview(reviewOpId))
+    const named = Arr.filter(
+      ledgerReviews(events),
+      (review) => review.opId === reviewOpId,
+    )
     const reviews = yield* Effect.forEach(named, reviewRead(state))
-    const line = spanLine(span)
     const corrections = Arr.empty<CorrectionRead>()
     return {
-      entries: findingLedger({ events, line, reviews, corrections }),
+      entries: ledgerOf(selected, { events, reviews, corrections }),
       findings: Arr.flatMap(reviews, findingsRead),
     }
   })
@@ -151,12 +184,6 @@ export const reviewLedger = (
 /** A logged event's event. */
 const eventOf = (entry: { readonly event: ProjectEvent }): ProjectEvent =>
   entry.event
-
-/** Whether `review` is review `reviewOpId`. */
-const isReview =
-  (reviewOpId: OpId) =>
-  (review: LedgerReview): boolean =>
-    review.opId === reviewOpId
 
 /** A review's findings as the ledger reads them; none when unreadable. */
 const findingsRead = (read: ReviewRead): Findings =>

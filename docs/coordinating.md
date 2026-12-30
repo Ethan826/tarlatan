@@ -141,14 +141,15 @@ Both also say what became of every finding of the open session, as `tl
 account` does. After each finding of the awaited review, `tl next`
 prints its disposition, such as `answered, not reviewed` once a
 correction has answered it. It then lists the earlier reviews' findings
-that still need something, names any findings copy it could not read,
-and ends with a count of every disposition. A finding of an earlier
-review that was overruled, or answered and then reviewed, is only
-counted; a finding of the awaited review keeps its line, whatever
-became of it. `tl status`
-and `tl next --json` list every finding under `findingLedger`. The
-findings change no verdict: they tell you what is still open before you
-write the next findings file.
+that still need something and those with a settlement awaiting a review.
+It names any findings copy it could not read, and ends with a count of
+every disposition. An earlier review's finding that was overruled,
+settled, or answered and then reviewed is only counted, unless a
+settlement of it awaits a review; a finding of the awaited review keeps
+its line, whatever its disposition. `tl status` and `tl next --json`
+list every finding under `findingLedger`. Of the lines that say what may
+run, only the `overrule` line depends on this ledger. Read the ledger to
+see what is still open before you write the next findings file.
 
 Send each launch's output to a file and read the result at the end of
 the file. A launch prints one `{"_tag":"Launching","opId":...}` line on
@@ -220,22 +221,65 @@ Check each finding against the code before acting on it. Then:
   the next review reads it in its brief;
 - overrule a finding that is wrong or out of scope with `tl overrule
   [<reviewOpId>:]<findingId> --note <reason>`, when the owner agrees;
+- when you fix a finding by hand, log the edit with `tl change --by
+  coordinator --note <reason> --settles <reviewOpId>:<findingId>
+  --evidence <text>` (since dogfood-56; see "Settling a finding" below);
 - give an answer to a finding nobody disposed of, such as one a
-  correction left out, one a logged change fixed, or one of a superseded
-  or stopped review, with `tl overrule <reviewOpId>:<findingId> --note
-  <reason>` (since dogfood-55). It runs whenever `ruling add` does. Its
-  `FindingOverruledElsewhere` makes the ledger read "overruled" and
-  changes no command rule: a review does not pass on it. After a back-up
-  to that review, overrule the finding again by its id if the close
-  should count it;
+  correction left out, or one of a superseded or stopped review, with
+  `tl overrule <reviewOpId>:<findingId> --note <reason>` (since
+  dogfood-55). It runs whenever `ruling add` does. Its
+  `FindingOverruledElsewhere` makes the ledger read "overruled", and
+  `change --settles` then refuses the finding, but no review passes on
+  the overrule. After a back-up to that review, overrule the finding
+  again by its id if the close should count it;
 - bring a product question to the owner.
 
 `overrule` refuses a qualified id the ledger does not list with
 `FindingNotListed`, a review whose findings it cannot read with
 `FindingsUnreadable` and the reason, and a second overrule of one
-finding with `FindingOverruledAlready`. The first overrule outside a
-correction raises the project log to format 6, which releases before
-0.4.0 refuse.
+finding with `FindingOverruledAlready`. There is one exception: after a
+back-up makes a finding's review the awaited one, `overrule` accepts a
+finding overruled elsewhere again, and appends `FindingOverruled`. The
+first overrule outside a correction raises the project log to format 6,
+which releases before 0.4.0 refuse.
+
+### Settling a finding
+
+`tl change --settles` records that the change you log fixes a finding.
+Give `--settles <reviewOpId>:<findingId>` once per finding, always with
+the review's id, and one `--evidence` that says how the change fixes
+every finding you give. The finding must name a file or a directory, and
+the change must include that file or a path under that directory.
+Tarlatan refuses a finding that is already overruled. It also refuses
+one that names no file, or whose id the ledger lists twice; overrule
+such a finding instead. You cannot settle a finding with a change back
+to the tree the finding was raised against. The first settlement raises
+the project log to format 6.
+
+After a usable review of a tree that includes the change, the ledger
+lists the finding as "settled". Until then the finding's disposition
+stays the same, and `next`, `status` and `tl account` say that the
+settlement awaits a review. Before the correction of the review that
+raised the finding, such a settlement also lets you run `review` again,
+as an overrule does. You then get the between review, and no review
+passes because of a settlement. After a later edit that makes a new
+tree, the settlement needs a review again. After a back-up or an edit to
+a tree without the change, the settlement has lapsed.
+
+- Settle a finding before the gate review. After a gate review that
+  passes, tarlatan refuses another review with `NoReviewOwed`, so a
+  later settlement stays unreviewed.
+- A review does not count for a settlement if tarlatan did not keep the
+  tree at the review's end, or if that tree differs from the one the
+  review was given. If that review was the gate review, the settlement
+  stays unreviewed too, although the text still says that it awaits a
+  review. `status` lists an end tree that was not kept.
+- You can overrule the finding instead, as long as the session is open,
+  no attempt is unfinished, no restore is pending and tarlatan can read
+  the review's findings. A back-up is often possible, but tarlatan can
+  refuse it, or can restore a tree without the change.
+- Overrule or back up before the session closes. After the close,
+  nothing can change the settlement.
 
 A correction follows a review that asked for changes, or one whose
 reviewer stopped early and reported findings. After a review with no
@@ -324,6 +368,14 @@ The change and its patch then appear in the next review's and
 correction's briefs. To return to an earlier point, use `tl back-up`
 rather than editing files by hand.
 
+When the edit fixes findings, add `--settles <reviewOpId>:<findingId>`
+for each, and `--evidence <how>` once (see "Settling a finding"). In
+later briefs, tarlatan lists each settlement under the change, with the
+finding and your evidence, and asks the reviewer to check the fix.
+Tarlatan does not detect an edit that undoes the fix, in part or in
+full. If such an edit makes a new tree, the settlement needs another
+review, whose reviewer judges the new tree.
+
 ## Refusals a coordinator meets
 
 | Refusal | Meaning | What to do |
@@ -408,16 +460,17 @@ compose to the session's diff. It says what justified each step: the
 task for the implementer; for a correction, the findings copy its
 approval names, found by its bytes in the state directory, with each
 finding answered or left out and the owner's notes; for a logged change,
-its note and the findings it names. A row nothing justifies reads "no
-justification recorded". With `--to` it compares the landed commit's
-own diff, from its first parent, with the session's diff and marks each
-path the commit changed that the session did not, or changed otherwise,
-as "landed, not in the session"; other commits on the branch are not
-counted. It reads the log, the state directory's findings copies and
-review handoffs, and git objects only: it takes no lock and writes
-nothing, so it also runs while a launch holds the lock. Without
-`--session` it accounts for the open session, or else the one closed
-last; `--json` prints the same account as JSON.
+its note, the findings named in the note and those the change settles,
+with the evidence. A row nothing justifies reads "no justification
+recorded". With `--to` it compares the landed commit's own diff, from
+its first parent, with the session's diff and marks each path the commit
+changed that the session did not, or changed otherwise, as "landed, not
+in the session"; other commits on the branch are not counted. It reads
+the log, the state directory's findings copies and review handoffs, and
+git objects only: it takes no lock and writes nothing, so it also runs
+while a launch holds the lock. Without `--session` it accounts for the
+open session, or else the one closed last; `--json` prints the same
+account as JSON.
 
 A completed back-up accepted by the session's line has its own row, even
 when it restores the same tree. It shows the target, the owner's note,

@@ -21,6 +21,7 @@ import {
 } from "../domain/session-state.ts"
 import { markerNoticed } from "./review-stopped.ts"
 import { everyFindingOverruled, someFindingOverruled } from "./rulings.ts"
+import { someSettlementAwaited } from "./settlement-awaited.ts"
 import {
   type StoppedReviewFact,
   stoppedWithFindings,
@@ -159,18 +160,23 @@ export const awaitsUnconverged = (state: SessionState): boolean =>
 /**
  * A review that asked for changes awaits its handoff and at least one of
  * its recorded findings is overruled, so `review` may run again on the
- * reviewed tree (design, "Closing after overrules").
+ * reviewed tree (design, "Closing after overrules"); since dogfood-56
+ * (owner ruling 1), also when at least one of them has a settlement that
+ * awaits a review. A settlement never makes the review pass, so the
+ * schedule is left as it is.
  */
 export const awaitsReReview = (state: SessionState): boolean =>
   Schema.is(AwaitingHandoff)(state) &&
   state.role === Roles.Reviewer &&
   Schema.is(ChangesRequested)(state.outcome) &&
-  someFindingOverruled(state.session, state.opId)
+  (someFindingOverruled(state.session, state.opId) ||
+    someSettlementAwaited(state.session, state.opId))
 
 /**
  * `review` runs after a usable implement or correct, again after a
  * review that asked for changes once one of its findings is overruled
- * (v0.2.0 design, "Closing after overrules"), and as the gate review
+ * (v0.2.0 design, "Closing after overrules") or has a settlement awaiting
+ * a review (dogfood-56 ruling 1), and as the gate review
  * while the gate is owed ({@link gateOwed}; dogfood-23 owner ruling 6).
  */
 export const reviewable = (state: SessionState): boolean =>

@@ -37,12 +37,13 @@ import { inState, onCurrentTree } from "./command-rules-drift.ts"
 /**
  * The snapshot `review` needs: one that passes the raw checks after an
  * edit, and one in the accepted set when it reviews again after an
- * overrule (design section 5; dogfood-25 owner ruling 3), so a change
- * logged since the review is reviewed rather than refused. The gate
- * review owed after a passing review takes the rule of a review after an
- * edit even when it also follows an overrule (client selection design,
- * F1; dogfood-23 owner ruling 6), and `onCurrentTree` still refuses an
- * edit that was not logged.
+ * overrule or a settlement that awaits a review (design section 5;
+ * dogfood-25 owner ruling 3; dogfood-56 ruling 1), so a change logged
+ * since the review is reviewed rather than refused. The gate review owed
+ * after a passing review takes the rule of a review after an edit even
+ * when it also follows an overrule or a settlement (client selection
+ * design, F1; dogfood-23 owner ruling 6), and `onCurrentTree` still
+ * refuses an edit that was not logged.
  */
 export const reviewSnapshot: Rule = (state, checks) =>
   awaitsReReview(state) && !gateOwed(state)

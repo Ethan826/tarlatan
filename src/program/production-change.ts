@@ -73,6 +73,7 @@ const changeContextOf = (
     checkWorktree: all.checkWorktree,
     handoffGit: all.handoffGit,
     keeper: all.keeper,
+    readRegularFile: all.readRegularFile,
     changeGit: changeGitWith(startGitBytes)(home),
   },
   settings: { stateDir },

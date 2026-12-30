@@ -81,6 +81,7 @@ export const changeContextOf = (
     checkWorktree: harness.context.capabilities.checkWorktree,
     handoffGit: harness.context.capabilities.handoffGit,
     keeper: harness.context.capabilities.keeper,
+    readRegularFile: harness.context.capabilities.readRegularFile,
     changeGit,
   },
   settings: { stateDir: harness.context.settings.stateDir },

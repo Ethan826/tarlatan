@@ -44,6 +44,12 @@ export {
   FindingsUnreadable,
 } from "./command-refusals-rulings.ts"
 export {
+  ChangeMissesFinding,
+  ChangeRestoresRaised,
+  FindingListedTwice,
+  FindingNamesNoFile,
+} from "./command-refusals-settle.ts"
+export {
   RestoreHeld,
   NoKeptStart,
   NotABackUpTarget,
@@ -85,8 +91,9 @@ export class Refused extends Schema.TaggedClass<Refused>()("Refused", {
  * Decides `command` in `state` with `checks`, by the plan's matrix:
  * `status` always; `session open` with no session open; `implement` in
  * an open session with no attempt; `review` after a usable implement or
- * correct, or again on the reviewed tree after a review asking for
- * changes once one of its findings is overruled; `correct` after a
+ * correct, or again, on a tree of the accepted set, after a review asking
+ * for changes once one of its findings is overruled or has a settlement
+ * that awaits a review (dogfood-56 ruling 1); `correct` after a
  * review asking for changes, or after one its reviewer stopped with
  * findings (dogfood-34, command-rules-correct.ts), up to the session's
  * {@link features/correction-limit!correctionLimit};

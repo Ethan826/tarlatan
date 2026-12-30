@@ -34,6 +34,7 @@
 //     [--settles <opId>:<findingId>]...
 //   await [<opId>] [--timeout <seconds>]
 //   change --by owner|coordinator --note <reason>
+//     [--settles <reviewOpId>:<findingId>]... [--evidence <text>]
 //   check [--again] [--follow]
 //   check waive --note <reason>
 //   account [--session <id>] [--to <commit id>] [--json]
@@ -153,8 +154,7 @@ export const usage = String.ReducerConcat.combineAll([
   "[--corrector claude|codex] ",
   "[--reviewer claude|codex] [--first-reviewer claude|codex] ",
   "[--between-reviewer claude|codex] [--gate-reviewer claude|codex] ",
-  "[--between-scope whole|since-last] | implement ",
-  "[--client claude|codex] ",
+  "[--between-scope whole|since-last] | implement [--client claude|codex] ",
   "[--reason <text>] [--waive] [--follow] | review ",
   "[--client claude|codex] [--scope whole|since-last] [--reason <text>] ",
   "[--waive] --attest [--follow] | correct --findings <file> ",
@@ -172,7 +172,8 @@ export const usage = String.ReducerConcat.combineAll([
   "<task file> [--json] | task ruling add --task <task file> --text <text> ",
   "[--supersedes <rulingId>] [--settles <opId>:<findingId>]... | await ",
   "[<opId>] [--timeout <seconds>] | change --by owner|coordinator --note ",
-  "<reason> | check [--again] [--follow] | check waive --note <reason> | ",
+  "<reason> [--settles <reviewOpId>:<findingId>]... [--evidence <text>] | ",
+  "check [--again] [--follow] | check waive --note <reason> | ",
   "account [--session <id>] [--to <commit id>] [--json])\n",
   "       tarlatan [--config <path>] --version",
   launchRule,

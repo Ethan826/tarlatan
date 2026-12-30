@@ -155,7 +155,7 @@ describe("tl account's text and JSON around the section", () => {
         holding(answersF1),
       )
       const counts =
-        "- 2 findings: 0 overruled; 0 answered, reviewed; " +
+        "- 2 findings: 0 overruled; 0 settled; 0 answered, reviewed; " +
         "1 answered, not reviewed; 0 not attributable; 0 superseded; 1 open"
       expect(renderAccount(two.built).endsWith(counts)).toBe(true)
     }),

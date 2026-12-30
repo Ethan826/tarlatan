@@ -173,7 +173,7 @@ const overrule = (recorded: FindingsRecorded, n: number) => {
  * The handoff of each review of `events` that recorded no findings, in the
  * order of its first report: marked with findings, then unmarked, in turn.
  */
-const handoffsOf = (
+export const handoffsOf = (
   events: ReadonlyArray<ProjectEvent>,
 ): ReadonlyMap<string, Handoff> => {
   const recorded = new Set(events.filter(isRecord).map((e) => e.reviewOpId))

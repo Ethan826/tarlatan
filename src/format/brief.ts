@@ -172,7 +172,7 @@ export const reviewBrief = (input: ReviewBriefInput): string =>
     ),
     ...sinceLastSections(input.sinceLast),
     ...reviewChangesSection(changesOf(input.loggedChanges)),
-    ...reviewEarlierSection(input.earlierChanges),
+    ...reviewEarlierSection(input.earlierChanges, input.loggedChanges),
     ...checksSection(Option.flatten(Option.fromNullishOr(input.checks))),
     section(
       "Handoff from the previous step",
@@ -230,7 +230,7 @@ export const correctBrief = (input: CorrectBriefInput): string => {
     rulingsSection(input.rulings),
     findingsSection(input.findingsFile, input.stoppedReason),
     ...correctionChangesSection(input.tree, input.loggedChanges),
-    ...correctionEarlierSection(input.earlierChanges),
+    ...correctionEarlierSection(input.earlierChanges, input.loggedChanges),
     section("Handoff from the previous step", fileText(input.priorHandoff)),
     section(
       "What to do",

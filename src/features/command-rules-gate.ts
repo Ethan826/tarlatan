@@ -166,9 +166,9 @@ export const reviewState: Rule = (state) =>
 /**
  * `NoReviewOwed` from the log alone (review finding F2): when the session
  * awaits close, a gate review stands and no re-review after an overrule
- * applies, so Program reports it before any observation, such as Codex's
- * pin check, could fail first. None in every other state; `WrongState`
- * stays with the rest of the state rule.
+ * or a settlement applies, so Program reports it before any observation,
+ * such as Codex's pin check, could fail first. None in every other state;
+ * `WrongState` stays with the rest of the state rule.
  */
 export const reviewNotOwed = (state: SessionState): ReadonlyArray<Refusal> =>
   awaitsClose(state) && !reviewable(state) ? [noReviewOwed] : Arr.empty()

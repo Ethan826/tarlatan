@@ -8,6 +8,7 @@
 import { Option, Schema } from "effect"
 import { OpId, RulingId } from "./ids.ts"
 import { Sha256 } from "./session.ts"
+import { ChangeSettles, SettlementMark } from "./account-settlements.ts"
 
 /**
  * The ruling beside an overrule of a finding (ruling 3): its id, its text
@@ -45,7 +46,8 @@ export class FileLineMissing extends fileLineMissingClass(
  * `file` names (a trailing `:<digits>` removed), the copy's edited or
  * missing `File:` line, the round of the correction that answered it (none
  * when the copy left it out), its overrule with the ruling, and the logged
- * changes whose note names it.
+ * changes whose note names it. Since dogfood-56 (ruling 13), every
+ * settlement of the finding in log order, the key absent with none.
  */
 export const ShownFinding = Schema.Struct({
   qualifiedId: Schema.String,
@@ -57,6 +59,7 @@ export const ShownFinding = Schema.Struct({
   answeredBy: Schema.OptionFromOptionalKey(Schema.Int),
   overruled: Schema.OptionFromOptionalKey(OverruleShown),
   namedBy: Schema.Array(OpId),
+  settlements: Schema.optionalKey(Schema.Array(SettlementMark)),
 })
 /** A finding as shown; see {@link ShownFinding}. */
 export type ShownFinding = typeof ShownFinding.Type
@@ -161,11 +164,16 @@ export class CorrectionJustified extends correctionJustifiedClass(
 
 /**
  * A logged change's row: its note, and each qualified finding id the note
- * names (ruling 3).
+ * names (ruling 3). Since dogfood-56, `settles` lists each finding the
+ * change was logged as settling, in log order, the key absent with none.
  */
 export class ChangeJustified extends Schema.TaggedClass<ChangeJustified>()(
   "ChangeJustified",
-  { note: Schema.String, named: Schema.Array(Schema.String) },
+  {
+    note: Schema.String,
+    named: Schema.Array(Schema.String),
+    settles: Schema.optionalKey(Schema.Array(ChangeSettles)),
+  },
 ) {}
 
 /** A back-up's justification is the owner's note. */

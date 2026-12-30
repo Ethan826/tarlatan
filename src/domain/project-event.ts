@@ -57,6 +57,7 @@ import {
   ReviewScoped,
 } from "./client-events.ts"
 import { PathsDeleted } from "./editing-events.ts"
+import { FindingSettled } from "./settlement-events.ts"
 import { LauncherRecorded } from "./launcher.ts"
 import { StepCostRecorded } from "./step-cost.ts"
 import { CommitRecorded, Finished, Intended, Launched } from "./step-events.ts"
@@ -196,9 +197,10 @@ const codexEditingEvents = [PathsDeleted] as const
 
 /**
  * The finding ledger's events (v0.4.0): an overrule of a finding outside
- * its review's correction (dogfood-55).
+ * its review's correction (dogfood-55), and a logged change recorded as a
+ * finding's fix (dogfood-56).
  */
-const findingLedgerEvents = [FindingOverruledElsewhere] as const
+const findingLedgerEvents = [FindingOverruledElsewhere, FindingSettled] as const
 
 /**
  * Any project log event: the members of the nine groups above, in the

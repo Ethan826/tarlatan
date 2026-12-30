@@ -43,7 +43,12 @@ const changeNoting = (note: string) =>
 /** The changes that name finding `id` of review op-2, by `namedBy`. */
 const namedByOf = (id: string, note: string) =>
   shownFinding(
-    { overrules: [], rulings: [], changes: [changeNoting(note)] },
+    {
+      overrules: [],
+      rulings: [],
+      changes: [changeNoting(note)],
+      settlements: [],
+    },
     op(2),
     finding(id, "major", "a.txt"),
     Option.none(),

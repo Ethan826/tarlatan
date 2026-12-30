@@ -195,6 +195,13 @@ describe("usage", () => {
     )
   })
 
+  it("names change with its settlements (review my95ox2f-f12lh8 F6)", () => {
+    expect(usage).toContain(
+      "change --by owner|coordinator --note <reason> " +
+        "[--settles <reviewOpId>:<findingId>]... [--evidence <text>] |",
+    )
+  })
+
   it("names rounds grant and the unconverged close", () => {
     expect(usage).toContain("rounds grant <n> --note <reason>")
     expect(usage).toContain(

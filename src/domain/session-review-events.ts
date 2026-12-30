@@ -93,10 +93,16 @@ const overruledElsewhereClass = Schema.TaggedClass<FindingOverruledElsewhere>()
  * 41a, "Overrule, of any finding"): a finding of a superseded or stopped
  * review, one a correction left out, or one of a review from before
  * `FindingsRecorded`. The fields are those of {@link FindingOverruled}.
- * It changes what the finding ledger says of the finding and nothing
- * about which commands may run: no command rule reads it (ruling 5). No
- * release before dogfood-55 decodes it, so it needs log format 6, and one
- * that knows only 5 refuses the log as newer.
+ * It changes what the finding ledger says of the finding, and since
+ * dogfood-56 which settlements a brief lists (ruling 14). Two command
+ * rules read it, each through the ledger Program passes it as a fact:
+ * `overrule`'s (rulings 6 and 10), so that a finding overruled elsewhere
+ * is not overruled elsewhere again; and step 2 of `change --settles`
+ * (dogfood-56 ruling 7), which refuses to settle such a finding with
+ * `FindingOverruledAlready`. Every other rule ignores it (ruling 5),
+ * `review`'s after a settlement included (dogfood-56 R5). No release
+ * before dogfood-55 decodes it, so it needs log format 6, and one that
+ * knows only 5 refuses the log as newer.
  */
 export class FindingOverruledElsewhere extends overruledElsewhereClass(
   "FindingOverruledElsewhere",

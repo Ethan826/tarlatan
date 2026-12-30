@@ -4,8 +4,9 @@
 // disposition and what it rests on, and one entry for a review whose
 // findings cannot be known. Built by Features into the one account
 // structure, rendered by Format; nothing here decides a command.
-import { Array as Arr, Effect, Schema } from "effect"
+import { Array as Arr, Effect, Option, Schema } from "effect"
 import { OverruleShown } from "./account-justification.ts"
+import { ChangeAuthor, ChangeNote } from "./change-events.ts"
 import { OpId } from "./ids.ts"
 
 /**
@@ -28,6 +29,32 @@ const ledgerOverruledClass = Schema.TaggedClass<LedgerOverruled>()
  */
 export class LedgerOverruled extends ledgerOverruledClass("LedgerOverruled", {
   overrule: OverruleShown,
+}) {}
+
+/**
+ * A settlement a disposition rests on or stands beside (dogfood-56
+ * rulings 10 and 11): the change that settles the finding, who logged it,
+ * and the evidence recorded with it.
+ */
+export const CitedSettlement = Schema.Struct({
+  changeOpId: OpId,
+  by: ChangeAuthor,
+  evidence: ChangeNote,
+})
+/** A settlement cited; see {@link CitedSettlement}. */
+export type CitedSettlement = typeof CitedSettlement.Type
+
+const ledgerSettledClass = Schema.TaggedClass<LedgerSettled>()
+
+/**
+ * At least one settlement of the finding is in force and no overrule
+ * applies (dogfood-56 ruling 10): the last such settlement in the log,
+ * and `reviewOpId`, the first review on the current line that covers its
+ * change.
+ */
+export class LedgerSettled extends ledgerSettledClass("LedgerSettled", {
+  settlement: CitedSettlement,
+  reviewOpId: OpId,
 }) {}
 
 const ledgerAnsweredReviewedClass = Schema.TaggedClass<LedgerAnsweredReviewed>()
@@ -89,6 +116,7 @@ export class LedgerOpen extends Schema.TaggedClass<LedgerOpen>()(
  */
 export const FindingDisposition = Schema.Union([
   LedgerOverruled,
+  LedgerSettled,
   LedgerAnsweredReviewed,
   LedgerAnsweredNotReviewed,
   LedgerNotAttributable,
@@ -99,9 +127,20 @@ export const FindingDisposition = Schema.Union([
 export type FindingDisposition = typeof FindingDisposition.Type
 
 /**
+ * A finding's last awaiting settlement (dogfood-56 ruling 11): none by
+ * default, and no key when none, so an entry with no such settlement
+ * encodes as before.
+ */
+const awaitingField = Schema.OptionFromOptionalKey(CitedSettlement).pipe(
+  Schema.withConstructorDefault(Effect.succeed(Option.none())),
+)
+
+/**
  * One finding of review `reviewOpId` (ruling 4): its qualified id, its
  * reviewer's id and severity as recorded, the path its recorded `file`
- * names (a trailing `:<digits>` removed), and its disposition.
+ * names (a trailing `:<digits>` removed), and its disposition. Since
+ * dogfood-56, `awaitingSettlement` is its last settlement that awaits a
+ * review, none when it has none and when it is overruled (ruling 11).
  */
 export class LedgerFinding extends Schema.TaggedClass<LedgerFinding>()(
   "LedgerFinding",
@@ -112,6 +151,7 @@ export class LedgerFinding extends Schema.TaggedClass<LedgerFinding>()(
     severity: Schema.String,
     path: Schema.OptionFromOptionalKey(Schema.String),
     disposition: FindingDisposition,
+    awaitingSettlement: awaitingField,
   },
 ) {}
 

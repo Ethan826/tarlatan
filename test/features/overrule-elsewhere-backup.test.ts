@@ -125,7 +125,7 @@ describe("an overrule elsewhere, then a back-up to its review", () => {
     expect(ledgerOf2("F1")).toEqual([later(3)])
     expect(ledgerOf2("F2")).toEqual([later(4)])
     const shown = shownFinding(
-      findingRecordsOf(overruledAgain),
+      findingRecordsOf(overruledAgain, []),
       opId(2),
       finding("F1"),
       Option.none(),

@@ -1,6 +1,7 @@
 // The finding ledger's lines of `next`'s text after the awaited review's
 // own (dogfood-54): each entry of another review that still needs
-// something (owner ruling 1, Domain's `stillNeeded`), and each review whose
+// something (owner ruling 1, Domain's `stillNeeded`) or has a settlement
+// awaiting a review (dogfood-56 ruling 12, `listedInNext`), each review whose
 // findings cannot be known, in the ledger's order; then a line for each
 // problem of the ledger's scan, with its path and reason (ruling 8); then
 // the count of every disposition, as `tl account` ends its section, when
@@ -16,12 +17,12 @@ import {
 } from "../domain/account-ledger.ts"
 import {
   type FindingLedgerReport,
-  stillNeeded,
+  listedInNext,
 } from "../domain/finding-ledger-report.ts"
 import type { OpId } from "../domain/ids.ts"
 import { copyableArgument } from "../domain/printable.ts"
 import {
-  dispositionWords,
+  entryWords,
   findingsUnreadable,
   ledgerCount,
 } from "./account-ledger.ts"
@@ -56,13 +57,12 @@ export const ledgerFindingText = (
   words: string,
 ): string => `finding ${qualifiedId} ${severity} ${words}`
 
-/** An entry's finding line, with its disposition in the account's words. */
+/**
+ * An entry's finding line, with its disposition in the account's words
+ * and, since dogfood-56 (ruling 12), its awaiting settlement.
+ */
 export const entryFindingText = (entry: LedgerFinding): string =>
-  ledgerFindingText(
-    entry.qualifiedId,
-    entry.severity,
-    dispositionWords(entry.disposition),
-  )
+  ledgerFindingText(entry.qualifiedId, entry.severity, entryWords(entry))
 
 /**
  * The ledger's lines after the awaited review's (see the module comment):
@@ -111,13 +111,15 @@ const listedBeside =
   (entry: LedgerEntry): boolean =>
     isFinding(entry) ? otherNeeded(awaited, entry) : true
 
-/** Whether `finding` is of a review but `awaited` and still needed. */
+/**
+ * Whether `finding` is of a review but `awaited` and still needed, or has
+ * a settlement awaiting a review (dogfood-56 ruling 12).
+ */
 const otherNeeded = (
   awaited: Option.Option<OpId>,
   finding: LedgerFinding,
 ): boolean =>
-  !Option.contains(awaited, finding.reviewOpId) &&
-  stillNeeded(finding.disposition)
+  !Option.contains(awaited, finding.reviewOpId) && listedInNext(finding)
 
 /** One entry listed after the awaited review's lines. */
 const otherEntryText = (entry: LedgerEntry): string =>

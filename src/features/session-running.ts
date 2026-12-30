@@ -6,6 +6,7 @@ import type { ClientChosen } from "../domain/client-events.ts"
 import type { OpId } from "../domain/ids.ts"
 import type { KeptTrees, TreeSource } from "./session-current-tree.ts"
 import type { CountedChange } from "./session-changes.ts"
+import type { ChangeListRun } from "./change-lists.ts"
 import { type OpenSession, SessionEnded } from "../domain/session-state.ts"
 import { type SessionLine } from "./session-line-model.ts"
 
@@ -25,7 +26,8 @@ export interface Running {
  * attempt's `Intended`, which follows it in the same batch I (dogfood-23
  * owner ruling 17). `changes` are the session's logged changes, each with
  * the count of attempts intended before it (session-changes.ts; dogfood-25
- * owner ruling 1).
+ * owner ruling 1). `changeLists` is the run of its change lists
+ * (change-lists.ts; dogfood-56 ruling 8).
  */
 export interface OpenRunning {
   readonly session: OpenSession
@@ -35,6 +37,7 @@ export interface OpenRunning {
   readonly keptTrees: KeptTrees
   readonly pendingChosen: Option.Option<ClientChosen>
   readonly changes: ReadonlyArray<CountedChange>
+  readonly changeLists: ChangeListRun
 }
 
 /** Whether `open` is the session `sessionId` names. */

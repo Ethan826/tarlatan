@@ -29,6 +29,7 @@ import { selectSession } from "../../src/features/account-session.ts"
 import { findingLedger } from "../../src/features/finding-ledger.ts"
 import { ledgerNeeds } from "../../src/features/finding-ledger-corrections.ts"
 import { spanLine } from "../../src/features/finding-ledger-line.ts"
+import { spanSettlements } from "../../src/features/span-settlements.ts"
 import {
   type HandoffContent,
   type LedgerReview,
@@ -71,6 +72,7 @@ export const ledgerOf = (history: History): LedgerRun => {
     line: spanLine(span),
     reviews,
     corrections: Arr.map(ledgerNeeds(span, sets), answeringAll),
+    settlements: spanSettlements(span),
   })
   return { ...history, entries }
 }

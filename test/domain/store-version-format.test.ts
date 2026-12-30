@@ -1,5 +1,6 @@
 // The log format a batch needs: `formatNeeded` is 6 for
-// `FindingOverruledElsewhere` (dogfood-55), 5 for `ChangeRecorded`
+// `FindingOverruledElsewhere` (dogfood-55) and `FindingSettled`
+// (dogfood-56), 5 for `ChangeRecorded`
 // (dogfood-22; a `SnapshotKept` at a change is in change-events.test.ts),
 // 4 for `StepCostRecorded`
 // (dogfood-20) and `LauncherRecorded` (dogfood-21), 3 for the task review's
@@ -23,6 +24,7 @@ import {
   BackUpUnverified,
   FindingOverruled,
   FindingOverruledElsewhere,
+  FindingSettled,
   FindingsRecorded,
   LauncherRecorded,
   RetryIncomplete,
@@ -91,7 +93,7 @@ describe("formatNeeded", () => {
       "StepCostRecorded and LauncherRecorded, 5 for ChangeRecorded, the " +
       "five check events, ClientChosen, ReviewScoped, GateWaived, " +
       "PolicyRecorded and PathsDeleted, 6 for FindingOverruledElsewhere " +
-      "(dogfood-55), and 1 for " +
+      "(dogfood-55) and FindingSettled (dogfood-56), and 1 for " +
       "the rest, over every fixture row (the fixture's SnapshotKept is at a " +
       "start, so 2)",
     () => {
@@ -141,7 +143,9 @@ describe("formatNeeded", () => {
           PathsDeleted,
         ]),
       )
-      const isFormatSix = Schema.is(FindingOverruledElsewhere)
+      const isFormatSix = Schema.is(
+        Schema.Union([FindingOverruledElsewhere, FindingSettled]),
+      )
       const expectedFormat = (event: ProjectEvent) =>
         isFormatSix(event)
           ? 6
@@ -161,7 +165,7 @@ describe("formatNeeded", () => {
         Arr.length(
           Arr.filter(fixtureEvents, (event) => formatNeeded(event) === 6),
         ),
-      ).toBe(1)
+      ).toBe(2)
       expect(
         Arr.length(
           Arr.filter(fixtureEvents, (event) => formatNeeded(event) === 5),

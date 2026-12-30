@@ -4,7 +4,8 @@
 // `next` can use it later (ruling 3). It decides nothing: no command rule
 // reads it. Each review of the set (finding-ledger-set.ts), in the order
 // of its first report, gives its findings in the reviewer's order, each
-// with the first disposition that applies (ruling 1): overruled; answered
+// with the first disposition that applies (ruling 1): overruled; settled,
+// when a settlement of it is in force (dogfood-56 ruling 10); answered
 // by a usable correction on the current line, and reviewed when a usable
 // review stands after that correction on the line, the first such being
 // cited; not attributable when such a correction followed the review with
@@ -37,6 +38,12 @@ import type { FindingRecords } from "./account-finding-shown.ts"
 import { findingRecordsOf, shownFinding } from "./account-finding-shown.ts"
 import type { CorrectionRead } from "./account-known.ts"
 import { type ReviewRead, reviewSetOf } from "./finding-ledger-set.ts"
+import {
+  lastAwaiting,
+  settledOf,
+  settlementsOfFinding,
+} from "./finding-ledger-settled.ts"
+import type { SettlementShown } from "../domain/settlement-events.ts"
 import { type LineAnswer, lineAnswers } from "./finding-ledger-line.ts"
 import type { SessionLine } from "./session-line-model.ts"
 import { onCurrentLine } from "./session-line-walk.ts"
@@ -51,6 +58,8 @@ export interface LedgerInput {
   readonly line: SessionLine
   readonly reviews: ReadonlyArray<ReviewRead>
   readonly corrections: ReadonlyArray<CorrectionRead>
+  /** The session's settlements with their states (dogfood-56). */
+  readonly settlements: ReadonlyArray<SettlementShown>
 }
 
 /** What a finding's disposition is judged with. */
@@ -64,7 +73,7 @@ interface LedgerContext {
 export const findingLedger = (
   input: LedgerInput,
 ): ReadonlyArray<LedgerEntry> => {
-  const records = findingRecordsOf(input.events)
+  const records = findingRecordsOf(input.events, input.settlements)
   const context: LedgerContext = {
     records,
     isCurrent: onCurrentLine(input.line),
@@ -96,25 +105,38 @@ const ledgerFinding =
       Option.none(),
       Option.none(),
     )
+    const settlements = settlementsOfFinding(
+      context.records.settlements,
+      reviewOpId,
+      finding.id,
+    )
     return new LedgerFinding({
       qualifiedId: shown.qualifiedId,
       reviewOpId,
       findingId: finding.id,
       severity: finding.severity,
       path: shown.path,
-      disposition: dispositionOf(context, reviewOpId, shown),
+      disposition: dispositionOf(context, reviewOpId, shown, settlements),
+      awaitingSettlement: Option.isSome(shown.overruled)
+        ? Option.none()
+        : lastAwaiting(settlements),
     })
   }
 
-/** The first disposition that applies (ruling 1); open when none does. */
+/**
+ * The first disposition that applies (ruling 1; dogfood-56 ruling 10,
+ * settled right after overruled); open when none does.
+ */
 const dispositionOf = (
   context: LedgerContext,
   reviewOpId: OpId,
   shown: ShownFinding,
+  settlements: ReadonlyArray<SettlementShown>,
 ): FindingDisposition =>
   Option.getOrElse(
     Option.firstSomeOf<FindingDisposition>([
       Option.map(shown.overruled, overruledBy),
+      settledOf(settlements),
       answeredOf(context.answers, reviewOpId, shown.qualifiedId),
       unattributedOf(context.answers, reviewOpId),
       supersededOf(context, reviewOpId),

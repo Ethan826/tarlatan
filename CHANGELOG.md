@@ -9,19 +9,24 @@ and behavior.
 ## Unreleased
 
 `tl overrule` takes any finding of the open session's ledger
-(dogfood-55). The project log's format becomes 6, so the next release is
-0.4.0.
+(dogfood-55), and `tl change --settles` records a hand edit as the fix of
+a finding (dogfood-56). The project log's format becomes 6, so the next
+release is 0.4.0.
 
-- The project log's format becomes 6. A new event,
-  `FindingOverruledElsewhere`, records an overrule of a finding outside
-  its review's correction, with the fields of `FindingOverruled`. This
-  release reads and writes a log at 1 to 5 as before. The first such
-  overrule raises the log to 6 in the append that records it. Release
+- The project log's format becomes 6, with two new events.
+  `FindingOverruledElsewhere` records an overrule of a finding outside
+  its review's correction, with the fields of `FindingOverruled`.
+  `FindingSettled` records that a logged change fixes a finding, with the
+  fields `sessionId`, `reviewOpId`, `findingId`, `changeOpId`, `evidence`
+  and `summary`, a copy of the finding's summary. This release reads and
+  writes a log at 1 to 5 as before. The first event of either kind raises
+  the log to 6 in the append that records it. A `change` without
+  `--settles` still raises a log below 5 to 5 and no further. Release
   0.3.18 and every earlier one refuse a log at 6 with `StoreVersionNewer`
   and leave its bytes as they were. No existing event gains a field.
 - `overrule <reviewOpId>:<findingId> --note <reason>` accepts a finding
-  from any review in the open session, provided the review left a report.
-  The finding may be one that a correction left out, one from a
+  from any review in the open session, provided the review left a
+  report. The finding may be one that a correction left out, one from a
   superseded or a stopped review, or one from a review recorded before
   `FindingsRecorded` existed. The command runs in any state in which
   `ruling add` runs. When you overrule a finding that the awaited review
@@ -29,9 +34,9 @@ and behavior.
   `FindingOverruled`. For any other finding it appends `RulingAdded` and
   `FindingOverruledElsewhere` in one batch, with the ruling's text as
   before. It prints the overrule event it appended.
-- After the new event, the finding ledger, `tl account`'s justification
-  lines and the rulings in a since-last brief show the finding as
-  overruled. Only `overrule` itself decides anything by the event: a
+- After `FindingOverruledElsewhere`, the finding ledger, `tl account`'s
+  justification lines and the rulings in a since-last brief show the
+  finding as overruled. `change --settles` then refuses the finding. A
   review still passes only on `FindingOverruled`. If a back-up makes the
   finding's review the awaited one, `overrule` accepts the finding again
   and appends `FindingOverruled`.
@@ -46,9 +51,53 @@ and behavior.
 - `tl next`'s `overrule` line, with no correction awaited, offers the
   ledger's first open or superseded finding whose id may be offered as
   an argument, or the placeholder when there is none. When the id of
-  another review's finding may not be offered, its line now says so in the
-  words the awaited review's lines use: "id has unprintable characters; no
-  argument offered".
+  another review's finding may not be offered, its line now says so in
+  the words the awaited review's lines use: "id has unprintable
+  characters; no argument offered". A settled finding is neither open
+  nor superseded, so `next` never offers one there.
+- `tl change` takes `--settles <reviewOpId>:<findingId>`, once for each
+  finding, and one `--evidence <text>` for all of them. It appends
+  `SnapshotKept`, `ChangeRecorded`, then one `FindingSettled` per
+  finding in the order given, and prints the ids under a new key,
+  `settled`. A bare or malformed id, an id given twice, `--settles`
+  without `--evidence`, and `--evidence` without `--settles` are usage
+  errors. You can settle a finding if the open session's ledger lists it
+  once, it is not overruled, and it names a file that the change
+  includes. If the finding names a directory, the change must include a
+  path under it. Deleting a file or changing its mode counts.
+- New refusals: `FindingNamesNoFile`, `FindingListedTwice`,
+  `ChangeMissesFinding`, which gives the path the finding names, and
+  `ChangeRestoresRaised`, for a change back to the tree the finding was
+  raised against. The command also refuses with `FindingsUnreadable`,
+  `FindingNotListed` and `FindingOverruledAlready`, as `overrule` does.
+  When it refuses one finding, it appends nothing and leaves no ref or
+  patch file.
+- A settlement is in force while a usable review on the current line
+  covers its change. Tarlatan must have launched that review on the
+  current tree, which must include the change, and must have kept the
+  same tree when the review ended. The ledger then lists the finding as
+  "settled", after "overruled" and before "answered, reviewed". Until
+  then the finding has its other disposition, and `status`, `next` and
+  `tl account` add that the settlement awaits a review
+  (`awaitingSettlement` in the JSON, absent when there is none). After a
+  back-up or a later edit to a tree without the change, the settlement
+  has lapsed, and the ledger does not list it. While an edit runs, after
+  one that ended unusable, and while a restore is held, no settlement is
+  in force.
+- After a review that asked for changes, and before its correction,
+  `review` may also run again when a settlement of one of that review's
+  findings awaits a review. The schedule gives the between review. A
+  settlement never makes a review pass or allows `close --finished`.
+- In the brief of a review or a correction, tarlatan lists each
+  settlement under its change, with the finding's id and summary and
+  then the evidence. It leaves out a settlement if the tree does not
+  include the change or the finding is overruled. In a review's brief it
+  asks the reviewer to check the fix. Tarlatan never shortens a
+  settlement, and refuses a brief that is still too long with
+  `BriefTooLarge`.
+- `tl account` lists every settlement of a finding, with its state, on
+  the finding's justification line. On a change's row it lists the
+  findings the change settles.
 
 ## 0.3.18 (2026-12-27)
 

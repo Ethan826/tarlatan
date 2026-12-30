@@ -624,5 +624,14 @@
     "findingId": "F1",
     "rulingId": "R4",
     "note": "A logged change fixed it."
+  },
+  {
+    "_tag": "FindingSettled",
+    "sessionId": "s-1",
+    "reviewOpId": "op-2",
+    "findingId": "F2",
+    "changeOpId": "op-3",
+    "evidence": "The guard now refuses an empty path.",
+    "summary": "An empty path passes the guard."
   }
 ]

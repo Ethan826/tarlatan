@@ -11,7 +11,7 @@ import { findingReference } from "../domain/findings.ts"
 import type { OpId } from "../domain/ids.ts"
 import type { AwaitedFinding, AwaitedReview } from "../domain/next.ts"
 import { copyableArgument } from "../domain/printable.ts"
-import { dispositionWords } from "./account-ledger.ts"
+import { entryWords } from "./account-ledger.ts"
 import {
   entryFindingText,
   findingsOfReview,
@@ -116,7 +116,7 @@ const wordOf = (
 ): string =>
   Option.match(entry, {
     onNone: () => overruledWord(finding),
-    onSome: (paired) => dispositionWords(paired.disposition),
+    onSome: (paired) => entryWords(paired),
   })
 
 /** An entry of the awaited review with no recorded finding to pair. */

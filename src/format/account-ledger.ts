@@ -3,8 +3,11 @@
 // per finding, in the order Features gives them (reviews in log order,
 // findings in the reviewer's order), with its qualified id, its severity
 // as recorded, its path when it names one, its disposition and what that
-// rests on: the ruling for an overruled finding, the correction's round
+// rests on: the ruling for an overruled finding, the change, who logged
+// it, the evidence and the review for a settled one (dogfood-56), the
+// correction's round
 // and operation and the review that saw the answer for an answered one;
+// then the settlement that awaits a review, when it has one;
 // one line for a review whose findings cannot be known, in its place; then
 // one line counting each disposition, the unreadable reviews on their own.
 // With no entry it says that no finding was raised. Paths are code spans
@@ -20,6 +23,7 @@ import {
   LedgerNotAttributable,
   LedgerOpen,
   LedgerOverruled,
+  LedgerSettled,
   LedgerSuperseded,
   LedgerUnreadable,
 } from "../domain/account-ledger.ts"
@@ -41,6 +45,7 @@ export interface DispositionKind {
  */
 export const dispositionKinds: ReadonlyArray<DispositionKind> = [
   { is: Schema.is(LedgerOverruled), words: "overruled" },
+  { is: Schema.is(LedgerSettled), words: "settled" },
   { is: Schema.is(LedgerAnsweredReviewed), words: "answered, reviewed" },
   {
     is: Schema.is(LedgerAnsweredNotReviewed),
@@ -57,6 +62,25 @@ export const dispositionWords = (disposition: FindingDisposition): string =>
     Arr.findFirst(dispositionKinds, (kind) => kind.is(disposition)),
     { onNone: () => Str.empty, onSome: (kind) => kind.words },
   )
+
+/**
+ * What a finding's disposition reads where the text of `next` gives it:
+ * its words, then the awaiting settlement, when it has one (dogfood-56
+ * ruling 12).
+ */
+export const entryWords = (finding: LedgerFinding): string =>
+  `${dispositionWords(finding.disposition)}${awaitingText(finding)}`
+
+/**
+ * What follows a finding's disposition when it has a settlement awaiting
+ * a review (dogfood-56 ruling 12); nothing otherwise.
+ */
+export const awaitingText = (finding: LedgerFinding): string =>
+  Option.match(finding.awaitingSettlement, {
+    onNone: () => Str.empty,
+    onSome: (awaiting) =>
+      `; settlement by change ${awaiting.changeOpId} awaits a review`,
+  })
 
 /** What the section reads when the session's reviews raised no finding. */
 export const noFindingRaised = "- the session's reviews raised no finding"
@@ -113,6 +137,7 @@ const findingLine = (finding: LedgerFinding): string =>
     `(${reversiblyPrintable(finding.severity)})${pathText(finding.path)}: `,
     dispositionWords(finding.disposition),
     groundText(finding.disposition),
+    awaitingText(finding),
   ])
 
 /** The path a finding names, when it names one. */
@@ -130,6 +155,13 @@ const groundText = (disposition: FindingDisposition): string =>
         `, ruling ${overruled.overrule.rulingId}: `,
         `${reversiblyPrintable(overruled.overrule.ruling)}; note: `,
         reversiblyPrintable(overruled.overrule.note),
+      ]),
+    LedgerSettled: (settled) =>
+      Str.ReducerConcat.combineAll([
+        `, by change ${settled.settlement.changeOpId}, logged by `,
+        `${settled.settlement.by}; evidence: `,
+        `${reversiblyPrintable(settled.settlement.evidence)}; `,
+        `seen by review ${settled.reviewOpId}`,
       ]),
     LedgerAnsweredReviewed: (answered) =>
       Str.ReducerConcat.combineAll([

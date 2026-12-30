@@ -66,8 +66,11 @@ export type SnapshotReading = SnapshotAwaited | SnapshotObserved
  * open session's finding ledger lists for the review an `overrule`'s
  * qualified id names (dogfood-55 ruling 10): its entries, read under the
  * lock, or in `next` the whole ledger `status` read; empty when nothing
- * was read, which lists no finding. Only `overrule`'s rule reads it, and
- * only for a finding outside the awaited review's recorded findings.
+ * was read, which lists no finding. Of the command rules only `overrule`'s
+ * reads this field, and only for a finding outside the awaited review's
+ * recorded findings. Step 2 of `change --settles` (dogfood-56 ruling 7)
+ * reads the ledger too, by the same lookup, but Program passes it apart
+ * from these checks (settle-change.ts).
  */
 export interface CommandChecks {
   readonly lockHeld: boolean

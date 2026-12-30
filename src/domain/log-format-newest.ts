@@ -56,10 +56,13 @@ export const formatFiveEvents = {
 
 /**
  * The finding ledger's events (6): `FindingOverruledElsewhere`, which no
- * build before dogfood-55 decodes (ruling 4), so a release that knows only
- * 5 refuses a log holding one as newer.
+ * build before dogfood-55 decodes (ruling 4), and `FindingSettled`, which
+ * none before dogfood-56 decodes, so a release that knows only 5 refuses a
+ * log holding either as newer.
  */
 export const formatSixEvents = {
   /** An overrule outside its review's correction (dogfood-55 ruling 4). */
   FindingOverruledElsewhere: formatSix,
+  /** A logged change recorded as a finding's fix (dogfood-56 ruling 5). */
+  FindingSettled: formatSix,
 }

@@ -10,6 +10,13 @@ import type { ComparedPath, EarlierChange } from "../domain/earlier-changes.ts"
 import { headerLine } from "./brief-changes.ts"
 import { lineBreak, paragraphBreak, quoted, section } from "./brief-layout.ts"
 import { pointerLine } from "./brief-patch.ts"
+import { type Role, Roles } from "../domain/roles.ts"
+import type { FindingSettled } from "../domain/settlement-events.ts"
+import {
+  type Carrying,
+  listedSettlements,
+  settlementParagraphs,
+} from "./brief-settlements.ts"
 
 /** The section's heading. */
 const earlierHeading = "Changes logged earlier in this session"
@@ -44,19 +51,37 @@ const differsFromIt = "this tree differs from what the change wrote"
 
 /**
  * The review brief's section on `earlier`, the changes logged before the
- * last review; none when there is none.
+ * last review, each with the settlements `logged` carries listed under it
+ * (dogfood-56 ruling 14); none when there is none.
  */
 export const reviewEarlierSection = (
   earlier: ReadonlyArray<EarlierChange> | undefined,
-): ReadonlyArray<string> => earlierSection(reviewIntroduction, earlier)
+  logged?: Carrying,
+): ReadonlyArray<string> =>
+  earlierSection(reviewIntroduction, earlier, {
+    settlements: listedSettlements(logged),
+    reader: Roles.Reviewer,
+  })
 
 /**
  * The correction brief's section on `earlier`, the changes logged before
- * the review it answers; none when there is none.
+ * the review it answers, with the settlements `logged` carries; none when
+ * there is none.
  */
 export const correctionEarlierSection = (
   earlier: ReadonlyArray<EarlierChange> | undefined,
-): ReadonlyArray<string> => earlierSection(correctionIntroduction, earlier)
+  logged?: Carrying,
+): ReadonlyArray<string> =>
+  earlierSection(correctionIntroduction, earlier, {
+    settlements: listedSettlements(logged),
+    reader: Roles.Corrector,
+  })
+
+/** The settlements a section lists, and for which brief. */
+interface Listed {
+  readonly settlements: ReadonlyArray<FindingSettled>
+  readonly reader: Role
+}
 
 /**
  * The section with `introduction`, each change as {@link earlierText}
@@ -66,6 +91,7 @@ export const correctionEarlierSection = (
 const earlierSection = (
   introduction: string,
   earlier: ReadonlyArray<EarlierChange> | undefined,
+  listed: Listed,
 ): ReadonlyArray<string> => {
   const changes = Option.getOrElse(Option.fromNullishOr(earlier), () =>
     Arr.empty(),
@@ -76,26 +102,36 @@ const earlierSection = (
         section(
           earlierHeading,
           Arr.join(
-            Arr.prepend(Arr.map(changes, earlierText), introduction),
+            Arr.prepend(Arr.map(changes, earlierText(listed)), introduction),
             paragraphBreak,
           ),
         ),
       ]
 }
 
-/** One change: its header line, its compared paths and its pointer. */
-const earlierText = (earlier: EarlierChange): string =>
-  Arr.join(
-    [
-      headerLine(earlier.change),
-      Arr.join(
-        Arr.prepend(Arr.map(earlier.paths, pathLine), pathsLead),
-        lineBreak,
-      ),
-      pointerLine(earlier.change),
-    ],
-    paragraphBreak,
-  )
+/**
+ * One change: its header line, the findings it settles that the brief
+ * lists, its compared paths and its pointer.
+ */
+const earlierText =
+  (listed: Listed) =>
+  (earlier: EarlierChange): string =>
+    Arr.join(
+      [
+        headerLine(earlier.change),
+        ...settlementParagraphs(
+          earlier.change.opId,
+          listed.settlements,
+          listed.reader,
+        ),
+        Arr.join(
+          Arr.prepend(Arr.map(earlier.paths, pathLine), pathsLead),
+          lineBreak,
+        ),
+        pointerLine(earlier.change),
+      ],
+      paragraphBreak,
+    )
 
 /** One path: its status, the path quoted, and what this tree has there. */
 const pathLine = (compared: ComparedPath): string =>

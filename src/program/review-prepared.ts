@@ -49,8 +49,9 @@ export interface ReviewLaunch extends ReviewIntent {
  * The brief, round and batch I's events, from recorded inputs and the
  * snapshot. The brief's last handoff is the last implementer's or
  * corrector's, which after an edit is the attempt awaiting review, and
- * after an overrule or a passing review is the edit the earlier review saw,
- * never a reviewer's message. The round stays the session's corrections.
+ * after an overrule, a settlement or a passing review is the edit the
+ * earlier review saw, never a reviewer's message. The round stays the
+ * session's corrections.
  */
 export const prepared = (
   context: SessionContext,

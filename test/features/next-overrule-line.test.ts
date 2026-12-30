@@ -5,7 +5,10 @@
 // open or superseded finding whose id may be offered, an answered one
 // before it passed over; with only answered findings and unreadable
 // reviews, the bare placeholder and its refusal; and with an earlier
-// finding whose id holds a line break, the next open one with a plain id.
+// finding whose id holds a line break, the next open one with a plain id;
+// under a held restore, the placeholder refused with `RestoreHeld` and
+// `WrongState` (review my6mm57i-qdhfyb F3); and since dogfood-56 a settled
+// finding passed over, as neither open nor superseded (ruling 15).
 // Counterexamples: two paths that agree on the wrong finding; a search
 // that stops at the first. Here both paths share one synthetic ledger; the
 // same three cases through Program's `next` and `overrule`, each reading
@@ -17,9 +20,12 @@ import {
   LedgerAnsweredReviewed,
   LedgerFinding,
   LedgerOpen,
+  LedgerSettled,
   LedgerSuperseded,
   LedgerUnreadable,
 } from "../../src/domain/account-ledger.ts"
+import { ChangeAuthors } from "../../src/domain/change-events.ts"
+import { backUpRequested, toOpen } from "./line-requests.ts"
 import {
   NextAllowed,
   NextRefused,
@@ -121,6 +127,34 @@ describe("next's overrule line", () => {
     expect(refused.map(refusalTag)).toEqual(["WrongState"])
     expect(lineVerdict(placeholder, corrected, ledger)).toEqual(
       new NextRefused({ refusals: ["WrongState"] }),
+    )
+  })
+
+  // Review my6mm57i-qdhfyb F3 (dogfood-56 ruling 16): under a held
+  // restore the placeholder's line gives both refusals.
+  it("offers the placeholder under a held restore, refused twice", () => {
+    const ledger = [listed(2, "F1", answered)]
+    const held = [...corrected, backUpRequested(toOpen)]
+    expect(lineCommand(held, ledger)).toEqual(Option.some(placeholder))
+    expect(lineVerdict(placeholder, held, ledger)).toEqual(
+      new NextRefused({ refusals: ["RestoreHeld", "WrongState"] }),
+    )
+  })
+
+  // Dogfood-56 ruling 15: a settled finding is neither open nor
+  // superseded, so the line passes over it.
+  it("passes over a settled finding to the first open one", () => {
+    const settled = new LedgerSettled({
+      settlement: {
+        changeOpId: opId(9),
+        by: ChangeAuthors.Owner,
+        evidence: "Fixed.",
+      },
+      reviewOpId: opId(4),
+    })
+    const ledger = [listed(2, "F1", settled), listed(2, "F2", new LedgerOpen())]
+    expect(lineCommand(corrected, ledger)).toEqual(
+      Option.some(qualified(2, "F2")),
     )
   })
 

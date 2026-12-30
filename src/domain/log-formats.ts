@@ -6,7 +6,8 @@
  * A log format an event can need: 1 (v0.1), 2 (v0.2), 3 (the task review,
  * dogfood-17), 4 (the coordinator's events, dogfood-20), 5 (the shared
  * session record, dogfood-22, and client selection's events, dogfood-23)
- * or 6 (the finding ledger's overrule, dogfood-55).
+ * or 6 (the finding ledger's overrule, dogfood-55, and settlement,
+ * dogfood-56).
  */
 export type LogFormat =
   | typeof v01Format
@@ -49,8 +50,10 @@ export const sessionRecordFormat = 5
 /**
  * The log format of the finding ledger's events (v0.4.0, dogfood-55
  * ruling 4), which no earlier build decodes: `FindingOverruledElsewhere`,
- * an overrule of a finding outside its review's correction. Only the
- * first such overrule raises a log to 6, in its own append; until then a
- * log at 1 to 5 is read and written as before.
+ * an overrule of a finding outside its review's correction, and since
+ * dogfood-56 `FindingSettled`, a logged change recorded as a finding's
+ * fix. Only the first such overrule or settling change raises a log to 6,
+ * in its own append; until then a log at 1 to 5 is read and written as
+ * before.
  */
 export const findingLedgerFormat = 6

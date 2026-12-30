@@ -11,6 +11,7 @@ import { ReviewDue } from "../domain/next-review.ts"
 import { ReviewScopes } from "../domain/review-scope.ts"
 import { type SessionClosed, type SessionOpened } from "../domain/events.ts"
 import { type ProjectEvent } from "../domain/project-event.ts"
+import type { OpId } from "../domain/ids.ts"
 import {
   type OpenSession,
   SessionEnded,
@@ -24,6 +25,7 @@ import { recordStep } from "./session-record-steps.ts"
 import { attemptStep } from "./session-attempt-steps.ts"
 import { stateOf } from "./session-state-of.ts"
 import { changesStep } from "./session-changes.ts"
+import { changeListStep, noChangeLists } from "./change-lists.ts"
 import {
   currentTreeStep,
   FromOpen,
@@ -78,6 +80,20 @@ export const foldSession = (log: ReadonlyArray<ProjectEvent>): SessionFold => ({
 })
 
 /**
+ * The current change list of the open session after `log` (dogfood-56
+ * ruling 8), the operations in the order the list holds them; none with
+ * no session open. The fold keeps it beside the state; `status` shows only
+ * what the settlements make of it, and the change lists' tests read it.
+ */
+export const currentChangeList = (
+  log: ReadonlyArray<ProjectEvent>,
+): Option.Option<ReadonlyArray<OpId>> =>
+  Option.map(
+    Arr.reduce(log, initial, step).open,
+    (open) => open.changeLists.current,
+  )
+
+/**
  * The running state after one event; events outside a session change nothing.
  */
 const step = (running: Running, event: ProjectEvent): Running =>
@@ -97,6 +113,7 @@ const openedBy = (opened: SessionOpened): Running => ({
     keptTrees: noKeptTrees(),
     pendingChosen: Option.none(),
     changes: Arr.empty(),
+    changeLists: noChangeLists(),
   }),
   ended: Option.none(),
 })
@@ -144,7 +161,8 @@ const inOpen = (
 /**
  * One event's effect on the open session, on its line, on its current
  * tree, which reads the line and the hold as they were before the event,
- * and on its logged changes, each counted against the line before it.
+ * on its logged changes, each counted against the line before it, and on
+ * its change lists, read like the current tree (dogfood-56 ruling 8).
  */
 const openStep = (open: OpenRunning, event: ProjectEvent): OpenRunning => ({
   ...sessionStep(open, event),
@@ -152,6 +170,7 @@ const openStep = (open: OpenRunning, event: ProjectEvent): OpenRunning => ({
   currentTree: currentTreeStep(open, event),
   keptTrees: keptStep(open.session.opened.sessionId, open.keptTrees, event),
   changes: changesStep(open.line, open.changes, event),
+  changeLists: changeListStep(open, event),
 })
 
 /**

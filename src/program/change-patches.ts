@@ -11,12 +11,13 @@
 // of review mxdipt2p-ex8mkr). The brief they go into is bounded to one
 // argument's limit, with patches as pointers as far as needed, before
 // batch I (`briefWithin`; finding F1 of review mxdl9zjt-ac9eg2).
-import { Effect, Result } from "effect"
+import { Array as Arr, Effect, Result } from "effect"
 import type { ChangeRecorded } from "../domain/change-events.ts"
 import type { ProjectEvent } from "../domain/project-event.ts"
 import type { OpenSession } from "../domain/session-state.ts"
 import { maxBriefBytes } from "../domain/task-review.ts"
 import { loggedChangesOf } from "../features/session-changes.ts"
+import { briefSettlementsOf } from "../features/settlement-awaited.ts"
 import { fittedBrief } from "../format/brief-budget.ts"
 import type { LoggedChange, LoggedChanges } from "../format/brief-changes.ts"
 import { readRegularFile } from "../runtime/regular-file-read.ts"
@@ -32,7 +33,9 @@ import {
  * The changes logged since the review the session's reviewed tree comes
  * from, or since the open with no review (its `postReviewChanges`), in log
  * order, each with its patch's bytes, and Runtime's strict UTF-8 decoder
- * the brief reads them with. Fails with `ChangePatchUnreadable` when no
+ * the brief reads them with, and since dogfood-56 the settlements the
+ * brief lists under its changes (`briefSettlementsOf`; ruling 14), the key
+ * absent with none. Fails with `ChangePatchUnreadable` when no
  * regular file is at a patch's path (missing, a FIFO, a link, a
  * directory) or its read fails, and with `ChangePatchChanged` when its
  * SHA-256 is not the recorded `patchDigest`. No read blocks.
@@ -43,7 +46,14 @@ export const loggedChangesShown = (
 ) =>
   Effect.map(
     Effect.forEach(loggedChangesOf(session, events), changeWithPatch),
-    (changes): LoggedChanges => ({ changes, utf8: strictUtf8 }),
+    (changes): LoggedChanges => ({
+      changes,
+      utf8: strictUtf8,
+      ...Arr.match(briefSettlementsOf(session), {
+        onEmpty: () => ({}),
+        onNonEmpty: (settlements) => ({ settlements }),
+      }),
+    }),
   )
 
 /**

@@ -2,9 +2,10 @@
 // --attest` (plan "Slice A2"; client selection design, "Launch" and "The
 // Claude reviewer"; dogfood-23 owner rulings 4 to 11): the chosen client
 // reviews the attested candidate after a usable implement or correct, again
-// after an overrule, or as the gate review owed after a passing review. The
-// launch protocol is attempt.ts; this file is the reviewer's plan, built
-// from the locked fold. The flags choose the client and scope, each the
+// after an overrule or a settlement (dogfood-56 ruling 1), or as the gate
+// review owed after a passing review. The launch protocol is attempt.ts;
+// this file is the reviewer's plan, built from the locked fold. The flags
+// choose the client and scope, each the
 // schedule's when not given (review-schedule.ts; dogfood-24 owner rulings
 // 6 and 13); a departure from it needs `--reason` and a reason needs a
 // departure, and `since-last` needs a usable review on the line, each
@@ -14,12 +15,14 @@
 // ruling 6); then the attribute check runs again and the snapshot is taken
 // and checked, and it must equal the session's current tree (drift). After
 // an edit, and for the gate review owed after a passing review even when an
-// overrule also allows a re-review, batch I is [`ClientChosen` (a departure
+// overrule or a settlement also allows a re-review, batch I is
+// [`ClientChosen` (a departure
 // only), `SnapshotTaken`, `HandoffApproved`, `Intended`, `ReviewScoped`,
 // `LauncherRecorded`, `BriefRecorded`, `SnapshotKept(KeptAtStart)`], the
 // start tree being that snapshot (dogfood-8). A review run again after a
 // review that asked for changes once one of its findings is overruled
-// (v0.2.0 design, "Closing after overrules"), with a gate standing or not
+// (v0.2.0 design, "Closing after overrules"), or since dogfood-56 has a
+// settlement that awaits a review (ruling 1), with a gate standing or not
 // yet owed, needs the snapshot in the accepted set, as for `correct`, and
 // batch I holds `ReviewChecked` after `SnapshotTaken`, with the changes
 // logged since the review when the trees differ (dogfood-25 rulings 1-3).

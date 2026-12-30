@@ -35,6 +35,7 @@ export const changeContextOf = (harness: Harness): ChangeContext => {
       checkWorktree: capabilities.checkWorktree,
       handoffGit: capabilities.handoffGit,
       keeper: capabilities.keeper,
+      readRegularFile: capabilities.readRegularFile,
       changeGit: changeGitWith(startGitBytes)(emptyHome),
     },
     settings: { stateDir: harness.context.settings.stateDir },

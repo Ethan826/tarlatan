@@ -41,7 +41,7 @@ const notes = "  \nKeep C:\\dir\\file and a lone \\ as they are.\n   "
 const unsafeNotes = "colour \\ \u001b[31m"
 
 /** No overrule, ruling or change recorded. */
-const noRecords = { overrules: [], rulings: [], changes: [] }
+const noRecords = { overrules: [], rulings: [], changes: [], settlements: [] }
 
 describe("tl account's reading of a contract copy's own words", () => {
   it("finds a File: line after the owner's prose", () => {

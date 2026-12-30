@@ -3,8 +3,11 @@
 // recorded as before with `FindingOverruled`; or any other finding the
 // open session's ledger lists, recorded with `FindingOverruledElsewhere`,
 // which changes what the ledger says and nothing about which commands may
-// run (ruling 5). The rule judges the second with what Program read of the
-// ledger, passed in as a fact (ruling 10). Pure and total.
+// run (ruling 5), except that two rules read it through the ledger: this
+// one does not overrule the finding elsewhere again, and step 2 of `change
+// --settles` refuses to settle it (dogfood-56 ruling 7). The rule judges
+// the second with what Program read of the ledger, passed in as a fact
+// (ruling 10). Pure and total.
 import { Array as Arr, Data, Match, Option, Schema } from "effect"
 import {
   type LedgerEntry,

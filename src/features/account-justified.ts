@@ -2,8 +2,8 @@
 // from the session's records and what Program read for each correction:
 // for an implementer, the task and the work present at open; for a
 // correction, its copy (account-correction-copy.ts), from what Program read
-// for it (account-known.ts); for a logged change,
-// its note and the findings it names; for a back-up, its note. A
+// for it (account-known.ts); for a logged change, its note, the findings
+// it names and those it settles (dogfood-56); for a back-up, its note. A
 // missing copy, an unreadable handoff or a candidate that could not be
 // read leaves the account incomplete; a free-form copy and a row nothing
 // justifies do not. Pure and total.
@@ -42,6 +42,8 @@ import {
 } from "./account-finding-shown.ts"
 import { type CorrectionRead, knownIds, priorWorkOf } from "./account-known.ts"
 import { namedFindings } from "./account-named-findings.ts"
+import { changeSettles } from "./account-change-settles.ts"
+import { spanSettlements } from "./span-settlements.ts"
 import { accountWith } from "./account-rebuilt.ts"
 import type { SessionSpan } from "./account-session.ts"
 
@@ -142,7 +144,7 @@ const contextOf = (
   return {
     justifying,
     events,
-    records: findingRecordsOf(events),
+    records: findingRecordsOf(events, spanSettlements(justifying.span)),
     known: knownIds(events, justifying.corrections),
     priorWork: priorWorkOf(account.rows),
   }
@@ -175,7 +177,9 @@ const correctionRow: Justifier = (context, link) =>
 
 /**
  * A logged change's row: the note of its own record, the one at the row's
- * log position (owner ruling R11), and the findings it names.
+ * log position (owner ruling R11), the findings it names, and since
+ * dogfood-56 (ruling 13) each finding it was logged as settling, with the
+ * evidence, from the events, whatever the settlement's state.
  */
 const changeRow: Justifier = (context, link) =>
   Option.match(changeAt(context.justifying.span, link), {
@@ -184,6 +188,7 @@ const changeRow: Justifier = (context, link) =>
       new ChangeJustified({
         note: change.note,
         named: namedIds(change.note, context.known),
+        ...changeSettles(context.events, change),
       }),
   })
 

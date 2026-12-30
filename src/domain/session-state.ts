@@ -9,15 +9,9 @@ import { Role } from "./roles.ts"
 import { GrantedRounds, OverruledFinding, Ruling } from "./rulings.ts"
 import { BackUpTarget } from "./session-commands.ts"
 import { CloseKind, SessionId } from "./session.ts"
-import {
-  BackUpIncomplete,
-  BackUpRequested,
-  BackUpUnverified,
-  RetryIncomplete,
-  RetryRequested,
-  RetryUnverified,
-} from "./retry-events.ts"
+import { HeldRestore } from "./held-restore.ts"
 import { BriefRecorded, FindingsRecorded } from "./session-review-events.ts"
+import { SettlementShown } from "./settlement-events.ts"
 import {
   ReportRecorded,
   SessionOpened,
@@ -53,41 +47,8 @@ export const SessionAttempt = Schema.Struct({
 /** One attempt; see {@link SessionAttempt}. */
 export type SessionAttempt = typeof SessionAttempt.Type
 
-/**
- * A request to restore the worktree: a retry's or a back-up's (v0.2.0 design,
- * "Retry and back-up").
- */
-export const RestoreRequest = Schema.Union([RetryRequested, BackUpRequested])
-/** A restore request; see {@link RestoreRequest}. */
-export type RestoreRequest = typeof RestoreRequest.Type
-
-/**
- * A restore's result that keeps the session held: incomplete or unverified, of
- * either command.
- */
-export const HeldResult = Schema.Union([
-  RetryIncomplete,
-  RetryUnverified,
-  BackUpIncomplete,
-  BackUpUnverified,
-])
-/** A result that keeps the session held; see {@link HeldResult}. */
-export type HeldResult = typeof HeldResult.Type
-
-/**
- * A restore request with no result yet, or whose last result is
- * incomplete or unverified (v0.2.0 design, "Back-up", the hold;
- * dogfood-8b owner ruling 5): `request` and its `last` result, if any.
- * While one is held, every command but `status`, the same command again
- * and one close is refused with `RestoreHeld`; the state's tag stays what
- * it was.
- */
-export const HeldRestore = Schema.Struct({
-  request: RestoreRequest,
-  last: Schema.Option(HeldResult),
-})
-/** A held restore; see {@link HeldRestore}. */
-export type HeldRestore = typeof HeldRestore.Type
+/** The held restore and its parts; see held-restore.ts. */
+export { HeldRestore, HeldResult, RestoreRequest } from "./held-restore.ts"
 
 /** A review and the tree it was handed. */
 export const ReviewedPoint = Schema.Struct({ opId: OpId, tree: Revision })
@@ -132,8 +93,11 @@ export type ReviewedPoint = typeof ReviewedPoint.Type
  * order, from which the rules compute the accepted set (coordinator
  * ruling R1). `checks` is the session's checks as `status` shows them
  * (dogfood-26 ruling 8): the fold leaves it out, since whether a check is
- * still running needs a process listing, and `status` adds it. All are
- * plain arrays and structs, since `status` prints the state encoded.
+ * still running needs a process listing, and `status` adds it.
+ * `settlements` (dogfood-56) are the session's `FindingSettled` records
+ * in log order, each with its state; the key is absent when there are
+ * none, so a state with no settlement encodes as before. All are plain
+ * arrays and structs, since `status` prints the state encoded.
  */
 export const OpenSession = Schema.Struct({
   opened: SessionOpened,
@@ -156,6 +120,7 @@ export const OpenSession = Schema.Struct({
   postReviewChanges: Schema.Array(PostReviewChange),
   postReviewTrees: Schema.Array(ChangeTrees),
   checks: Schema.optionalKey(SessionChecks),
+  settlements: Schema.optionalKey(Schema.Array(SettlementShown)),
 })
 /** An open session's facts; see {@link OpenSession}. */
 export type OpenSession = typeof OpenSession.Type

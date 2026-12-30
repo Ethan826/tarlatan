@@ -25,8 +25,11 @@ import {
   reviewNotHeldRemark,
   startHeldRemark,
 } from "./brief-changes-words.ts"
+import { type Role, Roles } from "../domain/roles.ts"
+import type { FindingSettled } from "../domain/settlement-events.ts"
 import { lineBreak, paragraphBreak, quoted, section } from "./brief-layout.ts"
 import { patchParagraph } from "./brief-patch.ts"
+import { listedSettlements, settlementParagraphs } from "./brief-settlements.ts"
 import type { StrictUtf8 } from "./cost-lines.ts"
 
 /** One logged change and the bytes of its published patch. */
@@ -35,12 +38,17 @@ export interface LoggedChange {
   readonly patch: Uint8Array
 }
 
-/** A brief's changes in log order, decoder, `pointers` and `slots`. */
+/**
+ * A brief's changes in log order, decoder, `pointers` and `slots`, and
+ * since dogfood-56 the settlements the brief lists under their changes,
+ * in this section and in the earlier one (ruling 14).
+ */
 export interface LoggedChanges {
   readonly changes: ReadonlyArray<LoggedChange>
   readonly utf8: StrictUtf8
   readonly pointers?: ReadonlyArray<OpId>
   readonly slots?: ReadonlyArray<OpId>
+  readonly settlements?: ReadonlyArray<FindingSettled>
 }
 
 /**
@@ -101,12 +109,17 @@ export const changesOf = (logged: ReviewChanges | undefined): ReviewChanges =>
 export const reviewChangesSection = (
   logged: ReviewChanges,
 ): ReadonlyArray<string> =>
-  changesSection(reviewHeading, reviewIntroduction, logged, (change) =>
-    Arr.contains(logged.inTree, change.opId)
-      ? reviewHeldRemark
-      : Arr.contains(logged.inStart, change.opId)
-        ? startHeldRemark
-        : reviewNotHeldRemark,
+  changesSection(
+    reviewHeading,
+    reviewIntroduction,
+    logged,
+    (change) =>
+      Arr.contains(logged.inTree, change.opId)
+        ? reviewHeldRemark
+        : Arr.contains(logged.inStart, change.opId)
+          ? startHeldRemark
+          : reviewNotHeldRemark,
+    Roles.Reviewer,
   )
 
 /**
@@ -127,6 +140,7 @@ export const correctionChangesSection = (
         given,
         (change) =>
           Arr.contains(given.inTree, change.opId) ? heldRemark : notHeldRemark,
+        Roles.Corrector,
       ),
   })
 
@@ -141,13 +155,15 @@ export const allInTree = (logged: CorrectionChanges): boolean =>
 
 /**
  * A section with `heading` and `introduction`, each change with what
- * `remark` says of it; none with no change.
+ * `remark` says of it and the settlements listed for `reader`; none with
+ * no change.
  */
 const changesSection = (
   heading: string,
   introduction: string,
   logged: LoggedChanges,
   remark: ChangeRemark,
+  reader: Role,
 ): ReadonlyArray<string> =>
   Arr.isReadonlyArrayEmpty(logged.changes)
     ? Arr.empty()
@@ -156,7 +172,7 @@ const changesSection = (
           heading,
           Arr.join(
             Arr.prepend(
-              Arr.map(logged.changes, changeText(logged, remark)),
+              Arr.map(logged.changes, changeText(logged, remark, reader)),
               introduction,
             ),
             paragraphBreak,
@@ -166,16 +182,22 @@ const changesSection = (
 
 /**
  * One change: its operation, who logged it and its note, what `remark`
- * says of it, its paths, then its patch inline, a pointer to it (always
+ * says of it, the findings it settles that the brief lists (dogfood-56
+ * ruling 14), its paths, then its patch inline, a pointer to it (always
  * when `given.pointers` names it), or nothing for an empty patch.
  */
 const changeText =
-  (given: LoggedChanges, remark: ChangeRemark) =>
+  (given: LoggedChanges, remark: ChangeRemark, reader: Role) =>
   (logged: LoggedChange): string =>
     Arr.join(
       [
         headerLine(logged.change),
         remark(logged.change),
+        ...settlementParagraphs(
+          logged.change.opId,
+          listedSettlements(given),
+          reader,
+        ),
         pathLines(logged.change),
         ...patchParagraph(
           logged.change,

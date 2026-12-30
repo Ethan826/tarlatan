@@ -19,7 +19,11 @@
 // finding, one followed by a back-up to its review, a `ruling add
 // --supersedes` of a ruling an overrule elsewhere cites that the rules
 // allow, and a point where counting the event as a `FindingOverruled`
-// would change a verdict, the gate or the schedule.
+// would change a verdict, the gate or the schedule. Since dogfood-56
+// (review my6mm57i-qdhfyb F1; overrule-elsewhere-cases.ts) it also reaches
+// a held back-up's second run with either `--keep-count`, a `ruling add
+// --supersedes` of a superseded ruling, and `check --again` judged where a
+// completed check of the current tree refuses `check`.
 // Counterexample: a rule that counts the new event.
 import { describe, expect, it } from "@effect/vitest"
 import { Arbitrary, Array as Arr, Effect, Option, Schema } from "effect"
@@ -49,6 +53,7 @@ import {
   mistakenOf,
   twinOf,
 } from "./overrule-elsewhere-history.ts"
+import { casesAt, checkedVerdicts } from "./overrule-elsewhere-cases.ts"
 import { propertyInput, runs, seed } from "./session-line-launch-checks.ts"
 
 /** The commands judged at one point. */
@@ -65,6 +70,7 @@ const decidedAfter = (
   const { state } = foldSession(events)
   return {
     verdicts: commands.map((command) => allowed(command, state, good)),
+    checked: checkedVerdicts(state),
     gate: Option.flatMap(openSessionOf(state), (open) => open.standingGate),
     scheduled: scheduledReviewOf(state),
   }
@@ -104,6 +110,7 @@ interface Seen {
   readonly judged: ReadonlyArray<SessionCommand>
   readonly supersedesElsewhere: boolean
   readonly departures: ReadonlyArray<string>
+  readonly cases: ReadonlyArray<string>
 }
 
 /**
@@ -129,12 +136,14 @@ const sameDecisions = (history: ElsewhereHistory): Seen => {
   rulingsWritable(history.events)
   const judged: Array<SessionCommand> = []
   const departures = new Set<string>()
+  const cases = new Set<string>()
   let supersedesElsewhere = false
   for (const prefix of prefixesOf(history.events)) {
     const commands = commandsAfter(prefix)
     judged.push(...commands)
     const decided = decidedAfter(prefix, commands)
     sameDecided(decided, decidedAfter(twinOf(prefix), commands))
+    for (const each of casesAt(prefix, decided.checked)) cases.add(each)
     commands.forEach((command, index) => {
       const verdict = decided.verdicts[index]
       if (verdict === undefined) return
@@ -142,7 +151,12 @@ const sameDecisions = (history: ElsewhereHistory): Seen => {
     })
     supersedesElsewhere ||= supersedesElsewhereAt(prefix, commands)
   }
-  return { judged, supersedesElsewhere, departures: [...departures] }
+  return {
+    judged,
+    supersedesElsewhere,
+    departures: [...departures],
+    cases: [...cases],
+  }
 }
 
 /** Whether every member of the command union but `Overrule` was judged. */
@@ -170,6 +184,7 @@ const reachedOf = (
     supersedesElsewhere: seen.some((each) => each.supersedesElsewhere),
     mistakeMatters: histories.some(mistakeMatters),
     departures: [...new Set(seen.flatMap((each) => each.departures))].sort(),
+    cases: [...new Set(seen.flatMap((each) => each.cases))].sort(),
   }
 }
 
@@ -207,6 +222,7 @@ const fixedRun = Effect.gen(function* () {
       "Review has a reason and no departure",
       "Review needs a reason",
     ],
+    cases: ["check --again", "held back-up rerun", "superseded ruling"],
   })
 })
 

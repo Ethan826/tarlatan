@@ -3,10 +3,14 @@
 // an overrule elsewhere, `[RulingAdded, FindingOverruledElsewhere]`, put
 // where the command would accept one: between two of the history's steps
 // and at the end, so always between two complete command batches
-// (coordinator ruling R9), of the ledger's findings at that point
-// (finding-ledger-oracle.ts), in its order, the first not overruled whose
-// overrule the rules allow, given that ledger, as an overrule elsewhere.
-// Each overrule is kept with the finding's disposition when it was made.
+// (coordinator ruling R9), of the ledger's findings at that point, the
+// first one the command accepts (overrule-elsewhere-accepted.ts).
+// Each overrule is kept with the finding's disposition when it was made,
+// and its ruling holds the text `overrule` writes (overrule-elsewhere-
+// text.ts; review my6mm57i-qdhfyb F2). The first, third and every other
+// overrule's ruling is then superseded by a `ruling add --supersedes`,
+// where the rules allow it, so a superseded ruling is judged (review
+// my6mm57i-qdhfyb F1).
 // Every ruling, inserted or generated, takes the id `nextRulingId` gives
 // at its point, and each reference to a generated one follows it
 // (coordinator ruling R5).
@@ -14,44 +18,39 @@
 // and its `RulingAdded` kept; its mistaken twin has a `FindingOverruled`
 // with the same fields in its place, as a rule that counted the event would
 // read it.
-import { Array as Arr, Option, Schema } from "effect"
-import {
-  type FindingDisposition,
-  type LedgerEntry,
-  LedgerFinding,
-  LedgerOverruled,
-} from "../../src/domain/account-ledger.ts"
+import { Option, Schema } from "effect"
+import type { FindingDisposition } from "../../src/domain/account-ledger.ts"
 import {
   FindingOverruled,
   FindingOverruledElsewhere,
   RulingAdded,
 } from "../../src/domain/events.ts"
-import { OpId, type RulingId } from "../../src/domain/ids.ts"
+import { supersedingOf } from "./overrule-elsewhere-cases.ts"
+import { elsewhereNote, overruleTextOf } from "./overrule-elsewhere-text.ts"
+import type { OpId, RulingId } from "../../src/domain/ids.ts"
 import type { ProjectEvent } from "../../src/domain/project-event.ts"
-import { Overrule } from "../../src/domain/session-commands.ts"
-import { Allowed, allowed } from "../../src/features/command-rules.ts"
-import {
-  ledgerReviewOf,
-  overruleAllowedIn,
-} from "../../src/features/overrule-kind.ts"
 import { nextRulingId } from "../../src/features/rulings.ts"
 import { openSessionOf } from "../../src/features/session-phases.ts"
 import { foldSession } from "../../src/features/session.ts"
-import { good } from "./command-fixtures.ts"
+import { acceptedAt } from "./overrule-elsewhere-accepted.ts"
 import { type History, historyOf } from "./finding-ledger-history.ts"
-import { ledgerOf } from "./finding-ledger-oracle.ts"
 import { sessionId } from "./session-fixtures.ts"
 
 /**
- * An overrule elsewhere put in a history, with what the ledger said, and
- * `at`, the number of the history's own events before it.
+ * An overrule elsewhere put in a history, with what the ledger said,
+ * `at`, the number of the history's own events before it, and whether a
+ * `ruling add --supersedes` of its ruling follows it in the same place.
  */
 export interface Inserted {
   readonly reviewOpId: OpId
   readonly findingId: string
   readonly disposition: FindingDisposition
   readonly at: number
+  readonly superseded: boolean
 }
+
+/** The finding an overrule elsewhere is made of, before it is put in. */
+type Chosen = Omit<Inserted, "at" | "superseded">
 
 /**
  * A history with its overrules elsewhere, each one put in it, and the
@@ -90,8 +89,12 @@ export const elsewhereHistoryOf = (
     const chosen = acceptedAt(history, events)
     const rulingId = rulingIdAfter(events)
     if (Option.isNone(chosen) || Option.isNone(rulingId)) return
-    events.push(...batchOf(chosen.value, rulingId.value))
-    inserted.push({ ...chosen.value, at })
+    const text = overruleTextOf(history, events, chosen.value)
+    events.push(...batchOf(chosen.value, rulingId.value, text))
+    const supersedes = inserted.length % 2 === 0
+    const superseding = supersedes ? supersedingOf(events, rulingId.value) : []
+    events.push(...superseding)
+    inserted.push({ ...chosen.value, at, superseded: superseding.length > 0 })
   }
   history.steps.forEach((step, index) => {
     if (index > 0) tryAt()
@@ -159,60 +162,12 @@ export const mistakenOf = (
       : event,
   )
 
-/**
- * The overrule elsewhere the command would accept after `events`: of the
- * ledger's findings, the first not overruled that the rules allow so.
- */
-const acceptedAt = (
-  history: History,
-  events: ReadonlyArray<ProjectEvent>,
-): Option.Option<Omit<Inserted, "at">> => {
-  const { state } = foldSession(events)
-  if (!overruleAllowedIn(anyElsewhere)(state)) return Option.none()
-  const entries = ledgerOf({ ...history, events }).entries
-  const accepts = (entry: LedgerFinding) => {
-    const command = new Overrule({
-      findingId: entry.findingId,
-      reviewOpId: Option.some(entry.reviewOpId),
-    })
-    const checks = { ...good, ledger: entries }
-    return (
-      Option.isSome(ledgerReviewOf(state, command)) &&
-      Schema.is(Allowed)(allowed(command, state, checks))
-    )
-  }
-  return Option.map(
-    Arr.findFirst(findingsOf(entries), (entry) => accepts(entry)),
-    (entry) => ({
-      reviewOpId: entry.reviewOpId,
-      findingId: entry.findingId,
-      disposition: entry.disposition,
-    }),
-  )
-}
-
-/**
- * An overrule elsewhere of no review of the log, which the state rule
- * judges as it judges any: so the ledger is read only where the state
- * allows the command at all.
- */
-const anyElsewhere = new Overrule({
-  findingId: "F1",
-  reviewOpId: Option.some(OpId.make("op-none")),
-})
-
-/** The ledger's findings not overruled, in its order. */
-const findingsOf = (entries: ReadonlyArray<LedgerEntry>) =>
-  entries
-    .filter(Schema.is(LedgerFinding))
-    .filter((entry) => !Schema.is(LedgerOverruled)(entry.disposition))
-
 /** The batch `overrule` appends for `chosen`, as ruling `rulingId`. */
-const batchOf = (chosen: Omit<Inserted, "at">, rulingId: RulingId) => [
+export const batchOf = (chosen: Chosen, rulingId: RulingId, text: string) => [
   new RulingAdded({
     sessionId,
     rulingId,
-    text: `overrules ${chosen.findingId} elsewhere`,
+    text,
     supersedes: Option.none(),
   }),
   new FindingOverruledElsewhere({
@@ -220,6 +175,6 @@ const batchOf = (chosen: Omit<Inserted, "at">, rulingId: RulingId) => [
     reviewOpId: chosen.reviewOpId,
     findingId: chosen.findingId,
     rulingId,
-    note: "answered elsewhere",
+    note: elsewhereNote,
   }),
 ]
