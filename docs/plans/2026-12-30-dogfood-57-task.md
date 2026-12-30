@@ -1,7 +1,7 @@
 # dogfood-57: a sweep of three Queue items
 
-Status: revised after the first Codex task review, 2026-12-29 ("Task
-review" below). The owner has not approved the session.
+Status: revised after two Codex task reviews, 2026-12-29 ("Task review"
+below). The owner has not approved the session.
 
 This is a sweep slice (`docs/backlog.md`, preamble). It contains Q5, Q18,
 and Q17 without the note that moved to Q2. The owner chose the three items on
@@ -53,9 +53,10 @@ implementer treats all of them as final.
    (`src/format/account-settlements.ts`). The coordinator invented the
    procedure below; "Ruling 2: claims and limits" says what was checked. The
    reason concerns one review: the last usable review on the current line
-   that was launched after the change was logged. When there is none,
-   tarlatan gives no reason, and the output is as it is today. Otherwise the
-   reason is the first of these that is true:
+   that was launched after the change was logged. Choose it by log order
+   alone, also when its change list at launch lacks the change. When there is
+   none, tarlatan gives no reason, and the output is as it is today.
+   Otherwise the reason is the first of these that is true:
    - the review was given another tree than the current one, which is the
      tree that `resolvedTree` gives, also when `worktreeTrusted` is false;
    - tarlatan kept no tree at the end of the review;
@@ -72,8 +73,10 @@ implementer treats all of them as final.
    text gives the review's id for the first three reasons.
 
    `covers` in `src/features/settlement-states.ts` already tests the same
-   facts to decide the state. Leave its answers as they are, and build the
-   reason from the same tests, so that the two cannot disagree.
+   facts about trees to decide the state, and it also requires the change in
+   the review's list at launch. Leave its answers as they are, and build the
+   reason from the same tests of trees and trust, so that the two cannot
+   disagree.
 3. F4: correct the comments that say or imply that tarlatan can allow
    `review` because of a settlement alone when the last review passes. They
    are in `next-review.ts` in `src/domain`, in `src/program/review.ts`, and
@@ -88,14 +91,20 @@ implementer treats all of them as final.
    Never read the clock.
 5. The backlog's preamble gives the last closed train and its day. The
    closing list of the highest-numbered train in `CHANGELOG.md` must give
-   the same train and the same day. The test then fails when the coordinator
-   updates only one of the two files.
+   the same train and the same day, and the preamble's current train must be
+   the one after it. The test then fails when the coordinator updates only
+   one of the two files. It can show only that a decision about the docket
+   is on record, and not that the coordinator presented the docket in time.
 6. Q18: do not change what the scripts do, with one exception. `runner.py`
    reads and writes the file as text, which turns CRLF line ends into LF.
    Make it plant the fault in the file's bytes and put the same bytes back. A
    mutant is killed when at least one test fails with an `AssertionError`,
    also when another test fails with a different error. That is the rule
-   today, and it stays.
+   today, and it stays. The script looks for the word `AssertionError`
+   anywhere in a failure's message, because a property test quotes the
+   assertion inside a longer message. So an error whose message only mentions
+   the word also counts as a kill. State that limit in the README, and keep
+   the behavior.
 7. The tests of Q18 are Vitest files under `test/tools/`, so that `bun run
    test` and `tl-test` both run them. They start the scripts with `python3`,
    as `test/lint/lost-comments.test.ts` does. They do not use the network or
@@ -137,16 +146,16 @@ three limits below. The models, their grammar, and their output are in
 
 | # | Fact | Counterexample the test must reject |
 |---|---|---|
-| 1 | F1: `overrule` with an explicit qualified id gets the same verdict on a log with settlements and on that log without them, each judged with its own ledger. In one case the finding's settlement is in force: the two ledgers give the finding different dispositions, and `overrule` is allowed on both logs and appends `FindingOverruledElsewhere` | `overrule` left out of the comparison; one ledger used for both logs; two equal refusals |
+| 1 | F1: `overrule` with an explicit qualified id gets the same verdict on a log with settlements and on that log without them, each judged with its own ledger. In one case the finding's settlement is in force: the two ledgers give the finding different dispositions, and `overrule` is allowed on both logs and appends `FindingOverruledElsewhere` on each. The test shows that each verdict used its own log's ledger, for example with a second finding that only one of the two ledgers lets `overrule` accept | `overrule` left out of the comparison; one ledger used for both logs; two equal refusals |
 | 2 | F2: `test/program/account-settled-handoff.test.ts` records a review that ended unusable because its reviewer stopped, and checks both outcomes of dogfood-56's fact 14. `change` is refused right after such a review, so a back-up to the implementation comes between the two. The change to the fixture is local to this test, or the other tests that use `stoppedReview` pass unchanged | a review recorded as `Success` and called stopped |
-| 3 | F3: a launch refused with `BriefTooLarge` leaves no brief file | a brief published before the refusal |
-| 4 | each reason of ruling 2 has its own case, in the text and in the JSON of `next`, and in both places where `tl account` prints the state. After a covering review and then a correction that ended unusable, the reason is the fourth. More cases: two usable reviews after the change, where the later one is explained; a later unusable review; a review that a back-up took off the line; a review with no recorded tree. Each checks the review's id, or that the key is absent. The JSON of `status` and of `tl account` is checked too. When two reasons are true, the first in the list is given; with no review after the change, the output equals today's | one reason for all; a reason shown for a settlement in force; "another tree" given because the current tree is unknown after an unusable correction |
-| 5 | the test fails on a Queue with 21 rows, with a row that has no expiry, with an expiry on the day the last train closed or earlier, with a date that does not exist, with a row that has a cell too many or too few, and when the Queue's table is missing; it passes with 20 rows, with "spine" as an expiry, and with a table that has no rows, since "Parallel tranches" in the backlog foresees an empty Queue | an unreadable row skipped; a missing table taken for an empty one; the cells that `markdown-it` drops or adds without a word |
-| 6 | from train 2 on, a closing list with no line that starts with "Decision docket:" fails; the list of train 1 passes without that line; so does an older list, from train 2 on, while the latest list has the line. The preamble alone moved to the next train fails, and so does a changelog alone with a newer closing list | the words found in another train's list; any matching list accepted |
+| 3 | F3: a launch refused with `BriefTooLarge` leaves no brief file, and the step that publishes a brief was never called | a brief published before the refusal, also one removed again |
+| 4 | each reason of ruling 2 has its own case, in the text and in the JSON of `next`, and in both places where `tl account` prints the state. After a covering review and then a correction that ended unusable, the reason is the fourth. More cases: two usable reviews after the change, where the later one is explained; a later unusable review; a review that a back-up took off the line; a review with no recorded tree; and a review of A after the change, when the tree went from B back to A and later to B again, so that the review's list at launch lacks the change. The fourth reason is tested with a running edit, an interrupted edit, an edit that ended unusable, and a pending restore. Each case checks the review's id, or that the key is absent. The JSON of `status` is checked too, and both places in the JSON of `tl account`. For each two neighbors in the list of reasons that can both be true, a case has both, and the first is given; with no review after the change, the output equals today's | one reason for all; a reason shown for a settlement in force; "another tree" given because the current tree is unknown after an unusable correction |
+| 5 | the test fails on a Queue with 21 rows, with a row that has no expiry, with an expiry on the day the last train closed or earlier, with a date that does not exist, with a row that has a cell too many or too few (the cells that remain are all valid), and when the Queue's table is missing; it passes with 20 rows, with "spine" as an expiry, and with a table that has no rows, since "Parallel tranches" in the backlog foresees an empty Queue | an unreadable row skipped; a missing table taken for an empty one; the cells that `markdown-it` drops or adds without a word |
+| 6 | the test fails when the closing list of any train from train 2 on has no line that starts with "Decision docket:", also when a newer train's list has the line. Only train 1 passes without it. The test also fails when only the preamble moved to the next train, when only the changelog has a newer closing list, when both give the same train with different days, and when the preamble's current train is not the one after the closed train | the words found in another train's list; only the latest list checked; any matching list accepted; the numbers compared and not the days |
 | 7 | the repository's own two files pass facts 5 and 6 | the test run on its fixtures only |
-| 8 | `runner.py` exits 0 only when the control passes and each mutant ends with a failed assertion. It exits nonzero for a mutant that survives, a test file that does not load, a skipped test, failures of which none is an `AssertionError`, a missing report, and a control that fails | an error counted as a kill; the report of the run before read again |
-| 9 | after each mutant, `runner.py` has put the file back byte for byte, also when the tests failed or `bun` crashed, also after the last mutant, and also in a file with CRLF line ends | two faults planted at once; the last file left changed |
-| 10 | `ci_mutants.py`, started from the command line, exits nonzero with no `git push` among the recorded calls for a mutant that applies zero times or twice, one that changes nothing, an empty list, a repeated name, the name "control", a test file that the tree lacks, a wrong key, and an empty list of tests. A valid list does reach `git push` | a refusal that comes after the push; a script that refuses everything |
+| 8 | `runner.py` exits 0 only when the control passes and each mutant is reported as `KILLED`. One failed assertion beside a different error is a kill. For each other case the test checks the reported verdict and the nonzero exit: a mutant that survives, a test file that does not load, a skipped test, failures of which none is an `AssertionError`, a missing report, and a control that fails | an error counted as a kill; the report of the run before read again |
+| 9 | after each mutant, `runner.py` has put the file back byte for byte, and while the tests run the file differs from the original only by the planted fault. This holds also when the tests failed or `bun` crashed, also after the last mutant, and also in a file with CRLF line ends, where the text to find spans a line end | two faults planted at once; the last file left changed; line ends changed during the run and put back after it |
+| 10 | `ci_mutants.py`, started from the command line, exits nonzero with no `git push` among the recorded calls for a mutant that applies zero times or twice, one that changes nothing, an empty list, a repeated name, the name "control", a test file that the tree lacks, a wrong key, and an empty list of tests. The stand-in for `git` answers the calls before the check, so that each case reaches it. A valid list does reach `git push` | a refusal that comes after the push; a script that refuses everything |
 | 11 | (the coordinator's) the test command of `check.yml` and each of the five shards in `check-parallel.yml` pass the limit of ruling 8 | one shard or one workflow without it |
 
 ## Documents
@@ -157,9 +166,12 @@ three limits below. The models, their grammar, and their output are in
   killed mutant shows only that the tests catch that one fault, and the
   branch is public.
 - `CHANGELOG.md`, under "Unreleased": the reason of ruling 2.
-- `docs/how-it-works.md`, `docs/coordinating.md`, and the README of each
-  layer under `src/` that changes. Update every passage in these documents
-  that describes an awaiting settlement.
+- `README.md`, `docs/how-it-works.md`, `docs/coordinating.md`, and the
+  README of each layer under `src/` that changes. Update every passage in
+  these documents that describes an awaiting settlement. Where one says that
+  a settlement lets `review` run again, it must also say that the review
+  that raised the finding asked for changes (`docs/coordinating.md`,
+  "Findings", leaves that out).
 
 ## Rules for the implementer
 
@@ -232,3 +244,19 @@ coordinator checked them against the code and accepted all but half of F1.
   that nothing was pushed. Ruling 7 and fact 10.
 - F11 (minor): two more files with wrong comments, and the prior-art row.
   Ruling 3 and "Scope".
+
+Codex task review `my9hh1q2-2pfaa2` (2026-12-29), nine findings. The
+coordinator checked them and accepted them, F8 in part.
+
+- F1 (major): fact 6 read as if an older train could omit its docket line.
+  It cannot. Ruling 5 now says what the line can show.
+- F2 (major): how the review to explain is chosen. Ruling 2 and fact 4.
+- F3 (minor): `docs/coordinating.md` gives the rule for a second review
+  incompletely, and the list of documents left out `README.md`.
+  "Documents".
+- F4 to F7 (minor): cases that a wrong implementation would have passed.
+  Facts 1, 3, 4, 5, and 6, and ruling 5.
+- F8 (major): the runner takes any message that mentions `AssertionError`
+  for a failed assertion. The behavior stays, for the reason in ruling 6, and
+  the README states the limit. Fact 8 now checks each verdict.
+- F9 (minor): the file's bytes are checked while the tests run too. Fact 9.

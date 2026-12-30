@@ -79,7 +79,6 @@ to him at each train. The first docket is
 | Q5 | A gate test for this file | gate | reform | 2026-12-25 | 2027-01-22 |
 | Q6 | A test that the two check workflows agree | gate | roadmap | 2026-12-25 | 2027-01-22 |
 | Q7 | Split five modules near the line limit | refactor | reform | 2026-12-25 | 2027-01-22 |
-| Q8 | An `account/` subdirectory | refactor | reform | 2026-12-25 | 2027-01-22 |
 | Q9 | `tl check` on GitHub runners | feature | roadmap | 2026-12-25 | 2027-01-22 |
 | Q10 | Deny agents reads of the owner's credential files | feature | docket N1 | 2026-12-26 | 2027-01-23 |
 | Q11 | Record the holder's exit; check the Node version | feature | docket N2 | 2026-12-26 | 2027-01-23 |
@@ -92,6 +91,7 @@ to him at each train. The first docket is
 | Q18 | Put the mutant script in the repository | gate | dogfood-56 | 2026-12-29 | 2027-01-26 |
 | Q19 | Upgrade Effect past the `forEach` fault | fix | durable-effect | 2026-12-29 | 2027-01-26 |
 | Q20 | Stop losing work to "Work incomplete" | feature | interviews | 2026-12-29 | 2027-01-26 |
+| Q21 | Set up a new project with one command | feature | Snoot | 2026-12-29 | 2027-01-26 |
 
 In the notes below, "41 decisions" is
 [the decisions note](plans/2026-12-25-dogfood-41-decisions.md), "reform"
@@ -235,17 +235,6 @@ module (`AGENTS.md`, "Lint"). Each has had 14 to 19 commits since
 - `src/format/brief.ts`, 246 lines;
 - `src/facade/cli-arguments.ts`, 229 lines;
 - `src/facade/cli-commands.ts`, 250 lines.
-
-### Q8. An `account/` subdirectory
-
-Move the 40 flat `account-*.ts` modules into an `account/` subdirectory
-of each layer: 5 in `src/domain`, 19 in `src/features`, 9 in
-`src/format`, and 7 in `src/program`.
-
-One of them is listed by path in `canonicalModules`
-(`eslint.rules.vocabularies.js:134`,
-`src/domain/account-vocabularies.ts`). Check that the vocabulary rule
-still covers it after the move.
 
 ### Q9. `tl check` on GitHub runners
 
@@ -427,6 +416,26 @@ The item has two parts, which may be two sessions:
   tree that later passed every test. To keep it, the coordinator had to back
   up, restore the tree with git, log it with `tl change`, and grant a round.
 
+### Q21. Set up a new project with one command
+
+The owner asked for this on 2026-12-29, while the coordinator set up Snoot
+by hand: tarlatan should prepare a repository for its first session,
+without a login. One command writes the configuration, creates the state
+directory and the worktree, and creates the three directories of the Codex
+home, each mode 0700. It then prints the Codex login command and lists
+what is still missing, such as the checks. It refuses to overwrite
+anything.
+
+Today the coordinator writes the configuration and a wrapper by hand, then
+runs `worktree create`. The README says that a first Codex launch makes
+the Codex home. `task review` does not: on 0.3.18 it refuses with
+`CodexLoginMissing` and leaves no directory, while `status` refuses the
+home because it is missing. The coordinator made the three directories by
+hand, and `status` then accepted them.
+
+The owner dropped `tl init` on 2026-12-25 (T37 in the docket's table),
+because new projects were rare. Cringle and Snoot have joined since.
+
 ## Someday
 
 These entries are not commitments. Each entry says what the capability
@@ -497,7 +506,7 @@ so, and the owner decides.
 | T63 | Agent launches on Linux with tests in a sandbox | no target needs it | a target that needs it |
 | T64 | Typed tools for coordinators (MCP) and a plugin | no coordinator has asked for it | a coordinator who asks |
 | T66 | Network access for agent-run tests | the sandbox cannot shut off the keychain | a sandbox that can |
-| T68 | Eleven architecture drift checks and their moves | the owner placed it after 1.0 | 1.0, and Q7 and Q8 done |
+| T68 | Eleven architecture drift checks and their moves | the owner placed it after 1.0 | 1.0, with Q7 and the `account/` subdirectory done |
 | T73 | Reports on cost and rounds by model over time | waited for the study's report | the report exists since 2026-12-26; the owner decides |
 | T76 | `next` suggests when to start a fresh coordinator | only a convenience | none given |
 | T87 | Lint against conditionals that build Effect types | 246 sites to change, and no defect behind it | none given |
@@ -512,6 +521,20 @@ so, and the owner decides.
 | T125 | `WrongState` names what blocks, briefly | `next` already names it; one report | none given |
 | T158 | Try the next task's first step before opening | found four defects, once | a second case |
 | T159 | The coordinator enters its own findings | after a clean review, tarlatan refuses `correct`; Fourth Out needed a back-up, and Pinnule another review | the owner decides; he kept it here on 2026-12-29 |
+
+### An `account/` subdirectory
+
+Move the 40 flat `account-*.ts` modules into an `account/` subdirectory
+of each layer: 5 in `src/domain`, 19 in `src/features`, 9 in
+`src/format`, and 7 in `src/program`.
+
+One of them is listed by path in `canonicalModules`
+(`eslint.rules.vocabularies.js:134`,
+`src/domain/account-vocabularies.ts`). Check that the vocabulary rule
+still covers it after the move.
+
+This was Q8. The owner moved it here on 2026-12-29 to make room for Q21,
+and gave no condition for bringing it back.
 
 ### A command that moves the worktree
 
