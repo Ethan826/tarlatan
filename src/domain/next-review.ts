@@ -20,8 +20,11 @@ export class ReviewDue extends Schema.TaggedClass<ReviewDue>()("ReviewDue", {
 /**
  * The last usable review passes and a gate review stands (the design's
  * rule 3): no review is owed, and close may run. A re-review after an
- * overrule, or since dogfood-56 after a settlement (ruling 1), may still
- * run, scheduled as the gate client on the whole tree.
+ * overrule may still run, scheduled as the gate client on the whole tree.
+ * A settlement alone never lets one run here: it lets `review` run again
+ * only after a review that asked for changes and does not pass (dogfood-56
+ * ruling 1), when the schedule owes a review (`ReviewDue`; dogfood-57
+ * ruling 3).
  */
 export class NoReviewOwed extends Schema.TaggedClass<NoReviewOwed>()(
   "NoReviewOwed",

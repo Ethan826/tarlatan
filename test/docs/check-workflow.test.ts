@@ -2,9 +2,10 @@
 // once the `check` job succeeds, so that job must build the docs. The test
 // parses `.github/workflows/check.yml` with Bun's YAML parser (no text
 // search), decodes it with Schema, and asserts the check job's `run` steps
-// include `bun run check`, `bun run docs` and `bun run test`, once each and
-// in that order, and that neither the job nor any of those steps has an
-// `if` or a `continue-on-error`, either of which would let the job succeed
+// include `bun run check`, `bun run docs` and `bun run test` with the time
+// limit of dogfood-57 ruling 8, once each and in that order, and that
+// neither the job nor any of those steps has an `if` or a
+// `continue-on-error`, either of which would let the job succeed
 // with the docs unbuilt. Counterexamples: `docs` missing, after `test` or
 // in another job; a docs step with `if: false` or `continue-on-error:
 // true`. New behavior; at the base the job runs no `bun run docs`.
@@ -18,7 +19,11 @@ declare const process: { cwd: () => string }
 const workflowPath = `${process.cwd()}/.github/workflows/check.yml`
 
 /** The commands the job must run, in this order (AGENTS.md). */
-const gates = ["bun run check", "bun run docs", "bun run test"]
+const gates = [
+  "bun run check",
+  "bun run docs",
+  "bun run test --testTimeout=30000",
+]
 
 /** The keys that let a step or a job pass without its work succeeding. */
 const skippable = { if: Schema.Unknown, "continue-on-error": Schema.Unknown }

@@ -2,7 +2,9 @@
 // the log and its twin, the same log without its `FindingSettled`s, give
 // the same verdict for every member of the session command union but
 // `overrule`, with dogfood-55's fixed arguments
-// (overrule-elsewhere-commands.ts), the same standing gate and the same
+// (overrule-elsewhere-commands.ts), and for `overrule` of each finding the
+// ledger lists, named by its qualified id, each log judged with its own
+// ledger (review my9ekknj-kbdqgt F1); the same standing gate and the same
 // scheduled review; except that `review` may be allowed in one and refused
 // in the other while a review that asked for changes awaits its correction
 // and one of its recorded findings has a settlement awaiting a review,
@@ -18,9 +20,11 @@
 // settle-elsewhere-property.test.ts run it (review my943vyd-qvyyy3 F2).
 import { expect } from "@effect/vitest"
 import { Option, Schema } from "effect"
+import type { LedgerEntry } from "../../src/domain/account-ledger.ts"
 import { FindingSettled, FindingsRecorded } from "../../src/domain/events.ts"
 import type { OpId } from "../../src/domain/ids.ts"
 import type { ProjectEvent } from "../../src/domain/project-event.ts"
+import { Overrule } from "../../src/domain/session-commands.ts"
 import { Review } from "../../src/domain/session.ts"
 import { AwaitingHandoff } from "../../src/domain/session-state.ts"
 import {
@@ -40,6 +44,12 @@ import { openSessionOf } from "../../src/features/session-phases.ts"
 import { foldSession } from "../../src/features/session.ts"
 import { good } from "./command-fixtures.ts"
 import { commandsAfter } from "./overrule-elsewhere-commands.ts"
+import {
+  explicitOverrulesOf,
+  type Judge,
+  overrulesJudged,
+  ownLedger,
+} from "./overrule-verdicts.ts"
 
 /** `events` without its settlements. */
 export const settleTwinOf = (events: ReadonlyArray<ProjectEvent>) =>
@@ -100,19 +110,31 @@ const settlementOpensReview = (
   )
 }
 
-/** What the rules decide after `events` for `commands`. */
+/** The commands and the overrules both logs are asked about. */
+interface Asked {
+  readonly commands: ReturnType<typeof commandsAfter>
+  readonly overrules: ReadonlyArray<Overrule>
+  readonly exempt: boolean
+}
+
+/**
+ * What the rules decide after `events` for the commands and the overrules
+ * `asked` holds, `judge` judging each `overrule` with `ledger`.
+ */
 const decidedAfter = (
   events: ReadonlyArray<ProjectEvent>,
-  commands: ReturnType<typeof commandsAfter>,
-  exempt: boolean,
+  ledger: ReadonlyArray<LedgerEntry>,
+  asked: Asked,
+  judge: Judge,
 ) => {
   const { state } = foldSession(events)
   return {
-    verdicts: commands.map((command) =>
-      exempt && Schema.is(Review)(command)
+    verdicts: asked.commands.map((command) =>
+      asked.exempt && Schema.is(Review)(command)
         ? "exempt"
         : allowed(command, state, good),
     ),
+    overrules: overrulesJudged(events, ledger, asked.overrules, judge),
     gate: Option.flatMap(openSessionOf(state), (open) => open.standingGate),
     scheduled: scheduledReviewOf(state),
   }
@@ -133,22 +155,32 @@ const comparable = (decided: unknown): string =>
  * oracle's current change list there: every decision but an exempt
  * `review`'s equal to the twin's; in ruling 1's state, each `review`
  * refused in the twin, and refused with the settlements only for reasons
- * the twin also gives. Returns whether some `review` there was allowed
- * with the settlements, the exception taking effect.
+ * the twin also gives; each `overrule` judged by `judge` with its own
+ * log's ledger. Returns whether some `review` there was allowed with the
+ * settlements, the exception taking effect.
  */
 export const stateChecked = (
   events: ReadonlyArray<ProjectEvent>,
   name: string,
   oracleList: Option.Option<ReadonlyArray<OpId>>,
+  judge: Judge = allowed,
 ) => {
   const commands = commandsAfter(events)
   const twin = settleTwinOf(events)
-  const exempt = settlementOpensReview(events, oracleList, name)
-  const decided = comparable(decidedAfter(events, commands, exempt))
-  const twinDecided = comparable(decidedAfter(twin, commands, exempt))
+  const asked = {
+    commands,
+    overrules: explicitOverrulesOf(events),
+    exempt: settlementOpensReview(events, oracleList, name),
+  }
+  const decided = comparable(
+    decidedAfter(events, ownLedger(events), asked, judge),
+  )
+  const twinDecided = comparable(
+    decidedAfter(twin, ownLedger(twin), asked, judge),
+  )
   if (decided !== twinDecided)
     expect(JSON.parse(decided), name).toEqual(JSON.parse(twinDecided))
-  if (!exempt) return false
+  if (!asked.exempt) return false
   const opened = commands
     .filter(Schema.is(Review))
     .map((review) => reviewOpened(review, events, twin, name))

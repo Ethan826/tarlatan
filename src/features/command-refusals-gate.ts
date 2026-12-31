@@ -45,8 +45,10 @@ export const noReviewOwedNext =
 
 /**
  * `review` when the session awaits close and a gate review stands, outside
- * the re-review after an overrule or a settlement (dogfood-56 ruling 1):
- * no review is owed, and close may run;
+ * the re-review after an overrule: no review is owed, and close may run. A
+ * settlement alone never lets `review` run here, since it does so only
+ * after a review that asked for changes and does not pass (dogfood-56
+ * ruling 1; dogfood-57 ruling 3);
  * `next` names `tl session close --finished` (review finding F2).
  */
 export class NoReviewOwed extends Schema.TaggedClass<NoReviewOwed>()(

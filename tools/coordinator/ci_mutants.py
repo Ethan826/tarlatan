@@ -4,7 +4,7 @@
 mutants.json is a list of {"name", "file", "find", "replace", "tests"}: "find" must occur exactly once in "file".
 A control run with no fault, over every listed test file, is added here. Pushes ci/<name> with two commits: the parent
 holds exactly <tree>; its child holds only the mutants workflow and the runner, so the push starts no other workflow.
-Exit 0 only when the run concluded success: the control passed and an assertion failed under every mutant.
+Exit 0 only when the run concluded success: the control passed and runner.py reported every mutant as KILLED.
 The branch is public. Blind spot: Linux only, and a mutant proves only the fault it plants."""
 import json, os, re, subprocess, sys, tempfile, time
 M, R = '/Users/ethan/Desktop/tarlatan', 'Ethan826/tarlatan'

@@ -9,12 +9,14 @@
 // current tree as far as the log says: no implementation or correction is
 // running or interrupted, the last attempt on the current line is not one
 // that ended unusable, and no restore is held. The first covering review
-// on the line is the one cited. Pure and total.
+// on the line is the one cited. Since dogfood-57 (ruling 2) an awaiting
+// settlement carries the reason its last review after the change does not
+// count, from the same tests of trees and trust (settlement-trees.ts).
+// Pure and total.
 import { Array as Arr, HashMap, HashSet, Option } from "effect"
 import type { ChangeAuthor } from "../domain/change-events.ts"
 import { qualifiedFindingId } from "../domain/findings.ts"
 import type { OpId, Revision } from "../domain/ids.ts"
-import { Roles } from "../domain/roles.ts"
 import {
   type FindingSettled,
   SettlementAwaiting,
@@ -24,16 +26,16 @@ import {
   type SettlementState,
 } from "../domain/settlement-events.ts"
 import { resolvedTree } from "./session-current-tree.ts"
-import {
-  attemptOf,
-  isUnfinished,
-  isWithdrawn,
-  type LineAttempt,
-  type SessionLine,
-} from "./session-line-model.ts"
+import { attemptOf, type SessionLine } from "./session-line-model.ts"
 import { currentLine } from "./session-line-walk.ts"
 import type { OpenRunning } from "./session-running.ts"
-import { usable } from "./step-outcome.ts"
+import { notCountedOf } from "./settlement-not-counted.ts"
+import {
+  endKeptOn,
+  handedTree,
+  usableReview,
+  worktreeTrusted,
+} from "./settlement-trees.ts"
 
 /**
  * Each settlement of `open` in log order with its state, who logged its
@@ -84,7 +86,10 @@ const stateOf = (
 ): SettlementState =>
   Arr.contains(open.changeLists.current, settled.changeOpId)
     ? Option.match(inForceBy(open, current, settled), {
-        onNone: (): SettlementState => new SettlementAwaiting(),
+        onNone: (): SettlementState =>
+          new SettlementAwaiting({
+            notCounted: notCountedOf(open, settled.changeOpId),
+          }),
         onSome: (reviewOpId) => new SettlementInForce({ reviewOpId }),
       })
     : new SettlementLapsed()
@@ -131,46 +136,12 @@ const covers = (
 ): boolean =>
   Option.exists(
     attemptOf(open.line, opId),
-    (attempt) =>
-      attempt.role === Roles.Reviewer &&
-      finishedUsable(attempt) &&
-      Option.contains(attempt.tree, tree),
+    (attempt) => usableReview(attempt) && handedTree(attempt, tree),
   ) &&
-  Option.contains(HashMap.get(open.keptTrees.ends, opId), tree) &&
+  endKeptOn(open, opId, tree) &&
   Option.exists(HashMap.get(open.changeLists.atLaunch, opId), (list) =>
     Arr.contains(list, changeOpId),
   )
-
-/**
- * Whether the worktree may be taken for the current tree: no
- * implementation or correction runs or was interrupted, the last attempt
- * on the current line is not an edit that ended unusable, and no restore
- * is held.
- */
-const worktreeTrusted = (open: OpenRunning): boolean =>
-  !Arr.some(open.line.attempts, (attempt) => runningEdit(open.line, attempt)) &&
-  !Option.exists(lastOnLine(open.line), unusableEdit) &&
-  Option.isNone(open.session.heldRestore)
-
-/** The last attempt on the current line of `line`; none at the open. */
-const lastOnLine = (line: SessionLine): Option.Option<LineAttempt> =>
-  Option.flatMap(Arr.last(currentLine(line)), (opId) => attemptOf(line, opId))
-
-/** Whether `attempt` is an edit with no `Finished` that no retry withdrew. */
-const runningEdit = (line: SessionLine, attempt: LineAttempt): boolean =>
-  attempt.role !== Roles.Reviewer &&
-  isUnfinished(attempt) &&
-  !isWithdrawn(line, attempt.opId)
-
-/** Whether `attempt` is an edit that finished unusable. */
-const unusableEdit = (attempt: LineAttempt): boolean =>
-  attempt.role !== Roles.Reviewer &&
-  Option.isSome(attempt.outcome) &&
-  !finishedUsable(attempt)
-
-/** Whether `attempt` finished with an outcome usable for its role. */
-const finishedUsable = (attempt: LineAttempt): boolean =>
-  Option.exists(attempt.outcome, (outcome) => usable(attempt.role, outcome))
 
 /** Who logged change `changeOpId` of the open session, if it did. */
 const authorOf = (

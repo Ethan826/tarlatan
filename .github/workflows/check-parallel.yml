@@ -24,11 +24,11 @@ jobs:
           - bun run check
           - bun run recursion
           - bun run docs
-          - bun run test --shard=1/5
-          - bun run test --shard=2/5
-          - bun run test --shard=3/5
-          - bun run test --shard=4/5
-          - bun run test --shard=5/5
+          - bun run test --testTimeout=30000 --shard=1/5
+          - bun run test --testTimeout=30000 --shard=2/5
+          - bun run test --testTimeout=30000 --shard=3/5
+          - bun run test --testTimeout=30000 --shard=4/5
+          - bun run test --testTimeout=30000 --shard=5/5
     name: ${{ matrix.run }}
     runs-on: ubuntu-latest
     steps:

@@ -2,7 +2,8 @@
 // --attest` (plan "Slice A2"; client selection design, "Launch" and "The
 // Claude reviewer"; dogfood-23 owner rulings 4 to 11): the chosen client
 // reviews the attested candidate after a usable implement or correct, again
-// after an overrule or a settlement (dogfood-56 ruling 1), or as the gate
+// after a review that asked for changes once an overrule or a settlement of
+// one of its findings allows it (dogfood-56 ruling 1), or as the gate
 // review owed after a passing review. The launch protocol is attempt.ts;
 // this file is the reviewer's plan, built from the locked fold. The flags
 // choose the client and scope, each the
@@ -15,7 +16,8 @@
 // ruling 6); then the attribute check runs again and the snapshot is taken
 // and checked, and it must equal the session's current tree (drift). After
 // an edit, and for the gate review owed after a passing review even when an
-// overrule or a settlement also allows a re-review, batch I is
+// overrule also allows a re-review (a settlement alone never allows one
+// after a passing review; dogfood-57 ruling 3), batch I is
 // [`ClientChosen` (a departure
 // only), `SnapshotTaken`, `HandoffApproved`, `Intended`, `ReviewScoped`,
 // `LauncherRecorded`, `BriefRecorded`, `SnapshotKept(KeptAtStart)`], the

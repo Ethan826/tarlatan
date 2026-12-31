@@ -10,12 +10,15 @@
 // are in no brief, though the change is listed; one that lapsed while
 // `changesHeldBy` still holds its change is in brief-settlements-held.test.ts.
 // When the settlements alone make the brief too long, `review` is refused
-// with `BriefTooLarge` and nothing is appended or launched. The shared steps
-// are in brief-settlements-steps.ts. Counterexamples: a settlement in one
-// section only; a reviewer asked to check a change the tree does not
-// include; a brief too long published.
+// with `BriefTooLarge` and nothing is appended or launched; no brief file
+// is left and no file was published (review my9ekknj-kbdqgt F3; dogfood-57
+// fact 3). The shared steps are in brief-settlements-steps.ts.
+// Counterexamples: a settlement in one section only; a reviewer asked to
+// check a change the tree does not include; a brief too long published,
+// also one removed again.
 import { describe, expect, it } from "@effect/vitest"
-import { Array as Arr, Effect, Exit, Option, Schema } from "effect"
+import { Array as Arr, Effect, Exit, Option, Order, Schema } from "effect"
+import { readdirSync } from "node:fs"
 import { Clients } from "../../src/domain/clients.ts"
 import { Roles } from "../../src/domain/roles.ts"
 import { scheduledReviewOf } from "../../src/features/review-schedule.ts"
@@ -162,13 +165,46 @@ const refusedTooLarge = (harness: Harness) =>
     yield* settledBy(harness, first, ids, "e".repeat(500))
     const before = yield* eventsOf(harness)
     const launches = harness.client.launches.length
+    const briefs = briefFilesOf(harness)
+    const traced = harness.trace.length
+    // The probes see the earlier launches' briefs, so they can see one.
+    expect(briefs).not.toEqual([])
+    expect(publishedPaths(harness.trace).some(isBrief)).toBe(true)
     const exit = yield* Effect.exit(reviewedAsScheduled(harness))
     expect(Exit.isFailure(exit)).toBe(true)
     const error = Option.getOrUndefined(Exit.findErrorOption(exit))
     expect(Schema.is(BriefTooLarge)(error)).toBe(true)
     expect(yield* eventsOf(harness)).toEqual(before)
     expect(harness.client.launches.length).toBe(launches)
+    expect(briefFilesOf(harness)).toEqual(briefs)
+    expect(publishedPaths(harness.trace.slice(traced))).toEqual([])
   })
+
+/** The brief files in the harness's state directory, sorted. */
+const briefFilesOf = (harness: Harness): ReadonlyArray<string> =>
+  Arr.sort(
+    readdirSync(harness.context.settings.stateDir).filter(isBrief),
+    Order.String,
+  )
+
+/** The suffix of a published brief (attempt-files.ts). */
+const briefSuffix = ".brief.md"
+
+/** Whether a file name or path is a brief's. */
+const isBrief = (name: string): boolean => name.endsWith(briefSuffix)
+
+/**
+ * Every path published in `trace`, whatever the file: the refusal comes
+ * before the step that publishes the brief (attempt-intent.ts), so a
+ * brief published and then removed shows here too (review my9ekknj-kbdqgt
+ * F3; dogfood-57 fact 3).
+ */
+const publishedPaths = (trace: Harness["trace"]): ReadonlyArray<string> =>
+  trace.filter((entry) => entry.kind === "publish").flatMap(pathsOf)
+
+/** The paths of one trace entry. */
+const pathsOf = (entry: Harness["trace"][number]): ReadonlyArray<string> =>
+  entry.items.map(String)
 
 describe("settlements in the briefs, through the launches (fact 12)", () => {
   it.effect(

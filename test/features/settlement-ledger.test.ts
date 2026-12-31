@@ -11,7 +11,9 @@
 // overrule and when only lapsed settlements are left. As `status` and
 // `next --json` encode an entry (fact 5), an open finding carries
 // `awaitingSettlement` until a usable review sees the change, then reads
-// "settled" with no such key. Every correction
+// "settled" with no such key. Since dogfood-57 (ruling 2) the awaiting
+// settlement also carries its reason, none when no review followed the
+// change. Every correction
 // here answers every finding of the review it corrects
 // (finding-ledger-oracle.ts). Counterexamples: a wrong order of
 // precedence; one of the two hidden.
@@ -27,6 +29,7 @@ import { ChangeAuthors } from "../../src/domain/change-events.ts"
 import { FindingOverruledElsewhere } from "../../src/domain/events.ts"
 import { Success } from "../../src/domain/outcomes.ts"
 import type { ProjectEvent } from "../../src/domain/project-event.ts"
+import * as reasons from "../../src/domain/settlement-not-counted.ts"
 import { ledgerOf } from "./finding-ledger-oracle.ts"
 import { changeOpId, loggedChange } from "./line-changes.ts"
 import { endTree } from "./line-requests.ts"
@@ -117,7 +120,14 @@ describe("the ledger with settlements (fact 11)", () => {
     )
     const awaiting = f1After([...settledOnB, ...loggedChange(2, b, d)])
     expect(Schema.is(LedgerAnsweredReviewed)(awaiting.disposition)).toBe(true)
-    expect(awaiting.awaitingSettlement).toEqual(Option.some(cited(1)))
+    expect(awaiting.awaitingSettlement).toEqual(
+      Option.some({
+        ...cited(1),
+        notCounted: Option.some(
+          new reasons.ReviewGivenOtherTree({ reviewOpId: opId(4) }),
+        ),
+      }),
+    )
     const lapsed = f1After([...settledOnB, ...loggedChange(2, b, endTree(3))])
     expect(Schema.is(LedgerAnsweredReviewed)(lapsed.disposition)).toBe(true)
     expect(lapsed.awaitingSettlement).toEqual(Option.none())
@@ -133,7 +143,9 @@ describe("the ledger with settlements (fact 11)", () => {
     expect(entry.disposition).toEqual(
       new LedgerSettled({ settlement: cited(1), reviewOpId: opId(4) }),
     )
-    expect(entry.awaitingSettlement).toEqual(Option.some(cited(3)))
+    expect(entry.awaitingSettlement).toEqual(
+      Option.some({ ...cited(3), notCounted: Option.none() }),
+    )
   })
 
   it("encodes awaitingSettlement only while a settlement awaits", () => {

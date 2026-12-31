@@ -141,7 +141,10 @@ Both also say what became of every finding of the open session, as `tl
 account` does. After each finding of the awaited review, `tl next`
 prints its disposition, such as `answered, not reviewed` once a
 correction has answered it. It then lists the earlier reviews' findings
-that still need something and those with a settlement awaiting a review.
+that still need something and those with a settlement awaiting a review,
+and, when
+tarlatan can give it, the reason a review did not count ("Findings",
+below). In the JSON the reason is the key `notCounted`.
 It names any findings copy it could not read, and ends with a count of
 every disposition. An earlier review's finding that was overruled,
 settled, or answered and then reviewed is only counted, unless a
@@ -297,12 +300,38 @@ on a tree that includes the change. The tree at the end of that review
 must be the tree the review was given, and tarlatan must have kept that
 end tree. Until then the finding's disposition stays the same, and
 `next`, `status`, and `tl account` say that the settlement awaits a
-review. While it does, you may run `review` again before you correct the
-findings of the review that raised it, as you may after an overrule.
-That run is the between review. No review passes because of a
-settlement. A later edit that makes a new tree means that the settlement
-awaits a review again. If a back-up or an edit returns to a tree without
-the change, the settlement has lapsed.
+review. While it does, and when the review that raised the finding asked for
+changes and you have not corrected its findings yet, you may run `review`
+again before the correction, as you may after an overrule. That run
+is the between review. After a
+review that passed, tarlatan never allows another `review` because of a
+settlement alone. No review passes because of a settlement.
+
+Tarlatan can also give the reason a review did not count for an awaiting
+settlement. The reason concerns one review: the last usable review on the
+current line that tarlatan launched after the change was logged. It is
+the first of these that is true:
+
+- the review was given a different tree from the current one: an edit or a
+  back-up has changed the tree since that review;
+- tarlatan did not keep the tree at the end of the review;
+- the tree at the end of the review is not the tree it was given;
+- the worktree may differ from the current tree, because an implementation
+  or a correction is running, was interrupted, or ended unusable, or
+  because a restore is pending.
+
+Tarlatan gives no reason when no usable review on the current line ran
+after the change, when the log does not say which tree the review was
+given, or when none of the four is true. The text then says only that the
+settlement awaits a review. `tl next` and `tl account` print the reason in
+their text, after "awaits a review", and `tl account` prints it after
+"awaiting a review" too. For the first three reasons the text gives the
+review's id. `tl status` prints only JSON. There, and in the JSON of `tl
+next` and `tl account`, the reason is the key `notCounted`, which has the
+review's id and is absent when there is no reason. A later edit that makes
+a new tree means that the settlement awaits a review again. If a back-up
+or an edit returns to a tree without the change, the settlement has
+lapsed.
 
 - Settle a finding before the gate review. After a gate review that
   passes, tarlatan refuses another review with `NoReviewOwed`, so a
@@ -310,8 +339,10 @@ the change, the settlement has lapsed.
 - A review does not count for a settlement if tarlatan did not keep the
   tree at the review's end, or if that tree differs from the one the
   review was given. If that review was the gate review, the settlement
-  stays unreviewed too, although the text still says that it awaits a
-  review. `status` lists an end tree that was not kept.
+  stays unreviewed too, although the text still says that the settlement
+  awaits a review. The reason that follows has the gate review's id when
+  the gate review is the last usable review after the change.
+  `status` lists an end tree that was not kept.
 - You can overrule the finding instead, as long as the session is open,
   no attempt is unfinished, no restore is pending and tarlatan can read
   the review's findings. A back-up is often possible, but tarlatan can

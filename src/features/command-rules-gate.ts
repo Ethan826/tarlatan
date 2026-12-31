@@ -166,7 +166,9 @@ export const reviewState: Rule = (state) =>
 /**
  * `NoReviewOwed` from the log alone (review finding F2): when the session
  * awaits close, a gate review stands and no re-review after an overrule
- * or a settlement applies, so Program reports it before any observation,
+ * applies (a settlement alone never allows one while the session awaits
+ * close: dogfood-56 ruling 1; dogfood-57 ruling 3), so Program reports it
+ * before any observation,
  * such as Codex's pin check, could fail first. None in every other state;
  * `WrongState` stays with the rest of the state rule.
  */

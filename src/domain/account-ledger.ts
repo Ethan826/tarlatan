@@ -8,6 +8,7 @@ import { Array as Arr, Effect, Option, Schema } from "effect"
 import { OverruleShown } from "./account-justification.ts"
 import { ChangeAuthor, ChangeNote } from "./change-events.ts"
 import { OpId } from "./ids.ts"
+import { NotCounted } from "./settlement-not-counted.ts"
 
 /**
  * The correction a disposition rests on: its operation and its round.
@@ -127,11 +128,24 @@ export const FindingDisposition = Schema.Union([
 export type FindingDisposition = typeof FindingDisposition.Type
 
 /**
+ * A settlement that awaits a review, as the ledger cites it (dogfood-56
+ * ruling 11): the {@link CitedSettlement}, and since dogfood-57 (ruling
+ * 2) `notCounted`, the same reason as its `SettlementAwaiting` holds, the
+ * key absent when that has none.
+ */
+export const AwaitingSettlement = Schema.Struct({
+  ...CitedSettlement.fields,
+  notCounted: Schema.OptionFromOptionalKey(NotCounted),
+})
+/** A settlement awaiting a review; see {@link AwaitingSettlement}. */
+export type AwaitingSettlement = typeof AwaitingSettlement.Type
+
+/**
  * A finding's last awaiting settlement (dogfood-56 ruling 11): none by
  * default, and no key when none, so an entry with no such settlement
  * encodes as before.
  */
-const awaitingField = Schema.OptionFromOptionalKey(CitedSettlement).pipe(
+const awaitingField = Schema.OptionFromOptionalKey(AwaitingSettlement).pipe(
   Schema.withConstructorDefault(Effect.succeed(Option.none())),
 )
 

@@ -31,4 +31,5 @@ jobs:
       # land.yml lands assisted on main once this job passes, so the docs
       # build is a gate here too (dogfood-39 ruling 6; audit F4).
       - run: bun run docs
-      - run: bun run test
+      # The limit covers a runner that stalls (dogfood-57 ruling 8).
+      - run: bun run test --testTimeout=30000

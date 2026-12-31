@@ -11,6 +11,7 @@ import { ChangeAuthor, ChangeNote } from "./change-events.ts"
 import { OpId } from "./ids.ts"
 import { SessionId } from "./session.ts"
 import { nonEmptyText } from "./session-event-fields.ts"
+import { notCountedField } from "./settlement-not-counted.ts"
 
 const findingSettledClass = Schema.TaggedClass<FindingSettled>()
 /**
@@ -48,11 +49,14 @@ export class SettlementInForce extends settlementInForceClass(
 const settlementAwaitingClass = Schema.TaggedClass<SettlementAwaiting>()
 /**
  * The settlement awaits a review: its change is in the current change
- * list, and the settlement is not in force.
+ * list, and the settlement is not in force. Since dogfood-57 (ruling 2),
+ * `notCounted` says why the last usable review on the current line
+ * launched after the change does not count for it, when one does not;
+ * the key is absent otherwise.
  */
 export class SettlementAwaiting extends settlementAwaitingClass(
   "SettlementAwaiting",
-  {},
+  { notCounted: notCountedField },
 ) {}
 
 const settlementLapsedClass = Schema.TaggedClass<SettlementLapsed>()

@@ -1,7 +1,8 @@
 // What `tl account`'s justification says of a finding beyond whether a
 // correction answered it: overruled with its ruling, or not, and since
 // dogfood-56 (ruling 13) every settlement of the finding in log order, each
-// with its change and its state; and on a logged change's row, one line
+// with its change and its state, an awaiting one with its reason when it
+// has one (dogfood-57 ruling 2); and on a logged change's row, one line
 // for each finding the change was logged as settling, with the evidence.
 // "no settlement recorded" is printed only for an answered finding with no
 // `FindingSettled`. Apart from account-justification.ts so that module
@@ -19,6 +20,7 @@ import type {
 } from "../domain/account-settlements.ts"
 import { reversiblyPrintable } from "../domain/printable.ts"
 import type { SettlementState } from "../domain/settlement-events.ts"
+import { notCountedText } from "./settlement-not-counted.ts"
 
 /** The finding's overrule with its ruling, or that it was not overruled. */
 export const overruledText = (finding: ShownFinding): string =>
@@ -83,6 +85,7 @@ const markText = (mark: SettlementMark): string =>
 const stateWords = (state: SettlementState): string =>
   Match.valueTags(state, {
     SettlementInForce: (inForce) => `in force, review ${inForce.reviewOpId}`,
-    SettlementAwaiting: () => "awaiting a review",
+    SettlementAwaiting: (awaiting) =>
+      `awaiting a review${notCountedText(awaiting.notCounted)}`,
     SettlementLapsed: () => "lapsed",
   })

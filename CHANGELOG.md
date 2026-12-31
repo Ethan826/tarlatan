@@ -98,6 +98,29 @@ release is 0.4.0.
 - `tl account` lists every settlement of a finding, with its state, on
   the finding's justification line. On a change's row it lists the
   findings the change settles.
+- Tarlatan can give the reason a review did not count for an awaiting
+  settlement (dogfood-57). The reason concerns the last usable review on
+  the current line that ran after the change was logged. It is the first
+  of these that is true:
+  - the review was given a different tree from the current one;
+  - tarlatan did not keep the tree at the end of the review;
+  - the tree at the end of the review is not the tree it was given;
+  - the worktree may differ from the current tree, because an
+    implementation or a correction is running, was interrupted, or ended
+    unusable, or because a restore is pending.
+
+  Tarlatan gives no reason when no usable review on the current line ran
+  after the change, when the log does not say which tree the review was
+  given, or when none of the four is true. `next` and `tl account` print
+  the reason in their text, after "awaits a review", and `tl account`
+  prints it after "awaiting a review" too. The text gives the review's id
+  for the first three reasons. In the JSON of `status`, `next`, and `tl
+  account` the reason is the key `notCounted` of `SettlementAwaiting` and
+  of the ledger's `awaitingSettlement`. Its value is a tagged value with
+  the review's id: `ReviewGivenOtherTree`, `ReviewEndNotKept`,
+  `ReviewEndMoved`, or `WorktreeUntrusted`. When there is no reason, the
+  key is absent and the output is as before. The rules that allow or
+  refuse a command do not change, and the log stays at format 6.
 
 ## 0.3.18 (2026-12-27)
 

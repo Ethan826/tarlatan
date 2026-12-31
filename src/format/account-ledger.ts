@@ -7,7 +7,8 @@
 // it, the evidence and the review for a settled one (dogfood-56), the
 // correction's round
 // and operation and the review that saw the answer for an answered one;
-// then the settlement that awaits a review, when it has one;
+// then the settlement that awaits a review, when it has one, with its
+// reason, when it has one (dogfood-57 ruling 2);
 // one line for a review whose findings cannot be known, in its place; then
 // one line counting each disposition, the unreadable reviews on their own.
 // With no entry it says that no finding was raised. Paths are code spans
@@ -30,6 +31,7 @@ import {
 import type { Account } from "../domain/account.ts"
 import { reversiblyPrintable } from "../domain/printable.ts"
 import { markdownPath } from "./account-markdown-path.ts"
+import { notCountedText } from "./settlement-not-counted.ts"
 
 /** One disposition: whether a disposition is it, and its words. */
 export interface DispositionKind {
@@ -73,13 +75,17 @@ export const entryWords = (finding: LedgerFinding): string =>
 
 /**
  * What follows a finding's disposition when it has a settlement awaiting
- * a review (dogfood-56 ruling 12); nothing otherwise.
+ * a review (dogfood-56 ruling 12), with the reason the settlement gives,
+ * when it gives one (dogfood-57 ruling 2); nothing otherwise.
  */
 export const awaitingText = (finding: LedgerFinding): string =>
   Option.match(finding.awaitingSettlement, {
     onNone: () => Str.empty,
     onSome: (awaiting) =>
-      `; settlement by change ${awaiting.changeOpId} awaits a review`,
+      Str.ReducerConcat.combineAll([
+        `; settlement by change ${awaiting.changeOpId} awaits a review`,
+        notCountedText(awaiting.notCounted),
+      ]),
   })
 
 /** What the section reads when the session's reviews raised no finding. */

@@ -1,15 +1,15 @@
 // Three fixed histories of fact 8 (dogfood-56; coordinator ruling R10,
 // review my7rpj8a-frgroz F1 and F2, review my943vyd-qvyyy3 F3), each with
 // its settlements' states at the end, so that a test fails when `covers`
-// or `worktreeTrusted` (src/features/settlement-states.ts) drops a
-// condition, or the citation changes. In the first, a review was handed the
-// current tree but launched before the settling change was in the list:
-// without the launch condition it would put the settlement in force. In the
-// second, a covering review saw the tree, and a back-up was requested and
-// has not completed: without the held-restore condition the settlement
-// would be in force. In the third, two reviews cover the change, and the
-// first is cited. Built as settlement-fixed.ts builds its histories; change
-// k is op-c<k>.
+// (src/features/settlement-states.ts) or `worktreeTrusted`
+// (src/features/settlement-trees.ts) drops a condition, or the citation
+// changes. In the first, a review was handed the current tree but launched
+// before the settling change was in the list: without the launch condition
+// it would put the settlement in force. In the second, a covering review
+// saw the tree, and a back-up was requested and has not completed: without
+// the held-restore condition the settlement would be in force. In the
+// third, two reviews cover the change, and the first is cited. Built as
+// settlement-fixed.ts builds its histories; change k is op-c<k>.
 import { Success } from "../../src/domain/outcomes.ts"
 import { changeOpId, loggedChange } from "./line-changes.ts"
 import { backUpOn, toAttempt } from "./line-requests.ts"

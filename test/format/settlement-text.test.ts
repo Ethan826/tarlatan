@@ -52,7 +52,10 @@ const awaiting = (id: string) =>
     severity: "major",
     path: Option.some("a.ts"),
     disposition: new LedgerOpen(),
-    awaitingSettlement: Option.some(cited("op-c1")),
+    awaitingSettlement: Option.some({
+      ...cited("op-c1"),
+      notCounted: Option.none(),
+    }),
   })
 
 /** Finding `id` of op-2, settled by op-c1 and seen by op-3. */

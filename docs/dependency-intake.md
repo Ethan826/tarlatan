@@ -555,10 +555,11 @@ Added 2026-11-15. No new package: both ship inside the pinned `effect`.
   direct entry. `@types/markdown-it` (markdown-it ships no types) brings
   `@types/linkify-it` 5.0.0 and `@types/mdurl` 2.0.0, dev-only, types
   only.
-- Fit: imported only by the marker scan in Format, in the `commonmark`
-  preset, as Format imports picomatch. The scan reads the block tokens
-  to tell code from prose; what counts as the marker stays tarlatan's
-  rule.
+- Fit: in `src/`, imported only by the marker scan in Format, in the
+  `commonmark` preset, as Format imports picomatch. The scan reads the
+  block tokens to tell code from prose, and tarlatan's own code then
+  decides what counts as the marker. Some tests import markdown-it too,
+  such as the test of the account's Markdown.
 - Release cycle and maintenance: markdown-it organization, active; 14.x
   since 2024. The types come from DefinitelyTyped.
 - Security and supply chain: no install scripts in any of these

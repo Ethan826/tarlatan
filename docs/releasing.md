@@ -84,15 +84,32 @@ The coordinator does these steps in order:
    ([Before a session](coordinating.md#before-a-session)).
 5. Present the decision docket to the owner ([the backlog](backlog.md),
    "Decision docket"), and say so when it is empty. In step 6, write what
-   the owner decided, or that the docket was empty, in a line that starts
-   with "Decision docket:".
+   the owner decided, or that the docket was empty, in a list item that
+   starts with "Decision docket:".
 6. Make the closing commit, by the rules in the preamble of
    [the backlog](backlog.md):
-   - In the backlog, change the current-train line to the next train.
-     Delete the rows whose expiry date is today or earlier, and the rows
-     of items that are in this release.
-   - In the new release's `CHANGELOG.md` entry, append the wrapper switches,
-     the "Decision docket:" line, and both kinds of deleted rows.
+   - In the backlog's preamble, give the train of this release as the
+     closed train, with today's date, and the next train as the current
+     one. Delete the rows whose expiry date is today or earlier, and the
+     rows of items that are in this release.
+   - In the new release's `CHANGELOG.md` entry, append the line
+     `Train <number> closed on <YYYY-MM-DD>:`, one blank line, and a list.
+     The list has the wrapper switches, the "Decision docket:" item, and
+     both kinds of deleted rows.
+
+   `test/docs/backlog.test.ts` checks both files, and accepts only the exact
+   form they have now:
+
+   - The preamble gives the trains on one line, which starts with `The
+     current train is T<number>, and T<number> closed on <YYYY-MM-DD>.`. No
+     other line of the backlog gives the current train or a closed one.
+   - Every train from 1 to the closed train has one closing list, and the
+     latest list gives the same train and day as the preamble. From train 2
+     on, each list has exactly one item that starts with
+     `Decision docket: `.
+   - Each row of the Queue has six cells, with one space on each side of
+     each cell.
+   - Neither file has an HTML comment.
 
    The release is already tagged, so the closing commit comes after the
    tagged commit. Push the closing commit with the owner's OK.

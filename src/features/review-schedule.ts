@@ -1,8 +1,10 @@
 // The review the schedule names for a launch (client selection design,
 // "Launch" and "When `review` may run"; dogfood-24 owner rulings 6 and
 // 13): the open session's `nextReview`, or, where it owes none and the
-// review runs as the re-review after an overrule or a settlement
-// (dogfood-56 ruling 1), the gate client on the whole tree. The departure
+// review runs as the re-review after an overrule, the gate client on the
+// whole tree. A settlement alone lets `review` run again only after a
+// review that asked for changes and does not pass, where `nextReview`
+// owes a review (dogfood-56 ruling 1; dogfood-57 ruling 3). The departure
 // rules, `ClientChosen.scheduled`, `next` and the launch all take it from
 // here, read from the same fold.
 import { Match, Option } from "effect"
@@ -50,9 +52,10 @@ export const gateReviewOf = (policy: ClientPolicy): ReviewChoice => ({
  * The review the schedule names in `state`, when it names one (dogfood-24
  * owner rulings 6 and 14): the open session's `ReviewDue`; with
  * `NoReviewOwed`, the gate client on the whole tree while the review would
- * run as the re-review after an overrule or a settlement
- * (`awaitsReReview`; design, "When `review` may run"; dogfood-56 ruling
- * 1); none otherwise, and none with no session open.
+ * run as the re-review after an overrule (`awaitsReReview`; design, "When
+ * `review` may run"), which a settlement alone never makes it (dogfood-56
+ * ruling 1; dogfood-57 ruling 3); none otherwise, and none with no session
+ * open.
  */
 export const scheduledReviewOf = (
   state: SessionState,
