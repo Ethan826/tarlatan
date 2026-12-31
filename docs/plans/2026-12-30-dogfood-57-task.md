@@ -1,7 +1,7 @@
 # dogfood-57: a sweep of three Queue items
 
-Status: revised after two Codex task reviews, 2026-12-29 ("Task review"
-below). The owner has not approved the session.
+Status: done. The owner approved the session on 2026-12-29, after two Codex
+task reviews ("Task review" below). The session record is at the end.
 
 This is a sweep slice (`docs/backlog.md`, preamble). It contains Q5, Q18,
 and Q17 without the note that moved to Q2. The owner chose the three items on
@@ -260,3 +260,79 @@ coordinator checked them and accepted them, F8 in part.
   for a failed assertion. The behavior stays, for the reason in ruling 6, and
   the README states the limit. Fact 8 now checks each verdict.
 - F9 (minor): the file's bytes are checked while the tests run too. Fact 9.
+
+### Session record (my9hwj3k-fttt3c, 2026-12-29 and 2026-12-30)
+
+The session used the default schedule. Claude (`claude-opus-5-5`)
+implemented and corrected. Codex (`gpt-6.2-sol`) reviewed first and at each
+gate, and Claude reviewed after each correction. The session opened on
+`b035b61` with task rulings T1 and T2. Claude cost $25.01 (implement $16.82;
+corrections $3.05 and $3.80; reviews $0.61 and $0.74). Codex ran on the
+owner's subscription, so tarlatan recorded no cost in dollars for it.
+
+GitHub ran the full checks (Linux) on each tree named below, and the
+coordinator recorded the results with `tl check waive`. One of those records
+was false; see gate review 1. The full suite did not run on macOS.
+
+- Implement (Claude, `my9hwz6x-rp0fjy`). The coordinator then set the
+  30-second test limit of ruling 8 in both workflows and logged the change
+  (`my9kd0lk-i6em0b`), tree `50e4c922`. The checks passed (run 52669643306).
+- Review 1 (Codex, whole, `my9kjgqb-l9h6k6`): two majors, five minors. The
+  majors and one minor were ways around the new test of the backlog, such as
+  a Queue row after a blank line, which the test ignored. The coordinator
+  recorded two rulings: the test must report any text that it does not
+  recognize (R3), and the documents must say when tarlatan gives no reason
+  (R4).
+- Correct 1 (`my9kqymz-wdif6e`): Claude corrected all seven. Tree
+  `78a98e9e`. The checks passed (run 52672677275).
+- Review 2 (Claude, `my9libob-rdwdem`): no findings.
+- A Claude subagent of the coordinator compared the older statements in the
+  documents with the slice and found eleven that the slice had made false or
+  incomplete. The coordinator corrected them, and reworded two of the
+  reasons that `tl` prints. The prose review of the new text reached its
+  limit of three rounds with one strong and nine weak findings. The
+  coordinator fixed those ten findings, and no new auditor read the fixes.
+  The change is `my9m4nr8-690qd2`, tree `b7a0fb24`.
+- The coordinator ran the two mutant runs of "Done when" on that tree. In run 52676269887
+  the control passed, and `runner.py` reported all ten planted faults as
+  `KILLED`. In run 52676272852 it reported the harmless change as `SURVIVED`
+  and the file that does not load as `ERROR`, the results that "Done when"
+  asks for.
+- The full checks failed on that tree (run 52676267815): three lines that
+  the coordinator had edited were longer than 80 characters. The coordinator
+  nevertheless recorded that all eight jobs of the run had passed (waiver
+  `my9mbb72-1ssfih`). The coordinator had written one shell command that
+  tested the result and then made the record, and the shell did not stop
+  when the test failed. The coordinator corrected the record in ruling R5.
+  The coordinator now records a hosted check only with a script that refuses
+  any result but success on the exact tree.
+- Gate review 1 (Codex, whole, `my9mbopf-a94yuh`) therefore ran on a tree
+  with a failed check, and its brief said that the check had passed. The
+  reviewer raised two majors and five minors. Five of the seven were more
+  ways around the test of the backlog. The coordinator wrapped the three
+  lines (`my9mpsej-cffxau`). With the owner's approval, it ruled that the
+  test accepts only the exact form that `docs/backlog.md` and `CHANGELOG.md`
+  have now (R6). R7 replaced R6, because R6 also forbade every line that
+  starts with `<`, and `CHANGELOG.md` has five.
+- Correct 2 (`my9mqwbg-fktwf7`): Claude corrected all seven. Tree
+  `8038fb81`. The checks passed (run 52680714487).
+- Review 3 (Claude, `my9nkxnz-4iazgw`): one minor, about a test case that
+  did not contain what its comment described. The coordinator fixed it by
+  hand (`my9nosbr-tnfg1o`), tree `eb9d2983`. The checks passed (run
+  52681981096).
+- Gate review 2 (Codex, whole, `my9ny3cd-xbcu6y`): one major, three minors,
+  none a fault in how `tl` behaves. Under the stopping rule that the owner
+  had agreed to for this session, the coordinator overruled them and left
+  them to a later session. Q17 in `docs/backlog.md` lists them.
+- The coordinator closed the session as finished, with the owner's OK, after
+  two corrections.
+- "Done when" asks for the mutant runs on the final tree, before the gate
+  review. Correct 2 had rewritten the test of the backlog after those runs,
+  and the coordinator did not repeat them then. The second reader of the
+  landing found this on 2026-12-31. The coordinator repeated both runs that
+  day on tree `eb9d2983`, with the same results (runs 53051617021 and
+  53051616766).
+
+The landed slice is the session's final tree. The account is
+`2026-12-30-dogfood-57-account.md`. `tl account` exited 0 and reported the
+account complete, with no path landed outside the session.

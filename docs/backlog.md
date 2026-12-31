@@ -16,19 +16,22 @@ T1 itself shipped only the two landed slices, dogfood-52 and dogfood-53,
 and the documents of the owner's reform of 2026-12-25, this file among
 them.
 
-Sessions since the last sweep slice: 3. The coordinator updates this
-line when a session opens on this repository.
+Sessions since the last sweep slice: 0 (dogfood-57 is the sweep slice). The
+coordinator updates this line when a session opens on this repository.
 
 The spine is the decided work, Q1 to Q4; it does not expire and counts
 toward the cap of 20 items. It ships as 0.4.0, except for the ledger
 shown by `status` and `next` (dogfood-54), which changes no format and
 shipped in 0.3.18.
 
-The owner set the order of the next sessions on 2026-12-29: the sweep
-slice, then Q20, Q9, Q2, and Q3, and then release 0.4.0 (Q4). Q20 and Q9
-come before Q2 because the projects that use tarlatan lose launches and
-manual work to those two problems now. Q20 and Q9 then ship in 0.4.0, with Q1
-to Q3.
+The owner set the order of the next sessions on 2026-12-29: the sweep slice,
+then Q19, Q20, Q16, Q9, Q2, and Q3, and then release 0.4.0 (Q4). Q19 is
+small. Q20 and Q9 come before Q2 because the projects that use tarlatan have
+those two problems now. An agent stops without usable work, or tarlatan
+refuses to go on from the work it left (Q20), and a coordinator must start
+and record each GitHub check by hand (Q9). Q16 comes before Q2 because,
+until Q16 ships, a reader can take an incomplete review for a complete one.
+Q19, Q20, Q16, and Q9 then ship in 0.4.0 too, with Q1 to Q3.
 
 In the Queue's table, "Entered" is the day the item joined the Queue, and
 "Expires" is the day four weeks later.
@@ -76,7 +79,7 @@ to him at each train. The first docket is
 | Q2 | 41b: close rules and gate budget | feature | 41 decisions | 2026-12-25 | spine |
 | Q3 | Assisted-mode admission | removal | D4-B | 2026-12-25 | spine |
 | Q4 | Release 0.4.0 | release | 41 decisions | 2026-12-25 | spine |
-| Q5 | A gate test for this file | gate | reform | 2026-12-25 | 2027-01-22 |
+| Q5 | A gate test for this file | gate | reform | 2026-12-25 | 2027-01-26 |
 | Q6 | A test that the two check workflows agree | gate | roadmap | 2026-12-25 | 2027-01-22 |
 | Q7 | Split five modules near the line limit | refactor | reform | 2026-12-25 | 2027-01-22 |
 | Q9 | `tl check` on GitHub runners | feature | roadmap | 2026-12-25 | 2027-01-22 |
@@ -87,9 +90,9 @@ to him at each train. The first docket is
 | Q14 | Ask reviewers to open every changed file | feature | Hodos trial | 2026-12-27 | 2027-01-24 |
 | Q15 | Report the changed files a reviewer never read | feature | Hodos trial | 2026-12-27 | 2027-01-24 |
 | Q16 | Let a Claude task reviewer read `--include` files | feature | Hodos report | 2026-12-27 | 2027-01-24 |
-| Q17 | Open findings from dogfood-56 | fix | dogfood-56 | 2026-12-29 | 2027-01-26 |
+| Q17 | Open findings from dogfood-57 | fix | dogfood-57 | 2026-12-29 | 2027-01-26 |
 | Q18 | Put the mutant script in the repository | gate | dogfood-56 | 2026-12-29 | 2027-01-26 |
-| Q19 | Upgrade Effect past the `forEach` fault | fix | durable-effect | 2026-12-29 | 2027-01-26 |
+| Q19 | Upgrade Effect; type-check with TypeScript 7 | fix | durable-effect | 2026-12-29 | 2027-01-26 |
 | Q20 | Stop losing work to "Work incomplete" | feature | interviews | 2026-12-29 | 2027-01-26 |
 | Q21 | Set up a new project with one command | feature | Snoot | 2026-12-29 | 2027-01-26 |
 
@@ -156,6 +159,15 @@ The owner moved two more questions here on 2026-12-29:
   gate review while a correction remains, or for a correction kept in
   reserve.
 
+On 2026-12-30 the owner added a recheck of [the accepted-set
+dossier](plans/2026-12-11-accepted-set-dossier.md) to this item, because
+`close --finished` depends on the accepted set. Skills v8.0.0 changed what
+each label of a claim requires. Give every claim its label under the new
+rules. Start with A7 and A8, which are unresolved: that tarlatan refuses
+exactly the trees outside the set, and that it counts the right changes
+since the reviewed point. If tarlatan relies on a claim without the proof
+that the new rules require, the owner must accept that claim by name.
+
 ### Q3. Assisted-mode admission
 
 Remove the quota hold and the `--waive` step from launches the owner
@@ -185,6 +197,9 @@ event cannot raise the live log to format 6. The decisions note (lines
 
 ### Q5. A gate test for this file
 
+Dogfood-57 did this work, and the row stays until train 3 closes. Q17 has
+one finding about it.
+
 Add `test/docs/backlog.test.ts`. It parses this file and fails on a Queue
 over the cap, a row without an expiry, or a row whose expiry is on or
 before the day the last train closed. It reads that day from the
@@ -209,6 +224,11 @@ The roadmap's entry of 2026-12-25 asks for it
 (`docs/plans/2026-11-24-robustness-roadmap.md:178-184`). The parallel
 workflow repeats the commands by hand, in five test shards
 (`.github/workflows/check-parallel.yml:24-31`).
+
+Since dogfood-57, `test/docs/check-parallel-workflow.test.ts` requires the
+five shards, once each, and forbids an `if` or a `continue-on-error` in that
+job and in the step that runs each command. No test compares the other
+commands of the two workflows yet.
 
 The comparison with the `hosted-ci` skill (Skills v6.1.0) on 2026-12-27
 found three gaps to settle in the same task:
@@ -256,6 +276,12 @@ coordinator asked for a way to record evidence about a named tree, apart
 from the rulings, and to show it in briefs. Whoever drafts the task
 proposes to the owner whether one event can record both the GitHub run and
 that evidence.
+
+Until this ships, the coordinator records a GitHub check for tarlatan's
+sessions with `~/Desktop/tarlatan-runs/record-check.sh`. That script is
+outside the repository, has no tests, and works for one worktree only. If
+this item is delayed, move the script into `tools/coordinator` with a test
+for each refusal.
 
 ### Q10. Deny agents reads of the owner's credential files
 
@@ -337,38 +363,60 @@ and stopped. Until this ships, commit the files, move the worktree to
 that commit, and leave `--include` out. Nobody has checked whether a
 Codex task reviewer can read the copies.
 
-### Q17. Open findings from dogfood-56
+Snoot had the same problem on 2026-12-29, on 0.3.18, in review
+`my9hls1v-87lw36`. Claude's permissions did not allow it to read the
+included instructions, and it judged the document without them. `tl` still
+exited 0. The report's suggestions are:
 
-The third gate review of dogfood-56 (`my9ekknj-kbdqgt`) raised four minor
-findings, none a fault in behavior. The owner agreed on 2026-12-29 to
-leave them to the next session:
+- put the contents of the included files in the brief, with a limit on their
+  size, or let the reviewer read only the copies made for its own review;
+- report the review as incomplete when an included file cannot be read.
 
-- F1: the check of fact 10 (`test/features/settlement-rules-checks.ts`)
-  compares every command but `overrule` with and without settlements.
-  Add `overrule` with an explicit qualified id. Judge it on the log with
-  settlements and on the log without them, each time with the ledger of
-  that log, and expect the same verdict. Include a finding whose
-  settlement is in force.
-- F2: the comments of `test/program/account-settled-handoff.test.ts` say
-  that its review was stopped, but the test records `Success`. Record a
-  stopped review, and check both outcomes of fact 14.
-- F3: the test of a brief that is too long
-  (`test/program/brief-settlements-launch.test.ts`) needs one more
-  assertion: the refused command publishes no brief file.
-- F4: comments in `src/domain/next-review.ts` and
-  `src/features/review-schedule.ts` say that a settlement can let
-  `review` run in the state `NoReviewOwed`. That is wrong. In that state
-  the last review passes, and a settlement alone lets `review` run only
-  after a review that asked for changes. Read the comments of
-  `command-refusals-gate.ts` and `command-rules-gate.ts` for the same
-  mistake.
+Until this ships, you can also put the instructions in the task file, name
+the document in the worktree that the reviewer must read, and leave
+`--include` out. That worked in review `my9hr74o-gvlk67`.
 
-The coordinator noted one more on 2026-12-28:
+### Q17. Open findings from dogfood-57
 
-- When a review ran but did not count for a settlement, `next`,
-  `status`, and `tl account` still say that the settlement "awaits a
-  review", with no reason.
+Q17 used to list other work, which dogfood-57 finished: the four findings of
+dogfood-56's last gate review, and the reason that `next`, `status`, and `tl
+account` give when a review did not count for a settlement. When train 3
+closes, the coordinator lists that work as shipped.
+
+The last gate review of dogfood-57 (`my9ny3cd-xbcu6y`) raised four findings,
+one major and three minor. None is a fault in how `tl` behaves. The
+coordinator overruled them under the stopping rule that the owner had agreed
+to, and left them to a later session:
+
+- F1 (major): the test of this file accepts a cell of the Queue that has no
+  space on either side, such as `|spine|`. The strict form requires one
+  space on each side. The test still reads the right value from such a cell.
+  In `test/docs/backlog-rules.ts`, check the spaces before decoding, and add
+  a counterexample in which a cell has neither space.
+- F2: `README.md` says that tarlatan can omit the reason why a review did
+  not count for a settlement, and refers to `docs/coordinating.md` for the
+  cases in which tarlatan omits the reason. State these three cases in the
+  README: no usable review on the current line ran after the change, the log
+  does not have the tree that the review was given, or none of the four
+  reasons listed in `docs/coordinating.md` is true.
+- F3: `CHANGELOG.md` says that `status`, `next`, and `tl account` each print
+  `notCounted` in two places of their JSON. `next --json` prints it only in
+  the finding ledger. `status` also prints it in the session's settlement
+  states, and `tl account` in the finding's justification.
+- F4: no test of `runner.py` has the word `AssertionError` inside a longer
+  message. Add one that expects `KILLED`, since the runner must keep
+  counting such a message as a failed assertion.
+
+The second reader of the landing found one more task on 2026-12-31. The
+coordinator reworded the documents of dogfood-57 after an agent had compared
+them with the code, and nobody repeated the comparison. In dogfood-57's
+landed text, compare the sentences that the change `my9m4nr8-690qd2` and
+the later steps reworded with the code and with the session's rulings.
+
 ### Q18. Put the mutant script in the repository
+
+Dogfood-57 did this work, and the row stays until train 3 closes. Q17 has
+one finding about it.
 
 `ci_mutants.py` plants faults in a tree, one at a time, and runs the
 named tests on GitHub. It passes only if the tests pass with no fault
@@ -381,7 +429,7 @@ does not apply. The coordinator tried the first two cases once by hand
 on 2026-12-29, and the script failed the run for both, as it should (run
 52593860498).
 
-### Q19. Upgrade Effect past the `forEach` fault
+### Q19. Upgrade Effect; type-check with TypeScript 7
 
 In Effect 4.2.1, which tarlatan pins, a concurrent `Effect.forEach` can
 run one item twice when its concurrency limit is lower than the number
@@ -396,6 +444,25 @@ intake](dependency-intake.md), and put the new version in
 `docs/stability-watch.json`. The test of that file fails when it names
 another version than the one installed.
 
+The owner added the second part on 2026-12-29: run `tsc` from TypeScript 7
+in `bun run check`, and keep TypeScript 6 installed for the tools that load
+the compiler as a library. The coordinator tried this in a scratch copy that
+day, with 7.1.2 installed as `@typescript/native` beside 6.0.3 and with
+typescript-eslint 8.79.0. The type check, ESLint on two folders, TypeDoc,
+and two test files that load the compiler all passed. With both installed,
+`node_modules/.bin/tsc` was version 7. The type check took about 1 second
+with version 7 and 9 seconds with version 6, in one run each.
+
+ESLint and TypeDoc crash at once when TypeScript 7 replaces version 6. For a
+move to 7 alone, wait for typescript-eslint ([issue
+13496](https://github.com/typescript-eslint/typescript-eslint/issues/13496)),
+TypeDoc ([issue 3098](https://github.com/TypeStrong/typedoc/issues/3098)),
+and the lint rules that tarlatan copies from the Skills repository.
+
+Snoot already has TypeScript 7.1.2 as `typescript`, and installs ESLint in
+`tools/lint`, which has a separate `package.json`. Compare the two
+arrangements before choosing one.
+
 ### Q20. Stop losing work to "Work incomplete"
 
 When an implementer or corrector writes `Work incomplete: <reason>`,
@@ -403,14 +470,22 @@ tarlatan records the attempt as `Unclassified` and refuses `review` and
 `correct`. Coordinators of five projects reported this in the interviews.
 The item has two parts, which may be two sessions:
 
-- Warn before the launch when the task or a ruling names a command that the
-  agent cannot run, or a path that it cannot read. In de-21, a session of
-  durable-effect, the coordinator's ruling was to read `~/.claude/skills`;
-  the implementer could not, and the launch was lost. In `my1ugsdi-yr71dd`,
-  a launch of Skills, the implementer could not run a command from the task,
-  because the configuration does not allow it. The "Paths to check" of the
-  task-review brief (0.3.15) may already warn about some of these cases;
-  whoever drafts the task first checks which.
+- Warn before the launch when the task or a ruling tells the agent to run a
+  command that it cannot run, or to read a path that it cannot read. In
+  de-21, a session of durable-effect, the coordinator's ruling was to read
+  `~/.claude/skills`; the implementer could not, and stopped at once. The
+  session then needed a back-up and a second launch. In `my1ugsdi-yr71dd`, a
+  launch of Skills, the implementer could not run a command from the task,
+  because the configuration does not allow it. The configuration also
+  blocked durable-effect's launch `my9igvia-s7wa4o` on 2026-12-29: the task
+  told the implementer to run an existing script with arguments and a new
+  check script, and the configuration allowed neither command. To decide
+  whether to warn, tarlatan must compare a command's arguments with the
+  configuration too. Two Codex task reviews had not mentioned the problem.
+  When the implementer has to create the script that a command runs, a note
+  is enough. The "Paths to check" of the task-review brief (0.3.15) may
+  already warn about some of these cases. Whoever drafts the task must first
+  find out which cases that section covers.
 - Let the coordinator accept the tree of such an attempt and go on to a
   review or a correction. Pinnule's correction `my9ckoyn-1e6dzm` left a
   tree that later passed every test. To keep it, the coordinator had to back
@@ -535,6 +610,26 @@ still covers it after the move.
 
 This was Q8. The owner moved it here on 2026-12-29 to make room for Q21,
 and gave no condition for bringing it back.
+
+### A review mode for design documents
+
+`tl task review` tells the reviewer to judge a task for an implementer. When
+Snoot had a design document reviewed on 2026-12-29, some findings were about
+the assignment and not the design. Until this ships, write the questions for
+the reviewer in the task file and name the document there. The Snoot
+project's coordinator asked for four things:
+
+- a brief that lists the claims to attack and asks for a counterexample with
+  each finding;
+- two more outcomes for a finding: the owner must decide, or an experiment
+  must settle it;
+- a rule for when to stop: no blocking finding is open, and every open
+  question has an owner or an experiment;
+- a way to pass the settled decisions to the first implementation task,
+  since a task ruling belongs to one file.
+
+The owner put this here on 2026-12-29 and gave no condition for bringing it
+back.
 
 ### A command that moves the worktree
 
