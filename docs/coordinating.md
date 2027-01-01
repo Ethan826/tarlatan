@@ -25,6 +25,9 @@ afterward means a new session. A task that converges states:
 - its rulings, numbered, each saying who decided it;
 - its tests as a table, each row a fact and a counterexample the test
   must not pass;
+- a line that starts with "Invented procedures:" and then says "none", or
+  names each one and its review (see below). Fill it in before the prose
+  review and the task review;
 - the steps, the rules the agent works under, and when it is done.
 
 When a test guards a file that the project writes itself, such as the
@@ -63,8 +66,10 @@ The coordinator proposed and worded these rules about invented procedures,
 and the owner agreed on 2026-12-28 to what they ask for. In dogfood-56 the
 coordinator had not marked a procedure as invented. An adversarial review
 found faults in it, and nobody but the coordinator read the changed version
-before the task review. A target can ask for more: tarlatan's `AGENTS.md`
-also requires a look at the prior-art lessons.
+before the task review. The owner agreed to the line in the task on
+2026-12-31, after the coordinator had twice noticed an invented procedure
+too late. A target can ask for more: tarlatan's `AGENTS.md` also requires a
+look at the prior-art lessons.
 
 Before you write in a ruling how tarlatan or the target behaves today, check
 it as [Stating how something behaves](#stating-how-something-behaves) says.
