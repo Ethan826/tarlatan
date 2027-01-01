@@ -16,9 +16,9 @@ T1 itself shipped only the two landed slices, dogfood-52 and dogfood-53,
 and the documents of the owner's reform of 2026-12-25, this file among
 them.
 
-Sessions since the last sweep slice: 1 (dogfood-58; the sweep slice was
-dogfood-57). The coordinator updates this line when a session opens on this
-repository.
+Sessions since the last sweep slice: 2 (dogfood-58 and dogfood-59; the sweep
+slice was dogfood-57). The coordinator updates this line when a session opens
+on this repository.
 
 The spine is the decided work, Q1 to Q4; it does not expire and counts
 toward the cap of 20 items. It ships as 0.4.0, except for the ledger
@@ -100,7 +100,7 @@ to him at each train. The first docket is
 | Q14 | Ask reviewers to open every changed file | feature | Hodos trial | 2026-12-27 | 2027-01-24 |
 | Q15 | Report the changed files a reviewer never read | feature | Hodos trial | 2026-12-27 | 2027-01-24 |
 | Q16 | Let a Claude task reviewer read `--include` files | feature | Hodos report | 2026-12-27 | 2027-01-24 |
-| Q17 | Open findings from dogfood-57 and dogfood-58 | fix | dogfood-57 | 2026-12-29 | 2027-01-26 |
+| Q17 | Open findings from dogfood-57 and dogfood-58 | fix | dogfood-57 | 2026-12-29 | 2027-01-29 |
 | Q18 | Put the mutant script in the repository | gate | dogfood-56 | 2026-12-29 | 2027-01-26 |
 | Q19 | Upgrade Effect; use TypeScript 7; refuse old evidence | fix | durable-effect | 2026-12-29 | 2027-01-28 |
 | Q20 | Stop losing work to "Work incomplete" | feature | interviews | 2026-12-29 | 2027-01-26 |
@@ -385,6 +385,12 @@ the document in the worktree that the reviewer must read, and leave
 `--include` out. That worked in review `my9hr74o-gvlk67`.
 
 ### Q17. Open findings from dogfood-57 and dogfood-58
+
+On 2027-01-01 the owner agreed to do Q17 in two sessions. Dogfood-59 has the
+repairs ([its task](plans/2027-01-01-dogfood-59-task.md)). The session after it
+writes the two scripts that are described last in this item: one lists the
+sentences that changed since a comparison, and the other calculates the cost of
+a review.
 
 Q17 used to list other work, which dogfood-57 finished: the four findings of
 dogfood-56's last gate review, and the reason that `next`, `status`, and `tl
