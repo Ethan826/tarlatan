@@ -35,6 +35,14 @@ by hand (Q9). Q16 comes before Q2 because,
 until Q16 ships, a reader can take an incomplete review for a complete one.
 Q19, Q20, Q16, and Q9 then ship in 0.4.0 too, with Q1 to Q3.
 
+On 2027-01-01 the owner put Q17 before Q20, as the coordinator recommended.
+Q17 includes the known faults of `evidence.py`, the script with which the
+coordinator normally starts the gate reviews and the close in sessions on
+tarlatan itself. One of these faults is major and can affect normal use: when
+`--tl` is given a bare name such as `tl`, the script runs the wrapper of that
+name on `PATH`, which may not be the one intended. Q17 therefore ships in
+0.4.0 too, unless a release comes before it.
+
 In the Queue's table, "Entered" is the day the item joined the Queue, and
 "Expires" is the day four weeks later.
 
@@ -383,6 +391,14 @@ dogfood-56's last gate review, and the reason that `next`, `status`, and `tl
 account` give when a review did not count for a settlement. When train 3
 closes, the coordinator lists that work as shipped.
 
+Before anything else in this item, list every operation of `evidence.py` on
+its boundaries: each file it opens, each process it starts, and each text it
+parses. Try odd inputs on each operation. All three gate reviews of dogfood-58
+found a major fault there, and nobody has made that list yet. Before the first
+gate review, the coordinator records in a ruling which faults to plant in the
+code to test the tests. Also add a command to `evidence.py` that checks the
+evidence without recording it and without starting a review or a close.
+
 The last gate review of dogfood-57 (`my9ny3cd-xbcu6y`) raised four findings,
 one major and three minor. None is a fault in how `tl` behaves. The
 coordinator overruled them under the stopping rule that the owner had agreed
@@ -443,6 +459,13 @@ proposed after dogfood-58:
   coordinator runs the script before each gate review and before it asks to
   close. In dogfood-57 and dogfood-58 it changed sentences after a comparison
   and did not have them compared again.
+
+On 2027-01-01 the owner agreed to one more script, which the coordinator
+proposed. The script calculates the cost of a review by agents from the tokens
+that earlier reviews used, and the coordinator quotes that figure when it asks
+for approval. The coordinator's own quotes have been too low several times. On
+2027-01-01 it quoted at most 90,000 tokens for a prose auditor that used
+98,743, and at most 150,000 for a comparison that used 178,883.
 
 ### Q18. Put the mutant script in the repository
 

@@ -22,6 +22,9 @@ afterward means a new session. A task that converges states:
 - the problem with what was observed, and the files and lines involved;
 - its input domain: which inputs and repository states the change must
   handle, and what it does outside them;
+- the table of inputs that rule 1 of [When gate reviews keep finding
+  faults](#when-gate-reviews-keep-finding-faults) describes, for each
+  boundary that needs one;
 - its rulings, numbered, each saying who decided it;
 - its tests as a table, each row a fact and a counterexample the test
   must not pass;
@@ -188,7 +191,17 @@ a `checks` block is configured, a review waits for a check or a
 waiver (`CheckRequired`). Tarlatan refuses to rerun a check whose setup
 failed, with `AlreadyChecked`; `tl check --again` runs it once more.
 
-When the target is tarlatan itself, you run the full checks on GitHub CI.
+When the target is tarlatan itself, run every check of the whole project on
+GitHub CI. On the owner's Mac, run only quick checks of the files you changed:
+their tests, Prettier, the line widths, and the prose linter. Several projects
+share that machine. The owner said on 2026-12-29: "ensure everything that can
+be offloaded to GitHub compute is", and settled on this split on 2026-12-31.
+
+List only those quick checks in a task for tarlatan itself, because the agents
+that tarlatan launches work on the same Mac. An error elsewhere in the project
+then shows only when you run the checks on GitHub. The coordinator recommended
+this, and the owner agreed on 2027-01-01.
+
 The owner said on 2026-12-25: "I approve standing authority to push to CI
 branches and open PRs, and merge, all in order to facilitate this." Read
 that as covering two actions: pushing throwaway `ci/` branches, and
@@ -227,11 +240,11 @@ the waiver. A ruling is needed only for a second result of one tree:
 fails because GitHub stalls and a second run passes, add the second result
 with `tl ruling add --text <text>`.
 
-If you run the checks locally instead, because GitHub is down or its queue
-would outlast the session, say so in the waiver note. If you run any
-target's checks yourself, run them on the supervisor worktree, and keep
-the machine awake for the whole run: when a check spans a sleep, its tests
-can fail by the hundred on timeouts.
+If GitHub is down, or its queue would outlast the session, ask the owner
+before you run the full checks locally, and say in the waiver note that they
+ran locally. If you run any target's checks yourself, run them on the
+supervisor worktree, and keep the machine awake for the whole run: if the
+machine goes to sleep during a check, hundreds of tests can fail on timeouts.
 
 ### Before the first gate review
 
@@ -241,13 +254,112 @@ search the documents and the comments in the source for statements about
 each rule the session changed, and compare them with the code. Correct the
 ones that are false, and log the edit with `tl change`.
 
-Also agree with the owner, when the session opens, what you will do if a
-gate review finds only gaps in tests, comments, or documents. For
-example, you could overrule the findings and leave them to the next
-session. Without such an agreement, corrections and gate reviews can go
-on without end, because each review may find another small gap. Do not
-put the agreement in the task or in a ruling. Reviewers read those, and
-might then report less.
+### When gate reviews keep finding faults
+
+Each gate review may find one more fault, rarer than the last. In
+dogfood-58, three gate reviews of the whole tree each reported a new major
+fault in `evidence.py`, a small script. The coordinator had fixed the faults
+one at a time and had never listed everything the script reads. These nine
+rules are meant to end such a series.
+
+Before the first review:
+
+1. Limit what each boundary of the change accepts. A boundary is a place where
+   the code takes something from outside, such as a parser, a path, a process,
+   the clock, or the environment. First try to define one strict format for
+   the input, so that the code can refuse everything else with a single test.
+   If one strict format cannot cover everything that the boundary must accept,
+   add a table to the task. For each kind of input, the table says what
+   produces it and whether the change accepts or refuses it. If a library
+   reads the input, the table also says what the library accepts beyond the
+   strict format. The adversarial procedure review checks the table. If the
+   task invents no procedure, ask the owner whether you may start that review
+   for the table alone.
+2. Run a list of ordinary and odd inputs through the change. If the change
+   replaces old code, run the same list through the old code too, and explain
+   each difference.
+3. When the session opens, agree with the owner on the number of gate reviews,
+   and on what you will do if one finds only gaps in tests, comments, or
+   documents. Do not count the first review, which `tl` treats as a gate
+   review in the default schedule. For gaps, you could for example overrule
+   those findings and leave them to the next session. Write the agreement in a
+   dated file outside the worktree, and add it to the session record after the
+   close. Do not put it in the task or in a ruling. Reviewers read the task
+   and the rulings, and might then report less.
+
+During the reviews:
+
+4. At the first finding on a boundary, list every operation there: each file
+   the code opens, each process it starts, and each text it parses. Check each
+   operation for the same kind of fault, try other odd inputs on it too, and
+   write down the inputs you tried. Finish the list and these trials before
+   the correction and before any further gate review, so that one correction
+   covers all the faults you find at that boundary.
+5. Define each severity in the task, since the reviewer's brief does not, keep
+   that definition for every review, and never change the severity that a
+   reviewer gave.
+
+When you must stop:
+
+Stop and ask the owner when the agreed number of gate reviews is used up and
+the last one has findings that your agreement under rule 3 does not cover.
+Stop earlier if the session passes about ten rulings, or if the major findings
+of a gate review are about kinds of input that nobody had considered. Also ask
+him about every major finding of a gate review before you correct it or
+overrule it, even when agreed reviews remain. Give him all the open findings
+at once, with their severities, and tell him which of his earlier rulings
+apply. The session stays open until he answers.
+
+6. For each finding, the owner can choose to:
+   - overrule it;
+   - take the part that has the fault out of the change;
+   - allow one more round, for which you give him the cause and a plan;
+   - close the session and start again from a revised task.
+     `tl session close --unconverged` works only when the last review asked
+     for changes, at least one of its findings is not overruled, and no
+     corrections remain. Otherwise use
+     `tl session close --abandoned --note <reason>`;
+   - ship the fault and name it in the release notes.
+
+   Always include the revised task among the choices. If he takes out a check,
+   tell him which faults nothing will catch any more.
+7. Recommend that he overrule a fault in behavior only when you have evidence
+   for both of these points:
+   - The input cannot occur. List every producer of the input and the version
+     of each producer. For each one, give a line of source or a test. If you
+     have neither, treat the input as one that can occur, even when you know
+     of no producer. When a producer changes, raise the finding again.
+   - The failure is visible and can be undone. Run the change with the input,
+     and show the error message or the refusal, and how to undo the result.
+8. Never recommend that he overrule a fault at a security boundary, a loss
+   that cannot be undone, or a check that passes when it should refuse.
+9. Before you give him a recommendation to overrule a fault in behavior, have
+   an agent that did not work on the session check the recommendation against
+   rules 7 and 8. You want to close the session, so you are a poor judge of
+   your own recommendation. Ask the owner before you start that agent
+   ([Quoting the cost of a review](#quoting-the-cost-of-a-review)).
+
+Rules 7 to 9 are about leaving a fault in the change as if it did not matter.
+`tl` also needs `tl overrule` for a finding of the last review that you fixed
+or took out by hand, and for a fault that the owner decides to ship. Say in
+the note which of these it is. If you overrule a finding as fixed, give
+evidence that the fault is gone. Rule 7 does not apply to it.
+
+No script enforces these rules yet, except that `tl correct` refuses a
+findings file in which a severity differs from the reviewer's. A script could
+refuse a gate review when the agreement of rule 3 is missing, when the agreed
+number of reviews is used up, when you have not written the list of operations
+for a boundary that has a finding (rule 4), or when a severity in your report
+differs from the reviewer's (rule 5). For an overrule, a script could check
+that you gave evidence (rule 7) and that an agent checked your recommendation
+(rule 9). No script can tell whether a list is complete or the evidence is
+good. Rules 1, 2, 6, and 8 need a person's or an agent's judgment.
+
+Tarlatan's coordinator and the coordinator of Skills, the owner's repository
+of agent skills, proposed these rules, and the owner agreed on 2026-12-31. On
+2027-01-01 an agent compared the rules with the code, and the coordinator
+added what it found missing: the definition of each severity (rule 5), the
+review of a table alone (rule 1), and the paragraph about `tl overrule`.
 
 ### Quoting the cost of a review
 
@@ -267,9 +379,10 @@ Ask the owner before you start any review agent of your own, however
 small. The reviews that `tl` launches in a session he has approved do not
 need another OK.
 
-The coordinator proposed the rules of this section and the one before
-it, and the owner agreed on 2026-12-29, except for the rule about your own
-agents, which dates from 2026-12-31. In dogfood-56, three reviews
+The coordinator proposed the rules of this section and of [Before the first
+gate review](#before-the-first-gate-review), and the owner agreed on
+2026-12-29, except for the rule about your own agents, which dates from
+2026-12-31. In dogfood-56, three reviews
 missed 14 statements that the session's changes had made false or
 incomplete, and the coordinator used 476,000 tokens for a prose review
 for which the owner had approved 387,000.
@@ -484,6 +597,25 @@ severity, counted across the target's sessions. Reviews repeating the
 same unfixed instance within one session count it once, and deferrals do
 not count.
 
+Use this count only to decide when to propose a task. Within a session, do not
+wait for the third finding: at the first finding on a boundary, list and try
+every operation there, as rule 4 of [When gate reviews keep finding
+faults](#when-gate-reviews-keep-finding-faults) says.
+
+### When you repeat a mistake
+
+If you make a mistake that the owner, a retrospective, or a [second
+reader](#the-second-reader) has reported before, do not answer it with another
+written rule. A written rule may not stop the mistake: since 2026-12-29,
+[Testing a finding and its correction](#testing-a-finding-and-its-correction)
+has required an agent to compare changed sentences with the code, and the
+coordinator skipped that comparison in dogfood-57, and in dogfood-58
+remembered it only after the close. Propose a script or a test that stops the
+mistake, and add the proposal to [the backlog](backlog.md) if the owner
+agrees. If no script or test can stop the mistake, tell the owner why. The
+coordinator proposed the rule about repeated mistakes, and the owner agreed on
+2027-01-01.
+
 ### Stating how something behaves
 
 Before you tell the owner how tarlatan or the target behaves today, or write
@@ -623,6 +755,8 @@ After the session closes, land the slice in this order:
    that you may; record that OK beside the URL.
 2. Look back at the session with the `retrospective` skill, where it is
    installed. Then commit the checked tree locally on the landing branch.
+   Before you push, have a second reader check the work, as [The second
+   reader](#the-second-reader) says.
 3. Run the account against that commit. Give the session's id
    explicitly, and the commit's full id (`git rev-parse <branch>` prints
    it):
@@ -706,6 +840,23 @@ id that names no commit is refused the same way. A finished close
 deletes the session's kept refs, and a
 later `git gc` can prune their trees, so run the account soon after the
 close.
+
+### The second reader
+
+The second reader is an agent that did not work on the session. The
+`retrospective` skill says how to brief it. Ask the reader to look first for
+mistakes that the coordinator made in earlier sessions. Many are described on
+this page, beside the rules that came from them. Add any others that the
+session records describe to the reader's brief. For each one, the reader says
+whether the coordinator made it again, and cites the step that shows it. The
+reader then reports any other failure it sees.
+
+Three second readers measured on 2026-12-29 and 2026-12-31 used 260,000,
+328,000, and 374,000 tokens. On 2027-01-01 the coordinator proposed that the
+second reader look for known mistakes first and use fewer tokens, and the
+owner agreed. Nobody has yet proposed what to leave out so that the reader
+uses fewer. Until the owner has decided that, include a proposal each time you
+ask him whether you may start a second reader.
 
 ## Traps
 
