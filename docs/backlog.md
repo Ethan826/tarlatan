@@ -16,8 +16,9 @@ T1 itself shipped only the two landed slices, dogfood-52 and dogfood-53,
 and the documents of the owner's reform of 2026-12-25, this file among
 them.
 
-Sessions since the last sweep slice: 0 (dogfood-57 is the sweep slice). The
-coordinator updates this line when a session opens on this repository.
+Sessions since the last sweep slice: 1 (dogfood-58; the sweep slice was
+dogfood-57). The coordinator updates this line when a session opens on this
+repository.
 
 The spine is the decided work, Q1 to Q4; it does not expire and counts
 toward the cap of 20 items. It ships as 0.4.0, except for the ledger
@@ -25,11 +26,12 @@ shown by `status` and `next` (dogfood-54), which changes no format and
 shipped in 0.3.18.
 
 The owner set the order of the next sessions on 2026-12-29: the sweep slice,
-then Q19, Q20, Q16, Q9, Q2, and Q3, and then release 0.4.0 (Q4). Q19 is
-small. Q20 and Q9 come before Q2 because the projects that use tarlatan have
-those two problems now. An agent stops without usable work, or tarlatan
-refuses to go on from the work it left (Q20), and a coordinator must start
-and record each GitHub check by hand (Q9). Q16 comes before Q2 because,
+then Q19, Q20, Q16, Q9, Q2, and Q3, and then release 0.4.0 (Q4). Q19 was
+small then, before the owner added its third part on 2026-12-31. Q20 and Q9
+come before Q2 because the projects that use tarlatan have those two problems
+now. An agent stops without usable work, or tarlatan refuses to go on from the
+work it left (Q20), and a coordinator must start and record each GitHub check
+by hand (Q9). Q16 comes before Q2 because,
 until Q16 ships, a reader can take an incomplete review for a complete one.
 Q19, Q20, Q16, and Q9 then ship in 0.4.0 too, with Q1 to Q3.
 
@@ -92,7 +94,7 @@ to him at each train. The first docket is
 | Q16 | Let a Claude task reviewer read `--include` files | feature | Hodos report | 2026-12-27 | 2027-01-24 |
 | Q17 | Open findings from dogfood-57 | fix | dogfood-57 | 2026-12-29 | 2027-01-26 |
 | Q18 | Put the mutant script in the repository | gate | dogfood-56 | 2026-12-29 | 2027-01-26 |
-| Q19 | Upgrade Effect; type-check with TypeScript 7 | fix | durable-effect | 2026-12-29 | 2027-01-26 |
+| Q19 | Upgrade Effect; use TypeScript 7; refuse old evidence | fix | durable-effect | 2026-12-29 | 2027-01-28 |
 | Q20 | Stop losing work to "Work incomplete" | feature | interviews | 2026-12-29 | 2027-01-26 |
 | Q21 | Set up a new project with one command | feature | Snoot | 2026-12-29 | 2027-01-26 |
 
@@ -277,11 +279,11 @@ from the rulings, and to show it in briefs. Whoever drafts the task
 proposes to the owner whether one event can record both the GitHub run and
 that evidence.
 
-Until this ships, the coordinator records a GitHub check for tarlatan's
-sessions with `~/Desktop/tarlatan-runs/record-check.sh`. That script is
-outside the repository, has no tests, and works for one worktree only. If
-this item is delayed, move the script into `tools/coordinator` with a test
-for each refusal.
+Until this ships, the coordinator records each GitHub check for tarlatan's
+sessions with a script. Today that is
+`~/Desktop/tarlatan-runs/record-check.sh`, which is outside the repository,
+has no tests, and works for one worktree only. Dogfood-58 (Q19) will replace
+it with `tools/coordinator/evidence.py` and tests for each refusal.
 
 ### Q10. Deny agents reads of the owner's credential files
 
@@ -429,7 +431,10 @@ does not apply. The coordinator tried the first two cases once by hand
 on 2026-12-29, and the script failed the run for both, as it should (run
 52593860498).
 
-### Q19. Upgrade Effect; type-check with TypeScript 7
+### Q19. Upgrade Effect; use TypeScript 7; refuse old evidence
+
+The task is `docs/plans/2026-12-31-dogfood-58-task.md`. Where the task
+and this note differ, follow the task.
 
 In Effect 4.2.1, which tarlatan pins, a concurrent `Effect.forEach` can
 run one item twice when its concurrency limit is lower than the number
@@ -460,8 +465,15 @@ TypeDoc ([issue 3098](https://github.com/TypeStrong/typedoc/issues/3098)),
 and the lint rules that tarlatan copies from the Skills repository.
 
 Snoot already has TypeScript 7.1.2 as `typescript`, and installs ESLint in
-`tools/lint`, which has a separate `package.json`. Compare the two
-arrangements before choosing one.
+`tools/lint`, which has a separate `package.json`. Ruling 3 of the task says
+why tarlatan does not use that arrangement.
+
+The owner added the third part on 2026-12-31: write a script,
+`tools/coordinator/evidence.py`, that records a GitHub check, and that
+refuses to start a gate review that is owed, or a close, when the evidence is
+not about the session's current tree. In dogfood-57 the coordinator recorded a
+failed check as passed, and closed the session on mutant runs from before the
+last correction.
 
 ### Q20. Stop losing work to "Work incomplete"
 
