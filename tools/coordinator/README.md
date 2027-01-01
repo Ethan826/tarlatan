@@ -182,14 +182,15 @@ evidence.py close --tl <tl> <evidence.json>
 ```
 
 The script records a run of GitHub's full checks in the session's log. It also
-starts the gate review that `tl next` says is owed, and the close, and it
-refuses to start either one unless the evidence is about the session's current
-tree and shows that the checks passed. `<tl>` is the path of the target's
-wrapper. The script runs only that wrapper. It does not run git and does not
-look at the worktree, because `tl check waive`, `tl review`, and `tl session
-close --finished` already refuse a worktree that differs from the session's
-current tree (`Drift`). The tests in `test/tools/evidence-*.test.ts` run the
-script against a stand-in for `tl`.
+starts the gate review that `tl next` says is owed, and the close. It refuses
+to start either one unless two conditions hold. The full checks passed on the
+session's current tree. The output of each required mutant run is about that
+tree, and has the lines that the evidence file lists for it. `<tl>` is the
+path of the target's wrapper. The script runs only that wrapper. It does not
+run git and does not look at the worktree, because `tl check waive`, `tl
+review`, and `tl session close --finished` already refuse a worktree that
+differs from the session's current tree (`Drift`). The tests in
+`test/tools/evidence-*.test.ts` run the script against a stand-in for `tl`.
 
 `evidence.py` is the one command. Its parts are modules beside it:
 `evidence_form.py` checks the evidence file, `evidence_tl.py` reads and runs
@@ -222,8 +223,10 @@ the worktree would make `tl` refuse the next launch as `Drift`.
 `check` is the path of a saved output of `ci-check.sh`. `required` is a list,
 which may be empty, of saved outputs of `ci_mutants.py`. Each entry has
 exactly the keys `name`, unique in the list, `output`, and `lines`, a list of
-at least one string. A relative path starts at the folder of the evidence
-file. Each command first checks the whole file. It refuses:
+at least one string. The script resolves a relative path against the evidence
+file's folder. If you give `a/evidence.json`, that folder is `a`, even when
+`a/evidence.json` is a symbolic link to a file elsewhere. Each command first
+checks the whole file. It refuses:
 
 - text that is not JSON, and JSON with `NaN`, `Infinity`, or `-Infinity`, or
   nested too deeply for Python;
@@ -314,7 +317,9 @@ the write.
   launch, because `tl` takes the project lock only when `check waive`,
   `review`, or `session close` starts. Run one command at a time, and edit
   nothing while the script runs. `tl` still refuses an edit that is not logged
-  (`Drift`), and a logged one unless the new tree has a check or a waiver.
+  (`Drift`). After a logged edit, it refuses `review` and the close unless the
+  new tree has a check or a waiver. `check waive` instead records the waiver
+  for the new tree, and `record` then exits 1 and says that the tree is wrong.
 - Nothing forces the coordinator to use the script: `tl` can still be
   run directly.
 - A file that someone edited by hand can pass. The script guards only against

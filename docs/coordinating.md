@@ -313,12 +313,13 @@ When the script cannot go on:
 
 - The gate review is owed and the full checks failed on the current tree. If
   the last review succeeded, `tl` refuses `correct`, because the reviewer did
-  not ask for changes. If the reviewer asked for changes and every finding was
-  overruled, `tl` allows `correct`, but the corrector has no finding about the
-  failed check. In both cases, fix the fault by hand, log the edit with `tl
-  change`, and run the checks again. If the fault is too large to fix by hand,
-  ask the owner to choose between `tl back-up` to an earlier step, and a
-  review that you start with `tl` directly.
+  not ask for changes. If the reviewer asked for changes and the coordinator
+  has overruled every finding, `tl` allows `correct` while corrections remain,
+  but none of the findings tells the corrector why the full checks failed. In
+  both cases, fix the fault by hand, log the edit with `tl change`, and run
+  the checks again. If the fault is too large to fix by hand, ask the owner to
+  choose between `tl back-up` to an earlier step, and a review that you start
+  with `tl` directly.
 - GitHub is down, the close is `--without-gate`, or the review needs
   `--client`, `--scope`, or `--reason`. Run `tl` directly, with the owner's
   OK, and record that OK with `tl ruling add`.

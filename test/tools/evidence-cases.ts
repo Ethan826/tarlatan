@@ -28,7 +28,7 @@ export interface Evidence {
   readonly outputs: Outputs
 }
 
-/** Evidence that is refused, and the words of each of its failures. */
+/** Evidence that is refused, and words that the refusal must have. */
 export interface Refused extends Evidence {
   readonly says: ReadonlyArray<string>
 }

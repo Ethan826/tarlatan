@@ -1,7 +1,7 @@
 # dogfood-58: upgrade Effect, type-check with TypeScript 7, and refuse old evidence
 
-Status: revised after two Codex task reviews, 2026-12-31 ("Task review"
-below). The owner has not approved the session.
+Status: done. The owner approved the session on 2026-12-31, after two Codex
+task reviews ("Task review" below). The session record is at the end.
 
 This is Q19 in `docs/backlog.md`. The owner added the third part on
 2026-12-31, after a second reader of dogfood-57 found evidence that was older
@@ -420,3 +420,84 @@ task. The coordinator accepted all nine.
 - F9 (major): how to go on when the gate review is owed and the checks fail.
   Ruling 10. The owner has not approved this ruling yet; the coordinator puts
   it to him with the task.
+
+### Session record (mycb7stw-g5bdqo, 2026-12-31)
+
+The session used the default schedule: Claude (`claude-opus-5-5`) implemented
+and corrected, Codex (`gpt-6.2-sol`) reviewed first and at each gate, and
+Claude reviewed after each correction. The session opened on `973ca86`. Claude
+cost $7.20 (implement $3.48; corrections $1.65 and $1.12; reviews $0.50 and
+$0.45). Codex ran on the owner's subscription, so tarlatan did not record its
+cost in dollars.
+
+GitHub ran the full checks (Linux) on each tree named below. The coordinator
+recorded each passing result with the session's own `evidence.py`. It recorded
+the one failed run, on tree `ed19bd48`, in the note of the change that fixed
+the cause. The full suite did not run on macOS.
+
+- Before the session opened, the owner approved ruling 10 and a stopping rule
+  for the gate reviews. If a gate review found a fault in how `tl` or
+  `evidence.py` behaves, the coordinator was to stop and ask the owner. It was
+  to overrule findings about tests, comments, or documents, and leave them to
+  a later session. The coordinator kept this rule out of the task and the
+  rulings, so that the reviewers would not report less.
+- Implement (Claude, `mycb89fo-mmkpi2`). The coordinator then changed the
+  packages (ruling 2, `mycbx8sm-sode75`), tree `7e4a5b18`. The checks passed
+  (run 53071037580), and the tests caught all 14 planted faults. In two
+  scratch copies, one for each set of versions, the coordinator showed fact 9:
+  the type check fails on a planted error, and it reports the error of
+  Effect's issue 12620 in the form with `pipe`.
+- Review 1 (Codex, whole, `mycc2osp-lfqmmt`): one major, four minors. In the
+  major finding, the script kept the last value of a key that `tl` gives
+  twice.
+- Correct 1 (`mycc71wm-7gf18t`) split the script into four modules and fixed
+  the other findings about the code and the tests. The coordinator fixed the
+  one about `docs/backlog.md`. Tree `3298e197`. The checks passed (run
+  53072849590), and the tests caught all 17 planted faults.
+- Review 2 (Claude, `myccp7o1-fqfwd2`): one minor, README lines over 80
+  columns. With the owner's OK the coordinator rewrapped them by hand and
+  overruled the finding as fixed.
+- The prose review of the new text reached its limit of three rounds with nine
+  weak findings and no strong one. The coordinator fixed the nine, and no new
+  auditor read the fixes. An agent then compared the documents with the code
+  and found nine faults, which the coordinator fixed. Two of them were also in
+  the task: ruling 10 and the limits table of ruling 7 describe `tl`'s rules
+  for gate reviews wrongly. Ruling R8 of the session has the corrections. Tree
+  `9ec1cad7`. The checks passed (run 53077688619), and the tests caught all 17
+  faults.
+- Gate review 1 (Codex, whole, `myce92rh-mqe7z1`): one major, two minors. The
+  script accepted `NaN` and `Infinity`, which are not JSON (the major). The
+  coordinator found one more fault, a crash on JSON that is nested too deeply.
+  Because these were faults in how `evidence.py` behaves, the coordinator
+  stopped and asked. The owner agreed to use the last correction.
+- Correct 2 (`mycfcc95-bl6gmv`). The checks failed on tree `ed19bd48` (run
+  53082047975): a new test expected every Python to refuse 100,000 levels of
+  nesting, and GitHub's newer Python reads them. The coordinator fixed the
+  test. Tree `bb871231`. The checks passed (run 53082906000), and the tests
+  caught all 20 faults.
+- Review 3 (Claude, `mycg1c40-dabxgw`): no findings.
+- Gate review 2 (Codex, whole, `mycg33ca-pti9qj`): one major, two minors. For
+  a path such as `link/../evidence.json`, the script read the outputs from a
+  folder other than the evidence file's, so a close could start on the wrong
+  output (the major). With the owner's OK the coordinator fixed all three by
+  hand and overruled them as fixed. Tree `d98b86b1`. The checks passed (run
+  53084885071), and the tests caught all 22 faults.
+- Gate review 3 (Codex, whole, `mycgpz70-o42s16`): one major, two minors. None
+  lets a review or a close start on evidence about another tree. For this last
+  review the owner had agreed that the coordinator may overrule a fault that
+  needs an unusual path, or input that `tl` never prints. The major can happen
+  in normal use: the script looks up a bare wrapper name on `PATH`. The
+  coordinator therefore asked. With the owner's OK it overruled all three and
+  listed them in Q17 of `docs/backlog.md`.
+- The coordinator closed the session as finished, with the owner's OK.
+- When a sentence changes after the documents have been compared with the
+  code, `docs/coordinating.md` asks for a comparison of the changed sentence.
+  After the close the coordinator saw that it had changed such sentences and
+  had not had them compared. It told the owner, and an agent compared the
+  changed sentences before the landing. The agent found six incomplete or
+  misleading statements, three of them in comments of the tests. The
+  coordinator corrected all six in the commit that adds this record.
+
+The landed slice is the session's final tree. The account is
+`2026-12-31-dogfood-58-account.md`. `tl account` exited 0 and reported the
+account complete, with no path landed outside the session.

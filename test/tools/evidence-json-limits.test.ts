@@ -1,8 +1,8 @@
 // evidence.py takes `NaN`, `Infinity`, `-Infinity` and JSON nested too
 // deeply for Python for text that is not JSON (dogfood-58 ruling 7, facts 2,
 // 7 and 8; review myce92rh F1 and the coordinator's ruling R10). In `next
-// --json` with `gateOwed` of None, each makes `review` refuse the stale
-// evidence and run no command that writes. In `status` and in the evidence
+// --json` with `gateOwed` of None, each makes `review` refuse, although no
+// gate is owed, and run no command that writes. In `status` and in the evidence
 // file, a constant is refused in the same way. In what `check waive`
 // prints, each leaves the tree unknown: `record` exits 1 after the write
 // and says that the waiver is in the log. stderr has the script's own

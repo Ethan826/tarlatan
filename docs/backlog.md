@@ -92,7 +92,7 @@ to him at each train. The first docket is
 | Q14 | Ask reviewers to open every changed file | feature | Hodos trial | 2026-12-27 | 2027-01-24 |
 | Q15 | Report the changed files a reviewer never read | feature | Hodos trial | 2026-12-27 | 2027-01-24 |
 | Q16 | Let a Claude task reviewer read `--include` files | feature | Hodos report | 2026-12-27 | 2027-01-24 |
-| Q17 | Open findings from dogfood-57 | fix | dogfood-57 | 2026-12-29 | 2027-01-26 |
+| Q17 | Open findings from dogfood-57 and dogfood-58 | fix | dogfood-57 | 2026-12-29 | 2027-01-26 |
 | Q18 | Put the mutant script in the repository | gate | dogfood-56 | 2026-12-29 | 2027-01-26 |
 | Q19 | Upgrade Effect; use TypeScript 7; refuse old evidence | fix | durable-effect | 2026-12-29 | 2027-01-28 |
 | Q20 | Stop losing work to "Work incomplete" | feature | interviews | 2026-12-29 | 2027-01-26 |
@@ -376,7 +376,7 @@ Until this ships, you can also put the instructions in the task file, name
 the document in the worktree that the reviewer must read, and leave
 `--include` out. That worked in review `my9hr74o-gvlk67`.
 
-### Q17. Open findings from dogfood-57
+### Q17. Open findings from dogfood-57 and dogfood-58
 
 Q17 used to list other work, which dogfood-57 finished: the four findings of
 dogfood-56's last gate review, and the reason that `next`, `status`, and `tl
@@ -419,6 +419,30 @@ middle of a line. In run 53072850638 it copied a part of a failing test's
 message. `evidence.py` compares whole lines, so the fault did not change that
 session's result. Make the script copy only the lines that `runner.py` prints,
 and add a test in which a failing test's message has the word `MUTANT`.
+
+The last gate review of dogfood-58 (`mycgpz70-o42s16`) raised three findings,
+one major and two minor. The coordinator overruled them with the owner's OK:
+
+- F1 (major): `evidence.py --tl tl` starts the wrapper named `tl` that it
+  finds on `PATH`, even when the current folder has another wrapper of that
+  name. Resolve the wrapper's path once, before the first call, and test the
+  script with both wrappers present.
+- F2: when a saved output is a named pipe that nothing writes to, the script
+  waits forever. Refuse every output that is not a regular file.
+- F3: one docstring line in `evidence_tl.py` has 82 columns.
+
+The owner agreed on 2026-12-31 to two more checks, which the coordinator
+proposed after dogfood-58:
+
+- Add a test that limits the Python files in `tools/` to 250 lines and 80
+  columns. Three older files have longer lines: `ci_mutants.py`, `runner.py`,
+  and the vendored `tell_lint.py`, which also has 289 lines. Whoever drafts
+  the task proposes to the owner what to do about them.
+- Write a script that saves the version of the documents that an agent
+  compared with the code, and lists every sentence changed since then. The
+  coordinator runs the script before each gate review and before it asks to
+  close. In dogfood-57 and dogfood-58 it changed sentences after a comparison
+  and did not have them compared again.
 
 ### Q18. Put the mutant script in the repository
 

@@ -1,5 +1,6 @@
-// evidence.py looks for a relative output beside the evidence file that the
-// system opens (dogfood-58 ruling 7; review mycg33ca F1). `link` points to
+// evidence.py looks for a relative output in the folder that the system
+// opens for the evidence file's path (dogfood-58 ruling 7; review mycg33ca
+// F1). A link in place of the file itself is not tested. `link` points to
 // `actual/child`, so `link/../evidence.json` is `actual/evidence.json`, and
 // its `check.out` is the one in `actual`, which failed. The passing
 // `check.out` beside `link` is not the evidence: `review` and `close` refuse
