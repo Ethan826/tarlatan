@@ -27,6 +27,13 @@ afterward means a new session. A task that converges states:
   must not pass;
 - the steps, the rules the agent works under, and when it is done.
 
+When a test guards a file that the project writes itself, such as the
+backlog, the task gives the one form that the file may have. The test
+parses that form and rejects everything else. Before you record the form
+in the task or in a ruling, try it on every real file that the test will
+judge. In dogfood-57 the task asked for a Markdown parser instead, and
+two reviews found eight ways around the test.
+
 When you invent a procedure for a ruling in the task file, such as a rule
 that decides which logged changes a tree includes, do three things before
 the task review:
@@ -241,11 +248,48 @@ Before each round, add the tokens used so far to the expected cost of the
 round. If the sum passes what the owner approved, ask him, and wait for
 his answer before you start the round.
 
+Ask the owner before you start any review agent of your own, however
+small. The reviews that `tl` launches in a session he has approved do not
+need another OK.
+
 The coordinator proposed the rules of this section and the one before
-it, and the owner agreed on 2026-12-29. In dogfood-56, three reviews
+it, and the owner agreed on 2026-12-29, except for the rule about your own
+agents, which dates from 2026-12-31. In dogfood-56, three reviews
 missed 14 statements that the session's changes had made false or
 incomplete, and the coordinator used 476,000 tokens for a prose review
 for which the owner had approved 387,000.
+
+### Reporting a review to the owner
+
+When you report a review, and when you ask to close a session, give the
+reviewer's own count of findings by severity. When you ask to close,
+include the findings that you overruled or left to a later session. If
+you think that a severity is wrong, say so beside the count, and say why.
+The coordinator of dogfood-57 reported "four small gaps" when it asked to
+close, although the reviewer had rated one of them major.
+
+### Evidence and later edits
+
+After a correction or any other edit, repeat every check that the task or
+a ruling requires on the final version. Evidence from an earlier version
+does not count. Watch for these cases:
+
+- The task asks for mutant runs on the final tree, and a correction
+  follows the runs. In dogfood-57 the corrector rewrote the test of the
+  backlog after the runs, and the coordinator closed the session without
+  repeating them.
+- An agent compared a document with the code, and you then reworded the
+  document. Run the comparison after the last round of the prose review.
+  When you ask the owner to approve the prose review, include the cost of
+  the comparison.
+
+Before a round of the prose review, list the statements that a ruling
+requires in the text. After the round, check that each one is still
+there. The coordinator of dogfood-57 cut conditions from the README after a
+round, and a ruling had required them.
+
+The coordinator proposed the rules of this section and the one before
+it, and the owner agreed on 2026-12-31.
 
 ## Findings
 
@@ -644,6 +688,14 @@ close.
   edit a check after it fails, say so beside the pass. The coordinator
   proposed this rule after breaking it, and the owner agreed on
   2026-12-28.
+- Put steps that depend on each other in one script file that stops at the
+  first failure. In Claude Code, `set -e` typed into a shell call has no
+  effect, because the program runs the call inside an `&&` list. Never use
+  a timer to order two steps, and never record a check in the same step
+  that launches a review. In dogfood-57 the coordinator typed `set -e`,
+  recorded a failed check as passed, and launched a review six seconds
+  later. The coordinator proposed the rules of this item, and the owner
+  agreed on 2026-12-31.
 - A subagent or script that runs git for you should name the repository
   on every call (`git -C <absolute path>`), so that no git command runs
   in the wrong repository.
