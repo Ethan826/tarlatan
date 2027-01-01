@@ -318,8 +318,9 @@ the write.
   `review`, or `session close` starts. Run one command at a time, and edit
   nothing while the script runs. `tl` still refuses an edit that is not logged
   (`Drift`). After a logged edit, it refuses `review` and the close unless the
-  new tree has a check or a waiver. `check waive` instead records the waiver
-  for the new tree, and `record` then exits 1 and says that the tree is wrong.
+  new tree has a completed check or a waiver. If the new tree has neither,
+  `check waive` records the waiver for the new tree, and `record` then exits 1
+  and says that the tree is wrong.
 - Nothing forces the coordinator to use the script: `tl` can still be
   run directly.
 - A file that someone edited by hand can pass. The script guards only against
