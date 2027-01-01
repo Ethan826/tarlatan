@@ -275,8 +275,8 @@ close, although the reviewer had rated one of them major.
 
 ### Evidence and later edits
 
-After a correction or any other edit, repeat every check that the task or
-a ruling requires on the final version. Evidence from an earlier version
+After a correction or any other edit, repeat on the new version every check
+that the task or a ruling requires. Evidence from an earlier version
 does not count. Watch for these cases:
 
 - The task asks for mutant runs on the final tree, and a correction
@@ -289,9 +289,10 @@ does not count. Watch for these cases:
   the comparison.
 
 Before a round of the prose review, list the statements that a ruling
-requires in the text. After the round, check that each one is still
-there. The coordinator of dogfood-57 cut conditions from the README after a
-round, and a ruling had required them.
+requires in the text. After you have answered the round's findings, check
+that each one is still there. In dogfood-57 the coordinator rewrote a
+passage of the README to answer a round's findings, and cut conditions
+that a ruling required.
 
 The coordinator proposed the rules of this section and the one before
 it, and the owner agreed on 2026-12-31.
