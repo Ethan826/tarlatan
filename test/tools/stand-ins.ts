@@ -1,6 +1,7 @@
 // How the tests of the mutant scripts (dogfood-57 ruling 7, facts 8 to 10)
-// run them: in a temporary directory, with stand-ins for `bun`, `git` and
-// `gh` (stand-ins/*.py) first on PATH, each a shell wrapper that starts the
+// and of evidence.py (dogfood-58 ruling 7) run them: in a temporary
+// directory, with stand-ins for `bun`, `git`, `gh` and `tl`
+// (stand-ins/*.py) first on PATH, each a shell wrapper that starts the
 // stand-in with python3. The stand-ins give prepared answers and record each
 // call in the directory's `state`, so a test reads what the script asked
 // for. Nothing uses the network or starts a hosted run; the scripts start
@@ -32,10 +33,16 @@ const root = process.cwd()
 const executable = 0o755
 
 /** The stand-ins, by the command each answers for. */
-const standIns = ["bun", "git", "gh"]
+const standIns = ["bun", "git", "gh", "tl"]
 
 /** Each script starts one python3 and a few stand-ins on small files. */
 export const scriptMillis = 30_000
+
+/**
+ * The most bytes of a script's output that {@link runScript} collects.
+ * Node's default is 1 MiB, and a script that prints more is killed.
+ */
+const outputBytes = 16 * 1024 * 1024
 
 /** A temporary directory with the stand-ins and an empty state. */
 export interface Scratch {
@@ -107,6 +114,7 @@ export const runScript = (
       cwd: root,
       encoding: "utf8",
       timeout: scriptMillis,
+      maxBuffer: outputBytes,
       env: {
         ...inherited(),
         PATH: `${scratch.dir}/bin:${process.env.PATH ?? ""}`,

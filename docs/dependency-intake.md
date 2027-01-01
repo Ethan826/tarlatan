@@ -6,7 +6,7 @@ installed entries (many are platform-specific optional binaries of the
 bundler; only the host's are loaded). The versions were chosen by the
 author; this record reviews the choice.
 
-## effect 4.2.1
+## effect 4.2.3
 
 - Why: Effect v4 is the project's chosen language runtime (AGENTS.md).
   Schema decodes the foreign formats and validates identifiers; Order and
@@ -22,7 +22,7 @@ author; this record reviews the choice.
   and rename APIs, so every upgrade is a review.
 - Security and supply chain: no install scripts, no downloaded binaries.
 - License: MIT.
-- Pinning: exact `4.2.1`.
+- Pinning: exact `4.2.3`.
 - Upgrade review (2026-12-18, from 4.1.4): the lockfile changes only
   the two Effect packages, with the same dependency footprint and peers.
   Checked the 4.1.5 through 4.2.1 release notes against the call sites:
@@ -61,8 +61,55 @@ author; this record reviews the choice.
   skipped. The lint fixture run first expected a new `@ts-ignore`
   diagnostic; restoring the installed plugin's existing diagnostic
   expectation made the lint and TSDoc gates pass (677 tests).
+- Upgrade review (2026-12-31, from 4.2.1, dogfood-58): in the lockfile, only
+  the two Effect packages and the TypeScript 7 packages of the same change are
+  different. 4.2.1 can run one item of a concurrent `Effect.forEach` twice
+  when the limit is lower than the number of items. The durable-effect project
+  reported the fault, and the project's script shows it on 4.2.1 but not on
+  4.2.2 or 4.2.3. No code in `src/` sets such a limit. The coordinator
+  compared the notes of 4.2.2 and 4.2.3 with the call sites:
+  - `Effect.catchTag` and `Effect.catchIf` no longer fail again with a later
+    error that matches (#12220). `src/` uses `catchTag` and `catchTags`.
+  - `Effect.matchCauseEffect` reads its two handlers when it is called, and
+    passes each of them one argument (#11721). The one call, in
+    `src/facade/cli-print.ts`, passes two functions of one argument.
+  - When one effect of a concurrent `Effect.all` fails while the others
+    start, the rest no longer start, and the call waits for the interrupted
+    ones to clean up (#12054). The one concurrent call, in
+    `src/program/production-status.ts`, runs two reads.
+  - A `Cache.refresh` in progress no longer undoes an invalidation (#12090).
+    `src/program/next.ts` has the one cache in `src/`, and calls neither
+    `refresh` nor `invalidate`.
+  - `Semaphore` no longer leaves a small request waiting when enough permits
+    are free (#12089). Each semaphore in `src/` has one permit, and each
+    request takes that one.
+  - `Formatter.format` keeps the sign of `-0` (#11948). `src/` calls only
+    `Formatter.formatJson`.
+  - `Match.exhaustive` now rejects, at compile time, an object pattern that
+    misses an absent optional key (#12209). Both compilers accept every use
+    in `src/`.
+  - `Context.merge` copies less (#11801, #12491), and schemas are faster to
+    build and to run (#11889, #11916, #12011, #12051). `src/` does not call
+    `Context.merge`.
+  - `Stream` has fixes for a defect in a finalizer at the end of a stream
+    (#12360), for source iterators that stayed open (#12231), and for an
+    interrupted `Stream.run` (#11964). `src/` reads the clients' output through
+    streams. The coordinator did not look for a case in which these fixes
+    change that output; the full checks passed with them.
+  - `.pipe` could return too early on Bun 1.4.5 under load (#11988). Tarlatan's
+    workflows install Bun 1.5.0.
+- Known fault in 4.2.3: Effect's issue 12620. The type checker can miss an
+  unhandled error when `catchTag`, `catchTags`, `catchIf`, or `catchFilter`
+  takes the effect as its first argument and the result has a declared type.
+  Write such a call as `effect.pipe(Effect.catchTag(...))`. In dogfood-58 the
+  three calls in `src/` that had the unsafe form were changed, and the type
+  checker then reported no new error.
+- Verification on 2026-12-31: GitHub ran the full checks on a trial tree,
+  `a099ec6f`, and all eight jobs passed (run 53055361364). The trial tree is
+  the tree of commit `441ae98` with the new `package.json`, lockfile, and
+  stability record in place of the old ones.
 
-## @effect/vitest 4.2.1
+## @effect/vitest 4.2.3
 
 - Why: Effect-aware test helpers (`it.effect`, layers, test clock) for the
   Runtime and Program tests to come. Pure tests use only its re-exports of
@@ -74,11 +121,13 @@ author; this record reviews the choice.
 - Release cycle and maintenance: versioned in lockstep with `effect`.
 - Security and supply chain: no install scripts.
 - License: MIT.
-- Pinning: exact `4.2.1`, equal to `effect`.
+- Pinning: exact `4.2.3`, equal to `effect`.
 - Upgrade review (2026-12-18): its Effect peer is now ^4.2.1 and its
   Vitest peer remains >=5.0.0 <6.0.0. The project uses Effect tests,
   layer fixtures and ordinary assertions; it uses no benchmark API.
   The test suite exercises these entry points.
+- Upgrade review (2026-12-31, from 4.2.1): moved with `effect`. The full test
+  suite passed in the run that the entry on `effect` names.
 
 ## vitest 5.1.0
 
@@ -100,12 +149,15 @@ author; this record reviews the choice.
 
 ## typescript 6.0.3
 
-- Why: type checking (`bun run check` is `tsc --noEmit`); the strictest
-  settings, including `exactOptionalPropertyTypes`, are part of the design.
-- Alternatives considered: none. The effect-v4 v4.0.0 lint bundle is
-  verified with TypeScript 6.0.3.
+- Why: the compiler as a library. typescript-eslint, TypeDoc, seven test
+  files, and the vendored lint rules import `typescript`, and version 7 does
+  not offer them that library. Until dogfood-58, 6.0.3 also did the type
+  check, which `@typescript/native` (below) now does.
+- Alternatives considered: none. The owner's Skills project tested its
+  effect-v4 v4.0.0 lint bundle with TypeScript 6.0.3.
 - Footprint: dev-only; no dependencies.
-- Fit: compiler only; nothing is emitted.
+- Fit: a library for the lint, documentation, and test tools; nothing is
+  emitted.
 - Release cycle and maintenance: Microsoft; minor releases every few
   months.
 - Security and supply chain: no install scripts.
@@ -117,6 +169,36 @@ author; this record reviews the choice.
   from 195 to 192 entries. The scratch run found no compiler errors.
   The 13 lint findings and their fixes are recorded under the lint stack
   below. Effect stays at 4.2.1, and TypeDoc 0.28.20 supports TypeScript 6.0.
+
+## @typescript/native (typescript 7.1.2), 2026-12-31
+
+- Why: the type check in `bun run check`. The owner asked for version 7 there
+  on 2026-12-29. In one run each on the coordinator's Mac, the check took
+  about 2 seconds with version 7 and about 10 with version 6. The settings in
+  `tsconfig.json`, such as `exactOptionalPropertyTypes`, stay the same.
+- Form: an alias, `npm:typescript@7.1.2`, so that it can be installed beside
+  `typescript` 6.0.3. Both packages have a command named `tsc`, and only one
+  of them can be in `node_modules/.bin`. The `check` script therefore starts
+  version 7 by its path, `node_modules/@typescript/native/bin/tsc`.
+- Alternatives considered: version 7 alone. ESLint and TypeDoc crash with it,
+  so tarlatan can move to version 7 alone only after changes in
+  typescript-eslint (issue 13496) and TypeDoc (issue 3098). Snoot, another
+  project of the owner, installs ESLint and TypeScript 6 in a folder of their
+  own. Here seven test files, TypeDoc, and the vendored lint rules import
+  `typescript` from the root.
+- Footprint: dev-only. The package is about 5 MB. Its optional dependencies
+  are one compiled program for each platform, and only the host's is installed
+  (29 MB on an Apple silicon Mac).
+- Fit: the command only. No file imports the package.
+- Release cycle and maintenance: Microsoft; 7.0.2 came out on 2026-07-08 and
+  7.1.2 on 2026-12-17.
+- Security and supply chain: no install scripts. The platform package is a
+  native binary from the npm registry, and the lockfile pins its hash.
+- License: Apache-2.0.
+- Pinning: exact `7.1.2`.
+- Verification: version 7 reports no error in the repository, and it reported
+  an error that the coordinator planted. The hosted run listed in the entry on
+  `effect` type-checked with version 7.
 
 ## Lint stack (2026-11-14, branch `lint`)
 
@@ -232,7 +314,7 @@ covered either. The fixtures list each method by name in
 from the rule fails that test (checked by deleting `toSpliced` from the
 rule: the test failed).
 
-## effect/workflow and effect/cluster (subpaths of effect 4.2.1)
+## effect/workflow and effect/cluster (subpaths of effect 4.2.3)
 
 Added 2026-11-15. No new package: both ship inside the pinned `effect`.
 
@@ -248,12 +330,13 @@ Added 2026-11-15. No new package: both ship inside the pinned `effect`.
   supplies the engine and storage: `SingleRunner`, `SqlMessageStorage`,
   `SqlRunnerStorage`, `ClusterWorkflowEngine`, `MessageStorage`,
   `RunnerStorage`.
-- Stability: the 2026-12-18 scan of 4.2.1 found the same 50 modules
-  with unchanged stability and since tags. Every module in both folders
-  (including the index files) has `@stability unstable` in its module doc comment, and Effect
-  may change or remove them in any release. The owner had accepted that
-  status on 2026-11-15 when asking for the evaluation; the later ruling
-  above declined to build on them.
+- Stability: on 2026-12-31 the coordinator scanned 4.2.3. It has the same 50
+  modules as 4.2.1, scanned on 2026-12-18, and their stability and since tags
+  did not change. All the modules in both folders (including the index files)
+  have `@stability unstable` in their module doc comments, and Effect may
+  change or remove these modules in any release. The owner had accepted the
+  `unstable` tag on 2026-11-15 when asking for the evaluation. He later ruled
+  that tarlatan does not build on these modules (see "Status" above).
 - Tripwire: `test/docs/stability-watch.test.ts` compares the installed
   effect's module-level `@stability` and `@since` tags, the module list and
   the effect version with `docs/stability-watch.json`. A mismatch fails the
@@ -451,12 +534,12 @@ Added 2026-11-15. No new package: both ship inside the pinned `effect`.
   `Schema.Literals(Record.values(...))`, restrict class mutation to field
   assignments and explicitly forbid all three type-error suppression
   directives. They include the new Effect namespaces and fail on warnings.
-  Existing no-inline-config coverage includes JavaScript. The stricter
-  Format import rule and local rule messages stay. The existing bans on
-  `.push()` and `Object.freeze` stay because the requested changes concern
-  additions and tightening. The TSDoc gate uses the installed TypeScript
-  6.0.3 parser; the reference gate's new TypeScript 7 native API is absent
-  here. The declaration budgets are unchanged.
+  Existing no-inline-config coverage includes JavaScript. The stricter Format
+  import rule and local rule messages stay. The existing bans on `.push()` and
+  `Object.freeze` stay because the requested changes concern additions and
+  tightening. The TSDoc gate uses the installed TypeScript 6.0.3 parser; the
+  gate does not use the TypeScript 7 native API, which the reference gate
+  uses. The declaration budgets are unchanged.
 - Footprint: at v3.0.0, ten text files (Markdown, JSON, an SVG, and the
   skills' bundled lint config, diagram generator and TSDoc gate), none
   imported by `src/` or run by any script. Since v5.0.0, 35 files; the

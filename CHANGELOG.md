@@ -121,6 +121,21 @@ release is 0.4.0.
   `ReviewEndMoved`, or `WorktreeUntrusted`. When there is no reason, the
   key is absent and the output is as before. The rules that allow or
   refuse a command do not change, and the log stays at format 6.
+- Tarlatan runs on `effect` and `@effect/vitest` 4.2.3, up from 4.2.1
+  (dogfood-58). In 4.2.1 a concurrent `Effect.forEach` with a limit lower
+  than the number of items can run one item twice. No code in `src/` sets
+  such a limit. Three calls of `Effect.catchTag` and `Effect.catchTags`
+  now use the form with `pipe`, in which the type checker reports an
+  unhandled error (Effect's issue 12620). Behavior does not change.
+- `bun run check` type-checks with TypeScript 7.1.2, installed as
+  `@typescript/native` and started by its path. TypeScript 6.0.3 stays
+  installed, because ESLint, TypeDoc, and the tests load the compiler as a
+  library.
+- `tools/coordinator/evidence.py` records a run of GitHub's full checks as a
+  waiver whose note states the result (dogfood-58). It also refuses to start
+  the gate review that `tl next` says is owed, or a finished close, unless the
+  full checks passed on the session's current tree and each required mutant
+  run reports its required lines for that tree. `tl` itself does not change.
 
 ## 0.3.18 (2026-12-27)
 

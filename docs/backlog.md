@@ -280,10 +280,8 @@ proposes to the owner whether one event can record both the GitHub run and
 that evidence.
 
 Until this ships, the coordinator records each GitHub check for tarlatan's
-sessions with a script. Today that is
-`~/Desktop/tarlatan-runs/record-check.sh`, which is outside the repository,
-has no tests, and works for one worktree only. Dogfood-58 (Q19) will replace
-it with `tools/coordinator/evidence.py` and tests for each refusal.
+sessions with [`evidence.py`](../tools/coordinator/README.md#evidencepy),
+from dogfood-58 (Q19).
 
 ### Q10. Deny agents reads of the owner's credential files
 
@@ -415,39 +413,39 @@ them with the code, and nobody repeated the comparison. In dogfood-57's
 landed text, compare the sentences that the change `my9m4nr8-690qd2` and
 the later steps reworded with the code and with the session's rulings.
 
+In dogfood-58 the coordinator found a fault in `ci_mutants.py`. The script
+copies every text that starts with `MUTANT ` from the run's log, also from the
+middle of a line. In run 53072850638 it copied a part of a failing test's
+message. `evidence.py` compares whole lines, so the fault did not change that
+session's result. Make the script copy only the lines that `runner.py` prints,
+and add a test in which a failing test's message has the word `MUTANT`.
+
 ### Q18. Put the mutant script in the repository
 
 Dogfood-57 did this work, and the row stays until train 3 closes. Q17 has
 one finding about it.
 
-`ci_mutants.py` plants faults in a tree, one at a time, and runs the
-named tests on GitHub. It passes only if the tests pass with no fault
-and an assertion fails under every fault. The script and its two
-companion files, `runner.py` and `mutants.yml`, have no tests of their own.
+`ci_mutants.py` plants faults in a tree, one at a time, and runs the named
+tests on GitHub. It passes only if the tests pass with no fault and an
+assertion fails under every fault. When this item entered, the script and its
+two companion files, `runner.py` and `mutants.yml`, had no tests of their own.
 The coordinator put the three files in `tools/coordinator` on 2026-12-29.
-Describe them in the README there, and add tests for a
-fault that survives, a test file that does not load, and a fault that
-does not apply. The coordinator tried the first two cases once by hand
-on 2026-12-29, and the script failed the run for both, as it should (run
-52593860498).
+Describe them in the README there, and add tests for a fault that survives, a
+test file that does not load, and a fault that does not apply. The coordinator
+tried the first two cases once by hand on 2026-12-29, and the script failed
+the run for both, as it should (run 52593860498).
 
 ### Q19. Upgrade Effect; use TypeScript 7; refuse old evidence
 
-The task is `docs/plans/2026-12-31-dogfood-58-task.md`. Where the task
-and this note differ, follow the task.
+This work was done in dogfood-58 (`docs/plans/2026-12-31-dogfood-58-task.md`),
+and the row stays until train 3 closes.
 
-In Effect 4.2.1, which tarlatan pins, a concurrent `Effect.forEach` can
-run one item twice when its concurrency limit is lower than the number
-of items. The durable-effect project reported the fault on 2026-12-29,
-and tarlatan's coordinator reproduced it on 4.2.1. According to the
-report, 4.2.2 does not have it.
-
-No code in `src/` sets such a limit: the one concurrent call, in
-`src/program/production-status.ts`, has none. Until the upgrade, add no
-limited concurrency to `src/`. To upgrade, follow [the dependency
-intake](dependency-intake.md), and put the new version in
-`docs/stability-watch.json`. The test of that file fails when it names
-another version than the one installed.
+In Effect 4.2.1 a concurrent `Effect.forEach` can run one item twice when its
+concurrency limit is lower than the number of items. The durable-effect
+project reported the fault on 2026-12-29, and tarlatan's coordinator
+reproduced it on 4.2.1, and not on 4.2.2 or 4.2.3. No code in `src/` sets such
+a limit. Tarlatan now pins 4.2.3; [the dependency
+intake](dependency-intake.md) has the review of the upgrade.
 
 The owner added the second part on 2026-12-29: run `tsc` from TypeScript 7
 in `bun run check`, and keep TypeScript 6 installed for the tools that load
@@ -465,8 +463,9 @@ TypeDoc ([issue 3098](https://github.com/TypeStrong/typedoc/issues/3098)),
 and the lint rules that tarlatan copies from the Skills repository.
 
 Snoot already has TypeScript 7.1.2 as `typescript`, and installs ESLint in
-`tools/lint`, which has a separate `package.json`. Ruling 3 of the task says
-why tarlatan does not use that arrangement.
+`tools/lint`, which has a separate `package.json`. That arrangement does not
+fit tarlatan, because seven test files, TypeDoc, and the vendored lint rules
+import `typescript` from the root (ruling 3 of the task).
 
 The owner added the third part on 2026-12-31: write a script,
 `tools/coordinator/evidence.py`, that records a GitHub check, and that

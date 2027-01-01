@@ -1,8 +1,8 @@
 # Coordinator scripts
 
-This directory holds scripts that `tl` itself never runs; the coordinator
+This directory holds scripts that `tl` itself never runs. The coordinator
 (the person or agent who runs tarlatan for the owner) runs them between
-steps.
+steps, except that `evidence.py` can also start a review or the close.
 
 ## ci-check.sh
 
@@ -172,6 +172,173 @@ On the Mac: `python3`, `git`, and `gh`, installed and authenticated, with
 the tree in the main checkout's object store. On GitHub, the workflow
 installs Bun 1.5.0 and Node 26.6.0, and `runner.py` uses the runner's own
 `python3`.
+
+## evidence.py
+
+```
+evidence.py record --tl <tl> <evidence.json>
+evidence.py review --tl <tl> <evidence.json>
+evidence.py close --tl <tl> <evidence.json>
+```
+
+The script records a run of GitHub's full checks in the session's log. It also
+starts the gate review that `tl next` says is owed, and the close, and it
+refuses to start either one unless the evidence is about the session's current
+tree and shows that the checks passed. `<tl>` is the path of the target's
+wrapper. The script runs only that wrapper. It does not run git and does not
+look at the worktree, because `tl check waive`, `tl review`, and `tl session
+close --finished` already refuse a worktree that differs from the session's
+current tree (`Drift`). The tests in `test/tools/evidence-*.test.ts` run the
+script against a stand-in for `tl`.
+
+`evidence.py` is the one command. Its parts are modules beside it:
+`evidence_form.py` checks the evidence file, `evidence_tl.py` reads and runs
+`<tl>`, and `evidence_outputs.py` reads the outputs of `ci-check.sh` and
+`ci_mutants.py`. The script turns off Python's bytecode before it imports
+these modules, so a run leaves no `__pycache__` folder. An untracked file in
+the worktree would make `tl` refuse the next launch as `Drift`.
+
+### The evidence file
+
+`<evidence.json>` is a JSON object with exactly two keys:
+
+```json
+{
+  "check": "check-1.out",
+  "required": [
+    {
+      "name": "mutants",
+      "output": "mutants-1.out",
+      "lines": [
+        "RESULT completed success",
+        "MUTANT ok   control SURVIVED",
+        "MUTANT ok   m1 KILLED evidence-gate.test.ts"
+      ]
+    }
+  ]
+}
+```
+
+`check` is the path of a saved output of `ci-check.sh`. `required` is a list,
+which may be empty, of saved outputs of `ci_mutants.py`. Each entry has
+exactly the keys `name`, unique in the list, `output`, and `lines`, a list of
+at least one string. A relative path starts at the folder of the evidence
+file. Each command first checks the whole file. It refuses:
+
+- text that is not JSON, and JSON with `NaN`, `Infinity`, or `-Infinity`, or
+  nested too deeply for Python;
+- a wrong type;
+- a key that is missing, unknown, or given twice;
+- a name that is empty or repeated;
+- a path that is empty or has a NUL;
+- a line that is empty or has a line feed;
+- a string that cannot be written as UTF-8.
+
+Write the lines into the file before the run, so that they say what the run
+must show. `ci_mutants.py` prints three spaces after `MUTANT ok`, and a test
+file's name without its folder.
+
+### Which outputs count
+
+The script reads an output as bytes, and a line ends at a line feed and
+nowhere else. An output is usable when:
+
+- exactly one line starts with `tree `, it has the whole form given below, and
+  the tree in it is the session's current tree. For `ci-check.sh` that is
+  `tree <id> commit <id> branch ci/<name> workflow <file>`, with
+  `check-parallel.yml` or `check.yml`; for `ci_mutants.py` the line is the
+  same but ends after the name. So a mutant run is never taken for a run of
+  the full checks, or the reverse;
+- exactly one line starts with `run `, and it is `run
+  https://github.com/<owner>/<repository>/actions/runs/<digits>`. The
+  repository may have dots, as `.github` does, but is not `.` or `..`;
+- exactly one line starts with `RESULT `, and it is `RESULT completed`
+  and one more word, such as `success`, `failure`, or `timed_out`. A run
+  that has not finished, or was not found, is not usable.
+
+The current tree is `report.state.session.currentTree` in the JSON of `<tl>
+status`. Pass `ci-check.sh` and `ci_mutants.py` the full id of that tree,
+since the `tree` line must have exactly that id. When an output is not usable,
+run the check again under a new name, and do not edit the file.
+
+### What each command does
+
+- `record` needs a usable output in `check`. It runs `<tl> check waive --note
+  <note>` with a note that it writes itself: "GitHub's full checks passed on
+  tree `<id>`: `<url>`" for `RESULT completed success` only, otherwise
+  "GitHub's full checks did not pass on tree `<id>` (`<RESULT line>`):
+  `<url>`". The script refuses a note of more than 500 characters before the
+  waiver. After the waiver, the script reads the tree in what `check waive`
+  printed. If that tree is not the tree of the note, or the script cannot read
+  it, for example because a key is given twice, the script exits 1. The
+  message says that the waiver is in the log with a tree that is wrong or
+  unknown.
+- `review` reads `gateOwed` in `<tl> next --json`. When no gate review is
+  owed, it runs `<tl> review --waive --attest` and does not open the outputs.
+  When a gate review is owed, it checks all the evidence first.
+- `close` checks all the evidence, then runs `<tl> session close
+  --finished --attest`. The owner's OK for a close is still necessary.
+
+The check of all the evidence passes when the output in `check` is usable and
+has the line `RESULT completed success`, and when each output in `required` is
+usable and has each of its entry's `lines` exactly once, as a whole line. A
+required line may be `RESULT completed failure`, for a run that shows a fault
+that no test catches. When something fails, the script lists every failure and
+starts nothing. For an output that it can read, it reports each fault in the
+`tree`, `run`, and `RESULT` lines, and each required line that is not there
+exactly once.
+
+### Exit status
+
+When the script refuses, it writes the reason to stderr and exits 1, before
+any command of `<tl>` that writes to the log has run. It refuses too when
+`<tl> status` or `<tl> next --json` exits nonzero, prints no JSON, gives a key
+twice at any level, or lacks a value that the script needs, and when no
+session is open or the session has no current tree. JSON with `NaN`,
+`Infinity`, or `-Infinity`, or nested too deeply, counts as no JSON, here and
+in what `check waive` prints. The script also refuses when it cannot read
+`gateOwed`, instead of treating the gate review as not owed. When the script
+does not refuse, it exits with the status of `check waive`, `review`, or
+`session close`, and passes on that command's messages. If `check waive` exits
+0 and `record` cannot confirm the tree of the waiver, `record` exits 1 after
+the write.
+
+### Limits of the script
+
+- The target needs a `checks` block in its configuration, since `tl`
+  refuses `check waive` without one.
+- The script cannot tell whether `required` lists all the evidence that the
+  session needs. The coordinator lists the entries in the task, which the
+  reviewer reads.
+- The tree can change after the script checks the evidence and before the
+  launch, because `tl` takes the project lock only when `check waive`,
+  `review`, or `session close` starts. Run one command at a time, and edit
+  nothing while the script runs. `tl` still refuses an edit that is not logged
+  (`Drift`), and a logged one unless the new tree has a check or a waiver.
+- Nothing forces the coordinator to use the script: `tl` can still be
+  run directly.
+- A file that someone edited by hand can pass. The script guards only against
+  mistakes. The run's URL is in the log, so anyone can compare the file with
+  the real run.
+- Only the outputs of `ci-check.sh` and `ci_mutants.py` count. An agent's
+  comparison of documents is not covered, and the rule in
+  `docs/coordinating.md` still applies to it.
+- `tl` counts every review of the whole tree by the gate client as a gate
+  review. The first review is one when the gate client runs it, as in the
+  default schedule. A review between rounds is one when the session's schedule
+  gives it to the gate client and to the whole tree. A third case is the
+  optional review that `tl` allows after the coordinator has overruled every
+  finding of a gate review. `next` does not say for these reviews that the
+  gate is owed, so the script does not check the evidence before them.
+  `evidence.py close` still checks it before the session closes.
+- `tl check waive` refuses a tree that already has a waiver or a completed
+  local check (`AlreadyWaived`, `AlreadyChecked`). When a run fails because
+  GitHub stalls and a second run passes, the log has only the first result;
+  add the second with `tl ruling add`.
+- The script has no way to go on when GitHub is down, for a close with
+  `--without-gate`, or for a review with `--client`, `--scope`, or
+  `--reason`. Run `tl` directly, with the owner's OK, and record that OK
+  with `tl ruling add`.
 
 ## Hardcoded assumptions
 

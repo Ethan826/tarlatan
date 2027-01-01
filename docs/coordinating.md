@@ -213,9 +213,19 @@ the branch when it exits. Only `RESULT completed success` is a pass. The
 runners are Linux, so a pass says nothing about macOS.
 
 Before the review, record the run's result, pass or fail, with
-`tl check waive --note <run URL and tree>` and a ruling
-(`tl ruling add --text <text>`) that states the result. The review's
-brief shows the waiver and the ruling.
+[`evidence.py record`](../tools/coordinator/README.md#evidencepy). Save
+the script's output to a file, and name the file in an evidence file:
+
+```sh
+tools/coordinator/evidence.py record --tl <tl> <evidence.json>
+```
+
+The script reads the run's tree, URL, and `RESULT` line, and runs `tl
+check waive` with a note that states the result. The review's brief shows
+the waiver. A ruling is needed only for a second result of one tree:
+`tl check waive` refuses a tree that already has a waiver, so when a run
+fails because GitHub stalls and a second run passes, add the second result
+with `tl ruling add --text <text>`.
 
 If you run the checks locally instead, because GitHub is down or its queue
 would outlast the session, say so in the waiver note. If you run any
@@ -288,6 +298,31 @@ does not count. Watch for these cases:
   When you ask the owner to approve the prose review, include the cost of
   the comparison.
 
+When the target is tarlatan, start the gate review that `tl next` says is owed
+with `evidence.py review`, and the close with `evidence.py close`, instead of
+`tl review --waive --attest` and `tl session close --finished --attest`. Both
+commands of `evidence.py` read the outputs listed in the evidence file, and
+refuse unless the full checks passed on the current tree, and each required
+mutant run reports its required lines for that tree. When no gate review is
+owed, `review` launches the review at once. Run one command at a time, and
+edit nothing while the script runs. The [script's
+section](../tools/coordinator/README.md#evidencepy) lists what the script
+cannot check.
+
+When the script cannot go on:
+
+- The gate review is owed and the full checks failed on the current tree. If
+  the last review succeeded, `tl` refuses `correct`, because the reviewer did
+  not ask for changes. If the reviewer asked for changes and every finding was
+  overruled, `tl` allows `correct`, but the corrector has no finding about the
+  failed check. In both cases, fix the fault by hand, log the edit with `tl
+  change`, and run the checks again. If the fault is too large to fix by hand,
+  ask the owner to choose between `tl back-up` to an earlier step, and a
+  review that you start with `tl` directly.
+- GitHub is down, the close is `--without-gate`, or the review needs
+  `--client`, `--scope`, or `--reason`. Run `tl` directly, with the owner's
+  OK, and record that OK with `tl ruling add`.
+
 Before a round of the prose review, list the statements that a ruling
 requires in the text. After you have answered the round's findings, check
 that each one is still there. In dogfood-57 the coordinator rewrote a
@@ -295,7 +330,8 @@ passage of the README to answer a round's findings, and cut conditions
 that a ruling required.
 
 The coordinator proposed the rules of this section and the one before
-it, and the owner agreed on 2026-12-31.
+it, and the owner agreed on 2026-12-31. The rules about `evidence.py`
+come from dogfood-58.
 
 ## Findings
 
@@ -306,8 +342,9 @@ Check each finding against the code before acting on it. Then:
 - first record any decision the corrector would otherwise guess, with
   `tl ruling add --text <text>`, so the corrector and every later
   reviewer see it;
-- record a result of your own, such as a failed check, the same way;
-  the next review reads it in its brief;
+- record a result of your own, such as a fault that you reproduced, the same
+  way; the next review reads it in its brief. For a hosted check of tarlatan,
+  the waiver that `evidence.py record` writes is enough;
 - overrule a finding that is wrong or out of scope with `tl overrule
   [<reviewOpId>:]<findingId> --note <reason>`, when the owner agrees;
 - when you fix a finding by hand, log the edit with `tl change --by

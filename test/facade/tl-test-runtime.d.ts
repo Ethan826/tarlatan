@@ -8,8 +8,9 @@ declare module "node:child_process" {
    * Runs `command` with `args` (no shell) in `cwd` with exactly `env`,
    * blocks until it ends or `timeout` milliseconds pass (then it is sent
    * `killSignal`; SIGKILL, which no child can outlive, keeps the call
-   * bounded), and returns its output decoded as UTF-8. `status` is the
-   * exit code, or null when a signal ended the child.
+   * bounded), and returns its output decoded as UTF-8. A child that prints
+   * more than `maxBuffer` bytes (1 MiB without it) is killed. `status` is
+   * the exit code, or null when a signal ended the child.
    */
   export function spawnSync(
     command: string,
@@ -20,6 +21,7 @@ declare module "node:child_process" {
       readonly encoding: "utf8"
       readonly timeout: number
       readonly killSignal?: "SIGKILL"
+      readonly maxBuffer?: number
     },
   ): {
     readonly status: number | null

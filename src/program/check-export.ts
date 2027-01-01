@@ -24,14 +24,13 @@ export const exportTreeWith =
   (start: StartGit) =>
   (home: string, stateDir: string): ExportTree =>
   (identity, tree, prefix) =>
-    Effect.catchTags(
-      withTemporaryIndex(stateDir, (indexFile) =>
-        exported(start, home, identity, indexFile, { tree, prefix }),
-      ),
-      {
+    withTemporaryIndex(stateDir, (indexFile) =>
+      exported(start, home, identity, indexFile, { tree, prefix }),
+    ).pipe(
+      Effect.catchTags({
         SnapshotIndexFailed: (failed) => exportFailed(failed.reason),
         GitCommandFailed: (failed) => exportFailed(failed.stderr),
-      },
+      }),
     )
 
 /** What one export writes: the tree, and the prefix it goes under. */

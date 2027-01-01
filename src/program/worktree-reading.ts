@@ -51,8 +51,8 @@ export const worktreeReading = (
   },
   events: ReadonlyArray<ProjectEvent>,
 ): Effect.Effect<WorktreeReading, WorktreeCheckUnrun> =>
-  Effect.catchTag(headedReading(context, events), "UnreadAtHead", (failure) =>
-    Effect.fail(failure.unread),
+  headedReading(context, events).pipe(
+    Effect.catchTag("UnreadAtHead", (failure) => Effect.fail(failure.unread)),
   )
 
 /**
@@ -73,14 +73,12 @@ export const headedReading = (
         ),
       ),
     onSome: (recorded) =>
-      Effect.catchTag(
-        Effect.map(
-          context.capabilities.checkWorktree(recorded, sessionBase(events)),
-          passedReading,
+      context.capabilities
+        .checkWorktree(recorded, sessionBase(events))
+        .pipe(
+          Effect.map(passedReading),
+          Effect.catchTag("WorktreeUnready", unreadyReading),
         ),
-        "WorktreeUnready",
-        unreadyReading,
-      ),
   })
 
 /** A check that passed, read as its HEAD. */
