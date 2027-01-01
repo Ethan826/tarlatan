@@ -70,14 +70,16 @@ The other work of this session is small:
 - `ci_mutants.py`: the text that `gh run view --log` prints for one run of
   `mutants.yml`. Each line has the job, a tab, the step, a tab, a time, a
   space, and the text that the step printed. Ruling 8 gives the exact form.
-- The Python files that `git ls-files` lists under `tools/`.
+- The Python files in the folder `tools/`, in git or not.
 
 ## Rulings
 
 The owner agreed to rulings 1, 7, and 10 on 2027-01-01, after the coordinator
-recommended them. The coordinator made the others. The task reviewer may
-question the coordinator's rulings. The implementer treats all the rulings as
-final.
+recommended them. On the same day he agreed to two parts of other rulings:
+what `record` says and how it exits when `check waive` is cut off (ruling 5),
+and that ruling 8 reads the lines of every step. The coordinator made the
+rest. The task reviewer may question the coordinator's rulings. The
+implementer treats all the rulings as final.
 
 1. `evidence.py`, called "the script" in rulings 1 to 7, sets no time limit on
    `tl status` and `tl next`, and prints no message while it waits. If `tl`
@@ -94,7 +96,7 @@ final.
    | the argument of `--tl` | the coordinator | a path with a `/` in it | any other string (ruling 3) |
    | the evidence file | the coordinator | a regular file, also through a symbolic link, in the form that `evidence_form.py` checks | every other kind of file, and every other form |
    | a saved output | `ci-check.sh`, `ci_mutants.py` | a regular file, also through a symbolic link; its lines as `evidence_outputs.py` checks them | every other kind of file, and every other form of the lines |
-   | the output of `tl status`, `tl next --json`, and `tl check waive` | `tl` | JSON in the form that `evidence_tl.py` checks | everything else; after `check waive`, exit status 1 with a message |
+   | the output of `tl status`, `tl next --json`, and `tl check waive` | `tl` | JSON in the form that `evidence_tl.py` checks | everything else; for `check waive`, see ruling 5 |
    | Python's own modules | the Python installation | the standard library | nothing: Python ignores `PYTHONPATH`, and the script goes on (ruling 6) |
 
    The script does not notice a wrapper that somebody replaces between two
@@ -116,23 +118,38 @@ final.
    that has the function.
 5. For a review or a close, the script replaces itself with `tl` (`os.execv`).
    Nothing in the script runs after either one, so the exit status, the
-   signals, and the output are then those of `tl`. If the system cannot start
-   `tl`, the script refuses with exit status 1. `record` still starts `check
-   waive` as a child process, because `record` reads what `check waive`
-   prints. In `record`:
+   signals, and the output are then those of `tl`. Python ignores SIGPIPE and
+   SIGXFSZ, and a program started with `os.execv` would inherit that. The
+   script therefore sets both signals back to their defaults first, as
+   `subprocess.run` does for a child process. If the system cannot start `tl`,
+   the script refuses with exit status 1. `record` still starts `check waive`
+   as a child process, because `record` reads what `check waive` prints. In
+   `record`:
 
-   - As today, the script compares the tree in the output of `check waive`
-     with the current tree from `tl status`. It now does so before it passes
-     on the output. If it cannot write the output, it says on stderr that the
-     waiver is in the log and that the output is lost, and it exits 1.
-   - While `check waive` runs, the script does not end on Ctrl-C and does not
-     kill `tl`. It waits for `tl` to end. If SIGINT ended `tl`, the script
-     says on stderr that the waiver may be in the log and that `tl status`
-     shows whether it is, prints no traceback, and exits 130. If `tl` ended in
-     another way, the script goes on as if there had been no Ctrl-C. The
-     implementer chooses how to do this. In the coordinator's trial it was
-     enough to set a Python handler for SIGINT that does nothing, because the
-     system resets the handler in the child process.
+   - Until `check waive` starts, Ctrl-C has the effect that ruling 1 gives.
+     Just before the script starts `check waive`, it sets a handler for SIGINT
+     that does nothing, and keeps it until the script ends. So Ctrl-C no
+     longer ends the script or kills `tl`, and a second Ctrl-C changes
+     nothing. The system resets the handler in the child process.
+   - When `check waive` has ended, the script passes on its output. The result
+     then depends on how `check waive` ended:
+
+     | `check waive` | Message on stderr | Exit status of `record` |
+     |---|---|---|
+     | exited 0, and its output has the current tree | none | 0 |
+     | exited 0, and its output has another tree or none that can be read | the waiver is in the log, and its tree is wrong or unknown, as today | 1 |
+     | exited with a status other than 0 and 130 | none from the script about the log | that status, as today |
+     | was ended by a signal, or exited 130 | the waiver may be in the log, and `tl status` shows whether it is | 128 and the number of the signal, or 130 |
+
+   - If the script cannot write the output of `check waive` to stdout, it says
+     on stderr that the output is lost. After exit status 0 of `check waive`
+     it also says that the waiver is in the log, and exits 1. In the other
+     rows the exit status stays as in the table. The script prints no
+     traceback, also not when Python closes stdout at the end.
+
+   In a trial on 2027-01-01 the coordinator ran these rules in eleven cases,
+   among them two interrupts in a row and an interrupt after the waiver. All
+   eleven gave the result of the table.
 6. The first line of `evidence.py` becomes `#!/usr/bin/env -S python3 -E`.
    Python then ignores `PYTHONPATH` and the other variables whose names start
    with `PYTHON`. The first line has an effect only when the coordinator
@@ -153,8 +170,11 @@ final.
    log only when it has the form of a line that `runner.py` prints. The
    coordinator invented this procedure:
 
-   - A line of the log ends at a line feed and nowhere else. It has the job, a
-     tab, the step, a tab, an optional byte order mark, a time in the form
+   - The script reads the log of `gh` as bytes and decodes it as UTF-8, with a
+     replacement character for a byte that is not UTF-8. Today Python turns
+     every carriage return in the log into a line feed. A line of the log ends
+     at a line feed and nowhere else. It has the job, a tab, the step, a tab,
+     an optional byte order mark, a time in the form
      `YYYY-MM-DDTHH:MM:SS.<digits>Z`, one space, and the text. A further tab
      belongs to the text. The script ignores a line that does not have this
      form.
@@ -196,15 +216,21 @@ final.
    messages of these files change only where rulings 1 to 8 ask for it.
 10. A new test, `test/tools/python-limits.test.ts`, fails for a Python file
     under `tools/` with more than 250 lines or a line of more than 80
-    characters. It has one exemption, `tools/prose/tell_lint.py`, because that
-    file is a copy from the owner's Skills repository. The test also fails
-    when the exempt file no longer breaks either limit, so that the
-    coordinator removes the exemption after Skills fixes the file. It fails
-    when it finds fewer than eight files, the number that `tools/` has today,
-    so that a broken search does not pass.
+    characters. It counts as `eslint.limits.rules.js` does. It searches the
+    folder itself and does not ask git, so it also finds a file that the
+    implementer has just added. It has one exemption,
+    `tools/prose/tell_lint.py`, because that file is a copy from the owner's
+    Skills repository. The owner approved this exemption, so the rule in
+    `AGENTS.md` against new allowlist entries does not forbid it. No other
+    exemption is allowed. The test also fails when the exempt file no longer
+    breaks either limit, so that the coordinator removes the exemption after
+    Skills fixes the file. It fails when it finds fewer than eight files, the
+    number that `tools/` has today, so that a broken search does not pass.
 11. In `test/docs/backlog-rules.ts`, a cell of the Queue needs exactly one
     space on each side. `queueProblems` checks the spaces before it decodes
-    the cell, and reports a cell with other spacing in a message of its own.
+    the cell, and reports a cell with other spacing in the message `<line>: a
+    cell needs one space on each side`. The other messages stay the same, also
+    the one for a row with too many cells.
 
 ### Ruling 8: claims and limits
 
@@ -245,6 +271,7 @@ script printed a wrong line for none of them.
 | A test ends its output without a line feed just before the report | the script refuses a good run |
 | GitHub's log lacks a line of the runner, and a test printed a text of the same form | the script prints the test's text, which can give the name of the wrong test file after `KILLED`. The run concluded `success`, so the runner had found every mutant killed |
 | A run failed, and a test printed a text that starts with `MUTANT ` | the script prints the text and exits 1. `evidence.py` accepts such an output unless the entry's `lines` have `RESULT completed success`, as it does today (see "Documents") |
+| A step other than the one that runs `runner.py` prints a whole line in one of the three forms | the script refuses a good run. The ruling does not look at the name of the step. The other steps only prepare the run. None of them printed such a line in the two logs |
 | `gh` changes the form of its log lines | the script refuses every successful run |
 
 The reviewer recommended another rule. Of all the texts in the three forms of
@@ -261,28 +288,36 @@ ruling 8.
 
 | # | Fact | Counterexample the test must reject |
 |---|---|---|
-| 1 | With a wrapper `tl` on `PATH` and another in the current folder, every command refuses `--tl tl` and runs neither. `--tl ./tl` runs the one in the current folder. The empty string and `-x` are refused | a lookup on `PATH`; the wrapper of the current folder started for a bare name |
-| 2 | Every command refuses when the evidence file is a named pipe with no writer, a folder, or `/dev/null`. Every command that opens the saved outputs also refuses when the output under the key `check`, or the output of an entry of `required`, is one of these three. A symbolic link to a regular file is accepted in each place | a script that waits for the pipe; a script that refuses every link |
-| 3 | `review` and `close` end as `tl` does, for exit status 0, for 7, and for SIGTERM sent by `tl` to itself. The test sends SIGINT to the process group during a launch. The stand-in for `tl` catches the signal, works for one more second, and then writes its last line, and the script does not kill it before that. When the system cannot start the wrapper, the script gives the reason and exits 1 | a launch as a child process that is killed after the interrupt |
-| 4 | When stdout is closed, and when its reader has ended, `record` writes the waiver once, says on stderr that the waiver is in the log, prints no traceback, and exits 1. When the tree of the waiver is also wrong, the script says that too | the message printed before the write; exit status 0 |
-| 5 | The test sends SIGINT to the process group. While `tl status` waits, the script says that nothing was written. While `check waive` runs and the signal ends the stand-in, `record` says that the waiver may be in the log. In these two cases the script prints no traceback and exits 130. When the stand-in catches the signal and finishes the waiver, `record` exits 0 | a script that kills `tl` during the waiver; a claim that nothing was written when the waiver may be in the log |
-| 6 | With a `json.py` on `PYTHONPATH` that exits 0, the script started as an executable file still does its work. A wrapper that reads stdin before it answers `status` does not wait | the script started as `python3 evidence.py` |
-| 7 | The command `check` exits 0 and prints the tree for good evidence, and refuses in every case in which `close` refuses. The only command of `tl` that it starts is `tl status` | a command that reads only the output under the key `check` and skips the entries of `required`; a command that runs `tl next` |
-| 8 | For a log with the line of run 53072850638, in which a failing test's message contains a line of the report, `ci_mutants.py` prints each line of `runner.py` once and nothing of the message. Two mutants `m1` and `m1x` are both reported, and an extra text `MUTANT BAD  m1 SURVIVED` in a successful run changes nothing | a script that searches anywhere in the line, or compares a name only by its start |
-| 9 | When the log of a successful run lacks a mutant's line, lacks the total, has a total with another number, or has one line twice, `ci_mutants.py` prints `RESULT UNREADABLE REPORT` with no `MUTANT` line before it, and exits 1. `evidence.py` refuses that output. For a failed run, the script prints the `BAD` line and `RESULT completed failure`, and exits 1 | a script that takes the first of two lines |
-| 10 | `ci_mutants.py` refuses a mutant whose name is empty or has a space, before it pushes | a refusal after the push |
-| 11 | The limits test reports a file of 251 lines, a line of 81 characters, and an exempt file that keeps both limits, each from text that the test makes. It accepts 250 lines and 80 characters | a limit that is off by one; a test that passes although the exemption is no longer needed |
-| 12 | `queueProblems` in `backlog-rules.ts` reports a row in which the cell `spine` has no space on either side, and a row in which a cell has two spaces on one side | a parser that trims the cell and then decodes it |
-| 13 | `runner.py` reports `KILLED` for a failure message in which the word `AssertionError` is inside a longer text | a message that must start with the word |
+| 1 | With a wrapper `tl` on `PATH` and another in the current folder, every command refuses `--tl tl`, runs neither, and gives `./tl` as an example. `--tl ./tl` runs the one in the current folder, and the test reads which one ran. A path `link/../tl`, in which `link` is a symbolic link to another folder, runs the wrapper that the system finds there. The empty string and `-x` are refused | a lookup on `PATH`; a path that is normalized before it is used |
+| 2 | Every command refuses when the evidence file is a named pipe with no writer, or a folder. Every command that opens the saved outputs also refuses when the output under the key `check`, or the output of an entry of `required`, is one of these. The message says that it is not a regular file. The test fails when the script does not end in time. A symbolic link to a regular file is accepted in each place | a script that waits for the pipe; a refusal that comes only from the form of the text; a script that refuses every link |
+| 3 | `review` and `close` end as `tl` does: with exit status 0, with 7, and by SIGTERM that `tl` sends to itself, where the test sees the signal and not a status. `tl` has the process ID of the script. A wrapper that sends itself SIGPIPE ends by it. The test sends SIGINT to the process group during a launch. The stand-in for `tl` catches the signal, works for one more second, and then writes its last line, and the script does not kill it before that. When the system cannot start the wrapper, the script gives the reason and exits 1 | a launch as a child process, even one that passes on statuses and ignores SIGINT; an `os.execv` without the defaults of ruling 5 |
+| 4 | When stdout is closed, and when its reader has ended, `record` writes the waiver once. Its message says that the waiver is in the log, and when the message appears, the stand-in has already recorded the waiver. It prints no traceback and exits 1. When the tree of the waiver is also wrong, the script says that too. When `check waive` refuses with exit status 7 and stdout is closed, `record` exits 7 and does not say that a waiver is in the log | a message before the write; a message about a waiver after a refusal |
+| 5 | The test sends SIGINT to the process group after the stand-in has written a file to say that it is ready. While `tl status` or `tl next` waits, the script says that nothing was written. While `check waive` runs and the signal ends the stand-in, and when the wrapper exits 130, `record` says that the waiver may be in the log. In these cases the script prints no traceback and exits 130. When the stand-in catches the signal and finishes the waiver, `record` passes on its output, and exits 0 with one waiver recorded. An interrupt after `check waive` has ended does not change the result | a script that kills `tl` during the waiver; a claim that nothing was written when the waiver may be in the log |
+| 6 | With a `json.py` on `PYTHONPATH` that exits 0, the script started as an executable file still does its work. The stand-in starts its own Python without that `PYTHONPATH`. The test gives the script a stdin that stays open and has one line. Wrappers that read stdin before they answer `status`, `next`, and `check waive` find it empty and do not wait. A review and a close read the line | the script started as `python3 evidence.py`; a stdin that the child processes share |
+| 7 | The command `check` exits 0 and prints the tree for good evidence. It refuses in every case in which `close` refuses before it starts `tl session close`, with the same failures. The only command of `tl` that it starts is `tl status` | a command that reads only the output under the key `check` and skips the entries of `required`; a command that runs `tl next` |
+| 8 | For a log with the line of run 53072850638, in which a failing test's message contains a line of the report, `ci_mutants.py` prints each line of `runner.py` once, in the order of the log, and nothing of the message. With two mutants `m1` and `m1x`, the output has the whole line of each. An extra text `MUTANT BAD  m1 SURVIVED` in a successful run changes nothing. A report line with a byte order mark before its time is found. One without a time, or with a word before `MUTANT`, is not | a script that searches anywhere in the line, or compares a name only by its start |
+| 9 | When the log of a successful run lacks the control, a mutant's line, or the total, has a total with another number, or has two lines for the control, for one mutant, or for the total, `ci_mutants.py` prints `RESULT UNREADABLE REPORT` with no `MUTANT` line before it, and exits 1. The two lines for one mutant have different test files. After that the script prints exactly the last 60 lines of a longer log, with a carriage return in one of them unchanged. `evidence.py` refuses that output. For a failed run, the script prints the `BAD` line and `RESULT completed failure`, and exits 1 | a script that takes the first of two lines, or removes repeated texts; a tail of 59 or 61 lines |
+| 10 | `ci_mutants.py` refuses a mutant whose name is empty, has a space, starts with `-`, or has a `/` in it, before it pushes. It accepts `a.b_c-1` | a refusal after the push; a check only for spaces |
+| 11 | The limits test reports a file of 251 lines and narrow lines, a short file with a line of 81 characters, and an exempt file that keeps both limits, each from text that the test makes. It accepts 250 lines with a line feed after the last one, and 80 characters of which one is not ASCII. Its search finds a Python file that git does not track, in a folder that the test makes, and reports a folder with fewer than eight | a limit that is off by one; a count of bytes; a search that asks git |
+| 12 | `queueProblems` in `backlog-rules.ts` reports, with the message of ruling 11, a row in which the cell `spine` has no space on either side, a row in which a cell has no space on one side, and a row in which a cell has two spaces on one side | a parser that trims the cell and then decodes it; a refusal only by the schema |
+| 13 | `runner.py` reports `KILLED` for a failure message in which the word `AssertionError` has text before and after it | a message that must start with the word |
+| 14 | While `tl status` or `tl next` waits, the script prints nothing and does not end. The stand-in says that it is ready, waits for two seconds, and then answers, and the script goes on | a message or a limit of the script |
 
 The tests are Vitest files under `test/tools/` and `test/docs/`. A test that
 starts a script uses `test/tools/stand-ins.ts` and has the time limit
-`scriptMillis`. The stand-in for `gh` prints a log line without a step and a
-time. Change the stand-in so that it prints the form of ruling 8, and change
-no test to accept the old form. These are two lines from the log of run
+`scriptMillis`. `runScript` in that file starts a script with `python3` and
+does not return a signal. Add a way to start `evidence.py` as an executable
+file, in a process group of its own, with a time limit, and with the signal
+that ended it. The stand-in for `gh` prints one log line, without a step and a
+time. Change the stand-in so that it prints a complete report in the form of
+ruling 8, and change no test to accept the old form. Keep the test that
+`review` opens no output when no gate review is owed.
+`test/docs/backlog.test.ts` has 249 lines, so put the tests of fact 12 in a
+new file, `test/docs/backlog-spacing.test.ts`. These are two lines from the
+log of run
 53072850638. `<TAB>` and `<ESC>` stand for a tab and an escape character. The
-first line is from a failing test's message, and the second is from
-`runner.py`:
+             first line is from a failing test's message, and the second is
+             from `runner.py`:
 
 ```
 mutants<TAB>Run python3 runner.py "$RUNNER_TEMP/subject" mutants.json<TAB>2027-01-01T02:01:05.2004577Z <ESC>[31m+ required m1: the line b'MUTANT ok   m1 KILLED a.test.ts' is there 0 times<ESC>[39m
@@ -299,7 +334,7 @@ mutants<TAB>Run python3 runner.py "$RUNNER_TEMP/subject" mutants.json<TAB>2027-0
   mutant's name, and says to list `RESULT completed success` in every entry
   that must show a pass.
 - `docs/coordinating.md`, "Evidence and later edits": name `evidence.py check`
-  as the way to check the evidence without starting anything.
+  as the way to check the evidence without starting a review or a close.
 - `README.md` (F2 of `my9ny3cd-xbcu6y`): the README says that tarlatan can
   omit the reason why a review did not count for a settlement, and does not
   say when. The section "Settling a finding" in `docs/coordinating.md` lists
@@ -310,7 +345,8 @@ mutants<TAB>Run python3 runner.py "$RUNNER_TEMP/subject" mutants.json<TAB>2027-0
 - `CHANGELOG.md` (F3 of the same review): say in which places of their JSON
   `status`, `next`, and `tl account` each print `notCounted`. `next --json`
   prints it only in the finding ledger. Check all three against the code.
-- `docs/backlog.md`, by the coordinator: what Q17 still has.
+- `docs/backlog.md`, by the coordinator: what Q17 still has, and that the
+  script refuses a bare name instead of finding it on `PATH`.
 
 ## Rules for the implementer
 
@@ -339,12 +375,17 @@ mutants<TAB>Run python3 runner.py "$RUNNER_TEMP/subject" mutants.json<TAB>2027-0
   again after each correction and each logged edit.
 - Before each gate review, and before the close if the tree has changed since,
   the coordinator runs `ci_mutants.py` on GitHub with at least one mutant for
-  each of facts 1 to 13. Before the first gate review, the coordinator records
+  each of facts 1 to 14. Before the first gate review, the coordinator records
   the list of mutants in a ruling.
 - The coordinator runs its list of unusual inputs again on the final tree, and
-  explains each difference from the run of 2027-01-01.
-- Before the first gate review, an agent compares the documents and comments
-  with the change. The same agent also compares every sentence that the
+  explains each difference from the run of 2027-01-01. The list and its
+  results are `sweep.py` and `result.txt` in
+  `~/Desktop/tarlatan-runs/dogfood-59`, outside the worktree. The coordinator
+  adds `/dev/null` as an output to the list. The implementer does not need
+  these files.
+- Before the first gate review, the coordinator has an agent compare the
+  documents and comments with the change, and again compare each sentence that
+  changes after that. The same agent also compares every sentence that the
   coordinator reworded in dogfood-57, from the change `my9m4nr8-690qd2` to the
   landing of that session, with the code and with the rulings of that session.
 
@@ -356,6 +397,30 @@ mutants<TAB>Run python3 runner.py "$RUNNER_TEMP/subject" mutants.json<TAB>2027-0
 - Minor: any other wrong behavior, a statement in a document or comment that
   is false, or a fact with no test.
 - Nit: wording and layout.
+
+## Task review
+
+Codex reviewed the task at commit `52c8f5b` (`mydcpdxs-li0bfo`) and raised
+eight major and five minor findings. The coordinator accepted all of them
+except one part of F6:
+
+- F1: `/dev/null` moves from fact 2 to the coordinator's list.
+- F2: the limits test searches the folder (ruling 10, fact 11).
+- F3 and F4: ruling 5 has a table of the results of `record`, and one point
+  from which Ctrl-C has no effect (facts 4 and 5).
+- F5: the two signals go back to their defaults (ruling 5, fact 3). The
+  coordinator repeated the reviewer's experiment with the same result.
+- F6: ruling 8 still reads the lines of every step. The reviewer asked for the
+  step to be specified, or for the wider refusal to be stated. It is now in
+  the table of limits. A rule about the step's name would change the procedure
+  that an agent has already tested, and would depend on the name that `gh`
+  prints.
+- F7: the script reads the log as bytes (ruling 8, fact 9).
+- F8: fact 7 and the text for `docs/coordinating.md` say what `check` starts.
+- F9 and F10: the facts say what each test must observe.
+- F11 and F12: the text after the table of facts.
+- F13: "Done when" names the list of inputs, and the coordinator as the one
+  who arranges the comparisons.
 
 ## Scope
 
