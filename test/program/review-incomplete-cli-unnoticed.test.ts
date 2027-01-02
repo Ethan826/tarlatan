@@ -1,5 +1,5 @@
 // Dogfood-32 ruling 4, the reviews that print no incomplete notice,
-// through the CLI's `main`: a marker inside a fence or a quote in a review
+// through the CLI's `main`: a marker inside a fence in a review
 // that is `Unclassified` for a malformed stream (so the outcome cannot
 // hide a notice parser that reads such a marker); and reviews that end
 // `ChangesRequested` or `Success`. The reviews that print one are in
@@ -8,8 +8,9 @@
 // review-incomplete-marked-cli.test.ts. Owner ruling R8 moved the real
 // marker in a crashed run and in one cut off by the usage limit to
 // review-incomplete-outcome-cli.test.ts, which expects the notice.
-// Counterexamples: the line from a quoted or fenced marker; the notice
-// for a usable review.
+// Since 0.3.19 a quoted marker is one, and prints the notice.
+// Counterexamples: the line from a fenced marker; none from a quoted one;
+// the notice for a usable review.
 //
 // Regression guards against the new code, no base stub: each passes at
 // the base, which prints no notice at all.
@@ -28,6 +29,7 @@ import {
   findingMessage,
   implemented,
   malformedCodex,
+  noticedAfterResult,
   orderedCli,
   quotedMessage,
   review,
@@ -75,7 +77,7 @@ const quotedInMalformed = () =>
         quotedMessage,
       )
       expect(recorded.outcome).toEqual(new Unclassified())
-      unnoticed(run)
+      noticedAfterResult(run, [recorded.opId])
     }),
   )
 
@@ -104,7 +106,7 @@ describe("no incomplete notice (dogfood-32 ruling 4)", () => {
     endToEndMillis,
   )
   it.effect(
-    "for a quoted marker in a malformed stream",
+    "but one for a quoted marker in a malformed stream (0.3.19)",
     quotedInMalformed,
     endToEndMillis,
   )

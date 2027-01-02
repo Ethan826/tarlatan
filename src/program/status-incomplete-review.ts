@@ -4,7 +4,7 @@
 // `RateLimited` or `MaxTurns` alike (Features' `stoppedReviewAt`; owner
 // ruling R8 of dogfood-33), and its recorded
 // handoff, read once and at its recorded digest, holds the
-// `Review incomplete:` marker outside code and quotes before a findings
+// `Review incomplete:` marker outside code before a findings
 // block that decodes. Then the reviewer's reason, its first 300
 // characters, the recovery, a back-up to the step before the review, and,
 // when that block holds a finding, the file the launch kept them in

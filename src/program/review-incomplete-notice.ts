@@ -1,6 +1,6 @@
 // The line a review prints after its result when its reviewer stopped it
 // (dogfood-32 ruling 4): its final message holds the `Review incomplete:`
-// marker outside fences and quotes. Since owner ruling R8 of dogfood-33 the
+// marker outside fences. Since owner ruling R8 of dogfood-33 the
 // marker decides, not the outcome: a review recorded `Unclassified`,
 // `Crashed`, `RateLimited` or `MaxTurns` gets the line alike, as Features'
 // `markerNoticed` says (a usable outcome cannot hold the marker), and a
@@ -66,7 +66,7 @@ export interface TaskReviewInput {
 
 /**
  * The reviewer's reason when `review` gets the notice: a reviewer's final
- * message holds the marker outside code and quotes, and
+ * message holds the marker outside code, and
  * {@link markerNoticed} holds for its recorded outcome, any unusable one
  * (owner ruling R8); none otherwise, for every other role too.
  */

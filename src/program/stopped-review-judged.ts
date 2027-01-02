@@ -19,7 +19,7 @@ import { reportedFindings } from "./review-incomplete-findings.ts"
 
 /**
  * The fact of a stopped review's handoff `bytes` in `session`: no marker
- * outside fences and quotes (bytes that are not UTF-8 included) is
+ * outside fences (bytes that are not UTF-8 included) is
  * `NotStoppedReview`; the marker with at least one finding is
  * `StoppedWithFindings`; the marker without is `StoppedWithoutFindings`,
  * with the back-up to the latest of the session's back-up targets, the

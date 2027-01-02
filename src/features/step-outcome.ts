@@ -108,7 +108,7 @@ export type DecodedFindings = Result.Result<
  * reviewer, `decodeFindingsBlock` of its final message (absent when there
  * was no final message to read), or `MalformedFindings` whatever its block
  * holds when the message holds the `Review incomplete:` marker outside a
- * fence or a quote (dogfood-26 ruling 11), so the review is
+ * fence (dogfood-26 ruling 11), so the review is
  * `Unclassified`. Other roles' findings are not read. Editing plans decode
  * whether the handoff holds `Work incomplete:` (dogfood-45); absence of
  * that fact means no marker was reported. It is never persisted.

@@ -1,7 +1,8 @@
 // Final messages of reviews that stopped early (dogfood-26 ruling 11): the
 // marker `Review incomplete: <reason>` right before an empty findings
 // block and before a valid non-empty one, and the same line inside a
-// fenced block and in a `>` quote, where it is not a marker.
+// fenced block, where it is not a marker, and in a `>` quote, where it is
+// one since 0.3.19.
 
 /** The reason every marker here gives. */
 export const incompleteReason = "the profile denied reading node_modules"

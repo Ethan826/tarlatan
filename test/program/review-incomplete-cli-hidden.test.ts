@@ -1,18 +1,23 @@
 // F3 of review mxg5wfhv-semdxg, dogfood-32 ruling 4: a marker inside a
-// fence or a quote is not the marker, so a review whose client ran
+// fence is not the marker, so a review whose client ran
 // cleanly and whose findings block decodes is recorded `Success` or
 // `ChangesRequested` and prints no incomplete notice. The malformed-stream
 // cases in review-incomplete-cli-unnoticed.test.ts cannot show this: the
 // malformed stream alone suppresses the notice. Here the stream is clean
-// and the block valid, so a notice that read a fenced or quoted line as
-// the marker would print. Counterexample: the line from a quoted or
-// fenced marker.
+// and the block valid, so a notice that read a fenced line as the marker
+// would print. Since 0.3.19 a quoted marker is one: its review is
+// `Unclassified` and prints the notice. Counterexamples: the line from a
+// fenced marker; no line from a quoted one.
 //
 // Regression guards against the new code, no base stub: each passes at
 // the base, which prints no notice at all.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
-import { ChangesRequested, Success } from "../../src/domain/outcomes.ts"
+import {
+  ChangesRequested,
+  Success,
+  Unclassified,
+} from "../../src/domain/outcomes.ts"
 import { printedAttempt } from "./launch-output-fixtures.ts"
 import { endToEndMillis } from "./production-harness-clients.ts"
 import { type Layout, withLayout } from "./production-harness-layout.ts"
@@ -21,6 +26,7 @@ import {
   findingMessage,
   implemented,
   longReason,
+  noticedAfterResult,
   orderedCli,
   quotedMessage,
   review,
@@ -73,6 +79,27 @@ const taskCase = (message: string, outcome: Usable) =>
     }),
   )
 
+/** A clean session review with a quoted marker is stopped, with a notice. */
+const quotedSession = () =>
+  withLayout((layout) =>
+    Effect.gen(function* () {
+      const message = withFinding(quotedMessage)
+      const { run, recorded } = yield* sessionReviewed(layout, message)
+      expect(recorded.outcome).toEqual(new Unclassified())
+      noticedAfterResult(run, [recorded.opId])
+    }),
+  )
+
+/** A clean task review with a quoted marker is stopped, with a notice. */
+const quotedTask = () =>
+  withLayout((layout) =>
+    Effect.gen(function* () {
+      const { run, recorded } = yield* taskReviewed(layout, quotedMessage)
+      expect(recorded.outcome).toEqual(new Unclassified())
+      noticedAfterResult(run, [recorded.opId])
+    }),
+  )
+
 describe("no incomplete notice for a hidden marker in a clean review", () => {
   it.effect(
     "a fenced marker in a session review ending Success",
@@ -85,13 +112,13 @@ describe("no incomplete notice for a hidden marker in a clean review", () => {
     endToEndMillis,
   )
   it.effect(
-    "a quoted marker in a session review ending ChangesRequested",
-    () => sessionCase(withFinding(quotedMessage), ChangesRequested),
+    "but one for a quoted marker in a session review (0.3.19)",
+    quotedSession,
     endToEndMillis,
   )
   it.effect(
-    "a quoted marker in a task review ending Success",
-    () => taskCase(quotedMessage, Success),
+    "but one for a quoted marker in a task review (0.3.19)",
+    quotedTask,
     endToEndMillis,
   )
   it.effect(

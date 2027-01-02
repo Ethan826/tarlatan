@@ -1,4 +1,5 @@
-// Only the final handoff is classified, and quoted examples are harmless.
+// Only the final handoff is classified, and examples in code are harmless.
+// Since 0.3.19 a marker in bold, in a list or in a quote stops the step.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { Success, Unclassified } from "../../src/domain/outcomes.ts"
@@ -24,11 +25,17 @@ const controls = [
   `\`\`\`\n${marker}\n\`\`\``,
   `- \`\`\`text\n  ${marker}\n  \`\`\``,
   `    ${marker}`,
-  `> ${marker}`,
-  `> Quoted paragraph\n${marker}`,
   "Work incomplete:   ",
   "",
   "Done.",
+]
+
+/** Markers that Markdown surrounds (0.3.19). */
+const surrounded = [
+  "**Work incomplete:** proofs failed",
+  `- ${marker}`,
+  `> ${marker}`,
+  `> Quoted paragraph\n${marker}`,
 ]
 
 const earlierClaude = {
@@ -91,6 +98,11 @@ describe("editor marker controls", () => {
   for (const message of controls) {
     it.effect(`Claude succeeds with ${JSON.stringify(message)}`, () =>
       withHarness({}, claudeOutcome(claudeReview(message))),
+    )
+  }
+  for (const message of surrounded) {
+    it.effect(`Claude is stopped by ${JSON.stringify(message)}`, () =>
+      withHarness({}, claudeOutcome(claudeReview(message), true)),
     )
   }
   it.effect("Claude reads a marker after CRLF", () =>

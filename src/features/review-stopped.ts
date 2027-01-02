@@ -7,8 +7,9 @@
 // undecodable block through, but left a signal, a usage limit or max
 // turns, which decide the outcome first, without them). Dogfood-26's
 // precedence still decides the recorded outcome; only a usable outcome,
-// which cannot hold the marker, is left out. The outcome and the log do
-// not change. Program reads the marker (Format).
+// which a marked review cannot get, is left out (a release before 0.3.19 may
+// have given one to a marker it did not recognize). The outcome and the log
+// do not change. Program reads the marker (Format).
 import { Array as Arr, Option } from "effect"
 import type { OpId } from "../domain/ids.ts"
 import type { StepOutcome } from "../domain/outcomes.ts"
@@ -28,12 +29,12 @@ export interface StoppedReviewAt {
 }
 
 /**
- * Whether a review whose final message holds the marker outside fences and
- * quotes gets the incomplete notice and keeps its findings (owner ruling R8
+ * Whether a review whose final message holds the marker outside fences
+ * gets the incomplete notice and keeps its findings (owner ruling R8
  * of dogfood-33): whatever unusable `outcome` it was recorded, so
  * `Unclassified`, `Crashed`, `RateLimited` and `MaxTurns` alike. A usable
- * review (`Success`, `ChangesRequested`) cannot hold the marker, whose
- * findings are malformed.
+ * review (`Success`, `ChangesRequested`) gets neither: this release gives
+ * no such outcome to a marked review, whose findings are malformed.
  */
 export const markerNoticed = (outcome: StepOutcome): boolean =>
   !usable(Roles.Reviewer, outcome)

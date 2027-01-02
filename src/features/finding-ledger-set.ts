@@ -32,7 +32,7 @@ export interface LedgerReview {
 
 /**
  * A handoff read intact at its digest: whether it holds the marker
- * outside code and quotes, and its findings block decoded, or why it is
+ * outside code, and its findings block decoded, or why it is
  * absent or does not decode, by today's decoder (`block`, one json block)
  * and by the one of before dogfood-39 (`lastBlock`, the last json block).
  */

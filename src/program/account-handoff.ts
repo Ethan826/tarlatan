@@ -1,8 +1,8 @@
 // A stopped review's handoff as `tl account` reads it (dogfood-40b2
 // ruling 2): the file its `ReportRecorded` names, read once without
 // blocking or following a link, at the recorded digest, and judged as
-// `correct` judges it: the `Review incomplete:` marker outside fences and
-// quotes (incompleteReason), then the findings block with at least one
+// `correct` judges it: the `Review incomplete:` marker outside fences
+// (incompleteReason), then the findings block with at least one
 // finding (reportedFindings). A report not recorded, a read that failed,
 // no regular file, other bytes, text that is not UTF-8, no marker or no
 // finding each make it unreadable, with the reason; nothing falls back to

@@ -11,8 +11,6 @@ const ignoredMarkers = [
   "```\nMARK incomplete: example\n```",
   "- ```text\n  MARK incomplete: example\n  ```",
   "    MARK incomplete: example",
-  "> MARK incomplete: example",
-  "> Example from the brief\nMARK incomplete: lazy quote",
   "MARK incomplete:   ",
 ]
 

@@ -1,8 +1,8 @@
 // The incomplete-review marker (dogfood-26 ruling 11): a line
-// `Review incomplete: <reason>` outside any fence and any quote gives its
-// reason, before an empty block or a valid non-empty one; inside a fenced
-// block (backticks or tildes) or a `>` quote it is no marker; a marker
-// with a blank reason is none. Then the findings of such a message are
+// `Review incomplete: <reason>` outside any fence gives its reason, before
+// an empty block or a valid non-empty one, and in a `>` quote too (since
+// 0.3.19); inside a fenced block (backticks or tildes) it is no marker; a
+// marker with a blank reason is none. Then the findings of such a message are
 // malformed, so a stopped review never reads as `Success`.
 import { describe, expect, it } from "@effect/vitest"
 import { Option, Result } from "effect"
@@ -34,9 +34,12 @@ describe("the incomplete-review marker (dogfood-26 ruling 11)", () => {
     )
   })
 
-  it("is not read inside a fence or a quote", () => {
+  it("is read inside a quote (0.3.19)", () => {
+    expect(incompleteReason(markerQuoted)).toEqual(Option.some(reason))
+  })
+
+  it("is not read inside a fence", () => {
     expect(incompleteReason(markerInFence)).toEqual(Option.none())
-    expect(incompleteReason(markerQuoted)).toEqual(Option.none())
     const tildes = "~~~\nReview incomplete: quoted\n~~~\n```json\n[]\n```\n"
     expect(incompleteReason(tildes)).toEqual(Option.none())
   })

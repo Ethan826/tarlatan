@@ -1,22 +1,32 @@
 // A reviewer's own word that it stopped before its review was done
 // (roadmap, "An incomplete review recorded as passing"; dogfood-26 ruling
-// 11, owner confirmed; owner ruling R1): a line `Review incomplete:
-// <reason>` in its final message, on its own line, outside any code block
-// and not quoted. The brief asks for it directly before the final JSON
-// block; it is read wherever it stands outside code or a quote, so a
-// misplaced marker still keeps a stopped review from reading as a pass. A
-// marker inside a fenced or indented code block or a `>` quote, such as
-// one quoting the brief, is not one.
+// 11, owner confirmed; owner ruling R1): `Review incomplete: <reason>` at
+// the start of a line of its final message, outside any code block. The
+// brief asks for it directly before the final JSON block; it is read
+// wherever it stands outside code, so a misplaced marker still keeps a
+// stopped review from reading as a pass. A marker inside a fenced or
+// indented code block is not one.
 //
-// Which lines are code and which are quoted is CommonMark's rule, so a
-// published parser decides it (C1 of dogfood-27; docs/dependency-intake.md):
-// markdown-it 14.3.3 in its `commonmark` preset parses the message, and
-// every line its `fence`, `code_block` and `blockquote_open` tokens cover is
-// set aside, containers (list items, quotes) and their ends included. What
-// counts as the marker stays tarlatan's rule: the trimmed line matches
-// the marker pattern. The line ends are normalized as markdown-it
-// normalizes them, so its line numbers name the same lines. Dogfood-45
-// uses the same scan with `Work incomplete:` for editing handoffs.
+// Since 0.3.19 Markdown and signs may stand before the marker and around
+// it: bold, italics, a list item, a checkbox, a heading, a quote, a table
+// cell, an emoji, or backticks around the marker and its reason together.
+// Two agents wrote it in bold, and their unfinished work was recorded as
+// finished. In doubt a step counts as incomplete: a false "incomplete"
+// costs a look, a false "finished" costs the work. A marker outside quotes
+// still gives the reason when a quoted one follows it. Blind spots: a
+// marker in a code block, one in the middle of a sentence, one whose words
+// alone are in backticks, one with no reason on its line, and other words
+// for it.
+//
+// Which lines are code is CommonMark's rule, so a published parser decides
+// it (C1 of dogfood-27; docs/dependency-intake.md): markdown-it 14.3.3 in
+// its `commonmark` preset parses the message, and every line its `fence`
+// and `code_block` tokens cover is set aside, in containers (list items,
+// quotes) too. What counts as the marker stays tarlatan's rule: the
+// trimmed line matches a marker pattern. The line ends are normalized as
+// markdown-it normalizes them, so its line numbers name the same lines.
+// Dogfood-45 uses the same scan with `Work incomplete:` for editing
+// handoffs.
 import MarkdownIt from "markdown-it"
 import { Array as Arr, Option, Order, Record, String, Struct } from "effect"
 
@@ -32,15 +42,29 @@ interface BlockToken {
 /** The marker words for reviews and editing handoffs (dogfood-45). */
 type Marker = "Review" | "Work"
 
-/**
- * The block tokens whose lines hold no marker: fenced code, indented code
- * and a quote (from its opening token, which covers the quote's lines).
- */
-const hidingTypes: ReadonlyArray<string> = [
-  "fence",
-  "code_block",
+/** The block tokens whose lines hold no marker: fenced and indented code. */
+const codeTypes: ReadonlyArray<string> = ["fence", "code_block"]
+
+/** The same, and a quote, from its opening token. */
+const codeAndQuoteTypes: ReadonlyArray<string> = Arr.append(
+  codeTypes,
   "blockquote_open",
-]
+)
+
+/**
+ * What may stand before the marker on its line: signs and spaces, a list
+ * number (`1.`, `1)`), and a ticked checkbox (`[x]`). Letters, other
+ * numbers, backticks and quotation marks may not, so a line that begins by
+ * naming the marker is none.
+ */
+const lead = /(?:[^\p{L}\p{N}`"'\u2018\u2019\u201c\u201d]|\d+[.)]|\[[xX]\])*/u
+  .source
+
+/** The colon and the reason, with emphasis signs around the colon. */
+const plainRest = /[*_~\s]*:(?![*_~\s]*$)[*_~]*\s*(?<reason>\S.*)/u.source
+
+/** In backticks: the colon and the reason, and then no more words. */
+const codeRest = /:\s*(?<reason>[^`]*[^`\s])\s*`+[^\p{L}\p{N}]*$/u.source
 
 /** A carriage return, alone or before a newline: a line end to markdown-it. */
 const carriageReturn = /\r\n?/gu
@@ -52,8 +76,8 @@ const lineEnd = "\n"
 const parser = new MarkdownIt("commonmark")
 
 /**
- * The reason of the last marker in `message` outside code and quotes; none
- * when it holds no such line.
+ * The reason of the last marker in `message` outside code; none when it
+ * holds no such line.
  */
 export const incompleteReason = (message: string): Option.Option<string> =>
   scanIncomplete(message, "Review")
@@ -62,21 +86,46 @@ export const incompleteReason = (message: string): Option.Option<string> =>
 export const workIncompleteReason = (message: string): Option.Option<string> =>
   scanIncomplete(message, "Work")
 
-/** The last eligible marker for the given marker word, with a reason. */
+/**
+ * The last marker with a reason for the given marker word: the last one
+ * outside quotes, or the last quoted one when there is no other.
+ */
 const scanIncomplete = (
   message: string,
   marker: Marker,
 ): Option.Option<string> => {
   const source = String.replace(carriageReturn, lineEnd)(message)
   const lines = String.split(source, lineEnd)
-  const hidden = hiddenLines(
-    hiddenRanges(parser.parse(source, {})),
-    Arr.length(lines),
+  const tokens = parser.parse(source, {})
+  const reasonPast = lastReasonPast(lines, tokens, markerPatterns(marker))
+  return Option.orElse(reasonPast(codeAndQuoteTypes), () =>
+    reasonPast(codeTypes),
   )
-  const pattern = new RegExp(`^${marker} incomplete: (?<reason>.*\\S.*)$`, "u")
-  const reasons = Arr.zipWith(lines, hidden, reasonOutside(pattern))
-  return Arr.last(Arr.getSomes(reasons))
 }
+
+/** The last reason in `lines` that no token of the given types covers. */
+const lastReasonPast =
+  (
+    lines: ReadonlyArray<string>,
+    tokens: ReadonlyArray<BlockToken>,
+    patterns: ReadonlyArray<RegExp>,
+  ) =>
+  (hidingTypes: ReadonlyArray<string>): Option.Option<string> => {
+    const ranges = hiddenRanges(tokens, hidingTypes)
+    const hidden = hiddenLines(ranges, Arr.length(lines))
+    const reasons = Arr.zipWith(lines, hidden, reasonOutside(patterns))
+    return Arr.last(Arr.getSomes(reasons))
+  }
+
+/** The marker's words: as the briefs write them, as a title, in capitals. */
+const markerWords = (marker: Marker): string =>
+  `(?:${marker} [Ii]ncomplete|${String.toUpperCase(marker)} INCOMPLETE)`
+
+/** The two forms of a marker line: plain, and in backticks as a whole. */
+const markerPatterns = (marker: Marker): ReadonlyArray<RegExp> => [
+  new RegExp(`^${lead}${markerWords(marker)}${plainRest}`, "u"),
+  new RegExp(`^${lead}\`+${markerWords(marker)}${codeRest}`, "u"),
+]
 
 /**
  * For each of `lineCount` lines, whether a range of `ranges` covers it, in
@@ -117,14 +166,14 @@ const runsAfter =
 const run = (flag: boolean, count: number): ReadonlyArray<boolean> =>
   globalThis.Array.from({ length: Math.max(count, 0) }, () => flag)
 
-/** The line ranges of the tokens that hide a marker. */
+/** The line ranges of the tokens whose type is one of `hidingTypes`. */
 const hiddenRanges = (
   tokens: ReadonlyArray<BlockToken>,
-): ReadonlyArray<LineRange> => Arr.flatMap(Arr.filter(tokens, hides), rangeOf)
-
-/** Whether a token's lines hold no marker. */
-const hides = (token: BlockToken): boolean =>
-  Arr.contains(hidingTypes, token.type)
+  hidingTypes: ReadonlyArray<string>,
+): ReadonlyArray<LineRange> => {
+  const hides = (token: BlockToken) => Arr.contains(hidingTypes, token.type)
+  return Arr.flatMap(Arr.filter(tokens, hides), rangeOf)
+}
 
 /**
  * The lines a token covers, none when it has no map. Its `map` field holds
@@ -137,15 +186,19 @@ const rangeOf = (token: BlockToken): ReadonlyArray<LineRange> =>
  * The reason `line` gives when it is a marker and no hidden range covers
  * it; none otherwise.
  */
-const reasonOutside = (pattern: RegExp) => (line: string, hidden: boolean) =>
-  Option.flatMap(
-    Option.filter(Option.some(line), () => !hidden),
-    markerReason(pattern),
-  )
+const reasonOutside =
+  (patterns: ReadonlyArray<RegExp>) => (line: string, hidden: boolean) =>
+    Option.flatMap(
+      Option.filter(Option.some(String.trim(line)), () => !hidden),
+      markerReason(patterns),
+    )
 
 /** The reason a marker line gives; none for any other line. */
-const markerReason = (pattern: RegExp) => (line: string) =>
-  Option.flatMap(String.match(pattern)(String.trim(line)), reasonGroup)
+const markerReason = (patterns: ReadonlyArray<RegExp>) => (line: string) => {
+  const reasonBy = (pattern: RegExp) =>
+    Option.flatMap(String.match(pattern)(line), reasonGroup)
+  return Option.firstSomeOf(Arr.map(patterns, reasonBy))
+}
 
 /** The text the marker's `reason` group captured, if it captured any. */
 const reasonGroup = (found: RegExpMatchArray): Option.Option<string> =>

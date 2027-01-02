@@ -6,6 +6,32 @@ counts as a breaking change, are in
 Each entry lists changes to on-disk formats, the CLI, the configuration
 and behavior.
 
+## Unreleased
+
+A patch. The project log, the ledger, the target binding, the
+configuration, the state files and the CLI's commands and flags are
+unchanged; the log stays at format 5.
+
+- `Work incomplete: <reason>` and `Review incomplete: <reason>` now count
+  at the start of a line whatever Markdown or signs surround them: bold,
+  italics, a list item, a checkbox, a heading, a quote, a table cell, an
+  emoji, or backticks around the whole. Before, only the bare words
+  counted, and two agents that wrote them in bold had their unfinished
+  work recorded as `Success`. `Work Incomplete:` and `WORK INCOMPLETE:`
+  count too.
+- A marker in a quote counts now. Before, it was ignored. When the message
+  also has a marker outside quotes, that one still gives the reason.
+- Still not counted: a marker in a code block, one in the middle of a
+  sentence, one whose words alone are in backticks, one with no reason on
+  the same line, and a report of unfinished work in other words. The
+  briefs are unchanged.
+- Recorded outcomes do not change: a step that an older release recorded as
+  `Success` stays so. A review recorded with an unusable outcome is read
+  again with the new rule. If its message has such a marker, `tl status`
+  shows it as incomplete, `tl correct` becomes available when it reported
+  findings, and the ledger in `tl status`, `tl next` and `tl account`
+  lists those findings.
+
 ## 0.3.18 (2026-12-27)
 
 A patch, and train 2. The project log, the ledger, the target binding,

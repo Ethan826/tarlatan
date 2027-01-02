@@ -44,7 +44,7 @@ export const fencedMessage =
   `${marker}\n` +
   "```\n\nThe change does what the task asks.\n\n```json\n[]\n```\n"
 
-/** The marker quoted, then an empty block: no marker. */
+/** The marker quoted, then an empty block: a marker since 0.3.19. */
 export const quotedMessage =
   "The brief says:\n\n" +
   `> ${marker}\n\n` +

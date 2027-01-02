@@ -3,8 +3,9 @@
 // a backtick opens no fence, so the marker after it is read; a `>` line
 // inside an open top-level fence does not close it; a marker in indented
 // code is not read; the last eligible marker outside a quote is the one
-// read. Counterexamples: the hand-written fence rules, which took the first
-// line for an opener and the `>` line for a quote ending the fence.
+// read, and a quoted one only when there is no other (0.3.19).
+// Counterexamples: the hand-written fence rules, which took the first line
+// for an opener and the `>` line for a quote ending the fence.
 import { describe, expect, it } from "@effect/vitest"
 import { Option } from "effect"
 import { incompleteReason } from "../../src/format/review-incomplete.ts"
@@ -44,6 +45,8 @@ describe("the stop marker on CommonMark's parser (C1)", () => {
       "> Review incomplete: quoted again",
     )
     expect(incompleteReason(text)).toEqual(Option.some("last"))
+    const quotedOnly = message("> Review incomplete: one", "", "Done.")
+    expect(incompleteReason(quotedOnly)).toEqual(Option.some("one"))
   })
 
   it("reads a marker after carriage-return line ends", () => {

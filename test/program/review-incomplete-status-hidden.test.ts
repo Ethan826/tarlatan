@@ -1,9 +1,10 @@
 // Dogfood-32 ruling 4, `status` and a hidden marker (coordinator, ruling
 // R2's survivor 8b): a review made `Unclassified` by a malformed Codex
-// stream, whose message holds the marker only inside a fence or a quote,
+// stream, whose message holds the marker only inside a fence,
 // shows no incomplete review in a fresh `status`, though its handoff is
 // recorded at its digest. Counterexample: `status` reading the marker with
-// a plain pattern match, which a fenced or quoted marker passes.
+// a plain pattern match, which a fenced marker passes. Since 0.3.19 a
+// quoted marker is one, and `status` shows its reason.
 //
 // Regression guard against the new code: at the base the report has no
 // `incompleteReview`, so each case fails at the key check, as in
@@ -29,6 +30,7 @@ import {
   orderedCli,
   quotedMessage,
   review,
+  shownReason,
 } from "./review-incomplete-cli-fixtures.ts"
 
 /** `status`'s printed report with every key kept. */
@@ -83,6 +85,25 @@ const noneForHidden = (message: string) => () =>
     }),
   )
 
+/** As {@link noneForHidden}, with a quoted marker: `status` shows it. */
+const shownForQuoted = () =>
+  withLayout((layout) =>
+    Effect.gen(function* () {
+      writeConfig(
+        layout,
+        configOf(layout, { clients: { reviewer: Clients.Codex } }),
+      )
+      yield* implemented(layout)
+      script(`${layout.bin}/codex`, malformedCodex)
+      const run = yield* orderedCli(layout, review, {
+        FAKE_MESSAGE: quotedMessage,
+      })
+      expect((yield* printedAttempt(run)).outcome).toEqual(new Unclassified())
+      const shown = yield* shownIncomplete(layout)
+      expect(JSON.stringify(shown)).toContain(shownReason)
+    }),
+  )
+
 describe("status and a hidden marker (dogfood-32 ruling 4, R2)", () => {
   it.effect(
     "shows none for a fenced marker in a malformed review",
@@ -90,8 +111,8 @@ describe("status and a hidden marker (dogfood-32 ruling 4, R2)", () => {
     endToEndMillis,
   )
   it.effect(
-    "shows none for a quoted marker in a malformed review",
-    noneForHidden(quotedMessage),
+    "shows a quoted marker in a malformed review (0.3.19)",
+    shownForQuoted,
     endToEndMillis,
   )
 })

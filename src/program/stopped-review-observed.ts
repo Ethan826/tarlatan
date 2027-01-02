@@ -5,7 +5,7 @@
 // `readIfPresent`, so a missing file stays apart from a read that failed.
 // That one read answers everything asked of the handoff (F1 and F2 of
 // review mxgu14uj-is0agc): the rules' fact, judged at the recorded digest
-// (no marker outside fences and quotes, `NotStoppedReview`; the marker and
+// (no marker outside fences, `NotStoppedReview`; the marker and
 // a findings block with at least one finding, `StoppedWithFindings`, with
 // the reason; the marker and an empty, missing or undecodable block,
 // `StoppedWithoutFindings`, with the back-up recovery `status` prints), the

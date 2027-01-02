@@ -76,7 +76,7 @@ export const findingsOfMessage = (handoff: Option.Option<string>) =>
 /**
  * The findings block of a final message; none when there was no message to
  * read. A message holding the marker `Review incomplete: <reason>` outside
- * a fence and a quote has malformed findings whatever its block holds, so
+ * a code block has malformed findings whatever its block holds, so
  * a stopped review is `Unclassified`, records no findings and publishes no
  * draft (dogfood-26 ruling 11; review-incomplete.ts).
  */

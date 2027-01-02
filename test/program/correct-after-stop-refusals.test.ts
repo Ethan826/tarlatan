@@ -2,25 +2,28 @@
 // Program over a real repository: what `correct` refuses after an
 // unusable review, each appending nothing and publishing nothing (no
 // waiver is armed here, so the log is exactly as before). Without the
-// marker, or with it only inside a fence or a quote, each with a block
+// marker, or with it only inside a fence, each with a block
 // that decodes with findings and, once, a plausible kept file planted at
 // the kept path: `WrongState`. With the marker and an empty, undecodable
 // or missing block: `NoFindingsToCorrect`, whose message gives the
 // back-up. A changed or missing handoff: `ReportsNotIntact`, once. A
 // handoff that cannot be read for another reason: `StateFileFailed`, a
 // failure. An unlogged edit after the stop: `TreeChanged`.
-// Counterexamples: a fenced marker admitted; `WrongState` for a stop with
-// no findings; two refusals for a changed handoff.
+// Since 0.3.19 a quoted marker is one, so `correct` runs after it.
+// Counterexamples: a fenced marker admitted; a quoted one refused;
+// `WrongState` for a stop with no findings; two refusals for a changed
+// handoff.
 //
 // New behavior: at the base (v0.3.3) the no-findings cases, the unreadable
 // handoff and the unlogged edit are refused with `WrongState`, and a
 // changed or missing handoff with `WrongState` beside `ReportsNotIntact`;
-// the four marker-negative cases are regression guards that pass there.
+// the three marker-negative cases are regression guards that pass there.
 // The base run needs a stub of `noFindingsToCorrectNext` in
 // command-rules.ts, which the file imports.
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Exit, Option, Schema } from "effect"
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { Success } from "../../src/domain/outcomes.ts"
 import { BackUpToAttempt } from "../../src/domain/session-commands.ts"
 import { noFindingsToCorrectNext } from "../../src/features/command-rules.ts"
 import { sessionReviewRecovery } from "../../src/format/incomplete-notice.ts"
@@ -94,6 +97,15 @@ const crashedThenRefused =
       if (plant) writeFileSync(kept, plantedKept)
       yield* refusedWith(harness, kept, ["WrongState"])
     })
+
+/** A crashed Codex review with a quoted marker, then `correct`, allowed. */
+const quotedThenCorrected = (harness: Harness) =>
+  Effect.gen(function* () {
+    const stopped = yield* codexStopped(harness, codexCrashed(quoted))
+    const kept = yield* keptPathOf(harness, stopped.opId)
+    const corrected = yield* tracedCorrection(harness, kept, [])
+    expect(corrected.outcome).toEqual(new Success())
+  })
 
 /**
  * A Codex review stopped by `message`, then `correct` from an owner's
@@ -183,7 +195,6 @@ const unmarkedRows: ReadonlyArray<readonly [string, string, boolean]> = [
   ["no marker", unmarked, false],
   ["no marker, a kept file planted", unmarked, true],
   ["the marker only inside a fence", fenced, false],
-  ["the marker only inside a quote", quoted, false],
 ]
 
 /** The marked messages whose block holds no finding. */
@@ -205,6 +216,11 @@ describe("correct after an unusable review is refused (dogfood-34)", () => {
     "with %s: WrongState",
     ([, message, plant]) =>
       withHarness({ repository: true }, crashedThenRefused(message, plant)),
+    repositoryHarnessMillis,
+  )
+  it.effect(
+    "but runs with the marker only inside a quote (0.3.19)",
+    () => withHarness({ repository: true }, quotedThenCorrected),
     repositoryHarnessMillis,
   )
   it.effect.each(emptyRows)(

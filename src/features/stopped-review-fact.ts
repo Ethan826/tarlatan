@@ -13,7 +13,7 @@ const notStoppedReviewClass = Schema.TaggedClass<NotStoppedReview>()
 
 /**
  * The awaited review is not one its reviewer stopped: its handoff, at its
- * digest, holds no `Review incomplete:` marker outside fences and quotes
+ * digest, holds no `Review incomplete:` marker outside fences
  * (or is not UTF-8). `correct` keeps refusing it with `WrongState`.
  */
 export class NotStoppedReview extends notStoppedReviewClass(

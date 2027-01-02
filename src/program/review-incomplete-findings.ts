@@ -1,6 +1,6 @@
 // The stopgap for a stopped review's findings (owner ruling R3 of
 // dogfood-33, refined by R5 and R8): when a review's final message carries
-// the incomplete marker on its own line, outside fences and quotes, whatever
+// the incomplete marker at the start of a line, outside code, whatever
 // unusable outcome it was recorded (`Unclassified`, `Crashed`,
 // `RateLimited` or `MaxTurns`), and its findings block, read without the
 // marker, decodes with at least one finding, those findings are written to
