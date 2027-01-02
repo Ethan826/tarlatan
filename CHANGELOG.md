@@ -6,9 +6,10 @@ counts as a breaking change, are in
 Each entry lists changes to on-disk formats, the CLI, the configuration
 and behavior.
 
-## Unreleased
+## 0.3.19 (2027-01-02)
 
-A patch. The project log, the ledger, the target binding, the
+A patch, cut from 0.3.18 on the branch `release/0.3`, without the
+unreleased work on `main`. The project log, the ledger, the target binding, the
 configuration, the state files and the CLI's commands and flags are
 unchanged; the log stays at format 5.
 
